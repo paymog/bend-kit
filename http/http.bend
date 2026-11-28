@@ -6,8 +6,8 @@ import bend-kit-wire@0.4.9.0/wire.bend as Wire
 import bend-kit-http2@0.6.0.2/http2.bend as H2
 import bend-kit-http2@0.6.0.2/hpack.bend as Hpack
 import bend-kit-bytes@0.3.3.3/bytes.bend as HBytes
-import bend-kit-time@0.3.0.5/pure.bend as Time
-import bend-kit-time@0.3.0.5/time.bend as Clock
+import bend-kit-time@0.3.0.6/pure.bend as Time
+import bend-kit-time@0.3.0.6/time.bend as Clock
 import ./pure.bend as Pure
 import bend-kit-concurrency@0.2.0.0/concurrency.bend as Conc
 import bend-kit-url@0.4.1.0/url.bend as Url
