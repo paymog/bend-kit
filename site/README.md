@@ -1,6 +1,6 @@
 # site
 
-The bend-kit website is a Camber application with one route per page. `server.bend` serves those routes through Camber's native HTTP transport. The build calls the same application through in-process `dispatch` and writes each response to a file. The target live URL is <https://bend-kit.paymahn.workers.dev/>. GitHub Pages remains a static mirror.
+The bend-kit website runs at <https://bend-kit.paymahn.workers.dev/>. It is a Camber application with one route per page. `server.bend` serves those routes through Camber's native HTTP transport. The build calls the same application through in-process `dispatch` and writes each response to a file. GitHub Pages remains a static mirror.
 
 | route | page |
 |---|---|
@@ -43,6 +43,8 @@ With the server running, compare every page, raw README, and asset with the fina
 ```sh
 python3 site/live_check.py site/dist http://127.0.0.1:8080
 ```
+
+The check identifies itself as `bend-kit-parity/1.0`; Cloudflare can reject the default Python client identity. It checks HEAD media types and caching. If the proxy sends a representation length, it must match. Cloudflare can omit that optional HEAD header.
 
 ## Cloudflare deployment
 

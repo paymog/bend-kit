@@ -9,7 +9,7 @@ from urllib.request import Request, urlopen
 
 def request(url, method="GET"):
     try:
-        response = urlopen(Request(url, method=method), timeout=120)
+        response = urlopen(Request(url, method=method, headers={"User-Agent": "bend-kit-parity/1.0"}), timeout=120)
     except HTTPError as error:
         response = error
     with response:
@@ -40,7 +40,10 @@ def check(out, base):
             assert headers["cache-control"] == "public, max-age=300", (path, headers)
             status, head, body = request(base.rstrip("/") + path, "HEAD")
             assert status == 200 and body == b"", (path, status, "HEAD body")
-            assert int(head["content-length"]) == len(expected), (path, head)
+            assert head.get_content_type() == media, (path, head)
+            assert head["cache-control"] == headers["cache-control"], (path, head)
+            if head["content-length"] is not None:
+                assert int(head["content-length"]) == len(expected), (path, head)
             count += 1
     for path in ("/missing", "/packages/missing", "/packages/missing/README.md", "/playground/missing.js", "/playground/../README.md", "/.env", "/site/app.bend"):
         status, _, _ = request(base.rstrip("/") + path)
