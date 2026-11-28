@@ -7,6 +7,9 @@ The kit is in alpha. A breaking change bumps the second number (`0.3.0.0` to `0.
 When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for that package.
 
 ## Unreleased
+- `camber` 0.19.2.2: adopt Time 0.3.0.6, HTTP 0.45.1.2, and Notch 0.4.0.6.
+- `hairpin` 0.19.1.1: adopt Time 0.3.0.6 and HTTP 0.45.1.2 with matching clock types.
+- `storage` 0.12.1.1: adopt HTTP 0.45.1.2 for synchronization.
 - `http` 0.45.1.2: adopt Time 0.3.0.6 with bounded native timezone lookup.
 - `websocket` deadline checks: adopt Time 0.3.0.6.
 - `notch` 0.4.0.6: adopt Time 0.3.0.6 with bounded native timezone lookup.

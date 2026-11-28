@@ -7,7 +7,7 @@ import ./interface_check.bend as Registry
 import ../http/http.bend as Http
 import ../http/pure.bend as Pure
 import ../http/context_probe.bend as Transport
-import bend-kit-time@0.3.0.5/time.bend as Time
+import bend-kit-time@0.3.0.6/time.bend as Time
 import bend-kit-wire@0.4.9.0/wire.bend as Wire
 import ./probe_stdout.bend as Stdout
 
