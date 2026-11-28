@@ -46,8 +46,8 @@ This section comes from entry-file imports and package versions. Run `scripts/re
 
 | Dependency pin | Consumers |
 |---|---|
-| `bend-kit-http@0.45.1.2` | `camber@0.19.2.3`, `hairpin@0.19.1.1`, `jwt@0.17.1.1`, `llm@0.19.1.1`, `oauth2@0.17.1.1`, `sigv4@0.17.1.1`, `webhooks@0.17.1.1` |
-| `bend-kit-hairpin@0.19.1.1` | `jwt@0.17.1.1`, `llm@0.19.1.1`, `oauth2@0.17.1.1`, `sigv4@0.17.1.1`, `webhooks@0.17.1.1` |
+| `bend-kit-http@0.45.1.2` | `camber@0.19.2.3`, `hairpin@0.19.1.1`, `jwt@0.17.1.1`, `llm@0.19.2.0`, `oauth2@0.17.1.1`, `sigv4@0.17.1.1`, `webhooks@0.17.1.1` |
+| `bend-kit-hairpin@0.19.1.1` | `jwt@0.17.1.1`, `llm@0.19.2.0`, `oauth2@0.17.1.1`, `sigv4@0.17.1.1`, `webhooks@0.17.1.1` |
 
 ## Native libraries
 
@@ -171,7 +171,7 @@ Each package README has the import, one example, and the limits that change the 
 | [`sqlite`](sqlite) | `bend-kit-sqlite@0.1.0.1/sqlite.bend` | Prepared statements through libsqlite3. |
 | [`postgres`](postgres) | `bend-kit-postgres@0.4.1.0/postgres.bend` | Postgres protocol 3.0, SCRAM-SHA-256, and a pool. |
 | [`redis`](redis) | `bend-kit-redis@0.5.1.0/redis.bend` | Redis and Valkey over RESP3, with pipelining and a pool. |
-| [`llm`](llm) | `bend-kit-llm@0.19.1.1/llm.bend` | Anthropic Messages and OpenAI Chat Completions, including SSE. |
+| [`llm`](llm) | `bend-kit-llm@0.19.2.0/llm.bend` | Anthropic, OpenAI, and DeepSeek, including SSE. |
 
 ### Applications
 
