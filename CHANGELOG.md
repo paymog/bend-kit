@@ -7,6 +7,12 @@ The kit is in alpha. A breaking change bumps the second number (`0.3.0.0` to `0.
 When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for that package.
 
 ## Unreleased
+- `jwt` 0.17.1.1: adopt HTTP 0.45.1.2 and Hairpin 0.19.1.1.
+- `llm` 0.19.1.1: adopt HTTP 0.45.1.2 and Hairpin 0.19.1.1.
+- `oauth2` 0.17.1.1: adopt Time 0.3.0.6, HTTP 0.45.1.2, and Hairpin 0.19.1.1.
+- `sigv4` 0.17.1.1: adopt Time 0.3.0.6, HTTP 0.45.1.2, and Hairpin 0.19.1.1.
+- `webhooks` 0.17.1.1: adopt Time 0.3.0.6, HTTP 0.45.1.2, and Hairpin 0.19.1.1.
+- `authz` checks and Camber examples: adopt Camber 0.19.2.2 with matching HTTP and Time types.
 - `camber` 0.19.2.2: adopt Time 0.3.0.6, HTTP 0.45.1.2, and Notch 0.4.0.6.
 - `hairpin` 0.19.1.1: adopt Time 0.3.0.6 and HTTP 0.45.1.2 with matching clock types.
 - `storage` 0.12.1.1: adopt HTTP 0.45.1.2 for synchronization.
