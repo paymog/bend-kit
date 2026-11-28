@@ -2,6 +2,8 @@
 
 Packages for Bend 2 that Base does not include. Each package has its own laws and its own hub version. Networking came first, so `http` and the packages under it are the most complete. [ROADMAP.md](ROADMAP.md) is the backlog.
 
+Browse the [website](https://bend-kit.paymahn.workers.dev/) for package documentation and the Markdown playground.
+
 This project was called bend-net. The old hub names, `bend-net-*`, still resolve. They get no new versions.
 
 Licensed under Apache-2.0. See [LICENSE](LICENSE). [Contributing](CONTRIBUTING.md). [Security](SECURITY.md).
