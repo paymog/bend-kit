@@ -4,7 +4,7 @@ import ../users.bend as U
 import ../users_demo.bend as Demo
 import ./signals.bend as S
 import ../probe_stdout.bend as Stdout
-import bend-kit-camber@0.19.2.2/camber.bend as C
+import bend-kit-camber@0.19.2.3/camber.bend as C
 import bend-kit-http@0.45.1.2/http.bend as Http
 import bend-kit-http@0.45.1.2/pure.bend as Pure
 import bend-kit-http@0.45.1.2/completion.bend as T

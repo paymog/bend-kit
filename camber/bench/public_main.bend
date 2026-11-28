@@ -1,6 +1,6 @@
 import Base
 import ./public_app.bend as A
-import bend-kit-camber@0.19.2.2/camber.bend as C
+import bend-kit-camber@0.19.2.3/camber.bend as C
 import bend-kit-http@0.45.1.2/http.bend as Http
 import bend-kit-http@0.45.1.2/pure.bend as Pure
 import bend-kit-http@0.45.1.2/completion.bend as T
