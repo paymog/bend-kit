@@ -1,14 +1,14 @@
 # Complete consumer of the published dispatcher/server, with a shared raw prepared-router control.
 import Base
-import bend-kit-camber@0.19.2.1/camber.bend as C
-import bend-kit-camber@0.19.2.1/input.bend as I
-import bend-kit-camber@0.19.2.1/notices.bend as N
-import bend-kit-http@0.45.1.0/http.bend as Http
-import bend-kit-http@0.45.1.0/pure.bend as Pure
-import bend-kit-http@0.45.1.0/completion.bend as T
+import bend-kit-camber@0.19.2.2/camber.bend as C
+import bend-kit-camber@0.19.2.2/input.bend as I
+import bend-kit-camber@0.19.2.2/notices.bend as N
+import bend-kit-http@0.45.1.2/http.bend as Http
+import bend-kit-http@0.45.1.2/pure.bend as Pure
+import bend-kit-http@0.45.1.2/completion.bend as T
 import bend-kit-router@0.2.0.0/router.bend as R
 import bend-kit-json@0.7.3.2/json.bend as J
-import bend-kit-time@0.3.0.5/pure.bend as Time
+import bend-kit-time@0.3.0.6/pure.bend as Time
 import bend-kit-int@0.2.0.0/int.bend as Int
 
 type Action is Data:

@@ -1,11 +1,11 @@
 import Base
 import ./public_app.bend as A
 import ./public_main.bend as M
-import bend-kit-camber@0.19.2.1/camber.bend as C
-import bend-kit-http@0.45.1.0/http.bend as Http
-import bend-kit-http@0.45.1.0/pure.bend as Pure
+import bend-kit-camber@0.19.2.2/camber.bend as C
+import bend-kit-http@0.45.1.2/http.bend as Http
+import bend-kit-http@0.45.1.2/pure.bend as Pure
 import bend-kit-bytes@0.3.3.3/bytes.bend as B
-import bend-kit-time@0.3.0.5/pure.bend as Time
+import bend-kit-time@0.3.0.6/pure.bend as Time
 import bend-kit-int@0.2.0.0/int.bend as Int
 import bend-kit-files@0.4.0.3/files.bend as F
 
