@@ -5842,3 +5842,854 @@ def normalized_feed_drain_refines(+old: String, +name: String, +id: String, +ret
   normalized_drain_refines(Nat.add(U32.to_nat(len), 1n), old, name, id, retry, a, b, len, len, s, t,
     seen, other_seen, cr, other_cr, st, next, 0n, limit, left_prefix, left_tail, right_prefix, right_tail,
     hu, {==}, reserve, left_state, right_state, observed, left, right, acc, other_acc, same)
+
+def normalized_common_budget(+left: ReaderSeed, +right: ReaderSeed, +delta: Nat, +limit: Nat,
+  +hu: MNat.le(limit, Lemmas.pow2(32n)), +ends: Offset.offset(delta, seed_length(left), seed_length(right)),
+  left_reserve: Budget.line_reserved(seed_length(left), reader_line(seed_reader(left)), limit),
+  right_reserve: Budget.line_reserved(seed_length(right), reader_line(seed_reader(right)), limit),
+  left_valid: reader_valid(seed_reader(left), limit), right_valid: reader_valid(seed_reader(right), limit),
+  certificate: after_next(seed_length(left), seed_length(right), seed_reader(left), seed_reader(right), limit),
+  -acc: List<&1, Sse.Message>, -other_acc: List<&1, Sse.Message>,
+  same: {Laws.show(acc) == Laws.show(other_acc) : List<&2, String>}) ->
+  drain_relation(seed_length(left), seed_length(right),
+    Laws.feed_drain(seed_reader(left), acc), Laws.feed_drain(seed_reader(right), other_acc), limit):
+  +a = Nat.add(U32.to_nat(seed_length(left)), 1n)
+  +b = Nat.add(U32.to_nat(seed_length(right)), 1n)
+  drain_relation_transport(seed_length(left), seed_length(right), limit,
+    Laws.feed_drain(seed_reader(left), acc), Laws.feed_drain(seed_reader(right), other_acc),
+    Laws.drain(Nat.add(a, b), Sse.next(seed_reader(left)), acc),
+    Laws.drain(Nat.add(a, b), Sse.next(seed_reader(right)), other_acc),
+    Equal.sym(Sse.Reader & List<&1, Sse.Message>,
+      Laws.drain(Nat.add(a, b), Sse.next(seed_reader(left)), acc), Laws.feed_drain(seed_reader(left), acc),
+      seed_feed_drain_sufficient(left, b, acc, limit, hu, left_reserve, left_valid)),
+    Equal.sym(Sse.Reader & List<&1, Sse.Message>,
+      Laws.drain(Nat.add(a, b), Sse.next(seed_reader(right)), other_acc), Laws.feed_drain(seed_reader(right), other_acc),
+      (%Equal.sym(Nat, Nat.add(a, b), Nat.add(b, a), MNat.add_comm(a, b)) :
+        {Laws.drain(_, Sse.next(seed_reader(right)), other_acc) == Laws.feed_drain(seed_reader(right), other_acc) :
+          Sse.Reader & List<&1, Sse.Message>}
+       seed_feed_drain_sufficient(right, a, other_acc, limit, hu, right_reserve, right_valid))),
+    drain_continue(Nat.add(a, b), seed_length(left), seed_length(right), seed_reader(left), seed_reader(right), limit,
+      drain_refines(Nat.add(a, b), seed_length(left), seed_length(right), delta, limit, hu, ends)(
+        Sse.next(seed_reader(left)), Sse.next(seed_reader(right))), acc, other_acc, certificate, same))
+
+def normalized_budget_inputs(+len: U32, +other: U32, -left: Sse.Reader, -right: Sse.Reader,
+  +delta: Nat, +limit: Nat, hu: MNat.le(limit, Lemmas.pow2(32n)), ends: Offset.offset(delta, len, other),
+  left_input: seed_inputs(len, left, limit), right_input: seed_inputs(other, right, limit),
+  certificate: after_next(len, other, left, right, limit),
+  -acc: List<&1, Sse.Message>, -other_acc: List<&1, Sse.Message>,
+  same: {Laws.show(acc) == Laws.show(other_acc) : List<&2, String>}) ->
+  drain_relation(len, other, Laws.feed_drain(left, acc), Laws.feed_drain(right, other_acc), limit):
+  (+a, +la, +ea, left_valid, left_reserve) = left_input
+  (+b, +lb, +eb, right_valid, right_reserve) = right_input
+  %Equal.sym(U32, len, seed_length(a), la) :
+    drain_relation(_, other, Laws.feed_drain(left, acc), Laws.feed_drain(right, other_acc), limit)
+  %Equal.sym(U32, other, seed_length(b), lb) :
+    drain_relation(seed_length(a), _, Laws.feed_drain(left, acc), Laws.feed_drain(right, other_acc), limit)
+  %Equal.sym(Sse.Reader, left, seed_reader(a), ea) :
+    drain_relation(seed_length(a), seed_length(b), Laws.feed_drain(_, acc), Laws.feed_drain(right, other_acc), limit)
+  %Equal.sym(Sse.Reader, right, seed_reader(b), eb) :
+    drain_relation(seed_length(a), seed_length(b), Laws.feed_drain(seed_reader(a), acc), Laws.feed_drain(_, other_acc), limit)
+  normalized_common_budget(a, b, delta, limit, hu,
+    (%la : Offset.offset(delta, _, seed_length(b)); %lb : Offset.offset(delta, len, _); ends),
+    left_reserve, right_reserve, left_valid, right_valid,
+    (%la : after_next(_, seed_length(b), seed_reader(a), seed_reader(b), limit);
+     %lb : after_next(len, _, seed_reader(a), seed_reader(b), limit);
+     %ea : after_next(len, other, _, seed_reader(b), limit);
+     %eb : after_next(len, other, left, _, limit); certificate),
+    acc, other_acc, same)
+
+def normalized_seed_snapshot_parts(+old: String, +name: String, +id: String, +retry: Maybe<&2, U32>,
+  +src: Tree.Tree<U32>, +len: U32, +pos: U32, +seen: U32, +cr: Bool, -st: Sse.St,
+  +limit: Nat, +prefix: String, +tail: String,
+  reserve: MNat.lt(Nat.add(Nat.add(Nat.add(String.length(old), U32.to_nat((len - pos : U32))), 1n), 3n), limit),
+  states: Field.state_snapshot(name, old, id, retry, st, limit) & Field.state_snapshot(name, old, id, retry, st, limit),
+  buffer: Reader.valid_buffer(prefix, tail, len, src, pos, seen, limit)) ->
+  seed_inputs(len, Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, pos, seen, cr, st}, limit):
+  (size, keep) = states
+  reader_seed(len, Tree.reify(U32, src), pos, seen, cr, st, limit,
+    (%Equal.sym(Nat, Budget.state_size(st), String.length(old),
+      Budget.snapshot_size(name, old, id, retry, st, limit, size)) :
+      MNat.lt(Nat.add(Nat.add(Nat.add(_, U32.to_nat((len - pos : U32))), 1n), 3n), limit); reserve),
+    ((src, prefix, tail, {==}, buffer), name, old, id, retry, keep))
+
+def normalized_seed_snapshot(+old: String, +name: String, +id: String, +retry: Maybe<&2, U32>,
+  +src: Tree.Tree<U32>, +len: U32, +pos: U32, +seen: U32, +cr: Bool, -st: Sse.St,
+  +limit: Nat, +prefix: String, +tail: String,
+  reserve: MNat.lt(Nat.add(Nat.add(Nat.add(String.length(old), U32.to_nat((len - pos : U32))), 1n), 3n), limit),
+  state: Field.state_snapshot(name, old, id, retry, st, limit),
+  buffer: Reader.valid_buffer(prefix, tail, len, src, pos, seen, limit)) ->
+  seed_inputs(len, Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, pos, seen, cr, st}, limit):
+  normalized_seed_snapshot_parts(old, name, id, retry, src, len, pos, seen, cr, st, limit, prefix, tail, reserve,
+    Budget.snapshot_copy(old, name, id, retry, st, limit, state), buffer)
+
+def normalized_feed_drain_lengths_copies(+old: String, +name: String, +id: String, +retry: Maybe<&2, U32>,
+  +a: Tree.Tree<U32>, +b: Tree.Tree<U32>, +len: U32, +other: U32, +s: U32, +t: U32,
+  +seen: U32, +other_seen: U32, +cr: Bool, +other_cr: Bool, -st: Sse.St, -next: Sse.St,
+  +delta: Nat, +limit: Nat, +left_prefix: String, +left_tail: String, +right_prefix: String, +right_tail: String,
+  +hu: MNat.le(limit, Lemmas.pow2(32n)), +ends: Offset.offset(delta, len, other),
+  +left_reserve: MNat.lt(Nat.add(Nat.add(Nat.add(String.length(old), U32.to_nat((len - s : U32))), 1n), 3n), limit),
+  right_reserve: MNat.lt(Nat.add(Nat.add(Nat.add(String.length(old), U32.to_nat((other - t : U32))), 1n), 3n), limit),
+  observed: {pending_normal(cr, Buffer.observed(U32.to_nat((len - s : U32)), Bytes.peek(Tree.reify(U32, a), s), s)) ==
+    pending_normal(other_cr, Buffer.observed(U32.to_nat((other - t : U32)), Bytes.peek(Tree.reify(U32, b), t), t)) : Bool & String},
+  left_states: Field.state_snapshot(name, old, id, retry, st, limit) & Field.state_snapshot(name, old, id, retry, st, limit),
+  right_states: Field.state_snapshot(name, old, id, retry, next, limit) & Field.state_snapshot(name, old, id, retry, next, limit),
+  left_buffers: Reader.valid_buffer(left_prefix, left_tail, len, a, s, seen, limit) &
+    Reader.valid_buffer(left_prefix, left_tail, len, a, s, seen, limit),
+  right_buffers: Reader.valid_buffer(right_prefix, right_tail, other, b, t, other_seen, limit) &
+    Reader.valid_buffer(right_prefix, right_tail, other, b, t, other_seen, limit),
+  -acc: List<&1, Sse.Message>, -other_acc: List<&1, Sse.Message>,
+  same: {Laws.show(acc) == Laws.show(other_acc) : List<&2, String>}) ->
+  drain_relation(len, other,
+    Laws.feed_drain(Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, a)}, s, seen, cr, st}, acc),
+    Laws.feed_drain(Sse.Reader{Bytes.Bytes{other, Tree.reify(U32, b)}, t, other_seen, other_cr, next}, other_acc), limit):
+  (left_seed, left_next) = left_states
+  (right_seed, right_next) = right_states
+  (left_seed_buffer, left_next_buffer) = left_buffers
+  (right_seed_buffer, right_next_buffer) = right_buffers
+  normalized_budget_inputs(len, other,
+    Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, a)}, s, seen, cr, st},
+    Sse.Reader{Bytes.Bytes{other, Tree.reify(U32, b)}, t, other_seen, other_cr, next}, delta, limit, hu, ends,
+    normalized_seed_snapshot(old, name, id, retry, a, len, s, seen, cr, st, limit, left_prefix, left_tail,
+      left_reserve, left_seed, left_seed_buffer),
+    normalized_seed_snapshot(old, name, id, retry, b, other, t, other_seen, other_cr, next, limit, right_prefix, right_tail,
+      right_reserve, right_seed, right_seed_buffer),
+    normalized_after_next(old, name, id, retry, a, b, len, other, s, t, seen, other_seen, cr, other_cr, st, next,
+      delta, limit, left_prefix, left_tail, right_prefix, right_tail, hu, ends, left_reserve,
+      left_next, right_next, observed, left_next_buffer, right_next_buffer),
+    acc, other_acc, same)
+
+def normalized_feed_drain_lengths(+old: String, +name: String, +id: String, +retry: Maybe<&2, U32>,
+  +a: Tree.Tree<U32>, +b: Tree.Tree<U32>, +len: U32, +other: U32, +s: U32, +t: U32,
+  +seen: U32, +other_seen: U32, +cr: Bool, +other_cr: Bool, -st: Sse.St, -next: Sse.St,
+  +delta: Nat, +limit: Nat, +left_prefix: String, +left_tail: String, +right_prefix: String, +right_tail: String,
+  hu: MNat.le(limit, Lemmas.pow2(32n)), ends: Offset.offset(delta, len, other),
+  left_reserve: MNat.lt(Nat.add(Nat.add(Nat.add(String.length(old), U32.to_nat((len - s : U32))), 1n), 3n), limit),
+  right_reserve: MNat.lt(Nat.add(Nat.add(Nat.add(String.length(old), U32.to_nat((other - t : U32))), 1n), 3n), limit),
+  observed: {pending_normal(cr, Buffer.observed(U32.to_nat((len - s : U32)), Bytes.peek(Tree.reify(U32, a), s), s)) ==
+    pending_normal(other_cr, Buffer.observed(U32.to_nat((other - t : U32)), Bytes.peek(Tree.reify(U32, b), t), t)) : Bool & String},
+  left_state: Field.state_snapshot(name, old, id, retry, st, limit),
+  right_state: Field.state_snapshot(name, old, id, retry, next, limit),
+  left_buffer: Reader.valid_buffer(left_prefix, left_tail, len, a, s, seen, limit),
+  right_buffer: Reader.valid_buffer(right_prefix, right_tail, other, b, t, other_seen, limit),
+  -acc: List<&1, Sse.Message>, -other_acc: List<&1, Sse.Message>,
+  same: {Laws.show(acc) == Laws.show(other_acc) : List<&2, String>}) ->
+  drain_relation(len, other,
+    Laws.feed_drain(Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, a)}, s, seen, cr, st}, acc),
+    Laws.feed_drain(Sse.Reader{Bytes.Bytes{other, Tree.reify(U32, b)}, t, other_seen, other_cr, next}, other_acc), limit):
+  normalized_feed_drain_lengths_copies(old, name, id, retry, a, b, len, other, s, t, seen, other_seen, cr, other_cr, st, next,
+    delta, limit, left_prefix, left_tail, right_prefix, right_tail, hu, ends, left_reserve, right_reserve, observed,
+    Budget.snapshot_copy(old, name, id, retry, st, limit, left_state),
+    Budget.snapshot_copy(old, name, id, retry, next, limit, right_state),
+    Boundary.duplicate_valid(left_prefix, left_tail, len, a, s, seen, limit, left_buffer),
+    Boundary.duplicate_valid(right_prefix, right_tail, other, b, t, other_seen, limit, right_buffer), acc, other_acc, same)
+
+
+def snapshot_reserved_parts(+old: String, +name: String, +id: String, +retry: Maybe<&2, U32>,
+  -st: Sse.St, +width: Nat, +limit: Nat,
+  reserve: MNat.lt(Nat.add(Nat.add(Nat.add(Budget.state_size(st), width), 1n), 3n), limit),
+  states: Field.state_snapshot(name, old, id, retry, st, limit) & Field.state_snapshot(name, old, id, retry, st, limit)) ->
+  MNat.lt(Nat.add(Nat.add(Nat.add(String.length(old), width), 1n), 3n), limit) &
+    Field.state_snapshot(name, old, id, retry, st, limit):
+  (observe, keep) = states
+  ((%Budget.snapshot_size(name, old, id, retry, st, limit, observe) :
+      MNat.lt(Nat.add(Nat.add(Nat.add(_, width), 1n), 3n), limit); reserve), keep)
+
+def snapshot_reserved(+old: String, +name: String, +id: String, +retry: Maybe<&2, U32>,
+  -st: Sse.St, +width: Nat, +limit: Nat,
+  reserve: MNat.lt(Nat.add(Nat.add(Nat.add(Budget.state_size(st), width), 1n), 3n), limit),
+  state: Field.state_snapshot(name, old, id, retry, st, limit)) ->
+  MNat.lt(Nat.add(Nat.add(Nat.add(String.length(old), width), 1n), 3n), limit) &
+    Field.state_snapshot(name, old, id, retry, st, limit):
+  snapshot_reserved_parts(old, name, id, retry, st, width, limit, reserve,
+    Budget.snapshot_copy(old, name, id, retry, st, limit, state))
+
+def normalized_drain_state_bounds(+old: String, +name: String, +id: String, +retry: Maybe<&2, U32>,
+  +a: Tree.Tree<U32>, +b: Tree.Tree<U32>, +len: U32, +other: U32, +s: U32, +t: U32,
+  +seen: U32, +other_seen: U32, +cr: Bool, +other_cr: Bool, -st: Sse.St, -next: Sse.St,
+  +delta: Nat, +limit: Nat, +left_prefix: String, +left_tail: String, +right_prefix: String, +right_tail: String,
+  hu: MNat.le(limit, Lemmas.pow2(32n)), ends: Offset.offset(delta, len, other),
+  observed: {pending_normal(cr, Buffer.observed(U32.to_nat((len - s : U32)), Bytes.peek(Tree.reify(U32, a), s), s)) ==
+    pending_normal(other_cr, Buffer.observed(U32.to_nat((other - t : U32)), Bytes.peek(Tree.reify(U32, b), t), t)) : Bool & String},
+  left_buffer: Reader.valid_buffer(left_prefix, left_tail, len, a, s, seen, limit),
+  right_buffer: Reader.valid_buffer(right_prefix, right_tail, other, b, t, other_seen, limit),
+  left: MNat.lt(Nat.add(Nat.add(Nat.add(String.length(old), U32.to_nat((len - s : U32))), 1n), 3n), limit) &
+    Field.state_snapshot(name, old, id, retry, st, limit),
+  right: MNat.lt(Nat.add(Nat.add(Nat.add(String.length(old), U32.to_nat((other - t : U32))), 1n), 3n), limit) &
+    Field.state_snapshot(name, old, id, retry, next, limit),
+  -acc: List<&1, Sse.Message>, -other_acc: List<&1, Sse.Message>,
+  same: {Laws.show(acc) == Laws.show(other_acc) : List<&2, String>}) ->
+  drain_relation(len, other,
+    Laws.feed_drain(Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, a)}, s, seen, cr, st}, acc),
+    Laws.feed_drain(Sse.Reader{Bytes.Bytes{other, Tree.reify(U32, b)}, t, other_seen, other_cr, next}, other_acc), limit):
+  (left_reserve, left_state) = left
+  (right_reserve, right_state) = right
+  normalized_feed_drain_lengths(old, name, id, retry, a, b, len, other, s, t, seen, other_seen, cr, other_cr, st, next,
+    delta, limit, left_prefix, left_tail, right_prefix, right_tail, hu, ends, left_reserve, right_reserve, observed,
+    left_state, right_state, left_buffer, right_buffer, acc, other_acc, same)
+
+def normalized_drain_states(+a: Tree.Tree<U32>, +b: Tree.Tree<U32>, +len: U32, +other: U32, +s: U32, +t: U32,
+  +seen: U32, +other_seen: U32, +cr: Bool, +other_cr: Bool, -st: Sse.St, -next: Sse.St,
+  +delta: Nat, +limit: Nat, +left_prefix: String, +left_tail: String, +right_prefix: String, +right_tail: String,
+  hu: MNat.le(limit, Lemmas.pow2(32n)), ends: Offset.offset(delta, len, other),
+  left_reserve: Budget.line_reserved(len, Sse.LMore{Tree.reify(U32, a), s, cr, st}, limit),
+  right_reserve: Budget.line_reserved(other, Sse.LMore{Tree.reify(U32, b), t, other_cr, next}, limit),
+  observed: {pending_normal(cr, Buffer.observed(U32.to_nat((len - s : U32)), Bytes.peek(Tree.reify(U32, a), s), s)) ==
+    pending_normal(other_cr, Buffer.observed(U32.to_nat((other - t : U32)), Bytes.peek(Tree.reify(U32, b), t), t)) : Bool & String},
+  left_buffer: Reader.valid_buffer(left_prefix, left_tail, len, a, s, seen, limit),
+  right_buffer: Reader.valid_buffer(right_prefix, right_tail, other, b, t, other_seen, limit),
+  states: Budget.common_states(st, next, limit),
+  -acc: List<&1, Sse.Message>, -other_acc: List<&1, Sse.Message>,
+  same: {Laws.show(acc) == Laws.show(other_acc) : List<&2, String>}) ->
+  drain_relation(len, other,
+    Laws.feed_drain(Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, a)}, s, seen, cr, st}, acc),
+    Laws.feed_drain(Sse.Reader{Bytes.Bytes{other, Tree.reify(U32, b)}, t, other_seen, other_cr, next}, other_acc), limit):
+  (+name, +old, +id, +retry, left_state, right_state) = states
+  normalized_drain_state_bounds(old, name, id, retry, a, b, len, other, s, t, seen, other_seen, cr, other_cr, st, next,
+    delta, limit, left_prefix, left_tail, right_prefix, right_tail, hu, ends, observed, left_buffer, right_buffer,
+    snapshot_reserved(old, name, id, retry, st, U32.to_nat((len - s : U32)), limit, left_reserve, left_state),
+    snapshot_reserved(old, name, id, retry, next, U32.to_nat((other - t : U32)), limit, right_reserve, right_state),
+    acc, other_acc, same)
+
+def normalized_pending(view: Budget.view_type()) -> Bool & String:
+  (tag, tail, cr, state, message) = view
+  pending_normal(cr, tail)
+
+def normalized_reader_drain(+len: U32, +other: U32, -a: Array<U32>, -b: Array<U32>,
+  +s: U32, +t: U32, +seen: U32, +other_seen: U32, +cr: Bool, +other_cr: Bool, -st: Sse.St, -next: Sse.St,
+  +delta: Nat, +limit: Nat, +hu: MNat.le(limit, Lemmas.pow2(32n)), ends: Offset.offset(delta, len, other),
+  left_reserve: Budget.line_reserved(len, Sse.LMore{a, s, cr, st}, limit),
+  right_reserve: Budget.line_reserved(other, Sse.LMore{b, t, other_cr, next}, limit),
+  normal: {normalized_pending(Drain.line_view(len, Sse.LMore{a, s, cr, st})) ==
+    normalized_pending(Drain.line_view(other, Sse.LMore{b, t, other_cr, next})) : Bool & String},
+  states: {Drain.state_view(st) == Drain.state_view(next) : String & String & String & Maybe<&2, U32>},
+  left_valid: reader_valid(Sse.Reader{Bytes.Bytes{len, a}, s, seen, cr, st}, limit),
+  right_valid: reader_valid(Sse.Reader{Bytes.Bytes{other, b}, t, other_seen, other_cr, next}, limit),
+  -acc: List<&1, Sse.Message>, -other_acc: List<&1, Sse.Message>,
+  same: {Laws.show(acc) == Laws.show(other_acc) : List<&2, String>}) ->
+  drain_relation(len, other,
+    Laws.feed_drain(Sse.Reader{Bytes.Bytes{len, a}, s, seen, cr, st}, acc),
+    Laws.feed_drain(Sse.Reader{Bytes.Bytes{other, b}, t, other_seen, other_cr, next}, other_acc), limit):
+  ((+src, +prefix, +tail, +ea, left_buffer), left_state) = left_valid
+  ((+dst, +other_prefix, +other_tail, +eb, right_buffer), right_state) = right_valid
+  %Equal.sym(Array<U32>, a, Tree.reify(U32, src), ea) :
+    drain_relation(len, other,
+      Laws.feed_drain(Sse.Reader{Bytes.Bytes{len, _}, s, seen, cr, st}, acc),
+      Laws.feed_drain(Sse.Reader{Bytes.Bytes{other, b}, t, other_seen, other_cr, next}, other_acc), limit)
+  %Equal.sym(Array<U32>, b, Tree.reify(U32, dst), eb) :
+    drain_relation(len, other,
+      Laws.feed_drain(Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, s, seen, cr, st}, acc),
+      Laws.feed_drain(Sse.Reader{Bytes.Bytes{other, _}, t, other_seen, other_cr, next}, other_acc), limit)
+  normalized_drain_states(src, dst, len, other, s, t, seen, other_seen, cr, other_cr, st, next,
+    delta, limit, prefix, tail, other_prefix, other_tail, hu, ends,
+    (%ea : Budget.line_reserved(len, Sse.LMore{_, s, cr, st}, limit); left_reserve),
+    (%eb : Budget.line_reserved(other, Sse.LMore{_, t, other_cr, next}, limit); right_reserve),
+    (%ea : {normalized_pending(Drain.line_view(len, Sse.LMore{_, s, cr, st})) ==
+       normalized_pending(Drain.line_view(other, Sse.LMore{Tree.reify(U32, dst), t, other_cr, next})) : Bool & String};
+     %eb : {normalized_pending(Drain.line_view(len, Sse.LMore{a, s, cr, st})) ==
+       normalized_pending(Drain.line_view(other, Sse.LMore{_, t, other_cr, next})) : Bool & String}; normal),
+    left_buffer, right_buffer, Budget.common_states_valid(st, next, limit, hu, states, left_state, right_state),
+    acc, other_acc, same)
+
+def normalized_reader_relation(+len: U32, +other: U32, -left: Sse.Reader, -right: Sse.Reader, +limit: Nat) -> Type:
+  {reader_length(left) == len : U32} & {reader_length(right) == other : U32} &
+    {normalized_pending(reader_view(left)) == normalized_pending(reader_view(right)) : Bool & String} &
+    {Budget.view_state(reader_view(left)) == Budget.view_state(reader_view(right)) : String & String & String & Maybe<&2, U32>} &
+    reader_valid(left, limit) & reader_valid(right, limit) &
+    Budget.line_reserved(len, reader_line(left), limit) & Budget.line_reserved(other, reader_line(right), limit)
+
+def normalized_readers_drain(+len: U32, +other: U32, left: Sse.Reader, right: Sse.Reader,
+  +delta: Nat, +limit: Nat, hu: MNat.le(limit, Lemmas.pow2(32n)), ends: Offset.offset(delta, len, other),
+  relation: normalized_reader_relation(len, other, left, right, limit),
+  -acc: List<&1, Sse.Message>, -other_acc: List<&1, Sse.Message>,
+  same: {Laws.show(acc) == Laws.show(other_acc) : List<&2, String>}) ->
+  drain_relation(len, other, Laws.feed_drain(left, acc), Laws.feed_drain(right, other_acc), limit):
+  Sse.Reader{Bytes.Bytes{+la, a}, +s, +seen, +cr, st} = left
+  Sse.Reader{Bytes.Bytes{+lb, b}, +t, +other_seen, +other_cr, next} = right
+  (+ea, +eb, normal, states, left_valid, right_valid, left_reserve, right_reserve) = relation
+  %ea : drain_relation(_, other,
+    Laws.feed_drain(Sse.Reader{Bytes.Bytes{la, a}, s, seen, cr, st}, acc),
+    Laws.feed_drain(Sse.Reader{Bytes.Bytes{lb, b}, t, other_seen, other_cr, next}, other_acc), limit)
+  %eb : drain_relation(la, _,
+    Laws.feed_drain(Sse.Reader{Bytes.Bytes{la, a}, s, seen, cr, st}, acc),
+    Laws.feed_drain(Sse.Reader{Bytes.Bytes{lb, b}, t, other_seen, other_cr, next}, other_acc), limit)
+  normalized_reader_drain(la, lb, a, b, s, t, seen, other_seen, cr, other_cr, st, next, delta, limit, hu,
+    (%Equal.sym(U32, la, len, ea) : Offset.offset(delta, _, lb);
+     %Equal.sym(U32, lb, other, eb) : Offset.offset(delta, len, _); ends),
+    (%Equal.sym(U32, la, len, ea) : Budget.line_reserved(_, Sse.LMore{a, s, cr, st}, limit); left_reserve),
+    (%Equal.sym(U32, lb, other, eb) : Budget.line_reserved(_, Sse.LMore{b, t, other_cr, next}, limit); right_reserve),
+    normal, states, left_valid, right_valid, acc, other_acc, same)
+
+def normalized_feed_certificates(+len: U32, +other: U32, +left_text: String, +right_text: String,
+  +cr: Bool, +other_cr: Bool, -st: Sse.St, -next: Sse.St, -left: Sse.Reader, -right: Sse.Reader, +limit: Nat,
+  normal: {pending_normal(cr, left_text) == pending_normal(other_cr, right_text) : Bool & String},
+  states: {Drain.state_view(st) == Drain.state_view(next) : String & String & String & Maybe<&2, U32>},
+  a: feed_certificate(len, left_text, cr, st, left, limit),
+  b: feed_certificate(other, right_text, other_cr, next, right, limit)) ->
+  normalized_reader_relation(len, other, left, right, limit):
+  (left_length, left_width, +left_view, left_valid, left_reserve) = a
+  (right_length, right_width, +right_view, right_valid, right_reserve) = b
+  (left_length, right_length,
+    Equal.trans(Bool & String, normalized_pending(reader_view(left)), pending_normal(cr, left_text),
+      normalized_pending(reader_view(right)),
+      Equal.cong(Budget.view_type(), Bool & String, normalized_pending, reader_view(left),
+        (0, left_text, cr, Drain.state_view(st), None{}), left_view),
+      Equal.trans(Bool & String, pending_normal(cr, left_text), pending_normal(other_cr, right_text),
+        normalized_pending(reader_view(right)), normal,
+        Equal.sym(Bool & String, normalized_pending(reader_view(right)), pending_normal(other_cr, right_text),
+          Equal.cong(Budget.view_type(), Bool & String, normalized_pending, reader_view(right),
+            (0, right_text, other_cr, Drain.state_view(next), None{}), right_view)))),
+    Equal.trans(String & String & String & Maybe<&2, U32>, Budget.view_state(reader_view(left)), Drain.state_view(st),
+      Budget.view_state(reader_view(right)),
+      Equal.cong(Budget.view_type(), String & String & String & Maybe<&2, U32>, Budget.view_state, reader_view(left),
+        (0, left_text, cr, Drain.state_view(st), None{}), left_view),
+      Equal.trans(String & String & String & Maybe<&2, U32>, Drain.state_view(st), Drain.state_view(next),
+        Budget.view_state(reader_view(right)), states,
+        Equal.sym(String & String & String & Maybe<&2, U32>, Budget.view_state(reader_view(right)), Drain.state_view(next),
+          Equal.cong(Budget.view_type(), String & String & String & Maybe<&2, U32>, Budget.view_state, reader_view(right),
+            (0, right_text, other_cr, Drain.state_view(next), None{}), right_view)))),
+    left_valid, right_valid, left_reserve, right_reserve)
+
+def normalized_feed_pair_reads(+prefix: String, +tail: String, +other_prefix: String, +other_tail: String,
+  +chunk: String, +len: U32, +other: U32, +a: Tree.Tree<U32>, +b: Tree.Tree<U32>,
+  +s: U32, +t: U32, +seen: U32, +other_seen: U32, +cr: Bool, +other_cr: Bool, -st: Sse.St, -next: Sse.St,
+  +lb: U32, +right: Tree.Tree<U32>, +limit: Nat,
+  +hu: MNat.le(limit, Lemmas.pow2(32n)), +eb: {U32.to_nat(lb) == String.length(chunk) : Nat},
+  normal: {pending_normal(cr, prefix ++ tail) == pending_normal(other_cr, other_prefix ++ other_tail) : Bool & String},
+  states: {Drain.state_view(st) == Drain.state_view(next) : String & String & String & Maybe<&2, U32>},
+  left_reserve: MNat.lt(Nat.add(Nat.add(Nat.add(Budget.state_size(st), String.length((prefix ++ tail) ++ chunk)), 1n), 3n), limit),
+  right_reserve: MNat.lt(Nat.add(Nat.add(Nat.add(Budget.state_size(next), String.length((other_prefix ++ other_tail) ++ chunk)), 1n), 3n), limit),
+  left_state: Drain.state_valid(st, limit), right_state: Drain.state_valid(next, limit),
+  left_buffer: Reader.valid_buffer(prefix, tail, len, a, s, seen, limit),
+  right_buffer: Reader.valid_buffer(other_prefix, other_tail, other, b, t, other_seen, limit),
+  reads: Model.Reads(chunk, right, 0) & Model.Reads(chunk, right, 0)) ->
+  normalized_reader_relation((Feed.input_length(U32.is_zero(s), len, s) + lb : U32),
+    (Feed.input_length(U32.is_zero(t), other, t) + lb : U32),
+    Sse.feed(Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, a)}, s, seen, cr, st}, Bytes.Bytes{lb, Tree.reify(U32, right)}),
+    Sse.feed(Sse.Reader{Bytes.Bytes{other, Tree.reify(U32, b)}, t, other_seen, other_cr, next}, Bytes.Bytes{lb, Tree.reify(U32, right)}), limit):
+  (left_reads, right_reads) = reads
+  normalized_feed_certificates((Feed.input_length(U32.is_zero(s), len, s) + lb : U32),
+    (Feed.input_length(U32.is_zero(t), other, t) + lb : U32), (prefix ++ tail) ++ chunk, (other_prefix ++ other_tail) ++ chunk,
+    cr, other_cr, st, next,
+    Sse.feed(Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, a)}, s, seen, cr, st}, Bytes.Bytes{lb, Tree.reify(U32, right)}),
+    Sse.feed(Sse.Reader{Bytes.Bytes{other, Tree.reify(U32, b)}, t, other_seen, other_cr, next}, Bytes.Bytes{lb, Tree.reify(U32, right)}), limit,
+    pending_append_related(cr, other_cr, prefix ++ tail, other_prefix ++ other_tail, chunk, normal), states,
+    feed_observed_certificate(prefix, tail, prefix ++ tail, chunk, len, a, s, seen, cr, st, lb, right, limit, hu, eb, {==},
+      left_reserve, left_state, left_reads, left_buffer),
+    feed_observed_certificate(other_prefix, other_tail, other_prefix ++ other_tail, chunk, other, b, t, other_seen, other_cr,
+      next, lb, right, limit, hu, eb, {==}, right_reserve, right_state, right_reads, right_buffer))
+
+def normalized_feed_pair(+prefix: String, +tail: String, +other_prefix: String, +other_tail: String,
+  +chunk: String, +len: U32, +other: U32, +a: Tree.Tree<U32>, +b: Tree.Tree<U32>,
+  +s: U32, +t: U32, +seen: U32, +other_seen: U32, +cr: Bool, +other_cr: Bool, -st: Sse.St, -next: Sse.St,
+  +lb: U32, +right: Tree.Tree<U32>, +limit: Nat,
+  hu: MNat.le(limit, Lemmas.pow2(32n)), eb: {U32.to_nat(lb) == String.length(chunk) : Nat},
+  normal: {pending_normal(cr, prefix ++ tail) == pending_normal(other_cr, other_prefix ++ other_tail) : Bool & String},
+  states: {Drain.state_view(st) == Drain.state_view(next) : String & String & String & Maybe<&2, U32>},
+  left_reserve: MNat.lt(Nat.add(Nat.add(Nat.add(Budget.state_size(st), String.length((prefix ++ tail) ++ chunk)), 1n), 3n), limit),
+  right_reserve: MNat.lt(Nat.add(Nat.add(Nat.add(Budget.state_size(next), String.length((other_prefix ++ other_tail) ++ chunk)), 1n), 3n), limit),
+  left_state: Drain.state_valid(st, limit), right_state: Drain.state_valid(next, limit),
+  left_buffer: Reader.valid_buffer(prefix, tail, len, a, s, seen, limit),
+  right_buffer: Reader.valid_buffer(other_prefix, other_tail, other, b, t, other_seen, limit),
+  reads: Model.Reads(chunk, right, 0)) ->
+  normalized_reader_relation((Feed.input_length(U32.is_zero(s), len, s) + lb : U32),
+    (Feed.input_length(U32.is_zero(t), other, t) + lb : U32),
+    Sse.feed(Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, a)}, s, seen, cr, st}, Bytes.Bytes{lb, Tree.reify(U32, right)}),
+    Sse.feed(Sse.Reader{Bytes.Bytes{other, Tree.reify(U32, b)}, t, other_seen, other_cr, next}, Bytes.Bytes{lb, Tree.reify(U32, right)}), limit):
+  normalized_feed_pair_reads(prefix, tail, other_prefix, other_tail, chunk, len, other, a, b, s, t, seen, other_seen,
+    cr, other_cr, st, next, lb, right, limit, hu, eb, normal, states, left_reserve, right_reserve,
+    left_state, right_state, left_buffer, right_buffer, Offset.reads_duplicate(chunk, right, 0, reads))
+
+def normalized_feed_pair_drain(+prefix: String, +tail: String, +other_prefix: String, +other_tail: String,
+  +chunk: String, +len: U32, +other: U32, +a: Tree.Tree<U32>, +b: Tree.Tree<U32>,
+  +s: U32, +t: U32, +seen: U32, +other_seen: U32, +cr: Bool, +other_cr: Bool, st: Sse.St, next: Sse.St,
+  +lb: U32, +right: Tree.Tree<U32>, +delta: Nat, +limit: Nat,
+  +hu: MNat.le(limit, Lemmas.pow2(32n)), eb: {U32.to_nat(lb) == String.length(chunk) : Nat},
+  ends: Offset.offset(delta, (Feed.input_length(U32.is_zero(s), len, s) + lb : U32), (Feed.input_length(U32.is_zero(t), other, t) + lb : U32)),
+  normal: {pending_normal(cr, prefix ++ tail) == pending_normal(other_cr, other_prefix ++ other_tail) : Bool & String},
+  states: {Drain.state_view(st) == Drain.state_view(next) : String & String & String & Maybe<&2, U32>},
+  left_reserve: MNat.lt(Nat.add(Nat.add(Nat.add(Budget.state_size(st), String.length((prefix ++ tail) ++ chunk)), 1n), 3n), limit),
+  right_reserve: MNat.lt(Nat.add(Nat.add(Nat.add(Budget.state_size(next), String.length((other_prefix ++ other_tail) ++ chunk)), 1n), 3n), limit),
+  left_state: Drain.state_valid(st, limit), right_state: Drain.state_valid(next, limit),
+  left_buffer: Reader.valid_buffer(prefix, tail, len, a, s, seen, limit),
+  right_buffer: Reader.valid_buffer(other_prefix, other_tail, other, b, t, other_seen, limit),
+  reads: Model.Reads(chunk, right, 0),
+  -acc: List<&1, Sse.Message>, -other_acc: List<&1, Sse.Message>,
+  same: {Laws.show(acc) == Laws.show(other_acc) : List<&2, String>}) ->
+  drain_relation((Feed.input_length(U32.is_zero(s), len, s) + lb : U32),
+    (Feed.input_length(U32.is_zero(t), other, t) + lb : U32),
+    Laws.feed_drain(Sse.feed(Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, a)}, s, seen, cr, st}, Bytes.Bytes{lb, Tree.reify(U32, right)}), acc),
+    Laws.feed_drain(Sse.feed(Sse.Reader{Bytes.Bytes{other, Tree.reify(U32, b)}, t, other_seen, other_cr, next}, Bytes.Bytes{lb, Tree.reify(U32, right)}), other_acc), limit):
+  normalized_readers_drain((Feed.input_length(U32.is_zero(s), len, s) + lb : U32),
+    (Feed.input_length(U32.is_zero(t), other, t) + lb : U32),
+    Sse.feed(Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, a)}, s, seen, cr, st}, Bytes.Bytes{lb, Tree.reify(U32, right)}),
+    Sse.feed(Sse.Reader{Bytes.Bytes{other, Tree.reify(U32, b)}, t, other_seen, other_cr, next}, Bytes.Bytes{lb, Tree.reify(U32, right)}),
+    delta, limit, hu, ends,
+    normalized_feed_pair(prefix, tail, other_prefix, other_tail, chunk, len, other, a, b, s, t, seen, other_seen,
+      cr, other_cr, st, next, lb, right, limit, hu, eb, normal, states, left_reserve, right_reserve,
+      left_state, right_state, left_buffer, right_buffer, reads), acc, other_acc, same)
+
+def pending_at(cr: Bool, pos: U32, len: U32) -> Data:
+  match cr:
+    case False{}: Unit
+    case True{}: {pos == len : U32}
+
+def pending_line(+len: U32, line: Sse.Line) -> Type:
+  match line:
+    case Sse.LMore{a, pos, cr, st}: pending_at(cr, pos, len)
+    case Sse.LWant{a, pos, cr, st}: pending_at(cr, pos, len)
+    case Sse.LGot{a, pos, cr, st, event}: pending_at(cr, pos, len)
+
+def pending_dispatch(result: Sse.St & Maybe<&1, Sse.Message>, -a: Array<U32>, +len: U32, +pos: U32, +cr: Bool,
+  pending: pending_at(cr, pos, len)) -> pending_line(len, Sse.line.got(a, pos, cr, result)):
+  (st, message) = result
+  match message:
+    case None{}: pending
+    case Some{event}: pending
+
+def pending_field(result: Array<U32> & Sse.St, +len: U32, +pos: U32, +cr: Bool,
+  pending: pending_at(cr, pos, len)) -> pending_line(len, Sse.line.set(pos, cr, result)):
+  (a, st) = result
+  pending
+
+def pending_body(blank: Bool, a: Array<U32>, +len: U32, +s: U32, +e: U32, +pos: U32, +cr: Bool, st: Sse.St,
+  pending: pending_at(cr, pos, len)) -> pending_line(len, Sse.line.body(blank, a, len, s, e, pos, cr, st)):
+  match blank:
+    case True{}: pending_dispatch(Sse.dispatch(st), a, len, pos, cr, pending)
+    case False{}: pending_field(Sse.field(a, len, s, e, st), len, pos, cr, pending)
+
+def pending_crlf(+len: U32, +s: U32, +e: U32, st: Sse.St, result: Array<U32> & U32) ->
+  pending_line(len, Sse.line.crlf(len, s, e, st, result)):
+  (a, +c) = result
+  pending_body(U32.is_eq(s, e), a, len, s, e, Bool.pick(U32, U32.is_eq(c, 10), (e + 2 : U32), (e + 1 : U32)),
+    False{}, st, Unit{})
+
+def pending_cr(more: Bool, a: Array<U32>, +len: U32, +s: U32, +e: U32, st: Sse.St, +limit: Nat,
+  before: MNat.lt(U32.to_nat(e), U32.to_nat(len)), hl: MNat.lt(U32.to_nat(len), limit),
+  hu: MNat.le(limit, Lemmas.pow2(32n)), selected: {U32.is_lt((e + 1 : U32), len) == more : Bool}) ->
+  pending_line(len, Sse.line.cr(more, a, len, s, e, st)):
+  match more:
+    case True{}: pending_crlf(len, s, e, st, Bytes.peek(a, (e + 1 : U32)))
+    case False{}:
+      pending_body(U32.is_eq(s, e), a, len, s, e, (e + 1 : U32), True{}, st,
+        cr_boundary_end(e, len, limit, before, hl, hu, selected))
+
+
+
+def pending_terminal_tree(+src: Tree.Tree<U32>, +len: U32, +s: U32, +e: U32, st: Sse.St, +limit: Nat,
+  before: MNat.lt(U32.to_nat(e), U32.to_nat(len)), hl: MNat.lt(U32.to_nat(len), limit),
+  hu: MNat.le(limit, Lemmas.pow2(32n)), terminal: Drain.scan_terminal(src, e)) ->
+  pending_line(len, Sse.line.term(len, s, e, st, Bytes.peek(Tree.reify(U32, src), e))):
+  match terminal:
+    case Inl{lf}:
+      %Equal.sym(Sse.Line,
+        Sse.line.term(len, s, e, st, Bytes.peek(Tree.reify(U32, src), e)),
+        Sse.line.body(U32.is_eq(s, e), Tree.reify(U32, src), len, s, e, (e + 1 : U32), False{}, st),
+        Drain.line_term_lf(src, len, s, e, st, lf)) : pending_line(len, _)
+      pending_body(U32.is_eq(s, e), Tree.reify(U32, src), len, s, e, (e + 1 : U32), False{}, st, Unit{})
+    case Inr{cr}:
+      %Equal.sym(Sse.Line,
+        Sse.line.term(len, s, e, st, Bytes.peek(Tree.reify(U32, src), e)),
+        Sse.line.cr(U32.is_lt((e + 1 : U32), len), Tree.reify(U32, src), len, s, e, st),
+        Drain.line_term_cr(src, len, s, e, st, cr)) : pending_line(len, _)
+      pending_cr(U32.is_lt((e + 1 : U32), len), Tree.reify(U32, src), len, s, e, st, limit, before, hl, hu, {==})
+
+def pending_line_end(want: Bool, +src: Tree.Tree<U32>, +len: U32, +s: U32, +e: U32, st: Sse.St, +limit: Nat,
+  upper: MNat.le(U32.to_nat(e), U32.to_nat(len)), hl: MNat.lt(U32.to_nat(len), limit),
+  hu: MNat.le(limit, Lemmas.pow2(32n)), +selected: {U32.is_eq(e, len) == want : Bool},
+  outcome: {e == len : U32} | Drain.scan_terminal(src, e)) ->
+  pending_line(len, Sse.line.end(want, Tree.reify(U32, src), len, s, e, False{}, st)):
+  match want:
+    case True{}: Unit{}
+    case False{}:
+      pending_terminal_tree(src, len, s, e, st, limit, Field.strict_of_le_ne(e, len, upper, selected), hl, hu,
+        State.terminal_inside(src, e, len, selected, outcome))
+
+def pending_line_scanned(+src: Tree.Tree<U32>, +len: U32, +s: U32, st: Sse.St, +limit: Nat,
+  hl: MNat.lt(U32.to_nat(len), limit), hu: MNat.le(limit, Lemmas.pow2(32n)),
+  scan: Drain.line_scan_bounded_type(src, s, len, Refinement.eol_index(U32.to_nat((len - s : U32)), src, s))) ->
+  pending_line(len, Sse.line(Tree.reify(U32, src), len, s, s, False{}, st)):
+  (+e, +eq, lower, upper, terminal) = scan
+  %Equal.sym(Sse.Line,
+    Sse.line(Tree.reify(U32, src), len, s, s, False{}, st),
+    Sse.line.end(U32.is_eq(e, len), Tree.reify(U32, src), len, s, e, False{}, st),
+    Drain.line_scanned_at(src, len, s, e, False{}, st, eq)) : pending_line(len, _)
+  pending_line_end(U32.is_eq(e, len), src, len, s, e, st, limit, upper, hl, hu, {==}, terminal)
+
+def line_pending_exhausted(+src: Tree.Tree<U32>, +len: U32, +s: U32, st: Sse.St, +limit: Nat,
+  sl: MNat.le(U32.to_nat(s), U32.to_nat(len)), +hl: MNat.lt(U32.to_nat(len), limit),
+  +hu: MNat.le(limit, Lemmas.pow2(32n))) ->
+  pending_line(len, Sse.line(Tree.reify(U32, src), len, s, s, False{}, st)):
+  pending_line_scanned(src, len, s, st, limit, hl, hu, Drain.line_scan_bounded(src, s, len, limit, sl, hl, hu))
+
+def line_pending_snapshot(+old: String, +name: String, +id: String, +retry: Maybe<&2, U32>,
+  +src: Tree.Tree<U32>, +len: U32, +s: U32, -st: Sse.St, +limit: Nat,
+  sl: MNat.le(U32.to_nat(s), U32.to_nat(len)), hl: MNat.lt(U32.to_nat(len), limit),
+  hu: MNat.le(limit, Lemmas.pow2(32n)), state: Field.state_snapshot(name, old, id, retry, st, limit)) ->
+  pending_line(len, Sse.line(Tree.reify(U32, src), len, s, s, False{}, st)):
+  (+data_len, +data, eq, shape, width, bound, reads) = state
+  %Equal.sym(Sse.St, st, Sse.St{name, Bytes.Bytes{data_len, Tree.reify(U32, data)}, id, retry}, eq) :
+    pending_line(len, Sse.line(Tree.reify(U32, src), len, s, s, False{}, _))
+  line_pending_exhausted(src, len, s, Sse.St{name, Bytes.Bytes{data_len, Tree.reify(U32, data)}, id, retry},
+    limit, sl, hl, hu)
+
+def pending_tail(cr: Bool, text: String) -> Type:
+  match cr:
+    case False{}: Unit
+    case True{}: {text == "" : String}
+
+def pending_at_tail(cr: Bool, +src: Tree.Tree<U32>, +len: U32, +pos: U32,
+  at: pending_at(cr, pos, len)) ->
+  pending_tail(cr, Buffer.observed(U32.to_nat((len - pos : U32)), Bytes.peek(Tree.reify(U32, src), pos), pos)):
+  match cr:
+    case False{}: Unit{}
+    case True{}: terminal_unread_at(len, src, pos, at)
+
+def continuation_ready_type(+cr: Bool, +other_cr: Bool, +left: String, +right: String, +future: String) -> Type:
+  ({cr == True{} : Bool} & {left == "" : String}) |
+    ({cr == False{} : Bool} & {other_cr == False{} : Bool} & {left ++ future == right : String})
+
+def continuation_ready(cr: Bool, other_cr: Bool, +left: String, +right: String, +future: String,
+  left_pending: pending_tail(cr, left), right_pending: pending_tail(other_cr, right),
+  same: {pending_normal(cr, left ++ future) == pending_normal(other_cr, right) : Bool & String}) ->
+  continuation_ready_type(cr, other_cr, left, right, future):
+  match cr:
+    case True{}: Inl{({==}, left_pending)}
+    case False{}:
+      match other_cr:
+        case False{}:
+          Inr{({==}, {==},
+            Equal.cong(Bool & String, String, value => Pair.snd(Bool, String, value),
+              (False{}, left ++ future), (False{}, right), same))}
+        case True{}:
+          Empty.absurd(continuation_ready_type(False{}, True{}, left, right, future),
+            MBool.false_ne_true()(
+              Equal.trans(Bool, False{}, Pair.fst(Bool, String, pending_normal(True{}, right)), True{},
+                Equal.cong(Bool & String, Bool, value => Pair.fst(Bool, String, value),
+                  (False{}, left ++ future), pending_normal(True{}, right), same),
+                Equal.cong(String, Bool, value => Pair.fst(Bool, String, pending_normal(True{}, value)),
+                  right, "", right_pending))))
+
+def self_width(+len: U32) -> {U32.to_nat((len - len : U32)) == 0n : Nat}:
+  Equal.trans(Nat, U32.to_nat((len - len : U32)), Nat.sub(U32.to_nat(len), U32.to_nat(len)), 0n,
+    Lemmas.u32_sub_nat(len, len, MNat.le_refl(U32.to_nat(len))), MNat.sub_self(U32.to_nat(len)))
+
+def scan_at_end(+src: Tree.Tree<U32>, +len: U32) ->
+  {Refinement.eol_index(U32.to_nat((len - len : U32)), src, len) == len : U32}:
+  %Equal.sym(Nat, U32.to_nat((len - len : U32)), 0n, self_width(len)) :
+    {Refinement.eol_index(_, src, len) == len : U32}
+  %Equal.sym(Array<U32> & U32, Bytes.peek(Tree.reify(U32, src), len),
+    (Tree.reify(U32, src), Model.peek(src, len)), Buffer.tree_peek(src, len)) :
+    {Buffer.index(Sse.eol(0n, _, len)) == len : U32}
+  {==}
+
+def line_at_end(+src: Tree.Tree<U32>, +len: U32, +cr: Bool, -st: Sse.St) ->
+  {Sse.line(Tree.reify(U32, src), len, len, len, cr, st) == Sse.LWant{Tree.reify(U32, src), len, cr, st} : Sse.Line}:
+  Equal.trans(Sse.Line, Sse.line(Tree.reify(U32, src), len, len, len, cr, st),
+    Sse.line.end(U32.is_eq(len, len), Tree.reify(U32, src), len, len, len, cr, st),
+    Sse.LWant{Tree.reify(U32, src), len, cr, st},
+    Drain.line_scanned_at(src, len, len, len, cr, st, scan_at_end(src, len)),
+    (%Equal.sym(Bool, U32.is_eq(len, len), True{}, Drain.endpoint_is_eq(len, len, {==})) :
+      {Sse.line.end(_, Tree.reify(U32, src), len, len, len, cr, st) == Sse.LWant{Tree.reify(U32, src), len, cr, st} : Sse.Line};
+     {==}))
+
+def pending_step(cr: Bool, +len: U32, -a: Array<U32>, +pos: U32, -st: Sse.St, +limit: Nat,
+  hu: MNat.le(limit, Lemmas.pow2(32n)), pending: pending_at(cr, pos, len),
+  valid: Drain.line_valid(len, Sse.LMore{a, pos, cr, st}, limit)) ->
+  pending_line(len, Sse.line(a, len, pos, pos, cr, st)):
+  match cr:
+    case False{}:
+      ((+src, prefix, tail, eq, shape, hl, lower, upper, width, length, reads, clean),
+        +name, +old, +id, +retry, state) = valid
+      %Equal.sym(Array<U32>, a, Tree.reify(U32, src), eq) :
+        pending_line(len, Sse.line(_, len, pos, pos, False{}, st))
+      line_pending_snapshot(old, name, id, retry, src, len, pos, st, limit, upper,
+        MNat.lt_of_le_of_lt(U32.to_nat(len), Nat.add(U32.to_nat(len), 3n), limit, MNat.le_add_right(U32.to_nat(len), 3n), hl),
+        hu, state)
+    case True{}:
+      ((+src, prefix, tail, eq, buffer), state) = valid
+      %Equal.sym(Array<U32>, a, Tree.reify(U32, src), eq) :
+        pending_line(len, Sse.line(_, len, pos, pos, True{}, st))
+      %Equal.sym(U32, pos, len, pending) :
+        pending_line(len, Sse.line(Tree.reify(U32, src), len, _, _, True{}, st))
+      %Equal.sym(Sse.Line,
+        Sse.line(Tree.reify(U32, src), len, len, len, True{}, st),
+        Sse.LWant{Tree.reify(U32, src), len, True{}, st}, line_at_end(src, len, True{}, st)) : pending_line(len, _)
+      {==}
+
+def pending_result(+len: U32, result: Sse.Reader & Sse.Next) -> Type:
+  (Sse.Reader{buf, pos, seen, cr, st}, next) = result
+  pending_at(cr, pos, len)
+
+def pending_stop(+len: U32, line: Sse.Line, pending: pending_line(len, line)) ->
+  pending_result(len, Sse.stop(line, len)):
+  match line:
+    case Sse.LMore{a, pos, cr, st}: pending
+    case Sse.LWant{a, pos, cr, st}: pending
+    case Sse.LGot{a, pos, cr, st, event}: pending
+
+def pending_loop_goal(+fuel: Nat, +len: U32, -line: Sse.Line, +limit: Nat) -> Type:
+  pending_line(len, line) -> Budget.line_reserved(len, line, limit) -> Drain.line_valid(len, line, limit) ->
+    pending_result(len, Sse.loop(fuel, line, len))
+
+def pending_loop_certificate(+fuel: Nat, +len: U32, +start: U32, -line: Sse.Line, +limit: Nat,
+  ih: pending_loop_goal(fuel, len, line, limit), pending: pending_line(len, line),
+  cert: Drain.line_valid(len, line, limit) & Budget.line_reserved(len, line, limit) & Budget.line_progress(start, len, line)) ->
+  pending_result(len, Sse.loop(fuel, line, len)):
+  (valid, reserve, progress) = cert
+  ih(pending, reserve, valid)
+
+def pending_loop_more(+fuel: Nat, +len: U32, a: Array<U32>, +pos: U32, +cr: Bool, st: Sse.St, +limit: Nat,
+  +hu: MNat.le(limit, Lemmas.pow2(32n)), ih: @line: Sse.Line -> pending_loop_goal(fuel, len, line, limit),
+  pending: pending_at(cr, pos, len), reserve: Budget.line_reserved(len, Sse.LMore{a, pos, cr, st}, limit),
+  copies: reader_valid(Sse.Reader{Bytes.Bytes{len, a}, pos, pos, cr, st}, limit) &
+    reader_valid(Sse.Reader{Bytes.Bytes{len, a}, pos, pos, cr, st}, limit)) ->
+  pending_result(len, Sse.loop(fuel, Sse.line(a, len, pos, pos, cr, st), len)):
+  (geometry, preservation) = copies
+  pending_loop_certificate(fuel, len, pos, Sse.line(a, len, pos, pos, cr, st), limit,
+    ih(Sse.line(a, len, pos, pos, cr, st)), pending_step(cr, len, a, pos, st, limit, hu, pending, geometry),
+    Budget.step_preserves(len, a, pos, cr, st, limit, hu, reserve, preservation))
+
+def pending_loop_zero(+len: U32, line: Sse.Line, +limit: Nat) -> pending_loop_goal(0n, len, line, limit):
+  pending => reserve => valid => pending_stop(len, line, pending)
+
+def pending_loop_succ(+fuel: Nat, +len: U32, +limit: Nat, +hu: MNat.le(limit, Lemmas.pow2(32n)),
+  ih: @line: Sse.Line -> pending_loop_goal(fuel, len, line, limit), line: Sse.Line) ->
+  pending_loop_goal(1n+fuel, len, line, limit):
+  match line:
+    case Sse.LMore{a, +pos, +cr, st}:
+      pending => reserve => valid =>
+        pending_loop_more(fuel, len, a, pos, cr, st, limit, hu, ih, pending, reserve,
+          reader_valid_copy(len, a, pos, pos, cr, st, limit, valid))
+    case Sse.LWant{a, pos, cr, st}: pending => reserve => valid => pending
+    case Sse.LGot{a, pos, cr, st, event}: pending => reserve => valid => pending
+
+def loop_pending(fuel: Nat, +len: U32, +limit: Nat, +hu: MNat.le(limit, Lemmas.pow2(32n))) ->
+  @line: Sse.Line -> pending_loop_goal(fuel, len, line, limit):
+  match fuel:
+    case 0n: line => pending_loop_zero(len, line, limit)
+    case 1n+ +p: line => pending_loop_succ(p, len, limit, hu, loop_pending(p, len, limit, hu), line)
+
+def skip_at_end(cr: Bool, +src: Tree.Tree<U32>, +len: U32) ->
+  {Sse.skip(cr, Tree.reify(U32, src), len, len) == (Tree.reify(U32, src), len, cr) : Array<U32> & U32 & Bool}:
+  match cr:
+    case False{}: {==}
+    case True{}: skip_pending_empty(len, src, len, {==})
+
+def next_at_end(+src: Tree.Tree<U32>, +len: U32, +cr: Bool, -st: Sse.St) ->
+  {Sse.next(Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, len, len, cr, st}) ==
+    (Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, len, len, cr, st}, Sse.Want{}) : Sse.Reader & Sse.Next}:
+  Equal.trans(Sse.Reader & Sse.Next,
+    Sse.next(Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, len, len, cr, st}),
+    Sse.next.at(len, len, st, (Tree.reify(U32, src), len, cr)),
+    (Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, len, len, cr, st}, Sse.Want{}),
+    Equal.cong(Array<U32> & U32 & Bool, Sse.Reader & Sse.Next, result => Sse.next.at(len, len, st, result),
+      Sse.skip(cr, Tree.reify(U32, src), len, len), (Tree.reify(U32, src), len, cr), skip_at_end(cr, src, len)),
+    Equal.trans(Sse.Reader & Sse.Next,
+      Sse.next.at(len, len, st, (Tree.reify(U32, src), len, cr)),
+      Sse.loop(Nat.add(U32.to_nat((len - len : U32)), 2n), Sse.LWant{Tree.reify(U32, src), len, cr, st}, len),
+      (Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, len, len, cr, st}, Sse.Want{}),
+      Equal.cong(Sse.Line, Sse.Reader & Sse.Next, line => Sse.loop(Nat.add(U32.to_nat((len - len : U32)), 2n), line, len),
+        Sse.line(Tree.reify(U32, src), len, len, len, cr, st),
+        Sse.LWant{Tree.reify(U32, src), len, cr, st}, line_at_end(src, len, cr, st)),
+      Drain.loop_want(Nat.add(U32.to_nat((len - len : U32)), 2n), Tree.reify(U32, src), len, len, cr, st)))
+
+def feed_drain_at_end(+src: Tree.Tree<U32>, +len: U32, +cr: Bool, -st: Sse.St, -acc: List<&1, Sse.Message>) ->
+  {Laws.feed_drain(Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, len, len, cr, st}, acc) ==
+    (Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, len, len, cr, st}, acc) : Sse.Reader & List<&1, Sse.Message>}:
+  Equal.trans(Sse.Reader & List<&1, Sse.Message>,
+    Laws.feed_drain(Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, len, len, cr, st}, acc),
+    Laws.drain(Nat.add(U32.to_nat(len), 1n),
+      (Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, len, len, cr, st}, Sse.Want{}), acc),
+    (Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, len, len, cr, st}, acc),
+    Equal.cong(Sse.Reader & Sse.Next, Sse.Reader & List<&1, Sse.Message>,
+      result => Laws.drain(Nat.add(U32.to_nat(len), 1n), result, acc),
+      Sse.next(Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, len, len, cr, st}),
+      (Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, len, len, cr, st}, Sse.Want{}), next_at_end(src, len, cr, st)),
+    drain_want(Nat.add(U32.to_nat(len), 1n), Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, len, len, cr, st}, acc))
+
+def exhausted_feed_commutes(+src: Tree.Tree<U32>, +len: U32, +cr: Bool, -st: Sse.St,
+  +lb: U32, +right: Tree.Tree<U32>, -acc: List<&1, Sse.Message>) ->
+  {feed_after(lb, right, Laws.feed_drain(Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, len, len, cr, st}, acc)) ==
+    feed_after(lb, right, (Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, len, len, cr, st}, acc)) : Sse.Reader & List<&1, Sse.Message>}:
+  Equal.cong(Sse.Reader & List<&1, Sse.Message>, Sse.Reader & List<&1, Sse.Message>, feed_after(lb, right),
+    Laws.feed_drain(Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, len, len, cr, st}, acc),
+    (Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, len, len, cr, st}, acc),
+    feed_drain_at_end(src, len, cr, st, acc))
+
+def skipped_pending(+len: U32, skipped: Array<U32> & U32 & Bool) -> Type:
+  (a, pos, cr) = skipped
+  pending_at(cr, pos, len)
+
+def skipped_byte_pending(+len: U32, +pos: U32, input: Array<U32> & U32) ->
+  skipped_pending(len, Sse.skip.byte(pos, input)):
+  (a, c) = input
+  Unit{}
+
+def skip_geometry_selected(some: Bool, +len: U32, a: Array<U32>, +pos: U32,
+  upper: MNat.le(U32.to_nat(pos), U32.to_nat(len)), selected: {U32.is_lt(pos, len) == some : Bool}) ->
+  skipped_pending(len, Sse.skip.at(some, a, pos)):
+  match some:
+    case True{}: skipped_byte_pending(len, pos, Bytes.peek(a, pos))
+    case False{}:
+      Lemmas.u32_to_nat_inj(pos, len,
+        MNat.le_antisymm(U32.to_nat(pos), U32.to_nat(len), upper,
+          MNat.le_of_not_lt(U32.to_nat(pos), U32.to_nat(len),
+            Equal.trans(Bool, Nat.is_lt(U32.to_nat(pos), U32.to_nat(len)), U32.is_lt(pos, len), False{},
+              Equal.sym(Bool, U32.is_lt(pos, len), Nat.is_lt(U32.to_nat(pos), U32.to_nat(len)), Lemmas.u32_is_lt_nat(pos, len)),
+              selected))))
+
+def skip_geometry(cr: Bool, +len: U32, a: Array<U32>, +pos: U32,
+  upper: MNat.le(U32.to_nat(pos), U32.to_nat(len))) ->
+  skipped_pending(len, Sse.skip(cr, a, len, pos)):
+  match cr:
+    case False{}: Unit{}
+    case True{}: skip_geometry_selected(U32.is_lt(pos, len), len, a, pos, upper, {==})
+
+def next_at_pending(+len: U32, a: Array<U32>, +pos: U32, +cr: Bool, st: Sse.St, +limit: Nat,
+  +hu: MNat.le(limit, Lemmas.pow2(32n)), pending: pending_at(cr, pos, len),
+  reserve: Budget.line_reserved(len, Sse.LMore{a, pos, cr, st}, limit),
+  valid: reader_valid(Sse.Reader{Bytes.Bytes{len, a}, pos, pos, cr, st}, limit)) ->
+  pending_result(len, Sse.next.at(len, pos, st, (a, pos, cr))):
+  pending_loop_more(Nat.add(U32.to_nat((len - pos : U32)), 2n), len, a, pos, cr, st, limit, hu,
+    loop_pending(Nat.add(U32.to_nat((len - pos : U32)), 2n), len, limit, hu), pending, reserve,
+    reader_valid_copy(len, a, pos, pos, cr, st, limit, valid))
+
+def next_at_pending_snapshot(+src: Tree.Tree<U32>, +len: U32, +pos: U32, +cr: Bool, -st: Sse.St,
+  +old: String, +name: String, +id: String, +retry: Maybe<&2, U32>, +limit: Nat,
+  hu: MNat.le(limit, Lemmas.pow2(32n)), hl: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit),
+  upper: MNat.le(U32.to_nat(pos), U32.to_nat(len)), pending: pending_at(cr, pos, len),
+  reserve: MNat.lt(Nat.add(Nat.add(Nat.add(String.length(old), U32.to_nat((len - pos : U32))), 1n), 3n), limit),
+  shape: Bound.shape(Local.depth(Local.words(len)), Model.as_bits(src)),
+  state: Field.state_snapshot(name, old, id, retry, st, limit)) ->
+  pending_result(len, Sse.next.at(len, pos, st, (Tree.reify(U32, src), pos, cr))):
+  (+data_len, +data, +eq, data_shape, +width, bound, reads) = state
+  %Equal.sym(Sse.St, st, Sse.St{name, Bytes.Bytes{data_len, Tree.reify(U32, data)}, id, retry}, eq) :
+    pending_result(len, Sse.next.at(len, pos, _, (Tree.reify(U32, src), pos, cr)))
+  next_at_pending(len, Tree.reify(U32, src), pos, cr,
+    Sse.St{name, Bytes.Bytes{data_len, Tree.reify(U32, data)}, id, retry}, limit, hu, pending,
+    (%Equal.sym(Nat, U32.to_nat(data_len), String.length(old), width) :
+      MNat.lt(Nat.add(Nat.add(Nat.add(_, U32.to_nat((len - pos : U32))), 1n), 3n), limit); reserve),
+    ((src, "", Drain.restarted_tail(len, src, pos), {==}, Drain.restarted_buffer(len, src, pos, limit, shape, hl, upper)),
+      name, old, id, retry, data_len, data, {==}, data_shape, width, bound, reads))
+
+def next_pending_skipped(+src: Tree.Tree<U32>, +len: U32, +s: U32, +cr: Bool, -st: Sse.St,
+  +old: String, +name: String, +id: String, +retry: Maybe<&2, U32>, +limit: Nat,
+  hu: MNat.le(limit, Lemmas.pow2(32n)), hl: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit),
+  sl: MNat.le(U32.to_nat(s), U32.to_nat(len)),
+  reserve: MNat.lt(Nat.add(Nat.add(Nat.add(String.length(old), U32.to_nat((len - s : U32))), 1n), 3n), limit),
+  shape: Bound.shape(Local.depth(Local.words(len)), Model.as_bits(src)),
+  state: Field.state_snapshot(name, old, id, retry, st, limit),
+  skipped: normalized_skip_type(len, src, s, cr,
+    Buffer.observed(U32.to_nat((len - s : U32)), Bytes.peek(Tree.reify(U32, src), s), s))) ->
+  pending_result(len, Sse.next(Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, s, s, cr, st})):
+  (+pos, +pending, +eq, +lower, +upper, normal) = skipped
+  %Equal.sym(Sse.Reader & Sse.Next,
+    Sse.next(Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, s, s, cr, st}),
+    Sse.next.at(len, pos, st, (Tree.reify(U32, src), pos, pending)),
+    skip_next_restarted(len, src, s, pos, cr, pending, st, eq, lower)) : pending_result(len, _)
+  next_at_pending_snapshot(src, len, pos, pending, st, old, name, id, retry, limit, hu, hl, upper,
+    (%eq : skipped_pending(len, _); skip_geometry(cr, len, Tree.reify(U32, src), s, sl)),
+    reserve_cursor(String.length(old), len, s, pos, limit, lower, upper, reserve), shape, state)
+
+def next_pending_restarted(+src: Tree.Tree<U32>, +len: U32, +s: U32, +cr: Bool, -st: Sse.St,
+  +old: String, +name: String, +id: String, +retry: Maybe<&2, U32>, +limit: Nat,
+  +hu: MNat.le(limit, Lemmas.pow2(32n)), +hl: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit),
+  +sl: MNat.le(U32.to_nat(s), U32.to_nat(len)),
+  reserve: MNat.lt(Nat.add(Nat.add(Nat.add(String.length(old), U32.to_nat((len - s : U32))), 1n), 3n), limit),
+  shape: Bound.shape(Local.depth(Local.words(len)), Model.as_bits(src)),
+  state: Field.state_snapshot(name, old, id, retry, st, limit)) ->
+  pending_result(len, Sse.next(Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, s, s, cr, st})):
+  next_pending_skipped(src, len, s, cr, st, old, name, id, retry, limit, hu, hl, sl, reserve, shape, state,
+    normalized_skip(cr, Buffer.observed(U32.to_nat((len - s : U32)), Bytes.peek(Tree.reify(U32, src), s), s),
+      len, src, s, limit, sl,
+      MNat.lt_of_le_of_lt(U32.to_nat(len), Nat.add(U32.to_nat(len), 3n), limit, MNat.le_add_right(U32.to_nat(len), 3n), hl),
+      hu, {==}))
+
+def next_pending_seen_copies(+prefix: String, +tail: String, +src: Tree.Tree<U32>, +len: U32,
+  +s: U32, +seen: U32, +cr: Bool, -st: Sse.St,
+  +old: String, +name: String, +id: String, +retry: Maybe<&2, U32>, +limit: Nat,
+  +hu: MNat.le(limit, Lemmas.pow2(32n)),
+  reserve: MNat.lt(Nat.add(Nat.add(Nat.add(String.length(old), U32.to_nat((len - s : U32))), 1n), 3n), limit),
+  state: Field.state_snapshot(name, old, id, retry, st, limit),
+  buffers: Reader.valid_buffer(prefix, tail, len, src, s, seen, limit) &
+    Reader.valid_buffer(prefix, tail, len, src, s, seen, limit)) ->
+  pending_result(len, Sse.next(Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, s, seen, cr, st})):
+  (restart, (shape, hl, lower, upper, width, length, reads, clean)) = buffers
+  %Equal.sym(Sse.Reader & Sse.Next,
+    Sse.next(Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, s, seen, cr, st}),
+    Sse.next(Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, s, s, cr, st}),
+    Next.next_restart(cr, prefix, tail, len, src, s, seen, st, limit, hu, restart)) : pending_result(len, _)
+  next_pending_restarted(src, len, s, cr, st, old, name, id, retry, limit, hu, hl,
+    MNat.le_trans(U32.to_nat(s), U32.to_nat(seen), U32.to_nat(len), lower, upper), reserve, shape, state)
+
+def next_pending_seen(+prefix: String, +tail: String, +src: Tree.Tree<U32>, +len: U32,
+  +s: U32, +seen: U32, +cr: Bool, -st: Sse.St,
+  +old: String, +name: String, +id: String, +retry: Maybe<&2, U32>, +limit: Nat,
+  hu: MNat.le(limit, Lemmas.pow2(32n)),
+  reserve: MNat.lt(Nat.add(Nat.add(Nat.add(String.length(old), U32.to_nat((len - s : U32))), 1n), 3n), limit),
+  state: Field.state_snapshot(name, old, id, retry, st, limit),
+  buffer: Reader.valid_buffer(prefix, tail, len, src, s, seen, limit)) ->
+  pending_result(len, Sse.next(Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, s, seen, cr, st})):
+  next_pending_seen_copies(prefix, tail, src, len, s, seen, cr, st, old, name, id, retry, limit, hu, reserve, state,
+    Boundary.duplicate_valid(prefix, tail, len, src, s, seen, limit, buffer))
+
+def false_view_continuation(+future: String, +tag: U32, +tail: String, +cr: Bool,
+  -state: String & String & String & Maybe<&2, U32>, -message: Maybe<&1, String & String & String>,
+  ready: {cr == False{} : Bool}) ->
+  {continuation_view(future, (tag, tail, cr, state, message)) ==
+    extend_view(future, (tag, tail, cr, state, message)) : Budget.view_type()}:
+  %Equal.sym(Bool, cr, False{}, ready) :
+    {continuation_view(future, (tag, tail, _, state, message)) ==
+      extend_view(future, (tag, tail, _, state, message)) : Budget.view_type()}
+  {==}
+
+def false_view_empty(+tag: U32, +tail: String, +cr: Bool,
+  -state: String & String & String & Maybe<&2, U32>, -message: Maybe<&1, String & String & String>,
+  ready: {cr == False{} : Bool}) ->
+  {continuation_view("", (tag, tail, cr, state, message)) == (tag, tail, cr, state, message) : Budget.view_type()}:
+  %Equal.sym(Bool, cr, False{}, ready) :
+    {continuation_view("", (tag, tail, _, state, message)) == (tag, tail, _, state, message) : Budget.view_type()}
+  Equal.cong(String, Budget.view_type(), text => (tag, text, False{}, state, message), tail ++ "", tail, Model.append_nil(tail))
+
+def false_line_continuation(+future: String, +len: U32, line: Sse.Line,
+  ready: {Budget.view_cr(Drain.line_view(len, line)) == False{} : Bool}) ->
+  {continuation_view(future, Drain.line_view(len, line)) == extend_view(future, Drain.line_view(len, line)) : Budget.view_type()}:
+  match line:
+    case Sse.LMore{a, +pos, +cr, st}:
+      false_view_continuation(future, 0, Buffer.observed(U32.to_nat((len - pos : U32)), Bytes.peek(a, pos), pos), cr,
+        Drain.state_view(st), None{}, ready)
+    case Sse.LWant{a, +pos, +cr, st}:
+      false_view_continuation(future, 1, Buffer.observed(U32.to_nat((len - pos : U32)), Bytes.peek(a, pos), pos), cr,
+        Drain.state_view(st), None{}, ready)
+    case Sse.LGot{a, +pos, +cr, st, event}:
+      false_view_continuation(future, 2, Buffer.observed(U32.to_nat((len - pos : U32)), Bytes.peek(a, pos), pos), cr,
+        Drain.state_view(st), Line.message_text(Some{event}), ready)
+
+def false_line_empty(+len: U32, line: Sse.Line,
+  ready: {Budget.view_cr(Drain.line_view(len, line)) == False{} : Bool}) ->
+  {continuation_view("", Drain.line_view(len, line)) == Drain.line_view(len, line) : Budget.view_type()}:
+  match line:
+    case Sse.LMore{a, +pos, +cr, st}:
+      false_view_empty(0, Buffer.observed(U32.to_nat((len - pos : U32)), Bytes.peek(a, pos), pos), cr,
+        Drain.state_view(st), None{}, ready)
+    case Sse.LWant{a, +pos, +cr, st}:
+      false_view_empty(1, Buffer.observed(U32.to_nat((len - pos : U32)), Bytes.peek(a, pos), pos), cr,
+        Drain.state_view(st), None{}, ready)
+    case Sse.LGot{a, +pos, +cr, st, event}:
+      false_view_empty(2, Buffer.observed(U32.to_nat((len - pos : U32)), Bytes.peek(a, pos), pos), cr,
+        Drain.state_view(st), Line.message_text(Some{event}), ready)
+
+def continuation_false_refines(+future: String, +len: U32, +other: U32, left: Sse.Line, right: Sse.Line, +limit: Nat,
+  left_ready: {Budget.view_cr(Drain.line_view(len, left)) == False{} : Bool},
+  right_ready: {Budget.view_cr(Drain.line_view(other, right)) == False{} : Bool},
+  relation: continuation_line_relation(future, len, other, left, right, limit)) ->
+  prefix_line_relation(future, len, other, left, right, limit):
+  (views, left_valid, right_valid) = relation
+  (Equal.trans(Budget.view_type(), extend_view(future, Drain.line_view(len, left)),
+    continuation_view(future, Drain.line_view(len, left)), Drain.line_view(other, right),
+    Equal.sym(Budget.view_type(), continuation_view(future, Drain.line_view(len, left)),
+      extend_view(future, Drain.line_view(len, left)), false_line_continuation(future, len, left, left_ready)),
+    Equal.trans(Budget.view_type(), continuation_view(future, Drain.line_view(len, left)),
+      continuation_view("", Drain.line_view(other, right)), Drain.line_view(other, right), views,
+      false_line_empty(other, right, right_ready))),
+    left_valid, right_valid)
