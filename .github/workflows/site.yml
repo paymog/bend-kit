@@ -36,10 +36,11 @@ jobs:
         run: |
           export PATH="$HOME/.bend/bin:$PATH"
           bend site/server.bend -o site/out/server
-          site/out/server +RTS --threads 1 --gpu off -RTS 8080 . https://bend-kit.paymahn.workers.dev $(scripts/packages.sh) &
+          mapfile -t packages < <(scripts/packages.sh)
+          site/out/server +RTS --threads 1 --gpu off -RTS 8080 . https://bend-kit.paymahn.workers.dev "${packages[@]}" &
           server=$!
           trap 'kill "$server"; wait "$server" || true' EXIT
-          for attempt in $(seq 1 60); do
+          for ((attempt = 0; attempt < 60; attempt++)); do
             if curl -fsS http://127.0.0.1:8080/llms.txt >/dev/null; then break; fi
             sleep 1
           done
