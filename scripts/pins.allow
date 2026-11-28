@@ -2,6 +2,7 @@
 # Remove a line when the issue named on it lands.
 bend-kit-time@0.3.0.5  # #1346 re-pins downstream consumers after time 0.3.0.6 publishes.
 bend-kit-http@0.45.1.0  # #1346 re-pins downstream consumers after HTTP 0.45.1.2 publishes.
-bend-kit-camber@0.19.2.1  # #1346 re-pins consumers after Camber 0.19.2.2 publishes.
+bend-kit-camber@0.19.2.1  # #1346 re-pins consumers after Camber 0.19.2.3 publishes.
 bend-kit-hairpin@0.19.1.0  # #1346 re-pins consumers after Hairpin 0.19.1.1 publishes.
 bend-kit-webhooks@0.17.1.0  # #1346 re-pins Runner after Webhooks 0.17.1.1 publishes.
+bend-kit-camber@0.19.2.2  # #1346 re-pins examples after Camber 0.19.2.3 publishes.
