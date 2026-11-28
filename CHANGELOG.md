@@ -7,6 +7,7 @@ The kit is in alpha. A breaking change bumps the second number (`0.3.0.0` to `0.
 When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for that package.
 
 ## Unreleased
+- `llm` 0.19.2.0: add DeepSeek token-header auth, `max_tokens`, and non-reasoning streaming with OpenAI reply and event codecs.
 - `runner` 0.22.0.13: adopt Time 0.3.0.6, HTTP 0.45.1.2, Hairpin 0.19.1.1, and Webhooks 0.17.1.1.
 - `authz`, `camber`, and `gateway` checks and examples: adopt Camber 0.19.2.3 and remove the completed dependency-wave allowances.
 - `camber` 0.19.2.3: align the README release, HTTP, and Notch guidance with its imports.
