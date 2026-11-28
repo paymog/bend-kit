@@ -7,6 +7,8 @@ The kit is in alpha. A breaking change bumps the second number (`0.3.0.0` to `0.
 When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for that package.
 
 ## Unreleased
+- `http` 0.45.1.2: adopt Time 0.3.0.6 with bounded native timezone lookup.
+- `websocket` deadline checks: adopt Time 0.3.0.6.
 - `notch` 0.4.0.6: adopt Time 0.3.0.6 with bounded native timezone lookup.
 - `cache`, `protobuf`, `scheduler`, and `wire` checks and benchmarks: adopt Time 0.3.0.6.
 - `site`: remove unused generated exports from the playground bundle. Cut JavaScript from 2,571,142 to 801,870 bytes without changing Markdown output.
