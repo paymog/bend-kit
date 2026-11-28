@@ -1,7 +1,7 @@
 # Live packed TLS write acceptance; external peers own handshake/reads/reset/stall behavior.
 import Base
 import ./wire.bend as Wire
-import bend-kit-time@0.3.0.5/time.bend as Time
+import bend-kit-time@0.3.0.6/time.bend as Time
 
 def report(result: Socket & (U32 & Result<&1, &1, U32 & String, Unit>)) -> IO(Socket):
   (socket, (made, outcome)) = result
