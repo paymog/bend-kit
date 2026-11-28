@@ -12,7 +12,7 @@ The bend-kit website runs at <https://bend-kit.paymahn.workers.dev/>. It is a Ca
 | `/packages/:name/README.md` | The raw README. |
 | `/llms.txt` | The agent index. |
 
-`playground/` is a static page that runs the `markdown` package in the browser. `bend playground/index.html -o` compiles it to JavaScript.
+`playground/` is a static page that runs the `markdown` package in the browser. `python3 site/playground/build.py OUT` builds its JavaScript. The build exports only `render` from the generated Bend module before bundling. Bend 2.0.40 otherwise exports every imported definition, which keeps unused Unicode tables and Base helpers in the bundle. The build rejects an unexpected export format.
 
 ```sh
 site/build.sh                                            # writes site/dist for the live URL
@@ -74,3 +74,51 @@ After the container becomes ready, run the same parity check against HTTPS. Buil
 ```sh
 python3 site/live_check.py site/dist https://bend-kit.paymahn.workers.dev
 ```
+
+## Playground bundle benchmark
+
+Measured on 2026-11-28 with Bend 2.0.40, Python 3.14.6, and Brave's Chromium 158.0.8127.42, on macOS arm64 with an Apple M4 Pro and 48 GB RAM. The input is the unchanged initial playground text.
+
+| metric | direct Bend HTML build | renderer-only exports |
+|---|---:|---:|
+| JavaScript bytes, minified | 2,571,142 | 801,870 |
+| JavaScript bytes, gzip | 268,438 | 119,130 |
+| First rendered preview, median ms | 97.0 | 57.8 |
+| First preview animation frame, median ms | 97.7 | 62.7 |
+
+The JavaScript is 68.8% smaller before compression and 55.6% smaller with gzip. No Unicode data used by Markdown was removed. The 652 CommonMark inputs and five extra Unicode, entity, safe-mode, and GFM inputs produced identical HTML in both browser builds.
+
+The unminified module contains 2,861,117 bytes of Unicode table functions: general categories 874,263; combining classes 126,539; decomposition 499,315; composition 422,127; case folding 487,087; and grapheme breaks 451,786. Case folding alone is not the cause. The default export object retains all these functions, including normalization and grapheme operations that Markdown does not call. Restricting that object lets the existing bundler remove unreachable code. Smaller Unicode tables or lazy loading are not needed for this reduction.
+
+Build and serve both variants from the repository root:
+
+```sh
+bend site/playground/index.html -o /tmp/bend-playground-before && \
+  python3 site/playground/build.py /tmp/bend-playground-after && \
+  python3 -m http.server 8000 --bind 127.0.0.1 --directory /tmp
+```
+
+Measure `/bend-playground-before/` and `/bend-playground-after/` in the same browser tab with the cache disabled and no CPU or network throttle. Alternate the two URLs. Discard one warm-up navigation per URL, then take ten samples per URL. Timing starts at navigation, not at the renderer call. Install this observer before page scripts run, for example with Puppeteer's `evaluateOnNewDocument`:
+
+```js
+const observer = new MutationObserver(() => {
+  if (document.getElementById("out")?.firstChild) {
+    observer.disconnect();
+    window.playgroundReady = performance.now();
+    requestAnimationFrame(() => { window.playgroundFrame = performance.now(); });
+  }
+});
+observer.observe(document, {childList: true, subtree: true});
+```
+
+Read the two timing values after `playgroundFrame` is set. The frame callback is a pre-paint proxy, not a claim about display presentation. These local measurements include HTML, JavaScript, and CSS loading; they do not predict a cold Internet load. Gzip sizes use Python's `gzip.compress(data, mtime=0)`.
+
+Raw ready-time samples in milliseconds:
+
+- Before: 96.9, 94.4, 89.4, 157.8, 97.1, 88.1, 111.8, 109.9, 96.4, 106.4.
+- After: 55.6, 58.6, 57.1, 56.0, 68.3, 54.2, 58.5, 72.1, 56.5, 111.7.
+
+Raw frame-time samples in milliseconds:
+
+- Before: 97.6, 97.4, 90.0, 158.5, 97.8, 95.7, 113.6, 118.6, 97.0, 112.2.
+- After: 62.4, 63.0, 62.0, 66.0, 72.7, 54.7, 61.9, 79.6, 61.6, 121.7.
