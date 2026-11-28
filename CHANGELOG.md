@@ -54,6 +54,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 - `runner` 0.22.0.10: reject snapshot heaps with invalid cached sizes or scheduler order at any depth. Prove that accepted heaps meet the scheduler order and exact-size invariants. Preserve valid heap shape and contents with one linear validation pass.
 - `http` checks: report the late-observer listener's assigned port with `READY <port>`. Use that port for the socket check and pass only the output prefix to the process finisher.
 - `websocket` checks: use OS-assigned loopback ports for full and partial-frame EOF sessions. Check native and JavaScript acceptance with both former ports held open.
+- `storage` checks: retain stream failure details and identify fixture ports. Require the expected truncation and digest errors. Add a focused 20-round HTTP resource diagnostic; the intermittent connection failure remains unresolved.
 - `template` CI: run all 142 Mustache, Unicode, and nested-partial cases in the package job with pinned Bend. Check harness failure handling and use the current Encoding pin.
 - `http` checks: start mTLS fixtures without reverse DNS. Report each compiler and runtime phase and preserve server diagnostics on failure. Inject failures in both lanes without printing fixture private keys.
 - `runner` 0.22.0.9: reject overlapping live and dead snapshot ids and mismatched dead lookup keys. Prove that accepted registry identities meet the first Revive's uniqueness assumptions.
