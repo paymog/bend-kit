@@ -17,6 +17,7 @@ def request(url, method="GET"):
 
 
 def check(out, base):
+    assert (Path(out) / "index.html").is_file(), ("missing prerendered home page", out)
     count = 0
     for file in sorted(Path(out).rglob("*")):
         if not file.is_file() or file.name == ".nojekyll":
