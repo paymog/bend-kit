@@ -58,6 +58,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 - `template` CI: run all 142 Mustache, Unicode, and nested-partial cases in the package job with pinned Bend. Check harness failure handling and use the current Encoding pin.
 - `http` checks: start mTLS fixtures without reverse DNS. Report each compiler and runtime phase and preserve server diagnostics on failure. Inject failures in both lanes without printing fixture private keys.
 - `runner` 0.22.0.9: reject overlapping live and dead snapshot ids and mismatched dead lookup keys. Prove that accepted registry identities meet the first Revive's uniqueness assumptions.
+- `runner` 0.22.0.14: refuse ticket counter exhaustion before the runtime Nat ceiling. Prove the admitted enqueue bound and check refusal, replay, and compaction in native and Bun runs.
 - `runner` 0.22.0.8: reject snapshots whose next id is not above every pending, running, and dead ticket id or dead lookup key. Prove accepted freshness and its preservation through orphan recovery.
 - `runner` 0.22.0.7: reject duplicate snapshot ticket ids within pending, within running, and across both registries. Prove that accepted snapshots and orphan requeues establish the accounting proof's queue-id conditions.
 - `http` checks: clear the serving log before each background launch so the JS lane cannot read the native lane's READY line. Repeat the delayed JS serving failure and keep exact PID counts and leak checks.

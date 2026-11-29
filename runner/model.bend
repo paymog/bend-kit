@@ -553,6 +553,20 @@ def why.code(w: Why) -> Nat:
 def W() -> Nat:
   Nat.mul(65536n, 65536n)
 
+# Stay below Bend 2.0.40's Nat ceiling: https://github.com/bendlang/bend/issues/2355
+def counter.limit() -> Nat:
+  Nat.add(Nat.mul(W(), 65535n), 4294967294n)
+
+def counter.fits(n: Nat) -> Bool:
+  Nat.is_le(n, counter.limit())
+
+def counter.allowed(-A: Data, op: Op<A>, n: Nat, limit: Nat) -> Bool:
+  match op:
+    case Enqueue{d, x}:
+      Nat.is_lt(n, limit)
+    case op:
+      Nat.is_le(n, limit)
+
 # Nat fields hold values under 2^64.
 def put.u64(b: Bytes.Bytes, +at: U32, +n: Nat) -> Bytes.Bytes:
   Bytes.set.u32le(Bytes.set.u32le(b, at, U32.from_nat(Nat.mod(n, W()))), (at + 4 : U32), U32.from_nat(Nat.div(n, W())))

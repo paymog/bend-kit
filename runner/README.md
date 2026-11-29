@@ -3,7 +3,7 @@
 A durable job runner (an outbox). It keeps a scheduler queue in a journal, bounds the attempts that run at once with a resources pool, and retries failed jobs with retry's policy and a breaker per target.
 
 ```bend
-import bend-kit-runner@0.22.0.13/runner.bend as R
+import bend-kit-runner@0.22.0.14/runner.bend as R
 ```
 
 It imports `bend-kit-journal@0.4.0.2/journal.bend` for runtime IO and `bend-kit-journal@0.4.0.2/pure.bend` for read-only inspection and replay benchmarks, `bend-kit-scheduler@0.4.4.0`, `bend-kit-resources@0.1.0.0`, `bend-kit-retry@0.3.0.0`, `bend-kit-time@0.3.0.6`, `bend-kit-collections@0.1.6.0`, `bend-kit-files@0.4.0.3`, `bend-kit-encoding@0.5.0.3`, and `bend-kit-bytes@0.3.3.3`. Payload codecs take and give that version's `Bytes`. Policies, budgets, and outcomes are `bend-kit-retry@0.3.0.0` types; tickets are `bend-kit-scheduler@0.4.4.0` types.
@@ -32,7 +32,7 @@ A job is a `String`. `work` prints it and succeeds. The journal file keeps the j
 import Base
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
-import bend-kit-runner@0.22.0.13/runner.bend as R
+import bend-kit-runner@0.22.0.14/runner.bend as R
 
 def penc(s: String) -> Bytes.Bytes:
   Bytes.from_string(s)
@@ -80,7 +80,7 @@ def main() -> IO(Unit):
 
 ## API
 
-`runner.bend` keeps the runtime entry points. Import `bend-kit-runner@0.22.0.13/model.bend` for pure types and operations, including `State`, `Op`, `step`, `pick`, and the record codecs. These names no longer live in `runner.bend`. The runtime uses the same model implementation as the proofs.
+`runner.bend` keeps the runtime entry points. Import `bend-kit-runner@0.22.0.14/model.bend` for pure types and operations, including `State`, `Op`, `step`, `pick`, and the record codecs. These names no longer live in `runner.bend`. The runtime uses the same model implementation as the proofs.
 
 `Breakers()` is a `collections.HMap<String, Retry.State>`. The breaker proofs use its checked lookup, insert, and delete laws. The hash folds code points with FNV-1a; equal hashes still compare full target strings.
 
@@ -154,7 +154,7 @@ Run `python3 runner/migrate-test.py` for conversion, CRC, codec, interruption, a
 
 `R.inspect(~A, ~pdec, path, max, limit)` opens an existing file with read-only mode `r`. It never creates, truncates, appends, or runs recovery. Stop writers first so the rehearsal reads a stable file. `max` caps each record, including snapshots; `limit` caps all file bytes.
 
-Import `bend-kit-runner@0.22.0.13/inspect.bend` for `Inspection` and `bytes(~A, ~pdec, max, buffer)`. Both entry points return `Result<&1, &1, U32 & String, Inspection<A>>`. `Inspection{state, tail, end}` holds the exact `model.replay.step` state before recovery and the committed prefix length in octets. Read `model.queue`, `model.tries`, `model.dead`, and `model.breakers` from that state.
+Import `bend-kit-runner@0.22.0.14/inspect.bend` for `Inspection` and `bytes(~A, ~pdec, max, buffer)`. Both entry points return `Result<&1, &1, U32 & String, Inspection<A>>`. `Inspection{state, tail, end}` holds the exact `model.replay.step` state before recovery and the committed prefix length in octets. Read `model.queue`, `model.tries`, `model.dead`, and `model.breakers` from that state.
 
 The tail is `Clean{}` or `Torn{}` from `bend-kit-journal@0.4.0.2/pure.bend`. `Torn{}` explicitly reports an incomplete suffix and returns only the committed prefix state. Do not approve cutover with a torn suffix. Corrupt framing returns `Fail` with its offset and reason. A record or application payload that cannot decode returns `Fail` with `undecodable record at offset <offset>, index <index>`. The offset is the first rejected frame's header position in octets from the file start. The index is zero-based and counts all committed records, including snapshots. A later snapshot cannot hide a rejected record. A torn suffix adds `before torn suffix`; corrupt framing still takes precedence. Diagnostics contain no payload bytes. No partial state is returned for those errors. File errors and a file over `limit` also return `Fail`. Every result leaves the source bytes unchanged.
 
@@ -185,7 +185,9 @@ Retry metadata has exactly one entry for each pending or running ticket. Complet
 
 For t retry entries and n live tickets, retry validation costs O(t + n × t) comparisons in the worst case and O(n log(t + 1) + n × t + t) for a valid balanced map. It walks actual nodes and uses only traversal space, bounded by the longest heap, list, or map path. The existing record caps do not bound recovery time. `snapshot.tries` proves the full validation predicate for arbitrary accepted bytes. `snapshot.tries.lookup` establishes the ordered-map lookup hypothesis. `snapshot.tries.covered` supplies a successful lookup witness for every live ticket. `snapshot.tries.bump` proves that a budget update increments the stored failure count and retains its start. `tries.budget` states how those fields determine the remaining attempts and deadline.
 
-The pure queue uses unbounded `Nat` ids. Journal fields are u64le, so persisted ids and the next counter must fit in 0 through 2^64 − 1. Decoding does not reserve room for future enqueues: an accepted next counter of 2^64 − 1 can allocate that id once, but the resulting counter 2^64 cannot round-trip through a snapshot. Applications must stop before exhausting this boundary. Freshness covers retained tickets, not ids of completed or purged tickets absent from the snapshot.
+The pure queue uses `Nat` ids. Journal fields stay u64le, but Bend 2.0.40 limits runtime Nat arithmetic to 2^48 − 1. The runner uses 2^48 − 2 (`281474976710654`) as its exhausted next counter, one below that ceiling. The last allocatable id is 2^48 − 3. `enqueue`, including inbox asks, fails with `(75, "runner: ticket counter exhausted")` before appending or incrementing at exhaustion. Other operations and compaction remain available at the exhausted counter. Every commit and compaction refuses a counter above it with the same error, without changing the state or journal. Freshness covers retained tickets, not ids of completed or purged tickets absent from the snapshot.
+
+Native and Bun regressions check the last allocatable id, the exhausted next counter, and the runtime ceiling without crossing the ceiling. They check exact ids, payloads, deadlines, next counters, replay, compaction, and refusal before writes. Other u64 journal fields keep their encoding.
 
 ## Laws
 
@@ -193,6 +195,7 @@ The pure queue uses unbounded `Nat` ids. Journal fields are u64le, so persisted 
 
 | law | claim |
 |---|---|
+| `counter_enqueue` | An admitted enqueue leaves its next counter at or below the persistence limit. The proof generalizes the limit to avoid expanding large constants in the checker. |
 | `replay_live` | When every record decodes to its op, replaying the records of any ops gives the state that applying them live gives. |
 | `replay_prefix` | The same for the first `k` ops: the committed prefix that recovery keeps after a crash. |
 | `replay_snapshot` | When every record decodes to itself, replaying a snapshot of `live(ops, s)` and then the records of `more` gives `live(more, live(ops, s))`, from any start state. |
