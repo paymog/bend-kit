@@ -9632,3 +9632,86 @@ def drain_trace_equal(+len: U32, +other: U32,
   (other_rd, other_acc) = right
   (readers, same) = relation
   history_reverse_equal(acc, other_acc, left_history, right_history, same)
+
+def seed_feed_drain_history_from(+seed: ReaderSeed, -acc: List<&1, Sse.Message>, +limit: Nat,
+  hu: MNat.le(limit, Lemmas.pow2(32n)),
+  reserve: Budget.line_reserved(seed_length(seed), reader_line(seed_reader(seed)), limit),
+  valid: reader_valid(seed_reader(seed), limit), history: history_valid(acc)) ->
+  history_valid(drained_messages(Laws.feed_drain(seed_reader(seed), acc))):
+  (+seeds, eq) = history
+  %Equal.sym(List<&1, Sse.Message>, acc, seed_messages(seeds), eq) :
+    history_valid(drained_messages(Laws.feed_drain(seed_reader(seed), _)))
+  seed_feed_drain_history(seed, seeds, limit, hu, reserve, valid)
+
+def suffix_reader(result: Sse.Reader & List<&1, Sse.Message>, -suffix: List<&1, Sse.Message>) ->
+  {drained_reader(accumulator_suffix(suffix, result)) == drained_reader(result) : Sse.Reader}:
+  (rd, acc) = result
+  {==}
+
+def seed_feed_drain_reader_empty(+seed: ReaderSeed, -acc: List<&1, Sse.Message>) ->
+  {drained_reader(Laws.feed_drain(seed_reader(seed), acc)) ==
+    drained_reader(Laws.feed_drain(seed_reader(seed), Nil{})) : Sse.Reader}:
+  Equal.trans(Sse.Reader,
+    drained_reader(Laws.feed_drain(seed_reader(seed), acc)),
+    drained_reader(accumulator_suffix(acc, Laws.feed_drain(seed_reader(seed), Nil{}))),
+    drained_reader(Laws.feed_drain(seed_reader(seed), Nil{})),
+    Equal.cong(Sse.Reader & List<&1, Sse.Message>, Sse.Reader, drained_reader,
+      Laws.feed_drain(seed_reader(seed), acc), accumulator_suffix(acc, Laws.feed_drain(seed_reader(seed), Nil{})),
+      feed_drain_accumulator_suffix(seed_reader(seed), Nil{}, acc)),
+    suffix_reader(Laws.feed_drain(seed_reader(seed), Nil{}), acc))
+
+def seed_feed_drain_future_reserve_erased(+seed: ReaderSeed, -acc: List<&1, Sse.Message>, +future: Nat, +limit: Nat,
+  hu: MNat.le(limit, Lemmas.pow2(32n)),
+  reserve: MNat.lt(Nat.add(Nat.add(Nat.add(Budget.line_mass(seed_length(seed), reader_line(seed_reader(seed))), future), 1n), 3n), limit),
+  valid: reader_valid(seed_reader(seed), limit)) ->
+  MNat.lt(Nat.add(Nat.add(Nat.add(
+    Budget.line_mass(seed_length(seed), reader_line(drained_reader(Laws.feed_drain(seed_reader(seed), acc)))), future), 1n), 3n), limit):
+  %Equal.sym(Sse.Reader, drained_reader(Laws.feed_drain(seed_reader(seed), acc)),
+    drained_reader(Laws.feed_drain(seed_reader(seed), Nil{})), seed_feed_drain_reader_empty(seed, acc)) :
+    MNat.lt(Nat.add(Nat.add(Nat.add(Budget.line_mass(seed_length(seed), reader_line(_)), future), 1n), 3n), limit)
+  seed_feed_drain_future_reserve(seed, Nil{}, future, limit, hu, reserve, valid)
+def normalized_seed_drain_trace_parts(+left: ReaderSeed, +right: ReaderSeed, +limit: Nat,
+  +hu: MNat.le(limit, Lemmas.pow2(32n)),
+  +la: {reader_length(seed_reader(left)) == seed_length(left) : U32},
+  +lb: {reader_length(seed_reader(right)) == seed_length(right) : U32},
+  +coordinates: {normalized_pending(reader_view(seed_reader(left))) ==
+    normalized_pending(reader_view(seed_reader(right))) : Bool & String},
+  +states: {Budget.view_state(reader_view(seed_reader(left))) ==
+    Budget.view_state(reader_view(seed_reader(right))) : String & String & String & Maybe<&2, U32>},
+  left_reserves: Budget.line_reserved(seed_length(left), reader_line(seed_reader(left)), limit) &
+    Budget.line_reserved(seed_length(left), reader_line(seed_reader(left)), limit),
+  right_reserves: Budget.line_reserved(seed_length(right), reader_line(seed_reader(right)), limit) &
+    Budget.line_reserved(seed_length(right), reader_line(seed_reader(right)), limit),
+  left_copies: reader_valid(seed_reader(left), limit) & reader_valid(seed_reader(left), limit),
+  right_copies: reader_valid(seed_reader(right), limit) & reader_valid(seed_reader(right), limit),
+  acc: List<&1, Sse.Message>, other_acc: List<&1, Sse.Message>,
+  left_history: history_valid(acc), right_history: history_valid(other_acc),
+  same: {Laws.show(acc) == Laws.show(other_acc) : List<&2, String>}) ->
+  {Laws.show(Laws.got(Laws.feed_drain(seed_reader(left), acc))) ==
+    Laws.show(Laws.got(Laws.feed_drain(seed_reader(right), other_acc))) : List<&2, String>}:
+  (left_reserve, left_history_reserve) = left_reserves
+  (right_reserve, right_history_reserve) = right_reserves
+  (left_relation, left_history_valid) = left_copies
+  (right_relation, right_history_valid) = right_copies
+  drain_trace_equal(seed_length(left), seed_length(right),
+    Laws.feed_drain(seed_reader(left), acc), Laws.feed_drain(seed_reader(right), other_acc), limit,
+    seed_feed_drain_history_from(left, acc, limit, hu, left_history_reserve, left_history_valid, left_history),
+    seed_feed_drain_history_from(right, other_acc, limit, hu, right_history_reserve, right_history_valid, right_history),
+    normalized_seed_drain_erased(left, right, limit, hu,
+      (la, lb, coordinates, states, left_relation, right_relation, left_reserve, right_reserve),
+      acc, other_acc, same))
+
+def normalized_seed_drain_trace(+left: ReaderSeed, +right: ReaderSeed, +limit: Nat,
+  +hu: MNat.le(limit, Lemmas.pow2(32n)),
+  relation: normalized_reader_relation(seed_length(left), seed_length(right), seed_reader(left), seed_reader(right), limit),
+  +xs: List<&2, MessageSeed>, +ys: List<&2, MessageSeed>,
+  same: {Laws.show(seed_messages(xs)) == Laws.show(seed_messages(ys)) : List<&2, String>}) ->
+  {Laws.show(Laws.got(Laws.feed_drain(seed_reader(left), seed_messages(xs)))) ==
+    Laws.show(Laws.got(Laws.feed_drain(seed_reader(right), seed_messages(ys)))) : List<&2, String>}:
+  (la, lb, coordinates, states, left_valid, right_valid, left_reserve, right_reserve) = relation
+  normalized_seed_drain_trace_parts(left, right, limit, hu, la, lb, coordinates, states,
+    reserve_copies(Budget.line_mass(seed_length(left), reader_line(seed_reader(left))), limit, left_reserve),
+    reserve_copies(Budget.line_mass(seed_length(right), reader_line(seed_reader(right))), limit, right_reserve),
+    seed_valid_copy(left, limit, left_valid), seed_valid_copy(right, limit, right_valid),
+    seed_messages(xs), seed_messages(ys), (xs, {==}), (ys, {==}), same)
+
