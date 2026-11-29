@@ -273,14 +273,11 @@ def held_completion(server):
 
 
 def late_observer(command, lane, folder):
-    with socket.socket() as reservation:
-        reservation.bind(('127.0.0.1', 0))
-        port = reservation.getsockname()[1]
     journal = folder / (lane + '-late.journal')
-    handle = Harness.start(command + ['late', str(port)],
+    handle = Harness.start(command + ['late', '0'],
                            env=dict(os.environ, ADMISSION_JOURNAL=str(journal)))
     try:
-        prefix = Harness.ready(handle[0])
+        prefix, port = Harness.ready(handle[0])
         with socket.create_connection(('127.0.0.1', port), timeout=5) as client:
             client.sendall(Admission.request('/late'))
             assert receive(client).endswith(b'ok')
@@ -308,12 +305,14 @@ def main():
             for lane, suffix in (('native', ''), ('js', '.js')):
                 target = folder / ('outcome' + suffix)
                 Harness.finish(Harness.start(['bend', 'http/outcome_check.bend', '-o', str(target)]))
-                command = [str(target), '--threads', '1', '--gpu', 'off'] if lane == 'native' else ['bun', str(target)]
+                command = [str(target), '+RTS', '--threads', '1', '--gpu', 'off', '-RTS'] if lane == 'native' else ['bun', str(target)]
                 late_observer(command, lane, folder)
                 for mode in ('whole', 'stream', 'writer', 'whole-convenience', 'stream-convenience', 'writer-convenience'):
                     server = Server(command, lane, mode, folder)
                     try:
                         happy(server)  # Small actual socket input precedes adverse large writes.
+                        if mode == 'whole':
+                            held_completion(server)
                         generated(server)
                         continue_response(server)
                         failed_write(server)
@@ -324,8 +323,6 @@ def main():
                         if '-convenience' not in mode:
                             deadline(server)
                         disposable(server)
-                        if mode == 'whole':
-                            held_completion(server)
                     except BaseException as error:
                         RESULTS.append(dict(lane=lane, mode=mode, adverse=repr(error)))
                         raise

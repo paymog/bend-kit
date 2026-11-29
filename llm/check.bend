@@ -1,14 +1,14 @@
 import Base
 import ./sse.bend as Sse
 import ./llm.bend as Llm
-import bend-kit-hairpin@0.19.0.3/hairpin.bend as Hairpin
-import bend-kit-http@0.45.0.3/http.bend as Http
-import bend-kit-http@0.45.0.3/pure.bend as HttpPure
-import bend-kit-http@0.45.0.3/admission.bend as Admission
-import bend-kit-http@0.45.0.3/completion.bend as Completion
+import bend-kit-hairpin@0.19.1.1/hairpin.bend as Hairpin
+import bend-kit-http@0.45.1.2/http.bend as Http
+import bend-kit-http@0.45.1.2/pure.bend as HttpPure
+import bend-kit-http@0.45.1.2/admission.bend as Admission
+import bend-kit-http@0.45.1.2/completion.bend as Completion
 import bend-kit-json@0.7.3.2/json.bend as Json
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-wire@0.4.8.1/wire.bend as Wire
+import bend-kit-wire@0.4.9.0/wire.bend as Wire
 
 # The laws run in the checker. This runs the parser on the runtime at sizes the checker would not reach.
 
@@ -518,6 +518,50 @@ def codec.error(r: Result<&1, &1, Llm.Err, Llm.Reply>) -> Bool:
     case other:
       False{}
 
+def deepseek.client(c: Llm.Client) -> IO(Unit):
+  Llm.Client{+api, +base, +h, ms, n, http} = c
+  do IO<Unit>:
+    pool.ok(String.eq(Llm.url(api, base), "https://api.deepseek.com/chat/completions"), "DeepSeek default URL")
+    pool.ok(String.eq(Llm.url(api, "http://127.0.0.1/v1"), "http://127.0.0.1/v1/chat/completions"), "DeepSeek base override URL")
+    pool.ok(String.eq(HttpPure.header(h, "x-dsh-auth-token"), "token"), "DeepSeek token header")
+    pool.ok(Bool.not(HttpPure.has_header(h, "authorization")), "DeepSeek has no Bearer header")
+    pool.ok(String.eq(HttpPure.header(h, "content-type"), "application/json"), "DeepSeek JSON header")
+    Hairpin.close(http)
+
+def deepseek.reply(r: Result<&1, &1, Llm.Err, Llm.Reply>) -> Bool:
+  match r:
+    case Done{Llm.Reply{+id, +model, +text, +stop, input, output}}:
+      String.eq(id, "d") && String.eq(model, "deepseek-chat") && String.eq(text, "Hi") &&
+        String.eq(stop, "stop") && U32.is_eq(input, 3) && U32.is_eq(output, 2)
+    case Fail{e}:
+      False{}
+
+def deepseek.end(e: Llm.Ev) -> Bool:
+  match e:
+    case Llm.EEnd{}:
+      True{}
+    case other:
+      False{}
+
+def deepseek.error(e: Llm.Ev) -> Bool:
+  match e:
+    case Llm.EFail{Llm.ErrApi{status, +body}}:
+      U32.is_eq(status, 200) && String.eq(body, "refused")
+    case other:
+      False{}
+
+def deepseek() -> IO(Unit):
+  do IO<Unit>:
+    deepseek.client(Llm.deepseek("token"))
+    pool.ok(String.eq(Bytes.to_string(Json.encode.bytes(Llm.body(Llm.DeepSeek{}, Llm.Req{"deepseek-chat", "", [Llm.Msg{Llm.User{}, "hi"}], 9}, False{}))),
+      "{\"model\":\"deepseek-chat\",\"max_tokens\":9,\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}]}"), "DeepSeek send body")
+    pool.ok(String.eq(Bytes.to_string(Json.encode.bytes(Llm.body(Llm.DeepSeek{}, Llm.Req{"deepseek-chat", "s", [Llm.Msg{Llm.User{}, "hi"}, Llm.Msg{Llm.Assistant{}, "yo"}], 9}, True{}))),
+      "{\"model\":\"deepseek-chat\",\"max_tokens\":9,\"messages\":[{\"role\":\"system\",\"content\":\"s\"},{\"role\":\"user\",\"content\":\"hi\"},{\"role\":\"assistant\",\"content\":\"yo\"}],\"stream\":true,\"thinking\":{\"type\":\"disabled\"}}"), "DeepSeek stream body")
+    pool.ok(deepseek.reply(Llm.reply(Llm.DeepSeek{}, Bytes.from_string("{\"id\":\"d\",\"model\":\"deepseek-chat\",\"choices\":[{\"message\":{\"content\":\"Hi\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2}}"))), "DeepSeek reply")
+    pool.ok(codec.event(Llm.ev(Llm.DeepSeek{}, Sse.Message{"message", Bytes.from_string("{\"choices\":[{\"delta\":{\"content\":\"Hi\"}}]}"), ""})), "DeepSeek text event")
+    pool.ok(deepseek.end(Llm.ev(Llm.DeepSeek{}, Sse.Message{"message", Bytes.from_string("[DONE]"), ""})), "DeepSeek end event")
+    pool.ok(deepseek.error(Llm.ev(Llm.DeepSeek{}, Sse.Message{"message", Bytes.from_string("{\"error\":{\"message\":\"refused\"}}"), ""})), "DeepSeek error event")
+
 def codecs() -> IO(Unit):
   do IO<Unit>:
     pool.ok(codec.reply(Llm.reply(Llm.Anthropic{}, Bytes.from_string("{\"content\":[{\"type\":\"text\",\"text\":\"Hi\"}]}"))), "Anthropic runtime reply codec")
@@ -531,6 +575,7 @@ def codecs() -> IO(Unit):
 def main() -> IO(Unit):
   do IO<Unit>:
     codecs()
+    deepseek()
     verdict("20000 events in 7-byte reads", chunks(many(20000), 7), 20000, 88890)
     verdict("20000 events in 65536-byte reads", chunks(many(20000), 65536), 20000, 88890)
     verdict("1 MiB data line in 65536-byte reads", chunks(big(1048576), 65536), 1, 1048576)

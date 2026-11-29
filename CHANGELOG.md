@@ -8,6 +8,68 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 - `process` 0.5.2.5: make JS `run` and `run.bounded` non-blocking across Bend fibers by driving the three-pipe pump, leader wait, and `WNOHANG` reap cooperatively via `io_park_on` over the shared `process_posix_spawn` helper (preserving child FD isolation on `run` and `run.bounded`).
+- `llm` proofs: prove different-buffer line refinement, arbitrary valid scan cursors, pending-CR normalization, event-drain refinement, fuel sufficiency, scanner-prefix extension, and future-feed frontier comparisons. Preserve canonical event histories and remaining-input reserves through drains. Universal nonempty chunk fusion remains unproved and is not declared as a law.
+- `http` checks: keep the HTTP error kind, errno, and message in retry fixture failures. Add a focused repeated retry fixture for native and Bun diagnosis.
+- `llm` 0.19.2.0: add DeepSeek token-header auth, `max_tokens`, and non-reasoning streaming with OpenAI reply and event codecs.
+- `runner` 0.22.0.13: adopt Time 0.3.0.6, HTTP 0.45.1.2, Hairpin 0.19.1.1, and Webhooks 0.17.1.1.
+- `authz`, `camber`, and `gateway` checks and examples: adopt Camber 0.19.2.3 and remove the completed dependency-wave allowances.
+- `camber` 0.19.2.3: align the README release, HTTP, and Notch guidance with its imports.
+- `jwt` 0.17.1.1: adopt HTTP 0.45.1.2 and Hairpin 0.19.1.1.
+- `llm` 0.19.1.1: adopt HTTP 0.45.1.2 and Hairpin 0.19.1.1.
+- `oauth2` 0.17.1.1: adopt Time 0.3.0.6, HTTP 0.45.1.2, and Hairpin 0.19.1.1.
+- `sigv4` 0.17.1.1: adopt Time 0.3.0.6, HTTP 0.45.1.2, and Hairpin 0.19.1.1.
+- `webhooks` 0.17.1.1: adopt Time 0.3.0.6, HTTP 0.45.1.2, and Hairpin 0.19.1.1.
+- `authz` checks and Camber examples: adopt Camber 0.19.2.2 with matching HTTP and Time types.
+- `camber` 0.19.2.2: adopt Time 0.3.0.6, HTTP 0.45.1.2, and Notch 0.4.0.6.
+- `hairpin` 0.19.1.1: adopt Time 0.3.0.6 and HTTP 0.45.1.2 with matching clock types.
+- `storage` 0.12.1.1: adopt HTTP 0.45.1.2 for synchronization.
+- `http` 0.45.1.2: adopt Time 0.3.0.6 with bounded native timezone lookup.
+- `websocket` deadline checks: adopt Time 0.3.0.6.
+- `notch` 0.4.0.6: adopt Time 0.3.0.6 with bounded native timezone lookup.
+- `cache`, `protobuf`, `scheduler`, and `wire` checks and benchmarks: adopt Time 0.3.0.6.
+- `site`: remove unused generated exports from the playground bundle. Cut JavaScript from 2,571,142 to 801,870 bytes without changing Markdown output.
+- `site`: add getting-started, changelog, and roadmap routes, with header links and static output.
+- `site`: keep package README links on the site, add heading anchors, and resolve other source links without a document-wide base URL.
+- `authz`, `camber`, and `gateway` checks and examples: adopt Camber 0.19.2.1 and remove the final Camber pin allowance.
+- `camber` 0.19.2.1: publish the README with the current self-import pins.
+- `authz`, `camber`, and `gateway` checks and examples: adopt Camber 0.19.2.0 with the HTML response helper. Remove the completed Camber pin allowance.
+- `camber` 0.19.2.0: add `html(status, body)` for packed UTF-8 responses with `text/html; charset=utf-8`.
+- `planner` 0.5.1.3: adopt Process 0.5.2.4 with child file descriptor isolation.
+- `http` 0.45.1.1: align the fetch and server README examples with the Wire 0.4.9.0 release.
+- `runner` 0.22.0.12: adopt Webhooks 0.17.1.0, Hairpin 0.19.1.0, HTTP 0.45.1.0, and Wire 0.4.9.0 in the outbox example. Remove the completed dependency-wave allowances.
+- `jwt` 0.17.1.0: adopt HTTP 0.45.1.0 and Hairpin 0.19.1.0.
+- `llm` 0.19.1.0: adopt HTTP 0.45.1.0 and Hairpin 0.19.1.0; align Wire in runtime checks.
+- `oauth2` 0.17.1.0: adopt HTTP 0.45.1.0 and Hairpin 0.19.1.0; align Wire in runtime checks.
+- `sigv4` 0.17.1.0: adopt HTTP 0.45.1.0 and Hairpin 0.19.1.0.
+- `webhooks` 0.17.1.0: adopt HTTP 0.45.1.0 and Hairpin 0.19.1.0; align Wire in runtime checks.
+- `authz`, `camber`, and `gateway` checks and examples: adopt Camber 0.19.1.0 with matching HTTP and Hairpin types.
+- `camber` 0.19.1.0: adopt HTTP 0.45.1.0 and Wire 0.4.9.0.
+- `hairpin` 0.19.1.0: adopt HTTP 0.45.1.0 and Wire 0.4.9.0.
+- `storage` 0.12.1.0: adopt HTTP 0.45.1.0 and Wire 0.4.9.0 for synchronization.
+- `http` 0.45.1.0: adopt Wire 0.4.9.0 and DNS 0.8.1.0 with matching socket types.
+- `postgres` 0.4.1.0: adopt Wire 0.4.9.0 and DNS 0.8.1.0.
+- `redis` 0.5.1.0: adopt Wire 0.4.9.0 and DNS 0.8.1.0.
+- `dns` 0.8.1.0: adopt Wire 0.4.9.0.
+- `stream` 0.5.1.0: adopt Wire 0.4.9.0 in transfers and live checks.
+- `http` checks: start both private-CA listeners without reverse DNS. Check assigned loopback addresses and readiness when host lookup fails.
+- `runner` 0.22.0.11: reject malformed retry-map order, duplicate keys, cached sizes, weight bounds, and registry mismatches in snapshots. Prove live-ticket lookup coverage and failure-count updates. Preserve original retry starts across retries and deferrals.
+- `runner` 0.22.0.10: reject snapshot heaps with invalid cached sizes or scheduler order at any depth. Prove that accepted heaps meet the scheduler order and exact-size invariants. Preserve valid heap shape and contents with one linear validation pass.
+- `http` checks: report the late-observer listener's assigned port with `READY <port>`. Use that port for the socket check and pass only the output prefix to the process finisher.
+- `websocket` checks: use OS-assigned loopback ports for full and partial-frame EOF sessions. Check native and JavaScript acceptance with both former ports held open.
+- `storage` checks: retain stream failure details and identify fixture ports. Require the expected truncation and digest errors. Add a focused 20-round HTTP resource diagnostic; the intermittent connection failure remains unresolved.
+- `template` CI: run all 142 Mustache, Unicode, and nested-partial cases in the package job with pinned Bend. Check harness failure handling and use the current Encoding pin.
+- `http` checks: start mTLS fixtures without reverse DNS. Report each compiler and runtime phase and preserve server diagnostics on failure. Inject failures in both lanes without printing fixture private keys.
+- `runner` 0.22.0.9: reject overlapping live and dead snapshot ids and mismatched dead lookup keys. Prove that accepted registry identities meet the first Revive's uniqueness assumptions.
+- `runner` 0.22.0.14: refuse ticket counter exhaustion before the runtime Nat ceiling. Prove the admitted enqueue bound and check refusal, replay, and compaction in native and Bun runs.
+- `runner` 0.22.0.8: reject snapshots whose next id is not above every pending, running, and dead ticket id or dead lookup key. Prove accepted freshness and its preservation through orphan recovery.
+- `runner` 0.22.0.7: reject duplicate snapshot ticket ids within pending, within running, and across both registries. Prove that accepted snapshots and orphan requeues establish the accounting proof's queue-id conditions.
+- `http` checks: clear the serving log before each background launch so the JS lane cannot read the native lane's READY line. Repeat the delayed JS serving failure and keep exact PID counts and leak checks.
+- `wire` checks: attempt both firewall rule removals and retry failed deletions once. Preserve setup and client failures. SIGINT and SIGTERM stop and reap the isolated client before cleanup. Required Linux tests compare firewall state after recoverable failures and interruption.
+- `http` checks: pass native thread and GPU options between `+RTS` and `-RTS`. Keep fixture modes and ports as application arguments in the drain, admission, limits, and outcome harnesses.
+- `time` 0.3.0.6: bound native timezone lookup continuations on Bend 2.0.40. Check New York DST transitions and POSIX footer offsets, DST flags, abbreviations, and local times in both runtime lanes.
+- `websocket` CI: compile and run the existing acceptance checks on Linux and macOS arm64, including sibling Wire and libcrypto effects.
+- CI: retry pinned Bend downloads up to three times with fresh release redirects and bounded timeouts. Log safe response headers on failure and keep checksum verification before installation.
+- `storage` CI: require the raw pure proof checker to pass. Keep the scoped verdict policy for runtime code and other packages.
 - `websocket` 0.5.0.0: add `ms: U32` write deadline (`0` = none, `1..2147483647` = deadline in ms) to `send`, `close`, and `io.send`, and thread `ms` through `handshake` and `recv` internal control-frame writes (Ping→Pong, Close echo, protocol-fault Close) over both `ws://` (`Wire.send.words.deadline`) and `wss://` (`Wire.tls.send.words.deadline`). Callers must call `shutdown` after a write timeout/error.
 - `process` 0.5.2.4: spawn JS children via `posix_spawnp` to eliminate Bun `pidfd` descriptor leaks and close inherited parent file descriptors `>= 3` on both native and JS targets (`addclosefrom_np(3)` on Linux, `POSIX_SPAWN_CLOEXEC_DEFAULT` on macOS).
 - `wire` 0.4.9.0: add `tls.send.words.deadline` with a single monotonic write budget across OpenSSL `WANT_READ`/`WANT_WRITE` retries in both C and JS, capping each `SSL_write` to one 16 KiB TLS plaintext record for accurate partial-progress accounting and bounded stall/trickle termination.

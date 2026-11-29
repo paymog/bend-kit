@@ -120,10 +120,14 @@ def graveyard() -> Model.State<String>:
 def dead7() -> Model.Dead<String>:
   Model.Dead{Q.Ticket{7n, 0n, "x"}, Model.WhyFailed{}, 1n}
 
+def next(s: Model.State<String>, n: Nat) -> Model.State<String>:
+  Model.State{Q.State{old, h, run}, ts, ds, bs} = s
+  Model.State{Q.State{n, h, run}, ts, ds, bs}
+
 # s with its dead-ticket trie replaced by ds, which no op would build.
 def regraved(s: Model.State<String>, ds: Model.Graves(String)) -> Model.State<String>:
   Model.State{q, ts, old, bs} = s
-  Model.State{q, ts, ds, bs}
+  next(Model.State{q, ts, ds, bs}, Nat.mul(1024n, Nat.mul(65536n, 65536n)))
 
 def brk(s: Model.State<String>, +key: String) -> String:
   show.brk(Model.brk.get(String, s, key))
@@ -181,8 +185,202 @@ def collision.count(m: Maybe<&2, Model.Rec<String>>) -> Nat:
     case _:
       0n
 
+def queued.tries.heap(h: H.Heap<Q.Ticket<String>>, ts: Model.Tries()) -> Model.Tries():
+  match h:
+    case H.HLeaf{}:
+      ts
+    case H.HNode{n, Q.Ticket{+i, +d, x}, l, r}:
+      queued.tries.heap(l, queued.tries.heap(r, O.OMap.put(~Nat, ~Model.Try, ~Nat.cmp, ts, i, Model.Try{0n, d})))
+
+def queued.tries.list(run: List<&2, Q.Ticket<String>>, ts: Model.Tries()) -> Model.Tries():
+  match run:
+    case Nil{}:
+      ts
+    case Con{Q.Ticket{+i, +d, x}, rest}:
+      queued.tries.list(rest, O.OMap.put(~Nat, ~Model.Try, ~Nat.cmp, ts, i, Model.Try{0n, d}))
+
+def queued(+h: H.Heap<Q.Ticket<String>>, +run: List<&2, Q.Ticket<String>>) -> Model.State<String>:
+  Model.State{Q.State{Nat.add(Nat.mul(65536n, 65536n), 10n), h, run},
+    queued.tries.heap(h, queued.tries.list(run, O.OMap.new(Nat, Model.Try))),
+    M.HMap.new(Nat, Model.Dead<String>), M.HMap.new(String, Retry.State)}
+
+def leaf(+i: Nat, d: Nat, x: String) -> H.Heap<Q.Ticket<String>>:
+  H.HNode{1n, Q.Ticket{i, d, x}, H.HLeaf{}, H.HLeaf{}}
+
+def heap.snapshots() -> IO(Unit):
+  do IO<Unit>:
+    same(rec(Model.encode.snap(~String, ~penc, queued(
+      H.HNode{0n, Q.Ticket{0n, 1n, "root"}, H.HLeaf{}, H.HLeaf{}}, []))),
+      "none", "a zero cached size does not decode")
+    same(rec(Model.encode.snap(~String, ~penc, queued(
+      H.HNode{3n, Q.Ticket{0n, 1n, "root"}, leaf(1n, 2n, "child"), H.HLeaf{}}, []))),
+      "none", "an excessive cached size does not decode")
+    same(rec(Model.encode.snap(~String, ~penc, queued(
+      H.HNode{3n, Q.Ticket{0n, 1n, "root"},
+        H.HNode{2n, Q.Ticket{1n, 2n, "child"}, H.HLeaf{}, H.HLeaf{}}, H.HLeaf{}}, []))),
+      "none", "a deeper wrong cached size does not decode even when the parent size matches its caches")
+    same(rec(Model.encode.snap(~String, ~penc, queued(
+      H.HNode{2n, Q.Ticket{0n, 2n, "root"}, leaf(1n, 1n, "left"), H.HLeaf{}}, []))),
+      "none", "an earlier left child does not decode")
+    same(rec(Model.encode.snap(~String, ~penc, queued(
+      H.HNode{2n, Q.Ticket{1n, 2n, "root"}, H.HLeaf{}, leaf(0n, 2n, "right")}, []))),
+      "none", "equal deadlines must respect FIFO ids on the right")
+    same(rec(Model.encode.snap(~String, ~penc, queued(
+      H.HNode{3n, Q.Ticket{0n, 1n, "root"},
+        H.HNode{2n, Q.Ticket{1n, 3n, "child"}, H.HLeaf{}, leaf(2n, 2n, "grandchild")}, H.HLeaf{}}, []))),
+      "none", "an out-of-order grandchild does not decode even when the root bounds every ticket")
+    same(rec(Model.encode.snap(~String, ~penc, queued(
+      H.HNode{3n, Q.Ticket{0n, 2n, "root"}, H.HLeaf{},
+        H.HNode{2n, Q.Ticket{1n, 3n, "child"}, leaf(2n, 1n, "grandchild"), H.HLeaf{}}}, []))),
+      "none", "a deeper ticket earlier than the root does not decode")
+    same(rec(Model.encode.snap(~String, ~penc, queued(
+      H.HNode{4n, Q.Ticket{0n, 2n, "root"}, leaf(1n, 2n, "left"),
+        H.HNode{2n, Q.Ticket{2n, big(), "right"}, leaf(3n, big(), "deep"), H.HLeaf{}}}, [Q.Ticket{4n, 0n, "running"}]))),
+      hex(queued(H.HNode{4n, Q.Ticket{0n, 2n, "root"}, leaf(1n, 2n, "left"),
+        H.HNode{2n, Q.Ticket{2n, big(), "right"}, leaf(3n, big(), "deep"), H.HLeaf{}}}, [Q.Ticket{4n, 0n, "running"}])),
+      "a valid asymmetric heap preserves all sizes, shape, payloads, deadlines, and running order")
+
+def queue.snapshots() -> IO(Unit):
+  do IO<Unit>:
+    same(rec(Model.encode.snap(~String, ~penc, queued(
+      H.HNode{3n, Q.Ticket{0n, 1n, "root"}, leaf(1n, 2n, "left"), leaf(1n, 3n, "right")}, []))),
+      "none", "duplicate pending ids in separate subtrees do not decode")
+    same(rec(Model.encode.snap(~String, ~penc, queued(
+      H.HNode{2n, Q.Ticket{0n, 1n, "root"}, leaf(0n, 2n, "child"), H.HLeaf{}}, []))),
+      "none", "a pending child with its ancestor id does not decode")
+    same(rec(Model.encode.snap(~String, ~penc, queued(H.HLeaf{},
+      [Q.Ticket{0n, 1n, "first"}, Q.Ticket{1n, 2n, "middle"}, Q.Ticket{0n, 3n, "last"}]))),
+      "none", "nonadjacent duplicate running ids do not decode")
+    same(rec(Model.encode.snap(~String, ~penc, queued(leaf(0n, 1n, "pending"), [Q.Ticket{0n, 2n, "running"}]))),
+      "none", "an id shared by pending and running does not decode")
+    same(rec(Model.encode.snap(~String, ~penc, queued(leaf(0n, 1n, "pending"), [Q.Ticket{Nat.mul(65536n, 65536n), big(), "running"}]))),
+      hex(queued(leaf(0n, 1n, "pending"), [Q.Ticket{Nat.mul(65536n, 65536n), big(), "running"}])),
+      "distinct 64-bit ids with equal low words keep the exact queue shape, payloads, and deadlines")
+
+def fresh.snapshots() -> IO(Unit):
+  do IO<Unit>:
+    same(rec(Model.encode.snap(~String, ~penc, next(queued(leaf(0n, 1n, "pending"), []), 0n))),
+      "none", "next zero cannot reuse the pending id on the first enqueue")
+    same(rec(Model.encode.snap(~String, ~penc, next(queued(leaf(8n, 1n, "pending"), []), 7n))),
+      "none", "next below a pending id does not decode")
+    same(rec(Model.encode.snap(~String, ~penc, next(queued(H.HLeaf{}, [Q.Ticket{8n, 2n, "running"}]), 8n))),
+      "none", "next equal to a running id does not decode")
+    same(rec(Model.encode.snap(~String, ~penc, next(queued(H.HLeaf{}, [Q.Ticket{8n, 2n, "running"}]), 7n))),
+      "none", "next below a running id does not decode")
+    same(rec(Model.encode.snap(~String, ~penc, next(graveyard(), 2n))),
+      "none", "next equal to a dead id does not decode")
+    same(rec(Model.encode.snap(~String, ~penc, next(graveyard(), 1n))),
+      "none", "next below a dead id does not decode")
+    same(rec(Model.encode.snap(~String, ~penc, next(regraved(Model.new(String),
+      M.HLeaf{0, [M.Entry{0n, dead7()}]}), 7n))),
+      "none", "the dead payload ticket id is bounded even when its key differs")
+    same(rec(Model.encode.snap(~String, ~penc, next(regraved(Model.new(String),
+      M.HLeaf{7, [M.Entry{7n, Model.Dead{Q.Ticket{0n, 0n, "x"}, Model.WhyFailed{}, 1n}}]}), 7n))),
+      "none", "the dead lookup key is bounded even when its ticket id differs")
+    same(rec(Model.encode.snap(~String, ~penc, next(queued(leaf(8n, big(), "pending"), [Q.Ticket{7n, 2n, "running"}]), 9n))),
+      hex(next(queued(leaf(8n, big(), "pending"), [Q.Ticket{7n, 2n, "running"}]), 9n)),
+      "next one above every queue id preserves the full snapshot")
+
+def registry.fixture(h: H.Heap<Q.Ticket<String>>, run: List<&2, Q.Ticket<String>>, +key: Nat, id: Nat) -> Model.State<String>:
+  next(regraved(queued(h, run), M.HLeaf{Model.dead.hash(key),
+    [M.Entry{key, Model.Dead{Q.Ticket{id, big(), "dead"}, Model.WhyFailed{}, 1n}}]}), 9n)
+
+def registry.revived(m: Maybe<&2, Model.Rec<String>>, i: Nat) -> String:
+  match m:
+    case Some{Model.Snap{s}}:
+      Bool.pick(String, Model.queue.unique(String, Model.step(~String, s, Model.Revive{i, 4n})), "unique", "duplicate")
+    case _:
+      "none"
+
+def registry.snapshots() -> IO(Unit):
+  do IO<Unit>:
+    same(rec(Model.encode.snap(~String, ~penc, registry.fixture(leaf(0n, 1n, "pending"), [], 0n, 0n))),
+      "none", "pending and dead cannot share an id")
+    same(rec(Model.encode.snap(~String, ~penc, registry.fixture(H.HLeaf{}, [Q.Ticket{0n, 2n, "running"}], 0n, 0n))),
+      "none", "running and dead cannot share an id")
+    same(rec(Model.encode.snap(~String, ~penc, registry.fixture(H.HLeaf{}, [], 0n, 7n))),
+      "none", "dead lookup keys must equal their stored ticket ids even below next")
+    same(registry.revived(Model.decode.rec(~String, ~pdec, Model.encode.snap(~String, ~penc,
+      next(registry.fixture(leaf(0n, 1n, "pending"), [], 0n, 0n), 2n))), 0n),
+      "none", "the first revive cannot duplicate id zero from a snapshot with next two")
+    same(rec(Model.encode.snap(~String, ~penc, registry.fixture(leaf(1n, big(), "pending"), [Q.Ticket{2n, 3n, "running"}], 0n, 0n))),
+      hex(registry.fixture(leaf(1n, big(), "pending"), [Q.Ticket{2n, 3n, "running"}], 0n, 0n)),
+      "disjoint registries preserve the full snapshot")
+    same(registry.revived(Model.decode.rec(~String, ~pdec, Model.encode.snap(~String, ~penc,
+      registry.fixture(leaf(1n, big(), "pending"), [Q.Ticket{2n, 3n, "running"}], 0n, 0n))), 0n),
+      "unique", "the first revive of a valid snapshot keeps unique live ids")
+
+def retried(s: Model.State<String>, ts: Model.Tries()) -> Model.State<String>:
+  Model.State{q, old, ds, bs} = s
+  Model.State{q, ts, ds, bs}
+
+def tries.node(+i: Nat) -> Model.Tries():
+  O.OBin{1, i, Model.Try{3n, big()}, O.OTip{}, O.OTip{}}
+
+def tries.fixture() -> Model.State<String>:
+  queued(H.HNode{3n, Q.Ticket{1n, 1n, "one"}, leaf(0n, 2n, "zero"), leaf(2n, 3n, "two")}, [])
+
+def tries.history() -> Model.State<String>:
+  live([Model.Enqueue{big(), "retry"}, Model.Select{big()}, Model.Requeue{0n, 2n},
+    Model.Select{2n}, Model.Defer{0n, 1n}, Model.Enqueue{0n, "done"}, Model.Select{0n}, Model.Complete{1n},
+    Model.Enqueue{0n, "cancel"}, Model.Cancel{2n}, Model.Enqueue{0n, "dead"}, Model.Select{0n},
+    Model.Abandon{3n, Model.WhyFailed{}, 0n}, Model.Enqueue{0n, "revive"}, Model.Select{0n},
+    Model.Abandon{4n, Model.WhyFailed{}, 0n}, Model.Revive{4n, 7n}, Model.Select{1n}], Model.new(String))
+
+def tries.four() -> Model.State<String>:
+  queued(H.HLeaf{}, [Q.Ticket{0n, 1n, "zero"}, Q.Ticket{1n, 1n, "one"}, Q.Ticket{2n, 1n, "two"}, Q.Ticket{3n, 1n, "three"}])
+
+def tries.snapshots() -> IO(Unit):
+  do IO<Unit>:
+    same(rec(Model.encode.snap(~String, ~penc, retried(tries.four(),
+      O.OBin{4, 1n, Model.Try{0n, 1n},
+        O.OBin{2, 0n, Model.Try{0n, 1n}, O.OTip{}, tries.node(2n)}, tries.node(3n)}))),
+      "none", "retry order is checked against ancestor bounds")
+    same(rec(Model.encode.snap(~String, ~penc, retried(tries.four(),
+      O.OBin{4, 0n, Model.Try{0n, 1n}, O.OTip{},
+        O.OBin{3, 2n, Model.Try{0n, 1n}, tries.node(1n), tries.node(3n)}}))),
+      "none", "retry map weight bounds reject a correctly sized ordered but unbalanced tree")
+    same(rec(Model.encode.snap(~String, ~penc, retried(tries.fixture(),
+      O.OBin{3, 1n, Model.Try{0n, 1n}, tries.node(2n), tries.node(0n)}))),
+      "none", "retry keys must be in search order")
+    same(rec(Model.encode.snap(~String, ~penc, retried(tries.fixture(),
+      O.OBin{3, 1n, Model.Try{0n, 1n}, tries.node(1n), tries.node(2n)}))),
+      "none", "duplicate retry keys do not decode")
+    same(rec(Model.encode.snap(~String, ~penc, retried(queued(leaf(0n, 1n, "x"), []),
+      O.OBin{0, 0n, Model.Try{0n, 1n}, O.OTip{}, O.OTip{}}))),
+      "none", "zero retry cached size does not decode")
+    same(rec(Model.encode.snap(~String, ~penc, retried(tries.fixture(),
+      O.OBin{4, 1n, Model.Try{0n, 1n}, tries.node(0n), tries.node(2n)}))),
+      "none", "excess retry cached size does not decode")
+    same(rec(Model.encode.snap(~String, ~penc, retried(tries.fixture(),
+      O.OBin{4, 1n, Model.Try{0n, 1n}, O.OBin{2, 0n, Model.Try{0n, 2n}, O.OTip{}, O.OTip{}}, tries.node(2n)}))),
+      "none", "deep retry cached size fails even when parent caches agree")
+    same(rec(Model.encode.snap(~String, ~penc, retried(queued(leaf(0n, 1n, "x"), []), O.OTip{}))),
+      "none", "pending tickets require retry metadata")
+    same(rec(Model.encode.snap(~String, ~penc, retried(queued(H.HLeaf{}, [Q.Ticket{0n, 1n, "x"}]), O.OTip{}))),
+      "none", "running tickets require retry metadata")
+    same(rec(Model.encode.snap(~String, ~penc, retried(Model.new(String), tries.node(0n)))),
+      "none", "orphan retry metadata does not decode")
+    same(rec(Model.encode.snap(~String, ~penc, retried(graveyard(), tries.node(0n)))),
+      "none", "dead tickets cannot retain retry metadata")
+    same(rec(Model.encode.snap(~String, ~penc, retried(live([Model.Enqueue{0n, "x"}, Model.Select{0n}, Model.Complete{0n}], Model.new(String)), tries.node(0n)))),
+      "none", "completed tickets cannot retain retry metadata")
+    same(rec(Model.encode.snap(~String, ~penc, retried(live([Model.Enqueue{0n, "x"}, Model.Cancel{0n}], Model.new(String)), tries.node(0n)))),
+      "none", "cancelled tickets cannot retain retry metadata")
+    same(rec(Model.encode.snap(~String, ~penc, tries.history())), hex(tries.history()),
+      "retry and defer keep original starts even above current deadlines; revive resets its budget")
+    same(rec(Model.encode.snap(~String, ~penc, retried(tries.fixture(),
+      O.OBin{3, 1n, Model.Try{8n, big()}, tries.node(0n), tries.node(2n)}))),
+      hex(retried(tries.fixture(), O.OBin{3, 1n, Model.Try{8n, big()}, tries.node(0n), tries.node(2n)})),
+      "valid retry snapshots retain failure counts and start deadlines")
+
 def snapshots() -> IO(Unit):
   do IO<Unit>:
+    heap.snapshots()
+    queue.snapshots()
+    fresh.snapshots()
+    registry.snapshots()
+    tries.snapshots()
     same(describe(sample()), "next=5 pending=2 running=1 tries=3 fails=1 dead=1", "the sample state has pending, running, retried, and dead tickets")
     same(graves(Model.dead(String, sample())), "0:unsafe:a ", "a dead ticket keeps its payload and why")
     same(rec(Model.encode.snap(~String, ~penc, sample())), hex(sample()), "a snapshot decodes to the same heap, running list, tries, dead tickets, and breakers")
@@ -559,6 +757,88 @@ def closed.hex(x: R.Runner<String> & String) -> IO(String):
   do IO<String>:
     R.close(String, r)
     return h
+
+def counter.set(r: R.Runner<String>, n: Nat) -> R.Runner<String>:
+  R.Runner{j, s, p, c, ib, fs} = r
+  R.Runner{j, next(s, n), p, c, ib, fs}
+
+def counter.enqueued(+want: Nat, y: R.Runner<String> & R.Out(Nat)) -> IO(R.Runner<String>):
+  match y:
+    case (r, Done{i}):
+      do IO<R.Runner<String>>:
+        same(Nat.show(i), Nat.show(want), "the last admitted enqueue answers its full id")
+        return r
+    case (r, Fail{e}):
+      IO.die(R.Runner<String>, 1, "bad counter: the last available id was refused")
+
+def counter.refused(-X: Type, y: R.Runner<String> & R.Out(X)) -> IO(R.Runner<String>):
+  match y:
+    case (r, Fail{(code, message)}):
+      do IO<R.Runner<String>>:
+        same(U32.show(code) ++ " " ++ message, "75 runner: ticket counter exhausted", "counter exhaustion returns a clear failure")
+        return r
+    case (r, Done{x}):
+      IO.die(R.Runner<String>, 1, "bad counter: exhaustion succeeded")
+
+def counter.unchanged(+n: Nat, x: R.Runner<String> & Model.State<String>) -> IO(R.Runner<String>):
+  (r, s) = x
+  do IO<R.Runner<String>>:
+    same(Nat.show(Q.next_id(String, Model.queue(String, s))), Nat.show(n), "a refused enqueue does not change the next counter")
+    return r
+
+def counter.compacted(fits: Bool, z: R.Ran(String), +path: String, +before: U32) -> IO(Unit):
+  match fits:
+    case True{}:
+      do IO<Unit>:
+        r : R.Runner<String> <- compacted(z)
+        R.close(String, r)
+        r1 : R.Runner<String> <- opened(path, 100n)
+        closed("next=281474976710654 pending=0 running=0 tries=0 fails=0 dead=0", "the exhausted counter compacts and reopens", view(r1))
+    case False{}:
+      do IO<Unit>:
+        r : R.Runner<String> <- counter.refused(Unit, z)
+        after : U32 <- size(path)
+        same(U32.show(after), U32.show(before), "an unrepresentable counter does not write a snapshot")
+        R.close(String, r)
+        r1 : R.Runner<String> <- opened(path, 100n)
+        closed("next=0 pending=0 running=0 tries=0 fails=0 dead=0", "refused mutations leave the original journal recoverable", view(r1))
+
+def counter.rejected(+path: String, +n: Nat, +fits: Bool) -> IO(Unit):
+  do IO<Unit>:
+    r0 : R.Runner<String> <- opened(path, 100n)
+    +before : U32 <- size(path)
+    y : R.Runner<String> & R.Out(Nat) <- R.enqueue(~String, ~penc, counter.set(r0, n), 0n, "refused")
+    r1 : R.Runner<String> <- counter.refused(Nat, y)
+    +after : U32 <- size(path)
+    same(U32.show(after), U32.show(before), "a refused enqueue does not append a record")
+    r2 : R.Runner<String> <- counter.unchanged(n, R.state(String, r1))
+    z : R.Ran(String) <- R.compact(~String, ~penc, r2)
+    counter.compacted(fits, z, path, before)
+
+
+def counter.boundary(+dir: String) -> IO(Unit):
+  +path = dir ++ "/counter.journal"
+  +last = Nat.sub(Model.counter.limit(), 1n)
+  do IO<Unit>:
+    r0 : R.Runner<String> <- opened(path, 100n)
+    z0 : R.Ran(String) <- R.compact(~String, ~penc, counter.set(r0, last))
+    r1 : R.Runner<String> <- compacted(z0)
+    R.close(String, r1)
+    r2 : R.Runner<String> <- opened(path, 100n)
+    y : R.Runner<String> & R.Out(Nat) <- R.enqueue(~String, ~penc, r2, 1n+Model.counter.limit(), "last")
+    r3 : R.Runner<String> <- counter.enqueued(last, y)
+    +want : String = hex(Model.step(~String, next(Model.new(String), last), Model.Enqueue{1n+Model.counter.limit(), "last"}))
+    r4 : R.Runner<String> <- held(state.hex(R.state(String, r3)), want, "the last enqueue leaves the full id and exhausted next counter")
+    R.close(String, r4)
+    r5 : R.Runner<String> <- opened(path, 100n)
+    r6 : R.Runner<String> <- held(state.hex(R.state(String, r5)), want, "the acknowledged id, payload, deadline, and counter survive replay")
+    z1 : R.Ran(String) <- R.compact(~String, ~penc, r6)
+    r7 : R.Runner<String> <- compacted(z1)
+    R.close(String, r7)
+    r8 : R.Runner<String> <- opened(path, 100n)
+    closed(want, "the acknowledged id, payload, deadline, and counter survive compact and reopen", state.hex(R.state(String, r8)))
+    counter.rejected(dir ++ "/counter-max.journal", Model.counter.limit(), True{})
+    counter.rejected(dir ++ "/counter-over.journal", 1n+Model.counter.limit(), False{})
 
 def len.of(r: Bytes.Bytes & U32) -> U32:
   (b, n) = r
@@ -1058,6 +1338,7 @@ def all(+dir: String) -> IO(Unit):
     crash.snapshot(dir)
     crash.compacted(dir)
     Example.run(dir ++ "/hooks.journal")
+    counter.boundary(dir)
 
 def main() -> IO(Unit):
   do IO<Unit>:

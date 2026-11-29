@@ -1,7 +1,7 @@
 # Live ws:// and wss:// write-deadline acceptance fixture.
 import Base
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-time@0.3.0.5/time.bend as Time
+import bend-kit-time@0.3.0.6/time.bend as Time
 import ./websocket.bend as WS
 
 def finish(r: WS.Conn & Result<&1, &1, U32 & String, Unit>) -> IO(Unit):
