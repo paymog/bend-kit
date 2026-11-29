@@ -7,6 +7,7 @@ The kit is in alpha. A breaking change bumps the second number (`0.3.0.0` to `0.
 When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for that package.
 
 ## Unreleased
+- `llm` proofs: prove different-buffer line refinement, arbitrary valid scan cursors, pending-CR normalization, event-drain refinement, fuel sufficiency, scanner-prefix extension, and future-feed frontier comparisons. Preserve canonical event histories and remaining-input reserves through drains. Universal nonempty chunk fusion remains unproved and is not declared as a law.
 - `http` checks: keep the HTTP error kind, errno, and message in retry fixture failures. Add a focused repeated retry fixture for native and Bun diagnosis.
 - `llm` 0.19.2.0: add DeepSeek token-header auth, `max_tokens`, and non-reasoning streaming with OpenAI reply and event codecs.
 - `runner` 0.22.0.13: adopt Time 0.3.0.6, HTTP 0.45.1.2, Hairpin 0.19.1.1, and Webhooks 0.17.1.1.
