@@ -8765,6 +8765,98 @@ def normalized_seed_drain(+left: ReaderSeed, +right: ReaderSeed, +limit: Nat,
   normalized_seed_drain_order(left, right, MNat.le_total(U32.to_nat(seed_length(right)), U32.to_nat(seed_length(left))),
     limit, hu, relation, acc, other_acc, same)
 
+def accumulator_suffix(suffix: List<&1, Sse.Message>, result: Sse.Reader & List<&1, Sse.Message>) ->
+  Sse.Reader & List<&1, Sse.Message>:
+  (rd, acc) = result
+  (rd, List.append(&1, Sse.Message, acc, suffix))
+
+def drain_accumulator_suffix(fuel: Nat, result: Sse.Reader & Sse.Next,
+  -acc: List<&1, Sse.Message>, -suffix: List<&1, Sse.Message>) ->
+  {Laws.drain(fuel, result, List.append(&1, Sse.Message, acc, suffix)) ==
+    accumulator_suffix(suffix, Laws.drain(fuel, result, acc)) : Sse.Reader & List<&1, Sse.Message>}:
+  match fuel:
+    case 0n:
+      (rd, next) = result
+      {==}
+    case 1n+ +p:
+      (rd, next) = result
+      match next:
+        case Sse.Want{}: {==}
+        case Sse.Got{message}:
+          drain_accumulator_suffix(p, Sse.next(rd), Con{message, acc}, suffix)
+
+def feed_drain_accumulator_suffix(rd: Sse.Reader,
+  -acc: List<&1, Sse.Message>, -suffix: List<&1, Sse.Message>) ->
+  {Laws.feed_drain(rd, List.append(&1, Sse.Message, acc, suffix)) ==
+    accumulator_suffix(suffix, Laws.feed_drain(rd, acc)) : Sse.Reader & List<&1, Sse.Message>}:
+  Sse.Reader{Bytes.Bytes{+len, a}, pos, seen, cr, st} = rd
+  drain_accumulator_suffix(Nat.add(U32.to_nat(len), 1n),
+    Sse.next(Sse.Reader{Bytes.Bytes{len, a}, pos, seen, cr, st}), acc, suffix)
+
+def show_append(xs: List<&1, Sse.Message>, -ys: List<&1, Sse.Message>) ->
+  {Laws.show(List.append(&1, Sse.Message, xs, ys)) ==
+    List.append(&2, String, Laws.show(xs), Laws.show(ys)) : List<&2, String>}:
+  match xs:
+    case Nil{}: {==}
+    case Con{Sse.Message{name, data, id}, rest}:
+      Equal.cong(List<&2, String>, List<&2, String>,
+        values => Con{name ++ "|" ++ Bytes.to_string(data) ++ "|" ++ id, values},
+        Laws.show(List.append(&1, Sse.Message, rest, ys)),
+        List.append(&2, String, Laws.show(rest), Laws.show(ys)), show_append(rest, ys))
+
+def shown_append_equal(-xs: List<&2, String>, -ys: List<&2, String>,
+  -a: List<&2, String>, -b: List<&2, String>,
+  left: {xs == ys : List<&2, String>}, right: {a == b : List<&2, String>}) ->
+  {List.append(&2, String, xs, a) == List.append(&2, String, ys, b) : List<&2, String>}:
+  Equal.trans(List<&2, String>, List.append(&2, String, xs, a), List.append(&2, String, ys, a),
+    List.append(&2, String, ys, b),
+    Equal.cong(List<&2, String>, List<&2, String>, values => List.append(&2, String, values, a), xs, ys, left),
+    Equal.cong(List<&2, String>, List<&2, String>, values => List.append(&2, String, ys, values), a, b, right))
+
+def show_append_equal(xs: List<&1, Sse.Message>, ys: List<&1, Sse.Message>,
+  -a: List<&1, Sse.Message>, -b: List<&1, Sse.Message>,
+  left: {Laws.show(xs) == Laws.show(ys) : List<&2, String>},
+  right: {Laws.show(a) == Laws.show(b) : List<&2, String>}) ->
+  {Laws.show(List.append(&1, Sse.Message, xs, a)) ==
+    Laws.show(List.append(&1, Sse.Message, ys, b)) : List<&2, String>}:
+  Equal.trans(List<&2, String>, Laws.show(List.append(&1, Sse.Message, xs, a)),
+    List.append(&2, String, Laws.show(xs), Laws.show(a)),
+    Laws.show(List.append(&1, Sse.Message, ys, b)), show_append(xs, a),
+    Equal.trans(List<&2, String>, List.append(&2, String, Laws.show(xs), Laws.show(a)),
+      List.append(&2, String, Laws.show(ys), Laws.show(b)),
+      Laws.show(List.append(&1, Sse.Message, ys, b)),
+      shown_append_equal(Laws.show(xs), Laws.show(ys), Laws.show(a), Laws.show(b), left, right),
+      Equal.sym(List<&2, String>, Laws.show(List.append(&1, Sse.Message, ys, b)),
+        List.append(&2, String, Laws.show(ys), Laws.show(b)), show_append(ys, b))))
+
+def drain_relation_suffix(+len: U32, +other: U32,
+  left: Sse.Reader & List<&1, Sse.Message>, right: Sse.Reader & List<&1, Sse.Message>, +limit: Nat,
+  -acc: List<&1, Sse.Message>, -other_acc: List<&1, Sse.Message>,
+  relation: drain_relation(len, other, left, right, limit),
+  same: {Laws.show(acc) == Laws.show(other_acc) : List<&2, String>}) ->
+  drain_relation(len, other, accumulator_suffix(acc, left), accumulator_suffix(other_acc, right), limit):
+  (rd, xs) = left
+  (other_rd, ys) = right
+  (readers, messages) = relation
+  (readers, show_append_equal(xs, ys, acc, other_acc, messages, same))
+
+def normalized_seed_drain_erased(+left: ReaderSeed, +right: ReaderSeed, +limit: Nat,
+  hu: MNat.le(limit, Lemmas.pow2(32n)),
+  relation: normalized_reader_relation(seed_length(left), seed_length(right), seed_reader(left), seed_reader(right), limit),
+  -acc: List<&1, Sse.Message>, -other_acc: List<&1, Sse.Message>,
+  same: {Laws.show(acc) == Laws.show(other_acc) : List<&2, String>}) ->
+  drain_relation(seed_length(left), seed_length(right),
+    Laws.feed_drain(seed_reader(left), acc), Laws.feed_drain(seed_reader(right), other_acc), limit):
+  drain_relation_transport(seed_length(left), seed_length(right), limit,
+    Laws.feed_drain(seed_reader(left), acc), Laws.feed_drain(seed_reader(right), other_acc),
+    accumulator_suffix(acc, Laws.feed_drain(seed_reader(left), Nil{})),
+    accumulator_suffix(other_acc, Laws.feed_drain(seed_reader(right), Nil{})),
+    feed_drain_accumulator_suffix(seed_reader(left), Nil{}, acc),
+    feed_drain_accumulator_suffix(seed_reader(right), Nil{}, other_acc),
+    drain_relation_suffix(seed_length(left), seed_length(right),
+      Laws.feed_drain(seed_reader(left), Nil{}), Laws.feed_drain(seed_reader(right), Nil{}), limit,
+      acc, other_acc, normalized_seed_drain(left, right, limit, hu, relation, Nil{}, Nil{}, {==}), same))
+
 def raw_normal_relation(+len: U32, +other: U32, -left: Sse.Reader, -right: Sse.Reader, +limit: Nat,
   la: {reader_length(left) == len : U32}, lb: {reader_length(right) == other : U32},
   +views: {reader_view(left) == reader_view(right) : Budget.view_type()},
@@ -8851,7 +8943,7 @@ def normalized_inputs(+len: U32, +other: U32, left: Sse.Reader, right: Sse.Reade
 
 def normalized_drain_inputs(+len: U32, +other: U32, -left: Sse.Reader, -right: Sse.Reader, +limit: Nat,
   hu: MNat.le(limit, Lemmas.pow2(32n)), inputs: normalized_seed_inputs(len, other, left, right, limit),
-  acc: List<&1, Sse.Message>, other_acc: List<&1, Sse.Message>,
+  -acc: List<&1, Sse.Message>, -other_acc: List<&1, Sse.Message>,
   same: {Laws.show(acc) == Laws.show(other_acc) : List<&2, String>}) ->
   drain_relation(len, other, Laws.feed_drain(left, acc), Laws.feed_drain(right, other_acc), limit):
   (+a, +b, la, lb, ea, eb, relation) = inputs
@@ -8863,11 +8955,11 @@ def normalized_drain_inputs(+len: U32, +other: U32, -left: Sse.Reader, -right: S
     drain_relation(seed_length(a), seed_length(b), Laws.feed_drain(_, acc), Laws.feed_drain(right, other_acc), limit)
   %Equal.sym(Sse.Reader, right, seed_reader(b), eb) :
     drain_relation(seed_length(a), seed_length(b), Laws.feed_drain(seed_reader(a), acc), Laws.feed_drain(_, other_acc), limit)
-  normalized_seed_drain(a, b, limit, hu, relation, acc, other_acc, same)
+  normalized_seed_drain_erased(a, b, limit, hu, relation, acc, other_acc, same)
 
 def normalized_drain_any(+len: U32, +other: U32, left: Sse.Reader, right: Sse.Reader, +limit: Nat,
   hu: MNat.le(limit, Lemmas.pow2(32n)), relation: normalized_reader_relation(len, other, left, right, limit),
-  acc: List<&1, Sse.Message>, other_acc: List<&1, Sse.Message>,
+  -acc: List<&1, Sse.Message>, -other_acc: List<&1, Sse.Message>,
   same: {Laws.show(acc) == Laws.show(other_acc) : List<&2, String>}) ->
   drain_relation(len, other, Laws.feed_drain(left, acc), Laws.feed_drain(right, other_acc), limit):
   normalized_drain_inputs(len, other, left, right, limit, hu,
@@ -8924,7 +9016,7 @@ def prefix_feed_drain_bound(+prefix: String, +tail: String, +future: String,
   reads: Model.Reads(future, chunk, 0),
   buffers: Reader.valid_buffer(prefix, tail, len, src, pos, seen, limit) &
     Reader.valid_buffer(prefix, tail, len, src, pos, seen, limit),
-  acc: List<&1, Sse.Message>, other_acc: List<&1, Sse.Message>,
+  -acc: List<&1, Sse.Message>, -other_acc: List<&1, Sse.Message>,
   same: {Laws.show(acc) == Laws.show(other_acc) : List<&2, String>}) ->
   drain_relation((Feed.input_length(U32.is_zero(pos), len, pos) + lb : U32), other,
     Laws.feed_drain(Sse.feed(Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, pos, seen, cr, st},
@@ -8949,7 +9041,7 @@ def prefix_feed_drain(+prefix: String, +tail: String, +future: String,
   state: Drain.state_valid(st, limit), reads: Model.Reads(future, chunk, 0),
   buffers: Reader.valid_buffer(prefix, tail, len, src, pos, seen, limit) &
     Reader.valid_buffer(prefix, tail, len, src, pos, seen, limit),
-  acc: List<&1, Sse.Message>, other_acc: List<&1, Sse.Message>,
+  -acc: List<&1, Sse.Message>, -other_acc: List<&1, Sse.Message>,
   same: {Laws.show(acc) == Laws.show(other_acc) : List<&2, String>}) ->
   drain_relation((Feed.input_length(U32.is_zero(pos), len, pos) + lb : U32), other,
     Laws.feed_drain(Sse.feed(Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, pos, seen, cr, st},
@@ -8993,7 +9085,7 @@ def clean_prefix_more_drain(+prefix: String, +tail: String, +future: String,
   right_reserve: Budget.line_reserved(other, reader_line(right), limit), right_valid: reader_valid(right, limit),
   state: Drain.state_valid(st, limit), reads: Model.Reads(future, chunk, 0),
   buffer: Reader.valid_buffer(prefix, tail, len, src, pos, seen, limit),
-  acc: List<&1, Sse.Message>, other_acc: List<&1, Sse.Message>,
+  -acc: List<&1, Sse.Message>, -other_acc: List<&1, Sse.Message>,
   same: {Laws.show(acc) == Laws.show(other_acc) : List<&2, String>}) ->
   drain_relation((Feed.input_length(U32.is_zero(pos), len, pos) + lb : U32), other,
     Laws.feed_drain(Sse.feed(Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, pos, len, cr, st},
@@ -9020,7 +9112,7 @@ def clean_prefix_commutes(+prefix: String, +tail: String, +future: String,
     Reader.valid_buffer(prefix, tail, len, src, pos, seen, limit),
   cleans: Scan.clean_prefix(U32.to_nat((len - pos : U32)), Bytes.peek(Tree.reify(U32, src), pos), pos) &
     Scan.clean_prefix(U32.to_nat((len - pos : U32)), Bytes.peek(Tree.reify(U32, src), pos), pos),
-  acc: List<&1, Sse.Message>, other_acc: List<&1, Sse.Message>,
+  -acc: List<&1, Sse.Message>, -other_acc: List<&1, Sse.Message>,
   same: {Laws.show(acc) == Laws.show(other_acc) : List<&2, String>}) ->
   drain_relation((Feed.input_length(U32.is_zero(pos), len, pos) + lb : U32), other,
     feed_after(lb, chunk, Laws.feed_drain(Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, pos, seen, False{},
@@ -9214,7 +9306,7 @@ def continuation_feed_drain(+prefix: String, +tail: String, +future: String,
   buffers: Reader.valid_buffer(prefix, tail, len, src, pos, seen, limit) &
     Reader.valid_buffer(prefix, tail, len, src, pos, seen, limit) &
     Reader.valid_buffer(prefix, tail, len, src, pos, seen, limit),
-  acc: List<&1, Sse.Message>, other_acc: List<&1, Sse.Message>,
+  -acc: List<&1, Sse.Message>, -other_acc: List<&1, Sse.Message>,
   same: {Laws.show(acc) == Laws.show(other_acc) : List<&2, String>}) ->
   drain_relation((Feed.input_length(U32.is_zero(pos), len, pos) + lb : U32), seed_length(right),
     Laws.feed_drain(Sse.feed(Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, pos, seen, cr,
@@ -9245,7 +9337,7 @@ def exhausted_prefix_commutes(+prefix: String, +tail: String, +future: String,
   buffers: Reader.valid_buffer(prefix, tail, len, src, len, len, limit) &
     Reader.valid_buffer(prefix, tail, len, src, len, len, limit) &
     Reader.valid_buffer(prefix, tail, len, src, len, len, limit),
-  acc: List<&1, Sse.Message>, other_acc: List<&1, Sse.Message>,
+  -acc: List<&1, Sse.Message>, -other_acc: List<&1, Sse.Message>,
   same: {Laws.show(acc) == Laws.show(other_acc) : List<&2, String>}) ->
   drain_relation((Feed.input_length(U32.is_zero(len), len, len) + lb : U32), seed_length(right),
     feed_after(lb, chunk, Laws.feed_drain(Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, len, len, cr,
@@ -9262,3 +9354,281 @@ def exhausted_prefix_commutes(+prefix: String, +tail: String, +future: String,
     {==},
     continuation_feed_drain(prefix, tail, future, len, src, len, len, cr, name, data_len, data, id, retry,
       right, lb, chunk, limit, hu, eb, views, reserve, right_reserve, right_valid, state, reads, buffers, acc, other_acc, same))
+
+
+def feed_after_accumulator_suffix(+lb: U32, +chunk: Tree.Tree<U32>,
+  result: Sse.Reader & List<&1, Sse.Message>, -suffix: List<&1, Sse.Message>) ->
+  {feed_after(lb, chunk, accumulator_suffix(suffix, result)) ==
+    accumulator_suffix(suffix, feed_after(lb, chunk, result)) : Sse.Reader & List<&1, Sse.Message>}:
+  (rd, acc) = result
+  feed_drain_accumulator_suffix(Sse.feed(rd, Bytes.Bytes{lb, Tree.reify(U32, chunk)}), acc, suffix)
+
+
+def feed_suffix_fed(+pieces: List<&2, String>, rd: Sse.Reader,
+  -acc: List<&1, Sse.Message>, -suffix: List<&1, Sse.Message>,
+  ih: @fuel: Nat -> @result: Sse.Reader & Sse.Next ->
+    {Laws.feed(pieces, Laws.drain(fuel, result, List.append(&1, Sse.Message, acc, suffix))) ==
+      accumulator_suffix(suffix, Laws.feed(pieces, Laws.drain(fuel, result, acc))) : Sse.Reader & List<&1, Sse.Message>}) ->
+  {Laws.feed(pieces, Laws.feed_drain(rd, List.append(&1, Sse.Message, acc, suffix))) ==
+    accumulator_suffix(suffix, Laws.feed(pieces, Laws.feed_drain(rd, acc))) : Sse.Reader & List<&1, Sse.Message>}:
+  Sse.Reader{Bytes.Bytes{+len, a}, pos, seen, cr, st} = rd
+  ih(Nat.add(U32.to_nat(len), 1n), Sse.next(Sse.Reader{Bytes.Bytes{len, a}, pos, seen, cr, st}))
+
+def feed_suffix_head(+head: String, +tail: List<&2, String>, rd: Sse.Reader,
+  -acc: List<&1, Sse.Message>, -suffix: List<&1, Sse.Message>,
+  ih: @fed: Sse.Reader ->
+    {Laws.feed(tail, Laws.feed_drain(fed, List.append(&1, Sse.Message, acc, suffix))) ==
+      accumulator_suffix(suffix, Laws.feed(tail, Laws.feed_drain(fed, acc))) : Sse.Reader & List<&1, Sse.Message>}) ->
+  {Laws.feed(Con{head, tail}, (rd, List.append(&1, Sse.Message, acc, suffix))) ==
+    accumulator_suffix(suffix, Laws.feed(Con{head, tail}, (rd, acc))) : Sse.Reader & List<&1, Sse.Message>}:
+  ih(Sse.feed(rd, Laws.b(head)))
+
+def feed_drain_suffix(pieces: List<&2, String>, fuel: Nat, result: Sse.Reader & Sse.Next,
+  -acc: List<&1, Sse.Message>, -suffix: List<&1, Sse.Message>) ->
+  {Laws.feed(pieces, Laws.drain(fuel, result, List.append(&1, Sse.Message, acc, suffix))) ==
+    accumulator_suffix(suffix, Laws.feed(pieces, Laws.drain(fuel, result, acc))) : Sse.Reader & List<&1, Sse.Message>}:
+  match pieces:
+    case Nil{}: drain_accumulator_suffix(fuel, result, acc, suffix)
+    case Con{+head, +tail}:
+      match fuel:
+        case 0n:
+          (rd, next) = result
+          feed_suffix_head(head, tail, rd, acc, suffix,
+            fed => feed_suffix_fed(tail, fed, acc, suffix,
+              f => r => feed_drain_suffix(tail, f, r, acc, suffix)))
+        case 1n+ +p:
+          (rd, next) = result
+          match next:
+            case Sse.Want{}:
+              feed_suffix_head(head, tail, rd, acc, suffix,
+                fed => feed_suffix_fed(tail, fed, acc, suffix,
+                  f => r => feed_drain_suffix(tail, f, r, acc, suffix)))
+            case Sse.Got{message}:
+              feed_drain_suffix(Con{head, tail}, p, Sse.next(rd), Con{message, acc}, suffix)
+
+def feed_accumulator_suffix(pieces: List<&2, String>,
+  result: Sse.Reader & List<&1, Sse.Message>, -suffix: List<&1, Sse.Message>) ->
+  {Laws.feed(pieces, accumulator_suffix(suffix, result)) ==
+    accumulator_suffix(suffix, Laws.feed(pieces, result)) : Sse.Reader & List<&1, Sse.Message>}:
+  match pieces:
+    case Nil{}: {==}
+    case Con{+head, +tail}:
+      (rd, acc) = result
+      feed_suffix_head(head, tail, rd, acc, suffix,
+        fed => feed_suffix_fed(tail, fed, acc, suffix,
+          f => r => feed_drain_suffix(tail, f, r, acc, suffix)))
+
+type MessageSeed is Data:
+  MessageSeed{name: String, len: U32, src: Tree.Tree<U32>, id: String}
+
+def seed_message(seed: MessageSeed) -> Sse.Message:
+  MessageSeed{name, len, src, id} = seed
+  Sse.Message{name, Bytes.Bytes{len, Tree.reify(U32, src)}, id}
+
+def seed_messages(seeds: List<&2, MessageSeed>) -> List<&1, Sse.Message>:
+  match seeds:
+    case Nil{}: Nil{}
+    case Con{head, tail}: Con{seed_message(head), seed_messages(tail)}
+
+
+def message_seed_prepend(event: Sse.Message, +limit: Nat,
+  +seeds: List<&2, MessageSeed>, -acc: List<&1, Sse.Message>,
+  valid: Drain.message_valid(event, limit),
+  eq: {acc == seed_messages(seeds) : List<&1, Sse.Message>}) ->
+  &next: List<&2, MessageSeed> ->
+    {Con{event, acc} == seed_messages(next) : List<&1, Sse.Message>}:
+  Sse.Message{+name, data, +id} = event
+  (text, +len, +src, head, length, bound, reads) = valid
+  (Con{MessageSeed{name, len, src, id}, seeds},
+    Equal.trans(List<&1, Sse.Message>, Con{Sse.Message{name, data, id}, acc},
+      Con{Sse.Message{name, Bytes.Bytes{len, Tree.reify(U32, src)}, id}, acc},
+      Con{seed_message(MessageSeed{name, len, src, id}), seed_messages(seeds)},
+      Equal.cong(Bytes.Bytes, List<&1, Sse.Message>,
+        bytes => Con{Sse.Message{name, bytes, id}, acc}, data, Bytes.Bytes{len, Tree.reify(U32, src)}, head),
+      Equal.cong(List<&1, Sse.Message>, List<&1, Sse.Message>,
+        messages => Con{seed_message(MessageSeed{name, len, src, id}), messages}, acc, seed_messages(seeds), eq)))
+
+def show_reverse_go(xs: List<&1, Sse.Message>, -acc: List<&1, Sse.Message>) ->
+  {Laws.show(List.reverse.go(&1, Sse.Message, xs, acc)) ==
+    List.reverse.go(&2, String, Laws.show(xs), Laws.show(acc)) : List<&2, String>}:
+  match xs:
+    case Nil{}: {==}
+    case Con{Sse.Message{name, data, id}, rest}:
+      show_reverse_go(rest, Con{Sse.Message{name, data, id}, acc})
+
+def seed_show_reverse_equal(+left: List<&2, MessageSeed>, +right: List<&2, MessageSeed>,
+  same: {Laws.show(seed_messages(left)) == Laws.show(seed_messages(right)) : List<&2, String>}) ->
+  {Laws.show(List.reverse(&1, Sse.Message, seed_messages(left))) ==
+    Laws.show(List.reverse(&1, Sse.Message, seed_messages(right))) : List<&2, String>}:
+  Equal.trans(List<&2, String>, Laws.show(List.reverse(&1, Sse.Message, seed_messages(left))),
+    List.reverse(&2, String, Laws.show(seed_messages(left))),
+    Laws.show(List.reverse(&1, Sse.Message, seed_messages(right))), show_reverse_go(seed_messages(left), Nil{}),
+    Equal.trans(List<&2, String>, List.reverse(&2, String, Laws.show(seed_messages(left))),
+      List.reverse(&2, String, Laws.show(seed_messages(right))),
+      Laws.show(List.reverse(&1, Sse.Message, seed_messages(right))),
+      Equal.cong(List<&2, String>, List<&2, String>, List.reverse(&2, String),
+        Laws.show(seed_messages(left)), Laws.show(seed_messages(right)), same),
+      Equal.sym(List<&2, String>, Laws.show(List.reverse(&1, Sse.Message, seed_messages(right))),
+        List.reverse(&2, String, Laws.show(seed_messages(right))), show_reverse_go(seed_messages(right), Nil{}))))
+
+def drained_messages(result: Sse.Reader & List<&1, Sse.Message>) -> List<&1, Sse.Message>:
+  (rd, acc) = result
+  acc
+
+def history_valid(-acc: List<&1, Sse.Message>) -> Type:
+  &seeds: List<&2, MessageSeed> -> {acc == seed_messages(seeds) : List<&1, Sse.Message>}
+
+def history_step_valid(+len: U32, -result: Sse.Reader & Sse.Next, +limit: Nat) -> Type:
+  {result_length(result) == len : U32} & Budget.canonical_seen(result) &
+    Drain.line_valid(len, Budget.result_line(result), limit) &
+    Budget.line_reserved(len, Budget.result_line(result), limit)
+
+def history_after_next(+len: U32, -rd: Sse.Reader, +limit: Nat,
+  facts: after_next(len, len, rd, rd, limit)) -> history_step_valid(len, Sse.next(rd), limit):
+  (left_length, right_length, (((views, left_valid, right_valid), bound), canonical, other_canonical)) = facts
+  (left_length, canonical, left_valid, bound)
+
+def seed_history_certificate(+seed: ReaderSeed, +limit: Nat,
+  hu: MNat.le(limit, Lemmas.pow2(32n)),
+  reserve: Budget.line_reserved(seed_length(seed), reader_line(seed_reader(seed)), limit),
+  valid: reader_valid(seed_reader(seed), limit)) ->
+  history_step_valid(seed_length(seed), Sse.next(seed_reader(seed)), limit):
+  history_after_next(seed_length(seed), seed_reader(seed), limit, seed_self(seed, limit, hu, reserve, valid))
+
+def drain_history_goal(+fuel: Nat, +len: U32, -result: Sse.Reader & Sse.Next,
+  +seeds: List<&2, MessageSeed>) -> Type:
+  history_valid(drained_messages(Laws.drain(fuel, result, seed_messages(seeds))))
+
+def history_acc_transport(+fuel: Nat, -result: Sse.Reader & Sse.Next,
+  -acc: List<&1, Sse.Message>, -other: List<&1, Sse.Message>,
+  eq: {acc == other : List<&1, Sse.Message>},
+  proof: history_valid(drained_messages(Laws.drain(fuel, result, other)))) ->
+  history_valid(drained_messages(Laws.drain(fuel, result, acc))):
+  %Equal.sym(List<&1, Sse.Message>, acc, other, eq) :
+    history_valid(drained_messages(Laws.drain(fuel, result, _)))
+  proof
+
+def history_next_from_seed(+fuel: Nat, +len: U32, -rd: Sse.Reader, +limit: Nat,
+  hu: MNat.le(limit, Lemmas.pow2(32n)),
+  ih: @n: U32 -> @result: Sse.Reader & Sse.Next -> history_step_valid(n, result, limit) ->
+    @seeds: List<&2, MessageSeed> -> drain_history_goal(fuel, n, result, seeds),
+  inputs: seed_inputs(len, rd, limit), +seeds: List<&2, MessageSeed>) ->
+  drain_history_goal(fuel, len, Sse.next(rd), seeds):
+  (+seed, +length, +eq, valid, reserve) = inputs
+  %Equal.sym(Sse.Reader, rd, seed_reader(seed), eq) :
+    drain_history_goal(fuel, len, Sse.next(_), seeds)
+  ih(seed_length(seed), Sse.next(seed_reader(seed)),
+    seed_history_certificate(seed, limit, hu, reserve, valid), seeds)
+
+def got_reader_valid(+len: U32, -a: Array<U32>, +pos: U32, +seen: U32, +cr: Bool,
+  -st: Sse.St, +limit: Nat, canonical: {seen == pos : U32},
+  buffer: Drain.buffer_valid(len, a, pos, pos, limit), state: Drain.state_valid(st, limit)) ->
+  reader_valid(Sse.Reader{Bytes.Bytes{len, a}, pos, seen, cr, st}, limit):
+  %Equal.sym(U32, seen, pos, canonical) :
+    reader_valid(Sse.Reader{Bytes.Bytes{len, a}, pos, _, cr, st}, limit)
+  (buffer, state)
+
+def history_got_witness(+fuel: Nat, +len: U32, -rd: Sse.Reader, -event: Sse.Message, +limit: Nat,
+  hu: MNat.le(limit, Lemmas.pow2(32n)),
+  ih: @n: U32 -> @next: Sse.Reader & Sse.Next -> history_step_valid(n, next, limit) ->
+    @seeds: List<&2, MessageSeed> -> drain_history_goal(fuel, n, next, seeds),
+  inputs: seed_inputs(len, rd, limit), +seeds: List<&2, MessageSeed>,
+  witness: history_valid(Con{event, seed_messages(seeds)})) ->
+  history_valid(drained_messages(Laws.drain(fuel, Sse.next(rd), Con{event, seed_messages(seeds)}))):
+  (+new_seeds, eq) = witness
+  history_acc_transport(fuel, Sse.next(rd), Con{event, seed_messages(seeds)}, seed_messages(new_seeds), eq,
+    history_next_from_seed(fuel, len, rd, limit, hu, ih, inputs, new_seeds))
+
+
+def drain_history_succ(+fuel: Nat, +len: U32, result: Sse.Reader & Sse.Next, +limit: Nat,
+  hu: MNat.le(limit, Lemmas.pow2(32n)),
+  ih: @n: U32 -> @next: Sse.Reader & Sse.Next -> history_step_valid(n, next, limit) ->
+    @seeds: List<&2, MessageSeed> -> drain_history_goal(fuel, n, next, seeds),
+  facts: history_step_valid(len, result, limit), +seeds: List<&2, MessageSeed>) ->
+  drain_history_goal(1n+fuel, len, result, seeds):
+  (Sse.Reader{Bytes.Bytes{+la, a}, +pos, +seen, +cr, st}, next) = result
+  match next:
+    case Sse.Want{}:
+      (seeds, {==})
+    case Sse.Got{event}:
+      (+length, canonical, (buffer, state, message), reserve) = facts
+      history_got_witness(fuel, len, Sse.Reader{Bytes.Bytes{la, a}, pos, seen, cr, st}, event, limit, hu, ih,
+        reader_seed_any(len, Sse.Reader{Bytes.Bytes{la, a}, pos, seen, cr, st}, limit, length,
+          reserve,
+          got_reader_valid(la, a, pos, seen, cr, st, limit, canonical,
+            (%Equal.sym(U32, la, len, length) : Drain.buffer_valid(_, a, pos, pos, limit); buffer), state)),
+        seeds, message_seed_prepend(event, limit, seeds, seed_messages(seeds), message, {==}))
+
+def drain_history_zero(+len: U32, result: Sse.Reader & Sse.Next, +seeds: List<&2, MessageSeed>) ->
+  drain_history_goal(0n, len, result, seeds):
+  (rd, next) = result
+  (seeds, {==})
+
+def drain_history(fuel: Nat, +limit: Nat, +hu: MNat.le(limit, Lemmas.pow2(32n))) ->
+  @len: U32 -> @result: Sse.Reader & Sse.Next -> history_step_valid(len, result, limit) ->
+    @seeds: List<&2, MessageSeed> -> drain_history_goal(fuel, len, result, seeds):
+  match fuel:
+    case 0n:
+      len => result => facts => seeds => drain_history_zero(len, result, seeds)
+    case 1n+ +p:
+      len => result => facts => seeds =>
+        drain_history_succ(p, len, result, limit, hu, drain_history(p, limit, hu), facts, seeds)
+
+def seed_feed_drain_history(+seed: ReaderSeed, +seeds: List<&2, MessageSeed>, +limit: Nat,
+  +hu: MNat.le(limit, Lemmas.pow2(32n)),
+  reserve: Budget.line_reserved(seed_length(seed), reader_line(seed_reader(seed)), limit),
+  valid: reader_valid(seed_reader(seed), limit)) ->
+  history_valid(drained_messages(Laws.feed_drain(seed_reader(seed), seed_messages(seeds)))):
+  %Equal.sym(Sse.Reader & List<&1, Sse.Message>,
+    Laws.feed_drain(seed_reader(seed), seed_messages(seeds)),
+    Laws.drain(Nat.add(U32.to_nat(seed_length(seed)), 1n), Sse.next(seed_reader(seed)), seed_messages(seeds)),
+    seed_feed_drain(seed, seed_messages(seeds))) : history_valid(drained_messages(_))
+  drain_history(Nat.add(U32.to_nat(seed_length(seed)), 1n), limit, hu,
+    seed_length(seed), Sse.next(seed_reader(seed)),
+    seed_history_certificate(seed, limit, hu, reserve, valid), seeds)
+
+def history_reverse_parts(-left: List<&1, Sse.Message>, -right: List<&1, Sse.Message>,
+  +a: List<&2, MessageSeed>, +b: List<&2, MessageSeed>,
+  +ea: {left == seed_messages(a) : List<&1, Sse.Message>},
+  +eb: {right == seed_messages(b) : List<&1, Sse.Message>},
+  same: {Laws.show(left) == Laws.show(right) : List<&2, String>}) ->
+  {Laws.show(List.reverse(&1, Sse.Message, left)) ==
+    Laws.show(List.reverse(&1, Sse.Message, right)) : List<&2, String>}:
+  %Equal.sym(List<&1, Sse.Message>, left, seed_messages(a), ea) :
+    {Laws.show(List.reverse(&1, Sse.Message, _)) ==
+      Laws.show(List.reverse(&1, Sse.Message, right)) : List<&2, String>}
+  %Equal.sym(List<&1, Sse.Message>, right, seed_messages(b), eb) :
+    {Laws.show(List.reverse(&1, Sse.Message, seed_messages(a))) ==
+      Laws.show(List.reverse(&1, Sse.Message, _)) : List<&2, String>}
+  seed_show_reverse_equal(a, b,
+    Equal.trans(List<&2, String>, Laws.show(seed_messages(a)), Laws.show(left), Laws.show(seed_messages(b)),
+      Equal.sym(List<&2, String>, Laws.show(left), Laws.show(seed_messages(a)),
+        Equal.cong(List<&1, Sse.Message>, List<&2, String>, Laws.show, left, seed_messages(a), ea)),
+      Equal.trans(List<&2, String>, Laws.show(left), Laws.show(right), Laws.show(seed_messages(b)), same,
+        Equal.cong(List<&1, Sse.Message>, List<&2, String>, Laws.show, right, seed_messages(b), eb))))
+
+def history_reverse_right(-left: List<&1, Sse.Message>, -right: List<&1, Sse.Message>,
+  +a: List<&2, MessageSeed>, ea: {left == seed_messages(a) : List<&1, Sse.Message>},
+  right_history: history_valid(right), same: {Laws.show(left) == Laws.show(right) : List<&2, String>}) ->
+  {Laws.show(List.reverse(&1, Sse.Message, left)) ==
+    Laws.show(List.reverse(&1, Sse.Message, right)) : List<&2, String>}:
+  (+b, eb) = right_history
+  history_reverse_parts(left, right, a, b, ea, eb, same)
+
+def history_reverse_equal(-left: List<&1, Sse.Message>, -right: List<&1, Sse.Message>,
+  left_history: history_valid(left), right_history: history_valid(right),
+  same: {Laws.show(left) == Laws.show(right) : List<&2, String>}) ->
+  {Laws.show(List.reverse(&1, Sse.Message, left)) ==
+    Laws.show(List.reverse(&1, Sse.Message, right)) : List<&2, String>}:
+  (+a, ea) = left_history
+  history_reverse_right(left, right, a, ea, right_history, same)
+
+def drain_trace_equal(+len: U32, +other: U32,
+  left: Sse.Reader & List<&1, Sse.Message>, right: Sse.Reader & List<&1, Sse.Message>, +limit: Nat,
+  left_history: history_valid(drained_messages(left)), right_history: history_valid(drained_messages(right)),
+  relation: drain_relation(len, other, left, right, limit)) ->
+  {Laws.show(Laws.got(left)) == Laws.show(Laws.got(right)) : List<&2, String>}:
+  (rd, acc) = left
+  (other_rd, other_acc) = right
+  (readers, same) = relation
+  history_reverse_equal(acc, other_acc, left_history, right_history, same)
