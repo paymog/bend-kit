@@ -2,6 +2,8 @@
 
 Packages for Bend 2 that Base does not include. Each package has its own laws and its own hub version. Networking came first, so `http` and the packages under it are the most complete. [ROADMAP.md](ROADMAP.md) is the backlog.
 
+Browse the [website](https://bend-kit.paymahn.workers.dev/) for package documentation and the Markdown playground.
+
 This project was called bend-net. The old hub names, `bend-net-*`, still resolve. They get no new versions.
 
 Licensed under Apache-2.0. See [LICENSE](LICENSE). [Contributing](CONTRIBUTING.md). [Security](SECURITY.md).
@@ -40,12 +42,12 @@ Import the version the callee imports when you pass it a value. The newest folde
 
 This section comes from entry-file imports and package versions. Run `scripts/repin.py --guidance` to update it without hub access.
 
-`http@0.45.0.3` imports: `bytes@0.3.3.3`, `concurrency@0.2.0.0`, `dns@0.8.0.2`, `http2@0.6.0.2`, `json@0.7.3.2`, `time@0.3.0.5`, `url@0.4.1.0`, `wire@0.4.8.1`, `zlib@0.7.0.5`.
+`http@0.45.1.2` imports: `bytes@0.3.3.3`, `concurrency@0.2.0.0`, `dns@0.8.1.0`, `http2@0.6.0.2`, `json@0.7.3.2`, `time@0.3.0.6`, `url@0.4.1.0`, `wire@0.4.9.0`, `zlib@0.7.0.5`.
 
 | Dependency pin | Consumers |
 |---|---|
-| `bend-kit-http@0.45.0.3` | `camber@0.19.0.3`, `hairpin@0.19.0.3`, `jwt@0.17.0.3`, `llm@0.19.0.3`, `oauth2@0.17.0.3`, `sigv4@0.17.0.4`, `webhooks@0.17.0.3` |
-| `bend-kit-hairpin@0.19.0.3` | `jwt@0.17.0.3`, `llm@0.19.0.3`, `oauth2@0.17.0.3`, `sigv4@0.17.0.4`, `webhooks@0.17.0.3` |
+| `bend-kit-http@0.45.1.2` | `camber@0.19.2.3`, `hairpin@0.19.1.1`, `jwt@0.17.1.1`, `llm@0.19.2.0`, `oauth2@0.17.1.1`, `sigv4@0.17.1.1`, `webhooks@0.17.1.1` |
+| `bend-kit-hairpin@0.19.1.1` | `jwt@0.17.1.1`, `llm@0.19.2.0`, `oauth2@0.17.1.1`, `sigv4@0.17.1.1`, `webhooks@0.17.1.1` |
 
 ## Native libraries
 
@@ -117,11 +119,11 @@ Each package README has the import, one example, and the limits that change the 
 |---|---|---|
 | [`url`](url) | `bend-kit-url@0.4.1.0/url.bend` | RFC 3986 parse, resolve, and percent-encoding. |
 | [`netip`](netip) | `bend-kit-netip@0.1.0.0/netip.bend` | IPv4, IPv6, and CIDR values. No DNS. |
-| [`dns`](dns) | `bend-kit-dns@0.8.0.2/dns.bend` | DNS codec and host lookup. |
+| [`dns`](dns) | `bend-kit-dns@0.8.1.0/dns.bend` | DNS codec and host lookup. |
 | [`wire`](wire) | `bend-kit-wire@0.4.9.0/wire.bend` | TCP, UDP, and TLS sockets. |
-| [`http`](http) | `bend-kit-http@0.45.0.3/http.bend` | HTTP/1.1 and HTTP/2 client, and an HTTP/1.1 server. |
+| [`http`](http) | `bend-kit-http@0.45.1.2/http.bend` | HTTP/1.1 and HTTP/2 client, and an HTTP/1.1 server. |
 | [`http2`](http2) | `bend-kit-http2@0.6.0.2/http2.bend` | RFC 9113 frames and an incremental HTTP/2 client. HPACK is `hpack.bend`. |
-| [`hairpin`](hairpin) | `bend-kit-hairpin@0.19.0.3/hairpin.bend` | An HTTP client: base URL, headers, pool, cookies, redirects, streams, and proven retries with a shared budget, deadlines, and a circuit breaker. |
+| [`hairpin`](hairpin) | `bend-kit-hairpin@0.19.1.1/hairpin.bend` | An HTTP client: base URL, headers, pool, cookies, redirects, streams, and proven retries with a shared budget, deadlines, and a circuit breaker. |
 | [`retry`](retry) | `bend-kit-retry@0.3.0.0/retry.bend` | A pure retry policy: a shared attempt budget, a deadline, bounded backoff with jitter, and a circuit breaker, with proofs. |
 | [`websocket`](websocket) | `bend-kit-websocket@0.5.0.0/websocket.bend` | RFC 6455 client handshake and frames. |
 | [`multipart`](multipart) | `bend-kit-multipart@0.3.0.4/multipart.bend` | RFC 7578 form-data encode and decode. |
@@ -131,19 +133,19 @@ Each package README has the import, one example, and the limits that change the 
 | Package | Import | What it does |
 |---|---|---|
 | [`crypto`](crypto) | `bend-kit-crypto@0.2.2.2/crypto.bend` | Digests, HMAC, HKDF, AEAD, scrypt, RSA, and P-256 through OpenSSL 3. |
-| [`oauth2`](oauth2) | `bend-kit-oauth2@0.17.0.3/oauth2.bend` | Client credentials, refresh, and authorization code with PKCE. |
+| [`oauth2`](oauth2) | `bend-kit-oauth2@0.17.1.1/oauth2.bend` | Client credentials, refresh, and authorization code with PKCE. |
 | [`authz`](authz) | `bend-kit-authz@0.1.0.0/authz.bend` | Pure authorization policies: deny-overrides, default deny, intersection, and fail-closed missing context. |
-| [`jwt`](jwt) | `bend-kit-jwt@0.17.0.3/jwt.bend` | HS256/384/512, RS256, and ES256, plus JWKS lookup. |
-| [`sigv4`](sigv4) | `bend-kit-sigv4@0.17.0.4/sigv4.bend` | AWS Signature V4 and S3 over `hairpin`. |
-| [`webhooks`](webhooks) | `bend-kit-webhooks@0.17.0.3/webhooks.bend` | Standard Webhooks, Stripe, and GitHub signature checks. |
+| [`jwt`](jwt) | `bend-kit-jwt@0.17.1.1/jwt.bend` | HS256/384/512, RS256, and ES256, plus JWKS lookup. |
+| [`sigv4`](sigv4) | `bend-kit-sigv4@0.17.1.1/sigv4.bend` | AWS Signature V4 and S3 over `hairpin`. |
+| [`webhooks`](webhooks) | `bend-kit-webhooks@0.17.1.1/webhooks.bend` | Standard Webhooks, Stripe, and GitHub signature checks. |
 
 ### Programs
 
 | Package | Import | What it does |
 |---|---|---|
 | [`files`](files) | `bend-kit-files@0.4.0.3/files.bend` | POSIX paths, directories, and packed file IO. |
-| [`storage`](storage) | `bend-kit-storage@0.12.0.3/storage.bend` | A SHA-256 content-addressed store for artifact trees, with proved sync plans, HTTP sync, ingress checks, and reachability collection. |
-| [`stream`](stream) | `bend-kit-stream@0.5.0.3/stream.bend` | Bounded copies between files and TCP/TLS sockets. |
+| [`storage`](storage) | `bend-kit-storage@0.12.1.1/storage.bend` | A SHA-256 content-addressed store for artifact trees, with proved sync plans, HTTP sync, ingress checks, and reachability collection. |
+| [`stream`](stream) | `bend-kit-stream@0.5.1.0/stream.bend` | Bounded copies between files and TCP/TLS sockets. |
 | [`process`](process) | `bend-kit-process@0.5.2.4/process.bend` | Commands with a child working directory and byte-exact stdin, stdout, and stderr. |
 | [`collections`](collections) | `bend-kit-collections@0.1.6.0/omap.bend` | Ordered maps, a hash map, a vector, a deque, a heap, and comparators. Import the file you need. |
 | [`time`](time) | `bend-kit-time@0.3.0.6/time.bend` | Clocks, dates, RFC 3339, HTTP-date, and TZif zones. |
@@ -152,11 +154,11 @@ Each package README has the import, one example, and the limits that change the 
 | [`scheduler`](scheduler) | `bend-kit-scheduler@0.4.4.0/queue.bend` | Pure stable deadline queues, cancellation tokens, and bounded recurrence planning. |
 | [`resources`](resources) | `bend-kit-resources@0.1.0.0/resources.bend` | Bounded capacity pools with affine reservations: reserve, release, split, and combine. |
 | [`journal`](journal) | `bend-kit-journal@0.4.0.2/journal.bend` | An append-only journal: checksummed frames, fsync'd appends, and proven crash recovery of the committed prefix. |
-| [`runner`](runner) | `bend-kit-runner@0.22.0.8/runner.bend` | A durable job runner: a journaled queue, a bounded pool, retry with dead tickets, a breaker per target, and an inbox for other fibers, with proven replay and journal compaction. Successful replay of arbitrary mixed snapshot and operation bytes preserves both trie invariants before and after recovery resets probes, without a payload round-trip assumption. A failed decode cannot yield a successful recovered state. Accepted snapshots have unique queue ids and a fresh next id. Orphan recovery preserves freshness and establishes the accounting proof's id conditions. |
-| [`planner`](planner) | `bend-kit-planner@0.5.1.2/planner.bend` | Dependency plans with proved order, closure, completeness, true errors, minimal invalidation, and safe reuse, plus a parallel build runner over real commands. |
+| [`runner`](runner) | `bend-kit-runner@0.22.0.14/runner.bend` | A durable job runner: a journaled queue, a bounded pool, retry with dead tickets, a breaker per target, and an inbox for other fibers, with proven replay and journal compaction. Successful replay of arbitrary mixed snapshot and operation bytes preserves both trie invariants before and after recovery resets probes, without a payload round-trip assumption. A failed decode cannot yield a successful recovered state. Accepted snapshots have ordered pending heaps with exact cached sizes, unique queue ids, disjoint live/dead identities, matching dead lookup keys, a fresh next id, and valid retry maps with exactly one entry per live ticket. Orphan recovery preserves freshness and establishes the accounting proof's id conditions. |
+| [`planner`](planner) | `bend-kit-planner@0.5.1.3/planner.bend` | Dependency plans with proved order, closure, completeness, true errors, minimal invalidation, and safe reuse, plus a parallel build runner over real commands. |
 | [`commands`](commands) | `bend-kit-commands@0.6.0.3/commands.bend` | Retry-safe commands: deduplication by id, recorded replies, and keyed rows, record, and outbox committed in one SQLite transaction, with proofs. |
 | [`cache`](cache) | `bend-kit-cache@0.3.2.0/cache.bend` | Cache validity: expiry, negative results, invalidation, and generation-safe fetch completion. |
-| [`notch`](notch) | `bend-kit-notch@0.4.0.5/notch.bend` | Leveled logfmt or JSON-lines logging. |
+| [`notch`](notch) | `bend-kit-notch@0.4.0.6/notch.bend` | Leveled logfmt or JSON-lines logging. |
 | [`tty`](tty) | `bend-kit-tty@0.1.0.2/tty.bend` | Terminal size, color, and display width. |
 | [`router`](router) | `bend-kit-router@0.2.0.0/router.bend` | Prepared HTTP routes. Target parsing is `target.bend`. |
 | [`property`](property) | `bend-kit-property@0.4.0.3/property.bend` | Seeded generators, shrinking, and a property runner. |
@@ -167,15 +169,15 @@ Each package README has the import, one example, and the limits that change the 
 | Package | Import | What it does |
 |---|---|---|
 | [`sqlite`](sqlite) | `bend-kit-sqlite@0.1.0.2/sqlite.bend` | Prepared statements through libsqlite3. |
-| [`postgres`](postgres) | `bend-kit-postgres@0.4.0.2/postgres.bend` | Postgres protocol 3.0, SCRAM-SHA-256, and a pool. |
-| [`redis`](redis) | `bend-kit-redis@0.5.0.2/redis.bend` | Redis and Valkey over RESP3, with pipelining and a pool. |
-| [`llm`](llm) | `bend-kit-llm@0.19.0.3/llm.bend` | Anthropic Messages and OpenAI Chat Completions, including SSE. |
+| [`postgres`](postgres) | `bend-kit-postgres@0.4.1.0/postgres.bend` | Postgres protocol 3.0, SCRAM-SHA-256, and a pool. |
+| [`redis`](redis) | `bend-kit-redis@0.5.1.0/redis.bend` | Redis and Valkey over RESP3, with pipelining and a pool. |
+| [`llm`](llm) | `bend-kit-llm@0.19.2.0/llm.bend` | Anthropic, OpenAI, and DeepSeek, including SSE. |
 
 ### Applications
 
 | Package | Import | What it does |
 |---|---|---|
-| [`camber`](camber) | `bend-kit-camber@0.19.0.3/camber.bend` | Prepared HTTP applications, typed inputs, and bounded dependency owners. |
+| [`camber`](camber) | `bend-kit-camber@0.19.2.3/camber.bend` | Prepared HTTP applications, typed inputs, and bounded dependency owners. |
 | [`gateway`](gateway) | `bend-kit-gateway@0.5.0.0/gateway.bend` | A guarded read-through gateway: authorize, admit, serve from cache, and fetch on a miss, with proofs that every path gives its unit back. `app.bend` is the Camber app. |
 
 For TOML 1.0, use [Emerging-Patterns/eztoml](https://github.com/Emerging-Patterns/eztoml) (`0xd79254973edee82bcf56616220876efe/main.bend`, v0.5.0). For CLI arguments, use [shake](https://github.com/Emerging-Patterns/shake).

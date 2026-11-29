@@ -2,13 +2,13 @@ import Base
 import ./storage.bend as S
 import ./pure.bend as P
 import ./http.bend as Transport
-import bend-kit-http@0.45.0.3/http.bend as Http
-import bend-kit-http@0.45.0.3/pure.bend as Pure
-import bend-kit-http@0.45.0.3/completion.bend as Completion
-import bend-kit-wire@0.4.8.1/wire.bend as Wire
+import bend-kit-http@0.45.1.2/http.bend as Http
+import bend-kit-http@0.45.1.2/pure.bend as Pure
+import bend-kit-http@0.45.1.2/completion.bend as Completion
+import bend-kit-wire@0.4.9.0/wire.bend as Wire
 import bend-kit-files@0.4.0.3/files.bend as Files
-import bend-kit-http@0.45.0.3/admission.bend as Admission
-import bend-kit-time@0.3.0.5/pure.bend as Time
+import bend-kit-http@0.45.1.2/admission.bend as Admission
+import bend-kit-time@0.3.0.6/pure.bend as Time
 import ./http_stream_check.bend as StreamCheck
 
 type Context is Data:
@@ -196,6 +196,7 @@ def large.running(+src: String, +dst: String, +port: U32, +events: Chan(Char), p
   (server, control) = pair
   do IO<Unit>:
     done : Chan(Pure.ServerExit) <- IO.fork(Pure.ServerExit, Http.server.run.loop(~Context, ~connection, Http.ServerListening{server}))
+    IO.print("HTTP storage real origin transfer on port " ++ U32.show(port))
     count : U32 <- IO.try(U32, Transport.sync("http://127.0.0.1:" ++ U32.show(port), dst, StreamCheck.root()))
     ok(U32.is_eq(count, 1), "real origin streams a 17 MiB object")
     events.check("orc", events)

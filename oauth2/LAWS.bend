@@ -1,6 +1,6 @@
 import Base
 import ./pure.bend as O
-import bend-kit-time@0.3.0.5/pure.bend as Time
+import bend-kit-time@0.3.0.6/pure.bend as Time
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 
 def octs(xs: List<&2, U32>) -> String:

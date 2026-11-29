@@ -267,7 +267,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.packages != '[]'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: ${{ matrix.package == 'http' && 40 || 20 }}
     concurrency:
       group: ${{ github.event_name == 'pull_request' && format('pr-{0}-{1}', github.event.pull_request.number, matrix.package) || format('publish-{0}', matrix.package) }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -280,7 +280,7 @@ jobs:
       - name: Install Bend
         run: scripts/install-bend.sh
       - name: Install Bun
-        if: matrix.package == 'storage' || matrix.package == 'dns' || matrix.package == 'http' || matrix.package == 'process' || matrix.package == 'runner' || hashFiles(format('{0}/ca-check.sh', matrix.package), format('{0}/mtls-check.sh', matrix.package)) != ''
+        if: matrix.package == 'websocket' || matrix.package == 'storage' || matrix.package == 'dns' || matrix.package == 'http' || matrix.package == 'process' || matrix.package == 'runner' || hashFiles(format('{0}/ca-check.sh', matrix.package), format('{0}/mtls-check.sh', matrix.package)) != ''
         uses: oven-sh/setup-bun@v2
         with:
           bun-version: ${{ env.BUN_VERSION }}
@@ -292,7 +292,17 @@ jobs:
         run: |
           export PATH="$HOME/.bend/bin:$PATH"
           if [ "${{ matrix.package }}" = http ]; then ulimit -v $((20 * 1024 * 1024)); fi
-          scripts/native-check.sh ${{ matrix.package }}
+          if [ "${{ matrix.package }}" = websocket ]; then
+            python3 -B websocket/occupied-run.py scripts/native-check.sh websocket
+          else
+            scripts/native-check.sh ${{ matrix.package }}
+          fi
+      - name: Check WebSocket JavaScript with former ports occupied
+        if: matrix.package == 'websocket'
+        run: |
+          export PATH="$HOME/.bend/bin:$PATH"
+          bend websocket/check.bend -o "$RUNNER_TEMP/websocket-check.js"
+          python3 -B websocket/occupied-run.py bun "$RUNNER_TEMP/websocket-check.js"
       - name: Check markdown differential checker failure paths
         if: matrix.package == 'markdown'
         run: python3 -B markdown/conformance-test.py
@@ -316,6 +326,18 @@ jobs:
         run: |
           export PATH="$HOME/.bend/bin:$PATH"
           python3 -B http/startup_check.py
+      - name: Check HTTP response outcomes in native and JS
+        if: matrix.package == 'http'
+        run: |
+          export PATH="$HOME/.bend/bin:$PATH"
+          python3 -B http/outcome_check.py
+      - name: Upload HTTP response outcomes
+        if: always() && matrix.package == 'http'
+        uses: actions/upload-artifact@v4
+        with:
+          name: http-outcomes-linux-${{ github.run_id }}-${{ github.run_attempt }}
+          path: http/outcome_results.json
+          if-no-files-found: error
       - name: Check DNS JavaScript backend
         if: matrix.package == 'dns'
         run: |
@@ -340,6 +362,12 @@ jobs:
           bend process/check.bend -o "$RUNNER_TEMP/bend-kit-process-check.js"
           bun "$RUNNER_TEMP/bend-kit-process-check.js"
           process/ownership-check.sh
+      - name: Check template Mustache conformance
+        if: matrix.package == 'template'
+        run: |
+          export PATH="$HOME/.bend/bin:$PATH"
+          python3 -B template/conformance-test.py
+          python3 -B scripts/rss-check.py python3 -B template/conformance.py
       - name: CA and mTLS checks ${{ matrix.package }}
         if: hashFiles(format('{0}/ca-check.sh', matrix.package), format('{0}/mtls-check.sh', matrix.package)) != ''
         run: |
@@ -425,7 +453,7 @@ jobs:
           printf 'tested=%s expected=%s\n' "$actual" "$EXPECTED_HEAD_SHA"
           test "$actual" = "$EXPECTED_HEAD_SHA"
       - uses: oven-sh/setup-bun@v2
-        if: matrix.package == 'dns' || matrix.package == 'process'
+        if: matrix.package == 'dns' || matrix.package == 'process' || matrix.package == 'websocket'
         with:
           bun-version: ${{ env.BUN_VERSION }}
       - name: Install Bend
@@ -433,7 +461,17 @@ jobs:
           scripts/install-bend.sh
           echo "$HOME/.bend/bin" >> "$GITHUB_PATH"
       - name: Check native ${{ matrix.package }}
-        run: scripts/native-check.sh ${{ matrix.package }}
+        run: |
+          if [ "${{ matrix.package }}" = websocket ]; then
+            python3 -B websocket/occupied-run.py scripts/native-check.sh websocket
+          else
+            scripts/native-check.sh ${{ matrix.package }}
+          fi
+      - name: Check WebSocket JavaScript with former ports occupied
+        if: matrix.package == 'websocket'
+        run: |
+          bend websocket/check.bend -o "$RUNNER_TEMP/websocket-check.js"
+          python3 -B websocket/occupied-run.py bun "$RUNNER_TEMP/websocket-check.js"
       - name: Check DNS JavaScript backend
         if: matrix.package == 'dns'
         run: |
@@ -475,6 +513,15 @@ jobs:
         run: python3 -B scripts/rss-check.py scripts/native-check.sh http
       - name: Check HTTP startup sockets in native and JS
         run: python3 -B http/startup_check.py
+      - name: Check HTTP response outcomes in native and JS
+        run: python3 -B http/outcome_check.py
+      - name: Upload HTTP response outcomes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: http-outcomes-macos-${{ github.run_id }}-${{ github.run_attempt }}
+          path: http/outcome_results.json
+          if-no-files-found: error
       - name: Check local HTTP serving and streaming in native and JS
         run: bash http/local-smoke.sh
 

@@ -16,6 +16,12 @@ import bend-kit-collections@0.1.6.0/order.bend as Order
 import bend-kit-collections@0.1.6.0/omap.bend as O
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 
+def Laws.counter_enqueue(A, s, d, x, limit, allowed):
+  match s:
+    case R.State{Q.State{n, h, run}, ts, ds, bs}:
+      Equal.trans(Bool, Nat.is_le(1n+n, limit), Nat.is_lt(n, limit), True{},
+        Equal.sym(Bool, Nat.is_lt(n, limit), Nat.is_le(1n+n, limit), MNat.is_lt_eq_succ_le(n, limit)), allowed)
+
 def split(-P: Bool -> Type, b: Bool, yes: {b == True{} : Bool} -> P(True{}), no: {b == False{} : Bool} -> P(False{})) -> P(b):
   match b:
     case True{}:
@@ -2759,7 +2765,10 @@ def queue.kept(-A: Data, ok: Bool, +s: R.State<A>, e: {R.queue.valid(A, s) == ok
     case False{}:
       Unit{}
     case True{}:
-      queue.unique.ids(A, s, MBool.eq_true_of_and_left(R.queue.unique(A, s), R.fresh(A, s), e))
+      e = MBool.eq_true_of_and_left(
+        R.queue.unique(A, s) && (R.fresh(A, s) && (R.registry.valid(A, s) && R.queue.heap.valid(A, s))),
+        R.tries.valid(A, s), e)
+      queue.unique.ids(A, s, MBool.eq_true_of_and_left(R.queue.unique(A, s), R.fresh(A, s) && (R.registry.valid(A, s) && R.queue.heap.valid(A, s)), e))
 
 def queue.decoded(-A: Data, m: Maybe<&2, R.State<A>>) ->
     decoded.maybe(R.State<A>, s => queue.ids(A, s), R.rd.queue(A, m)):
@@ -2901,7 +2910,9 @@ def snapshot.recovery.ids(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, b: Bytes
   recovery.from.ids(~A, s, now, p, snapshot.queue.ids(~A, ~pdec, b, s, e))
 
 def fresh.checked(-A: Data, +s: R.State<A>) -> Data:
-  QL.Both<queue.ids(A, s), {R.fresh(A, s) == True{} : Bool}>
+  QL.Both<queue.ids(A, s), QL.Both<{R.fresh(A, s) == True{} : Bool},
+    QL.Both<{R.registry.valid(A, s) == True{} : Bool},
+      QL.Both<{R.queue.heap.valid(A, s) == True{} : Bool}, {R.tries.valid(A, s) == True{} : Bool}>>>>
 
 def fresh.kept(-A: Data, ok: Bool, +s: R.State<A>, +e: {R.queue.valid(A, s) == ok : Bool}) ->
     decoded.maybe(R.State<A>, t => fresh.checked(A, t), R.rd.queue.keep(A, ok, s)):
@@ -2909,8 +2920,18 @@ def fresh.kept(-A: Data, ok: Bool, +s: R.State<A>, +e: {R.queue.valid(A, s) == o
     case False{}:
       Unit{}
     case True{}:
-      QL.Both{queue.unique.ids(A, s, MBool.eq_true_of_and_left(R.queue.unique(A, s), R.fresh(A, s), e)),
-        MBool.eq_true_of_and_right(R.queue.unique(A, s), R.fresh(A, s), e)}
+      +retry = MBool.eq_true_of_and_right(
+        R.queue.unique(A, s) && (R.fresh(A, s) && (R.registry.valid(A, s) && R.queue.heap.valid(A, s))),
+        R.tries.valid(A, s), e)
+      +e = MBool.eq_true_of_and_left(
+        R.queue.unique(A, s) && (R.fresh(A, s) && (R.registry.valid(A, s) && R.queue.heap.valid(A, s))),
+        R.tries.valid(A, s), e)
+      +tail = MBool.eq_true_of_and_right(R.queue.unique(A, s), R.fresh(A, s) && (R.registry.valid(A, s) && R.queue.heap.valid(A, s)), e)
+      +checks = MBool.eq_true_of_and_right(R.fresh(A, s), R.registry.valid(A, s) && R.queue.heap.valid(A, s), tail)
+      QL.Both{queue.unique.ids(A, s, MBool.eq_true_of_and_left(R.queue.unique(A, s), R.fresh(A, s) && (R.registry.valid(A, s) && R.queue.heap.valid(A, s)), e)),
+        QL.Both{MBool.eq_true_of_and_left(R.fresh(A, s), R.registry.valid(A, s) && R.queue.heap.valid(A, s), tail),
+          QL.Both{MBool.eq_true_of_and_left(R.registry.valid(A, s), R.queue.heap.valid(A, s), checks),
+            QL.Both{MBool.eq_true_of_and_right(R.registry.valid(A, s), R.queue.heap.valid(A, s), checks), retry}}}}
 
 def fresh.decoded(-A: Data, m: Maybe<&2, R.State<A>>) ->
     decoded.maybe(R.State<A>, s => fresh.checked(A, s), R.rd.queue(A, m)):
@@ -2972,7 +2993,7 @@ def snapshot.checked(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, b: Bytes.Byte
 
 def fresh.checked.right(-A: Data, +s: R.State<A>, e: fresh.checked(A, s)) -> {R.fresh(A, s) == True{} : Bool}:
   match e:
-    case QL.Both{ids, fresh}:
+    case QL.Both{ids, QL.Both{fresh, checks}}:
       fresh
 
 def snapshot.fresh(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, b: Bytes.Bytes, +s: R.State<A>,
@@ -3044,7 +3065,7 @@ def recovery.from.fresh(~A: Data, +s: R.State<A>, +now: Nat, ids: queue.ids(A, s
 def recovery.checked(~A: Data, +s: R.State<A>, now: Nat, e: fresh.checked(A, s)) ->
     {R.fresh(A, Laws.live(~A, recovery.ops(A, Q.running(A, R.queue(A, s)), now), R.calm(A, s))) == True{} : Bool}:
   match e:
-    case QL.Both{ids, fresh}:
+    case QL.Both{ids, QL.Both{fresh, registry}}:
       recovery.from.fresh(~A, s, now, ids, fresh)
 
 def snapshot.recovery.fresh(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, b: Bytes.Bytes, +s: R.State<A>, now: Nat,
@@ -3063,3 +3084,307 @@ def snapshot.enqueue.fresh(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, b: Byte
     QL.Both<{QL.assigned(A, Q.enqueue(~A, d, x, R.queue(A, s))) == Q.next_id(A, R.queue(A, s)) : Nat},
       {R.fresh(A, s) == True{} : Bool}>:
   QL.Both{enqueue.next(~A, s, d, x), snapshot.fresh(~A, ~pdec, b, s, e)}
+
+def registry.checked(-A: Data, +s: R.State<A>, e: fresh.checked(A, s)) -> {R.registry.valid(A, s) == True{} : Bool}:
+  match e:
+    case QL.Both{ids, QL.Both{fresh, QL.Both{registry, heap}}}:
+      registry
+
+def snapshot.registry(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, b: Bytes.Bytes, +s: R.State<A>,
+    e: {R.decode.rec(~A, ~pdec, b) == Some{R.Snap{s}} : Maybe<&2, R.Rec<A>>}) -> {R.registry.valid(A, s) == True{} : Bool}:
+  registry.checked(A, s, snapshot.checked(~A, ~pdec, b, s, e))
+
+def registry.hit(-A: Data, +h: H.Heap<Q.Ticket<A>>, +run: List<&2, Q.Ticket<A>>, +i: Nat, m: Maybe<&2, R.Dead<A>>) -> Data:
+  match m:
+    case None{}:
+      Unit
+    case Some{R.Dead{t, w, at}}:
+      QL.Both<{i == Q.id(A, t) : Nat}, QL.Both<QL.absent.heap(A, h, i), QL.absent.list(A, run, i)>>
+
+def registry.head(-A: Data, +h: H.Heap<Q.Ticket<A>>, +run: List<&2, Q.Ticket<A>>, +i: Nat, +k: Nat,
+    +t: Q.Ticket<A>, w: R.Why, at: Nat, same: {Nat.is_eq(i, k) == True{} : Bool},
+    key: {Nat.is_eq(k, Q.id(A, t)) == True{} : Bool},
+    eh: {R.queue.absent.heap(A, h, k) == True{} : Bool}, er: {R.queue.absent.list(A, run, k) == True{} : Bool}) ->
+    registry.hit(A, h, run, i, Some{R.Dead{t, w, at}}):
+  %Equal.sym(Nat, i, k, MNat.eq_of_is_eq(i, k, same)) : registry.hit(A, h, run, _, Some{R.Dead{t, w, at}})
+  QL.Both{MNat.eq_of_is_eq(k, Q.id(A, t), key), QL.Both{queue.absent.heap(A, h, k, eh), queue.absent.list(A, run, k, er)}}
+
+def registry.entries(~A: Data, +es: List<&2, M.Entry<Nat, R.Dead<A>>>, +h: H.Heap<Q.Ticket<A>>, +run: List<&2, Q.Ticket<A>>, +i: Nat,
+    +e: {R.registry.entries(A, es, h, run) == True{} : Bool}) ->
+    registry.hit(A, h, run, i, M.HMap.entries.get(~Nat, ~R.Dead<A>, ~Nat.is_eq, es, i)):
+  match es:
+    case Nil{}:
+      Unit{}
+    case Con{M.Entry{+k, R.Dead{+t, +w, +at}}, +rest}:
+      +tail = MBool.eq_true_of_and_right(Nat.is_eq(k, Q.id(A, t)),
+        R.queue.absent.heap(A, h, k) && (R.queue.absent.list(A, run, k) && R.registry.entries(A, rest, h, run)), e)
+      +more = MBool.eq_true_of_and_right(R.queue.absent.heap(A, h, k),
+        R.queue.absent.list(A, run, k) && R.registry.entries(A, rest, h, run), tail)
+      split(b => registry.hit(A, h, run, i, M.HMap.bool(Maybe<&2, R.Dead<A>>, b,
+        u => Some{R.Dead{t, w, at}}, u => M.HMap.entries.get(~Nat, ~R.Dead<A>, ~Nat.is_eq, rest, i))),
+        Nat.is_eq(i, k),
+        same => registry.head(A, h, run, i, k, t, w, at, same,
+          MBool.eq_true_of_and_left(Nat.is_eq(k, Q.id(A, t)), R.queue.absent.heap(A, h, k) &&
+            (R.queue.absent.list(A, run, k) && R.registry.entries(A, rest, h, run)), e),
+          MBool.eq_true_of_and_left(R.queue.absent.heap(A, h, k), R.queue.absent.list(A, run, k) && R.registry.entries(A, rest, h, run), tail),
+          MBool.eq_true_of_and_left(R.queue.absent.list(A, run, k), R.registry.entries(A, rest, h, run), more)),
+        different => registry.entries(~A, rest, h, run, i,
+          MBool.eq_true_of_and_right(R.queue.absent.list(A, run, k), R.registry.entries(A, rest, h, run), more)))
+
+def registry.get(~A: Data, +n: Nat, +mask: U32, +ds: R.Graves(A), +hash: U32, +h: H.Heap<Q.Ticket<A>>,
+    +run: List<&2, Q.Ticket<A>>, +i: Nat, +e: {R.registry.graves(A, ds, h, run) == True{} : Bool}) ->
+    registry.hit(A, h, run, i, M.HMap.get.go(~Nat, ~R.Dead<A>, ~Nat.is_eq, n, mask, ds, hash, i)):
+  match n:
+    case 0n:
+      match ds:
+        case M.HNil{}:
+          Unit{}
+        case M.HLeaf{oldhash, +es}:
+          registry.entries(~A, es, h, run, i, e)
+        case M.HBranch{lo, hi}:
+          Unit{}
+    case 1n+p:
+      match ds:
+        case M.HNil{}:
+          Unit{}
+        case M.HLeaf{+oldhash, +es}:
+          split(b => registry.hit(A, h, run, i, M.HMap.bool(Maybe<&2, R.Dead<A>>, b,
+            u => M.HMap.entries.get(~Nat, ~R.Dead<A>, ~Nat.is_eq, es, i), u => None{})),
+            U32.is_eq(oldhash, hash), same => registry.entries(~A, es, h, run, i, e), different => Unit{})
+        case M.HBranch{+lo, +hi}:
+          split(b => registry.hit(A, h, run, i, M.HMap.bool(Maybe<&2, R.Dead<A>>, b,
+            u => M.HMap.get.go(~Nat, ~R.Dead<A>, ~Nat.is_eq, p, (mask << 1n : U32), lo, hash, i),
+            u => M.HMap.get.go(~Nat, ~R.Dead<A>, ~Nat.is_eq, p, (mask << 1n : U32), hi, hash, i))),
+            U32.is_eq((hash .&. mask : U32), 0),
+            left => registry.get(~A, p, (mask << 1n : U32), lo, hash, h, run, i,
+              MBool.eq_true_of_and_left(R.registry.graves(A, lo, h, run), R.registry.graves(A, hi, h, run), e)),
+            right => registry.get(~A, p, (mask << 1n : U32), hi, hash, h, run, i,
+              MBool.eq_true_of_and_right(R.registry.graves(A, lo, h, run), R.registry.graves(A, hi, h, run), e)))
+
+def registry.lookup(~A: Data, +s: R.State<A>, +i: Nat, e: {R.registry.valid(A, s) == True{} : Bool}) ->
+    registry.hit(A, Q.pending(A, R.queue(A, s)), Q.running(A, R.queue(A, s)), i, R.dead.get(~A, R.dead(A, s), i)):
+  match s:
+    case R.State{Q.State{n, +h, +run}, ts, +ds, bs}:
+      registry.get(~A, 32n, 1, ds, R.dead.hash(i), h, run, i, e)
+
+def snapshot.revive.assumptions(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, b: Bytes.Bytes, +s: R.State<A>, +i: Nat,
+    e: {R.decode.rec(~A, ~pdec, b) == Some{R.Snap{s}} : Maybe<&2, R.Rec<A>>}) ->
+    registry.hit(A, Q.pending(A, R.queue(A, s)), Q.running(A, R.queue(A, s)), i, R.dead.get(~A, R.dead(A, s), i)):
+  registry.lookup(~A, s, i, snapshot.registry(~A, ~pdec, b, s, e))
+
+def registry.revived.ids(~A: Data, +m: Maybe<&2, R.Dead<A>>, +i: Nat, +n: Nat, +h: H.Heap<Q.Ticket<A>>,
+    +run: List<&2, Q.Ticket<A>>, +ts: R.Tries(), +ds: R.Graves(A), +bs: R.Breakers(), +d: Nat,
+    ids: queue.ids(A, R.State{Q.State{n, h, run}, ts, ds, bs}), hit: registry.hit(A, h, run, i, m)) ->
+    queue.ids(A, R.step.revived(~A, m, i, n, h, run, ts, ds, bs, d)):
+  match m:
+    case None{}:
+      ids
+    case Some{R.Dead{Q.Ticket{k, old, +x}, w, at}}:
+      QL.Both{distinct, QL.Both{unique, apart}} = ids
+      QL.Both{same, QL.Both{+eh, +er}} = hit
+      QL.Both{distinct, QL.Both{heap.push.unique(~A, Q.Ticket{i, d, x}, h, unique, eh),
+        flights.apart.push(~A, run, h, i, d, x, apart, er)}}
+
+def registry.revive.ids(~A: Data, +s: R.State<A>, +i: Nat, +d: Nat, ids: queue.ids(A, s),
+    hit: registry.hit(A, Q.pending(A, R.queue(A, s)), Q.running(A, R.queue(A, s)), i, R.dead.get(~A, R.dead(A, s), i))) ->
+    queue.ids(A, R.step(~A, s, R.Revive{i, d})):
+  match s:
+    case R.State{Q.State{+n, +h, +run}, +ts, +ds, +bs}:
+      registry.revived.ids(~A, R.dead.get(~A, ds, i), i, n, h, run, ts, ds, bs, d, ids, hit)
+
+def registry.checked.revive(~A: Data, +s: R.State<A>, +i: Nat, d: Nat, e: fresh.checked(A, s)) ->
+    queue.ids(A, R.step(~A, s, R.Revive{i, d})):
+  match e:
+    case QL.Both{ids, QL.Both{fresh, QL.Both{registry, heap}}}:
+      registry.revive.ids(~A, s, i, d, ids, registry.lookup(~A, s, i, registry))
+
+def snapshot.revive.ids(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, b: Bytes.Bytes, +s: R.State<A>, +i: Nat, d: Nat,
+    +e: {R.decode.rec(~A, ~pdec, b) == Some{R.Snap{s}} : Maybe<&2, R.Rec<A>>}) ->
+    queue.ids(A, R.step(~A, s, R.Revive{i, d})):
+  registry.checked.revive(~A, s, i, d, snapshot.checked(~A, ~pdec, b, s, e))
+
+def heap.sized(-A: Data, h: H.Heap<Q.Ticket<A>>) -> Data:
+  match h:
+    case H.HLeaf{}:
+      Unit
+    case H.HNode{n, t, +l, +r}:
+      QL.Both<{n == 1n+Nat.add(H.Heap.size(Q.Ticket<A>, l), H.Heap.size(Q.Ticket<A>, r)) : Nat},
+        QL.Both<heap.sized(A, l), heap.sized(A, r)>>
+
+def heap.below.root(-A: Data, h: H.Heap<Q.Ticket<A>>, +t: Q.Ticket<A>,
+    root: {R.heap.root.le(A, t, h) == True{} : Bool}, ordered: QL.ordered(A, h)) -> QL.below(A, h, t):
+  match h:
+    case H.HLeaf{}:
+      Unit{}
+    case H.HNode{n, +x, l, r}:
+      QL.Both{QL.Both{left, right}, children} = ordered
+      +root = root
+      QL.Both{root, QL.Both{QP.below_trans(A, l, t, x, root, left), QP.below_trans(A, r, t, x, root, right)}}
+
+def heap.checked.node(-A: Data, +n: Nat, +t: Q.Ticket<A>, +l: H.Heap<Q.Ticket<A>>, +r: H.Heap<Q.Ticket<A>>,
+    size: {n == 1n+Nat.add(H.Heap.size(Q.Ticket<A>, l), H.Heap.size(Q.Ticket<A>, r)) : Nat},
+    left: {R.heap.root.le(A, t, l) == True{} : Bool}, right: {R.heap.root.le(A, t, r) == True{} : Bool},
+    lc: QL.Both<QL.ordered(A, l), heap.sized(A, l)>, rc: QL.Both<QL.ordered(A, r), heap.sized(A, r)>) ->
+    QL.Both<QL.ordered(A, H.HNode{n, t, l, r}), heap.sized(A, H.HNode{n, t, l, r})>:
+  match lc rc:
+    case QL.Both{+lo, ls} QL.Both{+ro, rs}:
+      QL.Both{QL.Both{QL.Both{heap.below.root(A, l, t, left, lo), heap.below.root(A, r, t, right, ro)}, QL.Both{lo, ro}},
+        QL.Both{size, QL.Both{ls, rs}}}
+
+def heap.checked(-A: Data, +h: H.Heap<Q.Ticket<A>>, +e: {R.heap.valid(A, h) == True{} : Bool}) ->
+    QL.Both<QL.ordered(A, h), heap.sized(A, h)>:
+  match h:
+    case H.HLeaf{}:
+      QL.Both{Unit{}, Unit{}}
+    case H.HNode{+n, +t, +l, +r}:
+      +size = Nat.is_eq(n, 1n+Nat.add(H.Heap.size(Q.Ticket<A>, l), H.Heap.size(Q.Ticket<A>, r)))
+      +left = R.heap.root.le(A, t, l)
+      +right = R.heap.root.le(A, t, r)
+      +lv = R.heap.valid(A, l)
+      +rv = R.heap.valid(A, r)
+      +roots = MBool.eq_true_of_and_right(size, left && (right && (lv && rv)), e)
+      +tail = MBool.eq_true_of_and_right(left, right && (lv && rv), roots)
+      +trees = MBool.eq_true_of_and_right(right, lv && rv, tail)
+      heap.checked.node(A, n, t, l, r,
+        MNat.eq_of_is_eq(n, 1n+Nat.add(H.Heap.size(Q.Ticket<A>, l), H.Heap.size(Q.Ticket<A>, r)),
+          MBool.eq_true_of_and_left(size, left && (right && (lv && rv)), e)),
+        MBool.eq_true_of_and_left(left, right && (lv && rv), roots),
+        MBool.eq_true_of_and_left(right, lv && rv, tail),
+        heap.checked(A, l, MBool.eq_true_of_and_left(lv, rv, trees)),
+        heap.checked(A, r, MBool.eq_true_of_and_right(lv, rv, trees)))
+
+def heap.count(-A: Data, h: H.Heap<Q.Ticket<A>>) -> Nat:
+  match h:
+    case H.HLeaf{}:
+      0n
+    case H.HNode{n, t, l, r}:
+      1n+Nat.add(heap.count(A, l), heap.count(A, r))
+
+def heap.size.count(-A: Data, +h: H.Heap<Q.Ticket<A>>, e: heap.sized(A, h)) ->
+    {H.Heap.size(Q.Ticket<A>, h) == heap.count(A, h) : Nat}:
+  match h:
+    case H.HLeaf{}:
+      {==}
+    case H.HNode{+n, t, +l, +r}:
+      QL.Both{size, QL.Both{ls, rs}} = e
+      %heap.size.count(A, l, ls) : {n == 1n+Nat.add(_, heap.count(A, r)) : Nat}
+      %heap.size.count(A, r, rs) : {n == 1n+Nat.add(H.Heap.size(Q.Ticket<A>, l), _) : Nat}
+      size
+
+def heap.state.checked(-A: Data, +s: R.State<A>, e: fresh.checked(A, s)) ->
+    QL.Both<QL.ordered(A, Q.pending(A, R.queue(A, s))), heap.sized(A, Q.pending(A, R.queue(A, s)))>:
+  match s:
+    case R.State{Q.State{n, +h, run}, ts, ds, bs}:
+      QL.Both{ids, QL.Both{fresh, QL.Both{registry, QL.Both{valid, retry}}}} = e
+      heap.checked(A, h, valid)
+
+def snapshot.heap(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, b: Bytes.Bytes, +s: R.State<A>,
+    e: {R.decode.rec(~A, ~pdec, b) == Some{R.Snap{s}} : Maybe<&2, R.Rec<A>>}) ->
+    QL.Both<QL.ordered(A, Q.pending(A, R.queue(A, s))), heap.sized(A, Q.pending(A, R.queue(A, s)))>:
+  heap.state.checked(A, s, snapshot.checked(~A, ~pdec, b, s, e))
+
+def tries.checked(-A: Data, +s: R.State<A>, e: fresh.checked(A, s)) -> {R.tries.valid(A, s) == True{} : Bool}:
+  QL.Both{ids, QL.Both{fresh, QL.Both{registry, QL.Both{heap, retry}}}} = e
+  retry
+
+def snapshot.tries(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, b: Bytes.Bytes, +s: R.State<A>,
+    e: {R.decode.rec(~A, ~pdec, b) == Some{R.Snap{s}} : Maybe<&2, R.Rec<A>>}) ->
+    {R.tries.valid(A, s) == True{} : Bool}:
+  tries.checked(A, s, snapshot.checked(~A, ~pdec, b, s, e))
+
+def tries.searchtree(-A: Data, +s: R.State<A>, e: {R.tries.valid(A, s) == True{} : Bool}) ->
+    {CL.searchtree(~Nat, ~R.Try, ~Nat.cmp, R.tries(A, s)) == True{} : Bool}:
+  match s:
+    case R.State{Q.State{n, +h, +run}, +ts, ds, bs}:
+      MBool.eq_true_of_and_left(CL.searchtree(~Nat, ~R.Try, ~Nat.cmp, ts),
+        R.tries.sized(ts) && (R.tries.heap(A, h, ts) && (R.tries.list(A, run, ts) && R.tries.live(A, ts, h, run))), e)
+
+def snapshot.tries.lookup(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, b: Bytes.Bytes, +s: R.State<A>,
+    e: {R.decode.rec(~A, ~pdec, b) == Some{R.Snap{s}} : Maybe<&2, R.Rec<A>>}) ->
+    {CL.searchtree(~Nat, ~R.Try, ~Nat.cmp, R.tries(A, s)) == True{} : Bool}:
+  tries.searchtree(A, s, snapshot.tries(~A, ~pdec, b, s, e))
+
+def tries.bump.lookup(+ts: R.Tries(), +i: Nat, +f: Nat, +st: Nat,
+    tree: {CL.searchtree(~Nat, ~R.Try, ~Nat.cmp, ts) == True{} : Bool},
+    found: {R.tries.get(ts, i) == Some{R.Try{f, st}} : Maybe<&2, R.Try>}) ->
+    {R.tries.get(R.tries.bump(ts, i), i) == Some{R.Try{1n+f, st}} : Maybe<&2, R.Try>}:
+  %Equal.sym(Maybe<&2, R.Try>, R.tries.get(ts, i), Some{R.Try{f, st}}, found) :
+    {R.tries.get(R.tries.bump.got(_, ts, i), i) == Some{R.Try{1n+f, st}} : Maybe<&2, R.Try>}
+  CL.omap_get_put_same(~Nat, ~R.Try, ~Nat.cmp, ~CP.ncmp_refl, ~CP.ncmp_eq, ~CP.ncmp_flip, ~CP.ncmp_trans,
+    ts, tree, i, R.Try{1n+f, st})
+
+def snapshot.tries.bump(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, b: Bytes.Bytes, +s: R.State<A>,
+    +i: Nat, +f: Nat, +st: Nat,
+    accepted: {R.decode.rec(~A, ~pdec, b) == Some{R.Snap{s}} : Maybe<&2, R.Rec<A>>},
+    found: {R.tries.get(R.tries(A, s), i) == Some{R.Try{f, st}} : Maybe<&2, R.Try>}) ->
+    {R.tries.get(R.tries.bump(R.tries(A, s), i), i) == Some{R.Try{1n+f, st}} : Maybe<&2, R.Try>}:
+  tries.bump.lookup(R.tries(A, s), i, f, st, snapshot.tries.lookup(~A, ~pdec, b, s, accepted), found)
+
+def tries.budget(+attempts: Nat, +f: Nat, +st: Nat, +ms: Nat) ->
+    {R.budget.of(attempts, Some{R.Try{f, st}}, Some{ms}) ==
+      Retry.Budget{Nat.sub(attempts, f), Some{Nat.add(st, ms)}} : Retry.Budget}:
+  {==}
+
+def tries.hit(+m: Maybe<&2, R.Try>) -> Data:
+  Sigma<&2, &2, Nat, f => Sigma<&2, &2, Nat, st => {m == Some{R.Try{f, st}} : Maybe<&2, R.Try>}>>
+
+def tries.present(+m: Maybe<&2, R.Try>, e: {R.tries.present(m) == True{} : Bool}) -> tries.hit(m):
+  match m:
+    case None{}:
+      Empty.absurd(tries.hit(None{}), MBool.false_ne_true(e))
+    case Some{R.Try{+f, +st}}:
+      (f, (st, {==}))
+
+def tries.heap.lookups(-A: Data, +h: H.Heap<Q.Ticket<A>>, +ts: R.Tries(),
+    +e: {R.tries.heap(A, h, ts) == True{} : Bool}) ->
+    QL.all.heap(A, t => tries.hit(R.tries.get(ts, Q.id(A, t))), h):
+  match h:
+    case H.HLeaf{}:
+      Unit{}
+    case H.HNode{n, +t, +l, +r}:
+      +tail = MBool.eq_true_of_and_right(R.tries.present(R.tries.get(ts, Q.id(A, t))),
+        R.tries.heap(A, l, ts) && R.tries.heap(A, r, ts), e)
+      QL.Both{tries.present(R.tries.get(ts, Q.id(A, t)),
+        MBool.eq_true_of_and_left(R.tries.present(R.tries.get(ts, Q.id(A, t))),
+          R.tries.heap(A, l, ts) && R.tries.heap(A, r, ts), e)),
+        QL.Both{tries.heap.lookups(A, l, ts, MBool.eq_true_of_and_left(R.tries.heap(A, l, ts), R.tries.heap(A, r, ts), tail)),
+          tries.heap.lookups(A, r, ts, MBool.eq_true_of_and_right(R.tries.heap(A, l, ts), R.tries.heap(A, r, ts), tail))}}
+
+def tries.all.list(-A: Data, -P: Q.Ticket<A> -> Data, run: List<&2, Q.Ticket<A>>) -> Data:
+  match run:
+    case Nil{}:
+      Unit
+    case Con{t, rest}:
+      QL.Both<P(t), tries.all.list(A, P, rest)>
+
+def tries.list.lookups(-A: Data, +run: List<&2, Q.Ticket<A>>, +ts: R.Tries(),
+    +e: {R.tries.list(A, run, ts) == True{} : Bool}) ->
+    tries.all.list(A, t => tries.hit(R.tries.get(ts, Q.id(A, t))), run):
+  match run:
+    case Nil{}:
+      Unit{}
+    case Con{+t, +rest}:
+      QL.Both{tries.present(R.tries.get(ts, Q.id(A, t)),
+        MBool.eq_true_of_and_left(R.tries.present(R.tries.get(ts, Q.id(A, t))), R.tries.list(A, rest, ts), e)),
+        tries.list.lookups(A, rest, ts,
+          MBool.eq_true_of_and_right(R.tries.present(R.tries.get(ts, Q.id(A, t))), R.tries.list(A, rest, ts), e))}
+
+def tries.covered(-A: Data, +s: R.State<A>, +e: {R.tries.valid(A, s) == True{} : Bool}) ->
+    QL.Both<QL.all.heap(A, t => tries.hit(R.tries.get(R.tries(A, s), Q.id(A, t))), Q.pending(A, R.queue(A, s))),
+      tries.all.list(A, t => tries.hit(R.tries.get(R.tries(A, s), Q.id(A, t))), Q.running(A, R.queue(A, s)))>:
+  match s:
+    case R.State{Q.State{n, +h, +run}, +ts, ds, bs}:
+      +tail = MBool.eq_true_of_and_right(CL.searchtree(~Nat, ~R.Try, ~Nat.cmp, ts),
+        R.tries.sized(ts) && (R.tries.heap(A, h, ts) && (R.tries.list(A, run, ts) && R.tries.live(A, ts, h, run))), e)
+      +covered = MBool.eq_true_of_and_right(R.tries.sized(ts),
+        R.tries.heap(A, h, ts) && (R.tries.list(A, run, ts) && R.tries.live(A, ts, h, run)), tail)
+      +lists = MBool.eq_true_of_and_right(R.tries.heap(A, h, ts), R.tries.list(A, run, ts) && R.tries.live(A, ts, h, run), covered)
+      QL.Both{tries.heap.lookups(A, h, ts,
+        MBool.eq_true_of_and_left(R.tries.heap(A, h, ts), R.tries.list(A, run, ts) && R.tries.live(A, ts, h, run), covered)),
+        tries.list.lookups(A, run, ts, MBool.eq_true_of_and_left(R.tries.list(A, run, ts), R.tries.live(A, ts, h, run), lists))}
+
+def snapshot.tries.covered(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, b: Bytes.Bytes, +s: R.State<A>,
+    e: {R.decode.rec(~A, ~pdec, b) == Some{R.Snap{s}} : Maybe<&2, R.Rec<A>>}) ->
+    QL.Both<QL.all.heap(A, t => tries.hit(R.tries.get(R.tries(A, s), Q.id(A, t))), Q.pending(A, R.queue(A, s))),
+      tries.all.list(A, t => tries.hit(R.tries.get(R.tries(A, s), Q.id(A, t))), Q.running(A, R.queue(A, s)))>:
+  tries.covered(A, s, snapshot.tries(~A, ~pdec, b, s, e))
