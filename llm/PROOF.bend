@@ -353,7 +353,12 @@ def Laws.again_ok():
 def Laws.sse_partition(pieces, limit, upper, bound):
   match pieces:
     case Nil{}: {==}
-    case Con{h, t}:
-      match t:
-        case Nil{}: {==}
-        case Con{u, v}: ?TODO
+    case Con{h, +t}:
+      match h:
+        case SNil{}:
+          Partition.empty_prefix_partition(t,
+            Laws.sse_partition(t, limit, upper, Partition.empty_tail_bounded(t, limit, bound)))
+        case SCon{c, rest}:
+          match t:
+            case Nil{}: {==}
+            case Con{u, v}: ?TODO

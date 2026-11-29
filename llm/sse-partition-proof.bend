@@ -75,3 +75,19 @@ def partition(
         Equal.cong(String, List<&2, String>, text => Laws.sse([text]), head ++ Laws.joined(tail), Laws.joined(Con{head, tail}),
           Equal.sym(String, Laws.joined(Con{head, tail}), head ++ Laws.joined(tail), joined_cons(head, tail))))
 
+def empty_prefix(pieces: List<&2, String>) ->
+  {Laws.sse(Con{"", pieces}) == Laws.sse(pieces) : List<&2, String>}:
+  {==}
+
+def empty_tail_bounded(+pieces: List<&2, String>, +limit: Nat, bound: bounded(Con{"", pieces}, limit)) ->
+  bounded(pieces, limit):
+  %joined_cons("", pieces) : MNat.lt(Nat.add(String.length(_), 4n), limit)
+  bound
+
+def empty_prefix_partition(+pieces: List<&2, String>,
+  ih: {Laws.sse(pieces) == Laws.sse([Laws.joined(pieces)]) : List<&2, String>}) ->
+  {Laws.sse(Con{"", pieces}) == Laws.sse([Laws.joined(Con{"", pieces})]) : List<&2, String>}:
+  %Equal.sym(String, Laws.joined(Con{"", pieces}), Laws.joined(pieces), joined_cons("", pieces)) :
+    {Laws.sse(Con{"", pieces}) == Laws.sse([_]) : List<&2, String>}
+  Equal.trans(List<&2, String>, Laws.sse(Con{"", pieces}), Laws.sse(pieces), Laws.sse([Laws.joined(pieces)]),
+    empty_prefix(pieces), ih)

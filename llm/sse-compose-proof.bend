@@ -7654,3 +7654,460 @@ def seed_next_clean_frontier(+steps: Nat, +seed: ReaderSeed, +limit: Nat,
     clean_loop_valid(Nat.sub(seed_loop_budget(seed), steps), seed_length(seed),
       Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed)), limit, hu, clear, clean, valid,
       advance_halted(steps, seed_loop_budget(seed), reader_line(seed_reader(seed)), seed_length(seed), within, halted)))
+
+def empty_unread_position(+len: U32, -a: Array<U32>, +pos: U32, +seen: U32, +limit: Nat,
+  empty: {Buffer.observed(U32.to_nat((len - pos : U32)), Bytes.peek(a, pos), pos) == "" : String},
+  valid: Drain.buffer_valid(len, a, pos, seen, limit)) -> {pos == len : U32}:
+  (+src, prefix, tail, +eq, shape, hl, lower, upper, width, length, reads, clean) = valid
+  Next.empty_position(pos, len, MNat.le_trans(U32.to_nat(pos), U32.to_nat(seen), U32.to_nat(len), lower, upper),
+    Next.observed_width("", src, pos, len,
+      (%eq : {Buffer.observed(U32.to_nat((len - pos : U32)), Bytes.peek(_, pos), pos) == "" : String};
+       empty)))
+
+def loop_at_end(fuel: Nat, +src: Tree.Tree<U32>, +len: U32, +cr: Bool, -st: Sse.St) ->
+  {Sse.loop(fuel, Sse.LMore{Tree.reify(U32, src), len, cr, st}, len) ==
+    (Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, len, len, cr, st}, Sse.Want{}) : Sse.Reader & Sse.Next}:
+  match fuel:
+    case 0n: {==}
+    case 1n+ +p:
+      Equal.trans(Sse.Reader & Sse.Next,
+        Sse.loop(p, Sse.line(Tree.reify(U32, src), len, len, len, cr, st), len),
+        Sse.loop(p, Sse.LWant{Tree.reify(U32, src), len, cr, st}, len),
+        (Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, len, len, cr, st}, Sse.Want{}),
+        Equal.cong(Sse.Line, Sse.Reader & Sse.Next, line => Sse.loop(p, line, len),
+          Sse.line(Tree.reify(U32, src), len, len, len, cr, st),
+          Sse.LWant{Tree.reify(U32, src), len, cr, st}, line_at_end(src, len, cr, st)),
+        Drain.loop_want(p, Tree.reify(U32, src), len, len, cr, st))
+
+def empty_loop_valid(+fuel: Nat, +len: U32, line: Sse.Line, +limit: Nat,
+  empty: {Budget.view_tail(Drain.line_view(len, line)) == "" : String},
+  valid: Drain.line_valid(len, line, limit)) ->
+  {Sse.loop(fuel, line, len) == Sse.stop(clean_want(line), len) : Sse.Reader & Sse.Next}:
+  match line:
+    case Sse.LMore{a, +pos, +cr, st}:
+      ((+src, prefix, tail, +eq, shape, hl, lower, upper, width, length, reads, clean), state) = valid
+      %Equal.sym(U32, pos, len,
+        empty_unread_position(len, a, pos, pos, limit, empty,
+          (src, prefix, tail, eq, shape, hl, lower, upper, width, length, reads, clean))) :
+        {Sse.loop(fuel, Sse.LMore{a, _, cr, st}, len) ==
+          Sse.stop(clean_want(Sse.LMore{a, _, cr, st}), len) : Sse.Reader & Sse.Next}
+      %Equal.sym(Array<U32>, a, Tree.reify(U32, src), eq) :
+        {Sse.loop(fuel, Sse.LMore{_, len, cr, st}, len) ==
+          Sse.stop(clean_want(Sse.LMore{_, len, cr, st}), len) : Sse.Reader & Sse.Next}
+      loop_at_end(fuel, src, len, cr, st)
+    case Sse.LWant{a, +pos, cr, st}: Drain.loop_want(fuel, a, len, pos, cr, st)
+    case Sse.LGot{a, +pos, cr, st, event}: Drain.loop_got(fuel, a, len, pos, cr, st, event)
+
+def seed_next_pending_frontier(+steps: Nat, +seed: ReaderSeed, +limit: Nat,
+  within: MNat.le(steps, seed_loop_budget(seed)),
+  empty: {Budget.view_tail(Drain.line_view(seed_length(seed),
+    Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed)))) == "" : String},
+  valid: Drain.line_valid(seed_length(seed),
+    Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed)), limit)) ->
+  {seed_next_at(seed) ==
+    Sse.stop(clean_want(Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed))), seed_length(seed)) : Sse.Reader & Sse.Next}:
+  Equal.trans(Sse.Reader & Sse.Next, seed_next_at(seed),
+    Sse.loop(Nat.sub(seed_loop_budget(seed), steps),
+      Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed)), seed_length(seed)),
+    Sse.stop(clean_want(Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed))), seed_length(seed)),
+    seed_next_at_frontier(steps, seed, within),
+    empty_loop_valid(Nat.sub(seed_loop_budget(seed), steps), seed_length(seed),
+      Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed)), limit, empty, valid))
+
+def drain_got_at_end(+fuel: Nat, +src: Tree.Tree<U32>, +len: U32, +cr: Bool, -st: Sse.St,
+  -event: Sse.Message, -acc: List<&1, Sse.Message>) ->
+  {Laws.drain(1n+fuel,
+    (Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, len, len, cr, st}, Sse.Got{event}), acc) ==
+    (Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, len, len, cr, st}, Con{event, acc}) : Sse.Reader & List<&1, Sse.Message>}:
+  Equal.trans(Sse.Reader & List<&1, Sse.Message>,
+    Laws.drain(fuel, Sse.next(Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, len, len, cr, st}), Con{event, acc}),
+    Laws.drain(fuel, (Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, len, len, cr, st}, Sse.Want{}), Con{event, acc}),
+    (Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, len, len, cr, st}, Con{event, acc}),
+    Equal.cong(Sse.Reader & Sse.Next, Sse.Reader & List<&1, Sse.Message>,
+      result => Laws.drain(fuel, result, Con{event, acc}),
+      Sse.next(Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, len, len, cr, st}),
+      (Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, len, len, cr, st}, Sse.Want{}),
+      next_at_end(src, len, cr, st)),
+    drain_want(fuel, Sse.Reader{Bytes.Bytes{len, Tree.reify(U32, src)}, len, len, cr, st}, Con{event, acc}))
+
+def frontier_acc(line: Sse.Line, acc: List<&1, Sse.Message>) -> List<&1, Sse.Message>:
+  match line:
+    case Sse.LMore{a, pos, cr, st}: acc
+    case Sse.LWant{a, pos, cr, st}: acc
+    case Sse.LGot{a, pos, cr, st, event}: Con{event, acc}
+
+def frontier_reader(+len: U32, line: Sse.Line) -> Sse.Reader:
+  match line:
+    case Sse.LMore{a, pos, cr, st}: Sse.Reader{Bytes.Bytes{len, a}, len, len, cr, st}
+    case Sse.LWant{a, pos, cr, st}: Sse.Reader{Bytes.Bytes{len, a}, len, len, cr, st}
+    case Sse.LGot{a, pos, cr, st, event}: Sse.Reader{Bytes.Bytes{len, a}, len, len, cr, st}
+
+def empty_frontier_drain(+fuel: Nat, +len: U32, line: Sse.Line, +limit: Nat,
+  empty: {Budget.view_tail(Drain.line_view(len, line)) == "" : String},
+  valid: Drain.line_valid(len, line, limit), -acc: List<&1, Sse.Message>) ->
+  {Laws.drain(1n+fuel, Sse.stop(clean_want(line), len), acc) ==
+    (frontier_reader(len, line), frontier_acc(line, acc)) : Sse.Reader & List<&1, Sse.Message>}:
+  match line:
+    case Sse.LMore{a, +pos, cr, st}:
+      (buffer, state) = valid
+      %Equal.sym(U32, pos, len, empty_unread_position(len, a, pos, pos, limit, empty, buffer)) :
+        {Laws.drain(1n+fuel, Sse.stop(clean_want(Sse.LMore{a, _, cr, st}), len), acc) ==
+          (frontier_reader(len, Sse.LMore{a, _, cr, st}), frontier_acc(Sse.LMore{a, _, cr, st}, acc)) : Sse.Reader & List<&1, Sse.Message>}
+      {==}
+    case Sse.LWant{a, +pos, cr, st}:
+      (buffer, state) = valid
+      %Equal.sym(U32, pos, len, empty_unread_position(len, a, pos, len, limit, empty, buffer)) :
+        {Laws.drain(1n+fuel, Sse.stop(clean_want(Sse.LWant{a, _, cr, st}), len), acc) ==
+          (frontier_reader(len, Sse.LWant{a, _, cr, st}), frontier_acc(Sse.LWant{a, _, cr, st}, acc)) : Sse.Reader & List<&1, Sse.Message>}
+      {==}
+    case Sse.LGot{a, +pos, +cr, st, event}:
+      ((+src, prefix, tail, +eq, shape, hl, lower, upper, width, length, reads, clean), state, message) = valid
+      %Equal.sym(U32, pos, len,
+        empty_unread_position(len, a, pos, pos, limit, empty,
+          (src, prefix, tail, eq, shape, hl, lower, upper, width, length, reads, clean))) :
+        {Laws.drain(1n+fuel, Sse.stop(clean_want(Sse.LGot{a, _, cr, st, event}), len), acc) ==
+          (frontier_reader(len, Sse.LGot{a, _, cr, st, event}), frontier_acc(Sse.LGot{a, _, cr, st, event}, acc)) : Sse.Reader & List<&1, Sse.Message>}
+      %Equal.sym(Array<U32>, a, Tree.reify(U32, src), eq) :
+        {Laws.drain(1n+fuel, Sse.stop(clean_want(Sse.LGot{_, len, cr, st, event}), len), acc) ==
+          (frontier_reader(len, Sse.LGot{_, len, cr, st, event}), frontier_acc(Sse.LGot{_, len, cr, st, event}, acc)) : Sse.Reader & List<&1, Sse.Message>}
+      drain_got_at_end(fuel, src, len, cr, st, event, acc)
+
+def message_valid_copies(-data: Bytes.Bytes,
+  +text: String, +len: U32, +src: Tree.Tree<U32>, +limit: Nat,
+  +eq: {data == Bytes.Bytes{len, Tree.reify(U32, src)} : Bytes.Bytes},
+  +length: {U32.to_nat(len) == String.length(text) : Nat}, +bound: MNat.lt(U32.to_nat(len), limit),
+  copies: Model.Reads(text, src, 0) & Model.Reads(text, src, 0)) ->
+  (&value: String -> &n: U32 -> &tree: Tree.Tree<U32> ->
+    {data == Bytes.Bytes{n, Tree.reify(U32, tree)} : Bytes.Bytes} &
+    {U32.to_nat(n) == String.length(value) : Nat} & MNat.lt(U32.to_nat(n), limit) & Model.Reads(value, tree, 0)) &
+  (&value: String -> &n: U32 -> &tree: Tree.Tree<U32> ->
+    {data == Bytes.Bytes{n, Tree.reify(U32, tree)} : Bytes.Bytes} &
+    {U32.to_nat(n) == String.length(value) : Nat} & MNat.lt(U32.to_nat(n), limit) & Model.Reads(value, tree, 0)):
+  (left, right) = copies
+  ((text, len, src, eq, length, bound, left), (text, len, src, eq, length, bound, right))
+
+def message_valid_copy(event: Sse.Message, +limit: Nat, valid: Drain.message_valid(event, limit)) ->
+  Drain.message_valid(event, limit) & Drain.message_valid(event, limit):
+  Sse.Message{name, data, id} = event
+  (+text, +len, +src, +eq, +length, +bound, reads) = valid
+  message_valid_copies(data, text, len, src, limit, eq, length, bound, Budget.reads_copy(text, src, 0, reads))
+
+def got_valid_copies(+len: U32, -a: Array<U32>, +pos: U32, +cr: Bool, -st: Sse.St, -event: Sse.Message, +limit: Nat,
+  readers: reader_valid(Sse.Reader{Bytes.Bytes{len, a}, pos, pos, cr, st}, limit) &
+    reader_valid(Sse.Reader{Bytes.Bytes{len, a}, pos, pos, cr, st}, limit),
+  messages: Drain.message_valid(event, limit) & Drain.message_valid(event, limit)) ->
+  Drain.line_valid(len, Sse.LGot{a, pos, cr, st, event}, limit) &
+    Drain.line_valid(len, Sse.LGot{a, pos, cr, st, event}, limit):
+  ((left_buffer, left_state), (right_buffer, right_state)) = readers
+  (left_message, right_message) = messages
+  ((left_buffer, left_state, left_message), (right_buffer, right_state, right_message))
+
+def line_valid_copy(+len: U32, line: Sse.Line, +limit: Nat, valid: Drain.line_valid(len, line, limit)) ->
+  Drain.line_valid(len, line, limit) & Drain.line_valid(len, line, limit):
+  match line:
+    case Sse.LMore{a, +pos, +cr, st}:
+      reader_valid_copy(len, a, pos, pos, cr, st, limit, valid)
+    case Sse.LWant{a, +pos, +cr, st}:
+      reader_valid_copy(len, a, pos, len, cr, st, limit, valid)
+    case Sse.LGot{a, +pos, +cr, st, event}:
+      (buffer, state, message) = valid
+      got_valid_copies(len, a, pos, cr, st, event, limit,
+        reader_valid_copy(len, a, pos, pos, cr, st, limit, (buffer, state)),
+        message_valid_copy(event, limit, message))
+
+def frontier_drain_transport(+fuel: Nat, +len: U32, -actual: Sse.Reader & Sse.Next,
+  line: Sse.Line, +limit: Nat,
+  eq: {actual == Sse.stop(clean_want(line), len) : Sse.Reader & Sse.Next},
+  empty: {Budget.view_tail(Drain.line_view(len, line)) == "" : String},
+  valid: Drain.line_valid(len, line, limit), -acc: List<&1, Sse.Message>) ->
+  {Laws.drain(1n+fuel, actual, acc) ==
+    (frontier_reader(len, line), frontier_acc(line, acc)) : Sse.Reader & List<&1, Sse.Message>}:
+  Equal.trans(Sse.Reader & List<&1, Sse.Message>,
+    Laws.drain(1n+fuel, actual, acc), Laws.drain(1n+fuel, Sse.stop(clean_want(line), len), acc),
+    (frontier_reader(len, line), frontier_acc(line, acc)),
+    Equal.cong(Sse.Reader & Sse.Next, Sse.Reader & List<&1, Sse.Message>,
+      result => Laws.drain(1n+fuel, result, acc), actual, Sse.stop(clean_want(line), len), eq),
+    empty_frontier_drain(fuel, len, line, limit, empty, valid, acc))
+
+def seed_pending_frontier_drain_copies(+steps: Nat, +fuel: Nat, +seed: ReaderSeed, +limit: Nat,
+  within: MNat.le(steps, seed_loop_budget(seed)),
+  +empty: {Budget.view_tail(Drain.line_view(seed_length(seed),
+    Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed)))) == "" : String},
+  copies: Drain.line_valid(seed_length(seed), Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed)), limit) &
+    Drain.line_valid(seed_length(seed), Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed)), limit),
+  -acc: List<&1, Sse.Message>) ->
+  {Laws.drain(1n+fuel, seed_next_at(seed), acc) ==
+    (frontier_reader(seed_length(seed), Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed))),
+      frontier_acc(Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed)), acc)) : Sse.Reader & List<&1, Sse.Message>}:
+  (loop_valid, drain_valid) = copies
+  frontier_drain_transport(fuel, seed_length(seed), seed_next_at(seed),
+    Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed)), limit,
+    seed_next_pending_frontier(steps, seed, limit, within, empty, loop_valid), empty, drain_valid, acc)
+
+def seed_pending_frontier_drain(+steps: Nat, +fuel: Nat, +seed: ReaderSeed, +limit: Nat,
+  within: MNat.le(steps, seed_loop_budget(seed)),
+  empty: {Budget.view_tail(Drain.line_view(seed_length(seed),
+    Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed)))) == "" : String},
+  valid: Drain.line_valid(seed_length(seed), Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed)), limit),
+  -acc: List<&1, Sse.Message>) ->
+  {Laws.drain(1n+fuel, seed_next_at(seed), acc) ==
+    (frontier_reader(seed_length(seed), Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed))),
+      frontier_acc(Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed)), acc)) : Sse.Reader & List<&1, Sse.Message>}:
+  seed_pending_frontier_drain_copies(steps, fuel, seed, limit, within, empty,
+    line_valid_copy(seed_length(seed), Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed)), limit, valid), acc)
+
+def clear_next_at(+len: U32, -a: Array<U32>, +pos: U32, +cr: Bool, -st: Sse.St,
+  clear: {cr == False{} : Bool}) ->
+  {Sse.next(Sse.Reader{Bytes.Bytes{len, a}, pos, pos, cr, st}) ==
+    Sse.next.at(len, pos, st, (a, pos, cr)) : Sse.Reader & Sse.Next}:
+  %Equal.sym(Bool, cr, False{}, clear) :
+    {Sse.next(Sse.Reader{Bytes.Bytes{len, a}, pos, pos, _, st}) ==
+      Sse.next.at(len, pos, st, (a, pos, _)) : Sse.Reader & Sse.Next}
+  {==}
+
+def clear_normalized_next(+len: U32, -a: Array<U32>, +pos: U32, +seen: U32, +cr: Bool, -st: Sse.St,
+  +limit: Nat, clear: {cr == False{} : Bool},
+  normalized: {Sse.next(Sse.Reader{Bytes.Bytes{len, a}, pos, seen, cr, st}) ==
+    Sse.next(Sse.Reader{Bytes.Bytes{len, a}, pos, pos, cr, st}) : Sse.Reader & Sse.Next} &
+    Drain.line_valid(len, Sse.LMore{a, pos, cr, st}, limit)) ->
+  {Sse.next(Sse.Reader{Bytes.Bytes{len, a}, pos, seen, cr, st}) ==
+    Sse.next.at(len, pos, st, (a, pos, cr)) : Sse.Reader & Sse.Next} &
+    Drain.line_valid(len, Sse.LMore{a, pos, cr, st}, limit):
+  (eq, valid) = normalized
+  (Equal.trans(Sse.Reader & Sse.Next,
+    Sse.next(Sse.Reader{Bytes.Bytes{len, a}, pos, seen, cr, st}),
+    Sse.next(Sse.Reader{Bytes.Bytes{len, a}, pos, pos, cr, st}),
+    Sse.next.at(len, pos, st, (a, pos, cr)), eq, clear_next_at(len, a, pos, cr, st, clear)), valid)
+
+def seed_clear_normalized(+seed: ReaderSeed, +limit: Nat,
+  clear: {Budget.view_cr(Drain.line_view(seed_length(seed), reader_line(seed_reader(seed)))) == False{} : Bool},
+  normalized: {Sse.next(seed_reader(seed)) ==
+    Sse.next(result_reader(Sse.stop(reader_line(seed_reader(seed)), seed_length(seed)))) : Sse.Reader & Sse.Next} &
+    Drain.line_valid(seed_length(seed), reader_line(seed_reader(seed)), limit)) ->
+  {Sse.next(seed_reader(seed)) == seed_next_at(seed) : Sse.Reader & Sse.Next} &
+    Drain.line_valid(seed_length(seed), reader_line(seed_reader(seed)), limit):
+  ReaderSeed{+len, +src, +pos, +seen, +cr, +name, +data_len, +data, +id, +retry} = seed
+  clear_normalized_next(len, Tree.reify(U32, src), pos, seen, cr,
+    Sse.St{name, Bytes.Bytes{data_len, Tree.reify(U32, data)}, id, retry}, limit, clear, normalized)
+
+def seed_clear_normalize(+seed: ReaderSeed, +limit: Nat,
+  hu: MNat.le(limit, Lemmas.pow2(32n)),
+  clear: {Budget.view_cr(Drain.line_view(seed_length(seed), reader_line(seed_reader(seed)))) == False{} : Bool},
+  valid: reader_valid(seed_reader(seed), limit)) ->
+  {Sse.next(seed_reader(seed)) == seed_next_at(seed) : Sse.Reader & Sse.Next} &
+    Drain.line_valid(seed_length(seed), reader_line(seed_reader(seed)), limit):
+  ReaderSeed{+len, +src, +pos, +seen, +cr, +name, +data_len, +data, +id, +retry} = seed
+  seed_clear_normalized(ReaderSeed{len, src, pos, seen, cr, name, data_len, data, id, retry}, limit, clear,
+    normalize_reader(len, Tree.reify(U32, src), pos, seen, cr,
+      Sse.St{name, Bytes.Bytes{data_len, Tree.reify(U32, data)}, id, retry}, limit, hu, valid))
+
+def seed_prefix_seen_parts(+future: String, +left: ReaderSeed, +right: ReaderSeed, +delta: Nat, +limit: Nat,
+  hu: MNat.le(limit, Lemmas.pow2(32n)),
+  ends: {Nat.add(U32.to_nat(seed_length(left)), String.length(future)) == Nat.add(delta, U32.to_nat(seed_length(right))) : Nat},
+  left_clear: {Budget.view_cr(Drain.line_view(seed_length(left), reader_line(seed_reader(left)))) == False{} : Bool},
+  right_clear: {Budget.view_cr(Drain.line_view(seed_length(right), reader_line(seed_reader(right)))) == False{} : Bool},
+  views: {extend_view(future, Drain.line_view(seed_length(left), reader_line(seed_reader(left)))) ==
+    Drain.line_view(seed_length(right), reader_line(seed_reader(right))) : Budget.view_type()},
+  reserve: prefix_future_reserved(future, seed_length(left), reader_line(seed_reader(left)), limit),
+  other_reserve: Budget.line_reserved(seed_length(right), reader_line(seed_reader(right)), limit),
+  normalized_left: {Sse.next(seed_reader(left)) == seed_next_at(left) : Sse.Reader & Sse.Next} &
+    Drain.line_valid(seed_length(left), reader_line(seed_reader(left)), limit),
+  normalized_right: {Sse.next(seed_reader(right)) == seed_next_at(right) : Sse.Reader & Sse.Next} &
+    Drain.line_valid(seed_length(right), reader_line(seed_reader(right)), limit)) ->
+  {Sse.next(seed_reader(left)) == seed_next_at(left) : Sse.Reader & Sse.Next} &
+    {Sse.next(seed_reader(right)) == seed_next_at(right) : Sse.Reader & Sse.Next} &
+    SeedPrefix<future, left, right, limit>:
+  (left_eq, left_valid) = normalized_left
+  (right_eq, right_valid) = normalized_right
+  (left_eq, right_eq,
+    seed_prefix_runtime(future, left, right, delta, limit, hu, ends,
+      (left_clear, right_clear, (views, left_valid, right_valid), reserve, other_reserve)))
+
+def seed_prefix_seen_runtime(+future: String, +left: ReaderSeed, +right: ReaderSeed, +delta: Nat, +limit: Nat,
+  +hu: MNat.le(limit, Lemmas.pow2(32n)),
+  ends: {Nat.add(U32.to_nat(seed_length(left)), String.length(future)) == Nat.add(delta, U32.to_nat(seed_length(right))) : Nat},
+  +left_clear: {Budget.view_cr(Drain.line_view(seed_length(left), reader_line(seed_reader(left)))) == False{} : Bool},
+  +right_clear: {Budget.view_cr(Drain.line_view(seed_length(right), reader_line(seed_reader(right)))) == False{} : Bool},
+  views: {extend_view(future, Drain.line_view(seed_length(left), reader_line(seed_reader(left)))) ==
+    Drain.line_view(seed_length(right), reader_line(seed_reader(right))) : Budget.view_type()},
+  reserve: prefix_future_reserved(future, seed_length(left), reader_line(seed_reader(left)), limit),
+  other_reserve: Budget.line_reserved(seed_length(right), reader_line(seed_reader(right)), limit),
+  left_valid: reader_valid(seed_reader(left), limit), right_valid: reader_valid(seed_reader(right), limit)) ->
+  {Sse.next(seed_reader(left)) == seed_next_at(left) : Sse.Reader & Sse.Next} &
+    {Sse.next(seed_reader(right)) == seed_next_at(right) : Sse.Reader & Sse.Next} &
+    SeedPrefix<future, left, right, limit>:
+  seed_prefix_seen_parts(future, left, right, delta, limit, hu, ends, left_clear, right_clear, views, reserve, other_reserve,
+    seed_clear_normalize(left, limit, hu, left_clear, left_valid),
+    seed_clear_normalize(right, limit, hu, right_clear, right_valid))
+
+def prefix_got_continue(+future: String, +len: U32, +other: U32,
+  -a: Array<U32>, -b: Array<U32>, +s: U32, +t: U32, +cr: Bool, +other_cr: Bool,
+  -st: Sse.St, -next: Sse.St, left: Sse.Message, right: Sse.Message, +limit: Nat,
+  certificate: prefix_clear_certificate(future, len, other,
+    Sse.LGot{a, s, cr, st, left}, Sse.LGot{b, t, other_cr, next, right}, limit),
+  -acc: List<&1, Sse.Message>, -other_acc: List<&1, Sse.Message>,
+  same: {Laws.show(acc) == Laws.show(other_acc) : List<&2, String>}) ->
+  prefix_clear_certificate(future, len, other, Sse.LMore{a, s, cr, st}, Sse.LMore{b, t, other_cr, next}, limit) &
+    {Laws.show(Con{left, acc}) == Laws.show(Con{right, other_acc}) : List<&2, String>}:
+  match left right:
+    case Sse.Message{+name, data, +id} Sse.Message{+other_name, other_data, +other_id}:
+      (left_clear, right_clear, (+views, (left_buffer, left_state, left_message),
+        (right_buffer, right_state, right_message)), reserve, other_reserve) = certificate
+      ((left_clear, right_clear,
+        (Equal.cong(Budget.view_type(), Budget.view_type(), stripped,
+          extend_view(future, Drain.line_view(len, Sse.LGot{a, s, cr, st, Sse.Message{name, data, id}})),
+          Drain.line_view(other, Sse.LGot{b, t, other_cr, next, Sse.Message{other_name, other_data, other_id}}), views),
+          (left_buffer, left_state), (right_buffer, right_state)), reserve, other_reserve),
+        prepend_equal(name, data, id, other_name, other_data, other_id, acc, other_acc,
+          Equal.cong(Budget.view_type(), String, render_view,
+            extend_view(future, Drain.line_view(len, Sse.LGot{a, s, cr, st, Sse.Message{name, data, id}})),
+            Drain.line_view(other, Sse.LGot{b, t, other_cr, next, Sse.Message{other_name, other_data, other_id}}), views),
+          same))
+
+def seed_feed_drain_succ(+seed: ReaderSeed, -acc: List<&1, Sse.Message>) ->
+  {Laws.feed_drain(seed_reader(seed), acc) ==
+    Laws.drain(1n+U32.to_nat(seed_length(seed)), Sse.next(seed_reader(seed)), acc) : Sse.Reader & List<&1, Sse.Message>}:
+  Equal.trans(Sse.Reader & List<&1, Sse.Message>, Laws.feed_drain(seed_reader(seed), acc),
+    Laws.drain(Nat.add(U32.to_nat(seed_length(seed)), 1n), Sse.next(seed_reader(seed)), acc),
+    Laws.drain(1n+U32.to_nat(seed_length(seed)), Sse.next(seed_reader(seed)), acc),
+    seed_feed_drain(seed, acc),
+    Equal.cong(Nat, Sse.Reader & List<&1, Sse.Message>,
+      fuel => Laws.drain(fuel, Sse.next(seed_reader(seed)), acc),
+      Nat.add(U32.to_nat(seed_length(seed)), 1n), 1n+U32.to_nat(seed_length(seed)),
+      MNat.add_comm(U32.to_nat(seed_length(seed)), 1n)))
+
+def seed_pending_actual_parts(+steps: Nat, +seed: ReaderSeed, +limit: Nat,
+  within: MNat.le(steps, seed_loop_budget(seed)),
+  empty: {Budget.view_tail(Drain.line_view(seed_length(seed),
+    Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed)))) == "" : String},
+  valid: Drain.line_valid(seed_length(seed), Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed)), limit),
+  normalized: {Sse.next(seed_reader(seed)) == seed_next_at(seed) : Sse.Reader & Sse.Next} &
+    Drain.line_valid(seed_length(seed), reader_line(seed_reader(seed)), limit),
+  -acc: List<&1, Sse.Message>) ->
+  {Laws.feed_drain(seed_reader(seed), acc) ==
+    (frontier_reader(seed_length(seed), Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed))),
+      frontier_acc(Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed)), acc)) : Sse.Reader & List<&1, Sse.Message>}:
+  (eq, original_valid) = normalized
+  Equal.trans(Sse.Reader & List<&1, Sse.Message>, Laws.feed_drain(seed_reader(seed), acc),
+    Laws.drain(1n+U32.to_nat(seed_length(seed)), seed_next_at(seed), acc),
+    (frontier_reader(seed_length(seed), Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed))),
+      frontier_acc(Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed)), acc)),
+    Equal.trans(Sse.Reader & List<&1, Sse.Message>, Laws.feed_drain(seed_reader(seed), acc),
+      Laws.drain(1n+U32.to_nat(seed_length(seed)), Sse.next(seed_reader(seed)), acc),
+      Laws.drain(1n+U32.to_nat(seed_length(seed)), seed_next_at(seed), acc),
+      seed_feed_drain_succ(seed, acc),
+      Equal.cong(Sse.Reader & Sse.Next, Sse.Reader & List<&1, Sse.Message>,
+        result => Laws.drain(1n+U32.to_nat(seed_length(seed)), result, acc),
+        Sse.next(seed_reader(seed)), seed_next_at(seed), eq)),
+    seed_pending_frontier_drain(steps, U32.to_nat(seed_length(seed)), seed, limit, within, empty, valid, acc))
+
+def seed_pending_actual_drain(+steps: Nat, +seed: ReaderSeed, +limit: Nat,
+  hu: MNat.le(limit, Lemmas.pow2(32n)), within: MNat.le(steps, seed_loop_budget(seed)),
+  clear: {Budget.view_cr(Drain.line_view(seed_length(seed), reader_line(seed_reader(seed)))) == False{} : Bool},
+  empty: {Budget.view_tail(Drain.line_view(seed_length(seed),
+    Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed)))) == "" : String},
+  original_valid: reader_valid(seed_reader(seed), limit),
+  frontier_valid: Drain.line_valid(seed_length(seed), Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed)), limit),
+  -acc: List<&1, Sse.Message>) ->
+  {Laws.feed_drain(seed_reader(seed), acc) ==
+    (frontier_reader(seed_length(seed), Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed))),
+      frontier_acc(Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed)), acc)) : Sse.Reader & List<&1, Sse.Message>}:
+  seed_pending_actual_parts(steps, seed, limit, within, empty, frontier_valid,
+    seed_clear_normalize(seed, limit, hu, clear, original_valid), acc)
+
+def seed_pending_actual_feed(+steps: Nat, +seed: ReaderSeed, +limit: Nat,
+  hu: MNat.le(limit, Lemmas.pow2(32n)), within: MNat.le(steps, seed_loop_budget(seed)),
+  clear: {Budget.view_cr(Drain.line_view(seed_length(seed), reader_line(seed_reader(seed)))) == False{} : Bool},
+  empty: {Budget.view_tail(Drain.line_view(seed_length(seed),
+    Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed)))) == "" : String},
+  original_valid: reader_valid(seed_reader(seed), limit),
+  frontier_valid: Drain.line_valid(seed_length(seed), Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed)), limit),
+  +lb: U32, +chunk: Tree.Tree<U32>, -acc: List<&1, Sse.Message>) ->
+  {feed_after(lb, chunk, Laws.feed_drain(seed_reader(seed), acc)) ==
+    feed_after(lb, chunk,
+      (frontier_reader(seed_length(seed), Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed))),
+        frontier_acc(Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed)), acc))) : Sse.Reader & List<&1, Sse.Message>}:
+  Equal.cong(Sse.Reader & List<&1, Sse.Message>, Sse.Reader & List<&1, Sse.Message>, feed_after(lb, chunk),
+    Laws.feed_drain(seed_reader(seed), acc),
+    (frontier_reader(seed_length(seed), Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed))),
+      frontier_acc(Drain.advance(steps, reader_line(seed_reader(seed)), seed_length(seed)), acc)),
+    seed_pending_actual_drain(steps, seed, limit, hu, within, clear, empty, original_valid, frontier_valid, acc))
+
+def seed_loop_budgets(+left: Nat, +right: Nat, +seed: ReaderSeed,
+  left_halted: Drain.halts_within(left, reader_line(seed_reader(seed)), seed_length(seed)),
+  right_halted: Drain.halts_within(right, reader_line(seed_reader(seed)), seed_length(seed))) ->
+  {Sse.loop(left, reader_line(seed_reader(seed)), seed_length(seed)) ==
+    Sse.loop(right, reader_line(seed_reader(seed)), seed_length(seed)) : Sse.Reader & Sse.Next}:
+  Equal.trans(Sse.Reader & Sse.Next,
+    Sse.loop(left, reader_line(seed_reader(seed)), seed_length(seed)),
+    Sse.loop(Nat.add(left, right), reader_line(seed_reader(seed)), seed_length(seed)),
+    Sse.loop(right, reader_line(seed_reader(seed)), seed_length(seed)),
+    Equal.sym(Sse.Reader & Sse.Next,
+      Sse.loop(Nat.add(left, right), reader_line(seed_reader(seed)), seed_length(seed)),
+      Sse.loop(left, reader_line(seed_reader(seed)), seed_length(seed)),
+      Drain.loop_sufficient(left, right, reader_line(seed_reader(seed)), seed_length(seed), left_halted)),
+    Equal.trans(Sse.Reader & Sse.Next,
+      Sse.loop(Nat.add(left, right), reader_line(seed_reader(seed)), seed_length(seed)),
+      Sse.loop(Nat.add(right, left), reader_line(seed_reader(seed)), seed_length(seed)),
+      Sse.loop(right, reader_line(seed_reader(seed)), seed_length(seed)),
+      Equal.cong(Nat, Sse.Reader & Sse.Next,
+        fuel => Sse.loop(fuel, reader_line(seed_reader(seed)), seed_length(seed)),
+        Nat.add(left, right), Nat.add(right, left), MNat.add_comm(left, right)),
+      Drain.loop_sufficient(right, left, reader_line(seed_reader(seed)), seed_length(seed), right_halted)))
+
+def seed_next_at_loop(+seed: ReaderSeed) ->
+  {seed_next_at(seed) == Sse.loop(seed_loop_budget(seed), reader_line(seed_reader(seed)), seed_length(seed)) : Sse.Reader & Sse.Next}:
+  ReaderSeed{len, src, pos, seen, cr, name, data_len, data, id, retry} = seed
+  {==}
+
+def seed_next_at_sufficient(+fuel: Nat, +seed: ReaderSeed, +limit: Nat,
+  hu: MNat.le(limit, Lemmas.pow2(32n)),
+  halted: Drain.halts_within(fuel, reader_line(seed_reader(seed)), seed_length(seed)),
+  reserve: Budget.line_reserved(seed_length(seed), reader_line(seed_reader(seed)), limit),
+  valid: Drain.line_valid(seed_length(seed), reader_line(seed_reader(seed)), limit)) ->
+  {Sse.loop(fuel, reader_line(seed_reader(seed)), seed_length(seed)) == seed_next_at(seed) : Sse.Reader & Sse.Next}:
+  Equal.trans(Sse.Reader & Sse.Next,
+    Sse.loop(fuel, reader_line(seed_reader(seed)), seed_length(seed)),
+    Sse.loop(seed_loop_budget(seed), reader_line(seed_reader(seed)), seed_length(seed)), seed_next_at(seed),
+    seed_loop_budgets(fuel, seed_loop_budget(seed), seed, halted, seed_loop_halts(seed, limit, hu, reserve, valid)),
+    Equal.sym(Sse.Reader & Sse.Next, seed_next_at(seed),
+      Sse.loop(seed_loop_budget(seed), reader_line(seed_reader(seed)), seed_length(seed)), seed_next_at_loop(seed)))
+
+def frontier_loop_seed(+fuel: Nat, +len: U32, -line: Sse.Line, +frontier: ReaderSeed, +limit: Nat,
+  hu: MNat.le(limit, Lemmas.pow2(32n)),
+  +length: {len == seed_length(frontier) : U32},
+  +eq: {line == reader_line(seed_reader(frontier)) : Sse.Line},
+  halted: Drain.halts_within(fuel, line, len),
+  reserve: Budget.line_reserved(len, line, limit), valid: Drain.line_valid(len, line, limit)) ->
+  {Sse.loop(fuel, line, len) == seed_next_at(frontier) : Sse.Reader & Sse.Next}:
+  %Equal.sym(U32, len, seed_length(frontier), length) :
+    {Sse.loop(fuel, line, _) == seed_next_at(frontier) : Sse.Reader & Sse.Next}
+  %Equal.sym(Sse.Line, line, reader_line(seed_reader(frontier)), eq) :
+    {Sse.loop(fuel, _, seed_length(frontier)) == seed_next_at(frontier) : Sse.Reader & Sse.Next}
+  seed_next_at_sufficient(fuel, frontier, limit, hu,
+    (%length : Drain.halts_within(fuel, reader_line(seed_reader(frontier)), _);
+     %eq : Drain.halts_within(fuel, _, len); halted),
+    (%length : Budget.line_reserved(_, reader_line(seed_reader(frontier)), limit);
+     %eq : Budget.line_reserved(len, _, limit); reserve),
+    (%length : Drain.line_valid(_, reader_line(seed_reader(frontier)), limit);
+     %eq : Drain.line_valid(len, _, limit); valid))
+
+def seed_frontier_resume(+steps: Nat, +original: ReaderSeed, +frontier: ReaderSeed, +limit: Nat,
+  hu: MNat.le(limit, Lemmas.pow2(32n)), +within: MNat.le(steps, seed_loop_budget(original)),
+  length: {seed_length(original) == seed_length(frontier) : U32},
+  eq: {Drain.advance(steps, reader_line(seed_reader(original)), seed_length(original)) ==
+    reader_line(seed_reader(frontier)) : Sse.Line},
+  halted: Drain.halts_within(seed_loop_budget(original), reader_line(seed_reader(original)), seed_length(original)),
+  reserve: Budget.line_reserved(seed_length(original),
+    Drain.advance(steps, reader_line(seed_reader(original)), seed_length(original)), limit),
+  valid: Drain.line_valid(seed_length(original),
+    Drain.advance(steps, reader_line(seed_reader(original)), seed_length(original)), limit)) ->
+  {seed_next_at(original) == seed_next_at(frontier) : Sse.Reader & Sse.Next}:
+  Equal.trans(Sse.Reader & Sse.Next, seed_next_at(original),
+    Sse.loop(Nat.sub(seed_loop_budget(original), steps),
+      Drain.advance(steps, reader_line(seed_reader(original)), seed_length(original)), seed_length(original)),
+    seed_next_at(frontier), seed_next_at_frontier(steps, original, within),
+    frontier_loop_seed(Nat.sub(seed_loop_budget(original), steps), seed_length(original),
+      Drain.advance(steps, reader_line(seed_reader(original)), seed_length(original)), frontier, limit, hu, length, eq,
+      advance_halted(steps, seed_loop_budget(original), reader_line(seed_reader(original)), seed_length(original), within, halted),
+      reserve, valid))
