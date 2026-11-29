@@ -10,7 +10,7 @@ root = Path(__file__).resolve().parents[1]
 workflow = (root / ".github/workflows/ci.yml").read_text()
 selection = workflow.split("          native=$(\n", 1)[1].split("          )\n", 1)[0]
 script = "native=$(\n" + textwrap.dedent(selection) + '\n)\nprintf "%s" "$native"\n'
-packages = ["commands", "webhooks", "f32array", "bits", "hash"]
+packages = ["commands", "webhooks", "f32array", "bits", "hash", "runner", "websocket"]
 cases = [(package, [package]) for package in packages]
 cases += [
     (" ".join(packages), packages),
@@ -25,6 +25,49 @@ for changed, expected in cases:
     )
     assert result.stdout.splitlines() == expected, (changed, result.stdout, expected)
 print(f"PASS macOS native selection: {len(cases)} changed-package cases")
+
+with tempfile.TemporaryDirectory() as tmp:
+    bend = Path(tmp) / "bend"
+    bend.write_text(
+        '#!/bin/bash\nset -eu\n'
+        'printf "%s\\n" "$*" >> "$BEND_LOG"\n'
+        'test "$*" = "check.bend -o $3"\n'
+        'test "$(basename "$PWD")" = "$PACKAGE"\n'
+        'test "$BEND_STATUS" = 0 || exit "$BEND_STATUS"\n'
+        'printf \'#!/bin/bash\\necho "$PACKAGE-native-executed"\\nexit "$CHECK_STATUS"\\n\' > "$3"\n'
+        'chmod +x "$3"\n'
+    )
+    bend.chmod(0o755)
+    for package in ("runner", "websocket"):
+        for compile_status, run_status in [(0, 0), (17, 0), (0, 23)]:
+            log = Path(tmp) / f"bend-{package}-{compile_status}-{run_status}.log"
+            result = subprocess.run(
+                ["bash", "scripts/native-check.sh", package], cwd=root,
+                env=dict(os.environ, PATH=tmp + os.pathsep + os.environ["PATH"],
+                         PACKAGE=package, BEND_LOG=str(log), BEND_STATUS=str(compile_status),
+                         CHECK_STATUS=str(run_status)),
+                capture_output=True, text=True,
+            )
+            assert result.returncode == (compile_status or run_status), result
+            assert len(log.read_text().splitlines()) == 1, result
+            assert (f"{package}-native-executed" in result.stdout) == (compile_status == 0), result
+assert "scripts/check.sh ${{ matrix.package }}" in workflow
+assert "matrix.package == 'runner'" in workflow
+for name in ("check", "native-macos"):
+    job = workflow.split(f"\n  {name}:\n", 1)[1].split("\n\n", 1)[0]
+    assert "scripts/native-check.sh ${{ matrix.package }}" in job
+print("PASS Runner and WebSocket: native compile and execution, failure propagation, and retained Bun gate")
+
+for name in ("check", "native-macos"):
+    job = workflow.split(f"\n  {name}:\n", 1)[1].split("\n\n", 1)[0]
+    for required in (
+        "matrix.package == 'websocket'",
+        "python3 -B websocket/occupied-run.py scripts/native-check.sh websocket",
+        'bend websocket/check.bend -o "$RUNNER_TEMP/websocket-check.js"',
+        'python3 -B websocket/occupied-run.py bun "$RUNNER_TEMP/websocket-check.js"',
+    ):
+        assert required in job, (name, required)
+print("PASS WebSocket occupied-port acceptance: Linux and macOS, native and JS")
 
 hairpin = next(line.strip() for line in workflow.splitlines() if 'echo "hairpin=' in line)
 with tempfile.TemporaryDirectory() as tmp:
@@ -212,3 +255,26 @@ for result, expected in [("success", 0), ("skipped", 0), ("failure", 1), ("cance
     status = subprocess.run(["bash", "-c", script], env=dict(os.environ, result=result), capture_output=True)
     assert status.returncode == expected, (result, status.returncode)
 print("PASS Stream live: selection, both runners, pinned tools, guarded lanes, and required failure gate")
+
+for name, platform in (("check", "linux"), ("http-macos", "macos")):
+    job = workflow.split(f"\n  {name}:\n", 1)[1].split("\n\n", 1)[0]
+    outcome = job.split("      - name: Check HTTP response outcomes in native and JS\n", 1)[1].split("      - name:", 1)[0]
+    assert "python3 -B http/outcome_check.py" in outcome
+    assert "continue-on-error" not in outcome and "||" not in outcome
+    assert job.index("http/startup_check.py") < job.index("http/outcome_check.py")
+    assert "scripts/install-bend.sh" in job
+    assert "bun-version: ${{ env.BUN_VERSION }}" in job
+    upload = job.split("      - name: Upload HTTP response outcomes\n", 1)[1].split("      - name:", 1)[0]
+    assert "if: always()" in upload
+    assert "actions/upload-artifact@v4" in upload
+    assert f"name: http-outcomes-{platform}-" in upload
+    assert "path: http/outcome_results.json" in upload
+    assert "if-no-files-found: error" in upload
+    if name == "check":
+        assert "if: matrix.package == 'http'" in outcome
+        assert "if: always() && matrix.package == 'http'" in upload
+        assert "timeout-minutes: ${{ matrix.package == 'http' && 40 || 20 }}" in job
+print("PASS HTTP response outcomes: Linux and macOS, pinned tools, failure propagation, and always-uploaded results")
+outcome = (root / "http/outcome_check.py").read_text().split("def main():", 1)[1]
+assert outcome.index("held_completion(server)") < outcome.index("failed_write(server)")
+print("PASS HTTP held completion: sample admission counts before large socket writes exhaust the monitor")

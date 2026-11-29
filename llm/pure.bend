@@ -8,6 +8,7 @@ import bend-kit-encoding@0.5.0.3/encoding.bend as Enc
 type Api is Data:
   Anthropic{}
   OpenAI{}
+  DeepSeek{}
 
 type Role is Data:
   User{}
@@ -74,7 +75,7 @@ def sys(on: Bool, s: String, xs: List<&1, Json.Val>) -> List<&1, Json.Val>:
       xs
 
 # The request body for api. stream asks for SSE.
-def body(api: Api, req: Req, stream: Bool) -> Json.Val:
+def body(api: Api, req: Req, +stream: Bool) -> Json.Val:
   match api:
     case Anthropic{}:
       Req{model, +system, ms, max} = req
@@ -86,6 +87,12 @@ def body(api: Api, req: Req, stream: Bool) -> Json.Val:
       obj(Con{kv("model", str(model)), Con{kv("max_completion_tokens", num(max)),
         Con{kv("messages", Json.Arr{sys(Bool.not(String.is_empty(system)), system, msgs(ms))}),
           when(stream, kv("stream", Json.Flag{True{}}), Nil{})}}})
+    case DeepSeek{}:
+      Req{model, +system, ms, max} = req
+      obj(Con{kv("model", str(model)), Con{kv("max_tokens", num(max)),
+        Con{kv("messages", Json.Arr{sys(Bool.not(String.is_empty(system)), system, msgs(ms))}),
+          when(stream, kv("stream", Json.Flag{True{}}),
+            when(stream, kv("thinking", obj([kv("type", str("disabled"))])), Nil{}))}}})
 
 # A JSON leaf: its path, as "content.0.text", and its text.
 type Leaf is Data:
@@ -175,14 +182,19 @@ def blocks(d: List<&2, Leaf>) -> String:
     case Con{Leaf{+p, v}, t}:
       Bool.pick(String, block(p), v, "") ++ blocks(t)
 
+def reply.openai(+d: List<&2, Leaf>) -> Reply:
+  Reply{look(d, "id"), look(d, "model"), look(d, "choices.0.message.content"), look(d, "choices.0.finish_reason"),
+    count(look(d, "usage.prompt_tokens")), count(look(d, "usage.completion_tokens"))}
+
 def reply.of(api: Api, +d: List<&2, Leaf>) -> Reply:
   match api:
     case Anthropic{}:
       Reply{look(d, "id"), look(d, "model"), blocks(d), look(d, "stop_reason"),
         count(look(d, "usage.input_tokens")), count(look(d, "usage.output_tokens"))}
     case OpenAI{}:
-      Reply{look(d, "id"), look(d, "model"), look(d, "choices.0.message.content"), look(d, "choices.0.finish_reason"),
-        count(look(d, "usage.prompt_tokens")), count(look(d, "usage.completion_tokens"))}
+      reply.openai(d)
+    case DeepSeek{}:
+      reply.openai(d)
 
 def reply.got(api: Api, b: Bytes.Bytes, m: Maybe<&2, List<&2, Leaf>>) -> Result<&1, &1, Err, Reply>:
   match m:
@@ -233,6 +245,9 @@ def ev(api: Api, e: Sse.Message) -> Ev:
       Sse.Message{name, data, id} = e
       ev.anthropic(name, data)
     case OpenAI{}:
+      Sse.Message{name, data, id} = e
+      ev.openai(Bytes.to_string(data))
+    case DeepSeek{}:
       Sse.Message{name, data, id} = e
       ev.openai(Bytes.to_string(data))
 

@@ -553,6 +553,20 @@ def why.code(w: Why) -> Nat:
 def W() -> Nat:
   Nat.mul(65536n, 65536n)
 
+# Stay below Bend 2.0.40's Nat ceiling: https://github.com/bendlang/bend/issues/2355
+def counter.limit() -> Nat:
+  Nat.add(Nat.mul(W(), 65535n), 4294967294n)
+
+def counter.fits(n: Nat) -> Bool:
+  Nat.is_le(n, counter.limit())
+
+def counter.allowed(-A: Data, op: Op<A>, n: Nat, limit: Nat) -> Bool:
+  match op:
+    case Enqueue{d, x}:
+      Nat.is_lt(n, limit)
+    case op:
+      Nat.is_le(n, limit)
+
 # Nat fields hold values under 2^64.
 def put.u64(b: Bytes.Bytes, +at: U32, +n: Nat) -> Bytes.Bytes:
   Bytes.set.u32le(Bytes.set.u32le(b, at, U32.from_nat(Nat.mod(n, W()))), (at + 4 : U32), U32.from_nat(Nat.div(n, W())))
@@ -1122,10 +1136,194 @@ def decode(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, b: Bytes.Bytes) -> Mayb
   Bytes.Bytes{+len, buf} = b
   decode.len(~A, ~pdec, U32.is_ge(len, 12), len, Bytes.Bytes{len, buf})
 
+def queue.absent.heap(-A: Data, h: H.Heap<Q.Ticket<A>>, +i: Nat) -> Bool:
+  match h:
+    case H.HLeaf{}:
+      True{}
+    case H.HNode{n, t, l, r}:
+      Bool.not(Nat.is_eq(Q.id(A, t), i)) && (queue.absent.heap(A, l, i) && queue.absent.heap(A, r, i))
+
+def queue.cross(-A: Data, a: H.Heap<Q.Ticket<A>>, +b: H.Heap<Q.Ticket<A>>) -> Bool:
+  match a:
+    case H.HLeaf{}:
+      True{}
+    case H.HNode{n, t, l, r}:
+      queue.absent.heap(A, b, Q.id(A, t)) && (queue.cross(A, l, b) && queue.cross(A, r, b))
+
+def queue.unique.heap(-A: Data, h: H.Heap<Q.Ticket<A>>) -> Bool:
+  match h:
+    case H.HLeaf{}:
+      True{}
+    case H.HNode{n, t, +l, +r}:
+      +i = Q.id(A, t)
+      queue.absent.heap(A, l, i) && (queue.absent.heap(A, r, i) &&
+        (queue.unique.heap(A, l) && (queue.unique.heap(A, r) && queue.cross(A, l, r))))
+
+def queue.absent.list(-A: Data, xs: List<&2, Q.Ticket<A>>, +i: Nat) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{t, rest}:
+      Bool.not(Nat.is_eq(Q.id(A, t), i)) && queue.absent.list(A, rest, i)
+
+def queue.unique.list(-A: Data, xs: List<&2, Q.Ticket<A>>) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{t, +rest}:
+      queue.absent.list(A, rest, Q.id(A, t)) && queue.unique.list(A, rest)
+
+def queue.apart(-A: Data, xs: List<&2, Q.Ticket<A>>, +h: H.Heap<Q.Ticket<A>>) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{t, rest}:
+      queue.absent.heap(A, h, Q.id(A, t)) && queue.apart(A, rest, h)
+
+# ponytail: pairwise id checks cost O(n²); use a proved sorted-id check if recovery size requires it.
+def queue.unique(-A: Data, s: State<A>) -> Bool:
+  State{Q.State{n, +h, +run}, ts, ds, bs} = s
+  queue.unique.list(A, run) && (queue.unique.heap(A, h) && queue.apart(A, run, h))
+
+def fresh.heap(-A: Data, h: H.Heap<Q.Ticket<A>>, +n: Nat) -> Bool:
+  match h:
+    case H.HLeaf{}:
+      True{}
+    case H.HNode{size, t, l, r}:
+      Nat.is_lt(Q.id(A, t), n) && (fresh.heap(A, l, n) && fresh.heap(A, r, n))
+
+def fresh.list(-A: Data, xs: List<&2, Q.Ticket<A>>, +n: Nat) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{t, rest}:
+      Nat.is_lt(Q.id(A, t), n) && fresh.list(A, rest, n)
+
+def fresh.entries(-A: Data, xs: List<&2, M.Entry<Nat, Dead<A>>>, +n: Nat) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{M.Entry{k, Dead{t, w, at}}, rest}:
+      Nat.is_lt(k, n) && (Nat.is_lt(Q.id(A, t), n) && fresh.entries(A, rest, n))
+
+def fresh.graves(-A: Data, ds: Graves(A), +n: Nat) -> Bool:
+  match ds:
+    case M.HNil{}:
+      True{}
+    case M.HLeaf{hash, es}:
+      fresh.entries(A, es, n)
+    case M.HBranch{lo, hi}:
+      fresh.graves(A, lo, n) && fresh.graves(A, hi, n)
+
+def fresh(-A: Data, s: State<A>) -> Bool:
+  State{Q.State{+n, h, run}, ts, ds, bs} = s
+  fresh.heap(A, h, n) && (fresh.list(A, run, n) && fresh.graves(A, ds, n))
+
+def registry.entries(-A: Data, es: List<&2, M.Entry<Nat, Dead<A>>>, +h: H.Heap<Q.Ticket<A>>, +run: List<&2, Q.Ticket<A>>) -> Bool:
+  match es:
+    case Nil{}:
+      True{}
+    case Con{M.Entry{+k, Dead{t, w, at}}, rest}:
+      Nat.is_eq(k, Q.id(A, t)) && (queue.absent.heap(A, h, k) &&
+        (queue.absent.list(A, run, k) && registry.entries(A, rest, h, run)))
+
+def registry.graves(-A: Data, ds: Graves(A), +h: H.Heap<Q.Ticket<A>>, +run: List<&2, Q.Ticket<A>>) -> Bool:
+  match ds:
+    case M.HNil{}:
+      True{}
+    case M.HLeaf{hash, es}:
+      registry.entries(A, es, h, run)
+    case M.HBranch{lo, hi}:
+      registry.graves(A, lo, h, run) && registry.graves(A, hi, h, run)
+
+def registry.valid(-A: Data, s: State<A>) -> Bool:
+  State{Q.State{n, h, run}, ts, ds, bs} = s
+  registry.graves(A, ds, h, run)
+
+def heap.root.le(-A: Data, +t: Q.Ticket<A>, h: H.Heap<Q.Ticket<A>>) -> Bool:
+  match h:
+    case H.HLeaf{}:
+      True{}
+    case H.HNode{n, x, l, r}:
+      Q.le(A, t, x)
+
+def heap.valid(-A: Data, h: H.Heap<Q.Ticket<A>>) -> Bool:
+  match h:
+    case H.HLeaf{}:
+      True{}
+    case H.HNode{+n, +t, +l, +r}:
+      Nat.is_eq(n, 1n+Nat.add(H.Heap.size(Q.Ticket<A>, l), H.Heap.size(Q.Ticket<A>, r))) &&
+        (heap.root.le(A, t, l) && (heap.root.le(A, t, r) && (heap.valid(A, l) && heap.valid(A, r))))
+
+def queue.heap.valid(-A: Data, s: State<A>) -> Bool:
+  State{Q.State{n, h, run}, ts, ds, bs} = s
+  heap.valid(A, h)
+
+def tries.sized(ts: Tries()) -> Bool:
+  match ts:
+    case O.OTip{}:
+      True{}
+    case O.OBin{+n, k, t, +lo, +hi}:
+      +l = U32.to_nat(O.OMap.size(Nat, Try, lo))
+      +r = U32.to_nat(O.OMap.size(Nat, Try, hi))
+      Nat.is_eq(U32.to_nat(n), 1n+Nat.add(l, r)) &&
+        (CL.weight_ok(1n+l, 1n+r) && (tries.sized(lo) && tries.sized(hi)))
+
+def tries.present(t: Maybe<&2, Try>) -> Bool:
+  match t:
+    case None{}:
+      False{}
+    case Some{x}:
+      True{}
+
+def tries.heap(-A: Data, h: H.Heap<Q.Ticket<A>>, +ts: Tries()) -> Bool:
+  match h:
+    case H.HLeaf{}:
+      True{}
+    case H.HNode{n, t, l, r}:
+      tries.present(tries.get(ts, Q.id(A, t))) && (tries.heap(A, l, ts) && tries.heap(A, r, ts))
+
+def tries.list(-A: Data, run: List<&2, Q.Ticket<A>>, +ts: Tries()) -> Bool:
+  match run:
+    case Nil{}:
+      True{}
+    case Con{t, rest}:
+      tries.present(tries.get(ts, Q.id(A, t))) && tries.list(A, rest, ts)
+
+def tries.live(-A: Data, ts: Tries(), +h: H.Heap<Q.Ticket<A>>, +run: List<&2, Q.Ticket<A>>) -> Bool:
+  match ts:
+    case O.OTip{}:
+      True{}
+    case O.OBin{n, +k, t, lo, hi}:
+      Bool.not(queue.absent.heap(A, h, k) && queue.absent.list(A, run, k)) &&
+        (tries.live(A, lo, h, run) && tries.live(A, hi, h, run))
+
+def tries.valid(-A: Data, s: State<A>) -> Bool:
+  State{Q.State{n, +h, +run}, +ts, ds, bs} = s
+  CL.searchtree(~Nat, ~Try, ~Nat.cmp, ts) && (tries.sized(ts) &&
+    (tries.heap(A, h, ts) && (tries.list(A, run, ts) && tries.live(A, ts, h, run))))
+
+def queue.valid(-A: Data, +s: State<A>) -> Bool:
+  (queue.unique(A, s) && (fresh(A, s) && (registry.valid(A, s) && queue.heap.valid(A, s)))) && tries.valid(A, s)
+
+def rd.queue.keep(-A: Data, ok: Bool, s: State<A>) -> Maybe<&2, State<A>>:
+  match ok:
+    case True{}:
+      Some{s}
+    case False{}:
+      None{}
+
+def rd.queue(-A: Data, m: Maybe<&2, State<A>>) -> Maybe<&2, State<A>>:
+  match m:
+    case None{}:
+      None{}
+    case Some{+s}:
+      rd.queue.keep(A, queue.valid(A, s), s)
+
 # The state of a Snap record whose tag is already checked. The decoder must end at the record's end.
 def decode.snap(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, b: Bytes.Bytes) -> Maybe<&2, State<A>>:
   Bytes.Bytes{+len, buf} = b
-  rd.done(State<A>, len, rd.state(~A, ~pdec, U32.to_nat((len / 4 + 1 : U32)))(Rd{Bytes.Bytes{len, buf}, 4}))
+  rd.queue(A, rd.done(State<A>, len, rd.state(~A, ~pdec, U32.to_nat((len / 4 + 1 : U32)))(Rd{Bytes.Bytes{len, buf}, 4})))
 
 def decode.snapped(-A: Data, m: Maybe<&2, State<A>>) -> Maybe<&2, Rec<A>>:
   match m:

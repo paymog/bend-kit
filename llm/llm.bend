@@ -1,11 +1,11 @@
-# LLM client for the Anthropic Messages and OpenAI Chat Completions APIs, with SSE streaming. Source: https://github.com/paymog/bend-kit/tree/main/llm
+# LLM client for Anthropic, OpenAI, and DeepSeek, with SSE streaming. Source: https://github.com/paymog/bend-kit/tree/main/llm
 import Base
 import ./sse.bend as Sse
-import bend-kit-hairpin@0.19.0.3/hairpin.bend as Hairpin
-import bend-kit-hairpin@0.19.0.3/pure.bend as HairpinPure
+import bend-kit-hairpin@0.19.1.1/hairpin.bend as Hairpin
+import bend-kit-hairpin@0.19.1.1/pure.bend as HairpinPure
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
-import bend-kit-http@0.45.0.3/http.bend as Http
-import bend-kit-http@0.45.0.3/pure.bend as HttpPure
+import bend-kit-http@0.45.1.2/http.bend as Http
+import bend-kit-http@0.45.1.2/pure.bend as HttpPure
 import bend-kit-json@0.7.3.2/json.bend as Json
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-encoding@0.5.0.3/encoding.bend as Enc
@@ -15,6 +15,7 @@ import ./pure.bend as Pure
 type Api is Data:
   Anthropic{}
   OpenAI{}
+  DeepSeek{}
 
 type Role is Data:
   User{}
@@ -48,6 +49,8 @@ def api.to.pure(v: Api) -> Pure.Api:
       Pure.Anthropic{}
     case OpenAI{}:
       Pure.OpenAI{}
+    case DeepSeek{}:
+      Pure.DeepSeek{}
 
 def role.to.pure(v: Role) -> Pure.Role:
   match v:
@@ -304,6 +307,8 @@ def url(api: Api, +base: String) -> String:
       base ++ "/v1/messages"
     case OpenAI{}:
       base ++ "/chat/completions"
+    case DeepSeek{}:
+      base ++ "/chat/completions"
 
 # ---- the client
 
@@ -320,6 +325,10 @@ def anthropic(key: String) -> Client:
 # base https://api.openai.com/v1, 10 min steps, 2 retries.
 def openai(key: String) -> Client:
   new(OpenAI{}, "https://api.openai.com/v1", json(HttpPure.set(HttpPure.empty(), "authorization", "Bearer " ++ key)))
+
+# The downstream DeepSeek endpoint uses token-header auth, not public API Bearer auth.
+def deepseek(key: String) -> Client:
+  new(DeepSeek{}, "https://api.deepseek.com", json(HttpPure.set(HttpPure.empty(), "x-dsh-auth-token", key)))
 
 # Another base URL, as for a provider that serves the same API.
 def base(c: Client, url: String) -> Client:

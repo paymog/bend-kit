@@ -9,6 +9,8 @@ for d in "$@"; do
   echo "== $d"
   [ "$d" != camber ] || python3 camber/deploy/metadata_check.py
   [ "$d" != runner ] || python3 runner/migrate-test.py
+  [ "$d" != http ] || python3 -B http/mtls-check-test.py
+  [ "$d" != http ] || python3 -B http/ca-check-test.py
   (
     cd "$d"
     if [ "$d" = hairpin ]; then
@@ -17,7 +19,7 @@ for d in "$@"; do
       verdict "$d.bend" ""
     fi
     if [ -f PROOF.bend ]; then
-      if [ "$d" = http ] || [ "$d" = hairpin ]; then
+      if [ "$d" = http ] || [ "$d" = hairpin ] || [ "$d" = storage ]; then
         bend PROOF.bend --check-only
       else
         verdict PROOF.bend '^LAWS[.]'
