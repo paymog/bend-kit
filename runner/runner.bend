@@ -104,7 +104,7 @@ def commit.if(~A: Data, ~penc: A -> Bytes.Bytes, allowed: Bool, r: Runner<A>, +o
 # and the journal refuses every later append until the runner is reopened.
 def commit(~A: Data, ~penc: A -> Bytes.Bytes, r: Runner<A>, +op: Model.Op<A>) -> IO(Ran(A)):
   Runner{j, +s, p, c, ib, fs} = r
-  commit.if(~A, ~penc, Model.counter.allowed(A, op, Q.next_id(A, Model.queue(A, s)), Model.W()), Runner{j, s, p, c, ib, fs}, op)
+  commit.if(~A, ~penc, Model.counter.allowed(A, op, Q.next_id(A, Model.queue(A, s)), Model.counter.limit()), Runner{j, s, p, c, ib, fs}, op)
 
 def enqueue.done(-A: Data, +id: Nat, y: Ran(A)) -> Runner<A> & Out(Nat):
   match y:

@@ -766,7 +766,7 @@ def counter.enqueued(+want: Nat, y: R.Runner<String> & R.Out(Nat)) -> IO(R.Runne
   match y:
     case (r, Done{i}):
       do IO<R.Runner<String>>:
-        same(Nat.show(i), Nat.show(want), "the last admitted enqueue answers its full u64 id")
+        same(Nat.show(i), Nat.show(want), "the last admitted enqueue answers its full id")
         return r
     case (r, Fail{e}):
       IO.die(R.Runner<String>, 1, "bad counter: the last available id was refused")
@@ -793,7 +793,7 @@ def counter.compacted(fits: Bool, z: R.Ran(String), +path: String, +before: U32)
         r : R.Runner<String> <- compacted(z)
         R.close(String, r)
         r1 : R.Runner<String> <- opened(path, 100n)
-        closed("next=18446744073709551615 pending=0 running=0 tries=0 fails=0 dead=0", "the maximum u64 counter compacts and reopens", view(r1))
+        closed("next=281474976710654 pending=0 running=0 tries=0 fails=0 dead=0", "the exhausted counter compacts and reopens", view(r1))
     case False{}:
       do IO<Unit>:
         r : R.Runner<String> <- counter.refused(Unit, z)
@@ -818,17 +818,17 @@ def counter.rejected(+path: String, +n: Nat, +fits: Bool) -> IO(Unit):
 
 def counter.boundary(+dir: String) -> IO(Unit):
   +path = dir ++ "/counter.journal"
-  +last = Nat.sub(Model.counter.limit(), 2n)
+  +last = Nat.sub(Model.counter.limit(), 1n)
   do IO<Unit>:
     r0 : R.Runner<String> <- opened(path, 100n)
     z0 : R.Ran(String) <- R.compact(~String, ~penc, counter.set(r0, last))
     r1 : R.Runner<String> <- compacted(z0)
     R.close(String, r1)
     r2 : R.Runner<String> <- opened(path, 100n)
-    y : R.Runner<String> & R.Out(Nat) <- R.enqueue(~String, ~penc, r2, Nat.sub(Model.counter.limit(), 1n), "last")
+    y : R.Runner<String> & R.Out(Nat) <- R.enqueue(~String, ~penc, r2, 1n+Model.counter.limit(), "last")
     r3 : R.Runner<String> <- counter.enqueued(last, y)
-    +want : String = hex(Model.step(~String, next(Model.new(String), last), Model.Enqueue{Nat.sub(Model.counter.limit(), 1n), "last"}))
-    r4 : R.Runner<String> <- held(state.hex(R.state(String, r3)), want, "the last enqueue leaves the full id and maximum u64 next counter")
+    +want : String = hex(Model.step(~String, next(Model.new(String), last), Model.Enqueue{1n+Model.counter.limit(), "last"}))
+    r4 : R.Runner<String> <- held(state.hex(R.state(String, r3)), want, "the last enqueue leaves the full id and exhausted next counter")
     R.close(String, r4)
     r5 : R.Runner<String> <- opened(path, 100n)
     r6 : R.Runner<String> <- held(state.hex(R.state(String, r5)), want, "the acknowledged id, payload, deadline, and counter survive replay")
@@ -837,8 +837,8 @@ def counter.boundary(+dir: String) -> IO(Unit):
     R.close(String, r7)
     r8 : R.Runner<String> <- opened(path, 100n)
     closed(want, "the acknowledged id, payload, deadline, and counter survive compact and reopen", state.hex(R.state(String, r8)))
-    counter.rejected(dir ++ "/counter-max.journal", Nat.sub(Model.counter.limit(), 1n), True{})
-    counter.rejected(dir ++ "/counter-over.journal", Model.counter.limit(), False{})
+    counter.rejected(dir ++ "/counter-max.journal", Model.counter.limit(), True{})
+    counter.rejected(dir ++ "/counter-over.journal", 1n+Model.counter.limit(), False{})
 
 def len.of(r: Bytes.Bytes & U32) -> U32:
   (b, n) = r

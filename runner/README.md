@@ -185,9 +185,9 @@ Retry metadata has exactly one entry for each pending or running ticket. Complet
 
 For t retry entries and n live tickets, retry validation costs O(t + n × t) comparisons in the worst case and O(n log(t + 1) + n × t + t) for a valid balanced map. It walks actual nodes and uses only traversal space, bounded by the longest heap, list, or map path. The existing record caps do not bound recovery time. `snapshot.tries` proves the full validation predicate for arbitrary accepted bytes. `snapshot.tries.lookup` establishes the ordered-map lookup hypothesis. `snapshot.tries.covered` supplies a successful lookup witness for every live ticket. `snapshot.tries.bump` proves that a budget update increments the stored failure count and retains its start. `tries.budget` states how those fields determine the remaining attempts and deadline.
 
-The pure queue uses unbounded `Nat` ids. Journal fields are u64le, so persisted ids and the next counter must fit in 0 through 2^64 − 1. The runner reserves that maximum counter as the exhausted state: the last allocatable id is 2^64 − 2. `enqueue`, including inbox asks, fails with `(75, "runner: ticket counter exhausted")` before appending when its resulting next counter would not fit. Other operations remain available at the maximum counter. Every commit and compaction also refuses an already unrepresentable next counter with the same error. Refusal leaves the state and journal unchanged. Freshness covers retained tickets, not ids of completed or purged tickets absent from the snapshot.
+The pure queue uses `Nat` ids. Journal fields stay u64le, but Bend 2.0.40 limits runtime Nat arithmetic to 2^48 − 1. The runner uses 2^48 − 2 (`281474976710654`) as its exhausted next counter, one below that ceiling. The last allocatable id is 2^48 − 3. `enqueue`, including inbox asks, fails with `(75, "runner: ticket counter exhausted")` before appending or incrementing at exhaustion. Other operations and compaction remain available at the exhausted counter. Every commit and compaction refuses a counter above it with the same error, without changing the state or journal. Freshness covers retained tickets, not ids of completed or purged tickets absent from the snapshot.
 
-Bend 2.0.40 stops with `bend: a Nat past the largest immediate 2^48-1` when the native and Bun boundary fixtures construct these u64-sized counters. The boundary regressions need wider runtime `Nat` values before this version can ship.
+Native and Bun regressions check the last allocatable id, the exhausted next counter, and the runtime ceiling without crossing the ceiling. They check exact ids, payloads, deadlines, next counters, replay, compaction, and refusal before writes. Other u64 journal fields keep their encoding.
 
 ## Laws
 
@@ -195,7 +195,7 @@ Bend 2.0.40 stops with `bend: a Nat past the largest immediate 2^48-1` when the 
 
 | law | claim |
 |---|---|
-| `counter_enqueue` | An enqueue admitted by the persistence check leaves the next counter's high word below its word modulus. The runtime supplies 2^32, so the high word fits in the snapshot's `U32` field. The proof generalizes the modulus to avoid expanding large constants in the checker. |
+| `counter_enqueue` | An admitted enqueue leaves its next counter at or below the persistence limit. The proof generalizes the limit to avoid expanding large constants in the checker. |
 | `replay_live` | When every record decodes to its op, replaying the records of any ops gives the state that applying them live gives. |
 | `replay_prefix` | The same for the first `k` ops: the committed prefix that recovery keeps after a crash. |
 | `replay_snapshot` | When every record decodes to itself, replaying a snapshot of `live(ops, s)` and then the records of `more` gives `live(more, live(ops, s))`, from any start state. |
