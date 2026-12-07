@@ -4,29 +4,6 @@ import ./number-proof.bend as Lex
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 
-type Role is Data:
-  Quote{}
-  Backslash{}
-  Control{}
-  Raw{}
-
-def role.of(q: Bool, b: Bool, ctl: Bool) -> Role:
-  match q b ctl:
-    case True{} _ _:
-      Quote{}
-    case False{} True{} _:
-      Backslash{}
-    case False{} False{} True{}:
-      Control{}
-    case False{} False{} False{}:
-      Raw{}
-
-def role(+c: U32) -> Role:
-  role.of(U32.is_eq(c, 34), U32.is_eq(c, 92), U32.is_lt(c, 32))
-
-def short(+c: U32) -> U32:
-  Bool.pick(U32, U32.is_eq(c, 9), 116, Bool.pick(U32, U32.is_eq(c, 10), 110, Bool.pick(U32, U32.is_eq(c, 13), 114, 117)))
-
 def emit.control.of(hex: Bool, code: U32, +c: U32, tail: List<&2, U32>) -> List<&2, U32>:
   match hex:
     case False{}:
@@ -35,22 +12,22 @@ def emit.control.of(hex: Bool, code: U32, +c: U32, tail: List<&2, U32>) -> List<
       92 <> 117 <> 48 <> 48 <> Json.w.hex(U32.shrn(c, 4n)) <> Json.w.hex(U32.and(c, 15)) <> tail
 
 def emit.control(+c: U32, tail: List<&2, U32>) -> List<&2, U32>:
-  +code = short(c)
+  +code = Json.escape.control.code(c)
   emit.control.of(U32.is_eq(code, 117), code, c, tail)
 
-def emit.of(r: Role, c: U32, tail: List<&2, U32>) -> List<&2, U32>:
+def emit.of(r: Json.Escape, c: U32, tail: List<&2, U32>) -> List<&2, U32>:
   match r:
-    case Quote{}:
+    case Json.Quote{}:
       92 <> 34 <> tail
-    case Backslash{}:
+    case Json.Backslash{}:
       92 <> 92 <> tail
-    case Control{}:
+    case Json.Control{}:
       emit.control(c, tail)
-    case Raw{}:
+    case Json.Raw{}:
       c <> tail
 
 def emit(+c: U32, tail: List<&2, U32>) -> List<&2, U32>:
-  emit.of(role(c), c, tail)
+  emit.of(Json.escape.role(c), c, tail)
 
 def quoted.body(xs: List<&2, U32>, tail: List<&2, U32>) -> List<&2, U32>:
   match xs:
@@ -93,15 +70,15 @@ def unescape(xs: List<&2, U32>) -> Atom:
       +d = Json.esc.simple(c)
       accept(U32.is_ne(d, 99), d, t)
 
-def atom.of(r: Role, c: U32, tail: List<&2, U32>) -> Atom:
+def atom.of(r: Json.Escape, c: U32, tail: List<&2, U32>) -> Atom:
   match r:
-    case Quote{}:
+    case Json.Quote{}:
       End{tail}
-    case Backslash{}:
+    case Json.Backslash{}:
       unescape(tail)
-    case Control{}:
+    case Json.Control{}:
       Invalid{}
-    case Raw{}:
+    case Json.Raw{}:
       More{c, tail}
 
 def atom(xs: List<&2, U32>) -> Atom:
@@ -109,7 +86,7 @@ def atom(xs: List<&2, U32>) -> Atom:
     case Nil{}:
       Invalid{}
     case +c <> t:
-      atom.of(role(c), c, t)
+      atom.of(Json.escape.role(c), c, t)
 
 def read.go(fuel: Nat, a: Atom) -> Lex.Read:
   match fuel a:
@@ -220,7 +197,7 @@ def control.roundtrip(+c: U32, +t: List<&2, U32>, h: {U32.is_lt(c, 32) == True{}
 def literal(+c: U32, +k: U32, e: {U32.is_eq(c, k) == True{} : Bool}) -> {k == c : U32}:
   Equal.sym(U32, c, k, Lemmas.u32_to_nat_inj(c, k, MNat.eq_of_is_eq(U32.to_nat(c), U32.to_nat(k), Equal.trans(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(k)), U32.is_eq(c, k), True{}, Equal.sym(Bool, U32.is_eq(c, k), Nat.is_eq(U32.to_nat(c), U32.to_nat(k)), Lemmas.u32_is_eq_nat(c, k)), e))))
 
-def atom.roundtrip.of(q: Bool, b: Bool, ctl: Bool, +c: U32, +t: List<&2, U32>, eq: {q == U32.is_eq(c, 34) : Bool}, eb: {b == U32.is_eq(c, 92) : Bool}, ec: {ctl == U32.is_lt(c, 32) : Bool}) -> {atom(emit.of(role.of(q, b, ctl), c, t)) == More{c, t} : Atom}:
+def atom.roundtrip.of(q: Bool, b: Bool, ctl: Bool, +c: U32, +t: List<&2, U32>, eq: {q == U32.is_eq(c, 34) : Bool}, eb: {b == U32.is_eq(c, 92) : Bool}, ec: {ctl == U32.is_lt(c, 32) : Bool}) -> {atom(emit.of(Json.escape.role.of(q, b, ctl), c, t)) == More{c, t} : Atom}:
   match q b ctl:
     case True{} _ _:
       %literal(c, 34, Equal.sym(Bool, True{}, U32.is_eq(c, 34), eq)) : {atom(92 <> 34 <> t) == More{_, t} : Atom}
@@ -231,9 +208,9 @@ def atom.roundtrip.of(q: Bool, b: Bool, ctl: Bool, +c: U32, +t: List<&2, U32>, e
     case False{} False{} True{}:
       control.roundtrip(c, t, Equal.sym(Bool, True{}, U32.is_lt(c, 32), ec))
     case False{} False{} False{}:
-      %eq : {atom.of(role.of(_, U32.is_eq(c, 92), U32.is_lt(c, 32)), c, t) == More{c, t} : Atom}
-      %eb : {atom.of(role.of(False{}, _, U32.is_lt(c, 32)), c, t) == More{c, t} : Atom}
-      %ec : {atom.of(role.of(False{}, False{}, _), c, t) == More{c, t} : Atom}
+      %eq : {atom.of(Json.escape.role.of(_, U32.is_eq(c, 92), U32.is_lt(c, 32)), c, t) == More{c, t} : Atom}
+      %eb : {atom.of(Json.escape.role.of(False{}, _, U32.is_lt(c, 32)), c, t) == More{c, t} : Atom}
+      %ec : {atom.of(Json.escape.role.of(False{}, False{}, _), c, t) == More{c, t} : Atom}
       {==}
 
 def atom.roundtrip(+c: U32, +t: List<&2, U32>) -> {atom(emit(c, t)) == More{c, t} : Atom}:
@@ -263,15 +240,15 @@ def min.control(hex: Bool, code: U32, c: U32, +t: List<&2, U32>) -> MNat.le(1n+l
     case False{}:
       MNat.le_add_left(1n+len(t), 1n)
 
-def min.emit(r: Role, +c: U32, +t: List<&2, U32>) -> MNat.le(1n+len(t), len(emit.of(r, c, t))):
+def min.emit(r: Json.Escape, +c: U32, +t: List<&2, U32>) -> MNat.le(1n+len(t), len(emit.of(r, c, t))):
   match r:
-    case Quote{}:
+    case Json.Quote{}:
       MNat.le_add_left(1n+len(t), 1n)
-    case Backslash{}:
+    case Json.Backslash{}:
       MNat.le_add_left(1n+len(t), 1n)
-    case Control{}:
-      min.control(U32.is_eq(short(c), 117), short(c), c, t)
-    case Raw{}:
+    case Json.Control{}:
+      min.control(U32.is_eq(Json.escape.control.code(c), 117), Json.escape.control.code(c), c, t)
+    case Json.Raw{}:
       MNat.le_refl(1n+len(t))
 
 def min.body(+xs: List<&2, U32>, +rest: List<&2, U32>) -> MNat.le(1n+len(xs), len(quoted.body(xs, rest))):
@@ -280,7 +257,7 @@ def min.body(+xs: List<&2, U32>, +rest: List<&2, U32>) -> MNat.le(1n+len(xs), le
       MNat.zero_le(len(rest))
     case +c <> +t:
       +out = quoted.body(t, rest)
-      MNat.le_trans(2n+len(t), 1n+len(out), len(emit(c, out)), min.body(t, rest), min.emit(role(c), c, out))
+      MNat.le_trans(2n+len(t), 1n+len(out), len(emit(c, out)), min.body(t, rest), min.emit(Json.escape.role(c), c, out))
 
 def fuel.exact(+n: Nat, +k: Nat, h: MNat.le(1n+n, k)) -> {Nat.add(n, 1n+Nat.sub(k, 1n+n)) == k : Nat}:
   %MNat.add_succ_sym(n, Nat.sub(k, 1n+n)) : {_ == k : Nat}

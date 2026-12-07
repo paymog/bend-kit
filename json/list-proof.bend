@@ -1,4 +1,5 @@
 import Base
+import ./json.bend as Json
 import ./number-proof.bend as Num
 import ./string-proof.bend as Text
 import ./structure-proof.bend as Tree
@@ -189,7 +190,7 @@ def min.string(+s: List<&2, U32>, +t: List<&2, U32>) -> MNat.le(Text.len(t), Tex
       +out = Text.quoted.body(rest, t)
       +n = Text.len(out)
       MNat.le_trans(Text.len(t), n, Text.len(Text.emit(c, out)), min.string(rest, t),
-        MNat.le_trans(n, 1n+n, Text.len(Text.emit(c, out)), MNat.le_add_left(n, 1n), Text.min.emit(Text.role(c), c, out)))
+        MNat.le_trans(n, 1n+n, Text.len(Text.emit(c, out)), MNat.le_add_left(n, 1n), Text.min.emit(Json.escape.role(c), c, out)))
 
 def min.token(t: Tree.Token, +xs: List<&2, U32>, ok: Token.valid(t, xs)) -> MNat.le(1n+Text.len(xs), Text.len(emit.token(t, xs))):
   match t:

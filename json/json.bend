@@ -1022,28 +1022,51 @@ def f64(v: Val) -> Maybe<&2, F64.F64>:
 # Encode
 # ------
 
-def w.ctl(ctl: Bool, +c: U32, o: W) -> W:
-  match ctl:
+type Escape is Data:
+  Quote{}
+  Backslash{}
+  Control{}
+  Raw{}
+
+def escape.role.of(q: Bool, b: Bool, ctl: Bool) -> Escape:
+  match q b ctl:
+    case True{} _ _:
+      Quote{}
+    case False{} True{} _:
+      Backslash{}
+    case False{} False{} True{}:
+      Control{}
+    case False{} False{} False{}:
+      Raw{}
+
+def escape.role(+c: U32) -> Escape:
+  escape.role.of(U32.is_eq(c, 34), U32.is_eq(c, 92), U32.is_lt(c, 32))
+
+def escape.control.code(+c: U32) -> U32:
+  Bool.pick(U32, U32.is_eq(c, 9), 116, Bool.pick(U32, U32.is_eq(c, 10), 110, Bool.pick(U32, U32.is_eq(c, 13), 114, 117)))
+
+def w.ctl(hex: Bool, code: U32, +c: U32, o: W) -> W:
+  match hex:
     case True{}:
       w.put(w.put(w.put(w.put(w.put(w.put(o, 92), 117), 48), 48), w.hex(U32.shrn(c, 4n))), w.hex((c .&. 15 : U32)))
     case False{}:
+      w.put(w.put(o, 92), code)
+
+def w.esc.of(r: Escape, +c: U32, o: W) -> W:
+  match r:
+    case Quote{}:
+      w.put(w.put(o, 92), 34)
+    case Backslash{}:
+      w.put(w.put(o, 92), 92)
+    case Control{}:
+      +code = escape.control.code(c)
+      w.ctl(U32.is_eq(code, 117), code, c, o)
+    case Raw{}:
       w.put(o, c)
 
 # §7: quote, backslash and control chars are escaped. Other bytes are already UTF-8.
 def w.esc.c(+c: U32, o: W) -> W:
-  match c:
-    case 34:
-      w.put(w.put(o, 92), 34)
-    case 92:
-      w.put(w.put(o, 92), 92)
-    case 10:
-      w.put(w.put(o, 92), 110)
-    case 13:
-      w.put(w.put(o, 92), 114)
-    case 9:
-      w.put(w.put(o, 92), 116)
-    case _:
-      w.ctl(U32.is_lt(c, 32), c, o)
+  w.esc.of(escape.role(c), c, o)
 
 def w.bytes.go(n: Nat, r: Array<U32> & U32, +i: U32, o: W) -> W:
   match n:
