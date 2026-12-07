@@ -8,6 +8,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 - `bytes` 0.3.3.4: expose a canonical packed-buffer check for callers that build `Bytes` directly, and prove the bounded string round trip and in-range read-after-write behavior.
+- `oauth2` 0.18.0.0: reject callbacks with no query state, and ignore fragments before looking for query parameters.
 - `process` 0.5.2.5: make JS `run` and `run.bounded` non-blocking across Bend fibers by driving the three-pipe pump, leader wait, and `WNOHANG` reap cooperatively via `io_park_on` over the shared `process_posix_spawn` helper (preserving child FD isolation on `run` and `run.bounded`).
 - `sqlite` 0.1.0.2: bound native C handle-table memory (`sqlite/effs/sqlite.c`) with an open-addressing hash map and backward-shift deletion (`O(live_handles)` memory, floor 64, strictly monotonic non-reused `u32` IDs).
 - `llm` proofs: prove different-buffer line refinement, arbitrary valid scan cursors, pending-CR normalization, event-drain refinement, fuel sufficiency, scanner-prefix extension, and future-feed frontier comparisons. Preserve canonical event histories and remaining-input reserves through drains. Universal nonempty chunk fusion remains unproved and is not declared as a law.

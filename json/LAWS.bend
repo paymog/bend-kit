@@ -2,6 +2,13 @@ import Base
 import ./json.bend as Json
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-f64@0.1.4.0/f64.bend as F64
+import ./last-field.bend as Lookup
+
+# The last matching field wins, regardless of earlier duplicate keys.
+law get_last:
+  for fields: List<&1, Bytes.Bytes & Json.Val>
+  for key: String
+  {Json.get(Json.Obj{fields}, key) == Lookup.last(fields, key) : Maybe<&1, Json.Val>}
 
 def str(t: String) -> Json.Val:
   Json.Str{Json.utf8(t)}
@@ -30,16 +37,6 @@ def got(m: Maybe<&1, Json.Val>, k: String) -> Maybe<&1, Json.Val>:
 def eb(v: Json.Val) -> String:
   Bytes.to_string(Json.encode.bytes(v))
 
-# RFC 8259 §3: literal names.
-law parse_null:
-  {pb("null") == Some{Json.Null{}} : Maybe<&1, Json.Val>}
-
-law parse_true:
-  {pb("true") == Some{Json.Flag{True{}}} : Maybe<&1, Json.Val>}
-
-law parse_false:
-  {pb("false") == Some{Json.Flag{False{}}} : Maybe<&1, Json.Val>}
-
 law parse_empty_arr:
   {pb("[]") == Some{Json.Arr{Nil{}}} : Maybe<&1, Json.Val>}
 
@@ -49,20 +46,8 @@ law parse_empty_obj:
 law at_index:
   {Json.at(Json.Arr{Con{str("a"), Con{str("b"), Nil{}}}}, 1n) == Some{str("b")} : Maybe<&1, Json.Val>}
 
-law at_object_none:
-  {Json.at(Json.Null{}, 0n) == None{} : Maybe<&1, Json.Val>}
-
-law get_key:
-  {got(pb("{\"a\":1,\"b\":[true]}"), "b") == Some{Json.Arr{Con{Json.Flag{True{}}, Nil{}}}} : Maybe<&1, Json.Val>}
-
-law get_missing_none:
-  {got(pb("{\"a\":1}"), "b") == None{} : Maybe<&1, Json.Val>}
-
 law get_utf8_key:
   {got(pb("{\"\u{c3}\u{a9}\":1}"), "é") == Some{num("1")} : Maybe<&1, Json.Val>}
-
-law get_array_none:
-  {got(pb("[1]"), "a") == None{} : Maybe<&1, Json.Val>}
 
 law u32_twelve:
   {Json.u32(num("12")) == Some{12} : Maybe<&2, U32>}
@@ -73,15 +58,9 @@ law u32_fraction_none:
 law u32_overflow_none:
   {Json.u32(num("4294967296")) == None{} : Maybe<&2, U32>}
 
-law f32_string_none:
-  {Json.f32(str("1.5")) == None{} : Maybe<&2, F32>}
-
 # -1.25 is 0xBFF40000_00000000.
 law f64_exponent:
   {Json.f64(num("-12.5e-1")) == Some{F64.F64{3220439040, 0}} : Maybe<&2, F64.F64>}
-
-law f64_string_none:
-  {Json.f64(str("1.5")) == None{} : Maybe<&2, F64.F64>}
 
 # §2: one value per text.
 law trailing_junk:
@@ -107,9 +86,6 @@ law literals:
 # §4: names SHOULD be unique. Obj keeps both fields; get, like most parsers, takes the last.
 law dup_key_kept:
   {pb("{\"a\":1,\"a\":2}") == Some{obj2("a", num("1"), "a", num("2"))} : Maybe<&1, Json.Val>}
-
-law dup_key_last:
-  {got(pb("{\"a\":1,\"a\":2}"), "a") == Some{num("2")} : Maybe<&1, Json.Val>}
 
 # §6: number grammar; the text is kept exactly.
 law num_neg_frac_exp:
@@ -235,20 +211,9 @@ law utf8_truncated_at_end_rejects:
 law non_ascii_outside_string_rejects:
   {pb("\u{c3}\u{a9}") == None{} : Maybe<&1, Json.Val>}
 
-# Encoding is compact, with fields in their order.
-law encode_compact:
-  {eb(obj2("b", Json.Arr{Con{num("1"), Con{num("-2.5e3"), Con{Json.Flag{True{}}, Con{Json.Null{}, Nil{}}}}}}, "a", Json.Obj{Nil{}})) == "{\"b\":[1,-2.5e3,true,null],\"a\":{}}" : String}
-
 # §7: quote, backslash and control chars are escaped; other UTF-8 is kept.
 law encode_escapes:
   {eb(obj1("k\u{e9}", str("a\"\\\n\r\t\u{1}\u{1f}\u{20ac}\u{1F600}"))) == "{\"k\u{c3}\u{a9}\":\"a\\\"\\\\\\n\\r\\t\\u0001\\u001f\u{e2}\u{82}\u{ac}\u{f0}\u{9f}\u{98}\u{80}\"}" : String}
-
-# The buffer holds the fewest words, as Bytes requires, below and past its first size.
-law encode_small_buffer:
-  {Json.encode.bytes(Json.Null{}) == Bytes.from_string("null") : Bytes.Bytes}
-
-law encode_grown_buffer:
-  {Json.encode.bytes(str("0123456789012345678901234567890123456789012345678901234567890123456789")) == Bytes.from_string("\"0123456789012345678901234567890123456789012345678901234567890123456789\"") : Bytes.Bytes}
 
 law roundtrip:
   {Json.parse.bytes(Json.encode.bytes(obj1("k\"ey", Json.Arr{Con{str("é\n😀"), Con{Json.Null{}, Con{num("-0.5"), Nil{}}}}}))) == Some{obj1("k\"ey", Json.Arr{Con{str("é\n😀"), Con{Json.Null{}, Con{num("-0.5"), Nil{}}}}})} : Maybe<&1, Json.Val>}

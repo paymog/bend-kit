@@ -17,16 +17,24 @@ type Err is Data:
   ErrReply{status: U32, body: String}
   ErrState{}
 
-def b64url.ch(+c: U32, t: String) -> String:
+def b64url.code(+c: U32) -> U32:
   match c:
     case 43:
-      SCon{Chr{45}, t}
+      45
     case 47:
-      SCon{Chr{95}, t}
-    case 61:
-      t
+      95
     case _:
-      SCon{Chr{c}, t}
+      c
+
+def b64url.push(pad: Bool, +c: U32, t: String) -> String:
+  match pad:
+    case True{}:
+      t
+    case False{}:
+      SCon{Chr{b64url.code(c)}, t}
+
+def b64url.ch(+c: U32, t: String) -> String:
+  b64url.push(U32.is_eq(c, 61), c, t)
 
 def b64url.go(s: String) -> String:
   match s:
@@ -164,25 +172,45 @@ def param.of(r: Map<&2, String> & String) -> String:
 def param(+m: Map<&2, String>, k: String) -> String:
   param.of(Map.get(String, "", m, k))
 
-def callback.pick(+err: String, desc: String, +got: String, +code: String, +state: String) -> Result<&1, &1, Err, String>:
-  Bool.pick(Result<&1, &1, Err, String>, Bool.not(String.eq(got, state)), Fail{ErrState{}},
-    Bool.pick(Result<&1, &1, Err, String>, Bool.not(String.is_empty(err)), Fail{ErrOAuth{0, err, desc}},
-      Bool.pick(Result<&1, &1, Err, String>, String.is_empty(code), Fail{ErrReply{0, "no code"}}, Done{code})))
+def state.value(r: Map<&2, String> & Maybe<&2, String>) -> Maybe<&2, String>:
+  (q, v) = r
+  v
+
+def state.param(q: Map<&2, String>) -> Maybe<&2, String>:
+  state.value(Map.pop(&2, String, q, "state"))
+
+def state.matches(got: Maybe<&2, String>, +expected: String) -> Bool:
+  match got:
+    case None{}:
+      False{}
+    case Some{s}:
+      String.eq(s, expected)
+
+def callback.pick(ok: Bool, +err: String, desc: String, +code: String) -> Result<&1, &1, Err, String>:
+  match ok:
+    case False{}:
+      Fail{ErrState{}}
+    case True{}:
+      Bool.pick(Result<&1, &1, Err, String>, Bool.not(String.is_empty(err)), Fail{ErrOAuth{0, err, desc}},
+        Bool.pick(Result<&1, &1, Err, String>, String.is_empty(code), Fail{ErrReply{0, "no code"}}, Done{code}))
 
 def callback.m(+state: String, m: Maybe<&2, Url.Url>) -> Result<&1, &1, Err, String>:
   match m:
     case None{}:
       Fail{ErrReply{0, "bad callback query"}}
     case Some{Url.Url{p, +q}}:
-      callback.pick(param(q, "error"), param(q, "error_description"), param(q, "state"), param(q, "code"), state)
+      callback.pick(state.matches(state.param(q), state), param(q, "error"), param(q, "error_description"), param(q, "code"))
 
-def callback.frag(+state: String, r: String & String) -> Result<&1, &1, Err, String>:
-  (q, f) = r
-  callback.m(state, Url.parse("/?" ++ q))
+def callback.query.part(q: String & String) -> Maybe<&2, Url.Url>:
+  (path, query) = q
+  Url.parse("/?" ++ query)
 
-def callback.q(+state: String, r: String & String) -> Result<&1, &1, Err, String>:
-  (p, rest) = r
-  callback.frag(state, Url.take_to(rest, 35))
+def callback.query.unfragmented(r: String & String) -> Maybe<&2, Url.Url>:
+  (url, fragment) = r
+  callback.query.part(Url.take_to(url, 63))
+
+def callback.query(url: String) -> Maybe<&2, Url.Url>:
+  callback.query.unfragmented(Url.take_to(url, 35))
 
 def callback(url: String, +state: String) -> Result<&1, &1, Err, String>:
-  callback.q(state, Url.take_to(url, 63))
+  callback.m(state, callback.query(url))
