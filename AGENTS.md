@@ -37,11 +37,35 @@ A native `bend` run can grow without bound. On 2026-09-24, three `bend` processe
 A law is a claim; a proof is a def with the same name. Each package has:
 
 - `LAWS.bend`: the claims, each `law name:`. The human owns this file. Change a law only when the user asks.
-- `PROOF.bend`: imports `LAWS.bend` and proves each law as `def Laws.name(...)`. Most laws here are concrete fixtures, so the proof is `{==}` (both sides compute to the same term).
+- `PROOF.bend`: imports `LAWS.bend` and proves each law as `def Laws.name(...)`. A law with no `for` line is a fixture: one concrete input, proved by `{==}` (both sides compute to the same term). A fixture is a unit test. It covers one state and proves nothing about the others.
 - `bend PROOF.bend --check-only` is the gate. It prints `ALL PROOFS CHECK` when every law holds. An open or false law prints `SOME PROOFS FAIL`.
 - A universal law over a comparator takes the comparator and its order facts as templates (`for ~cmp`, `for ~trans: ...`), so the proof can use each fact many times. The checker checks a template def once, against opaque arguments, so lemmas can be plain template defs. `collections/PROOF.bend` shows the patterns, such as `split` for a goal that branches on a comparison.
 - Take `Nat`, `List`, and `Bool` lemmas from `bend-mathlib@0.8.0.0` (`nat.bend`, `list.bend`, `bool.bend`), and `U32` and `Word` laws that need no `2^n` bound from its `u32.bend` (`u32_cmp_to_nat`, `u32_to_nat_inj`, `u32_sub_exact`, `u32_max_to_nat`). Put a lemma that mathlib lacks in `lemmas/lemmas.bend`.
 - `U32` arithmetic does not reduce by `{==}`: `(x + 0 : U32)` does not compute to `x`. State a claim about `U32` values over `U32.to_nat`, and use the bounded `u32_` laws in `lemmas/lemmas.bend`, such as `u32_add_nat`, `u32_inc_nat`, `u32_to_nat_lt`, and `u32_fits_nat`. Write `2^32` as `Lemmas.pow2(32n)`, and keep it folded (see `lemmas/README.md`). mathlib's `u32.bend` writes its bounds as `Nat.pow(2n, 32n)`, which the checker cannot use in place of `Lemmas.pow2(32n)`, so take a law with a bound from `lemmas`.
+
+### Headline laws, not fake proofs
+
+An agent asked to "prove the package correct" writes many small true laws, proves them, and stops. Each law checks, but together they cover almost none of the package's behavior, so they give false confidence. Call these fake proofs. In December 2026, 85% of the laws in this repo were fixtures.
+
+Bend's own verification shows the alternative. Three laws cover almost every behavior of the compiler: evaluation always halts, the checker never accepts a false theorem, and the compiler and interpreter always agree. Write laws like these: few, universal, and over the states a caller can reach.
+
+- Each package states one to three **headline laws** before any other law. A headline law has `for` lines over the package's real inputs (values, `Bytes`, `String`, lists, operation traces), and it calls the shipped functions. Prove the headline laws first.
+- Common headline shapes, with a law in this repo that has the shape:
+  - **Round trip.** `decode(encode(v)) == Some{v}` for every `v`, and `decode` rejects what `encode` never makes. `websocket` `roundtrip` and `prefix_need`.
+  - **Chunking.** A streaming parser gives the same result for every split of its input. `websocket` `feed_split`.
+  - **Two implementations agree.** A fast path equals the reference path for every input, as the regex DFA must equal the Pike VM. A proof over a list model also needs a law that the shipped `Bytes` code equals the model.
+  - **Model refinement.** A data structure agrees with a simple map or list model for every key and state. `collections` `omap_get_put_same`, `storage` `index_get`.
+  - **Trace invariant.** An invariant holds after every sequence of operations. `retry` `budget_trace_exact`, `crdt` `converge`.
+  - **Security.** A check never admits what it must refuse, for every input. `authz` `missing_never_grants`.
+- Do not write these laws. When the user asks you to clean up a package's laws, delete them or replace them with a headline law:
+  - A law about a constant, a version, an enum table, an errno, or exact output formatting.
+  - A law that quantifies the inputs that do not matter and fixes the ones that do. `for r: Rng; {Rand.below(0, r) == (0, r)}` quantifies the generator but fixes the bound at 0, the one case with a forced answer.
+  - A law that holds for free on failure. `{grows(s, inc(s, i)) == True{}}`, where `grows` returns `True` on `None`, passes for an `inc` that always fails. Say exactly when the failure happens: `None` only on overflow.
+  - A law that pins internal structure, such as a prefilter's literal list or a loop counter, so a correct optimization breaks it.
+  - A proof helper stated as a law. Keep lemmas in `PROOF.bend`, a proof file, or `lemmas`.
+  - A law over a ghost function or model that only a fixture links to shipped code. Prove the link.
+- Fixtures keep a narrow use: RFC and spec test vectors, and outputs that only a reference can check, such as hash values. Do not count them as proofs. Delete a fixture that a universal law covers.
+- A comment must not claim a property that no law proves, such as "for any worker count".
 
 ## Repo facts
 
