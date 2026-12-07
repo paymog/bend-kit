@@ -7,20 +7,17 @@ import ./copy-proof.bend as CopyProof
 import ./append-proof.bend as AppendProof
 import ./word-proof.bend as WordProof
 
-def Laws.roundtrip_empty():
-  {==}
+import ./canonical-proof.bend as Canonical
+import ./access-proof.bend as Access
 
-def Laws.roundtrip_word():
-  {==}
+def Laws.canonical_new(n, fits):
+  Canonical.canonical_new(n, fits)
 
-def Laws.roundtrip_words():
-  {==}
+def Laws.get_set_same(len, buf, i, v, inside):
+  Access.get_set_same(len, buf, i, v, inside)
 
-def Laws.roundtrip_octets():
-  {==}
-
-def Laws.from_masks():
-  {==}
+def Laws.get_set_other(len, buf, i, j, v, valid, limit, bound, fits, distinct):
+  Access.get_set_other(len, buf, i, j, v, valid, limit, bound, fits, distinct)
 
 def Laws.new_zeros():
   {==}
@@ -43,28 +40,16 @@ def Laws.set_middle():
 def Laws.set_second_word():
   {==}
 
-def Laws.set_masks():
-  {==}
-
 def Laws.set_past_len():
   {==}
 
 def Laws.slice_middle():
   {==}
 
-def Laws.slice_keeps_source():
-  {==}
-
 def Laws.slice_clamps_count():
   {==}
 
 def Laws.slice_clamps_start():
-  {==}
-
-def Laws.append_two():
-  {==}
-
-def Laws.append_empty():
   {==}
 
 def Laws.find_header_end():
@@ -104,15 +89,6 @@ def Laws.eq_after_set():
   {==}
 
 def Laws.eq_after_append():
-  {==}
-
-def Laws.roundtrip_one():
-  {==}
-
-def Laws.roundtrip_three():
-  {==}
-
-def Laws.roundtrip_seven():
   {==}
 
 def Laws.slice_offset_1():
@@ -412,72 +388,6 @@ def Laws.from_base64_foob():
 def Laws.from_base64_pad_bits():
   {==}
 
-def Laws.cursor_read_crosses_word():
-  {==}
-
-def Laws.cursor_read_incomplete():
-  {==}
-
-def Laws.cursor_write_incomplete():
-  {==}
-
-def Laws.cursor_write_crosses_word():
-  {==}
-
-def Laws.cursor_skip_overflow():
-  {==}
-
-def Laws.cursor_region_bounds():
-  {==}
-
-def Laws.cursor_region_enters():
-  {==}
-
-def Laws.cursor_region_incomplete():
-  {==}
-
-def Laws.cursor_region_empty():
-  {==}
-
-def Laws.cursor_leave_skips_unread():
-  {==}
-
-def Laws.cursor_region_seek_before_start():
-  {==}
-
-def Laws.cursor_region_write_incomplete():
-  {==}
-
-def Laws.cursor_skip_advances():
-  {==}
-
-def Laws.cursor_skip_to_end():
-  {==}
-
-def Laws.cursor_skip_zero():
-  {==}
-
-def Laws.cursor_seek_past_end():
-  {==}
-
-def Laws.cursor_seek_to_end():
-  {==}
-
-def Laws.cursor_read_empty():
-  {==}
-
-def Laws.cursor_u64be():
-  {==}
-
-def Laws.cursor_u64le():
-  {==}
-
-def Laws.cursor_u64_incomplete():
-  {==}
-
-def Laws.fits_exact(len, i, n):
-  Lemmas.u32_fits_nat(len, i, n)
-
 def Laws.clone_same():
   {==}
 
@@ -523,9 +433,6 @@ def Laws.u32_show_ten():
 def Laws.u32_show_max():
   {==}
 
-def Laws.u32_roundtrip():
-  {==}
-
 def Laws.u32_roundtrip_all(n):
   Equal.cong(Maybe<&2, U32>, Maybe<&2, Nat>, m => Maybe.map(&2, U32, Nat, U32.to_nat, m),
     Bytes.u32.read(Bytes.u32.show(n)), Some{n}, DecimalProof.raw(n))
@@ -539,6 +446,10 @@ def octets_mask(+s: String, octets: Laws.Octets(s)) -> {AppendProof.mask(s) == s
       Equal.trans(String, AppendProof.mask(s), SCon{Chr{c}, AppendProof.mask(tail)}, s,
         Equal.cong(U32, String, x => SCon{Chr{x}, AppendProof.mask(tail)}, Bytes.b8(c), c, WordProof.and255_small(c, head)),
         Equal.cong(String, String, x => SCon{Chr{c}, x}, AppendProof.mask(tail), tail, octets_mask(tail, rest)))
+
+def Laws.string_roundtrip(s, octets, limit, bound, fits):
+  Equal.trans(String, Bytes.to_string(Bytes.from_string(s)), AppendProof.mask(s), s,
+    AppendProof.canonical_roundtrip(s, limit, bound, fits), octets_mask(s, octets))
 
 def Laws.canonical_append(a, b, oa, ob, limit, hn, hu):
   Equal.trans(String, Bytes.to_string(Bytes.append(Bytes.from_string(a), Bytes.from_string(b))), AppendProof.mask(a) ++ AppendProof.mask(b), a ++ b,

@@ -2,3 +2,4 @@
 # Remove a line when the issue named on it lands.
 bend-kit-process@0.5.2.4  # #1394 re-pins planner after process 0.5.2.5 publishes.
 bend-kit-sqlite@0.1.0.1  # #1339 re-pin commands after sqlite 0.1.0.2 publishes.
+bend-kit-bytes@0.3.3.3  # #1470 re-pins direct users after bytes 0.3.3.4 publishes.

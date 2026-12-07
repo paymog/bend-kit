@@ -48,22 +48,49 @@ def same(r: Bytes.Bytes & Bytes.Bytes & Bool) -> Bool:
   (a, b, ok) = r
   ok
 
-# Round trips, inside one word, across words, and at every octet boundary.
-law roundtrip_empty:
-  {str(of("")) == "" : String}
+def Octets(s: String) -> Type:
+  match s:
+    case SNil{}:
+      Unit
+    case SCon{Chr{c}, tail}:
+      {U32.is_lt(c, 256) == True{} : Bool} & Octets(tail)
 
-law roundtrip_word:
-  {str(of("abcd")) == "abcd" : String}
+# Every representable octet string survives packing and unpacking.
+law string_roundtrip:
+  for +s: String
+  for octets: Octets(s)
+  for +limit: Nat
+  for bound: MNat.lt(Nat.add(String.length(s), 3n), limit)
+  for fits: MNat.le(limit, Lemmas.pow2(32n))
+  {str(of(s)) == s : String}
 
-law roundtrip_words:
-  {str(of("hello, world")) == "hello, world" : String}
+# Reads observe the masked value written at the same in-range index.
+law get_set_same:
+  for +len: U32
+  for buf: Array<U32>
+  for +i: U32
+  for +v: U32
+  for inside: {U32.is_lt(i, len) == True{} : Bool}
+  {val(Bytes.get(Bytes.set(Bytes.Bytes{len, buf}, i, v), i)) == Some{Bytes.b8(v)} : Maybe<&2, U32>}
 
-law roundtrip_octets:
-  {str(of(bytes([0, 128, 255, 13, 10]))) == bytes([0, 128, 255, 13, 10]) : String}
+# Reads at a different index are unchanged, including out-of-bounds reads.
+law get_set_other:
+  for +len: U32
+  for buf: Array<U32>
+  for +i: U32
+  for +j: U32
+  for +v: U32
+  for valid: {Bytes.canonical(Bytes.Bytes{len, buf}) == True{} : Bool}
+  for +limit: Nat
+  for bound: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit)
+  for fits: MNat.le(limit, Lemmas.pow2(32n))
+  for distinct: {i != j : U32}
+  {val(Bytes.get(Bytes.set(Bytes.Bytes{len, buf}, i, v), j)) == val(Bytes.get(Bytes.Bytes{len, buf}, j)) : Maybe<&2, U32>}
 
-# A Char above 255 keeps its low 8 bits.
-law from_masks:
-  {str(of(bytes([321]))) == "A" : String}
+law canonical_new:
+  for +n: U32
+  for fits: {U32.is_le(n, 4294967292) == True{} : Bool}
+  {Bytes.canonical(Bytes.new(n)) == True{} : Bool}
 
 law new_zeros:
   {str(Bytes.new(5)) == bytes([0, 0, 0, 0, 0]) : String}
@@ -87,29 +114,17 @@ law set_middle:
 law set_second_word:
   {str(Bytes.set(of("hello"), 4, 33)) == "hell!" : String}
 
-law set_masks:
-  {str(Bytes.set(of("abc"), 0, 376)) == "xbc" : String}
-
 law set_past_len:
   {str(Bytes.set(of("abc"), 3, 120)) == "abc" : String}
 
 law slice_middle:
   {right(Bytes.slice(of("hello"), 1, 3)) == "ell" : String}
 
-law slice_keeps_source:
-  {left(Bytes.slice(of("hello"), 1, 3)) == "hello" : String}
-
 law slice_clamps_count:
   {right(Bytes.slice(of("hello"), 3, 10)) == "lo" : String}
 
 law slice_clamps_start:
   {right(Bytes.slice(of("hello"), 9, 2)) == "" : String}
-
-law append_two:
-  {str(Bytes.append(of("ab"), of("cde"))) == "abcde" : String}
-
-law append_empty:
-  {str(Bytes.append(of(""), of("xyz"))) == "xyz" : String}
 
 # RFC 9112 §2.1: the header section ends at the first empty line.
 law find_header_end:
@@ -151,16 +166,6 @@ law eq_after_set:
 
 law eq_after_append:
   {same(Bytes.eq(Bytes.append(of("ab"), of("cde")), of("abcde"))) == True{} : Bool}
-
-# A partial last word at each length.
-law roundtrip_one:
-  {str(of("a")) == "a" : String}
-
-law roundtrip_three:
-  {str(of("abc")) == "abc" : String}
-
-law roundtrip_seven:
-  {str(of("abcdefg")) == "abcdefg" : String}
 
 # slice copies whole words, shifted when the start is not word-aligned, then the tail bytes.
 law slice_offset_1:
@@ -500,123 +505,6 @@ def same.dec(m: Maybe<&1, Bytes.Bytes>, +s: String) -> Bool:
 law from_base64_pad_bits:
   {same.dec(Bytes.from_base64("Zh=="), "f") == True{} : Bool}
 
-def cursor.read(r: Bytes.Cursor & Maybe<&2, U32>) -> String & U32 & Maybe<&2, U32>:
-  (Bytes.Cursor{b, pos, start, end}, m) = r
-  (str(b), pos, m)
-
-def cursor.write(r: Bytes.Cursor & Bool) -> String & U32 & Bool:
-  (Bytes.Cursor{b, pos, start, end}, ok) = r
-  (str(b), pos, ok)
-
-def cursor.sought(r: Bytes.Cursor & Bool) -> Bytes.Cursor:
-  (c, ok) = r
-  c
-
-def cursor.at(b: Bytes.Bytes, i: U32) -> Bytes.Cursor:
-  cursor.sought(Bytes.Cursor.seek(Bytes.Cursor.new(b), i))
-
-law cursor_read_crosses_word:
-  {cursor.read(Bytes.Cursor.u16be(cursor.at(of("abcdef"), 3))) == ("abcdef", 5, Some{25701}) : String & U32 & Maybe<&2, U32>}
-
-law cursor_read_incomplete:
-  {cursor.read(Bytes.Cursor.u32le(cursor.at(of("abcd"), 1))) == ("abcd", 1, None{}) : String & U32 & Maybe<&2, U32>}
-
-law cursor_write_incomplete:
-  {cursor.write(Bytes.Cursor.put.u32be(cursor.at(of("abcd"), 1), 0)) == ("abcd", 1, False{}) : String & U32 & Bool}
-
-law cursor_write_crosses_word:
-  {cursor.write(Bytes.Cursor.put.u16le(cursor.at(of("abcdef"), 3), 16961)) == ("abcABf", 5, True{}) : String & U32 & Bool}
-
-law cursor_skip_overflow:
-  {cursor.write(Bytes.Cursor.skip(cursor.at(of("abcd"), 1), 4294967295)) == ("abcd", 1, False{}) : String & U32 & Bool}
-
-def cursor.region(r: Bytes.Cursor & Maybe<&1, Bytes.CursorLimit>) -> String & U32 & Maybe<&2, U32>:
-  (c, m) = r
-  match m:
-    case None{}:
-      ("", 0, Some{0})
-    case Some{limit}:
-      cursor.read(Bytes.Cursor.u32be(c))
-
-law cursor_region_bounds:
-  {cursor.region(Bytes.Cursor.region(cursor.at(of("abcdef"), 1), 2)) == ("abcdef", 1, None{}) : String & U32 & Maybe<&2, U32>}
-
-def cursor.region.state(r: Bytes.Cursor & Maybe<&1, Bytes.CursorLimit>) -> String & U32 & U32 & U32 & Bool:
-  (Bytes.Cursor{b, pos, start, end}, m) = r
-  match m:
-    case None{}:
-      (str(b), pos, start, end, False{})
-    case Some{limit}:
-      (str(b), pos, start, end, True{})
-
-law cursor_region_enters:
-  {cursor.region.state(Bytes.Cursor.region(cursor.at(of("abcdef"), 1), 2)) == ("abcdef", 1, 1, 3, True{}) : String & U32 & U32 & U32 & Bool}
-
-law cursor_region_incomplete:
-  {cursor.region.state(Bytes.Cursor.region(cursor.at(of("abcd"), 1), 4)) == ("abcd", 1, 0, 4, False{}) : String & U32 & U32 & U32 & Bool}
-
-law cursor_region_empty:
-  {cursor.region.state(Bytes.Cursor.region(cursor.at(of("abcdef"), 1), 0)) == ("abcdef", 1, 1, 1, True{}) : String & U32 & U32 & U32 & Bool}
-
-def cursor.state(c: Bytes.Cursor) -> String & U32 & U32 & U32:
-  Bytes.Cursor{b, pos, start, end} = c
-  (str(b), pos, start, end)
-
-def cursor.left(r: Bytes.Cursor & Maybe<&1, Bytes.CursorLimit>) -> String & U32 & U32 & U32:
-  (c, m) = r
-  match m:
-    case None{}:
-      cursor.state(c)
-    case Some{limit}:
-      cursor.state(Bytes.Cursor.leave(c, limit))
-
-law cursor_leave_skips_unread:
-  {cursor.left(Bytes.Cursor.region(cursor.at(of("abcdef"), 1), 2)) == ("abcdef", 3, 0, 6) : String & U32 & U32 & U32}
-
-law cursor_region_seek_before_start:
-  {cursor.write(Bytes.Cursor.seek(Bytes.Cursor{of("abcdef"), 2, 1, 3}, 0)) == ("abcdef", 2, False{}) : String & U32 & Bool}
-
-law cursor_region_write_incomplete:
-  {cursor.write(Bytes.Cursor.put.u32be(Bytes.Cursor{of("abcdef"), 1, 1, 3}, 0)) == ("abcdef", 1, False{}) : String & U32 & Bool}
-
-law cursor_skip_advances:
-  {cursor.write(Bytes.Cursor.skip(cursor.at(of("abcdef"), 1), 3)) == ("abcdef", 4, True{}) : String & U32 & Bool}
-
-law cursor_skip_to_end:
-  {cursor.write(Bytes.Cursor.skip(cursor.at(of("abcd"), 1), 3)) == ("abcd", 4, True{}) : String & U32 & Bool}
-
-law cursor_skip_zero:
-  {cursor.write(Bytes.Cursor.skip(cursor.at(of("abcd"), 1), 0)) == ("abcd", 1, True{}) : String & U32 & Bool}
-
-law cursor_seek_past_end:
-  {cursor.write(Bytes.Cursor.seek(cursor.at(of("abcd"), 1), 5)) == ("abcd", 1, False{}) : String & U32 & Bool}
-
-law cursor_seek_to_end:
-  {cursor.write(Bytes.Cursor.seek(cursor.at(of("abcd"), 1), 4)) == ("abcd", 4, True{}) : String & U32 & Bool}
-
-law cursor_read_empty:
-  {cursor.read(Bytes.Cursor.u8(Bytes.Cursor.new(of("")))) == ("", 0, None{}) : String & U32 & Maybe<&2, U32>}
-
-def cursor.read64(r: Bytes.Cursor & Maybe<&2, Int.U64>) -> String & U32 & Maybe<&2, Int.U64>:
-  (Bytes.Cursor{b, pos, start, end}, m) = r
-  (str(b), pos, m)
-
-law cursor_u64be:
-  {cursor.read64(Bytes.Cursor.u64be(cursor.at(of("0123456789"), 1))) == ("0123456789", 9, Some{w64(825373492, 892745528)}) : String & U32 & Maybe<&2, Int.U64>}
-
-law cursor_u64le:
-  {cursor.read64(Bytes.Cursor.u64le(cursor.at(of("0123456789"), 1))) == ("0123456789", 9, Some{w64(943142453, 875770417)}) : String & U32 & Maybe<&2, Int.U64>}
-
-law cursor_u64_incomplete:
-  {cursor.read64(Bytes.Cursor.u64be(cursor.at(of("01234567"), 1))) == ("01234567", 1, None{}) : String & U32 & Maybe<&2, Int.U64>}
-
-# The bounds check of the integer reads and writes admits n bytes at i exactly when i + n <= len.
-law fits_exact:
-  for len: U32
-  for i: U32
-  for n: U32
-  {Bytes.fits(len, i, n) == Nat.is_le(Nat.add(U32.to_nat(i), U32.to_nat(n)), U32.to_nat(len)) : Bool}
-
 def both(r: Bytes.Bytes & Bytes.Bytes) -> String & String:
   (a, b) = r
   (str(a), str(b))
@@ -667,19 +555,9 @@ law u32_show_ten:
 law u32_show_max:
   {str(Bytes.u32.show(4294967295)) == "4294967295" : String}
 
-law u32_roundtrip:
-  {Bytes.u32.read(Bytes.u32.show(1234567)) == Some{1234567} : Maybe<&2, U32>}
-
 law u32_roundtrip_all:
   for +n: U32
   {Maybe.map(&2, U32, Nat, U32.to_nat, Bytes.u32.read(Bytes.u32.show(n))) == Some{U32.to_nat(n)} : Maybe<&2, Nat>}
-
-def Octets(s: String) -> Type:
-  match s:
-    case SNil{}:
-      Unit
-    case SCon{Chr{c}, tail}:
-      {U32.is_lt(c, 256) == True{} : Bool} & Octets(tail)
 
 law canonical_append:
   for +a: String

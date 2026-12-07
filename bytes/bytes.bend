@@ -37,6 +37,25 @@ def depth(+w: U32) -> Nat:
 def alloc(+n: U32) -> Array<U32>:
   Array.new(U32, depth(words(n)), 0)
 
+# Check the exact backing tree shape and the unused high bits of each leaf.
+# n counts live bytes from the start of this subtree.
+def canonical.go(d: Nat, a: Array<U32>, +n: U32) -> Bool:
+  match d a:
+    case 0n ALeaf{w}:
+      U32.is_eq(U32.shrn(w, U32.to_nat((U32.min(n, 4) * 8 : U32))), 0)
+    case 1n++p ANode{xs, ys}:
+      +half = U32.shln(4, p)
+      +lo = U32.min(n, half)
+      Bool.and(canonical.go(p, xs, lo), canonical.go(p, ys, (n - lo : U32)))
+    case _ _:
+      False{}
+
+# The buffer has the expected backing shape and all bytes past len are zero.
+# Lengths whose allocation word count overflows are not valid buffers.
+def canonical(b: Bytes) -> Bool:
+  Bytes{+len, buf} = b
+  Bool.and(U32.is_le(len, 4294967292), canonical.go(depth(words(len)), buf, len))
+
 # Unchecked byte read and write. Callers keep i below len.
 def peek.of(+sh: Nat, r: Array<U32> & U32) -> Array<U32> & U32:
   (a, w) = r
