@@ -105,7 +105,7 @@ Each package README has the import, one example, and the limits that change the 
 | [`stats`](stats) | `bend-kit-stats@0.1.8.1/stats.bend` | Mean, variance, standard deviation, quantiles, a histogram, and linear regression over `F64` lists, plus `U32` gcd, lcm, and integer square root. |
 | [`json`](json) | `bend-kit-json@0.7.3.2/json.bend` | JSON values as RFC 8259, over `Bytes`. |
 | [`csv`](csv) | `bend-kit-csv@0.3.0.3/csv.bend` | RFC 4180 records over `Bytes`. |
-| [`cbor`](cbor) | `bend-kit-cbor@0.3.0.3/cbor.bend` | RFC 8949 encode and decode over `Bytes`. |
+| [`cbor`](cbor) | `bend-kit-cbor@0.3.0.4/cbor.bend` | RFC 8949 encode and decode over `Bytes`. |
 | [`protobuf`](protobuf) | `bend-kit-protobuf@0.2.2.2/protobuf.bend` | Pure bounded proto3 messages over `Bytes`, with typed `protoc` code generation. |
 | [`migrate`](migrate) | `bend-kit-migrate@0.4.1.2/migrate.bend` | Versioned subscription records over `Bytes`: validated JSON decode, proved migrations that keep their billing meaning, and a proved encode/decode round trip. |
 | [`tar`](tar) | `bend-kit-tar@0.3.0.3/tar.bend` | POSIX ustar and PAX archives over `Bytes`. |

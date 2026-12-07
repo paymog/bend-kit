@@ -7,8 +7,8 @@ The kit is in alpha. A breaking change bumps the second number (`0.3.0.0` to `0.
 When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for that package.
 
 ## Unreleased
-- `bytes` 0.3.3.4: expose a canonical packed-buffer check for callers that build `Bytes` directly, and prove the bounded string round trip and in-range read-after-write behavior.
 - `oauth2` 0.18.0.0: reject callbacks with no query state, and ignore fragments before looking for query parameters.
+- `cbor` 0.3.0.4: prove that `encode` rejects exactly the values that violate the UTF-8, simple-code, or half-float restrictions, even when nested.
 - `process` 0.5.2.5: make JS `run` and `run.bounded` non-blocking across Bend fibers by driving the three-pipe pump, leader wait, and `WNOHANG` reap cooperatively via `io_park_on` over the shared `process_posix_spawn` helper (preserving child FD isolation on `run` and `run.bounded`).
 - `sqlite` 0.1.0.2: bound native C handle-table memory (`sqlite/effs/sqlite.c`) with an open-addressing hash map and backward-shift deletion (`O(live_handles)` memory, floor 64, strictly monotonic non-reused `u32` IDs).
 - `llm` proofs: prove different-buffer line refinement, arbitrary valid scan cursors, pending-CR normalization, event-drain refinement, fuel sufficiency, scanner-prefix extension, and future-feed frontier comparisons. Preserve canonical event histories and remaining-input reserves through drains. Universal nonempty chunk fusion remains unproved and is not declared as a law.
@@ -95,6 +95,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 - `zlib` 0.7.0.5: copy non-overlapping inflate matches by packed words, with a cached carry for unaligned sources. Keep byte copies for overlaps. The 4 MiB benchmark falls from 114.988250 ms to 110.409250 ms on Bend 2.0.40 in 21 interleaved runs.
 - `text` 0.2.2.5: split String lines with a direct LF pattern. The 10,000-line diff median falls from 5.859333 ms to 5.610250 ms on Bend 2.0.40. Line joining and diff reconstruction remain proved.
 - `llm` proofs: prove bounded observational composition of the actual SSE feed across arbitrary adjacent chunks and valid readers, including compaction, pending CR, and persistent IDs. Complete different-buffer field refinement and dispatch content also check. Interleaved-drain invariance is not claimed.
+- `bytes` 0.3.3.4: expose a canonical packed-buffer check for callers that build `Bytes` directly, and prove the bounded string round trip and in-range read-after-write behavior.
 - `bytes` proof: prove canonical append preserves arbitrary bounded octet strings, including aligned and unaligned destinations, growth, empty inputs, and exact-capacity buffers.
 - `stats` 0.1.8.1: prove Newton convergence and remove integer square root certification and its search fallback.
 - `runner` 0.22.0.5: use current sibling releases with matching types.
