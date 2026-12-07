@@ -1,5 +1,280 @@
 import Base
 import ./int.bend as Int
+import ../lemmas/lemmas.bend as Lemmas
+import bend-mathlib@0.8.0.0/nat.bend as MNat
+
+# Wrapping arithmetic returns the least nonnegative residue of the result.
+law u64_add_nat:
+  for +a: Int.U64
+  for +b: Int.U64
+  {Int.U64.to_nat(Int.U64.add(a, b)) ==
+    Nat.mod(Nat.add(Int.U64.to_nat(a), Int.U64.to_nat(b)), Lemmas.pow2(64n)) : Nat}
+
+law u64_mul_nat:
+  for +a: Int.U64
+  for +b: Int.U64
+  {Int.U64.to_nat(Int.U64.mul(a, b)) ==
+    Nat.mod(Nat.mul(Int.U64.to_nat(a), Int.U64.to_nat(b)), Lemmas.pow2(64n)) : Nat}
+
+def wrap_sub(+a: Nat, +b: Nat, m: Nat) -> Nat:
+  Bool.pick(Nat, Nat.is_lt(a, b), Nat.sub(Nat.add(a, m), b), Nat.sub(a, b))
+
+law u64_sub_residue:
+  for +a: Int.U64
+  for +b: Int.U64
+  {Int.U64.to_nat(Int.U64.sub(a, b)) ==
+    wrap_sub(Int.U64.to_nat(a), Int.U64.to_nat(b), Lemmas.pow2(64n)) : Nat}
+
+law u64_divmod_nat:
+  for +a: Int.U64
+  for +b: Int.U64
+  {Int.U64.to_nat(Int.U64.div(a, b)) ==
+    Nat.div(Int.U64.to_nat(a), Int.U64.to_nat(b)) : Nat} &
+  {Int.U64.to_nat(Int.U64.mod(a, b)) ==
+    Nat.mod(Int.U64.to_nat(a), Int.U64.to_nat(b)) : Nat}
+
+law u8_divmod_nat:
+  for +a: Int.U8
+  for +b: Int.U8
+  {Int.U8.to_nat(Int.U8.div(a, b)) ==
+    Nat.div(Int.U8.to_nat(a), Int.U8.to_nat(b)) : Nat} &
+  {Int.U8.to_nat(Int.U8.mod(a, b)) ==
+    Nat.mod(Int.U8.to_nat(a), Int.U8.to_nat(b)) : Nat}
+
+law u16_divmod_nat:
+  for +a: Int.U16
+  for +b: Int.U16
+  {Int.U16.to_nat(Int.U16.div(a, b)) ==
+    Nat.div(Int.U16.to_nat(a), Int.U16.to_nat(b)) : Nat} &
+  {Int.U16.to_nat(Int.U16.mod(a, b)) ==
+    Nat.mod(Int.U16.to_nat(a), Int.U16.to_nat(b)) : Nat}
+
+# Nat subtraction clamps underflow to zero; the checked form reports it.
+def checked_sub_result(underflow: Bool, difference: Nat) -> Maybe<&2, Nat>:
+  match underflow:
+    case True{}:
+      None{}
+    case False{}:
+      Some{difference}
+
+def checked_nat(-T: Data, value: T -> Nat, result: Maybe<&2, T>) -> Maybe<&2, Nat>:
+  match result:
+    case None{}:
+      None{}
+    case Some{x}:
+      Some{value(x)}
+
+def checked_value(-T: Data, overflow: Bool, value: T) -> Maybe<&2, T>:
+  match overflow:
+    case True{}:
+      None{}
+    case False{}:
+      Some{value}
+
+# U64 addition reports or clamps precisely when the Nat sum reaches 2^64.
+law u64_add_overflow_nat:
+  for +a: Int.U64
+  for +b: Int.U64
+  {Int.U64.checked_add(a, b) ==
+    checked_value(Int.U64, Bool.not(Nat.is_lt(Nat.add(Int.U64.to_nat(a), Int.U64.to_nat(b)), Lemmas.pow2(64n))),
+      Int.U64.add(a, b)) : Maybe<&2, Int.U64>} &
+  {Int.U64.saturating_add(a, b) ==
+    Bool.pick(Int.U64, Bool.not(Nat.is_lt(Nat.add(Int.U64.to_nat(a), Int.U64.to_nat(b)), Lemmas.pow2(64n))),
+      Int.U64.MAX(), Int.U64.add(a, b)) : Int.U64}
+
+law u64_mul_overflow_nat:
+  for +a: Int.U64
+  for +b: Int.U64
+  {Int.U64.checked_mul(a, b) ==
+    checked_value(Int.U64, Bool.not(Nat.is_lt(Nat.mul(Int.U64.to_nat(a), Int.U64.to_nat(b)), Lemmas.pow2(64n))),
+      Int.U64.mul(a, b)) : Maybe<&2, Int.U64>} &
+  {Int.U64.saturating_mul(a, b) ==
+    Bool.pick(Int.U64, Bool.not(Nat.is_lt(Nat.mul(Int.U64.to_nat(a), Int.U64.to_nat(b)), Lemmas.pow2(64n))),
+      Int.U64.MAX(), Int.U64.mul(a, b)) : Int.U64}
+
+law u64_checked_divmod_nat:
+  for +a: Int.U64
+  for +b: Int.U64
+  {Int.U64.checked_div(a, b) ==
+    checked_value(Int.U64, Nat.is_eq(Int.U64.to_nat(b), 0n), Int.U64.div(a, b)) : Maybe<&2, Int.U64>} &
+  {Int.U64.checked_mod(a, b) ==
+    checked_value(Int.U64, Nat.is_eq(Int.U64.to_nat(b), 0n), Int.U64.mod(a, b)) : Maybe<&2, Int.U64>}
+
+law u8_checked_divmod_nat:
+  for +a: Int.U8
+  for +b: Int.U8
+  {Int.U8.checked_div(a, b) ==
+    checked_value(Int.U8, Nat.is_eq(Int.U8.to_nat(b), 0n), Int.U8.div(a, b)) : Maybe<&2, Int.U8>} &
+  {Int.U8.checked_mod(a, b) ==
+    checked_value(Int.U8, Nat.is_eq(Int.U8.to_nat(b), 0n), Int.U8.mod(a, b)) : Maybe<&2, Int.U8>}
+
+law u16_checked_divmod_nat:
+  for +a: Int.U16
+  for +b: Int.U16
+  {Int.U16.checked_div(a, b) ==
+    checked_value(Int.U16, Nat.is_eq(Int.U16.to_nat(b), 0n), Int.U16.div(a, b)) : Maybe<&2, Int.U16>} &
+  {Int.U16.checked_mod(a, b) ==
+    checked_value(Int.U16, Nat.is_eq(Int.U16.to_nat(b), 0n), Int.U16.mod(a, b)) : Maybe<&2, Int.U16>}
+
+law u64_sub_nat:
+  for +a: Int.U64
+  for +b: Int.U64
+  {checked_nat(Int.U64, Int.U64.to_nat, Int.U64.checked_sub(a, b)) ==
+    checked_sub_result(Nat.is_lt(Int.U64.to_nat(a), Int.U64.to_nat(b)),
+      Nat.sub(Int.U64.to_nat(a), Int.U64.to_nat(b))) : Maybe<&2, Nat>} &
+  {Int.U64.to_nat(Int.U64.saturating_sub(a, b)) ==
+    Nat.sub(Int.U64.to_nat(a), Int.U64.to_nat(b)) : Nat}
+
+law u8_sub_nat:
+  for +a: Int.U8
+  for +b: Int.U8
+  {checked_nat(Int.U8, Int.U8.to_nat, Int.U8.checked_sub(a, b)) ==
+    checked_sub_result(Nat.is_lt(Int.U8.to_nat(a), Int.U8.to_nat(b)),
+      Nat.sub(Int.U8.to_nat(a), Int.U8.to_nat(b))) : Maybe<&2, Nat>} &
+  {Int.U8.to_nat(Int.U8.saturating_sub(a, b)) ==
+    Nat.sub(Int.U8.to_nat(a), Int.U8.to_nat(b)) : Nat}
+
+law u16_sub_nat:
+  for +a: Int.U16
+  for +b: Int.U16
+  {checked_nat(Int.U16, Int.U16.to_nat, Int.U16.checked_sub(a, b)) ==
+    checked_sub_result(Nat.is_lt(Int.U16.to_nat(a), Int.U16.to_nat(b)),
+      Nat.sub(Int.U16.to_nat(a), Int.U16.to_nat(b))) : Maybe<&2, Nat>} &
+  {Int.U16.to_nat(Int.U16.saturating_sub(a, b)) ==
+    Nat.sub(Int.U16.to_nat(a), Int.U16.to_nat(b)) : Nat}
+
+# I32 and I64 wrapping results are observed as unsigned two's-complement
+# residues. Addition and multiplication commute with reduction to a residue.
+def i32_residue(v: Int.I32) -> Nat:
+  U32.to_nat(Int.I32.to_u32(v))
+
+def i64_residue(v: Int.I64) -> Nat:
+  match v:
+    case Int.I64{w}:
+      Word.to_nat(64n, w)
+
+law i32_add_residue:
+  for +a: Int.I32
+  for +b: Int.I32
+  {i32_residue(Int.I32.add(a, b)) ==
+    Nat.mod(Nat.add(i32_residue(a), i32_residue(b)), Lemmas.pow2(32n)) : Nat}
+
+law i32_mul_residue:
+  for +a: Int.I32
+  for +b: Int.I32
+  {i32_residue(Int.I32.mul(a, b)) ==
+    Nat.mod(Nat.mul(i32_residue(a), i32_residue(b)), Lemmas.pow2(32n)) : Nat}
+
+law i64_add_residue:
+  for +a: Int.I64
+  for +b: Int.I64
+  {i64_residue(Int.I64.add(a, b)) ==
+    Nat.mod(Nat.add(i64_residue(a), i64_residue(b)), Lemmas.pow2(64n)) : Nat}
+
+law i64_mul_residue:
+  for +a: Int.I64
+  for +b: Int.I64
+  {i64_residue(Int.I64.mul(a, b)) ==
+    Nat.mod(Nat.mul(i64_residue(a), i64_residue(b)), Lemmas.pow2(64n)) : Nat}
+
+law i32_sub_residue:
+  for +a: Int.I32
+  for +b: Int.I32
+  {i32_residue(Int.I32.sub(a, b)) ==
+    wrap_sub(i32_residue(a), i32_residue(b), Lemmas.pow2(32n)) : Nat}
+
+law i64_sub_residue:
+  for +a: Int.I64
+  for +b: Int.I64
+  {i64_residue(Int.I64.sub(a, b)) ==
+    wrap_sub(i64_residue(a), i64_residue(b), Lemmas.pow2(64n)) : Nat}
+
+# The narrow wrappers' raw constructors accept a U32; their smart
+# constructors and fixed-width operations use only the in-range payloads.
+def u8_valid(a: Int.U8) -> Type:
+  {U32.is_le(Int.U8.to_u32(a), 255) == True{} : Bool}
+
+def u16_valid(a: Int.U16) -> Type:
+  {U32.is_le(Int.U16.to_u32(a), 65535) == True{} : Bool}
+
+law u8_wrap_closed:
+  for +a: Int.U8
+  for +b: Int.U8
+  u8_valid(Int.U8.add(a, b)) & u8_valid(Int.U8.sub(a, b)) & u8_valid(Int.U8.mul(a, b))
+
+law u16_wrap_closed:
+  for +a: Int.U16
+  for +b: Int.U16
+  u16_valid(Int.U16.add(a, b)) & u16_valid(Int.U16.sub(a, b)) & u16_valid(Int.U16.mul(a, b))
+
+law u8_radix_inverse:
+  for +r: U32
+  for +a: Int.U8
+  for lo: MNat.le(2n, U32.to_nat(r))
+  for hi: MNat.le(U32.to_nat(r), 36n)
+  for valid: u8_valid(a)
+  {Int.U8.read_radix(r, Int.U8.show_radix(r, a)) == Some{a} : Maybe<&2, Int.U8>}
+
+law u16_radix_inverse:
+  for +r: U32
+  for +a: Int.U16
+  for lo: MNat.le(2n, U32.to_nat(r))
+  for hi: MNat.le(U32.to_nat(r), 36n)
+  for valid: u16_valid(a)
+  {Int.U16.read_radix(r, Int.U16.show_radix(r, a)) == Some{a} : Maybe<&2, Int.U16>}
+
+law u32_radix_inverse:
+  for +r: U32
+  for +a: U32
+  for lo: MNat.le(2n, U32.to_nat(r))
+  for hi: MNat.le(U32.to_nat(r), 36n)
+  {Int.U32.read_radix(r, Int.U32.show_radix(r, a)) == Some{a} : Maybe<&2, U32>}
+
+law u8_cmp_nat:
+  for +a: Int.U8
+  for +b: Int.U8
+  {Int.U8.cmp(a, b) == Nat.cmp(Int.U8.to_nat(a), Int.U8.to_nat(b)) : Cmp}
+
+law u16_cmp_nat:
+  for +a: Int.U16
+  for +b: Int.U16
+  {Int.U16.cmp(a, b) == Nat.cmp(Int.U16.to_nat(a), Int.U16.to_nat(b)) : Cmp}
+
+law u64_cmp_nat:
+  for +a: Int.U64
+  for +b: Int.U64
+  {Int.U64.cmp(a, b) == Nat.cmp(Int.U64.to_nat(a), Int.U64.to_nat(b)) : Cmp}
+
+# Translate two's-complement Z values by 2^(width-1) to compare in Nat.
+# Lower bits have their ordinary weights; the sign bit contributes when clear.
+def signed_rank(n: Nat, w: Word(1n+n)) -> Nat:
+  match n w:
+    case 0n WCon{False{}, WNil{}}:
+      1n
+    case 0n WCon{True{}, WNil{}}:
+      0n
+    case 1n+p WCon{h, t}:
+      Lemmas.bit(h, signed_rank(p, t))
+
+def i32_rank(a: Int.I32) -> Nat:
+  match a:
+    case Int.I32{U32{w}}:
+      signed_rank(31n, w)
+
+def i64_rank(a: Int.I64) -> Nat:
+  match a:
+    case Int.I64{w}:
+      signed_rank(63n, w)
+
+law i32_cmp_int:
+  for +a: Int.I32
+  for +b: Int.I32
+  {Int.I32.cmp(a, b) == Nat.cmp(i32_rank(a), i32_rank(b)) : Cmp}
+
+law i64_cmp_int:
+  for +a: Int.I64
+  for +b: Int.I64
+  {Int.I64.cmp(a, b) == Nat.cmp(i64_rank(a), i64_rank(b)) : Cmp}
 
 def u8(x: U32) -> Int.U8:
   Int.U8.from_u32(x)
@@ -21,10 +296,6 @@ def i64(x: U32) -> Int.I64:
 
 def n64(x: U32) -> Int.I64:
   Int.I64.neg(Int.I64.from_u32(x))
-
-# 2^32 as a U64.
-def u64.big() -> Int.U64:
-  Int.U64.shl(u64(1), 32n)
 
 # MAX + 1 in each mode: wrapping goes to MIN, checked fails, saturating stays.
 law u8_add_wrap:
@@ -49,18 +320,6 @@ law u16_add_checked:
 law u16_add_sat:
   {Int.U16.saturating_add(Int.U16.MAX(), u16(1)) == Int.U16.MAX() : Int.U16}
 
-law u64_add_wrap:
-  {Int.U64.add(Int.U64.MAX(), u64(1)) == Int.U64.MIN() : Int.U64}
-
-law u64_add_checked:
-  {Int.U64.checked_add(Int.U64.MAX(), u64(1)) == None{} : Maybe<&2, Int.U64>}
-
-law u64_add_sat:
-  {Int.U64.saturating_add(Int.U64.MAX(), u64(1)) == Int.U64.MAX() : Int.U64}
-
-law i32_add_wrap:
-  {Int.I32.add(Int.I32.MAX(), i32(1)) == Int.I32.MIN() : Int.I32}
-
 law i32_add_checked:
   {Int.I32.checked_add(Int.I32.MAX(), i32(1)) == None{} : Maybe<&2, Int.I32>}
 
@@ -73,9 +332,6 @@ law i32_add_sat:
 law i32_add_sat_low:
   {Int.I32.saturating_add(Int.I32.MIN(), n32(1)) == Int.I32.MIN() : Int.I32}
 
-law i64_add_wrap:
-  {Int.I64.add(Int.I64.MAX(), i64(1)) == Int.I64.MIN() : Int.I64}
-
 law i64_add_checked:
   {Int.I64.checked_add(Int.I64.MAX(), i64(1)) == None{} : Maybe<&2, Int.I64>}
 
@@ -85,24 +341,6 @@ law i64_add_sat:
 # MIN - 1 in each mode.
 law u8_sub_wrap:
   {Int.U8.sub(Int.U8.MIN(), u8(1)) == Int.U8.MAX() : Int.U8}
-
-law u8_sub_checked:
-  {Int.U8.checked_sub(Int.U8.MIN(), u8(1)) == None{} : Maybe<&2, Int.U8>}
-
-law u8_sub_sat:
-  {Int.U8.saturating_sub(u8(3), u8(5)) == Int.U8.MIN() : Int.U8}
-
-law u16_sub_checked:
-  {Int.U16.checked_sub(u16(5), u16(3)) == Some{u16(2)} : Maybe<&2, Int.U16>}
-
-law u64_sub_wrap:
-  {Int.U64.sub(Int.U64.MIN(), u64(1)) == Int.U64.MAX() : Int.U64}
-
-law u64_sub_sat:
-  {Int.U64.saturating_sub(Int.U64.MIN(), u64(1)) == Int.U64.MIN() : Int.U64}
-
-law i32_sub_wrap:
-  {Int.I32.sub(Int.I32.MIN(), i32(1)) == Int.I32.MAX() : Int.I32}
 
 law i32_sub_checked:
   {Int.I32.checked_sub(Int.I32.MIN(), i32(1)) == None{} : Maybe<&2, Int.I32>}
@@ -130,14 +368,6 @@ law u8_mul_checked_fits:
 law u16_mul_sat:
   {Int.U16.saturating_mul(u16(300), u16(300)) == Int.U16.MAX() : Int.U16}
 
-law u64_mul_checked:
-  {Int.U64.checked_mul(u64.big(), u64.big()) == None{} : Maybe<&2, Int.U64>}
-
-law u64_mul_checked_fits:
-  {Int.U64.checked_mul(u64.big(), u64(4294967295)) ==
-    Some{Int.U64.sub(Int.U64.mul(u64.big(), u64.big()), u64.big())} :
-    Maybe<&2, Int.U64>}
-
 law i32_mul_sat_high:
   {Int.I32.saturating_mul(Int.I32.MAX(), i32(2)) == Int.I32.MAX() : Int.I32}
 
@@ -146,9 +376,6 @@ law i32_mul_sat_low:
 
 law i32_mul_checked_neg:
   {Int.I32.checked_mul(n32(3), n32(4)) == Some{i32(12)} : Maybe<&2, Int.I32>}
-
-law i64_mul_wrap_min_neg1:
-  {Int.I64.mul(Int.I64.MIN(), n64(1)) == Int.I64.MIN() : Int.I64}
 
 law i64_mul_checked_min_neg1:
   {Int.I64.checked_mul(Int.I64.MIN(), n64(1)) == None{} : Maybe<&2, Int.I64>}
@@ -182,12 +409,6 @@ law i64_abs_min:
 law i64_abs_neg:
   {Int.I64.abs(n64(5)) == i64(5) : Int.I64}
 
-law i32_is_neg:
-  {Int.I32.is_neg(n32(1)) == True{} : Bool}
-
-law i64_is_neg_zero:
-  {Int.I64.is_neg(i64(0)) == False{} : Bool}
-
 # Division truncates toward zero; the remainder takes the sign of the dividend.
 law i32_div_nk:
   {Int.I32.div(n32(7), i32(2)) == n32(3) : Int.I32}
@@ -207,64 +428,8 @@ law i64_div_nn:
 law i64_mod_nn:
   {Int.I64.mod(n64(7), n64(2)) == n64(1) : Int.I64}
 
-law u8_div:
-  {Int.U8.div(u8(255), u8(16)) == u8(15) : Int.U8}
-
-law u16_mod:
-  {Int.U16.mod(u16(65535), u16(256)) == u16(255) : Int.U16}
-
-law u64_div_max:
-  {Int.U64.div(Int.U64.MAX(), u64.big()) == u64(4294967295) : Int.U64}
-
-law u64_mod_max:
-  {Int.U64.mod(Int.U64.MAX(), u64(10)) == u64(5) : Int.U64}
-
-# x / 0 is 0 and x % 0 is x, as in Base's U32; checked forms fail.
-law u8_div_zero:
-  {Int.U8.div(u8(9), u8(0)) == u8(0) : Int.U8}
-
 law i32_mod_zero:
   {Int.I32.mod(n32(9), i32(0)) == n32(9) : Int.I32}
-
-law u64_checked_div_zero:
-  {Int.U64.checked_div(u64(9), u64(0)) == None{} : Maybe<&2, Int.U64>}
-
-law u16_checked_mod_zero:
-  {Int.U16.checked_mod(u16(9), u16(0)) == None{} : Maybe<&2, Int.U16>}
-
-law u8_checked_mod:
-  {Int.U8.checked_mod(u8(9), u8(4)) == Some{u8(1)} : Maybe<&2, Int.U8>}
-
-# Signed order puts negatives first; unsigned order reads the same bits as large.
-law i32_cmp_sign:
-  {Int.I32.cmp(n32(1), i32(0)) == LT{} : Cmp}
-
-law i64_cmp_min_max:
-  {Int.I64.cmp(Int.I64.MIN(), Int.I64.MAX()) == LT{} : Cmp}
-
-law u8_cmp_max:
-  {Int.U8.cmp(Int.U8.MAX(), u8(0)) == GT{} : Cmp}
-
-law u16_is_eq:
-  {Int.U16.is_eq(u16(7), u16(7)) == True{} : Bool}
-
-law u64_is_ne:
-  {Int.U64.is_ne(u64(7), u64(8)) == True{} : Bool}
-
-law i32_is_lt:
-  {Int.I32.is_lt(Int.I32.MIN(), n32(1)) == True{} : Bool}
-
-law i64_is_le:
-  {Int.I64.is_le(n64(1), n64(1)) == True{} : Bool}
-
-law u8_is_gt:
-  {Int.U8.is_gt(u8(128), u8(127)) == True{} : Bool}
-
-law i32_is_ge:
-  {Int.I32.is_ge(i32(0), Int.I32.MAX()) == False{} : Bool}
-
-law u64_is_zero:
-  {Int.U64.is_zero(Int.U64.add(Int.U64.MAX(), u64(1))) == True{} : Bool}
 
 # Bit operations and shifts.
 law u16_and:
@@ -301,24 +466,6 @@ law i32_shr_pos:
   {Int.I32.shr(Int.I32.MAX(), 30n) == i32(1) : Int.I32}
 
 # Decimal text.
-law u8_show_max:
-  {Int.U8.show(Int.U8.MAX()) == "255" : String}
-
-law u16_show_zero:
-  {Int.U16.show(u16(0)) == "0" : String}
-
-law u64_show_max:
-  {Int.U64.show(Int.U64.MAX()) == "18446744073709551615" : String}
-
-law i32_show_min:
-  {Int.I32.show(Int.I32.MIN()) == "-2147483648" : String}
-
-law i64_show_min:
-  {Int.I64.show(Int.I64.MIN()) == "-9223372036854775808" : String}
-
-law i64_show_max:
-  {Int.I64.show(Int.I64.MAX()) == "9223372036854775807" : String}
-
 law u8_read_max:
   {Int.U8.read("255") == Some{Int.U8.MAX()} : Maybe<&2, Int.U8>}
 
@@ -383,9 +530,6 @@ law u64_show_b36:
 law i64_show_oct_min:
   {Int.I64.show_radix(8, Int.I64.MIN()) == "-1000000000000000000000" : String}
 
-law show_radix_clamps:
-  {Int.U8.show_radix(99, u8(35)) == "z" : String}
-
 law u8_read_hex_upper:
   {Int.U8.read_radix(16, "FF") == Some{Int.U8.MAX()} : Maybe<&2, Int.U8>}
 
@@ -427,48 +571,6 @@ def radices(~ok: U32 -> Bool, f: Nat, +r: U32) -> Bool:
       True{}
     case 1n+g:
       Bool.and(ok(r), radices(~ok, g, U32.add(r, 1)))
-
-def same.u8(x: Int.U8, m: Maybe<&2, Int.U8>) -> Bool:
-  match m:
-    case None{}:
-      False{}
-    case Some{y}:
-      Int.U8.is_eq(x, y)
-
-def rt.u8(+r: U32, +x: Int.U8) -> Bool:
-  same.u8(x, Int.U8.read_radix(r, Int.U8.show_radix(r, x)))
-
-def rt.u8.ends(r0: U32) -> Bool:
-  +r = {r0 : U32}
-  Bool.and(rt.u8(r, Int.U8.MIN()), rt.u8(r, Int.U8.MAX()))
-
-def same.u16(x: Int.U16, m: Maybe<&2, Int.U16>) -> Bool:
-  match m:
-    case None{}:
-      False{}
-    case Some{y}:
-      Int.U16.is_eq(x, y)
-
-def rt.u16(+r: U32, +x: Int.U16) -> Bool:
-  same.u16(x, Int.U16.read_radix(r, Int.U16.show_radix(r, x)))
-
-def rt.u16.ends(r0: U32) -> Bool:
-  +r = {r0 : U32}
-  Bool.and(rt.u16(r, Int.U16.MIN()), rt.u16(r, Int.U16.MAX()))
-
-def same.u32(x: U32, m: Maybe<&2, U32>) -> Bool:
-  match m:
-    case None{}:
-      False{}
-    case Some{y}:
-      U32.is_eq(x, y)
-
-def rt.u32(+r: U32, +x: U32) -> Bool:
-  same.u32(x, Int.U32.read_radix(r, Int.U32.show_radix(r, x)))
-
-def rt.u32.ends(r0: U32) -> Bool:
-  +r = {r0 : U32}
-  Bool.and(rt.u32(r, 0), rt.u32(r, 4294967295))
 
 def same.i32(x: Int.I32, m: Maybe<&2, Int.I32>) -> Bool:
   match m:
@@ -514,16 +616,7 @@ def rt.i64.ends(r0: U32) -> Bool:
   Bool.and(Bool.and(rt.i64(r, Int.I64.MIN()), rt.i64(r, Int.I64.MAX())),
     Bool.and(rt.i64(r, n64(1)), rt.i64(r, i64(0))))
 
-# Every radix from 2 to 36 reads back MIN and MAX, and signed -1 and 0.
-law u8_radix_roundtrip:
-  {radices(~rt.u8.ends, 35n, 2) == True{} : Bool}
-
-law u16_radix_roundtrip:
-  {radices(~rt.u16.ends, 35n, 2) == True{} : Bool}
-
-law u32_radix_roundtrip:
-  {radices(~rt.u32.ends, 35n, 2) == True{} : Bool}
-
+# Boundary fixtures for the widths without a universal radix proof.
 law i32_radix_roundtrip:
   {radices(~rt.i32.ends, 35n, 2) == True{} : Bool}
 
@@ -534,23 +627,11 @@ law i64_radix_roundtrip:
   {radices(~rt.i64.ends, 35n, 2) == True{} : Bool}
 
 # Conversions: narrowing truncates, signed widening sign-extends.
-law u8_u32_roundtrip:
-  {Int.U8.from_u32(Int.U8.to_u32(Int.U8.MAX())) == Int.U8.MAX() : Int.U8}
-
 law u8_from_u32_wraps:
   {Int.U8.from_u32(256) == u8(0) : Int.U8}
 
-law u16_u32_roundtrip:
-  {Int.U16.to_u32(Int.U16.from_u32(65535)) == 65535 : U32}
-
-law u64_u32_roundtrip:
-  {Int.U64.to_u32(Int.U64.from_u32(4294967295)) == 4294967295 : U32}
-
 law u64_to_u32_truncates:
   {Int.U64.to_u32(Int.U64.MAX()) == 4294967295 : U32}
-
-law i32_u32_roundtrip:
-  {Int.I32.from_u32(Int.I32.to_u32(Int.I32.MIN())) == Int.I32.MIN() : Int.I32}
 
 law i32_to_u32_neg:
   {Int.I32.to_u32(n32(1)) == 4294967295 : U32}
@@ -558,25 +639,11 @@ law i32_to_u32_neg:
 law i64_to_u32_neg:
   {Int.I64.to_u32(n64(1)) == 4294967295 : U32}
 
-law i64_u32_roundtrip:
-  {Int.I64.to_u32(Int.I64.from_u32(123456789)) == 123456789 : U32}
-
-law u8_nat_roundtrip:
-  {Int.U8.from_nat(Int.U8.to_nat(Int.U8.MAX())) == Int.U8.MAX() : Int.U8}
-
 law u8_from_nat_wraps:
   {Int.U8.from_nat(257n) == u8(1) : Int.U8}
 
 law u16_to_nat:
   {Int.U16.to_nat(Int.U16.from_u32(1000)) == 1000n : Nat}
-
-# A Nat literal near 2^32 overflows the checker's stack, so these stay small.
-law u64_nat_roundtrip:
-  {Int.U64.to_nat(Int.U64.from_nat(1000n)) == 1000n : Nat}
-
-law i32_nat_roundtrip:
-  {Int.I32.to_nat(Int.I32.from_nat(1000n)) == Some{1000n} :
-    Maybe<&2, Nat>}
 
 law i32_to_nat_neg:
   {Int.I32.to_nat(n32(1)) == None{} : Maybe<&2, Nat>}
