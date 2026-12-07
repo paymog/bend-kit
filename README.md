@@ -46,8 +46,8 @@ This section comes from entry-file imports and package versions. Run `scripts/re
 
 | Dependency pin | Consumers |
 |---|---|
-| `bend-kit-http@0.45.1.2` | `camber@0.19.2.3`, `hairpin@0.19.1.1`, `jwt@0.17.1.1`, `llm@0.19.2.0`, `oauth2@0.17.1.1`, `sigv4@0.17.1.1`, `webhooks@0.17.1.1` |
-| `bend-kit-hairpin@0.19.1.1` | `jwt@0.17.1.1`, `llm@0.19.2.0`, `oauth2@0.17.1.1`, `sigv4@0.17.1.1`, `webhooks@0.17.1.1` |
+| `bend-kit-http@0.45.1.2` | `camber@0.19.2.3`, `hairpin@0.19.1.1`, `jwt@0.17.1.1`, `llm@0.19.2.0`, `oauth2@0.18.0.0`, `sigv4@0.17.1.1`, `webhooks@0.17.1.1` |
+| `bend-kit-hairpin@0.19.1.1` | `jwt@0.17.1.1`, `llm@0.19.2.0`, `oauth2@0.18.0.0`, `sigv4@0.17.1.1`, `webhooks@0.17.1.1` |
 
 ## Native libraries
 
@@ -133,7 +133,7 @@ Each package README has the import, one example, and the limits that change the 
 | Package | Import | What it does |
 |---|---|---|
 | [`crypto`](crypto) | `bend-kit-crypto@0.2.2.2/crypto.bend` | Digests, HMAC, HKDF, AEAD, scrypt, RSA, and P-256 through OpenSSL 3. |
-| [`oauth2`](oauth2) | `bend-kit-oauth2@0.17.1.1/oauth2.bend` | Client credentials, refresh, and authorization code with PKCE. |
+| [`oauth2`](oauth2) | `bend-kit-oauth2@0.18.0.0/oauth2.bend` | Client credentials, refresh, and authorization code with PKCE. |
 | [`authz`](authz) | `bend-kit-authz@0.1.0.0/authz.bend` | Pure authorization policies: deny-overrides, default deny, intersection, and fail-closed missing context. |
 | [`jwt`](jwt) | `bend-kit-jwt@0.17.1.1/jwt.bend` | HS256/384/512, RS256, and ES256, plus JWKS lookup. |
 | [`sigv4`](sigv4) | `bend-kit-sigv4@0.17.1.1/sigv4.bend` | AWS Signature V4 and S3 over `hairpin`. |

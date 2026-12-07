@@ -282,8 +282,17 @@ def flows(+st: String, b: Listener & U32) -> IO(Unit):
     z7 : Hairpin.Client & O.Token <- renew(port, "fresh keeps a live token, no request", "ac-2", z6)
     close(z7)
 
+def state_rejected(r: Result<&1, &1, O.Err, String>) -> Bool:
+  match r:
+    case Fail{O.ErrState{}}:
+      True{}
+    case other:
+      False{}
+
 def main() -> IO(Unit):
   do IO<Unit>:
+    ok(state_rejected(O.callback("https://app.example/cb?code=a", "")), "callback requires state even if the expected state is empty")
+    ok(state_rejected(O.callback("https://app.example/cb#frag?code=a&state=s", "s")), "callback ignores a query inside the fragment")
     rv : Result<&1, &1, O.Err, String> <- O.challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
     v0 : String <- str("RFC 7636 challenge", rv)
     ok(String.eq(v0, "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"), "RFC 7636 Appendix B S256 challenge through SHA-256")
