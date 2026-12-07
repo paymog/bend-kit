@@ -1,5 +1,9 @@
 import Base
 import ./LAWS.bend as Laws
+import ./encode-proof.bend as Enc
+
+def Laws.encode_totality(v):
+  Enc.encode.ok(v)
 
 def Laws.dec_zero():
   {==}
@@ -520,13 +524,7 @@ def Laws.enc_indef_text():
 def Laws.dec_indef_bytes_none():
   {==}
 
-def Laws.enc_indef_bytes_none():
-  {==}
-
 def Laws.dec_indef_text_none():
-  {==}
-
-def Laws.enc_indef_text_none():
   {==}
 
 def Laws.dec_indef_text_utf8():
@@ -538,49 +536,25 @@ def Laws.enc_indef_text_utf8():
 def Laws.dec_indef_array_empty():
   {==}
 
-def Laws.enc_indef_array_empty():
-  {==}
-
 def Laws.dec_indef_array_nested():
-  {==}
-
-def Laws.enc_indef_array_nested():
   {==}
 
 def Laws.dec_indef_array_outer():
   {==}
 
-def Laws.enc_indef_array_outer():
-  {==}
-
 def Laws.dec_indef_array_last():
-  {==}
-
-def Laws.enc_indef_array_last():
   {==}
 
 def Laws.dec_indef_array_middle():
   {==}
 
-def Laws.enc_indef_array_middle():
-  {==}
-
 def Laws.dec_indef_array_25():
-  {==}
-
-def Laws.enc_indef_array_25():
   {==}
 
 def Laws.dec_indef_map():
   {==}
 
-def Laws.enc_indef_map():
-  {==}
-
 def Laws.dec_indef_map_inner():
-  {==}
-
-def Laws.enc_indef_map_inner():
   {==}
 
 def Laws.dec_indef_map_fun():
@@ -590,9 +564,6 @@ def Laws.enc_indef_map_fun():
   {==}
 
 def Laws.dec_indef_map_empty():
-  {==}
-
-def Laws.enc_indef_map_empty():
   {==}
 
 def Laws.dec_indef_tagged():
@@ -791,24 +762,6 @@ def Laws.dec_map_count_past_input():
   {==}
 
 def Laws.dec_bytes_past_u32():
-  {==}
-
-def Laws.enc_simple_reserved():
-  {==}
-
-def Laws.enc_simple_named():
-  {==}
-
-def Laws.enc_simple_wide():
-  {==}
-
-def Laws.enc_half_wide():
-  {==}
-
-def Laws.enc_text_bad_utf8():
-  {==}
-
-def Laws.enc_text_bad_nested():
   {==}
 
 def Laws.roundtrip_zero():

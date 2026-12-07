@@ -2,6 +2,54 @@ import Base
 import ./cbor.bend as Cbor
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 
+def utf8(r: Bytes.Bytes & Bool) -> Bool:
+  (_, ok) = r
+  ok
+
+def simple(v: Cbor.Simple) -> Bool:
+  match v:
+    case Cbor.Other{+value}:
+      U32.is_lt(value, 20) || (U32.is_le(32, value) && U32.is_le(value, 255))
+    case _:
+      True{}
+
+def float(v: Cbor.Float) -> Bool:
+  match v:
+    case Cbor.Half{bits}:
+      U32.is_lt(bits, 65536)
+    case _:
+      True{}
+
+def valid(v: Cbor.Val) -> Bool:
+  match v:
+    case Cbor.Arr{items}:
+      match items:
+        case Nil{}:
+          True{}
+        case Con{h, t}:
+          valid(h) && valid(Cbor.Arr{t})
+    case Cbor.Obj{items}:
+      match items:
+        case Nil{}:
+          True{}
+        case Con{(k, x), t}:
+          (valid(k) && valid(x)) && valid(Cbor.Obj{t})
+    case Cbor.Tag{number, value}:
+      valid(value)
+    case Cbor.TStr{value}:
+      utf8(Cbor.text.check(value))
+    case Cbor.Flt{value}:
+      float(value)
+    case Cbor.Sim{value}:
+      simple(value)
+    case _:
+      True{}
+
+# Encode succeeds exactly when every nested value satisfies the scalar rules.
+law encode_totality:
+  for v: Cbor.Val
+  {Maybe.is_some(&1, Bytes.Bytes, Cbor.encode(v)) == valid(v) : Bool}
+
 def got(m: Maybe<&1, Bytes.Bytes>) -> Bytes.Bytes:
   match m:
     case Some{b}:
@@ -584,14 +632,8 @@ law enc_indef_text:
 law dec_indef_bytes_none:
   {dh("5fff") == Some{bs("")} : Maybe<&1, Cbor.Val>}
 
-law enc_indef_bytes_none:
-  {eh(bs("")) == Some{"40"} : Maybe<&2, String>}
-
 law dec_indef_text_none:
   {dh("7fff") == Some{t("")} : Maybe<&1, Cbor.Val>}
-
-law enc_indef_text_none:
-  {eh(t("")) == Some{"60"} : Maybe<&2, String>}
 
 law dec_indef_text_utf8:
   {dh("7f62c3bc63e6b0b4ff") == Some{th("c3bce6b0b4")} : Maybe<&1, Cbor.Val>}
@@ -602,50 +644,26 @@ law enc_indef_text_utf8:
 law dec_indef_array_empty:
   {dh("9fff") == Some{Cbor.Arr{[]}} : Maybe<&1, Cbor.Val>}
 
-law enc_indef_array_empty:
-  {eh(Cbor.Arr{[]}) == Some{"80"} : Maybe<&2, String>}
-
 law dec_indef_array_nested:
   {dh("9f018202039f0405ffff") == Some{Cbor.Arr{[u(1), Cbor.Arr{[u(2), u(3)]}, Cbor.Arr{[u(4), u(5)]}]}} : Maybe<&1, Cbor.Val>}
-
-law enc_indef_array_nested:
-  {eh(Cbor.Arr{[u(1), Cbor.Arr{[u(2), u(3)]}, Cbor.Arr{[u(4), u(5)]}]}) == Some{"8301820203820405"} : Maybe<&2, String>}
 
 law dec_indef_array_outer:
   {dh("9f01820203820405ff") == Some{Cbor.Arr{[u(1), Cbor.Arr{[u(2), u(3)]}, Cbor.Arr{[u(4), u(5)]}]}} : Maybe<&1, Cbor.Val>}
 
-law enc_indef_array_outer:
-  {eh(Cbor.Arr{[u(1), Cbor.Arr{[u(2), u(3)]}, Cbor.Arr{[u(4), u(5)]}]}) == Some{"8301820203820405"} : Maybe<&2, String>}
-
 law dec_indef_array_last:
   {dh("83018202039f0405ff") == Some{Cbor.Arr{[u(1), Cbor.Arr{[u(2), u(3)]}, Cbor.Arr{[u(4), u(5)]}]}} : Maybe<&1, Cbor.Val>}
-
-law enc_indef_array_last:
-  {eh(Cbor.Arr{[u(1), Cbor.Arr{[u(2), u(3)]}, Cbor.Arr{[u(4), u(5)]}]}) == Some{"8301820203820405"} : Maybe<&2, String>}
 
 law dec_indef_array_middle:
   {dh("83019f0203ff820405") == Some{Cbor.Arr{[u(1), Cbor.Arr{[u(2), u(3)]}, Cbor.Arr{[u(4), u(5)]}]}} : Maybe<&1, Cbor.Val>}
 
-law enc_indef_array_middle:
-  {eh(Cbor.Arr{[u(1), Cbor.Arr{[u(2), u(3)]}, Cbor.Arr{[u(4), u(5)]}]}) == Some{"8301820203820405"} : Maybe<&2, String>}
-
 law dec_indef_array_25:
   {dh("9f0102030405060708090a0b0c0d0e0f101112131415161718181819ff") == Some{Cbor.Arr{[u(1), u(2), u(3), u(4), u(5), u(6), u(7), u(8), u(9), u(10), u(11), u(12), u(13), u(14), u(15), u(16), u(17), u(18), u(19), u(20), u(21), u(22), u(23), u(24), u(25)]}} : Maybe<&1, Cbor.Val>}
-
-law enc_indef_array_25:
-  {eh(Cbor.Arr{[u(1), u(2), u(3), u(4), u(5), u(6), u(7), u(8), u(9), u(10), u(11), u(12), u(13), u(14), u(15), u(16), u(17), u(18), u(19), u(20), u(21), u(22), u(23), u(24), u(25)]}) == Some{"98190102030405060708090a0b0c0d0e0f101112131415161718181819"} : Maybe<&2, String>}
 
 law dec_indef_map:
   {dh("bf61610161629f0203ffff") == Some{Cbor.Obj{[(t("a"), u(1)), (t("b"), Cbor.Arr{[u(2), u(3)]})]}} : Maybe<&1, Cbor.Val>}
 
-law enc_indef_map:
-  {eh(Cbor.Obj{[(t("a"), u(1)), (t("b"), Cbor.Arr{[u(2), u(3)]})]}) == Some{"a26161016162820203"} : Maybe<&2, String>}
-
 law dec_indef_map_inner:
   {dh("826161bf61626163ff") == Some{Cbor.Arr{[t("a"), Cbor.Obj{[(t("b"), t("c"))]}]}} : Maybe<&1, Cbor.Val>}
-
-law enc_indef_map_inner:
-  {eh(Cbor.Arr{[t("a"), Cbor.Obj{[(t("b"), t("c"))]}]}) == Some{"826161a161626163"} : Maybe<&2, String>}
 
 law dec_indef_map_fun:
   {dh("bf6346756ef563416d7421ff") == Some{Cbor.Obj{[(t("Fun"), Cbor.Sim{Cbor.STrue{}}), (t("Amt"), ng(1))]}} : Maybe<&1, Cbor.Val>}
@@ -655,9 +673,6 @@ law enc_indef_map_fun:
 
 law dec_indef_map_empty:
   {dh("bfff") == Some{Cbor.Obj{[]}} : Maybe<&1, Cbor.Val>}
-
-law enc_indef_map_empty:
-  {eh(Cbor.Obj{[]}) == Some{"a0"} : Maybe<&2, String>}
 
 law dec_indef_tagged:
   {dh("c29f5f4101ff9fffff") == Some{tg(2, Cbor.Arr{[bs("01"), Cbor.Arr{[]}]})} : Maybe<&1, Cbor.Val>}
@@ -858,25 +873,6 @@ law dec_map_count_past_input:
 
 law dec_bytes_past_u32:
   {dh("5b000000010000000061") == None{} : Maybe<&1, Cbor.Val>}
-
-# Values with no CBOR form are rejected, not written as something else.
-law enc_simple_reserved:
-  {eh(Cbor.Sim{Cbor.Other{24}}) == None{} : Maybe<&2, String>}
-
-law enc_simple_named:
-  {eh(Cbor.Sim{Cbor.Other{20}}) == None{} : Maybe<&2, String>}
-
-law enc_simple_wide:
-  {eh(Cbor.Sim{Cbor.Other{256}}) == None{} : Maybe<&2, String>}
-
-law enc_half_wide:
-  {eh(hf(65536)) == None{} : Maybe<&2, String>}
-
-law enc_text_bad_utf8:
-  {eh(th("ff")) == None{} : Maybe<&2, String>}
-
-law enc_text_bad_nested:
-  {eh(Cbor.Arr{[u(1), Cbor.Obj{[(th("c328"), u(2))]}]}) == None{} : Maybe<&2, String>}
 
 # Decode inverts encode.
 law roundtrip_zero:

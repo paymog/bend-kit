@@ -221,189 +221,161 @@ def text.check(b: Bytes.Bytes) -> Bytes.Bytes & Bool:
 def simple.ok(+v: U32) -> Bool:
   U32.is_lt(v, 20) || (U32.is_le(32, v) && U32.is_le(v, 255))
 
-# IGuard aborts the encoding when a value has no CBOR form; IText carries a text string and its UTF-8 check.
-type Item is Type:
-  IVal{value: Val}
-  IArr{items: List<&1, Val>}
-  IMap{items: List<&1, Val & Val>}
-  IArrLen{value: List<&1, Val> & Nat}
-  IMapLen{value: List<&1, Val & Val> & Nat}
-  IGuard{ok: Bool}
-  IText{value: Bytes.Bytes & Bool}
-def vals.length.put(h: Val, r: List<&1, Val> & Nat) -> List<&1, Val> & Nat:
-  (rest, n) = r
-  (Con{h, rest}, (1n + n : Nat))
+def write.str(+major: U32, b: Bytes.Bytes, o: W) -> W:
+  Bytes.Bytes{+len, buf} = b
+  raw.bytes(Bytes.Bytes{len, buf}, head.u32(major, len, o))
 
-def pairs.length.put(h: Val & Val, r: List<&1, Val & Val> & Nat) -> List<&1, Val & Val> & Nat:
-  (rest, n) = r
-  (Con{h, rest}, (1n + n : Nat))
+def write.simple(s: Simple, o: W) -> W:
+  match s:
+    case SFalse{}:
+      byte(o, 244)
+    case STrue{}:
+      byte(o, 245)
+    case SNull{}:
+      byte(o, 246)
+    case SUndefined{}:
+      byte(o, 247)
+    case Other{value}:
+      head.u32(7, value, o)
 
-def vals.length(xs: List<&1, Val>) -> List<&1, Val> & Nat:
-  match xs:
-    case Nil{}:
-      (Nil{}, 0n)
-    case Con{h, t}:
-      vals.length.put(h, vals.length(t))
+def write.float(f: Float, o: W) -> W:
+  match f:
+    case Half{+bits}:
+      byte(byte(byte(o, 249), (bits >> 8n : U32)), bits)
+    case Single{bits}:
+      raw.u32(byte(o, 250), bits)
+    case Double{W64{hi, lo}}:
+      raw.u32(raw.u32(byte(o, 251), hi), lo)
 
-def pairs.length(xs: List<&1, Val & Val>) -> List<&1, Val & Val> & Nat:
-  match xs:
-    case Nil{}:
-      (Nil{}, 0n)
-    case Con{h, t}:
-      pairs.length.put(h, pairs.length(t))
+# A checked writing plan: no bytes are written until every value passes its guard.
+type Plan is Type:
+  PHead{major: U32, value: W64}
+  PString{major: U32, value: Bytes.Bytes}
+  PSimple{value: Simple}
+  PFloat{value: Float}
+  PSeq{first: Plan, rest: Plan}
+  PEnd{}
 
-def size.arr(h: Val, r: Val & Nat) -> Val & Nat:
-  (t, n) = r
-  match t:
-    case Arr{items}:
-      (Arr{Con{h, items}}, n)
+def plan.when(ok: Bool, p: Plan) -> Maybe<&1, Plan>:
+  match ok:
+    case True{}:
+      Some{p}
+    case False{}:
+      None{}
+
+def plan.simple(s: Simple) -> Maybe<&1, Plan>:
+  match s:
+    case Other{+value}:
+      plan.when(simple.ok(value), PSimple{Other{value}})
     case _:
-      (Arr{Nil{}}, n)
+      Some{PSimple{s}}
 
-def size.obj(k: Val, v: Val, r: Val & Nat) -> Val & Nat:
-  (t, n) = r
-  match t:
-    case Obj{items}:
-      (Obj{Con{(k, v), items}}, n)
+def plan.float(f: Float) -> Maybe<&1, Plan>:
+  match f:
+    case Half{+bits}:
+      plan.when(U32.is_lt(bits, 65536), PFloat{Half{bits}})
     case _:
-      (Obj{Nil{}}, n)
+      Some{PFloat{f}}
 
-def size.cons(hr: Val & Nat, r: Val & Nat) -> Val & Nat:
-  (h, a) = hr
-  (t, b) = r
-  size.arr(h, (t, (1n + a + b : Nat)))
+def plan.text(r: Bytes.Bytes & Bool) -> Maybe<&1, Plan>:
+  (b, ok) = r
+  plan.when(ok, PString{3, b})
 
-def size.pair(kr: Val & Nat, vr: Val & Nat, r: Val & Nat) -> Val & Nat:
-  (k, a) = kr
-  (v, b) = vr
-  (t, c) = r
-  size.obj(k, v, (t, (2n + a + b + c : Nat)))
+def plan.seq(a: Maybe<&1, Plan>, b: Maybe<&1, Plan>) -> Maybe<&1, Plan>:
+  match a:
+    case None{}:
+      None{}
+    case Some{x}:
+      match b:
+        case None{}:
+          None{}
+        case Some{y}:
+          Some{PSeq{x, y}}
 
-def size.tag(+number: W64, r: Val & Nat) -> Val & Nat:
-  (v, n) = r
-  (Tag{number, v}, (4n + n : Nat))
+def plan.head(+major: U32, n: Nat, p: Maybe<&1, Plan>) -> Maybe<&1, Plan>:
+  plan.seq(Some{PHead{major, W64{0, U32.from_nat(n)}}}, p)
 
-# v, and at least the number of encode.go steps it takes.
-def size(v: Val) -> Val & Nat:
+def plan.count(+major: U32, hd: Bool, n: Nat, p: Maybe<&1, Plan>) -> Nat & Maybe<&1, Plan>:
+  match hd:
+    case True{}:
+      (0n, plan.head(major, n, p))
+    case False{}:
+      (n, p)
+
+def plan.cons(+major: U32, hd: Bool, first: Nat & Maybe<&1, Plan>, rest: Nat & Maybe<&1, Plan>) -> Nat & Maybe<&1, Plan>:
+  (_, a) = first
+  (n, b) = rest
+  plan.count(major, hd, 1n+n, plan.seq(a, b))
+
+def plan.entry(k: Nat & Maybe<&1, Plan>, v: Nat & Maybe<&1, Plan>) -> Nat & Maybe<&1, Plan>:
+  (_, a) = k
+  (_, b) = v
+  (0n, plan.seq(a, b))
+
+def plan.tag(number: W64, r: Nat & Maybe<&1, Plan>) -> Nat & Maybe<&1, Plan>:
+  (_, p) = r
+  (0n, plan.seq(Some{PHead{6, number}}, p))
+
+# When walking a container's tail, return its count and body without a head.
+def plan(v: Val, hd: Bool) -> Nat & Maybe<&1, Plan>:
   match v:
     case Arr{items}:
       match items:
         case Nil{}:
-          (Arr{Nil{}}, 3n)
+          plan.count(4, hd, 0n, Some{PEnd{}})
         case Con{h, t}:
-          size.cons(size(h), size(Arr{t}))
+          plan.cons(4, hd, plan(h, True{}), plan(Arr{t}, False{}))
     case Obj{items}:
       match items:
         case Nil{}:
-          (Obj{Nil{}}, 3n)
-        case Con{(k, x), t}:
-          size.pair(size(k), size(x), size(Obj{t}))
+          plan.count(5, hd, 0n, Some{PEnd{}})
+        case Con{(k, v), t}:
+          plan.cons(5, hd, plan.entry(plan(k, True{}), plan(v, True{})), plan(Obj{t}, False{}))
     case Tag{number, value}:
-      size.tag(number, size(value))
+      plan.tag(number, plan(value, True{}))
     case UInt{value}:
-      (UInt{value}, 3n)
+      (0n, Some{PHead{0, value}})
     case NInt{value}:
-      (NInt{value}, 3n)
+      (0n, Some{PHead{1, value}})
     case BStr{value}:
-      (BStr{value}, 3n)
+      (0n, Some{PString{2, value}})
     case TStr{value}:
-      (TStr{value}, 3n)
+      (0n, plan.text(text.check(value)))
     case Sim{value}:
-      (Sim{value}, 3n)
+      (0n, plan.simple(value))
     case Flt{value}:
-      (Flt{value}, 3n)
+      (0n, plan.float(value))
 
-# fuel bounds the steps; size(v) gives enough, so the 0n arm is never reached.
-def encode.go(fuel: Nat, items: List<&1, Item>, o: W) -> Maybe<&1, W>:
-  match fuel:
-    case 0n:
-      None{}
-    case 1n+fuel:
-      match items:
-        case Nil{}:
-          Some{o}
-        case Con{IGuard{ok}, rest}:
-          match ok:
-            case True{}:
-              encode.go(fuel, rest, o)
-            case False{}:
-              None{}
-        case Con{IText{value}, rest}:
-          (b, ok) = value
-          Bytes.Bytes{+len, buf} = b
-          encode.go(fuel, Con{IGuard{ok}, rest}, raw.bytes(Bytes.Bytes{len, buf}, head.u32(3, len, o)))
-        case Con{IArrLen{value}, rest}:
-          (xs, n) = value
-          encode.go(fuel, Con{IArr{xs}, rest}, head.u32(4, U32.from_nat(n), o))
-        case Con{IMapLen{value}, rest}:
-          (kvs, n) = value
-          encode.go(fuel, Con{IMap{kvs}, rest}, head.u32(5, U32.from_nat(n), o))
-        case Con{IArr{xs}, rest}:
-          match xs:
-            case Nil{}:
-              encode.go(fuel, rest, o)
-            case Con{h, t}:
-              encode.go(fuel, Con{IVal{h}, Con{IArr{t}, rest}}, o)
-        case Con{IMap{kvs}, rest}:
-          match kvs:
-            case Nil{}:
-              encode.go(fuel, rest, o)
-            case Con{(k, v), t}:
-              encode.go(fuel, Con{IVal{k}, Con{IVal{v}, Con{IMap{t}, rest}}}, o)
-        case Con{IVal{value}, rest}:
-          match value:
-            case UInt{value}:
-              encode.go(fuel, rest, uint.bytes(0, value, o))
-            case NInt{value}:
-              encode.go(fuel, rest, uint.bytes(1, value, o))
-            case BStr{value}:
-              Bytes.Bytes{+len, buf} = value
-              encode.go(fuel, rest, raw.bytes.go(U32.to_nat(len), Bytes.peek(buf, 0), 0, head.u32(2, len, o)))
-            case TStr{value}:
-              encode.go(fuel, Con{IText{text.check(value)}, rest}, o)
-            case Arr{items}:
-              encode.go(fuel, Con{IArrLen{vals.length(items)}, rest}, o)
-            case Obj{items}:
-              encode.go(fuel, Con{IMapLen{pairs.length(items)}, rest}, o)
-            case Tag{number, value}:
-              encode.go(fuel, Con{IVal{value}, rest}, uint.bytes(6, number, o))
-            case Sim{value}:
-              match value:
-                case SFalse{}:
-                  encode.go(fuel, rest, byte(o, 244))
-                case STrue{}:
-                  encode.go(fuel, rest, byte(o, 245))
-                case SNull{}:
-                  encode.go(fuel, rest, byte(o, 246))
-                case SUndefined{}:
-                  encode.go(fuel, rest, byte(o, 247))
-                case Other{+value}:
-                  encode.go(fuel, Con{IGuard{simple.ok(value)}, rest}, head.u32(7, value, o))
-            case Flt{value}:
-              match value:
-                case Half{+bits}:
-                  encode.go(fuel, Con{IGuard{U32.is_lt(bits, 65536)}, rest}, byte(byte(byte(o, 249), (bits >> 8n : U32)), bits))
-                case Single{+bits}:
-                  encode.go(fuel, rest, raw.u32(byte(o, 250), bits))
-                case Double{+bits}:
-                  W64{+hi, +lo} = bits
-                  encode.go(fuel, rest, raw.u32(raw.u32(byte(o, 251), hi), lo))
+def planned(r: Nat & Maybe<&1, Plan>) -> Maybe<&1, Plan>:
+  (_, p) = r
+  p
 
-def encode.done(r: Maybe<&1, W>) -> Maybe<&1, Bytes.Bytes>:
-  match r:
-    case Some{o}:
-      Some{finish(o)}
+def write.plan(p: Plan, o: W) -> W:
+  match p:
+    case PEnd{}:
+      o
+    case PSeq{first, rest}:
+      write.plan(rest, write.plan(first, o))
+    case PHead{major, value}:
+      uint.bytes(major, value, o)
+    case PString{major, value}:
+      write.str(major, value, o)
+    case PSimple{value}:
+      write.simple(value, o)
+    case PFloat{value}:
+      write.float(value, o)
+
+def encode.checked(m: Maybe<&1, Plan>) -> Maybe<&1, Bytes.Bytes>:
+  match m:
     case None{}:
       None{}
-
-def encode.sized(r: Val & Nat) -> Maybe<&1, Bytes.Bytes>:
-  (v, n) = r
-  encode.done(encode.go((1n + n : Nat), Con{IVal{v}, Nil{}}, empty()))
+    case Some{p}:
+      Some{finish(write.plan(p, empty()))}
 
 # Definite lengths and the shortest head for every length, integer, and tag; floats keep their width.
 # None when a TStr is not UTF-8, a Half has more than 16 bits, or Other is not a simple value 0..19 or 32..255.
 def encode(v: Val) -> Maybe<&1, Bytes.Bytes>:
-  encode.sized(size(v))
+  encode.checked(planned(plan(v, True{})))
 
 def decode.other(ok: Bool, +value: U32) -> Maybe<&1, Val>:
   match ok:
