@@ -300,17 +300,11 @@ def param.of(r: Map<&2, String> & String) -> String:
 def param(+m: Map<&2, String>, k: String) -> String:
   Pure.param(m, k)
 
-def callback.pick(+err: String, desc: String, +got: String, +code: String, +state: String) -> Result<&1, &1, Err, String>:
-  result.string.from.pure(Pure.callback.pick(err, desc, got, code, state))
+def callback.pick(ok: Bool, +err: String, desc: String, +code: String) -> Result<&1, &1, Err, String>:
+  result.string.from.pure(Pure.callback.pick(ok, err, desc, code))
 
 def callback.m(+state: String, m: Maybe<&2, Url.Url>) -> Result<&1, &1, Err, String>:
   result.string.from.pure(Pure.callback.m(state, m))
-
-def callback.frag(+state: String, r: String & String) -> Result<&1, &1, Err, String>:
-  result.string.from.pure(Pure.callback.frag(state, r))
-
-def callback.q(+state: String, r: String & String) -> Result<&1, &1, Err, String>:
-  result.string.from.pure(Pure.callback.q(state, r))
 
 # §4.1.2: the code in the redirect to redirect_uri, once its state matches ours; the server's error if it sent one.
 def callback(url: String, +state: String) -> Result<&1, &1, Err, String>:
