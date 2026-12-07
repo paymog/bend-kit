@@ -3,7 +3,7 @@
 Packed byte buffers with affine ownership. Four octets occupy each U32 array word.
 
 ```bend
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.3.3.4/bytes.bend as Bytes
 
 def show(r: Bytes.Bytes & U32) -> IO(Unit):
   (b, n) = r
@@ -19,12 +19,13 @@ def main() -> IO(Unit):
 |---|---|
 | `to_hex(b: Bytes) -> String` | Lowercase hexadecimal text. The call consumes the buffer. |
 | `clone(b: Bytes) -> Bytes & Bytes` | Two buffers with the same bytes. |
+| `canonical(b: Bytes) -> Bool` | Whether the backing array has the expected shape and all bytes past the logical end are zero. The call consumes the buffer. |
 | `u32.read(b: Bytes) -> Maybe<&2, U32>` | The value of ASCII decimal digits. `None` for an empty buffer, a non-digit, or a value above 4294967295. The call consumes the buffer. |
 | `u32.show(n: U32) -> Bytes` | `n` as ASCII decimal digits, with no leading zeros. |
 
 `u32_roundtrip_all` proves that reading `u32.show(n)` gives every U32 `n` back. The law projects the result through `U32.to_nat`. The proof covers packed byte writes, reads, decimal arithmetic, and the digit count. It does not change the runtime codec.
 
-Import `bend-kit-bytes@0.3.3.3/roundtrip-proof.bend` to reuse `raw(n)`, which proves `u32.read(u32.show(n)) == Some{n}` directly. The runtime entry does not import the proof modules.
+Import `bend-kit-bytes@0.3.3.4/roundtrip-proof.bend` to reuse `raw(n)`, which proves `u32.read(u32.show(n)) == Some{n}` directly. Import `bend-kit-bytes@0.3.3.4/canonical-proof.bend` to reuse `canonical_new(n, fits)`, which proves that `new(n)` is canonical when `n <= 4294967292`. The runtime entry does not import the proof modules.
 
 ### Independent decimal proof check
 
@@ -60,7 +61,7 @@ The job fails on a proof error, a process-tree RSS above 20 GiB, or its
 
 ## Positional reads and writes
 
-Import `bend-kit-bytes@0.3.3.3/bytes.bend`. `Cursor.new(bytes)` owns the
+Import `bend-kit-bytes@0.3.3.4/bytes.bend`. `Cursor.new(bytes)` owns the
 existing buffer at position zero. `Cursor.u8`, `Cursor.u16be`, `Cursor.u16le`,
 `Cursor.u32be`, `Cursor.u32le`, `Cursor.u64be`, and `Cursor.u64le` return `(cursor, Maybe(value))`.
 `None` means incomplete bytes, not an invalid protocol value. A failed read

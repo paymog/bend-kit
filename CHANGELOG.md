@@ -95,6 +95,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 - `zlib` 0.7.0.5: copy non-overlapping inflate matches by packed words, with a cached carry for unaligned sources. Keep byte copies for overlaps. The 4 MiB benchmark falls from 114.988250 ms to 110.409250 ms on Bend 2.0.40 in 21 interleaved runs.
 - `text` 0.2.2.5: split String lines with a direct LF pattern. The 10,000-line diff median falls from 5.859333 ms to 5.610250 ms on Bend 2.0.40. Line joining and diff reconstruction remain proved.
 - `llm` proofs: prove bounded observational composition of the actual SSE feed across arbitrary adjacent chunks and valid readers, including compaction, pending CR, and persistent IDs. Complete different-buffer field refinement and dispatch content also check. Interleaved-drain invariance is not claimed.
+- `bytes` 0.3.3.4: expose a canonical packed-buffer check for callers that build `Bytes` directly, and prove the bounded string round trip and in-range read-after-write behavior.
 - `bytes` proof: prove canonical append preserves arbitrary bounded octet strings, including aligned and unaligned destinations, growth, empty inputs, and exact-capacity buffers.
 - `stats` 0.1.8.1: prove Newton convergence and remove integer square root certification and its search fallback.
 - `runner` 0.22.0.5: use current sibling releases with matching types.
