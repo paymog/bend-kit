@@ -177,3 +177,18 @@ def gap(+p: List<&2, U32>, +xs: List<&2, U32>, +n: U32, +i: U32, +j: U32, ei: {N
   %Equal.sym(Nat, U32.to_nat(U32.sub(j, i)), Nat.sub(J, I), Lemmas.u32_sub_nat(j, i, le)) : {_ == P : Nat}
   %Equal.sym(Nat, J, Nat.add(P, I), ej2) : {Nat.sub(_, I) == P : Nat}
   MNat.add_sub_cancel(P, I)
+
+def run.one(~ok: @+c: U32 -> Bool, +c: U32, +xs: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +i: U32, h: Nat, +cur: Cur(c <> xs, t, n, i), okc: {ok(c) == True{} : Bool}) ->
+  {Json.run(~ok, 1n+h, Tree.reify(U32, t), n, i) == Json.run(~ok, h, Tree.reify(U32, t), n, U32.add(i, 1)) : Array<U32> & U32 & U32}:
+  %pk.cur(c, xs, t, n, i, cur) : {Json.run.go(~ok, 1n+h, Json.run.cls(~ok, _), n, i) == Json.run(~ok, h, Tree.reify(U32, t), n, U32.add(i, 1)) : Array<U32> & U32 & U32}
+  %Equal.sym(Array<U32> & U32 & Bool, Json.run.cls(~ok, (Tree.reify(U32, t), c)), (Tree.reify(U32, t), c, True{}), cls.step(~ok, c, Tree.reify(U32, t), okc)) : {Json.run.go(~ok, 1n+h, _, n, i) == Json.run(~ok, h, Tree.reify(U32, t), n, U32.add(i, 1)) : Array<U32> & U32 & U32}
+  {==}
+
+# The run stops at once on a byte that is not ok.
+def run.stop(~ok: @+c: U32 -> Bool, +g: Nat, +xs: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +i: U32, +cur: Cur(xs, t, n, i), stop: {ok(first(xs)) == False{} : Bool}) ->
+  {Json.run(~ok, g, Tree.reify(U32, t), n, i) == (Tree.reify(U32, t), i, first(xs)) : Array<U32> & U32 & U32}:
+  run.walk(~ok, Nil{}, g, xs, t, n, i, i, cur, Unit{}, MNat.zero_le(g), stop, cur.len(xs, t, n, i, cur))
+
+def pos.first(+xs: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +i: U32, +cur: Cur(xs, t, n, i)) -> {Json.pos(Tree.reify(U32, t), n, i) == (Tree.reify(U32, t), i, first(xs)) : Array<U32> & U32 & U32}:
+  %pk.first(xs, t, n, i, cur) : {Json.pos.of(i, _) == (Tree.reify(U32, t), i, first(xs)) : Array<U32> & U32 & U32}
+  {==}
