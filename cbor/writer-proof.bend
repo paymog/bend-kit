@@ -38,19 +38,6 @@ def from.raw(+s: String, +t: ArrayModel.Tree<U32>, +i: U32, -w: Cbor.W, h: Packe
           %Equal.sym(U32, Packed.peek(t, i), c, e) : {raw(s, w) == Cbor.raw.bytes.go(String.length(rest), Bytes.peek(ArrayModel.reify(U32, t), U32.add(i, 1)), U32.add(i, 1), Cbor.w.put(w, _)) : Cbor.W}
           from.raw(rest, t, U32.add(i, 1), Cbor.w.put(w, c), more)
 
-# The decoder's copy loop writes the octets it reads, and hands the array back.
-def from.span(+s: String, +t: ArrayModel.Tree<U32>, +i: U32, -w: Cbor.W, h: Packed.Reads(s, t, i)) -> {(ArrayModel.reify(U32, t), raw(s, w)) == Cbor.w.span.go(String.length(s), Bytes.peek(ArrayModel.reify(U32, t), i), i, w) : Array<U32> & Cbor.W}:
-  match s:
-    case SNil{}:
-      %peek.pair(t, i) : {(ArrayModel.reify(U32, t), w) == Cbor.w.span.go(0n, _, i, w) : Array<U32> & Cbor.W}
-      {==}
-    case SCon{Chr{+c}, +rest}:
-      match h:
-        case Tuple{e, more}:
-          %peek.pair(t, i) : {(ArrayModel.reify(U32, t), raw(s, w)) == Cbor.w.span.go(String.length(s), _, i, w) : Array<U32> & Cbor.W}
-          %Equal.sym(U32, Packed.peek(t, i), c, e) : {(ArrayModel.reify(U32, t), raw(s, w)) == Cbor.w.span.go(String.length(rest), Bytes.peek(ArrayModel.reify(U32, t), U32.add(i, 1)), U32.add(i, 1), Cbor.w.put(w, _)) : Array<U32> & Cbor.W}
-          from.span(rest, t, U32.add(i, 1), Cbor.w.put(w, c), more)
-
 def len.mask(+s: String) -> {String.length(Packed.mask(s)) == String.length(s) : Nat}:
   match s:
     case SNil{}:

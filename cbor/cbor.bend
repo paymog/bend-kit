@@ -35,11 +35,12 @@ type Val is Type:
 type W is Type:
   W{buf: Array<U32>, d: Nat, cap: U32, n: U32, w: U32}
 
-# The buffer doubles when word k does not fit: its words stay first, zeros follow.
-def w.room(grow: Bool, buf: Array<U32>, +d: Nat) -> Array<U32>:
+# The buffer doubles when word k does not fit: its cap words are copied into a
+# fresh 2^(d+1) words, so reads stay one level per depth.
+def w.room(grow: Bool, buf: Array<U32>, +d: Nat, +cap: U32) -> Array<U32>:
   match grow:
     case True{}:
-      ANode{buf, Array.new(U32, d, 0)}
+      Bytes.dst(Bytes.copy((cap * 4 : U32), buf, Array.new(U32, 1n+d, 0), 0, 0))
     case False{}:
       buf
 
@@ -48,7 +49,7 @@ def w.store(full: Bool, buf: Array<U32>, +d: Nat, +cap: U32, +n: U32, +w: U32) -
     case True{}:
       +k = (n >> 2n : U32)
       +g = U32.is_eq(k, cap)
-      W{Array.set(U32, w.room(g, buf, d), k, w), Bool.pick(Nat, g, 1n+d, d), Bool.pick(U32, g, U32.shl(cap), cap), (n + 1 : U32), 0}
+      W{Array.set(U32, w.room(g, buf, d, cap), k, w), Bool.pick(Nat, g, 1n+d, d), Bool.pick(U32, g, U32.shl(cap), cap), (n + 1 : U32), 0}
     case False{}:
       W{buf, d, cap, (n + 1 : U32), w}
 
@@ -71,21 +72,11 @@ def w.done(o: W) -> Bytes.Bytes:
   +k = (n >> 2n : U32)
   +g = U32.is_ne(r, 0) && U32.is_eq(k, cap)
   +top = Bool.pick(Nat, g, 1n+d, d)
-  out = Bytes.flush(U32.is_ne(r, 0), w.room(g, buf, d), k, U32.shrn(w, U32.to_nat((((4 - r) .&. 3) * 8 : U32))))
+  out = Bytes.flush(U32.is_ne(r, 0), w.room(g, buf, d, cap), k, U32.shrn(w, U32.to_nat((((4 - r) .&. 3) * 8 : U32))))
   Bytes.Bytes{n, w.pad(Nat.sub(Bytes.depth(Bytes.words(n)), top), out, top)}
 
 def w.new() -> W:
   W{Array.new(U32, 0n, 0), 0n, 1, 0, 0}
-
-# The n bytes from i, written after o.
-def w.span.go(n: Nat, r: Array<U32> & U32, +i: U32, o: W) -> Array<U32> & W:
-  match n:
-    case 0n:
-      (a, v) = r
-      (a, o)
-    case 1n+k:
-      (a, +c) = r
-      w.span.go(k, Bytes.peek(a, (i + 1 : U32)), (i + 1 : U32), w.put(o, c))
 
 def head.small(+major: U32, +v: U32, o: W) -> W:
   w.put(o, ((major << 5n) .|. v : U32))
@@ -524,22 +515,23 @@ def bstr.check(text: Bool, b: Bytes.Bytes) -> Maybe<&1, Bytes.Bytes>:
     case False{}:
       Some{b}
 
-def bstr.some(+text: Bool, r: Array<U32> & W) -> Array<U32> & Maybe<&1, Bytes.Bytes>:
-  (a, o) = r
-  (a, bstr.check(text, w.done(o)))
+def bstr.cut(+text: Bool, r: Bytes.Bytes & Bytes.Bytes) -> Array<U32> & Maybe<&1, Bytes.Bytes>:
+  (src, out) = r
+  Bytes.Bytes{len, buf} = src
+  (buf, bstr.check(text, out))
 
-# The n bytes from i, written into a new buffer.
-def bstr.fit(ok: Bool, +text: Bool, a: Array<U32>, +n: U32, +i: U32) -> Array<U32> & Maybe<&1, Bytes.Bytes>:
+# A copy of the n bytes from i, in a new buffer.
+def bstr.fit(ok: Bool, +text: Bool, a: Array<U32>, +len: U32, +n: U32, +i: U32) -> Array<U32> & Maybe<&1, Bytes.Bytes>:
   match ok:
     case True{}:
-      bstr.some(text, w.span.go(U32.to_nat(n), Bytes.peek(a, i), i, w.new()))
+      bstr.cut(text, Bytes.slice(Bytes.Bytes{len, a}, i, n))
     case False{}:
       (a, None{})
 
 # A definite string of arg bytes from i. None when it runs past len, or when text is not UTF-8.
 def bstr.read(+text: Bool, +arg: W64, a: Array<U32>, +len: U32, +i: U32) -> Array<U32> & Maybe<&1, Bytes.Bytes>:
   W64{+hi, +lo} = arg
-  bstr.fit(U32.is_eq(hi, 0) && Bytes.fits(len, i, lo), text, a, lo, i)
+  bstr.fit(U32.is_eq(hi, 0) && Bytes.fits(len, i, lo), text, a, len, lo, i)
 
 def wrap(text: Bool, b: Bytes.Bytes) -> Val:
   match text:

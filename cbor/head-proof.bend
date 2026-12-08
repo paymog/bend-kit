@@ -50,9 +50,9 @@ def lead.major(+M: U32, +a: U32, +hm: {U32.and(M, 7) == M : U32}, +ha: {U32.and(
 def lead.step(+c: U32, +xs: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +i: U32, +cur: C.Cur(c <> xs, t, n, i)) ->
   {Cbor.hd.read(U32.is_lt(i, n), Tree.reify(U32, t), n, i) == Cbor.hd.arg(U32.is_lt(U32.and(c, 31), 24), U32.and(c, 31), Tree.reify(U32, t), n, i, U32.shrn(c, 5n)) : Array<U32> & Maybe<&2, Cbor.Hd>}:
   match cur:
-    case Tuple{at, +e}:
+    case Tuple{at, Tuple{+e, cn}}:
       %C.in.range(i, n, C.len(xs), e) : {Cbor.hd.read(_, Tree.reify(U32, t), n, i) == Cbor.hd.arg(U32.is_lt(U32.and(c, 31), 24), U32.and(c, 31), Tree.reify(U32, t), n, i, U32.shrn(c, 5n)) : Array<U32> & Maybe<&2, Cbor.Hd>}
-      %Equal.sym(Array<U32> & U32, Bytes.peek(Tree.reify(U32, t), i), (Tree.reify(U32, t), c), C.peek.cur(c, xs, t, n, i, (at, e))) : {Cbor.hd.of(n, i, _) == Cbor.hd.arg(U32.is_lt(U32.and(c, 31), 24), U32.and(c, 31), Tree.reify(U32, t), n, i, U32.shrn(c, 5n)) : Array<U32> & Maybe<&2, Cbor.Hd>}
+      %Equal.sym(Array<U32> & U32, Bytes.peek(Tree.reify(U32, t), i), (Tree.reify(U32, t), c), C.peek.cur(c, xs, t, n, i, (at, (e, cn)))) : {Cbor.hd.of(n, i, _) == Cbor.hd.arg(U32.is_lt(U32.and(c, 31), 24), U32.and(c, 31), Tree.reify(U32, t), n, i, U32.shrn(c, 5n)) : Array<U32> & Maybe<&2, Cbor.Hd>}
       {==}
 
 # A lead octet with major type M and additional info a, as hd.arg sees it.

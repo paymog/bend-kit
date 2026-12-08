@@ -3,6 +3,7 @@ import ./cbor.bend as Cbor
 import ./model.bend as Model
 import ./writer-proof.bend as Writer
 import ../bytes/append-proof.bend as Packed
+import ../bytes/bytes.bend as LocalBytes
 import ../lemmas/array.bend as Tree
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
@@ -19,9 +20,18 @@ def At(xs: List<&2, U32>, +t: Tree.Tree<U32>, +i: U32) -> Data:
     case +c <> tail:
       Sigma<&2, &2, {Packed.peek(t, i) == c : U32}, h => At(tail, t, U32.add(i, 1))>
 
+# The input is n canonical bytes, within a U32 count.
+def Canon(+t: Tree.Tree<U32>, +n: U32) -> Data:
+  +Sigma<{LocalBytes.canonical(LocalBytes.Bytes{n, Tree.reify(U32, t)}) == True{} : Bool}, _ => MNat.lt(Nat.add(U32.to_nat(n), 3n), Lemmas.pow2(32n))>
+
 # The input of length n reads xs from i to its end.
 def Cur(+xs: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +i: U32) -> Data:
-  Sigma<&2, &2, At(xs, t, i), h => {Nat.add(len(xs), U32.to_nat(i)) == U32.to_nat(n) : Nat}>
+  Sigma<&2, &2, At(xs, t, i), h => +Sigma<{Nat.add(len(xs), U32.to_nat(i)) == U32.to_nat(n) : Nat}, _ => Canon(t, n)>>
+
+def canon(+xs: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +i: U32, +cur: Cur(xs, t, n, i)) -> Canon(t, n):
+  match cur:
+    case Tuple{a, Tuple{e, cn}}:
+      cn
 
 def at.reads(+xs: List<&2, U32>, +t: Tree.Tree<U32>, +i: U32, r: Packed.Reads(Model.byte.text(xs), t, i)) -> At(xs, t, i):
   match xs:
@@ -74,7 +84,7 @@ def pk.at(+t: Tree.Tree<U32>, +len: U32, +j: U32, +c: U32, ok: {True{} == U32.is
 
 def pk.cur(+c: U32, +xs: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +i: U32, +cur: Cur(c <> xs, t, n, i)) -> {(Tree.reify(U32, t), c) == Cbor.pk(Tree.reify(U32, t), n, i) : Array<U32> & U32}:
   match cur:
-    case Tuple{Tuple{head, more}, e}:
+    case Tuple{Tuple{head, more}, Tuple{e, cn}}:
       pk.at(t, n, i, c, in.range(i, n, len(xs), e), head)
 
 def pk.end(+t: Tree.Tree<U32>, +n: U32, +i: U32, e: {Nat.add(0n, U32.to_nat(i)) == U32.to_nat(n) : Nat}) -> {(Tree.reify(U32, t), 256) == Cbor.pk(Tree.reify(U32, t), n, i) : Array<U32> & U32}:
@@ -86,7 +96,7 @@ def pk.first(+xs: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +i: U32, +cur: Cur
   match xs:
     case Nil{}:
       match cur:
-        case Tuple{u, e}:
+        case Tuple{u, Tuple{e, cn}}:
           pk.end(t, n, i, e)
     case +c <> +tail:
       pk.cur(c, tail, t, n, i, cur)
@@ -96,16 +106,16 @@ def next.fits(+i: U32, +n: U32, +k: Nat, e: {Nat.add(1n+k, U32.to_nat(i)) == U32
 
 def cur.next(+c: U32, +xs: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +i: U32, +cur: Cur(c <> xs, t, n, i)) -> Cur(xs, t, n, U32.add(i, 1)):
   match cur:
-    case Tuple{Tuple{head, more}, +e}:
+    case Tuple{Tuple{head, more}, Tuple{+e, cn}}:
       +k = len(xs)
       +step : {U32.to_nat(U32.add(i, 1)) == 1n+U32.to_nat(i) : Nat} = Packed.add_one_nat(i, next.fits(i, n, k, e))
-      (more, (%Equal.sym(Nat, U32.to_nat(U32.add(i, 1)), 1n+U32.to_nat(i), step) : {Nat.add(k, _) == U32.to_nat(n) : Nat}
-              %Equal.sym(Nat, Nat.add(k, 1n+U32.to_nat(i)), 1n+Nat.add(k, U32.to_nat(i)), MNat.add_succ(k, U32.to_nat(i))) : {_ == U32.to_nat(n) : Nat}
-              e))
+      (more, ((%Equal.sym(Nat, U32.to_nat(U32.add(i, 1)), 1n+U32.to_nat(i), step) : {Nat.add(k, _) == U32.to_nat(n) : Nat}
+               %Equal.sym(Nat, Nat.add(k, 1n+U32.to_nat(i)), 1n+Nat.add(k, U32.to_nat(i)), MNat.add_succ(k, U32.to_nat(i))) : {_ == U32.to_nat(n) : Nat}
+               e), cn))
 
 def next.nat(+c: U32, +xs: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +i: U32, +cur: Cur(c <> xs, t, n, i)) -> {U32.to_nat(U32.add(i, 1)) == 1n+U32.to_nat(i) : Nat}:
   match cur:
-    case Tuple{a, +e}:
+    case Tuple{a, Tuple{+e, cn}}:
       Packed.add_one_nat(i, next.fits(i, n, len(xs), e))
 
 def cur.at(+xs: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +i: U32, +j: U32, e: {i == j : U32}, +cur: Cur(xs, t, n, i)) -> Cur(xs, t, n, j):
@@ -114,7 +124,7 @@ def cur.at(+xs: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +i: U32, +j: U32, e:
 
 def cur.len(+xs: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +i: U32, +cur: Cur(xs, t, n, i)) -> {Nat.add(len(xs), U32.to_nat(i)) == U32.to_nat(n) : Nat}:
   match cur:
-    case Tuple{a, e}:
+    case Tuple{a, Tuple{e, cn}}:
       e
 
 def peek.any(+t: Tree.Tree<U32>, +i: U32) -> {Bytes.peek(Tree.reify(U32, t), i) == (Tree.reify(U32, t), Packed.peek(t, i)) : Array<U32> & U32}:
@@ -125,18 +135,6 @@ def peek.cur(+c: U32, +xs: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +i: U32, 
     case Tuple{Tuple{head, more}, e}:
       %head : {Bytes.peek(Tree.reify(U32, t), i) == (Tree.reify(U32, t), _) : Array<U32> & U32}
       peek.any(t, i)
-
-# Copying the run p feeds its bytes to the writer.
-def span(p: List<&2, U32>, +xs: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +i: U32, -o: Cbor.W, +cur: Cur(List.append(&2, U32, p, xs), t, n, i)) ->
-  {Cbor.w.span.go(len(p), Bytes.peek(Tree.reify(U32, t), i), i, o) == (Tree.reify(U32, t), Writer.feed(p, o)) : Array<U32> & Cbor.W}:
-  match p:
-    case Nil{}:
-      %Equal.sym(Array<U32> & U32, Bytes.peek(Tree.reify(U32, t), i), (Tree.reify(U32, t), Packed.peek(t, i)), peek.any(t, i)) : {Cbor.w.span.go(0n, _, i, o) == (Tree.reify(U32, t), o) : Array<U32> & Cbor.W}
-      {==}
-    case +c <> +rest:
-      +whole = List.append(&2, U32, rest, xs)
-      %Equal.sym(Array<U32> & U32, Bytes.peek(Tree.reify(U32, t), i), (Tree.reify(U32, t), c), peek.cur(c, whole, t, n, i, cur)) : {Cbor.w.span.go(1n+len(rest), _, i, o) == (Tree.reify(U32, t), Writer.feed(p, o)) : Array<U32> & Cbor.W}
-      span(rest, xs, t, n, U32.add(i, 1), Cbor.w.put(o, c), cur.next(c, whole, t, n, i, cur))
 
 def len.append(+p: List<&2, U32>, +q: List<&2, U32>) -> {len(List.append(&2, U32, p, q)) == Nat.add(len(p), len(q)) : Nat}:
   match p:

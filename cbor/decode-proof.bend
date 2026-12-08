@@ -12,6 +12,7 @@ import ./cursor-proof.bend as C
 import ./writer-proof.bend as Writer
 import ../bytes/bytes.bend as LocalBytes
 import ../bytes/append-proof.bend as Packed
+import ../bytes/reverse-proof.bend as Reverse
 import ../lemmas/array.bend as Tree
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
@@ -199,7 +200,11 @@ def model.decode(+m: V.MV, +limit: Nat, +ok: V.ok(m), +sm: EM.small(m, limit), +
     %Equal.sym(Nat, Nat.add(C.len(H.bm(E)), 0n), C.len(H.bm(E)), MNat.add_zero(C.len(H.bm(E)))) : {_ == N : Nat}
     %Equal.sym(Nat, C.len(H.bm(E)), C.len(E), bm.len(E)) : {_ == N : Nat}
     Equal.sym(Nat, N, C.len(E), ecnt))
-  +cur : C.Cur(WM.emit(m, True{}, Nil{}), T, cnt, 0) = (%Equal.sym(List<&2, U32>, WM.emit(m, True{}, Nil{}), H.bm(E), eE) : C.Cur(_, T, cnt, 0); (C.at.reads(H.bm(E), T, 0, reads), elen))
+  +cn : C.Canon(T, cnt) = (
+    (%Packed.from_bridge(S) : {LocalBytes.canonical(_) == True{} : Bool}; Reverse.canonical_from_string(S, limit, fit, hu)),
+    (%Equal.sym(Nat, N, String.length(S), Packed.canonical_length(S, limit, fit, hu)) : MNat.lt(Nat.add(_, 3n), Lemmas.pow2(32n))
+     MNat.lt_of_lt_of_le(Nat.add(String.length(S), 3n), limit, Lemmas.pow2(32n), fit, hu)))
+  +cur : C.Cur(WM.emit(m, True{}, Nil{}), T, cnt, 0) = (%Equal.sym(List<&2, U32>, WM.emit(m, True{}, Nil{}), H.bm(E), eE) : C.Cur(_, T, cnt, 0); (C.at.reads(H.bm(E), T, 0, reads), (elen, cn)))
   +s0 = W.steps(m, True{}, 2n)
   +fuel = Nat.add(Nat.mul(N, 2n), 2n)
   +done : {W.R(s0, T, cnt, Cbor.SHead{0, Nil{}}) == Some{v} : Maybe<&1, Cbor.Val>} = top(v, T, cnt, s0, W.walk(m, True{}, Nil{}, Nil{}, Nil{}, 0, Nil{}, T, cnt, 0, 2n, limit, hu, ok, sm, cur))

@@ -10,7 +10,7 @@ import ./walk-lemmas.bend as WL
 import ./cursor-proof.bend as C
 import ./head-proof.bend as HP
 import ./writer-proof.bend as Writer
-import ./grow-proof.bend as Grow
+import ./slice-pack-proof.bend as SP
 import ./text-proof.bend as TP
 import ../bytes/bytes.bend as LocalBytes
 import ../lemmas/array.bend as Tree
@@ -238,10 +238,8 @@ def copy(+tx: Bool, +xs: List<&2, U32>, +tail: List<&2, U32>, +tr: Tree.Tree<U32
   +bl = P.blen(xs)
   +ebl : {U32.to_nat(bl) == C.len(xs) : Nat} = WL.blen.nat(xs, limit, fit, hu)
   +hf : MNat.le(Nat.add(U32.to_nat(j), U32.to_nat(bl)), U32.to_nat(n)) = (%Equal.sym(Nat, U32.to_nat(bl), C.len(xs), ebl) : MNat.le(Nat.add(U32.to_nat(j), _), U32.to_nat(n)); HP.fits.of.cur(xs, tail, tr, n, j, cj))
-  %HP.fits.true(n, j, bl, hf) : {Cbor.bstr.fit(_, tx, A, bl, j) == RHS : BM}
-  %Equal.sym(Nat, U32.to_nat(bl), C.len(xs), ebl) : {Cbor.bstr.some(tx, Cbor.w.span.go(_, Bytes.peek(A, j), j, Cbor.w.new())) == RHS : BM}
-  %Equal.sym(Array<U32> & Cbor.W, Cbor.w.span.go(C.len(xs), Bytes.peek(A, j), j, Cbor.w.new()), (A, Writer.feed(xs, Cbor.w.new())), C.span(xs, tail, tr, n, j, Cbor.w.new(), cj)) : {Cbor.bstr.some(tx, _) == RHS : BM}
-  %Equal.sym(Bytes.Bytes, Cbor.w.done(Writer.feed(xs, Cbor.w.new())), Model.pack(xs), Grow.written(xs, limit, fit, hu)) : {(A, Cbor.bstr.check(tx, _)) == RHS : BM}
+  %HP.fits.true(n, j, bl, hf) : {Cbor.bstr.fit(_, tx, A, n, bl, j) == RHS : BM}
+  %Equal.sym(Bytes.Bytes & Bytes.Bytes, Bytes.slice(Bytes.Bytes{n, A}, j, bl), (Bytes.Bytes{n, A}, Model.pack(xs)), SP.slice.cur(xs, tail, tr, n, j, limit, hu, fit, cj)) : {Cbor.bstr.cut(tx, _) == RHS : BM}
   {==}
 
 def str.fin(+tx: Bool, +xs: List<&2, U32>, +j: U32, -stack: List<&1, Cbor.Frame>, +tr: Tree.Tree<U32>) ->
