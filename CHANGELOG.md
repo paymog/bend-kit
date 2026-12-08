@@ -7,6 +7,7 @@ The kit is in alpha. A breaking change bumps the second number (`0.3.0.0` to `0.
 When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for that package.
 
 ## Unreleased
+- `jwt` 0.18.0.0: prove that `inspect` passes only tokens whose header names the pinned alg, that it passes exactly the tokens meeting the RFC 7519 claim spec, and that `unb64u` accepts only canonical base64url text. `unb64u` copies its decoded buffer with `Bytes.clone` instead of a slice. The `b64u.go` and `unb64u.go` helpers drop their accumulator arguments, and `b64u.push`, `unb64u.pad`, `unb64u.same`, `unb64u.canon`, and `head.alg` leave `jwt.bend`.
 - `oauth2` 0.18.0.0: reject callbacks with no query state, and ignore fragments before looking for query parameters.
 - `cbor` 0.3.0.4: prove that `encode` rejects exactly the values that violate the UTF-8, simple-code, or half-float restrictions, even when nested.
 - `process` 0.5.2.5: make JS `run` and `run.bounded` non-blocking across Bend fibers by driving the three-pipe pump, leader wait, and `WNOHANG` reap cooperatively via `io_park_on` over the shared `process_posix_spawn` helper (preserving child FD isolation on `run` and `run.bounded`).

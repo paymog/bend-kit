@@ -3,66 +3,110 @@ import ./pure.bend as Jwt
 import bend-kit-json@0.7.3.2/json.bend as Json
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 
-law late_time:
+def done(r: Result<&1, &1, Jwt.Err, Unit>) -> Bool:
+  Result.is_done(&1, &1, Jwt.Err, Unit, r)
+
+# The header's alg member as text, when the token parses.
+def header_alg(r: Result<&1, &1, Jwt.Err, Jwt.Parts>) -> Maybe<&2, String>:
+  match r:
+    case Fail{e}:
+      None{}
+    case Done{Jwt.Parts{h, f, v, input, sig}}:
+      Jwt.str(Jwt.field(h, "alg"))
+
+# The spec of inspect: the header names exactly the pinned alg and no extension, and every registered claim
+# has its type and holds at now. Times compare as naturals, so no U32 sum wraps.
+def alg.ok(+want: String, m: Maybe<&2, Jwt.Lit>) -> Bool:
+  match m:
+    case Some{Jwt.LStr{s}}:
+      String.eq(s, want)
+    case _:
+      False{}
+
+def head.ok(+a: Jwt.Alg, +h: List<&2, Jwt.Field>) -> Bool:
+  Bool.and(alg.ok(Jwt.alg.name(a), Jwt.field(h, "alg")), Bool.not(Bool.or(Jwt.has(h, "crit"), Jwt.has(h, "b64"))))
+
+# exp (RFC 7519 §4.1.4): now is before exp plus leeway.
+def exp.ok(+now: Nat, +lw: Nat, m: Maybe<&2, Jwt.Lit>) -> Bool:
+  match m:
+    case None{}:
+      True{}
+    case Some{Jwt.LNum{Some{t}}}:
+      Nat.is_lt(now, Nat.add(U32.to_nat(t), lw))
+    case Some{_}:
+      False{}
+
+# nbf and iat (RFC 7519 §4.1.5, §4.1.6): at most leeway seconds after now.
+def since.ok(+now: Nat, +lw: Nat, m: Maybe<&2, Jwt.Lit>) -> Bool:
+  match m:
+    case None{}:
+      True{}
+    case Some{Jwt.LNum{Some{t}}}:
+      Nat.is_le(U32.to_nat(t), Nat.add(now, lw))
+    case Some{_}:
+      False{}
+
+# iss (RFC 7519 §4.1.1): a string, and the wanted one when the policy names one.
+def iss.ok(want: Maybe<&2, String>, m: Maybe<&2, Jwt.Lit>) -> Bool:
+  match want m:
+    case None{} None{}:
+      True{}
+    case None{} Some{Jwt.LStr{s}}:
+      True{}
+    case Some{w} Some{Jwt.LStr{s}}:
+      String.eq(Jwt.octets(w), s)
+    case _ _:
+      False{}
+
+# aud (RFC 7519 §4.1.3): absent when the policy wants none; else one string or an array of them naming it.
+def aud.ok(want: Maybe<&2, String>, m: Maybe<&2, Jwt.Lit>) -> Bool:
+  match want m:
+    case None{} None{}:
+      True{}
+    case Some{w} Some{Jwt.LStr{s}}:
+      String.eq(s, Jwt.octets(w))
+    case Some{w} Some{Jwt.LStrs{Some{xs}}}:
+      Jwt.aud.has(xs, Jwt.octets(w))
+    case _ _:
+      False{}
+
+def claims.ok(p: Jwt.Policy, +now: U32, +c: List<&2, Jwt.Field>) -> Bool:
+  Jwt.Policy{a, +wi, +wa, +lw} = p
+  +n = U32.to_nat(now)
+  +l = U32.to_nat(lw)
+  Bool.and(exp.ok(n, l, Jwt.field(c, "exp")), Bool.and(since.ok(n, l, Jwt.field(c, "nbf")),
+    Bool.and(since.ok(n, l, Jwt.field(c, "iat")), Bool.and(iss.ok(wi, Jwt.field(c, "iss")), aud.ok(wa, Jwt.field(c, "aud"))))))
+
+def accepts(+p: Jwt.Policy, r: Result<&1, &1, Jwt.Err, Jwt.Parts>, +now: U32) -> Bool:
+  match r:
+    case Fail{e}:
+      False{}
+    case Done{Jwt.Parts{+h, +f, v, input, sig}}:
+      Bool.and(head.ok(Jwt.policy.alg(p), h), claims.ok(p, now, f))
+
+# Alg confusion: inspect passes only a token whose header names the pinned alg. No alg.name is "none", so an
+# unsigned token never passes, whatever its claims.
+law alg_pinned:
+  for +p: Jwt.Policy
+  for +tok: String
   for +now: U32
-  for +t: U32
-  for +lw: U32
-  {Jwt.late(now, lw, Some{t}) == Nat.is_le(Nat.add(U32.to_nat(t), U32.to_nat(lw)), U32.to_nat(now)) : Bool}
+  for ok: {Jwt.inspect(p, tok, now) == Done{Unit{}} : Result<&1, &1, Jwt.Err, Unit>}
+  {header_alg(Jwt.parse(tok)) == Some{Jwt.alg.name(Jwt.policy.alg(p))} : Maybe<&2, String>}
 
-law early_time:
+# inspect passes exactly the tokens that parse and meet the spec above.
+law inspect_spec:
+  for +p: Jwt.Policy
+  for +tok: String
   for +now: U32
-  for +t: U32
-  for +lw: U32
-  {Jwt.early(now, lw, Some{t}) == Nat.is_lt(Nat.add(U32.to_nat(now), U32.to_nat(lw)), U32.to_nat(t)) : Bool}
+  {done(Jwt.inspect(p, tok, now)) == accepts(p, Jwt.parse(tok), now) : Bool}
 
-law late_exact:
-  for +t: U32
-  {Jwt.late(t, 0, Some{t}) == True{} : Bool}
-
-law early_exact:
-  for +t: U32
-  for +lw: U32
-  {Jwt.early(t, lw, Some{t}) == False{} : Bool}
-
-law late_leeway_at:
-  for +now: U32
-  for +t: U32
-  for +lw: U32
-  for h: {Nat.add(U32.to_nat(t), U32.to_nat(lw)) == U32.to_nat(now) : Nat}
-  {Jwt.late(now, lw, Some{t}) == True{} : Bool}
-
-law early_leeway_at:
-  for +now: U32
-  for +t: U32
-  for +lw: U32
-  for h: {Nat.add(U32.to_nat(now), U32.to_nat(lw)) == U32.to_nat(t) : Nat}
-  {Jwt.early(now, lw, Some{t}) == False{} : Bool}
-
-law late_leeway_sides:
-  for +now: U32
-  for +t: U32
-  for +lw: U32
-  for side: Bool
-  for h: {Nat.is_le(Nat.add(U32.to_nat(t), U32.to_nat(lw)), U32.to_nat(now)) == side : Bool}
-  {Jwt.late(now, lw, Some{t}) == side : Bool}
-
-law early_leeway_sides:
-  for +now: U32
-  for +t: U32
-  for +lw: U32
-  for side: Bool
-  for h: {Nat.is_lt(Nat.add(U32.to_nat(now), U32.to_nat(lw)), U32.to_nat(t)) == side : Bool}
-  {Jwt.early(now, lw, Some{t}) == side : Bool}
-
-law late_absent:
-  for now: U32
-  for lw: U32
-  {Jwt.late(now, lw, None{}) == False{} : Bool}
-
-law early_absent:
-  for now: U32
-  for lw: U32
-  {Jwt.early(now, lw, None{}) == False{} : Bool}
+# unb64u accepts only canonical text: what it decodes encodes back to the same text, so two texts never
+# decode to the same octets.
+law b64u_canonical:
+  for +s: String
+  for b: Bytes.Bytes
+  for h: {Jwt.unb64u(s) == Some{b} : Maybe<&1, Bytes.Bytes>}
+  {Jwt.b64u(b) == s : String}
 
 # Pure halves: base64url, NumericDate, header and claim checks, and JWKS key choice.
 # check.bend verifies the RFC 7515 signatures and signs round trips, which need libcrypto.
@@ -161,14 +205,6 @@ law rfc_wrong_iss:
 # RFC 7519 §4.1.3: wanting an audience the token lacks fails.
 law rfc_missing_aud:
   {Jwt.inspect(Jwt.aud(hs(), "a"), rfc(), 1300819000) == Fail{Jwt.BadAud{}} : Result<&1, &1, Jwt.Err, Unit>}
-
-# The pinned alg is RS256, the header says HS256: alg confusion fails before any key is used.
-law rfc_alg_mismatch:
-  {Jwt.inspect(Jwt.policy(Jwt.RS256{}), rfc(), 1300819000) == Fail{Jwt.AlgMismatch{}} : Result<&1, &1, Jwt.Err, Unit>}
-
-# {"alg":"none"}.{"iss":"joe"}. with no signature.
-law alg_none:
-  {Jwt.inspect(hs(), "eyJhbGciOiJub25lIn0.eyJpc3MiOiJqb2UifQ.", 0) == Fail{Jwt.AlgMismatch{}} : Result<&1, &1, Jwt.Err, Unit>}
 
 # {"typ":"JWT"}: no alg at all.
 law alg_missing:
