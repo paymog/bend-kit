@@ -3,7 +3,7 @@
 CommonMark 0.31.2 to HTML in pure Bend, with opt-in GitHub Flavored Markdown extensions. All 652 spec examples pass.
 
 ```bend
-import bend-kit-markdown@0.3.10.0/markdown.bend as M
+import bend-kit-markdown@0.3.11.0/markdown.bend as M
 ```
 
 ```bend
@@ -47,7 +47,9 @@ python3 -B markdown/conformance-test.py   # check failure paths with controlled 
 python3 markdown/gen.py                  # rewrite entities.bend from Python's html.entities
 ```
 
-`conformance.py` downloads `spec.json` for 0.31.2 and checks all 652 examples byte for byte. With `--safe`, it compares `to_html_safe` with cmark 0.31.2 on the same 652 inputs; all match. With `--gfm`, it runs the 24 extension examples of the cmark-gfm 0.29.0.gfm.13 spec (tables, task lists, strikethrough, autolinks, and the tag filter); all pass. `LAWS.bend` holds 25 spec examples, 8 escaping laws, 1 alt text law, 7 safe-mode laws, and 8 GFM laws. Two laws hold for every string: the text escape `esc` leaves no `<`, `>`, or `"`, and each `&` it writes starts `&amp;`, `&lt;`, `&gt;`, or `&quot;`.
+`conformance.py` downloads `spec.json` for 0.31.2 and checks all 652 examples byte for byte. With `--safe`, it compares `to_html_safe` with cmark 0.31.2 on the same 652 inputs; all match. With `--gfm`, it runs the 24 extension examples of the cmark-gfm 0.29.0.gfm.13 spec (tables, task lists, strikethrough, autolinks, and the tag filter); all pass.
+
+`LAWS.bend` states one law for every input, `safe_html`, and `PROOF.bend` proves it. With or without `gfm`, safe mode writes only the renderer's own tags (the list is `tags` in `LAWS.bend`), and outside them never a raw `<`, `>`, or `"`. Each `&` starts `&amp;`, `&lt;`, `&gt;`, `&quot;`, or `&#x27;`, so all text, titles, alt text, and attribute values reach the output escaped. An `href` or `src` value holds only ASCII letters, digits, `!#$%&'()*+,-./:;=?@_~`, and those references, so no space or control character can hide its scheme, and it never starts with a scheme that cmark's safe mode refuses. The proof covers the renderer for every block tree, so it needs no fact about the parser. `LAWS.bend` also holds 25 spec examples, 8 escaping fixtures for `to_html`, 1 alt text fixture, 2 safe-mode fixtures that check a safe URL stays, and 8 GFM fixtures.
 
 `--gfm-diff` needs the `cmark-gfm` CLI (`brew install cmark-gfm` on macOS). It enables `table`, `strikethrough`, `autolink`, `tasklist`, and `tagfilter`, with `--unsafe` to match `Opts{False{}, True{}}`. It checks all 652 CommonMark inputs, the 24 official GFM extension inputs, and 224 generated cases for extension boundaries and interactions. An unexplained difference exits with status 1. Missing or extra renderer results also fail.
 
