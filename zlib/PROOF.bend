@@ -13,11 +13,17 @@ import ./bw-proof.bend as BwProof
 def Laws.deflate_roundtrip(len, buf, valid, bound):
   RtProof.law_of(len, buf, valid, bound, Tree.snapshot(U32, buf), Tree.snapshot(U32, Array.new(U32, 15n, 0)))
 
-def Laws.gzip_roundtrip(len, buf, crc, size, valid, bound):
-  Wrapper.law_of(Wrapper.Gzip{size}, len, buf, crc, valid, bound, Tree.snapshot(U32, buf), Tree.snapshot(U32, Array.new(U32, 15n, 0)))
+def Laws.gzip_roundtrip(len, buf, valid, bound):
+  Wrapper.public_law(True{}, len, buf, valid, 26n, {==}, bound, Tree.snapshot(U32, buf), Tree.snapshot(U32, Array.new(U32, 15n, 0)))
 
-def Laws.zlib_roundtrip(len, buf, adler, valid, bound):
-  Wrapper.law_of(Wrapper.Zlib{}, len, buf, adler, valid, bound, Tree.snapshot(U32, buf), Tree.snapshot(U32, Array.new(U32, 15n, 0)))
+def Laws.zlib_roundtrip(len, buf, valid, bound):
+  Wrapper.public_law(False{}, len, buf, valid, 26n, {==}, bound, Tree.snapshot(U32, buf), Tree.snapshot(U32, Array.new(U32, 15n, 0)))
+
+def Laws.gzip_integrity(len, buf, crc, size, valid, bound):
+  Wrapper.law_of(Wrapper.Gzip{size}, len, buf, crc, valid, 26n, {==}, bound, Tree.snapshot(U32, buf), Tree.snapshot(U32, Array.new(U32, 15n, 0)))
+
+def Laws.zlib_integrity(len, buf, adler, valid, bound):
+  Wrapper.law_of(Wrapper.Zlib{}, len, buf, adler, valid, 26n, {==}, bound, Tree.snapshot(U32, buf), Tree.snapshot(U32, Array.new(U32, 15n, 0)))
 
 def Laws.inflate_bad_type(len, buf, header, reserved, read):
   Bad.reserved_start(U32.is_le(0, len), len, buf, header, reserved, read)

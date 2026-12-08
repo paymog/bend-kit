@@ -16,9 +16,23 @@ law deflate_roundtrip:
   for bound: MNat.lt(U32.to_nat(len), Lemmas.pow2(26n))
   {Z.inflate(Z.deflate(Bytes.Bytes{len, buf})) == Some{Bytes.Bytes{len, buf}} : Maybe<&1, Bytes.Bytes>}
 
+law gzip_roundtrip:
+  for +len: U32
+  for buf: Array<U32>
+  for valid: {LB.canonical(LB.Bytes{len, buf}) == True{} : Bool}
+  for bound: MNat.lt(U32.to_nat(len), Lemmas.pow2(26n))
+  {Z.gunzip(Z.gzip(Bytes.Bytes{len, buf})) == Some{Bytes.Bytes{len, buf}} : Maybe<&1, Bytes.Bytes>}
+
+law zlib_roundtrip:
+  for +len: U32
+  for buf: Array<U32>
+  for valid: {LB.canonical(LB.Bytes{len, buf}) == True{} : Bool}
+  for bound: MNat.lt(U32.to_nat(len), Lemmas.pow2(26n))
+  {Z.unzlib(Z.zlib(Bytes.Bytes{len, buf})) == Some{Bytes.Bytes{len, buf}} : Maybe<&1, Bytes.Bytes>}
+
 # A gzip member produced for a canonical buffer under 64 MiB decodes exactly
 # when both its CRC-32 and ISIZE match, including deliberately corrupted trailers.
-law gzip_roundtrip:
+law gzip_integrity:
   for +len: U32
   for buf: Array<U32>
   for +crc: U32
@@ -28,7 +42,7 @@ law gzip_roundtrip:
   {Z.gunzip(Z.gz.put(Bytes.Bytes{len, buf}, crc, size)) == Z.keep(Bool.and(U32.is_eq(crc, Pair.snd(Bytes.Bytes, U32, Hash.crc32(Bytes.Bytes{len, buf}))), U32.is_eq(size, len)), Bytes.Bytes{len, buf}) : Maybe<&1, Bytes.Bytes>}
 
 # The same guarantee for a zlib stream, whose trailer is Adler-32.
-law zlib_roundtrip:
+law zlib_integrity:
   for +len: U32
   for buf: Array<U32>
   for +adler: U32

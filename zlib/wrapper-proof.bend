@@ -342,15 +342,15 @@ def adler(+n: U32, +t: Tree.Tree<U32>) -> U32:
 def crc(+n: U32, +t: Tree.Tree<U32>) -> U32:
   Pair.snd(Bytes.Bytes, U32, Hash.crc32(Bytes.Bytes{n, Tree.reify(U32, t)}))
 
-def zl_trailer(+n: U32, +src: Tree.Tree<U32>, +cs: U32, +tt: Tree.Tree<U32>, +len: U32, +at: U32, +d: Nat, +hb: TB.Bal(d, tt), +hd: N.lt(d, 31n), +hc: N.le(F.nbits(len), TB.cap(d)), +vt: T.View(tt, F.nbits(len), F.nbits(at), T.field(32, Bytes.bswap(cs))), p: Checksum.Preserved(Bytes.Bytes, Bytes.Bytes{n, Tree.reify(U32, src)}, Hash.adler32(Bytes.Bytes{n, Tree.reify(U32, src)}))) -> {Z.zl.trail(Some{Z.Inflated{Bytes.Bytes{n, Tree.reify(U32, src)}, Bytes.Bytes{len, Tree.reify(U32, tt)}, at}}) == Z.keep(U32.is_eq(cs, adler(n, src)), Bytes.Bytes{n, Tree.reify(U32, src)}) : Maybe<&1, Bytes.Bytes>}:
+def zl_trailer(+n: U32, +src: Tree.Tree<U32>, +cs: U32, +tt: Tree.Tree<U32>, +len: U32, +at: U32, +d: Nat, +hb: TB.Bal(d, tt), +hd: N.lt(d, 31n), +hc: N.le(F.nbits(len), TB.cap(d)), +vt: T.View(tt, F.nbits(len), F.nbits(at), T.field(32, Bytes.bswap(cs))), -sum: Bytes.Bytes & U32, p: Checksum.Preserved(Bytes.Bytes, Bytes.Bytes{n, Tree.reify(U32, src)}, sum)) -> {Z.zl.sum(sum, Z.wrap.read(Bytes.Bytes{len, Tree.reify(U32, tt)}, at, 32)) == Z.keep(U32.is_eq(cs, Pair.snd(Bytes.Bytes, U32, sum)), Bytes.Bytes{n, Tree.reify(U32, src)}) : Maybe<&1, Bytes.Bytes>}:
   match p:
-    case Tuple{+a, +ep}:
+    case Checksum.Preserved{+a, ep}:
       -out : Bytes.Bytes = Bytes.Bytes{n, Tree.reify(U32, src)}
       -wire : Bytes.Bytes = Bytes.Bytes{len, Tree.reify(U32, tt)}
       +sw = Bytes.bswap(cs)
       +vr : T.View(tt, F.nbits(len), F.nbits(at), B.app(T.field(32, sw), Nil{})) = (%Equal.sym(List<&2, Bool>, B.app(T.field(32, sw), Nil{}), T.field(32, sw), B.app_nil(T.field(32, sw))) : T.View(tt, F.nbits(len), F.nbits(at), _); vt)
       +er = F.read_word(d, tt, len, at, sw, Nil{}, hb, hd, hc, vr)
-      %Equal.sym(Bytes.Bytes & U32, Hash.adler32(out), (out, a), ep) : {Z.zl.sum(_, Z.wrap.read(wire, at, 32)) == Z.keep(U32.is_eq(cs, Pair.snd(Bytes.Bytes, U32, _)), out) : Maybe<&1, Bytes.Bytes>}
+      %Equal.sym(Bytes.Bytes & U32, sum, (out, a), ep) : {Z.zl.sum(_, Z.wrap.read(wire, at, 32)) == Z.keep(U32.is_eq(cs, Pair.snd(Bytes.Bytes, U32, _)), out) : Maybe<&1, Bytes.Bytes>}
       %Equal.sym(Bytes.Bytes & Maybe<&2, U32>, Z.wrap.read(wire, at, 32), (wire, Some{sw}), er) : {Z.zl.sum((out, a), _) == Z.keep(U32.is_eq(cs, a), out) : Maybe<&1, Bytes.Bytes>}
       Equal.cong(U32, Maybe<&1, Bytes.Bytes>, x => Z.keep(U32.is_eq(x, a), Bytes.Bytes{n, Tree.reify(U32, src)}), Bytes.bswap(sw), cs, Field.bswap_invol(cs))
 
@@ -365,7 +365,7 @@ def zl_accept(+n: U32, +src: Tree.Tree<U32>, +cs: U32, r: Framed<Z.zl.put((Bytes
       %Equal.sym(Bytes.Bytes, Z.zl.put((out, cs)), wire, ew) : {Z.unzlib(_) == Z.keep(U32.is_eq(cs, adler(n, src)), out) : Maybe<&1, Bytes.Bytes>}
       %Equal.sym(Bytes.Bytes & Maybe<&2, U32>, Z.wrap.read(wire, 0, 16), (wire, Some{376}), e0) : {Z.zl.head(_) == Z.keep(U32.is_eq(cs, adler(n, src)), out) : Maybe<&1, Bytes.Bytes>}
       %Equal.sym(Maybe<&1, Z.Inflated>, Z.inflate.at(wire, 2), Some{Z.Inflated{out, wire, at}}, ed) : {Z.zl.trail(_) == Z.keep(U32.is_eq(cs, adler(n, src)), out) : Maybe<&1, Bytes.Bytes>}
-      zl_trailer(n, src, cs, tt, len, at, d, hb, hd, hc, vt, Checksum.adler32(n, src))
+      zl_trailer(n, src, cs, tt, len, at, d, hb, hd, hc, vt, Hash.adler32(out), Checksum.adler32(n, src))
 
 def le_true(+a: U32, +b: U32, +h: N.le(U32.to_nat(a), U32.to_nat(b))) -> {U32.is_le(a, b) == True{} : Bool}:
   Equal.trans(Bool, U32.is_le(a, b), Nat.is_le(U32.to_nat(a), U32.to_nat(b)), True{}, Lemmas.u32_is_le_nat(a, b), h)
@@ -388,7 +388,7 @@ def advance(+at: U32, +k: U32, +len: U32, +n32: Nat, +e32: {n32 == 32n : Nat}, +
 
 def gz_trailer(+n: U32, +src: Tree.Tree<U32>, +cs: U32, +size: U32, +tt: Tree.Tree<U32>, +len: U32, +at: U32, +d: Nat, +n32: Nat, +e32: {n32 == 32n : Nat}, +hb: TB.Bal(d, tt), +hd: N.lt(d, 31n), +hc: N.le(F.nbits(len), TB.cap(d)), +el: {U32.to_nat(len) == Nat.add(U32.to_nat(at), 8n) : Nat}, +vt: T.View(tt, F.nbits(len), F.nbits(at), footer(Gzip{size}, n, cs)), p: Checksum.Preserved(Bytes.Bytes, Bytes.Bytes{n, Tree.reify(U32, src)}, Hash.crc32(Bytes.Bytes{n, Tree.reify(U32, src)}))) -> {Z.gz.trail(Some{Z.Inflated{Bytes.Bytes{n, Tree.reify(U32, src)}, Bytes.Bytes{len, Tree.reify(U32, tt)}, at}}) == Z.gz.keep(Bool.and(U32.is_eq(cs, crc(n, src)), U32.is_eq(size, n)), Bytes.Bytes{n, Tree.reify(U32, src)}, Bytes.Bytes{len, Tree.reify(U32, tt)}, len) : Maybe<&1, Z.Member>}:
   match p:
-    case Tuple{+crc0, +ep}:
+    case Checksum.Preserved{+crc0, ep}:
       -out : Bytes.Bytes = Bytes.Bytes{n, Tree.reify(U32, src)}
       -wire : Bytes.Bytes = Bytes.Bytes{len, Tree.reify(U32, tt)}
       +A = U32.to_nat(at)
@@ -470,9 +470,59 @@ def accept(f: Wrap, +n: U32, +src: Tree.Tree<U32>, +cs: U32, +n32: Nat, +e32: {n
     case Zlib{}:
       zl_accept(n, src, cs, r)
 
-def law_of(+f: Wrap, +n: U32, -buf: Array<U32>, +cs: U32, +valid: {LB.canonical(LB.Bytes{n, buf}) == True{} : Bool}, +bound: N.lt(U32.to_nat(n), Lemmas.pow2(26n)), ss: Tree.Snapshot(U32, buf), sh: Tree.Snapshot(U32, Array.new(U32, 15n, 0))) -> Checked(f, n, buf, cs):
+def tree_law(+f: Wrap, +n: U32, +src: Tree.Tree<U32>, +h0: Tree.Tree<U32>, +cs: U32, +v: {LB.canonical(LB.Bytes{n, Tree.reify(U32, src)}) == True{} : Bool}, +eh: {Tree.reify(U32, h0) == Array.new(U32, 15n, 0) : Array<U32>}, +e26: Nat, +ee26: {e26 == 26n : Nat}, +bound: N.lt(U32.to_nat(n), Lemmas.pow2(e26))) -> Checked(f, n, Tree.reify(U32, src), cs):
+  accept(f, n, src, cs, 32n, {==}, prepare(f, n, src, h0, cs, 15n, {==}, CX.p15(Unit{}), 32n, {==}, 35n, {==}, v, eh, e26, ee26, bound))
+
+def law_of(+f: Wrap, +n: U32, -buf: Array<U32>, +cs: U32, +valid: {LB.canonical(LB.Bytes{n, buf}) == True{} : Bool}, +e26: Nat, +ee26: {e26 == 26n : Nat}, +bound: N.lt(U32.to_nat(n), Lemmas.pow2(e26)), ss: Tree.Snapshot(U32, buf), sh: Tree.Snapshot(U32, Array.new(U32, 15n, 0))) -> Checked(f, n, buf, cs):
   match ss sh:
     case Tuple{+src, Tuple{+es, u}} Tuple{+h0, Tuple{+eh, v}}:
       +vk : {LB.canonical(LB.Bytes{n, Tree.reify(U32, src)}) == True{} : Bool} = (%Equal.sym(Array<U32>, Tree.reify(U32, src), buf, es) : {LB.canonical(LB.Bytes{n, _}) == True{} : Bool}; valid)
       %es : Checked(f, n, _, cs)
-      accept(f, n, src, cs, 32n, {==}, prepare(f, n, src, h0, cs, 15n, {==}, CX.p15(Unit{}), 32n, {==}, 35n, {==}, vk, eh, 26n, {==}, bound))
+      tree_law(f, n, src, h0, cs, vk, eh, e26, ee26, bound)
+
+def eq_self(+x: U32) -> {U32.is_eq(x, x) == True{} : Bool}:
+  %Equal.sym(Bool, U32.is_eq(x, x), Nat.is_eq(U32.to_nat(x), U32.to_nat(x)), Lemmas.u32_is_eq_nat(x, x)) : {_ == True{} : Bool}
+  N.is_eq_refl(U32.to_nat(x))
+
+def gz_public(+n: U32, +src: Tree.Tree<U32>, p: Checksum.Preserved(Bytes.Bytes, Bytes.Bytes{n, Tree.reify(U32, src)}, Hash.crc32(Bytes.Bytes{n, Tree.reify(U32, src)})), k: @cs:U32 -> Checked(Gzip{n}, n, Tree.reify(U32, src), cs)) -> {Z.gunzip(Z.gzip(Bytes.Bytes{n, Tree.reify(U32, src)})) == Some{Bytes.Bytes{n, Tree.reify(U32, src)}} : Maybe<&1, Bytes.Bytes>}:
+  match p:
+    case Checksum.Preserved{+a, +e}:
+      -out : Bytes.Bytes = Bytes.Bytes{n, Tree.reify(U32, src)}
+      +ok = Bool.and(U32.is_eq(a, crc(n, src)), U32.is_eq(n, n))
+      done : {Z.keep(ok, out) == Some{out} : Maybe<&1, Bytes.Bytes>} = (
+        %Equal.sym(Bytes.Bytes & U32, Hash.crc32(out), (out, a), e) : {Z.keep(Bool.and(U32.is_eq(a, Pair.snd(Bytes.Bytes, U32, _)), U32.is_eq(n, n)), out) == Some{out} : Maybe<&1, Bytes.Bytes>}
+        %Equal.sym(Bool, U32.is_eq(a, a), True{}, eq_self(a)) : {Z.keep(Bool.and(_, U32.is_eq(n, n)), out) == Some{out} : Maybe<&1, Bytes.Bytes>}
+        %Equal.sym(Bool, U32.is_eq(n, n), True{}, eq_self(n)) : {Z.keep(_, out) == Some{out} : Maybe<&1, Bytes.Bytes>}
+        {==})
+      %Equal.sym(Bytes.Bytes & U32, Hash.crc32(out), (out, a), e) : {Z.gunzip(Z.gz.hash(_)) == Some{out} : Maybe<&1, Bytes.Bytes>}
+      Equal.trans(Maybe<&1, Bytes.Bytes>, Z.gunzip(Z.gz.put(out, a, n)), Z.keep(ok, out), Some{out}, k(a), done)
+
+def zl_public(+n: U32, +src: Tree.Tree<U32>, p: Checksum.Preserved(Bytes.Bytes, Bytes.Bytes{n, Tree.reify(U32, src)}, Hash.adler32(Bytes.Bytes{n, Tree.reify(U32, src)})), k: @cs:U32 -> Checked(Zlib{}, n, Tree.reify(U32, src), cs)) -> {Z.unzlib(Z.zlib(Bytes.Bytes{n, Tree.reify(U32, src)})) == Some{Bytes.Bytes{n, Tree.reify(U32, src)}} : Maybe<&1, Bytes.Bytes>}:
+  match p:
+    case Checksum.Preserved{+a, +e}:
+      -out : Bytes.Bytes = Bytes.Bytes{n, Tree.reify(U32, src)}
+      +ok = U32.is_eq(a, adler(n, src))
+      done : {Z.keep(ok, out) == Some{out} : Maybe<&1, Bytes.Bytes>} = (
+        %Equal.sym(Bytes.Bytes & U32, Hash.adler32(out), (out, a), e) : {Z.keep(U32.is_eq(a, Pair.snd(Bytes.Bytes, U32, _)), out) == Some{out} : Maybe<&1, Bytes.Bytes>}
+        %Equal.sym(Bool, U32.is_eq(a, a), True{}, eq_self(a)) : {Z.keep(_, out) == Some{out} : Maybe<&1, Bytes.Bytes>}
+        {==})
+      %Equal.sym(Bytes.Bytes & U32, Hash.adler32(out), (out, a), e) : {Z.unzlib(Z.zl.put(_)) == Some{out} : Maybe<&1, Bytes.Bytes>}
+      Equal.trans(Maybe<&1, Bytes.Bytes>, Z.unzlib(Z.zl.put((out, a))), Z.keep(ok, out), Some{out}, k(a), done)
+
+def Public(gz: Bool, +n: U32, -buf: Array<U32>) -> Type:
+  match gz:
+    case True{}:
+      {Z.gunzip(Z.gzip(Bytes.Bytes{n, buf})) == Some{Bytes.Bytes{n, buf}} : Maybe<&1, Bytes.Bytes>}
+    case False{}:
+      {Z.unzlib(Z.zlib(Bytes.Bytes{n, buf})) == Some{Bytes.Bytes{n, buf}} : Maybe<&1, Bytes.Bytes>}
+
+def public_law(gz: Bool, +n: U32, -buf: Array<U32>, +valid: {LB.canonical(LB.Bytes{n, buf}) == True{} : Bool}, +e26: Nat, +ee26: {e26 == 26n : Nat}, +bound: N.lt(U32.to_nat(n), Lemmas.pow2(e26)), ss: Tree.Snapshot(U32, buf), sh: Tree.Snapshot(U32, Array.new(U32, 15n, 0))) -> Public(gz, n, buf):
+  match gz ss sh:
+    case True{} Tuple{+src, Tuple{+es, _}} Tuple{+h0, Tuple{+eh, _}}:
+      +vk : {LB.canonical(LB.Bytes{n, Tree.reify(U32, src)}) == True{} : Bool} = (%Equal.sym(Array<U32>, Tree.reify(U32, src), buf, es) : {LB.canonical(LB.Bytes{n, _}) == True{} : Bool}; valid)
+      %es : Public(True{}, n, _)
+      gz_public(n, src, Checksum.crc32(n, src), cs => tree_law(Gzip{n}, n, src, h0, cs, vk, eh, e26, ee26, bound))
+    case False{} Tuple{+src, Tuple{+es, _}} Tuple{+h0, Tuple{+eh, _}}:
+      +vk : {LB.canonical(LB.Bytes{n, Tree.reify(U32, src)}) == True{} : Bool} = (%Equal.sym(Array<U32>, Tree.reify(U32, src), buf, es) : {LB.canonical(LB.Bytes{n, _}) == True{} : Bool}; valid)
+      %es : Public(False{}, n, _)
+      zl_public(n, src, Checksum.adler32(n, src), cs => tree_law(Zlib{}, n, src, h0, cs, vk, eh, e26, ee26, bound))
