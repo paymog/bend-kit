@@ -66,26 +66,32 @@ def alg.name(a: Alg) -> String:
 
 # ---- base64url (RFC 4648 §5), unpadded, as RFC 7515 §2 requires
 
-def b64u.push(+c: U32, acc: String) -> String:
+def b64u.code(+c: U32) -> U32:
   match c:
-    case 61:
-      acc
     case 43:
-      SCon{'-', acc}
+      45
     case 47:
-      SCon{'_', acc}
+      95
     case _:
-      SCon{Chr{c}, acc}
+      c
 
-def b64u.go(s: String, acc: String) -> String:
+# One standard base64 char: '=' padding is dropped, '+' and '/' become '-' and '_'.
+def b64u.ch(pad: Bool, +c: U32, t: String) -> String:
+  match pad:
+    case True{}:
+      t
+    case False{}:
+      SCon{Chr{b64u.code(c)}, t}
+
+def b64u.go(s: String) -> String:
   match s:
     case SNil{}:
-      String.reverse(acc)
+      SNil{}
     case SCon{Chr{+c}, t}:
-      b64u.go(t, b64u.push(c, acc))
+      b64u.ch(U32.is_eq(c, 61), c, b64u.go(t))
 
 def b64u(b: Bytes.Bytes) -> String:
-  b64u.go(Bytes.to_base64(b), SNil{})
+  b64u.go(Bytes.to_base64(b))
 
 # The standard alphabet's char for c. '+', '/', '=' and NUL become NUL, which no decoder accepts.
 def unb64u.c(+c: U32) -> U32:
@@ -103,24 +109,20 @@ def unb64u.c(+c: U32) -> U32:
     case _:
       c
 
-# Padding for n mod 4 chars; 1 is never a whole group, so it gets a NUL.
-def unb64u.pad(+r: U32, acc: String) -> String:
-  match r:
-    case 2:
-      SCon{'=', SCon{'=', acc}}
-    case 3:
-      SCon{'=', acc}
-    case 1:
-      SCon{Chr{0}, acc}
-    case _:
-      acc
-
-def unb64u.go(s: String, acc: String, +n: U32) -> String:
+# Standard base64 text: each group of four chars mapped back, and a last group of two or three padded with
+# '='. One char left over is never a whole group, so it becomes text no decoder accepts.
+def unb64u.go(s: String) -> String:
   match s:
+    case SCon{Chr{+a}, SCon{Chr{+b}, SCon{Chr{+c}, SCon{Chr{+d}, t}}}}:
+      SCon{Chr{unb64u.c(a)}, SCon{Chr{unb64u.c(b)}, SCon{Chr{unb64u.c(c)}, SCon{Chr{unb64u.c(d)}, unb64u.go(t)}}}}
+    case SCon{Chr{+a}, SCon{Chr{+b}, SCon{Chr{+c}, SNil{}}}}:
+      SCon{Chr{unb64u.c(a)}, SCon{Chr{unb64u.c(b)}, SCon{Chr{unb64u.c(c)}, "="}}}
+    case SCon{Chr{+a}, SCon{Chr{+b}, SNil{}}}:
+      SCon{Chr{unb64u.c(a)}, SCon{Chr{unb64u.c(b)}, "=="}}
+    case SCon{x, SNil{}}:
+      "="
     case SNil{}:
-      String.reverse(unb64u.pad((n .&. 3 : U32), acc))
-    case SCon{Chr{+c}, t}:
-      unb64u.go(t, SCon{Chr{unb64u.c(c)}, acc}, (n + 1 : U32))
+      SNil{}
 
 def unb64u.same(+s: String, r: Bytes.Bytes & Bytes.Bytes) -> Maybe<&1, Bytes.Bytes>:
   (b, c) = r
@@ -131,11 +133,11 @@ def unb64u.canon(+s: String, m: Maybe<&1, Bytes.Bytes>) -> Maybe<&1, Bytes.Bytes
     case None{}:
       None{}
     case Some{b}:
-      unb64u.same(s, Bytes.slice(b, 0, 4294967295))
+      unb64u.same(s, Bytes.clone(b))
 
 # Strict: only the URL-safe alphabet, no '=', and only the canonical text of its octets, so pad bits are 0.
 def unb64u(+s: String) -> Maybe<&1, Bytes.Bytes>:
-  unb64u.canon(s, Bytes.from_base64(unb64u.go(s, SNil{}, 0)))
+  unb64u.canon(s, Bytes.from_base64(unb64u.go(s)))
 
 # ---- JSON members as copyable facts
 
@@ -281,20 +283,19 @@ def fail.if(bad: Bool, +e: Err) -> Result<&1, &1, Err, Unit>:
     case False{}:
       Done{Unit{}}
 
-def head.alg(m: Maybe<&2, Lit>) -> Result<&1, &1, Err, String>:
+def head.got(+a: Alg, +h: List<&2, Field>, m: Maybe<&2, Lit>) -> Result<&1, &1, Err, Unit>:
   match m:
     case Some{LStr{s}}:
-      Done{s}
+      do Result<&1, &1, Err, Unit>:
+        u : Unit <- fail.if(Bool.not(String.eq(s, alg.name(a))), AlgMismatch{})
+        fail.if(Bool.or(has(h, "crit"), has(h, "b64")), Crit{})
     case _:
       Fail{Malformed{}}
 
 # The header's alg is exactly the pinned one, and it asks for no extension: crit (RFC 7515 §4.1.11) and
 # b64 (RFC 7797) change how the token must be read, and neither is implemented.
 def head.check(+a: Alg, +h: List<&2, Field>) -> Result<&1, &1, Err, Unit>:
-  do Result<&1, &1, Err, Unit>:
-    got : String <- head.alg(field(h, "alg"))
-    u : Unit <- fail.if(Bool.not(String.eq(got, alg.name(a))), AlgMismatch{})
-    fail.if(Bool.or(has(h, "crit"), has(h, "b64")), Crit{})
+  head.got(a, h, field(h, "alg"))
 
 def when(m: Maybe<&2, Lit>) -> Result<&1, &1, Err, Maybe<&2, U32>>:
   match m:
@@ -373,20 +374,45 @@ def aud.bad(want: Maybe<&2, String>, got: Maybe<&2, List<&2, String>>) -> Bool:
     case Some{w} Some{l}:
       Bool.not(aud.has(l, octets(w)))
 
+def claims.verdict(b1: Bool, b2: Bool, b3: Bool, b4: Bool, b5: Bool) -> Result<&1, &1, Err, Unit>:
+  do Result<&1, &1, Err, Unit>:
+    u1 : Unit <- fail.if(b1, Expired{})
+    u2 : Unit <- fail.if(b2, NotYet{})
+    u3 : Unit <- fail.if(b3, Future{})
+    u4 : Unit <- fail.if(b4, BadIss{})
+    fail.if(b5, BadAud{})
+
+# Every claim's type is checked before any claim's value, one member per step.
+def claims.aud(+now: U32, +lw: U32, +wi: Maybe<&2, String>, +wa: Maybe<&2, String>, exp: Maybe<&2, U32>, nbf: Maybe<&2, U32>,
+    iat: Maybe<&2, U32>, gi: Maybe<&2, String>, +c: List<&2, Field>) -> Result<&1, &1, Err, Unit>:
+  do Result<&1, &1, Err, Unit>:
+    ga : Maybe<&2, List<&2, String>> <- auds(field(c, "aud"))
+    claims.verdict(late(now, lw, exp), early(now, lw, nbf), early(now, lw, iat), iss.bad(wi, gi), aud.bad(wa, ga))
+
+def claims.iss(+now: U32, +lw: U32, +wi: Maybe<&2, String>, +wa: Maybe<&2, String>, exp: Maybe<&2, U32>, nbf: Maybe<&2, U32>,
+    iat: Maybe<&2, U32>, +c: List<&2, Field>) -> Result<&1, &1, Err, Unit>:
+  do Result<&1, &1, Err, Unit>:
+    gi : Maybe<&2, String> <- text(field(c, "iss"))
+    claims.aud(now, lw, wi, wa, exp, nbf, iat, gi, c)
+
+def claims.iat(+now: U32, +lw: U32, +wi: Maybe<&2, String>, +wa: Maybe<&2, String>, exp: Maybe<&2, U32>, nbf: Maybe<&2, U32>,
+    +c: List<&2, Field>) -> Result<&1, &1, Err, Unit>:
+  do Result<&1, &1, Err, Unit>:
+    iat : Maybe<&2, U32> <- when(field(c, "iat"))
+    claims.iss(now, lw, wi, wa, exp, nbf, iat, c)
+
+def claims.nbf(+now: U32, +lw: U32, +wi: Maybe<&2, String>, +wa: Maybe<&2, String>, exp: Maybe<&2, U32>, +c: List<&2, Field>) ->
+    Result<&1, &1, Err, Unit>:
+  do Result<&1, &1, Err, Unit>:
+    nbf : Maybe<&2, U32> <- when(field(c, "nbf"))
+    claims.iat(now, lw, wi, wa, exp, nbf, c)
+
 # The registered claims of c at unix time now.
 def claims.check(p: Policy, +now: U32, +c: List<&2, Field>) -> Result<&1, &1, Err, Unit>:
   Policy{a, +wi, +wa, +lw} = p
   do Result<&1, &1, Err, Unit>:
     exp : Maybe<&2, U32> <- when(field(c, "exp"))
-    nbf : Maybe<&2, U32> <- when(field(c, "nbf"))
-    iat : Maybe<&2, U32> <- when(field(c, "iat"))
-    gi : Maybe<&2, String> <- text(field(c, "iss"))
-    ga : Maybe<&2, List<&2, String>> <- auds(field(c, "aud"))
-    u1 : Unit <- fail.if(late(now, lw, exp), Expired{})
-    u2 : Unit <- fail.if(early(now, lw, nbf), NotYet{})
-    u3 : Unit <- fail.if(early(now, lw, iat), Future{})
-    u4 : Unit <- fail.if(iss.bad(wi, gi), BadIss{})
-    fail.if(aud.bad(wa, ga), BadAud{})
+    claims.nbf(now, lw, wi, wa, exp, c)
 
 def inspect.parts(+p: Policy, +now: U32, r: Result<&1, &1, Err, Parts>) -> Result<&1, &1, Err, Unit>:
   match r:

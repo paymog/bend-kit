@@ -173,13 +173,6 @@ def err.from.pure(v: Pure.Err) -> Err:
     case Pure.Crypto{x0, x1}:
       Crypto{x0, x1}
 
-def result.err.string.from.pure(v: Result<&1, &1, Pure.Err, String>) -> Result<&1, &1, Err, String>:
-  match v:
-    case Fail{e}:
-      Fail{err.from.pure(e)}
-    case Done{x}:
-      Done{x}
-
 def result.err.unit.from.pure(v: Result<&1, &1, Pure.Err, Unit>) -> Result<&1, &1, Err, Unit>:
   match v:
     case Fail{e}:
@@ -309,11 +302,11 @@ def alg.name(a: Alg) -> String:
 
 # ---- base64url (RFC 4648 §5), unpadded, as RFC 7515 §2 requires
 
-def b64u.push(+c: U32, acc: String) -> String:
-  Pure.b64u.push(c, acc)
+def b64u.code(+c: U32) -> U32:
+  Pure.b64u.code(c)
 
-def b64u.go(s: String, acc: String) -> String:
-  Pure.b64u.go(s, acc)
+def b64u.go(s: String) -> String:
+  Pure.b64u.go(s)
 
 def b64u(b: Bytes.Bytes) -> String:
   Pure.b64u(b)
@@ -322,18 +315,8 @@ def b64u(b: Bytes.Bytes) -> String:
 def unb64u.c(+c: U32) -> U32:
   Pure.unb64u.c(c)
 
-# Padding for n mod 4 chars; 1 is never a whole group, so it gets a NUL.
-def unb64u.pad(+r: U32, acc: String) -> String:
-  Pure.unb64u.pad(r, acc)
-
-def unb64u.go(s: String, acc: String, +n: U32) -> String:
-  Pure.unb64u.go(s, acc, n)
-
-def unb64u.same(+s: String, r: Bytes.Bytes & Bytes.Bytes) -> Maybe<&1, Bytes.Bytes>:
-  Pure.unb64u.same(s, r)
-
-def unb64u.canon(+s: String, m: Maybe<&1, Bytes.Bytes>) -> Maybe<&1, Bytes.Bytes>:
-  Pure.unb64u.canon(s, m)
+def unb64u.go(s: String) -> String:
+  Pure.unb64u.go(s)
 
 # Strict: only the URL-safe alphabet, no '=', and only the canonical text of its octets, so pad bits are 0.
 def unb64u(+s: String) -> Maybe<&1, Bytes.Bytes>:
@@ -407,9 +390,6 @@ def fail.if(bad: Bool, +e: Err) -> Result<&1, &1, Err, Unit>:
       Fail{e}
     case False{}:
       Done{Unit{}}
-
-def head.alg(m: Maybe<&2, Lit>) -> Result<&1, &1, Err, String>:
-  result.err.string.from.pure(Pure.head.alg(maybe.lit.to.pure(m)))
 
 # The header's alg is exactly the pinned one, and it asks for no extension: crit (RFC 7515 §4.1.11) and
 # b64 (RFC 7797) change how the token must be read, and neither is implemented.
