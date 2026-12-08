@@ -49,6 +49,8 @@ M4 Pro, macOS arm64, 2026-12-08. Median of seven runs on Bend 2.0.40.
 
 Since 0.7.0.6 the encoder checks each dynamic block's tables with the decoder's own `Bits.Huff.from_lens` before it writes the block, and falls back to fixed codes when a code would not decode to its symbol. The round-trip proof (#1431) rests on this check, so it needs no proof of `from_lens`. No block in the corpus falls back: output stays **1,083,353 bytes** and both checksums stay **2339964736**. `python3 run.py 7` gave deflate **258.2 ms** against **255.9 ms** on 2026-11-27 (0.9% more). The same release grows inflate's output by wrapping the old buffer in zero subtrees instead of copying it; inflate took **106.1 ms** against **111.9 ms**.
 
+0.7.0.7 sends a packed match copy whose output is not word-aligned through the byte loop. `python3 run.py 7` gave inflate **108.7 ms** and deflate **260.7 ms** (deflate code is unchanged, so about 1% is run-to-run noise); output stays **1,083,353 bytes** and both checksums stay **2339964736**.
+
 ### Inflate match-copy comparison
 
 All variants use Bend 2.0.40 and the unchanged 4 MiB input. The baseline is commit `4549b99`. Each variant passed `python3 zlib/bench/run.py 1 65536` and `python3 zlib/bench/run.py 7`. The seven-run baseline took **114.7 ms**; the retained word-copy variant took **111.9 ms**.
