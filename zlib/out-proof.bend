@@ -372,3 +372,83 @@ def wrap_zero(k: Nat, +t: Tree.Tree<U32>, +d: Nat, +n: Nat, +h: MNat.le(n, Strin
         BM.zero_join(Lane.drop_s(n, BM.bytes_of(t)), BM.bytes_of(Packed.fresh(d)), z, zero_fresh(d)))
       wrap_zero(p, t2, 1n+d, n, len_le_app(BM.bytes_of(t), BM.bytes_of(Packed.fresh(d)), n, h), z2)
 
+
+# ---- room
+
+def fits_words(+dep: U32, +w: U32, +hd: MNat.le(U32.to_nat(dep), 30n), e: {Z.out.fits(dep, w) == True{} : Bool}) -> MNat.le(U32.to_nat(Bytes.words(w)), Lemmas.pow2(U32.to_nat(dep))):
+  %Field.shln_one_nat(U32.to_nat(dep), MNat.lt_of_le_of_lt(U32.to_nat(dep), 30n, 32n, hd, {==})) : MNat.le(U32.to_nat(Bytes.words(w)), _)
+  %Lemmas.u32_is_le_nat(Bytes.words(w), U32.shln(1, U32.to_nat(dep))) : {_ == True{} : Bool}
+  e
+
+def room_keep(+t: Tree.Tree<U32>, +dep: U32, +n: U32, +o: String, +w0: U32, +w1: U32, f: PreF<t, dep, n, o, w0>, +efits: {Z.out.fits(dep, w1) == True{} : Bool}, +h01: MNat.le(U32.to_nat(w0), U32.to_nat(w1)), +limit: Nat, +hn: MNat.lt(Nat.add(U32.to_nat(w1), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> PreF<t, dep, n, o, w1>:
+  match f:
+    case PreF{sh, +ed, +hd, +lo, z, +en, +hw, +cap}:
+      +dd = U32.to_nat(dep)
+      +h0 : MNat.lt(Nat.add(U32.to_nat(w0), 3n), limit) = MNat.lt_of_le_of_lt(Nat.add(U32.to_nat(w0), 3n), Nat.add(U32.to_nat(w1), 3n), limit, MNat.add_le_add_right(U32.to_nat(w0), U32.to_nat(w1), 3n, h01), hn)
+      +a : MNat.le(D(w1), dd) = D_le(w1, dd, fits_words(dep, w1, hd, efits), hd)
+      +b : MNat.le(dd, D(w1)) = (%Equal.sym(Nat, dd, D(w0), ed) : MNat.le(_, D(w1)); D_mono(w0, w1, limit, h0, hn, hu, h01))
+      +ed2 : {dd == D(w1) : Nat} = MNat.le_antisymm(dd, D(w1), b, a)
+      +cap2 : MNat.le(U32.to_nat(w1), Nat.mul(Lemmas.pow2(dd), 4n)) = (%Equal.sym(Nat, dd, D(w1), ed2) : MNat.le(U32.to_nat(w1), Nat.mul(Lemmas.pow2(_), 4n)); cap_D(w1, limit, hn, hu))
+      PreF{sh, ed2, hd, lo, z, en, MNat.le_trans(U32.to_nat(n), U32.to_nat(w0), U32.to_nat(w1), hw, h01), cap2}
+
+def room_g(+t: Tree.Tree<U32>, +dep: U32, +n: U32, +o: String, +w0: U32, +w1: U32, q: Bound.shape(U32.to_nat(dep), Packed.as_bits(t)) & Bound.shape(U32.to_nat(dep), Packed.as_bits(t)), +ed: {U32.to_nat(dep) == D(w0) : Nat}, +hd: MNat.le(U32.to_nat(dep), 30n), +lo: {BM.take_s(U32.to_nat(n), BM.bytes_of(t)) == o : String}, z: Lane.Zero(Lane.drop_s(U32.to_nat(n), BM.bytes_of(t))), +en: {U32.to_nat(n) == String.length(o) : Nat}, +hw: MNat.le(U32.to_nat(n), U32.to_nat(w0)), +cap: MNat.le(U32.to_nat(w0), Nat.mul(Lemmas.pow2(U32.to_nat(dep)), 4n)), +h01: MNat.le(U32.to_nat(w0), U32.to_nat(w1)), +limit: Nat, +hn: MNat.lt(Nat.add(U32.to_nat(w1), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> PreF<wrapT(Nat.sub(D(w1), U32.to_nat(dep)), t, U32.to_nat(dep)), U32.from_nat(D(w1)), n, o, w1>:
+  match q:
+    case Tuple{sa, sh}:
+      +dd = U32.to_nat(dep)
+      +d1 = D(w1)
+      +k = Nat.sub(d1, dd)
+      +s = BM.bytes_of(t)
+      +h0 : MNat.lt(Nat.add(U32.to_nat(w0), 3n), limit) = MNat.lt_of_le_of_lt(Nat.add(U32.to_nat(w0), 3n), Nat.add(U32.to_nat(w1), 3n), limit, MNat.add_le_add_right(U32.to_nat(w0), U32.to_nat(w1), 3n, h01), hn)
+      +b : MNat.le(dd, d1) = (%Equal.sym(Nat, dd, D(w0), ed) : MNat.le(_, d1); D_mono(w0, w1, limit, h0, hn, hu, h01))
+      +h30 : MNat.le(d1, 30n) = d30(w1, limit, hn, hu)
+      +e1 : {U32.to_nat(U32.from_nat(d1)) == d1 : Nat} = Lemmas.u32_to_from_nat(d1, MNat.lt_of_le_of_lt(d1, Lemmas.pow2(5n), Lemmas.pow2(32n), MNat.le_trans(d1, 30n, Lemmas.pow2(5n), h30, {==}), Field.pow2_lt(5n, 32n, {==})))
+      +ek : {Nat.add(k, dd) == d1 : Nat} = MNat.sub_add_cancel(d1, dd, b)
+      +hns : MNat.le(U32.to_nat(n), String.length(s)) = (
+        %Equal.sym(Nat, String.length(s), Nat.mul(Lemmas.pow2(dd), 4n), BM.len_bytes(dd, t, sa)) : MNat.le(U32.to_nat(n), _)
+        MNat.le_trans(U32.to_nat(n), U32.to_nat(w0), Nat.mul(Lemmas.pow2(dd), 4n), hw, cap))
+      sh2 : Bound.shape(U32.to_nat(U32.from_nat(d1)), Packed.as_bits(wrapT(k, t, dd))) = (
+        %Equal.sym(Nat, U32.to_nat(U32.from_nat(d1)), d1, e1) : Bound.shape(_, Packed.as_bits(wrapT(k, t, dd)))
+        %ek : Bound.shape(_, Packed.as_bits(wrapT(k, t, dd)))
+        wrap_shape(k, t, dd, sh))
+      +lo2 : {BM.take_s(U32.to_nat(n), BM.bytes_of(wrapT(k, t, dd))) == o : String} = Equal.trans(String, BM.take_s(U32.to_nat(n), BM.bytes_of(wrapT(k, t, dd))), BM.take_s(U32.to_nat(n), s), o, wrap_take(k, t, dd, U32.to_nat(n), hns), lo)
+      +hd2 : MNat.le(U32.to_nat(U32.from_nat(d1)), 30n) = (%Equal.sym(Nat, U32.to_nat(U32.from_nat(d1)), d1, e1) : MNat.le(_, 30n); h30)
+      +cap2 : MNat.le(U32.to_nat(w1), Nat.mul(Lemmas.pow2(U32.to_nat(U32.from_nat(d1))), 4n)) = (%Equal.sym(Nat, U32.to_nat(U32.from_nat(d1)), d1, e1) : MNat.le(U32.to_nat(w1), Nat.mul(Lemmas.pow2(_), 4n)); cap_D(w1, limit, hn, hu))
+      PreF{sh2, e1, hd2, lo2, wrap_zero(k, t, dd, U32.to_nat(n), hns, z), en, MNat.le_trans(U32.to_nat(n), U32.to_nat(w0), U32.to_nat(w1), hw, h01), cap2}
+
+def room_grow(+t: Tree.Tree<U32>, +dep: U32, +n: U32, +o: String, +w0: U32, +w1: U32, f: PreF<t, dep, n, o, w0>, +h01: MNat.le(U32.to_nat(w0), U32.to_nat(w1)), +limit: Nat, +hn: MNat.lt(Nat.add(U32.to_nat(w1), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> PreF<wrapT(Nat.sub(D(w1), U32.to_nat(dep)), t, U32.to_nat(dep)), U32.from_nat(D(w1)), n, o, w1>:
+  match f:
+    case PreF{sh, +ed, +hd, +lo, z, +en, +hw, +cap}:
+      room_g(t, dep, n, o, w0, w1, Bound.shape_copy(U32.to_nat(dep), Packed.as_bits(t), sh), ed, hd, lo, z, en, hw, cap, h01, limit, hn, hu)
+
+def room_go(fits: Bool, +t: Tree.Tree<U32>, +dep: U32, +n: U32, +o: String, +w0: U32, +w1: U32, f: PreF<t, dep, n, o, w0>, +efits: {Z.out.fits(dep, w1) == fits : Bool}, +h01: MNat.le(U32.to_nat(w0), U32.to_nat(w1)), +limit: Nat, +hn: MNat.lt(Nat.add(U32.to_nat(w1), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> Pre(Z.out.grow(fits, Z.Out{Tree.reify(U32, t), dep, n}, w1), o, w1):
+  match fits:
+    case True{}:
+      (t, dep, n, {==}, room_keep(t, dep, n, o, w0, w1, f, efits, h01, limit, hn, hu))
+    case False{}:
+      +k = Nat.sub(D(w1), U32.to_nat(dep))
+      %Equal.sym(Array<U32>, Z.out.wrap(k, Tree.reify(U32, t), U32.to_nat(dep)), Tree.reify(U32, wrapT(k, t, U32.to_nat(dep))), wrap_bridge(k, t, U32.to_nat(dep))) : Pre(Z.Out{_, U32.from_nat(D(w1)), n}, o, w1)
+      (wrapT(k, t, U32.to_nat(dep)), U32.from_nat(D(w1)), n, {==}, room_grow(t, dep, n, o, w0, w1, f, h01, limit, hn, hu))
+
+def n_of(+t: Tree.Tree<U32>, +dep: U32, +n: U32, +o: String, +w0: U32, f: PreF<t, dep, n, o, w0>) -> {U32.to_nat(n) == String.length(o) : Nat} & PreF<t, dep, n, o, w0>:
+  match f:
+    case PreF{sh, +ed, +hd, +lo, z, +en, +hw, +cap}:
+      (en, PreF{sh, ed, hd, lo, z, en, hw, cap})
+
+def room_at(+t: Tree.Tree<U32>, +dep: U32, +n: U32, +o: String, +w0: U32, +k: U32, +w1: U32, r: {U32.to_nat(n) == String.length(o) : Nat} & PreF<t, dep, n, o, w0>, +ew1: {U32.to_nat(w1) == Nat.add(String.length(o), U32.to_nat(k)) : Nat}, +h01: MNat.le(U32.to_nat(w0), U32.to_nat(w1)), +limit: Nat, +hn: MNat.lt(Nat.add(U32.to_nat(w1), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> Pre(Z.out.room(Z.Out{Tree.reify(U32, t), dep, n}, k), o, w1):
+  match r:
+    case Tuple{+en, f}:
+      +ne : {String.length(o) == U32.to_nat(n) : Nat} = Equal.sym(Nat, U32.to_nat(n), String.length(o), en)
+      +nk : {U32.to_nat((n + k : U32)) == Nat.add(U32.to_nat(n), U32.to_nat(k)) : Nat} = Lemmas.u32_add_nat(n, k, (%ne : MNat.lt(Nat.add(_, U32.to_nat(k)), Lemmas.pow2(32n)); %ew1 : MNat.lt(_, Lemmas.pow2(32n)); Lemmas.u32_to_nat_lt(w1)))
+      +ew : {(n + k : U32) == w1 : U32} = Lemmas.u32_to_nat_inj((n + k : U32), w1, Equal.trans(Nat, U32.to_nat((n + k : U32)), Nat.add(U32.to_nat(n), U32.to_nat(k)), U32.to_nat(w1), nk, (%ne : {Nat.add(_, U32.to_nat(k)) == U32.to_nat(w1) : Nat}; Equal.sym(Nat, U32.to_nat(w1), Nat.add(String.length(o), U32.to_nat(k)), ew1))))
+      %Equal.sym(U32, (n + k : U32), w1, ew) : Pre(Z.out.grow(Z.out.fits(dep, _), Z.Out{Tree.reify(U32, t), dep, n}, _), o, w1)
+      room_go(Z.out.fits(dep, w1), t, dep, n, o, w0, w1, f, {==}, h01, limit, hn, hu)
+
+# out.room makes room for k more bytes: the buffer takes the depth n + k bytes need.
+def pre_room(-x: Z.Out, +o: String, +w0: U32, +k: U32, +w1: U32, h: Pre(x, o, w0), +ew1: {U32.to_nat(w1) == Nat.add(String.length(o), U32.to_nat(k)) : Nat}, +h01: MNat.le(U32.to_nat(w0), U32.to_nat(w1)), +limit: Nat, +hn: MNat.lt(Nat.add(U32.to_nat(w1), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> Pre(Z.out.room(x, k), o, w1):
+  match h:
+    case Tuple{+t, Tuple{+dep, Tuple{+n, Tuple{ex, f}}}}:
+      %Equal.sym(Z.Out, x, Z.Out{Tree.reify(U32, t), dep, n}, ex) : Pre(Z.out.room(_, k), o, w1)
+      room_at(t, dep, n, o, w0, k, w1, n_of(t, dep, n, o, w0, f), ew1, h01, limit, hn, hu)
+
+def pre_new() -> Pre(Z.Out{Array.new(U32, 0n, 0), 0, 0}, SNil{}, 0):
+  (Tree.Leaf{0}, 0, 0, {==}, PreF{Unit{}, {==}, {==}, {==}, Lane.zero_lanes(4n), {==}, {==}, {==}})
