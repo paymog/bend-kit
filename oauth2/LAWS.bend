@@ -5,6 +5,9 @@ import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-url@0.4.1.0/url.bend as Url
 import bend-kit-json@0.7.3.2/json.bend as Json
 import bend-kit-encoding@0.5.0.3/encoding.bend as Enc
+import ../bytes/bytes.bend as LB
+import bend-mathlib@0.8.0.0/nat.bend as MNat
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 
 def callback.ok(r: Result<&1, &1, O.Err, String>) -> Bool:
   match r:
@@ -126,14 +129,75 @@ law b64url_uses_url_alphabet:
   for body: Bytes.Bytes
   {url_alphabet(O.b64url(body)) == True{} : Bool}
 
-# RFC 7617's padded base64 of user-id ":" password, with the OAuth form escaping from RFC 6749 §2.3.1.
+# RFC 4648 §5 text back to §4: '-' and '_' become '+' and '/'.
+def std_digit(+c: U32) -> U32:
+  match c:
+    case 45:
+      43
+    case 95:
+      47
+    case _:
+      c
+
+def unurl(s: String) -> String:
+  match s:
+    case SNil{}:
+      SNil{}
+    case SCon{Chr{+c}, t}:
+      SCon{Chr{std_digit(c)}, unurl(t)}
+
+# '=' padding up to a whole group of four chars.
+def pad(s: String) -> String:
+  match s:
+    case SNil{}:
+      SNil{}
+    case SCon{a, s1}:
+      match s1:
+        case SNil{}:
+          SCon{a, "==="}
+        case SCon{b, s2}:
+          match s2:
+            case SNil{}:
+              SCon{a, SCon{b, "=="}}
+            case SCon{c, s3}:
+              match s3:
+                case SNil{}:
+                  SCon{a, SCon{b, SCon{c, "="}}}
+                case SCon{d, s4}:
+                  SCon{a, SCon{b, SCon{c, SCon{d, pad(s4)}}}}
+
+def restore(s: String) -> String:
+  pad(unurl(s))
+
+# Restoring the §4 alphabet and padding decodes b64url's text to the same canonical buffer,
+# while the base64 length fits a U32. canonical is the bytes checkout's: the pinned hub bytes predates it.
+law b64url_roundtrip:
+  for +len: U32
+  for buf: Array<U32>
+  for valid: {LB.canonical(LB.Bytes{len, buf}) == True{} : Bool}
+  for +limit: Nat
+  for bound: MNat.lt(Nat.add(Nat.mul(Nat.div(Nat.add(U32.to_nat(len), 2n), 3n), 4n), 3n), limit)
+  for fits: MNat.le(limit, Lemmas.pow2(32n))
+  {Bytes.from_base64(restore(O.b64url(Bytes.Bytes{len, buf}))) == Some{Bytes.Bytes{len, buf}} : Maybe<&1, Bytes.Bytes>}
+
+# user-id ":" password, each with the OAuth form escaping from RFC 6749 §2.3.1.
+def credentials(id: String, secret: String) -> String:
+  Url.pct.encode_q(Bytes.to_string(Enc.utf8.encode(id))) ++ ":" ++ Url.pct.encode_q(Bytes.to_string(Enc.utf8.encode(secret)))
+
+# RFC 7617's padded base64 of the credentials.
 law basic_credentials:
   for id: String
   for secret: String
-  {O.basic(id, secret) ==
-    "Basic " ++ Bytes.to_base64(Bytes.from_string(
-      Url.pct.encode_q(Bytes.to_string(Enc.utf8.encode(id))) ++ ":" ++
-      Url.pct.encode_q(Bytes.to_string(Enc.utf8.encode(secret))))) : String}
+  {O.basic(id, secret) == "Basic " ++ Bytes.to_base64(Bytes.from_string(credentials(id, secret))) : String}
+
+# The Basic token decodes back to exactly the credential octets, while its base64 length fits a U32.
+law basic_roundtrip:
+  for +id: String
+  for +secret: String
+  for +limit: Nat
+  for bound: MNat.lt(Nat.add(Nat.mul(Nat.div(Nat.add(String.length(credentials(id, secret)), 2n), 3n), 4n), 3n), limit)
+  for fits: MNat.le(limit, Lemmas.pow2(32n))
+  {Bytes.from_base64(String.drop(O.basic(id, secret), 6n)) == Some{Bytes.from_string(credentials(id, secret))} : Maybe<&1, Bytes.Bytes>}
 
 def due(expires: Maybe<&2, Time.Instant>, now: Time.Instant, +skew: U32) -> Bool:
   match expires:
@@ -175,10 +239,6 @@ law pkce_verifier_rfc7636:
 law pkce_challenge_rfc7636:
   {O.b64url(of([19, 211, 30, 150, 26, 26, 216, 236, 47, 22, 177, 12, 76, 152, 46, 8, 118, 168, 120, 173, 109, 241, 68, 86, 110, 225, 137, 74, 203, 112, 249, 195]))
     == "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM" : String}
-
-# RFC 4648 §5: '-' and '_' replace '+' and '/', and there is no padding.
-law b64url_alphabet:
-  {O.b64url(of([251, 255])) == "-_8" : String}
 
 # RFC 6749 §4.1.3 example credentials, as HTTP Basic.
 law basic_rfc6749:
