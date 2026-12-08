@@ -87,3 +87,47 @@ def decode.from(s: String, st: Decoder) -> String:
 
 def decode(s: String) -> String:
   decode.from(s, idle(SNil{}))
+
+# RFC 3629 §3: lead tags followed by six-bit continuation digits.
+def digit(c: U32, shift: Nat) -> U32:
+  (128 + U32.and(U32.shrn(c, shift), 63) : U32)
+
+def one(c: U32, tail: String) -> String:
+  emit(c, tail)
+
+def two(+c: U32, tail: String) -> String:
+  emit((192 + U32.shrn(c, 6n) : U32), emit(digit(c, 0n), tail))
+
+def three(+c: U32, tail: String) -> String:
+  emit((224 + U32.shrn(c, 12n) : U32), emit(digit(c, 6n), emit(digit(c, 0n), tail)))
+
+def four(+c: U32, tail: String) -> String:
+  emit((240 + U32.shrn(c, 18n) : U32), emit(digit(c, 12n), emit(digit(c, 6n), emit(digit(c, 0n), tail))))
+
+def point.three(small: Bool, c: U32, tail: String) -> String:
+  match small:
+    case True{}:
+      three(c, tail)
+    case False{}:
+      four(c, tail)
+
+def point.two(small: Bool, +c: U32, tail: String) -> String:
+  match small:
+    case True{}:
+      two(c, tail)
+    case False{}:
+      point.three(U32.is_lt(c, 65536), c, tail)
+
+def point(ascii: Bool, +c: U32, tail: String) -> String:
+  match ascii:
+    case True{}:
+      one(c, tail)
+    case False{}:
+      point.two(U32.is_lt(c, 2048), c, tail)
+
+def encode(s: String) -> String:
+  match s:
+    case SNil{}:
+      SNil{}
+    case SCon{Chr{+c}, t}:
+      point(U32.is_lt(c, 128), c, encode(t))
