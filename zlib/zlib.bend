@@ -1098,14 +1098,280 @@ def block.fixed(xs: List<&2, Encode.Token>, w: Bits.Writer) -> Bits.Writer:
       w = Bits.Writer.lsb(bw.code(w, fx.lit(ls)), le, lv)
       block.fixed(t, Bits.Writer.lsb(Bits.Writer.lsb(w, 5, Bits.rev(5n, ds, 0)), de, dv))
 
-def block.dynamic(tables: Maybe<&1, Encode.Tables>, xs: List<&2, Encode.Token>, w: Bits.Writer, +last: U32) -> Bits.Writer:
+# ---- translation validation
+# inflate builds its decode tables with Bits.Huff.from_lens on the lengths it reads. Before a
+# dynamic block goes out, deflate builds the same tables from the same lengths and checks that
+# every code it writes decodes to its symbol, whatever bits follow. A block that fails goes out
+# with fixed codes. The round-trip proof rests on this check, not on proving from_lens.
+
+def hk.got(+short: Bool, +s: U32, +l: U32, t: Array<U32>, +max: U32, +ptr: Bool, r: Array<U32> & U32) -> Bits.Huff & Bool:
+  (sub, +e) = r
+  (Bits.Huff{False{}, max, t, sub}, Bool.and(Bool.not(Bool.and(short, ptr)), Bool.and(U32.is_eq((e .&. 31 : U32), l), U32.is_eq(U32.shrn(e, 5n), s))))
+
+def hk.root(+short: Bool, +s: U32, +l: U32, +max: U32, +w: U32, sub: Array<U32>, r: Array<U32> & U32) -> Bits.Huff & Bool:
+  (t, +e) = r
+  +ptr = U32.is_eq((e .&. 31 : U32), 31)
+  hk.got(short, s, l, t, max, ptr, Bits.decode.sub(ptr, False{}, max, w, e, sub))
+
+# The entry Bits.Huff.decode finds for window w is symbol s with length l. A short code's root
+# entry must not point to a secondary table, whose lookup would read bits past the span.
+def hk.one(h: Bits.Huff, +short: Bool, +s: U32, +l: U32, +w: U32) -> Bits.Huff & Bool:
+  Bits.Huff{msb, +max, t, sub} = h
+  hk.root(short, s, l, max, w, sub, Array.get(U32, t, Bits.field(False{}, U32.min(max, 9), w)))
+
+def hk.and(+ok: Bool, r: Bits.Huff & Bool) -> Bits.Huff & Bool:
+  (h, +b) = r
+  (h, Bool.and(ok, b))
+
+# Every window that starts with code c (l bits), over the bits a lookup reads after it.
+def hk.all(k: Nat, r: Bits.Huff & Bool, +short: Bool, +s: U32, +l: U32, +c: U32, +i: U32) -> Bits.Huff & Bool:
+  match k:
+    case 0n:
+      r
+    case 1n+p:
+      (h, +ok) = r
+      hk.all(p, hk.and(ok, hk.one(h, short, s, l, (c .|. U32.shln(i, U32.to_nat(l)) : U32))), short, s, l, c, (i + 1 : U32))
+
+# Code l bits long, first stream bit lowest; length 0 means no code.
+def hk.sym(zero: Bool, h: Bits.Huff, +s: U32, +l: U32, +c: U32) -> Bits.Huff & Bool:
+  match zero:
+    case True{}:
+      (h, True{})
+    case False{}:
+      Bits.Huff{msb, +max, t, sub} = h
+      +root = U32.min(max, 9)
+      +short = U32.is_le(l, root)
+      +span = Bool.pick(U32, short, (root - l : U32), (max - l : U32))
+      hk.all(U32.to_nat(U32.shln(1, U32.to_nat(span))), (Bits.Huff{msb, max, t, sub}, U32.is_le(l, max)), short, s, l, (c .&. Bits.mask(l) : U32), 0)
+
+# Entry v of a code array is symbol s's code as Encode writes it: length v & 31, bits v >> 5.
+def hk.tab(k: Nat, r: Bits.Huff & Bool, av: Array<U32> & U32, +s: U32) -> Bits.Huff & Array<U32> & Bool:
+  match k:
+    case 0n:
+      (h, ok) = r
+      (a, v) = av
+      (h, a, ok)
+    case 1n+p:
+      (h, +ok) = r
+      (a, +v) = av
+      +l = (v .&. 31 : U32)
+      +j = (s + 1 : U32)
+      hk.tab(p, hk.and(ok, hk.sym(U32.is_eq(l, 0), h, s, l, U32.shrn(v, 5n))), Array.get(U32, a, j), j)
+
+def hk.done(r: Bits.Huff & Array<U32> & Bool) -> Array<U32> & Bool:
+  (h, a, ok) = r
+  (a, ok)
+
+# An LSB-first table, no code longer than 16, and symbols 0 to count - 1 of code array a decode with it.
+def hk.check(msb: Bool, +max: U32, t: Array<U32>, sub: Array<U32>, a: Array<U32>, +count: Nat) -> Array<U32> & Bool:
+  match msb:
+    case True{}:
+      (a, False{})
+    case False{}:
+      hk.done(hk.tab(count, (Bits.Huff{False{}, max, t, sub}, U32.is_le(max, 16)), Array.get(U32, a, 0), 0))
+
+def hk.table(m: Maybe<&1, Bits.Huff>, a: Array<U32>, +count: Nat) -> Array<U32> & Bool:
+  match m:
+    case None{}:
+      (a, False{})
+    case Some{h}:
+      Bits.Huff{msb, +max, t, sub} = h
+      hk.check(msb, max, t, sub, a, count)
+
+# The lengths inflate's cd.go reads from these runs: the lengths so far (reversed), how many, the last one.
+type Rm is Data:
+  Rm{acc: List<&2, U32>, n: U32, prev: U32}
+
+def rm.fill(over: Bool, acc: List<&2, U32>, +n: U32, +v: U32, +cnt: U32) -> Maybe<&2, Rm>:
+  match over:
+    case True{}:
+      None{}
+    case False{}:
+      Some{Rm{rep(bits(cnt), v, acc), (n + cnt : U32), v}}
+
+def rm.rep(ok: Bool, +e: U32, +v: U32, +base: U32, acc: List<&2, U32>, +n: U32, +total: U32) -> Maybe<&2, Rm>:
+  match ok:
+    case False{}:
+      None{}
+    case True{}:
+      +cnt = (base + e : U32)
+      rm.fill(U32.is_lt(total, (n + cnt : U32)), acc, n, v, cnt)
+
+def rm.z18(ok: Bool, +bits: U32, +value: U32, acc: List<&2, U32>, +n: U32, +total: U32) -> Maybe<&2, Rm>:
+  match ok:
+    case True{}:
+      rm.rep(U32.is_eq(bits, 7), (value .&. Bits.mask(7) : U32), 0, 11, acc, n, total)
+    case False{}:
+      None{}
+
+def rm.z17(ok: Bool, +s: U32, +bits: U32, +value: U32, acc: List<&2, U32>, +n: U32, +total: U32) -> Maybe<&2, Rm>:
+  match ok:
+    case True{}:
+      rm.rep(U32.is_eq(bits, 3), (value .&. Bits.mask(3) : U32), 0, 3, acc, n, total)
+    case False{}:
+      rm.z18(U32.is_eq(s, 18), bits, value, acc, n, total)
+
+def rm.c16(ok: Bool, +s: U32, +bits: U32, +value: U32, acc: List<&2, U32>, +n: U32, +prev: U32, +total: U32) -> Maybe<&2, Rm>:
+  match ok:
+    case True{}:
+      rm.rep(Bool.and(U32.is_lt(0, n), U32.is_eq(bits, 2)), (value .&. Bits.mask(2) : U32), prev, 3, acc, n, total)
+    case False{}:
+      rm.z17(U32.is_eq(s, 17), s, bits, value, acc, n, total)
+
+def keep.rm(ok: Bool, +r: Rm) -> Maybe<&2, Rm>:
+  match ok:
+    case True{}:
+      Some{r}
+    case False{}:
+      None{}
+
+def rm.lit(ok: Bool, +s: U32, +bits: U32, +value: U32, acc: List<&2, U32>, +n: U32, +prev: U32, +total: U32) -> Maybe<&2, Rm>:
+  match ok:
+    case True{}:
+      keep.rm(U32.is_eq(bits, 0), Rm{Con{s, acc}, (n + 1 : U32), s})
+    case False{}:
+      rm.c16(U32.is_eq(s, 16), s, bits, value, acc, n, prev, total)
+
+def rm.at(stop: Bool, +s: U32, +bits: U32, +value: U32, acc: List<&2, U32>, +n: U32, +prev: U32, +total: U32) -> Maybe<&2, Rm>:
+  match stop:
+    case True{}:
+      None{}
+    case False{}:
+      rm.lit(U32.is_lt(s, 16), s, bits, value, acc, n, prev, total)
+
+# inflate reads no symbol once total lengths are in.
+def rm.step(m: Maybe<&2, Rm>, r: Encode.Run, +total: U32) -> Maybe<&2, Rm>:
+  match m:
+    case None{}:
+      None{}
+    case Some{Rm{acc, +n, +prev}}:
+      Encode.Run{+s, +bits, +value} = r
+      rm.at(U32.is_le(total, n), s, bits, value, acc, n, prev, total)
+
+def rm.go(xs: List<&2, Encode.Run>, m: Maybe<&2, Rm>, +total: U32) -> Maybe<&2, Rm>:
+  match xs:
+    case Nil{}:
+      m
+    case Con{r, t}:
+      rm.go(t, rm.step(m, r, total), total)
+
+def keep.lens(ok: Bool, +xs: List<&2, U32>) -> Maybe<&2, List<&2, U32>>:
+  match ok:
+    case True{}:
+      Some{xs}
+    case False{}:
+      None{}
+
+def rm.lens(m: Maybe<&2, Rm>, +total: U32) -> Maybe<&2, List<&2, U32>>:
+  match m:
+    case None{}:
+      None{}
+    case Some{Rm{acc, +n, prev}}:
+      keep.lens(U32.is_eq(n, total), List.reverse(&2, U32, acc))
+
+# Every run symbol has a code.
+def rc.got(+ok: Bool, r: Array<U32> & U32) -> Array<U32> & Bool:
+  (a, +v) = r
+  (a, Bool.and(ok, U32.is_ne((v .&. 31 : U32), 0)))
+
+def rc.go(xs: List<&2, Encode.Run>, st: Array<U32> & Bool) -> Array<U32> & Bool:
+  match xs:
+    case Nil{}:
+      st
+    case Con{Encode.Run{+s, bits, value}, t}:
+      (a, +ok) = st
+      rc.go(t, rc.got(ok, Array.get(U32, a, s)))
+
+# Every token symbol, and end-of-block, has a code.
+def dc.lit(+ok: Bool, d: Array<U32>, r: Array<U32> & U32) -> Array<U32> & Array<U32> & Bool:
+  (l, +v) = r
+  (l, d, Bool.and(ok, U32.is_ne((v .&. 31 : U32), 0)))
+
+def dc.dist(+ok: Bool, l: Array<U32>, r: Array<U32> & U32) -> Array<U32> & Array<U32> & Bool:
+  (d, +v) = r
+  (l, d, Bool.and(ok, U32.is_ne((v .&. 31 : U32), 0)))
+
+def dc.copy(+ok: Bool, d: Array<U32>, +ds: U32, r: Array<U32> & U32) -> Array<U32> & Array<U32> & Bool:
+  (l, +v) = r
+  dc.dist(Bool.and(ok, U32.is_ne((v .&. 31 : U32), 0)), l, Array.get(U32, d, ds))
+
+def dc.one(x: Encode.Token, st: Array<U32> & Array<U32> & Bool) -> Array<U32> & Array<U32> & Bool:
+  match x:
+    case Encode.Lit{+s}:
+      (l, d, ok) = st
+      dc.lit(ok, d, Array.get(U32, l, s))
+    case Encode.Copy{+ls, le, lv, +ds, de, dv}:
+      (l, d, ok) = st
+      dc.copy(ok, d, ds, Array.get(U32, l, ls))
+
+def dc.tok(xs: List<&2, Encode.Token>, st: Array<U32> & Array<U32> & Bool) -> Array<U32> & Array<U32> & Bool:
+  match xs:
+    case Nil{}:
+      (l, d, ok) = st
+      dc.lit(ok, d, Array.get(U32, l, 256))
+    case Con{x, t}:
+      dc.tok(t, dc.one(x, st))
+
+def dc.mask3(xs: List<&2, U32>) -> List<&2, U32>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{+x, t}:
+      Con{(x .&. Bits.mask(3) : U32), dc.mask3(t)}
+
+def dc.done(r: Array<U32> & Array<U32> & Bool, code: Array<U32>, +h: Encode.Header) -> Encode.Tables & Bool:
+  (lit, dist, ok) = r
+  (Encode.Tables{lit, dist, h, code}, ok)
+
+def dc.tables(+ok: Bool, lr: Array<U32> & Bool, dr: Array<U32> & Bool, code: Array<U32>, +h: Encode.Header, +xs: List<&2, Encode.Token>) -> Encode.Tables & Bool:
+  (lit, +okl) = lr
+  (dist, +okd) = dr
+  dc.done(dc.tok(xs, (lit, dist, Bool.and(ok, Bool.and(okl, okd)))), code, h)
+
+def dc.lens(m: Maybe<&2, List<&2, U32>>, +ok: Bool, +hlit: U32, lit: Array<U32>, dist: Array<U32>, code: Array<U32>, +h: Encode.Header, +xs: List<&2, Encode.Token>) -> Encode.Tables & Bool:
+  match m:
+    case None{}:
+      (Encode.Tables{lit, dist, h, code}, False{})
+    case Some{+lens}:
+      dc.tables(ok, hk.table(Bits.Huff.from_lens(False{}, take.n(bits(hlit), lens)), lit, 286n), hk.table(Bits.Huff.from_lens(False{}, drop.n(bits(hlit), lens)), dist, 30n), code, h, xs)
+
+def dc.runs(r: Array<U32> & Bool, +hlit: U32, +total: U32, lit: Array<U32>, dist: Array<U32>, +h: Encode.Header, +xs: List<&2, Encode.Token>) -> Encode.Tables & Bool:
+  (code, +ok) = r
+  Encode.Header{nl, nd, cl, order, +rs} = h
+  dc.lens(rm.lens(rm.go(rs, Some{Rm{Nil{}, 0, 0}}, total), total), ok, hlit, lit, dist, code, h, xs)
+
+def dc.cl(r: Array<U32> & Bool, +ok: Bool, +hlit: U32, +total: U32, lit: Array<U32>, dist: Array<U32>, +h: Encode.Header, +xs: List<&2, Encode.Token>) -> Encode.Tables & Bool:
+  (code, +okc) = r
+  Encode.Header{nl, nd, cl, order, +rs} = h
+  dc.runs(rc.go(rs, (code, Bool.and(ok, okc))), hlit, total, lit, dist, h, xs)
+
+# Whether inflate decodes this dynamic block as deflate means it: header fields, code-length
+# code, runs, both tables, and every symbol the tokens use.
+def dyn.check(t: Encode.Tables, +xs: List<&2, Encode.Token>) -> Encode.Tables & Bool:
+  Encode.Tables{lit, dist, +h, code} = t
+  Encode.Header{+nl, +nd, cl, +order, rs} = h
+  +hlit = (((nl - 257 : U32) .&. Bits.mask(5) : U32) + 257 : U32)
+  +hdist = (((nd - 1 : U32) .&. Bits.mask(5) : U32) + 1 : U32)
+  +hclen = (((U32.from_nat(List.length(&2, U32, order)) - 4 : U32) .&. Bits.mask(4) : U32) + 4 : U32)
+  +ok = Nat.is_eq(bits(hclen), List.length(&2, U32, order))
+  dc.cl(hk.table(Bits.Huff.from_lens(False{}, cl.place(cl.slot(), dc.mask3(order))), code, 19n), ok, hlit, (hlit + hdist : U32), lit, dist, h, xs)
+
+def block.checked(r: Encode.Tables & Bool, +xs: List<&2, Encode.Token>, w: Bits.Writer, +last: U32) -> Bits.Writer:
+  (t, ok) = r
+  match ok:
+    case True{}:
+      Encode.dynamic(xs, w, last, t)
+    case False{}:
+      block.fixed(xs, Bits.Writer.lsb(w, 3, (2 + last : U32)))
+
+def block.dynamic(tables: Maybe<&1, Encode.Tables>, +xs: List<&2, Encode.Token>, w: Bits.Writer, +last: U32) -> Bits.Writer:
   match tables:
     case None{}:
       block.fixed(xs, Bits.Writer.lsb(w, 3, (2 + last : U32)))
     case Some{t}:
-      Encode.dynamic(xs, w, last, t)
+      block.checked(dyn.check(t, xs), xs, w, last)
 
-def block.plan(plan: Encode.Plan, xs: List<&2, Encode.Token>, w: Bits.Writer, +last: U32) -> Bits.Writer:
+def block.plan(plan: Encode.Plan, +xs: List<&2, Encode.Token>, w: Bits.Writer, +last: U32) -> Bits.Writer:
   match plan:
     case Encode.Fixed{}:
       block.fixed(xs, Bits.Writer.lsb(w, 3, (2 + last : U32)))
