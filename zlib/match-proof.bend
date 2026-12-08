@@ -194,3 +194,132 @@ def ml_ok(fuel: Nat, +s: Tree.Tree<U32>, +a: U32, +b: U32, +k: U32, eq: Bool, +D
       +K = U32.to_nat(k)
       +hKM : MNat.le(K, Mx) = MNat.le_trans(K, Nat.add(K, 1n+f), Mx, MNat.le_add_right(K, 1n+f), hkf)
       ml_last(s, a, k, D, Mx, hKM, mi)
+
+# ---- the chain walk
+
+def ult(+a: U32, +b: U32, +e: {U32.is_lt(a, b) == True{} : Bool}) -> MNat.lt(U32.to_nat(a), U32.to_nat(b)):
+  (%Lemmas.u32_is_lt_nat(a, b) : {_ == True{} : Bool}; e)
+
+def ule(+a: U32, +b: U32, +e: {U32.is_le(a, b) == True{} : Bool}) -> MNat.le(U32.to_nat(a), U32.to_nat(b)):
+  (%Lemmas.u32_is_le_nat(a, b) : {_ == True{} : Bool}; e)
+
+def nat_nz(x: Nat, +y: Nat, +h: MNat.lt(y, x)) -> {Nat.is_eq(x, 0n) == False{} : Bool}:
+  match x:
+    case 0n:
+      Empty.absurd({Nat.is_eq(0n, 0n) == False{} : Bool}, MNat.lt_zero(y)(h))
+    case 1n+p:
+      {==}
+
+def nz_of_gt(+a: U32, +b: U32, +h: MNat.lt(U32.to_nat(a), U32.to_nat(b))) -> {U32.is_eq(b, 0) == False{} : Bool}:
+  %Equal.sym(Bool, U32.is_eq(b, 0), Nat.is_eq(U32.to_nat(b), U32.to_nat(0)), Lemmas.u32_is_eq_nat(b, 0)) : {_ == False{} : Bool}
+  nat_nz(U32.to_nat(b), U32.to_nat(a), h)
+
+# I - (C - 1) == 1 + (I - C) for 1 <= C <= I.
+def d_eq(C: Nat, +I: Nat, +hCI: MNat.le(C, I), +h1: MNat.lt(0n, C)) -> {Nat.sub(I, Nat.sub(C, 1n)) == 1n+Nat.sub(I, C) : Nat}:
+  match C:
+    case 0n:
+      Empty.absurd({Nat.sub(I, Nat.sub(0n, 1n)) == 1n+Nat.sub(I, 0n) : Nat}, MNat.lt_zero(0n)(h1))
+    case 1n+ +c:
+      +X = Nat.sub(I, 1n+c)
+      %Equal.sym(Nat, Nat.sub(c, 0n), c, MNat.sub_zero(c)) : {Nat.sub(I, _) == 1n+X : Nat}
+      %MNat.sub_add_cancel(I, 1n+c, hCI) : {Nat.sub(_, c) == 1n+X : Nat}
+      %Equal.sym(Nat, Nat.add(X, 1n+c), 1n+Nat.add(X, c), MNat.add_succ(X, c)) : {Nat.sub(_, c) == 1n+X : Nat}
+      MNat.add_sub_cancel(1n+X, c)
+
+# A match the finder may report at i: at most 258 bytes, inside the block that ends at N, 1 to
+# 32768 bytes back and no further back than the input's start, and its bytes repeat the input.
+def MatchAt(+s: Tree.Tree<U32>, +i: U32, +len: U32, +d: U32, +N: U32) -> Data:
+  +I = U32.to_nat(i)
+  +K = U32.to_nat(len)
+  +D = U32.to_nat(d)
+  L.And(MNat.le(K, U32.to_nat(258)), L.And(MNat.le(Nat.add(I, K), U32.to_nat(N)), L.And(MNat.lt(0n, D), L.And(MNat.le(D, U32.to_nat(32768)), L.And(MNat.le(D, I), {O.cpy(K, D, pre(s, I)) == pre(s, Nat.add(I, K)) : String})))))
+
+# The longest match so far: none (length 0) or one the finder may report.
+def Best(z: Bool, +s: Tree.Tree<U32>, +i: U32, +len: U32, +d: U32, +N: U32) -> Data:
+  match z:
+    case True{}:
+      Unit
+    case False{}:
+      MatchAt(s, i, len, d, N)
+
+# One compared candidate: the longer of it and the best so far.
+def best_next(more: Bool, +s: Tree.Tree<U32>, +i: U32, +blen: U32, +bdist: U32, +len: U32, +dd: U32, +N: U32, +Mx: Nat, +em: {U32.is_lt(blen, len) == more : Bool}, +hb: Best(U32.is_eq(blen, 0), s, i, blen, bdist, N), +hd0: MNat.lt(0n, U32.to_nat(dd)), +hd32: MNat.le(U32.to_nat(dd), U32.to_nat(32768)), +hdI: MNat.le(U32.to_nat(dd), U32.to_nat(i)), +r: L.And(MNat.le(U32.to_nat(len), Mx), {O.cpy(U32.to_nat(len), U32.to_nat(dd), pre(s, U32.to_nat(i))) == pre(s, Nat.add(U32.to_nat(i), U32.to_nat(len))) : String}), +hm: MNat.le(Mx, U32.to_nat(258)), +hfit: MNat.le(Nat.add(U32.to_nat(i), Mx), U32.to_nat(N))) -> Best(U32.is_eq(Bool.pick(U32, more, len, blen), 0), s, i, Bool.pick(U32, more, len, blen), Bool.pick(U32, more, dd, bdist), N):
+  match more:
+    case True{}:
+      match r:
+        case Tuple{+hlm, +ecp}:
+          +I = U32.to_nat(i)
+          +K = U32.to_nat(len)
+          +ez : {U32.is_eq(len, 0) == False{} : Bool} = nz_of_gt(blen, len, ult(blen, len, em))
+          %Equal.sym(Bool, U32.is_eq(len, 0), False{}, ez) : Best(_, s, i, len, dd, N)
+          (MNat.le_trans(K, Mx, U32.to_nat(258), hlm, hm), (MNat.le_trans(Nat.add(I, K), Nat.add(I, Mx), U32.to_nat(N), MNat.add_le_add_left(K, Mx, I, hlm), hfit), (hd0, (hd32, (hdI, ecp)))))
+    case False{}:
+      hb
+
+def ChRun(+s: Tree.Tree<U32>, +i0: U32, +N: U32, st: M.ChM) -> Data:
+  match st:
+    case M.ChM{x, +i, +c, +max, +blen, +bdist, +go}:
+      L.And({i == i0 : U32}, L.And(MNat.le(U32.to_nat(max), U32.to_nat(258)), L.And(MNat.le(Nat.add(U32.to_nat(i), U32.to_nat(max)), U32.to_nat(N)), L.And({go == Z.ch.ok(i, c, max, blen) : Bool}, Best(U32.is_eq(blen, 0), s, i, blen, bdist, N)))))
+
+def nat32(+N: U32, +n32: Nat, +e32: {n32 == 32n : Nat}) -> MNat.lt(U32.to_nat(N), Lemmas.pow2(n32)):
+  (%Equal.sym(Nat, n32, 32n, e32) : MNat.lt(U32.to_nat(N), Lemmas.pow2(_)); Lemmas.u32_to_nat_lt(N))
+
+# The chain walk keeps a match the finder may report, or none.
+def ch_run(fuel: Nat, +s: Tree.Tree<U32>, x: M.Hp, +i: U32, +c: U32, +max: U32, +blen: U32, +bdist: U32, go: Bool, +N: U32, +n32: Nat, +e32: {n32 == 32n : Nat}, +hm: MNat.le(U32.to_nat(max), U32.to_nat(258)), +hfit: MNat.le(Nat.add(U32.to_nat(i), U32.to_nat(max)), U32.to_nat(N)), +ego: {go == Z.ch.ok(i, c, max, blen) : Bool}, +hb: Best(U32.is_eq(blen, 0), s, i, blen, bdist, N)) -> ChRun(s, i, N, M.mch(fuel, s, M.ChM{x, i, c, max, blen, bdist, go})):
+  match fuel:
+    case 0n:
+      ({==}, (hm, (hfit, (ego, hb))))
+    case 1n+f:
+      match x:
+        case M.Hp{+h, +p}:
+          match go:
+            case True{}:
+              +lt0c = U32.is_lt(0, c)
+              +lec = U32.is_le(c, i)
+              +ltd = U32.is_lt((i - c : U32), 32768)
+              +ltb = U32.is_lt(blen, max)
+              +a2 = Bool.and(lt0c, lec)
+              +a1 = Bool.and(a2, ltd)
+              +eok : {Bool.and(a1, ltb) == True{} : Bool} = Equal.sym(Bool, True{}, Z.ch.ok(i, c, max, blen), ego)
+              +ea1 = BM.and_left(a1, ltb, eok)
+              +ea2 = BM.and_left(a2, ltd, ea1)
+              +C = U32.to_nat(c)
+              +I = U32.to_nat(i)
+              +hC0 : MNat.lt(0n, C) = ult(0, c, BM.and_left(lt0c, lec, ea2))
+              +hCI : MNat.le(C, I) = ule(c, i, BM.and_right(lt0c, lec, ea2))
+              +hd32c : MNat.lt(U32.to_nat((i - c : U32)), U32.to_nat(32768)) = ult((i - c : U32), 32768, BM.and_right(a2, ltd, ea1))
+              +q = (c - 1 : U32)
+              +Q = U32.to_nat(q)
+              +eq1 : {Q == Nat.sub(C, 1n) : Nat} = Lemmas.u32_sub_nat(c, 1, MNat.succ_le_of_lt(0n, C, hC0))
+              +h1C : MNat.le(1n, C) = MNat.succ_le_of_lt(0n, C, hC0)
+              +hQI : MNat.le(Q, I) = (%Equal.sym(Nat, Q, Nat.sub(C, 1n), eq1) : MNat.le(_, I); MNat.le_trans(Nat.sub(C, 1n), C, I, MNat.sub_le(C, 1n), hCI))
+              +hQlt : MNat.lt(Q, I) = (%Equal.sym(Nat, Q, Nat.sub(C, 1n), eq1) : MNat.lt(_, I); MNat.lt_of_lt_of_le(Nat.sub(C, 1n), C, I, sub_lt_self(C, 1n, {==}, h1C), hCI))
+              +dd = (i - q : U32)
+              +D = Nat.sub(I, Q)
+              +ed : {U32.to_nat(dd) == D : Nat} = Lemmas.u32_sub_nat(i, q, hQI)
+              +eb : {Nat.add(Q, D) == I : Nat} = MNat.add_sub_of_le(Q, I, hQI)
+              +hd0 : MNat.lt(0n, D) = MNat.sub_pos_of_lt(Q, I, hQlt)
+              +hdA : MNat.le(D, I) = MNat.sub_le(I, Q)
+              +Mx = U32.to_nat(max)
+              +P = Lemmas.pow2(n32)
+              +hM : MNat.lt(Nat.add(I, Mx), P) = MNat.lt_of_le_of_lt(Nat.add(I, Mx), U32.to_nat(N), P, hfit, nat32(N, n32, e32))
+              +mi : MlI(True{}, s, I, D, U32.to_nat(0)) = (%Equal.sym(Nat, Nat.add(I, 0n), I, MNat.add_zero(I)) : {pre(s, I) == pre(s, _) : String}; {==})
+              +r = ml_ok(Z.bits(max), s, i, q, 0, True{}, D, Mx, P, eb, hd0, hdA, MNat.le_refl(Mx), hM, n32, e32, MNat.le_refl(P), mi)
+              +len = M.mml(Z.bits(max), s, i, q, 0, True{})
+              +r2 : L.And(MNat.le(U32.to_nat(len), Mx), {O.cpy(U32.to_nat(len), U32.to_nat(dd), pre(s, I)) == pre(s, Nat.add(I, U32.to_nat(len))) : String}) = (%Equal.sym(Nat, U32.to_nat(dd), D, ed) : L.And(MNat.le(U32.to_nat(len), Mx), {O.cpy(U32.to_nat(len), _, pre(s, I)) == pre(s, Nat.add(I, U32.to_nat(len))) : String}); r)
+              +hd0d : MNat.lt(0n, U32.to_nat(dd)) = (%Equal.sym(Nat, U32.to_nat(dd), D, ed) : MNat.lt(0n, _); hd0)
+              +hdId : MNat.le(U32.to_nat(dd), I) = (%Equal.sym(Nat, U32.to_nat(dd), D, ed) : MNat.le(_, I); hdA)
+              +eic : {U32.to_nat((i - c : U32)) == Nat.sub(I, C) : Nat} = Lemmas.u32_sub_nat(i, c, hCI)
+              +hd32d : MNat.le(U32.to_nat(dd), U32.to_nat(32768)) = (
+                %Equal.sym(Nat, U32.to_nat(dd), D, ed) : MNat.le(_, U32.to_nat(32768))
+                %Equal.sym(Nat, Q, Nat.sub(C, 1n), eq1) : MNat.le(Nat.sub(I, _), U32.to_nat(32768))
+                %Equal.sym(Nat, Nat.sub(I, Nat.sub(C, 1n)), 1n+Nat.sub(I, C), d_eq(C, I, hCI, hC0)) : MNat.le(_, U32.to_nat(32768))
+                MNat.succ_le_of_lt(Nat.sub(I, C), U32.to_nat(32768), (%eic : MNat.lt(_, U32.to_nat(32768)); hd32c)))
+              +c2 = Tree.read(U32, p, U32.and(q, 32767))
+              +more = U32.is_lt(blen, len)
+              +bl = Bool.pick(U32, more, len, blen)
+              +bd = Bool.pick(U32, more, dd, bdist)
+              +hb2 = best_next(more, s, i, blen, bdist, len, dd, N, Mx, {==}, hb, hd0d, hd32d, hdId, r2, hm, hfit)
+              ch_run(f, s, M.Hp{h, p}, i, c2, max, bl, bd, Z.ch.ok(i, c2, max, bl), N, n32, e32, hm, hfit, {==}, hb2)
+            case False{}:
+              ({==}, (hm, (hfit, (ego, hb))))
