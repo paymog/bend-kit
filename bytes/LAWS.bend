@@ -93,6 +93,29 @@ law canonical_set:
   for fits: MNat.le(limit, Lemmas.pow2(32n))
   {Bytes.canonical(Bytes.set(Bytes.Bytes{len, buf}, i, v)) == True{} : Bool}
 
+# slice hands back the window String.take(String.drop(s, start), n) of a canonical buffer's bytes s.
+law slice_model:
+  for +len: U32
+  for buf: Array<U32>
+  for +start: U32
+  for +n: U32
+  for valid: {Bytes.canonical(Bytes.Bytes{len, buf}) == True{} : Bool}
+  for +limit: Nat
+  for bound: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit)
+  for fits: MNat.le(limit, Lemmas.pow2(32n))
+  {right(Bytes.slice(Bytes.Bytes{len, buf}, start, n)) == String.take(String.drop(str(Bytes.Bytes{len, buf}), U32.to_nat(start)), U32.to_nat(n)) : String}
+
+law slice_canonical:
+  for +len: U32
+  for buf: Array<U32>
+  for +start: U32
+  for +n: U32
+  for valid: {Bytes.canonical(Bytes.Bytes{len, buf}) == True{} : Bool}
+  for +limit: Nat
+  for bound: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit)
+  for fits: MNat.le(limit, Lemmas.pow2(32n))
+  {Bytes.canonical(rightb(Bytes.slice(Bytes.Bytes{len, buf}, start, n))) == True{} : Bool}
+
 # clone hands back two buffers equal to its input, canonical or not.
 law clone_copies:
   for +len: U32
@@ -152,15 +175,6 @@ law set_second_word:
 law set_past_len:
   {str(Bytes.set(of("abc"), 3, 120)) == "abc" : String}
 
-law slice_middle:
-  {right(Bytes.slice(of("hello"), 1, 3)) == "ell" : String}
-
-law slice_clamps_count:
-  {right(Bytes.slice(of("hello"), 3, 10)) == "lo" : String}
-
-law slice_clamps_start:
-  {right(Bytes.slice(of("hello"), 9, 2)) == "" : String}
-
 # RFC 9112 §2.1: the header section ends at the first empty line.
 law find_header_end:
   {val(Bytes.find(of("GET / HTTP/1.1\r\n\r\nbody"), "\r\n\r\n")) == Some{14} : Maybe<&2, U32>}
@@ -201,25 +215,6 @@ law eq_after_set:
 
 law eq_after_append:
   {same(Bytes.eq(Bytes.append(of("ab"), of("cde")), of("abcde"))) == True{} : Bool}
-
-# slice copies whole words, shifted when the start is not word-aligned, then the tail bytes.
-law slice_offset_1:
-  {right(Bytes.slice(of("abcdefghijkl"), 1, 9)) == "bcdefghij" : String}
-
-law slice_offset_2:
-  {right(Bytes.slice(of("abcdefghijkl"), 2, 8)) == "cdefghij" : String}
-
-law slice_offset_3:
-  {right(Bytes.slice(of("abcdefghijkl"), 3, 7)) == "defghij" : String}
-
-law slice_aligned:
-  {right(Bytes.slice(of("abcdefghijkl"), 4, 6)) == "efghij" : String}
-
-law slice_to_end:
-  {right(Bytes.slice(of("abcdefghijkl"), 5, 100)) == "fghijkl" : String}
-
-law slice_octets:
-  {right(Bytes.slice(of(bytes([1, 255, 0, 128, 13, 10, 200])), 1, 5)) == bytes([255, 0, 128, 13, 10]) : String}
 
 law append_aligned:
   {str(Bytes.append(of("abcd"), of("efghij"))) == "abcdefghij" : String}

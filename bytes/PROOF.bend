@@ -11,6 +11,7 @@ import ./canonical-proof.bend as Canonical
 import ./access-proof.bend as Access
 import ./reverse-proof.bend as Reverse
 import ./ops-proof.bend as Ops
+import ./buffer-proof.bend as Buffer
 
 def Laws.string_roundtrip_reverse(len, buf, valid, limit, bound, fits):
   Reverse.reverse(len, buf, valid, limit, bound, fits)
@@ -20,6 +21,12 @@ def Laws.canonical_from_string(s, limit, bound, fits):
 
 def Laws.canonical_set(len, buf, i, v, valid, limit, bound, fits):
   Ops.canonical_set(len, buf, i, v, valid, limit, bound, fits)
+
+def Laws.slice_model(len, buf, start, n, valid, limit, bound, fits):
+  Buffer.slice_model(len, buf, start, n, valid, limit, bound, fits)
+
+def Laws.slice_canonical(len, buf, start, n, valid, limit, bound, fits):
+  Buffer.slice_canonical(len, buf, start, n, valid, limit, bound, fits)
 
 def Laws.clone_copies(len, buf):
   Ops.clone_copies(len, buf)
@@ -55,15 +62,6 @@ def Laws.set_second_word():
   {==}
 
 def Laws.set_past_len():
-  {==}
-
-def Laws.slice_middle():
-  {==}
-
-def Laws.slice_clamps_count():
-  {==}
-
-def Laws.slice_clamps_start():
   {==}
 
 def Laws.find_header_end():
@@ -103,24 +101,6 @@ def Laws.eq_after_set():
   {==}
 
 def Laws.eq_after_append():
-  {==}
-
-def Laws.slice_offset_1():
-  {==}
-
-def Laws.slice_offset_2():
-  {==}
-
-def Laws.slice_offset_3():
-  {==}
-
-def Laws.slice_aligned():
-  {==}
-
-def Laws.slice_to_end():
-  {==}
-
-def Laws.slice_octets():
   {==}
 
 def Laws.append_aligned():
