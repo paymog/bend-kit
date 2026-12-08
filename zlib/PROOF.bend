@@ -1,6 +1,9 @@
 import Base
 import ./zlib.bend as Z
 import ./LAWS.bend as Laws
+# The round-trip proof layers; importing them makes this file's check cover them.
+import ./writer-proof.bend as WriterProof
+import ./loop-proof.bend as LoopProof
 
 def Laws.inflate_stored():
   {==}
