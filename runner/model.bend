@@ -550,8 +550,9 @@ def why.code(w: Why) -> Nat:
     case WhyFailed{}:
       3n
 
+# The successor form keeps the radix usable in proofs (bendlang/bend#1071).
 def W() -> Nat:
-  Nat.mul(65536n, 65536n)
+  1n+4294967295n
 
 # Stay below Bend 2.0.40's Nat ceiling: https://github.com/bendlang/bend/issues/2355
 def counter.limit() -> Nat:

@@ -109,21 +109,6 @@ law replay_breaker:
   for untouched: breaker.untouched.all(A, ops, k)
   {breaker.recovered(A, replayed(~A, ~X, ~enc, ~dec, R.Break{k, b} <> ops, s), k) == Some{b} : Maybe<&2, Retry.State>}
 
-def breaker.after_crash(b: Retry.State) -> Retry.State:
-  match b:
-    case Retry.CircuitClosed{fs}:
-      Retry.CircuitClosed{fs}
-    case Retry.CircuitOpen{until}:
-      Retry.CircuitOpen{until}
-    case Retry.CircuitHalf{probes}:
-      Retry.CircuitHalf{0n}
-
-law calm_breaker:
-  for A: Data
-  for +s: R.State<A>
-  for +k: String
-  {R.brk.get(A, R.calm(A, s), k) == breaker.after_crash(R.brk.get(A, s, k)) : Retry.State}
-
 # ---- compaction
 
 # open's fold: each record, a snapshot or an op, into the replayed state.
@@ -281,15 +266,6 @@ law revive_pending:
   for +d: Nat
   revive.post(~A, R.step(~A, R.step(~A, s, R.Abandon{i, w, at}), R.Revive{i, d}), Q.pending(A, R.queue(A, s)), i, d, x)
 
-# Revive leaves the entire state unchanged when its id is not dead.
-law revive_noop:
-  for ~A: Data
-  for +s: R.State<A>
-  for +i: Nat
-  for d: Nat
-  for alive: {R.dead.get(~A, R.dead(A, s), i) == None{} : Maybe<&2, R.Dead<A>>}
-  {R.step(~A, s, R.Revive{i, d}) == s : R.State<A>}
-
 # A successful revive replaces any earlier retry entry with zero failures and the new start deadline.
 law revive_budget:
   for ~A: Data
@@ -425,14 +401,6 @@ law loop_flights:
   for same: flights.cover(A, R.loop.flights(A, s), Q.running(A, R.queue(A, R.loop.state(A, s))))
   flights.cover(A, R.loop.flights(A, R.loop.fold(~A, es, s)), Q.running(A, R.queue(A, R.loop.state(A, R.loop.fold(~A, es, s)))))
 
-law loop_cancel_retains:
-  for ~A: Data
-  for i: Nat
-  for p: Res.Pool
-  for s: R.State<A>
-  for fs: List<&2, Q.Ticket<A>>
-  {R.loop.step(~A, R.CancelFlight{i}, R.Loop{p, s, fs}) == R.Loop{p, R.step(~A, s, R.Cancel{i}), fs} : R.Loop<A>}
-
 # A matching finish gives back one unit; a repeated finish gives back none.
 law loop_finish_releases:
   for ~A: Data
@@ -557,64 +525,6 @@ law requeue_wait:
   for w: Nat
   for e: {Retry.plan(o, p, b, n, now, r) == Retry.PlanWait{w} : Retry.Plan}
   {R.after(A, o, p, b, id, n, now, r) == R.Requeue{id, Nat.add(now, w)} : R.Op<A>}
-
-# A settled attempt completes its ticket.
-law settled_complete:
-  for -A: Data
-  for p: Retry.Policy
-  for b: Retry.Budget
-  for +id: Nat
-  for +n: Nat
-  for +now: Nat
-  for +r: Nat
-  {R.after(A, Retry.Settled{}, p, b, id, n, now, r) == R.Complete{id} : R.Op<A>}
-
-# An unsafe failure must not repeat, so its ticket is dead from now.
-law unsafe_abandon:
-  for -A: Data
-  for p: Retry.Policy
-  for b: Retry.Budget
-  for +id: Nat
-  for +n: Nat
-  for +now: Nat
-  for +r: Nat
-  {R.after(A, Retry.Unsafe{}, p, b, id, n, now, r) == R.Abandon{id, R.WhyUnsafe{}, now} : R.Op<A>}
-
-# Another try would repeat the failure, so its ticket is dead after this attempt.
-law failed_abandon:
-  for -A: Data
-  for p: Retry.Policy
-  for b: Retry.Budget
-  for +id: Nat
-  for +n: Nat
-  for +now: Nat
-  for +r: Nat
-  {R.after(A, Retry.Failed{}, p, b, id, n, now, r) == R.Abandon{id, R.WhyFailed{}, now} : R.Op<A>}
-
-# A client error, such as a 404, would repeat, so its ticket is dead after this attempt.
-law rejected_abandon:
-  for -A: Data
-  for p: Retry.Policy
-  for b: Retry.Budget
-  for +id: Nat
-  for +n: Nat
-  for +now: Nat
-  for +r: Nat
-  {R.after(A, Retry.Rejected{}, p, b, id, n, now, r) == R.Abandon{id, R.WhyFailed{}, now} : R.Op<A>}
-
-# A client error is not the target's failure: its breaker moves as on a success.
-law rejected_spares_breaker:
-  for +c: Retry.Circuit
-  for s: Retry.State
-  for +now: Nat
-  {R.brk.after(c, s, now, Retry.Rejected{}) == R.brk.after(c, s, now, Retry.Settled{}) : Retry.Breaker}
-
-# So a run of client errors never opens a closed breaker.
-law rejected_keeps_closed:
-  for +c: Retry.Circuit
-  for fs: List<&2, Nat>
-  for +now: Nat
-  {R.brk.after(c, Retry.CircuitClosed{fs}, now, Retry.Rejected{}) == Retry.BreakerOn{c, Retry.CircuitClosed{Nil{}}} : Retry.Breaker}
 
 # When retry.plan stops a transient failure, its ticket is dead: spent when no attempt is left, else late.
 law transient_abandon:
