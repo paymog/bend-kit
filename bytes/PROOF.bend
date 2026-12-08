@@ -10,12 +10,19 @@ import ./word-proof.bend as WordProof
 import ./canonical-proof.bend as Canonical
 import ./access-proof.bend as Access
 import ./reverse-proof.bend as Reverse
+import ./ops-proof.bend as Ops
 
 def Laws.string_roundtrip_reverse(len, buf, valid, limit, bound, fits):
   Reverse.reverse(len, buf, valid, limit, bound, fits)
 
 def Laws.canonical_from_string(s, limit, bound, fits):
   Reverse.canonical_from_string(s, limit, bound, fits)
+
+def Laws.canonical_set(len, buf, i, v, valid, limit, bound, fits):
+  Ops.canonical_set(len, buf, i, v, valid, limit, bound, fits)
+
+def Laws.clone_copies(len, buf):
+  Ops.clone_copies(len, buf)
 
 def Laws.canonical_new(n, fits):
   Canonical.canonical_new(n, fits)
@@ -393,12 +400,6 @@ def Laws.from_base64_foob():
   {==}
 
 def Laws.from_base64_pad_bits():
-  {==}
-
-def Laws.clone_same():
-  {==}
-
-def Laws.clone_empty():
   {==}
 
 def Laws.u32_read_zero():
