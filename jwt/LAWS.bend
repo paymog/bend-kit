@@ -2,6 +2,9 @@ import Base
 import ./pure.bend as Jwt
 import bend-kit-json@0.7.3.2/json.bend as Json
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
+import bend-mathlib@0.8.0.0/nat.bend as MNat
+import ../bytes/bytes.bend as LB
 
 def done(r: Result<&1, &1, Jwt.Err, Unit>) -> Bool:
   Result.is_done(&1, &1, Jwt.Err, Unit, r)
@@ -108,6 +111,36 @@ law b64u_canonical:
   for h: {Jwt.unb64u(s) == Some{b} : Maybe<&1, Bytes.Bytes>}
   {Jwt.b64u(b) == s : String}
 
+def url_digit(+c: U32) -> Bool:
+  Bool.or(Bool.and(U32.is_le(65, c), U32.is_le(c, 90)),
+    Bool.or(Bool.and(U32.is_le(97, c), U32.is_le(c, 122)),
+      Bool.or(Bool.and(U32.is_le(48, c), U32.is_le(c, 57)),
+        Bool.or(U32.is_eq(c, 45), U32.is_eq(c, 95)))))
+
+def url_alphabet(s: String) -> Bool:
+  match s:
+    case SNil{}:
+      True{}
+    case SCon{Chr{c}, t}:
+      Bool.and(url_digit(c), url_alphabet(t))
+
+# b64u writes only the RFC 4648 §5 alphabet, with no '=' padding. With b64u_canonical, unb64u refuses padded
+# or standard-alphabet text.
+law b64u_alphabet:
+  for b: Bytes.Bytes
+  {url_alphabet(Jwt.b64u(b)) == True{} : Bool}
+
+# unb64u decodes what b64u makes, for every canonical buffer while its base64 length fits a U32.
+# canonical is the bytes checkout's: the pinned hub bytes predates it.
+law b64u_roundtrip:
+  for +len: U32
+  for buf: Array<U32>
+  for valid: {LB.canonical(LB.Bytes{len, buf}) == True{} : Bool}
+  for +limit: Nat
+  for bound: MNat.lt(Nat.add(Nat.mul(Nat.div(Nat.add(U32.to_nat(len), 2n), 3n), 4n), 3n), limit)
+  for fits: MNat.le(limit, Lemmas.pow2(32n))
+  {Jwt.unb64u(Jwt.b64u(Bytes.Bytes{len, buf})) == Some{Bytes.Bytes{len, buf}} : Maybe<&1, Bytes.Bytes>}
+
 # Pure halves: base64url, NumericDate, header and claim checks, and JWKS key choice.
 # check.bend verifies the RFC 7515 signatures and signs round trips, which need libcrypto.
 
@@ -144,18 +177,6 @@ law b64u_rfc_header:
 
 law b64u_rfc_signature:
   {Jwt.b64u(of(bytes([116, 24, 223, 180, 151, 153, 224, 37, 79, 250, 96, 125, 216, 173, 187, 186, 22, 212, 37, 77, 105, 214, 191, 240, 91, 88, 5, 88, 83, 132, 141, 121]))) == "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk" : String}
-
-law b64u_url_alphabet:
-  {dec(Jwt.unb64u("-_8")) == Some{bytes([251, 255])} : Maybe<&2, String>}
-
-law b64u_unpadded:
-  {Jwt.b64u(of("f")) == "Zg" : String}
-
-law b64u_rejects_padding:
-  {dec(Jwt.unb64u("Zg==")) == None{} : Maybe<&2, String>}
-
-law b64u_rejects_std_alphabet:
-  {dec(Jwt.unb64u("+/8")) == None{} : Maybe<&2, String>}
 
 # RFC 4648 §3.5: pad bits must be 0, so "Zh" is not the canonical text of "f".
 law b64u_rejects_pad_bits:

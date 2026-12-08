@@ -10,18 +10,6 @@ def Laws.b64u_rfc_header():
 def Laws.b64u_rfc_signature():
   {==}
 
-def Laws.b64u_url_alphabet():
-  {==}
-
-def Laws.b64u_unpadded():
-  {==}
-
-def Laws.b64u_rejects_padding():
-  {==}
-
-def Laws.b64u_rejects_std_alphabet():
-  {==}
-
 def Laws.b64u_rejects_pad_bits():
   {==}
 
