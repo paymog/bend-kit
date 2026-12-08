@@ -1068,3 +1068,87 @@ def go_model(k: Nat, +len: U32, +t: Tree.Tree<U32>, +h: Put.Canon(len, t), +i: U
       +ih = go_model(r, len, t, h, (i - 3 : U32), a2, ej, MNat.le_trans(3n+m, 6n+m, U32.to_nat(len), MNat.le_add_left(3n+m, 3n), hb), p, k32, ek, hp, hlp, limit, hn, hu)
       Equal.trans(String, b64go_t(1n+r, t, (i - 3 : U32), a2, gt(t, (i - 3 : U32))), ebw(1n+r, Model.bytes_of(t), a2), ebw(2n+r, Model.bytes_of(t), acc), ih,
         Equal.cong(U32, String, x => ebw(1n+r, Model.bytes_of(t), quad(x, acc)), gt(t, i), gN(Model.bytes_of(t), 1n+r), ev))
+
+def tail2_cong(+a0: U32, +a1: U32, +b0: U32, +b1: U32, +e0: {a0 == b0 : U32}, +e1: {a1 == b1 : U32}) -> {tail2(a0, a1) == tail2(b0, b1) : String}:
+  %e0 : {tail2(a0, a1) == tail2(_, b1) : String}
+  %e1 : {tail2(a0, a1) == tail2(a0, _) : String}
+  {==}
+
+# The padded tail of the rem < 3 bytes from m.
+def tail_val(rn: Nat, +rem: U32, +len: U32, +t: Tree.Tree<U32>, +h: Put.Canon(len, t), +tt: U32, +m: Nat, +et: {U32.to_nat(tt) == m : Nat}, +er: {U32.to_nat(rem) == rn : Nat}, +hr: MNat.lt(rn, 3n), +hl: MNat.le(Nat.add(m, rn), U32.to_nat(len)), +p: Nat, +hp: {p == Lemmas.pow2(32n) : Nat}, +hlp: MNat.lt(U32.to_nat(len), p), +limit: Nat, +hn: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {endS(rem, ugo(U32.to_nat(rem), t, tt, True{}, 0, Packed.peek(t, tt))) == tailS(rn, Model.bytes_of(t), m) : String}:
+  match rn:
+    case 0n:
+      %Equal.sym(U32, rem, 0, Lemmas.u32_to_nat_inj(rem, 0, er)) : {endS(_, ugo(U32.to_nat(_), t, tt, True{}, 0, Packed.peek(t, tt))) == tailS(0n, Model.bytes_of(t), m) : String}
+      {==}
+    case 1n:
+      +ln = U32.to_nat(len)
+      +hm : MNat.lt(m, ln) = MNat.lt_of_succ_le(m, ln, (%add_one(m) : MNat.le(_, ln); hl))
+      %Equal.sym(U32, rem, 1, Lemmas.u32_to_nat_inj(rem, 1, er)) : {endS(_, ugo(U32.to_nat(_), t, tt, True{}, 0, Packed.peek(t, tt))) == tailS(1n, Model.bytes_of(t), m) : String}
+      Equal.cong(U32, String, x => tail1(x), Packed.peek(t, tt), Model.byte_at(Model.bytes_of(t), m), pk(len, t, h, tt, m, et, hm, limit, hn, hu))
+    case 2n:
+      +ln = U32.to_nat(len)
+      +h2 : MNat.le(2n+m, ln) = (%add_two(m) : MNat.le(_, ln); hl)
+      +l1 : MNat.lt(1n+m, ln) = MNat.lt_of_succ_le(1n+m, ln, h2)
+      +l0 : MNat.lt(m, ln) = MNat.lt_trans(m, 1n+m, ln, MNat.lt_succ_self(m), l1)
+      +e1 = next_idx(tt, 0n, m, p, hp, et, MNat.lt_of_lt_of_le(1n+m, ln, p, l1, MNat.le_of_lt(ln, p, hlp)))
+      %Equal.sym(U32, rem, 2, Lemmas.u32_to_nat_inj(rem, 2, er)) : {endS(_, ugo(U32.to_nat(_), t, tt, True{}, 0, Packed.peek(t, tt))) == tailS(2n, Model.bytes_of(t), m) : String}
+      tail2_cong(Packed.peek(t, tt), Packed.peek(t, (tt + 1 : U32)), Model.byte_at(Model.bytes_of(t), m), Model.byte_at(Model.bytes_of(t), 1n+m), pk(len, t, h, tt, m, et, l0, limit, hn, hu), pk(len, t, h, (tt + 1 : U32), 1n+m, e1, l1, limit, hn, hu))
+    case 3n+q:
+      Empty.absurd({endS(rem, ugo(U32.to_nat(rem), t, tt, True{}, 0, Packed.peek(t, tt))) == tailS(3n+q, Model.bytes_of(t), m) : String}, MNat.lt_zero(q)(hr))
+
+# All q groups before tt, read back as ebw's.
+def go_split(qn: Nat, +len: U32, +t: Tree.Tree<U32>, +h: Put.Canon(len, t), +tt: U32, +acc: String, +et: {U32.to_nat(tt) == Nat.mul(qn, 3n) : Nat}, +hb: MNat.le(Nat.mul(qn, 3n), U32.to_nat(len)), +p: Nat, +k32: Nat, +ek: {k32 == 32n : Nat}, +hp: {p == Lemmas.pow2(k32) : Nat}, +hlp: MNat.lt(U32.to_nat(len), p), +limit: Nat, +hn: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(k32))) -> {b64go_t(qn, t, (tt - 3 : U32), acc, gt(t, (tt - 3 : U32))) == ebw(qn, Model.bytes_of(t), acc) : String}:
+  match qn:
+    case 0n:
+      {==}
+    case 1n++k:
+      +m : Nat = Nat.mul(k, 3n)
+      +ej : {U32.to_nat((tt - 3 : U32)) == m : Nat} = Equal.trans(Nat, U32.to_nat((tt - 3 : U32)), Nat.sub(U32.to_nat(tt), 3n), m,
+        Lemmas.u32_sub_nat(tt, 3, (%Equal.sym(Nat, U32.to_nat(tt), 3n+m, et) : MNat.le(3n, _); MNat.le_add_right(3n, m))),
+        (%Equal.sym(Nat, U32.to_nat(tt), 3n+m, et) : {Nat.sub(_, 3n) == m : Nat}; MNat.sub_zero(m)))
+      go_model(k, len, t, h, (tt - 3 : U32), acc, ej, hb, p, k32, ek, hp, hlp, limit, hn, hu)
+
+def dm_eq(+len: U32, d: {Nat.add(Nat.mul(U32.to_nat(U32.div(len, 3)), U32.to_nat(3)), U32.to_nat(U32.mod(len, 3))) == U32.to_nat(len) : Nat} & MNat.lt(U32.to_nat(U32.mod(len, 3)), U32.to_nat(3))) -> {Nat.add(Nat.mul(U32.to_nat(U32.div(len, 3)), 3n), U32.to_nat(U32.mod(len, 3))) == U32.to_nat(len) : Nat}:
+  (a, b) = d
+  a
+
+def dm_lt(+len: U32, d: {Nat.add(Nat.mul(U32.to_nat(U32.div(len, 3)), U32.to_nat(3)), U32.to_nat(U32.mod(len, 3))) == U32.to_nat(len) : Nat} & MNat.lt(U32.to_nat(U32.mod(len, 3)), U32.to_nat(3))) -> MNat.lt(U32.to_nat(U32.mod(len, 3)), 3n):
+  (a, b) = d
+  b
+
+# to_base64 on a canonical tree is enc of its first len bytes.
+def enc_model(+len: U32, +t: Tree.Tree<U32>, +h: Put.Canon(len, t), +p: Nat, +k32: Nat, +ek: {k32 == 32n : Nat}, +hp: {p == Lemmas.pow2(k32) : Nat}, +hlp: MNat.lt(U32.to_nat(len), p), +limit: Nat, +hn: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(k32))) -> {Bytes.to_base64(Bytes.Bytes{len, Tree.reify(U32, t)}) == enc(Model.take_s(U32.to_nat(len), Model.bytes_of(t)), 0n, 0, 0) : String}:
+  +ln = U32.to_nat(len)
+  +bt = Model.bytes_of(t)
+  +d = Bytes.depth(Bytes.words(len))
+  +q = (len / 3 : U32)
+  +tt = (q * 3 : U32)
+  +rem = (len - tt : U32)
+  +qn = U32.to_nat(q)
+  +rn = U32.to_nat(U32.mod(len, 3))
+  +m : Nat = Nat.mul(qn, 3n)
+  +hu2 = hu32(limit, k32, ek, hu)
+  +edm : {Nat.add(m, rn) == ln : Nat} = dm_eq(len, Lemmas.u32_divmod_nat(len, 3, {==}))
+  +hr : MNat.lt(rn, 3n) = dm_lt(len, Lemmas.u32_divmod_nat(len, 3, {==}))
+  +hml : MNat.le(m, ln) = (%edm : MNat.le(m, _); MNat.le_add_right(m, rn))
+  +hm3 : MNat.le(Nat.mul(qn, U32.to_nat(3)), ln) = hml
+  +et : {U32.to_nat(tt) == m : Nat} = Lemmas.u32_mul_nat(q, 3, MNat.lt_of_le_of_lt(Nat.mul(qn, U32.to_nat(3)), ln, Lemmas.pow2(32n), hm3, Lemmas.u32_to_nat_lt(len)))
+  +er : {U32.to_nat(rem) == rn : Nat} = Equal.trans(Nat, U32.to_nat(rem), Nat.sub(ln, U32.to_nat(tt)), rn,
+    Lemmas.u32_sub_nat(len, tt, (%Equal.sym(Nat, U32.to_nat(tt), m, et) : MNat.le(_, ln); hml)),
+    (%Equal.sym(Nat, U32.to_nat(tt), m, et) : {Nat.sub(ln, _) == rn : Nat}; %edm : {Nat.sub(_, m) == rn : Nat}; MNat.add_sub_cancel_left(m, rn)))
+  +hc = Model.and_right(U32.is_le(len, 4294967292), Bytes.canonical.go(d, Tree.reify(U32, t), len), h)
+  +hlen : MNat.le(ln, String.length(bt)) = (%Equal.sym(Nat, String.length(bt), Nat.mul(Lemmas.pow2(d), 4n), Model.len_bytes(d, t, Reverse.shape_of_canon(d, t, len, hc))) : MNat.le(ln, _); Reverse.cap_of(len, limit, hn, hu2))
+  +hb : MNat.le(Nat.add(m, rn), String.length(bt)) = (%Equal.sym(Nat, Nat.add(m, rn), ln, edm) : MNat.le(_, String.length(bt)); hlen)
+  +hl : MNat.le(Nat.add(m, rn), ln) = (%edm : MNat.le(Nat.add(m, rn), _); MNat.le_refl(Nat.add(m, rn)))
+  +v0 = ugo(U32.to_nat(rem), t, tt, True{}, 0, Packed.peek(t, tt))
+  +e = endS(rem, v0)
+  +ts = tailS(rn, bt, m)
+  +x1 = b64go_t(qn, t, (tt - 3 : U32), e, gt(t, (tt - 3 : U32)))
+  +x2 = ebw(qn, bt, e)
+  +x3 = ebw(qn, bt, ts)
+  +x4 = enc(Model.take_s(Nat.add(m, rn), bt), 0n, 0, 0)
+  Equal.trans(String, Bytes.to_base64(Bytes.Bytes{len, Tree.reify(U32, t)}), x1, enc(Model.take_s(ln, bt), 0n, 0, 0), to_b64_tree(len, t),
+    Equal.trans(String, x1, x2, enc(Model.take_s(ln, bt), 0n, 0, 0), go_split(qn, len, t, h, tt, e, et, hml, p, k32, ek, hp, hlp, limit, hn, hu),
+      Equal.trans(String, x2, x3, enc(Model.take_s(ln, bt), 0n, 0, 0), Equal.cong(String, String, y => ebw(qn, bt, y), e, ts, tail_val(rn, rem, len, t, h, tt, m, et, er, hr, hl, p, hp32(p, k32, ek, hp), hlp, limit, hn, hu2)),
+        Equal.trans(String, x3, x4, enc(Model.take_s(ln, bt), 0n, 0, 0), Equal.sym(String, x4, x3, enc_take(qn, rn, bt, hr, hb)),
+          Equal.cong(Nat, String, k => enc(Model.take_s(k, bt), 0n, 0, 0), Nat.add(m, rn), ln, edm)))))
