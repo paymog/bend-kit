@@ -3,6 +3,7 @@ import ./int.bend as Int
 import ./LAWS.bend as Laws
 import ./sub-proof.bend as Sub
 import ./div-proof.bend as Div
+import ./mul-proof.bend as Mul
 import ./narrow-proof.bend as Nar
 import ./sign-proof.bend as S
 import ../lemmas/lemmas.bend as L
@@ -515,3 +516,290 @@ def Laws.i32_divmod_int(a, b):
   match a b:
     case Int.I32{U32{+x}} Int.I32{U32{+y}}:
       i32_div_go(x, y, L.pow2(31n), s32_div(x, y), wdivmod(31n, x, y))
+
+# Checked division fails on a zero divisor, and otherwise exactly for MIN / -1:
+# the one quotient whose magnitude reaches h with a positive sign.
+def disc(b: Bool) -> Type:
+  match b:
+    case True{}:
+      Empty
+    case False{}:
+      Unit
+
+def clash(e: {False{} == True{} : Bool}) -> Empty:
+  %e : disc(_)
+  Unit{}
+
+def not_true(b: Bool, h: {Bool.not(b) == True{} : Bool}) -> {b == False{} : Bool}:
+  match b:
+    case False{}:
+      {==}
+    case True{}:
+      Empty.absurd({True{} == False{} : Bool}, clash(h))
+
+def ne_of_lt(+a: Nat, +b: Nat, +h: N.lt(a, b)) -> {Nat.is_eq(a, b) == False{} : Bool}:
+  +c : {True{} == Bool.and(True{}, Bool.not(Nat.is_eq(a, b))) : Bool} = (
+    %N.le_of_lt(a, b, h) : {True{} == Bool.and(_, Bool.not(Nat.is_eq(a, b))) : Bool}
+    %h : {_ == Bool.and(Nat.is_le(a, b), Bool.not(Nat.is_eq(a, b))) : Bool}
+    N.lt_iff_le_and_ne(a, b)
+  )
+  not_true(Nat.is_eq(a, b), Equal.sym(Bool, True{}, Bool.not(Nat.is_eq(a, b)), c))
+
+def and_false(b: Bool) -> {Bool.and(b, False{}) == False{} : Bool}:
+  match b:
+    case False{}:
+      {==}
+    case True{}:
+      {==}
+
+def and_true(b: Bool) -> {Bool.and(b, True{}) == b : Bool}:
+  match b:
+    case False{}:
+      {==}
+    case True{}:
+      {==}
+
+# A quotient of p <= h by b >= 1 reaches h only for p = h and b = 1.
+def quot_out(+h: Nat, +p: Nat, b: Nat, hp: N.le(p, h), hb: N.lt(0n, b), hh: N.lt(0n, h)) ->
+  {Nat.is_le(h, Nat.div(p, b)) == Bool.and(Nat.is_eq(p, h), Nat.is_eq(b, 1n)) : Bool}:
+  match b:
+    case 0n:
+      Empty.absurd({Nat.is_le(h, Nat.div(p, 0n)) == Bool.and(Nat.is_eq(p, h), Nat.is_eq(0n, 1n)) : Bool}, N.lt_irrefl(0n)(hb))
+    case 1n+c:
+      match c:
+        case 0n:
+          %N.div_one_sym(p) : {Nat.is_le(h, _) == Bool.and(Nat.is_eq(p, h), True{}) : Bool}
+          %Equal.sym(Bool, Bool.and(Nat.is_eq(p, h), True{}), Nat.is_eq(p, h), and_true(Nat.is_eq(p, h))) :
+            {Nat.is_le(h, p) == _ : Bool}
+          %N.le_iff_lt_or_eq_sym(h, p) : {_ == Nat.is_eq(p, h) : Bool}
+          %Equal.sym(Bool, Nat.is_lt(h, p), False{}, N.not_lt_of_le(p, h, hp)) : {Bool.or(_, Nat.is_eq(h, p)) == Nat.is_eq(p, h) : Bool}
+          N.is_eq_comm(h, p)
+        case 1n+ +d:
+          +m = Nat.mul(h, 1n+(1n+d))
+          +pos : N.lt(0n, Nat.mul(h, 1n+d)) =
+            N.lt_of_lt_of_le(0n, h, Nat.mul(h, 1n+d), hh, N.le_mul_of_pos_right(h, d))
+          +big : N.lt(h, m) = (
+            %N.mul_succ_sym(h, 1n+d) : N.lt(h, _)
+            N.add_lt_add_right(0n, Nat.mul(h, 1n+d), h, pos)
+          )
+          %Equal.sym(Bool, Bool.and(Nat.is_eq(p, h), False{}), False{}, and_false(Nat.is_eq(p, h))) :
+            {Nat.is_le(h, Nat.div(p, 1n+(1n+d))) == _ : Bool}
+          %N.le_div_iff_mul_le_sym(h, p, 1n+d) : {_ == False{} : Bool}
+          N.not_le_of_lt(p, m, N.lt_of_le_of_lt(p, h, m, hp, big))
+
+def sub_eq_h(+h: Nat, +l: Nat, hl: N.le(l, h)) -> {Nat.is_eq(Nat.sub(h, l), h) == Nat.is_eq(l, 0n) : Bool}:
+  Equal.trans(Bool, Nat.is_eq(Nat.sub(h, l), h), Nat.is_eq(Nat.add(Nat.sub(h, l), l), Nat.add(h, l)), Nat.is_eq(l, 0n),
+    N.add_right_cancel_iff(Nat.sub(h, l), h, l),
+    (%Equal.sym(Nat, Nat.add(Nat.sub(h, l), l), h, N.sub_add_cancel(h, l, hl)) :
+      {Nat.is_eq(_, Nat.add(h, l)) == Nat.is_eq(l, 0n) : Bool}
+      %N.add_zero(h) : {Nat.is_eq(_, Nat.add(h, l)) == Nat.is_eq(l, 0n) : Bool}
+      %N.add_left_cancel_iff(h, 0n, l) : {_ == Nat.is_eq(l, 0n) : Bool}
+      N.is_eq_comm(0n, l)))
+
+def sub_eq_1(+h: Nat, +l: Nat, hl: N.le(l, h)) -> {Nat.is_eq(Nat.sub(h, l), 1n) == Nat.is_eq(1n+l, h) : Bool}:
+  Equal.trans(Bool, Nat.is_eq(Nat.sub(h, l), 1n), Nat.is_eq(Nat.add(Nat.sub(h, l), l), Nat.add(1n, l)), Nat.is_eq(1n+l, h),
+    N.add_right_cancel_iff(Nat.sub(h, l), 1n, l),
+    (%Equal.sym(Nat, Nat.add(Nat.sub(h, l), l), h, N.sub_add_cancel(h, l, hl)) :
+      {Nat.is_eq(_, Nat.add(1n, l)) == Nat.is_eq(1n+l, h) : Bool}
+      N.is_eq_comm(h, 1n+l)))
+
+def min_eq(+h: Nat, +l: Nat) -> {Nat.is_eq(Nat.add(h, l), h) == Nat.is_eq(l, 0n) : Bool}:
+  %N.add_zero(h) : {Nat.is_eq(Nat.add(h, l), _) == Nat.is_eq(l, 0n) : Bool}
+  N.add_left_cancel_iff_sym(h, l, 0n)
+
+def ones_eq(+h: Nat, +l: Nat, +o: Nat, eo: {1n+o == Nat.double(h) : Nat}) ->
+  {Nat.is_eq(Nat.add(h, l), o) == Nat.is_eq(1n+l, h) : Bool}:
+  +e : {Nat.is_eq(1n+Nat.add(h, l), 1n+o) == Nat.is_eq(1n+l, h) : Bool} = (
+    %Equal.sym(Nat, 1n+o, Nat.double(h), eo) : {Nat.is_eq(1n+Nat.add(h, l), _) == Nat.is_eq(1n+l, h) : Bool}
+    %N.add_succ(h, l) : {Nat.is_eq(_, Nat.double(h)) == Nat.is_eq(1n+l, h) : Bool}
+    %N.double_eq_add_sym(h) : {Nat.is_eq(Nat.add(h, 1n+l), _) == Nat.is_eq(1n+l, h) : Bool}
+    N.add_left_cancel_iff_sym(h, 1n+l, h)
+  )
+  e
+
+def ones_ge(+h: Nat, +o: Nat, eo: {1n+o == Nat.double(h) : Nat}, hh: N.lt(0n, h)) -> N.le(h, o):
+  N.le_of_lt_succ(h, o,
+    (%Equal.sym(Nat, 1n+o, Nat.double(h), eo) : N.lt(h, _)
+      lt_self_double(h, hh)))
+
+def divov_core(sx: Bool, sy: Bool, +h: Nat, +lx: Nat, +ly: Nat, +o: Nat,
+  +hlx: N.lt(lx, h), +hly: N.lt(ly, h), +hh: N.lt(0n, h), +eo: {1n+o == Nat.double(h) : Nat}) ->
+  {Bool.or(Nat.is_eq(Nat.add(L.scale(sy, h), ly), 0n),
+      Bool.and(Nat.is_eq(Nat.add(L.scale(sx, h), lx), h), Nat.is_eq(Nat.add(L.scale(sy, h), ly), o))) ==
+    Bool.or(Nat.is_eq(magof(sy, h, ly), 0n),
+      Laws.mag_out(Bool.xor(sx, sy), Nat.div(magof(sx, h, lx), magof(sy, h, ly)), h)) : Bool}:
+  match sx sy:
+    case False{} False{}:
+      +d = Nat.div(lx, ly)
+      %Equal.sym(Bool, Nat.is_eq(lx, h), False{}, ne_of_lt(lx, h, hlx)) :
+        {Bool.or(Nat.is_eq(ly, 0n), Bool.and(_, Nat.is_eq(ly, o))) == Bool.or(Nat.is_eq(ly, 0n), Nat.is_le(h, d)) : Bool}
+      %Equal.sym(Bool, Nat.is_le(h, d), False{}, N.not_le_of_lt(d, h, N.lt_of_le_of_lt(d, lx, h, N.div_le_self(lx, ly), hlx))) :
+        {Bool.or(Nat.is_eq(ly, 0n), False{}) == Bool.or(Nat.is_eq(ly, 0n), _) : Bool}
+      {==}
+    case False{} True{}:
+      +b = Nat.sub(h, ly)
+      +d = Nat.div(lx, b)
+      %Equal.sym(Bool, Nat.is_eq(lx, h), False{}, ne_of_lt(lx, h, hlx)) :
+        {Bool.or(Nat.is_eq(Nat.add(h, ly), 0n), Bool.and(_, Nat.is_eq(Nat.add(h, ly), o))) == Bool.or(Nat.is_eq(b, 0n), Nat.is_lt(h, d)) : Bool}
+      %Equal.sym(Bool, Nat.is_lt(h, d), False{}, N.not_lt_of_le(d, h, N.le_trans(d, lx, h, N.div_le_self(lx, b), N.le_of_lt(lx, h, hlx)))) :
+        {Bool.or(Nat.is_eq(Nat.add(h, ly), 0n), False{}) == Bool.or(Nat.is_eq(b, 0n), _) : Bool}
+      %Equal.sym(Bool, Nat.is_eq(Nat.add(h, ly), 0n), False{},
+        L.pos_not_zero(Nat.add(h, ly), N.lt_of_lt_of_le(0n, h, Nat.add(h, ly), hh, N.le_add_right(h, ly)))) :
+        {Bool.or(_, False{}) == Bool.or(Nat.is_eq(b, 0n), False{}) : Bool}
+      %Equal.sym(Bool, Nat.is_eq(b, 0n), False{}, L.pos_not_zero(b, N.sub_pos_of_lt(ly, h, hly))) :
+        {Bool.or(False{}, False{}) == Bool.or(_, False{}) : Bool}
+      {==}
+    case True{} False{}:
+      +a = Nat.sub(h, lx)
+      +d = Nat.div(a, ly)
+      %Equal.sym(Bool, Nat.is_eq(ly, o), False{}, ne_of_lt(ly, o, N.lt_of_lt_of_le(ly, h, o, hly, ones_ge(h, o, eo, hh)))) :
+        {Bool.or(Nat.is_eq(ly, 0n), Bool.and(Nat.is_eq(Nat.add(h, lx), h), _)) == Bool.or(Nat.is_eq(ly, 0n), Nat.is_lt(h, d)) : Bool}
+      %Equal.sym(Bool, Bool.and(Nat.is_eq(Nat.add(h, lx), h), False{}), False{}, and_false(Nat.is_eq(Nat.add(h, lx), h))) :
+        {Bool.or(Nat.is_eq(ly, 0n), _) == Bool.or(Nat.is_eq(ly, 0n), Nat.is_lt(h, d)) : Bool}
+      %Equal.sym(Bool, Nat.is_lt(h, d), False{}, N.not_lt_of_le(d, h, N.le_trans(d, a, h, N.div_le_self(a, ly), N.sub_le(h, lx)))) :
+        {Bool.or(Nat.is_eq(ly, 0n), False{}) == Bool.or(Nat.is_eq(ly, 0n), _) : Bool}
+      {==}
+    case True{} True{}:
+      +a = Nat.sub(h, lx)
+      +b = Nat.sub(h, ly)
+      %Equal.sym(Bool, Nat.is_eq(Nat.add(h, ly), 0n), False{},
+        L.pos_not_zero(Nat.add(h, ly), N.lt_of_lt_of_le(0n, h, Nat.add(h, ly), hh, N.le_add_right(h, ly)))) :
+        {Bool.or(_, Bool.and(Nat.is_eq(Nat.add(h, lx), h), Nat.is_eq(Nat.add(h, ly), o))) ==
+          Bool.or(Nat.is_eq(b, 0n), Nat.is_le(h, Nat.div(a, b))) : Bool}
+      %Equal.sym(Bool, Nat.is_eq(b, 0n), False{}, L.pos_not_zero(b, N.sub_pos_of_lt(ly, h, hly))) :
+        {Bool.or(False{}, Bool.and(Nat.is_eq(Nat.add(h, lx), h), Nat.is_eq(Nat.add(h, ly), o))) ==
+          Bool.or(_, Nat.is_le(h, Nat.div(a, b))) : Bool}
+      %Equal.sym(Bool, Nat.is_le(h, Nat.div(a, b)), Bool.and(Nat.is_eq(a, h), Nat.is_eq(b, 1n)),
+        quot_out(h, a, b, N.sub_le(h, lx), N.sub_pos_of_lt(ly, h, hly), hh)) :
+        {Bool.and(Nat.is_eq(Nat.add(h, lx), h), Nat.is_eq(Nat.add(h, ly), o)) == _ : Bool}
+      %Equal.sym(Bool, Nat.is_eq(a, h), Nat.is_eq(lx, 0n), sub_eq_h(h, lx, N.le_of_lt(lx, h, hlx))) :
+        {Bool.and(Nat.is_eq(Nat.add(h, lx), h), Nat.is_eq(Nat.add(h, ly), o)) == Bool.and(_, Nat.is_eq(b, 1n)) : Bool}
+      %Equal.sym(Bool, Nat.is_eq(b, 1n), Nat.is_eq(1n+ly, h), sub_eq_1(h, ly, N.le_of_lt(ly, h, hly))) :
+        {Bool.and(Nat.is_eq(Nat.add(h, lx), h), Nat.is_eq(Nat.add(h, ly), o)) == Bool.and(Nat.is_eq(lx, 0n), _) : Bool}
+      %Equal.sym(Bool, Nat.is_eq(Nat.add(h, lx), h), Nat.is_eq(lx, 0n), min_eq(h, lx)) :
+        {Bool.and(_, Nat.is_eq(Nat.add(h, ly), o)) == Bool.and(Nat.is_eq(lx, 0n), Nat.is_eq(1n+ly, h)) : Bool}
+      %Equal.sym(Bool, Nat.is_eq(Nat.add(h, ly), o), Nat.is_eq(1n+ly, h), ones_eq(h, ly, o, eo)) :
+        {Bool.and(Nat.is_eq(lx, 0n), _) == Bool.and(Nat.is_eq(lx, 0n), Nat.is_eq(1n+ly, h)) : Bool}
+      {==}
+
+# MIN has value h and -1 has value 2h - 1.
+def minval(+n: Nat) -> {Word.to_nat(1n+n, Int.Int.min(1n+n, True{})) == L.pow2(n) : Nat}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+ +p:
+      Equal.cong(Nat, Nat, Nat.double, Word.to_nat(1n+p, Int.Int.min(1n+p, True{})), L.pow2(p), minval(p))
+
+def onesval(+n: Nat) -> {1n+Word.to_nat(1n+n, Int.Int.ones(1n+n)) == Nat.double(L.pow2(n)) : Nat}:
+  +o = Word.to_nat(1n+n, Int.Int.ones(1n+n))
+  %N.add_zero(o) : {1n+_ == Nat.double(L.pow2(n)) : Nat}
+  %L.word_zero_nat(1n+n) : {1n+Nat.add(o, _) == Nat.double(L.pow2(n)) : Nat}
+  L.word_not_nat(1n+n, Word.zero(1n+n))
+
+def divov_move(+z1: Bool, +z2: Bool, +m1: Bool, +m2: Bool, +o1: Bool, +o2: Bool, +y1: Bool, +y2: Bool,
+  +s1: Bool, +s2: Bool, +t1: Bool, +t2: Bool, +a1: Nat, +a2: Nat, +b1: Nat, +b2: Nat, +h: Nat,
+  ez: {z2 == z1 : Bool}, em: {m2 == m1 : Bool}, eo: {o2 == o1 : Bool}, ey: {y2 == y1 : Bool},
+  es: {s2 == s1 : Bool}, et: {t2 == t1 : Bool}, ea: {a2 == a1 : Nat}, eb: {b2 == b1 : Nat},
+  core: {Bool.or(z2, Bool.and(m2, o2)) == Bool.or(y2, Laws.mag_out(Bool.xor(s2, t2), Nat.div(a2, b2), h)) : Bool}) ->
+  {Bool.or(z1, Bool.and(m1, o1)) == Bool.or(y1, Laws.mag_out(Bool.xor(s1, t1), Nat.div(a1, b1), h)) : Bool}:
+  %ez : {Bool.or(_, Bool.and(m1, o1)) == Bool.or(y1, Laws.mag_out(Bool.xor(s1, t1), Nat.div(a1, b1), h)) : Bool}
+  %em : {Bool.or(z2, Bool.and(_, o1)) == Bool.or(y1, Laws.mag_out(Bool.xor(s1, t1), Nat.div(a1, b1), h)) : Bool}
+  %eo : {Bool.or(z2, Bool.and(m2, _)) == Bool.or(y1, Laws.mag_out(Bool.xor(s1, t1), Nat.div(a1, b1), h)) : Bool}
+  %ey : {Bool.or(z2, Bool.and(m2, o2)) == Bool.or(_, Laws.mag_out(Bool.xor(s1, t1), Nat.div(a1, b1), h)) : Bool}
+  %es : {Bool.or(z2, Bool.and(m2, o2)) == Bool.or(y2, Laws.mag_out(Bool.xor(_, t1), Nat.div(a1, b1), h)) : Bool}
+  %et : {Bool.or(z2, Bool.and(m2, o2)) == Bool.or(y2, Laws.mag_out(Bool.xor(s2, _), Nat.div(a1, b1), h)) : Bool}
+  %ea : {Bool.or(z2, Bool.and(m2, o2)) == Bool.or(y2, Laws.mag_out(Bool.xor(s2, t2), Nat.div(_, b1), h)) : Bool}
+  %eb : {Bool.or(z2, Bool.and(m2, o2)) == Bool.or(y2, Laws.mag_out(Bool.xor(s2, t2), Nat.div(a2, _), h)) : Bool}
+  core
+
+def eq_value(+n: Nat, +x: Word(1n+n), +w: Word(1n+n), +v: Nat, ew: {Word.to_nat(1n+n, w) == v : Nat}) ->
+  {Nat.is_eq(Nat.add(L.scale(S.top(n, x), L.pow2(n)), S.low(n, x)), v) == Int.Int.is_eq(1n+n, x, w) : Bool}:
+  %ew : {Nat.is_eq(Nat.add(L.scale(S.top(n, x), L.pow2(n)), S.low(n, x)), _) == Int.Int.is_eq(1n+n, x, w) : Bool}
+  %S.value_split(n, x) : {Nat.is_eq(_, Word.to_nat(1n+n, w)) == Int.Int.is_eq(1n+n, x, w) : Bool}
+  Equal.sym(Bool, Int.Int.is_eq(1n+n, x, w), Nat.is_eq(Word.to_nat(1n+n, x), Word.to_nat(1n+n, w)), Mul.word_eq_nat(1n+n, x, w))
+
+def wdivov(+n: Nat, +x: Word(1n+n), +y: Word(1n+n)) ->
+  {Int.Int.div_ov(1n+n, True{}, x, y) == Laws.div_out(Laws.signed_rank(n, x), Laws.signed_rank(n, y), L.pow2(n)) : Bool}:
+  +h = L.pow2(n)
+  +rx = Laws.signed_rank(n, x)
+  +ry = Laws.signed_rank(n, y)
+  +sx = S.top(n, x)
+  +sy = S.top(n, y)
+  +lx = S.low(n, x)
+  +ly = S.low(n, y)
+  +o = Word.to_nat(1n+n, Int.Int.ones(1n+n))
+  divov_move(Int.Int.is_zero(1n+n, y), Nat.is_eq(Nat.add(L.scale(sy, h), ly), 0n),
+    Int.Int.is_eq(1n+n, x, Int.Int.min(1n+n, True{})), Nat.is_eq(Nat.add(L.scale(sx, h), lx), h),
+    Int.Int.is_eq(1n+n, y, Int.Int.ones(1n+n)), Nat.is_eq(Nat.add(L.scale(sy, h), ly), o),
+    Nat.is_eq(Laws.mag(ry, h), 0n), Nat.is_eq(magof(sy, h, ly), 0n),
+    Nat.is_lt(rx, h), sx, Nat.is_lt(ry, h), sy, Laws.mag(rx, h), magof(sx, h, lx), Laws.mag(ry, h), magof(sy, h, ly), h,
+    (%Equal.sym(Bool, Int.Int.is_zero(1n+n, y), Nat.is_eq(Word.to_nat(1n+n, y), 0n), Div.word_zero_test(1n+n, y)) :
+      {Nat.is_eq(Nat.add(L.scale(sy, h), ly), 0n) == _ : Bool}
+      %Equal.sym(Nat, Word.to_nat(1n+n, y), Nat.add(L.scale(sy, h), ly), S.value_split(n, y)) :
+        {Nat.is_eq(Nat.add(L.scale(sy, h), ly), 0n) == Nat.is_eq(_, 0n) : Bool}
+      {==}),
+    eq_value(n, x, Int.Int.min(1n+n, True{}), h, minval(n)),
+    eq_value(n, y, Int.Int.ones(1n+n), o, {==}),
+    Equal.cong(Nat, Bool, v => Nat.is_eq(v, 0n), magof(sy, h, ly), Laws.mag(ry, h),
+      Equal.sym(Nat, Laws.mag(ry, h), magof(sy, h, ly), rank_mag(n, y))),
+    Equal.sym(Bool, Nat.is_lt(rx, h), sx, rank_sign(n, x)),
+    Equal.sym(Bool, Nat.is_lt(ry, h), sy, rank_sign(n, y)),
+    Equal.sym(Nat, Laws.mag(rx, h), magof(sx, h, lx), rank_mag(n, x)),
+    Equal.sym(Nat, Laws.mag(ry, h), magof(sy, h, ly), rank_mag(n, y)),
+    divov_core(sx, sy, h, lx, ly, o, S.low_lt(n, x), S.low_lt(n, y), Nar.pow2_pos(n), onesval(n)))
+
+def choice64c(f: Bool, +w: Word(64n)) ->
+  {Int.I64.some(Int.Int.checked(64n, (f, w))) == Laws.checked_value(Int.I64, f, Int.I64{w}) : Maybe<&2, Int.I64>}:
+  match f:
+    case False{}:
+      {==}
+    case True{}:
+      {==}
+
+def choice32c(f: Bool, +v: U32) ->
+  {Int.I32.some(Int.Nar.opt(f, v)) == Laws.checked_value(Int.I32, f, Int.I32{v}) : Maybe<&2, Int.I32>}:
+  match f:
+    case False{}:
+      {==}
+    case True{}:
+      {==}
+
+def i64_cdiv_go(+x: Word(64n), +y: Word(64n), +h: Nat,
+  e: {Int.Int.div_ov(1n+63n, True{}, x, y) == Laws.div_out(Laws.signed_rank(63n, x), Laws.signed_rank(63n, y), h) : Bool}) ->
+  {Int.I64.checked_div(Int.I64{x}, Int.I64{y}) ==
+    Laws.checked_value(Int.I64, Laws.div_out(Laws.i64_rank(Int.I64{x}), Laws.i64_rank(Int.I64{y}), h), Int.I64.div(Int.I64{x}, Int.I64{y})) :
+    Maybe<&2, Int.I64>} &
+  {Int.I64.checked_mod(Int.I64{x}, Int.I64{y}) ==
+    Laws.checked_value(Int.I64, Laws.div_out(Laws.i64_rank(Int.I64{x}), Laws.i64_rank(Int.I64{y}), h), Int.I64.mod(Int.I64{x}, Int.I64{y})) :
+    Maybe<&2, Int.I64>}:
+  %e : {Int.I64.checked_div(Int.I64{x}, Int.I64{y}) == Laws.checked_value(Int.I64, _, Int.I64.div(Int.I64{x}, Int.I64{y})) :
+      Maybe<&2, Int.I64>} &
+    {Int.I64.checked_mod(Int.I64{x}, Int.I64{y}) == Laws.checked_value(Int.I64, _, Int.I64.mod(Int.I64{x}, Int.I64{y})) :
+      Maybe<&2, Int.I64>}
+  (choice64c(Int.Int.div_ov(1n+63n, True{}, x, y), Int.Int.div(64n, True{}, x, y)),
+    choice64c(Int.Int.div_ov(1n+63n, True{}, x, y), Int.Int.mod(64n, True{}, x, y)))
+
+def Laws.i64_checked_divmod_int(a, b):
+  match a b:
+    case Int.I64{+x} Int.I64{+y}:
+      i64_cdiv_go(x, y, L.pow2(63n), wdivov(63n, x, y))
+
+def i32_cdiv_go(+x: Word(32n), +y: Word(32n), +h: Nat,
+  e: {Int.Int.div_ov(1n+31n, True{}, x, y) == Laws.div_out(Laws.signed_rank(31n, x), Laws.signed_rank(31n, y), h) : Bool}) ->
+  {Int.I32.checked_div(Int.I32{U32{x}}, Int.I32{U32{y}}) ==
+    Laws.checked_value(Int.I32, Laws.div_out(Laws.i32_rank(Int.I32{U32{x}}), Laws.i32_rank(Int.I32{U32{y}}), h),
+      Int.I32.div(Int.I32{U32{x}}, Int.I32{U32{y}})) : Maybe<&2, Int.I32>} &
+  {Int.I32.checked_mod(Int.I32{U32{x}}, Int.I32{U32{y}}) ==
+    Laws.checked_value(Int.I32, Laws.div_out(Laws.i32_rank(Int.I32{U32{x}}), Laws.i32_rank(Int.I32{U32{y}}), h),
+      Int.I32.mod(Int.I32{U32{x}}, Int.I32{U32{y}})) : Maybe<&2, Int.I32>}:
+  %e : {Int.I32.checked_div(Int.I32{U32{x}}, Int.I32{U32{y}}) ==
+      Laws.checked_value(Int.I32, _, Int.I32.div(Int.I32{U32{x}}, Int.I32{U32{y}})) : Maybe<&2, Int.I32>} &
+    {Int.I32.checked_mod(Int.I32{U32{x}}, Int.I32{U32{y}}) ==
+      Laws.checked_value(Int.I32, _, Int.I32.mod(Int.I32{U32{x}}, Int.I32{U32{y}})) : Maybe<&2, Int.I32>}
+  (choice32c(Int.Int.div_ov(1n+31n, True{}, x, y), Int.S32.div(U32{x}, U32{y})),
+    choice32c(Int.Int.div_ov(1n+31n, True{}, x, y), Int.S32.mod(U32{x}, U32{y})))
+
+def Laws.i32_checked_divmod_int(a, b):
+  match a b:
+    case Int.I32{U32{+x}} Int.I32{U32{+y}}:
+      i32_cdiv_go(x, y, L.pow2(31n), wdivov(31n, x, y))
