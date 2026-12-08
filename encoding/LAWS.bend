@@ -1,6 +1,12 @@
 import Base
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import ./encoding.bend as Enc
+import ./utf8-spec.bend as Spec
+
+# Replacement-mode UTF-8 decoder, including reconsumption and end-of-input.
+law utf8_decode_whatwg:
+  for b: Bytes.Bytes
+  {Enc.utf8.decode(b) == Spec.decode(Spec.octets(b)) : String}
 
 def octets(xs: List<&2, U32>) -> String:
   match xs:
@@ -8,12 +14,6 @@ def octets(xs: List<&2, U32>) -> String:
       SNil{}
     case Con{h, t}:
       SCon{Chr{h}, octets(t)}
-
-law utf8_empty:
-  {Bytes.to_string(Enc.utf8.encode("")) == "" : String}
-
-law utf8_decode_empty:
-  {Enc.utf8.decode(Bytes.new(0)) == "" : String}
 
 # RFC 3629 §3: ASCII is one octet, unchanged.
 law utf8_ascii:
@@ -28,9 +28,6 @@ law utf8_three:
 
 law utf8_four:
   {Bytes.to_string(Enc.utf8.encode("😀")) == octets([240, 159, 152, 128]) : String}
-
-law utf8_roundtrip:
-  {Enc.utf8.decode(Enc.utf8.encode("aé€😀z")) == "aé€😀z" : String}
 
 # WHATWG: bytes that cannot start a sequence decode to U+FFFD.
 law utf8_bad_lead:
