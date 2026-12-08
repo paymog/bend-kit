@@ -30,16 +30,16 @@ The document leaves out half and single floats, `undefined`, other simple values
 
 ## Results
 
-M4 Pro, macOS 26.6.2, 2026-09-27. `python3 run.py 5`, median of five runs. Times are in ms; `Nx` is the multiple of the fastest variant for that op.
+M4 Pro, macOS 27.2.1, 2026-12-08. `python3 run.py 5`, median of five runs. Times are in ms; `Nx` is the multiple of the fastest variant for that op.
 
 | op | C | Rust | Bun | Node | Python | Bend |
 |---|---:|---:|---:|---:|---:|---:|
-| decode | 22.9 (1.3x) | 33.2 (1.8x) | 37.5 (2.1x) | 28.5 (1.6x) | 73.8 (4.1x) | 18.0 (1.0x) |
-| encode | 6.6 (1.0x) | 7.3 (1.1x) | 36.5 (5.5x) | 29.8 (4.5x) | 83.1 (12.5x) | 29.0 (4.4x) |
+| decode | 18.7 (1.2x) | 33.8 (2.3x) | 22.1 (1.5x) | 25.9 (1.7x) | 45.4 (3.0x) | 15.0 (1.0x) |
+| encode | 5.9 (1.0x) | 5.7 (1.0x) | 28.0 (4.9x) | 28.1 (4.9x) | 94.2 (16.6x) | 21.0 (3.7x) |
 
-Versions: Bend 2.0.32, Apple clang 17.0.0 with libcbor 0.13.0, rustc 1.91.0 with ciborium 0.2.2, Bun 1.3.14 and Node 24.0.1 with cbor-x 1.6.6, Python 3.14.6 with cbor2 6.1.4.
+Versions: Bend 2.0.40, Apple clang 21.0.0 with libcbor 0.15.0, rustc 1.100.1 with ciborium 0.2.2, Bun 1.4.4 and Node 24.22.1 with cbor-x 1.6.6, Python 3.15.2 with cbor2 6.1.4.
 
-Bend's `IO.now` counts whole ms, so Bend times are integers. Since cbor 0.1.0.1, `encode` first walks the value to bound its steps, so the checker can prove it ends; that took encode from 24 ms to 29 ms. On the 50-record run, most ops take under 1 ms and the table has no ratios. The Bend binary peaked at about 200 MB RSS on the full document (`/usr/bin/time -l out/bend`).
+Bend's `IO.now` counts whole ms, so Bend times are integers. Since cbor 0.1.0.1, `encode` first walks the value to bound its steps, so the checker can prove it ends. Since cbor 0.4.0.0, the writer grows by copying its words into a buffer twice the size, and the decoder copies byte and text string payloads with `Bytes.slice`; both are proved to give the same bytes, and the times match 0.3 within the clock's 1 ms tick. On the 50-record run, most ops take under 1 ms and the table has no ratios. The Bend binary peaked at about 200 MB RSS on the full document (`/usr/bin/time -l out/bend`).
 
 ## The calls
 
