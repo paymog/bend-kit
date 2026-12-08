@@ -356,3 +356,151 @@ def u8.k4(+a: U32, +b: U32, +c: U32, +d: U32, +rest: List<&2, U32>, +t: Tree.Tre
   %Equal.sym(Json.Cp, Bool.pick(Json.Cp, Json.utf8.ok4(a, b, c, d), Json.Cp{Json.utf8.c4(a, b, c, d), 4}, Json.Cp{0, 0}), Json.Cp{Json.utf8.c4(a, b, c, d), 4}, pick.t(Json.utf8.ok4(a, b, c, d), Json.Cp{Json.utf8.c4(a, b, c, d), 4}, Json.Cp{0, 0}, ok)) : {Json.esc.b.cp(acc, key, stack, i, (Tree.reify(U32, t), _)) == (Tree.reify(U32, t), Json.BEsc{U32.add(i, 4), Writer.feed(a <> b <> c <> d <> Nil{}, acc), key, stack}) : Array<U32> & Json.Sb}
   %Equal.sym(Array<U32> & Json.W, Json.w.span.go(4n, Bytes.peek(Tree.reify(U32, t), i), i, acc), (Tree.reify(U32, t), Writer.feed(a <> b <> c <> d <> Nil{}, acc)), Scan.span(a <> b <> c <> d <> Nil{}, rest, t, n, i, acc, cur)) : {Json.esc.b.raw(i, 4, key, stack, _) == (Tree.reify(U32, t), Json.BEsc{U32.add(i, 4), Writer.feed(a <> b <> c <> d <> Nil{}, acc), key, stack}) : Array<U32> & Json.Sb}
   {==}
+
+def hstep(+acc: U32, +b: U32) -> U32:
+  +h = Json.hexd(b)
+  Bool.pick(U32, U32.is_eq(h, 99) || U32.is_eq(acc, 65536), 65536, (acc * 16 + h : U32))
+
+def hexval(+b0: U32, +b1: U32, +b2: U32, +b3: U32) -> U32:
+  hstep(hstep(hstep(hstep(0, b0), b1), b2), b3)
+
+def hex4.cur(+b0: U32, +b1: U32, +b2: U32, +b3: U32, +rest: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +j: U32, +cur: Scan.Cur(b0 <> b1 <> b2 <> b3 <> rest, t, n, j)) ->
+  {Json.hex4.b(Tree.reify(U32, t), n, j) == (Tree.reify(U32, t), hexval(b0, b1, b2, b3)) : Array<U32> & U32}:
+  +j1 = U32.add(j, 1)
+  +j2 = U32.add(j1, 1)
+  +j3 = U32.add(j2, 1)
+  +c1 = Scan.cur.next(b0, b1 <> b2 <> b3 <> rest, t, n, j, cur)
+  +c2 = Scan.cur.next(b1, b2 <> b3 <> rest, t, n, j1, c1)
+  +c3 = Scan.cur.next(b2, b3 <> rest, t, n, j2, c2)
+  %Scan.pk.cur(b0, b1 <> b2 <> b3 <> rest, t, n, j, cur) : {Json.hex4.b.go(4n, _, n, j, 0) == (Tree.reify(U32, t), hexval(b0, b1, b2, b3)) : Array<U32> & U32}
+  %Scan.pk.cur(b1, b2 <> b3 <> rest, t, n, j1, c1) : {Json.hex4.b.go(3n, _, n, j1, hstep(0, b0)) == (Tree.reify(U32, t), hexval(b0, b1, b2, b3)) : Array<U32> & U32}
+  %Scan.pk.cur(b2, b3 <> rest, t, n, j2, c2) : {Json.hex4.b.go(2n, _, n, j2, hstep(hstep(0, b0), b1)) == (Tree.reify(U32, t), hexval(b0, b1, b2, b3)) : Array<U32> & U32}
+  %Scan.pk.cur(b3, rest, t, n, j3, c3) : {Json.hex4.b.go(1n, _, n, j3, hstep(hstep(hstep(0, b0), b1), b2)) == (Tree.reify(U32, t), hexval(b0, b1, b2, b3)) : Array<U32> & U32}
+  %pk.any(t, n, U32.add(j3, 1)) : {Json.hex4.b.go(0n, _, n, U32.add(j3, 1), hexval(b0, b1, b2, b3)) == (Tree.reify(U32, t), hexval(b0, b1, b2, b3)) : Array<U32> & U32}
+  {==}
+
+# A two-byte escape whose decoded byte is v.
+def esc.short(+e: U32, +v: U32, +rest: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +i: U32, -acc: Json.W, -key: Bool, -stack: List<&1, Json.Open>, +cur: Scan.Cur(92 <> e <> rest, t, n, i),
+  one: {Json.esc.b.one(False{}, n, i, acc, key, stack, (Tree.reify(U32, t), e)) == (Tree.reify(U32, t), Json.BEsc{U32.add(i, 2), Json.w.put(acc, v), key, stack}) : Array<U32> & Json.Sb}) ->
+  {Json.esc.b(False{}, (Tree.reify(U32, t), 92), n, i, acc, key, stack) == (Tree.reify(U32, t), Json.BEsc{U32.add(i, 2), Json.w.put(acc, v), key, stack}) : Array<U32> & Json.Sb}:
+  %Scan.pk.cur(e, rest, t, n, U32.add(i, 1), Scan.cur.next(92, e <> rest, t, n, i, cur)) : {Json.esc.b.one(False{}, n, i, acc, key, stack, _) == (Tree.reify(U32, t), Json.BEsc{U32.add(i, 2), Json.w.put(acc, v), key, stack}) : Array<U32> & Json.Sb}
+  one
+
+# A \u00hl escape whose decoded byte is v.
+def esc.uni(+h: U32, +l: U32, +v: U32, +rest: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +i: U32, -acc: Json.W, -key: Bool, -stack: List<&1, Json.Open>, +cur: Scan.Cur(92 <> 117 <> 48 <> 48 <> h <> l <> rest, t, n, i),
+  one: {Json.esc.b.u(False{}, n, i, acc, key, stack, (Tree.reify(U32, t), hexval(48, 48, h, l))) == (Tree.reify(U32, t), Json.BEsc{U32.add(i, 6), Json.w.put(acc, v), key, stack}) : Array<U32> & Json.Sb}) ->
+  {Json.esc.b(False{}, (Tree.reify(U32, t), 92), n, i, acc, key, stack) == (Tree.reify(U32, t), Json.BEsc{U32.add(i, 6), Json.w.put(acc, v), key, stack}) : Array<U32> & Json.Sb}:
+  %Scan.pk.cur(117, 48 <> 48 <> h <> l <> rest, t, n, U32.add(i, 1), Scan.cur.next(92, 117 <> 48 <> 48 <> h <> l <> rest, t, n, i, cur)) : {Json.esc.b.one(False{}, n, i, acc, key, stack, _) == (Tree.reify(U32, t), Json.BEsc{U32.add(i, 6), Json.w.put(acc, v), key, stack}) : Array<U32> & Json.Sb}
+  %Equal.sym(Array<U32> & U32, Json.hex4.b(Tree.reify(U32, t), n, U32.add(i, 2)), (Tree.reify(U32, t), hexval(48, 48, h, l)), hex4.cur(48, 48, h, l, rest, t, n, U32.add(i, 2), Scan.cur.skip(92 <> 117 <> Nil{}, 48 <> 48 <> h <> l <> rest, t, n, i, 2, {==}, cur))) :
+    {Json.esc.b.u(False{}, n, i, acc, key, stack, _) == (Tree.reify(U32, t), Json.BEsc{U32.add(i, 6), Json.w.put(acc, v), key, stack}) : Array<U32> & Json.Sb}
+  one
+
+# An escaped control byte: the parser's step and where it leaves the input.
+def CtlOut(+c: U32, +B: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +i: U32, -acc: Json.W, -key: Bool, -stack: List<&1, Json.Open>) -> Type:
+  &j: U32 -> {Json.esc.b(False{}, (Tree.reify(U32, t), 92), n, i, acc, key, stack) == (Tree.reify(U32, t), Json.BEsc{j, Json.w.put(acc, c), key, stack}) : Array<U32> & Json.Sb} & Scan.Cur(B, t, n, j)
+
+def ctl.tr(+c: U32, +lit: U32, +eq: {c == lit : U32}, +B: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +i: U32, -acc: Json.W, -key: Bool, -stack: List<&1, Json.Open>, +cur: Scan.Cur(Text.emit.control(c, B), t, n, i),
+  k: Scan.Cur(Text.emit.control(lit, B), t, n, i) -> CtlOut(lit, B, t, n, i, acc, key, stack)) -> CtlOut(c, B, t, n, i, acc, key, stack):
+  %Equal.sym(U32, c, lit, eq) : CtlOut(_, B, t, n, i, acc, key, stack)
+  k((%eq : Scan.Cur(Text.emit.control(_, B), t, n, i); cur))
+
+def ctl.lit(k: Nat, +c: U32, +e: {U32.to_nat(c) == k : Nat}, +hk: MNat.lt(k, 32n), +B: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +i: U32, -acc: Json.W, -key: Bool, -stack: List<&1, Json.Open>, +cur: Scan.Cur(Text.emit.control(c, B), t, n, i)) -> CtlOut(c, B, t, n, i, acc, key, stack):
+  match k:
+    case 0n:
+      ctl.tr(c, 0, Lemmas.u32_to_nat_inj(c, 0, e), B, t, n, i, acc, key, stack, cur,
+        +cl => (U32.add(i, 6), esc.uni(48, 48, 0, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 117 <> 48 <> 48 <> 48 <> 48 <> Nil{}, B, t, n, i, 6, {==}, cl)))
+    case 1n:
+      ctl.tr(c, 1, Lemmas.u32_to_nat_inj(c, 1, e), B, t, n, i, acc, key, stack, cur,
+        +cl => (U32.add(i, 6), esc.uni(48, 49, 1, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 117 <> 48 <> 48 <> 48 <> 49 <> Nil{}, B, t, n, i, 6, {==}, cl)))
+    case 2n:
+      ctl.tr(c, 2, Lemmas.u32_to_nat_inj(c, 2, e), B, t, n, i, acc, key, stack, cur,
+        +cl => (U32.add(i, 6), esc.uni(48, 50, 2, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 117 <> 48 <> 48 <> 48 <> 50 <> Nil{}, B, t, n, i, 6, {==}, cl)))
+    case 3n:
+      ctl.tr(c, 3, Lemmas.u32_to_nat_inj(c, 3, e), B, t, n, i, acc, key, stack, cur,
+        +cl => (U32.add(i, 6), esc.uni(48, 51, 3, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 117 <> 48 <> 48 <> 48 <> 51 <> Nil{}, B, t, n, i, 6, {==}, cl)))
+    case 4n:
+      ctl.tr(c, 4, Lemmas.u32_to_nat_inj(c, 4, e), B, t, n, i, acc, key, stack, cur,
+        +cl => (U32.add(i, 6), esc.uni(48, 52, 4, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 117 <> 48 <> 48 <> 48 <> 52 <> Nil{}, B, t, n, i, 6, {==}, cl)))
+    case 5n:
+      ctl.tr(c, 5, Lemmas.u32_to_nat_inj(c, 5, e), B, t, n, i, acc, key, stack, cur,
+        +cl => (U32.add(i, 6), esc.uni(48, 53, 5, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 117 <> 48 <> 48 <> 48 <> 53 <> Nil{}, B, t, n, i, 6, {==}, cl)))
+    case 6n:
+      ctl.tr(c, 6, Lemmas.u32_to_nat_inj(c, 6, e), B, t, n, i, acc, key, stack, cur,
+        +cl => (U32.add(i, 6), esc.uni(48, 54, 6, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 117 <> 48 <> 48 <> 48 <> 54 <> Nil{}, B, t, n, i, 6, {==}, cl)))
+    case 7n:
+      ctl.tr(c, 7, Lemmas.u32_to_nat_inj(c, 7, e), B, t, n, i, acc, key, stack, cur,
+        +cl => (U32.add(i, 6), esc.uni(48, 55, 7, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 117 <> 48 <> 48 <> 48 <> 55 <> Nil{}, B, t, n, i, 6, {==}, cl)))
+    case 8n:
+      ctl.tr(c, 8, Lemmas.u32_to_nat_inj(c, 8, e), B, t, n, i, acc, key, stack, cur,
+        +cl => (U32.add(i, 6), esc.uni(48, 56, 8, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 117 <> 48 <> 48 <> 48 <> 56 <> Nil{}, B, t, n, i, 6, {==}, cl)))
+    case 9n:
+      ctl.tr(c, 9, Lemmas.u32_to_nat_inj(c, 9, e), B, t, n, i, acc, key, stack, cur,
+        +cl => (U32.add(i, 2), esc.short(116, 9, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 116 <> Nil{}, B, t, n, i, 2, {==}, cl)))
+    case 10n:
+      ctl.tr(c, 10, Lemmas.u32_to_nat_inj(c, 10, e), B, t, n, i, acc, key, stack, cur,
+        +cl => (U32.add(i, 2), esc.short(110, 10, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 110 <> Nil{}, B, t, n, i, 2, {==}, cl)))
+    case 11n:
+      ctl.tr(c, 11, Lemmas.u32_to_nat_inj(c, 11, e), B, t, n, i, acc, key, stack, cur,
+        +cl => (U32.add(i, 6), esc.uni(48, 98, 11, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 117 <> 48 <> 48 <> 48 <> 98 <> Nil{}, B, t, n, i, 6, {==}, cl)))
+    case 12n:
+      ctl.tr(c, 12, Lemmas.u32_to_nat_inj(c, 12, e), B, t, n, i, acc, key, stack, cur,
+        +cl => (U32.add(i, 6), esc.uni(48, 99, 12, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 117 <> 48 <> 48 <> 48 <> 99 <> Nil{}, B, t, n, i, 6, {==}, cl)))
+    case 13n:
+      ctl.tr(c, 13, Lemmas.u32_to_nat_inj(c, 13, e), B, t, n, i, acc, key, stack, cur,
+        +cl => (U32.add(i, 2), esc.short(114, 13, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 114 <> Nil{}, B, t, n, i, 2, {==}, cl)))
+    case 14n:
+      ctl.tr(c, 14, Lemmas.u32_to_nat_inj(c, 14, e), B, t, n, i, acc, key, stack, cur,
+        +cl => (U32.add(i, 6), esc.uni(48, 101, 14, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 117 <> 48 <> 48 <> 48 <> 101 <> Nil{}, B, t, n, i, 6, {==}, cl)))
+    case 15n:
+      ctl.tr(c, 15, Lemmas.u32_to_nat_inj(c, 15, e), B, t, n, i, acc, key, stack, cur,
+        +cl => (U32.add(i, 6), esc.uni(48, 102, 15, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 117 <> 48 <> 48 <> 48 <> 102 <> Nil{}, B, t, n, i, 6, {==}, cl)))
+    case 16n:
+      ctl.tr(c, 16, Lemmas.u32_to_nat_inj(c, 16, e), B, t, n, i, acc, key, stack, cur,
+        +cl => (U32.add(i, 6), esc.uni(49, 48, 16, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 117 <> 48 <> 48 <> 49 <> 48 <> Nil{}, B, t, n, i, 6, {==}, cl)))
+    case 17n:
+      ctl.tr(c, 17, Lemmas.u32_to_nat_inj(c, 17, e), B, t, n, i, acc, key, stack, cur,
+        +cl => (U32.add(i, 6), esc.uni(49, 49, 17, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 117 <> 48 <> 48 <> 49 <> 49 <> Nil{}, B, t, n, i, 6, {==}, cl)))
+    case 18n:
+      ctl.tr(c, 18, Lemmas.u32_to_nat_inj(c, 18, e), B, t, n, i, acc, key, stack, cur,
+        +cl => (U32.add(i, 6), esc.uni(49, 50, 18, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 117 <> 48 <> 48 <> 49 <> 50 <> Nil{}, B, t, n, i, 6, {==}, cl)))
+    case 19n:
+      ctl.tr(c, 19, Lemmas.u32_to_nat_inj(c, 19, e), B, t, n, i, acc, key, stack, cur,
+        +cl => (U32.add(i, 6), esc.uni(49, 51, 19, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 117 <> 48 <> 48 <> 49 <> 51 <> Nil{}, B, t, n, i, 6, {==}, cl)))
+    case 20n:
+      ctl.tr(c, 20, Lemmas.u32_to_nat_inj(c, 20, e), B, t, n, i, acc, key, stack, cur,
+        +cl => (U32.add(i, 6), esc.uni(49, 52, 20, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 117 <> 48 <> 48 <> 49 <> 52 <> Nil{}, B, t, n, i, 6, {==}, cl)))
+    case 21n:
+      ctl.tr(c, 21, Lemmas.u32_to_nat_inj(c, 21, e), B, t, n, i, acc, key, stack, cur,
+        +cl => (U32.add(i, 6), esc.uni(49, 53, 21, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 117 <> 48 <> 48 <> 49 <> 53 <> Nil{}, B, t, n, i, 6, {==}, cl)))
+    case 22n:
+      ctl.tr(c, 22, Lemmas.u32_to_nat_inj(c, 22, e), B, t, n, i, acc, key, stack, cur,
+        +cl => (U32.add(i, 6), esc.uni(49, 54, 22, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 117 <> 48 <> 48 <> 49 <> 54 <> Nil{}, B, t, n, i, 6, {==}, cl)))
+    case 23n:
+      ctl.tr(c, 23, Lemmas.u32_to_nat_inj(c, 23, e), B, t, n, i, acc, key, stack, cur,
+        +cl => (U32.add(i, 6), esc.uni(49, 55, 23, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 117 <> 48 <> 48 <> 49 <> 55 <> Nil{}, B, t, n, i, 6, {==}, cl)))
+    case 24n:
+      ctl.tr(c, 24, Lemmas.u32_to_nat_inj(c, 24, e), B, t, n, i, acc, key, stack, cur,
+        +cl => (U32.add(i, 6), esc.uni(49, 56, 24, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 117 <> 48 <> 48 <> 49 <> 56 <> Nil{}, B, t, n, i, 6, {==}, cl)))
+    case 25n:
+      ctl.tr(c, 25, Lemmas.u32_to_nat_inj(c, 25, e), B, t, n, i, acc, key, stack, cur,
+        +cl => (U32.add(i, 6), esc.uni(49, 57, 25, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 117 <> 48 <> 48 <> 49 <> 57 <> Nil{}, B, t, n, i, 6, {==}, cl)))
+    case 26n:
+      ctl.tr(c, 26, Lemmas.u32_to_nat_inj(c, 26, e), B, t, n, i, acc, key, stack, cur,
+        +cl => (U32.add(i, 6), esc.uni(49, 97, 26, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 117 <> 48 <> 48 <> 49 <> 97 <> Nil{}, B, t, n, i, 6, {==}, cl)))
+    case 27n:
+      ctl.tr(c, 27, Lemmas.u32_to_nat_inj(c, 27, e), B, t, n, i, acc, key, stack, cur,
+        +cl => (U32.add(i, 6), esc.uni(49, 98, 27, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 117 <> 48 <> 48 <> 49 <> 98 <> Nil{}, B, t, n, i, 6, {==}, cl)))
+    case 28n:
+      ctl.tr(c, 28, Lemmas.u32_to_nat_inj(c, 28, e), B, t, n, i, acc, key, stack, cur,
+        +cl => (U32.add(i, 6), esc.uni(49, 99, 28, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 117 <> 48 <> 48 <> 49 <> 99 <> Nil{}, B, t, n, i, 6, {==}, cl)))
+    case 29n:
+      ctl.tr(c, 29, Lemmas.u32_to_nat_inj(c, 29, e), B, t, n, i, acc, key, stack, cur,
+        +cl => (U32.add(i, 6), esc.uni(49, 100, 29, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 117 <> 48 <> 48 <> 49 <> 100 <> Nil{}, B, t, n, i, 6, {==}, cl)))
+    case 30n:
+      ctl.tr(c, 30, Lemmas.u32_to_nat_inj(c, 30, e), B, t, n, i, acc, key, stack, cur,
+        +cl => (U32.add(i, 6), esc.uni(49, 101, 30, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 117 <> 48 <> 48 <> 49 <> 101 <> Nil{}, B, t, n, i, 6, {==}, cl)))
+    case 31n:
+      ctl.tr(c, 31, Lemmas.u32_to_nat_inj(c, 31, e), B, t, n, i, acc, key, stack, cur,
+        +cl => (U32.add(i, 6), esc.uni(49, 102, 31, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 117 <> 48 <> 48 <> 49 <> 102 <> Nil{}, B, t, n, i, 6, {==}, cl)))
+    case 32n+p:
+      Empty.absurd(CtlOut(c, B, t, n, i, acc, key, stack), MNat.lt_zero(p)(hk))
