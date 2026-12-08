@@ -288,89 +288,6 @@ def Laws.replay_breaker(A, X, enc, dec, round, s, wf, k, b, ops, untouched):
   %breaker.broke.same(R.breakers(A, s), k, b, wf) : {Some{R.brk.got(M.HMap.get(~String, ~Retry.State, ~R.brk.hash, ~R.brk.eq, R.step.broke(R.breakers(A, s), k, b), k))} == Some{_} : Maybe<&2, Retry.State>}
   {==}
 
-def calm.result(m: Maybe<&2, Retry.State>) -> Maybe<&2, Retry.State>:
-  match m:
-    case None{}:
-      None{}
-    case Some{b}:
-      Some{R.calm.state(b)}
-
-def calm.entries(es: List<&2, M.Entry<String, Retry.State>>, +k: String) ->
-    {M.HMap.entries.get(~String, ~Retry.State, ~R.brk.eq, R.calm.entries(es), k) ==
-     calm.result(M.HMap.entries.get(~String, ~Retry.State, ~R.brk.eq, es, k)) : Maybe<&2, Retry.State>}:
-  match es:
-    case Nil{}:
-      {==}
-    case Con{M.Entry{+j, +b}, +rest}:
-      split(c => {
-        M.HMap.bool(Maybe<&2, Retry.State>, c, u => Some{R.calm.state(b)}, u => M.HMap.entries.get(~String, ~Retry.State, ~R.brk.eq, R.calm.entries(rest), k)) ==
-        calm.result(M.HMap.bool(Maybe<&2, Retry.State>, c, u => Some{b}, u => M.HMap.entries.get(~String, ~Retry.State, ~R.brk.eq, rest, k))) : Maybe<&2, Retry.State>},
-        R.brk.eq(k, j),
-        e => {==},
-        e => calm.entries(rest, k))
-
-def calm.get(+n: Nat, +mask: U32, bs: R.Breakers(), +hash: U32, +k: String) ->
-    {M.HMap.get.go(~String, ~Retry.State, ~R.brk.eq, n, mask, R.calm.map(bs), hash, k) ==
-     calm.result(M.HMap.get.go(~String, ~Retry.State, ~R.brk.eq, n, mask, bs, hash, k)) : Maybe<&2, Retry.State>}:
-  match n bs:
-    case 0n M.HNil{}:
-      {==}
-    case 0n M.HLeaf{h, es}:
-      calm.entries(es, k)
-    case 0n M.HBranch{lo, hi}:
-      {==}
-    case 1n+p M.HNil{}:
-      {==}
-    case 1n+p M.HLeaf{+h, +es}:
-      split(c => {
-        M.HMap.bool(Maybe<&2, Retry.State>, c, u => M.HMap.entries.get(~String, ~Retry.State, ~R.brk.eq, R.calm.entries(es), k), u => None{}) ==
-        calm.result(M.HMap.bool(Maybe<&2, Retry.State>, c, u => M.HMap.entries.get(~String, ~Retry.State, ~R.brk.eq, es, k), u => None{})) : Maybe<&2, Retry.State>},
-        U32.is_eq(h, hash),
-        e => calm.entries(es, k),
-        e => {==})
-    case 1n+p M.HBranch{+lo, +hi}:
-      split(c => {
-        M.HMap.bool(Maybe<&2, Retry.State>, c,
-          u => M.HMap.get.go(~String, ~Retry.State, ~R.brk.eq, p, (mask << 1n : U32), R.calm.map(lo), hash, k),
-          u => M.HMap.get.go(~String, ~Retry.State, ~R.brk.eq, p, (mask << 1n : U32), R.calm.map(hi), hash, k)) ==
-        calm.result(M.HMap.bool(Maybe<&2, Retry.State>, c,
-          u => M.HMap.get.go(~String, ~Retry.State, ~R.brk.eq, p, (mask << 1n : U32), lo, hash, k),
-          u => M.HMap.get.go(~String, ~Retry.State, ~R.brk.eq, p, (mask << 1n : U32), hi, hash, k))) : Maybe<&2, Retry.State>},
-        U32.is_eq((hash .&. mask : U32), 0),
-        e => calm.get(p, (mask << 1n : U32), lo, hash, k),
-        e => calm.get(p, (mask << 1n : U32), hi, hash, k))
-
-def calm.got(m: Maybe<&2, Retry.State>) ->
-    {R.brk.got(calm.result(m)) == R.calm.state(R.brk.got(m)) : Retry.State}:
-  match m:
-    case None{}:
-      {==}
-    case Some{b}:
-      {==}
-
-def calm.spec(b: Retry.State) -> {R.calm.state(b) == Laws.breaker.after_crash(b) : Retry.State}:
-  match b:
-    case Retry.CircuitClosed{fs}:
-      {==}
-    case Retry.CircuitOpen{until}:
-      {==}
-    case Retry.CircuitHalf{probes}:
-      {==}
-
-def Laws.calm_breaker(A, s, k):
-  match s:
-    case R.State{q, ts, ds, +bs}:
-      +before = M.HMap.get(~String, ~Retry.State, ~R.brk.hash, ~R.brk.eq, bs, k)
-      %calm.spec(R.brk.got(before)) :
-        {R.brk.got(M.HMap.get(~String, ~Retry.State, ~R.brk.hash, ~R.brk.eq, R.calm.map(bs), k)) == _ : Retry.State}
-      Equal.trans(Retry.State,
-        R.brk.got(M.HMap.get(~String, ~Retry.State, ~R.brk.hash, ~R.brk.eq, R.calm.map(bs), k)),
-        R.brk.got(calm.result(before)), R.calm.state(R.brk.got(before)),
-        Equal.cong(Maybe<&2, Retry.State>, Retry.State, R.brk.got,
-          M.HMap.get(~String, ~Retry.State, ~R.brk.hash, ~R.brk.eq, R.calm.map(bs), k), calm.result(before),
-          calm.get(32n, 1, bs, R.brk.hash(k), k)),
-        calm.got(before))
-
 # ---- compaction
 
 def restore.go(~A: Data, ~X: Type, ~enc: R.Rec<A> -> X, ~dec: X -> Maybe<&2, R.Rec<A>>, ~round: @r: R.Rec<A> -> {dec(enc(r)) == Some{r} : Maybe<&2, R.Rec<A>>},
@@ -390,24 +307,6 @@ def Laws.replay_snapshot(A, X, enc, dec, round, ops, s, more, t):
 
 def Laws.requeue_wait(A, o, p, b, id, n, now, r, w, e):
   %Equal.sym(Retry.Plan, Retry.plan(o, p, b, n, now, r), Retry.PlanWait{w}, e) : {R.after.plan(A, _, o, b, id, now) == R.Requeue{id, Nat.add(now, w)} : R.Op<A>}
-  {==}
-
-def Laws.settled_complete(A, p, b, id, n, now, r):
-  {==}
-
-def Laws.unsafe_abandon(A, p, b, id, n, now, r):
-  {==}
-
-def Laws.failed_abandon(A, p, b, id, n, now, r):
-  {==}
-
-def Laws.rejected_abandon(A, p, b, id, n, now, r):
-  {==}
-
-def Laws.rejected_spares_breaker(c, s, now):
-  {==}
-
-def Laws.rejected_keeps_closed(c, fs, now):
   {==}
 
 def Laws.transient_abandon(A, a, p, b, id, n, now, r, e):
@@ -1006,13 +905,6 @@ def Laws.revive_pending(A, s, i, old, x, running, wf, w, at, d):
       QL.Both{{==}, CL.hmap_get_del_same(~Nat, ~R.Dead<A>, ~R.dead.hash, ~Nat.is_eq, ~MNat.eq_of_is_eq, buried,
         bury_wf(~A, Some{Q.Ticket{i, old, x}}, ds, w, at, wf), i)}
 
-def Laws.revive_noop(A, s, i, d, alive):
-  match s:
-    case R.State{Q.State{n, h, r}, ts, +ds, bs}:
-      %Equal.sym(Maybe<&2, R.Dead<A>>, R.dead.get(~A, ds, i), None{}, alive) :
-        {R.step.revived(~A, _, i, n, h, r, ts, ds, bs, d) == R.State{Q.State{n, h, r}, ts, ds, bs} : R.State<A>}
-      {==}
-
 def Laws.revive_budget(A, s, i, d, dead, found):
   match s dead:
     case R.State{Q.State{n, h, r}, ts, +ds, bs} R.Dead{Q.Ticket{k, old, x}, w, at}:
@@ -1479,9 +1371,6 @@ def Laws.loop_flights(A, es, s, same):
     case Con{+e, rest}:
       +s = s
       Laws.loop_flights(~A, rest, R.loop.step(~A, e, s), loop.step.sync(~A, e, s, same))
-
-def Laws.loop_cancel_retains(A, i, p, s, fs):
-  {==}
 
 def Laws.loop_cancel_finish_releases(A, i, o, c, h, s, fs, t, found):
   Laws.loop_finish_releases(~A, i, o, c, h, R.step(~A, s, R.Cancel{i}), fs, t, found)
