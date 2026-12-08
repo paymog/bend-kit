@@ -396,11 +396,20 @@ def cp.pick(aligned: Bool, +k: U32, a: Array<U32>, +s: U32, +n: U32) -> Array<U3
     case False{}:
       cp.shift.start(k, (s >> 2n : U32), (n >> 2n : U32), ((s .&. 3 : U32) * 8 : U32), Array.get(U32, a, (s >> 2n : U32)))
 
+def cp.whole(aligned: Bool, +len: U32, +d: U32, o: Out) -> Out:
+  match aligned:
+    case False{}:
+      cp.go(bits(len), d, o)
+    case True{}:
+      Out{a, dep, +n} = o
+      +s = (n - d : U32)
+      +whole = (len - (len .&. 3) : U32)
+      cp.go(bits((len .&. 3 : U32)), d, Out{cp.pick(U32.is_eq((s .&. 3 : U32), 0), (len >> 2n : U32), a, s, n), dep, (n + whole : U32)})
+
+# The prefix aligns the output, so the byte loop here runs only when fewer than four bytes remain.
 def cp.packed(+len: U32, +d: U32, o: Out) -> Out:
   Out{a, dep, +n} = o
-  +s = (n - d : U32)
-  +whole = (len .&. 4294967292 : U32)
-  cp.go(bits((len .&. 3 : U32)), d, Out{cp.pick(U32.is_eq((s .&. 3 : U32), 0), (len >> 2n : U32), a, s, n), dep, (n + whole : U32)})
+  cp.whole(U32.is_eq((n .&. 3 : U32), 0), len, d, Out{a, dep, n})
 
 def cp.start(+len: U32, +d: U32, o: Out) -> Out:
   Out{a, dep, +n} = o
