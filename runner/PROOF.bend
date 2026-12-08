@@ -13,6 +13,7 @@ import bend-kit-retry@0.3.0.0/retry.bend as Retry
 import ./model.bend as R
 import ./LAWS.bend as Laws
 import ./codec-proof.bend as Codec
+import ./payload-proof.bend as Payload
 import bend-kit-collections@0.1.6.0/order.bend as Order
 import bend-kit-collections@0.1.6.0/omap.bend as O
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
