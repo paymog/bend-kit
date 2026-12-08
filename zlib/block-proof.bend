@@ -5,6 +5,7 @@ import ./tree-proof.bend as TB
 import ./writer-proof.bend as W
 import ./huff-proof.bend as H
 import ./tok-proof.bend as T
+import ./sym-proof.bend as S
 import ./loop-proof.bend as L
 import ./header-proof.bend as Hd
 import ./emit-proof.bend as E
@@ -268,3 +269,60 @@ def lens_facts(m: Maybe<&2, List<&2, U32>>, +nl: U32, +nd: U32, +order: List<&2,
 # A passing check on snapshot arrays.
 def okb_facts(+nl: U32, +nd: U32, +cl: List<&2, U32>, +order: List<&2, U32>, +rs: List<&2, Encode.Run>, +taL: Tree.Tree<U32>, +taD: Tree.Tree<U32>, +taC: Tree.Tree<U32>, +xs: List<&2, Encode.Token>, +e: {okb(Encode.Header{nl, nd, cl, order, rs}, taL, taD, taC, xs) == True{} : Bool}) -> DynW<nl, nd, order, rs, taC, taL, taD, xs>:
   lens_facts(Z.rm.lens(Z.rm.go(rs, s0(), TOT(nl, nd)), TOT(nl, nd)), nl, nd, order, rs, taC, taL, taD, xs, {==}, e)
+
+# ---- the header goes out
+
+def assoc_r(+a: List<&2, Bool>, +b: List<&2, Bool>, +c: List<&2, Bool>, +r: List<&2, Bool>) -> {B.app(B.app(a, B.app(b, c)), r) == B.app(a, B.app(b, B.app(c, r))) : List<&2, Bool>}:
+  Equal.trans(List<&2, Bool>, B.app(B.app(a, B.app(b, c)), r), B.app(a, B.app(B.app(b, c), r)), B.app(a, B.app(b, B.app(c, r))), B.app_assoc(a, B.app(b, c), r), Equal.cong(List<&2, Bool>, List<&2, Bool>, z => B.app(a, z), B.app(B.app(b, c), r), B.app(b, B.app(c, r)), B.app_assoc(b, c, r)))
+
+def assoc3(+s: List<&2, Bool>, +a: List<&2, Bool>, +b: List<&2, Bool>, +r: List<&2, Bool>) -> {B.app(B.app(B.app(s, a), b), r) == B.app(s, B.app(a, B.app(b, r))) : List<&2, Bool>}:
+  Equal.trans(List<&2, Bool>, B.app(B.app(B.app(s, a), b), r), B.app(B.app(s, a), B.app(b, r)), B.app(s, B.app(a, B.app(b, r))), B.app_assoc(B.app(s, a), b, r), B.app_assoc(s, a, B.app(b, r)))
+
+def obits_app(xs: List<&2, U32>, +r: List<&2, Bool>) -> {Hd.obits(xs, r) == B.app(Hd.obits(xs, Nil{}), r) : List<&2, Bool>}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+o, +t}:
+      +f = T.field(3, o)
+      +O = Hd.obits(t, Nil{})
+      Equal.trans(List<&2, Bool>, B.app(f, Hd.obits(t, r)), B.app(f, B.app(O, r)), B.app(B.app(f, O), r), Equal.cong(List<&2, Bool>, List<&2, Bool>, z => B.app(f, z), Hd.obits(t, r), B.app(O, r), obits_app(t, r)), Equal.sym(List<&2, Bool>, B.app(B.app(f, O), r), B.app(f, B.app(O, r)), B.app_assoc(f, O, r)))
+
+def rbits_app(rs: List<&2, Encode.Run>, +taC: Tree.Tree<U32>, +r: List<&2, Bool>) -> {Hd.rbits(rs, taC, r) == B.app(Hd.rbits(rs, taC, Nil{}), r) : List<&2, Bool>}:
+  match rs:
+    case Nil{}:
+      {==}
+    case Con{Encode.Run{+s, +b, +v}, +t}:
+      +c = T.code(taC, s)
+      +f = T.field(b, v)
+      +R0 = Hd.rbits(t, taC, Nil{})
+      Equal.trans(List<&2, Bool>, B.app(c, B.app(f, Hd.rbits(t, taC, r))), B.app(c, B.app(f, B.app(R0, r))), B.app(B.app(c, B.app(f, R0)), r), Equal.cong(List<&2, Bool>, List<&2, Bool>, z => B.app(c, B.app(f, z)), Hd.rbits(t, taC, r), B.app(R0, r), rbits_app(t, taC, r)), Equal.sym(List<&2, Bool>, B.app(B.app(c, B.app(f, R0)), r), B.app(c, B.app(f, B.app(R0, r))), assoc_r(c, f, R0, r)))
+
+def header_ws(order: List<&2, U32>, -w: Bits.Writer, +s: List<&2, Bool>, +K: List<&2, Bool>, h: W.WS(w, s), +n35: Nat, +e35: {n35 == 35n : Nat}, +hr: MNat.lt(Nat.add(B.len(B.app(s, Hd.obits(order, K))), 31n), Lemmas.pow2(n35))) -> W.WS(Encode.header(order, w), B.app(s, Hd.obits(order, Nil{}))):
+  match order:
+    case Nil{}:
+      %Equal.sym(List<&2, Bool>, B.app(s, Nil{}), s, B.app_nil(s)) : W.WS(w, _)
+      h
+    case Con{+o, +t}:
+      +f = T.field(3, o)
+      %B.app_assoc(s, f, Hd.obits(t, Nil{})) : W.WS(Encode.header(t, Bits.Writer.lsb(w, 3, o)), _)
+      header_ws(t, Bits.Writer.lsb(w, 3, o), B.app(s, f), K, E.wput2(w, s, 3, o, Hd.obits(t, K), h, {==}, n35, e35, hr), n35, e35, E.room_shift(s, f, Hd.obits(t, K), Lemmas.pow2(n35), hr))
+
+def runs_ws(rs: List<&2, Encode.Run>, -w: Bits.Writer, +s: List<&2, Bool>, +taC: Tree.Tree<U32>, +K: List<&2, Bool>, h: W.WS(w, s), +hrs: Hd.RunsOk(rs, taC), +n35: Nat, +e35: {n35 == 35n : Nat}, +hr: MNat.lt(Nat.add(B.len(B.app(s, Hd.rbits(rs, taC, K))), 31n), Lemmas.pow2(n35))) -> W.WS(Encode.runs.write(rs, (w, Tree.reify(U32, taC))), B.app(s, Hd.rbits(rs, taC, Nil{}))):
+  match rs hrs:
+    case Nil{} _:
+      %Equal.sym(List<&2, Bool>, B.app(s, Nil{}), s, B.app_nil(s)) : W.WS(w, _)
+      h
+    case Con{Encode.Run{+s0, +bits, +value}, +t} Tuple{+e19, Tuple{+e32, Tuple{+hnz, +hrt}}}:
+      -A : Array<U32> = Tree.reify(U32, taC)
+      +v = Tree.read(U32, taC, s0)
+      +c = T.code(taC, s0)
+      +f = T.field(bits, value)
+      -w1 : Bits.Writer = Bits.Writer.lsb(w, H.code_l(v), H.code_c(v))
+      -w2 : Bits.Writer = Bits.Writer.lsb(w1, bits, value)
+      +P = Lemmas.pow2(n35)
+      +hr2 = E.room_shift(s, c, B.app(f, Hd.rbits(t, taC, K)), P, hr)
+      h1 = E.wput2(w, s, H.code_l(v), H.code_c(v), B.app(f, Hd.rbits(t, taC, K)), h, S.code_l_le(v), n35, e35, hr)
+      h2 = E.wput2(w1, B.app(s, c), bits, value, Hd.rbits(t, taC, K), h1, Hd.le_u(bits, 32, e32), n35, e35, hr2)
+      %Equal.sym(Bits.Writer & Array<U32>, Encode.write(w, A, s0), (w1, A), E.write_eq(w, taC, s0)) : W.WS(Encode.runs.write(t, Encode.runs.write.of(_, bits, value)), B.app(s, B.app(c, B.app(f, Hd.rbits(t, taC, Nil{})))))
+      %assoc3(s, c, f, Hd.rbits(t, taC, Nil{})) : W.WS(Encode.runs.write(t, (w2, A)), _)
+      runs_ws(t, w2, B.app(B.app(s, c), f), taC, K, h2, hrt, n35, e35, E.room_shift(B.app(s, c), f, Hd.rbits(t, taC, K), P, hr2))
