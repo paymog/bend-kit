@@ -3,6 +3,18 @@ import ./zlib.bend as Z
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-bits@0.4.0.2/bits.bend as Bits
 import ./encode.bend as Encode
+import ../bytes/bytes.bend as LB
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
+import bend-mathlib@0.8.0.0/nat.bend as MNat
+
+# Inflating undoes deflating, for every canonical buffer under 64 MiB. canonical is the bytes
+# checkout's: the pinned hub bytes predates it.
+law deflate_roundtrip:
+  for +len: U32
+  for buf: Array<U32>
+  for valid: {LB.canonical(LB.Bytes{len, buf}) == True{} : Bool}
+  for bound: MNat.lt(U32.to_nat(len), Lemmas.pow2(26n))
+  {Z.inflate(Z.deflate(Bytes.Bytes{len, buf})) == Some{Bytes.Bytes{len, buf}} : Maybe<&1, Bytes.Bytes>}
 
 def str(xs: List<&2, U32>) -> String:
   match xs:

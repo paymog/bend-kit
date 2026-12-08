@@ -1429,9 +1429,10 @@ def blocks.go(fuel: Nat, st: Blocks) -> Bits.Writer:
           +end = (i + size : U32)
           blocks.go(p, block.out(es.go(bits(size), Es{z, Nil{}, i, end, U32.is_lt(i, end), 0, 0}), w, i, n))
 
+# Each block takes at least one byte, so n + 1 rounds always reach the last block.
 def deflate.into(w: Bits.Writer, b: Bytes.Bytes) -> Bits.Writer:
   Bytes.Bytes{+n, src} = b
-  blocks.go(Nat.add(Nat.div(bits(n), 32768n), 1n), Blocks{Lz{src, Array.new(U32, 15n, 0), Array.new(U32, 15n, 0)}, w, 0, n, True{}})
+  blocks.go(Nat.add(bits(n), 1n), Blocks{Lz{src, Array.new(U32, 15n, 0), Array.new(U32, 15n, 0)}, w, 0, n, True{}})
 
 # Raw DEFLATE.
 def deflate(b: Bytes.Bytes) -> Bytes.Bytes:
