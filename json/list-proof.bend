@@ -262,7 +262,7 @@ def valid.object.tail(xs: List<&2, Tree.Field>, +tail: List<&2, Tree.Token>, +s:
     case Tree.Field{k, v} <> t:
       Num.boundary.delimiter(s, 0, Num.AtComma{render(Tree.ScalarOf{Tree.SText{k}} <> Tree.Colon{} <> Tree.emit(v, True{}, Tree.emit(Tree.ObjectOf{t}, False{}, tail)))})
 
-def Value.valid(v: Tree.Value) -> Type:
+def Value.valid(v: Tree.Value) -> Data:
   match v:
     case Tree.Leaf{Tree.SNumber{s}}:
       Num.valid(s, 0)
@@ -271,11 +271,11 @@ def Value.valid(v: Tree.Value) -> Type:
     case Tree.ArrayOf{Nil{}}:
       Unit
     case Tree.ArrayOf{h <> t}:
-      Value.valid(h) & Value.valid(Tree.ArrayOf{t})
+      Sigma<&2, &2, Value.valid(h), x => Value.valid(Tree.ArrayOf{t})>
     case Tree.ObjectOf{Nil{}}:
       Unit
     case Tree.ObjectOf{Tree.Field{k, w} <> t}:
-      Value.valid(w) & Value.valid(Tree.ObjectOf{t})
+      Sigma<&2, &2, Value.valid(w), x => Value.valid(Tree.ObjectOf{t})>
 
 def valid.lead(first: Bool, -open: Tree.Token, -tail: List<&2, Tree.Token>, a: Token.valid(open, render(tail)), h: Tokens.valid(tail)) -> Tokens.valid(Tree.punct(first, open) <> tail):
   match first:

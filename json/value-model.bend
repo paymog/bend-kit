@@ -62,17 +62,17 @@ def width(cp: Json.Cp) -> U32:
 
 # UTF-8, independently of quoting: ASCII or a shortest scalar sequence. The
 # equations name the same lead octets that the shipped RFC 3629 decoder checks.
-type Utf8<-xs: List<&2, U32>> is Type:
+type Utf8<-xs: List<&2, U32>> is Data:
   Utf8End{end: {xs == Nil{} : List<&2, U32>}}
   Utf8One{b: U32, tail: List<&2, U32>, form: {xs == b <> tail : List<&2, U32>}, ascii: {U32.is_lt(b, 128) == True{} : Bool}, rest: Utf8<tail>}
   Utf8Two{a: U32, b: U32, tail: List<&2, U32>, form: {xs == a <> b <> tail : List<&2, U32>}, valid: {width(Json.utf8.n(a, b, 256, 256)) == 2 : U32}, rest: Utf8<tail>}
   Utf8Three{a: U32, b: U32, c: U32, tail: List<&2, U32>, form: {xs == a <> b <> c <> tail : List<&2, U32>}, valid: {width(Json.utf8.n(a, b, c, 256)) == 3 : U32}, rest: Utf8<tail>}
   Utf8Four{a: U32, b: U32, c: U32, d: U32, tail: List<&2, U32>, form: {xs == a <> b <> c <> d <> tail : List<&2, U32>}, valid: {width(Json.utf8.n(a, b, c, d)) == 4 : U32}, rest: Utf8<tail>}
 
-def Text.valid(-xs: List<&2, U32>) -> Type:
-  octets(xs) & Utf8<xs>
+def Text.valid(-xs: List<&2, U32>) -> Data:
+  Sigma<&2, &2, octets(xs), h => Utf8<xs>>
 
-def payloads(v: Tree.Value) -> Type:
+def payloads(v: Tree.Value) -> Data:
   match v:
     case Tree.Leaf{Tree.SText{s}}:
       Text.valid(s)
@@ -83,11 +83,11 @@ def payloads(v: Tree.Value) -> Type:
     case Tree.ArrayOf{Nil{}}:
       Unit
     case Tree.ArrayOf{h <> t}:
-      payloads(h) & payloads(Tree.ArrayOf{t})
+      Sigma<&2, &2, payloads(h), x => payloads(Tree.ArrayOf{t})>
     case Tree.ObjectOf{Nil{}}:
       Unit
     case Tree.ObjectOf{Tree.Field{k, h} <> t}:
-      Text.valid(k) & payloads(h) & payloads(Tree.ObjectOf{t})
+      Sigma<&2, &2, Text.valid(k), x => Sigma<&2, &2, payloads(h), y => payloads(Tree.ObjectOf{t})>>
 
 def Encodable(-v: Json.Val) -> Type:
   &model: Tree.Value -> {reify(model) == v : Json.Val} & Wire.Value.valid(model) & payloads(model) & MNat.lt(List.length(&2, U32, Wire.encode(model)), 2147483648n)
