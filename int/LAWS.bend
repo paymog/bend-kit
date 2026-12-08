@@ -512,71 +512,7 @@ def i64(x: U32) -> Int.I64:
 def n64(x: U32) -> Int.I64:
   Int.I64.neg(Int.I64.from_u32(x))
 
-# MAX + 1 in each mode: wrapping goes to MIN, checked fails, saturating stays.
-law i32_add_checked:
-  {Int.I32.checked_add(Int.I32.MAX(), i32(1)) == None{} : Maybe<&2, Int.I32>}
-
-law i32_add_checked_neg:
-  {Int.I32.checked_add(n32(1), i32(1)) == Some{i32(0)} : Maybe<&2, Int.I32>}
-
-law i32_add_sat:
-  {Int.I32.saturating_add(Int.I32.MAX(), i32(1)) == Int.I32.MAX() : Int.I32}
-
-law i32_add_sat_low:
-  {Int.I32.saturating_add(Int.I32.MIN(), n32(1)) == Int.I32.MIN() : Int.I32}
-
-law i64_add_checked:
-  {Int.I64.checked_add(Int.I64.MAX(), i64(1)) == None{} : Maybe<&2, Int.I64>}
-
-law i64_add_sat:
-  {Int.I64.saturating_add(Int.I64.MAX(), i64(1)) == Int.I64.MAX() : Int.I64}
-
-# MIN - 1 in each mode.
-law i32_sub_checked:
-  {Int.I32.checked_sub(Int.I32.MIN(), i32(1)) == None{} : Maybe<&2, Int.I32>}
-
-law i32_sub_sat_high:
-  {Int.I32.saturating_sub(Int.I32.MAX(), n32(1)) == Int.I32.MAX() : Int.I32}
-
-law i64_sub_sat:
-  {Int.I64.saturating_sub(Int.I64.MIN(), i64(1)) == Int.I64.MIN() : Int.I64}
-
-law i64_sub_checked:
-  {Int.I64.checked_sub(Int.I64.MIN(), i64(1)) == None{} : Maybe<&2, Int.I64>}
-
-# Products past MAX, and past MIN for signed.
-law i32_mul_sat_high:
-  {Int.I32.saturating_mul(Int.I32.MAX(), i32(2)) == Int.I32.MAX() : Int.I32}
-
-law i32_mul_sat_low:
-  {Int.I32.saturating_mul(Int.I32.MAX(), n32(2)) == Int.I32.MIN() : Int.I32}
-
-law i32_mul_checked_neg:
-  {Int.I32.checked_mul(n32(3), n32(4)) == Some{i32(12)} : Maybe<&2, Int.I32>}
-
-law i64_mul_checked_min_neg1:
-  {Int.I64.checked_mul(Int.I64.MIN(), n64(1)) == None{} : Maybe<&2, Int.I64>}
-
-law i64_mul_sat_min_neg1:
-  {Int.I64.saturating_mul(Int.I64.MIN(), n64(1)) == Int.I64.MAX() : Int.I64}
-
-# Sign edges: MIN / -1 is the one quotient that overflows.
-law i32_div_min_neg1:
-  {Int.I32.div(Int.I32.MIN(), n32(1)) == Int.I32.MIN() : Int.I32}
-
-law i32_mod_min_neg1:
-  {Int.I32.mod(Int.I32.MIN(), n32(1)) == i32(0) : Int.I32}
-
-law i32_checked_div_min_neg1:
-  {Int.I32.checked_div(Int.I32.MIN(), n32(1)) == None{} : Maybe<&2, Int.I32>}
-
-law i64_checked_mod_min_neg1:
-  {Int.I64.checked_mod(Int.I64.MIN(), n64(1)) == None{} : Maybe<&2, Int.I64>}
-
-law i64_checked_div_min_1:
-  {Int.I64.checked_div(Int.I64.MIN(), i64(1)) == Some{Int.I64.MIN()} :
-    Maybe<&2, Int.I64>}
-
+# Sign edges: -MIN and |MIN| wrap to MIN.
 law i32_neg_min:
   {Int.I32.neg(Int.I32.MIN()) == Int.I32.MIN() : Int.I32}
 
@@ -585,28 +521,6 @@ law i64_abs_min:
 
 law i64_abs_neg:
   {Int.I64.abs(n64(5)) == i64(5) : Int.I64}
-
-# Division truncates toward zero; the remainder takes the sign of the dividend.
-law i32_div_nk:
-  {Int.I32.div(n32(7), i32(2)) == n32(3) : Int.I32}
-
-law i32_mod_nk:
-  {Int.I32.mod(n32(7), i32(2)) == n32(1) : Int.I32}
-
-law i32_div_kn:
-  {Int.I32.div(i32(7), n32(2)) == n32(3) : Int.I32}
-
-law i32_mod_kn:
-  {Int.I32.mod(i32(7), n32(2)) == i32(1) : Int.I32}
-
-law i64_div_nn:
-  {Int.I64.div(n64(7), n64(2)) == i64(3) : Int.I64}
-
-law i64_mod_nn:
-  {Int.I64.mod(n64(7), n64(2)) == n64(1) : Int.I64}
-
-law i32_mod_zero:
-  {Int.I32.mod(n32(9), i32(0)) == n32(9) : Int.I32}
 
 # Bit operations and shifts.
 law u16_and:

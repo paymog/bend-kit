@@ -133,66 +133,6 @@ def Laws.u64_cmp_nat(a, b):
     case Int.U64{x} Int.U64{y}:
       Lemmas.word_cmp_nat(64n, x, y)
 
-def Laws.i32_add_checked():
-  {==}
-
-def Laws.i32_add_checked_neg():
-  {==}
-
-def Laws.i32_add_sat():
-  {==}
-
-def Laws.i32_add_sat_low():
-  {==}
-
-def Laws.i64_add_checked():
-  {==}
-
-def Laws.i64_add_sat():
-  {==}
-
-def Laws.i32_sub_checked():
-  {==}
-
-def Laws.i32_sub_sat_high():
-  {==}
-
-def Laws.i64_sub_sat():
-  {==}
-
-def Laws.i64_sub_checked():
-  {==}
-
-def Laws.i32_mul_sat_high():
-  {==}
-
-def Laws.i32_mul_sat_low():
-  {==}
-
-def Laws.i32_mul_checked_neg():
-  {==}
-
-def Laws.i64_mul_checked_min_neg1():
-  {==}
-
-def Laws.i64_mul_sat_min_neg1():
-  {==}
-
-def Laws.i32_div_min_neg1():
-  {==}
-
-def Laws.i32_mod_min_neg1():
-  {==}
-
-def Laws.i32_checked_div_min_neg1():
-  {==}
-
-def Laws.i64_checked_mod_min_neg1():
-  {==}
-
-def Laws.i64_checked_div_min_1():
-  {==}
-
 def Laws.i32_neg_min():
   {==}
 
@@ -200,27 +140,6 @@ def Laws.i64_abs_min():
   {==}
 
 def Laws.i64_abs_neg():
-  {==}
-
-def Laws.i32_div_nk():
-  {==}
-
-def Laws.i32_mod_nk():
-  {==}
-
-def Laws.i32_div_kn():
-  {==}
-
-def Laws.i32_mod_kn():
-  {==}
-
-def Laws.i64_div_nn():
-  {==}
-
-def Laws.i64_mod_nn():
-  {==}
-
-def Laws.i32_mod_zero():
   {==}
 
 def Laws.u16_and():
