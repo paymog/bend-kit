@@ -301,3 +301,28 @@ def set_tb.go(d: Nat, +t: Tree.Tree<U32>, +k: U32, +v: U32, c: Bool, +ec: {Nat.i
 
 def set_tb(+d: Nat, +t: Tree.Tree<U32>, +k: U32, +v: U32, +hb: Bal(d, t), +hd: MNat.lt(d, 31n), +hk: MNat.lt(U32.to_nat(k), Lemmas.pow2(d))) -> {tb(Packed.set(t, k, v)) == B.app(B.tk(Nat.mul(U32.to_nat(k), 32n), tb(t)), B.app(B.ub(v), B.dp(Nat.mul(1n+U32.to_nat(k), 32n), tb(t)))) : List<&2, Bool>}:
   set_tb.go(d, t, k, v, Nat.is_lt(U32.to_nat(k), half(d)), {==}, hb, hd, hk)
+
+def bal_set(+d: Nat, +t: Tree.Tree<U32>, +k: U32, +v: U32, +hb: Bal(d, t)) -> Bal(d, Packed.set(t, k, v)):
+  sh_bal(d, Packed.set(t, k, v), Packed.set_shape(d, t, k, v, bal_sh(d, t, hb)))
+
+def bal_fresh(d: Nat) -> Bal(d, Packed.fresh(d)):
+  match d:
+    case 0n:
+      {==}
+    case 1n++p:
+      BM.and_true(bal(p, Packed.fresh(p)), bal(p, Packed.fresh(p)), bal_fresh(p), bal_fresh(p))
+
+def cap_succ(+p: Nat) -> {Nat.add(cap(p), cap(p)) == cap(1n+p) : Nat}:
+  %MNat.double_mul(Lemmas.pow2(p), 32n) : {Nat.add(cap(p), cap(p)) == _ : Nat}
+  Equal.sym(Nat, Nat.double(cap(p)), Nat.add(cap(p), cap(p)), MNat.double_eq_add(cap(p)))
+
+def tb_fresh(d: Nat) -> {tb(Packed.fresh(d)) == B.pad(cap(d), Nil{}) : List<&2, Bool>}:
+  match d:
+    case 0n:
+      {==}
+    case 1n++p:
+      %cap_succ(p) : {B.app(tb(Packed.fresh(p)), tb(Packed.fresh(p))) == B.pad(_, Nil{}) : List<&2, Bool>}
+      %Equal.sym(List<&2, Bool>, B.pad(Nat.add(cap(p), cap(p)), Nil{}), B.app(B.pad(cap(p), Nil{}), B.pad(cap(p), B.dp(cap(p), Nil{}))), B.pad_add(cap(p), cap(p), Nil{})) : {B.app(tb(Packed.fresh(p)), tb(Packed.fresh(p))) == _ : List<&2, Bool>}
+      %Equal.sym(List<&2, Bool>, B.dp(cap(p), Nil{}), Nil{}, B.dp_nil(cap(p))) : {B.app(tb(Packed.fresh(p)), tb(Packed.fresh(p))) == B.app(B.pad(cap(p), Nil{}), B.pad(cap(p), _)) : List<&2, Bool>}
+      %tb_fresh(p) : {B.app(tb(Packed.fresh(p)), tb(Packed.fresh(p))) == B.app(_, _) : List<&2, Bool>}
+      {==}
