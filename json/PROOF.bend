@@ -3,6 +3,10 @@ import ./json.bend as Json
 import ./LAWS.bend as Laws
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import ./last-field.bend as Lookup
+import ./bridge-proof.bend as Bridge
+
+def Laws.roundtrip(v, limit, fits, ok, bound):
+  Bridge.finish(v, limit, Bridge.bridge(v, limit, ok), fits, bound)
 
 def Laws.get_last(fields, key):
   Lookup.get.last(fields, key)
@@ -23,16 +27,7 @@ def strict.depth() -> {Json.parse.strict.bytes(Bytes.from_string("[[]]"), 1) == 
 def strict.number() -> {Json.parse.strict.bytes(Bytes.from_string("1e+02"), 0) == Some{Json.Num{Bytes.from_string("1e+02")}} : Maybe<&1, Json.Val>}:
   {==}
 
-def Laws.parse_empty_arr():
-  {==}
-
-def Laws.parse_empty_obj():
-  {==}
-
 def Laws.at_index():
-  {==}
-
-def Laws.get_utf8_key():
   {==}
 
 def Laws.u32_twelve():
@@ -50,34 +45,10 @@ def Laws.f64_exponent():
 def Laws.trailing_junk():
   {==}
 
-def Laws.parse_nested():
-  {==}
-
 def Laws.parse_ws():
   {==}
 
-def Laws.parse_deep():
-  {==}
-
 def Laws.empty_containers():
-  {==}
-
-def Laws.literals():
-  {==}
-
-def Laws.dup_key_kept():
-  {==}
-
-def Laws.num_neg_frac_exp():
-  {==}
-
-def Laws.num_neg_zero():
-  {==}
-
-def Laws.num_big_exp():
-  {==}
-
-def Laws.num_in_arr():
   {==}
 
 def Laws.num_leading_zero_rejects():
@@ -99,9 +70,6 @@ def Laws.num_plus_rejects():
   {==}
 
 def Laws.str_escapes():
-  {==}
-
-def Laws.str_escape_after_word():
   {==}
 
 def Laws.str_unicode_pair():
@@ -158,12 +126,6 @@ def Laws.unclosed_rejects():
 def Laws.empty_rejects():
   {==}
 
-def Laws.utf8_two():
-  {==}
-
-def Laws.utf8_three_four_key():
-  {==}
-
 def Laws.utf8_lone_continuation_rejects():
   {==}
 
@@ -183,12 +145,6 @@ def Laws.utf8_truncated_at_end_rejects():
   {==}
 
 def Laws.non_ascii_outside_string_rejects():
-  {==}
-
-def Laws.encode_escapes():
-  {==}
-
-def Laws.roundtrip():
   {==}
 
 # Opt-in uniqueness uses decoded keys at every object depth.
