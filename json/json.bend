@@ -27,48 +27,50 @@ type Open is Type:
 
 # Writer
 # ------
-# Octets being written: the buffer, its size in words, the count so far, and
-# the word being filled. Bytes enter at the top of w, as in Bytes.from_string.
+# Octets being written: the buffer, its depth and size in words, the count so
+# far, and the word being filled. Bytes enter at the top of w and fill the same
+# words as Bytes.from_string.
 type W is Type:
-  W{buf: Array<U32>, cap: U32, n: U32, w: U32}
+  W{buf: Array<U32>, d: Nat, cap: U32, n: U32, w: U32}
 
-# The buffer doubles when word k does not fit.
-def w.room(grow: Bool, buf: Array<U32>, +k: U32) -> Array<U32>:
+# The buffer doubles when word k does not fit: its words stay first, zeros follow.
+def w.room(grow: Bool, buf: Array<U32>, +d: Nat) -> Array<U32>:
   match grow:
     case True{}:
-      Bytes.grow((k * 4 : U32), buf, (k * 8 : U32))
+      ANode{buf, Array.new(U32, d, 0)}
     case False{}:
       buf
 
-def w.store(full: Bool, buf: Array<U32>, +cap: U32, +n: U32, +w: U32) -> W:
+def w.store(full: Bool, buf: Array<U32>, +d: Nat, +cap: U32, +n: U32, +w: U32) -> W:
   match full:
     case True{}:
       +k = (n >> 2n : U32)
       +g = U32.is_eq(k, cap)
-      W{Array.set(U32, w.room(g, buf, k), k, w), Bool.pick(U32, g, (cap * 2 : U32), cap), (n + 1 : U32), 0}
+      W{Array.set(U32, w.room(g, buf, d), k, w), Bool.pick(Nat, g, 1n+d, d), Bool.pick(U32, g, U32.shl(cap), cap), (n + 1 : U32), 0}
     case False{}:
-      W{buf, cap, (n + 1 : U32), w}
+      W{buf, d, cap, (n + 1 : U32), w}
 
 def w.put(o: W, +b: U32) -> W:
-  W{buf, +cap, +n, +w} = o
-  w.store(U32.is_eq((n .&. 3 : U32), 3), buf, cap, n, ((w >> 8n) .|. (b << 24n) : U32))
+  W{buf, +d, +cap, +n, +w} = o
+  w.store(U32.is_eq((n .&. 3 : U32), 3), buf, d, cap, n, ((w >> 8n) .|. (b << 24n) : U32))
 
-def w.shrink(fit: Bool, +n: U32, buf: Array<U32>) -> Array<U32>:
-  match fit:
-    case True{}:
+# Zeros after buf until it has m more levels.
+def w.pad(m: Nat, buf: Array<U32>, +d: Nat) -> Array<U32>:
+  match m:
+    case 0n:
       buf
-    case False{}:
-      Bytes.dst(Bytes.copy(n, buf, Bytes.alloc(n), 0, 0))
+    case 1n+p:
+      w.pad(p, ANode{buf, Array.new(U32, d, 0)}, 1n+d)
 
-# Stores the last partial word, then copies into the fewest words, as Bytes requires.
+# Stores the last partial word, in the fewest 2^d words, as Bytes requires.
 def w.done(o: W) -> Bytes.Bytes:
-  W{buf, +cap, +n, +w} = o
+  W{buf, +d, +cap, +n, +w} = o
   +r = (n .&. 3 : U32)
   +k = (n >> 2n : U32)
   +g = U32.is_ne(r, 0) && U32.is_eq(k, cap)
-  +cap2 = Bool.pick(U32, g, (cap * 2 : U32), cap)
-  out = Bytes.flush(U32.is_ne(r, 0), w.room(g, buf, k), k, U32.shrn(w, U32.to_nat((((4 - r) .&. 3) * 8 : U32))))
-  Bytes.Bytes{n, w.shrink(U32.is_eq(U32.shln(1, Bytes.depth(Bytes.words(n))), cap2), n, out)}
+  +top = Bool.pick(Nat, g, 1n+d, d)
+  out = Bytes.flush(U32.is_ne(r, 0), w.room(g, buf, d), k, U32.shrn(w, U32.to_nat((((4 - r) .&. 3) * 8 : U32))))
+  Bytes.Bytes{n, w.pad(Nat.sub(Bytes.depth(Bytes.words(n)), top), out, top)}
 
 def w.cont(+c: U32, +k: Nat) -> U32:
   (128 + (U32.shrn(c, k) .&. 63) : U32)
@@ -92,17 +94,17 @@ def w.hex(+n: U32) -> U32:
   Bool.pick(U32, U32.is_lt(n, 10), (48 + n : U32), (87 + n : U32))
 
 def w.new() -> W:
-  W{Bytes.alloc(0), 1, 0, 0}
+  W{Array.new(U32, 0n, 0), 0n, 1, 0, 0}
 
-def w.of.at(+len: U32, +cap: U32, r: Array<U32> & U32) -> W:
-  (buf, +v) = r
-  +m = (len .&. 3 : U32)
-  W{buf, cap, len, Bool.pick(U32, U32.is_eq(m, 0), 0, U32.shln(v, U32.to_nat(((4 - m) * 8 : U32))))}
-
-# A writer that appends to b.
-def w.of(b: Bytes.Bytes) -> W:
-  Bytes.Bytes{+len, buf} = b
-  w.of.at(len, U32.shln(1, Bytes.depth(Bytes.words(len))), Array.get(U32, buf, (len >> 2n : U32)))
+# The n bytes from i, written after o.
+def w.span.go(n: Nat, r: Array<U32> & U32, +i: U32, o: W) -> Array<U32> & W:
+  match n:
+    case 0n:
+      (a, v) = r
+      (a, o)
+    case 1n+k:
+      (a, +c) = r
+      w.span.go(k, Bytes.peek(a, (i + 1 : U32)), (i + 1 : U32), w.put(o, c))
 
 def w.text(s: String, o: W) -> W:
   match s:
@@ -160,15 +162,13 @@ def esc.simple(+e: U32) -> U32:
 # Parse
 # -----
 # A state holds the offset of its next byte; the buffer goes beside it. A
-# string with no escape is copied out of the buffer when it closes; at its
-# first escape it moves into a writer.
+# string's bytes go into a writer as they are read.
 
 type Sb is Type:
   BValue{i: U32, stack: List<&1, Open>}
   BFirst{i: U32, open: Open, stack: List<&1, Open>}
   BKey{i: U32, stack: List<&1, Open>}
   BColon{key: Bytes.Bytes, i: U32, stack: List<&1, Open>}
-  BStr{i: U32, start: U32, key: Bool, stack: List<&1, Open>}
   BEsc{i: U32, acc: W, key: Bool, stack: List<&1, Open>}
   BNum{i: U32, start: U32, st: U32, stack: List<&1, Open>}
   BAfter{v: Val, i: U32, stack: List<&1, Open>}
@@ -287,13 +287,13 @@ def utf8.b1(+len: U32, +i: U32, +b0: U32, r: Array<U32> & U32) -> Array<U32> & C
 def utf8.at(a: Array<U32>, +len: U32, +i: U32, +b0: U32) -> Array<U32> & Cp:
   utf8.b1(len, i, b0, pk(a, len, (i + 1 : U32)))
 
-def slice.of(+n: U32, r: Array<U32> & Array<U32>) -> Array<U32> & Bytes.Bytes:
-  (a, out) = r
-  (a, Bytes.Bytes{n, out})
+def slice.of(r: Array<U32> & W) -> Array<U32> & Bytes.Bytes:
+  (a, o) = r
+  (a, w.done(o))
 
 # The n bytes from start, copied.
 def slice(+n: U32, +start: U32, a: Array<U32>) -> Array<U32> & Bytes.Bytes:
-  slice.of(n, Bytes.copy(n, a, Bytes.alloc(n), start, 0))
+  slice.of(w.span.go(U32.to_nat(n), Bytes.peek(a, start), start, w.new()))
 
 def str.b.done(key: Bool, s: Bytes.Bytes, +i: U32, stack: List<&1, Open>) -> Sb:
   match key:
@@ -358,9 +358,21 @@ def esc.b.one(strict: Bool, +len: U32, +i: U32, acc: W, key: Bool, stack: List<&
       +v = esc.simple(e)
       (a, Bool.pick(Sb, U32.is_eq(v, 99), BFail{}, BEsc{(i + 2 : U32), w.put(acc, v), key, stack}))
 
+def esc.b.raw(+i: U32, +n: U32, key: Bool, stack: List<&1, Open>, r: Array<U32> & W) -> Array<U32> & Sb:
+  (a, acc) = r
+  (a, BEsc{(i + n : U32), acc, key, stack})
+
+def esc.b.cp.if(ok: Bool, a: Array<U32>, +i: U32, +n: U32, acc: W, key: Bool, stack: List<&1, Open>) -> Array<U32> & Sb:
+  match ok:
+    case True{}:
+      esc.b.raw(i, n, key, stack, w.span.go(U32.to_nat(n), Bytes.peek(a, i), i, acc))
+    case False{}:
+      (a, BFail{})
+
+# A valid UTF-8 sequence is already its shortest form, so its n bytes are kept.
 def esc.b.cp(acc: W, key: Bool, stack: List<&1, Open>, +i: U32, r: Array<U32> & Cp) -> Array<U32> & Sb:
   (a, Cp{+c, +n}) = r
-  (a, Bool.pick(Sb, U32.is_eq(n, 0), BFail{}, BEsc{(i + n : U32), w.cp(c, acc), key, stack}))
+  esc.b.cp.if(U32.is_ne(n, 0), a, i, n, acc, key, stack)
 
 # §7: unescaped chars below U+0020 are not allowed in a string.
 def esc.b.other(ascii: Bool, +c: U32, a: Array<U32>, +len: U32, +i: U32, acc: W, key: Bool, stack: List<&1, Open>) -> Array<U32> & Sb:
@@ -382,38 +394,6 @@ def esc.b(strict: Bool, r: Array<U32> & U32, +len: U32, +i: U32, acc: W, key: Bo
       (a, BFail{})
     case _:
       esc.b.other(U32.is_lt(c, 128), c, a, len, i, acc, key, stack)
-
-def str.b.close(key: Bool, +i: U32, stack: List<&1, Open>, r: Array<U32> & Bytes.Bytes) -> Array<U32> & Sb:
-  (a, s) = r
-  (a, str.b.done(key, s, (i + 1 : U32), stack))
-
-def str.b.esc(strict: Bool, +len: U32, +i: U32, key: Bool, stack: List<&1, Open>, r: Array<U32> & Bytes.Bytes) -> Array<U32> & Sb:
-  (a, s) = r
-  esc.b.one(strict, len, i, w.of(s), key, stack, pk(a, len, (i + 1 : U32)))
-
-def str.b.cp(+start: U32, key: Bool, stack: List<&1, Open>, +i: U32, r: Array<U32> & Cp) -> Array<U32> & Sb:
-  (a, Cp{+c, +n}) = r
-  (a, Bool.pick(Sb, U32.is_eq(n, 0), BFail{}, BStr{(i + n : U32), start, key, stack}))
-
-def str.b.other(ascii: Bool, +c: U32, a: Array<U32>, +len: U32, +i: U32, +start: U32, key: Bool, stack: List<&1, Open>) -> Array<U32> & Sb:
-  match ascii:
-    case True{}:
-      (a, Bool.pick(Sb, U32.is_lt(c, 32), BFail{}, BStr{(i + 1 : U32), start, key, stack}))
-    case False{}:
-      str.b.cp(start, key, stack, i, utf8.at(a, len, i, c))
-
-# A string whose text so far starts at start and has no escape.
-def str.b(strict: Bool, r: Array<U32> & U32, +len: U32, +i: U32, +start: U32, key: Bool, stack: List<&1, Open>) -> Array<U32> & Sb:
-  (a, +c) = r
-  match c:
-    case 34:
-      str.b.close(key, i, stack, slice((i - start : U32), start, a))
-    case 92:
-      str.b.esc(strict, len, i, key, stack, slice((i - start : U32), start, a))
-    case 256:
-      (a, BFail{})
-    case _:
-      str.b.other(U32.is_lt(c, 128), c, a, len, i, start, key, stack)
 
 def num.b.fin(+i: U32, stack: List<&1, Open>, r: Array<U32> & Bytes.Bytes) -> Array<U32> & Sb:
   (a, s) = r
@@ -462,7 +442,7 @@ def value.b(r: Array<U32> & U32, +len: U32, +i: U32, stack: List<&1, Open>) -> A
     case 123:
       (a, BFirst{(i + 1 : U32), OObj{Nil{}}, stack})
     case 34:
-      (a, BStr{(i + 1 : U32), (i + 1 : U32), False{}, stack})
+      (a, BEsc{(i + 1 : U32), w.new(), False{}, stack})
     case 116:
       lit.b(i, 4, Flag{True{}}, stack, word(a, len, "true", i))
     case 102:
@@ -521,7 +501,7 @@ def key.b(r: Array<U32> & U32, +i: U32, stack: List<&1, Open>) -> Array<U32> & S
     case 13:
       (a, BKey{(i + 1 : U32), stack})
     case 34:
-      (a, BStr{(i + 1 : U32), (i + 1 : U32), True{}, stack})
+      (a, BEsc{(i + 1 : U32), w.new(), True{}, stack})
     case _:
       (a, BFail{})
 
@@ -647,10 +627,6 @@ def colon.r(k: Bytes.Bytes, stack: List<&1, Open>, r: Array<U32> & U32 & U32) ->
   (a, i, c) = r
   colon.b((a, c), k, i, stack)
 
-def str.r(strict: Bool, +len: U32, +s: U32, key: Bool, stack: List<&1, Open>, r: Array<U32> & U32 & U32) -> Array<U32> & Sb:
-  (a, i, c) = r
-  str.b(strict, (a, c), len, i, s, key, stack)
-
 def num.r(+s: U32, +st: U32, stack: List<&1, Open>, r: Array<U32> & U32 & U32) -> Array<U32> & Sb:
   (a, i, c) = r
   num.b((a, c), i, s, st, stack)
@@ -665,15 +641,6 @@ def sep.r(+depth: U32, open: Open, up: List<&1, Open>, r: Array<U32> & U32 & U32
 def end.r(v: Val, r: Array<U32> & U32 & U32) -> Array<U32> & Sb:
   (a, i, c) = r
   end.b((a, c), v, i)
-
-def w.span.go(n: Nat, r: Array<U32> & U32, +i: U32, o: W) -> Array<U32> & W:
-  match n:
-    case 0n:
-      (a, v) = r
-      (a, o)
-    case 1n+k:
-      (a, +c) = r
-      w.span.go(k, Bytes.peek(a, (i + 1 : U32)), (i + 1 : U32), w.put(o, c))
 
 def esc.r.go(strict: Bool, +len: U32, +j: U32, c: U32, key: Bool, stack: List<&1, Open>, r: Array<U32> & W) -> Array<U32> & Sb:
   (a, acc) = r
@@ -693,7 +660,8 @@ def num.run(loop: Bool, +g: Nat, a: Array<U32>, +len: U32, +i: U32) -> Array<U32
       pos(a, len, i)
 
 # fuel: a step eats a byte, or ends a number, a value, or an opening bracket, so 4 * len + 4 steps are enough.
-def runb(+fuel: Nat, r: Array<U32> & Sb & U32, +len: U32, +strict: Bool, +cap: U32) -> Maybe<&1, Val>:
+# g bounds each run of bytes; a run is at most len long.
+def runb(+fuel: Nat, +g: Nat, r: Array<U32> & Sb & U32, +len: U32, +strict: Bool, +cap: U32) -> Maybe<&1, Val>:
   match fuel:
     case 0n:
       None{}
@@ -705,37 +673,37 @@ def runb(+fuel: Nat, r: Array<U32> & Sb & U32, +len: U32, +strict: Bool, +cap: U
         case BFail{}:
           None{}
         case BValue{+i, stack}:
-          runb(f, level.r(depth, value.r(len, stack, run(~is_ws, f, a, len, i))), len, strict, cap)
+          runb(f, g, level.r(depth, value.r(len, stack, run(~is_ws, g, a, len, i))), len, strict, cap)
         case BFirst{+i, open, stack}:
-          runb(f, first.limit(cap, depth, open, stack, run(~is_ws, f, a, len, i)), len, strict, cap)
+          runb(f, g, first.limit(cap, depth, open, stack, run(~is_ws, g, a, len, i)), len, strict, cap)
         case BKey{+i, stack}:
-          runb(f, level.r(depth, key.r(stack, run(~is_ws, f, a, len, i))), len, strict, cap)
+          runb(f, g, level.r(depth, key.r(stack, run(~is_ws, g, a, len, i))), len, strict, cap)
         case BColon{k, +i, stack}:
-          runb(f, level.r(depth, colon.r(k, stack, run(~is_ws, f, a, len, i))), len, strict, cap)
-        case BStr{+i, +s, k, stack}:
-          runb(f, level.r(depth, str.r(strict, len, s, k, stack, run(~plain, f, a, len, i))), len, strict, cap)
+          runb(f, g, level.r(depth, colon.r(k, stack, run(~is_ws, g, a, len, i))), len, strict, cap)
         case BEsc{+i, acc, k, stack}:
-          runb(f, level.r(depth, esc.r(strict, len, i, acc, k, stack, run(~plain, f, a, len, i))), len, strict, cap)
+          runb(f, g, level.r(depth, esc.r(strict, len, i, acc, k, stack, run(~plain, g, a, len, i))), len, strict, cap)
         case BNum{+i, +s, +st, stack}:
-          runb(f, level.r(depth, num.r(s, st, stack, num.run(U32.is_eq(st, 3) || U32.is_eq(st, 5) || U32.is_eq(st, 8), f, a, len, i))), len, strict, cap)
+          runb(f, g, level.r(depth, num.r(s, st, stack, num.run(U32.is_eq(st, 3) || U32.is_eq(st, 5) || U32.is_eq(st, 8), g, a, len, i))), len, strict, cap)
         case BAfter{v, +i, stack}:
-          runb(f, (a, after.b(v, i, stack), depth), len, strict, cap)
+          runb(f, g, (a, after.b(v, i, stack), depth), len, strict, cap)
         case BSep{+i, open, stack}:
-          runb(f, sep.r(depth, open, stack, run(~is_ws, f, a, len, i)), len, strict, cap)
+          runb(f, g, sep.r(depth, open, stack, run(~is_ws, g, a, len, i)), len, strict, cap)
         case BEnd{v, +i}:
-          runb(f, level.r(depth, end.r(v, run(~is_ws, f, a, len, i))), len, strict, cap)
+          runb(f, g, level.r(depth, end.r(v, run(~is_ws, g, a, len, i))), len, strict, cap)
 
 # One JSON text in UTF-8, with RFC §8.2 surrogate replacement and input-sized depth.
 def parse.bytes(b: Bytes.Bytes) -> Maybe<&1, Val>:
   Bytes.Bytes{+len, buf} = b
-  runb(Nat.add(Nat.mul(U32.to_nat(len), 4n), 4n), (buf, BValue{0, Nil{}}, 0), len, False{}, len)
+  +fuel = Nat.add(Nat.mul(U32.to_nat(len), 4n), 4n)
+  runb(fuel, fuel, (buf, BValue{0, Nil{}}, 0), len, False{}, len)
 
 # Strict UTF-8 JSON: reject lone surrogate escapes and more than cap nested
 # arrays/objects, including empty containers. Scalars have depth zero.
 # The limit is checked at each opening, before any contents are parsed.
 def parse.strict.bytes(b: Bytes.Bytes, cap: U32) -> Maybe<&1, Val>:
   Bytes.Bytes{+len, buf} = b
-  runb(Nat.add(Nat.mul(U32.to_nat(len), 4n), 4n), (buf, BValue{0, Nil{}}, 0), len, True{}, cap)
+  +fuel = Nat.add(Nat.mul(U32.to_nat(len), 4n), 4n)
+  runb(fuel, fuel, (buf, BValue{0, Nil{}}, 0), len, True{}, cap)
 
 # Unique object keys
 # ------------------
@@ -1137,4 +1105,4 @@ def encb.go(v: Val, open: Bool, o: W) -> W:
 
 # Compact JSON in UTF-8, with object fields in their order.
 def encode.bytes(v: Val) -> Bytes.Bytes:
-  w.done(encb.go(v, True{}, W{Bytes.alloc(64), 16, 0, 0}))
+  w.done(encb.go(v, True{}, w.new()))
