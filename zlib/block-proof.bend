@@ -139,3 +139,132 @@ def check_eq(+h: Encode.Header, +taL: Tree.Tree<U32>, +taD: Tree.Tree<U32>, +taC
       %Equal.sym(Array<U32> & Bool, Z.hk.table(Bits.Huff.from_lens(False{}, Z.cl.place(Z.cl.slot(), Z.dc.mask3(order))), Tree.reify(U32, taC), 19n), (Tree.reify(U32, taC), tsnd(Bits.Huff.from_lens(False{}, Z.cl.place(Z.cl.slot(), Z.dc.mask3(order))), taC, 19n)), table_pair(Bits.Huff.from_lens(False{}, Z.cl.place(Z.cl.slot(), Z.dc.mask3(order))), taC, 19n)) : {Z.dc.cl(_, ok0(nl, nd, order, rs), hl, tot, Tree.reify(U32, taL), Tree.reify(U32, taD), HH, xs) == RHS : Encode.Tables & Bool}
       %Equal.sym(Array<U32> & Bool, Z.rc.go(rs, (Tree.reify(U32, taC), a0)), (Tree.reify(U32, taC), rc_b(rs, taC, a0)), rc_eq(rs, taC, a0)) : {Z.dc.runs(_, hl, tot, Tree.reify(U32, taL), Tree.reify(U32, taD), HH, xs) == RHS : Encode.Tables & Bool}
       lens_eq(Z.rm.lens(Z.rm.go(rs, Some{Z.Rm{Nil{}, 0, 0}}, tot), tot), rc_b(rs, taC, a0), hl, taL, taD, taC, HH, xs)
+
+# ---- a passing check: the facts
+
+def ToksNz(xs: List<&2, Encode.Token>, +taL: Tree.Tree<U32>, +taD: Tree.Tree<U32>) -> Data:
+  match xs:
+    case Nil{}:
+      {nzv(taL, 256) == True{} : Bool}
+    case Con{Encode.Lit{+s}, t}:
+      L.And({nzv(taL, s) == True{} : Bool}, ToksNz(t, taL, taD))
+    case Con{Encode.Copy{+ls, le, lv, +ds, de, dv}, t}:
+      L.And({nzv(taL, ls) == True{} : Bool}, L.And({nzv(taD, ds) == True{} : Bool}, ToksNz(t, taL, taD)))
+
+def dct_ok(xs: List<&2, Encode.Token>, +taL: Tree.Tree<U32>, +taD: Tree.Tree<U32>, +ok: Bool, +e: {dct_b(xs, taL, taD, ok) == True{} : Bool}) -> {ok == True{} : Bool}:
+  match xs:
+    case Nil{}:
+      BM.and_left(ok, nzv(taL, 256), e)
+    case Con{Encode.Lit{+s}, t}:
+      BM.and_left(ok, nzv(taL, s), dct_ok(t, taL, taD, Bool.and(ok, nzv(taL, s)), e))
+    case Con{Encode.Copy{+ls, le, lv, +ds, de, dv}, t}:
+      BM.and_left(ok, nzv(taL, ls), BM.and_left(Bool.and(ok, nzv(taL, ls)), nzv(taD, ds), dct_ok(t, taL, taD, Bool.and(Bool.and(ok, nzv(taL, ls)), nzv(taD, ds)), e)))
+
+def dct_nz(xs: List<&2, Encode.Token>, +taL: Tree.Tree<U32>, +taD: Tree.Tree<U32>, +ok: Bool, +e: {dct_b(xs, taL, taD, ok) == True{} : Bool}) -> ToksNz(xs, taL, taD):
+  match xs:
+    case Nil{}:
+      BM.and_right(ok, nzv(taL, 256), e)
+    case Con{Encode.Lit{+s}, +t}:
+      +ok1 = Bool.and(ok, nzv(taL, s))
+      (BM.and_right(ok, nzv(taL, s), dct_ok(t, taL, taD, ok1, e)), dct_nz(t, taL, taD, ok1, e))
+    case Con{Encode.Copy{+ls, le, lv, +ds, de, dv}, +t}:
+      +ok1 = Bool.and(ok, nzv(taL, ls))
+      +ok2 = Bool.and(ok1, nzv(taD, ds))
+      +h2 = dct_ok(t, taL, taD, ok2, e)
+      (BM.and_right(ok, nzv(taL, ls), BM.and_left(ok1, nzv(taD, ds), h2)), (BM.and_right(ok1, nzv(taD, ds), h2), dct_nz(t, taL, taD, ok2, e)))
+
+def rc_ok(rs: List<&2, Encode.Run>, +taC: Tree.Tree<U32>, +ok: Bool, +e: {rc_b(rs, taC, ok) == True{} : Bool}) -> {ok == True{} : Bool}:
+  match rs:
+    case Nil{}:
+      e
+    case Con{Encode.Run{+s, +bits, v}, t}:
+      +ok1 = Bool.and(ok, Bool.and(U32.is_lt(s, 19), U32.is_le(bits, 32)))
+      BM.and_left(ok, Bool.and(U32.is_lt(s, 19), U32.is_le(bits, 32)), BM.and_left(ok1, nzv(taC, s), rc_ok(t, taC, Bool.and(ok1, nzv(taC, s)), e)))
+
+def rc_runs(rs: List<&2, Encode.Run>, +taC: Tree.Tree<U32>, +ok: Bool, +e: {rc_b(rs, taC, ok) == True{} : Bool}) -> Hd.RunsOk(rs, taC):
+  match rs:
+    case Nil{}:
+      Unit{}
+    case Con{Encode.Run{+s, +bits, v}, +t}:
+      +ab = Bool.and(U32.is_lt(s, 19), U32.is_le(bits, 32))
+      +ok1 = Bool.and(ok, ab)
+      +h2 = rc_ok(t, taC, Bool.and(ok1, nzv(taC, s)), e)
+      +hab = BM.and_right(ok, ab, BM.and_left(ok1, nzv(taC, s), h2))
+      (BM.and_left(U32.is_lt(s, 19), U32.is_le(bits, 32), hab), (BM.and_right(U32.is_lt(s, 19), U32.is_le(bits, 32), hab), (BM.and_right(ok1, nzv(taC, s), h2), rc_runs(t, taC, Bool.and(ok1, nzv(taC, s)), e))))
+
+def s0() -> Maybe<&2, Z.Rm>:
+  Some{Z.Rm{Nil{}, 0, 0}}
+
+def TOT(+nl: U32, +nd: U32) -> U32:
+  (Hd.HLIT(nl) + Hd.HDIST(nd) : U32)
+
+# What a passing check says about a dynamic block's header and tables.
+type DynW<-nl: U32, -nd: U32, -order: List<&2, U32>, -rs: List<&2, Encode.Run>, -taC: Tree.Tree<U32>, -taL: Tree.Tree<U32>, -taD: Tree.Tree<U32>, -xs: List<&2, Encode.Token>> is Data:
+  DynW{maxC: U32, ttC: Tree.Tree<U32>, tsC: Tree.Tree<U32>, maxL: U32, ttL: Tree.Tree<U32>, tsL: Tree.Tree<U32>, maxD: U32, ttD: Tree.Tree<U32>, tsD: Tree.Tree<U32>, accF: List<&2, U32>, nF: U32, prevF: U32, f1: {Nat.is_eq(Z.bits(Hd.HCLEN(order)), List.length(&2, U32, order)) == True{} : Bool}, f2e: {Bits.Huff.from_lens(False{}, Z.cl.place(Z.cl.slot(), Z.dc.mask3(order))) == Some{H.hf(maxC, ttC, tsC)} : Maybe<&1, Bits.Huff>}, f2t: {H.tab_b(19n, U32.is_le(maxC, 16), ttC, tsC, maxC, taC, 0) == True{} : Bool}, f3: Hd.RunsOk(rs, taC), f4: {Nat.is_le(List.length(&2, Encode.Run, rs), Z.bits(TOT(nl, nd))) == True{} : Bool}, f5: {Z.rm.go(rs, s0(), TOT(nl, nd)) == Some{Z.Rm{accF, nF, prevF}} : Maybe<&2, Z.Rm>}, f5n: {U32.is_eq(nF, TOT(nl, nd)) == True{} : Bool}, f6l: {Bits.Huff.from_lens(False{}, Z.take.n(Z.bits(Hd.HLIT(nl)), List.reverse(&2, U32, accF))) == Some{H.hf(maxL, ttL, tsL)} : Maybe<&1, Bits.Huff>}, f6d: {Bits.Huff.from_lens(False{}, Z.drop.n(Z.bits(Hd.HLIT(nl)), List.reverse(&2, U32, accF))) == Some{H.hf(maxD, ttD, tsD)} : Maybe<&1, Bits.Huff>}, tl: {H.tab_b(286n, U32.is_le(maxL, 16), ttL, tsL, maxL, taL, 0) == True{} : Bool}, td: {H.tab_b(30n, U32.is_le(maxD, 16), ttD, tsD, maxD, taD, 0) == True{} : Bool}, nz: ToksNz(xs, taL, taD)}
+
+def some_l(m: Maybe<&2, List<&2, U32>>) -> Bool:
+  match m:
+    case None{}:
+      False{}
+    case Some{x}:
+      True{}
+
+def mget(m: Maybe<&2, List<&2, U32>>) -> List<&2, U32>:
+  match m:
+    case None{}:
+      Nil{}
+    case Some{x}:
+      x
+
+def none_some(+lens: List<&2, U32>, e: {None{} == Some{lens} : Maybe<&2, List<&2, U32>>}) -> Empty:
+  H.false_true(Equal.cong(Maybe<&2, List<&2, U32>>, Bool, m => some_l(m), None{}, Some{lens}, e))
+
+type RmW<-m: Maybe<&2, Z.Rm>, -tot: U32, -lens: List<&2, U32>> is Data:
+  RmW{acc: List<&2, U32>, n: U32, prev: U32, e: {m == Some{Z.Rm{acc, n, prev}} : Maybe<&2, Z.Rm>}, en: {U32.is_eq(n, tot) == True{} : Bool}, el: {lens == List.reverse(&2, U32, acc) : List<&2, U32>}}
+
+def kl(c: Bool, +acc: List<&2, U32>, +n: U32, +prev: U32, +tot: U32, +lens: List<&2, U32>, +ec: {U32.is_eq(n, tot) == c : Bool}, +em: {Z.keep.lens(c, List.reverse(&2, U32, acc)) == Some{lens} : Maybe<&2, List<&2, U32>>}) -> RmW<Some{Z.Rm{acc, n, prev}}, tot, lens>:
+  match c:
+    case False{}:
+      Empty.absurd(RmW<Some{Z.Rm{acc, n, prev}}, tot, lens>, none_some(lens, em))
+    case True{}:
+      +el : {List.reverse(&2, U32, acc) == lens : List<&2, U32>} = Equal.cong(Maybe<&2, List<&2, U32>>, List<&2, U32>, m => mget(m), Some{List.reverse(&2, U32, acc)}, Some{lens}, em)
+      RmW{acc, n, prev, {==}, ec, Equal.sym(List<&2, U32>, List.reverse(&2, U32, acc), lens, el)}
+
+def rml(m: Maybe<&2, Z.Rm>, +tot: U32, +lens: List<&2, U32>, +em: {Z.rm.lens(m, tot) == Some{lens} : Maybe<&2, List<&2, U32>>}) -> RmW<m, tot, lens>:
+  match m:
+    case None{}:
+      Empty.absurd(RmW<None{}, tot, lens>, none_some(lens, em))
+    case Some{r}:
+      match r:
+        case Z.Rm{+acc, +n, +prev}:
+          kl(U32.is_eq(n, tot), acc, n, prev, tot, lens, {==}, em)
+
+def mk_dynw(+nl: U32, +nd: U32, +order: List<&2, U32>, +rs: List<&2, Encode.Run>, +taC: Tree.Tree<U32>, +taL: Tree.Tree<U32>, +taD: Tree.Tree<U32>, +xs: List<&2, Encode.Token>, +lens: List<&2, U32>, +f1: {Nat.is_eq(Z.bits(Hd.HCLEN(order)), List.length(&2, U32, order)) == True{} : Bool}, +f3: Hd.RunsOk(rs, taC), +f4: {Nat.is_le(List.length(&2, Encode.Run, rs), Z.bits(TOT(nl, nd))) == True{} : Bool}, +nz: ToksNz(xs, taL, taD), tc: H.Table(Bits.Huff.from_lens(False{}, Z.cl.place(Z.cl.slot(), Z.dc.mask3(order))), taC, 19n), tl: H.Table(Bits.Huff.from_lens(False{}, Z.take.n(Z.bits(Hd.HLIT(nl)), lens)), taL, 286n), td: H.Table(Bits.Huff.from_lens(False{}, Z.drop.n(Z.bits(Hd.HLIT(nl)), lens)), taD, 30n), rw: RmW<Z.rm.go(rs, s0(), TOT(nl, nd)), TOT(nl, nd), lens>) -> DynW<nl, nd, order, rs, taC, taL, taD, xs>:
+  match tc tl td rw:
+    case Tuple{+maxC, Tuple{+ttC, Tuple{+tsC, Tuple{+f2e, +f2t}}}} Tuple{+maxL, Tuple{+ttL, Tuple{+tsL, Tuple{+el, +htl}}}} Tuple{+maxD, Tuple{+ttD, Tuple{+tsD, Tuple{+ed, +htd}}}} RmW{+acc, +n, +prev, +f5, +f5n, +elens}:
+      +f6l : {Bits.Huff.from_lens(False{}, Z.take.n(Z.bits(Hd.HLIT(nl)), List.reverse(&2, U32, acc))) == Some{H.hf(maxL, ttL, tsL)} : Maybe<&1, Bits.Huff>} = (%elens : {Bits.Huff.from_lens(False{}, Z.take.n(Z.bits(Hd.HLIT(nl)), _)) == Some{H.hf(maxL, ttL, tsL)} : Maybe<&1, Bits.Huff>}; el)
+      +f6d : {Bits.Huff.from_lens(False{}, Z.drop.n(Z.bits(Hd.HLIT(nl)), List.reverse(&2, U32, acc))) == Some{H.hf(maxD, ttD, tsD)} : Maybe<&1, Bits.Huff>} = (%elens : {Bits.Huff.from_lens(False{}, Z.drop.n(Z.bits(Hd.HLIT(nl)), _)) == Some{H.hf(maxD, ttD, tsD)} : Maybe<&1, Bits.Huff>}; ed)
+      DynW{maxC, ttC, tsC, maxL, ttL, tsL, maxD, ttD, tsD, acc, n, prev, f1, f2e, f2t, f3, f4, f5, f5n, f6l, f6d, htl, htd, nz}
+
+def lens_facts(m: Maybe<&2, List<&2, U32>>, +nl: U32, +nd: U32, +order: List<&2, U32>, +rs: List<&2, Encode.Run>, +taC: Tree.Tree<U32>, +taL: Tree.Tree<U32>, +taD: Tree.Tree<U32>, +xs: List<&2, Encode.Token>, +em: {Z.rm.lens(Z.rm.go(rs, s0(), TOT(nl, nd)), TOT(nl, nd)) == m : Maybe<&2, List<&2, U32>>}, +e: {lens_ok(m, rc_b(rs, taC, Bool.and(ok0(nl, nd, order, rs), tsnd(Bits.Huff.from_lens(False{}, Z.cl.place(Z.cl.slot(), Z.dc.mask3(order))), taC, 19n))), Hd.HLIT(nl), taL, taD, xs) == True{} : Bool}) -> DynW<nl, nd, order, rs, taC, taL, taD, xs>:
+  match m:
+    case None{}:
+      Empty.absurd(DynW<nl, nd, order, rs, taC, taL, taD, xs>, H.false_true(e))
+    case Some{+lens}:
+      +t1 = tsnd(Bits.Huff.from_lens(False{}, Z.cl.place(Z.cl.slot(), Z.dc.mask3(order))), taC, 19n)
+      +a0 = Bool.and(ok0(nl, nd, order, rs), t1)
+      +okr = rc_b(rs, taC, a0)
+      +tL = tsnd(Bits.Huff.from_lens(False{}, Z.take.n(Z.bits(Hd.HLIT(nl)), lens)), taL, 286n)
+      +tD = tsnd(Bits.Huff.from_lens(False{}, Z.drop.n(Z.bits(Hd.HLIT(nl)), lens)), taD, 30n)
+      +hall = dct_ok(xs, taL, taD, Bool.and(okr, Bool.and(tL, tD)), e)
+      +hokr = BM.and_left(okr, Bool.and(tL, tD), hall)
+      +htt = BM.and_right(okr, Bool.and(tL, tD), hall)
+      +ha0 = rc_ok(rs, taC, a0, hokr)
+      +hok0 = BM.and_left(ok0(nl, nd, order, rs), t1, ha0)
+      +q1 = Nat.is_eq(Z.bits(Hd.HCLEN(order)), List.length(&2, U32, order))
+      +q2 = Nat.is_le(List.length(&2, Encode.Run, rs), Z.bits(TOT(nl, nd)))
+      mk_dynw(nl, nd, order, rs, taC, taL, taD, xs, lens, BM.and_left(q1, q2, hok0), rc_runs(rs, taC, a0, hokr), BM.and_right(q1, q2, hok0), dct_nz(xs, taL, taD, Bool.and(okr, Bool.and(tL, tD)), e), H.table_sound(Bits.Huff.from_lens(False{}, Z.cl.place(Z.cl.slot(), Z.dc.mask3(order))), taC, 19n, BM.and_right(ok0(nl, nd, order, rs), t1, ha0)), H.table_sound(Bits.Huff.from_lens(False{}, Z.take.n(Z.bits(Hd.HLIT(nl)), lens)), taL, 286n, BM.and_left(tL, tD, htt)), H.table_sound(Bits.Huff.from_lens(False{}, Z.drop.n(Z.bits(Hd.HLIT(nl)), lens)), taD, 30n, BM.and_right(tL, tD, htt)), rml(Z.rm.go(rs, s0(), TOT(nl, nd)), TOT(nl, nd), lens, em))
+
+# A passing check on snapshot arrays.
+def okb_facts(+nl: U32, +nd: U32, +cl: List<&2, U32>, +order: List<&2, U32>, +rs: List<&2, Encode.Run>, +taL: Tree.Tree<U32>, +taD: Tree.Tree<U32>, +taC: Tree.Tree<U32>, +xs: List<&2, Encode.Token>, +e: {okb(Encode.Header{nl, nd, cl, order, rs}, taL, taD, taC, xs) == True{} : Bool}) -> DynW<nl, nd, order, rs, taC, taL, taD, xs>:
+  lens_facts(Z.rm.lens(Z.rm.go(rs, s0(), TOT(nl, nd)), TOT(nl, nd)), nl, nd, order, rs, taC, taL, taD, xs, {==}, e)
