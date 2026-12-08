@@ -3,7 +3,7 @@
 Compact JWS tokens. HS256, HS384, HS512, RS256, and ES256. Claim checks, and JWKS lookup over `hairpin`.
 
 ```bend
-import bend-kit-jwt@0.18.0.0/jwt.bend as Jwt
+import bend-kit-jwt@0.18.0.1/jwt.bend as Jwt
 import bend-kit-hairpin@0.19.1.1/hairpin.bend as Hairpin
 import bend-kit-http@0.45.1.2/pure.bend as HttpPure
 ```
