@@ -650,3 +650,73 @@ def whole_t(+K: Nat, isal: Bool, +t: Tree.Tree<U32>, +dep: U32, +n: U32, +o: Str
   %Equal.sym(Bool, U32.is_eq(U32.and(s, 3), 0), isal, eal) : O.Pre(Z.cp.go(T, d, Z.Out{Z.cp.pick(_, U32.shrn(len1, 2n), Tree.reify(U32, t), s, n), dep, nb}), O.cpy(L1, D, o), want)
   %E : O.Pre(Z.cp.go(T, d, Z.Out{Z.cp.pick(isal, U32.shrn(len1, 2n), Tree.reify(U32, t), s, n), dep, nb}), _, want)
   O.pre_go(T, Z.Out{Z.cp.pick(isal, U32.shrn(len1, 2n), Tree.reify(U32, t), s, n), dep, nb}, o2, want, d, hp, hkT, hd1, hd2)
+
+# ---- the whole match copy
+
+def min_pick(c: Bool, +x: Word(32n), +y: Word(32n), +ec: {U32.is_lt(U32{x}, U32{y}) == c : Bool}) -> MNat.le(U32.to_nat(Bool.pick(U32, c, U32{x}, U32{y})), U32.to_nat(U32{x})):
+  match c:
+    case True{}:
+      MNat.le_refl(U32.to_nat(U32{x}))
+    case False{}:
+      MNat.le_of_not_lt(U32.to_nat(U32{x}), U32.to_nat(U32{y}), Equal.trans(Bool, Nat.is_lt(U32.to_nat(U32{x}), U32.to_nat(U32{y})), U32.is_lt(U32{x}, U32{y}), False{}, Equal.sym(Bool, U32.is_lt(U32{x}, U32{y}), Nat.is_lt(U32.to_nat(U32{x}), U32.to_nat(U32{y})), Lemmas.u32_is_lt_nat(U32{x}, U32{y})), ec))
+
+def min_le(+a: U32, +b: U32) -> MNat.le(U32.to_nat(U32.min(a, b)), U32.to_nat(a)):
+  match a b:
+    case U32{+x} U32{+y}:
+      min_pick(U32.is_lt(U32{x}, U32{y}), x, y, {==})
+
+def packed_a(al: Bool, +t: Tree.Tree<U32>, +dep: U32, +n: U32, +o: String, +want: U32, +len1: U32, +d: U32, f: O.PreF<t, dep, n, o, want>, +en: {U32.to_nat(n) == String.length(o) : Nat}, +ea: {U32.is_eq(U32.and(n, 3), 0) == al : Bool}, +hk: MNat.le(Nat.add(String.length(o), U32.to_nat(len1)), U32.to_nat(want)), +hd1: MNat.lt(0n, U32.to_nat(d)), +hd2: MNat.le(U32.to_nat(d), String.length(o)), +hno: MNat.le(U32.to_nat(len1), U32.to_nat(d))) -> O.Pre(Z.cp.whole(al, len1, d, Z.Out{Tree.reify(U32, t), dep, n}), O.cpy(U32.to_nat(len1), U32.to_nat(d), o), want):
+  match al:
+    case False{}:
+      O.pre_go(U32.to_nat(len1), Z.Out{Tree.reify(U32, t), dep, n}, o, want, d, (t, dep, n, {==}, f), hk, hd1, hd2)
+    case True{}:
+      +hk2 : MNat.le(Nat.add(U32.to_nat(n), U32.to_nat(len1)), U32.to_nat(want)) = (%Equal.sym(Nat, U32.to_nat(n), String.length(o), en) : MNat.le(Nat.add(_, U32.to_nat(len1)), U32.to_nat(want)); hk)
+      +hdn : MNat.le(U32.to_nat(d), U32.to_nat(n)) = (%Equal.sym(Nat, U32.to_nat(n), String.length(o), en) : MNat.le(U32.to_nat(d), _); hd2)
+      whole_t(U32.to_nat(U32.shrn(len1, 2n)), U32.is_eq(U32.and((n - d : U32), 3), 0), t, dep, n, o, want, len1, d, f, en, {==}, {==}, Packed.u32_eq_true(U32.and(n, 3), 0, ea), hk2, hd1, hdn, hno)
+
+def packed_n(+t: Tree.Tree<U32>, +dep: U32, +n: U32, +o: String, +want: U32, +len1: U32, +d: U32, r: {U32.to_nat(n) == String.length(o) : Nat} & O.PreF<t, dep, n, o, want>, +hk: MNat.le(Nat.add(String.length(o), U32.to_nat(len1)), U32.to_nat(want)), +hd1: MNat.lt(0n, U32.to_nat(d)), +hd2: MNat.le(U32.to_nat(d), String.length(o)), +hno: MNat.le(U32.to_nat(len1), U32.to_nat(d))) -> O.Pre(Z.cp.packed(len1, d, Z.Out{Tree.reify(U32, t), dep, n}), O.cpy(U32.to_nat(len1), U32.to_nat(d), o), want):
+  match r:
+    case Tuple{+en, f}:
+      packed_a(U32.is_eq(U32.and(n, 3), 0), t, dep, n, o, want, len1, d, f, en, {==}, hk, hd1, hd2, hno)
+
+def packed_pre(-y: Z.Out, +o: String, +want: U32, +len1: U32, +d: U32, h: O.Pre(y, o, want), +hk: MNat.le(Nat.add(String.length(o), U32.to_nat(len1)), U32.to_nat(want)), +hd1: MNat.lt(0n, U32.to_nat(d)), +hd2: MNat.le(U32.to_nat(d), String.length(o)), +hno: MNat.le(U32.to_nat(len1), U32.to_nat(d))) -> O.Pre(Z.cp.packed(len1, d, y), O.cpy(U32.to_nat(len1), U32.to_nat(d), o), want):
+  match h:
+    case Tuple{+t, Tuple{+dep, Tuple{+n, Tuple{ex, f}}}}:
+      %Equal.sym(Z.Out, y, Z.Out{Tree.reify(U32, t), dep, n}, ex) : O.Pre(Z.cp.packed(len1, d, _), O.cpy(U32.to_nat(len1), U32.to_nat(d), o), want)
+      packed_n(t, dep, n, o, want, len1, d, O.n_of(t, dep, n, o, want, f), hk, hd1, hd2, hno)
+
+def pre_start(-x: Z.Out, +o: String, +want: U32, +len: U32, +d: U32, h: O.Pre(x, o, want), +hk: MNat.le(Nat.add(String.length(o), U32.to_nat(len)), U32.to_nat(want)), +hd1: MNat.lt(0n, U32.to_nat(d)), +hd2: MNat.le(U32.to_nat(d), String.length(o)), +hno: MNat.le(U32.to_nat(len), U32.to_nat(d))) -> O.Pre(Z.cp.start(len, d, x), O.cpy(U32.to_nat(len), U32.to_nat(d), o), want):
+  match h:
+    case Tuple{+t, Tuple{+dep, Tuple{+n, Tuple{ex, f}}}}:
+      +D = U32.to_nat(d)
+      +L = U32.to_nat(len)
+      +prefix = U32.min(len, U32.and(U32.sub(4, U32.and(n, 3)), 3))
+      +P = U32.to_nat(prefix)
+      +len1 = (len - prefix : U32)
+      +L1 = U32.to_nat(len1)
+      +hPL : MNat.le(P, L) = min_le(len, U32.and(U32.sub(4, U32.and(n, 3)), 3))
+      +e1 : {L1 == Nat.sub(L, P) : Nat} = Lemmas.u32_sub_nat(len, prefix, hPL)
+      +eL : {Nat.add(P, L1) == L : Nat} = (%Equal.sym(Nat, L1, Nat.sub(L, P), e1) : {Nat.add(P, _) == L : Nat}; MNat.add_sub_of_le(P, L, hPL))
+      +hkP : MNat.le(Nat.add(String.length(o), P), U32.to_nat(want)) = MNat.le_trans(Nat.add(String.length(o), P), Nat.add(String.length(o), L), U32.to_nat(want), MNat.add_le_add_left(P, L, String.length(o), hPL), hk)
+      h1 = O.pre_go(P, Z.Out{Tree.reify(U32, t), dep, n}, o, want, d, (t, dep, n, {==}, f), hkP, hd1, hd2)
+      +o1 = O.cpy(P, D, o)
+      +hk1 : MNat.le(Nat.add(String.length(o1), L1), U32.to_nat(want)) = (
+        %Equal.sym(Nat, String.length(o1), Nat.add(String.length(o), P), O.len_cpy(P, D, o)) : MNat.le(Nat.add(_, L1), U32.to_nat(want))
+        %Equal.sym(Nat, Nat.add(Nat.add(String.length(o), P), L1), Nat.add(String.length(o), Nat.add(P, L1)), MNat.add_assoc(String.length(o), P, L1)) : MNat.le(_, U32.to_nat(want))
+        %Equal.sym(Nat, Nat.add(P, L1), L, eL) : MNat.le(Nat.add(String.length(o), _), U32.to_nat(want))
+        hk)
+      +hd21 : MNat.le(D, String.length(o1)) = MNat.le_trans(D, String.length(o), String.length(o1), hd2, len_cpy_le(P, D, o))
+      +hno1 : MNat.le(L1, D) = MNat.le_trans(L1, L, D, (%Equal.sym(Nat, L1, Nat.sub(L, P), e1) : MNat.le(_, L); MNat.sub_le(L, P)), hno)
+      +E : {O.cpy(L1, D, o1) == O.cpy(L, D, o) : String} = Equal.trans(String, O.cpy(L1, D, o1), O.cpy(Nat.add(P, L1), D, o), O.cpy(L, D, o), Equal.sym(String, O.cpy(Nat.add(P, L1), D, o), O.cpy(L1, D, o1), cpy_add(P, L1, D, o)), Equal.cong(Nat, String, z => O.cpy(z, D, o), Nat.add(P, L1), L, eL))
+      %Equal.sym(Z.Out, x, Z.Out{Tree.reify(U32, t), dep, n}, ex) : O.Pre(Z.cp.start(len, d, _), O.cpy(L, D, o), want)
+      %E : O.Pre(Z.cp.packed(len1, d, Z.cp.go(P, d, Z.Out{Tree.reify(U32, t), dep, n})), _, want)
+      packed_pre(Z.cp.go(P, d, Z.Out{Tree.reify(U32, t), dep, n}), o1, want, len1, d, h1, hk1, hd1, hd21, hno1)
+
+# inflate's match copy, either path, appends len bytes, each copied from d back.
+def pre_match(flag: Bool, -x: Z.Out, +o: String, +want: U32, +len: U32, +d: U32, h: O.Pre(x, o, want), +ef: {U32.is_le(len, d) == flag : Bool}, +hk: MNat.le(Nat.add(String.length(o), U32.to_nat(len)), U32.to_nat(want)), +hd1: MNat.lt(0n, U32.to_nat(d)), +hd2: MNat.le(U32.to_nat(d), String.length(o))) -> O.Pre(Z.cp.match(flag, len, d, x), O.cpy(U32.to_nat(len), U32.to_nat(d), o), want):
+  match flag:
+    case False{}:
+      O.pre_go(U32.to_nat(len), x, o, want, d, h, hk, hd1, hd2)
+    case True{}:
+      +hno : MNat.le(U32.to_nat(len), U32.to_nat(d)) = Equal.trans(Bool, Nat.is_le(U32.to_nat(len), U32.to_nat(d)), U32.is_le(len, d), True{}, Equal.sym(Bool, U32.is_le(len, d), Nat.is_le(U32.to_nat(len), U32.to_nat(d)), Lemmas.u32_is_le_nat(len, d)), ef)
+      pre_start(x, o, want, len, d, h, hk, hd1, hd2, hno)
