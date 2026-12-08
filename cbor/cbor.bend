@@ -29,62 +29,78 @@ type Val is Type:
   Sim{value: Simple}
   Flt{value: Float}
 
+# Octets being written: the buffer, its depth and size in words, the count so
+# far, and the word being filled. Bytes enter at the top of w and fill the same
+# words as Bytes.from_string.
 type W is Type:
-  W{buf: Array<U32>, cap: U32, n: U32, word: U32}
-def grow.if(grow: Bool, buf: Array<U32>, +k: U32) -> Array<U32>:
+  W{buf: Array<U32>, d: Nat, cap: U32, n: U32, w: U32}
+
+# The buffer doubles when word k does not fit: its words stay first, zeros follow.
+def w.room(grow: Bool, buf: Array<U32>, +d: Nat) -> Array<U32>:
   match grow:
     case True{}:
-      Bytes.grow((k * 4 : U32), buf, (k * 8 : U32))
+      ANode{buf, Array.new(U32, d, 0)}
     case False{}:
       buf
 
-
-def put(full: Bool, buf: Array<U32>, +cap: U32, +n: U32, +word: U32) -> W:
+def w.store(full: Bool, buf: Array<U32>, +d: Nat, +cap: U32, +n: U32, +w: U32) -> W:
   match full:
     case True{}:
       +k = (n >> 2n : U32)
-      +grow = U32.is_eq(k, cap)
-      +cap2 = Bool.pick(U32, grow, (cap * 2 : U32), cap)
-      W{Array.set(U32, grow.if(grow, buf, k), k, word), cap2, (n + 1 : U32), 0}
+      +g = U32.is_eq(k, cap)
+      W{Array.set(U32, w.room(g, buf, d), k, w), Bool.pick(Nat, g, 1n+d, d), Bool.pick(U32, g, U32.shl(cap), cap), (n + 1 : U32), 0}
     case False{}:
-      W{buf, cap, (n + 1 : U32), word}
-def finish.buf(full: Bool, cap: U32, buf: Array<U32>, +k: U32, +r: U32, +word: U32) -> Array<U32>:
-  match full:
-    case True{}:
-      +grow = U32.is_eq(k, cap)
-      Bytes.flush(True{}, grow.if(grow, buf, k), k, U32.shrn(word, U32.to_nat(((4 - r) * 8 : U32))))
-    case False{}:
+      W{buf, d, cap, (n + 1 : U32), w}
+
+def w.put(o: W, +b: U32) -> W:
+  W{buf, +d, +cap, +n, +w} = o
+  w.store(U32.is_eq((n .&. 3 : U32), 3), buf, d, cap, n, ((w >> 8n) .|. (b << 24n) : U32))
+
+# Zeros after buf until it has m more levels.
+def w.pad(m: Nat, buf: Array<U32>, +d: Nat) -> Array<U32>:
+  match m:
+    case 0n:
       buf
+    case 1n+p:
+      w.pad(p, ANode{buf, Array.new(U32, d, 0)}, 1n+d)
 
-
-def byte(o: W, +b: U32) -> W:
-  W{buf, +cap, +n, +word} = o
-  +w = ((word >> 8n) .|. (b << 24n) : U32)
-  put(U32.is_eq((n .&. 3 : U32), 3), buf, cap, n, w)
-
-def finish(o: W) -> Bytes.Bytes:
-  W{buf, cap, +n, +word} = o
+# Stores the last partial word, in the fewest 2^d words, as Bytes requires.
+def w.done(o: W) -> Bytes.Bytes:
+  W{buf, +d, +cap, +n, +w} = o
   +r = (n .&. 3 : U32)
   +k = (n >> 2n : U32)
-  +full = U32.is_ne(r, 0)
-  Bytes.Bytes{n, finish.buf(full, cap, buf, k, r, word)}
-def empty() -> W:
-  W{Bytes.alloc(0), 1, 0, 0}
+  +g = U32.is_ne(r, 0) && U32.is_eq(k, cap)
+  +top = Bool.pick(Nat, g, 1n+d, d)
+  out = Bytes.flush(U32.is_ne(r, 0), w.room(g, buf, d), k, U32.shrn(w, U32.to_nat((((4 - r) .&. 3) * 8 : U32))))
+  Bytes.Bytes{n, w.pad(Nat.sub(Bytes.depth(Bytes.words(n)), top), out, top)}
+
+def w.new() -> W:
+  W{Array.new(U32, 0n, 0), 0n, 1, 0, 0}
+
+# The n bytes from i, written after o.
+def w.span.go(n: Nat, r: Array<U32> & U32, +i: U32, o: W) -> Array<U32> & W:
+  match n:
+    case 0n:
+      (a, v) = r
+      (a, o)
+    case 1n+k:
+      (a, +c) = r
+      w.span.go(k, Bytes.peek(a, (i + 1 : U32)), (i + 1 : U32), w.put(o, c))
 
 def head.small(+major: U32, +v: U32, o: W) -> W:
-  byte(o, ((major << 5n) .|. v : U32))
+  w.put(o, ((major << 5n) .|. v : U32))
 
 def head.u32.sixteen(fits: Bool, +major: U32, +v: U32, o: W) -> W:
   match fits:
     case True{}:
-      byte(byte(byte(o, ((major << 5n) .|. 25 : U32)), (v >> 8n : U32)), v)
+      w.put(w.put(w.put(o, ((major << 5n) .|. 25 : U32)), (v >> 8n : U32)), v)
     case False{}:
-      byte(byte(byte(byte(byte(o, ((major << 5n) .|. 26 : U32)), (v >> 24n : U32)), (v >> 16n : U32)), (v >> 8n : U32)), v)
+      w.put(w.put(w.put(w.put(w.put(o, ((major << 5n) .|. 26 : U32)), (v >> 24n : U32)), (v >> 16n : U32)), (v >> 8n : U32)), v)
 
 def head.u32.eight(fits: Bool, +major: U32, +v: U32, o: W) -> W:
   match fits:
     case True{}:
-      byte(byte(o, ((major << 5n) .|. 24 : U32)), v)
+      w.put(w.put(o, ((major << 5n) .|. 24 : U32)), v)
     case False{}:
       head.u32.sixteen(U32.is_le(v, 65535), major, v, o)
 
@@ -98,14 +114,14 @@ def head.u32(+major: U32, +v: U32, o: W) -> W:
   head.u32.small(U32.is_lt(v, 24), major, v, o)
 
 def raw.u32(o: W, +v: U32) -> W:
-  byte(byte(byte(byte(o, (v >> 24n : U32)), (v >> 16n : U32)), (v >> 8n : U32)), v)
+  w.put(w.put(w.put(w.put(o, (v >> 24n : U32)), (v >> 16n : U32)), (v >> 8n : U32)), v)
 
 def uint.bytes.small(small: Bool, +major: U32, +hi: U32, +lo: U32, o: W) -> W:
   match small:
     case True{}:
       head.u32(major, lo, o)
     case False{}:
-      raw.u32(raw.u32(byte(o, ((major << 5n) .|. 27 : U32)), hi), lo)
+      raw.u32(raw.u32(w.put(o, ((major << 5n) .|. 27 : U32)), hi), lo)
 
 def uint.bytes(+major: U32, v: W64, o: W) -> W:
   W64{+hi, +lo} = v
@@ -117,7 +133,7 @@ def raw.bytes.go(n: Nat, r: Array<U32> & U32, +i: U32, o: W) -> W:
       o
     case 1n+p:
       (a, +b) = r
-      raw.bytes.go(p, Bytes.peek(a, (i + 1 : U32)), (i + 1 : U32), byte(o, b))
+      raw.bytes.go(p, Bytes.peek(a, (i + 1 : U32)), (i + 1 : U32), w.put(o, b))
 
 def raw.bytes(b: Bytes.Bytes, o: W) -> W:
   Bytes.Bytes{+len, buf} = b
@@ -228,24 +244,24 @@ def write.str(+major: U32, b: Bytes.Bytes, o: W) -> W:
 def write.simple(s: Simple, o: W) -> W:
   match s:
     case SFalse{}:
-      byte(o, 244)
+      w.put(o, 244)
     case STrue{}:
-      byte(o, 245)
+      w.put(o, 245)
     case SNull{}:
-      byte(o, 246)
+      w.put(o, 246)
     case SUndefined{}:
-      byte(o, 247)
+      w.put(o, 247)
     case Other{value}:
       head.u32(7, value, o)
 
 def write.float(f: Float, o: W) -> W:
   match f:
     case Half{+bits}:
-      byte(byte(byte(o, 249), (bits >> 8n : U32)), bits)
+      w.put(w.put(w.put(o, 249), (bits >> 8n : U32)), bits)
     case Single{bits}:
-      raw.u32(byte(o, 250), bits)
+      raw.u32(w.put(o, 250), bits)
     case Double{W64{hi, lo}}:
-      raw.u32(raw.u32(byte(o, 251), hi), lo)
+      raw.u32(raw.u32(w.put(o, 251), hi), lo)
 
 # A checked writing plan: no bytes are written until every value passes its guard.
 type Plan is Type:
@@ -370,7 +386,7 @@ def encode.checked(m: Maybe<&1, Plan>) -> Maybe<&1, Bytes.Bytes>:
     case None{}:
       None{}
     case Some{p}:
-      Some{finish(write.plan(p, empty()))}
+      Some{w.done(write.plan(p, w.new()))}
 
 # Definite lengths and the shortest head for every length, integer, and tag; floats keep their width.
 # None when a TStr is not UTF-8, a Half has more than 16 bits, or Other is not a simple value 0..19 or 32..255.
@@ -384,7 +400,7 @@ def decode.other(ok: Bool, +value: U32) -> Maybe<&1, Val>:
     case False{}:
       None{}
 
-def decode.simple(+ai: U32) -> Maybe<&1, Val>:
+def decode.simple.hi(+ai: U32) -> Maybe<&1, Val>:
   match ai:
     case 20:
       Some{Sim{SFalse{}}}
@@ -395,7 +411,18 @@ def decode.simple(+ai: U32) -> Maybe<&1, Val>:
     case 23:
       Some{Sim{SUndefined{}}}
     case _:
-      decode.other(U32.is_lt(ai, 20), ai)
+      None{}
+
+def decode.simple.of(low: Bool, +ai: U32) -> Maybe<&1, Val>:
+  match low:
+    case True{}:
+      Some{Sim{Other{ai}}}
+    case False{}:
+      decode.simple.hi(ai)
+
+# ai is below 24: 0..19 are Other, 20..23 have their own constructors.
+def decode.simple(+ai: U32) -> Maybe<&1, Val>:
+  decode.simple.of(U32.is_lt(ai, 20), ai)
 
 def decode.major7.arg(+ai: U32, +arg: W64) -> Maybe<&1, Val>:
   match ai:
@@ -442,7 +469,7 @@ def hd.wide(ok: Bool, n: Nat, a: Array<U32>, +i: U32, +major: U32, +ai: U32) -> 
       (a, None{})
 
 # ai 24..27 take 1, 2, 4 or 8 more bytes; 28..30 are reserved; 31 is indefinite or break.
-def hd.arg(+ai: U32, a: Array<U32>, +len: U32, +i: U32, +major: U32) -> Array<U32> & Maybe<&2, Hd>:
+def hd.long(+ai: U32, a: Array<U32>, +len: U32, +i: U32, +major: U32) -> Array<U32> & Maybe<&2, Hd>:
   match ai:
     case 24:
       hd.wide(Bytes.fits(len, (i + 1 : U32), 1), 1n, a, i, major, 24)
@@ -461,9 +488,18 @@ def hd.arg(+ai: U32, a: Array<U32>, +len: U32, +i: U32, +major: U32) -> Array<U3
     case _:
       (a, Some{Hd{major, ai, W64{0, ai}, (i + 1 : U32)}})
 
+# ai below 24 is the argument itself.
+def hd.arg(small: Bool, +ai: U32, a: Array<U32>, +len: U32, +i: U32, +major: U32) -> Array<U32> & Maybe<&2, Hd>:
+  match small:
+    case True{}:
+      (a, Some{Hd{major, ai, W64{0, ai}, (i + 1 : U32)}})
+    case False{}:
+      hd.long(ai, a, len, i, major)
+
 def hd.of(+len: U32, +i: U32, r: Array<U32> & U32) -> Array<U32> & Maybe<&2, Hd>:
   (a, +b) = r
-  hd.arg((b .&. 31 : U32), a, len, i, (b >> 5n : U32))
+  +ai = (b .&. 31 : U32)
+  hd.arg(U32.is_lt(ai, 24), ai, a, len, i, (b >> 5n : U32))
 
 def hd.read(ok: Bool, a: Array<U32>, +len: U32, +i: U32) -> Array<U32> & Maybe<&2, Hd>:
   match ok:
@@ -472,15 +508,16 @@ def hd.read(ok: Bool, a: Array<U32>, +len: U32, +i: U32) -> Array<U32> & Maybe<&
     case False{}:
       (a, None{})
 
-def bstr.some(+n: U32, r: Array<U32> & Array<U32>) -> Array<U32> & Maybe<&1, Bytes.Bytes>:
-  (a, out) = r
-  (a, Some{Bytes.Bytes{n, out}})
+def bstr.some(r: Array<U32> & W) -> Array<U32> & Maybe<&1, Bytes.Bytes>:
+  (a, o) = r
+  (a, Some{w.done(o)})
 
+# The n bytes from i, written into a new buffer.
 def bstr.copy(+n: U32, +i: U32, r: Array<U32> & Bool) -> Array<U32> & Maybe<&1, Bytes.Bytes>:
   (a, ok) = r
   match ok:
     case True{}:
-      bstr.some(n, Bytes.copy(n, a, Bytes.alloc(n), i, 0))
+      bstr.some(w.span.go(U32.to_nat(n), Bytes.peek(a, i), i, w.new()))
     case False{}:
       (a, None{})
 
