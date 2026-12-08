@@ -55,6 +55,32 @@ def Octets(s: String) -> Type:
     case SCon{Chr{c}, tail}:
       {U32.is_lt(c, 256) == True{} : Bool} & Octets(tail)
 
+def blen(b: Bytes.Bytes) -> Nat:
+  Bytes.Bytes{+len, buf} = b
+  U32.to_nat(len)
+
+# The byte count, byte string, and canonical flag of each piece of a list.
+def total(xs: List<&1, Bytes.Bytes>) -> Nat:
+  match xs:
+    case Nil{}:
+      0n
+    case Con{x, t}:
+      Nat.add(blen(x), total(t))
+
+def cat(xs: List<&1, Bytes.Bytes>) -> String:
+  match xs:
+    case Nil{}:
+      SNil{}
+    case Con{x, t}:
+      str(x) ++ cat(t)
+
+def all_canonical(xs: List<&1, Bytes.Bytes>) -> Type:
+  match xs:
+    case Nil{}:
+      Unit
+    case Con{x, t}:
+      {Bytes.canonical(x) == True{} : Bool} & all_canonical(t)
+
 # Every representable octet string survives packing and unpacking.
 law string_roundtrip:
   for +s: String
@@ -115,6 +141,48 @@ law slice_canonical:
   for bound: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit)
   for fits: MNat.le(limit, Lemmas.pow2(32n))
   {Bytes.canonical(rightb(Bytes.slice(Bytes.Bytes{len, buf}, start, n))) == True{} : Bool}
+
+# append's bytes are the left bytes then the right bytes, and the result is canonical.
+law append_model:
+  for +la: U32
+  for ba: Array<U32>
+  for +lb: U32
+  for bb: Array<U32>
+  for va: {Bytes.canonical(Bytes.Bytes{la, ba}) == True{} : Bool}
+  for vb: {Bytes.canonical(Bytes.Bytes{lb, bb}) == True{} : Bool}
+  for +limit: Nat
+  for bound: MNat.lt(Nat.add(Nat.add(U32.to_nat(la), U32.to_nat(lb)), 3n), limit)
+  for fits: MNat.le(limit, Lemmas.pow2(32n))
+  {str(Bytes.append(Bytes.Bytes{la, ba}, Bytes.Bytes{lb, bb})) == str(Bytes.Bytes{la, ba}) ++ str(Bytes.Bytes{lb, bb}) : String}
+
+law append_canonical:
+  for +la: U32
+  for ba: Array<U32>
+  for +lb: U32
+  for bb: Array<U32>
+  for va: {Bytes.canonical(Bytes.Bytes{la, ba}) == True{} : Bool}
+  for vb: {Bytes.canonical(Bytes.Bytes{lb, bb}) == True{} : Bool}
+  for +limit: Nat
+  for bound: MNat.lt(Nat.add(Nat.add(U32.to_nat(la), U32.to_nat(lb)), 3n), limit)
+  for fits: MNat.le(limit, Lemmas.pow2(32n))
+  {Bytes.canonical(Bytes.append(Bytes.Bytes{la, ba}, Bytes.Bytes{lb, bb})) == True{} : Bool}
+
+# concat's bytes are the pieces' bytes in order, and the result is canonical.
+law concat_model:
+  for xs: List<&1, Bytes.Bytes>
+  for valid: all_canonical(xs)
+  for +limit: Nat
+  for bound: MNat.lt(Nat.add(total(xs), 3n), limit)
+  for fits: MNat.le(limit, Lemmas.pow2(32n))
+  {str(Bytes.concat(xs)) == cat(xs) : String}
+
+law concat_canonical:
+  for xs: List<&1, Bytes.Bytes>
+  for valid: all_canonical(xs)
+  for +limit: Nat
+  for bound: MNat.lt(Nat.add(total(xs), 3n), limit)
+  for fits: MNat.le(limit, Lemmas.pow2(32n))
+  {Bytes.canonical(Bytes.concat(xs)) == True{} : Bool}
 
 # clone hands back two buffers equal to its input, canonical or not.
 law clone_copies:
@@ -216,32 +284,12 @@ law eq_after_set:
 law eq_after_append:
   {same(Bytes.eq(Bytes.append(of("ab"), of("cde")), of("abcde"))) == True{} : Bool}
 
-law append_aligned:
-  {str(Bytes.append(of("abcd"), of("efghij"))) == "abcdefghij" : String}
-
-law append_unaligned:
-  {str(Bytes.append(of("abcde"), of("fghij"))) == "abcdefghij" : String}
-
 # Word copies leave the bytes past len at 0, so eq still compares whole words.
 law eq_after_slice:
   {same(Bytes.eq(rightb(Bytes.slice(of("xhello, world"), 1, 12)), of("hello, world"))) == True{} : Bool}
 
 law eq_after_aligned_append:
   {same(Bytes.eq(Bytes.append(of("abcd"), of("efg")), of("abcdefg"))) == True{} : Bool}
-
-# Pieces join in order, across word boundaries, and an empty piece adds nothing.
-law concat_pieces:
-  {str(Bytes.concat([of("ab"), of(""), of("cdefg"), of("h")])) == "abcdefgh" : String}
-
-law concat_none:
-  {str(Bytes.concat([])) == "" : String}
-
-# append writes into the left buffer while it has room and copies when it grows.
-law append_in_room:
-  {str(Bytes.append(Bytes.append(of("ab"), of("c")), of("d"))) == "abcd" : String}
-
-law append_grows:
-  {str(Bytes.append(Bytes.append(Bytes.append(of("abc"), of("de")), of("fghi")), of("j"))) == "abcdefghij" : String}
 
 law eq_after_appends:
   {same(Bytes.eq(Bytes.append(Bytes.append(of("a"), of("bc")), of("defgh")), of("abcdefgh"))) == True{} : Bool}
