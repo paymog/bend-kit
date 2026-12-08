@@ -16,7 +16,7 @@ def simple(v: Cbor.Simple) -> Bool:
 def float(v: Cbor.Float) -> Bool:
   match v:
     case Cbor.Half{bits}:
-      U32.is_lt(bits, 65536)
+      U32.is_eq(U32.shrn(bits, 16n), 0)
     case _:
       True{}
 

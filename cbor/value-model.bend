@@ -101,7 +101,7 @@ def simple.ok(s: Cbor.Simple) -> Data:
 def float.ok(f: Cbor.Float) -> Data:
   match f:
     case Cbor.Half{bits}:
-      {U32.is_lt(bits, 65536) == True{} : Bool}
+      {U32.is_eq(U32.shrn(bits, 16n), 0) == True{} : Bool}
     case _:
       Unit
 

@@ -102,7 +102,7 @@ def simple.pw(+s: Cbor.Simple, ok: V.simple.ok(s)) -> P.PW((0n, Cbor.plan.simple
 def float.pw(+f: Cbor.Float, ok: V.float.ok(f)) -> P.PW((0n, Cbor.plan.float(f)), 0n, H.fraw(f)):
   match f:
     case Cbor.Half{+b}:
-      %Equal.sym(Bool, U32.is_lt(b, 65536), True{}, ok) : P.PW((0n, Cbor.plan.when(_, Cbor.PFloat{Cbor.Half{b}})), 0n, H.fraw(Cbor.Half{b}))
+      %Equal.sym(Bool, U32.is_eq(U32.shrn(b, 16n), 0), True{}, ok) : P.PW((0n, Cbor.plan.when(_, Cbor.PFloat{Cbor.Half{b}})), 0n, H.fraw(Cbor.Half{b}))
       P.leaf((0n, Some{Cbor.PFloat{Cbor.Half{b}}}), Cbor.PFloat{Cbor.Half{b}}, H.fraw(Cbor.Half{b}), {==}, o => P.float.feed(Cbor.Half{b}, o))
     case Cbor.Single{+b}:
       P.leaf((0n, Some{Cbor.PFloat{Cbor.Single{b}}}), Cbor.PFloat{Cbor.Single{b}}, H.fraw(Cbor.Single{b}), {==}, o => P.float.feed(Cbor.Single{b}, o))

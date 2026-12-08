@@ -289,7 +289,7 @@ def plan.simple(s: Simple) -> Maybe<&1, Plan>:
 def plan.float(f: Float) -> Maybe<&1, Plan>:
   match f:
     case Half{+bits}:
-      plan.when(U32.is_lt(bits, 65536), PFloat{Half{bits}})
+      plan.when(U32.is_eq((bits >> 16n : U32), 0), PFloat{Half{bits}})
     case _:
       Some{PFloat{f}}
 

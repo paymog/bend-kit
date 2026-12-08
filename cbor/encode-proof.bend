@@ -110,7 +110,7 @@ def simple.ok(v: C.Simple) -> RP((0n, C.plan.simple(v)), Laws.simple(v)):
 def float.ok(v: C.Float) -> RP((0n, C.plan.float(v)), Laws.float(v)):
   match v:
     case C.Half{+bits}:
-      +ok = U32.is_lt(bits, 65536)
+      +ok = U32.is_eq(U32.shrn(bits, 16n), 0)
       n.wrap(0n, C.plan.when(ok, C.PFloat{C.Half{bits}}), ok, when.ok(ok, C.PFloat{C.Half{bits}}))
     case C.Single{bits}:
       (0n, (Some{C.PFloat{C.Single{bits}}}, ({==}, {==})))
