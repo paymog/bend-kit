@@ -3,6 +3,7 @@ import ./zlib.bend as Z
 import ./LAWS.bend as Laws
 # The round-trip proof layers; importing them makes this file's check cover them.
 import ./stream-proof.bend as StreamProof
+import ./es-proof.bend as EsProof
 
 def Laws.inflate_stored():
   {==}
