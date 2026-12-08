@@ -20,9 +20,11 @@ def At(xs: List<&2, U32>, +t: Tree.Tree<U32>, +i: U32) -> Data:
     case +c <> tail:
       Sigma<&2, &2, {Packed.peek(t, i) == c : U32}, h => At(tail, t, U32.add(i, 1))>
 
-# The input is n canonical bytes, within a U32 count.
+# The input is n canonical bytes. The U32 bound lives in canonical's own
+# len <= 4294967292 test: a Lemmas.pow2(32n) here overflows the checker's stack
+# when Cur is matched (bendlang/bend#1071).
 def Canon(+t: Tree.Tree<U32>, +n: U32) -> Data:
-  +Sigma<{LocalBytes.canonical(LocalBytes.Bytes{n, Tree.reify(U32, t)}) == True{} : Bool}, _ => MNat.lt(Nat.add(U32.to_nat(n), 3n), Lemmas.pow2(32n))>
+  {LocalBytes.canonical(LocalBytes.Bytes{n, Tree.reify(U32, t)}) == True{} : Bool}
 
 # The input of length n reads xs from i to its end.
 def Cur(+xs: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +i: U32) -> Data:

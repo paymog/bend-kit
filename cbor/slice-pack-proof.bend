@@ -136,13 +136,33 @@ def slice.pack(+xs: List<&2, U32>, +tail: List<&2, U32>, +tr: Tree.Tree<U32>, +n
   %Equal.sym(Array<U32>, Tree.reify(U32, st), Tree.reify(U32, Packed.from_string(S)), earr) : {(Bin, Bytes.Bytes{L.count(S, 0), _}) == (Bin, Bytes.Bytes{L.count(S, 0), Tree.reify(U32, Packed.from_string(S))}) : Bytes.Bytes & Bytes.Bytes}
   {==}
 
+# canonical's len <= 4294967292 test gives the U32 bound. The wrapped constant
+# stays behind variables so the checker never expands 2^32.
+def fits.at(+n: U32, +m: U32, +big: Nat, e: {U32.to_nat(m) == Nat.sub(big, U32.to_nat(4)) : Nat}, h4: MNat.le(U32.to_nat(4), big), h: {U32.is_le(n, m) == True{} : Bool}) -> MNat.lt(Nat.add(U32.to_nat(n), 3n), big):
+  +nn = U32.to_nat(n)
+  +hs : MNat.le(nn, U32.to_nat(m)) = Equal.trans(Bool, Nat.is_le(nn, U32.to_nat(m)), U32.is_le(n, m), True{}, Equal.sym(Bool, U32.is_le(n, m), Nat.is_le(nn, U32.to_nat(m)), Lemmas.u32_is_le_nat(n, m)), h)
+  +hs2 : MNat.le(nn, Nat.sub(big, U32.to_nat(4))) = (%e : MNat.le(nn, _); hs)
+  +h6 : MNat.le(Nat.add(nn, 4n), big) = (%MNat.sub_add_cancel(big, 4n, h4) : MNat.le(Nat.add(nn, 4n), _); MNat.add_le_add_right(nn, Nat.sub(big, 4n), 4n, hs2))
+  +h7 : MNat.le(1n+Nat.add(nn, 3n), big) = (%MNat.add_succ(nn, 3n) : MNat.le(_, big); h6)
+  MNat.lt_of_succ_le(Nat.add(nn, 3n), big, h7)
+
+def zero.le(+a: Nat, +P: Nat, h: MNat.le(a, P)) -> MNat.le(a, Nat.add(U32.to_nat(0), P)):
+  h
+
+def zero.back(+a: Nat, +P: Nat, h: MNat.lt(a, Nat.add(U32.to_nat(0), P))) -> MNat.lt(a, P):
+  h
+
+def fits.of(+n: U32, h: {U32.is_le(n, 4294967292) == True{} : Bool}) -> MNat.lt(Nat.add(U32.to_nat(n), 3n), Lemmas.pow2(32n)):
+  +P = Lemmas.pow2(32n)
+  +big = Nat.add(U32.to_nat(0), P)
+  zero.back(Nat.add(U32.to_nat(n), 3n), P, fits.at(n, U32.sub(0, 4), big, Lemmas.u32_sub_wrap(0, 4, {==}), zero.le(U32.to_nat(4), P, MNat.le_of_lt(U32.to_nat(4), P, Lemmas.u32_to_nat_lt(4))), h))
+
 # The cursor's input is canonical, so the slice at j is the payload.
 def slice.cur.of(+xs: List<&2, U32>, +tail: List<&2, U32>, +tr: Tree.Tree<U32>, +n: U32, +j: U32, +limit: Nat, +hu: MNat.le(limit, Lemmas.pow2(32n)), +fit: P.Fits(xs, limit),
-  +cj: C.Cur(List.append(&2, U32, xs, tail), tr, n, j), +cn: C.Canon(tr, n)) ->
+  +cj: C.Cur(List.append(&2, U32, xs, tail), tr, n, j), +canon: C.Canon(tr, n)) ->
   {Bytes.slice(Bytes.Bytes{n, Tree.reify(U32, tr)}, j, P.blen(xs)) == (Bytes.Bytes{n, Tree.reify(U32, tr)}, Model.pack(xs)) : Bytes.Bytes & Bytes.Bytes}:
-  match cn:
-    case Tuple{+canon, +hn}:
-      slice.pack(xs, tail, tr, n, j, limit, hu, fit, cj, canon, Lemmas.pow2(32n), MNat.le_refl(Lemmas.pow2(32n)), hn)
+  +hle = BM.and_left(U32.is_le(n, 4294967292), L.canonical.go(L.depth(L.words(n)), Tree.reify(U32, tr), n), canon)
+  slice.pack(xs, tail, tr, n, j, limit, hu, fit, cj, canon, Lemmas.pow2(32n), MNat.le_refl(Lemmas.pow2(32n)), fits.of(n, hle))
 
 def slice.cur(+xs: List<&2, U32>, +tail: List<&2, U32>, +tr: Tree.Tree<U32>, +n: U32, +j: U32, +limit: Nat, +hu: MNat.le(limit, Lemmas.pow2(32n)), +fit: P.Fits(xs, limit),
   +cj: C.Cur(List.append(&2, U32, xs, tail), tr, n, j)) ->

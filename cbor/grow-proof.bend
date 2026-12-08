@@ -8,6 +8,10 @@ import ./model.bend as Model
 import ./writer-proof.bend as Writer
 import ./bits-proof.bend as Bits
 import ../bytes/bytes.bend as LocalBytes
+import ../bytes/canonical-model.bend as BM
+import ../bytes/copy-model.bend as Copy
+import ../bytes/lane-proof.bend as Lane
+import ./hubcopy-proof.bend as Hub
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
@@ -114,10 +118,10 @@ def real(o: MW) -> Cbor.W:
     case MW{t, d, cap, n, w}:
       Cbor.W{Tree.reify(U32, t), d, cap, n, w}
 
-def mroom(g: Bool, t: Tree.Tree<U32>, +d: Nat) -> Tree.Tree<U32>:
+def mroom(g: Bool, t: Tree.Tree<U32>, +d: Nat, +cap: U32) -> Tree.Tree<U32>:
   match g:
     case True{}:
-      Tree.Node{t, Packed.fresh(d)}
+      Packed.copy(U32.mul(cap, 4), t, Packed.fresh(1n+d), 0, 0)
     case False{}:
       t
 
@@ -126,7 +130,7 @@ def mstore(full: Bool, +t: Tree.Tree<U32>, +d: Nat, +cap: U32, +n: U32, +w: U32)
     case True{}:
       +k = U32.shrn(n, 2n)
       +g = U32.is_eq(k, cap)
-      MW{Packed.set(mroom(g, t, d), k, w), Bool.pick(Nat, g, 1n+d, d), Bool.pick(U32, g, U32.shl(cap), cap), U32.add(n, 1), 0}
+      MW{Packed.set(mroom(g, t, d, cap), k, w), Bool.pick(Nat, g, 1n+d, d), Bool.pick(U32, g, U32.shl(cap), cap), U32.add(n, 1), 0}
     case False{}:
       MW{t, d, cap, U32.add(n, 1), w}
 
@@ -135,10 +139,13 @@ def mput(o: MW, +b: U32) -> MW:
     case MW{+t, +d, +cap, +n, +w}:
       mstore(U32.is_eq(U32.and(n, 3), 3), t, d, cap, n, U32.or(U32.shrn(w, 8n), U32.shln(b, 24n)))
 
-def room.bridge(g: Bool, +t: Tree.Tree<U32>, +d: Nat) -> {Tree.reify(U32, mroom(g, t, d)) == Cbor.w.room(g, Tree.reify(U32, t), d) : Array<U32>}:
+def room.bridge(g: Bool, +t: Tree.Tree<U32>, +d: Nat, +cap: U32) -> {Tree.reify(U32, mroom(g, t, d, cap)) == Cbor.w.room(g, Tree.reify(U32, t), d, cap) : Array<U32>}:
   match g:
     case True{}:
-      %Packed.fresh_bridge(d) : {ANode{Tree.reify(U32, t), Tree.reify(U32, Packed.fresh(d))} == ANode{Tree.reify(U32, t), _} : Array<U32>}
+      +m = U32.mul(cap, 4)
+      +F = Packed.fresh(1n+d)
+      %Packed.fresh_bridge(1n+d) : {Tree.reify(U32, Packed.copy(m, t, F, 0, 0)) == Bytes.dst(Bytes.copy(m, Tree.reify(U32, t), _, 0, 0)) : Array<U32>}
+      %Equal.sym(Array<U32> & Array<U32>, Bytes.copy(m, Tree.reify(U32, t), Tree.reify(U32, F), 0, 0), (Tree.reify(U32, t), Tree.reify(U32, Packed.copy(m, t, F, 0, 0))), Hub.copy_bridge(m, t, F, 0, 0)) : {Tree.reify(U32, Packed.copy(m, t, F, 0, 0)) == Bytes.dst(_) : Array<U32>}
       {==}
     case False{}:
       {==}
@@ -152,7 +159,7 @@ def store.bridge(full: Bool, +t: Tree.Tree<U32>, +d: Nat, +cap: U32, +n: U32, +w
     case True{}:
       +k = U32.shrn(n, 2n)
       +g = U32.is_eq(k, cap)
-      %store.set(mroom(g, t, d), Cbor.w.room(g, Tree.reify(U32, t), d), k, w, room.bridge(g, t, d)) :
+      %store.set(mroom(g, t, d, cap), Cbor.w.room(g, Tree.reify(U32, t), d, cap), k, w, room.bridge(g, t, d, cap)) :
         {Cbor.W{_, Bool.pick(Nat, g, 1n+d, d), Bool.pick(U32, g, U32.shl(cap), cap), U32.add(n, 1), 0} == real(mstore(True{}, t, d, cap, n, w)) : Cbor.W}
       {==}
     case False{}:
@@ -369,6 +376,63 @@ def succ.le.double(+d: Nat) -> MNat.le(1n+Lemmas.pow2(d), Lemmas.pow2(1n+d)):
   %Equal.sym(Nat, Nat.double(P), Nat.add(P, P), MNat.double_eq_add(P)) : MNat.le(1n+P, _)
   MNat.add_le_add_right(1n, P, P, pow2.pos(d))
 
+def lt.add.pos(+x: Nat, +r: Nat, h: MNat.lt(0n, r)) -> MNat.lt(x, Nat.add(x, r)):
+  match r:
+    case 0n:
+      Empty.absurd(MNat.lt(x, Nat.add(x, 0n)), MNat.lt_irrefl(0n)(h))
+    case 1n+ +p:
+      %Equal.sym(Nat, Nat.add(x, 1n+p), 1n+Nat.add(x, p), MNat.add_succ(x, p)) : MNat.lt(x, _)
+      MNat.lt_succ_of_le(x, Nat.add(x, p), MNat.le_add_right(x, p))
+
+# Keeps 2^32 behind a variable while 0 + a reduces (bendlang/bend#1071).
+def zero.lt(+a: Nat, +b: Nat, h: MNat.lt(a, b)) -> MNat.lt(Nat.add(U32.to_nat(0), a), b):
+  h
+
+def mul4.fits(+x: Nat, +P: Nat, +big: Nat, ex: {x == P : Nat}, h: MNat.lt(Nat.mul(P, 4n), big)) -> MNat.lt(Nat.mul(x, U32.to_nat(4)), big):
+  %Equal.sym(Nat, x, P, ex) : MNat.lt(Nat.mul(_, 4n), big)
+  h
+
+# 2^d words of 4 bytes fit a U32 count below depth 30.
+def four.fits(+d: Nat, hd: MNat.le(1n+d, 30n)) -> MNat.lt(Nat.mul(Lemmas.pow2(d), 4n), Lemmas.pow2(32n)):
+  +P = Lemmas.pow2(2n+d)
+  +pos : MNat.lt(0n, P) = MNat.lt_of_succ_le(0n, P, pow2.pos(2n+d))
+  +dbl : MNat.lt(P, Lemmas.pow2(3n+d)) = (%Equal.sym(Nat, Nat.double(P), Nat.add(P, P), MNat.double_eq_add(P)) : MNat.lt(P, _); lt.add.pos(P, P, pos))
+  %Equal.sym(Nat, Nat.mul(Lemmas.pow2(d), 4n), P, Packed.pow2_four(d)) : MNat.lt(_, Lemmas.pow2(32n))
+  MNat.lt_of_lt_of_le(P, Lemmas.pow2(3n+d), Lemmas.pow2(32n), dbl, pow2.le(3n+d, 32n, hd))
+
+# The grown buffer copies the 2^d words of t into 2^(d+1) zero words: t, then zeros.
+def grow.copy(+t: Tree.Tree<U32>, +d: Nat, +cap: U32, sh: BM.Shape3(d, t), +hc: {cap == Bound.size(Bound.zeros(d)) : U32}, +hd: MNat.le(1n+d, 30n)) ->
+  {Tree.Node{t, Packed.fresh(d)} == Packed.copy(U32.mul(cap, 4), t, Packed.fresh(1n+d), 0, 0) : Tree.Tree<U32>}:
+  match sh:
+    case Tuple{s1, Tuple{s2, s3}}:
+      +m = U32.mul(cap, 4)
+      +N = {Tree.Node{t, Packed.fresh(d)} : Tree.Tree<U32>}
+      +C = Packed.copy(m, t, Packed.fresh(1n+d), 0, 0)
+      +B = BM.bytes_of(t)
+      +F = BM.bytes_of(Packed.fresh(d))
+      +Q = Nat.mul(Lemmas.pow2(d), 4n)
+      +hd1 : MNat.lt(1n+d, 31n) = MNat.lt_succ_of_le(1n+d, 30n, hd)
+      +hd0 : MNat.lt(d, 31n) = MNat.lt_of_lt_of_le(d, 1n+d, 31n, MNat.lt_succ_self(d), MNat.le_of_lt(1n+d, 31n, hd1))
+      +ep : {U32.to_nat(cap) == Lemmas.pow2(d) : Nat} = cap.nat(cap, d, hc, MNat.lt_of_lt_of_le(d, 31n, 32n, hd0, {==}))
+      +hm : MNat.lt(Nat.mul(U32.to_nat(cap), U32.to_nat(4)), Lemmas.pow2(32n)) = mul4.fits(U32.to_nat(cap), Lemmas.pow2(d), Lemmas.pow2(32n), ep, four.fits(d, hd))
+      +em : {U32.to_nat(m) == Q : Nat} = Equal.trans(Nat, U32.to_nat(m), Nat.mul(U32.to_nat(cap), U32.to_nat(4)), Q, Lemmas.u32_mul_nat(cap, 4, hm), Equal.cong(Nat, Nat, x => Nat.mul(x, 4n), U32.to_nat(cap), Lemmas.pow2(d), ep))
+      +lb : {String.length(B) == Q : Nat} = BM.len_bytes(d, t, s1)
+      +lf : {String.length(F) == Q : Nat} = BM.len_bytes(d, Packed.fresh(d), Packed.fresh_shape(d))
+      +cs : MNat.le(Nat.add(U32.to_nat(0), U32.to_nat(m)), Q) = (%Equal.sym(Nat, U32.to_nat(m), Q, em) : MNat.le(_, Q); MNat.le_refl(Q))
+      +cd : MNat.le(Nat.add(U32.to_nat(0), U32.to_nat(m)), Nat.mul(Lemmas.pow2(1n+d), 4n)) = MNat.le_trans(U32.to_nat(m), Q, Nat.mul(Lemmas.pow2(1n+d), 4n), cs, MNat.mul_le_mul_right(Lemmas.pow2(d), Lemmas.pow2(1n+d), 4n, pow2.le(d, 1n+d, MNat.le_succ(d))))
+      +us : MNat.lt(Nat.add(U32.to_nat(0), U32.to_nat(m)), Lemmas.pow2(32n)) = zero.lt(U32.to_nat(m), Lemmas.pow2(32n), Lemmas.u32_to_nat_lt(m))
+      +X = BM.take_s(U32.to_nat(m), B)
+      +cm : {BM.bytes_of(C) == X ++ Lane.drop_s(String.length(X), F ++ F) : String} = Copy.copy_model(m, d, 1n+d, t, Packed.fresh(1n+d), 0, 0, s2, Packed.fresh_shape(1n+d), hd0, hd1, cs, cd, Lemmas.pow2(32n), MNat.le_refl(Lemmas.pow2(32n)), us, us)
+      +tb : {BM.take_s(String.length(B), B) == B : String} = (%Packed.append_nil(B) : {BM.take_s(String.length(B), _) == B : String}; BM.take_append_len(B, SNil{}))
+      +ex : {B == X : String} = Equal.sym(String, X, B, (%Equal.trans(Nat, String.length(B), Q, U32.to_nat(m), lb, Equal.sym(Nat, U32.to_nat(m), Q, em)) : {BM.take_s(_, B) == B : String}; tb))
+      +elen : {String.length(F) == String.length(B) : Nat} = Equal.trans(Nat, String.length(F), Q, String.length(B), lf, Equal.sym(Nat, String.length(B), Q, lb))
+      +rest : {X ++ Lane.drop_s(String.length(X), F ++ F) == B ++ F : String} = (
+        %ex : {_ ++ Lane.drop_s(String.length(_), F ++ F) == B ++ F : String}
+        %elen : {B ++ Lane.drop_s(_, F ++ F) == B ++ F : String}
+        Equal.cong(String, String, y => B ++ y, Lane.drop_s(String.length(F), F ++ F), F, BM.drop_append_len(F, F)))
+      +eb : {BM.bytes_of(C) == BM.bytes_of(N) : String} = Equal.trans(String, BM.bytes_of(C), X ++ Lane.drop_s(String.length(X), F ++ F), B ++ F, cm, rest)
+      BM.ext(1n+d, N, C, BM.triple(1n+d, N, shape.node(d, t, s3)), BM.triple(1n+d, C, Packed.copy_shape(1n+d, m, t, Packed.fresh(1n+d), 0, 0, Packed.fresh_shape(1n+d))), Equal.sym(String, BM.bytes_of(C), BM.bytes_of(N), eb))
+
 def embed.step(+q: Nat, +t: Tree.Tree<U32>, +d: Nat, +D: Nat, e: {Nat.sub(D, d) == 1n+q : Nat}) -> {embed(Nat.sub(D, d), t, d) == embed(1n+q, t, d) : Tree.Tree<U32>}:
   Equal.cong(Nat, Tree.Tree<U32>, x => embed(x, t, d), Nat.sub(D, d), 1n+q, e)
 
@@ -384,8 +448,8 @@ def step.grow.eq(+t: Tree.Tree<U32>, +d: Nat, +n: U32, +w: U32, +c: U32, +rest: 
   he
 
 def step.grow.of(+t: Tree.Tree<U32>, +d: Nat, +cap: U32, +n: U32, +w: U32, +c: U32, +rest: String, -target: Tree.Tree<U32>, +total: Nat, +D: Nat, +room: MNat.le(total, Nat.mul(Lemmas.pow2(D), 4n)), +dmax: MNat.le(D, 30n), +fits: MNat.lt(total, Lemmas.pow2(32n)), byte: {U32.shln(LocalBytes.b8(c), 24n) == U32.shln(c, 24n) : U32}, +ef: {U32.is_eq(U32.and(n, 3), 3) == True{} : Bool}, +eg: {U32.is_eq(U32.shrn(n, 2n), cap) == True{} : Bool},
-  hs: Shape(1n+d, Tree.Node{t, Packed.fresh(d)}) & Shape(1n+d, Tree.Node{t, Packed.fresh(d)}), +hc: {cap == Bound.size(Bound.zeros(d)) : U32}, +hd: MNat.le(d, D), +hn: {Nat.add(1n+String.length(rest), U32.to_nat(n)) == total : Nat}, he: {Packed.from.go(SCon{Chr{c}, rest}, embed(Nat.sub(D, d), t, d), n, w) == target : Tree.Tree<U32>}) ->
-  Inv(MW{Packed.set(Tree.Node{t, Packed.fresh(d)}, U32.shrn(n, 2n), w2(w, c)), 1n+d, U32.shl(cap), U32.add(n, 1), 0}, rest, target, total, D):
+  hs: Shape(1n+d, Tree.Node{t, Packed.fresh(d)}) & Shape(1n+d, Tree.Node{t, Packed.fresh(d)}), +hc: {cap == Bound.size(Bound.zeros(d)) : U32}, +hd: MNat.le(d, D), +hn: {Nat.add(1n+String.length(rest), U32.to_nat(n)) == total : Nat}, he: {Packed.from.go(SCon{Chr{c}, rest}, embed(Nat.sub(D, d), t, d), n, w) == target : Tree.Tree<U32>}, sh3: BM.Shape3(d, t)) ->
+  Inv(MW{Packed.set(mroom(True{}, t, d, cap), U32.shrn(n, 2n), w2(w, c)), 1n+d, U32.shl(cap), U32.add(n, 1), 0}, rest, target, total, D):
   match hs:
     case Tuple{hs1, hs2}:
     +N = {Tree.Node{t, Packed.fresh(d)} : Tree.Tree<U32>}
@@ -403,18 +467,27 @@ def step.grow.of(+t: Tree.Tree<U32>, +d: Nat, +cap: U32, +n: U32, +w: U32, +c: U
       %Equal.sym(Nat, U32.to_nat(U32.add(n, 1)), Nat.mul(1n+U32.to_nat(k), 4n), full.next(n, ef, f1)) : MNat.lt(_, Nat.mul(1n+Lemmas.pow2(1n+d), 4n))
       %Equal.sym(Nat, U32.to_nat(k), P, keq) : MNat.lt(Nat.mul(1n+_, 4n), Nat.mul(1n+Lemmas.pow2(1n+d), 4n))
       lt.mul4(1n+P, Lemmas.pow2(1n+d), grow))
+    %grow.copy(t, d, cap, sh3, hc, MNat.le_trans(1n+d, D, 30n, hd1, dmax)) : Inv(MW{Packed.set(_, k, w2(w, c)), 1n+d, U32.shl(cap), U32.add(n, 1), 0}, rest, target, total, D)
     inv.make(Packed.set(N, k, w2(w, c)), 1n+d, U32.shl(cap), U32.add(n, 1), 0, rest, target, total, D, Packed.set_shape(1n+d, N, k, w2(w, c), hs1), Equal.cong(U32, U32, x => U32.shl(x), cap, Bound.size(Bound.zeros(d)), hc), hd1, len, bound,
       step.grow.eq(t, d, n, w, c, rest, target, D, Nat.sub(D, 1n+d), hs2, levels.of(D, 1n+d, hd1, dmax), klt, sub.step(D, d, dlt), byte, ef, he))
 
+def step.grow.split(+t: Tree.Tree<U32>, +d: Nat, +cap: U32, +n: U32, +w: U32, +c: U32, +rest: String, -target: Tree.Tree<U32>, +total: Nat, +D: Nat, +room: MNat.le(total, Nat.mul(Lemmas.pow2(D), 4n)), +dmax: MNat.le(D, 30n), +fits: MNat.lt(total, Lemmas.pow2(32n)), byte: {U32.shln(LocalBytes.b8(c), 24n) == U32.shln(c, 24n) : U32}, +ef: {U32.is_eq(U32.and(n, 3), 3) == True{} : Bool}, +eg: {U32.is_eq(U32.shrn(n, 2n), cap) == True{} : Bool},
+  hp: Shape(d, t) & Shape(d, t), +hc: {cap == Bound.size(Bound.zeros(d)) : U32}, +hd: MNat.le(d, D), +hn: {Nat.add(1n+String.length(rest), U32.to_nat(n)) == total : Nat}, he: {Packed.from.go(SCon{Chr{c}, rest}, embed(Nat.sub(D, d), t, d), n, w) == target : Tree.Tree<U32>}) ->
+  Inv(MW{Packed.set(mroom(True{}, t, d, cap), U32.shrn(n, 2n), w2(w, c)), 1n+d, U32.shl(cap), U32.add(n, 1), 0}, rest, target, total, D):
+  match hp:
+    case Tuple{a, b}:
+      step.grow.of(t, d, cap, n, w, c, rest, target, total, D, room, dmax, fits, byte, ef, eg,
+        Bound.shape_copy(1n+d, Packed.as_bits(Tree.Node{t, Packed.fresh(d)}), shape.node(d, t, a)), hc, hd, hn, he, BM.triple(d, t, b))
+
 def step.full(g: Bool, +t: Tree.Tree<U32>, +d: Nat, +cap: U32, +n: U32, +w: U32, +c: U32, +rest: String, -target: Tree.Tree<U32>, +total: Nat, +D: Nat, +room: MNat.le(total, Nat.mul(Lemmas.pow2(D), 4n)), +dmax: MNat.le(D, 30n), +fits: MNat.lt(total, Lemmas.pow2(32n)), byte: {U32.shln(LocalBytes.b8(c), 24n) == U32.shln(c, 24n) : U32}, +ef: {U32.is_eq(U32.and(n, 3), 3) == True{} : Bool}, +eg: {U32.is_eq(U32.shrn(n, 2n), cap) == g : Bool},
   h: Inv(MW{t, d, cap, n, w}, SCon{Chr{c}, rest}, target, total, D)) ->
-  Inv(MW{Packed.set(mroom(g, t, d), U32.shrn(n, 2n), w2(w, c)), Bool.pick(Nat, g, 1n+d, d), Bool.pick(U32, g, U32.shl(cap), cap), U32.add(n, 1), 0}, rest, target, total, D):
+  Inv(MW{Packed.set(mroom(g, t, d, cap), U32.shrn(n, 2n), w2(w, c)), Bool.pick(Nat, g, 1n+d, d), Bool.pick(U32, g, U32.shl(cap), cap), U32.add(n, 1), 0}, rest, target, total, D):
   match g:
     case True{}:
       match h:
         case Tuple{hs, Tuple{+hc, Tuple{+hd, Tuple{+hn, Tuple{hb, he}}}}}:
-          step.grow.of(t, d, cap, n, w, c, rest, target, total, D, room, dmax, fits, byte, ef, eg,
-            Bound.shape_copy(1n+d, Packed.as_bits(Tree.Node{t, Packed.fresh(d)}), shape.node(d, t, hs)), hc, hd, hn, he)
+          step.grow.split(t, d, cap, n, w, c, rest, target, total, D, room, dmax, fits, byte, ef, eg,
+            Bound.shape_copy(d, Packed.as_bits(t), hs), hc, hd, hn, he)
     case False{}:
       match h:
         case Tuple{hs, Tuple{+hc, Tuple{+hd, Tuple{+hn, Tuple{+hb, he}}}}}:
@@ -453,14 +526,6 @@ def nz.pos(+r: U32, e: {U32.is_ne(r, 0) == True{} : Bool}) -> MNat.lt(0n, U32.to
   +z : {U32.is_eq(r, 0) == False{} : Bool} = not.true(U32.is_eq(r, 0), e)
   pos.nat(U32.to_nat(r), (%Lemmas.u32_is_eq_nat(r, 0) : {_ == False{} : Bool}; z))
 
-def lt.add.pos(+x: Nat, +r: Nat, h: MNat.lt(0n, r)) -> MNat.lt(x, Nat.add(x, r)):
-  match r:
-    case 0n:
-      Empty.absurd(MNat.lt(x, Nat.add(x, 0n)), MNat.lt_irrefl(0n)(h))
-    case 1n+ +p:
-      %Equal.sym(Nat, Nat.add(x, 1n+p), 1n+Nat.add(x, p), MNat.add_succ(x, p)) : MNat.lt(x, _)
-      MNat.lt_succ_of_le(x, Nat.add(x, p), MNat.le_add_right(x, p))
-
 def done.room(+n: U32, +d: Nat, +D: Nat, +total: Nat, nz: {U32.is_ne(U32.and(n, 3), 0) == True{} : Bool}, +keq: {U32.to_nat(U32.shrn(n, 2n)) == Lemmas.pow2(d) : Nat}, hn: {U32.to_nat(n) == total : Nat}, room: MNat.le(total, Nat.mul(Lemmas.pow2(D), 4n))) -> MNat.lt(d, D):
   +P = Lemmas.pow2(d)
   +Q = Lemmas.pow2(D)
@@ -475,9 +540,9 @@ def done.room(+n: U32, +d: Nat, +D: Nat, +total: Nat, nz: {U32.is_ne(U32.and(n, 
 def bytes.of(-a: Array<U32>, -b: Array<U32>, +n: U32, e: {a == b : Array<U32>}) -> {Bytes.Bytes{n, a} == Bytes.Bytes{n, b} : Bytes.Bytes}:
   Equal.cong(Array<U32>, Bytes.Bytes, x => Bytes.Bytes{n, x}, a, b, e)
 
-def done.form(+nz: Bool, +g: Bool, +t: Tree.Tree<U32>, +d: Nat, +k: U32, +sh: U32, +D: Nat, +n: U32) -> Bytes.Bytes:
+def done.form(+nz: Bool, +g: Bool, +t: Tree.Tree<U32>, +d: Nat, +cap: U32, +k: U32, +sh: U32, +D: Nat, +n: U32) -> Bytes.Bytes:
   +top = Bool.pick(Nat, Bool.and(nz, g), 1n+d, d)
-  Bytes.Bytes{n, Cbor.w.pad(Nat.sub(D, top), Bytes.flush(nz, Cbor.w.room(Bool.and(nz, g), Tree.reify(U32, t), d), k, sh), top)}
+  Bytes.Bytes{n, Cbor.w.pad(Nat.sub(D, top), Bytes.flush(nz, Cbor.w.room(Bool.and(nz, g), Tree.reify(U32, t), d, cap), k, sh), top)}
 
 def done.word(+t: Tree.Tree<U32>, +d: Nat, +k: U32, +sh: U32, +q: Nat, +n: U32, h: Shape(d, t), +hl: Levels(q, d), +hk: MNat.lt(U32.to_nat(k), Lemmas.pow2(d))) ->
   {Cbor.w.pad(q, Array.set(U32, Tree.reify(U32, t), k, sh), d) == Tree.reify(U32, Packed.set(embed(q, t, d), k, sh)) : Array<U32>}:
@@ -485,28 +550,39 @@ def done.word(+t: Tree.Tree<U32>, +d: Nat, +k: U32, +sh: U32, +q: Nat, +n: U32, 
   %Equal.sym(Tree.Tree<U32>, Packed.set(embed(q, t, d), k, sh), embed(q, Packed.set(t, k, sh), d), set.embed(q, t, d, k, sh, h, hl, hk)) : {Cbor.w.pad(q, Tree.reify(U32, Packed.set(t, k, sh)), d) == Tree.reify(U32, _) : Array<U32>}
   pad.bridge(q, Packed.set(t, k, sh), d)
 
-def done.grow(+t: Tree.Tree<U32>, +d: Nat, +k: U32, +sh: U32, +D: Nat, +q: Nat, +n: U32, h: Shape(1n+d, Tree.Node{t, Packed.fresh(d)}), +hl: Levels(q, 1n+d), +hk: MNat.lt(U32.to_nat(k), Lemmas.pow2(1n+d)), es: {Nat.sub(D, d) == 1n+q : Nat}) ->
-  {Cbor.w.pad(q, Array.set(U32, Cbor.w.room(True{}, Tree.reify(U32, t), d), k, sh), 1n+d) == Tree.reify(U32, Packed.set(embed(Nat.sub(D, d), t, d), k, sh)) : Array<U32>}:
+def done.grow(+t: Tree.Tree<U32>, +d: Nat, +cap: U32, +k: U32, +sh: U32, +D: Nat, +q: Nat, +n: U32, h: Shape(1n+d, Tree.Node{t, Packed.fresh(d)}), +hl: Levels(q, 1n+d), +hk: MNat.lt(U32.to_nat(k), Lemmas.pow2(1n+d)), es: {Nat.sub(D, d) == 1n+q : Nat},
+  er: {Tree.Node{t, Packed.fresh(d)} == Packed.copy(U32.mul(cap, 4), t, Packed.fresh(1n+d), 0, 0) : Tree.Tree<U32>}) ->
+  {Cbor.w.pad(q, Array.set(U32, Cbor.w.room(True{}, Tree.reify(U32, t), d, cap), k, sh), 1n+d) == Tree.reify(U32, Packed.set(embed(Nat.sub(D, d), t, d), k, sh)) : Array<U32>}:
   +N = {Tree.Node{t, Packed.fresh(d)} : Tree.Tree<U32>}
-  %store.set(N, Cbor.w.room(True{}, Tree.reify(U32, t), d), k, sh, room.bridge(True{}, t, d)) : {Cbor.w.pad(q, _, 1n+d) == Tree.reify(U32, Packed.set(embed(Nat.sub(D, d), t, d), k, sh)) : Array<U32>}
+  -R = Cbor.w.room(True{}, Tree.reify(U32, t), d, cap)
+  +eroom : {Tree.reify(U32, N) == R : Array<U32>} = Equal.trans(Array<U32>, Tree.reify(U32, N), Tree.reify(U32, mroom(True{}, t, d, cap)), R,
+    Equal.cong(Tree.Tree<U32>, Array<U32>, x => Tree.reify(U32, x), N, mroom(True{}, t, d, cap), er), room.bridge(True{}, t, d, cap))
+  %store.set(N, R, k, sh, eroom) : {Cbor.w.pad(q, _, 1n+d) == Tree.reify(U32, Packed.set(embed(Nat.sub(D, d), t, d), k, sh)) : Array<U32>}
   %Equal.sym(Tree.Tree<U32>, embed(Nat.sub(D, d), t, d), embed(1n+q, t, d), embed.step(q, t, d, D, es)) : {Cbor.w.pad(q, Tree.reify(U32, Packed.set(N, k, sh)), 1n+d) == Tree.reify(U32, Packed.set(_, k, sh)) : Array<U32>}
   %Equal.sym(Tree.Tree<U32>, Packed.set(embed(q, N, 1n+d), k, sh), embed(q, Packed.set(N, k, sh), 1n+d), set.embed(q, N, 1n+d, k, sh, h, hl, hk)) : {Cbor.w.pad(q, Tree.reify(U32, Packed.set(N, k, sh)), 1n+d) == Tree.reify(U32, _) : Array<U32>}
   pad.bridge(q, Packed.set(N, k, sh), 1n+d)
+
+def done.grow.split(+t: Tree.Tree<U32>, +d: Nat, +cap: U32, +k: U32, +sh: U32, +D: Nat, +q: Nat, +n: U32, hp: Shape(d, t) & Shape(d, t), +hl: Levels(q, 1n+d), +hk: MNat.lt(U32.to_nat(k), Lemmas.pow2(1n+d)), es: {Nat.sub(D, d) == 1n+q : Nat},
+  +hc: {cap == Bound.size(Bound.zeros(d)) : U32}, +hd: MNat.le(1n+d, 30n)) ->
+  {Cbor.w.pad(q, Array.set(U32, Cbor.w.room(True{}, Tree.reify(U32, t), d, cap), k, sh), 1n+d) == Tree.reify(U32, Packed.set(embed(Nat.sub(D, d), t, d), k, sh)) : Array<U32>}:
+  match hp:
+    case Tuple{a, b}:
+      done.grow(t, d, cap, k, sh, D, q, n, shape.node(d, t, a), hl, hk, es, grow.copy(t, d, cap, BM.triple(d, t, b), hc, hd))
 
 def done.of(nz: Bool, g: Bool, +t: Tree.Tree<U32>, +d: Nat, +cap: U32, +n: U32, +sh: U32, -target: Tree.Tree<U32>, +total: Nat, +D: Nat, +room: MNat.le(total, Nat.mul(Lemmas.pow2(D), 4n)), +dmax: MNat.le(D, 30n),
   +enz: {U32.is_ne(U32.and(n, 3), 0) == nz : Bool}, +eg: {U32.is_eq(U32.shrn(n, 2n), cap) == g : Bool},
   hs: Shape(d, t), +hc: {cap == Bound.size(Bound.zeros(d)) : U32}, +hd: MNat.le(d, D), +hn: {U32.to_nat(n) == total : Nat}, +hb: MNat.lt(U32.to_nat(n), Nat.mul(1n+Lemmas.pow2(d), 4n)),
   he: {Packed.flush(nz, embed(Nat.sub(D, d), t, d), U32.shrn(n, 2n), sh) == target : Tree.Tree<U32>}) ->
-  {done.form(nz, g, t, d, U32.shrn(n, 2n), sh, D, n) == Bytes.Bytes{n, Tree.reify(U32, target)} : Bytes.Bytes}:
+  {done.form(nz, g, t, d, cap, U32.shrn(n, 2n), sh, D, n) == Bytes.Bytes{n, Tree.reify(U32, target)} : Bytes.Bytes}:
   match nz g:
     case False{} _:
-      %he : {done.form(False{}, g, t, d, U32.shrn(n, 2n), sh, D, n) == Bytes.Bytes{n, Tree.reify(U32, _)} : Bytes.Bytes}
+      %he : {done.form(False{}, g, t, d, cap, U32.shrn(n, 2n), sh, D, n) == Bytes.Bytes{n, Tree.reify(U32, _)} : Bytes.Bytes}
       bytes.of(Cbor.w.pad(Nat.sub(D, d), Tree.reify(U32, t), d), Tree.reify(U32, embed(Nat.sub(D, d), t, d)), n, pad.bridge(Nat.sub(D, d), t, d))
     case True{} False{}:
       +k = U32.shrn(n, 2n)
       +ep = cap.nat(cap, d, hc, depth.small(d, D, hd, dmax))
       +klt = lt.of.ne(k, cap, Lemmas.pow2(d), ep, word.le(n, Lemmas.pow2(d), hb), eg)
-      %he : {done.form(True{}, False{}, t, d, k, sh, D, n) == Bytes.Bytes{n, Tree.reify(U32, _)} : Bytes.Bytes}
+      %he : {done.form(True{}, False{}, t, d, cap, k, sh, D, n) == Bytes.Bytes{n, Tree.reify(U32, _)} : Bytes.Bytes}
       bytes.of(Cbor.w.pad(Nat.sub(D, d), Array.set(U32, Tree.reify(U32, t), k, sh), d), Tree.reify(U32, Packed.set(embed(Nat.sub(D, d), t, d), k, sh)), n,
         done.word(t, d, k, sh, Nat.sub(D, d), n, hs, levels.of(D, d, hd, dmax), klt))
     case True{} True{}:
@@ -517,11 +593,11 @@ def done.of(nz: Bool, g: Bool, +t: Tree.Tree<U32>, +d: Nat, +cap: U32, +n: U32, 
       +dlt = done.room(n, d, D, total, enz, keq, hn, room)
       +hd1 = MNat.succ_le_of_lt(d, D, dlt)
       +klt : MNat.lt(U32.to_nat(k), Lemmas.pow2(1n+d)) = (%Equal.sym(Nat, U32.to_nat(k), P, keq) : MNat.lt(_, Lemmas.pow2(1n+d)); MNat.lt_of_lt_of_le(P, 1n+P, Lemmas.pow2(1n+d), MNat.lt_succ_self(P), succ.le.double(d)))
-      %he : {done.form(True{}, True{}, t, d, k, sh, D, n) == Bytes.Bytes{n, Tree.reify(U32, _)} : Bytes.Bytes}
-      bytes.of(Cbor.w.pad(Nat.sub(D, 1n+d), Array.set(U32, Cbor.w.room(True{}, Tree.reify(U32, t), d), k, sh), 1n+d), Tree.reify(U32, Packed.set(embed(Nat.sub(D, d), t, d), k, sh)), n,
-        done.grow(t, d, k, sh, D, Nat.sub(D, 1n+d), n, shape.node(d, t, hs), levels.of(D, 1n+d, hd1, dmax), klt, sub.step(D, d, dlt)))
+      %he : {done.form(True{}, True{}, t, d, cap, k, sh, D, n) == Bytes.Bytes{n, Tree.reify(U32, _)} : Bytes.Bytes}
+      bytes.of(Cbor.w.pad(Nat.sub(D, 1n+d), Array.set(U32, Cbor.w.room(True{}, Tree.reify(U32, t), d, cap), k, sh), 1n+d), Tree.reify(U32, Packed.set(embed(Nat.sub(D, d), t, d), k, sh)), n,
+        done.grow.split(t, d, cap, k, sh, D, Nat.sub(D, 1n+d), n, Bound.shape_copy(d, Packed.as_bits(t), hs), levels.of(D, 1n+d, hd1, dmax), klt, sub.step(D, d, dlt), hc, MNat.le_trans(1n+d, D, 30n, hd1, dmax)))
 
-def mw.done(+t: Tree.Tree<U32>, +d: Nat, +cap: U32, +n: U32, +w: U32) -> {Cbor.w.done(real(MW{t, d, cap, n, w})) == done.form(U32.is_ne(U32.and(n, 3), 0), U32.is_eq(U32.shrn(n, 2n), cap), t, d, U32.shrn(n, 2n), U32.shrn(w, U32.to_nat(U32.mul(U32.and(U32.sub(4, U32.and(n, 3)), 3), 8))), Bytes.depth(Bytes.words(n)), n) : Bytes.Bytes}:
+def mw.done(+t: Tree.Tree<U32>, +d: Nat, +cap: U32, +n: U32, +w: U32) -> {Cbor.w.done(real(MW{t, d, cap, n, w})) == done.form(U32.is_ne(U32.and(n, 3), 0), U32.is_eq(U32.shrn(n, 2n), cap), t, d, cap, U32.shrn(n, 2n), U32.shrn(w, U32.to_nat(U32.mul(U32.and(U32.sub(4, U32.and(n, 3)), 3), 8))), Bytes.depth(Bytes.words(n)), n) : Bytes.Bytes}:
   {==}
 
 def done.at(+t: Tree.Tree<U32>, +d: Nat, +cap: U32, +n: U32, +w: U32, +cnt: U32, -target: Tree.Tree<U32>, +total: Nat, +D: Nat, +room: MNat.le(total, Nat.mul(Lemmas.pow2(D), 4n)), +dmax: MNat.le(D, 30n), +ecnt: {U32.to_nat(cnt) == total : Nat}, +edep: {Bytes.depth(Bytes.words(cnt)) == D : Nat},
@@ -533,7 +609,7 @@ def done.at(+t: Tree.Tree<U32>, +d: Nat, +cap: U32, +n: U32, +w: U32, +cnt: U32,
       +edn : {Bytes.depth(Bytes.words(n)) == D : Nat} = Equal.trans(Nat, Bytes.depth(Bytes.words(n)), Bytes.depth(Bytes.words(cnt)), D, Equal.cong(U32, Nat, x => Bytes.depth(Bytes.words(x)), n, cnt, same), edep)
       %same : {Cbor.w.done(real(MW{t, d, cap, n, w})) == Bytes.Bytes{_, Tree.reify(U32, target)} : Bytes.Bytes}
       %mw.done(t, d, cap, n, w) : {_ == Bytes.Bytes{n, Tree.reify(U32, target)} : Bytes.Bytes}
-      %Equal.sym(Nat, Bytes.depth(Bytes.words(n)), D, edn) : {done.form(U32.is_ne(U32.and(n, 3), 0), U32.is_eq(U32.shrn(n, 2n), cap), t, d, U32.shrn(n, 2n), sh, _, n) == Bytes.Bytes{n, Tree.reify(U32, target)} : Bytes.Bytes}
+      %Equal.sym(Nat, Bytes.depth(Bytes.words(n)), D, edn) : {done.form(U32.is_ne(U32.and(n, 3), 0), U32.is_eq(U32.shrn(n, 2n), cap), t, d, cap, U32.shrn(n, 2n), sh, _, n) == Bytes.Bytes{n, Tree.reify(U32, target)} : Bytes.Bytes}
       done.of(U32.is_ne(U32.and(n, 3), 0), U32.is_eq(U32.shrn(n, 2n), cap), t, d, cap, n, sh, target, total, D, room, dmax, {==}, {==}, hs, hc, hd, hn, hb, he)
 
 def done(+o: MW, +cnt: U32, -target: Tree.Tree<U32>, +total: Nat, +D: Nat, +room: MNat.le(total, Nat.mul(Lemmas.pow2(D), 4n)), +dmax: MNat.le(D, 30n), +ecnt: {U32.to_nat(cnt) == total : Nat}, +edep: {Bytes.depth(Bytes.words(cnt)) == D : Nat},
