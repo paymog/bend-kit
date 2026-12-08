@@ -191,3 +191,37 @@ def table.at(~f: Nat -> Bool, n: Nat, i: Nat, +off: Nat, h: MNat.lt(i, n), e: {t
 def sextet.lt(+v: U32) -> MNat.lt(U32.to_nat(U32.and(v, 63)), 64n):
   (%Equal.sym(Nat, U32.to_nat(U32.and(v, 63)), Nat.mod(U32.to_nat(v), 64n), Field.mask_mod(v, 6, {==})) : MNat.lt(_, 64n)
    MNat.mod_lt(U32.to_nat(v), 63n))
+
+# String packing, for codecs built on the same Bytes writer.
+def flush.same(full: Bool, -a: Array<U32>, +k: U32, +w: U32) ->
+    {L.flush(full, a, k, w) == Bytes.flush(full, a, k, w) : Array<U32>}:
+  match full:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def from_string.go(+s: String, -a: Array<U32>, +n: U32, +w: U32) ->
+    {L.from.go(s, a, n, w) == Bytes.from.go(s, a, n, w) : Array<U32>}:
+  match s:
+    case SNil{}:
+      +r = (n .&. 3 : U32)
+      flush.same(U32.is_ne(r, 0), a, (n >> 2n : U32), U32.shrn(w, U32.to_nat((((4 - r) .&. 3) * 8 : U32))))
+    case SCon{Chr{+c}, +t}:
+      +k = (n >> 2n : U32)
+      +v = ((w >> 8n) .|. (Bytes.b8(c) << 24n) : U32)
+      +f = U32.is_eq((n .&. 3 : U32), 3)
+      +rem = Bool.pick(U32, f, 0, v)
+      %flush.same(f, a, k, v) : {L.from.go(t, L.flush(f, a, k, v), (n + 1 : U32), rem) == Bytes.from.go(t, _, (n + 1 : U32), rem) : Array<U32>}
+      from_string.go(t, L.flush(f, a, k, v), (n + 1 : U32), rem)
+
+def from_string.tree(+s: String) ->
+    {Bytes.from_string(s) == Bytes.Bytes{L.count(s, 0), Tree.reify(U32, Packed.from_string(s))} : Bytes.Bytes}:
+  +n = L.count(s, 0)
+  %count(s, 0) : {Bytes.Bytes{_, Bytes.from.go(s, Bytes.alloc(_), 0, 0)} == Bytes.Bytes{n, Tree.reify(U32, Packed.from_string(s))} : Bytes.Bytes}
+  %alloc(n) : {Bytes.Bytes{n, Bytes.from.go(s, _, 0, 0)} == Bytes.Bytes{n, Tree.reify(U32, Packed.from_string(s))} : Bytes.Bytes}
+  %from_string.go(s, L.alloc(n), 0, 0) : {Bytes.Bytes{n, _} == Bytes.Bytes{n, Tree.reify(U32, Packed.from_string(s))} : Bytes.Bytes}
+  %Packed.fresh_bridge(L.depth(L.words(n))) : {Bytes.Bytes{n, L.from.go(s, _, 0, 0)} == Bytes.Bytes{n, Tree.reify(U32, Packed.from_string(s))} : Bytes.Bytes}
+  Equal.cong(Array<U32>, Bytes.Bytes, a => Bytes.Bytes{n, a},
+    L.from.go(s, Tree.reify(U32, Packed.alloc(n)), 0, 0), Tree.reify(U32, Packed.from_string(s)),
+    Packed.from.go_bridge(s, Packed.alloc(n), 0, 0))
