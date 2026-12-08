@@ -359,6 +359,138 @@ law i64_cmp_int:
   for +b: Int.I64
   {Int.I64.cmp(a, b) == Nat.cmp(i64_rank(a), i64_rank(b)) : Cmp}
 
+# An exact signed result whose rank (value + h, h = 2^(width-1)) is p - q is
+# out of range when p < q (below MIN) or p - q >= 2h (above MAX). Checked ops
+# answer None exactly then; saturating ops answer MIN below, MAX above, and
+# the wrapping result in range.
+def signed_out(+p: Nat, +q: Nat, +h: Nat) -> Bool:
+  Bool.or(Nat.is_lt(p, q), Bool.not(Nat.is_lt(Nat.sub(p, q), Nat.double(h))))
+
+def saturated(-T: Data, out: Bool, below: Bool, lo: T, hi: T, v: T) -> T:
+  Bool.pick(T, out, Bool.pick(T, below, lo, hi), v)
+
+law i32_add_overflow_int:
+  for +a: Int.I32
+  for +b: Int.I32
+  {Int.I32.checked_add(a, b) ==
+    checked_value(Int.I32, signed_out(Nat.add(i32_rank(a), i32_rank(b)), Lemmas.pow2(31n), Lemmas.pow2(31n)),
+      Int.I32.add(a, b)) : Maybe<&2, Int.I32>} &
+  {Int.I32.saturating_add(a, b) ==
+    saturated(Int.I32, signed_out(Nat.add(i32_rank(a), i32_rank(b)), Lemmas.pow2(31n), Lemmas.pow2(31n)),
+      Nat.is_lt(Nat.add(i32_rank(a), i32_rank(b)), Lemmas.pow2(31n)),
+      Int.I32.MIN(), Int.I32.MAX(), Int.I32.add(a, b)) : Int.I32}
+
+law i32_sub_overflow_int:
+  for +a: Int.I32
+  for +b: Int.I32
+  {Int.I32.checked_sub(a, b) ==
+    checked_value(Int.I32, signed_out(Nat.add(i32_rank(a), Lemmas.pow2(31n)), i32_rank(b), Lemmas.pow2(31n)),
+      Int.I32.sub(a, b)) : Maybe<&2, Int.I32>} &
+  {Int.I32.saturating_sub(a, b) ==
+    saturated(Int.I32, signed_out(Nat.add(i32_rank(a), Lemmas.pow2(31n)), i32_rank(b), Lemmas.pow2(31n)),
+      Nat.is_lt(Nat.add(i32_rank(a), Lemmas.pow2(31n)), i32_rank(b)),
+      Int.I32.MIN(), Int.I32.MAX(), Int.I32.sub(a, b)) : Int.I32}
+
+law i64_add_overflow_int:
+  for +a: Int.I64
+  for +b: Int.I64
+  {Int.I64.checked_add(a, b) ==
+    checked_value(Int.I64, signed_out(Nat.add(i64_rank(a), i64_rank(b)), Lemmas.pow2(63n), Lemmas.pow2(63n)),
+      Int.I64.add(a, b)) : Maybe<&2, Int.I64>} &
+  {Int.I64.saturating_add(a, b) ==
+    saturated(Int.I64, signed_out(Nat.add(i64_rank(a), i64_rank(b)), Lemmas.pow2(63n), Lemmas.pow2(63n)),
+      Nat.is_lt(Nat.add(i64_rank(a), i64_rank(b)), Lemmas.pow2(63n)),
+      Int.I64.MIN(), Int.I64.MAX(), Int.I64.add(a, b)) : Int.I64}
+
+law i64_sub_overflow_int:
+  for +a: Int.I64
+  for +b: Int.I64
+  {Int.I64.checked_sub(a, b) ==
+    checked_value(Int.I64, signed_out(Nat.add(i64_rank(a), Lemmas.pow2(63n)), i64_rank(b), Lemmas.pow2(63n)),
+      Int.I64.sub(a, b)) : Maybe<&2, Int.I64>} &
+  {Int.I64.saturating_sub(a, b) ==
+    saturated(Int.I64, signed_out(Nat.add(i64_rank(a), Lemmas.pow2(63n)), i64_rank(b), Lemmas.pow2(63n)),
+      Nat.is_lt(Nat.add(i64_rank(a), Lemmas.pow2(63n)), i64_rank(b)),
+      Int.I64.MIN(), Int.I64.MAX(), Int.I64.sub(a, b)) : Int.I64}
+
+# A value of rank r is negative when r < h and has magnitude |r - h|. The
+# value of sign neg and magnitude m has rank h - m or h + m, and lies in range
+# when m <= h if negative and m < h otherwise.
+def mag(+r: Nat, +h: Nat) -> Nat:
+  Nat.add(Nat.sub(r, h), Nat.sub(h, r))
+
+def mag_rank(neg: Bool, +m: Nat, +h: Nat) -> Nat:
+  Bool.pick(Nat, neg, Nat.sub(h, m), Nat.add(h, m))
+
+def mag_out(neg: Bool, +m: Nat, +h: Nat) -> Bool:
+  Bool.pick(Bool, neg, Nat.is_lt(h, m), Nat.is_le(h, m))
+
+# Division truncates toward zero: the quotient has magnitude |a| / |b| and the
+# sign of a xor b, the remainder magnitude |a| % |b| and the sign of a, both
+# reduced into range (only MIN / -1 wraps). x / 0 is 0 and x % 0 is x.
+def quot_rank(+ra: Nat, +rb: Nat, +h: Nat) -> Nat:
+  Nat.mod(mag_rank(Bool.xor(Nat.is_lt(ra, h), Nat.is_lt(rb, h)), Nat.div(mag(ra, h), mag(rb, h)), h), Nat.double(h))
+
+def rem_rank(+ra: Nat, +rb: Nat, +h: Nat) -> Nat:
+  Nat.mod(mag_rank(Nat.is_lt(ra, h), Nat.mod(mag(ra, h), mag(rb, h)), h), Nat.double(h))
+
+# Checked division and remainder fail on a zero divisor and when the exact
+# quotient is out of range.
+def div_out(+ra: Nat, +rb: Nat, +h: Nat) -> Bool:
+  Bool.or(Nat.is_eq(mag(rb, h), 0n),
+    mag_out(Bool.xor(Nat.is_lt(ra, h), Nat.is_lt(rb, h)), Nat.div(mag(ra, h), mag(rb, h)), h))
+
+def mul_out(+ra: Nat, +rb: Nat, +h: Nat) -> Bool:
+  mag_out(Bool.xor(Nat.is_lt(ra, h), Nat.is_lt(rb, h)), Nat.mul(mag(ra, h), mag(rb, h)), h)
+
+law i32_divmod_int:
+  for +a: Int.I32
+  for +b: Int.I32
+  {i32_rank(Int.I32.div(a, b)) == quot_rank(i32_rank(a), i32_rank(b), Lemmas.pow2(31n)) : Nat} &
+  {i32_rank(Int.I32.mod(a, b)) == rem_rank(i32_rank(a), i32_rank(b), Lemmas.pow2(31n)) : Nat}
+
+law i64_divmod_int:
+  for +a: Int.I64
+  for +b: Int.I64
+  {i64_rank(Int.I64.div(a, b)) == quot_rank(i64_rank(a), i64_rank(b), Lemmas.pow2(63n)) : Nat} &
+  {i64_rank(Int.I64.mod(a, b)) == rem_rank(i64_rank(a), i64_rank(b), Lemmas.pow2(63n)) : Nat}
+
+law i32_checked_divmod_int:
+  for +a: Int.I32
+  for +b: Int.I32
+  {Int.I32.checked_div(a, b) ==
+    checked_value(Int.I32, div_out(i32_rank(a), i32_rank(b), Lemmas.pow2(31n)), Int.I32.div(a, b)) : Maybe<&2, Int.I32>} &
+  {Int.I32.checked_mod(a, b) ==
+    checked_value(Int.I32, div_out(i32_rank(a), i32_rank(b), Lemmas.pow2(31n)), Int.I32.mod(a, b)) : Maybe<&2, Int.I32>}
+
+law i64_checked_divmod_int:
+  for +a: Int.I64
+  for +b: Int.I64
+  {Int.I64.checked_div(a, b) ==
+    checked_value(Int.I64, div_out(i64_rank(a), i64_rank(b), Lemmas.pow2(63n)), Int.I64.div(a, b)) : Maybe<&2, Int.I64>} &
+  {Int.I64.checked_mod(a, b) ==
+    checked_value(Int.I64, div_out(i64_rank(a), i64_rank(b), Lemmas.pow2(63n)), Int.I64.mod(a, b)) : Maybe<&2, Int.I64>}
+
+law i32_mul_overflow_int:
+  for +a: Int.I32
+  for +b: Int.I32
+  {Int.I32.checked_mul(a, b) ==
+    checked_value(Int.I32, mul_out(i32_rank(a), i32_rank(b), Lemmas.pow2(31n)), Int.I32.mul(a, b)) : Maybe<&2, Int.I32>} &
+  {Int.I32.saturating_mul(a, b) ==
+    saturated(Int.I32, mul_out(i32_rank(a), i32_rank(b), Lemmas.pow2(31n)),
+      Bool.xor(Nat.is_lt(i32_rank(a), Lemmas.pow2(31n)), Nat.is_lt(i32_rank(b), Lemmas.pow2(31n))),
+      Int.I32.MIN(), Int.I32.MAX(), Int.I32.mul(a, b)) : Int.I32}
+
+law i64_mul_overflow_int:
+  for +a: Int.I64
+  for +b: Int.I64
+  {Int.I64.checked_mul(a, b) ==
+    checked_value(Int.I64, mul_out(i64_rank(a), i64_rank(b), Lemmas.pow2(63n)), Int.I64.mul(a, b)) : Maybe<&2, Int.I64>} &
+  {Int.I64.saturating_mul(a, b) ==
+    saturated(Int.I64, mul_out(i64_rank(a), i64_rank(b), Lemmas.pow2(63n)),
+      Bool.xor(Nat.is_lt(i64_rank(a), Lemmas.pow2(63n)), Nat.is_lt(i64_rank(b), Lemmas.pow2(63n))),
+      Int.I64.MIN(), Int.I64.MAX(), Int.I64.mul(a, b)) : Int.I64}
+
 def u8(x: U32) -> Int.U8:
   Int.U8.from_u32(x)
 
