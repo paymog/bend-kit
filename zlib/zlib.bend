@@ -103,7 +103,7 @@ type Out is Type:
   Out{buf: Array<U32>, dep: U32, n: U32}
 
 def out.fits(+dep: U32, +want: U32) -> Bool:
-  U32.is_le(want, U32.shln(4, bits(dep)))
+  U32.is_le(Bytes.words(want), U32.shln(1, bits(dep)))
 
 # Each step puts the buffer beside a zero buffer of its size, so no byte moves.
 def out.wrap(k: Nat, buf: Array<U32>, +d: Nat) -> Array<U32>:
