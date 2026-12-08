@@ -1288,7 +1288,7 @@ def rm.lens(m: Maybe<&2, Rm>, +total: U32) -> Maybe<&2, List<&2, U32>>:
     case Some{Rm{acc, +n, prev}}:
       keep.lens(U32.is_eq(n, total), List.reverse(&2, U32, acc))
 
-# Every run symbol has a code.
+# Every run symbol is a code-length symbol with a code, and its extra bits fit one write.
 def rc.got(+ok: Bool, r: Array<U32> & U32) -> Array<U32> & Bool:
   (a, +v) = r
   (a, Bool.and(ok, U32.is_ne((v .&. 31 : U32), 0)))
@@ -1297,9 +1297,9 @@ def rc.go(xs: List<&2, Encode.Run>, st: Array<U32> & Bool) -> Array<U32> & Bool:
   match xs:
     case Nil{}:
       st
-    case Con{Encode.Run{+s, bits, value}, t}:
+    case Con{Encode.Run{+s, +bits, value}, t}:
       (a, +ok) = st
-      rc.go(t, rc.got(ok, Array.get(U32, a, s)))
+      rc.go(t, rc.got(Bool.and(ok, Bool.and(U32.is_lt(s, 19), U32.is_le(bits, 32))), Array.get(U32, a, s)))
 
 # Every token symbol, and end-of-block, has a code.
 def dc.lit(+ok: Bool, d: Array<U32>, r: Array<U32> & U32) -> Array<U32> & Array<U32> & Bool:
@@ -1365,15 +1365,16 @@ def dc.cl(r: Array<U32> & Bool, +ok: Bool, +hlit: U32, +total: U32, lit: Array<U
   dc.runs(rc.go(rs, (code, Bool.and(ok, okc))), hlit, total, lit, dist, h, xs)
 
 # Whether inflate decodes this dynamic block as deflate means it: header fields, code-length
-# code, runs, both tables, and every symbol the tokens use.
+# code, runs (no more of them than cd.go's fuel), both tables, and every symbol the tokens use.
 def dyn.check(t: Encode.Tables, +xs: List<&2, Encode.Token>) -> Encode.Tables & Bool:
   Encode.Tables{lit, dist, +h, code} = t
-  Encode.Header{+nl, +nd, cl, +order, rs} = h
+  Encode.Header{+nl, +nd, cl, +order, +rs} = h
   +hlit = (((nl - 257 : U32) .&. Bits.mask(5) : U32) + 257 : U32)
   +hdist = (((nd - 1 : U32) .&. Bits.mask(5) : U32) + 1 : U32)
+  +total = (hlit + hdist : U32)
   +hclen = (((U32.from_nat(List.length(&2, U32, order)) - 4 : U32) .&. Bits.mask(4) : U32) + 4 : U32)
-  +ok = Nat.is_eq(bits(hclen), List.length(&2, U32, order))
-  dc.cl(hk.table(Bits.Huff.from_lens(False{}, cl.place(cl.slot(), dc.mask3(order))), code, 19n), ok, hlit, (hlit + hdist : U32), lit, dist, h, xs)
+  +ok = Bool.and(Nat.is_eq(bits(hclen), List.length(&2, U32, order)), Nat.is_le(List.length(&2, Encode.Run, rs), bits(total)))
+  dc.cl(hk.table(Bits.Huff.from_lens(False{}, cl.place(cl.slot(), dc.mask3(order))), code, 19n), ok, hlit, total, lit, dist, h, xs)
 
 def block.checked(r: Encode.Tables & Bool, +xs: List<&2, Encode.Token>, w: Bits.Writer, +last: U32) -> Bits.Writer:
   (t, ok) = r
