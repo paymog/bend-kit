@@ -10,6 +10,7 @@ import ./loop-proof.bend as L
 import ./zlib.bend as Z
 import ./encode.bend as Encode
 import ../lemmas/array.bend as Tree
+import ../bytes/canonical-model.bend as BM
 import bend-kit-bits@0.4.0.2/bits.bend as Bits
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
@@ -100,3 +101,90 @@ def emit_ws(xs: List<&2, Encode.Token>, -w: Bits.Writer, +s: List<&2, Bool>, +ta
       %Equal.sym(Bits.Writer & Array<U32>, Encode.write(w2, D, ds), (w3, D), write_eq(w2, taD, ds)) : W.WS(Encode.emit(t, Encode.emit.dist(_, A, de, dv)), B.app(s, T.cbits(taL, taD, ls, le, lv, ds, de, dv, X)))
       %assoc4(s, c1, f2, c3, f4, X) : W.WS(Encode.emit(t, (w4, A, D)), _)
       emit_ws(t, w4, s4, taL, taD, Nat.add(olen, L.tlen(Encode.Copy{ls, le, lv, ds, de, dv})), hr2, h4, n35, e35, hrt)
+
+# ---- the fixed codes
+
+def fx.tree(d: Nat, +s: U32) -> Tree.Tree<U32>:
+  match d:
+    case 0n:
+      Tree.Leaf{Z.fx.ent(Z.fx.lit(s))}
+    case 1n+ +p:
+      Tree.Node{fx.tree(p, s), fx.tree(p, (s + U32.shln(1, p) : U32))}
+
+def fd.tree(d: Nat, +s: U32) -> Tree.Tree<U32>:
+  match d:
+    case 0n:
+      Tree.Leaf{Z.fx.ent((s, 5))}
+    case 1n+ +p:
+      Tree.Node{fd.tree(p, s), fd.tree(p, (s + U32.shln(1, p) : U32))}
+
+def fx_arr(d: Nat, +s: U32) -> {Z.fx.arr(d, s) == Tree.reify(U32, fx.tree(d, s)) : Array<U32>}:
+  match d:
+    case 0n:
+      {==}
+    case 1n+ +p:
+      %Equal.sym(Array<U32>, Z.fx.arr(p, s), Tree.reify(U32, fx.tree(p, s)), fx_arr(p, s)) : {ANode{_, Z.fx.arr(p, (s + U32.shln(1, p) : U32))} == Tree.reify(U32, fx.tree(1n+p, s)) : Array<U32>}
+      %Equal.sym(Array<U32>, Z.fx.arr(p, (s + U32.shln(1, p) : U32)), Tree.reify(U32, fx.tree(p, (s + U32.shln(1, p) : U32))), fx_arr(p, (s + U32.shln(1, p) : U32))) : {ANode{Tree.reify(U32, fx.tree(p, s)), _} == Tree.reify(U32, fx.tree(1n+p, s)) : Array<U32>}
+      {==}
+
+def fd_arr(d: Nat, +s: U32) -> {Z.fd.arr(d, s) == Tree.reify(U32, fd.tree(d, s)) : Array<U32>}:
+  match d:
+    case 0n:
+      {==}
+    case 1n+ +p:
+      %Equal.sym(Array<U32>, Z.fd.arr(p, s), Tree.reify(U32, fd.tree(p, s)), fd_arr(p, s)) : {ANode{_, Z.fd.arr(p, (s + U32.shln(1, p) : U32))} == Tree.reify(U32, fd.tree(1n+p, s)) : Array<U32>}
+      %Equal.sym(Array<U32>, Z.fd.arr(p, (s + U32.shln(1, p) : U32)), Tree.reify(U32, fd.tree(p, (s + U32.shln(1, p) : U32))), fd_arr(p, (s + U32.shln(1, p) : U32))) : {ANode{Tree.reify(U32, fd.tree(p, s)), _} == Tree.reify(U32, fd.tree(1n+p, s)) : Array<U32>}
+      {==}
+
+# The fixed tables pass the decoder-table check, by computation.
+def fixed_lit(+u: Unit) -> H.Table(Z.fixed.lit(), fx.tree(9n, 0), 286n):
+  H.table_sound(Z.fixed.lit(), fx.tree(9n, 0), 286n, {==})
+
+def fixed_dist(+u: Unit) -> H.Table(Z.fixed.dist(), fd.tree(5n, 0), 30n):
+  H.table_sound(Z.fixed.dist(), fd.tree(5n, 0), 30n, {==})
+
+# Symbols i to i + k - 1 of code array ta all have a code.
+def nz_b(k: Nat, +ok: Bool, +ta: Tree.Tree<U32>, +i: U32) -> Bool:
+  match k:
+    case 0n:
+      ok
+    case 1n+p:
+      nz_b(p, Bool.and(ok, U32.is_ne(H.code_l(Tree.read(U32, ta, i)), 0)), ta, (i + 1 : U32))
+
+def nz_ok(k: Nat, +ok: Bool, +ta: Tree.Tree<U32>, +i: U32, e: {nz_b(k, ok, ta, i) == True{} : Bool}) -> {ok == True{} : Bool}:
+  match k:
+    case 0n:
+      e
+    case 1n+p:
+      +b = U32.is_ne(H.code_l(Tree.read(U32, ta, i)), 0)
+      BM.and_left(ok, b, nz_ok(p, Bool.and(ok, b), ta, (i + 1 : U32), e))
+
+def nz_at.go(k: Nat, eq: Bool, +ok: Bool, +ta: Tree.Tree<U32>, +i: U32, +j: U32, +ee: {Nat.is_eq(U32.to_nat(i), U32.to_nat(j)) == eq : Bool}, +hlo: MNat.le(U32.to_nat(i), U32.to_nat(j)), +hhi: MNat.lt(U32.to_nat(j), Nat.add(U32.to_nat(i), k)), e: {nz_b(k, ok, ta, i) == True{} : Bool}) -> {U32.is_ne(H.code_l(Tree.read(U32, ta, j)), 0) == True{} : Bool}:
+  match k eq:
+    case 0n _:
+      Empty.absurd({U32.is_ne(H.code_l(Tree.read(U32, ta, j)), 0) == True{} : Bool}, H.none_below(U32.to_nat(i), U32.to_nat(j), hlo, hhi))
+    case 1n+p True{}:
+      +b = U32.is_ne(H.code_l(Tree.read(U32, ta, i)), 0)
+      +ok2 = nz_ok(p, Bool.and(ok, b), ta, (i + 1 : U32), e)
+      %H.u32_eq(i, j, ee) : {U32.is_ne(H.code_l(Tree.read(U32, ta, _)), 0) == True{} : Bool}
+      BM.and_right(ok, b, ok2)
+    case 1n+p False{}:
+      +b = U32.is_ne(H.code_l(Tree.read(U32, ta, i)), 0)
+      +i1 = (i + 1 : U32)
+      +hlt : MNat.lt(U32.to_nat(i), U32.to_nat(j)) = H.lt_of_le_ne(U32.to_nat(i), U32.to_nat(j), hlo, ee)
+      +e1 : {U32.to_nat(i1) == 1n+U32.to_nat(i) : Nat} = H.succ_u32(i, j, hlt)
+      +hlo1 : MNat.le(U32.to_nat(i1), U32.to_nat(j)) = (%Equal.sym(Nat, U32.to_nat(i1), 1n+U32.to_nat(i), e1) : MNat.le(_, U32.to_nat(j)); TB.lt_le_succ(U32.to_nat(i), U32.to_nat(j), hlt))
+      +hhi1 : MNat.lt(U32.to_nat(j), Nat.add(U32.to_nat(i1), p)) = (
+        %Equal.sym(Nat, U32.to_nat(i1), 1n+U32.to_nat(i), e1) : MNat.lt(U32.to_nat(j), Nat.add(_, p))
+        %MNat.add_succ(U32.to_nat(i), p) : MNat.lt(U32.to_nat(j), _)
+        hhi)
+      nz_at.go(p, Nat.is_eq(U32.to_nat(i1), U32.to_nat(j)), Bool.and(ok, b), ta, i1, j, {==}, hlo1, hhi1, e)
+
+def nz_at(k: Nat, +ta: Tree.Tree<U32>, +j: U32, +hhi: MNat.lt(U32.to_nat(j), k), e: {nz_b(k, True{}, ta, 0) == True{} : Bool}) -> {U32.is_ne(H.code_l(Tree.read(U32, ta, j)), 0) == True{} : Bool}:
+  nz_at.go(k, Nat.is_eq(0n, U32.to_nat(j)), True{}, ta, 0, j, {==}, MNat.zero_le(U32.to_nat(j)), hhi, e)
+
+def fixed_lit_nz(+j: U32, +hj: MNat.lt(U32.to_nat(j), 286n)) -> {U32.is_ne(H.code_l(Tree.read(U32, fx.tree(9n, 0), j)), 0) == True{} : Bool}:
+  nz_at(286n, fx.tree(9n, 0), j, hj, {==})
+
+def fixed_dist_nz(+j: U32, +hj: MNat.lt(U32.to_nat(j), 30n)) -> {U32.is_ne(H.code_l(Tree.read(U32, fd.tree(5n, 0), j)), 0) == True{} : Bool}:
+  nz_at(30n, fd.tree(5n, 0), j, hj, {==})
