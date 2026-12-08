@@ -8,6 +8,7 @@ import ../bytes/canonical-model.bend as BM
 import ../bytes/lane-proof.bend as Lane
 import ../bytes/from-pad-proof.bend as Pad
 import ../bytes/ops-proof.bend as Ops
+import ../bytes/shift-proof.bend as Shift
 import ../bits/array-proof.bend as Bound
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
@@ -256,3 +257,202 @@ def words_go(k: Nat, +t: Tree.Tree<U32>, +dep: U32, +n: U32, +o: String, +want: 
       %Tree.tree_get(U32, t, s) : O.Pre(Z.Out{Z.cp.words(p, Z.cp.word(nw, _), (s + 1 : U32), (nw + 1 : U32)), dep, nb}, O.cpy(Nat.mul(1n+p, 4n), d, o), want)
       %Packed.set_bridge(t, nw, w) : O.Pre(Z.Out{Z.cp.words(p, _, (s + 1 : U32), (nw + 1 : U32)), dep, nb}, O.cpy(Nat.mul(1n+p, 4n), d, o), want)
       words_go(p, Packed.set(t, nw, w), dep, (n + 4 : U32), O.cpy(4n, d, o), want, d, (s + 1 : U32), (nw + 1 : U32), nb, step_a(t, dep, n, o, want, d, s, nw, f, en, hal, hs, hk4, hr4), en2, hal2, hs2, hd42, hr2, enb2)
+
+# ---- the shifted word loop
+
+# The byte offset r of an unaligned source, and the shifts that join two words at it.
+def Rlh(r: Nat, +lo: Nat, +hi: Nat) -> Data:
+  match r:
+    case 0n:
+      {False{} == True{} : Bool}
+    case 1n+a:
+      match a:
+        case 0n:
+          +Sigma<{lo == 8n : Nat}, _ => {hi == 24n : Nat}>
+        case 1n+b:
+          match b:
+            case 0n:
+              +Sigma<{lo == 16n : Nat}, _ => {hi == 16n : Nat}>
+            case 1n+c:
+              match c:
+                case 0n:
+                  +Sigma<{lo == 24n : Nat}, _ => {hi == 8n : Nat}>
+                case 1n+e:
+                  {False{} == True{} : Bool}
+
+def shift_eq(r: Nat, +lo: Nat, +hi: Nat, w: Rlh(r, lo, hi), +x: U32, +y: U32) -> {Lane.lanes(4n, U32.or(U32.shrn(x, lo), U32.shln(y, hi))) == Lane.drop_s(r, Lane.lanes(4n, x)) ++ BM.take_s(r, Lane.lanes(4n, y)) : String}:
+  match r:
+    case 0n:
+      Empty.absurd({Lane.lanes(4n, U32.or(U32.shrn(x, lo), U32.shln(y, hi))) == Lane.drop_s(0n, Lane.lanes(4n, x)) ++ BM.take_s(0n, Lane.lanes(4n, y)) : String}, MNat.internal_false_ne_true(w))
+    case 1n+a:
+      match a:
+        case 0n:
+          (+el, +eh) = w
+          %Equal.sym(Nat, lo, 8n, el) : {Lane.lanes(4n, U32.or(U32.shrn(x, _), U32.shln(y, hi))) == Lane.drop_s(1n, Lane.lanes(4n, x)) ++ BM.take_s(1n, Lane.lanes(4n, y)) : String}
+          %Equal.sym(Nat, hi, 24n, eh) : {Lane.lanes(4n, U32.or(U32.shrn(x, 8n), U32.shln(y, _))) == Lane.drop_s(1n, Lane.lanes(4n, x)) ++ BM.take_s(1n, Lane.lanes(4n, y)) : String}
+          Shift.shift_lanes_1(x, y)
+        case 1n+b:
+          match b:
+            case 0n:
+              (+el, +eh) = w
+              %Equal.sym(Nat, lo, 16n, el) : {Lane.lanes(4n, U32.or(U32.shrn(x, _), U32.shln(y, hi))) == Lane.drop_s(2n, Lane.lanes(4n, x)) ++ BM.take_s(2n, Lane.lanes(4n, y)) : String}
+              %Equal.sym(Nat, hi, 16n, eh) : {Lane.lanes(4n, U32.or(U32.shrn(x, 16n), U32.shln(y, _))) == Lane.drop_s(2n, Lane.lanes(4n, x)) ++ BM.take_s(2n, Lane.lanes(4n, y)) : String}
+              Shift.shift_lanes_2(x, y)
+            case 1n+c:
+              match c:
+                case 0n:
+                  (+el, +eh) = w
+                  %Equal.sym(Nat, lo, 24n, el) : {Lane.lanes(4n, U32.or(U32.shrn(x, _), U32.shln(y, hi))) == Lane.drop_s(3n, Lane.lanes(4n, x)) ++ BM.take_s(3n, Lane.lanes(4n, y)) : String}
+                  %Equal.sym(Nat, hi, 8n, eh) : {Lane.lanes(4n, U32.or(U32.shrn(x, 24n), U32.shln(y, _))) == Lane.drop_s(3n, Lane.lanes(4n, x)) ++ BM.take_s(3n, Lane.lanes(4n, y)) : String}
+                  Shift.shift_lanes_3(x, y)
+                case 1n+e:
+                  Empty.absurd({Lane.lanes(4n, U32.or(U32.shrn(x, lo), U32.shln(y, hi))) == Lane.drop_s(1n+1n+1n+1n+e, Lane.lanes(4n, x)) ++ BM.take_s(1n+1n+1n+1n+e, Lane.lanes(4n, y)) : String}, MNat.internal_false_ne_true(w))
+
+def shift_tk(r: Nat, +lo: Nat, +hi: Nat, w: Rlh(r, lo, hi), +X: String) -> {Lane.drop_s(r, BM.take_s(4n, X)) ++ BM.take_s(r, BM.take_s(4n, Lane.drop_s(4n, X))) == BM.take_s(4n, Lane.drop_s(r, X)) : String}:
+  match r:
+    case 0n:
+      Empty.absurd({Lane.drop_s(0n, BM.take_s(4n, X)) ++ BM.take_s(0n, BM.take_s(4n, Lane.drop_s(4n, X))) == BM.take_s(4n, Lane.drop_s(0n, X)) : String}, MNat.internal_false_ne_true(w))
+    case 1n+a:
+      match a:
+        case 0n:
+          Shift.shift_take_1(X)
+        case 1n+b:
+          match b:
+            case 0n:
+              Shift.shift_take_2(X)
+            case 1n+c:
+              match c:
+                case 0n:
+                  Shift.shift_take_3(X)
+                case 1n+e:
+                  Empty.absurd({Lane.drop_s(1n+1n+1n+1n+e, BM.take_s(4n, X)) ++ BM.take_s(1n+1n+1n+1n+e, BM.take_s(4n, Lane.drop_s(4n, X))) == BM.take_s(4n, Lane.drop_s(1n+1n+1n+1n+e, X)) : String}, MNat.internal_false_ne_true(w))
+
+def rlh_le4(r: Nat, +lo: Nat, +hi: Nat, w: Rlh(r, lo, hi)) -> MNat.le(r, 4n):
+  match r:
+    case 0n:
+      {==}
+    case 1n+a:
+      match a:
+        case 0n:
+          {==}
+        case 1n+b:
+          match b:
+            case 0n:
+              {==}
+            case 1n+c:
+              match c:
+                case 0n:
+                  {==}
+                case 1n+e:
+                  Empty.absurd(MNat.le(1n+1n+1n+1n+e, 4n), MNat.internal_false_ne_true(w))
+
+def mul4_le(a: Nat, b: Nat, h: MNat.le(a, b)) -> MNat.le(Nat.mul(a, 4n), Nat.mul(b, 4n)):
+  match a b:
+    case 0n _:
+      MNat.zero_le(Nat.mul(b, 4n))
+    case 1n+x 0n:
+      Empty.absurd(MNat.le(Nat.mul(1n+x, 4n), Nat.mul(0n, 4n)), MNat.internal_false_ne_true(h))
+    case 1n+x 1n+y:
+      mul4_le(x, y, h)
+
+def len_cpy_le(+k: Nat, +d: Nat, +o: String) -> MNat.le(String.length(o), String.length(O.cpy(k, d, o))):
+  %Equal.sym(Nat, String.length(O.cpy(k, d, o)), Nat.add(String.length(o), k), O.len_cpy(k, d, o)) : MNat.le(String.length(o), _)
+  MNat.le_add_right(String.length(o), k)
+
+def step_s2(+t: Tree.Tree<U32>, +dep: U32, +n: U32, +o: String, +want: U32, +d: Nat, +r: Nat, +lo: Nat, +hi: Nat, +prev: U32, +s: U32, +nw: U32, +q: Nat, +hp: {Lane.lanes(4n, prev) == BM.take_s(4n, Lane.drop_s(Nat.mul(q, 4n), o)) : String}, rdp: {BM.take_s(4n, Lane.lanes(4n, Tree.read(U32, t, s))) == BM.take_s(4n, Lane.drop_s(Nat.mul(U32.to_nat(s), 4n), o)) : String} & O.PreF<t, dep, n, o, want>, +w: Rlh(r, lo, hi), +en: {U32.to_nat(n) == String.length(o) : Nat}, +hal: {U32.to_nat(n) == Nat.mul(U32.to_nat(nw), 4n) : Nat}, +es: {U32.to_nat(s) == 1n+q : Nat}, +hs: {Nat.add(Nat.add(Nat.mul(q, 4n), r), d) == U32.to_nat(n) : Nat}, +hk4: MNat.le(4n, d), +hj4s: MNat.le(Nat.add(Nat.mul(1n+q, 4n), 4n), String.length(o)), +hr: MNat.le(Nat.add(U32.to_nat(n), 4n), U32.to_nat(want))) -> {Lane.lanes(4n, Tree.read(U32, t, s)) == BM.take_s(4n, Lane.drop_s(Nat.mul(1n+q, 4n), O.cpy(4n, d, o))) : String} & O.PreF<Packed.set(t, nw, U32.or(U32.shrn(prev, lo), U32.shln(Tree.read(U32, t, s), hi))), dep, (n + 4 : U32), O.cpy(4n, d, o), want>:
+  match rdp:
+    case Tuple{+ew, f}:
+      +wv = Tree.read(U32, t, s)
+      +v = U32.or(U32.shrn(prev, lo), U32.shln(wv, hi))
+      +x4 = Nat.mul(q, 4n)
+      +X = Lane.drop_s(x4, o)
+      +src = Nat.add(x4, r)
+      +M = Nat.mul(1n+q, 4n)
+      +nn = U32.to_nat(n)
+      +ews : {Lane.lanes(4n, wv) == BM.take_s(4n, Lane.drop_s(M, o)) : String} = (%es : {Lane.lanes(4n, wv) == BM.take_s(4n, Lane.drop_s(Nat.mul(_, 4n), o)) : String}; ew)
+      +ed4 : {Lane.drop_s(M, o) == Lane.drop_s(4n, X) : String} = (%MNat.add_comm(x4, 4n) : {Lane.drop_s(_, o) == Lane.drop_s(4n, X) : String}; Pad.drop_add(x4, 4n, o))
+      +T4 = BM.take_s(4n, Lane.drop_s(src, o))
+      +E : {Lane.drop_s(r, Lane.lanes(4n, prev)) ++ BM.take_s(r, Lane.lanes(4n, wv)) == T4 : String} = (
+        %Equal.sym(String, Lane.lanes(4n, prev), BM.take_s(4n, X), hp) : {Lane.drop_s(r, _) ++ BM.take_s(r, Lane.lanes(4n, wv)) == T4 : String}
+        %Equal.sym(String, Lane.lanes(4n, wv), BM.take_s(4n, Lane.drop_s(M, o)), ews) : {Lane.drop_s(r, BM.take_s(4n, X)) ++ BM.take_s(r, _) == T4 : String}
+        %Equal.sym(String, Lane.drop_s(M, o), Lane.drop_s(4n, X), ed4) : {Lane.drop_s(r, BM.take_s(4n, X)) ++ BM.take_s(r, BM.take_s(4n, _)) == T4 : String}
+        %Equal.sym(String, Lane.drop_s(src, o), Lane.drop_s(r, X), Pad.drop_add(x4, r, o)) : {Lane.drop_s(r, BM.take_s(4n, X)) ++ BM.take_s(r, BM.take_s(4n, Lane.drop_s(4n, X))) == BM.take_s(4n, _) : String}
+        shift_tk(r, lo, hi, w, X))
+      +ev : {Lane.lanes(4n, v) == T4 : String} = Equal.trans(String, Lane.lanes(4n, v), Lane.drop_s(r, Lane.lanes(4n, prev)) ++ BM.take_s(r, Lane.lanes(4n, wv)), T4, shift_eq(r, lo, hi, w, prev, wv), E)
+      +es2 : {Nat.sub(String.length(o), d) == src : Nat} = sub_src(o, nn, src, d, en, hs)
+      +hdo : MNat.le(d, String.length(o)) = (%en : MNat.le(d, _); %hs : MNat.le(d, _); MNat.le_add_left(d, src))
+      +T = BM.take_s(4n, Lane.drop_s(Nat.sub(String.length(o), d), o))
+      +ecp : {O.cpy(4n, d, o) == o ++ T : String} = cpy_sl(4n, d, o, hdo, hk4)
+      +eq : {o ++ Lane.lanes(4n, v) == O.cpy(4n, d, o) : String} = Equal.trans(String, o ++ Lane.lanes(4n, v), o ++ T, O.cpy(4n, d, o), Equal.cong(String, String, y => o ++ y, Lane.lanes(4n, v), T, (%Equal.sym(Nat, Nat.sub(String.length(o), d), src, es2) : {Lane.lanes(4n, v) == BM.take_s(4n, Lane.drop_s(_, o)) : String}; ev)), Equal.sym(String, O.cpy(4n, d, o), o ++ T, ecp))
+      +hM : MNat.le(M, String.length(o)) = MNat.le_trans(M, Nat.add(M, 4n), String.length(o), MNat.le_add_right(M, 4n), hj4s)
+      +h4 : MNat.le(4n, String.length(Lane.drop_s(M, o))) = (%Equal.sym(Nat, String.length(Lane.drop_s(M, o)), Nat.sub(String.length(o), M), BM.length_drop(M, o)) : MNat.le(4n, _); le_sub_of_add_le(M, 4n, String.length(o), hj4s))
+      +hp2 : {Lane.lanes(4n, wv) == BM.take_s(4n, Lane.drop_s(M, O.cpy(4n, d, o))) : String} = (
+        %Equal.sym(String, O.cpy(4n, d, o), o ++ T, ecp) : {Lane.lanes(4n, wv) == BM.take_s(4n, Lane.drop_s(M, _)) : String}
+        %Equal.sym(String, Lane.drop_s(M, o ++ T), Lane.drop_s(M, o) ++ T, O.drop_app_le(M, o, T, hM)) : {Lane.lanes(4n, wv) == BM.take_s(4n, _) : String}
+        %Equal.sym(String, BM.take_s(4n, Lane.drop_s(M, o) ++ T), BM.take_s(4n, Lane.drop_s(M, o)), O.take_app_le(4n, Lane.drop_s(M, o), T, h4)) : {Lane.lanes(4n, wv) == _ : String}
+        ews)
+      (hp2, (%eq : O.PreF<Packed.set(t, nw, v), dep, (n + 4 : U32), _, want>; wput(t, dep, n, o, want, nw, v, f, hal, hr)))
+
+def step_s(+t: Tree.Tree<U32>, +dep: U32, +n: U32, +o: String, +want: U32, +d: Nat, +r: Nat, +lo: Nat, +hi: Nat, +prev: U32, +s: U32, +nw: U32, +q: Nat, st: {Lane.lanes(4n, prev) == BM.take_s(4n, Lane.drop_s(Nat.mul(q, 4n), o)) : String} & O.PreF<t, dep, n, o, want>, +w: Rlh(r, lo, hi), +en: {U32.to_nat(n) == String.length(o) : Nat}, +hal: {U32.to_nat(n) == Nat.mul(U32.to_nat(nw), 4n) : Nat}, +es: {U32.to_nat(s) == 1n+q : Nat}, +hs: {Nat.add(Nat.add(Nat.mul(q, 4n), r), d) == U32.to_nat(n) : Nat}, +hk4: MNat.le(4n, d), +hj4s: MNat.le(Nat.add(Nat.mul(1n+q, 4n), 4n), String.length(o)), +hr: MNat.le(Nat.add(U32.to_nat(n), 4n), U32.to_nat(want))) -> {Lane.lanes(4n, Tree.read(U32, t, s)) == BM.take_s(4n, Lane.drop_s(Nat.mul(1n+q, 4n), O.cpy(4n, d, o))) : String} & O.PreF<Packed.set(t, nw, U32.or(U32.shrn(prev, lo), U32.shln(Tree.read(U32, t, s), hi))), dep, (n + 4 : U32), O.cpy(4n, d, o), want>:
+  match st:
+    case Tuple{+hp, f}:
+      +hj : MNat.le(Nat.add(Nat.mul(U32.to_nat(s), 4n), 4n), String.length(o)) = (%Equal.sym(Nat, U32.to_nat(s), 1n+q, es) : MNat.le(Nat.add(Nat.mul(_, 4n), 4n), String.length(o)); hj4s)
+      step_s2(t, dep, n, o, want, d, r, lo, hi, prev, s, nw, q, hp, rd_f(t, dep, n, o, want, s, 4n, f, MNat.le_refl(4n), hj), w, en, hal, es, hs, hk4, hj4s, hr)
+
+# The shifted loop appends 4k bytes, each from d back. Word s - 1 (prev) and word s hold the
+# source; the last source word, L, lies inside o.
+def shift_go(k: Nat, +t: Tree.Tree<U32>, +dep: U32, +n: U32, +o: String, +want: U32, +d: Nat, +r: Nat, +lo: Nat, +hi: Nat, +prev: U32, +s: U32, +nw: U32, +nb: U32, +q: Nat, +L: Nat, st: {Lane.lanes(4n, prev) == BM.take_s(4n, Lane.drop_s(Nat.mul(q, 4n), o)) : String} & O.PreF<t, dep, n, o, want>, +w: Rlh(r, lo, hi), +en: {U32.to_nat(n) == String.length(o) : Nat}, +hal: {U32.to_nat(n) == Nat.mul(U32.to_nat(nw), 4n) : Nat}, +es: {U32.to_nat(s) == 1n+q : Nat}, +hs: {Nat.add(Nat.add(Nat.mul(q, 4n), r), d) == U32.to_nat(n) : Nat}, +hd4: MNat.le(Nat.mul(k, 4n), d), +eqL: {Nat.add(q, k) == L : Nat}, +hL: MNat.le(Nat.add(Nat.mul(L, 4n), 4n), String.length(o)), +hr: MNat.le(Nat.add(U32.to_nat(n), Nat.mul(k, 4n)), U32.to_nat(want)), +enb: {U32.to_nat(nb) == Nat.add(U32.to_nat(n), Nat.mul(k, 4n)) : Nat}) -> O.Pre(Z.Out{Z.cp.shift(k, prev, Array.get(U32, Tree.reify(U32, t), s), s, nw, lo, hi), dep, nb}, O.cpy(Nat.mul(k, 4n), d, o), want):
+  match k:
+    case 0n:
+      match st:
+        case Tuple{hp, f}:
+          +e : {nb == n : U32} = Lemmas.u32_to_nat_inj(nb, n, Equal.trans(Nat, U32.to_nat(nb), Nat.add(U32.to_nat(n), 0n), U32.to_nat(n), enb, MNat.add_zero(U32.to_nat(n))))
+          %Tree.tree_get(U32, t, s) : O.Pre(Z.Out{Z.cp.shift(0n, prev, _, s, nw, lo, hi), dep, nb}, o, want)
+          %Equal.sym(U32, nb, n, e) : O.Pre(Z.Out{Tree.reify(U32, t), dep, _}, o, want)
+          (t, dep, n, {==}, f)
+    case 1n+ +p:
+      +nn = U32.to_nat(n)
+      +X = Nat.mul(p, 4n)
+      +wv = Tree.read(U32, t, s)
+      +v = U32.or(U32.shrn(prev, lo), U32.shln(wv, hi))
+      +hk4 : MNat.le(4n, d) = MNat.le_trans(4n, Nat.add(4n, X), d, MNat.le_add_right(4n, X), hd4)
+      +hr4 : MNat.le(Nat.add(nn, 4n), U32.to_nat(want)) = MNat.le_trans(Nat.add(nn, 4n), Nat.add(nn, Nat.add(4n, X)), U32.to_nat(want), MNat.add_le_add_left(4n, Nat.add(4n, X), nn, MNat.le_add_right(4n, X)), hr)
+      +e4 : {U32.to_nat((n + 4 : U32)) == Nat.add(nn, 4n) : Nat} = add4_nat(n, want, hr4)
+      +eL1 : {1n+Nat.add(q, p) == L : Nat} = Equal.trans(Nat, 1n+Nat.add(q, p), Nat.add(q, 1n+p), L, Equal.sym(Nat, Nat.add(q, 1n+p), 1n+Nat.add(q, p), MNat.add_succ(q, p)), eqL)
+      +hqL : MNat.le(1n+q, L) = (%eL1 : MNat.le(1n+q, _); MNat.le_add_right(q, p))
+      +hj4s : MNat.le(Nat.add(Nat.mul(1n+q, 4n), 4n), String.length(o)) = MNat.le_trans(Nat.add(Nat.mul(1n+q, 4n), 4n), Nat.add(Nat.mul(L, 4n), 4n), String.length(o), MNat.add_le_add_right(Nat.mul(1n+q, 4n), Nat.mul(L, 4n), 4n, mul4_le(1n+q, L, hqL)), hL)
+      +hsn : MNat.lt(U32.to_nat(s), nn) = (
+        %Equal.sym(Nat, U32.to_nat(s), 1n+q, es) : MNat.lt(_, nn)
+        %Equal.sym(Nat, nn, String.length(o), en) : MNat.lt(1n+q, _)
+        MNat.lt_of_le_of_lt(1n+q, Nat.mul(1n+q, 4n), String.length(o), le_mul4(1n+q), MNat.lt_of_lt_of_le(Nat.mul(1n+q, 4n), Nat.add(Nat.mul(1n+q, 4n), 4n), String.length(o), MNat.lt_add_of_pos_right(Nat.mul(1n+q, 4n), 3n), hj4s)))
+      +es1 : {U32.to_nat((s + 1 : U32)) == 1n+(1n+q) : Nat} = Equal.trans(Nat, U32.to_nat((s + 1 : U32)), 1n+U32.to_nat(s), 1n+(1n+q), O.inc_nat(s, n, hsn), Equal.cong(Nat, Nat, y => 1n+y, U32.to_nat(s), 1n+q, es))
+      +hwn : MNat.lt(U32.to_nat(nw), U32.to_nat(want)) = MNat.lt_of_le_of_lt(U32.to_nat(nw), nn, U32.to_nat(want), (%Equal.sym(Nat, nn, Nat.mul(U32.to_nat(nw), 4n), hal) : MNat.le(U32.to_nat(nw), _); le_mul4(U32.to_nat(nw))), MNat.lt_of_lt_of_le(nn, Nat.add(nn, 4n), U32.to_nat(want), MNat.lt_add_of_pos_right(nn, 3n), hr4))
+      +ew1 : {U32.to_nat((nw + 1 : U32)) == 1n+U32.to_nat(nw) : Nat} = O.inc_nat(nw, want, hwn)
+      +en2 : {U32.to_nat((n + 4 : U32)) == String.length(O.cpy(4n, d, o)) : Nat} = (
+        %Equal.sym(Nat, U32.to_nat((n + 4 : U32)), Nat.add(nn, 4n), e4) : {_ == String.length(O.cpy(4n, d, o)) : Nat}
+        %Equal.sym(Nat, String.length(O.cpy(4n, d, o)), Nat.add(String.length(o), 4n), O.len_cpy(4n, d, o)) : {Nat.add(nn, 4n) == _ : Nat}
+        %Equal.sym(Nat, nn, String.length(o), en) : {Nat.add(_, 4n) == Nat.add(String.length(o), 4n) : Nat}
+        {==})
+      +hal2 : {U32.to_nat((n + 4 : U32)) == Nat.mul(U32.to_nat((nw + 1 : U32)), 4n) : Nat} = (
+        %Equal.sym(Nat, U32.to_nat((nw + 1 : U32)), 1n+U32.to_nat(nw), ew1) : {U32.to_nat((n + 4 : U32)) == Nat.mul(_, 4n) : Nat}
+        %Equal.sym(Nat, U32.to_nat((n + 4 : U32)), Nat.add(nn, 4n), e4) : {_ == Nat.mul(1n+U32.to_nat(nw), 4n) : Nat}
+        %Equal.sym(Nat, nn, Nat.mul(U32.to_nat(nw), 4n), hal) : {Nat.add(_, 4n) == Nat.mul(1n+U32.to_nat(nw), 4n) : Nat}
+        MNat.add_comm(Nat.mul(U32.to_nat(nw), 4n), 4n))
+      +sx = Nat.add(Nat.add(Nat.mul(q, 4n), r), d)
+      +hs2 : {Nat.add(Nat.add(Nat.mul(1n+q, 4n), r), d) == U32.to_nat((n + 4 : U32)) : Nat} = (
+        %Equal.sym(Nat, U32.to_nat((n + 4 : U32)), Nat.add(nn, 4n), e4) : {Nat.add(Nat.add(Nat.mul(1n+q, 4n), r), d) == _ : Nat}
+        %hs : {Nat.add(Nat.add(Nat.mul(1n+q, 4n), r), d) == Nat.add(_, 4n) : Nat}
+        Equal.sym(Nat, Nat.add(sx, 4n), Nat.add(4n, sx), MNat.add_comm(sx, 4n)))
+      +hd42 : MNat.le(X, d) = MNat.le_trans(X, Nat.add(4n, X), d, MNat.le_add_left(X, 4n), hd4)
+      +hL2 : MNat.le(Nat.add(Nat.mul(L, 4n), 4n), String.length(O.cpy(4n, d, o))) = MNat.le_trans(Nat.add(Nat.mul(L, 4n), 4n), String.length(o), String.length(O.cpy(4n, d, o)), hL, len_cpy_le(4n, d, o))
+      +hr2 : MNat.le(Nat.add(U32.to_nat((n + 4 : U32)), X), U32.to_nat(want)) = (
+        %Equal.sym(Nat, U32.to_nat((n + 4 : U32)), Nat.add(nn, 4n), e4) : MNat.le(Nat.add(_, X), U32.to_nat(want))
+        %Equal.sym(Nat, Nat.add(Nat.add(nn, 4n), X), Nat.add(nn, Nat.add(4n, X)), MNat.add_assoc(nn, 4n, X)) : MNat.le(_, U32.to_nat(want))
+        hr)
+      +enb2 : {U32.to_nat(nb) == Nat.add(U32.to_nat((n + 4 : U32)), X) : Nat} = (
+        %Equal.sym(Nat, U32.to_nat((n + 4 : U32)), Nat.add(nn, 4n), e4) : {U32.to_nat(nb) == Nat.add(_, X) : Nat}
+        %Equal.sym(Nat, Nat.add(Nat.add(nn, 4n), X), Nat.add(nn, Nat.add(4n, X)), MNat.add_assoc(nn, 4n, X)) : {U32.to_nat(nb) == _ : Nat}
+        enb)
+      %Tree.tree_get(U32, t, s) : O.Pre(Z.Out{Z.cp.shift(1n+p, prev, _, s, nw, lo, hi), dep, nb}, O.cpy(Nat.mul(1n+p, 4n), d, o), want)
+      %Packed.set_bridge(t, nw, v) : O.Pre(Z.Out{Z.cp.shift(p, wv, Array.get(U32, _, (s + 1 : U32)), (s + 1 : U32), (nw + 1 : U32), lo, hi), dep, nb}, O.cpy(Nat.mul(1n+p, 4n), d, o), want)
+      shift_go(p, Packed.set(t, nw, v), dep, (n + 4 : U32), O.cpy(4n, d, o), want, d, r, lo, hi, wv, (s + 1 : U32), (nw + 1 : U32), nb, 1n+q, L, step_s(t, dep, n, o, want, d, r, lo, hi, prev, s, nw, q, st, w, en, hal, es, hs, hk4, hj4s, hr4), w, en2, hal2, es1, hs2, hd42, eL1, hL2, hr2, enb2)
