@@ -53,6 +53,8 @@ Since 0.7.0.6 the encoder checks each dynamic block's tables with the decoder's 
 
 0.7.0.8 writes fixed blocks through `Encode.emit`, adds guards to the dynamic-block check, and makes the match finder skip a chain candidate that is not before the current position. `python3 run.py 7` gave inflate **107.6 ms** and deflate **256.6 ms**; output stays **1,083,353 bytes** and both checksums stay **2339964736**.
 
+0.7.0.9 gives the block loop `n + 1` rounds of fuel. `python3 run.py 7` gave inflate **111.3 ms** and deflate **265.4 ms** (libz deflate moved the same 3% in that run, so this is machine noise); output stays **1,083,353 bytes** and both checksums stay **2339964736**.
+
 ### Inflate match-copy comparison
 
 All variants use Bend 2.0.40 and the unchanged 4 MiB input. The baseline is commit `4549b99`. Each variant passed `python3 zlib/bench/run.py 1 65536` and `python3 zlib/bench/run.py 7`. The seven-run baseline took **114.7 ms**; the retained word-copy variant took **111.9 ms**.

@@ -1,10 +1,15 @@
 import Base
 import ./zlib.bend as Z
 import ./LAWS.bend as Laws
+import ./roundtrip-proof.bend as RtProof
+import ../lemmas/array.bend as Tree
 # The round-trip proof layers; importing them makes this file's check cover them.
 import ./stream-proof.bend as StreamProof
 import ./es-proof.bend as EsProof
 import ./bw-proof.bend as BwProof
+
+def Laws.deflate_roundtrip(len, buf, valid, bound):
+  RtProof.law_of(len, buf, valid, bound, Tree.snapshot(U32, buf), Tree.snapshot(U32, Array.new(U32, 15n, 0)))
 
 def Laws.inflate_stored():
   {==}
