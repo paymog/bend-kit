@@ -119,6 +119,33 @@ law canonical_set:
   for fits: MNat.le(limit, Lemmas.pow2(32n))
   {Bytes.canonical(Bytes.set(Bytes.Bytes{len, buf}, i, v)) == True{} : Bool}
 
+# put (set.u16be/le, set.u32be/le) keeps a canonical buffer canonical, whatever the index, width, order and value.
+law canonical_put:
+  for +len: U32
+  for buf: Array<U32>
+  for +i: U32
+  for +n: U32
+  for +be: Bool
+  for +v: U32
+  for valid: {Bytes.canonical(Bytes.Bytes{len, buf}) == True{} : Bool}
+  for +limit: Nat
+  for bound: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit)
+  for fits: MNat.le(limit, Lemmas.pow2(32n))
+  {Bytes.canonical(Bytes.put(Bytes.Bytes{len, buf}, i, n, be, v)) == True{} : Bool}
+
+# put64 (set.u64be/le) keeps a canonical buffer canonical.
+law canonical_put64:
+  for +len: U32
+  for buf: Array<U32>
+  for +i: U32
+  for +be: Bool
+  for +v: Int.U64
+  for valid: {Bytes.canonical(Bytes.Bytes{len, buf}) == True{} : Bool}
+  for +limit: Nat
+  for bound: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit)
+  for fits: MNat.le(limit, Lemmas.pow2(32n))
+  {Bytes.canonical(Bytes.put64(Bytes.Bytes{len, buf}, i, be, v)) == True{} : Bool}
+
 # slice hands back the window String.take(String.drop(s, start), n) of a canonical buffer's bytes s.
 law slice_model:
   for +len: U32

@@ -12,6 +12,7 @@ import ./access-proof.bend as Access
 import ./reverse-proof.bend as Reverse
 import ./ops-proof.bend as Ops
 import ./buffer-proof.bend as Buffer
+import ./put-proof.bend as Put
 
 def Laws.string_roundtrip_reverse(len, buf, valid, limit, bound, fits):
   Reverse.reverse(len, buf, valid, limit, bound, fits)
@@ -21,6 +22,12 @@ def Laws.canonical_from_string(s, limit, bound, fits):
 
 def Laws.canonical_set(len, buf, i, v, valid, limit, bound, fits):
   Ops.canonical_set(len, buf, i, v, valid, limit, bound, fits)
+
+def Laws.canonical_put(len, buf, i, n, be, v, valid, limit, bound, fits):
+  Put.canonical_put(len, buf, i, n, be, v, valid, limit, bound, fits)
+
+def Laws.canonical_put64(len, buf, i, be, v, valid, limit, bound, fits):
+  Put.canonical_put64(len, buf, i, be, v, valid, limit, bound, fits)
 
 def Laws.slice_model(len, buf, start, n, valid, limit, bound, fits):
   Buffer.slice_model(len, buf, start, n, valid, limit, bound, fits)
