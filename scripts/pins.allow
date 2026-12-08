@@ -3,5 +3,5 @@
 bend-kit-bytes@0.3.3.3  # #1470 re-pins direct users after bytes 0.3.3.5 publishes.
 bend-kit-process@0.5.2.4  # #1394 re-pins planner after process 0.5.2.5 publishes.
 bend-kit-sqlite@0.1.0.1  # #1339 re-pin commands after sqlite 0.1.0.2 publishes.
-bend-kit-cbor@0.3.0.3  # #1464 re-pins crdt after cbor 0.3.0.4 publishes.
+bend-kit-cbor@0.3.0.3  # #1464 re-pins crdt after cbor 0.4.0.0 publishes.
 bend-kit-json@0.7.3.2  # #1481 re-pins json importers after json 0.7.3.3 publishes.
