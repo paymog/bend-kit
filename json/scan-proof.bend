@@ -136,7 +136,7 @@ def peek.any(+t: Tree.Tree<U32>, +i: U32) -> {Bytes.peek(Tree.reify(U32, t), i) 
   Equal.sym(Array<U32> & U32, (Tree.reify(U32, t), Packed.peek(t, i)), Bytes.peek(Tree.reify(U32, t), i), Writer.peek.pair(t, i))
 
 # Copying the run p feeds its bytes to the writer.
-def span(p: List<&2, U32>, +xs: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +i: U32, o: Json.W, +cur: Cur(List.append(&2, U32, p, xs), t, n, i)) ->
+def span(p: List<&2, U32>, +xs: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +i: U32, -o: Json.W, +cur: Cur(List.append(&2, U32, p, xs), t, n, i)) ->
   {Json.w.span.go(len(p), Bytes.peek(Tree.reify(U32, t), i), i, o) == (Tree.reify(U32, t), Writer.feed(p, o)) : Array<U32> & Json.W}:
   match p:
     case Nil{}:
@@ -147,7 +147,7 @@ def span(p: List<&2, U32>, +xs: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +i: 
       %Equal.sym(Array<U32> & U32, Bytes.peek(Tree.reify(U32, t), i), (Tree.reify(U32, t), c), peek.cur(c, whole, t, n, i, cur)) : {Json.w.span.go(1n+len(rest), _, i, o) == (Tree.reify(U32, t), Writer.feed(p, o)) : Array<U32> & Json.W}
       span(rest, xs, t, n, U32.add(i, 1), Json.w.put(o, c), cur.next(c, whole, t, n, i, cur))
 
-def feed.append(+p: List<&2, U32>, +q: List<&2, U32>, o: Json.W) -> {Writer.feed(List.append(&2, U32, p, q), o) == Writer.feed(q, Writer.feed(p, o)) : Json.W}:
+def feed.append(+p: List<&2, U32>, +q: List<&2, U32>, -o: Json.W) -> {Writer.feed(List.append(&2, U32, p, q), o) == Writer.feed(q, Writer.feed(p, o)) : Json.W}:
   match p:
     case Nil{}:
       {==}
