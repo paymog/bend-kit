@@ -8,6 +8,7 @@ import ./narrow-proof.bend as NarrowProof
 import ./radix-proof.bend as RadixProof
 import ./sign-proof.bend as SignProof
 import ./divs-proof.bend as DivSProof
+import ./muls-proof.bend as MulSProof
 
 # Compare the wrapper conversions before introducing the concrete modulus.
 def wrapped(~op: Nat -> Nat -> Nat,
