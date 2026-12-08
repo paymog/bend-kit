@@ -184,6 +184,16 @@ law canonical_from_base64:
   for fits: MNat.le(limit, Lemmas.pow2(32n))
   {canon_or_none(Bytes.from_base64(s)) == True{} : Bool}
 
+# Every canonical buffer decodes back from its base64, while the base64 length, 4 * ceil(len / 3), fits a U32.
+law base64_roundtrip:
+  for +len: U32
+  for buf: Array<U32>
+  for valid: {Bytes.canonical(Bytes.Bytes{len, buf}) == True{} : Bool}
+  for +limit: Nat
+  for bound: MNat.lt(Nat.add(Nat.mul(Nat.div(Nat.add(U32.to_nat(len), 2n), 3n), 4n), 3n), limit)
+  for fits: MNat.le(limit, Lemmas.pow2(32n))
+  {Bytes.from_base64(Bytes.to_base64(Bytes.Bytes{len, buf})) == Some{Bytes.Bytes{len, buf}} : Maybe<&1, Bytes.Bytes>}
+
 # slice hands back the window String.take(String.drop(s, start), n) of a canonical buffer's bytes s.
 law slice_model:
   for +len: U32
@@ -611,9 +621,6 @@ law from_base64_foobar:
 
 law from_base64_fooba:
   {dec(Bytes.from_base64("Zm9vYmE=")) == Some{"fooba"} : Maybe<&2, String>}
-
-law from_base64_high_octets:
-  {dec(Bytes.from_base64("+/8=")) == Some{bytes([251, 255])} : Maybe<&2, String>}
 
 law from_base64_empty:
   {dec(Bytes.from_base64("")) == Some{""} : Maybe<&2, String>}

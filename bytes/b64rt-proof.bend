@@ -1152,3 +1152,180 @@ def enc_model(+len: U32, +t: Tree.Tree<U32>, +h: Put.Canon(len, t), +p: Nat, +k3
       Equal.trans(String, x2, x3, enc(Model.take_s(ln, bt), 0n, 0, 0), Equal.cong(String, String, y => ebw(qn, bt, y), e, ts, tail_val(rn, rem, len, t, h, tt, m, et, er, hr, hl, p, hp32(p, k32, ek, hp), hlp, limit, hn, hu2)),
         Equal.trans(String, x3, x4, enc(Model.take_s(ln, bt), 0n, 0, 0), Equal.sym(String, x4, x3, enc_take(qn, rn, bt, hr, hb)),
           Equal.cong(Nat, String, k => enc(Model.take_s(k, bt), 0n, 0, 0), Nat.add(m, rn), ln, edm)))))
+
+# The group count is ceil(len / 3).
+def div_len(z: String) -> {Nat.div(Nat.add(String.length(z), 2n), 3n) == ng(z) : Nat}:
+  match z:
+    case SNil{}:
+      {==}
+    case SCon{c0, +z1}:
+      match z1:
+        case SNil{}:
+          {==}
+        case SCon{c1, +z2}:
+          match z2:
+            case SNil{}:
+              {==}
+            case SCon{c2, +z3}:
+              +y = Nat.add(String.length(z3), 2n)
+              Equal.trans(Nat, Nat.div(3n+y, 3n), 1n+Nat.div(y, 3n), 1n+ng(z3), MNat.add_div_left(y, 2n),
+                Equal.cong(Nat, Nat, x => 1n+x, Nat.div(y, 3n), ng(z3), div_len(z3)))
+
+def len_le4(z: String) -> MNat.le(String.length(z), Nat.mul(ng(z), 4n)):
+  match z:
+    case SNil{}:
+      {==}
+    case SCon{c0, +z1}:
+      match z1:
+        case SNil{}:
+          {==}
+        case SCon{c1, +z2}:
+          match z2:
+            case SNil{}:
+              {==}
+            case SCon{c2, +z3}:
+              MNat.le_trans(String.length(z3), Nat.mul(ng(z3), 4n), 1n+Nat.mul(ng(z3), 4n), len_le4(z3), MNat.le_add_left(Nat.mul(ng(z3), 4n), 1n))
+
+def pu_le(z: String) -> MNat.le(U32.to_nat(pu(z)), 2n):
+  match z:
+    case SNil{}:
+      {==}
+    case SCon{c0, +z1}:
+      match z1:
+        case SNil{}:
+          {==}
+        case SCon{c1, +z2}:
+          match z2:
+            case SNil{}:
+              {==}
+            case SCon{c2, +z3}:
+              pu_le(z3)
+
+def pu_is_le(z: String) -> {U32.is_le(pu(z), 2) == True{} : Bool}:
+  match z:
+    case SNil{}:
+      {==}
+    case SCon{c0, +z1}:
+      match z1:
+        case SNil{}:
+          {==}
+        case SCon{c1, +z2}:
+          match z2:
+            case SNil{}:
+              {==}
+            case SCon{c2, +z3}:
+              pu_is_le(z3)
+
+# n <= 4 * ceil(n / 3).
+def le4_div(n: Nat) -> MNat.le(n, Nat.mul(Nat.div(Nat.add(n, 2n), 3n), 4n)):
+  match n:
+    case 0n:
+      {==}
+    case 1n:
+      {==}
+    case 2n:
+      {==}
+    case 3n++k:
+      +y = Nat.add(k, 2n)
+      +qk = Nat.mul(Nat.div(y, 3n), 4n)
+      %Equal.sym(Nat, Nat.div(3n+y, 3n), 1n+Nat.div(y, 3n), MNat.add_div_left(y, 2n)) : MNat.le(3n+k, Nat.mul(_, 4n))
+      MNat.le_trans(k, qk, 1n+qk, le4_div(k), MNat.le_add_left(qk, 1n))
+
+# p and k32 keep 2^32 folded.
+def roundtrip.go(+len: U32, +t: Tree.Tree<U32>, +h: Put.Canon(len, t), +limit: Nat, +hn4: MNat.lt(Nat.add(Nat.mul(Nat.div(Nat.add(U32.to_nat(len), 2n), 3n), 4n), 3n), limit), +p: Nat, +k32: Nat, +ek: {k32 == 32n : Nat}, +hp: {p == Lemmas.pow2(k32) : Nat}, +hu: MNat.le(limit, Lemmas.pow2(k32))) -> {Bytes.from_base64(Bytes.to_base64(Bytes.Bytes{len, Tree.reify(U32, t)})) == Some{Bytes.Bytes{len, Tree.reify(U32, t)}} : Maybe<&1, Bytes.Bytes>}:
+  +ln = U32.to_nat(len)
+  +d = Bytes.depth(Bytes.words(len))
+  +bt = Model.bytes_of(t)
+  +hu2 = hu32(limit, k32, ek, hu)
+  +hp2 = hp32(p, k32, ek, hp)
+  +x = Model.take_s(ln, bt)
+  +gx = ng(x)
+  +s = enc(Packed.mask(x), 0n, 0, 0)
+  +hc = Model.and_right(U32.is_le(len, 4294967292), Bytes.canonical.go(d, Tree.reify(U32, t), len), h)
+  +hlp : MNat.lt(ln, p) = lt_rw2(ln, Lemmas.pow2(32n), p, Equal.sym(Nat, p, Lemmas.pow2(32n), hp2), Lemmas.u32_to_nat_lt(len))
+  +hn : MNat.lt(Nat.add(ln, 3n), limit) = MNat.lt_of_le_of_lt(Nat.add(ln, 3n), Nat.add(Nat.mul(Nat.div(Nat.add(ln, 2n), 3n), 4n), 3n), limit, MNat.add_le_add_right(ln, Nat.mul(Nat.div(Nat.add(ln, 2n), 3n), 4n), 3n, le4_div(ln)), hn4)
+  +hcap = Reverse.cap_of(len, limit, hn, hu2)
+  +hlen : MNat.le(ln, String.length(bt)) = (%Equal.sym(Nat, String.length(bt), Nat.mul(Lemmas.pow2(d), 4n), Model.len_bytes(d, t, Reverse.shape_of_canon(d, t, len, hc))) : MNat.le(ln, _); hcap)
+  +exl : {String.length(x) == ln : Nat} = Model.length_take(ln, bt, hlen)
+  +exm : {Packed.mask(x) == x : String} = Reverse.masked_prefix(ln, t)
+  +lm : {String.length(Packed.mask(x)) == ln : Nat} = Equal.trans(Nat, String.length(Packed.mask(x)), String.length(x), ln, Packed.mask_length(x), exl)
+  +ex4 : {String.length(s) == Nat.mul(gx, 4n) : Nat} = len_enc(x)
+  +ediv : {Nat.div(Nat.add(ln, 2n), 3n) == gx : Nat} = (%exl : {Nat.div(Nat.add(_, 2n), 3n) == gx : Nat}; div_len(x))
+  +h4 : MNat.lt(Nat.add(Nat.mul(gx, 4n), 3n), limit) = (%ediv : MNat.lt(Nat.add(Nat.mul(_, 4n), 3n), limit); hn4)
+  +hns : MNat.lt(Nat.add(String.length(s), 3n), limit) = (%Equal.sym(Nat, String.length(s), Nat.mul(gx, 4n), ex4) : MNat.lt(Nat.add(_, 3n), limit); h4)
+  +hsl : MNat.lt(Nat.mul(gx, 4n), Lemmas.pow2(32n)) = MNat.lt_of_le_of_lt(Nat.mul(gx, 4n), Nat.add(Nat.mul(gx, 4n), 3n), Lemmas.pow2(32n), MNat.le_add_right(Nat.mul(gx, 4n), 3n), MNat.lt_of_lt_of_le(Nat.add(Nat.mul(gx, 4n), 3n), limit, Lemmas.pow2(32n), h4, hu2))
+  +hwp : MNat.lt(String.length(s), p) = Hex.lt_rw(Nat.mul(gx, 4n), String.length(s), p, Equal.sym(Nat, String.length(s), Nat.mul(gx, 4n), ex4), lt_rw2(Nat.mul(gx, 4n), Lemmas.pow2(32n), p, Equal.sym(Nat, p, Lemmas.pow2(32n), hp2), hsl))
+  +n = Bytes.count(s, 0)
+  +pads = Bytes.b64.pads(s, 0)
+  +en4 : {U32.to_nat(n) == Nat.mul(gx, 4n) : Nat} = Equal.trans(Nat, U32.to_nat(n), String.length(s), Nat.mul(gx, 4n), Packed.canonical_length(s, limit, hns, hu2), ex4)
+  +pe : {U32.is_eq((n .&. 3 : U32), 0) == True{} : Bool} = Equal.trans(Bool, U32.is_eq((n .&. 3 : U32), 0), Nat.is_eq(U32.to_nat((n .&. 3 : U32)), U32.to_nat(0)), True{}, Lemmas.u32_is_eq_nat((n .&. 3 : U32), 0),
+    Equal.cong(Nat, Bool, y => Nat.is_eq(y, U32.to_nat(0)), U32.to_nat((n .&. 3 : U32)), 0n,
+      Equal.trans(Nat, U32.to_nat((n .&. 3 : U32)), Nat.mod(U32.to_nat(n), 4n), 0n, Field.mask_mod(n, 2, {==}),
+        Equal.trans(Nat, Nat.mod(U32.to_nat(n), 4n), Nat.mod(Nat.mul(gx, 4n), 4n), 0n, Equal.cong(Nat, Nat, y => Nat.mod(y, 4n), U32.to_nat(n), Nat.mul(gx, 4n), en4), MNat.mul_mod_left(gx, 4n)))))
+  +epu : {pads == pu(x) : U32} = pads_enc(x)
+  +pl : {U32.is_le(pads, 2) == True{} : Bool} = (%Equal.sym(U32, pads, pu(x), epu) : {U32.is_le(_, 2) == True{} : Bool}; pu_is_le(x))
+  +eok : {Bool.and(U32.is_eq((n .&. 3 : U32), 0), U32.is_le(pads, 2)) == True{} : Bool} = (%Equal.sym(Bool, U32.is_eq((n .&. 3 : U32), 0), True{}, pe) : {Bool.and(_, U32.is_le(pads, 2)) == True{} : Bool}; %Equal.sym(Bool, U32.is_le(pads, 2), True{}, pl) : {Bool.and(True{}, _) == True{} : Bool}; {==})
+  +nq = (n >> 2n : U32)
+  +enq : {U32.to_nat(nq) == gx : Nat} = Equal.trans(Nat, U32.to_nat(nq), Nat.div(U32.to_nat(n), 4n), gx, Field.shrn_nat(n, 2n),
+    Equal.trans(Nat, Nat.div(U32.to_nat(n), 4n), Nat.div(Nat.mul(gx, 4n), 4n), gx, Equal.cong(Nat, Nat, y => Nat.div(y, 4n), U32.to_nat(n), Nat.mul(gx, 4n), en4), MNat.mul_div_cancel(gx, 3n)))
+  +n3 = (nq * 3 : U32)
+  +hl3 : MNat.le(Nat.mul(gx, 3n), Nat.mul(gx, 4n)) = MNat.mul_le_mul_left(3n, 4n, gx, {==})
+  +en3 : {U32.to_nat(n3) == Nat.mul(gx, 3n) : Nat} = Equal.trans(Nat, U32.to_nat(n3), Nat.mul(U32.to_nat(nq), U32.to_nat(3)), Nat.mul(gx, 3n),
+    Lemmas.u32_mul_nat(nq, 3, Hex.lt_rw(Nat.mul(gx, 3n), Nat.mul(U32.to_nat(nq), U32.to_nat(3)), Lemmas.pow2(32n), Equal.cong(Nat, Nat, y => Nat.mul(y, 3n), gx, U32.to_nat(nq), Equal.sym(Nat, U32.to_nat(nq), gx, enq)), MNat.lt_of_le_of_lt(Nat.mul(gx, 3n), Nat.mul(gx, 4n), Lemmas.pow2(32n), hl3, hsl))),
+    Equal.cong(Nat, Nat, y => Nat.mul(y, 3n), U32.to_nat(nq), gx, enq))
+  +edat : {Nat.add(ln, U32.to_nat(pu(x))) == Nat.mul(gx, 3n) : Nat} = (%exl : {Nat.add(_, U32.to_nat(pu(x))) == Nat.mul(gx, 3n) : Nat}; len_data(x))
+  +ebod : {Nat.add(bz(x), U32.to_nat(pu(x))) == Nat.mul(gx, 4n) : Nat} = len_body(x)
+  +hle : MNat.le(U32.to_nat(pads), U32.to_nat(n3)) = (%Equal.sym(U32, pads, pu(x), epu) : MNat.le(U32.to_nat(_), U32.to_nat(n3)); %Equal.sym(Nat, U32.to_nat(n3), Nat.mul(gx, 3n), en3) : MNat.le(U32.to_nat(pu(x)), _); %edat : MNat.le(U32.to_nat(pu(x)), _); MNat.le_add_left(U32.to_nat(pu(x)), ln))
+  +len2 = (nq * 3 - pads : U32)
+  +elen : {len2 == len : U32} = Lemmas.u32_to_nat_inj(len2, len, Equal.trans(Nat, U32.to_nat(len2), Nat.sub(U32.to_nat(n3), U32.to_nat(pads)), ln, Lemmas.u32_sub_nat(n3, pads, hle),
+    (%Equal.sym(Nat, U32.to_nat(n3), Nat.mul(gx, 3n), en3) : {Nat.sub(_, U32.to_nat(pads)) == ln : Nat}; %edat : {Nat.sub(_, U32.to_nat(pads)) == ln : Nat}; %Equal.sym(U32, pads, pu(x), epu) : {Nat.sub(Nat.add(ln, U32.to_nat(pu(x))), U32.to_nat(_)) == ln : Nat}; MNat.add_sub_cancel(ln, U32.to_nat(pu(x))))))
+  +body = (n - pads : U32)
+  +hle2 : MNat.le(U32.to_nat(pads), U32.to_nat(n)) = (%Equal.sym(U32, pads, pu(x), epu) : MNat.le(U32.to_nat(_), U32.to_nat(n)); %Equal.sym(Nat, U32.to_nat(n), Nat.mul(gx, 4n), en4) : MNat.le(U32.to_nat(pu(x)), _); %ebod : MNat.le(U32.to_nat(pu(x)), _); MNat.le_add_left(U32.to_nat(pu(x)), bz(x)))
+  +ebody : {U32.to_nat(body) == bz(x) : Nat} = Equal.trans(Nat, U32.to_nat(body), Nat.sub(U32.to_nat(n), U32.to_nat(pads)), bz(x), Lemmas.u32_sub_nat(n, pads, hle2),
+    (%Equal.sym(Nat, U32.to_nat(n), Nat.mul(gx, 4n), en4) : {Nat.sub(_, U32.to_nat(pads)) == bz(x) : Nat}; %ebod : {Nat.sub(_, U32.to_nat(pads)) == bz(x) : Nat}; %Equal.sym(U32, pads, pu(x), epu) : {Nat.sub(Nat.add(bz(x), U32.to_nat(pu(x))), U32.to_nat(_)) == bz(x) : Nat}; MNat.add_sub_cancel(bz(x), U32.to_nat(pu(x)))))
+  +t0 = Packed.alloc(len)
+  +h0 = Put.alloc_canon(len, limit, hn, hu2)
+  +hk : MNat.le(Nat.add(U32.to_nat(0), String.length(s)), Nat.mul(gx, 4n)) = (%Equal.sym(Nat, String.length(s), Nat.mul(gx, 4n), ex4) : MNat.le(Nat.add(U32.to_nat(0), _), Nat.mul(gx, 4n)); MNat.le_refl(Nat.mul(gx, 4n)))
+  +hq : MNat.le(Nat.mul(gx, 3n), Nat.add(ln, 2n)) = (%edat : MNat.le(_, Nat.add(ln, 2n)); MNat.add_le_add_left(U32.to_nat(pu(x)), 2n, ln, pu_le(x)))
+  +h2 = B64.unb64_canon(s, len, t0, 0, 0, gx, h0, hk, hq, hsl, limit, hn, hu2)
+  +t2 = B64.unb64_t(s, t0, 0, 0, len)
+  +walk : {Model.bytes_of(t2) == Hex.write_s(Packed.mask(x), Model.bytes_of(t0), 0n) : String} = b64_walk(x, t0, 0, 0n, 0, len, {==}, h0, exl, p, k32, ek, hp, hwp, limit, hn, hu)
+  +okw : {B64.unb64_ok(s, 0, True{}, body) == True{} : Bool} = ok_walk(x, 0, 0n, body, {==}, ebody, p, k32, ek, hp, hwp)
+  +ba = Model.bytes_of(t0)
+  +hlw : MNat.le(Nat.add(0n, String.length(Packed.mask(x))), String.length(ba)) = (%Equal.sym(Nat, String.length(Packed.mask(x)), ln, lm) : MNat.le(_, String.length(ba)); %Equal.sym(Nat, String.length(ba), Nat.mul(Lemmas.pow2(d), 4n), Model.len_bytes(d, t0, Packed.fresh_shape(d))) : MNat.le(ln, _); hcap)
+  +tw = Hex.take_write(Packed.mask(x), ba, 0n, hlw)
+  sh2 = Reverse.shape_of_canon(d, t2, len, Model.and_right(U32.is_le(len, 4294967292), Bytes.canonical.go(d, Tree.reify(U32, t2), len), h2))
+  +bstr = Bytes.to_string(Bytes.Bytes{len, Tree.reify(U32, t)})
+  +wx = Hex.write_s(Packed.mask(x), ba, 0n)
+  +estr : {Bytes.to_string(Bytes.Bytes{len, Tree.reify(U32, t2)}) == bstr : String} = Equal.trans(String, Bytes.to_string(Bytes.Bytes{len, Tree.reify(U32, t2)}), Model.take_s(ln, Model.bytes_of(t2)), bstr,
+    Ops.str_tree(len, t2, sh2, limit, hn, hu2),
+    Equal.trans(String, Model.take_s(ln, Model.bytes_of(t2)), Model.take_s(ln, wx), bstr,
+      Equal.cong(String, String, z => Model.take_s(ln, z), Model.bytes_of(t2), wx, walk),
+      Equal.trans(String, Model.take_s(ln, wx), Model.take_s(String.length(Packed.mask(x)), wx), bstr,
+        Equal.cong(Nat, String, z => Model.take_s(z, wx), ln, String.length(Packed.mask(x)), Equal.sym(Nat, String.length(Packed.mask(x)), ln, lm)),
+        Equal.trans(String, Model.take_s(String.length(Packed.mask(x)), wx), Packed.mask(x), bstr, tw,
+          Equal.trans(String, Packed.mask(x), x, bstr, exm, Equal.sym(String, bstr, x, Ops.str_tree(len, t, Reverse.shape_of_canon(d, t, len, hc), limit, hn, hu2)))))))
+  +ext = Reverse.bytes_ext(len, Tree.reify(U32, t2), len, Tree.reify(U32, t), h2, h, limit, hn, hn, hu2, estr)
+  %Equal.sym(String, Bytes.to_base64(Bytes.Bytes{len, Tree.reify(U32, t)}), enc(x, 0n, 0, 0), enc_model(len, t, h, p, k32, ek, hp, hlp, limit, hn, hu)) : {Bytes.from_base64(_) == Some{Bytes.Bytes{len, Tree.reify(U32, t)}} : Maybe<&1, Bytes.Bytes>}
+  %exm : {Bytes.from_base64(enc(_, 0n, 0, 0)) == Some{Bytes.Bytes{len, Tree.reify(U32, t)}} : Maybe<&1, Bytes.Bytes>}
+  %Equal.sym(Bool, Bool.and(U32.is_eq((n .&. 3 : U32), 0), U32.is_le(pads, 2)), True{}, eok) : {Bytes.unb64.if(_, s, n, pads) == Some{Bytes.Bytes{len, Tree.reify(U32, t)}} : Maybe<&1, Bytes.Bytes>}
+  %Equal.sym(U32, len2, len, elen) : {Bytes.decoded(_, Bytes.unb64.go(s, Bytes.alloc(_), 0, 0, True{}, _, body)) == Some{Bytes.Bytes{len, Tree.reify(U32, t)}} : Maybe<&1, Bytes.Bytes>}
+  %Packed.fresh_bridge(d) : {Bytes.decoded(len, Bytes.unb64.go(s, _, 0, 0, True{}, len, body)) == Some{Bytes.Bytes{len, Tree.reify(U32, t)}} : Maybe<&1, Bytes.Bytes>}
+  %Equal.sym(Array<U32> & Bool, Bytes.unb64.go(s, Tree.reify(U32, t0), 0, 0, True{}, len, body), (Tree.reify(U32, t2), B64.unb64_ok(s, 0, True{}, body)), B64.unb64_bridge(s, t0, 0, 0, True{}, len, body)) : {Bytes.decoded(len, _) == Some{Bytes.Bytes{len, Tree.reify(U32, t)}} : Maybe<&1, Bytes.Bytes>}
+  %Equal.sym(Bool, B64.unb64_ok(s, 0, True{}, body), True{}, okw) : {Bytes.decoded(len, (Tree.reify(U32, t2), _)) == Some{Bytes.Bytes{len, Tree.reify(U32, t)}} : Maybe<&1, Bytes.Bytes>}
+  Equal.cong(Bytes.Bytes, Maybe<&1, Bytes.Bytes>, b => Some{b}, Bytes.Bytes{len, Tree.reify(U32, t2)}, Bytes.Bytes{len, Tree.reify(U32, t)}, ext)
+
+def roundtrip.tree(+len: U32, +t: Tree.Tree<U32>, +h: Put.Canon(len, t), +limit: Nat, +hn4: MNat.lt(Nat.add(Nat.mul(Nat.div(Nat.add(U32.to_nat(len), 2n), 3n), 4n), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {Bytes.from_base64(Bytes.to_base64(Bytes.Bytes{len, Tree.reify(U32, t)})) == Some{Bytes.Bytes{len, Tree.reify(U32, t)}} : Maybe<&1, Bytes.Bytes>}:
+  roundtrip.go(len, t, h, limit, hn4, Lemmas.pow2(32n), 32n, {==}, {==}, hu)
+
+def base64_roundtrip.snapshot(+len: U32, -a: Array<U32>, +h: {Bytes.canonical(Bytes.Bytes{len, a}) == True{} : Bool}, +limit: Nat, +hn4: MNat.lt(Nat.add(Nat.mul(Nat.div(Nat.add(U32.to_nat(len), 2n), 3n), 4n), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n)), snap: Tree.Snapshot(U32, a)) -> {Bytes.from_base64(Bytes.to_base64(Bytes.Bytes{len, a})) == Some{Bytes.Bytes{len, a}} : Maybe<&1, Bytes.Bytes>}:
+  match snap:
+    case Tuple{+t, Tuple{+et, u}}:
+      +ht : Put.Canon(len, t) = (%Equal.sym(Array<U32>, Tree.reify(U32, t), a, et) : {Bytes.canonical(Bytes.Bytes{len, _}) == True{} : Bool}; h)
+      +proof = roundtrip.tree(len, t, ht, limit, hn4, hu)
+      %et : {Bytes.from_base64(Bytes.to_base64(Bytes.Bytes{len, _})) == Some{Bytes.Bytes{len, _}} : Maybe<&1, Bytes.Bytes>}
+      proof
+
+# from_base64(to_base64(b)) == Some{b} for every canonical b whose base64 length fits a U32.
+def base64_roundtrip(+len: U32, a: Array<U32>, +h: {Bytes.canonical(Bytes.Bytes{len, a}) == True{} : Bool}, +limit: Nat, +hn4: MNat.lt(Nat.add(Nat.mul(Nat.div(Nat.add(U32.to_nat(len), 2n), 3n), 4n), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {Bytes.from_base64(Bytes.to_base64(Bytes.Bytes{len, a})) == Some{Bytes.Bytes{len, a}} : Maybe<&1, Bytes.Bytes>}:
+  base64_roundtrip.snapshot(len, a, h, limit, hn4, hu, Tree.snapshot(U32, a))

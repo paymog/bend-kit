@@ -27,6 +27,21 @@ def main() -> IO(Unit):
 
 Import `bend-kit-bytes@0.3.3.4/roundtrip-proof.bend` to reuse `raw(n)`, which proves `u32.read(u32.show(n)) == Some{n}` directly. Import `bend-kit-bytes@0.3.3.4/canonical-proof.bend` to reuse `canonical_new(n, fits)`, which proves that `new(n)` is canonical when `n <= 4294967292`. The runtime entry does not import the proof modules.
 
+### Proved laws
+
+`LAWS.bend` states these for every input, and `PROOF.bend` proves them. A buffer is canonical when `canonical(b)` holds: `len <= 4294967292`, the backing array has the expected shape, and every byte past `len` is zero. `from_string`, `new` (for `n <= 4294967292`), `u32.show`, `from_hex`, and `from_base64` return canonical buffers, and `set`, `put`, `put64`, `slice`, `append`, and `concat` keep canonical inputs canonical.
+
+| law | claim |
+|---|---|
+| `string_roundtrip`, `string_roundtrip_reverse` | `to_string(from_string(s)) == s` for octet strings; `from_string(to_string(b)) == b` for canonical `b`. |
+| `get_set_same`, `get_set_other` | A read after `set` sees the written byte at that index and the old byte everywhere else, including past `len`. |
+| `clone_copies` | `clone` returns two copies of any buffer. |
+| `slice_model`, `append_model`, `concat_model` | The result's bytes are the window, the two inputs in order, or the pieces in order. |
+| `canonical_*`, `slice_canonical`, `append_canonical`, `concat_canonical` | The operation keeps or makes canonical buffers. |
+| `hex_roundtrip`, `base64_roundtrip` | `from_hex(to_hex(b)) == Some{b}` and `from_base64(to_base64(b)) == Some{b}` for canonical `b`. |
+
+Each law with a `limit` holds while its length plus 3 stays below 2^32. That length is `len` for one buffer, the input text's length for `from_string`, `from_hex`, and `from_base64`, the sum of the lengths for `append` and `concat`, `2 * len` for the hex round trip, and `4 * ceil(len / 3)` for the base64 round trip. So the hex round trip covers `len <= 2147483646` and the base64 round trip covers `len <= 3221225469`. Past those lengths the decoder's U32 character count wraps. The decoders' rejection of malformed text is checked by fixtures only.
+
 ### Independent decimal proof check
 
 Use Bend 2.0.40, pinned by `scripts/install-bend.sh`, and Lean 4.34.0.
