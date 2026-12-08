@@ -260,3 +260,114 @@ def walk(xs: List<&2, U32>, lp: Bool, dg: Bool, gi: Nat, +st: U32, +i0: U32, +i:
             walk.step(False{}, Nat.add(steps(more, nst), f), st, i0, i, gk, Scan.len(c <> more), c, List.append(&2, U32, more, rest), t, n, g, start, stack, depth, el, pend, cx, Unit{}, go),
             walk(more, loop(nst), Json.digit(Scan.first(more)), g, nst, U32.add(i, 1), U32.add(i, 1), f, s, rest, t, n, g, start, j, limit, hu, octs, fit, cs, ej, stack, depth,
               {==}, {==}, pend.fresh(loop(nst), g, t, n, U32.add(i, 1), Scan.len(more), hg2), hg2, Scan.cur.next(c, List.append(&2, U32, more, rest), t, n, i, cx), rest_ok, end))
+
+def NumFirst(+c: U32, -a: Array<U32>, +n: U32, +i: U32, -stack: List<&1, Json.Open>) -> Type:
+  {Json.is_ws(c) == False{} : Bool} & {Json.value.b((a, c), n, i, stack) == (a, Json.BNum{i, i, 0, stack}) : Array<U32> & Json.Sb}
+
+def nf.lit(+c: U32, +lit: U32, -a: Array<U32>, +n: U32, +i: U32, -stack: List<&1, Json.Open>, +e: {c == lit : U32}, h: NumFirst(lit, a, n, i, stack)) -> NumFirst(c, a, n, i, stack):
+  %Equal.sym(U32, c, lit, e) : NumFirst(_, a, n, i, stack)
+  h
+
+def nf.dig(k: Nat, +c: U32, -a: Array<U32>, +n: U32, +i: U32, -stack: List<&1, Json.Open>, +e: {U32.to_nat(c) == Nat.add(48n, k) : Nat}, +hk: MNat.le(Nat.add(48n, k), 57n)) -> NumFirst(c, a, n, i, stack):
+  match k:
+    case 0n:
+      nf.lit(c, 48, a, n, i, stack, Lemmas.u32_to_nat_inj(c, 48, e), ({==}, {==}))
+    case 1n:
+      nf.lit(c, 49, a, n, i, stack, Lemmas.u32_to_nat_inj(c, 49, e), ({==}, {==}))
+    case 2n:
+      nf.lit(c, 50, a, n, i, stack, Lemmas.u32_to_nat_inj(c, 50, e), ({==}, {==}))
+    case 3n:
+      nf.lit(c, 51, a, n, i, stack, Lemmas.u32_to_nat_inj(c, 51, e), ({==}, {==}))
+    case 4n:
+      nf.lit(c, 52, a, n, i, stack, Lemmas.u32_to_nat_inj(c, 52, e), ({==}, {==}))
+    case 5n:
+      nf.lit(c, 53, a, n, i, stack, Lemmas.u32_to_nat_inj(c, 53, e), ({==}, {==}))
+    case 6n:
+      nf.lit(c, 54, a, n, i, stack, Lemmas.u32_to_nat_inj(c, 54, e), ({==}, {==}))
+    case 7n:
+      nf.lit(c, 55, a, n, i, stack, Lemmas.u32_to_nat_inj(c, 55, e), ({==}, {==}))
+    case 8n:
+      nf.lit(c, 56, a, n, i, stack, Lemmas.u32_to_nat_inj(c, 56, e), ({==}, {==}))
+    case 9n:
+      nf.lit(c, 57, a, n, i, stack, Lemmas.u32_to_nat_inj(c, 57, e), ({==}, {==}))
+    case 10n+p:
+      Empty.absurd(NumFirst(c, a, n, i, stack), false_true(hk))
+
+def and.left(a: Bool, +b: Bool, e: {Bool.and(a, b) == True{} : Bool}) -> {a == True{} : Bool}:
+  match a:
+    case True{}:
+      {==}
+    case False{}:
+      e
+
+def and.right(a: Bool, +b: Bool, e: {Bool.and(a, b) == True{} : Bool}) -> {b == True{} : Bool}:
+  match a:
+    case True{}:
+      e
+    case False{}:
+      Empty.absurd({b == True{} : Bool}, false_true(e))
+
+def le.of.u32(+x: U32, +y: U32, e: {U32.is_le(x, y) == True{} : Bool}) -> MNat.le(U32.to_nat(x), U32.to_nat(y)):
+  %Lemmas.u32_is_le_nat(x, y) : {_ == True{} : Bool}
+  e
+
+def nf.digit(+c: U32, -a: Array<U32>, +n: U32, +i: U32, -stack: List<&1, Json.Open>, +ed: {Json.digit(c) == True{} : Bool}) -> NumFirst(c, a, n, i, stack):
+  +x = U32.to_nat(c)
+  +lo : MNat.le(48n, x) = le.of.u32(48, c, and.left(U32.is_le(48, c), U32.is_le(c, 57), ed))
+  +hi : MNat.le(x, 57n) = le.of.u32(c, 57, and.right(U32.is_le(48, c), U32.is_le(c, 57), ed))
+  +k = Nat.sub(x, 48n)
+  +e : {x == Nat.add(48n, k) : Nat} = Equal.trans(Nat, x, Nat.add(k, 48n), Nat.add(48n, k), Equal.sym(Nat, Nat.add(k, 48n), x, MNat.sub_add_cancel(x, 48n, lo)), MNat.add_comm(k, 48n))
+  nf.dig(k, c, a, n, i, stack, e, (%e : MNat.le(_, 57n); hi))
+
+def nf.of(b45: Bool, b48: Bool, bd: Bool, +c: U32, -a: Array<U32>, +n: U32, +i: U32, -stack: List<&1, Json.Open>,
+  +e45: {U32.is_eq(c, 45) == b45 : Bool}, +e48: {U32.is_eq(c, 48) == b48 : Bool}, +ed: {Json.digit(c) == bd : Bool},
+  ok: {U32.is_eq(Bool.pick(U32, b45, 1, Bool.pick(U32, b48, 2, Bool.pick(U32, bd, 3, 99))), 99) == False{} : Bool}) -> NumFirst(c, a, n, i, stack):
+  match b45 b48 bd:
+    case True{} _ _:
+      nf.lit(c, 45, a, n, i, stack, Packed.u32_eq_true(c, 45, e45), ({==}, {==}))
+    case False{} True{} _:
+      nf.lit(c, 48, a, n, i, stack, Packed.u32_eq_true(c, 48, e48), ({==}, {==}))
+    case False{} False{} True{}:
+      nf.digit(c, a, n, i, stack, ed)
+    case False{} False{} False{}:
+      Empty.absurd(NumFirst(c, a, n, i, stack), false_true(Equal.sym(Bool, True{}, False{}, ok)))
+
+# A number's first byte goes straight to the number state.
+def nf(+c: U32, -a: Array<U32>, +n: U32, +i: U32, -stack: List<&1, Json.Open>, +ok: {U32.is_eq(Json.num.trans(0, c), 99) == False{} : Bool}) -> NumFirst(c, a, n, i, stack):
+  nf.of(U32.is_eq(c, 45), U32.is_eq(c, 48), Json.digit(c), c, a, n, i, stack, {==}, {==}, {==}, ok)
+
+def value.step(+F: Nat, +g: Nat, +t: Tree.Tree<U32>, +n: U32, +i: U32, +c: U32, +xs: List<&2, U32>, -stack: List<&1, Json.Open>, +depth: U32, -sb: Json.Sb,
+  +cur: Scan.Cur(c <> xs, t, n, i), +ws: {Json.is_ws(c) == False{} : Bool}, vb: {Json.value.b((Tree.reify(U32, t), c), n, i, stack) == (Tree.reify(U32, t), sb) : Array<U32> & Json.Sb}) ->
+  {R(1n+F, g, t, n, Json.BValue{i, stack}, depth) == R(F, g, t, n, sb, depth) : Maybe<&1, Json.Val>}:
+  %Equal.sym(Array<U32> & U32 & U32, Json.run(~Json.is_ws, g, Tree.reify(U32, t), n, i), (Tree.reify(U32, t), i, c), Scan.run.stop(~Json.is_ws, g, c <> xs, t, n, i, cur, ws)) :
+    {Json.runb(F, g, Json.level.r(depth, Json.value.r(n, stack, _)), n, False{}, n) == R(F, g, t, n, sb, depth) : Maybe<&1, Json.Val>}
+  %Equal.sym(Array<U32> & Json.Sb, Json.value.b((Tree.reify(U32, t), c), n, i, stack), (Tree.reify(U32, t), sb), vb) :
+    {Json.runb(F, g, Json.level.r(depth, _), n, False{}, n) == R(F, g, t, n, sb, depth) : Maybe<&1, Json.Val>}
+  {==}
+
+def number.at(+c: U32, +more: List<&2, U32>, +rest: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +g: Nat, +i: U32, +j: U32, +f: Nat, +limit: Nat, +hu: MNat.le(limit, Lemmas.pow2(32n)),
+  +octs: Model.octets(c <> more), +fit: MNat.lt(Nat.add(String.length(Model.byte.text(c <> more)), 3n), limit), -stack: List<&1, Json.Open>, +depth: U32,
+  +cs: Scan.Cur(List.append(&2, U32, c <> more, rest), t, n, i), +ej: {Nat.add(Scan.len(rest), U32.to_nat(j)) == U32.to_nat(n) : Nat},
+  +valid: Num.valid(c <> more, 0), +end: Num.boundary(c <> more, 0, rest), +hg: MNat.le(Scan.len(c <> more), g), first: NumFirst(c, Tree.reify(U32, t), n, i, stack)) ->
+  {R(1n+Nat.add(steps(c <> more, 0), f), g, t, n, Json.BValue{i, stack}, depth) == R(f, g, t, n, Json.BAfter{Json.Num{Model.pack(c <> more)}, j, stack}, depth) : Maybe<&1, Json.Val>}:
+  match first:
+    case Tuple{+ws, vb}:
+      +F = Nat.add(steps(c <> more, 0), f)
+      Equal.trans(Maybe<&1, Json.Val>, R(1n+F, g, t, n, Json.BValue{i, stack}, depth), R(F, g, t, n, Json.BNum{i, i, 0, stack}, depth), R(f, g, t, n, Json.BAfter{Json.Num{Model.pack(c <> more)}, j, stack}, depth),
+        value.step(F, g, t, n, i, c, List.append(&2, U32, more, rest), stack, depth, Json.BNum{i, i, 0, stack}, cs, ws, vb),
+        walk(c <> more, loop(0), Json.digit(c), g, 0, i, i, f, c <> more, rest, t, n, g, i, j, limit, hu, octs, fit, cs, ej, stack, depth,
+          {==}, {==}, pend.fresh(loop(0), g, t, n, i, Scan.len(c <> more), hg), hg, cs, valid, end))
+
+# A number at value position: one step to enter it, then its walk.
+def number(+s: List<&2, U32>, +rest: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +g: Nat, +i: U32, +j: U32, +f: Nat, +limit: Nat, +hu: MNat.le(limit, Lemmas.pow2(32n)),
+  +octs: Model.octets(s), +fit: MNat.lt(Nat.add(String.length(Model.byte.text(s)), 3n), limit), -stack: List<&1, Json.Open>, +depth: U32,
+  +cs: Scan.Cur(List.append(&2, U32, s, rest), t, n, i), +ej: {Nat.add(Scan.len(rest), U32.to_nat(j)) == U32.to_nat(n) : Nat},
+  +valid: Num.valid(s, 0), +end: Num.boundary(s, 0, rest), +hg: MNat.le(Scan.len(s), g)) ->
+  {R(1n+Nat.add(steps(s, 0), f), g, t, n, Json.BValue{i, stack}, depth) == R(f, g, t, n, Json.BAfter{Json.Num{Model.pack(s)}, j, stack}, depth) : Maybe<&1, Json.Val>}:
+  match s:
+    case Nil{}:
+      Empty.absurd({R(1n+Nat.add(steps(s, 0), f), g, t, n, Json.BValue{i, stack}, depth) == R(f, g, t, n, Json.BAfter{Json.Num{Model.pack(s)}, j, stack}, depth) : Maybe<&1, Json.Val>}, false_true(valid))
+    case +c <> +more:
+      match valid:
+        case Tuple{+ok, +rest_ok}:
+          number.at(c, more, rest, t, n, g, i, j, f, limit, hu, octs, fit, stack, depth, cs, ej, (ok, rest_ok), end, hg, nf(c, Tree.reify(U32, t), n, i, stack, ok))
