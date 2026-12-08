@@ -283,3 +283,251 @@ def leaf.t(+xs: List<&2, U32>, -stack: List<&1, Cbor.Frame>, +tail: List<&2, U32
   leaf(3, H.hai(bl), Cbor.W64{0, bl}, rest, tail, Cbor.TStr{Model.pack(xs)}, stack, tr, n, i, F, F, HP.head32(3, bl, rest, tr, n, i, {==}, cur), WL.hai.ne31(bl),
     +j => +cj => here(Cbor.run(F, Cbor.item.def(3, H.hai(bl), Cbor.W64{0, bl}, j, Tree.reify(U32, tr), n, stack), n), Cbor.TStr{Model.pack(xs)}, stack, tail, tr, n, U32.add(j, cnt(xs)), F,
       C.cur.skip(xs, tail, tr, n, j, cnt(xs), cnt.len(xs, limit, hu, fit), cj), str.eq.t(xs, stack, tail, tr, n, F, limit, hu, fit, okt, j, cj)))
+
+# Containers
+# ----------
+
+def arr.empty(-stack: List<&1, Cbor.Frame>, +tail: List<&2, U32>, +tr: Tree.Tree<U32>, +n: U32, +i: U32, +F: Nat, +cur: C.Cur(WM.emit(V.MA{Nil{}}, True{}, tail), tr, n, i)) ->
+  Ends(R(1n+F, tr, n, Cbor.SHead{i, stack}), Cbor.Arr{Nil{}}, stack, tail, tr, n, F):
+  +c0 = U32.from_nat(0n)
+  leaf(4, H.hai(c0), Cbor.W64{0, c0}, tail, tail, Cbor.Arr{Nil{}}, stack, tr, n, i, F, F, HP.head32(4, c0, tail, tr, n, i, {==}, cur), WL.hai.ne31(c0),
+    +j => +cj => here(Cbor.run(F, Cbor.item.def(4, H.hai(c0), Cbor.W64{0, c0}, j, Tree.reify(U32, tr), n, stack), n), Cbor.Arr{Nil{}}, stack, tail, tr, n, j, F, cj,
+      (%Equal.sym(Bool, U32.is_le(0, U32.sub(n, j)), True{}, WL.le0(U32.sub(n, j))) : {Cbor.run(F, (Tree.reify(U32, tr), Cbor.item.count(_, False{}, c0, j, stack)), n) == R(F, tr, n, Cbor.SDone{Cbor.Arr{Nil{}}, j, stack}) : M7}; {==})))
+
+def obj.empty(-stack: List<&1, Cbor.Frame>, +tail: List<&2, U32>, +tr: Tree.Tree<U32>, +n: U32, +i: U32, +F: Nat, +cur: C.Cur(WM.emit(V.MO{Nil{}}, True{}, tail), tr, n, i)) ->
+  Ends(R(1n+F, tr, n, Cbor.SHead{i, stack}), Cbor.Obj{Nil{}}, stack, tail, tr, n, F):
+  +c0 = U32.from_nat(0n)
+  leaf(5, H.hai(c0), Cbor.W64{0, c0}, tail, tail, Cbor.Obj{Nil{}}, stack, tr, n, i, F, F, HP.head32(5, c0, tail, tr, n, i, {==}, cur), WL.hai.ne31(c0),
+    +j => +cj => here(Cbor.run(F, Cbor.item.def(5, H.hai(c0), Cbor.W64{0, c0}, j, Tree.reify(U32, tr), n, stack), n), Cbor.Obj{Nil{}}, stack, tail, tr, n, j, F, cj,
+      (%Equal.sym(Bool, U32.is_le(0, U32.sub(n, j)), True{}, WL.le0(U32.sub(n, j))) : {Cbor.run(F, (Tree.reify(U32, tr), Cbor.item.count(_, True{}, c0, j, stack)), n) == R(F, tr, n, Cbor.SDone{Cbor.Obj{Nil{}}, j, stack}) : M7}; {==})))
+
+# A head's count of 1 + k items fits a U32, as each item has an octet after the head.
+def count.ec(+k: Nat, +B: List<&2, U32>, +tail: List<&2, U32>, +tr: Tree.Tree<U32>, +n: U32, +j: U32, +hb: MNat.le(Nat.add(1n+k, C.len(tail)), C.len(B)), +cb: C.Cur(B, tr, n, j)) ->
+  {U32.to_nat(U32.from_nat(1n+k)) == 1n+k : Nat}:
+  +hBN : MNat.le(C.len(B), U32.to_nat(n)) = MNat.le_of_add_eq(C.len(B), U32.to_nat(j), U32.to_nat(n), C.cur.len(B, tr, n, j, cb))
+  +hk : MNat.le(1n+k, C.len(B)) = MNat.le_trans(1n+k, Nat.add(1n+k, C.len(tail)), C.len(B), MNat.le_add_right(1n+k, C.len(tail)), hb)
+  Lemmas.u32_to_from_nat(1n+k, MNat.lt_of_le_of_lt(1n+k, U32.to_nat(n), Lemmas.pow2(32n), MNat.le_trans(1n+k, C.len(B), U32.to_nat(n), hk, hBN), Lemmas.u32_to_nat_lt(n)))
+
+def count.ok(+k: Nat, +B: List<&2, U32>, +tail: List<&2, U32>, +tr: Tree.Tree<U32>, +n: U32, +j: U32, +hb: MNat.le(Nat.add(1n+k, C.len(tail)), C.len(B)), +cb: C.Cur(B, tr, n, j)) ->
+  {U32.is_le(U32.from_nat(1n+k), U32.sub(n, j)) == True{} : Bool}:
+  WL.cnt.le(U32.from_nat(1n+k), 1n+k, j, n, C.len(B), count.ec(k, B, tail, tr, n, j, hb, cb), MNat.le_trans(1n+k, Nat.add(1n+k, C.len(tail)), C.len(B), MNat.le_add_right(1n+k, C.len(tail)), hb), C.cur.len(B, tr, n, j, cb))
+
+def last.arr(+c: U32, -v: Cbor.Val, -xs: List<&1, Cbor.Val>, -stack: List<&1, Cbor.Frame>, +j1: U32, +tr: Tree.Tree<U32>, +n: U32, +F: Nat, ec: {U32.to_nat(c) == 1n : Nat}) ->
+  {R(1n+F, tr, n, Cbor.SDone{v, j1, Con{Cbor.FArr{c, xs}, stack}}) == R(F, tr, n, Cbor.SDone{Cbor.Arr{List.reverse(&1, Cbor.Val, Con{v, xs})}, j1, stack}) : M7}:
+  %Equal.sym(Bool, U32.is_eq(c, 1), True{}, WL.one.of(c, ec)) : {Cbor.run(F, (Tree.reify(U32, tr), Cbor.done.arr(_, c, Con{v, xs}, j1, stack)), n) == R(F, tr, n, Cbor.SDone{Cbor.Arr{List.reverse(&1, Cbor.Val, Con{v, xs})}, j1, stack}) : M7}
+  {==}
+
+def next.arr(+c: U32, +k: Nat, -v: Cbor.Val, -xs: List<&1, Cbor.Val>, -stack: List<&1, Cbor.Frame>, +j1: U32, +tr: Tree.Tree<U32>, +n: U32, +F: Nat, ec: {U32.to_nat(c) == 2n+k : Nat}) ->
+  {R(1n+F, tr, n, Cbor.SDone{v, j1, Con{Cbor.FArr{c, xs}, stack}}) == R(F, tr, n, Cbor.SHead{j1, Con{Cbor.FArr{U32.sub(c, 1), Con{v, xs}}, stack}}) : M7}:
+  %Equal.sym(Bool, U32.is_eq(c, 1), False{}, WL.ne1.of(c, k, ec)) : {Cbor.run(F, (Tree.reify(U32, tr), Cbor.done.arr(_, c, Con{v, xs}, j1, stack)), n) == R(F, tr, n, Cbor.SHead{j1, Con{Cbor.FArr{U32.sub(c, 1), Con{v, xs}}, stack}}) : M7}
+  {==}
+
+def last.obj(+c: U32, -kv: Cbor.Val, -xv: Cbor.Val, -kvs: List<&1, Cbor.Val & Cbor.Val>, -stack: List<&1, Cbor.Frame>, +j2: U32, +tr: Tree.Tree<U32>, +n: U32, +F: Nat, ec: {U32.to_nat(c) == 1n : Nat}) ->
+  {R(1n+F, tr, n, Cbor.SDone{xv, j2, Con{Cbor.FKey{c, kvs, kv}, stack}}) == R(F, tr, n, Cbor.SDone{Cbor.Obj{List.reverse(&1, Cbor.Val & Cbor.Val, Con{(kv, xv), kvs})}, j2, stack}) : M7}:
+  %Equal.sym(Bool, U32.is_eq(c, 1), True{}, WL.one.of(c, ec)) : {Cbor.run(F, (Tree.reify(U32, tr), Cbor.done.map(_, c, Con{(kv, xv), kvs}, j2, stack)), n) == R(F, tr, n, Cbor.SDone{Cbor.Obj{List.reverse(&1, Cbor.Val & Cbor.Val, Con{(kv, xv), kvs})}, j2, stack}) : M7}
+  {==}
+
+def next.obj(+c: U32, +k: Nat, -kv: Cbor.Val, -xv: Cbor.Val, -kvs: List<&1, Cbor.Val & Cbor.Val>, -stack: List<&1, Cbor.Frame>, +j2: U32, +tr: Tree.Tree<U32>, +n: U32, +F: Nat, ec: {U32.to_nat(c) == 2n+k : Nat}) ->
+  {R(1n+F, tr, n, Cbor.SDone{xv, j2, Con{Cbor.FKey{c, kvs, kv}, stack}}) == R(F, tr, n, Cbor.SHead{j2, Con{Cbor.FMap{U32.sub(c, 1), Con{(kv, xv), kvs}}, stack}}) : M7}:
+  %Equal.sym(Bool, U32.is_eq(c, 1), False{}, WL.ne1.of(c, k, ec)) : {Cbor.run(F, (Tree.reify(U32, tr), Cbor.done.map(_, c, Con{(kv, xv), kvs}, j2, stack)), n) == R(F, tr, n, Cbor.SHead{j2, Con{Cbor.FMap{U32.sub(c, 1), Con{(kv, xv), kvs}}, stack}}) : M7}
+  {==}
+
+def items.arr.go(+ts: List<&2, V.MV>, +h: V.MV, -stack: List<&1, Cbor.Frame>, -xs: List<&1, Cbor.Val>, +c: U32, +tail: List<&2, U32>, +tr: Tree.Tree<U32>, +n: U32, +j: U32, +F: Nat,
+  +ec: {U32.to_nat(c) == 1n+List.length(&2, V.MV, ts) : Nat},
+  rh: Ends(R(steps(h, True{}, 1n+steps(V.MA{ts}, False{}, F)), tr, n, Cbor.SHead{j, Con{Cbor.FArr{c, xs}, stack}}), V.reify(h), Con{Cbor.FArr{c, xs}, stack}, WM.emit(V.MA{ts}, False{}, tail), tr, n, 1n+steps(V.MA{ts}, False{}, F)),
+  ih_t: IH(V.MA{ts}, False{}, stack, V.reify(h) <> xs, Nil{}, tail, tr, n, F)) ->
+  Ends(R(steps(V.MA{h <> ts}, False{}, F), tr, n, Cbor.SHead{j, Con{Cbor.FArr{c, xs}, stack}}), Cbor.Arr{List.reverse.go(&1, Cbor.Val, xs, V.vals(h <> ts))}, stack, tail, tr, n, F):
+  match ts rh:
+    case Nil{} Tuple{+j1, Tuple{c1, e1}}:
+      -stk = {Con{Cbor.FArr{c, xs}, stack} : List<&1, Cbor.Frame>}
+      (j1, (c1, Equal.trans(M7, R(steps(h, True{}, 1n+F), tr, n, Cbor.SHead{j, stk}), R(1n+F, tr, n, Cbor.SDone{V.reify(h), j1, stk}), R(F, tr, n, Cbor.SDone{Cbor.Arr{List.reverse(&1, Cbor.Val, Con{V.reify(h), xs})}, j1, stack}),
+        e1, last.arr(c, V.reify(h), xs, stack, j1, tr, n, F, ec))))
+    case +h2 <> +t2 Tuple{+j1, Tuple{c1, e1}}:
+      -stk = {Con{Cbor.FArr{c, xs}, stack} : List<&1, Cbor.Frame>}
+      +S2 = steps(V.MA{h2 <> t2}, False{}, F)
+      -fin = {Cbor.Arr{List.reverse.go(&1, Cbor.Val, xs, V.vals(h <> h2 <> t2))} : Cbor.Val}
+      ends.pre(R(steps(h, True{}, 1n+S2), tr, n, Cbor.SHead{j, stk}), R(1n+S2, tr, n, Cbor.SDone{V.reify(h), j1, stk}), fin, stack, tail, tr, n, F, e1,
+        ends.pre(R(1n+S2, tr, n, Cbor.SDone{V.reify(h), j1, stk}), R(S2, tr, n, Cbor.SHead{j1, Con{Cbor.FArr{U32.sub(c, 1), V.reify(h) <> xs}, stack}}), fin, stack, tail, tr, n, F,
+          next.arr(c, List.length(&2, V.MV, t2), V.reify(h), xs, stack, j1, tr, n, S2, ec),
+          ih_t(j1, U32.sub(c, 1), c1)(WL.dec.of(c, List.length(&2, V.MV, t2), ec))))
+
+def items.arr(+h: V.MV, +ts: List<&2, V.MV>, -stack: List<&1, Cbor.Frame>, -xs: List<&1, Cbor.Val>, +c: U32, +tail: List<&2, U32>, +tr: Tree.Tree<U32>, +n: U32, +j: U32, +F: Nat,
+  +ec: {U32.to_nat(c) == 1n+List.length(&2, V.MV, ts) : Nat}, +cur: C.Cur(WM.emit(V.MA{h <> ts}, False{}, tail), tr, n, j),
+  ih_h: IH(h, True{}, Con{Cbor.FArr{c, xs}, stack}, Nil{}, Nil{}, WM.emit(V.MA{ts}, False{}, tail), tr, n, 1n+steps(V.MA{ts}, False{}, F)),
+  ih_t: IH(V.MA{ts}, False{}, stack, V.reify(h) <> xs, Nil{}, tail, tr, n, F)) ->
+  Ends(R(steps(V.MA{h <> ts}, False{}, F), tr, n, Cbor.SHead{j, Con{Cbor.FArr{c, xs}, stack}}), Cbor.Arr{List.reverse.go(&1, Cbor.Val, xs, V.vals(h <> ts))}, stack, tail, tr, n, F):
+  items.arr.go(ts, h, stack, xs, c, tail, tr, n, j, F, ec, ih_h(j, 0, cur), ih_t)
+
+def items.obj.x(+ts: List<&2, V.ME>, +k: V.MV, +x: V.MV, -stack: List<&1, Cbor.Frame>, -kvs: List<&1, Cbor.Val & Cbor.Val>, +c: U32, +tail: List<&2, U32>, +tr: Tree.Tree<U32>, +n: U32, +j1: U32, +F: Nat,
+  +ec: {U32.to_nat(c) == 1n+List.length(&2, V.ME, ts) : Nat},
+  rx: Ends(R(steps(x, True{}, 1n+steps(V.MO{ts}, False{}, F)), tr, n, Cbor.SHead{j1, Con{Cbor.FKey{c, kvs, V.reify(k)}, stack}}), V.reify(x), Con{Cbor.FKey{c, kvs, V.reify(k)}, stack}, WM.emit(V.MO{ts}, False{}, tail), tr, n, 1n+steps(V.MO{ts}, False{}, F)),
+  ih_t: IH(V.MO{ts}, False{}, stack, Nil{}, (V.reify(k), V.reify(x)) <> kvs, tail, tr, n, F)) ->
+  Ends(R(steps(x, True{}, 1n+steps(V.MO{ts}, False{}, F)), tr, n, Cbor.SHead{j1, Con{Cbor.FKey{c, kvs, V.reify(k)}, stack}}), Cbor.Obj{List.reverse.go(&1, Cbor.Val & Cbor.Val, kvs, V.pairs(V.ME{k, x} <> ts))}, stack, tail, tr, n, F):
+  match ts rx:
+    case Nil{} Tuple{+j2, Tuple{c2, e2}}:
+      -stk = {Con{Cbor.FKey{c, kvs, V.reify(k)}, stack} : List<&1, Cbor.Frame>}
+      (j2, (c2, Equal.trans(M7, R(steps(x, True{}, 1n+F), tr, n, Cbor.SHead{j1, stk}), R(1n+F, tr, n, Cbor.SDone{V.reify(x), j2, stk}), R(F, tr, n, Cbor.SDone{Cbor.Obj{List.reverse(&1, Cbor.Val & Cbor.Val, Con{(V.reify(k), V.reify(x)), kvs})}, j2, stack}),
+        e2, last.obj(c, V.reify(k), V.reify(x), kvs, stack, j2, tr, n, F, ec))))
+    case +e <> +t2 Tuple{+j2, Tuple{c2, e2}}:
+      -stk = {Con{Cbor.FKey{c, kvs, V.reify(k)}, stack} : List<&1, Cbor.Frame>}
+      +S2 = steps(V.MO{e <> t2}, False{}, F)
+      -fin = {Cbor.Obj{List.reverse.go(&1, Cbor.Val & Cbor.Val, kvs, V.pairs(V.ME{k, x} <> e <> t2))} : Cbor.Val}
+      ends.pre(R(steps(x, True{}, 1n+S2), tr, n, Cbor.SHead{j1, stk}), R(1n+S2, tr, n, Cbor.SDone{V.reify(x), j2, stk}), fin, stack, tail, tr, n, F, e2,
+        ends.pre(R(1n+S2, tr, n, Cbor.SDone{V.reify(x), j2, stk}), R(S2, tr, n, Cbor.SHead{j2, Con{Cbor.FMap{U32.sub(c, 1), (V.reify(k), V.reify(x)) <> kvs}, stack}}), fin, stack, tail, tr, n, F,
+          next.obj(c, List.length(&2, V.ME, t2), V.reify(k), V.reify(x), kvs, stack, j2, tr, n, S2, ec),
+          ih_t(j2, U32.sub(c, 1), c2)(WL.dec.of(c, List.length(&2, V.ME, t2), ec))))
+
+def items.obj.k(+k: V.MV, +x: V.MV, +ts: List<&2, V.ME>, -stack: List<&1, Cbor.Frame>, -kvs: List<&1, Cbor.Val & Cbor.Val>, +c: U32, +tail: List<&2, U32>, +tr: Tree.Tree<U32>, +n: U32, +j: U32, +F: Nat,
+  +ec: {U32.to_nat(c) == 1n+List.length(&2, V.ME, ts) : Nat},
+  rk: Ends(R(steps(k, True{}, 1n+steps(x, True{}, 1n+steps(V.MO{ts}, False{}, F))), tr, n, Cbor.SHead{j, Con{Cbor.FMap{c, kvs}, stack}}), V.reify(k), Con{Cbor.FMap{c, kvs}, stack}, WM.emit(x, True{}, WM.emit(V.MO{ts}, False{}, tail)), tr, n, 1n+steps(x, True{}, 1n+steps(V.MO{ts}, False{}, F))),
+  ih_x: IH(x, True{}, Con{Cbor.FKey{c, kvs, V.reify(k)}, stack}, Nil{}, Nil{}, WM.emit(V.MO{ts}, False{}, tail), tr, n, 1n+steps(V.MO{ts}, False{}, F)),
+  ih_t: IH(V.MO{ts}, False{}, stack, Nil{}, (V.reify(k), V.reify(x)) <> kvs, tail, tr, n, F)) ->
+  Ends(R(steps(V.MO{V.ME{k, x} <> ts}, False{}, F), tr, n, Cbor.SHead{j, Con{Cbor.FMap{c, kvs}, stack}}), Cbor.Obj{List.reverse.go(&1, Cbor.Val & Cbor.Val, kvs, V.pairs(V.ME{k, x} <> ts))}, stack, tail, tr, n, F):
+  match rk:
+    case Tuple{+j1, Tuple{c1, e1}}:
+      +Sx = steps(x, True{}, 1n+steps(V.MO{ts}, False{}, F))
+      ends.pre(R(steps(k, True{}, 1n+Sx), tr, n, Cbor.SHead{j, Con{Cbor.FMap{c, kvs}, stack}}), R(1n+Sx, tr, n, Cbor.SDone{V.reify(k), j1, Con{Cbor.FMap{c, kvs}, stack}}), Cbor.Obj{List.reverse.go(&1, Cbor.Val & Cbor.Val, kvs, V.pairs(V.ME{k, x} <> ts))}, stack, tail, tr, n, F, e1,
+        items.obj.x(ts, k, x, stack, kvs, c, tail, tr, n, j1, F, ec, ih_x(j1, 0, c1), ih_t))
+
+def items.obj(+k: V.MV, +x: V.MV, +ts: List<&2, V.ME>, -stack: List<&1, Cbor.Frame>, -kvs: List<&1, Cbor.Val & Cbor.Val>, +c: U32, +tail: List<&2, U32>, +tr: Tree.Tree<U32>, +n: U32, +j: U32, +F: Nat,
+  +ec: {U32.to_nat(c) == 1n+List.length(&2, V.ME, ts) : Nat}, +cur: C.Cur(WM.emit(V.MO{V.ME{k, x} <> ts}, False{}, tail), tr, n, j),
+  ih_k: IH(k, True{}, Con{Cbor.FMap{c, kvs}, stack}, Nil{}, Nil{}, WM.emit(x, True{}, WM.emit(V.MO{ts}, False{}, tail)), tr, n, 1n+steps(x, True{}, 1n+steps(V.MO{ts}, False{}, F))),
+  ih_x: IH(x, True{}, Con{Cbor.FKey{c, kvs, V.reify(k)}, stack}, Nil{}, Nil{}, WM.emit(V.MO{ts}, False{}, tail), tr, n, 1n+steps(V.MO{ts}, False{}, F)),
+  ih_t: IH(V.MO{ts}, False{}, stack, Nil{}, (V.reify(k), V.reify(x)) <> kvs, tail, tr, n, F)) ->
+  Ends(R(steps(V.MO{V.ME{k, x} <> ts}, False{}, F), tr, n, Cbor.SHead{j, Con{Cbor.FMap{c, kvs}, stack}}), Cbor.Obj{List.reverse.go(&1, Cbor.Val & Cbor.Val, kvs, V.pairs(V.ME{k, x} <> ts))}, stack, tail, tr, n, F):
+  items.obj.k(k, x, ts, stack, kvs, c, tail, tr, n, j, F, ec, ih_k(j, 0, cur), ih_x, ih_t)
+
+def arr.open(+h: V.MV, +ts: List<&2, V.MV>, -stack: List<&1, Cbor.Frame>, +tail: List<&2, U32>, +tr: Tree.Tree<U32>, +n: U32, +F: Nat, +j: U32,
+  +cb: C.Cur(WM.emit(h, True{}, WM.emit(V.MA{ts}, False{}, tail)), tr, n, j),
+  ih_h: IH(h, True{}, Con{Cbor.FArr{U32.from_nat(1n+EM.mlen(V.MA{ts})), Nil{}}, stack}, Nil{}, Nil{}, WM.emit(V.MA{ts}, False{}, tail), tr, n, 1n+steps(V.MA{ts}, False{}, F)),
+  ih_t: IH(V.MA{ts}, False{}, stack, V.reify(h) <> Nil{}, Nil{}, tail, tr, n, F)) ->
+  Ends(Cbor.run(steps(V.MA{h <> ts}, False{}, F), Cbor.item.def(4, H.hai(U32.from_nat(1n+EM.mlen(V.MA{ts}))), Cbor.W64{0, U32.from_nat(1n+EM.mlen(V.MA{ts}))}, j, Tree.reify(U32, tr), n, stack), n), Cbor.Arr{V.vals(h <> ts)}, stack, tail, tr, n, F):
+  +k = EM.mlen(V.MA{ts})
+  +c = U32.from_nat(1n+k)
+  +B = WM.emit(h, True{}, WM.emit(V.MA{ts}, False{}, tail))
+  +S = steps(V.MA{h <> ts}, False{}, F)
+  +hb : MNat.le(Nat.add(1n+k, C.len(tail)), C.len(B)) = WL.emit.len(V.MA{h <> ts}, False{}, tail)
+  +ec = count.ec(k, B, tail, tr, n, j, hb, cb)
+  -RHS = R(S, tr, n, Cbor.SHead{j, Con{Cbor.FArr{c, Nil{}}, stack}})
+  ends.pre(Cbor.run(S, Cbor.item.def(4, H.hai(c), Cbor.W64{0, c}, j, Tree.reify(U32, tr), n, stack), n), RHS, Cbor.Arr{V.vals(h <> ts)}, stack, tail, tr, n, F, (
+    %Equal.sym(Bool, U32.is_le(c, U32.sub(n, j)), True{}, count.ok(k, B, tail, tr, n, j, hb, cb)) : {Cbor.run(S, (Tree.reify(U32, tr), Cbor.item.count(_, False{}, c, j, stack)), n) == RHS : M7}
+    %Equal.sym(Bool, U32.is_eq(c, 0), False{}, WL.nz.of(c, k, ec)) : {Cbor.run(S, (Tree.reify(U32, tr), Cbor.item.open(_, False{}, c, j, stack)), n) == RHS : M7}
+    {==}),
+    items.arr(h, ts, stack, Nil{}, c, tail, tr, n, j, F, ec, cb, ih_h, ih_t))
+
+def arr.whole(+h: V.MV, +ts: List<&2, V.MV>, -stack: List<&1, Cbor.Frame>, +tail: List<&2, U32>, +tr: Tree.Tree<U32>, +n: U32, +i: U32, +F: Nat,
+  +cur: C.Cur(WM.emit(V.MA{h <> ts}, True{}, tail), tr, n, i),
+  ih_h: IH(h, True{}, Con{Cbor.FArr{U32.from_nat(1n+EM.mlen(V.MA{ts})), Nil{}}, stack}, Nil{}, Nil{}, WM.emit(V.MA{ts}, False{}, tail), tr, n, 1n+steps(V.MA{ts}, False{}, F)),
+  ih_t: IH(V.MA{ts}, False{}, stack, V.reify(h) <> Nil{}, Nil{}, tail, tr, n, F)) ->
+  Ends(R(steps(V.MA{h <> ts}, True{}, F), tr, n, Cbor.SHead{i, stack}), V.reify(V.MA{h <> ts}), stack, tail, tr, n, F):
+  +c = U32.from_nat(1n+EM.mlen(V.MA{ts}))
+  +B = WM.emit(h, True{}, WM.emit(V.MA{ts}, False{}, tail))
+  +S = steps(V.MA{h <> ts}, False{}, F)
+  ends.val(R(1n+S, tr, n, Cbor.SHead{i, stack}), Cbor.Arr{V.vals(h <> ts)}, V.reify(V.MA{h <> ts}), stack, tail, tr, n, F, Equal.sym(Cbor.Val, V.reify(V.MA{h <> ts}), Cbor.Arr{V.vals(h <> ts)}, V.reify.arr(h <> ts)),
+    leaf(4, H.hai(c), Cbor.W64{0, c}, B, tail, Cbor.Arr{V.vals(h <> ts)}, stack, tr, n, i, S, F, HP.head32(4, c, B, tr, n, i, {==}, cur), WL.hai.ne31(c),
+      +j => +cb => arr.open(h, ts, stack, tail, tr, n, F, j, cb, ih_h, ih_t)))
+
+def obj.open(+k: V.MV, +x: V.MV, +ts: List<&2, V.ME>, -stack: List<&1, Cbor.Frame>, +tail: List<&2, U32>, +tr: Tree.Tree<U32>, +n: U32, +F: Nat, +j: U32,
+  +cb: C.Cur(WM.emit(k, True{}, WM.emit(x, True{}, WM.emit(V.MO{ts}, False{}, tail))), tr, n, j),
+  ih_k: IH(k, True{}, Con{Cbor.FMap{U32.from_nat(1n+EM.mlen(V.MO{ts})), Nil{}}, stack}, Nil{}, Nil{}, WM.emit(x, True{}, WM.emit(V.MO{ts}, False{}, tail)), tr, n, 1n+steps(x, True{}, 1n+steps(V.MO{ts}, False{}, F))),
+  ih_x: IH(x, True{}, Con{Cbor.FKey{U32.from_nat(1n+EM.mlen(V.MO{ts})), Nil{}, V.reify(k)}, stack}, Nil{}, Nil{}, WM.emit(V.MO{ts}, False{}, tail), tr, n, 1n+steps(V.MO{ts}, False{}, F)),
+  ih_t: IH(V.MO{ts}, False{}, stack, Nil{}, (V.reify(k), V.reify(x)) <> Nil{}, tail, tr, n, F)) ->
+  Ends(Cbor.run(steps(V.MO{V.ME{k, x} <> ts}, False{}, F), Cbor.item.def(5, H.hai(U32.from_nat(1n+EM.mlen(V.MO{ts}))), Cbor.W64{0, U32.from_nat(1n+EM.mlen(V.MO{ts}))}, j, Tree.reify(U32, tr), n, stack), n), Cbor.Obj{V.pairs(V.ME{k, x} <> ts)}, stack, tail, tr, n, F):
+  +q = EM.mlen(V.MO{ts})
+  +c = U32.from_nat(1n+q)
+  +B = WM.emit(k, True{}, WM.emit(x, True{}, WM.emit(V.MO{ts}, False{}, tail)))
+  +S = steps(V.MO{V.ME{k, x} <> ts}, False{}, F)
+  +hb : MNat.le(Nat.add(1n+q, C.len(tail)), C.len(B)) = WL.emit.len(V.MO{V.ME{k, x} <> ts}, False{}, tail)
+  +ec = count.ec(q, B, tail, tr, n, j, hb, cb)
+  -RHS = R(S, tr, n, Cbor.SHead{j, Con{Cbor.FMap{c, Nil{}}, stack}})
+  ends.pre(Cbor.run(S, Cbor.item.def(5, H.hai(c), Cbor.W64{0, c}, j, Tree.reify(U32, tr), n, stack), n), RHS, Cbor.Obj{V.pairs(V.ME{k, x} <> ts)}, stack, tail, tr, n, F, (
+    %Equal.sym(Bool, U32.is_le(c, U32.sub(n, j)), True{}, count.ok(q, B, tail, tr, n, j, hb, cb)) : {Cbor.run(S, (Tree.reify(U32, tr), Cbor.item.count(_, True{}, c, j, stack)), n) == RHS : M7}
+    %Equal.sym(Bool, U32.is_eq(c, 0), False{}, WL.nz.of(c, q, ec)) : {Cbor.run(S, (Tree.reify(U32, tr), Cbor.item.open(_, True{}, c, j, stack)), n) == RHS : M7}
+    {==}),
+    items.obj(k, x, ts, stack, Nil{}, c, tail, tr, n, j, F, ec, cb, ih_k, ih_x, ih_t))
+
+def obj.whole(+k: V.MV, +x: V.MV, +ts: List<&2, V.ME>, -stack: List<&1, Cbor.Frame>, +tail: List<&2, U32>, +tr: Tree.Tree<U32>, +n: U32, +i: U32, +F: Nat,
+  +cur: C.Cur(WM.emit(V.MO{V.ME{k, x} <> ts}, True{}, tail), tr, n, i),
+  ih_k: IH(k, True{}, Con{Cbor.FMap{U32.from_nat(1n+EM.mlen(V.MO{ts})), Nil{}}, stack}, Nil{}, Nil{}, WM.emit(x, True{}, WM.emit(V.MO{ts}, False{}, tail)), tr, n, 1n+steps(x, True{}, 1n+steps(V.MO{ts}, False{}, F))),
+  ih_x: IH(x, True{}, Con{Cbor.FKey{U32.from_nat(1n+EM.mlen(V.MO{ts})), Nil{}, V.reify(k)}, stack}, Nil{}, Nil{}, WM.emit(V.MO{ts}, False{}, tail), tr, n, 1n+steps(V.MO{ts}, False{}, F)),
+  ih_t: IH(V.MO{ts}, False{}, stack, Nil{}, (V.reify(k), V.reify(x)) <> Nil{}, tail, tr, n, F)) ->
+  Ends(R(steps(V.MO{V.ME{k, x} <> ts}, True{}, F), tr, n, Cbor.SHead{i, stack}), V.reify(V.MO{V.ME{k, x} <> ts}), stack, tail, tr, n, F):
+  +c = U32.from_nat(1n+EM.mlen(V.MO{ts}))
+  +B = WM.emit(k, True{}, WM.emit(x, True{}, WM.emit(V.MO{ts}, False{}, tail)))
+  +S = steps(V.MO{V.ME{k, x} <> ts}, False{}, F)
+  ends.val(R(1n+S, tr, n, Cbor.SHead{i, stack}), Cbor.Obj{V.pairs(V.ME{k, x} <> ts)}, V.reify(V.MO{V.ME{k, x} <> ts}), stack, tail, tr, n, F, Equal.sym(Cbor.Val, V.reify(V.MO{V.ME{k, x} <> ts}), Cbor.Obj{V.pairs(V.ME{k, x} <> ts)}, V.reify.obj(V.ME{k, x} <> ts)),
+    leaf(5, H.hai(c), Cbor.W64{0, c}, B, tail, Cbor.Obj{V.pairs(V.ME{k, x} <> ts)}, stack, tr, n, i, S, F, HP.head32(5, c, B, tr, n, i, {==}, cur), WL.hai.ne31(c),
+      +j => +cb => obj.open(k, x, ts, stack, tail, tr, n, F, j, cb, ih_k, ih_x, ih_t)))
+
+# The walk
+# --------
+
+# Every valid value decodes from its emitted octets, whole or as a container's remaining items.
+def walk(+m: V.MV, hd: Bool, -stack: List<&1, Cbor.Frame>, -xs: List<&1, Cbor.Val>, -kvs: List<&1, Cbor.Val & Cbor.Val>, +c: U32, +tail: List<&2, U32>, +tr: Tree.Tree<U32>, +n: U32, +i: U32, +F: Nat,
+  +limit: Nat, +hu: MNat.le(limit, Lemmas.pow2(32n)), ok: V.ok(m), sm: EM.small(m, limit), +cur: C.Cur(WM.emit(m, hd, tail), tr, n, i)) -> Goal(hd, m, stack, xs, kvs, c, tail, tr, n, i, F):
+  match m hd:
+    case V.MU{+v} True{}:
+      leaf.u(0, v, stack, tail, tr, n, i, F, {==}, cur, Cbor.UInt{v}, +j => {==})
+    case V.MU{v} False{}:
+      Unit{}
+    case V.MN{+v} True{}:
+      leaf.u(1, v, stack, tail, tr, n, i, F, {==}, cur, Cbor.NInt{v}, +j => {==})
+    case V.MN{v} False{}:
+      Unit{}
+    case V.MB{+p} True{}:
+      leaf.b(p, stack, tail, tr, n, i, F, limit, hu, sm, cur)
+    case V.MB{p} False{}:
+      Unit{}
+    case V.MT{+p} True{}:
+      match ok:
+        case Tuple{octs, okt}:
+          leaf.t(p, stack, tail, tr, n, i, F, limit, hu, sm, okt, cur)
+    case V.MT{p} False{}:
+      Unit{}
+    case V.MS{+s} True{}:
+      leaf.s(s, stack, tail, tr, n, i, F, ok, cur)
+    case V.MS{s} False{}:
+      Unit{}
+    case V.MF{+f} True{}:
+      leaf.f(f, stack, tail, tr, n, i, F, ok, cur)
+    case V.MF{f} False{}:
+      Unit{}
+    case V.MG{+num, +x} True{}:
+      tag.whole(num, x, stack, tail, tr, n, i, F, cur, +j2 => +c2 => +cur2 => walk(x, True{}, Con{Cbor.FTag{num}, stack}, Nil{}, Nil{}, c2, tail, tr, n, j2, 1n+F, limit, hu, ok, sm, cur2))
+    case V.MG{num, x} False{}:
+      Unit{}
+    case V.MA{Nil{}} True{}:
+      arr.empty(stack, tail, tr, n, i, F, cur)
+    case V.MA{Nil{}} False{}:
+      Unit{}
+    case V.MA{+h <> +ts} True{}:
+      match ok sm:
+        case Tuple{okh, okt} Tuple{smh, smt}:
+          arr.whole(h, ts, stack, tail, tr, n, i, F, cur,
+            +j2 => +c2 => +cur2 => walk(h, True{}, Con{Cbor.FArr{U32.from_nat(1n+EM.mlen(V.MA{ts})), Nil{}}, stack}, Nil{}, Nil{}, c2, WM.emit(V.MA{ts}, False{}, tail), tr, n, j2, 1n+steps(V.MA{ts}, False{}, F), limit, hu, okh, smh, cur2),
+            +j2 => +c2 => +cur2 => walk(V.MA{ts}, False{}, stack, V.reify(h) <> Nil{}, Nil{}, c2, tail, tr, n, j2, F, limit, hu, okt, smt, cur2))
+    case V.MA{+h <> +ts} False{}:
+      match ok sm:
+        case Tuple{okh, okt} Tuple{smh, smt}:
+          +ec => items.arr(h, ts, stack, xs, c, tail, tr, n, i, F, ec, cur,
+            +j2 => +c2 => +cur2 => walk(h, True{}, Con{Cbor.FArr{c, xs}, stack}, Nil{}, Nil{}, c2, WM.emit(V.MA{ts}, False{}, tail), tr, n, j2, 1n+steps(V.MA{ts}, False{}, F), limit, hu, okh, smh, cur2),
+            +j2 => +c2 => +cur2 => walk(V.MA{ts}, False{}, stack, V.reify(h) <> xs, Nil{}, c2, tail, tr, n, j2, F, limit, hu, okt, smt, cur2))
+    case V.MO{Nil{}} True{}:
+      obj.empty(stack, tail, tr, n, i, F, cur)
+    case V.MO{Nil{}} False{}:
+      Unit{}
+    case V.MO{V.ME{+k, +x} <> +ts} True{}:
+      match ok sm:
+        case Tuple{okk, Tuple{okx, okt}} Tuple{smk, Tuple{smx, smt}}:
+          +c0 = U32.from_nat(1n+EM.mlen(V.MO{ts}))
+          obj.whole(k, x, ts, stack, tail, tr, n, i, F, cur,
+            +j2 => +c2 => +cur2 => walk(k, True{}, Con{Cbor.FMap{c0, Nil{}}, stack}, Nil{}, Nil{}, c2, WM.emit(x, True{}, WM.emit(V.MO{ts}, False{}, tail)), tr, n, j2, 1n+steps(x, True{}, 1n+steps(V.MO{ts}, False{}, F)), limit, hu, okk, smk, cur2),
+            +j2 => +c2 => +cur2 => walk(x, True{}, Con{Cbor.FKey{c0, Nil{}, V.reify(k)}, stack}, Nil{}, Nil{}, c2, WM.emit(V.MO{ts}, False{}, tail), tr, n, j2, 1n+steps(V.MO{ts}, False{}, F), limit, hu, okx, smx, cur2),
+            +j2 => +c2 => +cur2 => walk(V.MO{ts}, False{}, stack, Nil{}, (V.reify(k), V.reify(x)) <> Nil{}, c2, tail, tr, n, j2, F, limit, hu, okt, smt, cur2))
+    case V.MO{V.ME{+k, +x} <> +ts} False{}:
+      match ok sm:
+        case Tuple{okk, Tuple{okx, okt}} Tuple{smk, Tuple{smx, smt}}:
+          +ec => items.obj(k, x, ts, stack, kvs, c, tail, tr, n, i, F, ec, cur,
+            +j2 => +c2 => +cur2 => walk(k, True{}, Con{Cbor.FMap{c, kvs}, stack}, Nil{}, Nil{}, c2, WM.emit(x, True{}, WM.emit(V.MO{ts}, False{}, tail)), tr, n, j2, 1n+steps(x, True{}, 1n+steps(V.MO{ts}, False{}, F)), limit, hu, okk, smk, cur2),
+            +j2 => +c2 => +cur2 => walk(x, True{}, Con{Cbor.FKey{c, kvs, V.reify(k)}, stack}, Nil{}, Nil{}, c2, WM.emit(V.MO{ts}, False{}, tail), tr, n, j2, 1n+steps(V.MO{ts}, False{}, F), limit, hu, okx, smx, cur2),
+            +j2 => +c2 => +cur2 => walk(V.MO{ts}, False{}, stack, Nil{}, (V.reify(k), V.reify(x)) <> kvs, c2, tail, tr, n, j2, F, limit, hu, okt, smt, cur2))
