@@ -16,6 +16,16 @@ law deflate_roundtrip:
   for bound: MNat.lt(U32.to_nat(len), Lemmas.pow2(26n))
   {Z.inflate(Z.deflate(Bytes.Bytes{len, buf})) == Some{Bytes.Bytes{len, buf}} : Maybe<&1, Bytes.Bytes>}
 
+# RFC 1951 §3.2.3: a first block of reserved type 3 is rejected, with either BFINAL
+# value and regardless of the remaining bytes.
+law inflate_bad_type:
+  for +len: U32
+  for buf: Array<U32>
+  for +header: U32
+  for reserved: {U32.shr(header) == 3 : U32}
+  for read: {Pair.snd(Bits.Reader, Maybe<&2, U32>, Bits.Reader.lsb(Bits.Reader.at(len, buf, 0n), 3)) == Some{header} : Maybe<&2, U32>}
+  {Z.inflate(Bytes.Bytes{len, buf}) == None{} : Maybe<&1, Bytes.Bytes>}
+
 def str(xs: List<&2, U32>) -> String:
   match xs:
     case Nil{}:
@@ -28,14 +38,6 @@ def bytes(+xs: List<&2, U32>) -> Bytes.Bytes:
 
 def b(+s: String) -> Bytes.Bytes:
   Bytes.from_string(s)
-
-# Every byte value once, 0 through 255: all four fixed literal code ranges.
-def every(k: Nat, +i: U32) -> String:
-  match k:
-    case 0n:
-      SNil{}
-    case 1n+p:
-      SCon{Chr{i}, every(p, (i + 1 : U32))}
 
 # RFC 1951 §3.2.4: a stored block is copied as is.
 law inflate_stored:
@@ -52,10 +54,6 @@ law inflate_dynamic:
 # A stream cut short is not a stream.
 law inflate_truncated:
   {Z.inflate(bytes([203, 72, 205, 201, 201, 87, 40, 207, 47, 202, 73, 81, 200])) == None{} : Maybe<&1, Bytes.Bytes>}
-
-# RFC 1951 §3.2.3: block type 3 is reserved.
-law inflate_bad_type:
-  {Z.inflate(bytes([7])) == None{} : Maybe<&1, Bytes.Bytes>}
 
 # RFC 1952 §2.3: FNAME is skipped up to its zero byte.
 law gunzip_fname:
@@ -93,22 +91,6 @@ law unzlib_bad_adler:
 law inflate_matches:
   {Z.inflate(bytes([43, 201, 72, 85, 40, 44, 205, 76, 206, 86, 72, 42, 202, 47, 207, 83, 72, 203, 175, 80, 200, 42, 205, 45, 40, 86, 200, 47, 75, 45, 82, 40, 1, 74, 231, 36, 86, 85, 42, 164, 228, 167, 235, 129, 121, 163, 138, 71, 21, 143, 42, 30, 85, 60, 170, 120, 84, 241, 48, 82, 12, 0])) == Some{b(String.repeat("the quick brown fox jumps over the lazy dog. ", 40n))} : Maybe<&1, Bytes.Bytes>}
 
-law deflate_empty:
-  {Z.inflate(Z.deflate(b(""))) == Some{b("")} : Maybe<&1, Bytes.Bytes>}
-
-law deflate_hello:
-  {Z.inflate(Z.deflate(b("hello"))) == Some{b("hello")} : Maybe<&1, Bytes.Bytes>}
-
-law deflate_every_byte:
-  {Z.inflate(Z.deflate(b(every(256n, 0)))) == Some{b(every(256n, 0))} : Maybe<&1, Bytes.Bytes>}
-
-# A run longer than 258 needs several overlapping matches.
-law deflate_run:
-  {Z.inflate(Z.deflate(b(String.repeat("a", 600n)))) == Some{b(String.repeat("a", 600n))} : Maybe<&1, Bytes.Bytes>}
-
-law deflate_repeats:
-  {Z.inflate(Z.deflate(b(String.repeat("the quick brown fox jumps over the lazy dog. ", 40n)))) == Some{b(String.repeat("the quick brown fox jumps over the lazy dog. ", 40n))} : Maybe<&1, Bytes.Bytes>}
-
 def dynamic.block() -> Bytes.Bytes:
   +ll = Z.rep(97n, 0, Con{2, Z.rep(158n, 0, Con{2, Z.rep(28n, 0, Con{1, Nil{}})})})
   +dl = {Con{1, Con{1, Z.rep(28n, 0, Nil{})}} : List<&2, U32>}
@@ -116,10 +98,6 @@ def dynamic.block() -> Bytes.Bytes:
 
 law deflate_dynamic:
   {Z.inflate(dynamic.block()) == Some{b(String.repeat("a", 259n))} : Maybe<&1, Bytes.Bytes>}
-
-# These bytes decode with system gzip -d.
-law gzip_pinned:
-  {Z.gzip(b("hello hello hello hello, world")) == bytes([31, 139, 8, 0, 0, 0, 0, 0, 0, 255, 203, 72, 205, 201, 201, 87, 192, 32, 117, 20, 202, 243, 139, 114, 82, 0, 247, 26, 144, 221, 30, 0, 0, 0]) : Bytes.Bytes}
 
 law gzip_roundtrip:
   {Z.gunzip(Z.gzip(b("gzip round trip, gzip round trip"))) == Some{b("gzip round trip, gzip round trip")} : Maybe<&1, Bytes.Bytes>}

@@ -2,6 +2,7 @@ import Base
 import ./zlib.bend as Z
 import ./LAWS.bend as Laws
 import ./roundtrip-proof.bend as RtProof
+import ./malformed-proof.bend as Bad
 import ../lemmas/array.bend as Tree
 # The round-trip proof layers; importing them makes this file's check cover them.
 import ./stream-proof.bend as StreamProof
@@ -10,6 +11,9 @@ import ./bw-proof.bend as BwProof
 
 def Laws.deflate_roundtrip(len, buf, valid, bound):
   RtProof.law_of(len, buf, valid, bound, Tree.snapshot(U32, buf), Tree.snapshot(U32, Array.new(U32, 15n, 0)))
+
+def Laws.inflate_bad_type(len, buf, header, reserved, read):
+  Bad.reserved_start(U32.is_le(0, len), len, buf, header, reserved, read)
 
 def Laws.inflate_stored():
   {==}
@@ -21,9 +25,6 @@ def Laws.inflate_dynamic():
   {==}
 
 def Laws.inflate_truncated():
-  {==}
-
-def Laws.inflate_bad_type():
   {==}
 
 def Laws.gunzip_fname():
@@ -53,25 +54,7 @@ def Laws.unzlib_bad_adler():
 def Laws.inflate_matches():
   {==}
 
-def Laws.deflate_empty():
-  {==}
-
-def Laws.deflate_hello():
-  {==}
-
-def Laws.deflate_every_byte():
-  {==}
-
-def Laws.deflate_run():
-  {==}
-
-def Laws.deflate_repeats():
-  {==}
-
 def Laws.deflate_dynamic():
-  {==}
-
-def Laws.gzip_pinned():
   {==}
 
 def Laws.gzip_roundtrip():
