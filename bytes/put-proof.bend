@@ -3,6 +3,9 @@ import Base
 import ./bytes.bend as Bytes
 import ./append-proof.bend as Packed
 import ./ops-proof.bend as Ops
+import ./canonical-proof.bend as Canonical
+import ./reverse-proof.bend as Reverse
+import ./roundtrip-proof.bend as Roundtrip
 import ../lemmas/array.bend as Tree
 import bend-kit-int@0.2.0.0/int.bend as Int
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
@@ -104,28 +107,29 @@ def fits_down(k: Nat, m: Nat, +len: U32, +j: U32, +ek: {U32.to_nat(j) == k : Nat
               +hr : MNat.lt(r, U32.to_nat(len)) = MNat.lt_of_le_of_lt(r, 1n+r, U32.to_nat(len), MNat.le_of_lt(r, 1n+r, MNat.lt_succ_self(r)), hj)
               (is_lt_of(j, len, 1n+r, ek, hj), fits_down(r, 1n+q, len, U32.sub(j, 1), er, MNat.le_of_succ_le_succ(1n+q, 1n+r, h), hr))
 
-# Big-endian: m = n bytes back from i + n - 1.
-def fits_be(m: Nat, +len: U32, +i: U32, +n: U32, +em: {U32.to_nat(n) == m : Nat}, +hb: MNat.le(Nat.add(U32.to_nat(i), U32.to_nat(n)), U32.to_nat(len))) -> Fits(m, len, U32.sub(U32.add(i, n), 1), False{}):
+# m bytes back from s - 1, where s = x + m and s <= len.
+def fits_end(m: Nat, +len: U32, +s: U32, +x: Nat, +es: {U32.to_nat(s) == Nat.add(x, m) : Nat}, +hs: MNat.le(U32.to_nat(s), U32.to_nat(len))) -> Fits(m, len, U32.sub(s, 1), False{}):
   match m:
     case 0n:
       Unit{}
     case 1n++p:
-      +in = U32.to_nat(i)
       +ln = U32.to_nat(len)
-      +s = U32.add(i, n)
-      +hb2 : MNat.le(1n+Nat.add(in, p), ln) = (%MNat.add_succ(in, p) : MNat.le(_, ln); %em : MNat.le(Nat.add(in, _), ln); hb)
-      +es : {U32.to_nat(s) == 1n+Nat.add(in, p) : Nat} = Equal.trans(Nat, U32.to_nat(s), Nat.add(in, U32.to_nat(n)), 1n+Nat.add(in, p),
-        Lemmas.u32_add_nat(i, n, MNat.lt_of_le_of_lt(Nat.add(in, U32.to_nat(n)), ln, Lemmas.pow2(32n), hb, Lemmas.u32_to_nat_lt(len))),
-        (%Equal.sym(Nat, U32.to_nat(n), 1n+p, em) : {Nat.add(in, _) == 1n+Nat.add(in, p) : Nat}; MNat.add_succ(in, p)))
-      +hle : MNat.le(1n, U32.to_nat(s)) = (%Equal.sym(Nat, U32.to_nat(s), 1n+Nat.add(in, p), es) : MNat.le(1n, _); MNat.le_add_right(1n, Nat.add(in, p)))
-      +ek : {U32.to_nat(U32.sub(s, 1)) == Nat.add(in, p) : Nat} = Equal.trans(Nat, U32.to_nat(U32.sub(s, 1)), Nat.sub(U32.to_nat(s), 1n), Nat.add(in, p), Lemmas.u32_sub_nat(s, 1, hle),
-        (%Equal.sym(Nat, U32.to_nat(s), 1n+Nat.add(in, p), es) : {Nat.sub(_, 1n) == Nat.add(in, p) : Nat}; sub_one(Nat.add(in, p))))
-      fits_down(Nat.add(in, p), 1n+p, len, U32.sub(s, 1), ek, MNat.succ_le_succ(p, Nat.add(in, p), MNat.le_add_left(p, in)), MNat.lt_of_succ_le(Nat.add(in, p), ln, hb2))
+      +es1 : {U32.to_nat(s) == 1n+Nat.add(x, p) : Nat} = Equal.trans(Nat, U32.to_nat(s), Nat.add(x, 1n+p), 1n+Nat.add(x, p), es, MNat.add_succ(x, p))
+      +hle : MNat.le(1n, U32.to_nat(s)) = (%Equal.sym(Nat, U32.to_nat(s), 1n+Nat.add(x, p), es1) : MNat.le(1n, _); MNat.le_add_right(1n, Nat.add(x, p)))
+      +ek : {U32.to_nat(U32.sub(s, 1)) == Nat.add(x, p) : Nat} = Equal.trans(Nat, U32.to_nat(U32.sub(s, 1)), Nat.sub(U32.to_nat(s), 1n), Nat.add(x, p), Lemmas.u32_sub_nat(s, 1, hle),
+        (%Equal.sym(Nat, U32.to_nat(s), 1n+Nat.add(x, p), es1) : {Nat.sub(_, 1n) == Nat.add(x, p) : Nat}; sub_one(Nat.add(x, p))))
+      +hb2 : MNat.le(1n+Nat.add(x, p), ln) = (%es1 : MNat.le(_, ln); hs)
+      fits_down(Nat.add(x, p), 1n+p, len, U32.sub(s, 1), ek, MNat.succ_le_succ(p, Nat.add(x, p), MNat.le_add_left(p, x)), MNat.lt_of_succ_le(Nat.add(x, p), ln, hb2))
+
+# Big-endian: n bytes back from i + n - 1.
+def fits_be(+len: U32, +i: U32, +n: U32, +hb: MNat.le(Nat.add(U32.to_nat(i), U32.to_nat(n)), U32.to_nat(len))) -> Fits(U32.to_nat(n), len, U32.sub(U32.add(i, n), 1), False{}):
+  +ea = Lemmas.u32_add_nat(i, n, MNat.lt_of_le_of_lt(Nat.add(U32.to_nat(i), U32.to_nat(n)), U32.to_nat(len), Lemmas.pow2(32n), hb, Lemmas.u32_to_nat_lt(len)))
+  fits_end(U32.to_nat(n), len, U32.add(i, n), U32.to_nat(i), ea, (%Equal.sym(Nat, U32.to_nat(U32.add(i, n)), Nat.add(U32.to_nat(i), U32.to_nat(n)), ea) : MNat.le(_, U32.to_nat(len)); hb))
 
 def put_fits(be: Bool, +len: U32, +i: U32, +n: U32, eo: {Bytes.fits(len, i, n) == True{} : Bool}) -> Fits(U32.to_nat(n), len, Bool.pick(U32, be, U32.sub(U32.add(i, n), 1), i), Bool.not(be)):
   match be:
     case True{}:
-      fits_be(U32.to_nat(n), len, i, n, {==}, (%Lemmas.u32_fits_nat(len, i, n) : {_ == True{} : Bool}; eo))
+      fits_be(len, i, n, (%Lemmas.u32_fits_nat(len, i, n) : {_ == True{} : Bool}; eo))
     case False{}:
       fits_up(U32.to_nat(n), len, i, (%Lemmas.u32_fits_nat(len, i, n) : {_ == True{} : Bool}; eo))
 
@@ -191,3 +195,43 @@ def canonical_put64.snapshot(+len: U32, -a: Array<U32>, +i: U32, +be: Bool, +v: 
 # put64 keeps a canonical buffer canonical.
 def canonical_put64(+len: U32, a: Array<U32>, +i: U32, +be: Bool, +v: Int.U64, +h: {Bytes.canonical(Bytes.Bytes{len, a}) == True{} : Bool}, +limit: Nat, +hn: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {Bytes.canonical(Bytes.put64(Bytes.Bytes{len, a}, i, be, v)) == True{} : Bool}:
   canonical_put64.snapshot(len, a, i, be, v, h, limit, hn, hu, Tree.snapshot(U32, a))
+
+# A fresh buffer is canonical.
+def alloc_canon(+n: U32, +limit: Nat, +hn: MNat.lt(Nat.add(U32.to_nat(n), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> Canon(n, Packed.alloc(n)):
+  %Equal.sym(Array<U32>, Tree.reify(U32, Packed.fresh(Bytes.depth(Bytes.words(n)))), Array.new(U32, Bytes.depth(Bytes.words(n)), 0), Packed.fresh_bridge(Bytes.depth(Bytes.words(n)))) : {Bytes.canonical(Bytes.Bytes{n, _}) == True{} : Bool}
+  Canonical.canonical_new(n, Reverse.le_cap(n, limit, hn, hu))
+
+# u32.digits on the tree model.
+def digits_t(f: Nat, +t: Tree.Tree<U32>, +i: U32, +n: U32) -> Tree.Tree<U32>:
+  match f:
+    case 0n:
+      t
+    case 1n+p:
+      digits_t(p, Packed.poke(t, i, (48 + n % 10 : U32)), (i - 1 : U32), (n / 10 : U32))
+
+def digits_bridge(f: Nat, +t: Tree.Tree<U32>, +i: U32, +n: U32) -> {Bytes.u32.digits(f, Tree.reify(U32, t), i, n) == Tree.reify(U32, digits_t(f, t, i, n)) : Array<U32>}:
+  match f:
+    case 0n:
+      {==}
+    case 1n+p:
+      %Equal.sym(Array<U32>, Bytes.poke(Tree.reify(U32, t), i, (48 + n % 10 : U32)), Tree.reify(U32, Packed.poke(t, i, (48 + n % 10 : U32))), Packed.poke_bridge(t, i, (48 + n % 10 : U32))) : {Bytes.u32.digits(p, _, (i - 1 : U32), (n / 10 : U32)) == Tree.reify(U32, digits_t(p, Packed.poke(t, i, (48 + n % 10 : U32)), (i - 1 : U32), (n / 10 : U32))) : Array<U32>}
+      digits_bridge(p, Packed.poke(t, i, (48 + n % 10 : U32)), (i - 1 : U32), (n / 10 : U32))
+
+def digits_canon(f: Nat, +len: U32, +t: Tree.Tree<U32>, +i: U32, +n: U32, +h: Canon(len, t), fi: Fits(f, len, i, False{}), +limit: Nat, +hn: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> Canon(len, digits_t(f, t, i, n)):
+  match f:
+    case 0n:
+      h
+    case 1n+p:
+      (ej, rest) = fi
+      digits_canon(p, len, Packed.poke(t, i, (48 + n % 10 : U32)), (i - 1 : U32), (n / 10 : U32), poke_canon(len, t, i, (48 + n % 10 : U32), h, ej, limit, hn, hu), rest, limit, hn, hu)
+
+# u32.show writes its k <= 11 digits back from k - 1 into a fresh buffer of k bytes.
+def canonical_u32_show(+n: U32) -> {Bytes.canonical(Bytes.u32.show(n)) == True{} : Bool}:
+  +k = Bytes.u32.width(10n, U32.is_lt(n, 10), n, 1)
+  +tk = U32.to_nat(k)
+  +d = Bytes.depth(Bytes.words(k))
+  +hn : MNat.lt(Nat.add(tk, 3n), U32.to_nat(15)) = (%Equal.sym(Nat, Nat.add(tk, 3n), Nat.add(3n, tk), MNat.add_comm(tk, 3n)) : MNat.lt(_, 15n); MNat.lt_of_le_of_lt(Nat.add(3n, tk), 14n, 15n, MNat.add_le_add_left(tk, 11n, 3n, Roundtrip.width_bound(n)), {==}))
+  +hu : MNat.le(U32.to_nat(15), Lemmas.pow2(32n)) = MNat.le_of_lt(U32.to_nat(15), Lemmas.pow2(32n), Lemmas.u32_to_nat_lt(15))
+  %Packed.fresh_bridge(d) : {Bytes.canonical(Bytes.Bytes{k, Bytes.u32.digits(tk, _, (k - 1 : U32), n)}) == True{} : Bool}
+  %Equal.sym(Array<U32>, Bytes.u32.digits(tk, Tree.reify(U32, Packed.alloc(k)), (k - 1 : U32), n), Tree.reify(U32, digits_t(tk, Packed.alloc(k), (k - 1 : U32), n)), digits_bridge(tk, Packed.alloc(k), (k - 1 : U32), n)) : {Bytes.canonical(Bytes.Bytes{k, _}) == True{} : Bool}
+  digits_canon(tk, k, Packed.alloc(k), (k - 1 : U32), n, alloc_canon(k, U32.to_nat(15), hn, hu), fits_end(tk, k, k, 0n, {==}, MNat.le_refl(tk)), U32.to_nat(15), hn, hu)

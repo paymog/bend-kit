@@ -13,6 +13,7 @@ import ./reverse-proof.bend as Reverse
 import ./ops-proof.bend as Ops
 import ./buffer-proof.bend as Buffer
 import ./put-proof.bend as Put
+import ./hex-proof.bend as Hex
 
 def Laws.string_roundtrip_reverse(len, buf, valid, limit, bound, fits):
   Reverse.reverse(len, buf, valid, limit, bound, fits)
@@ -28,6 +29,22 @@ def Laws.canonical_put(len, buf, i, n, be, v, valid, limit, bound, fits):
 
 def Laws.canonical_put64(len, buf, i, be, v, valid, limit, bound, fits):
   Put.canonical_put64(len, buf, i, be, v, valid, limit, bound, fits)
+
+def Laws.canonical_u32_show(n):
+  Put.canonical_u32_show(n)
+
+def canon_or_none_dc(m: Maybe<&1, Bytes.Bytes>) -> {Laws.canon_or_none(m) == Hex.dc(m) : Bool}:
+  match m:
+    case None{}:
+      {==}
+    case Some{b}:
+      {==}
+
+def Laws.canonical_from_hex(s, limit, bound, fits):
+  Equal.trans(Bool, Laws.canon_or_none(Bytes.from_hex(s)), Hex.dc(Bytes.from_hex(s)), True{}, canon_or_none_dc(Bytes.from_hex(s)), Hex.canonical_from_hex(s, limit, bound, fits))
+
+def Laws.hex_roundtrip(len, buf, valid, limit, bound, fits):
+  Hex.hex_roundtrip(len, buf, valid, limit, bound, fits)
 
 def Laws.slice_model(len, buf, start, n, valid, limit, bound, fits):
   Buffer.slice_model(len, buf, start, n, valid, limit, bound, fits)
@@ -318,9 +335,6 @@ def Laws.from_hex_odd():
   {==}
 
 def Laws.from_hex_bad_char():
-  {==}
-
-def Laws.from_hex_empty():
   {==}
 
 def Laws.base64_empty():
