@@ -192,3 +192,35 @@ def run.stop(~ok: @+c: U32 -> Bool, +g: Nat, +xs: List<&2, U32>, +t: Tree.Tree<U
 def pos.first(+xs: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +i: U32, +cur: Cur(xs, t, n, i)) -> {Json.pos(Tree.reify(U32, t), n, i) == (Tree.reify(U32, t), i, first(xs)) : Array<U32> & U32 & U32}:
   %pk.first(xs, t, n, i, cur) : {Json.pos.of(i, _) == (Tree.reify(U32, t), i, first(xs)) : Array<U32> & U32 & U32}
   {==}
+
+def cur.drop(p: List<&2, U32>, +rest: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +i: U32, +j: U32, +cur: Cur(List.append(&2, U32, p, rest), t, n, i), +ej: {Nat.add(len(rest), U32.to_nat(j)) == U32.to_nat(n) : Nat}) -> Cur(rest, t, n, j):
+  match p:
+    case Nil{}:
+      cur.at(rest, t, n, i, j, pos.eq(i, j, len(rest), n, cur.len(rest, t, n, i, cur), ej), cur)
+    case +c <> +more:
+      cur.drop(more, rest, t, n, U32.add(i, 1), j, cur.next(c, List.append(&2, U32, more, rest), t, n, i, cur), ej)
+
+# Where the input continues k bytes after i.
+def skip.len(+k: U32, +rest: List<&2, U32>, +n: U32, +i: U32, +e: {Nat.add(Nat.add(U32.to_nat(k), len(rest)), U32.to_nat(i)) == U32.to_nat(n) : Nat}) -> {Nat.add(len(rest), U32.to_nat(U32.add(i, k))) == U32.to_nat(n) : Nat}:
+  +K = U32.to_nat(k)
+  +R = len(rest)
+  +I = U32.to_nat(i)
+  +E : {Nat.add(Nat.add(I, K), R) == U32.to_nat(n) : Nat} =
+    Equal.trans(Nat, Nat.add(Nat.add(I, K), R), Nat.add(I, Nat.add(K, R)), U32.to_nat(n), MNat.add_assoc(I, K, R),
+      Equal.trans(Nat, Nat.add(I, Nat.add(K, R)), Nat.add(Nat.add(K, R), I), U32.to_nat(n), MNat.add_comm(I, Nat.add(K, R)), e))
+  +le : MNat.le(Nat.add(I, K), U32.to_nat(n)) = (%E : MNat.le(Nat.add(I, K), _); MNat.le_add_right(Nat.add(I, K), R))
+  +fits : MNat.lt(Nat.add(I, K), Lemmas.pow2(32n)) = MNat.lt_of_le_of_lt(Nat.add(I, K), U32.to_nat(n), Lemmas.pow2(32n), le, Lemmas.u32_to_nat_lt(n))
+  +arith : {Nat.add(R, Nat.add(I, K)) == Nat.add(Nat.add(K, R), I) : Nat} =
+    Equal.trans(Nat, Nat.add(R, Nat.add(I, K)), Nat.add(R, Nat.add(K, I)), Nat.add(Nat.add(K, R), I), Equal.cong(Nat, Nat, y => Nat.add(R, y), Nat.add(I, K), Nat.add(K, I), MNat.add_comm(I, K)),
+      Equal.trans(Nat, Nat.add(R, Nat.add(K, I)), Nat.add(Nat.add(R, K), I), Nat.add(Nat.add(K, R), I), Equal.sym(Nat, Nat.add(Nat.add(R, K), I), Nat.add(R, Nat.add(K, I)), MNat.add_assoc(R, K, I)),
+        Equal.cong(Nat, Nat, y => Nat.add(y, I), Nat.add(R, K), Nat.add(K, R), MNat.add_comm(R, K))))
+  %Equal.sym(Nat, U32.to_nat(U32.add(i, k)), Nat.add(I, K), Lemmas.u32_add_nat(i, k, fits)) : {Nat.add(R, _) == U32.to_nat(n) : Nat}
+  Equal.trans(Nat, Nat.add(R, Nat.add(I, K)), Nat.add(Nat.add(K, R), I), U32.to_nat(n), arith, e)
+
+# The cursor k bytes on, for a prefix p of k bytes.
+def cur.skip(+p: List<&2, U32>, +rest: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +i: U32, +k: U32, +ek: {U32.to_nat(k) == len(p) : Nat}, +cur: Cur(List.append(&2, U32, p, rest), t, n, i)) -> Cur(rest, t, n, U32.add(i, k)):
+  +whole : {Nat.add(Nat.add(U32.to_nat(k), len(rest)), U32.to_nat(i)) == U32.to_nat(n) : Nat} = (
+    %Equal.sym(Nat, U32.to_nat(k), len(p), ek) : {Nat.add(Nat.add(_, len(rest)), U32.to_nat(i)) == U32.to_nat(n) : Nat}
+    %len.append(p, rest) : {Nat.add(_, U32.to_nat(i)) == U32.to_nat(n) : Nat}
+    cur.len(List.append(&2, U32, p, rest), t, n, i, cur))
+  cur.drop(p, rest, t, n, i, U32.add(i, k), cur, skip.len(k, rest, n, i, whole))

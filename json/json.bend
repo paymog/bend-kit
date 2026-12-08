@@ -258,18 +258,30 @@ def hex4.b(a: Array<U32>, +len: U32, +j: U32) -> Array<U32> & U32:
 def cont(+b: U32) -> Bool:
   U32.is_eq((b .&. 192 : U32), 128)
 
+def utf8.c2(+b0: U32, +b1: U32) -> U32:
+  (((b0 .&. 31) << 6n) .|. (b1 .&. 63) : U32)
+
+def utf8.c3(+b0: U32, +b1: U32, +b2: U32) -> U32:
+  ((((b0 .&. 15) << 12n) .|. ((b1 .&. 63) << 6n)) .|. (b2 .&. 63) : U32)
+
+def utf8.c4(+b0: U32, +b1: U32, +b2: U32, +b3: U32) -> U32:
+  (((((b0 .&. 7) << 18n) .|. ((b1 .&. 63) << 12n)) .|. ((b2 .&. 63) << 6n)) .|. (b3 .&. 63) : U32)
+
+def utf8.ok2(+b0: U32, +b1: U32) -> Bool:
+  U32.is_le(192, b0) && U32.is_lt(b0, 224) && cont(b1) && U32.is_le(128, utf8.c2(b0, b1))
+
+# The later continuation bytes are tested first, so a sequence cut short is rejected at once.
+def utf8.ok3(+b0: U32, +b1: U32, +b2: U32) -> Bool:
+  +c3 = utf8.c3(b0, b1, b2)
+  cont(b2) && U32.is_le(224, b0) && U32.is_lt(b0, 240) && cont(b1) && U32.is_le(2048, c3) && (U32.is_lt(c3, 55296) || U32.is_lt(57343, c3))
+
+def utf8.ok4(+b0: U32, +b1: U32, +b2: U32, +b3: U32) -> Bool:
+  +c4 = utf8.c4(b0, b1, b2, b3)
+  cont(b3) && cont(b2) && U32.is_le(240, b0) && U32.is_lt(b0, 248) && cont(b1) && U32.is_le(65536, c4) && U32.is_le(c4, 1114111)
+
 # RFC 3629 §4: overlong forms, surrogates, and code points past U+10FFFF are invalid, width 0.
 def utf8.n(+b0: U32, +b1: U32, +b2: U32, +b3: U32) -> Cp:
-  +x1 = (b1 .&. 63 : U32)
-  +x2 = (b2 .&. 63 : U32)
-  +x3 = (b3 .&. 63 : U32)
-  +c2 = (((b0 .&. 31) << 6n) .|. x1 : U32)
-  +c3 = ((((b0 .&. 15) << 12n) .|. (x1 << 6n)) .|. x2 : U32)
-  +c4 = (((((b0 .&. 7) << 18n) .|. (x1 << 12n)) .|. (x2 << 6n)) .|. x3 : U32)
-  +ok2 = U32.is_le(192, b0) && U32.is_lt(b0, 224) && cont(b1) && U32.is_le(128, c2)
-  +ok3 = U32.is_le(224, b0) && U32.is_lt(b0, 240) && cont(b1) && cont(b2) && U32.is_le(2048, c3) && (U32.is_lt(c3, 55296) || U32.is_lt(57343, c3))
-  +ok4 = U32.is_le(240, b0) && U32.is_lt(b0, 248) && cont(b1) && cont(b2) && cont(b3) && U32.is_le(65536, c4) && U32.is_le(c4, 1114111)
-  Bool.pick(Cp, ok2, Cp{c2, 2}, Bool.pick(Cp, ok3, Cp{c3, 3}, Bool.pick(Cp, ok4, Cp{c4, 4}, Cp{0, 0})))
+  Bool.pick(Cp, utf8.ok2(b0, b1), Cp{utf8.c2(b0, b1), 2}, Bool.pick(Cp, utf8.ok3(b0, b1, b2), Cp{utf8.c3(b0, b1, b2), 3}, Bool.pick(Cp, utf8.ok4(b0, b1, b2, b3), Cp{utf8.c4(b0, b1, b2, b3), 4}, Cp{0, 0})))
 
 def utf8.b3(+b0: U32, +b1: U32, +b2: U32, r: Array<U32> & U32) -> Array<U32> & Cp:
   (a, +b3) = r
@@ -375,25 +387,27 @@ def esc.b.cp(acc: W, key: Bool, stack: List<&1, Open>, +i: U32, r: Array<U32> & 
   esc.b.cp.if(U32.is_ne(n, 0), a, i, n, acc, key, stack)
 
 # §7: unescaped chars below U+0020 are not allowed in a string.
-def esc.b.other(ascii: Bool, +c: U32, a: Array<U32>, +len: U32, +i: U32, acc: W, key: Bool, stack: List<&1, Open>) -> Array<U32> & Sb:
-  match ascii:
-    case True{}:
-      (a, Bool.pick(Sb, U32.is_lt(c, 32), BFail{}, BEsc{(i + 1 : U32), w.put(acc, c), key, stack}))
-    case False{}:
-      esc.b.cp(acc, key, stack, i, utf8.at(a, len, i, c))
-
-# A string after its first escape.
-def esc.b(strict: Bool, r: Array<U32> & U32, +len: U32, +i: U32, acc: W, key: Bool, stack: List<&1, Open>) -> Array<U32> & Sb:
-  (a, +c) = r
+def esc.b.ascii(strict: Bool, +c: U32, a: Array<U32>, +len: U32, +i: U32, acc: W, key: Bool, stack: List<&1, Open>) -> Array<U32> & Sb:
   match c:
     case 34:
       (a, str.b.done(key, w.done(acc), (i + 1 : U32), stack))
     case 92:
       esc.b.one(strict, len, i, acc, key, stack, pk(a, len, (i + 1 : U32)))
-    case 256:
-      (a, BFail{})
     case _:
-      esc.b.other(U32.is_lt(c, 128), c, a, len, i, acc, key, stack)
+      (a, Bool.pick(Sb, U32.is_lt(c, 32), BFail{}, BEsc{(i + 1 : U32), w.put(acc, c), key, stack}))
+
+# Bytes from 128 start UTF-8 sequences; 256, the end of input, decodes to width 0.
+def esc.b.at(ascii: Bool, strict: Bool, +c: U32, a: Array<U32>, +len: U32, +i: U32, acc: W, key: Bool, stack: List<&1, Open>) -> Array<U32> & Sb:
+  match ascii:
+    case True{}:
+      esc.b.ascii(strict, c, a, len, i, acc, key, stack)
+    case False{}:
+      esc.b.cp(acc, key, stack, i, utf8.at(a, len, i, c))
+
+# A string's bytes after its opening quote.
+def esc.b(strict: Bool, r: Array<U32> & U32, +len: U32, +i: U32, acc: W, key: Bool, stack: List<&1, Open>) -> Array<U32> & Sb:
+  (a, +c) = r
+  esc.b.at(U32.is_lt(c, 128), strict, c, a, len, i, acc, key, stack)
 
 def num.b.fin(+i: U32, stack: List<&1, Open>, r: Array<U32> & Bytes.Bytes) -> Array<U32> & Sb:
   (a, s) = r
