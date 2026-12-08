@@ -15,11 +15,21 @@ def emit(c: U32, out: String) -> String:
 def start(lo: U32, hi: U32, need: U32, cp: U32, out: String) -> Decoder:
   State{need, lo, hi, cp, out}
 
+def lead.need(+b: U32) -> U32:
+  Bool.pick(U32, U32.is_lt(b, 224), 1, Bool.pick(U32, U32.is_lt(b, 240), 2, 3))
+
+def lead.lower(+b: U32) -> U32:
+  Bool.pick(U32, U32.is_eq(b, 224), 160, Bool.pick(U32, U32.is_eq(b, 240), 144, 128))
+
+def lead.upper(+b: U32) -> U32:
+  Bool.pick(U32, U32.is_eq(b, 237), 159, Bool.pick(U32, U32.is_eq(b, 244), 143, 191))
+
+def lead.payload(n: U32, b: U32) -> U32:
+  U32.and(b, U32.shrn(63, U32.to_nat(n)))
+
 def lead.pending(+b: U32, out: String) -> Decoder:
-  +n = Bool.pick(U32, U32.is_lt(b, 224), 1, Bool.pick(U32, U32.is_lt(b, 240), 2, 3))
-  lo = Bool.pick(U32, U32.is_eq(b, 224), 160, Bool.pick(U32, U32.is_eq(b, 240), 144, 128))
-  hi = Bool.pick(U32, U32.is_eq(b, 237), 159, Bool.pick(U32, U32.is_eq(b, 244), 143, 191))
-  start(lo, hi, n, U32.and(b, U32.shrn(63, U32.to_nat(n))), out)
+  +n = lead.need(b)
+  start(lead.lower(b), lead.upper(b), n, lead.payload(n, b), out)
 
 def lead.non_ascii(bad: Bool, b: U32, out: String) -> Decoder:
   match bad:
@@ -131,3 +141,14 @@ def encode(s: String) -> String:
       SNil{}
     case SCon{Chr{+c}, t}:
       point(U32.is_lt(c, 128), c, encode(t))
+
+def scalar(+c: U32) -> Data:
+  +Sigma<{U32.is_le(c, 1114111) == True{} : Bool},
+    _ => {Bool.or(U32.is_le(c, 55295), U32.is_le(57344, c)) == True{} : Bool}>
+
+def scalars(s: String) -> Data:
+  match s:
+    case SNil{}:
+      Unit
+    case SCon{Chr{c}, t}:
+      +Sigma<scalar(c), _ => scalars(t)>
