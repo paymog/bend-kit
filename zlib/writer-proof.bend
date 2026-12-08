@@ -283,3 +283,168 @@ def room_inv(f: Bool, +t: Tree.Tree<U32>, +dep: U32, +s: List<&2, Bool>, +n: U32
             %TB.tb_fresh(dd) : {TB.tb(Tree.Node{t, Packed.fresh(dd)}) == B.app(TB.tb(t), _) : List<&2, Bool>}
             {==})
           WInv{b1, d1, l1, x1e}
+
+# ---- every write appends its n bits
+
+# Word k ends inside the buffer when k is below 2^d.
+def word_room(+k: Nat, +d: Nat, h: MNat.lt(k, Lemmas.pow2(d))) -> MNat.le(Nat.add(Nat.mul(k, 32n), 32n), TB.cap(d)):
+  %MNat.succ_mul(k, 32n) : MNat.le(_, TB.cap(d))
+  MNat.mul_le_mul_right(1n+k, Lemmas.pow2(d), 32n, TB.lt_le_succ(k, Lemmas.pow2(d), h))
+
+# ORing x0 into word k appends what fits in that word.
+def first_word(+d: Nat, +t: Tree.Tree<U32>, +s: List<&2, Bool>, +n: U32, +v: U32, +hb: TB.Bal(d, t), +hd: MNat.lt(d, 31n), +he: {TB.tb(t) == B.pad(TB.cap(d), s) : List<&2, Bool>}, +hp37: MNat.lt(B.len(s), Lemmas.pow2(37n)), +hk: MNat.lt(U32.to_nat(Bits.pos.index(B.len(s))), Lemmas.pow2(d))) -> {TB.tb(m.or(U32.is_ne(x0(B.len(s), n, v), 0), t, Bits.pos.index(B.len(s)), x0(B.len(s), n, v))) == B.pad(TB.cap(d), B.app(s, B.tk(Nat.sub(32n, U32.to_nat(Bits.pos.offset(B.len(s)))), B.tk(U32.to_nat(n), B.ub(v))))) : List<&2, Bool>}:
+  +p = B.len(s)
+  +k = Bits.pos.index(p)
+  +r = U32.to_nat(Bits.pos.offset(p))
+  +j = Nat.mul(U32.to_nat(k), 32n)
+  +f = B.tk(U32.to_nat(n), B.ub(v))
+  +c = TB.cap(d)
+  +es : {B.len(s) == Nat.add(j, r) : Nat} = Equal.sym(Nat, Nat.add(j, r), p, Pos.position_split(p, hp37))
+  +hr : MNat.le(r, 32n) = MNat.le_trans(r, 31n, 32n, Pos.offset_bound(p), {==})
+  +hc : MNat.le(Nat.add(j, 32n), c) = word_room(U32.to_nat(k), d, hk)
+  Equal.trans(List<&2, Bool>, TB.tb(m.or(U32.is_ne(x0(p, n, v), 0), t, k, x0(p, n, v))), B.orw(TB.tb(t), j, B.ub(x0(p, n, v))), B.pad(c, B.app(s, B.tk(Nat.sub(32n, r), f))),
+    word_or_tb(d, t, k, x0(p, n, v), hb, hd, hk),
+    (%Equal.sym(List<&2, Bool>, TB.tb(t), B.pad(c, s), he) : {B.orw(_, j, B.ub(x0(p, n, v))) == B.pad(c, B.app(s, B.tk(Nat.sub(32n, r), f))) : List<&2, Bool>}
+     %Equal.sym(List<&2, Bool>, B.ub(x0(p, n, v)), B.pad(32n, B.app(B.zs(r), f)), ub_x0(p, n, v)) : {B.orw(B.pad(c, s), j, _) == B.pad(c, B.app(s, B.tk(Nat.sub(32n, r), f))) : List<&2, Bool>}
+     B.orw_pad(s, f, j, r, c, es, hr, hc)))
+
+# A field that ends inside its first word.
+def put_one(+d: Nat, +t: Tree.Tree<U32>, +s: List<&2, Bool>, +n: U32, +v: U32, +hb: TB.Bal(d, t), +hd: MNat.lt(d, 31n), +he: {TB.tb(t) == B.pad(TB.cap(d), s) : List<&2, Bool>}, +hn: MNat.le(U32.to_nat(n), 32n), +hp37: MNat.lt(B.len(s), Lemmas.pow2(37n)), +hk: MNat.lt(U32.to_nat(Bits.pos.index(B.len(s))), Lemmas.pow2(d)), +hnc: MNat.le(Nat.add(U32.to_nat(Bits.pos.offset(B.len(s))), U32.to_nat(n)), 32n)) -> {TB.tb(m.put(t, Bits.pos.index(B.len(s)), x0(B.len(s), n, v), x1(B.len(s), n, v))) == B.pad(TB.cap(d), B.app(s, B.tk(U32.to_nat(n), B.ub(v)))) : List<&2, Bool>}:
+  +p = B.len(s)
+  +k = Bits.pos.index(p)
+  +r = U32.to_nat(Bits.pos.offset(p))
+  +nn = U32.to_nat(n)
+  +f = B.tk(nn, B.ub(v))
+  +hlen : MNat.le(B.len(f), Nat.sub(32n, r)) = (
+    %Equal.sym(Nat, B.len(f), nn, len_field(n, v, hn)) : MNat.le(_, Nat.sub(32n, r))
+    B.le_sub_of_add_le(r, nn, 32n, hnc))
+  %Equal.sym(U32, x1(p, n, v), 0, x1_zero(p, n, v, hn, hnc)) : {TB.tb(m.put(t, k, x0(p, n, v), _)) == B.pad(TB.cap(d), B.app(s, f)) : List<&2, Bool>}
+  %B.tk_past(Nat.sub(32n, r), f, hlen) : {TB.tb(m.put(t, k, x0(p, n, v), 0)) == B.pad(TB.cap(d), B.app(s, _)) : List<&2, Bool>}
+  first_word(d, t, s, n, v, hb, hd, he, hp37, hk)
+
+# A field that runs into the next word.
+def put_two(+d: Nat, +t: Tree.Tree<U32>, +s: List<&2, Bool>, +n: U32, +v: U32, +hb: TB.Bal(d, t), +hd: MNat.lt(d, 31n), +he: {TB.tb(t) == B.pad(TB.cap(d), s) : List<&2, Bool>}, +hn: MNat.le(U32.to_nat(n), 32n), +hp37: MNat.lt(B.len(s), Lemmas.pow2(37n)), +hk: MNat.lt(U32.to_nat(Bits.pos.index(B.len(s))), Lemmas.pow2(d)), +hc: MNat.le(Nat.add(B.len(s), U32.to_nat(n)), TB.cap(d)), +hcr: MNat.lt(32n, Nat.add(U32.to_nat(Bits.pos.offset(B.len(s))), U32.to_nat(n)))) -> {TB.tb(m.put(t, Bits.pos.index(B.len(s)), x0(B.len(s), n, v), x1(B.len(s), n, v))) == B.pad(TB.cap(d), B.app(s, B.tk(U32.to_nat(n), B.ub(v)))) : List<&2, Bool>}:
+  +p = B.len(s)
+  +k = Bits.pos.index(p)
+  +kk = U32.to_nat(k)
+  +k1 = (k + 1 : U32)
+  +r = U32.to_nat(Bits.pos.offset(p))
+  +sr = Nat.sub(32n, r)
+  +nn = U32.to_nat(n)
+  +f = B.tk(nn, B.ub(v))
+  +c = TB.cap(d)
+  +j = Nat.mul(kk, 32n)
+  +j1 = Nat.mul(1n+kk, 32n)
+  +s1 = B.app(s, B.tk(sr, f))
+  +y = B.dp(sr, f)
+  +xa = x0(p, n, v)
+  +xb = x1(p, n, v)
+  +inner = m.or(U32.is_ne(xa, 0), t, k, xa)
+  +hp : MNat.le(p, TB.cap(d)) = MNat.le_trans(p, Nat.add(p, nn), c, MNat.le_add_right(p, nn), hc)
+  +e1 : {TB.tb(inner) == B.pad(c, s1) : List<&2, Bool>} = first_word(d, t, s, n, v, hb, hd, he, hp37, hk)
+  +hb1 : TB.Bal(d, inner) = bal_or(d, U32.is_ne(xa, 0), t, k, xa, hb)
+  +ek1 : {U32.to_nat(k1) == 1n+kk : Nat} = Cap.next_index_nat(d, p, hd, hp)
+  +hk1 : MNat.lt(U32.to_nat(k1), Lemmas.pow2(d)) = Cap.cross_next_index_lt(d, p, n, hd, hc, hcr)
+  +hr : MNat.le(r, 32n) = MNat.le_trans(r, 31n, 32n, Pos.offset_bound(p), {==})
+  +hlt : MNat.le(sr, nn) = sub_le_of_le_add(32n, r, nn, MNat.le_of_lt(32n, Nat.add(r, nn), hcr))
+  +hle : MNat.le(sr, B.len(f)) = (%Equal.sym(Nat, B.len(f), nn, len_field(n, v, hn)) : MNat.le(sr, _); hlt)
+  +es : {B.len(s) == Nat.add(j, r) : Nat} = Equal.sym(Nat, Nat.add(j, r), p, Pos.position_split(p, hp37))
+  +es1 : {B.len(s1) == Nat.add(j1, 0n) : Nat} = (
+    %Equal.sym(Nat, Nat.add(j1, 0n), j1, MNat.add_zero(j1)) : {B.len(s1) == _ : Nat}
+    %Equal.sym(Nat, j1, Nat.add(j, 32n), MNat.succ_mul(kk, 32n)) : {B.len(s1) == _ : Nat}
+    %Equal.sym(Nat, B.len(s1), Nat.add(B.len(s), B.len(B.tk(sr, f))), B.len_app(s, B.tk(sr, f))) : {_ == Nat.add(j, 32n) : Nat}
+    %Equal.sym(Nat, B.len(B.tk(sr, f)), sr, B.len_tk(sr, f, hle)) : {Nat.add(B.len(s), _) == Nat.add(j, 32n) : Nat}
+    %Equal.sym(Nat, B.len(s), Nat.add(j, r), es) : {Nat.add(_, sr) == Nat.add(j, 32n) : Nat}
+    %Equal.sym(Nat, Nat.add(Nat.add(j, r), sr), Nat.add(j, Nat.add(r, sr)), MNat.add_assoc(j, r, sr)) : {_ == Nat.add(j, 32n) : Nat}
+    %Equal.sym(Nat, Nat.add(r, sr), 32n, MNat.add_sub_of_le(r, 32n, hr)) : {Nat.add(j, _) == Nat.add(j, 32n) : Nat}
+    {==})
+  +hc1 : MNat.le(Nat.add(j1, 32n), c) = word_room(1n+kk, d, (%ek1 : MNat.lt(_, Lemmas.pow2(d)); hk1))
+  +hy : MNat.le(B.len(y), 32n) = (
+    %Equal.sym(Nat, B.len(y), Nat.sub(B.len(f), sr), B.len_dp(sr, f)) : MNat.le(_, 32n)
+    MNat.le_trans(Nat.sub(B.len(f), sr), B.len(f), 32n, MNat.sub_le(B.len(f), sr), (%Equal.sym(Nat, B.len(f), nn, len_field(n, v, hn)) : MNat.le(_, 32n); hn)))
+  Equal.trans(List<&2, Bool>, TB.tb(m.or(U32.is_ne(xb, 0), inner, k1, xb)), B.orw(TB.tb(inner), Nat.mul(U32.to_nat(k1), 32n), B.ub(xb)), B.pad(c, B.app(s, f)),
+    word_or_tb(d, inner, k1, xb, hb1, hd, hk1),
+    (%Equal.sym(List<&2, Bool>, TB.tb(inner), B.pad(c, s1), e1) : {B.orw(_, Nat.mul(U32.to_nat(k1), 32n), B.ub(xb)) == B.pad(c, B.app(s, f)) : List<&2, Bool>}
+     %Equal.sym(Nat, U32.to_nat(k1), 1n+kk, ek1) : {B.orw(B.pad(c, s1), Nat.mul(_, 32n), B.ub(xb)) == B.pad(c, B.app(s, f)) : List<&2, Bool>}
+     %Equal.sym(List<&2, Bool>, B.ub(xb), B.pad(32n, y), ub_x1(p, n, v, hn)) : {B.orw(B.pad(c, s1), j1, _) == B.pad(c, B.app(s, f)) : List<&2, Bool>}
+     Equal.trans(List<&2, Bool>, B.orw(B.pad(c, s1), j1, B.pad(32n, y)), B.pad(c, B.app(s1, B.tk(32n, y))), B.pad(c, B.app(s, f)),
+       B.orw_pad(s1, y, j1, 0n, c, es1, MNat.zero_le(32n), hc1),
+       (%Equal.sym(List<&2, Bool>, B.tk(32n, y), y, B.tk_past(32n, y, hy)) : {B.pad(c, B.app(s1, _)) == B.pad(c, B.app(s, f)) : List<&2, Bool>}
+        %Equal.sym(List<&2, Bool>, B.app(s1, y), B.app(s, B.app(B.tk(sr, f), y)), B.app_assoc(s, B.tk(sr, f), y)) : {B.pad(c, _) == B.pad(c, B.app(s, f)) : List<&2, Bool>}
+        %B.take_drop(sr, f) : {B.pad(c, B.app(s, B.app(B.tk(sr, f), y))) == B.pad(c, B.app(s, _)) : List<&2, Bool>}
+        {==}))))
+
+def put_tb.go(nn: Nat, cr: Bool, +d: Nat, +t: Tree.Tree<U32>, +s: List<&2, Bool>, +n: U32, +v: U32, +hb: TB.Bal(d, t), +hd: MNat.lt(d, 31n), +he: {TB.tb(t) == B.pad(TB.cap(d), s) : List<&2, Bool>}, +hn: MNat.le(U32.to_nat(n), 32n), +hc: MNat.le(Nat.add(B.len(s), U32.to_nat(n)), TB.cap(d)), +hp37: MNat.lt(B.len(s), Lemmas.pow2(37n)), +e0: {U32.to_nat(n) == nn : Nat}, +ecr: {Nat.is_lt(32n, Nat.add(U32.to_nat(Bits.pos.offset(B.len(s))), U32.to_nat(n))) == cr : Bool}) -> {TB.tb(m.put(t, Bits.pos.index(B.len(s)), x0(B.len(s), n, v), x1(B.len(s), n, v))) == B.pad(TB.cap(d), B.app(s, B.tk(U32.to_nat(n), B.ub(v)))) : List<&2, Bool>}:
+  match nn cr:
+    case 0n _:
+      +p = B.len(s)
+      %Equal.sym(Nat, U32.to_nat(n), 0n, e0) : {TB.tb(m.put(t, Bits.pos.index(p), x0(p, n, v), x1(p, n, v))) == B.pad(TB.cap(d), B.app(s, B.tk(_, B.ub(v)))) : List<&2, Bool>}
+      %Equal.sym(List<&2, Bool>, B.app(s, Nil{}), s, B.app_nil(s)) : {TB.tb(m.put(t, Bits.pos.index(p), x0(p, n, v), x1(p, n, v))) == B.pad(TB.cap(d), _) : List<&2, Bool>}
+      %Equal.sym(U32, x0(p, n, v), 0, x0_zero(p, n, v, e0)) : {TB.tb(m.put(t, Bits.pos.index(p), _, x1(p, n, v))) == B.pad(TB.cap(d), s) : List<&2, Bool>}
+      %Equal.sym(U32, x1(p, n, v), 0, x1_zero0(p, n, v, e0)) : {TB.tb(m.put(t, Bits.pos.index(p), 0, _)) == B.pad(TB.cap(d), s) : List<&2, Bool>}
+      he
+    case 1n+q True{}:
+      +p = B.len(s)
+      +hpc : MNat.lt(p, TB.cap(d)) = MNat.lt_of_lt_of_le(p, Nat.add(p, 1n+q), TB.cap(d), MNat.lt_add_of_pos_right(p, q), (%e0 : MNat.le(Nat.add(p, _), TB.cap(d)); hc))
+      put_two(d, t, s, n, v, hb, hd, he, hn, hp37, Cap.index_lt(d, p, hd, hpc), hc, ecr)
+    case 1n+q False{}:
+      +p = B.len(s)
+      +hpc : MNat.lt(p, TB.cap(d)) = MNat.lt_of_lt_of_le(p, Nat.add(p, 1n+q), TB.cap(d), MNat.lt_add_of_pos_right(p, q), (%e0 : MNat.le(Nat.add(p, _), TB.cap(d)); hc))
+      put_one(d, t, s, n, v, hb, hd, he, hn, hp37, Cap.index_lt(d, p, hd, hpc), MNat.le_of_not_lt(32n, Nat.add(U32.to_nat(Bits.pos.offset(p)), U32.to_nat(n)), ecr))
+
+# The put keeps the invariant and appends the field.
+def put_at(+t: Tree.Tree<U32>, +dep: U32, +s: List<&2, Bool>, +n: U32, +v: U32, inv: WInv<t, dep, s>, +hn: MNat.le(U32.to_nat(n), 32n), +hc: MNat.le(Nat.add(B.len(s), U32.to_nat(n)), TB.cap(U32.to_nat(dep))), +hp37: MNat.lt(B.len(s), Lemmas.pow2(37n))) -> WInv<m.put(t, Bits.pos.index(B.len(s)), x0(B.len(s), n, v), x1(B.len(s), n, v)), dep, B.app(s, B.tk(U32.to_nat(n), B.ub(v)))>:
+  match inv:
+    case WInv{+hb, +hd, +hl, +he}:
+      +d = U32.to_nat(dep)
+      +p = B.len(s)
+      +nn = U32.to_nat(n)
+      +f = B.tk(nn, B.ub(v))
+      +xa = x0(p, n, v)
+      +xb = x1(p, n, v)
+      +k = Bits.pos.index(p)
+      +b2 : TB.Bal(d, m.put(t, k, xa, xb)) = bal_or(d, U32.is_ne(xb, 0), m.or(U32.is_ne(xa, 0), t, k, xa), (k + 1 : U32), xb, bal_or(d, U32.is_ne(xa, 0), t, k, xa, hb))
+      +l2 : MNat.le(B.len(B.app(s, f)), TB.cap(d)) = (
+        %Equal.sym(Nat, B.len(B.app(s, f)), Nat.add(p, B.len(f)), B.len_app(s, f)) : MNat.le(_, TB.cap(d))
+        %Equal.sym(Nat, B.len(f), nn, len_field(n, v, hn)) : MNat.le(Nat.add(p, _), TB.cap(d))
+        hc)
+      WInv{b2, hd, l2, put_tb.go(nn, Nat.is_lt(32n, Nat.add(U32.to_nat(Bits.pos.offset(p)), nn)), d, t, s, n, v, hb, hd, he, hn, hc, hp37, {==}, {==})}
+
+def lt35_37(+p: Nat, +nn: Nat, h: MNat.lt(Nat.add(Nat.add(p, nn), 31n), Lemmas.pow2(35n))) -> MNat.lt(p, Lemmas.pow2(37n)):
+  Pos.index_room(p, MNat.lt_of_le_of_lt(p, Nat.add(Nat.add(p, nn), 31n), Lemmas.pow2(35n), MNat.le_trans(p, Nat.add(p, nn), Nat.add(Nat.add(p, nn), 31n), MNat.le_add_right(p, nn), MNat.le_add_right(Nat.add(p, nn), 31n)), h))
+
+# Writer.lsb's tree keeps the invariant: the stream gains the field's n bits.
+def put_inv(+t: Tree.Tree<U32>, +dep: U32, +s: List<&2, Bool>, +n: U32, +v: U32, inv: WInv<t, dep, s>, +hn: MNat.le(U32.to_nat(n), 32n), +hroom: MNat.lt(Nat.add(Nat.add(B.len(s), U32.to_nat(n)), 31n), Lemmas.pow2(35n))) -> WInv<wtree(t, dep, B.len(s), n, v), wdep(dep, B.len(s), n), B.app(s, B.tk(U32.to_nat(n), B.ub(v)))>:
+  match inv:
+    case WInv{+hb, +hd, +hl, +he}:
+      +p = B.len(s)
+      +f = full(dep, p, n)
+      +hd32 : MNat.lt(U32.to_nat(dep), 32n) = MNat.lt_trans(U32.to_nat(dep), 31n, 32n, hd, {==})
+      +ef : {f == Nat.is_lt(TB.cap(U32.to_nat(dep)), Nat.add(p, U32.to_nat(n))) : Bool} = Cap.runtime_comparison(dep, p, n, hd32, hroom)
+      +hc : MNat.le(Nat.add(p, U32.to_nat(n)), TB.cap(U32.to_nat(m.rdep(f, dep)))) = Cap.runtime_covers(f, dep, p, n, ef, hd, hl, hn)
+      put_at(m.room(f, t, dep), m.rdep(f, dep), s, n, v, room_inv(f, t, dep, s, n, ef, WInv{hb, hd, hl, he}, hroom), hn, hc, lt35_37(p, U32.to_nat(n), hroom))
+
+# ---- a writer in LSB order whose bits so far are s
+
+def WS(-w: Bits.Writer, -s: List<&2, Bool>) -> Type:
+  &t: Tree.Tree<U32> -> &dep: U32 -> {w == Bits.Writer{Tree.reify(U32, t), dep, B.len(s), False{}} : Bits.Writer} & WInv<t, dep, s>
+
+def ws_new() -> WS(Bits.Writer.new(), Nil{}):
+  (Tree.Leaf{0}, 0, {==}, WInv{{==}, {==}, {==}, {==}})
+
+# Writer.lsb appends the low n bits of v.
+def wput(-w: Bits.Writer, +s: List<&2, Bool>, +n: U32, +v: U32, h: WS(w, s), +hn: MNat.le(U32.to_nat(n), 32n), +hroom: MNat.lt(Nat.add(Nat.add(B.len(s), U32.to_nat(n)), 31n), Lemmas.pow2(35n))) -> WS(Bits.Writer.lsb(w, n, v), B.app(s, B.tk(U32.to_nat(n), B.ub(v)))):
+  match h:
+    case Tuple{+t, Tuple{+dep, Tuple{ew, inv}}}:
+      +p = B.len(s)
+      +nn = U32.to_nat(n)
+      +f = B.tk(nn, B.ub(v))
+      +wt = wtree(t, dep, p, n, v)
+      +wd = wdep(dep, p, n)
+      %Equal.sym(Bits.Writer, w, Bits.Writer{Tree.reify(U32, t), dep, p, False{}}, ew) : WS(Bits.Writer.lsb(_, n, v), B.app(s, f))
+      %Equal.sym(Bits.Writer, Bits.Writer.lsb(Bits.Writer{Tree.reify(U32, t), dep, p, False{}}, n, v), Bits.Writer{Tree.reify(U32, wt), wd, Nat.add(p, nn), False{}}, lsb_bridge(t, dep, p, n, v, hn)) : WS(_, B.app(s, f))
+      +eq : {Bits.Writer{Tree.reify(U32, wt), wd, Nat.add(p, nn), False{}} == Bits.Writer{Tree.reify(U32, wt), wd, B.len(B.app(s, f)), False{}} : Bits.Writer} = (
+        %Equal.sym(Nat, B.len(B.app(s, f)), Nat.add(p, B.len(f)), B.len_app(s, f)) : {Bits.Writer{Tree.reify(U32, wt), wd, Nat.add(p, nn), False{}} == Bits.Writer{Tree.reify(U32, wt), wd, _, False{}} : Bits.Writer}
+        %Equal.sym(Nat, B.len(f), nn, len_field(n, v, hn)) : {Bits.Writer{Tree.reify(U32, wt), wd, Nat.add(p, nn), False{}} == Bits.Writer{Tree.reify(U32, wt), wd, Nat.add(p, _), False{}} : Bits.Writer}
+        {==})
+      (wt, wd, eq, put_inv(t, dep, s, n, v, inv, hn, hroom))
