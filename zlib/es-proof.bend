@@ -26,7 +26,7 @@ def TokAt(t: Encode.Token, +j: Nat, +s: Tree.Tree<U32>) -> Data:
     case Encode.Copy{+ls, +le, +lv, +ds, +de, +dv}:
       +K = U32.to_nat(L.LEN(ls, lv))
       +D = U32.to_nat(L.DIST(ds, dv))
-      L.And(X.CopyS(ls, le, lv, ds, de, dv), L.And(MNat.lt(0n, D), L.And(MNat.le(D, j), {O.cpy(K, D, P.pre(s, j)) == P.pre(s, Nat.add(j, K)) : String})))
+      L.And(X.CopyS(ls, le, lv, ds, de, dv), L.And(MNat.lt(0n, K), L.And(MNat.lt(0n, D), L.And(MNat.le(D, j), {O.cpy(K, D, P.pre(s, j)) == P.pre(s, Nat.add(j, K)) : String}))))
 
 # The tokens so far, newest first, cover the input from start to i.
 def Rev(acc: List<&2, Encode.Token>, +start: Nat, +i: Nat, +s: Tree.Tree<U32>) -> Data:
@@ -181,7 +181,7 @@ def tok_eq(+blen: U32, +bdist: U32) -> {M.tok(blen, bdist) == Encode.Copy{X.lsym
   {==}
 
 # The copy token for a match at I, with the fields copy_s checked.
-def copy_tok(+s: Tree.Tree<U32>, +I: Nat, +blen: U32, +bdist: U32, +r: L.And(X.CopyS(X.lsym(blen), X.lext(blen), X.lval(blen), X.dsym(bdist), X.dext(bdist), X.dval(bdist)), L.And({L.LEN(X.lsym(blen), X.lval(blen)) == blen : U32}, {L.DIST(X.dsym(bdist), X.dval(bdist)) == bdist : U32})), +hd0: MNat.lt(0n, U32.to_nat(bdist)), +hdI: MNat.le(U32.to_nat(bdist), I), +ecp: {O.cpy(U32.to_nat(blen), U32.to_nat(bdist), P.pre(s, I)) == P.pre(s, Nat.add(I, U32.to_nat(blen))) : String}) -> TokAt(Encode.Copy{X.lsym(blen), X.lext(blen), X.lval(blen), X.dsym(bdist), X.dext(bdist), X.dval(bdist)}, I, s):
+def copy_tok(+s: Tree.Tree<U32>, +I: Nat, +blen: U32, +bdist: U32, +r: L.And(X.CopyS(X.lsym(blen), X.lext(blen), X.lval(blen), X.dsym(bdist), X.dext(bdist), X.dval(bdist)), L.And({L.LEN(X.lsym(blen), X.lval(blen)) == blen : U32}, {L.DIST(X.dsym(bdist), X.dval(bdist)) == bdist : U32})), +hk0: MNat.lt(0n, U32.to_nat(blen)), +hd0: MNat.lt(0n, U32.to_nat(bdist)), +hdI: MNat.le(U32.to_nat(bdist), I), +ecp: {O.cpy(U32.to_nat(blen), U32.to_nat(bdist), P.pre(s, I)) == P.pre(s, Nat.add(I, U32.to_nat(blen))) : String}) -> TokAt(Encode.Copy{X.lsym(blen), X.lext(blen), X.lval(blen), X.dsym(bdist), X.dext(bdist), X.dval(bdist)}, I, s):
   match r:
     case Tuple{+cs, Tuple{+el, +ed}}:
       +K = L.LEN(X.lsym(blen), X.lval(blen))
@@ -192,7 +192,8 @@ def copy_tok(+s: Tree.Tree<U32>, +I: Nat, +blen: U32, +bdist: U32, +r: L.And(X.C
         %Equal.sym(U32, K, blen, el) : {O.cpy(U32.to_nat(_), U32.to_nat(D), P.pre(s, I)) == P.pre(s, Nat.add(I, U32.to_nat(_))) : String}
         %Equal.sym(U32, D, bdist, ed) : {O.cpy(U32.to_nat(blen), U32.to_nat(_), P.pre(s, I)) == P.pre(s, Nat.add(I, U32.to_nat(blen))) : String}
         ecp)
-      (cs, (h0, (h1, e2)))
+      +hk : MNat.lt(0n, U32.to_nat(K)) = (%Equal.sym(U32, K, blen, el) : MNat.lt(0n, U32.to_nat(_)); hk0)
+      (cs, (hk, (h0, (h1, e2))))
 
 def copy_len(+I: Nat, +j: U32, +blen: U32, +bdist: U32, +r: L.And(X.CopyS(X.lsym(blen), X.lext(blen), X.lval(blen), X.dsym(bdist), X.dext(bdist), X.dval(bdist)), L.And({L.LEN(X.lsym(blen), X.lval(blen)) == blen : U32}, {L.DIST(X.dsym(bdist), X.dval(bdist)) == bdist : U32})), +ej: {U32.to_nat(j) == Nat.add(I, U32.to_nat(blen)) : Nat}) -> {U32.to_nat(j) == Nat.add(I, L.tlen(Encode.Copy{X.lsym(blen), X.lext(blen), X.lval(blen), X.dsym(bdist), X.dext(bdist), X.dval(bdist)})) : Nat}:
   match r:
@@ -215,7 +216,7 @@ def copy_ok(+s: Tree.Tree<U32>, +x: M.Hp, +tokens: List<&2, Encode.Token>, +i: U
       +r = X.copy_s(blen, bdist, h3, h258, hd0, P.ule(bdist, 32768, hd32), n32, e32)
       +t : Encode.Token = Encode.Copy{X.lsym(blen), X.lext(blen), X.lval(blen), X.dsym(bdist), X.dext(bdist), X.dval(bdist)}
       %Equal.sym(Encode.Token, M.tok(blen, bdist), t, tok_eq(blen, bdist)) : EsOk(M.EsM{M.m.ins.go(Z.bits((blen - 1 : U32)), s, x, (i + 1 : U32), N), Con{_, tokens}, j, N, U32.is_lt(j, N), 0, 0}, s, start, N, 1n+I)
-      ({==}, ((I, (hR, (copy_tok(s, I, blen, bdist, r, hd0, hdI, ecp), copy_len(I, j, blen, bdist, r, ej)))), (hjN, ({==}, (Unit{}, hlo)))))
+      ({==}, ((I, (hR, (copy_tok(s, I, blen, bdist, r, hK0, hd0, hdI, ecp), copy_len(I, j, blen, bdist, r, ej)))), (hjN, ({==}, (Unit{}, hlo)))))
 
 # ---- the match chosen
 
@@ -421,7 +422,7 @@ def fwd_expand(xs: List<&2, Encode.Token>, +j: Nat, +N: Nat, +s: Tree.Tree<U32>,
       %Equal.sym(U32, c, b, ec) : {L.expand(t, O.snoc(P.pre(s, j), Bytes.b8(_))) == P.pre(s, N) : String}
       %Equal.sym(U32, Bytes.b8(b), b, byte_b8(s, j)) : {L.expand(t, O.snoc(P.pre(s, j), _)) == P.pre(s, N) : String}
       fwd_expand(t, 1n+j, N, s, hr1)
-    case Con{Encode.Copy{+ls, +le, +lv, +ds, +de, +dv}, +t} Tuple{Tuple{+cs, Tuple{+hd0, Tuple{+hdj, +ecp}}}, +hr}:
+    case Con{Encode.Copy{+ls, +le, +lv, +ds, +de, +dv}, +t} Tuple{Tuple{+cs, Tuple{+hk0, Tuple{+hd0, Tuple{+hdj, +ecp}}}}, +hr}:
       +K = U32.to_nat(L.LEN(ls, lv))
       +D = U32.to_nat(L.DIST(ds, dv))
       %Equal.sym(String, O.cpy(K, D, P.pre(s, j)), P.pre(s, Nat.add(j, K)), ecp) : {L.expand(t, _) == P.pre(s, N) : String}
