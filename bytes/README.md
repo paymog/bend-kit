@@ -27,6 +27,8 @@ def main() -> IO(Unit):
 
 Import `bend-kit-bytes@0.3.3.4/roundtrip-proof.bend` to reuse `raw(n)`, which proves `u32.read(u32.show(n)) == Some{n}` directly. Import `bend-kit-bytes@0.3.3.4/canonical-proof.bend` to reuse `canonical_new(n, fits)`, which proves that `new(n)` is canonical when `n <= 4294967292`. The runtime entry does not import the proof modules.
 
+`string_roundtrip_reverse` proves `from_string(to_string(b)) == b` for every canonical `b`. `canonical_from_string` proves that `from_string` builds a canonical buffer for every string of at most 4294967292 characters. Sibling proofs import `../bytes/reverse-proof.bend` by path, as they import `append-proof.bend`, to reuse `reverse(len, buf, valid, limit, bound, fits)`, `canonical_from_string(s, limit, bound, fits)`, and `bytes_ext`. `bytes_ext` says that two canonical buffers with the same `to_string` are equal. These proof files are not published, because they import proof modules from `../lemmas` and `../bits`.
+
 ### Independent decimal proof check
 
 Use Bend 2.0.40, pinned by `scripts/install-bend.sh`, and Lean 4.34.0.

@@ -9,6 +9,13 @@ import ./word-proof.bend as WordProof
 
 import ./canonical-proof.bend as Canonical
 import ./access-proof.bend as Access
+import ./reverse-proof.bend as Reverse
+
+def Laws.string_roundtrip_reverse(len, buf, valid, limit, bound, fits):
+  Reverse.reverse(len, buf, valid, limit, bound, fits)
+
+def Laws.canonical_from_string(s, limit, bound, fits):
+  Reverse.canonical_from_string(s, limit, bound, fits)
 
 def Laws.canonical_new(n, fits):
   Canonical.canonical_new(n, fits)

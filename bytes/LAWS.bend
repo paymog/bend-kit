@@ -64,6 +64,23 @@ law string_roundtrip:
   for fits: MNat.le(limit, Lemmas.pow2(32n))
   {str(of(s)) == s : String}
 
+# Every canonical buffer is rebuilt exactly from its own byte string.
+law string_roundtrip_reverse:
+  for +len: U32
+  for buf: Array<U32>
+  for valid: {Bytes.canonical(Bytes.Bytes{len, buf}) == True{} : Bool}
+  for +limit: Nat
+  for bound: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit)
+  for fits: MNat.le(limit, Lemmas.pow2(32n))
+  {of(str(Bytes.Bytes{len, buf})) == Bytes.Bytes{len, buf} : Bytes.Bytes}
+
+law canonical_from_string:
+  for +s: String
+  for +limit: Nat
+  for bound: MNat.lt(Nat.add(String.length(s), 3n), limit)
+  for fits: MNat.le(limit, Lemmas.pow2(32n))
+  {Bytes.canonical(of(s)) == True{} : Bool}
+
 # Reads observe the masked value written at the same in-range index.
 law get_set_same:
   for +len: U32
