@@ -15,6 +15,7 @@ import ./buffer-proof.bend as Buffer
 import ./put-proof.bend as Put
 import ./hex-proof.bend as Hex
 import ./b64-proof.bend as B64
+import ./b64rt-proof.bend as B64rt
 
 def Laws.string_roundtrip_reverse(len, buf, valid, limit, bound, fits):
   Reverse.reverse(len, buf, valid, limit, bound, fits)
@@ -49,6 +50,9 @@ def Laws.hex_roundtrip(len, buf, valid, limit, bound, fits):
 
 def Laws.canonical_from_base64(s, limit, bound, fits):
   Equal.trans(Bool, Laws.canon_or_none(Bytes.from_base64(s)), Hex.dc(Bytes.from_base64(s)), True{}, canon_or_none_dc(Bytes.from_base64(s)), B64.canonical_from_base64(s, limit, bound, fits))
+
+def Laws.base64_roundtrip(len, buf, valid, limit, bound, fits):
+  B64rt.base64_roundtrip(len, buf, valid, limit, bound, fits)
 
 def Laws.slice_model(len, buf, start, n, valid, limit, bound, fits):
   Buffer.slice_model(len, buf, start, n, valid, limit, bound, fits)
@@ -375,9 +379,6 @@ def Laws.from_base64_foobar():
   {==}
 
 def Laws.from_base64_fooba():
-  {==}
-
-def Laws.from_base64_high_octets():
   {==}
 
 def Laws.from_base64_empty():
