@@ -7,6 +7,7 @@ The kit is in alpha. A breaking change bumps the second number (`0.3.0.0` to `0.
 When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for that package.
 
 ## Unreleased
+- `json` 0.7.3.3: build every parsed string and number through the doubling writer, and split the UTF-8 and string-byte dispatch into small steps, so the packed parser can be proved against the octet model. Behavior is unchanged; parsing is about 18% slower on the string-heavy benchmark. Prove the writer, run, number, and string steps of the packed parser; the full byte round trip is still open (#1417).
 - `jwt` 0.18.0.0: prove that `inspect` passes only tokens whose header names the pinned alg, that it passes exactly the tokens meeting the RFC 7519 claim spec, and that `unb64u` accepts only canonical base64url text. `unb64u` copies its decoded buffer with `Bytes.clone` instead of a slice. The `b64u.go` and `unb64u.go` helpers drop their accumulator arguments, and `b64u.push`, `unb64u.pad`, `unb64u.same`, `unb64u.canon`, and `head.alg` leave `jwt.bend`.
 - `oauth2` 0.18.0.0: reject callbacks with no query state, and ignore fragments before looking for query parameters.
 - `cbor` 0.3.0.4: prove that `encode` rejects exactly the values that violate the UTF-8, simple-code, or half-float restrictions, even when nested.
