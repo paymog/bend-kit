@@ -13,6 +13,7 @@ import ../bytes/append-proof.bend as Packed
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
+import bend-mathlib@0.8.0.0/list.bend as MList
 
 def false_true(e: {False{} == True{} : Bool}) -> Empty:
   NumScan.false_true(e)
@@ -504,3 +505,416 @@ def ctl.lit(k: Nat, +c: U32, +e: {U32.to_nat(c) == k : Nat}, +hk: MNat.lt(k, 32n
         +cl => (U32.add(i, 6), esc.uni(49, 102, 31, B, t, n, i, acc, key, stack, cl, {==}), Scan.cur.skip(92 <> 117 <> 48 <> 48 <> 49 <> 102 <> Nil{}, B, t, n, i, 6, {==}, cl)))
     case 32n+p:
       Empty.absurd(CtlOut(c, B, t, n, i, acc, key, stack), MNat.lt_zero(p)(hk))
+
+def R(f: Nat, +g: Nat, +t: Tree.Tree<U32>, +n: U32, sb: Json.Sb, +depth: U32) -> Maybe<&1, Json.Val>:
+  NumScan.R(f, g, t, n, sb, depth)
+
+# One parser step inside a string: the plain run p, then the byte c that stops it.
+def str.step(+p: List<&2, U32>, +c: U32, +rest: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +g: Nat, +i0: U32, +i: U32, -acc: Json.W, -key: Bool, -stack: List<&1, Json.Open>, +depth: U32, +F: Nat,
+  +cur0: Scan.Cur(List.append(&2, U32, p, c <> rest), t, n, i0), +oks: Scan.Oks(~Json.plain, p), +room: MNat.le(Scan.len(p), g), +stop: {Json.plain(c) == False{} : Bool}, +ei: {Nat.add(Scan.len(c <> rest), U32.to_nat(i)) == U32.to_nat(n) : Nat}) ->
+  {R(1n+F, g, t, n, Json.BEsc{i0, acc, key, stack}, depth) == Json.runb(F, g, Json.level.r(depth, Json.esc.b(False{}, (Tree.reify(U32, t), c), n, i, Writer.feed(p, acc), key, stack)), n, False{}, n) : Maybe<&1, Json.Val>}:
+  %Equal.sym(Array<U32> & U32 & U32, Json.run(~Json.plain, g, Tree.reify(U32, t), n, i0), (Tree.reify(U32, t), i, Scan.first(c <> rest)), Scan.run.walk(~Json.plain, p, g, c <> rest, t, n, i0, i, cur0, oks, room, stop, ei)) :
+    {Json.runb(F, g, Json.level.r(depth, Json.esc.r(False{}, n, i0, acc, key, stack, _)), n, False{}, n) == Json.runb(F, g, Json.level.r(depth, Json.esc.b(False{}, (Tree.reify(U32, t), c), n, i, Writer.feed(p, acc), key, stack)), n, False{}, n) : Maybe<&1, Json.Val>}
+  %Equal.sym(Nat, U32.to_nat(U32.sub(i, i0)), Scan.len(p), Scan.gap(p, c <> rest, n, i0, i, Scan.cur.len(List.append(&2, U32, p, c <> rest), t, n, i0, cur0), ei)) :
+    {Json.runb(F, g, Json.level.r(depth, Json.esc.r.go(False{}, n, i, c, key, stack, Json.w.span.go(_, Bytes.peek(Tree.reify(U32, t), i0), i0, acc))), n, False{}, n) == Json.runb(F, g, Json.level.r(depth, Json.esc.b(False{}, (Tree.reify(U32, t), c), n, i, Writer.feed(p, acc), key, stack)), n, False{}, n) : Maybe<&1, Json.Val>}
+  %Equal.sym(Array<U32> & Json.W, Json.w.span.go(Scan.len(p), Bytes.peek(Tree.reify(U32, t), i0), i0, acc), (Tree.reify(U32, t), Writer.feed(p, acc)), Scan.span(p, c <> rest, t, n, i0, acc, cur0)) :
+    {Json.runb(F, g, Json.level.r(depth, Json.esc.r.go(False{}, n, i, c, key, stack, _)), n, False{}, n) == Json.runb(F, g, Json.level.r(depth, Json.esc.b(False{}, (Tree.reify(U32, t), c), n, i, Writer.feed(p, acc), key, stack)), n, False{}, n) : Maybe<&1, Json.Val>}
+  {==}
+
+def extra(+c: U32) -> Nat:
+  Bool.pick(Nat, U32.is_lt(c, 128), 0n, Bool.pick(Nat, U32.is_lt(c, 224), 1n, Bool.pick(Nat, U32.is_lt(c, 240), 2n, 3n)))
+
+# Parser steps for the rest of a string's text: plain bytes ride the next
+# step's run, and a UTF-8 sequence's continuation bytes ride its lead's step.
+def ssteps(xs: List<&2, U32>, k: Nat) -> Nat:
+  match xs k:
+    case Nil{} _:
+      1n
+    case +c <> +t 1n+p:
+      ssteps(t, p)
+    case +c <> +t 0n:
+      Bool.pick(Nat, Json.plain(c), ssteps(t, 0n), 1n+ssteps(t, extra(c)))
+
+def body.raw(+c: U32, +B: List<&2, U32>, +r: {Json.escape.role(c) == Json.Raw{} : Json.Escape}) -> {Text.emit(c, B) == c <> B : List<&2, U32>}:
+  %Equal.sym(Json.Escape, Json.escape.role(c), Json.Raw{}, r) : {Text.emit.of(_, c, B) == c <> B : List<&2, U32>}
+  {==}
+
+def is.q(r: Json.Escape) -> Bool:
+  match r:
+    case Json.Quote{}:
+      True{}
+    case _:
+      False{}
+
+def is.b(r: Json.Escape) -> Bool:
+  match r:
+    case Json.Backslash{}:
+      True{}
+    case _:
+      False{}
+
+def is.c(r: Json.Escape) -> Bool:
+  match r:
+    case Json.Control{}:
+      True{}
+    case _:
+      False{}
+
+def quote.inv(q: Bool, bk: Bool, ctl: Bool, +c: U32, +eq: {U32.is_eq(c, 34) == q : Bool}, +r: {Json.escape.role.of(q, bk, ctl) == Json.Quote{} : Json.Escape}) -> {c == 34 : U32}:
+  match q bk ctl:
+    case True{} _ _:
+      Packed.u32_eq_true(c, 34, eq)
+    case False{} True{} _:
+      Empty.absurd({c == 34 : U32}, false_true(Equal.cong(Json.Escape, Bool, y => is.q(y), Json.Backslash{}, Json.Quote{}, r)))
+    case False{} False{} True{}:
+      Empty.absurd({c == 34 : U32}, false_true(Equal.cong(Json.Escape, Bool, y => is.q(y), Json.Control{}, Json.Quote{}, r)))
+    case False{} False{} False{}:
+      Empty.absurd({c == 34 : U32}, false_true(Equal.cong(Json.Escape, Bool, y => is.q(y), Json.Raw{}, Json.Quote{}, r)))
+
+def back.inv(q: Bool, bk: Bool, ctl: Bool, +c: U32, +eb: {U32.is_eq(c, 92) == bk : Bool}, +r: {Json.escape.role.of(q, bk, ctl) == Json.Backslash{} : Json.Escape}) -> {c == 92 : U32}:
+  match q bk ctl:
+    case False{} True{} _:
+      Packed.u32_eq_true(c, 92, eb)
+    case True{} _ _:
+      Empty.absurd({c == 92 : U32}, false_true(Equal.cong(Json.Escape, Bool, y => is.b(y), Json.Quote{}, Json.Backslash{}, r)))
+    case False{} False{} True{}:
+      Empty.absurd({c == 92 : U32}, false_true(Equal.cong(Json.Escape, Bool, y => is.b(y), Json.Control{}, Json.Backslash{}, r)))
+    case False{} False{} False{}:
+      Empty.absurd({c == 92 : U32}, false_true(Equal.cong(Json.Escape, Bool, y => is.b(y), Json.Raw{}, Json.Backslash{}, r)))
+
+def ctl.inv(q: Bool, bk: Bool, ctl: Bool, +c: U32, +ec: {U32.is_lt(c, 32) == ctl : Bool}, +r: {Json.escape.role.of(q, bk, ctl) == Json.Control{} : Json.Escape}) -> {U32.is_lt(c, 32) == True{} : Bool}:
+  match q bk ctl:
+    case False{} False{} True{}:
+      ec
+    case True{} _ _:
+      Empty.absurd({U32.is_lt(c, 32) == True{} : Bool}, false_true(Equal.cong(Json.Escape, Bool, y => is.c(y), Json.Quote{}, Json.Control{}, r)))
+    case False{} True{} _:
+      Empty.absurd({U32.is_lt(c, 32) == True{} : Bool}, false_true(Equal.cong(Json.Escape, Bool, y => is.c(y), Json.Backslash{}, Json.Control{}, r)))
+    case False{} False{} False{}:
+      Empty.absurd({U32.is_lt(c, 32) == True{} : Bool}, false_true(Equal.cong(Json.Escape, Bool, y => is.c(y), Json.Raw{}, Json.Control{}, r)))
+
+def oks.snoc(+p: List<&2, U32>, +b: U32, +oks: Scan.Oks(~Json.plain, p), +h: {Json.plain(b) == True{} : Bool}) -> Scan.Oks(~Json.plain, List.append(&2, U32, p, b <> Nil{})):
+  match p:
+    case Nil{}:
+      (h, Unit{})
+    case +c <> +more:
+      match oks:
+        case Tuple{+okc, +rest}:
+          (okc, oks.snoc(more, b, rest, h))
+
+def len.next(+c: U32, +xs: List<&2, U32>, +n: U32, +i: U32, +e: {Nat.add(Scan.len(c <> xs), U32.to_nat(i)) == U32.to_nat(n) : Nat}) -> {Nat.add(Scan.len(xs), U32.to_nat(U32.add(i, 1))) == U32.to_nat(n) : Nat}:
+  %Equal.sym(Nat, U32.to_nat(U32.add(i, 1)), 1n+U32.to_nat(i), Packed.add_one_nat(i, Scan.next.fits(i, n, Scan.len(xs), e))) : {Nat.add(Scan.len(xs), _) == U32.to_nat(n) : Nat}
+  %Equal.sym(Nat, Nat.add(Scan.len(xs), 1n+U32.to_nat(i)), 1n+Nat.add(Scan.len(xs), U32.to_nat(i)), MNat.add_succ(Scan.len(xs), U32.to_nat(i))) : {_ == U32.to_nat(n) : Nat}
+  e
+
+def inv.step(+p: List<&2, U32>, +d: List<&2, U32>, +rest: List<&2, U32>, -acc: Json.W, -P: Bytes.Bytes, inv: {Json.w.done(Writer.feed(List.append(&2, U32, p, List.append(&2, U32, d, rest)), acc)) == P : Bytes.Bytes}) ->
+  {Json.w.done(Writer.feed(rest, Writer.feed(d, Writer.feed(p, acc)))) == P : Bytes.Bytes}:
+  %Scan.feed.append(d, rest, Writer.feed(p, acc)) : {Json.w.done(_) == P : Bytes.Bytes}
+  %Scan.feed.append(p, List.append(&2, U32, d, rest), acc) : {Json.w.done(_) == P : Bytes.Bytes}
+  inv
+
+def room.of(+p: List<&2, U32>, +B: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +i0: U32, +g: Nat, +hg: MNat.le(U32.to_nat(n), g), +cur0: Scan.Cur(List.append(&2, U32, p, B), t, n, i0)) -> MNat.le(Scan.len(p), g):
+  +A = Scan.len(List.append(&2, U32, p, B))
+  +la : MNat.le(Scan.len(p), A) = (%Equal.sym(Nat, Scan.len(List.append(&2, U32, p, B)), Nat.add(Scan.len(p), Scan.len(B)), Scan.len.append(p, B)) : MNat.le(Scan.len(p), _); MNat.le_add_right(Scan.len(p), Scan.len(B)))
+  +ln : MNat.le(A, U32.to_nat(n)) = (%Scan.cur.len(List.append(&2, U32, p, B), t, n, i0, cur0) : MNat.le(A, _); MNat.le_add_right(A, U32.to_nat(i0)))
+  MNat.le_trans(Scan.len(p), A, g, la, MNat.le_trans(A, U32.to_nat(n), g, ln, hg))
+
+def lt224(+a: U32, +b: U32, +ok: {Json.utf8.ok2(a, b) == True{} : Bool}) -> {U32.is_lt(a, 224) == True{} : Bool}:
+  +le192 = U32.is_le(192, a)
+  +lt = U32.is_lt(a, 224)
+  +cb = Json.cont(b)
+  +x1 = andl(Bool.and(Bool.and(le192, lt), cb), U32.is_le(128, Json.utf8.c2(a, b)), ok)
+  andr(le192, lt, andl(Bool.and(le192, lt), cb, x1))
+
+def lt240(+a: U32, +b: U32, +c: U32, +ok: {Json.utf8.ok3(a, b, c) == True{} : Bool}) -> {U32.is_lt(a, 240) == True{} : Bool}:
+  +c3 = Json.utf8.c3(a, b, c)
+  +cc = Json.cont(c)
+  +x1 = andl(Bool.and(Bool.and(Bool.and(Bool.and(cc, U32.is_le(224, a)), U32.is_lt(a, 240)), Json.cont(b)), U32.is_le(2048, c3)), U32.is_lt(c3, 55296) || U32.is_lt(57343, c3), ok)
+  +x2 = andl(Bool.and(Bool.and(Bool.and(cc, U32.is_le(224, a)), U32.is_lt(a, 240)), Json.cont(b)), U32.is_le(2048, c3), x1)
+  +x3 = andl(Bool.and(Bool.and(cc, U32.is_le(224, a)), U32.is_lt(a, 240)), Json.cont(b), x2)
+  andr(Bool.and(cc, U32.is_le(224, a)), U32.is_lt(a, 240), x3)
+
+def ge224(+a: U32, +b: U32, +c: U32, +ok: {Json.utf8.ok3(a, b, c) == True{} : Bool}) -> {U32.is_lt(a, 224) == False{} : Bool}:
+  +c3 = Json.utf8.c3(a, b, c)
+  +cc = Json.cont(c)
+  +x1 = andl(Bool.and(Bool.and(Bool.and(Bool.and(cc, U32.is_le(224, a)), U32.is_lt(a, 240)), Json.cont(b)), U32.is_le(2048, c3)), U32.is_lt(c3, 55296) || U32.is_lt(57343, c3), ok)
+  +x2 = andl(Bool.and(Bool.and(Bool.and(cc, U32.is_le(224, a)), U32.is_lt(a, 240)), Json.cont(b)), U32.is_le(2048, c3), x1)
+  +x3 = andl(Bool.and(Bool.and(cc, U32.is_le(224, a)), U32.is_lt(a, 240)), Json.cont(b), x2)
+  +x4 = andl(Bool.and(cc, U32.is_le(224, a)), U32.is_lt(a, 240), x3)
+  ge.lit(a, 224, nat.le(224, a, andr(cc, U32.is_le(224, a), x4)))
+
+def ge240(+a: U32, +b: U32, +c: U32, +d: U32, +ok: {Json.utf8.ok4(a, b, c, d) == True{} : Bool}) -> {U32.is_lt(a, 240) == False{} : Bool}:
+  +c4 = Json.utf8.c4(a, b, c, d)
+  +cd = Json.cont(d)
+  +cc = Json.cont(c)
+  +x1 = andl(Bool.and(Bool.and(Bool.and(Bool.and(Bool.and(cd, cc), U32.is_le(240, a)), U32.is_lt(a, 248)), Json.cont(b)), U32.is_le(65536, c4)), U32.is_le(c4, 1114111), ok)
+  +x2 = andl(Bool.and(Bool.and(Bool.and(Bool.and(cd, cc), U32.is_le(240, a)), U32.is_lt(a, 248)), Json.cont(b)), U32.is_le(65536, c4), x1)
+  +x3 = andl(Bool.and(Bool.and(Bool.and(cd, cc), U32.is_le(240, a)), U32.is_lt(a, 248)), Json.cont(b), x2)
+  +x4 = andl(Bool.and(Bool.and(cd, cc), U32.is_le(240, a)), U32.is_lt(a, 248), x3)
+  ge.lit(a, 240, nat.le(240, a, andr(Bool.and(cd, cc), U32.is_le(240, a), x4)))
+
+def plain.ctl(+b: U32, +lt: {U32.is_lt(b, 32) == True{} : Bool}) -> {Json.plain(b) == False{} : Bool}:
+  +no : {U32.is_le(32, b) == False{} : Bool} = Equal.trans(Bool, U32.is_le(32, b), Nat.is_le(32n, U32.to_nat(b)), False{}, Lemmas.u32_is_le_nat(32, b), MNat.not_le_of_lt(U32.to_nat(b), 32n, nat.lt(b, 32, lt)))
+  %Equal.sym(Bool, U32.is_le(32, b), False{}, no) : {Bool.and(Bool.and(Bool.and(_, U32.is_lt(b, 128)), Bool.not(U32.is_eq(b, 34))), Bool.not(U32.is_eq(b, 92))) == False{} : Bool}
+  {==}
+
+def ss.esc(+b: U32, +tail: List<&2, U32>, +pl: {Json.plain(b) == False{} : Bool}, +lt: {U32.is_lt(b, 128) == True{} : Bool}) -> {ssteps(b <> tail, 0n) == 1n+ssteps(tail, 0n) : Nat}:
+  %Equal.sym(Bool, Json.plain(b), False{}, pl) : {Bool.pick(Nat, _, ssteps(tail, 0n), 1n+ssteps(tail, extra(b))) == 1n+ssteps(tail, 0n) : Nat}
+  %Equal.sym(Bool, U32.is_lt(b, 128), True{}, lt) : {1n+ssteps(tail, Bool.pick(Nat, _, 0n, Bool.pick(Nat, U32.is_lt(b, 224), 1n, Bool.pick(Nat, U32.is_lt(b, 240), 2n, 3n)))) == 1n+ssteps(tail, 0n) : Nat}
+  {==}
+
+def ss.two(+a: U32, +b: U32, +tail: List<&2, U32>, +high: MNat.le(128n, U32.to_nat(a)), +lt: {U32.is_lt(a, 224) == True{} : Bool}) -> {ssteps(a <> b <> tail, 0n) == 1n+ssteps(tail, 0n) : Nat}:
+  %Equal.sym(Bool, Json.plain(a), False{}, plain.high(a, high)) : {Bool.pick(Nat, _, ssteps(b <> tail, 0n), 1n+ssteps(b <> tail, extra(a))) == 1n+ssteps(tail, 0n) : Nat}
+  %Equal.sym(Bool, U32.is_lt(a, 128), False{}, ge.lit(a, 128, high)) : {1n+ssteps(b <> tail, Bool.pick(Nat, _, 0n, Bool.pick(Nat, U32.is_lt(a, 224), 1n, Bool.pick(Nat, U32.is_lt(a, 240), 2n, 3n)))) == 1n+ssteps(tail, 0n) : Nat}
+  %Equal.sym(Bool, U32.is_lt(a, 224), True{}, lt) : {1n+ssteps(b <> tail, Bool.pick(Nat, _, 1n, Bool.pick(Nat, U32.is_lt(a, 240), 2n, 3n))) == 1n+ssteps(tail, 0n) : Nat}
+  {==}
+
+def ss.three(+a: U32, +b: U32, +c: U32, +tail: List<&2, U32>, +high: MNat.le(128n, U32.to_nat(a)), +ge: {U32.is_lt(a, 224) == False{} : Bool}, +lt: {U32.is_lt(a, 240) == True{} : Bool}) -> {ssteps(a <> b <> c <> tail, 0n) == 1n+ssteps(tail, 0n) : Nat}:
+  %Equal.sym(Bool, Json.plain(a), False{}, plain.high(a, high)) : {Bool.pick(Nat, _, ssteps(b <> c <> tail, 0n), 1n+ssteps(b <> c <> tail, extra(a))) == 1n+ssteps(tail, 0n) : Nat}
+  %Equal.sym(Bool, U32.is_lt(a, 128), False{}, ge.lit(a, 128, high)) : {1n+ssteps(b <> c <> tail, Bool.pick(Nat, _, 0n, Bool.pick(Nat, U32.is_lt(a, 224), 1n, Bool.pick(Nat, U32.is_lt(a, 240), 2n, 3n)))) == 1n+ssteps(tail, 0n) : Nat}
+  %Equal.sym(Bool, U32.is_lt(a, 224), False{}, ge) : {1n+ssteps(b <> c <> tail, Bool.pick(Nat, _, 1n, Bool.pick(Nat, U32.is_lt(a, 240), 2n, 3n))) == 1n+ssteps(tail, 0n) : Nat}
+  %Equal.sym(Bool, U32.is_lt(a, 240), True{}, lt) : {1n+ssteps(b <> c <> tail, Bool.pick(Nat, _, 2n, 3n)) == 1n+ssteps(tail, 0n) : Nat}
+  {==}
+
+def ss.four(+a: U32, +b: U32, +c: U32, +d: U32, +tail: List<&2, U32>, +high: MNat.le(128n, U32.to_nat(a)), +ge: {U32.is_lt(a, 240) == False{} : Bool}) -> {ssteps(a <> b <> c <> d <> tail, 0n) == 1n+ssteps(tail, 0n) : Nat}:
+  +g2 : {U32.is_lt(a, 224) == False{} : Bool} = ge.lit(a, 224, MNat.le_trans(224n, 240n, U32.to_nat(a), {==}, MNat.le_of_not_lt(U32.to_nat(a), 240n, Equal.trans(Bool, Nat.is_lt(U32.to_nat(a), 240n), U32.is_lt(a, 240), False{}, Equal.sym(Bool, U32.is_lt(a, 240), Nat.is_lt(U32.to_nat(a), 240n), Lemmas.u32_is_lt_nat(a, 240)), ge))))
+  %Equal.sym(Bool, Json.plain(a), False{}, plain.high(a, high)) : {Bool.pick(Nat, _, ssteps(b <> c <> d <> tail, 0n), 1n+ssteps(b <> c <> d <> tail, extra(a))) == 1n+ssteps(tail, 0n) : Nat}
+  %Equal.sym(Bool, U32.is_lt(a, 128), False{}, ge.lit(a, 128, high)) : {1n+ssteps(b <> c <> d <> tail, Bool.pick(Nat, _, 0n, Bool.pick(Nat, U32.is_lt(a, 224), 1n, Bool.pick(Nat, U32.is_lt(a, 240), 2n, 3n)))) == 1n+ssteps(tail, 0n) : Nat}
+  %Equal.sym(Bool, U32.is_lt(a, 224), False{}, g2) : {1n+ssteps(b <> c <> d <> tail, Bool.pick(Nat, _, 1n, Bool.pick(Nat, U32.is_lt(a, 240), 2n, 3n))) == 1n+ssteps(tail, 0n) : Nat}
+  %Equal.sym(Bool, U32.is_lt(a, 240), False{}, ge) : {1n+ssteps(b <> c <> d <> tail, Bool.pick(Nat, _, 2n, 3n)) == 1n+ssteps(tail, 0n) : Nat}
+  {==}
+
+def Goal(xs: List<&2, U32>, +i0: U32, -acc: Json.W, +t: Tree.Tree<U32>, +n: U32, +g: Nat, -key: Bool, -stack: List<&1, Json.Open>, +depth: U32, +F: Nat, -P: Bytes.Bytes, +j: U32) -> Type:
+  {R(Nat.add(ssteps(xs, 0n), F), g, t, n, Json.BEsc{i0, acc, key, stack}, depth) == R(F, g, t, n, Json.str.b.done(key, P, j, stack), depth) : Maybe<&1, Json.Val>}
+
+# The rest of the walk, from any pending plain run q.
+def K(tail: List<&2, U32>, +T: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +g: Nat, -key: Bool, -stack: List<&1, Json.Open>, +depth: U32, +F: Nat, -P: Bytes.Bytes, +j: U32) -> Type:
+  @+q: List<&2, U32> -> @+k0: U32 -> @+k: U32 -> @-o: Json.W -> @+c: Scan.Cur(List.append(&2, U32, q, Text.quoted.body(tail, T)), t, n, k0) -> @+ok: Scan.Oks(~Json.plain, q) -> @+e: {Nat.add(Scan.len(Text.quoted.body(tail, T)), U32.to_nat(k)) == U32.to_nat(n) : Nat} -> @+v: {Json.w.done(Writer.feed(List.append(&2, U32, q, tail), o)) == P : Bytes.Bytes} -> Goal(tail, k0, o, t, n, g, key, stack, depth, F, P, j)
+
+def str.step.r(+p: List<&2, U32>, +c: U32, +rest: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +g: Nat, +i0: U32, +i: U32, -acc: Json.W, -key: Bool, -stack: List<&1, Json.Open>, +depth: U32, +F: Nat,
+  +cur0: Scan.Cur(List.append(&2, U32, p, c <> rest), t, n, i0), +oks: Scan.Oks(~Json.plain, p), +room: MNat.le(Scan.len(p), g), +stop: {Json.plain(c) == False{} : Bool}, +ei: {Nat.add(Scan.len(c <> rest), U32.to_nat(i)) == U32.to_nat(n) : Nat}) ->
+  {Json.runb(F, g, Json.level.r(depth, Json.esc.b(False{}, (Tree.reify(U32, t), c), n, i, Writer.feed(p, acc), key, stack)), n, False{}, n) == R(1n+F, g, t, n, Json.BEsc{i0, acc, key, stack}, depth) : Maybe<&1, Json.Val>}:
+  Equal.sym(Maybe<&1, Json.Val>, R(1n+F, g, t, n, Json.BEsc{i0, acc, key, stack}, depth), Json.runb(F, g, Json.level.r(depth, Json.esc.b(False{}, (Tree.reify(U32, t), c), n, i, Writer.feed(p, acc), key, stack)), n, False{}, n), str.step(p, c, rest, t, n, g, i0, i, acc, key, stack, depth, F, cur0, oks, room, stop, ei))
+
+# A step that ends the plain run p at byte c and writes the decoded bytes o.
+def w.step(+c: U32, +rest: List<&2, U32>, +o: List<&2, U32>, +tail: List<&2, U32>, +p: List<&2, U32>, +i0: U32, +i: U32, -acc: Json.W, +j2: U32, +T: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +g: Nat, +hg: MNat.le(U32.to_nat(n), g), -key: Bool, -stack: List<&1, Json.Open>, +depth: U32, +F: Nat, -P: Bytes.Bytes, +j: U32, +ej: {Nat.add(Scan.len(T), U32.to_nat(j)) == U32.to_nat(n) : Nat},
+  +cur0: Scan.Cur(List.append(&2, U32, p, c <> rest), t, n, i0), +oks: Scan.Oks(~Json.plain, p), +ei: {Nat.add(Scan.len(c <> rest), U32.to_nat(i)) == U32.to_nat(n) : Nat},
+  +stop: {Json.plain(c) == False{} : Bool},
+  +step: {Json.esc.b(False{}, (Tree.reify(U32, t), c), n, i, Writer.feed(p, acc), key, stack) == (Tree.reify(U32, t), Json.BEsc{j2, Writer.feed(o, Writer.feed(p, acc)), key, stack}) : Array<U32> & Json.Sb},
+  +curj: Scan.Cur(Text.quoted.body(tail, T), t, n, j2),
+  +inv: {Json.w.done(Writer.feed(List.append(&2, U32, p, List.append(&2, U32, o, tail)), acc)) == P : Bytes.Bytes},
+  +ss: {ssteps(List.append(&2, U32, o, tail), 0n) == 1n+ssteps(tail, 0n) : Nat},
+  rec: K(tail, T, t, n, g, key, stack, depth, F, P, j)) -> Goal(List.append(&2, U32, o, tail), i0, acc, t, n, g, key, stack, depth, F, P, j):
+  +S = Nat.add(ssteps(tail, 0n), F)
+  %Equal.sym(Nat, ssteps(List.append(&2, U32, o, tail), 0n), 1n+ssteps(tail, 0n), ss) : {R(Nat.add(_, F), g, t, n, Json.BEsc{i0, acc, key, stack}, depth) == R(F, g, t, n, Json.str.b.done(key, P, j, stack), depth) : Maybe<&1, Json.Val>}
+  %str.step.r(p, c, rest, t, n, g, i0, i, acc, key, stack, depth, S, cur0, oks, room.of(p, c <> rest, t, n, i0, g, hg, cur0), stop, ei) : {_ == R(F, g, t, n, Json.str.b.done(key, P, j, stack), depth) : Maybe<&1, Json.Val>}
+  %Equal.sym(Array<U32> & Json.Sb, Json.esc.b(False{}, (Tree.reify(U32, t), c), n, i, Writer.feed(p, acc), key, stack), (Tree.reify(U32, t), Json.BEsc{j2, Writer.feed(o, Writer.feed(p, acc)), key, stack}), step) : {Json.runb(S, g, Json.level.r(depth, _), n, False{}, n) == R(F, g, t, n, Json.str.b.done(key, P, j, stack), depth) : Maybe<&1, Json.Val>}
+  rec(Nil{}, j2, j2, Writer.feed(o, Writer.feed(p, acc)), curj, Unit{}, Scan.cur.len(Text.quoted.body(tail, T), t, n, j2, curj), inv.step(p, o, tail, acc, P, inv))
+
+def w.plain(+b: U32, +tail: List<&2, U32>, +p: List<&2, U32>, +i0: U32, +i: U32, -acc: Json.W, +T: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +g: Nat, +hg: MNat.le(U32.to_nat(n), g), -key: Bool, -stack: List<&1, Json.Open>, +depth: U32, +F: Nat, -P: Bytes.Bytes, +j: U32, +ej: {Nat.add(Scan.len(T), U32.to_nat(j)) == U32.to_nat(n) : Nat},
+  +cur0: Scan.Cur(List.append(&2, U32, p, b <> Text.quoted.body(tail, T)), t, n, i0), +oks: Scan.Oks(~Json.plain, p), +ei: {Nat.add(Scan.len(b <> Text.quoted.body(tail, T)), U32.to_nat(i)) == U32.to_nat(n) : Nat},
+  +inv: {Json.w.done(Writer.feed(List.append(&2, U32, p, b <> tail), acc)) == P : Bytes.Bytes},
+  +pl: {Json.plain(b) == True{} : Bool}, rec: K(tail, T, t, n, g, key, stack, depth, F, P, j)) -> Goal(b <> tail, i0, acc, t, n, g, key, stack, depth, F, P, j):
+  +q = List.append(&2, U32, p, b <> Nil{})
+  %Equal.sym(Bool, Json.plain(b), True{}, pl) : {R(Nat.add(Bool.pick(Nat, _, ssteps(tail, 0n), 1n+ssteps(tail, extra(b))), F), g, t, n, Json.BEsc{i0, acc, key, stack}, depth) == R(F, g, t, n, Json.str.b.done(key, P, j, stack), depth) : Maybe<&1, Json.Val>}
+  rec(q, i0, U32.add(i, 1), acc,
+    (%MList.append_assoc_sym(&2, U32, p, b <> Nil{}, Text.quoted.body(tail, T)) : Scan.Cur(_, t, n, i0); cur0),
+    oks.snoc(p, b, oks, pl),
+    len.next(b, Text.quoted.body(tail, T), n, i, ei),
+    (%MList.append_assoc_sym(&2, U32, p, b <> Nil{}, tail) : {Json.w.done(Writer.feed(_, acc)) == P : Bytes.Bytes}; inv))
+
+def w.end(-xs: List<&2, U32>, +end: {xs == Nil{} : List<&2, U32>}, +p: List<&2, U32>, +i0: U32, +i: U32, -acc: Json.W, +T: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +g: Nat, +hg: MNat.le(U32.to_nat(n), g), -key: Bool, -stack: List<&1, Json.Open>, +depth: U32, +F: Nat, -P: Bytes.Bytes, +j: U32, +ej: {Nat.add(Scan.len(T), U32.to_nat(j)) == U32.to_nat(n) : Nat},
+  +cur0: Scan.Cur(List.append(&2, U32, p, Text.quoted.body(xs, T)), t, n, i0), +oks: Scan.Oks(~Json.plain, p), +ei: {Nat.add(Scan.len(Text.quoted.body(xs, T)), U32.to_nat(i)) == U32.to_nat(n) : Nat},
+  +inv: {Json.w.done(Writer.feed(List.append(&2, U32, p, xs), acc)) == P : Bytes.Bytes}) -> Goal(xs, i0, acc, t, n, g, key, stack, depth, F, P, j):
+  +cur1 : Scan.Cur(List.append(&2, U32, p, 34 <> T), t, n, i0) = (%end : Scan.Cur(List.append(&2, U32, p, Text.quoted.body(_, T)), t, n, i0); cur0)
+  +ei1 : {Nat.add(Scan.len(34 <> T), U32.to_nat(i)) == U32.to_nat(n) : Nat} = (%end : {Nat.add(Scan.len(Text.quoted.body(_, T)), U32.to_nat(i)) == U32.to_nat(n) : Nat}; ei)
+  +inv0 : {Json.w.done(Writer.feed(List.append(&2, U32, p, Nil{}), acc)) == P : Bytes.Bytes} = (%end : {Json.w.done(Writer.feed(List.append(&2, U32, p, _), acc)) == P : Bytes.Bytes}; inv)
+  +inv1 : {Json.w.done(Writer.feed(p, acc)) == P : Bytes.Bytes} = (%MList.append_nil(&2, U32, p) : {Json.w.done(Writer.feed(_, acc)) == P : Bytes.Bytes}; inv0)
+  +ej1 : {U32.add(i, 1) == j : U32} = Scan.pos.eq(U32.add(i, 1), j, Scan.len(T), n, len.next(34, T, n, i, ei1), ej)
+  %Equal.sym(List<&2, U32>, xs, Nil{}, end) : Goal(_, i0, acc, t, n, g, key, stack, depth, F, P, j)
+  %str.step.r(p, 34, T, t, n, g, i0, i, acc, key, stack, depth, F, cur1, oks, room.of(p, 34 <> T, t, n, i0, g, hg, cur1), {==}, ei1) : {_ == R(F, g, t, n, Json.str.b.done(key, P, j, stack), depth) : Maybe<&1, Json.Val>}
+  %inv1 : {Json.runb(F, g, Json.level.r(depth, Json.esc.b(False{}, (Tree.reify(U32, t), 34), n, i, Writer.feed(p, acc), key, stack)), n, False{}, n) == R(F, g, t, n, Json.str.b.done(key, _, j, stack), depth) : Maybe<&1, Json.Val>}
+  %ej1 : {Json.runb(F, g, Json.level.r(depth, Json.esc.b(False{}, (Tree.reify(U32, t), 34), n, i, Writer.feed(p, acc), key, stack)), n, False{}, n) == R(F, g, t, n, Json.str.b.done(key, Json.w.done(Writer.feed(p, acc)), _, stack), depth) : Maybe<&1, Json.Val>}
+  {==}
+
+def pfst(-A: Type, -B: Type, x: A & B) -> A:
+  match x:
+    case Tuple{l, r}:
+      l
+
+def psnd(-A: Type, -B: Type, x: A & B) -> B:
+  match x:
+    case Tuple{l, r}:
+      r
+
+def t3a(-A: Type, -B: Type, -C: Type, x: A & B & C) -> A:
+  match x:
+    case Tuple{l, Tuple{m, r}}:
+      l
+
+def t3b(-A: Type, -B: Type, -C: Type, x: A & B & C) -> B:
+  match x:
+    case Tuple{l, Tuple{m, r}}:
+      m
+
+def t3c(-A: Type, -B: Type, -C: Type, x: A & B & C) -> C:
+  match x:
+    case Tuple{l, Tuple{m, r}}:
+      r
+
+def w.u2(-xs: List<&2, U32>, +a: U32, +b: U32, +tail: List<&2, U32>, +form: {xs == a <> b <> tail : List<&2, U32>}, +valid: {Model.width(Json.utf8.n(a, b, 256, 256)) == 2 : U32}, +p: List<&2, U32>, +i0: U32, +i: U32, -acc: Json.W, +T: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +g: Nat, +hg: MNat.le(U32.to_nat(n), g), -key: Bool, -stack: List<&1, Json.Open>, +depth: U32, +F: Nat, -P: Bytes.Bytes, +j: U32, +ej: {Nat.add(Scan.len(T), U32.to_nat(j)) == U32.to_nat(n) : Nat},
+  +cur0: Scan.Cur(List.append(&2, U32, p, Text.quoted.body(xs, T)), t, n, i0), +oks: Scan.Oks(~Json.plain, p), +ei: {Nat.add(Scan.len(Text.quoted.body(xs, T)), U32.to_nat(i)) == U32.to_nat(n) : Nat},
+  +inv: {Json.w.done(Writer.feed(List.append(&2, U32, p, xs), acc)) == P : Bytes.Bytes},
+  rec: K(tail, T, t, n, g, key, stack, depth, F, P, j)) -> Goal(xs, i0, acc, t, n, g, key, stack, depth, F, P, j):
+  +ok = two.ok(Json.utf8.ok2(a, b), a, b, {==}, valid)
+  +high = lead2.hi(a, b, lead2(a, b, ok))
+  +ra = role.high(a, high)
+  +rb = role.cont(b, lead2.cb(a, b, lead2(a, b, ok)))
+  %Equal.sym(List<&2, U32>, xs, a <> b <> tail, form) : Goal(_, i0, acc, t, n, g, key, stack, depth, F, P, j)
+  +curx : Scan.Cur(List.append(&2, U32, p, Text.quoted.body((a <> b <> tail), T)), t, n, i0) = (%form : Scan.Cur(List.append(&2, U32, p, Text.quoted.body(_, T)), t, n, i0); cur0)
+  +eix : {Nat.add(Scan.len(Text.quoted.body((a <> b <> tail), T)), U32.to_nat(i)) == U32.to_nat(n) : Nat} = (%form : {Nat.add(Scan.len(Text.quoted.body(_, T)), U32.to_nat(i)) == U32.to_nat(n) : Nat}; ei)
+  +invx : {Json.w.done(Writer.feed(List.append(&2, U32, p, a <> b <> tail), acc)) == P : Bytes.Bytes} = (%form : {Json.w.done(Writer.feed(List.append(&2, U32, p, _), acc)) == P : Bytes.Bytes}; inv)
+  +cura : Scan.Cur(List.append(&2, U32, p, a <> Text.emit(b, Text.quoted.body(tail, T))), t, n, i0) = (%body.raw(a, Text.emit(b, Text.quoted.body(tail, T)), ra) : Scan.Cur(List.append(&2, U32, p, _), t, n, i0); curx)
+  +eia : {Nat.add(Scan.len(a <> Text.emit(b, Text.quoted.body(tail, T))), U32.to_nat(i)) == U32.to_nat(n) : Nat} = (%body.raw(a, Text.emit(b, Text.quoted.body(tail, T)), ra) : {Nat.add(Scan.len(_), U32.to_nat(i)) == U32.to_nat(n) : Nat}; eix)
+  +curb : Scan.Cur(List.append(&2, U32, p, a <> b <> Text.quoted.body(tail, T)), t, n, i0) = (%body.raw(b, Text.quoted.body(tail, T), rb) : Scan.Cur(List.append(&2, U32, p, a <> _), t, n, i0); cura)
+  +eib : {Nat.add(Scan.len(a <> b <> Text.quoted.body(tail, T)), U32.to_nat(i)) == U32.to_nat(n) : Nat} = (%body.raw(b, Text.quoted.body(tail, T), rb) : {Nat.add(Scan.len(a <> _), U32.to_nat(i)) == U32.to_nat(n) : Nat}; eia)
+  +curi = Scan.cur.drop(p, a <> b <> Text.quoted.body(tail, T), t, n, i0, i, curb, eib)
+  w.step(a, b <> Text.quoted.body(tail, T), a <> b <> Nil{}, tail, p, i0, i, acc, U32.add(i, 2), T, t, n, g, hg, key, stack, depth, F, P, j, ej, curb, oks, eib, plain.high(a, high), u8.two(a, b, Text.quoted.body(tail, T), t, n, i, Writer.feed(p, acc), key, stack, curi, ok), Scan.cur.skip(a <> b <> Nil{}, Text.quoted.body(tail, T), t, n, i, 2, {==}, curi), invx, ss.two(a, b, tail, high, lt224(a, b, ok)), rec)
+
+def w.u3(-xs: List<&2, U32>, +a: U32, +b: U32, +c: U32, +tail: List<&2, U32>, +form: {xs == a <> b <> c <> tail : List<&2, U32>}, +valid: {Model.width(Json.utf8.n(a, b, c, 256)) == 3 : U32}, +p: List<&2, U32>, +i0: U32, +i: U32, -acc: Json.W, +T: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +g: Nat, +hg: MNat.le(U32.to_nat(n), g), -key: Bool, -stack: List<&1, Json.Open>, +depth: U32, +F: Nat, -P: Bytes.Bytes, +j: U32, +ej: {Nat.add(Scan.len(T), U32.to_nat(j)) == U32.to_nat(n) : Nat},
+  +cur0: Scan.Cur(List.append(&2, U32, p, Text.quoted.body(xs, T)), t, n, i0), +oks: Scan.Oks(~Json.plain, p), +ei: {Nat.add(Scan.len(Text.quoted.body(xs, T)), U32.to_nat(i)) == U32.to_nat(n) : Nat},
+  +inv: {Json.w.done(Writer.feed(List.append(&2, U32, p, xs), acc)) == P : Bytes.Bytes},
+  rec: K(tail, T, t, n, g, key, stack, depth, F, P, j)) -> Goal(xs, i0, acc, t, n, g, key, stack, depth, F, P, j):
+  +n2 = pfst({Json.utf8.ok2(a, b) == False{} : Bool}, {Json.utf8.ok3(a, b, c) == True{} : Bool}, three.ok(Json.utf8.ok2(a, b), Json.utf8.ok3(a, b, c), a, b, c, {==}, {==}, valid))
+  +ok = psnd({Json.utf8.ok2(a, b) == False{} : Bool}, {Json.utf8.ok3(a, b, c) == True{} : Bool}, three.ok(Json.utf8.ok2(a, b), Json.utf8.ok3(a, b, c), a, b, c, {==}, {==}, valid))
+  +high = lead3.hi(a, b, c, lead3(a, b, c, ok))
+  +ra = role.high(a, high)
+  +rb = role.cont(b, lead3.cb(a, b, c, lead3(a, b, c, ok)))
+  +rc = role.cont(c, lead3.cc(a, b, c, lead3(a, b, c, ok)))
+  %Equal.sym(List<&2, U32>, xs, a <> b <> c <> tail, form) : Goal(_, i0, acc, t, n, g, key, stack, depth, F, P, j)
+  +curx : Scan.Cur(List.append(&2, U32, p, Text.quoted.body((a <> b <> c <> tail), T)), t, n, i0) = (%form : Scan.Cur(List.append(&2, U32, p, Text.quoted.body(_, T)), t, n, i0); cur0)
+  +eix : {Nat.add(Scan.len(Text.quoted.body((a <> b <> c <> tail), T)), U32.to_nat(i)) == U32.to_nat(n) : Nat} = (%form : {Nat.add(Scan.len(Text.quoted.body(_, T)), U32.to_nat(i)) == U32.to_nat(n) : Nat}; ei)
+  +invx : {Json.w.done(Writer.feed(List.append(&2, U32, p, a <> b <> c <> tail), acc)) == P : Bytes.Bytes} = (%form : {Json.w.done(Writer.feed(List.append(&2, U32, p, _), acc)) == P : Bytes.Bytes}; inv)
+  +cura : Scan.Cur(List.append(&2, U32, p, a <> Text.emit(b, Text.emit(c, Text.quoted.body(tail, T)))), t, n, i0) = (%body.raw(a, Text.emit(b, Text.emit(c, Text.quoted.body(tail, T))), ra) : Scan.Cur(List.append(&2, U32, p, _), t, n, i0); curx)
+  +eia : {Nat.add(Scan.len(a <> Text.emit(b, Text.emit(c, Text.quoted.body(tail, T)))), U32.to_nat(i)) == U32.to_nat(n) : Nat} = (%body.raw(a, Text.emit(b, Text.emit(c, Text.quoted.body(tail, T))), ra) : {Nat.add(Scan.len(_), U32.to_nat(i)) == U32.to_nat(n) : Nat}; eix)
+  +curb : Scan.Cur(List.append(&2, U32, p, a <> b <> Text.emit(c, Text.quoted.body(tail, T))), t, n, i0) = (%body.raw(b, Text.emit(c, Text.quoted.body(tail, T)), rb) : Scan.Cur(List.append(&2, U32, p, a <> _), t, n, i0); cura)
+  +eib : {Nat.add(Scan.len(a <> b <> Text.emit(c, Text.quoted.body(tail, T))), U32.to_nat(i)) == U32.to_nat(n) : Nat} = (%body.raw(b, Text.emit(c, Text.quoted.body(tail, T)), rb) : {Nat.add(Scan.len(a <> _), U32.to_nat(i)) == U32.to_nat(n) : Nat}; eia)
+  +curc : Scan.Cur(List.append(&2, U32, p, a <> b <> c <> Text.quoted.body(tail, T)), t, n, i0) = (%body.raw(c, Text.quoted.body(tail, T), rc) : Scan.Cur(List.append(&2, U32, p, a <> b <> _), t, n, i0); curb)
+  +eic : {Nat.add(Scan.len(a <> b <> c <> Text.quoted.body(tail, T)), U32.to_nat(i)) == U32.to_nat(n) : Nat} = (%body.raw(c, Text.quoted.body(tail, T), rc) : {Nat.add(Scan.len(a <> b <> _), U32.to_nat(i)) == U32.to_nat(n) : Nat}; eib)
+  +curi = Scan.cur.drop(p, a <> b <> c <> Text.quoted.body(tail, T), t, n, i0, i, curc, eic)
+  w.step(a, b <> c <> Text.quoted.body(tail, T), a <> b <> c <> Nil{}, tail, p, i0, i, acc, U32.add(i, 3), T, t, n, g, hg, key, stack, depth, F, P, j, ej, curc, oks, eic, plain.high(a, high), u8.k3(a, b, c, Text.quoted.body(tail, T), t, n, i, Writer.feed(p, acc), key, stack, curi, n2, ok), Scan.cur.skip(a <> b <> c <> Nil{}, Text.quoted.body(tail, T), t, n, i, 3, {==}, curi), invx, ss.three(a, b, c, tail, high, ge224(a, b, c, ok), lt240(a, b, c, ok)), rec)
+
+def w.u4(-xs: List<&2, U32>, +a: U32, +b: U32, +c: U32, +d: U32, +tail: List<&2, U32>, +form: {xs == a <> b <> c <> d <> tail : List<&2, U32>}, +valid: {Model.width(Json.utf8.n(a, b, c, d)) == 4 : U32}, +p: List<&2, U32>, +i0: U32, +i: U32, -acc: Json.W, +T: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +g: Nat, +hg: MNat.le(U32.to_nat(n), g), -key: Bool, -stack: List<&1, Json.Open>, +depth: U32, +F: Nat, -P: Bytes.Bytes, +j: U32, +ej: {Nat.add(Scan.len(T), U32.to_nat(j)) == U32.to_nat(n) : Nat},
+  +cur0: Scan.Cur(List.append(&2, U32, p, Text.quoted.body(xs, T)), t, n, i0), +oks: Scan.Oks(~Json.plain, p), +ei: {Nat.add(Scan.len(Text.quoted.body(xs, T)), U32.to_nat(i)) == U32.to_nat(n) : Nat},
+  +inv: {Json.w.done(Writer.feed(List.append(&2, U32, p, xs), acc)) == P : Bytes.Bytes},
+  rec: K(tail, T, t, n, g, key, stack, depth, F, P, j)) -> Goal(xs, i0, acc, t, n, g, key, stack, depth, F, P, j):
+  +n2 = t3a({Json.utf8.ok2(a, b) == False{} : Bool}, {Json.utf8.ok3(a, b, c) == False{} : Bool}, {Json.utf8.ok4(a, b, c, d) == True{} : Bool}, four.ok(Json.utf8.ok2(a, b), Json.utf8.ok3(a, b, c), Json.utf8.ok4(a, b, c, d), a, b, c, d, {==}, {==}, {==}, valid))
+  +n3 = t3b({Json.utf8.ok2(a, b) == False{} : Bool}, {Json.utf8.ok3(a, b, c) == False{} : Bool}, {Json.utf8.ok4(a, b, c, d) == True{} : Bool}, four.ok(Json.utf8.ok2(a, b), Json.utf8.ok3(a, b, c), Json.utf8.ok4(a, b, c, d), a, b, c, d, {==}, {==}, {==}, valid))
+  +ok = t3c({Json.utf8.ok2(a, b) == False{} : Bool}, {Json.utf8.ok3(a, b, c) == False{} : Bool}, {Json.utf8.ok4(a, b, c, d) == True{} : Bool}, four.ok(Json.utf8.ok2(a, b), Json.utf8.ok3(a, b, c), Json.utf8.ok4(a, b, c, d), a, b, c, d, {==}, {==}, {==}, valid))
+  +high = lead4.hi(a, b, c, d, lead4(a, b, c, d, ok))
+  +ra = role.high(a, high)
+  +rb = role.cont(b, lead4.cb(a, b, c, d, lead4(a, b, c, d, ok)))
+  +rc = role.cont(c, lead4.cc(a, b, c, d, lead4(a, b, c, d, ok)))
+  +rd = role.cont(d, lead4.cd(a, b, c, d, lead4(a, b, c, d, ok)))
+  %Equal.sym(List<&2, U32>, xs, a <> b <> c <> d <> tail, form) : Goal(_, i0, acc, t, n, g, key, stack, depth, F, P, j)
+  +curx : Scan.Cur(List.append(&2, U32, p, Text.quoted.body((a <> b <> c <> d <> tail), T)), t, n, i0) = (%form : Scan.Cur(List.append(&2, U32, p, Text.quoted.body(_, T)), t, n, i0); cur0)
+  +eix : {Nat.add(Scan.len(Text.quoted.body((a <> b <> c <> d <> tail), T)), U32.to_nat(i)) == U32.to_nat(n) : Nat} = (%form : {Nat.add(Scan.len(Text.quoted.body(_, T)), U32.to_nat(i)) == U32.to_nat(n) : Nat}; ei)
+  +invx : {Json.w.done(Writer.feed(List.append(&2, U32, p, a <> b <> c <> d <> tail), acc)) == P : Bytes.Bytes} = (%form : {Json.w.done(Writer.feed(List.append(&2, U32, p, _), acc)) == P : Bytes.Bytes}; inv)
+  +cura : Scan.Cur(List.append(&2, U32, p, a <> Text.emit(b, Text.emit(c, Text.emit(d, Text.quoted.body(tail, T))))), t, n, i0) = (%body.raw(a, Text.emit(b, Text.emit(c, Text.emit(d, Text.quoted.body(tail, T)))), ra) : Scan.Cur(List.append(&2, U32, p, _), t, n, i0); curx)
+  +eia : {Nat.add(Scan.len(a <> Text.emit(b, Text.emit(c, Text.emit(d, Text.quoted.body(tail, T))))), U32.to_nat(i)) == U32.to_nat(n) : Nat} = (%body.raw(a, Text.emit(b, Text.emit(c, Text.emit(d, Text.quoted.body(tail, T)))), ra) : {Nat.add(Scan.len(_), U32.to_nat(i)) == U32.to_nat(n) : Nat}; eix)
+  +curb : Scan.Cur(List.append(&2, U32, p, a <> b <> Text.emit(c, Text.emit(d, Text.quoted.body(tail, T)))), t, n, i0) = (%body.raw(b, Text.emit(c, Text.emit(d, Text.quoted.body(tail, T))), rb) : Scan.Cur(List.append(&2, U32, p, a <> _), t, n, i0); cura)
+  +eib : {Nat.add(Scan.len(a <> b <> Text.emit(c, Text.emit(d, Text.quoted.body(tail, T)))), U32.to_nat(i)) == U32.to_nat(n) : Nat} = (%body.raw(b, Text.emit(c, Text.emit(d, Text.quoted.body(tail, T))), rb) : {Nat.add(Scan.len(a <> _), U32.to_nat(i)) == U32.to_nat(n) : Nat}; eia)
+  +curc : Scan.Cur(List.append(&2, U32, p, a <> b <> c <> Text.emit(d, Text.quoted.body(tail, T))), t, n, i0) = (%body.raw(c, Text.emit(d, Text.quoted.body(tail, T)), rc) : Scan.Cur(List.append(&2, U32, p, a <> b <> _), t, n, i0); curb)
+  +eic : {Nat.add(Scan.len(a <> b <> c <> Text.emit(d, Text.quoted.body(tail, T))), U32.to_nat(i)) == U32.to_nat(n) : Nat} = (%body.raw(c, Text.emit(d, Text.quoted.body(tail, T)), rc) : {Nat.add(Scan.len(a <> b <> _), U32.to_nat(i)) == U32.to_nat(n) : Nat}; eib)
+  +curd : Scan.Cur(List.append(&2, U32, p, a <> b <> c <> d <> Text.quoted.body(tail, T)), t, n, i0) = (%body.raw(d, Text.quoted.body(tail, T), rd) : Scan.Cur(List.append(&2, U32, p, a <> b <> c <> _), t, n, i0); curc)
+  +eid : {Nat.add(Scan.len(a <> b <> c <> d <> Text.quoted.body(tail, T)), U32.to_nat(i)) == U32.to_nat(n) : Nat} = (%body.raw(d, Text.quoted.body(tail, T), rd) : {Nat.add(Scan.len(a <> b <> c <> _), U32.to_nat(i)) == U32.to_nat(n) : Nat}; eic)
+  +curi = Scan.cur.drop(p, a <> b <> c <> d <> Text.quoted.body(tail, T), t, n, i0, i, curd, eid)
+  w.step(a, b <> c <> d <> Text.quoted.body(tail, T), a <> b <> c <> d <> Nil{}, tail, p, i0, i, acc, U32.add(i, 4), T, t, n, g, hg, key, stack, depth, F, P, j, ej, curd, oks, eid, plain.high(a, high), u8.k4(a, b, c, d, Text.quoted.body(tail, T), t, n, i, Writer.feed(p, acc), key, stack, curi, n2, n3, ok), Scan.cur.skip(a <> b <> c <> d <> Nil{}, Text.quoted.body(tail, T), t, n, i, 4, {==}, curi), invx, ss.four(a, b, c, d, tail, high, ge240(a, b, c, d, ok)), rec)
+
+def ctl.rest.of(hex: Bool, code: U32, +c: U32, tail: List<&2, U32>) -> List<&2, U32>:
+  match hex:
+    case False{}:
+      code <> tail
+    case True{}:
+      117 <> 48 <> 48 <> Json.w.hex(U32.shrn(c, 4n)) <> Json.w.hex(U32.and(c, 15)) <> tail
+
+def ctl.head.of(hex: Bool, code: U32, +c: U32, tail: List<&2, U32>) -> {Text.emit.control.of(hex, code, c, tail) == 92 <> ctl.rest.of(hex, code, c, tail) : List<&2, U32>}:
+  match hex:
+    case False{}:
+      {==}
+    case True{}:
+      {==}
+
+def ctl.rest(+c: U32, tail: List<&2, U32>) -> List<&2, U32>:
+  ctl.rest.of(U32.is_eq(Json.escape.control.code(c), 117), Json.escape.control.code(c), c, tail)
+
+def ctl.head(+c: U32, tail: List<&2, U32>) -> {Text.emit.control(c, tail) == 92 <> ctl.rest(c, tail) : List<&2, U32>}:
+  ctl.head.of(U32.is_eq(Json.escape.control.code(c), 117), Json.escape.control.code(c), c, tail)
+
+def w.ctl(+b: U32, +tail: List<&2, U32>, +rest: List<&2, U32>, +p: List<&2, U32>, +i0: U32, +i: U32, -acc: Json.W, +T: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +g: Nat, +hg: MNat.le(U32.to_nat(n), g), -key: Bool, -stack: List<&1, Json.Open>, +depth: U32, +F: Nat, -P: Bytes.Bytes, +j: U32, +ej: {Nat.add(Scan.len(T), U32.to_nat(j)) == U32.to_nat(n) : Nat},
+  out: CtlOut(b, Text.quoted.body(tail, T), t, n, i, Writer.feed(p, acc), key, stack),
+  +cur0: Scan.Cur(List.append(&2, U32, p, 92 <> rest), t, n, i0), +oks: Scan.Oks(~Json.plain, p), +ei: {Nat.add(Scan.len(92 <> rest), U32.to_nat(i)) == U32.to_nat(n) : Nat},
+  +inv: {Json.w.done(Writer.feed(List.append(&2, U32, p, b <> tail), acc)) == P : Bytes.Bytes},
+  +ss: {ssteps(b <> tail, 0n) == 1n+ssteps(tail, 0n) : Nat}, rec: K(tail, T, t, n, g, key, stack, depth, F, P, j)) -> Goal(b <> tail, i0, acc, t, n, g, key, stack, depth, F, P, j):
+  match out:
+    case Tuple{+j2, Tuple{+st, +cj}}:
+      w.step(92, rest, b <> Nil{}, tail, p, i0, i, acc, j2, T, t, n, g, hg, key, stack, depth, F, P, j, ej, cur0, oks, ei, {==}, st, cj, inv, ss, rec)
+
+def w.role(+b: U32, r: Json.Escape, +er: {Json.escape.role(b) == r : Json.Escape}, +tail: List<&2, U32>, +p: List<&2, U32>, +i0: U32, +i: U32, -acc: Json.W, +T: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +g: Nat, +hg: MNat.le(U32.to_nat(n), g), -key: Bool, -stack: List<&1, Json.Open>, +depth: U32, +F: Nat, -P: Bytes.Bytes, +j: U32, +ej: {Nat.add(Scan.len(T), U32.to_nat(j)) == U32.to_nat(n) : Nat},
+  +cur0: Scan.Cur(List.append(&2, U32, p, Text.emit.of(r, b, Text.quoted.body(tail, T))), t, n, i0), +oks: Scan.Oks(~Json.plain, p), +ei: {Nat.add(Scan.len(Text.emit.of(r, b, Text.quoted.body(tail, T))), U32.to_nat(i)) == U32.to_nat(n) : Nat},
+  +inv: {Json.w.done(Writer.feed(List.append(&2, U32, p, b <> tail), acc)) == P : Bytes.Bytes},
+  +ascii: {U32.is_lt(b, 128) == True{} : Bool}, rec: K(tail, T, t, n, g, key, stack, depth, F, P, j)) -> Goal(b <> tail, i0, acc, t, n, g, key, stack, depth, F, P, j):
+  match r:
+    case Json.Raw{}:
+      w.plain(b, tail, p, i0, i, acc, T, t, n, g, hg, key, stack, depth, F, P, j, ej, cur0, oks, ei, inv, plain.raw(b, er, ascii), rec)
+    case Json.Quote{}:
+      +eq : {b == 34 : U32} = quote.inv(U32.is_eq(b, 34), U32.is_eq(b, 92), U32.is_lt(b, 32), b, {==}, er)
+      +curi : Scan.Cur(92 <> 34 <> Text.quoted.body(tail, T), t, n, i) = Scan.cur.drop(p, 92 <> 34 <> Text.quoted.body(tail, T), t, n, i0, i, cur0, ei)
+      +np : {Json.plain(b) == False{} : Bool} = (%Equal.sym(U32, b, 34, eq) : {Json.plain(_) == False{} : Bool}; {==})
+      +st : {Json.esc.b(False{}, (Tree.reify(U32, t), 92), n, i, Writer.feed(p, acc), key, stack) == (Tree.reify(U32, t), Json.BEsc{U32.add(i, 2), Json.w.put(Writer.feed(p, acc), b), key, stack}) : Array<U32> & Json.Sb} = (%Equal.sym(U32, b, 34, eq) : {Json.esc.b(False{}, (Tree.reify(U32, t), 92), n, i, Writer.feed(p, acc), key, stack) == (Tree.reify(U32, t), Json.BEsc{U32.add(i, 2), Json.w.put(Writer.feed(p, acc), _), key, stack}) : Array<U32> & Json.Sb}; esc.short(34, 34, Text.quoted.body(tail, T), t, n, i, Writer.feed(p, acc), key, stack, curi, {==}))
+      w.step(92, 34 <> Text.quoted.body(tail, T), b <> Nil{}, tail, p, i0, i, acc, U32.add(i, 2), T, t, n, g, hg, key, stack, depth, F, P, j, ej, cur0, oks, ei, {==}, st, Scan.cur.skip(92 <> 34 <> Nil{}, Text.quoted.body(tail, T), t, n, i, 2, {==}, curi), inv, ss.esc(b, tail, np, ascii), rec)
+    case Json.Backslash{}:
+      +eq : {b == 92 : U32} = back.inv(U32.is_eq(b, 34), U32.is_eq(b, 92), U32.is_lt(b, 32), b, {==}, er)
+      +curi : Scan.Cur(92 <> 92 <> Text.quoted.body(tail, T), t, n, i) = Scan.cur.drop(p, 92 <> 92 <> Text.quoted.body(tail, T), t, n, i0, i, cur0, ei)
+      +np : {Json.plain(b) == False{} : Bool} = (%Equal.sym(U32, b, 92, eq) : {Json.plain(_) == False{} : Bool}; {==})
+      +st : {Json.esc.b(False{}, (Tree.reify(U32, t), 92), n, i, Writer.feed(p, acc), key, stack) == (Tree.reify(U32, t), Json.BEsc{U32.add(i, 2), Json.w.put(Writer.feed(p, acc), b), key, stack}) : Array<U32> & Json.Sb} = (%Equal.sym(U32, b, 92, eq) : {Json.esc.b(False{}, (Tree.reify(U32, t), 92), n, i, Writer.feed(p, acc), key, stack) == (Tree.reify(U32, t), Json.BEsc{U32.add(i, 2), Json.w.put(Writer.feed(p, acc), _), key, stack}) : Array<U32> & Json.Sb}; esc.short(92, 92, Text.quoted.body(tail, T), t, n, i, Writer.feed(p, acc), key, stack, curi, {==}))
+      w.step(92, 92 <> Text.quoted.body(tail, T), b <> Nil{}, tail, p, i0, i, acc, U32.add(i, 2), T, t, n, g, hg, key, stack, depth, F, P, j, ej, cur0, oks, ei, {==}, st, Scan.cur.skip(92 <> 92 <> Nil{}, Text.quoted.body(tail, T), t, n, i, 2, {==}, curi), inv, ss.esc(b, tail, np, ascii), rec)
+    case Json.Control{}:
+      +ec : {U32.is_lt(b, 32) == True{} : Bool} = ctl.inv(U32.is_eq(b, 34), U32.is_eq(b, 92), U32.is_lt(b, 32), b, {==}, er)
+      +curi : Scan.Cur(Text.emit.control(b, Text.quoted.body(tail, T)), t, n, i) = Scan.cur.drop(p, Text.emit.control(b, Text.quoted.body(tail, T)), t, n, i0, i, cur0, ei)
+      w.ctl(b, tail, ctl.rest(b, Text.quoted.body(tail, T)), p, i0, i, acc, T, t, n, g, hg, key, stack, depth, F, P, j, ej,
+        ctl.lit(U32.to_nat(b), b, {==}, nat.lt(b, 32, ec), Text.quoted.body(tail, T), t, n, i, Writer.feed(p, acc), key, stack, curi),
+        (%ctl.head(b, Text.quoted.body(tail, T)) : Scan.Cur(List.append(&2, U32, p, _), t, n, i0); cur0),
+        oks,
+        (%ctl.head(b, Text.quoted.body(tail, T)) : {Nat.add(Scan.len(_), U32.to_nat(i)) == U32.to_nat(n) : Nat}; ei),
+        inv, ss.esc(b, tail, plain.ctl(b, ec), ascii), rec)
+
+def w.one(-xs: List<&2, U32>, +b: U32, +tail: List<&2, U32>, +form: {xs == b <> tail : List<&2, U32>}, +ascii: {U32.is_lt(b, 128) == True{} : Bool}, +p: List<&2, U32>, +i0: U32, +i: U32, -acc: Json.W, +T: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +g: Nat, +hg: MNat.le(U32.to_nat(n), g), -key: Bool, -stack: List<&1, Json.Open>, +depth: U32, +F: Nat, -P: Bytes.Bytes, +j: U32, +ej: {Nat.add(Scan.len(T), U32.to_nat(j)) == U32.to_nat(n) : Nat},
+  +cur0: Scan.Cur(List.append(&2, U32, p, Text.quoted.body(xs, T)), t, n, i0), +oks: Scan.Oks(~Json.plain, p), +ei: {Nat.add(Scan.len(Text.quoted.body(xs, T)), U32.to_nat(i)) == U32.to_nat(n) : Nat},
+  +inv: {Json.w.done(Writer.feed(List.append(&2, U32, p, xs), acc)) == P : Bytes.Bytes},
+  rec: K(tail, T, t, n, g, key, stack, depth, F, P, j)) -> Goal(xs, i0, acc, t, n, g, key, stack, depth, F, P, j):
+  %Equal.sym(List<&2, U32>, xs, b <> tail, form) : Goal(_, i0, acc, t, n, g, key, stack, depth, F, P, j)
+  +curx : Scan.Cur(List.append(&2, U32, p, Text.quoted.body((b <> tail), T)), t, n, i0) = (%form : Scan.Cur(List.append(&2, U32, p, Text.quoted.body(_, T)), t, n, i0); cur0)
+  +eix : {Nat.add(Scan.len(Text.quoted.body((b <> tail), T)), U32.to_nat(i)) == U32.to_nat(n) : Nat} = (%form : {Nat.add(Scan.len(Text.quoted.body(_, T)), U32.to_nat(i)) == U32.to_nat(n) : Nat}; ei)
+  +invx : {Json.w.done(Writer.feed(List.append(&2, U32, p, b <> tail), acc)) == P : Bytes.Bytes} = (%form : {Json.w.done(Writer.feed(List.append(&2, U32, p, _), acc)) == P : Bytes.Bytes}; inv)
+  w.role(b, Json.escape.role(b), {==}, tail, p, i0, i, acc, T, t, n, g, hg, key, stack, depth, F, P, j, ej, curx, oks, eix, invx, ascii, rec)
+
+# The parser walks a valid UTF-8 string body to its closing quote.
+def walk(-xs: List<&2, U32>, u: Model.Utf8<xs>, +p: List<&2, U32>, +i0: U32, +i: U32, -acc: Json.W, +T: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +g: Nat, +hg: MNat.le(U32.to_nat(n), g), -key: Bool, -stack: List<&1, Json.Open>, +depth: U32, +F: Nat, -P: Bytes.Bytes, +j: U32, +ej: {Nat.add(Scan.len(T), U32.to_nat(j)) == U32.to_nat(n) : Nat},
+  +cur0: Scan.Cur(List.append(&2, U32, p, Text.quoted.body(xs, T)), t, n, i0), +oks: Scan.Oks(~Json.plain, p), +ei: {Nat.add(Scan.len(Text.quoted.body(xs, T)), U32.to_nat(i)) == U32.to_nat(n) : Nat},
+  +inv: {Json.w.done(Writer.feed(List.append(&2, U32, p, xs), acc)) == P : Bytes.Bytes}) -> Goal(xs, i0, acc, t, n, g, key, stack, depth, F, P, j):
+  match u:
+    case Model.Utf8End{+end}:
+      w.end(xs, end, p, i0, i, acc, T, t, n, g, hg, key, stack, depth, F, P, j, ej, cur0, oks, ei, inv)
+    case Model.Utf8One{+b, +tail, +form, +ascii, rest}:
+      w.one(xs, b, tail, form, ascii, p, i0, i, acc, T, t, n, g, hg, key, stack, depth, F, P, j, ej, cur0, oks, ei, inv,
+        q => k0 => k => o => c => ok => e => v => walk(tail, rest, q, k0, k, o, T, t, n, g, hg, key, stack, depth, F, P, j, ej, c, ok, e, v))
+    case Model.Utf8Two{+a, +b, +tail, +form, +valid, rest}:
+      w.u2(xs, a, b, tail, form, valid, p, i0, i, acc, T, t, n, g, hg, key, stack, depth, F, P, j, ej, cur0, oks, ei, inv,
+        q => k0 => k => o => c => ok => e => v => walk(tail, rest, q, k0, k, o, T, t, n, g, hg, key, stack, depth, F, P, j, ej, c, ok, e, v))
+    case Model.Utf8Three{+a, +b, +c3, +tail, +form, +valid, rest}:
+      w.u3(xs, a, b, c3, tail, form, valid, p, i0, i, acc, T, t, n, g, hg, key, stack, depth, F, P, j, ej, cur0, oks, ei, inv,
+        q => k0 => k => o => c => ok => e => v => walk(tail, rest, q, k0, k, o, T, t, n, g, hg, key, stack, depth, F, P, j, ej, c, ok, e, v))
+    case Model.Utf8Four{+a, +b, +c3, +d, +tail, +form, +valid, rest}:
+      w.u4(xs, a, b, c3, d, tail, form, valid, p, i0, i, acc, T, t, n, g, hg, key, stack, depth, F, P, j, ej, cur0, oks, ei, inv,
+        q => k0 => k => o => c => ok => e => v => walk(tail, rest, q, k0, k, o, T, t, n, g, hg, key, stack, depth, F, P, j, ej, c, ok, e, v))
