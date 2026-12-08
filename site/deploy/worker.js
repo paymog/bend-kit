@@ -12,10 +12,10 @@ export class Site extends Container {
     return super.fetch(request);
   }
 
-  // sleepAfter alone never fires: its deadline lives in memory, resets on every object wake, and stalls on a leaked in-flight count.
+  // The server runs as PID 1 with no SIGTERM handler, so stop() is ignored; and sleepAfter's in-memory deadline resets on every object wake.
   async alarm(props) {
     const last = this.ctx.storage.kv.get("lastRequest") ?? 0;
-    if (this.container.running && Date.now() - last > IDLE_MS) await this.stop();
+    if (this.container.running && Date.now() - last > IDLE_MS) await this.destroy();
     return super.alarm(props);
   }
 }
