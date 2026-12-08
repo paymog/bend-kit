@@ -145,6 +145,34 @@ def bit17(+x0: Bool) -> {Bool.or(Bool.or(Bool.or(Bool.or(Bool.or(Bool.or(Bool.an
     case True{}:
       {==}
 
+def bit18(+x0: Bool) -> {Bool.or(Bool.and(x0, True{}), False{}) == x0 : Bool}:
+  match x0:
+    case False{}:
+      {==}
+    case True{}:
+      {==}
+
+def bit19(+x0: Bool) -> {Bool.or(Bool.and(x0, False{}), x0) == x0 : Bool}:
+  match x0:
+    case False{}:
+      {==}
+    case True{}:
+      {==}
+
+def bit20(+x0: Bool) -> {Bool.or(Bool.and(x0, True{}), False{}) == Bool.and(x0, True{}) : Bool}:
+  match x0:
+    case False{}:
+      {==}
+    case True{}:
+      {==}
+
+def bit21(+x0: Bool) -> {Bool.or(Bool.and(x0, False{}), False{}) == Bool.and(x0, False{}) : Bool}:
+  match x0:
+    case False{}:
+      {==}
+    case True{}:
+      {==}
+
 # A put keeps only the low octet.
 def put.mask(+x: U32) -> {U32.shln(U32.and(x, 255), 24n) == U32.shln(x, 24n) : U32}:
   match x:
@@ -228,3 +256,18 @@ def arg8.lo(+h: U32, +l: U32) -> {U32.or(U32.shln(U32.or(U32.shln(U32.or(U32.shl
       +lw : U32 = U32{WCon{l0, WCon{l1, WCon{l2, WCon{l3, WCon{l4, WCon{l5, WCon{l6, WCon{l7, WCon{l8, WCon{l9, WCon{l10, WCon{l11, WCon{l12, WCon{l13, WCon{l14, WCon{l15, WCon{l16, WCon{l17, WCon{l18, WCon{l19, WCon{l20, WCon{l21, WCon{l22, WCon{l23, WCon{l24, WCon{l25, WCon{l26, WCon{l27, WCon{l28, WCon{l29, WCon{l30, WCon{l31, WNil{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
       WP.u32_ext(U32.or(U32.shln(U32.or(U32.shln(U32.or(U32.shln(U32.or(U32.shln(U32.or(U32.shln(U32.or(U32.shln(U32.or(U32.shln(U32.or(U32.shln(0, 8n), U32.and(U32.shrn(hw, 24n), 255)), 8n), U32.and(U32.shrn(hw, 16n), 255)), 8n), U32.and(U32.shrn(hw, 8n), 255)), 8n), U32.and(hw, 255)), 8n), U32.and(U32.shrn(lw, 24n), 255)), 8n), U32.and(U32.shrn(lw, 16n), 255)), 8n), U32.and(U32.shrn(lw, 8n), 255)), 8n), U32.and(lw, 255)), lw,
         (bit0(l0), (bit0(l1), (bit0(l2), (bit0(l3), (bit0(l4), (bit0(l5), (bit0(l6), (bit0(l7), (bit11(l8), (bit11(l9), (bit11(l10), (bit11(l11), (bit11(l12), (bit11(l13), (bit11(l14), (bit11(l15), (bit12(l16), (bit12(l17), (bit12(l18), (bit12(l19), (bit12(l20), (bit12(l21), (bit12(l22), (bit12(l23), (bit13(l24), (bit13(l25), (bit13(l26), (bit13(l27), (bit13(l28), (bit13(l29), (bit13(l30), (bit13(l31), Unit{})))))))))))))))))))))))))))))))))
+
+# A word is its low half and its high half.
+def split16(+v: U32) -> {U32.or(U32.and(v, 65535), U32.shln(U32.shrn(v, 16n), 16n)) == v : U32}:
+  match v:
+    case U32{WCon{+v0, WCon{+v1, WCon{+v2, WCon{+v3, WCon{+v4, WCon{+v5, WCon{+v6, WCon{+v7, WCon{+v8, WCon{+v9, WCon{+v10, WCon{+v11, WCon{+v12, WCon{+v13, WCon{+v14, WCon{+v15, WCon{+v16, WCon{+v17, WCon{+v18, WCon{+v19, WCon{+v20, WCon{+v21, WCon{+v22, WCon{+v23, WCon{+v24, WCon{+v25, WCon{+v26, WCon{+v27, WCon{+v28, WCon{+v29, WCon{+v30, WCon{+v31, WNil{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}:
+      +vw : U32 = U32{WCon{v0, WCon{v1, WCon{v2, WCon{v3, WCon{v4, WCon{v5, WCon{v6, WCon{v7, WCon{v8, WCon{v9, WCon{v10, WCon{v11, WCon{v12, WCon{v13, WCon{v14, WCon{v15, WCon{v16, WCon{v17, WCon{v18, WCon{v19, WCon{v20, WCon{v21, WCon{v22, WCon{v23, WCon{v24, WCon{v25, WCon{v26, WCon{v27, WCon{v28, WCon{v29, WCon{v30, WCon{v31, WNil{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
+      WP.u32_ext(U32.or(U32.and(vw, 65535), U32.shln(U32.shrn(vw, 16n), 16n)), vw,
+        (bit18(v0), (bit18(v1), (bit18(v2), (bit18(v3), (bit18(v4), (bit18(v5), (bit18(v6), (bit18(v7), (bit18(v8), (bit18(v9), (bit18(v10), (bit18(v11), (bit18(v12), (bit18(v13), (bit18(v14), (bit18(v15), (bit19(v16), (bit19(v17), (bit19(v18), (bit19(v19), (bit19(v20), (bit19(v21), (bit19(v22), (bit19(v23), (bit19(v24), (bit19(v25), (bit19(v26), (bit19(v27), (bit19(v28), (bit19(v29), (bit19(v30), (bit19(v31), Unit{})))))))))))))))))))))))))))))))))
+
+def or0.low16(+v: U32) -> {U32.or(U32.and(v, 65535), 0) == U32.and(v, 65535) : U32}:
+  match v:
+    case U32{WCon{+v0, WCon{+v1, WCon{+v2, WCon{+v3, WCon{+v4, WCon{+v5, WCon{+v6, WCon{+v7, WCon{+v8, WCon{+v9, WCon{+v10, WCon{+v11, WCon{+v12, WCon{+v13, WCon{+v14, WCon{+v15, WCon{+v16, WCon{+v17, WCon{+v18, WCon{+v19, WCon{+v20, WCon{+v21, WCon{+v22, WCon{+v23, WCon{+v24, WCon{+v25, WCon{+v26, WCon{+v27, WCon{+v28, WCon{+v29, WCon{+v30, WCon{+v31, WNil{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}:
+      +vw : U32 = U32{WCon{v0, WCon{v1, WCon{v2, WCon{v3, WCon{v4, WCon{v5, WCon{v6, WCon{v7, WCon{v8, WCon{v9, WCon{v10, WCon{v11, WCon{v12, WCon{v13, WCon{v14, WCon{v15, WCon{v16, WCon{v17, WCon{v18, WCon{v19, WCon{v20, WCon{v21, WCon{v22, WCon{v23, WCon{v24, WCon{v25, WCon{v26, WCon{v27, WCon{v28, WCon{v29, WCon{v30, WCon{v31, WNil{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
+      WP.u32_ext(U32.or(U32.and(vw, 65535), 0), U32.and(vw, 65535),
+        (bit20(v0), (bit20(v1), (bit20(v2), (bit20(v3), (bit20(v4), (bit20(v5), (bit20(v6), (bit20(v7), (bit20(v8), (bit20(v9), (bit20(v10), (bit20(v11), (bit20(v12), (bit20(v13), (bit20(v14), (bit20(v15), (bit21(v16), (bit21(v17), (bit21(v18), (bit21(v19), (bit21(v20), (bit21(v21), (bit21(v22), (bit21(v23), (bit21(v24), (bit21(v25), (bit21(v26), (bit21(v27), (bit21(v28), (bit21(v29), (bit21(v30), (bit21(v31), Unit{})))))))))))))))))))))))))))))))))

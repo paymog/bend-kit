@@ -27,7 +27,7 @@ def eight.feed(fits: Bool, +major: U32, +v: U32, -o: Cbor.W) -> {Cbor.head.u32.e
     case True{}:
       {==}
     case False{}:
-      sixteen.feed(U32.is_le(v, 65535), major, v, o)
+      sixteen.feed(U32.is_eq(U32.shrn(v, 16n), 0), major, v, o)
 
 def small.feed(small: Bool, +major: U32, +v: U32, -o: Cbor.W) -> {Cbor.head.u32.small(small, major, v, o) == Writer.feed(H.hraw.small(small, major, v), o) : Cbor.W}:
   match small:

@@ -102,7 +102,7 @@ def head.u32.eight(fits: Bool, +major: U32, +v: U32, o: W) -> W:
     case True{}:
       w.put(w.put(o, ((major << 5n) .|. 24 : U32)), v)
     case False{}:
-      head.u32.sixteen(U32.is_le(v, 65535), major, v, o)
+      head.u32.sixteen(U32.is_eq((v >> 16n : U32), 0), major, v, o)
 
 def head.u32.small(small: Bool, +major: U32, +v: U32, o: W) -> W:
   match small:

@@ -21,7 +21,7 @@ def hraw.eight(fits: Bool, +major: U32, +v: U32) -> List<&2, U32>:
     case True{}:
       [lead(major, 24), v]
     case False{}:
-      hraw.sixteen(U32.is_le(v, 65535), major, v)
+      hraw.sixteen(U32.is_eq(U32.shrn(v, 16n), 0), major, v)
 
 def hraw.small(small: Bool, +major: U32, +v: U32) -> List<&2, U32>:
   match small:
@@ -74,3 +74,40 @@ def bm(xs: List<&2, U32>) -> List<&2, U32>:
       Nil{}
     case +c <> t:
       Bytes.b8(c) <> bm(t)
+
+# The additional info of each head.
+def hai.sixteen(fits: Bool) -> U32:
+  match fits:
+    case True{}:
+      25
+    case False{}:
+      26
+
+def hai.eight(fits: Bool, +v: U32) -> U32:
+  match fits:
+    case True{}:
+      24
+    case False{}:
+      hai.sixteen(U32.is_eq(U32.shrn(v, 16n), 0))
+
+def hai.small(small: Bool, +v: U32) -> U32:
+  match small:
+    case True{}:
+      v
+    case False{}:
+      hai.eight(U32.is_le(v, 255), v)
+
+def hai(+v: U32) -> U32:
+  hai.small(U32.is_lt(v, 24), v)
+
+def uai.small(small: Bool, +lo: U32) -> U32:
+  match small:
+    case True{}:
+      hai(lo)
+    case False{}:
+      27
+
+def uai(v: Cbor.W64) -> U32:
+  match v:
+    case Cbor.W64{+hi, +lo}:
+      uai.small(U32.is_eq(hi, 0), lo)
