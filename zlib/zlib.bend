@@ -1108,29 +1108,38 @@ def hk.got(+short: Bool, +s: U32, +l: U32, t: Array<U32>, +max: U32, +ptr: Bool,
   (sub, +e) = r
   (Bits.Huff{False{}, max, t, sub}, Bool.and(Bool.not(Bool.and(short, ptr)), Bool.and(U32.is_eq((e .&. 31 : U32), l), U32.is_eq(U32.shrn(e, 5n), s))))
 
-def hk.root(+short: Bool, +s: U32, +l: U32, +max: U32, +w: U32, sub: Array<U32>, r: Array<U32> & U32) -> Bits.Huff & Bool:
+# decode.sub's secondary lookup; mm = mask(max).
+def hk.sub(ptr: Bool, +mm: U32, +w: U32, +e: U32, sub: Array<U32>) -> Array<U32> & U32:
+  match ptr:
+    case False{}:
+      (sub, e)
+    case True{}:
+      Array.get(U32, sub, (U32.shrn(e, 5n) + U32.shrn((w .&. mm : U32), 9n) : U32))
+
+def hk.root(+short: Bool, +s: U32, +l: U32, +max: U32, +mm: U32, +w: U32, sub: Array<U32>, r: Array<U32> & U32) -> Bits.Huff & Bool:
   (t, +e) = r
   +ptr = U32.is_eq((e .&. 31 : U32), 31)
-  hk.got(short, s, l, t, max, ptr, Bits.decode.sub(ptr, False{}, max, w, e, sub))
+  hk.got(short, s, l, t, max, ptr, hk.sub(ptr, mm, w, e, sub))
 
 # The entry Bits.Huff.decode finds for window w is symbol s with length l. A short code's root
 # entry must not point to a secondary table, whose lookup would read bits past the span.
-def hk.one(h: Bits.Huff, +short: Bool, +s: U32, +l: U32, +w: U32) -> Bits.Huff & Bool:
+# rm = mask(min(max, 9)), mm = mask(max).
+def hk.one(h: Bits.Huff, +short: Bool, +s: U32, +l: U32, +rm: U32, +mm: U32, +w: U32) -> Bits.Huff & Bool:
   Bits.Huff{msb, +max, t, sub} = h
-  hk.root(short, s, l, max, w, sub, Array.get(U32, t, Bits.field(False{}, U32.min(max, 9), w)))
+  hk.root(short, s, l, max, mm, w, sub, Array.get(U32, t, (w .&. rm : U32)))
 
 def hk.and(+ok: Bool, r: Bits.Huff & Bool) -> Bits.Huff & Bool:
   (h, +b) = r
   (h, Bool.and(ok, b))
 
 # Every window that starts with code c (l bits), over the bits a lookup reads after it.
-def hk.all(k: Nat, r: Bits.Huff & Bool, +short: Bool, +s: U32, +l: U32, +c: U32, +i: U32) -> Bits.Huff & Bool:
+def hk.all(k: Nat, r: Bits.Huff & Bool, +short: Bool, +s: U32, +l: U32, +rm: U32, +mm: U32, +c: U32, +i: U32) -> Bits.Huff & Bool:
   match k:
     case 0n:
       r
     case 1n+p:
       (h, +ok) = r
-      hk.all(p, hk.and(ok, hk.one(h, short, s, l, (c .|. U32.shln(i, U32.to_nat(l)) : U32))), short, s, l, c, (i + 1 : U32))
+      hk.all(p, hk.and(ok, hk.one(h, short, s, l, rm, mm, (c .|. U32.shln(i, U32.to_nat(l)) : U32))), short, s, l, rm, mm, c, (i + 1 : U32))
 
 # Code l bits long, first stream bit lowest; length 0 means no code.
 def hk.sym(zero: Bool, h: Bits.Huff, +s: U32, +l: U32, +c: U32) -> Bits.Huff & Bool:
@@ -1142,7 +1151,7 @@ def hk.sym(zero: Bool, h: Bits.Huff, +s: U32, +l: U32, +c: U32) -> Bits.Huff & B
       +root = U32.min(max, 9)
       +short = U32.is_le(l, root)
       +span = Bool.pick(U32, short, (root - l : U32), (max - l : U32))
-      hk.all(U32.to_nat(U32.shln(1, U32.to_nat(span))), (Bits.Huff{msb, max, t, sub}, U32.is_le(l, max)), short, s, l, (c .&. Bits.mask(l) : U32), 0)
+      hk.all(U32.to_nat(U32.shln(1, U32.to_nat(span))), (Bits.Huff{msb, max, t, sub}, U32.is_le(l, max)), short, s, l, Bits.mask(root), Bits.mask(max), (c .&. Bits.mask(l) : U32), 0)
 
 # Entry v of a code array is symbol s's code as Encode writes it: length v & 31, bits v >> 5.
 def hk.tab(k: Nat, r: Bits.Huff & Bool, av: Array<U32> & U32, +s: U32) -> Bits.Huff & Array<U32> & Bool:

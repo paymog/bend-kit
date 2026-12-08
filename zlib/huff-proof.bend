@@ -93,20 +93,28 @@ def sub_eq(ptr: Bool, +ts: Tree.Tree<U32>, +max: U32, +w: U32, +e: U32) -> {Bits
       +j = (U32.shrn(e, 5n) + U32.shrn(Bits.field(False{}, max, w), 9n) : U32)
       Equal.sym(Array<U32> & U32, (Tree.reify(U32, ts), Tree.read(U32, ts, j)), Array.get(U32, Tree.reify(U32, ts), j), Tree.tree_get(U32, ts, j))
 
-def one_eq(+max: U32, +tt: Tree.Tree<U32>, +ts: Tree.Tree<U32>, +short: Bool, +s: U32, +l: U32, +w: U32) -> {Z.hk.one(hf(max, tt, ts), short, s, l, w) == (hf(max, tt, ts), one_b(tt, ts, max, short, s, l, w)) : Bits.Huff & Bool}:
+def hsub_eq(ptr: Bool, +ts: Tree.Tree<U32>, +max: U32, +w: U32, +e: U32) -> {Z.hk.sub(ptr, Bits.mask(max), w, e, Tree.reify(U32, ts)) == (Tree.reify(U32, ts), ent.sub(ptr, ts, max, w, e)) : Array<U32> & U32}:
+  match ptr:
+    case False{}:
+      {==}
+    case True{}:
+      +j = (U32.shrn(e, 5n) + U32.shrn((w .&. Bits.mask(max) : U32), 9n) : U32)
+      Equal.sym(Array<U32> & U32, (Tree.reify(U32, ts), Tree.read(U32, ts, j)), Array.get(U32, Tree.reify(U32, ts), j), Tree.tree_get(U32, ts, j))
+
+def one_eq(+max: U32, +tt: Tree.Tree<U32>, +ts: Tree.Tree<U32>, +short: Bool, +s: U32, +l: U32, +w: U32) -> {Z.hk.one(hf(max, tt, ts), short, s, l, Bits.mask(U32.min(max, 9)), Bits.mask(max), w) == (hf(max, tt, ts), one_b(tt, ts, max, short, s, l, w)) : Bits.Huff & Bool}:
   +e = root.e(tt, max, w)
   -rhs : Bits.Huff & Bool = (hf(max, tt, ts), one_b(tt, ts, max, short, s, l, w))
-  %Tree.tree_get(U32, tt, Bits.field(False{}, U32.min(max, 9), w)) : {Z.hk.root(short, s, l, max, w, Tree.reify(U32, ts), _) == rhs : Bits.Huff & Bool}
-  %Equal.sym(Array<U32> & U32, Bits.decode.sub(ptr(e), False{}, max, w, e, Tree.reify(U32, ts)), (Tree.reify(U32, ts), ent.sub(ptr(e), ts, max, w, e)), sub_eq(ptr(e), ts, max, w, e)) : {Z.hk.got(short, s, l, Tree.reify(U32, tt), max, ptr(e), _) == rhs : Bits.Huff & Bool}
+  %Tree.tree_get(U32, tt, (w .&. Bits.mask(U32.min(max, 9)) : U32)) : {Z.hk.root(short, s, l, max, Bits.mask(max), w, Tree.reify(U32, ts), _) == rhs : Bits.Huff & Bool}
+  %Equal.sym(Array<U32> & U32, Z.hk.sub(ptr(e), Bits.mask(max), w, e, Tree.reify(U32, ts)), (Tree.reify(U32, ts), ent.sub(ptr(e), ts, max, w, e)), hsub_eq(ptr(e), ts, max, w, e)) : {Z.hk.got(short, s, l, Tree.reify(U32, tt), max, ptr(e), _) == rhs : Bits.Huff & Bool}
   {==}
 
-def all_eq(k: Nat, +ok: Bool, +max: U32, +tt: Tree.Tree<U32>, +ts: Tree.Tree<U32>, +short: Bool, +s: U32, +l: U32, +c: U32, +i: U32) -> {Z.hk.all(k, (hf(max, tt, ts), ok), short, s, l, c, i) == (hf(max, tt, ts), all_b(k, ok, tt, ts, max, short, s, l, c, i)) : Bits.Huff & Bool}:
+def all_eq(k: Nat, +ok: Bool, +max: U32, +tt: Tree.Tree<U32>, +ts: Tree.Tree<U32>, +short: Bool, +s: U32, +l: U32, +c: U32, +i: U32) -> {Z.hk.all(k, (hf(max, tt, ts), ok), short, s, l, Bits.mask(U32.min(max, 9)), Bits.mask(max), c, i) == (hf(max, tt, ts), all_b(k, ok, tt, ts, max, short, s, l, c, i)) : Bits.Huff & Bool}:
   match k:
     case 0n:
       {==}
     case 1n+p:
       +w = wk(c, l, i)
-      %Equal.sym(Bits.Huff & Bool, Z.hk.one(hf(max, tt, ts), short, s, l, w), (hf(max, tt, ts), one_b(tt, ts, max, short, s, l, w)), one_eq(max, tt, ts, short, s, l, w)) : {Z.hk.all(p, Z.hk.and(ok, _), short, s, l, c, (i + 1 : U32)) == (hf(max, tt, ts), all_b(1n+p, ok, tt, ts, max, short, s, l, c, i)) : Bits.Huff & Bool}
+      %Equal.sym(Bits.Huff & Bool, Z.hk.one(hf(max, tt, ts), short, s, l, Bits.mask(U32.min(max, 9)), Bits.mask(max), w), (hf(max, tt, ts), one_b(tt, ts, max, short, s, l, w)), one_eq(max, tt, ts, short, s, l, w)) : {Z.hk.all(p, Z.hk.and(ok, _), short, s, l, Bits.mask(U32.min(max, 9)), Bits.mask(max), c, (i + 1 : U32)) == (hf(max, tt, ts), all_b(1n+p, ok, tt, ts, max, short, s, l, c, i)) : Bits.Huff & Bool}
       all_eq(p, Bool.and(ok, one_b(tt, ts, max, short, s, l, w)), max, tt, ts, short, s, l, c, (i + 1 : U32))
 
 def sym_eq(z: Bool, +max: U32, +tt: Tree.Tree<U32>, +ts: Tree.Tree<U32>, +s: U32, +l: U32, +c: U32) -> {Z.hk.sym(z, hf(max, tt, ts), s, l, c) == (hf(max, tt, ts), sym_b(z, tt, ts, max, s, l, c)) : Bits.Huff & Bool}:
