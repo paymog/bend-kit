@@ -105,17 +105,13 @@ type Out is Type:
 def out.fits(+dep: U32, +want: U32) -> Bool:
   U32.is_le(want, U32.shln(4, bits(dep)))
 
-def out.dep(f: Nat, fits: Bool, +dep: U32, +want: U32) -> U32:
-  match f:
+# Each step puts the buffer beside a zero buffer of its size, so no byte moves.
+def out.wrap(k: Nat, buf: Array<U32>, +d: Nat) -> Array<U32>:
+  match k:
     case 0n:
-      dep
+      buf
     case 1n+p:
-      match fits:
-        case True{}:
-          dep
-        case False{}:
-          +d = (dep + 1 : U32)
-          out.dep(p, out.fits(d, want), d, want)
+      out.wrap(p, ANode{buf, Array.new(U32, d, 0)}, 1n+d)
 
 def out.grow(fits: Bool, o: Out, +want: U32) -> Out:
   match fits:
@@ -123,10 +119,10 @@ def out.grow(fits: Bool, o: Out, +want: U32) -> Out:
       o
     case False{}:
       Out{buf, +dep, +n} = o
-      +d = out.dep(28n, False{}, dep, want)
-      Out{Bytes.dst(Bytes.copy(n, buf, Array.new(U32, bits(d), 0), 0, 0)), d, n}
+      +d = Bytes.depth(Bytes.words(want))
+      Out{out.wrap(Nat.sub(d, bits(dep)), buf, bits(dep)), U32.from_nat(d), n}
 
-# The buffer doubles until k more bytes fit, so output is O(total), and it ends as the
+# The buffer grows until k more bytes fit, so output is O(total), and it ends as the
 # fewest 2^dep words that hold n, as Bytes expects.
 def out.room(o: Out, +k: U32) -> Out:
   Out{buf, +dep, +n} = o
