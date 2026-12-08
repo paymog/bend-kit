@@ -28,6 +28,18 @@ def Laws.slice_model(len, buf, start, n, valid, limit, bound, fits):
 def Laws.slice_canonical(len, buf, start, n, valid, limit, bound, fits):
   Buffer.slice_canonical(len, buf, start, n, valid, limit, bound, fits)
 
+def Laws.append_model(la, ba, lb, bb, va, vb, limit, bound, fits):
+  Buffer.append_model(la, ba, lb, bb, va, vb, limit, bound, fits)
+
+def Laws.append_canonical(la, ba, lb, bb, va, vb, limit, bound, fits):
+  Buffer.append_canonical(la, ba, lb, bb, va, vb, limit, bound, fits)
+
+def Laws.concat_model(xs, valid, limit, bound, fits):
+  Buffer.concat_model(xs, valid, limit, bound, fits)
+
+def Laws.concat_canonical(xs, valid, limit, bound, fits):
+  Buffer.concat_canonical(xs, valid, limit, bound, fits)
+
 def Laws.clone_copies(len, buf):
   Ops.clone_copies(len, buf)
 
@@ -103,28 +115,10 @@ def Laws.eq_after_set():
 def Laws.eq_after_append():
   {==}
 
-def Laws.append_aligned():
-  {==}
-
-def Laws.append_unaligned():
-  {==}
-
 def Laws.eq_after_slice():
   {==}
 
 def Laws.eq_after_aligned_append():
-  {==}
-
-def Laws.concat_pieces():
-  {==}
-
-def Laws.concat_none():
-  {==}
-
-def Laws.append_in_room():
-  {==}
-
-def Laws.append_grows():
   {==}
 
 def Laws.eq_after_appends():
