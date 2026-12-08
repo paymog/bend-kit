@@ -334,6 +334,12 @@ def step_rt(+p: Nat, +s: Tree.Tree<U32>, +x: M.Hp, +x1: M.Hp, -w: Bits.Writer, +
       +hd1 : MNat.le(B.len(B.app(D, bb)), Nat.add(LP.sh(8n, E), bsel(Bool.not(lb), CC(q)))) = (%LP.lapp(D, bb) : MNat.le(_, Nat.add(LP.sh(8n, E), bsel(Bool.not(lb), CC(q)))); next_bd(lb, B.len(D), B.len(bb), I, E, N, CC(q), W, hD, hb, hin, hEN, hW, eEW, eEN))
       rt_cons(p, s, x, x1, w, Z.block.emit(sm, xs, w, S.lu(lb)), D, i, n, e, lb, CC(q), b, ebg, el, ok, Es.fwd_expand(S.bxs(b), I, E, s, hFb), k(b, ws(room), hd1))
 
+# es.go's fuel covers the block.
+def fuel0(+I: Nat, +z: U32, +E: Nat, +eE: {E == Nat.add(I, U32.to_nat(z)) : Nat}) -> MNat.le(Nat.sub(E, I), Z.bits(z)):
+  %Equal.sym(Nat, E, Nat.add(I, U32.to_nat(z)), eE) : MNat.le(Nat.sub(_, I), Z.bits(z))
+  %Equal.sym(Nat, Nat.sub(Nat.add(I, U32.to_nat(z)), I), U32.to_nat(z), MNat.add_sub_cancel_left(I, U32.to_nat(z))) : MNat.le(_, Z.bits(z))
+  MNat.le_refl(U32.to_nat(z))
+
 # The loop, from byte i, with fuel enough for the blocks left, writes blocks that cover the input.
 def go_rt(fuel: Nat, more: Bool, +s: Tree.Tree<U32>, +x: M.Hp, -w: Bits.Writer, +D: List<&2, Bool>, +i: U32, +n: U32, +q: Nat, +eq: {Nat.add(6n, 9n) == q : Nat}, +W: Nat, +eW: {U32.to_nat(32768) == W : Nat}, +n32: Nat, +e32: {n32 == 32n : Nat}, +n35: Nat, +e35: {n35 == 35n : Nat}, h: W.WS(w, D), +hD: MNat.le(B.len(D), Nat.add(LP.sh(8n, U32.to_nat(i)), bsel(more, CC(q)))), +hf: MNat.le(Nat.add(U32.to_nat(n), bone(more)), Nat.add(U32.to_nat(i), Nat.mul(fuel, W))), +hin: MNat.le(U32.to_nat(i), U32.to_nat(n)), +hm: {Bool.or(more, U32.is_eq(i, n)) == True{} : Bool}, +hR: MNat.lt(Nat.add(Nat.add(LP.sh(8n, U32.to_nat(n)), CC(q)), 31n), Lemmas.pow2(n35)), +hW: MNat.le(CC(q), LP.sh(7n, W))) -> Rt<fuel, more, s, x, w, D, i, n, CC(q)>:
   match fuel more:
@@ -354,7 +360,7 @@ def go_rt(fuel: Nat, more: Bool, +s: Tree.Tree<U32>, +x: M.Hp, -w: Bits.Writer, 
       +st0 = ss0(x, i, n)
       +F = Z.bits(szf(i, n))
       +hok0 : Es.EsOk(st0, s, I, e, I) = ({==}, ({==}, (hIE, ({==}, (Unit{}, MNat.le_refl(I))))))
-      +hf0 : MNat.le(Nat.sub(E, I), F) = (%Equal.sym(Nat, E, Nat.add(I, U32.to_nat(szf(i, n))), eE) : MNat.le(Nat.sub(_, I), F); %MNat.add_sub_cancel_left(I, U32.to_nat(szf(i, n))) : MNat.le(_, F); MNat.le_refl(F))
+      +hf0 : MNat.le(Nat.sub(E, I), F) = fuel0(I, szf(i, n), E, eE)
       +hend = Es.go_ok(F, U32.is_lt(i, e), s, st0, I, e, I, n32, e32, {==}, hok0, hf0)
       +mg = mgo(s, x, i, n)
       +ei : {Es.es_i(mg) == e : U32} = end_i(mg, s, I, e, hend)
