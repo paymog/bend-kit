@@ -146,6 +146,36 @@ law canonical_put64:
   for fits: MNat.le(limit, Lemmas.pow2(32n))
   {Bytes.canonical(Bytes.put64(Bytes.Bytes{len, buf}, i, be, v)) == True{} : Bool}
 
+# u32.show makes canonical buffers.
+law canonical_u32_show:
+  for +n: U32
+  {Bytes.canonical(Bytes.u32.show(n)) == True{} : Bool}
+
+def canon_or_none(m: Maybe<&1, Bytes.Bytes>) -> Bool:
+  match m:
+    case None{}:
+      True{}
+    case Some{b}:
+      Bytes.canonical(b)
+
+# from_hex answers None or a canonical buffer.
+law canonical_from_hex:
+  for +s: String
+  for +limit: Nat
+  for bound: MNat.lt(Nat.add(String.length(s), 3n), limit)
+  for fits: MNat.le(limit, Lemmas.pow2(32n))
+  {canon_or_none(Bytes.from_hex(s)) == True{} : Bool}
+
+# Every canonical buffer decodes back from its hex, while the hex length fits a U32.
+law hex_roundtrip:
+  for +len: U32
+  for buf: Array<U32>
+  for valid: {Bytes.canonical(Bytes.Bytes{len, buf}) == True{} : Bool}
+  for +limit: Nat
+  for bound: MNat.lt(Nat.add(Nat.mul(U32.to_nat(len), 2n), 3n), limit)
+  for fits: MNat.le(limit, Lemmas.pow2(32n))
+  {Bytes.from_hex(Bytes.to_hex(Bytes.Bytes{len, buf})) == Some{Bytes.Bytes{len, buf}} : Maybe<&1, Bytes.Bytes>}
+
 # slice hands back the window String.take(String.drop(s, start), n) of a canonical buffer's bytes s.
 law slice_model:
   for +len: U32
@@ -536,9 +566,6 @@ law from_hex_odd:
 
 law from_hex_bad_char:
   {dec(Bytes.from_hex("0g")) == None{} : Maybe<&2, String>}
-
-law from_hex_empty:
-  {dec(Bytes.from_hex("")) == Some{""} : Maybe<&2, String>}
 
 # RFC 4648 §10 test vectors.
 law base64_empty:
