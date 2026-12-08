@@ -4,8 +4,8 @@ DEFLATE, gzip, and zlib over `Bytes`, plus native gzip, zstd, and brotli.
 
 ```bend
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-zlib@0.7.0.5/zlib.bend as Zlib
-import bend-kit-zlib@0.7.0.5/native.bend as Native
+import bend-kit-zlib@0.7.0.6/zlib.bend as Zlib
+import bend-kit-zlib@0.7.0.6/native.bend as Native
 ```
 
 The codec takes and gives `Bytes.Bytes`. `zlib.bend` imports `bytes` 0.3.3.3, `bits` 0.4.0.2, and `hash` 0.3.2.4 from the hub. It imports no foreign effects. `LAWS.bend` and `PROOF.bend` use only this pure graph. `publish.bend` bundles both modules for the hub.
@@ -19,6 +19,10 @@ Non-overlapping inflate matches copy whole packed words after at most three alig
 The encoder uses lazy matching with a 32 KiB window and up to 32 hash-chain candidates. It splits the input into 32 KiB blocks and picks fixed or dynamic Huffman codes by their encoded bit cost. Trees have at most 15 bits per code. `gunzip` decodes every gzip member and joins the outputs, as `gzip -d` does. It rejects bytes after a member that do not start another member.
 
 Dynamic headers trim unused trailing lengths and encode repeated lengths with RFC 1951 symbols 16–18. Their code-length alphabet uses at most seven bits per code. Block selection includes every header bit.
+
+Before a dynamic block goes out, the encoder builds its decode tables with `Bits.Huff.from_lens`, the call `inflate` makes on the same lengths, and checks that every code it writes, the header's run codes included, decodes to its symbol whatever bits follow. A block that fails goes out with fixed codes. The round-trip proof rests on this check, so it needs no proof of `from_lens`. The check costs about 1% of deflate time on the bench.
+
+`inflate` grows its output by putting the buffer beside zero subtrees of its size, so no byte moves.
 
 When lazy lookahead finds a longer match, the next encoder step reuses that match. It still inserts the position and compares the following match. This removes a repeated chain search without changing the output.
 
