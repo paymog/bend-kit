@@ -8,6 +8,7 @@ import bend-mathlib@0.8.0.0/nat.bend as N
 import ../bytes/append-proof.bend as Packed
 import ../bytes/bytes.bend as Local
 import ../bytes/hub-proof.bend as Hub
+import ./utf8-arithmetic-proof.bend as Arithmetic
 
 # The high 24 bits disappear when the octet enters the pending word.
 def shifted(+c: U32) -> {U32.shln(Bytes.b8(c), 24n) == U32.shln(c, 24n) : U32}:
@@ -124,12 +125,6 @@ def length.sum(+c: U32, +s: String, +n: Nat) ->
   %Equal.sym(Nat, Nat.add(Nat.add(l, k), n), Nat.add(l, Nat.add(k, n)), N.add_assoc(l, k, n)) : {_ == Nat.add(l, Nat.add(n, k)) : Nat}
   Equal.cong(Nat, Nat, q => Nat.add(l, q), Nat.add(k, n), Nat.add(n, k), N.add_comm(k, n))
 
-# Keep 2^32 folded in proof goals (bendlang/bend#1071).
-def add.bounded(+n: U32, +k: U32, +cap: Nat, eq: {cap == Lemmas.pow2(32n) : Nat},
-    h: N.lt(Nat.add(U32.to_nat(n), U32.to_nat(k)), cap)) ->
-    {U32.to_nat(U32.add(n, k)) == Nat.add(U32.to_nat(n), U32.to_nat(k)) : Nat}:
-  Lemmas.u32_add_nat(n, k, (%eq : N.lt(Nat.add(U32.to_nat(n), U32.to_nat(k)), _); h))
-
 def size(+s: String, +n: U32, +limit: Nat, +cap: Nat, +ec: {cap == Lemmas.pow2(32n) : Nat}, +fit: N.le(limit, cap),
     +bound: N.lt(Nat.add(String.length(Spec.encode(s)), U32.to_nat(n)), limit)) ->
     {U32.to_nat(Enc.utf8.size(s, n)) == Nat.add(String.length(Spec.encode(s)), U32.to_nat(n)) : Nat}:
@@ -143,7 +138,7 @@ def size(+s: String, +n: U32, +limit: Nat, +cap: Nat, +ec: {cap == Lemmas.pow2(3
       +sum = length.sum(c, t, U32.to_nat(n))
       +step : N.lt(Nat.add(l, x), limit) = (%sum : N.lt(_, limit); bound)
       +short = N.lt_of_le_of_lt(x, Nat.add(l, x), limit, Packed.le_add_left(x, l), step)
-      +add = add.bounded(n, k, cap, ec, N.lt_of_lt_of_le(x, limit, cap, short, fit))
+      +add = Arithmetic.add.bounded(n, k, cap, ec, N.lt_of_lt_of_le(x, limit, cap, short, fit))
       +next : N.lt(Nat.add(l, U32.to_nat(U32.add(n, k))), limit) = (
         %Equal.sym(Nat, U32.to_nat(U32.add(n, k)), x, add) : N.lt(Nat.add(l, _), limit)
         step)

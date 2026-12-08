@@ -153,8 +153,7 @@ def below.surrogate(hi: Bool, +c: U32, h: {U32.is_le(57344, c) == hi : Bool}, e:
     case False{}:
       h
 
-def first.three(+c: U32, +bl: {U32.is_le(224, (224 + U32.shrn(c, 12n) : U32)) == True{} : Bool},
-    +bh: {U32.is_le((224 + U32.shrn(c, 12n) : U32), 239) == True{} : Bool},
+def first.three(+c: U32, +bh: {U32.is_le((224 + U32.shrn(c, 12n) : U32), 239) == True{} : Bool},
     +lc: {U32.is_le(2048, c) == True{} : Bool},
     +ns: {Bool.or(U32.is_le(c, 55295), U32.is_le(57344, c)) == True{} : Bool},
     +add: {U32.to_nat((224 + U32.shrn(c, 12n) : U32)) == Nat.add(224n, U32.to_nat(U32.shrn(c, 12n))) : Nat}) ->
@@ -194,7 +193,7 @@ def three(+c: U32, +out: String, +tail: String,
   +ep : {S.lead.payload(2, b) == q : U32} = A.tag.payload(224, q, 4, 14n, 16n, {==}, {==}, {==}, A.lt.nat(q, 16, A.le.succ(q, 16, 15, {==}, {==}, hi)), add)
   +st = S.start(S.lead.lower(b), S.lead.upper(b), 2, q, out)
   +es = start(b, 2, q, out, A.le.trans(194, 224, b, {==}, bl), A.le.trans(b, 239, 244, bh, {==}), need.three(b, bl, bh), ep)
-  +et = take.next(2, S.lead.lower(b), S.lead.upper(b), x, q, out, {==}, A.shifted(c, 6n, 6n), first.three(c, bl, bh, l, ns, add))
+  +et = take.next(2, S.lead.lower(b), S.lead.upper(b), x, q, out, {==}, A.shifted(c, 6n, 6n), first.three(c, bh, l, ns, add))
   %Equal.sym(S.Decoder, S.step(S.idle(out), b), st, es) :
     {S.decode.from(S.emit(S.digit(c, 0n), tail), S.step(_, S.digit(c, 6n))) == S.decode.from(tail, S.idle(S.emit(c, out))) : String}
   %Equal.sym(S.Decoder, S.step(st, S.digit(c, 6n)), S.start(128, 191, 1, x, out), et) :

@@ -324,3 +324,74 @@ def prefix.upper(+x: U32, +m: Nat, +d: U32, +hi: U32,
      %Equal.sym(Nat, Nat.add(m, r), U32.to_nat(x), ex) : N.le(_, Nat.add(m, t))
      %Equal.sym(Nat, Nat.add(m, t), U32.to_nat(hi), eh) : N.le(U32.to_nat(x), _)
      le.nat(x, hi, h)))
+
+def le.antisym(+a: U32, +b: U32, h: {U32.is_le(a, b) == True{} : Bool}, k: {U32.is_le(b, a) == True{} : Bool}) -> {a == b : U32}:
+  L.u32_to_nat_inj(a, b, N.le_antisymm(U32.to_nat(a), U32.to_nat(b), le.nat(a, b, h), le.nat(b, a, k)))
+
+def le.zero(+a: U32) -> {U32.is_le(0, a) == True{} : Bool}:
+  u32.le(0, a, N.zero_le(U32.to_nat(a)))
+
+def tail.le(+b: U32) -> {U32.is_le(payload(b), 63) == True{} : Bool}:
+  u32.le(payload(b), 63, N.le_of_lt_succ(U32.to_nat(payload(b)), 63n, payload.lt(b)))
+
+def tail.range(+b: U32, l: {U32.is_le(128, b) == True{} : Bool}, h: {U32.is_le(b, 191) == True{} : Bool}) ->
+    {U32.shrn(b, 6n) == 2 : U32}:
+  le.antisym(U32.shrn(b, 6n), 2, shift6.le(b, 191, h), shift6.le(128, b, l))
+
+def tail.lower(+b: U32, +d: U32, +lo: U32, hb: {U32.shrn(b, 6n) == 2 : U32},
+    el: {128n+U32.to_nat(d) == U32.to_nat(lo) : Nat}, h: {U32.is_le(lo, b) == True{} : Bool}) ->
+    {U32.is_le(d, payload(b)) == True{} : Bool}:
+  prefix.lower(b, 128n, d, lo, prefix.split(b, 2, 128n, hb, {==}), el, h)
+
+def tail.upper(+b: U32, +d: U32, +hi: U32, hb: {U32.shrn(b, 6n) == 2 : U32},
+    eh: {128n+U32.to_nat(d) == U32.to_nat(hi) : Nat}, h: {U32.is_le(b, hi) == True{} : Bool}) ->
+    {U32.is_le(payload(b), d) == True{} : Bool}:
+  prefix.upper(b, 128n, d, hi, prefix.split(b, 2, 128n, hb, {==}), eh, h)
+
+def push(+q: U32, +b: U32) -> U32:
+  (q * 64 + payload(b) : U32)
+
+def push.sum(+q: U32, +b: U32) -> Nat:
+  Nat.add(Nat.mul(U32.to_nat(q), 64n), U32.to_nat(payload(b)))
+
+def push.bounds.nat(+q: U32, +b: U32, +v: U32,
+    +hq: N.le(U32.to_nat(q), U32.to_nat(U32.shrn(v, 6n))),
+    +hb: N.le(U32.to_nat(payload(b)), U32.to_nat(payload(v)))) ->
+    N.le(push.sum(q, b), U32.to_nat(v)):
+  +x = U32.to_nat(q)
+  +y = U32.to_nat(U32.shrn(v, 6n))
+  %split.nat(v) : N.le(push.sum(q, b), _)
+  N.add_le_add(Nat.mul(x, 64n), U32.to_nat(payload(b)), Nat.mul(y, 64n), U32.to_nat(payload(v)), N.mul_le_mul_right(x, y, 64n, hq), hb)
+
+def push.bounds(+q: U32, +b: U32, +v: U32,
+    hq: {U32.is_le(q, U32.shrn(v, 6n)) == True{} : Bool},
+    hb: {U32.is_le(payload(b), payload(v)) == True{} : Bool}) ->
+    N.le(push.sum(q, b), U32.to_nat(v)):
+  push.bounds.nat(q, b, v, le.nat(q, U32.shrn(v, 6n), hq), le.nat(payload(b), payload(v), hb))
+
+def push.exact.cap(+q: U32, +b: U32, +v: U32, +cap: Nat, ep: {cap == L.pow2(32n) : Nat},
+    h: N.le(push.sum(q, b), U32.to_nat(v)), vcap: N.lt(U32.to_nat(v), cap)) ->
+    {U32.to_nat(push(q, b)) == push.sum(q, b) : Nat}:
+  step.nat(q, payload(b), cap, ep, N.lt_of_le_of_lt(push.sum(q, b), U32.to_nat(v), cap, h, vcap))
+
+def push.exact(+q: U32, +b: U32, +v: U32, h: N.le(push.sum(q, b), U32.to_nat(v))) ->
+    {U32.to_nat(push(q, b)) == push.sum(q, b) : Nat}:
+  push.exact.cap(q, b, v, L.pow2(32n), {==}, h, L.u32_to_nat_lt(v))
+
+def push.upper(+q: U32, +b: U32, +v: U32, +h: N.le(push.sum(q, b), U32.to_nat(v))) ->
+    {U32.is_le(push(q, b), v) == True{} : Bool}:
+  u32.le(push(q, b), v,
+    (%Equal.sym(Nat, U32.to_nat(push(q, b)), push.sum(q, b), push.exact(q, b, v, h)) : N.le(_, U32.to_nat(v)); h))
+
+def push.lower(+q: U32, +b: U32, +v: U32,
+    hq: {U32.is_le(U32.shrn(v, 6n), q) == True{} : Bool},
+    hb: {U32.is_le(payload(v), payload(b)) == True{} : Bool},
+    exact: {U32.to_nat(push(q, b)) == push.sum(q, b) : Nat}) ->
+    {U32.is_le(v, push(q, b)) == True{} : Bool}:
+  +x = U32.to_nat(U32.shrn(v, 6n))
+  +y = U32.to_nat(q)
+  u32.le(v, push(q, b),
+    (%Equal.sym(Nat, U32.to_nat(push(q, b)), push.sum(q, b), exact) : N.le(U32.to_nat(v), _)
+     %split.nat(v) : N.le(_, push.sum(q, b))
+     N.add_le_add(Nat.mul(x, 64n), U32.to_nat(payload(v)), Nat.mul(y, 64n), U32.to_nat(payload(b)),
+       N.mul_le_mul_right(x, y, 64n, le.nat(U32.shrn(v, 6n), q, hq)), le.nat(payload(v), payload(b), hb))))
