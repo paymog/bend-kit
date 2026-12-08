@@ -594,14 +594,339 @@ def ub_inj(+a: U32, +b: U32, e: {ub(a) == ub(b) : List<&2, Bool>}) -> {a == b : 
 def ub_u32of(+xs: List<&2, Bool>) -> {ub(u32of(xs)) == pad(32n, xs) : List<&2, Bool>}:
   wl_wof(32n, xs)
 
+# Masking to n bits keeps the first n bits.
+def ub_mval(+n: U32, +w: U32) -> {ub(U32.and(w, Bits.mask(n))) == pad(32n, tk(U32.to_nat(n), ub(w))) : List<&2, Bool>}:
+  +k = U32.to_nat(n)
+  +l = ub(w)
+  %len_ub(w) : {ub(U32.and(w, Bits.mask(n))) == pad(_, tk(k, l)) : List<&2, Bool>}
+  %land_mask(l, k) : {ub(U32.and(w, Bits.mask(n))) == _ : List<&2, Bool>}
+  %Equal.sym(Nat, len(l), 32n, len_ub(w)) : {ub(U32.and(w, Bits.mask(n))) == land(l, pad(_, ones(k))) : List<&2, Bool>}
+  %ub_mask(n) : {ub(U32.and(w, Bits.mask(n))) == land(l, _) : List<&2, Bool>}
+  ub_and(w, Bits.mask(n))
+
 # An LSB-first field: the first n bits of w.
 def field(+n: U32, +w: U32) -> {Bits.field(False{}, n, w) == u32of(tk(U32.to_nat(n), ub(w))) : U32}:
   +k = U32.to_nat(n)
   +l = ub(w)
   ub_inj(U32.and(w, Bits.mask(n)), u32of(tk(k, l)), (
     %Equal.sym(List<&2, Bool>, ub(u32of(tk(k, l))), pad(32n, tk(k, l)), ub_u32of(tk(k, l))) : {ub(U32.and(w, Bits.mask(n))) == _ : List<&2, Bool>}
-    %len_ub(w) : {ub(U32.and(w, Bits.mask(n))) == pad(_, tk(k, l)) : List<&2, Bool>}
-    %land_mask(l, k) : {ub(U32.and(w, Bits.mask(n))) == _ : List<&2, Bool>}
-    %Equal.sym(Nat, len(l), 32n, len_ub(w)) : {ub(U32.and(w, Bits.mask(n))) == land(l, pad(_, ones(k))) : List<&2, Bool>}
-    %ub_mask(n) : {ub(U32.and(w, Bits.mask(n))) == land(l, _) : List<&2, Bool>}
-    ub_and(w, Bits.mask(n))))
+    ub_mval(n, w)))
+
+# ---- pad: a prefix padded with zeros to an exact length
+
+def dp_nil(k: Nat) -> {dp(k, Nil{}) == Nil{} : List<&2, Bool>}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+i:
+      {==}
+
+def len_pad(c: Nat, +xs: List<&2, Bool>) -> {len(pad(c, xs)) == c : Nat}:
+  match c:
+    case 0n:
+      {==}
+    case 1n+ +i:
+      match xs:
+        case Nil{}:
+          %len_pad(i, Nil{}) : {1n+len(pad(i, Nil{})) == 1n+_ : Nat}
+          {==}
+        case Con{x, +t}:
+          %len_pad(i, t) : {1n+len(pad(i, t)) == 1n+_ : Nat}
+          {==}
+
+def tk_pad(m: Nat, c: Nat, +xs: List<&2, Bool>, h: MNat.le(m, c)) -> {tk(m, pad(c, xs)) == pad(m, xs) : List<&2, Bool>}:
+  match m c:
+    case 0n _:
+      {==}
+    case 1n+i 0n:
+      Empty.absurd({tk(1n+i, pad(0n, xs)) == pad(1n+i, xs) : List<&2, Bool>}, absurd_le(i, h))
+    case 1n+i 1n+j:
+      match xs:
+        case Nil{}:
+          %tk_pad(i, j, Nil{}, h) : {Con{False{}, tk(i, pad(j, Nil{}))} == Con{False{}, _} : List<&2, Bool>}
+          {==}
+        case Con{+x, +t}:
+          %tk_pad(i, j, t, h) : {Con{x, tk(i, pad(j, t))} == Con{x, _} : List<&2, Bool>}
+          {==}
+
+def dp_pad(m: Nat, c: Nat, +xs: List<&2, Bool>, h: MNat.le(m, c)) -> {dp(m, pad(c, xs)) == pad(Nat.sub(c, m), dp(m, xs)) : List<&2, Bool>}:
+  match m c:
+    case 0n 0n:
+      {==}
+    case 0n 1n+j:
+      {==}
+    case 1n+i 0n:
+      Empty.absurd({dp(1n+i, pad(0n, xs)) == pad(Nat.sub(0n, 1n+i), dp(1n+i, xs)) : List<&2, Bool>}, absurd_le(i, h))
+    case 1n+ +i 1n+ +j:
+      match xs:
+        case Nil{}:
+          %dp_nil(i) : {dp(i, pad(j, Nil{})) == pad(Nat.sub(j, i), _) : List<&2, Bool>}
+          dp_pad(i, j, Nil{}, h)
+        case Con{x, +t}:
+          dp_pad(i, j, t, h)
+
+def pad_add(a: Nat, +b: Nat, +xs: List<&2, Bool>) -> {pad(Nat.add(a, b), xs) == app(pad(a, xs), pad(b, dp(a, xs))) : List<&2, Bool>}:
+  match a:
+    case 0n:
+      {==}
+    case 1n+ +i:
+      match xs:
+        case Nil{}:
+          %dp_nil(i) : {Con{False{}, pad(Nat.add(i, b), Nil{})} == Con{False{}, app(pad(i, Nil{}), pad(b, _))} : List<&2, Bool>}
+          %pad_add(i, b, Nil{}) : {Con{False{}, pad(Nat.add(i, b), Nil{})} == Con{False{}, _} : List<&2, Bool>}
+          {==}
+        case Con{+x, +t}:
+          %pad_add(i, b, t) : {Con{x, pad(Nat.add(i, b), t)} == Con{x, _} : List<&2, Bool>}
+          {==}
+
+def app_pad(+xs: List<&2, Bool>, c: Nat, +ys: List<&2, Bool>) -> {app(xs, pad(c, ys)) == pad(Nat.add(len(xs), c), app(xs, ys)) : List<&2, Bool>}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+x, +t}:
+      %app_pad(t, c, ys) : {Con{x, app(t, pad(c, ys))} == Con{x, _} : List<&2, Bool>}
+      {==}
+
+def pad_pad(c: Nat, m: Nat, +ys: List<&2, Bool>, h: MNat.le(c, m)) -> {pad(c, pad(m, ys)) == pad(c, ys) : List<&2, Bool>}:
+  match c m:
+    case 0n _:
+      {==}
+    case 1n+i 0n:
+      Empty.absurd({pad(1n+i, pad(0n, ys)) == pad(1n+i, ys) : List<&2, Bool>}, absurd_le(i, h))
+    case 1n+i 1n+j:
+      match ys:
+        case Nil{}:
+          %pad_pad(i, j, Nil{}, h) : {Con{False{}, pad(i, pad(j, Nil{}))} == Con{False{}, _} : List<&2, Bool>}
+          {==}
+        case Con{+y, +u}:
+          %pad_pad(i, j, u, h) : {Con{y, pad(i, pad(j, u))} == Con{y, _} : List<&2, Bool>}
+          {==}
+
+# An inner pad that reaches past the outer one changes nothing.
+def pad_absorb(+xs: List<&2, Bool>, c: Nat, +m: Nat, +ys: List<&2, Bool>, h: MNat.le(c, Nat.add(len(xs), m))) -> {pad(c, app(xs, pad(m, ys))) == pad(c, app(xs, ys)) : List<&2, Bool>}:
+  match xs:
+    case Nil{}:
+      pad_pad(c, m, ys, h)
+    case Con{+x, +t}:
+      match c:
+        case 0n:
+          {==}
+        case 1n+i:
+          %pad_absorb(t, i, m, ys, h) : {Con{x, pad(i, app(t, pad(m, ys)))} == Con{x, _} : List<&2, Bool>}
+          {==}
+
+# Disjoint ones: a word's bits ORed with later bits.
+def lor_pad(n: Nat, +xs: List<&2, Bool>, +ys: List<&2, Bool>) -> {lor(pad(n, xs), pad(n, app(zs(len(xs)), ys))) == pad(n, app(xs, ys)) : List<&2, Bool>}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+ +k:
+      match xs:
+        case Con{+x, +t}:
+          %Equal.sym(Bool, Bool.or(x, False{}), x, or_false(x)) : {Con{_, lor(pad(k, t), pad(k, app(zs(len(t)), ys)))} == Con{x, pad(k, app(t, ys))} : List<&2, Bool>}
+          %lor_pad(k, t, ys) : {Con{x, lor(pad(k, t), pad(k, app(zs(len(t)), ys)))} == Con{x, _} : List<&2, Bool>}
+          {==}
+        case Nil{}:
+          match ys:
+            case Nil{}:
+              %lor_pad(k, Nil{}, Nil{}) : {Con{False{}, lor(pad(k, Nil{}), pad(k, Nil{}))} == Con{False{}, _} : List<&2, Bool>}
+              {==}
+            case Con{+y, +u}:
+              %lor_pad(k, Nil{}, u) : {Con{y, lor(pad(k, Nil{}), pad(k, u))} == Con{y, _} : List<&2, Bool>}
+              {==}
+
+def pad_full(+xs: List<&2, Bool>) -> {pad(len(xs), xs) == xs : List<&2, Bool>}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+x, +t}:
+      %pad_full(t) : {Con{x, pad(len(t), t)} == Con{x, _} : List<&2, Bool>}
+      {==}
+
+def app_zs_pad(+xs: List<&2, Bool>, +m: Nat) -> {app(xs, zs(m)) == pad(Nat.add(len(xs), m), xs) : List<&2, Bool>}:
+  match xs:
+    case Nil{}:
+      Equal.sym(List<&2, Bool>, pad(m, Nil{}), zs(m), pad_nil(m))
+    case Con{+x, +t}:
+      %app_zs_pad(t, m) : {Con{x, app(t, zs(m))} == Con{x, _} : List<&2, Bool>}
+      {==}
+
+def take_drop(m: Nat, +xs: List<&2, Bool>) -> {app(tk(m, xs), dp(m, xs)) == xs : List<&2, Bool>}:
+  match m:
+    case 0n:
+      {==}
+    case 1n+i:
+      match xs:
+        case Nil{}:
+          {==}
+        case Con{+x, +t}:
+          %take_drop(i, t) : {Con{x, app(tk(i, t), dp(i, t))} == Con{x, _} : List<&2, Bool>}
+          {==}
+
+def pad_eq_tk(m: Nat, +xs: List<&2, Bool>, h: MNat.le(m, len(xs))) -> {pad(m, xs) == tk(m, xs) : List<&2, Bool>}:
+  match m:
+    case 0n:
+      {==}
+    case 1n+i:
+      match xs:
+        case Nil{}:
+          Empty.absurd({pad(1n+i, Nil{}) == tk(1n+i, Nil{}) : List<&2, Bool>}, absurd_le(i, h))
+        case Con{+x, +t}:
+          %pad_eq_tk(i, t, h) : {Con{x, pad(i, t)} == Con{x, _} : List<&2, Bool>}
+          {==}
+
+def dp_past(m: Nat, +xs: List<&2, Bool>, h: MNat.le(len(xs), m)) -> {dp(m, xs) == Nil{} : List<&2, Bool>}:
+  match m:
+    case 0n:
+      match xs:
+        case Nil{}:
+          {==}
+        case Con{x, t}:
+          Empty.absurd({dp(0n, Con{x, t}) == Nil{} : List<&2, Bool>}, absurd_le(len(t), h))
+    case 1n+i:
+      match xs:
+        case Nil{}:
+          {==}
+        case Con{x, +t}:
+          dp_past(i, t, h)
+
+def tk_past(m: Nat, +xs: List<&2, Bool>, h: MNat.le(len(xs), m)) -> {tk(m, xs) == xs : List<&2, Bool>}:
+  match m:
+    case 0n:
+      match xs:
+        case Nil{}:
+          {==}
+        case Con{x, t}:
+          Empty.absurd({tk(0n, Con{x, t}) == Con{x, t} : List<&2, Bool>}, absurd_le(len(t), h))
+    case 1n+i:
+      match xs:
+        case Nil{}:
+          {==}
+        case Con{+x, +t}:
+          %tk_past(i, t, h) : {Con{x, tk(i, t)} == Con{x, _} : List<&2, Bool>}
+          {==}
+
+def pad_tk(c: Nat, m: Nat, +ys: List<&2, Bool>, h: MNat.le(c, m)) -> {pad(c, tk(m, ys)) == pad(c, ys) : List<&2, Bool>}:
+  match c m:
+    case 0n _:
+      {==}
+    case 1n+i 0n:
+      Empty.absurd({pad(1n+i, tk(0n, ys)) == pad(1n+i, ys) : List<&2, Bool>}, absurd_le(i, h))
+    case 1n+i 1n+j:
+      match ys:
+        case Nil{}:
+          {==}
+        case Con{+y, +u}:
+          %pad_tk(i, j, u, h) : {Con{y, pad(i, tk(j, u))} == Con{y, _} : List<&2, Bool>}
+          {==}
+
+# A take that reaches past the pad changes nothing.
+def pad_tk_absorb(+xs: List<&2, Bool>, c: Nat, +m: Nat, +ys: List<&2, Bool>, h: MNat.le(c, Nat.add(len(xs), m))) -> {pad(c, app(xs, tk(m, ys))) == pad(c, app(xs, ys)) : List<&2, Bool>}:
+  match xs:
+    case Nil{}:
+      pad_tk(c, m, ys, h)
+    case Con{+x, +t}:
+      match c:
+        case 0n:
+          {==}
+        case 1n+i:
+          %pad_tk_absorb(t, i, m, ys, h) : {Con{x, pad(i, app(t, tk(m, ys)))} == Con{x, _} : List<&2, Bool>}
+          {==}
+
+def pad_pad_short(c: Nat, m: Nat, +xs: List<&2, Bool>, h: MNat.le(len(xs), m)) -> {pad(c, pad(m, xs)) == pad(c, xs) : List<&2, Bool>}:
+  match c:
+    case 0n:
+      {==}
+    case 1n+i:
+      match m:
+        case 0n:
+          match xs:
+            case Nil{}:
+              {==}
+            case Con{x, t}:
+              Empty.absurd({pad(1n+i, pad(0n, Con{x, t})) == pad(1n+i, Con{x, t}) : List<&2, Bool>}, absurd_le(len(t), h))
+        case 1n+ +j:
+          match xs:
+            case Nil{}:
+              %pad_pad_short(i, j, Nil{}, MNat.zero_le(j)) : {Con{False{}, pad(i, pad(j, Nil{}))} == Con{False{}, _} : List<&2, Bool>}
+              {==}
+            case Con{+x, +t}:
+              %pad_pad_short(i, j, t, h) : {Con{x, pad(i, pad(j, t))} == Con{x, _} : List<&2, Bool>}
+              {==}
+
+def le_sub_of_add_le(a: Nat, +b: Nat, c: Nat, h: MNat.le(Nat.add(a, b), c)) -> MNat.le(b, Nat.sub(c, a)):
+  match a c:
+    case 0n 0n:
+      h
+    case 0n 1n+k:
+      h
+    case 1n+i 0n:
+      Empty.absurd(MNat.le(b, Nat.sub(0n, 1n+i)), absurd_le(Nat.add(i, b), h))
+    case 1n+i 1n+k:
+      le_sub_of_add_le(i, b, k, h)
+
+def len_tk_le(m: Nat, +xs: List<&2, Bool>) -> MNat.le(len(tk(m, xs)), m):
+  match m:
+    case 0n:
+      {==}
+    case 1n+i:
+      match xs:
+        case Nil{}:
+          {==}
+        case Con{x, +t}:
+          len_tk_le(i, t)
+
+# A 32-bit word x ORed in at bit j of b.
+def orw(+b: List<&2, Bool>, +j: Nat, +x: List<&2, Bool>) -> List<&2, Bool>:
+  app(tk(j, b), app(lor(tk(32n, dp(j, b)), x), dp(Nat.add(j, 32n), b)))
+
+# ORing in the next field at the end of a clean stream appends what fits in the word.
+def orw_pad(+s: List<&2, Bool>, +y: List<&2, Bool>, +j: Nat, +r: Nat, +c: Nat, +es: {len(s) == Nat.add(j, r) : Nat}, +hr: MNat.le(r, 32n), +hc: MNat.le(Nat.add(j, 32n), c)) -> {orw(pad(c, s), j, pad(32n, app(zs(r), y))) == pad(c, app(s, tk(Nat.sub(32n, r), y))) : List<&2, Bool>}:
+  +s0 = tk(j, s)
+  +dd = dp(j, s)
+  +e = Nat.sub(c, Nat.add(j, 32n))
+  +t2 = tk(Nat.sub(32n, r), y)
+  +w = app(dd, t2)
+  +mm = app(s0, app(pad(32n, app(dd, y)), pad(e, Nil{})))
+  +hjc : MNat.le(j, c) = MNat.le_trans(j, Nat.add(j, 32n), c, MNat.le_add_right(j, 32n), hc)
+  +hjs : MNat.le(j, len(s)) = (%Equal.sym(Nat, len(s), Nat.add(j, r), es) : MNat.le(j, _); MNat.le_add_right(j, r))
+  +er : {len(dd) == r : Nat} = (
+    %Equal.sym(Nat, len(dd), Nat.sub(len(s), j), len_dp(j, s)) : {_ == r : Nat}
+    %Equal.sym(Nat, len(s), Nat.add(j, r), es) : {Nat.sub(_, j) == r : Nat}
+    MNat.add_sub_cancel_left(j, r))
+  +h32 : MNat.le(32n, Nat.sub(c, j)) = le_sub_of_add_le(j, 32n, c, hc)
+  +hpast : MNat.le(len(s), Nat.add(j, 32n)) = (%Equal.sym(Nat, len(s), Nat.add(j, r), es) : MNat.le(_, Nat.add(j, 32n)); MNat.add_le_add_left(r, 32n, j, hr))
+  +e32 : {Nat.add(r, Nat.sub(32n, r)) == 32n : Nat} = MNat.add_sub_of_le(r, 32n, hr)
+  +hw : MNat.le(len(w), 32n) = (
+    %Equal.sym(Nat, len(w), Nat.add(len(dd), len(t2)), len_app(dd, t2)) : MNat.le(_, 32n)
+    %Equal.sym(Nat, len(dd), r, er) : MNat.le(Nat.add(_, len(t2)), 32n)
+    %e32 : MNat.le(Nat.add(r, len(t2)), _)
+    MNat.add_le_add_left(len(t2), Nat.sub(32n, r), r, len_tk_le(Nat.sub(32n, r), y)))
+  +hab : MNat.le(32n, Nat.add(len(dd), Nat.sub(32n, r))) = (
+    %Equal.sym(Nat, len(dd), r, er) : MNat.le(32n, Nat.add(_, Nat.sub(32n, r)))
+    %e32 : MNat.le(_, Nat.add(r, Nat.sub(32n, r)))
+    MNat.le_refl(Nat.add(r, Nat.sub(32n, r))))
+  +ec : {Nat.add(len(s0), Nat.add(32n, e)) == c : Nat} = (
+    %Equal.sym(Nat, len(s0), j, len_tk(j, s, hjs)) : {Nat.add(_, Nat.add(32n, e)) == c : Nat}
+    %MNat.add_assoc(j, 32n, e) : {_ == c : Nat}
+    MNat.add_sub_of_le(Nat.add(j, 32n), c, hc))
+  +left : {orw(pad(c, s), j, pad(32n, app(zs(r), y))) == mm : List<&2, Bool>} = (
+    %pad_eq_tk(j, s, hjs) : {orw(pad(c, s), j, pad(32n, app(zs(r), y))) == app(_, app(pad(32n, app(dd, y)), pad(e, Nil{}))) : List<&2, Bool>}
+    %tk_pad(j, c, s, hjc) : {orw(pad(c, s), j, pad(32n, app(zs(r), y))) == app(_, app(pad(32n, app(dd, y)), pad(e, Nil{}))) : List<&2, Bool>}
+    %lor_pad(32n, dd, y) : {orw(pad(c, s), j, pad(32n, app(zs(r), y))) == app(tk(j, pad(c, s)), app(_, pad(e, Nil{}))) : List<&2, Bool>}
+    %Equal.sym(Nat, len(dd), r, er) : {orw(pad(c, s), j, pad(32n, app(zs(r), y))) == app(tk(j, pad(c, s)), app(lor(pad(32n, dd), pad(32n, app(zs(_), y))), pad(e, Nil{}))) : List<&2, Bool>}
+    %tk_pad(32n, Nat.sub(c, j), dd, h32) : {orw(pad(c, s), j, pad(32n, app(zs(r), y))) == app(tk(j, pad(c, s)), app(lor(_, pad(32n, app(zs(r), y))), pad(e, Nil{}))) : List<&2, Bool>}
+    %dp_pad(j, c, s, hjc) : {orw(pad(c, s), j, pad(32n, app(zs(r), y))) == app(tk(j, pad(c, s)), app(lor(tk(32n, _), pad(32n, app(zs(r), y))), pad(e, Nil{}))) : List<&2, Bool>}
+    %dp_past(Nat.add(j, 32n), s, hpast) : {orw(pad(c, s), j, pad(32n, app(zs(r), y))) == app(tk(j, pad(c, s)), app(lor(tk(32n, dp(j, pad(c, s))), pad(32n, app(zs(r), y))), pad(e, _))) : List<&2, Bool>}
+    %dp_pad(Nat.add(j, 32n), c, s, hc) : {orw(pad(c, s), j, pad(32n, app(zs(r), y))) == app(tk(j, pad(c, s)), app(lor(tk(32n, dp(j, pad(c, s))), pad(32n, app(zs(r), y))), _)) : List<&2, Bool>}
+    {==})
+  +right : {pad(c, app(s, t2)) == mm : List<&2, Bool>} = (
+    %dp_past(32n, w, hw) : {pad(c, app(s, t2)) == app(s0, app(pad(32n, app(dd, y)), pad(e, _))) : List<&2, Bool>}
+    %pad_tk_absorb(dd, 32n, Nat.sub(32n, r), y, hab) : {pad(c, app(s, t2)) == app(s0, app(_, pad(e, dp(32n, w)))) : List<&2, Bool>}
+    %pad_add(32n, e, w) : {pad(c, app(s, t2)) == app(s0, _) : List<&2, Bool>}
+    %Equal.sym(List<&2, Bool>, app(s0, pad(Nat.add(32n, e), w)), pad(Nat.add(len(s0), Nat.add(32n, e)), app(s0, w)), app_pad(s0, Nat.add(32n, e), w)) : {pad(c, app(s, t2)) == _ : List<&2, Bool>}
+    %Equal.sym(Nat, Nat.add(len(s0), Nat.add(32n, e)), c, ec) : {pad(c, app(s, t2)) == pad(_, app(s0, w)) : List<&2, Bool>}
+    %app_assoc(s0, dd, t2) : {pad(c, app(s, t2)) == pad(c, _) : List<&2, Bool>}
+    %Equal.sym(List<&2, Bool>, app(s0, dd), s, take_drop(j, s)) : {pad(c, app(s, t2)) == pad(c, app(_, t2)) : List<&2, Bool>}
+    {==})
+  Equal.trans(List<&2, Bool>, orw(pad(c, s), j, pad(32n, app(zs(r), y))), mm, pad(c, app(s, t2)), left, Equal.sym(List<&2, Bool>, pad(c, app(s, t2)), mm, right))
