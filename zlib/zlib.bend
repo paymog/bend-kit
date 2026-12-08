@@ -804,10 +804,6 @@ def unzlib(b: Bytes.Bytes) -> Maybe<&1, Bytes.Bytes>:
 
 # DEFLATE encoding: lazy LZ77 over hash chains, then bounded Huffman blocks.
 
-def bw.code(w: Bits.Writer, cl: U32 & U32) -> Bits.Writer:
-  (+c, +l) = cl
-  Bits.Writer.lsb(w, l, Bits.rev(bits(l), c, 0))
-
 # RFC 1951 §3.2.6: the fixed code of literal/length symbol s, and its length.
 def fx.hi(+s: U32, lo: Bool) -> U32 & U32:
   match lo:
@@ -871,8 +867,24 @@ def cx.distance(+v: U32) -> Cx:
 
 
 
-def em.lit(w: Bits.Writer, +c: U32) -> Bits.Writer:
-  bw.code(w, fx.lit(c))
+# The fixed codes as Encode code arrays: entry s is the code's bits (first stream bit lowest) << 5 | length.
+def fx.ent(cl: U32 & U32) -> U32:
+  (+c, +l) = cl
+  (U32.shln(Bits.rev(bits(l), c, 0), 5n) .|. l : U32)
+
+def fx.arr(d: Nat, +s: U32) -> Array<U32>:
+  match d:
+    case 0n:
+      ALeaf{fx.ent(fx.lit(s))}
+    case 1n+ +p:
+      ANode{fx.arr(p, s), fx.arr(p, (s + U32.shln(1, p) : U32))}
+
+def fd.arr(d: Nat, +s: U32) -> Array<U32>:
+  match d:
+    case 0n:
+      ALeaf{fx.ent((s, 5))}
+    case 1n+ +p:
+      ANode{fd.arr(p, s), fd.arr(p, (s + U32.shln(1, p) : U32))}
 
 # Match finder: the input bytes, packed, the newest position + 1 per hash, and per position the previous one with its hash (0: none).
 type Lz is Type:
@@ -1094,14 +1106,7 @@ def es.go(fuel: Nat, st: Es) -> Es:
           Es{z, tokens, i, n, False{}, len, dist}
 
 def block.fixed(xs: List<&2, Encode.Token>, w: Bits.Writer) -> Bits.Writer:
-  match xs:
-    case Nil{}:
-      em.lit(w, 256)
-    case Con{Encode.Lit{s}, t}:
-      block.fixed(t, em.lit(w, s))
-    case Con{Encode.Copy{ls, +le, lv, +ds, +de, dv}, t}:
-      w = Bits.Writer.lsb(bw.code(w, fx.lit(ls)), le, lv)
-      block.fixed(t, Bits.Writer.lsb(Bits.Writer.lsb(w, 5, Bits.rev(5n, ds, 0)), de, dv))
+  Encode.emit(xs, (w, fx.arr(9n, 0), fd.arr(5n, 0)))
 
 # ---- translation validation
 # inflate builds its decode tables with Bits.Huff.from_lens on the lengths it reads. Before a
