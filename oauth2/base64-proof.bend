@@ -2,8 +2,7 @@ import Base
 import ./pure.bend as O
 import ./LAWS.bend as Laws
 import ./state-proof.bend as State
-import ../bits/field-proof.bend as Field
-import bend-mathlib@0.8.0.0/nat.bend as MNat
+import ../bytes/hub-proof.bend as Hub
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 
@@ -27,34 +26,10 @@ def valid(+c: U32) -> Bool:
 def sextet(i: Nat) -> Bool:
   valid(Bytes.b64.char(U32.from_nat(i)))
 
-def table(~f: Nat -> Bool, n: Nat, +off: Nat) -> Bool:
-  match n:
-    case 0n:
-      True{}
-    case 1n+p:
-      Bool.and(f(off), table(~f, p, 1n+off))
-
-# Only the six-bit lookup table is finite; the encoder theorems are over arbitrary bytes.
-def table.at(~f: Nat -> Bool, n: Nat, i: Nat, +off: Nat, h: MNat.lt(i, n), e: {table(~f, n, off) == True{} : Bool}) ->
-    {f(Nat.add(off, i)) == True{} : Bool}:
-  match n i:
-    case 0n j:
-      Empty.absurd({f(Nat.add(off, j)) == True{} : Bool}, MNat.lt_zero(j)(h))
-    case 1n+ +p 0n:
-      %Equal.sym(Nat, Nat.add(off, 0n), off, MNat.add_zero(off)) : {f(_) == True{} : Bool}
-      State.and_left(f(off), table(~f, p, 1n+off), e)
-    case 1n+ +p 1n+ +j:
-      %Equal.sym(Nat, Nat.add(off, 1n+j), 1n+Nat.add(off, j), MNat.add_succ(off, j)) : {f(_) == True{} : Bool}
-      table.at(~f, p, j, 1n+off, h, and.right(f(off), table(~f, p, 1n+off), e))
-
-def sextet.lt(+v: U32) -> MNat.lt(U32.to_nat(U32.and(v, 63)), 64n):
-  (%Equal.sym(Nat, U32.to_nat(U32.and(v, 63)), Nat.mod(U32.to_nat(v), 64n), Field.mask_mod(v, 6, {==})) : MNat.lt(_, 64n)
-   MNat.mod_lt(U32.to_nat(v), 63n))
-
 def sextet.at(+v: U32) -> {valid(Bytes.b64.char(U32.and(v, 63))) == True{} : Bool}:
   +i = U32.and(v, 63)
   %Lemmas.u32_from_to_nat(i) : {valid(Bytes.b64.char(_)) == True{} : Bool}
-  table.at(~sextet, 64n, U32.to_nat(i), 0n, sextet.lt(v), {==})
+  Hub.table.at(~sextet, 64n, U32.to_nat(i), 0n, Hub.sextet.lt(v), {==})
 
 def push(pad: Bool, +c: U32, +t: String, hc: {digit.ok(pad, c) == True{} : Bool}, ht: {Laws.url_alphabet(t) == True{} : Bool}) ->
     {Laws.url_alphabet(O.b64url.push(pad, c, t)) == True{} : Bool}:
@@ -139,7 +114,7 @@ def back.sextet(i: Nat) -> Bool:
 def back.of(+v: U32) -> {back(Bytes.b64.char(U32.and(v, 63))) == True{} : Bool}:
   +i = U32.and(v, 63)
   %Lemmas.u32_from_to_nat(i) : {back(Bytes.b64.char(_)) == True{} : Bool}
-  table.at(~back.sextet, 64n, U32.to_nat(i), 0n, sextet.lt(v), {==})
+  Hub.table.at(~back.sextet, 64n, U32.to_nat(i), 0n, Hub.sextet.lt(v), {==})
 
 def not.true(b: Bool, e: {Bool.not(b) == True{} : Bool}) -> {b == False{} : Bool}:
   match b:
