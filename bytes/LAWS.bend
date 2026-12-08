@@ -81,6 +81,24 @@ law canonical_from_string:
   for fits: MNat.le(limit, Lemmas.pow2(32n))
   {Bytes.canonical(of(s)) == True{} : Bool}
 
+# set keeps a canonical buffer canonical, whatever the index and value.
+law canonical_set:
+  for +len: U32
+  for buf: Array<U32>
+  for +i: U32
+  for +v: U32
+  for valid: {Bytes.canonical(Bytes.Bytes{len, buf}) == True{} : Bool}
+  for +limit: Nat
+  for bound: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit)
+  for fits: MNat.le(limit, Lemmas.pow2(32n))
+  {Bytes.canonical(Bytes.set(Bytes.Bytes{len, buf}, i, v)) == True{} : Bool}
+
+# clone hands back two buffers equal to its input, canonical or not.
+law clone_copies:
+  for +len: U32
+  for buf: Array<U32>
+  {Bytes.clone(Bytes.Bytes{len, buf}) == (Bytes.Bytes{len, buf}, Bytes.Bytes{len, buf}) : Bytes.Bytes & Bytes.Bytes}
+
 # Reads observe the masked value written at the same in-range index.
 law get_set_same:
   for +len: U32
@@ -521,16 +539,6 @@ def same.dec(m: Maybe<&1, Bytes.Bytes>, +s: String) -> Bool:
 # Pad bits that are not 0 are dropped (RFC 4648 §3.5 lets a decoder accept them), and stay out of the buffer.
 law from_base64_pad_bits:
   {same.dec(Bytes.from_base64("Zh=="), "f") == True{} : Bool}
-
-def both(r: Bytes.Bytes & Bytes.Bytes) -> String & String:
-  (a, b) = r
-  (str(a), str(b))
-
-law clone_same:
-  {both(Bytes.clone(of(bytes([104, 0, 255, 105, 33])))) == (bytes([104, 0, 255, 105, 33]), bytes([104, 0, 255, 105, 33])) : String & String}
-
-law clone_empty:
-  {both(Bytes.clone(of(""))) == ("", "") : String & String}
 
 # Decimal U32: both ends of the range, a digit-count step, and each way to fail.
 law u32_read_zero:
