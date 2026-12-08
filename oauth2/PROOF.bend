@@ -7,6 +7,8 @@ import bend-kit-url@0.4.1.0/url.bend as Url
 import bend-kit-json@0.7.3.2/json.bend as Json
 import ./state-proof.bend as State
 import ./base64-proof.bend as B64
+import ./hub-proof.bend as Hub
+import ../lemmas/array.bend as Tree
 
 def callback.accepts.pick(ok: Bool, +err: String, desc: String, +code: String) ->
     {Laws.callback.ok(O.callback.pick(ok, err, desc, code)) ==
@@ -125,8 +127,24 @@ def parse.accepts.copy(+status: U32, +old: String, now: Time.Instant, r: Bytes.B
 def Laws.parse_acceptance(status, old, now, body):
   parse.accepts.copy(status, old, now, Bytes.slice(body, 0, 4294967295))
 
+def Laws.b64url_roundtrip(len, buf, valid, limit, bound, fits):
+  Hub.b64url.snapshot(len, buf, valid, limit, bound, fits, Tree.snapshot(U32, buf))
+
 def Laws.basic_credentials(id, secret):
   {==}
+
+def basic.token(+x: String) -> {x == String.drop("Basic " ++ x, 6n) : String}:
+  match x:
+    case SNil{}:
+      {==}
+    case SCon{h, t}:
+      {==}
+
+def Laws.basic_roundtrip(id, secret, limit, bound, fits):
+  +c = Laws.credentials(id, secret)
+  +x = Bytes.to_base64(Bytes.from_string(c))
+  %basic.token(x) : {Bytes.from_base64(_) == Some{Bytes.from_string(c)} : Maybe<&1, Bytes.Bytes>}
+  Hub.basic(c, limit, bound, fits)
 
 def expiring.cmp(c: Cmp) -> {Bool.not(Cmp.is_lt(c)) == Cmp.is_ge(c) : Bool}:
   match c:
@@ -153,9 +171,6 @@ def Laws.pkce_verifier_rfc7636():
   {==}
 
 def Laws.pkce_challenge_rfc7636():
-  {==}
-
-def Laws.b64url_alphabet():
   {==}
 
 def Laws.basic_rfc6749():
