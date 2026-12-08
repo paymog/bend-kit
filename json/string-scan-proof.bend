@@ -918,3 +918,40 @@ def walk(-xs: List<&2, U32>, u: Model.Utf8<xs>, +p: List<&2, U32>, +i0: U32, +i:
     case Model.Utf8Four{+a, +b, +c3, +d, +tail, +form, +valid, rest}:
       w.u4(xs, a, b, c3, d, tail, form, valid, p, i0, i, acc, T, t, n, g, hg, key, stack, depth, F, P, j, ej, cur0, oks, ei, inv,
         q => k0 => k => o => c => ok => e => v => walk(tail, rest, q, k0, k, o, T, t, n, g, hg, key, stack, depth, F, P, j, ej, c, ok, e, v))
+
+# A whole string body: the parser ends at its closing quote with the packed text.
+def body(+S: List<&2, U32>, u: Model.Utf8<S>, octs: Model.octets(S), +limit: Nat, +hu: MNat.le(limit, Lemmas.pow2(32n)), +fit: MNat.lt(Nat.add(String.length(Model.byte.text(S)), 3n), limit),
+  +T: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +g: Nat, +hg: MNat.le(U32.to_nat(n), g), -key: Bool, -stack: List<&1, Json.Open>, +depth: U32, +F: Nat, +i: U32, +j: U32, +ej: {Nat.add(Scan.len(T), U32.to_nat(j)) == U32.to_nat(n) : Nat},
+  +cur: Scan.Cur(Text.quoted.body(S, T), t, n, i)) ->
+  {R(Nat.add(ssteps(S, 0n), F), g, t, n, Json.BEsc{i, Json.w.new(), key, stack}, depth) == R(F, g, t, n, Json.str.b.done(key, Model.pack(S), j, stack), depth) : Maybe<&1, Json.Val>}:
+  %Grow.written(S, octs, limit, fit, hu) : {R(Nat.add(ssteps(S, 0n), F), g, t, n, Json.BEsc{i, Json.w.new(), key, stack}, depth) == R(F, g, t, n, Json.str.b.done(key, _, j, stack), depth) : Maybe<&1, Json.Val>}
+  walk(S, u, Nil{}, i, i, Json.w.new(), T, t, n, g, hg, key, stack, depth, F, Json.w.done(Writer.feed(S, Json.w.new())), j, ej, cur, Unit{}, Scan.cur.len(Text.quoted.body(S, T), t, n, i, cur), {==})
+
+def key.step(+F: Nat, +g: Nat, +t: Tree.Tree<U32>, +n: U32, +i: U32, +c: U32, +xs: List<&2, U32>, -stack: List<&1, Json.Open>, +depth: U32, -sb: Json.Sb,
+  +cur: Scan.Cur(c <> xs, t, n, i), +ws: {Json.is_ws(c) == False{} : Bool}, kb: {Json.key.b((Tree.reify(U32, t), c), i, stack) == (Tree.reify(U32, t), sb) : Array<U32> & Json.Sb}) ->
+  {R(1n+F, g, t, n, Json.BKey{i, stack}, depth) == R(F, g, t, n, sb, depth) : Maybe<&1, Json.Val>}:
+  %Equal.sym(Array<U32> & U32 & U32, Json.run(~Json.is_ws, g, Tree.reify(U32, t), n, i), (Tree.reify(U32, t), i, c), Scan.run.stop(~Json.is_ws, g, c <> xs, t, n, i, cur, ws)) :
+    {Json.runb(F, g, Json.level.r(depth, Json.key.r(stack, _)), n, False{}, n) == R(F, g, t, n, sb, depth) : Maybe<&1, Json.Val>}
+  %Equal.sym(Array<U32> & Json.Sb, Json.key.b((Tree.reify(U32, t), c), i, stack), (Tree.reify(U32, t), sb), kb) :
+    {Json.runb(F, g, Json.level.r(depth, _), n, False{}, n) == R(F, g, t, n, sb, depth) : Maybe<&1, Json.Val>}
+  {==}
+
+# A string at value position.
+def string(+S: List<&2, U32>, u: Model.Utf8<S>, octs: Model.octets(S), +limit: Nat, +hu: MNat.le(limit, Lemmas.pow2(32n)), +fit: MNat.lt(Nat.add(String.length(Model.byte.text(S)), 3n), limit),
+  +T: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +g: Nat, +hg: MNat.le(U32.to_nat(n), g), -stack: List<&1, Json.Open>, +depth: U32, +F: Nat, +i: U32, +j: U32, +ej: {Nat.add(Scan.len(T), U32.to_nat(j)) == U32.to_nat(n) : Nat},
+  +cur: Scan.Cur(Text.quoted(S, T), t, n, i)) ->
+  {R(1n+Nat.add(ssteps(S, 0n), F), g, t, n, Json.BValue{i, stack}, depth) == R(F, g, t, n, Json.BAfter{Json.Str{Model.pack(S)}, j, stack}, depth) : Maybe<&1, Json.Val>}:
+  +X = Nat.add(ssteps(S, 0n), F)
+  Equal.trans(Maybe<&1, Json.Val>, R(1n+X, g, t, n, Json.BValue{i, stack}, depth), R(X, g, t, n, Json.BEsc{U32.add(i, 1), Json.w.new(), False{}, stack}, depth), R(F, g, t, n, Json.BAfter{Json.Str{Model.pack(S)}, j, stack}, depth),
+    NumScan.value.step(X, g, t, n, i, 34, Text.quoted.body(S, T), stack, depth, Json.BEsc{U32.add(i, 1), Json.w.new(), False{}, stack}, cur, {==}, {==}),
+    body(S, u, octs, limit, hu, fit, T, t, n, g, hg, False{}, stack, depth, F, U32.add(i, 1), j, ej, Scan.cur.next(34, Text.quoted.body(S, T), t, n, i, cur)))
+
+# A string at key position.
+def key(+S: List<&2, U32>, u: Model.Utf8<S>, octs: Model.octets(S), +limit: Nat, +hu: MNat.le(limit, Lemmas.pow2(32n)), +fit: MNat.lt(Nat.add(String.length(Model.byte.text(S)), 3n), limit),
+  +T: List<&2, U32>, +t: Tree.Tree<U32>, +n: U32, +g: Nat, +hg: MNat.le(U32.to_nat(n), g), -stack: List<&1, Json.Open>, +depth: U32, +F: Nat, +i: U32, +j: U32, +ej: {Nat.add(Scan.len(T), U32.to_nat(j)) == U32.to_nat(n) : Nat},
+  +cur: Scan.Cur(Text.quoted(S, T), t, n, i)) ->
+  {R(1n+Nat.add(ssteps(S, 0n), F), g, t, n, Json.BKey{i, stack}, depth) == R(F, g, t, n, Json.BColon{Model.pack(S), j, stack}, depth) : Maybe<&1, Json.Val>}:
+  +X = Nat.add(ssteps(S, 0n), F)
+  Equal.trans(Maybe<&1, Json.Val>, R(1n+X, g, t, n, Json.BKey{i, stack}, depth), R(X, g, t, n, Json.BEsc{U32.add(i, 1), Json.w.new(), True{}, stack}, depth), R(F, g, t, n, Json.BColon{Model.pack(S), j, stack}, depth),
+    key.step(X, g, t, n, i, 34, Text.quoted.body(S, T), stack, depth, Json.BEsc{U32.add(i, 1), Json.w.new(), True{}, stack}, cur, {==}, {==}),
+    body(S, u, octs, limit, hu, fit, T, t, n, g, hg, True{}, stack, depth, F, U32.add(i, 1), j, ej, Scan.cur.next(34, Text.quoted.body(S, T), t, n, i, cur)))
