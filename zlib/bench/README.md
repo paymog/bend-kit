@@ -55,6 +55,8 @@ Since 0.7.0.6 the encoder checks each dynamic block's tables with the decoder's 
 
 0.7.0.9 gives the block loop `n + 1` rounds of fuel. `python3 run.py 7` gave inflate **111.3 ms** and deflate **265.4 ms** (libz deflate moved the same 3% in that run, so this is machine noise); output stays **1,083,353 bytes** and both checksums stay **2339964736**.
 
+0.7.0.10 reads wrapper fields in packed windows and reuses the first decoded gzip buffer. On the same 4 MiB corpus, `python3 run.py 1` measured **113.3 ms** to inflate and **259.2 ms** to deflate. Output stays **1,083,353 bytes**, both checksums are **2339964736**, and system `gzip -d` accepts the output.
+
 ### Inflate match-copy comparison
 
 All variants use Bend 2.0.40 and the unchanged 4 MiB input. The baseline is commit `4549b99`. Each variant passed `python3 zlib/bench/run.py 1 65536` and `python3 zlib/bench/run.py 7`. The seven-run baseline took **114.7 ms**; the retained word-copy variant took **111.9 ms**.

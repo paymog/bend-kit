@@ -151,21 +151,25 @@ def b32(+N: Nat, +e: Nat, +ee: {e == 26n : Nat}, +f: Nat, +ef: {f == 32n : Nat},
   +ek : {Nat.add(5n, 1n+e) == f : Nat} = (%Equal.sym(Nat, f, 32n, ef) : {Nat.add(5n, 1n+e) == _ : Nat}; %Equal.sym(Nat, e, 26n, ee) : {Nat.add(5n, 1n+_) == 32n : Nat}; {==})
   MNat.lt_of_lt_of_le(Nat.add(N, 3n), Lemmas.pow2(1n+e), Lemmas.pow2(f), sum_lt(N, 3n, e, hN, h3), LP.le_pow(1n+e, f, 5n, ek))
 
-def b35(+N: Nat, +e: Nat, +ee: {e == 26n : Nat}, +q: Nat, +eq: {q == 15n : Nat}, +g: Nat, +eg: {g == 35n : Nat}, +hN: MNat.lt(N, Lemmas.pow2(e))) -> MNat.lt(Nat.add(Nat.add(LP.sh(8n, N), RT.CC(q)), 31n), Lemmas.pow2(g)):
+def b35_plus(+N: Nat, +e: Nat, +ee: {e == 26n : Nat}, +q: Nat, +eq: {q == 15n : Nat}, +g: Nat, +eg: {g == 35n : Nat}, +tail: Nat, +ht: MNat.le(tail, 256n), +hN: MNat.lt(N, Lemmas.pow2(e))) -> MNat.lt(Nat.add(Nat.add(LP.sh(8n, N), RT.CC(q)), tail), Lemmas.pow2(g)):
   +Pq = Lemmas.pow2(q)
   +P33 = Lemmas.pow2(7n+e)
   +sN = LP.sh(8n, N)
   +hs : MNat.lt(sN, Lemmas.pow2(8n+e)) = (%LP.sh_pow2(8n, e) : MNat.lt(sN, _); LP.sh_lt(8n, N, Lemmas.pow2(e), hN))
   +hq : MNat.le(Pq, P33) = LP.le_pow(q, 7n+e, 18n, (%Equal.sym(Nat, q, 15n, eq) : {Nat.add(18n, _) == 7n+e : Nat}; %Equal.sym(Nat, e, 26n, ee) : {Nat.add(18n, 15n) == 7n+_ : Nat}; {==}))
-  +h159 : MNat.le(159n, P33) = MNat.le_trans(159n, Lemmas.pow2(8n), P33, {==}, LP.le_pow(8n, 7n+e, 25n, (%Equal.sym(Nat, e, 26n, ee) : {Nat.add(25n, 8n) == 7n+_ : Nat}; {==})))
-  +hc : MNat.le(Nat.add(RT.CC(q), 31n), Lemmas.pow2(8n+e)) = (
-    %Equal.sym(Nat, Nat.double(P33), Nat.add(P33, P33), MNat.double_eq_add(P33)) : MNat.le(Nat.add(RT.CC(q), 31n), _)
-    %MNat.add_comm(31n, Pq) : MNat.le(128n+_, Nat.add(P33, P33))
-    MNat.add_le_add(159n, Pq, P33, P33, h159, hq))
+  +h384 : MNat.le(384n, P33) = MNat.le_trans(384n, Lemmas.pow2(9n), P33, {==}, LP.le_pow(9n, 7n+e, 24n, (%Equal.sym(Nat, e, 26n, ee) : {Nat.add(24n, 9n) == 7n+_ : Nat}; {==})))
+  +hhead : MNat.le(Nat.add(128n, tail), P33) = MNat.le_trans(Nat.add(128n, tail), 384n, P33, MNat.add_le_add_left(tail, 256n, 128n, ht), h384)
+  +hc : MNat.le(Nat.add(RT.CC(q), tail), Lemmas.pow2(8n+e)) = (
+    %Equal.sym(Nat, Nat.double(P33), Nat.add(P33, P33), MNat.double_eq_add(P33)) : MNat.le(Nat.add(RT.CC(q), tail), _)
+    %MNat.add_comm(tail, Pq) : MNat.le(128n+_, Nat.add(P33, P33))
+    MNat.add_le_add(Nat.add(128n, tail), Pq, P33, P33, hhead, hq))
   +e9 : {9n+e == g : Nat} = Equal.trans(Nat, 9n+e, 35n, g, (%Equal.sym(Nat, e, 26n, ee) : {9n+_ == 35n : Nat}; {==}), Equal.sym(Nat, g, 35n, eg))
-  %Equal.sym(Nat, Nat.add(Nat.add(sN, RT.CC(q)), 31n), Nat.add(sN, Nat.add(RT.CC(q), 31n)), MNat.add_assoc(sN, RT.CC(q), 31n)) : MNat.lt(_, Lemmas.pow2(g))
-  %e9 : MNat.lt(Nat.add(sN, Nat.add(RT.CC(q), 31n)), Lemmas.pow2(_))
-  sum_lt(sN, Nat.add(RT.CC(q), 31n), 8n+e, hs, hc)
+  %Equal.sym(Nat, Nat.add(Nat.add(sN, RT.CC(q)), tail), Nat.add(sN, Nat.add(RT.CC(q), tail)), MNat.add_assoc(sN, RT.CC(q), tail)) : MNat.lt(_, Lemmas.pow2(g))
+  %e9 : MNat.lt(Nat.add(sN, Nat.add(RT.CC(q), tail)), Lemmas.pow2(_))
+  sum_lt(sN, Nat.add(RT.CC(q), tail), 8n+e, hs, hc)
+
+def b35(+N: Nat, +e: Nat, +ee: {e == 26n : Nat}, +q: Nat, +eq: {q == 15n : Nat}, +g: Nat, +eg: {g == 35n : Nat}, +hN: MNat.lt(N, Lemmas.pow2(e))) -> MNat.lt(Nat.add(Nat.add(LP.sh(8n, N), RT.CC(q)), 31n), Lemmas.pow2(g)):
+  b35_plus(N, e, ee, q, eq, g, eg, 31n, {==}, hN)
 
 # ---- the input as its byte string
 
@@ -283,7 +287,7 @@ def pack(-E0: Maybe<&1, Bytes.Bytes>, -E1: Maybe<&1, Bytes.Bytes>, -O1: Z.Out, +
 def RtOut(+F: Nat, +s: Tree.Tree<U32>, +x: M.Hp, +n: U32) -> Type:
   &want: U32 -> &t2: Tree.Tree<U32> -> &dep2: U32 -> &m: U32 -> {Z.inflate(Bits.Writer.finish(Z.blocks.go(F, Z.Blocks{M.lzh(s, x), Bits.Writer.new(), 0, n, True{}}))) == Some{Bytes.Bytes{m, Tree.reify(U32, t2)}} : Maybe<&1, Bytes.Bytes>} & O.PreF<t2, dep2, m, P.pre(s, U32.to_nat(n)), want> & {U32.to_nat(want) == String.length(P.pre(s, U32.to_nat(n))) : Nat}
 
-def rt_out(+F: Nat, +s: Tree.Tree<U32>, +x: M.Hp, +n: U32, +q: Nat, +n32: Nat, +e32: {n32 == 32n : Nat}, +n35: Nat, +e35: {n35 == 35n : Nat}, +hR: MNat.lt(Nat.add(Nat.add(LP.sh(8n, U32.to_nat(n)), RT.CC(q)), 31n), Lemmas.pow2(n35)), +hN: MNat.lt(Nat.add(U32.to_nat(n), 3n), Lemmas.pow2(n32)), rt: RT.Rt<F, True{}, s, x, Bits.Writer.new(), Nil{}, 0, n, RT.CC(q)>) -> RtOut(F, s, x, n):
+def rt_out(+F: Nat, +s: Tree.Tree<U32>, +x: M.Hp, +n: U32, +q: Nat, +n32: Nat, +e32: {n32 == 32n : Nat}, +n35: Nat, +e35: {n35 == 35n : Nat}, +hR: MNat.lt(Nat.add(Nat.add(LP.sh(8n, U32.to_nat(n)), RT.CC(q)), 31n), Lemmas.pow2(n35)), +hN: MNat.lt(Nat.add(U32.to_nat(n), 3n), Lemmas.pow2(n32)), rt: RT.Rt<F, True{}, s, x, Bits.Writer.new(), Nil{}, 0, n, RT.CC(q), 0n>) -> RtOut(F, s, x, n):
   match rt:
     case RT.Rt{+bs, ws, +en, +ok, +ex, +st, +bd}:
       match bs:
@@ -308,12 +312,15 @@ def rt_out(+F: Nat, +s: Tree.Tree<U32>, +x: M.Hp, +n: U32, +q: Nat, +n32: Nat, +
                 {==})
               (S.swnt(t, b, 0), pack(Z.inflate(Bits.Writer.finish(Z.blocks.go(F, st0))), E1, S.srun(t, b, X0), S.sexp(t, b, SNil{}), P.pre(s, N), S.swnt(t, b, 0), esx, eE, dec(t, b, tt, dep, inv, ok, st, n35, e35, h35, Lemmas.pow2(n32), hn, n32, e32, MNat.le_refl(Lemmas.pow2(n32)))))
 
-def rt_main(+n: U32, +s: Tree.Tree<U32>, +x: M.Hp, +q: Nat, +eq: {Nat.add(6n, 9n) == q : Nat}, +eW: {U32.to_nat(32768) == Lemmas.pow2(q) : Nat}, +n32: Nat, +e32: {n32 == 32n : Nat}, +n35: Nat, +e35: {n35 == 35n : Nat}, +hR: MNat.lt(Nat.add(Nat.add(LP.sh(8n, U32.to_nat(n)), RT.CC(q)), 31n), Lemmas.pow2(n35)), +hN: MNat.lt(Nat.add(U32.to_nat(n), 3n), Lemmas.pow2(n32))) -> RtOut(Nat.add(Z.bits(n), 1n), s, x, n):
+def rt_from(+n: U32, +s: Tree.Tree<U32>, +x: M.Hp, +q: Nat, +eq: {Nat.add(6n, 9n) == q : Nat}, +eW: {U32.to_nat(32768) == Lemmas.pow2(q) : Nat}, +n32: Nat, +e32: {n32 == 32n : Nat}, +n35: Nat, +e35: {n35 == 35n : Nat}, -w: Bits.Writer, +prefix: List<&2, Bool>, h: W.WS(w, prefix), +hR: MNat.lt(Nat.add(Nat.add(B.len(prefix), Nat.add(LP.sh(8n, U32.to_nat(n)), RT.CC(q))), 31n), Lemmas.pow2(n35))) -> RT.Rt<Nat.add(Z.bits(n), 1n), True{}, s, x, w, prefix, 0, n, RT.CC(q), B.len(prefix)>:
   +N = U32.to_nat(n)
   +Wv = Lemmas.pow2(q)
   +h2 = two_le(q, eq)
   +hf : MNat.le(Nat.add(N, 1n), Nat.mul(Nat.add(N, 1n), Wv)) = le_mul_pos(Nat.add(N, 1n), Wv, MNat.lt_of_lt_of_le(0n, 2n, Wv, {==}, h2))
-  rt_out(Nat.add(Z.bits(n), 1n), s, x, n, q, n32, e32, n35, e35, hR, hN, RT.go_rt(Nat.add(Z.bits(n), 1n), True{}, s, x, Bits.Writer.new(), Nil{}, 0, n, q, eq, Wv, eW, n32, e32, n35, e35, W.ws_new(), MNat.zero_le(Nat.add(LP.sh(8n, U32.to_nat(0)), RT.bsel(True{}, RT.CC(q)))), hf, MNat.zero_le(N), {==}, hR, hw_k(Wv, h2)))
+  RT.go_rt(Nat.add(Z.bits(n), 1n), True{}, s, x, w, prefix, 0, n, q, B.len(prefix), eq, Wv, eW, n32, e32, n35, e35, h, MNat.le_add_right(B.len(prefix), 0n), hf, MNat.zero_le(N), {==}, hR, hw_k(Wv, h2))
+
+def rt_main(+n: U32, +s: Tree.Tree<U32>, +x: M.Hp, +q: Nat, +eq: {Nat.add(6n, 9n) == q : Nat}, +eW: {U32.to_nat(32768) == Lemmas.pow2(q) : Nat}, +n32: Nat, +e32: {n32 == 32n : Nat}, +n35: Nat, +e35: {n35 == 35n : Nat}, +hR: MNat.lt(Nat.add(Nat.add(LP.sh(8n, U32.to_nat(n)), RT.CC(q)), 31n), Lemmas.pow2(n35)), +hN: MNat.lt(Nat.add(U32.to_nat(n), 3n), Lemmas.pow2(n32))) -> RtOut(Nat.add(Z.bits(n), 1n), s, x, n):
+  rt_out(Nat.add(Z.bits(n), 1n), s, x, n, q, n32, e32, n35, e35, hR, hN, rt_from(n, s, x, q, eq, eW, n32, e32, n35, e35, Bits.Writer.new(), Nil{}, W.ws_new(), hR))
 
 def le32(+n32: Nat, +e32: {n32 == 32n : Nat}) -> MNat.le(Lemmas.pow2(n32), Lemmas.pow2(32n)):
   (%e32 : MNat.le(Lemmas.pow2(n32), Lemmas.pow2(_)); MNat.le_refl(Lemmas.pow2(n32)))
