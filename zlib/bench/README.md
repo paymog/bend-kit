@@ -35,15 +35,19 @@ Bend reads the files with `File.read_bytes` so the bytes are not UTF-8 decoded. 
 
 ## Results
 
-M4 Pro, macOS arm64, 2026-11-27. Median of seven runs on Bend 2.0.40.
+M4 Pro, macOS arm64, 2026-12-08. Median of seven runs on Bend 2.0.40.
 
 | variant | inflate ms | inflate MB/s | deflate ms | deflate MB/s | gzip bytes | ratio |
 |---:|---:|---:|---:|---:|---:|---:|
-| Bun | 7.0 | 598 | 40.9 | 102 | 1,063,003 | 3.95x |
-| Node | 6.4 | 659 | 77.4 | 54 | 1,045,511 | 4.01x |
-| Python | 2.9 | 1,456 | 121.3 | 35 | 1,050,286 | 3.99x |
-| Bend | 111.9 | 37 | 255.9 | 16 | 1,083,353 | 3.87x |
-| Bend (libz) | 3.9 | 1,085 | 122.1 | 34 | 1,050,286 | 3.99x |
+| Bun | 6.9 | 607 | 39.6 | 106 | 1,063,003 | 3.95x |
+| Node | 5.8 | 721 | 74.9 | 56 | 1,045,511 | 4.01x |
+| Python | 2.8 | 1,510 | 115.5 | 36 | 1,050,286 | 3.99x |
+| Bend | 106.1 | 40 | 258.2 | 16 | 1,083,353 | 3.87x |
+| Bend (libz) | 3.8 | 1,093 | 116.5 | 36 | 1,050,286 | 3.99x |
+
+### Dynamic table check
+
+Since 0.7.0.6 the encoder checks each dynamic block's tables with the decoder's own `Bits.Huff.from_lens` before it writes the block, and falls back to fixed codes when a code would not decode to its symbol. The round-trip proof (#1431) rests on this check, so it needs no proof of `from_lens`. No block in the corpus falls back: output stays **1,083,353 bytes** and both checksums stay **2339964736**. `python3 run.py 7` gave deflate **258.2 ms** against **255.9 ms** on 2026-11-27 (0.9% more). The same release grows inflate's output by wrapping the old buffer in zero subtrees instead of copying it; inflate took **106.1 ms** against **111.9 ms**.
 
 ### Inflate match-copy comparison
 
