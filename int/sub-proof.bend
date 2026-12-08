@@ -9,7 +9,7 @@ import bend-mathlib@0.8.0.0/nat.bend as MNat
 def sub_model(low: Bool, +a: Nat, +b: Nat, +r: Nat,
   flag: {low == Nat.is_lt(a, b) : Bool},
   exact: MNat.le(b, a) -> {r == Nat.sub(a, b) : Nat}) ->
-  {Laws.checked_sub_result(low, r) == Laws.checked_sub_result(low, Nat.sub(a, b)) : Maybe<&2, Nat>} &
+  {Laws.checked_result(low, r) == Laws.checked_result(low, Nat.sub(a, b)) : Maybe<&2, Nat>} &
   {Bool.pick(Nat, low, 0n, r) == Nat.sub(a, b) : Nat}:
   match low:
     case False{}:
@@ -21,7 +21,7 @@ def sub_model(low: Bool, +a: Nat, +b: Nat, +r: Nat,
 
 def u8_arms(f: Bool, +x: U32, +y: U32) ->
   {Laws.checked_nat(Int.U8, Int.U8.to_nat, Int.U8.some(Int.Nar.opt(f, U32.sub(x, y)))) ==
-    Laws.checked_sub_result(f, U32.to_nat(U32.sub(x, y))) : Maybe<&2, Nat>} &
+    Laws.checked_result(f, U32.to_nat(U32.sub(x, y))) : Maybe<&2, Nat>} &
   {U32.to_nat(Int.Nar.sat_sub(f, x, y)) == Bool.pick(Nat, f, 0n, U32.to_nat(U32.sub(x, y))) : Nat}:
   match f:
     case False{}:
@@ -31,7 +31,7 @@ def u8_arms(f: Bool, +x: U32, +y: U32) ->
 
 def u16_arms(f: Bool, +x: U32, +y: U32) ->
   {Laws.checked_nat(Int.U16, Int.U16.to_nat, Int.U16.some(Int.Nar.opt(f, U32.sub(x, y)))) ==
-    Laws.checked_sub_result(f, U32.to_nat(U32.sub(x, y))) : Maybe<&2, Nat>} &
+    Laws.checked_result(f, U32.to_nat(U32.sub(x, y))) : Maybe<&2, Nat>} &
   {U32.to_nat(Int.Nar.sat_sub(f, x, y)) == Bool.pick(Nat, f, 0n, U32.to_nat(U32.sub(x, y))) : Nat}:
   match f:
     case False{}:
@@ -41,7 +41,7 @@ def u16_arms(f: Bool, +x: U32, +y: U32) ->
 
 def word_arms(f: Bool, +w: Word(64n)) ->
   {Laws.checked_nat(Int.U64, Int.U64.to_nat, Int.U64.some(Int.Int.checked(64n, (f, w)))) ==
-    Laws.checked_sub_result(f, Word.to_nat(64n, w)) : Maybe<&2, Nat>} &
+    Laws.checked_result(f, Word.to_nat(64n, w)) : Maybe<&2, Nat>} &
   {Word.to_nat(64n, Int.Int.saturate(64n, False{}, True{}, (f, w))) ==
     Bool.pick(Nat, f, 0n, Word.to_nat(64n, w)) : Nat}:
   match f:
@@ -52,17 +52,17 @@ def word_arms(f: Bool, +w: Word(64n)) ->
 
 def sub_join(+f: Bool, +a: Nat, +b: Nat, +r: Nat, +c: Maybe<&2, Nat>, +s: Nat,
   +ef: {f == Nat.is_lt(a, b) : Bool},
-  arms: {c == Laws.checked_sub_result(f, r) : Maybe<&2, Nat>} & {s == Bool.pick(Nat, f, 0n, r) : Nat},
-  model: {Laws.checked_sub_result(f, r) == Laws.checked_sub_result(f, Nat.sub(a, b)) : Maybe<&2, Nat>} &
+  arms: {c == Laws.checked_result(f, r) : Maybe<&2, Nat>} & {s == Bool.pick(Nat, f, 0n, r) : Nat},
+  model: {Laws.checked_result(f, r) == Laws.checked_result(f, Nat.sub(a, b)) : Maybe<&2, Nat>} &
     {Bool.pick(Nat, f, 0n, r) == Nat.sub(a, b) : Nat}) ->
-  {c == Laws.checked_sub_result(Nat.is_lt(a, b), Nat.sub(a, b)) : Maybe<&2, Nat>} &
+  {c == Laws.checked_result(Nat.is_lt(a, b), Nat.sub(a, b)) : Maybe<&2, Nat>} &
   {s == Nat.sub(a, b) : Nat}:
   (ec, es) = arms
   (hc, hs) = model
   (
-    (%Equal.sym(Maybe<&2, Nat>, c, Laws.checked_sub_result(f, r), ec) :
-      {_ == Laws.checked_sub_result(Nat.is_lt(a, b), Nat.sub(a, b)) : Maybe<&2, Nat>}
-    %ef : {Laws.checked_sub_result(f, r) == Laws.checked_sub_result(_, Nat.sub(a, b)) : Maybe<&2, Nat>}
+    (%Equal.sym(Maybe<&2, Nat>, c, Laws.checked_result(f, r), ec) :
+      {_ == Laws.checked_result(Nat.is_lt(a, b), Nat.sub(a, b)) : Maybe<&2, Nat>}
+    %ef : {Laws.checked_result(f, r) == Laws.checked_result(_, Nat.sub(a, b)) : Maybe<&2, Nat>}
     hc),
     (%Equal.sym(Nat, s, Bool.pick(Nat, f, 0n, r), es) : {_ == Nat.sub(a, b) : Nat}
     hs)

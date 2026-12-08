@@ -130,27 +130,6 @@ def Laws.u64_cmp_nat(a, b):
     case Int.U64{x} Int.U64{y}:
       Lemmas.word_cmp_nat(64n, x, y)
 
-def Laws.u8_add_wrap():
-  {==}
-
-def Laws.u8_add_checked():
-  {==}
-
-def Laws.u8_add_checked_fits():
-  {==}
-
-def Laws.u8_add_sat():
-  {==}
-
-def Laws.u16_add_wrap():
-  {==}
-
-def Laws.u16_add_checked():
-  {==}
-
-def Laws.u16_add_sat():
-  {==}
-
 def Laws.i32_add_checked():
   {==}
 
@@ -169,9 +148,6 @@ def Laws.i64_add_checked():
 def Laws.i64_add_sat():
   {==}
 
-def Laws.u8_sub_wrap():
-  {==}
-
 def Laws.i32_sub_checked():
   {==}
 
@@ -182,18 +158,6 @@ def Laws.i64_sub_sat():
   {==}
 
 def Laws.i64_sub_checked():
-  {==}
-
-def Laws.u8_mul_wrap():
-  {==}
-
-def Laws.u8_mul_checked():
-  {==}
-
-def Laws.u8_mul_checked_fits():
-  {==}
-
-def Laws.u16_mul_sat():
   {==}
 
 def Laws.i32_mul_sat_high():
