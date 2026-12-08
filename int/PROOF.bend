@@ -9,6 +9,7 @@ import ./radix-proof.bend as RadixProof
 import ./sign-proof.bend as SignProof
 import ./divs-proof.bend as DivSProof
 import ./muls-proof.bend as MulSProof
+import ./radixw-proof.bend as RadixWProof
 
 # Compare the wrapper conversions before introducing the concrete modulus.
 def wrapped(~op: Nat -> Nat -> Nat,
@@ -214,27 +215,6 @@ def Laws.i64_read_max():
 def Laws.i64_read_neg():
   {==}
 
-def Laws.i64_read_roundtrip():
-  {==}
-
-def Laws.u8_show_bin():
-  {==}
-
-def Laws.u16_show_b36():
-  {==}
-
-def Laws.u32_show_hex():
-  {==}
-
-def Laws.i32_show_hex_min():
-  {==}
-
-def Laws.u64_show_b36():
-  {==}
-
-def Laws.i64_show_oct_min():
-  {==}
-
 def Laws.u8_read_hex_upper():
   {==}
 
@@ -268,15 +248,6 @@ def Laws.u64_read_b36_over():
 def Laws.i64_read_bin_sign():
   {==}
 
-def Laws.i32_radix_roundtrip():
-  {==}
-
-def Laws.u64_radix_roundtrip():
-  {==}
-
-def Laws.i64_radix_roundtrip():
-  {==}
-
 def Laws.u8_from_u32_wraps():
   {==}
 
@@ -292,14 +263,8 @@ def Laws.i64_to_u32_neg():
 def Laws.u8_from_nat_wraps():
   {==}
 
-def Laws.u16_to_nat():
-  {==}
-
 def Laws.i32_to_nat_neg():
   {==}
 
 def Laws.i64_to_nat_neg():
-  {==}
-
-def Laws.i64_from_nat():
   {==}

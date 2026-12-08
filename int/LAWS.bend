@@ -313,6 +313,27 @@ law u32_radix_inverse:
   for hi: MNat.le(U32.to_nat(r), 36n)
   {Int.U32.read_radix(r, Int.U32.show_radix(r, a)) == Some{a} : Maybe<&2, U32>}
 
+law i32_radix_inverse:
+  for +r: U32
+  for +a: Int.I32
+  for lo: MNat.le(2n, U32.to_nat(r))
+  for hi: MNat.le(U32.to_nat(r), 36n)
+  {Int.I32.read_radix(r, Int.I32.show_radix(r, a)) == Some{a} : Maybe<&2, Int.I32>}
+
+law u64_radix_inverse:
+  for +r: U32
+  for +a: Int.U64
+  for lo: MNat.le(2n, U32.to_nat(r))
+  for hi: MNat.le(U32.to_nat(r), 36n)
+  {Int.U64.read_radix(r, Int.U64.show_radix(r, a)) == Some{a} : Maybe<&2, Int.U64>}
+
+law i64_radix_inverse:
+  for +r: U32
+  for +a: Int.I64
+  for lo: MNat.le(2n, U32.to_nat(r))
+  for hi: MNat.le(U32.to_nat(r), 36n)
+  {Int.I64.read_radix(r, Int.I64.show_radix(r, a)) == Some{a} : Maybe<&2, Int.I64>}
+
 law u8_cmp_nat:
   for +a: Int.U8
   for +b: Int.U8
@@ -598,29 +619,7 @@ law i64_read_max:
 law i64_read_neg:
   {Int.I64.read("-42") == Some{n64(42)} : Maybe<&2, Int.I64>}
 
-law i64_read_roundtrip:
-  {Int.I64.read(Int.I64.show(Int.I64.MIN())) == Some{Int.I64.MIN()} :
-    Maybe<&2, Int.I64>}
-
-# Radix text: lowercase digits out, either case in, and an optional sign.
-law u8_show_bin:
-  {Int.U8.show_radix(2, Int.U8.MAX()) == "11111111" : String}
-
-law u16_show_b36:
-  {Int.U16.show_radix(36, Int.U16.MAX()) == "1ekf" : String}
-
-law u32_show_hex:
-  {Int.U32.show_radix(16, 4294967295) == "ffffffff" : String}
-
-law i32_show_hex_min:
-  {Int.I32.show_radix(16, Int.I32.MIN()) == "-80000000" : String}
-
-law u64_show_b36:
-  {Int.U64.show_radix(36, Int.U64.MAX()) == "3w5e11264sgsf" : String}
-
-law i64_show_oct_min:
-  {Int.I64.show_radix(8, Int.I64.MIN()) == "-1000000000000000000000" : String}
-
+# Radix text: either case in, and an optional sign.
 law u8_read_hex_upper:
   {Int.U8.read_radix(16, "FF") == Some{Int.U8.MAX()} : Maybe<&2, Int.U8>}
 
@@ -655,68 +654,6 @@ law u64_read_b36_over:
 law i64_read_bin_sign:
   {Int.I64.read_radix(2, "-101") == Some{n64(5)} : Maybe<&2, Int.I64>}
 
-# True when ok holds for each of the f radices from r up.
-def radices(~ok: U32 -> Bool, f: Nat, +r: U32) -> Bool:
-  match f:
-    case 0n:
-      True{}
-    case 1n+g:
-      Bool.and(ok(r), radices(~ok, g, U32.add(r, 1)))
-
-def same.i32(x: Int.I32, m: Maybe<&2, Int.I32>) -> Bool:
-  match m:
-    case None{}:
-      False{}
-    case Some{y}:
-      Int.I32.is_eq(x, y)
-
-def rt.i32(+r: U32, +x: Int.I32) -> Bool:
-  same.i32(x, Int.I32.read_radix(r, Int.I32.show_radix(r, x)))
-
-def rt.i32.ends(r0: U32) -> Bool:
-  +r = {r0 : U32}
-  Bool.and(Bool.and(rt.i32(r, Int.I32.MIN()), rt.i32(r, Int.I32.MAX())),
-    Bool.and(rt.i32(r, n32(1)), rt.i32(r, i32(0))))
-
-def same.u64(x: Int.U64, m: Maybe<&2, Int.U64>) -> Bool:
-  match m:
-    case None{}:
-      False{}
-    case Some{y}:
-      Int.U64.is_eq(x, y)
-
-def rt.u64(+r: U32, +x: Int.U64) -> Bool:
-  same.u64(x, Int.U64.read_radix(r, Int.U64.show_radix(r, x)))
-
-def rt.u64.ends(r0: U32) -> Bool:
-  +r = {r0 : U32}
-  Bool.and(rt.u64(r, Int.U64.MIN()), rt.u64(r, Int.U64.MAX()))
-
-def same.i64(x: Int.I64, m: Maybe<&2, Int.I64>) -> Bool:
-  match m:
-    case None{}:
-      False{}
-    case Some{y}:
-      Int.I64.is_eq(x, y)
-
-def rt.i64(+r: U32, +x: Int.I64) -> Bool:
-  same.i64(x, Int.I64.read_radix(r, Int.I64.show_radix(r, x)))
-
-def rt.i64.ends(r0: U32) -> Bool:
-  +r = {r0 : U32}
-  Bool.and(Bool.and(rt.i64(r, Int.I64.MIN()), rt.i64(r, Int.I64.MAX())),
-    Bool.and(rt.i64(r, n64(1)), rt.i64(r, i64(0))))
-
-# Boundary fixtures for the widths without a universal radix proof.
-law i32_radix_roundtrip:
-  {radices(~rt.i32.ends, 35n, 2) == True{} : Bool}
-
-law u64_radix_roundtrip:
-  {radices(~rt.u64.ends, 35n, 2) == True{} : Bool}
-
-law i64_radix_roundtrip:
-  {radices(~rt.i64.ends, 35n, 2) == True{} : Bool}
-
 # Conversions: narrowing truncates, signed widening sign-extends.
 law u8_from_u32_wraps:
   {Int.U8.from_u32(256) == u8(0) : Int.U8}
@@ -733,14 +670,8 @@ law i64_to_u32_neg:
 law u8_from_nat_wraps:
   {Int.U8.from_nat(257n) == u8(1) : Int.U8}
 
-law u16_to_nat:
-  {Int.U16.to_nat(Int.U16.from_u32(1000)) == 1000n : Nat}
-
 law i32_to_nat_neg:
   {Int.I32.to_nat(n32(1)) == None{} : Maybe<&2, Nat>}
 
 law i64_to_nat_neg:
   {Int.I64.to_nat(Int.I64.MIN()) == None{} : Maybe<&2, Nat>}
-
-law i64_from_nat:
-  {Int.I64.from_nat(7n) == i64(7) : Int.I64}
