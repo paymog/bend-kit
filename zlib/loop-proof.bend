@@ -168,11 +168,22 @@ def room_tok(+o: String, +o1: String, +k: Nat, +rest: String, +limit: Nat, +e1: 
   %e1 : MNat.lt(Nat.add(_, 3n), limit)
   MNat.lt_of_le_of_lt(Nat.add(String.length(o1), 3n), Nat.add(String.length(rest), 3n), limit, MNat.add_le_add_right(String.length(o1), String.length(rest), 3n, h1), hn)
 
-# Decoding the tokens' bits: one loop step per token and one for end-of-block.
-def loop_eq(xs: List<&2, Encode.Token>, +f: Nat, +d: Nat, +maxL: U32, +ttL: Tree.Tree<U32>, +tsL: Tree.Tree<U32>, +taL: Tree.Tree<U32>, +maxD: U32, +ttD: Tree.Tree<U32>, +tsD: Tree.Tree<U32>, +taD: Tree.Tree<U32>, -x: Z.Out, +o: String, +want: U32, +olen: Nat, +lb: Bool, +tb: Tree.Tree<U32>, +total: Nat, +p: Nat, +last: Maybe<&2, Bool>, +rest: List<&2, Bool>, hl: R.LsbLast(last), +htabL: {H.tab_b(286n, U32.is_le(maxL, 16), ttL, tsL, maxL, taL, 0) == True{} : Bool}, +htabD: {H.tab_b(30n, U32.is_le(maxD, 16), ttD, tsD, maxD, taD, 0) == True{} : Bool}, +hb: TB.Bal(d, tb), +hd: MNat.lt(d, 31n), +htc: MNat.le(total, TB.cap(d)), +vw: T.View(tb, total, p, tbs(xs, taL, taD, rest)), +ew: {U32.to_nat(want) == String.length(o) : Nat}, +eo: {String.length(o) == olen : Nat}, +hok: ToksOk(xs, olen, taL, taD), h: O.Pre(x, o, want), +limit: Nat, +hn: MNat.lt(Nat.add(String.length(expand(xs, o)), 3n), limit), +n32: Nat, +e32: {n32 == 32n : Nat}, +hu: MNat.le(limit, Lemmas.pow2(n32))) -> {Z.inf.go(Nat.add(nsteps(xs), f), Z.Is{R.br(tb, total, p, last), x, Z.MoCodes{H.hf(maxL, ttL, tsL), H.hf(maxD, ttD, tsD)}, lb}) == Z.inf.go(f, Z.Is{R.br(tb, total, pos(xs, taL, taD, p), Some{False{}}), run(xs, x), Z.inf.next(lb), lb}) : Z.Is}:
+# The output after the tokens holds what they expand to, and the bytes wanted match its length.
+def Post(+xs: List<&2, Encode.Token>, -x: Z.Out, +o: String, +want: U32) -> Type:
+  O.Pre(run(xs, x), expand(xs, o), wnt(xs, want)) & {U32.to_nat(wnt(xs, want)) == String.length(expand(xs, o)) : Nat}
+
+# Chains a step equation onto a result that carries the equation's right side and a proof.
+def glue(-A: Z.Is, -M: Z.Is, -C: Z.Is, -P: Type, e: {A == M : Z.Is}, r: {M == C : Z.Is} & P) -> {A == C : Z.Is} & P:
+  match r:
+    case Tuple{e2, q}:
+      (Equal.trans(Z.Is, A, M, C, e, e2), q)
+
+# Decoding the tokens' bits: one loop step per token and one for end-of-block. The output then
+# holds what the tokens expand to.
+def loop_eq(xs: List<&2, Encode.Token>, +f: Nat, +d: Nat, +maxL: U32, +ttL: Tree.Tree<U32>, +tsL: Tree.Tree<U32>, +taL: Tree.Tree<U32>, +maxD: U32, +ttD: Tree.Tree<U32>, +tsD: Tree.Tree<U32>, +taD: Tree.Tree<U32>, -x: Z.Out, +o: String, +want: U32, +olen: Nat, +lb: Bool, +tb: Tree.Tree<U32>, +total: Nat, +p: Nat, +last: Maybe<&2, Bool>, +rest: List<&2, Bool>, hl: R.LsbLast(last), +htabL: {H.tab_b(286n, U32.is_le(maxL, 16), ttL, tsL, maxL, taL, 0) == True{} : Bool}, +htabD: {H.tab_b(30n, U32.is_le(maxD, 16), ttD, tsD, maxD, taD, 0) == True{} : Bool}, +hb: TB.Bal(d, tb), +hd: MNat.lt(d, 31n), +htc: MNat.le(total, TB.cap(d)), +vw: T.View(tb, total, p, tbs(xs, taL, taD, rest)), +ew: {U32.to_nat(want) == String.length(o) : Nat}, +eo: {String.length(o) == olen : Nat}, +hok: ToksOk(xs, olen, taL, taD), h: O.Pre(x, o, want), +limit: Nat, +hn: MNat.lt(Nat.add(String.length(expand(xs, o)), 3n), limit), +n32: Nat, +e32: {n32 == 32n : Nat}, +hu: MNat.le(limit, Lemmas.pow2(n32))) -> {Z.inf.go(Nat.add(nsteps(xs), f), Z.Is{R.br(tb, total, p, last), x, Z.MoCodes{H.hf(maxL, ttL, tsL), H.hf(maxD, ttD, tsD)}, lb}) == Z.inf.go(f, Z.Is{R.br(tb, total, pos(xs, taL, taD, p), Some{False{}}), run(xs, x), Z.inf.next(lb), lb}) : Z.Is} & Post(xs, x, o, want):
   match xs hok:
     case Nil{} _:
-      T.eob_step(f, d, maxL, ttL, tsL, taL, H.hf(maxD, ttD, tsD), x, lb, tb, total, p, last, rest, hl, htabL, hok, hb, hd, htc, vw)
+      (T.eob_step(f, d, maxL, ttL, tsL, taL, H.hf(maxD, ttD, tsD), x, lb, tb, total, p, last, rest, hl, htabL, hok, hb, hd, htc, vw), h, ew)
     case Con{Encode.Lit{+s}, +t} Tuple{Tuple{+elit, Tuple{+hs, +hnz}}, hr}:
       -HL : Bits.Huff = H.hf(maxL, ttL, tsL)
       -HD : Bits.Huff = H.hf(maxD, ttD, tsD)
@@ -188,11 +199,11 @@ def loop_eq(xs: List<&2, Encode.Token>, +f: Nat, +d: Nat, +maxL: U32, +ttL: Tree
       +hn0 : MNat.lt(Nat.add(Nat.add(String.length(o), U32.to_nat(1)), 3n), limit) = room_tok(o, o1, 1n, expand(t, o1), limit, el1, expand_ge(t, o1), hn)
       +ew1 : {U32.to_nat(w1) == String.length(o1) : Nat} = (%Equal.sym(Nat, String.length(o1), Nat.add(String.length(o), 1n), el1) : {U32.to_nat(w1) == _ : Nat}; wk_nat(want, 1, o, ew, limit, hn0, n32, e32, hu))
       +eo1 : {String.length(o1) == Nat.add(olen, 1n) : Nat} = (%eo : {String.length(o1) == Nat.add(_, 1n) : Nat}; el1)
-      +ih = loop_eq(t, f, d, maxL, ttL, tsL, taL, maxD, ttD, tsD, taD, x1, o1, w1, Nat.add(olen, 1n), lb, tb, total, p1, Some{False{}}, rest, Unit{}, htabL, htabD, hb, hd, htc, vw1, ew1, eo1, hr, pre_lit(x, o, want, s, h, ew, limit, hn0, n32, e32, hu), limit, hn, n32, e32, hu)
+      ih = loop_eq(t, f, d, maxL, ttL, tsL, taL, maxD, ttD, tsD, taD, x1, o1, w1, Nat.add(olen, 1n), lb, tb, total, p1, Some{False{}}, rest, Unit{}, htabL, htabD, hb, hd, htc, vw1, ew1, eo1, hr, pre_lit(x, o, want, s, h, ew, limit, hn0, n32, e32, hu), limit, hn, n32, e32, hu)
       -A : Z.Is = Z.inf.go(1n+F, Z.Is{R.br(tb, total, p, last), x, Z.MoCodes{HL, HD}, lb})
       -M : Z.Is = Z.inf.go(F, Z.Is{R.br(tb, total, p1, Some{False{}}), x1, Z.MoCodes{HL, HD}, lb})
       -C : Z.Is = Z.inf.go(f, Z.Is{R.br(tb, total, pos(t, taL, taD, p1), Some{False{}}), run(t, x1), Z.inf.next(lb), lb})
-      Equal.trans(Z.Is, A, M, C, T.lit_step(F, d, maxL, ttL, tsL, taL, HD, x, lb, tb, total, p, last, s, tbs(t, taL, taD, rest), hl, htabL, hs, hnz, hb, hd, htc, vw, elit), ih)
+      glue(A, M, C, Post(t, x1, o1, w1), T.lit_step(F, d, maxL, ttL, tsL, taL, HD, x, lb, tb, total, p, last, s, tbs(t, taL, taD, rest), hl, htabL, hs, hnz, hb, hd, htc, vw, elit), ih)
     case Con{Encode.Copy{+ls, +le, +lv, +ds, +de, +dv}, +t} Tuple{Tuple{Tuple{+e1, Tuple{+e2, Tuple{+e3, Tuple{+hls, +hnzL}}}}, Tuple{Tuple{+ele, Tuple{+hle, +elv}}, Tuple{Tuple{+e4, Tuple{+hds, +hnzD}}, Tuple{Tuple{+ede, Tuple{+hde, +edv}}, Tuple{+hd1, +hd2}}}}}, hr}:
       match h:
         case Tuple{+t0, Tuple{+dep, Tuple{+n, Tuple{+ex, pf}}}}:
@@ -219,32 +230,9 @@ def loop_eq(xs: List<&2, Encode.Token>, +f: Nat, +d: Nat, +maxL: U32, +ttL: Tree
                 hd2o)
               h1 = pre_copy(X, o, want, k, dd, (t0, dep, n, {==}, O.PreF{sh, ed, hdp, lo, z, en, hw, cap}), ew, limit, hn0, n32, e32, hu, hd1, hd2o)
               +vw4 = T.copy_view(tb, total, p, taL, taD, ls, le, lv, ds, de, dv, tbs(t, taL, taD, rest), hle, hde, vw)
-              +ih = loop_eq(t, f, d, maxL, ttL, tsL, taL, maxD, ttD, tsD, taD, x1, o1, w1, Nat.add(olen, U32.to_nat(k)), lb, tb, total, p4, Some{False{}}, rest, Unit{}, htabL, htabD, hb, hd, htc, vw4, ew1, eo1, hr, h1, limit, hn, n32, e32, hu)
+              ih = loop_eq(t, f, d, maxL, ttL, tsL, taL, maxD, ttD, tsD, taD, x1, o1, w1, Nat.add(olen, U32.to_nat(k)), lb, tb, total, p4, Some{False{}}, rest, Unit{}, htabL, htabD, hb, hd, htc, vw4, ew1, eo1, hr, h1, limit, hn, n32, e32, hu)
               -A : Z.Is = Z.inf.go(1n+F, Z.Is{R.br(tb, total, p, last), X, Z.MoCodes{HL, HD}, lb})
               -M : Z.Is = Z.inf.go(F, Z.Is{R.br(tb, total, p4, Some{False{}}), x1, Z.MoCodes{HL, HD}, lb})
               -C : Z.Is = Z.inf.go(f, Z.Is{R.br(tb, total, pos(t, taL, taD, p4), Some{False{}}), run(t, x1), Z.inf.next(lb), lb})
-              %Equal.sym(Z.Out, x, X, ex) : {Z.inf.go(1n+F, Z.Is{R.br(tb, total, p, last), _, Z.MoCodes{HL, HD}, lb}) == Z.inf.go(f, Z.Is{R.br(tb, total, pos(t, taL, taD, p4), Some{False{}}), run(t, Z.cp.match(U32.is_le(k, dd), k, dd, Z.out.room(_, k))), Z.inf.next(lb), lb}) : Z.Is}
-              Equal.trans(Z.Is, A, M, C, T.copy_step(F, d, maxL, ttL, tsL, taL, maxD, ttD, tsD, taD, t0, dep, n, lb, tb, total, p, last, ls, le, lv, ds, de, dv, tbs(t, taL, taD, rest), hl, htabL, htabD, hls, hds, hnzL, hnzD, hb, hd, htc, vw, e1, e2, e3, ele, hle, elv, e4, ede, hde, edv, efar), ih)
-
-# The output after the tokens holds what they expand to.
-def loop_pre(xs: List<&2, Encode.Token>, -x: Z.Out, +o: String, +want: U32, +olen: Nat, +taL: Tree.Tree<U32>, +taD: Tree.Tree<U32>, +ew: {U32.to_nat(want) == String.length(o) : Nat}, +eo: {String.length(o) == olen : Nat}, +hok: ToksOk(xs, olen, taL, taD), h: O.Pre(x, o, want), +limit: Nat, +hn: MNat.lt(Nat.add(String.length(expand(xs, o)), 3n), limit), +n32: Nat, +e32: {n32 == 32n : Nat}, +hu: MNat.le(limit, Lemmas.pow2(n32))) -> O.Pre(run(xs, x), expand(xs, o), wnt(xs, want)) & {U32.to_nat(wnt(xs, want)) == String.length(expand(xs, o)) : Nat}:
-  match xs hok:
-    case Nil{} _:
-      (h, ew)
-    case Con{Encode.Lit{+s}, +t} Tuple{Tuple{+elit, Tuple{+hs, +hnz}}, hr}:
-      +o1 = O.snoc(o, Bytes.b8(s))
-      +el1 : {String.length(o1) == Nat.add(String.length(o), 1n) : Nat} = len_snoc_add(o, Bytes.b8(s))
-      +hn0 : MNat.lt(Nat.add(Nat.add(String.length(o), U32.to_nat(1)), 3n), limit) = room_tok(o, o1, 1n, expand(t, o1), limit, el1, expand_ge(t, o1), hn)
-      +ew1 : {U32.to_nat((want + 1 : U32)) == String.length(o1) : Nat} = (%Equal.sym(Nat, String.length(o1), Nat.add(String.length(o), 1n), el1) : {U32.to_nat((want + 1 : U32)) == _ : Nat}; wk_nat(want, 1, o, ew, limit, hn0, n32, e32, hu))
-      +eo1 : {String.length(o1) == Nat.add(olen, 1n) : Nat} = (%eo : {String.length(o1) == Nat.add(_, 1n) : Nat}; el1)
-      loop_pre(t, Z.out.put(Z.out.room(x, 1), s), o1, (want + 1 : U32), Nat.add(olen, 1n), taL, taD, ew1, eo1, hr, pre_lit(x, o, want, s, h, ew, limit, hn0, n32, e32, hu), limit, hn, n32, e32, hu)
-    case Con{Encode.Copy{+ls, +le, +lv, +ds, +de, +dv}, +t} Tuple{Tuple{L, Tuple{LX, Tuple{D, Tuple{DX, Tuple{+hd1, +hd2}}}}}, hr}:
-      +k = LEN(ls, lv)
-      +dd = DIST(ds, dv)
-      +o1 = O.cpy(U32.to_nat(k), U32.to_nat(dd), o)
-      +el1 : {String.length(o1) == Nat.add(String.length(o), U32.to_nat(k)) : Nat} = O.len_cpy(U32.to_nat(k), U32.to_nat(dd), o)
-      +hn0 : MNat.lt(Nat.add(Nat.add(String.length(o), U32.to_nat(k)), 3n), limit) = room_tok(o, o1, U32.to_nat(k), expand(t, o1), limit, el1, expand_ge(t, o1), hn)
-      +ew1 : {U32.to_nat((want + k : U32)) == String.length(o1) : Nat} = (%Equal.sym(Nat, String.length(o1), Nat.add(String.length(o), U32.to_nat(k)), el1) : {U32.to_nat((want + k : U32)) == _ : Nat}; wk_nat(want, k, o, ew, limit, hn0, n32, e32, hu))
-      +eo1 : {String.length(o1) == Nat.add(olen, U32.to_nat(k)) : Nat} = (%eo : {String.length(o1) == Nat.add(_, U32.to_nat(k)) : Nat}; el1)
-      +hd2o : MNat.le(U32.to_nat(dd), String.length(o)) = (%Equal.sym(Nat, String.length(o), olen, eo) : MNat.le(U32.to_nat(dd), _); hd2)
-      loop_pre(t, Z.cp.match(U32.is_le(k, dd), k, dd, Z.out.room(x, k)), o1, (want + k : U32), Nat.add(olen, U32.to_nat(k)), taL, taD, ew1, eo1, hr, pre_copy(x, o, want, k, dd, h, ew, limit, hn0, n32, e32, hu, hd1, hd2o), limit, hn, n32, e32, hu)
+              %Equal.sym(Z.Out, x, X, ex) : {Z.inf.go(1n+F, Z.Is{R.br(tb, total, p, last), _, Z.MoCodes{HL, HD}, lb}) == Z.inf.go(f, Z.Is{R.br(tb, total, pos(t, taL, taD, p4), Some{False{}}), run(t, Z.cp.match(U32.is_le(k, dd), k, dd, Z.out.room(_, k))), Z.inf.next(lb), lb}) : Z.Is} & Post(t, Z.cp.match(U32.is_le(k, dd), k, dd, Z.out.room(_, k)), o1, w1)
+              glue(A, M, C, Post(t, x1, o1, w1), T.copy_step(F, d, maxL, ttL, tsL, taL, maxD, ttD, tsD, taD, t0, dep, n, lb, tb, total, p, last, ls, le, lv, ds, de, dv, tbs(t, taL, taD, rest), hl, htabL, htabD, hls, hds, hnzL, hnzD, hb, hd, htc, vw, e1, e2, e3, ele, hle, elv, e4, ede, hde, edv, efar), ih)

@@ -967,9 +967,10 @@ def ml.go(fuel: Nat, st: Ml) -> Lz & U32:
 type Ch is Type:
   Ch{z: Lz, i: U32, c: U32, max: U32, blen: U32, bdist: U32, go: Bool}
 
-# RFC 1951 §3.2.5: a distance is at most 32768.
+# RFC 1951 §3.2.5: a distance is at most 32768. A candidate is an earlier position, so c <= i;
+# the check costs one compare and spares the proof an invariant over the hash chains.
 def ch.ok(+i: U32, +c: U32, +max: U32, +blen: U32) -> Bool:
-  Bool.and(Bool.and(U32.is_lt(0, c), U32.is_lt((i - c : U32), 32768)), U32.is_lt(blen, max))
+  Bool.and(Bool.and(Bool.and(U32.is_lt(0, c), U32.is_le(c, i)), U32.is_lt((i - c : U32), 32768)), U32.is_lt(blen, max))
 
 def ch.next(r: Array<U32> & U32, src: Array<U32>, head: Array<U32>, +i: U32, +max: U32, +blen: U32, +bdist: U32) -> Ch:
   (prev, +c) = r
