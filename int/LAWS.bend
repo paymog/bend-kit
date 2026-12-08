@@ -49,13 +49,13 @@ law u16_divmod_nat:
   {Int.U16.to_nat(Int.U16.mod(a, b)) ==
     Nat.mod(Int.U16.to_nat(a), Int.U16.to_nat(b)) : Nat}
 
-# Nat subtraction clamps underflow to zero; the checked form reports it.
-def checked_sub_result(underflow: Bool, difference: Nat) -> Maybe<&2, Nat>:
-  match underflow:
+# A checked operation answers None exactly when its exact result is out of range.
+def checked_result(out: Bool, exact: Nat) -> Maybe<&2, Nat>:
+  match out:
     case True{}:
       None{}
     case False{}:
-      Some{difference}
+      Some{exact}
 
 def checked_nat(-T: Data, value: T -> Nat, result: Maybe<&2, T>) -> Maybe<&2, Nat>:
   match result:
@@ -70,6 +70,14 @@ def checked_value(-T: Data, overflow: Bool, value: T) -> Maybe<&2, T>:
       None{}
     case False{}:
       Some{value}
+
+# The three modes of an operation whose exact Nat result is exact and whose
+# width holds values below limit: wrapping keeps the residue, checked reports
+# overflow, and saturating clamps to limit - 1.
+def narrow_ops(+exact: Nat, +limit: Nat, wrapped: Nat, checked: Maybe<&2, Nat>, saturated: Nat) -> Type:
+  {wrapped == Nat.mod(exact, limit) : Nat} &
+  {checked == checked_result(Bool.not(Nat.is_lt(exact, limit)), exact) : Maybe<&2, Nat>} &
+  {saturated == Nat.min(exact, Nat.sub(limit, 1n)) : Nat}
 
 # U64 addition reports or clamps precisely when the Nat sum reaches 2^64.
 law u64_add_overflow_nat:
@@ -120,7 +128,7 @@ law u64_sub_nat:
   for +a: Int.U64
   for +b: Int.U64
   {checked_nat(Int.U64, Int.U64.to_nat, Int.U64.checked_sub(a, b)) ==
-    checked_sub_result(Nat.is_lt(Int.U64.to_nat(a), Int.U64.to_nat(b)),
+    checked_result(Nat.is_lt(Int.U64.to_nat(a), Int.U64.to_nat(b)),
       Nat.sub(Int.U64.to_nat(a), Int.U64.to_nat(b))) : Maybe<&2, Nat>} &
   {Int.U64.to_nat(Int.U64.saturating_sub(a, b)) ==
     Nat.sub(Int.U64.to_nat(a), Int.U64.to_nat(b)) : Nat}
@@ -129,7 +137,7 @@ law u8_sub_nat:
   for +a: Int.U8
   for +b: Int.U8
   {checked_nat(Int.U8, Int.U8.to_nat, Int.U8.checked_sub(a, b)) ==
-    checked_sub_result(Nat.is_lt(Int.U8.to_nat(a), Int.U8.to_nat(b)),
+    checked_result(Nat.is_lt(Int.U8.to_nat(a), Int.U8.to_nat(b)),
       Nat.sub(Int.U8.to_nat(a), Int.U8.to_nat(b))) : Maybe<&2, Nat>} &
   {Int.U8.to_nat(Int.U8.saturating_sub(a, b)) ==
     Nat.sub(Int.U8.to_nat(a), Int.U8.to_nat(b)) : Nat}
@@ -138,7 +146,7 @@ law u16_sub_nat:
   for +a: Int.U16
   for +b: Int.U16
   {checked_nat(Int.U16, Int.U16.to_nat, Int.U16.checked_sub(a, b)) ==
-    checked_sub_result(Nat.is_lt(Int.U16.to_nat(a), Int.U16.to_nat(b)),
+    checked_result(Nat.is_lt(Int.U16.to_nat(a), Int.U16.to_nat(b)),
       Nat.sub(Int.U16.to_nat(a), Int.U16.to_nat(b))) : Maybe<&2, Nat>} &
   {Int.U16.to_nat(Int.U16.saturating_sub(a, b)) ==
     Nat.sub(Int.U16.to_nat(a), Int.U16.to_nat(b)) : Nat}
@@ -206,6 +214,81 @@ law u16_wrap_closed:
   for +a: Int.U16
   for +b: Int.U16
   u16_valid(Int.U16.add(a, b)) & u16_valid(Int.U16.sub(a, b)) & u16_valid(Int.U16.mul(a, b))
+
+# On valid operands, every U8 and U16 operation agrees with Nat: the exact
+# sum or product in each mode, and the residue of the difference.
+law u8_add_nat:
+  for +a: Int.U8
+  for +b: Int.U8
+  for va: u8_valid(a)
+  for vb: u8_valid(b)
+  narrow_ops(Nat.add(Int.U8.to_nat(a), Int.U8.to_nat(b)), Lemmas.pow2(8n),
+    Int.U8.to_nat(Int.U8.add(a, b)),
+    checked_nat(Int.U8, Int.U8.to_nat, Int.U8.checked_add(a, b)),
+    Int.U8.to_nat(Int.U8.saturating_add(a, b)))
+
+law u8_mul_nat:
+  for +a: Int.U8
+  for +b: Int.U8
+  for va: u8_valid(a)
+  for vb: u8_valid(b)
+  narrow_ops(Nat.mul(Int.U8.to_nat(a), Int.U8.to_nat(b)), Lemmas.pow2(8n),
+    Int.U8.to_nat(Int.U8.mul(a, b)),
+    checked_nat(Int.U8, Int.U8.to_nat, Int.U8.checked_mul(a, b)),
+    Int.U8.to_nat(Int.U8.saturating_mul(a, b)))
+
+law u16_add_nat:
+  for +a: Int.U16
+  for +b: Int.U16
+  for va: u16_valid(a)
+  for vb: u16_valid(b)
+  narrow_ops(Nat.add(Int.U16.to_nat(a), Int.U16.to_nat(b)), Lemmas.pow2(16n),
+    Int.U16.to_nat(Int.U16.add(a, b)),
+    checked_nat(Int.U16, Int.U16.to_nat, Int.U16.checked_add(a, b)),
+    Int.U16.to_nat(Int.U16.saturating_add(a, b)))
+
+law u16_mul_nat:
+  for +a: Int.U16
+  for +b: Int.U16
+  for va: u16_valid(a)
+  for vb: u16_valid(b)
+  narrow_ops(Nat.mul(Int.U16.to_nat(a), Int.U16.to_nat(b)), Lemmas.pow2(16n),
+    Int.U16.to_nat(Int.U16.mul(a, b)),
+    checked_nat(Int.U16, Int.U16.to_nat, Int.U16.checked_mul(a, b)),
+    Int.U16.to_nat(Int.U16.saturating_mul(a, b)))
+
+law u8_sub_residue:
+  for +a: Int.U8
+  for +b: Int.U8
+  for va: u8_valid(a)
+  for vb: u8_valid(b)
+  {Int.U8.to_nat(Int.U8.sub(a, b)) ==
+    wrap_sub(Int.U8.to_nat(a), Int.U8.to_nat(b), Lemmas.pow2(8n)) : Nat}
+
+law u16_sub_residue:
+  for +a: Int.U16
+  for +b: Int.U16
+  for va: u16_valid(a)
+  for vb: u16_valid(b)
+  {Int.U16.to_nat(Int.U16.sub(a, b)) ==
+    wrap_sub(Int.U16.to_nat(a), Int.U16.to_nat(b), Lemmas.pow2(16n)) : Nat}
+
+# Division, remainder and the saturating modes keep valid operands valid.
+law u8_closed:
+  for +a: Int.U8
+  for +b: Int.U8
+  for va: u8_valid(a)
+  u8_valid(Int.U8.div(a, b)) & u8_valid(Int.U8.mod(a, b)) &
+  u8_valid(Int.U8.saturating_add(a, b)) & u8_valid(Int.U8.saturating_sub(a, b)) &
+  u8_valid(Int.U8.saturating_mul(a, b))
+
+law u16_closed:
+  for +a: Int.U16
+  for +b: Int.U16
+  for va: u16_valid(a)
+  u16_valid(Int.U16.div(a, b)) & u16_valid(Int.U16.mod(a, b)) &
+  u16_valid(Int.U16.saturating_add(a, b)) & u16_valid(Int.U16.saturating_sub(a, b)) &
+  u16_valid(Int.U16.saturating_mul(a, b))
 
 law u8_radix_inverse:
   for +r: U32
@@ -298,28 +381,6 @@ def n64(x: U32) -> Int.I64:
   Int.I64.neg(Int.I64.from_u32(x))
 
 # MAX + 1 in each mode: wrapping goes to MIN, checked fails, saturating stays.
-law u8_add_wrap:
-  {Int.U8.add(Int.U8.MAX(), u8(1)) == Int.U8.MIN() : Int.U8}
-
-law u8_add_checked:
-  {Int.U8.checked_add(Int.U8.MAX(), u8(1)) == None{} : Maybe<&2, Int.U8>}
-
-law u8_add_checked_fits:
-  {Int.U8.checked_add(u8(254), u8(1)) == Some{Int.U8.MAX()} :
-    Maybe<&2, Int.U8>}
-
-law u8_add_sat:
-  {Int.U8.saturating_add(Int.U8.MAX(), u8(1)) == Int.U8.MAX() : Int.U8}
-
-law u16_add_wrap:
-  {Int.U16.add(Int.U16.MAX(), u16(1)) == Int.U16.MIN() : Int.U16}
-
-law u16_add_checked:
-  {Int.U16.checked_add(Int.U16.MAX(), u16(1)) == None{} : Maybe<&2, Int.U16>}
-
-law u16_add_sat:
-  {Int.U16.saturating_add(Int.U16.MAX(), u16(1)) == Int.U16.MAX() : Int.U16}
-
 law i32_add_checked:
   {Int.I32.checked_add(Int.I32.MAX(), i32(1)) == None{} : Maybe<&2, Int.I32>}
 
@@ -339,9 +400,6 @@ law i64_add_sat:
   {Int.I64.saturating_add(Int.I64.MAX(), i64(1)) == Int.I64.MAX() : Int.I64}
 
 # MIN - 1 in each mode.
-law u8_sub_wrap:
-  {Int.U8.sub(Int.U8.MIN(), u8(1)) == Int.U8.MAX() : Int.U8}
-
 law i32_sub_checked:
   {Int.I32.checked_sub(Int.I32.MIN(), i32(1)) == None{} : Maybe<&2, Int.I32>}
 
@@ -355,19 +413,6 @@ law i64_sub_checked:
   {Int.I64.checked_sub(Int.I64.MIN(), i64(1)) == None{} : Maybe<&2, Int.I64>}
 
 # Products past MAX, and past MIN for signed.
-law u8_mul_wrap:
-  {Int.U8.mul(u8(16), u8(16)) == u8(0) : Int.U8}
-
-law u8_mul_checked:
-  {Int.U8.checked_mul(u8(16), u8(16)) == None{} : Maybe<&2, Int.U8>}
-
-law u8_mul_checked_fits:
-  {Int.U8.checked_mul(u8(15), u8(17)) == Some{Int.U8.MAX()} :
-    Maybe<&2, Int.U8>}
-
-law u16_mul_sat:
-  {Int.U16.saturating_mul(u16(300), u16(300)) == Int.U16.MAX() : Int.U16}
-
 law i32_mul_sat_high:
   {Int.I32.saturating_mul(Int.I32.MAX(), i32(2)) == Int.I32.MAX() : Int.I32}
 
