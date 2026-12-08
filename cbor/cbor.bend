@@ -508,30 +508,31 @@ def hd.read(ok: Bool, a: Array<U32>, +len: U32, +i: U32) -> Array<U32> & Maybe<&
     case False{}:
       (a, None{})
 
-def bstr.some(r: Array<U32> & W) -> Array<U32> & Maybe<&1, Bytes.Bytes>:
-  (a, o) = r
-  (a, Some{w.done(o)})
-
-# The n bytes from i, written into a new buffer.
-def bstr.copy(+n: U32, +i: U32, r: Array<U32> & Bool) -> Array<U32> & Maybe<&1, Bytes.Bytes>:
-  (a, ok) = r
+def bstr.text(r: Bytes.Bytes & Bool) -> Maybe<&1, Bytes.Bytes>:
+  (b, ok) = r
   match ok:
     case True{}:
-      bstr.some(w.span.go(U32.to_nat(n), Bytes.peek(a, i), i, w.new()))
+      Some{b}
     case False{}:
-      (a, None{})
+      None{}
 
-def bstr.valid(text: Bool, a: Array<U32>, +i: U32, +end: U32) -> Array<U32> & Bool:
+# Text must be UTF-8, checked as the encoder checks it.
+def bstr.check(text: Bool, b: Bytes.Bytes) -> Maybe<&1, Bytes.Bytes>:
   match text:
     case True{}:
-      utf8.check(a, i, end)
+      bstr.text(text.check(b))
     case False{}:
-      (a, True{})
+      Some{b}
 
+def bstr.some(+text: Bool, r: Array<U32> & W) -> Array<U32> & Maybe<&1, Bytes.Bytes>:
+  (a, o) = r
+  (a, bstr.check(text, w.done(o)))
+
+# The n bytes from i, written into a new buffer.
 def bstr.fit(ok: Bool, +text: Bool, a: Array<U32>, +n: U32, +i: U32) -> Array<U32> & Maybe<&1, Bytes.Bytes>:
   match ok:
     case True{}:
-      bstr.copy(n, i, bstr.valid(text, a, i, (i + n : U32)))
+      bstr.some(text, w.span.go(U32.to_nat(n), Bytes.peek(a, i), i, w.new()))
     case False{}:
       (a, None{})
 
