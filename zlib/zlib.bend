@@ -588,6 +588,16 @@ def inflate.out(m: Maybe<&1, Inflated>) -> Maybe<&1, Bytes.Bytes>:
 def inflate(b: Bytes.Bytes) -> Maybe<&1, Bytes.Bytes>:
   inflate.out(inflate.at(b, 0))
 
+# Wrapper headers and trailers are byte-aligned. Read a field in one packed window.
+def wrap.read.back(+len: U32, r: Bits.Reader & Maybe<&2, U32>) -> Bytes.Bytes & Maybe<&2, U32>:
+  (rd, value) = r
+  Bits.Reader{buf, _, _, _} = rd
+  (Bytes.Bytes{len, buf}, value)
+
+def wrap.read(b: Bytes.Bytes, +at: U32, +width: U32) -> Bytes.Bytes & Maybe<&2, U32>:
+  Bytes.Bytes{+len, buf} = b
+  wrap.read.back(len, Bits.Reader.lsb(Bits.Reader.at(len, buf, Nat.mul(bits(at), 8n)), width))
+
 def holds(m: Maybe<&2, U32>, +v: U32) -> Bool:
   match m:
     case None{}:
@@ -687,7 +697,14 @@ def gz.isize(+ok: Bool, +n: U32, +next: U32, out: Bytes.Bytes, r: Bytes.Bytes & 
 def gz.crc(r: Bytes.Bytes & U32, +n: U32, +at: U32, c: Bytes.Bytes & Maybe<&2, U32>) -> Maybe<&1, Member>:
   (out, +crc) = r
   (src, m) = c
-  gz.isize(holds(m, crc), n, (at + 8 : U32), out, Bytes.get.u32le(src, (at + 4 : U32)))
+  gz.isize(holds(m, crc), n, (at + 8 : U32), out, wrap.read(src, (at + 4 : U32), 32))
+
+def gz.trail.if(fits: Bool, +n: U32, out: Bytes.Bytes, src: Bytes.Bytes, +at: U32) -> Maybe<&1, Member>:
+  match fits:
+    case False{}:
+      None{}
+    case True{}:
+      gz.crc(Hash.crc32(out), n, at, wrap.read(src, at, 32))
 
 def gz.trail(m: Maybe<&1, Inflated>) -> Maybe<&1, Member>:
   match m:
@@ -695,7 +712,8 @@ def gz.trail(m: Maybe<&1, Inflated>) -> Maybe<&1, Member>:
       None{}
     case Some{Inflated{out, src, +at}}:
       Bytes.Bytes{+n, buf} = out
-      gz.crc(Hash.crc32(Bytes.Bytes{n, buf}), n, at, Bytes.get.u32le(src, at))
+      Bytes.Bytes{+len, data} = src
+      gz.trail.if(Bytes.fits(len, at, 8), n, Bytes.Bytes{n, buf}, Bytes.Bytes{len, data}, at)
 
 def gz.body(r: Bytes.Bytes & Maybe<&2, U32>) -> Maybe<&1, Member>:
   (b, m) = r
@@ -726,7 +744,7 @@ def gz.head(+p: U32, r: Bytes.Bytes & Maybe<&2, U32>) -> Maybe<&1, Member>:
 
 # The member that starts at byte p.
 def gz.member(b: Bytes.Bytes, +p: U32) -> Maybe<&1, Member>:
-  gz.head(p, Bytes.get.u32le(b, p))
+  gz.head(p, wrap.read(b, p, 32))
 
 # RFC 1952 §2.2: members follow each other until the input ends.
 type Gz is Type:
@@ -741,13 +759,24 @@ def gz.more(more: Bool, acc: Bytes.Bytes, src: Bytes.Bytes, +at: U32) -> Gz:
     case False{}:
       GzDone{acc}
 
+def gz.append.if(empty: Bool, acc: Bytes.Bytes, out: Bytes.Bytes) -> Bytes.Bytes:
+  match empty:
+    case True{}:
+      out
+    case False{}:
+      Bytes.append(acc, out)
+
+def gz.append(acc: Bytes.Bytes, out: Bytes.Bytes) -> Bytes.Bytes:
+  Bytes.Bytes{+n, buf} = acc
+  gz.append.if(U32.is_zero(n), Bytes.Bytes{n, buf}, out)
+
 def gz.step(m: Maybe<&1, Member>, acc: Bytes.Bytes) -> Gz:
   match m:
     case None{}:
       GzBad{}
     case Some{Member{out, src, +next}}:
       Bytes.Bytes{+len, buf} = src
-      gz.more(U32.is_lt(next, len), Bytes.append(acc, out), Bytes.Bytes{len, buf}, next)
+      gz.more(U32.is_lt(next, len), gz.append(acc, out), Bytes.Bytes{len, buf}, next)
 
 # Each member takes at least 18 bytes, so one step per byte suffices.
 def gz.go(k: Nat, st: Gz) -> Maybe<&1, Bytes.Bytes>:
@@ -772,14 +801,18 @@ def gunzip(b: Bytes.Bytes) -> Maybe<&1, Bytes.Bytes>:
 def zl.sum(r: Bytes.Bytes & U32, c: Bytes.Bytes & Maybe<&2, U32>) -> Maybe<&1, Bytes.Bytes>:
   (out, +a) = r
   (src, m) = c
-  keep(holds(m, a), out)
+  match m:
+    case None{}:
+      None{}
+    case Some{+x}:
+      keep(U32.is_eq(Bytes.bswap(x), a), out)
 
 def zl.trail(m: Maybe<&1, Inflated>) -> Maybe<&1, Bytes.Bytes>:
   match m:
     case None{}:
       None{}
     case Some{Inflated{out, src, +at}}:
-      zl.sum(Hash.adler32(out), Bytes.get.u32be(src, at))
+      zl.sum(Hash.adler32(out), wrap.read(src, at, 32))
 
 def zl.ok(+cmf: U32, +flg: U32) -> Bool:
   Bool.and(Bool.and(U32.is_eq(U32.and(cmf, 15), 8), U32.is_le(U32.shrn(cmf, 4n), 7)), Bool.and(U32.is_zero(U32.mod((cmf * 256 + flg : U32), 31)), Bool.not(flag(flg, 32))))
@@ -797,10 +830,10 @@ def zl.head(r: Bytes.Bytes & Maybe<&2, U32>) -> Maybe<&1, Bytes.Bytes>:
     case None{}:
       None{}
     case Some{+h}:
-      zl.go(zl.ok(U32.shrn(h, 8n), U32.and(h, 255)), b)
+      zl.go(zl.ok(U32.and(h, 255), U32.shrn(h, 8n)), b)
 
 def unzlib(b: Bytes.Bytes) -> Maybe<&1, Bytes.Bytes>:
-  zl.head(Bytes.get.u16be(b, 0))
+  zl.head(wrap.read(b, 0, 16))
 
 # DEFLATE encoding: lazy LZ77 over hash chains, then bounded Huffman blocks.
 
@@ -1438,15 +1471,18 @@ def deflate.into(w: Bits.Writer, b: Bytes.Bytes) -> Bits.Writer:
 def deflate(b: Bytes.Bytes) -> Bytes.Bytes:
   Bits.Writer.finish(deflate.into(Bits.Writer.new(), b))
 
-def gz.put(r: Bytes.Bytes & U32) -> Bytes.Bytes:
+def gz.put(b: Bytes.Bytes, +crc: U32, +size: U32) -> Bytes.Bytes:
+  head = Bits.Writer.lsb(Bits.Writer.lsb(Bits.Writer.lsb(Bits.Writer.new(), 32, 559903), 32, 0), 16, 65280)
+  Bits.Writer.finish(Bits.Writer.lsb(Bits.Writer.lsb(deflate.into(head, b), 32, crc), 32, size))
+
+def gz.hash(r: Bytes.Bytes & U32) -> Bytes.Bytes:
   (b, +crc) = r
   Bytes.Bytes{+n, buf} = b
-  head = Bits.Writer.lsb(Bits.Writer.lsb(Bits.Writer.lsb(Bits.Writer.new(), 32, 559903), 32, 0), 16, 65280)
-  Bits.Writer.finish(Bits.Writer.lsb(Bits.Writer.lsb(deflate.into(head, Bytes.Bytes{n, buf}), 32, crc), 32, n))
+  gz.put(Bytes.Bytes{n, buf}, crc, n)
 
 # One gzip member (RFC 1952): no flags, mtime 0, OS unknown.
 def gzip(b: Bytes.Bytes) -> Bytes.Bytes:
-  gz.put(Hash.crc32(b))
+  gz.hash(Hash.crc32(b))
 
 def zl.put(r: Bytes.Bytes & U32) -> Bytes.Bytes:
   (b, +a) = r

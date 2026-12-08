@@ -130,18 +130,18 @@ def CC(+q: Nat) -> Nat:
   128n+Lemmas.pow2(q)
 
 # The blocks the loop writes from byte i, and what they give the decoder.
-type Rt<-fuel: Nat, -more: Bool, -s: Tree.Tree<U32>, -x: M.Hp, -w: Bits.Writer, -D: List<&2, Bool>, -i: U32, -n: U32, -C: Nat> is Type:
-  Rt{bs: List<&2, S.Blk>, ws: W.WS(bgw(fuel, Z.Blocks{M.lzh(s, x), w, i, n, more}), B.app(D, lbits(bs, Nil{}))), en: {isnil(bs) == Bool.not(more) : Bool}, ok: LOk(bs, P.pre(s, U32.to_nat(i))), ex: {lexp(bs, P.pre(s, U32.to_nat(i))) == P.pre(s, U32.to_nat(n)) : String}, st: MNat.le(lfuel(bs), B.len(lbits(bs, Nil{}))), bd: MNat.le(B.len(B.app(D, lbits(bs, Nil{}))), Nat.add(LP.sh(8n, U32.to_nat(n)), C))}
+type Rt<-fuel: Nat, -more: Bool, -s: Tree.Tree<U32>, -x: M.Hp, -w: Bits.Writer, -D: List<&2, Bool>, -i: U32, -n: U32, -C: Nat, -K: Nat> is Type:
+  Rt{bs: List<&2, S.Blk>, ws: W.WS(bgw(fuel, Z.Blocks{M.lzh(s, x), w, i, n, more}), B.app(D, lbits(bs, Nil{}))), en: {isnil(bs) == Bool.not(more) : Bool}, ok: LOk(bs, P.pre(s, U32.to_nat(i))), ex: {lexp(bs, P.pre(s, U32.to_nat(i))) == P.pre(s, U32.to_nat(n)) : String}, st: MNat.le(lfuel(bs), B.len(lbits(bs, Nil{}))), bd: MNat.le(B.len(B.app(D, lbits(bs, Nil{}))), Nat.add(K, Nat.add(LP.sh(8n, U32.to_nat(n)), C)))}
 
-def rt_done(+fuel: Nat, +s: Tree.Tree<U32>, +x: M.Hp, -w: Bits.Writer, +D: List<&2, Bool>, +i: U32, +n: U32, +C: Nat, h: W.WS(w, D), +ein: {i == n : U32}, +hD: MNat.le(B.len(D), Nat.add(LP.sh(8n, U32.to_nat(i)), C))) -> Rt<fuel, False{}, s, x, w, D, i, n, C>:
+def rt_done(+fuel: Nat, +s: Tree.Tree<U32>, +x: M.Hp, -w: Bits.Writer, +D: List<&2, Bool>, +i: U32, +n: U32, +C: Nat, +K: Nat, h: W.WS(w, D), +ein: {i == n : U32}, +hD: MNat.le(B.len(D), Nat.add(K, Nat.add(LP.sh(8n, U32.to_nat(i)), C)))) -> Rt<fuel, False{}, s, x, w, D, i, n, C, K>:
   ws : W.WS(bgw(fuel, Z.Blocks{M.lzh(s, x), w, i, n, False{}}), B.app(D, Nil{})) = (
     %Equal.sym(Bits.Writer, bgw(fuel, Z.Blocks{M.lzh(s, x), w, i, n, False{}}), w, bgw_false(fuel, M.lzh(s, x), w, i, n)) : W.WS(_, B.app(D, Nil{}))
     %Equal.sym(List<&2, Bool>, B.app(D, Nil{}), D, B.app_nil(D)) : W.WS(w, _)
     h)
   +ex : {P.pre(s, U32.to_nat(i)) == P.pre(s, U32.to_nat(n)) : String} = (%ein : {P.pre(s, U32.to_nat(i)) == P.pre(s, U32.to_nat(_)) : String}; {==})
-  +bd : MNat.le(B.len(B.app(D, Nil{})), Nat.add(LP.sh(8n, U32.to_nat(n)), C)) = (
-    %Equal.sym(List<&2, Bool>, B.app(D, Nil{}), D, B.app_nil(D)) : MNat.le(B.len(_), Nat.add(LP.sh(8n, U32.to_nat(n)), C))
-    %ein : MNat.le(B.len(D), Nat.add(LP.sh(8n, U32.to_nat(_)), C))
+  +bd : MNat.le(B.len(B.app(D, Nil{})), Nat.add(K, Nat.add(LP.sh(8n, U32.to_nat(n)), C))) = (
+    %Equal.sym(List<&2, Bool>, B.app(D, Nil{}), D, B.app_nil(D)) : MNat.le(B.len(_), Nat.add(K, Nat.add(LP.sh(8n, U32.to_nat(n)), C)))
+    %ein : MNat.le(B.len(D), Nat.add(K, Nat.add(LP.sh(8n, U32.to_nat(_)), C)))
     hD)
   Rt{Nil{}, ws, {==}, Unit{}, ex, MNat.zero_le(0n), bd}
 
@@ -152,7 +152,7 @@ def not_not(c: Bool) -> {Bool.not(Bool.not(c)) == c : Bool}:
     case False{}:
       {==}
 
-def rt_cons(+p: Nat, +s: Tree.Tree<U32>, +x: M.Hp, +x1: M.Hp, -w: Bits.Writer, -w1: Bits.Writer, +D: List<&2, Bool>, +i: U32, +n: U32, +e: U32, +lb: Bool, +C: Nat, +b: S.Blk, +ebg: {bgw(1n+p, Z.Blocks{M.lzh(s, x), w, i, n, True{}}) == bgw(p, Z.Blocks{M.lzh(s, x1), w1, e, n, Bool.not(lb)}) : Bits.Writer}, +el: {S.blb(b) == lb : Bool}, +ok: S.BlkOk(b, U32.to_nat(i)), +eexp: {L.expand(S.bxs(b), P.pre(s, U32.to_nat(i))) == P.pre(s, U32.to_nat(e)) : String}, rest: Rt<p, Bool.not(lb), s, x1, w1, B.app(D, S.bbits(b, Nil{})), e, n, C>) -> Rt<1n+p, True{}, s, x, w, D, i, n, C>:
+def rt_cons(+p: Nat, +s: Tree.Tree<U32>, +x: M.Hp, +x1: M.Hp, -w: Bits.Writer, -w1: Bits.Writer, +D: List<&2, Bool>, +i: U32, +n: U32, +e: U32, +lb: Bool, +C: Nat, +K: Nat, +b: S.Blk, +ebg: {bgw(1n+p, Z.Blocks{M.lzh(s, x), w, i, n, True{}}) == bgw(p, Z.Blocks{M.lzh(s, x1), w1, e, n, Bool.not(lb)}) : Bits.Writer}, +el: {S.blb(b) == lb : Bool}, +ok: S.BlkOk(b, U32.to_nat(i)), +eexp: {L.expand(S.bxs(b), P.pre(s, U32.to_nat(i))) == P.pre(s, U32.to_nat(e)) : String}, rest: Rt<p, Bool.not(lb), s, x1, w1, B.app(D, S.bbits(b, Nil{})), e, n, C, K>) -> Rt<1n+p, True{}, s, x, w, D, i, n, C, K>:
   match rest:
     case Rt{+bs, ws, +en, +ok2, +ex2, +st2, +bd2}:
       +I = U32.to_nat(i)
@@ -171,9 +171,9 @@ def rt_cons(+p: Nat, +s: Tree.Tree<U32>, +x: M.Hp, +x1: M.Hp, -w: Bits.Writer, -
         %Equal.sym(List<&2, Bool>, S.bbits(b, L0), B.app(bb, L0), LP.bbits_app(b, L0)) : MNat.le(Nat.add(1n+L.nsteps(S.bxs(b)), lfuel(bs)), B.len(_))
         %LP.lapp(bb, L0) : MNat.le(Nat.add(1n+L.nsteps(S.bxs(b)), lfuel(bs)), _)
         MNat.add_le_add(1n+L.nsteps(S.bxs(b)), lfuel(bs), B.len(bb), B.len(L0), LP.blk_steps(b, I, ok), st2))
-      +bd : MNat.le(B.len(B.app(D, S.bbits(b, L0))), Nat.add(LP.sh(8n, U32.to_nat(n)), C)) = (
-        %Equal.sym(List<&2, Bool>, S.bbits(b, L0), B.app(bb, L0), LP.bbits_app(b, L0)) : MNat.le(B.len(B.app(D, _)), Nat.add(LP.sh(8n, U32.to_nat(n)), C))
-        %B.app_assoc(D, bb, L0) : MNat.le(B.len(_), Nat.add(LP.sh(8n, U32.to_nat(n)), C))
+      +bd : MNat.le(B.len(B.app(D, S.bbits(b, L0))), Nat.add(K, Nat.add(LP.sh(8n, U32.to_nat(n)), C))) = (
+        %Equal.sym(List<&2, Bool>, S.bbits(b, L0), B.app(bb, L0), LP.bbits_app(b, L0)) : MNat.le(B.len(B.app(D, _)), Nat.add(K, Nat.add(LP.sh(8n, U32.to_nat(n)), C)))
+        %B.app_assoc(D, bb, L0) : MNat.le(B.len(_), Nat.add(K, Nat.add(LP.sh(8n, U32.to_nat(n)), C)))
         bd2)
       Rt{Con{b, bs}, ws1, {==}, (okb, (flag, okr)), ex, st, bd}
 
@@ -318,9 +318,14 @@ def end_rev(+st: M.EsM, +s: Tree.Tree<U32>, +start: Nat, +N: U32, +h: Es.EsEnd(s
     case Tuple{a, +r}:
       r
 
+def with_prefix(+K: Nat, +D: Nat, +l: Nat, +a: Nat, +b: Nat, +hD: MNat.le(D, Nat.add(K, a)), +h: MNat.le(Nat.add(a, l), b)) -> MNat.le(Nat.add(D, l), Nat.add(K, b)):
+  +mid = Nat.add(Nat.add(K, a), l)
+  +hm : MNat.le(mid, Nat.add(K, b)) = (%Equal.sym(Nat, mid, Nat.add(K, Nat.add(a, l)), MNat.add_assoc(K, a, l)) : MNat.le(_, Nat.add(K, b)); MNat.add_le_add_left(Nat.add(a, l), b, K, h))
+  MNat.le_trans(Nat.add(D, l), mid, Nat.add(K, b), MNat.add_le_add_right(D, Nat.add(K, a), l, hD), hm)
+
 # ---- one block, then the rest
 
-def step_rt(+p: Nat, +s: Tree.Tree<U32>, +x: M.Hp, +x1: M.Hp, -w: Bits.Writer, +D: List<&2, Bool>, +i: U32, +n: U32, +e: U32, +lb: Bool, +sm: Bool, +xs: List<&2, Encode.Token>, +q: Nat, +eq: {Nat.add(6n, 9n) == q : Nat}, +W: Nat, +n32: Nat, +e32: {n32 == 32n : Nat}, +n35: Nat, +e35: {n35 == 35n : Nat}, +ebg: {bgw(1n+p, Z.Blocks{M.lzh(s, x), w, i, n, True{}}) == bgw(p, Z.Blocks{M.lzh(s, x1), Z.block.emit(sm, xs, w, S.lu(lb)), e, n, Bool.not(lb)}) : Bits.Writer}, +hF: Es.Fwd(xs, U32.to_nat(i), U32.to_nat(e), s), +hin: MNat.le(U32.to_nat(i), U32.to_nat(n)), +hEN: MNat.le(U32.to_nat(e), U32.to_nat(n)), +hD: MNat.le(B.len(D), Nat.add(LP.sh(8n, U32.to_nat(i)), 0n)), +hR: MNat.lt(Nat.add(Nat.add(LP.sh(8n, U32.to_nat(n)), CC(q)), 31n), Lemmas.pow2(n35)), +hW: MNat.le(CC(q), LP.sh(7n, W)), +eEW: {Bool.or(lb, Nat.is_eq(U32.to_nat(e), Nat.add(U32.to_nat(i), W))) == True{} : Bool}, +eEN: {Bool.or(Bool.not(lb), Nat.is_eq(U32.to_nat(e), U32.to_nat(n))) == True{} : Bool}, bw: BW.BlkW<xs, Z.block.emit(sm, xs, w, S.lu(lb)), D, lb, U32.to_nat(i), n35>, k: @b: S.Blk -> W.WS(Z.block.emit(sm, xs, w, S.lu(lb)), B.app(D, S.bbits(b, Nil{}))) -> MNat.le(B.len(B.app(D, S.bbits(b, Nil{}))), Nat.add(LP.sh(8n, U32.to_nat(e)), bsel(Bool.not(lb), CC(q)))) -> Rt<p, Bool.not(lb), s, x1, Z.block.emit(sm, xs, w, S.lu(lb)), B.app(D, S.bbits(b, Nil{})), e, n, CC(q)>) -> Rt<1n+p, True{}, s, x, w, D, i, n, CC(q)>:
+def step_rt(+p: Nat, +s: Tree.Tree<U32>, +x: M.Hp, +x1: M.Hp, -w: Bits.Writer, +D: List<&2, Bool>, +i: U32, +n: U32, +e: U32, +lb: Bool, +sm: Bool, +xs: List<&2, Encode.Token>, +q: Nat, +eq: {Nat.add(6n, 9n) == q : Nat}, +W: Nat, +K: Nat, +n32: Nat, +e32: {n32 == 32n : Nat}, +n35: Nat, +e35: {n35 == 35n : Nat}, +ebg: {bgw(1n+p, Z.Blocks{M.lzh(s, x), w, i, n, True{}}) == bgw(p, Z.Blocks{M.lzh(s, x1), Z.block.emit(sm, xs, w, S.lu(lb)), e, n, Bool.not(lb)}) : Bits.Writer}, +hF: Es.Fwd(xs, U32.to_nat(i), U32.to_nat(e), s), +hin: MNat.le(U32.to_nat(i), U32.to_nat(n)), +hEN: MNat.le(U32.to_nat(e), U32.to_nat(n)), +hD: MNat.le(B.len(D), Nat.add(K, Nat.add(LP.sh(8n, U32.to_nat(i)), 0n))), +hR: MNat.lt(Nat.add(Nat.add(K, Nat.add(LP.sh(8n, U32.to_nat(n)), CC(q))), 31n), Lemmas.pow2(n35)), +hW: MNat.le(CC(q), LP.sh(7n, W)), +eEW: {Bool.or(lb, Nat.is_eq(U32.to_nat(e), Nat.add(U32.to_nat(i), W))) == True{} : Bool}, +eEN: {Bool.or(Bool.not(lb), Nat.is_eq(U32.to_nat(e), U32.to_nat(n))) == True{} : Bool}, bw: BW.BlkW<xs, Z.block.emit(sm, xs, w, S.lu(lb)), D, lb, U32.to_nat(i), n35>, k: @b: S.Blk -> W.WS(Z.block.emit(sm, xs, w, S.lu(lb)), B.app(D, S.bbits(b, Nil{}))) -> MNat.le(B.len(B.app(D, S.bbits(b, Nil{}))), Nat.add(K, Nat.add(LP.sh(8n, U32.to_nat(e)), bsel(Bool.not(lb), CC(q))))) -> Rt<p, Bool.not(lb), s, x1, Z.block.emit(sm, xs, w, S.lu(lb)), B.app(D, S.bbits(b, Nil{})), e, n, CC(q), K>) -> Rt<1n+p, True{}, s, x, w, D, i, n, CC(q), K>:
   match bw:
     case BW.BlkW{+b, +ex, +el, +ok, ws}:
       +I = U32.to_nat(i)
@@ -329,10 +334,15 @@ def step_rt(+p: Nat, +s: Tree.Tree<U32>, +x: M.Hp, +x1: M.Hp, -w: Bits.Writer, +
       +bb = S.bbits(b, Nil{})
       +hFb : Es.Fwd(S.bxs(b), I, E, s) = (%Equal.sym(List<&2, Encode.Token>, S.bxs(b), xs, ex) : Es.Fwd(_, I, E, s); hF)
       +hb = LP.blk_le(b, I, E, s, n32, e32, q, eq, hFb, ok)
-      +hbd : MNat.le(Nat.add(B.len(D), B.len(bb)), Nat.add(LP.sh(8n, N), CC(q))) = step_bd(B.len(D), B.len(bb), I, E, N, CC(q), hD, hb, hin, hEN)
-      +room : MNat.lt(Nat.add(B.len(B.app(D, bb)), 31n), Lemmas.pow2(n35)) = (%LP.lapp(D, bb) : MNat.lt(Nat.add(_, 31n), Lemmas.pow2(n35)); MNat.lt_of_le_of_lt(Nat.add(Nat.add(B.len(D), B.len(bb)), 31n), Nat.add(Nat.add(LP.sh(8n, N), CC(q)), 31n), Lemmas.pow2(n35), MNat.add_le_add_right(Nat.add(B.len(D), B.len(bb)), Nat.add(LP.sh(8n, N), CC(q)), 31n, hbd), hR))
-      +hd1 : MNat.le(B.len(B.app(D, bb)), Nat.add(LP.sh(8n, E), bsel(Bool.not(lb), CC(q)))) = (%LP.lapp(D, bb) : MNat.le(_, Nat.add(LP.sh(8n, E), bsel(Bool.not(lb), CC(q)))); next_bd(lb, B.len(D), B.len(bb), I, E, N, CC(q), W, hD, hb, hin, hEN, hW, eEW, eEN))
-      rt_cons(p, s, x, x1, w, Z.block.emit(sm, xs, w, S.lu(lb)), D, i, n, e, lb, CC(q), b, ebg, el, ok, Es.fwd_expand(S.bxs(b), I, E, s, hFb), k(b, ws(room), hd1))
+      +A = Nat.add(LP.sh(8n, I), 0n)
+      +lD = B.len(D)
+      +lbb = B.len(bb)
+      +Bn = Nat.add(LP.sh(8n, N), CC(q))
+      +Be = Nat.add(LP.sh(8n, E), bsel(Bool.not(lb), CC(q)))
+      +hbd = with_prefix(K, lD, lbb, A, Bn, hD, step_bd(A, lbb, I, E, N, CC(q), MNat.le_refl(A), hb, hin, hEN))
+      +room : MNat.lt(Nat.add(B.len(B.app(D, bb)), 31n), Lemmas.pow2(n35)) = (%LP.lapp(D, bb) : MNat.lt(Nat.add(_, 31n), Lemmas.pow2(n35)); MNat.lt_of_le_of_lt(Nat.add(Nat.add(lD, lbb), 31n), Nat.add(Nat.add(K, Bn), 31n), Lemmas.pow2(n35), MNat.add_le_add_right(Nat.add(lD, lbb), Nat.add(K, Bn), 31n, hbd), hR))
+      +hd1 : MNat.le(B.len(B.app(D, bb)), Nat.add(K, Be)) = (%LP.lapp(D, bb) : MNat.le(_, Nat.add(K, Be)); with_prefix(K, lD, lbb, A, Be, hD, next_bd(lb, A, lbb, I, E, N, CC(q), W, MNat.le_refl(A), hb, hin, hEN, hW, eEW, eEN)))
+      rt_cons(p, s, x, x1, w, Z.block.emit(sm, xs, w, S.lu(lb)), D, i, n, e, lb, CC(q), K, b, ebg, el, ok, Es.fwd_expand(S.bxs(b), I, E, s, hFb), k(b, ws(room), hd1))
 
 # es.go's fuel covers the block.
 def fuel0(+I: Nat, +z: U32, +E: Nat, +eE: {E == Nat.add(I, U32.to_nat(z)) : Nat}) -> MNat.le(Nat.sub(E, I), Z.bits(z)):
@@ -341,14 +351,14 @@ def fuel0(+I: Nat, +z: U32, +E: Nat, +eE: {E == Nat.add(I, U32.to_nat(z)) : Nat}
   MNat.le_refl(U32.to_nat(z))
 
 # The loop, from byte i, with fuel enough for the blocks left, writes blocks that cover the input.
-def go_rt(fuel: Nat, more: Bool, +s: Tree.Tree<U32>, +x: M.Hp, -w: Bits.Writer, +D: List<&2, Bool>, +i: U32, +n: U32, +q: Nat, +eq: {Nat.add(6n, 9n) == q : Nat}, +W: Nat, +eW: {U32.to_nat(32768) == W : Nat}, +n32: Nat, +e32: {n32 == 32n : Nat}, +n35: Nat, +e35: {n35 == 35n : Nat}, h: W.WS(w, D), +hD: MNat.le(B.len(D), Nat.add(LP.sh(8n, U32.to_nat(i)), bsel(more, CC(q)))), +hf: MNat.le(Nat.add(U32.to_nat(n), bone(more)), Nat.add(U32.to_nat(i), Nat.mul(fuel, W))), +hin: MNat.le(U32.to_nat(i), U32.to_nat(n)), +hm: {Bool.or(more, U32.is_eq(i, n)) == True{} : Bool}, +hR: MNat.lt(Nat.add(Nat.add(LP.sh(8n, U32.to_nat(n)), CC(q)), 31n), Lemmas.pow2(n35)), +hW: MNat.le(CC(q), LP.sh(7n, W))) -> Rt<fuel, more, s, x, w, D, i, n, CC(q)>:
+def go_rt(fuel: Nat, more: Bool, +s: Tree.Tree<U32>, +x: M.Hp, -w: Bits.Writer, +D: List<&2, Bool>, +i: U32, +n: U32, +q: Nat, +K: Nat, +eq: {Nat.add(6n, 9n) == q : Nat}, +W: Nat, +eW: {U32.to_nat(32768) == W : Nat}, +n32: Nat, +e32: {n32 == 32n : Nat}, +n35: Nat, +e35: {n35 == 35n : Nat}, h: W.WS(w, D), +hD: MNat.le(B.len(D), Nat.add(K, Nat.add(LP.sh(8n, U32.to_nat(i)), bsel(more, CC(q))))), +hf: MNat.le(Nat.add(U32.to_nat(n), bone(more)), Nat.add(U32.to_nat(i), Nat.mul(fuel, W))), +hin: MNat.le(U32.to_nat(i), U32.to_nat(n)), +hm: {Bool.or(more, U32.is_eq(i, n)) == True{} : Bool}, +hR: MNat.lt(Nat.add(Nat.add(K, Nat.add(LP.sh(8n, U32.to_nat(n)), CC(q))), 31n), Lemmas.pow2(n35)), +hW: MNat.le(CC(q), LP.sh(7n, W))) -> Rt<fuel, more, s, x, w, D, i, n, CC(q), K>:
   match fuel more:
     case 0n False{}:
-      rt_done(0n, s, x, w, D, i, n, CC(q), h, P.u32eq(i, n, hm), hD)
+      rt_done(0n, s, x, w, D, i, n, CC(q), K, h, P.u32eq(i, n, hm), hD)
     case 1n+ +p False{}:
-      rt_done(1n+p, s, x, w, D, i, n, CC(q), h, P.u32eq(i, n, hm), hD)
+      rt_done(1n+p, s, x, w, D, i, n, CC(q), K, h, P.u32eq(i, n, hm), hD)
     case 0n True{}:
-      Empty.absurd(Rt<0n, True{}, s, x, w, D, i, n, CC(q)>, no_fuel(U32.to_nat(n), U32.to_nat(i), W, hf, hin))
+      Empty.absurd(Rt<0n, True{}, s, x, w, D, i, n, CC(q), K>, no_fuel(U32.to_nat(n), U32.to_nat(i), W, hf, hin))
     case 1n+ +p True{}:
       +I = U32.to_nat(i)
       +N = U32.to_nat(n)
@@ -373,4 +383,4 @@ def go_rt(fuel: Nat, more: Bool, +s: Tree.Tree<U32>, +x: M.Hp, -w: Bits.Writer, 
       +eEN = enn(lb, i, n, {==})
       +hf1 = next_fuel(lb, N, I, E, W, p, hf, eEW, eEN)
       -w1 : Bits.Writer = Z.block.emit(sm, xs, w, S.lu(lb))
-      step_rt(p, s, x, x1, w, D, i, n, e, lb, sm, xs, q, eq, W, n32, e32, n35, e35, bgw_step(p, s, x, w, i, n, ei), hF, hin, hEN, hD, hR, hW, eEW, eEN, BW.emit_bw(sm, xs, w, D, lb, I, E, s, n35, e35, hF, h), b => ws1 => hd1 => go_rt(p, Bool.not(lb), s, x1, w1, B.app(D, S.bbits(b, Nil{})), e, n, q, eq, W, eW, n32, e32, n35, e35, ws1, hd1, hf1, hEN, next_m(lb), hR, hW))
+      step_rt(p, s, x, x1, w, D, i, n, e, lb, sm, xs, q, eq, W, K, n32, e32, n35, e35, bgw_step(p, s, x, w, i, n, ei), hF, hin, hEN, hD, hR, hW, eEW, eEN, BW.emit_bw(sm, xs, w, D, lb, I, E, s, n35, e35, hF, h), b => ws1 => hd1 => go_rt(p, Bool.not(lb), s, x1, w1, B.app(D, S.bbits(b, Nil{})), e, n, q, K, eq, W, eW, n32, e32, n35, e35, ws1, hd1, hf1, hEN, next_m(lb), hR, hW))

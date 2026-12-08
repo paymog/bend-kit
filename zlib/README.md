@@ -4,15 +4,17 @@ DEFLATE, gzip, and zlib over `Bytes`, plus native gzip, zstd, and brotli.
 
 ```bend
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-zlib@0.7.0.9/zlib.bend as Zlib
-import bend-kit-zlib@0.7.0.9/native.bend as Native
+import bend-kit-zlib@0.7.0.10/zlib.bend as Zlib
+import bend-kit-zlib@0.7.0.10/native.bend as Native
 ```
 
 The codec takes and gives `Bytes.Bytes`. `zlib.bend` imports `bytes` 0.3.3.3, `bits` 0.4.0.2, and `hash` 0.3.2.4 from the hub. It imports no foreign effects. `LAWS.bend` and `PROOF.bend` use only this pure graph. `publish.bend` bundles both modules for the hub.
 
 ## Pure
 
-`deflate`, `gzip`, and `zlib` compress. `inflate`, `gunzip`, and `unzlib` return `None` when the input is truncated or malformed, and `gunzip` and `unzlib` also check the CRC-32 or Adler-32. The decoder reads through a `Bits.Reader` and decodes symbols with `Bits.Huff` tables. Laws cover these functions. They do not cover the effects.
+`deflate`, `gzip`, and `zlib` compress. `inflate`, `gunzip`, and `unzlib` return `None` when the input is truncated or malformed. `gunzip` also checks CRC-32 and ISIZE, and `unzlib` checks Adler-32.
+
+`LAWS.bend` states the round trips for canonical input buffers smaller than 64 MiB. The gzip and zlib laws also show that a trailer with the wrong checksum (or gzip ISIZE) is rejected. Separate laws prove rejection of a reserved first DEFLATE block type and a cut-short trailer on a gzip member with no header flags. The proofs do not cover native effects.
 
 Non-overlapping inflate matches copy whole packed words after at most three alignment bytes. Overlapping matches keep the forward byte loop.
 
