@@ -176,6 +176,14 @@ law hex_roundtrip:
   for fits: MNat.le(limit, Lemmas.pow2(32n))
   {Bytes.from_hex(Bytes.to_hex(Bytes.Bytes{len, buf})) == Some{Bytes.Bytes{len, buf}} : Maybe<&1, Bytes.Bytes>}
 
+# from_base64 answers None or a canonical buffer.
+law canonical_from_base64:
+  for +s: String
+  for +limit: Nat
+  for bound: MNat.lt(Nat.add(String.length(s), 3n), limit)
+  for fits: MNat.le(limit, Lemmas.pow2(32n))
+  {canon_or_none(Bytes.from_base64(s)) == True{} : Bool}
+
 # slice hands back the window String.take(String.drop(s, start), n) of a canonical buffer's bytes s.
 law slice_model:
   for +len: U32
