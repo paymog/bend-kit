@@ -285,8 +285,41 @@ def states(+ik: R.Ik, a: Array<R.Sk>, +k: R.Sk) -> Array<R.Sk>:
   +id = R.ik.id(ik)
   R.dfa.put(U32.is_ne(id, R.seed.id()), a, id, k)
 
-def ReadFrame(+a: Tree.Tree<R.Sk>, +b: Tree.Tree<R.Sk>, +n: U32) -> Type:
-  @+i:U32 -> @+bound:N.lt(U32.to_nat(i), U32.to_nat(n)) -> {Tree.read(R.Sk, b, i) == Tree.read(R.Sk, a, i) : R.Sk}
+type FrameKind is Data:
+  Keep{}
+  Add{depth: Nat, key: R.Sk}
+
+def FrameFact(kind: FrameKind, +a: Tree.Tree<R.Sk>, +b: Tree.Tree<R.Sk>, +n: U32) -> Data:
+  match kind:
+    case Keep{}:
+      {b == a : Tree.Tree<R.Sk>}
+    case Add{+d, +k}:
+      +Sigma<{b == ArrayProof.put(R.Sk, a, n, k) : Tree.Tree<R.Sk>}, _ =>
+      +Sigma<ArrayProof.Shape(R.Sk, d, a), _ =>
+      +Sigma<N.lt(d, 32n), _ => N.lt(U32.to_nat(n), L.pow2(d))>>>
+
+def ReadFrame(+a: Tree.Tree<R.Sk>, +b: Tree.Tree<R.Sk>, +n: U32) -> Data:
+  +Sigma<FrameKind, kind => FrameFact(kind, a, b, n)>
+
+def frame.read.at(kind: FrameKind, +a: Tree.Tree<R.Sk>, +b: Tree.Tree<R.Sk>, +n: U32, +i: U32,
+    +lo: N.lt(U32.to_nat(i), U32.to_nat(n)), fact: FrameFact(kind, a, b, n)) ->
+    {Tree.read(R.Sk, b, i) == Tree.read(R.Sk, a, i) : R.Sk}:
+  match kind:
+    case Keep{}:
+      Equal.cong(Tree.Tree<R.Sk>, R.Sk, t => Tree.read(R.Sk, t, i), b, a, fact)
+    case Add{+d, +k}:
+      (eq, (shape, (dep, +room))) = fact
+      %Equal.sym(Tree.Tree<R.Sk>, b, ArrayProof.put(R.Sk, a, n, k), eq) :
+        {Tree.read(R.Sk, _, i) == Tree.read(R.Sk, a, i) : R.Sk}
+      ArrayProof.put.other(R.Sk, d, a, n, i, k, shape, dep, room,
+        N.lt_trans(U32.to_nat(i), U32.to_nat(n), L.pow2(d), lo, room),
+        slot.distinct.same(U32.is_eq(n, i), n, i, {==}, lo))
+
+def frame.read(+a: Tree.Tree<R.Sk>, +b: Tree.Tree<R.Sk>, +n: U32, +i: U32,
+    lo: N.lt(U32.to_nat(i), U32.to_nat(n)), frame: ReadFrame(a, b, n)) ->
+    {Tree.read(R.Sk, b, i) == Tree.read(R.Sk, a, i) : R.Sk}:
+  (kind, fact) = frame
+  frame.read.at(kind, a, b, n, i, lo, fact)
 
 def Interned(+a: Tree.Tree<R.Sk>, +d: Nat, +n: U32, +k: R.Sk, +ik: R.Ik) -> Type:
   &b: Tree.Tree<R.Sk> ->
@@ -296,12 +329,6 @@ def Interned(+a: Tree.Tree<R.Sk>, +d: Nat, +n: U32, +k: R.Sk, +ik: R.Ik) -> Type
   Cell(b, U32.to_nat(R.ik.n(ik)), k, R.ik.id(ik)) &
   ReadFrame(a, b, n)
 
-def insert.frame(+a: Tree.Tree<R.Sk>, +d: Nat, +n: U32, +k: R.Sk,
-    +shape: ArrayProof.Shape(R.Sk, d, a), +dep: N.lt(d, 32n), +room: N.lt(U32.to_nat(n), L.pow2(d))) ->
-    ReadFrame(a, ArrayProof.put(R.Sk, a, n, k), n):
-  i => lo => ArrayProof.put.other(R.Sk, d, a, n, i, k, shape, dep, room,
-    N.lt_trans(U32.to_nat(i), U32.to_nat(n), L.pow2(d), lo, room),
-    slot.distinct.same(U32.is_eq(n, i), n, i, {==}, lo))
 
 def states.write(+ik: R.Ik, +a: Tree.Tree<R.Sk>, +k: R.Sk,
     live: {U32.is_ne(R.ik.id(ik), R.seed.id()) == True{} : Bool}) ->
@@ -326,7 +353,7 @@ def intern.miss.pack(+a: Tree.Tree<R.Sk>, +d: Nat, +n: U32, +next: R.Trie<List<&
     (%Equal.sym(Nat, U32.to_nat((n + 1 : U32)), 1n+U32.to_nat(n), size) : Keys(ArrayProof.put(R.Sk, a, n, k), _, next); fresh),
     (%Equal.sym(Nat, U32.to_nat((n + 1 : U32)), 1n+U32.to_nat(n), size) : Cell(ArrayProof.put(R.Sk, a, n, k), _, k, n);
       (slot.next(n, 1n+U32.to_nat(n), bound, N.lt_succ_self(U32.to_nat(n))), ArrayProof.put.same(R.Sk, a, n, k))),
-    insert.frame(a, d, n, k, shape, dep, room))
+    (Add{d, k}, ({==}, (shape, (dep, room)))))
 
 def intern.miss(+a: Tree.Tree<R.Sk>, +d: Nat, +n: U32, +keys: R.Trie<List<&2, R.Ix>>, +k: R.Sk,
     +shape: ArrayProof.Shape(R.Sk, d, a), +dep: N.lt(d, 32n), +room: N.lt(U32.to_nat(n), L.pow2(d)),
@@ -367,7 +394,7 @@ def intern.hit(+a: Tree.Tree<R.Sk>, +d: Nat, +n: U32, +keys: R.Trie<List<&2, R.I
       Equal.trans(Array<R.Sk>, states(ik, Tree.reify(R.Sk, a), k), Array.set(R.Sk, Tree.reify(R.Sk, a), id, k), Tree.reify(R.Sk, a),
         states.write(ik, a, k, live), cache.hit.put(a, U32.to_nat(n), keys, k, old, hit))),
     shape, old, bucket.find(bucket, a, U32.to_nat(n), k, key.at(keys, R.sk.hash(k), a, U32.to_nat(n), old), hit),
-    i => hi => {==})
+    (Keep{}, {==}))
 
 def intern.in.room.if(miss: Bool, +a: Tree.Tree<R.Sk>, +d: Nat, +n: U32, +keys: R.Trie<List<&2, R.Ix>>, +k: R.Sk,
     shape: ArrayProof.Shape(R.Sk, d, a), +dep: N.lt(d, 32n), +room: N.lt(U32.to_nat(n), L.pow2(d)),

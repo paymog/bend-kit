@@ -78,7 +78,7 @@ def change.live(+a: T.Tree<R.Sk>, +d: Nat, +n: U32, +k: R.Sk, +ik: R.Ik, change:
 
 def change.none(+a: T.Tree<R.Sk>, +d: Nat, +n: U32, +keys: R.Trie<List<&2, R.Ix>>, +k: R.Sk,
     shape: A.Shape(R.Sk, d, a), ok: C.Keys(a, U32.to_nat(n), keys)) -> StateChange(a, d, n, k, R.Ik{keys, n, R.seed.id()}):
-  (a, {==}, shape, ok, Unit{}, i => hi => {==})
+  (a, {==}, shape, ok, Unit{}, (C.Keep{}, {==}))
 
 def change.room(room: Bool, +a: T.Tree<R.Sk>, +d: Nat, +n: U32, +cap: U32, +keys: R.Trie<List<&2, R.Ix>>, +k: R.Sk,
     shape: A.Shape(R.Sk, d, a), dep: N.lt(d, 32n), cap.fit: N.le(U32.to_nat(cap), L.pow2(d)),
