@@ -1,7 +1,7 @@
 import Base
 import ./LAWS.bend as Laws
 import ./frame-split-proof.bend as Frame
-import ./huffman-symbol-proof.bend as Huffman
+import ./huffman-decode-proof.bend as Huffman
 import ./frame-len-read.bend as LenRead
 import ./frame-len-header.bend as LenHead
 import ./frame-copy-proof.bend as Copy
