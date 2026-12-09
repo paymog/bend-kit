@@ -3,6 +3,7 @@ import ./body-copy-proof.bend as Put
 import ./head-resume-proof.bend as Head
 import ./head-append-proof.bend as Append
 import ./packed-input-proof.bend as Input
+import ./head-cut-proof.bend as Cut
 import ./chunk-view-proof.bend as View
 import ../bytes/bytes.bend as Local
 import ../bytes/append-proof.bend as Packed
@@ -223,3 +224,53 @@ def put_join(+total: U32, +left: U32, +body: Tree.Tree<U32>,
       (%Equal.sym(Nat, U32.to_nat(m), Nat.add(av, kv), width) : MNat.le(_, l); width_le)), kb, span,
     offset_word(total, left, a, lt, al), width, joined, Append.sum_bound(a, b, limit, sum, fits),
     joined_visible(a, x, b, y, limit, cx, cy, sum, fits, Append.facts(a, x, b, y, limit, cx, cy, sum, fits)))
+
+def put_same_prefix(+m: U32, +total: U32, +left: U32, +body: Tree.Tree<U32>,
+    +a: U32, +x: Tree.Tree<U32>, +b: U32, +y: Tree.Tree<U32>, +limit: Nat,
+    +cb: Head.Canon(total, body), +cx: Head.Canon(a, x), +cy: Head.Canon(b, y),
+    +sd: Head.Bounded(total, limit), +sum: Append.SumBound(a, b, limit), +fits: MNat.le(limit, Lemmas.pow2(32n)),
+    +lt: MNat.le(U32.to_nat(left), U32.to_nat(total)), +ml: MNat.le(U32.to_nat(m), U32.to_nat(left)),
+    +ma: MNat.le(U32.to_nat(m), U32.to_nat(a))) ->
+    {Put.copied(m, total, left, body, x) ==
+      Put.copied(m, total, left, body, Packed.append(a, x, b, y)) : Tree.Tree<U32>}:
+  +n = U32.add(a, b)
+  +src = Packed.append(a, x, b, y)
+  +s1 = Search.visible(a, x)
+  +s2 = Search.visible(b, y)
+  +both = Search.visible(n, src)
+  +d = Local.depth(Local.words(total))
+  +w = U32.sub(total, left)
+  +j = U32.to_nat(w)
+  +k = U32.to_nat(m)
+  +dst = Model.bytes_of(body)
+  +first = Put.copied(m, total, left, body, x)
+  +combined = Put.copied(m, total, left, body, src)
+  +sa = Append.left_bound(a, b, limit, sum)
+  +sb = Input.right_bound(a, b, limit, sum)
+  +ab = Nat.add(U32.to_nat(a), U32.to_nat(b))
+  +ab_lt = MNat.lt_of_lt_of_le(ab, limit, Lemmas.pow2(32n),
+    MNat.lt_of_le_of_lt(ab, Nat.add(ab, 3n), limit, MNat.le_add_right(ab, 3n), sum), fits)
+  +mb : MNat.le(k, U32.to_nat(n)) = (
+    %Equal.sym(Nat, U32.to_nat(n), ab, Lemmas.u32_add_nat(a, b, ab_lt)) : MNat.le(k, _)
+    MNat.le_trans(k, U32.to_nat(a), ab, ma, MNat.le_add_right(U32.to_nat(a), U32.to_nat(b))))
+  +within = write_fits(total, left, m, lt, ml)
+  +source_len : MNat.le(k, String.length(s1)) = (
+    %Equal.sym(Nat, String.length(s1), U32.to_nat(a), visible_length(a, x, limit, cx, sa, fits)) : MNat.le(k, _)
+    ma)
+  +appended = joined_visible(a, x, b, y, limit, cx, cy, sum, fits, Append.facts(a, x, b, y, limit, cx, cy, sum, fits))
+  +prefix : {Model.take_s(k, both) == Model.take_s(k, s1) : String} = (
+    %Equal.sym(String, both, s1 ++ s2, appended) : {Model.take_s(k, _) == Model.take_s(k, s1) : String}
+    Cut.take_prefix(s1, s2, k, source_len))
+  +e1 = Put.put_bytes(m, total, left, body, a, x, limit, cb, cx, sd, sa, fits, ma, within)
+  +e2 = Put.put_bytes(m, total, left, body, n, src, limit, cb,
+    joined_canon(a, x, b, y, Append.facts(a, x, b, y, limit, cx, cy, sum, fits)),
+    sd, Append.sum_bound(a, b, limit, sum, fits), fits, mb, within)
+  +same : {Model.bytes_of(first) == Model.bytes_of(combined) : String} = (
+    %Equal.sym(String, Model.bytes_of(first), Copy.over(dst, j, Model.take_s(k, s1)), e1) : {_ == Model.bytes_of(combined) : String}
+    %Equal.sym(String, Model.bytes_of(combined), Copy.over(dst, j, Model.take_s(k, both)), e2) : {Copy.over(dst, j, Model.take_s(k, s1)) == _ : String}
+    %Equal.sym(String, Model.take_s(k, both), Model.take_s(k, s1), prefix) : {Copy.over(dst, j, Model.take_s(k, s1)) == Copy.over(dst, j, _) : String}
+    {==})
+  +shape = Head.canonical_shape(total, body, cb)
+  Model.ext(d, first, combined,
+    Model.triple(d, first, Packed.copy_shape(d, m, x, body, 0, w, Reverse.shape_of_canon(d, body, total, shape))),
+    Model.triple(d, combined, Packed.copy_shape(d, m, src, body, 0, w, Reverse.shape_of_canon(d, body, total, shape))), same)

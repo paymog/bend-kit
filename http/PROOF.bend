@@ -18,7 +18,9 @@ import ./body-concat-proof.bend as BodyConcat
 import ./close-driver-proof.bend as CloseDriver
 import ./body-copy-proof.bend as BodyCopy
 import ./fixed-copy-compose-proof.bend as FixedCopyCompose
+import ./response-len-proof.bend as ResponseLen
 import ./fixed-feed-proof.bend as FixedFeed
+import ./chunk-parts-proof.bend as ChunkParts
 import ../bytes/search-hit-proof.bend as SearchHit
 
 def Laws.response_completed_prefix(prefix, tail, closed, head, res, done):
