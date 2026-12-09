@@ -168,3 +168,9 @@ def start(+reads: Serve.Pieces(), +max: Nat, +headers: U32, req: Http.Req, +v11:
     fits: MNat.le(limit, Lemmas.pow2(32n)), bound: Next.Room(reads, Nil{}, limit)) ->
     Next.Claim(reads, max, headers, req, v11, 0, Http.dc.start(), Nil{}):
   run(reads, max, headers, v11, limit, fits, req, 0, Http.dc.start(), Nil{}, {==}, Unit{}, (Unit{}, {==}), {==}, bound)
+
+def first(+s: String, +reads: Serve.Pieces(), +max: Nat, +headers: U32, req: Http.Req, +v11: Bool, +limit: Nat,
+    fits: MNat.le(limit, Lemmas.pow2(32n)), bound: Next.Room(Con{s, reads}, Nil{}, limit)) ->
+    {Http.sv.frame.go(reads, max, headers, Http.sv.chunk(max, req, v11, 0, Http.dc.start(), Nil{}, Bytes.from_string(s))) ==
+      Server.result(max, Http.dc.feed(Next.wire(Con{s, reads}), Http.dc.start(), "")) : Serve.Answer()}:
+  start(Con{s, reads}, max, headers, req, v11, limit, fits, bound)
