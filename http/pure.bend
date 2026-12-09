@@ -641,12 +641,11 @@ def bytes.snd(r: Bytes.Bytes & Bytes.Bytes) -> Bytes.Bytes:
   (a, b) = r
   b
 
-def found.at(+from: U32, m: Maybe<&2, U32>) -> Maybe<&2, U32>:
-  match m:
-    case None{}:
-      None{}
-    case Some{+j}:
-      Some{(from + j : U32)}
+def head.blank() -> String:
+  "\r\n\r\n"
+
+def head.resume(+len: U32) -> U32:
+  Bool.pick(U32, U32.is_lt(len, 3), 0, (len - 3 : U32))
 
 # A chunked body decoded from piece[i..]: a data run is sliced whole, and every other byte steps dc.
 type Cs is Type:
@@ -1275,19 +1274,15 @@ def hs.hit(+head: Bool, +k: U32, +len: U32, buf: Bytes.Bytes, at: Maybe<&2, U32>
       +hlen = (i + 4 : U32)
       hs.split(head, k, hlen, len, Bytes.slice(buf, 0, hlen))
 
-def hs.seek.of(+head: Bool, +k: U32, +len: U32, +from: U32, buf: Bytes.Bytes, r: Bytes.Bytes & Maybe<&2, U32>) -> Hs:
-  (tail, m) = r
-  hs.hit(head, k, len, buf, found.at(from, m))
-
-def hs.seek(+head: Bool, +k: U32, +len: U32, +from: U32, r: Bytes.Bytes & Bytes.Bytes) -> Hs:
-  (buf, tail) = r
-  hs.seek.of(head, k, len, from, buf, Bytes.find(tail, "\r\n\r\n"))
+def hs.seek(+head: Bool, +k: U32, +len: U32, r: Bytes.Bytes & Maybe<&2, U32>) -> Hs:
+  (buf, at) = r
+  hs.hit(head, k, len, buf, at)
 
 def hs.step(+head: Bool, st: Hs) -> Hs:
   match st:
     case HsSeek{buf, +from, +k}:
       Bytes.Bytes{+len, b} = buf
-      hs.seek(head, k, len, from, Bytes.slice(Bytes.Bytes{len, b}, from, (len - from : U32)))
+      hs.seek(head, k, len, Bytes.find.from(Bytes.Bytes{len, b}, head.blank(), from))
     case HsWait{buf, k}:
       HsWait{buf, k}
     case HsBad{}:
@@ -1314,7 +1309,7 @@ def hs.scan(fuel: Nat, +head: Bool, st: Hs) -> Hs:
 # piece joins buf; only the new bytes, and the 3 before them, can finish the blank line.
 def hs.more(+head: Bool, +k: U32, buf: Bytes.Bytes, piece: Bytes.Bytes) -> Hs:
   Bytes.Bytes{+ol, ob} = buf
-  hs.scan(10n, head, HsSeek{Bytes.append(Bytes.Bytes{ol, ob}, piece), Bool.pick(U32, U32.is_lt(ol, 3), 0, (ol - 3 : U32)), k})
+  hs.scan(10n, head, HsSeek{Bytes.append(Bytes.Bytes{ol, ob}, piece), head.resume(ol), k})
 
 # Untrusted servers must not grow the buffer without bound.
 def fetch.max() -> Nat:
@@ -3682,22 +3677,18 @@ def sv.hit(+max: Nat, +headers: U32, +len: U32, buf: Bytes.Bytes, at: Maybe<&2, 
       +hlen = (i + 4 : U32)
       sv.hit.some(U32.is_lt(headers, hlen), max, hlen, len, buf)
 
-def sv.seek.of(+max: Nat, +headers: U32, +len: U32, +from: U32, buf: Bytes.Bytes, r: Bytes.Bytes & Maybe<&2, U32>) -> Turn:
-  (tail, m) = r
-  sv.hit(max, headers, len, buf, found.at(from, m))
-
-def sv.seek(+max: Nat, +headers: U32, +len: U32, +from: U32, r: Bytes.Bytes & Bytes.Bytes) -> Turn:
-  (buf, tail) = r
-  sv.seek.of(max, headers, len, from, buf, Bytes.find(tail, "\r\n\r\n"))
+def sv.seek(+max: Nat, +headers: U32, +len: U32, r: Bytes.Bytes & Maybe<&2, U32>) -> Turn:
+  (buf, at) = r
+  sv.hit(max, headers, len, buf, at)
 
 # Only the new bytes, and the 3 before them, can finish the blank line.
 def sv.head.at(+max: Nat, +headers: U32, +from: U32, buf: Bytes.Bytes) -> Turn:
   Bytes.Bytes{+len, b} = buf
-  sv.seek(max, headers, len, from, Bytes.slice(Bytes.Bytes{len, b}, from, (len - from : U32)))
+  sv.seek(max, headers, len, Bytes.find.from(Bytes.Bytes{len, b}, head.blank(), from))
 
 def sv.head(+max: Nat, +headers: U32, buf: Bytes.Bytes, piece: Bytes.Bytes) -> Turn:
   Bytes.Bytes{+ol, ob} = buf
-  sv.head.at(max, headers, Bool.pick(U32, U32.is_lt(ol, 3), 0, (ol - 3 : U32)), Bytes.append(Bytes.Bytes{ol, ob}, piece))
+  sv.head.at(max, headers, head.resume(ol), Bytes.append(Bytes.Bytes{ol, ob}, piece))
 
 def sv.closed.pick(empty: Bool) -> Turn:
   match empty:

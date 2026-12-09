@@ -7,6 +7,7 @@ The kit is in alpha. A breaking change bumps the second number (`0.3.0.0` to `0.
 When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for that package.
 
 ## Unreleased
+- `http` 0.45.1.4: search for the end of the head in place on HTTP/1.1 requests and responses, without copying the search window. Prove that resuming after an incomplete head finds the same delimiter as searching from the start (#1411).
 - `http` 0.45.1.3: prove that cross-origin redirects strip caller credentials, including mixed-case names, and that representable request bodies round-trip. `serve.frame` includes unread pieces in the remainder after the first request (#1411).
 - `runner` 0.22.0.16: adopt Journal 0.4.0.3 without changing the journal format (#1524).
 - `runner`: prove crash replay of op-only journal bytes equals applying their complete operation prefix, including torn headers and payloads (#1448).
