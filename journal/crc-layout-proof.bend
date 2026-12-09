@@ -72,17 +72,17 @@ def word_count(+len: U32) -> {Nat.add(before_word(len), w(len)) == U32.to_nat(q(
 def byte_count(+len: U32) -> {Nat.add(Nat.mul(U32.to_nat(q(len)), 4n), rem(len)) == U32.to_nat(len) : Nat}:
   split(len, 2)
 
-def bound_left(+a: Nat, +b: Nat, +k: U32, e: {Nat.add(a, b) == U32.to_nat(k) : Nat}) -> N.lt(a, L.pow2(32n)):
-  +h = N.le_add_right(a, b)
-  N.lt_of_le_of_lt(a, Nat.add(a, b), L.pow2(32n), h, (%Equal.sym(Nat, Nat.add(a, b), U32.to_nat(k), e) : N.lt(_, L.pow2(32n)); L.u32_to_nat_lt(k)))
+def bound_left(+a: Nat, +b: Nat, +n: Nat, +limit: Nat, e: {Nat.add(a, b) == n : Nat}, h: N.lt(n, limit)) -> N.lt(a, limit):
+  N.lt_of_le_of_lt(a, Nat.add(a, b), limit, N.le_add_right(a, b),
+    (%Equal.sym(Nat, Nat.add(a, b), n, e) : N.lt(_, limit); h))
 
 def first_bound(+len: U32) -> N.lt(block_words(len), L.pow2(32n)):
-  bound_left(block_words(len), Nat.add(lane_words(len), w(len)), q(len), (
+  bound_left(block_words(len), Nat.add(lane_words(len), w(len)), U32.to_nat(q(len)), L.pow2(32n), (
     %Equal.sym(Nat, Nat.add(block_words(len), Nat.add(lane_words(len), w(len))), Nat.add(before_word(len), w(len)), N.add_assoc_sym(block_words(len), lane_words(len), w(len))) : {_ == U32.to_nat(q(len)) : Nat}
-    word_count(len)))
+    word_count(len)), L.u32_to_nat_lt(q(len)))
 
 def second_bound(+len: U32) -> N.lt(before_word(len), L.pow2(32n)):
-  bound_left(before_word(len), w(len), q(len), word_count(len))
+  bound_left(before_word(len), w(len), U32.to_nat(q(len)), L.pow2(32n), word_count(len), L.u32_to_nat_lt(q(len)))
 
 def first(+len: U32) -> U32:
   U32.shln(U32.shrn(len, 4n), 2n)
@@ -90,12 +90,32 @@ def first(+len: U32) -> U32:
 def second(+len: U32) -> U32:
   U32.shln(U32.shrn(len, 3n), 1n)
 
+# Keep the 32-bit modulus folded during conversion (bendlang/bend#1071).
+def shln_factor(+v: U32, +k: Nat, +factor: Nat, +e: {L.pow2(k) == factor : Nat}, +power: Nat,
+    ep: {L.pow2(32n) == power : Nat}, h: N.lt(Nat.mul(U32.to_nat(v), factor), power)) ->
+    {U32.to_nat(U32.shln(v, k)) == Nat.mul(U32.to_nat(v), factor) : Nat}:
+  %e : {U32.to_nat(U32.shln(v, k)) == Nat.mul(U32.to_nat(v), _) : Nat}
+  Field.shln_nat(v, k, (
+    %Equal.sym(Nat, L.pow2(k), factor, e) : N.lt(Nat.mul(U32.to_nat(v), _), L.pow2(32n))
+    %Equal.sym(Nat, L.pow2(32n), power, ep) : N.lt(Nat.mul(U32.to_nat(v), factor), _)
+    h))
+
+def first_eq_at(+len: U32, +power: Nat, ep: {L.pow2(32n) == power : Nat}, h: N.lt(block_words(len), power)) ->
+    {U32.to_nat(first(len)) == block_words(len) : Nat}:
+  shln_factor(U32.shrn(len, 4n), 2n, 4n, {==}, power, ep, h)
+
 def first_eq(+len: U32) -> {U32.to_nat(first(len)) == block_words(len) : Nat}:
-  Field.shln_nat(U32.shrn(len, 4n), 2n, first_bound(len))
+  first_eq_at(len, L.pow2(32n), {==}, first_bound(len))
+
+def second_eq_at(+len: U32, +power: Nat, ep: {L.pow2(32n) == power : Nat}, h: N.lt(before_word(len), power)) ->
+    {U32.to_nat(second(len)) == before_word(len) : Nat}:
+  +half = U32.shrn(len, 3n)
+  +m = Nat.mul(U32.to_nat(half), 2n)
+  %Equal.sym(Nat, before_word(len), m, before_word_eq(len)) : {U32.to_nat(second(len)) == _ : Nat}
+  shln_factor(half, 1n, 2n, {==}, power, ep, (%before_word_eq(len) : N.lt(_, power); h))
 
 def second_eq(+len: U32) -> {U32.to_nat(second(len)) == before_word(len) : Nat}:
-  %Equal.sym(Nat, before_word(len), Nat.mul(U32.to_nat(U32.shrn(len, 3n)), 2n), before_word_eq(len)) : {U32.to_nat(second(len)) == _ : Nat}
-  Field.shln_nat(U32.shrn(len, 3n), 1n, (%before_word_eq(len) : N.lt(_, L.pow2(32n)); second_bound(len)))
+  second_eq_at(len, L.pow2(32n), {==}, second_bound(len))
 
 def chunk_start(+i: U32, +j: U32, +n: Nat, +limit: Nat, hu: N.le(limit, L.pow2(32n)), h: N.lt(Nat.add(n, U32.to_nat(i)), limit),
     e: {U32.to_nat(j) == Nat.add(n, U32.to_nat(i)) : Nat}) -> {j == Packed.advance(n, i) : U32}:
