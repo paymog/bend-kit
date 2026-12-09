@@ -4,7 +4,6 @@ import ./crc-proof.bend as CRC
 import ./crc-layout-proof.bend as Layout
 import ./crc-fold-proof.bend as Fold
 import ./wire-proof.bend as Wire
-import ../bits/array-proof.bend as Bound
 import ../bits/field-proof.bend as Field
 import ../bytes/bytes.bend as Local
 import ../bytes/append-proof.bend as Packed
@@ -31,7 +30,7 @@ def lanes_take(n: Nat, +m: Nat, +w: U32, h: N.le(n, m)) -> {Model.take_s(n, Lane
       Equal.cong(String, String, s => SCon{Chr{Local.b8(w)}, s}, Model.take_s(p, Lane.lanes(q, r)), Lane.lanes(p, r), lanes_take(p, q, r, h))
 
 def tail_piece(n: Nat, +i: U32, +d: Nat, +t: Tree.Tree<U32>, +h: U32, sh: Model.Shape3(d, t), hd: N.lt(d, 31n),
-    cap: N.le(Nat.add(Nat.mul(U32.to_nat(i), 4n), n), Nat.mul(L.pow2(d), 4n)), hn: N.le(n, 4n)) ->
+    cap: N.le(Nat.add(Nat.mul(U32.to_nat(i), 4n), n), Nat.mul(L.pow2(d), 4n)), +hn: N.le(n, 4n)) ->
     {Hash.tail(~U32, ~Hash.crc.byte, n, Tree.read(U32, t, i), h) == Fold.fold(Fold.text(t, i, n), h) : U32}:
   match n:
     case 0n:
@@ -40,7 +39,7 @@ def tail_piece(n: Nat, +i: U32, +d: Nat, +t: Tree.Tree<U32>, +h: U32, sh: Model.
       +k = U32.to_nat(i)
       +word = Tree.read(U32, t, i)
       +s = Lane.drop_s(Nat.mul(k, 4n), Model.bytes_of(t))
-      +r = 1n+p
+      +r : Nat = 1n+p
       +hk = N.lt_of_mul_lt_mul_right(k, L.pow2(d), 4n, Copy.head_le_lt(Nat.mul(k, 4n), p, Nat.mul(L.pow2(d), 4n), cap))
       %Equal.sym(U32, Hash.tail(~U32, ~Hash.crc.byte, r, word, h), Fold.fold(Lane.lanes(r, word), h), Fold.tail_lanes(r, h, word)) : {_ == Fold.fold(Fold.text(t, i, r), h) : U32}
       %Slice.take_take(r, 4n, s, hn) : {Fold.fold(Lane.lanes(r, word), h) == Fold.fold(_, h) : U32}
@@ -67,11 +66,9 @@ def fold_tree(+len: U32, +d: Nat, +t: Tree.Tree<U32>, +h: U32, sh: Model.Shape3(
   +wd = CRC.words(~Hash.crc.word, n, t, 0, h)
   +f = Fold.fold(nx, h)
   +dc = Nat.mul(L.pow2(d), 4n)
-  +full : N.le(Nat.add(k, r), dc) = (%Layout.byte_count(len) : N.le(_, dc); capacity)
+  +full : N.le(Nat.add(k, r), dc) = (%Equal.sym(Nat, Nat.add(k, r), U32.to_nat(len), Layout.byte_count(len)) : N.le(_, dc); capacity)
   +wcap = Copy.le_div4(n, L.pow2(d), N.le_trans(k, Nat.add(k, r), dc, N.le_add_right(k, r), full))
-  +ww : {wd == f : U32} = (
-    %Lane.drop_zero(text) : {wd == Fold.fold(Model.take_s(k, _), h) : U32}
-    Fold.words(n, d, t, 0, h, Model.triple(d, t, s1), hd, wcap))
+  +ww : {wd == f : U32} = Fold.words(n, d, t, 0, h, Model.triple(d, t, s1), hd, wcap)
   %Equal.sym(U32, raw, wd, Layout.initial(U32.is_lt(len, 32), len, t, h)) : {CRC.tail(len, t, _) == Fold.fold(Model.take_s(U32.to_nat(len), text), h) : U32}
   %Equal.sym(U32, wd, f, ww) : {CRC.tail(len, t, _) == Fold.fold(Model.take_s(U32.to_nat(len), text), h) : U32}
   %Equal.sym(U32, CRC.tail(len, t, f), Fold.fold(ny, f), tail_piece(r, q, d, t, f, Model.triple(d, t, s2), hd, full, tail_bound(len))) : {_ == Fold.fold(Model.take_s(U32.to_nat(len), text), h) : U32}
@@ -124,9 +121,9 @@ def checksum(+len: U32, +t: Tree.Tree<U32>, +limit: Nat, hc: {Local.canonical(Lo
     {CRC.crc(len, t) == J.list.crc(Wire.codes(Packed.to_string(len, t))) : U32}:
   +d = Local.depth(Local.words(len))
   +h = Model.and_right(U32.is_le(len, 4294967292), Local.canonical.go(d, Tree.reify(U32, t), len), hc)
-  +shape = Reverse.shape_of_canon(d, t, len, h)
+  shape = Reverse.shape_of_canon(d, t, len, h)
   +text = Model.take_s(U32.to_nat(len), Model.bytes_of(t))
   %Equal.sym(String, Packed.to_string(len, t), text, (
     %Packed.to_bridge(len, t) : {_ == text : String}
-    Ops.str_tree(len, t, Bound.shape_copy(d, Packed.as_bits(t), shape), limit, hn, hu))) : {CRC.crc(len, t) == J.list.crc(Wire.codes(_)) : U32}
+    Ops.str_tree(len, t, Reverse.shape_of_canon(d, t, len, h), limit, hn, hu))) : {CRC.crc(len, t) == J.list.crc(Wire.codes(_)) : U32}
   compare(len, d, t, Model.triple(d, t, shape), Reverse.depth_of(len, limit, hn, hu), Reverse.cap_of(len, limit, hn, hu))
