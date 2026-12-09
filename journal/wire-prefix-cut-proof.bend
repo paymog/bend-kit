@@ -78,16 +78,34 @@ def coverage(rs: P.Records(), +cut: Nat) -> N.le(Nat.mul(count(P.expected(rs, cu
       +next = Nat.sub(bound, P.width(p))
       choose_room(Nat.is_le(P.width(p), bound), p, P.expected(more, next), bound, {==}, coverage(more, next))
 
-def fuel(+len: U32, +m: Nat, +limit: Nat, +hn: N.lt(Nat.add(U32.to_nat(len), 3n), limit), +hu: N.le(limit, L.pow2(32n)),
+def fuel_of_div(+m: Nat, +n: Nat, +f: Nat, e: {Nat.add(Nat.div(n, 12n), 1n) == f : Nat},
+    h: N.le(Nat.mul(m, 12n), n)) -> N.le(m, f):
+  +d = Nat.div(n, 12n)
+  %e : N.le(m, _)
+  N.le_trans(m, d, Nat.add(d, 1n), (%Equal.sym(Bool, Nat.is_le(m, d), Nat.is_le(Nat.mul(m, 12n), n), N.le_div_iff_mul_le(m, n, 11n)) : {_ == True{} : Bool}; h), N.le_add_right(d, 1n))
+
+def successor_room(+a: Nat, +n: Nat, +limit: Nat, h: N.le(a, n), hn: N.lt(Nat.add(n, 3n), limit)) ->
+    N.lt(Nat.add(a, U32.to_nat(1)), limit):
+  N.lt_of_le_of_lt(Nat.add(a, U32.to_nat(1)), Nat.add(n, 3n), limit,
+    N.le_trans(Nat.add(a, U32.to_nat(1)), Nat.add(n, U32.to_nat(1)), Nat.add(n, 3n),
+      N.add_le_add_right(a, n, U32.to_nat(1), h), N.add_le_add_left(U32.to_nat(1), 3n, n, {==})), hn)
+
+def quotient_le(+len: U32) -> N.le(U32.to_nat(U32.div(len, 12)), U32.to_nat(len)):
+  +n = U32.to_nat(len)
+  +a = U32.to_nat(U32.div(len, 12))
+  %Equal.sym(Nat, a, Nat.div(n, 12n), L.u32_div_nat(len, 12, {==})) : N.le(_, n)
+  N.div_le_self(n, 12n)
+
+def fuel(+len: U32, +m: Nat, +limit: Nat, hn: N.lt(Nat.add(U32.to_nat(len), 3n), limit), hu: N.le(limit, L.pow2(32n)),
     h: N.le(Nat.mul(m, 12n), U32.to_nat(len))) -> N.le(m, J.fuel(len)):
   +n = U32.to_nat(len)
   +q = U32.div(len, 12)
   +a = U32.to_nat(q)
   +d = Nat.div(n, 12n)
-  +e = L.u32_div_nat(len, 12, {==})
-  +qa : N.le(a, n) = (%Equal.sym(Nat, a, d, e) : N.le(_, n); N.div_le_self(n, 12n))
-  +ok = N.lt_of_le_of_lt(Nat.add(a, 1n), Nat.add(n, 3n), limit,
-    N.le_trans(Nat.add(a, 1n), Nat.add(n, 1n), Nat.add(n, 3n), N.add_le_add_right(a, n, 1n, qa), N.add_le_add_left(1n, 3n, n, {==})), hn)
-  %Equal.sym(Nat, J.fuel(len), Nat.add(a, 1n), L.u32_add_nat(q, 1, N.lt_of_lt_of_le(Nat.add(a, 1n), limit, L.pow2(32n), ok, hu))) : N.le(m, _)
-  %Equal.sym(Nat, a, d, e) : N.le(m, Nat.add(_, 1n))
-  N.le_trans(m, d, Nat.add(d, 1n), (%Equal.sym(Bool, Nat.is_le(m, d), Nat.is_le(Nat.mul(m, 12n), n), N.le_div_iff_mul_le(m, n, 11n)) : {_ == True{} : Bool}; h), N.le_add_right(d, 1n))
+  +f = J.fuel(len)
+  +ok = successor_room(a, n, limit, quotient_le(len), hn)
+  fuel_of_div(m, n, f,
+    Equal.trans(Nat, Nat.add(d, 1n), Nat.add(a, U32.to_nat(1)), f,
+      Equal.cong(Nat, Nat, x => Nat.add(x, 1n), d, a, Equal.sym(Nat, a, d, L.u32_div_nat(len, 12, {==}))),
+      Equal.sym(Nat, f, Nat.add(a, U32.to_nat(1)), L.u32_add_nat(q, 1, N.lt_of_lt_of_le(Nat.add(a, U32.to_nat(1)), limit, L.pow2(32n), ok, hu)))),
+    h)

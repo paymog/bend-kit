@@ -61,7 +61,7 @@ def cut_offset(~A: Type, +total: Nat, +base: Nat, +k: Nat, +rest: P.Octets(), +t
     {Replay.list_observation(A, total, J.Replay{acc, tail, rest}) == Replay.At{acc, tail, Nat.add(base, 0n)} : Replay.Observation<A>}:
   %Equal.sym(Nat, W.len(rest), k, w) : {Replay.At{acc, tail, Nat.sub(total, _)} == Replay.At{acc, tail, Nat.add(base, 0n)} : Replay.Observation<A>}
   %e : {Replay.At{acc, tail, Nat.sub(_, k)} == Replay.At{acc, tail, Nat.add(base, 0n)} : Replay.Observation<A>}
-  %N.add_zero(base) : {Replay.At{acc, tail, Nat.sub(Nat.add(base, k), k)} == Replay.At{acc, tail, _} : Replay.Observation<A>}
+  %Equal.sym(Nat, Nat.add(base, 0n), base, N.add_zero(base)) : {Replay.At{acc, tail, Nat.sub(Nat.add(base, k), k)} == Replay.At{acc, tail, _} : Replay.Observation<A>}
   Equal.cong(Nat, Replay.Observation<A>, p => Replay.At{acc, tail, p}, Nat.sub(Nat.add(base, k), k), base, N.add_sub_cancel(base, k))
 
 def empty_at(~A: Type, ~step: A -> P.Octets() -> A, +fuel: Nat, +max: U32, +total: Nat, +base: Nat, -acc: A,
@@ -139,7 +139,7 @@ def go(~A: Type, ~step: A -> P.Octets() -> A,
     case Con{+p, +t} 1n+ +k True{} 0n:
       +kk : Nat = 1n+k
       +rest = P.expected(t, Nat.sub(kk, P.width(p)))
-      +bad : N.le(1n+Cut.count(rest), 0n) = (%add_count(p, rest) : N.le(_, 0n); %Equal.sym(Bool, Nat.is_le(P.width(p), kk), True{}, hf) : N.le(Cut.count(P.choose(_, p, _ => rest)), 0n); enough)
+      +bad : N.le(1n+Cut.count(rest), 0n) = (%add_count(p, rest) : N.le(_, 0n); %hf : N.le(Cut.count(P.choose(_, p, _ => rest)), 0n); enough)
       Empty.absurd({Replay.list_observation(A, total, J.list.replay(~A, ~step, 0n, max, W.lift(0n, W.take(P.raw(Con{p, t}), kk)), acc)) == observed(~A, ~step, base, P.expected(Con{p, t}, kk), acc) : Replay.Observation<A>}, BoolProof.false_ne_true(bad))
     case Con{+p, +t} 1n+ +k True{} 1n+ +n:
       (+small, good) = valid
@@ -151,9 +151,13 @@ def go(~A: Type, ~step: A -> P.Octets() -> A,
       +s = W.lift(n, tail)
       +known : N.le(w, kk) = hf
       +reduced : N.le(Cut.count(P.add_record(p, rest)), 1n+n) = (%hf : N.le(Cut.count(P.choose(_, p, _ => rest)), 1n+n); enough)
-      +hrest : N.le(r, W.len(P.raw(t))) = (
-        %Equal.sym(Nat, W.len(P.raw(t)), Nat.sub(W.len(P.raw(Con{p, t})), w), N.add_sub_cancel_left(w, W.len(P.raw(t)))) : N.le(r, _)
-        N.sub_le_sub_right(kk, W.len(P.raw(Con{p, t})), hx, w))
+      +total_width = W.len(P.raw(Con{p, t}))
+      +following = W.len(P.raw(t))
+      +widths : {Nat.add(w, following) == total_width : Nat} = ListProof.length_append_sym(&2, U32, P.raw_frame(p), P.raw(t))
+      +hrest : N.le(r, following) = (
+        %N.add_sub_cancel_left(w, following) : N.le(r, _)
+        %Equal.sym(Nat, Nat.add(w, following), total_width, widths) : N.le(r, Nat.sub(_, w))
+        N.sub_le_sub_right(kk, total_width, hx, w))
       +to_raw = after_cut(p, P.raw(t), kk, known)
       +sym = lift_full(n, p, tail, max, small)
       +model = frame_next(max, p, s, small)
