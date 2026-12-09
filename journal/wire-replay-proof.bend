@@ -147,7 +147,7 @@ def loop(~A: Type, ~step: A -> Step.Octets() -> A, fuel: Nat, +s: Next.Scan, +ma
     case 0n Next.Hit{+k, +p}:
       hit_end(~A, ~step, len, t, pos, k, p, acc, hc, limit, hn, hu, hp, hs)
     case 1n+ +m Next.Hit{+k, +p}:
-      +h = hs
+      +h : N.le(Nat.add(12n, U32.to_nat(k)), Next.avail(len, pos)) = hs
       +j = Next.after(pos, k)
       +b = ReplayTree.after_bound(len, pos, k, hp, h)
       +sn = Next.scan(max, len, t, j)
