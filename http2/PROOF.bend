@@ -36,6 +36,8 @@ import ./hpack-tag-window.bend as PackTagWindow
 import ./hpack-update-round.bend as PackUpdate
 import ./hpack-field-pair.bend as PackFieldPair
 import ./hpack-preamble-proof.bend as PackPreamble
+import ./hpack-preamble-encode.bend as PackPreambleEncode
+import ./hpack-preamble-state.bend as PackPreambleState
 import ./hpack-table-length.bend as PackTableLength
 import ./hpack-literal-emit.bend as PackLiteralEmit
 import ./hpack-field-plan.bend as PackFieldPlan
