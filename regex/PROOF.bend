@@ -15,6 +15,8 @@ import ./dfa-learn-round-proof.bend as DfaLearnRound
 import ./dfa-learn-refine-proof.bend as DfaLearnRefine
 import ./dfa-start-proof.bend as DfaStart
 import ./dfa-skip-proof.bend as DfaSkip
+import ./dfa-restart-proof.bend as DfaRestart
+import ./dfa-skip-cursor-proof.bend as DfaSkipCursor
 import ./utf8-input-proof.bend as Utf8
 import ./literal-skip-proof.bend as Literal
 import ./utf8-run-proof.bend as Utf8Run
