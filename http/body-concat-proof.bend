@@ -2,12 +2,15 @@ import Base
 import ./pure.bend as Http
 import ./chunk-proof.bend as Chunk
 import ./chunk-view-proof.bend as View
+import ./head-resume-proof.bend as Head
+import ./packed-input-proof.bend as Input
 import ../bytes/bytes.bend as Local
 import ../bytes/LAWS.bend as ByteLaws
 import ../bytes/PROOF.bend as ByteProof
 import ../bytes/append-proof.bend as Packed
 import ../bytes/buffer-proof.bend as Buffer
 import ../bytes/hub-proof.bend as Hub
+import ../bytes/reverse-proof.bend as Reverse
 import ../lemmas/array.bend as Tree
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
@@ -149,3 +152,45 @@ def body_text(+xs: Pieces(), +limit: Nat, canon: ByteLaws.all_canonical(Buffer.r
     {Bytes.to_string(Bytes.concat(_)) == String.reverse(View.body_rev(buffers(xs))) : String}
   Equal.trans(String, Bytes.to_string(Bytes.concat(buffers(reversed(xs)))), text(reversed(xs)), String.reverse(View.body_rev(buffers(xs))),
     concat_text(reversed(xs), limit, canon, size, fits), reverse_text_go(xs, Nil{}))
+
+def concat_repack_of(+xs: Pieces(), +limit: Nat, +size: Head.Bounded(Buffer.tsum(xs, 0), limit),
+    +fits: MNat.le(limit, Lemmas.pow2(32n)), proof_text: {Bytes.to_string(Bytes.concat(buffers(xs))) == text(xs) : String},
+    canon: {Local.canonical(Local.concat(Buffer.rl(xs))) == True{} : Bool}) ->
+    {Bytes.concat(buffers(xs)) == Bytes.from_string(text(xs)) : Bytes.Bytes}:
+  +n = Buffer.tsum(xs, 0)
+  +t = go(xs, Packed.alloc(n), 0)
+  +cl : Head.Canon(n, t) = (%local_tree(xs) : {Local.canonical(_) == True{} : Bool}; canon)
+  +e : {text(xs) == Local.to_string(Local.Bytes{n, Tree.reify(U32, t)}) : String} = (
+    %Hub.to_string.same(n, t) : {text(xs) == _ : String}
+    %linked_tree(xs) : {text(xs) == Bytes.to_string(_) : String}
+    Equal.sym(String, Bytes.to_string(Bytes.concat(buffers(xs))), text(xs), proof_text))
+  %Equal.sym(Bytes.Bytes, Bytes.concat(buffers(xs)), Head.Buf(n, t), linked_tree(xs)) : {_ == Bytes.from_string(text(xs)) : Bytes.Bytes}
+  Equal.sym(Bytes.Bytes, Bytes.from_string(text(xs)), Head.Buf(n, t),
+    Input.repack_from(n, t, text(xs), Local.to_string(Local.Bytes{n, Tree.reify(U32, t)}), e, Reverse.reverse.tree(n, t, cl, limit, size, fits)))
+
+def concat_repack_facts(+xs: Pieces(), +limit: Nat,
+    +size: MNat.lt(Nat.add(ByteLaws.total(Buffer.rl(xs)), 3n), limit), +fits: MNat.le(limit, Lemmas.pow2(32n)),
+    p: {Local.to_string(Local.concat(Buffer.rl(xs))) == ByteLaws.cat(Buffer.rl(xs)) : String} &
+      {Local.canonical(Local.concat(Buffer.rl(xs))) == True{} : Bool}) ->
+    {Bytes.concat(buffers(xs)) == Bytes.from_string(text(xs)) : Bytes.Bytes}:
+  (txt, canon) = p
+  +n = ByteLaws.total(Buffer.rl(xs))
+  +small = MNat.lt_of_le_of_lt(n, Nat.add(n, 3n), limit, MNat.le_add_right(n, 3n), size)
+  +ln = Buffer.tsum_nat(xs, 0, limit, fits, small)
+  concat_repack_of(xs, limit,
+    (%Equal.sym(Nat, U32.to_nat(Buffer.tsum(xs, 0)), n, ln) : MNat.lt(Nat.add(_, 3n), limit); size),
+    fits, concat_text_of(xs, txt), canon)
+
+def concat_repack(+xs: Pieces(), +limit: Nat, canon: ByteLaws.all_canonical(Buffer.rl(xs)),
+    +size: MNat.lt(Nat.add(ByteLaws.total(Buffer.rl(xs)), 3n), limit), +fits: MNat.le(limit, Lemmas.pow2(32n))) ->
+    {Bytes.concat(buffers(xs)) == Bytes.from_string(text(xs)) : Bytes.Bytes}:
+  concat_repack_facts(xs, limit, size, fits, Buffer.concat_tree(xs, limit, canon, size, fits))
+
+def body_repack(+xs: Pieces(), +limit: Nat, canon: ByteLaws.all_canonical(Buffer.rl(reversed(xs))),
+    size: MNat.lt(Nat.add(ByteLaws.total(Buffer.rl(reversed(xs))), 3n), limit), fits: MNat.le(limit, Lemmas.pow2(32n))) ->
+    {Http.rb.body(buffers(xs)) == Bytes.from_string(String.reverse(View.body_rev(buffers(xs)))) : Bytes.Bytes}:
+  %Equal.sym(List<&1, Bytes.Bytes>, List.reverse(&1, Bytes.Bytes, buffers(xs)), buffers(reversed(xs)), reverse_buffers(xs, Nil{})) :
+    {Bytes.concat(_) == Bytes.from_string(String.reverse(View.body_rev(buffers(xs)))) : Bytes.Bytes}
+  %reverse_text_go(xs, Nil{}) :
+    {Bytes.concat(buffers(reversed(xs))) == Bytes.from_string(_) : Bytes.Bytes}
+  concat_repack(reversed(xs), limit, canon, size, fits)

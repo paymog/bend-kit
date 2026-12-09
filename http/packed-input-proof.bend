@@ -122,25 +122,48 @@ def append_of(+a: String, +b: String, +limit: Nat, +sa: TextBound(a, limit), +sb
     canon, from_canonical(a ++ b, limit, total, fits), Append.sum_bound(x, y, limit, size, fits), from_bounded(a ++ b, limit, total, fits), fits,
     append_text(a, b, limit, sa, sb, total, fits, Bytes.to_string(Head.Buf(U32.add(x, y), r)), text))
 
-def append(+a: String, +b: String, +limit: Nat, +total: TextBound(a ++ b, limit), +fits: MNat.le(limit, Lemmas.pow2(32n))) ->
-    {Bytes.append(Bytes.from_string(a), Bytes.from_string(b)) == Bytes.from_string(a ++ b) : Bytes.Bytes}:
+def prefix_bound(+a: String, +b: String, +limit: Nat, total: TextBound(a ++ b, limit)) -> TextBound(a, limit):
   +na = String.length(a)
   +nb = String.length(b)
   +sum = Nat.add(na, nb)
-  +bound = split_bound(a, b, limit, total)
-  +sa : TextBound(a, limit) = MNat.lt_of_le_of_lt(Nat.add(na, 3n), Nat.add(sum, 3n), limit,
-    MNat.add_le_add_right(na, sum, 3n, MNat.le_add_right(na, nb)), bound)
-  +sb : TextBound(b, limit) = MNat.lt_of_le_of_lt(Nat.add(nb, 3n), Nat.add(sum, 3n), limit,
-    MNat.add_le_add_right(nb, sum, 3n, MNat.le_add_left(nb, na)), bound)
+  MNat.lt_of_le_of_lt(Nat.add(na, 3n), Nat.add(sum, 3n), limit,
+    MNat.add_le_add_right(na, sum, 3n, MNat.le_add_right(na, nb)), split_bound(a, b, limit, total))
+
+def suffix_bound(+a: String, +b: String, +limit: Nat, total: TextBound(a ++ b, limit)) -> TextBound(b, limit):
+  +na = String.length(a)
+  +nb = String.length(b)
+  +sum = Nat.add(na, nb)
+  MNat.lt_of_le_of_lt(Nat.add(nb, 3n), Nat.add(sum, 3n), limit,
+    MNat.add_le_add_right(nb, sum, 3n, MNat.le_add_left(nb, na)), split_bound(a, b, limit, total))
+
+def sum_words(+a: String, +b: String, +limit: Nat, +total: TextBound(a ++ b, limit), +fits: MNat.le(limit, Lemmas.pow2(32n))) ->
+    Append.SumBound(Local.count(a, 0), Local.count(b, 0), limit):
+  +na = String.length(a)
+  +nb = String.length(b)
   +x = Local.count(a, 0)
   +y = Local.count(b, 0)
-  +size : Append.SumBound(x, y, limit) = (
-    %Equal.sym(Nat, U32.to_nat(x), na, length_word(a, limit, sa, fits)) : MNat.lt(Nat.add(Nat.add(_, U32.to_nat(y)), 3n), limit)
-    %Equal.sym(Nat, U32.to_nat(y), nb, length_word(b, limit, sb, fits)) : MNat.lt(Nat.add(Nat.add(na, _), 3n), limit)
-    bound)
+  %Equal.sym(Nat, U32.to_nat(x), na, length_word(a, limit, prefix_bound(a, b, limit, total), fits)) : MNat.lt(Nat.add(Nat.add(_, U32.to_nat(y)), 3n), limit)
+  %Equal.sym(Nat, U32.to_nat(y), nb, length_word(b, limit, suffix_bound(a, b, limit, total), fits)) : MNat.lt(Nat.add(Nat.add(na, _), 3n), limit)
+  split_bound(a, b, limit, total)
+
+def append(+a: String, +b: String, +limit: Nat, +total: TextBound(a ++ b, limit), +fits: MNat.le(limit, Lemmas.pow2(32n))) ->
+    {Bytes.append(Bytes.from_string(a), Bytes.from_string(b)) == Bytes.from_string(a ++ b) : Bytes.Bytes}:
+  +sa = prefix_bound(a, b, limit, total)
+  +sb = suffix_bound(a, b, limit, total)
+  +x = Local.count(a, 0)
+  +y = Local.count(b, 0)
+  +size = sum_words(a, b, limit, total, fits)
   %Equal.sym(Bytes.Bytes, Bytes.from_string(a), pack(a), from_pack(a)) : {Bytes.append(_, Bytes.from_string(b)) == Bytes.from_string(a ++ b) : Bytes.Bytes}
   %Equal.sym(Bytes.Bytes, Bytes.from_string(b), pack(b), from_pack(b)) : {Bytes.append(pack(a), _) == Bytes.from_string(a ++ b) : Bytes.Bytes}
   %Equal.sym(Bytes.Bytes, Bytes.from_string(a ++ b), pack(a ++ b), from_pack(a ++ b)) : {Bytes.append(pack(a), pack(b)) == _ : Bytes.Bytes}
   append_of(a, b, limit, sa, sb, total, fits, size,
     Append.facts(x, Packed.from_string(a), y, Packed.from_string(b), limit,
       from_canonical(a, limit, sa, fits), from_canonical(b, limit, sb, fits), size, fits))
+
+def mask_pack(+s: String, +limit: Nat, +size: TextBound(s, limit), +fits: MNat.le(limit, Lemmas.pow2(32n))) ->
+    {Bytes.from_string(Packed.mask(s)) == Bytes.from_string(s) : Bytes.Bytes}:
+  +n = Local.count(s, 0)
+  +t = Packed.from_string(s)
+  %from_octets(s, limit, size, fits) : {Bytes.from_string(_) == Bytes.from_string(s) : Bytes.Bytes}
+  %Equal.sym(Bytes.Bytes, Bytes.from_string(s), pack(s), from_pack(s)) : {Bytes.from_string(Bytes.to_string(pack(s))) == _ : Bytes.Bytes}
+  canonical_repack(n, t, limit, from_canonical(s, limit, size, fits), from_bounded(s, limit, size, fits), fits)
