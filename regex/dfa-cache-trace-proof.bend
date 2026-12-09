@@ -49,7 +49,7 @@ def step(+s: String, +x: U32, +key: R.Sk, +b: T.Tree<R.Sk>, +n: U32, +dst: U32, 
 def idle(+s: String, +states: T.Tree<R.Sk>, +id: U32, +prog: R.Trie<R.Inst>, +fuel: Nat, +wb: Bool,
     rows: Idle.Rows(states), small: N.lt(U32.to_nat(id), 3n)) ->
     {trace(s, T.read(R.Sk, states, id), prog, fuel, wb) == trace(s, R.dk.key(id, Nil{}), prog, fuel, wb) : Bool}:
-  Equal.cong(R.Sk, Bool, k => trace(s, k, prog, fuel, wb), T.read(R.Sk, states, id), R.dk.key(id, Nil{}), rows(id, small))
+  Equal.cong(R.Sk, Bool, k => trace(s, k, prog, fuel, wb), T.read(R.Sk, states, id), R.dk.key(id, Nil{}), Idle.read(id, states, rows, small))
 
 # Until an idle row is reached, the old restart remains equivalent to
 # the residual trace. An idle row allows a new fresh frontier instead.
