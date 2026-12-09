@@ -173,16 +173,31 @@ def complete_tail(+s: String, +xs: Serve.Pieces(), +body: String, +limit: Nat, +
   Equal.cong(String, Serve.Answer(), g => Some{(body, g)}, Packed.mask(s) ++ Packed.mask(tail), Packed.mask(all),
     Equal.sym(String, Packed.mask(all), Packed.mask(s) ++ Packed.mask(tail), Model.mask_append(s, tail)))
 
+def complete_req(+xs: Serve.Pieces(), +max: Nat, +cap: U32, +v11: Bool,
+    -r: Http.Req, -a: Bytes.Bytes, -b: Bytes.Bytes, -x: Serve.Answer(), -y: Serve.Answer(),
+    left: {Http.sv.frame.req(Http.TurnReq{r, a, v11}) == x : Serve.Answer()},
+    right: {Http.sv.frame.req(Http.TurnReq{r, b, v11}) == y : Serve.Answer()},
+    tail: {Http.sv.frame.extend(xs, x) == y : Serve.Answer()}) ->
+    {Http.sv.frame.go(xs, max, cap, Http.TurnReq{r, a, v11}) ==
+      Http.sv.frame.go(Nil{}, max, cap, Http.TurnReq{r, b, v11}) : Serve.Answer()}:
+  -p = Http.sv.frame.req(Http.TurnReq{r, a, v11})
+  -q = Http.sv.frame.req(Http.TurnReq{r, b, v11})
+  -start = Http.sv.frame.go(xs, max, cap, Http.TurnReq{r, a, v11})
+  %Equal.sym(Serve.Answer(), start, Http.sv.frame.extend(xs, p), Serve.done(xs, max, cap, r, a, v11)) :
+    {_ == q : Serve.Answer()}
+  %Equal.sym(Serve.Answer(), p, x, left) : {Http.sv.frame.extend(xs, _) == q : Serve.Answer()}
+  %Equal.sym(Serve.Answer(), q, y, right) : {Http.sv.frame.extend(xs, x) == _ : Serve.Answer()}
+  tail
+
 def complete(+s: String, +xs: Serve.Pieces(), +max: Nat, +cap: U32, +v11: Bool, r: Http.Req, +limit: Nat,
     fits: MNat.le(limit, Lemmas.pow2(32n)), bound: Input.TextBound(Join(s, xs), limit)) -> Parsed(s, xs, max, cap, v11, Http.GotReq{r}):
-  Http.Req{m, p, h, b} = r
-  -req0 = Http.Req{m, p, h, b}
-  -tail = Bytes.from_string(s)
-  -turn = Http.TurnReq{req0, tail, v11}
-  %Equal.sym(Serve.Answer(), Http.sv.frame.go(xs, max, cap, turn), Http.sv.frame.extend(xs, Http.sv.frame.req(turn)),
-      Serve.done(xs, max, cap, req0, tail, v11)) :
-    {_ == Some{(Bytes.to_string(b), Bytes.to_string(Bytes.from_string(Join(s, xs))))} : Serve.Answer()}
-  complete_tail(s, xs, Bytes.to_string(b), limit, fits, bound)
+  match r:
+    case Http.Req{m, p, h, b}:
+      +a = Bytes.to_string(Bytes.from_string(s))
+      +z = Bytes.to_string(Bytes.from_string(Join(s, xs)))
+      +body = Bytes.to_string(b)
+      complete_req(xs, max, cap, v11, Http.Req{m, p, h, b}, Bytes.from_string(s), Bytes.from_string(Join(s, xs)),
+        Some{(body, a)}, Some{(body, z)}, {==}, {==}, complete_tail(s, xs, body, limit, fits, bound))
 
 def parsed(g: Http.Got, +s: String, +xs: Serve.Pieces(), +max: Nat, +cap: U32, +v11: Bool, +limit: Nat,
     fits: MNat.le(limit, Lemmas.pow2(32n)), bound: Input.TextBound(Join(s, xs), limit)) -> Parsed(s, xs, max, cap, v11, g):
