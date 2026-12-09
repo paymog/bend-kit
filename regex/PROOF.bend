@@ -4,6 +4,8 @@ import ./LAWS.bend as Laws
 import ./syntax_model.bend as Syntax
 import ./dfa-step-proof.bend as Dfa
 import ./utf8-input-proof.bend as Utf8
+import ./literal-skip-proof.bend as Literal
+import ./utf8-run-proof.bend as Utf8Run
 
 def grammar.prev(repeated: Bool, cur: List<&2, R.Node>) -> Syntax.Prev:
   match repeated:

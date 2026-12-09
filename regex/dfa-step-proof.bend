@@ -1,167 +1,12 @@
 import Base
 import ./regex.bend as R
-
-def erase(th: R.Th) -> R.Th:
-  R.Th{pc, _} = th
-  R.Th{pc, Nil{}}
+import ./capture-proof.bend as Capture
 
 def threads(xs: List<&2, R.Th>) -> List<&2, R.Th>:
-  match xs:
-    case Nil{}:
-      Nil{}
-    case Con{h, t}:
-      erase(h) <> threads(t)
-
-def reverse.go(+xs: List<&2, R.Th>, +acc: List<&2, R.Th>) -> {threads(List.reverse.go(&2, R.Th, xs, acc)) == List.reverse.go(&2, R.Th, threads(xs), threads(acc)) : List<&2, R.Th>}:
-  match xs:
-    case Nil{}:
-      {==}
-    case Con{R.Th{pc, caps}, t}:
-      reverse.go(t, R.Th{pc, caps} <> acc)
-
-def reverse(+xs: List<&2, R.Th>) -> {threads(List.reverse(&2, R.Th, xs)) == List.reverse(&2, R.Th, threads(xs)) : List<&2, R.Th>}:
-  reverse.go(xs, Nil{})
-
-def state(cl: R.Cl) -> R.Cl:
-  R.Cl{xs, seen, out} = cl
-  R.Cl{threads(xs), seen, threads(out)}
-
-def close.assert(ok: Bool, +pc: U32, +caps: List<&2, Maybe<&2, U32>>, +stack: List<&2, R.Th>, +seen: R.Trie<Unit>, +out: List<&2, R.Th>) ->
-    {state(R.close.assert(ok, pc, caps, stack, seen, out)) == R.close.assert(ok, pc, Nil{}, threads(stack), seen, threads(out)) : R.Cl}:
-  match ok:
-    case True{}:
-      {==}
-    case False{}:
-      {==}
-
-def close.inst(+ins: Maybe<&2, R.Inst>, +pc: U32, +caps: List<&2, Maybe<&2, U32>>, +stack: List<&2, R.Th>, +seen: R.Trie<Unit>, +out: List<&2, R.Th>,
-    +pos: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>) ->
-    {state(R.close.inst(ins, pc, caps, stack, seen, out, pos, prev, next)) == R.close.inst(ins, pc, Nil{}, threads(stack), seen, threads(out), 0, prev, next) : R.Cl}:
-  match ins:
-    case None{}:
-      {==}
-    case Some{R.IJmp{_}}:
-      {==}
-    case Some{R.ISplit{_, _}}:
-      {==}
-    case Some{R.ISave{_}}:
-      {==}
-    case Some{R.IAssert{k}}:
-      close.assert(R.assert.ok(k, prev, next), pc, caps, stack, seen, out)
-    case Some{R.ISet{_, _}}:
-      {==}
-    case Some{R.IMatch{}}:
-      {==}
-
-def close.seen(hit: Bool, +prog: R.Trie<R.Inst>, +pc: U32, +caps: List<&2, Maybe<&2, U32>>, +stack: List<&2, R.Th>, +seen: R.Trie<Unit>, +out: List<&2, R.Th>,
-    +pos: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>) ->
-    {state(R.close.seen(hit, prog, pc, caps, stack, seen, out, pos, prev, next)) == R.close.seen(hit, prog, pc, Nil{}, threads(stack), seen, threads(out), 0, prev, next) : R.Cl}:
-  match hit:
-    case True{}:
-      {==}
-    case False{}:
-      close.inst(R.trie.at(R.Inst, prog, pc), pc, caps, stack, R.trie.set(Unit, seen, pc, Unit{}), out, pos, prev, next)
-
-def close.step(+th: R.Th, +stack: List<&2, R.Th>, +seen: R.Trie<Unit>, +out: List<&2, R.Th>, +prog: R.Trie<R.Inst>,
-    +pos: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>) ->
-    {state(R.close.step(th, stack, seen, out, prog, pos, prev, next)) == R.close.step(erase(th), threads(stack), seen, threads(out), prog, 0, prev, next) : R.Cl}:
-  match th:
-    case R.Th{+pc, caps}:
-      close.seen(Maybe.is_some(&2, Unit, R.trie.at(Unit, seen, pc)), prog, pc, caps, stack, seen, out, pos, prev, next)
-
-def close(f: Nat, +prog: R.Trie<R.Inst>, +pos: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>, +cl: R.Cl) ->
-    {threads(R.close(f, prog, pos, prev, next, cl)) == R.close(f, prog, 0, prev, next, state(cl)) : List<&2, R.Th>}:
-  match f:
-    case 0n:
-      R.Cl{_, _, out} = cl
-      reverse(out)
-    case 1n+ +k:
-      match cl:
-        case R.Cl{Nil{}, _, out}:
-          reverse(out)
-        case R.Cl{Con{+h, +t}, +seen, +out}:
-          %close.step(h, t, seen, out, prog, pos, prev, next) :
-            {threads(R.close(k, prog, pos, prev, next, R.close.step(h, t, seen, out, prog, pos, prev, next))) ==
-              R.close(k, prog, 0, prev, next, _) : List<&2, R.Th>}
-          close(k, prog, pos, prev, next, R.close.step(h, t, seen, out, prog, pos, prev, next))
+  Capture.threads(Capture.Erase{}, xs)
 
 def best(m: Maybe<&2, List<&2, Maybe<&2, U32>>>) -> Maybe<&2, List<&2, Maybe<&2, U32>>>:
-  match m:
-    case None{}:
-      None{}
-    case Some{_}:
-      Some{Nil{}}
-
-def scan.state(s: R.Sc) -> R.Sc:
-  R.Sc{xs, m, done} = s
-  R.Sc{threads(xs), best(m), done}
-
-def scan.set(hit: Bool, +pc: U32, +caps: List<&2, Maybe<&2, U32>>, +xs: List<&2, R.Th>, +m: Maybe<&2, List<&2, Maybe<&2, U32>>>) ->
-    {scan.state(R.scan.set(hit, pc, caps, xs, m)) == R.scan.set(hit, pc, Nil{}, threads(xs), best(m)) : R.Sc}:
-  match hit:
-    case True{}:
-      {==}
-    case False{}:
-      {==}
-
-def scan.char(+c: Maybe<&2, Char>, +neg: Bool, +set: List<&2, R.Item>, +pc: U32, +caps: List<&2, Maybe<&2, U32>>, +xs: List<&2, R.Th>, +m: Maybe<&2, List<&2, Maybe<&2, U32>>>) ->
-    {scan.state(R.scan.char(c, neg, set, pc, caps, xs, m)) == R.scan.char(c, neg, set, pc, Nil{}, threads(xs), best(m)) : R.Sc}:
-  match c:
-    case None{}:
-      {==}
-    case Some{Chr{x}}:
-      scan.set(Bool.xor(neg, R.items.has(set, x)), pc, caps, xs, m)
-
-def scan.hit(any: Bool, +caps: List<&2, Maybe<&2, U32>>, +xs: List<&2, R.Th>) ->
-    {scan.state(R.scan.hit(any, caps, xs)) == R.scan.hit(any, Nil{}, threads(xs)) : R.Sc}:
-  match any:
-    case True{}:
-      {==}
-    case False{}:
-      {==}
-
-def scan.inst(+i: Maybe<&2, R.Inst>, +c: Maybe<&2, Char>, +any: Bool, +pc: U32, +caps: List<&2, Maybe<&2, U32>>,
-    +xs: List<&2, R.Th>, +m: Maybe<&2, List<&2, Maybe<&2, U32>>>) ->
-    {scan.state(R.scan.inst(i, c, any, pc, caps, xs, m)) == R.scan.inst(i, c, any, pc, Nil{}, threads(xs), best(m)) : R.Sc}:
-  match i:
-    case Some{R.IMatch{}}:
-      scan.hit(any, caps, xs)
-    case Some{R.ISet{neg, set}}:
-      scan.char(c, neg, set, pc, caps, xs, m)
-    case None{}:
-      {==}
-    case Some{R.ISave{_}}:
-      {==}
-    case Some{R.IAssert{_}}:
-      {==}
-    case Some{R.ISplit{_, _}}:
-      {==}
-    case Some{R.IJmp{_}}:
-      {==}
-
-def scan.go(stop: Bool, +th: R.Th, +prog: R.Trie<R.Inst>, +c: Maybe<&2, Char>, +any: Bool, +xs: List<&2, R.Th>, +m: Maybe<&2, List<&2, Maybe<&2, U32>>>) ->
-    {scan.state(R.scan.go(stop, th, prog, c, any, xs, m)) == R.scan.go(stop, erase(th), prog, c, any, threads(xs), best(m)) : R.Sc}:
-  match stop:
-    case True{}:
-      {==}
-    case False{}:
-      R.Th{+pc, caps} = th
-      scan.inst(R.trie.at(R.Inst, prog, pc), c, any, pc, caps, xs, m)
-
-def scan.step(+s: R.Sc, +th: R.Th, +prog: R.Trie<R.Inst>, +c: Maybe<&2, Char>, +any: Bool) ->
-    {scan.state(R.scan.step(s, th, prog, c, any)) == R.scan.step(scan.state(s), erase(th), prog, c, any) : R.Sc}:
-  R.Sc{xs, m, done} = s
-  scan.go(done, th, prog, c, any, xs, m)
-
-def scan(+xs: List<&2, R.Th>, +prog: R.Trie<R.Inst>, +c: Maybe<&2, Char>, +any: Bool, +sc: R.Sc) ->
-    {scan.state(R.scan(xs, prog, c, any, sc)) == R.scan(threads(xs), prog, c, any, scan.state(sc)) : R.Sc}:
-  match xs:
-    case Nil{}:
-      {==}
-    case Con{+h, +t}:
-      %scan.step(sc, h, prog, c, any) :
-        {scan.state(R.scan(t, prog, c, any, R.scan.step(sc, h, prog, c, any))) == R.scan(threads(t), prog, c, any, _) : R.Sc}
-      scan(t, prog, c, any, R.scan.step(sc, h, prog, c, any))
+  Capture.best(Capture.Erase{}, m)
 
 def pcs(+xs: List<&2, R.Th>) -> {R.vm.pcs(threads(xs)) == R.vm.pcs(xs) : List<&2, U32>}:
   match xs:
@@ -170,9 +15,9 @@ def pcs(+xs: List<&2, R.Th>) -> {R.vm.pcs(threads(xs)) == R.vm.pcs(xs) : List<&2
     case Con{R.Th{+pc, _}, +t}:
       Equal.cong(List<&2, U32>, List<&2, U32>, ys => pc <> ys, R.vm.pcs(threads(t)), R.vm.pcs(t), pcs(t))
 
-def dt(+s: R.Sc) -> {R.dt.of(scan.state(s)) == R.dt.of(s) : R.Dt}:
+def dt(+s: R.Sc) -> {R.dt.of(Capture.scan.state(Capture.Erase{}, s)) == R.dt.of(s) : R.Dt}:
   R.Sc{+xs, m, +stop} = s
-  %reverse(xs) : {R.Dt{R.vm.pcs(_), stop} == R.Dt{R.vm.pcs(List.reverse(&2, R.Th, xs)), stop} : R.Dt}
+  %Capture.reverse(Capture.Erase{}, xs, Nil{}) : {R.Dt{R.vm.pcs(_), stop} == R.Dt{R.vm.pcs(List.reverse(&2, R.Th, xs)), stop} : R.Dt}
   Equal.cong(List<&2, U32>, R.Dt, ys => R.Dt{ys, stop}, R.vm.pcs(threads(List.reverse(&2, R.Th, xs))), R.vm.pcs(List.reverse(&2, R.Th, xs)), pcs(List.reverse(&2, R.Th, xs)))
 
 def seed(+xs: List<&2, R.Th>, +init: List<&2, Maybe<&2, U32>>) ->
@@ -200,9 +45,9 @@ def step.agrees(+prog: R.Trie<R.Inst>, +fuel: Nat, +pos: U32, +kind: U32, +c: Ma
   +done = step.pike(prog, fuel, pos, kind, c, xs, init)
   %Equal.sym(List<&2, R.Th>, R.dk.ths(R.vm.pcs(xs)), threads(th), seed(xs, init)) :
     {R.dt.of(R.scan(R.close(fuel, prog, 0, prev, c, R.Cl{_, R.TTip{}, Nil{}}), prog, c, True{}, sc)) == R.dt.of(done) : R.Dt}
-  %close(fuel, prog, pos, prev, c, R.Cl{th, R.TTip{}, Nil{}}) :
+  %Capture.close(fuel, Capture.Erase{}, prog, pos, 0, prev, c, R.Cl{th, R.TTip{}, Nil{}}) :
     {R.dt.of(R.scan(_, prog, c, True{}, sc)) == R.dt.of(done) : R.Dt}
-  %scan(ready, prog, c, True{}, sc) : {R.dt.of(_) == R.dt.of(done) : R.Dt}
+  %Capture.scan(ready, Capture.Erase{}, prog, c, True{}, sc) : {R.dt.of(_) == R.dt.of(done) : R.Dt}
   dt(done)
 
 def kind(p: Maybe<&2, Char>) -> U32:
@@ -261,3 +106,77 @@ def assert.context(k: Assertion, +p: Maybe<&2, Char>, +q: Maybe<&2, Char>, +c: M
     case NonBoundary{}:
       (first, word) = eq
       Equal.cong(Bool, Bool, w => Bool.not(Bool.xor(w, R.word(c))), R.word(p), R.word(q), word)
+
+def run.end(+sc: R.Sc) -> {best(R.run.end(sc)) == R.run.end(Capture.scan.state(Capture.Erase{}, sc)) : Maybe<&2, List<&2, Maybe<&2, U32>>>}:
+  R.Sc{_, _, _} = sc
+  {==}
+
+# Capture erasure commutes with the entire Pike loop, including idle skips.
+def run(fuel: Nat, +s: String, +prog: R.Trie<R.Inst>, +cfuel: Nat, +init: List<&2, Maybe<&2, U32>>,
+    +start: Maybe<&2, List<&2, R.Inst>>, +lead: Maybe<&2, List<&2, R.Inst>>, +asc: Maybe<&2, R.Asc>, +any: Bool, +pos: U32, +st: R.Vm) ->
+    {best(R.run(fuel, s, prog, cfuel, init, start, lead, asc, any, pos, st)) ==
+      R.run(fuel, s, prog, cfuel, Nil{}, start, lead, asc, any, pos, Capture.vm.state(Capture.Erase{}, st)) : Maybe<&2, List<&2, Maybe<&2, U32>>>}:
+  match fuel:
+    case 0n:
+      {==}
+    case 1n+ +f:
+      match s:
+        case SNil{}:
+          R.Vm{+xs, +m} = st
+          +sc = {R.Sc{Nil{}, m, False{}} : R.Sc}
+          %Capture.scan(xs, Capture.Erase{}, prog, None{}, any, sc) :
+            {best(R.run(1n+f, SNil{}, prog, cfuel, init, start, lead, asc, any, pos, R.Vm{xs, m})) == R.run.end(_) : Maybe<&2, List<&2, Maybe<&2, U32>>>}
+          run.end(R.scan(xs, prog, None{}, any, sc))
+        case SCon{+c, +t}:
+          match st:
+            case R.Vm{Nil{}, Some{_}}:
+              {==}
+            case R.Vm{Nil{}, None{}}:
+              +ps = R.skip.lead(lead, asc, t, c)
+              +r = R.str.drop(U32.to_nat(R.Pass.n(ps)), t)
+              +p = ((pos + 1 : U32) + R.Pass.n(ps) : U32)
+              +sc = {R.Sc{Nil{}, None{}, False{}} : R.Sc}
+              +prev = {Some{Chr{R.Pass.prev(ps)}} : Maybe<&2, Char>}
+              +next = String.get(r, 0n)
+              %Capture.run.close(Capture.Erase{}, sc, prog, cfuel, init, start, p, p, prev, next) :
+                {best(R.run(1n+f, SCon{c, t}, prog, cfuel, init, start, lead, asc, any, pos, R.Vm{Nil{}, None{}})) ==
+                  R.run(f, r, prog, cfuel, Nil{}, start, lead, asc, any, p, _) : Maybe<&2, List<&2, Maybe<&2, U32>>>}
+              run(f, r, prog, cfuel, init, start, lead, asc, any, p, R.run.close(sc, prog, cfuel, init, start, p, prev, next))
+            case R.Vm{Con{+h, +xs}, +m}:
+              +p = (pos + 1 : U32)
+              +next = String.get(t, 0n)
+              +s0 = {R.Vm{Con{h, xs}, m} : R.Vm}
+              %Capture.run.step(Capture.Erase{}, s0, prog, cfuel, init, start, any, p, p, c, next) :
+                {best(R.run(1n+f, SCon{c, t}, prog, cfuel, init, start, lead, asc, any, pos, s0)) ==
+                  R.run(f, t, prog, cfuel, Nil{}, start, lead, asc, any, p, _) : Maybe<&2, List<&2, Maybe<&2, U32>>>}
+              run(f, t, prog, cfuel, init, start, lead, asc, any, p, R.run.step(s0, prog, cfuel, init, start, any, p, c, next))
+
+def exec.pike(+s: String, +p: U32, +total: U32, +prog: R.Trie<R.Inst>, +cfuel: Nat, +init: List<&2, Maybe<&2, U32>>,
+    +start: Maybe<&2, List<&2, R.Inst>>, +lead: Maybe<&2, List<&2, R.Inst>>, +asc: Maybe<&2, R.Asc>, +any: Bool) ->
+    {best(R.exec.pike(s, p, total, prog, cfuel, init, start, lead, asc, any)) ==
+      R.exec.pike(s, p, total, prog, cfuel, Nil{}, start, lead, asc, any) : Maybe<&2, List<&2, Maybe<&2, U32>>>}:
+  +r = R.str.drop(U32.to_nat(p), s)
+  +fuel = Nat.add(U32.to_nat((total - p : U32)), 1n)
+  +prev = R.str.prev.if(U32.is_eq(p, 0), p, s)
+  +next = String.get(r, 0n)
+  +sc = {R.Sc{Nil{}, None{}, False{}} : R.Sc}
+  %Capture.run.close(Capture.Erase{}, sc, prog, cfuel, init, start, p, p, prev, next) :
+    {best(R.exec.pike(s, p, total, prog, cfuel, init, start, lead, asc, any)) ==
+      R.run(fuel, r, prog, cfuel, Nil{}, start, lead, asc, any, p, _) : Maybe<&2, List<&2, Maybe<&2, U32>>>}
+  run(fuel, r, prog, cfuel, init, start, lead, asc, any, p, R.run.close(sc, prog, cfuel, init, start, p, prev, next))
+
+def exec.dr(d: R.Dr, +any: Bool, +s: String, +total: U32, +prog: R.Trie<R.Inst>, +cfuel: Nat, +init: List<&2, Maybe<&2, U32>>,
+    +start: Maybe<&2, List<&2, R.Inst>>, +lead: Maybe<&2, List<&2, R.Inst>>, +asc: Maybe<&2, R.Asc>) ->
+    {best(R.exec.dr(d, any, s, total, prog, cfuel, init, start, lead, asc)) ==
+      R.exec.dr(d, any, s, total, prog, cfuel, Nil{}, start, lead, asc) : Maybe<&2, List<&2, Maybe<&2, U32>>>}:
+  match d:
+    case R.DNo{}:
+      {==}
+    case R.DHit{p}:
+      match any:
+        case True{}:
+          {==}
+        case False{}:
+          exec.pike(s, p, total, prog, cfuel, init, start, lead, asc, False{})
+    case R.DFull{p}:
+      exec.pike(s, p, total, prog, cfuel, init, start, lead, asc, any)
