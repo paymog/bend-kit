@@ -389,3 +389,34 @@ def to_string.tree(+len: U32, +t: Tree.Tree<U32>) -> {Bytes.to_string(Bytes.Byte
   %Equal.sym(Array<U32> & U32, Bytes.peek(Tree.reify(U32, t), i), (Tree.reify(U32, t), Packed.peek(t, i)), peek(t, i)) :
     {Bytes.to.go(U32.to_nat(len), _, i, SNil{}) == Packed.to_string(len, t) : String}
   to_string.go(U32.to_nat(len), t, i, SNil{}, Packed.peek(t, i))
+
+# Bridge the linked package's append back to the checked packed string model.
+def append.string_bridge(+a: String, +b: String) ->
+    {Bytes.to_string(Bytes.append(Bytes.from_string(a), Bytes.from_string(b))) ==
+      L.to_string(L.append(L.from_string(a), L.from_string(b))) : String}:
+  +la = L.count(a, 0)
+  +lb = L.count(b, 0)
+  +ta = Packed.from_string(a)
+  +tb = Packed.from_string(b)
+  +n = U32.add(la, lb)
+  +t = Packed.append(la, ta, lb, tb)
+  +model = Packed.to_string(n, t)
+  %Equal.sym(String, L.to_string(L.append(L.from_string(a), L.from_string(b))), model,
+      Packed.canonical_bridge(a, b)) :
+    {Bytes.to_string(Bytes.append(Bytes.from_string(a), Bytes.from_string(b))) == _ : String}
+  %Equal.sym(Bytes.Bytes, Bytes.from_string(a), Bytes.Bytes{la, Tree.reify(U32, ta)}, from_string.tree(a)) :
+    {Bytes.to_string(Bytes.append(_, Bytes.from_string(b))) == model : String}
+  %Equal.sym(Bytes.Bytes, Bytes.from_string(b), Bytes.Bytes{lb, Tree.reify(U32, tb)}, from_string.tree(b)) :
+    {Bytes.to_string(Bytes.append(Bytes.Bytes{la, Tree.reify(U32, ta)}, _)) == model : String}
+  %Equal.sym(Bytes.Bytes, Bytes.append(Bytes.Bytes{la, Tree.reify(U32, ta)}, Bytes.Bytes{lb, Tree.reify(U32, tb)}),
+      Bytes.Bytes{n, Tree.reify(U32, t)}, append_bridge(la, ta, lb, tb)) :
+    {Bytes.to_string(_) == model : String}
+  to_string.tree(n, t)
+
+def append.string(+a: String, +b: String, +limit: Nat,
+    hn: MNat.lt(Nat.add(Nat.add(String.length(a), String.length(b)), 3n), limit),
+    hu: MNat.le(limit, Lemmas.pow2(32n))) ->
+    {Bytes.to_string(Bytes.append(Bytes.from_string(a), Bytes.from_string(b))) == Packed.mask(a) ++ Packed.mask(b) : String}:
+  Equal.trans(String, Bytes.to_string(Bytes.append(Bytes.from_string(a), Bytes.from_string(b))),
+    L.to_string(L.append(L.from_string(a), L.from_string(b))), Packed.mask(a) ++ Packed.mask(b),
+    append.string_bridge(a, b), Packed.canonical_append(a, b, limit, hn, hu))

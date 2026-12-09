@@ -1718,10 +1718,13 @@ def encode_req.word(close: Bool) -> String:
     case False{}:
       "keep-alive"
 
+def encode_req.head(+method: String, target: String, host: String, headers: Map<&2, List<&2, String>>, len: U32, close: Bool) -> String:
+  +h = set(set(req.put(Map.to_list(&2, List<&2, String>, headers), empty()), "host", host), "connection", encode_req.word(close))
+  request(method, target, req.cl(h, method, len), "")
+
 def encode_req.on(+method: String, target: String, host: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, close: Bool) -> Bytes.Bytes:
   Bytes.Bytes{+len, buf} = body
-  +h = set(set(req.put(Map.to_list(&2, List<&2, String>, headers), empty()), "host", host), "connection", encode_req.word(close))
-  Bytes.append(Bytes.from_string(request(method, target, req.cl(h, method, len), "")), Bytes.Bytes{len, buf})
+  Bytes.append(Bytes.from_string(encode_req.head(method, target, host, headers, len, close)), Bytes.Bytes{len, buf})
 
 def encode_req(+method: String, target: String, host: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes) -> Bytes.Bytes:
   encode_req.on(method, target, host, headers, body, True{})
@@ -1747,9 +1750,45 @@ def redirect.del(ks: List<&2, String>, m: Map<&2, List<&2, String>>) -> Map<&2, 
     case Con{k, t}:
       redirect.del(t, Map.del(&2, List<&2, String>, m, k))
 
+def redirect.credential(k: String) -> Bool:
+  +lower = String.to_lower(k)
+  Bool.or(String.eq(lower, "authorization"), Bool.or(String.eq(lower, "cookie"), String.eq(lower, "proxy-authorization")))
+
+def redirect.leaf(drop: Bool, k: String, vs: List<&2, String>) -> Map<&2, List<&2, String>>:
+  match drop:
+    case True{}:
+      MTip{}
+    case False{}:
+      MLeaf{k, vs}
+
+# Collapse empty branches to keep the Patricia map valid for future inserts.
+def redirect.join(lo: Map<&2, List<&2, String>>, hi: Map<&2, List<&2, String>>, pos: Nat) -> Map<&2, List<&2, String>>:
+  match lo hi:
+    case MTip{} _:
+      hi
+    case _ MTip{}:
+      lo
+    case _ _:
+      MNode{pos, lo, hi}
+
+def redirect.strip(h: Map<&2, List<&2, String>>) -> Map<&2, List<&2, String>>:
+  match h:
+    case MTip{}:
+      MTip{}
+    case MLeaf{+k, vs}:
+      redirect.leaf(redirect.credential(k), k, vs)
+    case MNode{pos, lo, hi}:
+      redirect.join(redirect.strip(lo), redirect.strip(hi), pos)
+
+def redirect.cross(cross: Bool, h: Map<&2, List<&2, String>>) -> Map<&2, List<&2, String>>:
+  match cross:
+    case True{}:
+      redirect.strip(h)
+    case False{}:
+      h
+
 def redirect.hdrs(+h: Map<&2, List<&2, String>>, drop: Bool, cross: Bool) -> Map<&2, List<&2, String>>:
-  +h2 = Bool.pick(Map<&2, List<&2, String>>, drop, redirect.del(["content-type", "content-encoding", "content-language", "content-location"], h), h)
-  Bool.pick(Map<&2, List<&2, String>>, cross, redirect.del(["authorization", "cookie", "proxy-authorization"], h2), h2)
+  redirect.cross(cross, Bool.pick(Map<&2, List<&2, String>>, drop, redirect.del(["content-type", "content-encoding", "content-language", "content-location"], h), h))
 
 # 303 turns any method but HEAD into GET; 301 and 302 turn POST into GET;
 # 307 and 308 keep method and body. A GET carries no body or body headers.
@@ -3377,6 +3416,20 @@ def hex.trim(+s: String) -> String:
 def hex(+n: U32) -> String:
   hex.trim(hex.go(8n, n, ""))
 
+def chunk.head(len: U32) -> String:
+  hex(len) ++ "\r\n"
+
+def chunk.end() -> String:
+  "0\r\n\r\n"
+
+# One final-sized chunk followed by the last-chunk marker; empty has no data chunk.
+def chunk.encode(+body: String) -> String:
+  match body:
+    case SNil{}:
+      chunk.end()
+    case SCon{h, t}:
+      chunk.head(Bytes.count(body, 0)) ++ (body ++ ("\r\n" ++ chunk.end()))
+
 def up.sent(+tls: Bool, +ms: U32, +head: Bool, m: Socket & Result<&1, &1, U32 & String, Unit>) -> Up:
   (s, r) = m
   match r:
@@ -3691,16 +3744,45 @@ def sv.frame.req(t: Turn) -> Maybe<&1, String & String>:
     case TurnInputFailed{operation, code, message}:
       None{}
 
-def sv.frame.go(xs: List<&2, String>, t: Turn) -> Maybe<&1, String & String>:
+def sv.frame.octets(xs: String, tail: String) -> String:
+  match xs:
+    case SNil{}:
+      tail
+    case SCon{Chr{c}, rest}:
+      SCon{Chr{Bytes.b8(c)}, sv.frame.octets(rest, tail)}
+
+def sv.frame.unread(xs: List<&2, String>) -> String:
+  match xs:
+    case Nil{}:
+      ""
+    case Con{h, t}:
+      sv.frame.octets(h, sv.frame.unread(t))
+
+def sv.frame.remainder(r: String & String, tail: String) -> Maybe<&1, String & String>:
+  (body, rest) = r
+  Some{(body, rest ++ tail)}
+
+def sv.frame.extend(xs: List<&2, String>, r: Maybe<&1, String & String>) -> Maybe<&1, String & String>:
+  match xs:
+    case Nil{}:
+      r
+    case Con{h, t}:
+      match r:
+        case None{}:
+          None{}
+        case Some{pair}:
+          sv.frame.remainder(pair, sv.frame.unread(Con{h, t}))
+
+def sv.frame.go(xs: List<&2, String>, +max: Nat, +headers: U32, t: Turn) -> Maybe<&1, String & String>:
   match xs:
     case Nil{}:
       sv.frame.req(t)
     case Con{+x, rest}:
       match t:
         case TurnMore{sv, c}:
-          sv.frame.go(rest, sv.step(False{}, serve.max(), 65536, sv, Bytes.from_string(x)))
+          sv.frame.go(rest, max, headers, sv.step(False{}, max, headers, sv, Bytes.from_string(x)))
         case TurnReq{req, r, v11}:
-          sv.frame.req(TurnReq{req, r, v11})
+          sv.frame.extend(Con{x, rest}, sv.frame.req(TurnReq{req, r, v11}))
         case TurnFail{s}:
           None{}
         case TurnClose{}:
@@ -3708,9 +3790,12 @@ def sv.frame.go(xs: List<&2, String>, t: Turn) -> Maybe<&1, String & String>:
         case TurnInputFailed{operation, code, message}:
           None{}
 
-# The body and the bytes after it, once the pieces make a whole request; None otherwise.
+def serve.frame.with(xs: List<&2, String>, max: Nat, headers: U32) -> Maybe<&1, String & String>:
+  sv.frame.go(xs, max, headers, TurnMore{sv.none(), False{}})
+
+# The first request's body and all following bytes, including pieces not read by the parser.
 def serve.frame(xs: List<&2, String>) -> Maybe<&1, String & String>:
-  sv.frame.go(xs, TurnMore{sv.none(), False{}})
+  serve.frame.with(xs, serve.max(), 65536)
 
 def talk.piece(settings: Limits, sv: Sv, p: U32 & Array<U32>) -> Turn:
   Limits{max, headers, hm, bm, im, wm} = settings

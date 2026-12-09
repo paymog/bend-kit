@@ -2349,7 +2349,7 @@ def up.put(+tls: Bool, s: Socket, +ms: U32, +head: Bool, +len: U32, piece: Bytes
       IO.pure(Pure.Up & Result<&2, &2, Pure.Err, Unit>, (Pure.Up{tls, s, ms, head, None{}}, Done{Unit{}}))
     case False{}:
       do IO<Pure.Up & Result<&2, &2, Pure.Err, Unit>>:
-        sent : Socket & Result<&1, &1, U32 & String, Unit> <- io.send.bytes(tls, s, Bytes.concat(Con{Bytes.from_string(Pure.hex(len) ++ "\r\n"), Con{piece, Con{Bytes.from_string("\r\n"), Nil{}}}}))
+        sent : Socket & Result<&1, &1, U32 & String, Unit> <- io.send.bytes(tls, s, Bytes.concat(Con{Bytes.from_string(Pure.chunk.head(len)), Con{piece, Con{Bytes.from_string("\r\n"), Nil{}}}}))
         return Pure.up.wrote(tls, ms, head, sent)
 
 def up.chunk(+tls: Bool, s: Socket, +ms: U32, +head: Bool, piece: Bytes.Bytes) -> IO(Pure.Up & Result<&2, &2, Pure.Err, Unit>):
@@ -2375,7 +2375,7 @@ def upload.finish(up: Pure.Up) -> IO(Result<&1, &1, Pure.Err, Stream>):
         return Fail{e}
     case None{}:
       do IO<Result<&1, &1, Pure.Err, Stream>>:
-        sent : Socket & Result<&1, &1, U32 & String, Unit> <- io.send.bytes(tls, s, Bytes.from_string("0\r\n\r\n"))
+        sent : Socket & Result<&1, &1, U32 & String, Unit> <- io.send.bytes(tls, s, Bytes.from_string(Pure.chunk.end()))
         x : Bool & Result<&1, &1, Pure.Err, Stream> <- stream.sent(tls, ms, head, None{}, sent)
         return stream.opened(x)
 
@@ -3098,7 +3098,7 @@ def writer.raw(w: Writer, b: Bytes.Bytes) -> IO(Writer):
 
 def writer.chunk(s: Socket, b: Bytes.Bytes, +len: U32, until: Time.Duration) -> IO(Writer):
   do IO<Writer>:
-    head : Writer <- writer.raw(Writer{Some{s}, Pure.WriteChunk{}, until, Completion.HostAccepted{}}, Bytes.from_string(Pure.hex(len) ++ "\r\n"))
+    head : Writer <- writer.raw(Writer{Some{s}, Pure.WriteChunk{}, until, Completion.HostAccepted{}}, Bytes.from_string(Pure.chunk.head(len)))
     data : Writer <- writer.raw(head, b)
     writer.raw(data, Bytes.from_string("\r\n"))
 
@@ -3158,7 +3158,7 @@ def writer.finish.mode(s: Socket, mode: Pure.WriterMode, until: Time.Duration) -
       writer.finish.known(U32.is_zero(left), s)
     case Pure.WriteChunk{}:
       do IO<Maybe<&1, Socket> & Completion.Outcome>:
-        end : Writer <- writer.raw(Writer{Some{s}, Pure.WriteChunk{}, until, Completion.HostAccepted{}}, Bytes.from_string("0\r\n\r\n"))
+        end : Writer <- writer.raw(Writer{Some{s}, Pure.WriteChunk{}, until, Completion.HostAccepted{}}, Bytes.from_string(Pure.chunk.end()))
         return writer.result(end)
 
 def writer.finish(w: Writer) -> IO(Maybe<&1, Socket> & Completion.Outcome):
