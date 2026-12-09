@@ -35,6 +35,40 @@ def ugo(n: Nat, +t: Tree.Tree<U32>, +j: U32, +up: Bool, +acc: U32, +v: U32) -> {
       %Equal.sym(Array<U32> & U32, Bytes.peek(Tree.reify(U32, t), Bytes.step(up, j)), (Tree.reify(U32, t), Packed.peek(t, Bytes.step(up, j))), peek(t, Bytes.step(up, j))) : {Bytes.uint.go(p, _, Bytes.step(up, j), up, ((acc << 8n) .|. v : U32)) == (Tree.reify(U32, t), RT.ugo(1n+p, t, j, up, acc, v)) : Array<U32> & U32}
       ugo(p, t, Bytes.step(up, j), up, ((acc << 8n) .|. v : U32), Packed.peek(t, Bytes.step(up, j)))
 
+def u32le.join(+a: U32, +b: U32, +c: U32, +d: U32) -> U32:
+  U32.or(U32.shln(U32.or(U32.shln(U32.or(U32.shln(U32.or(0, d), 8n), c), 8n), b), 8n), a)
+
+# A bounded little-endian read observes exactly these four byte lanes.
+def u32le.lanes(+len: U32, +t: Tree.Tree<U32>, +at: U32, +a: U32, +b: U32, +c: U32, +d: U32,
+    fits: {Bytes.fits(len, at, 4) == True{} : Bool},
+    ed: {Packed.peek(t, U32.sub(U32.add(at, 4), 1)) == d : U32},
+    ec: {Packed.peek(t, Bytes.step(False{}, U32.sub(U32.add(at, 4), 1))) == c : U32},
+    eb: {Packed.peek(t, Bytes.step(False{}, Bytes.step(False{}, U32.sub(U32.add(at, 4), 1)))) == b : U32},
+    ea: {Packed.peek(t, Bytes.step(False{}, Bytes.step(False{}, Bytes.step(False{}, U32.sub(U32.add(at, 4), 1))))) == a : U32}) ->
+    {Bytes.get.u32le(Bytes.Bytes{len, Tree.reify(U32, t)}, at) ==
+      (Bytes.Bytes{len, Tree.reify(U32, t)}, Some{u32le.join(a, b, c, d)}) : Bytes.Bytes & Maybe<&2, U32>}:
+  +j = U32.sub(U32.add(at, 4), 1)
+  +j2 = Bytes.step(False{}, j)
+  +j1 = Bytes.step(False{}, j2)
+  +j0 = Bytes.step(False{}, j1)
+  -out : Bytes.Bytes & Maybe<&2, U32> = (Bytes.Bytes{len, Tree.reify(U32, t)}, Some{u32le.join(a, b, c, d)})
+  %Equal.sym(Bool, Bytes.fits(len, at, 4), True{}, fits) :
+    {Bytes.uint.if(_, len, Tree.reify(U32, t), at, 4, False{}) == out : Bytes.Bytes & Maybe<&2, U32>}
+  %Equal.sym(Array<U32> & U32, Bytes.peek(Tree.reify(U32, t), j), (Tree.reify(U32, t), Packed.peek(t, j)), peek(t, j)) :
+    {Bytes.get.some(len, Bytes.uint.go(4n, _, j, False{}, 0)) == out : Bytes.Bytes & Maybe<&2, U32>}
+  %Equal.sym(Array<U32> & U32, Bytes.uint.go(4n, (Tree.reify(U32, t), Packed.peek(t, j)), j, False{}, 0),
+    (Tree.reify(U32, t), RT.ugo(4n, t, j, False{}, 0, Packed.peek(t, j))), ugo(4n, t, j, False{}, 0, Packed.peek(t, j))) :
+    {Bytes.get.some(len, _) == out : Bytes.Bytes & Maybe<&2, U32>}
+  %Equal.sym(U32, Packed.peek(t, j), d, ed) :
+    {(Bytes.Bytes{len, Tree.reify(U32, t)}, Some{u32le.join(Packed.peek(t, j0), Packed.peek(t, j1), Packed.peek(t, j2), _)}) == out : Bytes.Bytes & Maybe<&2, U32>}
+  %Equal.sym(U32, Packed.peek(t, j2), c, ec) :
+    {(Bytes.Bytes{len, Tree.reify(U32, t)}, Some{u32le.join(Packed.peek(t, j0), Packed.peek(t, j1), _, d)}) == out : Bytes.Bytes & Maybe<&2, U32>}
+  %Equal.sym(U32, Packed.peek(t, j1), b, eb) :
+    {(Bytes.Bytes{len, Tree.reify(U32, t)}, Some{u32le.join(Packed.peek(t, j0), _, c, d)}) == out : Bytes.Bytes & Maybe<&2, U32>}
+  %Equal.sym(U32, Packed.peek(t, j0), a, ea) :
+    {(Bytes.Bytes{len, Tree.reify(U32, t)}, Some{u32le.join(_, b, c, d)}) == out : Bytes.Bytes & Maybe<&2, U32>}
+  {==}
+
 def b64go(n: Nat, +t: Tree.Tree<U32>, +i: U32, +acc: String, +v: U32) -> {Bytes.b64.go(n, (Tree.reify(U32, t), v), i, acc) == RT.b64go_t(n, t, i, acc, v) : String}:
   match n:
     case 0n:
