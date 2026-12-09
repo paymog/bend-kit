@@ -10,6 +10,7 @@ import ./response-proof.bend as Response
 import ./chunk-refinement-proof.bend as ChunkRefinement
 import ./chunk-compose-proof.bend as ChunkCompose
 import ./head-append-proof.bend as HeadAppend
+import ./head-driver-proof.bend as HeadDriver
 import ./head-cut-proof.bend as HeadCut
 import ./packed-input-proof.bend as PackedInput
 import ./body-concat-proof.bend as BodyConcat

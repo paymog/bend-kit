@@ -93,3 +93,37 @@ def refine(+len: U32, +left: U32, +t: Tree.Tree<U32>, -parts: List<&1, Bytes.Byt
     {observe(Http.rb.feed(Http.RbLen{left}, parts, Head.Buf(len, t))) ==
       Some{Fixed.feed(Search.visible(len, t), U32.to_nat(left), View.body_rev(parts))} : Maybe<&2, Fixed.Fixed>}:
   refine_if(U32.is_lt(len, left), len, left, t, parts, limit, canon, size, fits, {==})
+
+def server_parts(req: Http.Req, +v11: Bool, rb: Http.Rb, parts: List<&1, Bytes.Bytes>, rest: Bytes.Bytes) -> Http.Turn:
+  match rb:
+    case Http.RbLen{left}:
+      Http.TurnMore{Http.SvLen{req, v11, left, parts}, False{}}
+    case Http.RbDone{}:
+      Http.sv.body(req, v11, parts, rest)
+    case _:
+      Http.TurnFail{400}
+
+def server(req: Http.Req, +v11: Bool, bf: Http.Bf) -> Http.Turn:
+  Http.Bf{rb, parts, rest} = bf
+  server_parts(req, v11, rb, parts, rest)
+
+def server_cut(-req: Http.Req, +v11: Bool, +len: U32, +left: U32, -parts: List<&1, Bytes.Bytes>,
+    r: Bytes.Bytes & Bytes.Bytes) ->
+    {Http.sv.len.cut(req, v11, parts, len, left, r) == server(req, v11, Http.rb.len.cut(parts, len, left, r)) : Http.Turn}:
+  (src, taken) = r
+  {==}
+
+def server_have(short: Bool, -req: Http.Req, +v11: Bool, +len: U32, +left: U32, -parts: List<&1, Bytes.Bytes>, piece: Bytes.Bytes) ->
+    {Http.sv.len.have(short, req, v11, left, parts, len, piece) ==
+      server(req, v11, Http.rb.len.have(short, left, parts, len, piece)) : Http.Turn}:
+  match short:
+    case True{}:
+      {==}
+    case False{}:
+      server_cut(req, v11, len, left, parts, Bytes.slice(piece, 0, left))
+
+def server_step(-req: Http.Req, +v11: Bool, +max: Nat, +cap: U32, +left: U32, -parts: List<&1, Bytes.Bytes>, piece: Bytes.Bytes) ->
+    {Http.sv.step(False{}, max, cap, Http.SvLen{req, v11, left, parts}, piece) ==
+      server(req, v11, Http.rb.feed(Http.RbLen{left}, parts, piece)) : Http.Turn}:
+  Bytes.Bytes{+len, buf} = piece
+  server_have(U32.is_lt(len, left), req, v11, len, left, parts, Bytes.Bytes{len, buf})
