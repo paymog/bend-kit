@@ -1718,10 +1718,13 @@ def encode_req.word(close: Bool) -> String:
     case False{}:
       "keep-alive"
 
+def encode_req.head(+method: String, target: String, host: String, headers: Map<&2, List<&2, String>>, len: U32, close: Bool) -> String:
+  +h = set(set(req.put(Map.to_list(&2, List<&2, String>, headers), empty()), "host", host), "connection", encode_req.word(close))
+  request(method, target, req.cl(h, method, len), "")
+
 def encode_req.on(+method: String, target: String, host: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, close: Bool) -> Bytes.Bytes:
   Bytes.Bytes{+len, buf} = body
-  +h = set(set(req.put(Map.to_list(&2, List<&2, String>, headers), empty()), "host", host), "connection", encode_req.word(close))
-  Bytes.append(Bytes.from_string(request(method, target, req.cl(h, method, len), "")), Bytes.Bytes{len, buf})
+  Bytes.append(Bytes.from_string(encode_req.head(method, target, host, headers, len, close)), Bytes.Bytes{len, buf})
 
 def encode_req(+method: String, target: String, host: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes) -> Bytes.Bytes:
   encode_req.on(method, target, host, headers, body, True{})
@@ -3412,6 +3415,20 @@ def hex.trim(+s: String) -> String:
 
 def hex(+n: U32) -> String:
   hex.trim(hex.go(8n, n, ""))
+
+def chunk.head(len: U32) -> String:
+  hex(len) ++ "\r\n"
+
+def chunk.end() -> String:
+  "0\r\n\r\n"
+
+# One final-sized chunk followed by the last-chunk marker; empty has no data chunk.
+def chunk.encode(+body: String) -> String:
+  match body:
+    case SNil{}:
+      chunk.end()
+    case SCon{h, t}:
+      chunk.head(Bytes.count(body, 0)) ++ (body ++ ("\r\n" ++ chunk.end()))
 
 def up.sent(+tls: Bool, +ms: U32, +head: Bool, m: Socket & Result<&1, &1, U32 & String, Unit>) -> Up:
   (s, r) = m

@@ -5,6 +5,38 @@ import bend-kit-json@0.7.3.2/json.bend as Json
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-time@0.3.0.6/pure.bend as Time
 import bend-kit-int@0.2.0.0/int.bend as Int
+import ./request-proof.bend as Request
+import ./head-proof.bend as Head
+import ./chunk-proof.bend as Chunk
+import ../bytes/append-proof.bend as Packed
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
+import bend-mathlib@0.8.0.0/nat.bend as MNat
+
+# Every octet body survives a round trip when its encoded head is representable:
+# the first blank line ends the head, the request line and fields are valid,
+# and the framing fields declare the input's exact byte count.
+law req_roundtrip:
+  for +method: String
+  for +target: String
+  for +host: String
+  for +headers: Request.Headers
+  for +body: String
+  for +limit: Nat
+  for bound: MNat.lt(Nat.add(Nat.add(String.length(Request.wire_head(method, target, host, headers, body)), String.length(body)), 3n), limit)
+  for fits: MNat.le(limit, Lemmas.pow2(32n))
+  for octets: {Packed.mask(body) == body : String}
+  for boundary: {Head.ends(Packed.mask(Request.wire_head(method, target, host, headers, body)), 0, False{}) == True{} : Bool}
+  for valid: Request.header_ok(Packed.mask(Request.wire_head(method, target, host, headers, body)), Bytes.count(body, 0))
+  {Request.body_of(Http.parse(Bytes.to_string(Http.encode_req(method, target, host, headers, Bytes.from_string(body))))) ==
+    Some{Bytes.from_string(body)} : Maybe<&1, Bytes.Bytes>}
+
+# A representable chunk size consumes exactly its data, even when data contains
+# CRLF, hex digits, or a last-chunk marker.
+law chunk_roundtrip:
+  for +body: String
+  for length: {U32.to_nat(Bytes.count(body, 0)) == String.length(body) : Nat}
+  for header: Chunk.header_ok(body)
+  {Http.chunk.decode(Http.chunk.encode(body)) == Some{body} : Maybe<&2, String>}
 
 # Header names are case-insensitive, including names in a directly constructed Hop.
 def credential_free(h: Map<&2, List<&2, String>>) -> Bool:
@@ -224,10 +256,6 @@ law frame_interim_eight:
 # Content-Length counts octets; caller CL/TE never reach the wire; field values cannot inject lines.
 law req_post_guarded:
   {Http.encode_req("POST", "/", "h:8080", Http.set(Http.set(Http.set(Http.empty(), "Content-Length", "99"), "Transfer-Encoding", "chunked"), "X-A", "1\r\nEvil: 1"), Bytes.from_string(SCon{Chr{195}, SCon{Chr{169}, SNil{}}})) == Bytes.from_string("POST / HTTP/1.1\r\nconnection: close\r\ncontent-length: 2\r\nhost: h:8080\r\nx-a: 1Evil: 1\r\n\r\n" ++ SCon{Chr{195}, SCon{Chr{169}, SNil{}}}) : Bytes.Bytes}
-
-# What the client sends, the server parses back to the same body.
-law req_roundtrip:
-  {Http.got_body(Http.parse(Bytes.to_string(Http.encode_req("PUT", "/k", "h", Http.empty(), Bytes.from_string("v=1"))))) == Bytes.from_string("v=1") : Bytes.Bytes}
 
 # RFC 9110 §15.4.2 note: user agents change POST to GET on 301 and 302; body headers go with the body.
 law redirect_301_post_to_get:

@@ -3,6 +3,11 @@ import ./pure.bend as Http
 import ./LAWS.bend as Laws
 import bend-kit-url@0.4.1.0/url.bend as Url
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import ./request-proof.bend as Request
+import ./chunk-proof.bend as Chunk
+
+def Laws.req_roundtrip(method, target, host, headers, body, limit, bound, fits, octets, boundary, valid):
+  Request.roundtrip(method, target, host, headers, body, limit, bound, fits, octets, boundary, valid)
 
 def Headers() -> Data:
   Map<&2, List<&2, String>>
@@ -301,9 +306,6 @@ def Laws.after_close_none():
 def Laws.after_204():
   {==}
 def Laws.req_post_guarded():
-  {==}
-
-def Laws.req_roundtrip():
   {==}
 
 def Laws.redirect_301_post_to_get():
@@ -650,3 +652,19 @@ def Laws.cookie_date():
 
 def Laws.cookie_expiry():
   {==}
+
+def Laws.chunk_roundtrip(body, length, header):
+  match body:
+    case SNil{}:
+      {==}
+    case SCon{h, t}:
+      +k = Bytes.count(body, 0)
+      +head = Http.chunk.head(k)
+      +tail = body ++ ("\r\n" ++ Http.chunk.end())
+      +lead = Http.dc.feed(head, Http.dc.start(), "")
+      %Equal.sym(Http.Dco, Http.dc.feed(head ++ tail, Http.dc.start(), ""), Laws.chunk_resume(lead, tail),
+          Laws.chunk_decoder_feed_split(head, tail, Http.dc.start(), "")) :
+        {Http.chunk.decode.hold(Http.chunk.hold(_)) == Some{body} : Maybe<&2, String>}
+      %Equal.sym(Http.Dco, lead, Http.Dco{Http.DcData{k}, "", ""}, header) :
+        {Http.chunk.decode.hold(Http.chunk.hold(Laws.chunk_resume(_, tail))) == Some{body} : Maybe<&2, String>}
+      Chunk.exact_last(body, k, length)
