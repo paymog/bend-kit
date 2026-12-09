@@ -81,7 +81,31 @@ def Fixed(e: Env) -> Data:
   +Sigma<N.lt(d, 32n), _ => +Sigma<N.lt(Nat.add(d, 7n), 32n), _ =>
   +Sigma<N.le(U32.to_nat(cap), L.pow2(d)), _ => N.lt(Nat.add(U32.to_nat(cap), 2n), limit)>>>>
 
-def GoodAt(+mode: Round, +text: String, +i: U32, +id: U32, +p: U32, c: Cache, e: Env, +want: Bool) -> Data:
+def Counted(+text: String, +i: U32, whole: Cursor.Cursor) -> Data:
+  {Nat.add(String.length(text), U32.to_nat(i)) == String.length(Cursor.suffix(whole)) : Nat}
+
+def AtMost(p: U32, whole: Cursor.Cursor) -> Data:
+  N.le(U32.to_nat(p), String.length(Cursor.suffix(whole)))
+
+def counted.bound(+text: String, +i: U32, +whole: Cursor.Cursor, count: Counted(text, i, whole)) -> AtMost(i, whole):
+  +n = U32.to_nat(i)
+  +len = String.length(text)
+  %count : N.le(n, _)
+  N.le_add_left(n, len)
+
+def choose.bound(moved: Bool, +i: U32, +p: U32, +whole: Cursor.Cursor, now: AtMost(i, whole), old: AtMost(p, whole)) ->
+    AtMost(Bool.pick(U32, moved, i, p), whole):
+  match moved:
+    case True{}:
+      now
+    case False{}:
+      old
+
+def SavedProof(+p: U32, e: Env, +want: Bool) -> Data:
+  Env{+whole, prog, fuel, wb, _, _, _, _, _} = e
+  +Sigma<{Cursor.resume(Cursor.at(U32.to_nat(p), whole, wb), prog, fuel, wb) == want : Bool}, _ => AtMost(p, whole)>
+
+def GoodAt(+mode: Round, +text: String, +i: U32, +id: U32, +p: U32, c: Cache, +e: Env, +want: Bool) -> Data:
   Cache{log, +a, tab, keys, +n} = c
   Env{+whole, +prog, +fuel, +wb, lead, asc, d, cap, limit} = e
   +kind = R.dk.kind(T.read(R.Sk, a, id))
@@ -90,8 +114,9 @@ def GoodAt(+mode: Round, +text: String, +i: U32, +id: U32, +p: U32, c: Cache, e:
   +Sigma<N.lt(Nat.add(String.length(text), U32.to_nat(i)), limit), _ =>
   +Sigma<{Cursor.at(U32.to_nat(i), whole, wb) == Cursor.At{text, kind} : Cursor.Cursor}, _ =>
   +Sigma<Skip.SafeLead(lead, asc, text, kind, prog, fuel, wb), _ =>
-  +Sigma<{Cursor.resume(Cursor.at(U32.to_nat(p), whole, wb), prog, fuel, wb) == want : Bool}, _ =>
-    {Trace.trace(text, T.read(R.Sk, a, id), prog, fuel, wb) == want : Bool}>>>>>>>
+  +Sigma<SavedProof(p, e, want), _ =>
+  +Sigma<{Trace.trace(text, T.read(R.Sk, a, id), prog, fuel, wb) == want : Bool}, _ =>
+    Counted(text, i, whole)>>>>>>>>
 
 def Good(+mode: Round, +s: String, +i: U32, +id: U32, +q: U32, +p: U32, c: Cache, e: Env, +want: Bool) -> Data:
   GoodAt(mode, input(mode, s, q), i, id, p, c, e, want)
@@ -106,15 +131,15 @@ def Verdict(r: R.Dr, +e: Env, +want: Bool) -> Data:
     case R.DNo{}:
       {False{} == want : Bool}
     case R.DHit{p}:
-      +Sigma<{True{} == want : Bool}, _ => {Saved(p, e) == want : Bool}>
+      +Sigma<{True{} == want : Bool}, _ => SavedProof(p, e, want)>
     case R.DFull{p}:
-      {Saved(p, e) == want : Bool}
+      SavedProof(p, e, want)
 
 def Goal(+f: Nat, +e: Env) -> Type:
   @+mode:Round -> @+s:String -> @+i:U32 -> @+id:U32 -> @+q:U32 -> @+p:U32 -> @+c:Cache -> @+want:Bool ->
     Good(mode, s, i, id, q, p, c, e, want) -> Verdict(run(f, mode, s, i, id, q, p, c, e), e, want)
 
-def hit(f: Nat, +p: U32, +e: Env, +want: Bool, yes: {True{} == want : Bool}, saved: {Saved(p, e) == want : Bool}) ->
+def hit(f: Nat, +p: U32, +e: Env, +want: Bool, yes: {True{} == want : Bool}, saved: SavedProof(p, e, want)) ->
     Verdict(ReadRound.hit.result(f, p), e, want):
   match f:
     case 0n:
@@ -122,7 +147,7 @@ def hit(f: Nat, +p: U32, +e: Env, +want: Bool, yes: {True{} == want : Bool}, sav
     case 1n+_:
       (yes, saved)
 
-def end(flag: Bool, +p: U32, +e: Env, +want: Bool, exact: {flag == want : Bool}, saved: {Saved(p, e) == want : Bool}) ->
+def end(flag: Bool, +p: U32, +e: Env, +want: Bool, exact: {flag == want : Bool}, saved: SavedProof(p, e, want)) ->
     Verdict(R.dr.end(flag, p), e, want):
   match flag:
     case False{}:
@@ -152,7 +177,8 @@ def skip.use(+f: Nat, +pass: R.Pass, +s: String, +i: U32, +id: U32, +p: U32, +lo
     +d: Nat, +cap: U32, +limit: Nat, +want: Bool, below: Goal(f, Env{whole, prog, fuel, wb, lead, asc, d, cap, limit}),
     state: State.Ready(log, a, tab, d, n, cap, keys, prog, fuel, wb), lower: N.le(3n, U32.to_nat(n)),
     evidence: SkipRound.Next(pass, s, i, id, p, a, whole, prog, fuel, wb, lead, asc, limit),
-    residual: {Trace.trace(s, R.dk.key(id, Nil{}), prog, fuel, wb) == want : Bool}) ->
+    residual: {Trace.trace(s, R.dk.key(id, Nil{}), prog, fuel, wb) == want : Bool},
+    +count: Counted(R.str.drop(U32.to_nat(R.Pass.n(pass)), s), (i + R.Pass.n(pass) : U32), whole), oldbound: AtMost(p, whole)) ->
     Verdict(SkipRound.follow(f, pass, s, i, id, p, T.reify(U32, tab), T.reify(R.Sk, a), keys, n, prog, fuel, wb,
       lead, asc, R.asc.or(asc), R.lead.sets(lead), R.dk.sk(lead, asc), cap), Env{whole, prog, fuel, wb, lead, asc, d, cap, limit}, want):
   (+small, (+key, (at, (fit, (safe, (saved, same)))))) = evidence
@@ -168,18 +194,19 @@ def skip.use(+f: Nat, +pass: R.Pass, +s: String, +i: U32, +id: U32, +p: U32, +lo
   c : Cache = Cache{log, a, tab, keys, n}
   +rev = Equal.sym(R.Sk, T.read(R.Sk, a, j), R.dk.key(j, Nil{}), key)
   kept = Equal.trans(Bool, Saved(p2, e), out, want, saved, answer)
+  bound = choose.bound(U32.is_ne(nn, 0), i2, p, whole, counted.bound(s2, i2, whole, count), oldbound)
   below(Read{}, s2, i2, j, R.Pass.prev(pass), p2, c, want,
     (state, (N.lt_of_lt_of_le(U32.to_nat(j), 3n, U32.to_nat(n), small, lower), (Unit{}, (fit,
       ((%rev : {Cursor.at(U32.to_nat(i2), whole, wb) == Cursor.At{s2, R.dk.kind(_)} : Cursor.Cursor}; at),
         ((%rev : Skip.SafeLead(lead, asc, s2, R.dk.kind(_), prog, fuel, wb); safe),
-          (kept, (%rev : {Trace.trace(s2, _, prog, fuel, wb) == want : Bool}; answer)))))))))
+          ((kept, bound), ((%rev : {Trace.trace(s2, _, prog, fuel, wb) == want : Bool}; answer), count)))))))))
 
 def skip.next(+f: Nat, +s: String, +i: U32, +id: U32, +q: U32, +p: U32, +c: Cache, +e: Env, +want: Bool, below: Goal(f, e),
     fixed: Fixed(e), good: Good(SkipIdle{}, s, i, id, q, p, c, e, want)) -> Verdict(run(1n+f, SkipIdle{}, s, i, id, q, p, c, e), e, want):
   Cache{+log, +a, +tab, +keys, +n} = c
   Env{+whole, +prog, +fuel, +wb, +lead, +asc, +d, +cap, +limit} = e
   (lim, _) = fixed
-  (+state, (_, (+small, (fit, (cur, (safe, (saved, +residual))))))) = good
+  (+state, (_, (+small, (+fit, (cur, (safe, ((saved, oldbound), (+residual, count)))))))) = good
   lower = cache.lower(log, a, tab, d, n, cap, keys, prog, fuel, wb, state)
   +rows = cache.rows(log, a, tab, d, n, cap, keys, prog, fuel, wb, state)
   +idle = R.dk.key(id, Nil{})
@@ -196,9 +223,15 @@ def skip.next(+f: Nat, +s: String, +i: U32, +id: U32, +q: U32, +p: U32, +c: Cach
     residual)
   old = Equal.trans(Bool, Saved(p, e), want, Trace.trace(s, idle, prog, fuel, wb), saved,
     Equal.sym(Bool, Trace.trace(s, idle, prog, fuel, wb), want, trace))
-  limle = limit.le(limit, lim)
-  evidence = SkipRound.refine(pass, s, i, id, q, p, a, whole, prog, fuel, wb, lead, asc, limit, limle, fit, rows, small, now, old, safe0,
-    Skip.scan.lead(lead, asc, s, q, id, prog, fuel, wb, safe0))
+  +limle = limit.le(limit, lim)
+  +scan = Skip.scan.lead(lead, asc, s, q, id, prog, fuel, wb, safe0)
+  evidence = SkipRound.refine(pass, s, i, id, q, p, a, whole, prog, fuel, wb, lead, asc, limit, limle, fit, rows, small, now, old, safe0, scan)
+  +s2 = R.str.drop(U32.to_nat(R.Pass.n(pass)), s)
+  +i2 = (i + R.Pass.n(pass) : U32)
+  +shifted = Nat.add(String.length(s2), U32.to_nat(i2))
+  +before = Nat.add(String.length(s), U32.to_nat(i))
+  nextCount = Equal.trans(Nat, shifted, before, String.length(Cursor.suffix(whole)),
+    Shift.residual.length(pass, s, q, id, prog, fuel, wb, i, limit, limle, fit, scan), count)
   +idx = Col.offset(id, R.str.head(s))
   -next = SkipRound.follow(f, pass, s, i, id, p, T.reify(U32, tab), T.reify(R.Sk, a), keys, n, prog, fuel, wb,
     lead, asc, R.asc.or(asc), R.lead.sets(lead), R.dk.sk(lead, asc), cap)
@@ -209,7 +242,8 @@ def skip.next(+f: Nat, +s: String, +i: U32, +id: U32, +q: U32, +p: U32, +c: Cach
     prog, fuel, wb, lead, asc, R.asc.or(asc), R.lead.sets(lead), R.dk.sk(lead, asc), cap)
   %Equal.sym(R.Dr, got, next, SkipRound.unfold(f, s, i, id, q, p, T.reify(U32, tab), T.read(U32, tab, idx), T.reify(R.Sk, a), keys, n, prog, fuel, wb,
     lead, asc, R.asc.or(asc), R.lead.sets(lead), R.dk.sk(lead, asc), cap)) : Verdict(_, e, want)
-  skip.use(f, pass, s, i, id, p, log, a, tab, keys, n, whole, prog, fuel, wb, lead, asc, d, cap, limit, want, below, state, lower, evidence, trace)
+  skip.use(f, pass, s, i, id, p, log, a, tab, keys, n, whole, prog, fuel, wb, lead, asc, d, cap, limit, want, below,
+    state, lower, evidence, trace, nextCount, oldbound)
 
 def pick.round(flag: Bool) -> Round:
   match flag:
@@ -263,6 +297,14 @@ def taken(+flag: Bool, +f: Nat, +s: String, +i: U32, +dst: U32, +x: U32, +p: U32
     (%Equal.sym(String, input(pick.round(flag), s, x), s, picked.input(flag, s, x)) :
       GoodAt(pick.round(flag), _, i, dst, p, c, e, want); proof))
 
+def counted.char(+s: String, +x: U32, +i: U32, +whole: Cursor.Cursor, +limit: Nat, le: N.le(limit, L.pow2(32n)),
+    fit: N.lt(1n+Nat.add(String.length(s), U32.to_nat(i)), limit), count: Counted(SCon{Chr{x}, s}, i, whole)) ->
+    Counted(s, (i + 1 : U32), whole):
+  +j = U32.to_nat(i)
+  Equal.trans(Nat, Nat.add(String.length(s), U32.to_nat((i + 1 : U32))), 1n+Nat.add(String.length(s), j),
+    String.length(Cursor.suffix(whole)),
+    Cursor.advance.length(s, i, N.lt_of_lt_of_le(1n+j, limit, L.pow2(32n), Cursor.advance.fit(i, s, limit, fit), le)), count)
+
 def advance.use(+f: Nat, +flag: Bool, +s: String, +x: U32, +i: U32, +p: U32, +dst: U32,
     +log: Cert.History, +a: T.Tree<R.Sk>, +tab: T.Tree<U32>, +keys: R.Trie<List<&2, R.Ix>>, +n: U32,
     +whole: Cursor.Cursor, +prog: R.Trie<R.Inst>, +fuel: Nat, +wb: Bool, +lead: Maybe<&2, List<&2, R.Inst>>, +asc: Maybe<&2, R.Asc>,
@@ -270,7 +312,8 @@ def advance.use(+f: Nat, +flag: Bool, +s: String, +x: U32, +i: U32, +p: U32, +ds
     state: State.Ready(log, a, tab, d, n, cap, keys, prog, fuel, wb), live: N.lt(U32.to_nat(dst), U32.to_nat(n)),
     idle: IdleWhen(pick.round(flag), dst),
     evidence: Advance.Next(s, x, i, p, dst, a, whole, prog, fuel, wb, lead, asc, limit),
-    +exact: {Trace.trace(s, T.read(R.Sk, a, dst), prog, fuel, wb) == want : Bool}) ->
+    +exact: {Trace.trace(s, T.read(R.Sk, a, dst), prog, fuel, wb) == want : Bool},
+    +count: Counted(s, (i + 1 : U32), whole), oldbound: AtMost(p, whole)) ->
     Verdict(raw.pick(flag, f, s, (i + 1 : U32), dst, x,
       Bool.pick(U32, U32.is_le(dst, 2), (i + 1 : U32), p), Cache{log, a, tab, keys, n}, Env{whole, prog, fuel, wb, lead, asc, d, cap, limit}),
       Env{whole, prog, fuel, wb, lead, asc, d, cap, limit}, want):
@@ -281,8 +324,9 @@ def advance.use(+f: Nat, +flag: Bool, +s: String, +x: U32, +i: U32, +p: U32, +ds
   +p2 = Bool.pick(U32, U32.is_le(dst, 2), i2, p)
   +trace = Trace.trace(s, T.read(R.Sk, a, dst), prog, fuel, wb)
   saved = Equal.trans(Bool, Saved(p2, env), trace, want, keep, exact)
+  bound = choose.bound(U32.is_le(dst, 2), i2, p, whole, counted.bound(s, i2, whole, count), oldbound)
   taken(flag, f, s, i2, dst, x, p2, new, env, want, below,
-    (state, (live, (idle, (fit, (at, (safe, (saved, exact))))))))
+    (state, (live, (idle, (fit, (at, (safe, ((saved, bound), (exact, count)))))))))
 
 def read.use(edge: Table.Edge, +f: Nat, +s: String, +x: U32, +i: U32, +id: U32, +q: U32, +p: U32,
     +log: Cert.History, +a: T.Tree<R.Sk>, +tab: T.Tree<U32>, +keys: R.Trie<List<&2, R.Ix>>, +n: U32,
@@ -299,7 +343,7 @@ def read.use(edge: Table.Edge, +f: Nat, +s: String, +x: U32, +i: U32, +id: U32, 
       %Equal.sym(R.Dr, got, run(f, LearnChar{}, s, i, id, x, p, c, env), edgeproof) : Verdict(_, env, want)
       below(LearnChar{}, s, i, id, x, p, c, want, good)
     case Table.Accept{}:
-      (_, (_, (_, (_, (_, (_, (saved, residual))))))) = good
+      (_, (_, (_, (_, (_, (_, (saved, (residual, _)))))))) = good
       (eq, yes) = edgeproof
       +env : Env = Env{whole, prog, fuel, wb, lead, asc, d, cap, limit}
       +trace = Trace.trace(SCon{Chr{x}, s}, T.read(R.Sk, a, id), prog, fuel, wb)
@@ -307,7 +351,7 @@ def read.use(edge: Table.Edge, +f: Nat, +s: String, +x: U32, +i: U32, +id: U32, 
       hit(f, p, env, want, Equal.trans(Bool, True{}, trace, want, Equal.sym(Bool, trace, True{}, yes), residual), saved)
     case Table.Step{+dst}:
       (lim, _) = fixed
-      (+state, (_, (_, (fit, (at, (safe, (saved, residual))))))) = good
+      (+state, (_, (_, (+fit, (at, (safe, ((saved, oldbound), (residual, count)))))))) = good
       (eq, (+same, (live, key))) = edgeproof
       +env : Env = Env{whole, prog, fuel, wb, lead, asc, d, cap, limit}
       +extra = Bool.not(R.lead.has(R.str.head(s), R.asc.or(asc), R.lead.sets(lead)))
@@ -318,13 +362,14 @@ def read.use(edge: Table.Edge, +f: Nat, +s: String, +x: U32, +i: U32, +id: U32, 
       +ans = Equal.trans(Bool, trace, old, want, Equal.sym(Bool, old, trace, same), residual)
       +keep = Equal.trans(Bool, Saved(p, env), want, trace, saved, Equal.sym(Bool, trace, want, ans))
       rows = cache.rows(log, a, tab, d, n, cap, keys, prog, fuel, wb, state)
+      +le = limit.le(limit, lim)
       next = Advance.advance(s, x, i, p, dst, a, whole, R.dk.kind(T.read(R.Sk, a, id)), Cert.step(a, id, x, prog, fuel), prog, fuel,
-        wb, lead, asc, limit, limit.le(limit, lim), fit, rows, at, safe, key, keep)
+        wb, lead, asc, limit, le, fit, rows, at, safe, key, keep)
       -follow = ReadRound.follow(f, True{}, False{}, dst, x, s, T.reify(U32, tab), T.reify(R.Sk, a), keys, n, i, id, p, prog, fuel, wb,
         lead, asc, R.asc.or(asc), R.lead.sets(lead), R.dk.sk(lead, asc), cap)
       %Equal.sym(R.Dr, got, follow, eq) : Verdict(_, env, want)
       advance.use(f, flag, s, x, i, p, dst, log, a, tab, keys, n, whole, prog, fuel, wb, lead, asc, d, cap, limit, want, below, state, live,
-        idle.when(flag, dst, gate, extra, {==}), next, ans)
+        idle.when(flag, dst, gate, extra, {==}), next, ans, counted.char(s, x, i, whole, limit, le, fit, count), oldbound)
 
 def read.decoded(+f: Nat, +s: String, +x: U32, +i: U32, +id: U32, +q: U32, +p: U32,
     +log: Cert.History, +a: T.Tree<R.Sk>, +tab: T.Tree<U32>, +keys: R.Trie<List<&2, R.Ix>>, +n: U32,
@@ -390,7 +435,7 @@ def read.next(+f: Nat, +s: String, +i: U32, +id: U32, +q: U32, +p: U32, +c: Cach
     case SNil{}:
       Cache{log, +a, +tab, +keys, +n} = c
       Env{whole, +prog, +fuel, +wb, +lead, +asc, d, +cap, limit} = e
-      (_, (_, (_, (_, (_, (_, (saved, residual))))))) = good
+      (_, (_, (_, (_, (_, (_, (saved, (residual, _)))))))) = good
       +idx = Col.offset(id, 0)
       +flag = Trace.trace(SNil{}, T.read(R.Sk, a, id), prog, fuel, wb)
       %T.tree_get(U32, tab, idx) :
@@ -481,7 +526,7 @@ def learn.miss(ok: Bool, +f: Nat, +s: String, +x: U32, +i: U32, +id: U32, +p: U3
       Cache{+log, +b, +tab, +keys, +n} = after
       Env{+whole, +prog, +fuel, +wb, +lead, +asc, +d, +cap, +limit} = env
       (lim, _) = fixed
-      (_, (_, (_, (fit, (at, (safe, (saved, residual))))))) = good
+      (_, (_, (_, (+fit, (at, (safe, ((saved, oldbound), (residual, count)))))))) = good
       (+bound, +key) = raw
       +oldkey = T.read(R.Sk, a, id)
       +old = Trace.trace(SCon{Chr{x}, s}, oldkey, prog, fuel, wb)
@@ -490,12 +535,14 @@ def learn.miss(ok: Bool, +f: Nat, +s: String, +x: U32, +i: U32, +id: U32, +p: U3
       +ans = Equal.trans(Bool, trace, old, want, Equal.sym(Bool, old, trace, same), residual)
       keep = Equal.trans(Bool, Saved(p, env), want, trace, saved, Equal.sym(Bool, trace, want, ans))
       rows = cache.rows(log, b, tab, d, n, cap, keys, prog, fuel, wb, new)
+      +le = limit.le(limit, lim)
       next = Advance.advance(s, x, i, p, dst, b, whole, R.dk.kind(oldkey), Cert.step(a, id, x, prog, fuel), prog, fuel, wb,
-        lead, asc, limit, limit.le(limit, lim), fit, rows, at, safe, key, keep)
+        lead, asc, limit, le, fit, rows, at, safe, key, keep)
       +gate = R.dk.sk(lead, asc)
       +skip = U32.is_le(dst, 2) && gate
       advance.use(f, skip, s, x, i, p, dst, log, b, tab, keys, n, whole, prog, fuel, wb, lead, asc, d, cap, limit, want, below, new,
-        CacheProof.slot.old(dst, n, bound), learned.idle(skip, dst, gate, {==}), next, ans)
+        CacheProof.slot.old(dst, n, bound), learned.idle(skip, dst, gate, {==}), next, ans,
+        counted.char(s, x, i, whole, limit, le, fit, count), oldbound)
 
 def learn.branch(flag: Bool, +ok: Bool, +f: Nat, +s: String, +x: U32, +i: U32, +id: U32, +p: U32, +dst: U32,
     +before: Cache, +after: Cache, +env: Env, +want: Bool, below: Goal(f, env), fixed: Fixed(env),
@@ -509,7 +556,7 @@ def learn.branch(flag: Bool, +ok: Bool, +f: Nat, +s: String, +x: U32, +i: U32, +
     case True{}:
       Cache{_, +a, _, _, _} = before
       Env{_, +prog, +fuel, +wb, _, _, _, _, _} = env
-      (_, (_, (_, (_, (_, (_, (saved, residual))))))) = good
+      (_, (_, (_, (_, (_, (_, (saved, (residual, _)))))))) = good
       +oldkey = T.read(R.Sk, a, id)
       +trace = Trace.trace(SCon{Chr{x}, s}, oldkey, prog, fuel, wb)
       proved = Trace.hit(s, x, oldkey, prog, fuel, wb, yes)

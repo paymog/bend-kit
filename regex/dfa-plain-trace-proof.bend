@@ -10,6 +10,8 @@ import ./dfa-cursor-proof.bend as Cursor
 import ./dfa-skip-proof.bend as Skip
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
+import ./dfa-skip-cursor-proof.bend as Shift
+import ./dfa-step-proof.bend as Step
 
 def both.left(a: Bool, +b: Bool, h: {Bool.and(a, b) == True{} : Bool}) -> {a == True{} : Bool}:
   match a:
@@ -100,6 +102,13 @@ def choose(ok: Bool, +s: String, +id: U32, +pcs: List<&2, U32>, +prog: R.Trie<R.
     case True{}:
       trace(s, pcs, id, id, prog, fuel, certify({==}), {==})
 
+def CompiledTags(r: Maybe<&2, R.Regex>) -> Type:
+  match r:
+    case None{}:
+      Unit
+    case Some{re}:
+      PlainTags(re)
+
 def Agreement(r: Maybe<&2, R.Regex>, +s: String, +id: U32, +pcs: List<&2, U32>) -> Data:
   match r:
     case None{}:
@@ -107,12 +116,14 @@ def Agreement(r: Maybe<&2, R.Regex>, +s: String, +id: U32, +pcs: List<&2, U32>) 
     case Some{R.Regex{+prog, +fuel, _, _, _, _, _, ok, _, _, _, _, _}}:
       {Trace.trace(s, R.dk.key(id, pcs), prog, fuel, Bool.not(ok)) == Search.trace(s, R.dk.key(id, pcs), prog, fuel) : Bool}
 
-def use(r: R.Regex, +s: String, +id: U32, +pcs: List<&2, U32>, certify: PlainTags(r)) -> Agreement(Some{r}, s, id, pcs):
+def use(r: Maybe<&2, R.Regex>, +s: String, +id: U32, +pcs: List<&2, U32>, certify: CompiledTags(r)) -> Agreement(r, s, id, pcs):
   match r:
-    case R.Regex{prog, fuel, _, _, _, _, _, ok, _, _, _, _, _}:
+    case None{}:
+      Unit{}
+    case Some{R.Regex{prog, fuel, _, _, _, _, _, ok, _, _, _, _, _}}:
       choose(ok, s, id, pcs, prog, fuel, certify)
 
-def compile.fin(ps: R.Ps, +s: String, +id: U32, +pcs: List<&2, U32>) -> Agreement(R.compile.fin(ps), s, id, pcs):
+def compile.tags.fin(ps: R.Ps) -> CompiledTags(R.compile.fin(ps)):
   match ps:
     case R.PsFail{}:
       Unit{}
@@ -120,21 +131,23 @@ def compile.fin(ps: R.Ps, +s: String, +id: U32, +pcs: List<&2, U32>) -> Agreemen
       match stack:
         case Nil{}:
           +ast = R.alt.go(alts, R.seq(cur))
-          use(R.build(ast, n), s, id, pcs, proof => build(ast, n, proof))
+          proof => build(ast, n, proof)
         case Con{_, _}:
           Unit{}
 
-def compile.parse(ts: Maybe<&2, List<&2, R.Tok>>, +s: String, +id: U32, +pcs: List<&2, U32>) ->
-    Agreement(R.compile.parse(ts), s, id, pcs):
+def compile.tags.parse(ts: Maybe<&2, List<&2, R.Tok>>) -> CompiledTags(R.compile.parse(ts)):
   match ts:
     case None{}:
       Unit{}
     case Some{toks}:
-      compile.fin(R.parse(toks, R.Ps{1, False{}, Nil{}, Nil{}, Nil{}}), s, id, pcs)
+      compile.tags.fin(R.parse(toks, R.Ps{1, False{}, Nil{}, Nil{}, Nil{}}))
+
+def compile.tags(pat: String) -> CompiledTags(R.compile(pat)):
+  compile.tags.parse(R.lex.tokens(pat))
 
 # The word-boundary flag chosen by the compiler never changes the trace answer.
-def compile(pat: String, +s: String, +id: U32, +pcs: List<&2, U32>) -> Agreement(R.compile(pat), s, id, pcs):
-  compile.parse(R.lex.tokens(pat), s, id, pcs)
+def compile(+pat: String, +s: String, +id: U32, +pcs: List<&2, U32>) -> Agreement(R.compile(pat), s, id, pcs):
+  use(R.compile(pat), s, id, pcs, compile.tags(pat))
 
 def rest(s: String) -> U32:
   U32.sub(U32.from_nat(String.length(s)), 0)
@@ -173,6 +186,7 @@ def initial.use(r: Maybe<&2, R.Regex>, +s: String, +limit: Nat, lim: {limit == L
       %same : Loop.Verdict(d, env, _)
       Start.initial(steps(s), s, 0, 0, len, Cursor.At{s, 0}, prog, fuel, wb, lead, asc, limit, lim, {==},
         (%Equal.sym(Nat, Nat.add(String.length(s), 0n), String.length(s), N.add_zero(String.length(s))) : N.lt(_, limit); fit), {==},
+        N.add_zero(String.length(s)),
         (%Equal.sym(Bool, wb, mode, eq) : Skip.SafeLead(lead, asc, s, 0, prog, fuel, _); safety))
 
 # The DFA round used by exec.at at offset zero agrees with the canonical trace,
@@ -209,3 +223,108 @@ def pike.use(r: Maybe<&2, R.Regex>, +s: String, +init: List<&2, Maybe<&2, U32>>,
 def pike(+pat: String, +s: String, +init: List<&2, Maybe<&2, U32>>, +limit: Nat, +lim: {limit == L.pow2(32n) : Nat},
     +fit: N.lt(String.length(s), limit)) -> InitialPike(R.compile(pat), s, init, limit):
   pike.use(R.compile(pat), s, init, limit, (%lim : N.lt(String.length(s), _); fit), initial(pat, s, limit, lim, fit))
+
+def replay.context(ok: Bool, +prev: Maybe<&2, Char>, +s: String, +prog: R.Trie<R.Inst>, +fuel: Nat,
+    certify: {ok == True{} : Bool} -> Search.TagsWith(2n, prog)) ->
+    {Trace.trace(s, R.dk.key(Cursor.prev.kind(Bool.not(ok), prev), Nil{}), prog, fuel, Bool.not(ok)) ==
+      Search.trace(s, R.dk.key(Step.kind(prev), Nil{}), prog, fuel) : Bool}:
+  match ok:
+    case False{}:
+      match prev:
+        case None{}:
+          Trace.with.boundaries(s, R.dk.key(0, Nil{}), prog, fuel)
+        case Some{Chr{+x}}:
+          Trace.with.boundaries(s, R.dk.key(R.dk.of(True{}, x), Nil{}), prog, fuel)
+    case True{}:
+      match prev:
+        case None{}:
+          trace(s, Nil{}, 0, 0, prog, fuel, certify({==}), {==})
+        case Some{Chr{+x}}:
+          trace(s, Nil{}, 1, R.dk.of(True{}, x), prog, fuel, certify({==}), prior(R.is_word(x)))
+
+def replay.length(+s: String, +p: U32, +fit: N.lt(String.length(s), L.pow2(32n)), +bound: N.le(U32.to_nat(p), String.length(s))) ->
+    {U32.to_nat((U32.from_nat(String.length(s)) - p : U32)) == String.length(R.str.drop(U32.to_nat(p), s)) : Nat}:
+  +total = U32.from_nat(String.length(s))
+  +n = U32.to_nat(p)
+  +len = String.length(s)
+  +tail = String.length(R.str.drop(n, s))
+  +exact = Equal.sym(Nat, U32.to_nat(total), len, L.u32_to_from_nat(len, fit))
+  sub = L.u32_sub_nat(total, p, (%exact : N.le(n, _); bound))
+  %Equal.sym(Nat, U32.to_nat((total - p : U32)), Nat.sub(U32.to_nat(total), n), sub) : {_ == tail : Nat}
+  %exact : {Nat.sub(_, n) == tail : Nat}
+  %Shift.drop.length(n, s, bound) : {Nat.sub(_, n) == tail : Nat}
+  N.add_sub_cancel(tail, n)
+
+def replay.trace(+s: String, +p: U32, +ok: Bool, +prog: R.Trie<R.Inst>, +fuel: Nat, +init: List<&2, Maybe<&2, U32>>,
+    +fit: N.lt(String.length(s), L.pow2(32n)), +bound: N.le(U32.to_nat(p), String.length(s)),
+    certify: {ok == True{} : Bool} -> Search.TagsWith(2n, prog)) ->
+    {Cursor.resume(Cursor.at(U32.to_nat(p), Cursor.At{s, 0}, Bool.not(ok)), prog, fuel, Bool.not(ok)) ==
+      Search.accepted(R.exec.pike(s, p, U32.from_nat(String.length(s)), prog, fuel, init, None{}, None{}, None{}, True{})) : Bool}:
+  +wb = Bool.not(ok)
+  +c = Cursor.at(U32.to_nat(p), Cursor.At{s, 0}, wb)
+  +r = R.str.drop(U32.to_nat(p), s)
+  +prev = R.str.prev.if(U32.is_eq(p, 0), p, s)
+  +total = U32.from_nat(String.length(s))
+  +run = R.run.close(R.Sc{Nil{}, None{}, False{}}, prog, fuel, init, None{}, p, prev, String.get(r, 0n))
+  +target = Search.accepted(R.exec.pike(s, p, total, prog, fuel, init, None{}, None{}, None{}, True{}))
+  %Cursor.split(c, prog, fuel, wb) : {_ == target : Bool}
+  %Equal.sym(String, Cursor.suffix(c), r, Cursor.drop(U32.to_nat(p), s, 0, wb)) :
+    {Trace.trace(_, R.dk.key(Cursor.kind(c), Nil{}), prog, fuel, wb) == target : Bool}
+  %Equal.sym(U32, Cursor.kind(c), Cursor.prev.kind(wb, prev), Cursor.previous.word(s, p, wb, bound)) :
+    {Trace.trace(r, R.dk.key(_, Nil{}), prog, fuel, wb) == target : Bool}
+  +raw = Trace.trace(r, R.dk.key(Cursor.prev.kind(wb, prev), Nil{}), prog, fuel, wb)
+  +left = Search.trace(r, R.dk.key(Step.kind(prev), Nil{}), prog, fuel)
+  %Equal.sym(Bool, raw, left, replay.context(ok, prev, r, prog, fuel, certify)) : {_ == target : Bool}
+  %Equal.sym(Nat, U32.to_nat((total - p : U32)), String.length(r), replay.length(s, p, fit, bound)) :
+    {left == Search.accepted(R.run(Nat.add(_, 1n), r, prog, fuel, init, None{}, None{}, None{}, True{}, p, run)) : Bool}
+  +len = String.length(r)
+  %Equal.sym(Nat, Nat.add(len, 1n), 1n+Nat.add(len, 0n), N.add_succ(len, 0n)) :
+    {left == Search.accepted(R.run(_, r, prog, fuel, init, None{}, None{}, None{}, True{}, p, run)) : Bool}
+  %Equal.sym(Nat, Nat.add(len, 0n), len, N.add_zero(len)) :
+    {left == Search.accepted(R.run(1n+_, r, prog, fuel, init, None{}, None{}, None{}, True{}, p, run)) : Bool}
+  Search.trace.agrees(r, prog, fuel, init, p, prev, Nil{})
+
+def replay.dispatch(d: R.Dr, +s: String, +ok: Bool, +prog: R.Trie<R.Inst>, +fuel: Nat, +init: List<&2, Maybe<&2, U32>>,
+    +lead: Maybe<&2, List<&2, R.Inst>>, +asc: Maybe<&2, R.Asc>, +limit: Nat, +want: Bool,
+    fit: N.lt(String.length(s), L.pow2(32n)), certify: {ok == True{} : Bool} -> Search.TagsWith(2n, prog),
+    verdict: Loop.Verdict(d, Loop.Env{Cursor.At{s, 0}, prog, fuel, Bool.not(ok), lead, asc, R.dk.depth(rest(s)), R.dk.cap(rest(s)), limit}, want)) ->
+    {Search.accepted(R.exec.dr(d, True{}, s, U32.from_nat(String.length(s)), prog, fuel, init, None{}, None{}, None{})) == want : Bool}:
+  match d:
+    case R.DNo{}:
+      verdict
+    case R.DHit{_}:
+      (hit, _) = verdict
+      hit
+    case R.DFull{+p}:
+      (saved, bound) = verdict
+      +total = U32.from_nat(String.length(s))
+      +actual = Search.accepted(R.exec.pike(s, p, total, prog, fuel, init, None{}, None{}, None{}, True{}))
+      +expected = Cursor.resume(Cursor.at(U32.to_nat(p), Cursor.At{s, 0}, Bool.not(ok)), prog, fuel, Bool.not(ok))
+      Equal.trans(Bool, actual, expected, want, Equal.sym(Bool, expected, actual, replay.trace(s, p, ok, prog, fuel, init, fit, bound, certify)), saved)
+
+def Replayed(r: Maybe<&2, R.Regex>, +s: String, +init: List<&2, Maybe<&2, U32>>) -> Data:
+  match r:
+    case None{}:
+      Unit
+    case Some{R.Regex{+prog, +fuel, _, _, +lead, _, +asc, ok, _, _, _, _, _}}:
+      +d = Start.cached(steps(s), s, 0, 0, rest(s), prog, fuel, Bool.not(ok), lead, asc)
+      +total = U32.from_nat(String.length(s))
+      {Search.accepted(R.exec.dr(d, True{}, s, total, prog, fuel, init, None{}, None{}, None{})) ==
+        Search.accepted(R.exec.pike(s, 0, total, prog, fuel, init, None{}, None{}, None{}, True{})) : Bool}
+
+def replay.use(r: Maybe<&2, R.Regex>, +s: String, +init: List<&2, Maybe<&2, U32>>, +limit: Nat,
+    fit: N.lt(String.length(s), L.pow2(32n)), certify: CompiledTags(r), verdict: InitialPike(r, s, init, limit)) ->
+    Replayed(r, s, init):
+  match r:
+    case None{}:
+      Unit{}
+    case Some{R.Regex{+prog, +fuel, _, _, +lead, _, +asc, +ok, _, _, _, _, _}}:
+      +d = Start.cached(steps(s), s, 0, 0, rest(s), prog, fuel, Bool.not(ok), lead, asc)
+      +want = Search.accepted(R.exec.pike(s, 0, U32.from_nat(String.length(s)), prog, fuel, init, None{}, None{}, None{}, True{}))
+      replay.dispatch(d, s, ok, prog, fuel, init, lead, asc, limit, want, fit, certify, verdict)
+
+# Full-cache fallback at the saved index returns the same unskipped Pike answer
+# as starting at zero, using the actual suffix, previous scalar and fuel.
+def replay(+pat: String, +s: String, +init: List<&2, Maybe<&2, U32>>, +limit: Nat, +lim: {limit == L.pow2(32n) : Nat},
+    +fit: N.lt(String.length(s), limit)) -> Replayed(R.compile(pat), s, init):
+  replay.use(R.compile(pat), s, init, limit, (%lim : N.lt(String.length(s), _); fit), compile.tags(pat), pike(pat, s, init, limit, lim, fit))
