@@ -3,9 +3,9 @@
 An HTTP/1.1 and HTTP/2 client, and an HTTP/1.1 server. Bodies are packed `Bytes`.
 
 ```bend
-import bend-kit-http@0.45.1.4/http.bend as Http
-import bend-kit-http@0.45.1.4/pure.bend as Pure
-import bend-kit-http@0.45.1.4/completion.bend as Completion
+import bend-kit-http@0.45.1.6/http.bend as Http
+import bend-kit-http@0.45.1.6/pure.bend as Pure
+import bend-kit-http@0.45.1.6/completion.bend as Completion
 ```
 
 `Pure.Body` uses `bend-kit-bytes@0.3.3.3`. JSON values for `post.json` use `bend-kit-json@0.7.3.2`. DNS lookup uses `bend-kit-dns@0.8.1.0`. TLS uses `bend-kit-wire@0.4.9.0`.
@@ -20,8 +20,8 @@ HTTPS needs OpenSSL 3. On macOS, `brew install openssl@3`. Set `BEND_LIBSSL` if 
 
 ```bend
 import Base
-import bend-kit-http@0.45.1.4/http.bend as Http
-import bend-kit-http@0.45.1.4/pure.bend as Pure
+import bend-kit-http@0.45.1.6/http.bend as Http
+import bend-kit-http@0.45.1.6/pure.bend as Pure
 
 def show(got: Result<&1, &1, Pure.Err, Pure.Res>) -> IO(Unit):
   match got:
@@ -95,9 +95,9 @@ A convenience handler returns `IO(Reply)`. `Reply` is the `Res` plus a completio
 
 ```bend
 import Base
-import bend-kit-http@0.45.1.4/http.bend as Http
-import bend-kit-http@0.45.1.4/pure.bend as Pure
-import bend-kit-http@0.45.1.4/completion.bend as Completion
+import bend-kit-http@0.45.1.6/http.bend as Http
+import bend-kit-http@0.45.1.6/pure.bend as Pure
+import bend-kit-http@0.45.1.6/completion.bend as Completion
 
 def hello(req: Pure.Req) -> IO(Http.Reply):
   Pure.Req{method, path, headers, body} = req
@@ -140,6 +140,8 @@ Deadlines do not cancel a handler. Affine erasure does not close an application 
 `python3 -B http/drain_check.py`, `http/outcome_check.py`, `http/admission_check.py`, and `http/startup_check.py` are the socket checks for this contract. The laws do not cover the effects.
 
 ## Acceptance checks
+
+For total wire length plus three below $2^{32}$, joining all reads does not change the `res.frame` result or the `serve.frame.with` body and full unread remainder. `serve.frame` calls `serve.frame.with` with the default caps, which are included in the quantified law. The checker cannot state that particular instance separately without expanding the large `Nat` cap ([bendlang/bend#1071](https://github.com/bendlang/bend/issues/1071)).
 
 Run `scripts/check.sh http` for types, proofs, and local socket checks.
 `bend http/PROOF.bend --check-only` must report `ALL PROOFS CHECK`. This entry imports no foreign or unsafe code. The runtime check still reports its foreign effects.

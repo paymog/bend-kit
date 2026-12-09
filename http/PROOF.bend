@@ -26,6 +26,8 @@ import ./fixed-server-proof.bend as FixedServer
 import ./serve-head-cap-proof.bend as ServeHeadCap
 import ../bytes/search-hit-proof.bend as SearchHit
 import ./serve-driver-proof.bend as ServeDriver
+import ./response-driver-proof.bend as ResponseDriver
+import ./response-body-driver-proof.bend as ResponseBodyDriver
 import ../bits/field-proof.bend as Field
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
@@ -33,6 +35,10 @@ import bend-mathlib@0.8.0.0/nat.bend as MNat
 def head_room(+k: Nat, h: MNat.lt(2n, k)) -> MNat.lt(String.length(Http.head.blank()), Lemmas.pow2(k)):
   Field.pow2_lt(2n, k, h)
 
+
+def Laws.res_frame_split(xs, closed, head, bound):
+  ResponseDriver.collapse(xs, closed, head, Lemmas.pow2(32n), bound,
+    MNat.le_refl(Lemmas.pow2(32n)), head_room(32n, {==}), ResponseBodyDriver.cap_room())
 
 def Laws.serve_frame_with_split(xs, max, cap, bound):
   ServeDriver.collapse(xs, max, cap, Lemmas.pow2(32n), bound,
@@ -403,124 +409,13 @@ def Laws.accept_enc_default():
 def Laws.accept_enc_caller():
   {==}
 
-def Laws.serve_head_split():
-  {==}
-
-def Laws.serve_cl_pieces():
-  {==}
-
 def Laws.serve_chunk_run():
   {==}
 
 def Laws.serve_cl_short():
   {==}
 
-def Laws.loop_head_more_whole():
-  {==}
-
-def Laws.loop_head_cut_bad_whole():
-  {==}
-
-def Laws.loop_head_cut_bad_bytes():
-  {==}
-
-def Laws.loop_cl_more_whole():
-  {==}
-
-def Laws.loop_cl_more_bytes():
-  {==}
-
-def Laws.loop_cl_cut_bad_whole():
-  {==}
-
-def Laws.loop_cl_done_whole():
-  {==}
-
-def Laws.loop_cl_done_bytes():
-  {==}
-
-def Laws.loop_open_more_whole():
-  {==}
-
-def Laws.loop_open_close_whole():
-  {==}
-
-def Laws.loop_open_close_bytes():
-  {==}
-
-def Laws.loop_chunked_more_whole():
-  {==}
-
-def Laws.loop_chunked_more_bytes():
-  {==}
-
-def Laws.loop_chunked_done_whole():
-  {==}
-
-def Laws.loop_chunked_done_bytes():
-  {==}
-
-def Laws.loop_head_request_whole():
-  {==}
-
-def Laws.loop_head_request_bytes():
-  {==}
-
-def Laws.loop_304_whole():
-  {==}
-
-def Laws.loop_bad_status_whole():
-  {==}
-
-def Laws.loop_chunk_bad_size_whole():
-  {==}
-
-def Laws.loop_chunk_bad_data_whole():
-  {==}
-
-def Laws.loop_chunk_bad_data_bytes():
-  {==}
-
-def Laws.loop_chunk_cut_whole():
-  {==}
-
-def Laws.loop_chunk_cut_bytes():
-  {==}
-
-def Laws.loop_cl_and_te_whole():
-  {==}
-
-def Laws.loop_bad_length_whole():
-  {==}
-
-def Laws.loop_te_gzip_close_whole():
-  {==}
-
-def Laws.loop_te_gzip_close_bytes():
-  {==}
-
-def Laws.loop_100_then_ok_whole():
-  {==}
-
-def Laws.loop_100_then_ok_bytes():
-  {==}
-
-def Laws.loop_100_cut_whole():
-  {==}
-
-def Laws.loop_101_final_whole():
-  {==}
-
-def Laws.loop_interim_cap_whole():
-  {==}
-
-def Laws.loop_interim_eight_whole():
-  {==}
-
 def Laws.loop_cookies_whole():
-  {==}
-
-def Laws.loop_cookies_bytes():
   {==}
 
 def Laws.loop_close_rest():

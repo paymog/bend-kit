@@ -3,10 +3,14 @@ import ./pure.bend as Http
 import ./driver-cut-proof.bend as Cut
 import ./head-read-proof.bend as Read
 import ./packed-input-proof.bend as Input
+import ./head-driver-proof.bend as Driver
+import ../bytes/search-proof.bend as Search
 import ../bytes/bytes.bend as Local
 import ../bytes/append-proof.bend as Packed
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
+import ../bits/field-proof.bend as Field
+import bend-mathlib@0.8.0.0/bool.bend as MBool
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 
 def fresh(+head: Bool, +k: U32, +s: String) -> Http.Hs:
@@ -73,3 +77,50 @@ def final(f: Nat, +head: Bool, -res: Http.Res, +rb: Http.Rb, -rest: Bytes.Bytes)
       {==}
     case 1n+t:
       final(t, head, res, rb, rest)
+
+def resume(+s: String, +t: String, +head: Bool, +k: U32, +limit: Nat,
+    +size: Input.TextBound(s ++ t, limit), +fits: MNat.le(limit, Lemmas.pow2(32n)),
+    +room: MNat.lt(String.length(Http.head.blank()), limit),
+    miss: {Search.seek(Packed.mask(s), Http.head.blank(), 0n) == None{} : Maybe<&2, Nat>}) ->
+    {Http.rv.step(False{}, head, Http.RvHead{Input.pack(s), k}, Bytes.from_string(t)) ==
+      Http.rv.head(Http.hs.scan(10n, head, fresh(head, k, s ++ t))) : Http.Rt}:
+  +sa = Input.prefix_bound(s, t, limit, size)
+  +sb = Input.suffix_bound(s, t, limit, size)
+  %Equal.sym(Bytes.Bytes, Bytes.from_string(t), Input.pack(t), Input.from_pack(t)) :
+    {Http.rv.step(False{}, head, Http.RvHead{Input.pack(s), k}, _) == Http.rv.head(Http.hs.scan(10n, head, fresh(head, k, s ++ t))) : Http.Rt}
+  %Read.append_pack(s, t, limit, size, fits) :
+    {Http.rv.step(False{}, head, Http.RvHead{Input.pack(s), k}, Input.pack(t)) == Http.rv.head(Http.hs.scan(10n, head, Http.HsSeek{_, 0, k})) : Http.Rt}
+  Driver.response_resume(Local.count(s, 0), Packed.from_string(s), Local.count(t, 0), Packed.from_string(t), head, k, limit,
+    Input.from_canonical(s, limit, sa, fits), Input.from_canonical(t, limit, sb, fits),
+    Input.sum_words(s, t, limit, size, fits), fits, room,
+    (%Equal.sym(String, Bytes.to_string(Input.pack(s)), Packed.mask(s), Input.from_octets(s, limit, sa, fits)) :
+      {Search.seek(_, Http.head.blank(), 0n) == None{} : Maybe<&2, Nat>}; miss))
+
+# The scan can take at most nine more steps minus the interim heads already passed.
+def Room(+f: Nat, +k: U32) -> Data:
+  MNat.le(9n, Nat.add(f, U32.to_nat(k)))
+
+def InterimCount(+k: U32) -> Data:
+  MNat.le(U32.to_nat(k), 8n)
+
+def reset_room(+k: U32) -> Room(10n, k):
+  MNat.le_trans(9n, 10n, Nat.add(10n, U32.to_nat(k)), {==}, MNat.le_add_right(10n, U32.to_nat(k)))
+
+def no_zero(+k: U32, count: InterimCount(k), room: Room(0n, k)) -> Empty:
+  MBool.false_ne_true()(MNat.le_trans(9n, U32.to_nat(k), 8n, room, count))
+
+def inc_word(+k: U32, h: MNat.lt(U32.to_nat(k), 8n)) ->
+    {U32.to_nat(U32.add(k, 1)) == 1n+U32.to_nat(k) : Nat}:
+  Packed.add_one_nat(k, MNat.lt_of_le_of_lt(1n+U32.to_nat(k), 8n, Lemmas.pow2(32n),
+    MNat.succ_le_of_lt(U32.to_nat(k), 8n, h), Field.pow2_lt(3n, 32n, {==})))
+
+def advance(+f: Nat, +k: U32, can_skip: {U32.is_lt(k, 8) == True{} : Bool}, room: Room(1n+f, k)) ->
+    InterimCount(U32.add(k, 1)) & Room(f, U32.add(k, 1)):
+  +kn = U32.to_nat(k)
+  +ok : MNat.lt(kn, 8n) = (%Lemmas.u32_is_lt_nat(k, 8) : {_ == True{} : Bool}; can_skip)
+  +inc = inc_word(k, ok)
+  (%Equal.sym(Nat, U32.to_nat(U32.add(k, 1)), 1n+kn, inc) : MNat.le(_, 8n)
+    MNat.succ_le_of_lt(kn, 8n, ok),
+   (%Equal.sym(Nat, U32.to_nat(U32.add(k, 1)), 1n+kn, inc) : MNat.le(9n, Nat.add(f, _))
+    %MNat.add_succ_sym(f, kn) : MNat.le(9n, _)
+    room))

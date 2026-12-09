@@ -1312,8 +1312,11 @@ def hs.more(+head: Bool, +k: U32, buf: Bytes.Bytes, piece: Bytes.Bytes) -> Hs:
   hs.scan(10n, head, HsSeek{Bytes.append(Bytes.Bytes{ol, ob}, piece), head.resume(ol), k})
 
 # Untrusted servers must not grow the buffer without bound.
+def fetch.max.bytes() -> U32:
+  16777216
+
 def fetch.max() -> Nat:
-  U32.to_nat(16777216)
+  U32.to_nat(fetch.max.bytes())
 
 # A response read in pieces. Head: the head is not whole yet. Body: it is, and parts is the body so far.
 # Len: a Content-Length body in one buffer of that size, with left bytes still to come.
@@ -1379,7 +1382,7 @@ def rv.fed(res: Res, bf: Bf) -> Rt:
 def rb.buf(rb: Rb) -> Maybe<&2, U32>:
   match rb:
     case RbLen{+left}:
-      Bool.pick(Maybe<&2, U32>, Nat.is_lt(fetch.max(), U32.to_nat(left)), None{}, Some{left})
+      Bool.pick(Maybe<&2, U32>, U32.is_lt(fetch.max.bytes(), left), None{}, Some{left})
     case RbChunk{st}:
       None{}
     case RbClose{}:
