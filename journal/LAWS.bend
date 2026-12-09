@@ -3,6 +3,11 @@ import bend-mathlib@0.8.0.0/nat.bend as MNat
 import ./pure.bend as J
 import ./wire-replay-proof.bend as WireReplay
 import ./wire-step-proof.bend as WireStep
+import ./wire-model.bend as WireModel
+import ./wire-proof.bend as Wire
+import ./wire-prefix-model.bend as Prefix
+import ./wire-prefix-replay-proof.bend as PrefixReplay
+import ./wire-prefix-bytes-proof.bend as PrefixBytes
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import ../bytes/bytes.bend as Local
@@ -25,10 +30,6 @@ def records(r: J.Recovery<&2, List<&2, U32>, List<&2, U32>>) -> List<&2, List<&2
   J.Recovery{rs, t, s} = r
   rs
 
-def tail(r: J.Recovery<&2, List<&2, U32>, List<&2, U32>>) -> J.Tail:
-  J.Recovery{rs, t, s} = r
-  t
-
 def rest(r: J.Recovery<&2, List<&2, U32>, List<&2, U32>>) -> List<&2, U32>:
   J.Recovery{rs, t, s} = r
   s
@@ -46,6 +47,70 @@ def weave(rs: List<&2, List<&2, U32>>, hs: List<&2, List<&2, U32>>) -> List<&2, 
 def Rec() -> Type:
   J.Recovery<&2, List<&2, U32>, List<&2, U32>>
 
+def folded(~A: Type, ~step: A -> WireStep.Octets() -> A, r: Rec(), acc: A) -> J.Replay<A, WireStep.Octets()>:
+  J.Recovery{rs, tail, rest} = r
+  J.Replay{List.foldl(~&2, ~WireStep.Octets(), ~A, ~step, rs, acc), tail, rest}
+
+def replays(~A: Type, ~step: A -> WireStep.Octets() -> A, +max: U32, +len: U32, -buf: Array<U32>, -acc: A) -> Type:
+  +n = J.fuel(len)
+  -xs = WireModel.lift(n, Wire.codes(Bytes.to_string(Bytes.Bytes{len, buf})))
+  {WireReplay.bytes_observation(A, J.replay.bytes(~A, ~WireReplay.byte_step(~A, ~step), max, Bytes.Bytes{len, buf}, acc)) ==
+   WireReplay.list_observation(A, U32.to_nat(len), folded(~A, ~step, J.list.recover(n, max, xs), acc)) : WireReplay.Observation<A>}
+
+# A complete log emitted by the shipped writer replays all records in order.
+law roundtrip:
+  for ~A: Type
+  for ~step: A -> Prefix.Octets() -> A
+  for +max: U32
+  for +len: U32
+  for buf: Array<U32>
+  for rs: List<&1, Bytes.Bytes>
+  for +limit: Nat
+  for canonical: {Local.canonical(Local.Bytes{len, buf}) == True{} : Bool}
+  for bound: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit)
+  for fits: MNat.le(limit, L.pow2(32n))
+  for valid: Prefix.valid(rs, limit)
+  for sizes: PrefixReplay.Fits(max, Prefix.payloads(rs))
+  for size: {WireModel.len(Prefix.written(rs)) == U32.to_nat(len) : Nat}
+  for same: {Prefix.written(rs) == Wire.codes(Bytes.to_string(Bytes.Bytes{len, buf})) : Prefix.Octets()}
+  for -acc: A
+  PrefixBytes.roundtrips(~A, ~step, max, len, buf, rs, acc)
+
+# Every byte cut of a writer-produced log replays exactly its complete frames.
+# The tail is Torn inside a frame and Clean at a frame boundary, including zero.
+law torn:
+  for ~A: Type
+  for ~step: A -> Prefix.Octets() -> A
+  for +max: U32
+  for +len: U32
+  for buf: Array<U32>
+  for rs: List<&1, Bytes.Bytes>
+  for +limit: Nat
+  for canonical: {Local.canonical(Local.Bytes{len, buf}) == True{} : Bool}
+  for bound: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit)
+  for fits: MNat.le(limit, L.pow2(32n))
+  for valid: Prefix.valid(rs, limit)
+  for sizes: PrefixReplay.Fits(max, Prefix.payloads(rs))
+  for cut: MNat.le(U32.to_nat(len), WireModel.len(Prefix.written(rs)))
+  for part: {WireModel.take(Prefix.written(rs), U32.to_nat(len)) == Wire.codes(Bytes.to_string(Bytes.Bytes{len, buf})) : Prefix.Octets()}
+  for -acc: A
+  PrefixBytes.refines(~A, ~step, max, len, buf, rs, acc)
+
+# On arbitrary canonical input, replay folds exactly the recovered records in
+# order, then reports the same tail and committed offset as recovery.
+law replay:
+  for ~A: Type
+  for ~step: A -> WireStep.Octets() -> A
+  for +max: U32
+  for +len: U32
+  for buf: Array<U32>
+  for canonical: {Local.canonical(Local.Bytes{len, buf}) == True{} : Bool}
+  for +limit: Nat
+  for bound: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit)
+  for fits: MNat.le(limit, L.pow2(32n))
+  for -acc: A
+  replays(~A, ~step, max, len, buf, acc)
+
 # The shipped Bytes reader and list model agree on the committed prefix.
 law replay_bytes:
   for ~A: Type
@@ -61,29 +126,6 @@ law replay_bytes:
   WireReplay.agrees(~A, ~step, max, len, buf, acc)
 
 # The remaining laws specify the symbolic frames and parser. n is the budget.
-
-# Encoding and recovering a valid journal reconstructs its records.
-law roundtrip:
-  for n: Nat
-  for +max: U32
-  for +rs: List<&2, List<&2, U32>>
-  for fits: {fit(max, rs) == True{} : Bool}
-  for enough: MNat.le(List.length(&2, List<&2, U32>, rs), n)
-  {J.list.recover(n, max, J.list.log(rs)) == J.Recovery{rs, J.Clean{}, Nil{}} : Rec()}
-
-# A crash during the append of p leaves 1 + k of its octets. Recovery gives exactly the
-# records before it, reports the tail as torn, and never applies p.
-law torn:
-  for n: Nat
-  for +max: U32
-  for +rs: List<&2, List<&2, U32>>
-  for +p: List<&2, U32>
-  for +k: Nat
-  for fits: {fit(max, rs) == True{} : Bool}
-  for enough: MNat.le(List.length(&2, List<&2, U32>, rs), n)
-  for small: MNat.le(List.length(&2, U32, p), U32.to_nat(max))
-  for cut: MNat.lt(1n+k, List.length(&2, U32, J.list.frame(p)))
-  {J.list.recover(n, max, cat(J.list.log(rs), List.take(&2, U32, J.list.frame(p), 1n+k))) == J.Recovery{rs, J.Torn{}, List.take(&2, U32, J.list.frame(p), 1n+k)} : Rec()}
 
 # A whole frame whose payload d fails the checksum written for p stops recovery as corrupt,
 # whatever follows it. A torn-looking tail after it does not hide it.
@@ -135,14 +177,3 @@ law slices:
   for +xs: List<&2, U32>
   exs hs: List<&2, List<&2, U32>>
   {cat(weave(records(J.list.recover(n, max, xs)), hs), rest(J.list.recover(n, max, xs))) == xs : List<&2, U32>}
-
-# Replay equals folding step over the recovered records, in order, from acc; it ends where
-# recovery ends. This holds for every input, valid or not.
-law replay:
-  for ~A: Type
-  for ~step: A -> List<&2, U32> -> A
-  for n: Nat
-  for +max: U32
-  for +xs: List<&2, U32>
-  for acc: A
-  {J.list.replay(~A, ~step, n, max, xs, acc) == J.Replay{List.foldl(~&2, ~List<&2, U32>, ~A, ~step, records(J.list.recover(n, max, xs)), acc), tail(J.list.recover(n, max, xs)), rest(J.list.recover(n, max, xs))} : J.Replay<A, List<&2, U32>>}

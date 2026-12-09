@@ -97,22 +97,20 @@ Both length fields are checked before the payload is awaited. So a damaged lengt
 
 ## Laws
 
-`LAWS.bend` states these over the list model in `pure.bend`. `PROOF.bend` proves them. Both import only pure code; file effects stay in `journal.bend`.
+`LAWS.bend` states the recovery guarantees and `PROOF.bend` proves them. The headline laws cover the shipped `frame` and `replay.bytes`; file effects are outside the proofs.
 
 | law | claim |
 |---|---|
-| `roundtrip` | Recovering the frames of any records, each at most `max`, gives those records and `Clean`. |
-| `torn` | Records, then any proper nonempty prefix of one more frame: recovery gives exactly the records, `Torn`, and the cut frame as rest. The cut record is never applied. |
-| `bad_sum` | A whole frame whose payload fails its CRC is `Corrupt` at its offset, whatever follows it. |
-| `bad_len` | Length fields that disagree are `Corrupt` at their offset, whatever follows them. |
-| `over_max` | A length over `max` is `Corrupt` at its offset, whatever follows it. |
-| `slices` | For every input, the input is each recovered record after a header, in order, then rest. Recovery keeps order and invents nothing. |
-| `replay` | For every input, `replay` equals a left fold of `step` over the recovered records. It ends with the same tail and rest. |
+| `roundtrip` | Replaying a complete log written by `frame` applies every record in order and ends `Clean` at the log's length. |
+| `torn` | At every byte cut of a log written by `frame`, replay applies just the complete records and stops at their final offset. It reports `Torn` inside a frame and `Clean` at a boundary, including the empty prefix. |
+| `replay` | On arbitrary canonical `Bytes`, replay is a left fold over the model's recovered records, in order, with the same tail and committed offset. |
+| `replay_bytes` | The byte reader and symbolic list decoder agree on applied payloads, tail status, and committed byte offset. |
+| `bad_sum` | In the model, a whole frame whose payload fails its CRC is `Corrupt` at its offset, whatever follows it. |
+| `bad_len` | In the model, length fields that disagree are `Corrupt` at their offset, whatever follows them. |
+| `over_max` | In the model, a length over `max` is `Corrupt` at its offset, whatever follows it. |
+| `slices` | In the model, the input is each recovered record after a header, in order, followed by the remaining input. |
 
-The model and `Bytes` run the same generic decoder, `next`, with different input operations. They differ in two ways, and the proofs do not cover either:
-
-- A model header field is four cells: the value, then three zeros. `Bytes` reads four little-endian octets with `Bytes.get.u32le`. Offsets agree. `check.bend` tests the octet layout.
-- The model folds `Hash.crc.byte` over a list. `Bytes` uses `Hash.crc32`. `check.bend` tests that they agree on the CRC-32 check value. The proofs use no property of the checksum except that a value equals itself.
+The wire lift turns each complete little-endian header field into the model's four-cell form: its value followed by three zeros. It preserves offsets and leaves payload octets alone. The proofs also relate `Hash.crc32` to the model's `Hash.crc.byte` fold. A cut inside a header need not lift to the model's literal header prefix; the guarantee is that recovery sees the same committed records, tail, and offset.
 
 ## Trust boundary
 
