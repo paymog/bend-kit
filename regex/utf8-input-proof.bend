@@ -1,0 +1,163 @@
+import Base
+import ./regex.bend as R
+import ./utf8-cursor-proof.bend as Cursor
+import ../encoding/encoding.bend as E
+import ../encoding/utf8-spec.bend as S
+import ../encoding/utf8-encode-proof.bend as Encode
+import ../encoding/utf8-roundtrip-proof.bend as Round
+import ../bytes/bytes.bend as Local
+import ../bytes/append-proof.bend as Packed
+import ../bytes/hub-proof.bend as Hub
+import ../lemmas/array.bend as Tree
+import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
+import bend-mathlib@0.8.0.0/nat.bend as N
+
+def point.three.append(small: Bool, +c: U32, +a: String, +b: String) -> {S.point.three(small, c, a ++ b) == S.point.three(small, c, a) ++ b : String}:
+  match small:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def point.two.append(small: Bool, +c: U32, +a: String, +b: String) -> {S.point.two(small, c, a ++ b) == S.point.two(small, c, a) ++ b : String}:
+  match small:
+    case True{}:
+      {==}
+    case False{}:
+      point.three.append(U32.is_lt(c, 65536), c, a, b)
+
+def point.append(ascii: Bool, +c: U32, +a: String, +b: String) -> {S.point(ascii, c, a ++ b) == S.point(ascii, c, a) ++ b : String}:
+  match ascii:
+    case True{}:
+      {==}
+    case False{}:
+      point.two.append(U32.is_lt(c, 2048), c, a, b)
+
+def encode.append(+a: String, +b: String) -> {S.encode(a ++ b) == S.encode(a) ++ S.encode(b) : String}:
+  match a:
+    case SNil{}:
+      {==}
+    case SCon{Chr{+c}, +t}:
+      +ascii = U32.is_lt(c, 128)
+      %Equal.sym(String, S.encode(t ++ b), S.encode(t) ++ S.encode(b), encode.append(t, b)) :
+        {S.point(ascii, c, _) == S.point(ascii, c, S.encode(t)) ++ S.encode(b) : String}
+      point.append(ascii, c, S.encode(t), S.encode(b))
+
+def width.three(small: Bool, +c: U32) -> {Bool.pick(U32, small, 3, 4) == U32.from_nat(String.length(S.point.three(small, c, SNil{}))) : U32}:
+  match small:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def width.two(+small: Bool, +c: U32) -> {Bool.pick(U32, small, 2, Bool.pick(U32, U32.is_lt(c, 65536), 3, 4)) == U32.from_nat(String.length(S.point.two(small, c, SNil{}))) : U32}:
+  match small:
+    case True{}:
+      {==}
+    case False{}:
+      width.three(U32.is_lt(c, 65536), c)
+
+def width.one(+ascii: Bool, +c: U32) -> {Bool.pick(U32, ascii, 1, Bool.pick(U32, U32.is_lt(c, 2048), 2, Bool.pick(U32, U32.is_lt(c, 65536), 3, 4))) == U32.from_nat(String.length(S.point(ascii, c, SNil{}))) : U32}:
+  match ascii:
+    case True{}:
+      {==}
+    case False{}:
+      width.two(U32.is_lt(c, 2048), c)
+
+def bound.prefix(+pre: String, +suf: String, +limit: Nat, h: N.lt(String.length(pre ++ suf), limit)) -> N.lt(String.length(pre), limit):
+  +p = String.length(pre)
+  +s = String.length(suf)
+  +k : N.lt(Nat.add(p, s), limit) = (%Packed.length_append(pre, suf) : N.lt(_, limit); h)
+  N.lt_of_le_of_lt(p, Nat.add(p, s), limit, N.le_add_right(p, s), k)
+
+def cursor.nat(+len: Nat, +limit: Nat, fit: N.le(limit, L.pow2(32n)), bound: N.lt(len, limit)) -> {U32.to_nat(Packed.advance(len, 0)) == len : Nat}:
+  +e = Packed.advance_nat(len, 0, limit, fit,
+    (%Equal.sym(Nat, Nat.add(len, 0n), len, N.add_zero(len)) : N.lt(_, limit); bound))
+  Equal.trans(Nat, U32.to_nat(Packed.advance(len, 0)), Nat.add(len, 0n), len, e, N.add_zero(len))
+
+def decoder.fin(+n: U32, r: Array<U32> & R.Dc) -> Bytes.Bytes & R.Dc:
+  (a, d) = r
+  (Bytes.Bytes{n, a}, d)
+
+def decoder(+i: U32, b: Bytes.Bytes) -> Bytes.Bytes & R.Dc:
+  Bytes.Bytes{+n, a} = b
+  decoder.fin(n, R.dec(a, n, i))
+
+# Keep the packed tree symbolic while rewriting the decoder (bendlang/bend#1071).
+def transport(+n: U32, +i: U32, +ref: U32, +t: Tree.Tree<U32>, +dc: R.Dc, -b: Bytes.Bytes,
+    buf: {Bytes.Bytes{n, Tree.reify(U32, t)} == b : Bytes.Bytes}, off: {i == ref : U32},
+    done: {R.dec(Tree.reify(U32, t), n, i) == (Tree.reify(U32, t), dc) : Array<U32> & R.Dc}) ->
+    {decoder(ref, b) == (b, dc) : Bytes.Bytes & R.Dc}:
+  %buf : {decoder(ref, _) == (_, dc) : Bytes.Bytes & R.Dc}
+  %off : {decoder(_, Bytes.Bytes{n, Tree.reify(U32, t)}) == (Bytes.Bytes{n, Tree.reify(U32, t)}, dc) : Bytes.Bytes & R.Dc}
+  Equal.cong(Array<U32> & R.Dc, Bytes.Bytes & R.Dc, x => decoder.fin(n, x), R.dec(Tree.reify(U32, t), n, i),
+    (Tree.reify(U32, t), dc), done)
+
+def from_scalar(+pre: String, +c: U32, +after: String, +limit: Nat, +fit: N.le(limit, L.pow2(32n)),
+    +bound: N.lt(Nat.add(String.length(pre ++ S.encode(SCon{Chr{c}, after})), 3n), limit), +valid: S.scalar(c), after_ok: S.scalars(after)) ->
+    {decoder(U32.from_nat(String.length(pre)), Bytes.from_string(pre ++ S.encode(SCon{Chr{c}, after}))) ==
+      (Bytes.from_string(pre ++ S.encode(SCon{Chr{c}, after})), R.Dc{c, R.u8w(c)}) : Bytes.Bytes & R.Dc}:
+  +suf = S.encode(SCon{Chr{c}, after})
+  +s = pre ++ suf
+  +n = Local.count(s, 0)
+  +t = Packed.from_string(s)
+  +lp = String.length(pre)
+  +ls = String.length(s)
+  +i = Packed.advance(lp, 0)
+  +small = N.lt_of_le_of_lt(ls, Nat.add(ls, 3n), limit, N.le_add_right(ls, 3n), bound)
+  +bp = bound.prefix(pre, suf, limit, small)
+  +ei = cursor.nat(lp, limit, fit, bp)
+  +ref = U32.from_nat(lp)
+  +ri = L.u32_to_from_nat(lp, N.lt_of_lt_of_le(lp, limit, L.pow2(32n), bp, fit))
+  +ii = L.u32_to_nat_inj(i, ref, Equal.trans(Nat, U32.to_nat(i), lp, U32.to_nat(ref), ei, Equal.sym(Nat, U32.to_nat(ref), lp, ri)))
+  +en : {U32.to_nat(n) == Nat.add(U32.to_nat(i), String.length(suf)) : Nat} = (
+    %Equal.sym(Nat, U32.to_nat(i), lp, ei) : {U32.to_nat(n) == Nat.add(_, String.length(suf)) : Nat}
+    Equal.trans(Nat, U32.to_nat(n), ls, Nat.add(lp, String.length(suf)), Packed.canonical_length(s, limit, bound, fit), Packed.length_append(pre, suf)))
+  reads : Packed.Reads(suf, t, i) = (
+    %Round.mask(SCon{Chr{c}, after}, (valid, after_ok)) : Packed.Reads(_, t, i)
+    Packed.canonical_reads(suf, pre, limit, bound, fit))
+  transport(n, i, ref, t, R.Dc{c, R.u8w(c)}, Bytes.from_string(s),
+    Equal.sym(Bytes.Bytes, Bytes.from_string(s), Bytes.Bytes{n, Tree.reify(U32, t)}, Hub.from_string.tree(s)), ii,
+    Cursor.scalar(t, n, i, c, S.encode(after), valid, en, reads))
+
+def transport.encoded(+i: U32, +c: U32, +w: U32, -original: Bytes.Bytes, -packed: Bytes.Bytes,
+    wrote: {original == packed : Bytes.Bytes}, width: {R.u8w(c) == w : U32},
+    done: {decoder(i, packed) == (packed, R.Dc{c, R.u8w(c)}) : Bytes.Bytes & R.Dc}) ->
+    {decoder(i, original) == (original, R.Dc{c, w}) : Bytes.Bytes & R.Dc}:
+  %width : {decoder(i, original) == (original, R.Dc{c, _}) : Bytes.Bytes & R.Dc}
+  %Equal.sym(Bytes.Bytes, original, packed, wrote) : {decoder(i, _) == (_, R.Dc{c, R.u8w(c)}) : Bytes.Bytes & R.Dc}
+  done
+
+def bound.trim(+n: Nat, +limit: Nat, bound: N.lt(Nat.add(n, 3n), limit)) -> N.lt(Nat.add(n, 0n), limit):
+  %Equal.sym(Nat, Nat.add(n, 0n), n, N.add_zero(n)) : N.lt(_, limit)
+  N.lt_of_le_of_lt(n, Nat.add(n, 3n), limit, N.le_add_right(n, 3n), bound)
+
+def bound.transport(+a: String, +b: String, +limit: Nat, eq: {a == b : String},
+    bound: N.lt(Nat.add(String.length(a), 3n), limit)) -> N.lt(Nat.add(String.length(b), 3n), limit):
+  %eq : N.lt(Nat.add(String.length(_), 3n), limit)
+  bound
+
+def encode.to(+src: String, +s: String, +limit: Nat, fit: N.le(limit, L.pow2(32n)),
+    bound: N.lt(Nat.add(String.length(S.encode(src)), 0n), limit), eq: {S.encode(src) == s : String}) ->
+    {E.utf8.encode(src) == Bytes.from_string(s) : Bytes.Bytes}:
+  %eq : {E.utf8.encode(src) == Bytes.from_string(_) : Bytes.Bytes}
+  Encode.agrees(src, limit, fit, bound)
+
+# At an encoded scalar boundary, the decoder returns that scalar and width.
+# Keeping the source and encoded prefix separate avoids unfolding the encoder
+# while elaborating the result (bendlang/bend#1071). encode.append supplies es.
+def encoded.scalar(+src: String, +pre: String, +c: U32, +after: String, +limit: Nat, +fit: N.le(limit, L.pow2(32n)),
+    +es: {S.encode(src) == pre ++ S.encode(SCon{Chr{c}, after}) : String},
+    +bound: N.lt(Nat.add(String.length(S.encode(src)), 3n), limit),
+    +valid: S.scalar(c), tail_ok: S.scalars(after)) ->
+    {decoder(U32.from_nat(String.length(pre)), E.utf8.encode(src)) ==
+      (E.utf8.encode(src), R.Dc{c, U32.from_nat(String.length(S.encode(SCon{Chr{c}, SNil{}})))}) : Bytes.Bytes & R.Dc}:
+  +r = S.encode(src)
+  +i = U32.from_nat(String.length(pre))
+  +small = bound.trim(String.length(r), limit, bound)
+  +bytes = pre ++ S.encode(SCon{Chr{c}, after})
+  +packed_bound = bound.transport(r, bytes, limit, es, bound)
+  +packed_eq = encode.to(src, bytes, limit, fit, small, es)
+  transport.encoded(i, c, U32.from_nat(String.length(S.encode(SCon{Chr{c}, SNil{}}))), E.utf8.encode(src), Bytes.from_string(bytes),
+    packed_eq, width.one(U32.is_lt(c, 128), c), from_scalar(pre, c, after, limit, fit, packed_bound, valid, tail_ok))
