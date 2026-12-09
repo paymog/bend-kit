@@ -9,6 +9,7 @@ import ./dfa-cache-proof.bend as DfaCache
 import ./dfa-init-proof.bend as DfaInit
 import ./dfa-learn-proof.bend as DfaLearn
 import ./dfa-table-proof.bend as DfaTable
+import ./dfa-read-proof.bend as DfaRead
 import ./utf8-input-proof.bend as Utf8
 import ./literal-skip-proof.bend as Literal
 import ./utf8-run-proof.bend as Utf8Run
