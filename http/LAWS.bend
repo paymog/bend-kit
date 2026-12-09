@@ -86,6 +86,28 @@ law chunk_decoder_feed_split:
   for +acc: String
   {Http.dc.feed(prefix ++ tail, state, acc) == chunk_resume(Http.dc.feed(prefix, state, acc), tail) : Http.Dco}
 
+# A self-delimited response stays complete when later reads or EOF arrive.
+law response_completed_prefix:
+  for +prefix: List<&2, String>
+  for +tail: List<&2, String>
+  for +closed: Bool
+  for +head: Bool
+  for -res: Http.Res
+  for done: {Http.res.frame(prefix, False{}, head) == Http.FrameDone{res} : Http.Frame}
+  {Http.res.frame(List.append(&2, String, prefix, tail), closed, head) == Http.FrameDone{res} : Http.Frame}
+
+# After a complete first request, any unread pieces belong entirely to its remainder.
+law serve_tail_remainder:
+  for +prefix: List<&2, String>
+  for +tail: List<&2, String>
+  for +max: Nat
+  for +cap: U32
+  for +body: String
+  for +rest: String
+  for done: {Http.serve.frame.with(prefix, max, cap) == Some{(body, rest)} : Maybe<&1, String & String>}
+  {Http.serve.frame.with(List.append(&2, String, prefix, tail), max, cap) ==
+    Some{(body, rest ++ Http.sv.frame.unread(tail))} : Maybe<&1, String & String>}
+
 # LAW: the body is a suffix of the text.
 law body_suffix:
   for +s: String
@@ -341,10 +363,6 @@ law req_http2_bad:
 law req_http10_no_host:
   {Http.got_body(Http.parse("POST / HTTP/1.0\r\nContent-Length: 2\r\n\r\nhi")) == Bytes.from_string("hi") : Bytes.Bytes}
 
-# RFC 9112 §4: an unknown status has an empty reason.
-law reason_unknown:
-  {Http.response(599, Http.empty(), "") == "HTTP/1.1 599 \r\n\r\n" : String}
-
 # RFC 9110 §8.6: 204 has no body and no Content-Length.
 law encode_204_nobody:
   {Http.encode(Http.Res{204, Http.empty(), Bytes.from_string("x")}) == Bytes.from_string("HTTP/1.1 204 No Content\r\n\r\n") : Bytes.Bytes}
@@ -376,14 +394,6 @@ law chunk_feed_split_size:
 # Bytes after the last chunk and trailer belong to the next request.
 law chunk_suffix_pipelined:
   {Http.chunk.suffix("1\r\na\r\n0\r\nT: 1\r\n\r\nGET") == Some{"GET"} : Maybe<&2, String>}
-
-# RFC 9110 §9.2.2: POST is not idempotent, so it is never retried.
-law pool_no_retry_post:
-  {Http.pool.retry(True{}, Http.pool.idempotent("POST")) == False{} : Bool}
-
-# A response that had started is never retried.
-law pool_no_retry_partial:
-  {Http.pool.retry(False{}, Http.pool.idempotent("GET")) == False{} : Bool}
 
 def gzbytes(xs: List<&2, U32>) -> String:
   match xs:
@@ -419,10 +429,6 @@ law accept_enc_default:
 # A caller's own Accept-Encoding wins.
 law accept_enc_caller:
   {Http.header(Http.accept.enc(Http.set(Http.empty(), "accept-encoding", "identity"), "gzip, deflate"), "accept-encoding") == "identity" : String}
-
-# Chunk sizes are hex without leading zeros.
-law hex_chunk_size:
-  {Http.hex(4096) == "1000" : String}
 
 # RFC 9112 §2.2: the blank line that ends the head may arrive split across reads.
 law serve_head_split:

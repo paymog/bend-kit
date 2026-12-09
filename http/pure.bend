@@ -3744,16 +3744,45 @@ def sv.frame.req(t: Turn) -> Maybe<&1, String & String>:
     case TurnInputFailed{operation, code, message}:
       None{}
 
-def sv.frame.go(xs: List<&2, String>, t: Turn) -> Maybe<&1, String & String>:
+def sv.frame.octets(xs: String, tail: String) -> String:
+  match xs:
+    case SNil{}:
+      tail
+    case SCon{Chr{c}, rest}:
+      SCon{Chr{Bytes.b8(c)}, sv.frame.octets(rest, tail)}
+
+def sv.frame.unread(xs: List<&2, String>) -> String:
+  match xs:
+    case Nil{}:
+      ""
+    case Con{h, t}:
+      sv.frame.octets(h, sv.frame.unread(t))
+
+def sv.frame.remainder(r: String & String, tail: String) -> Maybe<&1, String & String>:
+  (body, rest) = r
+  Some{(body, rest ++ tail)}
+
+def sv.frame.extend(xs: List<&2, String>, r: Maybe<&1, String & String>) -> Maybe<&1, String & String>:
+  match xs:
+    case Nil{}:
+      r
+    case Con{h, t}:
+      match r:
+        case None{}:
+          None{}
+        case Some{pair}:
+          sv.frame.remainder(pair, sv.frame.unread(Con{h, t}))
+
+def sv.frame.go(xs: List<&2, String>, +max: Nat, +headers: U32, t: Turn) -> Maybe<&1, String & String>:
   match xs:
     case Nil{}:
       sv.frame.req(t)
     case Con{+x, rest}:
       match t:
         case TurnMore{sv, c}:
-          sv.frame.go(rest, sv.step(False{}, serve.max(), 65536, sv, Bytes.from_string(x)))
+          sv.frame.go(rest, max, headers, sv.step(False{}, max, headers, sv, Bytes.from_string(x)))
         case TurnReq{req, r, v11}:
-          sv.frame.req(TurnReq{req, r, v11})
+          sv.frame.extend(Con{x, rest}, sv.frame.req(TurnReq{req, r, v11}))
         case TurnFail{s}:
           None{}
         case TurnClose{}:
@@ -3761,9 +3790,12 @@ def sv.frame.go(xs: List<&2, String>, t: Turn) -> Maybe<&1, String & String>:
         case TurnInputFailed{operation, code, message}:
           None{}
 
-# The body and the bytes after it, once the pieces make a whole request; None otherwise.
+def serve.frame.with(xs: List<&2, String>, max: Nat, headers: U32) -> Maybe<&1, String & String>:
+  sv.frame.go(xs, max, headers, TurnMore{sv.none(), False{}})
+
+# The first request's body and all following bytes, including pieces not read by the parser.
 def serve.frame(xs: List<&2, String>) -> Maybe<&1, String & String>:
-  sv.frame.go(xs, TurnMore{sv.none(), False{}})
+  serve.frame.with(xs, serve.max(), 65536)
 
 def talk.piece(settings: Limits, sv: Sv, p: U32 & Array<U32>) -> Turn:
   Limits{max, headers, hm, bm, im, wm} = settings

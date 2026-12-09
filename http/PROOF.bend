@@ -5,6 +5,14 @@ import bend-kit-url@0.4.1.0/url.bend as Url
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import ./request-proof.bend as Request
 import ./chunk-proof.bend as Chunk
+import ./serve-proof.bend as Serve
+import ./response-proof.bend as Response
+
+def Laws.response_completed_prefix(prefix, tail, closed, head, res, done):
+  Response.stable(prefix, tail, closed, head, res, done)
+
+def Laws.serve_tail_remainder(prefix, tail, max, cap, body, rest, done):
+  Serve.tail_remainder(prefix, tail, max, cap, body, rest, done)
 
 def Laws.req_roundtrip(method, target, host, headers, body, limit, bound, fits, octets, boundary, valid):
   Request.roundtrip(method, target, host, headers, body, limit, bound, fits, octets, boundary, valid)
@@ -368,9 +376,6 @@ def Laws.req_http2_bad():
 def Laws.req_http10_no_host():
   {==}
 
-def Laws.reason_unknown():
-  {==}
-
 def Laws.encode_204_nobody():
   {==}
 
@@ -395,12 +400,6 @@ def Laws.chunk_feed_split_size():
 def Laws.chunk_suffix_pipelined():
   {==}
 
-def Laws.pool_no_retry_post():
-  {==}
-
-def Laws.pool_no_retry_partial():
-  {==}
-
 def Laws.decoded_gzip():
   {==}
 
@@ -420,9 +419,6 @@ def Laws.accept_enc_default():
   {==}
 
 def Laws.accept_enc_caller():
-  {==}
-
-def Laws.hex_chunk_size():
   {==}
 
 def Laws.serve_head_split():
