@@ -867,15 +867,15 @@ def first.inst(thru: Bool, i: Maybe<&2, Inst>, +pc: U32, stack: List<&2, U32>, s
     case _:
       FsAny{}
 
-def first.seen(+thru: Bool, hit: Bool, +prog: List<&2, Inst>, +pc: U32, stack: List<&2, U32>, seen: List<&2, U32>, sets: List<&2, Inst>) -> Fs:
+def first.seen(+thru: Bool, hit: Bool, +prog: Trie<Inst>, +pc: U32, stack: List<&2, U32>, seen: List<&2, U32>, sets: List<&2, Inst>) -> Fs:
   match hit:
     case True{}:
       Fs{stack, seen, sets}
     case False{}:
-      first.inst(thru, List.get(&2, Inst, prog, U32.to_nat(pc)), pc, stack, pc <> seen, sets)
+      first.inst(thru, trie.at(Inst, prog, pc), pc, stack, pc <> seen, sets)
 
 # fuel: each pc expands once and pushes at most two pcs.
-def first(fuel: Nat, +thru: Bool, +prog: List<&2, Inst>, st: Fs) -> Maybe<&2, List<&2, Inst>>:
+def first(fuel: Nat, +thru: Bool, +prog: Trie<Inst>, st: Fs) -> Maybe<&2, List<&2, Inst>>:
   match fuel:
     case 0n:
       None{}
@@ -1831,21 +1831,22 @@ type Regex is Data:
   Regex{prog: Trie<Inst>, fuel: Nat, slots: Nat, start: Maybe<&2, List<&2, Inst>>, lead: Maybe<&2, List<&2, Inst>>, bits: Maybe<&2, Bits>, asc: Maybe<&2, Asc>, plain: Bool, must: Maybe<&2, U32>, reverse: Maybe<&2, Bits>, need: Maybe<&2, Need>, needb: Maybe<&2, Need>, gate: Bool}
 
 # A walk that reaches start meets no assertion, so passing assertions changes nothing: lead is start.
-def lead.of(start: Maybe<&2, List<&2, Inst>>, fuel: Nat, +insts: List<&2, Inst>) -> Maybe<&2, List<&2, Inst>>:
+def lead.of(start: Maybe<&2, List<&2, Inst>>, fuel: Nat, +prog: Trie<Inst>) -> Maybe<&2, List<&2, Inst>>:
   match start:
     case Some{sets}:
       Some{sets}
     case None{}:
-      first(fuel, True{}, insts, Fs{[0], Nil{}, Nil{}})
+      first(fuel, True{}, prog, Fs{[0], Nil{}, Nil{}})
 
 def build(+node: Node, +n: U32) -> Regex:
   +insts = {ISave{0} <> emit(node, 1, [ISave{1}, IMatch{}]) : List<&2, Inst>}
   +fuel = Nat.add(Nat.mul(3n, List.length(&2, Inst, insts)), 2n)
-  +start = first(fuel, False{}, insts, Fs{[0], Nil{}, Nil{}})
-  +lead = lead.of(start, fuel, insts)
+  +prog = trie.from(Inst, insts, 0, TTip{})
+  +start = first(fuel, False{}, prog, Fs{[0], Nil{}, Nil{}})
+  +lead = lead.of(start, fuel, prog)
   +plain = bits.plain(insts)
   +need = need.of(node, False{})
-  Regex{trie.from(Inst, insts, 0, TTip{}), fuel, U32.to_nat((2 * n : U32)), start, lead, bits(fuel, insts), asc(lead), plain, required(node), rev.if(reverse.ok(node), node), need, need.of(node, True{}), need.gate(need, plain)}
+  Regex{prog, fuel, U32.to_nat((2 * n : U32)), start, lead, bits(fuel, insts), asc(lead), plain, required(node), rev.if(reverse.ok(node), node), need, need.of(node, True{}), need.gate(need, plain)}
 
 def compile.fin(st: Ps) -> Maybe<&2, Regex>:
   match st:
