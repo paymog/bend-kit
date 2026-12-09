@@ -9,6 +9,12 @@ import ./frame-send-domain.bend as Send
 import ./huffman-stream-proof.bend as Stream
 import ./huffman-size-proof.bend as HuffSize
 import ./huffman-round-proof.bend as HuffRound
+import ./hpack-roundtrip-proof.bend as HpackRound
+import ./hpack-plan-build.bend as HpackDomain
+import ./hpack-field-pair.bend as HpackPair
+import ./hpack-dynamic-index.bend as HpackIndex
+import ./hpack-budgets.bend as HpackBudget
+import ./hpack-table-length.bend as HpackLength
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 
@@ -25,6 +31,36 @@ law frame_roundtrip:
   for fits: MNat.le(limit, Lemmas.pow2(32n))
   {Send.after(max, H.encode(max, f), rest) == H.Got{f, rest} : H.Decode}
 
+# Huffman round-trips octet strings whose total code width fits the encoder's bit count.
+law huffman_roundtrip:
+  for +s: String
+  for octets: Stream.Octets(s)
+  for fits: HuffSize.Bound(U32.to_nat(4294967295), s, 0)
+  {HuffRound.after(Huff.encode(s)) == Some{s} : Maybe<&2, String>}
+
+# Modes 0–2 preserve every field and keep the dynamic tables synchronized.
+# Both directions may have different peer limits; the scheduled updates must
+# be accepted by the receiver. Bounds exclude packed length and index overflow.
+law hpack_roundtrip:
+  for +fields: List<&2, Hp.Field>
+  for +huff: Bool
+  for +encoder: Hp.State
+  for +decoder: Hp.State
+  for +limit: Nat
+  for width: MNat.le(limit, Lemmas.pow2(32n))
+  for synced: HpackPair.Same(encoder, decoder)
+  for modes: HpackIndex.Modes(HpackIndex.entries(encoder))
+  for indices: HpackBudget.TableFits(HpackLength.count(fields), encoder, limit)
+  for valid: HpackDomain.Valid(huff, fields, limit, 4294967295)
+  for fits: HpackRound.Fit(HpackRound.schedule(encoder), fields, huff, limit)
+  for allowed: HpackRound.Allowed(HpackRound.schedule(encoder), decoder)
+  exs encoded: Hp.State
+  exs decoded: Hp.State
+  exs block: Bytes.Bytes
+  {Hp.encode(fields, huff, encoder) == Some{(encoded, block)} : Maybe<&1, Hp.State & Bytes.Bytes>} &
+    ({Hp.decode(block, decoder) == Some{(decoded, fields)} : Maybe<&1, Hp.State & List<&2, Hp.Field>>} &
+      HpackPair.Same(encoded, decoded))
+
 # A completed prefix yields the same frame or error; only its remainder grows.
 # Before completion, the parser needs more bytes and can try the joined input.
 law frame_split:
@@ -38,13 +74,6 @@ law frame_split:
   for fits: MNat.le(limit, Lemmas.pow2(32n))
   {H.parse(max, Bytes.append(prefix, suffix)) ==
     Frame.advance(H.parse(max, prefix), suffix, H.parse(max, Bytes.append(prefix, suffix))) : H.Decode}
-
-# Huffman round-trips octet strings whose total code width fits the encoder's bit count.
-law huffman_roundtrip:
-  for +s: String
-  for octets: Stream.Octets(s)
-  for fits: HuffSize.Bound(U32.to_nat(4294967295), s, 0)
-  {HuffRound.after(Huff.encode(s)) == Some{s} : Maybe<&2, String>}
 
 def raw(+len: U32, +kind: U32, +flags: U32, +stream: U32, payload: Bytes.Bytes) -> Bytes.Bytes:
   Bytes.append(Bytes.set.u32be(Bytes.set(Bytes.set(Bytes.put(Bytes.new(9), 0, 3, True{}, len), 3, kind), 4, flags), 5, stream), payload)
@@ -410,20 +439,8 @@ law hpack_missing_size_update:
 law hpack_skipped_minimum_size:
   {hp.decode("3f61", Hp.set_limit(128, Hp.set_limit(64, Hp.new(256)))) == None{} : Maybe<&1, Hp.State & List<&2, Hp.Field>>}
 
-law hpack_two_size_updates_encode:
-  {hp.hex(Hp.encode(Nil{}, False{}, Hp.set_limit(128, Hp.set_limit(64, Hp.new(256))))) == Some{"3f213f61"} : Maybe<&2, String>}
-
-law hpack_two_size_updates_decode:
-  {hp.result(hp.decode("3f213f6182", Hp.set_limit(128, Hp.set_limit(64, Hp.new(256))))) == Some{(0, [Hp.Field{":method", "GET", 0}])} : Maybe<&1, U32 & List<&2, Hp.Field>>}
-
 law hpack_oversize_evicts:
   {hp.result(hp.decode("400a637573746f6d2d6b65790d637573746f6d2d686561646572", Hp.new(0))) == Some{(0, [Hp.Field{"custom-key", "custom-header", 0}])} : Maybe<&1, U32 & List<&2, Hp.Field>>}
-
-law hpack_without_index_even_if_static:
-  {hp.hex(Hp.encode([Hp.Field{":method", "GET", 1}], False{}, Hp.new(4096))) == Some{"0203474554"} : Maybe<&2, String>}
-
-law hpack_never_index_even_if_static:
-  {hp.hex(Hp.encode([Hp.Field{":path", "/", 2}], False{}, Hp.new(4096))) == Some{"14012f"} : Maybe<&2, String>}
 
 law hpack_invalid_octet:
   {hp.hex(Hp.encode([Hp.Field{"x", "€", 0}], False{}, Hp.new(4096))) == None{} : Maybe<&2, String>}

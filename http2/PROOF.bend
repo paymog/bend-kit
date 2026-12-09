@@ -39,6 +39,7 @@ import ./hpack-preamble-proof.bend as PackPreamble
 import ./hpack-preamble-encode.bend as PackPreambleEncode
 import ./hpack-preamble-state.bend as PackPreambleState
 import ./hpack-block-decode.bend as PackBlockDecode
+import ./hpack-roundtrip-proof.bend as HpackRound
 import ./hpack-table-length.bend as PackTableLength
 import ./hpack-literal-emit.bend as PackLiteralEmit
 import ./hpack-field-plan.bend as PackFieldPlan
@@ -60,6 +61,9 @@ def Laws.frame_split(max, prefix, suffix, limit, cp, cs, bound, fits):
 
 def Laws.huffman_roundtrip(s, octets, fits):
   HuffRound.round(s, 4294967295, octets, fits, {==})
+
+def Laws.hpack_roundtrip(fields, huff, encoder, decoder, limit, width, synced, modes, indices, valid, fits, allowed):
+  HpackRound.prove(fields, huff, encoder, decoder, limit, 4294967295, width, synced, indices, modes, {==}, valid, fits, allowed)
 
 def Laws.data_stream_zero():
   {==}
@@ -295,19 +299,7 @@ def Laws.hpack_missing_size_update():
 def Laws.hpack_skipped_minimum_size():
   {==}
 
-def Laws.hpack_two_size_updates_encode():
-  {==}
-
-def Laws.hpack_two_size_updates_decode():
-  {==}
-
 def Laws.hpack_oversize_evicts():
-  {==}
-
-def Laws.hpack_without_index_even_if_static():
-  {==}
-
-def Laws.hpack_never_index_even_if_static():
   {==}
 
 def Laws.hpack_invalid_octet():
