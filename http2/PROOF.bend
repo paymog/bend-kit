@@ -23,6 +23,7 @@ import ./hpack-block-proof.bend as PackBlock
 import ./hpack-integer-wire.bend as PackInteger
 import ./hpack-cursor-proof.bend as PackCursor
 import ./hpack-cursor-span.bend as PackSpan
+import ./hpack-concat-model.bend as PackConcat
 import ./hpack-representation-proof.bend as PackRepresentation
 import ./hpack-traverse-proof.bend as PackTraverse
 import ./hpack-table-proof.bend as PackTable
