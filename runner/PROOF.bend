@@ -49,54 +49,6 @@ def codec.round(~A: Data, ~penc: A -> Bytes.Bytes, ~pdec: Bytes.Bytes -> Maybe<&
 def Laws.codec_round(A, penc, pdec, limit, fit, op, rep, payload):
   codec.round(~A, ~penc, ~pdec, limit, fit, op, rep, payload)
 
-def rep.stopped(~A: Data, ~penc: A -> Bytes.Bytes, +limit: Nat, +o: Retry.Outcome, +b: Retry.Budget, +i: Nat, +now: Nat,
-    hi: Codec.nat.representable(R.W(), i), ht: Codec.nat.representable(R.W(), now)) ->
-    Laws.Rep<A, penc, limit, R.stopped(A, o, b, i, now)>:
-  match o:
-    case Retry.Settled{}:
-      Laws.Fixed{(hi, Unit{})}
-    case Retry.Failed{}:
-      Laws.Fixed{(hi, ht)}
-    case Retry.Rejected{}:
-      Laws.Fixed{(hi, ht)}
-    case Retry.Unsafe{}:
-      Laws.Fixed{(hi, ht)}
-    case Retry.Transient{w}:
-      Laws.Fixed{(hi, ht)}
-
-def rep.wait(now: Nat, p: Retry.Plan) -> Type:
-  match p:
-    case Retry.PlanStop{}:
-      Unit
-    case Retry.PlanWait{w}:
-      Codec.nat.representable(R.W(), Nat.add(now, w))
-
-def rep.plan(~A: Data, ~penc: A -> Bytes.Bytes, +limit: Nat, +p: Retry.Plan, +o: Retry.Outcome, +b: Retry.Budget, +i: Nat, +now: Nat,
-    hi: Codec.nat.representable(R.W(), i), ht: Codec.nat.representable(R.W(), now), hw: rep.wait(now, p)) ->
-    Laws.Rep<A, penc, limit, R.after.plan(A, p, o, b, i, now)>:
-  match p:
-    case Retry.PlanStop{}:
-      rep.stopped(~A, ~penc, limit, o, b, i, now, hi, ht)
-    case Retry.PlanWait{w}:
-      Laws.Fixed{(hi, hw)}
-
-def rep.after(~A: Data, ~penc: A -> Bytes.Bytes, +limit: Nat, +o: Retry.Outcome, +p: Retry.Policy, +b: Retry.Budget, +i: Nat, +n: Nat, +now: Nat, +r: Nat,
-    hi: Codec.nat.representable(R.W(), i), ht: Codec.nat.representable(R.W(), now), hw: rep.wait(now, Retry.plan(o, p, b, n, now, r))) ->
-    Laws.Rep<A, penc, limit, R.after(A, o, p, b, i, n, now, r)>:
-  rep.plan(~A, ~penc, limit, Retry.plan(o, p, b, n, now, r), o, b, i, now, hi, ht, hw)
-
-def rep.held(~A: Data, ~penc: A -> Bytes.Bytes, +limit: Nat, +why: Retry.Deny, +br: Retry.Breaker, +i: Nat, +now: Nat,
-    hi: Codec.nat.representable(R.W(), i), ht: Codec.nat.representable(R.W(), now),
-    hd: Codec.nat.representable(R.W(), R.until(br, now))) ->
-    Laws.Rep<A, penc, limit, R.held(A, why, br, i, now)>:
-  match why:
-    case Retry.DenyOpen{}:
-      Laws.Fixed{(hi, hd)}
-    case Retry.DenyLate{}:
-      Laws.Fixed{(hi, ht)}
-    case Retry.DenySpent{}:
-      Laws.Fixed{(hi, ht)}
-
 def Laws.counter_enqueue(A, s, d, x, limit, allowed):
   match s:
     case R.State{Q.State{n, h, run}, ts, ds, bs}:
