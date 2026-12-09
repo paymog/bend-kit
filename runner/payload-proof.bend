@@ -161,3 +161,107 @@ def payload.slice.hub(+la: U32, +a: Tree.Tree<U32>, +lb: U32, +b: Tree.Tree<U32>
   Equal.cong(Bytes.Bytes, H.Bytes, Hub.to_hub,
     Bytes.snd(Bytes.slice(Bytes.append(Bytes.Bytes{la, Tree.reify(U32, a)}, Bytes.Bytes{lb, Tree.reify(U32, b)}), la, m)),
     Bytes.Bytes{lb, Tree.reify(U32, b)}, payload.slice(la, a, lb, b, ha, hb, limit, hs, hu))
+
+def peek.take(+got: U32, +n: Nat, +i: Nat, +text: String, +raw: String,
+    hi: MNat.lt(i, n), ht: {text == Model.take_s(n, raw) : String}, hp: {got == Model.byte_at(raw, i) : U32}) ->
+    {got == Model.byte_at(text, i) : U32}:
+  %Equal.sym(String, text, Model.take_s(n, raw), ht) : {got == Model.byte_at(_, i) : U32}
+  %Equal.sym(U32, Model.byte_at(Model.take_s(n, raw), i), Model.byte_at(raw, i), Model.byte_at_take(n, raw, i, hi)) : {got == _ : U32}
+  hp
+
+def peek.text(+n: U32, +t: Tree.Tree<U32>, +i: U32, +limit: Nat,
+    +hc: {Bytes.canonical(Bytes.Bytes{n, Tree.reify(U32, t)}) == True{} : Bool},
+    +hn: MNat.lt(Nat.add(U32.to_nat(n), 3n), limit), +hu: MNat.le(limit, L.pow2(32n)),
+    +hi: MNat.lt(U32.to_nat(i), U32.to_nat(n))) ->
+    {Packed.peek(t, i) == Model.byte_at(Bytes.to_string(Bytes.Bytes{n, Tree.reify(U32, t)}), U32.to_nat(i)) : U32}:
+  +d = Bytes.depth(Bytes.words(n))
+  +k = U32.to_nat(i)
+  +raw = Model.bytes_of(t)
+  +s = Model.take_s(U32.to_nat(n), raw)
+  +txt = Bytes.to_string(Bytes.Bytes{n, Tree.reify(U32, t)})
+  +leaf = Model.and_right(U32.is_le(n, 4294967292), Bytes.canonical.go(d, Tree.reify(U32, t), n), hc)
+  +cap = Reverse.cap_of(n, limit, hn, hu)
+  +obs = Model.peek_bytes(d, t, i, Nat.is_lt(k, Model.half_bytes(d)), {==}, Model.triple(d, t, Reverse.shape_of_canon(d, t, n, leaf)),
+    Reverse.depth_of(n, limit, hn, hu), MNat.lt_of_lt_of_le(k, U32.to_nat(n), Nat.mul(L.pow2(d), 4n), hi, cap))
+  +ht : {txt == s : String} = Equal.trans(String, txt, Packed.to_string(n, t), s, Packed.to_bridge(n, t),
+    Reverse.to_string_take(d, t, n, Reverse.shape_of_canon(d, t, n, leaf), Reverse.depth_of(n, limit, hn, hu), cap, L.u32_to_nat_lt(n)))
+  peek.take(Packed.peek(t, i), U32.to_nat(n), k, txt, raw, hi, ht, obs)
+
+def append.length(+la: U32, +lb: U32, +limit: Nat,
+    hs: MNat.lt(Nat.add(Nat.add(U32.to_nat(la), U32.to_nat(lb)), 3n), limit), hu: MNat.le(limit, L.pow2(32n))) ->
+    {U32.to_nat(U32.add(la, lb)) == Nat.add(U32.to_nat(la), U32.to_nat(lb)) : Nat}:
+  +nn = Nat.add(U32.to_nat(la), U32.to_nat(lb))
+  +nl = MNat.lt_of_le_of_lt(nn, Nat.add(nn, 3n), limit, MNat.le_add_right(nn, 3n), hs)
+  L.u32_add_nat(la, lb, MNat.lt_of_lt_of_le(nn, limit, L.pow2(32n), nl, hu))
+
+def AppendFacts(+la: U32, +a: Tree.Tree<U32>, +lb: U32, +b: Tree.Tree<U32>) -> Type:
+  {Bytes.to_string(Bytes.Bytes{U32.add(la, lb), Tree.reify(U32, Packed.append(la, a, lb, b))})
+    == Bytes.to_string(Bytes.Bytes{la, Tree.reify(U32, a)}) ++ Bytes.to_string(Bytes.Bytes{lb, Tree.reify(U32, b)}) : String} &
+    {Bytes.canonical(Bytes.Bytes{U32.add(la, lb), Tree.reify(U32, Packed.append(la, a, lb, b))}) == True{} : Bool}
+
+def peek.append.left(+la: U32, +a: Tree.Tree<U32>, +lb: U32, +b: Tree.Tree<U32>, +i: U32,
+    +ha: {Bytes.canonical(Bytes.Bytes{la, Tree.reify(U32, a)}) == True{} : Bool},
+    +limit: Nat, +hs: MNat.lt(Nat.add(Nat.add(U32.to_nat(la), U32.to_nat(lb)), 3n), limit), +hu: MNat.le(limit, L.pow2(32n)),
+    +hi: MNat.lt(U32.to_nat(i), U32.to_nat(la)),
+    facts: AppendFacts(la, a, lb, b)) ->
+    {Packed.peek(Packed.append(la, a, lb, b), i) == Packed.peek(a, i) : U32}:
+  (et, hc) = facts
+  +n = U32.add(la, lb)
+  +z = Packed.append(la, a, lb, b)
+  +na = U32.to_nat(la)
+  +nn = Nat.add(na, U32.to_nat(lb))
+  +nl = MNat.lt_of_le_of_lt(nn, Nat.add(nn, 3n), limit, MNat.le_add_right(nn, 3n), hs)
+  +en = L.u32_add_nat(la, lb, MNat.lt_of_lt_of_le(nn, limit, L.pow2(32n), nl, hu))
+  +hz : MNat.lt(Nat.add(U32.to_nat(n), 3n), limit) = (%Equal.sym(Nat, U32.to_nat(n), nn, en) : MNat.lt(Nat.add(_, 3n), limit); hs)
+  +hla = MNat.le_add_right(na, U32.to_nat(lb))
+  +hza : MNat.lt(U32.to_nat(i), U32.to_nat(n)) =
+    (%Equal.sym(Nat, U32.to_nat(n), nn, en) : MNat.lt(U32.to_nat(i), _); MNat.lt_of_lt_of_le(U32.to_nat(i), na, nn, hi, hla))
+  +hla3 = MNat.lt_of_le_of_lt(Nat.add(na, 3n), Nat.add(nn, 3n), limit, MNat.add_le_add_right(na, nn, 3n, hla), hs)
+  +sa = Bytes.to_string(Bytes.Bytes{la, Tree.reify(U32, a)})
+  +sb = Bytes.to_string(Bytes.Bytes{lb, Tree.reify(U32, b)})
+  +sz = Bytes.to_string(Bytes.Bytes{n, Tree.reify(U32, z)})
+  +j = U32.to_nat(i)
+  %Equal.sym(U32, Packed.peek(z, i), Model.byte_at(sz, j), peek.text(n, z, i, limit, hc, hz, hu, hza)) : {_ == Packed.peek(a, i) : U32}
+  %Equal.sym(String, sz, sa ++ sb, et) : {Model.byte_at(_, j) == Packed.peek(a, i) : U32}
+  %Equal.sym(U32, Packed.peek(a, i), Model.byte_at(sa, j), peek.text(la, a, i, limit, ha, hla3, hu, hi)) : {Model.byte_at(sa ++ sb, j) == _ : U32}
+  Model.byte_at_left(sa, sb, j, (%Equal.sym(Nat, String.length(sa), na, byte.length(la, a, ha, limit, hla3, hu)) : MNat.lt(j, _); hi))
+
+def slice.count.fits(+start: U32, +count: U32, +n: U32,
+    +h: MNat.le(Nat.add(U32.to_nat(start), U32.to_nat(count)), U32.to_nat(n))) ->
+    {Slice.slice_count(start, count, n) == count : U32}:
+  +a = U32.to_nat(start)
+  +c = U32.to_nat(count)
+  +k = U32.to_nat(n)
+  +ha = MNat.le_trans(a, Nat.add(a, c), k, MNat.le_add_right(a, c), h)
+  +hc : MNat.le(c, U32.to_nat(U32.sub(n, start))) =
+    (%Equal.sym(Nat, U32.to_nat(U32.sub(n, start)), Nat.sub(k, a), L.u32_sub_nat(n, start, ha)) : MNat.le(c, _)
+     %MNat.add_sub_cancel_left(a, c) : MNat.le(_, Nat.sub(k, a))
+     MNat.sub_le_sub_right(Nat.add(a, c), k, h, a))
+  %Equal.sym(U32, U32.min(start, n), start, min.left(start, n, ha)) : {U32.min(count, U32.sub(n, _)) == count : U32}
+  min.left(count, U32.sub(n, start), hc)
+
+def slice.window(+n: U32, +t: Tree.Tree<U32>, +start: U32, +count: U32, +p: Tree.Tree<U32>, +limit: Nat,
+    +hn: MNat.lt(Nat.add(U32.to_nat(n), 3n), limit), +hp: MNat.lt(Nat.add(U32.to_nat(count), 3n), limit),
+    +hu: MNat.le(limit, L.pow2(32n)),
+    +ht: {Bytes.canonical(Bytes.Bytes{n, Tree.reify(U32, t)}) == True{} : Bool},
+    hc: {Bytes.canonical(Bytes.Bytes{count, Tree.reify(U32, p)}) == True{} : Bool},
+    fit: MNat.le(Nat.add(U32.to_nat(start), U32.to_nat(count)), U32.to_nat(n)),
+    text: {String.take(String.drop(Bytes.to_string(Bytes.Bytes{n, Tree.reify(U32, t)}), U32.to_nat(start)), U32.to_nat(count)) ==
+      Bytes.to_string(Bytes.Bytes{count, Tree.reify(U32, p)}) : String}) ->
+    {H.slice(H.Bytes{n, Tree.reify(U32, t)}, start, count) ==
+      (H.Bytes{n, Tree.reify(U32, t)}, H.Bytes{count, Tree.reify(U32, p)}) : H.Bytes & H.Bytes}:
+  +m = Slice.slice_count(start, count, n)
+  +u = Slice.slice_tree(start, count, n, t)
+  +e = slice.count.fits(start, count, n, fit)
+  +bound : MNat.lt(Nat.add(U32.to_nat(m), 3n), limit) =
+    (%Equal.sym(U32, m, count, e) : MNat.lt(Nat.add(U32.to_nat(_), 3n), limit); hp)
+  +same = Reverse.bytes_ext(m, Tree.reify(U32, u), count, Tree.reify(U32, p),
+    Slice.slice_canonical.tree(n, t, start, count, ht, limit, hn, hu), hc, limit, bound, hp, hu,
+    Equal.trans(String, Bytes.to_string(Bytes.Bytes{m, Tree.reify(U32, u)}),
+      String.take(String.drop(Bytes.to_string(Bytes.Bytes{n, Tree.reify(U32, t)}), U32.to_nat(start)), U32.to_nat(count)),
+      Bytes.to_string(Bytes.Bytes{count, Tree.reify(U32, p)}), Slice.slice_str.tree(n, t, start, count, ht, limit, hn, hu), text))
+  %Equal.sym(H.Bytes & H.Bytes, H.slice(H.Bytes{n, Tree.reify(U32, t)}, start, count),
+    (H.Bytes{n, Tree.reify(U32, t)}, H.Bytes{m, Tree.reify(U32, u)}), Hub.slice_bridge(n, t, start, count)) :
+    {_ == (H.Bytes{n, Tree.reify(U32, t)}, H.Bytes{count, Tree.reify(U32, p)}) : H.Bytes & H.Bytes}
+  Equal.cong(Bytes.Bytes, H.Bytes & H.Bytes, x => (H.Bytes{n, Tree.reify(U32, t)}, Hub.to_hub(x)),
+    Bytes.Bytes{m, Tree.reify(U32, u)}, Bytes.Bytes{count, Tree.reify(U32, p)}, same)

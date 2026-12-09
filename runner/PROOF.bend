@@ -17,6 +17,37 @@ import ./payload-proof.bend as Payload
 import bend-kit-collections@0.1.6.0/order.bend as Order
 import bend-kit-collections@0.1.6.0/omap.bend as O
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import ./enqueue-proof.bend as Enqueue
+import ./break-round-proof.bend as Break
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
+
+def codec.transport(~A: Data, ~penc: A -> Bytes.Bytes, ~pdec: Bytes.Bytes -> Maybe<&2, A>, +op: R.Op<A>, +out: R.Op<A>,
+    e: {op == out : R.Op<A>}, round: {R.decode(~A, ~pdec, R.encode(~A, ~penc, out)) == Some{out} : Maybe<&2, R.Op<A>>}) ->
+    {R.decode(~A, ~pdec, R.encode(~A, ~penc, op)) == Some{op} : Maybe<&2, R.Op<A>>}:
+  %Equal.sym(R.Op<A>, op, out, e) :
+    {R.decode(~A, ~pdec, R.encode(~A, ~penc, _)) == Some{_} : Maybe<&2, R.Op<A>>}
+  round
+
+def codec.enqueued(~A: Data, ~penc: A -> Bytes.Bytes, ~pdec: Bytes.Bytes -> Maybe<&2, A>, +limit: Nat,
+    fit: MNat.le(limit, L.pow2(32n)), +op: R.Op<A>, +d: Nat, +x: A, e: {op == R.Enqueue{d, x} : R.Op<A>},
+    range: Enqueue.Rep<d, penc(x), limit>, payload: @v: A -> {pdec(penc(v)) == Some{v} : Maybe<&2, A>}) ->
+    {R.decode(~A, ~pdec, R.encode(~A, ~penc, op)) == Some{op} : Maybe<&2, R.Op<A>>}:
+  codec.transport(~A, ~penc, ~pdec, op, R.Enqueue{d, x}, e, Enqueue.round.rep(~A, ~penc, ~pdec, d, x, limit, fit, range, payload(x)))
+
+def codec.round(~A: Data, ~penc: A -> Bytes.Bytes, ~pdec: Bytes.Bytes -> Maybe<&2, A>, +limit: Nat,
+    fit: MNat.le(limit, L.pow2(32n)), +op: R.Op<A>, rep: Laws.Rep<A, penc, limit, op>,
+    payload: @x: A -> {pdec(penc(x)) == Some{x} : Maybe<&2, A>}) ->
+    {R.decode(~A, ~pdec, R.encode(~A, ~penc, op)) == Some{op} : Maybe<&2, R.Op<A>>}:
+  match rep:
+    case Laws.Fixed{range}:
+      Codec.fixed.round(~A, ~penc, ~pdec, op, range)
+    case Laws.Enqueued{+d, +x, e, range}:
+      codec.enqueued(~A, ~penc, ~pdec, limit, fit, op, d, x, e, range, payload)
+    case Laws.Breaking{+k, +state, e, range}:
+      codec.transport(~A, ~penc, ~pdec, op, R.Break{k, state}, e, Break.round(~A, ~penc, ~pdec, k, state, limit, fit, range))
+
+def Laws.codec_round(A, penc, pdec, limit, fit, op, rep, payload):
+  codec.round(~A, ~penc, ~pdec, limit, fit, op, rep, payload)
 
 def Laws.counter_enqueue(A, s, d, x, limit, allowed):
   match s:

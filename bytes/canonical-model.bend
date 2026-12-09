@@ -495,6 +495,18 @@ def take_s(k: Nat, s: String) -> String:
         case SCon{c, t}:
           SCon{c, take_s(p, t)}
 
+def byte_at_take(n: Nat, +s: String, +i: Nat, h: MNat.lt(i, n)) ->
+    {byte_at(take_s(n, s), i) == byte_at(s, i) : U32}:
+  match n s i:
+    case 0n x j:
+      Empty.absurd({byte_at(take_s(0n, x), j) == byte_at(x, j) : U32}, MNat.lt_zero(j)(h))
+    case 1n+p SNil{} j:
+      {==}
+    case 1n+p SCon{Chr{c}, t} 0n:
+      {==}
+    case 1n+p SCon{Chr{c}, t} 1n+j:
+      byte_at_take(p, t, j, h)
+
 def take_append_len(+a: String, +b: String) -> {take_s(String.length(a), a ++ b) == a : String}:
   match a:
     case SNil{}:

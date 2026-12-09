@@ -8,6 +8,32 @@ import bend-kit-resources@0.1.0.0/resources.bend as Res
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
 import bend-kit-collections@0.1.6.0/omap.bend as O
 import ./model.bend as R
+import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
+import ./codec-proof.bend as Codec
+import ./enqueue-proof.bend as Enqueue
+import ./break-round-proof.bend as Break
+
+# Wire-representable operations: the numeric words fit, encoded payloads are
+# canonical and bounded, and breaker targets are Unicode scalar strings.
+type Rep<-A: Data, -penc: A -> Bytes.Bytes, +limit: Nat, +op: R.Op<A>> is Type:
+  Fixed{range: Codec.fixed.rep(A, op)}
+  Enqueued{d: Nat, x: A, op_is: {op == R.Enqueue{d, x} : R.Op<A>},
+    range: Enqueue.Rep<d, penc(x), limit>}
+  Breaking{key: String, state: Retry.State, op_is: {op == R.Break{key, state} : R.Op<A>},
+    range: Break.Rep<key, state, limit>}
+
+# Every representable operation survives the shipped journal codec.
+law codec_round:
+  for ~A: Data
+  for ~penc: A -> Bytes.Bytes
+  for ~pdec: Bytes.Bytes -> Maybe<&2, A>
+  for +limit: Nat
+  for fit: MNat.le(limit, L.pow2(32n))
+  for +op: R.Op<A>
+  for rep: Rep<A, penc, limit, op>
+  for payload: @x: A -> {pdec(penc(x)) == Some{x} : Maybe<&2, A>}
+  {R.decode(~A, ~pdec, R.encode(~A, ~penc, op)) == Some{op} : Maybe<&2, R.Op<A>>}
 
 # An admitted enqueue leaves its next counter within the persistence limit.
 law counter_enqueue:
