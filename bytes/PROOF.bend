@@ -16,6 +16,7 @@ import ./put-proof.bend as Put
 import ./hex-proof.bend as Hex
 import ./b64-proof.bend as B64
 import ./b64rt-proof.bend as B64rt
+import ./search-proof.bend as Search
 import ./search-prefix-proof.bend as SearchPrefix
 
 def Laws.string_roundtrip_reverse(len, buf, valid, limit, bound, fits):
