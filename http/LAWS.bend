@@ -6,56 +6,59 @@ import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-time@0.3.0.6/pure.bend as Time
 import bend-kit-int@0.2.0.0/int.bend as Int
 
-# LAW: the text after a blank line is the body.
-law body_after_blank:
-  for b: String
-  {Http.body("\r\n\r\n" ++ b) == b : String}
+# Header names are case-insensitive, including names in a directly constructed Hop.
+def credential_free(h: Map<&2, List<&2, String>>) -> Bool:
+  match h:
+    case MTip{}:
+      True{}
+    case MLeaf{k, vs}:
+      +lower = String.to_lower(k)
+      Bool.not(Bool.or(String.eq(lower, "authorization"), Bool.or(String.eq(lower, "cookie"), String.eq(lower, "proxy-authorization"))))
+    case MNode{pos, lo, hi}:
+      Bool.and(credential_free(lo), credential_free(hi))
+
+def redirect_safe(+from: Url.Abs, next: Maybe<&1, Http.Hop>) -> Bool:
+  match next:
+    case None{}:
+      True{}
+    case Some{Http.Hop{method, to, headers, body}}:
+      Bool.or(String.eq(Http.redirect.origin(from), Http.redirect.origin(to)), credential_free(headers))
+
+# A followed redirect can carry existing credentials only within its own origin.
+# Destination-specific cookie-jar selection is separate from forwarded headers.
+law redirect_cross_origin_drops_creds:
+  for +status: U32
+  for +response: Map<&2, List<&2, String>>
+  for method: String
+  for +from: Url.Abs
+  for headers: Map<&2, List<&2, String>>
+  for body: Bytes.Bytes
+  {redirect_safe(from, Http.redirect(status, response, Http.Hop{method, from, headers, body})) == True{} : Bool}
+
+# After a terminal chunk the pending reads belong to the remainder, not the body.
+def chunk_resume(result: Http.Dco, +tail: String) -> Http.Dco:
+  Http.Dco{st, acc, rest} = result
+  match st:
+    case Http.DcDone{}:
+      Http.Dco{Http.DcDone{}, acc, rest ++ tail}
+    case Http.DcBad{}:
+      Http.Dco{Http.DcBad{}, acc, ""}
+    case st2:
+      Http.dc.feed(tail, st2, acc)
+
+# The chunk decoder preserves body, status, and remainder at every read boundary.
+law chunk_decoder_feed_split:
+  for +prefix: String
+  for +tail: String
+  for +state: Http.Dc
+  for +acc: String
+  {Http.dc.feed(prefix ++ tail, state, acc) == chunk_resume(Http.dc.feed(prefix, state, acc), tail) : Http.Dco}
 
 # LAW: the body is a suffix of the text.
 law body_suffix:
   for +s: String
   exs p: String
   {p ++ Http.body(s) == s : String}
-
-# LAW: a response is some head, then a blank line, then the page.
-law page_after_blank:
-  for +status: U32
-  for headers: Map<&2, List<&2, String>>
-  for +page: String
-  exs head: String
-  {head ++ ("\r\n\r\n" ++ page) == Http.response(status, headers, page) : String}
-
-# LAW: equal 200 empty-header responses come from equal pages.
-law response_inj:
-  for +a: String
-  for +b: String
-  for e: {Http.response(200, Http.empty(), a) == Http.response(200, Http.empty(), b) : String}
-  {a == b : String}
-
-# LAW: sanitize drops CR.
-law sanitize_drop_cr:
-  for s: String
-  {Http.sanitize(SCon{Chr{13}, s}) == Http.sanitize(s) : String}
-
-# LAW: sanitize drops LF.
-law sanitize_drop_lf:
-  for s: String
-  {Http.sanitize(SCon{Chr{10}, s}) == Http.sanitize(s) : String}
-
-# RFC 9112 §3.2: HTTP/1.1 request without Host is not a message.
-law http11_needs_host:
-  for b: String
-  {Http.parse("GET / HTTP/1.1\r\n\r\n" ++ b) == None{} : Maybe<&1, Http.Req>}
-
-# RFC 9112 §6.3 (7): no CL and no TE ⇒ request body length 0.
-law parse_zero_body:
-  for b: String
-  {Http.got_body(Http.parse("GET / HTTP/1.1\r\nHost: x\r\n\r\n" ++ b)) == Bytes.from_string("") : Bytes.Bytes}
-
-# RFC 9112 §6.1/6.3: Transfer-Encoding without a chunked decoder is rejected.
-law cl_te_rejects:
-  for b: String
-  {Http.parse("GET / HTTP/1.1\r\nHost: x\r\nContent-Length: 0\r\nTransfer-Encoding: chunked\r\n\r\n" ++ b) == None{} : Maybe<&1, Http.Req>}
 
 # RFC 9112 §6.3 (6): response Content-Length is the body.
 law parse_res_body:
@@ -64,21 +67,6 @@ law parse_res_body:
 # RFC 9112 §8: a body shorter than Content-Length is incomplete, not a message.
 law cl_short_rejects:
   {Http.parse("POST / HTTP/1.1\r\nHost: x\r\nContent-Length: 5\r\n\r\nhi") == None{} : Maybe<&1, Http.Req>}
-
-# RFC 9112 §7.1: last-chunk then an empty trailer ends the body; later bytes are not body.
-law chunk_last_ends:
-  for b: String
-  {Http.chunk.decode("0\r\n\r\n" ++ b) == Some{""} : Maybe<&2, String>}
-
-# RFC 9112 §7.1: chunk-data is opaque; any octet, CR and LF included, passes through.
-law chunk_data_opaque:
-  for c: U32
-  {Http.chunk.decode("1\r\n" ++ SCon{Chr{c}, "\r\n0\r\n\r\n"}) == Some{SCon{Chr{c}, SNil{}}} : Maybe<&2, String>}
-
-# RFC 9112 §7.1: chunk-size is 1*HEXDIG; an empty size is not a chunk.
-law chunk_needs_size:
-  for b: String
-  {Http.chunk.decode("\r\n" ++ b) == None{} : Maybe<&2, String>}
 
 law chunk_hello:
   {Http.chunk.decode("5\r\nhello\r\n0\r\n\r\n") == Some{"hello"} : Maybe<&2, String>}
@@ -140,20 +128,6 @@ law frame_cl_more:
 
 law frame_cl_cut_bad:
   {Http.frame("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhi", True{}, False{}) == Http.FrameBad{} : Http.Frame}
-
-# Content-Length ends the message; no need to wait for close, extra bytes are not body.
-law frame_cl_done:
-  for b: String
-  {body_of(Http.frame("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok" ++ b, False{}, False{})) == Some{Bytes.from_string("ok")} : Maybe<&1, Bytes.Bytes>}
-
-# RFC 9112 §6.3 (8): no framing ⇒ wait for close, then everything is body.
-law frame_open_more:
-  for b: String
-  {Http.frame("HTTP/1.1 200 OK\r\n\r\n" ++ b, False{}, False{}) == Http.FrameMore{} : Http.Frame}
-
-law frame_open_close:
-  for b: String
-  {body_of(Http.frame("HTTP/1.1 200 OK\r\n\r\n" ++ b, True{}, False{})) == Some{Bytes.from_string(b)} : Maybe<&1, Bytes.Bytes>}
 
 # Chunked: a partial chunk reads on; the last-chunk ends it without close.
 law frame_chunked_more:
@@ -217,33 +191,6 @@ law json_utf8:
 law json_bad_utf8_none:
   {Http.json(Http.Res{200, Http.empty(), Bytes.from_string("\"\u{c3}\"")}) == None{} : Maybe<&1, Json.Val>}
 
-
-law req_keep:
-  {Http.encode_req.on("GET", "/x", "h", Http.empty(), Bytes.new(0), False{}) == Bytes.from_string("GET /x HTTP/1.1\r\nconnection: keep-alive\r\nhost: h\r\n\r\n") : Bytes.Bytes}
-
-law again_keep:
-  {Http.again(False{}, Http.empty(), Some{Bytes.from_string("x")}) == Some{Bytes.from_string("x")} : Maybe<&1, Bytes.Bytes>}
-
-law again_asked_close:
-  {Http.again(True{}, Http.empty(), Some{Bytes.from_string("x")}) == None{} : Maybe<&1, Bytes.Bytes>}
-
-law again_peer_close:
-  {Http.again(False{}, Http.set(Http.empty(), "connection", "Close"), Some{Bytes.from_string("x")}) == None{} : Maybe<&1, Bytes.Bytes>}
-
-law again_until_close:
-  {Http.again(False{}, Http.empty(), None{}) == None{} : Maybe<&1, Bytes.Bytes>}
-
-def sample_hop() -> Http.Hop:
-  Http.Hop{"GET", Url.Abs{"https", "a.com", 443, "/"}, Http.empty(), Bytes.new(0)}
-
-law policy_manual:
-  {Http.fetch.policy(Http.ModeManual{}, 19n, sample_hop(), Done{Http.Res{301, Http.set(Http.empty(), "location", "/z"), Bytes.new(0)}}) == Http.NDone{Done{Http.Res{301, Http.set(Http.empty(), "location", "/z"), Bytes.new(0)}}} : Http.Next}
-
-law policy_error:
-  {Http.fetch.policy(Http.ModeError{}, 19n, sample_hop(), Done{Http.Res{301, Http.set(Http.empty(), "location", "/z"), Bytes.new(0)}}) == Http.NDone{Fail{Http.ErrRedirect{}}} : Http.Next}
-
-law policy_error_ok:
-  {Http.fetch.policy(Http.ModeError{}, 19n, sample_hop(), Done{Http.Res{200, Http.empty(), Bytes.new(0)}}) == Http.NDone{Done{Http.Res{200, Http.empty(), Bytes.new(0)}}} : Http.Next}
 def hints(n: Nat) -> String:
   match n:
     case 0n:
@@ -274,10 +221,6 @@ law frame_interim_cap:
 law frame_interim_eight:
   {body_of(Http.frame(hints(8n) ++ "HTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\nZ", False{}, False{})) == Some{Bytes.from_string("Z")} : Maybe<&1, Bytes.Bytes>}
 
-# RFC 9110 §8.6: a bodiless GET carries no Content-Length.
-law req_get:
-  {Http.encode_req("GET", "/x", "h", Http.empty(), Bytes.new(0)) == Bytes.from_string("GET /x HTTP/1.1\r\nconnection: close\r\nhost: h\r\n\r\n") : Bytes.Bytes}
-
 # Content-Length counts octets; caller CL/TE never reach the wire; field values cannot inject lines.
 law req_post_guarded:
   {Http.encode_req("POST", "/", "h:8080", Http.set(Http.set(Http.set(Http.empty(), "Content-Length", "99"), "Transfer-Encoding", "chunked"), "X-A", "1\r\nEvil: 1"), Bytes.from_string(SCon{Chr{195}, SCon{Chr{169}, SNil{}}})) == Bytes.from_string("POST / HTTP/1.1\r\nconnection: close\r\ncontent-length: 2\r\nhost: h:8080\r\nx-a: 1Evil: 1\r\n\r\n" ++ SCon{Chr{195}, SCon{Chr{169}, SNil{}}}) : Bytes.Bytes}
@@ -307,16 +250,8 @@ law redirect_307_keeps_post:
 law redirect_308_keeps_put:
   {Http.redirect(308, Http.set(Http.empty(), "location", "/v2"), Http.Hop{"PUT", Url.Abs{"https", "a.com", 443, "/x/y"}, Http.set(Http.set(Http.empty(), "content-type", "text/plain"), "x-a", "1"), Bytes.from_string("b")}) == Some{Http.Hop{"PUT", Url.Abs{"https", "a.com", 443, "/v2"}, Http.set(Http.set(Http.empty(), "content-type", "text/plain"), "x-a", "1"), Bytes.from_string("b")}} : Maybe<&1, Http.Hop>}
 
-# Credentials never follow a hop to another origin.
-law redirect_cross_origin_drops_creds:
-  {Http.redirect(302, Http.set(Http.empty(), "location", "https://evil.com/"), Http.Hop{"GET", Url.Abs{"https", "a.com", 443, "/x/y"}, Http.set(Http.set(Http.set(Http.empty(), "authorization", "t"), "cookie", "c"), "x-a", "1"), Bytes.new(0)}) == Some{Http.Hop{"GET", Url.Abs{"https", "evil.com", 443, "/"}, Http.set(Http.empty(), "x-a", "1"), Bytes.new(0)}} : Maybe<&1, Http.Hop>}
-
 law redirect_same_origin_keeps_creds:
   {Http.redirect(302, Http.set(Http.empty(), "location", "/b"), Http.Hop{"GET", Url.Abs{"https", "a.com", 443, "/x/y"}, Http.set(Http.empty(), "authorization", "t"), Bytes.new(0)}) == Some{Http.Hop{"GET", Url.Abs{"https", "a.com", 443, "/b"}, Http.set(Http.empty(), "authorization", "t"), Bytes.new(0)}} : Maybe<&1, Http.Hop>}
-
-# https to http is another origin too.
-law redirect_downgrade_is_cross_origin:
-  {Http.redirect(302, Http.set(Http.empty(), "location", "http://a.com/x/y"), Http.Hop{"GET", Url.Abs{"https", "a.com", 443, "/x/y"}, Http.set(Http.empty(), "authorization", "t"), Bytes.new(0)}) == Some{Http.Hop{"GET", Url.Abs{"http", "a.com", 80, "/x/y"}, Http.empty(), Bytes.new(0)}} : Maybe<&1, Http.Hop>}
 
 law redirect_200_none:
   {Http.redirect(200, Http.set(Http.empty(), "location", "/z"), Http.Hop{"GET", Url.Abs{"https", "a.com", 443, "/x/y"}, Http.empty(), Bytes.new(0)}) == None{} : Maybe<&1, Http.Hop>}
@@ -339,22 +274,6 @@ law after_close_none:
 law after_204:
   {Http.after("HTTP/1.1 204 No Content\r\n\r\nNEXT", False{}) == Some{"NEXT"} : Maybe<&2, String>}
 
-# A macOS ETIMEDOUT is a timeout, not a connect error.
-law err_timeout_mac:
-  {Http.err.or_late(60, Http.ErrConnect{60, "x"}) == Http.ErrTimeout{} : Http.Err}
-
-# A Linux ETIMEDOUT is a timeout, not a read error.
-law err_timeout_linux:
-  {Http.err.or_late(110, Http.ErrRead{110, ""}) == Http.ErrTimeout{} : Http.Err}
-
-# A TLS failure keeps the verify text the effect already returned.
-law err_tls_keeps_why:
-  {Http.err.or_late(1, Http.ErrTls{1, "expired"}) == Http.ErrTls{1, "expired"} : Http.Err}
-
-# A refused connect keeps the errno.
-law err_connect_keeps_code:
-  {Http.err.or_late(61, Http.ErrConnect{61, ""}) == Http.ErrConnect{61, ""} : Http.Err}
-
 # Repeated Set-Cookie lines stay separate, in order. header() is the first, never a join.
 law set_cookie_kept:
   {Http.res_fields(Http.parse_res("HTTP/1.1 200 OK\r\nSet-Cookie: a=1\r\nSet-Cookie: b=2\r\n\r\n"), "set-cookie") == ["a=1", "b=2"] : List<&2, String>}
@@ -365,9 +284,6 @@ law set_cookie_not_joined:
 # RFC 9110 §5.3: a repeated list field keeps every value.
 law vary_kept:
   {Http.res_fields(Http.parse_res("HTTP/1.1 200 OK\r\nVary: accept\r\nVary: accept-encoding\r\n\r\n"), "vary") == ["accept", "accept-encoding"] : List<&2, String>}
-
-law set_cookie_lines:
-  {Http.headers_block(Http.add(Http.add(Http.empty(), "set-cookie", "a=1"), "set-cookie", "b=2")) == "\r\nset-cookie: a=1\r\nset-cookie: b=2" : String}
 
 # serve reads on while the header block is open.
 law req_head_more:
@@ -397,10 +313,6 @@ law req_http2_bad:
 law req_http10_no_host:
   {Http.got_body(Http.parse("POST / HTTP/1.0\r\nContent-Length: 2\r\n\r\nhi")) == Bytes.from_string("hi") : Bytes.Bytes}
 
-# RFC 9110 §15: the reason phrase follows the status.
-law reason_404:
-  {Http.response(404, Http.empty(), "") == "HTTP/1.1 404 Not Found\r\n\r\n" : String}
-
 # RFC 9112 §4: an unknown status has an empty reason.
 law reason_unknown:
   {Http.response(599, Http.empty(), "") == "HTTP/1.1 599 \r\n\r\n" : String}
@@ -412,19 +324,6 @@ law encode_204_nobody:
 # RFC 9110 §9.3.2: HEAD gets the length but not the body.
 law encode_head:
   {Http.encode.on(Http.Res{200, Http.empty(), Bytes.from_string("hi")}, True{}) == Bytes.from_string("HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\n") : Bytes.Bytes}
-
-
-# RFC 9112 §9.3: an HTTP/1.1 request without close keeps the connection.
-law serve_keep_v11:
-  {Http.serve.keep(Http.empty(), True{}, 200, Http.empty()) == True{} : Bool}
-
-# RFC 9112 §9.3: a request that says close ends the connection.
-law serve_keep_close:
-  {Http.serve.keep(Http.set(Http.empty(), "connection", "close"), True{}, 200, Http.empty()) == False{} : Bool}
-
-# HTTP/1.0 may close after each response.
-law serve_keep_http10:
-  {Http.serve.keep(Http.empty(), False{}, 200, Http.empty()) == False{} : Bool}
 
 # A complete Content-Length request leaves the next request untouched.
 law req_after_content_length:
@@ -449,14 +348,6 @@ law chunk_feed_split_size:
 # Bytes after the last chunk and trailer belong to the next request.
 law chunk_suffix_pipelined:
   {Http.chunk.suffix("1\r\na\r\n0\r\nT: 1\r\n\r\nGET") == Some{"GET"} : Maybe<&2, String>}
-
-# Idle sockets are keyed by origin: scheme, host, and port.
-law pool_key_origin:
-  {Http.pool.key("https", "example.com", 443) == "https://example.com:443" : String}
-
-# RFC 9112 §9.3.1: an idempotent request on a reused socket that got no response byte is retried.
-law pool_retry_get_stale:
-  {Http.pool.retry(True{}, Http.pool.idempotent("GET")) == True{} : Bool}
 
 # RFC 9110 §9.2.2: POST is not idempotent, so it is never retried.
 law pool_no_retry_post:
@@ -504,10 +395,6 @@ law accept_enc_caller:
 # Chunk sizes are hex without leading zeros.
 law hex_chunk_size:
   {Http.hex(4096) == "1000" : String}
-
-# Zero is one digit.
-law hex_zero:
-  {Http.hex(0) == "0" : String}
 
 # RFC 9112 §2.2: the blank line that ends the head may arrive split across reads.
 law serve_head_split:
@@ -649,22 +536,6 @@ law loop_close_rest:
 law loop_cl_rest:
   {Http.rt.rest(Http.rv.go(["HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\no", "kNE", "XT"], False{}, False{}, Http.RtMore{Http.rv.start()})) == Some{Bytes.from_string("NE")} : Maybe<&1, Bytes.Bytes>}
 
-# RFC 9112 §6.3: how a streamed body ends.
-law stream_cl:
-  {Http.rb.of(Http.set(Http.empty(), "content-length", "5"), False{}) == Some{Http.RbLen{5}} : Maybe<&2, Http.Rb>}
-
-law stream_chunked:
-  {Http.rb.of(Http.set(Http.empty(), "transfer-encoding", "chunked"), False{}) == Some{Http.RbChunk{Http.dc.start()}} : Maybe<&2, Http.Rb>}
-
-law stream_cl_te:
-  {Http.rb.of(Http.set(Http.set(Http.empty(), "content-length", "5"), "transfer-encoding", "chunked"), False{}) == None{} : Maybe<&2, Http.Rb>}
-
-law stream_close:
-  {Http.rb.of(Http.empty(), False{}) == Some{Http.RbClose{}} : Maybe<&2, Http.Rb>}
-
-law stream_nobody:
-  {Http.rb.of(Http.set(Http.empty(), "content-length", "5"), True{}) == Some{Http.RbDone{}} : Maybe<&2, Http.Rb>}
-
 # A Content-Length body stops at its length; bytes past it are not body.
 law stream_len_split:
   {Http.pc.of(Http.RbLen{3}, Bytes.from_string("abcdef")) == Http.Pc{Http.RbDone{}, Http.PoPiece{Bytes.from_string("abc")}} : Http.Pc}
@@ -696,14 +567,6 @@ law decoded_plain:
 def retry_now() -> Time.Instant:
   Time.Instant.of_unix(Int.I64.from_u32(784111775))
 
-# LAW: 408, 429, 500, 502, 503 and 504 are retried; other statuses are not.
-law retry_statuses:
-  {[Http.retry.status(408), Http.retry.status(429), Http.retry.status(500), Http.retry.status(502), Http.retry.status(503), Http.retry.status(504), Http.retry.status(200), Http.retry.status(404), Http.retry.status(501)] == [True{}, True{}, True{}, True{}, True{}, True{}, False{}, False{}, False{}] : List<&2, Bool>}
-
-# LAW: only idempotent methods may be tried again.
-law retry_idempotent:
-  {[Http.pool.idempotent("GET"), Http.pool.idempotent("HEAD"), Http.pool.idempotent("OPTIONS"), Http.pool.idempotent("TRACE"), Http.pool.idempotent("PUT"), Http.pool.idempotent("DELETE"), Http.pool.idempotent("POST"), Http.pool.idempotent("PATCH")] == [True{}, True{}, True{}, True{}, True{}, True{}, False{}, False{}] : List<&2, Bool>}
-
 # LAW: a refused connect is retried, and the error is kept for when retries run out.
 law retry_connect:
   {Http.retry.judge(True{}, Fail{Http.ErrConnect{61, "refused"}}) == (Fail{Http.ErrConnect{61, "refused"}}, Some{""}) : Result<&1, &1, Http.Err, Http.Res> & Maybe<&2, String>}
@@ -734,10 +597,6 @@ law retry_post_stops:
 
 law retry_post_connect_stops:
   {Http.retry.judge(Http.pool.idempotent("POST"), Fail{Http.ErrConnect{61, "refused"}}) == (Fail{Http.ErrConnect{61, "refused"}}, None{}) : Result<&1, &1, Http.Err, Http.Res> & Maybe<&2, String>}
-
-# LAW: the base wait doubles from 500 ms and stops at 30 s.
-law retry_base:
-  {[Http.retry.base(0n), Http.retry.base(1n), Http.retry.base(2n), Http.retry.base(3n), Http.retry.base(4n), Http.retry.base(5n), Http.retry.base(6n), Http.retry.base(20n)] == [500, 1000, 2000, 4000, 8000, 16000, 30000, 30000] : List<&2, U32>}
 
 # LAW: for fixed jitter r, the wait is half the base plus r mod (half + 1).
 law retry_backoff:

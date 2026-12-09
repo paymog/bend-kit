@@ -7,6 +7,7 @@ The kit is in alpha. A breaking change bumps the second number (`0.3.0.0` to `0.
 When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for that package.
 
 ## Unreleased
+- `http` 0.45.1.3: prove that cross-origin redirects strip caller credentials, including mixed-case header names (#1411).
 - `runner` 0.22.0.16: adopt Journal 0.4.0.3 without changing the journal format (#1524).
 - `runner`: prove crash replay of op-only journal bytes equals applying their complete operation prefix, including torn headers and payloads (#1448).
 - `runner` 0.22.0.15: prove that the fixed-width journal operations round-trip when their numeric fields fit the format. Journal bytes and codec signatures are unchanged (#1448).

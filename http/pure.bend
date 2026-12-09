@@ -1747,9 +1747,45 @@ def redirect.del(ks: List<&2, String>, m: Map<&2, List<&2, String>>) -> Map<&2, 
     case Con{k, t}:
       redirect.del(t, Map.del(&2, List<&2, String>, m, k))
 
+def redirect.credential(k: String) -> Bool:
+  +lower = String.to_lower(k)
+  Bool.or(String.eq(lower, "authorization"), Bool.or(String.eq(lower, "cookie"), String.eq(lower, "proxy-authorization")))
+
+def redirect.leaf(drop: Bool, k: String, vs: List<&2, String>) -> Map<&2, List<&2, String>>:
+  match drop:
+    case True{}:
+      MTip{}
+    case False{}:
+      MLeaf{k, vs}
+
+# Collapse empty branches to keep the Patricia map valid for future inserts.
+def redirect.join(lo: Map<&2, List<&2, String>>, hi: Map<&2, List<&2, String>>, pos: Nat) -> Map<&2, List<&2, String>>:
+  match lo hi:
+    case MTip{} _:
+      hi
+    case _ MTip{}:
+      lo
+    case _ _:
+      MNode{pos, lo, hi}
+
+def redirect.strip(h: Map<&2, List<&2, String>>) -> Map<&2, List<&2, String>>:
+  match h:
+    case MTip{}:
+      MTip{}
+    case MLeaf{+k, vs}:
+      redirect.leaf(redirect.credential(k), k, vs)
+    case MNode{pos, lo, hi}:
+      redirect.join(redirect.strip(lo), redirect.strip(hi), pos)
+
+def redirect.cross(cross: Bool, h: Map<&2, List<&2, String>>) -> Map<&2, List<&2, String>>:
+  match cross:
+    case True{}:
+      redirect.strip(h)
+    case False{}:
+      h
+
 def redirect.hdrs(+h: Map<&2, List<&2, String>>, drop: Bool, cross: Bool) -> Map<&2, List<&2, String>>:
-  +h2 = Bool.pick(Map<&2, List<&2, String>>, drop, redirect.del(["content-type", "content-encoding", "content-language", "content-location"], h), h)
-  Bool.pick(Map<&2, List<&2, String>>, cross, redirect.del(["authorization", "cookie", "proxy-authorization"], h2), h2)
+  redirect.cross(cross, Bool.pick(Map<&2, List<&2, String>>, drop, redirect.del(["content-type", "content-encoding", "content-language", "content-location"], h), h))
 
 # 303 turns any method but HEAD into GET; 301 and 302 turn POST into GET;
 # 307 and 308 keep method and body. A GET carries no body or body headers.
