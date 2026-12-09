@@ -182,3 +182,30 @@ def initial(+pat: String, +s: String, +limit: Nat, lim: {limit == L.pow2(32n) : 
   +r = R.compile(pat)
   +mode = expected.word(r)
   initial.use(r, s, limit, lim, fit, mode, {==}, Lead.compile(pat, s, 0, mode), compile(pat, s, 0, Nil{}))
+
+def InitialPike(r: Maybe<&2, R.Regex>, +s: String, +init: List<&2, Maybe<&2, U32>>, +limit: Nat) -> Data:
+  match r:
+    case None{}:
+      Unit
+    case Some{R.Regex{+prog, +fuel, _, _, +lead, _, +asc, ok, _, _, _, _, _}}:
+      +wb = Bool.not(ok)
+      +len = rest(s)
+      +env : Loop.Env = Loop.Env{Cursor.At{s, 0}, prog, fuel, wb, lead, asc, R.dk.depth(len), R.dk.cap(len), limit}
+      +pike = R.exec.pike(s, 0, U32.from_nat(String.length(s)), prog, fuel, init, None{}, None{}, None{}, True{})
+      Loop.Verdict(Start.cached(steps(s), s, 0, 0, len, prog, fuel, wb, lead, asc), env, Search.accepted(pike))
+
+def pike.use(r: Maybe<&2, R.Regex>, +s: String, +init: List<&2, Maybe<&2, U32>>, +limit: Nat,
+    fit: N.lt(String.length(s), L.pow2(32n)), answer: Initial(r, s, limit)) -> InitialPike(r, s, init, limit):
+  match r:
+    case None{}:
+      Unit{}
+    case Some{R.Regex{+prog, +fuel, _, _, +lead, _, +asc, ok, _, _, _, _, _}}:
+      +wb = Bool.not(ok)
+      +len = rest(s)
+      +env : Loop.Env = Loop.Env{Cursor.At{s, 0}, prog, fuel, wb, lead, asc, R.dk.depth(len), R.dk.cap(len), limit}
+      %Search.trace.pike(s, prog, fuel, init, fit) : Loop.Verdict(Start.cached(steps(s), s, 0, 0, len, prog, fuel, wb, lead, asc), env, _)
+      answer
+
+def pike(+pat: String, +s: String, +init: List<&2, Maybe<&2, U32>>, +limit: Nat, +lim: {limit == L.pow2(32n) : Nat},
+    +fit: N.lt(String.length(s), limit)) -> InitialPike(R.compile(pat), s, init, limit):
+  pike.use(R.compile(pat), s, init, limit, (%lim : N.lt(String.length(s), _); fit), initial(pat, s, limit, lim, fit))

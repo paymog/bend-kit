@@ -75,38 +75,6 @@ def normalized(+p: Maybe<&2, Char>) -> context(p, R.dk.prev(kind(p))):
     case Some{Chr{+c}}:
       context.char(R.is_word(c), c, {==})
 
-type Assertion is Data:
-  Begin{}
-  End{}
-  Boundary{}
-  NonBoundary{}
-
-def assertion(k: Assertion) -> U32:
-  match k:
-    case Begin{}:
-      0
-    case End{}:
-      1
-    case Boundary{}:
-      2
-    case NonBoundary{}:
-      3
-
-def assert.context(k: Assertion, +p: Maybe<&2, Char>, +q: Maybe<&2, Char>, +c: Maybe<&2, Char>, eq: context(p, q)) ->
-    {R.assert.ok(assertion(k), p, c) == R.assert.ok(assertion(k), q, c) : Bool}:
-  match k:
-    case Begin{}:
-      (first, word) = eq
-      first
-    case End{}:
-      {==}
-    case Boundary{}:
-      (first, word) = eq
-      Equal.cong(Bool, Bool, w => Bool.xor(w, R.word(c)), R.word(p), R.word(q), word)
-    case NonBoundary{}:
-      (first, word) = eq
-      Equal.cong(Bool, Bool, w => Bool.not(Bool.xor(w, R.word(c))), R.word(p), R.word(q), word)
-
 def run.end(+sc: R.Sc) -> {best(R.run.end(sc)) == R.run.end(Capture.scan.state(Capture.Erase{}, sc)) : Maybe<&2, List<&2, Maybe<&2, U32>>>}:
   R.Sc{_, _, _} = sc
   {==}

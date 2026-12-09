@@ -57,7 +57,7 @@ def split(+a: String, +b: String, +st: Maybe<&2, R.Sk>, +prog: R.Trie<R.Inst>, +
 # A witnessed idle frontier permits the Pike search to start on the suffix
 # with a fresh seed and the real preceding scalar.
 def restart(+a: String, +b: String, +k: R.Sk, +prog: R.Trie<R.Inst>, +fuel: Nat,
-    +init: List<&2, Maybe<&2, U32>>, +pos: U32, +prev: Maybe<&2, Char>, tags: Search.Tags(prog),
+    +init: List<&2, Maybe<&2, U32>>, +pos: U32, +prev: Maybe<&2, Char>,
     idle: {prefix(a, Some{k}, prog, fuel) == Some{R.dk.key(Step.kind(prev), Nil{})} : Maybe<&2, R.Sk>}) ->
     {Search.trace(a ++ b, k, prog, fuel) ==
       Search.run.any(b, prog, fuel, init, pos, R.Vm{Search.closed(prog, fuel, pos, prev, String.get(b, 0n), Nil{}, init), None{}}) : Bool}:
@@ -66,4 +66,4 @@ def restart(+a: String, +b: String, +k: R.Sk, +prog: R.Trie<R.Inst>, +fuel: Nat,
   +want = Search.run.any(b, prog, fuel, init, pos, R.Vm{Search.closed(prog, fuel, pos, prev, String.get(b, 0n), Nil{}, init), None{}})
   %split(a, b, Some{k}, prog, fuel) : {_ == want : Bool}
   %Equal.sym(Maybe<&2, R.Sk>, r, Some{key}, idle) : {resume(_, b, prog, fuel) == want : Bool}
-  Search.trace.agrees(b, prog, fuel, init, pos, prev, Nil{}, tags)
+  Search.trace.agrees(b, prog, fuel, init, pos, prev, Nil{})
