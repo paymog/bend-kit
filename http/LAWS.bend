@@ -67,24 +67,13 @@ law redirect_cross_origin_drops_creds:
   for body: Bytes.Bytes
   {redirect_safe(from, Http.redirect(status, response, Http.Hop{method, from, headers, body})) == True{} : Bool}
 
-# After a terminal chunk the pending reads belong to the remainder, not the body.
-def chunk_resume(result: Http.Dco, +tail: String) -> Http.Dco:
-  Http.Dco{st, acc, rest} = result
-  match st:
-    case Http.DcDone{}:
-      Http.Dco{Http.DcDone{}, acc, rest ++ tail}
-    case Http.DcBad{}:
-      Http.Dco{Http.DcBad{}, acc, ""}
-    case st2:
-      Http.dc.feed(tail, st2, acc)
-
 # The chunk decoder preserves body, status, and remainder at every read boundary.
 law chunk_decoder_feed_split:
   for +prefix: String
   for +tail: String
   for +state: Http.Dc
   for +acc: String
-  {Http.dc.feed(prefix ++ tail, state, acc) == chunk_resume(Http.dc.feed(prefix, state, acc), tail) : Http.Dco}
+  {Http.dc.feed(prefix ++ tail, state, acc) == Chunk.resume(Http.dc.feed(prefix, state, acc), tail) : Http.Dco}
 
 # A self-delimited response stays complete when later reads or EOF arrive.
 law response_completed_prefix:

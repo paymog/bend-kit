@@ -101,3 +101,65 @@ def header_ok(+s: String) -> Type:
     case SCon{h, t}:
       {Http.dc.feed(Http.chunk.head(Bytes.count(s, 0)), Http.dc.start(), "") ==
         Http.Dco{Http.DcData{Bytes.count(s, 0)}, "", ""} : Http.Dco}
+
+def resume(result: Http.Dco, +tail: String) -> Http.Dco:
+  Http.Dco{st, acc, rest} = result
+  match st:
+    case Http.DcDone{}:
+      Http.Dco{Http.DcDone{}, acc, rest ++ tail}
+    case Http.DcBad{}:
+      Http.Dco{Http.DcBad{}, acc, ""}
+    case live:
+      Http.dc.feed(tail, live, acc)
+
+def split_empty(+tail: String, +state: Http.Dc, -acc: String) ->
+    {Http.dc.feed(tail, state, acc) == resume(Http.Dco{state, acc, ""}, tail) : Http.Dco}:
+  match tail state:
+    case SNil{} Http.DcDone{}:
+      {==}
+    case SNil{} Http.DcBad{}:
+      {==}
+    case SCon{h, t} Http.DcDone{}:
+      {==}
+    case SCon{h, t} Http.DcBad{}:
+      {==}
+    case _ Http.DcSize{n, seen}:
+      {==}
+    case _ Http.DcExt{n}:
+      {==}
+    case _ Http.DcSizeLf{n}:
+      {==}
+    case _ Http.DcData{k}:
+      {==}
+    case _ Http.DcDataCr{}:
+      {==}
+    case _ Http.DcDataLf{}:
+      {==}
+    case _ Http.DcTr{j}:
+      {==}
+
+def split_feed(+prefix: String, +tail: String, +state: Http.Dc, -acc: String) ->
+    {Http.dc.feed(prefix ++ tail, state, acc) == resume(Http.dc.feed(prefix, state, acc), tail) : Http.Dco}:
+  match prefix:
+    case SNil{}:
+      split_empty(tail, state, acc)
+    case SCon{h, t}:
+      match state:
+        case Http.DcDone{}:
+          {==}
+        case Http.DcBad{}:
+          {==}
+        case Http.DcData{k}:
+          split_feed(t, tail, Http.dc.data(k, 1), SCon{h, acc})
+        case Http.DcSize{n, seen}:
+          split_feed(t, tail, Http.dc.step(Http.DcSize{n, seen}, Http.dc.byte(h)), acc)
+        case Http.DcExt{n}:
+          split_feed(t, tail, Http.dc.step(Http.DcExt{n}, Http.dc.byte(h)), acc)
+        case Http.DcSizeLf{n}:
+          split_feed(t, tail, Http.dc.step(Http.DcSizeLf{n}, Http.dc.byte(h)), acc)
+        case Http.DcDataCr{}:
+          split_feed(t, tail, Http.dc.step(Http.DcDataCr{}, Http.dc.byte(h)), acc)
+        case Http.DcDataLf{}:
+          split_feed(t, tail, Http.dc.step(Http.DcDataLf{}, Http.dc.byte(h)), acc)
+        case Http.DcTr{j}:
+          split_feed(t, tail, Http.dc.step(Http.DcTr{j}, Http.dc.byte(h)), acc)
