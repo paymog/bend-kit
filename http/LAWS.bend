@@ -8,9 +8,31 @@ import bend-kit-int@0.2.0.0/int.bend as Int
 import ./request-proof.bend as Request
 import ./head-proof.bend as Head
 import ./chunk-proof.bend as Chunk
+import ./close-driver-proof.bend as Reads
+import ./packed-input-proof.bend as Input
 import ../bytes/append-proof.bend as Packed
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
+
+# The response, including malformed and incomplete results, is independent
+# of read boundaries when the joined input fits the packed buffer.
+law res_frame_split:
+  for +xs: List<&2, String>
+  for +closed: Bool
+  for +head: Bool
+  for bound: Input.TextBound(Reads.flatten(xs), Lemmas.pow2(32n))
+  {Http.res.frame(xs, closed, head) == Http.res.frame(Con{Reads.flatten(xs), Nil{}}, closed, head) : Http.Frame}
+
+# Read boundaries do not change the request body or the complete unread
+# remainder. The packed byte buffer requires total byte length + 3 < 2^32.
+# This includes the caps used by serve.frame, which calls serve.frame.with.
+# The default-specific statement hits the checker limit in bendlang/bend#1071.
+law serve_frame_with_split:
+  for +xs: List<&2, String>
+  for +max: Nat
+  for +cap: U32
+  for bound: Input.TextBound(Reads.flatten(xs), Lemmas.pow2(32n))
+  {Http.serve.frame.with(xs, max, cap) == Http.serve.frame.with(Con{Reads.flatten(xs), Nil{}}, max, cap) : Maybe<&1, String & String>}
 
 # Every octet body survives a round trip when its encoded head is representable:
 # the first blank line ends the head, the request line and fields are valid,
@@ -419,137 +441,16 @@ law accept_enc_default:
 law accept_enc_caller:
   {Http.header(Http.accept.enc(Http.set(Http.empty(), "accept-encoding", "identity"), "gzip, deflate"), "accept-encoding") == "identity" : String}
 
-# RFC 9112 §2.2: the blank line that ends the head may arrive split across reads.
-law serve_head_split:
-  {Http.serve.frame(["GET / HTTP/1.1\r\nHost: x\r\n\r", "\nGET"]) == Some{("", "GET")} : Maybe<&1, String & String>}
-
-# RFC 9112 §6.2: a Content-Length body spans reads, and the bytes past it are the next request.
-law serve_cl_pieces:
-  {Http.serve.frame(["POST / HTTP/1.1\r\nHost: x\r\nContent-Length: 5\r\n\r\nh", "el", "loGET"]) == Some{("hello", "GET")} : Maybe<&1, String & String>}
-
-# RFC 9112 §7.1: one chunk's data may span reads.
+# RFC 9112 §7.1: a chunked request may carry multiple data chunks.
 law serve_chunk_run:
-  {Http.serve.frame(["POST / HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: chunked\r\n\r\na\r\n01234", "56789\r\n1\r\n!\r\n0\r\n\r\n"]) == Some{("0123456789!", "")} : Maybe<&1, String & String>}
+  {Http.serve.frame(["POST / HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: chunked\r\n\r\na\r\n0123456789\r\n1\r\n!\r\n0\r\n\r\n"]) == Some{("0123456789!", "")} : Maybe<&1, String & String>}
 
 # RFC 9112 §8: a request cut short is not a request.
 law serve_cl_short:
   {Http.serve.frame(["POST / HTTP/1.1\r\nHost: x\r\nContent-Length: 5\r\n\r\nhell"]) == None{} : Maybe<&1, String & String>}
 
-def bytewise(s: String) -> List<&2, String>:
-  match s:
-    case SNil{}:
-      Nil{}
-    case SCon{c, t}:
-      Con{SCon{c, SNil{}}, bytewise(t)}
-
-# The read loop frames a response as frame does, whole or one byte per read.
-law loop_head_more_whole:
-  {Http.res.frame(["HTTP/1.1 200 OK\r\nContent-"], False{}, False{}) == Http.frame("HTTP/1.1 200 OK\r\nContent-", False{}, False{}) : Http.Frame}
-
-law loop_head_cut_bad_whole:
-  {Http.res.frame(["HTTP/1.1 200 OK\r\nContent-"], True{}, False{}) == Http.frame("HTTP/1.1 200 OK\r\nContent-", True{}, False{}) : Http.Frame}
-
-law loop_head_cut_bad_bytes:
-  {Http.res.frame(bytewise("HTTP/1.1 200 OK\r\nContent-"), True{}, False{}) == Http.frame("HTTP/1.1 200 OK\r\nContent-", True{}, False{}) : Http.Frame}
-
-law loop_cl_more_whole:
-  {Http.res.frame(["HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhi"], False{}, False{}) == Http.frame("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhi", False{}, False{}) : Http.Frame}
-
-law loop_cl_more_bytes:
-  {Http.res.frame(bytewise("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhi"), False{}, False{}) == Http.frame("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhi", False{}, False{}) : Http.Frame}
-
-law loop_cl_cut_bad_whole:
-  {Http.res.frame(["HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhi"], True{}, False{}) == Http.frame("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhi", True{}, False{}) : Http.Frame}
-
-law loop_cl_done_whole:
-  {Http.res.frame(["HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nokNEXT"], False{}, False{}) == Http.frame("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nokNEXT", False{}, False{}) : Http.Frame}
-
-law loop_cl_done_bytes:
-  {Http.res.frame(bytewise("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nokNEXT"), False{}, False{}) == Http.frame("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nokNEXT", False{}, False{}) : Http.Frame}
-
-law loop_open_more_whole:
-  {Http.res.frame(["HTTP/1.1 200 OK\r\n\r\nabc"], False{}, False{}) == Http.frame("HTTP/1.1 200 OK\r\n\r\nabc", False{}, False{}) : Http.Frame}
-
-law loop_open_close_whole:
-  {Http.res.frame(["HTTP/1.1 200 OK\r\n\r\nabc"], True{}, False{}) == Http.frame("HTTP/1.1 200 OK\r\n\r\nabc", True{}, False{}) : Http.Frame}
-
-law loop_open_close_bytes:
-  {Http.res.frame(bytewise("HTTP/1.1 200 OK\r\n\r\nabc"), True{}, False{}) == Http.frame("HTTP/1.1 200 OK\r\n\r\nabc", True{}, False{}) : Http.Frame}
-
-law loop_chunked_more_whole:
-  {Http.res.frame(["HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhel"], False{}, False{}) == Http.frame("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhel", False{}, False{}) : Http.Frame}
-
-law loop_chunked_more_bytes:
-  {Http.res.frame(bytewise("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhel"), False{}, False{}) == Http.frame("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhel", False{}, False{}) : Http.Frame}
-
-law loop_chunked_done_whole:
-  {Http.res.frame(["HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhello\r\n0\r\nT: 1\r\n\r\n"], False{}, False{}) == Http.frame("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhello\r\n0\r\nT: 1\r\n\r\n", False{}, False{}) : Http.Frame}
-
-law loop_chunked_done_bytes:
-  {Http.res.frame(bytewise("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhello\r\n0\r\nT: 1\r\n\r\n"), False{}, False{}) == Http.frame("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhello\r\n0\r\nT: 1\r\n\r\n", False{}, False{}) : Http.Frame}
-
-law loop_head_request_whole:
-  {Http.res.frame(["HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\n"], False{}, True{}) == Http.frame("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\n", False{}, True{}) : Http.Frame}
-
-law loop_head_request_bytes:
-  {Http.res.frame(bytewise("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\n"), False{}, True{}) == Http.frame("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\n", False{}, True{}) : Http.Frame}
-
-law loop_304_whole:
-  {Http.res.frame(["HTTP/1.1 304 Not Modified\r\nContent-Length: 9\r\n\r\n"], False{}, False{}) == Http.frame("HTTP/1.1 304 Not Modified\r\nContent-Length: 9\r\n\r\n", False{}, False{}) : Http.Frame}
-
-law loop_bad_status_whole:
-  {Http.res.frame(["HTTP/1.1 abc OK\r\n\r\n"], False{}, False{}) == Http.frame("HTTP/1.1 abc OK\r\n\r\n", False{}, False{}) : Http.Frame}
-
-law loop_chunk_bad_size_whole:
-  {Http.res.frame(["HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nG\r\n"], False{}, False{}) == Http.frame("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nG\r\n", False{}, False{}) : Http.Frame}
-
-law loop_chunk_bad_data_whole:
-  {Http.res.frame(["HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nokXX"], False{}, False{}) == Http.frame("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nokXX", False{}, False{}) : Http.Frame}
-
-law loop_chunk_bad_data_bytes:
-  {Http.res.frame(bytewise("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nokXX"), False{}, False{}) == Http.frame("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nokXX", False{}, False{}) : Http.Frame}
-
-law loop_chunk_cut_whole:
-  {Http.res.frame(["HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nok\r\n"], True{}, False{}) == Http.frame("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nok\r\n", True{}, False{}) : Http.Frame}
-
-law loop_chunk_cut_bytes:
-  {Http.res.frame(bytewise("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nok\r\n"), True{}, False{}) == Http.frame("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nok\r\n", True{}, False{}) : Http.Frame}
-
-law loop_cl_and_te_whole:
-  {Http.res.frame(["HTTP/1.1 200 OK\r\nContent-Length: 1\r\nTransfer-Encoding: chunked\r\n\r\nZ"], False{}, False{}) == Http.frame("HTTP/1.1 200 OK\r\nContent-Length: 1\r\nTransfer-Encoding: chunked\r\n\r\nZ", False{}, False{}) : Http.Frame}
-
-law loop_bad_length_whole:
-  {Http.res.frame(["HTTP/1.1 200 OK\r\nContent-Length: 5abc\r\n\r\n"], False{}, False{}) == Http.frame("HTTP/1.1 200 OK\r\nContent-Length: 5abc\r\n\r\n", False{}, False{}) : Http.Frame}
-
-law loop_te_gzip_close_whole:
-  {Http.res.frame(["HTTP/1.1 200 OK\r\nTransfer-Encoding: gzip\r\n\r\nabc"], True{}, False{}) == Http.frame("HTTP/1.1 200 OK\r\nTransfer-Encoding: gzip\r\n\r\nabc", True{}, False{}) : Http.Frame}
-
-law loop_te_gzip_close_bytes:
-  {Http.res.frame(bytewise("HTTP/1.1 200 OK\r\nTransfer-Encoding: gzip\r\n\r\nabc"), True{}, False{}) == Http.frame("HTTP/1.1 200 OK\r\nTransfer-Encoding: gzip\r\n\r\nabc", True{}, False{}) : Http.Frame}
-
-law loop_100_then_ok_whole:
-  {Http.res.frame(["HTTP/1.1 100 Continue\r\n\r\nHTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok"], False{}, False{}) == Http.frame("HTTP/1.1 100 Continue\r\n\r\nHTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok", False{}, False{}) : Http.Frame}
-
-law loop_100_then_ok_bytes:
-  {Http.res.frame(bytewise("HTTP/1.1 100 Continue\r\n\r\nHTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok"), False{}, False{}) == Http.frame("HTTP/1.1 100 Continue\r\n\r\nHTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok", False{}, False{}) : Http.Frame}
-
-law loop_100_cut_whole:
-  {Http.res.frame(["HTTP/1.1 100 Continue\r\n\r\n"], True{}, False{}) == Http.frame("HTTP/1.1 100 Continue\r\n\r\n", True{}, False{}) : Http.Frame}
-
-law loop_101_final_whole:
-  {Http.res.frame(["HTTP/1.1 101 Switching Protocols\r\n\r\n"], False{}, False{}) == Http.frame("HTTP/1.1 101 Switching Protocols\r\n\r\n", False{}, False{}) : Http.Frame}
-
-law loop_interim_cap_whole:
-  {Http.res.frame([hints(9n)], False{}, False{}) == Http.frame(hints(9n), False{}, False{}) : Http.Frame}
-
-law loop_interim_eight_whole:
-  {Http.res.frame([{hints(8n) ++ "HTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\nZ" : String}], False{}, False{}) == Http.frame({hints(8n) ++ "HTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\nZ" : String}, False{}, False{}) : Http.Frame}
-
 law loop_cookies_whole:
   {Http.res.frame(["HTTP/1.1 200 OK\r\nSet-Cookie: a=1\r\nSet-Cookie: b=2\r\nContent-Length: 0\r\n\r\n"], False{}, False{}) == Http.frame("HTTP/1.1 200 OK\r\nSet-Cookie: a=1\r\nSet-Cookie: b=2\r\nContent-Length: 0\r\n\r\n", False{}, False{}) : Http.Frame}
-
-law loop_cookies_bytes:
-  {Http.res.frame(bytewise("HTTP/1.1 200 OK\r\nSet-Cookie: a=1\r\nSet-Cookie: b=2\r\nContent-Length: 0\r\n\r\n"), False{}, False{}) == Http.frame("HTTP/1.1 200 OK\r\nSet-Cookie: a=1\r\nSet-Cookie: b=2\r\nContent-Length: 0\r\n\r\n", False{}, False{}) : Http.Frame}
 
 # RFC 9112 §6.3 (8): a body that ends at close leaves nothing to reuse the connection for.
 law loop_close_rest:
