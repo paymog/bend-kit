@@ -7,6 +7,7 @@ The kit is in alpha. A breaking change bumps the second number (`0.3.0.0` to `0.
 When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for that package.
 
 ## Unreleased
+- `http2` 0.6.0.3: prove that splitting a canonical, representable frame buffer cannot change a completed frame or error, and that a successful parse keeps new bytes only in the unread remainder. Runtime code is unchanged. The published README states that law (#1413).
 - `http` 0.45.1.6: prove that read boundaries do not change HTTP/1.1 response framing or the first request and its unread bytes. The response preallocation limit is unchanged (#1411).
 - `http` 0.45.1.5: prove that, after the request head, chunked request framing is independent of the read split, including the body cap, malformed or incomplete chunks, and the unread remainder (#1411).
 - `http` 0.45.1.4: search for the end of the head in place on HTTP/1.1 requests and responses, without copying the search window. Prove that resuming after an incomplete head finds the same delimiter as searching from the start (#1411).

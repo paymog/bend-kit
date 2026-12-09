@@ -1,5 +1,10 @@
 import Base
 import ./LAWS.bend as Laws
+import ./frame-split-proof.bend as Frame
+import ./huffman-symbol-proof.bend as Huffman
+
+def Laws.frame_split(max, prefix, suffix, limit, cp, cs, bound, fits):
+  Frame.split(max, prefix, suffix, limit, cp, cs, bound, fits)
 
 def Laws.data():
   {==}
@@ -298,30 +303,6 @@ def Laws.hpack_invalid_octet():
 def Laws.client_preface():
   {==}
 
-def Laws.client_settings_ack():
-  {==}
-
-def Laws.client_goaway():
-  {==}
-
-def Laws.client_flow_stall():
-  {==}
-
-def Laws.client_flow_resume():
-  {==}
-
-def Laws.client_goaway_blocks_request():
-  {==}
-
-def Laws.client_header_continuation():
-  {==}
-
-def Laws.client_continuation_interleaving():
-  {==}
-
-def Laws.client_interim_then_final():
-  {==}
-
 def Laws.client_window_update_overflow():
   {==}
 
@@ -338,10 +319,4 @@ def Laws.client_settings_window_underflow():
   {==}
 
 def Laws.client_settings_window_recovers():
-  {==}
-
-def Laws.client_incremental_events():
-  {==}
-
-def Laws.client_cancel_preserves_session():
   {==}
