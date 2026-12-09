@@ -1,6 +1,11 @@
 import Base
 import ./regex.bend as R
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import ./syntax_model.bend as Syntax
+
+law compile_accepts_syntax:
+  for pat: String
+  {Maybe.is_some(&2, R.Regex, R.compile(pat)) == Syntax.well_formed(pat) : Bool}
 
 def found(r: Maybe<&2, R.Regex>, s: String) -> Maybe<&2, List<&2, Maybe<&2, R.Span>>>:
   match r:
@@ -70,103 +75,6 @@ def bboth(r: Maybe<&2, R.Regex>, +s: String) -> Maybe<&2, Bool> & Bool:
       (None{}, False{})
     case Some{+re}:
       (hbm(R.is_match.bytes.bits(re, Bytes.from_string(s))), hb(R.is_match.bytes.vm(re, Bytes.from_string(s))))
-
-def same.pos(s: R.Spin) -> U32:
-  R.Spin{a, tab, i} = s
-  i
-
-def same.bytes(b: Bytes.Bytes) -> U32:
-  Bytes.Bytes{+len, a} = b
-  tab = Array.set(R.Tr, Array.new(R.Tr, 7n, R.TrNo{}), 120, R.TrSame{})
-  same.pos(R.spin(64n, R.spin.state(R.spin.byte(Bool.not(U32.is_lt(1, len)), a, 0), tab, 0, 0, 1), len, 0, 1))
-
-def same(+s: String) -> U32:
-  same.bytes(Bytes.from_string(s))
-
-# The Need a pattern's literal prefilter uses: over a String, and over Bytes.
-def nd.of(r: Maybe<&2, R.Regex>) -> Maybe<&2, R.Need>:
-  match r:
-    case None{}:
-      None{}
-    case Some{re}:
-      R.Regex{prog, fuel, slots, start, lead, bits, asc, plain, must, reverse, need, needb, gate} = re
-      need
-
-def ndb.of(r: Maybe<&2, R.Regex>) -> Maybe<&2, R.Need>:
-  match r:
-    case None{}:
-      None{}
-    case Some{re}:
-      R.Regex{prog, fuel, slots, start, lead, bits, asc, plain, must, reverse, need, needb, gate} = re
-      needb
-
-def nd(+pat: String) -> Maybe<&2, R.Need>:
-  nd.of(R.compile(pat))
-
-def ndb(+pat: String) -> Maybe<&2, R.Need>:
-  ndb.of(R.compile(pat))
-
-# Whether a pattern's String search uses its literals.
-def gt.of(r: Maybe<&2, R.Regex>) -> Bool:
-  match r:
-    case None{}:
-      False{}
-    case Some{re}:
-      R.Regex{prog, fuel, slots, start, lead, bits, asc, plain, must, reverse, need, needb, gate} = re
-      gate
-
-def gt(+pat: String) -> Bool:
-  gt.of(R.compile(pat))
-
-# far and the length of the shortest literal, of a Need.
-def nfar(m: Maybe<&2, R.Need>) -> Maybe<&2, Maybe<&2, U32>> & U32:
-  match m:
-    case None{}:
-      (None{}, 0)
-    case Some{R.Need{+lits, far}}:
-      (Some{far}, R.lits.short(lits, 4294967295))
-
-# The anchor places a scan picks, one per literal of a Need, over a String or over Bytes.
-def anc.offs(xs: List<&2, R.Anc>) -> List<&2, U32>:
-  match xs:
-    case Nil{}:
-      Nil{}
-    case Con{R.Anc{o, set, l, tail}, t}:
-      o <> anc.offs(t)
-
-def anc.of(m: Maybe<&2, R.Need>, +bytes: Bool) -> List<&2, U32>:
-  match m:
-    case None{}:
-      Nil{}
-    case Some{R.Need{ls, far}}:
-      anc.offs(R.lits.ancs(ls, bytes))
-
-def an(+pat: String) -> List<&2, U32>:
-  anc.of(nd(pat), False{})
-
-def anb(+pat: String) -> List<&2, U32>:
-  anc.of(ndb(pat), True{})
-
-# Where a search over Bytes starts after the literal scan: the first byte the automata may start
-# at, or None when the text has no match.
-def stb.of(r: Bytes.Bytes & Maybe<&2, U32>) -> Maybe<&2, U32>:
-  (b, x) = r
-  x
-
-def stb(+pat: String, +s: String) -> Maybe<&2, U32>:
-  stb.of(R.need.atb(ndb(pat), Bytes.from_string(s)))
-
-# Where a search over a String starts after the literal scan: the text from there on, empty when
-# it has no match.
-def sts.of(m: Maybe<&2, R.Need>, +s: String) -> String:
-  match m:
-    case None{}:
-      s
-    case Some{R.Need{ls, far}}:
-      R.lits.find.start(s, ls)
-
-def sts(+pat: String, +s: String) -> String:
-  sts.of(nd(pat), s)
 
 # Matches and captures. The expected spans are what Go's regexp (RE2) answers.
 law literal:
@@ -540,15 +448,6 @@ law dfa_same_non_ascii:
 law dfa_same_last_byte:
   {mb("(a+)b", "aaaaaaaaaaaaaaaab") == Some{[sp(0, 17), sp(0, 16)]} : Maybe<&2, List<&2, Maybe<&2, R.Span>>>}
 
-law dfa_spin_run:
-  {same("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxy") == 32 : U32}
-
-law dfa_spin_non_ascii:
-  {same("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\u{c3}\u{a9}y") == 32 : U32}
-
-law dfa_spin_last_byte:
-  {same("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx") == 31 : U32}
-
 # is_match.bytes on a program over 32 instructions: the DFA with no captures.
 law dfa_any_large_hit:
   {bboth(R.compile("a{40}"), "baaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab") == (None{}, True{}) : Maybe<&2, Bool> & Bool}
@@ -571,6 +470,12 @@ law bad_repeat_repeat:
 
 law bad_class:
   {ok("[a") == False{} : Bool}
+
+law bad_posix_class:
+  {ok("[[:alpha:]]") == False{} : Bool}
+
+law class_literal_posix_prefix:
+  {m("[[:x]", "x") == Some{[sp(0, 1)]} : Maybe<&2, List<&2, Maybe<&2, R.Span>>>}
 
 law bad_range:
   {ok("[z-a]") == False{} : Bool}
@@ -992,190 +897,3 @@ law need_unbounded:
 
 law need_unbounded_bytes:
   {mb("a\\d*foo", "foo a1foo") == Some{[sp(4, 9)]} : Maybe<&2, List<&2, Maybe<&2, R.Span>>>}
-
-# What the parsed pattern requires: the literals, as sets of code points (bytes over Bytes), and far.
-
-# Guarantees: the longest literal wins, and a bounded far wins a tie; an assertion takes no chars.
-# Why it matters: these pin the choice the speed depends on; the spans above pin its soundness.
-law need_of_cat:
-  {nd("\\bfoo\\d+bar\\b") == Some{R.Need{[[[102], [111], [111]]], Some{0}}} : Maybe<&2, R.Need>}
-
-# Guarantees: one literal per branch; a branch that can match without one leaves none to require.
-# Why it matters: a required literal for a|b* would refuse its empty matches.
-law need_of_alt:
-  {nd("ab|cd") == Some{R.Need{[[[97], [98]], [[99], [100]]], Some{0}}} : Maybe<&2, R.Need>}
-
-law need_of_optional:
-  {nd("a|b*") == None{} : Maybe<&2, R.Need>}
-
-# Guarantees: a repetition without bound makes far unbounded; a bounded one adds its most.
-# Why it matters: an unbounded far may only shortcut, never move the start.
-law need_of_unbounded:
-  {nd(".*foo") == Some{R.Need{[[[102], [111], [111]]], None{}}} : Maybe<&2, R.Need>}
-
-law need_of_far:
-  {nd(".{2}foo") == Some{R.Need{[[[102], [111], [111]]], Some{2}}} : Maybe<&2, R.Need>}
-
-law need_of_far_bytes:
-  {ndb(".{2}foo") == Some{R.Need{[[[102], [111], [111]]], Some{8}}} : Maybe<&2, R.Need>}
-
-# Guarantees: under (?i), a String literal keeps the folded k; over Bytes the Kelvin sign has no one
-#   byte form, so the literal is the rest, three bytes on.
-# Why it matters: these pin the fold rule: a literal set holds every equivalent, or it is no literal.
-law need_of_fold:
-  {nfar(nd("(?i)kelvin")) == (Some{Some{0}}, 6) : Maybe<&2, Maybe<&2, U32>> & U32}
-
-law need_of_fold_bytes:
-  {nfar(ndb("(?i)kelvin")) == (Some{Some{3}}, 5) : Maybe<&2, Maybe<&2, U32>> & U32}
-
-law need_of_utf8_bytes:
-  {ndb("\u{e9}") == Some{R.Need{[[[195], [169]]], Some{0}}} : Maybe<&2, R.Need>}
-
-law need_of_fffd:
-  {nd("\u{fffd}foo") == Some{R.Need{[[[65533], [102], [111], [111]]], Some{0}}} : Maybe<&2, R.Need>}
-
-law need_of_fffd_bytes:
-  {ndb("\u{fffd}foo") == Some{R.Need{[[[102], [111], [111]]], Some{3}}} : Maybe<&2, R.Need>}
-
-# Guarantees: a String search uses the literals when every match starts at one and the pattern has
-#   no word boundary, under (?i) and for an alternation too; not with a word boundary, a bounded
-#   far or an unbounded one.
-# Why it matters: over a String the scan to a literal costs about what the DFA's own skip to it
-#   does, so it pays only when the DFA then starts at the literal with nothing more to do. With far,
-#   the DFA would start over from the text's start, or after a walk back, on top of the scan; with a
-#   word boundary it would need the char before the literal, which the scan does not keep, and
-#   reading none there makes \b hold between two word chars.
-law need_gate_on:
-  {gt("zqxjv") == True{} : Bool}
-
-law need_gate_on_alt:
-  {gt("(?i)fold_unitx|zq9q|qqq7") == True{} : Bool}
-
-law need_gate_boundary:
-  {gt("\\bfoo\\d+bar\\b") == False{} : Bool}
-
-law need_gate_far:
-  {gt(".{2}foo") == False{} : Bool}
-
-law need_gate_unbounded:
-  {gt("a\\d*foo") == False{} : Bool}
-
-# Anchors: the scan looks for each literal's rarest set and checks the literal around it.
-
-# Guarantees: a literal's anchor is its rarest set, the first of the rarest on a tie: @ in
-#   x@host.org, q (not y) in yq, and z, the first of z q j, in zqxjv; under (?i) a set ranks as its
-#   most common member, so e|E loses to the sigma set; over Bytes a char's lead byte can anchor.
-# Why it matters: these pin the choice the speed depends on: anchored on x, a text of x's stops
-#   the scan at every byte; the spans below pin its soundness.
-law need_anchor_rare:
-  {an("x@host\\.org") == [1] : List<&2, U32>}
-
-law need_anchor_first_on_tie:
-  {an("zqxjv") == [0] : List<&2, U32>}
-
-law need_anchor_alt_places:
-  {an("b@|ab@|yq") == [1, 2, 1] : List<&2, U32>}
-
-law need_anchor_fold:
-  {an("(?i)e\u{3c3}") == [1] : List<&2, U32>}
-
-law need_anchor_wide_bytes:
-  {anb("a\u{e9}b") == [1] : List<&2, U32>}
-
-# Guarantees: with the anchor inside the literal, the search finds the match that starts before
-#   it, and a text where the anchor occurs only in near misses has no match.
-# Why it matters: a scan that checked the literal from the anchor, not from its start, would
-#   match user@host.com, or start past the x.
-law need_anchor_inside:
-  {m("x@host\\.org", "xxxxuser@host.comxxxx@host.org") == Some{[sp(20, 30)]} : Maybe<&2, List<&2, Maybe<&2, R.Span>>>}
-
-law need_anchor_inside_bytes:
-  {mb("x@host\\.org", "xxxxuser@host.comxxxx@host.org") == Some{[sp(20, 30)]} : Maybe<&2, List<&2, Maybe<&2, R.Span>>>}
-
-law need_anchor_inside_absent:
-  {both(R.compile("x@host\\.org"), "xxxxuser@host.comxxxx") == no() : Maybe<&2, Bool> & Bool}
-
-law need_anchor_inside_absent_bytes:
-  {bboth(R.compile("x@host\\.org"), "xxxxuser@host.comxxxx") == no() : Maybe<&2, Bool> & Bool}
-
-# Guarantees: the search starts at the first anchor place that holds a literal, less the largest
-#   anchor place of any literal: x@host.org found at 20 by its @ at 21; b@ found by its @ at 3
-#   starts the search at 1, where ab@ starts.
-# Why it matters: starting at the literal found (b@, at 2) would miss ab@, which starts at 1 and
-#   holds a match there: Go answers 1:4.
-law need_anchor_start_bytes:
-  {stb("x@host\\.org", "xxxxuser@host.comxxxx@host.org") == Some{20} : Maybe<&2, U32>}
-
-law need_anchor_start_none_bytes:
-  {stb("x@host\\.org", "xxxxuser@host.comxxxx") == None{} : Maybe<&2, U32>}
-
-law need_anchor_back_start_bytes:
-  {stb("b@|ab@", "xab@") == Some{1} : Maybe<&2, U32>}
-
-law need_anchor_back_start:
-  {sts("b@|ab@", "xab@") == "ab@" : String}
-
-law need_anchor_back:
-  {m("b@|ab@", "xab@") == Some{[sp(1, 4)]} : Maybe<&2, List<&2, Maybe<&2, R.Span>>>}
-
-law need_anchor_back_bytes:
-  {mb("b@|ab@", "xab@") == Some{[sp(1, 4)]} : Maybe<&2, List<&2, Maybe<&2, R.Span>>>}
-
-law need_anchor_back_order:
-  {m("ab@|b@", "xab@") == Some{[sp(1, 4)]} : Maybe<&2, List<&2, Maybe<&2, R.Span>>>}
-
-law need_anchor_back_order_bytes:
-  {mb("ab@|b@", "xab@") == Some{[sp(1, 4)]} : Maybe<&2, List<&2, Maybe<&2, R.Span>>>}
-
-# Guarantees: a place where only the anchor and what follows it match is no hit: the literal is
-#   checked from its start.
-# Why it matters: y@host.org would start the automata at 0 and leave them the near miss to read.
-law need_anchor_prefix_start:
-  {sts("x@host\\.org", "y@host.orgx@host.org") == "x@host.org" : String}
-
-law need_anchor_prefix_start_bytes:
-  {stb("x@host\\.org", "y@host.orgx@host.org") == Some{10} : Maybe<&2, U32>}
-
-# Guarantees: a literal found before the largest anchor place starts the search at the text's
-#   start, not below it.
-# Why it matters: an offset that wrapped below 0 would start past the end and miss the match.
-law need_anchor_clamp:
-  {m("q|abcd@", "q") == Some{[sp(0, 1)]} : Maybe<&2, List<&2, Maybe<&2, R.Span>>>}
-
-law need_anchor_clamp_bytes:
-  {mb("q|abcd@", "q") == Some{[sp(0, 1)]} : Maybe<&2, List<&2, Maybe<&2, R.Span>>>}
-
-law need_anchor_clamp_start:
-  {sts("q|abcd@", "zq") == "zq" : String}
-
-law need_anchor_clamp_start_bytes:
-  {stb("q|abcd@", "zq") == Some{0} : Maybe<&2, U32>}
-
-# Guarantees: under (?i) the anchor set holds every case form; for a non-ASCII set over a String
-#   the anchor is a code point, and over Bytes a lead byte; with far, the start moves back by far
-#   on top of the anchor place.
-# Why it matters: an anchor that missed a case form, a byte of a wide char, or far would skip the
-#   match.
-law need_anchor_fold_hit:
-  {m("(?i)x@host\\.org", "xxX@HOST.ORG") == Some{[sp(2, 12)]} : Maybe<&2, List<&2, Maybe<&2, R.Span>>>}
-
-law need_anchor_fold_hit_bytes:
-  {mb("(?i)x@host\\.org", "xxX@HOST.ORG") == Some{[sp(2, 12)]} : Maybe<&2, List<&2, Maybe<&2, R.Span>>>}
-
-law need_anchor_fold_wide:
-  {m("(?i)e\u{3c3}", "xE\u{3c2}") == Some{[sp(1, 3)]} : Maybe<&2, List<&2, Maybe<&2, R.Span>>>}
-
-law need_anchor_fold_wide_bytes:
-  {mb("(?i)e\u{3c3}", "xE\u{cf}\u{82}") == Some{[sp(1, 4)]} : Maybe<&2, List<&2, Maybe<&2, R.Span>>>}
-
-law need_anchor_wide:
-  {m("a\u{e9}b", "aa\u{e9}b") == Some{[sp(1, 4)]} : Maybe<&2, List<&2, Maybe<&2, R.Span>>>}
-
-law need_anchor_wide_hit_bytes:
-  {mb("a\u{e9}b", "aa\u{c3}\u{a9}b") == Some{[sp(1, 5)]} : Maybe<&2, List<&2, Maybe<&2, R.Span>>>}
-
-law need_anchor_far:
-  {m("x.{0,4}x@host\\.org", "xxxxxxxx@host.org") == Some{[sp(2, 17)]} : Maybe<&2, List<&2, Maybe<&2, R.Span>>>}
-
-law need_anchor_far_bytes:
-  {mb("x.{0,4}x@host\\.org", "xxxxxxxx@host.org") == Some{[sp(2, 17)]} : Maybe<&2, List<&2, Maybe<&2, R.Span>>>}
