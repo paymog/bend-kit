@@ -18,6 +18,7 @@ import ./dfa-skip-proof.bend as DfaSkip
 import ./dfa-restart-proof.bend as DfaRestart
 import ./dfa-skip-cursor-proof.bend as DfaSkipCursor
 import ./dfa-str-start-proof.bend as DfaStr
+import ./dfa-first-proof.bend as DfaFirst
 import ./utf8-input-proof.bend as Utf8
 import ./literal-skip-proof.bend as Literal
 import ./utf8-run-proof.bend as Utf8Run

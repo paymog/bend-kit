@@ -7,6 +7,7 @@ The kit is in alpha. A breaking change bumps the second number (`0.3.0.0` to `0.
 When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for that package.
 
 ## Unreleased
+- `regex` 0.10.0.0: compute the first-character sets against the same instructions used for matching. The low-level `first`, `first.seen`, and `lead.of` helpers now take the instruction trie.
 - `regex` 0.9.0.4: reject unsupported POSIX classes instead of treating them as ordinary class members. Prove that compile accepts exactly the token streams with balanced groups and legal quantifiers (#1409).
 - `http2` 0.6.0.4: the frame encoder writes its nine header bytes in `encode.header`, then copies the payload. The bytes are unchanged.
 - `http2` 0.6.0.3: prove that splitting a canonical, representable frame buffer cannot change a completed frame or error, and that a successful parse keeps new bytes only in the unread remainder. Runtime code is unchanged. The published README states that law (#1413).
