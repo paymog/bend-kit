@@ -3,11 +3,25 @@ import ./regex.bend as R
 import ../encoding/utf8-arithmetic-proof.bend as U
 import bend-mathlib@0.8.0.0/bool.bend as B
 
+def set.hits(c: Maybe<&2, Char>, +neg: Bool, items: List<&2, R.Item>) -> Bool:
+  match c:
+    case None{}:
+      False{}
+    case Some{Chr{+x}}:
+      Bool.xor(neg, R.items.has(items, x))
+
+def starts.at(xs: List<&2, R.Inst>, c: Maybe<&2, Char>) -> Bool:
+  match c:
+    case None{}:
+      False{}
+    case Some{Chr{+x}}:
+      R.starts(xs, x)
+
 # Every covered PC either stays inside the cover or cannot pass this char.
 def In(+pc: U32, pcs: List<&2, U32>) -> Data:
   {List.contains(~U32, ~U32.is_eq, pcs, pc) == True{} : Bool}
 
-def Row(inst: Maybe<&2, R.Inst>, +pc: U32, +pcs: List<&2, U32>, +c: U32) -> Data:
+def Row(inst: Maybe<&2, R.Inst>, +pc: U32, +pcs: List<&2, U32>, +c: Maybe<&2, Char>) -> Data:
   match inst:
     case None{}:
       Unit
@@ -20,18 +34,18 @@ def Row(inst: Maybe<&2, R.Inst>, +pc: U32, +pcs: List<&2, U32>, +c: U32) -> Data
     case Some{R.IAssert{_}}:
       In((pc + 1 : U32), pcs)
     case Some{R.ISet{neg, items}}:
-      {Bool.xor(neg, R.items.has(items, c)) == False{} : Bool}
+      {set.hits(c, neg, items) == False{} : Bool}
     case Some{R.IMatch{}}:
       Empty
 
-def Rows(xs: List<&2, U32>, +pcs: List<&2, U32>, +prog: R.Trie<R.Inst>, +c: U32) -> Data:
+def Rows(xs: List<&2, U32>, +pcs: List<&2, U32>, +prog: R.Trie<R.Inst>, +c: Maybe<&2, Char>) -> Data:
   match xs:
     case Nil{}:
       Unit
     case Con{+pc, t}:
       +Sigma<Row(R.trie.at(R.Inst, prog, pc), pc, pcs, c), _ => Rows(t, pcs, prog, c)>
 
-def row.head(hit: Bool, +pc: U32, +h: U32, +t: List<&2, U32>, +pcs: List<&2, U32>, +prog: R.Trie<R.Inst>, +c: U32,
+def row.head(hit: Bool, +pc: U32, +h: U32, +t: List<&2, U32>, +pcs: List<&2, U32>, +prog: R.Trie<R.Inst>, +c: Maybe<&2, Char>,
     exact: {U32.is_eq(h, pc) == hit : Bool}, member: {List.any.if(u => List.contains(~U32, ~U32.is_eq, t, pc), hit) == True{} : Bool},
     proof: Row(R.trie.at(R.Inst, prog, h), h, pcs, c), rest: In(pc, t) -> Row(R.trie.at(R.Inst, prog, pc), pc, pcs, c)) ->
     Row(R.trie.at(R.Inst, prog, pc), pc, pcs, c):
@@ -42,7 +56,7 @@ def row.head(hit: Bool, +pc: U32, +h: U32, +t: List<&2, U32>, +pcs: List<&2, U32
     case False{}:
       rest(member)
 
-def row(xs: List<&2, U32>, +pcs: List<&2, U32>, +prog: R.Trie<R.Inst>, +c: U32, +pc: U32, member: In(pc, xs), rows: Rows(xs, pcs, prog, c)) ->
+def row(xs: List<&2, U32>, +pcs: List<&2, U32>, +prog: R.Trie<R.Inst>, +c: Maybe<&2, Char>, +pc: U32, member: In(pc, xs), rows: Rows(xs, pcs, prog, c)) ->
     Row(R.trie.at(R.Inst, prog, pc), pc, pcs, c):
   match xs:
     case Nil{}:
@@ -82,9 +96,9 @@ def assert(ok: Bool, +pc: U32, +caps: List<&2, Maybe<&2, U32>>, +todo: List<&2, 
       ((proof, waiting), done)
 
 def close.inst(inst: Maybe<&2, R.Inst>, +pc: U32, +caps: List<&2, Maybe<&2, U32>>, +todo: List<&2, R.Th>, +seen: R.Trie<Unit>, +out: List<&2, R.Th>,
-    +pos: U32, +prev: Maybe<&2, Char>, +c: U32, +pcs: List<&2, U32>, member: In(pc, pcs), proof: Row(inst, pc, pcs, c),
+    +pos: U32, +prev: Maybe<&2, Char>, +c: Maybe<&2, Char>, +pcs: List<&2, U32>, member: In(pc, pcs), proof: Row(inst, pc, pcs, c),
     waiting: Threads(todo, pcs), done: Threads(out, pcs)) ->
-    pending(R.close.inst(inst, pc, caps, todo, seen, out, pos, prev, Some{Chr{c}}), pcs):
+    pending(R.close.inst(inst, pc, caps, todo, seen, out, pos, prev, c), pcs):
   match inst:
     case None{}:
       (waiting, done)
@@ -96,16 +110,16 @@ def close.inst(inst: Maybe<&2, R.Inst>, +pc: U32, +caps: List<&2, Maybe<&2, U32>
     case Some{R.ISave{_}}:
       ((proof, waiting), done)
     case Some{R.IAssert{k}}:
-      assert(R.assert.ok(k, prev, Some{Chr{c}}), pc, caps, todo, seen, out, pcs, proof, waiting, done)
+      assert(R.assert.ok(k, prev, c), pc, caps, todo, seen, out, pcs, proof, waiting, done)
     case Some{R.ISet{_, _}}:
       (waiting, (member, done))
     case Some{R.IMatch{}}:
       match proof:
 
 def close.seen(hit: Bool, +pc: U32, +caps: List<&2, Maybe<&2, U32>>, +todo: List<&2, R.Th>, +seen: R.Trie<Unit>, +out: List<&2, R.Th>,
-    +prog: R.Trie<R.Inst>, +pos: U32, +prev: Maybe<&2, Char>, +c: U32, +pcs: List<&2, U32>, +member: In(pc, pcs),
+    +prog: R.Trie<R.Inst>, +pos: U32, +prev: Maybe<&2, Char>, +c: Maybe<&2, Char>, +pcs: List<&2, U32>, +member: In(pc, pcs),
     rows: Rows(pcs, pcs, prog, c), waiting: Threads(todo, pcs), done: Threads(out, pcs)) ->
-    pending(R.close.seen(hit, prog, pc, caps, todo, seen, out, pos, prev, Some{Chr{c}}), pcs):
+    pending(R.close.seen(hit, prog, pc, caps, todo, seen, out, pos, prev, c), pcs):
   match hit:
     case True{}:
       (waiting, done)
@@ -113,8 +127,8 @@ def close.seen(hit: Bool, +pc: U32, +caps: List<&2, Maybe<&2, U32>>, +todo: List
       close.inst(R.trie.at(R.Inst, prog, pc), pc, caps, todo, R.trie.set(Unit, seen, pc, Unit{}), out, pos, prev, c, pcs,
         member, row(pcs, pcs, prog, c, pc, member, rows), waiting, done)
 
-def close(f: Nat, +prog: R.Trie<R.Inst>, +pos: U32, +prev: Maybe<&2, Char>, +c: U32, +st: R.Cl, +pcs: List<&2, U32>,
-    +rows: Rows(pcs, pcs, prog, c), ok: pending(st, pcs)) -> Threads(R.close(f, prog, pos, prev, Some{Chr{c}}, st), pcs):
+def close(f: Nat, +prog: R.Trie<R.Inst>, +pos: U32, +prev: Maybe<&2, Char>, +c: Maybe<&2, Char>, +st: R.Cl, +pcs: List<&2, U32>,
+    +rows: Rows(pcs, pcs, prog, c), ok: pending(st, pcs)) -> Threads(R.close(f, prog, pos, prev, c, st), pcs):
   match f:
     case 0n:
       R.Cl{_, _, +out} = st
@@ -128,12 +142,23 @@ def close(f: Nat, +prog: R.Trie<R.Inst>, +pos: U32, +prev: Maybe<&2, Char>, +c: 
         case R.Cl{Con{R.Th{+pc, +caps}, +todo}, +seen, +out}:
           ((member, waiting), done) = ok
           +hit = Maybe.is_some(&2, Unit, R.trie.at(Unit, seen, pc))
-          +next = R.close.seen(hit, prog, pc, caps, todo, seen, out, pos, prev, Some{Chr{c}})
+          +next = R.close.seen(hit, prog, pc, caps, todo, seen, out, pos, prev, c)
           close(g, prog, pos, prev, c, next, pcs, rows, close.seen(hit, pc, caps, todo, seen, out, prog, pos, prev, c, pcs, member, rows, waiting, done))
 
-def scan.inst(inst: Maybe<&2, R.Inst>, +pc: U32, +caps: List<&2, Maybe<&2, U32>>, +c: U32, +pcs: List<&2, U32>,
+def scan.set(c: Maybe<&2, Char>, +neg: Bool, +items: List<&2, R.Item>, +pc: U32, +caps: List<&2, Maybe<&2, U32>>,
+    proof: {set.hits(c, neg, items) == False{} : Bool}) ->
+    {R.scan.char(c, neg, items, pc, caps, Nil{}, None{}) == R.Sc{Nil{}, None{}, False{}} : R.Sc}:
+  match c:
+    case None{}:
+      {==}
+    case Some{Chr{+x}}:
+      %Equal.sym(Bool, Bool.xor(neg, R.items.has(items, x)), False{}, proof) :
+        {R.scan.set(_, pc, caps, Nil{}, None{}) == R.Sc{Nil{}, None{}, False{}} : R.Sc}
+      {==}
+
+def scan.inst(inst: Maybe<&2, R.Inst>, +pc: U32, +caps: List<&2, Maybe<&2, U32>>, +c: Maybe<&2, Char>, +any: Bool, +pcs: List<&2, U32>,
     proof: Row(inst, pc, pcs, c)) ->
-    {R.scan.inst(inst, Some{Chr{c}}, True{}, pc, caps, Nil{}, None{}) == R.Sc{Nil{}, None{}, False{}} : R.Sc}:
+    {R.scan.inst(inst, c, any, pc, caps, Nil{}, None{}) == R.Sc{Nil{}, None{}, False{}} : R.Sc}:
   match inst:
     case None{}:
       {==}
@@ -146,33 +171,30 @@ def scan.inst(inst: Maybe<&2, R.Inst>, +pc: U32, +caps: List<&2, Maybe<&2, U32>>
     case Some{R.IAssert{_}}:
       {==}
     case Some{R.ISet{+neg, +items}}:
-      %Equal.sym(Bool, Bool.xor(neg, R.items.has(items, c)), False{}, proof) :
-        {R.scan.set(_, pc, caps, Nil{}, None{}) == R.Sc{Nil{}, None{}, False{}} : R.Sc}
-      {==}
+      scan.set(c, neg, items, pc, caps, proof)
     case Some{R.IMatch{}}:
       match proof:
 
-def scan(xs: List<&2, R.Th>, +prog: R.Trie<R.Inst>, +c: U32, +pcs: List<&2, U32>, +rows: Rows(pcs, pcs, prog, c), covered: Threads(xs, pcs)) ->
-    {R.scan(xs, prog, Some{Chr{c}}, True{}, R.Sc{Nil{}, None{}, False{}}) == R.Sc{Nil{}, None{}, False{}} : R.Sc}:
+def scan(xs: List<&2, R.Th>, +prog: R.Trie<R.Inst>, +c: Maybe<&2, Char>, +any: Bool, +pcs: List<&2, U32>,
+    +rows: Rows(pcs, pcs, prog, c), covered: Threads(xs, pcs)) ->
+    {R.scan(xs, prog, c, any, R.Sc{Nil{}, None{}, False{}}) == R.Sc{Nil{}, None{}, False{}} : R.Sc}:
   match xs:
     case Nil{}:
       {==}
     case Con{R.Th{+pc, +caps}, +t}:
       (head, tail) = covered
       +inst = R.trie.at(R.Inst, prog, pc)
-      %Equal.sym(R.Sc, R.scan.inst(inst, Some{Chr{c}}, True{}, pc, caps, Nil{}, None{}), R.Sc{Nil{}, None{}, False{}},
-        scan.inst(inst, pc, caps, c, pcs, row(pcs, pcs, prog, c, pc, head, rows))) :
-        {R.scan(t, prog, Some{Chr{c}}, True{}, _) == R.Sc{Nil{}, None{}, False{}} : R.Sc}
-      scan(t, prog, c, pcs, rows, tail)
+      %Equal.sym(R.Sc, R.scan.inst(inst, c, any, pc, caps, Nil{}, None{}), R.Sc{Nil{}, None{}, False{}},
+        scan.inst(inst, pc, caps, c, any, pcs, row(pcs, pcs, prog, c, pc, head, rows))) :
+        {R.scan(t, prog, c, any, _) == R.Sc{Nil{}, None{}, False{}} : R.Sc}
+      scan(t, prog, c, any, pcs, rows, tail)
 
 # A closed cover rooted at pc zero is independent of traversal order, visited
 # representation, assertion context and how much epsilon-closure fuel is left.
-def idle(+prog: R.Trie<R.Inst>, +fuel: Nat, +kind: U32, +c: U32, +pcs: List<&2, U32>, root: In(0, pcs), +rows: Rows(pcs, pcs, prog, c)) ->
-    {R.dfa.go(prog, fuel, R.dk.key(kind, Nil{}), Some{Chr{c}}) == R.Dt{Nil{}, False{}} : R.Dt}:
-  +st : R.Cl = R.Cl{[R.Th{0, Nil{}}], R.TTip{}, Nil{}}
-  +prev = R.dk.prev(kind)
-  +ths = R.close(fuel, prog, 0, prev, Some{Chr{c}}, st)
-  %Equal.sym(R.Sc, R.scan(ths, prog, Some{Chr{c}}, True{}, R.Sc{Nil{}, None{}, False{}}), R.Sc{Nil{}, None{}, False{}},
-    scan(ths, prog, c, pcs, rows, close(fuel, prog, 0, prev, c, st, pcs, rows, ((root, Unit{}), Unit{})))) :
-    {R.dt.of(_) == R.Dt{Nil{}, False{}} : R.Dt}
-  {==}
+def seed(+prog: R.Trie<R.Inst>, +fuel: Nat, +pos: U32, +prev: Maybe<&2, Char>, +c: Maybe<&2, Char>, +any: Bool,
+    +init: List<&2, Maybe<&2, U32>>, +pcs: List<&2, U32>, root: In(0, pcs), +rows: Rows(pcs, pcs, prog, c)) ->
+    {R.scan(R.close(fuel, prog, pos, prev, c, R.Cl{[R.Th{0, init}], R.TTip{}, Nil{}}), prog, c, any, R.Sc{Nil{}, None{}, False{}}) ==
+      R.Sc{Nil{}, None{}, False{}} : R.Sc}:
+  +st : R.Cl = R.Cl{[R.Th{0, init}], R.TTip{}, Nil{}}
+  +ths = R.close(fuel, prog, pos, prev, c, st)
+  scan(ths, prog, c, any, pcs, rows, close(fuel, prog, pos, prev, c, st, pcs, rows, ((root, Unit{}), Unit{})))
