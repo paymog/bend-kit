@@ -242,6 +242,9 @@ def allowed(+kind: U32) -> U32:
     case _:
       255
 
+def encode.header(+len: U32, +kind: U32, +flags: U32, +stream: U32) -> Bytes.Bytes:
+  Bytes.set.u32be(Bytes.set(Bytes.set(Bytes.put(Bytes.new((len + 9 : U32)), 0, 3, True{}, len), 3, kind), 4, flags), 5, stream)
+
 def encode.buffer(b: Bytes.Bytes, src: Array<U32>, +len: U32) -> Result<&1, &1, Error, Bytes.Bytes>:
   Bytes.Bytes{_, dst} = b
   Done{Bytes.Bytes{(len + 9 : U32), Bytes.dst(Bytes.copy(len, src, dst, 0, 9))}}
@@ -252,7 +255,7 @@ def encode.flags(ok: Bool, +kind: U32, +flags: U32, +stream: U32, payload: Bytes
       Fail{Error{1, True{}, 0}}
     case True{}:
       Bytes.Bytes{+len, src} = payload
-      encode.buffer(Bytes.set.u32be(Bytes.set(Bytes.set(Bytes.put(Bytes.new((len + 9 : U32)), 0, 3, True{}, len), 3, kind), 4, flags), 5, stream), src, len)
+      encode.buffer(encode.header(len, kind, flags, stream), src, len)
 
 def encode.checked(c: Checked) -> Result<&1, &1, Error, Bytes.Bytes>:
   match c:

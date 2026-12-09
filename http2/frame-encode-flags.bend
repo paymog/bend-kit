@@ -1,4 +1,4 @@
-# encode.flags writes the header then copies the payload. Not frame-write-proof.
+# encode.header is the nine header bytes. The copy stays in encode.buffer.
 import Base
 import ./http2.bend as H
 import ./frame-header-proof.bend as Head

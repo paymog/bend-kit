@@ -1,8 +1,8 @@
 # HTTP/2 client, frame codec, and HPACK
 
 ```bend
-import bend-kit-http2@0.6.0.3/http2.bend as H2
-import bend-kit-http2@0.6.0.3/hpack.bend as Hpack
+import bend-kit-http2@0.6.0.4/http2.bend as H2
+import bend-kit-http2@0.6.0.4/hpack.bend as Hpack
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 ```
 
