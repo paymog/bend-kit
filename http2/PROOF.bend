@@ -11,6 +11,7 @@ import ./frame-slice-read.bend as SliceRead
 import ./frame-payload-text.bend as PayloadText
 import ./frame-header-canon.bend as HeaderCanon
 import ./frame-header-read.bend as HeaderRead
+import ./frame-copy-parse.bend as CopyParse
 
 def Laws.frame_split(max, prefix, suffix, limit, cp, cs, bound, fits):
   Frame.split(max, prefix, suffix, limit, cp, cs, bound, fits)
