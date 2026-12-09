@@ -85,7 +85,7 @@ def lifted_payload(n: Nat, +xs: List<&2, U32>, +h: N.le(Nat.add(12n, U32.to_nat(
       %Equal.sym(List<&2, U32>, W.drop(W.cat(W.header(xs), s), 12n), s, P.body_after_header(xs, s, full_header(xs, k, h))) : {W.take(_, k) == W.take(s, k) : List<&2, U32>}
       {==}
     case 1n+ +p:
-      +n1 = 1n+p
+      +n1 : Nat = 1n+p
       +k = U32.to_nat(W.field(xs))
       +s = W.drop(xs, 12n)
       +a = W.take(s, k)
@@ -115,7 +115,7 @@ def lifted_skip(n: Nat, +xs: List<&2, U32>, +h: N.le(Nat.add(12n, U32.to_nat(W.f
       %Equal.sym(List<&2, U32>, W.drop(l, 12n), s, P.body_after_header(xs, s, full_header(xs, k, h))) : {W.drop(_, k) == after(0n, xs) : List<&2, U32>}
       drop_add(12n, k, xs)
     case 1n+ +p:
-      +n1 = 1n+p
+      +n1 : Nat = 1n+p
       +k = U32.to_nat(W.field(xs))
       +s = W.drop(xs, 12n)
       +a = W.take(s, k)
