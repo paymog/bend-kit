@@ -34,6 +34,9 @@ import ./hpack-field-encode.bend as PackFieldEncode
 import ./hpack-field-concat.bend as PackFieldConcat
 import ./hpack-tag-window.bend as PackTagWindow
 import ./hpack-update-round.bend as PackUpdate
+import ./hpack-field-pair.bend as PackFieldPair
+import ./hpack-preamble-proof.bend as PackPreamble
+import ./hpack-table-length.bend as PackTableLength
 import ./hpack-traverse-proof.bend as PackTraverse
 import ./hpack-table-proof.bend as PackTable
 import ./hpack-table-modes.bend as PackTableModes
