@@ -3,6 +3,7 @@ import ./regex.bend as R
 import ./utf8-cursor-proof.bend as Cursor
 import ../encoding/encoding.bend as E
 import ../encoding/utf8-spec.bend as S
+import ../encoding/utf8-arithmetic-proof.bend as Arith
 import ../encoding/utf8-encode-proof.bend as Encode
 import ../encoding/utf8-roundtrip-proof.bend as Round
 import ../bytes/bytes.bend as Local
@@ -161,3 +162,28 @@ def encoded.scalar(+src: String, +pre: String, +c: U32, +after: String, +limit: 
   +packed_eq = encode.to(src, bytes, limit, fit, small, es)
   transport.encoded(i, c, U32.from_nat(String.length(S.encode(SCon{Chr{c}, SNil{}}))), E.utf8.encode(src), Bytes.from_string(bytes),
     packed_eq, width.one(U32.is_lt(c, 128), c), from_scalar(pre, c, after, limit, fit, packed_bound, valid, tail_ok))
+
+def decoder.end(+n: U32, -a: Array<U32>) ->
+    {decoder(n, Bytes.Bytes{n, a}) == (Bytes.Bytes{n, a}, R.DEnd{}) : Bytes.Bytes & R.Dc}:
+  Equal.cong(Array<U32> & R.Dc, Bytes.Bytes & R.Dc, x => decoder.fin(n, x), R.dec(a, n, n), (a, R.DEnd{}),
+    Cursor.out_of_bounds(a, n, n, Arith.not.lt(n, n, Arith.u32.le(n, n, N.le_refl(U32.to_nat(n))))))
+
+def encoded.end(+s: String, +limit: Nat, +fit: N.le(limit, L.pow2(32n)),
+    +bound: N.lt(Nat.add(String.length(S.encode(s)), 3n), limit)) ->
+    {decoder(U32.from_nat(String.length(S.encode(s))), E.utf8.encode(s)) ==
+      (E.utf8.encode(s), R.DEnd{}) : Bytes.Bytes & R.Dc}:
+  +bytes = S.encode(s)
+  +len = String.length(bytes)
+  +k = U32.from_nat(len)
+  +n = Local.count(bytes, 0)
+  +small = N.lt_of_le_of_lt(len, Nat.add(len, 3n), limit, N.le_add_right(len, 3n), bound)
+  +ek = L.u32_to_from_nat(len, N.lt_of_lt_of_le(len, limit, L.pow2(32n), small, fit))
+  +en = Packed.canonical_length(bytes, limit, bound, fit)
+  +at = L.u32_to_nat_inj(n, k, Equal.trans(Nat, U32.to_nat(n), len, U32.to_nat(k), en, Equal.sym(Nat, U32.to_nat(k), len, ek)))
+  +t = Packed.from_string(bytes)
+  %Equal.sym(Bytes.Bytes, E.utf8.encode(s), Bytes.from_string(bytes), Encode.agrees(s, limit, fit, bound.trim(len, limit, bound))) :
+    {decoder(k, _) == (_, R.DEnd{}) : Bytes.Bytes & R.Dc}
+  %Equal.sym(Bytes.Bytes, Bytes.from_string(bytes), Bytes.Bytes{n, Tree.reify(U32, t)}, Hub.from_string.tree(bytes)) :
+    {decoder(k, _) == (_, R.DEnd{}) : Bytes.Bytes & R.Dc}
+  %at : {decoder(_, Bytes.Bytes{n, Tree.reify(U32, t)}) == (Bytes.Bytes{n, Tree.reify(U32, t)}, R.DEnd{}) : Bytes.Bytes & R.Dc}
+  decoder.end(n, Tree.reify(U32, t))
