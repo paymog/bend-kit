@@ -58,7 +58,7 @@ def same_diff(+k: U32, +m: U32, +k1: U32, +m1: U32, +left: Nat,
   Lemmas.u32_to_nat_inj(a, b, Equal.trans(Nat, U32.to_nat(a), left, U32.to_nat(b), diff_nat(k1, m1, left, e1),
     Equal.sym(Nat, U32.to_nat(b), left, diff_nat(k, m, left, e))))
 
-def run(+s: String, +rest: String, +acc: String, +k: U32, +m: U32, +left: Nat,
+def run(+s: String, -rest: String, -acc: String, +k: U32, +m: U32, +left: Nat,
     +size: {U32.to_nat(m) == String.length(s) : Nat}, +room: {U32.to_nat(k) == Nat.add(U32.to_nat(m), left) : Nat}) ->
     {Http.dc.feed(s ++ rest, phase(Nat.add(String.length(s), left), k), acc) ==
       Http.dc.feed(rest, phase(left, U32.sub(k, m)), String.reverse.go(s, acc)) : Http.Dco}:
@@ -74,7 +74,7 @@ def run(+s: String, +rest: String, +acc: String, +k: U32, +m: U32, +left: Nat,
       +n = String.length(tail)
       +k1 = U32.sub(k, 1)
       +m1 = U32.sub(m, 1)
-      +a : String = SCon{h, acc}
+      -a : String = SCon{h, acc}
       +kn : {U32.to_nat(k) == 1n+Nat.add(n, left) : Nat} = (%size : {U32.to_nat(k) == Nat.add(_, left) : Nat}; room)
       +ms = Chunk.remaining(m, n, size)
       +ks = Chunk.remaining(k, Nat.add(n, left), kn)
@@ -95,7 +95,7 @@ def before(+s: String, +left: Nat, +k: U32, nonempty: MNat.lt(0n, String.length(
     case SCon{h, t}:
       {==}
 
-def run_data(+s: String, +rest: String, +acc: String, +k: U32, +m: U32, +left: Nat,
+def run_data(+s: String, -rest: String, -acc: String, +k: U32, +m: U32, +left: Nat,
     nonempty: MNat.lt(0n, String.length(s)), size: {U32.to_nat(m) == String.length(s) : Nat},
     +room: {U32.to_nat(k) == Nat.add(U32.to_nat(m), left) : Nat}) ->
     {Http.dc.feed(s ++ rest, Http.DcData{k}, acc) ==
