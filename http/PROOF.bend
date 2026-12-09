@@ -21,6 +21,7 @@ import ./fixed-copy-compose-proof.bend as FixedCopyCompose
 import ./response-len-proof.bend as ResponseLen
 import ./fixed-feed-proof.bend as FixedFeed
 import ./chunk-response-run-proof.bend as ChunkResponseRun
+import ./chunk-server-run-proof.bend as ChunkServerRun
 import ../bytes/search-hit-proof.bend as SearchHit
 
 def Laws.response_completed_prefix(prefix, tail, closed, head, res, done):

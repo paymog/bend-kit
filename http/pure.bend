@@ -3582,15 +3582,14 @@ def sv.chunk.cap(big: Bool, req: Req, +v11: Bool, n: U32, st: Dc, parts: List<&1
     case False{}:
       sv.chunk.of(req, v11, n, Ck{st, parts, rest})
 
-def sv.chunk.total(+max: Nat, +hard: Nat, +total: Nat, req: Req, v11: Bool, st: Dc, parts: List<&1, Bytes.Bytes>, rest: Bytes.Bytes) -> Turn:
-  sv.chunk.cap(Nat.is_lt(max, total) || Bool.not(Nat.is_le(total, hard)), req, v11, U32.from_nat(total), st, parts, rest)
+def sv.chunk.total(+max: Nat, +total: Nat, req: Req, v11: Bool, st: Dc, parts: List<&1, Bytes.Bytes>, rest: Bytes.Bytes) -> Turn:
+  +n = U32.from_nat(total)
+  # The narrowing conversion must keep the full decoded count.
+  sv.chunk.cap(Nat.is_lt(max, total) || Bool.not(Nat.is_le(total, U32.to_nat(n))), req, v11, n, st, parts, rest)
 
-def sv.chunk.counted.at(+max: Nat, +hard: Nat, req: Req, v11: Bool, n: U32, st: Dc, rest: Bytes.Bytes, counted: List<&1, Bytes.Bytes> & Nat) -> Turn:
+def sv.chunk.counted(+max: Nat, req: Req, v11: Bool, n: U32, st: Dc, rest: Bytes.Bytes, counted: List<&1, Bytes.Bytes> & Nat) -> Turn:
   (parts, size) = counted
-  sv.chunk.total(max, hard, Nat.add(U32.to_nat(n), size), req, v11, st, parts, rest)
-
-def sv.chunk.counted(max: Nat, req: Req, v11: Bool, n: U32, st: Dc, rest: Bytes.Bytes, counted: List<&1, Bytes.Bytes> & Nat) -> Turn:
-  sv.chunk.counted.at(max, U32.to_nat(4294967295), req, v11, n, st, rest, counted)
+  sv.chunk.total(max, Nat.add(U32.to_nat(n), size), req, v11, st, parts, rest)
 
 def sv.chunk.decoded(max: Nat, req: Req, v11: Bool, n: U32, old: List<&1, Bytes.Bytes>, c: Ck) -> Turn:
   Ck{st, parts, rest} = c
