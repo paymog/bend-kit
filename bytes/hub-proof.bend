@@ -372,3 +372,20 @@ def slice.same(+len: U32, +t: Tree.Tree<U32>, +start: U32, +n: U32) ->
     (L.Bytes{len, Tree.reify(U32, t)}, L.Bytes{m, Tree.reify(U32, out)}), Slice.slice_bridge(len, t, start, n)) :
     {Bytes.Bytes{m, Tree.reify(U32, out)} == to_hub(L.snd(_)) : Bytes.Bytes}
   {==}
+
+def to_string.go(n: Nat, +t: Tree.Tree<U32>, +i: U32, +acc: String, +v: U32) ->
+    {Bytes.to.go(n, (Tree.reify(U32, t), v), i, acc) == Packed.to.go(n, t, i, acc, v) : String}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+p:
+      +j = U32.sub(i, 1)
+      %Equal.sym(Array<U32> & U32, Bytes.peek(Tree.reify(U32, t), j), (Tree.reify(U32, t), Packed.peek(t, j)), peek(t, j)) :
+        {Bytes.to.go(p, _, j, SCon{Chr{v}, acc}) == Packed.to.go(n, t, i, acc, v) : String}
+      to_string.go(p, t, j, SCon{Chr{v}, acc}, Packed.peek(t, j))
+
+def to_string.tree(+len: U32, +t: Tree.Tree<U32>) -> {Bytes.to_string(Bytes.Bytes{len, Tree.reify(U32, t)}) == Packed.to_string(len, t) : String}:
+  +i = U32.sub(len, 1)
+  %Equal.sym(Array<U32> & U32, Bytes.peek(Tree.reify(U32, t), i), (Tree.reify(U32, t), Packed.peek(t, i)), peek(t, i)) :
+    {Bytes.to.go(U32.to_nat(len), _, i, SNil{}) == Packed.to_string(len, t) : String}
+  to_string.go(U32.to_nat(len), t, i, SNil{}, Packed.peek(t, i))
