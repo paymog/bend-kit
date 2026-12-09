@@ -135,3 +135,26 @@ def codes_drop(n: Nat, +s: String) -> {codes(String.drop(s, n)) == W.drop(codes(
       {==}
     case 1n+p SCon{Chr{c}, t}:
       codes_drop(p, t)
+
+def raw_header(+xs: List<&2, U32>) -> List<&2, U32>:
+  symbolic_header(W.field(xs), W.field(W.drop(xs, 4n)), W.field(W.drop(xs, 8n)))
+
+def first_field(+xs: List<&2, U32>, +body: List<&2, U32>, h: N.le(8n, W.len(xs))) ->
+    {J.list.field(W.cat(W.header(xs), body)) == W.field(xs) : U32}:
+  %N.add_sub_of_le(8n, W.len(xs), h) : {J.list.field(W.cat(W.take(raw_header(xs), _), body)) == W.field(xs) : U32}
+  {==}
+
+def second_field(+xs: List<&2, U32>, +body: List<&2, U32>, h: N.le(8n, W.len(xs))) ->
+    {J.list.field(W.drop(W.cat(W.header(xs), body), 4n)) == W.field(W.drop(xs, 4n)) : U32}:
+  %N.add_sub_of_le(8n, W.len(xs), h) : {J.list.field(W.drop(W.cat(W.take(raw_header(xs), _), body), 4n)) == W.field(W.drop(xs, 4n)) : U32}
+  {==}
+
+def last_field(+xs: List<&2, U32>, +body: List<&2, U32>, h: N.le(12n, W.len(xs))) ->
+    {J.list.field(W.drop(W.cat(W.header(xs), body), 8n)) == W.field(W.drop(xs, 8n)) : U32}:
+  %N.add_sub_of_le(12n, W.len(xs), h) : {J.list.field(W.drop(W.cat(W.take(raw_header(xs), _), body), 8n)) == W.field(W.drop(xs, 8n)) : U32}
+  {==}
+
+def body_after_header(+xs: List<&2, U32>, +body: List<&2, U32>, h: N.le(12n, W.len(xs))) ->
+    {W.drop(W.cat(W.header(xs), body), 12n) == body : List<&2, U32>}:
+  %N.add_sub_of_le(12n, W.len(xs), h) : {W.drop(W.cat(W.take(raw_header(xs), _), body), 12n) == body : List<&2, U32>}
+  MList.drop_zero(&2, U32, body)
