@@ -4,6 +4,24 @@ import ./http2.bend as H
 import ./huffman.bend as Huff
 import ./hpack.bend as Hp
 import ./events.bend as Events
+import ./frame-bytes-proof.bend as Wire
+import ./frame-consume-proof.bend as Frame
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
+import bend-mathlib@0.8.0.0/nat.bend as MNat
+
+# A completed prefix yields the same frame or error; only its remainder grows.
+# Before completion, the parser needs more bytes and can try the joined input.
+law frame_split:
+  for +max: U32
+  for prefix: Bytes.Bytes
+  for suffix: Bytes.Bytes
+  for +limit: Nat
+  for cp: {Wire.canonical(prefix) == True{} : Bool}
+  for cs: {Wire.canonical(suffix) == True{} : Bool}
+  for bound: MNat.lt(Nat.add(Nat.add(U32.to_nat(Wire.size(prefix)), U32.to_nat(Wire.size(suffix))), 3n), limit)
+  for fits: MNat.le(limit, Lemmas.pow2(32n))
+  {H.parse(max, Bytes.append(prefix, suffix)) ==
+    Frame.advance(H.parse(max, prefix), suffix, H.parse(max, Bytes.append(prefix, suffix))) : H.Decode}
 
 def round.result(r: Result<&1, &1, H.Error, Bytes.Bytes>) -> H.Decode:
   match r:

@@ -17,6 +17,14 @@ import bend-mathlib@0.8.0.0/bool.bend as MBool
 def Canon(+len: U32, +t: Tree.Tree<U32>) -> Data:
   {Local.canonical(Local.Bytes{len, Tree.reify(U32, t)}) == True{} : Bool}
 
+def canonical(b: Bytes.Bytes) -> Bool:
+  Bytes.Bytes{len, buf} = b
+  Local.canonical(Local.Bytes{len, buf})
+
+def size(b: Bytes.Bytes) -> U32:
+  Bytes.Bytes{len, _} = b
+  len
+
 def Bounded(+len: U32, +limit: Nat) -> Data:
   MNat.lt(Nat.add(U32.to_nat(len), 3n), limit)
 
