@@ -12,6 +12,9 @@ import ./dfa-table-proof.bend as DfaTable
 import ./dfa-read-proof.bend as DfaRead
 import ./dfa-read-refine-proof.bend as DfaReadRefine
 import ./dfa-learn-round-proof.bend as DfaLearnRound
+import ./dfa-learn-refine-proof.bend as DfaLearnRefine
+import ./dfa-start-proof.bend as DfaStart
+import ./dfa-skip-proof.bend as DfaSkip
 import ./utf8-input-proof.bend as Utf8
 import ./literal-skip-proof.bend as Literal
 import ./utf8-run-proof.bend as Utf8Run
