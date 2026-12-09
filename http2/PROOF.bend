@@ -37,6 +37,9 @@ import ./hpack-update-round.bend as PackUpdate
 import ./hpack-field-pair.bend as PackFieldPair
 import ./hpack-preamble-proof.bend as PackPreamble
 import ./hpack-table-length.bend as PackTableLength
+import ./hpack-literal-emit.bend as PackLiteralEmit
+import ./hpack-field-plan.bend as PackFieldPlan
+import ./hpack-update-reader.bend as PackUpdateReader
 import ./hpack-traverse-proof.bend as PackTraverse
 import ./hpack-table-proof.bend as PackTable
 import ./hpack-table-modes.bend as PackTableModes
