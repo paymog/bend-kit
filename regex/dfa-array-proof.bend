@@ -180,3 +180,42 @@ def put.other(-A: Data, +d: Nat, +t: T.Tree<A>, +i: U32, +j: U32, +v: A, +h: Sha
     hd: N.lt(d, 32n), hi: N.lt(U32.to_nat(i), Lemmas.pow2(d)), hj: N.lt(U32.to_nat(j), Lemmas.pow2(d)),
     ne: {U32.is_eq(i, j) == False{} : Bool}) -> {T.read(A, put(A, t, i, v), j) == T.read(A, t, j) : A}:
   put.other.at(A, d, t, i, j, v, h, Index.separate_in_range(d, T.size(A, t), i, j, hd, hi, hj, ne, shape.size(A, d, t, h)))
+
+def fill(-A: Data, d: Nat, +v: A) -> T.Tree<A>:
+  match d:
+    case 0n:
+      T.Leaf{v}
+    case 1n++p:
+      +next = fill(A, p, v)
+      T.Node{next, next}
+
+def fill.bridge(-A: Data, +d: Nat, +v: A) -> {T.reify(A, fill(A, d, v)) == Array.new(A, d, v) : Array<A>}:
+  match d:
+    case 0n:
+      {==}
+    case 1n+p:
+      %fill.bridge(A, p, v) : {ANode{T.reify(A, fill(A, p, v)), T.reify(A, fill(A, p, v))} == ANode{_, _} : Array<A>}
+      {==}
+
+def fill.shape(-A: Data, +d: Nat, +v: A) -> Shape(A, d, fill(A, d, v)):
+  match d:
+    case 0n:
+      Unit{}
+    case 1n++p:
+      +h = fill.shape(A, p, v)
+      (h, h)
+
+def fill.read.go(-A: Data, +d: Nat, +v: A, +n: U32, +i: U32, +low: Bool) ->
+    {T.read.go(A, fill(A, d, v), n, i, low) == v : A}:
+  match d low:
+    case 0n _:
+      {==}
+    case 1n++p True{}:
+      fill.read.go(A, p, v, U32.shr(n), i, U32.is_lt(i, U32.shr(U32.shr(n))))
+    case 1n++p False{}:
+      +j = U32.sub(i, U32.shr(n))
+      fill.read.go(A, p, v, U32.shr(n), j, U32.is_lt(j, U32.shr(U32.shr(n))))
+
+def fill.read(-A: Data, +d: Nat, +v: A, +i: U32) -> {T.read(A, fill(A, d, v), i) == v : A}:
+  +n = T.size(A, fill(A, d, v))
+  fill.read.go(A, d, v, n, T.J(i, n), T.Z(i, n))
