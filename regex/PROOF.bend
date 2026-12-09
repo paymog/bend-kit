@@ -3,6 +3,7 @@ import ./regex.bend as R
 import ./LAWS.bend as Laws
 import ./syntax_model.bend as Syntax
 import ./dfa-step-proof.bend as Dfa
+import ./dfa-search-proof.bend as DfaSearch
 import ./utf8-input-proof.bend as Utf8
 import ./literal-skip-proof.bend as Literal
 import ./utf8-run-proof.bend as Utf8Run
