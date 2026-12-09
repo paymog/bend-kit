@@ -20,6 +20,7 @@ import ./hpack-nil.bend as PackNil
 import ./frame-encode-flags.bend as EncodeFlags
 import ./frame-copy-bridge.bend as CopyBridge
 import ./frame-encode-join.bend as EncodeJoin
+import ./frame-encode-shape.bend as EncodeShape
 
 def Laws.frame_split(max, prefix, suffix, limit, cp, cs, bound, fits):
   Frame.split(max, prefix, suffix, limit, cp, cs, bound, fits)
