@@ -20,9 +20,9 @@ import ./hpack-prefix-proof.bend as PackPrefix
 import ./hpack-literal-proof.bend as PackLiteral
 import ./hpack-field-proof.bend as PackField
 import ./hpack-block-proof.bend as PackBlock
-import ./hpack-continuation-proof.bend as PackContinuation
-import ./hpack-integer-measure.bend as PackMeasure
+import ./hpack-integer-wire.bend as PackInteger
 import ./hpack-cursor-proof.bend as PackCursor
+import ./hpack-cursor-span.bend as PackSpan
 import ./hpack-representation-proof.bend as PackRepresentation
 import ./hpack-traverse-proof.bend as PackTraverse
 import ./hpack-table-proof.bend as PackTable
