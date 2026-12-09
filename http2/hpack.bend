@@ -14,132 +14,139 @@ def new(+max: U32) -> State:
   State{Nil{}, 0, max, max, None{}, None{}}
 
 # RFC 7541 Appendix A, indexed from 1 to 61.
-def static(+index: U32) -> Field:
+def static.entry(+index: U32) -> String & String:
   match index:
     case 1:
-      Field{":authority", "", 0}
+      (":authority", "")
     case 2:
-      Field{":method", "GET", 0}
+      (":method", "GET")
     case 3:
-      Field{":method", "POST", 0}
+      (":method", "POST")
     case 4:
-      Field{":path", "/", 0}
+      (":path", "/")
     case 5:
-      Field{":path", "/index.html", 0}
+      (":path", "/index.html")
     case 6:
-      Field{":scheme", "http", 0}
+      (":scheme", "http")
     case 7:
-      Field{":scheme", "https", 0}
+      (":scheme", "https")
     case 8:
-      Field{":status", "200", 0}
+      (":status", "200")
     case 9:
-      Field{":status", "204", 0}
+      (":status", "204")
     case 10:
-      Field{":status", "206", 0}
+      (":status", "206")
     case 11:
-      Field{":status", "304", 0}
+      (":status", "304")
     case 12:
-      Field{":status", "400", 0}
+      (":status", "400")
     case 13:
-      Field{":status", "404", 0}
+      (":status", "404")
     case 14:
-      Field{":status", "500", 0}
+      (":status", "500")
     case 15:
-      Field{"accept-charset", "", 0}
+      ("accept-charset", "")
     case 16:
-      Field{"accept-encoding", "gzip, deflate", 0}
+      ("accept-encoding", "gzip, deflate")
     case 17:
-      Field{"accept-language", "", 0}
+      ("accept-language", "")
     case 18:
-      Field{"accept-ranges", "", 0}
+      ("accept-ranges", "")
     case 19:
-      Field{"accept", "", 0}
+      ("accept", "")
     case 20:
-      Field{"access-control-allow-origin", "", 0}
+      ("access-control-allow-origin", "")
     case 21:
-      Field{"age", "", 0}
+      ("age", "")
     case 22:
-      Field{"allow", "", 0}
+      ("allow", "")
     case 23:
-      Field{"authorization", "", 0}
+      ("authorization", "")
     case 24:
-      Field{"cache-control", "", 0}
+      ("cache-control", "")
     case 25:
-      Field{"content-disposition", "", 0}
+      ("content-disposition", "")
     case 26:
-      Field{"content-encoding", "", 0}
+      ("content-encoding", "")
     case 27:
-      Field{"content-language", "", 0}
+      ("content-language", "")
     case 28:
-      Field{"content-length", "", 0}
+      ("content-length", "")
     case 29:
-      Field{"content-location", "", 0}
+      ("content-location", "")
     case 30:
-      Field{"content-range", "", 0}
+      ("content-range", "")
     case 31:
-      Field{"content-type", "", 0}
+      ("content-type", "")
     case 32:
-      Field{"cookie", "", 0}
+      ("cookie", "")
     case 33:
-      Field{"date", "", 0}
+      ("date", "")
     case 34:
-      Field{"etag", "", 0}
+      ("etag", "")
     case 35:
-      Field{"expect", "", 0}
+      ("expect", "")
     case 36:
-      Field{"expires", "", 0}
+      ("expires", "")
     case 37:
-      Field{"from", "", 0}
+      ("from", "")
     case 38:
-      Field{"host", "", 0}
+      ("host", "")
     case 39:
-      Field{"if-match", "", 0}
+      ("if-match", "")
     case 40:
-      Field{"if-modified-since", "", 0}
+      ("if-modified-since", "")
     case 41:
-      Field{"if-none-match", "", 0}
+      ("if-none-match", "")
     case 42:
-      Field{"if-range", "", 0}
+      ("if-range", "")
     case 43:
-      Field{"if-unmodified-since", "", 0}
+      ("if-unmodified-since", "")
     case 44:
-      Field{"last-modified", "", 0}
+      ("last-modified", "")
     case 45:
-      Field{"link", "", 0}
+      ("link", "")
     case 46:
-      Field{"location", "", 0}
+      ("location", "")
     case 47:
-      Field{"max-forwards", "", 0}
+      ("max-forwards", "")
     case 48:
-      Field{"proxy-authenticate", "", 0}
+      ("proxy-authenticate", "")
     case 49:
-      Field{"proxy-authorization", "", 0}
+      ("proxy-authorization", "")
     case 50:
-      Field{"range", "", 0}
+      ("range", "")
     case 51:
-      Field{"referer", "", 0}
+      ("referer", "")
     case 52:
-      Field{"refresh", "", 0}
+      ("refresh", "")
     case 53:
-      Field{"retry-after", "", 0}
+      ("retry-after", "")
     case 54:
-      Field{"server", "", 0}
+      ("server", "")
     case 55:
-      Field{"set-cookie", "", 0}
+      ("set-cookie", "")
     case 56:
-      Field{"strict-transport-security", "", 0}
+      ("strict-transport-security", "")
     case 57:
-      Field{"transfer-encoding", "", 0}
+      ("transfer-encoding", "")
     case 58:
-      Field{"user-agent", "", 0}
+      ("user-agent", "")
     case 59:
-      Field{"vary", "", 0}
+      ("vary", "")
     case 60:
-      Field{"via", "", 0}
+      ("via", "")
     case 61:
-      Field{"www-authenticate", "", 0}
+      ("www-authenticate", "")
     case _:
-      Field{"", "", 0}
+      ("", "")
+
+def static.field(entry: String & String) -> Field:
+  (name, value) = entry
+  Field{name, value, 0}
+
+def static(index: U32) -> Field:
+  static.field(static.entry(index))
 
 type Cursor is Type:
   Cursor{bytes: Bytes.Bytes, at: U32, length: U32}
@@ -302,41 +309,50 @@ def table.insert(+field: Field, st: State) -> State:
   +cost = field.size(field)
   table.oversize(U32.is_gt(cost, capacity), field, xs, used, capacity, allowed, pending, minimum)
 
-def field.matches(exact: Bool, f: Field, +name: String, +value: String) -> Bool:
+def text.matches(exact: Bool, +n: String, +v: String, +name: String, +value: String) -> Bool:
   match exact:
     case True{}:
-      Field{n, v, mode} = f
       Bool.and(String.eq(n, name), String.eq(v, value))
     case False{}:
-      Field{n, v, mode} = f
       String.eq(n, name)
 
-def find.static(+exact: Bool, n: Nat, +i: U32, +name: String, +value: String, found: U32) -> U32:
-  match n found:
-    case 0n result:
-      result
-    case 1n+p 0:
-      find.static(exact, p, (i + 1 : U32), name, value,
-        Bool.pick(U32, field.matches(exact, static(i), name, value), i, 0))
-    case 1n+p result:
-      result
+def field.matches(exact: Bool, f: Field, name: String, value: String) -> Bool:
+  Field{n, v, mode} = f
+  text.matches(exact, n, v, name, value)
 
-def find.dynamic(+exact: Bool, xs: List<&2, Field>, +i: U32, +name: String, +value: String, found: U32) -> U32:
-  match xs found:
-    case Nil{} result:
-      result
-    case Con{+field, tail} 0:
-      find.dynamic(exact, tail, (i + 1 : U32), name, value,
-        Bool.pick(U32, field.matches(exact, field, name, value), i, 0))
-    case Con{field, tail} result:
-      result
+def static.matches(exact: Bool, entry: String & String, name: String, value: String) -> Bool:
+  (n, v) = entry
+  text.matches(exact, n, v, name, value)
 
-def find.in_dynamic(exact: Bool, st: State, +name: String, +value: String, found: U32) -> U32:
-  State{entries, size, capacity, allowed, pending, minimum} = st
-  find.dynamic(exact, entries, 62, name, value, found)
+def find.static(n: Nat, hit: Bool, +exact: Bool, +i: U32, +name: String, +value: String, found: U32) -> U32:
+  match n hit:
+    case _ True{}:
+      found
+    case 0n False{}:
+      0
+    case 1n+p False{}:
+      find.static(p, static.matches(exact, static.entry(i), name, value), exact, (i + 1 : U32), name, value, i)
+
+def find.dynamic(xs: List<&2, Field>, hit: Bool, +exact: Bool, +i: U32, +name: String, +value: String, found: U32) -> U32:
+  match xs hit:
+    case _ True{}:
+      found
+    case Nil{} False{}:
+      0
+    case Con{field, tail} False{}:
+      find.dynamic(tail, Bool.and(U32.is_ne(i, 0), field.matches(exact, field, name, value)), exact, (i + 1 : U32), name, value, i)
+
+def find.in_dynamic(hit: Bool, exact: Bool, st: State, name: String, value: String, found: U32) -> U32:
+  match hit:
+    case True{}:
+      found
+    case False{}:
+      State{entries, size, capacity, allowed, pending, minimum} = st
+      find.dynamic(entries, False{}, exact, 62, name, value, 0)
 
 def find.index(+exact: Bool, st: State, +name: String, +value: String) -> U32:
-  find.in_dynamic(exact, st, name, value, find.static(exact, 61n, 1, name, value, 0))
+  +found = find.static(61n, False{}, exact, 1, name, value, 0)
+  find.in_dynamic(U32.is_ne(found, 0), exact, st, name, value, found)
 
 def limit.min(m: Maybe<&2, U32>, +n: U32) -> U32:
   match m:
@@ -374,12 +390,15 @@ def name.indexed(m: Maybe<&2, Field>, c: Cursor) -> Maybe<&1, Cursor & String>:
     case Some{Field{name, value, mode}}:
       Some{(c, name)}
 
-def name.read(+i: U32, st: State, c: Cursor) -> Maybe<&1, Cursor & String>:
-  match i:
-    case 0:
+def name.read.if(literal_name: Bool, +i: U32, st: State, c: Cursor) -> Maybe<&1, Cursor & String>:
+  match literal_name:
+    case True{}:
       literal(c)
-    case _:
+    case False{}:
       name.indexed(indexed(i, st), c)
+
+def name.read(+i: U32, st: State, c: Cursor) -> Maybe<&1, Cursor & String>:
+  name.read.if(U32.is_eq(i, 0), i, st, c)
 
 def decode.indexed.field(m: Maybe<&2, Field>, st: State, c: Cursor) -> Maybe<&1, Step>:
   match m:
@@ -550,12 +569,15 @@ def literal.encode(huff: Bool, s: String) -> Maybe<&1, Bytes.Bytes>:
     case False{}:
       Maybe.map(&1, Bytes.Bytes, Bytes.Bytes, b => literal.pack(b, False{}), literal.raw(s))
 
-def name.parts(+index: U32, huff: Bool, name: String) -> Maybe<&1, List<&1, Bytes.Bytes>>:
-  match index:
-    case 0:
+def name.parts.if(literal_name: Bool, huff: Bool, name: String) -> Maybe<&1, List<&1, Bytes.Bytes>>:
+  match literal_name:
+    case True{}:
       Maybe.map(&1, Bytes.Bytes, List<&1, Bytes.Bytes>, b => [b], literal.encode(huff, name))
-    case _:
+    case False{}:
       Some{Nil{}}
+
+def name.parts(+index: U32, huff: Bool, name: String) -> Maybe<&1, List<&1, Bytes.Bytes>>:
+  name.parts.if(U32.is_eq(index, 0), huff, name)
 
 def encode.literal.bytes(+index: U32, +prefix: U32, +mask: U32, +huff: Bool, name: String, value: String) -> Maybe<&1, Bytes.Bytes>:
   do Maybe<&1, Bytes.Bytes>:
