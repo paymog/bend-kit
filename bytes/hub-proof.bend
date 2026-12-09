@@ -513,3 +513,24 @@ def find_from_bridge(+len: U32, +t: Tree.Tree<U32>, +needle: String, +start: U32
   +m = Bytes.count(needle, 0)
   +last = U32.sub(len, m)
   find_tree_at_bridge(Bool.or(U32.is_lt(len, m), U32.is_lt(last, start)), len, t, needle, start, U32.sub(last, start), True{})
+
+def to_string.same(+len: U32, +t: Tree.Tree<U32>) ->
+    {Bytes.to_string(Bytes.Bytes{len, Tree.reify(U32, t)}) == L.to_string(L.Bytes{len, Tree.reify(U32, t)}) : String}:
+  +s = Packed.to_string(len, t)
+  Equal.trans(String, Bytes.to_string(Bytes.Bytes{len, Tree.reify(U32, t)}), s, L.to_string(L.Bytes{len, Tree.reify(U32, t)}),
+    to_string.tree(len, t), Equal.sym(String, L.to_string(L.Bytes{len, Tree.reify(U32, t)}), s, Packed.to_bridge(len, t)))
+
+def slice.string(+len: U32, +t: Tree.Tree<U32>, +i: U32, +n: U32,
+    canonical: {L.canonical(L.Bytes{len, Tree.reify(U32, t)}) == True{} : Bool}, +limit: Nat,
+    +bound: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit), +fits: MNat.le(limit, Lemmas.pow2(32n))) ->
+    {Bytes.to_string(Bytes.Bytes{Slice.slice_count(i, n, len), Tree.reify(U32, Slice.slice_tree(i, n, len, t))}) ==
+      String.take(String.drop(Bytes.to_string(Bytes.Bytes{len, Tree.reify(U32, t)}), U32.to_nat(i)), U32.to_nat(n)) : String}:
+  +il = U32.to_nat(i)
+  +nl = U32.to_nat(n)
+  +m = Slice.slice_count(i, n, len)
+  +out = Slice.slice_tree(i, n, len, t)
+  %Equal.sym(String, Bytes.to_string(Bytes.Bytes{m, Tree.reify(U32, out)}), L.to_string(L.Bytes{m, Tree.reify(U32, out)}), to_string.same(m, out)) :
+    {_ == String.take(String.drop(Bytes.to_string(Bytes.Bytes{len, Tree.reify(U32, t)}), il), nl) : String}
+  %Equal.sym(String, Bytes.to_string(Bytes.Bytes{len, Tree.reify(U32, t)}), L.to_string(L.Bytes{len, Tree.reify(U32, t)}), to_string.same(len, t)) :
+    {L.to_string(L.Bytes{m, Tree.reify(U32, out)}) == String.take(String.drop(_, il), nl) : String}
+  Slice.slice_str.tree(len, t, i, n, canonical, limit, bound, fits)
