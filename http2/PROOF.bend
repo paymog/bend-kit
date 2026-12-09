@@ -23,6 +23,7 @@ import ./frame-encode-join.bend as EncodeJoin
 import ./frame-encode-shape.bend as EncodeShape
 import ./frame-size-step.bend as SizeStep
 import ./frame-payload-got.bend as PayloadGot
+import ./frame-buf-eq.bend as BufEq
 
 def Laws.frame_split(max, prefix, suffix, limit, cp, cs, bound, fits):
   Frame.split(max, prefix, suffix, limit, cp, cs, bound, fits)
