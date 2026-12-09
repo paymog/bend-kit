@@ -173,11 +173,11 @@ def find(fuel: Nat, ok: Bool, +s: String, +m: R.Asc, +sets: List<&2, U32>, +ls: 
                         (%Equal.sym(String, R.str.drop(d, r), R.str.drop(k, t), e) : {R.fst.head(_, m, sets) == True{} : Bool}; anchor),
                         N.lt_of_le_of_lt(d, k, f, le, fit))))
 
-def find.head(+fuel: Nat, +s: String, +m: R.Asc, +sets: List<&2, U32>, +xs: List<&2, R.Anc>,
+def find.head(+big: U32, +fuel: Nat, +s: String, +m: R.Asc, +sets: List<&2, U32>, +xs: List<&2, R.Anc>,
     +ls: List<&2, List<&2, List<&2, U32>>>, +j: Nat,
     witness: {R.lits.here(R.str.drop(j, s), ls) == True{} : Bool},
     +anchor: {R.fst.head(R.str.drop(j, s), m, sets) == True{} : Bool}, fit: N.lt(j, fuel)) ->
-    Before(R.lits.find.by(True{}, 0, fuel, s, m, sets, xs, ls), s, j):
+    Before(R.lits.find.by(True{}, big, fuel, s, m, sets, xs, ls), s, j):
   +head = R.fst.head(s, m, sets)
   +r = R.lits.pass(fuel, head, s, m, sets)
   +ok = R.lits.here(r, ls)
@@ -188,3 +188,17 @@ def find.head(+fuel: Nat, +s: String, +m: R.Asc, +sets: List<&2, U32>, +xs: List
         (%same : {R.lits.here(_, ls) == True{} : Bool}; witness),
         (%same : {R.fst.head(_, m, sets) == True{} : Bool}; anchor),
         N.lt_of_le_of_lt(d, j, fuel, le, fit)))
+
+def find.start.head(+s: String, +ls: List<&2, List<&2, List<&2, U32>>>, +j: Nat,
+    heads: {U32.is_eq(R.ancs.big(R.lits.ancs(ls, False{}), 0), 0) == True{} : Bool},
+    witness: {R.lits.here(R.str.drop(j, s), ls) == True{} : Bool},
+    anchor: {R.fst.head(R.str.drop(j, s), R.lits.asc(R.ancs.sets(R.lits.ancs(ls, False{}), Nil{}), R.Asc{0, 0, 0, 0}),
+      R.ancs.sets(R.lits.ancs(ls, False{}), Nil{})) == True{} : Bool},
+    fit: N.lt(j, Nat.add(String.length(s), 1n))) -> Before(R.lits.find.start(s, ls), s, j):
+  +xs = R.lits.ancs(ls, False{})
+  +sets = R.ancs.sets(xs, Nil{})
+  +m = R.lits.asc(sets, R.Asc{0, 0, 0, 0})
+  +fuel = Nat.add(String.length(s), 1n)
+  +big = R.ancs.big(xs, 0)
+  %Equal.sym(Bool, U32.is_eq(big, 0), True{}, heads) : Before(R.lits.find.by(_, big, fuel, s, m, sets, xs, ls), s, j)
+  find.head(big, fuel, s, m, sets, xs, ls, j, witness, anchor, fit)
