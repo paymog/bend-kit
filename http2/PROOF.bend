@@ -1,6 +1,7 @@
 import Base
 import ./LAWS.bend as Laws
 import ./frame-split-proof.bend as Frame
+import ./huffman-symbol-proof.bend as Huffman
 
 def Laws.frame_split(max, prefix, suffix, limit, cp, cs, bound, fits):
   Frame.split(max, prefix, suffix, limit, cp, cs, bound, fits)
