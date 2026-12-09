@@ -5,6 +5,11 @@ import bend-mathlib@0.8.0.0/list.bend as MList
 import ../lemmas/lemmas.bend as Lemmas
 import ./LAWS.bend as Laws
 import ./pure.bend as J
+import ./wire-replay-proof.bend as WireReplay
+import ../lemmas/array.bend as Tree
+
+def Laws.replay_bytes(A, step, max, len, buf, valid, limit, bound, fits, acc):
+  WireReplay.snapshot(~A, ~step, max, len, buf, acc, valid, limit, bound, fits, Tree.snapshot(U32, buf))
 
 def cat(xs: List<&2, U32>, ys: List<&2, U32>) -> List<&2, U32>:
   List.append(&2, U32, xs, ys)

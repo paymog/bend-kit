@@ -1,9 +1,14 @@
 import Base
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 import ./pure.bend as J
+import ./wire-replay-proof.bend as WireReplay
+import ./wire-step-proof.bend as WireStep
+import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
+import ../bytes/bytes.bend as Local
 
-# The laws hold over the list model: J.list.log writes frames, J.list.recover and
-# J.list.replay read them. n is the frame budget; enough of it means one per record.
+# The wire lift groups little-endian header octets into the symbolic model's
+# fields. Replay agrees on every payload application, the tail, and the cursor.
 
 def cat(xs: List<&2, U32>, ys: List<&2, U32>) -> List<&2, U32>:
   List.append(&2, U32, xs, ys)
@@ -40,6 +45,22 @@ def weave(rs: List<&2, List<&2, U32>>, hs: List<&2, List<&2, U32>>) -> List<&2, 
 
 def Rec() -> Type:
   J.Recovery<&2, List<&2, U32>, List<&2, U32>>
+
+# The shipped Bytes reader and list model agree on the committed prefix.
+law replay_bytes:
+  for ~A: Type
+  for ~step: A -> WireStep.Octets() -> A
+  for +max: U32
+  for +len: U32
+  for buf: Array<U32>
+  for valid: {Local.canonical(Local.Bytes{len, buf}) == True{} : Bool}
+  for +limit: Nat
+  for bound: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit)
+  for fits: MNat.le(limit, L.pow2(32n))
+  for -acc: A
+  WireReplay.agrees(~A, ~step, max, len, buf, acc)
+
+# The remaining laws specify the symbolic frames and parser. n is the budget.
 
 # Encoding and recovering a valid journal reconstructs its records.
 law roundtrip:
