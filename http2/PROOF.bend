@@ -7,7 +7,6 @@ import ./frame-len-header.bend as LenHead
 import ./frame-copy-proof.bend as Copy
 import ./frame-header-apply.bend as HeaderApply
 import ./frame-payload-proof.bend as Payload
-import ./frame-slice-read.bend as SliceRead
 import ./frame-payload-text.bend as PayloadText
 import ./frame-header-canon.bend as HeaderCanon
 import ./frame-header-read.bend as HeaderRead
@@ -17,52 +16,17 @@ import ./huffman-empty.bend as HuffEmpty
 import ./hpack-empty.bend as PackEmpty
 import ./hpack-static.bend as PackStatic
 import ./hpack-nil.bend as PackNil
-import ./frame-encode-refine.bend as Encode
-import ./frame-size-step.bend as SizeStep
-import ./frame-payload-got.bend as PayloadGot
-import ./frame-read-step.bend as ReadStep
+import ./frame-inverse.bend as Inverse
+import ./http2.bend as H
+
+def Laws.frame_roundtrip(max, f, rest, limit, valid, cp, cr, bound, fits):
+  match f valid:
+    case H.Frame{+kind, +flags, +id, payload} Tuple{small, Tuple{len_ok, Tuple{kind_ok, Tuple{flags_ok, Tuple{unmasked, Tuple{checked, allowed}}}}}}:
+      Inverse.round(max, kind, flags, id, payload, rest, limit, cp, cr, fits, bound,
+        small, len_ok, kind_ok, flags_ok, unmasked, checked, allowed)
 
 def Laws.frame_split(max, prefix, suffix, limit, cp, cs, bound, fits):
   Frame.split(max, prefix, suffix, limit, cp, cs, bound, fits)
-
-def Laws.data():
-  {==}
-
-def Laws.headers():
-  {==}
-
-def Laws.priority():
-  {==}
-
-def Laws.reset():
-  {==}
-
-def Laws.settings():
-  {==}
-
-def Laws.push():
-  {==}
-
-def Laws.ping():
-  {==}
-
-def Laws.goaway():
-  {==}
-
-def Laws.window():
-  {==}
-
-def Laws.continuation():
-  {==}
-
-def Laws.data_padded():
-  {==}
-
-def Laws.headers_padded_priority():
-  {==}
-
-def Laws.push_padded():
-  {==}
 
 def Laws.data_stream_zero():
   {==}
