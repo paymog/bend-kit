@@ -5,8 +5,22 @@ import ./huffman.bend as Huff
 import ./hpack.bend as Hp
 import ./frame-bytes-proof.bend as Wire
 import ./frame-consume-proof.bend as Frame
+import ./frame-send-domain.bend as Send
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
+
+# Sending a valid frame and parsing it leaves all following bytes unread.
+law frame_roundtrip:
+  for +max: U32
+  for f: H.Frame
+  for rest: Bytes.Bytes
+  for +limit: Nat
+  for valid: Send.SendValid(max, f)
+  for cp: {Wire.canonical(Send.payload(f)) == True{} : Bool}
+  for cr: {Wire.canonical(rest) == True{} : Bool}
+  for bound: Send.FrameFits(Wire.size(Send.payload(f)), Wire.size(rest), limit)
+  for fits: MNat.le(limit, Lemmas.pow2(32n))
+  {Send.after(max, H.encode(max, f), rest) == H.Got{f, rest} : H.Decode}
 
 # A completed prefix yields the same frame or error; only its remainder grows.
 # Before completion, the parser needs more bytes and can try the joined input.
@@ -22,57 +36,8 @@ law frame_split:
   {H.parse(max, Bytes.append(prefix, suffix)) ==
     Frame.advance(H.parse(max, prefix), suffix, H.parse(max, Bytes.append(prefix, suffix))) : H.Decode}
 
-def round.result(r: Result<&1, &1, H.Error, Bytes.Bytes>) -> H.Decode:
-  match r:
-    case Fail{e}:
-      H.Bad{e}
-    case Done{b}:
-      H.parse(16384, b)
-
-def round(f: H.Frame) -> H.Decode:
-  round.result(H.encode(16384, f))
-
 def raw(+len: U32, +kind: U32, +flags: U32, +stream: U32, payload: Bytes.Bytes) -> Bytes.Bytes:
   Bytes.append(Bytes.set.u32be(Bytes.set(Bytes.set(Bytes.put(Bytes.new(9), 0, 3, True{}, len), 3, kind), 4, flags), 5, stream), payload)
-
-law data:
-  {round(H.Frame{0, 1, 1, Bytes.from_string("hi")}) == H.Got{H.Frame{0, 1, 1, Bytes.from_string("hi")}, Bytes.new(0)} : H.Decode}
-
-law headers:
-  {round(H.Frame{1, 4, 1, Bytes.from_string("h")}) == H.Got{H.Frame{1, 4, 1, Bytes.from_string("h")}, Bytes.new(0)} : H.Decode}
-
-law priority:
-  {round(H.Frame{2, 0, 3, Bytes.new(5)}) == H.Got{H.Frame{2, 0, 3, Bytes.new(5)}, Bytes.new(0)} : H.Decode}
-
-law reset:
-  {round(H.Frame{3, 0, 1, Bytes.new(4)}) == H.Got{H.Frame{3, 0, 1, Bytes.new(4)}, Bytes.new(0)} : H.Decode}
-
-law settings:
-  {round(H.Frame{4, 0, 0, Bytes.new(6)}) == H.Got{H.Frame{4, 0, 0, Bytes.new(6)}, Bytes.new(0)} : H.Decode}
-
-law push:
-  {round(H.Frame{5, 4, 1, Bytes.set.u32be(Bytes.new(4), 0, 2)}) == H.Got{H.Frame{5, 4, 1, Bytes.set.u32be(Bytes.new(4), 0, 2)}, Bytes.new(0)} : H.Decode}
-
-law ping:
-  {round(H.Frame{6, 1, 0, Bytes.from_string("12345678")}) == H.Got{H.Frame{6, 1, 0, Bytes.from_string("12345678")}, Bytes.new(0)} : H.Decode}
-
-law goaway:
-  {round(H.Frame{7, 0, 0, Bytes.new(8)}) == H.Got{H.Frame{7, 0, 0, Bytes.new(8)}, Bytes.new(0)} : H.Decode}
-
-law window:
-  {round(H.Frame{8, 0, 0, Bytes.set.u32be(Bytes.new(4), 0, 1)}) == H.Got{H.Frame{8, 0, 0, Bytes.set.u32be(Bytes.new(4), 0, 1)}, Bytes.new(0)} : H.Decode}
-
-law continuation:
-  {round(H.Frame{9, 4, 1, Bytes.from_string("h")}) == H.Got{H.Frame{9, 4, 1, Bytes.from_string("h")}, Bytes.new(0)} : H.Decode}
-
-law data_padded:
-  {round(H.Frame{0, 9, 1, Bytes.set(Bytes.new(3), 0, 1)}) == H.Got{H.Frame{0, 9, 1, Bytes.set(Bytes.new(3), 0, 1)}, Bytes.new(0)} : H.Decode}
-
-law headers_padded_priority:
-  {round(H.Frame{1, 44, 1, Bytes.set(Bytes.new(7), 0, 1)}) == H.Got{H.Frame{1, 44, 1, Bytes.set(Bytes.new(7), 0, 1)}, Bytes.new(0)} : H.Decode}
-
-law push_padded:
-  {round(H.Frame{5, 12, 1, Bytes.set(Bytes.set.u32be(Bytes.new(6), 1, 2), 0, 1)}) == H.Got{H.Frame{5, 12, 1, Bytes.set(Bytes.set.u32be(Bytes.new(6), 1, 2), 0, 1)}, Bytes.new(0)} : H.Decode}
 
 law data_stream_zero:
   {H.parse(16384, raw(0, 0, 0, 0, Bytes.new(0))) == H.Bad{H.Error{1, True{}, 0}} : H.Decode}
