@@ -1891,16 +1891,36 @@ def word(m: Maybe<&2, Char>) -> Bool:
     case Some{Chr{+c}}:
       is_word(c)
 
-def assert.ok(k: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>) -> Bool:
+type Assertion is Data:
+  AssertBegin{}
+  AssertEnd{}
+  AssertBoundary{}
+  AssertNonBoundary{}
+
+def assert.kind(k: U32) -> Assertion:
   match k:
     case 0:
-      Maybe.is_none(&2, Char, prev)
+      AssertBegin{}
     case 1:
-      Maybe.is_none(&2, Char, next)
+      AssertEnd{}
     case 2:
-      Bool.xor(word(prev), word(next))
+      AssertBoundary{}
     case _:
+      AssertNonBoundary{}
+
+def assert.test(k: Assertion, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>) -> Bool:
+  match k:
+    case AssertBegin{}:
+      Maybe.is_none(&2, Char, prev)
+    case AssertEnd{}:
+      Maybe.is_none(&2, Char, next)
+    case AssertBoundary{}:
+      Bool.xor(word(prev), word(next))
+    case AssertNonBoundary{}:
       Bool.not(Bool.xor(word(prev), word(next)))
+
+def assert.ok(k: U32, prev: Maybe<&2, Char>, next: Maybe<&2, Char>) -> Bool:
+  assert.test(assert.kind(k), prev, next)
 
 # A thread: its pc and its capture slots.
 type Th is Data:

@@ -6,24 +6,20 @@ import ./utf8-aligned-proof.bend as Aligned
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
-def assert.tag(tag: Nat, +k: U32, +p: Maybe<&2, Char>, +q: Maybe<&2, Char>, +c: Maybe<&2, Char>,
-    value: {U32.to_nat(k) == tag : Nat}, bound: N.lt(tag, 4n), eq: D.context(p, q)) ->
-    {R.assert.ok(k, p, c) == R.assert.ok(k, q, c) : Bool}:
-  match tag:
-    case 0n:
-      %Equal.sym(U32, k, 0, L.u32_to_nat_inj(k, 0, value)) : {R.assert.ok(_, p, c) == R.assert.ok(_, q, c) : Bool}
-      D.assert.context(D.Begin{}, p, q, c, eq)
-    case 1n:
-      %Equal.sym(U32, k, 1, L.u32_to_nat_inj(k, 1, value)) : {R.assert.ok(_, p, c) == R.assert.ok(_, q, c) : Bool}
+def assert.test.context(k: R.Assertion, +p: Maybe<&2, Char>, +q: Maybe<&2, Char>, +c: Maybe<&2, Char>, eq: D.context(p, q)) ->
+    {R.assert.test(k, p, c) == R.assert.test(k, q, c) : Bool}:
+  match k:
+    case R.AssertBegin{}:
+      (first, _) = eq
+      first
+    case R.AssertEnd{}:
       {==}
-    case 2n:
-      %Equal.sym(U32, k, 2, L.u32_to_nat_inj(k, 2, value)) : {R.assert.ok(_, p, c) == R.assert.ok(_, q, c) : Bool}
-      D.assert.context(D.Boundary{}, p, q, c, eq)
-    case 3n:
-      %Equal.sym(U32, k, 3, L.u32_to_nat_inj(k, 3, value)) : {R.assert.ok(_, p, c) == R.assert.ok(_, q, c) : Bool}
-      D.assert.context(D.NonBoundary{}, p, q, c, eq)
-    case 4n+j:
-      Empty.absurd({R.assert.ok(k, p, c) == R.assert.ok(k, q, c) : Bool}, N.lt_zero(j)(bound))
+    case R.AssertBoundary{}:
+      (_, words) = eq
+      Equal.cong(Bool, Bool, w => Bool.xor(w, R.word(c)), R.word(p), R.word(q), words)
+    case R.AssertNonBoundary{}:
+      (_, words) = eq
+      Equal.cong(Bool, Bool, w => Bool.not(Bool.xor(w, R.word(c))), R.word(p), R.word(q), words)
 
 def TaggedWith(+bound: Nat, i: Maybe<&2, R.Inst>) -> Data:
   match i:
@@ -67,12 +63,40 @@ def at.tagged(+t: R.Trie<R.Inst>, +bound: Nat, +pc: U32, tags: TagsWith(bound, t
   +k = (pc + 1 : U32)
   get.tagged(t, bound, U32.is_eq(k, 1), U32.is_even(k), k, tags)
 
-def context.bound(word: Bool) -> Nat:
+def ContextTags(word: Bool, t: R.Trie<R.Inst>) -> Data:
   match word:
     case True{}:
-      4n
+      Unit
     case False{}:
-      2n
+      TagsWith(2n, t)
+
+def ContextAssert(word: Bool, +k: U32) -> Data:
+  match word:
+    case True{}:
+      Unit
+    case False{}:
+      N.lt(U32.to_nat(k), 2n)
+
+def ContextInst(word: Bool, +i: Maybe<&2, R.Inst>) -> Data:
+  match word:
+    case True{}:
+      Unit
+    case False{}:
+      TaggedWith(2n, i)
+
+def context.inst(+word: Bool, +t: R.Trie<R.Inst>, +pc: U32, tags: ContextTags(word, t)) -> ContextInst(word, R.trie.at(R.Inst, t, pc)):
+  match word:
+    case True{}:
+      Unit{}
+    case False{}:
+      at.tagged(t, 2n, pc, tags)
+
+def context.assert(word: Bool, +k: U32, tagged: ContextInst(word, Some{R.IAssert{k}})) -> ContextAssert(word, k):
+  match word:
+    case True{}:
+      Unit{}
+    case False{}:
+      tagged
 
 def SameContext(word: Bool, +p: Maybe<&2, Char>, +q: Maybe<&2, Char>) -> Data:
   match word:
@@ -95,22 +119,22 @@ def assert.plain(tag: Nat, +k: U32, +p: Maybe<&2, Char>, +q: Maybe<&2, Char>, +c
       Empty.absurd({R.assert.ok(k, p, c) == R.assert.ok(k, q, c) : Bool}, N.lt_zero(j)(h))
 
 def assert.same(word: Bool, +k: U32, +p: Maybe<&2, Char>, +q: Maybe<&2, Char>, +c: Maybe<&2, Char>,
-    bound: N.lt(U32.to_nat(k), context.bound(word)), eq: SameContext(word, p, q)) ->
+    bound: ContextAssert(word, k), eq: SameContext(word, p, q)) ->
     {R.assert.ok(k, p, c) == R.assert.ok(k, q, c) : Bool}:
   match word:
     case True{}:
-      assert.tag(U32.to_nat(k), k, p, q, c, {==}, bound, eq)
+      assert.test.context(R.assert.kind(k), p, q, c, eq)
     case False{}:
       assert.plain(U32.to_nat(k), k, p, q, c, {==}, bound, eq)
 
 def inst.context(+i: Maybe<&2, R.Inst>, +word: Bool, +pc: U32, +caps: List<&2, Maybe<&2, U32>>, +stack: List<&2, R.Th>,
     +seen: R.Trie<Unit>, +out: List<&2, R.Th>, +pos: U32, +p: Maybe<&2, Char>, +q: Maybe<&2, Char>,
-    +c: Maybe<&2, Char>, tagged: TaggedWith(context.bound(word), i), eq: SameContext(word, p, q)) ->
+    +c: Maybe<&2, Char>, tagged: ContextInst(word, i), eq: SameContext(word, p, q)) ->
     {R.close.inst(i, pc, caps, stack, seen, out, pos, p, c) == R.close.inst(i, pc, caps, stack, seen, out, pos, q, c) : R.Cl}:
   match i:
     case Some{R.IAssert{+k}}:
       Equal.cong(Bool, R.Cl, b => R.close.assert(b, pc, caps, stack, seen, out), R.assert.ok(k, p, c), R.assert.ok(k, q, c),
-        assert.same(word, k, p, q, c, tagged, eq))
+        assert.same(word, k, p, q, c, context.assert(word, k, tagged), eq))
     case Some{R.IJmp{_}}:
       {==}
     case Some{R.ISplit{_, _}}:
@@ -126,7 +150,7 @@ def inst.context(+i: Maybe<&2, R.Inst>, +word: Bool, +pc: U32, +caps: List<&2, M
 
 def seen.context(hit: Bool, +word: Bool, +prog: R.Trie<R.Inst>, +pc: U32, +caps: List<&2, Maybe<&2, U32>>, +stack: List<&2, R.Th>,
     +seen: R.Trie<Unit>, +out: List<&2, R.Th>, +pos: U32, +p: Maybe<&2, Char>, +q: Maybe<&2, Char>,
-    +c: Maybe<&2, Char>, tags: TagsWith(context.bound(word), prog), eq: SameContext(word, p, q)) ->
+    +c: Maybe<&2, Char>, tags: ContextTags(word, prog), eq: SameContext(word, p, q)) ->
     {R.close.seen(hit, prog, pc, caps, stack, seen, out, pos, p, c) ==
       R.close.seen(hit, prog, pc, caps, stack, seen, out, pos, q, c) : R.Cl}:
   match hit:
@@ -134,10 +158,10 @@ def seen.context(hit: Bool, +word: Bool, +prog: R.Trie<R.Inst>, +pc: U32, +caps:
       {==}
     case False{}:
       inst.context(R.trie.at(R.Inst, prog, pc), word, pc, caps, stack, R.trie.set(Unit, seen, pc, Unit{}), out, pos, p, q, c,
-        at.tagged(prog, context.bound(word), pc, tags), eq)
+        context.inst(word, prog, pc, tags), eq)
 
 def close.with(fuel: Nat, +word: Bool, +prog: R.Trie<R.Inst>, +pos: U32, +p: Maybe<&2, Char>, +q: Maybe<&2, Char>, +c: Maybe<&2, Char>,
-    st: R.Cl, +tags: TagsWith(context.bound(word), prog), +eq: SameContext(word, p, q)) ->
+    st: R.Cl, +tags: ContextTags(word, prog), +eq: SameContext(word, p, q)) ->
     {R.close(fuel, prog, pos, p, c, st) == R.close(fuel, prog, pos, q, c, st) : List<&2, R.Th>}:
   match fuel:
     case 0n:
@@ -155,23 +179,23 @@ def close.with(fuel: Nat, +word: Bool, +prog: R.Trie<R.Inst>, +pos: U32, +p: May
           close.with(f, word, prog, pos, p, q, c, R.close.seen(hit, prog, pc, caps, stack, seen, out, pos, p, c), tags, eq)
 
 def close.context(fuel: Nat, +prog: R.Trie<R.Inst>, +pos: U32, +p: Maybe<&2, Char>, +q: Maybe<&2, Char>, +c: Maybe<&2, Char>,
-    st: R.Cl, tags: Tags(prog), eq: D.context(p, q)) ->
+    st: R.Cl, eq: D.context(p, q)) ->
     {R.close(fuel, prog, pos, p, c, st) == R.close(fuel, prog, pos, q, c, st) : List<&2, R.Th>}:
-  close.with(fuel, True{}, prog, pos, p, q, c, st, tags, eq)
+  close.with(fuel, True{}, prog, pos, p, q, c, st, Unit{}, eq)
 
 def closed(+prog: R.Trie<R.Inst>, +fuel: Nat, +pos: U32, +prev: Maybe<&2, Char>, +c: Maybe<&2, Char>,
     xs: List<&2, R.Th>, init: List<&2, Maybe<&2, U32>>) -> List<&2, R.Th>:
   R.close(fuel, prog, pos, prev, c, R.Cl{R.seed(None{}, xs, init), R.TTip{}, Nil{}})
 
 def step.agrees(+prog: R.Trie<R.Inst>, +fuel: Nat, +pos: U32, +prev: Maybe<&2, Char>, +c: Maybe<&2, Char>,
-    +xs: List<&2, R.Th>, +init: List<&2, Maybe<&2, U32>>, tags: Tags(prog)) ->
+    +xs: List<&2, R.Th>, +init: List<&2, Maybe<&2, U32>>) ->
     {R.dfa.go(prog, fuel, R.dk.key(D.kind(prev), R.vm.pcs(xs)), c) ==
       R.dt.of(R.scan(closed(prog, fuel, pos, prev, c, xs, init), prog, c, True{}, R.Sc{Nil{}, None{}, False{}})) : R.Dt}:
   +kind = D.kind(prev)
   +start = {R.Sc{Nil{}, None{}, False{}} : R.Sc}
   +st = {R.Cl{R.seed(None{}, xs, init), R.TTip{}, Nil{}} : R.Cl}
   %Equal.sym(List<&2, R.Th>, R.close(fuel, prog, pos, prev, c, st), R.close(fuel, prog, pos, R.dk.prev(kind), c, st),
-      close.context(fuel, prog, pos, prev, R.dk.prev(kind), c, st, tags, D.normalized(prev))) :
+      close.context(fuel, prog, pos, prev, R.dk.prev(kind), c, st, D.normalized(prev))) :
     {R.dfa.go(prog, fuel, R.dk.key(kind, R.vm.pcs(xs)), c) ==
       R.dt.of(R.scan(_, prog, c, True{}, start)) : R.Dt}
   D.step.agrees(prog, fuel, pos, kind, c, xs, init)
@@ -358,7 +382,7 @@ def run.cons(+xs: List<&2, R.Th>, +c: Char, +t: String, +prog: R.Trie<R.Inst>, +
       {==}
 
 def trace.agrees(+s: String, +prog: R.Trie<R.Inst>, +cfuel: Nat, +init: List<&2, Maybe<&2, U32>>, +p: U32,
-    +prev: Maybe<&2, Char>, +xs: List<&2, R.Th>, +tags: Tags(prog)) ->
+    +prev: Maybe<&2, Char>, +xs: List<&2, R.Th>) ->
     TraceGoal(s, prog, cfuel, init, p, prev, xs):
   match s:
     case SNil{}:
@@ -366,7 +390,7 @@ def trace.agrees(+s: String, +prog: R.Trie<R.Inst>, +cfuel: Nat, +init: List<&2,
       +init_sc = {R.Sc{Nil{}, None{}, False{}} : R.Sc}
       +sc = R.scan(ready, prog, None{}, True{}, init_sc)
       %Equal.sym(R.Dt, R.dfa.go(prog, cfuel, R.dk.key(D.kind(prev), R.vm.pcs(xs)), None{}), R.dt.of(sc),
-          step.agrees(prog, cfuel, p, prev, None{}, xs, init, tags)) :
+          step.agrees(prog, cfuel, p, prev, None{}, xs, init)) :
         {R.dt.hit(_) == accepted(R.run.end(sc)) : Bool}
       scan.end.good(sc, scan.good(ready, prog, None{}, init_sc, Unit{}))
     case SCon{+c, +t}:
@@ -380,13 +404,13 @@ def trace.agrees(+s: String, +prog: R.Trie<R.Inst>, +cfuel: Nat, +init: List<&2,
       %Equal.sym(Bool, run.any(SCon{c, t}, prog, cfuel, init, p, R.Vm{ready, None{}}), result,
           run.cons(ready, c, t, prog, cfuel, init, p)) :
         {R.dt.hit(step) || trace(t, R.dk.key(D.kind(Some{c}), R.dt.pcs(step)), prog, cfuel) == _ : Bool}
-      %Equal.sym(R.Dt, step, R.dt.of(sc), step.agrees(prog, cfuel, p, prev, Some{c}, xs, init, tags)) :
+      %Equal.sym(R.Dt, step, R.dt.of(sc), step.agrees(prog, cfuel, p, prev, Some{c}, xs, init)) :
         {R.dt.hit(_) || trace(t, R.dk.key(D.kind(Some{c}), R.dt.pcs(_)), prog, cfuel) == result : Bool}
       trace.next(sc, t, prog, cfuel, init, p2, c, scan.good(ready, prog, Some{c}, init_sc, Unit{}),
-        ys => trace.agrees(t, prog, cfuel, init, p2, Some{c}, ys, tags))
+        ys => trace.agrees(t, prog, cfuel, init, p2, Some{c}, ys))
 
 def trace.pike(+s: String, +prog: R.Trie<R.Inst>, +cfuel: Nat, +init: List<&2, Maybe<&2, U32>>,
-    tags: Tags(prog), bound: N.lt(String.length(s), L.pow2(32n))) ->
+    bound: N.lt(String.length(s), L.pow2(32n))) ->
     {trace(s, R.dk.key(0, Nil{}), prog, cfuel) ==
       accepted(R.exec.pike(s, 0, U32.from_nat(String.length(s)), prog, cfuel, init, None{}, None{}, None{}, True{})) : Bool}:
   +st = Aligned.seed.string(s, prog, cfuel, init, None{})
@@ -394,7 +418,7 @@ def trace.pike(+s: String, +prog: R.Trie<R.Inst>, +cfuel: Nat, +init: List<&2, M
   +r = R.exec.pike(s, 0, U32.from_nat(String.length(s)), prog, cfuel, init, None{}, None{}, None{}, True{})
   %Equal.sym(Maybe<&2, List<&2, Maybe<&2, U32>>>, r, m, Aligned.run.pike(s, prog, cfuel, init, None{}, True{}, bound)) :
     {trace(s, R.dk.key(0, Nil{}), prog, cfuel) == accepted(_) : Bool}
-  trace.agrees(s, prog, cfuel, init, 0, None{}, Nil{}, tags)
+  trace.agrees(s, prog, cfuel, init, 0, None{}, Nil{})
 
 def NodeTags(node: R.Node) -> Data:
   match node:
