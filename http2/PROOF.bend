@@ -18,6 +18,7 @@ import ./hpack-static.bend as PackStatic
 import ./hpack-nil.bend as PackNil
 import ./hpack-prefix-proof.bend as PackPrefix
 import ./hpack-literal-proof.bend as PackLiteral
+import ./hpack-literal-slice.bend as PackLiteralSlice
 import ./hpack-field-proof.bend as PackField
 import ./hpack-block-proof.bend as PackBlock
 import ./hpack-integer-wire.bend as PackInteger
