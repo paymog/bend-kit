@@ -4,7 +4,6 @@ import ./huffman-stream-proof.bend as Stream
 import ./huffman-pad-proof.bend as Pad
 import ../bits/bits.bend as Bits
 import ../bits/field-proof.bend as Field
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 
 # A proof-only spelling of the shipped writer with its input flattened.
 def fill(xs: List<&2, U32>, st: Huff.Builder) -> Huff.Builder:
@@ -39,10 +38,6 @@ def blocks(s: String, +rest: List<&2, U32>, -st: Huff.Builder) ->
       %Equal.sym(Huff.Builder, fill(Stream.emit_code(word, tail), st), fill(tail, Huff.emit.code(word, st)), code(word, tail, st)) :
         {_ == fill(rest, Huff.encode.go(t, Huff.emit.code(word, st))) : Huff.Builder}
       blocks(t, rest, Huff.emit.code(word, st))
-
-def output(st: Huff.Builder) -> Bytes.Bytes:
-  Huff.Builder{b, _, _, _} = st
-  b
 
 def padding_word(+v: U32, +p: U32) ->
     {U32.or(U32.shln(v, U32.to_nat(p)), Bits.mask(p)) == Pad.padded(U32.to_nat(p), v) : U32}:

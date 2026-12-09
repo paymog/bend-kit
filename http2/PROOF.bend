@@ -12,7 +12,7 @@ import ./frame-header-canon.bend as HeaderCanon
 import ./frame-header-read.bend as HeaderRead
 import ./frame-copy-parse.bend as CopyParse
 import ./frame-suffix-zero.bend as SuffixZero
-import ./huffman-empty.bend as HuffEmpty
+import ./huffman-round-proof.bend as HuffRound
 import ./hpack-empty.bend as PackEmpty
 import ./hpack-static.bend as PackStatic
 import ./hpack-nil.bend as PackNil
@@ -27,6 +27,9 @@ def Laws.frame_roundtrip(max, f, rest, limit, valid, cp, cr, bound, fits):
 
 def Laws.frame_split(max, prefix, suffix, limit, cp, cs, bound, fits):
   Frame.split(max, prefix, suffix, limit, cp, cs, bound, fits)
+
+def Laws.huffman_roundtrip(s, octets, fits):
+  HuffRound.round(s, 4294967295, octets, fits, {==})
 
 def Laws.data_stream_zero():
   {==}
@@ -131,9 +134,6 @@ def Laws.unused_sent_flag():
   {==}
 
 def Laws.huffman_encode_www():
-  {==}
-
-def Laws.huffman_decode_www():
   {==}
 
 def Laws.huffman_bad_padding():

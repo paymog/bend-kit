@@ -42,11 +42,3 @@ def masked(n: Nat, +v: U32, +tail: List<&2, U32>, h: MNat.le(n, 8n)) ->
         {Con{Stream.bit(Bytes.b8(U32{w}), p), Stream.emit(p, Bytes.b8(U32{w}), tail)} == Con{_, Stream.emit(p, U32{w}, tail)} : List<&2, U32>}
       Equal.cong(List<&2, U32>, List<&2, U32>, xs => Con{Stream.bit(Bytes.b8(U32{w}), p), xs},
         Stream.emit(p, Bytes.b8(U32{w}), tail), Stream.emit(p, U32{w}, tail), masked(p, U32{w}, tail, MNat.le_of_lt(p, 8n, lt)))
-
-def push(+n: Nat, +x: U32, +code: U32, +p: Nat, +rest: List<&2, U32>, h: MNat.le(n, 31n)) ->
-    {Stream.emit(1n+n, U32.or(U32.shln(x, 1n), Stream.bit(code, p)), rest) == Stream.emit(n, x, Con{Stream.bit(code, p), rest}) : List<&2, U32>}:
-  match code:
-    case U32{+w}:
-      %Equal.sym(U32, Stream.bit(U32{w}, p), WordBits.number(WordBits.at(p, 32n, w)), WordBits.bit(U32{w}, p)) :
-        {Stream.emit(1n+n, U32.or(U32.shln(x, 1n), _), rest) == Stream.emit(n, x, Con{_, rest}) : List<&2, U32>}
-      WordBits.push(n, x, WordBits.at(p, 32n, w), rest, h)

@@ -6,6 +6,9 @@ import ./hpack.bend as Hp
 import ./frame-bytes-proof.bend as Wire
 import ./frame-consume-proof.bend as Frame
 import ./frame-send-domain.bend as Send
+import ./huffman-stream-proof.bend as Stream
+import ./huffman-size-proof.bend as HuffSize
+import ./huffman-round-proof.bend as HuffRound
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 
@@ -35,6 +38,13 @@ law frame_split:
   for fits: MNat.le(limit, Lemmas.pow2(32n))
   {H.parse(max, Bytes.append(prefix, suffix)) ==
     Frame.advance(H.parse(max, prefix), suffix, H.parse(max, Bytes.append(prefix, suffix))) : H.Decode}
+
+# Huffman round-trips octet strings whose total code width fits the encoder's bit count.
+law huffman_roundtrip:
+  for +s: String
+  for octets: Stream.Octets(s)
+  for fits: HuffSize.Bound(U32.to_nat(4294967295), s, 0)
+  {HuffRound.after(Huff.encode(s)) == Some{s} : Maybe<&2, String>}
 
 def raw(+len: U32, +kind: U32, +flags: U32, +stream: U32, payload: Bytes.Bytes) -> Bytes.Bytes:
   Bytes.append(Bytes.set.u32be(Bytes.set(Bytes.set(Bytes.put(Bytes.new(9), 0, 3, True{}, len), 3, kind), 4, flags), 5, stream), payload)
@@ -141,24 +151,14 @@ law unused_received_flag:
 law unused_sent_flag:
   {H.encode(16384, H.Frame{1, 128, 1, Bytes.new(0)}) == Fail{H.Error{1, True{}, 0}} : Result<&1, &1, H.Error, Bytes.Bytes>}
 
-def huffman.hex(m: Maybe<&1, Bytes.Bytes>) -> Maybe<&2, String>:
-  match m:
-    case None{}:
-      None{}
-    case Some{b}:
-      Huff.decode(b)
-
 law huffman_encode_www:
   {Huff.encode("www.example.com") == Bytes.from_hex("f1e3c2e5f23a6ba0ab90f4ff") : Maybe<&1, Bytes.Bytes>}
 
-law huffman_decode_www:
-  {huffman.hex(Bytes.from_hex("f1e3c2e5f23a6ba0ab90f4ff")) == Some{"www.example.com"} : Maybe<&2, String>}
-
 law huffman_bad_padding:
-  {huffman.hex(Bytes.from_hex("f1e3c2e5f23a6ba0ab90f4fe")) == None{} : Maybe<&2, String>}
+  {HuffRound.after(Bytes.from_hex("f1e3c2e5f23a6ba0ab90f4fe")) == None{} : Maybe<&2, String>}
 
 law huffman_eos:
-  {huffman.hex(Bytes.from_hex("ffffffff")) == None{} : Maybe<&2, String>}
+  {HuffRound.after(Bytes.from_hex("ffffffff")) == None{} : Maybe<&2, String>}
 
 def hp.hex(m: Maybe<&1, Hp.State & Bytes.Bytes>) -> Maybe<&2, String>:
   match m:
