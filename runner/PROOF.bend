@@ -20,6 +20,21 @@ import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import ./enqueue-proof.bend as Enqueue
 import ./break-round-proof.bend as Break
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
+import ./replay-op-proof.bend as ReplayOp
+import ./replay-byte-proof.bend as ReplayByte
+import ../journal/pure.bend as J
+import ../journal/LAWS.bend as JL
+import ../journal/PROOF.bend as JP
+import ../journal/hub-proof.bend as JHub
+import bend-kit-journal@0.4.0.3/pure.bend as Journal
+import ../journal/wire-prefix-model.bend as Prefix
+import ../journal/wire-prefix-replay-proof.bend as PrefixReplay
+import ../journal/wire-replay-proof.bend as Obs
+import ../bytes/bytes.bend as LocalBytes
+import ../journal/wire-packed-proof.bend as PackedWire
+import ../journal/wire-proof.bend as Wire
+import ../journal/wire-model.bend as WireModel
+import ../lemmas/array.bend as Tree
 
 def codec.transport(~A: Data, ~penc: A -> Bytes.Bytes, ~pdec: Bytes.Bytes -> Maybe<&2, A>, +op: R.Op<A>, +out: R.Op<A>,
     e: {op == out : R.Op<A>}, round: {R.decode(~A, ~pdec, R.encode(~A, ~penc, out)) == Some{out} : Maybe<&2, R.Op<A>>}) ->
@@ -48,6 +63,200 @@ def codec.round(~A: Data, ~penc: A -> Bytes.Bytes, ~pdec: Bytes.Bytes -> Maybe<&
 
 def Laws.codec_round(A, penc, pdec, limit, fit, op, rep, payload):
   codec.round(~A, ~penc, ~pdec, limit, fit, op, rep, payload)
+
+def ReplayState(-A: Data) -> Data:
+  Maybe<&2, R.State<A>>
+
+def journal.octet.step(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>) -> ReplayState(A) -> Prefix.Octets() -> ReplayState(A):
+  ReplayByte.octet_step(~ReplayState(A), ~Laws.journal.step(~A, ~pdec))
+
+def journal.round.step(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, -b: Bytes.Bytes, +op: R.Op<A>, +s: R.State<A>,
+    round: {R.decode.rec(~A, ~pdec, b) == Some{R.Do{op}} : Maybe<&2, R.Rec<A>>}) ->
+    {Laws.journal.step(~A, ~pdec, Some{s}, b) == Some{R.step(~A, s, op)} : ReplayState(A)}:
+  %Equal.sym(Maybe<&2, R.Rec<A>>, R.decode.rec(~A, ~pdec, b), Some{R.Do{op}}, round) :
+    {R.load.rec(~A, _, s) == Some{R.step(~A, s, op)} : ReplayState(A)}
+  {==}
+
+def journal.round.octets(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, -b: Bytes.Bytes, +op: R.Op<A>, +s: R.State<A>,
+    e: {Bytes.from_string(ReplayByte.text(Wire.codes(Bytes.to_string(b)))) == b : Bytes.Bytes},
+    round: {R.decode.rec(~A, ~pdec, b) == Some{R.Do{op}} : Maybe<&2, R.Rec<A>>}) ->
+    {journal.octet.step(~A, ~pdec, Some{s}, Wire.codes(Bytes.to_string(b))) == Some{R.step(~A, s, op)} : ReplayState(A)}:
+  %Equal.sym(Bytes.Bytes, Bytes.from_string(ReplayByte.text(Wire.codes(Bytes.to_string(b)))), b, e) :
+    {Laws.journal.step(~A, ~pdec, Some{s}, _) == Some{R.step(~A, s, op)} : ReplayState(A)}
+  journal.round.step(~A, ~pdec, b, op, s, round)
+
+def journal.offset(~A: Data, r: Obs.Observation<ReplayState(A)>, off: Nat) -> Obs.Observation<ReplayState(A)>:
+  Obs.At{acc, t, _} = r
+  Obs.At{acc, t, off}
+
+def journal.add(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, +p: Prefix.Octets(), r: Prefix.Prefix, +op: R.Op<A>,
+    +rest: List<&2, R.Op<A>>, +s: R.State<A>,
+    head: {journal.octet.step(~A, ~pdec, Some{s}, p) == Some{R.step(~A, s, op)} : ReplayState(A)},
+    ih: {PrefixReplay.observed(~ReplayState(A), ~journal.octet.step(~A, ~pdec), 0n, r, Some{R.step(~A, s, op)}) ==
+         Laws.journal.expected(~A, r, rest, R.step(~A, s, op)) : Obs.Observation<ReplayState(A)>}) ->
+    {PrefixReplay.observed(~ReplayState(A), ~journal.octet.step(~A, ~pdec), 0n, Prefix.add_record(p, r), Some{s}) ==
+     Laws.journal.expected(~A, Prefix.add_record(p, r), Con{op, rest}, s) : Obs.Observation<ReplayState(A)>}:
+  match r:
+    case Prefix.Prefix{+rs, +tail, +offset}:
+      +n = List.length(&2, Prefix.Octets(), rs)
+      +off = Nat.add(0n, Nat.add(Prefix.width(p), offset))
+      -v = List.foldl(~&2, ~Prefix.Octets(), ~ReplayState(A), ~journal.octet.step(~A, ~pdec), rs, Some{R.step(~A, s, op)})
+      -want : ReplayState(A) = Some{Laws.live(~A, List.take(&2, R.Op<A>, rest, n), R.step(~A, s, op))}
+      %Equal.sym(ReplayState(A), journal.octet.step(~A, ~pdec, Some{s}, p), Some{R.step(~A, s, op)}, head) :
+        {Obs.At{List.foldl(~&2, ~Prefix.Octets(), ~ReplayState(A), ~journal.octet.step(~A, ~pdec), rs, _), tail, off} ==
+         Obs.At{want, tail, off} : Obs.Observation<ReplayState(A)>}
+      Equal.cong(Obs.Observation<ReplayState(A)>, Obs.Observation<ReplayState(A)>,
+        o => journal.offset(~A, o, off), Obs.At{v, tail, offset}, Obs.At{want, tail, offset}, ih)
+
+def journal.choose(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, whole: Bool, +p: Prefix.Octets(),
+    next: Unit -> Prefix.Prefix, +op: R.Op<A>, +rest: List<&2, R.Op<A>>, +s: R.State<A>,
+    proof: Unit -> {PrefixReplay.observed(~ReplayState(A), ~journal.octet.step(~A, ~pdec), 0n, Prefix.add_record(p, next(Unit{})), Some{s}) ==
+      Laws.journal.expected(~A, Prefix.add_record(p, next(Unit{})), Con{op, rest}, s) : Obs.Observation<ReplayState(A)>}) ->
+    {PrefixReplay.observed(~ReplayState(A), ~journal.octet.step(~A, ~pdec), 0n, Prefix.choose(whole, p, next), Some{s}) ==
+     Laws.journal.expected(~A, Prefix.choose(whole, p, next), Con{op, rest}, s) : Obs.Observation<ReplayState(A)>}:
+  match whole:
+    case False{}:
+      {==}
+    case True{}:
+      proof(Unit{})
+
+def journal.fold.goal(~A: Data, ~penc: A -> Bytes.Bytes, ~pdec: Bytes.Bytes -> Maybe<&2, A>,
+    +ops: List<&2, R.Op<A>>, +cut: Nat, +s: R.State<A>) -> Type:
+  +p = Prefix.expected(Prefix.payloads(Laws.journal.records(~A, ~penc, ops)), cut)
+  {PrefixReplay.observed(~ReplayState(A), ~journal.octet.step(~A, ~pdec), 0n, p, Some{s}) ==
+   Laws.journal.expected(~A, p, ops, s) : Obs.Observation<ReplayState(A)>}
+
+def journal.fold.cons(~A: Data, ~penc: A -> Bytes.Bytes, ~pdec: Bytes.Bytes -> Maybe<&2, A>,
+    ~payload: @x: A -> {pdec(penc(x)) == Some{x} : Maybe<&2, A>},
+    +op: R.Op<A>, +rest: List<&2, R.Op<A>>, cut: Nat, +s: R.State<A>, +limit: Nat, +fit: MNat.le(limit, L.pow2(32n)),
+    rep: Laws.Rep<A, penc, limit, op>, valid: Prefix.valid(Laws.journal.records(~A, ~penc, Con{op, rest}), limit),
+    ih: @+j: Nat -> @+t: R.State<A> -> Prefix.valid(Laws.journal.records(~A, ~penc, rest), limit) ->
+      journal.fold.goal(~A, ~penc, ~pdec, rest, j, t)) ->
+    journal.fold.goal(~A, ~penc, ~pdec, Con{op, rest}, cut, s):
+  match cut:
+    case 0n:
+      {==}
+    case 1n+ +k:
+      -b = R.encode(~A, ~penc, op)
+      +p = Wire.codes(Bytes.to_string(R.encode(~A, ~penc, op)))
+      +j = Nat.sub(1n+k, Prefix.width(p))
+      +next = Prefix.expected(Prefix.payloads(Laws.journal.records(~A, ~penc, rest)), j)
+      journal.choose(~A, ~pdec, Nat.is_le(Prefix.width(p), 1n+k), p, _ => next, op, rest, s,
+        _ => ReplayByte.valid.use(R.encode(~A, ~penc, op), Laws.journal.records(~A, ~penc, rest), limit, valid,
+          {PrefixReplay.observed(~ReplayState(A), ~journal.octet.step(~A, ~pdec), 0n, Prefix.add_record(p, next), Some{s}) ==
+           Laws.journal.expected(~A, Prefix.add_record(p, next), Con{op, rest}, s) : Obs.Observation<ReplayState(A)>},
+          h => tail => journal.add(~A, ~pdec, p, next, op, rest, s,
+            journal.round.octets(~A, ~pdec, b, op, s,
+              ReplayByte.rebuild.valid(R.encode(~A, ~penc, op), limit, fit, h),
+              ReplayOp.rec.round(~A, ~pdec, R.encode(~A, ~penc, op), op,
+                codec.round(~A, ~penc, ~pdec, limit, fit, op, rep, payload))),
+            ih(j)(R.step(~A, s, op))(tail))))
+
+def journal.fold(~A: Data, ~penc: A -> Bytes.Bytes, ~pdec: Bytes.Bytes -> Maybe<&2, A>,
+    ~payload: @x: A -> {pdec(penc(x)) == Some{x} : Maybe<&2, A>},
+    ops: List<&2, R.Op<A>>, +cut: Nat, +s: R.State<A>, +limit: Nat, +fit: MNat.le(limit, L.pow2(32n)),
+    reps: Laws.rep.all(~A, ~penc, limit, ops), valid: Prefix.valid(Laws.journal.records(~A, ~penc, ops), limit)) ->
+    journal.fold.goal(~A, ~penc, ~pdec, ops, cut, s):
+  match ops:
+    case Nil{}:
+      {==}
+    case Con{+op, +rest}:
+      (rep, more) = reps
+      journal.fold.cons(~A, ~penc, ~pdec, ~payload, op, rest, cut, s, limit, fit, rep, valid,
+        +j => +t => tail => journal.fold(~A, ~penc, ~pdec, ~payload, rest, j, t, limit, fit, more, tail))
+
+def journal.goal(~A: Data, ~penc: A -> Bytes.Bytes, ~pdec: Bytes.Bytes -> Maybe<&2, A>,
+    +max: U32, +len: U32, -buf: Array<U32>, +ops: List<&2, R.Op<A>>, +s: R.State<A>) -> Type:
+  {JHub.observation(ReplayState(A), Journal.replay.bytes(~ReplayState(A), ~Laws.journal.step(~A, ~pdec), max, Bytes.Bytes{len, buf}, Some{s})) ==
+   Laws.journal.expected(~A, Prefix.expected(Prefix.payloads(Laws.journal.records(~A, ~penc, ops)), U32.to_nat(len)), ops, s) : Obs.Observation<ReplayState(A)>}
+
+def journal.bytes(~S: Type, ~step: S -> Bytes.Bytes -> S, +max: U32, +len: U32, +t: Tree.Tree<U32>,
+    -rs: List<&1, Bytes.Bytes>, +limit: Nat, acc: S, +fit: MNat.le(limit, L.pow2(32n)),
+    +canon: PackedWire.Canon(len, t), +room: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit),
+    replayed: {Obs.bytes_observation(S,
+      J.replay.bytes(~S, ~Obs.byte_step(~S, ~ReplayByte.octet_step(~S, ~step)), max, Bytes.Bytes{len, Tree.reify(U32, t)}, acc)) ==
+      PrefixReplay.observed(~S, ~ReplayByte.octet_step(~S, ~step), 0n, Prefix.expected(Prefix.payloads(rs), U32.to_nat(len)), acc) : Obs.Observation<S>}) ->
+    {JHub.observation(S, Journal.replay.bytes(~S, ~step, max, Bytes.Bytes{len, Tree.reify(U32, t)}, acc)) ==
+     PrefixReplay.observed(~S, ~ReplayByte.octet_step(~S, ~step), 0n, Prefix.expected(Prefix.payloads(rs), U32.to_nat(len)), acc) : Obs.Observation<S>}:
+  -b : Bytes.Bytes = Bytes.Bytes{len, Tree.reify(U32, t)}
+  -local : J.Replay<S, J.Cur> = J.replay.bytes(~S, ~step, max, b, acc)
+  -adapted : J.Replay<S, J.Cur> = J.replay.bytes(~S, ~Obs.byte_step(~S, ~ReplayByte.octet_step(~S, ~step)), max, b, acc)
+  -expected = PrefixReplay.observed(~S, ~ReplayByte.octet_step(~S, ~step), 0n, Prefix.expected(Prefix.payloads(rs), U32.to_nat(len)), acc)
+  %Equal.sym(Obs.Observation<S>, JHub.observation(S, Journal.replay.bytes(~S, ~step, max, b, acc)), Obs.bytes_observation(S, local),
+    JHub.replay(~S, ~step, max, Bytes.Bytes{len, Tree.reify(U32, t)}, acc)) :
+    {_ == expected : Obs.Observation<S>}
+  %Equal.sym(J.Replay<S, J.Cur>, local, adapted, ReplayByte.replay.tree(~S, ~step, max, len, t, acc, limit, canon, room, fit)) :
+    {Obs.bytes_observation(S, _) == expected : Obs.Observation<S>}
+  replayed
+
+def journal.torn(~S: Type, ~step: S -> Bytes.Bytes -> S, +max: U32, +len: U32, +t: Tree.Tree<U32>,
+    rs: List<&1, Bytes.Bytes>, +limit: Nat, -acc: S, fit: MNat.le(limit, L.pow2(32n)),
+    canon: PackedWire.Canon(len, t), room: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit),
+    valid: Prefix.valid(rs, limit), sizes: PrefixReplay.Fits(max, Prefix.payloads(rs)),
+    cut: MNat.le(U32.to_nat(len), WireModel.len(JHub.written(rs))),
+    bytes: {WireModel.take(JHub.written(rs), U32.to_nat(len)) ==
+      Wire.codes(Bytes.to_string(Bytes.Bytes{len, Tree.reify(U32, t)})) : Prefix.Octets()},
+    +same: {JHub.written(rs) == Prefix.written(rs) : Prefix.Octets()}) ->
+    {Obs.bytes_observation(S,
+      J.replay.bytes(~S, ~Obs.byte_step(~S, ~ReplayByte.octet_step(~S, ~step)), max, Bytes.Bytes{len, Tree.reify(U32, t)}, acc)) ==
+     PrefixReplay.observed(~S, ~ReplayByte.octet_step(~S, ~step), 0n, Prefix.expected(Prefix.payloads(rs), U32.to_nat(len)), acc) : Obs.Observation<S>}:
+  -b : Bytes.Bytes = Bytes.Bytes{len, Tree.reify(U32, t)}
+  +k = U32.to_nat(len)
+  JL.torn(~S, ~ReplayByte.octet_step(~S, ~step), max, len, Tree.reify(U32, t), rs, limit, canon, room, fit, valid, sizes,
+    (%same : MNat.le(k, WireModel.len(_)); cut),
+    (%same : {WireModel.take(_, k) == Wire.codes(Bytes.to_string(b)) : Prefix.Octets()}; bytes), acc)
+
+def journal.prefix.tree(~A: Data, ~penc: A -> Bytes.Bytes, ~pdec: Bytes.Bytes -> Maybe<&2, A>,
+    ~payload: @x: A -> {pdec(penc(x)) == Some{x} : Maybe<&2, A>},
+    +max: U32, +len: U32, +t: Tree.Tree<U32>, +ops: List<&2, R.Op<A>>, +s: R.State<A>, +limit: Nat,
+    +fit: MNat.le(limit, L.pow2(32n)), reps: Laws.rep.all(~A, ~penc, limit, ops),
+    +canon: PackedWire.Canon(len, t), +room: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit),
+    sizes: PrefixReplay.Fits(max, Prefix.payloads(Laws.journal.records(~A, ~penc, ops))),
+    cut: MNat.le(U32.to_nat(len), WireModel.len(JHub.written(Laws.journal.records(~A, ~penc, ops)))),
+    bytes: {WireModel.take(JHub.written(Laws.journal.records(~A, ~penc, ops)), U32.to_nat(len)) ==
+      Wire.codes(Bytes.to_string(Bytes.Bytes{len, Tree.reify(U32, t)})) : Prefix.Octets()},
+    all: Prefix.valid(Laws.journal.records(~A, ~penc, ops), limit) & Prefix.valid(Laws.journal.records(~A, ~penc, ops), limit)) ->
+    journal.goal(~A, ~penc, ~pdec, max, len, Tree.reify(U32, t), ops, s):
+  (valid, valid_fold) = all
+  -b : Bytes.Bytes = Bytes.Bytes{len, Tree.reify(U32, t)}
+  -rs = Laws.journal.records(~A, ~penc, ops)
+  +initial : ReplayState(A) = Some{s}
+  -pre = Prefix.expected(Prefix.payloads(rs), U32.to_nat(len))
+  Equal.trans(Obs.Observation<ReplayState(A)>,
+    JHub.observation(ReplayState(A), Journal.replay.bytes(~ReplayState(A), ~Laws.journal.step(~A, ~pdec), max, b, initial)),
+    PrefixReplay.observed(~ReplayState(A), ~journal.octet.step(~A, ~pdec), 0n, pre, initial),
+    Laws.journal.expected(~A, pre, ops, s),
+    journal.bytes(~ReplayState(A), ~Laws.journal.step(~A, ~pdec), max, len, t, rs, limit, initial, fit, canon, room,
+      journal.torn(~ReplayState(A), ~Laws.journal.step(~A, ~pdec), max, len, t, Laws.journal.records(~A, ~penc, ops), limit,
+        initial, fit, canon, room, valid, sizes, cut, bytes, JHub.written.same(Laws.journal.records(~A, ~penc, ops)))),
+    journal.fold(~A, ~penc, ~pdec, ~payload, ops, U32.to_nat(len), s, limit, fit, reps, valid_fold))
+
+def journal.prefix.snapshot(~A: Data, ~penc: A -> Bytes.Bytes, ~pdec: Bytes.Bytes -> Maybe<&2, A>,
+    ~payload: @x: A -> {pdec(penc(x)) == Some{x} : Maybe<&2, A>},
+    +max: U32, +len: U32, -buf: Array<U32>, +ops: List<&2, R.Op<A>>, +s: R.State<A>, +limit: Nat,
+    fit: MNat.le(limit, L.pow2(32n)), reps: Laws.rep.all(~A, ~penc, limit, ops),
+    canon: {LocalBytes.canonical(LocalBytes.Bytes{len, buf}) == True{} : Bool}, room: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit),
+    valid: Prefix.valid(Laws.journal.records(~A, ~penc, ops), limit),
+    sizes: PrefixReplay.Fits(max, Prefix.payloads(Laws.journal.records(~A, ~penc, ops))),
+    cut: MNat.le(U32.to_nat(len), WireModel.len(JHub.written(Laws.journal.records(~A, ~penc, ops)))),
+    bytes: {WireModel.take(JHub.written(Laws.journal.records(~A, ~penc, ops)), U32.to_nat(len)) ==
+      Wire.codes(Bytes.to_string(Bytes.Bytes{len, buf})) : Prefix.Octets()},
+    snap: Tree.Snapshot(U32, buf)) ->
+    journal.goal(~A, ~penc, ~pdec, max, len, buf, ops, s):
+  match snap:
+    case Tuple{+t, Tuple{+eq, _}}:
+      -rs = Laws.journal.records(~A, ~penc, ops)
+      +back = Equal.sym(Array<U32>, Tree.reify(U32, t), buf, eq)
+      %eq : journal.goal(~A, ~penc, ~pdec, max, len, _, ops, s)
+      journal.prefix.tree(~A, ~penc, ~pdec, ~payload, max, len, t, ops, s, limit, fit, reps,
+        (%back : {LocalBytes.canonical(LocalBytes.Bytes{len, _}) == True{} : Bool}; canon),
+        room, sizes, cut,
+        (%back : {WireModel.take(JHub.written(rs), U32.to_nat(len)) ==
+          Wire.codes(Bytes.to_string(Bytes.Bytes{len, _})) : Prefix.Octets()}; bytes),
+        ReplayByte.valid.dup(Laws.journal.records(~A, ~penc, ops), limit, valid))
+
+def Laws.replay_bytes_prefix(A, penc, pdec, payload, max, len, buf, ops, s, limit, fits, reps, canonical, bound, valid, sizes, cut, bytes):
+  journal.prefix.snapshot(~A, ~penc, ~pdec, ~payload, max, len, buf, ops, s, limit, fits, reps, canonical, bound, valid, sizes, cut, bytes, Tree.snapshot(U32, buf))
 
 def Laws.counter_enqueue(A, s, d, x, limit, allowed):
   match s:

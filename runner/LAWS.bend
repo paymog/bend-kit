@@ -13,6 +13,14 @@ import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import ./codec-proof.bend as Codec
 import ./enqueue-proof.bend as Enqueue
 import ./break-round-proof.bend as Break
+import bend-kit-journal@0.4.0.3/pure.bend as Journal
+import ../journal/hub-proof.bend as JournalHub
+import ../journal/wire-prefix-model.bend as Prefix
+import ../journal/wire-prefix-replay-proof.bend as PrefixReplay
+import ../journal/wire-replay-proof.bend as Observation
+import ../journal/wire-model.bend as WireModel
+import ../journal/wire-proof.bend as Wire
+import ../bytes/bytes.bend as LocalBytes
 
 # Wire-representable operations: the numeric words fit, encoded payloads are
 # canonical and bounded, and breaker targets are Unicode scalar strings.
@@ -35,16 +43,6 @@ law codec_round:
   for payload: @x: A -> {pdec(penc(x)) == Some{x} : Maybe<&2, A>}
   {R.decode(~A, ~pdec, R.encode(~A, ~penc, op)) == Some{op} : Maybe<&2, R.Op<A>>}
 
-# An admitted enqueue leaves its next counter within the persistence limit.
-law counter_enqueue:
-  for ~A: Data
-  for s: R.State<A>
-  for d: Nat
-  for x: A
-  for limit: Nat
-  for allowed: {R.counter.allowed(A, R.Enqueue{d, x}, Q.next_id(A, R.queue(A, s)), limit) == True{} : Bool}
-  MNat.le(Q.next_id(A, R.queue(A, R.step(~A, s, R.Enqueue{d, x}))), limit)
-
 # ---- replay
 
 def encode.all(~A: Data, ~X: Type, ~enc: R.Op<A> -> X, ops: List<&2, R.Op<A>>) -> List<&1, X>:
@@ -61,6 +59,59 @@ def live(~A: Data, ops: List<&2, R.Op<A>>, s: R.State<A>) -> R.State<A>:
       s
     case Con{op, rest}:
       live(~A, rest, R.step(~A, s, op))
+
+def rep.all(~A: Data, ~penc: A -> Bytes.Bytes, +limit: Nat, ops: List<&2, R.Op<A>>) -> Type:
+  match ops:
+    case Nil{}:
+      Unit
+    case Con{op, rest}:
+      Rep<A, penc, limit, op> & rep.all(~A, ~penc, limit, rest)
+
+def journal.records(~A: Data, ~penc: A -> Bytes.Bytes, ops: List<&2, R.Op<A>>) -> List<&1, Bytes.Bytes>:
+  encode.all(~A, ~Bytes.Bytes, ~(op => R.encode(~A, ~penc, op)), ops)
+
+def journal.step(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, s: Maybe<&2, R.State<A>>, b: Bytes.Bytes) -> Maybe<&2, R.State<A>>:
+  R.replay.step(~A, ~pdec, s, b)
+
+def journal.expected(~A: Data, p: Prefix.Prefix, ops: List<&2, R.Op<A>>, s: R.State<A>) -> Observation.Observation<Maybe<&2, R.State<A>>>:
+  Prefix.Prefix{rs, tail, offset} = p
+  Observation.At{Some{live(~A, List.take(&2, R.Op<A>, ops, List.length(&2, Prefix.Octets(), rs)), s)}, tail, Nat.add(0n, offset)}
+
+# For a canonical byte cut in the journal's proved size range, open's
+# byte reader applies exactly the complete ops, before orphan recovery.
+law replay_bytes_prefix:
+  for ~A: Data
+  for ~penc: A -> Bytes.Bytes
+  for ~pdec: Bytes.Bytes -> Maybe<&2, A>
+  for ~payload: @x: A -> {pdec(penc(x)) == Some{x} : Maybe<&2, A>}
+  for +max: U32
+  for +len: U32
+  for buf: Array<U32>
+  for +ops: List<&2, R.Op<A>>
+  for +s: R.State<A>
+  for +limit: Nat
+  for fits: MNat.le(limit, L.pow2(32n))
+  for reps: rep.all(~A, ~penc, limit, ops)
+  for canonical: {LocalBytes.canonical(LocalBytes.Bytes{len, buf}) == True{} : Bool}
+  for bound: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit)
+  for valid: Prefix.valid(journal.records(~A, ~penc, ops), limit)
+  for sizes: PrefixReplay.Fits(max, Prefix.payloads(journal.records(~A, ~penc, ops)))
+  for cut: MNat.le(U32.to_nat(len), WireModel.len(JournalHub.written(journal.records(~A, ~penc, ops))))
+  for bytes: {WireModel.take(JournalHub.written(journal.records(~A, ~penc, ops)), U32.to_nat(len)) ==
+    Wire.codes(Bytes.to_string(Bytes.Bytes{len, buf})) : Prefix.Octets()}
+  {JournalHub.observation(Maybe<&2, R.State<A>>, Journal.replay.bytes(~Maybe<&2, R.State<A>>, ~journal.step(~A, ~pdec), max, Bytes.Bytes{len, buf}, Some{s})) ==
+   journal.expected(~A, Prefix.expected(Prefix.payloads(journal.records(~A, ~penc, ops)), U32.to_nat(len)), ops, s) :
+   Observation.Observation<Maybe<&2, R.State<A>>>}
+
+# An admitted enqueue leaves its next counter within the persistence limit.
+law counter_enqueue:
+  for ~A: Data
+  for s: R.State<A>
+  for d: Nat
+  for x: A
+  for limit: Nat
+  for allowed: {R.counter.allowed(A, R.Enqueue{d, x}, Q.next_id(A, R.queue(A, s)), limit) == True{} : Bool}
+  MNat.le(Q.next_id(A, R.queue(A, R.step(~A, s, R.Enqueue{d, x}))), limit)
 
 # open's fold: each record into the replayed state, as J.replay folds the committed records.
 def replay.from(~A: Data, ~X: Type, ~dec: X -> Maybe<&2, R.Op<A>>, xs: List<&1, X>, acc: Maybe<&2, R.State<A>>) -> Maybe<&2, R.State<A>>:

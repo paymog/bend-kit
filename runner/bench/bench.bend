@@ -1,7 +1,7 @@
 # Runner replay benchmark: the Bend side (see README.md).
 import Base
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-journal@0.4.0.2/pure.bend as J
+import bend-kit-journal@0.4.0.3/pure.bend as J
 import bend-kit-scheduler@0.4.4.0/queue.bend as Q
 import bend-kit-collections@0.1.6.0/heap.bend as H
 import bend-kit-time@0.3.0.6/time.bend as Time
