@@ -8,6 +8,7 @@ import ./chunk-proof.bend as Chunk
 import ./serve-proof.bend as Serve
 import ./response-proof.bend as Response
 import ./chunk-refinement-proof.bend as ChunkRefinement
+import ./head-append-proof.bend as HeadAppend
 
 def Laws.response_completed_prefix(prefix, tail, closed, head, res, done):
   Response.stable(prefix, tail, closed, head, res, done)
