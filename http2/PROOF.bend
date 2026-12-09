@@ -16,6 +16,10 @@ import ./huffman-round-proof.bend as HuffRound
 import ./hpack-empty.bend as PackEmpty
 import ./hpack-static.bend as PackStatic
 import ./hpack-nil.bend as PackNil
+import ./hpack-prefix-proof.bend as PackPrefix
+import ./hpack-literal-proof.bend as PackLiteral
+import ./hpack-field-proof.bend as PackField
+import ./hpack-block-proof.bend as PackBlock
 import ./frame-inverse.bend as Inverse
 import ./http2.bend as H
 
