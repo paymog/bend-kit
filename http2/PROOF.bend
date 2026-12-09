@@ -19,6 +19,7 @@ import ./hpack-nil.bend as PackNil
 import ./hpack-prefix-proof.bend as PackPrefix
 import ./hpack-literal-proof.bend as PackLiteral
 import ./hpack-literal-slice.bend as PackLiteralSlice
+import ./hpack-literal-round.bend as PackLiteralRound
 import ./hpack-field-proof.bend as PackField
 import ./hpack-block-proof.bend as PackBlock
 import ./hpack-integer-wire.bend as PackInteger
@@ -26,6 +27,7 @@ import ./hpack-cursor-proof.bend as PackCursor
 import ./hpack-cursor-span.bend as PackSpan
 import ./hpack-concat-model.bend as PackConcat
 import ./hpack-representation-proof.bend as PackRepresentation
+import ./hpack-representation-wire.bend as PackRepresentationWire
 import ./hpack-traverse-proof.bend as PackTraverse
 import ./hpack-table-proof.bend as PackTable
 import ./hpack-table-modes.bend as PackTableModes
