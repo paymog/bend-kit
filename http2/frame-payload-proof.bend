@@ -51,3 +51,12 @@ def window(+b: String, +a: Nat, +l: String, fit: MNat.le(a, String.length(b))) -
   Equal.trans(String, Model.take_s(String.length(l), Lane.drop_s(a, p ++ rest)), Model.take_s(String.length(l), rest), l,
     Equal.cong(String, String, s => Model.take_s(String.length(l), s), Lane.drop_s(a, p ++ rest), rest, dropped),
     Model.take_append_len(l, tail))
+
+def joined(+m: U32, +src: Tree.Tree<U32>, +dst: Tree.Tree<U32>,
+    over: {Model.bytes_of(laid_tree(m, src, dst)) == Copy.over(Model.bytes_of(dst), 9n, Model.take_s(U32.to_nat(m), Model.bytes_of(src))) : String},
+    win: {Model.take_s(U32.to_nat(m), Lane.drop_s(9n, Copy.over(Model.bytes_of(dst), 9n, Model.take_s(U32.to_nat(m), Model.bytes_of(src))))) == Model.take_s(U32.to_nat(m), Model.bytes_of(src)) : String}) ->
+    {Model.take_s(U32.to_nat(m), Lane.drop_s(9n, Model.bytes_of(laid_tree(m, src, dst)))) == Model.take_s(U32.to_nat(m), Model.bytes_of(src)) : String}:
+  %Equal.sym(String, Model.bytes_of(laid_tree(m, src, dst)), Copy.over(Model.bytes_of(dst), 9n, Model.take_s(U32.to_nat(m), Model.bytes_of(src))), over) :
+    {Model.take_s(U32.to_nat(m), Lane.drop_s(9n, _)) == Model.take_s(U32.to_nat(m), Model.bytes_of(src)) : String}
+  win
+
