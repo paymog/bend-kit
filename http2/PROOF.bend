@@ -5,6 +5,7 @@ import ./huffman-symbol-proof.bend as Huffman
 import ./frame-len-read.bend as LenRead
 import ./frame-len-header.bend as LenHead
 import ./frame-copy-proof.bend as Copy
+import ./frame-header-apply.bend as HeaderApply
 
 def Laws.frame_split(max, prefix, suffix, limit, cp, cs, bound, fits):
   Frame.split(max, prefix, suffix, limit, cp, cs, bound, fits)
