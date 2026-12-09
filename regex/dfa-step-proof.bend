@@ -390,3 +390,19 @@ def exec.pike(+s: String, +p: U32, +total: U32, +prog: R.Trie<R.Inst>, +cfuel: N
     {best(R.exec.pike(s, p, total, prog, cfuel, init, start, lead, asc, any)) ==
       R.run(fuel, r, prog, cfuel, Nil{}, start, lead, asc, any, p, _) : Maybe<&2, List<&2, Maybe<&2, U32>>>}
   run(fuel, r, prog, cfuel, init, start, lead, asc, any, p, R.run.close(sc, prog, cfuel, init, start, p, prev, next))
+
+def exec.dr(d: R.Dr, +any: Bool, +s: String, +total: U32, +prog: R.Trie<R.Inst>, +cfuel: Nat, +init: List<&2, Maybe<&2, U32>>,
+    +start: Maybe<&2, List<&2, R.Inst>>, +lead: Maybe<&2, List<&2, R.Inst>>, +asc: Maybe<&2, R.Asc>) ->
+    {best(R.exec.dr(d, any, s, total, prog, cfuel, init, start, lead, asc)) ==
+      R.exec.dr(d, any, s, total, prog, cfuel, Nil{}, start, lead, asc) : Maybe<&2, List<&2, Maybe<&2, U32>>>}:
+  match d:
+    case R.DNo{}:
+      {==}
+    case R.DHit{p}:
+      match any:
+        case True{}:
+          {==}
+        case False{}:
+          exec.pike(s, p, total, prog, cfuel, init, start, lead, asc, False{})
+    case R.DFull{p}:
+      exec.pike(s, p, total, prog, cfuel, init, start, lead, asc, any)
