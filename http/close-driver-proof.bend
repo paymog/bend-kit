@@ -127,11 +127,11 @@ def assembly(+xs: List<&2, String>, +limit: Nat, +size: Input.TextBound(flatten(
     {Bytes.from_string(_) == Bytes.from_string(flatten(xs)) : Bytes.Bytes}
   Input.mask_pack(flatten(xs), limit, size, fits)
 
-def assembled(res: Http.Res, -old: Bytes.Bytes, -combined: Bytes.Bytes, eq: {old == combined : Bytes.Bytes}) ->
+def assembled(-res: Http.Res, -old: Bytes.Bytes, -combined: Bytes.Bytes, eq: {old == combined : Bytes.Bytes}) ->
     {Http.rt.frame(Http.rv.whole(res, old, None{})) == Http.rt.frame(Http.rv.whole(res, combined, None{})) : Http.Frame}:
   Equal.cong(Bytes.Bytes, Http.Frame, b => Http.rt.frame(Http.rv.whole(res, b, None{})), old, combined, eq)
 
-def closed_reads(+xs: List<&2, String>, +head: Bool, res: Http.Res, +limit: Nat, +size: Input.TextBound(flatten(xs), limit), +fits: MNat.le(limit, Lemmas.pow2(32n))) ->
+def closed_reads(+xs: List<&2, String>, +head: Bool, -res: Http.Res, +limit: Nat, +size: Input.TextBound(flatten(xs), limit), +fits: MNat.le(limit, Lemmas.pow2(32n))) ->
     {Http.rt.frame(Http.rv.go(xs, True{}, head, Http.RtMore{Http.RvBody{res, Http.RbClose{}, Nil{}}})) ==
       Http.rt.frame(Http.rv.whole(res, Bytes.from_string(flatten(xs)), None{})) : Http.Frame}:
   -ps = Body.buffers(pieces(xs, Nil{}))
