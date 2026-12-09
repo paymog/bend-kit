@@ -49,6 +49,19 @@ def initial(+a: T.Tree<R.Sk>, +d: Nat, +dt: Nat, +n: U32, +prog: R.Trie<R.Inst>,
   row => c => hr => hc =>
     (Cold{}, (Equal.sym(U32, T.read(U32, A.fill(U32, dt, 0), Col.offset(row, c)), 0, A.fill.read(U32, dt, 0, Col.offset(row, c))), Unit{}))
 
+# Read the real affine array at the same address covered by the invariant.
+def read(+a: T.Tree<R.Sk>, +tab: T.Tree<U32>, +d: Nat, +n: U32, +prog: R.Trie<R.Inst>, +fuel: Nat, +wb: Bool,
+    +row: U32, +c: U32, hr: N.lt(U32.to_nat(row), L.pow2(d)), hc: N.lt(U32.to_nat(c), 128n),
+    table: Table(a, tab, d, n, prog, fuel, wb)) ->
+    &e: U32 ->
+    {Array.get(U32, T.reify(U32, tab), Col.offset(row, c)) == (T.reify(U32, tab), e) : Array<U32> & U32} &
+    Entry(a, n, row, R.dfa.go(prog, fuel, T.read(R.Sk, a, row), Some{Chr{c}}), wb, c, e):
+  +idx = Col.offset(row, c)
+  (T.read(U32, tab, idx),
+    (Equal.sym(Array<U32> & U32, (T.reify(U32, tab), T.read(U32, tab, idx)), Array.get(U32, T.reify(U32, tab), idx), T.tree_get(U32, tab, idx)),
+     table(row, c, hr, hc)))
+
+
 def push.cell(+a: T.Tree<R.Sk>, +b: T.Tree<R.Sk>, +n: U32, +m: U32, +k: R.Sk, +dst: U32,
     +grow: N.le(U32.to_nat(n), U32.to_nat(m)), frame: C.ReadFrame(a, b, n), old: C.Cell(a, U32.to_nat(n), k, dst)) ->
     C.Cell(b, U32.to_nat(m), k, dst):
@@ -203,6 +216,21 @@ def PackedLearn(+a: T.Tree<R.Sk>, +tab: T.Tree<U32>, +d: Nat, +n: U32, +cap: U32
   Count.Count(n, R.ik.n(ik), cap) &
   Table(b, Learn.table.set(U32.is_lt(x, 128), tab, Col.offset(i, x), R.dfa.entry(hit, R.ik.id(ik))), d, R.ik.n(ik), prog, fuel, wb)
 
+def preserve.table(+a: T.Tree<R.Sk>, +b: T.Tree<R.Sk>, +tab: T.Tree<U32>, +d: Nat, +n: U32, +m: U32,
+    +prog: R.Trie<R.Inst>, +fuel: Nat, +wb: Bool, +i: U32, +x: U32, +dst: U32,
+    shape: A.Shape(U32, Nat.add(d, 7n), tab), dep: N.lt(Nat.add(d, 7n), 32n),
+    fit: N.lt(U32.to_nat(i), L.pow2(d)), +live: N.lt(U32.to_nat(i), U32.to_nat(n)),
+    +grow: N.le(U32.to_nat(n), U32.to_nat(m)), +frame: C.ReadFrame(a, b, n),
+    old: Table(a, tab, d, n, prog, fuel, wb),
+    at: Learn.LiveCell(U32.is_ne(dst, R.seed.id()), b, U32.to_nat(m),
+      Learn.target(R.dfa.go(prog, fuel, T.read(R.Sk, a, i), Some{Chr{x}}), wb, x), dst)) ->
+    Table(b, Learn.table.set(U32.is_lt(x, 128), tab, Col.offset(i, x),
+      R.dfa.entry(R.dt.hit(R.dfa.go(prog, fuel, T.read(R.Sk, a, i), Some{Chr{x}})), dst)), d, m, prog, fuel, wb):
+  +step = R.dfa.go(prog, fuel, T.read(R.Sk, a, i), Some{Chr{x}})
+  update.at(U32.is_lt(x, 128), a, b, tab, d, n, m, prog, fuel, wb, i, x, dst, R.dt.hit(step),
+    shape, dep, fit, live, grow, frame, {==}, old,
+    learned.entry(a, b, n, m, i, prog, fuel, x, wb, dst, live, grow, frame, at))
+
 def preserve.pack(+a: T.Tree<R.Sk>, +tab: T.Tree<U32>, +d: Nat, +n: U32, +cap: U32,
     +prog: R.Trie<R.Inst>, +fuel: Nat, +wb: Bool, +i: U32, +x: U32, +ik: R.Ik, -got: R.Dl,
     shape: A.Shape(U32, Nat.add(d, 7n), tab), dep: N.lt(Nat.add(d, 7n), 32n),
@@ -211,12 +239,32 @@ def preserve.pack(+a: T.Tree<R.Sk>, +tab: T.Tree<U32>, +d: Nat, +n: U32, +cap: U
     learnt: Learn.Learned(a, d, tab, Nat.add(d, 7n), n, Learn.target(R.dfa.go(prog, fuel, T.read(R.Sk, a, i), Some{Chr{x}}), wb, x), ik,
       R.dt.hit(R.dfa.go(prog, fuel, T.read(R.Sk, a, i), Some{Chr{x}})), U32.is_lt(x, 128), Col.offset(i, x), got)) ->
     PackedLearn(a, tab, d, n, cap, prog, fuel, wb, i, x, ik, R.dt.hit(R.dfa.go(prog, fuel, T.read(R.Sk, a, i), Some{Chr{x}})), got):
-  (+grow, +top) = counts
-  (+b, eq, tsh, ssh, keys, +at, +frame) = learnt
-  +dst = R.ik.id(ik)
-  +m = R.ik.n(ik)
+  (+grow, top) = counts
+  (+b, rest) = learnt
+  (eq, tsh, ssh, keys, +at, rawframe) = rest
+  +frame : C.ReadFrame(a, b, n) = rawframe
+  (b, eq, tsh, ssh, keys, at, frame, ({(grow, top) : Count.Count(n, R.ik.n(ik), cap)},
+    preserve.table(a, b, tab, d, n, R.ik.n(ik), prog, fuel, wb, i, x, R.ik.id(ik), shape, dep, fit, live, grow, frame, old, at)))
+
+# The production learn round preserves every ASCII entry, including on a
+# cache hit, a full cache, or a wide character that does not write the table.
+def preserve(+a: T.Tree<R.Sk>, +tab: T.Tree<U32>, +d: Nat, +n: U32, +cap: U32,
+    +prog: R.Trie<R.Inst>, +fuel: Nat, +wb: Bool, +i: U32, +x: U32, +keys: R.Trie<List<&2, R.Ix>>,
+    +ta: A.Shape(U32, Nat.add(d, 7n), tab), sa: A.Shape(R.Sk, d, a),
+    dep: N.lt(d, 32n), tdep: N.lt(Nat.add(d, 7n), 32n), +cap.fit: N.le(U32.to_nat(cap), L.pow2(d)),
+    +count: N.le(U32.to_nat(n), U32.to_nat(cap)), +live: N.lt(U32.to_nat(i), U32.to_nat(n)),
+    index: C.Keys(a, U32.to_nat(n), keys), old: Table(a, tab, d, n, prog, fuel, wb)) ->
+    PackedLearn(a, tab, d, n, cap, prog, fuel, wb, i, x,
+      R.dfa.ik(R.dt.hit(R.dfa.go(prog, fuel, T.read(R.Sk, a, i), Some{Chr{x}})), keys, n, cap,
+        Learn.target(R.dfa.go(prog, fuel, T.read(R.Sk, a, i), Some{Chr{x}}), wb, x)),
+      R.dt.hit(R.dfa.go(prog, fuel, T.read(R.Sk, a, i), Some{Chr{x}})),
+      R.dfa.learn(Array.get(R.Sk, T.reify(R.Sk, a), i), T.reify(U32, tab), keys, n, i, x, prog, fuel, wb, cap)):
   +step = R.dfa.go(prog, fuel, T.read(R.Sk, a, i), Some{Chr{x}})
-  (b, eq, tsh, ssh, keys, at, frame, (grow, top),
-    update.at(U32.is_lt(x, 128), a, b, tab, d, n, m, prog, fuel, wb, i, x, dst, R.dt.hit(step),
-      shape, dep, fit, live, grow, frame, {==}, old,
-      learned.entry(a, b, n, m, i, prog, fuel, x, wb, dst, live, grow, frame, at)))
+  +hit = R.dt.hit(step)
+  +k = Learn.target(step, wb, x)
+  +ik = R.dfa.ik(hit, keys, n, cap, k)
+  +fit = N.lt_of_lt_of_le(U32.to_nat(i), U32.to_nat(n), L.pow2(d), live,
+    N.le_trans(U32.to_nat(n), U32.to_nat(cap), L.pow2(d), count, cap.fit))
+  -got = R.dfa.learn(Array.get(R.Sk, T.reify(R.Sk, a), i), T.reify(U32, tab), keys, n, i, x, prog, fuel, wb, cap)
+  preserve.pack(a, tab, d, n, cap, prog, fuel, wb, i, x, ik, got, ta, tdep, fit, live, Count.count(hit, keys, n, k, cap, count), old,
+    Learn.learn(a, d, tab, Nat.add(d, 7n), keys, n, i, x, prog, fuel, wb, cap, ta, sa, dep, cap.fit, index))
