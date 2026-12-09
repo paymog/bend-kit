@@ -164,3 +164,12 @@ def round(~A: Data, ~penc: A -> Bytes.Bytes, ~pdec: Bytes.Bytes -> Maybe<&2, A>,
     hp: payload.rep(penc(x), limit), ex: {pdec(penc(x)) == Some{x} : Maybe<&2, A>}) ->
     {R.decode(~A, ~pdec, R.encode(~A, ~penc, R.Enqueue{d, x})) == Some{R.Enqueue{d, x}} : Maybe<&2, R.Op<A>>}:
   round.bytes(~A, ~pdec, d, x, penc(x), limit, hu, hd, hp, ex)
+
+type Rep<+d: Nat, -p: Bytes.Bytes, +limit: Nat> is Type:
+  Rep{deadline: Codec.nat.representable(R.W(), d), bytes: payload.rep(p, limit)}
+
+def round.rep(~A: Data, ~penc: A -> Bytes.Bytes, ~pdec: Bytes.Bytes -> Maybe<&2, A>, +d: Nat, +x: A, +limit: Nat,
+    hu: N.le(limit, L.pow2(32n)), rep: Rep<d, penc(x), limit>, ex: {pdec(penc(x)) == Some{x} : Maybe<&2, A>}) ->
+    {R.decode(~A, ~pdec, R.encode(~A, ~penc, R.Enqueue{d, x})) == Some{R.Enqueue{d, x}} : Maybe<&2, R.Op<A>>}:
+  Rep{hd, hp} = rep
+  round(~A, ~penc, ~pdec, d, x, limit, hu, hd, hp, ex)

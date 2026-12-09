@@ -99,9 +99,9 @@ def decode.finish(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, +n: U32, +t: Tre
 def fuel(+n: U32) -> Nat:
   U32.to_nat((n / 4 + 1 : U32))
 
-def Rep(+key: String, +b: Retry.State, +limit: Nat) -> Type:
-  Spec.scalars(key) & (N.lt(Nat.add(String.length(B.wire.text(key, b)), 3n), limit) &
-    B.state.rep(fuel(Local.count(B.wire.text(key, b), 0)), b))
+type Rep<+key: String, +b: Retry.State, +limit: Nat> is Type:
+  Rep{scalar: Spec.scalars(key), bound: N.lt(Nat.add(String.length(B.wire.text(key, b)), 3n), limit),
+    numeric: B.state.rep(fuel(Local.count(B.wire.text(key, b), 0)), b)}
 
 def decode.packed(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, +n: U32, +t: Tree.Tree<U32>, +key: String, +b: Retry.State, +limit: Nat,
     +hk: N.lt(Nat.add(String.length(Spec.encode(key)), 3n), limit), +valid: Spec.scalars(key),
@@ -148,10 +148,9 @@ def decode.packed(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, +n: U32, +t: Tre
     B.state.read(n, t, at, pre, b, fuel(n), limit, end, B.View{hu, hn, hc, et, en}, h))
 
 def round(~A: Data, ~penc: A -> Bytes.Bytes, ~pdec: Bytes.Bytes -> Maybe<&2, A>, +key: String, +b: Retry.State, +limit: Nat,
-    +hu: N.le(limit, L.pow2(32n)), rep: Rep(key, b, limit)) ->
+    +hu: N.le(limit, L.pow2(32n)), rep: Rep<key, b, limit>) ->
     {R.decode(~A, ~pdec, R.encode(~A, ~penc, R.Break{key, b})) == Some{R.Break{key, b}} : Maybe<&2, R.Op<A>>}:
-  (+valid, proofs) = rep
-  (+h, hr) = proofs
+  Rep{+valid, +h, hr} = rep
   +s = Spec.encode(key)
   +pre = B.key.text(key)
   +body = B.state.text(b)
