@@ -3,6 +3,7 @@ import ./pure.bend as Http
 import ./head-resume-proof.bend as Head
 import ./head-append-proof.bend as Append
 import ./head-hit-proof.bend as HitHead
+import ./packed-input-proof.bend as Input
 import ./packed-chunk-proof.bend as Bulk
 import ./chunk-view-proof.bend as View
 import ./chunk-proof.bend as Chunk
@@ -11,6 +12,7 @@ import ../bytes/canonical-model.bend as Model
 import ../bytes/lane-proof.bend as Lane
 import ../bytes/search-proof.bend as Search
 import ../bytes/search-hit-proof.bend as Hit
+import ../bytes/slice-proof.bend as Slice
 import ../lemmas/array.bend as Tree
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
@@ -96,3 +98,28 @@ def rest_append(+a: U32, +t: Tree.Tree<U32>, +n: U32, +v: Tree.Tree<U32>, +tail:
     {Lane.drop_s(wn, s) == _ ++ tail : String}
   %Equal.sym(String, s, prefix ++ tail, text) : {Lane.drop_s(wn, _) == Lane.drop_s(wn, prefix) ++ tail : String}
   drop_prefix(prefix, tail, wn, fit)
+
+def slice_bound(+n: U32, +at: U32, +want: U32, +limit: Nat, size: Head.Bounded(n, limit)) ->
+    Head.Bounded(Slice.slice_count(at, want, n), limit):
+  +m = U32.to_nat(Slice.slice_count(at, want, n))
+  +nn = U32.to_nat(n)
+  +s = U32.min(at, n)
+  +rest = U32.sub(n, s)
+  +len : MNat.le(m, nn) = MNat.le_trans(m, U32.to_nat(rest), nn, Slice.min_le(want, rest),
+    (%Equal.sym(Nat, U32.to_nat(rest), Nat.sub(nn, U32.to_nat(s)), Lemmas.u32_sub_nat(n, s, Slice.min_le(at, n))) :
+      MNat.le(_, nn); MNat.sub_le(nn, U32.to_nat(s))))
+  MNat.lt_of_le_of_lt(Nat.add(m, 3n), Nat.add(nn, 3n), limit, MNat.add_le_add_right(m, nn, 3n, len), size)
+
+def tail_repack(+n: U32, +t: Tree.Tree<U32>, +w: U32, +limit: Nat,
+    +canon: Head.Canon(n, t), +size: Head.Bounded(n, limit), +fits: MNat.le(limit, Lemmas.pow2(32n)),
+    in_bounds: MNat.le(U32.to_nat(w), U32.to_nat(n))) ->
+    {Bulk.slice(n, t, w, U32.sub(n, w)) == Bytes.from_string(Lane.drop_s(U32.to_nat(w), Bytes.to_string(Head.Buf(n, t)))) : Bytes.Bytes}:
+  +k = U32.sub(n, w)
+  +m = Slice.slice_count(w, k, n)
+  +out = Slice.slice_tree(w, k, n, t)
+  -s = Bytes.to_string(Head.Buf(m, out))
+  -r = Lane.drop_s(U32.to_nat(w), Bytes.to_string(Head.Buf(n, t)))
+  %Equal.sym(String, r, s, Equal.sym(String, s, r, drop_text(n, t, w, limit, canon, size, fits, in_bounds))) :
+    {Bulk.slice(n, t, w, k) == Bytes.from_string(_) : Bytes.Bytes}
+  Equal.sym(Bytes.Bytes, Bytes.from_string(s), Head.Buf(m, out),
+    Input.canonical_repack(m, out, limit, Slice.slice_canonical.tree(n, t, w, k, canon, limit, size, fits), slice_bound(n, w, k, limit, size), fits))
