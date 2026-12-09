@@ -18,6 +18,8 @@ import ./hpack-empty.bend as PackEmpty
 import ./hpack-static.bend as PackStatic
 import ./hpack-nil.bend as PackNil
 import ./frame-encode-flags.bend as EncodeFlags
+import ./frame-copy-bridge.bend as CopyBridge
+import ./frame-encode-join.bend as EncodeJoin
 
 def Laws.frame_split(max, prefix, suffix, limit, cp, cs, bound, fits):
   Frame.split(max, prefix, suffix, limit, cp, cs, bound, fits)
