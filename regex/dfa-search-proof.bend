@@ -25,22 +25,25 @@ def assert.tag(tag: Nat, +k: U32, +p: Maybe<&2, Char>, +q: Maybe<&2, Char>, +c: 
     case 4n+j:
       Empty.absurd({R.assert.ok(k, p, c) == R.assert.ok(k, q, c) : Bool}, N.lt_zero(j)(bound))
 
-def Tagged(i: Maybe<&2, R.Inst>) -> Data:
+def TaggedWith(+bound: Nat, i: Maybe<&2, R.Inst>) -> Data:
   match i:
     case Some{R.IAssert{k}}:
-      N.lt(U32.to_nat(k), 4n)
+      N.lt(U32.to_nat(k), bound)
     case _:
       Unit
 
-def Tags(t: R.Trie<R.Inst>) -> Data:
+def TagsWith(+bound: Nat, t: R.Trie<R.Inst>) -> Data:
   match t:
     case R.TTip{}:
       Unit
     case R.TNode{v, lo, hi}:
-      +Sigma<Tagged(v), _ => +Sigma<Tags(lo), _ => Tags(hi)>>
+      +Sigma<TaggedWith(bound, v), _ => +Sigma<TagsWith(bound, lo), _ => TagsWith(bound, hi)>>
 
-def get.tagged(+t: R.Trie<R.Inst>, here: Bool, left: Bool, +n: U32, tags: Tags(t)) ->
-    Tagged(R.trie.get(R.Inst, t, here, left, n)):
+def Tags(t: R.Trie<R.Inst>) -> Data:
+  TagsWith(4n, t)
+
+def get.tagged(+t: R.Trie<R.Inst>, +bound: Nat, here: Bool, left: Bool, +n: U32, tags: TagsWith(bound, t)) ->
+    TaggedWith(bound, R.trie.get(R.Inst, t, here, left, n)):
   match t:
     case R.TTip{}:
       Unit{}
@@ -54,24 +57,60 @@ def get.tagged(+t: R.Trie<R.Inst>, here: Bool, left: Bool, +n: U32, tags: Tags(t
             case True{}:
               (_, (low, _)) = tags
               +k = U32.shr(n)
-              get.tagged(lo, U32.is_eq(k, 1), U32.is_even(k), k, low)
+              get.tagged(lo, bound, U32.is_eq(k, 1), U32.is_even(k), k, low)
             case False{}:
               (_, (_, high)) = tags
               +k = U32.shr(n)
-              get.tagged(hi, U32.is_eq(k, 1), U32.is_even(k), k, high)
+              get.tagged(hi, bound, U32.is_eq(k, 1), U32.is_even(k), k, high)
 
-def at.tagged(+t: R.Trie<R.Inst>, +pc: U32, tags: Tags(t)) -> Tagged(R.trie.at(R.Inst, t, pc)):
+def at.tagged(+t: R.Trie<R.Inst>, +bound: Nat, +pc: U32, tags: TagsWith(bound, t)) -> TaggedWith(bound, R.trie.at(R.Inst, t, pc)):
   +k = (pc + 1 : U32)
-  get.tagged(t, U32.is_eq(k, 1), U32.is_even(k), k, tags)
+  get.tagged(t, bound, U32.is_eq(k, 1), U32.is_even(k), k, tags)
 
-def inst.context(+i: Maybe<&2, R.Inst>, +pc: U32, +caps: List<&2, Maybe<&2, U32>>, +stack: List<&2, R.Th>,
+def context.bound(word: Bool) -> Nat:
+  match word:
+    case True{}:
+      4n
+    case False{}:
+      2n
+
+def SameContext(word: Bool, +p: Maybe<&2, Char>, +q: Maybe<&2, Char>) -> Data:
+  match word:
+    case True{}:
+      D.context(p, q)
+    case False{}:
+      {Maybe.is_none(&2, Char, p) == Maybe.is_none(&2, Char, q) : Bool}
+
+def assert.plain(tag: Nat, +k: U32, +p: Maybe<&2, Char>, +q: Maybe<&2, Char>, +c: Maybe<&2, Char>,
+    eq: {U32.to_nat(k) == tag : Nat}, h: N.lt(tag, 2n), same: SameContext(False{}, p, q)) ->
+    {R.assert.ok(k, p, c) == R.assert.ok(k, q, c) : Bool}:
+  match tag:
+    case 0n:
+      %Equal.sym(U32, k, 0, L.u32_to_nat_inj(k, 0, eq)) : {R.assert.ok(_, p, c) == R.assert.ok(_, q, c) : Bool}
+      same
+    case 1n:
+      %Equal.sym(U32, k, 1, L.u32_to_nat_inj(k, 1, eq)) : {R.assert.ok(_, p, c) == R.assert.ok(_, q, c) : Bool}
+      {==}
+    case 2n+j:
+      Empty.absurd({R.assert.ok(k, p, c) == R.assert.ok(k, q, c) : Bool}, N.lt_zero(j)(h))
+
+def assert.same(word: Bool, +k: U32, +p: Maybe<&2, Char>, +q: Maybe<&2, Char>, +c: Maybe<&2, Char>,
+    bound: N.lt(U32.to_nat(k), context.bound(word)), eq: SameContext(word, p, q)) ->
+    {R.assert.ok(k, p, c) == R.assert.ok(k, q, c) : Bool}:
+  match word:
+    case True{}:
+      assert.tag(U32.to_nat(k), k, p, q, c, {==}, bound, eq)
+    case False{}:
+      assert.plain(U32.to_nat(k), k, p, q, c, {==}, bound, eq)
+
+def inst.context(+i: Maybe<&2, R.Inst>, +word: Bool, +pc: U32, +caps: List<&2, Maybe<&2, U32>>, +stack: List<&2, R.Th>,
     +seen: R.Trie<Unit>, +out: List<&2, R.Th>, +pos: U32, +p: Maybe<&2, Char>, +q: Maybe<&2, Char>,
-    +c: Maybe<&2, Char>, tagged: Tagged(i), eq: D.context(p, q)) ->
+    +c: Maybe<&2, Char>, tagged: TaggedWith(context.bound(word), i), eq: SameContext(word, p, q)) ->
     {R.close.inst(i, pc, caps, stack, seen, out, pos, p, c) == R.close.inst(i, pc, caps, stack, seen, out, pos, q, c) : R.Cl}:
   match i:
     case Some{R.IAssert{+k}}:
       Equal.cong(Bool, R.Cl, b => R.close.assert(b, pc, caps, stack, seen, out), R.assert.ok(k, p, c), R.assert.ok(k, q, c),
-        assert.tag(U32.to_nat(k), k, p, q, c, {==}, tagged, eq))
+        assert.same(word, k, p, q, c, tagged, eq))
     case Some{R.IJmp{_}}:
       {==}
     case Some{R.ISplit{_, _}}:
@@ -85,19 +124,20 @@ def inst.context(+i: Maybe<&2, R.Inst>, +pc: U32, +caps: List<&2, Maybe<&2, U32>
     case None{}:
       {==}
 
-def seen.context(hit: Bool, +prog: R.Trie<R.Inst>, +pc: U32, +caps: List<&2, Maybe<&2, U32>>, +stack: List<&2, R.Th>,
+def seen.context(hit: Bool, +word: Bool, +prog: R.Trie<R.Inst>, +pc: U32, +caps: List<&2, Maybe<&2, U32>>, +stack: List<&2, R.Th>,
     +seen: R.Trie<Unit>, +out: List<&2, R.Th>, +pos: U32, +p: Maybe<&2, Char>, +q: Maybe<&2, Char>,
-    +c: Maybe<&2, Char>, tags: Tags(prog), eq: D.context(p, q)) ->
+    +c: Maybe<&2, Char>, tags: TagsWith(context.bound(word), prog), eq: SameContext(word, p, q)) ->
     {R.close.seen(hit, prog, pc, caps, stack, seen, out, pos, p, c) ==
       R.close.seen(hit, prog, pc, caps, stack, seen, out, pos, q, c) : R.Cl}:
   match hit:
     case True{}:
       {==}
     case False{}:
-      inst.context(R.trie.at(R.Inst, prog, pc), pc, caps, stack, R.trie.set(Unit, seen, pc, Unit{}), out, pos, p, q, c, at.tagged(prog, pc, tags), eq)
+      inst.context(R.trie.at(R.Inst, prog, pc), word, pc, caps, stack, R.trie.set(Unit, seen, pc, Unit{}), out, pos, p, q, c,
+        at.tagged(prog, context.bound(word), pc, tags), eq)
 
-def close.context(fuel: Nat, +prog: R.Trie<R.Inst>, +pos: U32, +p: Maybe<&2, Char>, +q: Maybe<&2, Char>, +c: Maybe<&2, Char>,
-    st: R.Cl, +tags: Tags(prog), +eq: D.context(p, q)) ->
+def close.with(fuel: Nat, +word: Bool, +prog: R.Trie<R.Inst>, +pos: U32, +p: Maybe<&2, Char>, +q: Maybe<&2, Char>, +c: Maybe<&2, Char>,
+    st: R.Cl, +tags: TagsWith(context.bound(word), prog), +eq: SameContext(word, p, q)) ->
     {R.close(fuel, prog, pos, p, c, st) == R.close(fuel, prog, pos, q, c, st) : List<&2, R.Th>}:
   match fuel:
     case 0n:
@@ -109,10 +149,15 @@ def close.context(fuel: Nat, +prog: R.Trie<R.Inst>, +pos: U32, +p: Maybe<&2, Cha
           {==}
         case R.Cl{Con{R.Th{+pc, +caps}, +stack}, +seen, +out}:
           +hit = Maybe.is_some(&2, Unit, R.trie.at(Unit, seen, pc))
-          %seen.context(hit, prog, pc, caps, stack, seen, out, pos, p, q, c, tags, eq) :
+          %seen.context(hit, word, prog, pc, caps, stack, seen, out, pos, p, q, c, tags, eq) :
             {R.close(f, prog, pos, p, c, R.close.seen(hit, prog, pc, caps, stack, seen, out, pos, p, c)) ==
               R.close(f, prog, pos, q, c, _) : List<&2, R.Th>}
-          close.context(f, prog, pos, p, q, c, R.close.seen(hit, prog, pc, caps, stack, seen, out, pos, p, c), tags, eq)
+          close.with(f, word, prog, pos, p, q, c, R.close.seen(hit, prog, pc, caps, stack, seen, out, pos, p, c), tags, eq)
+
+def close.context(fuel: Nat, +prog: R.Trie<R.Inst>, +pos: U32, +p: Maybe<&2, Char>, +q: Maybe<&2, Char>, +c: Maybe<&2, Char>,
+    st: R.Cl, tags: Tags(prog), eq: D.context(p, q)) ->
+    {R.close(fuel, prog, pos, p, c, st) == R.close(fuel, prog, pos, q, c, st) : List<&2, R.Th>}:
+  close.with(fuel, True{}, prog, pos, p, q, c, st, tags, eq)
 
 def closed(+prog: R.Trie<R.Inst>, +fuel: Nat, +pos: U32, +prev: Maybe<&2, Char>, +c: Maybe<&2, Char>,
     xs: List<&2, R.Th>, init: List<&2, Maybe<&2, U32>>) -> List<&2, R.Th>:
@@ -368,12 +413,15 @@ def NodeTags(node: R.Node) -> Data:
     case _:
       Unit
 
-def ListTags(xs: List<&2, R.Inst>) -> Data:
+def ListTagsWith(+bound: Nat, xs: List<&2, R.Inst>) -> Data:
   match xs:
     case Nil{}:
       Unit
     case Con{h, t}:
-      +Sigma<Tagged(Some{h}), _ => ListTags(t)>
+      +Sigma<TaggedWith(bound, Some{h}), _ => ListTagsWith(bound, t)>
+
+def ListTags(xs: List<&2, R.Inst>) -> Data:
+  ListTagsWith(4n, xs)
 
 def emit.tags(node: R.Node, +pc: U32, +rest: List<&2, R.Inst>, tags: NodeTags(node), tail: ListTags(rest)) ->
     ListTags(R.emit(node, pc, rest)):
@@ -401,8 +449,9 @@ def emit.tags(node: R.Node, +pc: U32, +rest: List<&2, R.Inst>, tags: NodeTags(no
     case R.NGroup{+i, a}:
       (Unit{}, emit.tags(a, (pc + 1 : U32), R.ISave{(2 * i + 1 : U32)} <> rest, tags, (Unit{}, tail)))
 
-def put.tags(fuel: Nat, +t: R.Trie<R.Inst>, here: Bool, left: Bool, +n: U32, +v: R.Inst, h: Tags(t), value: Tagged(Some{v})) ->
-    Tags(R.trie.put(R.Inst, fuel, t, here, left, n, v)):
+def put.tags(fuel: Nat, +bound: Nat, +t: R.Trie<R.Inst>, here: Bool, left: Bool, +n: U32, +v: R.Inst,
+    h: TagsWith(bound, t), value: TaggedWith(bound, Some{v})) ->
+    TagsWith(bound, R.trie.put(R.Inst, fuel, t, here, left, n, v)):
   match fuel:
     case 0n:
       h
@@ -416,10 +465,10 @@ def put.tags(fuel: Nat, +t: R.Trie<R.Inst>, here: Bool, left: Bool, +n: U32, +v:
               match left:
                 case True{}:
                   +k = U32.shr(n)
-                  (Unit{}, (put.tags(f, R.TTip{}, U32.is_eq(k, 1), U32.is_even(k), k, v, Unit{}, value), Unit{}))
+                  (Unit{}, (put.tags(f, bound, R.TTip{}, U32.is_eq(k, 1), U32.is_even(k), k, v, Unit{}, value), Unit{}))
                 case False{}:
                   +k = U32.shr(n)
-                  (Unit{}, (Unit{}, put.tags(f, R.TTip{}, U32.is_eq(k, 1), U32.is_even(k), k, v, Unit{}, value)))
+                  (Unit{}, (Unit{}, put.tags(f, bound, R.TTip{}, U32.is_eq(k, 1), U32.is_even(k), k, v, Unit{}, value)))
         case R.TNode{_, +lo, +hi}:
           match here:
             case True{}:
@@ -430,21 +479,22 @@ def put.tags(fuel: Nat, +t: R.Trie<R.Inst>, here: Bool, left: Bool, +n: U32, +v:
                 case True{}:
                   (x, (l, r)) = h
                   +k = U32.shr(n)
-                  (x, (put.tags(f, lo, U32.is_eq(k, 1), U32.is_even(k), k, v, l, value), r))
+                  (x, (put.tags(f, bound, lo, U32.is_eq(k, 1), U32.is_even(k), k, v, l, value), r))
                 case False{}:
                   (x, (l, r)) = h
                   +k = U32.shr(n)
-                  (x, (l, put.tags(f, hi, U32.is_eq(k, 1), U32.is_even(k), k, v, r, value)))
+                  (x, (l, put.tags(f, bound, hi, U32.is_eq(k, 1), U32.is_even(k), k, v, r, value)))
 
-def from.tags(+xs: List<&2, R.Inst>, +pc: U32, +t: R.Trie<R.Inst>, h: Tags(t), values: ListTags(xs)) ->
-    Tags(R.trie.from(R.Inst, xs, pc, t)):
+def from.tags(+xs: List<&2, R.Inst>, +bound: Nat, +pc: U32, +t: R.Trie<R.Inst>, h: TagsWith(bound, t), values: ListTagsWith(bound, xs)) ->
+    TagsWith(bound, R.trie.from(R.Inst, xs, pc, t)):
   match xs:
     case Nil{}:
       h
     case Con{+v, +rest}:
       (head, tail) = values
       +k = (pc + 1 : U32)
-      from.tags(rest, k, R.trie.set(R.Inst, t, pc, v), put.tags(32n, t, U32.is_eq(k, 1), U32.is_even(k), k, v, h, head), tail)
+      from.tags(rest, bound, k, R.trie.set(R.Inst, t, pc, v),
+        put.tags(32n, bound, t, U32.is_eq(k, 1), U32.is_even(k), k, v, h, head), tail)
 
 def program(re: R.Regex) -> R.Trie<R.Inst>:
   R.Regex{prog, _, _, _, _, _, _, _, _, _, _, _, _} = re
@@ -452,5 +502,5 @@ def program(re: R.Regex) -> R.Trie<R.Inst>:
 
 def build.tags(+node: R.Node, groups: U32, tags: NodeTags(node)) -> Tags(program(R.build(node, groups))):
   +rest = {[R.ISave{1}, R.IMatch{}] : List<&2, R.Inst>}
-  from.tags(R.ISave{0} <> R.emit(node, 1, rest), 0, R.TTip{}, Unit{},
+  from.tags(R.ISave{0} <> R.emit(node, 1, rest), 4n, 0, R.TTip{}, Unit{},
     (Unit{}, emit.tags(node, 1, rest, tags, (Unit{}, (Unit{}, Unit{})))))
