@@ -477,6 +477,12 @@ def Laws.bad_repeat_repeat():
 def Laws.bad_class():
   {==}
 
+def Laws.bad_posix_class():
+  {==}
+
+def Laws.class_literal_posix_prefix():
+  {==}
+
 def Laws.bad_range():
   {==}
 

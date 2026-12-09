@@ -471,6 +471,12 @@ law bad_repeat_repeat:
 law bad_class:
   {ok("[a") == False{} : Bool}
 
+law bad_posix_class:
+  {ok("[[:alpha:]]") == False{} : Bool}
+
+law class_literal_posix_prefix:
+  {m("[[:x]", "x") == Some{[sp(0, 1)]} : Maybe<&2, List<&2, Maybe<&2, R.Span>>>}
+
 law bad_range:
   {ok("[z-a]") == False{} : Bool}
 

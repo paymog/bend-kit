@@ -292,6 +292,34 @@ def class.esc(e: Esc, items: List<&2, Item>) -> Cs:
     case EBad{}:
       CsFail{}
 
+# Reserve complete POSIX-style names, not an ordinary '[' followed by ':'.
+def class.posix.name(s: String, alpha: Bool) -> Bool:
+  match s alpha:
+    case _ False{}:
+      False{}
+    case SNil{} True{}:
+      False{}
+    case SCon{':', SCon{']', _}} True{}:
+      True{}
+    case SCon{Chr{+c}, t} True{}:
+      class.posix.name(t, U32.is_le(97, c) && U32.is_le(c, 122))
+
+def class.posix(s: String) -> Bool:
+  match s:
+    case SCon{':', SCon{'^', t}}:
+      class.posix.name(t, True{})
+    case SCon{':', t}:
+      class.posix.name(t, True{})
+    case _:
+      False{}
+
+def class.open(posix: Bool, t: String, items: List<&2, Item>) -> Cs:
+  match posix:
+    case True{}:
+      CsFail{}
+    case False{}:
+      class.lo(91, t, items)
+
 # A "]" right after "[" or "[^" is a member.
 def class.step(+fold: Bool, s: String, first: Bool, items: List<&2, Item>) -> Cs:
   match s:
@@ -305,6 +333,8 @@ def class.step(+fold: Bool, s: String, first: Bool, items: List<&2, Item>) -> Cs
           CsDone{items, t}
     case SCon{'\\', t}:
       class.esc(esc(fold, t), items)
+    case SCon{'[', +t}:
+      class.open(class.posix(t), t, items)
     case SCon{Chr{+c}, t}:
       class.lo(c, t, items)
 
