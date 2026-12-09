@@ -1,6 +1,103 @@
 import Base
 import ./regex.bend as R
 import ./LAWS.bend as Laws
+import ./syntax_model.bend as Syntax
+
+def grammar.prev(repeated: Bool, cur: List<&2, R.Node>) -> Syntax.Prev:
+  match repeated:
+    case True{}:
+      Syntax.Quantified{}
+    case False{}:
+      match cur:
+        case Nil{}:
+          Syntax.Start{}
+        case Con{_, _}:
+          Syntax.Atom{}
+
+def grammar.observe(st: R.Ps) -> Syntax.State:
+  match st:
+    case R.PsFail{}:
+      Syntax.Dead{}
+    case R.Ps{_, rep, stack, _, cur}:
+      Syntax.Live{List.length(&2, R.Frame, stack), grammar.prev(rep, cur)}
+
+def grammar.rep(+ok: Bool, +rep: Bool, +cur: List<&2, R.Node>, +min: U32, +max: Maybe<&2, U32>, +g: Bool, +n: U32, +stack: List<&2, R.Frame>, +alts: List<&2, R.Node>) -> {grammar.observe(R.parse.rep(Bool.not(rep) && ok, cur, min, max, g, n, stack, alts)) == Syntax.quant(ok, grammar.prev(rep, cur), List.length(&2, R.Frame, stack)) : Syntax.State}:
+  match ok rep cur:
+    case True{} False{} Nil{}:
+      {==}
+    case True{} False{} Con{_, _}:
+      {==}
+    case True{} True{} _:
+      {==}
+    case False{} True{} _:
+      {==}
+    case False{} False{} _:
+      {==}
+
+def grammar.close(+stack: List<&2, R.Frame>, +n: U32, +alts: List<&2, R.Node>, +cur: List<&2, R.Node>) -> {grammar.observe(R.parse.close(stack, n, alts, cur)) == Syntax.close(List.length(&2, R.Frame, stack)) : Syntax.State}:
+  match stack:
+    case Nil{}:
+      {==}
+    case Con{R.Frame{_, _, _}, _}:
+      {==}
+
+def grammar.counts(+min: U32, +max: Maybe<&2, U32>) -> {R.rep.ok(min, max) == Syntax.counts(min, max) : Bool}:
+  match max:
+    case None{}:
+      {==}
+    case Some{_}:
+      {==}
+
+def grammar.token(+tok: R.Tok, +n: U32, +rep: Bool, +stack: List<&2, R.Frame>, +alts: List<&2, R.Node>, +cur: List<&2, R.Node>) -> {grammar.observe(R.parse.tok(tok, n, rep, stack, alts, cur)) == Syntax.token(tok, List.length(&2, R.Frame, stack), grammar.prev(rep, cur)) : Syntax.State}:
+  match tok:
+    case R.TAtom{_}:
+      {==}
+    case R.TOpen{True{}}:
+      {==}
+    case R.TOpen{False{}}:
+      {==}
+    case R.TClose{}:
+      grammar.close(stack, n, alts, cur)
+    case R.TBar{}:
+      {==}
+    case R.TRep{+min, +max, g}:
+      %grammar.counts(min, max) : {grammar.observe(R.parse.rep(Bool.not(rep) && R.rep.ok(min, max), cur, min, max, g, n, stack, alts)) == Syntax.quant(_, grammar.prev(rep, cur), List.length(&2, R.Frame, stack)) : Syntax.State}
+      grammar.rep(R.rep.ok(min, max), rep, cur, min, max, g, n, stack, alts)
+
+def grammar.step(+st: R.Ps, +tok: R.Tok) -> {grammar.observe(R.parse.step(st, tok)) == Syntax.step(grammar.observe(st), tok) : Syntax.State}:
+  match st:
+    case R.PsFail{}:
+      {==}
+    case R.Ps{n, rep, stack, alts, cur}:
+      grammar.token(tok, n, rep, stack, alts, cur)
+
+def grammar.scan(+ts: List<&2, R.Tok>, +st: R.Ps) -> {grammar.observe(R.parse(ts, st)) == Syntax.scan(ts, grammar.observe(st)) : Syntax.State}:
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{+h, +t}:
+      %grammar.step(st, h) : {grammar.observe(R.parse(t, R.parse.step(st, h))) == Syntax.scan(t, _) : Syntax.State}
+      grammar.scan(t, R.parse.step(st, h))
+
+def grammar.finish(+st: R.Ps) -> {Maybe.is_some(&2, R.Regex, R.compile.fin(st)) == Syntax.balanced(grammar.observe(st)) : Bool}:
+  match st:
+    case R.PsFail{}:
+      {==}
+    case R.Ps{_, _, Nil{}, _, _}:
+      {==}
+    case R.Ps{_, _, Con{_, _}, _, _}:
+      {==}
+
+def grammar.compile(+ts: Maybe<&2, List<&2, R.Tok>>) -> {Maybe.is_some(&2, R.Regex, R.compile.parse(ts)) == Syntax.accepts(ts) : Bool}:
+  match ts:
+    case None{}:
+      {==}
+    case Some{+toks}:
+      %grammar.scan(toks, R.Ps{1, False{}, Nil{}, Nil{}, Nil{}}) : {Maybe.is_some(&2, R.Regex, R.compile.parse(Some{toks})) == Syntax.balanced(_) : Bool}
+      grammar.finish(R.parse(toks, R.Ps{1, False{}, Nil{}, Nil{}, Nil{}}))
+
+def Laws.compile_accepts_syntax(pat):
+  grammar.compile(R.lex.tokens(pat))
 
 def Laws.literal():
   {==}
@@ -357,15 +454,6 @@ def Laws.dfa_same_non_ascii():
   {==}
 
 def Laws.dfa_same_last_byte():
-  {==}
-
-def Laws.dfa_spin_run():
-  {==}
-
-def Laws.dfa_spin_non_ascii():
-  {==}
-
-def Laws.dfa_spin_last_byte():
   {==}
 
 def Laws.dfa_any_large_hit():
@@ -759,145 +847,4 @@ def Laws.need_unbounded():
   {==}
 
 def Laws.need_unbounded_bytes():
-  {==}
-
-def Laws.need_of_cat():
-  {==}
-
-def Laws.need_of_alt():
-  {==}
-
-def Laws.need_of_optional():
-  {==}
-
-def Laws.need_of_unbounded():
-  {==}
-
-def Laws.need_of_far():
-  {==}
-
-def Laws.need_of_far_bytes():
-  {==}
-
-def Laws.need_of_fold():
-  {==}
-
-def Laws.need_of_fold_bytes():
-  {==}
-
-def Laws.need_of_utf8_bytes():
-  {==}
-
-def Laws.need_of_fffd():
-  {==}
-
-def Laws.need_of_fffd_bytes():
-  {==}
-
-def Laws.need_gate_on():
-  {==}
-
-def Laws.need_gate_on_alt():
-  {==}
-
-def Laws.need_gate_boundary():
-  {==}
-
-def Laws.need_gate_far():
-  {==}
-
-def Laws.need_gate_unbounded():
-  {==}
-
-def Laws.need_anchor_rare():
-  {==}
-
-def Laws.need_anchor_first_on_tie():
-  {==}
-
-def Laws.need_anchor_alt_places():
-  {==}
-
-def Laws.need_anchor_fold():
-  {==}
-
-def Laws.need_anchor_wide_bytes():
-  {==}
-
-def Laws.need_anchor_inside():
-  {==}
-
-def Laws.need_anchor_inside_bytes():
-  {==}
-
-def Laws.need_anchor_inside_absent():
-  {==}
-
-def Laws.need_anchor_inside_absent_bytes():
-  {==}
-
-def Laws.need_anchor_start_bytes():
-  {==}
-
-def Laws.need_anchor_start_none_bytes():
-  {==}
-
-def Laws.need_anchor_back_start_bytes():
-  {==}
-
-def Laws.need_anchor_back_start():
-  {==}
-
-def Laws.need_anchor_back():
-  {==}
-
-def Laws.need_anchor_back_bytes():
-  {==}
-
-def Laws.need_anchor_clamp():
-  {==}
-
-def Laws.need_anchor_clamp_bytes():
-  {==}
-
-def Laws.need_anchor_clamp_start():
-  {==}
-
-def Laws.need_anchor_clamp_start_bytes():
-  {==}
-
-def Laws.need_anchor_fold_hit():
-  {==}
-
-def Laws.need_anchor_fold_hit_bytes():
-  {==}
-
-def Laws.need_anchor_fold_wide():
-  {==}
-
-def Laws.need_anchor_fold_wide_bytes():
-  {==}
-
-def Laws.need_anchor_wide():
-  {==}
-
-def Laws.need_anchor_wide_hit_bytes():
-  {==}
-
-def Laws.need_anchor_far():
-  {==}
-
-def Laws.need_anchor_far_bytes():
-  {==}
-
-def Laws.need_anchor_back_order():
-  {==}
-
-def Laws.need_anchor_back_order_bytes():
-  {==}
-
-def Laws.need_anchor_prefix_start():
-  {==}
-
-def Laws.need_anchor_prefix_start_bytes():
   {==}

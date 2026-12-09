@@ -1835,17 +1835,20 @@ def compile.parse(toks: Maybe<&2, List<&2, Tok>>) -> Maybe<&2, Regex>:
     case Some{ts}:
       compile.fin(parse(ts, Ps{1, False{}, Nil{}, Nil{}, Nil{}}))
 
-def compile.go(+fold: Bool, +pat: String) -> Maybe<&2, Regex>:
-  compile.parse(lex(Nat.add(String.length(pat), 2n), fold, LGo{pat, Nil{}}))
+def lex.pattern(+fold: Bool, +pat: String) -> Maybe<&2, List<&2, Tok>>:
+  lex(Nat.add(String.length(pat), 2n), fold, LGo{pat, Nil{}})
 
-# The pattern, or None for a syntax error. A leading (?i) folds case over the
-# whole pattern, by Unicode simple case folding as in RE2; no other flag is known.
-def compile(+pat: String) -> Maybe<&2, Regex>:
+def lex.tokens(+pat: String) -> Maybe<&2, List<&2, Tok>>:
+  # A leading (?i) folds the entire pattern using Unicode simple case folding.
   match pat:
     case SCon{'(', SCon{'?', SCon{'i', SCon{')', t}}}}:
-      compile.go(True{}, t)
+      lex.pattern(True{}, t)
     case _:
-      compile.go(False{}, pat)
+      lex.pattern(False{}, pat)
+
+# The pattern, or None for a syntax error.
+def compile(pat: String) -> Maybe<&2, Regex>:
+  compile.parse(lex.tokens(pat))
 
 # Matcher
 # -------
