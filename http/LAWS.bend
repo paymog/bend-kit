@@ -8,9 +8,20 @@ import bend-kit-int@0.2.0.0/int.bend as Int
 import ./request-proof.bend as Request
 import ./head-proof.bend as Head
 import ./chunk-proof.bend as Chunk
+import ./close-driver-proof.bend as Reads
+import ./packed-input-proof.bend as Input
 import ../bytes/append-proof.bend as Packed
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
+
+# Read boundaries do not change the request body or the complete unread
+# remainder. The packed byte buffer requires total byte length + 3 < 2^32.
+law serve_frame_with_split:
+  for +xs: List<&2, String>
+  for +max: Nat
+  for +cap: U32
+  for bound: Input.TextBound(Reads.flatten(xs), Lemmas.pow2(32n))
+  {Http.serve.frame.with(xs, max, cap) == Http.serve.frame.with(Con{Reads.flatten(xs), Nil{}}, max, cap) : Maybe<&1, String & String>}
 
 # Every octet body survives a round trip when its encoded head is representable:
 # the first blank line ends the head, the request line and fields are valid,

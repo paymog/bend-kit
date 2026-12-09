@@ -25,6 +25,18 @@ import ./chunk-server-run-proof.bend as ChunkServerRun
 import ./fixed-server-proof.bend as FixedServer
 import ./serve-head-cap-proof.bend as ServeHeadCap
 import ../bytes/search-hit-proof.bend as SearchHit
+import ./serve-driver-proof.bend as ServeDriver
+import ../bits/field-proof.bend as Field
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
+import bend-mathlib@0.8.0.0/nat.bend as MNat
+
+def head_room(+k: Nat, h: MNat.lt(2n, k)) -> MNat.lt(String.length(Http.head.blank()), Lemmas.pow2(k)):
+  Field.pow2_lt(2n, k, h)
+
+
+def Laws.serve_frame_with_split(xs, max, cap, bound):
+  ServeDriver.collapse(xs, max, cap, Lemmas.pow2(32n), bound,
+    MNat.le_refl(Lemmas.pow2(32n)), head_room(32n, {==}))
 
 def Laws.response_completed_prefix(prefix, tail, closed, head, res, done):
   Response.stable(prefix, tail, closed, head, res, done)
