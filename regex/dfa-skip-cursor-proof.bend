@@ -145,19 +145,29 @@ def drop.length(+k: Nat, +s: String, bound: N.le(k, String.length(s))) ->
           %Equal.sym(Nat, Nat.add(len, 1n+j), 1n+Nat.add(len, j), N.add_succ(len, j)) : {_ == 1n+String.length(t) : Nat}
           Equal.cong(Nat, Nat, n => 1n+n, Nat.add(len, j), String.length(t), drop.length(j, t, bound))
 
-def residual.fit(+pass: R.Pass, +s: String, +q: U32, +prior: U32, +prog: R.Trie<R.Inst>, +fuel: Nat, +wb: Bool,
+def residual.length(+pass: R.Pass, +s: String, +q: U32, +prior: U32, +prog: R.Trie<R.Inst>, +fuel: Nat, +wb: Bool,
     +i: U32, +limit: Nat, +le: N.le(limit, L.pow2(32n)), +fit: N.lt(Nat.add(String.length(s), U32.to_nat(i)), limit),
     scan: Skip.Scan(pass, s, 0, q, prior, prog, fuel, wb)) ->
-    N.lt(Nat.add(String.length(R.str.drop(U32.to_nat(R.Pass.n(pass)), s)), U32.to_nat((i + R.Pass.n(pass) : U32))), limit):
+    {Nat.add(String.length(R.str.drop(U32.to_nat(R.Pass.n(pass)), s)), U32.to_nat((i + R.Pass.n(pass) : U32))) ==
+      Nat.add(String.length(s), U32.to_nat(i)) : Nat}:
   (+k, (+bound, (end, _))) = scan
   +nn = R.Pass.n(pass)
   +p = U32.to_nat(i)
   +exact = count.exact(i, nn, k, String.length(s), limit, le, fit, bound, end)
   word = word.advance(i, nn, k, String.length(s), limit, le, fit, bound, exact)
-  %Equal.sym(Nat, U32.to_nat((i + nn : U32)), Nat.add(p, k), word) : N.lt(Nat.add(String.length(R.str.drop(U32.to_nat(nn), s)), _), limit)
-  %Equal.sym(Nat, U32.to_nat(nn), k, exact) : N.lt(Nat.add(String.length(R.str.drop(_, s)), Nat.add(p, k)), limit)
+  +full = Nat.add(String.length(s), p)
+  %Equal.sym(Nat, U32.to_nat((i + nn : U32)), Nat.add(p, k), word) : {Nat.add(String.length(R.str.drop(U32.to_nat(nn), s)), _) == full : Nat}
+  %Equal.sym(Nat, U32.to_nat(nn), k, exact) : {Nat.add(String.length(R.str.drop(_, s)), Nat.add(p, k)) == full : Nat}
   +len = String.length(R.str.drop(k, s))
-  %Equal.sym(Nat, Nat.add(p, k), Nat.add(k, p), N.add_comm(p, k)) : N.lt(Nat.add(len, _), limit)
-  %N.add_assoc(len, k, p) : N.lt(_, limit)
-  %Equal.sym(Nat, Nat.add(len, k), String.length(s), drop.length(k, s, bound)) : N.lt(Nat.add(_, p), limit)
+  %Equal.sym(Nat, Nat.add(p, k), Nat.add(k, p), N.add_comm(p, k)) : {Nat.add(len, _) == full : Nat}
+  %N.add_assoc(len, k, p) : {_ == full : Nat}
+  %Equal.sym(Nat, Nat.add(len, k), String.length(s), drop.length(k, s, bound)) : {Nat.add(_, p) == full : Nat}
+  {==}
+
+def residual.fit(+pass: R.Pass, +s: String, +q: U32, +prior: U32, +prog: R.Trie<R.Inst>, +fuel: Nat, +wb: Bool,
+    +i: U32, +limit: Nat, le: N.le(limit, L.pow2(32n)), +fit: N.lt(Nat.add(String.length(s), U32.to_nat(i)), limit),
+    scan: Skip.Scan(pass, s, 0, q, prior, prog, fuel, wb)) ->
+    N.lt(Nat.add(String.length(R.str.drop(U32.to_nat(R.Pass.n(pass)), s)), U32.to_nat((i + R.Pass.n(pass) : U32))), limit):
+  %Equal.sym(Nat, Nat.add(String.length(R.str.drop(U32.to_nat(R.Pass.n(pass)), s)), U32.to_nat((i + R.Pass.n(pass) : U32))),
+    Nat.add(String.length(s), U32.to_nat(i)), residual.length(pass, s, q, prior, prog, fuel, wb, i, limit, le, fit, scan)) : N.lt(_, limit)
   fit

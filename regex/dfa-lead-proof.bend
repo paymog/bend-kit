@@ -99,18 +99,19 @@ def SearchResult(r: Maybe<&2, R.Regex>, +f: Nat, +s: String, +i: U32, +id: U32, 
 def cached(r: Maybe<&2, R.Regex>, +f: Nat, +s: String, +i: U32, +id: U32, +len: U32, +whole: Cursor.Cursor,
     +wb: Bool, +limit: Nat, lim: {limit == L.pow2(32n) : Nat}, small: N.lt(U32.to_nat(id), 3n),
     fit: N.lt(Nat.add(String.length(s), U32.to_nat(i)), limit),
-    at: {Cursor.at(U32.to_nat(i), whole, wb) == Cursor.At{s, id} : Cursor.Cursor}, safe: Compiled(r, s, id, wb)) ->
+    at: {Cursor.at(U32.to_nat(i), whole, wb) == Cursor.At{s, id} : Cursor.Cursor}, count: Loop.Counted(s, i, whole),
+    safe: Compiled(r, s, id, wb)) ->
     SearchResult(r, f, s, i, id, len, whole, wb, limit):
   match r:
     case None{}:
       Unit{}
     case Some{R.Regex{prog, fuel, _, _, lead, _, asc, _, _, _, _, _, _}}:
-      Start.initial(f, s, i, id, len, whole, prog, fuel, wb, lead, asc, limit, lim, small, fit, at, safe)
+      Start.initial(f, s, i, id, len, whole, prog, fuel, wb, lead, asc, limit, lim, small, fit, at, count, safe)
 
 # The initialized cached search for a compiled pattern needs only cursor and size bounds.
 def search(+pat: String, +f: Nat, +s: String, +i: U32, +id: U32, +len: U32, +whole: Cursor.Cursor, +wb: Bool,
     +limit: Nat, lim: {limit == L.pow2(32n) : Nat}, small: N.lt(U32.to_nat(id), 3n),
     fit: N.lt(Nat.add(String.length(s), U32.to_nat(i)), limit),
-    at: {Cursor.at(U32.to_nat(i), whole, wb) == Cursor.At{s, id} : Cursor.Cursor}) ->
+    at: {Cursor.at(U32.to_nat(i), whole, wb) == Cursor.At{s, id} : Cursor.Cursor}, count: Loop.Counted(s, i, whole)) ->
     SearchResult(R.compile(pat), f, s, i, id, len, whole, wb, limit):
-  cached(R.compile(pat), f, s, i, id, len, whole, wb, limit, lim, small, fit, at, compile(pat, s, id, wb))
+  cached(R.compile(pat), f, s, i, id, len, whole, wb, limit, lim, small, fit, at, count, compile(pat, s, id, wb))
