@@ -23,8 +23,10 @@ class Server:
             reserved.bind(('127.0.0.1', 0))
             self.port = reserved.getsockname()[1]
         self.path = folder / f'{lane}-{mode}.journal'
+        self.release = self.path.with_suffix('.release')
         self.handle = Harness.start(command + [mode, str(self.port)],
-                                    env=dict(os.environ, ADMISSION_JOURNAL=str(self.path)))
+                                    env=dict(os.environ, ADMISSION_JOURNAL=str(self.path),
+                                             OUTCOME_RELEASE=str(self.release)))
         self.lines = []
         self.reader = threading.Thread(target=self.read, daemon=True)
         self.reader.start()
@@ -259,17 +261,17 @@ def disposable(server):
 
 def held_completion(server):
     before = len(server.owners())
+    cursor = len(server.lines)
     with server.connect() as client:
         client.sendall(Admission.request('/completion-hold'))
         server.wait(lambda: any(line.startswith('payload /completion-hold ') for line in server.journal()))
-        time.sleep(0.1)
-        counts = [tuple(map(int, line.removeprefix('COUNTS ').split(',')))
-                  for line in server.lines if line.startswith('COUNTS ')]
-        assert counts and counts[-1][:3] == (1, 1, 1), counts[-10:]
+        server.wait(lambda: any(line.startswith('COUNTS 1,1,1,') for line in server.lines[cursor:]))
         assert 'completed /completion-hold' not in server.journal()
+        cursor = len(server.lines)
+        server.release.touch()
         assert receive(client).startswith(b'HTTP/1.1 200 ')
     server.complete(before, 200, 'accepted', '/completion-hold', 2)
-    server.wait(lambda: any(line.startswith('COUNTS 0,0,0,') for line in server.lines[-10:]))
+    server.wait(lambda: any(line.startswith('COUNTS 0,0,0,') for line in server.lines[cursor:]))
 
 
 def late_observer(command, lane, folder):

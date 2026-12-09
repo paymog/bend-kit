@@ -70,3 +70,24 @@ def enough(+s: String, +n: Nat, -rev: String, h: MNat.le(n, String.length(s))) -
       {==}
     case SCon{c, t} 1n+k:
       enough(t, k, SCon{c, rev}, h)
+
+def size(f: Fixed) -> Nat:
+  match f:
+    case Left{n, rev}:
+      String.length(rev)
+    case Full{rev, rest}:
+      String.length(rev)
+
+def cost(+s: String, +n: Nat, +rev: String) ->
+    MNat.le(size(feed(s, n, rev)), Nat.add(String.length(s), String.length(rev))):
+  match s n:
+    case SNil{} 0n:
+      MNat.le_refl(String.length(rev))
+    case SNil{} 1n+k:
+      MNat.le_refl(String.length(rev))
+    case SCon{c, t} 0n:
+      MNat.le_add_left(String.length(rev), 1n+String.length(t))
+    case SCon{c, t} 1n+k:
+      %MNat.add_succ(String.length(t), String.length(rev)) :
+        MNat.le(size(feed(t, k, SCon{c, rev})), _)
+      cost(t, k, SCon{c, rev})
