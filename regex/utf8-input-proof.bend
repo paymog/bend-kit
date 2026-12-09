@@ -1,5 +1,6 @@
 import Base
 import ./regex.bend as R
+import ./capture-proof.bend as Capture
 import ./utf8-cursor-proof.bend as Cursor
 import ../encoding/encoding.bend as E
 import ../encoding/utf8-spec.bend as S
@@ -187,3 +188,68 @@ def encoded.end(+s: String, +limit: Nat, +fit: N.le(limit, L.pow2(32n)),
     {decoder(k, _) == (_, R.DEnd{}) : Bytes.Bytes & R.Dc}
   %at : {decoder(_, Bytes.Bytes{n, Tree.reify(U32, t)}) == (Bytes.Bytes{n, Tree.reify(U32, t)}, R.DEnd{}) : Bytes.Bytes & R.Dc}
   decoder.end(n, Tree.reify(U32, t))
+
+def take.prefix(+pre: String, +tail: String) -> {String.take(pre ++ tail, String.length(pre)) == pre : String}:
+  match pre:
+    case SNil{}:
+      match tail:
+        case SNil{}:
+          {==}
+        case SCon{_, _}:
+          {==}
+    case SCon{+c, +t}:
+      Equal.cong(String, String, x => SCon{c, x}, String.take(t ++ tail, String.length(t)), t, take.prefix(t, tail))
+
+def offset.at(+src: String, +pre: String, +tail: String, +p: U32,
+    whole: {src == pre ++ tail : String}, place: {U32.to_nat(p) == String.length(pre) : Nat}) ->
+    {Capture.offset(src, p) == U32.from_nat(String.length(S.encode(pre))) : U32}:
+  %Equal.sym(String, src, pre ++ tail, whole) :
+    {Capture.offset(_, p) == U32.from_nat(String.length(S.encode(pre))) : U32}
+  %Equal.sym(Nat, U32.to_nat(p), String.length(pre), place) :
+    {U32.from_nat(String.length(S.encode(String.take(pre ++ tail, _)))) == U32.from_nat(String.length(S.encode(pre))) : U32}
+  Equal.cong(String, U32, x => U32.from_nat(String.length(S.encode(x))), String.take(pre ++ tail, String.length(pre)), pre, take.prefix(pre, tail))
+
+def width.nat(+c: U32, +limit: Nat, +fits: N.le(limit, L.pow2(32n)),
+    bound: N.lt(String.length(S.encode(SCon{Chr{c}, SNil{}})), limit)) ->
+    {U32.to_nat(R.u8w(c)) == String.length(S.encode(SCon{Chr{c}, SNil{}})) : Nat}:
+  +len = String.length(S.encode(SCon{Chr{c}, SNil{}}))
+  %Equal.sym(U32, R.u8w(c), U32.from_nat(len), width.one(U32.is_lt(c, 128), c)) : {U32.to_nat(_) == len : Nat}
+  L.u32_to_from_nat(len, N.lt_of_lt_of_le(len, limit, L.pow2(32n), bound, fits))
+
+def offset.add(+i: U32, +w: U32, +j: U32, +a: Nat, +b: Nat, +limit: Nat, +cap: Nat,
+    same: {cap == L.pow2(32n) : Nat}, fit: N.le(limit, cap),
+    +ei: {U32.to_nat(i) == a : Nat}, +ew: {U32.to_nat(w) == b : Nat},
+    ej: {U32.to_nat(j) == Nat.add(a, b) : Nat}, bound: N.lt(Nat.add(a, b), limit)) -> {U32.add(i, w) == j : U32}:
+  +ok : N.lt(Nat.add(U32.to_nat(i), U32.to_nat(w)), cap) = (
+    %Equal.sym(Nat, U32.to_nat(i), a, ei) : N.lt(Nat.add(_, U32.to_nat(w)), cap)
+    %Equal.sym(Nat, U32.to_nat(w), b, ew) : N.lt(Nat.add(a, _), cap)
+    N.lt_of_lt_of_le(Nat.add(a, b), limit, cap, bound, fit))
+  +sum = Equal.trans(Nat, Nat.add(U32.to_nat(i), U32.to_nat(w)), Nat.add(a, U32.to_nat(w)), Nat.add(a, b),
+    Equal.cong(Nat, Nat, x => Nat.add(x, U32.to_nat(w)), U32.to_nat(i), a, ei),
+    Equal.cong(Nat, Nat, x => Nat.add(a, x), U32.to_nat(w), b, ew))
+  +lhs = Equal.trans(Nat, U32.to_nat(U32.add(i, w)), Nat.add(U32.to_nat(i), U32.to_nat(w)), Nat.add(a, b),
+    Arith.add.bounded(i, w, cap, same, ok), sum)
+  L.u32_to_nat_inj(U32.add(i, w), j, Equal.trans(Nat, U32.to_nat(U32.add(i, w)), Nat.add(a, b), U32.to_nat(j),
+    lhs, Equal.sym(Nat, U32.to_nat(j), Nat.add(a, b), ej)))
+
+def offset.next(+pre: String, +c: U32, +limit: Nat, +fit: N.le(limit, L.pow2(32n)),
+    +bound: N.lt(String.length(S.encode(pre ++ SCon{Chr{c}, SNil{}})), limit)) ->
+    {U32.add(U32.from_nat(String.length(S.encode(pre))), R.u8w(c)) ==
+      U32.from_nat(String.length(S.encode(pre ++ SCon{Chr{c}, SNil{}}))) : U32}:
+  +a = S.encode(pre)
+  +b = S.encode(SCon{Chr{c}, SNil{}})
+  +p = String.length(a)
+  +w = String.length(b)
+  +total = String.length(S.encode(pre ++ SCon{Chr{c}, SNil{}}))
+  +sum = Equal.trans(Nat, total, String.length(a ++ b), Nat.add(p, w),
+    Equal.cong(String, Nat, String.length, S.encode(pre ++ SCon{Chr{c}, SNil{}}), a ++ b, encode.append(pre, SCon{Chr{c}, SNil{}})),
+    Packed.length_append(a, b))
+  +small : N.lt(Nat.add(p, w), limit) = (%sum : N.lt(_, limit); bound)
+  +hp = N.lt_of_le_of_lt(p, Nat.add(p, w), limit, N.le_add_right(p, w), small)
+  +hw = N.lt_of_le_of_lt(w, Nat.add(p, w), limit, Packed.le_add_left(w, p), small)
+  +i = U32.from_nat(p)
+  +j = U32.from_nat(total)
+  +eqi = L.u32_to_from_nat(p, N.lt_of_lt_of_le(p, limit, L.pow2(32n), hp, fit))
+  +eqj = Equal.trans(Nat, U32.to_nat(j), total, Nat.add(p, w),
+    L.u32_to_from_nat(total, N.lt_of_lt_of_le(total, limit, L.pow2(32n), bound, fit)), sum)
+  offset.add(i, R.u8w(c), j, p, w, limit, L.pow2(32n), {==}, fit, eqi, width.nat(c, limit, fit, hw), eqj, small)
