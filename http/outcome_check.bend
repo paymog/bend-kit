@@ -21,11 +21,42 @@ def owner(status: U32, outcome: Completion.Outcome) -> IO(Unit):
 def owner.context(context: Unit, status: U32, outcome: Completion.Outcome) -> IO(Unit):
   owner(status, outcome)
 
+def release.seen(result: Result<&1, &1, U32 & String, File>) -> IO(Bool):
+  match result:
+    case Done{file}:
+      do IO<Bool>:
+        File.close(file)
+        return True{}
+    case Fail{error}:
+      IO.pure(Bool, False{})
+
+def release.wait(fuel: Nat, seen: Bool, +path: String) -> IO(Unit):
+  match fuel seen:
+    case _ True{}:
+      IO.pure(Unit, Unit{})
+    case 0n False{}:
+      IO.die(Unit, 1, "completion hold was not released")
+    case 1n+left False{}:
+      do IO<Unit>:
+        IO.sleep(20)
+        opened : Result<&1, &1, U32 & String, File> <- File.open(path, "r")
+        ready : Bool <- release.seen(opened)
+        release.wait(left, ready, path)
+
+def completion.hold(hold: Bool) -> IO(Unit):
+  match hold:
+    case False{}:
+      IO.pure(Unit, Unit{})
+    case True{}:
+      do IO<Unit>:
+        path : String <- IO.try(String, IO.get_env("OUTCOME_RELEASE"))
+        release.wait(500n, False{}, path)
+
 def payload.done(event: Completion.Completion<Payload>) -> IO(Unit):
   Completion.Completion{Payload{+path, stage}, status, outcome} = event
   do IO<Unit>:
     Checks.journal("payload " ++ path ++ " " ++ U32.show(stage) ++ " " ++ U32.show(status) ++ " " ++ outcome.show(outcome))
-    Checks.wait(String.eq(path, "/completion-hold"))
+    completion.hold(String.eq(path, "/completion-hold"))
     Checks.journal("completed " ++ path)
 
 def receipt.closed(pair: Completion.Receipt & Chan(Completion.Completion<Payload>)) -> IO(Completion.Receipt):
