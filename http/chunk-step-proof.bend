@@ -130,7 +130,7 @@ def progress(+f: Nat, +len: U32, +i: U32, +m: U32,
     MNat.add_le_add_left(1n+p, j, f, more))
   MNat.le_trans(l, 1n+Nat.add(f, p), Nat.add(f, j), budget, less)
 
-def valid(st: Http.Dc) -> Type:
+def valid(st: Http.Dc) -> Data:
   match st:
     case Http.DcData{k}:
       MNat.lt(0n, U32.to_nat(k))

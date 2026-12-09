@@ -8,7 +8,12 @@ import ./chunk-proof.bend as Chunk
 import ./serve-proof.bend as Serve
 import ./response-proof.bend as Response
 import ./chunk-refinement-proof.bend as ChunkRefinement
+import ./chunk-compose-proof.bend as ChunkCompose
 import ./head-append-proof.bend as HeadAppend
+import ./body-concat-proof.bend as BodyConcat
+import ./body-copy-proof.bend as BodyCopy
+import ./fixed-feed-proof.bend as FixedFeed
+import ../bytes/search-hit-proof.bend as SearchHit
 
 def Laws.response_completed_prefix(prefix, tail, closed, head, res, done):
   Response.stable(prefix, tail, closed, head, res, done)
@@ -99,56 +104,8 @@ def Laws.redirect_cross_origin_drops_creds(status, response, method, from, heade
   redirect_if(Bool.and(Http.redirect.code(status), Http.has_header(response, "location")), status,
     Http.header(response, "location"), method, from, headers, body)
 
-def chunk_split_empty(+tail: String, +state: Http.Dc, +acc: String) ->
-    {Http.dc.feed(tail, state, acc) == Laws.chunk_resume(Http.Dco{state, acc, ""}, tail) : Http.Dco}:
-  match tail state:
-    case SNil{} Http.DcDone{}:
-      {==}
-    case SNil{} Http.DcBad{}:
-      {==}
-    case SCon{h, t} Http.DcDone{}:
-      {==}
-    case SCon{h, t} Http.DcBad{}:
-      {==}
-    case _ Http.DcSize{n, seen}:
-      {==}
-    case _ Http.DcExt{n}:
-      {==}
-    case _ Http.DcSizeLf{n}:
-      {==}
-    case _ Http.DcData{k}:
-      {==}
-    case _ Http.DcDataCr{}:
-      {==}
-    case _ Http.DcDataLf{}:
-      {==}
-    case _ Http.DcTr{j}:
-      {==}
-
 def Laws.chunk_decoder_feed_split(prefix, tail, state, acc):
-  match prefix:
-    case SNil{}:
-      chunk_split_empty(tail, state, acc)
-    case SCon{h, t}:
-      match state:
-        case Http.DcDone{}:
-          {==}
-        case Http.DcBad{}:
-          {==}
-        case Http.DcData{k}:
-          Laws.chunk_decoder_feed_split(t, tail, Http.dc.data(k, 1), SCon{h, acc})
-        case Http.DcSize{n, seen}:
-          Laws.chunk_decoder_feed_split(t, tail, Http.dc.step(Http.DcSize{n, seen}, Http.dc.byte(h)), acc)
-        case Http.DcExt{n}:
-          Laws.chunk_decoder_feed_split(t, tail, Http.dc.step(Http.DcExt{n}, Http.dc.byte(h)), acc)
-        case Http.DcSizeLf{n}:
-          Laws.chunk_decoder_feed_split(t, tail, Http.dc.step(Http.DcSizeLf{n}, Http.dc.byte(h)), acc)
-        case Http.DcDataCr{}:
-          Laws.chunk_decoder_feed_split(t, tail, Http.dc.step(Http.DcDataCr{}, Http.dc.byte(h)), acc)
-        case Http.DcDataLf{}:
-          Laws.chunk_decoder_feed_split(t, tail, Http.dc.step(Http.DcDataLf{}, Http.dc.byte(h)), acc)
-        case Http.DcTr{j}:
-          Laws.chunk_decoder_feed_split(t, tail, Http.dc.step(Http.DcTr{j}, Http.dc.byte(h)), acc)
+  Chunk.split_feed(prefix, tail, state, acc)
 
 def suffix_step(
   a: U32, -t: String, -e: Bool, -w: U32, -acc: String,
@@ -660,9 +617,9 @@ def Laws.chunk_roundtrip(body, length, header):
       +head = Http.chunk.head(k)
       +tail = body ++ ("\r\n" ++ Http.chunk.end())
       +lead = Http.dc.feed(head, Http.dc.start(), "")
-      %Equal.sym(Http.Dco, Http.dc.feed(head ++ tail, Http.dc.start(), ""), Laws.chunk_resume(lead, tail),
+      %Equal.sym(Http.Dco, Http.dc.feed(head ++ tail, Http.dc.start(), ""), Chunk.resume(lead, tail),
           Laws.chunk_decoder_feed_split(head, tail, Http.dc.start(), "")) :
         {Http.chunk.decode.hold(Http.chunk.hold(_)) == Some{body} : Maybe<&2, String>}
       %Equal.sym(Http.Dco, lead, Http.Dco{Http.DcData{k}, "", ""}, header) :
-        {Http.chunk.decode.hold(Http.chunk.hold(Laws.chunk_resume(_, tail))) == Some{body} : Maybe<&2, String>}
+        {Http.chunk.decode.hold(Http.chunk.hold(Chunk.resume(_, tail))) == Some{body} : Maybe<&2, String>}
       Chunk.exact_last(body, k, length)
