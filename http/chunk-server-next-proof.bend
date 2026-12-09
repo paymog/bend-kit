@@ -2,10 +2,7 @@ import Base
 import ./pure.bend as Http
 import ./body-concat-proof.bend as Body
 import ./chunk-proof.bend as Chunk
-import ./chunk-acc-proof.bend as Acc
 import ./chunk-body-proof.bend as PartsBody
-import ./chunk-cap-proof.bend as Cap
-import ./chunk-compose-proof.bend as Compose
 import ./chunk-parts-proof.bend as Parts
 import ./chunk-server-proof.bend as Server
 import ./chunk-server-count-proof.bend as Count
@@ -25,7 +22,7 @@ def wire(+reads: Serve.Pieces()) -> String:
 def Claim(+reads: Serve.Pieces(), +max: Nat, +headers: U32, -req: Http.Req, +v11: Bool, +n: U32, +st: Http.Dc,
     -ps: List<&1, Bytes.Bytes>) -> Type:
   {Http.sv.frame.go(reads, max, headers, Http.TurnMore{Http.SvChunk{req, v11, n, st, ps}, False{}}) ==
-    Server.result(max, Count.hard(), Http.dc.feed(wire(reads), st, View.body_rev(ps))) : Serve.Answer()}
+    Server.result(max, Http.dc.feed(wire(reads), st, View.body_rev(ps))) : Serve.Answer()}
 
 def Induction(+reads: Serve.Pieces(), +max: Nat, +headers: U32, +v11: Bool, +limit: Nat) -> Type:
   @req:Http.Req -> @n:U32 -> @st:Http.Dc -> @ps:Body.Pieces() -> {Http.dc.live(st) == True{} : Bool} -> Step.valid(st) -> Parts.Facts(ps) ->
@@ -45,20 +42,20 @@ def Room(+reads: Serve.Pieces(), +ps: Body.Pieces(), +limit: Nat) -> Data:
 def Project(+reject: Bool, +reads: Serve.Pieces(), +max: Nat, +headers: U32, -req: Http.Req, +v11: Bool, +st: Http.Dc, +ps: Body.Pieces(),
     -rest: Bytes.Bytes) -> Type:
   {Http.sv.frame.go(reads, max, headers, Http.sv.chunk.cap(reject, req, v11, amount(ps), st, Body.buffers(ps), rest)) ==
-    Server.result(max, Count.hard(), Chunk.resume(val(st, ps, rest), wire(reads))) : Serve.Answer()}
+    Server.result(max, Chunk.resume(val(st, ps, rest), wire(reads))) : Serve.Answer()}
 
-def rejected(+reads: Serve.Pieces(), +max: Nat, +hard: Nat, +o: Http.Dco,
-    big: {Server.oversize(max, hard, o) == True{} : Bool}) ->
-    {Server.result(max, hard, Chunk.resume(o, wire(reads))) == None{} : Serve.Answer()}:
-  Server.reject(max, hard, Chunk.resume(o, wire(reads)),
-    Cap.monotone(max, hard, Size.size(o), Size.size(Chunk.resume(o, wire(reads))), big, Size.resume_grows(o, wire(reads))))
+def rejected(+reads: Serve.Pieces(), +max: Nat, +o: Http.Dco,
+    big: {Server.oversize(max, o) == True{} : Bool}) ->
+    {Server.result(max, Chunk.resume(o, wire(reads))) == None{} : Serve.Answer()}:
+  Server.reject(max, Chunk.resume(o, wire(reads)),
+    MNat.lt_of_lt_of_le(max, Size.size(o), Size.size(Chunk.resume(o, wire(reads))), big, Size.resume_grows(o, wire(reads))))
 
 def done(+reads: Serve.Pieces(), +max: Nat, +headers: U32, req: Http.Req, +v11: Bool, +ps: Body.Pieces(), rest: Bytes.Bytes,
     +limit: Nat, fits: MNat.le(limit, Lemmas.pow2(32n)), fs: Parts.Facts(ps), budget: Room(reads, ps, limit),
-    okay: {Cap.big(max, Count.hard(), String.length(View.body_rev(Body.buffers(ps)))) == False{} : Bool}) ->
+    okay: {Nat.is_lt(max, String.length(View.body_rev(Body.buffers(ps)))) == False{} : Bool}) ->
     Project(False{}, reads, max, headers, req, v11, Http.DcDone{}, ps, rest):
   +acc = View.body_rev(Body.buffers(ps))
-  %Equal.sym(Bool, Cap.big(max, Count.hard(), String.length(acc)), False{}, okay) :
+  %Equal.sym(Bool, Nat.is_lt(max, String.length(acc)), False{}, okay) :
     {Http.sv.frame.go(reads, max, headers, Http.sv.body(req, v11, Body.buffers(ps), rest)) ==
       Server.picked(_, acc, Bytes.to_string(rest) ++ wire(reads)) : Serve.Answer()}
   Server.done(reads, max, headers, req, rest, v11, ps, limit, fits, fs,
@@ -74,16 +71,16 @@ def next(+reads: Serve.Pieces(), +max: Nat, +headers: U32, req: Http.Req, +v11: 
 def checked(reject: Bool, +reads: Serve.Pieces(), +max: Nat, +headers: U32, req: Http.Req, +v11: Bool, +st: Http.Dc, +ps: Body.Pieces(),
     rest: Bytes.Bytes, +limit: Nat, fits: MNat.le(limit, Lemmas.pow2(32n)), valid: Step.valid(st), canon: PartsBody.canonical(ps),
     eq: PartsBody.Exact(ps), budget: Room(reads, ps, limit),
-    bit: {Cap.big(max, Count.hard(), String.length(View.body_rev(Body.buffers(ps)))) == reject : Bool},
+    bit: {Nat.is_lt(max, String.length(View.body_rev(Body.buffers(ps)))) == reject : Bool},
     sized: {Size.size(val(st, ps, rest)) == String.length(View.body_rev(Body.buffers(ps))) : Nat},
     ih: Induction(reads, max, headers, v11, limit)) -> Project(reject, reads, max, headers, req, v11, st, ps, rest):
   match reject:
     case True{}:
       +tag = View.body_rev(Body.buffers(ps))
       +out = val(st, ps, rest)
-      Equal.trans(Serve.Answer(), Http.sv.frame.go(reads, max, headers, Http.TurnFail{413}), None{}, Server.result(max, Count.hard(), Chunk.resume(out, wire(reads))),
-        Server.fail(reads, max, headers, 413), Equal.sym(Serve.Answer(), Server.result(max, Count.hard(), Chunk.resume(out, wire(reads))), None{},
-          rejected(reads, max, Count.hard(), out, (%Equal.sym(Nat, Size.size(out), String.length(tag), sized) : {Cap.big(max, Count.hard(), _) == True{} : Bool}; bit))))
+      Equal.trans(Serve.Answer(), Http.sv.frame.go(reads, max, headers, Http.TurnFail{413}), None{}, Server.result(max, Chunk.resume(out, wire(reads))),
+        Server.fail(reads, max, headers, 413), Equal.sym(Serve.Answer(), Server.result(max, Chunk.resume(out, wire(reads))), None{},
+          rejected(reads, max, out, (%Equal.sym(Nat, Size.size(out), String.length(tag), sized) : {Nat.is_lt(max, _) == True{} : Bool}; bit))))
     case False{}:
       match st:
         case Http.DcDone{}:
@@ -129,8 +126,36 @@ def sized(+st: Http.Dc, +s: String, -rest: String) -> {Size.size(View.view_of(st
 def project(+reads: Serve.Pieces(), +max: Nat, +headers: U32, req: Http.Req, +v11: Bool, +st: Http.Dc, +ps: Body.Pieces(),
     rest: Bytes.Bytes, +limit: Nat, fits: MNat.le(limit, Lemmas.pow2(32n)), valid: Step.valid(st), fs: Parts.Facts(ps), budget: Room(reads, ps, limit),
     ih: Induction(reads, max, headers, v11, limit)) ->
-    Project(Cap.big(max, Count.hard(), String.length(View.body_rev(Body.buffers(ps)))), reads, max, headers, req, v11, st, ps, rest):
+    Project(Nat.is_lt(max, String.length(View.body_rev(Body.buffers(ps)))), reads, max, headers, req, v11, st, ps, rest):
   (canon, len) = fs
   +s = View.body_rev(Body.buffers(ps))
-  checked(Cap.big(max, Count.hard(), String.length(s)), reads, max, headers, req, v11, st, ps,
+  checked(Nat.is_lt(max, String.length(s)), reads, max, headers, req, v11, st, ps,
     rest, limit, fits, valid, canon, len, budget, {==}, sized(st, s, Bytes.to_string(rest)), ih)
+
+def or_false(b: Bool) -> {Bool.or(b, False{}) == b : Bool}:
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def cap_bit(+max: Nat, +n: Nat, roundtrip: {U32.to_nat(U32.from_nat(n)) == n : Nat}) ->
+    {Bool.or(Nat.is_lt(max, n), Bool.not(Nat.is_le(n, U32.to_nat(U32.from_nat(n))))) == Nat.is_lt(max, n) : Bool}:
+  %Equal.sym(Nat, U32.to_nat(U32.from_nat(n)), n, roundtrip) :
+    {Bool.or(Nat.is_lt(max, n), Bool.not(Nat.is_le(n, _))) == Nat.is_lt(max, n) : Bool}
+  %Equal.sym(Bool, Nat.is_le(n, n), True{}, MNat.le_refl(n)) :
+    {Bool.or(Nat.is_lt(max, n), Bool.not(_)) == Nat.is_lt(max, n) : Bool}
+  or_false(Nat.is_lt(max, n))
+
+def project_total(+reads: Serve.Pieces(), +max: Nat, +headers: U32, req: Http.Req, +v11: Bool, +st: Http.Dc, +ps: Body.Pieces(),
+    rest: Bytes.Bytes, +limit: Nat, +fits: MNat.le(limit, Lemmas.pow2(32n)), valid: Step.valid(st), fs: Parts.Facts(ps), +budget: Room(reads, ps, limit),
+    ih: Induction(reads, max, headers, v11, limit)) ->
+    {Http.sv.frame.go(reads, max, headers, Http.sv.chunk.total(max, String.length(View.body_rev(Body.buffers(ps))), req, v11, st, Body.buffers(ps), rest)) ==
+      Server.result(max, Chunk.resume(val(st, ps, rest), wire(reads))) : Serve.Answer()}:
+  +n = String.length(View.body_rev(Body.buffers(ps)))
+  +small = Size.used_bound(String.length(Close.flatten(reads)), n, limit, budget)
+  +roundtrip = Lemmas.u32_to_from_nat(n, MNat.lt_of_lt_of_le(n, limit, Lemmas.pow2(32n),
+    MNat.lt_of_le_of_lt(n, Nat.add(n, 3n), limit, MNat.le_add_right(n, 3n), small), fits))
+  %Equal.sym(Bool, Bool.or(Nat.is_lt(max, n), Bool.not(Nat.is_le(n, U32.to_nat(U32.from_nat(n))))), Nat.is_lt(max, n), cap_bit(max, n, roundtrip)) :
+    Project(_, reads, max, headers, req, v11, st, ps, rest)
+  project(reads, max, headers, req, v11, st, ps, rest, limit, fits, valid, fs, budget, ih)

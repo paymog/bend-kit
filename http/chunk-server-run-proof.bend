@@ -4,7 +4,6 @@ import ./body-concat-proof.bend as Body
 import ./chunk-proof.bend as Chunk
 import ./chunk-acc-proof.bend as Acc
 import ./chunk-body-proof.bend as PartsBody
-import ./chunk-cap-proof.bend as Cap
 import ./chunk-compose-proof.bend as Compose
 import ./chunk-parts-proof.bend as Parts
 import ./chunk-read-proof.bend as Read
@@ -29,7 +28,7 @@ def accumulated(ck: Http.Ck, +ys: Body.Pieces()) -> Http.Dco:
 
 def Later(+reads: Serve.Pieces(), +max: Nat, +headers: U32, -req: Http.Req, +v11: Bool, +n: U32, +ys: Body.Pieces(), -ck: Http.Ck) -> Type:
   {Http.sv.frame.go(reads, max, headers, Http.sv.chunk.decoded(max, req, v11, n, Body.buffers(ys), ck)) ==
-    Server.result(max, Count.hard(), Chunk.resume(accumulated(ck, ys), Next.wire(reads))) : Serve.Answer()}
+    Server.result(max, Chunk.resume(accumulated(ck, ys), Next.wire(reads))) : Serve.Answer()}
 
 def follows(+reads: Serve.Pieces(), +max: Nat, +headers: U32, req: Http.Req, +v11: Bool, +n: U32, +st: Http.Dc, +xs: Body.Pieces(), +ys: Body.Pieces(),
     rest: Bytes.Bytes, +limit: Nat, fits: MNat.le(limit, Lemmas.pow2(32n)), base: {U32.to_nat(n) == PartsBody.total(ys) : Nat},
@@ -38,13 +37,13 @@ def follows(+reads: Serve.Pieces(), +max: Nat, +headers: U32, req: Http.Req, +v1
     Later(reads, max, headers, req, v11, n, ys, Http.Ck{st, Body.buffers(xs), rest}):
   +ps = PartsBody.join(xs, ys)
   %Equal.sym(Http.Turn, Http.sv.chunk.decoded(max, req, v11, n, Body.buffers(ys), Http.Ck{st, Body.buffers(xs), rest}),
-      Http.sv.chunk.total(max, Count.hard(), String.length(View.body_rev(Body.buffers(ps))), req, v11, st, Body.buffers(ps), rest),
+      Http.sv.chunk.total(max, String.length(View.body_rev(Body.buffers(ps))), req, v11, st, Body.buffers(ps), rest),
       Count.ready(max, req, v11, n, st, rest, xs, ys, base, len)) :
-    {Http.sv.frame.go(reads, max, headers, _) == Server.result(max, Count.hard(), Chunk.resume(accumulated(Http.Ck{st, Body.buffers(xs), rest}, ys), Next.wire(reads))) : Serve.Answer()}
+    {Http.sv.frame.go(reads, max, headers, _) == Server.result(max, Chunk.resume(accumulated(Http.Ck{st, Body.buffers(xs), rest}, ys), Next.wire(reads))) : Serve.Answer()}
   %Acc.join_view(st, xs, ys, rest) :
-    {Http.sv.frame.go(reads, max, headers, Http.sv.chunk.total(max, Count.hard(), String.length(View.body_rev(Body.buffers(ps))), req, v11, st, Body.buffers(ps), rest)) ==
-      Server.result(max, Count.hard(), Chunk.resume(_, Next.wire(reads))) : Serve.Answer()}
-  Next.project(reads, max, headers, req, v11, st, ps, rest, limit, fits, valid, (canon, len), budget, ih)
+    {Http.sv.frame.go(reads, max, headers, Http.sv.chunk.total(max, String.length(View.body_rev(Body.buffers(ps))), req, v11, st, Body.buffers(ps), rest)) ==
+      Server.result(max, Chunk.resume(_, Next.wire(reads))) : Serve.Answer()}
+  Next.project_total(reads, max, headers, req, v11, st, ps, rest, limit, fits, valid, (canon, len), budget, ih)
 
 def facts(+reads: Serve.Pieces(), +max: Nat, +headers: U32, req: Http.Req, +v11: Bool, +n: U32, +st: Http.Dc,
     +xs: Body.Pieces(), +ys: Body.Pieces(), rest: Bytes.Bytes, +limit: Nat, fits: MNat.le(limit, Lemmas.pow2(32n)),
@@ -111,10 +110,10 @@ def cons_after(+read: String, +reads: Serve.Pieces(), +max: Nat, +headers: U32, 
   %Equal.sym(Http.Dco, Http.dc.feed(Next.wire(Con{read, reads}), st, View.body_rev(Body.buffers(ys))),
       Chunk.resume(Read.model(read, st, Body.buffers(ys)), Next.wire(reads)), split(read, reads, st, ys)) :
     {Http.sv.frame.go(reads, max, headers, Http.sv.chunk.decoded(max, req, v11, n, Body.buffers(ys), Read.next(read, st, Nil{}))) ==
-      Server.result(max, Count.hard(), _) : Serve.Answer()}
+      Server.result(max, _) : Serve.Answer()}
   %e :
     {Http.sv.frame.go(reads, max, headers, Http.sv.chunk.decoded(max, req, v11, n, Body.buffers(ys), Read.next(read, st, Nil{}))) ==
-      Server.result(max, Count.hard(), Chunk.resume(_, Next.wire(reads))) : Serve.Answer()}
+      Server.result(max, Chunk.resume(_, Next.wire(reads))) : Serve.Answer()}
   step
 
 def cons(+read: String, +reads: Serve.Pieces(), +max: Nat, +headers: U32, req: Http.Req, +v11: Bool, +n: U32, +st: Http.Dc,
@@ -134,10 +133,10 @@ def cons(+read: String, +reads: Serve.Pieces(), +max: Nat, +headers: U32, req: H
        Size.budget_next(read, Close.flatten(reads), String.length(acc), Read.model(read, st, Body.buffers(ys)), limit, budget, Size.feed(Packed.mask(read), st, acc))), ih))
 
 def pending(+st: Http.Dc, +max: Nat, -acc: String, active: {Http.dc.live(st) == True{} : Bool}) ->
-    {None{} == Server.result(max, Count.hard(), Http.dc.feed("", st, acc)) : Serve.Answer()}:
+    {None{} == Server.result(max, Http.dc.feed("", st, acc)) : Serve.Answer()}:
   match st:
     case Http.DcDone{}:
-      Empty.absurd({None{} == Server.result(max, Count.hard(), Http.dc.feed("", st, acc)) : Serve.Answer()}, MBool.false_ne_true()(active))
+      Empty.absurd({None{} == Server.result(max, Http.dc.feed("", st, acc)) : Serve.Answer()}, MBool.false_ne_true()(active))
     case Http.DcBad{}:
       {==}
     case Http.DcSize{a, b}:
@@ -164,3 +163,8 @@ def run(+reads: Serve.Pieces(), +max: Nat, +headers: U32, +v11: Bool, +limit: Na
     case Con{+read, +tail}:
       cons(read, tail, max, headers, req, v11, n, st, ys, limit, fits, valid, old, base, budget,
         rr => nn => ss => pp => ll => vv => ff => bb => hh => run(tail, max, headers, v11, limit, fits, rr, nn, ss, pp, ll, vv, ff, bb, hh))
+
+def start(+reads: Serve.Pieces(), +max: Nat, +headers: U32, req: Http.Req, +v11: Bool, +limit: Nat,
+    fits: MNat.le(limit, Lemmas.pow2(32n)), bound: Next.Room(reads, Nil{}, limit)) ->
+    Next.Claim(reads, max, headers, req, v11, 0, Http.dc.start(), Nil{}):
+  run(reads, max, headers, v11, limit, fits, req, 0, Http.dc.start(), Nil{}, {==}, Unit{}, (Unit{}, {==}), {==}, bound)

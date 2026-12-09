@@ -3,7 +3,6 @@ import ./pure.bend as Http
 import ./body-concat-proof.bend as Body
 import ./chunk-body-proof.bend as PartsBody
 import ./chunk-response-proof.bend as Frame
-import ./chunk-cap-proof.bend as Cap
 import ./chunk-parts-proof.bend as Parts
 import ./chunk-size-proof.bend as Size
 import ./chunk-view-proof.bend as View
@@ -16,8 +15,8 @@ import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 
-def oversize(+max: Nat, +cap: Nat, +out: Http.Dco) -> Bool:
-  Cap.big(max, cap, Size.size(out))
+def oversize(+max: Nat, +out: Http.Dco) -> Bool:
+  Nat.is_lt(max, Size.size(out))
 
 def picked(reject: Bool, acc: String, rest: String) -> Serve.Answer():
   match reject:
@@ -26,20 +25,20 @@ def picked(reject: Bool, acc: String, rest: String) -> Serve.Answer():
     case False{}:
       Some{(String.reverse(acc), rest)}
 
-def result(+max: Nat, +cap: Nat, o: Http.Dco) -> Serve.Answer():
+def result(+max: Nat, o: Http.Dco) -> Serve.Answer():
   Http.Dco{st, +acc, rest} = o
   match st:
     case Http.DcDone{}:
-      picked(Cap.big(max, cap, String.length(acc)), acc, rest)
+      picked(Nat.is_lt(max, String.length(acc)), acc, rest)
     case live_or_bad:
       None{}
 
-def reject(+max: Nat, +cap: Nat, +o: Http.Dco, huge: {oversize(max, cap, o) == True{} : Bool}) ->
-    {result(max, cap, o) == None{} : Serve.Answer()}:
+def reject(+max: Nat, +o: Http.Dco, huge: {oversize(max, o) == True{} : Bool}) ->
+    {result(max, o) == None{} : Serve.Answer()}:
   Http.Dco{st, acc, rest} = o
   match st:
     case Http.DcDone{}:
-      %Equal.sym(Bool, Cap.big(max, cap, String.length(acc)), True{}, huge) : {picked(_, acc, rest) == None{} : Serve.Answer()}
+      %Equal.sym(Bool, Nat.is_lt(max, String.length(acc)), True{}, huge) : {picked(_, acc, rest) == None{} : Serve.Answer()}
       {==}
     case Http.DcBad{}:
       {==}
