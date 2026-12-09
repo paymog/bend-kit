@@ -1,7 +1,9 @@
 import Base
 import ./head-resume-proof.bend as Head
+import ./head-append-proof.bend as Append
 import ../bytes/bytes.bend as Local
 import ../bytes/append-proof.bend as Packed
+import ../bytes/canonical-model.bend as Model
 import ../bytes/hub-proof.bend as Hub
 import ../bytes/reverse-proof.bend as Reverse
 import ../lemmas/array.bend as Tree
@@ -72,3 +74,73 @@ def from_octets(+s: String, +limit: Nat, +size: TextBound(s, limit), +fits: MNat
     {_ == Packed.mask(s) : String}
   %Packed.from_bridge(s) : {Local.to_string(_) == Packed.mask(s) : String}
   Packed.canonical_roundtrip(s, limit, size, fits)
+
+def pack(+s: String) -> Bytes.Bytes:
+  Head.Buf(Local.count(s, 0), Packed.from_string(s))
+
+def from_pack(+s: String) -> {Bytes.from_string(s) == pack(s) : Bytes.Bytes}:
+  %Packed.from_bridge(s) : {Bytes.from_string(s) == relink(_) : Bytes.Bytes}
+  from_local(s)
+
+def split_bound(+a: String, +b: String, +limit: Nat, size: TextBound(a ++ b, limit)) ->
+    MNat.lt(Nat.add(Nat.add(String.length(a), String.length(b)), 3n), limit):
+  %Packed.length_append(a, b) :
+    MNat.lt(Nat.add(_, 3n), limit)
+  size
+
+def right_bound(+a: U32, +b: U32, +limit: Nat, size: Append.SumBound(a, b, limit)) -> Head.Bounded(b, limit):
+  +x = U32.to_nat(a)
+  +y = U32.to_nat(b)
+  MNat.lt_of_le_of_lt(Nat.add(y, 3n), Nat.add(Nat.add(x, y), 3n), limit,
+    MNat.add_le_add_right(y, Nat.add(x, y), 3n, MNat.le_add_left(y, x)), size)
+
+def append_text(+a: String, +b: String, +limit: Nat, +sa: TextBound(a, limit), +sb: TextBound(b, limit),
+    +total: TextBound(a ++ b, limit), +fits: MNat.le(limit, Lemmas.pow2(32n)), -out: String,
+    text: {out == Bytes.to_string(pack(a)) ++ Bytes.to_string(pack(b)) : String}) ->
+    {out == Bytes.to_string(pack(a ++ b)) : String}:
+  %Equal.sym(String, Bytes.to_string(pack(a ++ b)), Packed.mask(a ++ b), from_octets(a ++ b, limit, total, fits)) :
+    {out == _ : String}
+  %Equal.sym(String, Packed.mask(a ++ b), Packed.mask(a) ++ Packed.mask(b), Model.mask_append(a, b)) : {out == _ : String}
+  %from_octets(a, limit, sa, fits) : {out == _ ++ Packed.mask(b) : String}
+  %from_octets(b, limit, sb, fits) : {out == Bytes.to_string(pack(a)) ++ _ : String}
+  text
+
+def append_of(+a: String, +b: String, +limit: Nat, +sa: TextBound(a, limit), +sb: TextBound(b, limit),
+    +total: TextBound(a ++ b, limit), +fits: MNat.le(limit, Lemmas.pow2(32n)),
+    +size: Append.SumBound(Local.count(a, 0), Local.count(b, 0), limit),
+    facts: Append.ResumeFacts(Local.count(a, 0), Packed.from_string(a), Local.count(b, 0), Packed.from_string(b))) ->
+    {Bytes.append(pack(a), pack(b)) == pack(a ++ b) : Bytes.Bytes}:
+  (canon, text) = facts
+  +x = Local.count(a, 0)
+  +y = Local.count(b, 0)
+  +z = Local.count(a ++ b, 0)
+  +r = Packed.append(x, Packed.from_string(a), y, Packed.from_string(b))
+  +bridge = Hub.append_bridge(x, Packed.from_string(a), y, Packed.from_string(b))
+  %Equal.sym(Bytes.Bytes, Bytes.append(pack(a), pack(b)), Head.Buf(U32.add(x, y), r), bridge) :
+    {_ == pack(a ++ b) : Bytes.Bytes}
+  canonical_equal(U32.add(x, y), r, z, Packed.from_string(a ++ b), limit,
+    canon, from_canonical(a ++ b, limit, total, fits), Append.sum_bound(x, y, limit, size, fits), from_bounded(a ++ b, limit, total, fits), fits,
+    append_text(a, b, limit, sa, sb, total, fits, Bytes.to_string(Head.Buf(U32.add(x, y), r)), text))
+
+def append(+a: String, +b: String, +limit: Nat, +total: TextBound(a ++ b, limit), +fits: MNat.le(limit, Lemmas.pow2(32n))) ->
+    {Bytes.append(Bytes.from_string(a), Bytes.from_string(b)) == Bytes.from_string(a ++ b) : Bytes.Bytes}:
+  +na = String.length(a)
+  +nb = String.length(b)
+  +sum = Nat.add(na, nb)
+  +bound = split_bound(a, b, limit, total)
+  +sa : TextBound(a, limit) = MNat.lt_of_le_of_lt(Nat.add(na, 3n), Nat.add(sum, 3n), limit,
+    MNat.add_le_add_right(na, sum, 3n, MNat.le_add_right(na, nb)), bound)
+  +sb : TextBound(b, limit) = MNat.lt_of_le_of_lt(Nat.add(nb, 3n), Nat.add(sum, 3n), limit,
+    MNat.add_le_add_right(nb, sum, 3n, MNat.le_add_left(nb, na)), bound)
+  +x = Local.count(a, 0)
+  +y = Local.count(b, 0)
+  +size : Append.SumBound(x, y, limit) = (
+    %Equal.sym(Nat, U32.to_nat(x), na, length_word(a, limit, sa, fits)) : MNat.lt(Nat.add(Nat.add(_, U32.to_nat(y)), 3n), limit)
+    %Equal.sym(Nat, U32.to_nat(y), nb, length_word(b, limit, sb, fits)) : MNat.lt(Nat.add(Nat.add(na, _), 3n), limit)
+    bound)
+  %Equal.sym(Bytes.Bytes, Bytes.from_string(a), pack(a), from_pack(a)) : {Bytes.append(_, Bytes.from_string(b)) == Bytes.from_string(a ++ b) : Bytes.Bytes}
+  %Equal.sym(Bytes.Bytes, Bytes.from_string(b), pack(b), from_pack(b)) : {Bytes.append(pack(a), _) == Bytes.from_string(a ++ b) : Bytes.Bytes}
+  %Equal.sym(Bytes.Bytes, Bytes.from_string(a ++ b), pack(a ++ b), from_pack(a ++ b)) : {Bytes.append(pack(a), pack(b)) == _ : Bytes.Bytes}
+  append_of(a, b, limit, sa, sb, total, fits, size,
+    Append.facts(x, Packed.from_string(a), y, Packed.from_string(b), limit,
+      from_canonical(a, limit, sa, fits), from_canonical(b, limit, sb, fits), size, fits))
