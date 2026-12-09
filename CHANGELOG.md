@@ -7,6 +7,7 @@ The kit is in alpha. A breaking change bumps the second number (`0.3.0.0` to `0.
 When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for that package.
 
 ## Unreleased
+- `runner` 0.22.0.16: adopt Journal 0.4.0.3 without changing the journal format (#1524).
 - `runner` 0.22.0.15: prove that the fixed-width journal operations round-trip when their numeric fields fit the format. Journal bytes and codec signatures are unchanged (#1448).
 - `journal` 0.4.0.3: prove that shipped replay matches the list model and recovers exactly the committed records at every byte cut of a written log. Runtime code and wire format are unchanged (#1457).
 - `zlib` 0.7.0.10: prove that gzip and zlib round-trip canonical buffers under 64 MiB and reject incorrect checksums or gzip size fields. Prove rejection of reserved first block types and truncated gzip trailers on members with no header flags. Gzip skips copying the first member's output into an empty buffer (#1431).
