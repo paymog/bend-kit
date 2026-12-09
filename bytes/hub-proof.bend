@@ -420,3 +420,96 @@ def append.string(+a: String, +b: String, +limit: Nat,
   Equal.trans(String, Bytes.to_string(Bytes.append(Bytes.from_string(a), Bytes.from_string(b))),
     L.to_string(L.append(L.from_string(a), L.from_string(b))), Packed.mask(a) ++ Packed.mask(b),
     append.string_bridge(a, b), Packed.canonical_append(a, b, limit, hn, hu))
+
+def find_match(+needle: String, +t: Tree.Tree<U32>, +i: U32) -> Bool:
+  match needle:
+    case SNil{}:
+      True{}
+    case SCon{Chr{c}, tail}:
+      Bool.and(U32.is_eq(Packed.peek(t, i), c), find_match(tail, t, U32.add(i, 1)))
+
+def find_match_go(+needle: String, ok: Bool, +t: Tree.Tree<U32>, +i: U32) ->
+    {Bytes.at.go(needle, ok, (Tree.reify(U32, t), Packed.peek(t, i)), i) ==
+      (Tree.reify(U32, t), Bool.and(ok, find_match(needle, t, i))) : Array<U32> & Bool}:
+  match needle ok:
+    case SNil{} False{}:
+      {==}
+    case SNil{} True{}:
+      {==}
+    case SCon{Chr{c}, tail} False{}:
+      {==}
+    case SCon{Chr{c}, tail} True{}:
+      +j = U32.add(i, 1)
+      +same = U32.is_eq(Packed.peek(t, i), c)
+      %Equal.sym(Array<U32> & U32, Bytes.peek(Tree.reify(U32, t), j), (Tree.reify(U32, t), Packed.peek(t, j)), peek(t, j)) :
+        {Bytes.at.go(tail, same, _, j) == (Tree.reify(U32, t), Bool.and(same, find_match(tail, t, j))) : Array<U32> & Bool}
+      find_match_go(tail, same, t, j)
+
+def find_match_bridge(+needle: String, +t: Tree.Tree<U32>, +i: U32) ->
+    {Bytes.at(Tree.reify(U32, t), needle, i) == (Tree.reify(U32, t), find_match(needle, t, i)) : Array<U32> & Bool}:
+  %Equal.sym(Array<U32> & U32, Bytes.peek(Tree.reify(U32, t), i), (Tree.reify(U32, t), Packed.peek(t, i)), peek(t, i)) :
+    {Bytes.at.go(needle, True{}, _, i) == (Tree.reify(U32, t), find_match(needle, t, i)) : Array<U32> & Bool}
+  find_match_go(needle, True{}, t, i)
+
+def find_index(f: Nat, hit: Bool, +t: Tree.Tree<U32>, +needle: String, +i: U32, +up: Bool) -> Maybe<&2, U32>:
+  match f hit:
+    case _ True{}:
+      Some{i}
+    case 0n False{}:
+      None{}
+    case 1n+p False{}:
+      +next = Bytes.step(up, i)
+      find_index(p, find_match(needle, t, next), t, needle, next, up)
+
+def find_index_go(f: Nat, hit: Bool, +t: Tree.Tree<U32>, +needle: String, +i: U32, +up: Bool) ->
+    {Bytes.find.go(f, (Tree.reify(U32, t), hit), needle, i, up) ==
+      (Tree.reify(U32, t), find_index(f, hit, t, needle, i, up)) : Array<U32> & Maybe<&2, U32>}:
+  match f hit:
+    case 0n False{}:
+      {==}
+    case 0n True{}:
+      {==}
+    case 1n+p True{}:
+      {==}
+    case 1n+p False{}:
+      +next = Bytes.step(up, i)
+      %Equal.sym(Array<U32> & Bool, Bytes.at(Tree.reify(U32, t), needle, next),
+          (Tree.reify(U32, t), find_match(needle, t, next)), find_match_bridge(needle, t, next)) :
+        {Bytes.find.go(p, _, needle, next, up) ==
+          (Tree.reify(U32, t), find_index(p, find_match(needle, t, next), t, needle, next, up)) : Array<U32> & Maybe<&2, U32>}
+      find_index_go(p, find_match(needle, t, next), t, needle, next, up)
+
+def find_tree_at(none: Bool, +len: U32, +t: Tree.Tree<U32>, +needle: String, +i: U32, +f: U32, +up: Bool) -> Maybe<&2, U32>:
+  match none:
+    case True{}:
+      None{}
+    case False{}:
+      find_index(U32.to_nat(f), find_match(needle, t, i), t, needle, i, up)
+
+def find_tree_at_bridge(none: Bool, +len: U32, +t: Tree.Tree<U32>, +needle: String, +i: U32, +f: U32, +up: Bool) ->
+    {Bytes.find.at(none, len, Tree.reify(U32, t), needle, i, f, up) ==
+      (Bytes.Bytes{len, Tree.reify(U32, t)}, find_tree_at(none, len, t, needle, i, f, up)) : Bytes.Bytes & Maybe<&2, U32>}:
+  match none:
+    case True{}:
+      {==}
+    case False{}:
+      %Equal.sym(Array<U32> & Bool, Bytes.at(Tree.reify(U32, t), needle, i),
+          (Tree.reify(U32, t), find_match(needle, t, i)), find_match_bridge(needle, t, i)) :
+        {Bytes.find.fin(len, Bytes.find.go(U32.to_nat(f), _, needle, i, up)) ==
+          (Bytes.Bytes{len, Tree.reify(U32, t)}, find_tree_at(False{}, len, t, needle, i, f, up)) : Bytes.Bytes & Maybe<&2, U32>}
+      Equal.cong(Array<U32> & Maybe<&2, U32>, Bytes.Bytes & Maybe<&2, U32>, x => Bytes.find.fin(len, x),
+        Bytes.find.go(U32.to_nat(f), (Tree.reify(U32, t), find_match(needle, t, i)), needle, i, up),
+        (Tree.reify(U32, t), find_tree_at(False{}, len, t, needle, i, f, up)),
+        find_index_go(U32.to_nat(f), find_match(needle, t, i), t, needle, i, up))
+
+def find_from_tree(+len: U32, +t: Tree.Tree<U32>, +needle: String, +start: U32) -> Maybe<&2, U32>:
+  +m = Bytes.count(needle, 0)
+  +last = U32.sub(len, m)
+  find_tree_at(Bool.or(U32.is_lt(len, m), U32.is_lt(last, start)), len, t, needle, start, U32.sub(last, start), True{})
+
+def find_from_bridge(+len: U32, +t: Tree.Tree<U32>, +needle: String, +start: U32) ->
+    {Bytes.find.from(Bytes.Bytes{len, Tree.reify(U32, t)}, needle, start) ==
+      (Bytes.Bytes{len, Tree.reify(U32, t)}, find_from_tree(len, t, needle, start)) : Bytes.Bytes & Maybe<&2, U32>}:
+  +m = Bytes.count(needle, 0)
+  +last = U32.sub(len, m)
+  find_tree_at_bridge(Bool.or(U32.is_lt(len, m), U32.is_lt(last, start)), len, t, needle, start, U32.sub(last, start), True{})
