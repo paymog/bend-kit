@@ -145,3 +145,55 @@ def response_append(+a: U32, +x: Tree.Tree<U32>, +b: U32, +y: Tree.Tree<U32>, +i
         Http.parse.res.of(Http.split_at_blank(head_text(a, x, U32.add(i, 4))), False{}, True{})) : Http.Hs}
   response_append_of(a, x, b, y, i, head, k, limit, ca, s1, s2, fits, room,
     Cut.cut_width(a, x, i, limit, ca, s1, fits, room, hit), whole, Append.facts(a, x, b, y, limit, ca, cb, sum, fits))
+
+def request_append_of(+a: U32, +x: Tree.Tree<U32>, +b: U32, +y: Tree.Tree<U32>, +i: U32, +max: Nat, +cap: U32, +limit: Nat,
+    +ca: Head.Canon(a, x), +s1: Head.Bounded(a, limit), +s2: Head.Bounded(U32.add(a, b), limit),
+    +fits: MNat.le(limit, Lemmas.pow2(32n)), room: MNat.lt(String.length(Http.head.blank()), limit),
+    +in_old: MNat.le(U32.to_nat(U32.add(i, 4)), U32.to_nat(a)), small: {U32.is_lt(cap, U32.add(i, 4)) == False{} : Bool},
+    hit: {Bytes.find.from(Head.Buf(U32.add(a, b), Packed.append(a, x, b, y)), Http.head.blank(), 0) ==
+      (Head.Buf(U32.add(a, b), Packed.append(a, x, b, y)), Some{i}) : Bytes.Bytes & Maybe<&2, U32>},
+    facts: Append.ResumeFacts(a, x, b, y)) ->
+    {Http.sv.head.at(max, cap, 0, Head.Buf(U32.add(a, b), Packed.append(a, x, b, y))) ==
+      Http.sv.parsed(max, Http.req.v11(head_text(a, x, U32.add(i, 4))),
+        Bytes.from_string(tail_text(a, x, U32.add(i, 4)) ++ Bytes.to_string(Head.Buf(b, y))), Http.parse.got(head_text(a, x, U32.add(i, 4)))) : Http.Turn}:
+  (+canon, +text) = facts
+  +w = U32.add(i, 4)
+  +n = U32.add(a, b)
+  +t = Packed.append(a, x, b, y)
+  +tail = Bytes.to_string(Head.Buf(b, y))
+  +old = head_text(a, x, w)
+  +new = head_text(n, t, w)
+  +r = tail_text(n, t, w)
+  +rr = tail_text(a, x, w) ++ tail
+  %Equal.sym(Http.Turn, Http.sv.head.at(max, cap, 0, Head.Buf(n, t)),
+      Http.sv.parsed(max, Http.req.v11(new), Bytes.from_string(r), Http.parse.got(new)),
+      request_hit(n, t, i, max, cap, limit, canon, s2, fits, room, small, hit)) :
+    {_ == Http.sv.parsed(max, Http.req.v11(old), Bytes.from_string(rr), Http.parse.got(old)) : Http.Turn}
+  %Equal.sym(String, new, old, Cut.head_same(a, x, n, t, tail, w, limit, ca, canon, s1, s2, fits, in_old, text)) :
+    {Http.sv.parsed(max, Http.req.v11(_), Bytes.from_string(r), Http.parse.got(_)) ==
+      Http.sv.parsed(max, Http.req.v11(old), Bytes.from_string(rr), Http.parse.got(old)) : Http.Turn}
+  Equal.cong(String, Http.Turn, s => Http.sv.parsed(max, Http.req.v11(old), Bytes.from_string(s), Http.parse.got(old)),
+    r, rr, tail_join(a, x, b, y, w, limit, ca, s1, fits, in_old, text))
+
+def request_append(+a: U32, +x: Tree.Tree<U32>, +b: U32, +y: Tree.Tree<U32>, +i: U32, +max: Nat, +cap: U32, +limit: Nat,
+    +ca: Head.Canon(a, x), +cb: Head.Canon(b, y), +sum: Append.SumBound(a, b, limit),
+    +fits: MNat.le(limit, Lemmas.pow2(32n)), +room: MNat.lt(String.length(Http.head.blank()), limit),
+    small: {U32.is_lt(cap, U32.add(i, 4)) == False{} : Bool},
+    +hit: {Bytes.find.from(Head.Buf(a, x), Http.head.blank(), 0) == (Head.Buf(a, x), Some{i}) : Bytes.Bytes & Maybe<&2, U32>}) ->
+    {Http.sv.head.at(max, cap, 0, Bytes.append(Head.Buf(a, x), Head.Buf(b, y))) ==
+      Http.sv.parsed(max, Http.req.v11(head_text(a, x, U32.add(i, 4))),
+        Bytes.from_string(tail_text(a, x, U32.add(i, 4)) ++ Bytes.to_string(Head.Buf(b, y))), Http.parse.got(head_text(a, x, U32.add(i, 4)))) : Http.Turn}:
+  +n = U32.add(a, b)
+  +t = Packed.append(a, x, b, y)
+  +bridged = Hub.append_bridge(a, x, b, y)
+  +s1 = Append.left_bound(a, b, limit, sum)
+  +s2 = Append.sum_bound(a, b, limit, sum, fits)
+  +whole : {Bytes.find.from(Head.Buf(n, t), Http.head.blank(), 0) == (Head.Buf(n, t), Some{i}) : Bytes.Bytes & Maybe<&2, U32>} = (
+    %bridged : {Bytes.find.from(_, Http.head.blank(), 0) == (_, Some{i}) : Bytes.Bytes & Maybe<&2, U32>}
+    Hit.after_append(a, x, b, y, i, limit, ca, cb, sum, fits, room, hit))
+  %Equal.sym(Bytes.Bytes, Bytes.append(Head.Buf(a, x), Head.Buf(b, y)), Head.Buf(n, t), bridged) :
+    {Http.sv.head.at(max, cap, 0, _) ==
+      Http.sv.parsed(max, Http.req.v11(head_text(a, x, U32.add(i, 4))),
+        Bytes.from_string(tail_text(a, x, U32.add(i, 4)) ++ Bytes.to_string(Head.Buf(b, y))), Http.parse.got(head_text(a, x, U32.add(i, 4)))) : Http.Turn}
+  request_append_of(a, x, b, y, i, max, cap, limit, ca, s1, s2, fits, room,
+    Cut.cut_width(a, x, i, limit, ca, s1, fits, room, hit), small, whole, Append.facts(a, x, b, y, limit, ca, cb, sum, fits))

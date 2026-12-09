@@ -160,3 +160,25 @@ def tail_remainder(+xs: Pieces, +ys: Pieces, +max: Nat, +cap: U32, +body: String
   Equal.trans(Answer, Http.serve.frame.with(List.append(&2, String, xs, ys), max, cap),
     Http.sv.frame.extend(ys, Some{(body, rest)}), Some{(body, rest ++ Http.sv.frame.unread(ys))},
     stable(xs, ys, max, cap, Http.TurnMore{Http.sv.none(), False{}}, body, rest, e), extend_some(ys, body, rest))
+
+def ignore_continue(+xs: Pieces(), +max: Nat, +cap: U32, -sv: Http.Sv, want: Bool, had: Bool) ->
+    {Http.sv.frame.go(xs, max, cap, Http.TurnMore{sv, want}) == Http.sv.frame.go(xs, max, cap, Http.TurnMore{sv, had}) : Answer()}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{h, t}:
+      {==}
+
+def cont(+xs: Pieces(), +max: Nat, +cap: U32, want: Bool, t: Http.Turn) ->
+    {Http.sv.frame.go(xs, max, cap, Http.sv.cont(want, t)) == Http.sv.frame.go(xs, max, cap, t) : Answer()}:
+  match t:
+    case Http.TurnMore{sv, had}:
+      ignore_continue(xs, max, cap, sv, want, had)
+    case Http.TurnReq{req, rest, v11}:
+      {==}
+    case Http.TurnClose{}:
+      {==}
+    case Http.TurnFail{status}:
+      {==}
+    case Http.TurnInputFailed{op, code, message}:
+      {==}
