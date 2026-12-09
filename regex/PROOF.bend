@@ -10,6 +10,8 @@ import ./dfa-init-proof.bend as DfaInit
 import ./dfa-learn-proof.bend as DfaLearn
 import ./dfa-table-proof.bend as DfaTable
 import ./dfa-read-proof.bend as DfaRead
+import ./dfa-read-refine-proof.bend as DfaReadRefine
+import ./dfa-learn-round-proof.bend as DfaLearnRound
 import ./utf8-input-proof.bend as Utf8
 import ./literal-skip-proof.bend as Literal
 import ./utf8-run-proof.bend as Utf8Run
