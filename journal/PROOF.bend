@@ -7,6 +7,15 @@ import ./LAWS.bend as Laws
 import ./pure.bend as J
 import ./wire-replay-proof.bend as WireReplay
 import ../lemmas/array.bend as Tree
+import ./wire-prefix-bytes-proof.bend as PrefixBytes
+import ./wire-written-proof.bend as Written
+import ./wire-model.bend as WireModel
+import ./wire-proof.bend as Wire
+import ./wire-packed-proof.bend as PackedWire
+import ./wire-step-proof.bend as WireStep
+import ../bytes/bytes.bend as Local
+import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 
 def Laws.replay_bytes(A, step, max, len, buf, valid, limit, bound, fits, acc):
   WireReplay.snapshot(~A, ~step, max, len, buf, acc, valid, limit, bound, fits, Tree.snapshot(U32, buf))
@@ -133,8 +142,9 @@ def frame_drop(+max: U32, +p: List<&2, U32>, +t: List<&2, U32>, small: MNat.le(l
     List.drop(&2, U32, cat(J.list.head(U32.from_nat(len(p)), J.list.crc(p)), cat(p, t)), Nat.add(12n, len(p))),
     t, drop_rest(J.list.head(U32.from_nat(len(p)), J.list.crc(p)), p, t, {==}))
 
-def frame_next(+max: U32, +p: List<&2, U32>, +t: List<&2, U32>, +small: MNat.le(len(p), U32.to_nat(max))) ->
+def frame_next(+max: U32, +p: List<&2, U32>, +t: List<&2, U32>, small: MNat.le(len(p), U32.to_nat(max))) ->
   {J.list.next(max, cat(J.list.frame(p), t)) == J.Got{p, t} : Step}:
+  +small = small
   %MList.append_assoc_sym(&2, U32, J.list.head(U32.from_nat(len(p)), J.list.crc(p)), p, t) : {J.list.next(max, _) == J.Got{p, t} : Step}
   Equal.trans(Step,
     J.list.next(max, cat(J.list.head(U32.from_nat(len(p)), J.list.crc(p)), cat(p, t))),
@@ -146,29 +156,12 @@ def frame_next(+max: U32, +p: List<&2, U32>, +t: List<&2, U32>, +small: MNat.le(
 def go(n: Nat, +max: U32, st: Step) -> R:
   J.recover.go(~&2, ~List<&2, U32>, ~List<&2, U32>, ~J.list.fits, ~J.list.u32, ~J.list.cut, ~J.list.skip, ~J.list.sum, n, max, st)
 
-def end_go(n: Nat, max: U32, xs: List<&2, U32>) -> {go(n, max, J.End{xs}) == J.Recovery{Nil{}, J.Clean{}, xs} : R}:
-  match n:
-    case 0n:
-      {==}
-    case 1n+m:
-      {==}
-
-def short_go(n: Nat, max: U32, xs: List<&2, U32>) -> {go(n, max, J.Short{xs}) == J.Recovery{Nil{}, J.Torn{}, xs} : R}:
-  match n:
-    case 0n:
-      {==}
-    case 1n+m:
-      {==}
-
 def bad_go(n: Nat, max: U32, why: String, xs: List<&2, U32>) -> {go(n, max, J.Bad{why, xs}) == J.Recovery{Nil{}, J.Corrupt{why}, xs} : R}:
   match n:
     case 0n:
       {==}
     case 1n+m:
       {==}
-
-def clean_nil(n: Nat, +max: U32) -> {J.list.recover(n, max, Nil{}) == J.Recovery{Nil{}, J.Clean{}, Nil{}} : R}:
-  end_go(n, max, Nil{})
 
 def peel(+n: Nat, +max: U32, +p: List<&2, U32>, +t: List<&2, U32>, small: MNat.le(len(p), U32.to_nat(max))) ->
   {J.list.recover(1n+n, max, cat(J.list.frame(p), t)) == J.recover.con(~&2, ~List<&2, U32>, ~List<&2, U32>, p, J.list.recover(n, max, t)) : R}:
@@ -192,9 +185,11 @@ def prefix(rs: List<&2, List<&2, U32>>, n: Nat, +max: U32, +t: List<&2, U32>, +t
           %Equal.sym(R, J.list.recover(m, max, cat(J.list.log(r), t)), J.Recovery{r, tail, t}, prefix(r, m, max, t, tail, fitr, enough, stop)) : {J.recover.con(~&2, ~List<&2, U32>, ~List<&2, U32>, p, _) == J.Recovery{Con{p, r}, tail, t} : R}
           {==}
 
-def Laws.roundtrip(n, max, rs, fits, enough):
-  %MList.append_nil(&2, U32, J.list.log(rs)) : {J.list.recover(n, max, _) == J.Recovery{rs, J.Clean{}, Nil{}} : R}
-  prefix(rs, n, max, Nil{}, J.Clean{}, fits, enough, m => clean_nil(m, max))
+def Laws.roundtrip(A, step, max, len, buf, rs, limit, canonical, bound, fits, valid, sizes, size, same, acc):
+  PrefixBytes.roundtrip(~A, ~step, ~frame_next, max, len, buf, rs, acc, limit, canonical, bound, fits, valid, sizes, size, same, Tree.snapshot(U32, buf), Written.snapshot(rs))
+
+def Laws.torn(A, step, max, len, buf, rs, limit, canonical, bound, fits, valid, sizes, cut, part, acc):
+  PrefixBytes.prefix(~A, ~step, ~frame_next, max, len, buf, rs, acc, limit, canonical, bound, fits, valid, sizes, (cut, part), Tree.snapshot(U32, buf), Written.snapshot(rs))
 
 def bad_len_next(+max: U32, +x: U32, +y: U32, +more: List<&2, U32>, differ: {U32.is_eq(y, U32.not(x)) == False{} : Bool}) ->
   {J.list.next(max, cat([x, 0, 0, 0, y, 0, 0, 0], more)) == J.Bad{"length check mismatch", cat([x, 0, 0, 0, y, 0, 0, 0], more)} : Step}:
@@ -250,64 +245,6 @@ def Laws.bad_sum(n, max, rs, p, d, more, fits, enough, small, same, differ):
     m => stop_bad(m, max, cat(J.list.head(U32.from_nat(len(p)), J.list.crc(p)), cat(d, more)), "checksum mismatch",
       sum_next(max, U32.from_nat(len(p)), J.list.crc(p), d, more, frame_over(max, p, small),
         Equal.trans(Nat, U32.to_nat(U32.from_nat(len(p))), len(p), len(d), from_eq(len(p), max, small), Equal.sym(Nat, len(d), len(p), same)), differ)))
-
-def lt_not_le(a: Nat, b: Nat, h: MNat.lt(a, b)) -> {Nat.is_le(b, a) == False{} : Bool}:
-  match a b:
-    case 0n 0n:
-      boom2({True{} == False{} : Bool}, h)
-    case 0n 1n+m:
-      {==}
-    case 1n+n 0n:
-      Empty.absurd({Nat.is_le(0n, 1n+n) == False{} : Bool}, MNat.lt_zero(1n+n)(h))
-    case 1n+n 1n+m:
-      lt_not_le(n, m, h)
-
-def torn_bound(+max: U32, +p: List<&2, U32>, +k: Nat, small: MNat.le(len(p), U32.to_nat(max)), cut: MNat.lt(1n+k, len(J.list.frame(p)))) ->
-  {Nat.is_le(Nat.add(12n, U32.to_nat(U32.from_nat(len(p)))), len(List.take(&2, U32, J.list.frame(p), 1n+k))) == False{} : Bool}:
-  %Equal.sym(Nat, U32.to_nat(U32.from_nat(len(p))), len(p), from_eq(len(p), max, small)) : {Nat.is_le(Nat.add(12n, _), len(List.take(&2, U32, J.list.frame(p), 1n+k))) == False{} : Bool}
-  lt_not_le(len(List.take(&2, U32, J.list.frame(p), 1n+k)), Nat.add(12n, len(p)),
-    MNat.lt_of_le_of_lt(len(List.take(&2, U32, J.list.frame(p), 1n+k)), 1n+k, Nat.add(12n, len(p)),
-      MList.length_take_le(&2, U32, J.list.frame(p), 1n+k), cut))
-
-def torn_long(+max: U32, +p: List<&2, U32>, +m: Nat, +small: MNat.le(len(p), U32.to_nat(max)), cut: MNat.lt(8n+m, len(J.list.frame(p)))) ->
-  {J.list.next(max, List.take(&2, U32, J.list.frame(p), 8n+m)) == J.Short{List.take(&2, U32, J.list.frame(p), 8n+m)} : Step}:
-  +xs = List.take(&2, U32, J.list.frame(p), 8n+m)
-  %Equal.sym(Bool, Nat.is_le(0n, len(List.take(&2, U32, cat([J.list.crc(p), 0, 0, 0], p), m))), True{}, MNat.zero_le(len(List.take(&2, U32, cat([J.list.crc(p), 0, 0, 0], p), m)))) : {J.next.start(~List<&2, U32>, ~List<&2, U32>, ~J.list.fits, ~J.list.u32, ~J.list.cut, ~J.list.skip, ~J.list.sum, max, (xs, _)) == J.Short{xs} : Step}
-  %Equal.sym(Bool, U32.is_eq(U32.not(U32.from_nat(len(p))), U32.not(U32.from_nat(len(p)))), True{}, eq_refl(U32.not(U32.from_nat(len(p))))) : {J.next.head(~List<&2, U32>, ~List<&2, U32>, ~J.list.fits, ~J.list.u32, ~J.list.cut, ~J.list.skip, ~J.list.sum, _, max, U32.from_nat(len(p)), xs) == J.Short{xs} : Step}
-  %Equal.sym(Bool, U32.is_gt(U32.from_nat(len(p)), max), False{}, frame_over(max, p, small)) : {J.next.size(~List<&2, U32>, ~List<&2, U32>, ~J.list.fits, ~J.list.u32, ~J.list.cut, ~J.list.skip, ~J.list.sum, _, U32.from_nat(len(p)), xs) == J.Short{xs} : Step}
-  %Equal.sym(Bool, Nat.is_le(Nat.add(12n, U32.to_nat(U32.from_nat(len(p)))), len(xs)), False{}, torn_bound(max, p, 7n+m, small, cut)) : {J.next.body(~List<&2, U32>, ~List<&2, U32>, ~J.list.u32, ~J.list.cut, ~J.list.skip, ~J.list.sum, U32.from_nat(len(p)), (xs, _)) == J.Short{xs} : Step}
-  {==}
-
-def torn_next(k: Nat, +max: U32, +p: List<&2, U32>, small: MNat.le(len(p), U32.to_nat(max)), cut: MNat.lt(1n+k, len(J.list.frame(p)))) ->
-  {J.list.next(max, List.take(&2, U32, J.list.frame(p), 1n+k)) == J.Short{List.take(&2, U32, J.list.frame(p), 1n+k)} : Step}:
-  match k:
-    case 0n:
-      {==}
-    case 1n:
-      {==}
-    case 2n:
-      {==}
-    case 3n:
-      {==}
-    case 4n:
-      {==}
-    case 5n:
-      {==}
-    case 6n:
-      {==}
-    case 7n+m:
-      torn_long(max, p, m, small, cut)
-
-def stop_short(+n: Nat, +max: U32, +xs: List<&2, U32>, e: {J.list.next(max, xs) == J.Short{xs} : Step}) ->
-  {J.list.recover(n, max, xs) == J.Recovery{Nil{}, J.Torn{}, xs} : R}:
-  %Equal.sym(Step, J.list.next(max, xs), J.Short{xs}, e) : {go(n, max, _) == J.Recovery{Nil{}, J.Torn{}, xs} : R}
-  short_go(n, max, xs)
-
-def Laws.torn(n, max, rs, p, k, fits, enough, small, cut):
-  +small = small
-  +cut = cut
-  prefix(rs, n, max, List.take(&2, U32, J.list.frame(p), 1n+k), J.Torn{}, fits, enough,
-    m => stop_short(m, max, List.take(&2, U32, J.list.frame(p), 1n+k), torn_next(k, max, p, small, cut)))
 
 def Shape(xs: List<&2, U32>, st: Step) -> Type:
   match st:
@@ -417,19 +354,14 @@ def slices_go(n: Nat, st: Step, +max: U32, +xs: List<&2, U32>, sh: Shape(xs, st)
 def Laws.slices(n, max, xs):
   slices_go(n, J.list.next(max, xs), max, xs, shape_next(max, xs))
 
-def folded(~A: Type, ~step: A -> List<&2, U32> -> A, r: R, acc: A) -> J.Replay<A, List<&2, U32>>:
-  match r:
-    case J.Recovery{rs, tail, rest}:
-      J.Replay{List.foldl(~&2, ~List<&2, U32>, ~A, ~step, rs, acc), tail, rest}
-
 def fold_con(~A: Type, ~step: A -> List<&2, U32> -> A, +p: List<&2, U32>, r: R, -acc: A) ->
-  {folded(~A, ~step, J.recover.con(~&2, ~List<&2, U32>, ~List<&2, U32>, p, r), acc) == folded(~A, ~step, r, step(acc, p)) : J.Replay<A, List<&2, U32>>}:
+  {Laws.folded(~A, ~step, J.recover.con(~&2, ~List<&2, U32>, ~List<&2, U32>, p, r), acc) == Laws.folded(~A, ~step, r, step(acc, p)) : J.Replay<A, List<&2, U32>>}:
   match r:
     case J.Recovery{rs, tail, rest}:
       {==}
 
-def replay_go(~A: Type, ~step: A -> List<&2, U32> -> A, n: Nat, st: Step, +max: U32, acc: A) ->
-  {J.replay.go(~List<&2, U32>, ~List<&2, U32>, ~A, ~J.list.fits, ~J.list.u32, ~J.list.cut, ~J.list.skip, ~J.list.sum, ~step, n, max, st, acc) == folded(~A, ~step, go(n, max, st), acc) : J.Replay<A, List<&2, U32>>}:
+def replay_go(~A: Type, ~step: A -> List<&2, U32> -> A, n: Nat, st: Step, +max: U32, -acc: A) ->
+  {J.replay.go(~List<&2, U32>, ~List<&2, U32>, ~A, ~J.list.fits, ~J.list.u32, ~J.list.cut, ~J.list.skip, ~J.list.sum, ~step, n, max, st, acc) == Laws.folded(~A, ~step, go(n, max, st), acc) : J.Replay<A, List<&2, U32>>}:
   match n st:
     case 0n J.End{s}:
       {==}
@@ -446,20 +378,23 @@ def replay_go(~A: Type, ~step: A -> List<&2, U32> -> A, n: Nat, st: Step, +max: 
     case 1n+m J.Bad{why, s}:
       {==}
     case 1n+ +m J.Got{+p, +s}:
-      %Equal.sym(J.Replay<A, List<&2, U32>>, folded(~A, ~step, J.recover.con(~&2, ~List<&2, U32>, ~List<&2, U32>, p, J.list.recover(m, max, s)), acc), folded(~A, ~step, J.list.recover(m, max, s), step(acc, p)), fold_con(~A, ~step, p, J.list.recover(m, max, s), acc)) : {J.list.replay(~A, ~step, m, max, s, step(acc, p)) == _ : J.Replay<A, List<&2, U32>>}
+      %Equal.sym(J.Replay<A, List<&2, U32>>, Laws.folded(~A, ~step, J.recover.con(~&2, ~List<&2, U32>, ~List<&2, U32>, p, J.list.recover(m, max, s)), acc), Laws.folded(~A, ~step, J.list.recover(m, max, s), step(acc, p)), fold_con(~A, ~step, p, J.list.recover(m, max, s), acc)) : {J.list.replay(~A, ~step, m, max, s, step(acc, p)) == _ : J.Replay<A, List<&2, U32>>}
       replay_go(~A, ~step, m, J.list.next(max, s), max, step(acc, p))
 
-def folded_eq(~A: Type, ~step: A -> List<&2, U32> -> A, r: R, -acc: A) ->
-  {folded(~A, ~step, r, acc) == J.Replay{List.foldl(~&2, ~List<&2, U32>, ~A, ~step, Laws.records(r), acc), Laws.tail(r), Laws.rest(r)} : J.Replay<A, List<&2, U32>>}:
-  match r:
-    case J.Recovery{rs, tail, rest}:
-      {==}
+def replay_order(~A: Type, ~step: A -> WireStep.Octets() -> A, +max: U32, +len: U32, -buf: Array<U32>, -acc: A,
+    canonical: {Local.canonical(Local.Bytes{len, buf}) == True{} : Bool}, +limit: Nat,
+    bound: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit), fits: MNat.le(limit, L.pow2(32n)), snap: Tree.Snapshot(U32, buf)) ->
+    Laws.replays(~A, ~step, max, len, buf, acc):
+  match snap:
+    case Tuple{+t, Tuple{+e, _}}:
+      +n = J.fuel(len)
+      +xs = WireModel.lift(n, Wire.codes(Bytes.to_string(Bytes.Bytes{len, Tree.reify(U32, t)})))
+      hc : PackedWire.Canon(len, t) = (%Equal.sym(Array<U32>, Tree.reify(U32, t), buf, e) : {Local.canonical(Local.Bytes{len, _}) == True{} : Bool}; canonical)
+      %e : Laws.replays(~A, ~step, max, len, _, acc)
+      %replay_go(~A, ~step, n, J.list.next(max, xs), max, acc) :
+        {WireReplay.bytes_observation(A, J.replay.bytes(~A, ~WireReplay.byte_step(~A, ~step), max, Bytes.Bytes{len, Tree.reify(U32, t)}, acc)) ==
+         WireReplay.list_observation(A, U32.to_nat(len), _) : WireReplay.Observation<A>}
+      WireReplay.replay(~A, ~step, max, len, t, acc, hc, limit, bound, fits)
 
-def Laws.replay(A, step, n, max, xs, acc):
-  +n = n
-  Equal.trans(J.Replay<A, List<&2, U32>>,
-    J.list.replay(~A, ~step, n, max, xs, acc),
-    folded(~A, ~step, J.list.recover(n, max, xs), acc),
-    J.Replay{List.foldl(~&2, ~List<&2, U32>, ~A, ~step, Laws.records(J.list.recover(n, max, xs)), acc), Laws.tail(J.list.recover(n, max, xs)), Laws.rest(J.list.recover(n, max, xs))},
-    replay_go(~A, ~step, n, J.list.next(max, xs), max, acc),
-    folded_eq(~A, ~step, J.list.recover(n, max, xs), acc))
+def Laws.replay(A, step, max, len, buf, canonical, limit, bound, fits, acc):
+  replay_order(~A, ~step, max, len, buf, acc, canonical, limit, bound, fits, Tree.snapshot(U32, buf))
