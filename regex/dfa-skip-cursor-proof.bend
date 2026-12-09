@@ -94,6 +94,25 @@ def result(+pass: R.Pass, +s: String, +q: U32, +prior: U32, +prog: R.Trie<R.Inst
     {Cursor.resume(start, prog, fuel, wb) == Cursor.resume(_, prog, fuel, wb) : Bool}
   eq
 
+def count.exact(+i: U32, +nn: U32, +k: Nat, +len: Nat, +limit: Nat, le: N.le(limit, L.pow2(32n)),
+    fit: N.lt(Nat.add(len, U32.to_nat(i)), limit), bound: N.le(k, len), end: {nn == Packed.advance(k, 0) : U32}) ->
+    {U32.to_nat(nn) == k : Nat}:
+  +p = U32.to_nat(i)
+  +kfit = N.lt_of_le_of_lt(k, Nat.add(len, p), limit, N.le_trans(k, len, Nat.add(len, p), bound, N.le_add_right(len, p)), fit)
+  natural(k, nn, limit, le, kfit, end)
+
+def word.advance(+i: U32, +nn: U32, +k: Nat, +len: Nat, +limit: Nat, le: N.le(limit, L.pow2(32n)),
+    fit: N.lt(Nat.add(len, U32.to_nat(i)), limit), bound: N.le(k, len), +exact: {U32.to_nat(nn) == k : Nat}) ->
+    {U32.to_nat((i + nn : U32)) == Nat.add(U32.to_nat(i), k) : Nat}:
+  +p = U32.to_nat(i)
+  +sum = Nat.add(p, U32.to_nat(nn))
+  sfit : N.lt(sum, limit) = (
+    %Equal.sym(Nat, U32.to_nat(nn), k, exact) : N.lt(Nat.add(p, _), limit)
+    %N.add_comm(k, p) : N.lt(_, limit)
+    N.lt_of_le_of_lt(Nat.add(k, p), Nat.add(len, p), limit, N.add_le_add_right(k, len, p, bound), fit))
+  %exact : {U32.to_nat((i + nn : U32)) == Nat.add(p, _) : Nat}
+  L.u32_add_nat(i, nn, N.lt_of_lt_of_le(sum, limit, L.pow2(32n), sfit, le))
+
 def relocate(+pass: R.Pass, +s: String, +q: U32, +prior: U32, +prog: R.Trie<R.Inst>, +fuel: Nat, +wb: Bool,
     +i: U32, +whole: Cursor.Cursor, +limit: Nat, +le: N.le(limit, L.pow2(32n)),
     +fit: N.lt(Nat.add(String.length(s), U32.to_nat(i)), limit),
@@ -103,19 +122,42 @@ def relocate(+pass: R.Pass, +s: String, +q: U32, +prior: U32, +prog: R.Trie<R.In
   (+k, (+bound, (end, (prev, _)))) = scan
   +nn = R.Pass.n(pass)
   +p = U32.to_nat(i)
-  +l = String.length(s)
-  +kfit = N.lt_of_le_of_lt(k, Nat.add(l, p), limit, N.le_trans(k, l, Nat.add(l, p), bound, N.le_add_right(l, p)), fit)
-  +exact = natural(k, nn, limit, le, kfit, end)
-  +sum = Nat.add(p, U32.to_nat(nn))
-  +sfit : N.lt(sum, limit) = (
-    %Equal.sym(Nat, U32.to_nat(nn), k, exact) : N.lt(Nat.add(p, _), limit)
-    %N.add_comm(k, p) : N.lt(_, limit)
-    N.lt_of_le_of_lt(Nat.add(k, p), Nat.add(l, p), limit, N.add_le_add_right(k, l, p, bound), fit))
-  +word = L.u32_add_nat(i, nn, N.lt_of_lt_of_le(sum, limit, L.pow2(32n), sfit, le))
-  %Equal.sym(Nat, U32.to_nat((i + nn : U32)), sum, word) : {Cursor.at(_, whole, wb) == Dest(pass, s, prior, wb) : Cursor.Cursor}
-  %Equal.sym(Nat, U32.to_nat(nn), k, exact) : {Cursor.at(Nat.add(p, _), whole, wb) == Dest(pass, s, prior, wb) : Cursor.Cursor}
+  +exact = count.exact(i, nn, k, String.length(s), limit, le, fit, bound, end)
+  word = word.advance(i, nn, k, String.length(s), limit, le, fit, bound, exact)
+  %Equal.sym(Nat, U32.to_nat((i + nn : U32)), Nat.add(p, k), word) : {Cursor.at(_, whole, wb) == Dest(pass, s, prior, wb) : Cursor.Cursor}
   %Equal.sym(Cursor.Cursor, Cursor.at(Nat.add(p, k), whole, wb), Cursor.at(k, Cursor.at(p, whole, wb), wb), Cursor.compose(p, k, whole, wb)) :
     {_ == Dest(pass, s, prior, wb) : Cursor.Cursor}
   %Equal.sym(Cursor.Cursor, Cursor.at(p, whole, wb), Cursor.At{s, prior}, suffix) :
     {Cursor.at(k, _, wb) == Dest(pass, s, prior, wb) : Cursor.Cursor}
   dest.at(pass, s, q, prior, wb, k, bound, exact, prev)
+
+def drop.length(+k: Nat, +s: String, bound: N.le(k, String.length(s))) ->
+    {Nat.add(String.length(R.str.drop(k, s)), k) == String.length(s) : Nat}:
+  match k:
+    case 0n:
+      N.add_zero(String.length(s))
+    case 1n+j:
+      match s:
+        case SNil{}:
+          Empty.absurd({Nat.add(0n, 1n+j) == 0n : Nat}, B.false_ne_true()(bound))
+        case SCon{h, +t}:
+          +len = String.length(R.str.drop(j, t))
+          %Equal.sym(Nat, Nat.add(len, 1n+j), 1n+Nat.add(len, j), N.add_succ(len, j)) : {_ == 1n+String.length(t) : Nat}
+          Equal.cong(Nat, Nat, n => 1n+n, Nat.add(len, j), String.length(t), drop.length(j, t, bound))
+
+def residual.fit(+pass: R.Pass, +s: String, +q: U32, +prior: U32, +prog: R.Trie<R.Inst>, +fuel: Nat, +wb: Bool,
+    +i: U32, +limit: Nat, +le: N.le(limit, L.pow2(32n)), +fit: N.lt(Nat.add(String.length(s), U32.to_nat(i)), limit),
+    scan: Skip.Scan(pass, s, 0, q, prior, prog, fuel, wb)) ->
+    N.lt(Nat.add(String.length(R.str.drop(U32.to_nat(R.Pass.n(pass)), s)), U32.to_nat((i + R.Pass.n(pass) : U32))), limit):
+  (+k, (+bound, (end, _))) = scan
+  +nn = R.Pass.n(pass)
+  +p = U32.to_nat(i)
+  +exact = count.exact(i, nn, k, String.length(s), limit, le, fit, bound, end)
+  word = word.advance(i, nn, k, String.length(s), limit, le, fit, bound, exact)
+  %Equal.sym(Nat, U32.to_nat((i + nn : U32)), Nat.add(p, k), word) : N.lt(Nat.add(String.length(R.str.drop(U32.to_nat(nn), s)), _), limit)
+  %Equal.sym(Nat, U32.to_nat(nn), k, exact) : N.lt(Nat.add(String.length(R.str.drop(_, s)), Nat.add(p, k)), limit)
+  +len = String.length(R.str.drop(k, s))
+  %Equal.sym(Nat, Nat.add(p, k), Nat.add(k, p), N.add_comm(p, k)) : N.lt(Nat.add(len, _), limit)
+  %N.add_assoc(len, k, p) : N.lt(_, limit)
+  %Equal.sym(Nat, Nat.add(len, k), String.length(s), drop.length(k, s, bound)) : N.lt(Nat.add(_, p), limit)
+  fit
