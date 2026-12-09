@@ -23,26 +23,33 @@ def take_words(+n: Nat, +p: Nat, +i: Nat, +limit: Nat, h: N.lt(Nat.add(Nat.add(n
     N.add_le_add_left(i, Nat.add(p, i), n, N.le_add_left(i, p)))
   N.lt_of_le_of_lt(ni, npi, limit, le, h)
 
-def advance_words(+k: U32, +i: U32, +p: Nat, +limit: Nat, +hu: N.le(limit, L.pow2(32n)),
-    h: N.lt(Nat.add(Nat.add(U32.to_nat(k), p), U32.to_nat(i)), limit)) ->
-    N.lt(Nat.add(p, U32.to_nat(U32.add(i, k))), limit):
-  +kn = U32.to_nat(k)
-  +in = U32.to_nat(i)
-  +hk = take_words(kn, p, in, limit, h)
-  +e = Packed.advance_nat(kn, i, limit, hu, hk)
-  +f = Packed.advance_index(i, k, limit, hk, hu)
-  %f : N.lt(Nat.add(p, U32.to_nat(_)), limit)
-  %Equal.sym(Nat, U32.to_nat(Packed.advance(kn, i)), Nat.add(kn, in), e) : N.lt(Nat.add(p, _), limit)
-  %N.add_assoc(p, kn, in) : N.lt(_, limit)
-  %N.add_comm(kn, p) : N.lt(Nat.add(_, in), limit)
+def advance_bound(+k: Nat, +i: Nat, +j: Nat, +p: Nat, +limit: Nat, e: {j == Nat.add(k, i) : Nat},
+    h: N.lt(Nat.add(Nat.add(k, p), i), limit)) -> N.lt(Nat.add(p, j), limit):
+  %Equal.sym(Nat, j, Nat.add(k, i), e) : N.lt(Nat.add(p, _), limit)
+  %N.add_assoc(p, k, i) : N.lt(_, limit)
+  %N.add_comm(k, p) : N.lt(Nat.add(_, i), limit)
   h
 
+def advance_words(+k: U32, +i: U32, +p: Nat, +limit: Nat, hu: N.le(limit, L.pow2(32n)),
+    +h: N.lt(Nat.add(Nat.add(U32.to_nat(k), p), U32.to_nat(i)), limit)) ->
+    N.lt(Nat.add(p, U32.to_nat(U32.add(i, k))), limit):
+  +a = U32.to_nat(k)
+  +b = U32.to_nat(i)
+  +hk = take_words(a, p, b, limit, h)
+  +end : N.lt(Nat.add(a, b), L.pow2(32n)) = N.lt_of_lt_of_le(Nat.add(a, b), limit, L.pow2(32n), hk, hu)
+  +e : {U32.to_nat(U32.add(i, k)) == Nat.add(b, a) : Nat} = L.u32_add_nat(i, k, (%N.add_comm(a, b) : N.lt(_, L.pow2(32n)); end))
+  advance_bound(a, b, U32.to_nat(U32.add(i, k)), p, limit,
+    (%N.add_comm(b, a) : {U32.to_nat(U32.add(i, k)) == _ : Nat}; e), h)
+
+def lane_as_words(+h: U32, +lo: U32, +hi: U32) ->
+    {Hash.crc.lane(h, Hash.W64{hi, lo}) == Hash.crc.word(Hash.crc.word(h, lo), hi) : U32}:
+  +a = W.tail(h, lo)
+  %Equal.sym(U32, Hash.crc.lane(h, Hash.W64{hi, lo}), W.tail(a, hi), W.lane_tail(h, lo, hi)) : {_ == Hash.crc.word(Hash.crc.word(h, lo), hi) : U32}
+  %Equal.sym(U32, Hash.crc.word(h, lo), a, W.word_tail(h, lo)) : {W.tail(a, hi) == Hash.crc.word(_, hi) : U32}
+  Equal.sym(U32, Hash.crc.word(a, hi), W.tail(a, hi), W.word_tail(a, hi))
+
 def two(+t: Tree.Tree<U32>, +i: U32, +h: U32) -> {Hash.crc.lane(h, CRC.lane(t, i)) == CRC.words(~Hash.crc.word, 2n, t, i, h) : U32}:
-  +lo = Tree.read(U32, t, i)
-  +hi = Tree.read(U32, t, U32.add(i, 1))
-  %Equal.sym(U32, Hash.crc.lane(h, CRC.lane(t, i)), W.tail(W.tail(h, lo), hi), W.lane_tail(h, lo, hi)) : {_ == Hash.crc.word(Hash.crc.word(h, lo), hi) : U32}
-  %W.word_tail(h, lo) : {W.tail(W.tail(h, lo), hi) == Hash.crc.word(_, hi) : U32}
-  Equal.sym(U32, Hash.crc.word(W.tail(h, lo), hi), W.tail(W.tail(h, lo), hi), W.word_tail(W.tail(h, lo), hi))
+  lane_as_words(h, Tree.read(U32, t, i), Tree.read(U32, t, U32.add(i, 1)))
 
 def lanes(n: Nat, +t: Tree.Tree<U32>, +i: U32, +h: U32, +limit: Nat, +hu: N.le(limit, L.pow2(32n)),
     +hl: N.lt(Nat.add(Nat.mul(n, 2n), U32.to_nat(i)), limit)) ->
@@ -72,7 +79,7 @@ def block_as_lanes(+t: Tree.Tree<U32>, +i: U32, +h: U32) ->
   +h1 = Hash.crc.lane(h, CRC.lane(t, i))
   +w1 = W.tail(W.tail(h, a), b)
   %Equal.sym(U32, h1, w1, W.lane_tail(h, a, b)) : {CRC.block(t, i, h) == Hash.crc.lane(_, CRC.lane(t, j)) : U32}
-  %W.lane_tail(w1, c, d) : {CRC.block(t, i, h) == _ : U32}
+  %Equal.sym(U32, Hash.crc.lane(w1, CRC.lane(t, j)), W.tail(W.tail(w1, c), d), W.lane_tail(w1, c, d)) : {CRC.block(t, i, h) == _ : U32}
   W.block_tail(h, a, b, c, d)
 
 def four(+t: Tree.Tree<U32>, +i: U32, +h: U32, +limit: Nat, +hu: N.le(limit, L.pow2(32n)), hl: N.lt(Nat.add(2n, U32.to_nat(i)), limit)) ->
