@@ -91,6 +91,9 @@ import ./capture-live-key-proof.bend as CaptureLiveKey
 import ./capture-replay-offset-proof.bend as CaptureReplayOffset
 import ./capture-spin-ready-proof.bend as CaptureSpinReady
 import ./capture-exit-proof.bend as CaptureExit
+import ./capture-round-answer-proof.bend as CaptureRoundAnswer
+import ./capture-round-frame-proof.bend as CaptureRoundFrame
+import ./capture-loop-exit-proof.bend as CaptureLoopExit
 import ./capture-seed-cover-proof.bend as CaptureSeedCover
 import ./bit-round-proof.bend as BitRound
 import ./scan-member-proof.bend as ScanMember
