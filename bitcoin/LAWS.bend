@@ -4,6 +4,7 @@ import ./tx.bend as Btc
 import ./sighash.bend as Sig
 import ./psbt.bend as Psbt
 import ./address.bend as Addr
+import ./bip39.bend as Bip39
 
 # A and B. A Data pair, so a proof can use it more than once.
 def Both(A: Data, B: Data) -> Data:
@@ -362,3 +363,30 @@ law p2pkh_roundtrip:
   for lh: {Btc.len(h) == 20n : Nat}
   for lc: {Btc.len(c) == 4n : Nat}
   {Addr.p2pkh.decode(n2, Addr.p2pkh.encode(n, h, c)) == Bool.pick(Maybe<&2, Addr.Check>, Nat.is_eq(Addr.p2pkh.prefix(n), Addr.p2pkh.prefix(n2)), Some{Addr.Check{h, c}}, None{}) : Maybe<&2, Addr.Check>}
+
+# Words that indices maps to positions in a word list map back to the same words.
+law index_roundtrip:
+  for +wl: List<&2, String>
+  for +ws: List<&2, String>
+  for +ix: List<&2, Nat>
+  for e: {Bip39.indices(wl, ws) == Some{ix} : Maybe<&2, List<&2, Nat>>}
+  {Bip39.words(wl, ix) == Some{ws} : Maybe<&2, List<&2, String>>}
+
+# Entropy of every BIP39 strength, with checksum bits of the right length, comes back from its word indices.
+law mnemonic_roundtrip:
+  for +s: Bip39.Strength
+  for +ent: List<&2, Nat>
+  for +cs: List<&2, Nat>
+  for oe: Octets(ent)
+  for bc: {Addr.below(2n, cs) == True{} : Bool}
+  for le: {Btc.len(ent) == Bip39.octets(s) : Nat}
+  for lc: {Btc.len(cs) == Nat.div(Bip39.octets(s), 4n) : Nat}
+  {Bip39.from_indices(Bip39.to_indices(ent, cs)) == Some{Bip39.Split{ent, cs}} : Maybe<&2, Bip39.Split>}
+
+# from_indices accepts only the word indices that to_indices makes.
+law mnemonic_canonical:
+  for +ix: List<&2, Nat>
+  for +ent: List<&2, Nat>
+  for +cs: List<&2, Nat>
+  for e: {Bip39.from_indices(ix) == Some{Bip39.Split{ent, cs}} : Maybe<&2, Bip39.Split>}
+  {Bip39.to_indices(ent, cs) == ix : List<&2, Nat>}
