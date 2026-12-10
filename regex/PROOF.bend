@@ -30,6 +30,7 @@ import ./byte-skip-cursor-proof.bend as ByteSkipCursor
 import ./byte-prior-proof.bend as BytePrior
 import ./byte-pike-skip-proof.bend as BytePikeSkip
 import ./byte-pike-idle-proof.bend as BytePikeIdle
+import ./byte-pike-run-proof.bend as BytePikeRun
 import ./dfa-byte-read-proof.bend as DfaByteRead
 import ./pike-dispatch-proof.bend as PikeDispatch
 import ./bit-step-proof.bend as BitStep
