@@ -158,6 +158,7 @@ import ./byte-mask-proof.bend as ByteMask
 import ./byte-anchor-loop-proof.bend as ByteAnchorLoop
 import ./byte-anchor-boundary-proof.bend as ByteAnchorBoundary
 import ./byte-literal-route-proof.bend as ByteLiteralRoute
+import ./byte-literal-range-proof.bend as ByteLiteralRange
 import ./byte-anchor-witness-proof.bend as ByteAnchorWitness
 import ./byte-anchor-retreat-proof.bend as ByteAnchorRetreat
 import ./capture-byte-witness-proof.bend as CaptureByteWitness
