@@ -26,11 +26,6 @@ def fixed(src: Input.Source, re: R.Regex, +init: List<&2, Maybe<&2, U32>>, +any:
   R.Regex{prog, fuel, slots, start, lead, _, asc, _, _, _, _, _, _} = re
   Entry.start.fixed(src, Cache.Machine{prog, fuel, slots, any}, init, start, lead, asc)
 
-def compile.code(+pat: String, +re: R.Regex, +half: Nat, power: {Nat.double(half) == L.pow2(32n) : Nat},
-    made: {R.compile(pat) == Some{re} : Maybe<&2, R.Regex>}, sized: Code.Bounded(R.lex.tokens(pat), half)) -> Code.Code(re):
-  %made : Code.Compiled(_)
-  Code.compile.bounded(R.lex.tokens(pat), half, power, sized)
-
 def max.word(+n: Nat) -> {1n+Word.to_nat(n, Word.not(n, Word.zero(n))) == L.pow2(n) : Nat}:
   +v = Word.to_nat(n, Word.not(n, Word.zero(n)))
   %N.add_zero(v) : {1n+_ == L.pow2(n) : Nat}
