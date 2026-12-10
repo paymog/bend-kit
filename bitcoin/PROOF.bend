@@ -4,6 +4,7 @@ import bend-mathlib@0.8.0.0/list.bend as MList
 import ../lemmas/lemmas.bend as Lemmas
 import ./LAWS.bend as Laws
 import ./tx.bend as Btc
+import ./sighash.bend as Sig
 
 def disc(b: Bool) -> Type:
   match b:
@@ -1135,3 +1136,471 @@ def canon(+bs: List<&2, Nat>, +tx: Btc.Tx, +o: Laws.Octets(bs), +h: {Btc.parse(b
 
 def Laws.canonical(bs, tx, oct, h):
   canon(bs, tx, oct, h)
+
+def at_mid(-A: Data, +pre: List<&2, A>, +x: A, +post: List<&2, A>) -> {Sig.at(A, List.append(&2, A, pre, Con{x, post}), Btc.count(A, pre)) == Some{x} : Maybe<&2, A>}:
+  match pre:
+    case Nil{}:
+      {==}
+    case Con{+y, +t}:
+      at_mid(A, t, x, post)
+
+def at_mid_i(-A: Data, +pre: List<&2, A>, +x: A, +post: List<&2, A>, +i: Nat, +e: {Btc.count(A, pre) == i : Nat}) ->
+  {Sig.at(A, List.append(&2, A, pre, Con{x, post}), i) == Some{x} : Maybe<&2, A>}:
+  %e : {Sig.at(A, List.append(&2, A, pre, Con{x, post}), _) == Some{x} : Maybe<&2, A>}
+  at_mid(A, pre, x, post)
+
+def acp143.b(+x: Btc.TxIn, +o: Maybe<&2, Sig.Piece>, +b: Nat, +v: Nat, +i1: List<&2, Btc.TxIn>, +i2: List<&2, Btc.TxIn>, +lt: Nat, +sc: List<&2, Nat>, +a: Btc.Sats, +t: Nat) ->
+  {Sig.bip143.go(Some{x}, o, True{}, b, v, i1, lt, sc, a, t) == Sig.bip143.go(Some{x}, o, True{}, b, v, i2, lt, sc, a, t) : Maybe<&2, List<&2, Sig.Piece>>}:
+  match x o:
+    case Btc.TxIn{Btc.OutPoint{+txid, +vout}, +s, +q, +w} None{}:
+      {==}
+    case Btc.TxIn{Btc.OutPoint{+txid, +vout}, +s, +q, +w} Some{+op}:
+      {==}
+
+def acp143.a(+m1: Maybe<&2, Btc.TxIn>, +m2: Maybe<&2, Btc.TxIn>, +o: Maybe<&2, Sig.Piece>, +c: Bool, +x: Btc.TxIn, +b: Nat, +v: Nat, +i1: List<&2, Btc.TxIn>, +i2: List<&2, Btc.TxIn>, +lt: Nat, +sc: List<&2, Nat>, +a: Btc.Sats, +t: Nat,
+  +e1: {m1 == Some{x} : Maybe<&2, Btc.TxIn>}, +e2: {m2 == Some{x} : Maybe<&2, Btc.TxIn>}, +hc: {c == True{} : Bool}) ->
+  {Sig.bip143.go(m1, o, c, b, v, i1, lt, sc, a, t) == Sig.bip143.go(m2, o, c, b, v, i2, lt, sc, a, t) : Maybe<&2, List<&2, Sig.Piece>>}:
+  %Equal.sym(Maybe<&2, Btc.TxIn>, m1, Some{x}, e1) : {Sig.bip143.go(_, o, c, b, v, i1, lt, sc, a, t) == Sig.bip143.go(m2, o, c, b, v, i2, lt, sc, a, t) : Maybe<&2, List<&2, Sig.Piece>>}
+  %Equal.sym(Maybe<&2, Btc.TxIn>, m2, Some{x}, e2) : {Sig.bip143.go(Some{x}, o, c, b, v, i1, lt, sc, a, t) == Sig.bip143.go(_, o, c, b, v, i2, lt, sc, a, t) : Maybe<&2, List<&2, Sig.Piece>>}
+  %Equal.sym(Bool, c, True{}, hc) : {Sig.bip143.go(Some{x}, o, _, b, v, i1, lt, sc, a, t) == Sig.bip143.go(Some{x}, o, c, b, v, i2, lt, sc, a, t) : Maybe<&2, List<&2, Sig.Piece>>}
+  %Equal.sym(Bool, c, True{}, hc) : {Sig.bip143.go(Some{x}, o, True{}, b, v, i1, lt, sc, a, t) == Sig.bip143.go(Some{x}, o, _, b, v, i2, lt, sc, a, t) : Maybe<&2, List<&2, Sig.Piece>>}
+  acp143.b(x, o, b, v, i1, i2, lt, sc, a, t)
+
+def Laws.acp_143(v, pre, pre2, x, post, post2, outs, lt, i, sc, a, t, e1, e2, h):
+  acp143.a(Sig.at(Btc.TxIn, List.append(&2, Btc.TxIn, pre, Con{x, post}), i), Sig.at(Btc.TxIn, List.append(&2, Btc.TxIn, pre2, Con{x, post2}), i),
+    Sig.outs143(Sig.base143(t), outs, i), Sig.acp(t), x, Sig.base143(t), v, List.append(&2, Btc.TxIn, pre, Con{x, post}), List.append(&2, Btc.TxIn, pre2, Con{x, post2}),
+    lt, sc, a, t, at_mid_i(Btc.TxIn, pre, x, post, i, e1), at_mid_i(Btc.TxIn, pre2, x, post2, i, e2), h)
+
+def acp341.b(+x: Btc.TxIn, +p: Btc.TxOut, +xx: Maybe<&2, Sig.Ext>, +k: Maybe<&2, List<&2, Sig.Piece>>, +b: Nat, +t: Nat, +v: Nat, +i1: List<&2, Btc.TxIn>, +i2: List<&2, Btc.TxIn>, +outs: List<&2, Btc.TxOut>, +p1: List<&2, Btc.TxOut>, +p2: List<&2, Btc.TxOut>, +lt: Nat, +i: Nat) ->
+  {Sig.bip341.go(Some{x}, Some{p}, xx, k, True{}, b, t, v, i1, outs, p1, lt, i) == Sig.bip341.go(Some{x}, Some{p}, xx, k, True{}, b, t, v, i2, outs, p2, lt, i) : Maybe<&2, List<&2, Sig.Piece>>}:
+  match x p xx k:
+    case Btc.TxIn{Btc.OutPoint{+txid, +vout}, +s, +q, +w} Btc.TxOut{+amt, +spk} None{} _:
+      {==}
+    case Btc.TxIn{Btc.OutPoint{+txid, +vout}, +s, +q, +w} Btc.TxOut{+amt, +spk} Some{Sig.Ext{+sp, +xp}} None{}:
+      {==}
+    case Btc.TxIn{Btc.OutPoint{+txid, +vout}, +s, +q, +w} Btc.TxOut{+amt, +spk} Some{Sig.Ext{+sp, +xp}} Some{+bk}:
+      {==}
+
+def acp341.go(+m1: Maybe<&2, Btc.TxIn>, +m2: Maybe<&2, Btc.TxIn>, +q1: Maybe<&2, Btc.TxOut>, +q2: Maybe<&2, Btc.TxOut>, +x: Btc.TxIn, +p: Btc.TxOut, +xx: Maybe<&2, Sig.Ext>, +k: Maybe<&2, List<&2, Sig.Piece>>, +b: Nat, +t: Nat, +v: Nat,
+  +i1: List<&2, Btc.TxIn>, +i2: List<&2, Btc.TxIn>, +outs: List<&2, Btc.TxOut>, +p1: List<&2, Btc.TxOut>, +p2: List<&2, Btc.TxOut>, +lt: Nat, +i: Nat,
+  +e1: {m1 == Some{x} : Maybe<&2, Btc.TxIn>}, +e2: {m2 == Some{x} : Maybe<&2, Btc.TxIn>}, +e3: {q1 == Some{p} : Maybe<&2, Btc.TxOut>}, +e4: {q2 == Some{p} : Maybe<&2, Btc.TxOut>}) ->
+  {Sig.bip341.go(m1, q1, xx, k, True{}, b, t, v, i1, outs, p1, lt, i) == Sig.bip341.go(m2, q2, xx, k, True{}, b, t, v, i2, outs, p2, lt, i) : Maybe<&2, List<&2, Sig.Piece>>}:
+  %Equal.sym(Maybe<&2, Btc.TxIn>, m1, Some{x}, e1) : {Sig.bip341.go(_, q1, xx, k, True{}, b, t, v, i1, outs, p1, lt, i) == Sig.bip341.go(m2, q2, xx, k, True{}, b, t, v, i2, outs, p2, lt, i) : Maybe<&2, List<&2, Sig.Piece>>}
+  %Equal.sym(Maybe<&2, Btc.TxIn>, m2, Some{x}, e2) : {Sig.bip341.go(Some{x}, q1, xx, k, True{}, b, t, v, i1, outs, p1, lt, i) == Sig.bip341.go(_, q2, xx, k, True{}, b, t, v, i2, outs, p2, lt, i) : Maybe<&2, List<&2, Sig.Piece>>}
+  %Equal.sym(Maybe<&2, Btc.TxOut>, q1, Some{p}, e3) : {Sig.bip341.go(Some{x}, _, xx, k, True{}, b, t, v, i1, outs, p1, lt, i) == Sig.bip341.go(Some{x}, q2, xx, k, True{}, b, t, v, i2, outs, p2, lt, i) : Maybe<&2, List<&2, Sig.Piece>>}
+  %Equal.sym(Maybe<&2, Btc.TxOut>, q2, Some{p}, e4) : {Sig.bip341.go(Some{x}, Some{p}, xx, k, True{}, b, t, v, i1, outs, p1, lt, i) == Sig.bip341.go(Some{x}, _, xx, k, True{}, b, t, v, i2, outs, p2, lt, i) : Maybe<&2, List<&2, Sig.Piece>>}
+  acp341.b(x, p, xx, k, b, t, v, i1, i2, outs, p1, p2, lt, i)
+
+def acp341.ok(c: Bool, va: Bool, +x: Btc.TxIn, +p: Btc.TxOut, +b: Nat, +t: Nat, +v: Nat, +i1: List<&2, Btc.TxIn>, +i2: List<&2, Btc.TxIn>, +outs: List<&2, Btc.TxOut>, +p1: List<&2, Btc.TxOut>, +p2: List<&2, Btc.TxOut>,
+  +lt: Nat, +i: Nat, +ax: Maybe<&2, List<&2, Nat>>, +e1: {Sig.at(Btc.TxIn, i1, i) == Some{x} : Maybe<&2, Btc.TxIn>}, +e2: {Sig.at(Btc.TxIn, i2, i) == Some{x} : Maybe<&2, Btc.TxIn>},
+  +e3: {Sig.at(Btc.TxOut, p1, i) == Some{p} : Maybe<&2, Btc.TxOut>}, +e4: {Sig.at(Btc.TxOut, p2, i) == Some{p} : Maybe<&2, Btc.TxOut>}, +hc: {c == True{} : Bool}) ->
+  {Sig.bip341.ok(Bool.and(va, Bool.or(c, Nat.is_eq(Btc.count(Btc.TxIn, i1), Btc.count(Btc.TxOut, p1)))), c, b, t, v, i1, outs, p1, lt, i, ax) == Sig.bip341.ok(Bool.and(va, Bool.or(c, Nat.is_eq(Btc.count(Btc.TxIn, i2), Btc.count(Btc.TxOut, p2)))), c, b, t, v, i2, outs, p2, lt, i, ax) : Maybe<&2, List<&2, Sig.Piece>>}:
+  match c va:
+    case False{} _:
+      Empty.absurd({Sig.bip341.ok(Bool.and(va, Bool.or(False{}, Nat.is_eq(Btc.count(Btc.TxIn, i1), Btc.count(Btc.TxOut, p1)))), False{}, b, t, v, i1, outs, p1, lt, i, ax) == Sig.bip341.ok(Bool.and(va, Bool.or(False{}, Nat.is_eq(Btc.count(Btc.TxIn, i2), Btc.count(Btc.TxOut, p2)))), False{}, b, t, v, i2, outs, p2, lt, i, ax) : Maybe<&2, List<&2, Sig.Piece>>}, no(hc))
+    case True{} False{}:
+      {==}
+    case True{} True{}:
+      acp341.go(Sig.at(Btc.TxIn, i1, i), Sig.at(Btc.TxIn, i2, i), Sig.at(Btc.TxOut, p1, i), Sig.at(Btc.TxOut, p2, i), x, p, Sig.annex(ax), Sig.back341(b, outs, i),
+        b, t, v, i1, i2, outs, p1, p2, lt, i, e1, e2, e3, e4)
+
+def Laws.acp_341(v, pre, pre2, x, post, post2, ppre, ppre2, p, ppost, ppost2, outs, lt, i, t, ax, e1, e2, e3, e4, h):
+  acp341.ok(Sig.acp(t), Sig.valid341(t), x, p, Nat.mod(t, 4n), t, v, List.append(&2, Btc.TxIn, pre, Con{x, post}), List.append(&2, Btc.TxIn, pre2, Con{x, post2}), outs,
+    List.append(&2, Btc.TxOut, ppre, Con{p, ppost}), List.append(&2, Btc.TxOut, ppre2, Con{p, ppost2}), lt, i, ax,
+    at_mid_i(Btc.TxIn, pre, x, post, i, e1), at_mid_i(Btc.TxIn, pre2, x, post2, i, e2),
+    at_mid_i(Btc.TxOut, ppre, p, ppost, i, e3), at_mid_i(Btc.TxOut, ppre2, p, ppost2, i, e4), h)
+
+# A numeral that differs from n gives no proof of equality.
+def ne_lit(+a: Nat, +n: Nat, +e: {a == n : Nat}, +d: {Nat.is_eq(a, n) == False{} : Bool}) -> Empty:
+  no(Equal.trans(Bool, False{}, Nat.is_eq(a, n), True{}, Equal.sym(Bool, Nat.is_eq(a, n), False{}, d),
+    %e : {Nat.is_eq(a, _) == True{} : Bool}
+    MNat.is_eq_refl(a)))
+
+def none143.a(+b: Nat, +m: Maybe<&2, Btc.TxIn>, +c: Bool, +v: Nat, +ins: List<&2, Btc.TxIn>, +outs: List<&2, Btc.TxOut>, +outs2: List<&2, Btc.TxOut>, +lt: Nat, +i: Nat, +sc: List<&2, Nat>, +a: Btc.Sats, +t: Nat,
+  +eb: {b == 2n : Nat}) ->
+  {Sig.bip143.go(m, Sig.outs143(b, outs, i), c, b, v, ins, lt, sc, a, t) == Sig.bip143.go(m, Sig.outs143(b, outs2, i), c, b, v, ins, lt, sc, a, t) : Maybe<&2, List<&2, Sig.Piece>>}:
+  match b:
+    case 2n:
+      {==}
+    case 0n:
+      Empty.absurd({Sig.bip143.go(m, Sig.outs143(0n, outs, i), c, 0n, v, ins, lt, sc, a, t) == Sig.bip143.go(m, Sig.outs143(0n, outs2, i), c, 0n, v, ins, lt, sc, a, t) : Maybe<&2, List<&2, Sig.Piece>>}, ne_lit(0n, 2n, eb, {==}))
+    case 1n:
+      Empty.absurd({Sig.bip143.go(m, Sig.outs143(1n, outs, i), c, 1n, v, ins, lt, sc, a, t) == Sig.bip143.go(m, Sig.outs143(1n, outs2, i), c, 1n, v, ins, lt, sc, a, t) : Maybe<&2, List<&2, Sig.Piece>>}, ne_lit(1n, 2n, eb, {==}))
+    case 3n+k:
+      Empty.absurd({Sig.bip143.go(m, Sig.outs143(3n+k, outs, i), c, 3n+k, v, ins, lt, sc, a, t) == Sig.bip143.go(m, Sig.outs143(3n+k, outs2, i), c, 3n+k, v, ins, lt, sc, a, t) : Maybe<&2, List<&2, Sig.Piece>>}, ne_lit(3n+k, 2n, eb, {==}))
+
+def Laws.none_143(v, ins, outs, outs2, lt, i, sc, a, t, h):
+  none143.a(Sig.base143(t), Sig.at(Btc.TxIn, ins, i), Sig.acp(t), v, ins, outs, outs2, lt, i, sc, a, t, h)
+
+def single143.a(+b: Nat, +m: Maybe<&2, Btc.TxIn>, +c: Bool, +v: Nat, +ins: List<&2, Btc.TxIn>, +outs: List<&2, Btc.TxOut>, +outs2: List<&2, Btc.TxOut>, +o: Btc.TxOut, +lt: Nat, +i: Nat, +sc: List<&2, Nat>, +a: Btc.Sats, +t: Nat,
+  +eb: {b == 3n : Nat}, +e1: {Sig.at(Btc.TxOut, outs, i) == Some{o} : Maybe<&2, Btc.TxOut>}, +e2: {Sig.at(Btc.TxOut, outs2, i) == Some{o} : Maybe<&2, Btc.TxOut>}) ->
+  {Sig.bip143.go(m, Sig.outs143(b, outs, i), c, b, v, ins, lt, sc, a, t) == Sig.bip143.go(m, Sig.outs143(b, outs2, i), c, b, v, ins, lt, sc, a, t) : Maybe<&2, List<&2, Sig.Piece>>}:
+  match b:
+    case 3n:
+      %Equal.sym(Maybe<&2, Btc.TxOut>, Sig.at(Btc.TxOut, outs, i), Some{o}, e1) : {Sig.bip143.go(m, Sig.single2(_), c, 3n, v, ins, lt, sc, a, t) == Sig.bip143.go(m, Sig.single2(Sig.at(Btc.TxOut, outs2, i)), c, 3n, v, ins, lt, sc, a, t) : Maybe<&2, List<&2, Sig.Piece>>}
+      %Equal.sym(Maybe<&2, Btc.TxOut>, Sig.at(Btc.TxOut, outs2, i), Some{o}, e2) : {Sig.bip143.go(m, Sig.single2(Some{o}), c, 3n, v, ins, lt, sc, a, t) == Sig.bip143.go(m, Sig.single2(_), c, 3n, v, ins, lt, sc, a, t) : Maybe<&2, List<&2, Sig.Piece>>}
+      {==}
+    case 0n:
+      Empty.absurd({Sig.bip143.go(m, Sig.outs143(0n, outs, i), c, 0n, v, ins, lt, sc, a, t) == Sig.bip143.go(m, Sig.outs143(0n, outs2, i), c, 0n, v, ins, lt, sc, a, t) : Maybe<&2, List<&2, Sig.Piece>>}, ne_lit(0n, 3n, eb, {==}))
+    case 1n:
+      Empty.absurd({Sig.bip143.go(m, Sig.outs143(1n, outs, i), c, 1n, v, ins, lt, sc, a, t) == Sig.bip143.go(m, Sig.outs143(1n, outs2, i), c, 1n, v, ins, lt, sc, a, t) : Maybe<&2, List<&2, Sig.Piece>>}, ne_lit(1n, 3n, eb, {==}))
+    case 2n:
+      Empty.absurd({Sig.bip143.go(m, Sig.outs143(2n, outs, i), c, 2n, v, ins, lt, sc, a, t) == Sig.bip143.go(m, Sig.outs143(2n, outs2, i), c, 2n, v, ins, lt, sc, a, t) : Maybe<&2, List<&2, Sig.Piece>>}, ne_lit(2n, 3n, eb, {==}))
+    case 4n+k:
+      Empty.absurd({Sig.bip143.go(m, Sig.outs143(4n+k, outs, i), c, 4n+k, v, ins, lt, sc, a, t) == Sig.bip143.go(m, Sig.outs143(4n+k, outs2, i), c, 4n+k, v, ins, lt, sc, a, t) : Maybe<&2, List<&2, Sig.Piece>>}, ne_lit(4n+k, 3n, eb, {==}))
+
+def Laws.single_143(v, ins, pre, pre2, o, post, post2, lt, i, sc, a, t, e1, e2, h):
+  single143.a(Sig.base143(t), Sig.at(Btc.TxIn, ins, i), Sig.acp(t), v, ins, List.append(&2, Btc.TxOut, pre, Con{o, post}), List.append(&2, Btc.TxOut, pre2, Con{o, post2}), o,
+    lt, i, sc, a, t, h, at_mid_i(Btc.TxOut, pre, o, post, i, e1), at_mid_i(Btc.TxOut, pre2, o, post2, i, e2))
+
+# The outputs reach a BIP341 message only through front341, so equal fronts give equal messages.
+def go_outs(+m: Maybe<&2, Btc.TxIn>, +p: Maybe<&2, Btc.TxOut>, +x: Maybe<&2, Sig.Ext>, +k: Maybe<&2, List<&2, Sig.Piece>>, +c: Bool, +b: Nat, +t: Nat, +v: Nat, +ins: List<&2, Btc.TxIn>, +o1: List<&2, Btc.TxOut>, +o2: List<&2, Btc.TxOut>, +prevs: List<&2, Btc.TxOut>, +lt: Nat, +i: Nat,
+  +ef: {Sig.front341(b, o1) == Sig.front341(b, o2) : List<&2, Sig.Piece>}) ->
+  {Sig.bip341.go(m, p, x, k, c, b, t, v, ins, o1, prevs, lt, i) == Sig.bip341.go(m, p, x, k, c, b, t, v, ins, o2, prevs, lt, i) : Maybe<&2, List<&2, Sig.Piece>>}:
+  match m p x k:
+    case None{} _ _ _:
+      {==}
+    case Some{Btc.TxIn{Btc.OutPoint{+txid, +vout}, +s, +q, +w}} None{} _ _:
+      {==}
+    case Some{Btc.TxIn{Btc.OutPoint{+txid, +vout}, +s, +q, +w}} Some{Btc.TxOut{+amt, +spk}} None{} _:
+      {==}
+    case Some{Btc.TxIn{Btc.OutPoint{+txid, +vout}, +s, +q, +w}} Some{Btc.TxOut{+amt, +spk}} Some{Sig.Ext{+sp, +xp}} None{}:
+      {==}
+    case Some{Btc.TxIn{Btc.OutPoint{+txid, +vout}, +s, +q, +w}} Some{Btc.TxOut{+amt, +spk}} Some{Sig.Ext{+sp, +xp}} Some{+bk}:
+      %ef : {Sig.bip341.go(Some{Btc.TxIn{Btc.OutPoint{txid, vout}, s, q, w}}, Some{Btc.TxOut{amt, spk}}, Some{Sig.Ext{sp, xp}}, Some{bk}, c, b, t, v, ins, o1, prevs, lt, i) == Some{Sig.pcat([Sig.Raw{[0n, t]}, Sig.Raw{Btc.le(4n, v)}, Sig.Raw{Btc.le(4n, lt)}],
+        Sig.pcat(Bool.pick(List<&2, Sig.Piece>, c, Nil{}, [Sig.Hashed{Sig.outpoints(ins)}, Sig.Hashed{Sig.amounts(prevs)}, Sig.Hashed{Sig.scripts(prevs)}, Sig.Hashed{Sig.sequences(ins)}]),
+        Sig.pcat(_,
+        Sig.pcat([Sig.Raw{[sp]}],
+        Sig.pcat(Bool.pick(List<&2, Sig.Piece>, c,
+            [Sig.Raw{Btc.cat(Btc.cat(txid, Btc.le(4n, vout)), Btc.cat(Sig.amount(amt), Btc.cat(Btc.varbytes(spk), Btc.le(4n, q))))}],
+            [Sig.Raw{Btc.le(4n, i)}]),
+        Sig.pcat(xp, bk))))))} : Maybe<&2, List<&2, Sig.Piece>>}
+      {==}
+
+def none341.a(+b: Nat, +ok: Bool, +c: Bool, +t: Nat, +v: Nat, +ins: List<&2, Btc.TxIn>, +outs: List<&2, Btc.TxOut>, +outs2: List<&2, Btc.TxOut>, +prevs: List<&2, Btc.TxOut>, +lt: Nat, +i: Nat, +ax: Maybe<&2, List<&2, Nat>>,
+  +eb: {b == 2n : Nat}) -> {Sig.bip341.ok(ok, c, b, t, v, ins, outs, prevs, lt, i, ax) == Sig.bip341.ok(ok, c, b, t, v, ins, outs2, prevs, lt, i, ax) : Maybe<&2, List<&2, Sig.Piece>>}:
+  match b ok:
+    case 2n False{}:
+      {==}
+    case 2n True{}:
+      go_outs(Sig.at(Btc.TxIn, ins, i), Sig.at(Btc.TxOut, prevs, i), Sig.annex(ax), Some{Nil{}}, c, 2n, t, v, ins, outs, outs2, prevs, lt, i, {==})
+    case 0n _:
+      Empty.absurd({Sig.bip341.ok(ok, c, 0n, t, v, ins, outs, prevs, lt, i, ax) == Sig.bip341.ok(ok, c, 0n, t, v, ins, outs2, prevs, lt, i, ax) : Maybe<&2, List<&2, Sig.Piece>>}, ne_lit(0n, 2n, eb, {==}))
+    case 1n _:
+      Empty.absurd({Sig.bip341.ok(ok, c, 1n, t, v, ins, outs, prevs, lt, i, ax) == Sig.bip341.ok(ok, c, 1n, t, v, ins, outs2, prevs, lt, i, ax) : Maybe<&2, List<&2, Sig.Piece>>}, ne_lit(1n, 2n, eb, {==}))
+    case 3n+k _:
+      Empty.absurd({Sig.bip341.ok(ok, c, 3n+k, t, v, ins, outs, prevs, lt, i, ax) == Sig.bip341.ok(ok, c, 3n+k, t, v, ins, outs2, prevs, lt, i, ax) : Maybe<&2, List<&2, Sig.Piece>>}, ne_lit(3n+k, 2n, eb, {==}))
+
+def Laws.none_341(v, ins, outs, outs2, lt, i, prevs, t, ax, h):
+  none341.a(Nat.mod(t, 4n), Bool.and(Sig.valid341(t), Bool.or(Sig.acp(t), Nat.is_eq(Btc.count(Btc.TxIn, ins), Btc.count(Btc.TxOut, prevs)))), Sig.acp(t), t, v, ins, outs, outs2, prevs, lt, i, ax, h)
+
+def single341.a(+b: Nat, +ok: Bool, +c: Bool, +t: Nat, +v: Nat, +ins: List<&2, Btc.TxIn>, +outs: List<&2, Btc.TxOut>, +outs2: List<&2, Btc.TxOut>, +o: Btc.TxOut, +prevs: List<&2, Btc.TxOut>, +lt: Nat, +i: Nat,
+  +ax: Maybe<&2, List<&2, Nat>>, +eb: {b == 3n : Nat}, +e1: {Sig.at(Btc.TxOut, outs, i) == Some{o} : Maybe<&2, Btc.TxOut>}, +e2: {Sig.at(Btc.TxOut, outs2, i) == Some{o} : Maybe<&2, Btc.TxOut>}) ->
+  {Sig.bip341.ok(ok, c, b, t, v, ins, outs, prevs, lt, i, ax) == Sig.bip341.ok(ok, c, b, t, v, ins, outs2, prevs, lt, i, ax) : Maybe<&2, List<&2, Sig.Piece>>}:
+  match b ok:
+    case 3n False{}:
+      {==}
+    case 3n True{}:
+      %Equal.sym(Maybe<&2, Btc.TxOut>, Sig.at(Btc.TxOut, outs, i), Some{o}, e1) :
+        {Sig.bip341.go(Sig.at(Btc.TxIn, ins, i), Sig.at(Btc.TxOut, prevs, i), Sig.annex(ax), Sig.one(Sig.single(_)), c, 3n, t, v, ins, outs, prevs, lt, i) == Sig.bip341.go(Sig.at(Btc.TxIn, ins, i), Sig.at(Btc.TxOut, prevs, i), Sig.annex(ax), Sig.one(Sig.single(Sig.at(Btc.TxOut, outs2, i))), c, 3n, t, v, ins, outs2, prevs, lt, i) : Maybe<&2, List<&2, Sig.Piece>>}
+      %Equal.sym(Maybe<&2, Btc.TxOut>, Sig.at(Btc.TxOut, outs2, i), Some{o}, e2) :
+        {Sig.bip341.go(Sig.at(Btc.TxIn, ins, i), Sig.at(Btc.TxOut, prevs, i), Sig.annex(ax), Sig.one(Sig.single(Some{o})), c, 3n, t, v, ins, outs, prevs, lt, i) == Sig.bip341.go(Sig.at(Btc.TxIn, ins, i), Sig.at(Btc.TxOut, prevs, i), Sig.annex(ax), Sig.one(Sig.single(_)), c, 3n, t, v, ins, outs2, prevs, lt, i) : Maybe<&2, List<&2, Sig.Piece>>}
+      go_outs(Sig.at(Btc.TxIn, ins, i), Sig.at(Btc.TxOut, prevs, i), Sig.annex(ax), Sig.one(Sig.single(Some{o})), c, 3n, t, v, ins, outs, outs2, prevs, lt, i, {==})
+    case 0n _:
+      Empty.absurd({Sig.bip341.ok(ok, c, 0n, t, v, ins, outs, prevs, lt, i, ax) == Sig.bip341.ok(ok, c, 0n, t, v, ins, outs2, prevs, lt, i, ax) : Maybe<&2, List<&2, Sig.Piece>>}, ne_lit(0n, 3n, eb, {==}))
+    case 1n _:
+      Empty.absurd({Sig.bip341.ok(ok, c, 1n, t, v, ins, outs, prevs, lt, i, ax) == Sig.bip341.ok(ok, c, 1n, t, v, ins, outs2, prevs, lt, i, ax) : Maybe<&2, List<&2, Sig.Piece>>}, ne_lit(1n, 3n, eb, {==}))
+    case 2n _:
+      Empty.absurd({Sig.bip341.ok(ok, c, 2n, t, v, ins, outs, prevs, lt, i, ax) == Sig.bip341.ok(ok, c, 2n, t, v, ins, outs2, prevs, lt, i, ax) : Maybe<&2, List<&2, Sig.Piece>>}, ne_lit(2n, 3n, eb, {==}))
+    case 4n+k _:
+      Empty.absurd({Sig.bip341.ok(ok, c, 4n+k, t, v, ins, outs, prevs, lt, i, ax) == Sig.bip341.ok(ok, c, 4n+k, t, v, ins, outs2, prevs, lt, i, ax) : Maybe<&2, List<&2, Sig.Piece>>}, ne_lit(4n+k, 3n, eb, {==}))
+
+def Laws.single_341(v, ins, pre, pre2, o, post, post2, lt, i, prevs, t, ax, e1, e2, h):
+  single341.a(Nat.mod(t, 4n), Bool.and(Sig.valid341(t), Bool.or(Sig.acp(t), Nat.is_eq(Btc.count(Btc.TxIn, ins), Btc.count(Btc.TxOut, prevs)))), Sig.acp(t), t, v, ins, List.append(&2, Btc.TxOut, pre, Con{o, post}),
+    List.append(&2, Btc.TxOut, pre2, Con{o, post2}), o, prevs, lt, i, ax, h, at_mid_i(Btc.TxOut, pre, o, post, i, e1), at_mid_i(Btc.TxOut, pre2, o, post2, i, e2))
+
+def nonempty(-A: Data, xs: List<&2, A>) -> Bool:
+  match xs:
+    case Nil{}:
+      False{}
+    case Con{+x, +t}:
+      True{}
+
+def tail_of(-A: Data, xs: List<&2, A>) -> List<&2, A>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{+x, +t}:
+      t
+
+def drop_n(-A: Data, n: Nat, xs: List<&2, A>) -> List<&2, A>:
+  match n:
+    case 0n:
+      xs
+    case 1n+k:
+      drop_n(A, k, tail_of(A, xs))
+
+def app_cancel(-A: Data, +xs: List<&2, A>, +ys: List<&2, A>, +zs: List<&2, A>,
+  +e: {List.append(&2, A, xs, ys) == List.append(&2, A, xs, zs) : List<&2, A>}) -> {ys == zs : List<&2, A>}:
+  match xs:
+    case Nil{}:
+      e
+    case Con{+x, +t}:
+      app_cancel(A, t, ys, zs, Equal.cong(List<&2, A>, List<&2, A>, l => tail_of(A, l), Con{x, List.append(&2, A, t, ys)}, Con{x, List.append(&2, A, t, zs)}, e))
+
+def oct_of(p: Sig.Piece) -> List<&2, Nat>:
+  match p:
+    case Sig.Raw{+xs}:
+      xs
+    case Sig.Hashed{+xs}:
+      xs
+    case Sig.Hashed2{+xs}:
+      xs
+
+# The octets of piece n of a message, or nothing.
+def oct_at(ps: List<&2, Sig.Piece>, n: Nat) -> List<&2, Nat>:
+  match ps:
+    case Nil{}:
+      Nil{}
+    case Con{+p, +t}:
+      match n:
+        case 0n:
+          oct_of(p)
+        case 1n+k:
+          oct_at(t, k)
+
+def msg_of(mm: Maybe<&2, List<&2, Sig.Piece>>) -> List<&2, Sig.Piece>:
+  match mm:
+    case None{}:
+      Nil{}
+    case Some{+ps}:
+      ps
+
+def same_msg(+x: Maybe<&2, List<&2, Sig.Piece>>, +y: Maybe<&2, List<&2, Sig.Piece>>, +m: List<&2, Sig.Piece>, +h1: {x == Some{m} : Maybe<&2, List<&2, Sig.Piece>>}, +h2: {y == Some{m} : Maybe<&2, List<&2, Sig.Piece>>}) -> {x == y : Maybe<&2, List<&2, Sig.Piece>>}:
+  Equal.trans(Maybe<&2, List<&2, Sig.Piece>>, x, Some{m}, y, h1, Equal.sym(Maybe<&2, List<&2, Sig.Piece>>, y, Some{m}, h2))
+
+def vb_rest_inj(+xs: List<&2, Nat>, +ys: List<&2, Nat>, +r1: List<&2, Nat>, +r2: List<&2, Nat>, +hx: Laws.W32(Btc.len(xs)), +hy: Laws.W32(Btc.len(ys)),
+  +e: {Btc.cat(Btc.varbytes(xs), r1) == Btc.cat(Btc.varbytes(ys), r2) : List<&2, Nat>}) -> Laws.Both({xs == ys : List<&2, Nat>}, {r1 == r2 : List<&2, Nat>}):
+  +g = Equal.trans(Maybe<&2, Btc.Got<List<&2, Nat>>>, G(List<&2, Nat>, xs, r1), Btc.rvarbytes(Btc.cat(Btc.varbytes(ys), r2)), G(List<&2, Nat>, ys, r2),
+    Equal.trans(Maybe<&2, Btc.Got<List<&2, Nat>>>, G(List<&2, Nat>, xs, r1), Btc.rvarbytes(Btc.cat(Btc.varbytes(xs), r1)), Btc.rvarbytes(Btc.cat(Btc.varbytes(ys), r2)),
+      Equal.sym(Maybe<&2, Btc.Got<List<&2, Nat>>>, Btc.rvarbytes(Btc.cat(Btc.varbytes(xs), r1)), G(List<&2, Nat>, xs, r1), rt_varbytes(xs, r1, hx)),
+      Equal.cong(List<&2, Nat>, Maybe<&2, Btc.Got<List<&2, Nat>>>, z => Btc.rvarbytes(z), Btc.cat(Btc.varbytes(xs), r1), Btc.cat(Btc.varbytes(ys), r2), e)),
+    rt_varbytes(ys, r2, hy))
+  (got_val(List<&2, Nat>, Nil{}, xs, r1, ys, r2, g), got_rest(List<&2, Nat>, Nil{}, xs, r1, ys, r2, g))
+
+def le_rest_inj(+x: Nat, +y: Nat, +r1: List<&2, Nat>, +r2: List<&2, Nat>, +hx: Laws.W32(x), +hy: Laws.W32(y),
+  +e: {Btc.cat(Btc.le(4n, x), r1) == Btc.cat(Btc.le(4n, y), r2) : List<&2, Nat>}) -> Laws.Both({x == y : Nat}, {r1 == r2 : List<&2, Nat>}):
+  +g = Equal.trans(Maybe<&2, Btc.Got<Nat>>, G(Nat, x, r1), Btc.rle(4n, Btc.cat(Btc.le(4n, y), r2)), G(Nat, y, r2),
+    Equal.trans(Maybe<&2, Btc.Got<Nat>>, G(Nat, x, r1), Btc.rle(4n, Btc.cat(Btc.le(4n, x), r1)), Btc.rle(4n, Btc.cat(Btc.le(4n, y), r2)),
+      Equal.sym(Maybe<&2, Btc.Got<Nat>>, Btc.rle(4n, Btc.cat(Btc.le(4n, x), r1)), G(Nat, x, r1), rt_le(4n, x, r1, fits_lt(4n, x, hx))),
+      Equal.cong(List<&2, Nat>, Maybe<&2, Btc.Got<Nat>>, z => Btc.rle(4n, z), Btc.cat(Btc.le(4n, x), r1), Btc.cat(Btc.le(4n, y), r2), e)),
+    rt_le(4n, y, r2, fits_lt(4n, y, hy)))
+  (got_val(Nat, 0n, x, r1, y, r2, g), got_rest(Nat, 0n, x, r1, y, r2, g))
+
+def sats_eq(+hi: Nat, +lo: Nat, +hi2: Nat, +lo2: Nat, +eh: {hi == hi2 : Nat}, +el: {lo == lo2 : Nat}) -> {Btc.Sats{hi, lo} == Btc.Sats{hi2, lo2} : Btc.Sats}:
+  %el : {Btc.Sats{hi, lo} == Btc.Sats{hi2, _} : Btc.Sats}
+  %eh : {Btc.Sats{hi, lo} == Btc.Sats{_, lo} : Btc.Sats}
+  {==}
+
+def amt.b(+hi: Nat, +lo: Nat, +hi2: Nat, +lo2: Nat, +r1: List<&2, Nat>, +r2: List<&2, Nat>, +bh: Laws.W32(hi), +bh2: Laws.W32(hi2), +el: {lo == lo2 : Nat},
+  +c: Laws.Both({hi == hi2 : Nat}, {r1 == r2 : List<&2, Nat>})) -> Laws.Both({Btc.Sats{hi, lo} == Btc.Sats{hi2, lo2} : Btc.Sats}, {r1 == r2 : List<&2, Nat>}):
+  (+eh, +er) = c
+  (sats_eq(hi, lo, hi2, lo2, eh, el), er)
+
+def amt.a(+hi: Nat, +lo: Nat, +hi2: Nat, +lo2: Nat, +r1: List<&2, Nat>, +r2: List<&2, Nat>, +bh: Laws.W32(hi), +bh2: Laws.W32(hi2),
+  +c: Laws.Both({lo == lo2 : Nat}, {Btc.cat(Btc.le(4n, hi), r1) == Btc.cat(Btc.le(4n, hi2), r2) : List<&2, Nat>})) ->
+  Laws.Both({Btc.Sats{hi, lo} == Btc.Sats{hi2, lo2} : Btc.Sats}, {r1 == r2 : List<&2, Nat>}):
+  (+el, +eR) = c
+  amt.b(hi, lo, hi2, lo2, r1, r2, bh, bh2, el, le_rest_inj(hi, hi2, r1, r2, bh, bh2, eR))
+
+# An amount and what follows it read back uniquely.
+def amt_rest_inj(+a: Btc.Sats, +a2: Btc.Sats, +r1: List<&2, Nat>, +r2: List<&2, Nat>, +ha: Laws.Amt(a), +ha2: Laws.Amt(a2),
+  +e: {Btc.cat(Sig.amount(a), r1) == Btc.cat(Sig.amount(a2), r2) : List<&2, Nat>}) -> Laws.Both({a == a2 : Btc.Sats}, {r1 == r2 : List<&2, Nat>}):
+  match a a2:
+    case Btc.Sats{+hi, +lo} Btc.Sats{+hi2, +lo2}:
+      (+bh, +bl) = ha
+      (+bh2, +bl2) = ha2
+      +e2 = Equal.trans(List<&2, Nat>, Btc.cat(Btc.le(4n, lo), Btc.cat(Btc.le(4n, hi), r1)), Btc.cat(Btc.cat(Btc.le(4n, lo2), Btc.le(4n, hi2)), r2), Btc.cat(Btc.le(4n, lo2), Btc.cat(Btc.le(4n, hi2), r2)),
+        Equal.trans(List<&2, Nat>, Btc.cat(Btc.le(4n, lo), Btc.cat(Btc.le(4n, hi), r1)), Btc.cat(Btc.cat(Btc.le(4n, lo), Btc.le(4n, hi)), r1), Btc.cat(Btc.cat(Btc.le(4n, lo2), Btc.le(4n, hi2)), r2),
+          ssoc(Btc.le(4n, lo), Btc.le(4n, hi), r1), e),
+        Equal.sym(List<&2, Nat>, Btc.cat(Btc.le(4n, lo2), Btc.cat(Btc.le(4n, hi2), r2)), Btc.cat(Btc.cat(Btc.le(4n, lo2), Btc.le(4n, hi2)), r2), ssoc(Btc.le(4n, lo2), Btc.le(4n, hi2), r2)))
+      amt.a(hi, lo, hi2, lo2, r1, r2, bh, bh2, le_rest_inj(lo, lo2, Btc.cat(Btc.le(4n, hi), r1), Btc.cat(Btc.le(4n, hi2), r2), bl, bl2, e2))
+
+def nil_r(+xs: List<&2, Nat>, +ys: List<&2, Nat>, +e: {xs == ys : List<&2, Nat>}) -> {Btc.cat(xs, Nil{}) == Btc.cat(ys, Nil{}) : List<&2, Nat>}:
+  Equal.cong(List<&2, Nat>, List<&2, Nat>, z => Btc.cat(z, Nil{}), xs, ys, e)
+
+def c143.both(+sc: List<&2, Nat>, +sc2: List<&2, Nat>, +a: Btc.Sats, +a2: Btc.Sats, +p: Laws.Both({sc == sc2 : List<&2, Nat>}, {Nil{} == Nil{} : List<&2, Nat>}),
+  +q: Laws.Both({a == a2 : Btc.Sats}, {Nil{} == Nil{} : List<&2, Nat>})) -> Laws.Both({sc == sc2 : List<&2, Nat>}, {a == a2 : Btc.Sats}):
+  (+es, +rs) = p
+  (+ea, +ra) = q
+  (es, ea)
+
+def c143.fin(+a: Btc.Sats, +a2: Btc.Sats, +sc: List<&2, Nat>, +sc2: List<&2, Nat>,
+  +ok: Laws.Both(Laws.W32(Btc.len(sc)), Laws.Both(Laws.W32(Btc.len(sc2)), Laws.Both(Laws.Amt(a), Laws.Amt(a2)))),
+  +ev: {Btc.varbytes(sc) == Btc.varbytes(sc2) : List<&2, Nat>}, +ea: {Sig.amount(a) == Sig.amount(a2) : List<&2, Nat>}) -> Laws.Both({sc == sc2 : List<&2, Nat>}, {a == a2 : Btc.Sats}):
+  (+h1, +r1) = ok
+  (+h2, +r2) = r1
+  (+ha, +ha2) = r2
+  c143.both(sc, sc2, a, a2, vb_rest_inj(sc, sc2, Nil{}, Nil{}, h1, h2, nil_r(Btc.varbytes(sc), Btc.varbytes(sc2), ev)),
+    amt_rest_inj(a, a2, Nil{}, Nil{}, ha, ha2, nil_r(Sig.amount(a), Sig.amount(a2), ea)))
+
+def c143.go(+mi: Maybe<&2, Btc.TxIn>, +o: Maybe<&2, Sig.Piece>, +c: Bool, +b: Nat, +v: Nat, +ins: List<&2, Btc.TxIn>, +lt: Nat, +sc: List<&2, Nat>, +sc2: List<&2, Nat>, +a: Btc.Sats, +a2: Btc.Sats, +t: Nat, +m: List<&2, Sig.Piece>,
+  +ok: Laws.Both(Laws.W32(Btc.len(sc)), Laws.Both(Laws.W32(Btc.len(sc2)), Laws.Both(Laws.Amt(a), Laws.Amt(a2)))),
+  +h1: {Sig.bip143.go(mi, o, c, b, v, ins, lt, sc, a, t) == Some{m} : Maybe<&2, List<&2, Sig.Piece>>}, +h2: {Sig.bip143.go(mi, o, c, b, v, ins, lt, sc2, a2, t) == Some{m} : Maybe<&2, List<&2, Sig.Piece>>}) ->
+  Laws.Both({sc == sc2 : List<&2, Nat>}, {a == a2 : Btc.Sats}):
+  match mi o:
+    case None{} _:
+      Empty.absurd(Laws.Both({sc == sc2 : List<&2, Nat>}, {a == a2 : Btc.Sats}), none_some(List<&2, Sig.Piece>, m, h1))
+    case Some{Btc.TxIn{Btc.OutPoint{txid, vout}, s, q, w}} None{}:
+      Empty.absurd(Laws.Both({sc == sc2 : List<&2, Nat>}, {a == a2 : Btc.Sats}), none_some(List<&2, Sig.Piece>, m, h1))
+    case Some{Btc.TxIn{Btc.OutPoint{txid, vout}, s, q, w}} Some{+op}:
+      +eq = same_msg(Sig.bip143.go(Some{Btc.TxIn{Btc.OutPoint{txid, vout}, s, q, w}}, Some{op}, c, b, v, ins, lt, sc, a, t), Sig.bip143.go(Some{Btc.TxIn{Btc.OutPoint{txid, vout}, s, q, w}}, Some{op}, c, b, v, ins, lt, sc2, a2, t), m, h1, h2)
+      c143.fin(a, a2, sc, sc2, ok,
+        Equal.cong(Maybe<&2, List<&2, Sig.Piece>>, List<&2, Nat>, mm => oct_at(msg_of(mm), 4n), Sig.bip143.go(Some{Btc.TxIn{Btc.OutPoint{txid, vout}, s, q, w}}, Some{op}, c, b, v, ins, lt, sc, a, t), Sig.bip143.go(Some{Btc.TxIn{Btc.OutPoint{txid, vout}, s, q, w}}, Some{op}, c, b, v, ins, lt, sc2, a2, t), eq),
+        Equal.cong(Maybe<&2, List<&2, Sig.Piece>>, List<&2, Nat>, mm => oct_at(msg_of(mm), 5n), Sig.bip143.go(Some{Btc.TxIn{Btc.OutPoint{txid, vout}, s, q, w}}, Some{op}, c, b, v, ins, lt, sc, a, t), Sig.bip143.go(Some{Btc.TxIn{Btc.OutPoint{txid, vout}, s, q, w}}, Some{op}, c, b, v, ins, lt, sc2, a2, t), eq))
+
+def c143.top(+tx: Btc.Tx, +i: Nat, +sc: List<&2, Nat>, +sc2: List<&2, Nat>, +a: Btc.Sats, +a2: Btc.Sats, +t: Nat, +m: List<&2, Sig.Piece>,
+  +ok: Laws.Both(Laws.W32(Btc.len(sc)), Laws.Both(Laws.W32(Btc.len(sc2)), Laws.Both(Laws.Amt(a), Laws.Amt(a2)))),
+  +h1: {Sig.bip143(tx, i, sc, a, t) == Some{m} : Maybe<&2, List<&2, Sig.Piece>>}, +h2: {Sig.bip143(tx, i, sc2, a2, t) == Some{m} : Maybe<&2, List<&2, Sig.Piece>>}) ->
+  Laws.Both({sc == sc2 : List<&2, Nat>}, {a == a2 : Btc.Sats}):
+  match tx:
+    case Btc.Tx{+v, +ins, +outs, +lt}:
+      c143.go(Sig.at(Btc.TxIn, ins, i), Sig.outs143(Sig.base143(t), outs, i), Sig.acp(t), Sig.base143(t), v, ins, lt, sc, sc2, a, a2, t, m, ok, h1, h2)
+
+def Laws.commits_143(tx, i, sc, sc2, a, a2, t, m, ok, h1, h2):
+  c143.top(tx, i, sc, sc2, a, a2, t, m, ok, h1, h2)
+
+def both_l(-A: Data, -B: Data, +p: Laws.Both(A, B)) -> A:
+  (+x, +y) = p
+  x
+
+def both_r(-A: Data, -B: Data, +p: Laws.Both(A, B)) -> B:
+  (+x, +y) = p
+  y
+
+def out_at(+ys: List<&2, Btc.TxOut>, +i: Nat, +o: Btc.TxOut, +h: Laws.Outs(ys), +e: {Sig.at(Btc.TxOut, ys, i) == Some{o} : Maybe<&2, Btc.TxOut>}) -> Laws.Out(o):
+  match ys i:
+    case Nil{} _:
+      Empty.absurd(Laws.Out(o), none_some(Btc.TxOut, o, e))
+    case Con{+y, +t} 0n:
+      (+hy, +ht) = h
+      %some_inj(Btc.TxOut, y, y, o, e) : Laws.Out(_)
+      hy
+    case Con{+y, +t} 1n+j:
+      (+hy, +ht) = h
+      out_at(t, j, o, ht, e)
+
+# Outputs whose amounts and scripts serialize the same are the same outputs.
+def outs_inj(+p1: List<&2, Btc.TxOut>, +p2: List<&2, Btc.TxOut>, +h1: Laws.Outs(p1), +h2: Laws.Outs(p2), +ea: {Sig.amounts(p1) == Sig.amounts(p2) : List<&2, Nat>},
+  +es: {Sig.scripts(p1) == Sig.scripts(p2) : List<&2, Nat>}) -> {p1 == p2 : List<&2, Btc.TxOut>}:
+  match p1 p2:
+    case Nil{} Nil{}:
+      {==}
+    case Nil{} Con{Btc.TxOut{Btc.Sats{+hi, +lo}, +s}, +t}:
+      Empty.absurd({Nil{} == Con{Btc.TxOut{Btc.Sats{hi, lo}, s}, t} : List<&2, Btc.TxOut>},
+        no(Equal.cong(List<&2, Nat>, Bool, z => nonempty(Nat, z), Nil{}, Btc.cat(Sig.amount(Btc.Sats{hi, lo}), Sig.amounts(t)), ea)))
+    case Con{Btc.TxOut{Btc.Sats{+hi, +lo}, +s}, +t} Nil{}:
+      Empty.absurd({Con{Btc.TxOut{Btc.Sats{hi, lo}, s}, t} == Nil{} : List<&2, Btc.TxOut>},
+        no2(Equal.cong(List<&2, Nat>, Bool, z => nonempty(Nat, z), Btc.cat(Sig.amount(Btc.Sats{hi, lo}), Sig.amounts(t)), Nil{}, ea)))
+    case Con{Btc.TxOut{Btc.Sats{+hi1, +lo1}, +s1}, +t1} Con{Btc.TxOut{Btc.Sats{+hi2, +lo2}, +s2}, +t2}:
+      (+o1, +r1) = h1
+      (+bh1, +x1) = o1
+      (+bl1, +sz1) = x1
+      (+oc1, +hs1) = sz1
+      (+o2, +r2) = h2
+      (+bh2, +x2) = o2
+      (+bl2, +sz2) = x2
+      (+oc2, +hs2) = sz2
+      +ar = amt_rest_inj(Btc.Sats{hi1, lo1}, Btc.Sats{hi2, lo2}, Sig.amounts(t1), Sig.amounts(t2), (bh1, bl1), (bh2, bl2), ea)
+      +vr = vb_rest_inj(s1, s2, Sig.scripts(t1), Sig.scripts(t2), hs1, hs2, es)
+      +ih = outs_inj(t1, t2, r1, r2, both_r({Btc.Sats{hi1, lo1} == Btc.Sats{hi2, lo2} : Btc.Sats}, {Sig.amounts(t1) == Sig.amounts(t2) : List<&2, Nat>}, ar),
+        both_r({s1 == s2 : List<&2, Nat>}, {Sig.scripts(t1) == Sig.scripts(t2) : List<&2, Nat>}, vr))
+      %both_l({Btc.Sats{hi1, lo1} == Btc.Sats{hi2, lo2} : Btc.Sats}, {Sig.amounts(t1) == Sig.amounts(t2) : List<&2, Nat>}, ar) :
+        {Con{Btc.TxOut{Btc.Sats{hi1, lo1}, s1}, t1} == Con{Btc.TxOut{_, s2}, t2} : List<&2, Btc.TxOut>}
+      %both_l({s1 == s2 : List<&2, Nat>}, {Sig.scripts(t1) == Sig.scripts(t2) : List<&2, Nat>}, vr) :
+        {Con{Btc.TxOut{Btc.Sats{hi1, lo1}, s1}, t1} == Con{Btc.TxOut{Btc.Sats{hi1, lo1}, _}, t2} : List<&2, Btc.TxOut>}
+      %ih : {Con{Btc.TxOut{Btc.Sats{hi1, lo1}, s1}, t1} == Con{Btc.TxOut{Btc.Sats{hi1, lo1}, s1}, _} : List<&2, Btc.TxOut>}
+      {==}
+
+def c341.acp(+txid: List<&2, Nat>, +vout: Nat, +q: Nat, +hi1: Nat, +lo1: Nat, +spk1: List<&2, Nat>, +hi2: Nat, +lo2: Nat, +spk2: List<&2, Nat>, +o1: Laws.Out(Btc.TxOut{Btc.Sats{hi1, lo1}, spk1}), +o2: Laws.Out(Btc.TxOut{Btc.Sats{hi2, lo2}, spk2}),
+  +ei: {Btc.cat(Btc.cat(txid, Btc.le(4n, vout)), Btc.cat(Sig.amount(Btc.Sats{hi1, lo1}), Btc.cat(Btc.varbytes(spk1), Btc.le(4n, q)))) == Btc.cat(Btc.cat(txid, Btc.le(4n, vout)), Btc.cat(Sig.amount(Btc.Sats{hi2, lo2}), Btc.cat(Btc.varbytes(spk2), Btc.le(4n, q)))) : List<&2, Nat>}) -> {Some{Btc.TxOut{Btc.Sats{hi1, lo1}, spk1}} == Some{Btc.TxOut{Btc.Sats{hi2, lo2}, spk2}} : Maybe<&2, Btc.TxOut>}:
+  (+bh1, +x1) = o1
+  (+bl1, +sz1) = x1
+  (+oc1, +hs1) = sz1
+  (+bh2, +x2) = o2
+  (+bl2, +sz2) = x2
+  (+oc2, +hs2) = sz2
+  +eo = app_cancel(Nat, Btc.cat(txid, Btc.le(4n, vout)), Btc.cat(Sig.amount(Btc.Sats{hi1, lo1}), Btc.cat(Btc.varbytes(spk1), Btc.le(4n, q))),
+    Btc.cat(Sig.amount(Btc.Sats{hi2, lo2}), Btc.cat(Btc.varbytes(spk2), Btc.le(4n, q))), ei)
+  +ar = amt_rest_inj(Btc.Sats{hi1, lo1}, Btc.Sats{hi2, lo2}, Btc.cat(Btc.varbytes(spk1), Btc.le(4n, q)), Btc.cat(Btc.varbytes(spk2), Btc.le(4n, q)), (bh1, bl1), (bh2, bl2), eo)
+  +vr = vb_rest_inj(spk1, spk2, Btc.le(4n, q), Btc.le(4n, q), hs1, hs2,
+    both_r({Btc.Sats{hi1, lo1} == Btc.Sats{hi2, lo2} : Btc.Sats}, {Btc.cat(Btc.varbytes(spk1), Btc.le(4n, q)) == Btc.cat(Btc.varbytes(spk2), Btc.le(4n, q)) : List<&2, Nat>}, ar))
+  %both_l({Btc.Sats{hi1, lo1} == Btc.Sats{hi2, lo2} : Btc.Sats}, {Btc.cat(Btc.varbytes(spk1), Btc.le(4n, q)) == Btc.cat(Btc.varbytes(spk2), Btc.le(4n, q)) : List<&2, Nat>}, ar) :
+    {Some{Btc.TxOut{Btc.Sats{hi1, lo1}, spk1}} == Some{Btc.TxOut{_, spk2}} : Maybe<&2, Btc.TxOut>}
+  %both_l({spk1 == spk2 : List<&2, Nat>}, {Btc.le(4n, q) == Btc.le(4n, q) : List<&2, Nat>}, vr) : {Some{Btc.TxOut{Btc.Sats{hi1, lo1}, spk1}} == Some{Btc.TxOut{Btc.Sats{hi1, lo1}, _}} : Maybe<&2, Btc.TxOut>}
+  {==}
+
+def c341.main(c: Bool, +txid: List<&2, Nat>, +vout: Nat, +s: List<&2, Nat>, +q: Nat, +w: List<&2, List<&2, Nat>>, +hi1: Nat, +lo1: Nat, +spk1: List<&2, Nat>, +hi2: Nat, +lo2: Nat, +spk2: List<&2, Nat>,
+  +sp: Nat, +xp: List<&2, Sig.Piece>, +bk: List<&2, Sig.Piece>, +b: Nat, +t: Nat, +v: Nat, +ins: List<&2, Btc.TxIn>, +outs: List<&2, Btc.TxOut>, +p1: List<&2, Btc.TxOut>, +p2: List<&2, Btc.TxOut>, +lt: Nat, +i: Nat, +m: List<&2, Sig.Piece>, +ok: Laws.Both(Laws.Outs(p1), Laws.Outs(p2)),
+  +ep1: {Sig.at(Btc.TxOut, p1, i) == Some{Btc.TxOut{Btc.Sats{hi1, lo1}, spk1}} : Maybe<&2, Btc.TxOut>}, +ep2: {Sig.at(Btc.TxOut, p2, i) == Some{Btc.TxOut{Btc.Sats{hi2, lo2}, spk2}} : Maybe<&2, Btc.TxOut>},
+  +h1: {Sig.bip341.go(Some{Btc.TxIn{Btc.OutPoint{txid, vout}, s, q, w}}, Some{Btc.TxOut{Btc.Sats{hi1, lo1}, spk1}}, Some{Sig.Ext{sp, xp}}, Some{bk}, c, b, t, v, ins, outs, p1, lt, i) == Some{m} : Maybe<&2, List<&2, Sig.Piece>>}, +h2: {Sig.bip341.go(Some{Btc.TxIn{Btc.OutPoint{txid, vout}, s, q, w}}, Some{Btc.TxOut{Btc.Sats{hi2, lo2}, spk2}}, Some{Sig.Ext{sp, xp}}, Some{bk}, c, b, t, v, ins, outs, p2, lt, i) == Some{m} : Maybe<&2, List<&2, Sig.Piece>>}) -> {Some{Btc.TxOut{Btc.Sats{hi1, lo1}, spk1}} == Some{Btc.TxOut{Btc.Sats{hi2, lo2}, spk2}} : Maybe<&2, Btc.TxOut>}:
+  match c:
+    case True{}:
+      (+hp1, +hp2) = ok
+      +eq = same_msg(Sig.bip341.go(Some{Btc.TxIn{Btc.OutPoint{txid, vout}, s, q, w}}, Some{Btc.TxOut{Btc.Sats{hi1, lo1}, spk1}}, Some{Sig.Ext{sp, xp}}, Some{bk}, True{}, b, t, v, ins, outs, p1, lt, i), Sig.bip341.go(Some{Btc.TxIn{Btc.OutPoint{txid, vout}, s, q, w}}, Some{Btc.TxOut{Btc.Sats{hi2, lo2}, spk2}}, Some{Sig.Ext{sp, xp}}, Some{bk}, True{}, b, t, v, ins, outs, p2, lt, i), m, h1, h2)
+      +ed = Equal.cong(Maybe<&2, List<&2, Sig.Piece>>, List<&2, Sig.Piece>, mm => drop_n(Sig.Piece, 3n, msg_of(mm)), Sig.bip341.go(Some{Btc.TxIn{Btc.OutPoint{txid, vout}, s, q, w}}, Some{Btc.TxOut{Btc.Sats{hi1, lo1}, spk1}}, Some{Sig.Ext{sp, xp}}, Some{bk}, True{}, b, t, v, ins, outs, p1, lt, i), Sig.bip341.go(Some{Btc.TxIn{Btc.OutPoint{txid, vout}, s, q, w}}, Some{Btc.TxOut{Btc.Sats{hi2, lo2}, spk2}}, Some{Sig.Ext{sp, xp}}, Some{bk}, True{}, b, t, v, ins, outs, p2, lt, i), eq)
+      +ec = app_cancel(Sig.Piece, Sig.front341(b, outs), Con{Sig.Raw{[sp]}, Con{Sig.Raw{Btc.cat(Btc.cat(txid, Btc.le(4n, vout)), Btc.cat(Sig.amount(Btc.Sats{hi1, lo1}), Btc.cat(Btc.varbytes(spk1), Btc.le(4n, q))))}, Sig.pcat(xp, bk)}}, Con{Sig.Raw{[sp]}, Con{Sig.Raw{Btc.cat(Btc.cat(txid, Btc.le(4n, vout)), Btc.cat(Sig.amount(Btc.Sats{hi2, lo2}), Btc.cat(Btc.varbytes(spk2), Btc.le(4n, q))))}, Sig.pcat(xp, bk)}}, ed)
+      c341.acp(txid, vout, q, hi1, lo1, spk1, hi2, lo2, spk2, out_at(p1, i, Btc.TxOut{Btc.Sats{hi1, lo1}, spk1}, hp1, ep1), out_at(p2, i, Btc.TxOut{Btc.Sats{hi2, lo2}, spk2}, hp2, ep2),
+        Equal.cong(List<&2, Sig.Piece>, List<&2, Nat>, l => oct_at(l, 1n), Con{Sig.Raw{[sp]}, Con{Sig.Raw{Btc.cat(Btc.cat(txid, Btc.le(4n, vout)), Btc.cat(Sig.amount(Btc.Sats{hi1, lo1}), Btc.cat(Btc.varbytes(spk1), Btc.le(4n, q))))}, Sig.pcat(xp, bk)}}, Con{Sig.Raw{[sp]}, Con{Sig.Raw{Btc.cat(Btc.cat(txid, Btc.le(4n, vout)), Btc.cat(Sig.amount(Btc.Sats{hi2, lo2}), Btc.cat(Btc.varbytes(spk2), Btc.le(4n, q))))}, Sig.pcat(xp, bk)}}, ec))
+    case False{}:
+      (+hp1, +hp2) = ok
+      +eq = same_msg(Sig.bip341.go(Some{Btc.TxIn{Btc.OutPoint{txid, vout}, s, q, w}}, Some{Btc.TxOut{Btc.Sats{hi1, lo1}, spk1}}, Some{Sig.Ext{sp, xp}}, Some{bk}, False{}, b, t, v, ins, outs, p1, lt, i), Sig.bip341.go(Some{Btc.TxIn{Btc.OutPoint{txid, vout}, s, q, w}}, Some{Btc.TxOut{Btc.Sats{hi2, lo2}, spk2}}, Some{Sig.Ext{sp, xp}}, Some{bk}, False{}, b, t, v, ins, outs, p2, lt, i), m, h1, h2)
+      +ep = outs_inj(p1, p2, hp1, hp2,
+        Equal.cong(Maybe<&2, List<&2, Sig.Piece>>, List<&2, Nat>, mm => oct_at(msg_of(mm), 4n), Sig.bip341.go(Some{Btc.TxIn{Btc.OutPoint{txid, vout}, s, q, w}}, Some{Btc.TxOut{Btc.Sats{hi1, lo1}, spk1}}, Some{Sig.Ext{sp, xp}}, Some{bk}, False{}, b, t, v, ins, outs, p1, lt, i), Sig.bip341.go(Some{Btc.TxIn{Btc.OutPoint{txid, vout}, s, q, w}}, Some{Btc.TxOut{Btc.Sats{hi2, lo2}, spk2}}, Some{Sig.Ext{sp, xp}}, Some{bk}, False{}, b, t, v, ins, outs, p2, lt, i), eq),
+        Equal.cong(Maybe<&2, List<&2, Sig.Piece>>, List<&2, Nat>, mm => oct_at(msg_of(mm), 5n), Sig.bip341.go(Some{Btc.TxIn{Btc.OutPoint{txid, vout}, s, q, w}}, Some{Btc.TxOut{Btc.Sats{hi1, lo1}, spk1}}, Some{Sig.Ext{sp, xp}}, Some{bk}, False{}, b, t, v, ins, outs, p1, lt, i), Sig.bip341.go(Some{Btc.TxIn{Btc.OutPoint{txid, vout}, s, q, w}}, Some{Btc.TxOut{Btc.Sats{hi2, lo2}, spk2}}, Some{Sig.Ext{sp, xp}}, Some{bk}, False{}, b, t, v, ins, outs, p2, lt, i), eq))
+      Equal.trans(Maybe<&2, Btc.TxOut>, Some{Btc.TxOut{Btc.Sats{hi1, lo1}, spk1}}, Sig.at(Btc.TxOut, p2, i), Some{Btc.TxOut{Btc.Sats{hi2, lo2}, spk2}},
+        Equal.trans(Maybe<&2, Btc.TxOut>, Some{Btc.TxOut{Btc.Sats{hi1, lo1}, spk1}}, Sig.at(Btc.TxOut, p1, i), Sig.at(Btc.TxOut, p2, i), Equal.sym(Maybe<&2, Btc.TxOut>, Sig.at(Btc.TxOut, p1, i), Some{Btc.TxOut{Btc.Sats{hi1, lo1}, spk1}}, ep1),
+          Equal.cong(List<&2, Btc.TxOut>, Maybe<&2, Btc.TxOut>, l => Sig.at(Btc.TxOut, l, i), p1, p2, ep)),
+        ep2)
+
+def c341.go(+mi: Maybe<&2, Btc.TxIn>, +q1: Maybe<&2, Btc.TxOut>, +q2: Maybe<&2, Btc.TxOut>, +xx: Maybe<&2, Sig.Ext>, +k: Maybe<&2, List<&2, Sig.Piece>>, +c: Bool, +b: Nat, +t: Nat, +v: Nat, +ins: List<&2, Btc.TxIn>, +outs: List<&2, Btc.TxOut>, +p1: List<&2, Btc.TxOut>, +p2: List<&2, Btc.TxOut>,
+  +lt: Nat, +i: Nat, +m: List<&2, Sig.Piece>, +ok: Laws.Both(Laws.Outs(p1), Laws.Outs(p2)), +ep1: {Sig.at(Btc.TxOut, p1, i) == q1 : Maybe<&2, Btc.TxOut>}, +ep2: {Sig.at(Btc.TxOut, p2, i) == q2 : Maybe<&2, Btc.TxOut>},
+  +h1: {Sig.bip341.go(mi, q1, xx, k, c, b, t, v, ins, outs, p1, lt, i) == Some{m} : Maybe<&2, List<&2, Sig.Piece>>}, +h2: {Sig.bip341.go(mi, q2, xx, k, c, b, t, v, ins, outs, p2, lt, i) == Some{m} : Maybe<&2, List<&2, Sig.Piece>>}) ->
+  {q1 == q2 : Maybe<&2, Btc.TxOut>}:
+  match mi q1 q2 xx k:
+    case None{} _ _ _ _:
+      Empty.absurd({q1 == q2 : Maybe<&2, Btc.TxOut>}, none_some(List<&2, Sig.Piece>, m, h1))
+    case Some{Btc.TxIn{Btc.OutPoint{txid, vout}, s, q, w}} None{} _ _ _:
+      Empty.absurd({None{} == q2 : Maybe<&2, Btc.TxOut>}, none_some(List<&2, Sig.Piece>, m, h1))
+    case Some{Btc.TxIn{Btc.OutPoint{txid, vout}, s, q, w}} Some{Btc.TxOut{Btc.Sats{+hi1, +lo1}, +spk1}} None{} _ _:
+      Empty.absurd({Some{Btc.TxOut{Btc.Sats{hi1, lo1}, spk1}} == None{} : Maybe<&2, Btc.TxOut>}, none_some(List<&2, Sig.Piece>, m, h2))
+    case Some{Btc.TxIn{Btc.OutPoint{txid, vout}, s, q, w}} Some{Btc.TxOut{Btc.Sats{+hi1, +lo1}, +spk1}} Some{Btc.TxOut{Btc.Sats{+hi2, +lo2}, +spk2}} None{} _:
+      Empty.absurd({Some{Btc.TxOut{Btc.Sats{hi1, lo1}, spk1}} == Some{Btc.TxOut{Btc.Sats{hi2, lo2}, spk2}} : Maybe<&2, Btc.TxOut>}, none_some(List<&2, Sig.Piece>, m, h1))
+    case Some{Btc.TxIn{Btc.OutPoint{txid, vout}, s, q, w}} Some{Btc.TxOut{Btc.Sats{+hi1, +lo1}, +spk1}} Some{Btc.TxOut{Btc.Sats{+hi2, +lo2}, +spk2}} Some{Sig.Ext{+sp, +xp}} None{}:
+      Empty.absurd({Some{Btc.TxOut{Btc.Sats{hi1, lo1}, spk1}} == Some{Btc.TxOut{Btc.Sats{hi2, lo2}, spk2}} : Maybe<&2, Btc.TxOut>}, none_some(List<&2, Sig.Piece>, m, h1))
+    case Some{Btc.TxIn{Btc.OutPoint{txid, vout}, s, q, w}} Some{Btc.TxOut{Btc.Sats{+hi1, +lo1}, +spk1}} Some{Btc.TxOut{Btc.Sats{+hi2, +lo2}, +spk2}} Some{Sig.Ext{+sp, +xp}} Some{+bk}:
+      c341.main(c, txid, vout, s, q, w, hi1, lo1, spk1, hi2, lo2, spk2, sp, xp, bk, b, t, v, ins, outs, p1, p2, lt, i, m, ok, ep1, ep2, h1, h2)
+
+def c341.ok(ok1: Bool, ok2: Bool, +c: Bool, +b: Nat, +t: Nat, +v: Nat, +ins: List<&2, Btc.TxIn>, +outs: List<&2, Btc.TxOut>, +p1: List<&2, Btc.TxOut>, +p2: List<&2, Btc.TxOut>, +lt: Nat, +i: Nat,
+  +ax: Maybe<&2, List<&2, Nat>>, +m: List<&2, Sig.Piece>, +ok: Laws.Both(Laws.Outs(p1), Laws.Outs(p2)),
+  +h1: {Sig.bip341.ok(ok1, c, b, t, v, ins, outs, p1, lt, i, ax) == Some{m} : Maybe<&2, List<&2, Sig.Piece>>}, +h2: {Sig.bip341.ok(ok2, c, b, t, v, ins, outs, p2, lt, i, ax) == Some{m} : Maybe<&2, List<&2, Sig.Piece>>}) ->
+  {Sig.at(Btc.TxOut, p1, i) == Sig.at(Btc.TxOut, p2, i) : Maybe<&2, Btc.TxOut>}:
+  match ok1 ok2:
+    case False{} _:
+      Empty.absurd({Sig.at(Btc.TxOut, p1, i) == Sig.at(Btc.TxOut, p2, i) : Maybe<&2, Btc.TxOut>}, none_some(List<&2, Sig.Piece>, m, h1))
+    case True{} False{}:
+      Empty.absurd({Sig.at(Btc.TxOut, p1, i) == Sig.at(Btc.TxOut, p2, i) : Maybe<&2, Btc.TxOut>}, none_some(List<&2, Sig.Piece>, m, h2))
+    case True{} True{}:
+      c341.go(Sig.at(Btc.TxIn, ins, i), Sig.at(Btc.TxOut, p1, i), Sig.at(Btc.TxOut, p2, i), Sig.annex(ax), Sig.back341(b, outs, i), c, b, t, v, ins, outs, p1, p2,
+        lt, i, m, ok, {==}, {==}, h1, h2)
+
+def c341.top(+tx: Btc.Tx, +i: Nat, +p1: List<&2, Btc.TxOut>, +p2: List<&2, Btc.TxOut>, +t: Nat, +ax: Maybe<&2, List<&2, Nat>>, +m: List<&2, Sig.Piece>, +ok: Laws.Both(Laws.Outs(p1), Laws.Outs(p2)),
+  +h1: {Sig.bip341(tx, i, p1, t, ax) == Some{m} : Maybe<&2, List<&2, Sig.Piece>>}, +h2: {Sig.bip341(tx, i, p2, t, ax) == Some{m} : Maybe<&2, List<&2, Sig.Piece>>}) ->
+  {Sig.at(Btc.TxOut, p1, i) == Sig.at(Btc.TxOut, p2, i) : Maybe<&2, Btc.TxOut>}:
+  match tx:
+    case Btc.Tx{+v, +ins, +outs, +lt}:
+      c341.ok(Bool.and(Sig.valid341(t), Bool.or(Sig.acp(t), Nat.is_eq(Btc.count(Btc.TxIn, ins), Btc.count(Btc.TxOut, p1)))), Bool.and(Sig.valid341(t), Bool.or(Sig.acp(t), Nat.is_eq(Btc.count(Btc.TxIn, ins), Btc.count(Btc.TxOut, p2)))), Sig.acp(t), Nat.mod(t, 4n), t, v, ins, outs, p1, p2,
+        lt, i, ax, m, ok, h1, h2)
+
+def Laws.commits_341(tx, i, prevs, prevs2, t, ax, m, ok, h1, h2):
+  c341.top(tx, i, prevs, prevs2, t, ax, m, ok, h1, h2)
