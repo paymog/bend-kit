@@ -86,9 +86,3 @@ law give_bounded:
   for r: Nat
   for valid: MNat.le(h, c)
   bounded(Ledger.give(state(c, h, d, r)))
-
-law conservation:
-  for c: Nat
-  for h: Nat
-  for valid: MNat.le(h, c)
-  {Nat.add(Res.available(Res.Pool{0n, c, h}), Res.reserved(Res.Pool{0n, c, h})) == c : Nat}

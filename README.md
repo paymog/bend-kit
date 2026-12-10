@@ -114,7 +114,7 @@ Each package README has the import, one example, and the limits that change the 
 | [`tar`](tar) | `bend-kit-tar@0.3.0.4/tar.bend` | POSIX ustar and PAX archives over `Bytes`. |
 | [`archive`](archive) | `bend-kit-archive@0.7.0.4/archive.bend` | ZIP read: stored and DEFLATE entries, checked against CRC-32. |
 | [`zlib`](zlib) | `bend-kit-zlib@0.7.0.10/zlib.bend` | Pure DEFLATE, gzip, and zlib over `Bytes`; `native.bend` provides native gzip, zstd, and brotli. |
-| [`crdt`](crdt) | `bend-kit-crdt@0.2.3.5/crdt.bend` | Grow-only counters with dense or sparse IDs, and a positive-negative counter. Proved merge and convergence laws. CBOR wire forms. |
+| [`crdt`](crdt) | `bend-kit-crdt@0.2.3.6/crdt.bend` | Grow-only counters with dense or sparse IDs, and a positive-negative counter. Proved merge, convergence, increment, and overflow laws. CBOR wire forms. |
 
 ### Network
 
@@ -150,12 +150,12 @@ Each package README has the import, one example, and the limits that change the 
 | [`storage`](storage) | `bend-kit-storage@0.12.1.1/storage.bend` | A SHA-256 content-addressed store for artifact trees, with proved sync plans, HTTP sync, ingress checks, and reachability collection. |
 | [`stream`](stream) | `bend-kit-stream@0.5.1.0/stream.bend` | Bounded copies between files and TCP/TLS sockets. |
 | [`process`](process) | `bend-kit-process@0.5.2.5/process.bend` | Commands with a child working directory and byte-exact stdin, stdout, and stderr. |
-| [`collections`](collections) | `bend-kit-collections@0.1.6.0/omap.bend` | Ordered maps, a hash map, a vector, a deque, a heap, and comparators. Import the file you need. |
+| [`collections`](collections) | `bend-kit-collections@0.2.0.0/omap.bend` | Ordered maps, a hash map, a vector, a deque, a heap, and comparators. Import the file you need. |
 | [`time`](time) | `bend-kit-time@0.3.0.6/time.bend` | Clocks, dates, RFC 3339, HTTP-date, and TZif zones. |
 | [`random`](random) | `bend-kit-random@0.1.0.1/random.bend` | Seeded xoshiro128**. Not for cryptography. |
 | [`concurrency`](concurrency) | `bend-kit-concurrency@0.2.0.0/concurrency.bend` | Parallel map and reduce, a worker pool, `select`, and `timeout`. |
-| [`scheduler`](scheduler) | `bend-kit-scheduler@0.4.4.0/queue.bend` | Pure stable deadline queues, cancellation tokens, and bounded recurrence planning. |
-| [`resources`](resources) | `bend-kit-resources@0.1.0.0/resources.bend` | Bounded capacity pools with affine reservations: reserve, release, split, and combine. |
+| [`scheduler`](scheduler) | `bend-kit-scheduler@0.5.0.0/queue.bend` | Pure deadline queues with proved due selection and ticket accounting, cancellation tokens, and bounded recurrence planning. |
+| [`resources`](resources) | `bend-kit-resources@0.1.0.1/resources.bend` | Bounded capacity pools with affine reservations and proved accounting across operation traces. |
 | [`journal`](journal) | `bend-kit-journal@0.4.0.3/journal.bend` | An append-only journal: checksummed frames, fsync'd appends, and proven crash recovery of the committed prefix. |
 | [`runner`](runner) | `bend-kit-runner@0.22.0.16/runner.bend` | A durable job runner: a journaled queue, a bounded pool, retry with dead tickets, a breaker per target, and an inbox for other fibers, with proven replay and journal compaction. Successful replay of arbitrary mixed snapshot and operation bytes preserves both trie invariants before and after recovery resets probes, without a payload round-trip assumption. A failed decode cannot yield a successful recovered state. Accepted snapshots have ordered pending heaps with exact cached sizes, unique queue ids, disjoint live/dead identities, matching dead lookup keys, a fresh next id, and valid retry maps with exactly one entry per live ticket. Orphan recovery preserves freshness and establishes the accounting proof's id conditions. |
 | [`planner`](planner) | `bend-kit-planner@0.5.1.3/planner.bend` | Dependency plans with proved order, closure, completeness, true errors, minimal invalidation, and safe reuse, plus a parallel build runner over real commands. |

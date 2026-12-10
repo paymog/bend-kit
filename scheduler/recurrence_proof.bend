@@ -3,17 +3,12 @@ import bend-mathlib@0.8.0.0/nat.bend as N
 import ./recurrence.bend as R
 import ./recurrence_laws.bend as Laws
 
-def Laws.invalid_zero(previous, completion, cadence):
-  {==}
-
-def Laws.fixed_delay(previous, completion, p):
-  {==}
-
-def Laws.fixed_rate_skip(previous, completion, p):
-  {==}
-
-def Laws.fixed_rate_catch_up(previous, completion, p, bound):
-  {==}
+def Laws.plan_validates_period(previous, completion, period, cadence):
+  match period:
+    case 0n:
+      {==}
+    case 1n+p:
+      {==}
 
 def ticks_length(count: Nat, +previous: Nat, +period: Nat)
   -> {List.length(&2, Nat, R.ticks(count, previous, period)) == count : Nat}:
@@ -83,18 +78,23 @@ def due_tick(+previous: Nat, +completion: Nat, +p: Nat, +i: Nat,
     (%N.le_div_iff_mul_le(i, Nat.sub(completion, previous), p)
       : {_ == True{} : Bool}; hi))
 
-def Laws.last_due(previous, completion, p, h):
-  due_tick(previous, completion, p, Nat.div(Nat.sub(completion, previous), 1n+p), h,
-    N.le_refl(Nat.div(Nat.sub(completion, previous), 1n+p)))
+def predecessor(+previous: Nat, +completion: Nat, +p: Nat, order: Or(N.le(previous, completion), N.le(completion, previous))) ->
+    Or({Nat.div(Nat.sub(completion, previous), 1n+p) == 0n : Nat},
+      N.le(Nat.add(previous, Nat.mul(Nat.div(Nat.sub(completion, previous), 1n+p), 1n+p)), completion)):
+  match order:
+    case Inl{h}:
+      +k = Nat.div(Nat.sub(completion, previous), 1n+p)
+      Inr{due_tick(previous, completion, p, k, h, N.le_refl(k))}
+    case Inr{h}:
+      Inl{(
+        %Equal.sym(Nat, Nat.sub(completion, previous), 0n, N.sub_eq_zero_of_le(completion, previous, h)) :
+          {Nat.div(_, 1n+p) == 0n : Nat}
+        {==})}
 
-def Laws.no_wrapping(origin, period):
-  N.le_add_right(origin, period)
-
-def Laws.replay_tick_due(previous, completion, p, bound, i, h, hi):
-  due_tick(previous, completion, p, i, h,
-    N.le_trans(i, Nat.min(bound, Nat.div(Nat.sub(completion, previous), 1n+p)),
-      Nat.div(Nat.sub(completion, previous), 1n+p), hi,
-      N.min_le_right(bound, Nat.div(Nat.sub(completion, previous), 1n+p))))
+def Laws.first_rate_deadline(previous, completion, p, policy):
+  Laws.FirstRate{Nat.div(Nat.sub(completion, previous), 1n+p), {==},
+    predecessor(previous, completion, p, N.le_total(previous, completion)),
+    Laws.future_deadline(previous, completion, p, R.FixedRate{policy})}
 
 def Laws.accepted_positive(previous, completion, p, cadence):
   {==}
