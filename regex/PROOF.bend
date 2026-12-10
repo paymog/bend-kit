@@ -152,6 +152,7 @@ import ./byte-anchor-retreat-proof.bend as ByteAnchorRetreat
 import ./byte-reverse-frame-proof.bend as ByteReverseFrame
 import ./byte-required-find-proof.bend as ByteRequiredFind
 import ./byte-reverse-witness-proof.bend as ByteReverseWitness
+import ./byte-reverse-packed-path-proof.bend as ByteReversePackedPath
 import ./capture-byte-required-proof.bend as CaptureByteRequired
 import ./byte-route-restart-proof.bend as ByteRouteRestart
 import ./pike-restart-proof.bend as PikeRestart
