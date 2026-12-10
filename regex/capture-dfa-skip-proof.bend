@@ -89,28 +89,24 @@ def fresh(+e: Skip.Engine, pos: Skip.Place, prev: Maybe<&2, Char>, init: List<&2
   Skip.Place{s, p, _, _} = pos
   Advance.answer(engine(e, init), Advance.At{s, p, prev, Nil{}})
 
-def at.kind(pos: Skip.Place) -> U32:
-  Skip.Place{_, _, _, k} = pos
-  k
-
 def at.context(e: Skip.Engine, +pos: Skip.Place, +prev: Maybe<&2, Char>, +init: List<&2, Maybe<&2, U32>>, tags: Tags(e),
-    ctx: Search.SameContext(Skip.word.boundaries(e), R.dk.prev(at.kind(pos)), prev)) ->
+    ctx: Search.SameContext(Skip.word.boundaries(e), R.dk.prev(Skip.kind(pos)), prev)) ->
     {answer(e, pos, init) == fresh(e, pos, prev, init) : Advance.Answer()}:
   Skip.Engine{prog, fuel, wb, _, _} = e
   Skip.Place{s, p, _, +k} = pos
   normalize(prog, fuel, wb, init, s, p, R.dk.prev(k), prev, Nil{}, tags, ctx)
 
 def at.after(+e: Skip.Engine, +pos: Skip.Place, +last: U32, +init: List<&2, Maybe<&2, U32>>, tags: Tags(e),
-    kind: {at.kind(pos) == R.dk.of(Skip.word.boundaries(e), last) : U32}) ->
+    kind: {Skip.kind(pos) == R.dk.of(Skip.word.boundaries(e), last) : U32}) ->
     {answer(e, pos, init) == fresh(e, pos, Some{Chr{last}}, init) : Advance.Answer()}:
   at.context(e, pos, Some{Chr{last}}, init, tags,
-    (%Equal.sym(U32, at.kind(pos), R.dk.of(Skip.word.boundaries(e), last), kind) :
+    (%Equal.sym(U32, Skip.kind(pos), R.dk.of(Skip.word.boundaries(e), last), kind) :
       Search.SameContext(Skip.word.boundaries(e), R.dk.prev(_), Some{Chr{last}}); prev.after(Skip.word.boundaries(e), last)))
 
 # When DbSkipped replaces the saved restart, replay may use the actual last
 # scalar from its cursor certificate. No Boolean-to-capture inference is used.
 def crossed(+src: Input.Source, +e: Skip.Engine, +a: Skip.Place, b: Skip.Place, +prev: Maybe<&2, Char>, +last: U32,
-    +init: List<&2, Maybe<&2, U32>>, +tags: Tags(e), ctx: Search.SameContext(Skip.word.boundaries(e), R.dk.prev(at.kind(a)), prev),
+    +init: List<&2, Maybe<&2, U32>>, +tags: Tags(e), ctx: Search.SameContext(Skip.word.boundaries(e), R.dk.prev(Skip.kind(a)), prev),
     witness: Skip.Witness(Skip.Crossed{last}, src, e, a, b)) ->
     {fresh(e, a, prev, init) == fresh(e, b, Some{Chr{last}}, init) : Advance.Answer()}:
   Skip.Place{+s, +p, +i, +k} = b
