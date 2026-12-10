@@ -3,14 +3,14 @@
 Bounded capacity pools with affine reservations. Use one for connection slots, worker capacity, memory budgets, or tenant quotas.
 
 ```bend
-import bend-kit-resources@0.1.0.0/resources.bend as Res
+import bend-kit-resources@0.1.0.1/resources.bend as Res
 ```
 
 ## Example
 
 ```bend
 import Base
-import bend-kit-resources@0.1.0.0/resources.bend as Res
+import bend-kit-resources@0.1.0.1/resources.bend as Res
 
 def freed(r: Res.Release) -> Nat:
   match r:
@@ -51,22 +51,19 @@ A refused or kept operation hands back what it was given, unchanged. Counts are 
 
 | law | claim |
 |---|---|
-| `available_add_reserved` | if `h <= c`, then `available + reserved = c` |
 | `reserve_admits` | if `h + n <= c`, reserve holds `h + n` and grants `n` |
 | `reserve_rejects` | otherwise, reserve leaves the pool unchanged and grants nothing |
-| `reserve_capacity` | reserve keeps the capacity |
 | `reserve_bounded` | if `h <= c`, the reserved units after a reserve stay at most `c` |
 | `reserve_release` | releasing what a reserve took gives back the original pool |
 | `release_frees` | a grant of this pool, with `n <= h`, frees exactly `n` units |
 | `release_foreign` | a grant of another pool changes nothing and comes back |
 | `release_excess` | a grant larger than `h` changes nothing and comes back |
-| `release_capacity` | any release keeps the capacity |
 | `release_bounded` | if `h <= c`, any release keeps the reserved units at most `c` |
 | `split_parts` | a split that fits gives `n` and `a - n`, both of the same pool |
-| `split_total` | every split keeps the total amount |
 | `combine_joins` | two grants of one pool join into one grant of their sum |
 | `combine_apart` | grants of two pools stay apart, unchanged |
-| `combine_total` | every combine keeps the total amount |
+
+`trace_accounting` proves that after any sequence from `new`, the reserved units equal the sum of all outstanding grants. The sequence may reserve, release, split, and combine grants in any order, but it may only use grants already outstanding. A refusal keeps the original pool or grant as specified above.
 
 ## Ownership
 
@@ -78,7 +75,7 @@ These guarantees come from the types, not from the laws:
 
 ## Trust boundary
 
-- Bend has no private constructors. Code can write `Res.Grant{o, n}` without a reserve. `release` checks the owner and `n <= held`, so a forged grant cannot make a pool hold less than zero or free more than its capacity (`release_bounded`, `release_capacity`). It can still free units that another grant holds.
+- Bend has no private constructors. Code can write `Res.Grant{o, n}` without a reserve. `release` checks the owner and `n <= held`, so it cannot underflow, but a forged grant can free units that another grant holds. The trace law does not cover forged or dropped grants.
 - Owner identity is a `Nat` that you choose. Give each pool its own owner.
 - Dropping a grant is allowed, as with every affine value. The units stay reserved. Nothing returns them.
 - The laws are about pure values. They do not cover concurrent access, crash recovery, or whether the host really has the resource. A shared pool needs one owner that serializes every operation.
