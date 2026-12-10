@@ -4,6 +4,7 @@ import ./capture-dfa-advance-proof.bend as A
 import ./byte-required-find-proof.bend as Find
 import ./byte-reverse-frame-proof.bend as Frame
 import ./byte-reverse-witness-proof.bend as Reverse
+import ./byte-reverse-origin-proof.bend as Origin
 import ../bytes/hub-proof.bend as Hub
 import ../lemmas/array.bend as T
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
@@ -57,33 +58,52 @@ def direct(re: R.Regex, +t: T.Tree<U32>, +len: U32, +c: U32, +w: U32,
       R.exec.bytes.run(b, plain, prog, fuel, init(slots), start, asc, lead, False{}, slots) : Answer()}
   {==}
 
+def round(b: Bytes.Bytes, +i: U32) -> Bytes.Bytes & Maybe<&2, U32>:
+  Bytes.Bytes{len, a} = b
+  R.need.fromb.k(Some{i}, a, len)
+
+def inside(b: Bytes.Bytes, +i: U32) -> Data:
+  Bytes.Bytes{len, _} = b
+  N.lt(U32.to_nat(i), U32.to_nat(len))
+
+def origin.inside(+t: T.Tree<U32>, +len: U32, +i: U32, h: Origin.Origin(Some{i}, t, len)) ->
+    N.lt(U32.to_nat(i), U32.to_nat(len)):
+  (in_range, _) = h
+  in_range
+
 type Checked<-re: R.Regex, -b: Bytes.Bytes, -out: Answer(), -bound: U32> is Data:
   Whole{eq: {out == run(re, b) : Answer()}}
-  At{index: U32, early: N.le(U32.to_nat(index), U32.to_nat(bound)), eq: {out == at(re, b, index) : Answer()}}
+  At{index: U32, early: N.le(U32.to_nat(index), U32.to_nat(bound)),
+    in_range: inside(b, index),
+    boundary: {round(b, index) == (b, Some{index}) : Bytes.Bytes & Maybe<&2, U32>},
+    eq: {out == at(re, b, index) : Answer()}}
 
-def confirmed(re: R.Regex, -b: Bytes.Bytes, hit: Maybe<&2, U32>, safe: Bool, +bound: U32,
-    early: Reverse.SafeBest((hit, safe), bound)) -> Checked<re, b, confirm(re, R.RevFound{b, hit, safe}), bound>:
+def confirmed(re: R.Regex, +t: T.Tree<U32>, +len: U32, hit: Maybe<&2, U32>, safe: Bool, +bound: U32,
+    early: Reverse.SafeBest((hit, safe), bound), +origin: Origin.Origin(hit, t, len)) ->
+    Checked<re, Bytes.Bytes{len, T.reify(U32, t)}, confirm(re, R.RevFound{Bytes.Bytes{len, T.reify(U32, t)}, hit, safe}), bound>:
   match re hit safe:
     case R.Regex{_, _, _, _, _, _, _, _, _, _, _, _, _} _ False{}:
       Whole{{==}}
     case R.Regex{+prog, +fuel, +slots, +start, +lead, +bits, +asc, +plain, +must, +rev, +need, +needb, +gate} None{} True{}:
       +r : R.Regex = R.Regex{prog, fuel, slots, start, lead, bits, asc, plain, must, rev, need, needb, gate}
+      -b : Bytes.Bytes = Bytes.Bytes{len, T.reify(U32, t)}
       Empty.absurd(Checked<r, b, confirm(r, R.RevFound{b, None{}, True{}}), bound>, early)
-    case R.Regex{_, _, _, _, _, _, _, _, _, _, _, _, _} Some{i} True{}:
-      At{i, early, {==}}
+    case R.Regex{_, _, _, _, _, _, _, _, _, _, _, _, _} Some{+i} True{}:
+      At{i, early, origin.inside(t, len, i, origin), Origin.boundary(t, len, i, origin), {==}}
 
 def selected(+re: R.Regex, +t: T.Tree<U32>, +len: U32, +c: U32, +bits: R.Bits, +bound: U32,
     got: Reverse.Packed<R.rev.candidates(16n, R.rev.seek(Bytes.find(Bytes.Bytes{len, T.reify(U32, t)}, Find.needle(c)), None{}), Find.needle(c), bits),
       t, len, bound>) ->
     Checked<re, Bytes.Bytes{len, T.reify(U32, t)}, must(re, Bytes.Bytes{len, T.reify(U32, t)}, Some{bits}, c), bound>:
-  Reverse.Packed{+hit, +safe, eq, early} = got
+  Reverse.Packed{+hit, +safe, +eq, early} = got
   -b : Bytes.Bytes = Bytes.Bytes{len, T.reify(U32, t)}
   -out = R.rev.candidates(16n, R.rev.seek(Bytes.find(b, Find.needle(c)), None{}), Find.needle(c), bits)
+  local : Origin.Origin(hit, t, len) = (%eq : Origin.observed(_, t, len); Origin.packed(16n, t, len, c, 0, bits))
   %Equal.sym(Answer(), must(re, b, Some{bits}, c), confirm(re, out), pick(re, Bytes.Bytes{len, T.reify(U32, t)}, c, bits)) :
     Checked<re, b, _, bound>
   %Equal.sym(R.RevFound, out, R.RevFound{b, hit, safe}, eq) :
     Checked<re, b, confirm(re, _), bound>
-  confirmed(re, b, hit, safe, bound, early)
+  confirmed(re, t, len, hit, safe, bound, early, local)
 
 def Witness(reverse: Maybe<&2, R.Bits>, +t: T.Tree<U32>, +w: U32, +bound: U32) -> Data:
   match reverse:
