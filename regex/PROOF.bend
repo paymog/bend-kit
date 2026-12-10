@@ -117,6 +117,7 @@ import ./capture-loop-cold-resume-proof.bend as CaptureLoopColdResume
 import ./capture-loop-live-step-proof.bend as CaptureLoopLiveStep
 import ./capture-loop-proof.bend as CaptureLoop
 import ./capture-byte-restart-proof.bend as CaptureByteRestart
+import ./capture-byte-go-proof.bend as CaptureByteGo
 import ./capture-seed-cover-proof.bend as CaptureSeedCover
 import ./bit-round-proof.bend as BitRound
 import ./scan-member-proof.bend as ScanMember
