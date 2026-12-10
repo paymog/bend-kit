@@ -25,10 +25,6 @@ def Saved(+src: Input.Source, +e: Skip.Engine, +p: U32, +init: List<&2, Maybe<&2
     +Sigma<Loop.StartAt(origin, src, e, at), _ => +Sigma<{Skip.index(at) == p : U32}, _ =>
       {Replay.fresh(e, at, previous(origin), init) == want : Advance.Answer()}>>>>
 
-def begin(+src: Input.Source, +e: Skip.Engine, +init: List<&2, Maybe<&2, U32>>) ->
-    Saved(src, e, 0, init, Replay.fresh(e, Skip.Place{Input.source.whole(src), 0, 0, 0}, None{}, init)):
-  (Skip.Place{Input.source.whole(src), 0, 0, 0}, (Loop.Begin{}, ({==}, ({==}, {==}))))
-
 def after(+src: Input.Source, +e: Skip.Engine, +s: String, +q: U32, +j: U32, +c: U32, +init: List<&2, Maybe<&2, U32>>, +want: Advance.Answer(),
     at: Idle.Position(Input.source.whole(src), s, q, j, c),
     answer: {Replay.fresh(e, Skip.Place{s, q, j, R.dk.of(Skip.word.boundaries(e), c)}, Some{Chr{c}}, init) == want : Advance.Answer()}) ->
@@ -60,11 +56,6 @@ def Live(+e: Skip.Engine, pos: Skip.Place, +row: R.Sk, +init: List<&2, Maybe<&2,
     +Sigma<Search.SameContext(Skip.word.boundaries(e), R.dk.prev(k), prev), _ =>
       +Sigma<{row == R.dk.key(k, R.vm.pcs(ts)) : R.Sk}, _ =>
         {Advance.answer(eng, Advance.At{s, q, prev, ts}) == want : Advance.Answer()}>>>>
-
-def live.begin(+src: Input.Source, +e: Skip.Engine, +init: List<&2, Maybe<&2, U32>>) ->
-    Live(e, Skip.Place{Input.source.whole(src), 0, 0, 0}, R.dk.key(0, Nil{}), init,
-      Replay.fresh(e, Skip.Place{Input.source.whole(src), 0, 0, 0}, None{}, init)):
-  (None{}, (Nil{}, (Reset.refl(Skip.word.boundaries(e), None{}), ({==}, {==}))))
 
 def destination(+e: Skip.Engine, +s: String, +q: U32, +j: U32, +c: U32) -> Skip.Place:
   Skip.Place{s, (q + 1 : U32), j, R.dk.of(Skip.word.boundaries(e), c)}
@@ -135,8 +126,8 @@ def keep(flag: Bool, e: Skip.Engine, +src: Input.Source, +s: String, +q: U32, +i
         Equal.trans(Advance.Answer(), new, old, want, Equal.sym(Advance.Answer(), old, new, moved), still))
 
 def idle.live(+e: Skip.Engine, pos: Skip.Place, +row: R.Sk, +prev: Maybe<&2, Char>, +init: List<&2, Maybe<&2, U32>>,
-    +want: Advance.Answer(), ctx: Search.SameContext(Skip.word.boundaries(e), R.dk.prev(Replay.at.kind(pos)), prev),
-    key: {row == R.dk.key(Replay.at.kind(pos), Nil{}) : R.Sk},
+    +want: Advance.Answer(), ctx: Search.SameContext(Skip.word.boundaries(e), R.dk.prev(Skip.kind(pos)), prev),
+    key: {row == R.dk.key(Skip.kind(pos), Nil{}) : R.Sk},
     answer: {Replay.fresh(e, pos, prev, init) == want : Advance.Answer()}) ->
     Live(e, pos, row, init, want):
   Skip.Place{_, _, _, _} = pos
@@ -151,8 +142,8 @@ def pcs.empty(xs: List<&2, R.Th>, eq: {R.vm.pcs(xs) == Nil{} : List<&2, U32>}) -
       Empty.absurd({xs == Nil{} : List<&2, R.Th>}, Reset.nil.clash(pc, R.vm.pcs(ts), eq))
 
 def idle.answer(+e: Skip.Engine, pos: Skip.Place, +row: R.Sk, +init: List<&2, Maybe<&2, U32>>, +want: Advance.Answer(),
-    idle: {row == R.dk.key(Replay.at.kind(pos), Nil{}) : R.Sk}, live: Live(e, pos, row, init, want)) ->
-    +Sigma<Maybe<&2, Char>, prev => +Sigma<Search.SameContext(Skip.word.boundaries(e), R.dk.prev(Replay.at.kind(pos)), prev), _ =>
+    idle: {row == R.dk.key(Skip.kind(pos), Nil{}) : R.Sk}, live: Live(e, pos, row, init, want)) ->
+    +Sigma<Maybe<&2, Char>, prev => +Sigma<Search.SameContext(Skip.word.boundaries(e), R.dk.prev(Skip.kind(pos)), prev), _ =>
       {Replay.fresh(e, pos, prev, init) == want : Advance.Answer()}>>:
   Skip.Place{+s, +q, +i, +k} = pos
   (+prev, (+ts, (ctx, (key, eq)))) = live
@@ -169,9 +160,9 @@ def idle.answer(+e: Skip.Engine, pos: Skip.Place, +row: R.Sk, +init: List<&2, Ma
 
 def idle.resume(+src: Input.Source, +e: Skip.Engine, +a: Skip.Place, b: Skip.Place, +row: R.Sk, +last: U32,
     +init: List<&2, Maybe<&2, U32>>, +want: Advance.Answer(), +tags: Replay.Tags(e),
-    key: {row == R.dk.key(Replay.at.kind(b), Nil{}) : R.Sk},
+    key: {row == R.dk.key(Skip.kind(b), Nil{}) : R.Sk},
     +witness: Skip.Witness(Skip.Crossed{last}, src, e, a, b),
-    old: +Sigma<Maybe<&2, Char>, prev => +Sigma<Search.SameContext(Skip.word.boundaries(e), R.dk.prev(Replay.at.kind(a)), prev), _ =>
+    old: +Sigma<Maybe<&2, Char>, prev => +Sigma<Search.SameContext(Skip.word.boundaries(e), R.dk.prev(Skip.kind(a)), prev), _ =>
       {Replay.fresh(e, a, prev, init) == want : Advance.Answer()}>>) ->
     +Sigma<Live(e, b, row, init, want), _ => Saved(src, e, Skip.index(b), init, want)>:
   Skip.Place{+s, +q, +i, +k} = b
@@ -200,28 +191,3 @@ def Verdict(got: R.Dr, +src: Input.Source, +e: Skip.Engine, +init: List<&2, Mayb
 
 def Output(+src: Input.Source, +e: Skip.Engine, +init: List<&2, Maybe<&2, U32>>, +want: Advance.Answer(), -r: Array<U32> & R.Dr) -> Type:
   &got:R.Dr -> {r == (Skip.buffer(src), got) : Array<U32> & R.Dr} & Verdict(got, src, e, init, want)
-
-def reject.when(hit: Bool, +want: Advance.Answer()) -> Data:
-  match hit:
-    case False{}:
-      {None{} == want : Advance.Answer()}
-    case True{}:
-      Unit
-
-def finish(hit: Bool, +src: Input.Source, +e: Skip.Engine, +init: List<&2, Maybe<&2, U32>>, +want: Advance.Answer(), +p: U32,
-    no: reject.when(hit, want), saved: Saved(src, e, p, init, want)) ->
-    Output(src, e, init, want, (Skip.buffer(src), R.dr.end(hit, p))):
-  match hit:
-    case False{}:
-      (R.DNo{}, ({==}, no))
-    case True{}:
-      (R.DHit{p}, ({==}, saved))
-
-def eof.which(hit: Bool, +e: Skip.Engine, +q: U32, +i: U32, +k: U32, +row: R.Sk, +init: List<&2, Maybe<&2, U32>>, +want: Advance.Answer(),
-    seen: {R.dt.hit(R.dfa.go(Advance.Engine.prog(Replay.engine(e, init)), Advance.Engine.fuel(Replay.engine(e, init)), row, None{})) ==
-      hit : Bool}, tags: Replay.Tags(e), live: Live(e, Skip.Place{SNil{}, q, i, k}, row, init, want)) -> reject.when(hit, want):
-  match hit:
-    case False{}:
-      live.eof(e, q, i, k, row, init, want, tags, seen, live)
-    case True{}:
-      Unit{}

@@ -86,7 +86,7 @@ def Active(mode: R.Db, +src: Input.Source, +pos: Skip.Place, +id: U32, +on: Bool
       More(src, pos, True{})
     case R.DbSkip{}:
       +Sigma<More(src, pos, True{}), _ => +Sigma<N.lt(U32.to_nat(id), 3n), _ =>
-        +Sigma<{id == Resume.kind(pos) : U32}, _ => {on == True{} : Bool}>>>
+        +Sigma<{id == Skip.kind(pos) : U32}, _ => {on == True{} : Bool}>>>
     case R.DbEnd{}:
       More(src, pos, False{})
     case R.DbFull{}:
@@ -132,7 +132,7 @@ def budget(+old: Nat, +new: Nat, +phase: Nat, +mode: R.Db, +f: Nat, crossed: N.l
 
 def choose(is.skip: Bool, flag: Bool, +ready: R.Db, +src: Input.Source, +pos: Skip.Place, +id: U32, +on: Bool,
     can: Active(ready, src, pos, id, on), has: More(src, pos, True{}),
-    +idle: {U32.is_le(id, 2) == flag : Bool}, kind: {U32.is_le(id, 2) == True{} : Bool} -> {id == Resume.kind(pos) : U32},
+    +idle: {U32.is_le(id, 2) == flag : Bool}, kind: {U32.is_le(id, 2) == True{} : Bool} -> {id == Skip.kind(pos) : U32},
     allow: {is.skip == True{} : Bool} -> {on == True{} : Bool}) ->
     Active(Bool.pick(R.Db, is.skip && flag, R.DbSkip{}, ready), src, pos, id, on):
   match is.skip flag:
@@ -145,7 +145,7 @@ def choose(is.skip: Bool, flag: Bool, +ready: R.Db, +src: Input.Source, +pos: Sk
 
 def mode.more(m: Bool, +src: Input.Source, +pos: Skip.Place, +id: U32, +sk: Bool, +ready: R.Db, +on: Bool,
     +eq: More(src, pos, m), can: More(src, pos, True{}) -> Active(ready, src, pos, id, on),
-    idle: {U32.is_le(id, 2) == True{} : Bool} -> {id == Resume.kind(pos) : U32},
+    idle: {U32.is_le(id, 2) == True{} : Bool} -> {id == Skip.kind(pos) : U32},
     allow: {sk == True{} : Bool} -> {on == True{} : Bool}) ->
     Active(Bool.pick(R.Db, m, Bool.pick(R.Db, sk && U32.is_le(id, 2), R.DbSkip{}, ready), R.DbEnd{}), src, pos, id, on):
   match m:
@@ -156,7 +156,7 @@ def mode.more(m: Bool, +src: Input.Source, +pos: Skip.Place, +id: U32, +sk: Bool
 
 def mode.full(full: Bool, +src: Input.Source, +pos: Skip.Place, +id: U32, +sk: Bool, +ready: R.Db, +on: Bool,
     can: More(src, pos, True{}) -> Active(ready, src, pos, id, on),
-    idle: {U32.is_le(id, 2) == True{} : Bool} -> {id == Resume.kind(pos) : U32},
+    idle: {U32.is_le(id, 2) == True{} : Bool} -> {id == Skip.kind(pos) : U32},
     allow: {sk == True{} : Bool} -> {on == True{} : Bool}) ->
     Active(Bool.pick(R.Db, full, R.DbFull{}, Bool.pick(R.Db, U32.is_lt(Skip.index(pos), Input.source.len(src)),
       Bool.pick(R.Db, sk && U32.is_le(id, 2), R.DbSkip{}, ready), R.DbEnd{})), src, pos, id, on):
@@ -168,7 +168,7 @@ def mode.full(full: Bool, +src: Input.Source, +pos: Skip.Place, +id: U32, +sk: B
 
 def mode(+src: Input.Source, +pos: Skip.Place, +id: U32, +sk: Bool, +ready: R.Db, +on: Bool,
     can: More(src, pos, True{}) -> Active(ready, src, pos, id, on),
-    idle: {U32.is_le(id, 2) == True{} : Bool} -> {id == Resume.kind(pos) : U32},
+    idle: {U32.is_le(id, 2) == True{} : Bool} -> {id == Skip.kind(pos) : U32},
     allow: {sk == True{} : Bool} -> {on == True{} : Bool}) ->
     Active(R.dfa.mode(id, Skip.index(pos), Input.source.len(src), sk, ready), src, pos, id, on):
   mode.full(U32.is_eq(id, R.seed.id()), src, pos, id, sk, ready, on, can, idle, allow)
@@ -204,5 +204,5 @@ def advance(+src: Input.Source, e: Byte.Env, +s: String, +c: U32, +q: U32, +i: U
 
 def idle.key(+e: Byte.Env, +states: T.Tree<R.Sk>, +s: String, +c: U32, +q: U32, +i: U32, +id: U32, +step: R.Dt,
     rows: Rows.Rows(states), key: {T.read(R.Sk, states, id) == Key.target(step, Shift.word.boundaries(e), c) : R.Sk},
-    idle: {U32.is_le(id, 2) == True{} : Bool}) -> {id == Resume.kind(destination(s, c, q, i, e)) : U32}:
+    idle: {U32.is_le(id, 2) == True{} : Bool}) -> {id == Skip.kind(destination(s, c, q, i, e)) : U32}:
   Restart.at.idle(states, id, step, Shift.word.boundaries(e), c, rows, Restart.small(id, idle), key)

@@ -142,6 +142,10 @@ def index(pos: Place) -> U32:
   Place{_, _, i, _} = pos
   i
 
+def kind(pos: Place) -> U32:
+  Place{_, _, _, k} = pos
+  k
+
 def word.boundaries(e: Engine) -> Bool:
   Engine{_, _, wb, _, _} = e
   wb
