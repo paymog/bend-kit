@@ -392,105 +392,141 @@ def num(s: String) -> Num:
     case SCon{Chr{+c}, t}:
       num.go(t, c, 0, 0, is_digit(c))
 
+# Lexical atoms cannot carry tree structure or introduce capture slots.
+type Lexeme is Data:
+  LexEnd{}
+  LexBad{}
+  LexPoint{fold: Bool, c: U32, rest: String}
+  LexSet{neg: Bool, items: List<&2, Item>, rest: String}
+  LexAssert{k: U32, rest: String}
+  LexOpen{cap: Bool, rest: String}
+  LexClose{rest: String}
+  LexBar{rest: String}
+  LexRep{min: U32, max: Maybe<&2, U32>, greedy: Bool, rest: String}
+
+def lex.push(x: Lexeme, toks: List<&2, Tok>) -> Lx:
+  match x:
+    case LexEnd{}:
+      LDone{toks}
+    case LexBad{}:
+      LFail{}
+    case LexPoint{fold, c, t}:
+      LGo{t, TAtom{lit.f(fold, c)} <> toks}
+    case LexSet{neg, items, t}:
+      LGo{t, TAtom{NSet{neg, items}} <> toks}
+    case LexAssert{k, t}:
+      LGo{t, TAtom{NAssert{k}} <> toks}
+    case LexOpen{cap, t}:
+      LGo{t, TOpen{cap} <> toks}
+    case LexClose{t}:
+      LGo{t, TClose{} <> toks}
+    case LexBar{t}:
+      LGo{t, TBar{} <> toks}
+    case LexRep{min, max, greedy, t}:
+      LGo{t, TRep{min, max, greedy} <> toks}
+
 # A trailing "?" makes a repetition lazy.
-def lex.rep(+min: U32, max: Maybe<&2, U32>, t: String, toks: List<&2, Tok>) -> Lx:
+def lex.rep(min: U32, max: Maybe<&2, U32>, t: String) -> Lexeme:
   match t:
     case SCon{'?', u}:
-      LGo{u, TRep{min, max, False{}} <> toks}
+      LexRep{min, max, False{}, u}
     case _:
-      LGo{t, TRep{min, max, True{}} <> toks}
+      LexRep{min, max, True{}, t}
 
 def Num.n(m: Num) -> U32:
   Num{v, n, r} = m
   n
 
 # A "{" that does not start {n}, {n,} or {n,m} is a literal, as in RE2.
-def lex.brace.max(none: Bool, +min: U32, m: Num, orig: String, toks: List<&2, Tok>) -> Lx:
+def lex.brace.max(none: Bool, min: U32, m: Num, orig: String) -> Lexeme:
   match none:
     case True{}:
-      LGo{orig, TAtom{lit(123)} <> toks}
+      LexPoint{False{}, 123, orig}
     case False{}:
       Num{+v, n, r} = m
       match r:
         case SCon{'}', u}:
-          lex.rep(min, Some{v}, u, toks)
+          lex.rep(min, Some{v}, u)
         case _:
-          LGo{orig, TAtom{lit(123)} <> toks}
+          LexPoint{False{}, 123, orig}
 
-def lex.brace.min(none: Bool, m: Num, +orig: String, toks: List<&2, Tok>) -> Lx:
+def lex.brace.min(none: Bool, m: Num, orig: String) -> Lexeme:
   match none:
     case True{}:
-      LGo{orig, TAtom{lit(123)} <> toks}
+      LexPoint{False{}, 123, orig}
     case False{}:
       Num{+v, n, r} = m
       match r:
         case SCon{'}', u}:
-          lex.rep(v, Some{v}, u, toks)
+          lex.rep(v, Some{v}, u)
         case SCon{',', SCon{'}', u}}:
-          lex.rep(v, None{}, u, toks)
+          lex.rep(v, None{}, u)
         case SCon{',', u}:
           +m2 = num(u)
-          lex.brace.max(U32.is_eq(Num.n(m2), 0), v, m2, orig, toks)
+          lex.brace.max(U32.is_eq(Num.n(m2), 0), v, m2, orig)
         case _:
-          LGo{orig, TAtom{lit(123)} <> toks}
+          LexPoint{False{}, 123, orig}
 
-def lex.class(fold: Bool, neg: Bool, r: Cs, toks: List<&2, Tok>) -> Lx:
+def lex.class(fold: Bool, neg: Bool, r: Cs) -> Lexeme:
   match r:
     case CsDone{items, rest}:
-      LGo{rest, TAtom{NSet{neg, fold.class(fold, items)}} <> toks}
+      LexSet{neg, fold.class(fold, items), rest}
     case CsGo{s, first, items}:
-      LFail{}
+      LexBad{}
     case CsFail{}:
-      LFail{}
+      LexBad{}
 
-def lex.esc(fold: Bool, e: Esc, toks: List<&2, Tok>) -> Lx:
+def lex.esc(fold: Bool, e: Esc) -> Lexeme:
   match e:
     case EPoint{c, t}:
-      LGo{t, TAtom{lit.f(fold, c)} <> toks}
+      LexPoint{fold, c, t}
     case EItems{xs, t}:
-      LGo{t, TAtom{NSet{False{}, xs}} <> toks}
+      LexSet{False{}, xs, t}
     case EAssert{k, t}:
-      LGo{t, TAtom{NAssert{k}} <> toks}
+      LexAssert{k, t}
     case EBad{}:
-      LFail{}
+      LexBad{}
 
-def lex.step(+fold: Bool, s: String, toks: List<&2, Tok>) -> Lx:
+def lex.next(+fold: Bool, s: String) -> Lexeme:
   match s:
     case SNil{}:
-      LDone{toks}
+      LexEnd{}
     case SCon{'\\', t}:
-      lex.esc(fold, esc(fold, t), toks)
+      lex.esc(fold, esc(fold, t))
     case SCon{'[', SCon{'^', t}}:
-      lex.class(fold, True{}, class(fold, t, True{}), toks)
+      lex.class(fold, True{}, class(fold, t, True{}))
     case SCon{'[', t}:
-      lex.class(fold, False{}, class(fold, t, True{}), toks)
+      lex.class(fold, False{}, class(fold, t, True{}))
     case SCon{'(', SCon{'?', SCon{':', t}}}:
-      LGo{t, TOpen{False{}} <> toks}
+      LexOpen{False{}, t}
     case SCon{'(', SCon{'?', t}}:
-      LFail{}
+      LexBad{}
     case SCon{'(', t}:
-      LGo{t, TOpen{True{}} <> toks}
+      LexOpen{True{}, t}
     case SCon{')', t}:
-      LGo{t, TClose{} <> toks}
+      LexClose{t}
     case SCon{'|', t}:
-      LGo{t, TBar{} <> toks}
+      LexBar{t}
     case SCon{'*', t}:
-      lex.rep(0, None{}, t, toks)
+      lex.rep(0, None{}, t)
     case SCon{'+', t}:
-      lex.rep(1, None{}, t, toks)
+      lex.rep(1, None{}, t)
     case SCon{'?', t}:
-      lex.rep(0, Some{1}, t, toks)
+      lex.rep(0, Some{1}, t)
     case SCon{'{', +t}:
       +m = num(t)
-      lex.brace.min(U32.is_eq(Num.n(m), 0), m, t, toks)
+      lex.brace.min(U32.is_eq(Num.n(m), 0), m, t)
     case SCon{'.', t}:
-      LGo{t, TAtom{NSet{True{}, [Rng{10, 10}]}} <> toks}
+      LexSet{True{}, [Rng{10, 10}], t}
     case SCon{'^', t}:
-      LGo{t, TAtom{NAssert{0}} <> toks}
+      LexAssert{0, t}
     case SCon{'$', t}:
-      LGo{t, TAtom{NAssert{1}} <> toks}
-    case SCon{Chr{+c}, t}:
-      LGo{t, TAtom{lit.f(fold, c)} <> toks}
+      LexAssert{1, t}
+    case SCon{Chr{c}, t}:
+      LexPoint{fold, c, t}
+
+def lex.step(+fold: Bool, s: String, toks: List<&2, Tok>) -> Lx:
+  lex.push(lex.next(fold, s), toks)
 
 # fuel: every step but the last eats at least one char.
 def lex(fuel: Nat, +fold: Bool, st: Lx) -> Maybe<&2, List<&2, Tok>>:
@@ -1953,13 +1989,16 @@ def compile.parse(toks: Maybe<&2, List<&2, Tok>>) -> Maybe<&2, Regex>:
 def lex.pattern(+fold: Bool, +pat: String) -> Maybe<&2, List<&2, Tok>>:
   lex(Nat.add(String.length(pat), 2n), fold, LGo{pat, Nil{}})
 
+def lex.tokens.with(fold: Bool, pat: String) -> Maybe<&2, List<&2, Tok>>:
+  match fold:
+    case True{}:
+      lex.pattern(True{}, String.drop(pat, 4n))
+    case False{}:
+      lex.pattern(False{}, pat)
+
 def lex.tokens(+pat: String) -> Maybe<&2, List<&2, Tok>>:
   # A leading (?i) folds the entire pattern using Unicode simple case folding.
-  match pat:
-    case SCon{'(', SCon{'?', SCon{'i', SCon{')', t}}}}:
-      lex.pattern(True{}, t)
-    case _:
-      lex.pattern(False{}, pat)
+  lex.tokens.with(String.starts_with(pat, "(?i)"), pat)
 
 # The pattern, or None for a syntax error.
 def compile(pat: String) -> Maybe<&2, Regex>:

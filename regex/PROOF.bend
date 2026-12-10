@@ -123,6 +123,7 @@ import ./capture-dfa-advance-proof.bend as CaptureDfaAdvance
 import ./capture-dfa-saved-proof.bend as CaptureDfaSaved
 import ./capture-dfa-replay-proof.bend as CaptureDfaReplay
 import ./capture-byte-entry-proof.bend as CaptureByteEntry
+import ./lex-token-proof.bend as LexTokens
 import ./capture-seed-cover-proof.bend as CaptureSeedCover
 import ./bit-round-proof.bend as BitRound
 import ./scan-member-proof.bend as ScanMember
