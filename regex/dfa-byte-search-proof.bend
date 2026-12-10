@@ -420,7 +420,7 @@ def read.use(edge: Table.Edge, +f: Nat, +src: Input.Source, +e: Byte.Env, +d: Na
       read.accept(f, src, e, p, want, Equal.trans(Bool, True{}, at, want, Equal.sym(Bool, at, True{}, hit), trace), saved)
     case Table.Step{+dst}:
       (+state, (_, (ok, (_, (_, (saved, (trace, budget))))))) = good
-      (eq, (follows, (live, key))) = proof
+      (eq, (follows, (live, (key, _)))) = proof
       +t = Idle.tree(Input.source.whole(src))
       +b = Packed.peek(t, i)
       +point = {Byte.Pos{i, id, p, b} : Byte.Pos}

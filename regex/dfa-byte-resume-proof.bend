@@ -150,7 +150,7 @@ def case.of(motion: Skip.Motion, +f: Nat, +src: Input.Source, +e: Byte.Env, +pos
       still(f, src, e, pos, p, b, want, rt, sts, keys, n, old, before, saved, budget, phase)
     case Skip.Crossed{+last}:
       Skip.Place{+s, +q, +j, +k} = dst
-      (strict, (at, same)) = how
+      (strict, (at, (same, _))) = how
       +i = Skip.index(pos)
       +now = {Skip.Place{s, q, j, k} : Skip.Place}
       +engine = Shift.scan.env(e)
