@@ -16,6 +16,7 @@ import ./emit-target-proof.bend as Target
 import ./trie-from-proof.bend as Trie
 import ./dfa-plain-trace-proof.bend as Plain
 import ./pike-skip-proof.bend as Pike
+import ./pike-source-proof.bend as Origin
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def halt(ms: List<&2, F.Move>, +prog: R.Trie<R.Inst>, +src: F.Point, +end: F.Point,
@@ -125,35 +126,37 @@ def opened(+n: R.Node, +start: P.At, +init: List<&2, Maybe<&2, U32>>, +end: F.Po
     Win.advance(Plain.insts(n), 0, R.ISave{0}, Entry.body(n), limit, Inversion.bound(limit, cap), zero_live, {==}))
   invert.body(n, src, beg, end, ms, limit, cap, fit, at1, Control.quiet.save(0, src), suffix, mark, path)
 
-def walk(+n: R.Node, +end: F.Point, +init: List<&2, Maybe<&2, U32>>, +limit: Nat,
+def walk(+world: Origin.Source, +n: R.Node, +end: F.Point, +init: List<&2, Maybe<&2, U32>>, +limit: Nat,
     +cap: Inversion.Capacity<limit>, +fit: N.le(W.length(Plain.insts(n)), limit),
     +mark: {R.trie.at(R.Inst, Entry.prog(n), Decode.pc(end)) == Some{R.IMatch{}} : Maybe<&2, R.Inst>},
-    path: F.Walk(Entry.prog(n), init, end)) -> +Sigma<P.At, start => Match(n, F.Point{start, 0, init}, end)>:
-  (+start, (+ms, trace)) = path
+    path: F.Walk(world, Entry.prog(n), init, end)) ->
+    +Sigma<P.At, start => +Sigma<P.Root(world, start), _ => Match(n, F.Point{start, 0, init}, end)>>:
+  (+start, (root, (+ms, trace))) = path
   +live = N.lt_of_lt_of_le(0n, W.length(Plain.insts(n)), limit, N.lt_succ_of_le(0n, W.length(Entry.body(n)), N.zero_le(W.length(Entry.body(n)))), fit)
-  (start, opened(n, start, init, end, limit, cap, fit, live, mark,
-    Entry.enter(n, start, init, end, ms, limit, Inversion.bound(limit, cap), fit, live, mark, trace)))
+  (start, (root, opened(n, start, init, end, limit, cap, fit, live, mark,
+    Entry.enter(n, start, init, end, ms, limit, Inversion.bound(limit, cap), fit, live, mark, trace))))
 
-def Accepted(+n: R.Node, +init: List<&2, Maybe<&2, U32>>, answer: Maybe<&2, List<&2, Maybe<&2, U32>>>) -> Data:
+def Accepted(+world: Origin.Source, +n: R.Node, +init: List<&2, Maybe<&2, U32>>, answer: Maybe<&2, List<&2, Maybe<&2, U32>>>) -> Data:
   match answer:
     case None{}:
       Unit
     case Some{+caps}:
-      +Sigma<P.At, end => +Sigma<U32, pc => +Sigma<P.At, start =>
-        Match(n, F.Point{start, 0, init}, F.Point{end, pc, caps})>>>
+      +Sigma<P.At, end => +Sigma<U32, pc => +Sigma<P.At, start => +Sigma<P.Root(world, start), _ =>
+        Match(n, F.Point{start, 0, init}, F.Point{end, pc, caps})>>>>
 
-def accepted(answer: Maybe<&2, List<&2, Maybe<&2, U32>>>, +n: R.Node, +init: List<&2, Maybe<&2, U32>>, +limit: Nat,
-    cap: Inversion.Capacity<limit>, fit: N.le(W.length(Plain.insts(n)), limit), cert: F.Accepted(Entry.prog(n), init, answer)) ->
-    Accepted(n, init, answer):
+def accepted(answer: Maybe<&2, List<&2, Maybe<&2, U32>>>, +world: Origin.Source, +n: R.Node, +init: List<&2, Maybe<&2, U32>>, +limit: Nat,
+    cap: Inversion.Capacity<limit>, fit: N.le(W.length(Plain.insts(n)), limit), cert: F.Accepted(world, Entry.prog(n), init, answer)) ->
+    Accepted(world, n, init, answer):
   match answer:
     case None{}:
       Unit{}
     case Some{caps}:
       (+end, (+pc, (mark, path))) = cert
-      (end, (pc, walk(n, F.Point{end, pc, caps}, init, limit, cap, fit, mark, path)))
+      (end, (pc, walk(world, n, F.Point{end, pc, caps}, init, limit, cap, fit, mark, path)))
 
 def canonical(+n: R.Node, +s: String, +init: List<&2, Maybe<&2, U32>>, +fuel: Nat, +pos: U32, +prev: Maybe<&2, Char>, +any: Bool,
     +limit: Nat, cap: Inversion.Capacity<limit>, fit: N.le(W.length(Plain.insts(n)), limit)) ->
-    Accepted(n, init, Pike.plain.seed(s, Entry.prog(n), fuel, init, any, pos, prev)):
+    Accepted(Origin.Source{s, pos, prev}, n, init, Pike.plain.seed(s, Entry.prog(n), fuel, init, any, pos, prev)):
   +prog = Entry.prog(n)
-  accepted(Pike.plain.seed(s, prog, fuel, init, any, pos, prev), n, init, limit, cap, fit, F.canonical(s, prog, init, fuel, pos, prev, any))
+  accepted(Pike.plain.seed(s, prog, fuel, init, any, pos, prev), Origin.Source{s, pos, prev}, n, init, limit, cap, fit,
+    F.canonical(s, prog, init, fuel, pos, prev, any))

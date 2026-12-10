@@ -164,6 +164,7 @@ import ./pike-compiled-entry-proof.bend as PikeCompiledEntry
 import ./pike-pc-bound-proof.bend as PikePcBound
 import ./pike-ast-compiled-proof.bend as PikeAstCompiled
 import ./pike-required-witness-proof.bend as PikeRequiredWitness
+import ./pike-compile-witness-proof.bend as PikeCompileWitness
 import ./emit-window-proof.bend as EmitWindow
 import ./capture-byte-required-proof.bend as CaptureByteRequired
 import ./byte-route-restart-proof.bend as ByteRouteRestart

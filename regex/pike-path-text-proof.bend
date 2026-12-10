@@ -18,8 +18,8 @@ def text(ms: List<&2, F.Move>) -> String:
       text(t)
 
 def rest(pt: F.Point) -> String:
-  F.Point{P.At{_, _, s}, _, _} = pt
-  s
+  F.Point{at, _, _} = pt
+  P.text(at)
 
 def prev(pt: F.Point) -> Maybe<&2, Char>:
   F.Point{P.At{_, p, _}, _, _} = pt

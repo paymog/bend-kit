@@ -4,6 +4,7 @@ import ./pike-path-proof.bend as P
 import ./pike-path-scan-proof.bend as Scan
 import ./pike-path-run-proof.bend as Run
 import ./pike-skip-proof.bend as Plain
+import ./pike-source-proof.bend as Origin
 
 type Point is Data:
   Point{at: P.At, pc: U32, caps: List<&2, Maybe<&2, U32>>}
@@ -69,34 +70,35 @@ def Trace(ms: List<&2, Move>, +prog: R.Trie<R.Inst>, +src: Point, +dest: Point) 
     case Con{+m, t}:
       +Sigma<Step(m, prog, src), _ => Trace(t, prog, next(m, src), dest)>
 
-def Walk(+prog: R.Trie<R.Inst>, +init: List<&2, Maybe<&2, U32>>, +dest: Point) -> Data:
-  +Sigma<P.At, start => +Sigma<List<&2, Move>, moves => Trace(moves, prog, Point{start, 0, init}, dest)>>
+def Walk(+world: Origin.Source, +prog: R.Trie<R.Inst>, +init: List<&2, Maybe<&2, U32>>, +dest: Point) -> Data:
+  +Sigma<P.At, start => +Sigma<P.Root(world, start), _ =>
+    +Sigma<List<&2, Move>, moves => Trace(moves, prog, Point{start, 0, init}, dest)>>>
 
-def extend(log: P.Log, +prog: R.Trie<R.Inst>, +init: List<&2, Maybe<&2, U32>>, +at: P.At, +pc: U32,
+def extend(log: P.Log, +world: Origin.Source, +prog: R.Trie<R.Inst>, +init: List<&2, Maybe<&2, U32>>, +at: P.At, +pc: U32,
     +caps: List<&2, Maybe<&2, U32>>, +dest: Point, +moves: List<&2, Move>,
-    valid: P.Path(log, prog, init, at, pc, caps), suffix: Trace(moves, prog, Point{at, pc, caps}, dest)) -> Walk(prog, init, dest):
+    valid: P.Path(log, world, prog, init, at, pc, caps), suffix: Trace(moves, prog, Point{at, pc, caps}, dest)) -> Walk(world, prog, init, dest):
   match log:
     case P.Seed{}:
-      (entry, blank) = valid
-      (at, (moves, (
+      (entry, (blank, root)) = valid
+      (at, (root, (moves, (
         %entry : Trace(moves, prog, Point{at, _, init}, dest)
         %blank : Trace(moves, prog, Point{at, pc, _}, dest)
-        suffix)))
+        suffix))))
     case P.Jump{+p, prior}:
       (op, proof) = valid
-      extend(prior, prog, init, at, p, caps, dest, Branch{R.IJmp{pc}, Primary{}, pc} <> moves, proof, ((op, {==}), suffix))
+      extend(prior, world, prog, init, at, p, caps, dest, Branch{R.IJmp{pc}, Primary{}, pc} <> moves, proof, ((op, {==}), suffix))
     case P.First{+p, +q, prior}:
       (op, proof) = valid
-      extend(prior, prog, init, at, p, caps, dest, Branch{R.ISplit{pc, q}, Primary{}, pc} <> moves, proof, ((op, {==}), suffix))
+      extend(prior, world, prog, init, at, p, caps, dest, Branch{R.ISplit{pc, q}, Primary{}, pc} <> moves, proof, ((op, {==}), suffix))
     case P.Second{+p, +q, prior}:
       (op, proof) = valid
-      extend(prior, prog, init, at, p, caps, dest, Branch{R.ISplit{q, pc}, Secondary{}, pc} <> moves, proof, ((op, {==}), suffix))
+      extend(prior, world, prog, init, at, p, caps, dest, Branch{R.ISplit{q, pc}, Secondary{}, pc} <> moves, proof, ((op, {==}), suffix))
     case P.Save{+p, +k, +old, prior}:
       P.At{+pos, +prev, +s} = at
       (op, (advance, (saved, proof))) = valid
       +cursor = {P.At{pos, prev, s} : P.At}
       +cs = List.set(&2, Maybe<&2, U32>, old, U32.to_nat(k), Some{pos})
-      extend(prior, prog, init, cursor, p, old, dest, Save{k} <> moves, proof, (op, (
+      extend(prior, world, prog, init, cursor, p, old, dest, Save{k} <> moves, proof, (op, (
         %advance : Trace(moves, prog, Point{cursor, _, cs}, dest)
         %saved : Trace(moves, prog, Point{cursor, pc, _}, dest)
         suffix)))
@@ -104,41 +106,41 @@ def extend(log: P.Log, +prog: R.Trie<R.Inst>, +init: List<&2, Maybe<&2, U32>>, +
       P.At{+pos, +prev, +s} = at
       (op, (advance, (holds, proof))) = valid
       +cursor = {P.At{pos, prev, s} : P.At}
-      extend(prior, prog, init, cursor, p, caps, dest, Assert{k} <> moves, proof, ((op, holds), (
+      extend(prior, world, prog, init, cursor, p, caps, dest, Assert{k} <> moves, proof, ((op, holds), (
         %advance : Trace(moves, prog, Point{cursor, _, caps}, dest)
         suffix)))
     case P.Take{+p, +c, +old, prev, +neg, +items, prior}:
       P.At{+pos, +recent, +s} = at
       (op, (advance, (tick, (side, (holds, proof))))) = valid
       +cursor = {P.At{old, prev, SCon{Chr{c}, s}} : P.At}
-      extend(prior, prog, init, cursor, p, caps, dest, Char{c, neg, items} <> moves, proof, ((op, ({==}, holds)), (
+      extend(prior, world, prog, init, cursor, p, caps, dest, Char{c, neg, items} <> moves, proof, ((op, ({==}, holds)), (
         %advance : Trace(moves, prog, Point{P.At{(old + 1 : U32), Some{Chr{c}}, s}, _, caps}, dest)
         %tick : Trace(moves, prog, Point{P.At{_, Some{Chr{c}}, s}, pc, caps}, dest)
         %side : Trace(moves, prog, Point{P.At{pos, _, s}, pc, caps}, dest)
         suffix)))
 
-def forward(+prog: R.Trie<R.Inst>, +init: List<&2, Maybe<&2, U32>>, +at: P.At, +pc: U32, +caps: List<&2, Maybe<&2, U32>>,
-    reached: P.Reached(prog, init, at, R.Th{pc, caps})) -> Walk(prog, init, Point{at, pc, caps}):
+def forward(+world: Origin.Source, +prog: R.Trie<R.Inst>, +init: List<&2, Maybe<&2, U32>>, +at: P.At, +pc: U32, +caps: List<&2, Maybe<&2, U32>>,
+    reached: P.Reached(world, prog, init, at, R.Th{pc, caps})) -> Walk(world, prog, init, Point{at, pc, caps}):
   (log, proof) = reached
-  extend(log, prog, init, at, pc, caps, Point{at, pc, caps}, Nil{}, proof, {==})
+  extend(log, world, prog, init, at, pc, caps, Point{at, pc, caps}, Nil{}, proof, {==})
 
-def Accepted(+prog: R.Trie<R.Inst>, +init: List<&2, Maybe<&2, U32>>, best: Maybe<&2, List<&2, Maybe<&2, U32>>>) -> Data:
+def Accepted(+world: Origin.Source, +prog: R.Trie<R.Inst>, +init: List<&2, Maybe<&2, U32>>, best: Maybe<&2, List<&2, Maybe<&2, U32>>>) -> Data:
   match best:
     case None{}:
       Unit
     case Some{+caps}:
       +Sigma<P.At, at => +Sigma<U32, pc => +Sigma<{R.trie.at(R.Inst, prog, pc) == Some{R.IMatch{}} : Maybe<&2, R.Inst>}, _ =>
-        Walk(prog, init, Point{at, pc, caps})>>>
+        Walk(world, prog, init, Point{at, pc, caps})>>>
 
-def accepted(best: Maybe<&2, List<&2, Maybe<&2, U32>>>, +prog: R.Trie<R.Inst>, +init: List<&2, Maybe<&2, U32>>,
-    cert: Scan.Best(prog, init, best)) -> Accepted(prog, init, best):
+def accepted(best: Maybe<&2, List<&2, Maybe<&2, U32>>>, +world: Origin.Source, +prog: R.Trie<R.Inst>, +init: List<&2, Maybe<&2, U32>>,
+    cert: Scan.Best(world, prog, init, best)) -> Accepted(world, prog, init, best):
   match best:
     case None{}:
       Unit{}
     case Some{+caps}:
       (+at, (+pc, (op, reached))) = cert
-      (at, (pc, (op, forward(prog, init, at, pc, caps, reached))))
+      (at, (pc, (op, forward(world, prog, init, at, pc, caps, reached))))
 
 def canonical(+s: String, +prog: R.Trie<R.Inst>, +init: List<&2, Maybe<&2, U32>>, +fuel: Nat, +pos: U32,
-    +prev: Maybe<&2, Char>, +any: Bool) -> Accepted(prog, init, Plain.plain.seed(s, prog, fuel, init, any, pos, prev)):
-  accepted(Plain.plain.seed(s, prog, fuel, init, any, pos, prev), prog, init, Run.start(s, prog, init, fuel, pos, prev, any))
+    +prev: Maybe<&2, Char>, +any: Bool) -> Accepted(Origin.Source{s, pos, prev}, prog, init, Plain.plain.seed(s, prog, fuel, init, any, pos, prev)):
+  accepted(Plain.plain.seed(s, prog, fuel, init, any, pos, prev), Origin.Source{s, pos, prev}, prog, init, Run.start(s, prog, init, fuel, pos, prev, any))
