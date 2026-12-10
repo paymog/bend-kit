@@ -99,6 +99,7 @@ import ./capture-loop-start-proof.bend as CaptureLoopStart
 import ./capture-idle-step-proof.bend as CaptureIdleStep
 import ./capture-live-warm-proof.bend as CaptureLiveWarm
 import ./capture-live-cold-proof.bend as CaptureLiveCold
+import ./capture-cold-offset-proof.bend as CaptureColdOffset
 import ./capture-seed-cover-proof.bend as CaptureSeedCover
 import ./bit-round-proof.bend as BitRound
 import ./scan-member-proof.bend as ScanMember
