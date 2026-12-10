@@ -59,6 +59,7 @@ import ./capture-array-proof.bend as CaptureArray
 import ./capture-saves-proof.bend as CaptureSaves
 import ./capture-symbols-proof.bend as CaptureSymbols
 import ./capture-close-proof.bend as CaptureClose
+import ./capture-scan-proof.bend as CaptureScan
 import ./bit-round-proof.bend as BitRound
 import ./scan-member-proof.bend as ScanMember
 import ./bit-scan-proof.bend as BitScan
