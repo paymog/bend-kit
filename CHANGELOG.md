@@ -7,6 +7,7 @@ The kit is in alpha. A breaking change bumps the second number (`0.3.0.0` to `0.
 When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for that package.
 
 ## Unreleased
+- `collections` 0.3.0.0: prove that `Vec.get` after `Vec.set` agrees with the list model for both in-bounds and out-of-bounds indices. Removes the old Vec proof fixtures; runtime APIs are unchanged (#1441).
 - `collections` 0.2.0.0: prove ordered-map balance and exact size changes, deque pop behavior against the list view, and heapsort sortedness and permutation. Removes redundant proof fixtures and changes the balance law signatures; runtime APIs are unchanged (#1441).
 - `crdt` 0.2.3.6: prove exact counter updates, including overflow and unchanged replicas, and that bounded values agree with exact totals whenever they fit (#1454).
 - `bitcoin` 0.1.4.0: add BIP39 mnemonics: the English wordlist in `bip39.bend`, `mnemonic`, `mnemonic.check`, and `mnemonic.seed`. Proves that word indices map back to their words, and that entropy and checksum bits round-trip through word indices with a canonical decode. Non-ASCII mnemonics and passphrases fail, because NFKD is not done (#1621).
