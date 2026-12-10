@@ -158,6 +158,7 @@ import ./byte-required-find-proof.bend as ByteRequiredFind
 import ./byte-reverse-witness-proof.bend as ByteReverseWitness
 import ./byte-reverse-packed-path-proof.bend as ByteReversePackedPath
 import ./byte-reverse-derived-path-proof.bend as ByteReverseDerivedPath
+import ./capture-byte-reverse-witness-proof.bend as CaptureByteReverseWitness
 import ./emit-reverse-path-proof.bend as EmitReversePath
 import ./capture-required-offset-proof.bend as CaptureRequiredOffset
 import ./ast-required-proof.bend as AstRequired
