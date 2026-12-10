@@ -42,3 +42,11 @@ def lift(f: Nat, n: R.Node, +s: String, +prev: Maybe<&2, Char>, +tail: String,
               (True{}, lift(k, a, s, prev, tail, pick))
         case R.NGroup{_, a}:
           lift(k, a, s, prev, tail, ok)
+
+def grow(extra: Nat, +f: Nat, +n: R.Node, +s: String, +prev: Maybe<&2, Char>, +tail: String,
+    ok: D.Accepts(f, n, s, prev, tail)) -> D.Accepts(Nat.add(extra, f), n, s, prev, tail):
+  match extra:
+    case 0n:
+      ok
+    case 1n+ +k:
+      lift(Nat.add(k, f), n, s, prev, tail, grow(k, f, n, s, prev, tail, ok))
