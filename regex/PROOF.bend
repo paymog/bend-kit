@@ -140,6 +140,7 @@ import ./literal-suffix-proof.bend as LiteralSuffix
 import ./string-anchor-seek-proof.bend as StringAnchorSeek
 import ./string-anchor-table-proof.bend as StringAnchorTable
 import ./string-anchor-witness-proof.bend as StringAnchorWitness
+import ./string-anchor-check-proof.bend as StringAnchorCheck
 import ./byte-literal-proof.bend as ByteLiteral
 import ./byte-mask-proof.bend as ByteMask
 import ./byte-anchor-loop-proof.bend as ByteAnchorLoop
