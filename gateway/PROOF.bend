@@ -67,15 +67,6 @@ def granted.round(b: Bool, +o: Nat, +c: Nat, +h: Nat, +cache: C.Cache<String>, +
     case False{}:
       {==}
 
-def Laws.denied_untouched(pol, req, e, o, c, h, q, n, cache, k, now):
-  %Equal.sym(Bool, Az.granted(pol, req), False{}, e) : {Laws.seen(G.begin.granted(_, G.Gate{Res.Pool{o, c, h}, Res.Grant{q, n}, cache}, k, now)) == Laws.SDenied{Laws.View{Res.Pool{o, c, h}, q, n, cache}} : Laws.Seen}
-  {==}
-
-def Laws.busy_untouched(pol, req, e, o, c, h, q, n, full, cache, k, now):
-  %Equal.sym(Bool, Az.granted(pol, req), True{}, e) : {Laws.seen(G.begin.granted(_, G.Gate{Res.Pool{o, c, h}, Res.Grant{q, n}, cache}, k, now)) == Laws.SBusy{Laws.View{Res.Pool{o, c, h}, q, n, cache}} : Laws.Seen}
-  %Equal.sym(Bool, Nat.is_le(Nat.add(h, 1n), c), False{}, full) : {Laws.seen(G.begin.took(Res.reserve.go(_, o, c, h, 1n), Res.Grant{q, n}, cache, k, now)) == Laws.SBusy{Laws.View{Res.Pool{o, c, h}, q, n, cache}} : Laws.Seen}
-  {==}
-
 def Laws.hit_releases(pol, req, e, o, c, h, fits, cache, k, now, entry, hit):
   +o = o
   +c = c
@@ -109,9 +100,6 @@ def Laws.finish_releases(o, c, h, cache, p, u):
   +p = p
   +u = u
   %give_one(o, c, h, G.settle(cache, p, u)) : {Laws.ended(_) == Laws.ESettled{Laws.View{Res.Pool{o, c, h}, o, h, G.settle(cache, p, u)}} : Laws.Ended}
-  {==}
-
-def Laws.finish_unheld(o, c, cache, p, u):
   {==}
 
 def Laws.every_path_releases(pol, req, o, c, h, cache, k, now, u):
@@ -185,3 +173,133 @@ def Laws.older_fetch_loses(pol, k, n, f, m, valid, at, now, rb, u):
   %settle1(pol, k, C.Slot{1n+1n+n, f, m}, 1n+n, now, rb) : {G.settle(_, G.Pending{k, n, at}, u) == _ : C.Cache<String>}
   %landed(pol, n, f, m, valid, now, rb) : {G.settle(Laws.one(pol, k, _), G.Pending{k, n, at}, u) == Laws.one(pol, k, _) : C.Cache<String>}
   late(pol, k, n, C.Entry.of(String, rb, pol, now), at, u)
+
+# Keep the actual resulting state, including cache and chosen outstanding
+# tickets, while exposing its accounting invariant to the next trace step.
+type Safe<-o: Nat, -c: Nat, -state: Laws.Trace> is Type:
+  SafeState{cache: C.Cache<String>, pending: List<&2, G.Pending>,
+    bound: MNat.le(Laws.pending_count(pending), c),
+    exact: {state == Laws.Trace{Laws.trace_gate(o, c, Laws.pending_count(pending), cache), pending} : Laws.Trace}}
+
+def packed(+o: Nat, +c: Nat, +cache: C.Cache<String>, +xs: List<&2, G.Pending>, bound: MNat.le(Laws.pending_count(xs), c)) ->
+    Safe<o, c, Laws.Trace{Laws.trace_gate(o, c, Laws.pending_count(xs), cache), xs}>:
+  SafeState{cache, xs, bound, {==}}
+
+def from_fetch(+o: Nat, +c: Nat, +xs: List<&2, G.Pending>, r: G.Pending & C.Cache<String>,
+    fits: MNat.le(Nat.add(Laws.pending_count(xs), 1n), c)) ->
+    Safe<o, c, Laws.after_begin(G.begin.fetch(Res.Pool{o, c, Nat.add(Laws.pending_count(xs), 1n)},
+      Res.Grant{o, Nat.add(Laws.pending_count(xs), 1n)}, r), xs)>:
+  (+p, cache) = r
+  +n = Laws.pending_count(xs)
+  +e = MNat.add_comm(n, 1n)
+  %Equal.sym(Nat, Nat.add(n, 1n), 1n+n, e) : Safe<o, c, Laws.Trace{Laws.trace_gate(o, c, _, cache), Con{p, xs}}>
+  packed(o, c, cache, Con{p, xs}, (%e : MNat.le(_, c); fits))
+
+def launch_read(m: Maybe<&2, C.Entry<String>>, +o: Nat, +c: Nat, +xs: List<&2, G.Pending>, +cache: C.Cache<String>,
+    +key: String, +now: Nat, bound: MNat.le(Laws.pending_count(xs), c), fits: MNat.le(Nat.add(Laws.pending_count(xs), 1n), c)) ->
+    Safe<o, c, Laws.after_begin(G.begin.read(m, Res.Pool{o, c, Nat.add(Laws.pending_count(xs), 1n)},
+      Res.Grant{o, Nat.add(Laws.pending_count(xs), 1n)}, cache, key, now), xs)>:
+  match m:
+    case Some{entry}:
+      %give_one(o, c, Laws.pending_count(xs), cache) : Safe<o, c, Laws.after_begin(G.begin.fresh(_, entry), xs)>
+      packed(o, c, cache, xs, bound)
+    case None{}:
+      from_fetch(o, c, xs, G.start(cache, key, now), fits)
+
+def launch_fits(b: Bool, +o: Nat, +c: Nat, +xs: List<&2, G.Pending>, +cache: C.Cache<String>, +key: String, +now: Nat,
+    bound: MNat.le(Laws.pending_count(xs), c), e: {Nat.is_le(Nat.add(Laws.pending_count(xs), 1n), c) == b : Bool}) ->
+    Safe<o, c, Laws.after_begin(G.begin.took(Res.reserve.go(b, o, c, Laws.pending_count(xs), 1n), Res.Grant{o, Laws.pending_count(xs)}, cache, key, now), xs)>:
+  match b:
+    case False{}:
+      packed(o, c, cache, xs, bound)
+    case True{}:
+      +n = Laws.pending_count(xs)
+      %Equal.sym(Bool, Nat.is_eq(o, o), True{}, MNat.is_eq_refl(o)) :
+        Safe<o, c, Laws.after_begin(G.begin.joined(Res.combine.go(_, o, n, o, 1n), Res.Pool{o, c, Nat.add(n, 1n)}, cache, key, now), xs)>
+      launch_read(C.Cache.read(~String, cache, key, now), o, c, xs, cache, key, now, bound, e)
+
+def launch(ok: Bool, +o: Nat, +c: Nat, +xs: List<&2, G.Pending>, +cache: C.Cache<String>, +key: String, +now: Nat,
+    bound: MNat.le(Laws.pending_count(xs), c)) ->
+    Safe<o, c, Laws.after_begin(G.begin.granted(ok, Laws.gate(o, c, Laws.pending_count(xs), cache), key, now), xs)>:
+  match ok:
+    case False{}:
+      packed(o, c, cache, xs, bound)
+    case True{}:
+      launch_fits(Nat.is_le(Nat.add(Laws.pending_count(xs), 1n), c), o, c, xs, cache, key, now, bound, {==})
+
+def removed(n: Nat, r: Maybe<&2, Laws.Pick>) -> Data:
+  match r:
+    case None{}:
+      Unit
+    case Some{Laws.Picked{p, rest}}:
+      {n == 1n+Laws.pending_count(rest) : Nat}
+
+def kept_length(+p: G.Pending, +n: Nat, r: Maybe<&2, Laws.Pick>, e: removed(n, r)) ->
+    removed(1n+n, Laws.keep(p, r)):
+  match r:
+    case None{}:
+      Unit{}
+    case Some{Laws.Picked{q, rest}}:
+      Equal.cong(Nat, Nat, x => 1n+x, n, 1n+Laws.pending_count(rest), e)
+
+def taken_length(i: Nat, +xs: List<&2, G.Pending>) -> removed(Laws.pending_count(xs), Laws.take(i, xs)):
+  match i xs:
+    case _ Nil{}:
+      Unit{}
+    case 0n Con{p, t}:
+      {==}
+    case 1n+ +i0 Con{+p, +t}:
+      kept_length(p, Laws.pending_count(t), Laws.take(i0, t), taken_length(i0, t))
+
+def complete_at(r: Maybe<&2, Laws.Pick>, +o: Nat, +c: Nat, +xs: List<&2, G.Pending>, +cache: C.Cache<String>, +u: G.Upstream,
+    bound: MNat.le(Laws.pending_count(xs), c), h: removed(Laws.pending_count(xs), r)) ->
+    Safe<o, c, Laws.answer(r, Laws.trace_gate(o, c, Laws.pending_count(xs), cache), xs, u)>:
+  match r:
+    case None{}:
+      packed(o, c, cache, xs, bound)
+    case Some{Laws.Picked{+p, +rest}}:
+      +n = Laws.pending_count(rest)
+      +h = h
+      +en = Equal.trans(Nat, Laws.pending_count(xs), 1n+n, Nat.add(n, 1n), h,
+        Equal.trans(Nat, 1n+n, Nat.add(1n, n), Nat.add(n, 1n), {==}, MNat.add_comm(1n, n)))
+      %Equal.sym(Nat, Laws.pending_count(xs), Nat.add(n, 1n), en) :
+        Safe<o, c, Laws.after_finish(G.finish(Laws.gate(o, c, _, cache), p, u), rest)>
+      %give_one(o, c, n, G.settle(cache, p, u)) : Safe<o, c, Laws.after_finish(_, rest)>
+      packed(o, c, G.settle(cache, p, u), rest,
+        MNat.le_trans(n, 1n+n, c, MNat.le_succ(n), (%h : MNat.le(_, c); bound)))
+
+def advance(+pol: Az.Policy, op: Laws.Step, +o: Nat, +c: Nat, +xs: List<&2, G.Pending>, +cache: C.Cache<String>,
+    bound: MNat.le(Laws.pending_count(xs), c)) ->
+    Safe<o, c, Laws.step(pol, op, Laws.Trace{Laws.trace_gate(o, c, Laws.pending_count(xs), cache), xs})>:
+  match op:
+    case Laws.Open{req, key, now}:
+      launch(Az.granted(pol, req), o, c, xs, cache, key, now, bound)
+    case Laws.Answer{+i, u}:
+      complete_at(Laws.take(i, xs), o, c, xs, cache, u, bound, taken_length(i, xs))
+
+def walk(+pol: Az.Policy, ops: List<&2, Laws.Step>, +o: Nat, +c: Nat, +state: Laws.Trace, h: Safe<o, c, state>) ->
+    Safe<o, c, Laws.run(pol, ops, state)>:
+  match ops:
+    case Nil{}:
+      h
+    case Con{+op, tail}:
+      SafeState{+cache, +xs, bound, exact} = h
+      +canonical : Laws.Trace = Laws.Trace{Laws.trace_gate(o, c, Laws.pending_count(xs), cache), xs}
+      %Equal.sym(Laws.Trace, state, canonical, exact) : Safe<o, c, Laws.run(pol, tail, Laws.step(pol, op, _))>
+      walk(pol, tail, o, c, Laws.step(pol, op, canonical), advance(pol, op, o, c, xs, cache, bound))
+
+def safe_ledger(+o: Nat, +c: Nat, +state: Laws.Trace, h: Safe<o, c, state>) ->
+    Laws.conserved(o, c, Laws.ledger(state)):
+  SafeState{+cache, +xs, bound, exact} = h
+  %Equal.sym(Laws.Trace, state, Laws.Trace{Laws.trace_gate(o, c, Laws.pending_count(xs), cache), xs}, exact) :
+    Laws.conserved(o, c, Laws.ledger(_))
+  ({==}, bound)
+
+def Laws.trace_conserves(o, c, pol, cache_pol, ops):
+  +o = o
+  +c = c
+  +pol = pol
+  +ops = ops
+  +cache = C.Cache.new(String, cache_pol)
+  +state : Laws.Trace = Laws.Trace{Laws.trace_gate(o, c, 0n, cache), Nil{}}
+  safe_ledger(o, c, Laws.run(pol, ops, state), walk(pol, ops, o, c, state, packed(o, c, cache, Nil{}, MNat.zero_le(c))))

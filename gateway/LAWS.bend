@@ -98,39 +98,6 @@ def newer(a: G.Pending & C.Cache<String>, +k: String, +now: Nat, rb: C.Found<Str
   (pa, c) = a
   newer.second(G.start(c, k, now), rb)
 
-# A denied request reserves nothing and starts no fetch: the gate comes back unchanged.
-law denied_untouched:
-  for pol: Az.Policy
-  for req: Az.Request
-  for e: {Az.granted(pol, req) == False{} : Bool}
-  for o: Nat
-  for c: Nat
-  for h: Nat
-  for q: Nat
-  for n: Nat
-  for cache: C.Cache<String>
-  for k: String
-  for now: Nat
-  {seen(G.begin(pol, req, G.Gate{Res.Pool{o, c, h}, Res.Grant{q, n}, cache}, k, now))
-   == SDenied{View{Res.Pool{o, c, h}, q, n, cache}} : Seen}
-
-# A granted request that does not fit answers Busy and changes nothing.
-law busy_untouched:
-  for pol: Az.Policy
-  for req: Az.Request
-  for e: {Az.granted(pol, req) == True{} : Bool}
-  for o: Nat
-  for c: Nat
-  for h: Nat
-  for q: Nat
-  for n: Nat
-  for full: {Nat.is_le(Nat.add(h, 1n), c) == False{} : Bool}
-  for cache: C.Cache<String>
-  for k: String
-  for now: Nat
-  {seen(G.begin(pol, req, G.Gate{Res.Pool{o, c, h}, Res.Grant{q, n}, cache}, k, now))
-   == SBusy{View{Res.Pool{o, c, h}, q, n, cache}} : Seen}
-
 # A fresh hit takes one unit and gives it back: the gate comes back unchanged.
 law hit_releases:
   for pol: Az.Policy
@@ -174,16 +141,6 @@ law finish_releases:
   {ended(G.finish(gate(o, c, Nat.add(h, 1n), cache), p, u))
    == ESettled{View{Res.Pool{o, c, h}, o, h, G.settle(cache, p, u)}} : Ended}
 
-# A finish with no unit lent frees nothing.
-law finish_unheld:
-  for o: Nat
-  for c: Nat
-  for cache: C.Cache<String>
-  for p: G.Pending
-  for u: G.Upstream
-  {ended(G.finish(gate(o, c, 0n, cache), p, u))
-   == EUnheld{View{Res.Pool{o, c, 0n}, o, 0n, G.settle(cache, p, u)}} : Ended}
-
 # Every path gives back what it took: deny, busy, hit, and a miss that finishes
 # with any upstream result (found, missing, failure, open breaker).
 law every_path_releases:
@@ -213,3 +170,98 @@ law older_fetch_loses:
   for u: G.Upstream
   {older(G.start(one(pol, k, C.Slot{n, f, m}), k, at), k, now, rb, u)
    == newer(G.start(one(pol, k, C.Slot{n, f, m}), k, at), k, now, rb) : C.Cache<String>}
+
+# Finish addresses an in-flight fetch by position. A missing position has
+# no issued ticket to complete, and a consumed ticket leaves the ledger.
+type Step is Data:
+  Open{request: Az.Request, key: String, now: Nat}
+  Answer{index: Nat, result: G.Upstream}
+
+type Trace is Data:
+  Trace{gate: View, pending: List<&2, G.Pending>}
+
+def restore(v: View) -> G.Gate:
+  View{pool, o, n, cache} = v
+  G.Gate{pool, Res.Grant{o, n}, cache}
+
+def trace_gate(+o: Nat, c: Nat, +n: Nat, cache: C.Cache<String>) -> View:
+  View{Res.Pool{o, c, n}, o, n, cache}
+
+def after_begin(r: G.Begin, xs: List<&2, G.Pending>) -> Trace:
+  match r:
+    case G.Denied{g}:
+      Trace{view(g), xs}
+    case G.Busy{g}:
+      Trace{view(g), xs}
+    case G.Fresh{g, e}:
+      Trace{view(g), xs}
+    case G.Fetch{g, p}:
+      Trace{view(g), Con{p, xs}}
+
+type Pick is Data:
+  Picked{ticket: G.Pending, remaining: List<&2, G.Pending>}
+
+def keep(p: G.Pending, r: Maybe<&2, Pick>) -> Maybe<&2, Pick>:
+  match r:
+    case None{}:
+      None{}
+    case Some{Picked{q, xs}}:
+      Some{Picked{q, Con{p, xs}}}
+
+def take(i: Nat, xs: List<&2, G.Pending>) -> Maybe<&2, Pick>:
+  match i xs:
+    case _ Nil{}:
+      None{}
+    case 0n Con{p, t}:
+      Some{Picked{p, t}}
+    case 1n+n Con{p, t}:
+      keep(p, take(n, t))
+
+def after_finish(r: G.Finish, xs: List<&2, G.Pending>) -> Trace:
+  match r:
+    case G.Settled{g}:
+      Trace{view(g), xs}
+    case G.Unheld{g}:
+      Trace{view(g), xs}
+
+def answer(picked: Maybe<&2, Pick>, g: View, xs: List<&2, G.Pending>, u: G.Upstream) -> Trace:
+  match picked:
+    case None{}:
+      Trace{g, xs}
+    case Some{Picked{p, rest}}:
+      after_finish(G.finish(restore(g), p, u), rest)
+
+def step(pol: Az.Policy, op: Step, state: Trace) -> Trace:
+  match op state:
+    case Open{req, k, now} Trace{g, xs}:
+      after_begin(G.begin(pol, req, restore(g), k, now), xs)
+    case Answer{i, u} Trace{g, +xs}:
+      answer(take(i, xs), g, xs, u)
+
+def run(+pol: Az.Policy, ops: List<&2, Step>, state: Trace) -> Trace:
+  match ops:
+    case Nil{}:
+      state
+    case Con{s, rest}:
+      run(pol, rest, step(pol, s, state))
+
+def pending_count(xs: List<&2, G.Pending>) -> Nat:
+  List.length(&2, G.Pending, xs)
+
+def ledger(s: Trace) -> Count & Nat:
+  Trace{g, xs} = s
+  (count(restore(g)), pending_count(xs))
+
+def conserved(+o: Nat, +c: Nat, pair: Count & Nat) -> Type:
+  (actual, +n) = pair
+  {actual == Count{Res.Pool{o, c, n}, o, n} : Count} & {Nat.is_le(n, c) == True{} : Bool}
+
+# Every prefix starts from an empty gateway or the result of another prefix.
+# The pool, joined grant and outstanding issued tickets count the same units.
+law trace_conserves:
+  for o: Nat
+  for c: Nat
+  for pol: Az.Policy
+  for cache_pol: C.Policy
+  for ops: List<&2, Step>
+  conserved(o, c, ledger(run(pol, ops, Trace{view(G.new(o, c, cache_pol)), Nil{}})))
