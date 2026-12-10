@@ -85,8 +85,8 @@ Each package README has the import, one example, and the limits that change the 
 | [`bytes`](bytes) | `bend-kit-bytes@0.3.3.3/bytes.bend` | Packed byte buffers, cursors, endian integers, search, hex, base64, and decimal U32. |
 | [`bits`](bits) | `bend-kit-bits@0.4.0.2/bits.bend` | Bit readers and writers over `Bytes`, LSB-first or MSB-first, and canonical Huffman codes and decode tables. |
 | [`encoding`](encoding) | `bend-kit-encoding@0.5.0.3/encoding.bend` | UTF-8 between `String` and `Bytes`. |
-| [`bech32`](bech32) | `bend-kit-bech32@0.1.0.0/bech32.bend` | Bech32 and Bech32m strings, with proven round trip and canonical decode. |
-| [`base58`](base58) | `bend-kit-base58@0.1.0.0/base58.bend` | Base58 with the Bitcoin alphabet, with proven round trip and canonical decode. |
+| [`bech32`](bech32) | `bend-kit-bech32@0.1.0.1/bech32.bend` | Bech32 and Bech32m strings, with proven round trip and canonical decode. |
+| [`base58`](base58) | `bend-kit-base58@0.1.0.1/base58.bend` | Base58 with the Bitcoin alphabet, with proven round trip and canonical decode. |
 | [`bitcoin`](bitcoin) | `bend-kit-bitcoin@0.1.1.0/bitcoin.bend` | Bitcoin transactions, legacy and SegWit, with proven round trip and canonical parse, txid, wtxid, and BIP143/BIP341 sighashes. |
 | [`unicode`](unicode) | `bend-kit-unicode@0.1.0.0/unicode.bend` | Unicode 17.0 category, NFC/NFD, case folding, and grapheme clusters. |
 | [`regex`](regex) | `bend-kit-regex@0.11.0.0/regex.bend` | Linear-time RE2 matching, with capture groups and `(?i)`. |

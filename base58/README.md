@@ -1,7 +1,7 @@
 # base58
 
 ```bend
-import bend-kit-base58@0.1.0.0/base58.bend as B58
+import bend-kit-base58@0.1.0.1/base58.bend as B58
 ```
 
 Base58 with the Bitcoin alphabet (`123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz`), as Bitcoin uses it for legacy addresses, WIF keys, and extended keys. Solana and IPFS use the same alphabet. The code is pure Bend. It imports `bend-kit-bytes@0.3.3.5`.
@@ -26,5 +26,7 @@ The conversion runs in time quadratic in the input length, as every Base58 codec
 `encode.bytes` and `decode.bytes` convert through `Bytes.to_string` and `Bytes.from_string`, whose round trips `bytes` proves (`string_roundtrip`, `string_roundtrip_reverse`).
 
 The proof shows that the digit conversion keeps the value, that two normal digit lists with the same value are equal, and that the alphabet maps each digit to a character that maps back. `check.bend` runs the Bitcoin Core `base58_encode_decode.json` vectors and rejects characters outside the alphabet.
+
+`publish.bend` puts `LAWS.bend` and `PROOF.bend` on the hub next to the code, so another package can import `bend-kit-base58@0.1.0.1/LAWS.bend` and use these laws in its own proofs.
 
 `bench/` compares Bend with Rust, Bun, and Python.
