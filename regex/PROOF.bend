@@ -102,6 +102,8 @@ import ./capture-live-cold-proof.bend as CaptureLiveCold
 import ./capture-cold-offset-proof.bend as CaptureColdOffset
 import ./capture-cold-resume-proof.bend as CaptureColdResume
 import ./capture-real-offset-proof.bend as CaptureRealOffset
+import ./capture-real-resume-proof.bend as CaptureRealResume
+import ./capture-loop-state-proof.bend as CaptureLoopState
 import ./capture-seed-cover-proof.bend as CaptureSeedCover
 import ./bit-round-proof.bend as BitRound
 import ./scan-member-proof.bend as ScanMember
