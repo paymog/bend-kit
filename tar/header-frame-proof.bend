@@ -255,3 +255,179 @@ def text.reads(+s: String, +t: Tree.Tree<U32>, +d: Nat, +limit: Nat, +j: U32,
         text.frame(tail, dst, d, limit, j, next, Bound.shape_copy(d, Packed.as_bits(dst), put.shape(d, t, j, c, a)), hd, hl, hu, text.next(j, e), later),
         Packed.poke_same(t, j, c)),
         text.reads(tail, dst, d, limit, next, Bound.shape_copy(d, Packed.as_bits(dst), put.shape(d, t, j, c, b)), hd, hl, hu, later))
+
+def span.advance.le(+k: U32, +n: Nat, +end: Nat, e: {U32.to_nat(U32.add(k, 1)) == 1n+U32.to_nat(k) : Nat},
+  h: MNat.le(1n+Nat.add(n, U32.to_nat(k)), end)) -> MNat.le(Nat.add(n, U32.to_nat(U32.add(k, 1))), end):
+  +b = U32.to_nat(k)
+  %Equal.sym(Nat, U32.to_nat(U32.add(k, 1)), 1n+b, e) : MNat.le(Nat.add(n, _), end)
+  %Equal.sym(Nat, Nat.add(n, 1n+b), 1n+Nat.add(n, b), MNat.add_succ(n, b)) : MNat.le(_, end)
+  h
+
+def span.order(+i: U32, +j: U32, +n: Nat, h: MNat.le(1n+Nat.add(n, U32.to_nat(i)), U32.to_nat(j))) ->
+  MNat.lt(U32.to_nat(i), U32.to_nat(j)):
+  +a = U32.to_nat(i)
+  +b = Nat.add(n, a)
+  MNat.lt_of_lt_of_le(a, 1n+b, U32.to_nat(j),
+    MNat.lt_of_le_of_lt(a, b, 1n+b, MNat.le_add_left(a, n), MNat.lt_succ_self(b)), h)
+
+
+def span.succ.le(+i: Nat, +j: Nat, +n: Nat, h: MNat.le(1n+Nat.add(n, i), j)) -> MNat.le(1n+i, j):
+  MNat.le_trans(1n+i, 1n+Nat.add(n, i), j, MNat.succ_le_succ(i, Nat.add(n, i), MNat.le_add_left(i, n)), h)
+
+def span.increment(+i: U32, +j: U32, +n: Nat, +limit: Nat,
+  h: MNat.le(1n+Nat.add(n, U32.to_nat(i)), U32.to_nat(j)), end: MNat.lt(U32.to_nat(j), limit),
+  hu: MNat.le(limit, Lemmas.pow2(32n))) ->
+  {U32.to_nat(U32.add(i, 1)) == 1n+U32.to_nat(i) : Nat}:
+  +a = U32.to_nat(i)
+  +b = U32.to_nat(j)
+  +h1 : MNat.lt(1n+a, limit) = MNat.lt_of_le_of_lt(1n+a, b, limit, span.succ.le(a, b, n, h), end)
+  byte.next(i, limit, hu, h1)
+
+def span.before.text(+xs: List<&2, U32>, +s: String, +t: Tree.Tree<U32>, +d: Nat, +limit: Nat, +i: U32, +j: U32,
+  shape: Bound.shape(d, Packed.as_bits(t)) & Bound.shape(d, Packed.as_bits(t)),
+  +hd: MNat.lt(d, 32n), +hl: MNat.le(limit, Nat.mul(Lemmas.pow2(d), 4n)), +hu: MNat.le(limit, Lemmas.pow2(32n)),
+  +h: MNat.le(Nat.add(Header.span.len(xs), U32.to_nat(i)), U32.to_nat(j)),
+  +end: MNat.lt(Nat.add(String.length(s), U32.to_nat(j)), limit), old: Header.ReadSpan(xs, t, i)) ->
+  Header.ReadSpan(xs, Header.text(s, t, j), i):
+  match xs shape old:
+    case Nil{} _ _:
+      Unit{}
+    case +v <> +tail Tuple{a, b} Tuple{head, rest}:
+      +n = Header.span.len(tail)
+      +p = U32.to_nat(j)
+      +jbound = MNat.lt_of_le_of_lt(p, Nat.add(String.length(s), p), limit, MNat.le_add_left(p, String.length(s)), end)
+      +ei : {U32.to_nat(U32.add(i, 1)) == 1n+U32.to_nat(i) : Nat} = span.increment(i, j, n, limit, h, jbound, hu)
+      (Equal.trans(U32, Packed.peek(Header.text(s, t, j), i), Packed.peek(t, i), v,
+        text.frame(s, t, d, limit, i, j, Bound.shape_copy(d, Packed.as_bits(t), a), hd, hl, hu, span.order(i, j, n, h), end), head),
+        span.before.text(tail, s, t, d, limit, U32.add(i, 1), j, Bound.shape_copy(d, Packed.as_bits(t), b), hd, hl, hu,
+          span.advance.le(i, n, p, ei, h), end, rest))
+def oct.shape(f: Nat, +d: Nat, +t: Tree.Tree<U32>, +k: U32, +v: U32, sh: Bound.shape(d, Packed.as_bits(t))) ->
+  Bound.shape(d, Packed.as_bits(Header.oct(f, t, k, v))):
+  match f:
+    case 0n:
+      sh
+    case 1n+p:
+      +c = U32.add(48, U32.and(v, 7))
+      oct.shape(p, d, Packed.poke(t, k, c), U32.sub(k, 1), U32.shrn(v, 3n), put.shape(d, t, k, c, sh))
+
+def text.shape(s: String, +d: Nat, +t: Tree.Tree<U32>, +i: U32, sh: Bound.shape(d, Packed.as_bits(t))) ->
+  Bound.shape(d, Packed.as_bits(Header.text(s, t, i))):
+  match s:
+    case SNil{}:
+      sh
+    case SCon{Chr{+c}, +tail}:
+      text.shape(tail, d, Packed.poke(t, i, c), U32.add(i, 1), put.shape(d, t, i, c, sh))
+
+def span.before.poke(+xs: List<&2, U32>, +t: Tree.Tree<U32>, +d: Nat, +limit: Nat, +i: U32, +j: U32, +v: U32,
+  shape: Bound.shape(d, Packed.as_bits(t)), hd: MNat.lt(d, 32n), hl: MNat.le(limit, Nat.mul(Lemmas.pow2(d), 4n)),
+  hu: MNat.le(limit, Lemmas.pow2(32n)), h: MNat.le(Nat.add(Header.span.len(xs), U32.to_nat(i)), U32.to_nat(j)),
+  end: MNat.lt(1n+U32.to_nat(j), limit), old: Header.ReadSpan(xs, t, i)) -> Header.ReadSpan(xs, Packed.poke(t, j, v), i):
+  span.before.text(xs, SCon{Chr{v}, SNil{}}, t, d, limit, i, j, Bound.shape_copy(d, Packed.as_bits(t), shape), hd, hl, hu, h, end, old)
+
+def advance.limit(+p: Nat, +j: U32, +limit: Nat, hu: MNat.le(limit, Lemmas.pow2(32n)), h: MNat.lt(1n+Nat.add(p, U32.to_nat(j)), limit)) ->
+  {U32.to_nat(Packed.advance(p, j)) == Nat.add(p, U32.to_nat(j)) : Nat}:
+  +q = Nat.add(p, U32.to_nat(j))
+  Packed.advance_nat(p, j, limit, hu, MNat.lt_trans(q, 1n+q, limit, MNat.lt_succ_self(q), h))
+
+def oct.frame.join(+p: Nat, +xs: List<&2, U32>, +t: Tree.Tree<U32>, +i: U32, +j: U32, +v: U32, +k: U32,
+  back: {U32.sub(Packed.advance(1n+p, j), 1) == k : U32},
+  kept: Header.ReadSpan(xs, Header.oct(p, Packed.poke(t, k, U32.add(48, U32.and(v, 7))), U32.sub(k, 1), U32.shrn(v, 3n)), i)) ->
+  Header.ReadSpan(xs, Header.oct(1n+p, t, U32.sub(Packed.advance(1n+p, j), 1), v), i):
+  +c = U32.add(48, U32.and(v, 7))
+  %Equal.sym(U32, U32.sub(Packed.advance(1n+p, j), 1), k, back) :
+    Header.ReadSpan(xs, Header.oct(p, Packed.poke(t, _, c), U32.sub(_, 1), U32.shrn(v, 3n)), i)
+  kept
+
+def oct.position.bound(+k: U32, +q: Nat, +m: Nat, +limit: Nat, e: {U32.to_nat(k) == q : Nat},
+  h: MNat.le(1n+q, m), end: MNat.lt(m, limit)) -> MNat.lt(1n+U32.to_nat(k), limit):
+  %Equal.sym(Nat, U32.to_nat(k), q, e) : MNat.lt(1n+_, limit)
+  MNat.lt_of_le_of_lt(1n+q, m, limit, h, end)
+
+def span.after.text(+xs: List<&2, U32>, +s: String, +t: Tree.Tree<U32>, +d: Nat, +limit: Nat, +i: U32, +j: U32,
+  shape: Bound.shape(d, Packed.as_bits(t)) & Bound.shape(d, Packed.as_bits(t)),
+  +hd: MNat.lt(d, 32n), +hl: MNat.le(limit, Nat.mul(Lemmas.pow2(d), 4n)), +hu: MNat.le(limit, Lemmas.pow2(32n)),
+  +before: MNat.le(Nat.add(String.length(s), U32.to_nat(j)), U32.to_nat(i)),
+  +end: MNat.lt(Nat.add(Header.span.len(xs), U32.to_nat(i)), limit), old: Header.ReadSpan(xs, t, i)) ->
+  Header.ReadSpan(xs, Header.text(s, t, j), i):
+  match s shape:
+    case SNil{} _:
+      old
+    case SCon{Chr{+c}, +tail} Tuple{a, b}:
+      +u = U32.to_nat(i)
+      +n = Header.span.len(xs)
+      +q = String.length(tail)
+      +dst = Packed.poke(t, j, c)
+      +total = MNat.lt_of_le_of_lt(u, Nat.add(n, u), limit, MNat.le_add_left(u, n), end)
+      +lt = span.order(j, i, q, before)
+      +e : {U32.to_nat(U32.add(j, 1)) == 1n+U32.to_nat(j) : Nat} = span.increment(j, i, q, limit, before, total, hu)
+      framed = span.descend(xs, t, d, limit, j, i, c, Bound.shape_copy(d, Packed.as_bits(t), a), hd, hl, hu, lt, end, old)
+      span.after.text(xs, tail, dst, d, limit, i, U32.add(j, 1), Bound.shape_copy(d, Packed.as_bits(dst), put.shape(d, t, j, c, b)), hd, hl, hu,
+        span.advance.le(j, q, u, e, before), end, framed)
+
+def oct.before.bound(+i: Nat, +j: Nat, +k: U32, +q: Nat, +p: Nat, e: {U32.to_nat(k) == q : Nat},
+  eq: {Nat.add(p, j) == q : Nat}, h: MNat.le(i, j)) -> MNat.le(i, U32.to_nat(k)):
+  %Equal.sym(Nat, U32.to_nat(k), q, e) : MNat.le(i, _)
+  %eq : MNat.le(i, _)
+  MNat.le_trans(i, j, Nat.add(p, j), h, MNat.le_add_left(j, p))
+
+def oct.retreat(+last: U32, +k: U32, +limit: Nat, e: {last == U32.add(k, 1) : U32},
+  end: MNat.lt(1n+U32.to_nat(k), limit), hu: MNat.le(limit, Lemmas.pow2(32n))) -> {U32.sub(last, 1) == k : U32}:
+  retreat.one(last, k, e, byte.next(k, limit, hu, end))
+
+def span.before.oct(+f: Nat, +xs: List<&2, U32>, +t: Tree.Tree<U32>, +d: Nat, +limit: Nat, +i: U32, +j: U32, +v: U32,
+  shape: Bound.shape(d, Packed.as_bits(t)) & Bound.shape(d, Packed.as_bits(t)),
+  +hd: MNat.lt(d, 32n), +hl: MNat.le(limit, Nat.mul(Lemmas.pow2(d), 4n)), +hu: MNat.le(limit, Lemmas.pow2(32n)),
+  +h: MNat.le(Nat.add(Header.span.len(xs), U32.to_nat(i)), U32.to_nat(j)),
+  +end: MNat.lt(Nat.add(f, U32.to_nat(j)), limit), old: Header.ReadSpan(xs, t, i)) ->
+  Header.ReadSpan(xs, Header.oct(f, t, U32.sub(Packed.advance(f, j), 1), v), i):
+  match f shape:
+    case 0n _:
+      old
+    case 1n+ +p Tuple{a, b}:
+      +c = U32.add(48, U32.and(v, 7))
+      +k = Packed.advance(p, j)
+      +q = Nat.add(p, U32.to_nat(j))
+      +dst = Packed.poke(t, k, c)
+      +w = U32.shrn(v, 3n)
+      +e : {U32.to_nat(k) == q : Nat} = advance.limit(p, j, limit, hu, end)
+      +kh = oct.before.bound(Nat.add(Header.span.len(xs), U32.to_nat(i)), U32.to_nat(j), k, q, p, e, {==}, h)
+      +kt : MNat.lt(1n+U32.to_nat(k), limit) = oct.position.bound(k, q, 1n+q, limit, e, MNat.le_refl(1n+q), end)
+      +back = oct.retreat(Packed.advance(1n+p, j), k, limit, advance.next(p, j), kt, hu)
+      framed = span.before.poke(xs, t, d, limit, i, k, c, a, hd, hl, hu, kh, kt, old)
+      oct.frame.join(p, xs, t, i, j, v, k, back,
+        span.before.oct(p, xs, dst, d, limit, i, j, w, Bound.shape_copy(d, Packed.as_bits(dst), put.shape(d, t, k, c, b)), hd, hl, hu, h,
+          MNat.lt_trans(q, 1n+q, limit, MNat.lt_succ_self(q), end), framed))
+
+def oct.after.bound(+k: U32, +q: Nat, +end: Nat, e: {U32.to_nat(k) == q : Nat}, h: MNat.le(1n+q, end)) ->
+  MNat.lt(U32.to_nat(k), end):
+  %Equal.sym(Nat, U32.to_nat(k), q, e) : MNat.lt(_, end)
+  MNat.lt_of_lt_of_le(q, 1n+q, end, MNat.lt_succ_self(q), h)
+
+def span.after.oct(+f: Nat, +xs: List<&2, U32>, +t: Tree.Tree<U32>, +d: Nat, +limit: Nat, +i: U32, +j: U32, +v: U32,
+  shape: Bound.shape(d, Packed.as_bits(t)) & Bound.shape(d, Packed.as_bits(t)),
+  +hd: MNat.lt(d, 32n), +hl: MNat.le(limit, Nat.mul(Lemmas.pow2(d), 4n)), +hu: MNat.le(limit, Lemmas.pow2(32n)),
+  +before: MNat.le(Nat.add(f, U32.to_nat(j)), U32.to_nat(i)),
+  +end: MNat.lt(Nat.add(Header.span.len(xs), U32.to_nat(i)), limit), old: Header.ReadSpan(xs, t, i)) ->
+  Header.ReadSpan(xs, Header.oct(f, t, U32.sub(Packed.advance(f, j), 1), v), i):
+  match f shape:
+    case 0n _:
+      old
+    case 1n+ +p Tuple{a, b}:
+      +u = U32.to_nat(i)
+      +n = Header.span.len(xs)
+      +q = Nat.add(p, U32.to_nat(j))
+      +c = U32.add(48, U32.and(v, 7))
+      +k = Packed.advance(p, j)
+      +w = U32.shrn(v, 3n)
+      +dst = Packed.poke(t, k, c)
+      +total = MNat.lt_of_le_of_lt(u, Nat.add(n, u), limit, MNat.le_add_left(u, n), end)
+      +at = MNat.lt_of_le_of_lt(1n+q, u, limit, before, total)
+      +e : {U32.to_nat(k) == q : Nat} = advance.limit(p, j, limit, hu, at)
+      +kt = oct.position.bound(k, q, u, limit, e, before, total)
+      +lt = oct.after.bound(k, q, u, e, before)
+      +back = oct.retreat(Packed.advance(1n+p, j), k, limit, advance.next(p, j), kt, hu)
+      framed = span.descend(xs, t, d, limit, k, i, c, Bound.shape_copy(d, Packed.as_bits(t), a), hd, hl, hu, lt, end, old)
+      oct.frame.join(p, xs, t, i, j, v, k, back,
+        span.after.oct(p, xs, dst, d, limit, i, j, w, Bound.shape_copy(d, Packed.as_bits(dst), put.shape(d, t, k, c, b)), hd, hl, hu,
+          MNat.le_trans(q, 1n+q, u, MNat.le_of_lt(q, 1n+q, MNat.lt_succ_self(q)), before), end, framed))
+

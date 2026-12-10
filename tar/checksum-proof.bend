@@ -350,3 +350,52 @@ def spaces.right(+t: Tree.Tree<U32>, span: Header.ReadSpan(32 <> 32 <> 32 <> 32 
   {Tree.read(U32, t, 38) == 538976288 : U32}:
   (a, b, c, d, tail) = span
   word.spaces(Tree.read(U32, t, 38), a, b, c, d)
+
+def product.limit(+f: Nat, +w: Nat, +x: Nat, +top: Nat, +cap: Nat,
+  bound: MNat.le(w, x), prod: {Nat.mul(f, x) == top : Nat}, room: MNat.lt(top, cap)) ->
+  MNat.lt(Nat.mul(f, w), cap):
+  MNat.lt_of_le_of_lt(Nat.mul(f, w), Nat.mul(f, x), cap, MNat.mul_le_mul_left(w, x, f, bound),
+    Lemmas.lt_rw(Nat.mul(f, x), top, cap, prod, room))
+
+def product.power(+a: Nat, +b: Nat, +c: Nat, +f: Nat, +cap: Nat, +w: Nat, ef: {f == Lemmas.pow2(a) : Nat},
+  ec: {cap == Lemmas.pow2(c) : Nat}, weight: MNat.le(w, Lemmas.pow2(b)), room: MNat.lt(Nat.add(a, b), c)) ->
+  MNat.lt(Nat.mul(f, w), cap):
+  +x = Lemmas.pow2(b)
+  +p = Lemmas.pow2(a)
+  +sum = Nat.add(a, b)
+  +top = Lemmas.pow2(sum)
+  +prod : {Nat.mul(f, x) == top : Nat} = Equal.trans(Nat, Nat.mul(f, x), Nat.mul(p, x), top,
+    Equal.cong(Nat, Nat, v => Nat.mul(v, x), f, p, ef),
+    Equal.sym(Nat, top, Nat.mul(p, x), Field.pow2_add(a, b)))
+  +upper : MNat.lt(top, cap) =
+    (%Equal.sym(Nat, cap, Lemmas.pow2(c), ec) : MNat.lt(top, _); Field.pow2_lt(sum, c, room))
+  product.limit(f, w, x, top, cap, weight, prod, upper)
+
+def header.sum.limit(+f: Nat, +cap: Nat, ef: {f == Lemmas.pow2(7n) : Nat}, ec: {cap == Lemmas.pow2(18n) : Nat}) ->
+  MNat.lt(Nat.mul(f, 1020n), cap):
+  product.power(7n, 10n, 18n, f, cap, 1020n, ef, ec, {==}, {==})
+
+def small.cut(cap: Nat, +v: U32, e: {cap == Lemmas.pow2(18n) : Nat}, h: MNat.lt(U32.to_nat(v), cap)) ->
+  {Header.drop.digits(6n, v) == 0 : U32}:
+  match cap:
+    case 0n:
+      Empty.absurd({Header.drop.digits(6n, v) == 0 : U32}, MNat.lt_zero(U32.to_nat(v))(h))
+    case 1n+ +max:
+      small.drop(v, max, e, MNat.le_of_lt_succ(U32.to_nat(v), max, h))
+
+def cap.bound(+n: Nat, +cap: Nat, ec: {cap == Lemmas.pow2(18n) : Nat}, hn: MNat.le(n, Lemmas.pow2(10n))) -> MNat.lt(n, cap):
+  %Equal.sym(Nat, cap, Lemmas.pow2(18n), ec) : MNat.lt(n, _)
+  MNat.lt_of_le_of_lt(n, Lemmas.pow2(10n), Lemmas.pow2(18n), hn, Field.pow2_lt(10n, 18n, {==}))
+
+def cap.width(+cap: Nat, ec: {cap == Lemmas.pow2(18n) : Nat}) -> MNat.le(cap, Lemmas.pow2(32n)):
+  %Equal.sym(Nat, cap, Lemmas.pow2(18n), ec) : MNat.le(_, Lemmas.pow2(32n))
+  MNat.le_of_lt(Lemmas.pow2(18n), Lemmas.pow2(32n), Field.pow2_lt(18n, 32n, {==}))
+
+def header.small(+f: Nat, +cap: Nat, +t: Tree.Tree<U32>, +ef: {f == Lemmas.pow2(7n) : Nat}, +ec: {cap == Lemmas.pow2(18n) : Nat}) ->
+  {Header.drop.digits(6n, Header.sum(f, t, 0, 0)) == 0 : U32}:
+  +end = header.sum.limit(f, cap, ef, ec)
+  +a = Header.sum(f, t, 0, 0)
+  +u = Nat.mul(f, 1020n)
+  +total = sum.bound(f, t, 0, 0, 0n, cap, {==}, end, cap.width(cap, ec),
+    cap.bound(510n, cap, ec, {==}), cap.bound(765n, cap, ec, {==}), cap.bound(1020n, cap, ec, {==}))
+  small.cut(cap, a, ec, MNat.lt_of_le_of_lt(U32.to_nat(a), u, cap, total, end))
