@@ -67,6 +67,7 @@ import ./capture-buffer-proof.bend as CaptureBuffer
 import ./capture-code-proof.bend as CaptureCode
 import ./capture-identity-proof.bend as CaptureIdentity
 import ./capture-spin-proof.bend as CaptureSpin
+import ./capture-spin-cursor-proof.bend as CaptureSpinCursor
 import ./bit-round-proof.bend as BitRound
 import ./scan-member-proof.bend as ScanMember
 import ./bit-scan-proof.bend as BitScan
