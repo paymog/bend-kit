@@ -1,9 +1,10 @@
-# Bitcoin transactions: legacy and SegWit (BIP144) serialization with proven round trip and canonical parse, txid, wtxid, and BIP143/BIP341 sighashes. Source: https://github.com/paymog/bend-kit/tree/main/bitcoin
+# Bitcoin transactions: legacy and SegWit (BIP144) serialization with proven round trip and canonical parse, txid, wtxid, BIP143/BIP341 sighashes, and PSBT. Source: https://github.com/paymog/bend-kit/tree/main/bitcoin
 import Base
 import bend-kit-bytes@0.3.3.5/bytes.bend as Bytes
 import bend-kit-crypto@0.2.2.2/crypto.bend as Crypto
 import ./tx.bend as Tx
 import ./sighash.bend as Sig
+import ./psbt.bend as Psbt
 
 def hash.of(r: Result<&1, &1, U32 & String, U32 & Array<U32>>) -> IO(Result<&1, &1, U32 & String, U32 & Array<U32>>):
   match r:

@@ -5,6 +5,7 @@ import ../lemmas/lemmas.bend as Lemmas
 import ./LAWS.bend as Laws
 import ./tx.bend as Btc
 import ./sighash.bend as Sig
+import ./psbt.bend as Psbt
 
 def disc(b: Bool) -> Type:
   match b:
@@ -1604,3 +1605,442 @@ def c341.top(+tx: Btc.Tx, +i: Nat, +p1: List<&2, Btc.TxOut>, +p2: List<&2, Btc.T
 
 def Laws.commits_341(tx, i, prevs, prevs2, t, ax, m, ok, h1, h2):
   c341.top(tx, i, prevs, prevs2, t, ax, m, ok, h1, h2)
+
+def len_app_l(+xs: List<&2, Nat>, +ys: List<&2, Nat>) -> MNat.le(Btc.len(xs), Btc.len(Btc.cat(xs, ys))):
+  %MList.length_append_sym(&2, Nat, xs, ys) : MNat.le(Btc.len(xs), _)
+  MNat.le_add_right(Btc.len(xs), Btc.len(ys))
+
+def len_app_r(+xs: List<&2, Nat>, +ys: List<&2, Nat>) -> MNat.le(Btc.len(ys), Btc.len(Btc.cat(xs, ys))):
+  %MList.length_append_sym(&2, Nat, xs, ys) : MNat.le(Btc.len(ys), _)
+  MNat.le_add_left(Btc.len(ys), Btc.len(xs))
+
+def one_le_entry(+x: Nat, +ks: List<&2, Nat>, +v: List<&2, Nat>) -> MNat.le(1n, Btc.len(Psbt.entry(Psbt.Entry{Con{x, ks}, v}))):
+  +vk = Btc.varbytes(Con{x, ks})
+  MNat.le_trans(1n, Btc.len(vk), Btc.len(Btc.cat(vk, Btc.varbytes(v))),
+    MNat.le_trans(1n, Btc.len(Con{x, ks}), Btc.len(vk), MNat.succ_le_succ(0n, Btc.len(ks), MNat.zero_le(Btc.len(ks))),
+      len_app_r(Btc.varint(Btc.len(Con{x, ks})), Con{x, ks})),
+    len_app_l(vk, Btc.varbytes(v)))
+
+# A map has fewer entries than octets.
+def map_len(+m: List<&2, Psbt.Entry>, +ok: Laws.MapOK(m)) -> MNat.le(1n+Btc.count(Psbt.Entry, m), Btc.len(Psbt.map(m))):
+  match m:
+    case Nil{}:
+      {==}
+    case Con{Psbt.Entry{Nil{}, +v}, +t}:
+      (+he, +ht) = ok
+      (+hk, +hr) = he
+      Empty.absurd(MNat.le(1n+Btc.count(Psbt.Entry, Con{Psbt.Entry{Nil{}, v}, t}), Btc.len(Psbt.map(Con{Psbt.Entry{Nil{}, v}, t}))), hk)
+    case Con{Psbt.Entry{Con{+x, +ks}, +v}, +t}:
+      (+he, +ht) = ok
+      %MList.length_append_sym(&2, Nat, Psbt.entry(Psbt.Entry{Con{x, ks}, v}), Psbt.map(t)) : MNat.le(1n+(1n+Btc.count(Psbt.Entry, t)), _)
+      MNat.add_le_add(1n, 1n+Btc.count(Psbt.Entry, t), Btc.len(Psbt.entry(Psbt.Entry{Con{x, ks}, v})), Btc.len(Psbt.map(t)), one_le_entry(x, ks, v), map_len(t, ht))
+
+def map_lt(+m: List<&2, Psbt.Entry>, +rest: List<&2, Nat>, +ok: Laws.MapOK(m)) -> MNat.lt(Btc.count(Psbt.Entry, m), Btc.len(Btc.cat(Psbt.map(m), rest))):
+  %MNat.is_lt_eq_succ_le_sym(Btc.count(Psbt.Entry, m), Btc.len(Btc.cat(Psbt.map(m), rest))) : {_ == True{} : Bool}
+  MNat.le_trans(1n+Btc.count(Psbt.Entry, m), Btc.len(Psbt.map(m)), Btc.len(Btc.cat(Psbt.map(m), rest)), map_len(m, ok), len_app_l(Psbt.map(m), rest))
+
+def rt_map(+m: List<&2, Psbt.Entry>, +rest: List<&2, Nat>, +f: Nat, +ok: Laws.MapOK(m), +hf: MNat.lt(Btc.count(Psbt.Entry, m), f)) ->
+  {Psbt.rmap(f, Btc.cat(Psbt.map(m), rest)) == G(List<&2, Psbt.Entry>, m, rest) : Maybe<&2, Btc.Got<List<&2, Psbt.Entry>>>}:
+  match m f:
+    case Nil{} 0n:
+      Empty.absurd({Psbt.rmap(0n, Btc.cat(Psbt.map(Nil{}), rest)) == G(List<&2, Psbt.Entry>, Nil{}, rest) : Maybe<&2, Btc.Got<List<&2, Psbt.Entry>>>}, MNat.lt_irrefl(0n, hf))
+    case Nil{} 1n+g:
+      {==}
+    case Con{Psbt.Entry{Nil{}, +v}, +t} _:
+      (+he, +ht) = ok
+      (+hk, +hr) = he
+      Empty.absurd({Psbt.rmap(f, Btc.cat(Psbt.map(Con{Psbt.Entry{Nil{}, v}, t}), rest)) == G(List<&2, Psbt.Entry>, Con{Psbt.Entry{Nil{}, v}, t}, rest) : Maybe<&2, Btc.Got<List<&2, Psbt.Entry>>>}, hk)
+    case Con{Psbt.Entry{Con{+x, +ks}, +v}, +t} 0n:
+      Empty.absurd({Psbt.rmap(0n, Btc.cat(Psbt.map(Con{Psbt.Entry{Con{x, ks}, v}, t}), rest)) == G(List<&2, Psbt.Entry>, Con{Psbt.Entry{Con{x, ks}, v}, t}, rest) : Maybe<&2, Btc.Got<List<&2, Psbt.Entry>>>}, MNat.lt_zero(1n+Btc.count(Psbt.Entry, t), hf))
+    case Con{Psbt.Entry{Con{+x, +ks}, +v}, +t} 1n+g:
+      (+he, +ht) = ok
+      (+hk, +hr) = he
+      (+hkl, +hvl) = hr
+      +vk = Btc.varbytes(Con{x, ks})
+      +vv = Btc.varbytes(v)
+      +mt = Psbt.map(t)
+      +R2 = Btc.cat(mt, rest)
+      +R1 = Btc.cat(vv, R2)
+      %Equal.trans(List<&2, Nat>, Btc.cat(vk, R1), Btc.cat(Btc.cat(vk, vv), R2), Btc.cat(Btc.cat(Btc.cat(vk, vv), mt), rest), ssoc(vk, vv, R2), ssoc(Btc.cat(vk, vv), mt, rest)) :
+        {Psbt.rmap(1n+g, _) == G(List<&2, Psbt.Entry>, Con{Psbt.Entry{Con{x, ks}, v}, t}, rest) : Maybe<&2, Btc.Got<List<&2, Psbt.Entry>>>}
+      bind(List<&2, Nat>, List<&2, Psbt.Entry>, Btc.rvarbytes(Btc.cat(vk, R1)), Con{x, ks}, R1, +k => +r => Psbt.key.case(k, Some{Btc.Got{Nil{}, r}}, +x2 => +t2 => Btc.then(List<&2, Nat>, List<&2, Psbt.Entry>, Btc.rvarbytes(r), +v2 => +r2 => Btc.then(List<&2, Psbt.Entry>, List<&2, Psbt.Entry>, Psbt.rmap(g, r2), +es => +r3 => Btc.give(List<&2, Psbt.Entry>, Con{Psbt.Entry{Con{x2, t2}, v2}, es}, r3)))), G(List<&2, Psbt.Entry>, Con{Psbt.Entry{Con{x, ks}, v}, t}, rest), rt_varbytes(Con{x, ks}, R1, hkl),
+        bind(List<&2, Nat>, List<&2, Psbt.Entry>, Btc.rvarbytes(Btc.cat(vv, R2)), v, R2, +v2 => +r2 => Btc.then(List<&2, Psbt.Entry>, List<&2, Psbt.Entry>, Psbt.rmap(g, r2), +es => +r3 => Btc.give(List<&2, Psbt.Entry>, Con{Psbt.Entry{Con{x, ks}, v2}, es}, r3)), G(List<&2, Psbt.Entry>, Con{Psbt.Entry{Con{x, ks}, v}, t}, rest), rt_varbytes(v, R2, hvl),
+          bind(List<&2, Psbt.Entry>, List<&2, Psbt.Entry>, Psbt.rmap(g, R2), t, rest, +es => +r3 => Btc.give(List<&2, Psbt.Entry>, Con{Psbt.Entry{Con{x, ks}, v}, es}, r3), G(List<&2, Psbt.Entry>, Con{Psbt.Entry{Con{x, ks}, v}, t}, rest), rt_map(t, rest, g, ht, MNat.lt_of_succ_lt_succ(Btc.count(Psbt.Entry, t), g, hf)), {==})))
+
+def rt_maps(+ms: List<&2, List<&2, Psbt.Entry>>, +rest: List<&2, Nat>, +ok: Laws.MapsOK(ms)) -> {Psbt.rmaps(Btc.count(List<&2, Psbt.Entry>, ms), Btc.cat(Psbt.maps(ms), rest)) == G(List<&2, List<&2, Psbt.Entry>>, ms, rest) : Maybe<&2, Btc.Got<List<&2, List<&2, Psbt.Entry>>>>}:
+  match ms:
+    case Nil{}:
+      {==}
+    case Con{+m, +t}:
+      (+hm, +ht) = ok
+      +R = Btc.cat(Psbt.maps(t), rest)
+      +B = Btc.cat(Psbt.map(m), R)
+      %ssoc(Psbt.map(m), Psbt.maps(t), rest) : {Psbt.rmaps(1n+Btc.count(List<&2, Psbt.Entry>, t), _) == G(List<&2, List<&2, Psbt.Entry>>, Con{m, t}, rest) : Maybe<&2, Btc.Got<List<&2, List<&2, Psbt.Entry>>>>}
+      bind(List<&2, Psbt.Entry>, List<&2, List<&2, Psbt.Entry>>, Psbt.rmap(Btc.len(B), B), m, R,
+        +m2 => +r => Btc.then(List<&2, List<&2, Psbt.Entry>>, List<&2, List<&2, Psbt.Entry>>, Psbt.rmaps(Btc.count(List<&2, Psbt.Entry>, t), r), +ms2 => +r2 => Btc.give(List<&2, List<&2, Psbt.Entry>>, Con{m2, ms2}, r2)), G(List<&2, List<&2, Psbt.Entry>>, Con{m, t}, rest),
+        rt_map(m, R, Btc.len(B), hm, map_lt(m, R, hm)),
+        bind(List<&2, List<&2, Psbt.Entry>>, List<&2, List<&2, Psbt.Entry>>, Psbt.rmaps(Btc.count(List<&2, Psbt.Entry>, t), R), t, rest, +ms2 => +r2 => Btc.give(List<&2, List<&2, Psbt.Entry>>, Con{m, ms2}, r2), G(List<&2, List<&2, Psbt.Entry>>, Con{m, t}, rest),
+          rt_maps(t, rest, ht), {==}))
+
+def rt_psbt(+p: Psbt.Psbt, +ok: Laws.PsbtOK(p)) -> {Psbt.parse(Psbt.serialize(p)) == Some{p} : Maybe<&2, Psbt.Psbt>}:
+  match p:
+    case Psbt.Psbt{+g, +ins, +outs}:
+      (+hg, +r1) = ok
+      (+hi, +r2) = r1
+      (+ho, +r3) = r2
+      (+hs, +hv) = r3
+      +P : Psbt.Psbt = Psbt.Psbt{g, ins, outs}
+      +mo = Psbt.maps(outs)
+      +R2 = Btc.cat(Psbt.maps(ins), mo)
+      +R = Btc.cat(Psbt.map(g), R2)
+      %Equal.sym(Maybe<&2, Btc.Got<List<&2, Psbt.Entry>>>, Psbt.rmap(Btc.len(R), R), G(List<&2, Psbt.Entry>, g, R2), rt_map(g, R2, Btc.len(R), hg, map_lt(g, R2, hg))) : {Psbt.keep(Psbt.body(_)) == Some{P} : Maybe<&2, Psbt.Psbt>}
+      %Equal.sym(Maybe<&2, Psbt.Shape>, Psbt.shape(g), Some{Psbt.Shape{Btc.count(List<&2, Psbt.Entry>, ins), Btc.count(List<&2, Psbt.Entry>, outs)}}, hs) :
+        {Psbt.keep(Psbt.body.shape(_, g, R2)) == Some{P} : Maybe<&2, Psbt.Psbt>}
+      %Equal.sym(Maybe<&2, Btc.Got<List<&2, List<&2, Psbt.Entry>>>>, Psbt.rmaps(Btc.count(List<&2, Psbt.Entry>, ins), R2), G(List<&2, List<&2, Psbt.Entry>>, ins, mo), rt_maps(ins, mo, hi)) :
+        {Psbt.keep(Psbt.final.ins(g, Btc.count(List<&2, Psbt.Entry>, outs), _)) == Some{P} : Maybe<&2, Psbt.Psbt>}
+      %MList.append_nil(&2, Nat, mo) : {Psbt.keep(Psbt.final.outs(g, ins, Psbt.rmaps(Btc.count(List<&2, Psbt.Entry>, outs), _))) == Some{P} : Maybe<&2, Psbt.Psbt>}
+      %Equal.sym(Maybe<&2, Btc.Got<List<&2, List<&2, Psbt.Entry>>>>, Psbt.rmaps(Btc.count(List<&2, Psbt.Entry>, outs), Btc.cat(mo, Nil{})), G(List<&2, List<&2, Psbt.Entry>>, outs, Nil{}), rt_maps(outs, Nil{}, ho)) :
+        {Psbt.keep(Psbt.final.outs(g, ins, _)) == Some{P} : Maybe<&2, Psbt.Psbt>}
+      %Equal.sym(Bool, Psbt.valid(P), True{}, hv) : {Bool.pick(Maybe<&2, Psbt.Psbt>, _, Some{P}, None{}) == Some{P} : Maybe<&2, Psbt.Psbt>}
+      {==}
+
+def Laws.psbt_roundtrip(p, ok):
+  rt_psbt(p, ok)
+
+def cn_map.e(+bs: List<&2, Nat>, +x: Nat, +ks: List<&2, Nat>, +r1: List<&2, Nat>, +v: List<&2, Nat>, +r2: List<&2, Nat>, +es: List<&2, Psbt.Entry>, +r3: List<&2, Nat>, +m: List<&2, Psbt.Entry>, +r: List<&2, Nat>,
+  +e1: {bs == Btc.cat(Btc.varbytes(Con{x, ks}), r1) : List<&2, Nat>}, +e2: {r1 == Btc.cat(Btc.varbytes(v), r2) : List<&2, Nat>}, +c3: Laws.Both({r2 == Btc.cat(Psbt.map(es), r3) : List<&2, Nat>}, Laws.Octets(r3)),
+  +e: {Btc.give(List<&2, Psbt.Entry>, Con{Psbt.Entry{Con{x, ks}, v}, es}, r3) == G(List<&2, Psbt.Entry>, m, r) : Maybe<&2, Btc.Got<List<&2, Psbt.Entry>>>}) -> Laws.Both({bs == Btc.cat(Psbt.map(m), r) : List<&2, Nat>}, Laws.Octets(r)):
+  (+e3, +o3) = c3
+  +E : List<&2, Psbt.Entry> = Con{Psbt.Entry{Con{x, ks}, v}, es}
+  %got_val(List<&2, Psbt.Entry>, Nil{}, E, r3, m, r, e) : Laws.Both({bs == Btc.cat(Psbt.map(_), r) : List<&2, Nat>}, Laws.Octets(r))
+  %got_rest(List<&2, Psbt.Entry>, Nil{}, E, r3, m, r, e) : Laws.Both({bs == Btc.cat(Psbt.map(E), _) : List<&2, Nat>}, Laws.Octets(_))
+  %Equal.sym(List<&2, Nat>, bs, Btc.cat(Btc.varbytes(Con{x, ks}), r1), e1) : Laws.Both({_ == Btc.cat(Psbt.map(E), r3) : List<&2, Nat>}, Laws.Octets(r3))
+  %Equal.sym(List<&2, Nat>, r1, Btc.cat(Btc.varbytes(v), r2), e2) : Laws.Both({Btc.cat(Btc.varbytes(Con{x, ks}), _) == Btc.cat(Psbt.map(E), r3) : List<&2, Nat>}, Laws.Octets(r3))
+  %Equal.sym(List<&2, Nat>, r2, Btc.cat(Psbt.map(es), r3), e3) : Laws.Both({Btc.cat(Btc.varbytes(Con{x, ks}), Btc.cat(Btc.varbytes(v), _)) == Btc.cat(Psbt.map(E), r3) : List<&2, Nat>}, Laws.Octets(r3))
+  %Equal.sym(List<&2, Nat>, Btc.cat(Btc.varbytes(Con{x, ks}), Btc.cat(Btc.varbytes(v), Btc.cat(Psbt.map(es), r3))), Btc.cat(Btc.cat(Btc.varbytes(Con{x, ks}), Btc.varbytes(v)), Btc.cat(Psbt.map(es), r3)),
+    ssoc(Btc.varbytes(Con{x, ks}), Btc.varbytes(v), Btc.cat(Psbt.map(es), r3))) :
+    Laws.Both({_ == Btc.cat(Psbt.map(E), r3) : List<&2, Nat>}, Laws.Octets(r3))
+  (ssoc(Btc.cat(Btc.varbytes(Con{x, ks}), Btc.varbytes(v)), Psbt.map(es), r3), o3)
+
+def cn_map.v(+g: Nat, +bs: List<&2, Nat>, +x: Nat, +ks: List<&2, Nat>, +r1: List<&2, Nat>, +v: List<&2, Nat>, +r2: List<&2, Nat>, +m: List<&2, Psbt.Entry>, +r: List<&2, Nat>,
+  +e1: {bs == Btc.cat(Btc.varbytes(Con{x, ks}), r1) : List<&2, Nat>}, +cv: CVB(r1, v, r2),
+  +e: {Btc.then(List<&2, Psbt.Entry>, List<&2, Psbt.Entry>, Psbt.rmap(g, r2), +es => +r3 => Btc.give(List<&2, Psbt.Entry>, Con{Psbt.Entry{Con{x, ks}, v}, es}, r3)) == G(List<&2, Psbt.Entry>, m, r) : Maybe<&2, Btc.Got<List<&2, Psbt.Entry>>>}, ih: @c:List<&2, Nat> -> @es:List<&2, Psbt.Entry> -> @s:List<&2, Nat> -> Laws.Octets(c) -> {Psbt.rmap(g, c) == G(List<&2, Psbt.Entry>, es, s) : Maybe<&2, Btc.Got<List<&2, Psbt.Entry>>>} -> Laws.Both({c == Btc.cat(Psbt.map(es), s) : List<&2, Nat>}, Laws.Octets(s))) -> Laws.Both({bs == Btc.cat(Psbt.map(m), r) : List<&2, Nat>}, Laws.Octets(r)):
+  (+e2, +o2) = cv
+  unbind(List<&2, Psbt.Entry>, List<&2, Psbt.Entry>, Laws.Both({bs == Btc.cat(Psbt.map(m), r) : List<&2, Nat>}, Laws.Octets(r)), Psbt.rmap(g, r2), +es => +r3 => Btc.give(List<&2, Psbt.Entry>, Con{Psbt.Entry{Con{x, ks}, v}, es}, r3), Btc.Got{m, r}, e,
+    +es => +r3 => +ea => +eb => cn_map.e(bs, x, ks, r1, v, r2, es, r3, m, r, e1, e2, ih(r2, es, r3, o2, ea), eb))
+
+def cn_map.k(+g: Nat, +bs: List<&2, Nat>, +k: List<&2, Nat>, +r: List<&2, Nat>, +m: List<&2, Psbt.Entry>, +rr: List<&2, Nat>, +cv: CVB(bs, k, r),
+  +e: {Psbt.key.case(k, Some{Btc.Got{Nil{}, r}}, +x2 => +t2 => Btc.then(List<&2, Nat>, List<&2, Psbt.Entry>, Btc.rvarbytes(r), +v2 => +r2 => Btc.then(List<&2, Psbt.Entry>, List<&2, Psbt.Entry>, Psbt.rmap(g, r2), +es => +r3 => Btc.give(List<&2, Psbt.Entry>, Con{Psbt.Entry{Con{x2, t2}, v2}, es}, r3)))) == G(List<&2, Psbt.Entry>, m, rr) : Maybe<&2, Btc.Got<List<&2, Psbt.Entry>>>}, ih: @c:List<&2, Nat> -> @es:List<&2, Psbt.Entry> -> @s:List<&2, Nat> -> Laws.Octets(c) -> {Psbt.rmap(g, c) == G(List<&2, Psbt.Entry>, es, s) : Maybe<&2, Btc.Got<List<&2, Psbt.Entry>>>} -> Laws.Both({c == Btc.cat(Psbt.map(es), s) : List<&2, Nat>}, Laws.Octets(s))) -> Laws.Both({bs == Btc.cat(Psbt.map(m), rr) : List<&2, Nat>}, Laws.Octets(rr)):
+  match k:
+    case Nil{}:
+      %got_val(List<&2, Psbt.Entry>, Nil{}, Nil{}, r, m, rr, e) : Laws.Both({bs == Btc.cat(Psbt.map(_), rr) : List<&2, Nat>}, Laws.Octets(rr))
+      %got_rest(List<&2, Psbt.Entry>, Nil{}, Nil{}, r, m, rr, e) : Laws.Both({bs == Btc.cat(Psbt.map(Nil{}), _) : List<&2, Nat>}, Laws.Octets(_))
+      cv
+    case Con{+x, +ks}:
+      (+e1, +o1) = cv
+      unbind(List<&2, Nat>, List<&2, Psbt.Entry>, Laws.Both({bs == Btc.cat(Psbt.map(m), rr) : List<&2, Nat>}, Laws.Octets(rr)), Btc.rvarbytes(r), +v2 => +r2 => Btc.then(List<&2, Psbt.Entry>, List<&2, Psbt.Entry>, Psbt.rmap(g, r2), +es => +r3 => Btc.give(List<&2, Psbt.Entry>, Con{Psbt.Entry{Con{x, ks}, v2}, es}, r3)), Btc.Got{m, rr}, e,
+        +v => +r2 => +ea => +eb => cn_map.v(g, bs, x, ks, r, v, r2, m, rr, e1, cn_varbytes(r, v, r2, o1, ea), eb, ih))
+
+# A map that parses is the map's own octets, then the rest.
+def cn_map(+f: Nat, +bs: List<&2, Nat>, +m: List<&2, Psbt.Entry>, +r: List<&2, Nat>, +o: Laws.Octets(bs), +e: {Psbt.rmap(f, bs) == G(List<&2, Psbt.Entry>, m, r) : Maybe<&2, Btc.Got<List<&2, Psbt.Entry>>>}) -> Laws.Both({bs == Btc.cat(Psbt.map(m), r) : List<&2, Nat>}, Laws.Octets(r)):
+  match f:
+    case 0n:
+      Empty.absurd(Laws.Both({bs == Btc.cat(Psbt.map(m), r) : List<&2, Nat>}, Laws.Octets(r)), none_some(Btc.Got<List<&2, Psbt.Entry>>, Btc.Got{m, r}, e))
+    case 1n+g:
+      unbind(List<&2, Nat>, List<&2, Psbt.Entry>, Laws.Both({bs == Btc.cat(Psbt.map(m), r) : List<&2, Nat>}, Laws.Octets(r)), Btc.rvarbytes(bs), +k => +r => Psbt.key.case(k, Some{Btc.Got{Nil{}, r}}, +x2 => +t2 => Btc.then(List<&2, Nat>, List<&2, Psbt.Entry>, Btc.rvarbytes(r), +v2 => +r2 => Btc.then(List<&2, Psbt.Entry>, List<&2, Psbt.Entry>, Psbt.rmap(g, r2), +es => +r3 => Btc.give(List<&2, Psbt.Entry>, Con{Psbt.Entry{Con{x2, t2}, v2}, es}, r3)))), Btc.Got{m, r}, e,
+        +k => +r1 => +ea => +eb => cn_map.k(g, bs, k, r1, m, r, cn_varbytes(bs, k, r1, o, ea), eb,
+          +c => +es => +s => +oc => +ec => cn_map(g, c, es, s, oc, ec)))
+
+def cn_maps.e(+bs: List<&2, Nat>, +m: List<&2, Psbt.Entry>, +r1: List<&2, Nat>, +ms: List<&2, List<&2, Psbt.Entry>>, +r2: List<&2, Nat>, +xs: List<&2, List<&2, Psbt.Entry>>, +r: List<&2, Nat>, +c1: Laws.Both({bs == Btc.cat(Psbt.map(m), r1) : List<&2, Nat>}, Laws.Octets(r1)), +c2: Laws.Both({r1 == Btc.cat(Psbt.maps(ms), r2) : List<&2, Nat>}, Laws.Octets(r2)),
+  +e: {Btc.give(List<&2, List<&2, Psbt.Entry>>, Con{m, ms}, r2) == G(List<&2, List<&2, Psbt.Entry>>, xs, r) : Maybe<&2, Btc.Got<List<&2, List<&2, Psbt.Entry>>>>}) -> Laws.Both({bs == Btc.cat(Psbt.maps(xs), r) : List<&2, Nat>}, Laws.Octets(r)):
+  (+e1, +o1) = c1
+  (+e2, +o2) = c2
+  %got_val(List<&2, List<&2, Psbt.Entry>>, Nil{}, Con{m, ms}, r2, xs, r, e) : Laws.Both({bs == Btc.cat(Psbt.maps(_), r) : List<&2, Nat>}, Laws.Octets(r))
+  %got_rest(List<&2, List<&2, Psbt.Entry>>, Nil{}, Con{m, ms}, r2, xs, r, e) : Laws.Both({bs == Btc.cat(Psbt.maps(Con{m, ms}), _) : List<&2, Nat>}, Laws.Octets(_))
+  %Equal.sym(List<&2, Nat>, bs, Btc.cat(Psbt.map(m), r1), e1) : Laws.Both({_ == Btc.cat(Psbt.maps(Con{m, ms}), r2) : List<&2, Nat>}, Laws.Octets(r2))
+  %Equal.sym(List<&2, Nat>, r1, Btc.cat(Psbt.maps(ms), r2), e2) : Laws.Both({Btc.cat(Psbt.map(m), _) == Btc.cat(Psbt.maps(Con{m, ms}), r2) : List<&2, Nat>}, Laws.Octets(r2))
+  (ssoc(Psbt.map(m), Psbt.maps(ms), r2), o2)
+
+def cn_maps.b(+j: Nat, +bs: List<&2, Nat>, +m: List<&2, Psbt.Entry>, +r1: List<&2, Nat>, +xs: List<&2, List<&2, Psbt.Entry>>, +r: List<&2, Nat>, +c1: Laws.Both({bs == Btc.cat(Psbt.map(m), r1) : List<&2, Nat>}, Laws.Octets(r1)),
+  +e: {Btc.then(List<&2, List<&2, Psbt.Entry>>, List<&2, List<&2, Psbt.Entry>>, Psbt.rmaps(j, r1), +ms => +r2 => Btc.give(List<&2, List<&2, Psbt.Entry>>, Con{m, ms}, r2)) == G(List<&2, List<&2, Psbt.Entry>>, xs, r) : Maybe<&2, Btc.Got<List<&2, List<&2, Psbt.Entry>>>>}, ih: @c:List<&2, Nat> -> @ys:List<&2, List<&2, Psbt.Entry>> -> @s:List<&2, Nat> -> Laws.Octets(c) -> {Psbt.rmaps(j, c) == G(List<&2, List<&2, Psbt.Entry>>, ys, s) : Maybe<&2, Btc.Got<List<&2, List<&2, Psbt.Entry>>>>} -> Laws.Both({c == Btc.cat(Psbt.maps(ys), s) : List<&2, Nat>}, Laws.Octets(s))) -> Laws.Both({bs == Btc.cat(Psbt.maps(xs), r) : List<&2, Nat>}, Laws.Octets(r)):
+  (+e1, +o1) = c1
+  unbind(List<&2, List<&2, Psbt.Entry>>, List<&2, List<&2, Psbt.Entry>>, Laws.Both({bs == Btc.cat(Psbt.maps(xs), r) : List<&2, Nat>}, Laws.Octets(r)), Psbt.rmaps(j, r1), +ms => +r2 => Btc.give(List<&2, List<&2, Psbt.Entry>>, Con{m, ms}, r2), Btc.Got{xs, r}, e,
+    +ms => +r2 => +ea => +eb => cn_maps.e(bs, m, r1, ms, r2, xs, r, (e1, o1), ih(r1, ms, r2, o1, ea), eb))
+
+def cn_maps(+n: Nat, +bs: List<&2, Nat>, +xs: List<&2, List<&2, Psbt.Entry>>, +r: List<&2, Nat>, +o: Laws.Octets(bs), +e: {Psbt.rmaps(n, bs) == G(List<&2, List<&2, Psbt.Entry>>, xs, r) : Maybe<&2, Btc.Got<List<&2, List<&2, Psbt.Entry>>>>}) -> Laws.Both({bs == Btc.cat(Psbt.maps(xs), r) : List<&2, Nat>}, Laws.Octets(r)):
+  match n:
+    case 0n:
+      %got_val(List<&2, List<&2, Psbt.Entry>>, Nil{}, Nil{}, bs, xs, r, e) : Laws.Both({bs == Btc.cat(Psbt.maps(_), r) : List<&2, Nat>}, Laws.Octets(r))
+      %got_rest(List<&2, List<&2, Psbt.Entry>>, Nil{}, Nil{}, bs, xs, r, e) : Laws.Both({bs == Btc.cat(Psbt.maps(Nil{}), _) : List<&2, Nat>}, Laws.Octets(_))
+      ({==}, o)
+    case 1n+j:
+      unbind(List<&2, Psbt.Entry>, List<&2, List<&2, Psbt.Entry>>, Laws.Both({bs == Btc.cat(Psbt.maps(xs), r) : List<&2, Nat>}, Laws.Octets(r)), Psbt.rmap(Btc.len(bs), bs),
+        +m => +r => Btc.then(List<&2, List<&2, Psbt.Entry>>, List<&2, List<&2, Psbt.Entry>>, Psbt.rmaps(j, r), +ms => +r2 => Btc.give(List<&2, List<&2, Psbt.Entry>>, Con{m, ms}, r2)), Btc.Got{xs, r}, e,
+        +m => +r1 => +ea => +eb => cn_maps.b(j, bs, m, r1, xs, r, cn_map(Btc.len(bs), bs, m, r1, o, ea), eb,
+          +c => +ys => +s => +oc => +ec => cn_maps(j, c, ys, s, oc, ec)))
+
+def and_true(c: Bool, +d: Bool, +e: {Bool.and(c, d) == True{} : Bool}) -> Laws.Both({c == True{} : Bool}, {d == True{} : Bool}):
+  match c:
+    case True{}:
+      ({==}, e)
+    case False{}:
+      Empty.absurd(Laws.Both({False{} == True{} : Bool}, {d == True{} : Bool}), no(e))
+
+def same_eq(+a: List<&2, Nat>, +b: List<&2, Nat>, +e: {Psbt.same(a, b) == True{} : Bool}) -> {a == b : List<&2, Nat>}:
+  match a b:
+    case Nil{} Nil{}:
+      {==}
+    case Nil{} Con{+y, +t}:
+      Empty.absurd({Nil{} == Con{y, t} : List<&2, Nat>}, no(e))
+    case Con{+x, +s} Nil{}:
+      Empty.absurd({Con{x, s} == Nil{} : List<&2, Nat>}, no(e))
+    case Con{+x, +s} Con{+y, +t}:
+      +ab = and_true(Nat.is_eq(x, y), Psbt.same(s, t), e)
+      %MNat.eq_of_is_eq(x, y, both_l({Nat.is_eq(x, y) == True{} : Bool}, {Psbt.same(s, t) == True{} : Bool}, ab)) : {Con{x, s} == Con{_, t} : List<&2, Nat>}
+      %same_eq(s, t, both_r({Nat.is_eq(x, y) == True{} : Bool}, {Psbt.same(s, t) == True{} : Bool}, ab)) : {Con{x, s} == Con{x, _} : List<&2, Nat>}
+      {==}
+
+def keep.k(c: Bool, +q: Psbt.Psbt, +p: Psbt.Psbt, +e: {Bool.pick(Maybe<&2, Psbt.Psbt>, c, Some{q}, None{}) == Some{p} : Maybe<&2, Psbt.Psbt>}) -> {Some{q} == Some{p} : Maybe<&2, Psbt.Psbt>}:
+  match c:
+    case True{}:
+      e
+    case False{}:
+      Empty.absurd({Some{q} == Some{p} : Maybe<&2, Psbt.Psbt>}, none_some(Psbt.Psbt, p, e))
+
+def keep_some(+m: Maybe<&2, Psbt.Psbt>, +p: Psbt.Psbt, +e: {Psbt.keep(m) == Some{p} : Maybe<&2, Psbt.Psbt>}) -> {m == Some{p} : Maybe<&2, Psbt.Psbt>}:
+  match m:
+    case None{}:
+      Empty.absurd({None{} == Some{p} : Maybe<&2, Psbt.Psbt>}, none_some(Psbt.Psbt, p, e))
+    case Some{+q}:
+      keep.k(Psbt.valid(q), q, p, e)
+
+def c.outs(+m: Maybe<&2, Btc.Got<List<&2, List<&2, Psbt.Entry>>>>, +bs: List<&2, Nat>, +pre: List<&2, Nat>, +r: List<&2, Nat>, +g: List<&2, Psbt.Entry>, +r2: List<&2, Nat>, +ins: List<&2, List<&2, Psbt.Entry>>, +r3: List<&2, Nat>, +no: Nat, +p: Psbt.Psbt, +eA: {bs == Btc.cat(pre, r) : List<&2, Nat>}, +eP: {pre == Psbt.magic() : List<&2, Nat>},
+  +eR: {r == Btc.cat(Psbt.map(g), r2) : List<&2, Nat>}, +eR2: {r2 == Btc.cat(Psbt.maps(ins), r3) : List<&2, Nat>}, +o3: Laws.Octets(r3),
+  +em: {Psbt.rmaps(no, r3) == m : Maybe<&2, Btc.Got<List<&2, List<&2, Psbt.Entry>>>>}, +e: {Psbt.final.outs(g, ins, m) == Some{p} : Maybe<&2, Psbt.Psbt>}) -> {Psbt.serialize(p) == bs : List<&2, Nat>}:
+  match m:
+    case None{}:
+      Empty.absurd({Psbt.serialize(p) == bs : List<&2, Nat>}, none_some(Psbt.Psbt, p, e))
+    case Some{Btc.Got{+outs, Con{+b, +t}}}:
+      Empty.absurd({Psbt.serialize(p) == bs : List<&2, Nat>}, none_some(Psbt.Psbt, p, e))
+    case Some{Btc.Got{+outs, Nil{}}}:
+      +eR3 = both_l({r3 == Btc.cat(Psbt.maps(outs), Nil{}) : List<&2, Nat>}, Laws.Octets(Nil{}), cn_maps(no, r3, outs, Nil{}, o3, em))
+      +P : Psbt.Psbt = Psbt.Psbt{g, ins, outs}
+      %some_inj(Psbt.Psbt, P, P, p, e) : {Psbt.serialize(_) == bs : List<&2, Nat>}
+      %Equal.sym(List<&2, Nat>, bs, Btc.cat(pre, r), eA) : {Psbt.serialize(P) == _ : List<&2, Nat>}
+      %Equal.sym(List<&2, Nat>, pre, Psbt.magic(), eP) : {Psbt.serialize(P) == Btc.cat(_, r) : List<&2, Nat>}
+      %Equal.sym(List<&2, Nat>, r, Btc.cat(Psbt.map(g), r2), eR) : {Psbt.serialize(P) == Btc.cat(Psbt.magic(), _) : List<&2, Nat>}
+      %Equal.sym(List<&2, Nat>, r2, Btc.cat(Psbt.maps(ins), r3), eR2) : {Psbt.serialize(P) == Btc.cat(Psbt.magic(), Btc.cat(Psbt.map(g), _)) : List<&2, Nat>}
+      %Equal.sym(List<&2, Nat>, r3, Btc.cat(Psbt.maps(outs), Nil{}), eR3) : {Psbt.serialize(P) == Btc.cat(Psbt.magic(), Btc.cat(Psbt.map(g), Btc.cat(Psbt.maps(ins), _))) : List<&2, Nat>}
+      %MList.append_nil_sym(&2, Nat, Psbt.maps(outs)) : {Psbt.serialize(P) == Btc.cat(Psbt.magic(), Btc.cat(Psbt.map(g), Btc.cat(Psbt.maps(ins), _))) : List<&2, Nat>}
+      {==}
+
+def c.ins(+m: Maybe<&2, Btc.Got<List<&2, List<&2, Psbt.Entry>>>>, +bs: List<&2, Nat>, +pre: List<&2, Nat>, +r: List<&2, Nat>, +g: List<&2, Psbt.Entry>, +r2: List<&2, Nat>, +ni: Nat, +no: Nat, +p: Psbt.Psbt, +eA: {bs == Btc.cat(pre, r) : List<&2, Nat>}, +eP: {pre == Psbt.magic() : List<&2, Nat>},
+  +eR: {r == Btc.cat(Psbt.map(g), r2) : List<&2, Nat>}, +o2: Laws.Octets(r2),
+  +em: {Psbt.rmaps(ni, r2) == m : Maybe<&2, Btc.Got<List<&2, List<&2, Psbt.Entry>>>>}, +e: {Psbt.final.ins(g, no, m) == Some{p} : Maybe<&2, Psbt.Psbt>}) -> {Psbt.serialize(p) == bs : List<&2, Nat>}:
+  match m:
+    case None{}:
+      Empty.absurd({Psbt.serialize(p) == bs : List<&2, Nat>}, none_some(Psbt.Psbt, p, e))
+    case Some{Btc.Got{+ins, +r3}}:
+      +cs = cn_maps(ni, r2, ins, r3, o2, em)
+      c.outs(Psbt.rmaps(no, r3), bs, pre, r, g, r2, ins, r3, no, p, eA, eP, eR,
+        both_l({r2 == Btc.cat(Psbt.maps(ins), r3) : List<&2, Nat>}, Laws.Octets(r3), cs), both_r({r2 == Btc.cat(Psbt.maps(ins), r3) : List<&2, Nat>}, Laws.Octets(r3), cs), {==}, e)
+
+def c.shape(+s: Maybe<&2, Psbt.Shape>, +bs: List<&2, Nat>, +pre: List<&2, Nat>, +r: List<&2, Nat>, +g: List<&2, Psbt.Entry>, +r2: List<&2, Nat>, +p: Psbt.Psbt, +eA: {bs == Btc.cat(pre, r) : List<&2, Nat>}, +eP: {pre == Psbt.magic() : List<&2, Nat>},
+  +eR: {r == Btc.cat(Psbt.map(g), r2) : List<&2, Nat>}, +o2: Laws.Octets(r2), +e: {Psbt.body.shape(s, g, r2) == Some{p} : Maybe<&2, Psbt.Psbt>}) -> {Psbt.serialize(p) == bs : List<&2, Nat>}:
+  match s:
+    case None{}:
+      Empty.absurd({Psbt.serialize(p) == bs : List<&2, Nat>}, none_some(Psbt.Psbt, p, e))
+    case Some{Psbt.Shape{+ni, +no}}:
+      c.ins(Psbt.rmaps(ni, r2), bs, pre, r, g, r2, ni, no, p, eA, eP, eR, o2, {==}, e)
+
+def c.body(+m: Maybe<&2, Btc.Got<List<&2, Psbt.Entry>>>, +bs: List<&2, Nat>, +pre: List<&2, Nat>, +r: List<&2, Nat>, +p: Psbt.Psbt, +eA: {bs == Btc.cat(pre, r) : List<&2, Nat>}, +eP: {pre == Psbt.magic() : List<&2, Nat>}, +o: Laws.Octets(r),
+  +em: {Psbt.rmap(Btc.len(r), r) == m : Maybe<&2, Btc.Got<List<&2, Psbt.Entry>>>}, +e: {Psbt.body(m) == Some{p} : Maybe<&2, Psbt.Psbt>}) -> {Psbt.serialize(p) == bs : List<&2, Nat>}:
+  match m:
+    case None{}:
+      Empty.absurd({Psbt.serialize(p) == bs : List<&2, Nat>}, none_some(Psbt.Psbt, p, e))
+    case Some{Btc.Got{+g, +r2}}:
+      +cm = cn_map(Btc.len(r), r, g, r2, o, em)
+      c.shape(Psbt.shape(g), bs, pre, r, g, r2, p, eA, eP,
+        both_l({r == Btc.cat(Psbt.map(g), r2) : List<&2, Nat>}, Laws.Octets(r2), cm), both_r({r == Btc.cat(Psbt.map(g), r2) : List<&2, Nat>}, Laws.Octets(r2), cm), e)
+
+def c.magic(ok: Bool, +bs: List<&2, Nat>, +pre: List<&2, Nat>, +r: List<&2, Nat>, +p: Psbt.Psbt, +eA: {bs == Btc.cat(pre, r) : List<&2, Nat>}, +o: Laws.Octets(r),
+  +es: {Psbt.same(pre, Psbt.magic()) == ok : Bool}, +e: {Psbt.rawparse.magic(ok, r) == Some{p} : Maybe<&2, Psbt.Psbt>}) -> {Psbt.serialize(p) == bs : List<&2, Nat>}:
+  match ok:
+    case False{}:
+      Empty.absurd({Psbt.serialize(p) == bs : List<&2, Nat>}, none_some(Psbt.Psbt, p, e))
+    case True{}:
+      c.body(Psbt.rmap(Btc.len(r), r), bs, pre, r, p, eA, same_eq(pre, Psbt.magic(), es), o, {==}, e)
+
+def c.cb(+bs: List<&2, Nat>, +pre: List<&2, Nat>, +r: List<&2, Nat>, +p: Psbt.Psbt, +cb: Laws.Both({bs == Btc.cat(pre, r) : List<&2, Nat>}, Laws.Both({Btc.len(pre) == 5n : Nat}, Laws.Octets(r))),
+  +e: {Psbt.rawparse.magic(Psbt.same(pre, Psbt.magic()), r) == Some{p} : Maybe<&2, Psbt.Psbt>}) -> {Psbt.serialize(p) == bs : List<&2, Nat>}:
+  (+eA, +rest) = cb
+  (+el, +or) = rest
+  c.magic(Psbt.same(pre, Psbt.magic()), bs, pre, r, p, eA, or, {==}, e)
+
+def c.pre(+m: Maybe<&2, Btc.Got<List<&2, Nat>>>, +bs: List<&2, Nat>, +p: Psbt.Psbt, +o: Laws.Octets(bs), +em: {Btc.rbytes(5n, bs) == m : Maybe<&2, Btc.Got<List<&2, Nat>>>}, +e: {Psbt.rawparse.pre(m) == Some{p} : Maybe<&2, Psbt.Psbt>}) -> {Psbt.serialize(p) == bs : List<&2, Nat>}:
+  match m:
+    case None{}:
+      Empty.absurd({Psbt.serialize(p) == bs : List<&2, Nat>}, none_some(Psbt.Psbt, p, e))
+    case Some{Btc.Got{+pre, +r}}:
+      c.cb(bs, pre, r, p, cn_bytes(5n, bs, pre, r, o, em), e)
+
+def Laws.psbt_canonical(bs, p, oct, h):
+  c.pre(Btc.rbytes(5n, bs), bs, p, oct, {==}, keep_some(Psbt.rawparse(bs), p, h))
+
+def not_true(c: Bool, +e: {Bool.not(c) == True{} : Bool}) -> {c == False{} : Bool}:
+  match c:
+    case False{}:
+      {==}
+    case True{}:
+      Empty.absurd({True{} == False{} : Bool}, no(e))
+
+def or_false(c: Bool, +d: Bool, +e: {Bool.or(c, d) == False{} : Bool}) -> Laws.Both({c == False{} : Bool}, {d == False{} : Bool}):
+  match c:
+    case False{}:
+      ({==}, e)
+    case True{}:
+      Empty.absurd(Laws.Both({True{} == False{} : Bool}, {d == False{} : Bool}), no2(e))
+
+def same_refl(+a: List<&2, Nat>) -> {Psbt.same(a, a) == True{} : Bool}:
+  match a:
+    case Nil{}:
+      {==}
+    case Con{+x, +s}:
+      %MNat.is_eq_refl_sym(x) : {Bool.and(_, Psbt.same(s, s)) == True{} : Bool}
+      same_refl(s)
+
+def keep.v(c: Bool, +q: Psbt.Psbt, +p: Psbt.Psbt, +ec: {Psbt.valid(q) == c : Bool}, +e: {Bool.pick(Maybe<&2, Psbt.Psbt>, c, Some{q}, None{}) == Some{p} : Maybe<&2, Psbt.Psbt>}) ->
+  {Psbt.valid(p) == True{} : Bool}:
+  match c:
+    case True{}:
+      %some_inj(Psbt.Psbt, q, q, p, e) : {Psbt.valid(_) == True{} : Bool}
+      ec
+    case False{}:
+      Empty.absurd({Psbt.valid(p) == True{} : Bool}, none_some(Psbt.Psbt, p, e))
+
+def keep_valid(+m: Maybe<&2, Psbt.Psbt>, +p: Psbt.Psbt, +e: {Psbt.keep(m) == Some{p} : Maybe<&2, Psbt.Psbt>}) -> {Psbt.valid(p) == True{} : Bool}:
+  match m:
+    case None{}:
+      Empty.absurd({Psbt.valid(p) == True{} : Bool}, none_some(Psbt.Psbt, p, e))
+    case Some{+q}:
+      keep.v(Psbt.valid(q), q, p, {==}, e)
+
+def fresh.neq(+k: List<&2, Nat>, +k2: List<&2, Nat>, +e: {Psbt.same(k2, k) == False{} : Bool}) -> {k == k2 : List<&2, Nat>} -> Empty:
+  +eq => no(Equal.trans(Bool, False{}, Psbt.same(k2, k2), True{},
+    Equal.trans(Bool, False{}, Psbt.same(k2, k), Psbt.same(k2, k2), Equal.sym(Bool, Psbt.same(k2, k), False{}, e),
+      Equal.cong(List<&2, Nat>, Bool, z => Psbt.same(k2, z), k, k2, eq)),
+    same_refl(k2)))
+
+def has_fresh(+k: List<&2, Nat>, +m: List<&2, Psbt.Entry>, +e: {Psbt.has(m, k) == False{} : Bool}) -> Laws.Fresh(k, m):
+  match m:
+    case Nil{}:
+      Unit{}
+    case Con{Psbt.Entry{+k2, +v}, +t}:
+      +of = or_false(Psbt.same(k2, k), Psbt.has(t, k), e)
+      (fresh.neq(k, k2, both_l({Psbt.same(k2, k) == False{} : Bool}, {Psbt.has(t, k) == False{} : Bool}, of)),
+        has_fresh(k, t, both_r({Psbt.same(k2, k) == False{} : Bool}, {Psbt.has(t, k) == False{} : Bool}, of)))
+
+def ok_distinct(+w: Nat, +m: List<&2, Psbt.Entry>, +e: {Psbt.map.ok(w, m) == True{} : Bool}) -> Laws.Distinct(m):
+  match m:
+    case Nil{}:
+      Unit{}
+    case Con{Psbt.Entry{Nil{}, +v}, +t}:
+      Empty.absurd(Laws.Distinct(Con{Psbt.Entry{Nil{}, v}, t}), no(e))
+    case Con{Psbt.Entry{Con{+ty, +kd}, +v}, +t}:
+      +a = and_true(Bool.not(Psbt.has(t, Con{ty, kd})), Bool.and(Psbt.typed.ok(w, ty, kd, v), Psbt.map.ok(w, t)), e)
+      +b = and_true(Psbt.typed.ok(w, ty, kd, v), Psbt.map.ok(w, t),
+        both_r({Bool.not(Psbt.has(t, Con{ty, kd})) == True{} : Bool}, {Bool.and(Psbt.typed.ok(w, ty, kd, v), Psbt.map.ok(w, t)) == True{} : Bool}, a))
+      (has_fresh(Con{ty, kd}, t, not_true(Psbt.has(t, Con{ty, kd}),
+          both_l({Bool.not(Psbt.has(t, Con{ty, kd})) == True{} : Bool}, {Bool.and(Psbt.typed.ok(w, ty, kd, v), Psbt.map.ok(w, t)) == True{} : Bool}, a))),
+        ok_distinct(w, t, both_r({Psbt.typed.ok(w, ty, kd, v) == True{} : Bool}, {Psbt.map.ok(w, t) == True{} : Bool}, b)))
+
+def oks_distinct(+w: Nat, +ms: List<&2, List<&2, Psbt.Entry>>, +e: {Psbt.maps.ok(w, ms) == True{} : Bool}) -> Laws.AllDistinct(ms):
+  match ms:
+    case Nil{}:
+      Unit{}
+    case Con{+m, +t}:
+      +a = and_true(Psbt.map.ok(w, m), Psbt.maps.ok(w, t), e)
+      (ok_distinct(w, m, both_l({Psbt.map.ok(w, m) == True{} : Bool}, {Psbt.maps.ok(w, t) == True{} : Bool}, a)),
+        oks_distinct(w, t, both_r({Psbt.map.ok(w, m) == True{} : Bool}, {Psbt.maps.ok(w, t) == True{} : Bool}, a)))
+
+def valid_parts(+g: List<&2, Psbt.Entry>, +ins: List<&2, List<&2, Psbt.Entry>>, +outs: List<&2, List<&2, Psbt.Entry>>, +e: {Psbt.valid(Psbt.Psbt{g, ins, outs}) == True{} : Bool}) ->
+  Laws.Both({Psbt.map.ok(0n, g) == True{} : Bool}, Laws.Both({Psbt.maps.ok(1n, ins) == True{} : Bool}, {Psbt.maps.ok(2n, outs) == True{} : Bool})):
+  +a = and_true(Psbt.has(g, [0n]), Bool.and(Psbt.map.ok(0n, g), Bool.and(Psbt.maps.ok(1n, ins), Psbt.maps.ok(2n, outs))), e)
+  +r1 = both_r({Psbt.has(g, [0n]) == True{} : Bool}, {Bool.and(Psbt.map.ok(0n, g), Bool.and(Psbt.maps.ok(1n, ins), Psbt.maps.ok(2n, outs))) == True{} : Bool}, a)
+  +b = and_true(Psbt.map.ok(0n, g), Bool.and(Psbt.maps.ok(1n, ins), Psbt.maps.ok(2n, outs)), r1)
+  +r2 = both_r({Psbt.map.ok(0n, g) == True{} : Bool}, {Bool.and(Psbt.maps.ok(1n, ins), Psbt.maps.ok(2n, outs)) == True{} : Bool}, b)
+  (both_l({Psbt.map.ok(0n, g) == True{} : Bool}, {Bool.and(Psbt.maps.ok(1n, ins), Psbt.maps.ok(2n, outs)) == True{} : Bool}, b),
+    and_true(Psbt.maps.ok(1n, ins), Psbt.maps.ok(2n, outs), r2))
+
+def distinct.parts(+g: List<&2, Psbt.Entry>, +ins: List<&2, List<&2, Psbt.Entry>>, +outs: List<&2, List<&2, Psbt.Entry>>, +v: Laws.Both({Psbt.map.ok(0n, g) == True{} : Bool}, Laws.Both({Psbt.maps.ok(1n, ins) == True{} : Bool}, {Psbt.maps.ok(2n, outs) == True{} : Bool}))) -> Laws.PsbtDistinct(Psbt.Psbt{g, ins, outs}):
+  (+eg, +rest) = v
+  (+ei, +eo) = rest
+  (ok_distinct(0n, g, eg), oks_distinct(1n, ins, ei), oks_distinct(2n, outs, eo))
+
+def distinct.top(+p: Psbt.Psbt, +e: {Psbt.valid(p) == True{} : Bool}) -> Laws.PsbtDistinct(p):
+  match p:
+    case Psbt.Psbt{+g, +ins, +outs}:
+      distinct.parts(g, ins, outs, valid_parts(g, ins, outs, e))
+
+def Laws.psbt_distinct(bs, p, h):
+  distinct.top(p, keep_valid(Psbt.rawparse(bs), p, h))
+
+def no_scripts_bare(+xs: List<&2, Btc.TxIn>, +e: {Psbt.no_scripts(xs) == True{} : Bool}) -> Laws.Bare(xs):
+  match xs:
+    case Nil{}:
+      Unit{}
+    case Con{Btc.TxIn{+o, Nil{}, +q, Nil{}}, +t}:
+      ({==}, {==}, no_scripts_bare(t, e))
+    case Con{Btc.TxIn{+o, Nil{}, +q, Con{+w, +ws}}, +t}:
+      Empty.absurd(Laws.Bare(Con{Btc.TxIn{o, Nil{}, q, Con{w, ws}}, t}), no(e))
+    case Con{Btc.TxIn{+o, Con{+a, +as}, +q, +w}, +t}:
+      Empty.absurd(Laws.Bare(Con{Btc.TxIn{o, Con{a, as}, q, w}, t}), no(e))
+
+def map_tail_ok(+ty: Nat, +kd: List<&2, Nat>, +v: List<&2, Nat>, +t: List<&2, Psbt.Entry>, +e: {Psbt.map.ok(0n, Con{Psbt.Entry{Con{ty, kd}, v}, t}) == True{} : Bool}) ->
+  Laws.Both({Psbt.typed.ok(0n, ty, kd, v) == True{} : Bool}, {Psbt.map.ok(0n, t) == True{} : Bool}):
+  +a = and_true(Bool.not(Psbt.has(t, Con{ty, kd})), Bool.and(Psbt.typed.ok(0n, ty, kd, v), Psbt.map.ok(0n, t)), e)
+  and_true(Psbt.typed.ok(0n, ty, kd, v), Psbt.map.ok(0n, t),
+    both_r({Bool.not(Psbt.has(t, Con{ty, kd})) == True{} : Bool}, {Bool.and(Psbt.typed.ok(0n, ty, kd, v), Psbt.map.ok(0n, t)) == True{} : Bool}, a))
+
+# The global entry with key 0x00 holds an unsigned transaction that passed the checks.
+def get_ok(+g: List<&2, Psbt.Entry>, +v: List<&2, Nat>, +ok: {Psbt.map.ok(0n, g) == True{} : Bool}, +e: {Psbt.get(g, [0n]) == Some{v} : Maybe<&2, List<&2, Nat>>}) -> {Psbt.unsigned.ok(Psbt.unsigned(v)) == True{} : Bool}:
+  match g:
+    case Nil{}:
+      Empty.absurd({Psbt.unsigned.ok(Psbt.unsigned(v)) == True{} : Bool}, none_some(List<&2, Nat>, v, e))
+    case Con{Psbt.Entry{Nil{}, +v2}, +t}:
+      Empty.absurd({Psbt.unsigned.ok(Psbt.unsigned(v)) == True{} : Bool}, no(ok))
+    case Con{Psbt.Entry{Con{0n, Nil{}}, +v2}, +t}:
+      %some_inj(List<&2, Nat>, v2, v2, v, e) : {Psbt.unsigned.ok(Psbt.unsigned(_)) == True{} : Bool}
+      both_l({Psbt.typed.ok(0n, 0n, Nil{}, v2) == True{} : Bool}, {Psbt.map.ok(0n, t) == True{} : Bool}, map_tail_ok(0n, Nil{}, v2, t, ok))
+    case Con{Psbt.Entry{Con{0n, Con{+y, +kt}}, +v2}, +t}:
+      get_ok(t, v, both_r({Psbt.typed.ok(0n, 0n, Con{y, kt}, v2) == True{} : Bool}, {Psbt.map.ok(0n, t) == True{} : Bool}, map_tail_ok(0n, Con{y, kt}, v2, t, ok)), e)
+    case Con{Psbt.Entry{Con{1n+z, +kd}, +v2}, +t}:
+      get_ok(t, v, both_r({Psbt.typed.ok(0n, 1n+z, kd, v2) == True{} : Bool}, {Psbt.map.ok(0n, t) == True{} : Bool}, map_tail_ok(1n+z, kd, v2, t, ok)), e)
+
+def unsigned.tx_bare(+tx: Btc.Tx, +h: {Psbt.unsigned.ok(Some{tx}) == True{} : Bool}) -> Laws.Bare(Btc.inputs(tx)):
+  match tx:
+    case Btc.Tx{+ver, +xs, +ys, +lt}:
+      no_scripts_bare(xs, h)
+
+def unsigned.fin(+m: Maybe<&2, Btc.Tx>, +tx: Btc.Tx, +h1: {Psbt.unsigned.ok(m) == True{} : Bool}, +h2: {m == Some{tx} : Maybe<&2, Btc.Tx>}) -> Laws.Bare(Btc.inputs(tx)):
+  +h3 = Equal.trans(Bool, Psbt.unsigned.ok(Some{tx}), Psbt.unsigned.ok(m), True{},
+    Equal.cong(Maybe<&2, Btc.Tx>, Bool, z => Psbt.unsigned.ok(z), Some{tx}, m, Equal.sym(Maybe<&2, Btc.Tx>, m, Some{tx}, h2)), h1)
+  unsigned.tx_bare(tx, h3)
+
+def unsigned.m(+m: Maybe<&2, List<&2, Nat>>, +g: List<&2, Psbt.Entry>, +tx: Btc.Tx, +okg: {Psbt.map.ok(0n, g) == True{} : Bool}, +em: {Psbt.get(g, [0n]) == m : Maybe<&2, List<&2, Nat>>},
+  +e: {Psbt.tx.of(m) == Some{tx} : Maybe<&2, Btc.Tx>}) -> Laws.Bare(Btc.inputs(tx)):
+  match m:
+    case None{}:
+      Empty.absurd(Laws.Bare(Btc.inputs(tx)), none_some(Btc.Tx, tx, e))
+    case Some{+v}:
+      unsigned.fin(Psbt.unsigned(v), tx, get_ok(g, v, okg, em), e)
+
+def unsigned.top(+p: Psbt.Psbt, +tx: Btc.Tx, +ev: {Psbt.valid(p) == True{} : Bool}, +e: {Psbt.tx(p) == Some{tx} : Maybe<&2, Btc.Tx>}) -> Laws.Bare(Btc.inputs(tx)):
+  match p:
+    case Psbt.Psbt{+g, +ins, +outs}:
+      unsigned.m(Psbt.get(g, [0n]), g, tx,
+        both_l({Psbt.map.ok(0n, g) == True{} : Bool}, Laws.Both({Psbt.maps.ok(1n, ins) == True{} : Bool}, {Psbt.maps.ok(2n, outs) == True{} : Bool}), valid_parts(g, ins, outs, ev)),
+        {==}, e)
+
+def Laws.psbt_unsigned(bs, p, tx, h, e):
+  unsigned.top(p, tx, keep_valid(Psbt.rawparse(bs), p, h), e)
