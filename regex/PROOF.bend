@@ -138,6 +138,7 @@ import ./bit-idle-proof.bend as BitIdle
 import ./bit-run-proof.bend as BitRun
 import ./bit-start-proof.bend as BitStart
 import ./literal-suffix-proof.bend as LiteralSuffix
+import ./literal-spell-proof.bend as LiteralSpell
 import ./string-anchor-seek-proof.bend as StringAnchorSeek
 import ./string-anchor-table-proof.bend as StringAnchorTable
 import ./string-anchor-witness-proof.bend as StringAnchorWitness
@@ -161,6 +162,7 @@ import ./pike-ast-fragment-proof.bend as PikeAstFragment
 import ./pike-compiled-entry-proof.bend as PikeCompiledEntry
 import ./pike-pc-bound-proof.bend as PikePcBound
 import ./pike-ast-compiled-proof.bend as PikeAstCompiled
+import ./pike-required-witness-proof.bend as PikeRequiredWitness
 import ./emit-window-proof.bend as EmitWindow
 import ./capture-byte-required-proof.bend as CaptureByteRequired
 import ./byte-route-restart-proof.bend as ByteRouteRestart
