@@ -1,0 +1,101 @@
+import Base
+import ./regex.bend as R
+import ./bit-step-proof.bend as Rows
+import ./dfa-search-proof.bend as Search
+import ./dfa-plain-trace-proof.bend as Plain
+import bend-mathlib@0.8.0.0/nat.bend as N
+
+# The table is only available for an instruction list that fits a word and
+# whose compiled trie contains no assertions that inspect adjacent scalars.
+def Available(+prog: R.Trie<R.Inst>, +fuel: Nat, b: Maybe<&2, R.Bits>) -> Data:
+  match b:
+    case None{}:
+      Unit
+    case Some{R.Bits{rows, _, _, _, _, _}}:
+      +Sigma<Search.TagsWith(2n, prog), _ =>
+        +Sigma<List<&2, R.Inst>, xs =>
+          +Sigma<N.le(List.length(&2, R.Inst, xs), 32n), _ =>
+            +Sigma<{prog == R.trie.from(R.Inst, xs, 0, R.TTip{}) : R.Trie<R.Inst>}, _ =>
+              {rows == R.bits.sets(xs, fuel, prog, 0) : List<&2, R.Bit>}>>>>
+
+def eligible(fit: Bool, plain: Bool, +xs: List<&2, R.Inst>, +fuel: Nat,
+    bound: {Nat.is_le(List.length(&2, R.Inst, xs), 32n) == fit : Bool}, supported: {R.bits.plain(xs) == plain : Bool}) ->
+    Available(R.trie.from(R.Inst, xs, 0, R.TTip{}), fuel,
+      R.bits.if(fit && plain, fuel, xs, _ => R.trie.from(R.Inst, xs, 0, R.TTip{}))):
+  match fit plain:
+    case False{} _:
+      Unit{}
+    case True{} False{}:
+      Unit{}
+    case True{} True{}:
+      (Search.from.tags(xs, 2n, 0, R.TTip{}, Unit{}, Plain.list.tags(xs, supported)), (xs, (bound, ({==}, {==}))))
+
+def Ready(re: R.Regex) -> Data:
+  R.Regex{prog, fuel, _, _, _, b, _, _, _, _, _, _, _} = re
+  Available(prog, fuel, b)
+
+def build(+node: R.Node, +slots: U32) -> Ready(R.build(node, slots)):
+  +xs = Plain.insts(node)
+  +n = List.length(&2, R.Inst, xs)
+  eligible(Nat.is_le(n, 32n), R.bits.plain(xs), xs, Nat.add(Nat.mul(3n, n), 2n), {==}, {==})
+
+def Compiled(m: Maybe<&2, R.Regex>) -> Data:
+  match m:
+    case None{}:
+      Unit
+    case Some{re}:
+      Ready(re)
+
+def finish(st: R.Ps) -> Compiled(R.compile.fin(st)):
+  match st:
+    case R.PsFail{}:
+      Unit{}
+    case R.Ps{n, _, stack, alts, cur}:
+      match stack:
+        case Nil{}:
+          build(R.alt.go(alts, R.seq(cur)), n)
+        case Con{_, _}:
+          Unit{}
+
+def parse(tokens: Maybe<&2, List<&2, R.Tok>>) -> Compiled(R.compile.parse(tokens)):
+  match tokens:
+    case None{}:
+      Unit{}
+    case Some{ts}:
+      finish(R.parse(ts, R.Ps{1, False{}, Nil{}, Nil{}, Nil{}}))
+
+def compile(pat: String) -> Compiled(R.compile(pat)):
+  parse(R.lex.tokens(pat))
+
+def Transition(+prog: R.Trie<R.Inst>, +fuel: Nat, b: Maybe<&2, R.Bits>, +cur: U32, +c: U32, +acc: R.Bs) -> Data:
+  match b:
+    case None{}:
+      Unit
+    case Some{R.Bits{rows, _, _, _, _, _}}:
+      +Sigma<List<&2, R.Inst>, xs =>
+        +Sigma<{prog == R.trie.from(R.Inst, xs, 0, R.TTip{}) : R.Trie<R.Inst>}, _ =>
+          {R.bits.step(rows, cur, c, acc) == Rows.step(Rows.generated(xs, fuel, prog, 0), cur, c, acc) : R.Bs}>>
+
+def transition(+b: Maybe<&2, R.Bits>, +prog: R.Trie<R.Inst>, +fuel: Nat, +cur: U32, +c: U32, +acc: R.Bs,
+    fact: Available(prog, fuel, b)) -> Transition(prog, fuel, b, cur, c, acc):
+  match b:
+    case None{}:
+      Unit{}
+    case Some{R.Bits{+rows, _, _, _, _, _}}:
+      (_, (+xs, (fit, (origin, eq)))) = fact
+      (xs, (origin, (
+        %Equal.sym(List<&2, R.Bit>, rows, R.bits.sets(xs, fuel, prog, 0), eq) :
+          {R.bits.step(_, cur, c, acc) == Rows.step(Rows.generated(xs, fuel, prog, 0), cur, c, acc) : R.Bs}
+        Rows.generated.step(xs, prog, fuel, cur, c, acc, fit))))
+
+def Generated(re: R.Regex, +cur: U32, +c: U32, +acc: R.Bs) -> Data:
+  R.Regex{prog, fuel, _, _, _, b, _, _, _, _, _, _, _} = re
+  Transition(prog, fuel, b, cur, c, acc)
+
+def generated.ready(re: R.Regex, +cur: U32, +c: U32, +acc: R.Bs, ready: Ready(re)) -> Generated(re, cur, c, acc):
+  R.Regex{prog, fuel, _, _, _, b, _, _, _, _, _, _, _} = re
+  transition(b, prog, fuel, cur, c, acc, ready)
+
+def generated(+pat: String, +re: R.Regex, +cur: U32, +c: U32, +acc: R.Bs,
+    ok: {R.compile(pat) == Some{re} : Maybe<&2, R.Regex>}) -> Generated(re, cur, c, acc):
+  generated.ready(re, cur, c, acc, (%ok : Compiled(_); compile(pat)))
