@@ -120,7 +120,8 @@ def oct.split(+v: U32) -> {U32.or(U32.shln(U32.shrn(v, 3n), 3n), U32.and(v, 7)) 
 
 def Digit(+d: U32) -> Type:
   {Bytes.in(48, U32.add(48, d), 55) == True{} : Bool} &
-  {U32.sub(U32.add(48, d), 48) == d : U32}
+  {U32.sub(U32.add(48, d), 48) == d : U32} &
+  {Bytes.b8(U32.add(48, d)) == U32.add(48, d) : U32}
 
 def digit.of(+d: U32, +k: U32, e: {U32.to_nat(d) == U32.to_nat(k) : Nat}, h: Digit(k)) -> Digit(d):
   %Equal.sym(U32, d, k, Lemmas.u32_to_nat_inj(d, k, e)) : Digit(_)
@@ -129,21 +130,21 @@ def digit.of(+d: U32, +k: U32, e: {U32.to_nat(d) == U32.to_nat(k) : Nat}, h: Dig
 def digit.at(k: Nat, +d: U32, e: {U32.to_nat(d) == k : Nat}, bound: MNat.lt(k, 8n)) -> Digit(d):
   match k:
     case 0n:
-      digit.of(d, 0, e, ({==}, {==}))
+      digit.of(d, 0, e, ({==}, {==}, {==}))
     case 1n:
-      digit.of(d, 1, e, ({==}, {==}))
+      digit.of(d, 1, e, ({==}, {==}, {==}))
     case 2n:
-      digit.of(d, 2, e, ({==}, {==}))
+      digit.of(d, 2, e, ({==}, {==}, {==}))
     case 3n:
-      digit.of(d, 3, e, ({==}, {==}))
+      digit.of(d, 3, e, ({==}, {==}, {==}))
     case 4n:
-      digit.of(d, 4, e, ({==}, {==}))
+      digit.of(d, 4, e, ({==}, {==}, {==}))
     case 5n:
-      digit.of(d, 5, e, ({==}, {==}))
+      digit.of(d, 5, e, ({==}, {==}, {==}))
     case 6n:
-      digit.of(d, 6, e, ({==}, {==}))
+      digit.of(d, 6, e, ({==}, {==}, {==}))
     case 7n:
-      digit.of(d, 7, e, ({==}, {==}))
+      digit.of(d, 7, e, ({==}, {==}, {==}))
     case 8n+p:
       Empty.absurd(Digit(d), MNat.lt_zero(p)(bound))
 
@@ -214,7 +215,7 @@ def digit.step(+v: U32, +ph: U32, live: {U32.is_ne(ph, 2) == True{} : Bool},
   over: {U32.is_lt(536870911, U32.shrn(v, 3n)) == False{} : Bool},
   d: Digit(U32.and(v, 7))) ->
   {oct.step(Oct{ph, U32.shrn(v, 3n), True{}}, U32.add(48, U32.and(v, 7))) == Oct{1, v, True{}} : Oct}:
-  (valid, num) = d
+  (valid, num, byte) = d
   +c = U32.add(48, U32.and(v, 7))
   +a = U32.shrn(v, 3n)
   +b = Bool.or(U32.is_eq(c, 32), U32.is_eq(c, 0))
@@ -343,3 +344,8 @@ def size.read(+t: Tree.Tree<U32>, +j: U32, +v: U32, reads: ReadSpan(digits(11n, 
   %Equal.sym(Oct, scan(xs, s), scan(0 <> Nil{}, Oct{1, v, True{}}), digits.scan(11n, v, 0 <> Nil{}, drop.full(v))) :
     {oct.last(t, _) == (Tree.reify(U32, t), v, True{}) : Array<U32> & U32 & Bool}
   {==}
+
+def digit.byte(+v: U32, d: Digit(U32.and(v, 7))) ->
+  {Bytes.b8(U32.add(48, U32.and(v, 7))) == U32.add(48, U32.and(v, 7)) : U32}:
+  (valid, num, byte) = d
+  byte
