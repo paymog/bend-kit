@@ -80,13 +80,13 @@ def qa(use: Bool, +fix: Loop.Fixed, snap: Cache.Snapshot, +ix: R.Trie<List<&2, R
     old, Resume.init(fix), cap)
 
 def full(+fix: Loop.Fixed, snap: Cache.Snapshot, +ix: R.Trie<List<&2, R.Ix>>, +i: U32, +dc: R.Dc, +st: R.Vm, -old: R.Ar,
-    max: N.le(U32.to_nat(Live.CacheCap(fix)), U32.to_nat(R.seed.id()))) ->
+    max: {U32.is_le(Live.CacheCap(fix), R.seed.id()) == True{} : Bool}) ->
     {qa(False{}, fix, snap, ix, i, dc, st, old) ==
       Term.qa(fix, snap, ix, R.seed.id(), i, dc, R.QPlain{Resume.mapped(fix, st)}, False{}) : R.Qa}:
   Cache.Snapshot{+rows, +tab, +n} = snap
   +cap = Live.CacheCap(fix)
   +s = {Cache.Snapshot{rows, tab, n} : Cache.Snapshot}
-  %Equal.sym(Bool, U32.is_lt(R.seed.id(), cap), False{}, Word.not.lt(R.seed.id(), cap, Word.u32.le(cap, R.seed.id(), max))) :
+  %Equal.sym(Bool, U32.is_lt(R.seed.id(), cap), False{}, Word.not.lt(R.seed.id(), cap, max)) :
     {Term.qa(fix, s, ix, R.seed.id(), i, dc, Resume.phase(_, fix, st, old), False{}) ==
       Term.qa(fix, s, ix, R.seed.id(), i, dc, R.QPlain{Resume.mapped(fix, st)}, False{}) : R.Qa}
   {==}
@@ -94,7 +94,7 @@ def full(+fix: Loop.Fixed, snap: Cache.Snapshot, +ix: R.Trie<List<&2, R.Ix>>, +i
 def resumed(use: Bool, +f: Nat, +fix: Loop.Fixed, snap: Cache.Snapshot, +hist: Cache.History, +ix: R.Trie<List<&2, R.Ix>>,
     +s: String, +p: U32, +i: U32, +dc: R.Dc, +st: R.Vm,
     +base: T.Tree<R.Th>, +spare: T.Tree<R.Th>, +used: U32, +best: Maybe<&2, List<&2, Maybe<&2, U32>>>, +d: Nat,
-    +max: N.le(U32.to_nat(Live.CacheCap(fix)), U32.to_nat(R.seed.id())),
+    +max: {U32.is_le(Live.CacheCap(fix), R.seed.id()) == True{} : Bool},
     cursor: Induct.Cursor(f, Loop.source(fix), s, p, i, dc),
     first: State.FirstRoom(Warm.start(fix), L.pow2(d)), reserve: Capacity.Reserves(hist, Live.Engine(fix), L.pow2(d)),
     cert: Offset.After(use, snap, hist, Live.Depth(fix), Live.CacheCap(fix), Live.Engine(fix), ix,
@@ -128,7 +128,7 @@ def step(+f: Nat, +fix: Loop.Fixed, +snap: Cache.Snapshot, +hist: Cache.History,
     +c: U32, +p: U32, +i: U32, +w: U32, +dc: R.Dc, +s: String, +xs: List<&2, R.Th>, +best: Maybe<&2, List<&2, Maybe<&2, U32>>>, +spin: Bool,
     +old: T.Tree<R.Th>, +spare: T.Tree<R.Th>, +used: U32, +d: Nat, +lim: Nat,
     +dep: N.lt(Live.Depth(fix), 32n), +cap: N.le(U32.to_nat(Live.CacheCap(fix)), L.pow2(Live.Depth(fix))),
-    max: N.le(U32.to_nat(Live.CacheCap(fix)), U32.to_nat(R.seed.id())),
+    max: {U32.is_le(Live.CacheCap(fix), R.seed.id()) == True{} : Bool},
     ready: Round.Ready(snap, hist, Live.Depth(fix), Live.CacheCap(fix), ix, Live.Engine(fix)),
     hd: N.lt(d, 32n), os: A.Shape(R.Th, d, Ar.filled(Cap.threads(Cap.Utf8Offsets{Loop.whole(fix)}, xs), old, 0)), ss: A.Shape(R.Th, d, spare),
     eqlim: {lim == L.pow2(31n) : Nat}, fit: N.lt(Cold.fuel(Live.Engine(fix)), lim),
