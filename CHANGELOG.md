@@ -7,6 +7,7 @@ The kit is in alpha. A breaking change bumps the second number (`0.3.0.0` to `0.
 When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for that package.
 
 ## Unreleased
+- `base58` 0.1.0.0: new package. Base58 with the Bitcoin alphabet over `Bytes` and octet strings. Proves that decode inverts encode for every octet string and that decode accepts only canonical text (#1615).
 - `regex` 0.11.0.0: prove compiled capture slots are in bounds for representable patterns. The low-level lexer helpers now return one lexeme; `lex.step`, `compile`, and the matching APIs keep their signatures (#1409).
 - `regex` 0.10.0.2: build bit-matcher rows from the Pike closure and prove their start/end context agrees with the actual text position for patterns without word boundaries (#1409).
 - `regex` 0.10.0.1: prove that the canonical DFA trace and the unskipped Pike VM agree without assumptions about assertion tags. Match behavior is unchanged (#1409).
