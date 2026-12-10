@@ -145,7 +145,7 @@ def lower.depth(small: Bool, +i: Nat, +v: U32, +lim: Nat, eq: {lim == L.pow2(31n
 
 def Bounds(+i: Nat, +needed: Nat) -> Data:
   +d = Nat.add(i, 1n)
-  +Sigma<N.lt(d, 32n), _ => +Sigma<N.lt(L.pow2(d), L.pow2(32n)), _ => N.le(needed, L.pow2(d))>>
+  +Sigma<N.lt(d, 32n), _ => N.le(needed, L.pow2(d))>
 
 def sized(+v: U32, +needed: Nat, +lim: Nat, eq: {lim == L.pow2(31n) : Nat}, fit: N.lt(U32.to_nat(v), lim),
     size: {U32.to_nat(v) == needed : Nat}, +i: Nat, span: Floor(v, i)) -> Bounds(i, needed):
@@ -157,5 +157,5 @@ def sized(+v: U32, +needed: Nat, +lim: Nat, eq: {lim == L.pow2(31n) : Nat}, fit:
   zero : {U32.shrn(v, d) == 0 : U32} = (%comm : {U32.shrn(v, _) == 0 : U32}; eof)
   room : N.le(needed, L.pow2(d)) = (%size : N.le(_, L.pow2(d));
     N.le_of_lt(U32.to_nat(v), L.pow2(d), zero.bound(v, d, zero)))
-  (hd, (F.pow2_lt(d, 32n, hd), room))
+  (hd, room)
 

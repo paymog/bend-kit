@@ -22,8 +22,8 @@ def cap.nat(+d: Nat, hd: N.lt(d, 32n)) -> {U32.to_nat(U32.shln(1, d)) == L.pow2(
 def Loaded(-ar: R.Ar, +xs: List<&2, R.Th>, +best: Maybe<&2, List<&2, Maybe<&2, U32>>>, +min: Nat) -> Type:
   &d:Nat -> &old:T.Tree<R.Th> -> &spare:T.Tree<R.Th> -> &count:U32 ->
   {ar == Buffer.loaded(old, spare, count, U32.shln(1, d), R.Vm{xs, best}) : R.Ar} &
-  (N.lt(d, 32n) & (N.lt(L.pow2(d), L.pow2(32n)) & (N.le(Same.count(xs), L.pow2(d)) &
-  ({U32.to_nat(count) == Same.count(xs) : Nat} & (A.Shape(R.Th, d, old) & (A.Shape(R.Th, d, spare) & N.le(min, L.pow2(d))))))))
+  (N.lt(d, 32n) & (N.le(Same.count(xs), L.pow2(d)) &
+  ({U32.to_nat(count) == Same.count(xs) : Nat} & (A.Shape(R.Th, d, old) & (A.Shape(R.Th, d, spare) & N.le(min, L.pow2(d)))))))
 
 def reused(+xs: List<&2, R.Th>, +best: Maybe<&2, List<&2, Maybe<&2, U32>>>, +old: T.Tree<R.Th>, +spare: T.Tree<R.Th>, +count: U32,
     +d: Nat, +init: List<&2, Maybe<&2, U32>>) ->
@@ -67,13 +67,13 @@ def grown.at(+xs: List<&2, R.Th>, +best: Maybe<&2, List<&2, Maybe<&2, U32>>>, -a
     lower: N.le(min, Same.count(xs)), bounds: Capacity.Bounds(i, Same.count(xs)),
     exact: {ar == Buffer.loaded(A.fill(R.Th, Nat.add(i, 1n), R.Th{0, init}), A.fill(R.Th, Nat.add(i, 1n), R.Th{0, init}),
       count, U32.shln(1, Nat.add(i, 1n)), R.Vm{xs, best}) : R.Ar}) -> Loaded(ar, xs, best, min):
-  (hd, (into, +room)) = bounds
+  (hd, +room) = bounds
   +d = Nat.add(i, 1n)
   +pad = {R.Th{0, init} : R.Th}
   +buf = A.fill(R.Th, d, pad)
   +shape = A.fill.shape(R.Th, d, pad)
   enough = N.le_trans(min, Same.count(xs), L.pow2(d), lower, room)
-  (d, (buf, (buf, (count, (exact, (hd, (into, (room, (size, (shape, (shape, enough)))))))))))
+  (d, (buf, (buf, (count, (exact, (hd, (room, (size, (shape, (shape, enough))))))))))
 
 def grown.loaded(+xs: List<&2, R.Th>, +best: Maybe<&2, List<&2, Maybe<&2, U32>>>, -old: Array<R.Th>, -spare: Array<R.Th>,
     +count: U32, +cap: U32, +init: List<&2, Maybe<&2, U32>>, size: {U32.to_nat(count) == Same.count(xs) : Nat},
@@ -84,25 +84,25 @@ def grown.loaded(+xs: List<&2, R.Th>, +best: Maybe<&2, List<&2, Maybe<&2, U32>>>
 
 def resize(fits: Bool, +xs: List<&2, R.Th>, +best: Maybe<&2, List<&2, Maybe<&2, U32>>>, +old: T.Tree<R.Th>, +spare: T.Tree<R.Th>,
     +count: U32, +d: Nat, +init: List<&2, Maybe<&2, U32>>, eq: {U32.is_le(count, U32.shln(1, d)) == fits : Bool},
-    +size: {U32.to_nat(count) == Same.count(xs) : Nat}, +hd: N.lt(d, 32n), into: N.lt(L.pow2(d), L.pow2(32n)),
+    +size: {U32.to_nat(count) == Same.count(xs) : Nat}, +hd: N.lt(d, 32n),
     os: A.Shape(R.Th, d, old), ss: A.Shape(R.Th, d, spare),
     grow: {fits == False{} : Bool} -> Capacity.Bounds(U32.log2(count), Same.count(xs))) ->
     Loaded(R.ar.reset.size(fits, xs, best, T.reify(R.Th, old), T.reify(R.Th, spare), count, U32.shln(1, d), init), xs, best, L.pow2(d)):
   match fits:
     case True{}:
       +ok = room(xs, count, d, hd, size, eq)
-      (d, (old, (spare, (count, (reused(xs, best, old, spare, count, d, init), (hd, (into, (ok, (size, (os, (ss, N.le_refl(L.pow2(d)))))))))))))
+      (d, (old, (spare, (count, (reused(xs, best, old, spare, count, d, init), (hd, (ok, (size, (os, (ss, N.le_refl(L.pow2(d))))))))))))
     case False{}:
       grown.loaded(xs, best, T.reify(R.Th, old), T.reify(R.Th, spare), count, U32.shln(1, d), init, size,
         L.pow2(d), outgrew(Same.count(xs), count, d, hd, size, eq), grow({==}))
 
 def readback(-ar: R.Ar, +xs: List<&2, R.Th>, +best: Maybe<&2, List<&2, Maybe<&2, U32>>>, +min: Nat, cert: Loaded(ar, xs, best, min)) ->
     {R.ar.vm(ar) == (ar, R.Vm{xs, best}) : R.Ar & R.Vm}:
-  (+d, (+old, (+spare, (+count, (exact, (hd, (into, (room, (size, (os, _)))))))))) = cert
+  (+d, (+old, (+spare, (+count, (exact, (+hd, (room, (size, (os, _))))))))) = cert
   +cap = U32.shln(1, d)
   %Equal.sym(R.Ar, ar, Buffer.loaded(old, spare, count, cap, R.Vm{xs, best}), exact) :
     {R.ar.vm(_) == (_, R.Vm{xs, best}) : R.Ar & R.Vm}
-  Buffer.vm(xs, old, spare, count, cap, 4294967295, d, best, hd, into, os, room, size, {==})
+  Buffer.vm(xs, old, spare, count, cap, 4294967295, d, best, hd, Field.pow2_lt(d, 32n, hd), os, room, size, {==})
 
 def reset.link(+xs: List<&2, R.Th>, +best: Maybe<&2, List<&2, Maybe<&2, U32>>>, -old: Array<R.Th>, -spare: Array<R.Th>,
     +prior: U32, +prior_best: Maybe<&2, List<&2, Maybe<&2, U32>>>, +cap: U32, +init: List<&2, Maybe<&2, U32>>) ->
@@ -127,7 +127,7 @@ def loaded.move(-actual: R.Ar, -model: R.Ar, +xs: List<&2, R.Th>, +best: Maybe<&
 def reset(+xs: List<&2, R.Th>, +best: Maybe<&2, List<&2, Maybe<&2, U32>>>, +old: T.Tree<R.Th>, +spare: T.Tree<R.Th>,
     +prior: U32, +prior_best: Maybe<&2, List<&2, Maybe<&2, U32>>>, +d: Nat, +init: List<&2, Maybe<&2, U32>>,
     +count: U32, convert: {count == U32.from_nat(Same.count(xs)) : U32}, size: {U32.to_nat(count) == Same.count(xs) : Nat},
-    hd: N.lt(d, 32n), into: N.lt(L.pow2(d), L.pow2(32n)), os: A.Shape(R.Th, d, old), ss: A.Shape(R.Th, d, spare),
+    hd: N.lt(d, 32n), os: A.Shape(R.Th, d, old), ss: A.Shape(R.Th, d, spare),
     grow: {U32.is_le(count, U32.shln(1, d)) == False{} : Bool} -> Capacity.Bounds(U32.log2(count), Same.count(xs))) ->
     Loaded(R.ar.reset(R.Vm{xs, best}, R.Ar{T.reify(R.Th, old), T.reify(R.Th, spare), prior, U32.shln(1, d), prior_best}, init), xs, best, L.pow2(d)):
   +cap = U32.shln(1, d)
@@ -137,7 +137,7 @@ def reset(+xs: List<&2, R.Th>, +best: Maybe<&2, List<&2, Maybe<&2, U32>>>, +old:
   loaded.move(R.ar.reset(R.Vm{xs, best}, R.Ar{o, s, prior, cap, prior_best}, init),
     R.ar.reset.size(fits, xs, best, o, s, count, cap, init), xs, best, L.pow2(d),
     reset.count(xs, best, o, s, prior, prior_best, cap, init, count, convert),
-    resize(fits, xs, best, old, spare, count, d, init, {==}, size, hd, into, os, ss, grow))
+    resize(fits, xs, best, old, spare, count, d, init, {==}, size, hd, os, ss, grow))
 
 def nonzero(flag: Bool, +count: U32, +cap: U32, which: {U32.is_ne(count, 0) == flag : Bool},
     grow: {U32.is_le(count, cap) == False{} : Bool}) -> {U32.is_ne(count, 0) == True{} : Bool}:
@@ -167,7 +167,7 @@ def count.fit(+n: Nat, +lim: Nat, eq: {lim == L.pow2(31n) : Nat}, fit: N.lt(n, l
 
 def reset.bounded(+xs: List<&2, R.Th>, +best: Maybe<&2, List<&2, Maybe<&2, U32>>>, +old: T.Tree<R.Th>, +spare: T.Tree<R.Th>,
     +prior: U32, +prior_best: Maybe<&2, List<&2, Maybe<&2, U32>>>, +d: Nat, +init: List<&2, Maybe<&2, U32>>,
-    hd: N.lt(d, 32n), into: N.lt(L.pow2(d), L.pow2(32n)), os: A.Shape(R.Th, d, old), ss: A.Shape(R.Th, d, spare),
+    hd: N.lt(d, 32n), os: A.Shape(R.Th, d, old), ss: A.Shape(R.Th, d, spare),
     +count: U32, convert: {count == U32.from_nat(Same.count(xs)) : U32}, +size: {U32.to_nat(count) == Same.count(xs) : Nat},
     +lim: Nat, eq: {lim == L.pow2(31n) : Nat}, fit: N.lt(Same.count(xs), lim)) ->
     Loaded(R.ar.reset(R.Vm{xs, best}, R.Ar{T.reify(R.Th, old), T.reify(R.Th, spare), prior, U32.shln(1, d), prior_best}, init), xs, best, L.pow2(d)):
@@ -175,7 +175,7 @@ def reset.bounded(+xs: List<&2, R.Th>, +best: Maybe<&2, List<&2, Maybe<&2, U32>>
   # Keep the count abstract inside the growth callback (bendlang/bend#1071).
   word_fit : N.lt(U32.to_nat(count), lim) =
     (%Equal.sym(Nat, U32.to_nat(count), needed, size) : N.lt(_, lim); fit)
-  reset(xs, best, old, spare, prior, prior_best, d, init, count, convert, size, hd, into, os, ss,
+  reset(xs, best, old, spare, prior, prior_best, d, init, count, convert, size, hd, os, ss,
     no => grow.bounds(count, U32.shln(1, d), needed, lim, eq, size, word_fit, no))
 
 def new.link(+xs: List<&2, R.Th>, +best: Maybe<&2, List<&2, Maybe<&2, U32>>>, +init: List<&2, Maybe<&2, U32>>) ->
@@ -198,7 +198,7 @@ def new(+xs: List<&2, R.Th>, +best: Maybe<&2, List<&2, Maybe<&2, U32>>>, +init: 
   loaded.move(R.ar.new(R.Vm{xs, best}, init),
     R.ar.reset(R.Vm{xs, best}, R.Ar{T.reify(R.Th, zero), T.reify(R.Th, zero), 0, U32.shln(1, 2n), None{}}, init),
     xs, best, L.pow2(2n), new.link(xs, best, init),
-    reset.bounded(xs, best, zero, zero, 0, None{}, 2n, init, {==}, Field.pow2_lt(2n, 32n, {==}), shape, shape,
+    reset.bounded(xs, best, zero, zero, 0, None{}, 2n, init, {==}, shape, shape,
       count, {==}, count.fit(needed, lim, eq, fit), lim, eq, fit))
 
 def status(ar: R.Ar, xs: List<&2, R.Th>, m: Maybe<&2, List<&2, Maybe<&2, U32>>>) -> R.Qst:
@@ -241,7 +241,7 @@ def status.move(-ar: R.Ar, -buf: R.Ar, +xs: List<&2, R.Th>, +best: Maybe<&2, Lis
 
 def status.loaded(-ar: R.Ar, +xs: List<&2, R.Th>, +best: Maybe<&2, List<&2, Maybe<&2, U32>>>, +min: Nat, ready: Loaded(ar, xs, best, min)) ->
     {R.qa.status(ar) == status(ar, xs, best) : R.Qst}:
-  (+d, (+old, (+spare, (+count, (exact, (_, (_, (_, (size, _))))))))) = ready
+  (+d, (+old, (+spare, (+count, (exact, (_, (_, (size, _)))))))) = ready
   +cap = U32.shln(1, d)
   -buf = Buffer.loaded(old, spare, count, cap, R.Vm{xs, best})
   status.move(ar, buf, xs, best, exact,

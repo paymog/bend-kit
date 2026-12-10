@@ -74,6 +74,8 @@ import ./capture-cache-round-proof.bend as CaptureCacheRound
 import ./capture-cache-hit-proof.bend as CaptureCacheHit
 import ./capture-spin-refine-proof.bend as CaptureSpinRefine
 import ./capture-reset-proof.bend as CaptureReset
+import ./capture-warm-buffer-proof.bend as CaptureWarmBuffer
+import ./capture-cache-capacity-proof.bend as CaptureCacheCapacity
 import ./capture-seed-cover-proof.bend as CaptureSeedCover
 import ./bit-round-proof.bend as BitRound
 import ./scan-member-proof.bend as ScanMember
