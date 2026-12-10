@@ -46,13 +46,13 @@ def add.exact(+a: U32, +p: Nat, +node: R.Node, +limit: Nat, exact: {U32.to_nat(a
     {U32.to_nat((a + R.size(node) : U32)) == Nat.add(p, W.width(node)) : Nat}:
   +w = W.width(node)
   +fit = le32(Nat.add(p, w), limit, live, cap)
-  W.sum(a, R.size(node), p, w, exact, W.size(node, W.right.fit(p, w, fit)), fit)
+  W.sum(a, R.size(node), p, w, 32n, {==}, exact, W.size(node, 32n, {==}, W.right.fit(p, w, 32n, fit)), fit)
 
 def inc.exact(+pc: U32, +pos: Nat, +limit: Nat, exact: {U32.to_nat(pc) == pos : Nat},
     live: N.lt(1n+pos, limit), cap: N.le(limit, 32n)) -> {U32.to_nat((pc + 1 : U32)) == 1n+pos : Nat}:
   +w = W.add.one(pos)
   Equal.trans(Nat, U32.to_nat((pc + 1 : U32)), Nat.add(pos, 1n), 1n+pos,
-    W.sum(pc, 1, pos, 1n, exact, {==}, W.relax(Nat.add(pos, 1n), 1n+pos, w, le32(1n+pos, limit, live, cap))), w)
+    W.sum(pc, 1, pos, 1n, 32n, {==}, exact, {==}, W.relax(Nat.add(pos, 1n), 1n+pos, 32n, w, le32(1n+pos, limit, live, cap))), w)
 
 def first.succ(+p: Nat, +w: Nat) -> {Nat.add(p, 1n+w) == Nat.add(1n+p, w) : Nat}:
   N.add_succ(p, w)
