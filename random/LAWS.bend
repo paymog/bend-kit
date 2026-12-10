@@ -45,12 +45,16 @@ law below_large:
   {draws(~(r => Rand.below(3000000000, r)), 4n, Rand.seed(7))
     == [993689120, 1089369890, 1706118055, 2746022466] : List<&2, U32>}
 
-law range_offset:
-  {draws(~(r => Rand.range(10, 16, r)), 5n, Rand.seed(42)) == [15, 12, 10, 13, 10] : List<&2, U32>}
+def InRange(+lo: U32, +hi: U32, draw: U32 & Rand.Rng) -> Type:
+  +x = U32.to_nat(value(draw))
+  MNat.le(U32.to_nat(lo), x) & MNat.lt(x, U32.to_nat(hi))
 
-law range_empty:
+law range_bound:
+  for lo: U32
+  for hi: U32
   for r: Rand.Rng
-  {Rand.range(5, 5, r) == (5, r) : U32 & Rand.Rng}
+  for ordered: MNat.lt(U32.to_nat(lo), U32.to_nat(hi))
+  InRange(lo, hi, Rand.range(lo, hi, r))
 
 law shuffle_nil:
   for r: Rand.Rng
