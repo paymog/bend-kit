@@ -5,6 +5,35 @@ import bend-kit-cbor@0.3.0.3/cbor.bend as Cbor
 import ../lemmas/lemmas.bend as Lemmas
 import ./crdt.bend as Crdt
 import ./LAWS.bend as Laws
+import ./counter-increment-proof.bend as Inc
+import ./counter-value-proof.bend as Value
+import ./counter-arithmetic-proof.bend as Arith
+
+def Laws.inc_lookup(s, i, j, limit, width):
+  Inc.inc(s, i, j, limit, width)
+
+def Laws.value_exact(s, limit, width):
+  Value.acc(s, 0, limit, width)
+
+def Laws.pn_value_exact(p, n, limit, width):
+  %Laws.value_exact(p, limit, width) :
+    {Laws.pn_value_nat(Crdt.PNCounter.value(Crdt.PN{p, n})) == Laws.pn_sum(_, Laws.sum_expected(Crdt.GCounter.value_exact(n), limit)) : Maybe<&1, Bool & Nat>}
+  %Laws.value_exact(n, limit, width) :
+    {Laws.pn_value_nat(Crdt.PNCounter.value(Crdt.PN{p, n})) == Laws.pn_sum(Laws.value_nat(Crdt.GCounter.value(p)), _) : Maybe<&1, Bool & Nat>}
+  Value.pn_totals(Crdt.GCounter.value(p), Crdt.GCounter.value(n))
+
+def Laws.k_value_exact(K, s, limit, width):
+  Value.k_value(K, s, limit, width)
+
+def Laws.pn_inc_lookup(p, n, i, j, limit, width):
+  %Laws.inc_lookup(p, i, j, limit, width) :
+    {Laws.pn_seen(False{}, Crdt.PNCounter.inc(Crdt.PN{p, n}, i), j) == Laws.pn_expected(_, n) : Maybe<&1, Nat & List<&2, U32>>}
+  Inc.pn.pos(Crdt.GCounter.inc(p, i), n, j)
+
+def Laws.pn_dec_lookup(p, n, i, j, limit, width):
+  %Laws.inc_lookup(n, i, j, limit, width) :
+    {Laws.pn_seen(True{}, Crdt.PNCounter.dec(Crdt.PN{p, n}, i), j) == Laws.pn_expected(_, p) : Maybe<&1, Nat & List<&2, U32>>}
+  Inc.pn.neg(Crdt.GCounter.inc(n, i), p, j)
 
 # U32 order facts, read through to_nat.
 def le_refl(+a: U32) -> {U32.is_le(a, a) == True{} : Bool}:
@@ -100,12 +129,12 @@ def Laws.merge_assoc(a, b, c):
         Crdt.GCounter.merge(Crdt.GCounter.merge(xs, ys), zs), Crdt.GCounter.merge(xs, Crdt.GCounter.merge(ys, zs)),
         Lemmas.u32_max_assoc(x, y, z), Laws.merge_assoc(xs, ys, zs))
 
-def Laws.merge_idem(a):
+def merge_idem(a: List<&2, U32>) -> {Crdt.GCounter.merge(a, a) == a : List<&2, U32>}:
   match a:
     case Nil{}:
       {==}
     case Con{+x, +xs}:
-      cons_eq(U32.max(x, x), x, Crdt.GCounter.merge(xs, xs), xs, Lemmas.u32_max_self(x), Laws.merge_idem(xs))
+      cons_eq(U32.max(x, x), x, Crdt.GCounter.merge(xs, xs), xs, Lemmas.u32_max_self(x), merge_idem(xs))
 
 def Laws.merge_upper_l(a, b):
   match a b:
@@ -151,9 +180,6 @@ def Laws.merge_least(a, b, c, ha, hb):
         Laws.merge_least(xs, ys, zs,
           MBool.eq_true_of_and_right(U32.is_le(x, z), Crdt.GCounter.le(xs, zs), ha),
           MBool.eq_true_of_and_right(U32.is_le(y, z), Crdt.GCounter.le(ys, zs), hb)))
-
-def Laws.le_refl(a):
-  le_refl_list(a)
 
 def le32_trans(
   +a: U32, +b: U32, +c: U32,
@@ -215,34 +241,6 @@ def Laws.merge_mono(a, b, c, hab):
   Laws.merge_least(a, c, Crdt.GCounter.merge(b, c),
     Laws.le_trans(a, b, Crdt.GCounter.merge(b, c), hab, Laws.merge_upper_l(b, c)),
     Laws.merge_upper_r(b, c))
-
-def inc_at_grows(
-  ok: Bool, +c: U32, +n: U32, +t: List<&2, U32>, h: {U32.is_lt(c, n) == ok : Bool}
-) -> {Laws.grows(Con{c, t}, Crdt.GCounter.inc.at(ok, n, t)) == True{} : Bool}:
-  match ok:
-    case True{}:
-      MBool.and_eq_true(U32.is_le(c, n), Crdt.GCounter.le(t, t), cmp_lt_le(U32.cmp(c, n), h), le_refl_list(t))
-    case False{}:
-      {==}
-
-def cons_grows(
-  m: Maybe<&2, List<&2, U32>>, +c: U32, -t: List<&2, U32>, h: {Laws.grows(t, m) == True{} : Bool}
-) -> {Laws.grows(Con{c, t}, Crdt.GCounter.cons(c, m)) == True{} : Bool}:
-  match m:
-    case None{}:
-      {==}
-    case Some{u}:
-      MBool.and_eq_true(U32.is_le(c, c), Crdt.GCounter.le(t, u), le_refl(c), h)
-
-def Laws.inc_grows(s, i):
-  match s i:
-    case Nil{} _:
-      {==}
-    case Con{+c, +t} 0n:
-      inc_at_grows(U32.is_lt(c, U32.inc(c)), c, U32.inc(c), t, {==})
-    case Con{+c, +t} 1n+p:
-      +p = p
-      cons_grows(Crdt.GCounter.inc(t, p), c, t, Laws.inc_grows(t, p))
 
 def valid_go(
   xs: List<&2, U32>, ys: List<&2, U32>, +x: U32, +y: U32,
@@ -399,10 +397,12 @@ def ok_of_inc_ok(m: Maybe<&2, List<&2, U32>>, h: {inc_ok(m) == True{} : Bool}) -
     case Some{s}:
       ok_of_inc_ok.list(s, h)
 
-def Laws.inc_valid(s, i, h):
-  +s = s
-  +i = i
+def inc_valid(+s: List<&2, U32>, +i: Nat, h: {Crdt.GCounter.valid(s) == True{} : Bool}) -> {Laws.ok_valid(Crdt.GCounter.inc(s, i)) == True{} : Bool}:
   ok_of_inc_ok(Crdt.GCounter.inc(s, i), inc_valid_ok(s, i, h))
+
+def Laws.inc_valid(s, i, t, h, ok):
+  %ok : {Laws.ok_valid(_) == True{} : Bool}
+  inc_valid(s, i, h)
 
 # Convergence.
 def same_sound(a: List<&2, U32>, b: List<&2, U32>, h: {Laws.same(a, b) == True{} : Bool}) -> {a == b : List<&2, U32>}:
@@ -434,7 +434,7 @@ def absorb.go(
     case True{}:
       %Equal.sym(List<&2, U32>, x, y, same_sound(x, y, hb)) : {Crdt.GCounter.merge(_, Crdt.GCounter.merge(y, f)) == Crdt.GCounter.merge(y, f) : List<&2, U32>}
       %Laws.merge_assoc(y, y, f) : {_ == Crdt.GCounter.merge(y, f) : List<&2, U32>}
-      %Laws.merge_idem(y) : {Crdt.GCounter.merge(Crdt.GCounter.merge(y, y), f) == Crdt.GCounter.merge(_, f) : List<&2, U32>}
+      %merge_idem(y) : {Crdt.GCounter.merge(Crdt.GCounter.merge(y, y), f) == Crdt.GCounter.merge(_, f) : List<&2, U32>}
       {==}
     case False{}:
       Equal.trans(List<&2, U32>, Crdt.GCounter.merge(x, Crdt.GCounter.merge(y, f)), Crdt.GCounter.merge(y, Crdt.GCounter.merge(x, f)),
@@ -549,22 +549,7 @@ def Laws.cbor_roundtrip(s, cap, hv, hc):
       Crdt.GCounter.from_cbor.items(Crdt.GCounter.to_cbor.items(s)), Some{s}, items_rt(s)),
     gate_ok(s, cap, hv, hc))
 
-def Laws.inc_pads():
-  {==}
-
-def Laws.inc_overflow():
-  {==}
-
 def Laws.get_missing():
-  {==}
-
-def Laws.merge_fixture():
-  {==}
-
-def Laws.value_sum():
-  {==}
-
-def Laws.value_overflow():
   {==}
 
 def Laws.from_cbor_accepts():
@@ -585,31 +570,6 @@ def Laws.from_cbor_negative():
 def Laws.from_cbor_not_array():
   {==}
 
-def pn_make_grows(
-  a: Maybe<&2, List<&2, U32>>, b: Maybe<&2, List<&2, U32>>,
-  +p: List<&2, U32>, +n: List<&2, U32>,
-  hp: {Laws.grows(p, a) == True{} : Bool}, hn: {Laws.grows(n, b) == True{} : Bool}
-) -> {Laws.pn.grows(Crdt.PN{p, n}, Crdt.PNCounter.make(a, b)) == True{} : Bool}:
-  match a b:
-    case None{} _:
-      {==}
-    case Some{x} None{}:
-      {==}
-    case Some{+x} Some{+y}:
-      MBool.and_eq_true(Crdt.GCounter.le(p, x), Crdt.GCounter.le(n, y), hp, hn)
-
-def Laws.pn_inc_grows(s, i):
-  match s:
-    case Crdt.PN{+p, +n}:
-      +i = i
-      pn_make_grows(Crdt.GCounter.inc(p, i), Some{n}, p, n, Laws.inc_grows(p, i), Laws.le_refl(n))
-
-def Laws.pn_dec_grows(s, i):
-  match s:
-    case Crdt.PN{+p, +n}:
-      +i = i
-      pn_make_grows(Some{p}, Crdt.GCounter.inc(n, i), p, n, Laws.le_refl(p), Laws.inc_grows(n, i))
-
 def pn_make_valid(
   a: Maybe<&2, List<&2, U32>>, b: Maybe<&2, List<&2, U32>>,
   hp: {Laws.ok_valid(a) == True{} : Bool}, hn: {Laws.ok_valid(b) == True{} : Bool}
@@ -622,23 +582,29 @@ def pn_make_valid(
     case Some{+x} Some{+y}:
       MBool.and_eq_true(Crdt.GCounter.valid(x), Crdt.GCounter.valid(y), hp, hn)
 
-def Laws.pn_inc_valid(s, i, h):
+def pn_inc_valid(s: Crdt.PNCounter, +i: Nat, h: {Crdt.PNCounter.valid(s) == True{} : Bool}) -> {Laws.pn.ok_valid(Crdt.PNCounter.inc(s, i)) == True{} : Bool}:
   match s:
     case Crdt.PN{+p, +n}:
       +h = h
-      +i = i
       pn_make_valid(Crdt.GCounter.inc(p, i), Some{n},
-        Laws.inc_valid(p, i, MBool.eq_true_of_and_left(Crdt.GCounter.valid(p), Crdt.GCounter.valid(n), h)),
+        inc_valid(p, i, MBool.eq_true_of_and_left(Crdt.GCounter.valid(p), Crdt.GCounter.valid(n), h)),
         MBool.eq_true_of_and_right(Crdt.GCounter.valid(p), Crdt.GCounter.valid(n), h))
 
-def Laws.pn_dec_valid(s, i, h):
+def pn_dec_valid(s: Crdt.PNCounter, +i: Nat, h: {Crdt.PNCounter.valid(s) == True{} : Bool}) -> {Laws.pn.ok_valid(Crdt.PNCounter.dec(s, i)) == True{} : Bool}:
   match s:
     case Crdt.PN{+p, +n}:
       +h = h
-      +i = i
       pn_make_valid(Some{p}, Crdt.GCounter.inc(n, i),
         MBool.eq_true_of_and_left(Crdt.GCounter.valid(p), Crdt.GCounter.valid(n), h),
-        Laws.inc_valid(n, i, MBool.eq_true_of_and_right(Crdt.GCounter.valid(p), Crdt.GCounter.valid(n), h)))
+        inc_valid(n, i, MBool.eq_true_of_and_right(Crdt.GCounter.valid(p), Crdt.GCounter.valid(n), h)))
+
+def Laws.pn_inc_valid(s, i, t, h, ok):
+  %ok : {Laws.pn.ok_valid(_) == True{} : Bool}
+  pn_inc_valid(s, i, h)
+
+def Laws.pn_dec_valid(s, i, t, h, ok):
+  %ok : {Laws.pn.ok_valid(_) == True{} : Bool}
+  pn_dec_valid(s, i, h)
 
 def Laws.pn_merge_valid(a, b, ha, hb):
   match a b:
@@ -783,7 +749,7 @@ def Laws.pn_merge_idem(a):
   match a:
     case Crdt.PN{+p, +n}:
       pn_eq(Crdt.GCounter.merge(p, p), Crdt.GCounter.merge(n, n), p, n,
-        Laws.merge_idem(p), Laws.merge_idem(n))
+        merge_idem(p), merge_idem(n))
 
 def Laws.pn_merge_upper_l(a, b):
   match a b:
@@ -816,7 +782,7 @@ def Laws.pn_le_refl(a):
   match a:
     case Crdt.PN{+p, +n}:
       MBool.and_eq_true(Crdt.GCounter.le(p, p), Crdt.GCounter.le(n, n),
-        Laws.le_refl(p), Laws.le_refl(n))
+        le_refl_list(p), le_refl_list(n))
 
 def Laws.pn_le_trans(a, b, c, hab, hbc):
   match a b c:
@@ -1059,44 +1025,6 @@ def get_merge(
 ) -> {KG(~K, ~cmp, KM(~K, ~cmp, a, b), k) == U32.max(KG(~K, ~cmp, a, k), KG(~K, ~cmp, b, k)) : U32}:
   get_merge.go(~K, ~cmp, ~eq, a, b, KH2(~K, ~cmp, a, b), k, {==})
 
-def Laws.k_merge_comm(K, cmp, eq, a, b, k):
-  +a = a
-  +b = b
-  Equal.trans(U32, KG(~K, ~cmp, KM(~K, ~cmp, a, b), k), U32.max(KG(~K, ~cmp, a, k), KG(~K, ~cmp, b, k)),
-    KG(~K, ~cmp, KM(~K, ~cmp, b, a), k), get_merge(~K, ~cmp, ~eq, a, b, k),
-    Equal.trans(U32, U32.max(KG(~K, ~cmp, a, k), KG(~K, ~cmp, b, k)), U32.max(KG(~K, ~cmp, b, k), KG(~K, ~cmp, a, k)),
-      KG(~K, ~cmp, KM(~K, ~cmp, b, a), k), Lemmas.u32_max_comm(KG(~K, ~cmp, a, k), KG(~K, ~cmp, b, k)),
-      Equal.sym(U32, KG(~K, ~cmp, KM(~K, ~cmp, b, a), k), U32.max(KG(~K, ~cmp, b, k), KG(~K, ~cmp, a, k)),
-        get_merge(~K, ~cmp, ~eq, b, a, k))))
-
-def Laws.k_merge_assoc(K, cmp, eq, a, b, c, k):
-  +a = a
-  +b = b
-  +c = c
-  +ga = KG(~K, ~cmp, a, k)
-  +gb = KG(~K, ~cmp, b, k)
-  +gc = KG(~K, ~cmp, c, k)
-  Equal.trans(U32, KG(~K, ~cmp, KM(~K, ~cmp, KM(~K, ~cmp, a, b), c), k),
-    U32.max(U32.max(ga, gb), gc), KG(~K, ~cmp, KM(~K, ~cmp, a, KM(~K, ~cmp, b, c)), k),
-    Equal.trans(U32, KG(~K, ~cmp, KM(~K, ~cmp, KM(~K, ~cmp, a, b), c), k),
-      U32.max(KG(~K, ~cmp, KM(~K, ~cmp, a, b), k), gc), U32.max(U32.max(ga, gb), gc),
-      get_merge(~K, ~cmp, ~eq, KM(~K, ~cmp, a, b), c, k),
-      Equal.cong(U32, U32, z => U32.max(z, gc), KG(~K, ~cmp, KM(~K, ~cmp, a, b), k), U32.max(ga, gb),
-        get_merge(~K, ~cmp, ~eq, a, b, k))),
-    Equal.trans(U32, U32.max(U32.max(ga, gb), gc), U32.max(ga, U32.max(gb, gc)),
-      KG(~K, ~cmp, KM(~K, ~cmp, a, KM(~K, ~cmp, b, c)), k), Lemmas.u32_max_assoc(ga, gb, gc),
-      Equal.sym(U32, KG(~K, ~cmp, KM(~K, ~cmp, a, KM(~K, ~cmp, b, c)), k), U32.max(ga, U32.max(gb, gc)),
-        Equal.trans(U32, KG(~K, ~cmp, KM(~K, ~cmp, a, KM(~K, ~cmp, b, c)), k),
-          U32.max(ga, KG(~K, ~cmp, KM(~K, ~cmp, b, c), k)), U32.max(ga, U32.max(gb, gc)),
-          get_merge(~K, ~cmp, ~eq, a, KM(~K, ~cmp, b, c), k),
-          Equal.cong(U32, U32, z => U32.max(ga, z), KG(~K, ~cmp, KM(~K, ~cmp, b, c), k), U32.max(gb, gc),
-            get_merge(~K, ~cmp, ~eq, b, c, k))))))
-
-def Laws.k_merge_idem(K, cmp, eq, a, k):
-  +a = a
-  Equal.trans(U32, KG(~K, ~cmp, KM(~K, ~cmp, a, a), k), U32.max(KG(~K, ~cmp, a, k), KG(~K, ~cmp, a, k)),
-    KG(~K, ~cmp, a, k), get_merge(~K, ~cmp, ~eq, a, a, k), Lemmas.u32_max_self(KG(~K, ~cmp, a, k)))
-
 # le, read through get.
 def hit_le(
   ~K: Data, ~cmp: K -> K -> Cmp, ~eq: Eq(~K, ~cmp), q: Cmp, +k: K, +x: K, +c: U32, +b: Crdt.KCounter<K>,
@@ -1285,11 +1213,6 @@ def k_inc_grows.go(
     case Crdt.KCon{+x, +c, +r} GT{}:
       k_grows_cons(~K, ~cmp, ~refl, KI(~K, ~cmp, r, k), x, c, r, k_inc_grows.go(~K, ~cmp, ~refl, r, k, KH(~K, ~cmp, k, r)))
 
-def Laws.k_inc_grows(K, cmp, refl, s, k):
-  +s = s
-  +k = k
-  k_inc_grows.go(~K, ~cmp, ~refl, s, k, KH(~K, ~cmp, k, s))
-
 # Validity.
 def above_merge.go(
   ~K: Data, ~cmp: K -> K -> Cmp, a: Crdt.KCounter<K>, b: Crdt.KCounter<K>, q: Cmp, +lo: K,
@@ -1454,9 +1377,8 @@ def k_inc_valid.go(
         k_inc_above(~K, ~cmp, r, k, x, v.above(~K, ~cmp, x, c, r, h), lt_true(cmp(x, k), gt_flip(~K, ~cmp, ~flip, k, x, e))),
         k_inc_valid.go(~K, ~cmp, ~flip, r, k, KH(~K, ~cmp, k, r), v.tail(~K, ~cmp, x, c, r, h), {==}))
 
-def Laws.k_inc_valid(K, cmp, flip, s, k, h):
-  +s = s
-  +k = k
+def Laws.k_inc_valid(K, cmp, flip, s, k, t, h, ok):
+  %ok : {Laws.k.ok_valid(~K, ~cmp, _) == True{} : Bool}
   k_inc_valid.go(~K, ~cmp, ~flip, s, k, KH(~K, ~cmp, k, s), h, {==})
 
 # Convergence.
@@ -1619,19 +1541,7 @@ def Laws.k_cbor_roundtrip(K, cmp, enc, dec, rt, s, cap, hv, hc):
       k_items_rt(~K, ~enc, ~dec, ~rt, s)),
     k_gate_ok(~K, ~cmp, s, cap, hv, hc))
 
-def Laws.k_inc_sparse():
-  {==}
-
-def Laws.k_inc_overflow():
-  {==}
-
 def Laws.k_get_missing():
-  {==}
-
-def Laws.k_merge_fixture():
-  {==}
-
-def Laws.k_value_sum():
   {==}
 
 def Laws.k_from_cbor_accepts():
@@ -1695,23 +1605,6 @@ def pn_exact_sum(+p: List<&2, U32>, +n: List<&2, U32>) ->
   {Crdt.PNCounter.value_exact(Crdt.PN{p, n}) ==
    signed_sum(Crdt.GCounter.value_exact(p), Crdt.GCounter.value_exact(n)) : Bool & Nat}:
   exact_diff_spec(Crdt.GCounter.value_exact(p), Crdt.GCounter.value_exact(n))
-
-def k_counts(-K: Data, s: Crdt.KCounter<K>) -> List<&2, U32>:
-  match s:
-    case Crdt.KNil{}:
-      Nil{}
-    case Crdt.KCon{x, c, r}:
-      Con{c, k_counts(K, r)}
-
-def k_exact_sum(-K: Data, +s: Crdt.KCounter<K>) ->
-  {Crdt.KCounter.value_exact(K, s) == Crdt.GCounter.value_exact(k_counts(K, s)) : Nat}:
-  match s:
-    case Crdt.KNil{}:
-      {==}
-    case Crdt.KCon{x, +c, +r}:
-      Equal.cong(Nat, Nat, n => (U32.to_nat(c) + n : Nat),
-        Crdt.KCounter.value_exact(K, r), Crdt.GCounter.value_exact(k_counts(K, r)),
-        k_exact_sum(K, r))
 
 def Laws.k_le_refl(K, cmp, refl, a):
   le_self(~K, ~cmp, ~refl, a)
@@ -2030,3 +1923,207 @@ def Laws.k_merge_idem_state(K, cmp, refl, eq, flip, trans, a, va):
   Laws.k_le_antisymm(~K, ~cmp, ~refl, ~eq, ~flip, ~trans, KM(~K, ~cmp, a, a), a,
     merge_valid(~K, ~cmp, ~eq, ~flip, a, a, va, va), va,
     Laws.k_merge_least(~K, ~cmp, ~eq, a, a, a, ha, ha), upper_l(~K, ~cmp, ~refl, ~eq, a, a))
+
+# Sparse increments change one head or insert a head; the tail lookup is
+# unchanged, and increasing keys let us rule out another copy of that head.
+def inserted(q: Cmp, +old: U32, absent: {Cmp.is_eq(q) == True{} : Bool} -> {old == 0 : U32}) ->
+    {U32.to_nat(U32.max(Crdt.KCounter.hit(q, 1), old)) ==
+      Bool.pick(Nat, Cmp.is_eq(q), 1n+U32.to_nat(old), U32.to_nat(old)) : Nat}:
+  match q:
+    case LT{}:
+      Equal.cong(U32, Nat, U32.to_nat, U32.max(0, old), old, Lemmas.u32_max0_l(old))
+    case GT{}:
+      Equal.cong(U32, Nat, U32.to_nat, U32.max(0, old), old, Lemmas.u32_max0_l(old))
+    case EQ{}:
+      %Equal.sym(U32, old, 0, absent({==})) : {U32.to_nat(U32.max(1, _)) == 1n+U32.to_nat(_) : Nat}
+      {==}
+
+def k_absent_if(
+  ~K: Data, ~cmp: K -> K -> Cmp, ~eq: Eq(~K, ~cmp), q: Cmp, +s: Crdt.KCounter<K>, +k: K, +j: K,
+  e: {cmp(j, k) == q : Cmp}, h: {Cmp.is_eq(q) == True{} : Bool}, absent: {KG(~K, ~cmp, s, k) == 0 : U32}
+) -> {KG(~K, ~cmp, s, j) == 0 : U32}:
+  match q:
+    case LT{}:
+      Empty.absurd({KG(~K, ~cmp, s, j) == 0 : U32}, MBool.false_ne_true()(h))
+    case GT{}:
+      Empty.absurd({KG(~K, ~cmp, s, j) == 0 : U32}, MBool.false_ne_true()(h))
+    case EQ{}:
+      %Equal.sym(K, j, k, eq(j, k, e)) : {KG(~K, ~cmp, s, _) == 0 : U32}
+      absent
+
+def k_insert(
+  ~K: Data, ~cmp: K -> K -> Cmp, ~eq: Eq(~K, ~cmp), +s: Crdt.KCounter<K>, +k: K, +j: K, +lim: Nat,
+  width: {Lemmas.pow2(32n) == lim : Nat}, +absent: {KG(~K, ~cmp, s, k) == 0 : U32}
+) -> {Laws.k_count_at(~K, ~cmp, Some{Crdt.KCon{k, 1, s}}, j) == Laws.inc_expected(KG(~K, ~cmp, s, k), KG(~K, ~cmp, s, j), Cmp.is_eq(cmp(j, k)), lim) : Maybe<&2, Nat>}:
+  +q = cmp(j, k)
+  +old = KG(~K, ~cmp, s, j)
+  +actual = U32.to_nat(U32.max(Crdt.KCounter.hit(q, 1), old))
+  +want = Bool.pick(Nat, Cmp.is_eq(q), 1n+U32.to_nat(old), U32.to_nat(old))
+  %Equal.sym(U32, KG(~K, ~cmp, s, k), 0, absent) : {Some{actual} == Laws.inc_expected(_, old, Cmp.is_eq(q), lim) : Maybe<&2, Nat>}
+  %Equal.sym(Bool, Nat.is_lt(1n, lim), True{}, Arith.word_fits(1, lim, width)) :
+    {Some{actual} == Laws.checked(_, want) : Maybe<&2, Nat>}
+  Equal.cong(Nat, Maybe<&2, Nat>, v => Some{v}, actual, want,
+    inserted(q, old, h => k_absent_if(~K, ~cmp, ~eq, q, s, k, j, {==}, h, absent)))
+
+def replaced(q: Cmp, +c: U32, +tail: U32, step: {U32.to_nat(U32.inc(c)) == 1n+U32.to_nat(c) : Nat},
+    unique: {Cmp.is_eq(q) == True{} : Bool} -> {tail == 0 : U32}) ->
+    {U32.to_nat(U32.max(Crdt.KCounter.hit(q, U32.inc(c)), tail)) ==
+      Bool.pick(Nat, Cmp.is_eq(q), 1n+U32.to_nat(U32.max(Crdt.KCounter.hit(q, c), tail)), U32.to_nat(U32.max(Crdt.KCounter.hit(q, c), tail))) : Nat}:
+  match q:
+    case LT{}:
+      {==}
+    case GT{}:
+      {==}
+    case EQ{}:
+      %Equal.sym(U32, tail, 0, unique({==})) : {U32.to_nat(U32.max(U32.inc(c), _)) == 1n+U32.to_nat(U32.max(c, _)) : Nat}
+      %Equal.sym(U32, U32.max(U32.inc(c), 0), U32.inc(c), Lemmas.u32_max0_r(U32.inc(c))) :
+        {U32.to_nat(_) == 1n+U32.to_nat(U32.max(c, 0)) : Nat}
+      %Equal.sym(U32, U32.max(c, 0), c, Lemmas.u32_max0_r(c)) : {U32.to_nat(U32.inc(c)) == 1n+U32.to_nat(_) : Nat}
+      step
+
+def k_at_lookup(
+  ~K: Data, ~cmp: K -> K -> Cmp, ~eq: Eq(~K, ~cmp), fits: Bool, +x: K, +c: U32, +r: Crdt.KCounter<K>, +j: K, +lim: Nat,
+  width: {Lemmas.pow2(32n) == lim : Nat}, h: {Nat.is_lt(1n+U32.to_nat(c), lim) == fits : Bool}, unique: {KG(~K, ~cmp, r, x) == 0 : U32}
+) -> {Laws.k_count_at(~K, ~cmp, Crdt.KCounter.inc.at(K, fits, x, U32.inc(c), r), j) ==
+  Laws.checked(fits, Bool.pick(Nat, Cmp.is_eq(cmp(j, x)), 1n+U32.to_nat(KG(~K, ~cmp, Crdt.KCon{x, c, r}, j)), U32.to_nat(KG(~K, ~cmp, Crdt.KCon{x, c, r}, j)))) : Maybe<&2, Nat>}:
+  match fits:
+    case False{}:
+      {==}
+    case True{}:
+      +q = cmp(j, x)
+      +tail = KG(~K, ~cmp, r, j)
+      +old = U32.to_nat(KG(~K, ~cmp, Crdt.KCon{x, c, r}, j))
+      Equal.cong(Nat, Maybe<&2, Nat>, v => Some{v}, U32.to_nat(U32.max(Crdt.KCounter.hit(q, U32.inc(c)), tail)),
+        Bool.pick(Nat, Cmp.is_eq(q), 1n+old, old),
+        replaced(q, c, tail, Arith.inc_exact(c, lim, width, h),
+          flag => k_absent_if(~K, ~cmp, ~eq, q, r, x, j, {==}, flag, unique)))
+
+def k_existing(
+  ~K: Data, ~cmp: K -> K -> Cmp, ~eq: Eq(~K, ~cmp), +x: K, +c: U32, +r: Crdt.KCounter<K>, +j: K, +lim: Nat,
+  +width: {Lemmas.pow2(32n) == lim : Nat}, unique: {KG(~K, ~cmp, r, x) == 0 : U32}
+) -> {Laws.k_count_at(~K, ~cmp, Crdt.KCounter.inc.at(K, U32.is_lt(c, U32.inc(c)), x, U32.inc(c), r), j) ==
+  Laws.inc_expected(c, KG(~K, ~cmp, Crdt.KCon{x, c, r}, j), Cmp.is_eq(cmp(j, x)), lim) : Maybe<&2, Nat>}:
+  +fits = Nat.is_lt(1n+U32.to_nat(c), lim)
+  %Equal.sym(Bool, U32.is_lt(c, U32.inc(c)), fits, Arith.inc_guard(fits, c, lim, width, {==})) :
+    {Laws.k_count_at(~K, ~cmp, Crdt.KCounter.inc.at(K, _, x, U32.inc(c), r), j) ==
+      Laws.inc_expected(c, KG(~K, ~cmp, Crdt.KCon{x, c, r}, j), Cmp.is_eq(cmp(j, x)), lim) : Maybe<&2, Nat>}
+  k_at_lookup(~K, ~cmp, ~eq, fits, x, c, r, j, lim, width, {==}, unique)
+
+def max_seen(m: Maybe<&2, Nat>, +head: Nat) -> Maybe<&2, Nat>:
+  match m:
+    case None{}:
+      None{}
+    case Some{n}:
+      Some{Nat.max(head, n)}
+
+def k_cons_lookup(
+  ~K: Data, ~cmp: K -> K -> Cmp, m: Maybe<&2, Crdt.KCounter<K>>, +x: K, +c: U32, +j: K
+) -> {Laws.k_count_at(~K, ~cmp, Crdt.KCounter.cons(K, x, c, m), j) ==
+  max_seen(Laws.k_count_at(~K, ~cmp, m, j), U32.to_nat(Crdt.KCounter.hit(cmp(j, x), c))) : Maybe<&2, Nat>}:
+  match m:
+    case None{}:
+      {==}
+    case Some{r}:
+      +head = Crdt.KCounter.hit(cmp(j, x), c)
+      +tail = KG(~K, ~cmp, r, j)
+      Equal.cong(Nat, Maybe<&2, Nat>, v => Some{v}, U32.to_nat(U32.max(head, tail)),
+        Nat.max(U32.to_nat(head), U32.to_nat(tail)), Lemmas.u32_max_nat(head, tail))
+
+def max_checked(fits: Bool, +head: Nat, +n: Nat) ->
+    {max_seen(Laws.checked(fits, n), head) == Laws.checked(fits, Nat.max(head, n)) : Maybe<&2, Nat>}:
+  match fits:
+    case True{}: {==}
+    case False{}: {==}
+
+def max_observation(q: Cmp, +head: Nat, +n: Nat, same: {Cmp.is_eq(q) == True{} : Bool} -> {head == 0n : Nat}) ->
+    {Nat.max(head, Bool.pick(Nat, Cmp.is_eq(q), 1n+n, n)) ==
+      Bool.pick(Nat, Cmp.is_eq(q), 1n+Nat.max(head, n), Nat.max(head, n)) : Nat}:
+  match q:
+    case LT{}: {==}
+    case GT{}: {==}
+    case EQ{}:
+      %Equal.sym(Nat, head, 0n, same({==})) : {Nat.max(_, 1n+n) == 1n+Nat.max(_, n) : Nat}
+      %Equal.sym(Nat, Nat.max(0n, n), n, MNat.max_eq_right(0n, n, MNat.zero_le(n))) : {Nat.max(0n, 1n+n) == 1n+_ : Nat}
+      MNat.max_eq_right(0n, 1n+n, MNat.zero_le(1n+n))
+
+def max_expected(+q: Cmp, +head: Nat, +n: Nat, +fits: Bool, same: {Cmp.is_eq(q) == True{} : Bool} -> {head == 0n : Nat}) ->
+    {max_seen(Laws.checked(fits, Bool.pick(Nat, Cmp.is_eq(q), 1n+n, n)), head) ==
+      Laws.checked(fits, Bool.pick(Nat, Cmp.is_eq(q), 1n+Nat.max(head, n), Nat.max(head, n))) : Maybe<&2, Nat>}:
+  +v = Bool.pick(Nat, Cmp.is_eq(q), 1n+n, n)
+  %max_observation(q, head, n, same) :
+    {max_seen(Laws.checked(fits, v), head) == Laws.checked(fits, _) : Maybe<&2, Nat>}
+  max_checked(fits, head, v)
+
+def k_skipped_hit(
+  ~K: Data, ~cmp: K -> K -> Cmp, ~eq: Eq(~K, ~cmp), q: Cmp, +k: K, +j: K, +x: K, +c: U32,
+  e: {cmp(j, k) == q : Cmp}, ordered: {cmp(k, x) == GT{} : Cmp}, same: {Cmp.is_eq(q) == True{} : Bool}
+) -> {U32.to_nat(Crdt.KCounter.hit(cmp(j, x), c)) == 0n : Nat}:
+  match q:
+    case LT{}:
+      Empty.absurd({U32.to_nat(Crdt.KCounter.hit(cmp(j, x), c)) == 0n : Nat}, MBool.false_ne_true()(same))
+    case GT{}:
+      Empty.absurd({U32.to_nat(Crdt.KCounter.hit(cmp(j, x), c)) == 0n : Nat}, MBool.false_ne_true()(same))
+    case EQ{}:
+      %Equal.sym(K, j, k, eq(j, k, e)) : {U32.to_nat(Crdt.KCounter.hit(cmp(_, x), c)) == 0n : Nat}
+      %Equal.sym(Cmp, cmp(k, x), GT{}, ordered) : {U32.to_nat(Crdt.KCounter.hit(_, c)) == 0n : Nat}
+      {==}
+
+def k_tail_update(
+  ~K: Data, ~cmp: K -> K -> Cmp, ~eq: Eq(~K, ~cmp), +r: Crdt.KCounter<K>, +m: Maybe<&2, Crdt.KCounter<K>>, +x: K, +c: U32, +k: K, +j: K, +lim: Nat,
+  ord: {cmp(k, x) == GT{} : Cmp},
+  ih: {Laws.k_count_at(~K, ~cmp, m, j) == Laws.inc_expected(KG(~K, ~cmp, r, k), KG(~K, ~cmp, r, j), Cmp.is_eq(cmp(j, k)), lim) : Maybe<&2, Nat>}
+) -> {Laws.k_count_at(~K, ~cmp, Crdt.KCounter.cons(K, x, c, m), j) ==
+  Laws.inc_expected(KG(~K, ~cmp, r, k), KG(~K, ~cmp, Crdt.KCon{x, c, r}, j), Cmp.is_eq(cmp(j, k)), lim) : Maybe<&2, Nat>}:
+  +q = cmp(j, k)
+  +h = Crdt.KCounter.hit(cmp(j, x), c)
+  +a = KG(~K, ~cmp, r, j)
+  +before = U32.max(h, a)
+  +target = KG(~K, ~cmp, r, k)
+  +hn = U32.to_nat(h)
+  +fits = Nat.is_lt(1n+U32.to_nat(target), lim)
+  %Equal.sym(Maybe<&2, Nat>, Laws.k_count_at(~K, ~cmp, Crdt.KCounter.cons(K, x, c, m), j), max_seen(Laws.k_count_at(~K, ~cmp, m, j), hn),
+    k_cons_lookup(~K, ~cmp, m, x, c, j)) : {_ == Laws.inc_expected(target, before, Cmp.is_eq(q), lim) : Maybe<&2, Nat>}
+  %Equal.sym(Maybe<&2, Nat>, Laws.k_count_at(~K, ~cmp, m, j), Laws.inc_expected(target, a, Cmp.is_eq(q), lim), ih) :
+    {max_seen(_, hn) == Laws.inc_expected(target, before, Cmp.is_eq(q), lim) : Maybe<&2, Nat>}
+  %Equal.sym(Nat, U32.to_nat(before), Nat.max(hn, U32.to_nat(a)), Lemmas.u32_max_nat(h, a)) :
+    {max_seen(Laws.inc_expected(target, a, Cmp.is_eq(q), lim), hn) == Laws.checked(fits, Bool.pick(Nat, Cmp.is_eq(q), 1n+_, _)) : Maybe<&2, Nat>}
+  max_expected(q, hn, U32.to_nat(a), fits, s => k_skipped_hit(~K, ~cmp, ~eq, q, k, j, x, c, {==}, ord, s))
+
+def k_inc_lookup.go(
+  ~K: Data, ~cmp: K -> K -> Cmp, ~refl: Refl(~K, ~cmp), ~eq: Eq(~K, ~cmp), ~trans: Trans(~K, ~cmp),
+  s: Crdt.KCounter<K>, +k: K, +j: K, q: Cmp, +lim: Nat, +hv: {KV(~K, ~cmp, s) == True{} : Bool},
+  +e: {KH(~K, ~cmp, k, s) == q : Cmp}, +width: {Lemmas.pow2(32n) == lim : Nat}
+) -> {Laws.k_count_at(~K, ~cmp, Crdt.KCounter.inc.go(~K, ~cmp, s, k, q), j) ==
+  Laws.inc_expected(KG(~K, ~cmp, s, k), KG(~K, ~cmp, s, j), Cmp.is_eq(cmp(j, k)), lim) : Maybe<&2, Nat>}:
+  match s q:
+    case Crdt.KNil{} _:
+      k_insert(~K, ~cmp, ~eq, Crdt.KNil{}, k, j, lim, width, {==})
+    case Crdt.KCon{+x, +c, +r} LT{}:
+      +s0: Crdt.KCounter<K> = Crdt.KCon{x, c, r}
+      above = lt_true(cmp(k, x), e)
+      k_insert(~K, ~cmp, ~eq, s0, k, j, lim, width, get_below(~K, ~cmp, ~trans, s0, k, hv, above))
+    case Crdt.KCon{+x, +c, +r} EQ{}:
+      +s0: Crdt.KCounter<K> = Crdt.KCon{x, c, r}
+      kj = eq(k, x, e)
+      %Equal.sym(K, k, x, kj) : {Laws.k_count_at(~K, ~cmp, Crdt.KCounter.inc.at(K, U32.is_lt(c, U32.inc(c)), x, U32.inc(c), r), j) ==
+        Laws.inc_expected(KG(~K, ~cmp, s0, _), KG(~K, ~cmp, s0, j), Cmp.is_eq(cmp(j, _)), lim) : Maybe<&2, Nat>}
+      %Equal.sym(U32, KG(~K, ~cmp, s0, x), c, get_first(~K, ~cmp, ~refl, ~trans, x, c, r, hv)) :
+        {Laws.k_count_at(~K, ~cmp, Crdt.KCounter.inc.at(K, U32.is_lt(c, U32.inc(c)), x, U32.inc(c), r), j) ==
+          Laws.inc_expected(_, KG(~K, ~cmp, s0, j), Cmp.is_eq(cmp(j, x)), lim) : Maybe<&2, Nat>}
+      k_existing(~K, ~cmp, ~eq, x, c, r, j, lim, width,
+        get_below(~K, ~cmp, ~trans, r, x, v.tail(~K, ~cmp, x, c, r, hv), v.above(~K, ~cmp, x, c, r, hv)))
+    case Crdt.KCon{+x, +c, +r} GT{}:
+      +s0: Crdt.KCounter<K> = Crdt.KCon{x, c, r}
+      +m = Crdt.KCounter.inc(~K, ~cmp, r, k)
+      +kr = KG(~K, ~cmp, r, k)
+      +old : {KG(~K, ~cmp, s0, k) == kr : U32} = (
+        %Equal.sym(Cmp, cmp(k, x), GT{}, e) : {U32.max(Crdt.KCounter.hit(_, c), kr) == kr : U32}
+        Lemmas.u32_max0_l(kr))
+      %Equal.sym(U32, KG(~K, ~cmp, s0, k), kr, old) :
+        {Laws.k_count_at(~K, ~cmp, Crdt.KCounter.cons(K, x, c, m), j) ==
+          Laws.inc_expected(_, KG(~K, ~cmp, s0, j), Cmp.is_eq(cmp(j, k)), lim) : Maybe<&2, Nat>}
+      k_tail_update(~K, ~cmp, ~eq, r, m, x, c, k, j, lim, e,
+        k_inc_lookup.go(~K, ~cmp, ~refl, ~eq, ~trans, r, k, j, KH(~K, ~cmp, k, r), lim, v.tail(~K, ~cmp, x, c, r, hv), {==}, width))
+
+def Laws.k_inc_lookup(K, cmp, refl, eq, trans, s, k, j, valid, limit, width):
+  k_inc_lookup.go(~K, ~cmp, ~refl, ~eq, ~trans, s, k, j, KH(~K, ~cmp, k, s), limit, valid, {==}, width)
