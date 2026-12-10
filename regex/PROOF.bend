@@ -113,6 +113,7 @@ import ./capture-loop-same-resume-proof.bend as CaptureLoopSameResume
 import ./capture-loop-real-branch-proof.bend as CaptureLoopRealBranch
 import ./capture-loop-warm-resume-proof.bend as CaptureLoopWarmResume
 import ./capture-loop-cold-flag-proof.bend as CaptureLoopColdFlag
+import ./capture-loop-cold-resume-proof.bend as CaptureLoopColdResume
 import ./capture-seed-cover-proof.bend as CaptureSeedCover
 import ./bit-round-proof.bend as BitRound
 import ./scan-member-proof.bend as ScanMember

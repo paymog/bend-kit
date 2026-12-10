@@ -56,7 +56,7 @@ def after(+f: Nat, fix: Loop.Fixed, +rows: T.Tree<R.Sk>, +tab: T.Tree<R.Tr>, +n:
   +k = {Loop.Fixed{src, env, init, start, lead, asc, cap, depth} : Loop.Fixed}
   +out = Warm.next(env, st, c, p, init, start, R.Dc{d, dw})
   run(f, k, rows, tab, n, hist, ix, dst, j, R.Dc{d, dw}, p, s, out, room, ar, ready, cursor,
-    Key.replay(rows, n, row, dst, prog, fuel, slots, any, st, c, d, p, init, start, last, out, fit, {==}, named, target),
+    Key.replay(rows, n, T.read(R.Sk, rows, row), dst, prog, fuel, slots, any, st, c, d, p, init, start, last, out, fit, {==}, named, target),
     State.kept(Resume.mapped(k, out), ar, R.qa.status(ar), start, hist, env, room, first, reserve, loaded), goal)
 
 def below(+f: Nat, +fix: Loop.Fixed, +rows: T.Tree<R.Sk>, +tab: T.Tree<R.Tr>, +n: U32, +hist: Cache.History,
