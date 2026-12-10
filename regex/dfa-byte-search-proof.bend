@@ -56,7 +56,7 @@ def At(+s: String, +id: U32, cache: Str.Cache, e: Byte.Env) -> Bool:
 def Good(+f: Nat, +src: Input.Source, +e: Byte.Env, +d: Nat, +mode: R.Db, +pos: Skip.Place, +id: U32, +p: U32,
     +words: Words, +cache: Str.Cache, +want: Bool) -> Data:
   +Sigma<Drive.CacheReady(d, cache, e), _ => +Sigma<N.lt(U32.to_nat(id), U32.to_nat(Drive.cache.count(cache))), _ =>
-    +Sigma<Skip.PlaceOK(src, Shift.scan.env(e), pos), _ => +Sigma<Advance.Active(mode, src, pos, id), _ =>
+    +Sigma<Advance.PlaceOK(src, e, pos), _ => +Sigma<Advance.Active(mode, src, pos, id, Advance.enabled(e)), _ =>
     +Sigma<Observed(mode, src, pos, id, p, words, cache), _ => +Sigma<Loop.Saved(src, e, p, want), _ =>
     +Sigma<{At(Resume.text(pos), id, cache, e) == want : Bool}, _ =>
       N.le(Fuel.cost(Resume.remaining(src, pos), Fuel.overhead(mode)), f)>>>>>>>
@@ -97,8 +97,8 @@ def resume.run(+f: Nat, +src: Input.Source, +e: Byte.Env, +mode: R.Db, pos: Skip
       Drive.run(f, src, wordsAt(mode, cursor, k, p, words.resume(src, cursor, b, entry)), current, e) : Array<U32> & R.Dr}
   {==}
 
-def ready.active(flag: Bool, +src: Input.Source, +pos: Skip.Place, eq: Advance.More(src, pos, flag)) ->
-    Advance.Active(Resume.ready.mode(flag), src, pos, Resume.kind(pos)):
+def ready.active(flag: Bool, +src: Input.Source, +pos: Skip.Place, +on: Bool, eq: Advance.More(src, pos, flag)) ->
+    Advance.Active(Resume.ready.mode(flag), src, pos, Resume.kind(pos), on):
   match flag:
     case True{}:
       eq
@@ -142,7 +142,7 @@ def ready.next(+f: Nat, +src: Input.Source, +e: Byte.Env, +d: Nat, +mode: R.Db, 
   %Equal.sym(Array<U32> & R.Dr, from, to, resume.run(f, src, e, mode, pos, p, b, entry, cache)) : Loop.Output(src, e, want, _)
   %Equal.sym(R.Db, mode, next, eq) : Loop.Output(src, e, want, Drive.run(f, src, wordsAt(_, pos, id, p, words), cache, e))
   below(next, pos, id, p, words, cache, want,
-    (state, (ready.live(d, pos, cache, e, small, state), (ok, (ready.active(flag, src, pos, observed),
+    (state, (ready.live(d, pos, cache, e, small, state), (Advance.after.scan(src, e, pos, ok), (ready.active(flag, src, pos, Advance.enabled(e), observed),
       (ready.words(flag, src, pos, p, b, entry, cache), (saved, (idle.trace(e, pos, cache, d, want, small, state, answer),
         (%eq : N.le(Fuel.cost(Resume.remaining(src, pos), Fuel.overhead(_)), f); budget)))))))))
 
@@ -188,7 +188,7 @@ def skip.next(+f: Nat, +src: Input.Source, e: Byte.Env, +d: Nat, +pos: Skip.Plac
   Byte.Env{+prog, +cfuel, +wb, +m, +xs, +sk, +cap, +lenb} = e
   Words{+b, +wn, +entry} = words
   Str.Cache{+log, +a, +t, +keys, +n} = cache
-  (+state, (_, (ok, ((more, (+small, +same)), (_, (saved, (trace, budget))))))) = good
+  (+state, (_, (ok, ((more, (+small, (+same, on))), (_, (saved, (trace, budget))))))) = good
   +env = {Byte.Env{prog, cfuel, wb, m, xs, sk, cap, lenb} : Byte.Env}
   +k = Resume.kind(pos)
   +i = Skip.index(pos)
@@ -211,7 +211,7 @@ def skip.next(+f: Nat, +src: Input.Source, e: Byte.Env, +d: Nat, +pos: Skip.Plac
     Shift.skip.run(2n+f, ra, rt, sts, keys, n, Byte.Pos{i, _, p, b}, env))
   -got = Shift.skip.run(2n+f, ra, rt, sts, keys, n, Byte.Pos{i, k, p, b}, env)
   skip.use(f, src, env, d, b, entry, current, want, got, short, long, len, state,
-    Resume.resume(f, src, env, pos, p, b, wn, want, rt, sts, keys, n, len, bounds, ok, before, saved, budget, phase))
+    Resume.resume(f, src, env, pos, p, b, wn, want, rt, sts, keys, n, len, bounds, Advance.require.scan(src, env, pos, on, ok), before, saved, budget, phase))
 
 def words.read(+src: Input.Source, +pos: Skip.Place, +id: U32, +cache: Str.Cache) -> Words:
   +t = Idle.tree(Input.source.whole(src))
@@ -306,7 +306,8 @@ def continued(+f: Nat, +src: Input.Source, +e: Byte.Env, +d: Nat, +s: String, +c
     +rows: Rows.Rows(Drive.cache.rows(cache)),
     +key: {T.read(R.Sk, Drive.cache.rows(cache), dst) == Key.target(step, Shift.word.boundaries(e), c) : R.Sk},
     +trace: {At(s, dst, cache, e) == want : Bool}, saved: Loop.Saved(src, e, p, want),
-    can: Advance.More(src, Advance.destination(s, c, q, i, e), True{}) -> Advance.Active(ready, src, Advance.destination(s, c, q, i, e), dst),
+    can: Advance.More(src, Advance.destination(s, c, q, i, e), True{}) -> Advance.Active(ready, src, Advance.destination(s, c, q, i, e), dst, Advance.enabled(e)),
+    allow: {sk == True{} : Bool} -> {Advance.enabled(e) == True{} : Bool},
     seen: Observed(ready, src, Advance.destination(s, c, q, i, e), dst, Bool.pick(U32, U32.is_le(dst, 2), (i + R.u8w(c) : U32), p), words, cache),
     budget: N.le(Fuel.cost(Fuel.remaining(Input.source.len(src), (i + R.u8w(c) : U32)),
       Fuel.overhead(R.dfa.mode(dst, (i + R.u8w(c) : U32), Learn.length(e), sk, ready))), f)) ->
@@ -317,9 +318,9 @@ def continued(+f: Nat, +src: Input.Source, +e: Byte.Env, +d: Nat, +s: String, +c
   +j = (i + R.u8w(c) : U32)
   +p2 = Bool.pick(U32, U32.is_le(dst, 2), j, p)
   +mode = R.dfa.mode(dst, j, Learn.length(e), sk, ready)
-  active : Advance.Active(mode, src, pos, dst) = (
-    %Equal.sym(U32, Learn.length(e), Input.source.len(src), len) : Advance.Active(R.dfa.mode(dst, j, _, sk, ready), src, pos, dst)
-    Advance.mode(src, pos, dst, sk, ready, can, Advance.idle.key(e, Drive.cache.rows(cache), s, c, q, i, dst, step, rows, key)))
+  active : Advance.Active(mode, src, pos, dst, Advance.enabled(e)) = (
+    %Equal.sym(U32, Learn.length(e), Input.source.len(src), len) : Advance.Active(R.dfa.mode(dst, j, _, sk, ready), src, pos, dst, Advance.enabled(e))
+    Advance.mode(src, pos, dst, sk, ready, Advance.enabled(e), can, Advance.idle.key(e, Drive.cache.rows(cache), s, c, q, i, dst, step, rows, key), allow))
   obs = observed.next(U32.is_eq(dst, R.seed.id()), U32.is_lt(j, Learn.length(e)), sk && U32.is_le(dst, 2), ready, src, pos, dst, p2, words, cache, seen)
   saved2 = Loop.save.choose(U32.is_le(dst, 2), src, e, Drive.cache.rows(cache), p, j, (q + 1 : U32), s, c, dst, step, want,
     {==}, rows, key, at, trace.loop(s, T.read(R.Sk, Drive.cache.rows(cache), dst), e, want, trace), saved)
@@ -340,7 +341,7 @@ def warm.round(+src: Input.Source, +s: String, +j: U32, +q: U32, +k: U32, +dst: 
 def warm.step(+f: Nat, +src: Input.Source, e: Byte.Env, +d: Nat, +s: String, +c: U32, +q: U32, +i: U32, +k: U32,
     +id: U32, +p: U32, +dst: U32, cache: Str.Cache, +want: Bool, below: Goal(f, src, e, d),
     len: {Learn.length(e) == Input.source.len(src) : U32}, bounds: Input.Bound(src),
-    +state: Drive.CacheReady(d, cache, e), old: Skip.PlaceOK(src, Shift.scan.env(e), Skip.Place{SCon{Chr{c}, s}, q, i, k}),
+    +state: Drive.CacheReady(d, cache, e), old: Advance.PlaceOK(src, e, Skip.Place{SCon{Chr{c}, s}, q, i, k}),
     live: N.lt(U32.to_nat(dst), U32.to_nat(Drive.cache.count(cache))),
     key: {T.read(R.Sk, Drive.cache.rows(cache), dst) == Byte.target(T.read(R.Sk, Drive.cache.rows(cache), id), c, e) : R.Sk},
     trace: {At(s, dst, cache, e) == want : Bool}, saved: Loop.Saved(src, e, p, want),
@@ -362,7 +363,8 @@ def warm.step(+f: Nat, +src: Input.Source, e: Byte.Env, +d: Nat, +s: String, +c:
   %width : Loop.Output(src, env, want, Drive.run(f, src,
     warm.round(src, s, (i + _ : U32), (q + 1 : U32), R.dk.of(wb, c), dst, p, cache0, env), cache0, env))
   continued(f, src, env, d, s, c, q, i, p, dst, gate, R.DbRead{}, words, cache0, step, want, below, len, state, live, next,
-    Str.cache.rows(log, a, tab, d, n, cap, keys, prog, cfuel, wb, state), key, trace, saved, h => h, {==},
+    Str.cache.rows(log, a, tab, d, n, cap, keys, prog, cfuel, wb, state), key, trace, saved, h => h,
+    yes => B.eq_true_of_and_left(sk, Bool.not(R.asc.has(Packed.peek(t, j), m)), yes), {==},
     Advance.budget(Fuel.remaining(Input.source.len(src), i), Resume.remaining(src, at), 2n, mode, f,
       advanced.left(src, env, s, c, q, i, next), budget))
 
@@ -544,7 +546,7 @@ def cached.step(e: Byte.Env, cache: Str.Cache, +id: U32, +c: U32) -> R.Dt:
 def learned.live(+f: Nat, +src: Input.Source, e: Byte.Env, +d: Nat, +s: String, +c: U32, +q: U32, +i: U32, +k: U32,
     +id: U32, +p: U32, +b: U32, +dst: U32, before: Str.Cache, after: Str.Cache, +want: Bool, below: Goal(f, src, e, d),
     len: {Learn.length(e) == Input.source.len(src) : U32}, bounds: Input.Bound(src),
-    +state: Drive.CacheReady(d, after, e), old: Skip.PlaceOK(src, Shift.scan.env(e), Skip.Place{SCon{Chr{c}, s}, q, i, k}),
+    +state: Drive.CacheReady(d, after, e), old: Advance.PlaceOK(src, e, Skip.Place{SCon{Chr{c}, s}, q, i, k}),
     +ok: {U32.is_ne(dst, R.seed.id()) == True{} : Bool},
     +step.cell: Cell.Cell(Drive.cache.rows(after), U32.to_nat(Drive.cache.count(after)), Byte.target(T.read(R.Sk, Drive.cache.rows(before), id), c, e), dst),
     miss: {R.dt.hit(cached.step(e, before, id, c)) == False{} : Bool},
@@ -571,7 +573,7 @@ def learned.live(+f: Nat, +src: Input.Source, e: Byte.Env, +d: Nat, +s: String, 
   %Equal.sym(Bool, U32.is_ne(dst, R.seed.id()), True{}, ok) : Loop.Output(src, env, want,
     Drive.run(f, src, wordsAt(mode, at, dst, Bool.pick(U32, _ && U32.is_le(dst, 2), j, p), words), cache, env))
   continued(f, src, env, d, s, c, q, i, p, dst, sk, R.DbPrime{}, words, cache, step, want, below, len, state, Cell.slot.old(dst, n, within), next,
-    Str.cache.rows(log, rows, tab, d, n, cap, keys, prog, cfuel, wb, state), key, ans, saved, h => h, {==},
+    Str.cache.rows(log, rows, tab, d, n, cap, keys, prog, cfuel, wb, state), key, ans, saved, h => h, yes => yes, {==},
     Advance.budget(Fuel.remaining(Input.source.len(src), i), Resume.remaining(src, at), 0n, mode, f, advanced.left(src, env, s, c, q, i, next), have))
 
 def seed.from(flag: Bool, +id: U32, seen: {U32.is_eq(id, R.seed.id()) == flag : Bool},
@@ -607,7 +609,7 @@ def learned.done(f: Nat, hit: Bool, +src: Input.Source, e: Byte.Env, +w: U32, +p
 def learned.branch(hit: Bool, live: Bool, +f: Nat, +src: Input.Source, e: Byte.Env, +d: Nat, +s: String, +c: U32, +q: U32, +i: U32, +k: U32,
     +id: U32, +p: U32, +b: U32, +dst: U32, +before: Str.Cache, +after: Str.Cache, +want: Bool, below: Goal(f, src, e, d),
     len: {Learn.length(e) == Input.source.len(src) : U32}, bounds: Input.Bound(src), state: Drive.CacheReady(d, after, e),
-    old: Skip.PlaceOK(src, Shift.scan.env(e), Skip.Place{SCon{Chr{c}, s}, q, i, k}),
+    old: Advance.PlaceOK(src, e, Skip.Place{SCon{Chr{c}, s}, q, i, k}),
     ok: {U32.is_ne(dst, R.seed.id()) == live : Bool},
     cell: Key.LiveCell(live, Drive.cache.rows(after), U32.to_nat(Drive.cache.count(after)), Byte.target(T.read(R.Sk, Drive.cache.rows(before), id), c, e), dst),
     seen: {R.dt.hit(cached.step(e, before, id, c)) == hit : Bool}, seed: Str.HitSeed(hit, live),
