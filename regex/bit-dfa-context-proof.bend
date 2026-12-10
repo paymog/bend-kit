@@ -84,12 +84,12 @@ def seed.fuel(+seeds: List<&2, R.Th>, +n: Nat, budget: Order.Budget(seeds, n)) -
   (_, enough) = budget
   enough
 
-def next.live(+xs: List<&2, R.Inst>, +key: R.Sk, +c: U32, +code: C.Code(C.Context{xs, None{}, None{}}),
+def next.budget(+xs: List<&2, R.Inst>, +key: R.Sk, +c: U32, +code: C.Code(C.Context{xs, None{}, None{}}),
     zero: Target.At(size(xs), 0), live: Drain.Live(R.dk.ths(R.dk.pcs(key)), size(xs))) ->
-    Drain.Live(R.dk.ths(R.dt.pcs(R.dfa.go(program(xs), fuel(xs), key, Some{Chr{c}}))), size(xs)):
+    Order.Budget(R.dk.ths(R.dt.pcs(R.dfa.go(program(xs), fuel(xs), key, Some{Chr{c}}))), size(xs)):
   +here : Maybe<&2, Char> = Some{Chr{c}}
   +sc = scan(xs, ready(xs, key, here), here)
-  seed.live(Order.dfa(sc), size(xs), Order.dfa.budget(sc, size(xs), zero, budget.next(xs, key, here, code, live)))
+  Order.dfa.budget(sc, size(xs), zero, budget.next(xs, key, here, code, live))
 
 def step(+xs: List<&2, R.Inst>, +key: R.Sk, +view: Bit.View, +cur: U32, +c: U32, +acc: R.Bs, +next: Maybe<&2, Char>,
     +code: C.Code(C.Context{xs, None{}, None{}}), +zero: Target.At(size(xs), 0), +tags: Search.TagsWith(2n, program(xs)),
