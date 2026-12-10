@@ -7,6 +7,7 @@ The kit is in alpha. A breaking change bumps the second number (`0.3.0.0` to `0.
 When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for that package.
 
 ## Unreleased
+- `bitcoin` 0.1.3.0: add scripts and addresses in `address.bend`: P2PKH, P2WPKH, and P2TR scriptPubKeys, SegWit addresses (BIP173 and BIP350), Base58Check P2PKH, and WIF keys. Proves that `convertbits` round-trips and is canonical, and that SegWit and P2PKH addresses decode back exactly on networks with the same parameters (#1620).
 - `bitcoin` 0.1.2.0: add PSBT v0 (BIP174 with the BIP371 Taproot fields) in `psbt.bend`: parse and serialize over octets and base64, typed getters for the signing fields, and `put` to add signatures. Proves that parse inverts serialize for every valid PSBT with unknown keys kept, that parse accepts only the octets serialize makes, and that a parsed PSBT has no duplicate keys and an unsigned transaction without scripts or witnesses (#1619).
 - `bech32` 0.1.0.1, `base58` 0.1.0.1: publish `LAWS.bend` and `PROOF.bend` through `publish.bend`, so other packages can use the round-trip and canonical laws in their proofs. The proofs now import `lemmas` from the hub.
 - `bitcoin` 0.1.1.0: add BIP143 and BIP341 key path sighashes (`sighash.bip143`, `sighash.bip341`, and the pure messages in `sighash.bend`). Proves that ANYONECANPAY, NONE, and SINGLE leave out the inputs and outputs they exclude, and that equal messages sign the same input amount and script (#1618).
