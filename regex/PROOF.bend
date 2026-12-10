@@ -143,6 +143,7 @@ import ./byte-anchor-loop-proof.bend as ByteAnchorLoop
 import ./byte-anchor-boundary-proof.bend as ByteAnchorBoundary
 import ./byte-literal-route-proof.bend as ByteLiteralRoute
 import ./byte-anchor-witness-proof.bend as ByteAnchorWitness
+import ./byte-anchor-retreat-proof.bend as ByteAnchorRetreat
 import ./pike-restart-proof.bend as PikeRestart
 import ./engine-agreement-proof.bend as Engines
 
