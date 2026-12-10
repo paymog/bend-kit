@@ -58,19 +58,74 @@ def ref.get(xs: List<&2, U32>, +all: List<&2, U32>, +v: U32, member: C.In(v, xs)
       (head, tail) = inside
       ref.at(U32.is_eq(k, v), k, v, t, all, {==}, member, head, m => ref.get(t, all, v, m, tail))
 
+def terminal(inst: Maybe<&2, R.Inst>, +pc: U32, rest: List<&2, U32>) -> List<&2, U32>:
+  match inst:
+    case Some{R.ISet{_, _}}:
+      pc <> rest
+    case _:
+      rest
+
+def terminals(xs: List<&2, U32>, +prog: R.Trie<R.Inst>) -> List<&2, U32>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{+pc, t}:
+      terminal(R.trie.at(R.Inst, prog, pc), pc, terminals(t, prog))
+
+def Width(+prog: R.Trie<R.Inst>, +xs: List<&2, U32>, +sets: List<&2, R.Inst>) -> Data:
+  {List.length(&2, U32, terminals(xs, prog)) == List.length(&2, R.Inst, sets) : Nat}
+
+def bump(i: Maybe<&2, R.Inst>, n: Nat) -> Nat:
+  match i:
+    case Some{R.ISet{_, _}}:
+      1n+n
+    case _:
+      n
+
+def bumped(i: Maybe<&2, R.Inst>, +p: U32, +t: List<&2, U32>) ->
+    {List.length(&2, U32, terminal(i, p, t)) == bump(i, List.length(&2, U32, t)) : Nat}:
+  match i:
+    case Some{R.ISet{_, _}}:
+      {==}
+    case Some{R.IJmp{_}}:
+      {==}
+    case Some{R.ISplit{_, _}}:
+      {==}
+    case Some{R.ISave{_}}:
+      {==}
+    case Some{R.IAssert{_}}:
+      {==}
+    case Some{R.IMatch{}}:
+      {==}
+    case None{}:
+      {==}
+
+def counted(+prog: R.Trie<R.Inst>, +pc: U32, +seen: List<&2, U32>, +sets: List<&2, R.Inst>, +more: List<&2, R.Inst>,
+    +i: Maybe<&2, R.Inst>, exact: {R.trie.at(R.Inst, prog, pc) == i : Maybe<&2, R.Inst>},
+    charge: {bump(i, List.length(&2, R.Inst, sets)) == List.length(&2, R.Inst, more) : Nat}, prior: Width(prog, seen, sets)) ->
+    Width(prog, pc <> seen, more):
+  +t = terminals(seen, prog)
+  +n = List.length(&2, U32, t)
+  +m = List.length(&2, R.Inst, sets)
+  %Equal.sym(Maybe<&2, R.Inst>, R.trie.at(R.Inst, prog, pc), i, exact) :
+    {List.length(&2, U32, terminal(_, pc, t)) == List.length(&2, R.Inst, more) : Nat}
+  %Equal.sym(Nat, List.length(&2, U32, terminal(i, pc, t)), bump(i, n), bumped(i, pc, t)) :
+    {_ == List.length(&2, R.Inst, more) : Nat}
+  Equal.trans(Nat, bump(i, n), bump(i, m), List.length(&2, R.Inst, more), Equal.cong(Nat, Nat, n0 => bump(i, n0), n, m, prior), charge)
+
 # On success, every pending PC will be covered. Rows visited before this round
 # are supplied by the caller after the recursive call reveals the final cover.
-def Filled(+prog: R.Trie<R.Inst>, +c: Maybe<&2, Char>, +todo: List<&2, U32>, +seen: List<&2, U32>, +sets: List<&2, R.Inst>) -> Type:
+def Filled(+prog: R.Trie<R.Inst>, +c: Maybe<&2, Char>, +todo: List<&2, U32>, +seen: List<&2, U32>, +sets: List<&2, R.Inst>, +got: List<&2, R.Inst>) -> Type:
   &all: List<&2, U32> ->
   Refs(todo, all) & Refs(seen, all) & {C.starts.at(sets, c) == False{} : Bool} &
-    (C.Rows(seen, all, prog, c) -> C.Rows(all, all, prog, c))
+    (C.Rows(seen, all, prog, c) -> C.Rows(all, all, prog, c)) & (Width(prog, seen, sets) -> Width(prog, all, got))
 
 def Report(out: Maybe<&2, List<&2, R.Inst>>, +prog: R.Trie<R.Inst>, +c: Maybe<&2, Char>, +todo: List<&2, U32>, +seen: List<&2, U32>, +sets: List<&2, R.Inst>) -> Type:
   match out:
     case None{}:
       Unit
     case Some{got}:
-      {C.starts.at(got, c) == False{} : Bool} -> Filled(prog, c, todo, seen, sets)
+      {C.starts.at(got, c) == False{} : Bool} -> Filled(prog, c, todo, seen, sets, got)
 
 def State(out: Maybe<&2, List<&2, R.Inst>>, +prog: R.Trie<R.Inst>, +c: Maybe<&2, Char>, st: R.Fs) -> Type:
   match st:
@@ -80,11 +135,11 @@ def State(out: Maybe<&2, List<&2, R.Inst>>, +prog: R.Trie<R.Inst>, +c: Maybe<&2,
       Report(out, prog, c, todo, seen, sets)
 
 def nil(+prog: R.Trie<R.Inst>, +c: Maybe<&2, Char>, +seen: List<&2, U32>, +sets: List<&2, R.Inst>, nope: {C.starts.at(sets, c) == False{} : Bool}) ->
-    Filled(prog, c, Nil{}, seen, sets):
-  (seen, (Unit{}, (refs.self(seen), (nope, rows => rows))))
+    Filled(prog, c, Nil{}, seen, sets, sets):
+  (seen, (Unit{}, (refs.self(seen), (nope, (rows => rows, size => size)))))
 
-def skip.fill(+prog: R.Trie<R.Inst>, +c: Maybe<&2, Char>, +pc: U32, +todo: List<&2, U32>, +seen: List<&2, U32>, +sets: List<&2, R.Inst>,
-    member: C.In(pc, seen), inner: Filled(prog, c, todo, seen, sets)) -> Filled(prog, c, pc <> todo, seen, sets):
+def skip.fill(+prog: R.Trie<R.Inst>, +c: Maybe<&2, Char>, +pc: U32, +todo: List<&2, U32>, +seen: List<&2, U32>, +sets: List<&2, R.Inst>, +got: List<&2, R.Inst>,
+    member: C.In(pc, seen), inner: Filled(prog, c, todo, seen, sets, got)) -> Filled(prog, c, pc <> todo, seen, sets, got):
   (+all, (todoOk, (+seenOk, (nope, extend)))) = inner
   (all, ((ref.get(seen, all, pc, member, seenOk), todoOk), (seenOk, (nope, extend))))
 
@@ -93,34 +148,37 @@ def skip(out: Maybe<&2, List<&2, R.Inst>>, +prog: R.Trie<R.Inst>, +c: Maybe<&2, 
   match out:
     case None{}:
       Unit{}
-    case Some{_}:
-      no => skip.fill(prog, c, pc, todo, seen, sets, member, inner(no))
+    case Some{+got}:
+      no => skip.fill(prog, c, pc, todo, seen, sets, got, member, inner(no))
 
 def Derive(+inst: Maybe<&2, R.Inst>, +pc: U32, +c: Maybe<&2, Char>, +todo: List<&2, U32>, +sets: List<&2, R.Inst>, +next: List<&2, U32>, +more: List<&2, R.Inst>) -> Type:
   @+all:List<&2, U32> -> Refs(next, all) -> {C.starts.at(more, c) == False{} : Bool} ->
     Refs(todo, all) & {C.starts.at(sets, c) == False{} : Bool} & C.Row(inst, pc, all, c)
 
 def add.pack(+prog: R.Trie<R.Inst>, +c: Maybe<&2, Char>, +pc: U32, +todo: List<&2, U32>, +seen: List<&2, U32>, +sets: List<&2, R.Inst>,
-    +all: List<&2, U32>, head: C.In(pc, all), tail: Refs(seen, all), extend: C.Rows(pc <> seen, all, prog, c) -> C.Rows(all, all, prog, c),
-    facts: Refs(todo, all) & {C.starts.at(sets, c) == False{} : Bool} & C.Row(R.trie.at(R.Inst, prog, pc), pc, all, c)) ->
-    Filled(prog, c, pc <> todo, seen, sets):
+    +got: List<&2, R.Inst>, +all: List<&2, U32>, head: C.In(pc, all), tail: Refs(seen, all), extend: C.Rows(pc <> seen, all, prog, c) -> C.Rows(all, all, prog, c),
+    facts: Refs(todo, all) & {C.starts.at(sets, c) == False{} : Bool} & C.Row(R.trie.at(R.Inst, prog, pc), pc, all, c),
+    width: Width(prog, seen, sets) -> Width(prog, all, got)) ->
+    Filled(prog, c, pc <> todo, seen, sets, got):
   (pending, no, row) = facts
-  (all, ((head, pending), (tail, (no, old => extend((row, old))))))
+  (all, ((head, pending), (tail, (no, (old => extend((row, old)), width)))))
 
 def add.fill(+prog: R.Trie<R.Inst>, +c: Maybe<&2, Char>, +pc: U32, +todo: List<&2, U32>, +seen: List<&2, U32>, +sets: List<&2, R.Inst>,
-    +next: List<&2, U32>, +more: List<&2, R.Inst>, derive: Derive(R.trie.at(R.Inst, prog, pc), pc, c, todo, sets, next, more),
-    inner: Filled(prog, c, next, pc <> seen, more)) -> Filled(prog, c, pc <> todo, seen, sets):
-  (+all, (todoOk, ((head, tail), (nope, extend)))) = inner
-  add.pack(prog, c, pc, todo, seen, sets, all, head, tail, extend, derive(all, todoOk, nope))
+    +next: List<&2, U32>, +more: List<&2, R.Inst>, +got: List<&2, R.Inst>, derive: Derive(R.trie.at(R.Inst, prog, pc), pc, c, todo, sets, next, more),
+    account: Width(prog, seen, sets) -> Width(prog, pc <> seen, more),
+    inner: Filled(prog, c, next, pc <> seen, more, got)) -> Filled(prog, c, pc <> todo, seen, sets, got):
+  (+all, (todoOk, ((head, tail), (nope, (extend, width))))) = inner
+  add.pack(prog, c, pc, todo, seen, sets, got, all, head, tail, extend, derive(all, todoOk, nope), proof => width(account(proof)))
 
 def add(out: Maybe<&2, List<&2, R.Inst>>, +prog: R.Trie<R.Inst>, +c: Maybe<&2, Char>, +pc: U32, +todo: List<&2, U32>, +seen: List<&2, U32>, +sets: List<&2, R.Inst>,
     +next: List<&2, U32>, +more: List<&2, R.Inst>, derive: Derive(R.trie.at(R.Inst, prog, pc), pc, c, todo, sets, next, more),
+    account: Width(prog, seen, sets) -> Width(prog, pc <> seen, more),
     inner: Report(out, prog, c, next, pc <> seen, more)) -> Report(out, prog, c, pc <> todo, seen, sets):
   match out:
     case None{}:
       Unit{}
-    case Some{_}:
-      no => add.fill(prog, c, pc, todo, seen, sets, next, more, derive, inner(no))
+    case Some{+got}:
+      no => add.fill(prog, c, pc, todo, seen, sets, next, more, got, derive, account, inner(no))
 
 def derive.one(+dst: U32, +todo: List<&2, U32>, +c: Maybe<&2, Char>, +sets: List<&2, R.Inst>, +all: List<&2, U32>,
     pending: Refs(dst <> todo, all), no: {C.starts.at(sets, c) == False{} : Bool}) ->
@@ -169,17 +227,20 @@ def dead(f: Nat, +prog: R.Trie<R.Inst>, +thru: Bool, +c: Maybe<&2, Char>, +pc: U
 
 def apply.add(+f: Nat, +prog: R.Trie<R.Inst>, +thru: Bool, +c: Maybe<&2, Char>, +pc: U32, +todo: List<&2, U32>, +seen: List<&2, U32>, +sets: List<&2, R.Inst>,
     +next: List<&2, U32>, +more: List<&2, R.Inst>, derive: Derive(R.trie.at(R.Inst, prog, pc), pc, c, todo, sets, next, more),
+    account: Width(prog, seen, sets) -> Width(prog, pc <> seen, more),
     inner: State(R.first(f, thru, prog, R.Fs{next, pc <> seen, more}), prog, c, R.Fs{next, pc <> seen, more})) ->
     Report(R.first(f, thru, prog, R.Fs{next, pc <> seen, more}), prog, c, pc <> todo, seen, sets):
-  add(R.first(f, thru, prog, R.Fs{next, pc <> seen, more}), prog, c, pc, todo, seen, sets, next, more, derive, inner)
+  add(R.first(f, thru, prog, R.Fs{next, pc <> seen, more}), prog, c, pc, todo, seen, sets, next, more, derive, account, inner)
 
 def add.row(+inst: Maybe<&2, R.Inst>, +f: Nat, +prog: R.Trie<R.Inst>, +thru: Bool, +c: Maybe<&2, Char>, +pc: U32,
     +todo: List<&2, U32>, +seen: List<&2, U32>, +sets: List<&2, R.Inst>, +next: List<&2, U32>, +more: List<&2, R.Inst>,
-    exact: {R.trie.at(R.Inst, prog, pc) == inst : Maybe<&2, R.Inst>}, derive: Derive(inst, pc, c, todo, sets, next, more),
+    +exact: {R.trie.at(R.Inst, prog, pc) == inst : Maybe<&2, R.Inst>}, derive: Derive(inst, pc, c, todo, sets, next, more),
+    charge: {bump(inst, List.length(&2, R.Inst, sets)) == List.length(&2, R.Inst, more) : Nat},
     inner: State(R.first(f, thru, prog, R.Fs{next, pc <> seen, more}), prog, c, R.Fs{next, pc <> seen, more})) ->
     Report(R.first(f, thru, prog, R.Fs{next, pc <> seen, more}), prog, c, pc <> todo, seen, sets):
   apply.add(f, prog, thru, c, pc, todo, seen, sets, next, more,
-    (%Equal.sym(Maybe<&2, R.Inst>, R.trie.at(R.Inst, prog, pc), inst, exact) : Derive(_, pc, c, todo, sets, next, more); derive), inner)
+    (%Equal.sym(Maybe<&2, R.Inst>, R.trie.at(R.Inst, prog, pc), inst, exact) : Derive(_, pc, c, todo, sets, next, more); derive),
+    size => counted(prog, pc, seen, sets, more, inst, exact, charge, size), inner)
 
 def visit.assert(thru: Bool, +k: U32, +f: Nat, +prog: R.Trie<R.Inst>, +c: Maybe<&2, Char>, +pc: U32, +todo: List<&2, U32>, +seen: List<&2, U32>, +sets: List<&2, R.Inst>,
     exact: {R.trie.at(R.Inst, prog, pc) == Some{R.IAssert{k}} : Maybe<&2, R.Inst>},
@@ -191,7 +252,7 @@ def visit.assert(thru: Bool, +k: U32, +f: Nat, +prog: R.Trie<R.Inst>, +c: Maybe<
       dead(f, prog, False{}, c, pc, todo, seen, sets)
     case True{}:
       +dst = (pc + 1 : U32)
-      add.row(Some{R.IAssert{k}}, f, prog, True{}, c, pc, todo, seen, sets, dst <> todo, sets, exact, derive.one(dst, todo, c, sets), inner)
+      add.row(Some{R.IAssert{k}}, f, prog, True{}, c, pc, todo, seen, sets, dst <> todo, sets, exact, derive.one(dst, todo, c, sets), {==}, inner)
 
 def visit(inst: Maybe<&2, R.Inst>, +thru: Bool, +f: Nat, +prog: R.Trie<R.Inst>, +c: Maybe<&2, Char>, +pc: U32, +todo: List<&2, U32>, +seen: List<&2, U32>, +sets: List<&2, R.Inst>,
     exact: {R.trie.at(R.Inst, prog, pc) == inst : Maybe<&2, R.Inst>},
@@ -205,16 +266,16 @@ def visit(inst: Maybe<&2, R.Inst>, +thru: Bool, +f: Nat, +prog: R.Trie<R.Inst>, 
     case Some{R.IAssert{+k}}:
       visit.assert(thru, k, f, prog, c, pc, todo, seen, sets, exact, inner)
     case Some{R.IJmp{+x}}:
-      add.row(Some{R.IJmp{x}}, f, prog, thru, c, pc, todo, seen, sets, x <> todo, sets, exact, derive.one(x, todo, c, sets), inner)
+      add.row(Some{R.IJmp{x}}, f, prog, thru, c, pc, todo, seen, sets, x <> todo, sets, exact, derive.one(x, todo, c, sets), {==}, inner)
     case Some{R.ISplit{+x, +y}}:
-      add.row(Some{R.ISplit{x, y}}, f, prog, thru, c, pc, todo, seen, sets, x <> y <> todo, sets, exact, derive.two(x, y, todo, c, sets), inner)
+      add.row(Some{R.ISplit{x, y}}, f, prog, thru, c, pc, todo, seen, sets, x <> y <> todo, sets, exact, derive.two(x, y, todo, c, sets), {==}, inner)
     case Some{R.ISave{k}}:
       +dst = (pc + 1 : U32)
-      add.row(Some{R.ISave{k}}, f, prog, thru, c, pc, todo, seen, sets, dst <> todo, sets, exact, derive.one(dst, todo, c, sets), inner)
+      add.row(Some{R.ISave{k}}, f, prog, thru, c, pc, todo, seen, sets, dst <> todo, sets, exact, derive.one(dst, todo, c, sets), {==}, inner)
     case Some{R.ISet{+neg, +items}}:
       +inst : R.Inst = R.ISet{neg, items}
       add.row(Some{inst}, f, prog, thru, c, pc, todo, seen, sets, todo, inst <> sets, exact,
-        +all => pending => no => derive.set(c, neg, items, todo, sets, all, pending, no), inner)
+        (+all => pending => no => derive.set(c, neg, items, todo, sets, all, pending, no)), {==}, inner)
 
 def expand(hit: Bool, +f: Nat, +thru: Bool, +prog: R.Trie<R.Inst>, +c: Maybe<&2, Char>, +pc: U32, +todo: List<&2, U32>, +seen: List<&2, U32>, +sets: List<&2, R.Inst>,
     seenEq: {List.contains(~U32, ~U32.is_eq, seen, pc) == hit : Bool},
@@ -254,9 +315,9 @@ def RootCover(out: Maybe<&2, List<&2, R.Inst>>, +prog: R.Trie<R.Inst>, +c: Maybe
       {C.starts.at(sets, c) == False{} : Bool} ->
         &pcs: List<&2, U32> -> C.In(0, pcs) & C.Rows(pcs, pcs, prog, c)
 
-def root.unpack(+prog: R.Trie<R.Inst>, +c: Maybe<&2, Char>, proof: Filled(prog, c, [0], Nil{}, Nil{})) ->
+def root.unpack(+prog: R.Trie<R.Inst>, +c: Maybe<&2, Char>, +got: List<&2, R.Inst>, proof: Filled(prog, c, [0], Nil{}, Nil{}, got)) ->
     &pcs: List<&2, U32> -> C.In(0, pcs) & C.Rows(pcs, pcs, prog, c):
-  (+pcs, ((root, _), (_, (_, fill)))) = proof
+  (+pcs, ((root, _), (_, (_, (fill, _))))) = proof
   (pcs, (root, fill(Unit{})))
 
 def root.cover(out: Maybe<&2, List<&2, R.Inst>>, +prog: R.Trie<R.Inst>, +c: Maybe<&2, Char>,
@@ -264,8 +325,33 @@ def root.cover(out: Maybe<&2, List<&2, R.Inst>>, +prog: R.Trie<R.Inst>, +c: Mayb
   match out:
     case None{}:
       Unit{}
-    case Some{_}:
-      no => root.unpack(prog, c, proof(no))
+    case Some{+got}:
+      no => root.unpack(prog, c, got, proof(no))
+
+def Sized(out: Maybe<&2, List<&2, R.Inst>>, +prog: R.Trie<R.Inst>) -> Type:
+  match out:
+    case None{}:
+      Unit
+    case Some{sets}:
+      &pcs: List<&2, U32> -> C.In(0, pcs) & C.Rows(pcs, pcs, prog, None{}) & Width(prog, pcs, sets)
+
+def root.sized.fill(+prog: R.Trie<R.Inst>, +got: List<&2, R.Inst>, proof: Filled(prog, None{}, [0], Nil{}, Nil{}, got)) ->
+    Sized(Some{got}, prog):
+  (+pcs, ((root, _), (_, (_, (fill, width))))) = proof
+  (pcs, (root, (fill(Unit{}), width({==}))))
+
+def root.sized(out: Maybe<&2, List<&2, R.Inst>>, +prog: R.Trie<R.Inst>, proof: Report(out, prog, None{}, [0], Nil{}, Nil{})) ->
+    Sized(out, prog):
+  match out:
+    case None{}:
+      Unit{}
+    case Some{+got}:
+      root.sized.fill(prog, got, proof({==}))
+
+# The cover contains one terminal PC for each set collected by the real walk.
+def sized(+fuel: Nat, +prog: R.Trie<R.Inst>) -> Sized(R.first(fuel, False{}, prog, R.Fs{[0], Nil{}, Nil{}}), prog):
+  +seed = {R.Fs{[0], Nil{}, Nil{}} : R.Fs}
+  root.sized(R.first(fuel, False{}, prog, seed), prog, first(fuel, False{}, prog, None{}, seed))
 
 def chosen(only: Bool, +out: Maybe<&2, List<&2, R.Inst>>, +fuel: Nat, +prog: R.Trie<R.Inst>) -> Maybe<&2, List<&2, R.Inst>>:
   Bool.pick(Maybe<&2, List<&2, R.Inst>>, only, out, R.lead.of(out, fuel, prog))

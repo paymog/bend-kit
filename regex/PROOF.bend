@@ -80,6 +80,7 @@ import ./capture-frontier-proof.bend as CaptureFrontier
 import ./capture-entry-proof.bend as CaptureEntry
 import ./capture-cold-buffer-proof.bend as CaptureColdBuffer
 import ./capture-first-proof.bend as CaptureFirst
+import ./capture-pruned-capacity-proof.bend as CapturePrunedCapacity
 import ./capture-seed-cover-proof.bend as CaptureSeedCover
 import ./bit-round-proof.bend as BitRound
 import ./scan-member-proof.bend as ScanMember
