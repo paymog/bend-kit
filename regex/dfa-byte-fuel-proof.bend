@@ -1,6 +1,7 @@
 import Base
 import ./regex.bend as R
 import bend-mathlib@0.8.0.0/nat.bend as N
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 
 # DbLearn needs one extra round to unpack the real buffer from DzbL. The
 # budget reserves that round (and a terminal round) before it can learn.
@@ -58,3 +59,24 @@ def move(+n: Nat, +m: Nat, +old: Nat, +next: Nat, +f: Nat, crossed: N.le(1n+n, m
 def start(+n: Nat, +phase: Nat, small: N.le(phase, 16n)) -> N.le(cost(n, phase), Nat.add(Nat.mul(6n, n), 16n)):
   %N.mul_comm(n, 6n) : N.le(cost(n, phase), Nat.add(_, 16n))
   N.add_le_add_left(phase, 16n, base(n), small)
+
+def remaining(+len: U32, +i: U32) -> Nat:
+  Nat.sub(U32.to_nat(len), U32.to_nat(i))
+
+def remaining.shrinks(+len: Nat, +i: Nat, +j: Nat, ordered: N.lt(i, j), within: N.le(j, len)) ->
+    N.le(1n+Nat.sub(len, j), Nat.sub(len, i)):
+  match len i j:
+    case _ _ 0n:
+      Empty.absurd(N.le(1n+Nat.sub(len, 0n), Nat.sub(len, i)), N.lt_zero(i)(ordered))
+    case 0n _ 1n+_:
+      Empty.absurd(N.le(1n, Nat.sub(0n, i)), N.lt_zero(0n)(within))
+    case 1n+ +n 0n 1n+ +q:
+      N.succ_le_succ(Nat.sub(n, q), n, N.sub_le(n, q))
+    case 1n+ +n 1n+ +p 1n+ +q:
+      remaining.shrinks(n, p, q, ordered, within)
+
+def packed.start(+len: U32, +i: U32, +phase: Nat, within: N.le(U32.to_nat(i), U32.to_nat(len)), small: N.le(phase, 16n)) ->
+    N.le(cost(remaining(len, i), phase), Nat.add(Nat.mul(6n, U32.to_nat((len - i : U32))), 16n)):
+  %Equal.sym(Nat, U32.to_nat((len - i : U32)), remaining(len, i), L.u32_sub_nat(len, i, within)) :
+    N.le(cost(remaining(len, i), phase), Nat.add(Nat.mul(6n, _), 16n))
+  start(remaining(len, i), phase, small)

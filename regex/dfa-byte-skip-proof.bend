@@ -2,6 +2,7 @@ import Base
 import ./regex.bend as R
 import ./byte-pike-idle-proof.bend as Idle
 import ./byte-pike-run-proof.bend as Input
+import ./byte-position-proof.bend as Position
 import ./byte-pike-skip-proof.bend as PikeSkip
 import ./byte-skip-cursor-proof.bend as Cursor
 import ./utf8-aligned-proof.bend as Align
@@ -134,33 +135,98 @@ def moved.trace(+s: String, +c: U32, +k: U32, e: Engine, dead: Dead(c, k, e)) ->
     {R.dt.hit(_) || Trace.trace(s, Learn.target(_, wb, c), prog, fuel, wb) == Trace.trace(s, R.dk.key(R.dk.of(wb, c), Nil{}), prog, fuel, wb) : Bool}
   {==}
 
+type Place is Data:
+  Place{s: String, p: U32, i: U32, k: U32}
+
+def index(pos: Place) -> U32:
+  Place{_, _, i, _} = pos
+  i
+
+def word.boundaries(e: Engine) -> Bool:
+  Engine{_, _, wb, _, _} = e
+  wb
+
+type Motion is Data:
+  Still{}
+  Crossed{last: U32}
+
+def Witness(m: Motion, +src: Input.Source, +e: Engine, +before: Place, after: Place) -> Data:
+  match m:
+    case Still{}:
+      {before == after : Place}
+    case Crossed{+last}:
+      Place{+s, +p, +j, +k} = after
+      +Sigma<N.lt(U32.to_nat(index(before)), U32.to_nat(j)), _ =>
+        +Sigma<Idle.Position(Input.source.whole(src), s, p, j, last), _ => {k == R.dk.of(word.boundaries(e), last) : U32}>>
+
+def MotionOf(+src: Input.Source, +e: Engine, +before: Place, +after: Place) -> Data:
+  +Sigma<Motion, m => Witness(m, src, e, before, after)>
+
+def motion.compose(m: Motion, q: Motion, +src: Input.Source, +e: Engine, +a: Place, +b: Place, +c: Place,
+    left: Witness(m, src, e, a, b), right: Witness(q, src, e, b, c)) -> MotionOf(src, e, a, c):
+  match m q:
+    case Still{} _:
+      %Equal.sym(Place, a, b, left) : MotionOf(src, e, _, c)
+      (q, right)
+    case Crossed{+last} Still{}:
+      %right : MotionOf(src, e, a, _)
+      (Crossed{last}, left)
+    case Crossed{_} Crossed{+last}:
+      Place{_, _, +j, _} = b
+      Place{+s, +p, +k, +kind} = c
+      (before, _) = left
+      (after, (at, eq)) = right
+      (Crossed{last}, (N.lt_trans(U32.to_nat(index(a)), U32.to_nat(j), U32.to_nat(k), before, after), (at, eq)))
+
+def motion.join(+src: Input.Source, +e: Engine, +a: Place, +b: Place, +c: Place,
+    left: MotionOf(src, e, a, b), right: MotionOf(src, e, b, c)) -> MotionOf(src, e, a, c):
+  (m, x) = left
+  (q, y) = right
+  motion.compose(m, q, src, e, a, b, c, x, y)
+
+def motion.step(+src: Input.Source, +e: Engine, +c: U32, +s: String, +p: U32, +i: U32, +k: U32, +j: U32,
+    step: Idle.Position(Input.source.whole(src), s, (p + 1 : U32), j, c), order: N.lt(U32.to_nat(i), U32.to_nat(j))) ->
+    MotionOf(src, e, Place{SCon{Chr{c}, s}, p, i, k}, Place{s, (p + 1 : U32), j, R.dk.of(word.boundaries(e), c)}):
+  (Crossed{c}, (order, (step, {==})))
+
 def Ascii(+n: Nat, +s: String, +src: Input.Source, +p: U32, +i: U32, +k: U32, +e: Engine) -> Data:
   +tail = String.drop(s, n)
   +kind = crossed.kind(n, s, k, e)
-  +Sigma<Input.At(Input.source.whole(src), tail, Packed.advance(n, p), Packed.advance(n, i)), _ =>
-    +Sigma<safe(tail, kind, e), _ => {verdict(s, k, e) == verdict(tail, kind, e) : Bool}>>
+  +p2 = Packed.advance(n, p)
+  +i2 = Packed.advance(n, i)
+  +Sigma<Input.At(Input.source.whole(src), tail, p2, i2), _ =>
+    +Sigma<safe(tail, kind, e), _ =>
+      +Sigma<MotionOf(src, e, Place{s, p, i, k}, Place{tail, p2, i2, kind}), _ =>
+        {verdict(s, k, e) == verdict(tail, kind, e) : Bool}>>>
 
 def ascii.lift(+n: Nat, +s: String, +src: Input.Source, +c: U32, +p: U32, +i: U32, +k: U32, e: Engine, dead: Dead(c, k, e),
+    motion: MotionOf(src, e, Place{SCon{Chr{c}, s}, p, i, k}, Place{s, (p + 1 : U32), (i + 1 : U32), crossed.kind(1n, SCon{Chr{c}, s}, k, e)}),
     rest: Ascii(n, s, src, (p + 1 : U32), (i + 1 : U32), crossed.kind(1n, SCon{Chr{c}, s}, k, e), e)) ->
     Ascii(1n+n, SCon{Chr{c}, s}, src, p, i, k, e):
   Engine{+prog, +fuel, +wb, +m, +sets} = e
-  (at, (safe, eq)) = rest
+  (at, (safe, (later, eq))) = rest
   +e0 = {Engine{prog, fuel, wb, m, sets} : Engine}
   +k2 = R.dk.of(wb, c)
-  (at, (safe, Equal.trans(Bool, verdict(SCon{Chr{c}, s}, k, e0), verdict(s, k2, e0),
-    verdict(String.drop(s, n), crossed.kind(n, s, k2, e0), e0), moved.trace(s, c, k, e0, dead), eq)))
+  +p2 = (p + 1 : U32)
+  +i2 = (i + 1 : U32)
+  +tail = String.drop(s, n)
+  +kind = crossed.kind(n, s, k2, e0)
+  +dst = {Place{tail, Packed.advance(n, p2), Packed.advance(n, i2), kind} : Place}
+  (at, (safe, (motion.join(src, e0, Place{SCon{Chr{c}, s}, p, i, k}, Place{s, p2, i2, k2}, dst, motion, later),
+    Equal.trans(Bool, verdict(SCon{Chr{c}, s}, k, e0), verdict(s, k2, e0),
+      verdict(tail, kind, e0), moved.trace(s, c, k, e0, dead), eq))))
 
 def ascii.follow(+n: Nat, +s: String, src: Input.Source, +p: U32, +i: U32, +k: U32, e: Engine,
-    +bounds: Input.Bound(src), at: Input.At(Input.source.whole(src), s, p, i),
+    +bounds: Input.Bound(src), +at: Input.At(Input.source.whole(src), s, p, i),
     rejected: Cursor.Rejected(n, s, table(e)), okay: safe(s, k, e)) ->
     Ascii(n, s, src, p, i, k, e):
   match n s:
     case 0n SNil{}:
       Engine{_, _, _, _, _} = e
-      (at, (okay, {==}))
+      (at, (okay, ((Still{}, {==}), {==})))
     case 0n SCon{_, _}:
       Engine{_, _, _, _, _} = e
-      (at, (okay, {==}))
+      (at, (okay, ((Still{}, {==}), {==})))
     case 1n+f SNil{}:
       Empty.absurd(Ascii(1n+f, SNil{}, src, p, i, k, e), rejected)
     case 1n+ +f SCon{Chr{+c}, +tail}:
@@ -175,10 +241,14 @@ def ascii.follow(+n: Nat, +s: String, src: Input.Source, +p: U32, +i: U32, +k: U
       +i2 = (i + 1 : U32)
       +k2 = R.dk.of(wb, c)
       dead = Skip.guard(R.lead.has(c, m, sets), R.dfa.go(prog, fuel, R.dk.key(k, Nil{}), Some{Chr{c}}), PikeSkip.lead.miss(c, m, sets, miss), guard)
-      next : Idle.Position(whole, tail, p2, i2, c) = (
+      +next : Idle.Position(whole, tail, p2, i2, c) = (
         %Idle.missed.width(U32.is_lt(c, 128), c, m, {==}, miss) : Idle.Position(whole, tail, p2, (i + _ : U32), c)
         Input.advance(whole, c, tail, p, i, limit, fit, bytes, code, at))
+      order : N.lt(U32.to_nat(i), U32.to_nat(i2)) = (
+        %Idle.missed.width(U32.is_lt(c, 128), c, m, {==}, miss) : N.lt(U32.to_nat(i), U32.to_nat((i + _ : U32)))
+        Position.step.strict(ss, c, tail, p, i, bounds, at))
       ascii.lift(f, tail, ss, c, p, i, k, env, dead,
+        motion.step(ss, env, c, tail, p, i, k, i2, next, order),
         ascii.follow(f, tail, ss, p2, i2, k2, env, bounds, Input.at.idle(whole, tail, p2, i2, c, next), remaining, safe_tail))
 
 def AsciiResult(+s: String, src: Input.Source, +p: U32, +i: U32, +k: U32, e: Engine, -r: Array<U32> & U32) -> Type:
@@ -210,9 +280,6 @@ def ascii.from(+s: String, src: Input.Source, +p: U32, +i: U32, +k: U32, +e: Eng
   ascii.certify(s, ss, p, i, k, e, bounds, at, okay, R.skip.from(T.reify(U32, t), len, i, m),
     Cursor.relocate(whole, s, t, len, p, i, m, within, ready))
 
-type Place is Data:
-  Place{s: String, p: U32, i: U32, k: U32}
-
 def PlaceOK(src: Input.Source, e: Engine, pos: Place) -> Data:
   Place{+s, +p, +i, +k} = pos
   +Sigma<Input.At(Input.source.whole(src), s, p, i), _ => +Sigma<S.scalars(s), _ => safe(s, k, e)>>
@@ -224,30 +291,28 @@ def answer(e: Engine, pos: Place) -> Bool:
 def buffer(src: Input.Source) -> Array<U32>:
   T.reify(U32, Idle.tree(Input.source.whole(src)))
 
-def index(pos: Place) -> U32:
-  Place{_, _, i, _} = pos
-  i
-
 def ResultAt(+src: Input.Source, +e: Engine, +pos: Place, -r: Array<U32> & U32) -> Type:
   (&dst: Place -> PlaceOK(src, e, dst) &
     {answer(e, pos) == answer(e, dst) : Bool} &
+    MotionOf(src, e, pos, dst) &
     {r == (buffer(src), index(dst)) : Array<U32> & U32})
 
 def stationary(+src: Input.Source, +e: Engine, +pos: Place, ok: PlaceOK(src, e, pos)) ->
     ResultAt(src, e, pos, (buffer(src), index(pos))):
-  (pos, (ok, ({==}, {==})))
+  (pos, (ok, ({==}, ((Still{}, {==}), {==}))))
 
 def transfer(+src: Input.Source, +e: Engine, +a: Place, +b: Place, -r: Array<U32> & U32,
-    same: {answer(e, a) == answer(e, b) : Bool}, next: ResultAt(src, e, b, r)) -> ResultAt(src, e, a, r):
-  (+dst, (ok, (ans, eq))) = next
-  (dst, (ok, (Equal.trans(Bool, answer(e, a), answer(e, b), answer(e, dst), same, ans), eq)))
+    same: {answer(e, a) == answer(e, b) : Bool}, motion: MotionOf(src, e, a, b), next: ResultAt(src, e, b, r)) -> ResultAt(src, e, a, r):
+  (+dst, (ok, (ans, (later, eq)))) = next
+  (dst, (ok, (Equal.trans(Bool, answer(e, a), answer(e, b), answer(e, dst), same, ans),
+    (motion.join(src, e, a, b, dst, motion, later), eq))))
 
 def ascii.finish(+src: Input.Source, +e: Engine, +s: String, +p: U32, +i: U32, +k: U32,
     valid: S.scalars(s), -r: Array<U32> & U32, moved: AsciiResult(s, src, p, i, k, e, r)) ->
     ResultAt(src, e, Place{s, p, i, k}, r):
-  (+n, ((next, (safe2, eq)), result)) = moved
+  (+n, ((next, (safe2, (motion, eq))), result)) = moved
   +dst = {Place{String.drop(s, n), Packed.advance(n, p), Packed.advance(n, i), crossed.kind(n, s, k, e)} : Place}
-  (dst, ((next, (Input.drop.scalars(n, s, valid), safe2)), (eq, result)))
+  (dst, ((next, (Input.drop.scalars(n, s, valid), safe2)), (eq, (motion, result))))
 
 def ascii.result(+src: Input.Source, +e: Engine, pos: Place, +bounds: Input.Bound(src), ok: PlaceOK(src, e, pos)) ->
     ResultAt(src, e, pos, R.skip.from(buffer(src), Input.source.len(src), index(pos), table(e))):
@@ -297,9 +362,9 @@ def phase.one(+f: Nat, +src: Input.Source, +e: Engine, +pos: Place, -r: Array<U3
     prev: ResultAt(src, e, pos, r),
     next: @+dst:Place -> PlaceOK(src, e, dst) -> ResultAt(src, e, dst, phase.zero(f, src, e, dst))) ->
     ResultAt(src, e, pos, wide.run(1n+f, 1, r, src, e, index(pos))):
-  (+dst, (ok, (ans, eq))) = prev
+  (+dst, (ok, (ans, (motion, eq)))) = prev
   %Equal.sym(Array<U32> & U32, r, (buffer(src), index(dst)), eq) : ResultAt(src, e, pos, wide.run(1n+f, 1, _, src, e, index(pos)))
-  transfer(src, e, pos, dst, phase.zero(f, src, e, dst), ans, next(dst, ok))
+  transfer(src, e, pos, dst, phase.zero(f, src, e, dst), ans, motion, next(dst, ok))
 
 def phase.stop(+f: Nat, +src: Input.Source, +e: Engine, +pos: Place, -r: Array<U32> & U32,
     prev: ResultAt(src, e, pos, r)) -> ResultAt(src, e, pos, wide.run(1n+f, 2, r, src, e, index(pos))):
@@ -349,16 +414,17 @@ def step.wide(+src: Input.Source, e: Engine, +c: U32, +s: String, +p: U32, +i: U
   Input.Source{+whole, +len, +limit} = src
   Engine{+prog, +fuel, +wb, +m, +xs} = e
   (fit, (bytes, (code, _))) = bounds
-  (at, ((_, valid), (guard, safe2))) = ok
+  (+at, ((_, valid), (guard, safe2))) = ok
   +ss = {Input.Source{whole, len, limit} : Input.Source}
   +ee = {Engine{prog, fuel, wb, m, xs} : Engine}
   +pos = {Place{SCon{Chr{c}, s}, p, i, k} : Place}
   +p2 = (p + 1 : U32)
   +i2 = (i + R.u8w(c) : U32)
   +dst = {Place{s, p2, i2, R.dk.of(wb, c)} : Place}
-  moved = Input.advance(whole, c, s, p, i, limit, fit, bytes, code, at)
+  +moved = Input.advance(whole, c, s, p, i, limit, fit, bytes, code, at)
   dead = Skip.guard(R.lead.has(c, m, xs), R.dfa.go(prog, fuel, R.dk.key(k, Nil{}), Some{Chr{c}}), miss, guard)
   transfer(ss, ee, pos, dst, skip.ascii(ss, ee, i2), moved.trace(s, c, k, ee, dead),
+    motion.step(ss, ee, c, s, p, i, k, i2, moved, Position.step.strict(ss, c, s, p, i, bounds, at)),
     ascii.result(ss, ee, dst, bounds, (Input.at.idle(whole, s, p2, i2, c, moved), (valid, safe2))))
 
 def phase.select(hit: Bool, +f: Nat, +src: Input.Source, +e: Engine, +c: U32, +s: String, +p: U32, +i: U32, +k: U32,
@@ -422,7 +488,7 @@ def zero.skip(+flag: Bool, +w: U32, src: Input.Source, e: Engine, +pos: Place, o
   +i = index(pos)
   +j = Bool.pick(U32, flag, i, (i + w : U32))
   +ph = Bool.pick(U32, flag, 2, 1)
-  (pos, (ok, ({==}, zero.array(ph, t, len, m, xs, i, j, R.skip.from(T.reify(U32, t), len, j, m), Raw.from(t, len, j, m)))))
+  (pos, (ok, ({==}, ((Still{}, {==}), zero.array(ph, t, len, m, xs, i, j, R.skip.from(T.reify(U32, t), len, j, m), Raw.from(t, len, j, m))))))
 
 def short.fuel(one: Bool) -> Nat:
   Bool.pick(Nat, one, 1n, 0n)
