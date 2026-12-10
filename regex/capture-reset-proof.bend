@@ -239,13 +239,14 @@ def status.move(-ar: R.Ar, -buf: R.Ar, +xs: List<&2, R.Th>, +best: Maybe<&2, Lis
   %Equal.sym(R.Ar, ar, buf, exact) : {R.qa.status(_) == status(_, xs, best) : R.Qst}
   ready
 
-def status.loaded(-ar: R.Ar, +xs: List<&2, R.Th>, +best: Maybe<&2, List<&2, Maybe<&2, U32>>>, +min: Nat, ready: Loaded(ar, xs, best, min)) ->
-    {R.qa.status(ar) == status(ar, xs, best) : R.Qst}:
-  (+d, (+old, (+spare, (+count, (exact, (_, (_, (size, _)))))))) = ready
+def status.checked(-ar: R.Ar, +xs: List<&2, R.Th>, +best: Maybe<&2, List<&2, Maybe<&2, U32>>>, +min: Nat, ready: Loaded(ar, xs, best, min)) ->
+    {R.qa.status(ar) == status(ar, xs, best) : R.Qst} & Loaded(ar, xs, best, min):
+  (+d, (+old, (+spare, (+count, (+exact, (hd, (room, (+size, (os, rest))))))))) = ready
   +cap = U32.shln(1, d)
   -buf = Buffer.loaded(old, spare, count, cap, R.Vm{xs, best})
-  status.move(ar, buf, xs, best, exact,
-    status.words(xs, best, T.reify(R.Th, Ar.filled(xs, old, 0)), T.reify(R.Th, spare), count, cap, size))
+  (status.move(ar, buf, xs, best, exact,
+    status.words(xs, best, T.reify(R.Th, Ar.filled(xs, old, 0)), T.reify(R.Th, spare), count, cap, size)),
+    (d, (old, (spare, (count, (exact, (hd, (room, (size, (os, rest))))))))))
 
 def from.model(cached: Bool, next: R.Ar, st: R.Vm) -> R.Qst:
   match cached:
@@ -254,6 +255,10 @@ def from.model(cached: Bool, next: R.Ar, st: R.Vm) -> R.Qst:
     case True{}:
       R.Vm{xs, best} = st
       status(next, xs, best)
+
+def first(-X: Type, -Y: Type, result: X & Y) -> X:
+  (value, _) = result
+  value
 
 def FromReady(cached: Bool, -ar: R.Ar, -next: R.Ar, +xs: List<&2, R.Th>, +best: Maybe<&2, List<&2, Maybe<&2, U32>>>,
     +init: List<&2, Maybe<&2, U32>>, +min: Nat) -> Type:
@@ -273,4 +278,5 @@ def from.state(cached: Bool, -ar: R.Ar, -next: R.Ar, +xs: List<&2, R.Th>, +best:
       (exact, loaded) = ready
       %Equal.sym(R.Ar, R.ar.reset(R.Vm{xs, best}, ar, init), next, exact) :
         {R.qa.status(_) == status(next, xs, best) : R.Qst}
-      status.loaded(next, xs, best, min, loaded)
+      first({R.qa.status(next) == status(next, xs, best) : R.Qst}, Loaded(next, xs, best, min),
+        status.checked(next, xs, best, min, loaded))
