@@ -31,6 +31,7 @@ import ./byte-prior-proof.bend as BytePrior
 import ./byte-pike-skip-proof.bend as BytePikeSkip
 import ./byte-pike-idle-proof.bend as BytePikeIdle
 import ./byte-pike-run-proof.bend as BytePikeRun
+import ./byte-pike-restart-proof.bend as BytePikeRestart
 import ./dfa-byte-read-proof.bend as DfaByteRead
 import ./dfa-byte-learn-proof.bend as DfaByteLearn
 import ./dfa-byte-skip-proof.bend as DfaByteSkip
