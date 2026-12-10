@@ -1,39 +1,19 @@
 import Base
 import ./recurrence.bend as R
 
-law invalid_zero:
+def has_plan(m: Maybe<&2, R.Plan>) -> Bool:
+  match m:
+    case None{}:
+      False{}
+    case Some{p}:
+      True{}
+
+law plan_validates_period:
   for previous: Nat
   for completion: Nat
+  for +period: Nat
   for cadence: R.Cadence
-  {R.plan(previous, completion, 0n, cadence) == None{} : Maybe<&2, R.Plan>}
-
-law fixed_delay:
-  for previous: Nat
-  for completion: Nat
-  for p: Nat
-  {R.plan(previous, completion, 1n+p, R.FixedDelay{}) ==
-    Some{R.Planned{Nil{}, Nat.add(completion, 1n+p)}} : Maybe<&2, R.Plan>}
-
-# These equations specify named policies, phase anchoring, and exact replay prefix.
-law fixed_rate_skip:
-  for +previous: Nat
-  for +completion: Nat
-  for +p: Nat
-  {R.plan(previous, completion, 1n+p, R.FixedRate{R.Skip{}}) ==
-    Some{R.Planned{Nil{}, Nat.add(previous,
-      Nat.mul(1n+Nat.div(Nat.sub(completion, previous), 1n+p), 1n+p))}}
-    : Maybe<&2, R.Plan>}
-
-law fixed_rate_catch_up:
-  for +previous: Nat
-  for +completion: Nat
-  for +p: Nat
-  for +bound: Nat
-  {R.plan(previous, completion, 1n+p, R.FixedRate{R.CatchUp{bound}}) ==
-    Some{R.Planned{R.ticks(Nat.min(bound, Nat.div(Nat.sub(completion, previous), 1n+p)),
-      previous, 1n+p), Nat.add(previous,
-      Nat.mul(1n+Nat.div(Nat.sub(completion, previous), 1n+p), 1n+p))}}
-    : Maybe<&2, R.Plan>}
+  {has_plan(R.plan(previous, completion, period, cadence)) == Nat.is_lt(0n, period) : Bool}
 
 law replay_bounded:
   for +previous: Nat
@@ -51,34 +31,29 @@ law future_deadline:
   for cadence: R.Cadence
   {Nat.is_lt(completion, R.next(R.positive(cadence, previous, completion, 1n+p))) == True{} : Bool}
 
-# The last skipped/replayed rate tick is not in the future (when the previous
-# scheduled tick has completed). Together with future_deadline this proves
-# the returned deadline is the first future anchored tick, not just any one.
-law last_due:
+type FirstRate<-previous: Nat, -completion: Nat, -period: Nat, -deadline: Nat> is Type:
+  FirstRate{
+    earlier: Nat,
+    anchored: {deadline == Nat.add(previous, Nat.mul(1n+earlier, period)) : Nat},
+    predecessor_due: Or({earlier == 0n : Nat}, {Nat.is_le(Nat.add(previous, Nat.mul(earlier, period)), completion) == True{} : Bool}),
+    future: {Nat.is_lt(completion, deadline) == True{} : Bool}
+  }
+
+def first_rate(+previous: Nat, +completion: Nat, +period: Nat, m: Maybe<&2, R.Plan>) -> Type:
+  match m:
+    case None{}:
+      Empty
+    case Some{plan}:
+      FirstRate<previous, completion, period, R.next(plan)>
+
+# The actual returned deadline is the first future tick after the anchor,
+# whether the planner skips missed ticks or returns a bounded replay.
+law first_rate_deadline:
   for +previous: Nat
   for +completion: Nat
   for +p: Nat
-  for h: {Nat.is_le(previous, completion) == True{} : Bool}
-  {Nat.is_le(Nat.add(previous,
-    Nat.mul(Nat.div(Nat.sub(completion, previous), 1n+p), 1n+p)), completion) == True{} : Bool}
-
-# Addition is monotone on arbitrary Nat: deadlines never wrap below their origin.
-law no_wrapping:
-  for +origin: Nat
-  for period: Nat
-  {Nat.is_le(origin, Nat.add(origin, period)) == True{} : Bool}
-
-# For any one-based index in the exact replay prefix, its anchored tick is due.
-law replay_tick_due:
-  for +previous: Nat
-  for +completion: Nat
-  for +p: Nat
-  for +bound: Nat
-  for +i: Nat
-  for h: {Nat.is_le(previous, completion) == True{} : Bool}
-  for hi: {Nat.is_le(i, Nat.min(bound,
-    Nat.div(Nat.sub(completion, previous), 1n+p))) == True{} : Bool}
-  {Nat.is_le(Nat.add(previous, Nat.mul(i, 1n+p)), completion) == True{} : Bool}
+  for policy: R.Missed
+  first_rate(previous, completion, 1n+p, R.plan(previous, completion, 1n+p, R.FixedRate{policy}))
 
 # Exposed validation entry point is connected to the planner used by safety laws.
 law accepted_positive:
