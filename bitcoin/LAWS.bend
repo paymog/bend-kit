@@ -5,6 +5,7 @@ import ./sighash.bend as Sig
 import ./psbt.bend as Psbt
 import ./address.bend as Addr
 import ./bip39.bend as Bip39
+import ./bip32.bend as Bip32
 
 # A and B. A Data pair, so a proof can use it more than once.
 def Both(A: Data, B: Data) -> Data:
@@ -390,3 +391,37 @@ law mnemonic_canonical:
   for +cs: List<&2, Nat>
   for e: {Bip39.from_indices(ix) == Some{Bip39.Split{ent, cs}} : Maybe<&2, Bip39.Split>}
   {Bip39.to_indices(ent, cs) == ix : List<&2, Nat>}
+
+# A key that ext.read accepts: 32 private octets, or 33 public octets starting with 2 or 3.
+def KeyOk(k: Bip32.Key) -> Data:
+  match k:
+    case Bip32.Private{+x}:
+      {Btc.len(x) == 32n : Nat}
+    case Bip32.Public{Nil{}}:
+      Empty
+    case Bip32.Public{Con{+b, +t}}:
+      Both({Bool.or(Nat.is_eq(b, 2n), Nat.is_eq(b, 3n)) == True{} : Bool}, {Btc.len(t) == 32n : Nat})
+
+def ExtOk(e: Bip32.Ext) -> Data:
+  match e:
+    case Bip32.Ext{+v, +d, +fp, +c, +cc, +k}:
+      Both(W32(v), Both({Btc.len(fp) == 4n : Nat}, Both(W32(c), Both({Btc.len(cc) == 32n : Nat}, KeyOk(k)))))
+
+# Every extended key with fields of the BIP32 sizes reads back from its 78 octets.
+law ext_roundtrip:
+  for +e: Bip32.Ext
+  for h: ExtOk(e)
+  {Bip32.ext.read(Bip32.ext.octets(e)) == Some{e} : Maybe<&2, Bip32.Ext>}
+
+def Indices(p: List<&2, Bip32.Step>) -> Data:
+  match p:
+    case Nil{}:
+      Unit
+    case Con{Bip32.Step{+i, +h}, t}:
+      Both(MNat.lt(i, 2147483648n), Indices(t))
+
+# Every path with indices below 2^31 reads back from its text.
+law path_roundtrip:
+  for +p: List<&2, Bip32.Step>
+  for h: Indices(p)
+  {Bip32.path.read(Bip32.path.show(p)) == Some{p} : Maybe<&2, List<&2, Bip32.Step>>}

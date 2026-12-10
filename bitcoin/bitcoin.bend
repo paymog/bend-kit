@@ -1,4 +1,4 @@
-# Bitcoin transactions: legacy and SegWit (BIP144) serialization with proven round trip and canonical parse, txid, wtxid, BIP143/BIP341 sighashes, PSBT, addresses, and BIP39 mnemonics. Source: https://github.com/paymog/bend-kit/tree/main/bitcoin
+# Bitcoin transactions: legacy and SegWit (BIP144) serialization with proven round trip and canonical parse, txid, wtxid, BIP143/BIP341 sighashes, PSBT, addresses, BIP39 mnemonics, and BIP32 keys. Source: https://github.com/paymog/bend-kit/tree/main/bitcoin
 import Base
 import bend-kit-bytes@0.3.3.5/bytes.bend as Bytes
 import bend-kit-crypto@0.2.3.0/crypto.bend as Crypto
@@ -8,6 +8,7 @@ import ./psbt.bend as Psbt
 import ./address.bend as Addr
 import ./bip39.bend as Bip39
 import ./english.bend as English
+import ./bip32.bend as Bip32
 
 def hash.of(r: Result<&1, &1, U32 & String, U32 & Array<U32>>) -> IO(Result<&1, &1, U32 & String, U32 & Array<U32>>):
   match r:
@@ -349,3 +350,27 @@ def seed.go(mp: Maybe<&2, List<&2, Nat>>, ms: Maybe<&2, List<&2, Nat>>) -> IO(Re
 # The 64-octet BIP39 seed: PBKDF2-HMAC-SHA512 of the mnemonic, salt "mnemonic" ++ passphrase, 2048 rounds. Non-ASCII text fails, because NFKD is not done.
 def mnemonic.seed(+s: String, +pass: String) -> IO(Result<&1, &1, U32 & String, Bytes.Bytes>):
   seed.go(ascii(s), ascii("mnemonic" ++ pass))
+
+# An extended key as xprv, xpub, tprv, or tpub text: Base58Check of its 78 octets.
+def ext.encode(e: Bip32.Ext) -> IO(Result<&1, &1, U32 & String, String>):
+  base58check.encode(Bip32.ext.octets(e))
+
+def ext.check(m: Maybe<&2, Bip32.Ext>) -> Maybe<&2, Bip32.Ext>:
+  match m:
+    case None{}:
+      None{}
+    case Some{+e}:
+      Bool.pick(Maybe<&2, Bip32.Ext>, Bip32.ext.valid(e), Some{e}, None{})
+
+def ext.of(m: Maybe<&2, List<&2, Nat>>) -> Maybe<&2, Bip32.Ext>:
+  match m:
+    case None{}:
+      None{}
+    case Some{+xs}:
+      ext.check(Bip32.ext.read(xs))
+
+# The extended key of xprv, xpub, tprv, or tpub text, or None for a bad checksum, length, version, key prefix, or depth-0 field.
+def ext.decode(+s: String) -> IO(Maybe<&2, Bip32.Ext>):
+  do IO<Maybe<&2, Bip32.Ext>>:
+    m : Maybe<&2, List<&2, Nat>> <- base58check.decode(s)
+    return ext.of(m)
