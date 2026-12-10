@@ -1,6 +1,11 @@
 import ./LAWS.bend as Laws
 import ./decode-depth-proof.bend as Depth
 import ./group-rejection-proof.bend as Reject
+import ./blob-read-proof.bend as Blob
+import ./fixed-read-proof.bend as FixedRead
+import ./field-write-proof.bend as FieldWrite
+import ./varint-split-proof.bend as VarintSplit
+import ./varint-width-proof.bend as VarintWidth
 
 def Laws.decoded_group_depth(b, max_size, depth, fs, parsed):
   Depth.accepted(b, max_size, depth, fs, parsed, Depth.decode(b, max_size, depth))
