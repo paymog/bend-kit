@@ -59,6 +59,7 @@ import ./pike-replay-proof.bend as PikeReplay
 import ./pike-liveness-accept-proof.bend as PikeLivenessAccept
 import ./pike-root-restart-proof.bend as PikeRootRestart
 import ./capture-scalar-replay-proof.bend as CaptureScalarReplay
+import ./capture-str-route-agreement-proof.bend as CaptureStrRouteAgreement
 import ./closure-observe-proof.bend as ClosureObserve
 import ./capture-same-proof.bend as CaptureSame
 import ./capture-array-proof.bend as CaptureArray
