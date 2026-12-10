@@ -7,7 +7,6 @@ The kit is in alpha. A breaking change bumps the second number (`0.3.0.0` to `0.
 When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for that package.
 
 ## Unreleased
-- `tar` 0.3.0.4: prove that every file payload returned by the decoder is an exact in-bounds slice of the source archive (#1403).
 - `bitcoin` 0.1.4.0: add BIP39 mnemonics: the English wordlist in `bip39.bend`, `mnemonic`, `mnemonic.check`, and `mnemonic.seed`. Proves that word indices map back to their words, and that entropy and checksum bits round-trip through word indices with a canonical decode. Non-ASCII mnemonics and passphrases fail, because NFKD is not done (#1621).
 - `bitcoin` 0.1.3.0: add scripts and addresses in `address.bend`: P2PKH, P2WPKH, and P2TR scriptPubKeys, SegWit addresses (BIP173 and BIP350), Base58Check P2PKH, and WIF keys. Proves that `convertbits` round-trips and is canonical, and that SegWit and P2PKH addresses decode back exactly on networks with the same parameters (#1620).
 - `bitcoin` 0.1.2.0: add PSBT v0 (BIP174 with the BIP371 Taproot fields) in `psbt.bend`: parse and serialize over octets and base64, typed getters for the signing fields, and `put` to add signatures. Proves that parse inverts serialize for every valid PSBT with unknown keys kept, that parse accepts only the octets serialize makes, and that a parsed PSBT has no duplicate keys and an unsigned transaction without scripts or witnesses (#1619).
@@ -171,6 +170,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 - `multipart` 0.3.0.4: use current sibling releases with matching types.
 - `process` 0.5.2.3: use current sibling releases with matching types.
 - `property` 0.4.0.3: use current sibling releases with matching types.
+- `tar` 0.3.0.4: prove that every file payload returned by the decoder is an exact in-bounds slice of the source archive (#1403).
 - `tar` 0.3.0.3: use current sibling releases with matching types.
 - `time` 0.3.0.5: use current sibling releases with matching types.
 - `websocket` 0.4.1.7: use current sibling releases with matching types.
