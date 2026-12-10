@@ -54,7 +54,7 @@ import ./closure-union-proof.bend as ClosureUnion
 import ./closure-size-proof.bend as ClosureSize
 import ./scan-successor-proof.bend as ScanSuccessor
 import ./pike-frontier-bound-proof.bend as PikeFrontierBound
-import ./pike-closure-mask-proof.bend as PikeClosureMask
+import ./pike-closure-project-proof.bend as PikeClosureProject
 import ./closure-observe-proof.bend as ClosureObserve
 import ./capture-same-proof.bend as CaptureSame
 import ./capture-array-proof.bend as CaptureArray

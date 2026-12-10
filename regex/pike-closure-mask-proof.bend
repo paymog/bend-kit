@@ -146,7 +146,7 @@ def raw(st: R.Cl) -> List<&2, R.Th>:
   out
 
 def Seen(+n: Nat, +mask: R.Trie<Unit>, +left: R.Trie<Unit>, +right: R.Trie<Unit>) -> Type:
-  @+p:U32 -> @+live:N.lt(U32.to_nat(p), n) -> {Budget.marked(mask, p) == True{} : Bool} ->
+  @+p:U32 -> @+live:N.lt(U32.to_nat(p), n) -> @+kept:{Budget.marked(mask, p) == True{} : Bool} ->
     {Budget.marked(left, p) == Budget.marked(right, p) : Bool}
 
 def Lists(+mask: R.Trie<Unit>, +left: R.Cl, +right: R.Cl) -> Data:
