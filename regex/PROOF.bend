@@ -54,6 +54,7 @@ import ./closure-union-proof.bend as ClosureUnion
 import ./closure-size-proof.bend as ClosureSize
 import ./scan-successor-proof.bend as ScanSuccessor
 import ./closure-observe-proof.bend as ClosureObserve
+import ./capture-same-proof.bend as CaptureSame
 import ./bit-round-proof.bend as BitRound
 import ./scan-member-proof.bend as ScanMember
 import ./bit-scan-proof.bend as BitScan
