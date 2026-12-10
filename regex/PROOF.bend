@@ -61,6 +61,8 @@ import ./pike-root-restart-proof.bend as PikeRootRestart
 import ./capture-scalar-replay-proof.bend as CaptureScalarReplay
 import ./capture-str-route-agreement-proof.bend as CaptureStrRouteAgreement
 import ./capture-byte-scalar-proof.bend as CaptureByteScalar
+import ./capture-public-agreement-proof.bend as CapturePublicAgreement
+import ./capture-str-witness-proof.bend as CaptureWordCapacity
 import ./closure-observe-proof.bend as ClosureObserve
 import ./capture-same-proof.bend as CaptureSame
 import ./capture-array-proof.bend as CaptureArray
@@ -282,6 +284,10 @@ def grammar.compile(+ts: Maybe<&2, List<&2, R.Tok>>) -> {Maybe.is_some(&2, R.Reg
 
 def Laws.string_engines_agree(pat, re, compiled, s, limit, capacity, fits):
   Engines.agree(pat, re, s, limit, fits, capacity, compiled)
+
+def Laws.utf8_find_agrees(pat, re, compiled, s, valid, input_limit, input_capacity, input_fits, program_limit, program_capacity, pattern_fits, program_fits):
+  CapturePublicAgreement.compiled(pat, re, s, program_limit, input_limit, compiled, valid,
+    CapturePublicAgreement.FuelLimit{program_capacity}, CaptureWordCapacity.Limit{input_capacity}, input_fits, pattern_fits, program_fits)
 
 def Laws.compile_accepts_syntax(pat):
   grammar.compile(R.lex.tokens(pat))
