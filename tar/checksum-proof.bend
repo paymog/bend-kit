@@ -6,6 +6,7 @@ import ../bits/field-proof.bend as Field
 import ../bytes/append-proof.bend as Packed
 import ../bytes/hub-proof.bend as Hub
 import ../bits/array-proof.bend as Bound
+import ../bytes/lane-proof.bend as Lane
 import ../lemmas/array.bend as Tree
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
@@ -300,3 +301,52 @@ def adjusted(+sum: U32, +a: U32, +b: U32, +stored: U32, +old: Nat, +new: Nat,
   +rl : {right == left : Nat} = Equal.cong(Nat, Nat, n => Nat.add(n, 256n), U32.to_nat(sub), old,
     Equal.trans(Nat, U32.to_nat(sub), new, old, e, Equal.sym(Nat, old, new, outside)))
   add.spaces(sub, 256, stored, Equal.trans(Nat, right, left, U32.to_nat(stored), rl, Equal.sym(Nat, U32.to_nat(stored), left, source)))
+
+def header.equation(+prefix: Nat, +suffix: Nat, +t: Tree.Tree<U32>, +cap: Nat,
+  end: MNat.lt(Nat.mul(Nat.add(prefix, 2n+suffix), 1020n), cap), width: MNat.le(cap, Lemmas.pow2(32n)),
+  b2: MNat.lt(510n, cap), b3: MNat.lt(765n, cap), b4: MNat.lt(1020n, cap)) ->
+  {U32.to_nat(Header.sum(Nat.add(prefix, 2n+suffix), t, 0, 0)) ==
+    Nat.add(U32.to_nat(Tar.wsum(Tree.read(U32, t, Packed.advance(prefix, 0)))),
+      Nat.add(U32.to_nat(Tar.wsum(Tree.read(U32, t, U32.add(Packed.advance(prefix, 0), 1)))),
+        Nat.add(plain.sum(prefix, t, 0), plain.sum(suffix, t, Packed.advance(2n+prefix, 0))))) : Nat}:
+  +f = Nat.add(prefix, 2n+suffix)
+  +x = U32.to_nat(Tar.wsum(Tree.read(U32, t, Packed.advance(prefix, 0))))
+  +y = U32.to_nat(Tar.wsum(Tree.read(U32, t, U32.add(Packed.advance(prefix, 0), 1))))
+  +rest = Nat.add(plain.sum(prefix, t, 0), plain.sum(suffix, t, Packed.advance(2n+prefix, 0)))
+  Equal.trans(Nat, U32.to_nat(Header.sum(f, t, 0, 0)), plain.sum(f, t, 0), Nat.add(x, Nat.add(y, rest)),
+    sum.exact(f, t, 0, 0, 0n, cap, {==}, end, width, b2, b3, b4), partition(prefix, suffix, t, 0))
+
+def spaced(+value: Nat, +a: Nat, +b: Nat, +rest: Nat, eq: {value == Nat.add(a, Nat.add(b, rest)) : Nat},
+  ea: {a == 128n : Nat}, eb: {b == 128n : Nat}) ->
+  {value == Nat.add(rest, 256n) : Nat}:
+  %Equal.sym(Nat, value, Nat.add(a, Nat.add(b, rest)), eq) :
+    {_ == Nat.add(rest, 256n) : Nat}
+  %Equal.sym(Nat, a, 128n, ea) : {Nat.add(_, Nat.add(b, rest)) == Nat.add(rest, 256n) : Nat}
+  %Equal.sym(Nat, b, 128n, eb) : {Nat.add(128n, Nat.add(_, rest)) == Nat.add(rest, 256n) : Nat}
+  MNat.add_comm(256n, rest)
+
+def word.spaces(+w: U32, a: {Lane.head_byte(Lane.lanes(4n, w)) == 32 : U32},
+  b: {Lane.head_byte(Lane.lanes(3n, U32.shrn(w, 8n))) == 32 : U32},
+  c: {Lane.head_byte(Lane.lanes(2n, U32.shrn(w, 16n))) == 32 : U32},
+  d: {Lane.head_byte(Lane.lanes(1n, U32.shrn(w, 24n))) == 32 : U32}) -> {w == 538976288 : U32}:
+  +z : U32 = 538976288
+  Lane.ext(4n, w, z, Lane.full(w), Lane.full(z), (
+    %Equal.sym(U32, Lane.head_byte(Lane.lanes(4n, w)), 32, a) :
+      {SCon{Chr{_}, Lane.lanes(3n, U32.shrn(w, 8n))} == Lane.lanes(4n, z) : String}
+    %Equal.sym(U32, Lane.head_byte(Lane.lanes(3n, U32.shrn(w, 8n))), 32, b) :
+      {SCon{Chr{32}, SCon{Chr{_}, Lane.lanes(2n, U32.shrn(w, 16n))}} == Lane.lanes(4n, z) : String}
+    %Equal.sym(U32, Lane.head_byte(Lane.lanes(2n, U32.shrn(w, 16n))), 32, c) :
+      {SCon{Chr{32}, SCon{Chr{32}, SCon{Chr{_}, Lane.lanes(1n, U32.shrn(w, 24n))}}} == Lane.lanes(4n, z) : String}
+    %Equal.sym(U32, Lane.head_byte(Lane.lanes(1n, U32.shrn(w, 24n))), 32, d) :
+      {SCon{Chr{32}, SCon{Chr{32}, SCon{Chr{32}, SCon{Chr{_}, SNil{}}}}} == Lane.lanes(4n, z) : String}
+    {==}))
+
+def spaces.left(+t: Tree.Tree<U32>, span: Header.ReadSpan(32 <> 32 <> 32 <> 32 <> Nil{}, t, 148)) ->
+  {Tree.read(U32, t, 37) == 538976288 : U32}:
+  (a, b, c, d, tail) = span
+  word.spaces(Tree.read(U32, t, 37), a, b, c, d)
+
+def spaces.right(+t: Tree.Tree<U32>, span: Header.ReadSpan(32 <> 32 <> 32 <> 32 <> Nil{}, t, 152)) ->
+  {Tree.read(U32, t, 38) == 538976288 : U32}:
+  (a, b, c, d, tail) = span
+  word.spaces(Tree.read(U32, t, 38), a, b, c, d)
