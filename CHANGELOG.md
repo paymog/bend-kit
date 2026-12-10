@@ -173,6 +173,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 - `multipart` 0.3.0.4: use current sibling releases with matching types.
 - `process` 0.5.2.3: use current sibling releases with matching types.
 - `property` 0.4.0.3: use current sibling releases with matching types.
+- `tar` 0.3.0.4: prove that every file payload returned by the decoder is an exact in-bounds slice of the source archive (#1403).
 - `tar` 0.3.0.3: use current sibling releases with matching types.
 - `time` 0.3.0.5: use current sibling releases with matching types.
 - `websocket` 0.4.1.7: use current sibling releases with matching types.
