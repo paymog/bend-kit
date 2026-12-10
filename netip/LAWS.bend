@@ -1,5 +1,6 @@
 import Base
 import ./netip.bend as Netip
+import ./prefix-model.bend as PrefixModel
 
 law ipv4_value:
   {Netip.parse("192.0.2.1") == Some{Netip.V4{3221225985}} : Maybe<&2, Netip.Addr>}
@@ -52,23 +53,7 @@ law prefix_bad_v6:
 law prefix_canonical:
   {Netip.prefix.show(Netip.Prefix{Netip.V6{536939960, 0, 0, 1}, 126}) == "2001:db8::1/126" : String}
 
-law contains_v4_first:
-  {Netip.contains(Netip.Prefix{Netip.V4{3221225985}, 24}, Netip.V4{3221225984}) == True{} : Bool}
-
-law contains_v4_last:
-  {Netip.contains(Netip.Prefix{Netip.V4{3221225985}, 24}, Netip.V4{3221226239}) == True{} : Bool}
-
-law contains_v4_outside:
-  {Netip.contains(Netip.Prefix{Netip.V4{3221225985}, 24}, Netip.V4{3221226240}) == False{} : Bool}
-
-law contains_v6_first:
-  {Netip.contains(Netip.Prefix{Netip.V6{536939960, 0, 0, 1}, 126}, Netip.V6{536939960, 0, 0, 0}) == True{} : Bool}
-
-law contains_v6_last:
-  {Netip.contains(Netip.Prefix{Netip.V6{536939960, 0, 0, 1}, 126}, Netip.V6{536939960, 0, 0, 3}) == True{} : Bool}
-
-law contains_v6_outside:
-  {Netip.contains(Netip.Prefix{Netip.V6{536939960, 0, 0, 1}, 126}, Netip.V6{536939960, 0, 0, 4}) == False{} : Bool}
-
-law contains_wrong_family:
-  {Netip.contains(Netip.Prefix{Netip.V4{0}, 0}, Netip.V6{0, 0, 0, 0}) == False{} : Bool}
+law contains_top_bits:
+  for p: Netip.Prefix
+  for a: Netip.Addr
+  {Netip.contains(p, a) == PrefixModel.contains(p, a) : Bool}

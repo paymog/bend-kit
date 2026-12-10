@@ -1,5 +1,6 @@
 import Base
 import ./LAWS.bend as Laws
+import ./prefix-contains-proof.bend as Contains
 
 def Laws.ipv4_value():
   {==}
@@ -52,23 +53,5 @@ def Laws.prefix_bad_v6():
 def Laws.prefix_canonical():
   {==}
 
-def Laws.contains_v4_first():
-  {==}
-
-def Laws.contains_v4_last():
-  {==}
-
-def Laws.contains_v4_outside():
-  {==}
-
-def Laws.contains_v6_first():
-  {==}
-
-def Laws.contains_v6_last():
-  {==}
-
-def Laws.contains_v6_outside():
-  {==}
-
-def Laws.contains_wrong_family():
-  {==}
+def Laws.contains_top_bits(p, a):
+  Contains.contains(p, a)
