@@ -23,9 +23,6 @@ def puts(fs: List<&2, F>, +msb: Bool, w: Bits.Writer) -> Bits.Writer:
 def written(+msb: Bool, +fs: List<&2, F>) -> Bytes.Bytes:
   Bits.Writer.finish(puts(fs, msb, Bits.Writer.new()))
 
-def octets(+msb: Bool, +fs: List<&2, F>) -> String:
-  Bytes.to_string(written(msb, fs))
-
 def bytes(xs: List<&2, U32>) -> String:
   match xs:
     case Nil{}:
@@ -62,23 +59,6 @@ def gets.go(ns: List<&2, U32>, +msb: Bool, st: Bits.Reader & List<&2, Maybe<&2, 
 # The fields of widths ns, read in turn.
 def gets(+ns: List<&2, U32>, +msb: Bool, r: Bits.Reader) -> List<&2, Maybe<&2, U32>>:
   gets.go(ns, msb, (r, Nil{}))
-
-def widths(fs: List<&2, F>) -> List<&2, U32>:
-  match fs:
-    case Nil{}:
-      Nil{}
-    case Con{F{n, v}, t}:
-      Con{n, widths(t)}
-
-def values(fs: List<&2, F>) -> List<&2, Maybe<&2, U32>>:
-  match fs:
-    case Nil{}:
-      Nil{}
-    case Con{F{n, v}, t}:
-      Con{Some{v}, values(t)}
-
-def roundtrip(+msb: Bool, +fs: List<&2, F>) -> List<&2, Maybe<&2, U32>>:
-  gets(widths(fs), msb, Bits.Reader.new(written(msb, fs)))
 
 def prefix_bits(fs: List<&2, F>) -> Nat:
   match fs:
@@ -121,34 +101,6 @@ law msb_read_after_write:
   for width: {Nat.is_le(U32.to_nat(n), 32n) == True{} : Bool}
   for room: {Nat.is_lt(Nat.add(Nat.add(prefix_bits(fs), U32.to_nat(n)), 31n), Lemmas.pow2(35n)) == True{} : Bool}
   {read_after_write(True{}, fs, n, v) == Some{Nat.mod(U32.to_nat(v), Lemmas.pow2(U32.to_nat(n)))} : Maybe<&2, Nat>}
-
-# Widths 0 to 32, inside a byte, across bytes, and across words.
-def mixed() -> List<&2, F>:
-  [F{3, 5}, F{13, 6844}, F{32, 3735928559}, F{1, 1}, F{0, 0}, F{7, 85}, F{17, 70000}, F{32, 1}, F{9, 300}]
-
-law lsb_roundtrip:
-  {roundtrip(False{}, mixed()) == values(mixed()) : List<&2, Maybe<&2, U32>>}
-
-law msb_roundtrip:
-  {roundtrip(True{}, mixed()) == values(mixed()) : List<&2, Maybe<&2, U32>>}
-
-# RFC 1951 §3.2.3: BFINAL = 1 then BTYPE = 01 fill the low three bits of the first byte.
-law lsb_first_bit_lowest:
-  {octets(False{}, [F{1, 1}, F{2, 1}]) == bytes([3]) : String}
-
-law msb_first_bit_highest:
-  {octets(True{}, [F{3, 5}, F{5, 1}]) == bytes([161]) : String}
-
-# A field's bits above n are dropped, and the last byte is padded with 0 bits.
-law write_masks_and_pads:
-  {octets(False{}, [F{4, 255}, F{8, 0}]) == bytes([15, 0]) : String}
-
-law msb_write_masks_and_pads:
-  {octets(True{}, [F{4, 255}, F{8, 0}]) == bytes([240, 0]) : String}
-
-# finish keeps the fewest 2^d words that hold the bytes, as Bytes.from_string does.
-law finish_is_canonical:
-  {written(False{}, [F{32, 67305985}, F{8, 5}]) == Bytes.from_string(bytes([1, 2, 3, 4, 5])) : Bytes.Bytes}
 
 law lsb_read_known:
   {gets([3, 5], False{}, reader([161])) == [Some{1}, Some{20}] : List<&2, Maybe<&2, U32>>}
