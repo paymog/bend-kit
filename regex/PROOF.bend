@@ -152,6 +152,7 @@ import ./byte-anchor-boundary-proof.bend as ByteAnchorBoundary
 import ./byte-literal-route-proof.bend as ByteLiteralRoute
 import ./byte-anchor-witness-proof.bend as ByteAnchorWitness
 import ./byte-anchor-retreat-proof.bend as ByteAnchorRetreat
+import ./capture-byte-witness-proof.bend as CaptureByteWitness
 import ./byte-reverse-frame-proof.bend as ByteReverseFrame
 import ./byte-required-find-proof.bend as ByteRequiredFind
 import ./byte-reverse-witness-proof.bend as ByteReverseWitness
