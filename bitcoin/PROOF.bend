@@ -7,6 +7,8 @@ import ./tx.bend as Btc
 import ./sighash.bend as Sig
 import ./psbt.bend as Psbt
 import ./address.bend as Addr
+import ./bip39.bend as Bip39
+import bend-mathlib@0.8.0.0/string.bend as MStr
 import bend-kit-bech32@0.1.0.1/bech32.bend as B32
 import bend-kit-bech32@0.1.0.1/LAWS.bend as B32L
 import bend-kit-bech32@0.1.0.1/PROOF.bend as B32P
@@ -2852,3 +2854,300 @@ def p2pkh.top(+n: Addr.Network, +n2: Addr.Network, +h: List<&2, Nat>, +c: List<&
 
 def Laws.p2pkh_roundtrip(n, n2, h, c, oh, oc, lh, lc):
   p2pkh.top(n, n2, h, c, oh, oc, lh, lc)
+
+
+def b39.idx.inc(+m: Maybe<&2, Nat>, +x: String, +t: List<&2, String>, +w: String, +i: Nat, +em: {Bip39.index(t, w) == m : Maybe<&2, Nat>},
+  +e: {Bip39.index.inc(m) == Some{i} : Maybe<&2, Nat>},
+  ih: @j:Nat -> {Bip39.index(t, w) == Some{j} : Maybe<&2, Nat>} -> {Bip39.word(t, j) == Some{w} : Maybe<&2, String>}) ->
+  {Bip39.word(Con{x, t}, i) == Some{w} : Maybe<&2, String>}:
+  match m:
+    case None{}:
+      Empty.absurd({Bip39.word(Con{x, t}, i) == Some{w} : Maybe<&2, String>}, none_some(Nat, i, e))
+    case Some{+j}:
+      +ei = some_inj(Nat, 0n, 1n+j, i, e)
+      %ei : {Bip39.word(Con{x, t}, _) == Some{w} : Maybe<&2, String>}
+      ih(j, em)
+
+def b39.idx.at(hit: Bool, +x: String, +t: List<&2, String>, +w: String, +i: Nat, +eh: {String.eq(x, w) == hit : Bool},
+  +e: {Bip39.index.at(hit, Bip39.index(t, w)) == Some{i} : Maybe<&2, Nat>},
+  ih: @j:Nat -> {Bip39.index(t, w) == Some{j} : Maybe<&2, Nat>} -> {Bip39.word(t, j) == Some{w} : Maybe<&2, String>}) ->
+  {Bip39.word(Con{x, t}, i) == Some{w} : Maybe<&2, String>}:
+  match hit:
+    case True{}:
+      +ei = some_inj(Nat, 0n, 0n, i, e)
+      %ei : {Bip39.word(Con{x, t}, _) == Some{w} : Maybe<&2, String>}
+      %MStr.eq_of_eq_true(x, w, eh) : {Some{x} == Some{_} : Maybe<&2, String>}
+      {==}
+    case False{}:
+      b39.idx.inc(Bip39.index(t, w), x, t, w, i, {==}, e, ih)
+
+def b39.idx(+wl: List<&2, String>, +w: String, +i: Nat, +e: {Bip39.index(wl, w) == Some{i} : Maybe<&2, Nat>}) -> {Bip39.word(wl, i) == Some{w} : Maybe<&2, String>}:
+  match wl:
+    case Nil{}:
+      Empty.absurd({Bip39.word(Nil{}, i) == Some{w} : Maybe<&2, String>}, none_some(Nat, i, e))
+    case Con{+x, +t}:
+      b39.idx.at(String.eq(x, w), x, t, w, i, {==}, e, +j => +ej => b39.idx(t, w, j, ej))
+
+def b39.ind.c(+m1: Maybe<&2, Nat>, +m2: Maybe<&2, List<&2, Nat>>, +wl: List<&2, String>, +w: String, +t: List<&2, String>, +ix: List<&2, Nat>,
+  +e1: {Bip39.index(wl, w) == m1 : Maybe<&2, Nat>}, +e2: {Bip39.indices(wl, t) == m2 : Maybe<&2, List<&2, Nat>>},
+  +e: {Bip39.indices.cons(m1, m2) == Some{ix} : Maybe<&2, List<&2, Nat>>},
+  ih: @r:List<&2, Nat> -> {Bip39.indices(wl, t) == Some{r} : Maybe<&2, List<&2, Nat>>} -> {Bip39.words(wl, r) == Some{t} : Maybe<&2, List<&2, String>>}) ->
+  {Bip39.words(wl, ix) == Some{Con{w, t}} : Maybe<&2, List<&2, String>>}:
+  match m1 m2:
+    case Some{+i} Some{+r}:
+      +ex = some_inj(List<&2, Nat>, Nil{}, Con{i, r}, ix, e)
+      %ex : {Bip39.words(wl, _) == Some{Con{w, t}} : Maybe<&2, List<&2, String>>}
+      %Equal.sym(Maybe<&2, String>, Bip39.word(wl, i), Some{w}, b39.idx(wl, w, i, e1)) : {Bip39.words.cons(_, Bip39.words(wl, r)) == Some{Con{w, t}} : Maybe<&2, List<&2, String>>}
+      %Equal.sym(Maybe<&2, List<&2, String>>, Bip39.words(wl, r), Some{t}, ih(r, e2)) : {Bip39.words.cons(Some{w}, _) == Some{Con{w, t}} : Maybe<&2, List<&2, String>>}
+      {==}
+    case Some{+i} None{}:
+      Empty.absurd({Bip39.words(wl, ix) == Some{Con{w, t}} : Maybe<&2, List<&2, String>>}, none_some(List<&2, Nat>, ix, e))
+    case None{} _:
+      Empty.absurd({Bip39.words(wl, ix) == Some{Con{w, t}} : Maybe<&2, List<&2, String>>}, none_some(List<&2, Nat>, ix, e))
+
+def b39.ind(+ws: List<&2, String>, +wl: List<&2, String>, +ix: List<&2, Nat>, +e: {Bip39.indices(wl, ws) == Some{ix} : Maybe<&2, List<&2, Nat>>}) -> {Bip39.words(wl, ix) == Some{ws} : Maybe<&2, List<&2, String>>}:
+  match ws:
+    case Nil{}:
+      +ex = some_inj(List<&2, Nat>, Nil{}, Nil{}, ix, e)
+      %ex : {Bip39.words(wl, _) == Some{Nil{}} : Maybe<&2, List<&2, String>>}
+      {==}
+    case Con{+w, +t}:
+      b39.ind.c(Bip39.index(wl, w), Bip39.indices(wl, t), wl, w, t, ix, {==}, {==}, e, +r => +er => b39.ind(t, wl, r, er))
+
+def Laws.index_roundtrip(wl, ws, ix, e):
+  b39.ind(ws, wl, ix, e)
+
+
+def b39.len_stream(+w: Nat, +xs: List<&2, Nat>) -> {Btc.len(Addr.stream(w, xs)) == Nat.mul(Btc.len(xs), w) : Nat}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+x, +t}:
+      %MList.length_append_sym(&2, Nat, Addr.bits(w, x), Addr.stream(w, t)) : {_ == Nat.mul(1n+Btc.len(t), w) : Nat}
+      %Equal.sym(Nat, Btc.len(Addr.bits(w, x)), w, bits_len(w, x)) : {Nat.add(_, Btc.len(Addr.stream(w, t))) == Nat.mul(1n+Btc.len(t), w) : Nat}
+      %Equal.sym(Nat, Btc.len(Addr.stream(w, t)), Nat.mul(Btc.len(t), w), b39.len_stream(w, t)) : {Nat.add(w, _) == Nat.mul(1n+Btc.len(t), w) : Nat}
+      {==}
+
+def b39.len_conc(+n: Nat, +gs: List<&2, List<&2, Nat>>, +al: AllLen(n, gs)) -> {Btc.len(conc(gs)) == Nat.mul(List.length(&2, List<&2, Nat>, gs), n) : Nat}:
+  match gs:
+    case Nil{}:
+      {==}
+    case Con{+g, +t}:
+      (+el, +alt) = al
+      %MList.length_append_sym(&2, Nat, g, conc(t)) : {_ == Nat.mul(1n+List.length(&2, List<&2, Nat>, t), n) : Nat}
+      %Equal.sym(Nat, Btc.len(g), n, el) : {Nat.add(_, Btc.len(conc(t))) == Nat.mul(1n+List.length(&2, List<&2, Nat>, t), n) : Nat}
+      %Equal.sym(Nat, Btc.len(conc(t)), Nat.mul(List.length(&2, List<&2, Nat>, t), n), b39.len_conc(n, t, alt)) : {Nat.add(n, _) == Nat.mul(1n+List.length(&2, List<&2, Nat>, t), n) : Nat}
+      {==}
+
+def b39.len_values(+gs: List<&2, List<&2, Nat>>) -> {Btc.len(Addr.values(gs)) == List.length(&2, List<&2, Nat>, gs) : Nat}:
+  match gs:
+    case Nil{}:
+      {==}
+    case Con{+g, +t}:
+      %Equal.sym(Nat, Btc.len(Addr.values(t)), List.length(&2, List<&2, Nat>, t), b39.len_values(t)) : {1n+_ == 1n+List.length(&2, List<&2, Nat>, t) : Nat}
+      {==}
+
+def b39.len_nil(+xs: List<&2, Nat>, +h: {Btc.len(xs) == 0n : Nat}) -> {xs == Nil{} : List<&2, Nat>}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+x, +t}:
+      Empty.absurd({Con{x, t} == Nil{} : List<&2, Nat>}, MNat.succ_ne_zero(Btc.len(t))(h))
+
+def b39.below2(+bs: List<&2, Nat>, +h: Below(2n, bs)) -> Bits(bs):
+  match bs:
+    case Nil{}:
+      Unit{}
+    case Con{+b, +t}:
+      (+h0, +ht) = h
+      (h0, b39.below2(t, ht))
+
+def b39.below_vals(+w: Nat, +gs: List<&2, List<&2, Nat>>, +al: AllLen(w, gs), +ab: AllBits(gs)) -> {Addr.below(Addr.pow2(w), Addr.values(gs)) == True{} : Bool}:
+  match gs:
+    case Nil{}:
+      {==}
+    case Con{+g, +t}:
+      (+el, +alt) = al
+      (+bg, +abt) = ab
+      +hv = lt_rw_r(Addr.value(g), Addr.pow2(Btc.len(g)), Addr.pow2(w), Equal.cong(Nat, Nat, z => Addr.pow2(z), Btc.len(g), w, el), val_lt(g, bg))
+      %Equal.sym(Bool, Nat.is_lt(Addr.value(g), Addr.pow2(w)), True{}, hv) : {Bool.and(_, Addr.below(Addr.pow2(w), Addr.values(t))) == True{} : Bool}
+      b39.below_vals(w, t, alt, abt)
+
+def b39.groups_exact(+n: Nat, +ds: List<&2, Nat>, +rest: List<&2, Nat>) ->
+  {Addr.groups(n, Btc.len(ds), Btc.cat(Addr.stream(n, ds), rest)) == Btc.Got{bmap(n, ds), rest} : Btc.Got<List<&2, List<&2, Nat>>>}:
+  match ds:
+    case Nil{}:
+      {==}
+    case Con{+d, +t}:
+      +B = Addr.bits(n, d)
+      +R = Btc.cat(Addr.stream(n, t), rest)
+      %ssoc(B, Addr.stream(n, t), rest) :
+        {Addr.groups(n, 1n+Btc.len(t), _) == Btc.Got{Con{B, bmap(n, t)}, rest} : Btc.Got<List<&2, List<&2, Nat>>>}
+      %bits_len(n, d) : {Addr.group.of(Btc.rbytes(_, Btc.cat(B, R)), Btc.cat(B, R), +r => Addr.groups(n, Btc.len(t), r)) == Btc.Got{Con{B, bmap(n, t)}, rest} : Btc.Got<List<&2, List<&2, Nat>>>}
+      %Equal.sym(Maybe<&2, Btc.Got<List<&2, Nat>>>, Btc.rbytes(Btc.len(B), Btc.cat(B, R)), G(List<&2, Nat>, B, R), rt_bytes(B, R)) :
+        {Addr.group.of(_, Btc.cat(B, R), +r => Addr.groups(n, Btc.len(t), r)) == Btc.Got{Con{B, bmap(n, t)}, rest} : Btc.Got<List<&2, List<&2, Nat>>>}
+      %Equal.sym(Btc.Got<List<&2, List<&2, Nat>>>, Addr.groups(n, Btc.len(t), R), Btc.Got{bmap(n, t), rest}, b39.groups_exact(n, t, rest)) :
+        {Addr.group.cons(B, _) == Btc.Got{Con{B, bmap(n, t)}, rest} : Btc.Got<List<&2, List<&2, Nat>>>}
+      {==}
+
+def GCat(+n: Nat, +bs: List<&2, Nat>, g: Btc.Got<List<&2, List<&2, Nat>>>) -> Data:
+  match g:
+    case Btc.Got{+gs, +r}:
+      Laws.Both({Btc.cat(conc(gs), r) == bs : List<&2, Nat>}, AllLen(n, gs))
+
+def gc.cons(+m: Nat, +x: List<&2, Nat>, +r: List<&2, Nat>, +bs: List<&2, Nat>, +gr: Btc.Got<List<&2, List<&2, Nat>>>, +ih: GCat(1n+m, r, gr),
+  +sp: Laws.Both({bs == Btc.cat(x, r) : List<&2, Nat>}, {Btc.len(x) == 1n+m : Nat})) -> GCat(1n+m, bs, Addr.group.cons(x, gr)):
+  match gr:
+    case Btc.Got{+gs, +rr}:
+      (+ec, +al) = ih
+      (+eb, +el) = sp
+      +e1 = Equal.trans(List<&2, Nat>, Btc.cat(Btc.cat(x, conc(gs)), rr), Btc.cat(x, Btc.cat(conc(gs), rr)), bs,
+        Equal.sym(List<&2, Nat>, Btc.cat(x, Btc.cat(conc(gs), rr)), Btc.cat(Btc.cat(x, conc(gs)), rr), ssoc(x, conc(gs), rr)),
+        Equal.trans(List<&2, Nat>, Btc.cat(x, Btc.cat(conc(gs), rr)), Btc.cat(x, r), bs,
+          Equal.cong(List<&2, Nat>, List<&2, Nat>, z => Btc.cat(x, z), Btc.cat(conc(gs), rr), r, ec), Equal.sym(List<&2, Nat>, bs, Btc.cat(x, r), eb)))
+      (e1, (el, al))
+
+def gc.of(+m: Nat, +g: Nat, +mm: Maybe<&2, Btc.Got<List<&2, Nat>>>, +bs: List<&2, Nat>, +em: {Btc.rbytes(1n+m, bs) == mm : Maybe<&2, Btc.Got<List<&2, Nat>>>},
+  ih: @r:List<&2, Nat> -> GCat(1n+m, r, Addr.groups(1n+m, g, r))) -> GCat(1n+m, bs, Addr.group.of(mm, bs, +r => Addr.groups(1n+m, g, r))):
+  match mm:
+    case None{}:
+      ({==}, Unit{})
+    case Some{Btc.Got{+x, +r}}:
+      gc.cons(m, x, r, bs, Addr.groups(1n+m, g, r), ih(r), rb_split(1n+m, bs, x, r, em))
+
+def b39.groups_cat(+m: Nat, +f: Nat, +bs: List<&2, Nat>) -> GCat(1n+m, bs, Addr.groups(1n+m, f, bs)):
+  match f:
+    case 0n:
+      ({==}, Unit{})
+    case 1n+g:
+      gc.of(m, g, Btc.rbytes(1n+m, bs), bs, {==}, +r => b39.groups_cat(m, g, r))
+
+
+def mr.g(+gr: Btc.Got<List<&2, List<&2, Nat>>>, +ent: List<&2, Nat>, +cs: List<&2, Nat>, +L: Nat, +g: Nat, +N: Nat, +eLen: {Btc.len(Btc.cat(Addr.stream(8n, ent), cs)) == N : Nat}, +eL: {Btc.len(ent) == L : Nat},
+  +oe: Laws.Octets(ent), +bcs: Bits(cs), +eM: {Nat.mod(N, 11n) == 0n : Nat}, +eG: {Nat.div(N, 11n) == g : Nat},
+  +eok: {Bip39.count.ok(g) == True{} : Bool}, +ef: {Nat.mul(Nat.div(g, 3n), 4n) == L : Nat}, +sp: GSpec(11n, Btc.cat(Addr.stream(8n, ent), cs), gr)) ->
+  {Bip39.from_indices(Addr.values(Addr.got.val(gr))) == Some{Bip39.Split{ent, cs}} : Maybe<&2, Bip39.Split>}:
+  match gr:
+    case Btc.Got{+gs, +r}:
+      (+eG0, +rest) = sp
+      (+al, +lr) = rest
+      +S = Btc.cat(Addr.stream(8n, ent), cs)
+      +c = List.length(&2, List<&2, Nat>, gs)
+      +lrn = Btc.len(r)
+      +cn = Nat.mul(c, 11n)
+      +eA = Equal.trans(Nat, Nat.add(cn, lrn), Btc.len(Btc.cat(conc(gs), r)), N,
+        Equal.trans(Nat, Nat.add(cn, lrn), Nat.add(Btc.len(conc(gs)), lrn), Btc.len(Btc.cat(conc(gs), r)),
+          Equal.cong(Nat, Nat, z => Nat.add(z, lrn), cn, Btc.len(conc(gs)), Equal.sym(Nat, Btc.len(conc(gs)), cn, b39.len_conc(11n, gs, al))),
+          MList.length_append_sym(&2, Nat, conc(gs), r)),
+        Equal.trans(Nat, Btc.len(Btc.cat(conc(gs), r)), Btc.len(S), N, Equal.cong(List<&2, Nat>, Nat, z => Btc.len(z), Btc.cat(conc(gs), r), S, eG0), eLen))
+      +eR0 = Equal.trans(Nat, lrn, Nat.mod(lrn, 11n), 0n, Equal.sym(Nat, Nat.mod(lrn, 11n), lrn, MNat.mod_eq_of_lt(lrn, 11n, lr)),
+        Equal.trans(Nat, Nat.mod(lrn, 11n), Nat.mod(Nat.add(lrn, cn), 11n), 0n, MNat.add_mul_mod_self_right_sym(lrn, 11n, c),
+          Equal.trans(Nat, Nat.mod(Nat.add(lrn, cn), 11n), Nat.mod(N, 11n), 0n,
+            Equal.cong(Nat, Nat, z => Nat.mod(z, 11n), Nat.add(lrn, cn), N, Equal.trans(Nat, Nat.add(lrn, cn), Nat.add(cn, lrn), N, MNat.add_comm(lrn, cn), eA)),
+            eM)))
+      +eRn = b39.len_nil(r, eR0)
+      +eCS = Equal.trans(List<&2, Nat>, conc(gs), Btc.cat(conc(gs), Nil{}), S, MList.append_nil_sym(&2, Nat, conc(gs)),
+        Equal.trans(List<&2, Nat>, Btc.cat(conc(gs), Nil{}), Btc.cat(conc(gs), r), S, Equal.cong(List<&2, Nat>, List<&2, Nat>, z => Btc.cat(conc(gs), z), Nil{}, r, Equal.sym(List<&2, Nat>, r, Nil{}, eRn)), eG0))
+      +eNc = Equal.trans(Nat, cn, Nat.add(cn, 0n), N, MNat.add_zero_sym(cn),
+        Equal.trans(Nat, Nat.add(cn, 0n), Nat.add(cn, lrn), N, Equal.cong(Nat, Nat, z => Nat.add(cn, z), 0n, lrn, Equal.sym(Nat, lrn, 0n, eR0)), eA))
+      +eC = Equal.trans(Nat, c, Nat.div(cn, 11n), g, MNat.mul_div_cancel_sym(c, 10n),
+        Equal.trans(Nat, Nat.div(cn, 11n), Nat.div(N, 11n), g, Equal.cong(Nat, Nat, z => Nat.div(z, 11n), cn, N, eNc), eG))
+      +eLV = Equal.trans(Nat, Btc.len(Addr.values(gs)), c, g, b39.len_values(gs), eC)
+      +bS = bits_cat(Addr.stream(8n, ent), cs, bits_stream(8n, ent, octets_below(ent, oe)), bcs)
+      +ab = bits_conc(gs, bits_app_l(conc(gs), r, bits_rw(Btc.cat(conc(gs), r), S, eG0, bS)))
+      +vs = values_stream(11n, gs, al, ab)
+      +bV = b39.below_vals(11n, gs, al, ab)
+      %Equal.sym(Bool, Addr.below(2048n, Addr.values(gs)), True{}, bV) : {Bip39.from_indices.ok(Bool.and(_, Bip39.count.ok(Btc.len(Addr.values(gs)))), Addr.values(gs)) == Some{Bip39.Split{ent, cs}} : Maybe<&2, Bip39.Split>}
+      %Equal.sym(Nat, Btc.len(Addr.values(gs)), g, eLV) : {Bip39.from_indices.ok(Bool.and(True{}, Bip39.count.ok(_)), Addr.values(gs)) == Some{Bip39.Split{ent, cs}} : Maybe<&2, Bip39.Split>}
+      %Equal.sym(Bool, Bip39.count.ok(g), True{}, eok) : {Bip39.from_indices.ok(Bool.and(True{}, _), Addr.values(gs)) == Some{Bip39.Split{ent, cs}} : Maybe<&2, Bip39.Split>}
+      %Equal.sym(Nat, Btc.len(Addr.values(gs)), g, eLV) : {Some{Bip39.split.of(Addr.groups(8n, Nat.mul(Nat.div(_, 3n), 4n), Addr.stream(11n, Addr.values(gs))))} == Some{Bip39.Split{ent, cs}} : Maybe<&2, Bip39.Split>}
+      %Equal.sym(Nat, Nat.mul(Nat.div(g, 3n), 4n), L, ef) : {Some{Bip39.split.of(Addr.groups(8n, _, Addr.stream(11n, Addr.values(gs))))} == Some{Bip39.Split{ent, cs}} : Maybe<&2, Bip39.Split>}
+      %eL : {Some{Bip39.split.of(Addr.groups(8n, _, Addr.stream(11n, Addr.values(gs))))} == Some{Bip39.Split{ent, cs}} : Maybe<&2, Bip39.Split>}
+      %Equal.sym(List<&2, Nat>, Addr.stream(11n, Addr.values(gs)), conc(gs), vs) : {Some{Bip39.split.of(Addr.groups(8n, Btc.len(ent), _))} == Some{Bip39.Split{ent, cs}} : Maybe<&2, Bip39.Split>}
+      %Equal.sym(List<&2, Nat>, conc(gs), S, eCS) : {Some{Bip39.split.of(Addr.groups(8n, Btc.len(ent), _))} == Some{Bip39.Split{ent, cs}} : Maybe<&2, Bip39.Split>}
+      %Equal.sym(Btc.Got<List<&2, List<&2, Nat>>>, Addr.groups(8n, Btc.len(ent), S), Btc.Got{bmap(8n, ent), cs}, b39.groups_exact(8n, ent, cs)) : {Some{Bip39.split.of(_)} == Some{Bip39.Split{ent, cs}} : Maybe<&2, Bip39.Split>}
+      %Equal.sym(List<&2, Nat>, Addr.values(bmap(8n, ent)), ent, values_bits(8n, ent, octets_below(ent, oe))) : {Some{Bip39.Split{_, cs}} == Some{Bip39.Split{ent, cs}} : Maybe<&2, Bip39.Split>}
+      {==}
+
+def mr.k(+ent: List<&2, Nat>, +cs: List<&2, Nat>, +L: Nat, +k: Nat, +N: Nat, +g: Nat, +eL: {Btc.len(ent) == L : Nat}, +ek: {Btc.len(cs) == k : Nat},
+  +oe: Laws.Octets(ent), +bc: {Addr.below(2n, cs) == True{} : Bool}, +eN: {Nat.add(Nat.mul(L, 8n), k) == N : Nat}, +eM: {Nat.mod(N, 11n) == 0n : Nat},
+  +eG: {Nat.div(N, 11n) == g : Nat}, +eok: {Bip39.count.ok(g) == True{} : Bool}, +ef: {Nat.mul(Nat.div(g, 3n), 4n) == L : Nat}) ->
+  {Bip39.from_indices(Bip39.to_indices(ent, cs)) == Some{Bip39.Split{ent, cs}} : Maybe<&2, Bip39.Split>}:
+  +S = Btc.cat(Addr.stream(8n, ent), cs)
+  +ls = Btc.len(Addr.stream(8n, ent))
+  +eLen = Equal.trans(Nat, Btc.len(S), Nat.add(ls, Btc.len(cs)), N, MList.length_append(&2, Nat, Addr.stream(8n, ent), cs),
+    Equal.trans(Nat, Nat.add(ls, Btc.len(cs)), Nat.add(Nat.mul(Btc.len(ent), 8n), Btc.len(cs)), N,
+      Equal.cong(Nat, Nat, z => Nat.add(z, Btc.len(cs)), ls, Nat.mul(Btc.len(ent), 8n), b39.len_stream(8n, ent)),
+      Equal.trans(Nat, Nat.add(Nat.mul(Btc.len(ent), 8n), Btc.len(cs)), Nat.add(Nat.mul(L, 8n), Btc.len(cs)), N,
+        Equal.cong(Nat, Nat, z => Nat.add(Nat.mul(z, 8n), Btc.len(cs)), Btc.len(ent), L, eL),
+        Equal.trans(Nat, Nat.add(Nat.mul(L, 8n), Btc.len(cs)), Nat.add(Nat.mul(L, 8n), k), N,
+          Equal.cong(Nat, Nat, z => Nat.add(Nat.mul(L, 8n), z), Btc.len(cs), k, ek), eN))))
+  mr.g(Addr.groups(11n, Btc.len(S), S), ent, cs, L, g, N, eLen, eL, oe, b39.below2(cs, below_true(2n, cs, bc)), eM, eG, eok, ef,
+    groups_spec(10n, Btc.len(S), S, MNat.le_refl(Btc.len(S))))
+
+def mr.s(+s: Bip39.Strength, +ent: List<&2, Nat>, +cs: List<&2, Nat>, +oe: Laws.Octets(ent), +bc: {Addr.below(2n, cs) == True{} : Bool},
+  +le: {Btc.len(ent) == Bip39.octets(s) : Nat}, +lc: {Btc.len(cs) == Nat.div(Bip39.octets(s), 4n) : Nat}) ->
+  {Bip39.from_indices(Bip39.to_indices(ent, cs)) == Some{Bip39.Split{ent, cs}} : Maybe<&2, Bip39.Split>}:
+  match s:
+    case Bip39.S128{}:
+      mr.k(ent, cs, 16n, 4n, 132n, 12n, le, lc, oe, bc, {==}, {==}, {==}, {==}, {==})
+    case Bip39.S160{}:
+      mr.k(ent, cs, 20n, 5n, 165n, 15n, le, lc, oe, bc, {==}, {==}, {==}, {==}, {==})
+    case Bip39.S192{}:
+      mr.k(ent, cs, 24n, 6n, 198n, 18n, le, lc, oe, bc, {==}, {==}, {==}, {==}, {==})
+    case Bip39.S224{}:
+      mr.k(ent, cs, 28n, 7n, 231n, 21n, le, lc, oe, bc, {==}, {==}, {==}, {==}, {==})
+    case Bip39.S256{}:
+      mr.k(ent, cs, 32n, 8n, 264n, 24n, le, lc, oe, bc, {==}, {==}, {==}, {==}, {==})
+
+def Laws.mnemonic_roundtrip(s, ent, cs, oe, bc, le, lc):
+  mr.s(s, ent, cs, oe, bc, le, lc)
+
+def b39.sp.e(s: Bip39.Split) -> List<&2, Nat>:
+  match s:
+    case Bip39.Split{+e, +c}:
+      e
+
+def b39.sp.c(s: Bip39.Split) -> List<&2, Nat>:
+  match s:
+    case Bip39.Split{+e, +c}:
+      c
+
+def mc.g(+gr: Btc.Got<List<&2, List<&2, Nat>>>, +ix: List<&2, Nat>, +ent: List<&2, Nat>, +cs: List<&2, Nat>, +bl: Below(2048n, ix), +sp: GCat(8n, Addr.stream(11n, ix), gr),
+  +h: {Some{Bip39.split.of(gr)} == Some{Bip39.Split{ent, cs}} : Maybe<&2, Bip39.Split>}) -> {Bip39.to_indices(ent, cs) == ix : List<&2, Nat>}:
+  match gr:
+    case Btc.Got{+gs, +r}:
+      (+eT, +al) = sp
+      +es = some_inj(Bip39.Split, Bip39.Split{Nil{}, Nil{}}, Bip39.Split{Addr.values(gs), r}, Bip39.Split{ent, cs}, h)
+      +ee = Equal.cong(Bip39.Split, List<&2, Nat>, z => b39.sp.e(z), Bip39.Split{Addr.values(gs), r}, Bip39.Split{ent, cs}, es)
+      +ec = Equal.cong(Bip39.Split, List<&2, Nat>, z => b39.sp.c(z), Bip39.Split{Addr.values(gs), r}, Bip39.Split{ent, cs}, es)
+      +T = Addr.stream(11n, ix)
+      +T2 = Btc.cat(T, Nil{})
+      +ab = bits_conc(gs, bits_app_l(conc(gs), r, bits_rw(Btc.cat(conc(gs), r), T, eT, bits_stream(11n, ix, bl))))
+      +vs = values_stream(8n, gs, al, ab)
+      +S2 = Btc.cat(Addr.stream(8n, Addr.values(gs)), r)
+      +eS = Equal.trans(List<&2, Nat>, S2, Btc.cat(conc(gs), r), T2, Equal.cong(List<&2, Nat>, List<&2, Nat>, z => Btc.cat(z, r), Addr.stream(8n, Addr.values(gs)), conc(gs), vs),
+        Equal.trans(List<&2, Nat>, Btc.cat(conc(gs), r), T, T2, eT, MList.append_nil_sym(&2, Nat, T)))
+      +e1 = Equal.cong(List<&2, Nat>, List<&2, Nat>, z => Addr.values(Addr.got.val(Addr.groups(11n, Btc.len(z), z))), S2, T2, eS)
+      +hf = MNat.le_trans(Btc.len(ix), Btc.len(T), Btc.len(T2), len_stream_ge(10n, ix), len_app_l(T, Nil{}))
+      +e2 = Equal.cong(Btc.Got<List<&2, List<&2, Nat>>>, List<&2, Nat>, z => Addr.values(Addr.got.val(z)), Addr.groups(11n, Btc.len(T2), T2), Btc.Got{bmap(11n, ix), Nil{}},
+        groups_stream(11n, ix, Nil{}, Btc.len(T2), {==}, hf))
+      %ee : {Bip39.to_indices(_, cs) == ix : List<&2, Nat>}
+      %ec : {Bip39.to_indices(Addr.values(gs), _) == ix : List<&2, Nat>}
+      Equal.trans(List<&2, Nat>, Addr.values(Addr.got.val(Addr.groups(11n, Btc.len(S2), S2))), Addr.values(Addr.got.val(Addr.groups(11n, Btc.len(T2), T2))), ix, e1,
+        Equal.trans(List<&2, Nat>, Addr.values(Addr.got.val(Addr.groups(11n, Btc.len(T2), T2))), Addr.values(bmap(11n, ix)), ix, e2, values_bits(11n, ix, bl)))
+
+def mc.c(c: Bool, +ix: List<&2, Nat>, +ent: List<&2, Nat>, +cs: List<&2, Nat>, +ec: {Bool.and(Addr.below(2048n, ix), Bip39.count.ok(Btc.len(ix))) == c : Bool},
+  +h: {Bip39.from_indices.ok(c, ix) == Some{Bip39.Split{ent, cs}} : Maybe<&2, Bip39.Split>}) -> {Bip39.to_indices(ent, cs) == ix : List<&2, Nat>}:
+  match c:
+    case False{}:
+      Empty.absurd({Bip39.to_indices(ent, cs) == ix : List<&2, Nat>}, none_some(Bip39.Split, Bip39.Split{ent, cs}, h))
+    case True{}:
+      +a = and_true(Addr.below(2048n, ix), Bip39.count.ok(Btc.len(ix)), ec)
+      +bl = below_true(2048n, ix, both_l({Addr.below(2048n, ix) == True{} : Bool}, {Bip39.count.ok(Btc.len(ix)) == True{} : Bool}, a))
+      +T = Addr.stream(11n, ix)
+      +F = Nat.mul(Nat.div(Btc.len(ix), 3n), 4n)
+      mc.g(Addr.groups(8n, F, T), ix, ent, cs, bl, b39.groups_cat(7n, F, T), h)
+
+def Laws.mnemonic_canonical(ix, ent, cs, e):
+  mc.c(Bool.and(Addr.below(2048n, ix), Bip39.count.ok(Btc.len(ix))), ix, ent, cs, {==}, e)

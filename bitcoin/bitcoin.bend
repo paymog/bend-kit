@@ -1,4 +1,4 @@
-# Bitcoin transactions: legacy and SegWit (BIP144) serialization with proven round trip and canonical parse, txid, wtxid, BIP143/BIP341 sighashes, PSBT, and addresses. Source: https://github.com/paymog/bend-kit/tree/main/bitcoin
+# Bitcoin transactions: legacy and SegWit (BIP144) serialization with proven round trip and canonical parse, txid, wtxid, BIP143/BIP341 sighashes, PSBT, addresses, and BIP39 mnemonics. Source: https://github.com/paymog/bend-kit/tree/main/bitcoin
 import Base
 import bend-kit-bytes@0.3.3.5/bytes.bend as Bytes
 import bend-kit-crypto@0.2.2.2/crypto.bend as Crypto
@@ -6,6 +6,8 @@ import ./tx.bend as Tx
 import ./sighash.bend as Sig
 import ./psbt.bend as Psbt
 import ./address.bend as Addr
+import ./bip39.bend as Bip39
+import ./english.bend as English
 
 def hash.of(r: Result<&1, &1, U32 & String, U32 & Array<U32>>) -> IO(Result<&1, &1, U32 & String, U32 & Array<U32>>):
   match r:
@@ -236,3 +238,114 @@ def wif.decode(+n: Addr.Network, +s: String) -> IO(Maybe<&2, List<&2, Nat>>):
   do IO<Maybe<&2, List<&2, Nat>>>:
     m : Maybe<&2, List<&2, Nat>> <- base58check.decode(s)
     return wif.of(n, m)
+
+def digest.octets(r: Result<&1, &1, U32 & String, U32 & Array<U32>>) -> Result<&1, &1, U32 & String, List<&2, Nat>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{(+n, a)}:
+      Done{Tx.of_bytes(Bytes.Bytes{n, a})}
+
+def mnemonic.words(m: Maybe<&2, List<&2, String>>) -> Result<&1, &1, U32 & String, String>:
+  match m:
+    case None{}:
+      Fail{(22, "bip39: word index out of range")}
+    case Some{+ws}:
+      Done{Bip39.phrase(ws)}
+
+def mnemonic.text(+ent: List<&2, Nat>, r: Result<&1, &1, U32 & String, List<&2, Nat>>) -> Result<&1, &1, U32 & String, String>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+d}:
+      mnemonic.words(Bip39.words(English.english(), Bip39.to_indices(ent, Bip39.checksum(Tx.len(ent), d))))
+
+def mnemonic.go(m: Maybe<&2, Bip39.Strength>, +ent: List<&2, Nat>) -> IO(Result<&1, &1, U32 & String, String>):
+  match m:
+    case None{}:
+      do IO<Result<&1, &1, U32 & String, String>>:
+        return Fail{(22, "bip39: entropy must be 16, 20, 24, 28, or 32 octets")}
+    case Some{+s}:
+      do IO<Result<&1, &1, U32 & String, String>>:
+        r : Result<&1, &1, U32 & String, U32 & Array<U32>> <- sha256(Tx.to_bytes(ent))
+        return mnemonic.text(ent, digest.octets(r))
+
+# The BIP39 English mnemonic of 16, 20, 24, 28, or 32 octets of entropy.
+def mnemonic(+ent: List<&2, Nat>) -> IO(Result<&1, &1, U32 & String, String>):
+  mnemonic.go(Bip39.strength(Tx.len(ent)), ent)
+
+def mnemonic.match(+ent: List<&2, Nat>, +cs: List<&2, Nat>, r: Result<&1, &1, U32 & String, List<&2, Nat>>) -> Maybe<&2, List<&2, Nat>>:
+  match r:
+    case Fail{e}:
+      None{}
+    case Done{+d}:
+      Bool.pick(Maybe<&2, List<&2, Nat>>, Addr.same(Bip39.checksum(Tx.len(ent), d), cs), Some{ent}, None{})
+
+def mnemonic.verify(m: Maybe<&2, Bip39.Split>) -> IO(Maybe<&2, List<&2, Nat>>):
+  match m:
+    case None{}:
+      do IO<Maybe<&2, List<&2, Nat>>>:
+        return None{}
+    case Some{Bip39.Split{+ent, +cs}}:
+      do IO<Maybe<&2, List<&2, Nat>>>:
+        r : Result<&1, &1, U32 & String, U32 & Array<U32>> <- sha256(Tx.to_bytes(ent))
+        return mnemonic.match(ent, cs, digest.octets(r))
+
+def mnemonic.split(m: Maybe<&2, List<&2, Nat>>) -> Maybe<&2, Bip39.Split>:
+  match m:
+    case None{}:
+      None{}
+    case Some{+ix}:
+      Bip39.from_indices(ix)
+
+def mnemonic.words.ok(ok: Bool, +ws: List<&2, String>) -> Maybe<&2, List<&2, Nat>>:
+  match ok:
+    case True{}:
+      Bip39.indices(English.english(), ws)
+    case False{}:
+      None{}
+
+# The entropy of a mnemonic, or None unless its words are English BIP39 words split by single spaces and its checksum matches.
+def mnemonic.check(+s: String) -> IO(Maybe<&2, List<&2, Nat>>):
+  +ws = Bip39.split(s)
+  mnemonic.verify(mnemonic.split(mnemonic.words.ok(String.eq(Bip39.phrase(ws), s), ws)))
+
+def ascii.cons(ok: Bool, +x: Nat, m: Maybe<&2, List<&2, Nat>>) -> Maybe<&2, List<&2, Nat>>:
+  match ok m:
+    case True{} Some{+xs}:
+      Some{Con{x, xs}}
+    case _ _:
+      None{}
+
+def ascii(s: String) -> Maybe<&2, List<&2, Nat>>:
+  match s:
+    case SNil{}:
+      Some{Nil{}}
+    case SCon{Chr{+c}, t}:
+      ascii.cons(U32.is_lt(c, 128), U32.to_nat(c), ascii(t))
+
+def seed.of(r: Result<&1, &1, U32 & String, U32 & Array<U32>>) -> Result<&1, &1, U32 & String, Bytes.Bytes>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{(+n, a)}:
+      Done{Bytes.Bytes{n, a}}
+
+def seed.run(p: Bytes.Bytes, s: Bytes.Bytes) -> IO(Result<&1, &1, U32 & String, Bytes.Bytes>):
+  Bytes.Bytes{+pn, pa} = p
+  Bytes.Bytes{+sn, sa} = s
+  do IO<Result<&1, &1, U32 & String, Bytes.Bytes>>:
+    r : Result<&1, &1, U32 & String, U32 & Array<U32>> <- Crypto.pbkdf2.words("SHA512", pn, pa, sn, sa, 2048, 64)
+    return seed.of(r)
+
+def seed.go(mp: Maybe<&2, List<&2, Nat>>, ms: Maybe<&2, List<&2, Nat>>) -> IO(Result<&1, &1, U32 & String, Bytes.Bytes>):
+  match mp ms:
+    case Some{+p} Some{+salt}:
+      seed.run(Tx.to_bytes(p), Tx.to_bytes(salt))
+    case _ _:
+      do IO<Result<&1, &1, U32 & String, Bytes.Bytes>>:
+        return Fail{(22, "bip39: mnemonic and passphrase must be ASCII")}
+
+# The 64-octet BIP39 seed: PBKDF2-HMAC-SHA512 of the mnemonic, salt "mnemonic" ++ passphrase, 2048 rounds. Non-ASCII text fails, because NFKD is not done.
+def mnemonic.seed(+s: String, +pass: String) -> IO(Result<&1, &1, U32 & String, Bytes.Bytes>):
+  seed.go(ascii(s), ascii("mnemonic" ++ pass))
