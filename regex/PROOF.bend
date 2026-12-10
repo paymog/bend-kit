@@ -107,6 +107,7 @@ import ./capture-loop-state-proof.bend as CaptureLoopState
 import ./capture-loop-terminal-proof.bend as CaptureLoopTerminal
 import ./capture-loop-induct-proof.bend as CaptureLoopInduct
 import ./capture-loop-dispatch-proof.bend as CaptureLoopDispatch
+import ./capture-loop-resume-proof.bend as CaptureLoopResume
 import ./capture-seed-cover-proof.bend as CaptureSeedCover
 import ./bit-round-proof.bend as BitRound
 import ./scan-member-proof.bend as ScanMember
