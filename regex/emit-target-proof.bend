@@ -3,6 +3,7 @@ import ./regex.bend as R
 import ./dfa-plain-trace-proof.bend as Plain
 import ./trie-from-proof.bend as Trie
 import ./emit-width-proof.bend as W
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 # Each instruction either stops or points to another instruction in the program.
@@ -38,21 +39,22 @@ def below(+i: U32, +p: Nat, +limit: Nat, exact: {U32.to_nat(i) == p : Nat}, live
 def left.live(+a: Nat, +b: Nat, +limit: Nat, live: N.lt(Nat.add(a, b), limit)) -> N.lt(a, limit):
   N.lt_of_le_of_lt(a, Nat.add(a, b), limit, N.le_add_right(a, b), live)
 
-def le32(+p: Nat, +limit: Nat, live: N.lt(p, limit), cap: N.le(limit, 32n)) -> N.le(p, 32n):
-  N.le_trans(p, limit, 32n, N.le_of_lt(p, limit, live), cap)
-
-def add.exact(+a: U32, +p: Nat, +node: R.Node, +limit: Nat, exact: {U32.to_nat(a) == p : Nat},
-    live: N.lt(Nat.add(p, W.width(node)), limit), cap: N.le(limit, 32n)) ->
+def add.bounded(+a: U32, +p: Nat, +node: R.Node, +limit: Nat, exact: {U32.to_nat(a) == p : Nat},
+    live: N.lt(Nat.add(p, W.width(node)), limit), +cap: N.lt(limit, L.pow2(32n))) ->
     {U32.to_nat((a + R.size(node) : U32)) == Nat.add(p, W.width(node)) : Nat}:
   +w = W.width(node)
-  +fit = le32(Nat.add(p, w), limit, live, cap)
-  W.sum(a, R.size(node), p, w, 32n, {==}, exact, W.size(node, 32n, {==}, W.right.fit(p, w, 32n, fit)), fit)
+  +fit = N.le_of_lt(Nat.add(p, w), limit, live)
+  W.sum(a, R.size(node), p, w, limit, cap, exact, W.size(node, limit, cap, W.right.fit(p, w, limit, fit)), fit)
+
+def inc.bounded(+pc: U32, +pos: Nat, +limit: Nat, exact: {U32.to_nat(pc) == pos : Nat},
+    live: N.lt(1n+pos, limit), cap: N.lt(limit, L.pow2(32n))) -> {U32.to_nat((pc + 1 : U32)) == 1n+pos : Nat}:
+  +w = W.add.one(pos)
+  Equal.trans(Nat, U32.to_nat((pc + 1 : U32)), Nat.add(pos, 1n), 1n+pos,
+    W.sum(pc, 1, pos, 1n, limit, cap, exact, {==}, W.relax(Nat.add(pos, 1n), 1n+pos, limit, w, N.le_of_lt(1n+pos, limit, live))), w)
 
 def inc.exact(+pc: U32, +pos: Nat, +limit: Nat, exact: {U32.to_nat(pc) == pos : Nat},
     live: N.lt(1n+pos, limit), cap: N.le(limit, 32n)) -> {U32.to_nat((pc + 1 : U32)) == 1n+pos : Nat}:
-  +w = W.add.one(pos)
-  Equal.trans(Nat, U32.to_nat((pc + 1 : U32)), Nat.add(pos, 1n), 1n+pos,
-    W.sum(pc, 1, pos, 1n, 32n, {==}, exact, {==}, W.relax(Nat.add(pos, 1n), 1n+pos, 32n, w, le32(1n+pos, limit, live, cap))), w)
+  inc.bounded(pc, pos, limit, exact, live, N.lt_of_le_of_lt(limit, 32n, L.pow2(32n), cap, {==}))
 
 def first.succ(+p: Nat, +w: Nat) -> {Nat.add(p, 1n+w) == Nat.add(1n+p, w) : Nat}:
   N.add_succ(p, w)
@@ -82,8 +84,8 @@ def split.live(g: Bool, +a: U32, +b: U32, +limit: Nat, x: At(limit, a), y: At(li
     case False{}:
       (y, x)
 
-def emit(+n: R.Node, +pc: U32, +pos: Nat, +rest: List<&2, R.Inst>, +limit: Nat,
-    +exact: {U32.to_nat(pc) == pos : Nat}, +live: N.lt(Nat.add(pos, W.width(n)), limit), +cap: N.le(limit, 32n),
+def emit.bounded(+n: R.Node, +pc: U32, +pos: Nat, +rest: List<&2, R.Inst>, +limit: Nat,
+    +exact: {U32.to_nat(pc) == pos : Nat}, +live: N.lt(Nat.add(pos, W.width(n)), limit), +cap: N.lt(limit, L.pow2(32n)),
     tail: Program(rest, Nat.add(pos, W.width(n)), limit)) -> Program(R.emit(n, pc, rest), pos, limit):
   match n:
     case R.NEmpty{}:
@@ -101,8 +103,8 @@ def emit(+n: R.Node, +pc: U32, +pos: Nat, +rest: List<&2, R.Inst>, +limit: Nat,
       +okay = live.shift(Nat.add(pos, Nat.add(W.width(a), W.width(b))), end, limit, e, live)
       +left = left.live(cut, W.width(b), limit, okay)
       +next = (pc + R.size(a) : U32)
-      emit(a, pc, pos, R.emit(b, next, rest), limit, exact, left, cap,
-        emit(b, next, cut, rest, limit, add.exact(pc, pos, a, limit, exact, left, cap), okay, cap,
+      emit.bounded(a, pc, pos, R.emit(b, next, rest), limit, exact, left, cap,
+        emit.bounded(b, next, cut, rest, limit, add.bounded(pc, pos, a, limit, exact, left, cap), okay, cap,
           rest.shift(rest, Nat.add(pos, Nat.add(W.width(a), W.width(b))), end, limit, e, tail)))
     case R.NAlt{+a, +b}:
       +p : Nat = 1n+pos
@@ -121,16 +123,16 @@ def emit(+n: R.Node, +pc: U32, +pos: Nat, +rest: List<&2, R.Inst>, +limit: Nat,
       +mpc = (lpc + R.size(a) : U32)
       +rpc = (mpc + 1 : U32)
       +out = (rpc + R.size(b) : U32)
-      +le = inc.exact(pc, pos, limit, exact, leftok, cap)
-      +me = add.exact(lpc, p, a, limit, le, midok, cap)
-      +re = inc.exact(mpc, j, limit, me, rightok, cap)
-      +oe = add.exact(rpc, q, b, limit, re, endok, cap)
+      +le = inc.bounded(pc, pos, limit, exact, leftok, cap)
+      +me = add.bounded(lpc, p, a, limit, le, midok, cap)
+      +re = inc.bounded(mpc, j, limit, me, rightok, cap)
+      +oe = add.bounded(rpc, q, b, limit, re, endok, cap)
       +rightcode = R.emit(b, rpc, rest)
       +suffix : List<&2, R.Inst> = R.IJmp{out} <> rightcode
       ((below(lpc, p, limit, le, leftok), below(rpc, q, limit, re, rightok)),
-       emit(a, lpc, p, suffix, limit, le, midok, cap,
+       emit.bounded(a, lpc, p, suffix, limit, le, midok, cap,
          (below(out, end, limit, oe, endok),
-          emit(b, rpc, q, rest, limit, re, endok, cap, rest.shift(rest, Nat.add(pos, 1n+Nat.add(x, 1n+y)), end, limit, e, tail)))))
+          emit.bounded(b, rpc, q, rest, limit, re, endok, cap, rest.shift(rest, Nat.add(pos, 1n+Nat.add(x, 1n+y)), end, limit, e, tail)))))
     case R.NPlus{+g, +a}:
       +w = W.width(a)
       +j = Nat.add(pos, w)
@@ -142,9 +144,9 @@ def emit(+n: R.Node, +pc: U32, +pos: Nat, +rest: List<&2, R.Inst>, +limit: Nat,
       +nextok = N.lt_of_le_of_lt(1n+pos, end, limit, N.succ_le_succ(pos, j, N.le_add_right(pos, w)), endok)
       +next = (pc + 1 : U32)
       +out = (next + R.size(a) : U32)
-      +oe = add.exact(next, 1n+pos, a, limit, inc.exact(pc, pos, limit, exact, nextok, cap), endok, cap)
+      +oe = add.bounded(next, 1n+pos, a, limit, inc.bounded(pc, pos, limit, exact, nextok, cap), endok, cap)
       +suffix : List<&2, R.Inst> = R.ISplit{Bool.pick(U32, g, pc, out), Bool.pick(U32, g, out, pc)} <> rest
-      emit(a, pc, pos, suffix, limit, exact, midok, cap,
+      emit.bounded(a, pc, pos, suffix, limit, exact, midok, cap,
         (split.live(g, pc, out, limit, below(pc, pos, limit, exact, pcok), below(out, end, limit, oe, endok)),
          rest.shift(rest, Nat.add(pos, Nat.add(w, 1n)), end, limit, e, tail)))
     case R.NQuest{+g, +a}:
@@ -156,10 +158,10 @@ def emit(+n: R.Node, +pc: U32, +pos: Nat, +rest: List<&2, R.Inst>, +limit: Nat,
       +nextok = left.live(p, w, limit, endok)
       +next = (pc + 1 : U32)
       +out = (next + R.size(a) : U32)
-      +ne = inc.exact(pc, pos, limit, exact, nextok, cap)
-      +oe = add.exact(next, p, a, limit, ne, endok, cap)
+      +ne = inc.bounded(pc, pos, limit, exact, nextok, cap)
+      +oe = add.bounded(next, p, a, limit, ne, endok, cap)
       (split.live(g, next, out, limit, below(next, p, limit, ne, nextok), below(out, end, limit, oe, endok)),
-       emit(a, next, p, rest, limit, ne, endok, cap, rest.shift(rest, Nat.add(pos, 1n+w), end, limit, e, tail)))
+       emit.bounded(a, next, p, rest, limit, ne, endok, cap, rest.shift(rest, Nat.add(pos, 1n+w), end, limit, e, tail)))
     case R.NGroup{+ix, +a}:
       +p : Nat = 1n+pos
       +w = W.width(a)
@@ -172,25 +174,33 @@ def emit(+n: R.Node, +pc: U32, +pos: Nat, +rest: List<&2, R.Inst>, +limit: Nat,
       +nextok = left.live(p, w, limit, midok)
       +next = (pc + 1 : U32)
       +suffix : List<&2, R.Inst> = R.ISave{(2 * ix + 1 : U32)} <> rest
-      (nextok, emit(a, next, p, suffix, limit, inc.exact(pc, pos, limit, exact, nextok, cap), midok, cap,
+      (nextok, emit.bounded(a, next, p, suffix, limit, inc.bounded(pc, pos, limit, exact, nextok, cap), midok, cap,
         (endok, rest.shift(rest, Nat.add(pos, 1n+Nat.add(w, 1n)), end, limit, e, tail))))
+
+def emit(+n: R.Node, +pc: U32, +pos: Nat, +rest: List<&2, R.Inst>, +limit: Nat,
+    exact: {U32.to_nat(pc) == pos : Nat}, live: N.lt(Nat.add(pos, W.width(n)), limit), cap: N.le(limit, 32n),
+    tail: Program(rest, Nat.add(pos, W.width(n)), limit)) -> Program(R.emit(n, pc, rest), pos, limit):
+  emit.bounded(n, pc, pos, rest, limit, exact, live, N.lt_of_le_of_lt(limit, 32n, L.pow2(32n), cap, {==}), tail)
 
 def length.sum(+w: Nat) -> {1n+Nat.add(w, 2n) == 3n+w : Nat}:
   %Equal.sym(Nat, Nat.add(w, 2n), 1n+Nat.add(w, 1n), N.add_succ(w, 1n)) : {1n+_ == 3n+w : Nat}
   Equal.cong(Nat, Nat, p => 2n+p, Nat.add(w, 1n), 1n+w, W.add.one(w))
 
-def built(+n: R.Node, fit: N.le(W.length(Plain.insts(n)), 32n)) -> Program(Plain.insts(n), 0n, W.length(Plain.insts(n))):
+def built.bounded(+n: R.Node, fit: N.lt(W.length(Plain.insts(n)), L.pow2(32n))) -> Program(Plain.insts(n), 0n, W.length(Plain.insts(n))):
   +w = W.width(n)
   +suffix : List<&2, R.Inst> = [R.ISave{1}, R.IMatch{}]
   +limit : Nat = 3n+w
   +actual = Equal.trans(Nat, W.length(Plain.insts(n)), 1n+Nat.add(w, 2n), limit,
     Equal.cong(Nat, Nat, k => 1n+k, W.length(R.emit(n, 1, suffix)), Nat.add(w, 2n), W.emit(n, 1, suffix)), length.sum(w))
-  +cap : N.le(limit, 32n) = (%actual : N.le(_, 32n); fit)
+  +cap : N.lt(limit, L.pow2(32n)) = (%actual : N.lt(_, L.pow2(32n)); fit)
   +endok = N.lt_succ_self(2n+w)
   +midok = N.lt_trans(1n+w, 2n+w, limit, N.lt_succ_self(1n+w), endok)
   +seedok = N.lt_of_le_of_lt(1n, 1n+w, limit, N.succ_le_succ(0n, w, N.zero_le(w)), midok)
   %Equal.sym(Nat, W.length(Plain.insts(n)), limit, actual) : Program(Plain.insts(n), 0n, _)
-  (seedok, emit(n, 1, 1n, suffix, limit, {==}, midok, cap, (endok, (Unit{}, Unit{}))))
+  (seedok, emit.bounded(n, 1, 1n, suffix, limit, {==}, midok, cap, (endok, (Unit{}, Unit{}))))
+
+def built(+n: R.Node, fit: N.le(W.length(Plain.insts(n)), 32n)) -> Program(Plain.insts(n), 0n, W.length(Plain.insts(n))):
+  built.bounded(n, N.lt_of_le_of_lt(W.length(Plain.insts(n)), 32n, L.pow2(32n), fit, {==}))
 
 def Lookup(i: Maybe<&2, R.Inst>, +p: Nat, +limit: Nat) -> Data:
   match i:
@@ -213,11 +223,15 @@ def listed(+xs: List<&2, R.Inst>, +i: Nat, +p: Nat, +limit: Nat, proof: Program(
       %Equal.sym(Nat, Nat.add(p, 1n+j), Nat.add(1n+p, j), first.succ(p, j)) : Lookup(List.get(&2, R.Inst, tail, j), _, limit)
       listed(tail, j, 1n+p, limit, rest)
 
-def trie(+xs: List<&2, R.Inst>, +q: U32, +fit: N.le(W.length(xs), 32n), inside: At(W.length(xs), q),
-    proof: Program(xs, 0n, W.length(xs))) ->
+def trie.bounded(+xs: List<&2, R.Inst>, +q: U32, +limit: Nat, +fit: N.le(W.length(xs), limit), +high: N.le(limit, U32.to_nat(4294967295)),
+    inside: At(W.length(xs), q), proof: Program(xs, 0n, W.length(xs))) ->
     Lookup(R.trie.at(R.Inst, R.trie.from(R.Inst, xs, 0, R.TTip{}), q), U32.to_nat(q), W.length(xs)):
   %Equal.sym(Maybe<&2, R.Inst>, R.trie.at(R.Inst, R.trie.from(R.Inst, xs, 0, R.TTip{}), q),
-    List.get(&2, R.Inst, xs, U32.to_nat(q)), Trie.from(R.Inst, xs, q, 32n, {==}, fit,
-      N.lt_of_lt_of_le(U32.to_nat(q), W.length(xs), 32n, inside, fit))) :
+    List.get(&2, R.Inst, xs, U32.to_nat(q)), Trie.from(R.Inst, xs, q, limit, high, fit,
+      N.lt_of_lt_of_le(U32.to_nat(q), W.length(xs), limit, inside, fit))) :
     Lookup(_, U32.to_nat(q), W.length(xs))
   listed(xs, U32.to_nat(q), 0n, W.length(xs), proof)
+
+def trie(+xs: List<&2, R.Inst>, +q: U32, fit: N.le(W.length(xs), 32n), inside: At(W.length(xs), q), proof: Program(xs, 0n, W.length(xs))) ->
+    Lookup(R.trie.at(R.Inst, R.trie.from(R.Inst, xs, 0, R.TTip{}), q), U32.to_nat(q), W.length(xs)):
+  trie.bounded(xs, q, 32n, fit, {==}, inside, proof)

@@ -8,6 +8,8 @@ import ./dfa-lead-closure-proof.bend as Cover
 import ./emit-width-proof.bend as W
 import ./emit-target-proof.bend as Target
 import ../bytes/decimal-proof.bend as Word
+import ./trie-from-proof.bend as Trie
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/bool.bend as B
 import bend-mathlib@0.8.0.0/nat.bend as N
 
@@ -18,13 +20,49 @@ def graph(ctx: Context) -> G.Graph:
   Context{xs, prev, next} = ctx
   G.Graph{R.trie.from(R.Inst, xs, 0, R.TTip{}), prev, next}
 
-def size(ctx: Context) -> Nat:
+def instructions(ctx: Context) -> List<&2, R.Inst>:
   Context{xs, _, _} = ctx
-  W.length(xs)
+  xs
+
+def size(ctx: Context) -> Nat:
+  W.length(instructions(ctx))
 
 def Code(ctx: Context) -> Data:
   Context{+xs, _, _} = ctx
   +Sigma<N.le(W.length(xs), 32n), _ => Target.Program(xs, 0n, W.length(xs))>
+
+# The Pike VM uses word-sized addresses even when its DFA is unavailable.
+type Bounded<-xs: List<&2, R.Inst>> is Data:
+  Bounded{high: N.le(W.length(xs), U32.to_nat(4294967295)), targets: Target.Program(xs, 0n, W.length(xs))}
+
+def bounded.high(+xs: List<&2, R.Inst>, bound: Bounded<xs>) -> N.le(W.length(xs), U32.to_nat(4294967295)):
+  Bounded{high, _} = bound
+  high
+
+def bounded.room(+xs: List<&2, R.Inst>, bound: Bounded<xs>) -> N.lt(W.length(xs), L.pow2(32n)):
+  Trie.room(W.length(xs), bounded.high(xs, bound))
+
+def bounded.small(+xs: List<&2, R.Inst>, fit: N.le(W.length(xs), 32n), program: Target.Program(xs, 0n, W.length(xs))) -> Bounded<xs>:
+  Bounded{N.le_trans(W.length(xs), 32n, U32.to_nat(4294967295), fit, {==}), program}
+
+def bounded.targets(+xs: List<&2, R.Inst>, bound: Bounded<xs>) -> Target.Program(xs, 0n, W.length(xs)):
+  Bounded{_, targets} = bound
+  targets
+
+def bounded.lookup(+xs: List<&2, R.Inst>, +pc: U32, +bound: Bounded<xs>, live: Target.At(W.length(xs), pc)) ->
+    Target.Lookup(R.trie.at(R.Inst, R.trie.from(R.Inst, xs, 0, R.TTip{}), pc), U32.to_nat(pc), W.length(xs)):
+  +n = W.length(xs)
+  Target.trie.bounded(xs, pc, n, N.le_refl(n), bounded.high(xs, bound), live, bounded.targets(xs, bound))
+
+def valid.bounded(hit: Bool, +ctx: Context, +p: U32, +todo: List<&2, U32>, +past: R.Trie<Unit>, +out: List<&2, U32>,
+    +code: Bounded<instructions(ctx)>, bound: Target.At(size(ctx), p), valid: Range.Live(todo, size(ctx))) ->
+    Range.Live(G.waiting(G.visit(hit, graph(ctx), p, todo, past, out)), size(ctx)):
+  match hit ctx:
+    case True{} Context{_, _, _}:
+      valid
+    case False{} Context{+xs, +prev, +next}:
+      Range.visit.bounded(False{}, R.trie.from(R.Inst, xs, 0, R.TTip{}), prev, next, p, todo, past, out, W.length(xs),
+        bounded.room(xs, code), bounded.lookup(xs, p, code, bound), valid)
 
 def cap(ctx: Context, code: Code(ctx)) -> N.le(size(ctx), 32n):
   match ctx:
