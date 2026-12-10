@@ -1,95 +1,20 @@
 import Base
 import ./tar.bend as Tar
 import ./LAWS.bend as Laws
+import ./header-proof.bend as Header
+import ./header-source-proof.bend as H
+import ./cursor-source-proof.bend as C
+import ./pax-source-proof.bend as Pax
+import ../lemmas/array.bend as Tree
+import ../bytes/append-proof.bend as Packed
+import ../bytes/hub-proof.bend as Hub
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
-import bend-mathlib@0.8.0.0/bool.bend as BoolProof
+import bend-mathlib@0.8.0.0/bool.bend as MBool
 
-def le.step(+a: U32, +b: U32, +c: U32, ab: {U32.is_le(a, b) == True{} : Bool}, bc: {U32.is_le(b, c) == True{} : Bool}) -> {U32.is_le(a, c) == True{} : Bool}:
-  %Lemmas.u32_le_nat_sym(a, c) : {_ == True{} : Bool}
-  MNat.le_trans(U32.to_nat(a), U32.to_nat(b), U32.to_nat(c),
-    (%Lemmas.u32_is_le_nat(a, b) : {_ == True{} : Bool}; ab),
-    (%Lemmas.u32_is_le_nat(b, c) : {_ == True{} : Bool}; bc))
-
-def Reversed(-es: List<&1, Tar.Entry>, -acc: List<&1, Tar.Entry>, +n: U32) -> Type:
-  &out: List<&1, Tar.Entry> -> {out == List.reverse.go(&1, Tar.Entry, es, acc) : List<&1, Tar.Entry>} & Laws.PayloadsFit(out, n)
-
-def reverse(es: List<&1, Tar.Entry>, acc: List<&1, Tar.Entry>, +n: U32, h: Laws.PayloadsFit(es, n), a: Laws.PayloadsFit(acc, n)) -> Reversed(es, acc, n):
-  match es:
-    case Nil{}:
-      (acc, ({==}, a))
-    case Tar.Dir{path} <> rest:
-      reverse(rest, Tar.Dir{path} <> acc, n, h, a)
-    case Tar.File{path, data} <> rest:
-      match h:
-        case Tuple{fits, more}:
-          reverse(rest, Tar.File{path, data} <> acc, n, more, (fits, a))
-
-def State(st: Tar.St, +n: U32) -> Type:
-  match st:
-    case Tar.SFail{}:
-      Unit
-    case Tar.SHead{pax, es}:
-      Laws.PayloadsFit(es, n)
-    case Tar.SOk{es}:
-      Laws.PayloadsFit(es, n)
-
-def scope(c: Bytes.Cursor) -> U32:
-  Bytes.Cursor{b, p, s, e} = c
-  e
-
-def Guard(r: Bytes.Cursor & Tar.St, +n: U32) -> Type:
-  (c, st) = r
-  {scope(c) == n : U32} & State(st, n)
-
-def Certified(-r: Bytes.Cursor & Tar.St, +n: U32) -> Type:
-  &out: Bytes.Cursor & Tar.St -> {out == r : Bytes.Cursor & Tar.St} & Guard(out, n)
-
-def Body(-r: Bytes.Cursor & Tar.St, +n: U32) -> Type:
-  &out: Bytes.Cursor & Tar.St -> {out == r : Bytes.Cursor & Tar.St} & State(Pair.snd(Bytes.Cursor, Tar.St, out), n)
-
-def file.data(+len: U32, +pos: U32, +start: U32, +end: U32, +size: U32, name: Bytes.Bytes, acc: List<&1, Tar.Entry>, r: Array<U32> & Array<U32>, +n: U32,
-  size_ok: {U32.is_le(size, n) == True{} : Bool}, h: Laws.PayloadsFit(acc, n)) -> Body(Tar.file.data(len, pos, start, end, size, name, acc, r), n):
-  (a, o) = r
-  ((Bytes.Cursor{Bytes.Bytes{len, a}, pos, start, end}, Tar.SHead{Tar.Pax{None{}, None{}}, Tar.File{name, Bytes.Bytes{size, o}} <> acc}), ({==}, (size_ok, h)))
-
-def file.name(+size: U32, acc: List<&1, Tar.Entry>, r: Bytes.Cursor & Bytes.Bytes, +n: U32, size_ok: {U32.is_le(size, n) == True{} : Bool}, h: Laws.PayloadsFit(acc, n)) -> Body(Tar.file.name(size, acc, r), n):
-  (Bytes.Cursor{Bytes.Bytes{+len, a}, +pos, +start, +end}, name) = r
-  file.data(len, pos, start, end, size, name, acc, Bytes.copy(size, a, Bytes.alloc(size), pos, 0), n, size_ok, h)
-
-def file(c: Bytes.Cursor, +size: U32, pax: Tar.Pax, acc: List<&1, Tar.Entry>, +n: U32, size_ok: {U32.is_le(size, n) == True{} : Bool}, h: Laws.PayloadsFit(acc, n)) -> Body(Tar.entry.file(c, size, pax, acc), n):
-  Tar.Pax{path, s} = pax
-  file.name(size, acc, Tar.entry.name(c, path), n, size_ok, h)
-
-def dir.name(acc: List<&1, Tar.Entry>, r: Bytes.Cursor & Bytes.Bytes, +n: U32, h: Laws.PayloadsFit(acc, n)) -> Body(Tar.dir.name(acc, r), n):
-  (c, name) = r
-  ((c, Tar.SHead{Tar.Pax{None{}, None{}}, Tar.Dir{name} <> acc}), ({==}, h))
-
-def dir(c: Bytes.Cursor, pax: Tar.Pax, acc: List<&1, Tar.Entry>, +n: U32, h: Laws.PayloadsFit(acc, n)) -> Body(Tar.entry.dir(c, pax, acc), n):
-  Tar.Pax{path, s} = pax
-  dir.name(acc, Tar.entry.name(c, path), n, h)
-
-def local.pax(acc: List<&1, Tar.Entry>, r: Bytes.Cursor & Maybe<&1, Tar.Pax>, +n: U32, h: Laws.PayloadsFit(acc, n)) -> Body(Tar.step.pax(acc, r), n):
-  (c, m) = r
-  match m:
-    case Some{pax}:
-      ((c, Tar.SHead{pax, acc}), ({==}, h))
-    case None{}:
-      ((c, Tar.SFail{}), ({==}, Unit{}))
-
-def body(kind: Tar.EntryKind, c: Bytes.Cursor, +size: U32, pax: Tar.Pax, acc: List<&1, Tar.Entry>, +n: U32, size_ok: {U32.is_le(size, n) == True{} : Bool}, h: Laws.PayloadsFit(acc, n)) -> Body(Tar.step.kind(kind, c, size, pax, acc), n):
-  match kind:
-    case Tar.Regular{}:
-      file(c, size, pax, acc, n, size_ok, h)
-    case Tar.Directory{}:
-      dir(c, pax, acc, n, h)
-    case Tar.LocalPax{}:
-      local.pax(acc, Tar.pr.parse(c, pax), n, h)
-    case Tar.GlobalPax{}:
-      ((c, Tar.SHead{pax, acc}), ({==}, h))
-    case Tar.Unsupported{}:
-      ((c, Tar.SFail{}), ({==}, Unit{}))
+def archive(+n: U32, +t: Tree.Tree<U32>) -> Bytes.Bytes:
+  Bytes.Bytes{n, Tree.reify(U32, t)}
 
 def and.l(a: Bool, -b: Bool, h: {Bool.and(a, b) == True{} : Bool}) -> {a == True{} : Bool}:
   match a:
@@ -103,204 +28,316 @@ def and.r(a: Bool, -b: Bool, h: {Bool.and(a, b) == True{} : Bool}) -> {b == True
     case True{}:
       h
     case False{}:
-      Empty.absurd({b == True{} : Bool}, BoolProof.true_ne_false()(Equal.sym(Bool, False{}, True{}, h)))
+      Empty.absurd({b == True{} : Bool}, MBool.true_ne_false()(Equal.sym(Bool, False{}, True{}, h)))
 
-def region.bound(+len: U32, +pos: U32, +start: U32, +end: U32, +n: U32,
-  h: {Bytes.Cursor.fits(len, pos, start, end, n) == True{} : Bool}) -> {U32.is_le(n, end) == True{} : Bool}:
-  and.l(U32.is_le(n, end), U32.is_le(pos, U32.sub(end, n)),
-    and.r(Bool.and(U32.is_le(start, pos), U32.is_le(end, len)), Bytes.fits(end, pos, n), h))
+def and.yes(+a: Bool, +b: Bool, ea: {a == True{} : Bool}, eb: {b == True{} : Bool}) -> {Bool.and(a, b) == True{} : Bool}:
+  %Equal.sym(Bool, a, True{}, ea) : {Bool.and(_, b) == True{} : Bool}
+  eb
 
-def rejected(c: Bytes.Cursor, +n: U32, e: {scope(c) == n : U32}) -> Certified((c, Tar.SFail{}), n):
-  ((c, Tar.SFail{}), ({==}, (e, Unit{})))
+def le.step(+a: U32, +b: U32, +c: U32, ab: {U32.is_le(a, b) == True{} : Bool}, bc: {U32.is_le(b, c) == True{} : Bool}) -> {U32.is_le(a, c) == True{} : Bool}:
+  %Lemmas.u32_le_nat_sym(a, c) : {_ == True{} : Bool}
+  MNat.le_trans(U32.to_nat(a), U32.to_nat(b), U32.to_nat(c),
+    (%Lemmas.u32_is_le_nat(a, b) : {_ == True{} : Bool}; ab),
+    (%Lemmas.u32_is_le_nat(b, c) : {_ == True{} : Bool}; bc))
 
-def padded(r: Bytes.Cursor & Bool, +resume: U32, +start: U32, st: Tar.St, +n: U32, h: State(st, n)) ->
-  Certified(Tar.frame.padded(Bytes.CursorLimit{resume, start, n}, st, r), n):
-  (Bytes.Cursor{b, p, s, e}, ok) = r
+def available(+len: U32, +big: U32, +small: U32, h: {U32.is_le(small, big) == True{} : Bool}, hb: {U32.is_le(big, len) == True{} : Bool}, hs: {U32.is_le(small, len) == True{} : Bool}) ->
+  {U32.is_le(U32.sub(len, big), U32.sub(len, small)) == True{} : Bool}:
+  +l = U32.to_nat(len)
+  +b = U32.to_nat(big)
+  +s = U32.to_nat(small)
+  +bn : MNat.le(b, l) = (%Lemmas.u32_is_le_nat(big, len) : {_ == True{} : Bool}; hb)
+  +sn : MNat.le(s, l) = (%Lemmas.u32_is_le_nat(small, len) : {_ == True{} : Bool}; hs)
+  +sb : MNat.le(s, b) = (%Lemmas.u32_is_le_nat(small, big) : {_ == True{} : Bool}; h)
+  %Lemmas.u32_le_nat_sym(U32.sub(len, big), U32.sub(len, small)) : {_ == True{} : Bool}
+  %Equal.sym(Nat, U32.to_nat(U32.sub(len, big)), Nat.sub(l, b), Lemmas.u32_sub_nat(len, big, bn)) : MNat.le(_, U32.to_nat(U32.sub(len, small)))
+  %Equal.sym(Nat, U32.to_nat(U32.sub(len, small)), Nat.sub(l, s), Lemmas.u32_sub_nat(len, small, sn)) : MNat.le(Nat.sub(l, b), _)
+  MNat.sub_le_sub_left(s, b, sb, l)
+
+def fits.smaller(+len: U32, +p: U32, +big: U32, +small: U32, +h: {U32.is_le(small, big) == True{} : Bool},
+  +fit: {Bytes.fits(len, p, big) == True{} : Bool}) -> {Bytes.fits(len, p, small) == True{} : Bool}:
+  +hb = and.l(U32.is_le(big, len), U32.is_le(p, U32.sub(len, big)), fit)
+  +hp = and.r(U32.is_le(big, len), U32.is_le(p, U32.sub(len, big)), fit)
+  +hs = le.step(small, big, len, h, hb)
+  and.yes(U32.is_le(small, len), U32.is_le(p, U32.sub(len, small)), hs,
+    le.step(p, U32.sub(len, big), U32.sub(len, small), hp, available(len, big, small, h, hb, hs)))
+
+def Reversed(-es: List<&1, Tar.Entry>, -acc: List<&1, Tar.Entry>, +n: U32, +t: Tree.Tree<U32>) -> Type:
+  &out: List<&1, Tar.Entry> -> {out == List.reverse.go(&1, Tar.Entry, es, acc) : List<&1, Tar.Entry>} & Laws.PayloadsFit(out, archive(n, t))
+
+def reverse(es: List<&1, Tar.Entry>, acc: List<&1, Tar.Entry>, +n: U32, +t: Tree.Tree<U32>, h: Laws.PayloadsFit(es, archive(n, t)), a: Laws.PayloadsFit(acc, archive(n, t))) ->
+  Reversed(es, acc, n, t):
+  match es:
+    case Nil{}:
+      (acc, ({==}, a))
+    case Tar.Dir{name} <> rest:
+      reverse(rest, Tar.Dir{name} <> acc, n, t, h, a)
+    case Tar.File{name, data} <> rest:
+      match h:
+        case Tuple{pos, Tuple{fit, Tuple{src, more}}}:
+          reverse(rest, Tar.File{name, data} <> acc, n, t, more, (pos, fit, src, a))
+
+def State(st: Tar.St, +n: U32, +t: Tree.Tree<U32>) -> Type:
+  match st:
+    case Tar.SFail{}:
+      Unit
+    case Tar.SHead{pax, es}:
+      Laws.PayloadsFit(es, archive(n, t))
+    case Tar.SOk{es}:
+      Laws.PayloadsFit(es, archive(n, t))
+
+def Part(+n: U32, +t: Tree.Tree<U32>, -r: Bytes.Cursor & Tar.St) -> Type:
+  &p: U32 -> &s: U32 -> &e: U32 -> &st: Tar.St -> {r == (C.cursor(n, t, p, s, e), st) : Bytes.Cursor & Tar.St} & State(st, n, t)
+
+def Outer(+n: U32, +t: Tree.Tree<U32>, -r: Bytes.Cursor & Tar.St) -> Type:
+  &p: U32 -> &s: U32 -> &st: Tar.St -> {r == (C.cursor(n, t, p, s, n), st) : Bytes.Cursor & Tar.St} & State(st, n, t)
+
+def copy.payload(+n: U32, +t: Tree.Tree<U32>, +p: U32, +size: U32) ->
+  {Laws.payload(archive(n, t), p, size) == Bytes.Bytes{size, Tree.reify(U32, Packed.copy(size, t, Packed.alloc(size), p, 0))} : Bytes.Bytes}:
+  +alloc = Packed.alloc(size)
+  %Hub.alloc.model(size) : {Pair.snd(Bytes.Bytes, Bytes.Bytes, Bytes.slice.fin(n, size, Bytes.copy(size, Tree.reify(U32, t), _, p, 0))) == Bytes.Bytes{size, Tree.reify(U32, Packed.copy(size, t, alloc, p, 0))} : Bytes.Bytes}
+  %Equal.sym(Array<U32> & Array<U32>, Bytes.copy(size, Tree.reify(U32, t), Tree.reify(U32, alloc), p, 0),
+    (Tree.reify(U32, t), Tree.reify(U32, Packed.copy(size, t, alloc, p, 0))), Hub.copy_bridge(size, t, alloc, p, 0)) :
+    {Pair.snd(Bytes.Bytes, Bytes.Bytes, Bytes.slice.fin(n, size, _)) == Bytes.Bytes{size, Tree.reify(U32, Packed.copy(size, t, alloc, p, 0))} : Bytes.Bytes}
+  {==}
+
+def file(+n: U32, +t: Tree.Tree<U32>, +p: U32, +s: U32, +e: U32, +size: U32, name: Bytes.Bytes, acc: List<&1, Tar.Entry>,
+  fit: {Bytes.fits(n, p, size) == True{} : Bool}, h: Laws.PayloadsFit(acc, archive(n, t))) ->
+  Part(n, t, Tar.file.name(size, acc, (C.cursor(n, t, p, s, e), name))):
+  +alloc = Packed.alloc(size)
+  +o = Packed.copy(size, t, alloc, p, 0)
+  %Hub.alloc.model(size) : Part(n, t, Tar.file.data(n, p, s, e, size, name, acc, Bytes.copy(size, Tree.reify(U32, t), _, p, 0)))
+  %Equal.sym(Array<U32> & Array<U32>, Bytes.copy(size, Tree.reify(U32, t), Tree.reify(U32, alloc), p, 0),
+    (Tree.reify(U32, t), Tree.reify(U32, o)), Hub.copy_bridge(size, t, alloc, p, 0)) :
+    Part(n, t, Tar.file.data(n, p, s, e, size, name, acc, _))
+  (p, s, e, Tar.SHead{Tar.Pax{None{}, None{}}, Tar.File{name, Bytes.Bytes{size, Tree.reify(U32, o)}} <> acc},
+    ({==}, (p, fit, Equal.sym(Bytes.Bytes, Laws.payload(archive(n, t), p, size), Bytes.Bytes{size, Tree.reify(U32, o)}, copy.payload(n, t, p, size)), h)))
+
+def named(is_file: Bool, +n: U32, +t: Tree.Tree<U32>, +p: U32, +s: U32, +e: U32, +size: U32, -path: Maybe<&1, Bytes.Bytes>,
+  -psize: Maybe<&2, U32>, acc: List<&1, Tar.Entry>, fit: {Bytes.fits(n, p, size) == True{} : Bool}, h: Laws.PayloadsFit(acc, archive(n, t)),
+  nm: H.Name(t, Tar.name.of(path, Tree.reify(U32, t), U32.sub(p, 512)))) ->
+  Part(n, t, Tar.step.kind(Bool.pick(Tar.EntryKind, is_file, Tar.Regular{}, Tar.Directory{}), C.cursor(n, t, p, s, e), size, Tar.Pax{path, psize}, acc)):
+  match is_file nm:
+    case True{} Tuple{name, eq}:
+      %Equal.sym(Array<U32> & Bytes.Bytes, Tar.name.of(path, Tree.reify(U32, t), U32.sub(p, 512)), (Tree.reify(U32, t), name), eq) :
+        Part(n, t, Tar.file.name(size, acc, Tar.entry.named(n, p, s, e, _)))
+      file(n, t, p, s, e, size, name, acc, fit, h)
+    case False{} Tuple{name, eq}:
+      %Equal.sym(Array<U32> & Bytes.Bytes, Tar.name.of(path, Tree.reify(U32, t), U32.sub(p, 512)), (Tree.reify(U32, t), name), eq) :
+        Part(n, t, Tar.dir.name(acc, Tar.entry.named(n, p, s, e, _)))
+      (p, s, e, Tar.SHead{Tar.Pax{None{}, None{}}, Tar.Dir{name} <> acc}, ({==}, h))
+
+def local.pax(+n: U32, +t: Tree.Tree<U32>, -r: Bytes.Cursor & Maybe<&1, Tar.Pax>, acc: List<&1, Tar.Entry>, h: Laws.PayloadsFit(acc, archive(n, t)),
+  result: C.Keep(Maybe<&1, Tar.Pax>, n, t, r)) -> Part(n, t, Tar.step.pax(acc, r)):
+  match result:
+    case Tuple{+p, Tuple{+s, Tuple{+e, Tuple{None{}, eq}}}}:
+      %Equal.sym(Bytes.Cursor & Maybe<&1, Tar.Pax>, r, (C.cursor(n, t, p, s, e), None{}), eq) : Part(n, t, Tar.step.pax(acc, _))
+      (p, s, e, Tar.SFail{}, ({==}, Unit{}))
+    case Tuple{+p, Tuple{+s, Tuple{+e, Tuple{Some{pax}, eq}}}}:
+      %Equal.sym(Bytes.Cursor & Maybe<&1, Tar.Pax>, r, (C.cursor(n, t, p, s, e), Some{pax}), eq) : Part(n, t, Tar.step.pax(acc, _))
+      (p, s, e, Tar.SHead{pax, acc}, ({==}, h))
+
+def entry(kind: Tar.EntryKind, +n: U32, +t: Tree.Tree<U32>, +p: U32, +s: U32, +e: U32, +size: U32, pax: Tar.Pax, acc: List<&1, Tar.Entry>,
+  fit: {Bytes.fits(n, p, size) == True{} : Bool}, h: Laws.PayloadsFit(acc, archive(n, t))) ->
+  Part(n, t, Tar.step.kind(kind, C.cursor(n, t, p, s, e), size, pax, acc)):
+  match kind pax:
+    case Tar.Regular{} Tar.Pax{path, psize}:
+      named(True{}, n, t, p, s, e, size, path, psize, acc, fit, h, H.name(U32.sub(p, 512), t, path))
+    case Tar.Directory{} Tar.Pax{path, psize}:
+      named(False{}, n, t, p, s, e, size, path, psize, acc, fit, h, H.name(U32.sub(p, 512), t, path))
+    case Tar.LocalPax{} _:
+      local.pax(n, t, Tar.pr.parse(C.cursor(n, t, p, s, e), pax), acc, h, Pax.parse(n, t, p, s, e, pax))
+    case Tar.GlobalPax{} _:
+      (p, s, e, Tar.SHead{pax, acc}, ({==}, h))
+    case Tar.Unsupported{} _:
+      (p, s, e, Tar.SFail{}, ({==}, Unit{}))
+
+def padded(ok: Bool, +n: U32, +t: Tree.Tree<U32>, +resume: U32, +start: U32, +p: U32, +s: U32, +e: U32, st: Tar.St,
+  h: State(st, n, t)) -> Outer(n, t, Tar.frame.padded(Bytes.CursorLimit{resume, start, n}, st, (C.cursor(n, t, p, s, e), ok))):
   match ok:
     case True{}:
-      ((Bytes.Cursor{b, resume, start, n}, st), ({==}, ({==}, h)))
+      (resume, start, st, ({==}, h))
     case False{}:
-      ((Bytes.Cursor{b, resume, start, n}, Tar.SFail{}), ({==}, ({==}, Unit{})))
+      (resume, start, Tar.SFail{}, ({==}, Unit{}))
 
-def frame.after(+resume: U32, +start: U32, +padding: U32, inner: Bytes.CursorLimit, r: Bytes.Cursor & Tar.St, +n: U32,
-  h: State(Pair.snd(Bytes.Cursor, Tar.St, r), n)) ->
-  Certified(Tar.frame.body(inner, Bytes.CursorLimit{resume, start, n}, padding, r), n):
-  (c, st) = r
-  padded(Bytes.Cursor.skip(Bytes.Cursor.leave(c, inner), padding), resume, start, st, n, h)
-
-def frame.body(+resume: U32, +start: U32, +padding: U32, inner: Bytes.CursorLimit, -r: Bytes.Cursor & Tar.St, +n: U32, b: Body(r, n)) ->
-  Certified(Tar.frame.body(inner, Bytes.CursorLimit{resume, start, n}, padding, r), n):
-  match b:
-    case Tuple{actual, Tuple{e, h}}:
-      %e : Certified(Tar.frame.body(inner, Bytes.CursorLimit{resume, start, n}, padding, _), n)
-      frame.after(resume, start, padding, inner, actual, n, h)
-
-def leave.fail(c: Bytes.Cursor, +resume: U32, +start: U32, +n: U32) ->
-  Certified((Bytes.Cursor.leave(c, Bytes.CursorLimit{resume, start, n}), Tar.SFail{}), n):
-  Bytes.Cursor{b, p, s, e} = c
-  rejected(Bytes.Cursor{b, resume, start, n}, n, {==})
-
-def payload(r: Bytes.Cursor & Maybe<&1, Bytes.CursorLimit>, +t: U32, +size: U32, +padding: U32, +resume: U32, +start: U32,
-  pax: Tar.Pax, acc: List<&1, Tar.Entry>, +n: U32, hs: {U32.is_le(size, n) == True{} : Bool}, h: Laws.PayloadsFit(acc, n)) ->
-  Certified(Tar.frame.payload(t, size, padding, Bytes.CursorLimit{resume, start, n}, pax, acc, r), n):
-  (c, m) = r
-  match m:
-    case Some{inner}:
-      frame.body(resume, start, padding, inner, Tar.step.type(t, c, size, pax, acc), n, body(Tar.entry.kind(t), c, size, pax, acc, n, hs, h))
-    case None{}:
-      leave.fail(c, resume, start, n)
-
-def region(ok: Bool, +len: U32, +pos: U32, +start: U32, +n: U32, a: Array<U32>, +t: U32, +size: U32, +pd: U32,
-  pax: Tar.Pax, acc: List<&1, Tar.Entry>, +e: {ok == Bytes.Cursor.fits(len, pos, start, n, pd) : Bool},
-  hs: {U32.is_le(size, pd) == True{} : Bool}, h: Laws.PayloadsFit(acc, n)) ->
-  Certified(Tar.frame.region(t, size, pd, pax, acc, Bytes.Cursor.region(Bytes.Cursor{Bytes.Bytes{len, a}, pos, start, n}, pd)), n):
+def padding(ok: Bool, +n: U32, +t: Tree.Tree<U32>, +i: U32, +j: U32, +k: U32, +pd: U32, +res: U32, +start: U32,
+  st: Tar.St, h: State(st, n, t)) ->
+  Outer(n, t, Tar.frame.padded(Bytes.CursorLimit{res, start, n}, st, Bytes.Cursor.seek.if(ok, C.cursor(n, t, i, j, k), U32.add(i, pd)))):
   match ok:
     case True{}:
-      +j = U32.add(pos, pd)
-      %e : Certified(Tar.frame.region(t, size, pd, pax, acc, Bytes.Cursor.region.if(_, Bytes.Cursor{Bytes.Bytes{len, a}, pos, start, n}, pd)), n)
-      payload(Bytes.Cursor.region(Bytes.Cursor{Bytes.Bytes{len, a}, pos, pos, j}, size), t, size, U32.sub(pd, size), j, start, pax, acc, n,
-        le.step(size, pd, n, hs, region.bound(len, pos, start, n, pd, Equal.sym(Bool, True{}, Bytes.Cursor.fits(len, pos, start, n, pd), e))), h)
+      padded(True{}, n, t, res, start, U32.add(i, pd), j, k, st, h)
     case False{}:
-      %e : Certified(Tar.frame.region(t, size, pd, pax, acc, Bytes.Cursor.region.if(_, Bytes.Cursor{Bytes.Bytes{len, a}, pos, start, n}, pd)), n)
-      rejected(Bytes.Cursor{Bytes.Bytes{len, a}, pos, start, n}, n, {==})
+      padded(False{}, n, t, res, start, i, j, k, st, h)
 
-def framed(c: Bytes.Cursor, +t: U32, +size: U32, +pd: U32, pax: Tar.Pax, acc: List<&1, Tar.Entry>, +n: U32,
-  ec: {scope(c) == n : U32}, hs: {U32.is_le(size, pd) == True{} : Bool}, h: Laws.PayloadsFit(acc, n)) ->
-  Certified(Tar.frame.region(t, size, pd, pax, acc, Bytes.Cursor.region(c, pd)), n):
-  Bytes.Cursor{Bytes.Bytes{+len, a}, +pos, +start, +end} = c
-  %Equal.sym(U32, end, n, ec) :
-    Certified(Tar.frame.region(t, size, pd, pax, acc, Bytes.Cursor.region(Bytes.Cursor{Bytes.Bytes{len, a}, pos, start, _}, pd)), n)
-  region(Bytes.Cursor.fits(len, pos, start, n, pd), len, pos, start, n, a, t, size, pd, pax, acc, {==}, hs, h)
+def frame(+n: U32, +t: Tree.Tree<U32>, +res: U32, +start: U32, +i: U32, +j: U32, +k: U32, +pd: U32,
+  -r: Bytes.Cursor & Tar.St, h: Part(n, t, r)) ->
+  Outer(n, t, Tar.frame.body(Bytes.CursorLimit{i, j, k}, Bytes.CursorLimit{res, start, n}, pd, r)):
+  match h:
+    case Tuple{p, Tuple{s, Tuple{e, Tuple{st, Tuple{eq, state}}}}}:
+      %Equal.sym(Bytes.Cursor & Tar.St, r, (C.cursor(n, t, p, s, e), st), eq) : Outer(n, t, Tar.frame.body(Bytes.CursorLimit{i, j, k}, Bytes.CursorLimit{res, start, n}, pd, _))
+      padding(Bytes.Cursor.fits(n, i, j, k, pd), n, t, i, j, k, pd, res, start, st, state)
 
-def fit(ok: Bool, +size_ok: Bool, +t: U32, c: Bytes.Cursor, +size: U32, +pd: U32, pax: Tar.Pax, acc: List<&1, Tar.Entry>, +n: U32,
-  e: {Bool.and(size_ok, U32.is_le(size, pd)) == ok : Bool}, ec: {scope(c) == n : U32}, h: Laws.PayloadsFit(acc, n)) ->
-  Certified(Tar.step.fit(ok, t, c, size, pd, pax, acc), n):
+def payload(ok: Bool, +n: U32, +t: Tree.Tree<U32>, +p: U32, +res: U32, +start: U32, +pd: U32,
+  +kind: U32, +size: U32, pax: Tar.Pax, acc: List<&1, Tar.Entry>, h: Laws.PayloadsFit(acc, archive(n, t)),
+  fit: {Bytes.fits(n, p, size) == True{} : Bool}) ->
+  Outer(n, t, Tar.frame.payload(kind, size, pd, Bytes.CursorLimit{res, start, n}, pax, acc, Bytes.Cursor.region.if(ok, C.cursor(n, t, p, p, res), size))):
   match ok:
+    case False{}:
+      (res, start, Tar.SFail{}, ({==}, Unit{}))
     case True{}:
-      framed(c, t, size, pd, pax, acc, n, ec, and.r(size_ok, U32.is_le(size, pd), e), h)
-    case False{}:
-      rejected(c, n, ec)
+      +end = U32.add(p, size)
+      frame(n, t, res, start, end, p, res, pd, Tar.step.type(kind, C.cursor(n, t, p, p, end), size, pax, acc),
+        entry(Tar.entry.kind(kind), n, t, p, p, end, size, pax, acc, fit, h))
 
-def header.good(ok: Bool, +t: U32, c: Bytes.Cursor, +size: U32, +size_ok: Bool, pax: Tar.Pax, acc: List<&1, Tar.Entry>, +n: U32,
-  ec: {scope(c) == n : U32}, h: Laws.PayloadsFit(acc, n)) ->
-  Certified(Tar.step.hdr(ok, t, c, size, size_ok, pax, acc), n):
+def region(ok: Bool, +n: U32, +t: Tree.Tree<U32>, +p: U32, +start: U32, +kind: U32, +size: U32, +pd: U32,
+  pax: Tar.Pax, acc: List<&1, Tar.Entry>, +eq: {ok == Bytes.Cursor.fits(n, p, start, n, pd) : Bool},
+  +le: {U32.is_le(size, pd) == True{} : Bool}, h: Laws.PayloadsFit(acc, archive(n, t))) ->
+  Outer(n, t, Tar.frame.region(kind, size, pd, pax, acc, Bytes.Cursor.region(C.cursor(n, t, p, start, n), pd))):
   match ok:
     case False{}:
-      rejected(c, n, ec)
+      %eq : Outer(n, t, Tar.frame.region(kind, size, pd, pax, acc, Bytes.Cursor.region.if(_, C.cursor(n, t, p, start, n), pd)))
+      (p, start, Tar.SFail{}, ({==}, Unit{}))
+    case True{}:
+      +res = U32.add(p, pd)
+      %eq : Outer(n, t, Tar.frame.region(kind, size, pd, pax, acc, Bytes.Cursor.region.if(_, C.cursor(n, t, p, start, n), pd)))
+      payload(Bytes.Cursor.fits(n, p, p, res, size), n, t, p, res, start, U32.sub(pd, size), kind, size, pax, acc, h,
+        fits.smaller(n, p, pd, size, le, and.r(Bool.and(U32.is_le(start, p), U32.is_le(n, n)), Bytes.fits(n, p, pd),
+          Equal.sym(Bool, True{}, Bytes.Cursor.fits(n, p, start, n, pd), eq))))
+
+def fit(ok: Bool, +n: U32, +t: Tree.Tree<U32>, +p: U32, +start: U32, +kind: U32, +size: U32, +pd: U32, +has_size: Bool,
+  pax: Tar.Pax, acc: List<&1, Tar.Entry>, eq: {Bool.and(has_size, U32.is_le(size, pd)) == ok : Bool},
+  h: Laws.PayloadsFit(acc, archive(n, t))) ->
+  Outer(n, t, Tar.step.fit(ok, kind, C.cursor(n, t, p, start, n), size, pd, pax, acc)):
+  match ok:
+    case False{}:
+      (p, start, Tar.SFail{}, ({==}, Unit{}))
+    case True{}:
+      region(Bytes.Cursor.fits(n, p, start, n, pd), n, t, p, start, kind, size, pd, pax, acc, {==}, and.r(has_size, U32.is_le(size, pd), eq), h)
+
+def good(ok: Bool, +n: U32, +t: Tree.Tree<U32>, +p: U32, +start: U32, +kind: U32, +size: U32, +size_ok: Bool,
+  pax: Tar.Pax, acc: List<&1, Tar.Entry>, h: Laws.PayloadsFit(acc, archive(n, t))) ->
+  Outer(n, t, Tar.step.hdr(ok, kind, C.cursor(n, t, p, start, n), size, size_ok, pax, acc)):
+  match ok:
+    case False{}:
+      (p, start, Tar.SFail{}, ({==}, Unit{}))
     case True{}:
       Tar.Pax{path, +psize} = pax
       +s = Maybe.default(&2, U32, psize, size)
-      +ok = Bool.or(Maybe.is_some(&2, U32, psize), size_ok)
+      +has = Bool.or(Maybe.is_some(&2, U32, psize), size_ok)
       +pd = Tar.pad(s)
-      fit(Bool.and(ok, U32.is_le(s, pd)), ok, t, c, s, pd, Tar.Pax{path, psize}, acc, n, {==}, ec, h)
+      fit(Bool.and(has, U32.is_le(s, pd)), n, t, p, start, kind, s, pd, has, Tar.Pax{path, psize}, acc, {==}, h)
 
-def ended.ok(c: Bytes.Cursor, -acc: List<&1, Tar.Entry>, +n: U32, ec: {scope(c) == n : U32}, r: Reversed(acc, Nil{}, n)) ->
-  Certified((c, Tar.SOk{List.reverse(&1, Tar.Entry, acc)}), n):
+def ended.reverse(+n: U32, +t: Tree.Tree<U32>, +p: U32, +s: U32, -es: List<&1, Tar.Entry>, r: Reversed(es, Nil{}, n, t)) ->
+  Outer(n, t, (C.cursor(n, t, p, s, n), Tar.SOk{List.reverse(&1, Tar.Entry, es)})):
   match r:
-    case Tuple{es, Tuple{e, h}}:
-      %e : Certified((c, Tar.SOk{_}), n)
-      ((c, Tar.SOk{es}), ({==}, (ec, h)))
+    case Tuple{out, Tuple{eq, h}}:
+      %eq : Outer(n, t, (C.cursor(n, t, p, s, n), Tar.SOk{_}))
+      (p, s, Tar.SOk{out}, ({==}, h))
 
-def ended(ok: Bool, pax: Tar.Pax, c: Bytes.Cursor, acc: List<&1, Tar.Entry>, +n: U32, ec: {scope(c) == n : U32}, h: Laws.PayloadsFit(acc, n)) ->
-  Certified((c, Tar.end.of(ok, pax, acc)), n):
+def ended(ok: Bool, +n: U32, +t: Tree.Tree<U32>, +p: U32, +s: U32, pax: Tar.Pax, es: List<&1, Tar.Entry>, h: Laws.PayloadsFit(es, archive(n, t))) ->
+  Outer(n, t, (C.cursor(n, t, p, s, n), Tar.end.of(ok, pax, es))):
   match ok pax:
     case True{} Tar.Pax{None{}, None{}}:
-      ended.ok(c, acc, n, ec, reverse(acc, Nil{}, n, h, Unit{}))
-    case True{} Tar.Pax{Some{b}, s}:
-      rejected(c, n, ec)
-    case True{} Tar.Pax{None{}, Some{s}}:
-      rejected(c, n, ec)
+      ended.reverse(n, t, p, s, es, reverse(es, Nil{}, n, t, h, Unit{}))
+    case True{} Tar.Pax{Some{path}, size}:
+      (p, s, Tar.SFail{}, ({==}, Unit{}))
+    case True{} Tar.Pax{None{}, Some{size}}:
+      (p, s, Tar.SFail{}, ({==}, Unit{}))
     case False{} _:
-      rejected(c, n, ec)
+      (p, s, Tar.SFail{}, ({==}, Unit{}))
 
-def zero.sum(r: Bytes.Bytes & Maybe<&2, U32>, +pos: U32, +start: U32, +n: U32, pax: Tar.Pax, acc: List<&1, Tar.Entry>, h: Laws.PayloadsFit(acc, n)) ->
-  Certified(Tar.end.sum(pax, acc, Bytes.Cursor.read.done(~U32, pos, start, n, 512, r)), n):
-  (b, m) = r
-  match m:
-    case None{}:
-      rejected(Bytes.Cursor{b, pos, start, n}, n, {==})
-    case Some{+s}:
-      ended(U32.is_eq(s, 0), pax, Bytes.Cursor{b, U32.add(pos, 512), start, n}, acc, n, {==}, h)
-
-def read.zero(ok: Bool, +len: U32, +pos: U32, +start: U32, +n: U32, a: Array<U32>, pax: Tar.Pax, acc: List<&1, Tar.Entry>,
-  e: {ok == Bytes.Cursor.fits(len, pos, start, n, 512) : Bool}, h: Laws.PayloadsFit(acc, n)) ->
-  Certified(Tar.end.sum(pax, acc, Bytes.Cursor.read(~U32, ~Tar.zero.read, Bytes.Cursor{Bytes.Bytes{len, a}, pos, start, n}, 512)), n):
+def end.read(ok: Bool, +n: U32, +t: Tree.Tree<U32>, +p: U32, +s: U32, pax: Tar.Pax, es: List<&1, Tar.Entry>,
+  eq: {ok == Bytes.Cursor.fits(n, p, s, n, 512) : Bool}, h: Laws.PayloadsFit(es, archive(n, t))) ->
+  Outer(n, t, Tar.end.sum(pax, es, Bytes.Cursor.read(~U32, ~Tar.zero.read, C.cursor(n, t, p, s, n), 512))):
   match ok:
     case False{}:
-      %e : Certified(Tar.end.sum(pax, acc, Bytes.Cursor.read.if(~U32, ~Tar.zero.read, _, Bytes.Cursor{Bytes.Bytes{len, a}, pos, start, n}, 512)), n)
-      rejected(Bytes.Cursor{Bytes.Bytes{len, a}, pos, start, n}, n, {==})
+      %eq : Outer(n, t, Tar.end.sum(pax, es, Bytes.Cursor.read.if(~U32, ~Tar.zero.read, _, C.cursor(n, t, p, s, n), 512)))
+      (p, s, Tar.SFail{}, ({==}, Unit{}))
     case True{}:
-      %e : Certified(Tar.end.sum(pax, acc, Bytes.Cursor.read.if(~U32, ~Tar.zero.read, _, Bytes.Cursor{Bytes.Bytes{len, a}, pos, start, n}, 512)), n)
-      zero.sum(Tar.zero.read(Bytes.Bytes{len, a}, pos), pos, start, n, pax, acc, h)
+      +j = U32.shrn(p, 2n)
+      +sum = Header.sum(128n, t, j, 0)
+      %eq : Outer(n, t, Tar.end.sum(pax, es, Bytes.Cursor.read.if(~U32, ~Tar.zero.read, _, C.cursor(n, t, p, s, n), 512)))
+      %Equal.sym(Array<U32> & U32, Tar.bsum(Tree.reify(U32, t), j), (Tree.reify(U32, t), sum), Header.sum.go(128n, t, j, 0)) :
+        Outer(n, t, Tar.end.sum(pax, es, Bytes.Cursor.read.done(~U32, p, s, n, 512, Tar.zero.sum(n, _))))
+      ended(U32.is_eq(sum, 0), n, t, U32.add(p, 512), s, pax, es, h)
 
-def checked.head(zero: Bool, +ok: Bool, +size: U32, +size_ok: Bool, +t: U32, c: Bytes.Cursor, pax: Tar.Pax, acc: List<&1, Tar.Entry>, +n: U32,
-  ec: {scope(c) == n : U32}, h: Laws.PayloadsFit(acc, n)) ->
-  Certified(Tar.step.zero(zero, ok, size, size_ok, t, c, pax, acc), n):
+def header.zero(zero: Bool, +n: U32, +t: Tree.Tree<U32>, +p: U32, +s: U32, +ok: Bool, +size: U32, +size_ok: Bool, +kind: U32,
+  pax: Tar.Pax, es: List<&1, Tar.Entry>, h: Laws.PayloadsFit(es, archive(n, t))) ->
+  Outer(n, t, Tar.step.zero(zero, ok, size, size_ok, kind, C.cursor(n, t, p, s, n), pax, es)):
   match zero:
-    case False{}:
-      header.good(ok, t, c, size, size_ok, pax, acc, n, ec, h)
     case True{}:
-      Bytes.Cursor{Bytes.Bytes{+len, a}, +pos, +start, +end} = c
-      %Equal.sym(U32, end, n, ec) : Certified(Tar.end.sum(pax, acc, Bytes.Cursor.read(~U32, ~Tar.zero.read, Bytes.Cursor{Bytes.Bytes{len, a}, pos, start, _}, 512)), n)
-      read.zero(Bytes.Cursor.fits(len, pos, start, n, 512), len, pos, start, n, a, pax, acc, {==}, h)
+      end.read(Bytes.Cursor.fits(n, p, s, n, 512), n, t, p, s, pax, es, {==}, h)
+    case False{}:
+      good(ok, n, t, p, s, kind, size, size_ok, pax, es, h)
 
-def read.done(r: Bytes.Bytes & Maybe<&2, Tar.Hdr>, +pos: U32, +start: U32, +n: U32, pax: Tar.Pax, acc: List<&1, Tar.Entry>, h: Laws.PayloadsFit(acc, n)) ->
-  Certified(Tar.step.read(pax, acc, Bytes.Cursor.read.done(~Tar.Hdr, pos, start, n, 512, r)), n):
-  (b, m) = r
+def header.got(m: Maybe<&2, Tar.Hdr>, +n: U32, +t: Tree.Tree<U32>, +p: U32, +s: U32,
+  pax: Tar.Pax, es: List<&1, Tar.Entry>, h: Laws.PayloadsFit(es, archive(n, t))) ->
+  Outer(n, t, Tar.step.read(pax, es, Bytes.Cursor.read.done(~Tar.Hdr, p, s, n, 512, (archive(n, t), m)))):
   match m:
     case None{}:
-      rejected(Bytes.Cursor{b, pos, start, n}, n, {==})
-    case Some{Tar.Hdr{+sum, +ok, +size, +size_ok, +t}}:
-      checked.head(U32.is_eq(sum, 0), ok, size, size_ok, t, Bytes.Cursor{b, U32.add(pos, 512), start, n}, pax, acc, n, {==}, h)
+      (p, s, Tar.SFail{}, ({==}, Unit{}))
+    case Some{Tar.Hdr{+sum, +ok, +size, +size_ok, +kind}}:
+      header.zero(U32.is_eq(sum, 0), n, t, U32.add(p, 512), s, ok, size, size_ok, kind, pax, es, h)
 
-def read.head(ok: Bool, +len: U32, +pos: U32, +start: U32, +n: U32, a: Array<U32>, pax: Tar.Pax, acc: List<&1, Tar.Entry>,
-  e: {ok == Bytes.Cursor.fits(len, pos, start, n, 512) : Bool}, h: Laws.PayloadsFit(acc, n)) ->
-  Certified(Tar.step(Bytes.Cursor{Bytes.Bytes{len, a}, pos, start, n}, pax, acc), n):
+def header.source(+n: U32, +t: Tree.Tree<U32>, +p: U32, +s: U32, pax: Tar.Pax, es: List<&1, Tar.Entry>, h: Laws.PayloadsFit(es, archive(n, t)),
+  read: H.Read(Tar.Hdr, n, t, Tar.hdr.read(archive(n, t), p))) ->
+  Outer(n, t, Tar.step.read(pax, es, Bytes.Cursor.read.done(~Tar.Hdr, p, s, n, 512, Tar.hdr.read(archive(n, t), p)))):
+  (m, eq) = read
+  %Equal.sym(Bytes.Bytes & Maybe<&2, Tar.Hdr>, Tar.hdr.read(archive(n, t), p), (archive(n, t), m), eq) :
+    Outer(n, t, Tar.step.read(pax, es, Bytes.Cursor.read.done(~Tar.Hdr, p, s, n, 512, _)))
+  header.got(m, n, t, p, s, pax, es, h)
+
+def step(ok: Bool, +n: U32, +t: Tree.Tree<U32>, +p: U32, +s: U32, pax: Tar.Pax, es: List<&1, Tar.Entry>,
+  eq: {ok == Bytes.Cursor.fits(n, p, s, n, 512) : Bool}, h: Laws.PayloadsFit(es, archive(n, t))) ->
+  Outer(n, t, Tar.step(C.cursor(n, t, p, s, n), pax, es)):
   match ok:
     case False{}:
-      %e : Certified(Tar.step.read(pax, acc, Bytes.Cursor.read.if(~Tar.Hdr, ~Tar.hdr.read, _, Bytes.Cursor{Bytes.Bytes{len, a}, pos, start, n}, 512)), n)
-      rejected(Bytes.Cursor{Bytes.Bytes{len, a}, pos, start, n}, n, {==})
+      %eq : Outer(n, t, Tar.step.read(pax, es, Bytes.Cursor.read.if(~Tar.Hdr, ~Tar.hdr.read, _, C.cursor(n, t, p, s, n), 512)))
+      (p, s, Tar.SFail{}, ({==}, Unit{}))
     case True{}:
-      %e : Certified(Tar.step.read(pax, acc, Bytes.Cursor.read.if(~Tar.Hdr, ~Tar.hdr.read, _, Bytes.Cursor{Bytes.Bytes{len, a}, pos, start, n}, 512)), n)
-      read.done(Tar.hdr.read(Bytes.Bytes{len, a}, pos), pos, start, n, pax, acc, h)
+      %eq : Outer(n, t, Tar.step.read(pax, es, Bytes.Cursor.read.if(~Tar.Hdr, ~Tar.hdr.read, _, C.cursor(n, t, p, s, n), 512)))
+      header.source(n, t, p, s, pax, es, h, H.header(n, t, p))
 
-def step(c: Bytes.Cursor, pax: Tar.Pax, acc: List<&1, Tar.Entry>, +n: U32, ec: {scope(c) == n : U32}, h: Laws.PayloadsFit(acc, n)) ->
-  Certified(Tar.step(c, pax, acc), n):
-  Bytes.Cursor{Bytes.Bytes{+len, a}, +pos, +start, +end} = c
-  %Equal.sym(U32, end, n, ec) : Certified(Tar.step(Bytes.Cursor{Bytes.Bytes{len, a}, pos, start, _}, pax, acc), n)
-  read.head(Bytes.Cursor.fits(len, pos, start, n, 512), len, pos, start, n, a, pax, acc, {==}, h)
-
-def Output(m: Maybe<&1, List<&1, Tar.Entry>>, +n: U32) -> Type:
+def Output(m: Maybe<&1, List<&1, Tar.Entry>>, +n: U32, +t: Tree.Tree<U32>) -> Type:
   match m:
     case None{}:
       Unit
     case Some{es}:
-      Laws.PayloadsFit(es, n)
+      Laws.PayloadsFit(es, archive(n, t))
 
-def run.next(+f: Nat, -r: Bytes.Cursor & Tar.St, +n: U32, c: Certified(r, n), ih: @s: Bytes.Cursor & Tar.St -> Guard(s, n) -> Output(Tar.run(f, s), n)) ->
-  Output(Tar.run(f, r), n):
+def run.next(+f: Nat, +n: U32, +t: Tree.Tree<U32>, -r: Bytes.Cursor & Tar.St, c: Outer(n, t, r),
+  ih: @+p: U32 -> @+s: U32 -> @st: Tar.St -> State(st, n, t) -> Output(Tar.run(f, (C.cursor(n, t, p, s, n), st)), n, t)) ->
+  Output(Tar.run(f, r), n, t):
   match c:
-    case Tuple{actual, Tuple{e, h}}:
-      %e : Output(Tar.run(f, _), n)
-      ih(actual, h)
+    case Tuple{p, Tuple{s, Tuple{st, Tuple{eq, h}}}}:
+      %Equal.sym(Bytes.Cursor & Tar.St, r, (C.cursor(n, t, p, s, n), st), eq) : Output(Tar.run(f, _), n, t)
+      ih(p, s, st, h)
 
-def run(f: Nat, r: Bytes.Cursor & Tar.St, +n: U32, guard: Guard(r, n)) -> Output(Tar.run(f, r), n):
-  match f:
-    case 0n:
+def run(f: Nat, +n: U32, +t: Tree.Tree<U32>, +p: U32, +s: U32, st: Tar.St, h: State(st, n, t)) ->
+  Output(Tar.run(f, (C.cursor(n, t, p, s, n), st)), n, t):
+  match f st:
+    case 0n _:
       Unit{}
-    case 1n+ +k:
-      (c, st) = r
-      match st:
-        case Tar.SFail{}:
-          Unit{}
-        case Tar.SOk{es}:
-          (ec, h) = guard
-          h
-        case Tar.SHead{pax, acc}:
-          (ec, h) = guard
-          run.next(k, Tar.step(c, pax, acc), n, step(c, pax, acc, n, ec, h), s => g => run(k, s, n, g))
+    case 1n+k Tar.SFail{}:
+      Unit{}
+    case 1n+k Tar.SOk{es}:
+      h
+    case 1n+ +k Tar.SHead{pax, es}:
+      run.next(k, n, t, Tar.step(C.cursor(n, t, p, s, n), pax, es),
+        step(Bytes.Cursor.fits(n, p, s, n, 512), n, t, p, s, pax, es, {==}, h),
+        i => start => state => fits => run(k, n, t, i, start, state, fits))
 
-def accepted(b: Bytes.Bytes, -es: List<&1, Tar.Entry>, e: {Tar.decode(b) == Some{es} : Maybe<&1, List<&1, Tar.Entry>>}) -> Laws.PayloadsFit(es, Laws.length(b)):
+def accepted.tree(+n: U32, +t: Tree.Tree<U32>, -es: List<&1, Tar.Entry>, eq: {Tar.decode(archive(n, t)) == Some{es} : Maybe<&1, List<&1, Tar.Entry>>}) ->
+  Laws.PayloadsFit(es, archive(n, t)):
+  %eq : Output(_, n, t)
+  run(U32.to_nat(U32.add(U32.shrn(n, 9n), 2)), n, t, 0, 0, Tar.SHead{Tar.Pax{None{}, None{}}, Nil{}}, Unit{})
+
+def accepted.snapshot(+n: U32, -a: Array<U32>, -es: List<&1, Tar.Entry>, eq: {Tar.decode(Bytes.Bytes{n, a}) == Some{es} : Maybe<&1, List<&1, Tar.Entry>>},
+  snap: Tree.Snapshot(U32, a)) -> Laws.PayloadsFit(es, Bytes.Bytes{n, a}):
+  match snap:
+    case Tuple{+t, Tuple{+ea, u}}:
+      %ea : Laws.PayloadsFit(es, Bytes.Bytes{n, _})
+      accepted.tree(n, t, es, (%Equal.sym(Array<U32>, Tree.reify(U32, t), a, ea) : {Tar.decode(Bytes.Bytes{n, _}) == Some{es} : Maybe<&1, List<&1, Tar.Entry>>}; eq))
+
+def accepted(b: Bytes.Bytes, -es: List<&1, Tar.Entry>, eq: {Tar.decode(b) == Some{es} : Maybe<&1, List<&1, Tar.Entry>>}) -> Laws.PayloadsFit(es, b):
   Bytes.Bytes{+n, a} = b
-  %e : Output(_, n)
-  run(U32.to_nat(U32.add(U32.shrn(n, 9n), 2)), (Bytes.Cursor{Bytes.Bytes{n, a}, 0, 0, n}, Tar.SHead{Tar.Pax{None{}, None{}}, Nil{}}), n, ({==}, Unit{}))
+  accepted.snapshot(n, a, es, eq, Tree.snapshot(U32, a))

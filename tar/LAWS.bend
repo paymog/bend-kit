@@ -6,18 +6,25 @@ def length(b: Bytes.Bytes) -> U32:
   Bytes.Bytes{n, a} = b
   n
 
-# Every file payload fits within the archive. A directory has no payload.
-def PayloadsFit(es: List<&1, Tar.Entry>, +n: U32) -> Type:
+def payload(archive: Bytes.Bytes, +pos: U32, +size: U32) -> Bytes.Bytes:
+  Bytes.Bytes{len, a} = archive
+  Pair.snd(Bytes.Bytes, Bytes.Bytes, Bytes.slice.at(len, a, pos, size))
+
+# Every file is the exact payload of an in-bounds archive range.
+def PayloadsFit(es: List<&1, Tar.Entry>, -archive: Bytes.Bytes) -> Type:
   match es:
     case Nil{}:
       Unit
     case Tar.Dir{name} <> rest:
-      PayloadsFit(rest, n)
+      PayloadsFit(rest, archive)
     case Tar.File{name, data} <> rest:
-      {U32.is_le(length(data), n) == True{} : Bool} & PayloadsFit(rest, n)
+      &pos: U32 ->
+        {Bytes.fits(length(archive), pos, length(data)) == True{} : Bool} &
+        {data == payload(archive, pos, length(data)) : Bytes.Bytes} &
+        PayloadsFit(rest, archive)
 
 law decoded_payloads_fit:
   for b: Bytes.Bytes
   for es: List<&1, Tar.Entry>
   for accepted: {Tar.decode(b) == Some{es} : Maybe<&1, List<&1, Tar.Entry>>}
-  PayloadsFit(es, length(b))
+  PayloadsFit(es, b)

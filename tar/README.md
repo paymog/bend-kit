@@ -17,7 +17,7 @@ def example() -> Maybe<&1, Bytes.Bytes>:
 
 The decoder advances one `Bytes.Cursor`. Header reads are limited to one 512-byte block. Payload and PAX record regions exclude padding and following records. It copies only decoded names and file data, not the input archive.
 
-`decoded_payloads_fit` proves that every file payload returned by `decode` is no longer than its source archive, including when a PAX `size` overrides the header.
+`decoded_payloads_fit` proves that every file payload returned by `decode` is an exact slice of the input archive, including when a PAX `size` overrides the header.
 
 ## API
 
