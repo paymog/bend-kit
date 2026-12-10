@@ -64,6 +64,7 @@ import ./capture-learn-proof.bend as CaptureLearn
 import ./capture-fill-proof.bend as CaptureFill
 import ./capture-origin-proof.bend as CaptureOrigin
 import ./capture-buffer-proof.bend as CaptureBuffer
+import ./capture-code-proof.bend as CaptureCode
 import ./bit-round-proof.bend as BitRound
 import ./scan-member-proof.bend as ScanMember
 import ./bit-scan-proof.bend as BitScan
