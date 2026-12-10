@@ -7,6 +7,7 @@ The kit is in alpha. A breaking change bumps the second number (`0.3.0.0` to `0.
 When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for that package.
 
 ## Unreleased
+- `bitcoin` 0.1.0.0: new package. Serializes and parses legacy and SegWit (BIP144) transactions and computes txid and wtxid. Proves that parse inverts serialize for every valid transaction and that parse accepts only the octets serialize makes (#1617).
 - `bech32` 0.1.0.0: new package. Bech32 and Bech32m encode and decode (BIP173, BIP350). Proves that decode inverts encode for every valid input and that decode accepts only the strings encode makes (#1616).
 - `base58` 0.1.0.0: new package. Base58 with the Bitcoin alphabet over `Bytes` and octet strings. Proves that decode inverts encode for every octet string and that decode accepts only canonical text (#1615).
 - `regex` 0.11.0.0: prove compiled capture slots are in bounds for representable patterns. The low-level lexer helpers now return one lexeme; `lex.step`, `compile`, and the matching APIs keep their signatures (#1409).
