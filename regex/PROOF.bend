@@ -53,6 +53,16 @@ import ./closure-graph-proof.bend as ClosureGraph
 import ./closure-union-proof.bend as ClosureUnion
 import ./closure-size-proof.bend as ClosureSize
 import ./scan-successor-proof.bend as ScanSuccessor
+import ./pike-frontier-bound-proof.bend as PikeFrontierBound
+import ./pike-closure-project-proof.bend as PikeClosureProject
+import ./pike-replay-proof.bend as PikeReplay
+import ./pike-liveness-accept-proof.bend as PikeLivenessAccept
+import ./pike-root-restart-proof.bend as PikeRootRestart
+import ./capture-scalar-replay-proof.bend as CaptureScalarReplay
+import ./capture-str-route-agreement-proof.bend as CaptureStrRouteAgreement
+import ./capture-byte-scalar-proof.bend as CaptureByteScalar
+import ./capture-public-agreement-proof.bend as CapturePublicAgreement
+import ./capture-str-witness-proof.bend as CaptureWordCapacity
 import ./closure-observe-proof.bend as ClosureObserve
 import ./capture-same-proof.bend as CaptureSame
 import ./capture-array-proof.bend as CaptureArray
@@ -125,6 +135,7 @@ import ./capture-dfa-replay-proof.bend as CaptureDfaReplay
 import ./capture-byte-entry-proof.bend as CaptureByteEntry
 import ./capture-str-restart-proof.bend as CaptureStrRestart
 import ./capture-str-literal-proof.bend as CaptureStrLiteral
+import ./capture-str-witness-proof.bend as CaptureStrWitness
 import ./capture-engine-agreement-proof.bend as CaptureEngines
 import ./lex-token-proof.bend as LexTokens
 import ./capture-seed-cover-proof.bend as CaptureSeedCover
@@ -138,6 +149,8 @@ import ./bit-idle-proof.bend as BitIdle
 import ./bit-run-proof.bend as BitRun
 import ./bit-start-proof.bend as BitStart
 import ./literal-suffix-proof.bend as LiteralSuffix
+import ./literal-spell-proof.bend as LiteralSpell
+import ./literal-derivation-proof.bend as LiteralDerivation
 import ./string-anchor-seek-proof.bend as StringAnchorSeek
 import ./string-anchor-table-proof.bend as StringAnchorTable
 import ./string-anchor-witness-proof.bend as StringAnchorWitness
@@ -147,13 +160,30 @@ import ./byte-mask-proof.bend as ByteMask
 import ./byte-anchor-loop-proof.bend as ByteAnchorLoop
 import ./byte-anchor-boundary-proof.bend as ByteAnchorBoundary
 import ./byte-literal-route-proof.bend as ByteLiteralRoute
+import ./byte-literal-range-proof.bend as ByteLiteralRange
 import ./byte-anchor-witness-proof.bend as ByteAnchorWitness
 import ./byte-anchor-retreat-proof.bend as ByteAnchorRetreat
+import ./capture-byte-witness-proof.bend as CaptureByteWitness
 import ./byte-reverse-frame-proof.bend as ByteReverseFrame
 import ./byte-required-find-proof.bend as ByteRequiredFind
 import ./byte-reverse-witness-proof.bend as ByteReverseWitness
 import ./byte-reverse-packed-path-proof.bend as ByteReversePackedPath
+import ./byte-reverse-derived-path-proof.bend as ByteReverseDerivedPath
+import ./capture-byte-reverse-witness-proof.bend as CaptureByteReverseWitness
+import ./emit-reverse-path-proof.bend as EmitReversePath
+import ./capture-required-offset-proof.bend as CaptureRequiredOffset
 import ./ast-required-proof.bend as AstRequired
+import ./ast-required-end-proof.bend as AstRequiredEnd
+import ./ast-reverse-proof.bend as AstReverse
+import ./pike-path-text-proof.bend as PikePathText
+import ./pike-path-decode-proof.bend as PikePathDecode
+import ./pike-ast-fragment-proof.bend as PikeAstFragment
+import ./pike-compiled-entry-proof.bend as PikeCompiledEntry
+import ./pike-pc-bound-proof.bend as PikePcBound
+import ./pike-ast-compiled-proof.bend as PikeAstCompiled
+import ./pike-required-witness-proof.bend as PikeRequiredWitness
+import ./pike-compile-witness-proof.bend as PikeCompileWitness
+import ./emit-window-proof.bend as EmitWindow
 import ./capture-byte-required-proof.bend as CaptureByteRequired
 import ./byte-route-restart-proof.bend as ByteRouteRestart
 import ./pike-restart-proof.bend as PikeRestart
@@ -254,6 +284,10 @@ def grammar.compile(+ts: Maybe<&2, List<&2, R.Tok>>) -> {Maybe.is_some(&2, R.Reg
 
 def Laws.string_engines_agree(pat, re, compiled, s, limit, capacity, fits):
   Engines.agree(pat, re, s, limit, fits, capacity, compiled)
+
+def Laws.utf8_find_agrees(pat, re, compiled, s, valid, input_limit, input_capacity, input_fits, program_limit, program_capacity, pattern_fits, program_fits):
+  CapturePublicAgreement.compiled(pat, re, s, program_limit, input_limit, compiled, valid,
+    CapturePublicAgreement.FuelLimit{program_capacity}, CaptureWordCapacity.Limit{input_capacity}, input_fits, pattern_fits, program_fits)
 
 def Laws.compile_accepts_syntax(pat):
   grammar.compile(R.lex.tokens(pat))

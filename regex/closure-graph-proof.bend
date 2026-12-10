@@ -171,8 +171,9 @@ def waiting.project(st: R.Cl) -> {waiting(project(st)) == R.vm.pcs(Drain.waiting
     case R.Cl{_, _, _}:
       {==}
 
-def drains(+xs: List<&2, R.Inst>, +pos: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>, +seeds: List<&2, R.Th>,
-    fit: N.le(W.length(xs), 32n), edges_ok: Target.Program(xs, 0n, W.length(xs)), valid: Drain.Live(seeds, W.length(xs)),
+def drains.bounded(+xs: List<&2, R.Inst>, +pos: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>, +seeds: List<&2, R.Th>,
+    +limit: Nat, fit: N.le(W.length(xs), limit), high: N.le(limit, U32.to_nat(4294967295)),
+    edges_ok: Target.Program(xs, 0n, W.length(xs)), valid: Drain.Live(seeds, W.length(xs)),
     size: N.le(Drain.count(seeds), Nat.add(W.length(xs), 2n))) ->
     {waiting(run(Nat.add(Nat.mul(3n, W.length(xs)), 2n), Graph{R.trie.from(R.Inst, xs, 0, R.TTip{}), prev, next},
       Walk{R.vm.pcs(seeds), R.TTip{}, Nil{}})) == Nil{} : List<&2, U32>}:
@@ -183,4 +184,12 @@ def drains(+xs: List<&2, R.Inst>, +pos: U32, +prev: Maybe<&2, Char>, +next: Mayb
   +last = Drain.finish(fuel, prog, pos, prev, next, init)
   %graph(fuel, prog, pos, prev, next, init) : {waiting(_) == Nil{} : List<&2, U32>}
   %Equal.sym(List<&2, U32>, waiting(project(last)), R.vm.pcs(Drain.waiting(last)), waiting.project(last)) : {_ == Nil{} : List<&2, U32>}
-  Equal.cong(List<&2, R.Th>, List<&2, U32>, R.vm.pcs, Drain.waiting(last), Nil{}, Drain.seeded(xs, pos, prev, next, seeds, fit, edges_ok, valid, size))
+  Equal.cong(List<&2, R.Th>, List<&2, U32>, R.vm.pcs, Drain.waiting(last), Nil{},
+    Drain.seeded.bounded(xs, pos, prev, next, seeds, limit, fit, high, edges_ok, valid, size))
+
+def drains(+xs: List<&2, R.Inst>, +pos: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>, +seeds: List<&2, R.Th>,
+    fit: N.le(W.length(xs), 32n), edges_ok: Target.Program(xs, 0n, W.length(xs)), valid: Drain.Live(seeds, W.length(xs)),
+    size: N.le(Drain.count(seeds), Nat.add(W.length(xs), 2n))) ->
+    {waiting(run(Nat.add(Nat.mul(3n, W.length(xs)), 2n), Graph{R.trie.from(R.Inst, xs, 0, R.TTip{}), prev, next},
+      Walk{R.vm.pcs(seeds), R.TTip{}, Nil{}})) == Nil{} : List<&2, U32>}:
+  drains.bounded(xs, pos, prev, next, seeds, 32n, fit, {==}, edges_ok, valid, size)

@@ -23,22 +23,33 @@ def output.grows(flag: Bool, +p: U32, +out: List<&2, U32>) -> N.le(len(G.emit(fl
     case False{}:
       N.le_of_lt(len(out), 1n+len(out), N.lt_succ_self(len(out)))
 
-def fresh.credit(+ctx: C.Context, +p: U32, +past: R.Trie<Unit>, +out: List<&2, U32>, +bound: Target.At(C.size(ctx), p), +code: C.Code(ctx),
+def cheaper(+flag: Bool, +p: U32, +out: List<&2, U32>, +before: Nat, +after: Nat, delta: {before == 1n+after : Nat}) ->
+    N.le(Nat.add(len(G.emit(flag, p, out)), after), Nat.add(len(out), before)):
+  %Equal.sym(Nat, before, 1n+after, delta) : N.le(Nat.add(len(G.emit(flag, p, out)), after), Nat.add(len(out), _))
+  %Equal.sym(Nat, Nat.add(len(out), 1n+after), 1n+Nat.add(len(out), after), N.add_succ(len(out), after)) :
+    N.le(Nat.add(len(G.emit(flag, p, out)), after), _)
+  N.add_le_add_right(len(G.emit(flag, p, out)), 1n+len(out), after, output.grows(flag, p, out))
+
+def spend(+xs: List<&2, R.Inst>, +p: U32, +past: R.Trie<Unit>, +bound: Target.At(W.length(xs), p), code: C.Bounded<xs>,
+    fresh: {Budget.marked(past, p) == False{} : Bool}) ->
+    {Budget.free(W.length(xs), past) == 1n+Budget.free(W.length(xs), R.trie.set(Unit, past, p, Unit{})) : Nat}:
+  +n = W.length(xs)
+  +k = Budget.free(n, R.trie.set(Unit, past, p, Unit{}))
+  Equal.trans(Nat, Budget.free(n, past), Budget.bump(Nat.is_lt(U32.to_nat(p), n), k), 1n+k,
+    Budget.visit.bounded(n, past, p, n, N.le_refl(n), bound, C.bounded.high(xs, code), fresh),
+    Equal.cong(Bool, Nat, b => Budget.bump(b, k), Nat.is_lt(U32.to_nat(p), n), True{}, bound))
+
+def fresh.credit(ctx: C.Context, +p: U32, +past: R.Trie<Unit>, +out: List<&2, U32>, bound: Target.At(C.size(ctx), p), code: C.Bounded<C.instructions(ctx)>,
     fresh: {Budget.marked(past, p) == False{} : Bool}) ->
     N.le(Nat.add(len(G.emit(G.emits(C.graph(ctx), p), p, out)), Budget.free(C.size(ctx), R.trie.set(Unit, past, p, Unit{}))),
       Nat.add(len(out), Budget.free(C.size(ctx), past))):
-  +n = C.size(ctx)
-  +k = Budget.free(n, R.trie.set(Unit, past, p, Unit{}))
-  +delta = Equal.trans(Nat, Budget.free(n, past), Budget.bump(Nat.is_lt(U32.to_nat(p), n), k), 1n+k,
-    Budget.visit(n, past, p, C.cap(ctx, code), C.small(ctx, p, bound, code), fresh),
-    Equal.cong(Bool, Nat, b => Budget.bump(b, k), Nat.is_lt(U32.to_nat(p), n), True{}, bound))
-  %Equal.sym(Nat, Budget.free(n, past), 1n+k, delta) : N.le(Nat.add(len(G.emit(G.emits(C.graph(ctx), p), p, out)), k), Nat.add(len(out), _))
-  %Equal.sym(Nat, Nat.add(len(out), 1n+k), 1n+Nat.add(len(out), k), N.add_succ(len(out), k)) :
-    N.le(Nat.add(len(G.emit(G.emits(C.graph(ctx), p), p, out)), k), _)
-  N.add_le_add_right(len(G.emit(G.emits(C.graph(ctx), p), p, out)), 1n+len(out), k, output.grows(G.emits(C.graph(ctx), p), p, out))
+  C.Context{+xs, +prev, +next} = ctx
+  +n = W.length(xs)
+  +g : G.Graph = G.Graph{R.trie.from(R.Inst, xs, 0, R.TTip{}), prev, next}
+  cheaper(G.emits(g, p), p, out, Budget.free(n, past), Budget.free(n, R.trie.set(Unit, past, p, Unit{})), spend(xs, p, past, bound, code, fresh))
 
 def step(hit: Bool, +ctx: C.Context, +p: U32, +todo: List<&2, U32>, +past: R.Trie<Unit>, +out: List<&2, U32>,
-    code: C.Code(ctx), bound: Target.At(C.size(ctx), p), exact: {Budget.marked(past, p) == hit : Bool}) ->
+    code: C.Bounded<C.instructions(ctx)>, bound: Target.At(C.size(ctx), p), exact: {Budget.marked(past, p) == hit : Bool}) ->
     N.le(credit(ctx, G.visit(hit, C.graph(ctx), p, todo, past, out)), credit(ctx, G.Walk{p <> todo, past, out})):
   match hit:
     case True{}:
@@ -50,7 +61,7 @@ def step(hit: Bool, +ctx: C.Context, +p: U32, +todo: List<&2, U32>, +past: R.Tri
         C.fresh.visit(ctx, p, todo, past, out)) : N.le(credit(ctx, _), credit(ctx, G.Walk{p <> todo, past, out}))
       fresh.credit(ctx, p, past, out, bound, code, exact)
 
-def run(fuel: Nat, +ctx: C.Context, +st: G.Walk, +code: C.Code(ctx), valid: Range.Live(G.waiting(st), C.size(ctx))) ->
+def run(fuel: Nat, +ctx: C.Context, +st: G.Walk, +code: C.Bounded<C.instructions(ctx)>, valid: Range.Live(G.waiting(st), C.size(ctx))) ->
     N.le(credit(ctx, G.run(fuel, C.graph(ctx), st)), credit(ctx, st)):
   match fuel st:
     case 0n +init:
@@ -62,9 +73,9 @@ def run(fuel: Nat, +ctx: C.Context, +st: G.Walk, +code: C.Code(ctx), valid: Rang
       +hit = Budget.marked(seen, p)
       +next = G.visit(hit, C.graph(ctx), p, todo, seen, out)
       N.le_trans(credit(ctx, G.run(f, C.graph(ctx), next)), credit(ctx, next), credit(ctx, G.Walk{p <> todo, seen, out}),
-        run(f, ctx, next, code, C.valid.visit(hit, ctx, p, todo, seen, out, code, head, tail)), step(hit, ctx, p, todo, seen, out, code, head, {==}))
+        run(f, ctx, next, code, C.valid.bounded(hit, ctx, p, todo, seen, out, code, head, tail)), step(hit, ctx, p, todo, seen, out, code, head, {==}))
 
-def bound(+fuel: Nat, +ctx: C.Context, +seeds: List<&2, U32>, code: C.Code(ctx), valid: Range.Live(seeds, C.size(ctx))) ->
+def bound(+fuel: Nat, +ctx: C.Context, +seeds: List<&2, U32>, code: C.Bounded<C.instructions(ctx)>, valid: Range.Live(seeds, C.size(ctx))) ->
     N.le(len(G.raw(G.run(fuel, C.graph(ctx), Union.initial(seeds)))), C.size(ctx)):
   +n = C.size(ctx)
   +start = Union.initial(seeds)
@@ -95,8 +106,8 @@ def pc.len(+xs: List<&2, R.Th>) -> {len(R.vm.pcs(xs)) == Drain.count(xs) : Nat}:
     case Con{R.Th{_, _}, +tail}:
       Equal.cong(Nat, Nat, k => 1n+k, len(R.vm.pcs(tail)), Drain.count(tail), pc.len(tail))
 
-def closed(+xs: List<&2, R.Inst>, +pos: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>, +seeds: List<&2, R.Th>,
-    code: C.Code(C.Context{xs, prev, next}), valid: Drain.Live(seeds, W.length(xs))) ->
+def closed.bounded(+xs: List<&2, R.Inst>, +pos: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>, +seeds: List<&2, R.Th>,
+    code: C.Bounded<xs>, valid: Drain.Live(seeds, W.length(xs))) ->
     N.le(Drain.count(R.close(Nat.add(Nat.mul(3n, W.length(xs)), 2n), R.trie.from(R.Inst, xs, 0, R.TTip{}), pos, prev, next,
       R.Cl{seeds, R.TTip{}, Nil{}})), W.length(xs)):
   +ctx : C.Context = C.Context{xs, prev, next}
@@ -107,3 +118,10 @@ def closed(+xs: List<&2, R.Inst>, +pos: U32, +prev: Maybe<&2, Char>, +next: Mayb
   %Equal.sym(Nat, len(G.emitted(Union.walk(ctx, pcs))), len(G.raw(Union.walk(ctx, pcs))), emitted.len(Union.walk(ctx, pcs))) :
     N.le(_, W.length(xs))
   bound(Union.Fuel(ctx), ctx, pcs, code, Range.of.threads(seeds, W.length(xs), valid))
+
+def closed(+xs: List<&2, R.Inst>, +pos: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>, +seeds: List<&2, R.Th>,
+    code: C.Code(C.Context{xs, prev, next}), valid: Drain.Live(seeds, W.length(xs))) ->
+    N.le(Drain.count(R.close(Nat.add(Nat.mul(3n, W.length(xs)), 2n), R.trie.from(R.Inst, xs, 0, R.TTip{}), pos, prev, next,
+      R.Cl{seeds, R.TTip{}, Nil{}})), W.length(xs)):
+  (fit, edges) = code
+  closed.bounded(xs, pos, prev, next, seeds, C.bounded.small(xs, fit, edges), valid)

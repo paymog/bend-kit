@@ -60,6 +60,7 @@ def step(+t: T.Tree<U32>, +p: U32, +mask: U32, sets: List<&2, R.Bit>) -> R.Bs:
 # An accepting backwards path is independent of the scan's early exits,
 # best candidate, and cap. The scan may decline to finish it.
 type Trail<-t: T.Tree<U32>, -i: U32, -sets: List<&2, R.Bit>, -mask: U32, -bound: U32> is Data:
+  Wide{nonempty: N.le(1n, U32.to_nat(i)), byte: {U32.is_lt(Packed.peek(t, (i - 1 : U32)), 128) == False{} : Bool}}
   Hit{nonempty: N.le(1n, U32.to_nat(i)), dst: U32, end: Bool,
     step: {step(t, (i - 1 : U32), mask, sets) == R.Bs{dst, True{}, end} : R.Bs},
     early: N.le(U32.to_nat((i - 1 : U32)), U32.to_nat(bound))}
@@ -71,6 +72,8 @@ type Trail<-t: T.Tree<U32>, -i: U32, -sets: List<&2, R.Bit>, -mask: U32, -bound:
 def nonempty(+t: T.Tree<U32>, +i: U32, +sets: List<&2, R.Bit>, +mask: U32, +bound: U32,
     proof: Trail<t, i, sets, mask, bound>) -> N.le(1n, U32.to_nat(i)):
   match proof:
+    case Wide{yes, _}:
+      yes
     case Hit{yes, _, _, _, _}:
       yes
     case More{yes, _, _, _, _, _, _}:
@@ -137,6 +140,7 @@ def stopped(fuel: Nat, +t: T.Tree<U32>, +i: U32, +sets: List<&2, R.Bit>, +mask: 
 
 def positive(ok: Bool, +f: Nat, +t: T.Tree<U32>, +i: U32, +sets: List<&2, R.Bit>, +mask: U32, +best: Maybe<&2, U32>, +done: Bool, +bound: U32,
     +cap: Budget(done, f, (i - 1 : U32)), trail: Trail<t, i, sets, mask, bound>,
+    decision: {U32.is_lt(Packed.peek(t, (i - 1 : U32)), 128) == ok : Bool},
     recurse: @+dst:U32 -> @best:Maybe<&2, U32> -> {U32.is_eq(dst, 0) == False{} : Bool} ->
       Trail<t, (i - 1 : U32), sets, dst, bound> ->
       Witness.at.witness(Frame.status(done, Frame.walk(f, t, Frame.State{True{}, dst, best, True{}}, (i - 1 : U32), sets)), bound)) ->
@@ -145,6 +149,11 @@ def positive(ok: Bool, +f: Nat, +t: T.Tree<U32>, +i: U32, +sets: List<&2, R.Bit>
   match ok trail:
     case False{} _:
       stopped(f, t, (i - 1 : U32), sets, mask, best, done, bound)
+    case True{} Wide{_, wide}:
+      Empty.absurd(Witness.at.witness(Frame.status(done, Frame.walk(f, t,
+        Frame.decide(True{}, Packed.peek(t, (i - 1 : U32)), (i - 1 : U32), mask, best, sets), (i - 1 : U32), sets)), bound),
+        B.false_ne_true()(Equal.trans(Bool, False{}, U32.is_lt(Packed.peek(t, (i - 1 : U32)), 128), True{},
+          Equal.sym(Bool, U32.is_lt(Packed.peek(t, (i - 1 : U32)), 128), False{}, wide), decision)))
     case True{} Hit{_, +dst, +end, eq, +early}:
       +p = (i - 1 : U32)
       %Equal.sym(R.Bs, step(t, p, mask, sets), R.Bs{dst, True{}, end}, eq) :
@@ -170,7 +179,7 @@ def walk(+fuel: Nat, +t: T.Tree<U32>, +i: U32, +sets: List<&2, R.Bit>, +mask: U3
       +p = (i - 1 : U32)
       +prev = Origin.down(f, i, p, {==}, enough(done, 1n+f, i, cap))
       +next = lower(done, f, i, p, cap, prev)
-      positive(U32.is_lt(Packed.peek(t, p), 128), f, t, i, sets, mask, best, done, bound, next, trail,
+      positive(U32.is_lt(Packed.peek(t, p), 128), f, t, i, sets, mask, best, done, bound, next, trail, {==},
         dst => prior => active => tail => walk(f, t, p, sets, dst, prior, done, bound, next, active, tail))
 
 def budget(less: Bool, done: Bool, +i: U32, +limit: U32,
