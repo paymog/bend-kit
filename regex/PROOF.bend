@@ -140,6 +140,7 @@ import ./literal-suffix-proof.bend as LiteralSuffix
 import ./byte-literal-proof.bend as ByteLiteral
 import ./byte-mask-proof.bend as ByteMask
 import ./byte-anchor-loop-proof.bend as ByteAnchorLoop
+import ./byte-anchor-boundary-proof.bend as ByteAnchorBoundary
 import ./pike-restart-proof.bend as PikeRestart
 import ./engine-agreement-proof.bend as Engines
 
