@@ -29,6 +29,7 @@ import ./pike-dispatch-proof.bend as PikeDispatch
 import ./bit-step-proof.bend as BitStep
 import ./bit-projection-proof.bend as BitProjection
 import ./bit-compile-proof.bend as BitCompile
+import ./trie-lookup-proof.bend as TrieLookup
 
 def grammar.prev(repeated: Bool, cur: List<&2, R.Node>) -> Syntax.Prev:
   match repeated:
