@@ -128,7 +128,7 @@ def inflight.go(a: C.Store, +b: C.Store) -> IO(Unit):
     r : Result<&1, &1, U32 & String, M.Reply<Bytes.Bytes>> <- C.handle(~L.keys, ~L.decide, b, "evt_5", Bytes.from_string(credit("a", "7")), 200)
     busy(r)
     rs : List<C.Row> <- IO.try(List<C.Row>, C.rows.get([Bytes.from_string("a")], read))
-    step : M.Step<List<C.Row>, Bytes.Bytes, Bytes.Bytes, Bytes.Bytes> = M.step(~List<C.Row>, ~Bytes.Bytes, ~Bytes.Bytes, ~Bytes.Bytes, ~C.same, ~Bytes.clone, ~Bytes.clone, ~L.decide, None{}, rs, Bytes.from_string(credit("a", "7")), 200)
+    step : M.Step<List<C.Row>, Bytes.Bytes, Bytes.Bytes, Bytes.Bytes> = M.step(~List<C.Row>, ~Bytes.Bytes, ~Bytes.Bytes, ~Bytes.Bytes, ~M.same, ~Bytes.clone, ~Bytes.clone, ~L.decide, None{}, rs, Bytes.from_string(credit("a", "7")), 200)
     w : M.Reply<Bytes.Bytes> <- IO.try(M.Reply<Bytes.Bytes>, C.written(step, commit, save, del, keep, emit, "evt_5"))
     same(L.reply.show(w), "fresh accepted 308", "the first writer commits")
     handled(b, "evt_5", credit("a", "7"), 200, "replayed accepted 308", "the second writer's retry replays")

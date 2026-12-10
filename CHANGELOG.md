@@ -7,6 +7,7 @@ The kit is in alpha. A breaking change bumps the second number (`0.3.0.0` to `0.
 When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for that package.
 
 ## Unreleased
+- `commands` 0.7.0.0: prove histories have the same persisted state, records, and outbox as their first deliveries, and prove the SQLite writer's operation order. The low-level payload comparator `same` moves to `model.bend`; `handle` and the database schema are unchanged (#1451).
 - `collections` 0.3.0.0: prove that `Vec.get` after `Vec.set` agrees with the list model for both in-bounds and out-of-bounds indices. Removes the old Vec proof fixtures; runtime APIs are unchanged (#1441).
 - `collections` 0.2.0.0: prove ordered-map balance and exact size changes, deque pop behavior against the list view, and heapsort sortedness and permutation. Removes redundant proof fixtures and changes the balance law signatures; runtime APIs are unchanged (#1441).
 - `crdt` 0.2.3.6: prove exact counter updates, including overflow and unchanged replicas, and that bounded values agree with exact totals whenever they fit (#1454).

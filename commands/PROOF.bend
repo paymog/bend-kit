@@ -1,26 +1,11 @@
 import Base
 import ./model.bend as C
 import ./LAWS.bend as Laws
-
-def Laws.duplicate_replays(S, P, R, E, eq, dup_p, dup_r, decide, q, o, t, p, same, s, at):
-  %Equal.sym(Bool, eq(q, p), True{}, same) : {C.Keep{C.replayed(R, _, o)} == C.Keep{C.Replayed{o}} : C.Step<S, P, R, E>}
-  {==}
-
-def Laws.conflict_rejected(S, P, R, E, eq, dup_p, dup_r, decide, q, o, t, p, differ, s, at):
-  %Equal.sym(Bool, eq(q, p), False{}, differ) : {C.Keep{C.replayed(R, _, o)} == C.Keep{C.Conflict{}} : C.Step<S, P, R, E>}
-  {==}
-
-def Laws.accept_recorded(S, P, R, E, eq, dup_p, copy_p, dup_r, copy_r, decide, s, p, at, s2, r, es, e):
-  %Equal.sym(P & P, dup_p(p), (p, p), copy_p(p)) : {C.fresh(~S, ~P, ~R, ~E, ~dup_r, ~decide, _, s, at) == C.Write{s2, C.Record{p, C.Accepted{r}, at}, C.Fresh{C.Accepted{r}}, es} : C.Step<S, P, R, E>}
-  %Equal.sym(C.Decision<S, R, E>, decide(s, p), C.Accept{s2, r, es}, e) : {C.decided(~S, ~P, ~R, ~E, ~dup_r, _, p, at) == C.Write{s2, C.Record{p, C.Accepted{r}, at}, C.Fresh{C.Accepted{r}}, es} : C.Step<S, P, R, E>}
-  %Equal.sym(R & R, dup_r(r), (r, r), copy_r(r)) : {C.accepted(S, P, R, E, _, s2, p, at, es) == C.Write{s2, C.Record{p, C.Accepted{r}, at}, C.Fresh{C.Accepted{r}}, es} : C.Step<S, P, R, E>}
-  {==}
-
-def Laws.refuse_keeps_state(S, P, R, E, eq, dup_p, copy_p, dup_r, copy_r, decide, s, p, at, r, e):
-  %Equal.sym(P & P, dup_p(p), (p, p), copy_p(p)) : {C.fresh(~S, ~P, ~R, ~E, ~dup_r, ~decide, _, s, at) == C.Note{C.Record{p, C.Refused{r}, at}, C.Fresh{C.Refused{r}}} : C.Step<S, P, R, E>}
-  %Equal.sym(C.Decision<S, R, E>, decide(s, p), C.Refuse{r}, e) : {C.decided(~S, ~P, ~R, ~E, ~dup_r, _, p, at) == C.Note{C.Record{p, C.Refused{r}, at}, C.Fresh{C.Refused{r}}} : C.Step<S, P, R, E>}
-  %Equal.sym(R & R, dup_r(r), (r, r), copy_r(r)) : {C.refused(S, P, R, E, _, p, at) == C.Note{C.Record{p, C.Refused{r}, at}, C.Fresh{C.Refused{r}}} : C.Step<S, P, R, E>}
-  {==}
+import ./history.bend as H
+import ./history-proof.bend as History
+import ./bytes-proof.bend as BytesProof
+import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import ./transaction-trace.bend as Tx
 
 # retry_replays for any decision d, not only decide(s, p).
 def retry.go(
@@ -42,3 +27,36 @@ def retry.go(
 def Laws.retry_replays(S, P, R, E, eq, refl, dup_p, copy_p, dup_r, copy_r, decide, s, p, at, later):
   %Equal.sym(P & P, dup_p(p), (p, p), copy_p(p)) : {Laws.retried(~S, ~P, ~R, ~E, ~eq, ~dup_p, ~dup_r, ~decide, C.fresh(~S, ~P, ~R, ~E, ~dup_r, ~decide, _, s, at), s, p, later) == Laws.again(S, P, R, E, C.fresh(~S, ~P, ~R, ~E, ~dup_r, ~decide, _, s, at)) : C.Step<S, P, R, E>}
   retry.go(~S, ~P, ~R, ~E, ~eq, ~refl, ~dup_p, ~dup_r, ~copy_r, ~decide, decide(s, p), s, p, at, later)
+
+def Laws.exactly_once(S, P, R, E, eq, copy_p, copy_r, decide, initial, cmds):
+  History.exact(~S, ~P, ~R, ~E, ~eq, ~copy_p, ~copy_r, ~decide, cmds, H.Store{initial, Nil{}, Nil{}}, Nil{}, {==})
+
+def Laws.payload_reflexive(p):
+  Bytes.Bytes{len, a} = p
+  BytesProof.same(len, a)
+
+def Laws.bytes_copy(b):
+  Bytes.Bytes{len, a} = b
+  BytesProof.clone(len, a)
+
+def Laws.persist_exact(S, P, R, E, w, commit, save, delete, keep, emit, id):
+  match w:
+    case C.Write{s, rec, reply, effects}:
+      {==}
+    case C.Note{rec, reply}:
+      {==}
+    case C.Keep{reply}:
+      {==}
+
+def existing_go(~S: Type, ~P: Type, ~R: Type, ~E: Type, equal: Bool, -o: C.Outcome<R>, commit: U32,
+    -save: U32, -delete: U32, -keep: U32, -emit: U32, -id: String) ->
+    {Tx.observed(~S, ~P, ~R, ~E, C.Keep{C.replayed(R, equal, o)}, commit, save, delete, keep, emit, id) ==
+      Laws.existing(S, P, R, E, equal, o, commit) : Tx.Trace<S, P, R, E, C.Reply<R>>}:
+  match equal:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def Laws.existing_transaction(S, P, R, E, eq, dup_p, dup_r, decide, q, o, first_at, s, p, at, commit, save, delete, keep, emit, id):
+  existing_go(~S, ~P, ~R, ~E, eq(q, p), o, commit, save, delete, keep, emit, id)
