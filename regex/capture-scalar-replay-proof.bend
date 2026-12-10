@@ -1,5 +1,8 @@
 import Base
 import ./regex.bend as R
+import ./pike-first-root-proof.bend as First
+import ./pike-root-restart-proof.bend as Restart
+import ./closure-coverage-proof.bend as C
 import ./pike-replay-proof.bend as Replay
 import ./dfa-plain-trace-proof.bend as Plain
 import ./pike-compiled-entry-proof.bend as EntryProg
@@ -11,6 +14,7 @@ import ./capture-dfa-advance-proof.bend as A
 import ./capture-dfa-skip-proof.bend as Cap
 import ./capture-byte-entry-proof.bend as Entry
 import ./capture-str-witness-proof.bend as StringWitness
+import ./capture-str-literal-proof.bend as Route
 import ../bytes/append-proof.bend as Pack
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
@@ -102,3 +106,81 @@ def at(+node: R.Node, +groups: U32, +pre: String, +tail: String, +p: U32,
     Text.plain.actual(re, s, p, init, fit, bound, compiled.tags(node, groups)),
     Equal.trans(A.Answer(), raw, answer, Replay.rooted(suffix, Plain.insts(node), p, before, init),
       Text.exact(s, p, prog, fuel, init, fit, bound), seed(Plain.insts(node), suffix, p, before, init)))
+
+
+def word(+p: U32, +limit: Nat, fit: N.lt(U32.to_nat(p), limit), cap: N.le(limit, L.pow2(32n))) -> {Pack.advance(U32.to_nat(p), 0) == p : U32}:
+  Pack.advance_value(p, limit, fit, cap)
+
+def prefix.idx(+pre: String, +tail: String, +p: U32, +limit: Nat, fit: N.lt(String.length(pre ++ tail), limit),
+    idx: {U32.to_nat(p) == String.length(pre) : Nat}) -> N.lt(U32.to_nat(p), limit):
+  %Equal.sym(Nat, U32.to_nat(p), String.length(pre), idx) : N.lt(_, limit)
+  N.lt_of_le_of_lt(String.length(pre), String.length(pre ++ tail), limit, within(pre, tail), fit)
+
+def prefix.word(+pre: String, +p: U32, idx: {U32.to_nat(p) == String.length(pre) : Nat}, result: {Pack.advance(U32.to_nat(p), 0) == p : U32}) ->
+    {Pack.advance(String.length(pre), 0) == p : U32}:
+  %idx : {Pack.advance(_, 0) == p : U32}
+  result
+
+def before.root(+node: R.Node, +groups: U32, +pre: String, +tail: String, +p: U32,
+    index: {Pack.advance(String.length(pre), 0) == p : U32}, +code: C.Bounded<Plain.insts(node)>,
+    dead: First.Dead(String.length(pre), pre ++ tail, Plain.insts(node), None{}, code),
+    resume: {Text.finish(pre ++ tail, p, Text.engine(R.build(node, groups)), Text.init(R.build(node, groups))) ==
+      Replay.rooted(tail, Plain.insts(node), p, Replay.last(pre, None{}), Text.init(R.build(node, groups))) : A.Answer()}) ->
+    {Text.finish(pre ++ tail, p, Text.engine(R.build(node, groups)), Text.init(R.build(node, groups))) ==
+      Replay.rooted(pre ++ tail, Plain.insts(node), 0, None{}, Text.init(R.build(node, groups))) : A.Answer()}:
+  +re = R.build(node, groups)
+  +xs = Plain.insts(node)
+  +s = pre ++ tail
+  +init = Text.init(re)
+  +lhs = Text.finish(s, p, Text.engine(re), init)
+  +rhs = Replay.rooted(s, xs, 0, None{}, init)
+  +prev = Replay.last(pre, None{})
+  +goto = Replay.rooted(tail, xs, p, prev, init)
+  Equal.trans(A.Answer(), lhs, goto, rhs, resume,
+    Equal.sym(A.Answer(), rhs, goto,
+      (%index : {rhs == Replay.rooted(tail, xs, _, prev, init) : A.Answer()}
+        Restart.restart(pre, tail, xs, 0, None{}, init, code, Restart.zero(node), dead))))
+
+def word.limited(+p: U32, +limit: Nat, fit: N.lt(U32.to_nat(p), limit), cap: StringWitness.Limit<limit>) ->
+    {Pack.advance(U32.to_nat(p), 0) == p : U32}:
+  word(p, limit, fit, Route.limit.le(limit, L.pow2(32n), StringWitness.word(limit, cap)))
+
+def at.limited(+node: R.Node, +groups: U32, +pre: String, +tail: String, +p: U32, +limit: Nat,
+    cap: StringWitness.Limit<limit>, fit: N.lt(String.length(pre ++ tail), limit), idx: {U32.to_nat(p) == String.length(pre) : Nat}) ->
+    {Text.finish(pre ++ tail, p, Text.engine(R.build(node, groups)), Text.init(R.build(node, groups))) ==
+      Replay.rooted(tail, Plain.insts(node), p, Replay.last(pre, None{}), Text.init(R.build(node, groups))) : A.Answer()}:
+  at(node, groups, pre, tail, p, (%StringWitness.word(limit, cap) : N.lt(String.length(pre ++ tail), _); fit), idx)
+
+def before.split(+node: R.Node, +groups: U32, +s: String, +p: U32, +limit: Nat, +cap: StringWitness.Limit<limit>, +fit: N.lt(String.length(s), limit),
+    +code: C.Bounded<Plain.insts(node)>, cut: Split(s, U32.to_nat(p)), dead: First.Dead(U32.to_nat(p), s, Plain.insts(node), None{}, code)) ->
+    {Text.finish(s, p, Text.engine(R.build(node, groups)), Text.init(R.build(node, groups))) ==
+      Replay.rooted(s, Plain.insts(node), 0, None{}, Text.init(R.build(node, groups))) : A.Answer()}:
+  (+pre, (+count, +same)) = cut
+  +tail = R.str.drop(U32.to_nat(p), s)
+  +r = R.build(node, groups)
+  +xs = Plain.insts(node)
+  +init = Text.init(r)
+  +src = pre ++ tail
+  +exact = Equal.sym(Nat, String.length(pre), U32.to_nat(p), count)
+  +within : N.lt(String.length(src), limit) = (%same : N.lt(String.length(_), limit); fit)
+  +index = prefix.word(pre, p, exact, word.limited(p, limit, prefix.idx(pre, tail, p, limit, within, exact), cap))
+  +whole = Replay.rooted(s, xs, 0, None{}, init)
+  +pref = Replay.rooted(src, xs, 0, None{}, init)
+  +left = Text.finish(s, p, Text.engine(r), init)
+  +right = Text.finish(src, p, Text.engine(r), init)
+  Equal.trans(A.Answer(), left, right, whole,
+    Equal.cong(String, A.Answer(), text => Text.finish(text, p, Text.engine(r), init), s, src, same),
+    Equal.trans(A.Answer(), right, pref, whole,
+      before.root(node, groups, pre, tail, p, index, code,
+        (%same : First.Dead(String.length(pre), _, xs, None{}, code)
+         %Equal.sym(Nat, String.length(pre), U32.to_nat(p), count) : First.Dead(_, s, xs, None{}, code)
+         dead),
+        at.limited(node, groups, pre, tail, p, limit, cap, within, exact)),
+      Equal.cong(String, A.Answer(), text => Replay.rooted(text, xs, 0, None{}, init), src, s, Equal.sym(String, s, src, same))))
+
+def earlier(+node: R.Node, +groups: U32, +s: String, +p: U32, +j: Nat, +limit: Nat, cap: StringWitness.Limit<limit>, fit: N.lt(String.length(s), limit),
+    +code: C.Bounded<Plain.insts(node)>, inrange: N.le(U32.to_nat(p), String.length(s)), early: N.le(U32.to_nat(p), j), dead: First.Dead(j, s, Plain.insts(node), None{}, code)) ->
+    {Text.finish(s, p, Text.engine(R.build(node, groups)), Text.init(R.build(node, groups))) ==
+      Replay.rooted(s, Plain.insts(node), 0, None{}, Text.init(R.build(node, groups))) : A.Answer()}:
+  before.split(node, groups, s, p, limit, cap, fit, code, split(U32.to_nat(p), s, inrange),
+    First.shorten(U32.to_nat(p), j, s, Plain.insts(node), None{}, code, early, dead))
