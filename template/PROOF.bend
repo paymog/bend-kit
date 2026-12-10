@@ -1,6 +1,9 @@
 import Base
 import ./template.bend as T
 import ./LAWS.bend as Laws
+import ./unescape-proof.bend as Inverse
+import ./tag-proof.bend as Tag
+import ./nesting-proof.bend as Nesting
 
 def esc.clean(
   amp: Bool, lt: Bool, gt: Bool, quot: Bool, apos: Bool, +c: U32, +r: String,
@@ -62,29 +65,41 @@ def Laws.escape_amp_entity(s):
       esc.amp(U32.is_eq(y, 38), U32.is_eq(y, 60), U32.is_eq(y, 62), U32.is_eq(y, 34), U32.is_eq(y, 39), y, T.escape(t),
         {==}, Laws.escape_amp_entity(t))
 
-def Laws.escape_lt():
-  {==}
-
-def Laws.escape_gt():
-  {==}
-
-def Laws.escape_amp():
-  {==}
-
-def Laws.escape_quot():
-  {==}
-
-def Laws.escape_apos():
-  {==}
-
 def Laws.escape_entity_twice():
   {==}
 
-def Laws.escape_plain():
-  {==}
+def Laws.escape_roundtrip(s):
+  Inverse.roundtrip(s)
 
-def Laws.var_escaped():
-  {==}
+def Laws.escaped_value_clean(value):
+  match value:
+    case Some{T.VStr{+s}}:
+      %Equal.sym(Bool, Laws.clean(T.escape(s)), True{}, Laws.escape_clean(s)) : {Bool.and(_, Laws.amp_ok(T.escape(s))) == True{} : Bool}
+      Laws.escape_amp_entity(s)
+    case Some{T.VBool{b}}:
+      match b:
+        case True{}:
+          {==}
+        case False{}:
+          {==}
+    case Some{T.VList{xs}}:
+      {==}
+    case Some{T.VMap{m}}:
+      {==}
+    case None{}:
+      {==}
+
+def Laws.var_escaped(ctx, name, value, delimiter_free, plain, unpadded, bound):
+  +ctx = ctx
+  +name = name
+  +value = value
+  +src = "{{" ++ (name ++ "}}")
+  +stack : List<&2, T.Value> = [T.VMap{ctx}]
+  %Equal.sym(Result<&2, &2, String, List<&2, T.Node>>, T.parse(src), Done{[T.NLine{}, T.NVar{T.path.of(name), False{}}]},
+    Tag.parse_tag(name, delimiter_free, plain, unpadded)) : {T.render_text.of(_, ctx) == Done{T.escape(value)} : Result<&2, &2, String, String>}
+  %Equal.sym(Maybe<&2, T.Value>, T.lookup(T.path.of(name), stack), Some{T.VStr{value}}, bound) :
+    {Done{T.show(False{}, _) ++ ""} == Done{T.escape(value)} : Result<&2, &2, String, String>}
+  Equal.cong(String, Result<&2, &2, String, String>, s => Done{s}, T.escape(value) ++ "", T.escape(value), Tag.append_nil(T.escape(value)))
 
 def Laws.triple_raw():
   {==}
@@ -152,9 +167,6 @@ def Laws.partial_in_loop():
 def Laws.partial_standalone_indent():
   {==}
 
-def Laws.partial_recursion_capped():
-  {==}
-
 def Laws.partial_default_delims():
   {==}
 
@@ -172,3 +184,6 @@ def Laws.delims_standalone():
 
 def Laws.delims_bad():
   {==}
+
+def Laws.parser_well_nested(source):
+  Nesting.exact(source)
