@@ -284,6 +284,15 @@ jobs:
         uses: oven-sh/setup-bun@v2
         with:
           bun-version: ${{ env.BUN_VERSION }}
+      - name: Install libsecp256k1
+        if: matrix.package == 'secp256k1'
+        run: |
+          git clone --depth 1 --branch v0.7.0 https://github.com/bitcoin-core/secp256k1.git "$RUNNER_TEMP/secp256k1"
+          cmake -S "$RUNNER_TEMP/secp256k1" -B "$RUNNER_TEMP/secp256k1/build" -DSECP256K1_BUILD_TESTS=OFF \
+            -DSECP256K1_BUILD_EXHAUSTIVE_TESTS=OFF -DSECP256K1_BUILD_BENCHMARK=OFF
+          cmake --build "$RUNNER_TEMP/secp256k1/build" --parallel 2
+          sudo cmake --install "$RUNNER_TEMP/secp256k1/build"
+          sudo ldconfig
       - name: Check ${{ matrix.package }}
         run: |
           export PATH="$HOME/.bend/bin:$PATH"
@@ -460,6 +469,9 @@ jobs:
         run: |
           scripts/install-bend.sh
           echo "$HOME/.bend/bin" >> "$GITHUB_PATH"
+      - name: Install libsecp256k1
+        if: matrix.package == 'secp256k1'
+        run: brew install secp256k1
       - name: Check native ${{ matrix.package }}
         run: |
           if [ "${{ matrix.package }}" = websocket ]; then
