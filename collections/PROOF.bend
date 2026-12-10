@@ -7,48 +7,11 @@ import ./hmap.bend as M
 import ./nat_order.bend as Ord
 import ./order.bend as Order
 import bend-mathlib@0.8.0.0/u32.bend as MU32
-
-def Laws.omap_keys_ascending_puts():
-  {==}
-
-def Laws.omap_size_del():
-  {==}
-
-def Laws.omap_get_after_rotations():
-  {==}
-
-def Laws.omap_keys_del_root():
-  {==}
-
-def Laws.omap_get_put():
-  {==}
-
-def Laws.omap_get_put_replace():
-  {==}
-
-def Laws.omap_get_put_other():
-  {==}
-
-def Laws.omap_get_missing():
-  {==}
-
-def Laws.omap_keys_sorted():
-  {==}
-
-def Laws.omap_size_replace():
-  {==}
-
-def Laws.omap_get_del():
-  {==}
-
-def Laws.omap_get_del_other():
-  {==}
-
-def Laws.omap_keys_del():
-  {==}
-
-def Laws.omap_string_keys():
-  {==}
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
+import ./omap-weight-words.bend as Words
+import ./omap-balance-bridge.bend as Bridge
+import ./deque-pop-proof.bend as DequePop
+import ./heap-sort-proof.bend as HeapSort
 
 def Laws.oset_to_list():
   {==}
@@ -75,12 +38,6 @@ def Laws.vec_pop_empty():
   {==}
 
 def Laws.vec_pop_to_list():
-  {==}
-
-def Laws.deque_ends():
-  {==}
-
-def Laws.heap_sort():
   {==}
 
 def c4.a(
@@ -126,9 +83,6 @@ def c3.c(+a: Bool, +b: Bool, +c: Bool, e: {Bool.and(Bool.and(a, b), c) == True{}
 def c3.i(+a: Bool, +b: Bool, +c: Bool, ea: {a == True{} : Bool}, eb: {b == True{} : Bool}, ec: {c == True{} : Bool})
   -> {Bool.and(Bool.and(a, b), c) == True{} : Bool}:
   MBool.and_eq_true(Bool.and(a, b), c, MBool.and_eq_true(a, b, ea, eb), ec)
-
-def Laws.omap_new_searchtree(K, V, cmp):
-  {==}
 
 def head(-K: Data, xs: List<&2, K>) -> Maybe<&2, K>:
   match xs:
@@ -1463,9 +1417,6 @@ def Laws.omap_get_del_other_key(K, V, cmp, refl, eq, flip, trans, m, tree, k2, k
   get_del_other(~K, ~V, ~cmp, ~refl, ~eq, ~flip, ~trans,
     m, None{}, None{}, k2, k, tree, neq_false(cmp(k2, k), ne))
 
-def Laws.omap_new_weight_balanced(K, V):
-  {==}
-
 # --- weight balance -------------------------------------------------------------
 
 def W(-K: Data, -V: Data, t: O.OMap<K, V>) -> Nat:
@@ -1877,9 +1828,6 @@ def put.wb(
         e => bal.hi(K, V, key, val, lo, hi, Laws.g_put(~K, ~V, ~cmp, hi, k, v), ok, wbl,
           put.wb(~K, ~V, ~cmp, hi, k, v, wbh)))
 
-def Laws.omap_put_weight_balanced(K, V, cmp, m, wb, k, v):
-  MBool.eq_true_of_and_left(WB(K, V, Laws.g_put(~K, ~V, ~cmp, m, k, v)), Ord.near(W(K, V, m), W(K, V, Laws.g_put(~K, ~V, ~cmp, m, k, v))), put.wb(~K, ~V, ~cmp, m, k, v, wb))
-
 def pm.fin.wb.go(
   -K: Data, -V: Data, +mk: K, +mv: V, +t: O.OMap<K, V>, +k: K, +v: V,
   +lo: O.OMap<K, V>, +hi: O.OMap<K, V>,
@@ -1970,14 +1918,353 @@ def del.wb(
         e => bal.hi(K, V, key, val, lo, hi, Laws.g_del(~K, ~V, ~cmp, hi, k), ok, wbl,
           del.wb(~K, ~V, ~cmp, hi, k, wbh)))
 
-def Laws.omap_del_weight_balanced(K, V, cmp, m, wb, k):
-  MBool.eq_true_of_and_left(WB(K, V, Laws.g_del(~K, ~V, ~cmp, m, k)), Ord.near(W(K, V, m), W(K, V, Laws.g_del(~K, ~V, ~cmp, m, k))), del.wb(~K, ~V, ~cmp, m, k, wb))
+def Update(-K: Data, -V: Data, +live: O.OMap<K, V>, +ghost: O.OMap<K, V>, expected: Nat) -> Data:
+  Laws.OCacheParts<{live == ghost : O.OMap<K, V>}, Laws.omap_cached(K, V, ghost), {W(K, V, ghost) == expected : Nat}>
 
-def Laws.omap_g_put_matches():
+def on_cmp(-P: Cmp -> Data, c: Cmp, l: P(LT{}), e: P(EQ{}), r: P(GT{})) -> P(c):
+  match c:
+    case LT{}:
+      l
+    case EQ{}:
+      e
+    case GT{}:
+      r
+
+def same_balance(-K: Data, -V: Data, +k: K, +v: V, +a: O.OMap<K, V>, +b: O.OMap<K, V>, +l: O.OMap<K, V>, +r: O.OMap<K, V>,
+    el: {a == l : O.OMap<K, V>}, er: {b == r : O.OMap<K, V>},
+    e: {O.OMap.balance(K, V, k, v, l, r) == Laws.g_balance(K, V, k, v, l, r) : O.OMap<K, V>}) ->
+    {O.OMap.balance(K, V, k, v, a, b) == Laws.g_balance(K, V, k, v, l, r) : O.OMap<K, V>}:
+  %Equal.sym(O.OMap<K, V>, a, l, el) :
+    {O.OMap.balance(K, V, k, v, _, b) == Laws.g_balance(K, V, k, v, l, r) : O.OMap<K, V>}
+  %Equal.sym(O.OMap<K, V>, b, r, er) :
+    {O.OMap.balance(K, V, k, v, l, _) == Laws.g_balance(K, V, k, v, l, r) : O.OMap<K, V>}
+  e
+
+def fit_weight(+a: Nat, +b: Nat, +limit: Nat, e: {a == b : Nat}, fit: Bridge.Fits(b, limit)) -> Bridge.Fits(a, limit):
+  %Equal.sym(Nat, a, b, e) : Bridge.Fits(_, limit)
+  fit
+
+def balance_update(-K: Data, -V: Data, +k: K, +v: V, +a: O.OMap<K, V>, +b: O.OMap<K, V>, +l: O.OMap<K, V>, +r: O.OMap<K, V>,
+    +limit: Nat, +width: {Lemmas.pow2(32n) == limit : Nat}, +want: Nat, +fit: Bridge.Fits(want, limit), +size: {Nat.add(W(K, V, l), W(K, V, r)) == want : Nat},
+    el: {a == l : O.OMap<K, V>}, er: {b == r : O.OMap<K, V>}, +lc: Laws.omap_cached(K, V, l), +rc: Laws.omap_cached(K, V, r)) ->
+    Update(K, V, O.OMap.balance(K, V, k, v, a, b), Laws.g_balance(K, V, k, v, l, r), want):
+  +before = Nat.add(W(K, V, l), W(K, V, r))
+  +after = W(K, V, Laws.g_balance(K, V, k, v, l, r))
+  +eq = Equal.trans(Nat, after, before, want, Equal.sym(Nat, before, after, bal.w(K, V, k, v, l, r)), size)
+  Laws.OCacheParts{
+    same_balance(K, V, k, v, a, b, l, r, el, er, Bridge.balance(K, V, k, v, l, r, limit, width, lc, rc,
+      fit_weight(before, want, limit, size, fit))),
+    Bridge.cached(K, V, k, v, l, r, limit, width, lc, rc, Bridge.fits_plain(after, limit, fit_weight(after, want, limit, eq, fit))),
+    eq}
+
+def growth_le(p: Bool, +n: Nat) -> MNat.le(Laws.omap_growth(p, n), 1n+n):
+  match p:
+    case True{}:
+      MNat.le_succ(n)
+    case False{}:
+      MNat.le_refl(1n+n)
+
+def growth_left(+p: Bool, +l: Nat, +r: Nat) ->
+    {Nat.add(Laws.omap_growth(p, l), r) == Laws.omap_growth(p, Nat.add(l, r)) : Nat}:
+  MNat.add_assoc(Bool.pick(Nat, p, 0n, 1n), l, r)
+
+def growth_right(+p: Bool, +l: Nat, +r: Nat) ->
+    {Nat.add(l, Laws.omap_growth(p, r)) == Laws.omap_growth(p, Nat.add(l, r)) : Nat}:
+  +d = Bool.pick(Nat, p, 0n, 1n)
+  %MNat.add_assoc(l, d, r) : {_ == Nat.add(d, Nat.add(l, r)) : Nat}
+  %Equal.sym(Nat, Nat.add(l, d), Nat.add(d, l), MNat.add_comm(l, d)) : {Nat.add(_, r) == Nat.add(d, Nat.add(l, r)) : Nat}
+  MNat.add_assoc(d, l, r)
+
+def put_bal_left(-K: Data, -V: Data, +k: K, +v: V, +old: Nat, +has: Bool, +a: O.OMap<K, V>, +l: O.OMap<K, V>, +r: O.OMap<K, V>,
+    +limit: Nat, width: {Lemmas.pow2(32n) == limit : Nat}, fit: Bridge.Fits(1n+Nat.add(old, W(K, V, r)), limit), rc: Laws.omap_cached(K, V, r),
+    out: Update(K, V, a, l, Laws.omap_growth(has, old))) ->
+    Update(K, V, O.OMap.balance(K, V, k, v, a, r), Laws.g_balance(K, V, k, v, l, r), Laws.omap_growth(has, Nat.add(old, W(K, V, r)))):
+  match out:
+    case Laws.OCacheParts{eq, cache, size}:
+      +b = W(K, V, r)
+      +target = Laws.omap_growth(has, Nat.add(old, b))
+      balance_update(K, V, k, v, a, r, l, r, limit, width, target,
+        Bridge.fit_below(target, 1n+Nat.add(old, b), limit, growth_le(has, Nat.add(old, b)), fit),
+        (%Equal.sym(Nat, W(K, V, l), Laws.omap_growth(has, old), size) : {Nat.add(_, b) == target : Nat}; growth_left(has, old, b)),
+        eq, {==}, cache, rc)
+
+def put_bal_right(-K: Data, -V: Data, +k: K, +v: V, +old: Nat, +has: Bool, +b: O.OMap<K, V>, +r: O.OMap<K, V>, +l: O.OMap<K, V>,
+    +limit: Nat, width: {Lemmas.pow2(32n) == limit : Nat}, fit: Bridge.Fits(1n+Nat.add(W(K, V, l), old), limit), lc: Laws.omap_cached(K, V, l),
+    out: Update(K, V, b, r, Laws.omap_growth(has, old))) ->
+    Update(K, V, O.OMap.balance(K, V, k, v, l, b), Laws.g_balance(K, V, k, v, l, r), Laws.omap_growth(has, Nat.add(W(K, V, l), old))):
+  match out:
+    case Laws.OCacheParts{eq, cache, size}:
+      +a = W(K, V, l)
+      +target = Laws.omap_growth(has, Nat.add(a, old))
+      balance_update(K, V, k, v, l, b, l, r, limit, width, target,
+        Bridge.fit_below(target, 1n+Nat.add(a, old), limit, growth_le(has, Nat.add(a, old)), fit),
+        (%Equal.sym(Nat, W(K, V, r), Laws.omap_growth(has, old), size) : {Nat.add(a, _) == target : Nat}; growth_right(has, a, old)),
+        {==}, eq, lc, cache)
+
+def put_cached(~K: Data, ~V: Data, ~cmp: K -> K -> Cmp, m: O.OMap<K, V>, +k: K, +v: V, +limit: Nat, +width: {Lemmas.pow2(32n) == limit : Nat},
+    cache: Laws.omap_cached(K, V, m), +fit: Bridge.Fits(1n+W(K, V, m), limit)) ->
+    Update(K, V, O.OMap.put(~K, ~V, ~cmp, m, k, v), Laws.g_put(~K, ~V, ~cmp, m, k, v), Laws.omap_growth(O.OMap.has(~K, ~V, ~cmp, m, k), W(K, V, m))):
+  match m:
+    case O.OTip{}:
+      Laws.OCacheParts{{==}, Laws.OCacheParts{{==}, Unit{}, Unit{}}, {==}}
+    case O.OBin{+s, +key, +val, +l, +r}:
+      Laws.OCacheParts{+root, +lc, +rc} = cache
+      +a = W(K, V, l)
+      +b = W(K, V, r)
+      +ul = O.OMap.put(~K, ~V, ~cmp, l, k, v)
+      +ur = O.OMap.put(~K, ~V, ~cmp, r, k, v)
+      +gl = Laws.g_put(~K, ~V, ~cmp, l, k, v)
+      +gr = Laws.g_put(~K, ~V, ~cmp, r, k, v)
+      +same: O.OMap<K, V> = O.OBin{s, key, v, l, r}
+      on_cmp(c => Update(K, V,
+        O.Cmp.case(O.OMap<K, V>, c, _ => O.OMap.balance(K, V, key, val, ul, r), _ => same, _ => O.OMap.balance(K, V, key, val, l, ur)),
+        O.Cmp.case(O.OMap<K, V>, c, _ => Laws.g_balance(K, V, key, val, gl, r), _ => same, _ => Laws.g_balance(K, V, key, val, l, gr)),
+        Laws.omap_growth(Maybe.is_some(&2, V, O.Cmp.case(Maybe<&2, V>, c, _ => O.OMap.get(~K, ~V, ~cmp, l, k), _ => Some{val}, _ => O.OMap.get(~K, ~V, ~cmp, r, k))), Nat.add(a, b))),
+        cmp(k, key),
+        put_bal_left(K, V, key, val, a, O.OMap.has(~K, ~V, ~cmp, l, k), ul, gl, r, limit, width, fit, rc,
+          put_cached(~K, ~V, ~cmp, l, k, v, limit, width, lc, Bridge.fit_below(1n+a, 1n+Nat.add(a, b), limit, MNat.le_add_right(a, b), fit))),
+        Laws.OCacheParts{{==}, Laws.OCacheParts{root, lc, rc}, {==}},
+        put_bal_right(K, V, key, val, b, O.OMap.has(~K, ~V, ~cmp, r, k), ur, gr, l, limit, width, fit, lc,
+          put_cached(~K, ~V, ~cmp, r, k, v, limit, width, rc, Bridge.fit_below(1n+b, 1n+Nat.add(a, b), limit, MNat.le_add_left(b, a), fit))))
+
+def update_eq(-K: Data, -V: Data, +a: O.OMap<K, V>, +b: O.OMap<K, V>, n: Nat, p: Update(K, V, a, b, n)) -> {a == b : O.OMap<K, V>}:
+  match p:
+    case Laws.OCacheParts{e, _, _}:
+      e
+
+def Laws.omap_g_put_matches(K, V, cmp, m, k, v, limit, width, cache, fit):
+  update_eq(K, V, O.OMap.put(~K, ~V, ~cmp, m, k, v), Laws.g_put(~K, ~V, ~cmp, m, k, v), Laws.omap_growth(O.OMap.has(~K, ~V, ~cmp, m, k), W(K, V, m)),
+    put_cached(~K, ~V, ~cmp, m, k, v, limit, width, cache, fit))
+
+def growth_succ(+p: Bool, +n: Nat) -> {Laws.omap_growth(p, 1n+n) == 1n+Laws.omap_growth(p, n) : Nat}:
+  MNat.add_succ(Bool.pick(Nat, p, 0n, 1n), n)
+
+def size_of_update(-K: Data, -V: Data, +m: O.OMap<K, V>, +live: O.OMap<K, V>, +ghost: O.OMap<K, V>, +present: Bool,
+    cache: Laws.omap_cached(K, V, m), info: Update(K, V, live, ghost, Laws.omap_growth(present, W(K, V, m)))) ->
+    {U32.to_nat(O.OMap.size(K, V, live)) == Laws.omap_growth(present, U32.to_nat(O.OMap.size(K, V, m))) : Nat}:
+  match info:
+    case Laws.OCacheParts{eq, gcache, size}:
+      %Equal.sym(O.OMap<K, V>, live, ghost, eq) :
+        {U32.to_nat(O.OMap.size(K, V, _)) == Laws.omap_growth(present, U32.to_nat(O.OMap.size(K, V, m))) : Nat}
+      +a = U32.to_nat(O.OMap.size(K, V, ghost))
+      +b = U32.to_nat(O.OMap.size(K, V, m))
+      MNat.succ_inj(a, Laws.omap_growth(present, b),
+        (%growth_succ(present, b) : {1n+a == _ : Nat}
+         %Equal.sym(Nat, 1n+b, W(K, V, m), Words.cache_root(K, V, m, cache)) : {1n+a == Laws.omap_growth(present, _) : Nat}
+         %Equal.sym(Nat, 1n+a, W(K, V, ghost), Words.cache_root(K, V, ghost, gcache)) : {_ == Laws.omap_growth(present, W(K, V, m)) : Nat}
+         size))
+
+def Laws.omap_put_size(K, V, cmp, m, k, v, limit, width, cache, fit):
+  size_of_update(K, V, m, O.OMap.put(~K, ~V, ~cmp, m, k, v), Laws.g_put(~K, ~V, ~cmp, m, k, v), O.OMap.has(~K, ~V, ~cmp, m, k),
+    cache, put_cached(~K, ~V, ~cmp, m, k, v, limit, width, cache, fit))
+
+def Loss(-K: Data, -V: Data, +live: O.OMap<K, V>, +ghost: O.OMap<K, V>, removed: Nat, before: Nat) -> Data:
+  Laws.OCacheParts<{live == ghost : O.OMap<K, V>}, Laws.omap_cached(K, V, ghost), {Nat.add(removed, W(K, V, ghost)) == before : Nat}>
+
+def loss_finish(-K: Data, -V: Data, +live: O.OMap<K, V>, +ghost: O.OMap<K, V>, +d: Nat, +n: Nat, +before: Nat,
+    proof: Update(K, V, live, ghost, n), shape: {Nat.add(d, n) == before : Nat}) -> Loss(K, V, live, ghost, d, before):
+  match proof:
+    case Laws.OCacheParts{eq, cache, ex}:
+      Laws.OCacheParts{eq, cache, (
+        %Equal.sym(Nat, W(K, V, ghost), n, ex) : {Nat.add(d, _) == before : Nat}
+        shape)}
+
+def shrank(+d: Nat, +n: Nat, +before: Nat, e: {Nat.add(d, n) == before : Nat}) -> MNat.le(n, before):
+  %e : MNat.le(n, _)
+  MNat.le_add_left(n, d)
+
+def balance_loss(-K: Data, -V: Data, +k: K, +v: V, +a: O.OMap<K, V>, +b: O.OMap<K, V>, +l: O.OMap<K, V>, +r: O.OMap<K, V>,
+    +limit: Nat, width: {Lemmas.pow2(32n) == limit : Nat}, +d: Nat, +before: Nat, fit: Bridge.Fits(before, limit),
+    +shape: {Nat.add(d, Nat.add(W(K, V, l), W(K, V, r))) == before : Nat},
+    el: {a == l : O.OMap<K, V>}, er: {b == r : O.OMap<K, V>}, lc: Laws.omap_cached(K, V, l), rc: Laws.omap_cached(K, V, r)) ->
+    Loss(K, V, O.OMap.balance(K, V, k, v, a, b), Laws.g_balance(K, V, k, v, l, r), d, before):
+  +n = Nat.add(W(K, V, l), W(K, V, r))
+  loss_finish(K, V, O.OMap.balance(K, V, k, v, a, b), Laws.g_balance(K, V, k, v, l, r), d, n, before,
+    balance_update(K, V, k, v, a, b, l, r, limit, width, n,
+      Bridge.fit_below(n, before, limit, shrank(d, n, before, shape), fit), {==}, el, er, lc, rc), shape)
+
+def loss_left(+d: Nat, +a: Nat, +b: Nat, +old: Nat, e: {Nat.add(d, a) == old : Nat}) ->
+    {Nat.add(d, Nat.add(a, b)) == Nat.add(old, b) : Nat}:
+  %MNat.add_assoc(d, a, b) : {_ == Nat.add(old, b) : Nat}
+  %e : {Nat.add(Nat.add(d, a), b) == Nat.add(_, b) : Nat}
   {==}
 
-def Laws.omap_g_del_matches():
+def loss_right(+d: Nat, +a: Nat, +b: Nat, +old: Nat, e: {Nat.add(d, b) == old : Nat}) ->
+    {Nat.add(d, Nat.add(a, b)) == Nat.add(a, old) : Nat}:
+  %MNat.add_assoc(d, a, b) : {_ == Nat.add(a, old) : Nat}
+  %Equal.sym(Nat, Nat.add(d, a), Nat.add(a, d), MNat.add_comm(d, a)) : {Nat.add(_, b) == Nat.add(a, old) : Nat}
+  %Equal.sym(Nat, Nat.add(Nat.add(a, d), b), Nat.add(a, Nat.add(d, b)), MNat.add_assoc(a, d, b)) : {_ == Nat.add(a, old) : Nat}
+  %e : {Nat.add(a, Nat.add(d, b)) == Nat.add(a, _) : Nat}
   {==}
+
+def del_bal_left(-K: Data, -V: Data, +k: K, +v: V, +old: Nat, +d: Nat, +a: O.OMap<K, V>, +l: O.OMap<K, V>, +r: O.OMap<K, V>,
+    +limit: Nat, width: {Lemmas.pow2(32n) == limit : Nat}, fit: Bridge.Fits(Nat.add(old, W(K, V, r)), limit), rc: Laws.omap_cached(K, V, r),
+    out: Loss(K, V, a, l, d, old)) ->
+    Loss(K, V, O.OMap.balance(K, V, k, v, a, r), Laws.g_balance(K, V, k, v, l, r), d, Nat.add(old, W(K, V, r))):
+  match out:
+    case Laws.OCacheParts{eq, cache, size}:
+      balance_loss(K, V, k, v, a, r, l, r, limit, width, d, Nat.add(old, W(K, V, r)), fit, loss_left(d, W(K, V, l), W(K, V, r), old, size),
+        eq, {==}, cache, rc)
+
+def del_bal_right(-K: Data, -V: Data, +k: K, +v: V, +old: Nat, +d: Nat, +b: O.OMap<K, V>, +r: O.OMap<K, V>, +l: O.OMap<K, V>,
+    +limit: Nat, width: {Lemmas.pow2(32n) == limit : Nat}, fit: Bridge.Fits(Nat.add(W(K, V, l), old), limit), lc: Laws.omap_cached(K, V, l),
+    out: Loss(K, V, b, r, d, old)) ->
+    Loss(K, V, O.OMap.balance(K, V, k, v, l, b), Laws.g_balance(K, V, k, v, l, r), d, Nat.add(W(K, V, l), old)):
+  match out:
+    case Laws.OCacheParts{eq, cache, size}:
+      balance_loss(K, V, k, v, l, b, l, r, limit, width, d, Nat.add(W(K, V, l), old), fit, loss_right(d, W(K, V, l), W(K, V, r), old, size),
+        {==}, eq, lc, cache)
+
+def pop_tail(-K: Data, -V: Data, t: K & V & O.OMap<K, V>) -> O.OMap<K, V>:
+  (k, v, m) = t
+  m
+
+def PopInfo(-K: Data, -V: Data, a: K & V & O.OMap<K, V>, b: K & V & O.OMap<K, V>, before: Nat) -> Data:
+  Laws.OCacheParts<{a == b : K & V & O.OMap<K, V>}, Laws.omap_cached(K, V, pop_tail(K, V, b)), {1n+W(K, V, pop_tail(K, V, b)) == before : Nat}>
+
+def pop_pack(-K: Data, -V: Data, +mk: K, +mv: V, +a: O.OMap<K, V>, +b: O.OMap<K, V>, before: Nat,
+    proof: Loss(K, V, a, b, 1n, before)) -> PopInfo(K, V, (mk, mv, a), (mk, mv, b), before):
+  match proof:
+    case Laws.OCacheParts{e, p, np}:
+      Laws.OCacheParts{Equal.cong(O.OMap<K, V>, K & V & O.OMap<K, V>, m => (mk, mv, m), a, b, e), p, np}
+
+def pop_rebuild_go(-K: Data, -V: Data, mk: K, mv: V, +t: O.OMap<K, V>, +r: O.OMap<K, V>, +k: K, +v: V, +n: Nat, +limit: Nat,
+    width: {Lemmas.pow2(32n) == limit : Nat}, fit: Bridge.Fits(Nat.add(n, W(K, V, r)), limit), rc: Laws.omap_cached(K, V, r),
+    gc: Laws.omap_cached(K, V, t), size: {1n+W(K, V, t) == n : Nat}) ->
+    PopInfo(K, V, (mk, mv, O.OMap.balance(K, V, k, v, t, r)), (mk, mv, Laws.g_balance(K, V, k, v, t, r)), Nat.add(n, W(K, V, r))):
+  pop_pack(K, V, mk, mv, O.OMap.balance(K, V, k, v, t, r), Laws.g_balance(K, V, k, v, t, r), Nat.add(n, W(K, V, r)),
+    del_bal_left(K, V, k, v, n, 1n, t, t, r, limit, width, fit, rc, Laws.OCacheParts{{==}, gc, size}))
+
+def pop_rebuild(-K: Data, -V: Data, g: K & V & O.OMap<K, V>, +r: O.OMap<K, V>, +k: K, +v: V, +n: Nat, +limit: Nat,
+    width: {Lemmas.pow2(32n) == limit : Nat}, fit: Bridge.Fits(Nat.add(n, W(K, V, r)), limit), rc: Laws.omap_cached(K, V, r),
+    gc: Laws.omap_cached(K, V, pop_tail(K, V, g)), size: {1n+W(K, V, pop_tail(K, V, g)) == n : Nat}) ->
+    PopInfo(K, V, O.OMap.pop_min.fin(K, V, k, v, r, g), Laws.g_pop_min.fin(K, V, k, v, r, g), Nat.add(n, W(K, V, r))):
+  (mk, rest) = g
+  (mv, t) = rest
+  pop_rebuild_go(K, V, mk, mv, t, r, k, v, n, limit, width, fit, rc, gc, size)
+
+def pop_feed(-K: Data, -V: Data, a: K & V & O.OMap<K, V>, g: K & V & O.OMap<K, V>, +r: O.OMap<K, V>, +k: K, +v: V, +n: Nat, +limit: Nat,
+    width: {Lemmas.pow2(32n) == limit : Nat}, fit: Bridge.Fits(Nat.add(n, W(K, V, r)), limit), rc: Laws.omap_cached(K, V, r),
+    cert: PopInfo(K, V, a, g, n)) ->
+    PopInfo(K, V, O.OMap.pop_min.fin(K, V, k, v, r, a), Laws.g_pop_min.fin(K, V, k, v, r, g), Nat.add(n, W(K, V, r))):
+  match cert:
+    case Laws.OCacheParts{eq, gc, size}:
+      %Equal.sym(K & V & O.OMap<K, V>, a, g, eq) :
+        PopInfo(K, V, O.OMap.pop_min.fin(K, V, k, v, r, _), Laws.g_pop_min.fin(K, V, k, v, r, g), Nat.add(n, W(K, V, r)))
+      pop_rebuild(K, V, g, r, k, v, n, limit, width, fit, rc, gc, size)
+
+def pop_cached(-K: Data, -V: Data, l: O.OMap<K, V>, +r: O.OMap<K, V>, +k: K, +v: V, +limit: Nat, +width: {Lemmas.pow2(32n) == limit : Nat},
+    lc: Laws.omap_cached(K, V, l), rc: Laws.omap_cached(K, V, r), +fit: Bridge.Fits(Nat.add(W(K, V, l), W(K, V, r)), limit)) ->
+    PopInfo(K, V, O.OMap.pop_min(K, V, l, k, v, r), Laws.g_pop_min(K, V, l, k, v, r), Nat.add(W(K, V, l), W(K, V, r))):
+  match l:
+    case O.OTip{}:
+      Laws.OCacheParts{{==}, rc, {==}}
+    case O.OBin{s, +lk, +lv, +ll, +lr}:
+      Laws.OCacheParts{root, ell, elr} = lc
+      +w = Nat.add(W(K, V, ll), W(K, V, lr))
+      pop_feed(K, V, O.OMap.pop_min(K, V, ll, lk, lv, lr), Laws.g_pop_min(K, V, ll, lk, lv, lr), r, k, v, w, limit, width, fit, rc,
+        pop_cached(K, V, ll, lr, lk, lv, limit, width, ell, elr, Bridge.fits_left(w, W(K, V, r), limit, fit)))
+
+def glue_rebuild_go(-K: Data, -V: Data, +t: O.OMap<K, V>, +l: O.OMap<K, V>, +k: K, +v: V, +n: Nat, +limit: Nat,
+    width: {Lemmas.pow2(32n) == limit : Nat}, lc: Laws.omap_cached(K, V, l), fit: Bridge.Fits(Nat.add(W(K, V, l), n), limit),
+    gc: Laws.omap_cached(K, V, t), size: {1n+W(K, V, t) == n : Nat}) ->
+    Loss(K, V, O.OMap.balance(K, V, k, v, l, t), Laws.g_balance(K, V, k, v, l, t), 1n, Nat.add(W(K, V, l), n)):
+  del_bal_right(K, V, k, v, n, 1n, t, t, l, limit, width, fit, lc, Laws.OCacheParts{{==}, gc, size})
+
+def glue_rebuild(-K: Data, -V: Data, g: K & V & O.OMap<K, V>, +l: O.OMap<K, V>, +n: Nat, +limit: Nat,
+    width: {Lemmas.pow2(32n) == limit : Nat}, lc: Laws.omap_cached(K, V, l), fit: Bridge.Fits(Nat.add(W(K, V, l), n), limit),
+    gc: Laws.omap_cached(K, V, pop_tail(K, V, g)), size: {1n+W(K, V, pop_tail(K, V, g)) == n : Nat}) ->
+    Loss(K, V, O.OMap.glue.fin(K, V, l, g), Laws.g_glue.fin(K, V, l, g), 1n, Nat.add(W(K, V, l), n)):
+  (k, rest) = g
+  (v, t) = rest
+  glue_rebuild_go(K, V, t, l, k, v, n, limit, width, lc, fit, gc, size)
+
+def glue_feed(-K: Data, -V: Data, a: K & V & O.OMap<K, V>, g: K & V & O.OMap<K, V>, +l: O.OMap<K, V>, +n: Nat, +limit: Nat,
+    width: {Lemmas.pow2(32n) == limit : Nat}, lc: Laws.omap_cached(K, V, l), fit: Bridge.Fits(Nat.add(W(K, V, l), n), limit), cert: PopInfo(K, V, a, g, n)) ->
+    Loss(K, V, O.OMap.glue.fin(K, V, l, a), Laws.g_glue.fin(K, V, l, g), 1n, Nat.add(W(K, V, l), n)):
+  match cert:
+    case Laws.OCacheParts{eq, gc, size}:
+      %Equal.sym(K & V & O.OMap<K, V>, a, g, eq) : Loss(K, V, O.OMap.glue.fin(K, V, l, _), Laws.g_glue.fin(K, V, l, g), 1n, Nat.add(W(K, V, l), n))
+      glue_rebuild(K, V, g, l, n, limit, width, lc, fit, gc, size)
+
+def glue_cached(-K: Data, -V: Data, r: O.OMap<K, V>, +l: O.OMap<K, V>, +limit: Nat, +width: {Lemmas.pow2(32n) == limit : Nat},
+    lc: Laws.omap_cached(K, V, l), rc: Laws.omap_cached(K, V, r), +fit: Bridge.Fits(Nat.add(W(K, V, l), W(K, V, r)), limit)) ->
+    Loss(K, V, O.OMap.glue(K, V, l, r), Laws.g_glue(K, V, l, r), 1n, Nat.add(W(K, V, l), W(K, V, r))):
+  match r:
+    case O.OTip{}:
+      Laws.OCacheParts{{==}, lc, MNat.add_comm(1n, W(K, V, l))}
+    case O.OBin{s, +k, +v, +rl, +rr}:
+      Laws.OCacheParts{root, erl, err} = rc
+      +w = Nat.add(W(K, V, rl), W(K, V, rr))
+      glue_feed(K, V, O.OMap.pop_min(K, V, rl, k, v, rr), Laws.g_pop_min(K, V, rl, k, v, rr), l, w, limit, width, lc, fit,
+        pop_cached(K, V, rl, rr, k, v, limit, width, erl, err, Bridge.fits_right(W(K, V, l), w, limit, fit)))
+
+def del_cached(~K: Data, ~V: Data, ~cmp: K -> K -> Cmp, m: O.OMap<K, V>, +k: K, +limit: Nat, +width: {Lemmas.pow2(32n) == limit : Nat},
+    cache: Laws.omap_cached(K, V, m), +fit: Bridge.Fits(W(K, V, m), limit)) ->
+    Loss(K, V, O.OMap.del(~K, ~V, ~cmp, m, k), Laws.g_del(~K, ~V, ~cmp, m, k), Laws.omap_loss(O.OMap.has(~K, ~V, ~cmp, m, k)), W(K, V, m)):
+  match m:
+    case O.OTip{}:
+      Laws.OCacheParts{{==}, Unit{}, {==}}
+    case O.OBin{s, +key, +val, +l, +r}:
+      Laws.OCacheParts{root, +lc, +rc} = cache
+      +a = W(K, V, l)
+      +b = W(K, V, r)
+      +ul = O.OMap.del(~K, ~V, ~cmp, l, k)
+      +ur = O.OMap.del(~K, ~V, ~cmp, r, k)
+      +gl = Laws.g_del(~K, ~V, ~cmp, l, k)
+      +gr = Laws.g_del(~K, ~V, ~cmp, r, k)
+      on_cmp(c => Loss(K, V,
+        O.Cmp.case(O.OMap<K, V>, c, _ => O.OMap.balance(K, V, key, val, ul, r), _ => O.OMap.glue(K, V, l, r), _ => O.OMap.balance(K, V, key, val, l, ur)),
+        O.Cmp.case(O.OMap<K, V>, c, _ => Laws.g_balance(K, V, key, val, gl, r), _ => Laws.g_glue(K, V, l, r), _ => Laws.g_balance(K, V, key, val, l, gr)),
+        Laws.omap_loss(Maybe.is_some(&2, V, O.Cmp.case(Maybe<&2, V>, c, _ => O.OMap.get(~K, ~V, ~cmp, l, k), _ => Some{val}, _ => O.OMap.get(~K, ~V, ~cmp, r, k)))), Nat.add(a, b)),
+        cmp(k, key),
+        del_bal_left(K, V, key, val, a, Laws.omap_loss(O.OMap.has(~K, ~V, ~cmp, l, k)), ul, gl, r, limit, width, fit, rc,
+          del_cached(~K, ~V, ~cmp, l, k, limit, width, lc, Bridge.fits_left(a, b, limit, fit))),
+        glue_cached(K, V, r, l, limit, width, lc, rc, fit),
+        del_bal_right(K, V, key, val, b, Laws.omap_loss(O.OMap.has(~K, ~V, ~cmp, r, k)), ur, gr, l, limit, width, fit, lc,
+          del_cached(~K, ~V, ~cmp, r, k, limit, width, rc, Bridge.fits_right(a, b, limit, fit))))
+
+def loss_eq(-K: Data, -V: Data, +a: O.OMap<K, V>, +b: O.OMap<K, V>, d: Nat, n: Nat, p: Loss(K, V, a, b, d, n)) -> {a == b : O.OMap<K, V>}:
+  match p:
+    case Laws.OCacheParts{e, _, _}:
+      e
+
+def Laws.omap_g_del_matches(K, V, cmp, m, k, limit, width, cache, fit):
+  loss_eq(K, V, O.OMap.del(~K, ~V, ~cmp, m, k), Laws.g_del(~K, ~V, ~cmp, m, k), Laws.omap_loss(O.OMap.has(~K, ~V, ~cmp, m, k)), W(K, V, m),
+    del_cached(~K, ~V, ~cmp, m, k, limit, width, cache, fit))
+
+def del_size(-K: Data, -V: Data, +m: O.OMap<K, V>, +live: O.OMap<K, V>, +ghost: O.OMap<K, V>, +d: Nat,
+    cache: Laws.omap_cached(K, V, m), info: Loss(K, V, live, ghost, d, W(K, V, m))) ->
+    {Nat.add(d, U32.to_nat(O.OMap.size(K, V, live))) == U32.to_nat(O.OMap.size(K, V, m)) : Nat}:
+  match info:
+    case Laws.OCacheParts{eq, gcache, shape}:
+      %Equal.sym(O.OMap<K, V>, live, ghost, eq) :
+        {Nat.add(d, U32.to_nat(O.OMap.size(K, V, _))) == U32.to_nat(O.OMap.size(K, V, m)) : Nat}
+      +a = U32.to_nat(O.OMap.size(K, V, ghost))
+      +b = U32.to_nat(O.OMap.size(K, V, m))
+      MNat.succ_inj(Nat.add(d, a), b,
+        (%MNat.add_succ(d, a) : {_ == 1n+b : Nat}
+         %Equal.sym(Nat, 1n+a, W(K, V, ghost), Words.cache_root(K, V, ghost, gcache)) : {Nat.add(d, _) == 1n+b : Nat}
+         %Equal.sym(Nat, 1n+b, W(K, V, m), Words.cache_root(K, V, m, cache)) : {Nat.add(d, W(K, V, ghost)) == _ : Nat}
+         shape))
+
+def Laws.omap_del_size_exact(K, V, cmp, m, k, limit, width, cache, fit):
+  del_size(K, V, m, O.OMap.del(~K, ~V, ~cmp, m, k), Laws.g_del(~K, ~V, ~cmp, m, k), Laws.omap_loss(O.OMap.has(~K, ~V, ~cmp, m, k)), cache,
+    del_cached(~K, ~V, ~cmp, m, k, limit, width, cache, fit))
+
+def Laws.omap_put_weight_balanced(K, V, cmp, m, wb, k, v, limit, width, cache, fit):
+  +live = O.OMap.put(~K, ~V, ~cmp, m, k, v)
+  +ghost = Laws.g_put(~K, ~V, ~cmp, m, k, v)
+  %Equal.sym(O.OMap<K, V>, live, ghost, Laws.omap_g_put_matches(~K, ~V, ~cmp, m, k, v, limit, width, cache, fit)) :
+    {WB(K, V, _) == True{} : Bool}
+  MBool.eq_true_of_and_left(WB(K, V, ghost), Ord.near(W(K, V, m), W(K, V, ghost)), put.wb(~K, ~V, ~cmp, m, k, v, wb))
+
+def Laws.omap_del_weight_balanced(K, V, cmp, m, wb, k, limit, width, cache, fit):
+  +live = O.OMap.del(~K, ~V, ~cmp, m, k)
+  +ghost = Laws.g_del(~K, ~V, ~cmp, m, k)
+  %Equal.sym(O.OMap<K, V>, live, ghost, Laws.omap_g_del_matches(~K, ~V, ~cmp, m, k, limit, width, cache, fit)) :
+    {WB(K, V, _) == True{} : Bool}
+  MBool.eq_true_of_and_left(WB(K, V, ghost), Ord.near(W(K, V, m), W(K, V, ghost)), del.wb(~K, ~V, ~cmp, m, k, wb))
 
 def Laws.hmap_get_put():
   {==}
@@ -4150,9 +4437,6 @@ def h.wf_del(
               MBool.eq_true_of_and_right(h.WF(~K, ~V, ~hash, ~eq, p, lo), h.WF(~K, ~V, ~hash, ~eq, p, hi), wf)))
 
 # --- hmap laws -------------------------------------------------------------------
-
-def Laws.hmap_new_wf(K, V, hash, eq):
-  {==}
 
 def Laws.hmap_put_wf(K, V, hash, eq, refl, sound, m, wf, k, v):
   h.wf_put(~K, ~V, ~hash, ~eq, ~refl, ~sound, 32n, 1, m, k, v, wf)
