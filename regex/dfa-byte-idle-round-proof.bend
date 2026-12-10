@@ -8,6 +8,8 @@ import ./dfa-byte-kind-proof.bend as Kind
 import ./dfa-byte-learn-proof.bend as Learn
 import ./dfa-byte-skip-proof.bend as Skip
 import ../lemmas/array.bend as T
+import ../encoding/utf8-arithmetic-proof.bend as Word
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def word.boundaries(e: Byte.Env) -> Bool:
@@ -97,6 +99,7 @@ def Shifted(+f: Nat, +src: Input.Source, +e: Byte.Env, +pos: Skip.Place, +cur: B
     -rt: Array<U32> & U32, -sts: Array<R.Sk>, +keys: R.Trie<List<&2, R.Ix>>, +n: U32, -r: Array<U32> & R.Dr) -> Type:
   (&dst: Skip.Place -> Skip.PlaceOK(src, scan.env(e), dst) &
     {Skip.answer(scan.env(e), pos) == Skip.answer(scan.env(e), dst) : Bool} &
+    Skip.MotionOf(src, scan.env(e), pos, dst) &
     {r == skipped.next(f, U32.is_ne(Skip.index(dst), Learn.index(cur)), Skip.buffer(src), Skip.index(dst), rt, sts, keys, n, cur, e) :
       Array<U32> & R.Dr})
 
@@ -104,13 +107,13 @@ def shift.at(+f: Nat, +src: Input.Source, +e: Byte.Env, +pos: Skip.Place, +cur: 
     -rt: Array<U32> & U32, -sts: Array<R.Sk>, +keys: R.Trie<List<&2, R.Ix>>, +n: U32,
     -got: Array<U32> & U32, witnessed: Skip.ResultAt(src, scan.env(e), pos, got)) ->
     Shifted(f, src, e, pos, cur, rt, sts, keys, n, Byte.run(1n+f, R.DbSkipped{}, R.Dzb0{}, got, rt, sts, keys, n, cur, e)):
-  (+dst, (ok, (ans, eq))) = witnessed
+  (+dst, (ok, (ans, (motion, eq)))) = witnessed
   -a = Skip.buffer(src)
   +j = Skip.index(dst)
   +moved = U32.is_ne(j, Learn.index(cur))
   %Equal.sym(Array<U32> & U32, got, (a, j), eq) :
     Shifted(f, src, e, pos, cur, rt, sts, keys, n, Byte.run(1n+f, R.DbSkipped{}, R.Dzb0{}, _, rt, sts, keys, n, cur, e))
-  (dst, (ok, (ans, skipped.unfold(f, moved, a, j, rt, sts, keys, n, cur, e, {==}))))
+  (dst, (ok, (ans, (motion, skipped.unfold(f, moved, a, j, rt, sts, keys, n, cur, e, {==})))))
 
 # DbSkip and DbSkipped jointly relocate to a proved scalar boundary and retain
 # the old answer. DbKind can then reconstruct the idle key from the packed byte.
@@ -143,3 +146,35 @@ def kind.encoded(+f: Nat, +src: Input.Source, +e: Byte.Env, +s: String, +q: U32,
   +t = Idle.tree(Input.source.whole(src))
   +wb = word.boundaries(e)
   kind.reify(f, t, rt, sts, keys, n, Byte.Pos{i, id, p, b}, e, R.dk.of(wb, c), Kind.encoded(src, wb, q, i, s, c, bounds, at))
+
+def same.flag(+i: U32) -> {U32.is_ne(i, i) == False{} : Bool}:
+  Equal.cong(Bool, Bool, Bool.not, U32.is_eq(i, i), True{},
+    Equal.trans(Bool, U32.is_eq(i, i), Nat.is_eq(U32.to_nat(i), U32.to_nat(i)), True{},
+      L.u32_is_eq_nat(i, i), N.is_eq_refl(U32.to_nat(i))))
+
+def moved.flag(+i: U32, +j: U32, strict: N.lt(U32.to_nat(i), U32.to_nat(j))) ->
+    {U32.is_ne(j, i) == True{} : Bool}:
+  Equal.cong(Bool, Bool, Bool.not, U32.is_eq(j, i), False{}, Word.ne.gt(j, i, Word.u32.lt(i, j, strict)))
+
+def resume.still(+f: Nat, +i: U32, +id: U32, +p: U32, +b: U32, +e: Byte.Env, -a: Array<U32>,
+    -rt: Array<U32> & U32, -sts: Array<R.Sk>, +keys: R.Trie<List<&2, R.Ix>>, +n: U32) ->
+    {skipped.next(f, U32.is_ne(i, i), a, i, rt, sts, keys, n, Byte.Pos{i, id, p, b}, e) ==
+      Byte.run(f, R.DbPrime{}, R.Dzb0{}, Array.get(U32, a, (i >> 2n : U32)), rt, sts, keys, n, Byte.Pos{i, id, p, b}, e) : Array<U32> & R.Dr}:
+  +cur = {Byte.Pos{i, id, p, b} : Byte.Pos}
+  %Equal.sym(Bool, U32.is_ne(i, i), False{}, same.flag(i)) :
+    {skipped.next(f, _, a, i, rt, sts, keys, n, cur, e) ==
+      Byte.run(f, R.DbPrime{}, R.Dzb0{}, Array.get(U32, a, (i >> 2n : U32)), rt, sts, keys, n, cur, e) : Array<U32> & R.Dr}
+  {==}
+
+def resume.moved(+f: Nat, +src: Input.Source, +e: Byte.Env, +s: String, +q: U32, +i: U32, +j: U32, +c: U32,
+    +id: U32, +p: U32, +b: U32, -rt: Array<U32> & U32, -sts: Array<R.Sk>, +keys: R.Trie<List<&2, R.Ix>>, +n: U32,
+    bounds: Input.Bound(src), at: Idle.Position(Input.source.whole(src), s, q, j, c), strict: N.lt(U32.to_nat(i), U32.to_nat(j))) ->
+    {skipped.next(1n+f, U32.is_ne(j, i), Skip.buffer(src), j, rt, sts, keys, n, Byte.Pos{i, id, p, b}, e) ==
+      kind.next(f, R.dk.of(word.boundaries(e), c), Skip.buffer(src), rt, sts, keys, n, Byte.Pos{j, id, p, b}, e) : Array<U32> & R.Dr}:
+  -a = Skip.buffer(src)
+  +old = {Byte.Pos{i, id, p, b} : Byte.Pos}
+  +new = {Byte.Pos{j, id, p, b} : Byte.Pos}
+  +k = R.dk.of(word.boundaries(e), c)
+  %Equal.sym(Bool, U32.is_ne(j, i), True{}, moved.flag(i, j, strict)) :
+    {skipped.next(1n+f, _, a, j, rt, sts, keys, n, old, e) == kind.next(f, k, a, rt, sts, keys, n, new, e) : Array<U32> & R.Dr}
+  kind.encoded(f, src, e, s, q, j, c, id, p, b, rt, sts, keys, n, bounds, at)
