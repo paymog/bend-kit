@@ -4,16 +4,13 @@ import ./capture-cache-capacity-proof.bend as Capacity
 import ./capture-cache-cell-proof.bend as Cell
 import ./capture-buffer-proof.bend as Buffer
 import ./capture-frontier-proof.bend as Frontier
+import ./capture-fresh-proof.bend as Fresh
 import ./capture-learn-proof.bend as Learn
 import ./capture-origin-proof.bend as Origin
 import ./capture-reset-proof.bend as Reset
 import ./capture-warm-buffer-proof.bend as Warm
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
-
-def fresh(lr: R.Lr) -> Bool:
-  R.Lr{_, _, _, flag} = lr
-  flag
 
 # Only a pruned fresh transition cannot use the frontier loaded by the reset.
 def Pruned(skip: Bool, +ops: List<&2, R.Op>, +min: Nat) -> Data:
@@ -26,7 +23,7 @@ def Pruned(skip: Bool, +ops: List<&2, R.Op>, +min: Nat) -> Data:
 def Prior(fresh: Bool, +start: Maybe<&2, List<&2, R.Inst>>, +next: Maybe<&2, Char>, +ops: List<&2, R.Op>, +min: Nat) -> Data:
   Pruned(fresh && R.seed.skip(Nil{}, None{}, start, next), ops, min)
 
-def no.start(lr: R.Lr, next: Maybe<&2, Char>, +min: Nat) -> Prior(fresh(lr), None{}, next, Origin.ops(lr), min):
+def no.start(lr: R.Lr, next: Maybe<&2, Char>, +min: Nat) -> Prior(Fresh.flag(lr), None{}, next, Origin.ops(lr), min):
   match lr next:
     case R.Lr{_, _, _, False{}} _:
       Unit{}
@@ -46,7 +43,7 @@ def room.fresh(skip: Bool, +ops: List<&2, R.Op>, +xs: List<&2, R.Th>, +init: Lis
       N.le_trans(List.length(&2, R.Op, ops), min, cap, prior, old)
 
 def room(lr: R.Lr, st: R.Vm, +init: List<&2, Maybe<&2, U32>>, +pos: U32, +start: Maybe<&2, List<&2, R.Inst>>, +next: Maybe<&2, Char>,
-    +min: Nat, +cap: Nat, prior: Prior(fresh(lr), start, next, Origin.ops(lr), min), old: N.le(min, cap),
+    +min: Nat, +cap: Nat, prior: Prior(Fresh.flag(lr), start, next, Origin.ops(lr), min), old: N.le(min, cap),
     loaded: N.le(Frontier.count(Learn.replay.lr(lr, st, init, pos, start, next)), cap)) -> N.le(List.length(&2, R.Op, Origin.ops(lr)), cap):
   match lr st:
     case R.Lr{_, +ops, _, True{}} R.Vm{xs, _}:
@@ -63,7 +60,7 @@ def capacity(ar: R.Ar) -> Nat:
 def installed(+lr: R.Lr, +st: R.Vm, +init: List<&2, Maybe<&2, U32>>, +pos: U32, +start: Maybe<&2, List<&2, R.Inst>>, +next: Maybe<&2, Char>,
     -ar: R.Ar, +min: Nat, +src: U32, +dst: U32, out: R.Vm,
     exact: {Learn.replay.lr(lr, st, init, pos, start, next) == out : R.Vm},
-    prior: Prior(fresh(lr), start, next, Origin.ops(lr), min), loaded: Warm.OfVm(ar, out, min)) ->
+    prior: Prior(Fresh.flag(lr), start, next, Origin.ops(lr), min), loaded: Warm.OfVm(ar, out, min)) ->
     Capacity.Fits(Cell.entry.of(lr, R.vm.key(st), src, dst), capacity(ar)):
   R.Vm{+xs, +best} = out
   (+d, (+a, (+b, (+n, (same, (hd, (live, (_, (_, (_, old)))))))))) = loaded
