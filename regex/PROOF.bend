@@ -94,6 +94,7 @@ import ./capture-exit-proof.bend as CaptureExit
 import ./capture-round-answer-proof.bend as CaptureRoundAnswer
 import ./capture-round-frame-proof.bend as CaptureRoundFrame
 import ./capture-loop-exit-proof.bend as CaptureLoopExit
+import ./capture-loop-idle-proof.bend as CaptureLoopIdle
 import ./capture-seed-cover-proof.bend as CaptureSeedCover
 import ./bit-round-proof.bend as BitRound
 import ./scan-member-proof.bend as ScanMember
