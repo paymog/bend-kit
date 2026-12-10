@@ -16,6 +16,9 @@ import ./dfa-byte-search-proof.bend as Search
 import ./dfa-byte-skip-proof.bend as Skip
 import ./dfa-init-proof.bend as Init
 import ./dfa-start-proof.bend as Start
+import ./dfa-lead-proof.bend as Lead
+import ./dfa-skip-proof.bend as LeadScan
+import ../encoding/utf8-spec.bend as Utf8
 import ./dfa-byte-learn-proof.bend as Learn
 import ./dfa-step-proof.bend as Dfa
 import ./utf8-aligned-proof.bend as Align
@@ -155,7 +158,7 @@ def initial.use(+src: Input.Source, +pos: Skip.Place, +prog: R.Trie<R.Inst>, +fu
     +asc: Maybe<&2, R.Asc>, +lead: Maybe<&2, List<&2, R.Inst>>, +pb: U32, +origin: Loop.Restart,
     +limit: Nat, lim: {limit == L.pow2(32n) : Nat}, +bounds: Input.Bound(src),
     at: Loop.StartAt(origin, src, Shift.scan.env(env(src, pos, prog, fuel, wb, asc, lead)), pos),
-    ok: Skip.PlaceOK(src, Shift.scan.env(env(src, pos, prog, fuel, wb, asc, lead)), pos),
+    ok: Advance.PlaceOK(src, env(src, pos, prog, fuel, wb, asc, lead), pos),
     within: N.le(U32.to_nat(Skip.index(pos)), U32.to_nat(Input.source.len(src))),
     +small: N.lt(U32.to_nat(Resume.kind(pos)), 3n),
     kind: {id(Skip.index(pos), wb, pb) == Resume.kind(pos) : U32},
@@ -176,7 +179,7 @@ def initial.use(+src: Input.Source, +pos: Skip.Place, +prog: R.Trie<R.Inst>, +fu
   +want = Skip.answer(Shift.scan.env(e), pos)
   -got = setup(src, pos, prog, fuel, wb, asc, lead, pb)
   -next = Drive.run(f, src, Search.wordsAt(m, pos, k, i, words(src, pos)), c, e)
-  active = Advance.mode(src, pos, k, sk, R.DbPrime{}, yes => yes, _ => {==})
+  active = Advance.mode(src, pos, k, sk, R.DbPrime{}, sk, yes => yes, _ => {==}, yes => yes)
   obs = observed(U32.is_eq(k, R.seed.id()), U32.is_lt(i, Input.source.len(src)), sk && U32.is_le(k, 2), src, pos, c)
   saved : Loop.Saved(src, e, i, want) = (pos, (origin, (at, ({==}, {==}))))
   budget = Fuel.packed.start(Input.source.len(src), i, Fuel.overhead(m), within,
@@ -233,7 +236,7 @@ def origin.id(origin: Loop.Restart, +src: Input.Source, +pos: Skip.Place, +e: Sk
         N.lt(U32.to_nat(_), 3n) & {id(i, wb, Prior.prev.raw(Idle.tree(Input.source.whole(src)), i)) == _ : U32}
       (idle.small(wb && R.is_word(c)), after.id(src, s, q, i, wb, c, bounds, prior))
 
-def start.within(src: Input.Source, pos: Skip.Place, e: Skip.Engine, bounds: Input.Bound(src), ok: Skip.PlaceOK(src, e, pos)) ->
+def start.within(src: Input.Source, pos: Skip.Place, e: Byte.Env, bounds: Input.Bound(src), ok: Advance.PlaceOK(src, e, pos)) ->
     N.le(U32.to_nat(Skip.index(pos)), U32.to_nat(Input.source.len(src))):
   Input.Source{+whole, +len, +limit} = src
   Skip.Place{+s, +q, +i, _} = pos
@@ -261,7 +264,7 @@ def initial.peek(+src: Input.Source, +pos: Skip.Place, +prog: R.Trie<R.Inst>, +f
     +asc: Maybe<&2, R.Asc>, +lead: Maybe<&2, List<&2, R.Inst>>, +origin: Loop.Restart,
     +limit: Nat, lim: {limit == L.pow2(32n) : Nat}, +bounds: Input.Bound(src),
     +at: Loop.StartAt(origin, src, Shift.scan.env(env(src, pos, prog, fuel, wb, asc, lead)), pos),
-    +ok: Skip.PlaceOK(src, Shift.scan.env(env(src, pos, prog, fuel, wb, asc, lead)), pos),
+    +ok: Advance.PlaceOK(src, env(src, pos, prog, fuel, wb, asc, lead), pos),
     ready: N.lt(U32.to_nat(Resume.kind(pos)), 3n) &
       {id(Skip.index(pos), wb, Prior.prev.raw(Idle.tree(Input.source.whole(src)), Skip.index(pos))) == Resume.kind(pos) : U32}) ->
     Loop.Output(src, env(src, pos, prog, fuel, wb, asc, lead), Skip.answer(Shift.scan.env(env(src, pos, prog, fuel, wb, asc, lead)), pos),
@@ -278,7 +281,7 @@ def initial.peek(+src: Input.Source, +pos: Skip.Place, +prog: R.Trie<R.Inst>, +f
   output.cast(src, e, want, run(src, pos, prog, fuel, wb, asc, lead), setup(src, pos, prog, fuel, wb, asc, lead, pb),
     peek.bridge(t, Input.source.len(src), i, prog, fuel, wb, asc, lead),
     initial.use(src, pos, prog, fuel, wb, asc, lead, pb, origin, limit, lim, bounds, at, ok,
-      start.within(src, pos, eng, bounds, ok), small, kind, layout, tab.eq(R.dk.depth(len), R.dk.tab(len), R.dk.cap(len), layout),
+      start.within(src, pos, e, bounds, ok), small, kind, layout, tab.eq(R.dk.depth(len), R.dk.tab(len), R.dk.cap(len), layout),
       cache.ready(R.dk.depth(len), R.dk.cap(len), prog, fuel, wb, Start.start(len, prog, fuel, wb, layout))))
 
 # The shipped byte DFA starts at a real scalar boundary and records it as its
@@ -287,8 +290,49 @@ def initial(+src: Input.Source, +pos: Skip.Place, +prog: R.Trie<R.Inst>, +fuel: 
     +asc: Maybe<&2, R.Asc>, +lead: Maybe<&2, List<&2, R.Inst>>, +origin: Loop.Restart,
     +limit: Nat, lim: {limit == L.pow2(32n) : Nat}, +bounds: Input.Bound(src),
     +at: Loop.StartAt(origin, src, Shift.scan.env(env(src, pos, prog, fuel, wb, asc, lead)), pos),
-    ok: Skip.PlaceOK(src, Shift.scan.env(env(src, pos, prog, fuel, wb, asc, lead)), pos)) ->
+    ok: Advance.PlaceOK(src, env(src, pos, prog, fuel, wb, asc, lead), pos)) ->
     Loop.Output(src, env(src, pos, prog, fuel, wb, asc, lead), Skip.answer(Shift.scan.env(env(src, pos, prog, fuel, wb, asc, lead)), pos),
       run(src, pos, prog, fuel, wb, asc, lead)):
   initial.peek(src, pos, prog, fuel, wb, asc, lead, origin, limit, lim, bounds, at, ok,
     origin.id(origin, src, pos, Shift.scan.env(env(src, pos, prog, fuel, wb, asc, lead)), bounds, at))
+
+def compiled.guard(lead: Maybe<&2, List<&2, R.Inst>>, asc: Maybe<&2, R.Asc>, +s: String, +k: U32, +prog: R.Trie<R.Inst>,
+    +fuel: Nat, +wb: Bool, safe: LeadScan.SafeLead(lead, asc, s, k, prog, fuel, wb)) ->
+    Advance.Guarded(R.dk.sk(lead, asc), s, k, Skip.Engine{prog, fuel, wb, R.asc.or(asc), R.lead.sets(lead)}):
+  match lead asc:
+    case Some{_} Some{_}:
+      safe
+    case Some{_} None{}:
+      Unit{}
+    case None{} Some{_}:
+      Unit{}
+    case None{} None{}:
+      Unit{}
+
+def Compiled(r: Maybe<&2, R.Regex>, +src: Input.Source, +pos: Skip.Place, +wb: Bool, +origin: Loop.Restart) -> Type:
+  match r:
+    case None{}:
+      Unit
+    case Some{R.Regex{+prog, +fuel, _, _, +lead, _, +asc, _, _, _, _, _, _}}:
+      +e = env(src, pos, prog, fuel, wb, asc, lead)
+      +eng = Shift.scan.env(e)
+      Loop.StartAt(origin, src, eng, pos) -> Loop.Output(src, e, Skip.answer(eng, pos), run(src, pos, prog, fuel, wb, asc, lead))
+
+def compiled.use(r: Maybe<&2, R.Regex>, +src: Input.Source, +s: String, +q: U32, +i: U32, +k: U32, +wb: Bool, +origin: Loop.Restart,
+    +limit: Nat, lim: {limit == L.pow2(32n) : Nat}, bounds: Input.Bound(src),
+    at: Input.At(Input.source.whole(src), s, q, i), valid: Utf8.scalars(s), safe: Lead.Compiled(r, s, k, wb)) ->
+    Compiled(r, src, Skip.Place{s, q, i, k}, wb, origin):
+  match r:
+    case None{}:
+      Unit{}
+    case Some{R.Regex{+prog, +fuel, _, _, +lead, _, +asc, _, _, _, _, _, _}}:
+      prior => initial(src, Skip.Place{s, q, i, k}, prog, fuel, wb, asc, lead, origin, limit, lim, bounds, prior,
+        (at, (valid, compiled.guard(lead, asc, s, k, prog, fuel, wb, safe))))
+
+# Successful compilation supplies all lead-scan evidence, including for a
+# nullable pattern where the compiler disables the scan.
+def compiled(+pat: String, +src: Input.Source, +s: String, +q: U32, +i: U32, +k: U32, +wb: Bool, +origin: Loop.Restart,
+    +limit: Nat, lim: {limit == L.pow2(32n) : Nat}, bounds: Input.Bound(src),
+    at: Input.At(Input.source.whole(src), s, q, i), valid: Utf8.scalars(s)) ->
+    Compiled(R.compile(pat), src, Skip.Place{s, q, i, k}, wb, origin):
+  compiled.use(R.compile(pat), src, s, q, i, k, wb, origin, limit, lim, bounds, at, valid, Lead.compile(pat, s, k, wb))
