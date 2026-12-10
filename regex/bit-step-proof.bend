@@ -2,6 +2,7 @@ import Base
 import ./regex.bend as R
 import ./lead-bit-proof.bend as Bit
 import ./bit-mask-proof.bend as Mask
+import ./dfa-search-proof.bend as Search
 import ../bytes/append-proof.bend as Packed
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
@@ -51,12 +52,12 @@ def packed.step(xs: List<&2, Row>, +cur: U32, +c: U32, +acc: R.Bs, fit: InRange(
           step(tail, cur, c, edge(Bit.bit(32n, pc, Bit.word(cur)), c, Row{pc, neg, items, follow, fin, end}, acc)) : R.Bs}
       packed.step(tail, cur, c, edge(Bit.bit(32n, pc, Bit.word(cur)), c, Row{pc, neg, items, follow, fin, end}, acc), rest)
 
-def row(+fuel: Nat, +prog: List<&2, R.Inst>, +pc: U32, neg: Bool, items: List<&2, R.Item>) -> Row:
+def row(+fuel: Nat, +prog: R.Trie<R.Inst>, +pc: U32, neg: Bool, items: List<&2, R.Item>) -> Row:
   +next = (pc + 1 : U32)
   +closure = R.eps(fuel, prog, next, False{}, False{})
   Row{U32.to_nat(pc), neg, items, R.Ew.mask(closure), R.Ew.hit(closure), R.Ew.hit(R.eps(fuel, prog, next, False{}, True{}))}
 
-def generated(xs: List<&2, R.Inst>, +fuel: Nat, +prog: List<&2, R.Inst>, +pc: U32) -> List<&2, Row>:
+def generated(xs: List<&2, R.Inst>, +fuel: Nat, +prog: R.Trie<R.Inst>, +pc: U32) -> List<&2, Row>:
   match xs:
     case Nil{}:
       Nil{}
@@ -65,7 +66,7 @@ def generated(xs: List<&2, R.Inst>, +fuel: Nat, +prog: List<&2, R.Inst>, +pc: U3
     case Con{_, t}:
       generated(t, fuel, prog, (pc + 1 : U32))
 
-def rows.agree(xs: List<&2, R.Inst>, +fuel: Nat, +prog: List<&2, R.Inst>, +pc: U32) ->
+def rows.agree(xs: List<&2, R.Inst>, +fuel: Nat, +prog: R.Trie<R.Inst>, +pc: U32) ->
     {rows(generated(xs, fuel, prog, pc)) == R.bits.sets(xs, fuel, prog, pc) : List<&2, R.Bit>}:
   match xs:
     case Nil{}:
@@ -101,7 +102,7 @@ def pc.fit(+pc: U32, +len: Nat, fit: N.le(Nat.add(U32.to_nat(pc), 1n+len), 32n))
     N.succ_le_succ(j, Nat.add(j, len), N.le_add_right(j, len)))
   N.lt_of_lt_of_le(j, 1n+j, 32n, N.lt_succ_self(j), N.le_trans(1n+j, total, 32n, bound, fit))
 
-def rows.fit(xs: List<&2, R.Inst>, +fuel: Nat, +prog: List<&2, R.Inst>, +pc: U32, +fit: N.le(Nat.add(U32.to_nat(pc), List.length(&2, R.Inst, xs)), 32n)) ->
+def rows.fit(xs: List<&2, R.Inst>, +fuel: Nat, +prog: R.Trie<R.Inst>, +pc: U32, +fit: N.le(Nat.add(U32.to_nat(pc), List.length(&2, R.Inst, xs)), 32n)) ->
     InRange(generated(xs, fuel, prog, pc)):
   match xs:
     case Nil{}:
@@ -122,8 +123,28 @@ def rows.fit(xs: List<&2, R.Inst>, +fuel: Nat, +prog: List<&2, R.Inst>, +pc: U32
 
 # The actual generated transition table interprets each mask as membership of
 # its numbered consuming instruction, for every state, input scalar and accumulator.
-def generated.step(+prog: List<&2, R.Inst>, +fuel: Nat, +cur: U32, +c: U32, +acc: R.Bs, fit: N.le(List.length(&2, R.Inst, prog), 32n)) ->
-    {R.bits.step(R.bits.sets(prog, fuel, prog, 0), cur, c, acc) == step(generated(prog, fuel, prog, 0), cur, c, acc) : R.Bs}:
-  +xs = generated(prog, fuel, prog, 0)
-  %rows.agree(prog, fuel, prog, 0) : {R.bits.step(_, cur, c, acc) == step(xs, cur, c, acc) : R.Bs}
-  packed.step(xs, cur, c, acc, rows.fit(prog, fuel, prog, 0, fit))
+def generated.step(+insts: List<&2, R.Inst>, +prog: R.Trie<R.Inst>, +fuel: Nat, +cur: U32, +c: U32, +acc: R.Bs, fit: N.le(List.length(&2, R.Inst, insts), 32n)) ->
+    {R.bits.step(R.bits.sets(insts, fuel, prog, 0), cur, c, acc) == step(generated(insts, fuel, prog, 0), cur, c, acc) : R.Bs}:
+  +xs = generated(insts, fuel, prog, 0)
+  %rows.agree(insts, fuel, prog, 0) : {R.bits.step(_, cur, c, acc) == step(xs, cur, c, acc) : R.Bs}
+  packed.step(xs, cur, c, acc, rows.fit(insts, fuel, prog, 0, fit))
+
+def context(c: Maybe<&2, Char>) ->
+    Search.SameContext(False{}, R.eps.context(Maybe.is_none(&2, Char, c)), c):
+  match c:
+    case None{}:
+      {==}
+    case Some{_}:
+      {==}
+
+# The compiled row uses the same closure as Pike at an actual text position.
+def closure(+fuel: Nat, +prog: R.Trie<R.Inst>, +pc: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>,
+    tags: Search.TagsWith(2n, prog)) ->
+    {R.eps(fuel, prog, pc, Maybe.is_none(&2, Char, prev), Maybe.is_none(&2, Char, next)) ==
+      R.eps.pack(R.close(fuel, prog, 0, prev, next, R.Cl{[R.Th{pc, Nil{}}], R.TTip{}, Nil{}}), prog, R.Ew{0, False{}}) : R.Ew}:
+  +p = R.eps.context(Maybe.is_none(&2, Char, prev))
+  +q = R.eps.context(Maybe.is_none(&2, Char, next))
+  +seed : R.Cl = R.Cl{[R.Th{pc, Nil{}}], R.TTip{}, Nil{}}
+  Equal.cong(List<&2, R.Th>, R.Ew, ts => R.eps.pack(ts, prog, R.Ew{0, False{}}),
+    R.close(fuel, prog, 0, p, q, seed), R.close(fuel, prog, 0, prev, next, seed),
+    Search.close.with(fuel, False{}, prog, 0, p, prev, q, next, seed, tags, context(prev), context(next)))

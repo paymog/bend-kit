@@ -6,20 +6,27 @@ import ./utf8-aligned-proof.bend as Aligned
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
-def assert.test.context(k: R.Assertion, +p: Maybe<&2, Char>, +q: Maybe<&2, Char>, +c: Maybe<&2, Char>, eq: D.context(p, q)) ->
-    {R.assert.test(k, p, c) == R.assert.test(k, q, c) : Bool}:
+def assert.test.context(k: R.Assertion, +p: Maybe<&2, Char>, +q: Maybe<&2, Char>, +c: Maybe<&2, Char>, +d: Maybe<&2, Char>, eq: D.context(p, q), next: D.context(c, d)) ->
+    {R.assert.test(k, p, c) == R.assert.test(k, q, d) : Bool}:
   match k:
     case R.AssertBegin{}:
       (first, _) = eq
       first
     case R.AssertEnd{}:
-      {==}
+      (last, _) = next
+      last
     case R.AssertBoundary{}:
-      (_, words) = eq
-      Equal.cong(Bool, Bool, w => Bool.xor(w, R.word(c)), R.word(p), R.word(q), words)
+      (_, before) = eq
+      (_, after) = next
+      %before : {Bool.xor(R.word(p), R.word(c)) == Bool.xor(_, R.word(d)) : Bool}
+      %after : {Bool.xor(R.word(p), R.word(c)) == Bool.xor(R.word(p), _) : Bool}
+      {==}
     case R.AssertNonBoundary{}:
-      (_, words) = eq
-      Equal.cong(Bool, Bool, w => Bool.not(Bool.xor(w, R.word(c))), R.word(p), R.word(q), words)
+      (_, before) = eq
+      (_, after) = next
+      %before : {Bool.not(Bool.xor(R.word(p), R.word(c))) == Bool.not(Bool.xor(_, R.word(d))) : Bool}
+      %after : {Bool.not(Bool.xor(R.word(p), R.word(c))) == Bool.not(Bool.xor(R.word(p), _)) : Bool}
+      {==}
 
 def TaggedWith(+bound: Nat, i: Maybe<&2, R.Inst>) -> Data:
   match i:
@@ -105,36 +112,36 @@ def SameContext(word: Bool, +p: Maybe<&2, Char>, +q: Maybe<&2, Char>) -> Data:
     case False{}:
       {Maybe.is_none(&2, Char, p) == Maybe.is_none(&2, Char, q) : Bool}
 
-def assert.plain(tag: Nat, +k: U32, +p: Maybe<&2, Char>, +q: Maybe<&2, Char>, +c: Maybe<&2, Char>,
-    eq: {U32.to_nat(k) == tag : Nat}, h: N.lt(tag, 2n), same: SameContext(False{}, p, q)) ->
-    {R.assert.ok(k, p, c) == R.assert.ok(k, q, c) : Bool}:
+def assert.plain(tag: Nat, +k: U32, +p: Maybe<&2, Char>, +q: Maybe<&2, Char>, +c: Maybe<&2, Char>, +d: Maybe<&2, Char>,
+    eq: {U32.to_nat(k) == tag : Nat}, h: N.lt(tag, 2n), same: SameContext(False{}, p, q), next: SameContext(False{}, c, d)) ->
+    {R.assert.ok(k, p, c) == R.assert.ok(k, q, d) : Bool}:
   match tag:
     case 0n:
-      %Equal.sym(U32, k, 0, L.u32_to_nat_inj(k, 0, eq)) : {R.assert.ok(_, p, c) == R.assert.ok(_, q, c) : Bool}
+      %Equal.sym(U32, k, 0, L.u32_to_nat_inj(k, 0, eq)) : {R.assert.ok(_, p, c) == R.assert.ok(_, q, d) : Bool}
       same
     case 1n:
-      %Equal.sym(U32, k, 1, L.u32_to_nat_inj(k, 1, eq)) : {R.assert.ok(_, p, c) == R.assert.ok(_, q, c) : Bool}
-      {==}
+      %Equal.sym(U32, k, 1, L.u32_to_nat_inj(k, 1, eq)) : {R.assert.ok(_, p, c) == R.assert.ok(_, q, d) : Bool}
+      next
     case 2n+j:
-      Empty.absurd({R.assert.ok(k, p, c) == R.assert.ok(k, q, c) : Bool}, N.lt_zero(j)(h))
+      Empty.absurd({R.assert.ok(k, p, c) == R.assert.ok(k, q, d) : Bool}, N.lt_zero(j)(h))
 
-def assert.same(word: Bool, +k: U32, +p: Maybe<&2, Char>, +q: Maybe<&2, Char>, +c: Maybe<&2, Char>,
-    bound: ContextAssert(word, k), eq: SameContext(word, p, q)) ->
-    {R.assert.ok(k, p, c) == R.assert.ok(k, q, c) : Bool}:
+def assert.same(word: Bool, +k: U32, +p: Maybe<&2, Char>, +q: Maybe<&2, Char>, +c: Maybe<&2, Char>, +d: Maybe<&2, Char>,
+    bound: ContextAssert(word, k), eq: SameContext(word, p, q), next: SameContext(word, c, d)) ->
+    {R.assert.ok(k, p, c) == R.assert.ok(k, q, d) : Bool}:
   match word:
     case True{}:
-      assert.test.context(R.assert.kind(k), p, q, c, eq)
+      assert.test.context(R.assert.kind(k), p, q, c, d, eq, next)
     case False{}:
-      assert.plain(U32.to_nat(k), k, p, q, c, {==}, bound, eq)
+      assert.plain(U32.to_nat(k), k, p, q, c, d, {==}, bound, eq, next)
 
 def inst.context(+i: Maybe<&2, R.Inst>, +word: Bool, +pc: U32, +caps: List<&2, Maybe<&2, U32>>, +stack: List<&2, R.Th>,
     +seen: R.Trie<Unit>, +out: List<&2, R.Th>, +pos: U32, +p: Maybe<&2, Char>, +q: Maybe<&2, Char>,
-    +c: Maybe<&2, Char>, tagged: ContextInst(word, i), eq: SameContext(word, p, q)) ->
-    {R.close.inst(i, pc, caps, stack, seen, out, pos, p, c) == R.close.inst(i, pc, caps, stack, seen, out, pos, q, c) : R.Cl}:
+    +c: Maybe<&2, Char>, +d: Maybe<&2, Char>, tagged: ContextInst(word, i), eq: SameContext(word, p, q), next: SameContext(word, c, d)) ->
+    {R.close.inst(i, pc, caps, stack, seen, out, pos, p, c) == R.close.inst(i, pc, caps, stack, seen, out, pos, q, d) : R.Cl}:
   match i:
     case Some{R.IAssert{+k}}:
-      Equal.cong(Bool, R.Cl, b => R.close.assert(b, pc, caps, stack, seen, out), R.assert.ok(k, p, c), R.assert.ok(k, q, c),
-        assert.same(word, k, p, q, c, context.assert(word, k, tagged), eq))
+      Equal.cong(Bool, R.Cl, b => R.close.assert(b, pc, caps, stack, seen, out), R.assert.ok(k, p, c), R.assert.ok(k, q, d),
+        assert.same(word, k, p, q, c, d, context.assert(word, k, tagged), eq, next))
     case Some{R.IJmp{_}}:
       {==}
     case Some{R.ISplit{_, _}}:
@@ -150,19 +157,19 @@ def inst.context(+i: Maybe<&2, R.Inst>, +word: Bool, +pc: U32, +caps: List<&2, M
 
 def seen.context(hit: Bool, +word: Bool, +prog: R.Trie<R.Inst>, +pc: U32, +caps: List<&2, Maybe<&2, U32>>, +stack: List<&2, R.Th>,
     +seen: R.Trie<Unit>, +out: List<&2, R.Th>, +pos: U32, +p: Maybe<&2, Char>, +q: Maybe<&2, Char>,
-    +c: Maybe<&2, Char>, tags: ContextTags(word, prog), eq: SameContext(word, p, q)) ->
+    +c: Maybe<&2, Char>, +d: Maybe<&2, Char>, tags: ContextTags(word, prog), eq: SameContext(word, p, q), next: SameContext(word, c, d)) ->
     {R.close.seen(hit, prog, pc, caps, stack, seen, out, pos, p, c) ==
-      R.close.seen(hit, prog, pc, caps, stack, seen, out, pos, q, c) : R.Cl}:
+      R.close.seen(hit, prog, pc, caps, stack, seen, out, pos, q, d) : R.Cl}:
   match hit:
     case True{}:
       {==}
     case False{}:
-      inst.context(R.trie.at(R.Inst, prog, pc), word, pc, caps, stack, R.trie.set(Unit, seen, pc, Unit{}), out, pos, p, q, c,
-        context.inst(word, prog, pc, tags), eq)
+      inst.context(R.trie.at(R.Inst, prog, pc), word, pc, caps, stack, R.trie.set(Unit, seen, pc, Unit{}), out, pos, p, q, c, d,
+        context.inst(word, prog, pc, tags), eq, next)
 
-def close.with(fuel: Nat, +word: Bool, +prog: R.Trie<R.Inst>, +pos: U32, +p: Maybe<&2, Char>, +q: Maybe<&2, Char>, +c: Maybe<&2, Char>,
-    st: R.Cl, +tags: ContextTags(word, prog), +eq: SameContext(word, p, q)) ->
-    {R.close(fuel, prog, pos, p, c, st) == R.close(fuel, prog, pos, q, c, st) : List<&2, R.Th>}:
+def close.with(fuel: Nat, +word: Bool, +prog: R.Trie<R.Inst>, +pos: U32, +p: Maybe<&2, Char>, +q: Maybe<&2, Char>, +c: Maybe<&2, Char>, +d: Maybe<&2, Char>,
+    st: R.Cl, +tags: ContextTags(word, prog), +eq: SameContext(word, p, q), +next: SameContext(word, c, d)) ->
+    {R.close(fuel, prog, pos, p, c, st) == R.close(fuel, prog, pos, q, d, st) : List<&2, R.Th>}:
   match fuel:
     case 0n:
       R.Cl{_, _, _} = st
@@ -173,15 +180,15 @@ def close.with(fuel: Nat, +word: Bool, +prog: R.Trie<R.Inst>, +pos: U32, +p: May
           {==}
         case R.Cl{Con{R.Th{+pc, +caps}, +stack}, +seen, +out}:
           +hit = Maybe.is_some(&2, Unit, R.trie.at(Unit, seen, pc))
-          %seen.context(hit, word, prog, pc, caps, stack, seen, out, pos, p, q, c, tags, eq) :
+          %seen.context(hit, word, prog, pc, caps, stack, seen, out, pos, p, q, c, d, tags, eq, next) :
             {R.close(f, prog, pos, p, c, R.close.seen(hit, prog, pc, caps, stack, seen, out, pos, p, c)) ==
-              R.close(f, prog, pos, q, c, _) : List<&2, R.Th>}
-          close.with(f, word, prog, pos, p, q, c, R.close.seen(hit, prog, pc, caps, stack, seen, out, pos, p, c), tags, eq)
+              R.close(f, prog, pos, q, d, _) : List<&2, R.Th>}
+          close.with(f, word, prog, pos, p, q, c, d, R.close.seen(hit, prog, pc, caps, stack, seen, out, pos, p, c), tags, eq, next)
 
 def close.context(fuel: Nat, +prog: R.Trie<R.Inst>, +pos: U32, +p: Maybe<&2, Char>, +q: Maybe<&2, Char>, +c: Maybe<&2, Char>,
     st: R.Cl, eq: D.context(p, q)) ->
     {R.close(fuel, prog, pos, p, c, st) == R.close(fuel, prog, pos, q, c, st) : List<&2, R.Th>}:
-  close.with(fuel, True{}, prog, pos, p, q, c, st, Unit{}, eq)
+  close.with(fuel, True{}, prog, pos, p, q, c, c, st, Unit{}, eq, ({==}, {==}))
 
 def closed(+prog: R.Trie<R.Inst>, +fuel: Nat, +pos: U32, +prev: Maybe<&2, Char>, +c: Maybe<&2, Char>,
     xs: List<&2, R.Th>, init: List<&2, Maybe<&2, U32>>) -> List<&2, R.Th>:

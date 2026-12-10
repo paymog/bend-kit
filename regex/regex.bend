@@ -888,75 +888,145 @@ def first(fuel: Nat, +thru: Bool, +prog: Trie<Inst>, st: Fs) -> Maybe<&2, List<&
         case Fs{Con{+pc, t}, +seen, sets}:
           first(f, thru, prog, first.seen(thru, List.contains(~U32, ~U32.is_eq, seen, pc), prog, pc, t, seen, sets))
 
-# Bit-parallel NFA for is_match: bit pc stands for the set at pc, waiting on the next char.
-# The epsilon walk from a pc: the sets it reaches and whether it reaches the match, where at0
-# says the position is the start of the text and at1 the end.
-type Ew is Data:
-  Ew{stack: List<&2, U32>, seen: List<&2, U32>, mask: U32, hit: Bool}
+def word(m: Maybe<&2, Char>) -> Bool:
+  match m:
+    case None{}:
+      False{}
+    case Some{Chr{+c}}:
+      is_word(c)
 
-def eps.ctx(k: U32, +at0: Bool, +at1: Bool) -> Bool:
+type Assertion is Data:
+  AssertBegin{}
+  AssertEnd{}
+  AssertBoundary{}
+  AssertNonBoundary{}
+
+def assert.kind(k: U32) -> Assertion:
   match k:
     case 0:
-      at0
+      AssertBegin{}
     case 1:
-      at1
+      AssertEnd{}
+    case 2:
+      AssertBoundary{}
     case _:
-      False{}
+      AssertNonBoundary{}
 
-def eps.assert(ok: Bool, +pc: U32, stack: List<&2, U32>, seen: List<&2, U32>, mask: U32, hit: Bool) -> Ew:
+def assert.test(k: Assertion, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>) -> Bool:
+  match k:
+    case AssertBegin{}:
+      Maybe.is_none(&2, Char, prev)
+    case AssertEnd{}:
+      Maybe.is_none(&2, Char, next)
+    case AssertBoundary{}:
+      Bool.xor(word(prev), word(next))
+    case AssertNonBoundary{}:
+      Bool.not(Bool.xor(word(prev), word(next)))
+
+def assert.ok(k: U32, prev: Maybe<&2, Char>, next: Maybe<&2, Char>) -> Bool:
+  assert.test(assert.kind(k), prev, next)
+
+# A thread: its pc and its capture slots.
+type Th is Data:
+  Th{pc: U32, caps: List<&2, Maybe<&2, U32>>}
+
+# The epsilon closure as a depth-first walk: stack is the work left, seen the pcs
+# visited at this position, out the threads that wait on a char or match (reversed).
+type Cl is Data:
+  Cl{stack: List<&2, Th>, seen: Trie<Unit>, out: List<&2, Th>}
+
+def close.assert(ok: Bool, +pc: U32, caps: List<&2, Maybe<&2, U32>>, stack: List<&2, Th>, seen: Trie<Unit>, out: List<&2, Th>) -> Cl:
   match ok:
     case True{}:
-      Ew{(pc + 1 : U32) <> stack, seen, mask, hit}
+      Cl{Th{(pc + 1 : U32), caps} <> stack, seen, out}
     case False{}:
-      Ew{stack, seen, mask, hit}
+      Cl{stack, seen, out}
 
-def eps.inst(i: Maybe<&2, Inst>, +pc: U32, +at0: Bool, +at1: Bool, stack: List<&2, U32>, seen: List<&2, U32>, +mask: U32, hit: Bool) -> Ew:
+def close.inst(i: Maybe<&2, Inst>, +pc: U32, +caps: List<&2, Maybe<&2, U32>>, stack: List<&2, Th>, seen: Trie<Unit>, out: List<&2, Th>, +pos: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>) -> Cl:
   match i:
-    case Some{IJmp{x}}:
-      Ew{x <> stack, seen, mask, hit}
-    case Some{ISplit{x, y}}:
-      Ew{x <> y <> stack, seen, mask, hit}
-    case Some{ISave{k}}:
-      Ew{(pc + 1 : U32) <> stack, seen, mask, hit}
-    case Some{IAssert{k}}:
-      eps.assert(eps.ctx(k, at0, at1), pc, stack, seen, mask, hit)
-    case Some{ISet{neg, items}}:
-      Ew{stack, seen, (mask .|. (1 << U32.to_nat(pc)) : U32), hit}
-    case Some{IMatch{}}:
-      Ew{stack, seen, mask, True{}}
     case None{}:
-      Ew{stack, seen, mask, hit}
+      Cl{stack, seen, out}
+    case Some{IJmp{x}}:
+      Cl{Th{x, caps} <> stack, seen, out}
+    case Some{ISplit{x, y}}:
+      Cl{Th{x, caps} <> Th{y, caps} <> stack, seen, out}
+    case Some{ISave{k}}:
+      Cl{Th{(pc + 1 : U32), List.set(&2, Maybe<&2, U32>, caps, U32.to_nat(k), Some{pos})} <> stack, seen, out}
+    case Some{IAssert{k}}:
+      close.assert(assert.ok(k, prev, next), pc, caps, stack, seen, out)
+    case Some{ISet{neg, items}}:
+      Cl{stack, seen, Th{pc, caps} <> out}
+    case Some{IMatch{}}:
+      Cl{stack, seen, Th{pc, caps} <> out}
 
-def eps.seen(hit: Bool, +prog: List<&2, Inst>, +pc: U32, +at0: Bool, +at1: Bool, w: Ew) -> Ew:
+# ponytail: trie lookup and membership cost O(log m) per thread step, so a char costs
+# O(m log m) for m instructions; a sparse set over an Array would make a step O(1).
+def close.seen(hit: Bool, +prog: Trie<Inst>, +pc: U32, caps: List<&2, Maybe<&2, U32>>, stack: List<&2, Th>, seen: Trie<Unit>, out: List<&2, Th>, +pos: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>) -> Cl:
   match hit:
     case True{}:
-      w
+      Cl{stack, seen, out}
     case False{}:
-      Ew{stack, seen, mask, h} = w
-      eps.inst(List.get(&2, Inst, prog, U32.to_nat(pc)), pc, at0, at1, stack, pc <> seen, mask, h)
+      close.inst(trie.at(Inst, prog, pc), pc, caps, stack, trie.set(Unit, seen, pc, Unit{}), out, pos, prev, next)
 
-# fuel: each pc expands once and pushes at most two pcs.
-def eps.go(fuel: Nat, +prog: List<&2, Inst>, +at0: Bool, +at1: Bool, w: Ew) -> Ew:
+def close.step(th: Th, stack: List<&2, Th>, +seen: Trie<Unit>, out: List<&2, Th>, +prog: Trie<Inst>, +pos: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>) -> Cl:
+  Th{+pc, caps} = th
+  close.seen(Maybe.is_some(&2, Unit, trie.at(Unit, seen, pc)), prog, pc, caps, stack, seen, out, pos, prev, next)
+
+# fuel: each pc expands once and pushes at most two threads.
+def close(fuel: Nat, +prog: Trie<Inst>, +pos: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>, st: Cl) -> List<&2, Th>:
   match fuel:
     case 0n:
-      w
+      Cl{stack, seen, out} = st
+      List.reverse(&2, Th, out)
     case 1n+f:
-      match w:
-        case Ew{Nil{}, seen, mask, hit}:
-          Ew{Nil{}, seen, mask, hit}
-        case Ew{Con{+pc, t}, +seen, mask, hit}:
-          eps.go(f, prog, at0, at1, eps.seen(List.contains(~U32, ~U32.is_eq, seen, pc), prog, pc, at0, at1, Ew{t, seen, mask, hit}))
+      match st:
+        case Cl{Nil{}, seen, out}:
+          List.reverse(&2, Th, out)
+        case Cl{Con{th, t}, seen, out}:
+          close(f, prog, pos, prev, next, close.step(th, t, seen, out, prog, pos, prev, next))
 
-def eps(+fuel: Nat, +prog: List<&2, Inst>, +pc: U32, +at0: Bool, +at1: Bool) -> Ew:
-  eps.go(fuel, prog, at0, at1, Ew{[pc], Nil{}, 0, False{}})
+# Pack the consuming PCs and the acceptance flag from the shared Pike closure.
+type Ew is Data:
+  Ew{mask: U32, hit: Bool}
+
+def eps.pack.inst(i: Maybe<&2, Inst>, +pc: U32, w: Ew) -> Ew:
+  match i:
+    case Some{ISet{_, _}}:
+      Ew{+mask, hit} = w
+      Ew{(mask .|. (1 << U32.to_nat(pc)) : U32), hit}
+    case Some{IMatch{}}:
+      Ew{mask, _} = w
+      Ew{mask, True{}}
+    case _:
+      w
+
+def eps.pack(xs: List<&2, Th>, +prog: Trie<Inst>, w: Ew) -> Ew:
+  match xs:
+    case Nil{}:
+      w
+    case Con{Th{+pc, _}, tail}:
+      eps.pack(tail, prog, eps.pack.inst(trie.at(Inst, prog, pc), pc, w))
+
+def eps.context(boundary: Bool) -> Maybe<&2, Char>:
+  match boundary:
+    case True{}:
+      None{}
+    case False{}:
+      Some{Chr{0}}
+
+# Bits is built only for programs that cannot inspect the adjacent character values.
+def eps(fuel: Nat, +prog: Trie<Inst>, pc: U32, at0: Bool, at1: Bool) -> Ew:
+  eps.pack(close(fuel, prog, 0, eps.context(at0), eps.context(at1), Cl{[Th{pc, Nil{}}], TTip{}, Nil{}}), prog, Ew{0, False{}})
 
 def Ew.mask(w: Ew) -> U32:
-  Ew{s, v, mask, hit} = w
+  Ew{mask, _} = w
   mask
 
 def Ew.hit(w: Ew) -> Bool:
-  Ew{s, v, mask, hit} = w
+  Ew{_, hit} = w
   hit
+
+# Bit-parallel NFA for is_match: bit pc stands for the set at pc, waiting on the next char.
 
 # The set at bit mask; follow: the sets live after it takes a char; fin, end: whether the match
 # is then reached inside the text, or at its end.
@@ -968,11 +1038,11 @@ type Bit is Data:
 type Bits is Data:
   Bits{sets: List<&2, Bit>, at0: U32, hit0: Bool, hit01: Bool, atn: U32, hit1: Bool}
 
-def bits.set(+fuel: Nat, +prog: List<&2, Inst>, +pc: U32, neg: Bool, items: List<&2, Item>) -> Bit:
+def bits.set(+fuel: Nat, +prog: Trie<Inst>, +pc: U32, neg: Bool, items: List<&2, Item>) -> Bit:
   +w = eps(fuel, prog, (pc + 1 : U32), False{}, False{})
   Bit{(1 << U32.to_nat(pc) : U32), neg, items, Ew.mask(w), Ew.hit(w), Ew.hit(eps(fuel, prog, (pc + 1 : U32), False{}, True{}))}
 
-def bits.sets(xs: List<&2, Inst>, +fuel: Nat, +prog: List<&2, Inst>, +pc: U32) -> List<&2, Bit>:
+def bits.sets(xs: List<&2, Inst>, +fuel: Nat, +prog: Trie<Inst>, +pc: U32) -> List<&2, Bit>:
   match xs:
     case Nil{}:
       Nil{}
@@ -991,17 +1061,18 @@ def bits.plain(xs: List<&2, Inst>) -> Bool:
     case Con{i, t}:
       bits.plain(t)
 
-def bits.if(ok: Bool, +fuel: Nat, +prog: List<&2, Inst>) -> Maybe<&2, Bits>:
+def bits.if(ok: Bool, +fuel: Nat, +insts: List<&2, Inst>, trie: Unit -> Trie<Inst>) -> Maybe<&2, Bits>:
   match ok:
     case False{}:
       None{}
     case True{}:
+      +prog = trie(Unit{})
       +w0 = eps(fuel, prog, 0, True{}, False{})
       +wn = eps(fuel, prog, 0, False{}, False{})
-      Some{Bits{bits.sets(prog, fuel, prog, 0), Ew.mask(w0), Ew.hit(w0), Ew.hit(eps(fuel, prog, 0, True{}, True{})), Ew.mask(wn), Ew.hit(eps(fuel, prog, 0, False{}, True{}))}}
+      Some{Bits{bits.sets(insts, fuel, prog, 0), Ew.mask(w0), Ew.hit(w0), Ew.hit(eps(fuel, prog, 0, True{}, True{})), Ew.mask(wn), Ew.hit(eps(fuel, prog, 0, False{}, True{}))}}
 
-def bits(+fuel: Nat, +prog: List<&2, Inst>) -> Maybe<&2, Bits>:
-  bits.if(Nat.is_le(List.length(&2, Inst, prog), 32n) && bits.plain(prog), fuel, prog)
+def bits(+fuel: Nat, +insts: List<&2, Inst>, trie: Unit -> Trie<Inst>) -> Maybe<&2, Bits>:
+  bits.if(Nat.is_le(List.length(&2, Inst, insts), 32n) && bits.plain(insts), fuel, insts, trie)
 
 # A Rng or Prop; a Fold never nests.
 def item.plain(i: Item, +c: U32) -> Bool:
@@ -1818,7 +1889,7 @@ def rev.build(m: Maybe<&2, Node>) -> Maybe<&2, Bits>:
     case Some{node}:
       +insts = emit(reverse.node(node), 0, [IMatch{}])
       +fuel = Nat.add(Nat.mul(3n, List.length(&2, Inst, insts)), 2n)
-      bits(fuel, insts)
+      bits(fuel, insts, _ => trie.from(Inst, insts, 0, TTip{}))
 
 def rev.if(ok: Bool, node: Node) -> Maybe<&2, Bits>:
   match ok:
@@ -1846,7 +1917,7 @@ def build(+node: Node, +n: U32) -> Regex:
   +lead = lead.of(start, fuel, prog)
   +plain = bits.plain(insts)
   +need = need.of(node, False{})
-  Regex{prog, fuel, U32.to_nat((2 * n : U32)), start, lead, bits(fuel, insts), asc(lead), plain, required(node), rev.if(reverse.ok(node), node), need, need.of(node, True{}), need.gate(need, plain)}
+  Regex{prog, fuel, U32.to_nat((2 * n : U32)), start, lead, bits(fuel, insts, _ => prog), asc(lead), plain, required(node), rev.if(reverse.ok(node), node), need, need.of(node, True{}), need.gate(need, plain)}
 
 def compile.fin(st: Ps) -> Maybe<&2, Regex>:
   match st:
@@ -1883,103 +1954,6 @@ def compile(pat: String) -> Maybe<&2, Regex>:
 
 # Matcher
 # -------
-
-def word(m: Maybe<&2, Char>) -> Bool:
-  match m:
-    case None{}:
-      False{}
-    case Some{Chr{+c}}:
-      is_word(c)
-
-type Assertion is Data:
-  AssertBegin{}
-  AssertEnd{}
-  AssertBoundary{}
-  AssertNonBoundary{}
-
-def assert.kind(k: U32) -> Assertion:
-  match k:
-    case 0:
-      AssertBegin{}
-    case 1:
-      AssertEnd{}
-    case 2:
-      AssertBoundary{}
-    case _:
-      AssertNonBoundary{}
-
-def assert.test(k: Assertion, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>) -> Bool:
-  match k:
-    case AssertBegin{}:
-      Maybe.is_none(&2, Char, prev)
-    case AssertEnd{}:
-      Maybe.is_none(&2, Char, next)
-    case AssertBoundary{}:
-      Bool.xor(word(prev), word(next))
-    case AssertNonBoundary{}:
-      Bool.not(Bool.xor(word(prev), word(next)))
-
-def assert.ok(k: U32, prev: Maybe<&2, Char>, next: Maybe<&2, Char>) -> Bool:
-  assert.test(assert.kind(k), prev, next)
-
-# A thread: its pc and its capture slots.
-type Th is Data:
-  Th{pc: U32, caps: List<&2, Maybe<&2, U32>>}
-
-# The epsilon closure as a depth-first walk: stack is the work left, seen the pcs
-# visited at this position, out the threads that wait on a char or match (reversed).
-type Cl is Data:
-  Cl{stack: List<&2, Th>, seen: Trie<Unit>, out: List<&2, Th>}
-
-def close.assert(ok: Bool, +pc: U32, caps: List<&2, Maybe<&2, U32>>, stack: List<&2, Th>, seen: Trie<Unit>, out: List<&2, Th>) -> Cl:
-  match ok:
-    case True{}:
-      Cl{Th{(pc + 1 : U32), caps} <> stack, seen, out}
-    case False{}:
-      Cl{stack, seen, out}
-
-def close.inst(i: Maybe<&2, Inst>, +pc: U32, +caps: List<&2, Maybe<&2, U32>>, stack: List<&2, Th>, seen: Trie<Unit>, out: List<&2, Th>, +pos: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>) -> Cl:
-  match i:
-    case None{}:
-      Cl{stack, seen, out}
-    case Some{IJmp{x}}:
-      Cl{Th{x, caps} <> stack, seen, out}
-    case Some{ISplit{x, y}}:
-      Cl{Th{x, caps} <> Th{y, caps} <> stack, seen, out}
-    case Some{ISave{k}}:
-      Cl{Th{(pc + 1 : U32), List.set(&2, Maybe<&2, U32>, caps, U32.to_nat(k), Some{pos})} <> stack, seen, out}
-    case Some{IAssert{k}}:
-      close.assert(assert.ok(k, prev, next), pc, caps, stack, seen, out)
-    case Some{ISet{neg, items}}:
-      Cl{stack, seen, Th{pc, caps} <> out}
-    case Some{IMatch{}}:
-      Cl{stack, seen, Th{pc, caps} <> out}
-
-# ponytail: trie lookup and membership cost O(log m) per thread step, so a char costs
-# O(m log m) for m instructions; a sparse set over an Array would make a step O(1).
-def close.seen(hit: Bool, +prog: Trie<Inst>, +pc: U32, caps: List<&2, Maybe<&2, U32>>, stack: List<&2, Th>, seen: Trie<Unit>, out: List<&2, Th>, +pos: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>) -> Cl:
-  match hit:
-    case True{}:
-      Cl{stack, seen, out}
-    case False{}:
-      close.inst(trie.at(Inst, prog, pc), pc, caps, stack, trie.set(Unit, seen, pc, Unit{}), out, pos, prev, next)
-
-def close.step(th: Th, stack: List<&2, Th>, +seen: Trie<Unit>, out: List<&2, Th>, +prog: Trie<Inst>, +pos: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>) -> Cl:
-  Th{+pc, caps} = th
-  close.seen(Maybe.is_some(&2, Unit, trie.at(Unit, seen, pc)), prog, pc, caps, stack, seen, out, pos, prev, next)
-
-# fuel: each pc expands once and pushes at most two threads.
-def close(fuel: Nat, +prog: Trie<Inst>, +pos: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>, st: Cl) -> List<&2, Th>:
-  match fuel:
-    case 0n:
-      Cl{stack, seen, out} = st
-      List.reverse(&2, Th, out)
-    case 1n+f:
-      match st:
-        case Cl{Nil{}, seen, out}:
-          List.reverse(&2, Th, out)
-        case Cl{Con{th, t}, seen, out}:
-          close(f, prog, pos, prev, next, close.step(th, t, seen, out, prog, pos, prev, next))
 
 # A scan of the threads at one char, in priority order: items are the threads that
 # step past it (reversed), best the latest match. A match drops every later thread.
