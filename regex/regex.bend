@@ -1874,6 +1874,17 @@ def need.gate(m: Maybe<&2, Need>, +plain: Bool) -> Bool:
     case Some{Need{ls, far}}:
       need.zero(far) && plain
 
+# The packed interior seed omits its empty-match bit. Only restart a
+# bit-enabled search after offset zero when its start cannot match empty.
+def need.gate.bits(enabled: Bool, b: Maybe<&2, Bits>) -> Bool:
+  match enabled b:
+    case False{} _:
+      False{}
+    case True{} None{}:
+      True{}
+    case True{} Some{Bits{_, _, +hit, _, _, _}}:
+      Bool.not(hit)
+
 # prog: the instructions by pc; fuel: enough steps for one closure; slots: two per group, group 0 included;
 # start: the sets one of which the first char of a match is in, or None when a match may start anywhere;
 # bits: the bit-parallel form, for programs of at most 32 instructions without word boundaries;
@@ -1911,13 +1922,15 @@ def lead.of(start: Maybe<&2, List<&2, Inst>>, fuel: Nat, +prog: Trie<Inst>) -> M
 
 def build(+node: Node, +n: U32) -> Regex:
   +insts = {ISave{0} <> emit(node, 1, [ISave{1}, IMatch{}]) : List<&2, Inst>}
-  +fuel = Nat.add(Nat.mul(3n, List.length(&2, Inst, insts)), 2n)
+  +len = List.length(&2, Inst, insts)
+  +fuel = Nat.add(Nat.mul(3n, len), 2n)
   +prog = trie.from(Inst, insts, 0, TTip{})
   +start = first(fuel, False{}, prog, Fs{[0], Nil{}, Nil{}})
   +lead = lead.of(start, fuel, prog)
   +plain = bits.plain(insts)
   +need = need.of(node, False{})
-  Regex{prog, fuel, U32.to_nat((2 * n : U32)), start, lead, bits(fuel, insts, _ => prog), asc(lead), plain, required(node), rev.if(reverse.ok(node), node), need, need.of(node, True{}), need.gate(need, plain)}
+  +b = bits.if(Nat.is_le(len, 32n) && plain, fuel, insts, _ => prog)
+  Regex{prog, fuel, U32.to_nat((2 * n : U32)), start, lead, b, asc(lead), plain, required(node), rev.if(reverse.ok(node), node), need, need.of(node, True{}), need.gate.bits(need.gate(need, plain), b)}
 
 def compile.fin(st: Ps) -> Maybe<&2, Regex>:
   match st:
