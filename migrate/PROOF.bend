@@ -1,10 +1,14 @@
 import Base
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-json@0.7.3.2/json.bend as Json
+import bend-kit-json@0.7.3.3/json.bend as Json
 import ./migrate.bend as M
 import ./LAWS.bend as Laws
 import bend-kit-bytes@0.3.3.3/roundtrip-proof.bend as DecimalProof
 import bend-kit-bytes@0.3.3.3/decimal-proof.bend as Decimal
+import ../json/hub-proof.bend as Wire
+import ../json/hub/validity.bend as JSON
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
+import bend-mathlib@0.8.0.0/nat.bend as MNat
 
 # Result lemmas
 # -------------
@@ -170,12 +174,6 @@ def Laws.chain_v1(r):
     case M.V1{i, p, c, a}:
       {==}
 
-def Laws.chain_v2(r):
-  {==}
-
-def Laws.chain_v3(r):
-  {==}
-
 # Lossy: v2 to v3
 # ---------------
 
@@ -189,52 +187,9 @@ def Laws.up2_dropped(r):
     case M.V2{i, p, c, pe, s, n}:
       {==}
 
-def Laws.up2_forgets_note(i, p, c, pe, s, n, m):
-  {==}
-
 def Laws.up_down3(r):
   match r:
     case M.V3{i, p, c, pe, s}:
-      {==}
-
-# Names
-# -----
-
-def Laws.key_roundtrip(k):
-  match k:
-    case M.KVersion{}:
-      {==}
-    case M.KId{}:
-      {==}
-    case M.KPlan{}:
-      {==}
-    case M.KMonthlyCents{}:
-      {==}
-    case M.KActive{}:
-      {==}
-    case M.KCents{}:
-      {==}
-    case M.KPeriod{}:
-      {==}
-    case M.KStatus{}:
-      {==}
-    case M.KNote{}:
-      {==}
-
-def Laws.period_roundtrip(p):
-  match p:
-    case M.Monthly{}:
-      {==}
-    case M.Yearly{}:
-      {==}
-
-def Laws.status_roundtrip(s):
-  match s:
-    case M.Active{}:
-      {==}
-    case M.Paused{}:
-      {==}
-    case M.Cancelled{}:
       {==}
 
 # Wire round trip
@@ -341,3 +296,51 @@ def Laws.val_roundtrip(r, h):
     case M.R3{M.V3{+i, Bytes.Bytes{+len, buf}, +c, +pe, +s}}:
       %Equal.sym(Result<&1, &1, M.Error, M.Record>, M.decode.shape(M.Record.json(M.R3{M.V3{i, Bytes.Bytes{len, buf}, c, pe, s}})), Done{M.R3{M.V3{i, Bytes.Bytes{len, buf}, c, pe, s}}}, Laws.shape_roundtrip(M.R3{M.V3{i, Bytes.Bytes{len, buf}, c, pe, s}})) : {Result.bind(&1, &1, M.Error, M.Record, M.Record, _, M.Record.check) == Done{M.R3{M.V3{i, Bytes.Bytes{len, buf}, c, pe, s}}} : Result<&1, &1, M.Error, M.Record>}
       check_if_done(M.Terms.problem(len, c), M.R3{M.V3{i, Bytes.Bytes{len, buf}, c, pe, s}}, h)
+
+def wire(-r: M.Record, +limit: Nat, fits: MNat.le(limit, Lemmas.pow2(32n)),
+  payloads: Wire.Rep(M.Record.json(r), limit), size: MNat.lt(Nat.add(JSON.size(M.Record.json(r)), 3n), limit),
+  depth: Wire.Within(M.Record.json(r), 1, 0),
+  decoded: {M.decode.val(M.Record.json(r)) == Done{r} : Result<&1, &1, M.Error, M.Record>}) ->
+  {M.decode(M.encode(r)) == Done{r} : Result<&1, &1, M.Error, M.Record>}:
+  %Equal.sym(Maybe<&1, Json.Val>, Json.parse.strict.bytes(M.encode(r), 1), Some{M.Record.json(r)},
+    Wire.strict.rep(M.Record.json(r), 1, limit, fits, payloads, size, depth)) :
+    {M.decode.parsed(_) == Done{r} : Result<&1, &1, M.Error, M.Record>}
+  decoded
+
+def depth.v1(-i: U32, -p: Bytes.Bytes, -c: U32, -a: Bool) -> Wire.Within(M.V1.json(M.V1{i, p, c, a}), 1, 0):
+  ({==}, Unit{}, {==}, Unit{}, {==}, Unit{}, {==}, Unit{}, {==}, Unit{}, {==})
+
+def depth.v2.none(-i: U32, -p: Bytes.Bytes, -c: U32, -pe: M.Period, -s: M.Status) -> Wire.Within(M.V2.json(M.V2{i, p, c, pe, s, None{}}), 1, 0):
+  ({==}, Unit{}, {==}, Unit{}, {==}, Unit{}, {==}, Unit{}, {==}, Unit{}, {==}, Unit{}, {==})
+
+def depth.v2.some(-i: U32, -p: Bytes.Bytes, -c: U32, -pe: M.Period, -s: M.Status, -b: Bytes.Bytes) -> Wire.Within(M.V2.json(M.V2{i, p, c, pe, s, Some{b}}), 1, 0):
+  ({==}, Unit{}, {==}, Unit{}, {==}, Unit{}, {==}, Unit{}, {==}, Unit{}, {==}, Unit{}, {==}, Unit{}, {==})
+
+def depth.v3(-i: U32, -p: Bytes.Bytes, -c: U32, -pe: M.Period, -s: M.Status) -> Wire.Within(M.V3.json(M.V3{i, p, c, pe, s}), 1, 0):
+  ({==}, Unit{}, {==}, Unit{}, {==}, Unit{}, {==}, Unit{}, {==}, Unit{}, {==}, Unit{}, {==})
+
+def Ready(-r: M.Record) -> Type:
+  Wire.Within(M.Record.json(r), 1, 0) &
+  {M.decode.val(M.Record.json(r)) == Done{r} : Result<&1, &1, M.Error, M.Record>}
+
+def ready(r: M.Record, h: {M.Record.valid(r) == True{} : Bool}) -> Ready(r):
+  match r:
+    case M.R1{M.V1{i, p, c, a}}:
+      (depth.v1(i, p, c, a), Laws.val_roundtrip(M.R1{M.V1{i, p, c, a}}, h))
+    case M.R2{M.V2{i, p, c, pe, s, None{}}}:
+      (depth.v2.none(i, p, c, pe, s), Laws.val_roundtrip(M.R2{M.V2{i, p, c, pe, s, None{}}}, h))
+    case M.R2{M.V2{i, p, c, pe, s, Some{b}}}:
+      (depth.v2.some(i, p, c, pe, s, b), Laws.val_roundtrip(M.R2{M.V2{i, p, c, pe, s, Some{b}}}, h))
+    case M.R3{M.V3{i, p, c, pe, s}}:
+      (depth.v3(i, p, c, pe, s), Laws.val_roundtrip(M.R3{M.V3{i, p, c, pe, s}}, h))
+
+def wire.ready(-r: M.Record, +limit: Nat, fits: MNat.le(limit, Lemmas.pow2(32n)),
+  payloads: Wire.Rep(M.Record.json(r), limit), size: MNat.lt(Nat.add(JSON.size(M.Record.json(r)), 3n), limit),
+  prepared: Ready(r)) ->
+  {M.decode(M.encode(r)) == Done{r} : Result<&1, &1, M.Error, M.Record>}:
+  match prepared:
+    case Tuple{depth, decoded}:
+      wire(r, limit, fits, payloads, size, depth, decoded)
+
+def Laws.wire_roundtrip(r, limit, fits, payloads, size, h):
+  wire.ready(r, limit, fits, payloads, size, ready(r, h))

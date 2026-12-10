@@ -351,7 +351,11 @@ def depth.model(+m: Tr.Value, +cap: U32, +d: U32, h: Within(Model.reify(m), cap,
         a => depth.model(x, cap, U32.add(d, 1), a),
         b => depth.model(Tr.ObjectOf{xs}, cap, d, (%Equal.sym(Json.Val, Model.reify(Tr.ObjectOf{xs}), Json.Obj{Step.fields(xs)}, Step.reify.object(xs)) : Within(_, cap, d); b)))
 
+def strict.rep(-v: Json.Val, +cap: U32, +P: Nat, hu: MNat.le(P, Lemmas.pow2(32n)), r: Rep(v, P), fits: MNat.lt(Nat.add(Laws.size(v), 3n), P), h: Within(v, cap, 0)) ->
+  {Json.parse.strict.bytes(Json.encode.bytes(v), cap) == Some{v} : Maybe<&1, Json.Val>}:
+  finish.with(v, P, r, hu, fits, NumScan.Strict{cap}, +m => e =>
+    depth.model(m, cap, 0, (%Equal.sym(Json.Val, Model.reify(m), v, e) : Within(_, cap, 0); h)))
+
 def strict(v: Json.Val, +cap: U32, +P: Nat, hu: MNat.le(P, Lemmas.pow2(32n)), ok: Laws.Valid(v, P), fits: MNat.lt(Nat.add(Laws.size(v), 3n), P), h: Within(v, cap, 0)) ->
   {Json.parse.strict.bytes(Json.encode.bytes(v), cap) == Some{v} : Maybe<&1, Json.Val>}:
-  finish.with(v, P, bridge(v, P, ok), hu, fits, NumScan.Strict{cap}, +m => e =>
-    depth.model(m, cap, 0, (%Equal.sym(Json.Val, Model.reify(m), v, e) : Within(_, cap, 0); h)))
+  strict.rep(v, cap, P, hu, bridge(v, P, ok), fits, h)
