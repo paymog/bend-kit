@@ -14,6 +14,11 @@ on:
   schedule:
     - cron: '23 7 * * 1'
 
+# A newer push supersedes a queued run. Main keeps its running run, since publishing is idempotent and the next run publishes the rest.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
