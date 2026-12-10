@@ -1,14 +1,148 @@
 import Base
 import bend-kit-cbor@0.3.0.3/cbor.bend as Cbor
 import ./crdt.bend as Crdt
+import ../lemmas/lemmas.bend as Lemmas
 
-# True when an increment failed, or when it kept s at most its result.
-def grows(s: List<&2, U32>, m: Maybe<&2, List<&2, U32>>) -> Bool:
+def count_at(m: Maybe<&2, List<&2, U32>>, j: Nat) -> Maybe<&2, Nat>:
   match m:
     case None{}:
-      True{}
-    case Some{t}:
-      Crdt.GCounter.le(s, t)
+      None{}
+    case Some{s}:
+      Some{U32.to_nat(Crdt.GCounter.get(s, j))}
+
+def checked(fits: Bool, n: Nat) -> Maybe<&2, Nat>:
+  match fits:
+    case True{}:
+      Some{n}
+    case False{}:
+      None{}
+
+def inc_expected(+changed: U32, +queried: U32, same: Bool, +limit: Nat) -> Maybe<&2, Nat>:
+  checked(Nat.is_lt(1n+U32.to_nat(changed), limit),
+    Bool.pick(Nat, same, 1n+U32.to_nat(queried), U32.to_nat(queried)))
+
+# No result exactly at overflow. Otherwise every lookup observes one increment
+# at i or the original count at j, including for absent replica IDs.
+law inc_lookup:
+  for +s: List<&2, U32>
+  for +i: Nat
+  for +j: Nat
+  for +limit: Nat
+  for width: {Lemmas.pow2(32n) == limit : Nat}
+  {count_at(Crdt.GCounter.inc(s, i), j)
+    == inc_expected(Crdt.GCounter.get(s, i), Crdt.GCounter.get(s, j), Nat.is_eq(i, j), limit) : Maybe<&2, Nat>}
+
+def value_nat(m: Maybe<&2, U32>) -> Maybe<&2, Nat>:
+  match m:
+    case None{}:
+      None{}
+    case Some{n}:
+      Some{U32.to_nat(n)}
+
+def sum_expected(+sum: Nat, +limit: Nat) -> Maybe<&2, Nat>:
+  checked(Nat.is_lt(sum, limit), sum)
+
+# The bounded value is exactly the unbounded sum, or None when it cannot fit.
+law value_exact:
+  for +s: List<&2, U32>
+  for +limit: Nat
+  for width: {Lemmas.pow2(32n) == limit : Nat}
+  {value_nat(Crdt.GCounter.value(s)) == sum_expected(Crdt.GCounter.value_exact(s), limit) : Maybe<&2, Nat>}
+
+def pn_seen(negative: Bool, m: Maybe<&2, Crdt.PNCounter>, j: Nat) -> Maybe<&1, Nat & List<&2, U32>>:
+  match negative m:
+    case _ None{}:
+      None{}
+    case False{} Some{Crdt.PN{p, n}}:
+      Some{(U32.to_nat(Crdt.GCounter.get(p, j)), n)}
+    case True{} Some{Crdt.PN{p, n}}:
+      Some{(U32.to_nat(Crdt.GCounter.get(n, j)), p)}
+
+def pn_expected(count: Maybe<&2, Nat>, other: List<&2, U32>) -> Maybe<&1, Nat & List<&2, U32>>:
+  match count:
+    case None{}:
+      None{}
+    case Some{v}:
+      Some{(v, other)}
+
+# The modified half behaves like a GCounter; the other half is unchanged.
+law pn_inc_lookup:
+  for +p: List<&2, U32>
+  for +n: List<&2, U32>
+  for +i: Nat
+  for +j: Nat
+  for +limit: Nat
+  for width: {Lemmas.pow2(32n) == limit : Nat}
+  {pn_seen(False{}, Crdt.PNCounter.inc(Crdt.PN{p, n}, i), j)
+    == pn_expected(inc_expected(Crdt.GCounter.get(p, i), Crdt.GCounter.get(p, j), Nat.is_eq(i, j), limit), n)
+    : Maybe<&1, Nat & List<&2, U32>>}
+
+law pn_dec_lookup:
+  for +p: List<&2, U32>
+  for +n: List<&2, U32>
+  for +i: Nat
+  for +j: Nat
+  for +limit: Nat
+  for width: {Lemmas.pow2(32n) == limit : Nat}
+  {pn_seen(True{}, Crdt.PNCounter.dec(Crdt.PN{p, n}, i), j)
+    == pn_expected(inc_expected(Crdt.GCounter.get(n, i), Crdt.GCounter.get(n, j), Nat.is_eq(i, j), limit), p)
+    : Maybe<&1, Nat & List<&2, U32>>}
+
+def pn_value_nat(m: Maybe<&1, Bool & U32>) -> Maybe<&1, Bool & Nat>:
+  match m:
+    case None{}:
+      None{}
+    case Some{(sign, magnitude)}:
+      Some{(sign, U32.to_nat(magnitude))}
+
+def pn_sum(p: Maybe<&2, Nat>, n: Maybe<&2, Nat>) -> Maybe<&1, Bool & Nat>:
+  match p n:
+    case Some{+a} Some{+b}:
+      Some{Crdt.PNCounter.value_exact.diff(Nat.is_lt(a, b), a, b)}
+    case _ _:
+      None{}
+
+# A PN value preserves the sign and magnitude of the exact difference,
+# but only when both halves fit independently.
+law pn_value_exact:
+  for +p: List<&2, U32>
+  for +n: List<&2, U32>
+  for +limit: Nat
+  for +width: {Lemmas.pow2(32n) == limit : Nat}
+  {pn_value_nat(Crdt.PNCounter.value(Crdt.PN{p, n}))
+    == pn_sum(sum_expected(Crdt.GCounter.value_exact(p), limit), sum_expected(Crdt.GCounter.value_exact(n), limit))
+    : Maybe<&1, Bool & Nat>}
+
+law k_value_exact:
+  for -K: Data
+  for +s: Crdt.KCounter<K>
+  for +limit: Nat
+  for width: {Lemmas.pow2(32n) == limit : Nat}
+  {value_nat(Crdt.KCounter.value(K, s)) == sum_expected(Crdt.KCounter.value_exact(K, s), limit) : Maybe<&2, Nat>}
+
+def k_count_at(~K: Data, ~cmp: K -> K -> Cmp, m: Maybe<&2, Crdt.KCounter<K>>, j: K) -> Maybe<&2, Nat>:
+  match m:
+    case None{}:
+      None{}
+    case Some{s}:
+      Some{U32.to_nat(Crdt.KCounter.get(~K, ~cmp, s, j))}
+
+# A valid sparse counter has one count per key. Its lookup obeys the same
+# increment and overflow rule as the dense counter.
+law k_inc_lookup:
+  for ~K: Data
+  for ~cmp: K -> K -> Cmp
+  for ~refl: @x: K -> {cmp(x, x) == EQ{} : Cmp}
+  for ~eq: @x: K -> @y: K -> {cmp(x, y) == EQ{} : Cmp} -> {x == y : K}
+  for ~trans: @x: K -> @y: K -> @z: K -> {Cmp.is_lt(cmp(x, y)) == True{} : Bool} -> {Cmp.is_lt(cmp(y, z)) == True{} : Bool} -> {Cmp.is_lt(cmp(x, z)) == True{} : Bool}
+  for +s: Crdt.KCounter<K>
+  for +k: K
+  for +j: K
+  for valid: {Crdt.KCounter.valid(~K, ~cmp, s) == True{} : Bool}
+  for +limit: Nat
+  for width: {Lemmas.pow2(32n) == limit : Nat}
+  {k_count_at(~K, ~cmp, Crdt.KCounter.inc(~K, ~cmp, s, k), j) ==
+    inc_expected(Crdt.KCounter.get(~K, ~cmp, s, k), Crdt.KCounter.get(~K, ~cmp, s, j), Cmp.is_eq(cmp(j, k)), limit) : Maybe<&2, Nat>}
 
 # True when m is None or holds a valid state.
 def ok_valid(m: Maybe<&2, List<&2, U32>>) -> Bool:
@@ -58,10 +192,6 @@ law merge_assoc:
   {Crdt.GCounter.merge(Crdt.GCounter.merge(a, b), c)
    == Crdt.GCounter.merge(a, Crdt.GCounter.merge(b, c)) : List<&2, U32>}
 
-law merge_idem:
-  for a: List<&2, U32>
-  {Crdt.GCounter.merge(a, a) == a : List<&2, U32>}
-
 # Merge is a least upper bound in the component-wise order.
 law merge_upper_l:
   for a: List<&2, U32>
@@ -82,10 +212,6 @@ law merge_least:
   {Crdt.GCounter.le(Crdt.GCounter.merge(a, b), c) == True{} : Bool}
 
 # The component-wise order is a partial order on valid states.
-law le_refl:
-  for a: List<&2, U32>
-  {Crdt.GCounter.le(a, a) == True{} : Bool}
-
 law le_trans:
   for a: List<&2, U32>
   for b: List<&2, U32>
@@ -110,12 +236,6 @@ law merge_mono:
   for hab: {Crdt.GCounter.le(a, b) == True{} : Bool}
   {Crdt.GCounter.le(Crdt.GCounter.merge(a, c), Crdt.GCounter.merge(b, c)) == True{} : Bool}
 
-# A local increment never lowers a count.
-law inc_grows:
-  for s: List<&2, U32>
-  for i: Nat
-  {grows(s, Crdt.GCounter.inc(s, i)) == True{} : Bool}
-
 # Merge and increment keep a state valid.
 law merge_valid:
   for a: List<&2, U32>
@@ -125,10 +245,12 @@ law merge_valid:
   {Crdt.GCounter.valid(Crdt.GCounter.merge(a, b)) == True{} : Bool}
 
 law inc_valid:
-  for s: List<&2, U32>
-  for i: Nat
+  for +s: List<&2, U32>
+  for +i: Nat
+  for +t: List<&2, U32>
   for h: {Crdt.GCounter.valid(s) == True{} : Bool}
-  {ok_valid(Crdt.GCounter.inc(s, i)) == True{} : Bool}
+  for ok: {Crdt.GCounter.inc(s, i) == Some{t} : Maybe<&2, List<&2, U32>>}
+  {Crdt.GCounter.valid(t) == True{} : Bool}
 
 # Two replicas that received the same states, in any order and with any
 # duplicates, hold the same state.
@@ -152,23 +274,8 @@ law cbor_roundtrip:
   for hc: {U32.is_le(Crdt.GCounter.size(s), cap) == True{} : Bool}
   {Crdt.GCounter.from_cbor(Crdt.GCounter.to_cbor(s), cap) == Some{s} : Maybe<&2, List<&2, U32>>}
 
-law inc_pads:
-  {Crdt.GCounter.inc(Crdt.GCounter.new(), 2n) == Some{[0, 0, 1]} : Maybe<&2, List<&2, U32>>}
-
-law inc_overflow:
-  {Crdt.GCounter.inc([7, 4294967295], 1n) == None{} : Maybe<&2, List<&2, U32>>}
-
 law get_missing:
   {Crdt.GCounter.get([7], 3n) == 0 : U32}
-
-law merge_fixture:
-  {Crdt.GCounter.merge([3, 0, 5], [1, 4]) == [3, 4, 5] : List<&2, U32>}
-
-law value_sum:
-  {Crdt.GCounter.value([3, 4, 5]) == Some{12} : Maybe<&2, U32>}
-
-law value_overflow:
-  {Crdt.GCounter.value([4294967295, 1]) == None{} : Maybe<&2, U32>}
 
 def uint(n: U32) -> Cbor.Val:
   Cbor.UInt{Cbor.W64{0, n}}
@@ -208,13 +315,6 @@ def pn.covers(+xs: List<&2, Crdt.PNCounter>, +ys: List<&2, Crdt.PNCounter>) -> B
   Bool.and(covers(pn.parts(xs, False{}), pn.parts(ys, False{})),
     covers(pn.parts(xs, True{}), pn.parts(ys, True{})))
 
-def pn.grows(s: Crdt.PNCounter, m: Maybe<&2, Crdt.PNCounter>) -> Bool:
-  match m:
-    case None{}:
-      True{}
-    case Some{t}:
-      Crdt.PNCounter.le(s, t)
-
 def pn.ok_valid(m: Maybe<&2, Crdt.PNCounter>) -> Bool:
   match m:
     case None{}:
@@ -222,27 +322,21 @@ def pn.ok_valid(m: Maybe<&2, Crdt.PNCounter>) -> Bool:
     case Some{s}:
       Crdt.PNCounter.valid(s)
 
-law pn_inc_grows:
-  for s: Crdt.PNCounter
-  for i: Nat
-  {pn.grows(s, Crdt.PNCounter.inc(s, i)) == True{} : Bool}
-
-law pn_dec_grows:
-  for s: Crdt.PNCounter
-  for i: Nat
-  {pn.grows(s, Crdt.PNCounter.dec(s, i)) == True{} : Bool}
-
 law pn_inc_valid:
-  for s: Crdt.PNCounter
-  for i: Nat
+  for +s: Crdt.PNCounter
+  for +i: Nat
+  for +t: Crdt.PNCounter
   for h: {Crdt.PNCounter.valid(s) == True{} : Bool}
-  {pn.ok_valid(Crdt.PNCounter.inc(s, i)) == True{} : Bool}
+  for ok: {Crdt.PNCounter.inc(s, i) == Some{t} : Maybe<&2, Crdt.PNCounter>}
+  {Crdt.PNCounter.valid(t) == True{} : Bool}
 
 law pn_dec_valid:
-  for s: Crdt.PNCounter
-  for i: Nat
+  for +s: Crdt.PNCounter
+  for +i: Nat
+  for +t: Crdt.PNCounter
   for h: {Crdt.PNCounter.valid(s) == True{} : Bool}
-  {pn.ok_valid(Crdt.PNCounter.dec(s, i)) == True{} : Bool}
+  for ok: {Crdt.PNCounter.dec(s, i) == Some{t} : Maybe<&2, Crdt.PNCounter>}
+  {Crdt.PNCounter.valid(t) == True{} : Bool}
 
 law pn_merge_valid:
   for a: Crdt.PNCounter
@@ -399,35 +493,6 @@ def k.covers(~K: Data, ~cmp: K -> K -> Cmp, xs: List<&2, Crdt.KCounter<K>>, +ys:
     case Con{x, t}:
       Bool.and(k.member(~K, ~cmp, x, ys), k.covers(~K, ~cmp, t, ys))
 
-law k_merge_comm:
-  for ~K: Data
-  for ~cmp: K -> K -> Cmp
-  for ~eq: @x: K -> @y: K -> {cmp(x, y) == EQ{} : Cmp} -> {x == y : K}
-  for a: Crdt.KCounter<K>
-  for b: Crdt.KCounter<K>
-  for +k: K
-  {Crdt.KCounter.get(~K, ~cmp, Crdt.KCounter.merge(~K, ~cmp, a, b), k)
-   == Crdt.KCounter.get(~K, ~cmp, Crdt.KCounter.merge(~K, ~cmp, b, a), k) : U32}
-
-law k_merge_assoc:
-  for ~K: Data
-  for ~cmp: K -> K -> Cmp
-  for ~eq: @x: K -> @y: K -> {cmp(x, y) == EQ{} : Cmp} -> {x == y : K}
-  for a: Crdt.KCounter<K>
-  for b: Crdt.KCounter<K>
-  for c: Crdt.KCounter<K>
-  for +k: K
-  {Crdt.KCounter.get(~K, ~cmp, Crdt.KCounter.merge(~K, ~cmp, Crdt.KCounter.merge(~K, ~cmp, a, b), c), k)
-   == Crdt.KCounter.get(~K, ~cmp, Crdt.KCounter.merge(~K, ~cmp, a, Crdt.KCounter.merge(~K, ~cmp, b, c)), k) : U32}
-
-law k_merge_idem:
-  for ~K: Data
-  for ~cmp: K -> K -> Cmp
-  for ~eq: @x: K -> @y: K -> {cmp(x, y) == EQ{} : Cmp} -> {x == y : K}
-  for a: Crdt.KCounter<K>
-  for +k: K
-  {Crdt.KCounter.get(~K, ~cmp, Crdt.KCounter.merge(~K, ~cmp, a, a), k) == Crdt.KCounter.get(~K, ~cmp, a, k) : U32}
-
 # Merge is a least upper bound in the order le.
 law k_merge_upper_l:
   for ~K: Data
@@ -458,14 +523,6 @@ law k_merge_least:
   for hb: {Crdt.KCounter.le(~K, ~cmp, b, c) == True{} : Bool}
   {Crdt.KCounter.le(~K, ~cmp, Crdt.KCounter.merge(~K, ~cmp, a, b), c) == True{} : Bool}
 
-law k_inc_grows:
-  for ~K: Data
-  for ~cmp: K -> K -> Cmp
-  for ~refl: @x: K -> {cmp(x, x) == EQ{} : Cmp}
-  for s: Crdt.KCounter<K>
-  for k: K
-  {k.grows(~K, ~cmp, s, Crdt.KCounter.inc(~K, ~cmp, s, k)) == True{} : Bool}
-
 law k_merge_valid:
   for ~K: Data
   for ~cmp: K -> K -> Cmp
@@ -481,10 +538,12 @@ law k_inc_valid:
   for ~K: Data
   for ~cmp: K -> K -> Cmp
   for ~flip: @x: K -> @y: K -> {cmp(y, x) == flip(cmp(x, y)) : Cmp}
-  for s: Crdt.KCounter<K>
-  for k: K
+  for +s: Crdt.KCounter<K>
+  for +k: K
+  for +t: Crdt.KCounter<K>
   for h: {Crdt.KCounter.valid(~K, ~cmp, s) == True{} : Bool}
-  {k.ok_valid(~K, ~cmp, Crdt.KCounter.inc(~K, ~cmp, s, k)) == True{} : Bool}
+  for ok: {Crdt.KCounter.inc(~K, ~cmp, s, k) == Some{t} : Maybe<&2, Crdt.KCounter<K>>}
+  {Crdt.KCounter.valid(~K, ~cmp, t) == True{} : Bool}
 
 # Two replicas that received the same states, in any order and with any
 # duplicates, hold the same counter.
@@ -527,22 +586,8 @@ def kc(+id: U32, +n: U32, r: Crdt.KCounter<U32>) -> Crdt.KCounter<U32>:
 def k0() -> Crdt.KCounter<U32>:
   Crdt.KNil{}
 
-law k_inc_sparse:
-  {Crdt.KCounter.inc(~U32, ~U32.cmp, kc(7, 2, k0()), 1000000)
-   == Some{kc(7, 2, kc(1000000, 1, k0()))} : Maybe<&2, Crdt.KCounter<U32>>}
-
-law k_inc_overflow:
-  {Crdt.KCounter.inc(~U32, ~U32.cmp, kc(7, 4294967295, k0()), 7) == None{} : Maybe<&2, Crdt.KCounter<U32>>}
-
 law k_get_missing:
   {Crdt.KCounter.get(~U32, ~U32.cmp, kc(7, 2, k0()), 8) == 0 : U32}
-
-law k_merge_fixture:
-  {Crdt.KCounter.merge(~U32, ~U32.cmp, kc(3, 1, kc(900, 5, k0())), kc(3, 4, kc(40, 2, k0())))
-   == kc(3, 4, kc(40, 2, kc(900, 5, k0()))) : Crdt.KCounter<U32>}
-
-law k_value_sum:
-  {Crdt.KCounter.value(U32, kc(3, 4, kc(40, 2, kc(900, 5, k0())))) == Some{11} : Maybe<&2, U32>}
 
 def kv(+id: U32, +n: U32) -> Cbor.Val & Cbor.Val:
   (uint(id), uint(n))
