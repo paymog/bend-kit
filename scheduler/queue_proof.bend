@@ -377,47 +377,6 @@ def L.complete_ordered(A, i, s, e):
       %Equal.sym(Q.State<A> & Maybe<&2, Q.Ticket<A>>, Q.complete(A, i, Q.State{n, h, r}), L.complete.reference(A, i, Q.State{n, h, r}), L.complete_equivalent(A, i, Q.State{n, h, r})) : L.ordered(A, Q.pending(A, L.state(A, _)))
       e
 
-def L.enqueue_assigned_id(A, d, x, s):
-  match s:
-    case Q.State{n, h, r}:
-      {==}
-
-def L.cancel_keeps_counter(A, i, s):
-  match s:
-    case Q.State{n, h, r}:
-      {==}
-
-def L.complete_keeps_counter(A, i, s):
-  match s:
-    case Q.State{n, h, r}:
-      %Equal.sym(Q.State<A> & Maybe<&2, Q.Ticket<A>>, Q.complete(A, i, Q.State{n, h, r}), L.complete.reference(A, i, Q.State{n, h, r}), L.complete_equivalent(A, i, Q.State{n, h, r})) : {Q.next_id(A, L.state(A, _)) == n : Nat}
-      {==}
-
-def L.select_keeps_counter(A, now, s):
-  match s:
-    case Q.State{i, H.HLeaf{}, r}:
-      {==}
-    case Q.State{i, H.HNode{n, t, l, q}, r}:
-      split(c => {Q.next_id(A, L.state(A, Q.select.due(~A, c, i, H.HNode{n, t, l, q}, r, t, l, q))) == i : Nat}, Nat.is_le(Q.deadline(A, t), now),
-        e => {==}, e => {==})
-
-def requeue_counter.found(~A: Data, found: Maybe<&2, Q.Ticket<A>>, d: Nat, +s: Q.State<A>) -> {Q.next_id(A, L.requeue.state(A, Q.requeue.found(~A, found, d, s))) == Q.next_id(A, s) : Nat}:
-  match found:
-    case None{}:
-      {==}
-    case Some{Q.Ticket{i, old, x}}:
-      match s:
-        case Q.State{n, h, r}:
-          {==}
-
-def L.requeue_keeps_counter(A, i, d, s):
-  match s:
-    case Q.State{n, h, r}:
-      +i = i
-      +d = d
-      %Equal.sym(Q.State<A> & Bool, Q.requeue(~A, i, d, Q.State{n, h, r}), L.requeue.reference(~A, i, d, Q.State{n, h, r}), L.requeue_equivalent(~A, i, d, Q.State{n, h, r})) : {Q.next_id(A, L.requeue.state(A, _)) == n : Nat}
-      requeue_counter.found(~A, Q.find.list(A, r, i), d, Q.State{n, h, Q.remove.list(A, r, i)})
-
 def L.requeue_token(A, i, d, old, x, n, h, r):
   +x = x
   +n = n

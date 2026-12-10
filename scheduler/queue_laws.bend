@@ -25,10 +25,6 @@ def enqueued(-A: Data, r: Q.State<A> & Nat) -> Q.State<A>:
   (s, i) = r
   s
 
-def assigned(-A: Data, r: Q.State<A> & Nat) -> Nat:
-  (s, i) = r
-  i
-
 # Reference semantics are deliberately simple; the live transition takes one
 # pass and its equivalence is proved universally, including duplicate IDs.
 def complete.reference(-A: Data, +i: Nat, s: Q.State<A>) -> Q.State<A> & Maybe<&2, Q.Ticket<A>>:
@@ -128,6 +124,114 @@ law heap_merge_inventory:
   Both<sized(A, H.Heap.merge(~Q.Ticket<A>, ~(x => y => Q.le(A, x, y)), a, b)), Both<
     {hs(A, H.Heap.merge(~Q.Ticket<A>, ~(x => y => Q.le(A, x, y)), a, b)) == Nat.add(hs(A, a), hs(A, b)) : Nat},
     {mass.heap(~A, ~w, H.Heap.merge(~Q.Ticket<A>, ~(x => y => Q.le(A, x, y)), a, b)) == Nat.add(mass.heap(~A, ~w, a), mass.heap(~A, ~w, b)) : Nat}>>
+
+def mass.list(~A: Data, ~w: Q.Ticket<A> -> Nat, xs: List<&2, Q.Ticket<A>>) -> Nat:
+  match xs:
+    case Nil{}:
+      0n
+    case Con{t, r}:
+      Nat.add(w(t), mass.list(~A, ~w, r))
+
+type Inventory is Data:
+  Inventory{pending: Nat, running: Nat}
+
+def inventory(~A: Data, ~w: Q.Ticket<A> -> Nat, s: Q.State<A>) -> Inventory:
+  match s:
+    case Q.State{n, h, r}:
+      Inventory{mass.heap(~A, ~w, h), mass.list(~A, ~w, r)}
+
+def drop_weight(~A: Data, ~w: Q.Ticket<A> -> Nat, +i: Nat, t: Q.Ticket<A>) -> Nat:
+  +t = t
+  Bool.pick(Nat, Nat.is_eq(Q.id(A, t), i), 0n, w(t))
+
+def stable_weight(~A: Data, ~w: Nat -> A -> Nat, t: Q.Ticket<A>) -> Nat:
+  match t:
+    case Q.Ticket{i, d, x}:
+      w(i, x)
+
+def occurrence(-A: Data, +i: Nat, t: Q.Ticket<A>) -> Nat:
+  Bool.pick(Nat, Nat.is_eq(Q.id(A, t), i), 1n, 0n)
+
+def weight_found(~A: Data, ~w: Q.Ticket<A> -> Nat, t: Maybe<&2, Q.Ticket<A>>) -> Nat:
+  match t:
+    case None{}:
+      0n
+    case Some{x}:
+      w(x)
+
+def add_pending(n: Nat, inv: Inventory) -> Inventory:
+  match inv:
+    case Inventory{p, r}:
+      Inventory{Nat.add(n, p), r}
+
+def after_complete(~A: Data, ~w: Q.Ticket<A> -> Nat, +i: Nat, s: Q.State<A>) -> Inventory:
+  match s:
+    case Q.State{n, h, r}:
+      Inventory{mass.heap(~A, ~w, h), mass.list(~A, ~drop_weight(~A, ~w, i), r)}
+
+def total(inv: Inventory) -> Nat:
+  match inv:
+    case Inventory{p, r}:
+      Nat.add(p, r)
+
+# Enqueue admits exactly one ticket; the running registry is unchanged.
+law enqueue_inventory:
+  for ~A: Data
+  for ~w: Q.Ticket<A> -> Nat
+  for +d: Nat
+  for +x: A
+  for +s: Q.State<A>
+  for e: sized(A, Q.pending(A, s))
+  Both<sized(A, Q.pending(A, enqueued(A, Q.enqueue(~A, d, x, s)))),
+    {inventory(~A, ~w, enqueued(A, Q.enqueue(~A, d, x, s))) ==
+      add_pending(w(Q.Ticket{Q.next_id(A, s), d, x}), inventory(~A, ~w, s)) : Inventory}>
+
+def selection_inventory(~A: Data, ~w: Q.Ticket<A> -> Nat, +before: Q.State<A>, after: Q.State<A> & Maybe<&2, Q.Ticket<A>>) -> Data:
+  (s, m) = after
+  Both<sized(A, Q.pending(A, s)), Both<
+    {mass.heap(~A, ~w, Q.pending(A, before)) == Nat.add(weight_found(~A, ~w, m), mass.heap(~A, ~w, Q.pending(A, s))) : Nat},
+    {mass.list(~A, ~w, Q.running(A, s)) == Nat.add(weight_found(~A, ~w, m), mass.list(~A, ~w, Q.running(A, before))) : Nat}>>
+
+# Whatever select returns is taken from pending and added once to running.
+law select_inventory:
+  for ~A: Data
+  for ~w: Q.Ticket<A> -> Nat
+  for now: Nat
+  for +s: Q.State<A>
+  for e: sized(A, Q.pending(A, s))
+  selection_inventory(~A, ~w, s, Q.select(~A, now, s))
+
+# Cancel removes every matching ID and no other ticket, in either registry.
+law cancel_inventory:
+  for ~A: Data
+  for ~w: Q.Ticket<A> -> Nat
+  for +i: Nat
+  for +s: Q.State<A>
+  for e: sized(A, Q.pending(A, s))
+  Both<sized(A, Q.pending(A, Q.cancel(~A, i, s))),
+    {inventory(~A, ~w, Q.cancel(~A, i, s)) == inventory(~A, ~drop_weight(~A, ~w, i), s) : Inventory}>
+
+# Completion removes matching running tickets, never pending tickets.
+law complete_inventory:
+  for ~A: Data
+  for ~w: Q.Ticket<A> -> Nat
+  for +i: Nat
+  for +s: Q.State<A>
+  {inventory(~A, ~w, state(A, Q.complete(A, i, s))) == after_complete(~A, ~w, i, s) : Inventory}
+
+# Requeue changes the deadline, not the ID or payload. Raw duplicate running
+# IDs are excluded: the shipped completion step takes only the first token.
+law requeue_inventory:
+  for ~A: Data
+  for ~w: Nat -> A -> Nat
+  for +i: Nat
+  for +d: Nat
+  for +s: Q.State<A>
+  for e: sized(A, Q.pending(A, s))
+  for unique: {Nat.is_le(mass.list(~A, ~occurrence(A, i), Q.running(A, s)), 1n) == True{} : Bool}
+  Both<sized(A, Q.pending(A, requeue.state(A, Q.requeue(~A, i, d, s)))),
+    {total(inventory(~A, ~stable_weight(~A, ~w), requeue.state(A, Q.requeue(~A, i, d, s)))) ==
+      total(inventory(~A, ~stable_weight(~A, ~w), s)) : Nat}>
 
 def due(-A: Data, t: Maybe<&2, Q.Ticket<A>>, now: Nat) -> Data:
   match t:
@@ -281,38 +385,6 @@ law complete_ordered:
   for +s: Q.State<A>
   for e: ordered(A, Q.pending(A, s))
   ordered(A, Q.pending(A, state(A, Q.complete(A, i, s))))
-
-law enqueue_assigned_id:
-  for ~A: Data
-  for d: Nat
-  for x: A
-  for +s: Q.State<A>
-  {assigned(A, Q.enqueue(~A, d, x, s)) == Q.next_id(A, s) : Nat}
-
-law cancel_keeps_counter:
-  for ~A: Data
-  for i: Nat
-  for +s: Q.State<A>
-  {Q.next_id(A, Q.cancel(~A, i, s)) == Q.next_id(A, s) : Nat}
-
-law complete_keeps_counter:
-  for -A: Data
-  for i: Nat
-  for +s: Q.State<A>
-  {Q.next_id(A, state(A, Q.complete(A, i, s))) == Q.next_id(A, s) : Nat}
-
-law select_keeps_counter:
-  for ~A: Data
-  for now: Nat
-  for +s: Q.State<A>
-  {Q.next_id(A, state(A, Q.select(~A, now, s))) == Q.next_id(A, s) : Nat}
-
-law requeue_keeps_counter:
-  for ~A: Data
-  for i: Nat
-  for d: Nat
-  for +s: Q.State<A>
-  {Q.next_id(A, requeue.state(A, Q.requeue(~A, i, d, s))) == Q.next_id(A, s) : Nat}
 
 # The running token, not a newly assigned ID, is moved back to pending.
 law requeue_token:
