@@ -3,6 +3,7 @@ import ./regex.bend as R
 import ./bit-step-proof.bend as Rows
 import ./dfa-search-proof.bend as Search
 import ./dfa-plain-trace-proof.bend as Plain
+import ./emit-target-proof.bend as Targets
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 # The table is only available for an instruction list that fits a word and
@@ -15,20 +16,26 @@ def Available(+prog: R.Trie<R.Inst>, +fuel: Nat, b: Maybe<&2, R.Bits>) -> Data:
       +Sigma<Search.TagsWith(2n, prog), _ =>
         +Sigma<List<&2, R.Inst>, xs =>
           +Sigma<N.le(List.length(&2, R.Inst, xs), 32n), _ =>
-            +Sigma<{prog == R.trie.from(R.Inst, xs, 0, R.TTip{}) : R.Trie<R.Inst>}, _ =>
-              {rows == R.bits.sets(xs, fuel, prog, 0) : List<&2, R.Bit>}>>>>
+            +Sigma<Targets.Program(xs, 0n, List.length(&2, R.Inst, xs)), _ =>
+              +Sigma<{fuel == Nat.add(Nat.mul(3n, List.length(&2, R.Inst, xs)), 2n) : Nat}, _ =>
+                +Sigma<{prog == R.trie.from(R.Inst, xs, 0, R.TTip{}) : R.Trie<R.Inst>}, _ =>
+                  {rows == R.bits.sets(xs, fuel, prog, 0) : List<&2, R.Bit>}>>>>>>
 
-def eligible(fit: Bool, plain: Bool, +xs: List<&2, R.Inst>, +fuel: Nat,
-    bound: {Nat.is_le(List.length(&2, R.Inst, xs), 32n) == fit : Bool}, supported: {R.bits.plain(xs) == plain : Bool}) ->
-    Available(R.trie.from(R.Inst, xs, 0, R.TTip{}), fuel,
-      R.bits.if(fit && plain, fuel, xs, _ => R.trie.from(R.Inst, xs, 0, R.TTip{}))):
+def eligible(fit: Bool, plain: Bool, +node: R.Node,
+    +bound: {Nat.is_le(List.length(&2, R.Inst, Plain.insts(node)), 32n) == fit : Bool},
+    supported: {R.bits.plain(Plain.insts(node)) == plain : Bool}) ->
+    Available(R.trie.from(R.Inst, Plain.insts(node), 0, R.TTip{}), Nat.add(Nat.mul(3n, List.length(&2, R.Inst, Plain.insts(node))), 2n),
+      R.bits.if(fit && plain, Nat.add(Nat.mul(3n, List.length(&2, R.Inst, Plain.insts(node))), 2n), Plain.insts(node),
+        _ => R.trie.from(R.Inst, Plain.insts(node), 0, R.TTip{}))):
   match fit plain:
     case False{} _:
       Unit{}
     case True{} False{}:
       Unit{}
     case True{} True{}:
-      (Search.from.tags(xs, 2n, 0, R.TTip{}, Unit{}, Plain.list.tags(xs, supported)), (xs, (bound, ({==}, {==}))))
+      +xs = Plain.insts(node)
+      (Search.from.tags(xs, 2n, 0, R.TTip{}, Unit{}, Plain.list.tags(xs, supported)),
+        (xs, (bound, (Targets.built(node, bound), ({==}, ({==}, {==}))))))
 
 def Ready(re: R.Regex) -> Data:
   R.Regex{prog, fuel, _, _, _, b, _, _, _, _, _, _, _} = re
@@ -37,7 +44,7 @@ def Ready(re: R.Regex) -> Data:
 def build(+node: R.Node, +slots: U32) -> Ready(R.build(node, slots)):
   +xs = Plain.insts(node)
   +n = List.length(&2, R.Inst, xs)
-  eligible(Nat.is_le(n, 32n), R.bits.plain(xs), xs, Nat.add(Nat.mul(3n, n), 2n), {==}, {==})
+  eligible(Nat.is_le(n, 32n), R.bits.plain(xs), node, {==}, {==})
 
 def Compiled(m: Maybe<&2, R.Regex>) -> Data:
   match m:
@@ -82,7 +89,7 @@ def transition(+b: Maybe<&2, R.Bits>, +prog: R.Trie<R.Inst>, +fuel: Nat, +cur: U
     case None{}:
       Unit{}
     case Some{R.Bits{+rows, _, _, _, _, _}}:
-      (_, (+xs, (fit, (origin, eq)))) = fact
+      (_, (+xs, (fit, (_, (_, (origin, eq)))))) = fact
       (xs, (origin, (
         %Equal.sym(List<&2, R.Bit>, rows, R.bits.sets(xs, fuel, prog, 0), eq) :
           {R.bits.step(_, cur, c, acc) == Rows.step(Rows.generated(xs, fuel, prog, 0), cur, c, acc) : R.Bs}
