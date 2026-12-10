@@ -79,14 +79,14 @@ def next(+whole: String, +s: String, +c: U32, +t: T.Tree<U32>, +len: U32, +p: U3
   k((%Equal.sym(U32, c, b, code) : {R.asc.has(_, m) == False{} : Bool}; missed),
     (%width : Align.Ready(whole, s, T.reify(U32, t), len, (p + 1 : U32), (i + _ : U32)); (d2, (read2, (head2, rest)))))
 
-def Rejected(n: Nat, s: String, +m: R.Asc) -> Type:
+def Rejected(n: Nat, s: String, +m: R.Asc) -> Data:
   match n s:
     case 0n _:
       Unit
     case 1n+_ SNil{}:
       Empty
     case 1n+f SCon{Chr{+c}, +rest}:
-      {R.asc.has(c, m) == False{} : Bool} & Rejected(f, rest, m)
+      +Sigma<{R.asc.has(c, m) == False{} : Bool}, _ => Rejected(f, rest, m)>
 
 def At(+n: Nat, +whole: String, +s: String, +t: T.Tree<U32>, +len: U32, +p: U32, +i: U32, +m: R.Asc) -> Type:
   Rejected(n, s, m) & Align.Ready(whole, String.drop(s, n), T.reify(U32, t), len, Bytes.advance(n, p), Bytes.advance(n, i))
