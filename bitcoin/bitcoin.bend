@@ -1,10 +1,11 @@
-# Bitcoin transactions: legacy and SegWit (BIP144) serialization with proven round trip and canonical parse, txid, wtxid, BIP143/BIP341 sighashes, and PSBT. Source: https://github.com/paymog/bend-kit/tree/main/bitcoin
+# Bitcoin transactions: legacy and SegWit (BIP144) serialization with proven round trip and canonical parse, txid, wtxid, BIP143/BIP341 sighashes, PSBT, and addresses. Source: https://github.com/paymog/bend-kit/tree/main/bitcoin
 import Base
 import bend-kit-bytes@0.3.3.5/bytes.bend as Bytes
 import bend-kit-crypto@0.2.2.2/crypto.bend as Crypto
 import ./tx.bend as Tx
 import ./sighash.bend as Sig
 import ./psbt.bend as Psbt
+import ./address.bend as Addr
 
 def hash.of(r: Result<&1, &1, U32 & String, U32 & Array<U32>>) -> IO(Result<&1, &1, U32 & String, U32 & Array<U32>>):
   match r:
@@ -124,3 +125,114 @@ def sighash.v1(m: Maybe<&2, List<&2, Sig.Piece>>) -> IO(Result<&1, &1, U32 & Str
 # The BIP341 key path sighash of input i with type t and optional annex ax. prevs are the spent outputs, in input order.
 def sighash.bip341(+tx: Tx.Tx, +i: Nat, +prevs: List<&2, Tx.TxOut>, +t: Nat, ax: Maybe<&2, List<&2, Nat>>) -> IO(Result<&1, &1, U32 & String, U32 & Array<U32>>):
   sighash.v1(Sig.bip341(tx, i, prevs, t, ax))
+
+def four(r: Result<&1, &1, U32 & String, U32 & Array<U32>>) -> Result<&1, &1, U32 & String, List<&2, Nat>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{(+n, a)}:
+      Done{List.take(&2, Nat, Tx.of_bytes(Bytes.Bytes{n, a}), 4n)}
+
+# The Base58Check checksum: the first four octets of hash256 of the payload.
+def checksum(+payload: List<&2, Nat>) -> IO(Result<&1, &1, U32 & String, List<&2, Nat>>):
+  do IO<Result<&1, &1, U32 & String, List<&2, Nat>>>:
+    r : Result<&1, &1, U32 & String, U32 & Array<U32>> <- hash256(Tx.to_bytes(payload))
+    return four(r)
+
+def check.text(+payload: List<&2, Nat>, r: Result<&1, &1, U32 & String, List<&2, Nat>>) -> Result<&1, &1, U32 & String, String>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+c}:
+      Done{Addr.check.encode(payload, c)}
+
+def base58check.encode(+payload: List<&2, Nat>) -> IO(Result<&1, &1, U32 & String, String>):
+  do IO<Result<&1, &1, U32 & String, String>>:
+    r : Result<&1, &1, U32 & String, List<&2, Nat>> <- checksum(payload)
+    return check.text(payload, r)
+
+def check.match(+payload: List<&2, Nat>, +c: List<&2, Nat>, r: Result<&1, &1, U32 & String, List<&2, Nat>>) -> Maybe<&2, List<&2, Nat>>:
+  match r:
+    case Fail{e}:
+      None{}
+    case Done{+want}:
+      Bool.pick(Maybe<&2, List<&2, Nat>>, Addr.same(want, c), Some{payload}, None{})
+
+def check.verify(m: Maybe<&2, Addr.Check>) -> IO(Maybe<&2, List<&2, Nat>>):
+  match m:
+    case None{}:
+      do IO<Maybe<&2, List<&2, Nat>>>:
+        return None{}
+    case Some{Addr.Check{+payload, +c}}:
+      do IO<Maybe<&2, List<&2, Nat>>>:
+        r : Result<&1, &1, U32 & String, List<&2, Nat>> <- checksum(payload)
+        return check.match(payload, c, r)
+
+# The payload of a Base58Check string whose checksum matches, or None.
+def base58check.decode(+s: String) -> IO(Maybe<&2, List<&2, Nat>>):
+  check.verify(Addr.check.split(s))
+
+def ok.text(+s: String) -> IO(Result<&1, &1, U32 & String, String>):
+  do IO<Result<&1, &1, U32 & String, String>>:
+    return Done{s}
+
+# The address of a scriptPubKey on network n.
+def address(+n: Addr.Network, s: Addr.Script) -> IO(Result<&1, &1, U32 & String, String>):
+  match s:
+    case Addr.P2PKH{+h}:
+      base58check.encode(Con{Addr.p2pkh.prefix(n), h})
+    case Addr.P2WPKH{+h}:
+      ok.text(Addr.segwit.encode(n, 0n, h))
+    case Addr.P2TR{+k}:
+      ok.text(Addr.segwit.encode(n, 1n, k))
+
+def witness.script(m: Maybe<&2, Addr.Witness>) -> Maybe<&2, Addr.Script>:
+  match m:
+    case Some{Addr.Witness{0n, +p}}:
+      Bool.pick(Maybe<&2, Addr.Script>, Nat.is_eq(Tx.len(p), 20n), Some{Addr.P2WPKH{p}}, None{})
+    case Some{Addr.Witness{1n, +p}}:
+      Bool.pick(Maybe<&2, Addr.Script>, Nat.is_eq(Tx.len(p), 32n), Some{Addr.P2TR{p}}, None{})
+    case _:
+      None{}
+
+def p2pkh.of(+n: Addr.Network, m: Maybe<&2, List<&2, Nat>>) -> Maybe<&2, Addr.Script>:
+  match m:
+    case Some{Con{+p, +h}}:
+      Bool.pick(Maybe<&2, Addr.Script>, Bool.and(Nat.is_eq(p, Addr.p2pkh.prefix(n)), Nat.is_eq(Tx.len(h), 20n)), Some{Addr.P2PKH{h}}, None{})
+    case _:
+      None{}
+
+def p2pkh.read(+n: Addr.Network, +a: String) -> IO(Maybe<&2, Addr.Script>):
+  do IO<Maybe<&2, Addr.Script>>:
+    m : Maybe<&2, List<&2, Nat>> <- base58check.decode(a)
+    return p2pkh.of(n, m)
+
+def script.or(m: Maybe<&2, Addr.Script>, +n: Addr.Network, +a: String) -> IO(Maybe<&2, Addr.Script>):
+  match m:
+    case Some{+s}:
+      do IO<Maybe<&2, Addr.Script>>:
+        return Some{s}
+    case None{}:
+      p2pkh.read(n, a)
+
+# The P2PKH, P2WPKH, or P2TR scriptPubKey of an address on network n, or None.
+def address.script(+n: Addr.Network, +a: String) -> IO(Maybe<&2, Addr.Script>):
+  script.or(witness.script(Addr.segwit.decode(n, a)), n, a)
+
+# A WIF private key on network n, for a compressed public key.
+def wif.encode(+n: Addr.Network, +key: List<&2, Nat>) -> IO(Result<&1, &1, U32 & String, String>):
+  base58check.encode(Con{Addr.wif.prefix(n), Tx.cat(key, [1n])})
+
+def wif.of(+n: Addr.Network, m: Maybe<&2, List<&2, Nat>>) -> Maybe<&2, List<&2, Nat>>:
+  match m:
+    case Some{Con{+p, +rest}}:
+      Bool.pick(Maybe<&2, List<&2, Nat>>, Bool.and(Nat.is_eq(p, Addr.wif.prefix(n)), Bool.and(Nat.is_eq(Tx.len(rest), 33n), Addr.same(List.drop(&2, Nat, rest, 32n), [1n]))),
+        Some{List.take(&2, Nat, rest, 32n)}, None{})
+    case _:
+      None{}
+
+# The 32-octet private key of a compressed WIF on network n, or None.
+def wif.decode(+n: Addr.Network, +s: String) -> IO(Maybe<&2, List<&2, Nat>>):
+  do IO<Maybe<&2, List<&2, Nat>>>:
+    m : Maybe<&2, List<&2, Nat>> <- base58check.decode(s)
+    return wif.of(n, m)

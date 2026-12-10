@@ -6,6 +6,13 @@ import ./LAWS.bend as Laws
 import ./tx.bend as Btc
 import ./sighash.bend as Sig
 import ./psbt.bend as Psbt
+import ./address.bend as Addr
+import bend-kit-bech32@0.1.0.1/bech32.bend as B32
+import bend-kit-bech32@0.1.0.1/LAWS.bend as B32L
+import bend-kit-bech32@0.1.0.1/PROOF.bend as B32P
+import bend-kit-base58@0.1.0.1/base58.bend as B58
+import bend-kit-base58@0.1.0.1/LAWS.bend as B58L
+import bend-kit-base58@0.1.0.1/PROOF.bend as B58P
 
 def disc(b: Bool) -> Type:
   match b:
@@ -2044,3 +2051,804 @@ def unsigned.top(+p: Psbt.Psbt, +tx: Btc.Tx, +ev: {Psbt.valid(p) == True{} : Boo
 
 def Laws.psbt_unsigned(bs, p, tx, h, e):
   unsigned.top(p, tx, keep_valid(Psbt.rawparse(bs), p, h), e)
+
+# Every item is a bit, 0 or 1.
+def Bits(bs: List<&2, Nat>) -> Data:
+  match bs:
+    case Nil{}:
+      Unit
+    case Con{+b, +t}:
+      Laws.Both(MNat.lt(b, 2n), Bits(t))
+
+def bits_len(+w: Nat, +x: Nat) -> {Btc.len(Addr.bits(w, x)) == w : Nat}:
+  match w:
+    case 0n:
+      {==}
+    case 1n+k:
+      %Equal.sym(Nat, Btc.len(Addr.bits(k, Nat.mod(x, Addr.pow2(k)))), k, bits_len(k, Nat.mod(x, Addr.pow2(k)))) : {1n+_ == 1n+k : Nat}
+      {==}
+
+def val_bits(+w: Nat, +x: Nat, +h: MNat.lt(x, Addr.pow2(w))) -> {Addr.value(Addr.bits(w, x)) == x : Nat}:
+  match w x:
+    case 0n 0n:
+      {==}
+    case 0n 1n+y:
+      Empty.absurd({Addr.value(Addr.bits(0n, 1n+y)) == 1n+y : Nat}, MNat.lt_zero(y, MNat.lt_of_succ_lt_succ(y, 0n, h)))
+    case 1n+k _:
+      +P = Addr.pow2(k)
+      +m = Nat.mod(x, P)
+      %Equal.sym(Nat, Btc.len(Addr.bits(k, m)), k, bits_len(k, m)) :
+        {Nat.add(Nat.mul(Nat.div(x, P), Addr.pow2(_)), Addr.value(Addr.bits(k, m))) == x : Nat}
+      %Equal.sym(Nat, Addr.value(Addr.bits(k, m)), m, val_bits(k, m, MNat.mod_lt(x, Addr.pm(k)))) :
+        {Nat.add(Nat.mul(Nat.div(x, P), P), _) == x : Nat}
+      MNat.div_mod_eq(x, Addr.pm(k))
+
+def val_lt.b(b: Nat, +t: List<&2, Nat>, +h0: MNat.lt(b, 2n), +ih: MNat.lt(Addr.value(t), Addr.pow2(Btc.len(t)))) ->
+  MNat.lt(Nat.add(Nat.mul(b, Addr.pow2(Btc.len(t))), Addr.value(t)), Nat.add(Addr.pow2(Btc.len(t)), Addr.pow2(Btc.len(t)))):
+  match b:
+    case 0n:
+      +P = Addr.pow2(Btc.len(t))
+      MNat.lt_of_lt_of_le(Addr.value(t), P, Nat.add(P, P), ih, MNat.le_add_right(P, P))
+    case 1n:
+      +P = Addr.pow2(Btc.len(t))
+      %MNat.add_zero_sym(P) : MNat.lt(Nat.add(_, Addr.value(t)), Nat.add(P, P))
+      MNat.add_lt_add_left(Addr.value(t), P, P, ih)
+    case 2n+k:
+      +P = Addr.pow2(Btc.len(t))
+      Empty.absurd(MNat.lt(Nat.add(Nat.mul(2n+k, P), Addr.value(t)), Nat.add(P, P)), MNat.lt_zero(k, MNat.lt_of_succ_lt_succ(k, 0n, MNat.lt_of_succ_lt_succ(1n+k, 1n, h0))))
+
+# Bits have a value below 2 to their count.
+def val_lt(+t: List<&2, Nat>, +hb: Bits(t)) -> MNat.lt(Addr.value(t), Addr.pow2(Btc.len(t))):
+  match t:
+    case Nil{}:
+      {==}
+    case Con{+b, +u}:
+      (+h0, +hu) = hb
+      val_lt.b(b, u, h0, val_lt(u, hu))
+
+def div_eq(+b: Nat, +v: Nat, +q: Nat, +hv: MNat.lt(v, 1n+q)) -> {Nat.div(Nat.add(Nat.mul(b, 1n+q), v), 1n+q) == b : Nat}:
+  %MNat.add_comm(v, Nat.mul(b, 1n+q)) : {Nat.div(_, 1n+q) == b : Nat}
+  %MNat.add_mul_div_right_sym(v, b, q) : {_ == b : Nat}
+  %Equal.sym(Nat, Nat.div(v, 1n+q), 0n, MNat.div_eq_zero_of_le(v, q, MNat.le_of_lt_succ(v, q, hv))) : {Nat.add(_, b) == b : Nat}
+  {==}
+
+def mod_eq(+b: Nat, +v: Nat, +q: Nat, +hv: MNat.lt(v, 1n+q)) -> {Nat.mod(Nat.add(Nat.mul(b, 1n+q), v), 1n+q) == v : Nat}:
+  %MNat.add_comm(v, Nat.mul(b, 1n+q)) : {Nat.mod(_, 1n+q) == v : Nat}
+  %MNat.add_mul_mod_self_right_sym(v, 1n+q, b) : {_ == v : Nat}
+  MNat.mod_eq_of_lt(v, 1n+q, hv)
+
+# Bits read back from their value.
+def bits_val(+bs: List<&2, Nat>, +hb: Bits(bs)) -> {Addr.bits(Btc.len(bs), Addr.value(bs)) == bs : List<&2, Nat>}:
+  match bs:
+    case Nil{}:
+      {==}
+    case Con{+b, +t}:
+      (+h0, +ht) = hb
+      +q = Addr.pm(Btc.len(t))
+      +v = Addr.value(t)
+      +hv = val_lt(t, ht)
+      %Equal.sym(Nat, Nat.div(Nat.add(Nat.mul(b, 1n+q), v), 1n+q), b, div_eq(b, v, q, hv)) :
+        {Con{_, Addr.bits(Btc.len(t), Nat.mod(Nat.add(Nat.mul(b, 1n+q), v), 1n+q))} == Con{b, t} : List<&2, Nat>}
+      %Equal.sym(Nat, Nat.mod(Nat.add(Nat.mul(b, 1n+q), v), 1n+q), v, mod_eq(b, v, q, hv)) :
+        {Con{b, Addr.bits(Btc.len(t), _)} == Con{b, t} : List<&2, Nat>}
+      %Equal.sym(List<&2, Nat>, Addr.bits(Btc.len(t), v), t, bits_val(t, ht)) : {Con{b, _} == Con{b, t} : List<&2, Nat>}
+      {==}
+
+def conc(gs: List<&2, List<&2, Nat>>) -> List<&2, Nat>:
+  match gs:
+    case Nil{}:
+      Nil{}
+    case Con{+g, t}:
+      Btc.cat(g, conc(t))
+
+def bmap(+w: Nat, ds: List<&2, Nat>) -> List<&2, List<&2, Nat>>:
+  match ds:
+    case Nil{}:
+      Nil{}
+    case Con{+d, t}:
+      Con{Addr.bits(w, d), bmap(w, t)}
+
+def AllLen(+n: Nat, gs: List<&2, List<&2, Nat>>) -> Data:
+  match gs:
+    case Nil{}:
+      Unit
+    case Con{+g, t}:
+      Laws.Both({Btc.len(g) == n : Nat}, AllLen(n, t))
+
+def AllBits(gs: List<&2, List<&2, Nat>>) -> Data:
+  match gs:
+    case Nil{}:
+      Unit
+    case Con{+g, t}:
+      Laws.Both(Bits(g), AllBits(t))
+
+def rbytes_short(+n: Nat, +xs: List<&2, Nat>, +h: MNat.lt(Btc.len(xs), n)) -> {Btc.rbytes(n, xs) == None{} : Maybe<&2, Btc.Got<List<&2, Nat>>>}:
+  match n xs:
+    case 0n _:
+      Empty.absurd({Btc.rbytes(0n, xs) == None{} : Maybe<&2, Btc.Got<List<&2, Nat>>>}, MNat.lt_zero(Btc.len(xs), h))
+    case 1n+k Nil{}:
+      {==}
+    case 1n+k Con{+x, +t}:
+      %Equal.sym(Maybe<&2, Btc.Got<List<&2, Nat>>>, Btc.rbytes(k, t), None{}, rbytes_short(k, t, MNat.lt_of_succ_lt_succ(Btc.len(t), k, h))) : {Btc.rbytes.cons(x, _) == None{} : Maybe<&2, Btc.Got<List<&2, Nat>>>}
+      {==}
+
+def rbytes_none.c(+m: Maybe<&2, Btc.Got<List<&2, Nat>>>, +x: Nat, +e: {Btc.rbytes.cons(x, m) == None{} : Maybe<&2, Btc.Got<List<&2, Nat>>>}) -> {m == None{} : Maybe<&2, Btc.Got<List<&2, Nat>>>}:
+  match m:
+    case None{}:
+      {==}
+    case Some{Btc.Got{+zs, +r}}:
+      Empty.absurd({Some{Btc.Got{zs, r}} == None{} : Maybe<&2, Btc.Got<List<&2, Nat>>>}, none_some(Btc.Got<List<&2, Nat>>, Btc.Got{Con{x, zs}, r}, Equal.sym(Maybe<&2, Btc.Got<List<&2, Nat>>>, Btc.rbytes.cons(x, Some{Btc.Got{zs, r}}), None{}, e)))
+
+def rbytes_none(+n: Nat, +xs: List<&2, Nat>, +e: {Btc.rbytes(n, xs) == None{} : Maybe<&2, Btc.Got<List<&2, Nat>>>}) -> MNat.lt(Btc.len(xs), n):
+  match n xs:
+    case 0n _:
+      Empty.absurd(MNat.lt(Btc.len(xs), 0n), none_some(Btc.Got<List<&2, Nat>>, Btc.Got{Nil{}, xs}, Equal.sym(Maybe<&2, Btc.Got<List<&2, Nat>>>, Btc.rbytes(0n, xs), None{}, e)))
+    case 1n+k Nil{}:
+      {==}
+    case 1n+k Con{+x, +t}:
+      MNat.succ_lt_succ(Btc.len(t), k, rbytes_none(k, t, rbytes_none.c(Btc.rbytes(k, t), x, e)))
+
+def rb_split.c(+m: Maybe<&2, Btc.Got<List<&2, Nat>>>, +x: Nat, +k: Nat, +t: List<&2, Nat>, +ys: List<&2, Nat>, +r: List<&2, Nat>, +em: {Btc.rbytes(k, t) == m : Maybe<&2, Btc.Got<List<&2, Nat>>>},
+  +e: {Btc.rbytes.cons(x, m) == G(List<&2, Nat>, ys, r) : Maybe<&2, Btc.Got<List<&2, Nat>>>},
+  ih: @zs:List<&2, Nat> -> @s:List<&2, Nat> -> {Btc.rbytes(k, t) == G(List<&2, Nat>, zs, s) : Maybe<&2, Btc.Got<List<&2, Nat>>>} -> Laws.Both({t == Btc.cat(zs, s) : List<&2, Nat>}, {Btc.len(zs) == k : Nat})) ->
+  Laws.Both({Con{x, t} == Btc.cat(ys, r) : List<&2, Nat>}, {Btc.len(ys) == 1n+k : Nat}):
+  match m:
+    case None{}:
+      Empty.absurd(Laws.Both({Con{x, t} == Btc.cat(ys, r) : List<&2, Nat>}, {Btc.len(ys) == 1n+k : Nat}), none_some(Btc.Got<List<&2, Nat>>, Btc.Got{ys, r}, e))
+    case Some{Btc.Got{+zs, +s}}:
+      +ii = ih(zs, s, em)
+      +et = both_l({t == Btc.cat(zs, s) : List<&2, Nat>}, {Btc.len(zs) == k : Nat}, ii)
+      +el = both_r({t == Btc.cat(zs, s) : List<&2, Nat>}, {Btc.len(zs) == k : Nat}, ii)
+      %got_val(List<&2, Nat>, Nil{}, Con{x, zs}, s, ys, r, e) : Laws.Both({Con{x, t} == Btc.cat(_, r) : List<&2, Nat>}, {Btc.len(_) == 1n+k : Nat})
+      %got_rest(List<&2, Nat>, Nil{}, Con{x, zs}, s, ys, r, e) : Laws.Both({Con{x, t} == Btc.cat(Con{x, zs}, _) : List<&2, Nat>}, {Btc.len(Con{x, zs}) == 1n+k : Nat})
+      %Equal.sym(List<&2, Nat>, t, Btc.cat(zs, s), et) : Laws.Both({Con{x, _} == Btc.cat(Con{x, zs}, s) : List<&2, Nat>}, {Btc.len(Con{x, zs}) == 1n+k : Nat})
+      %Equal.sym(Nat, Btc.len(zs), k, el) : Laws.Both({Con{x, Btc.cat(zs, s)} == Btc.cat(Con{x, zs}, s) : List<&2, Nat>}, {1n+_ == 1n+k : Nat})
+      ({==}, {==})
+
+# n items split off by rbytes are a prefix of length n.
+def rb_split(+n: Nat, +xs: List<&2, Nat>, +ys: List<&2, Nat>, +r: List<&2, Nat>, +e: {Btc.rbytes(n, xs) == G(List<&2, Nat>, ys, r) : Maybe<&2, Btc.Got<List<&2, Nat>>>}) ->
+  Laws.Both({xs == Btc.cat(ys, r) : List<&2, Nat>}, {Btc.len(ys) == n : Nat}):
+  match n xs:
+    case 0n _:
+      %got_val(List<&2, Nat>, Nil{}, Nil{}, xs, ys, r, e) : Laws.Both({xs == Btc.cat(_, r) : List<&2, Nat>}, {Btc.len(_) == 0n : Nat})
+      %got_rest(List<&2, Nat>, Nil{}, Nil{}, xs, ys, r, e) : Laws.Both({xs == Btc.cat(Nil{}, _) : List<&2, Nat>}, {Btc.len(Nil{}) == 0n : Nat})
+      ({==}, {==})
+    case 1n+k Nil{}:
+      Empty.absurd(Laws.Both({Nil{} == Btc.cat(ys, r) : List<&2, Nat>}, {Btc.len(ys) == 1n+k : Nat}), none_some(Btc.Got<List<&2, Nat>>, Btc.Got{ys, r}, e))
+    case 1n+k Con{+x, +t}:
+      rb_split.c(Btc.rbytes(k, t), x, k, t, ys, r, {==}, e, +zs => +s => +es => rb_split(k, t, zs, s, es))
+
+def stream_conc(+w: Nat, +ds: List<&2, Nat>) -> {Addr.stream(w, ds) == conc(bmap(w, ds)) : List<&2, Nat>}:
+  match ds:
+    case Nil{}:
+      {==}
+    case Con{+d, +t}:
+      %Equal.sym(List<&2, Nat>, Addr.stream(w, t), conc(bmap(w, t)), stream_conc(w, t)) : {Btc.cat(Addr.bits(w, d), _) == Btc.cat(Addr.bits(w, d), conc(bmap(w, t))) : List<&2, Nat>}
+      {==}
+
+def gcons(+g: List<&2, Nat>, +r: Btc.Got<List<&2, List<&2, Nat>>>) -> Btc.Got<List<&2, List<&2, Nat>>>:
+  Addr.group.cons(g, r)
+
+# A stream of n-bit groups, then fewer than n bits, cuts back into those groups.
+def groups_stream(+n: Nat, +ds: List<&2, Nat>, +rest: List<&2, Nat>, +f: Nat, +hr: MNat.lt(Btc.len(rest), n), +hf: MNat.le(Btc.len(ds), f)) ->
+  {Addr.groups(n, f, Btc.cat(Addr.stream(n, ds), rest)) == Btc.Got{bmap(n, ds), rest} : Btc.Got<List<&2, List<&2, Nat>>>}:
+  match ds f:
+    case Nil{} 0n:
+      {==}
+    case Nil{} 1n+g:
+      %Equal.sym(Maybe<&2, Btc.Got<List<&2, Nat>>>, Btc.rbytes(n, rest), None{}, rbytes_short(n, rest, hr)) :
+        {Addr.group.of(_, rest, +r => Addr.groups(n, g, r)) == Btc.Got{Nil{}, rest} : Btc.Got<List<&2, List<&2, Nat>>>}
+      {==}
+    case Con{+d, +t} 0n:
+      Empty.absurd({Addr.groups(n, 0n, Btc.cat(Addr.stream(n, Con{d, t}), rest)) == Btc.Got{bmap(n, Con{d, t}), rest} : Btc.Got<List<&2, List<&2, Nat>>>}, no(hf))
+    case Con{+d, +t} 1n+g:
+      +B = Addr.bits(n, d)
+      +R = Btc.cat(Addr.stream(n, t), rest)
+      %ssoc(B, Addr.stream(n, t), rest) :
+        {Addr.groups(n, 1n+g, _) == Btc.Got{Con{B, bmap(n, t)}, rest} : Btc.Got<List<&2, List<&2, Nat>>>}
+      %bits_len(n, d) : {Addr.group.of(Btc.rbytes(_, Btc.cat(B, R)), Btc.cat(B, R), +r => Addr.groups(n, g, r)) == Btc.Got{Con{B, bmap(n, t)}, rest} : Btc.Got<List<&2, List<&2, Nat>>>}
+      %Equal.sym(Maybe<&2, Btc.Got<List<&2, Nat>>>, Btc.rbytes(Btc.len(B), Btc.cat(B, R)), G(List<&2, Nat>, B, R), rt_bytes(B, R)) :
+        {Addr.group.of(_, Btc.cat(B, R), +r => Addr.groups(n, g, r)) == Btc.Got{Con{B, bmap(n, t)}, rest} : Btc.Got<List<&2, List<&2, Nat>>>}
+      %Equal.sym(Btc.Got<List<&2, List<&2, Nat>>>, Addr.groups(n, g, R), Btc.Got{bmap(n, t), rest}, groups_stream(n, t, rest, g, hr, MNat.le_of_succ_le_succ(Btc.len(t), g, hf))) :
+        {Addr.group.cons(B, _) == Btc.Got{Con{B, bmap(n, t)}, rest} : Btc.Got<List<&2, List<&2, Nat>>>}
+      {==}
+
+def GSpec(+n: Nat, +bs: List<&2, Nat>, g: Btc.Got<List<&2, List<&2, Nat>>>) -> Data:
+  match g:
+    case Btc.Got{+gs, +r}:
+      Laws.Both({Btc.cat(conc(gs), r) == bs : List<&2, Nat>}, Laws.Both(AllLen(n, gs), MNat.lt(Btc.len(r), n)))
+
+def le_rw(+a: Nat, +b: Nat, +c: Nat, +e: {a == b : Nat}, +h: MNat.le(a, c)) -> MNat.le(b, c):
+  %e : MNat.le(_, c)
+  h
+
+def len_bound(+bs: List<&2, Nat>, +x: List<&2, Nat>, +r: List<&2, Nat>, +m: Nat, +g: Nat, +eb: {bs == Btc.cat(x, r) : List<&2, Nat>}, +el: {Btc.len(x) == 1n+m : Nat},
+  +hf: MNat.le(Btc.len(bs), 1n+g)) -> MNat.le(Btc.len(r), g):
+  +h1 = le_rw(Btc.len(bs), Btc.len(Btc.cat(x, r)), 1n+g, Equal.cong(List<&2, Nat>, Nat, z => Btc.len(z), bs, Btc.cat(x, r), eb), hf)
+  +h2 = le_rw(Btc.len(Btc.cat(x, r)), Nat.add(Btc.len(x), Btc.len(r)), 1n+g, MList.length_append(&2, Nat, x, r), h1)
+  +h3 = le_rw(Nat.add(Btc.len(x), Btc.len(r)), Nat.add(1n+m, Btc.len(r)), 1n+g, Equal.cong(Nat, Nat, z => Nat.add(z, Btc.len(r)), Btc.len(x), 1n+m, el), h2)
+  MNat.le_trans(Btc.len(r), Nat.add(m, Btc.len(r)), g, MNat.le_add_left(Btc.len(r), m), MNat.le_of_succ_le_succ(Nat.add(m, Btc.len(r)), g, h3))
+
+def gs.cons(+m: Nat, +x: List<&2, Nat>, +r: List<&2, Nat>, +bs: List<&2, Nat>, +gr: Btc.Got<List<&2, List<&2, Nat>>>, +ih: GSpec(1n+m, r, gr),
+  +sp: Laws.Both({bs == Btc.cat(x, r) : List<&2, Nat>}, {Btc.len(x) == 1n+m : Nat})) -> GSpec(1n+m, bs, Addr.group.cons(x, gr)):
+  match gr:
+    case Btc.Got{+gs, +rr}:
+      (+ec, +rest) = ih
+      (+al, +lr) = rest
+      (+eb, +el) = sp
+      +e1 = Equal.trans(List<&2, Nat>, Btc.cat(Btc.cat(x, conc(gs)), rr), Btc.cat(x, Btc.cat(conc(gs), rr)), bs,
+        Equal.sym(List<&2, Nat>, Btc.cat(x, Btc.cat(conc(gs), rr)), Btc.cat(Btc.cat(x, conc(gs)), rr), ssoc(x, conc(gs), rr)),
+        Equal.trans(List<&2, Nat>, Btc.cat(x, Btc.cat(conc(gs), rr)), Btc.cat(x, r), bs,
+          Equal.cong(List<&2, Nat>, List<&2, Nat>, z => Btc.cat(x, z), Btc.cat(conc(gs), rr), r, ec), Equal.sym(List<&2, Nat>, bs, Btc.cat(x, r), eb)))
+      (e1, ((el, al), lr))
+
+def gs.of(+m: Nat, +g: Nat, +mm: Maybe<&2, Btc.Got<List<&2, Nat>>>, +bs: List<&2, Nat>, +em: {Btc.rbytes(1n+m, bs) == mm : Maybe<&2, Btc.Got<List<&2, Nat>>>}, +hf: MNat.le(Btc.len(bs), 1n+g),
+  ih: @r:List<&2, Nat> -> MNat.le(Btc.len(r), g) -> GSpec(1n+m, r, Addr.groups(1n+m, g, r))) ->
+  GSpec(1n+m, bs, Addr.group.of(mm, bs, +r => Addr.groups(1n+m, g, r))):
+  match mm:
+    case None{}:
+      ({==}, (Unit{}, rbytes_none(1n+m, bs, em)))
+    case Some{Btc.Got{+x, +r}}:
+      +sp = rb_split(1n+m, bs, x, r, em)
+      gs.cons(m, x, r, bs, Addr.groups(1n+m, g, r),
+        ih(r, len_bound(bs, x, r, m, g, both_l({bs == Btc.cat(x, r) : List<&2, Nat>}, {Btc.len(x) == 1n+m : Nat}, sp), both_r({bs == Btc.cat(x, r) : List<&2, Nat>}, {Btc.len(x) == 1n+m : Nat}, sp), hf)), sp)
+
+# With fuel at least the input length, the groups cover the input and leave fewer than n bits.
+def groups_spec(+m: Nat, +f: Nat, +bs: List<&2, Nat>, +hf: MNat.le(Btc.len(bs), f)) -> GSpec(1n+m, bs, Addr.groups(1n+m, f, bs)):
+  match f bs:
+    case 0n Nil{}:
+      ({==}, (Unit{}, {==}))
+    case 0n Con{+x, +t}:
+      Empty.absurd(GSpec(1n+m, Con{x, t}, Addr.groups(1n+m, 0n, Con{x, t})), no(hf))
+    case 1n+g _:
+      gs.of(m, g, Btc.rbytes(1n+m, bs), bs, {==}, hf, +r => +h => groups_spec(m, g, r, h))
+
+def bits_app_l(+a: List<&2, Nat>, +b: List<&2, Nat>, +h: Bits(Btc.cat(a, b))) -> Bits(a):
+  match a:
+    case Nil{}:
+      Unit{}
+    case Con{+x, +t}:
+      (+h0, +ht) = h
+      (h0, bits_app_l(t, b, ht))
+
+def bits_app_r(+a: List<&2, Nat>, +b: List<&2, Nat>, +h: Bits(Btc.cat(a, b))) -> Bits(b):
+  match a:
+    case Nil{}:
+      h
+    case Con{+x, +t}:
+      (+h0, +ht) = h
+      bits_app_r(t, b, ht)
+
+def bits_cat(+a: List<&2, Nat>, +b: List<&2, Nat>, +ha: Bits(a), +hb: Bits(b)) -> Bits(Btc.cat(a, b)):
+  match a:
+    case Nil{}:
+      hb
+    case Con{+x, +t}:
+      (+h0, +ht) = ha
+      (h0, bits_cat(t, b, ht, hb))
+
+def bits_zeros(+k: Nat) -> Bits(Addr.zeros(k)):
+  match k:
+    case 0n:
+      Unit{}
+    case 1n+j:
+      ({==}, bits_zeros(j))
+
+def bits_conc(+gs: List<&2, List<&2, Nat>>, +h: Bits(conc(gs))) -> AllBits(gs):
+  match gs:
+    case Nil{}:
+      Unit{}
+    case Con{+g, +t}:
+      (bits_app_l(g, conc(t), h), bits_conc(t, bits_app_r(g, conc(t), h)))
+
+def div_lt2(+x: Nat, +q: Nat, +h: MNat.lt(x, Nat.add(1n+q, 1n+q))) -> MNat.lt(Nat.div(x, 1n+q), 2n):
+  MNat.lt_of_not_le(2n, Nat.div(x, 1n+q),
+    Equal.trans(Bool, Nat.is_le(2n, Nat.div(x, 1n+q)), Nat.is_le(Nat.add(1n+q, 1n+q), x), False{},
+      Equal.trans(Bool, Nat.is_le(2n, Nat.div(x, 1n+q)), Nat.is_le(Nat.mul(2n, 1n+q), x), Nat.is_le(Nat.add(1n+q, 1n+q), x),
+        MNat.le_div_iff_mul_le(2n, x, q),
+        Equal.cong(Nat, Bool, z => Nat.is_le(Nat.add(1n+q, z), x), Nat.add(1n+q, 0n), 1n+q, MNat.add_zero(1n+q))),
+      MNat.not_le_of_lt(x, Nat.add(1n+q, 1n+q), h)))
+
+def bits_of(+w: Nat, +x: Nat, +h: MNat.lt(x, Addr.pow2(w))) -> Bits(Addr.bits(w, x)):
+  match w:
+    case 0n:
+      Unit{}
+    case 1n+k:
+      (div_lt2(x, Addr.pm(k), h), bits_of(k, Nat.mod(x, Addr.pow2(k)), MNat.mod_lt(x, Addr.pm(k))))
+
+def Below(+n: Nat, xs: List<&2, Nat>) -> Data:
+  match xs:
+    case Nil{}:
+      Unit
+    case Con{+x, t}:
+      Laws.Both(MNat.lt(x, n), Below(n, t))
+
+def octets_below(+xs: List<&2, Nat>, +o: Laws.Octets(xs)) -> Below(256n, xs):
+  match xs:
+    case Nil{}:
+      Unit{}
+    case Con{+x, +t}:
+      (+h0, +ht) = o
+      (h0, octets_below(t, ht))
+
+def below_true(+n: Nat, +xs: List<&2, Nat>, +e: {Addr.below(n, xs) == True{} : Bool}) -> Below(n, xs):
+  match xs:
+    case Nil{}:
+      Unit{}
+    case Con{+x, +t}:
+      +a = and_true(Nat.is_lt(x, n), Addr.below(n, t), e)
+      (both_l({Nat.is_lt(x, n) == True{} : Bool}, {Addr.below(n, t) == True{} : Bool}, a), below_true(n, t, both_r({Nat.is_lt(x, n) == True{} : Bool}, {Addr.below(n, t) == True{} : Bool}, a)))
+
+def bits_stream(+w: Nat, +xs: List<&2, Nat>, +h: Below(Addr.pow2(w), xs)) -> Bits(Addr.stream(w, xs)):
+  match xs:
+    case Nil{}:
+      Unit{}
+    case Con{+x, +t}:
+      (+h0, +ht) = h
+      bits_cat(Addr.bits(w, x), Addr.stream(w, t), bits_of(w, x, h0), bits_stream(w, t, ht))
+
+def values_stream(+w: Nat, +gs: List<&2, List<&2, Nat>>, +al: AllLen(w, gs), +ab: AllBits(gs)) -> {Addr.stream(w, Addr.values(gs)) == conc(gs) : List<&2, Nat>}:
+  match gs:
+    case Nil{}:
+      {==}
+    case Con{+g, +t}:
+      (+el, +alt) = al
+      (+bg, +abt) = ab
+      %el : {Btc.cat(Addr.bits(_, Addr.value(g)), Addr.stream(w, Addr.values(t))) == Btc.cat(g, conc(t)) : List<&2, Nat>}
+      %Equal.sym(List<&2, Nat>, Addr.bits(Btc.len(g), Addr.value(g)), g, bits_val(g, bg)) : {Btc.cat(_, Addr.stream(w, Addr.values(t))) == Btc.cat(g, conc(t)) : List<&2, Nat>}
+      %Equal.sym(List<&2, Nat>, Addr.stream(w, Addr.values(t)), conc(t), values_stream(w, t, alt, abt)) : {Btc.cat(g, _) == Btc.cat(g, conc(t)) : List<&2, Nat>}
+      {==}
+
+def values_bits(+w: Nat, +ds: List<&2, Nat>, +h: Below(Addr.pow2(w), ds)) -> {Addr.values(bmap(w, ds)) == ds : List<&2, Nat>}:
+  match ds:
+    case Nil{}:
+      {==}
+    case Con{+d, +t}:
+      (+h0, +ht) = h
+      %Equal.sym(Nat, Addr.value(Addr.bits(w, d)), d, val_bits(w, d, h0)) : {Con{_, Addr.values(bmap(w, t))} == Con{d, t} : List<&2, Nat>}
+      %Equal.sym(List<&2, Nat>, Addr.values(bmap(w, t)), t, values_bits(w, t, ht)) : {Con{d, _} == Con{d, t} : List<&2, Nat>}
+      {==}
+
+def len_zeros(+k: Nat) -> {Btc.len(Addr.zeros(k)) == k : Nat}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+j:
+      %Equal.sym(Nat, Btc.len(Addr.zeros(j)), j, len_zeros(j)) : {1n+_ == 1n+j : Nat}
+      {==}
+
+def is_zero_zeros(+k: Nat) -> {Addr.is_zero(Addr.zeros(k)) == True{} : Bool}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+j:
+      is_zero_zeros(j)
+
+def zero_eq(+t: List<&2, Nat>, +e: {Addr.is_zero(t) == True{} : Bool}) -> {t == Addr.zeros(Btc.len(t)) : List<&2, Nat>}:
+  match t:
+    case Nil{}:
+      {==}
+    case Con{+b, +u}:
+      +a = and_true(Nat.is_eq(b, 0n), Addr.is_zero(u), e)
+      %MNat.eq_of_is_eq(b, 0n, both_l({Nat.is_eq(b, 0n) == True{} : Bool}, {Addr.is_zero(u) == True{} : Bool}, a)) : {Con{b, u} == Con{_, Addr.zeros(Btc.len(u))} : List<&2, Nat>}
+      %Equal.sym(List<&2, Nat>, u, Addr.zeros(Btc.len(u)), zero_eq(u, both_r({Nat.is_eq(b, 0n) == True{} : Bool}, {Addr.is_zero(u) == True{} : Bool}, a))) : {Con{b, _} == Con{b, Addr.zeros(Btc.len(u))} : List<&2, Nat>}
+      {==}
+
+def zeros_split(+t: Nat, +k: Nat, +h: MNat.le(t, k)) -> {Addr.zeros(k) == Btc.cat(Addr.zeros(t), Addr.zeros(Nat.sub(k, t))) : List<&2, Nat>}:
+  match t k:
+    case 0n 0n:
+      {==}
+    case 0n 1n+b:
+      {==}
+    case 1n+a 0n:
+      Empty.absurd({Addr.zeros(0n) == Btc.cat(Addr.zeros(1n+a), Addr.zeros(Nat.sub(0n, 1n+a))) : List<&2, Nat>}, no(h))
+    case 1n+a 1n+b:
+      %Equal.sym(List<&2, Nat>, Addr.zeros(b), Btc.cat(Addr.zeros(a), Addr.zeros(Nat.sub(b, a))), zeros_split(a, b, MNat.le_of_succ_le_succ(a, b, h))) : {Con{0n, _} == Con{0n, Btc.cat(Addr.zeros(a), Addr.zeros(Nat.sub(b, a)))} : List<&2, Nat>}
+      {==}
+
+def head0(xs: List<&2, Nat>) -> Nat:
+  match xs:
+    case Nil{}:
+      0n
+    case Con{+x, +t}:
+      x
+
+def zeros_len(+r: List<&2, Nat>, +k: Nat, +e: {r == Addr.zeros(k) : List<&2, Nat>}) -> {r == Addr.zeros(Btc.len(r)) : List<&2, Nat>}:
+  %Equal.sym(List<&2, Nat>, r, Addr.zeros(k), e) : {_ == Addr.zeros(Btc.len(_)) : List<&2, Nat>}
+  %Equal.sym(Nat, Btc.len(Addr.zeros(k)), k, len_zeros(k)) : {Addr.zeros(k) == Addr.zeros(_) : List<&2, Nat>}
+  {==}
+
+# Two lists that append to zeros are zeros.
+def zeros_parts(+m: List<&2, Nat>, +r: List<&2, Nat>, +k: Nat, +e: {Btc.cat(m, r) == Addr.zeros(k) : List<&2, Nat>}) ->
+  Laws.Both({m == Addr.zeros(Btc.len(m)) : List<&2, Nat>}, {r == Addr.zeros(Btc.len(r)) : List<&2, Nat>}):
+  match m k:
+    case Nil{} _:
+      ({==}, zeros_len(r, k, e))
+    case Con{+a, +t} 0n:
+      Empty.absurd(Laws.Both({Con{a, t} == Addr.zeros(Btc.len(Con{a, t})) : List<&2, Nat>}, {r == Addr.zeros(Btc.len(r)) : List<&2, Nat>}),
+        no2(Equal.cong(List<&2, Nat>, Bool, z => nonempty(Nat, z), Con{a, Btc.cat(t, r)}, Nil{}, e)))
+    case Con{+a, +t} 1n+j:
+      +ea = Equal.cong(List<&2, Nat>, Nat, z => head0(z), Con{a, Btc.cat(t, r)}, Con{0n, Addr.zeros(j)}, e)
+      +et = Equal.cong(List<&2, Nat>, List<&2, Nat>, z => tail_of(Nat, z), Con{a, Btc.cat(t, r)}, Con{0n, Addr.zeros(j)}, e)
+      +ih = zeros_parts(t, r, j, et)
+      %Equal.sym(Nat, a, 0n, ea) : Laws.Both({Con{_, t} == Addr.zeros(Btc.len(Con{a, t})) : List<&2, Nat>}, {r == Addr.zeros(Btc.len(r)) : List<&2, Nat>})
+      %Equal.sym(List<&2, Nat>, t, Addr.zeros(Btc.len(t)), both_l({t == Addr.zeros(Btc.len(t)) : List<&2, Nat>}, {r == Addr.zeros(Btc.len(r)) : List<&2, Nat>}, ih)) :
+        Laws.Both({Con{0n, _} == Addr.zeros(Btc.len(Con{a, t})) : List<&2, Nat>}, {r == Addr.zeros(Btc.len(r)) : List<&2, Nat>})
+      ({==}, both_r({t == Addr.zeros(Btc.len(t)) : List<&2, Nat>}, {r == Addr.zeros(Btc.len(r)) : List<&2, Nat>}, ih))
+
+def le_rw_r(+a: Nat, +b: Nat, +c: Nat, +e: {b == c : Nat}, +h: MNat.le(a, b)) -> MNat.le(a, c):
+  %e : MNat.le(a, _)
+  h
+
+# When a ++ r == c ++ d and r is no longer than d, a is c and then a piece m with m ++ r == d.
+def app_split(+a: List<&2, Nat>, +r: List<&2, Nat>, +c: List<&2, Nat>, +d: List<&2, Nat>, +e: {Btc.cat(a, r) == Btc.cat(c, d) : List<&2, Nat>}, +h: MNat.le(Btc.len(r), Btc.len(d))) ->
+  Laws.Both({a == Btc.cat(c, List.drop(&2, Nat, a, Btc.len(c))) : List<&2, Nat>}, {Btc.cat(List.drop(&2, Nat, a, Btc.len(c)), r) == d : List<&2, Nat>}):
+  +la = Btc.len(a)
+  +lr = Btc.len(r)
+  +lc = Btc.len(c)
+  +ld = Btc.len(d)
+  +el = Equal.trans(Nat, Nat.add(la, lr), Btc.len(Btc.cat(a, r)), Nat.add(lc, ld), Equal.sym(Nat, Btc.len(Btc.cat(a, r)), Nat.add(la, lr), MList.length_append(&2, Nat, a, r)),
+    Equal.trans(Nat, Btc.len(Btc.cat(a, r)), Btc.len(Btc.cat(c, d)), Nat.add(lc, ld), Equal.cong(List<&2, Nat>, Nat, z => Btc.len(z), Btc.cat(a, r), Btc.cat(c, d), e), MList.length_append(&2, Nat, c, d)))
+  +h1 = le_rw(Nat.add(la, lr), Nat.add(lc, ld), Nat.add(la, ld), el, MNat.add_le_add_left(lr, ld, la, h))
+  +hca = Equal.trans(Bool, Nat.is_le(lc, la), Nat.is_le(Nat.add(lc, ld), Nat.add(la, ld)), True{}, MNat.add_le_add_iff_right(lc, la, ld), h1)
+  +et = Equal.trans(List<&2, Nat>, List.take(&2, Nat, a, lc), List.take(&2, Nat, Btc.cat(a, r), lc), c,
+    Equal.sym(List<&2, Nat>, List.take(&2, Nat, Btc.cat(a, r), lc), List.take(&2, Nat, a, lc), MList.take_append_of_le_length(&2, Nat, a, r, lc, hca)),
+    Equal.trans(List<&2, Nat>, List.take(&2, Nat, Btc.cat(a, r), lc), List.take(&2, Nat, Btc.cat(c, d), lc), c,
+      Equal.cong(List<&2, Nat>, List<&2, Nat>, z => List.take(&2, Nat, z, lc), Btc.cat(a, r), Btc.cat(c, d), e),
+      Equal.trans(List<&2, Nat>, List.take(&2, Nat, Btc.cat(c, d), lc), List.take(&2, Nat, c, lc), c, MList.take_append_of_le_length(&2, Nat, c, d, lc, MNat.le_refl(lc)), MList.take_length(Nat, c))))
+  +m = List.drop(&2, Nat, a, lc)
+  +eA = Equal.trans(List<&2, Nat>, a, Btc.cat(List.take(&2, Nat, a, lc), m), Btc.cat(c, m), Equal.sym(List<&2, Nat>, Btc.cat(List.take(&2, Nat, a, lc), m), a, MList.take_append_drop(&2, Nat, a, lc)),
+    Equal.cong(List<&2, Nat>, List<&2, Nat>, z => Btc.cat(z, m), List.take(&2, Nat, a, lc), c, et))
+  +eB = app_cancel(Nat, c, Btc.cat(m, r), d,
+    Equal.trans(List<&2, Nat>, Btc.cat(c, Btc.cat(m, r)), Btc.cat(Btc.cat(c, m), r), Btc.cat(c, d), ssoc(c, m, r),
+      Equal.trans(List<&2, Nat>, Btc.cat(Btc.cat(c, m), r), Btc.cat(a, r), Btc.cat(c, d),
+        Equal.cong(List<&2, Nat>, List<&2, Nat>, z => Btc.cat(z, r), Btc.cat(c, m), a, Equal.sym(List<&2, Nat>, a, Btc.cat(c, m), eA)), e)))
+  (eA, eB)
+
+def lt_rw_r(+a: Nat, +b: Nat, +c: Nat, +e: {b == c : Nat}, +h: MNat.lt(a, b)) -> MNat.lt(a, c):
+  %e : MNat.lt(a, _)
+  h
+
+def bits_rw(+a: List<&2, Nat>, +b: List<&2, Nat>, +e: {a == b : List<&2, Nat>}, +h: Bits(b)) -> Bits(a):
+  %Equal.sym(List<&2, Nat>, a, b, e) : Bits(_)
+  h
+
+def len_stream_ge(+m: Nat, +xs: List<&2, Nat>) -> MNat.le(Btc.len(xs), Btc.len(Addr.stream(1n+m, xs))):
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+x, +t}:
+      +S = Addr.stream(1n+m, t)
+      +h = MNat.succ_le_succ(Btc.len(t), Nat.add(m, Btc.len(S)), MNat.le_trans(Btc.len(t), Btc.len(S), Nat.add(m, Btc.len(S)), len_stream_ge(m, t), MNat.le_add_left(Btc.len(S), m)))
+      +h2 = le_rw_r(1n+Btc.len(t), Nat.add(1n+m, Btc.len(S)), Nat.add(Btc.len(Addr.bits(1n+m, x)), Btc.len(S)),
+        Equal.cong(Nat, Nat, z => Nat.add(z, Btc.len(S)), 1n+m, Btc.len(Addr.bits(1n+m, x)), Equal.sym(Nat, Btc.len(Addr.bits(1n+m, x)), 1n+m, bits_len(1n+m, x))), h)
+      le_rw_r(1n+Btc.len(t), Nat.add(Btc.len(Addr.bits(1n+m, x)), Btc.len(S)), Btc.len(Btc.cat(Addr.bits(1n+m, x), S)),
+        Equal.sym(Nat, Btc.len(Btc.cat(Addr.bits(1n+m, x), S)), Nat.add(Btc.len(Addr.bits(1n+m, x)), Btc.len(S)), MList.length_append(&2, Nat, Addr.bits(1n+m, x), S)), h2)
+
+def below_vals(+gs: List<&2, List<&2, Nat>>, +al: AllLen(5n, gs), +ab: AllBits(gs)) -> {Addr.below(32n, Addr.values(gs)) == True{} : Bool}:
+  match gs:
+    case Nil{}:
+      {==}
+    case Con{+g, +t}:
+      (+el, +alt) = al
+      (+bg, +abt) = ab
+      +hv = lt_rw_r(Addr.value(g), Addr.pow2(Btc.len(g)), Addr.pow2(5n), Equal.cong(Nat, Nat, z => Addr.pow2(z), Btc.len(g), 5n, el), val_lt(g, bg))
+      %Equal.sym(Bool, Nat.is_lt(Addr.value(g), 32n), True{}, hv) : {Bool.and(_, Addr.below(32n, Addr.values(t))) == True{} : Bool}
+      below_vals(t, alt, abt)
+
+def lt_rw(+a: Nat, +b: Nat, +c: Nat, +e: {a == b : Nat}, +h: MNat.lt(a, c)) -> MNat.lt(b, c):
+  %e : MNat.lt(_, c)
+  h
+
+def cr.g(+gr: Btc.Got<List<&2, List<&2, Nat>>>, +xs: List<&2, Nat>, +o: Laws.Octets(xs), +sp: GSpec(5n, Btc.cat(Addr.stream(8n, xs), Addr.zeros(4n)), gr)) ->
+  {Addr.from5(Addr.values(Addr.got.val(gr))) == Some{xs} : Maybe<&2, List<&2, Nat>>}:
+  match gr:
+    case Btc.Got{+gs, +r}:
+      (+eG, +rest) = sp
+      (+al, +lr) = rest
+      +bS = bits_cat(Addr.stream(8n, xs), Addr.zeros(4n), bits_stream(8n, xs, octets_below(xs, o)), bits_zeros(4n))
+      +bG = bits_conc(gs, bits_app_l(conc(gs), r, bits_rw(Btc.cat(conc(gs), r), Btc.cat(Addr.stream(8n, xs), Addr.zeros(4n)), eG, bS)))
+      +vs = values_stream(5n, gs, al, bG)
+      +sp2 = app_split(conc(gs), r, Addr.stream(8n, xs), Addr.zeros(4n), eG, MNat.le_of_lt_succ(Btc.len(r), 4n, lr))
+      +m = List.drop(&2, Nat, conc(gs), Btc.len(Addr.stream(8n, xs)))
+      +eM = both_l({conc(gs) == Btc.cat(Addr.stream(8n, xs), m) : List<&2, Nat>}, {Btc.cat(m, r) == Addr.zeros(4n) : List<&2, Nat>}, sp2)
+      +eB = both_r({conc(gs) == Btc.cat(Addr.stream(8n, xs), m) : List<&2, Nat>}, {Btc.cat(m, r) == Addr.zeros(4n) : List<&2, Nat>}, sp2)
+      +eMz = both_l({m == Addr.zeros(Btc.len(m)) : List<&2, Nat>}, {r == Addr.zeros(Btc.len(r)) : List<&2, Nat>}, zeros_parts(m, r, 4n, eB))
+      +q = Btc.len(m)
+      +hq = le_rw_r(q, Btc.len(Btc.cat(m, r)), 4n, Equal.cong(List<&2, Nat>, Nat, z => Btc.len(z), Btc.cat(m, r), Addr.zeros(4n), eB), len_app_l(m, r))
+      +Y = Btc.cat(Addr.stream(8n, xs), Addr.zeros(q))
+      +hl = lt_rw(q, Btc.len(Addr.zeros(q)), 8n, Equal.sym(Nat, Btc.len(Addr.zeros(q)), q, len_zeros(q)), MNat.lt_of_le_of_lt(q, 4n, 8n, hq, {==}))
+      +hf = MNat.le_trans(Btc.len(xs), Btc.len(Addr.stream(8n, xs)), Btc.len(Y), len_stream_ge(7n, xs), len_app_l(Addr.stream(8n, xs), Addr.zeros(q)))
+      +gsx = groups_stream(8n, xs, Addr.zeros(q), Btc.len(Y), hl, hf)
+      %Equal.sym(Bool, Addr.below(32n, Addr.values(gs)), True{}, below_vals(gs, al, bG)) : {Addr.from5.ok(_, Addr.stream(5n, Addr.values(gs))) == Some{xs} : Maybe<&2, List<&2, Nat>>}
+      %Equal.sym(List<&2, Nat>, Addr.stream(5n, Addr.values(gs)), conc(gs), vs) : {Addr.from5.ok(True{}, _) == Some{xs} : Maybe<&2, List<&2, Nat>>}
+      %Equal.sym(List<&2, Nat>, conc(gs), Btc.cat(Addr.stream(8n, xs), m), eM) : {Addr.from5.ok(True{}, _) == Some{xs} : Maybe<&2, List<&2, Nat>>}
+      %Equal.sym(List<&2, Nat>, m, Addr.zeros(q), eMz) : {Addr.from5.ok(True{}, Btc.cat(Addr.stream(8n, xs), _)) == Some{xs} : Maybe<&2, List<&2, Nat>>}
+      %Equal.sym(Btc.Got<List<&2, List<&2, Nat>>>, Addr.groups(8n, Btc.len(Y), Y), Btc.Got{bmap(8n, xs), Addr.zeros(q)}, gsx) : {Addr.from5.rest(_) == Some{xs} : Maybe<&2, List<&2, Nat>>}
+      %Equal.sym(Nat, Btc.len(Addr.zeros(q)), q, len_zeros(q)) : {Bool.pick(Maybe<&2, List<&2, Nat>>, Bool.and(Nat.is_lt(_, 5n), Addr.is_zero(Addr.zeros(q))), Some{Addr.values(bmap(8n, xs))}, None{}) == Some{xs} : Maybe<&2, List<&2, Nat>>}
+      %Equal.sym(Bool, Nat.is_lt(q, 5n), True{}, MNat.lt_of_le_of_lt(q, 4n, 5n, hq, {==})) : {Bool.pick(Maybe<&2, List<&2, Nat>>, Bool.and(_, Addr.is_zero(Addr.zeros(q))), Some{Addr.values(bmap(8n, xs))}, None{}) == Some{xs} : Maybe<&2, List<&2, Nat>>}
+      %Equal.sym(Bool, Addr.is_zero(Addr.zeros(q)), True{}, is_zero_zeros(q)) : {Bool.pick(Maybe<&2, List<&2, Nat>>, Bool.and(True{}, _), Some{Addr.values(bmap(8n, xs))}, None{}) == Some{xs} : Maybe<&2, List<&2, Nat>>}
+      %Equal.sym(List<&2, Nat>, Addr.values(bmap(8n, xs)), xs, values_bits(8n, xs, octets_below(xs, o))) : {Some{_} == Some{xs} : Maybe<&2, List<&2, Nat>>}
+      {==}
+
+def Laws.convert_roundtrip(xs, oct):
+  cr.g(Addr.groups(5n, Btc.len(Btc.cat(Addr.stream(8n, xs), Addr.zeros(4n))), Btc.cat(Addr.stream(8n, xs), Addr.zeros(4n))), xs, oct,
+    groups_spec(4n, Btc.len(Btc.cat(Addr.stream(8n, xs), Addr.zeros(4n))), Btc.cat(Addr.stream(8n, xs), Addr.zeros(4n)), MNat.le_refl(Btc.len(Btc.cat(Addr.stream(8n, xs), Addr.zeros(4n))))))
+
+def cc.k(c2: Bool, +hs: List<&2, List<&2, Nat>>, +tt: List<&2, Nat>, +ds: List<&2, Nat>, +xs: List<&2, Nat>, +bl: Below(32n, ds), +eH: {Btc.cat(conc(hs), tt) == Addr.stream(5n, ds) : List<&2, Nat>}, +alH: AllLen(8n, hs),
+  +ec2: {Bool.and(Nat.is_lt(Btc.len(tt), 5n), Addr.is_zero(tt)) == c2 : Bool}, +h: {Bool.pick(Maybe<&2, List<&2, Nat>>, c2, Some{Addr.values(hs)}, None{}) == Some{xs} : Maybe<&2, List<&2, Nat>>}) ->
+  {Addr.to5(xs) == ds : List<&2, Nat>}:
+  match c2:
+    case False{}:
+      Empty.absurd({Addr.to5(xs) == ds : List<&2, Nat>}, none_some(List<&2, Nat>, xs, h))
+    case True{}:
+      +evh = some_inj(List<&2, Nat>, Addr.values(hs), Addr.values(hs), xs, h)
+      +a = and_true(Nat.is_lt(Btc.len(tt), 5n), Addr.is_zero(tt), ec2)
+      +elt = both_l({Nat.is_lt(Btc.len(tt), 5n) == True{} : Bool}, {Addr.is_zero(tt) == True{} : Bool}, a)
+      +eT = zero_eq(tt, both_r({Nat.is_lt(Btc.len(tt), 5n) == True{} : Bool}, {Addr.is_zero(tt) == True{} : Bool}, a))
+      +t = Btc.len(tt)
+      +ht = MNat.le_of_lt_succ(t, 4n, elt)
+      +bH = bits_conc(hs, bits_app_l(conc(hs), tt, bits_rw(Btc.cat(conc(hs), tt), Addr.stream(5n, ds), eH, bits_stream(5n, ds, bl))))
+      +vsH = values_stream(8n, hs, alH, bH)
+      +z4 = Addr.zeros(Nat.sub(4n, t))
+      +e1 = Equal.cong(List<&2, Nat>, List<&2, Nat>, z => Btc.cat(z, Addr.zeros(4n)), Addr.stream(8n, Addr.values(hs)), conc(hs), vsH)
+      +e2 = Equal.cong(List<&2, Nat>, List<&2, Nat>, z => Btc.cat(conc(hs), z), Addr.zeros(4n), Btc.cat(Addr.zeros(t), z4), zeros_split(t, 4n, ht))
+      +e3 = ssoc(conc(hs), Addr.zeros(t), z4)
+      +e4 = Equal.cong(List<&2, Nat>, List<&2, Nat>, z => Btc.cat(Btc.cat(conc(hs), z), z4), Addr.zeros(t), tt, Equal.sym(List<&2, Nat>, tt, Addr.zeros(t), eT))
+      +e5 = Equal.cong(List<&2, Nat>, List<&2, Nat>, z => Btc.cat(z, z4), Btc.cat(conc(hs), tt), Addr.stream(5n, ds), eH)
+      +eX = Equal.trans(List<&2, Nat>, Btc.cat(Addr.stream(8n, Addr.values(hs)), Addr.zeros(4n)), Btc.cat(conc(hs), Addr.zeros(4n)), Btc.cat(Addr.stream(5n, ds), Addr.zeros(Nat.sub(4n, t))), e1,
+        Equal.trans(List<&2, Nat>, Btc.cat(conc(hs), Addr.zeros(4n)), Btc.cat(conc(hs), Btc.cat(Addr.zeros(t), z4)), Btc.cat(Addr.stream(5n, ds), Addr.zeros(Nat.sub(4n, t))), e2,
+          Equal.trans(List<&2, Nat>, Btc.cat(conc(hs), Btc.cat(Addr.zeros(t), z4)), Btc.cat(Btc.cat(conc(hs), Addr.zeros(t)), z4), Btc.cat(Addr.stream(5n, ds), Addr.zeros(Nat.sub(4n, t))), e3,
+            Equal.trans(List<&2, Nat>, Btc.cat(Btc.cat(conc(hs), Addr.zeros(t)), z4), Btc.cat(Btc.cat(conc(hs), tt), z4), Btc.cat(Addr.stream(5n, ds), Addr.zeros(Nat.sub(4n, t))), e4, e5))))
+      +hl = lt_rw(Nat.sub(4n, t), Btc.len(z4), 5n, Equal.sym(Nat, Btc.len(z4), Nat.sub(4n, t), len_zeros(Nat.sub(4n, t))), MNat.lt_succ_of_le(Nat.sub(4n, t), 4n, MNat.sub_le(4n, t)))
+      +hf = le_rw_r(Btc.len(ds), Btc.len(Btc.cat(Addr.stream(5n, ds), Addr.zeros(Nat.sub(4n, t)))), Btc.len(Btc.cat(Addr.stream(8n, Addr.values(hs)), Addr.zeros(4n))), Equal.cong(List<&2, Nat>, Nat, z => Btc.len(z), Btc.cat(Addr.stream(5n, ds), Addr.zeros(Nat.sub(4n, t))), Btc.cat(Addr.stream(8n, Addr.values(hs)), Addr.zeros(4n)), Equal.sym(List<&2, Nat>, Btc.cat(Addr.stream(8n, Addr.values(hs)), Addr.zeros(4n)), Btc.cat(Addr.stream(5n, ds), Addr.zeros(Nat.sub(4n, t))), eX)),
+        MNat.le_trans(Btc.len(ds), Btc.len(Addr.stream(5n, ds)), Btc.len(Btc.cat(Addr.stream(5n, ds), Addr.zeros(Nat.sub(4n, t)))), len_stream_ge(4n, ds), len_app_l(Addr.stream(5n, ds), z4)))
+      +gsy = groups_stream(5n, ds, z4, Btc.len(Btc.cat(Addr.stream(8n, Addr.values(hs)), Addr.zeros(4n))), hl, hf)
+      %evh : {Addr.to5(_) == ds : List<&2, Nat>}
+      %Equal.sym(List<&2, Nat>, Btc.cat(Addr.stream(8n, Addr.values(hs)), Addr.zeros(4n)), Btc.cat(Addr.stream(5n, ds), Addr.zeros(Nat.sub(4n, t))), eX) : {Addr.values(Addr.got.val(Addr.groups(5n, Btc.len(Btc.cat(Addr.stream(8n, Addr.values(hs)), Addr.zeros(4n))), _))) == ds : List<&2, Nat>}
+      %Equal.sym(Btc.Got<List<&2, List<&2, Nat>>>, Addr.groups(5n, Btc.len(Btc.cat(Addr.stream(8n, Addr.values(hs)), Addr.zeros(4n))), Btc.cat(Addr.stream(5n, ds), Addr.zeros(Nat.sub(4n, t)))), Btc.Got{bmap(5n, ds), z4}, gsy) : {Addr.values(Addr.got.val(_)) == ds : List<&2, Nat>}
+      values_bits(5n, ds, bl)
+
+def cc.g(+gr: Btc.Got<List<&2, List<&2, Nat>>>, +ds: List<&2, Nat>, +xs: List<&2, Nat>, +bl: Below(32n, ds), +sp8: GSpec(8n, Addr.stream(5n, ds), gr), +h: {Addr.from5.rest(gr) == Some{xs} : Maybe<&2, List<&2, Nat>>}) ->
+  {Addr.to5(xs) == ds : List<&2, Nat>}:
+  match gr:
+    case Btc.Got{+hs, +tt}:
+      (+eH, +rest) = sp8
+      (+alH, +lrH) = rest
+      cc.k(Bool.and(Nat.is_lt(Btc.len(tt), 5n), Addr.is_zero(tt)), hs, tt, ds, xs, bl, eH, alH, {==}, h)
+
+def cc.c(c: Bool, +ds: List<&2, Nat>, +xs: List<&2, Nat>, +ec: {Addr.below(32n, ds) == c : Bool}, +h: {Addr.from5.ok(c, Addr.stream(5n, ds)) == Some{xs} : Maybe<&2, List<&2, Nat>>}) ->
+  {Addr.to5(xs) == ds : List<&2, Nat>}:
+  match c:
+    case False{}:
+      Empty.absurd({Addr.to5(xs) == ds : List<&2, Nat>}, none_some(List<&2, Nat>, xs, h))
+    case True{}:
+      cc.g(Addr.groups(8n, Btc.len(Addr.stream(5n, ds)), Addr.stream(5n, ds)), ds, xs, below_true(32n, ds, ec), groups_spec(7n, Btc.len(Addr.stream(5n, ds)), Addr.stream(5n, ds), MNat.le_refl(Btc.len(Addr.stream(5n, ds)))), h)
+
+def Laws.convert_canonical(ds, xs, h):
+  cc.c(Addr.below(32n, ds), ds, xs, {==}, h)
+
+def fives_of(+xs: List<&2, Nat>, +h: Below(32n, xs)) -> B32L.Fives(xs):
+  match xs:
+    case Nil{}:
+      Unit{}
+    case Con{+x, +t}:
+      (+h0, +ht) = h
+      (h0, fives_of(t, ht))
+
+def len_values(+gs: List<&2, List<&2, Nat>>) -> {Btc.len(Addr.values(gs)) == Btc.count(List<&2, Nat>, gs) : Nat}:
+  match gs:
+    case Nil{}:
+      {==}
+    case Con{+g, +t}:
+      %Equal.sym(Nat, Btc.len(Addr.values(t)), Btc.count(List<&2, Nat>, t), len_values(t)) : {1n+_ == 1n+Btc.count(List<&2, Nat>, t) : Nat}
+      {==}
+
+def len_conc(+gs: List<&2, List<&2, Nat>>, +al: AllLen(5n, gs)) -> {Btc.len(conc(gs)) == Nat.mul(Btc.count(List<&2, Nat>, gs), 5n) : Nat}:
+  match gs:
+    case Nil{}:
+      {==}
+    case Con{+g, +t}:
+      (+el, +alt) = al
+      %MList.length_append_sym(&2, Nat, g, conc(t)) : {_ == Nat.mul(1n+Btc.count(List<&2, Nat>, t), 5n) : Nat}
+      %Equal.sym(Nat, Btc.len(g), 5n, el) : {Nat.add(_, Btc.len(conc(t))) == Nat.mul(1n+Btc.count(List<&2, Nat>, t), 5n) : Nat}
+      %Equal.sym(Nat, Btc.len(conc(t)), Nat.mul(Btc.count(List<&2, Nat>, t), 5n), len_conc(t, alt)) : {Nat.add(5n, _) == Nat.mul(1n+Btc.count(List<&2, Nat>, t), 5n) : Nat}
+      {==}
+
+def len_stream8(+xs: List<&2, Nat>) -> {Btc.len(Addr.stream(8n, xs)) == Nat.mul(Btc.len(xs), 8n) : Nat}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+x, +t}:
+      %MList.length_append_sym(&2, Nat, Addr.bits(8n, x), Addr.stream(8n, t)) : {_ == Nat.mul(1n+Btc.len(t), 8n) : Nat}
+      %Equal.sym(Nat, Btc.len(Addr.bits(8n, x)), 8n, bits_len(8n, x)) : {Nat.add(_, Btc.len(Addr.stream(8n, t))) == Nat.mul(1n+Btc.len(t), 8n) : Nat}
+      %Equal.sym(Nat, Btc.len(Addr.stream(8n, t)), Nat.mul(Btc.len(t), 8n), len_stream8(t)) : {Nat.add(8n, _) == Nat.mul(1n+Btc.len(t), 8n) : Nat}
+      {==}
+
+def le64.k(c: Bool, +g: Nat, +ec: {Nat.is_le(65n, g) == c : Bool}, +h: MNat.le(Nat.mul(g, 5n), 324n)) -> MNat.le(g, 64n):
+  match c:
+    case True{}:
+      Empty.absurd(MNat.le(g, 64n), no(MNat.le_trans(325n, Nat.mul(g, 5n), 324n, MNat.mul_le_mul_right(65n, g, 5n, ec), h)))
+    case False{}:
+      MNat.le_of_lt_succ(g, 64n, MNat.lt_of_not_le(65n, g, ec))
+
+# The groups and bounds of to5 on octets: every value is below 32, and 40 octets make at most 64 groups.
+def tb.g(+gr: Btc.Got<List<&2, List<&2, Nat>>>, +xs: List<&2, Nat>, +o: Laws.Octets(xs), +hl: MNat.le(Btc.len(xs), 40n), +sp: GSpec(5n, Btc.cat(Addr.stream(8n, xs), Addr.zeros(4n)), gr)) ->
+  Laws.Both({Addr.below(32n, Addr.values(Addr.got.val(gr))) == True{} : Bool}, MNat.le(Btc.len(Addr.values(Addr.got.val(gr))), 64n)):
+  match gr:
+    case Btc.Got{+gs, +r}:
+      (+eG, +rest) = sp
+      (+al, +lr) = rest
+      +bS = bits_cat(Addr.stream(8n, xs), Addr.zeros(4n), bits_stream(8n, xs, octets_below(xs, o)), bits_zeros(4n))
+      +bG = bits_conc(gs, bits_app_l(conc(gs), r, bits_rw(Btc.cat(conc(gs), r), Btc.cat(Addr.stream(8n, xs), Addr.zeros(4n)), eG, bS)))
+      +h1 = le_rw_r(Btc.len(conc(gs)), Btc.len(Btc.cat(conc(gs), r)), Btc.len(Btc.cat(Addr.stream(8n, xs), Addr.zeros(4n))), Equal.cong(List<&2, Nat>, Nat, z => Btc.len(z), Btc.cat(conc(gs), r), Btc.cat(Addr.stream(8n, xs), Addr.zeros(4n)), eG), len_app_l(conc(gs), r))
+      +h2 = le_rw_r(Btc.len(conc(gs)), Btc.len(Btc.cat(Addr.stream(8n, xs), Addr.zeros(4n))), Nat.add(Btc.len(Addr.stream(8n, xs)), 4n), MList.length_append(&2, Nat, Addr.stream(8n, xs), Addr.zeros(4n)), h1)
+      +h3 = le_rw_r(Btc.len(conc(gs)), Nat.add(Btc.len(Addr.stream(8n, xs)), 4n), Nat.add(Nat.mul(Btc.len(xs), 8n), 4n),
+        Equal.cong(Nat, Nat, z => Nat.add(z, 4n), Btc.len(Addr.stream(8n, xs)), Nat.mul(Btc.len(xs), 8n), len_stream8(xs)), h2)
+      +h4 = MNat.le_trans(Btc.len(conc(gs)), Nat.add(Nat.mul(Btc.len(xs), 8n), 4n), 324n, h3,
+        MNat.add_le_add(Nat.mul(Btc.len(xs), 8n), 4n, 320n, 4n, MNat.mul_le_mul_right(Btc.len(xs), 40n, 8n, hl), {==}))
+      +h5 = le_rw(Btc.len(conc(gs)), Nat.mul(Btc.count(List<&2, Nat>, gs), 5n), 324n, len_conc(gs, al), h4)
+      +h6 = le64.k(Nat.is_le(65n, Btc.count(List<&2, Nat>, gs)), Btc.count(List<&2, Nat>, gs), {==}, h5)
+      (below_vals(gs, al, bG), le_rw(Btc.count(List<&2, Nat>, gs), Btc.len(Addr.values(gs)), 64n, Equal.sym(Nat, Btc.len(Addr.values(gs)), Btc.count(List<&2, Nat>, gs), len_values(gs)), h6))
+
+def to5_bounds(+xs: List<&2, Nat>, +o: Laws.Octets(xs), +hl: MNat.le(Btc.len(xs), 40n)) ->
+  Laws.Both({Addr.below(32n, Addr.to5(xs)) == True{} : Bool}, MNat.le(Btc.len(Addr.to5(xs)), 64n)):
+  tb.g(Addr.groups(5n, Btc.len(Btc.cat(Addr.stream(8n, xs), Addr.zeros(4n))), Btc.cat(Addr.stream(8n, xs), Addr.zeros(4n))), xs, o, hl, groups_spec(4n, Btc.len(Btc.cat(Addr.stream(8n, xs), Addr.zeros(4n))), Btc.cat(Addr.stream(8n, xs), Addr.zeros(4n)), MNat.le_refl(Btc.len(Btc.cat(Addr.stream(8n, xs), Addr.zeros(4n))))))
+
+def vok.k(c: Bool, +ver: Nat, +ec: {Nat.is_eq(ver, 0n) == c : Bool}) -> {Addr.variant.ok(Bool.pick(B32.Variant, c, B32.Bech32{}, B32.Bech32m{}), ver) == True{} : Bool}:
+  match c:
+    case True{}:
+      ec
+    case False{}:
+      %Equal.sym(Bool, Nat.is_eq(ver, 0n), False{}, ec) : {Bool.not(_) == True{} : Bool}
+      {==}
+
+def hrp_len(+n: Addr.Network) -> MNat.le(B32.len(Addr.hrp(n)), 4n):
+  match n:
+    case Addr.Main{}:
+      {==}
+    case Addr.Test{}:
+      {==}
+    case Addr.Signet{}:
+      {==}
+    case Addr.Regtest{}:
+      {==}
+
+def hrp_valid(+n: Addr.Network) -> {B32.valid_hrp(Addr.hrp(n)) == True{} : Bool}:
+  match n:
+    case Addr.Main{}:
+      {==}
+    case Addr.Test{}:
+      {==}
+    case Addr.Signet{}:
+      {==}
+    case Addr.Regtest{}:
+      {==}
+
+def hrp_lower(+n: Addr.Network) -> {B32.any.upper(Addr.hrp(n)) == False{} : Bool}:
+  match n:
+    case Addr.Main{}:
+      {==}
+    case Addr.Test{}:
+      {==}
+    case Addr.Signet{}:
+      {==}
+    case Addr.Regtest{}:
+      {==}
+
+def sw.top(+n: Addr.Network, +n2: Addr.Network, +ver: Nat, +prog: List<&2, Nat>, +oct: Laws.Octets(prog), +ok: {Addr.witness.ok(ver, prog) == True{} : Bool}) ->
+  {Addr.segwit.decode(n2, Addr.segwit.encode(n, ver, prog)) == Bool.pick(Maybe<&2, Addr.Witness>, String.eq(Addr.hrp(n), Addr.hrp(n2)), Some{Addr.Witness{ver, prog}}, None{}) : Maybe<&2, Addr.Witness>}:
+  +a1 = and_true(Nat.is_le(ver, 16n), Bool.and(Bool.and(Nat.is_le(2n, Btc.len(prog)), Nat.is_le(Btc.len(prog), 40n)), Bool.or(Bool.not(Nat.is_eq(ver, 0n)), Bool.or(Nat.is_eq(Btc.len(prog), 20n), Nat.is_eq(Btc.len(prog), 32n)))), ok)
+  +hv = both_l({Nat.is_le(ver, 16n) == True{} : Bool}, {Bool.and(Bool.and(Nat.is_le(2n, Btc.len(prog)), Nat.is_le(Btc.len(prog), 40n)), Bool.or(Bool.not(Nat.is_eq(ver, 0n)), Bool.or(Nat.is_eq(Btc.len(prog), 20n), Nat.is_eq(Btc.len(prog), 32n)))) == True{} : Bool}, a1)
+  +a2 = and_true(Bool.and(Nat.is_le(2n, Btc.len(prog)), Nat.is_le(Btc.len(prog), 40n)), Bool.or(Bool.not(Nat.is_eq(ver, 0n)), Bool.or(Nat.is_eq(Btc.len(prog), 20n), Nat.is_eq(Btc.len(prog), 32n))), both_r({Nat.is_le(ver, 16n) == True{} : Bool}, {Bool.and(Bool.and(Nat.is_le(2n, Btc.len(prog)), Nat.is_le(Btc.len(prog), 40n)), Bool.or(Bool.not(Nat.is_eq(ver, 0n)), Bool.or(Nat.is_eq(Btc.len(prog), 20n), Nat.is_eq(Btc.len(prog), 32n)))) == True{} : Bool}, a1))
+  +a3 = and_true(Nat.is_le(2n, Btc.len(prog)), Nat.is_le(Btc.len(prog), 40n), both_l({Bool.and(Nat.is_le(2n, Btc.len(prog)), Nat.is_le(Btc.len(prog), 40n)) == True{} : Bool}, {Bool.or(Bool.not(Nat.is_eq(ver, 0n)), Bool.or(Nat.is_eq(Btc.len(prog), 20n), Nat.is_eq(Btc.len(prog), 32n))) == True{} : Bool}, a2))
+  +hl = both_r({Nat.is_le(2n, Btc.len(prog)) == True{} : Bool}, {Nat.is_le(Btc.len(prog), 40n) == True{} : Bool}, a3)
+  +tb = to5_bounds(prog, oct, hl)
+  +bl = both_l({Addr.below(32n, Addr.to5(prog)) == True{} : Bool}, MNat.le(Btc.len(Addr.to5(prog)), 64n), tb)
+  +b64 = both_r({Addr.below(32n, Addr.to5(prog)) == True{} : Bool}, MNat.le(Btc.len(Addr.to5(prog)), 64n), tb)
+  fives : B32L.Fives(Con{ver, Addr.to5(prog)}) = (MNat.lt_of_le_of_lt(ver, 16n, 32n, hv, {==}), fives_of(Addr.to5(prog), below_true(32n, Addr.to5(prog), bl)))
+  +f1 = MNat.add_le_add(B32.len(Addr.hrp(n)), 1n+Btc.len(Addr.to5(prog)), 4n, 65n, hrp_len(n), MNat.succ_le_succ(Btc.len(Addr.to5(prog)), 64n, b64))
+  +fit = MNat.le_trans(Nat.add(Nat.add(B32.len(Addr.hrp(n)), 1n+Btc.len(Addr.to5(prog))), 7n), 76n, 90n, MNat.add_le_add(Nat.add(B32.len(Addr.hrp(n)), 1n+Btc.len(Addr.to5(prog))), 7n, 69n, 7n, f1, {==}), {==})
+  %Equal.sym(Maybe<&2, B32.Parsed>, B32.decode(B32.encode(Addr.variant(ver), Addr.hrp(n), Con{ver, Addr.to5(prog)})), Some{B32.Parsed{Addr.variant(ver), Addr.hrp(n), Con{ver, Addr.to5(prog)}}}, B32L.roundtrip(Addr.variant(ver), Addr.hrp(n), Con{ver, Addr.to5(prog)}, hrp_valid(n), hrp_lower(n), fives, fit)) :
+    {Addr.segwit.of(Addr.hrp(n2), _) == Bool.pick(Maybe<&2, Addr.Witness>, String.eq(Addr.hrp(n), Addr.hrp(n2)), Some{Addr.Witness{ver, prog}}, None{}) : Maybe<&2, Addr.Witness>}
+  %Equal.sym(Maybe<&2, List<&2, Nat>>, Addr.from5(Addr.to5(prog)), Some{prog}, Laws.convert_roundtrip(prog, oct)) :
+    {Bool.pick(Maybe<&2, Addr.Witness>, String.eq(Addr.hrp(n), Addr.hrp(n2)), Addr.segwit.prog(Addr.variant(ver), ver, _), None{}) == Bool.pick(Maybe<&2, Addr.Witness>, String.eq(Addr.hrp(n), Addr.hrp(n2)), Some{Addr.Witness{ver, prog}}, None{}) : Maybe<&2, Addr.Witness>}
+  %Equal.sym(Bool, Addr.variant.ok(Addr.variant(ver), ver), True{}, vok.k(Nat.is_eq(ver, 0n), ver, {==})) :
+    {Bool.pick(Maybe<&2, Addr.Witness>, String.eq(Addr.hrp(n), Addr.hrp(n2)), Bool.pick(Maybe<&2, Addr.Witness>, Bool.and(_, Addr.witness.ok(ver, prog)), Some{Addr.Witness{ver, prog}}, None{}), None{}) == Bool.pick(Maybe<&2, Addr.Witness>, String.eq(Addr.hrp(n), Addr.hrp(n2)), Some{Addr.Witness{ver, prog}}, None{}) : Maybe<&2, Addr.Witness>}
+  %Equal.sym(Bool, Addr.witness.ok(ver, prog), True{}, ok) :
+    {Bool.pick(Maybe<&2, Addr.Witness>, String.eq(Addr.hrp(n), Addr.hrp(n2)), Bool.pick(Maybe<&2, Addr.Witness>, Bool.and(True{}, _), Some{Addr.Witness{ver, prog}}, None{}), None{}) == Bool.pick(Maybe<&2, Addr.Witness>, String.eq(Addr.hrp(n), Addr.hrp(n2)), Some{Addr.Witness{ver, prog}}, None{}) : Maybe<&2, Addr.Witness>}
+  {==}
+
+def Laws.segwit_roundtrip(n, n2, ver, prog, oct, ok):
+  sw.top(n, n2, ver, prog, oct, ok)
+
+def u32_byte(+x: Nat, +hx: MNat.lt(x, 256n)) -> {U32.is_lt(U32.from_nat(x), 256) == True{} : Bool}:
+  +hb = MNat.lt_trans(x, U32.to_nat(256), Lemmas.pow2(32n), hx, Lemmas.u32_to_nat_lt(256))
+  %Equal.sym(Bool, U32.is_lt(U32.from_nat(x), 256), Nat.is_lt(U32.to_nat(U32.from_nat(x)), U32.to_nat(256)), Lemmas.u32_is_lt_nat(U32.from_nat(x), 256)) : {_ == True{} : Bool}
+  %Equal.sym(Nat, U32.to_nat(U32.from_nat(x)), x, Lemmas.u32_to_from_nat(x, hb)) : {Nat.is_lt(_, U32.to_nat(256)) == True{} : Bool}
+  hx
+
+def chars_octs(+xs: List<&2, Nat>, +h: Below(256n, xs)) -> B58L.Octets(B58.chars(xs)):
+  match xs:
+    case Nil{}:
+      Unit{}
+    case Con{+x, +t}:
+      (+hx, +ht) = h
+      (u32_byte(x, hx), chars_octs(t, ht))
+
+def all_of(+xs: List<&2, Nat>, +h: Below(256n, xs)) -> B58P.All(256n, xs):
+  match xs:
+    case Nil{}:
+      Unit{}
+    case Con{+x, +t}:
+      (+hx, +ht) = h
+      (hx, all_of(t, ht))
+
+def below_cat(+a: List<&2, Nat>, +b: List<&2, Nat>, +ha: Below(256n, a), +hb: Below(256n, b)) -> Below(256n, Btc.cat(a, b)):
+  match a:
+    case Nil{}:
+      hb
+    case Con{+x, +t}:
+      (+hx, +ht) = ha
+      (hx, below_cat(t, b, ht, hb))
+
+def prefix_byte(+n: Addr.Network) -> MNat.lt(Addr.p2pkh.prefix(n), 256n):
+  match n:
+    case Addr.Main{}:
+      {==}
+    case Addr.Test{}:
+      {==}
+    case Addr.Signet{}:
+      {==}
+    case Addr.Regtest{}:
+      {==}
+
+def and_true_r(c: Bool) -> {Bool.and(c, True{}) == c : Bool}:
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def drop_nil(+c: List<&2, Nat>) -> {List.drop(&2, Nat, c, 0n) == c : List<&2, Nat>}:
+  match c:
+    case Nil{}:
+      {==}
+    case Con{+x, +t}:
+      {==}
+
+def p2pkh.top(+n: Addr.Network, +n2: Addr.Network, +h: List<&2, Nat>, +c: List<&2, Nat>, +oh: Laws.Octets(h), +oc: Laws.Octets(c),
+  +lh: {Btc.len(h) == 20n : Nat}, +lc: {Btc.len(c) == 4n : Nat}) -> {Addr.p2pkh.decode(n2, Addr.p2pkh.encode(n, h, c)) == Bool.pick(Maybe<&2, Addr.Check>, Nat.is_eq(Addr.p2pkh.prefix(n), Addr.p2pkh.prefix(n2)), Some{Addr.Check{h, c}}, None{}) : Maybe<&2, Addr.Check>}:
+  +p = Addr.p2pkh.prefix(n)
+  +bx : Below(256n, Con{Addr.p2pkh.prefix(n), Btc.cat(h, c)}) = (prefix_byte(n), below_cat(h, c, octets_below(h, oh), octets_below(c, oc)))
+  +eL = Equal.trans(Nat, Btc.len(Btc.cat(h, c)), Nat.add(Btc.len(h), Btc.len(c)), 24n, MList.length_append(&2, Nat, h, c),
+    Equal.trans(Nat, Nat.add(Btc.len(h), Btc.len(c)), Nat.add(20n, Btc.len(c)), 24n, Equal.cong(Nat, Nat, z => Nat.add(z, Btc.len(c)), Btc.len(h), 20n, lh),
+      Equal.cong(Nat, Nat, z => Nat.add(20n, z), Btc.len(c), 4n, lc)))
+  +le20 = le_rw_r(20n, 20n, Btc.len(h), Equal.sym(Nat, Btc.len(h), 20n, lh), MNat.le_refl(20n))
+  +eT = Equal.trans(List<&2, Nat>, List.take(&2, Nat, Btc.cat(h, c), 20n), List.take(&2, Nat, h, 20n), h, MList.take_append_of_le_length(&2, Nat, h, c, 20n, le20),
+    Equal.trans(List<&2, Nat>, List.take(&2, Nat, h, 20n), List.take(&2, Nat, h, Btc.len(h)), h, Equal.cong(Nat, List<&2, Nat>, z => List.take(&2, Nat, h, z), 20n, Btc.len(h), Equal.sym(Nat, Btc.len(h), 20n, lh)),
+      MList.take_length(Nat, h)))
+  +eD = Equal.trans(List<&2, Nat>, List.drop(&2, Nat, Btc.cat(h, c), 20n), Btc.cat(List.drop(&2, Nat, h, 20n), c), c, MList.drop_append_of_le_length(&2, Nat, h, c, 20n, le20),
+    Equal.cong(List<&2, Nat>, List<&2, Nat>, z => Btc.cat(z, c), List.drop(&2, Nat, h, 20n), Nil{},
+      Equal.trans(List<&2, Nat>, List.drop(&2, Nat, h, 20n), List.drop(&2, Nat, h, Btc.len(h)), Nil{}, Equal.cong(Nat, List<&2, Nat>, z => List.drop(&2, Nat, h, z), 20n, Btc.len(h), Equal.sym(Nat, Btc.len(h), 20n, lh)),
+        MList.drop_length(Nat, h))))
+  %Equal.sym(Maybe<&2, String>, B58.decode(B58.encode(B58.chars(Con{Addr.p2pkh.prefix(n), Btc.cat(h, c)}))), Some{B58.chars(Con{Addr.p2pkh.prefix(n), Btc.cat(h, c)})}, B58L.roundtrip(B58.chars(Con{Addr.p2pkh.prefix(n), Btc.cat(h, c)}), chars_octs(Con{Addr.p2pkh.prefix(n), Btc.cat(h, c)}, bx))) :
+    {Addr.p2pkh.check(n2, Addr.check.of(_)) == Bool.pick(Maybe<&2, Addr.Check>, Nat.is_eq(Addr.p2pkh.prefix(n), Addr.p2pkh.prefix(n2)), Some{Addr.Check{h, c}}, None{}) : Maybe<&2, Addr.Check>}
+  %Equal.sym(List<&2, Nat>, B58.octets(B58.chars(Con{Addr.p2pkh.prefix(n), Btc.cat(h, c)})), Con{Addr.p2pkh.prefix(n), Btc.cat(h, c)}, B58P.octets_chars(Con{Addr.p2pkh.prefix(n), Btc.cat(h, c)}, all_of(Con{Addr.p2pkh.prefix(n), Btc.cat(h, c)}, bx))) :
+    {Addr.p2pkh.check(n2, Addr.check.cut(_, Nat.is_le(4n, Btc.len(_)))) == Bool.pick(Maybe<&2, Addr.Check>, Nat.is_eq(Addr.p2pkh.prefix(n), Addr.p2pkh.prefix(n2)), Some{Addr.Check{h, c}}, None{}) : Maybe<&2, Addr.Check>}
+  %Equal.sym(Nat, Btc.len(Btc.cat(h, c)), 24n, eL) :
+    {Addr.p2pkh.check(n2, Addr.check.cut(Con{Addr.p2pkh.prefix(n), Btc.cat(h, c)}, Nat.is_le(4n, 1n+_))) == Bool.pick(Maybe<&2, Addr.Check>, Nat.is_eq(Addr.p2pkh.prefix(n), Addr.p2pkh.prefix(n2)), Some{Addr.Check{h, c}}, None{}) : Maybe<&2, Addr.Check>}
+  %Equal.sym(Nat, Btc.len(Btc.cat(h, c)), 24n, eL) :
+    {Addr.p2pkh.check(n2, Some{Addr.Check{List.take(&2, Nat, Con{Addr.p2pkh.prefix(n), Btc.cat(h, c)}, Nat.sub(1n+_, 4n)), List.drop(&2, Nat, Con{Addr.p2pkh.prefix(n), Btc.cat(h, c)}, Nat.sub(1n+_, 4n))}}) == Bool.pick(Maybe<&2, Addr.Check>, Nat.is_eq(Addr.p2pkh.prefix(n), Addr.p2pkh.prefix(n2)), Some{Addr.Check{h, c}}, None{}) : Maybe<&2, Addr.Check>}
+  %Equal.sym(List<&2, Nat>, List.take(&2, Nat, Btc.cat(h, c), 20n), h, eT) :
+    {Addr.p2pkh.check(n2, Some{Addr.Check{Con{p, _}, List.drop(&2, Nat, Btc.cat(h, c), 20n)}}) == Bool.pick(Maybe<&2, Addr.Check>, Nat.is_eq(Addr.p2pkh.prefix(n), Addr.p2pkh.prefix(n2)), Some{Addr.Check{h, c}}, None{}) : Maybe<&2, Addr.Check>}
+  %Equal.sym(List<&2, Nat>, List.drop(&2, Nat, Btc.cat(h, c), 20n), c, eD) :
+    {Addr.p2pkh.check(n2, Some{Addr.Check{Con{p, h}, _}}) == Bool.pick(Maybe<&2, Addr.Check>, Nat.is_eq(Addr.p2pkh.prefix(n), Addr.p2pkh.prefix(n2)), Some{Addr.Check{h, c}}, None{}) : Maybe<&2, Addr.Check>}
+  %Equal.sym(Nat, Btc.len(h), 20n, lh) :
+    {Bool.pick(Maybe<&2, Addr.Check>, Bool.and(Nat.is_eq(p, Addr.p2pkh.prefix(n2)), Nat.is_eq(_, 20n)), Some{Addr.Check{h, c}}, None{}) == Bool.pick(Maybe<&2, Addr.Check>, Nat.is_eq(Addr.p2pkh.prefix(n), Addr.p2pkh.prefix(n2)), Some{Addr.Check{h, c}}, None{}) : Maybe<&2, Addr.Check>}
+  %Equal.sym(Bool, Bool.and(Nat.is_eq(p, Addr.p2pkh.prefix(n2)), True{}), Nat.is_eq(p, Addr.p2pkh.prefix(n2)), and_true_r(Nat.is_eq(p, Addr.p2pkh.prefix(n2)))) :
+    {Bool.pick(Maybe<&2, Addr.Check>, _, Some{Addr.Check{h, c}}, None{}) == Bool.pick(Maybe<&2, Addr.Check>, Nat.is_eq(Addr.p2pkh.prefix(n), Addr.p2pkh.prefix(n2)), Some{Addr.Check{h, c}}, None{}) : Maybe<&2, Addr.Check>}
+  {==}
+
+def Laws.p2pkh_roundtrip(n, n2, h, c, oh, oc, lh, lc):
+  p2pkh.top(n, n2, h, c, oh, oc, lh, lc)
