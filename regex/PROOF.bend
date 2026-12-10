@@ -159,6 +159,7 @@ import ./byte-reverse-witness-proof.bend as ByteReverseWitness
 import ./byte-reverse-packed-path-proof.bend as ByteReversePackedPath
 import ./ast-required-proof.bend as AstRequired
 import ./ast-required-end-proof.bend as AstRequiredEnd
+import ./ast-reverse-proof.bend as AstReverse
 import ./pike-path-text-proof.bend as PikePathText
 import ./pike-path-decode-proof.bend as PikePathDecode
 import ./pike-ast-fragment-proof.bend as PikeAstFragment
