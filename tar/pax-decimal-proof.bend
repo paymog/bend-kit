@@ -403,3 +403,133 @@ def scan.written(+g: Nat, +len: U32, +t: Tree.Tree<U32>, +p: U32, +lo: U32, +hi:
   +f = U32.to_nat(count)
   scan.delimited(f, g, len, t, p, lo, hi, v, count, scan.prefix(f, 1n+g, len, t, p, lo, hi, v, 0, 32 <> Nil{}, ready),
     digits.valid(v), Packed.advance_value(count, Lemmas.pow2(32n), Lemmas.u32_to_nat_lt(count), MNat.le_refl(Lemmas.pow2(32n))))
+
+def le.word(+a: U32, +b: U32, h: MNat.le(U32.to_nat(a), U32.to_nat(b))) -> {U32.is_le(a, b) == True{} : Bool}:
+  Equal.trans(Bool, U32.is_le(a, b), Nat.is_le(U32.to_nat(a), U32.to_nat(b)), True{}, Lemmas.u32_is_le_nat(a, b), h)
+
+def one.remaining(+p: U32, +hi: U32, +h: MNat.le(1n+U32.to_nat(p), U32.to_nat(hi))) ->
+  {Bytes.fits(hi, p, 1) == True{} : Bool}:
+  +pn = U32.to_nat(p)
+  +hn = U32.to_nat(hi)
+  +one = MNat.le_trans(1n, 1n+pn, hn, MNat.le_add_right(1n, pn), h)
+  +z = Nat.sub(hn, 1n)
+  +e = Lemmas.u32_sub_nat(hi, 1, one)
+  +le : MNat.le(pn, U32.to_nat(U32.sub(hi, 1))) =
+    (%Equal.sym(Nat, U32.to_nat(U32.sub(hi, 1)), z, e) : MNat.le(pn, _);
+     %MNat.add_sub_cancel_left(1n, pn) : MNat.le(_, z);
+     MNat.sub_le_sub_right(1n+pn, hn, h, 1n))
+  %Equal.sym(Bool, U32.is_le(1, hi), True{}, le.word(1, hi, one)) :
+    {Bool.and(_, U32.is_le(p, U32.sub(hi, 1))) == True{} : Bool}
+  le.word(p, U32.sub(hi, 1), le)
+
+def cursor.one(+len: U32, +p: U32, +lo: U32, +hi: U32,
+  start: MNat.le(U32.to_nat(lo), U32.to_nat(p)), end: {U32.is_le(hi, len) == True{} : Bool},
+  at: MNat.le(1n+U32.to_nat(p), U32.to_nat(hi))) -> {Bytes.Cursor.fits(len, p, lo, hi, 1) == True{} : Bool}:
+  %Equal.sym(Bool, U32.is_le(lo, p), True{}, le.word(lo, p, start)) :
+    {Bool.and(Bool.and(_, U32.is_le(hi, len)), Bytes.fits(hi, p, 1)) == True{} : Bool}
+  %Equal.sym(Bool, U32.is_le(hi, len), True{}, end) : {Bool.and(_, Bytes.fits(hi, p, 1)) == True{} : Bool}
+  one.remaining(p, hi, at)
+
+def readable.next(+p: U32, +lo: U32, +hi: U32, +tail: List<&2, U32>,
+  e: {U32.to_nat(U32.add(p, 1)) == 1n+U32.to_nat(p) : Nat},
+  start: MNat.le(U32.to_nat(lo), U32.to_nat(p)),
+  end: MNat.le(1n+Nat.add(H.span.len(tail), U32.to_nat(p)), U32.to_nat(hi))) ->
+  MNat.le(U32.to_nat(lo), U32.to_nat(U32.add(p, 1))) &
+  MNat.le(Nat.add(H.span.len(tail), U32.to_nat(U32.add(p, 1))), U32.to_nat(hi)):
+  +a = U32.to_nat(p)
+  +n = H.span.len(tail)
+  %Equal.sym(Nat, U32.to_nat(U32.add(p, 1)), 1n+a, e) :
+    (MNat.le(U32.to_nat(lo), _) & MNat.le(Nat.add(n, _), U32.to_nat(hi)))
+  (MNat.le_trans(U32.to_nat(lo), a, 1n+a, start, MNat.le_of_lt(a, 1n+a, MNat.lt_succ_self(a))),
+   (%Equal.sym(Nat, Nat.add(n, 1n+a), 1n+Nat.add(n, a), MNat.add_succ(n, a)) : MNat.le(_, U32.to_nat(hi)); end))
+
+def readable.more(+len: U32, +t: Tree.Tree<U32>, +p: U32, +lo: U32, +hi: U32, +tail: List<&2, U32>,
+  facts: MNat.le(U32.to_nat(lo), U32.to_nat(p)) & MNat.le(Nat.add(H.span.len(tail), U32.to_nat(p)), U32.to_nat(hi)),
+  go: MNat.le(U32.to_nat(lo), U32.to_nat(p)) -> MNat.le(Nat.add(H.span.len(tail), U32.to_nat(p)), U32.to_nat(hi)) ->
+    Readable(tail, len, t, p, lo, hi)) -> Readable(tail, len, t, p, lo, hi):
+  (start, room) = facts
+  go(start, room)
+
+def readable.span(+xs: List<&2, U32>, +len: U32, +t: Tree.Tree<U32>, +p: U32, +lo: U32, +hi: U32,
+  +start: MNat.le(U32.to_nat(lo), U32.to_nat(p)), +end: {U32.is_le(hi, len) == True{} : Bool},
+  +room: MNat.le(Nat.add(H.span.len(xs), U32.to_nat(p)), U32.to_nat(hi)), span: H.ReadSpan(xs, t, p)) ->
+  Readable(xs, len, t, p, lo, hi):
+  match xs span:
+    case Nil{} _:
+      Unit{}
+    case x <> +tail Tuple{head, rest}:
+      +a = U32.to_nat(p)
+      +b = U32.to_nat(hi)
+      +n = H.span.len(tail)
+      +at = MNat.le_trans(1n+a, 1n+Nat.add(n, a), b, MNat.succ_le_succ(a, Nat.add(n, a), MNat.le_add_left(a, n)), room)
+      +e = Packed.add_one_nat(p, MNat.lt_of_le_of_lt(1n+a, b, Lemmas.pow2(32n), at, Lemmas.u32_to_nat_lt(hi)))
+      (head, cursor.one(len, p, lo, hi, start, end, at),
+        readable.more(len, t, U32.add(p, 1), lo, hi, tail, readable.next(p, lo, hi, tail, e, start, room),
+          low => bound => readable.span(tail, len, t, U32.add(p, 1), lo, hi, low, end, bound, rest)))
+
+def digits.length(+f: Nat, +v: U32, +tail: List<&2, U32>) ->
+  {H.span.len(digits(f, v, tail)) == Nat.add(f, H.span.len(tail)) : Nat}:
+  match f:
+    case 0n:
+      {==}
+    case 1n+p:
+      +n = H.span.len(tail)
+      Equal.trans(Nat, H.span.len(digits(p, D.quotient(v), digit(v) <> tail)), Nat.add(p, 1n+n), 1n+Nat.add(p, n),
+        digits.length(p, D.quotient(v), digit(v) <> tail), MNat.add_succ(p, n))
+
+def scan.after.put(+g: Nat, +d: Nat, +limit: Nat, +len: U32, +t: Tree.Tree<U32>, +p: U32, +lo: U32, +hi: U32, +v: U32,
+  sh: Bound.shape(d, Packed.as_bits(t)), hd: MNat.lt(d, 32n),
+  hl: MNat.le(limit, Nat.mul(Lemmas.pow2(d), 4n)), hu: MNat.le(limit, Lemmas.pow2(32n)),
+  end: MNat.lt(1n+Nat.add(U32.to_nat(Tar.digits(v)), U32.to_nat(p)), limit),
+  room: MNat.le(Nat.add(Nat.add(U32.to_nat(Tar.digits(v)), 1n), U32.to_nat(p)), U32.to_nat(hi)),
+  low: MNat.le(U32.to_nat(lo), U32.to_nat(p)), high: {U32.is_le(hi, len) == True{} : Bool},
+  space: H.ReadSpan(32 <> Nil{}, t, Packed.advance(U32.to_nat(Tar.digits(v)), p))) ->
+  {scan(Nat.add(U32.to_nat(Tar.digits(v)), 1n+g), len, put(U32.to_nat(Tar.digits(v)), t, U32.sub(Packed.advance(U32.to_nat(Tar.digits(v)), p), 1), v), p, lo, hi, 0, 0) ==
+    (cursor(len, put(U32.to_nat(Tar.digits(v)), t, U32.sub(Packed.advance(U32.to_nat(Tar.digits(v)), p), 1), v),
+      U32.add(Packed.advance(U32.to_nat(Tar.digits(v)), p), 1), lo, hi), Tar.Dec{v, Tar.digits(v), 32, False{}, True{}}) : Bytes.Cursor & Tar.Dec}:
+  +f = U32.to_nat(Tar.digits(v))
+  +tree = put(f, t, U32.sub(Packed.advance(f, p), 1), v)
+  +tail : List<&2, U32> = 32 <> Nil{}
+  +ds = digits(f, v, tail)
+  +fits : MNat.le(Nat.add(H.span.len(ds), U32.to_nat(p)), U32.to_nat(hi)) =
+    (%Equal.sym(Nat, H.span.len(ds), Nat.add(f, 1n), digits.length(f, v, tail)) : MNat.le(Nat.add(_, U32.to_nat(p)), U32.to_nat(hi)); room)
+  scan.written(g, len, tree, p, lo, hi, v, readable.span(ds, len, tree, p, lo, hi, low, high, fits,
+    put.span(f, tail, t, p, v, d, limit, Bound.shape_copy(d, Packed.as_bits(t), sh), hd, hl, hu, end, space)))
+
+def scan.actual(+f: Nat, +len: U32, +t: Tree.Tree<U32>, +p: U32, +lo: U32, +hi: U32,
+  fuel: {U32.to_nat(U32.sub(hi, U32.min(p, hi))) == f : Nat}) ->
+  {Tar.dec(cursor(len, t, p, lo, hi)) == scan(f, len, t, p, lo, hi, 0, 0) : Bytes.Cursor & Tar.Dec}:
+  %Equal.sym(Nat, U32.to_nat(U32.sub(hi, U32.min(p, hi))), f, fuel) :
+    {scan(_, len, t, p, lo, hi, 0, 0) == scan(f, len, t, p, lo, hi, 0, 0) : Bytes.Cursor & Tar.Dec}
+  {==}
+
+def dec.output(+f: Nat, +len: U32, +t: Tree.Tree<U32>, +p: U32, +lo: U32, +hi: U32, +next: U32, +v: U32, +count: U32,
+  -a: Array<U32>, built: {a == Tree.reify(U32, t) : Array<U32>},
+  fuel: {U32.to_nat(U32.sub(hi, U32.min(p, hi))) == f : Nat},
+  scanned: {scan(f, len, t, p, lo, hi, 0, 0) ==
+    (cursor(len, t, next, lo, hi), Tar.Dec{v, count, 32, False{}, True{}}) : Bytes.Cursor & Tar.Dec}) ->
+  {Tar.dec(Bytes.Cursor{Bytes.Bytes{len, a}, p, lo, hi}) ==
+    (Bytes.Cursor{Bytes.Bytes{len, a}, next, lo, hi}, Tar.Dec{v, count, 32, False{}, True{}}) : Bytes.Cursor & Tar.Dec}:
+  %Equal.sym(Array<U32>, a, Tree.reify(U32, t), built) :
+    {Tar.dec(Bytes.Cursor{Bytes.Bytes{len, _}, p, lo, hi}) ==
+      (Bytes.Cursor{Bytes.Bytes{len, _}, next, lo, hi}, Tar.Dec{v, count, 32, False{}, True{}}) : Bytes.Cursor & Tar.Dec}
+  Equal.trans(Bytes.Cursor & Tar.Dec, Tar.dec(cursor(len, t, p, lo, hi)), scan(f, len, t, p, lo, hi, 0, 0),
+    (cursor(len, t, next, lo, hi), Tar.Dec{v, count, 32, False{}, True{}}), scan.actual(f, len, t, p, lo, hi, fuel), scanned)
+
+def dec.put.read(+g: Nat, +d: Nat, +limit: Nat, +len: U32, +t: Tree.Tree<U32>, +p: U32, +lo: U32, +hi: U32, +v: U32,
+  sh: Bound.shape(d, Packed.as_bits(t)), hd: MNat.lt(d, 32n),
+  hl: MNat.le(limit, Nat.mul(Lemmas.pow2(d), 4n)), hu: MNat.le(limit, Lemmas.pow2(32n)),
+  end: MNat.lt(1n+Nat.add(U32.to_nat(Tar.digits(v)), U32.to_nat(p)), limit),
+  room: MNat.le(Nat.add(Nat.add(U32.to_nat(Tar.digits(v)), 1n), U32.to_nat(p)), U32.to_nat(hi)),
+  low: MNat.le(U32.to_nat(lo), U32.to_nat(p)), high: {U32.is_le(hi, len) == True{} : Bool},
+  space: H.ReadSpan(32 <> Nil{}, t, Packed.advance(U32.to_nat(Tar.digits(v)), p)),
+  fuel: {U32.to_nat(U32.sub(hi, U32.min(p, hi))) == Nat.add(U32.to_nat(Tar.digits(v)), 1n+g) : Nat}) ->
+  {Tar.dec(Bytes.Cursor{Bytes.Bytes{len, Tar.dec.put(U32.to_nat(Tar.digits(v)), Tree.reify(U32, t), U32.sub(Packed.advance(U32.to_nat(Tar.digits(v)), p), 1), v)}, p, lo, hi}) ==
+    (Bytes.Cursor{Bytes.Bytes{len, Tar.dec.put(U32.to_nat(Tar.digits(v)), Tree.reify(U32, t), U32.sub(Packed.advance(U32.to_nat(Tar.digits(v)), p), 1), v)},
+      U32.add(Packed.advance(U32.to_nat(Tar.digits(v)), p), 1), lo, hi}, Tar.Dec{v, Tar.digits(v), 32, False{}, True{}}) : Bytes.Cursor & Tar.Dec}:
+  +w = U32.to_nat(Tar.digits(v))
+  +k = Packed.advance(w, p)
+  +end_digit = U32.sub(k, 1)
+  dec.output(Nat.add(w, 1n+g), len, put(w, t, end_digit, v), p, lo, hi, U32.add(k, 1), v, Tar.digits(v),
+    Tar.dec.put(w, Tree.reify(U32, t), end_digit, v), put.actual(w, t, end_digit, v), fuel,
+    scan.after.put(g, d, limit, len, t, p, lo, hi, v, sh, hd, hl, hu, end, room, low, high, space))
