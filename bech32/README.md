@@ -1,7 +1,7 @@
 # bech32
 
 ```bend
-import bend-kit-bech32@0.1.0.0/bech32.bend as B32
+import bend-kit-bech32@0.1.0.1/bech32.bend as B32
 ```
 
 Bech32 (BIP173) and Bech32m (BIP350), the checksummed formats of SegWit and Taproot addresses. The code is pure Bend and has no imports beyond Base.
@@ -22,5 +22,7 @@ Decode follows BIP173: at most 90 characters, not mixed case, the last `1` split
 - `canonical`: whenever `decode(s) == Some{Parsed{v, hrp, data}}`, `encode(v, hrp, data) == lower(s)`. Decode accepts only the strings encode makes, in lowercase or uppercase.
 
 Decode checks a checksum by computing the checksum of the data and comparing it with the six characters it reads. That is equivalent to the BIP173 check that the polymod of the whole string equals the constant, because the checksum is the polymod residue. `check.bend` runs every valid and invalid string from the BIP173 and BIP350 reference tests, which confirms the checksum matches the specification. The proof covers the shipped validation steps, the charset lookup, and the XOR algebra of the checksum.
+
+`publish.bend` puts `LAWS.bend` and `PROOF.bend` on the hub next to the code, so another package can import `bend-kit-bech32@0.1.0.1/LAWS.bend` and use these laws in its own proofs.
 
 `bench/` compares Bend with Rust, Bun, and Python.
