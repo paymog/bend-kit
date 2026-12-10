@@ -87,3 +87,46 @@ def idle.width(start: Maybe<&2, List<&2, R.Inst>>, asc: Maybe<&2, R.Asc>, a: Arr
       Unit{}
     case Some{sets}:
       First.idle(asc, a, len, j, c, prog, fuel, init, sets, any, first)
+
+def first.self(got: Maybe<&2, List<&2, R.Inst>>, +prog: R.Trie<R.Inst>, +fuel: Nat,
+    exact: {R.first(fuel, False{}, prog, R.Fs{[0], Nil{}, Nil{}}) == got : Maybe<&2, List<&2, R.Inst>>}) ->
+    FirstSet(got, prog, fuel):
+  match got:
+    case None{}:
+      Unit{}
+    case Some{_}:
+      exact
+
+def CompiledFirst(re: Maybe<&2, R.Regex>) -> Data:
+  match re:
+    case None{}:
+      Unit
+    case Some{R.Regex{prog, fuel, _, start, _, _, _, _, _, _, _, _, _}}:
+      FirstSet(start, prog, fuel)
+
+def build.first(+node: R.Node, +n: U32) -> CompiledFirst(Some{R.build(node, n)}):
+  +insts = {R.ISave{0} <> R.emit(node, 1, [R.ISave{1}, R.IMatch{}]) : List<&2, R.Inst>}
+  +fuel = Nat.add(Nat.mul(3n, List.length(&2, R.Inst, insts)), 2n)
+  +prog = R.trie.from(R.Inst, insts, 0, R.TTip{})
+  first.self(R.first(fuel, False{}, prog, R.Fs{[0], Nil{}, Nil{}}), prog, fuel, {==})
+
+def finish.first(st: R.Ps) -> CompiledFirst(R.compile.fin(st)):
+  match st:
+    case R.PsFail{}:
+      Unit{}
+    case R.Ps{n, _, stack, alts, cur}:
+      match stack:
+        case Nil{}:
+          build.first(R.alt.go(alts, R.seq(cur)), n)
+        case Con{_, _}:
+          Unit{}
+
+def parse.first(ts: Maybe<&2, List<&2, R.Tok>>) -> CompiledFirst(R.compile.parse(ts)):
+  match ts:
+    case None{}:
+      Unit{}
+    case Some{t}:
+      finish.first(R.parse(t, R.Ps{1, False{}, Nil{}, Nil{}, Nil{}}))
+
+def compile.first(pat: String) -> CompiledFirst(R.compile(pat)):
+  parse.first(R.lex.tokens(pat))
