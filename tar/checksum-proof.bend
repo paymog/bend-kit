@@ -399,3 +399,54 @@ def header.small(+f: Nat, +cap: Nat, +t: Tree.Tree<U32>, +ef: {f == Lemmas.pow2(
   +total = sum.bound(f, t, 0, 0, 0n, cap, {==}, end, cap.width(cap, ec),
     cap.bound(510n, cap, ec, {==}), cap.bound(765n, cap, ec, {==}), cap.bound(1020n, cap, ec, {==}))
   small.cut(cap, a, ec, MNat.lt_of_le_of_lt(U32.to_nat(a), u, cap, total, end))
+
+def add.right.bound(+a: U32, +b: U32, e: {U32.to_nat(U32.add(a, b)) == Nat.add(U32.to_nat(a), U32.to_nat(b)) : Nat}) ->
+  MNat.le(U32.to_nat(b), U32.to_nat(U32.add(a, b))):
+  %Equal.sym(Nat, U32.to_nat(U32.add(a, b)), Nat.add(U32.to_nat(a), U32.to_nat(b)), e) :
+    MNat.le(U32.to_nat(b), _)
+  MNat.le_add_left(U32.to_nat(b), U32.to_nat(a))
+
+def word.high.lower(+w: U32, +cap: Nat, +width: MNat.le(cap, Lemmas.pow2(32n)),
+  b2: MNat.lt(510n, cap), b3: MNat.lt(765n, cap), b4: MNat.lt(1020n, cap)) ->
+  MNat.le(U32.to_nat(U32.shrn(w, 24n)), U32.to_nat(Tar.wsum(w))):
+  +a = U32.and(w, 255)
+  +b = U32.and(U32.shrn(w, 8n), 255)
+  +c = U32.and(U32.shrn(w, 16n), 255)
+  +d = U32.shrn(w, 24n)
+  +ab = U32.add(a, b)
+  +abc = U32.add(ab, c)
+  +hab = add.bound(a, b, 255n, 255n, cap, mask.bound(w), mask.bound(U32.shrn(w, 8n)), b2, width)
+  +habc = add.bound(ab, c, 510n, 255n, cap, hab, mask.bound(U32.shrn(w, 16n)), b3, width)
+  add.right.bound(abc, d, add.exact(abc, d, 765n, 255n, cap, habc, high.bound(w), b4, width))
+
+def mask.contradiction(+d: U32, z: {d == 0 : U32}, e: {U32.and(d, 255) == 32 : U32}) -> Empty:
+  Packed.u32_ne_gt(32, 0, {==}, Equal.trans(U32, 32, U32.and(d, 255), 0,
+    Equal.sym(U32, U32.and(d, 255), 32, e), Equal.cong(U32, U32, x => U32.and(x, 255), d, 0, z)))
+
+def mask.positive(zero: Bool, +d: U32, z: {Nat.is_le(U32.to_nat(d), 0n) == zero : Bool},
+  e: {U32.and(d, 255) == 32 : U32}) -> MNat.lt(0n, U32.to_nat(d)):
+  match zero:
+    case False{}:
+      MNat.lt_of_not_le(U32.to_nat(d), 0n, z)
+    case True{}:
+      Empty.absurd(MNat.lt(0n, U32.to_nat(d)), mask.contradiction(d, Lemmas.u32_to_nat_inj(d, 0, MNat.le_zero_eq(U32.to_nat(d), z)), e))
+
+def word.high.positive(+w: U32, +cap: Nat, high: {U32.and(U32.shrn(w, 24n), 255) == 32 : U32},
+  width: MNat.le(cap, Lemmas.pow2(32n)), b2: MNat.lt(510n, cap), b3: MNat.lt(765n, cap), b4: MNat.lt(1020n, cap)) ->
+  MNat.lt(0n, U32.to_nat(Tar.wsum(w))):
+  +d = U32.shrn(w, 24n)
+  MNat.lt_of_lt_of_le(0n, U32.to_nat(d), U32.to_nat(Tar.wsum(w)),
+    mask.positive(Nat.is_le(U32.to_nat(d), 0n), d, {==}, high),
+    word.high.lower(w, cap, width, b2, b3, b4))
+
+def header.nonzero(+s: U32, +a: Nat, +w: U32, +rest: Nat, +cap: Nat,
+  exact: {U32.to_nat(s) == Nat.add(a, Nat.add(U32.to_nat(Tar.wsum(w)), rest)) : Nat},
+  high: {U32.and(U32.shrn(w, 24n), 255) == 32 : U32},
+  width: MNat.le(cap, Lemmas.pow2(32n)), b2: MNat.lt(510n, cap), b3: MNat.lt(765n, cap), b4: MNat.lt(1020n, cap)) ->
+  {U32.is_eq(s, 0) == False{} : Bool}:
+  +b = U32.to_nat(Tar.wsum(w))
+  +br = Nat.add(b, rest)
+  +sum = Nat.add(a, br)
+  +h = word.high.positive(w, cap, high, width, b2, b3, b4)
+  +pos = MNat.lt_of_lt_of_le(0n, b, sum, h, MNat.le_trans(b, br, sum, MNat.le_add_right(b, rest), MNat.le_add_left(br, a)))
+  Packed.u32_eq_false_gt(0, s, (%Equal.sym(Nat, U32.to_nat(s), sum, exact) : MNat.lt(0n, _); pos))

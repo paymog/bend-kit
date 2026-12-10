@@ -269,3 +269,32 @@ def header.built(-src: Array<U32>, +t: Tree.Tree<U32>, +mode: U32, +size: U32, +
   %Equal.sym(Array<U32>, Tar.hdr.ck(Tar.bsum(Tree.reify(U32, pre), 0)), Tree.reify(U32, Sum.checksum.tree(pre, v)), block.build(pre)) :
     {(src, Bytes.Bytes{512, _}) == (src, Bytes.Bytes{512, Tree.reify(U32, Sum.checksum.tree(pre, v))}) : Array<U32> & Bytes.Bytes}
   {==}
+
+def span.byte(+t: Tree.Tree<U32>, +i: U32, +v: U32, h: H.ReadSpan(v <> Nil{}, t, i)) ->
+  {Packed.peek(t, i) == v : U32}:
+  (at, done) = h
+  at
+
+def patch.trailer(+d: Nat, +lim: Nat, +t: Tree.Tree<U32>, +v: U32,
+  shape: Bound.shape(d, Packed.as_bits(t)) & Bound.shape(d, Packed.as_bits(t)),
+  +hd: MNat.lt(d, 32n), +hl: MNat.le(lim, Nat.mul(Lemmas.pow2(d), 4n)),
+  +hu: MNat.le(lim, Lemmas.pow2(32n)), +end: MNat.lt(156n, lim),
+  byte: {Packed.peek(t, 155) == 32 : U32}) -> {Packed.peek(Sum.checksum.tree(t, v), 155) == 32 : U32}:
+  (a, b) = shape
+  +p = Packed.poke(t, 154, 0)
+  kept = F.span.descend(32 <> Nil{}, t, d, lim, 154, 155, 0, Bound.shape_copy(d, Packed.as_bits(t), a), hd, hl, hu, {==}, end, (byte, Unit{}))
+  span.byte(Sum.checksum.tree(t, v), 155, 32, F.span.after.oct(6n, 32 <> Nil{}, p, d, lim, 155, 148, v,
+    Bound.shape_copy(d, Packed.as_bits(p), F.put.shape(d, t, 154, 0, b)), hd, hl, hu, {==}, end, kept))
+
+def space.bytes() -> List<&2, U32>:
+  32 <> 32 <> 32 <> 32 <> Nil{}
+
+def spaces.split(+t: Tree.Tree<U32>, h: H.ReadSpan(F.text.bytes("        "), t, 148)) ->
+  H.ReadSpan(space.bytes(), t, 148) & H.ReadSpan(space.bytes(), t, 152):
+  (a, b, c, d, tail) = h
+  ((a, b, c, d, Unit{}), tail)
+
+def spaces.last(+t: Tree.Tree<U32>, h: H.ReadSpan(space.bytes(), t, 152)) ->
+  {Packed.peek(t, 155) == 32 : U32}:
+  (a, b, c, d, tail) = h
+  d
