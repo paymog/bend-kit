@@ -3,7 +3,7 @@
 Replicated data types with proved merges, as in Shapiro et al., "A comprehensive study of Convergent and Commutative Replicated Data Types" (2011). `GCounter` is a grow-only counter keyed by small dense indices. `KCounter` is a grow-only counter keyed by sparse IDs of any `Data` type. `PNCounter` adds decrements with a pair of dense G-Counters. Replicas exchange whole states in any order, and every replica that has seen the same states holds the same counter.
 
 ```bend
-import bend-kit-crdt@0.2.3.5/crdt.bend as Crdt
+import bend-kit-crdt@0.2.3.6/crdt.bend as Crdt
 ```
 
 It imports `bend-kit-cbor@0.3.0.3` and `bend-kit-bytes@0.3.3.3` for the wire form.
@@ -18,7 +18,7 @@ Replica 0 receives the state of replica 1 twice.
 
 ```bend
 import Base
-import bend-kit-crdt@0.2.3.5/crdt.bend as Crdt
+import bend-kit-crdt@0.2.3.6/crdt.bend as Crdt
 
 def total(m: Maybe<&2, U32>) -> String:
   match m:
@@ -65,13 +65,14 @@ The wire form is a CBOR array. Item `i` is the count of replica `i`. `decode` re
 
 | law | claim |
 |---|---|
-| `merge_comm`, `merge_assoc`, `merge_idem` | merge is commutative, associative, and idempotent |
+| `merge_comm`, `merge_assoc` | merge is commutative and associative |
 | `merge_upper_l`, `merge_upper_r`, `merge_least` | merge is the least upper bound in the component-wise order `le` |
-| `le_refl`, `le_trans` | `le` is reflexive and transitive on all lists |
+| `le_trans` | `le` is transitive on all lists |
 | `le_antisymm` | two valid states that are at most each other are equal |
 | `merge_mono` | `le(a, b)` implies `le(merge(a, c), merge(b, c))` |
-| `inc_grows` | a successful increment gives a state at least `s` |
-| `merge_valid`, `inc_valid` | merge and increment keep a state valid |
+| `inc_lookup` | `inc` fails exactly on overflow; otherwise it adds one at the chosen index and leaves all other counts alone |
+| `value_exact` | bounded `value` returns the exact sum when it fits, and `None` otherwise |
+| `merge_valid`, `inc_valid` | merge and successful increments preserve validity |
 | `converge` | if each state in `xs` is in `ys` and each state in `ys` is in `xs`, `merge_all(xs) == merge_all(ys)` |
 | `from_cbor_valid` | `from_cbor` returns only valid states |
 | `cbor_roundtrip` | a valid state with at most `cap` entries decodes to itself |
@@ -88,7 +89,7 @@ Replica 7 counts 2 events. Replica 4000000000 counts 1 event and merges the stat
 
 ```bend
 import Base
-import bend-kit-crdt@0.2.3.5/crdt.bend as Crdt
+import bend-kit-crdt@0.2.3.6/crdt.bend as Crdt
 
 def total(m: Maybe<&2, U32>) -> String:
   match m:
@@ -122,20 +123,20 @@ It prints `3`.
 
 `decode` returns `None` for bytes that are not CBOR, a value that is not a map, a key that `dec` refuses, a count that is not an unsigned integer below 2^32, a count of 0, keys that are not strictly ascending under `cmp` (this also rejects a repeated key), or more than `cap` entries.
 
-`KCounter` states are not canonical in general: an unsorted list or one with a repeated ID still has a meaning. `get` reads the largest count under any ID that `cmp` makes equal to `k`. The raw join laws compare two states by `get` at every ID, not as lists. They hold for every state, valid or not. The canonical join laws prove equality of the stored `KCounter` states when IDs strictly ascend and every count is positive.
+`KCounter` states are not canonical in general: an unsorted list or one with a repeated ID still has a meaning. `get` reads the largest count under any ID that `cmp` makes equal to `k`. The canonical join laws prove equality of the stored `KCounter` states when IDs strictly ascend and every count is positive.
 
-`value_exact` returns 0 for an empty state. It adds every stored count without U32 overflow and needs no comparator. Like `value`, it counts each stored entry on a raw state, including repeated IDs. `k_exact_sum` in `PROOF.bend` proves, for every ID type and state, that its result equals `GCounter.value_exact` of the list of stored counts. The checked `value` API is unchanged.
+`value_exact` adds every stored count without U32 overflow and needs no comparator. Like `value`, it counts each stored entry on a raw state, including repeated IDs.
 
 | law | claim |
 |---|---|
-| `k_merge_comm`, `k_merge_assoc`, `k_merge_idem` | for every ID `k`, `get` of each side is equal |
 | `k_merge_comm_state`, `k_merge_assoc_state`, `k_merge_idem_state` | merge is commutative, associative, and idempotent as stored-state equality for valid canonical inputs |
 | `k_merge_upper_l`, `k_merge_upper_r`, `k_merge_least` | merge is the least upper bound in the order `le` |
 | `k_le_refl`, `k_le_trans` | `le` is reflexive and transitive on all states |
 | `k_le_antisymm` | two valid canonical states that are at most each other are equal as lists |
 | `k_merge_mono` | `le(a, b)` implies `le(merge(a, c), merge(b, c))` |
-| `k_inc_grows` | a successful increment gives a state at least `s` |
-| `k_merge_valid`, `k_inc_valid` | merge and increment keep a state valid |
+| `k_inc_lookup` | for valid states, `inc` fails exactly on overflow; otherwise it adds one at the chosen ID and leaves all other counts alone |
+| `k_value_exact` | bounded `value` returns the exact sum when it fits, and `None` otherwise |
+| `k_merge_valid`, `k_inc_valid` | merge and successful increments preserve validity |
 | `k_converge` | if each state in `xs` is in `ys` and each state in `ys` is in `xs`, `get` of `merge_all(xs)` and `merge_all(ys)` agree at every ID |
 | `k_from_cbor_valid` | `from_cbor` returns only valid states, for every `dec` |
 | `k_cbor_roundtrip` | a valid state with at most `cap` entries decodes to itself when `dec(enc(x)) == Some{x}` |
@@ -144,7 +145,7 @@ The order facts are `refl` (`cmp(x, x) == EQ`), `eq` (`cmp(x, y) == EQ` gives `x
 
 `k_le_refl` needs `refl`. `k_le_trans` needs `eq`. `k_merge_mono` needs both and reuses the keyed join proofs. None needs validity. `k_le_antisymm` needs all four facts and valid states: IDs strictly ascend and every count is positive. These states form a partial order. Raw states form only a preorder; a zero entry and an empty state can be at most each other without being equal.
 
-The three canonical join laws need valid inputs and all four comparator facts. They reuse merge validity, the least-upper-bound laws, and keyed state antisymmetry. The raw pointwise laws remain available without validity assumptions.
+The three canonical join laws need valid inputs and all four comparator facts. They reuse merge validity, the least-upper-bound laws, and keyed state antisymmetry.
 
 State order compares each replica's count, not the total. States with one event under different IDs have equal totals but are incomparable.
 
@@ -185,7 +186,7 @@ Decode rejects missing or extra halves, malformed CBOR, non-array halves, negati
 
 State order compares both growing halves, not their displayed signed values. For example, `PN{[], []}` is at most `PN{[], [1]}`, although their signed values are 0 and -1. Raw states form only a preorder: `PN{[], []}` and `PN{[0], []}` are at most each other but are not equal. Valid states form a partial order.
 
-`pn_inc_grows` and `pn_dec_grows` prove update inflation for every state. `pn_inc_valid`, `pn_dec_valid`, and `pn_merge_valid` prove validity preservation. `pn_from_cbor_valid` proves that validated decoding returns only valid states. `pn_cbor_roundtrip` proves that every valid state round-trips when both halves satisfy the replica cap.
+`pn_inc_lookup` and `pn_dec_lookup` prove exact one-count changes, the identical untouched half, and failure exactly on overflow. `pn_value_exact` proves that bounded `value` gives the exact signed difference when both halves fit, and `None` otherwise. `pn_inc_valid`, `pn_dec_valid`, and `pn_merge_valid` prove validity preservation. `pn_from_cbor_valid` proves that validated decoding returns only valid states. `pn_cbor_roundtrip` proves that every valid state round-trips when both halves satisfy the replica cap.
 
 `exact_diff_spec` proves the signed subtraction for all `Nat` totals by unit cancellation. `pn_exact_sum` lifts that result to the sums of both PN halves. These universal theorems are in `PROOF.bend`.
 
