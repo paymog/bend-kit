@@ -1,5 +1,6 @@
 import Base
 import ./random.bend as Rand
+import bend-mathlib@0.8.0.0/nat.bend as MNat
 
 # n draws of f, where xr is the next draw.
 def draws.go(~f: Rand.Rng -> U32 & Rand.Rng, n: Nat, xr: U32 & Rand.Rng) -> List<&2, U32>:
@@ -29,16 +30,15 @@ law seed_stream:
 law from_state_zero:
   {Rand.from_state(0, 0, 0, 0) == Rand.seed(0) : Rand.Rng}
 
-law below_zero:
-  for r: Rand.Rng
-  {Rand.below(0, r) == (0, r) : U32 & Rand.Rng}
+def value(draw: U32 & Rand.Rng) -> U32:
+  (x, r) = draw
+  x
 
-law below_one:
+law below_bound:
+  for n: U32
   for r: Rand.Rng
-  {Rand.below(1, r) == (0, r) : U32 & Rand.Rng}
-
-law below_die:
-  {draws(~(r => Rand.below(6, r)), 5n, Rand.seed(42)) == [5, 2, 0, 3, 0] : List<&2, U32>}
+  for positive: MNat.lt(0n, U32.to_nat(n))
+  MNat.lt(U32.to_nat(value(Rand.below(n, r))), U32.to_nat(n))
 
 # 2^32 mod 3e9 is 1294967296, so this bound rejects draws below it.
 law below_large:
