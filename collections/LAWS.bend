@@ -391,7 +391,11 @@ law omap_put_weight_balanced:
   for wb: {weight_balanced(K, V, m) == True{} : Bool}
   for +k: K
   for +v: V
-  {weight_balanced(K, V, g_put(~K, ~V, ~cmp, m, k, v)) == True{} : Bool}
+  for +limit: Nat
+  for +width: {Lemmas.pow2(32n) == limit : Nat}
+  for cache: omap_cached(K, V, m)
+  for fit: {Nat.is_lt(Nat.mul(3n, 1n+omap_weight(K, V, m)), limit) == True{} : Bool}
+  {weight_balanced(K, V, O.OMap.put(~K, ~V, ~cmp, m, k, v)) == True{} : Bool}
 
 law omap_del_weight_balanced:
   for ~K: Data
@@ -400,7 +404,11 @@ law omap_del_weight_balanced:
   for +m: O.OMap<K, V>
   for wb: {weight_balanced(K, V, m) == True{} : Bool}
   for +k: K
-  {weight_balanced(K, V, g_del(~K, ~V, ~cmp, m, k)) == True{} : Bool}
+  for +limit: Nat
+  for +width: {Lemmas.pow2(32n) == limit : Nat}
+  for cache: omap_cached(K, V, m)
+  for fit: {Nat.is_lt(Nat.mul(3n, omap_weight(K, V, m)), limit) == True{} : Bool}
+  {weight_balanced(K, V, O.OMap.del(~K, ~V, ~cmp, m, k)) == True{} : Bool}
 
 
 law vec_from_list:

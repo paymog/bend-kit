@@ -1828,9 +1828,6 @@ def put.wb(
         e => bal.hi(K, V, key, val, lo, hi, Laws.g_put(~K, ~V, ~cmp, hi, k, v), ok, wbl,
           put.wb(~K, ~V, ~cmp, hi, k, v, wbh)))
 
-def Laws.omap_put_weight_balanced(K, V, cmp, m, wb, k, v):
-  MBool.eq_true_of_and_left(WB(K, V, Laws.g_put(~K, ~V, ~cmp, m, k, v)), Ord.near(W(K, V, m), W(K, V, Laws.g_put(~K, ~V, ~cmp, m, k, v))), put.wb(~K, ~V, ~cmp, m, k, v, wb))
-
 def pm.fin.wb.go(
   -K: Data, -V: Data, +mk: K, +mv: V, +t: O.OMap<K, V>, +k: K, +v: V,
   +lo: O.OMap<K, V>, +hi: O.OMap<K, V>,
@@ -1920,9 +1917,6 @@ def del.wb(
         e => glue.wb(K, V, hi, lo, key, val, wb),
         e => bal.hi(K, V, key, val, lo, hi, Laws.g_del(~K, ~V, ~cmp, hi, k), ok, wbl,
           del.wb(~K, ~V, ~cmp, hi, k, wbh)))
-
-def Laws.omap_del_weight_balanced(K, V, cmp, m, wb, k):
-  MBool.eq_true_of_and_left(WB(K, V, Laws.g_del(~K, ~V, ~cmp, m, k)), Ord.near(W(K, V, m), W(K, V, Laws.g_del(~K, ~V, ~cmp, m, k))), del.wb(~K, ~V, ~cmp, m, k, wb))
 
 def Update(-K: Data, -V: Data, +live: O.OMap<K, V>, +ghost: O.OMap<K, V>, expected: Nat) -> Data:
   Laws.OCacheParts<{live == ghost : O.OMap<K, V>}, Laws.omap_cached(K, V, ghost), {W(K, V, ghost) == expected : Nat}>
@@ -2257,6 +2251,20 @@ def del_size(-K: Data, -V: Data, +m: O.OMap<K, V>, +live: O.OMap<K, V>, +ghost: 
 def Laws.omap_del_size_exact(K, V, cmp, m, k, limit, width, cache, fit):
   del_size(K, V, m, O.OMap.del(~K, ~V, ~cmp, m, k), Laws.g_del(~K, ~V, ~cmp, m, k), Laws.omap_loss(O.OMap.has(~K, ~V, ~cmp, m, k)), cache,
     del_cached(~K, ~V, ~cmp, m, k, limit, width, cache, fit))
+
+def Laws.omap_put_weight_balanced(K, V, cmp, m, wb, k, v, limit, width, cache, fit):
+  +live = O.OMap.put(~K, ~V, ~cmp, m, k, v)
+  +ghost = Laws.g_put(~K, ~V, ~cmp, m, k, v)
+  %Equal.sym(O.OMap<K, V>, live, ghost, Laws.omap_g_put_matches(~K, ~V, ~cmp, m, k, v, limit, width, cache, fit)) :
+    {WB(K, V, _) == True{} : Bool}
+  MBool.eq_true_of_and_left(WB(K, V, ghost), Ord.near(W(K, V, m), W(K, V, ghost)), put.wb(~K, ~V, ~cmp, m, k, v, wb))
+
+def Laws.omap_del_weight_balanced(K, V, cmp, m, wb, k, limit, width, cache, fit):
+  +live = O.OMap.del(~K, ~V, ~cmp, m, k)
+  +ghost = Laws.g_del(~K, ~V, ~cmp, m, k)
+  %Equal.sym(O.OMap<K, V>, live, ghost, Laws.omap_g_del_matches(~K, ~V, ~cmp, m, k, limit, width, cache, fit)) :
+    {WB(K, V, _) == True{} : Bool}
+  MBool.eq_true_of_and_left(WB(K, V, ghost), Ord.near(W(K, V, m), W(K, V, ghost)), del.wb(~K, ~V, ~cmp, m, k, wb))
 
 def Laws.hmap_get_put():
   {==}
