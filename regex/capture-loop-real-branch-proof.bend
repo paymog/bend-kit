@@ -43,7 +43,6 @@ def continued(flag: Bool, +st: R.Vm, -old: R.Ar, -q: R.Qst, +init: List<&2, Mayb
 
 def interned(+f: Nat, +fix: Loop.Fixed, +snap: Cache.Snapshot, +hist: Cache.History, ik: R.Ik,
     +s: String, +p: U32, +i: U32, +dc: R.Dc, +st: R.Vm, -old: R.Ar, +room: Nat,
-    max: N.le(U32.to_nat(Live.CacheCap(fix)), U32.to_nat(R.seed.id())),
     cursor: Induct.Cursor(f, Loop.source(fix), s, p, i, dc),
     retained: Intern.Retained(snap, hist, Live.Depth(fix), Live.CacheCap(fix), Live.Engine(fix), ik, R.vm.key(Resume.mapped(fix, st))),
     first: State.FirstRoom(Warm.start(fix), room), reserve: Capacity.Reserves(hist, Live.Engine(fix), room),
@@ -57,13 +56,12 @@ def interned(+f: Nat, +fix: Loop.Fixed, +snap: Cache.Snapshot, +hist: Cache.Hist
   +flag = U32.is_lt(row, Live.CacheCap(fix))
   +vm = Resume.mapped(fix, st)
   -q = Resume.phase(flag, fix, st, old)
-  Resume.restored(f, fix, snap, hist, k, s, p, i, dc, st, old, room, max, cursor, retained,
+  Resume.restored(f, fix, snap, hist, k, s, p, i, dc, st, old, room, cursor, retained,
     continued(flag, vm, old, q, Resume.init(fix), Warm.start(fix), room, Cache.Grew{hist, snap}, Live.Engine(fix), first, reserve, loaded),
     pike, below)
 
 def interned.load(+f: Nat, +fix: Loop.Fixed, +snap: Cache.Snapshot, +hist: Cache.History, ik: R.Ik,
     +s: String, +p: U32, +i: U32, +dc: R.Dc, +st: R.Vm, -old: R.Ar, +room: Nat,
-    max: N.le(U32.to_nat(Live.CacheCap(fix)), U32.to_nat(R.seed.id())),
     cursor: Induct.Cursor(f, Loop.source(fix), s, p, i, dc),
     retained: Intern.Retained(snap, hist, Live.Depth(fix), Live.CacheCap(fix), Live.Engine(fix), ik, R.vm.key(Resume.mapped(fix, st))),
     first: State.FirstRoom(Warm.start(fix), room), reserve: Capacity.Reserves(hist, Live.Engine(fix), room),
@@ -73,7 +71,7 @@ def interned.load(+f: Nat, +fix: Loop.Fixed, +snap: Cache.Snapshot, +hist: Cache
     {Loop.iterate(f, fix, R.qa.from(Resume.rq(fix, snap, ik, i, dc, st), old, Resume.init(fix), Live.CacheCap(fix))) ==
       Loop.model(fix, s, p, st) : Input.Answer()}:
   R.Ik{+ix, +n, +row} = ik
-  interned(f, fix, snap, hist, R.Ik{ix, n, row}, s, p, i, dc, st, old, room, max, cursor, retained, first, reserve, loaded, pike, below)
+  interned(f, fix, snap, hist, R.Ik{ix, n, row}, s, p, i, dc, st, old, room, cursor, retained, first, reserve, loaded, pike, below)
 
 def qa(use: Bool, +fix: Loop.Fixed, snap: Cache.Snapshot, +ix: R.Trie<List<&2, R.Ix>>, +i: U32, +dc: R.Dc, +st: R.Vm, old: R.Ar) -> R.Qa:
   Cache.Snapshot{_, tab, n} = snap
@@ -118,7 +116,7 @@ def resumed(use: Bool, +f: Nat, +fix: Loop.Fixed, snap: Cache.Snapshot, +hist: C
       +ss = {Cache.Snapshot{rows, tab, n} : Cache.Snapshot}
       +ik = R.intern(ix, n, Live.CacheCap(fix), R.vm.key(Resume.mapped(fix, st)))
       interned.load(f, fix, ss, hist, ik, s, p, i, dc, st, Cold.old.buffer(base, spare, used, d, best), L.pow2(d),
-        max, cursor, retained, first, reserve, loaded, pike, below)
+        cursor, retained, first, reserve, loaded, pike, below)
 
 def state(+fix: Loop.Fixed, snap: Cache.Snapshot, +ix: R.Trie<List<&2, R.Ix>>, +i: U32, +dc: R.Dc, +st: R.Vm, -ar: R.Ar) ->
     {qa(U32.is_lt(Snap.count(snap), Live.CacheCap(fix)), fix, snap, ix, i, dc, st, ar) == Real.state(fix, snap, ix, i, dc, st, ar) : R.Qa}:

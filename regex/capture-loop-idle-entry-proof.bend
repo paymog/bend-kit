@@ -41,7 +41,6 @@ def buffers(-ar: R.Ar, -q: R.Qst, +room: Nat, +hist: Cache.History, +env: Cache.
 def resume(+f: Nat, fix: Loop.Fixed, snap: Cache.Snapshot, +hist: Cache.History, +ix: R.Trie<List<&2, R.Ix>>,
     +tail: String, +p: U32, +i: U32, +c: U32, +row: U32, +dc: R.Dc, -ar: R.Ar, -q: R.Qst, +same: Bool, +lim: Nat,
     dep: N.lt(Live.Depth(fix), 32n), cap: N.le(U32.to_nat(Live.CacheCap(fix)), L.pow2(Live.Depth(fix))),
-    max: N.le(U32.to_nat(Live.CacheCap(fix)), U32.to_nat(R.seed.id())),
     ready: Round.Ready(snap, hist, Live.Depth(fix), Live.CacheCap(fix), ix, Live.Engine(fix)),
     sized: {lim == L.pow2(31n) : Nat}, fit: N.lt(Cold.fuel(Live.Engine(fix)), lim),
     first: Idle.FirstSet(Warm.start(fix), Warm.program(fix), Cold.fuel(Live.Engine(fix))),
@@ -66,7 +65,7 @@ def resume(+f: Nat, fix: Loop.Fixed, snap: Cache.Snapshot, +hist: Cache.History,
     Equal.cong(R.Ar, R.Qa, a => Loop.idle(fix, s, ix, row, i, c, w, a, same), ar, known, exact))
   Equal.trans(Input.Answer(), Loop.iterate(1n+f, fix, qa), Loop.iterate(1n+f, fix, actual), want,
     Equal.cong(R.Qa, Input.Answer(), a => Loop.iterate(1n+f, fix, a), qa, actual, came),
-    Resume.idle.step(f, fix, s, hist, ix, tail, p, i, c, w, row, same, old, spare, used, d, lim, dep, cap, max, ready,
+    Resume.idle.step(f, fix, s, hist, ix, tail, p, i, c, w, row, same, old, spare, used, d, lim, dep, cap, ready,
       buffers, sized, fit, first, relocated, pike, below))
 
 def advanced(+f: Nat, src: Input.Source, e: Pike.Engine, +start: Maybe<&2, List<&2, R.Inst>>, +lead: Maybe<&2, List<&2, R.Inst>>,
@@ -95,7 +94,6 @@ def next(+f: Nat, fix: Loop.Fixed, +tail: String, +p: U32, +i: U32, +dc: R.Dc, +
 def round(+f: Nat, +fix: Loop.Fixed, +snap: Cache.Snapshot, +hist: Cache.History, +ix: R.Trie<List<&2, R.Ix>>,
     +tail: String, +p: U32, +i: U32, +c: U32, +row: U32, +dc: R.Dc, -ar: R.Ar, -q: R.Qst, +same: Bool, +lim: Nat, +room: Nat,
     dep: N.lt(Live.Depth(fix), 32n), cap: N.le(U32.to_nat(Live.CacheCap(fix)), L.pow2(Live.Depth(fix))),
-    max: N.le(U32.to_nat(Live.CacheCap(fix)), U32.to_nat(R.seed.id())),
     ready: Round.Ready(snap, hist, Live.Depth(fix), Live.CacheCap(fix), ix, Live.Engine(fix)),
     sized: {lim == L.pow2(31n) : Nat}, fit: N.lt(Cold.fuel(Live.Engine(fix)), lim),
     first: Idle.FirstSet(Warm.start(fix), Warm.program(fix), Cold.fuel(Live.Engine(fix))),
@@ -105,6 +103,6 @@ def round(+f: Nat, +fix: Loop.Fixed, +snap: Cache.Snapshot, +hist: Cache.History
     safe: Pike.LeadOK(Loop.runner(fix), tail, (p + 1 : U32), c),
     pike: Input.Goal(f, Loop.source(fix), Loop.runner(fix)), below: Induct.Goal(f, fix)) ->
     {Loop.iterate(1n+f, fix, Term.qa(fix, snap, ix, row, i, dc, q, same)) == Loop.model(fix, SCon{Chr{c}, tail}, p, R.Vm{Nil{}, None{}}) : Input.Answer()}:
-  resume(f, fix, snap, hist, ix, tail, p, i, c, row, dc, ar, q, same, lim, dep, cap, max, ready, sized, fit, first,
+  resume(f, fix, snap, hist, ix, tail, p, i, c, row, dc, ar, q, same, lim, dep, cap, ready, sized, fit, first,
     buffers(ar, q, room, hist, Live.Engine(fix), loaded),
     next(f, fix, tail, p, i, dc, c, bound, seed, shape, safe, Induct.move(f, Loop.source(fix), tail, c, p, i, dc, bound, cursor)), pike, below)

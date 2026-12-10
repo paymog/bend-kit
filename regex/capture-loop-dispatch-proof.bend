@@ -17,7 +17,6 @@ import ./capture-cold-resume-proof.bend as Snap
 import ./capture-replay-offset-proof.bend as Replay
 import ./dfa-learn-proof.bend as Key
 import ../lemmas/array.bend as T
-import bend-mathlib@0.8.0.0/nat.bend as N
 import ./capture-proof.bend as Cap
 import bend-mathlib@0.8.0.0/bool.bend as B
 
@@ -53,24 +52,22 @@ def done(+f: Nat, +fix: Loop.Fixed, +snap: Cache.Snapshot, +ix: R.Trie<List<&2, 
     {Loop.iterate(1n+f, k, Term.qa(k, snap, ix, row, i, dc, _, flag)) == Loop.model(k, s, p, st) : Input.Answer()}
   Term.done(f, k, snap, ix, row, i, dc, flag, s, p, caps, st, {==})
 
-def named.key(+source: R.Sk, +mapped: R.Sk, +stored: R.Sk, +row: U32, +n: U32,
-    map: {mapped == source : R.Sk}, live: N.lt(U32.to_nat(row), U32.to_nat(n)) & {mapped == stored : R.Sk}) ->
-    N.lt(U32.to_nat(row), U32.to_nat(n)) & {source == stored : R.Sk}:
-  (bound, exact) = live
-  (bound, Equal.trans(R.Sk, source, mapped, stored, Equal.sym(R.Sk, mapped, source, map), exact))
+def named.key(+source: R.Sk, +mapped: R.Sk, +rows: T.Tree<R.Sk>, +row: U32, +n: U32,
+    map: {mapped == source : R.Sk}, live: Key.LiveCell(U32.is_ne(row, R.seed.id()), rows, U32.to_nat(n), mapped, row)) ->
+    Key.LiveCell(U32.is_ne(row, R.seed.id()), rows, U32.to_nat(n), source, row):
+  %map : Key.LiveCell(U32.is_ne(row, R.seed.id()), rows, U32.to_nat(n), _, row)
+  live
 
-def named(st: R.Vm, +whole: String, +snap: Cache.Snapshot, +row: U32, +cap: U32,
-    active: {U32.is_lt(row, cap) == True{} : Bool}, max: N.le(U32.to_nat(cap), U32.to_nat(R.seed.id())),
+def named(st: R.Vm, +whole: String, +snap: Cache.Snapshot, +row: U32,
     cell: Key.LiveCell(U32.is_ne(row, R.seed.id()), Snap.rows(snap), U32.to_nat(Snap.count(snap)),
       R.vm.key(Cap.vm.state(Cap.Utf8Offsets{whole}, st)), row)) -> Induct.Named(st, snap, row):
-  match st:
-    case R.Vm{Nil{}, _}:
+  match st snap:
+    case R.Vm{Nil{}, _} Cache.Snapshot{_, _, _}:
       Unit{}
-    case R.Vm{Con{+h, +t}, +best}:
+    case R.Vm{Con{+h, +t}, +best} Cache.Snapshot{+rows, _, +n}:
       +vm = {R.Vm{h <> t, best} : R.Vm}
       +key = R.vm.key(Cap.vm.state(Cap.Utf8Offsets{whole}, vm))
-      named.key(R.vm.key(vm), key, T.read(R.Sk, Snap.rows(snap), row), row, Snap.count(snap), Replay.key(whole, vm),
-        Term.row.cert(Snap.rows(snap), Snap.count(snap), row, cap, key, active, max, cell))
+      named.key(R.vm.key(vm), key, rows, row, n, Replay.key(whole, vm), cell)
 
 def plain(+f: Nat, +fix: Loop.Fixed, +snap: Cache.Snapshot, +ix: R.Trie<List<&2, R.Ix>>, +row: U32,
     +s: String, +p: U32, +i: U32, +dc: R.Dc, +st: R.Vm, +flag: Bool,

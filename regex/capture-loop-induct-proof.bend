@@ -5,7 +5,6 @@ import ./byte-pike-run-proof.bend as Input
 import ./capture-cache-round-proof.bend as Round
 import ./capture-cache-table-proof.bend as Cache
 import ./capture-cold-round-proof.bend as Cold
-import ./capture-cold-resume-proof.bend as Snap
 import ./capture-idle-cache-proof.bend as Idle
 import ./capture-idle-step-proof.bend as Loop
 import ./capture-live-same-proof.bend as Live
@@ -13,15 +12,21 @@ import ./capture-live-warm-proof.bend as Warm
 import ./capture-loop-terminal-proof.bend as Term
 import ./capture-proof.bend as Cap
 import ../encoding/utf8-spec.bend as S
+import ./dfa-learn-proof.bend as Key
 import ../lemmas/array.bend as T
 import bend-mathlib@0.8.0.0/nat.bend as N
 
-def Named(st: R.Vm, +snap: Cache.Snapshot, +row: U32) -> Type:
+# The uncached branch handles the sentinel without looking up a row.
+def NamedAt(st: R.Vm, +rows: T.Tree<R.Sk>, +n: U32, +row: U32) -> Data:
   match st:
     case R.Vm{Nil{}, _}:
       Unit
     case R.Vm{h <> t, best}:
-      N.lt(U32.to_nat(row), U32.to_nat(Snap.count(snap))) & {R.vm.key(R.Vm{h <> t, best}) == T.read(R.Sk, Snap.rows(snap), row) : R.Sk}
+      Key.LiveCell(U32.is_ne(row, R.seed.id()), rows, U32.to_nat(n), R.vm.key(R.Vm{h <> t, best}), row)
+
+def Named(st: R.Vm, snap: Cache.Snapshot, row: U32) -> Data:
+  Cache.Snapshot{rows, _, n} = snap
+  NamedAt(st, rows, n, row)
 
 def Cursor(+f: Nat, +src: Input.Source, +s: String, +p: U32, +i: U32, +dc: R.Dc) -> Type:
   N.le(1n+String.length(s), f) & S.scalars(s) & Input.At(Input.source.whole(src), s, p, i) & Input.Read(src, i, dc) & Input.Aligned(src, s, p, i, dc)
