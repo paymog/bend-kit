@@ -154,6 +154,7 @@ import ./byte-required-find-proof.bend as ByteRequiredFind
 import ./byte-reverse-witness-proof.bend as ByteReverseWitness
 import ./byte-reverse-packed-path-proof.bend as ByteReversePackedPath
 import ./ast-required-proof.bend as AstRequired
+import ./pike-path-run-proof.bend as PikePath
 import ./capture-byte-required-proof.bend as CaptureByteRequired
 import ./byte-route-restart-proof.bend as ByteRouteRestart
 import ./pike-restart-proof.bend as PikeRestart
