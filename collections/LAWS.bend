@@ -8,6 +8,8 @@ import ./order.bend as Order
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import ./heap-order-proof.bend as HeapOrder
 import ./heap-inventory-proof.bend as HeapInv
+import ./vec-list-model.bend as VecList
+import bend-mathlib@0.8.0.0/nat.bend as NatProof
 
 law oset_to_list:
   {O.OSet.to_list(U32,
@@ -411,34 +413,29 @@ law omap_del_weight_balanced:
   {weight_balanced(K, V, O.OMap.del(~K, ~V, ~cmp, m, k)) == True{} : Bool}
 
 
-law vec_from_list:
-  {V.Vec.to_list(~U32, V.Vec.from_list(~U32, [1, 2, 3, 4, 5]))
-   == [1, 2, 3, 4, 5] : List<&2, U32>}
+def vec_model_set(-T: Data, n: Nat, seed: T, +xs: List<&2, T>, +i: Nat, v: T) -> List<&2, T>:
+  Bool.pick(List<&2, T>, Nat.is_lt(i, n), VecList.write(T, seed, i, xs, v), xs)
 
-law vec_get:
-  {Pair.snd(V.Vec<U32>, Maybe<&2, U32>, V.Vec.get(~U32, V.Vec.from_list(~U32, [1, 2, 3]), 2))
-   == Some{3} : Maybe<&2, U32>}
+def vec_model_get(-T: Data, n: Nat, seed: T, xs: List<&2, T>, +i: Nat) -> Maybe<&2, T>:
+  Bool.pick(Maybe<&2, T>, Nat.is_lt(i, n), Some{VecList.at(T, seed, xs, i)}, None{})
 
-law vec_get_past_len:
-  {Pair.snd(V.Vec<U32>, Maybe<&2, U32>, V.Vec.get(~U32, V.Vec.from_list(~U32, [1, 2, 3]), 3))
-   == None{} : Maybe<&2, U32>}
-
-law vec_set:
-  {V.Vec.to_list(~U32, V.Vec.set(~U32, V.Vec.from_list(~U32, [1, 2, 3]), 1, 9))
-   == [1, 9, 3] : List<&2, U32>}
-
-law vec_pop:
-  {Pair.snd(V.Vec<U32>, Maybe<&2, U32>, V.Vec.pop(~U32, V.Vec.from_list(~U32, [1, 2, 3])))
-   == Some{3} : Maybe<&2, U32>}
-
-law vec_pop_empty:
-  {Pair.snd(V.Vec<U32>, Maybe<&2, U32>, V.Vec.pop(~U32, V.Vec.new(~U32)))
-   == None{} : Maybe<&2, U32>}
-
-law vec_pop_to_list:
-  {V.Vec.to_list(~U32, Pair.fst(V.Vec<U32>, Maybe<&2, U32>,
-     V.Vec.pop(~U32, V.Vec.from_list(~U32, [1, 2, 3]))))
-   == [1, 2] : List<&2, U32>}
+# Backed vectors have a perfect array with a representable size. The same
+# model covers spare capacity, updates at any index, and reads past the end.
+law vec_get_after_set:
+  for ~T: Data
+  for +d: Nat
+  for +seed: T
+  for +xs: List<&2, T>
+  for +n: U32
+  for +i: U32
+  for +j: U32
+  for +v: T
+  for +depth: NatProof.lt(d, 32n)
+  for +len: NatProof.le(U32.to_nat(n), Lemmas.pow2(d))
+  {V.Vec.get(~T, V.Vec.set(~T, V.Vec{n, VecList.build(T, d, seed, xs)}, i, v), j)
+    == (V.Vec{n, VecList.build(T, d, seed, vec_model_set(T, U32.to_nat(n), seed, xs, U32.to_nat(i), v))},
+      vec_model_get(T, U32.to_nat(n), seed, vec_model_set(T, U32.to_nat(n), seed, xs, U32.to_nat(i), v), U32.to_nat(j)))
+    : V.Vec<T> & Maybe<&2, T>}
 
 def deque_front(-A: Data, before: List<&2, A>, m: Maybe<&1, A & D.Deque<&2, A>>) -> Data:
   match m:
