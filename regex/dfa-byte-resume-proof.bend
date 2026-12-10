@@ -33,10 +33,13 @@ def FuelAt(+f: Nat, next: Resume) -> Data:
 def ready.mode(more: Bool) -> R.Db:
   Bool.pick(R.Db, more, R.DbPrime{}, R.DbEnd{})
 
+def kind(pos: Skip.Place) -> U32:
+  Skip.Place{_, _, _, k} = pos
+  k
+
 def Phase(+env: Byte.Env, next: Resume) -> Data:
   Resume{_, +mode, +pos, _} = next
-  Skip.Place{_, _, +i, +k} = pos
-  +Sigma<N.lt(U32.to_nat(k), 3n), _ => {mode == ready.mode(U32.is_lt(i, Learn.length(env))) : R.Db}>
+  +Sigma<N.lt(U32.to_nat(kind(pos)), 3n), _ => {mode == ready.mode(U32.is_lt(Skip.index(pos), Learn.length(env))) : R.Db}>
 
 def ResultAt(+f: Nat, +src: Input.Source, +env: Byte.Env, +want: Bool, +b: U32, -rt: Array<U32> & U32, -sts: Array<R.Sk>,
     +keys: R.Trie<List<&2, R.Ix>>, +n: U32, -got: Array<U32> & R.Dr) -> Type:
@@ -60,10 +63,6 @@ def text(pos: Skip.Place) -> String:
 def scalar(pos: Skip.Place) -> U32:
   Skip.Place{_, q, _, _} = pos
   q
-
-def kind(pos: Skip.Place) -> U32:
-  Skip.Place{_, _, _, k} = pos
-  k
 
 def within(+src: Input.Source, pos: Skip.Place, bounds: Input.Bound(src), at: Input.At(Input.source.whole(src), text(pos), scalar(pos), Skip.index(pos))) ->
     N.le(U32.to_nat(Skip.index(pos)), U32.to_nat(Input.source.len(src))):
