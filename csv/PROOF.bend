@@ -2,6 +2,7 @@ import Base
 import ./csv.bend as Csv
 import ./LAWS.bend as Laws
 import ./parse-bounds-proof.bend as Bounds
+import ./cursor-iteration-proof.bend as Iteration
 
 def Laws.rfc_crlf_records():
   {==}
@@ -51,14 +52,8 @@ def Laws.bad_unclosed_quote():
 def Laws.bad_offset_is_absolute():
   {==}
 
-def Laws.cursor_first():
-  {==}
-
-def Laws.cursor_second():
-  {==}
-
-def Laws.cursor_end():
-  {==}
+def Laws.cursor_agrees_with_parse(b):
+  Iteration.agreement(b)
 
 def Laws.cursor_bad_after_good_row():
   {==}

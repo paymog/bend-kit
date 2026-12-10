@@ -1,6 +1,7 @@
 import Base
 import ./csv.bend as Csv
 import ./parse-bounds-proof.bend as Bounds
+import ./cursor-iteration-proof.bend as Iteration
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 
 def strs(fs: List<&1, Bytes.Bytes>) -> List<&2, String>:
@@ -69,14 +70,8 @@ def after(n: Csv.Next) -> Csv.Next:
     case Csv.Bad{at}:
       Csv.Bad{at}
 
-def first(+s: String) -> Result<&1, &1, U32, List<&2, String> & U32>:
-  step.of(Csv.next(Csv.cursor(Bytes.from_string(s))))
-
 def second(+s: String) -> Result<&1, &1, U32, List<&2, String> & U32>:
   step.of(after(Csv.next(Csv.cursor(Bytes.from_string(s)))))
-
-def third(+s: String) -> Result<&1, &1, U32, List<&2, String> & U32>:
-  step.of(after(after(Csv.next(Csv.cursor(Bytes.from_string(s))))))
 
 # RFC 4180 §2.1: records end with CRLF.
 law rfc_crlf_records:
@@ -138,14 +133,9 @@ law bad_unclosed_quote:
 law bad_offset_is_absolute:
   {ps("x,y\n\"a\"b") == Fail{7} : Result<&2, &2, U32, List<&2, List<&2, String>>>}
 
-law cursor_first:
-  {first("a,b\r\nc") == Done{(["a", "b"], 5)} : Result<&1, &1, U32, List<&2, String> & U32>}
-
-law cursor_second:
-  {second("a,b\r\nc") == Done{(["c"], 6)} : Result<&1, &1, U32, List<&2, String> & U32>}
-
-law cursor_end:
-  {third("a,b\r\nc") == Done{(["<end>"], 0)} : Result<&1, &1, U32, List<&2, String> & U32>}
+law cursor_agrees_with_parse:
+  for b: Bytes.Bytes
+  {Csv.parse(b) == Iteration.collect(b) : Iteration.Output()}
 
 law cursor_bad_after_good_row:
   {second("a\n\"b") == Fail{4} : Result<&1, &1, U32, List<&2, String> & U32>}
