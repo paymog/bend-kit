@@ -1,5 +1,6 @@
 import Base
 import ./csv.bend as Csv
+import ./parse-bounds-proof.bend as Bounds
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 
 def strs(fs: List<&1, Bytes.Bytes>) -> List<&2, String>:
@@ -173,3 +174,11 @@ law round_trip_special:
 
 law round_trip_empty_rows:
   {rt([[], [""], [], [""]]) == Done{[[], [""], [], [""]]} : Result<&2, &2, U32, List<&2, List<&2, String>>>}
+
+law parse_failure_in_bounds:
+  for b: Bytes.Bytes
+  Bounds.ResultBounds(Bounds.size(b), Csv.parse(b))
+
+law cursor_offsets_absolute:
+  for c: Csv.Cur
+  Bounds.NextBounds(Bounds.source.at(c), Bounds.source.len(c), Csv.next(c))

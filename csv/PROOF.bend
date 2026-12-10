@@ -1,6 +1,7 @@
 import Base
 import ./csv.bend as Csv
 import ./LAWS.bend as Laws
+import ./parse-bounds-proof.bend as Bounds
 
 def Laws.rfc_crlf_records():
   {==}
@@ -91,3 +92,9 @@ def Laws.encode_zero_fields():
 
 def Laws.round_trip_empty_rows():
   {==}
+
+def Laws.parse_failure_in_bounds(b):
+  Bounds.parse(b)
+
+def Laws.cursor_offsets_absolute(c):
+  Bounds.cursor(c)
