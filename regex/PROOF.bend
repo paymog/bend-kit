@@ -125,6 +125,7 @@ import ./capture-dfa-replay-proof.bend as CaptureDfaReplay
 import ./capture-byte-entry-proof.bend as CaptureByteEntry
 import ./capture-str-restart-proof.bend as CaptureStrRestart
 import ./capture-str-literal-proof.bend as CaptureStrLiteral
+import ./capture-str-witness-proof.bend as CaptureStrWitness
 import ./capture-engine-agreement-proof.bend as CaptureEngines
 import ./lex-token-proof.bend as LexTokens
 import ./capture-seed-cover-proof.bend as CaptureSeedCover
