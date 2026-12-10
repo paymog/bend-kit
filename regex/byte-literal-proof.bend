@@ -412,20 +412,20 @@ def next.before(+i: U32, +limit: U32, less: N.lt(U32.to_nat(i), U32.to_nat(limit
   %Equal.sym(Nat, U32.to_nat(U32.inc(i)), 1n+p, L.u32_inc_nat(i, room)) : N.le(_, end)
   next
 
-def advance.if(less: Bool, +t: T.Tree<U32>, +i: U32, +limit: U32, +nw: U32, +first: List<&2, U32>,
+def probe.more(less: Bool, +t: T.Tree<U32>, +i: U32, +limit: U32, +nw: U32, +first: List<&2, U32>,
     comparison: {Nat.is_lt(U32.to_nat(i), U32.to_nat(limit)) == less : Bool},
     before: N.le(U32.to_nat(i), U32.to_nat(limit)), miss: {probe(t, i, nw, first) == False{} : Bool},
-    stop: {probe(t, limit, nw, first) == True{} : Bool}) -> N.le(U32.to_nat((i + 1 : U32)), U32.to_nat(limit)):
+    stop: {probe(t, limit, nw, first) == True{} : Bool}) -> N.lt(U32.to_nat(i), U32.to_nat(limit)):
   match less:
     case True{}:
-      next.before(i, limit, comparison)
+      comparison
     case False{}:
       +same = L.u32_to_nat_inj(i, limit, same.or.less(U32.to_nat(i), U32.to_nat(limit), before, comparison))
       contra : {True{} == False{} : Bool} = (
         %stop : {_ == False{} : Bool}
         %same : {probe(t, _, nw, first) == False{} : Bool}
         miss)
-      Empty.absurd(N.le(U32.to_nat((i + 1 : U32)), U32.to_nat(limit)), Closure.impossible(contra))
+      Empty.absurd(N.lt(U32.to_nat(i), U32.to_nat(limit)), Closure.impossible(contra))
 
 def words.until(fuel: Nat, hit: Bool, +t: T.Tree<U32>, +wi: U32, +limit: U32, +nw: U32, +first: List<&2, U32>,
     before: N.le(U32.to_nat(wi), U32.to_nat(limit)),
@@ -438,8 +438,8 @@ def words.until(fuel: Nat, hit: Bool, +t: T.Tree<U32>, +wi: U32, +limit: U32, +n
       before
     case 1n+f False{}:
       +ni = (wi + 1 : U32)
-      +fits = advance.if(Nat.is_lt(U32.to_nat(wi), U32.to_nat(limit)), t, wi, limit, nw, first, {==}, before, seen, stop)
-      words.until(f, probe(t, ni, nw, first), t, ni, limit, nw, first, fits, {==}, stop)
+      +less = probe.more(Nat.is_lt(U32.to_nat(wi), U32.to_nat(limit)), t, wi, limit, nw, first, {==}, before, seen, stop)
+      words.until(f, probe(t, ni, nw, first), t, ni, limit, nw, first, next.before(wi, limit, less), {==}, stop)
 
 type StopsBy<-t: T.Tree<U32>, -limit: U32, -result: Array<U32> & U32> is Type:
   StopsAt{wi: U32, same: {result == (T.reify(U32, t), wi) : Array<U32> & U32},
