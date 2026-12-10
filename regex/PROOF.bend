@@ -40,6 +40,7 @@ import ./bit-round-proof.bend as BitRound
 import ./scan-member-proof.bend as ScanMember
 import ./bit-scan-proof.bend as BitScan
 import ./bit-seed-order-proof.bend as BitSeedOrder
+import ./bit-dfa-context-proof.bend as BitDfaContext
 
 def grammar.prev(repeated: Bool, cur: List<&2, R.Node>) -> Syntax.Prev:
   match repeated:
