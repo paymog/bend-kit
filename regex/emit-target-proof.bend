@@ -217,6 +217,7 @@ def trie(+xs: List<&2, R.Inst>, +q: U32, +fit: N.le(W.length(xs), 32n), inside: 
     proof: Program(xs, 0n, W.length(xs))) ->
     Lookup(R.trie.at(R.Inst, R.trie.from(R.Inst, xs, 0, R.TTip{}), q), U32.to_nat(q), W.length(xs)):
   %Equal.sym(Maybe<&2, R.Inst>, R.trie.at(R.Inst, R.trie.from(R.Inst, xs, 0, R.TTip{}), q),
-    List.get(&2, R.Inst, xs, U32.to_nat(q)), Trie.from(R.Inst, xs, q, fit, N.lt_of_lt_of_le(U32.to_nat(q), W.length(xs), 32n, inside, fit))) :
+    List.get(&2, R.Inst, xs, U32.to_nat(q)), Trie.from(R.Inst, xs, q, 32n, {==}, fit,
+      N.lt_of_lt_of_le(U32.to_nat(q), W.length(xs), 32n, inside, fit))) :
     Lookup(_, U32.to_nat(q), W.length(xs))
   listed(xs, U32.to_nat(q), 0n, W.length(xs), proof)

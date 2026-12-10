@@ -67,7 +67,7 @@ def mark(+seen: R.Trie<Unit>, +k: U32, +q: U32, +same: Bool,
     {marked(R.trie.set(Unit, seen, k, Unit{}), q) == Bool.or(same, marked(seen, q)) : Bool}:
   %Equal.sym(Maybe<&2, Unit>, R.trie.at(Unit, R.trie.set(Unit, seen, k, Unit{}), q),
     Bool.pick(Maybe<&2, Unit>, same, Some{Unit{}}, R.trie.at(Unit, seen, q)),
-    Trie.changed(Unit, seen, k, q, Unit{}, kfit, qfit, same, eq)) :
+    Trie.changed(Unit, seen, k, q, Unit{}, 32n, kfit, qfit, {==}, same, eq)) :
     {Maybe.is_some(&2, Unit, _) == Bool.or(same, marked(seen, q)) : Bool}
   mark.pick(same, R.trie.at(Unit, seen, q))
 
