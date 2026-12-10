@@ -2,6 +2,7 @@ import Base
 import ./LAWS.bend as Laws
 import ./random.bend as Rand
 import ./bounded-proof.bend as Bound
+import ./shuffle-proof.bend as Shuffle
 
 def Laws.next_reference():
   {==}
@@ -39,11 +40,5 @@ def Laws.below_large():
 def Laws.range_bound(lo, hi, r, ordered):
   Bound.range(lo, hi, r, ordered)
 
-def Laws.shuffle_nil(r):
-  {==}
-
-def Laws.shuffle_one(r):
-  {==}
-
-def Laws.shuffle_eight():
-  {==}
+def Laws.shuffle_permutation(T, w, xs, r, width, fits):
+  Shuffle.permutation(~T, ~w, xs, r, width, fits)

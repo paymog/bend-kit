@@ -1,6 +1,8 @@
 import Base
 import ./random.bend as Rand
 import bend-mathlib@0.8.0.0/nat.bend as MNat
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
+import ./shuffle-list-proof.bend as S
 
 # n draws of f, where xr is the next draw.
 def draws.go(~f: Rand.Rng -> U32 & Rand.Rng, n: Nat, xr: U32 & Rand.Rng) -> List<&2, U32>:
@@ -14,7 +16,7 @@ def draws.go(~f: Rand.Rng -> U32 & Rand.Rng, n: Nat, xr: U32 & Rand.Rng) -> List
 def draws(~f: Rand.Rng -> U32 & Rand.Rng, n: Nat, r: Rand.Rng) -> List<&2, U32>:
   draws.go(~f, n, f(r))
 
-def perm(xr: List<&2, U32> & Rand.Rng) -> List<&2, U32>:
+def shuffled(-T: Data, xr: List<&2, T> & Rand.Rng) -> List<&2, T>:
   (xs, r) = xr
   xs
 
@@ -70,14 +72,21 @@ law range_bound:
   for ordered: MNat.lt(U32.to_nat(lo), U32.to_nat(hi))
   InRange(lo, hi, Rand.range(lo, hi, r))
 
-law shuffle_nil:
-  for r: Rand.Rng
-  {Rand.shuffle(~U32, Nil{}, r) == (Nil{}, r) : List<&2, U32> & Rand.Rng}
+# The shipped shuffle uses a U32-sized array. The depth must encode a
+# nonzero capacity, and that capacity must hold all the input elements.
+def shuffle.depth(-T: Data, xs: List<&2, T>) -> Nat:
+  match xs:
+    case Nil{}:
+      0n
+    case Con{h, tail}:
+      1n+U32.log2(U32.sub(U32.from_nat(1n+S.len(T, tail)), 1))
 
-law shuffle_one:
-  for r: Rand.Rng
-  {Rand.shuffle(~U32, [7], r) == ([7], r) : List<&2, U32> & Rand.Rng}
-
-law shuffle_eight:
-  {perm(Rand.shuffle(~U32, [1, 2, 3, 4, 5, 6, 7, 8], Rand.seed(42)))
-    == [2, 5, 3, 7, 4, 1, 8, 6] : List<&2, U32>}
+# Taking w to be a 0/1 indicator counts every occurrence, including repeats.
+law shuffle_permutation:
+  for ~T: Data
+  for ~w: T -> Nat
+  for +xs: List<&2, T>
+  for +r: Rand.Rng
+  for width: MNat.lt(shuffle.depth(T, xs), 32n)
+  for fits: MNat.le(S.len(T, xs), L.pow2(shuffle.depth(T, xs)))
+  {S.mass(~T, ~w, shuffled(T, Rand.shuffle(~T, xs, r))) == S.mass(~T, ~w, xs) : Nat}
