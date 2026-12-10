@@ -160,6 +160,7 @@ import ./pike-path-decode-proof.bend as PikePathDecode
 import ./pike-ast-fragment-proof.bend as PikeAstFragment
 import ./pike-compiled-entry-proof.bend as PikeCompiledEntry
 import ./pike-pc-bound-proof.bend as PikePcBound
+import ./pike-ast-compiled-proof.bend as PikeAstCompiled
 import ./emit-window-proof.bend as EmitWindow
 import ./capture-byte-required-proof.bend as CaptureByteRequired
 import ./byte-route-restart-proof.bend as ByteRouteRestart
