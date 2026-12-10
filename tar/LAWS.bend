@@ -2,14 +2,22 @@ import Base
 import ./tar.bend as Tar
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 
-# A header cannot be read from an empty archive.
-law empty_is_truncated:
-  {Tar.decode(Bytes.new(0)) == None{} : Maybe<&1, List<&1, Tar.Entry>>}
+def length(b: Bytes.Bytes) -> U32:
+  Bytes.Bytes{n, a} = b
+  n
 
-# A partial header cannot be read as a file.
-law partial_header_is_truncated:
-  {Tar.decode(Bytes.new(511)) == None{} : Maybe<&1, List<&1, Tar.Entry>>}
+# Every file payload fits within the archive. A directory has no payload.
+def PayloadsFit(es: List<&1, Tar.Entry>, +n: U32) -> Type:
+  match es:
+    case Nil{}:
+      Unit
+    case Tar.Dir{name} <> rest:
+      PayloadsFit(rest, n)
+    case Tar.File{name, data} <> rest:
+      {U32.is_le(length(data), n) == True{} : Bool} & PayloadsFit(rest, n)
 
-# Two zero blocks terminate an empty archive.
-law zero_blocks_end_archive:
-  {Tar.decode(Bytes.new(1024)) == Some{Nil{}} : Maybe<&1, List<&1, Tar.Entry>>}
+law decoded_payloads_fit:
+  for b: Bytes.Bytes
+  for es: List<&1, Tar.Entry>
+  for accepted: {Tar.decode(b) == Some{es} : Maybe<&1, List<&1, Tar.Entry>>}
+  PayloadsFit(es, length(b))

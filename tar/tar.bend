@@ -421,22 +421,44 @@ def step.pax(acc: List<&1, Entry>, r: Bytes.Cursor & Maybe<&1, Pax>) -> Bytes.Cu
     case None{}:
       (c, SFail{})
 
+type EntryKind is Data:
+  Regular{}
+  Directory{}
+  LocalPax{}
+  GlobalPax{}
+  Unsupported{}
+
 # '0'/NUL are files, '5' directories, 'x' local PAX and 'g' ignored global PAX.
-# Links, devices, FIFOs, GNU extensions and all other types fail.
-def step.type(+t: U32, c: Bytes.Cursor, +size: U32, pax: Pax, acc: List<&1, Entry>) -> Bytes.Cursor & St:
+def entry.kind(t: U32) -> EntryKind:
   match t:
     case 0:
-      entry.file(c, size, pax, acc)
+      Regular{}
     case 48:
-      entry.file(c, size, pax, acc)
+      Regular{}
     case 53:
-      entry.dir(c, pax, acc)
+      Directory{}
     case 120:
-      step.pax(acc, pr.parse(c, pax))
+      LocalPax{}
     case 103:
-      (c, SHead{pax, acc})
+      GlobalPax{}
     case _:
+      Unsupported{}
+
+def step.kind(kind: EntryKind, c: Bytes.Cursor, +size: U32, pax: Pax, acc: List<&1, Entry>) -> Bytes.Cursor & St:
+  match kind:
+    case Regular{}:
+      entry.file(c, size, pax, acc)
+    case Directory{}:
+      entry.dir(c, pax, acc)
+    case LocalPax{}:
+      step.pax(acc, pr.parse(c, pax))
+    case GlobalPax{}:
+      (c, SHead{pax, acc})
+    case Unsupported{}:
       (c, SFail{})
+
+def step.type(t: U32, c: Bytes.Cursor, +size: U32, pax: Pax, acc: List<&1, Entry>) -> Bytes.Cursor & St:
+  step.kind(entry.kind(t), c, size, pax, acc)
 
 def frame.padded(outer: Bytes.CursorLimit, st: St, r: Bytes.Cursor & Bool) -> Bytes.Cursor & St:
   (c, ok) = r

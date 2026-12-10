@@ -4,7 +4,7 @@
 
 ```bend
 import Base
-import bend-kit-tar@0.3.0.3/tar.bend as Tar
+import bend-kit-tar@0.3.0.4/tar.bend as Tar
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 
 def example() -> Maybe<&1, Bytes.Bytes>:
@@ -16,6 +16,8 @@ def example() -> Maybe<&1, Bytes.Bytes>:
 `encode` returns `None` for an empty name, a name with a NUL byte, or an archive that exceeds the U32 length limit.
 
 The decoder advances one `Bytes.Cursor`. Header reads are limited to one 512-byte block. Payload and PAX record regions exclude padding and following records. It copies only decoded names and file data, not the input archive.
+
+`decoded_payloads_fit` proves that every file payload returned by `decode` is no longer than its source archive, including when a PAX `size` overrides the header.
 
 ## API
 
