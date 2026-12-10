@@ -1,6 +1,9 @@
 import Base
 import ./parse-prefix-proof.bend as Prefix
 import ./parse-view-proof.bend as View
+import ./parse-window-proof.bend as Window
+import ../bits/array-proof.bend as Bound
+import ../bytes/bytes.bend as Local
 import ../bytes/append-proof.bend as Packed
 import ../bytes/canonical-model.bend as Model
 import ../bytes/lane-proof.bend as Lane
@@ -35,30 +38,60 @@ def drop.next(+i: U32, +s: String, +tail: String, +c: U32, step: {U32.to_nat(U32
   %Equal.sym(String, Lane.drop_s(at, s), SCon{Chr{c}, tail}, suff) : {Lane.drop_s(1n, _) == tail : String}
   {==}
 
-def range.view(k: Nat, +n: U32, +t: Tree.Tree<U32>, +i: U32, +s: String, +lim: Nat, +c: View.Canon(n, t), +b: View.Bounded(n, lim),
+def range.shape(k: Nat, +n: U32, +t: Tree.Tree<U32>, +i: U32, +s: String, +lim: Nat, +b: View.Bounded(n, lim),
     +wide: MNat.le(lim, Lemmas.pow2(32n)), +suff: {Lane.drop_s(U32.to_nat(i), View.text(n, t)) == s : String},
-    +room: MNat.le(Nat.add(k, U32.to_nat(i)), U32.to_nat(n))) ->
+    +room: MNat.le(Nat.add(k, U32.to_nat(i)), U32.to_nat(n)), +length: {List.length(&2, U32, View.byte_view(View.buf(n, t))) == U32.to_nat(n) : Nat},
+    sh: Bound.shape(Local.depth(Local.words(n)), Packed.as_bits(t)) & Bound.shape(Local.depth(Local.words(n)), Packed.as_bits(t))) ->
     {Prefix.range(k, t, i) == List.take(&2, U32, View.octets(s), k) : List<&2, U32>}:
-  match k s:
-    case 0n SNil{}:
+  match k s sh:
+    case 0n SNil{} _:
       {==}
-    case 0n SCon{Chr{x}, r}:
+    case 0n SCon{Chr{x}, r} _:
       {==}
-    case 1n+ +p SNil{}:
-      +positive = suffix.room(View.text(n, t), U32.to_nat(i), U32.to_nat(n), bytes.length(n, t, lim, c, b, wide), Prefix.step.room(p, n, i, room))
+    case 1n+ +p SNil{} _:
+      +positive = suffix.room(View.text(n, t), U32.to_nat(i), U32.to_nat(n), length, Prefix.step.room(p, n, i, room))
       +no : {False{} == True{} : Bool} = (%suff : MNat.le(1n, List.length(&2, U32, View.octets(_))); positive)
       Empty.absurd({Prefix.range(1n+p, t, i) == Nil{} : List<&2, U32>}, MBool.false_ne_true()(no))
-    case 1n+ +p SCon{Chr{+x}, +r}:
+    case 1n+ +p SCon{Chr{+x}, +r} Tuple{front, back}:
       +at = U32.to_nat(i)
       +next = U32.add(i, 1)
       +e0 = Prefix.step.room(p, n, i, room)
       +step = Prefix.step.index(n, i, e0)
-      +h = View.octet(n, t, i, lim, c, b, wide, MNat.lt_of_succ_le(at, U32.to_nat(n), e0))
+      +d = Local.depth(Local.words(n))
+      +h = View.octet.shape(n, t, i, lim, Bound.shape_copy(d, Packed.as_bits(t), front), b, wide, MNat.lt_of_succ_le(at, U32.to_nat(n), e0))
       +eq : {Packed.peek(t, i) == x : U32} = (
         %suff : {Packed.peek(t, i) == Model.byte_at(_, 0n) : U32}
         %Model.byte_at_drop(at, View.text(n, t)) : {Packed.peek(t, i) == _ : U32}
         h)
       %Equal.sym(U32, Packed.peek(t, i), x, eq) : {Con{_, Prefix.range(p, t, next)} == Con{x, List.take(&2, U32, View.octets(r), p)} : List<&2, U32>}
-      %range.view(p, n, t, next, r, lim, c, b, wide, drop.next(i, View.text(n, t), r, x, step, suff), Prefix.next.room(p, n, i, room, step)) :
+      %range.shape(p, n, t, next, r, lim, b, wide, drop.next(i, View.text(n, t), r, x, step, suff), Prefix.next.room(p, n, i, room, step), length, Bound.shape_copy(d, Packed.as_bits(t), back)) :
         {Con{x, Prefix.range(p, t, next)} == Con{x, _} : List<&2, U32>}
       {==}
+
+def range.view(+k: Nat, +n: U32, +t: Tree.Tree<U32>, +i: U32, +s: String, +lim: Nat, +c: View.Canon(n, t), +b: View.Bounded(n, lim),
+    +wide: MNat.le(lim, Lemmas.pow2(32n)), suff: {Lane.drop_s(U32.to_nat(i), View.text(n, t)) == s : String},
+    room: MNat.le(Nat.add(k, U32.to_nat(i)), U32.to_nat(n))) ->
+    {Prefix.range(k, t, i) == List.take(&2, U32, View.octets(s), k) : List<&2, U32>}:
+  range.shape(k, n, t, i, s, lim, b, wide, suff, room, bytes.length(n, t, lim, c, b, wide),
+    Bound.shape_copy(Local.depth(Local.words(n)), Packed.as_bits(t), View.shape(n, t, c)))
+
+def full.of(+n: U32, +t: Tree.Tree<U32>, +lim: Nat, +b: View.Bounded(n, lim), +wide: MNat.le(lim, Lemmas.pow2(32n)),
+    +sz: {List.length(&2, U32, View.byte_view(View.buf(n, t))) == U32.to_nat(n) : Nat},
+    sh: Bound.shape(Local.depth(Local.words(n)), Packed.as_bits(t)) & Bound.shape(Local.depth(Local.words(n)), Packed.as_bits(t))) ->
+    {Prefix.range(U32.to_nat(n), t, 0) == View.byte_view(View.buf(n, t)) : List<&2, U32>}:
+  +k = U32.to_nat(n)
+  +xs = View.byte_view(View.buf(n, t))
+  +h : MNat.le(Nat.add(k, 0n), k) = (%MNat.add_zero_sym(k) : MNat.le(_, k); MNat.le_refl(k))
+  %Equal.sym(List<&2, U32>, Prefix.range(k, t, 0), List.take(&2, U32, xs, k),
+    range.shape(k, n, t, 0, View.text(n, t), lim, b, wide, {==}, h, sz, sh)) : {_ == xs : List<&2, U32>}
+  Window.take_all(k, xs, (%Equal.sym(Nat, List.length(&2, U32, xs), k, sz) : MNat.le(_, k); MNat.le_refl(k)))
+
+def full.shaped(+n: U32, +t: Tree.Tree<U32>, +lim: Nat, +b: View.Bounded(n, lim), +wide: MNat.le(lim, Lemmas.pow2(32n)),
+    sh: Bound.shape(Local.depth(Local.words(n)), Packed.as_bits(t)) & Bound.shape(Local.depth(Local.words(n)), Packed.as_bits(t))) ->
+    {Prefix.range(U32.to_nat(n), t, 0) == View.byte_view(View.buf(n, t)) : List<&2, U32>}:
+  (len, bytes) = sh
+  +d = Local.depth(Local.words(n))
+  +xs = View.byte_view(View.buf(n, t))
+  +s = View.text(n, t)
+  +e = Equal.trans(Nat, List.length(&2, U32, xs), String.length(s), U32.to_nat(n), View.octets.length(s), View.length.shape(n, t, lim, Bound.shape_copy(d, Packed.as_bits(t), len), b, wide))
+  full.of(n, t, lim, b, wide, e, Bound.shape_copy(d, Packed.as_bits(t), bytes))

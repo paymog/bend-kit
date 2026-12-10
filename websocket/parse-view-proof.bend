@@ -1,5 +1,4 @@
 import Base
-import ./parse-prefix-proof.bend as Prefix
 import ../bytes/bytes.bend as Local
 import ../bytes/append-proof.bend as Packed
 import ../bytes/canonical-model.bend as Model
@@ -7,7 +6,6 @@ import ../bytes/reverse-proof.bend as Reverse
 import ../bytes/search-proof.bend as Search
 import ../bytes/lane-proof.bend as Lane
 import ../bytes/slice-proof.bend as Slice
-import ../bytes/from-pad-proof.bend as Pad
 import ../bytes/hub-proof.bend as Hub
 import ../bits/array-proof.bend as Bound
 import ../lemmas/array.bend as Tree
@@ -51,20 +49,30 @@ def shape(+n: U32, +t: Tree.Tree<U32>, c: Canon(n, t)) -> Bound.shape(Local.dept
 def text(+n: U32, +t: Tree.Tree<U32>) -> String:
   Bytes.to_string(buf(n, t))
 
-def visible(+n: U32, +t: Tree.Tree<U32>, +limit: Nat, c: Canon(n, t), +b: Bounded(n, limit), +wide: MNat.le(limit, Lemmas.pow2(32n))) ->
+def visible.shape(+n: U32, +t: Tree.Tree<U32>, +limit: Nat, sh: Bound.shape(Local.depth(Local.words(n)), Packed.as_bits(t)), +b: Bounded(n, limit), +wide: MNat.le(limit, Lemmas.pow2(32n))) ->
     {text(n, t) == Search.visible(n, t) : String}:
   Equal.trans(String, text(n, t), Packed.to_string(n, t), Search.visible(n, t), Hub.to_string.tree(n, t),
-    Reverse.to_string_take(Local.depth(Local.words(n)), t, n, shape(n, t, c), Reverse.depth_of(n, limit, b, wide), Reverse.cap_of(n, limit, b, wide), Lemmas.u32_to_nat_lt(n)))
+    Reverse.to_string_take(Local.depth(Local.words(n)), t, n, sh, Reverse.depth_of(n, limit, b, wide), Reverse.cap_of(n, limit, b, wide), Lemmas.u32_to_nat_lt(n)))
+
+def length.shape(+n: U32, +t: Tree.Tree<U32>, +limit: Nat, sh: Bound.shape(Local.depth(Local.words(n)), Packed.as_bits(t)) & Bound.shape(Local.depth(Local.words(n)), Packed.as_bits(t)), +b: Bounded(n, limit), +wide: MNat.le(limit, Lemmas.pow2(32n))) ->
+    {String.length(text(n, t)) == U32.to_nat(n) : Nat}:
+  (a, z) = sh
+  %Equal.sym(String, text(n, t), Search.visible(n, t), visible.shape(n, t, limit, a, b, wide)) : {String.length(_) == U32.to_nat(n) : Nat}
+  Search.visible_len(n, t, z, limit, b, wide)
 
 def length(+n: U32, +t: Tree.Tree<U32>, +limit: Nat, +c: Canon(n, t), +b: Bounded(n, limit), +wide: MNat.le(limit, Lemmas.pow2(32n))) ->
     {String.length(text(n, t)) == U32.to_nat(n) : Nat}:
-  %Equal.sym(String, text(n, t), Search.visible(n, t), visible(n, t, limit, c, b, wide)) : {String.length(_) == U32.to_nat(n) : Nat}
-  Search.visible_len(n, t, shape(n, t, c), limit, b, wide)
+  length.shape(n, t, limit, Bound.shape_copy(Local.depth(Local.words(n)), Packed.as_bits(t), shape(n, t, c)), b, wide)
+
+def octet.shape(+n: U32, +t: Tree.Tree<U32>, +i: U32, +limit: Nat, sh: Bound.shape(Local.depth(Local.words(n)), Packed.as_bits(t)) & Bound.shape(Local.depth(Local.words(n)), Packed.as_bits(t)), +b: Bounded(n, limit), +wide: MNat.le(limit, Lemmas.pow2(32n)), inside: MNat.lt(U32.to_nat(i), U32.to_nat(n))) ->
+    {Packed.peek(t, i) == Model.byte_at(text(n, t), U32.to_nat(i)) : U32}:
+  (a, z) = sh
+  %Equal.sym(String, text(n, t), Search.visible(n, t), visible.shape(n, t, limit, a, b, wide)) : {Packed.peek(t, i) == Model.byte_at(_, U32.to_nat(i)) : U32}
+  Search.index(n, t, i, z, limit, b, wide, inside)
 
 def octet(+n: U32, +t: Tree.Tree<U32>, +i: U32, +limit: Nat, +c: Canon(n, t), +b: Bounded(n, limit), +wide: MNat.le(limit, Lemmas.pow2(32n)), inside: MNat.lt(U32.to_nat(i), U32.to_nat(n))) ->
     {Packed.peek(t, i) == Model.byte_at(text(n, t), U32.to_nat(i)) : U32}:
-  %Equal.sym(String, text(n, t), Search.visible(n, t), visible(n, t, limit, c, b, wide)) : {Packed.peek(t, i) == Model.byte_at(_, U32.to_nat(i)) : U32}
-  Search.index(n, t, i, shape(n, t, c), limit, b, wide, inside)
+  octet.shape(n, t, i, limit, Bound.shape_copy(Local.depth(Local.words(n)), Packed.as_bits(t), shape(n, t, c)), b, wide, inside)
 
 def octets.length(s: String) -> {List.length(&2, U32, octets(s)) == String.length(s) : Nat}:
   match s:
