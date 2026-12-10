@@ -39,6 +39,7 @@ import ./dfa-byte-fuel-proof.bend as DfaByteFuel
 import ./dfa-byte-loop-proof.bend as DfaByteLoop
 import ./dfa-byte-resume-proof.bend as DfaByteResume
 import ./dfa-byte-drive-proof.bend as DfaByteDrive
+import ./dfa-byte-advance-proof.bend as DfaByteAdvance
 import ./pike-dispatch-proof.bend as PikeDispatch
 import ./bit-step-proof.bend as BitStep
 import ./bit-projection-proof.bend as BitProjection

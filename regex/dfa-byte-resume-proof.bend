@@ -10,6 +10,7 @@ import ./dfa-byte-read-proof.bend as Byte
 import ./dfa-byte-skip-proof.bend as Skip
 import ../lemmas/array.bend as T
 import bend-mathlib@0.8.0.0/nat.bend as N
+import ./dfa-skip-round-proof.bend as Row
 
 type Resume is Data:
   Resume{fuel: Nat, mode: R.Db, place: Skip.Place, restart: U32}
@@ -25,12 +26,22 @@ def Good(+src: Input.Source, +env: Byte.Env, next: Resume, +want: Bool) -> Data:
     +Sigma<{Skip.answer(Shift.scan.env(env), pos) == want : Bool}, _ =>
       +Sigma<Loop.Saved(src, env, p, want), _ => N.le(Fuel.cost(Fuel.remaining(Input.source.len(src), Skip.index(pos)), Fuel.overhead(mode)), f)>>>
 
-def ResultAt(+src: Input.Source, +env: Byte.Env, +want: Bool, +b: U32, -rt: Array<U32> & U32, -sts: Array<R.Sk>,
-    +keys: R.Trie<List<&2, R.Ix>>, +n: U32, -got: Array<U32> & R.Dr) -> Type:
-  (&next: Resume -> Good(src, env, next, want) & {got == run(next, src, env, b, rt, sts, keys, n) : Array<U32> & R.Dr})
+def FuelAt(+f: Nat, next: Resume) -> Data:
+  Resume{+g, _, _, _} = next
+  +Sigma<Bool, still => {g == Bool.pick(Nat, still, 1n+f, f) : Nat}>
 
 def ready.mode(more: Bool) -> R.Db:
   Bool.pick(R.Db, more, R.DbPrime{}, R.DbEnd{})
+
+def Phase(+env: Byte.Env, next: Resume) -> Data:
+  Resume{_, +mode, +pos, _} = next
+  Skip.Place{_, _, +i, +k} = pos
+  +Sigma<N.lt(U32.to_nat(k), 3n), _ => {mode == ready.mode(U32.is_lt(i, Learn.length(env))) : R.Db}>
+
+def ResultAt(+f: Nat, +src: Input.Source, +env: Byte.Env, +want: Bool, +b: U32, -rt: Array<U32> & U32, -sts: Array<R.Sk>,
+    +keys: R.Trie<List<&2, R.Ix>>, +n: U32, -got: Array<U32> & R.Dr) -> Type:
+  (&next: Resume -> Good(src, env, next, want) & Phase(env, next) & FuelAt(f, next) &
+    {got == run(next, src, env, b, rt, sts, keys, n) : Array<U32> & R.Dr})
 
 def ready.cost(more: Bool) -> N.le(Fuel.overhead(ready.mode(more)), 4n):
   match more:
@@ -80,14 +91,14 @@ def move.budget(+src: Input.Source, +i: U32, +j: U32, +f: Nat, +more: Bool,
 def still(+f: Nat, +src: Input.Source, +e: Byte.Env, pos: Skip.Place, +p: U32, +b: U32, +want: Bool,
     -rt: Array<U32> & U32, -sts: Array<R.Sk>, +keys: R.Trie<List<&2, R.Ix>>, +n: U32,
     ok: Skip.PlaceOK(src, Shift.scan.env(e), pos), answer: {Skip.answer(Shift.scan.env(e), pos) == want : Bool},
-    saved: Loop.Saved(src, e, p, want), budget: N.le(Fuel.cost(remaining(src, pos), 6n), 3n+f)) ->
-    ResultAt(src, e, want, b, rt, sts, keys, n,
+    saved: Loop.Saved(src, e, p, want), budget: N.le(Fuel.cost(remaining(src, pos), 6n), 3n+f), phase: Phase(e, Resume{1n+f, R.DbPrime{}, pos, p})) ->
+    ResultAt(f, src, e, want, b, rt, sts, keys, n,
       Shift.skipped.next(1n+f, U32.is_ne(Skip.index(pos), Skip.index(pos)), Skip.buffer(src), Skip.index(pos),
         rt, sts, keys, n, Byte.Pos{Skip.index(pos), kind(pos), p, b}, e)):
   Skip.Place{+s, +q, +i, +k} = pos
   +next = {Resume{1n+f, R.DbPrime{}, Skip.Place{s, q, i, k}, p} : Resume}
   (next, ((ok, (answer, (saved, stay.budget(Fuel.remaining(Input.source.len(src), i), f, budget)))),
-    Shift.resume.still(1n+f, i, k, p, b, e, Skip.buffer(src), rt, sts, keys, n)))
+    (phase, ((True{}, {==}), Shift.resume.still(1n+f, i, k, p, b, e, Skip.buffer(src), rt, sts, keys, n)))))
 
 def moved(+f: Nat, +src: Input.Source, env: Byte.Env, +i: U32, +id: U32, +p: U32, +b: U32, +s: String, +q: U32, +j: U32,
     +last: U32, +k: U32, +want: Bool, -rt: Array<U32> & U32, -sts: Array<R.Sk>, +keys: R.Trie<List<&2, R.Ix>>, +n: U32,
@@ -96,7 +107,7 @@ def moved(+f: Nat, +src: Input.Source, env: Byte.Env, +i: U32, +id: U32, +p: U32
     +at: Idle.Position(Input.source.whole(src), s, q, j, last),
     +same: {k == R.dk.of(Skip.word.boundaries(Shift.scan.env(env)), last) : U32},
     +strict: N.lt(U32.to_nat(i), U32.to_nat(j)), budget: N.le(Fuel.cost(Fuel.remaining(Input.source.len(src), i), 6n), 3n+f)) ->
-    ResultAt(src, env, want, b, rt, sts, keys, n,
+    ResultAt(f, src, env, want, b, rt, sts, keys, n,
       Shift.skipped.next(1n+f, U32.is_ne(j, i), Skip.buffer(src), j, rt, sts, keys, n, Byte.Pos{i, id, p, b}, env)):
   Byte.Env{+prog, +fuel, +wb, +m, +sets, +sk, +cap, +len} = env
   +ee = {Byte.Env{prog, fuel, wb, m, sets, sk, cap, len} : Byte.Env}
@@ -116,7 +127,11 @@ def moved(+f: Nat, +src: Input.Source, env: Byte.Env, +i: U32, +id: U32, +p: U32
     %Equal.sym(U32, k, actual, same) :
       {got == run(Resume{f, ready.mode(more), Skip.Place{s, q, j, _}, j}, src, ee, b, rt, sts, keys, n) : Array<U32> & R.Dr}
     Shift.resume.moved(f, src, ee, s, q, i, j, last, id, p, b, rt, sts, keys, n, bounds, at, strict))
-  (next, ((ok, (answer, (retry, move.budget(src, i, j, f, more, strict, left, budget)))), preserve))
+  small : N.lt(U32.to_nat(k), 3n) = (
+    %Equal.sym(U32, k, actual, same) : N.lt(U32.to_nat(_), 3n)
+    Row.small.kind(wb && R.is_word(last)))
+  (next, ((ok, (answer, (retry, move.budget(src, i, j, f, more, strict, left, budget)))),
+    ((small, {==}), ((False{}, {==}), preserve))))
 
 def case.of(motion: Skip.Motion, +f: Nat, +src: Input.Source, +e: Byte.Env, +pos: Skip.Place, dst: Skip.Place,
     +p: U32, +b: U32, +want: Bool, -rt: Array<U32> & U32, -sts: Array<R.Sk>, +keys: R.Trie<List<&2, R.Ix>>, +n: U32,
@@ -124,16 +139,16 @@ def case.of(motion: Skip.Motion, +f: Nat, +src: Input.Source, +e: Byte.Env, +pos
     before: {Skip.answer(Shift.scan.env(e), pos) == want : Bool},
     advanced: {Skip.answer(Shift.scan.env(e), pos) == Skip.answer(Shift.scan.env(e), dst) : Bool},
     how: Skip.Witness(motion, src, Shift.scan.env(e), pos, dst), saved: Loop.Saved(src, e, p, want),
-    budget: N.le(Fuel.cost(remaining(src, pos), 6n), 3n+f)) ->
-    ResultAt(src, e, want, b, rt, sts, keys, n,
+    budget: N.le(Fuel.cost(remaining(src, pos), 6n), 3n+f), phase: Phase(e, Resume{1n+f, R.DbPrime{}, pos, p})) ->
+    ResultAt(f, src, e, want, b, rt, sts, keys, n,
       Shift.skipped.next(1n+f, U32.is_ne(Skip.index(dst), Skip.index(pos)), Skip.buffer(src), Skip.index(dst),
         rt, sts, keys, n, Byte.Pos{Skip.index(pos), kind(pos), p, b}, e)):
   match motion:
     case Skip.Still{}:
-      %how : ResultAt(src, e, want, b, rt, sts, keys, n,
+      %how : ResultAt(f, src, e, want, b, rt, sts, keys, n,
         Shift.skipped.next(1n+f, U32.is_ne(Skip.index(_), Skip.index(pos)), Skip.buffer(src), Skip.index(_),
           rt, sts, keys, n, Byte.Pos{Skip.index(pos), kind(pos), p, b}, e))
-      still(f, src, e, pos, p, b, want, rt, sts, keys, n, old, before, saved, budget)
+      still(f, src, e, pos, p, b, want, rt, sts, keys, n, old, before, saved, budget, phase)
     case Skip.Crossed{+last}:
       Skip.Place{+s, +q, +j, +k} = dst
       (strict, (at, same)) = how
@@ -148,14 +163,14 @@ def use(+f: Nat, +src: Input.Source, +e: Byte.Env, +pos: Skip.Place, +p: U32, +b
     -rt: Array<U32> & U32, -sts: Array<R.Sk>, +keys: R.Trie<List<&2, R.Ix>>, +n: U32, -got: Array<U32> & R.Dr,
     bounds: Input.Bound(src), old: Skip.PlaceOK(src, Shift.scan.env(e), pos),
     before: {Skip.answer(Shift.scan.env(e), pos) == want : Bool}, saved: Loop.Saved(src, e, p, want),
-    budget: N.le(Fuel.cost(remaining(src, pos), 6n), 3n+f),
+    budget: N.le(Fuel.cost(remaining(src, pos), 6n), 3n+f), phase: Phase(e, Resume{1n+f, R.DbPrime{}, pos, p}),
     shifted: Shift.Shifted(1n+f, src, e, pos, Byte.Pos{Skip.index(pos), kind(pos), p, b}, rt, sts, keys, n, got)) ->
-    ResultAt(src, e, want, b, rt, sts, keys, n, got):
-  (+dst, (fresh, (ans, ((phase, how), eq)))) = shifted
+    ResultAt(f, src, e, want, b, rt, sts, keys, n, got):
+  (+dst, (fresh, (ans, ((motion, how), eq)))) = shifted
   -res = Shift.skipped.next(1n+f, U32.is_ne(Skip.index(dst), Skip.index(pos)), Skip.buffer(src), Skip.index(dst),
     rt, sts, keys, n, Byte.Pos{Skip.index(pos), kind(pos), p, b}, e)
-  %Equal.sym(Array<U32> & R.Dr, got, res, eq) : ResultAt(src, e, want, b, rt, sts, keys, n, _)
-  case.of(phase, f, src, e, pos, dst, p, b, want, rt, sts, keys, n, bounds, old, fresh, before, ans, how, saved, budget)
+  %Equal.sym(Array<U32> & R.Dr, got, res, eq) : ResultAt(f, src, e, want, b, rt, sts, keys, n, _)
+  case.of(motion, f, src, e, pos, dst, p, b, want, rt, sts, keys, n, bounds, old, fresh, before, ans, how, saved, budget, phase)
 
 # Arbitrarily many ASCII and wide skips, followed by the actual mode selection,
 # preserve the packed buffer and the DFA result at the retained restart.
@@ -163,9 +178,9 @@ def resume(+f: Nat, +src: Input.Source, +e: Byte.Env, +pos: Skip.Place, +p: U32,
     -rt: Array<U32> & U32, -sts: Array<R.Sk>, +keys: R.Trie<List<&2, R.Ix>>, +n: U32,
     len: {Learn.length(e) == Input.source.len(src) : U32}, +bounds: Input.Bound(src), +old: Skip.PlaceOK(src, Shift.scan.env(e), pos),
     before: {Skip.answer(Shift.scan.env(e), pos) == want : Bool}, saved: Loop.Saved(src, e, p, want),
-    budget: N.le(Fuel.cost(remaining(src, pos), 6n), 3n+f)) ->
-    ResultAt(src, e, want, b, rt, sts, keys, n,
+    budget: N.le(Fuel.cost(remaining(src, pos), 6n), 3n+f), phase: Phase(e, Resume{1n+f, R.DbPrime{}, pos, p})) ->
+    ResultAt(f, src, e, want, b, rt, sts, keys, n,
       Shift.skip.run(2n+f, (Skip.buffer(src), wn), rt, sts, keys, n, Byte.Pos{Skip.index(pos), kind(pos), p, b}, e)):
   -got = Shift.skip.run(2n+f, (Skip.buffer(src), wn), rt, sts, keys, n, Byte.Pos{Skip.index(pos), kind(pos), p, b}, e)
-  use(f, src, e, pos, p, b, want, rt, sts, keys, n, got, bounds, old, before, saved, budget,
+  use(f, src, e, pos, p, b, want, rt, sts, keys, n, got, bounds, old, before, saved, budget, phase,
     Shift.shift(1n+f, src, e, pos, kind(pos), p, b, wn, rt, sts, keys, n, len, bounds, old))
