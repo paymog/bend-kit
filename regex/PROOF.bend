@@ -25,6 +25,7 @@ import ./utf8-input-proof.bend as Utf8
 import ./literal-skip-proof.bend as Literal
 import ./utf8-run-proof.bend as Utf8Run
 import ./utf8-aligned-proof.bend as Utf8Aligned
+import ./pike-dispatch-proof.bend as PikeDispatch
 
 def grammar.prev(repeated: Bool, cur: List<&2, R.Node>) -> Syntax.Prev:
   match repeated:
