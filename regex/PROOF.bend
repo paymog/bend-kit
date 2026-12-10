@@ -119,6 +119,7 @@ import ./capture-loop-proof.bend as CaptureLoop
 import ./capture-byte-restart-proof.bend as CaptureByteRestart
 import ./capture-byte-go-proof.bend as CaptureByteGo
 import ./capture-dfa-reset-proof.bend as CaptureDfaReset
+import ./capture-dfa-advance-proof.bend as CaptureDfaAdvance
 import ./capture-seed-cover-proof.bend as CaptureSeedCover
 import ./bit-round-proof.bend as BitRound
 import ./scan-member-proof.bend as ScanMember
