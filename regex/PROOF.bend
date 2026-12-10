@@ -27,6 +27,7 @@ import ./utf8-run-proof.bend as Utf8Run
 import ./utf8-aligned-proof.bend as Utf8Aligned
 import ./byte-skip-proof.bend as ByteSkip
 import ./byte-skip-cursor-proof.bend as ByteSkipCursor
+import ./byte-prior-proof.bend as BytePrior
 import ./pike-dispatch-proof.bend as PikeDispatch
 import ./bit-step-proof.bend as BitStep
 import ./bit-projection-proof.bend as BitProjection
