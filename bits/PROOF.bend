@@ -45,12 +45,6 @@ def Laws.huff_lsb_decodes_its_codes():
 def Laws.huff_codes_in_list_order():
   {==}
 
-def Laws.huff_over_subscribed():
-  {==}
-
-def Laws.huff_too_long():
-  {==}
-
 def Laws.huff_incomplete():
   {==}
 

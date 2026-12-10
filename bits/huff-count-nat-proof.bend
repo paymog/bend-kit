@@ -18,6 +18,9 @@ def tally(xs: List<&2, B.Code>, +q: U32) -> Nat:
     case Con{B.Code{s, +k}, t}:
       add_hit(C.hit(U32.is_eq(k, 0), U32.is_eq(k, q)), tally(t, q))
 
+def nat_tally(xs: List<&2, B.Code>, i: Nat) -> Nat:
+  tally(xs, U32.from_nat(i))
+
 def word_hit(on: Bool, +a: U32) -> U32:
   Bool.pick(U32, on, U32.add(a, 1), a)
 

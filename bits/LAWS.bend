@@ -2,6 +2,10 @@ import Base
 import ./bits.bend as Bits
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
+import bend-mathlib@0.8.0.0/nat.bend as NatProof
+import ./huff-count-nat-proof.bend as HuffCount
+import ./huff-kraft.bend as Kraft
+import ./huff-length-proof.bend as HuffLen
 
 type F is Data:
   F{n: U32, v: U32}
@@ -181,6 +185,20 @@ def built(m: Maybe<&1, Bits.Huff>) -> Bool:
     case Some{h}:
       True{}
 
+# Zero lengths use no slots. A length l from 1 to 16 uses 2^(16-l).
+def kraft_ok(+xs: List<&2, Bits.Code>, slots: Nat) -> Bool:
+  Bool.and(HuffLen.lengths(xs), Nat.is_le(Kraft.demand(~List<&2, Bits.Code>, ~HuffCount.nat_tally, 17n, xs, 0n), slots))
+
+law huff_lens_valid:
+  for +msb: Bool
+  for +lens: List<&2, U32>
+  for +limit: Nat
+  for +width: {Lemmas.pow2(32n) == limit : Nat}
+  for +slots: Nat
+  for capacity: {Kraft.capacity(17n, 1n) == slots : Nat}
+  for fit: NatProof.lt(List.length(&2, U32, lens), limit)
+  {built(Bits.Huff.from_lens(msb, lens)) == kraft_ok(Bits.codes(lens, 0), slots) : Bool}
+
 # Symbols 0, 1, 2, 3, 1. MSB-first the codes go as they are; LSB-first (DEFLATE) a code
 # still goes most significant bit first, so its bits are written reversed: 01, 0, 011, 111.
 law huff_msb_decodes_its_codes:
@@ -192,12 +210,6 @@ law huff_lsb_decodes_its_codes:
 # Codes from (symbol, length) pairs go in list order within a length, as JPEG's HUFFVAL does.
 law huff_codes_in_list_order:
   {dec(3n, Bits.Huff.from_codes(True{}, [Bits.Code{66, 2}, Bits.Code{9, 1}, Bits.Code{7, 2}]), written(True{}, [F{2, 3}, F{1, 0}, F{2, 2}])) == [Some{7}, Some{9}, Some{66}] : List<&2, Maybe<&2, U32>>}
-
-law huff_over_subscribed:
-  {built(huff(False{}, [1, 1, 1])) == False{} : Bool}
-
-law huff_too_long:
-  {built(huff(False{}, [17, 1])) == False{} : Bool}
 
 # One code, 0, leaves 1 unused: it decodes to None and does not move the reader.
 law huff_incomplete:
