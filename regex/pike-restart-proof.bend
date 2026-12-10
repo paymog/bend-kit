@@ -116,11 +116,18 @@ def answer(+d: R.Dr, +re: R.Regex, +pat: String, +s: String, +limit: Nat, +want:
     Replay.replay.dispatch(d, s, ok, prog, fuel, Nil{}, lead, asc, limit, want, (%lim : N.lt(String.length(s), _); fit),
       (%proved : Replay.CompiledTags(_); Replay.compile.tags(pat)), verdict))
 
-def Answer(re: R.Regex, +p: U32, +s: String) -> Data:
+def AnswerAt(re: R.Regex, +p: U32, +r: String, +s: String) -> Data:
   R.Regex{+prog, +fuel, slots, start, lead, _, asc, +ok, _, _, _, _, _} = re
-  +r = R.str.drop(U32.to_nat(p), s)
   {Search.accepted(R.exec.at(p, r, s, True{}, prog, fuel, slots, start, lead, asc, ok)) ==
     Trace.trace(r, R.dk.key(id(p), Nil{}), prog, fuel, Bool.not(ok)) : Bool}
+
+def Answer(+re: R.Regex, +p: U32, +s: String) -> Data:
+  AnswerAt(re, p, R.str.drop(U32.to_nat(p), s), s)
+
+def aligned(+re: R.Regex, +p: U32, +r: String, +s: String, +t: String, exact: {r == t : String},
+    proof: AnswerAt(re, p, t, s)) -> AnswerAt(re, p, r, s):
+  %Equal.sym(String, r, t, exact) : AnswerAt(re, p, _, s)
+  proof
 
 # The real cached entry and its Pike replay preserve the verdict at any
 # representable restart for a compiled program without word boundaries.

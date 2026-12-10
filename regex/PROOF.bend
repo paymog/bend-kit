@@ -47,6 +47,7 @@ import ./bit-run-proof.bend as BitRun
 import ./bit-start-proof.bend as BitStart
 import ./literal-suffix-proof.bend as LiteralSuffix
 import ./pike-restart-proof.bend as PikeRestart
+import ./engine-agreement-proof.bend as Engines
 
 def grammar.prev(repeated: Bool, cur: List<&2, R.Node>) -> Syntax.Prev:
   match repeated:
@@ -140,6 +141,9 @@ def grammar.compile(+ts: Maybe<&2, List<&2, R.Tok>>) -> {Maybe.is_some(&2, R.Reg
     case Some{+toks}:
       %grammar.scan(toks, R.Ps{1, False{}, Nil{}, Nil{}, Nil{}}) : {Maybe.is_some(&2, R.Regex, R.compile.parse(Some{toks})) == Syntax.balanced(_) : Bool}
       grammar.finish(R.parse(toks, R.Ps{1, False{}, Nil{}, Nil{}, Nil{}}))
+
+def Laws.string_engines_agree(pat, re, compiled, s, limit, capacity, fits):
+  Engines.agree(pat, re, s, limit, fits, capacity, compiled)
 
 def Laws.compile_accepts_syntax(pat):
   grammar.compile(R.lex.tokens(pat))

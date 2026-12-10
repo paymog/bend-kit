@@ -2,6 +2,20 @@ import Base
 import ./regex.bend as R
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import ./syntax_model.bend as Syntax
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
+import bend-mathlib@0.8.0.0/nat.bend as N
+
+# A compiled bit engine returns the same verdict as the String VM.
+law string_engines_agree:
+  for pat: String
+  for re: R.Regex
+  for compiled: {R.compile(pat) == Some{re} : Maybe<&2, R.Regex>}
+  for s: String
+  for limit: Nat
+  for capacity: {limit == L.pow2(32n) : Nat}
+  for fits: N.lt(String.length(s), limit)
+  {R.is_match.bits(re, s) == None{} : Maybe<&2, Bool>} |
+    {R.is_match.bits(re, s) == Some{R.is_match.vm(re, s)} : Maybe<&2, Bool>}
 
 law compile_accepts_syntax:
   for pat: String
