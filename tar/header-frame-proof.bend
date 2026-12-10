@@ -75,14 +75,13 @@ def advance.next(+p: Nat, +j: U32) -> {Packed.advance(1n+p, j) == U32.add(Packed
     {Packed.advance(_, j) == U32.add(Packed.advance(p, j), 1) : U32}
   Packed.advance_add(p, 1n, j)
 
-def oct.span.tail(+tail: List<&2, U32>, +t: Tree.Tree<U32>, +j: U32, +v: U32, +d: Nat, +limit: Nat,
+def span.prepend(+tail: List<&2, U32>, +t: Tree.Tree<U32>, +j: U32, +c: U32, +d: Nat, +limit: Nat,
   sh: Bound.shape(d, Packed.as_bits(t)), +hd: MNat.lt(d, 32n),
   +hl: MNat.le(limit, Nat.mul(Lemmas.pow2(d), 4n)), +hu: MNat.le(limit, Lemmas.pow2(32n)),
   +end: MNat.lt(1n+Nat.add(Header.span.len(tail), U32.to_nat(j)), limit),
   +ej: {U32.to_nat(U32.add(j, 1)) == 1n+U32.to_nat(j) : Nat},
-  old: Header.ReadSpan(tail, t, U32.add(j, 1))) ->
-  Header.ReadSpan(U32.add(48, U32.and(v, 7)) <> tail, Packed.poke(t, j, U32.add(48, U32.and(v, 7))), j):
-  +c = U32.add(48, U32.and(v, 7))
+  old: Header.ReadSpan(tail, t, U32.add(j, 1)), byte: {Bytes.b8(c) == c : U32}) ->
+  Header.ReadSpan(c <> tail, Packed.poke(t, j, c), j):
   +k = U32.add(j, 1)
   +n = Header.span.len(tail)
   +b = U32.to_nat(j)
@@ -92,8 +91,17 @@ def oct.span.tail(+tail: List<&2, U32>, +t: Tree.Tree<U32>, +j: U32, +v: U32, +d
     %Equal.sym(Nat, Nat.add(n, 1n+b), 1n+Nat.add(n, b), MNat.add_succ(n, b)) : MNat.lt(_, limit)
     end)
   (Equal.trans(U32, Packed.peek(Packed.poke(t, j, c), j), Bytes.b8(c), c,
-    Packed.poke_same(t, j, c), Header.digit.byte(v, Header.low.digit(v))),
+    Packed.poke_same(t, j, c), byte),
     span.descend(tail, t, d, limit, j, k, c, Bound.shape_copy(d, Packed.as_bits(t), sh), hd, hl, hu, lt, next, old))
+
+def oct.span.tail(+tail: List<&2, U32>, +t: Tree.Tree<U32>, +j: U32, +v: U32, +d: Nat, +limit: Nat,
+  sh: Bound.shape(d, Packed.as_bits(t)), hd: MNat.lt(d, 32n),
+  hl: MNat.le(limit, Nat.mul(Lemmas.pow2(d), 4n)), hu: MNat.le(limit, Lemmas.pow2(32n)),
+  end: MNat.lt(1n+Nat.add(Header.span.len(tail), U32.to_nat(j)), limit),
+  ej: {U32.to_nat(U32.add(j, 1)) == 1n+U32.to_nat(j) : Nat},
+  old: Header.ReadSpan(tail, t, U32.add(j, 1))) ->
+  Header.ReadSpan(U32.add(48, U32.and(v, 7)) <> tail, Packed.poke(t, j, U32.add(48, U32.and(v, 7))), j):
+  span.prepend(tail, t, j, U32.add(48, U32.and(v, 7)), d, limit, sh, hd, hl, hu, end, ej, old, Header.digit.byte(v, Header.low.digit(v)))
 
 def oct.advance(+p: Nat, +j: U32, +n: Nat, +limit: Nat, hu: MNat.le(limit, Lemmas.pow2(32n)),
   end: MNat.lt(1n+Nat.add(n, Nat.add(p, U32.to_nat(j))), limit)) ->
