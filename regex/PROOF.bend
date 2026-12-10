@@ -37,6 +37,8 @@ import ./closure-size-proof.bend as ClosureSize
 import ./scan-successor-proof.bend as ScanSuccessor
 import ./closure-observe-proof.bend as ClosureObserve
 import ./bit-round-proof.bend as BitRound
+import ./scan-member-proof.bend as ScanMember
+import ./bit-scan-proof.bend as BitScan
 
 def grammar.prev(repeated: Bool, cur: List<&2, R.Node>) -> Syntax.Prev:
   match repeated:
