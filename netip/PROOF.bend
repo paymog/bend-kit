@@ -1,12 +1,14 @@
 import Base
 import ./LAWS.bend as Laws
 import ./prefix-contains-proof.bend as Contains
+import ./show-roundtrip-proof.bend as Address
+import ./hex-canonical-proof.bend as Hex
 
 def Laws.ipv4_value():
   {==}
 
-def Laws.ipv4_canonical():
-  {==}
+def Laws.address_roundtrip(a):
+  Address.parse(a)
 
 def Laws.ipv4_invalid_octet():
   {==}
@@ -17,17 +19,11 @@ def Laws.ipv4_invalid_leading_zero():
 def Laws.ipv6_value():
   {==}
 
-def Laws.ipv6_longest_run():
-  {==}
+def Laws.ipv6_canonical(a, b, c, d):
+  Address.canonical(a, b, c, d)
 
-def Laws.ipv6_leftmost_run():
-  {==}
-
-def Laws.ipv6_loopback():
-  {==}
-
-def Laws.ipv6_mapped():
-  {==}
+def Laws.hextet_canonical(n, fits):
+  Hex.canonical(n, fits)
 
 def Laws.ipv6_mapped_parse():
   {==}
