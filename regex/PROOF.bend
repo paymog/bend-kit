@@ -32,6 +32,7 @@ import ./bit-compile-proof.bend as BitCompile
 import ./trie-lookup-proof.bend as TrieLookup
 import ./trie-from-proof.bend as TrieFrom
 import ./closure-graph-proof.bend as ClosureGraph
+import ./closure-union-proof.bend as ClosureUnion
 
 def grammar.prev(repeated: Bool, cur: List<&2, R.Node>) -> Syntax.Prev:
   match repeated:

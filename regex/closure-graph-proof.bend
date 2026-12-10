@@ -143,9 +143,12 @@ def reverse.map(xs: List<&2, R.Th>, +acc: List<&2, R.Th>) ->
     case Con{R.Th{pc, caps}, tail}:
       reverse.map(tail, R.Th{pc, caps} <> acc)
 
-def emitted(st: Walk) -> List<&2, U32>:
+def raw(st: Walk) -> List<&2, U32>:
   Walk{_, _, out} = st
-  List.reverse(&2, U32, out)
+  out
+
+def emitted(st: Walk) -> List<&2, U32>:
+  List.reverse(&2, U32, raw(st))
 
 def reverse.output(st: R.Cl) -> {emitted(project(st)) == R.vm.pcs(Drain.output(st)) : List<&2, U32>}:
   match st:
