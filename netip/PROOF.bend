@@ -3,6 +3,7 @@ import ./LAWS.bend as Laws
 import ./prefix-contains-proof.bend as Contains
 import ./show-roundtrip-proof.bend as Address
 import ./hex-canonical-proof.bend as Hex
+import ./show-prefix-proof.bend as Prefix
 
 def Laws.ipv4_value():
   {==}
@@ -34,19 +35,13 @@ def Laws.ipv6_duplicate_compression():
 def Laws.ipv6_single_missing_group():
   {==}
 
-def Laws.prefix_v4():
-  {==}
-
-def Laws.prefix_v6():
-  {==}
+def Laws.prefix_roundtrip(p, width):
+  Prefix.roundtrip(p, width)
 
 def Laws.prefix_bad_v4():
   {==}
 
 def Laws.prefix_bad_v6():
-  {==}
-
-def Laws.prefix_canonical():
   {==}
 
 def Laws.contains_top_bits(p, a):

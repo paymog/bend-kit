@@ -3,6 +3,7 @@ import ./netip.bend as Netip
 import ./prefix-model.bend as PrefixModel
 import ./show-roundtrip-proof.bend as Address
 import ./hex-canonical-proof.bend as Hex
+import ./show-prefix-proof.bend as Prefix
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
@@ -45,20 +46,17 @@ law ipv6_duplicate_compression:
 law ipv6_single_missing_group:
   {Netip.parse("1:2:3:4:5:6:7") == None{} : Maybe<&2, Netip.Addr>}
 
-law prefix_v4:
-  {Netip.prefix.parse("192.0.2.1/24") == Some{Netip.Prefix{Netip.V4{3221225985}, 24}} : Maybe<&2, Netip.Prefix>}
-
-law prefix_v6:
-  {Netip.prefix.parse("2001:db8::1/126") == Some{Netip.Prefix{Netip.V6{536939960, 0, 0, 1}, 126}} : Maybe<&2, Netip.Prefix>}
+# Prefix's public constructor also permits widths the parser rejects.
+law prefix_roundtrip:
+  for p: Netip.Prefix
+  for width: {Prefix.valid(p) == True{} : Bool}
+  {Netip.prefix.parse(Netip.prefix.show(p)) == Some{p} : Maybe<&2, Netip.Prefix>}
 
 law prefix_bad_v4:
   {Netip.prefix.parse("192.0.2.1/33") == None{} : Maybe<&2, Netip.Prefix>}
 
 law prefix_bad_v6:
   {Netip.prefix.parse("::1/129") == None{} : Maybe<&2, Netip.Prefix>}
-
-law prefix_canonical:
-  {Netip.prefix.show(Netip.Prefix{Netip.V6{536939960, 0, 0, 1}, 126}) == "2001:db8::1/126" : String}
 
 law contains_top_bits:
   for p: Netip.Prefix
