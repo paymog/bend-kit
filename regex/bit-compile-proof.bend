@@ -4,29 +4,28 @@ import ./bit-step-proof.bend as Rows
 import ./dfa-search-proof.bend as Search
 import ./dfa-plain-trace-proof.bend as Plain
 import ./emit-target-proof.bend as Targets
+import ./bit-dfa-context-proof.bend as Dfa
+import ./bit-start-proof.bend as Start
+import ./closure-coverage-proof.bend as C
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 # The table is only available for an instruction list that fits a word and
 # whose compiled trie contains no assertions that inspect adjacent scalars.
-def Available(+prog: R.Trie<R.Inst>, +fuel: Nat, b: Maybe<&2, R.Bits>) -> Data:
+def Available(b: Maybe<&2, R.Bits>, +prog: R.Trie<R.Inst>, +fuel: Nat, +plain: Bool) -> Data:
   match b:
     case None{}:
       Unit
-    case Some{R.Bits{rows, _, _, _, _, _}}:
-      +Sigma<Search.TagsWith(2n, prog), _ =>
-        +Sigma<List<&2, R.Inst>, xs =>
-          +Sigma<N.le(List.length(&2, R.Inst, xs), 32n), _ =>
-            +Sigma<Targets.Program(xs, 0n, List.length(&2, R.Inst, xs)), _ =>
-              +Sigma<{fuel == Nat.add(Nat.mul(3n, List.length(&2, R.Inst, xs)), 2n) : Nat}, _ =>
-                +Sigma<{prog == R.trie.from(R.Inst, xs, 0, R.TTip{}) : R.Trie<R.Inst>}, _ =>
-                  {rows == R.bits.sets(xs, fuel, prog, 0) : List<&2, R.Bit>}>>>>>>
+    case Some{+bits}:
+      +Sigma<List<&2, R.Inst>, xs => +Sigma<C.Code(C.Context{xs, None{}, None{}}), _ =>
+        +Sigma<Targets.At(Dfa.size(xs), 0), _ => +Sigma<Search.TagsWith(2n, Dfa.program(xs)), _ =>
+          +Sigma<{prog == Dfa.program(xs) : R.Trie<R.Inst>}, _ => +Sigma<{fuel == Dfa.fuel(xs) : Nat}, _ =>
+            +Sigma<{plain == True{} : Bool}, _ => {bits == Start.bits(xs) : R.Bits}>>>>>>>
 
 def eligible(fit: Bool, plain: Bool, +node: R.Node,
     +bound: {Nat.is_le(List.length(&2, R.Inst, Plain.insts(node)), 32n) == fit : Bool},
     supported: {R.bits.plain(Plain.insts(node)) == plain : Bool}) ->
-    Available(R.trie.from(R.Inst, Plain.insts(node), 0, R.TTip{}), Nat.add(Nat.mul(3n, List.length(&2, R.Inst, Plain.insts(node))), 2n),
-      R.bits.if(fit && plain, Nat.add(Nat.mul(3n, List.length(&2, R.Inst, Plain.insts(node))), 2n), Plain.insts(node),
-        _ => R.trie.from(R.Inst, Plain.insts(node), 0, R.TTip{}))):
+    Available(R.bits.if(fit && plain, Dfa.fuel(Plain.insts(node)), Plain.insts(node), _ => Dfa.program(Plain.insts(node))),
+      Dfa.program(Plain.insts(node)), Dfa.fuel(Plain.insts(node)), plain):
   match fit plain:
     case False{} _:
       Unit{}
@@ -34,12 +33,11 @@ def eligible(fit: Bool, plain: Bool, +node: R.Node,
       Unit{}
     case True{} True{}:
       +xs = Plain.insts(node)
-      (Search.from.tags(xs, 2n, 0, R.TTip{}, Unit{}, Plain.list.tags(xs, supported)),
-        (xs, (bound, (Targets.built(node, bound), ({==}, ({==}, {==}))))))
+      (xs, ((bound, Targets.built(node, bound)), ({==}, (Search.from.tags(xs, 2n, 0, R.TTip{}, Unit{}, Plain.list.tags(xs, supported)), ({==}, ({==}, ({==}, {==})))))))
 
 def Ready(re: R.Regex) -> Data:
-  R.Regex{prog, fuel, _, _, _, b, _, _, _, _, _, _, _} = re
-  Available(prog, fuel, b)
+  R.Regex{prog, fuel, _, _, _, b, _, plain, _, _, _, _, _} = re
+  Available(b, prog, fuel, plain)
 
 def build(+node: R.Node, +slots: U32) -> Ready(R.build(node, slots)):
   +xs = Plain.insts(node)
@@ -74,25 +72,33 @@ def parse(tokens: Maybe<&2, List<&2, R.Tok>>) -> Compiled(R.compile.parse(tokens
 def compile(pat: String) -> Compiled(R.compile(pat)):
   parse(R.lex.tokens(pat))
 
+def rows(b: R.Bits) -> List<&2, R.Bit>:
+  R.Bits{r, _, _, _, _, _} = b
+  r
+
 def Transition(+prog: R.Trie<R.Inst>, +fuel: Nat, b: Maybe<&2, R.Bits>, +cur: U32, +c: U32, +acc: R.Bs) -> Data:
   match b:
     case None{}:
       Unit
-    case Some{R.Bits{rows, _, _, _, _, _}}:
+    case Some{+bits}:
       +Sigma<List<&2, R.Inst>, xs =>
-        +Sigma<{prog == R.trie.from(R.Inst, xs, 0, R.TTip{}) : R.Trie<R.Inst>}, _ =>
-          {R.bits.step(rows, cur, c, acc) == Rows.step(Rows.generated(xs, fuel, prog, 0), cur, c, acc) : R.Bs}>>
+        +Sigma<{prog == Dfa.program(xs) : R.Trie<R.Inst>}, _ =>
+          {R.bits.step(rows(bits), cur, c, acc) == Rows.step(Rows.generated(xs, fuel, prog, 0), cur, c, acc) : R.Bs}>>
 
-def transition(+b: Maybe<&2, R.Bits>, +prog: R.Trie<R.Inst>, +fuel: Nat, +cur: U32, +c: U32, +acc: R.Bs,
-    fact: Available(prog, fuel, b)) -> Transition(prog, fuel, b, cur, c, acc):
+def transition(+b: Maybe<&2, R.Bits>, +prog: R.Trie<R.Inst>, +fuel: Nat, +plain: Bool, +cur: U32, +c: U32, +acc: R.Bs,
+    fact: Available(b, prog, fuel, plain)) -> Transition(prog, fuel, b, cur, c, acc):
   match b:
     case None{}:
       Unit{}
-    case Some{R.Bits{+rows, _, _, _, _, _}}:
-      (_, (+xs, (fit, (_, (_, (origin, eq)))))) = fact
+    case Some{+bits}:
+      (+xs, ((fit, _), (_, (_, (+origin, (sameFuel, (_, sameBits))))))) = fact
+      +expected = R.bits.sets(xs, Dfa.fuel(xs), Dfa.program(xs), 0)
+      eq = Equal.cong(R.Bits, List<&2, R.Bit>, rows, bits, Start.bits(xs), sameBits)
       (xs, (origin, (
-        %Equal.sym(List<&2, R.Bit>, rows, R.bits.sets(xs, fuel, prog, 0), eq) :
+        %Equal.sym(List<&2, R.Bit>, rows(bits), expected, eq) :
           {R.bits.step(_, cur, c, acc) == Rows.step(Rows.generated(xs, fuel, prog, 0), cur, c, acc) : R.Bs}
+        %sameFuel : {R.bits.step(R.bits.sets(xs, _, Dfa.program(xs), 0), cur, c, acc) == Rows.step(Rows.generated(xs, fuel, prog, 0), cur, c, acc) : R.Bs}
+        %origin : {R.bits.step(R.bits.sets(xs, fuel, _, 0), cur, c, acc) == Rows.step(Rows.generated(xs, fuel, prog, 0), cur, c, acc) : R.Bs}
         Rows.generated.step(xs, prog, fuel, cur, c, acc, fit))))
 
 def Generated(re: R.Regex, +cur: U32, +c: U32, +acc: R.Bs) -> Data:
@@ -100,8 +106,8 @@ def Generated(re: R.Regex, +cur: U32, +c: U32, +acc: R.Bs) -> Data:
   Transition(prog, fuel, b, cur, c, acc)
 
 def generated.ready(re: R.Regex, +cur: U32, +c: U32, +acc: R.Bs, ready: Ready(re)) -> Generated(re, cur, c, acc):
-  R.Regex{prog, fuel, _, _, _, b, _, _, _, _, _, _, _} = re
-  transition(b, prog, fuel, cur, c, acc, ready)
+  R.Regex{prog, fuel, _, _, _, b, _, plain, _, _, _, _, _} = re
+  transition(b, prog, fuel, plain, cur, c, acc, ready)
 
 def generated(+pat: String, +re: R.Regex, +cur: U32, +c: U32, +acc: R.Bs,
     ok: {R.compile(pat) == Some{re} : Maybe<&2, R.Regex>}) -> Generated(re, cur, c, acc):

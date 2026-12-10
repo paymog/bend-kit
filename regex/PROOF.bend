@@ -44,6 +44,9 @@ import ./bit-dfa-context-proof.bend as BitDfaContext
 import ./bit-boundary-proof.bend as BitBoundary
 import ./bit-idle-proof.bend as BitIdle
 import ./bit-run-proof.bend as BitRun
+import ./bit-start-proof.bend as BitStart
+import ./literal-suffix-proof.bend as LiteralSuffix
+import ./pike-restart-proof.bend as PikeRestart
 
 def grammar.prev(repeated: Bool, cur: List<&2, R.Node>) -> Syntax.Prev:
   match repeated:
