@@ -85,7 +85,7 @@ def result(+pass: R.Pass, +s: String, +q: U32, +prior: U32, +prog: R.Trie<R.Inst
     +limit: Nat, le: N.le(limit, L.pow2(32n)), fit: N.lt(String.length(s), limit),
     scan: Skip.Scan(pass, s, 0, q, prior, prog, fuel, wb)) ->
     {Trace.trace(s, R.dk.key(prior, Nil{}), prog, fuel, wb) == Cursor.resume(Dest(pass, s, prior, wb), prog, fuel, wb) : Bool}:
-  (+k, (+bound, (end, (prev, eq)))) = scan
+  (+k, (+bound, (end, (prev, (eq, _))))) = scan
   +exact = natural(k, R.Pass.n(pass), limit, le, N.lt_of_le_of_lt(k, String.length(s), limit, bound, fit), end)
   +start : Cursor.Cursor = Cursor.At{s, prior}
   %dest.at(pass, s, q, prior, wb, k, bound, exact, prev) :
