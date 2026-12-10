@@ -3,6 +3,8 @@
 import os
 import urllib.request
 
+from fold_certificate import generate as fold_certificate
+
 VERSION = "17.0.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, "ucd", VERSION)
@@ -183,6 +185,7 @@ def main():
 
     with open(os.path.join(HERE, "tables.bend"), "w") as out:
         out.write("\n".join(parts))
+    fold_certificate()
 
 
 if __name__ == "__main__":

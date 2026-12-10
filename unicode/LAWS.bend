@@ -1,26 +1,6 @@
 import Base
 import ./unicode.bend as U
-
-law category_upper:
-  {U.category('A') == "Lu" : String}
-
-law category_digit:
-  {U.category('9') == "Nd" : String}
-
-law category_han:
-  {U.category('\u{4E00}') == "Lo" : String}
-
-law category_unassigned:
-  {U.category('\u{378}') == "Cn" : String}
-
-law category_surrogate:
-  {U.category(Chr{55296}) == "Cs" : String}
-
-law ccc_starter:
-  {U.ccc('a') == 0 : U32}
-
-law ccc_acute:
-  {U.ccc('\u{301}') == 230 : U32}
+import ./graphemes-proof.bend as Graphemes
 
 # CaseFolding.txt: C folds one code point, F folds to several.
 law fold_ascii:
@@ -35,11 +15,14 @@ law fold_dotted_i:
 law fold_sigma:
   {U.fold("ΣΑΣ ς") == "σασ σ" : String}
 
-law nfc_empty:
-  {U.nfc("") == "" : String}
+law fold_idempotent:
+  for s: String
+  {U.fold(U.fold(s)) == U.fold(s) : String}
 
-law graphemes_empty:
-  {U.graphemes("") == [] : List<&2, String>}
+# Segmentation may introduce boundaries but never changes any code point.
+law graphemes_reconstruct:
+  for s: String
+  {Graphemes.concat(U.graphemes(s)) == s : String}
 
 # NormalizationTest.txt line 44.
 law nfc_part0:

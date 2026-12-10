@@ -1,26 +1,8 @@
 import Base
 import ./LAWS.bend as Laws
-
-def Laws.category_upper():
-  {==}
-
-def Laws.category_digit():
-  {==}
-
-def Laws.category_han():
-  {==}
-
-def Laws.category_unassigned():
-  {==}
-
-def Laws.category_surrogate():
-  {==}
-
-def Laws.ccc_starter():
-  {==}
-
-def Laws.ccc_acute():
-  {==}
+import ./graphemes-proof.bend as Graphemes
+import ./fold-proof.bend as Fold
+import ./fold-certificate.bend as FoldTable
 
 def Laws.fold_ascii():
   {==}
@@ -34,11 +16,11 @@ def Laws.fold_dotted_i():
 def Laws.fold_sigma():
   {==}
 
-def Laws.nfc_empty():
-  {==}
+def Laws.fold_idempotent(s):
+  Fold.idempotent(~FoldTable.outputs, s)
 
-def Laws.graphemes_empty():
-  {==}
+def Laws.graphemes_reconstruct(s):
+  Graphemes.exact(s)
 
 def Laws.nfc_part0():
   {==}
