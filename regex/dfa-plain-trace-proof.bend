@@ -63,7 +63,7 @@ def step(+pcs: List<&2, U32>, +p: U32, +q: U32, +c: Maybe<&2, Char>, +prog: R.Tr
   +out : R.Sc = R.Sc{Nil{}, None{}, False{}}
   Equal.cong(List<&2, R.Th>, R.Dt, xs => R.dt.of(R.scan(xs, prog, c, True{}, out)),
     R.close(fuel, prog, 0, R.dk.prev(p), c, st), R.close(fuel, prog, 0, R.dk.prev(q), c, st),
-    Search.close.with(fuel, False{}, prog, 0, R.dk.prev(p), R.dk.prev(q), c, st, tags, eq))
+    Search.close.with(fuel, False{}, prog, 0, R.dk.prev(p), R.dk.prev(q), c, c, st, tags, eq, {==}))
 
 def prior(word: Bool) -> Search.SameContext(False{}, R.dk.prev(1), R.dk.prev(Bool.pick(U32, word, 2, 1))):
   match word:

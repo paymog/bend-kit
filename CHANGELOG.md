@@ -7,6 +7,7 @@ The kit is in alpha. A breaking change bumps the second number (`0.3.0.0` to `0.
 When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for that package.
 
 ## Unreleased
+- `regex` 0.10.0.2: build bit-matcher rows from the Pike closure and prove their start/end context agrees with the actual text position for patterns without word boundaries (#1409).
 - `regex` 0.10.0.1: prove that the canonical DFA trace and the unskipped Pike VM agree without assumptions about assertion tags. Match behavior is unchanged (#1409).
 - `regex` 0.10.0.0: compute the first-character sets against the same instructions used for matching. The low-level `first`, `first.seen`, and `lead.of` helpers now take the instruction trie.
 - `regex` 0.9.0.4: reject unsupported POSIX classes instead of treating them as ordinary class members. Prove that compile accepts exactly the token streams with balanced groups and legal quantifiers (#1409).
