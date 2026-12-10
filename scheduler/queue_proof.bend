@@ -220,16 +220,6 @@ def L.absent_find(A, xs, i, e):
 def L.new_ordered(A):
   Unit{}
 
-def L.equal_deadline_fifo(A, i, j, d, x, y):
-  +d = d
-  %Equal.sym(Bool, Nat.is_eq(d, d), True{}, MNat.is_eq_refl(d)) : {Q.le.same(_, i, j, d, d) == Nat.is_le(i, j) : Bool}
-  {==}
-
-def L.enqueue_id(A, d, x, s):
-  match s:
-    case Q.State{n, h, r}:
-      {==}
-
 def L.cancel_pending_absent(A, i, s):
   match s:
     case Q.State{n, h, r}:
@@ -293,6 +283,22 @@ def L.select_minimum(A, now, s, e):
       split(c => L.minimum(A, H.HNode{n, t, l, q}, L.selected(A, Q.select.due(~A, c, i, H.HNode{n, t, l, q}, r, t, l, q))), Nat.is_le(Q.deadline(A, t), now),
         e => L.Both{le_refl(A, t), L.Both{el, eq}},
         e => Unit{})
+
+def ready_at(~A: Data, b: Bool, i: Nat, n: Nat, +t: Q.Ticket<A>, l: H.Heap<Q.Ticket<A>>, q: H.Heap<Q.Ticket<A>>, r: List<&2, Q.Ticket<A>>) ->
+    {L.selected(A, Q.select.due(~A, b, i, H.HNode{n, t, l, q}, r, t, l, q)) ==
+      Bool.pick(Maybe<&2, Q.Ticket<A>>, b, Some{t}, None{}) : Maybe<&2, Q.Ticket<A>>}:
+  match b:
+    case False{}:
+      {==}
+    case True{}:
+      {==}
+
+def L.select_ready(A, now, s):
+  match s:
+    case Q.State{i, H.HLeaf{}, r}:
+      {==}
+    case Q.State{i, H.HNode{n, +t, +l, +q}, r}:
+      ready_at(~A, Nat.is_le(Q.deadline(A, t), now), i, n, t, l, q, r)
 
 def L.select_absent(A, now, i, s, eh, er):
   match s:

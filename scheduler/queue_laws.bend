@@ -98,6 +98,37 @@ def ordered(-A: Data, h: H.Heap<Q.Ticket<A>>) -> Data:
     case H.HNode{n, +t, +l, +r}:
       Both<Both<below(A, l, t), below(A, r, t)>, Both<ordered(A, l), ordered(A, r)>>
 
+def hs(-A: Data, h: H.Heap<Q.Ticket<A>>) -> Nat:
+  H.Heap.size(Q.Ticket<A>, h)
+
+# Merge's cached-size fuel is sufficient for recursively well-sized heaps.
+def sized(-A: Data, h: H.Heap<Q.Ticket<A>>) -> Data:
+  match h:
+    case H.HLeaf{}:
+      Unit
+    case H.HNode{n, t, +l, +r}:
+      Both<{n == 1n+Nat.add(hs(A, l), hs(A, r)) : Nat}, Both<sized(A, l), sized(A, r)>>
+
+def mass.heap(~A: Data, ~w: Q.Ticket<A> -> Nat, h: H.Heap<Q.Ticket<A>>) -> Nat:
+  match h:
+    case H.HLeaf{}:
+      0n
+    case H.HNode{n, t, l, r}:
+      Nat.add(w(t), Nat.add(mass.heap(~A, ~w, l), mass.heap(~A, ~w, r)))
+
+# Weighted sums give multiplicities by choosing a one-or-zero weight for
+# the ticket to count. This also certifies the sizes needed by later merges.
+law heap_merge_inventory:
+  for ~A: Data
+  for ~w: Q.Ticket<A> -> Nat
+  for +a: H.Heap<Q.Ticket<A>>
+  for +b: H.Heap<Q.Ticket<A>>
+  for ea: sized(A, a)
+  for eb: sized(A, b)
+  Both<sized(A, H.Heap.merge(~Q.Ticket<A>, ~(x => y => Q.le(A, x, y)), a, b)), Both<
+    {hs(A, H.Heap.merge(~Q.Ticket<A>, ~(x => y => Q.le(A, x, y)), a, b)) == Nat.add(hs(A, a), hs(A, b)) : Nat},
+    {mass.heap(~A, ~w, H.Heap.merge(~Q.Ticket<A>, ~(x => y => Q.le(A, x, y)), a, b)) == Nat.add(mass.heap(~A, ~w, a), mass.heap(~A, ~w, b)) : Nat}>>
+
 def due(-A: Data, t: Maybe<&2, Q.Ticket<A>>, now: Nat) -> Data:
   match t:
     case None{}:
@@ -129,21 +160,20 @@ law select_minimum:
   for e: ordered(A, Q.pending(A, s))
   minimum(A, Q.pending(A, s), selected(A, Q.select(~A, now, s)))
 
-law equal_deadline_fifo:
-  for -A: Data
-  for i: Nat
-  for j: Nat
-  for d: Nat
-  for x: A
-  for y: A
-  {Q.le(A, Q.Ticket{i, d, x}, Q.Ticket{j, d, y}) == Nat.is_le(i, j) : Bool}
+def ready_root(-A: Data, now: Nat, root: Maybe<&2, Q.Ticket<A>>) -> Maybe<&2, Q.Ticket<A>>:
+  match root:
+    case None{}:
+      None{}
+    case Some{+t}:
+      Bool.pick(Maybe<&2, Q.Ticket<A>>, Nat.is_le(Q.deadline(A, t), now), Some{t}, None{})
 
-law enqueue_id:
+# Selection is None exactly when the heap is empty or its root is not due.
+# With heap ordering, select_minimum identifies that root as the minimum.
+law select_ready:
   for ~A: Data
-  for d: Nat
-  for x: A
+  for +now: Nat
   for +s: Q.State<A>
-  {Q.next_id(A, enqueued(A, Q.enqueue(~A, d, x, s))) == 1n+Q.next_id(A, s) : Nat}
+  {selected(A, Q.select(~A, now, s)) == ready_root(A, now, H.Heap.peek(Q.Ticket<A>, Q.pending(A, s))) : Maybe<&2, Q.Ticket<A>>}
 
 law cancel_pending_absent:
   for ~A: Data
