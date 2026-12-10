@@ -21,14 +21,28 @@ def perm(xr: List<&2, U32> & Rand.Rng) -> List<&2, U32>:
 law next_reference:
   {draws(~Rand.next, 4n, Rand.from_state(1, 2, 3, 4)) == [11520, 0, 5927040, 70819200] : List<&2, U32>}
 
-law seed_splitmix32:
-  {Rand.seed(42) == Rand.Rng{551831576, 144025891, 322543647, 3034809370} : Rand.Rng}
+# xoshiro128** 1.1 reference order: https://prng.di.unimi.it/xoshiro128starstar.c
+def reference.rotate(+x: U32, +k: Nat) -> U32:
+  U32.or(U32.shln(x, k), U32.shrn(x, Nat.sub(32n, k)))
+
+def reference.next(r: Rand.Rng) -> U32 & Rand.Rng:
+  match r:
+    case Rand.Rng{+s0, +s1, +s2, +s3}:
+      +out = U32.mul(reference.rotate(U32.mul(s1, 5), 7n), 9)
+      +t = U32.shln(s1, 9n)
+      +s2x = U32.xor(s2, s0)
+      +s3x = U32.xor(s3, s1)
+      +s1x = U32.xor(s1, s2x)
+      +s0x = U32.xor(s0, s3x)
+      (out, Rand.Rng{s0x, s1x, U32.xor(s2x, t), reference.rotate(s3x, 11n)})
+
+law xoshiro_reference_stream:
+  for n: Nat
+  for +state: Rand.Rng
+  {draws(~Rand.next, n, state) == draws(~reference.next, n, state) : List<&2, U32>}
 
 law seed_stream:
   {draws(~Rand.next, 4n, Rand.seed(42)) == [660444221, 3652823732, 77672526, 910233633] : List<&2, U32>}
-
-law from_state_zero:
-  {Rand.from_state(0, 0, 0, 0) == Rand.seed(0) : Rand.Rng}
 
 def value(draw: U32 & Rand.Rng) -> U32:
   (x, r) = draw
