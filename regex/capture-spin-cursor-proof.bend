@@ -24,14 +24,17 @@ def Ready(+src: Input.Source, +s: String, +p: U32, +i: U32) -> Type:
   Input.At(Input.source.whole(src), s, p, i) &
     Align.Ready(Input.source.whole(src), s, T.reify(U32, Idle.tree(Input.source.whole(src))), Input.source.len(src), p, i)
 
+def Interior(+tab: T.Tree<R.Tr>, +id: U32, +cap: U32, +c: U32, +tail: String) -> Data:
+  +Sigma<Spin.CellHit(tab, id, cap, c), _ => {String.is_empty(tail) == False{} : Bool}>
+
 def Crossed(n: Nat, s: String, +tab: T.Tree<R.Tr>, +id: U32, +cap: U32) -> Data:
   match n s:
     case 0n _:
       Unit
     case 1n+_ SNil{}:
       Empty
-    case 1n+f SCon{Chr{+c}, tail}:
-      +Sigma<Spin.CellHit(tab, id, cap, c), _ => Crossed(f, tail, tab, id, cap)>
+    case 1n+f SCon{Chr{+c}, +tail}:
+      +Sigma<Interior(tab, id, cap, c, tail), _ => Crossed(f, tail, tab, id, cap)>
 
 def AlignedPrefix(+n: Nat, +src: Input.Source, +s: String, +p: U32, +i: U32, +tab: T.Tree<R.Tr>, +id: U32, +cap: U32) -> Type:
   Crossed(n, s, tab, id, cap) & Ready(src, String.drop(s, n), Packed.advance(n, p), Packed.advance(n, i))
@@ -80,11 +83,22 @@ def hit.ascii(+tab: T.Tree<R.Tr>, +id: U32, +cap: U32, +c: U32, +b: U32, same: {
   %Equal.sym(U32, c, b, same) : Spin.CellHit(tab, id, cap, _)
   hit
 
+def nonterminal(+src: Input.Source, s: String, +p: U32, +i: U32, bounds: Input.Bound(src),
+    at: Input.At(Input.source.whole(src), s, p, i), more: {U32.is_lt(i, Input.source.len(src)) == True{} : Bool}) ->
+    {String.is_empty(s) == False{} : Bool}:
+  match s:
+    case SNil{}:
+      +test = U32.is_lt(i, Input.source.len(src))
+      Empty.absurd({True{} == False{} : Bool},
+        B.false_ne_true()(Equal.trans(Bool, False{}, test, True{}, Equal.sym(Bool, test, False{}, Loop.eof.flag(src, p, i, bounds, at)), more)))
+    case SCon{_, _}:
+      {==}
+
 def next(+src: Input.Source, +c: U32, +s: String, +p: U32, +i: U32, +tab: T.Tree<R.Tr>, +id: U32, +cap: U32,
     +bounds: Input.Bound(src), ready: Ready(src, SCon{Chr{c}, s}, p, i), yes: Spin.Yes(env(src, tab, id, cap), i)) ->
-    Spin.CellHit(tab, id, cap, c) & Ready(src, s, (p + 1 : U32), (i + 1 : U32)):
+    Interior(tab, id, cap, c, s) & Ready(src, s, (p + 1 : U32), (i + 1 : U32)):
   (+at, (+d, (read, (_, (+w, (here, (_, (+d2, (read2, (head2, rest)))))))))) = ready
-  (_, (+ascii, (row, cell))) = yes
+  (more, (+ascii, (row, cell))) = yes
   +whole = Input.source.whole(src)
   +len = Input.source.len(src)
   +tree = Idle.tree(whole)
@@ -97,9 +111,10 @@ def next(+src: Input.Source, +c: U32, +s: String, +p: U32, +i: U32, +tab: T.Tree
   +wc = Equal.cong(R.Dc, U32, R.dc.w, lhs, rhs, eq)
   +width : {R.u8w(c) == 1 : U32} =
     (%Equal.sym(U32, c, b, same) : {R.u8w(_) == 1 : U32}; Search.ascii.width(b, ascii))
-  (hit.ascii(tab, id, cap, c, b, same, (ascii, (row, cell))),
-    (at.next(src, c, s, p, i, bounds, at, width),
-      (%wc : Align.Ready(whole, s, T.reify(U32, tree), len, (p + 1 : U32), (i + _ : U32));
+  +at2 = at.next(src, c, s, p, i, bounds, at, width)
+  ((hit.ascii(tab, id, cap, c, b, same, (ascii, (row, cell))),
+    nonterminal(src, s, (p + 1 : U32), (i + 1 : U32), bounds, at2, more)),
+    (at2, (%wc : Align.Ready(whole, s, T.reify(U32, tree), len, (p + 1 : U32), (i + _ : U32));
         (d2, (read2, (head2, rest))))))
 
 def at.end(+n: Nat, +src: Input.Source, +p: U32, +i: U32, +tab: T.Tree<R.Tr>, +id: U32, +cap: U32,
@@ -109,13 +124,13 @@ def at.end(+n: Nat, +src: Input.Source, +p: U32, +i: U32, +tab: T.Tree<R.Tr>, +i
   Empty.absurd(AlignedPrefix(1n+n, src, SNil{}, p, i, tab, id, cap), end.absurd(src, p, i, bounds, at, more))
 
 def prepend(+n: Nat, +src: Input.Source, +s: String, +c: U32, +p: U32, +i: U32, +tab: T.Tree<R.Tr>, +id: U32, +cap: U32,
-    head: Spin.CellHit(tab, id, cap, c), tail: AlignedPrefix(n, src, s, (p + 1 : U32), (i + 1 : U32), tab, id, cap)) ->
+    head: Interior(tab, id, cap, c, s), tail: AlignedPrefix(n, src, s, (p + 1 : U32), (i + 1 : U32), tab, id, cap)) ->
     AlignedPrefix(1n+n, src, SCon{Chr{c}, s}, p, i, tab, id, cap):
   (entries, out) = tail
   ((head, entries), out)
 
 def continue(+n: Nat, +src: Input.Source, +s: String, +c: U32, +p: U32, +i: U32, +tab: T.Tree<R.Tr>, +id: U32, +cap: U32,
-    step: Spin.CellHit(tab, id, cap, c) & Ready(src, s, (p + 1 : U32), (i + 1 : U32)),
+    step: Interior(tab, id, cap, c, s) & Ready(src, s, (p + 1 : U32), (i + 1 : U32)),
     tail: Ready(src, s, (p + 1 : U32), (i + 1 : U32)) -> AlignedPrefix(n, src, s, (p + 1 : U32), (i + 1 : U32), tab, id, cap)) ->
     AlignedPrefix(1n+n, src, SCon{Chr{c}, s}, p, i, tab, id, cap):
   (entry, moved) = step
