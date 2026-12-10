@@ -1,0 +1,15 @@
+[package]
+name = "bech32-bench"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "bench"
+path = "../bench.rs"
+
+[dependencies]
+bech32 = "=0.9.1"
+
+[profile.release]
+opt-level = 3
