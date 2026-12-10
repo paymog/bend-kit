@@ -170,6 +170,10 @@ def target(+key: R.Sk, +b: U32, e: Env) -> R.Sk:
   Env{prog, cfuel, wb, _, _, _, _, _} = e
   Learn.target(R.dfa.go(prog, cfuel, key, Some{Chr{b}}), wb, b)
 
+def rejects(+key: R.Sk, +c: U32, env: Env) -> Data:
+  Env{prog, fuel, _, _, _, _, _, _} = env
+  {R.dt.hit(R.dfa.go(prog, fuel, key, Some{Chr{c}})) == False{} : Bool}
+
 def Refined(edge: Table.Edge, +f: Nat, +t: T.Tree<U32>, +wn: U32, +tab: T.Tree<U32>, +sts: T.Tree<R.Sk>,
     +keys: R.Trie<List<&2, R.Ix>>, +n: U32, +i: U32, +id: U32, +p: U32, +b: U32, +s: String, +e: U32, +env: Env,
     -got: Array<U32> & R.Dr) -> Type:
@@ -184,7 +188,8 @@ def Refined(edge: Table.Edge, +f: Nat, +t: T.Tree<U32>, +wn: U32, +tab: T.Tree<U
       {got == follow(f, True{}, False{}, dst, T.reify(U32, t), wn, T.reify(U32, tab), T.reify(R.Sk, sts), keys, n, Pos{i, id, p, b}, env) : Array<U32> & R.Dr} &
         {trace(SCon{Chr{b}, s}, T.read(R.Sk, sts, id), env) == trace(s, T.read(R.Sk, sts, dst), env) : Bool} &
         N.lt(U32.to_nat(dst), U32.to_nat(n)) &
-        {T.read(R.Sk, sts, dst) == target(T.read(R.Sk, sts, id), b, env) : R.Sk}
+        {T.read(R.Sk, sts, dst) == target(T.read(R.Sk, sts, id), b, env) : R.Sk} &
+        rejects(T.read(R.Sk, sts, id), b, env)
 
 def refine.at(edge: Table.Edge, +f: Nat, +t: T.Tree<U32>, +wn: U32, +tab: T.Tree<U32>, +sts: T.Tree<R.Sk>,
     +keys: R.Trie<List<&2, R.Ix>>, +n: U32, +i: U32, +id: U32, +p: U32, +b: U32, +s: String, +e: U32,
@@ -214,10 +219,10 @@ def refine.at(edge: Table.Edge, +f: Nat, +t: T.Tree<U32>, +wn: U32, +tab: T.Tree
       (hit(f, t, wn, T.reify(U32, tab), e, T.reify(R.Sk, sts), keys, n, i, id, p, b, Env{prog, cfuel, wb, am, sets, sk, cap, len}, ascii, decoded),
         Trace.hit(s, b, T.read(R.Sk, sts, id), prog, cfuel, wb, yes))
     case Table.Step{+dst}:
-      (_, (no, (+lo, +key))) = means
+      (_, (+no, (+lo, +key))) = means
       (take(f, T.reify(U32, t), wn, T.reify(U32, tab), e, T.reify(R.Sk, sts), keys, n, i, id, p, b,
         Env{prog, cfuel, wb, am, sets, sk, cap, len}, dst, ascii, decoded),
-        (Trace.step(s, b, T.read(R.Sk, sts, id), sts, n, dst, prog, cfuel, wb, no, (lo, key)), (Cache.slot.old(dst, n, lo), key)))
+        (Trace.step(s, b, T.read(R.Sk, sts, id), sts, n, dst, prog, cfuel, wb, no, (lo, key)), (Cache.slot.old(dst, n, lo), (key, no))))
 
 def decoded(+f: Nat, +t: T.Tree<U32>, +wn: U32, +tab: T.Tree<U32>, +sts: T.Tree<R.Sk>,
     +keys: R.Trie<List<&2, R.Ix>>, +n: U32, +i: U32, +id: U32, +p: U32, +b: U32, +s: String, +e: U32,
