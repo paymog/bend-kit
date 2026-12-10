@@ -1,8 +1,17 @@
 import Base
 import ./check.bend as Check
+import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import ./protobuf.bend as P
+import ./depth-proof.bend as D
 
-law empty_roundtrip:
-  {Check.roundtrip("") == "" : String}
+# The decoder's group stack never admits a returned tree beyond the caller's depth.
+law decoded_group_depth:
+  for b: B.Bytes
+  for +max_size: U32
+  for +depth: Nat
+  for -fs: List<&1, P.Field>
+  for parsed: {P.decode(b, max_size, depth) == Done{fs} : Result<&2, &1, P.Error, List<&1, P.Field>>}
+  D.within(depth, fs)
 
 law varint_roundtrip:
   {Check.roundtrip("089601") == "089601" : String}

@@ -1,7 +1,8 @@
 import ./LAWS.bend as Laws
+import ./decode-depth-proof.bend as Depth
 
-def Laws.empty_roundtrip():
-  {==}
+def Laws.decoded_group_depth(b, max_size, depth, fs, parsed):
+  Depth.accepted(b, max_size, depth, fs, parsed, Depth.decode(b, max_size, depth))
 
 def Laws.varint_roundtrip():
   {==}

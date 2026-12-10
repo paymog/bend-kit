@@ -19,16 +19,16 @@ def value(f: P.Field) -> P.Value:
   P.Field{n, v} = f
   v
 
-def within_value(depth: Nat, v: P.Value) -> Type:
-  match depth v:
-    case 0n P.Group{inside}:
+def within_value(v: P.Value, depth: Nat) -> Type:
+  match v depth:
+    case P.Group{inside} 0n:
       Empty
-    case 1n+p P.Group{inside}:
+    case P.Group{inside} 1n+p:
       within(p, inside)
     case _ _:
       Unit
 
-def cons(depth: Nat, f: P.Field, -fs: List<&1, P.Field>, h: within_value(depth, value(f)), rest: within(depth, fs)) ->
+def cons(depth: Nat, f: P.Field, -fs: List<&1, P.Field>, h: within_value(value(f), depth), rest: within(depth, fs)) ->
     within(depth, Con{f, fs}):
   match depth f:
     case 0n P.Field{n, P.Group{inside}}:
