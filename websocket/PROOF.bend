@@ -834,6 +834,46 @@ def header_long(p: List<&2, U32>, +masked: Bool, h: MNat.le(14n, List.length(&2,
     case Con{+c1, Con{+c2, Con{+c3, Con{+c4, Con{+c5, Con{+c6, Con{+c7, Con{+c8, Con{+c9, Con{+c10, Con{+c11, Con{+c12, Con{+c13, Con{+c14, rest}}}}}}}}}}}}}}:
       b1_long(U32.is_le(128, c2), masked, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, rest)
 
+def cap.decided(h: WS.Header, other: WS.Header, present: {is_need(h) == False{} : Bool}, same: {other == known(h, other) : WS.Header}) ->
+    {h == other : WS.Header}:
+  match h:
+    case WS.HNeed{}:
+      Empty.absurd({WS.HNeed{} == other : WS.Header}, MBool.true_ne_false()(present))
+    case WS.HBad{code, why}:
+      Equal.sym(WS.Header, other, WS.HBad{code, why}, same)
+    case WS.HOk{fin, op, m, key, hs, len}:
+      Equal.sym(WS.Header, other, WS.HOk{fin, op, m, key, hs, len}, same)
+
+def take.all(n: Nat, +xs: List<&2, U32>, room: MNat.le(List.length(&2, U32, xs), n)) ->
+    {List.take(&2, U32, xs, n) == xs : List<&2, U32>}:
+  match n xs:
+    case 0n Nil{}:
+      {==}
+    case 0n Con{h, t}:
+      Empty.absurd({Nil{} == Con{h, t} : List<&2, U32>}, MBool.false_ne_true()(room))
+    case 1n+p Nil{}:
+      {==}
+    case 1n+p Con{+h, +t}:
+      Equal.cong(List<&2, U32>, List<&2, U32>, r => Con{h, r}, List.take(&2, U32, t, p), t, take.all(p, t, room))
+
+def header.cap.if(long: Bool, +xs: List<&2, U32>, +masked: Bool, e: {Nat.is_le(14n, List.length(&2, U32, xs)) == long : Bool}) ->
+    {WS.header(List.take(&2, U32, xs, 14n), masked) == WS.header(xs, masked) : WS.Header}:
+  match long:
+    case True{}:
+      +p = List.take(&2, U32, xs, 14n)
+      +r = List.drop(&2, U32, xs, 14n)
+      +ready : MNat.le(14n, List.length(&2, U32, p)) = (%Equal.sym(Nat, List.length(&2, U32, p), 14n, take_len(xs, 14n, e)) : MNat.le(14n, _); {==})
+      +split = MList.take_append_drop(&2, U32, xs, 14n)
+      %split : {WS.header(p, masked) == WS.header(_, masked) : WS.Header}
+      cap.decided(WS.header(p, masked), WS.header(cat(p, r), masked), header_long(p, masked, ready), header_more(p, r, masked))
+    case False{}:
+      Equal.cong(List<&2, U32>, WS.Header, r => WS.header(r, masked), List.take(&2, U32, xs, 14n), xs,
+        take.all(14n, xs, MNat.le_of_lt(List.length(&2, U32, xs), 14n, MNat.lt_of_not_le(14n, List.length(&2, U32, xs), e))))
+
+def header.cap(+xs: List<&2, U32>, +masked: Bool) ->
+    {WS.header(List.take(&2, U32, xs, 14n), masked) == WS.header(xs, masked) : WS.Header}:
+  header.cap.if(Nat.is_le(14n, List.length(&2, U32, xs)), xs, masked, {==})
+
 def need_clash(+xs: List<&2, U32>, +masked: Bool, eh: {WS.header(xs, masked) == WS.HNeed{} : WS.Header},
   hl: {is_need(WS.header(xs, masked)) == False{} : Bool}) -> {False{} == True{} : Bool}:
   %eh : {False{} == is_need(_) : Bool}
