@@ -220,3 +220,24 @@ def rounded(+whole: String, +k: U32, +limit: Nat, fit: N.le(limit, L.pow2(32n)),
     bound: N.lt(Nat.add(String.length(S.encode(whole)), 3n), limit),
     within: N.lt(U32.to_nat(k), String.length(S.encode(whole))), valid: S.scalars(whole)) -> Rounded<whole, k>:
   rounded.found(whole, k, limit, fit, bound, locate(whole, U32.to_nat(k), within, valid))
+
+type Aligned<-whole: String, -k: U32> is Data:
+  Aligned{pre: String, suffix: String, split: {whole == pre ++ suffix : String}, at: {k == Align.byte.pos(pre) : U32}}
+
+def address(r: Bytes.Bytes & Maybe<&2, U32>) -> U32:
+  (_, hint) = r
+  match hint:
+    case None{}:
+      0
+    case Some{i}:
+      i
+
+# The actual rounder cannot leave an interior byte unchanged.
+def fixed(+whole: String, +k: U32, same: Round(whole, k, k), got: Rounded<whole, k>) -> Aligned<whole, k>:
+  Rounded{+pre, suffix, split, _, ran} = got
+  +i = Align.byte.pos(pre)
+  -b : Bytes.Bytes = E.utf8.encode(whole)
+  -pair = R.need.fromb.k(Some{k}, T.reify(U32, Packed.from_string(S.encode(whole))), Local.count(S.encode(whole), 0))
+  eq = Equal.trans(Bytes.Bytes & Maybe<&2, U32>, (b, Some{k}), pair, (b, Some{i}),
+    Equal.sym(Bytes.Bytes & Maybe<&2, U32>, pair, (b, Some{k}), same), ran)
+  Aligned{pre, suffix, split, Equal.cong(Bytes.Bytes & Maybe<&2, U32>, U32, address, (b, Some{k}), (b, Some{i}), eq)}

@@ -153,6 +153,7 @@ import ./byte-reverse-frame-proof.bend as ByteReverseFrame
 import ./byte-required-find-proof.bend as ByteRequiredFind
 import ./byte-reverse-witness-proof.bend as ByteReverseWitness
 import ./capture-byte-required-proof.bend as CaptureByteRequired
+import ./byte-route-restart-proof.bend as ByteRouteRestart
 import ./pike-restart-proof.bend as PikeRestart
 import ./engine-agreement-proof.bend as Engines
 

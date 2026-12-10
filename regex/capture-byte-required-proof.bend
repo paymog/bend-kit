@@ -5,6 +5,7 @@ import ./byte-required-find-proof.bend as Find
 import ./byte-reverse-frame-proof.bend as Frame
 import ./byte-reverse-witness-proof.bend as Reverse
 import ./byte-reverse-origin-proof.bend as Origin
+import ./byte-reverse-trail-proof.bend as Trail
 import ../bytes/hub-proof.bend as Hub
 import ../lemmas/array.bend as T
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
@@ -122,3 +123,9 @@ def route(reverse: Maybe<&2, R.Bits>, +re: R.Regex, +t: T.Tree<U32>, +len: U32, 
       Whole{direct(re, t, len, c, w, Find.found(t, len, c, 0, w, hit))}
     case Some{+bits}:
       selected(re, t, len, c, bits, bound, Reverse.packed(16n, t, len, c, 0, w, bits, bound, inside, seen, N.zero_le(U32.to_nat(w)), proof))
+
+def reversed(+re: R.Regex, +t: T.Tree<U32>, +len: U32, +c: U32, +w: U32, +bits: R.Bits, +bound: U32,
+    inside: N.lt(U32.to_nat(w), U32.to_nat(len)), seen: {Hub.find_match(Find.needle(c), t, w) == True{} : Bool},
+    trail: Trail.Search(t, (w + 1 : U32), bits, bound)) ->
+    Checked<re, Bytes.Bytes{len, T.reify(U32, t)}, must(re, Bytes.Bytes{len, T.reify(U32, t)}, Some{bits}, c), bound>:
+  route(Some{bits}, re, t, len, c, w, bound, inside, seen, Trail.run(t, (w + 1 : U32), bits, bound, trail))
