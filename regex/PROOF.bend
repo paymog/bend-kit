@@ -104,6 +104,8 @@ import ./capture-cold-resume-proof.bend as CaptureColdResume
 import ./capture-real-offset-proof.bend as CaptureRealOffset
 import ./capture-real-resume-proof.bend as CaptureRealResume
 import ./capture-loop-state-proof.bend as CaptureLoopState
+import ./capture-loop-terminal-proof.bend as CaptureLoopTerminal
+import ./capture-loop-induct-proof.bend as CaptureLoopInduct
 import ./capture-seed-cover-proof.bend as CaptureSeedCover
 import ./bit-round-proof.bend as BitRound
 import ./scan-member-proof.bend as ScanMember
