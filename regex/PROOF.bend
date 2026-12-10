@@ -139,6 +139,7 @@ import ./bit-run-proof.bend as BitRun
 import ./bit-start-proof.bend as BitStart
 import ./literal-suffix-proof.bend as LiteralSuffix
 import ./literal-spell-proof.bend as LiteralSpell
+import ./literal-string-proof.bend as LiteralString
 import ./string-anchor-seek-proof.bend as StringAnchorSeek
 import ./string-anchor-table-proof.bend as StringAnchorTable
 import ./string-anchor-witness-proof.bend as StringAnchorWitness
