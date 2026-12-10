@@ -3,6 +3,7 @@ import bend-mathlib@0.8.0.0/nat.bend as MNat
 import ./tx.bend as Btc
 import ./sighash.bend as Sig
 import ./psbt.bend as Psbt
+import ./address.bend as Addr
 
 # A and B. A Data pair, so a proof can use it more than once.
 def Both(A: Data, B: Data) -> Data:
@@ -326,3 +327,38 @@ law psbt_unsigned:
   for h: {Psbt.parse(bs) == Some{p} : Maybe<&2, Psbt.Psbt>}
   for e: {Psbt.tx(p) == Some{tx} : Maybe<&2, Btc.Tx>}
   Bare(Btc.inputs(tx))
+
+# Octets to 5-bit groups and back (BIP173 convertbits): 8 to 5 to 8 gives the octets back.
+law convert_roundtrip:
+  for +xs: List<&2, Nat>
+  for oct: Octets(xs)
+  {Addr.from5(Addr.to5(xs)) == Some{xs} : Maybe<&2, List<&2, Nat>>}
+
+# 5 to 8 accepts only the groups that 8 to 5 makes.
+law convert_canonical:
+  for +ds: List<&2, Nat>
+  for +xs: List<&2, Nat>
+  for h: {Addr.from5(ds) == Some{xs} : Maybe<&2, List<&2, Nat>>}
+  {Addr.to5(xs) == ds : List<&2, Nat>}
+
+# A SegWit address decodes on any network with the same human-readable part to its witness version and program, and on no other network.
+law segwit_roundtrip:
+  for +n: Addr.Network
+  for +n2: Addr.Network
+  for +ver: Nat
+  for +prog: List<&2, Nat>
+  for oct: Octets(prog)
+  for ok: {Addr.witness.ok(ver, prog) == True{} : Bool}
+  {Addr.segwit.decode(n2, Addr.segwit.encode(n, ver, prog)) == Bool.pick(Maybe<&2, Addr.Witness>, String.eq(Addr.hrp(n), Addr.hrp(n2)), Some{Addr.Witness{ver, prog}}, None{}) : Maybe<&2, Addr.Witness>}
+
+# A P2PKH address decodes on any network with the same version octet to its key hash and checksum, and on no other network.
+law p2pkh_roundtrip:
+  for +n: Addr.Network
+  for +n2: Addr.Network
+  for +h: List<&2, Nat>
+  for +c: List<&2, Nat>
+  for oh: Octets(h)
+  for oc: Octets(c)
+  for lh: {Btc.len(h) == 20n : Nat}
+  for lc: {Btc.len(c) == 4n : Nat}
+  {Addr.p2pkh.decode(n2, Addr.p2pkh.encode(n, h, c)) == Bool.pick(Maybe<&2, Addr.Check>, Nat.is_eq(Addr.p2pkh.prefix(n), Addr.p2pkh.prefix(n2)), Some{Addr.Check{h, c}}, None{}) : Maybe<&2, Addr.Check>}
