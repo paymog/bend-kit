@@ -3,8 +3,6 @@ import bend-mathlib@0.8.0.0/nat.bend as MNat
 import bend-kit-resources@0.1.0.0/resources.bend as Res
 import ./ledger.bend as Ledger
 import ./LAWS.bend as Laws
-import ../resources/LAWS.bend as ResourceLaws
-import ../resources/PROOF.bend as ResourceProof
 
 def Laws.counts(c, h, d, r):
   {==}
@@ -74,6 +72,3 @@ def Laws.give_bounded(c, h, d, r, valid):
       +c = c
       %Equal.sym(Maybe<&1, Ledger.Ledger>, Ledger.give(Laws.state(c, 1n+p, d, r)), Some{Laws.state(c, p, 1n+d, r)}, Laws.give_releases(c, p, d, r)) : Laws.bounded(_)
       MNat.le_trans(p, 1n+p, c, MNat.le_succ(p), valid)
-
-def Laws.conservation(c, h, valid):
-  ResourceLaws.available_add_reserved(0n, c, h, valid)
