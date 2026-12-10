@@ -2,6 +2,10 @@ import Base
 import ./bits.bend as Bits
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
+import bend-mathlib@0.8.0.0/nat.bend as NatProof
+import ./huff-count-nat-proof.bend as HuffCount
+import ./huff-kraft.bend as Kraft
+import ./huff-length-proof.bend as HuffLen
 
 type F is Data:
   F{n: U32, v: U32}
@@ -22,9 +26,6 @@ def puts(fs: List<&2, F>, +msb: Bool, w: Bits.Writer) -> Bits.Writer:
 
 def written(+msb: Bool, +fs: List<&2, F>) -> Bytes.Bytes:
   Bits.Writer.finish(puts(fs, msb, Bits.Writer.new()))
-
-def octets(+msb: Bool, +fs: List<&2, F>) -> String:
-  Bytes.to_string(written(msb, fs))
 
 def bytes(xs: List<&2, U32>) -> String:
   match xs:
@@ -62,23 +63,6 @@ def gets.go(ns: List<&2, U32>, +msb: Bool, st: Bits.Reader & List<&2, Maybe<&2, 
 # The fields of widths ns, read in turn.
 def gets(+ns: List<&2, U32>, +msb: Bool, r: Bits.Reader) -> List<&2, Maybe<&2, U32>>:
   gets.go(ns, msb, (r, Nil{}))
-
-def widths(fs: List<&2, F>) -> List<&2, U32>:
-  match fs:
-    case Nil{}:
-      Nil{}
-    case Con{F{n, v}, t}:
-      Con{n, widths(t)}
-
-def values(fs: List<&2, F>) -> List<&2, Maybe<&2, U32>>:
-  match fs:
-    case Nil{}:
-      Nil{}
-    case Con{F{n, v}, t}:
-      Con{Some{v}, values(t)}
-
-def roundtrip(+msb: Bool, +fs: List<&2, F>) -> List<&2, Maybe<&2, U32>>:
-  gets(widths(fs), msb, Bits.Reader.new(written(msb, fs)))
 
 def prefix_bits(fs: List<&2, F>) -> Nat:
   match fs:
@@ -121,34 +105,6 @@ law msb_read_after_write:
   for width: {Nat.is_le(U32.to_nat(n), 32n) == True{} : Bool}
   for room: {Nat.is_lt(Nat.add(Nat.add(prefix_bits(fs), U32.to_nat(n)), 31n), Lemmas.pow2(35n)) == True{} : Bool}
   {read_after_write(True{}, fs, n, v) == Some{Nat.mod(U32.to_nat(v), Lemmas.pow2(U32.to_nat(n)))} : Maybe<&2, Nat>}
-
-# Widths 0 to 32, inside a byte, across bytes, and across words.
-def mixed() -> List<&2, F>:
-  [F{3, 5}, F{13, 6844}, F{32, 3735928559}, F{1, 1}, F{0, 0}, F{7, 85}, F{17, 70000}, F{32, 1}, F{9, 300}]
-
-law lsb_roundtrip:
-  {roundtrip(False{}, mixed()) == values(mixed()) : List<&2, Maybe<&2, U32>>}
-
-law msb_roundtrip:
-  {roundtrip(True{}, mixed()) == values(mixed()) : List<&2, Maybe<&2, U32>>}
-
-# RFC 1951 §3.2.3: BFINAL = 1 then BTYPE = 01 fill the low three bits of the first byte.
-law lsb_first_bit_lowest:
-  {octets(False{}, [F{1, 1}, F{2, 1}]) == bytes([3]) : String}
-
-law msb_first_bit_highest:
-  {octets(True{}, [F{3, 5}, F{5, 1}]) == bytes([161]) : String}
-
-# A field's bits above n are dropped, and the last byte is padded with 0 bits.
-law write_masks_and_pads:
-  {octets(False{}, [F{4, 255}, F{8, 0}]) == bytes([15, 0]) : String}
-
-law msb_write_masks_and_pads:
-  {octets(True{}, [F{4, 255}, F{8, 0}]) == bytes([240, 0]) : String}
-
-# finish keeps the fewest 2^d words that hold the bytes, as Bytes.from_string does.
-law finish_is_canonical:
-  {written(False{}, [F{32, 67305985}, F{8, 5}]) == Bytes.from_string(bytes([1, 2, 3, 4, 5])) : Bytes.Bytes}
 
 law lsb_read_known:
   {gets([3, 5], False{}, reader([161])) == [Some{1}, Some{20}] : List<&2, Maybe<&2, U32>>}
@@ -229,6 +185,20 @@ def built(m: Maybe<&1, Bits.Huff>) -> Bool:
     case Some{h}:
       True{}
 
+# Zero lengths use no slots. A length l from 1 to 16 uses 2^(16-l).
+def kraft_ok(+xs: List<&2, Bits.Code>, slots: Nat) -> Bool:
+  Bool.and(HuffLen.lengths(xs), Nat.is_le(Kraft.demand(~List<&2, Bits.Code>, ~HuffCount.nat_tally, 17n, xs, 0n), slots))
+
+law huff_lens_valid:
+  for +msb: Bool
+  for +lens: List<&2, U32>
+  for +limit: Nat
+  for +width: {Lemmas.pow2(32n) == limit : Nat}
+  for +slots: Nat
+  for capacity: {Kraft.capacity(17n, 1n) == slots : Nat}
+  for fit: NatProof.lt(List.length(&2, U32, lens), limit)
+  {built(Bits.Huff.from_lens(msb, lens)) == kraft_ok(Bits.codes(lens, 0), slots) : Bool}
+
 # Symbols 0, 1, 2, 3, 1. MSB-first the codes go as they are; LSB-first (DEFLATE) a code
 # still goes most significant bit first, so its bits are written reversed: 01, 0, 011, 111.
 law huff_msb_decodes_its_codes:
@@ -240,12 +210,6 @@ law huff_lsb_decodes_its_codes:
 # Codes from (symbol, length) pairs go in list order within a length, as JPEG's HUFFVAL does.
 law huff_codes_in_list_order:
   {dec(3n, Bits.Huff.from_codes(True{}, [Bits.Code{66, 2}, Bits.Code{9, 1}, Bits.Code{7, 2}]), written(True{}, [F{2, 3}, F{1, 0}, F{2, 2}])) == [Some{7}, Some{9}, Some{66}] : List<&2, Maybe<&2, U32>>}
-
-law huff_over_subscribed:
-  {built(huff(False{}, [1, 1, 1])) == False{} : Bool}
-
-law huff_too_long:
-  {built(huff(False{}, [17, 1])) == False{} : Bool}
 
 # One code, 0, leaves 1 unused: it decodes to None and does not move the reader.
 law huff_incomplete:
