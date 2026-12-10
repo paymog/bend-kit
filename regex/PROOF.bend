@@ -151,6 +151,8 @@ import ./byte-anchor-witness-proof.bend as ByteAnchorWitness
 import ./byte-anchor-retreat-proof.bend as ByteAnchorRetreat
 import ./byte-reverse-frame-proof.bend as ByteReverseFrame
 import ./byte-required-find-proof.bend as ByteRequiredFind
+import ./byte-reverse-witness-proof.bend as ByteReverseWitness
+import ./capture-byte-required-proof.bend as CaptureByteRequired
 import ./pike-restart-proof.bend as PikeRestart
 import ./engine-agreement-proof.bend as Engines
 
