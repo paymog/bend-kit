@@ -1,8 +1,14 @@
 import Base
 import ./regex.bend as R
 import ./utf8-cursor-proof.bend as Read
+import ./byte-mask-proof.bend as Mask
+import ./lead-bit-proof.bend as Bit
+import ../bytes/append-proof.bend as Packed
 import ../lemmas/array.bend as T
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-mathlib@0.8.0.0/nat.bend as N
+import ../lemmas/lemmas.bend as L
+import ./closure-budget-proof.bend as Closure
 
 def Literal() -> Data:
   List<&2, List<&2, U32>>
@@ -290,3 +296,164 @@ def need(n: Maybe<&2, R.Need>, +t: T.Tree<U32>, +len: U32) ->
     case Some{R.Need{+ls, +far}}:
       +xs = R.lits.ancs(ls, True{})
       from(t, len, R.mx.add(Some{R.ancs.big(xs, 0)}, far), R.bfind.start(T.reify(U32, t), len, xs), start(t, len, xs))
+
+def lane(a: Bool, b: Bool) -> Mask.Lane:
+  match a b:
+    case False{} False{}:
+      Mask.Low{}
+    case True{} False{}:
+      Mask.Second{}
+    case False{} True{}:
+      Mask.Third{}
+    case True{} True{}:
+      Mask.High{}
+
+def lane.of(i: U32) -> Mask.Lane:
+  U32{WCon{a, WCon{b, _}}} = i
+  lane(a, b)
+
+def shift.low(a: Bool, b: Bool) ->
+    {U32.to_nat(U32.mul(U32{WCon{a, WCon{b, Word.zero(30n)}}}, 8)) == Mask.lane.shift(lane(a, b)) : Nat}:
+  match a b:
+    case False{} False{}:
+      {==}
+    case True{} False{}:
+      {==}
+    case False{} True{}:
+      {==}
+    case True{} True{}:
+      {==}
+
+def shift.of(+i: U32) -> {Bytes.shift(i) == Mask.lane.shift(lane.of(i)) : Nat}:
+  U32{WCon{+a, WCon{+b, +t}}} = i
+  %Equal.sym(U32, U32.and(i, 3), U32{WCon{a, WCon{b, Word.zero(30n)}}}, Packed.low2(a, b, t)) :
+    {U32.to_nat(U32.mul(_, 8)) == Mask.lane.shift(lane(a, b)) : Nat}
+  shift.low(a, b)
+
+def word.at(+t: T.Tree<U32>, +i: U32) -> U32:
+  T.read(U32, t, U32.shrn(i, 2n))
+
+def peek.lane(+t: T.Tree<U32>, +i: U32) ->
+    {Packed.peek(t, i) == Mask.byte.word(Mask.octet(lane.of(i), Bit.word(word.at(t, i)))) : U32}:
+  %Equal.sym(Nat, Bytes.shift(i), Mask.lane.shift(lane.of(i)), shift.of(i)) :
+    {Bytes.b8(U32.shrn(word.at(t, i), _)) == Mask.byte.word(Mask.octet(lane.of(i), Bit.word(word.at(t, i)))) : U32}
+  Mask.read.lane(lane.of(i), word.at(t, i))
+
+def marks.peek(+t: T.Tree<U32>, +i: U32, +first: List<&2, U32>, +j: Nat,
+    h: Mask.At(first, j, Packed.peek(t, i))) ->
+    Mask.Marked(lane.of(i), R.swar.has(first, word.at(t, i), 0)):
+  Mask.contains(first, j, lane.of(i), word.at(t, i), (%peek.lane(t, i) : Mask.At(first, j, _); h))
+
+def probe.true(inrange: Bool, +t: T.Tree<U32>, +i: U32, +first: List<&2, U32>,
+    h: Mask.Marked(lane.of(i), R.swar.has(first, word.at(t, i), 0))) ->
+    {Bool.pick(Bool, inrange, U32.is_ne(R.swar.has(first, word.at(t, i), 0), 0), True{}) == True{} : Bool}:
+  match inrange:
+    case False{}:
+      {==}
+    case True{}:
+      Mask.nonzero(lane.of(i), R.swar.has(first, word.at(t, i), 0), h)
+
+def wprobe.peek(+t: T.Tree<U32>, +i: U32, +nw: U32, +first: List<&2, U32>, +j: Nat,
+    h: Mask.At(first, j, Packed.peek(t, i))) ->
+    {R.wprobe(T.reify(U32, t), U32.shrn(i, 2n), nw, first) == (T.reify(U32, t), True{}) : Array<U32> & Bool}:
+  %Equal.sym(Array<U32> & Bool, R.wprobe(T.reify(U32, t), U32.shrn(i, 2n), nw, first),
+    (T.reify(U32, t), probe(t, U32.shrn(i, 2n), nw, first)), wprobe(t, U32.shrn(i, 2n), nw, first)) :
+    {_ == (T.reify(U32, t), True{}) : Array<U32> & Bool}
+  Equal.cong(Bool, Array<U32> & Bool, b => (T.reify(U32, t), b), probe(t, U32.shrn(i, 2n), nw, first), True{},
+    probe.true(U32.is_lt(U32.shrn(i, 2n), nw), t, i, first, marks.peek(t, i, first, j, h)))
+
+def index.low(a: Bool, b: Bool) ->
+    {U32.to_nat(((U32{WCon{a, WCon{b, Word.zero(30n)}}} * 8) + 7 : U32)) == Mask.index(lane(a, b)) : Nat}:
+  match a b:
+    case False{} False{}:
+      {==}
+    case True{} False{}:
+      {==}
+    case False{} True{}:
+      {==}
+    case True{} True{}:
+      {==}
+
+def index.of(+i: U32) -> {U32.to_nat((((i .&. 3) * 8) + 7 : U32)) == Mask.index(lane.of(i)) : Nat}:
+  U32{WCon{+a, WCon{+b, +t}}} = i
+  %Equal.sym(U32, U32.and(i, 3), U32{WCon{a, WCon{b, Word.zero(30n)}}}, Packed.low2(a, b, t)) :
+    {U32.to_nat(((_ * 8) + 7 : U32)) == Mask.index(lane(a, b)) : Nat}
+  index.low(a, b)
+
+def candidate.peek(+t: T.Tree<U32>, +i: U32, +first: List<&2, U32>, +j: Nat,
+    h: Mask.At(first, j, Packed.peek(t, i))) ->
+    {U32.is_ne((U32.shrn(R.swar.has(first, word.at(t, i), 0), U32.to_nat((((i .&. 3) * 8) + 7 : U32))) .&. 1 : U32), 0) == True{} : Bool}:
+  +m = R.swar.has(first, word.at(t, i), 0)
+  +s = U32.to_nat((((i .&. 3) * 8) + 7 : U32))
+  +k = Mask.index(lane.of(i))
+  %Equal.sym(Nat, s, k, index.of(i)) : {U32.is_ne(U32.and(U32.shrn(m, _), 1), 0) == True{} : Bool}
+  %Equal.sym(Bool, U32.is_ne(U32.and(U32.shrn(m, k), 1), 0), Bit.bit(32n, k, Bit.word(m)), Bit.observed(k, m)) :
+    {_ == True{} : Bool}
+  marks.peek(t, i, first, j, h)
+
+def same.or.less(a: Nat, b: Nat, le: N.le(a, b), no: {Nat.is_lt(a, b) == False{} : Bool}) -> {a == b : Nat}:
+  match a b:
+    case 0n 0n:
+      {==}
+    case 0n 1n+q:
+      Empty.absurd({0n == 1n+q : Nat}, Closure.impossible(no))
+    case 1n+p 0n:
+      Empty.absurd({1n+p == 0n : Nat}, Closure.impossible(Equal.sym(Bool, False{}, True{}, le)))
+    case 1n+p 1n+q:
+      Equal.cong(Nat, Nat, x => 1n+x, p, q, same.or.less(p, q, le, no))
+
+def next.before(+i: U32, +limit: U32, less: N.lt(U32.to_nat(i), U32.to_nat(limit))) ->
+    N.le(U32.to_nat((i + 1 : U32)), U32.to_nat(limit)):
+  +p = U32.to_nat(i)
+  +end = U32.to_nat(limit)
+  +next = N.le_of_lt_succ(1n+p, end, less)
+  +room = N.lt_of_le_of_lt(1n+p, end, L.pow2(32n), next, L.u32_to_nat_lt(limit))
+  %Equal.sym(U32, (i + 1 : U32), U32.inc(i), L.u32_add_one(i)) : N.le(U32.to_nat(_), end)
+  %Equal.sym(Nat, U32.to_nat(U32.inc(i)), 1n+p, L.u32_inc_nat(i, room)) : N.le(_, end)
+  next
+
+def advance.if(less: Bool, +t: T.Tree<U32>, +i: U32, +limit: U32, +nw: U32, +first: List<&2, U32>,
+    comparison: {Nat.is_lt(U32.to_nat(i), U32.to_nat(limit)) == less : Bool},
+    before: N.le(U32.to_nat(i), U32.to_nat(limit)), miss: {probe(t, i, nw, first) == False{} : Bool},
+    stop: {probe(t, limit, nw, first) == True{} : Bool}) -> N.le(U32.to_nat((i + 1 : U32)), U32.to_nat(limit)):
+  match less:
+    case True{}:
+      next.before(i, limit, comparison)
+    case False{}:
+      +same = L.u32_to_nat_inj(i, limit, same.or.less(U32.to_nat(i), U32.to_nat(limit), before, comparison))
+      contra : {True{} == False{} : Bool} = (
+        %stop : {_ == False{} : Bool}
+        %same : {probe(t, _, nw, first) == False{} : Bool}
+        miss)
+      Empty.absurd(N.le(U32.to_nat((i + 1 : U32)), U32.to_nat(limit)), Closure.impossible(contra))
+
+def words.until(fuel: Nat, hit: Bool, +t: T.Tree<U32>, +wi: U32, +limit: U32, +nw: U32, +first: List<&2, U32>,
+    before: N.le(U32.to_nat(wi), U32.to_nat(limit)),
+    seen: {probe(t, wi, nw, first) == hit : Bool}, +stop: {probe(t, limit, nw, first) == True{} : Bool}) ->
+    N.le(U32.to_nat(words(fuel, hit, t, wi, nw, first)), U32.to_nat(limit)):
+  match fuel hit:
+    case 0n _:
+      before
+    case 1n+f True{}:
+      before
+    case 1n+f False{}:
+      +ni = (wi + 1 : U32)
+      +fits = advance.if(Nat.is_lt(U32.to_nat(wi), U32.to_nat(limit)), t, wi, limit, nw, first, {==}, before, seen, stop)
+      words.until(f, probe(t, ni, nw, first), t, ni, limit, nw, first, fits, {==}, stop)
+
+type StopsBy<-t: T.Tree<U32>, -limit: U32, -result: Array<U32> & U32> is Type:
+  StopsAt{wi: U32, same: {result == (T.reify(U32, t), wi) : Array<U32> & U32},
+    before: N.le(U32.to_nat(wi), U32.to_nat(limit))}
+
+def wskip.until(+t: T.Tree<U32>, +wi: U32, +limit: U32, +nw: U32, +first: List<&2, U32>,
+    before: N.le(U32.to_nat(wi), U32.to_nat(limit)), stop: {probe(t, limit, nw, first) == True{} : Bool}) ->
+    StopsBy<t, limit, R.wskip(Nat.add(U32.to_nat((nw - wi : U32)), 1n), R.wprobe(T.reify(U32, t), wi, nw, first), wi, nw, first)>:
+  +fuel = Nat.add(U32.to_nat((nw - wi : U32)), 1n)
+  StopsAt{skip(t, wi, nw, first), wskip.from(t, wi, nw, first),
+    words.until(fuel, probe(t, wi, nw, first), t, wi, limit, nw, first, before, {==}, stop)}
+
+def wskip.peek(+t: T.Tree<U32>, +wi: U32, +i: U32, +nw: U32, +first: List<&2, U32>, +j: Nat,
+    before: N.le(U32.to_nat(wi), U32.to_nat(U32.shrn(i, 2n))), h: Mask.At(first, j, Packed.peek(t, i))) ->
+    StopsBy<t, U32.shrn(i, 2n), R.wskip(Nat.add(U32.to_nat((nw - wi : U32)), 1n), R.wprobe(T.reify(U32, t), wi, nw, first), wi, nw, first)>:
+  wskip.until(t, wi, U32.shrn(i, 2n), nw, first, before,
+    probe.true(U32.is_lt(U32.shrn(i, 2n), nw), t, i, first, marks.peek(t, i, first, j, h)))
