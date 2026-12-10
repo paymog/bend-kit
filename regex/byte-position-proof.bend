@@ -55,3 +55,39 @@ def step.strict(+src: Input.Source, +c: U32, +s: String, +p: U32, +i: U32,
         Equal.sym(Nat, Nat.add(n, 1n), 1n+Nat.add(n, 0n), N.add_succ(n, 0n)))) : N.le(_, Nat.add(n, w))
     N.add_le_add_left(1n, w, n, Align.length.lower(one)))
   N.lt_of_lt_of_le(n, 1n+n, Nat.add(n, w), N.lt_succ_self(n), lane)
+
+def counted(+src: Input.Source, +s: String, +p: U32, +i: U32, bounds: Input.Bound(src),
+    at: Input.At(Input.source.whole(src), s, p, i)) ->
+    {U32.to_nat(Input.source.len(src)) == Nat.add(U32.to_nat(i), String.length(S.encode(s))) : Nat}:
+  Input.Source{+whole, +len, +limit} = src
+  (fit, (bytes, (_, (size, _)))) = bounds
+  (+pre, (+split, (_, pos))) = at
+  +small = Align.bound.prefix(whole, pre, s, limit, split, bytes)
+  %Equal.sym(Nat, U32.to_nat(len), String.length(S.encode(whole)), size) :
+    {_ == Nat.add(U32.to_nat(i), String.length(S.encode(s))) : Nat}
+  %Equal.sym(Nat, U32.to_nat(i), String.length(S.encode(pre)), position.nat(pre, i, limit, fit, small, pos)) :
+    {String.length(S.encode(whole)) == Nat.add(_, String.length(S.encode(s))) : Nat}
+  %Equal.sym(String, S.encode(whole), S.encode(pre) ++ S.encode(s), Align.encode.split(whole, pre, s, split)) :
+    {String.length(_) == Nat.add(String.length(S.encode(pre)), String.length(S.encode(s))) : Nat}
+  Packed.length_append(S.encode(pre), S.encode(s))
+
+def end(+src: Input.Source, +p: U32, +i: U32, bounds: Input.Bound(src), at: Input.At(Input.source.whole(src), SNil{}, p, i)) ->
+    {Input.source.len(src) == i : U32}:
+  +len = Input.source.len(src)
+  L.u32_to_nat_inj(len, i, Equal.trans(Nat, U32.to_nat(len), Nat.add(U32.to_nat(i), 0n), U32.to_nat(i),
+    counted(src, SNil{}, p, i, bounds, at), N.add_zero(U32.to_nat(i))))
+
+def head.more(+src: Input.Source, +c: U32, +s: String, +p: U32, +i: U32, bounds: Input.Bound(src),
+    at: Input.At(Input.source.whole(src), SCon{Chr{c}, s}, p, i)) ->
+    N.lt(U32.to_nat(i), U32.to_nat(Input.source.len(src))):
+  +s0 = {SCon{Chr{c}, s} : String}
+  +j = U32.to_nat(i)
+  +n = String.length(S.encode(s0))
+  +m = String.length(s0)
+  +atleast = N.le_trans(1n, m, n, N.succ_le_succ(0n, String.length(s), N.zero_le(String.length(s))), Align.length.lower(s0))
+  %Equal.sym(Nat, U32.to_nat(Input.source.len(src)), Nat.add(j, n), counted(src, s0, p, i, bounds, at)) : N.lt(j, _)
+  N.lt_of_lt_of_le(j, Nat.add(j, 1n), Nat.add(j, n),
+    (%Equal.sym(Nat, Nat.add(j, 1n), 1n+Nat.add(j, 0n), N.add_succ(j, 0n)) : N.lt(j, _)
+     %Equal.sym(Nat, Nat.add(j, 0n), j, N.add_zero(j)) : N.lt(j, 1n+_)
+     N.lt_succ_self(j)),
+    N.add_le_add_left(1n, n, j, atleast))
