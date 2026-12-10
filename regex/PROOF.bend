@@ -142,6 +142,7 @@ import ./byte-mask-proof.bend as ByteMask
 import ./byte-anchor-loop-proof.bend as ByteAnchorLoop
 import ./byte-anchor-boundary-proof.bend as ByteAnchorBoundary
 import ./byte-literal-route-proof.bend as ByteLiteralRoute
+import ./byte-anchor-witness-proof.bend as ByteAnchorWitness
 import ./pike-restart-proof.bend as PikeRestart
 import ./engine-agreement-proof.bend as Engines
 
