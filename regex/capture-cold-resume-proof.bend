@@ -19,6 +19,10 @@ import ./capture-qa-dispatch-proof.bend as Dispatch
 import ./dfa-column-proof.bend as Col
 import ./pike-skip-proof.bend as Pike
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
+import ./capture-loop-cold-flag-proof.bend as Flag
+import ./capture-identity-proof.bend as Identity
+import ./capture-same-proof.bend as Same
+import bend-mathlib@0.8.0.0/nat.bend as N
 
 def rows(snap: Cache.Snapshot) -> T.Tree<R.Sk>:
   Cache.Snapshot{a, _, _} = snap
@@ -33,12 +37,13 @@ def count(snap: Cache.Snapshot) -> U32:
   n
 
 def Below(+f: Nat, +fix: Loop.Fixed, +snap: Cache.Snapshot, +hist: Cache.History, +row: U32, +c: U32,
-    +j: U32, +dc: R.Dc, +p: U32, +s: String, +st: R.Vm, -a: Array<U32>, -old: R.Ar, +room: Nat) -> Type:
+    +j: U32, +dc: R.Dc, +p: U32, +s: String, +st: R.Vm, +prior: R.Vm, -a: Array<U32>, -old: R.Ar, +room: Nat) -> Type:
   Cache.Snapshot{+rows, +tab, +n} = snap
   +env = Live.Engine(fix)
   +whole = Loop.whole(fix)
   +cap = Live.CacheCap(fix)
-  (@+ik:R.Ik -> @+b:T.Tree<R.Sk> -> @-q:R.Qst -> @-same:Bool ->
+  (@+ik:R.Ik -> @+b:T.Tree<R.Sk> -> @-q:R.Qst -> @+same:Bool ->
+    Flag.If(same, R.ik.id(ik), row, st, prior) ->
     Round.Ready(Cache.Snapshot{b, Cache.replaced(tab, rows, env, row, c, R.ik.id(ik)), R.ik.n(ik)},
       Cache.Wrote{hist, Cache.Snapshot{rows, tab, n}, row, c, R.ik.id(ik)}, Live.Depth(fix), cap, R.ik.keys(ik), env) ->
     Cache.Target(b, R.ik.n(ik), env, T.read(R.Sk, rows, row), c, R.ik.id(ik)) ->
@@ -48,14 +53,16 @@ def Below(+f: Nat, +fix: Loop.Fixed, +snap: Cache.Snapshot, +hist: Cache.History
       Loop.model(fix, s, p, st) : Input.Answer()})
 
 def resume(+f: Nat, fix: Loop.Fixed, snap: Cache.Snapshot, +hist: Cache.History, +row: U32, +c: U32, -r: R.Rq, -a: Array<U32>,
-    +j: U32, +dc: R.Dc, -old: R.Ar, +room: Nat, +p: U32, +s: String, +st: R.Vm,
+    +j: U32, +dc: R.Dc, -old: R.Ar, +room: Nat, +p: U32, +s: String, +st: R.Vm, +prior: R.Vm,
     assembled: Frame.Assembled(rows(snap), table(snap), count(snap), hist, Live.Depth(fix), Live.CacheCap(fix), Live.Engine(fix), row, c,
       r, a, j, dc, old, Cap.offsets(Loop.whole(fix), Live.Init(fix))),
     continuation: Cold.Continue(U32.is_lt(Entry.row(r), Live.CacheCap(fix)), old,
       Entry.status(R.qa.from(r, old, Cap.offsets(Loop.whole(fix), Live.Init(fix)), Live.CacheCap(fix))),
       Cap.vm.state(Cap.Utf8Offsets{Loop.whole(fix)}, st), Cap.offsets(Loop.whole(fix), Live.Init(fix)), room,
       Cache.Wrote{hist, snap, row, c, Entry.row(r)}, Live.Engine(fix)),
-    below: Below(f, fix, snap, hist, row, c, j, dc, p, s, st, a, old, room)) ->
+    identity: (@+dst:U32 -> {Entry.row(r) == dst : U32} ->
+      @-A:Type -> (@+same:Bool -> {Rebuild.flag(r) == same : Bool} -> Flag.If(same, dst, row, st, prior) -> A) -> A),
+    below: Below(f, fix, snap, hist, row, c, j, dc, p, s, st, prior, a, old, room)) ->
     {Live.spin(f, fix, R.qa.from(r, old, Cap.offsets(Loop.whole(fix), Live.Init(fix)), Live.CacheCap(fix))) == Loop.model(fix, s, p, st) : Input.Answer()}:
   Loop.Fixed{+src, +env, +init, +start, +lead, +asc, +cap, +depth} = fix
   Cache.Snapshot{+rows, +tab, +n} = snap
@@ -73,11 +80,18 @@ def resume(+f: Nat, fix: Loop.Fixed, snap: Cache.Snapshot, +hist: Cache.History,
   %Equal.sym(U32, Entry.row(r), R.ik.id(ik), rowEq) :
     {Live.spin(f, k, Rebuild.rebuild((a, (ik, (j, dc))), T.reify(R.Tr, Cache.replaced(tab, rows, env, row, c, _)), q, flag)) ==
     Loop.model(k, s, p, st) : Input.Answer()}
-  below(ik, b, q, flag,
-    (%rowEq : Round.Ready(Cache.Snapshot{b, Cache.replaced(tab, rows, env, row, c, _), R.ik.n(ik)}, Cache.Wrote{hist, frame, row, c, _},
-      depth, cap, R.ik.keys(ik), env); ready),
-    target,
-    (%rowEq : Cold.Continue(U32.is_lt(_, cap), old, q, mapped, bi, room, Cache.Wrote{hist, frame, row, c, _}, env); continuation))
+  identity(R.ik.id(ik), rowEq,
+    {Live.spin(f, k, Rebuild.rebuild((a, (ik, (j, dc))), T.reify(R.Tr, Cache.replaced(tab, rows, env, row, c, R.ik.id(ik))), q, flag)) ==
+      Loop.model(k, s, p, st) : Input.Answer()},
+    +same => flagEq => certified =>
+      %Equal.sym(Bool, flag, same, flagEq) :
+        {Live.spin(f, k, Rebuild.rebuild((a, (ik, (j, dc))), T.reify(R.Tr, Cache.replaced(tab, rows, env, row, c, R.ik.id(ik))), q, _)) ==
+          Loop.model(k, s, p, st) : Input.Answer()};
+      below(ik, b, q, same, certified,
+        (%rowEq : Round.Ready(Cache.Snapshot{b, Cache.replaced(tab, rows, env, row, c, _), R.ik.n(ik)}, Cache.Wrote{hist, frame, row, c, _},
+          depth, cap, R.ik.keys(ik), env); ready),
+        target,
+        (%rowEq : Cold.Continue(U32.is_lt(_, cap), old, q, mapped, bi, room, Cache.Wrote{hist, frame, row, c, _}, env); continuation)))
 
 def advance(fix: Loop.Fixed, +tab: T.Tree<R.Tr>, +ix: R.Trie<List<&2, R.Ix>>, +n: U32, +row: U32, +j: U32, +c: U32,
     +dc: R.Dc, -ar: R.Ar, +st: R.Vm, dec: Input.Read(Loop.source(fix), j, dc),
@@ -102,9 +116,32 @@ def advance(fix: Loop.Fixed, +tab: T.Tree<R.Tr>, +ix: R.Trie<List<&2, R.Ix>>, +n
     Live.cached(k, tab, ix, n, row, j, c, dc, ar, dec, on),
     Dispatch.miss(env, a, j, t, ix, n, row, ar, mapped, c, dc, bi, start, cap, rd, vm))
 
+def identity(+env: Cache.Machine, +whole: String, +xs: List<&2, R.Th>, +best: Maybe<&2, List<&2, Maybe<&2, U32>>>,
+    -a: Array<U32>, -tab: Array<R.Tr>, +ix: R.Trie<List<&2, R.Ix>>, +n: U32, +cap: U32, +row: U32, +c: U32,
+    +j: U32, +dc: R.Dc, +p: U32, +init: List<&2, Maybe<&2, U32>>, +start: Maybe<&2, List<&2, R.Inst>>,
+    +last: U32, lastEq: {last == R.seed.id() : U32}, fit: N.le(Same.count(xs), U32.to_nat(last)),
+    rowEq: {(Col.offset(row, c) / 128 : U32) == row : U32}, +dst: U32,
+    dstEq: {Entry.row(Cold.learner(env, Cap.vm.state(Cap.Utf8Offsets{whole}, R.Vm{xs, best}), a, tab, ix, n, cap, Col.offset(row, c), j, dc,
+      c, Cap.offsets(whole, init), start)) == dst : U32}, -A: Type,
+    use: (@+same:Bool -> {Rebuild.flag(Cold.learner(env, Cap.vm.state(Cap.Utf8Offsets{whole}, R.Vm{xs, best}), a, tab, ix, n, cap,
+      Col.offset(row, c), j, dc, c, Cap.offsets(whole, init), start)) == same : Bool} ->
+      Flag.If(same, dst, row, Warm.next(env, R.Vm{xs, best}, c, p, init, start, dc), R.Vm{xs, best}) -> A)) -> A:
+  +st = {R.Vm{xs, best} : R.Vm}
+  +lr = Round.real.learn(env, st, c)
+  +idx = Col.offset(row, c)
+  -rq = Cold.learner(env, Cap.vm.state(Cap.Utf8Offsets{whole}, st), a, tab, ix, n, cap, idx, j, dc, c, Cap.offsets(whole, init), start)
+  +same = Identity.flag(lr, row, dst, xs)
+  exact : {Rebuild.flag(rq) == same : Bool} =
+    (%dstEq : {Rebuild.flag(rq) == Identity.flag(lr, row, _, xs) : Bool};
+      %rowEq : {Rebuild.flag(rq) == Identity.flag(lr, _, Entry.row(rq), xs) : Bool};
+      Flag.projected(env, whole, xs, best, a, tab, ix, n, cap, idx, j, dc, c, init, start))
+  use(same, exact, Flag.checked(same, env, row, dst, xs, best, c, p, dc, init, start, last, lastEq, fit, {==}))
+
 def step(+f: Nat, fix: Loop.Fixed, snap: Cache.Snapshot, +hist: Cache.History, +ix: R.Trie<List<&2, R.Ix>>, +row: U32, +c: U32,
     +i: U32, +w: U32, +dc: R.Dc, +p: U32, +s: String, +xs: List<&2, R.Th>, +best: Maybe<&2, List<&2, Maybe<&2, U32>>>,
     +ref: R.Vm, +flag: Bool, +base: T.Tree<R.Th>, +spare: T.Tree<R.Th>, +used: U32, +d: Nat,
+    +last: U32, lastEq: {last == R.seed.id() : U32}, fit: N.le(Same.count(xs), U32.to_nat(last)),
+    rowEq: {(Col.offset(row, c) / 128 : U32) == row : U32},
     scalar: {Pike.ref(SCon{Chr{c}, s}, Loop.runner(fix), p, ref) ==
       Pike.ref(s, Loop.runner(fix), (p + 1 : U32), Warm.next(Live.Engine(fix), R.Vm{xs, best}, c, (p + 1 : U32), Live.Init(fix), Warm.start(fix), dc)) : Warm.LiveAnswer()},
     dec: Input.Read(Loop.source(fix), (i + w : U32), dc), on: {Dispatch.test(c, row, Live.CacheCap(fix), dc) == True{} : Bool},
@@ -116,7 +153,7 @@ def step(+f: Nat, fix: Loop.Fixed, snap: Cache.Snapshot, +hist: Cache.History, +
       (p + 1 : U32), Ar.filled(Cap.threads(Cap.Utf8Offsets{Loop.whole(fix)}, xs), base, 0), spare, used, d, Cap.best(Cap.Utf8Offsets{Loop.whole(fix)}, best)),
     below: Below(f, fix, snap, hist, row, c, (i + w : U32), dc, (p + 1 : U32), s,
       Warm.next(Live.Engine(fix), R.Vm{xs, best}, c, (p + 1 : U32), Live.Init(fix), Warm.start(fix), dc),
-      T.reify(U32, Packed.tree(Loop.whole(fix))), Warm.existing(fix, base, spare, used, d, R.Vm{xs, best}), L.pow2(d))) ->
+      R.Vm{xs, best}, T.reify(U32, Packed.tree(Loop.whole(fix))), Warm.existing(fix, base, spare, used, d, R.Vm{xs, best}), L.pow2(d))) ->
     {Loop.iterate(1n+f, fix, Live.live(fix, table(snap), ix, count(snap), row, i, R.Dc{c, w},
       Warm.existing(fix, base, spare, used, d, R.Vm{xs, best}), flag)) == Loop.model(fix, SCon{Chr{c}, s}, p, ref) : Input.Answer()}:
   Loop.Fixed{+src, +env, +init, +start, +lead, +asc, +cap, +depth} = fix
@@ -142,4 +179,5 @@ def step(+f: Nat, fix: Loop.Fixed, snap: Cache.Snapshot, +hist: Cache.History, +
         advance(k, tab, ix, n, row, j, c, dc, ar, st, dec, on, rd, vm)),
       (%Equal.sym(Warm.LiveAnswer(), Pike.ref(SCon{Chr{c}, s}, Loop.runner(k), p, ref), Pike.ref(s, Loop.runner(k), q, out), scalar) :
         {via == Input.output(whole, _) : Input.Answer()};
-        resume(f, k, Cache.Snapshot{rows, tab, n}, hist, row, c, r, a, j, dc, ar, L.pow2(d), q, s, out, frame, continuation, below))))
+        resume(f, k, Cache.Snapshot{rows, tab, n}, hist, row, c, r, a, j, dc, ar, L.pow2(d), q, s, out, st, frame, continuation,
+          identity(env, whole, xs, best, a, T.reify(R.Tr, tab), ix, n, cap, row, c, j, dc, q, init, start, last, lastEq, fit, rowEq), below))))
