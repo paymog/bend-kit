@@ -78,6 +78,7 @@ import ./capture-warm-buffer-proof.bend as CaptureWarmBuffer
 import ./capture-cache-capacity-proof.bend as CaptureCacheCapacity
 import ./capture-frontier-proof.bend as CaptureFrontier
 import ./capture-entry-proof.bend as CaptureEntry
+import ./capture-cold-buffer-proof.bend as CaptureColdBuffer
 import ./capture-seed-cover-proof.bend as CaptureSeedCover
 import ./bit-round-proof.bend as BitRound
 import ./scan-member-proof.bend as ScanMember
