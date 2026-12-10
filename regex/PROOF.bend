@@ -84,6 +84,9 @@ import ./capture-pruned-capacity-proof.bend as CapturePrunedCapacity
 import ./capture-cold-round-proof.bend as CaptureColdRound
 import ./capture-cold-state-proof.bend as CaptureColdState
 import ./capture-warm-state-proof.bend as CaptureWarmState
+import ./capture-intern-proof.bend as CaptureIntern
+import ./capture-idle-cache-proof.bend as CaptureIdleCache
+import ./capture-qa-dispatch-proof.bend as CaptureQaDispatch
 import ./capture-seed-cover-proof.bend as CaptureSeedCover
 import ./bit-round-proof.bend as BitRound
 import ./scan-member-proof.bend as ScanMember
