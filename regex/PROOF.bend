@@ -34,6 +34,7 @@ import ./trie-from-proof.bend as TrieFrom
 import ./closure-graph-proof.bend as ClosureGraph
 import ./closure-union-proof.bend as ClosureUnion
 import ./closure-size-proof.bend as ClosureSize
+import ./scan-successor-proof.bend as ScanSuccessor
 
 def grammar.prev(repeated: Bool, cur: List<&2, R.Node>) -> Syntax.Prev:
   match repeated:
