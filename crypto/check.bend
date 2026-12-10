@@ -319,6 +319,11 @@ def main() -> IO(Unit):
     dg(~C.sha512.words, "sha512 abc", "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f", txt("abc"))
     dg(~C.sha512.words, "sha512 empty", "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e", txt(""))
     dg(~C.sha512.words, "sha512 896", "8e959b75dae313da8cf4f72814fc143f8f7779c6eb9f7fa17299aeadb6889018501d289e4900f7e4331b99dec4b5433ac7d329eeb6dd26545e96e55b874be909", txt("abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjklmnopqklmnopqrlmnopqrsmnopqrstnopqrstu"))
+    # RIPEMD-160 paper (Dobbertin, Bosselaers, Preneel) vectors; HASH160 of the BIP32 vector 1 master public key.
+    dg(~C.ripemd160.words, "ripemd160 empty", "9c1185a5c5e9fc54612808977ee8f548b2258d31", txt(""))
+    dg(~C.ripemd160.words, "ripemd160 abc", "8eb208f7e05d987a9b044a8e98c6b087f15a0bfc", txt("abc"))
+    dg(~C.ripemd160.words, "ripemd160 448", "12a053384a9c0c88e405a06c27dcf49ada62eb2b", txt("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"))
+    dg(~C.hash160.words, "hash160 bip32 m", "3442193e1bb70916e914552172cd4e2dbc9df811", hex("0339a36013301597daef41fbe593a02cc513d0b55527ec2df1050e2e8ff49c85c2"))
     # RFC 4231 §4.2-4.8; case 5 truncates the output, so it is left out.
     mac("SHA256", "hmac256 case 1", "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7", hex(String.repeat("0b", 20n)), txt("Hi There"))
     mac("SHA512", "hmac512 case 1", "87aa7cdea5ef619d4ff0b4241a1d6cb02379f4e2ce4ec2787ad0b30545e17cdedaa833b7d6b8a702038b274eaea3f4e4be9d914eeb61f1702e696c203a126854", hex(String.repeat("0b", 20n)), txt("Hi There"))

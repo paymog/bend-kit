@@ -7,6 +7,7 @@ The kit is in alpha. A breaking change bumps the second number (`0.3.0.0` to `0.
 When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for that package.
 
 ## Unreleased
+- `crypto` 0.2.3.0: add `ripemd160.words` and `hash160.words` (RIPEMD-160 of SHA-256) for Bitcoin addresses and BIP32 fingerprints (#1613).
 - `csv` 0.3.0.4: keep parser step counts from wrapping at the largest byte lengths and prove that parser failures and cursor offsets stay within the input bounds (#1426).
 - `url` 0.4.2.0: add `show` for absolute URLs. Prove that octet paths and valid absolute URLs round-trip, and that resolving nonempty local paths removes dot segments without changing how absolute references are handled (#1420).
 - `collections` 0.3.0.0: prove that `Vec.get` after `Vec.set` agrees with the list model for both in-bounds and out-of-bounds indices. Removes the old Vec proof fixtures; runtime APIs are unchanged (#1441).
