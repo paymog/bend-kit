@@ -242,19 +242,6 @@ def replay.context(ok: Bool, +prev: Maybe<&2, Char>, +s: String, +prog: R.Trie<R
         case Some{Chr{+x}}:
           trace(s, Nil{}, 1, R.dk.of(True{}, x), prog, fuel, certify({==}), prior(R.is_word(x)))
 
-def replay.length(+s: String, +p: U32, +fit: N.lt(String.length(s), L.pow2(32n)), +bound: N.le(U32.to_nat(p), String.length(s))) ->
-    {U32.to_nat((U32.from_nat(String.length(s)) - p : U32)) == String.length(R.str.drop(U32.to_nat(p), s)) : Nat}:
-  +total = U32.from_nat(String.length(s))
-  +n = U32.to_nat(p)
-  +len = String.length(s)
-  +tail = String.length(R.str.drop(n, s))
-  +exact = Equal.sym(Nat, U32.to_nat(total), len, L.u32_to_from_nat(len, fit))
-  sub = L.u32_sub_nat(total, p, (%exact : N.le(n, _); bound))
-  %Equal.sym(Nat, U32.to_nat((total - p : U32)), Nat.sub(U32.to_nat(total), n), sub) : {_ == tail : Nat}
-  %exact : {Nat.sub(_, n) == tail : Nat}
-  %Shift.drop.length(n, s, bound) : {Nat.sub(_, n) == tail : Nat}
-  N.add_sub_cancel(tail, n)
-
 def replay.trace(+s: String, +p: U32, +ok: Bool, +prog: R.Trie<R.Inst>, +fuel: Nat, +init: List<&2, Maybe<&2, U32>>,
     +fit: N.lt(String.length(s), L.pow2(32n)), +bound: N.le(U32.to_nat(p), String.length(s)),
     certify: {ok == True{} : Bool} -> Search.TagsWith(2n, prog)) ->
@@ -275,7 +262,7 @@ def replay.trace(+s: String, +p: U32, +ok: Bool, +prog: R.Trie<R.Inst>, +fuel: N
   +raw = Trace.trace(r, R.dk.key(Cursor.prev.kind(wb, prev), Nil{}), prog, fuel, wb)
   +left = Search.trace(r, R.dk.key(Step.kind(prev), Nil{}), prog, fuel)
   %Equal.sym(Bool, raw, left, replay.context(ok, prev, r, prog, fuel, certify)) : {_ == target : Bool}
-  %Equal.sym(Nat, U32.to_nat((total - p : U32)), String.length(r), replay.length(s, p, fit, bound)) :
+  %Equal.sym(Nat, U32.to_nat((total - p : U32)), String.length(r), Shift.replay.length(s, p, fit, bound)) :
     {left == Search.accepted(R.run(Nat.add(_, 1n), r, prog, fuel, init, None{}, None{}, None{}, True{}, p, run)) : Bool}
   +len = String.length(r)
   %Equal.sym(Nat, Nat.add(len, 1n), 1n+Nat.add(len, 0n), N.add_succ(len, 0n)) :

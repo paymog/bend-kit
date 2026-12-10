@@ -9,6 +9,9 @@ import ./dfa-init-proof.bend as Init
 import ./dfa-skip-proof.bend as Skip
 import ./dfa-start-proof.bend as Start
 import ./dfa-str-loop-proof.bend as Loop
+import ./capture-str-monitor-proof.bend as Caps
+import ./capture-dfa-monitor-proof.bend as Monitor
+import ./dfa-byte-skip-proof.bend as B
 import ./dfa-table-certificate.bend as Cert
 import ../bits/field-proof.bend as Field
 import ../lemmas/array.bend as T
@@ -51,14 +54,15 @@ def cached(+f: Nat, +s: String, +i: U32, +id: U32, +len: U32, +prog: R.Trie<R.In
 
 def initial.use(+f: Nat, +s: String, +i: U32, +id: U32, +len: U32, +whole: Cursor.Cursor, +prog: R.Trie<R.Inst>, +fuel: Nat, +wb: Bool,
     +lead: Maybe<&2, List<&2, R.Inst>>, +asc: Maybe<&2, R.Asc>, +limit: Nat,
-    below: Loop.Goal(f, Loop.Env{whole, prog, fuel, wb, lead, asc, R.dk.depth(len), R.dk.cap(len), limit}),
+    +w: Monitor.Watch<B.Engine{prog, fuel, wb, R.asc.or(asc), R.lead.sets(lead)}>, below: Loop.Goal(f, Loop.Env{whole, prog, fuel, wb, lead, asc, R.dk.depth(len), R.dk.cap(len), limit}, w),
     +layout: Init.Layout(R.dk.depth(len), R.dk.tab(len), R.dk.cap(len)), +small: N.lt(U32.to_nat(id), 3n),
     fit: N.lt(Nat.add(String.length(s), U32.to_nat(i)), limit),
     +at: {Cursor.at(U32.to_nat(i), whole, wb) == Cursor.At{s, id} : Cursor.Cursor},
     +count: Loop.Counted(s, i, whole),
-    safe: Skip.SafeLead(lead, asc, s, id, prog, fuel, wb), evidence: Start.Established(R.dk.depth(len), R.dk.cap(len), prog, fuel, wb)) ->
-    Loop.Verdict(cached(f, s, i, id, len, prog, fuel, wb, lead, asc),
-      Loop.Env{whole, prog, fuel, wb, lead, asc, R.dk.depth(len), R.dk.cap(len), limit}, Trace.trace(s, R.dk.key(id, Nil{}), prog, fuel, wb)):
+    safe: Skip.SafeLead(lead, asc, s, id, prog, fuel, wb),
+    check: Caps.DataAt(whole, B.Engine{prog, fuel, wb, R.asc.or(asc), R.lead.sets(lead)}, w, s, i, R.dk.key(id, Nil{}), i), evidence: Start.Established(R.dk.depth(len), R.dk.cap(len), prog, fuel, wb)) ->
+    Loop.Checked(cached(f, s, i, id, len, prog, fuel, wb, lead, asc),
+      Loop.Env{whole, prog, fuel, wb, lead, asc, R.dk.depth(len), R.dk.cap(len), limit}, Trace.trace(s, R.dk.key(id, Nil{}), prog, fuel, wb), w):
   (dep, (_, (dtEq, (_, (idleFit, _))))) = layout
   (states, (table, state)) = evidence
   +d = R.dk.depth(len)
@@ -74,20 +78,41 @@ def initial.use(+f: Nat, +s: String, +i: U32, +id: U32, +len: U32, +whole: Curso
   +key = Equal.sym(R.Sk, T.read(R.Sk, a, id), R.dk.key(id, Nil{}), Idle.read(id, a, rows, small))
   saved = Equal.cong(Cursor.Cursor, Bool, cur => Cursor.resume(cur, prog, fuel, wb), Cursor.at(U32.to_nat(i), whole, wb), Cursor.At{s, id}, at)
   %Equal.sym(Nat, R.dk.tab(len), Nat.add(d, 7n), dtEq) :
-    Loop.Verdict(R.dfas(f, Bool.pick(R.Ds, flag, R.DsSkip{}, R.DsRead{}), R.Dz0{}, s,
+    Loop.Checked(R.dfas(f, Bool.pick(R.Ds, flag, R.DsSkip{}, R.DsRead{}), R.Dz0{}, s,
       Array.get(U32, Array.new(U32, _, 0), Col.offset(id, R.str.head(s))), R.dk.sts(d), keys, 3, i, id, R.dk.none(), i,
-      prog, fuel, wb, lead, asc, R.asc.or(asc), R.lead.sets(lead), flag, cap), env, want)
-  %states : Loop.Verdict(R.dfas(f, Bool.pick(R.Ds, flag, R.DsSkip{}, R.DsRead{}), R.Dz0{}, s,
+      prog, fuel, wb, lead, asc, R.asc.or(asc), R.lead.sets(lead), flag, cap), env, want, w)
+  %states : Loop.Checked(R.dfas(f, Bool.pick(R.Ds, flag, R.DsSkip{}, R.DsRead{}), R.Dz0{}, s,
     Array.get(U32, Array.new(U32, Nat.add(d, 7n), 0), Col.offset(id, R.str.head(s))), _, keys, 3, i, id, R.dk.none(), i,
-    prog, fuel, wb, lead, asc, R.asc.or(asc), R.lead.sets(lead), flag, cap), env, want)
-  %table : Loop.Verdict(R.dfas(f, Bool.pick(R.Ds, flag, R.DsSkip{}, R.DsRead{}), R.Dz0{}, s,
+    prog, fuel, wb, lead, asc, R.asc.or(asc), R.lead.sets(lead), flag, cap), env, want, w)
+  %table : Loop.Checked(R.dfas(f, Bool.pick(R.Ds, flag, R.DsSkip{}, R.DsRead{}), R.Dz0{}, s,
     Array.get(U32, _, Col.offset(id, R.str.head(s))), T.reify(R.Sk, a), keys, 3, i, id, R.dk.none(), i,
-    prog, fuel, wb, lead, asc, R.asc.or(asc), R.lead.sets(lead), flag, cap), env, want)
-  Loop.taken(flag, f, s, i, id, R.dk.none(), i, c, env, want, below,
+    prog, fuel, wb, lead, asc, R.asc.or(asc), R.lead.sets(lead), flag, cap), env, want, w)
+  Loop.taken(flag, f, s, i, id, R.dk.none(), i, c, env, want, w, below,
     (state, (small, (initial.idle(flag, id, small), (fit,
       ((%key : {Cursor.at(U32.to_nat(i), whole, wb) == Cursor.At{s, R.dk.kind(_)} : Cursor.Cursor}; at),
         ((%key : Skip.SafeLead(lead, asc, s, R.dk.kind(_), prog, fuel, wb); safe),
-          ((saved, Loop.counted.bound(s, i, whole, count)), ((%key : {Trace.trace(s, _, prog, fuel, wb) == want : Bool}; {==}), count)))))))))
+          ((saved, Loop.counted.bound(s, i, whole, count)), ((%key : {Trace.trace(s, _, prog, fuel, wb) == want : Bool}; {==}), count)))))))),
+    (%key : Caps.DataAt(whole, Loop.engine(env), w, s, i, _, i); check))
+
+def initial.watch(+f: Nat, +s: String, +i: U32, +id: U32, +len: U32, +whole: Cursor.Cursor, +prog: R.Trie<R.Inst>, +fuel: Nat, +wb: Bool,
+    +lead: Maybe<&2, List<&2, R.Inst>>, +asc: Maybe<&2, R.Asc>, +limit: Nat, lim: {limit == L.pow2(32n) : Nat},
+    small: N.lt(U32.to_nat(id), 3n), fit: N.lt(Nat.add(String.length(s), U32.to_nat(i)), limit),
+    at: {Cursor.at(U32.to_nat(i), whole, wb) == Cursor.At{s, id} : Cursor.Cursor}, count: Loop.Counted(s, i, whole),
+    safe: Skip.SafeLead(lead, asc, s, id, prog, fuel, wb), +w: Monitor.Watch<B.Engine{prog, fuel, wb, R.asc.or(asc), R.lead.sets(lead)}>,
+    check: Caps.DataAt(whole, B.Engine{prog, fuel, wb, R.asc.or(asc), R.lead.sets(lead)}, w, s, i, R.dk.key(id, Nil{}), i)) ->
+    Loop.Checked(cached(f, s, i, id, len, prog, fuel, wb, lead, asc),
+      Loop.Env{whole, prog, fuel, wb, lead, asc, R.dk.depth(len), R.dk.cap(len), limit}, Trace.trace(s, R.dk.key(id, Nil{}), prog, fuel, wb), w):
+  +layout = Init.layout(len)
+  +d = R.dk.depth(len)
+  +cap = R.dk.cap(len)
+  +env : Loop.Env = Loop.Env{whole, prog, fuel, wb, lead, asc, d, cap, limit}
+  initial.use(f, s, i, id, len, whole, prog, fuel, wb, lead, asc, limit, w,
+    Loop.loop(f, env, w, fixed(d, R.dk.tab(len), cap, whole, prog, fuel, wb, lead, asc, limit, lim, layout)),
+    layout, small, fit, at, count, safe, check, Start.start(len, prog, fuel, wb, layout))
+
+def boolean(+d: R.Dr, +e: Loop.Env, +want: Bool, proof: Loop.Checked(d, e, want, Monitor.BoolOnly{})) -> Loop.Verdict(d, e, want):
+  (verdict, _) = proof
+  verdict
 
 def initial(+f: Nat, +s: String, +i: U32, +id: U32, +len: U32, +whole: Cursor.Cursor, +prog: R.Trie<R.Inst>, +fuel: Nat, +wb: Bool,
     +lead: Maybe<&2, List<&2, R.Inst>>, +asc: Maybe<&2, R.Asc>, +limit: Nat, lim: {limit == L.pow2(32n) : Nat},
@@ -96,10 +121,6 @@ def initial(+f: Nat, +s: String, +i: U32, +id: U32, +len: U32, +whole: Cursor.Cu
     safe: Skip.SafeLead(lead, asc, s, id, prog, fuel, wb)) ->
     Loop.Verdict(cached(f, s, i, id, len, prog, fuel, wb, lead, asc),
       Loop.Env{whole, prog, fuel, wb, lead, asc, R.dk.depth(len), R.dk.cap(len), limit}, Trace.trace(s, R.dk.key(id, Nil{}), prog, fuel, wb)):
-  +layout = Init.layout(len)
-  +d = R.dk.depth(len)
-  +cap = R.dk.cap(len)
-  +env : Loop.Env = Loop.Env{whole, prog, fuel, wb, lead, asc, d, cap, limit}
-  initial.use(f, s, i, id, len, whole, prog, fuel, wb, lead, asc, limit,
-    Loop.loop(f, env, fixed(d, R.dk.tab(len), cap, whole, prog, fuel, wb, lead, asc, limit, lim, layout)),
-    layout, small, fit, at, count, safe, Start.start(len, prog, fuel, wb, layout))
+  +env = {Loop.Env{whole, prog, fuel, wb, lead, asc, R.dk.depth(len), R.dk.cap(len), limit} : Loop.Env}
+  boolean(cached(f, s, i, id, len, prog, fuel, wb, lead, asc), env, Trace.trace(s, R.dk.key(id, Nil{}), prog, fuel, wb),
+    initial.watch(f, s, i, id, len, whole, prog, fuel, wb, lead, asc, limit, lim, small, fit, at, count, safe, Monitor.BoolOnly{}, (Unit{}, Unit{})))

@@ -11,7 +11,6 @@ import ./dfa-skip-cursor-proof.bend as Shift
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import ./dfa-cursor-proof.bend as Cursor
 import bend-mathlib@0.8.0.0/bool.bend as B
-import ./dfa-plain-trace-proof.bend as Replay
 
 # Defer the early return until after the scan so a dead nonempty frontier and
 # an empty frontier take the same semantic step.
@@ -496,7 +495,7 @@ def loop(+f: Nat, +pat: String, +re: R.Regex, +init: List<&2, Maybe<&2, U32>>, +
 def exec.fuel(+s: String, +p: U32, fit: N.lt(String.length(s), L.pow2(32n)), bound: N.le(U32.to_nat(p), String.length(s))) ->
     {Nat.add(U32.to_nat((U32.from_nat(String.length(s)) - p : U32)), 1n) == 1n+String.length(R.str.drop(U32.to_nat(p), s)) : Nat}:
   +len = String.length(R.str.drop(U32.to_nat(p), s))
-  %Equal.sym(Nat, U32.to_nat((U32.from_nat(String.length(s)) - p : U32)), len, Replay.replay.length(s, p, fit, bound)) :
+  %Equal.sym(Nat, U32.to_nat((U32.from_nat(String.length(s)) - p : U32)), len, Shift.replay.length(s, p, fit, bound)) :
     {Nat.add(_, 1n) == 1n+len : Nat}
   %Equal.sym(Nat, Nat.add(len, 1n), 1n+Nat.add(len, 0n), N.add_succ(len, 0n)) : {_ == 1n+len : Nat}
   %Equal.sym(Nat, Nat.add(len, 0n), len, N.add_zero(len)) : {1n+_ == 1n+len : Nat}

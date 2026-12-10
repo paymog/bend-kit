@@ -29,7 +29,8 @@ def Refined(edge: Table.Edge, +f: Nat, +s: String, +x: U32, +a: T.Tree<R.Sk>, +t
         prog, fuel, wb, lead, asc, am, sets, sk, cap) : R.Dr} &
       {Trace.trace(SCon{Chr{x}, s}, T.read(R.Sk, a, id), prog, fuel, wb) == Trace.trace(s, T.read(R.Sk, a, dst), prog, fuel, wb) : Bool} &
       N.lt(U32.to_nat(dst), U32.to_nat(n)) &
-      {T.read(R.Sk, a, dst) == Learn.target(R.dfa.go(prog, fuel, T.read(R.Sk, a, id), Some{Chr{x}}), wb, x) : R.Sk}
+      {T.read(R.Sk, a, dst) == Learn.target(R.dfa.go(prog, fuel, T.read(R.Sk, a, id), Some{Chr{x}}), wb, x) : R.Sk} &
+      {R.dt.hit(R.dfa.go(prog, fuel, T.read(R.Sk, a, id), Some{Chr{x}})) == False{} : Bool}
 
 def miss.flag(+x: U32, +bit: Bool, +ascii: {U32.is_lt(x, 128) == True{} : Bool}, no: {bit == False{} : Bool}) ->
     {(U32.is_lt(x, 128) && bit) == False{} : Bool}:
@@ -54,10 +55,10 @@ def refine.at(edge: Table.Edge, +f: Nat, +s: String, +x: U32, +a: T.Tree<R.Sk>, 
       (Round.hit.at(f, x, s, T.reify(U32, tab), T.reify(R.Sk, a), keys, n, i, id, q, p, prog, fuel, wb,
         lead, asc, am, sets, sk, cap, e, ascii, decoded), Trace.hit(s, x, T.read(R.Sk, a, id), prog, fuel, wb, yes))
     case Table.Step{+dst}:
-      (_, (no, (+lo, +key))) = means
+      (_, (+no, (+lo, +key))) = means
       (Round.take.at(f, x, s, T.reify(U32, tab), T.reify(R.Sk, a), keys, n, i, id, q, p, prog, fuel, wb,
         lead, asc, am, sets, sk, cap, e, dst, ascii, decoded),
-        (Trace.step(s, x, T.read(R.Sk, a, id), a, n, dst, prog, fuel, wb, no, (lo, key)), (C.slot.old(dst, n, lo), key)))
+        (Trace.step(s, x, T.read(R.Sk, a, id), a, n, dst, prog, fuel, wb, no, (lo, key)), (C.slot.old(dst, n, lo), (key, no))))
 
 def refine.decoded(+f: Nat, +s: String, +x: U32, +a: T.Tree<R.Sk>, +tab: T.Tree<U32>,
     +keys: R.Trie<List<&2, R.Ix>>, +n: U32, +i: U32, +id: U32, +q: U32, +p: U32, +prog: R.Trie<R.Inst>, +fuel: Nat, +wb: Bool,

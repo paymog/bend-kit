@@ -145,6 +145,19 @@ def drop.length(+k: Nat, +s: String, bound: N.le(k, String.length(s))) ->
           %Equal.sym(Nat, Nat.add(len, 1n+j), 1n+Nat.add(len, j), N.add_succ(len, j)) : {_ == 1n+String.length(t) : Nat}
           Equal.cong(Nat, Nat, n => 1n+n, Nat.add(len, j), String.length(t), drop.length(j, t, bound))
 
+def replay.length(+s: String, +p: U32, +fit: N.lt(String.length(s), L.pow2(32n)), +bound: N.le(U32.to_nat(p), String.length(s))) ->
+    {U32.to_nat((U32.from_nat(String.length(s)) - p : U32)) == String.length(R.str.drop(U32.to_nat(p), s)) : Nat}:
+  +total = U32.from_nat(String.length(s))
+  +n = U32.to_nat(p)
+  +len = String.length(s)
+  +tail = String.length(R.str.drop(n, s))
+  +exact = Equal.sym(Nat, U32.to_nat(total), len, L.u32_to_from_nat(len, fit))
+  sub = L.u32_sub_nat(total, p, (%exact : N.le(n, _); bound))
+  %Equal.sym(Nat, U32.to_nat((total - p : U32)), Nat.sub(U32.to_nat(total), n), sub) : {_ == tail : Nat}
+  %exact : {Nat.sub(_, n) == tail : Nat}
+  %drop.length(n, s, bound) : {Nat.sub(_, n) == tail : Nat}
+  N.add_sub_cancel(tail, n)
+
 def residual.length(+pass: R.Pass, +s: String, +q: U32, +prior: U32, +prog: R.Trie<R.Inst>, +fuel: Nat, +wb: Bool,
     +i: U32, +limit: Nat, +le: N.le(limit, L.pow2(32n)), +fit: N.lt(Nat.add(String.length(s), U32.to_nat(i)), limit),
     scan: Skip.Scan(pass, s, 0, q, prior, prog, fuel, wb)) ->
