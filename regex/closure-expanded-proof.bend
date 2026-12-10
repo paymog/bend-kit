@@ -67,7 +67,7 @@ def emit.head(flag: Bool, +p: U32, +out: List<&2, U32>, yes: {flag == True{} : B
       Empty.absurd(Cover.In(p, out), B.false_ne_true()(yes))
 
 def started(goal: Goal, +fuel: Nat, +ctx: C.Context, +p: U32, +todo: List<&2, U32>, +past: R.Trie<Unit>, +out: List<&2, U32>,
-    +code: C.Code(ctx), +valid: Range.Live(G.waiting(G.visit(False{}, C.graph(ctx), p, todo, past, out)), C.size(ctx)),
+    +code: C.Bounded<C.instructions(ctx)>, +valid: Range.Live(G.waiting(G.visit(False{}, C.graph(ctx), p, todo, past, out)), C.size(ctx)),
     ask: Ask(goal, C.graph(ctx), p), done: {G.waiting(G.run(fuel, C.graph(ctx), G.visit(False{}, C.graph(ctx), p, todo, past, out))) == Nil{} : List<&2, U32>}) ->
     Report(goal, p, G.run(fuel, C.graph(ctx), G.visit(False{}, C.graph(ctx), p, todo, past, out))):
   match goal:
@@ -80,7 +80,7 @@ def started(goal: Goal, +fuel: Nat, +ctx: C.Context, +p: U32, +todo: List<&2, U3
       +finished : {G.waiting(G.run(fuel, g, st)) == Nil{} : List<&2, U32>} = (%eq : {G.waiting(G.run(fuel, g, _)) == Nil{} : List<&2, U32>}; done)
       +has = In.append.left(kids, todo, q, ask)
       %Equal.sym(G.Walk, G.visit(False{}, g, p, todo, past, out), st, eq) : C.Marked(q, G.run(fuel, g, _))
-      C.includes(fuel, ctx, q, st, code, C.small(ctx, q, Range.at(G.waiting(st), C.size(ctx), q, live, has), code), live, Inr{has}, finished)
+      C.includes(fuel, ctx, q, st, code, Range.at(G.waiting(st), C.size(ctx), q, live, has), live, Inr{has}, finished)
     case Terminal{}:
       +g = C.graph(ctx)
       +st : G.Walk = G.Walk{List.append(&2, U32, G.succ(g, p), todo), R.trie.set(Unit, past, p, Unit{}), G.emit(G.emits(g, p), p, out)}
@@ -96,7 +96,8 @@ def no(+q: U32, +st: G.Walk, absent: Unmarked(q, st), present: C.Marked(q, st)) 
     Equal.sym(Bool, Budget.marked(C.seen(st), q), False{}, absent), present))
 
 def unset(hit: Bool, +ctx: C.Context, +p: U32, +q: U32, +todo: List<&2, U32>, +past: R.Trie<Unit>, +out: List<&2, U32>,
-    pf: N.lt(U32.to_nat(p), 32n), qf: N.lt(U32.to_nat(q), 32n), exact: {U32.is_eq(p, q) == False{} : Bool}, old: {Budget.marked(past, q) == False{} : Bool}) ->
+    code: C.Bounded<C.instructions(ctx)>, pf: Target.At(C.size(ctx), p), qf: Target.At(C.size(ctx), q),
+    exact: {U32.is_eq(p, q) == False{} : Bool}, old: {Budget.marked(past, q) == False{} : Bool}) ->
     Unmarked(q, G.visit(hit, C.graph(ctx), p, todo, past, out)):
   match hit:
     case True{}:
@@ -107,10 +108,10 @@ def unset(hit: Bool, +ctx: C.Context, +p: U32, +q: U32, +todo: List<&2, U32>, +p
         G.Walk{List.append(&2, U32, G.succ(g, p), todo), R.trie.set(Unit, past, p, Unit{}), G.emit(G.emits(g, p), p, out)},
         C.fresh.visit(ctx, p, todo, past, out)) : Unmarked(q, _)
       Equal.trans(Bool, Budget.marked(R.trie.set(Unit, past, p, Unit{}), q), Budget.marked(past, q), False{},
-        Budget.mark(past, p, q, False{}, pf, qf, exact), old)
+        C.mark(ctx, past, p, q, False{}, code, pf, qf, exact), old)
 
 def selected(hit: Bool, +goal: Goal, +fuel: Nat, +ctx: C.Context, +p: U32, +todo: List<&2, U32>, +past: R.Trie<Unit>, +out: List<&2, U32>,
-    code: C.Code(ctx), valid: Range.Live(G.waiting(G.visit(hit, C.graph(ctx), p, todo, past, out)), C.size(ctx)),
+    code: C.Bounded<C.instructions(ctx)>, valid: Range.Live(G.waiting(G.visit(hit, C.graph(ctx), p, todo, past, out)), C.size(ctx)),
     ask: Ask(goal, C.graph(ctx), p), prev: {Budget.marked(past, p) == False{} : Bool}, hit_eq: {Budget.marked(past, p) == hit : Bool},
     done: {G.waiting(G.run(fuel, C.graph(ctx), G.visit(hit, C.graph(ctx), p, todo, past, out))) == Nil{} : List<&2, U32>}) ->
     Report(goal, p, G.run(fuel, C.graph(ctx), G.visit(hit, C.graph(ctx), p, todo, past, out))):
@@ -121,8 +122,8 @@ def selected(hit: Bool, +goal: Goal, +fuel: Nat, +ctx: C.Context, +p: U32, +todo
       started(goal, fuel, ctx, p, todo, past, out, code, valid, ask, done)
 
 def dispatch(same: Bool, +hit: Bool, +goal: Goal, +fuel: Nat, +ctx: C.Context, +p: U32, +q: U32,
-    +todo: List<&2, U32>, +past: R.Trie<Unit>, +out: List<&2, U32>, +code: C.Code(ctx),
-    pcap: N.lt(U32.to_nat(p), 32n), qcap: N.lt(U32.to_nat(q), 32n),
+    +todo: List<&2, U32>, +past: R.Trie<Unit>, +out: List<&2, U32>, code: C.Bounded<C.instructions(ctx)>,
+    pcap: Target.At(C.size(ctx), p), qcap: Target.At(C.size(ctx), q),
     valid: Range.Live(G.waiting(G.visit(hit, C.graph(ctx), p, todo, past, out)), C.size(ctx)),
     eq: {U32.is_eq(p, q) == same : Bool}, ask: Ask(goal, C.graph(ctx), q), hit_eq: {Budget.marked(past, p) == hit : Bool},
     prev: {Budget.marked(past, q) == False{} : Bool},
@@ -136,9 +137,9 @@ def dispatch(same: Bool, +hit: Bool, +goal: Goal, +fuel: Nat, +ctx: C.Context, +
       selected(hit, goal, fuel, ctx, p, todo, past, out, code, valid, (%Equal.sym(U32, p, q, equal) : Ask(goal, C.graph(ctx), _); ask),
         (%Equal.sym(U32, p, q, equal) : {Budget.marked(past, _) == False{} : Bool}; prev), hit_eq, done)
     case False{}:
-      more(unset(hit, ctx, p, q, todo, past, out, pcap, qcap, eq, prev))
+      more(unset(hit, ctx, p, q, todo, past, out, code, pcap, qcap, eq, prev))
 
-def first(fuel: Nat, +goal: Goal, +ctx: C.Context, +q: U32, +st: G.Walk, +code: C.Code(ctx), +qcap: N.lt(U32.to_nat(q), 32n),
+def first(fuel: Nat, +goal: Goal, +ctx: C.Context, +q: U32, +st: G.Walk, +code: C.Bounded<C.instructions(ctx)>, +qcap: Target.At(C.size(ctx), q),
     live: Range.Live(G.waiting(st), C.size(ctx)), +ask: Ask(goal, C.graph(ctx), q), absence: Unmarked(q, st),
     +done: {G.waiting(G.run(fuel, C.graph(ctx), st)) == Nil{} : List<&2, U32>}, finally: C.Marked(q, G.run(fuel, C.graph(ctx), st))) ->
     Report(goal, q, G.run(fuel, C.graph(ctx), st)):
@@ -152,6 +153,6 @@ def first(fuel: Nat, +goal: Goal, +ctx: C.Context, +q: U32, +st: G.Walk, +code: 
       (+head, rest) = live
       +hit = Budget.marked(past, p)
       +next = G.visit(hit, C.graph(ctx), p, todo, past, out)
-      +valid = C.valid.visit(hit, ctx, p, todo, past, out, code, head, rest)
-      dispatch(U32.is_eq(p, q), hit, goal, f, ctx, p, q, todo, past, out, code, C.small(ctx, p, head, code), qcap, valid, {==}, ask, {==}, absence, done,
+      +valid = C.valid.bounded(hit, ctx, p, todo, past, out, code, head, rest)
+      dispatch(U32.is_eq(p, q), hit, goal, f, ctx, p, q, todo, past, out, code, head, qcap, valid, {==}, ask, {==}, absence, done,
         proof => first(f, goal, ctx, q, next, code, qcap, valid, ask, proof, done, finally))

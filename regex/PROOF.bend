@@ -56,6 +56,7 @@ import ./scan-successor-proof.bend as ScanSuccessor
 import ./pike-frontier-bound-proof.bend as PikeFrontierBound
 import ./pike-closure-project-proof.bend as PikeClosureProject
 import ./pike-replay-proof.bend as PikeReplay
+import ./pike-liveness-accept-proof.bend as PikeLivenessAccept
 import ./closure-observe-proof.bend as ClosureObserve
 import ./capture-same-proof.bend as CaptureSame
 import ./capture-array-proof.bend as CaptureArray
