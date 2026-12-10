@@ -38,6 +38,40 @@ law utf8_find_agrees:
   {R.find.bytes(re, Encoding.utf8.encode(s)) == (Encoding.utf8.encode(s), Capture.result(s, R.find(re, s))) :
     Bytes.Bytes & Maybe<&2, List<&2, Maybe<&2, R.Span>>>}
 
+# Disable only literal filtering, not required-byte or reverse routing.
+def without_literal(re: R.Regex) -> R.Regex:
+  R.Regex{prog, fuel, slots, start, lead, bits, asc, plain, must, reverse, _, _, _} = re
+  R.Regex{prog, fuel, slots, start, lead, bits, asc, plain, must, reverse, None{}, None{}, False{}}
+
+law string_literal_prefilter_invariant:
+  for pat: String
+  for re: R.Regex
+  for compiled: {R.compile(pat) == Some{re} : Maybe<&2, R.Regex>}
+  for s: String
+  for input_limit: Nat
+  for input_capacity: {input_limit == L.pow2(32n) : Nat}
+  for input_fits: N.lt(String.length(s), input_limit)
+  for program_limit: Nat
+  for program_capacity: {program_limit == L.pow2(31n) : Nat}
+  for program_fits: N.lt(Closure.cfuel(re), program_limit)
+  {R.find(re, s) == R.find(without_literal(re), s) : Maybe<&2, List<&2, Maybe<&2, R.Span>>>}
+
+law utf8_literal_prefilter_invariant:
+  for pat: String
+  for re: R.Regex
+  for compiled: {R.compile(pat) == Some{re} : Maybe<&2, R.Regex>}
+  for s: String
+  for valid: UTF8.scalars(s)
+  for input_limit: Nat
+  for input_capacity: {input_limit == L.pow2(32n) : Nat}
+  for input_fits: N.lt(Nat.add(String.length(UTF8.encode(s)), 3n), input_limit)
+  for program_limit: Nat
+  for program_capacity: {program_limit == L.pow2(31n) : Nat}
+  for pattern_fits: N.lt(Nat.add(Nat.add(String.length(pat), 2n), 1n), program_limit)
+  for program_fits: N.lt(Closure.cfuel(re), program_limit)
+  {R.find.bytes(re, Encoding.utf8.encode(s)) == R.find.bytes(without_literal(re), Encoding.utf8.encode(s)) :
+    Bytes.Bytes & Maybe<&2, List<&2, Maybe<&2, R.Span>>>}
+
 law compile_accepts_syntax:
   for pat: String
   {Maybe.is_some(&2, R.Regex, R.compile(pat)) == Syntax.well_formed(pat) : Bool}
