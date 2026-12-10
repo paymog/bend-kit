@@ -139,3 +139,54 @@ def from(+t: T.Tree<U32>, +len: U32, +c: U32, +i: U32, +w: U32,
       {Bool.and(_, True{}) == True{} : Bool}
     {==})
   found(t, len, c, i, w, from.model(t, len, c, i, w, after, inside, at))
+
+def InRange(m: Maybe<&2, U32>, +len: U32) -> Data:
+  match m:
+    case None{}:
+      Unit
+    case Some{at}:
+      N.lt(U32.to_nat(at), U32.to_nat(len))
+
+def scan.range(+f: Nat, ok: Bool, +t: T.Tree<U32>, +s: String, +i: U32, +len: U32,
+    +fit: N.lt(Nat.add(f, U32.to_nat(i)), U32.to_nat(len))) -> InRange(Hub.find_index(f, ok, t, s, i, True{}), len):
+  match f ok:
+    case _ True{}:
+      N.lt_of_le_of_lt(U32.to_nat(i), Nat.add(f, U32.to_nat(i)), U32.to_nat(len), N.le_add_left(U32.to_nat(i), f), fit)
+    case 0n False{}:
+      Unit{}
+    case 1n+p False{}:
+      +next = (i + 1 : U32)
+      +n = U32.to_nat(i)
+      +l = U32.to_nat(len)
+      +near = N.le_of_lt(1n+n, l, N.lt_of_le_of_lt(1n+n, 1n+Nat.add(p, n), l,
+        N.succ_le_succ(n, Nat.add(p, n), N.le_add_left(n, p)), fit))
+      +later : N.lt(Nat.add(p, U32.to_nat(next)), l) = (
+        %Equal.sym(Nat, U32.to_nat(next), 1n+n, advance(i, len, near)) : N.lt(Nat.add(p, _), l)
+        %Equal.sym(Nat, Nat.add(p, 1n+n), 1n+Nat.add(p, n), N.add_succ(p, n)) : N.lt(_, l)
+        fit)
+      scan.range(p, Hub.find_match(s, t, next), t, s, next, len, later)
+
+def from.range.checked(outside: Bool, before: Bool, +t: T.Tree<U32>, +len: U32, +c: U32, +i: U32,
+    pos: {U32.is_lt(len, 1) == outside : Bool}, reach: {U32.is_lt((len - 1 : U32), i) == before : Bool}) ->
+    InRange(Hub.find_tree_at(Bool.or(outside, before), len, t, needle(c), i, ((len - 1 : U32) - i : U32), True{}), len):
+  match outside before:
+    case True{} _:
+      Unit{}
+    case False{} True{}:
+      Unit{}
+    case False{} False{}:
+      +last = (len - 1 : U32)
+      +l = U32.to_nat(last)
+      +n = U32.to_nat(i)
+      +d = (last - i : U32)
+      +le = Word.le.nat(i, last, Word.not.lt.le(last, i, reach))
+      +fit : N.lt(Nat.add(U32.to_nat(d), n), U32.to_nat(len)) = (
+        %Equal.sym(Nat, U32.to_nat(d), Nat.sub(l, n), L.u32_sub_nat(last, i, le)) : N.lt(Nat.add(_, n), U32.to_nat(len))
+        %Equal.sym(Nat, Nat.add(Nat.sub(l, n), n), l, N.sub_add_cancel(l, n, le)) : N.lt(_, U32.to_nat(len))
+        %Word.prev.nat(len, last, {==}, Word.not.lt.le(len, 1, pos)) : N.lt(l, _)
+        N.lt_succ_of_le(l, l, N.le_refl(l)))
+      scan.range(U32.to_nat(d), Hub.find_match(needle(c), t, i), t, needle(c), i, len, fit)
+
+def from.range(+t: T.Tree<U32>, +len: U32, +c: U32, +i: U32) ->
+    InRange(Hub.find_from_tree(len, t, needle(c), i), len):
+  from.range.checked(U32.is_lt(len, 1), U32.is_lt((len - 1 : U32), i), t, len, c, i, {==}, {==})
