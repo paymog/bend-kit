@@ -2,6 +2,7 @@ import Base
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 import ./tx.bend as Btc
 import ./sighash.bend as Sig
+import ./psbt.bend as Psbt
 
 # A and B. A Data pair, so a proof can use it more than once.
 def Both(A: Data, B: Data) -> Data:
@@ -225,3 +226,103 @@ law commits_341:
   for h1: {Sig.bip341(tx, i, prevs, t, ax) == Some{m} : Maybe<&2, List<&2, Sig.Piece>>}
   for h2: {Sig.bip341(tx, i, prevs2, t, ax) == Some{m} : Maybe<&2, List<&2, Sig.Piece>>}
   {Sig.at(Btc.TxOut, prevs, i) == Sig.at(Btc.TxOut, prevs2, i) : Maybe<&2, Btc.TxOut>}
+
+# PSBT maps. A key is not empty, since an empty key ends a map.
+def Key(k: List<&2, Nat>) -> Data:
+  match k:
+    case Nil{}:
+      Empty
+    case Con{+x, +t}:
+      Unit
+
+def EntryOK(e: Psbt.Entry) -> Data:
+  match e:
+    case Psbt.Entry{+k, +v}:
+      Both(Key(k), Both(W32(Btc.len(k)), W32(Btc.len(v))))
+
+def MapOK(m: List<&2, Psbt.Entry>) -> Data:
+  match m:
+    case Nil{}:
+      Unit
+    case Con{+e, t}:
+      Both(EntryOK(e), MapOK(t))
+
+def MapsOK(ms: List<&2, List<&2, Psbt.Entry>>) -> Data:
+  match ms:
+    case Nil{}:
+      Unit
+    case Con{+m, t}:
+      Both(MapOK(m), MapsOK(t))
+
+# A PSBT that parse accepts: one map per input and output of its unsigned transaction, and every BIP174 and BIP371 rule kept.
+def PsbtOK(p: Psbt.Psbt) -> Data:
+  match p:
+    case Psbt.Psbt{+g, +ins, +outs}:
+      Both(MapOK(g), Both(MapsOK(ins), Both(MapsOK(outs),
+        Both({Psbt.shape(g) == Some{Psbt.Shape{Btc.count(List<&2, Psbt.Entry>, ins), Btc.count(List<&2, Psbt.Entry>, outs)}} : Maybe<&2, Psbt.Shape>},
+          {Psbt.valid(Psbt.Psbt{g, ins, outs}) == True{} : Bool}))))
+
+# Every valid PSBT, unknown keys included, parses back from its serialization.
+law psbt_roundtrip:
+  for +p: Psbt.Psbt
+  for ok: PsbtOK(p)
+  {Psbt.parse(Psbt.serialize(p)) == Some{p} : Maybe<&2, Psbt.Psbt>}
+
+# Parse accepts only the octets that serialize makes.
+law psbt_canonical:
+  for +bs: List<&2, Nat>
+  for +p: Psbt.Psbt
+  for oct: Octets(bs)
+  for h: {Psbt.parse(bs) == Some{p} : Maybe<&2, Psbt.Psbt>}
+  {Psbt.serialize(p) == bs : List<&2, Nat>}
+
+# k is not the key of any entry of m.
+def Fresh(+k: List<&2, Nat>, m: List<&2, Psbt.Entry>) -> Type:
+  match m:
+    case Nil{}:
+      Unit
+    case Con{Psbt.Entry{+k2, +v}, t}:
+      ({k == k2 : List<&2, Nat>} -> Empty) & Fresh(k, t)
+
+def Distinct(m: List<&2, Psbt.Entry>) -> Type:
+  match m:
+    case Nil{}:
+      Unit
+    case Con{Psbt.Entry{+k, +v}, t}:
+      Fresh(k, t) & Distinct(t)
+
+def AllDistinct(ms: List<&2, List<&2, Psbt.Entry>>) -> Type:
+  match ms:
+    case Nil{}:
+      Unit
+    case Con{+m, t}:
+      Distinct(m) & AllDistinct(t)
+
+def PsbtDistinct(p: Psbt.Psbt) -> Type:
+  match p:
+    case Psbt.Psbt{+g, +ins, +outs}:
+      Distinct(g) & AllDistinct(ins) & AllDistinct(outs)
+
+# No map of a parsed PSBT has the same key twice.
+law psbt_distinct:
+  for +bs: List<&2, Nat>
+  for +p: Psbt.Psbt
+  for h: {Psbt.parse(bs) == Some{p} : Maybe<&2, Psbt.Psbt>}
+  PsbtDistinct(p)
+
+# Every input of an unsigned transaction has an empty script and no witness.
+def Bare(xs: List<&2, Btc.TxIn>) -> Type:
+  match xs:
+    case Nil{}:
+      Unit
+    case Con{Btc.TxIn{+o, +s, +q, +w}, t}:
+      {s == Nil{} : List<&2, Nat>} & {w == Nil{} : List<&2, List<&2, Nat>>} & Bare(t)
+
+# The unsigned transaction of a parsed PSBT has no scripts and no witnesses.
+law psbt_unsigned:
+  for +bs: List<&2, Nat>
+  for +p: Psbt.Psbt
+  for +tx: Btc.Tx
+  for h: {Psbt.parse(bs) == Some{p} : Maybe<&2, Psbt.Psbt>}
+  for e: {Psbt.tx(p) == Some{tx} : Maybe<&2, Btc.Tx>}
+  Bare(Btc.inputs(tx))

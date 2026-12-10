@@ -1,12 +1,13 @@
 # bitcoin
 
 ```bend
-import bend-kit-bitcoin@0.1.1.0/bitcoin.bend as Btc
-import bend-kit-bitcoin@0.1.1.0/tx.bend as Tx
-import bend-kit-bitcoin@0.1.1.0/sighash.bend as Sig
+import bend-kit-bitcoin@0.1.2.0/bitcoin.bend as Btc
+import bend-kit-bitcoin@0.1.2.0/tx.bend as Tx
+import bend-kit-bitcoin@0.1.2.0/sighash.bend as Sig
+import bend-kit-bitcoin@0.1.2.0/psbt.bend as Psbt
 ```
 
-Bitcoin transactions: the legacy serialization and the SegWit serialization of BIP144, with txid and wtxid, and the signature hashes of BIP143 (SegWit v0) and BIP341 (Taproot key path). `tx.bend` is the pure codec and `sighash.bend` the pure signature messages. `bitcoin.bend` adds the hashes through `bend-kit-crypto@0.2.2.2`. All import `bend-kit-bytes@0.3.3.5`.
+Bitcoin transactions: the legacy serialization and the SegWit serialization of BIP144, with txid and wtxid, the signature hashes of BIP143 (SegWit v0) and BIP341 (Taproot key path), and PSBT v0 (BIP174, with the BIP371 Taproot fields). `tx.bend` is the pure codec, `sighash.bend` the pure signature messages, and `psbt.bend` the pure PSBT codec. `bitcoin.bend` adds the hashes through `bend-kit-crypto@0.2.2.2`. All import `bend-kit-bytes@0.3.3.5`.
 
 | def | gives |
 |---|---|
@@ -19,6 +20,23 @@ Bitcoin transactions: the legacy serialization and the SegWit serialization of B
 | `Btc.sighash.bip143(tx, i, sc, a, t)` | The BIP143 sighash of input `i`, which spends script code `sc` holding amount `a`, with sighash type `t`. |
 | `Btc.sighash.bip341(tx, i, prevs, t, annex)` | The BIP341 key path sighash of input `i`. `prevs` are the outputs that the inputs spend, in input order. `annex` is `None` or `Some{octets}` starting with `0x50`. |
 | `Sig.bip143(...)`, `Sig.bip341(...)` | The same messages before hashing, as a list of `Raw` pieces and `Hashed` or `Hashed2` pieces (SHA-256 or double SHA-256 of their octets). |
+| `Psbt.parse.base64(s)`, `Psbt.serialize.base64(p)` | A PSBT from and to the base64 text that wallets exchange. |
+| `Psbt.parse(xs)`, `Psbt.serialize(p)` | The same, over octets. `parse` returns `None` for malformed octets and for a PSBT that breaks a BIP174 or BIP371 rule. |
+| `Psbt.tx(p)` | The unsigned transaction. |
+| `Psbt.input(p, i)`, `Psbt.output(p, i)`, `Psbt.with_input(p, i, m)` | Read a map, or replace an input map. |
+| `Psbt.get(m, key)`, `Psbt.put(m, key, value)` | Read or set any entry of a map, typed or not. |
+| `Psbt.in.non_witness_utxo`, `in.witness_utxo`, `in.partial_sigs`, `in.sighash_type`, `in.bip32_derivations`, `in.tap_key_sig`, `in.tap_bip32_derivations`, `in.tap_internal_key` | The typed input fields for signing. |
+| `Psbt.out.bip32_derivations`, `out.tap_internal_key`, `out.tap_bip32_derivations` | The typed output fields. |
+| `Psbt.in.add_partial_sig(m, pubkey, sig)`, `Psbt.in.add_tap_key_sig(m, sig)` | Add a signature to an input map. |
+
+A `Psbt` is `Psbt{global, inputs, outputs}`. Each map is a list of `Entry{key, value}` in file order, so unknown keys survive a round trip. The getters read the entries they know.
+
+`Psbt.parse` refuses, besides malformed octets:
+
+- a missing unsigned transaction, or one with a script or a witness on an input;
+- a map with the same key twice;
+- too few or too many input and output maps for the unsigned transaction;
+- a known key with extra key data, or a known value of the wrong size or shape: every invalid PSBT in the BIP174 and BIP371 test vectors.
 
 A `Tx` is `Tx{version, inputs, outputs, locktime}`. An input is `TxIn{OutPoint{txid, vout}, script, sequence, witness}`, where `witness` is a list of stack items. An output is `TxOut{Sats{hi, lo}, script}`; the amount is `hi * 2^32 + lo` satoshis, split because a native `Nat` past 2^48 crashes. Octets are `Nat` values below 256.
 
@@ -52,6 +70,13 @@ The sighash laws say what a signature commits to. A `Hashed` piece stands for it
 - `commits_143`: two equal BIP143 messages for the same input sign the same script code and the same amount.
 - `commits_341`: two equal BIP341 messages for the same input spend the same output, with the same amount and script.
 
-`serialize.bytes` and `parse.bytes` convert through `Bytes.to_string` and `Bytes.from_string`, whose round trips `bytes` proves. The hashes are foreign code, so no law covers them. `check.bend` checks the block 170 transaction and the BIP143 native P2WPKH transaction against txids and wtxids from python-bitcoinlib, and runs seven rejection cases. It checks the BIP143 native P2WPKH sighash, every key path `sigHash` in BIP341 `wallet-test-vectors.json`, and four refused messages.
+The PSBT laws:
+
+- `psbt_roundtrip`: every PSBT that keeps the BIP174 and BIP371 rules, unknown keys included, parses back from its serialization. Each key must be non-empty and each length must fit 32 bits.
+- `psbt_canonical`: whenever `parse(bs) == Some{p}`, `serialize(p) == bs`.
+- `psbt_distinct`: no map of a parsed PSBT has the same key twice.
+- `psbt_unsigned`: no input of the unsigned transaction of a parsed PSBT has a script or a witness.
+
+`serialize.bytes` and `parse.bytes` convert through `Bytes.to_string` and `Bytes.from_string`, whose round trips `bytes` proves. The hashes are foreign code, so no law covers them. `check.bend` checks the block 170 transaction and the BIP143 native P2WPKH transaction against txids and wtxids from python-bitcoinlib, and runs seven rejection cases. It checks the BIP143 native P2WPKH sighash, every key path `sigHash` in BIP341 `wallet-test-vectors.json`, and four refused messages. It parses every valid PSBT of BIP174 and BIP371 and serializes it back to the same base64, rejects every invalid one, compares each typed getter with an independent reading of each map, and adds a Taproot key signature through `put`.
 
 `bench/` compares Bend with Rust, Bun, and Python.
