@@ -1,8 +1,30 @@
 import Base
 import ./check.bend as Check
+import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import ./protobuf.bend as P
+import ./depth-proof.bend as D
+import ./state-view-proof.bend as V
+import ./group-rejection-proof.bend as Reject
 
-law empty_roundtrip:
-  {Check.roundtrip("") == "" : String}
+# The decoder's group stack never admits a returned tree beyond the caller's depth.
+law decoded_group_depth:
+  for b: B.Bytes
+  for +max_size: U32
+  for +depth: Nat
+  for -fs: List<&1, P.Field>
+  for parsed: {P.decode(b, max_size, depth) == Done{fs} : Result<&2, &1, P.Error, List<&1, P.Field>>}
+  D.within(depth, fs)
+
+# After any valid prefix, an unmatched, mismatched, unclosed, or too-deep
+# group is refused with the corresponding error.
+law rejects_group_errors:
+  for b: B.Bytes
+  for +max_size: U32
+  for +depth: Nat
+  for path: List<&2, V.StateView>
+  for +reason: Reject.Fault
+  for invalid: Reject.input(b, max_size, depth, path, reason)
+  {P.decode(b, max_size, depth) == Fail{Reject.error(reason)} : Result<&2, &1, P.Error, List<&1, P.Field>>}
 
 law varint_roundtrip:
   {Check.roundtrip("089601") == "089601" : String}
@@ -33,6 +55,3 @@ law overflowing_varint:
 
 law invalid_tag:
   {Check.roundtrip("00") == "malformed" : String}
-
-law mismatched_group:
-  {Check.roundtrip("0b14") == "malformed" : String}
