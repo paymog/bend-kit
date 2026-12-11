@@ -62,6 +62,12 @@ import ./capture-scalar-replay-proof.bend as CaptureScalarReplay
 import ./capture-str-route-agreement-proof.bend as CaptureStrRouteAgreement
 import ./capture-byte-scalar-proof.bend as CaptureByteScalar
 import ./capture-public-agreement-proof.bend as CapturePublicAgreement
+import ./capture-prefilter-proof.bend as Prefilter
+import ./capture-engine-agreement-proof.bend as CaptureEngineAgreement
+import ../encoding/encoding.bend as Encoding
+import ../encoding/utf8-spec.bend as UTF8
+import ./capture-loop-compiled-proof.bend as ClosureFuel
+import bend-mathlib@0.8.0.0/nat.bend as NatOrder
 import ./capture-str-witness-proof.bend as CaptureWordCapacity
 import ./closure-observe-proof.bend as ClosureObserve
 import ./capture-same-proof.bend as CaptureSame
@@ -288,6 +294,49 @@ def Laws.string_engines_agree(pat, re, compiled, s, limit, capacity, fits):
 def Laws.utf8_find_agrees(pat, re, compiled, s, valid, input_limit, input_capacity, input_fits, program_limit, program_capacity, pattern_fits, program_fits):
   CapturePublicAgreement.compiled(pat, re, s, program_limit, input_limit, compiled, valid,
     CapturePublicAgreement.FuelLimit{program_capacity}, CaptureWordCapacity.Limit{input_capacity}, input_fits, pattern_fits, program_fits)
+
+def prefilter.string.bypass(re: R.Regex, +s: String) ->
+    {CaptureStrLiteral.route(re, None{}, s) == R.exec(Laws.without_literal(re), s, False{}) : CaptureDfaAdvance.Answer()}:
+  R.Regex{_, _, _, _, _, _, _, _, _, _, _, _, _} = re
+  {==}
+
+def prefilter.byte.bypass(re: R.Regex, +s: String) ->
+    {CaptureByteRequired.actual.must(re, Encoding.utf8.encode(s)) ==
+      R.exec.bytes(Laws.without_literal(re), Encoding.utf8.encode(s), False{}) : CaptureByteRequired.Answer()}:
+  R.Regex{_, _, _, _, _, _, _, _, _, _, _, _, _} = re
+  {==}
+
+def prefilter.string.public(+pat: String, +re: R.Regex, compiled: {R.compile(pat) == Some{re} : Maybe<&2, R.Regex>}, +s: String,
+    +input_limit: Nat, input_capacity: CaptureWordCapacity.Limit<input_limit>, input_fits: NatOrder.lt(String.length(s), input_limit),
+    +program_limit: Nat, program_capacity: CapturePublicAgreement.ProgramLimit<program_limit>, program_fits: NatOrder.lt(ClosureFuel.cfuel(re), program_limit)) ->
+    {R.find(re, s) == R.find(Laws.without_literal(re), s) : Maybe<&2, List<&2, Maybe<&2, R.Span>>>}:
+  +plain = CaptureStrLiteral.route(re, None{}, s)
+  Equal.cong(CaptureDfaAdvance.Answer(), Maybe<&2, List<&2, Maybe<&2, R.Span>>>, R.find.spans,
+    R.exec(re, s, False{}), R.exec(Laws.without_literal(re), s, False{}),
+    Equal.trans(CaptureDfaAdvance.Answer(), R.exec(re, s, False{}), plain, R.exec(Laws.without_literal(re), s, False{}),
+      Prefilter.string.compiled(pat, re, s, input_limit, program_limit, program_capacity, input_capacity, input_fits, compiled, program_fits),
+      prefilter.string.bypass(re, s)))
+
+def prefilter.byte.public(+pat: String, +re: R.Regex, compiled: {R.compile(pat) == Some{re} : Maybe<&2, R.Regex>}, +s: String, valid: UTF8.scalars(s),
+    +input_limit: Nat, input_capacity: CaptureWordCapacity.Limit<input_limit>, input_fits: NatOrder.lt(Nat.add(String.length(UTF8.encode(s)), 3n), input_limit),
+    +program_limit: Nat, program_capacity: CapturePublicAgreement.ProgramLimit<program_limit>,
+    pattern_fits: NatOrder.lt(Nat.add(Nat.add(String.length(pat), 2n), 1n), program_limit), program_fits: NatOrder.lt(ClosureFuel.cfuel(re), program_limit)) ->
+    {R.find.bytes(re, Encoding.utf8.encode(s)) == R.find.bytes(Laws.without_literal(re), Encoding.utf8.encode(s)) : CaptureEngineAgreement.Spans()}:
+  -b = Encoding.utf8.encode(s)
+  -plain = CaptureByteRequired.actual.must(re, b)
+  Equal.cong(CaptureByteRequired.Answer(), CaptureEngineAgreement.Spans(), R.find.bytes.fin,
+    R.exec.bytes(re, b, False{}), R.exec.bytes(Laws.without_literal(re), b, False{}),
+    Equal.trans(CaptureByteRequired.Answer(), R.exec.bytes(re, b, False{}), plain, R.exec.bytes(Laws.without_literal(re), b, False{}),
+      Prefilter.bytes.compiled(pat, re, s, input_limit, program_limit, program_capacity, input_capacity, input_fits, valid, compiled, pattern_fits, program_fits),
+      prefilter.byte.bypass(re, s)))
+
+def Laws.string_literal_prefilter_invariant(pat, re, compiled, s, input_limit, input_capacity, input_fits, program_limit, program_capacity, program_fits):
+  prefilter.string.public(pat, re, compiled, s, input_limit, CaptureWordCapacity.Limit{input_capacity}, input_fits,
+    program_limit, CapturePublicAgreement.FuelLimit{program_capacity}, program_fits)
+
+def Laws.utf8_literal_prefilter_invariant(pat, re, compiled, s, valid, input_limit, input_capacity, input_fits, program_limit, program_capacity, pattern_fits, program_fits):
+  prefilter.byte.public(pat, re, compiled, s, valid, input_limit, CaptureWordCapacity.Limit{input_capacity}, input_fits,
+    program_limit, CapturePublicAgreement.FuelLimit{program_capacity}, pattern_fits, program_fits)
 
 def Laws.compile_accepts_syntax(pat):
   grammar.compile(R.lex.tokens(pat))
