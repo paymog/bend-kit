@@ -159,3 +159,57 @@ def num_prefix(+s: U32, +e: U32, +old: U32, +a: Tree.Tree<U32>, +len: U32, +b: T
     {take_num(R.num.digits(neg,Tree.reify(U32,a),old,first,e)) == take_num(R.num.sign(len,s,e,(Tree.reify(U32,b),_))) : R.Num}
   digits(neg,first,e,old,a,len,b,tail,limit,ca,cb,fits,sa,sb,extends,joined,
     sign_cursor(neg,s,e,c,start,{==}),N.le_of_lt(y,p,end))
+
+def raw_array(r: Array<U32> & U32 & U32 & Bool) -> Array<U32>:
+  (a,hi,lo,ok) = r
+  a
+
+def array_fold_of(n: Nat, +i: U32, +hi: U32, +lo: U32, +ok: Bool, +t: Tree.Tree<U32>) ->
+    {raw_array(R.num.go(n,(Tree.reify(U32,t),Packed.peek(t,i)),i,hi,lo,ok)) == Tree.reify(U32,t) : Array<U32>}:
+  match n:
+    case 0n: {==}
+    case 1n+ +f:
+      +j = U32.add(i,1)
+      +d = U32.sub(Packed.peek(t,i),48)
+      +p0 = ((lo .&. 65535) * 10 + d : U32)
+      +p1 = ((lo >> 16n) * 10 + (p0 >> 16n) : U32)
+      +high = (hi * 10 + (p1 >> 16n) : U32)
+      +low = ((p1 << 16n) .|. (p0 .&. 65535) : U32)
+      +good = Bool.and(ok,U32.is_lt(d,10))
+      %Equal.sym(Array<U32> & U32,Bytes.peek(Tree.reify(U32,t),j),(Tree.reify(U32,t),Packed.peek(t,j)),Hub.peek(t,j)) :
+        {raw_array(R.num.go(f,_,j,high,low,good)) == Tree.reify(U32,t) : Array<U32>}
+      array_fold_of(f,j,high,low,good,t)
+
+def array_fold(n: Nat, +i: U32, +hi: U32, +lo: U32, +ok: Bool, +t: Tree.Tree<U32>) ->
+    {raw_array(R.num.go(n,Bytes.peek(Tree.reify(U32,t),i),i,hi,lo,ok)) == Tree.reify(U32,t) : Array<U32>}:
+  %Equal.sym(Array<U32> & U32,Bytes.peek(Tree.reify(U32,t),i),(Tree.reify(U32,t),Packed.peek(t,i)),Hub.peek(t,i)) :
+    {raw_array(R.num.go(n,_,i,hi,lo,ok)) == Tree.reify(U32,t) : Array<U32>}
+  array_fold_of(n,i,hi,lo,ok,t)
+
+def fin_pair(+neg: Bool, +len: U32, r: Array<U32> & U32 & U32 & Bool) ->
+    {R.num.fin(neg,len,r) == (Bytes.Bytes{len,raw_array(r)},fields(neg,value(r))) : Bytes.Bytes & R.Num}:
+  (a,hi,lo,ok) = r
+  {==}
+
+def digits_pair(+neg: Bool, +len: U32, +t: Tree.Tree<U32>, +s: U32, +e: U32) ->
+    {R.num.digits(neg,Tree.reify(U32,t),len,s,e) ==
+      (D.Buf(len,t),take_num(R.num.digits(neg,Tree.reify(U32,t),len,s,e))) : Bytes.Bytes & R.Num}:
+  +k = U32.sub(e,s)
+  +n = U32.to_nat(k)
+  +ok = Bool.and(U32.is_lt(0,k),U32.is_le(k,19))
+  -r = R.num.go(n,Bytes.peek(Tree.reify(U32,t),s),s,0,0,ok)
+  %Equal.sym(R.Num,take_num(R.num.fin(neg,len,r)),fields(neg,value(r)),fin_value(neg,len,R.num.go(n,Bytes.peek(Tree.reify(U32,t),s),s,0,0,ok))) :
+    {R.num.digits(neg,Tree.reify(U32,t),len,s,e) == (D.Buf(len,t),_) : Bytes.Bytes & R.Num}
+  %array_fold(n,s,0,0,ok,t) :
+    {R.num.fin(neg,len,R.num.go(n,Bytes.peek(Tree.reify(U32,t),s),s,0,0,ok)) ==
+      (Bytes.Bytes{len,_},fields(neg,value(R.num.go(n,Bytes.peek(Tree.reify(U32,t),s),s,0,0,ok)))) : Bytes.Bytes & R.Num}
+  fin_pair(neg,len,R.num.go(n,Bytes.peek(Tree.reify(U32,t),s),s,0,0,ok))
+
+def num_pair(+len: U32,+t: Tree.Tree<U32>,+s: U32,+e: U32) ->
+    {R.num(D.Buf(len,t),s,e) == (D.Buf(len,t),take_num(R.num(D.Buf(len,t),s,e))) : Bytes.Bytes & R.Num}:
+  +c = Packed.peek(t,s)
+  +neg = Bool.and(U32.is_eq(c,45),U32.is_lt(s,e))
+  +first = Bool.pick(U32,neg,U32.add(s,1),s)
+  %Equal.sym(Array<U32> & U32,Bytes.peek(Tree.reify(U32,t),s),(Tree.reify(U32,t),c),Hub.peek(t,s)) :
+    {R.num.sign(len,s,e,_) == (D.Buf(len,t),take_num(R.num.sign(len,s,e,_))) : Bytes.Bytes & R.Num}
+  digits_pair(neg,len,t,first,e)

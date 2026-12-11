@@ -367,3 +367,47 @@ def resume_head_wait(+fuel: Nat, +kind: U32, +pos: U32, -stack: List<&1,R.Frame>
   +s = U32.add(pos,1)
   line_state(fuel,kind,pos,s,U32.max(s,U32.sub(old,1)),stack,len,tree,
     resume_crlf(s,old,prior,len,tree,tail,extra,limit,a,b,old_bound,new_bound,fits,width,positive,joined,after,miss))
+
+def joined_visible(+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32>,+tail: String,+limit: Nat,
+    ca: Shape(old,a), cb: Shape(len,b), sa: N.lt(Nat.add(U32.to_nat(old),3n),limit),
+    sb: N.lt(Nat.add(U32.to_nat(len),3n),limit), +fits: N.le(limit,L.pow2(32n)),
+    joined: {Bytes.to_string(Buf(len,b)) == Bytes.to_string(Buf(old,a)) ++ tail : String}) ->
+    {Search.visible(len,b) == Search.visible(old,a) ++ tail : String}:
+  %linked_visible(len,b,limit,cb,sb,fits) : {_ == Search.visible(old,a) ++ tail : String}
+  %linked_visible(old,a,limit,ca,sa,fits) : {Bytes.to_string(Buf(len,b)) == _ ++ tail : String}
+  joined
+
+def visible_window(+needle: String,+i: Nat,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32>,+tail: String,+limit: Nat,
+    ca: Shape(old,a), sa: N.lt(Nat.add(U32.to_nat(old),3n),limit), fits: N.le(limit,L.pow2(32n)),
+    joined: {Search.visible(len,b) == Search.visible(old,a) ++ tail : String},
+    room: N.le(Nat.add(String.length(needle),i),U32.to_nat(old))) ->
+    {Search.window(needle,Search.visible(len,b),i) == Search.window(needle,Search.visible(old,a),i) : Bool}:
+  +p = Search.visible(old,a)
+  +d = Local.depth(Local.words(old))
+  %Equal.sym(String,Search.visible(len,b),p ++ tail,joined) : {Search.window(needle,_,i) == Search.window(needle,p,i) : Bool}
+  +length = Search.visible_len(old,a,Reverse.shape_of_canon(d,a,old,ca),limit,sa,fits)
+  Prefix.window_prefix(needle,p,tail,i,
+    (%Equal.sym(Nat,String.length(p),U32.to_nat(old),length) : N.le(Nat.add(String.length(needle),i),_); room))
+
+def crlf_bridge(+len: U32,+t: Tree.Tree<U32>,+i: U32) ->
+    {R.crlf.at(Buf(len,t),i) == (Buf(len,t),Hub.find_match("\r\n",t,i)) : Bytes.Bytes & Bool}:
+  %Equal.sym(Array<U32> & Bool,Bytes.at(Tree.reify(U32,t),"\r\n",i),(Tree.reify(U32,t),Hub.find_match("\r\n",t,i)),
+    Hub.find_match_bridge("\r\n",t,i)) : {Bytes.at.fin(len,_) == (Buf(len,t),Hub.find_match("\r\n",t,i)) : Bytes.Bytes & Bool}
+  {==}
+
+def crlf_prefix(+i: U32,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32>,+tail: String,+limit: Nat,
+    +ca: Shape(old,a), cb: Shape(len,b), +sa: N.lt(Nat.add(U32.to_nat(old),3n),limit),
+    sb: N.lt(Nat.add(U32.to_nat(len),3n),limit), +fits: N.le(limit,L.pow2(32n)),
+    extends: N.le(U32.to_nat(old),U32.to_nat(len)),
+    joined: {Search.visible(len,b) == Search.visible(old,a) ++ tail : String},
+    +room: N.le(Nat.add(2n,U32.to_nat(i)),U32.to_nat(old))) ->
+    {Hub.find_match("\r\n",b,i) == Hub.find_match("\r\n",a,i) : Bool}:
+  +x = U32.to_nat(i)
+  +p = Search.visible(old,a)
+  +q = Search.visible(len,b)
+  +inside = N.le_trans(Nat.add(2n,x),U32.to_nat(old),U32.to_nat(len),room,extends)
+  %Equal.sym(Bool,Hub.find_match("\r\n",b,i),Search.window("\r\n",q,x),Search.window_tree("\r\n",len,b,i,cb,limit,sb,fits,inside)) :
+    {_ == Hub.find_match("\r\n",a,i) : Bool}
+  %Equal.sym(Bool,Hub.find_match("\r\n",a,i),Search.window("\r\n",p,x),Search.window_tree("\r\n",old,a,i,ca,limit,sa,fits,room)) :
+    {Search.window("\r\n",q,x) == _ : Bool}
+  visible_window("\r\n",x,old,a,len,b,tail,limit,ca,sa,fits,joined,room)
