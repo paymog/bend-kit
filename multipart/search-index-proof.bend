@@ -48,3 +48,34 @@ def seek(+needle: String, +s: String, +i: Nat, +nfit: N.le(String.length(needle)
   %Equal.sym(Maybe<&2, Nat>, Search.seek(s, needle, i), Search.first(f, hit, needle, s, i), Prefix.seek_range(s, needle, i, nfit, ifit)) :
     Inside(needle, s, i, _)
   first(f, hit, needle, s, i, {==}, bound)
+
+def Lower(+start: Nat, hit: Maybe<&2, Nat>) -> Data:
+  match hit:
+    case None{}: Unit
+    case Some{j}: N.le(start, j)
+
+def earlier(+i: Nat, hit: Maybe<&2, Nat>, h: Lower(1n+i, hit)) -> Lower(i, hit):
+  match hit:
+    case None{}: Unit{}
+    case Some{+j}: N.le_trans(i, 1n+i, j, N.le_of_lt(i, 1n+i, N.lt_succ_self(i)), h)
+
+def lower_first(f: Nat, hit: Bool, +needle: String, +s: String, +i: Nat) -> Lower(i, Search.first(f, hit, needle, s, i)):
+  match f hit:
+    case 0n True{}: N.le_refl(i)
+    case 1n+p True{}: N.le_refl(i)
+    case 0n False{}: Unit{}
+    case 1n+ +p False{}:
+      +test = Search.window(needle, s, 1n+i)
+      earlier(i, Search.first(p, test, needle, s, 1n+i), lower_first(p, test, needle, s, 1n+i))
+
+def lower_range(short: Bool, past: Bool, +f: Nat, +needle: String, +s: String, +i: Nat) ->
+    Lower(i, Search.first_range(short, past, f, needle, s, i)):
+  match short past:
+    case False{} False{}: lower_first(f, Search.window(needle, s, i), needle, s, i)
+    case False{} True{}: Unit{}
+    case True{} False{}: Unit{}
+    case True{} True{}: Unit{}
+
+def lower(+needle: String, +s: String, +i: Nat) -> Lower(i, Search.seek(s, needle, i)):
+  +last = Nat.sub(String.length(s), String.length(needle))
+  lower_range(Nat.is_lt(String.length(s), String.length(needle)), Nat.is_lt(last, i), Nat.sub(last, i), needle, s, i)
