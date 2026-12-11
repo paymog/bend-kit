@@ -452,18 +452,31 @@ def times24() -> {Nat.mul(1461n,24n) == 35064n : Nat}:
   times24.compose(1461n,4383n,8766n,17532n,35064n,triple(1461n,2922n,4383n,double.n1461(),{==}),
     double.n4383(),double.n8766(),double.n17532())
 
+def translated(+a: Nat,+b: Nat,+d: Nat,e: {a == b : Nat}) -> {Nat.add(a,d) == Nat.add(d,b) : Nat}:
+  Equal.trans(Nat,Nat.add(a,d),Nat.add(b,d),Nat.add(d,b),
+    Equal.cong(Nat,Nat,v => Nat.add(v,d),a,b,e),N.add_comm(b,d))
+
 def from24(+delta: Nat,a: {Nat.mul(1461n,24n) == 35064n : Nat}) ->
   {Nat.add(Nat.mul(1461n,24n),delta) == Nat.add(delta,35064n) : Nat}:
-  Equal.trans(Nat,Nat.add(Nat.mul(1461n,24n),delta),Nat.add(35064n,delta),Nat.add(delta,35064n),
-    Equal.cong(Nat,Nat,v => Nat.add(v,delta),Nat.mul(1461n,24n),35064n,a),N.add_comm(35064n,delta))
+  translated(Nat.mul(1461n,24n),35064n,delta,a)
+
+def times4(+n: Nat,+two: Nat,+four: Nat,a: {Nat.double(n) == two : Nat},b: {Nat.double(two) == four : Nat}) -> {Nat.mul(n,4n) == four : Nat}:
+  +e = twice(1n,n,n,two,N.one_mul(n),a)
+  Equal.trans(Nat,Nat.mul(n,4n),Nat.mul(4n,n),four,N.mul_comm(n,4n),twice(2n,n,two,four,e,b))
 
 def end() -> {Nat.mul(36524n,4n) == 146096n : Nat}:
-  +e1 = twice(1n,36524n,36524n,73048n,N.one_mul(36524n),double.n36524())
-  +e2 = twice(2n,36524n,73048n,146096n,e1,double.n73048())
-  Equal.trans(Nat,Nat.mul(36524n,4n),Nat.mul(4n,36524n),146096n,N.mul_comm(36524n,4n),e2)
+  times4(36524n,73048n,146096n,double.n36524(),double.n73048())
+
+def scale(+base: Nat,+prior: Nat,+out: Nat,e: {Nat.add(Nat.mul(base,24n),base) == prior : Nat},f: {prior == out : Nat}) ->
+  {Nat.mul(base,25n) == out : Nat}:
+  Equal.trans(Nat,Nat.mul(base,25n),Nat.add(Nat.mul(base,24n),base),out,N.mul_succ(base,24n),
+    Equal.trans(Nat,Nat.add(Nat.mul(base,24n),base),prior,out,e,f))
+
+def offset.closed(+p: Nat,+d: Nat,+q: Nat,+out: Nat,e: {Nat.add(p,d) == q : Nat},f: {q == out : Nat}) ->
+  {Nat.add(p,d) == out : Nat}:
+  Equal.trans(Nat,Nat.add(p,d),q,out,e,f)
 
 def constants() -> E.Constants:
-  +a = from24(1461n,times24())
-  +b = from24(1460n,times24())
-  E.Constants{Equal.trans(Nat,Nat.mul(1461n,25n),Nat.add(Nat.mul(1461n,24n),1461n),36525n,N.mul_succ(1461n,24n),a),b,end()}
+  E.Constants{scale(1461n,Nat.add(1461n,35064n),36525n,from24(1461n,times24()),{==}),
+    offset.closed(Nat.mul(1461n,24n),1460n,Nat.add(1460n,35064n),36524n,from24(1460n,times24()),{==}),end()}
 

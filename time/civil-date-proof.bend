@@ -47,7 +47,7 @@ def shifted(+y: Nat,+m: Nat) -> Nat: Nat.add(y,mshift(m))
 
 def era(+y: Nat,+m: Nat) -> Nat: Nat.div(shifted(y,m),400n)
 def era.year(+y: Nat,+m: Nat) -> Nat: Nat.mod(shifted(y,m),400n)
-def doy(+m: Nat,+d: Nat) -> Nat: M.offset(V.model(m),Nat.sub(d,1n))
+def doy(+m: Nat,+d: Nat) -> Nat: Nat.add(Q.start(V.model(m)),Nat.sub(d,1n))
 def doe(+y: Nat,+m: Nat,+d: Nat) -> Nat: Nat.add(Y.start(era.year(y,m)),doy(m,d))
 def z(+y: Nat,+m: Nat,+d: Nat) -> Nat: A.pack(146097n,era(y,m),doe(y,m,d))
 
