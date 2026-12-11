@@ -9,6 +9,7 @@ import ./capture-loop-compiled-proof.bend as Closure
 import ../encoding/encoding.bend as Encoding
 import ../encoding/utf8-spec.bend as UTF8
 import ./backtrack-model.bend as Backtrack
+import ./lexer-model.bend as Lex
 
 # A compiled bit engine returns the same verdict as the String VM.
 law string_engines_agree:
@@ -87,6 +88,10 @@ law leftmost_first_captures:
   for program_capacity: {program_limit == L.pow2(31n) : Nat}
   for program_fits: N.lt(Closure.cfuel(re), program_limit)
   {R.find(re, s) == Backtrack.spans(re, s) : Maybe<&2, List<&2, Maybe<&2, R.Span>>>}
+
+law lexer_tokens_agree:
+  for pat: String
+  {R.lex.tokens(pat) == Lex.tokens(pat) : Maybe<&2, List<&2, R.Tok>>}
 
 law compile_accepts_syntax:
   for pat: String

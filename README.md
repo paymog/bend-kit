@@ -89,7 +89,7 @@ Each package README has the import, one example, and the limits that change the 
 | [`base58`](base58) | `bend-kit-base58@0.1.0.1/base58.bend` | Base58 with the Bitcoin alphabet, with proven round trip and canonical decode. |
 | [`bitcoin`](bitcoin) | `bend-kit-bitcoin@0.1.4.0/bitcoin.bend` | Bitcoin transactions, legacy and SegWit, with proven round trip and canonical parse, txid, wtxid, BIP143/BIP341 sighashes, PSBT v0, addresses, and BIP39 mnemonics. |
 | [`unicode`](unicode) | `bend-kit-unicode@0.1.0.0/unicode.bend` | Unicode 17.0 category, NFC/NFD, case folding, and grapheme clusters. |
-| [`regex`](regex) | `bend-kit-regex@0.11.0.0/regex.bend` | Linear-time RE2 matching, with capture groups and `(?i)`. |
+| [`regex`](regex) | `bend-kit-regex@0.11.0.1/regex.bend` | Linear-time RE2 matching, with capture groups and `(?i)`. |
 | [`parse`](parse) | `bend-kit-parse@0.2.0.0/parse.bend` | Parser combinators over text. `parse/json.bend` is a JSON grammar on them, not the `json` package. |
 | [`fmt`](fmt) | `bend-kit-fmt@0.1.0.0/fmt.bend` | A string builder, `{}` formatting, padding, and shortest `F32` text. |
 | [`text`](text) | `bend-kit-text@0.2.2.5/text.bend` | Myers diff with unified output, Levenshtein distance, and word wrap by display width. |
