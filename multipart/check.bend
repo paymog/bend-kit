@@ -127,9 +127,31 @@ def randoms(a: Result<&1, &1, U32 & String, String>, b: Result<&1, &1, U32 & Str
             ok(Bool.and(Mp.boundary.ok(x), U32.is_eq(Bytes.count(x, 0), 41)), "boundary is 41 bchars", x)
             ok(Bool.not(String.eq(x, y)), "boundaries differ", y)
 
+def doubled(n: Nat, s: String) -> String:
+  match n:
+    case 0n: s
+    case 1n+p:
+      +v = s
+      doubled(p, v ++ v)
+
+def header_limit() -> IO(Unit):
+  +prefix = "--B" ++ String.take("\r\nContent-Disposition: form-data; name=a\r\nIgnored: " ++ doubled(14n, "x"), 16384n)
+  +tail : String = "\ny\r\n--B--"
+  +exact : String = "\r\n\r"
+  +rejected : String = "!multipart: header block or boundary line too long"
+  +ok_at_cap = shown(Mp.decode.chunks("B", [Bytes.from_string(prefix ++ exact), Bytes.from_string(tail)]))
+  +oversize = prefix ++ "x"
+  +whole = shown(Mp.decode("B", Bytes.from_string(oversize ++ exact ++ tail)))
+  +split = shown(Mp.decode.chunks("B", [Bytes.from_string(oversize), Bytes.from_string(exact ++ tail)]))
+  do IO<Unit>:
+    ok(String.eq(ok_at_cap, "a|-|-|79;"), "header at limit, split terminator", ok_at_cap)
+    ok(String.eq(whole, rejected), "oversize header, whole", whole)
+    ok(String.eq(split, rejected), "oversize header, split", split)
+
 def main() -> IO(Unit):
   do IO<Unit>:
     encoded(Mp.encode("XyZ", form()))
+    header_limit()
     a : Result<&1, &1, U32 & String, String> <- Form.boundary.new()
     b : Result<&1, &1, U32 & String, String> <- Form.boundary.new()
     randoms(a, b)

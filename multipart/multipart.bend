@@ -471,14 +471,26 @@ def heads.cut(+j: U32, r: Bytes.Bytes & Bytes.Bytes, out: List<&1, Item>) -> Ste
   (buf, block) = r
   heads.item(head.parse(Bytes.to_string(block)), drop(buf, (j + 4 : U32)), out)
 
+def heads.checked(big: Bool, buf: Bytes.Bytes, +j: U32, out: List<&1, Item>) -> Step:
+  match big:
+    case True{}:
+      wait.if(True{}, Heads{}, buf, out)
+    case False{}:
+      heads.cut(j, Bytes.slice(buf, 2, (U32.max(j, 2) - 2 : U32)), out)
+
+def heads.wait(r: Bytes.Bytes & U32, out: List<&1, Item>) -> Step:
+  (buf, +n) = r
+  # A terminator starting at MAX_HEAD can still be split after its first three bytes.
+  wait.if(U32.is_lt((MAX_HEAD() + 3 : U32), n), Heads{}, buf, out)
+
 # buf starts with the CRLF that ended the boundary line, so a match at 0 is an empty block.
 def heads.found(r: Bytes.Bytes & Maybe<&2, U32>, out: List<&1, Item>) -> Step:
   (buf, hit) = r
   match hit:
     case Some{+j}:
-      heads.cut(j, Bytes.slice(buf, 2, (U32.max(j, 2) - 2 : U32)), out)
+      heads.checked(U32.is_lt(MAX_HEAD(), j), buf, j, out)
     case None{}:
-      wait.big(Heads{}, Bytes.length(buf), out)
+      heads.wait(Bytes.length(buf), out)
 
 # Content: bytes that cannot begin a delimiter go out as Body; the last dlen - 1 wait for the next chunk.
 def text.flush.len(r: Bytes.Bytes & U32, tail: Bytes.Bytes, out: List<&1, Item>) -> Step:
