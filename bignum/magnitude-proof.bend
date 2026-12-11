@@ -69,9 +69,11 @@ def magnitude(+base: Nat,x: B.BigInt) -> Nat:
   B.BigInt{s,m} = x
   value(base,m)
 
-def Canonical(x: B.BigInt) -> Data:
+def canonical_in(+base: U32,x: B.BigInt) -> Data:
   B.BigInt{s,m} = x
-  Canon(10000,m)
+  Canon(base,m)
+
+def Canonical(x: B.BigInt) -> Data: canonical_in(10000,x)
 
 def nonzero(n: Nat,h: N.lt(0n,n)) -> {Nat.is_eq(n,0n) == False{} : Bool}:
   match n:

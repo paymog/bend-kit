@@ -113,14 +113,14 @@ def add(+r: Nat,+top: Nat,er: {U32.to_nat(10000) == r : Nat},cap: {top == L.pow2
       (dy,ty) = cb
       add.parts(r,top,er,cap,fit,pos,sa,sb,xs,ys,dx,dy,tx,ty)
 
-def neg.canon(+s: Bool,+xs: M.Limbs,c: M.Canon(10000,xs)) -> M.Canonical(B.BigInt.mk(s,xs)):
+def neg.canon(+base: U32,+s: Bool,+xs: M.Limbs,c: M.Canon(base,xs)) -> M.canonical_in(base,B.BigInt.mk(s,xs)):
   match xs:
     case Nil{}: c
     case x <> t: c
 
-def neg.ok(+a: B.BigInt,c: M.Canonical(a)) -> M.Canonical(B.BigInt.neg(a)):
+def neg.ok(+base: U32,+a: B.BigInt,c: M.canonical_in(base,a)) -> M.canonical_in(base,B.BigInt.neg(a)):
   B.BigInt{s,xs} = a
-  neg.canon(Bool.not(s),xs,c)
+  neg.canon(base,Bool.not(s),xs,c)
 
 def sub(+r: Nat,+top: Nat,er: {U32.to_nat(10000) == r : Nat},cap: {top == L.pow2(32n) : Nat},
   fit: N.le(Nat.mul(2n,r),top),pos: N.lt(0n,U32.to_nat(10000)),+a: B.BigInt,+b: B.BigInt,ca: M.Canonical(a),cb: M.Canonical(b)) ->
@@ -129,5 +129,5 @@ def sub(+r: Nat,+top: Nat,er: {U32.to_nat(10000) == r : Nat},cap: {top == L.pow2
   +x = I.to_int(r,a)
   +v = I.to_int(r,y)
   +m = I.neg(I.to_int(r,b))
-  Equal.trans(I.Int,I.to_int(r,B.BigInt.sub(a,b)),I.add(x,v),I.add(x,m),add(r,top,er,cap,fit,pos,a,y,ca,neg.ok(b,cb)),
+  Equal.trans(I.Int,I.to_int(r,B.BigInt.sub(a,b)),I.add(x,v),I.add(x,m),add(r,top,er,cap,fit,pos,a,y,ca,neg.ok(10000,b,cb)),
     Equal.cong(I.Int,I.Int,n => I.add(x,n),v,m,I.neg.runtime(r,b)))
