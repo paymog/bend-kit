@@ -3,6 +3,7 @@ import ./bigint.bend as Big
 import ./decimal.bend as Dec
 import ./rational.bend as Rat
 import ./division-proof.bend as Div
+import ./signed-div-proof.bend as Reconstruction
 import ./magnitude-proof.bend as Mag
 import ./order-proof.bend as Order
 import ./signed-model-proof.bend as Int
@@ -40,12 +41,12 @@ law mul_agrees_with_int:
   {Int.to_int(U32.to_nat(10000),Big.BigInt.mul(a,b)) ==
     Int.mul(Int.to_int(U32.to_nat(10000),a),Int.to_int(U32.to_nat(10000),b)) : Int.Int}
 
-law divide_negative:
-  {Big.BigInt.divmod(Big.BigInt.neg(Big.BigInt.from_u32(17)),
-    Big.BigInt.from_u32(5)) ==
-    Some{(Big.BigInt.neg(Big.BigInt.from_u32(3)),
-      Big.BigInt.neg(Big.BigInt.from_u32(2)))} :
-    Maybe<&1, Big.BigInt & Big.BigInt>}
+law division_reconstructs:
+  for +a: Big.BigInt
+  for +b: Big.BigInt
+  for a_canonical: Mag.Canonical(a)
+  for b_canonical: Mag.Canonical(b)
+  Reconstruction.law.result(U32.to_nat(10000),a,b,Big.BigInt.divmod(a,b))
 
 law divide_by_numeric_zero:
   for +a: Big.BigInt
