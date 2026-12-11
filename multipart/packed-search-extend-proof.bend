@@ -5,6 +5,7 @@ import bend-mathlib@0.8.0.0/nat.bend as N
 import ../lemmas/array.bend as Tree
 import ../bytes/bytes.bend as Local
 import ../bytes/canonical-model.bend as Model
+import ../bytes/append-proof.bend as Packed
 import ../bytes/hub-proof.bend as Hub
 import ../bytes/search-proof.bend as Search
 import ./packed-append-proof.bend as Bytes
@@ -80,4 +81,31 @@ def miss(v: Bytes.View, +needle: String, +bound: Nat, valid: Bytes.Canonical(v),
     {(Bytes.wire(p), Find.from_found(Search.seek(_, needle, 0n))) == (Bytes.wire(p), None{}) : B.Bytes & Maybe<&2, U32>}
   %Equal.sym(Maybe<&2, Nat>, Search.seek(Bytes.observe(p), needle, 0n), None{}, missed) :
     {(Bytes.wire(p), Find.from_found(_)) == (Bytes.wire(p), None{}) : B.Bytes & Maybe<&2, U32>}
+  {==}
+
+def starts(v: Bytes.View, +needle: String, +bound: Nat, +valid: Bytes.Canonical(v), +room: Bytes.room(Bytes.count(v), bound),
+    +wide: N.le(bound, L.pow2(32n)), +nf: N.lt(String.length(needle), bound), +fit: N.le(String.length(needle), Bytes.count(v))) ->
+    {B.starts_with(Bytes.wire(v), needle) == (Bytes.wire(v), Search.window(needle, Bytes.observe(v), 0n)) : B.Bytes & Bool}:
+  Bytes.View{+n, +t} = v
+  +p : Bytes.View = Bytes.View{n, t}
+  +k = String.length(needle)
+  +m = B.count(needle, 0)
+  +cnt : {U32.to_nat(m) == k : Nat} = (
+    %Hub.count(needle, 0) : {U32.to_nat(_) == k : Nat}
+    %N.add_zero(k) : {U32.to_nat(Local.count(needle, 0)) == _ : Nat}
+    Packed.count_nat(needle, 0, bound, wide, (%Equal.sym(Nat, Nat.add(k, 0n), k, N.add_zero(k)) : N.lt(_, bound); nf)))
+  fits : {U32.is_le(m, n) == True{} : Bool} = (
+    %Equal.sym(Bool, U32.is_le(m, n), Nat.is_le(U32.to_nat(m), U32.to_nat(n)), L.u32_is_le_nat(m, n)) : {_ == True{} : Bool}
+    %Equal.sym(Nat, U32.to_nat(m), k, cnt) : N.le(_, U32.to_nat(n))
+    fit)
+  +span : N.le(Nat.add(k, 0n), U32.to_nat(n)) =
+    (%Equal.sym(Nat, Nat.add(k, 0n), k, N.add_zero(k)) : N.le(_, U32.to_nat(n)); fit)
+  %Equal.sym(Bool, U32.is_le(m, n), True{}, fits) :
+    {B.at.if(_, n, Tree.reify(U32, t), needle, 0) == (Bytes.wire(p), Search.window(needle, Bytes.observe(p), 0n)) : B.Bytes & Bool}
+  %Equal.sym(Array<U32> & Bool, B.at(Tree.reify(U32, t), needle, 0), (Tree.reify(U32, t), Hub.find_match(needle, t, 0)), Hub.find_match_bridge(needle, t, 0)) :
+    {B.at.fin(n, _) == (Bytes.wire(p), Search.window(needle, Bytes.observe(p), 0n)) : B.Bytes & Bool}
+  %Equal.sym(String, Bytes.observe(p), Search.visible(n, t), Bytes.visible(n, t, bound, valid, room, wide)) :
+    {(Bytes.wire(p), Hub.find_match(needle, t, 0)) == (Bytes.wire(p), Search.window(needle, _, 0n)) : B.Bytes & Bool}
+  %Search.window_tree(needle, n, t, 0, shape(n, t, valid), bound, room, wide, span) :
+    {(Bytes.wire(p), Hub.find_match(needle, t, 0)) == (Bytes.wire(p), _) : B.Bytes & Bool}
   {==}

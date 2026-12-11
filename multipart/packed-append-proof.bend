@@ -123,14 +123,20 @@ def assoc(+a: View, +b: View, +c: View, +bound: Nat, +wide: N.le(bound, L.pow2(3
     {wire(append(append(a, b), c)) == _ : B.Bytes}
   joined(a, b, c, bound, wide, l, h, ha, hc, ab, bc)
 
-def visible_length(v: View, +bound: Nat, valid: Canonical(v), +fit: room(count(v), bound),
+def visible(+n: U32, +t: Tree.Tree<U32>, +bound: Nat, valid: Canonical(View{n, t}),
+    +fit: room(U32.to_nat(n), bound), +wide: N.le(bound, L.pow2(32n))) ->
+    {observe(View{n, t}) == Search.visible(n, t) : String}:
+  +d = Local.depth(Local.words(n))
+  +tree_ok = Model.and_right(U32.is_le(n, 4294967292), Local.canonical.go(d, Tree.reify(U32, t), n), valid)
+  %Equal.sym(String, Local.to_string(Local.Bytes{n, Tree.reify(U32, t)}), Packed.to_string(n, t), Packed.to_bridge(n, t)) :
+    {_ == Search.visible(n, t) : String}
+  Reverse.to_string_take(d, t, n, Reverse.shape_of_canon(d, t, n, tree_ok), Reverse.depth_of(n, bound, fit, wide), Reverse.cap_of(n, bound, fit, wide), L.u32_to_nat_lt(n))
+
+def visible_length(v: View, +bound: Nat, +valid: Canonical(v), +fit: room(count(v), bound),
     +wide: N.le(bound, L.pow2(32n))) -> {String.length(observe(v)) == count(v) : Nat}:
   View{+n, +t} = v
   +d = Local.depth(Local.words(n))
   +tree_ok = Model.and_right(U32.is_le(n, 4294967292), Local.canonical.go(d, Tree.reify(U32, t), n), valid)
-  %Equal.sym(String, Local.to_string(Local.Bytes{n, Tree.reify(U32, t)}), Packed.to_string(n, t), Packed.to_bridge(n, t)) :
-    {String.length(_) == U32.to_nat(n) : Nat}
-  %Equal.sym(String, Packed.to_string(n, t), Search.visible(n, t),
-      Reverse.to_string_take(d, t, n, Reverse.shape_of_canon(d, t, n, tree_ok), Reverse.depth_of(n, bound, fit, wide), Reverse.cap_of(n, bound, fit, wide), L.u32_to_nat_lt(n))) :
+  %Equal.sym(String, observe(View{n, t}), Search.visible(n, t), visible(n, t, bound, valid, fit, wide)) :
     {String.length(_) == U32.to_nat(n) : Nat}
   Search.visible_len(n, t, Reverse.shape_of_canon(d, t, n, tree_ok), bound, fit, wide)
