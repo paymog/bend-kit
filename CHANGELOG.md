@@ -7,12 +7,14 @@ The kit is in alpha. A breaking change bumps the second number (`0.3.0.0` to `0.
 When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for that package.
 
 ## Unreleased
+- `parse` 0.2.0.1: use JSON 0.7.3.3 for the parser example's byte encoding (#1416).
 - `multipart` 0.4.0.0: move `form` and `boundary.new` to `form.bend` so callers can use the pure codec without loading crypto. Apply the same header size limit whether a header arrives whole or split (#1428).
 - `router` 0.2.0.1: prove pairwise route matching, exact parameter capture, and rejection of duplicate or invalid parameter names (#1439).
 - `dns` 0.8.2.0: add A/IN query decoding and a single-answer response builder. Prove query admission and round trips over valid host names and 16-bit transaction IDs (#1427).
 - `csv` 0.3.0.4: keep parser step counts from wrapping at the largest byte lengths and prove that parser failures and cursor offsets stay within the input bounds (#1426).
 - `bitcoin` 0.1.5.0, `multipart` 0.4.1.0: re-pin `bend-kit-crypto` to 0.2.3.0 (#1694).
 - `bitcoin` 0.1.6.0: add BIP32 paths and extended keys in `bip32.bend`: path text, the 78-octet encoding, xprv/xpub text through `ext.encode` and `ext.decode`, the master key from a seed, and child key derivation (`ckd`, `neuter`, `derive`) through `secp256k1`. Proves that paths read back from their text and extended keys from their octets (#1622).
+- `bitcoin` 0.1.7.0: add the BIP341 Taproot tweak (`taproot.tweak`, `taproot.output_key`, `taproot.seckey`), `p2wpkh.script` and `p2tr.script`, and the PSBT finalizer and extractor (`Psbt.finalize`, `Psbt.extract`) for P2WPKH and Taproot key path inputs (#1721, #1798).
 - `url` 0.4.2.0: add `show` for absolute URLs. Prove that octet paths and valid absolute URLs round-trip, and that resolving nonempty local paths removes dot segments without changing how absolute references are handled (#1420).
 - `collections` 0.3.0.0: prove that `Vec.get` after `Vec.set` agrees with the list model for both in-bounds and out-of-bounds indices. Removes the old Vec proof fixtures; runtime APIs are unchanged (#1441).
 - `collections` 0.2.0.0: prove ordered-map balance and exact size changes, deque pop behavior against the list view, and heapsort sortedness and permutation. Removes redundant proof fixtures and changes the balance law signatures; runtime APIs are unchanged (#1441).
