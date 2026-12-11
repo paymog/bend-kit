@@ -1,5 +1,11 @@
 import Base
 import ./f64.bend as F
+import ./trunc-model.bend as TruncModel
+
+law trunc_fractional_bits:
+  for x: F.F64
+  for nn: {F.F64.is_nan(x) == False{} : Bool}
+  {F.F64.trunc(x) == TruncModel.truncate(x) : F.F64}
 
 def one() -> F.F64:
   F.F64.one()
