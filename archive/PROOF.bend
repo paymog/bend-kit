@@ -2,6 +2,7 @@ import Base
 import ./LAWS.bend as Laws
 import ./archive.bend as Archive
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import ./crc-packed-proof.bend as CRC
 
 def crc_flag(ok: Bool, b: Bytes.Bytes) -> {Laws.accepted(Archive.check.crc.of(ok, b)) == ok : Bool}:
   match ok:
@@ -26,5 +27,5 @@ def Laws.payload_matches(size, crc, len, a):
 def Laws.empty_zip():
   {==}
 
-def Laws.crc32_stored():
-  {==}
+def Laws.crc32_bitwise(len, buf):
+  CRC.all_inputs(len, buf)
