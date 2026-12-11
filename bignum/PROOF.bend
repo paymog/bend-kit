@@ -1,9 +1,15 @@
 import Base
 import ./LAWS.bend as Laws
 import ./division-proof.bend as Div
+import ./add-default-proof.bend as Add
+import ./order-proof.bend as Order
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 
-def Laws.add_carry():
-  {==}
+def Laws.add_same_sign(s,a,b,dx,dy):
+  Add.same_sign(U32.to_nat(10000),L.pow2(32n),s,a,b,{==},{==},Add.default_fit(),{==},dx,dy)
+
+def Laws.compare_magnitudes(a,b,dx,dy,tx,ty):
+  Order.compare(10000,U32.to_nat(10000),{==},{==},a,b,dx,dy,tx,ty)
 
 def Laws.subtract_inverse():
   {==}

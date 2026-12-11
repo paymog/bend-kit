@@ -4,11 +4,27 @@ import ./decimal.bend as Dec
 import ./rational.bend as Rat
 import ./division-proof.bend as Div
 import ./magnitude-proof.bend as Mag
+import ./order-proof.bend as Order
 
-# Both sides must compute to the same canonical value.
-law add_carry:
-  {Some{Big.BigInt.add(Big.BigInt.from_u32(4294967295), Big.BigInt.one())} ==
-    Big.BigInt.read("4294967296") : Maybe<&2, Big.BigInt>}
+law add_same_sign:
+  for +s: Bool
+  for +a: Mag.Limbs
+  for +b: Mag.Limbs
+  for a_digits: Mag.digits(10000,a)
+  for b_digits: Mag.digits(10000,b)
+  {Mag.magnitude(U32.to_nat(10000),Big.BigInt.add(Big.BigInt{s,a},Big.BigInt{s,b})) ==
+    Nat.add(Mag.value(U32.to_nat(10000),a),Mag.value(U32.to_nat(10000),b)) : Nat}
+
+law compare_magnitudes:
+  for +a: Mag.Limbs
+  for +b: Mag.Limbs
+  for a_digits: Mag.digits(10000,a)
+  for b_digits: Mag.digits(10000,b)
+  for a_top: Mag.top.ok(a)
+  for b_top: Mag.top.ok(b)
+  Order.Order(Big.Mag.cmp(a,b),Mag.value(U32.to_nat(10000),a),Mag.value(U32.to_nat(10000),b))
+
+# Concrete vectors below cover behavior not yet covered by a universal law.
 
 law subtract_inverse:
   {Big.BigInt.sub(Big.BigInt.add(Big.BigInt.from_u32(17),
