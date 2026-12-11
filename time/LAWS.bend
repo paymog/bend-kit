@@ -68,6 +68,15 @@ law duration_add_normalized:
   for hb: Duration.below(U32.to_nat(1000000000),b)
   Duration.below(U32.to_nat(1000000000),Time.Duration.add(a,b))
 
+law duration_add_associative:
+  for +a: Time.Duration
+  for +b: Time.Duration
+  for +c: Time.Duration
+  for ha: Duration.below(U32.to_nat(1000000000),a)
+  for hb: Duration.below(U32.to_nat(1000000000),b)
+  for hc: Duration.below(U32.to_nat(1000000000),c)
+  {Time.Duration.add(Time.Duration.add(a,b),c) == Time.Duration.add(a,Time.Duration.add(b,c)) : Time.Duration}
+
 law duration_neg_normalized:
   for +d: Time.Duration
   for h: Duration.below(U32.to_nat(1000000000),d)

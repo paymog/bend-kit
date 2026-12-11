@@ -1,6 +1,7 @@
 import Base
 import ./LAWS.bend as Laws
 import ./duration-proof.bend as Duration
+import ./duration-assoc-proof.bend as Assoc
 import ./duration-capacity-proof.bend as Capacity
 import ./duration-neg-proof.bend as Negation
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
@@ -46,6 +47,9 @@ def Laws.weekday_2000_03_01():
 
 def Laws.duration_add_normalized(a,b,ha,hb):
   Duration.add(U32.to_nat(1000000000),L.pow2(32n),{==},{==},Capacity.default(),a,b,ha,hb)
+
+def Laws.duration_add_associative(a,b,c,ha,hb,hc):
+  Assoc.assoc(U32.to_nat(1000000000),L.pow2(32n),{==},{==},Capacity.default(),a,b,c,ha,hb,hc)
 
 def Laws.duration_neg_normalized(d,h):
   Negation.neg(U32.to_nat(1000000000),{==},d,h)
