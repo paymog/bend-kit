@@ -2,7 +2,16 @@ import Base
 import ./LAWS.bend as Laws
 import ./parse.bend as P
 import bend-mathlib@0.8.0.0/nat.bend as N
+import bend-mathlib@0.8.0.0/bool.bend as B
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
+import ./json-token-proof.bend as Token
+import ./json-projected-proof.bend as Reference
+
+def Laws.lit_consumes_prefix(text, tail, off, left):
+  Token.literal(text,tail,off,left)
+
+def Laws.take_while_consumes_run(accept, text, tail, off, left, run, fence):
+  Token.scan(~accept,text,tail,off,left,run,fence)
 
 def map_id(~A: Data, r: P.Res<A>) -> {P.map.r(~A, ~A, ~(x => x), r) == r : P.Res<A>}:
   match r:
@@ -233,17 +242,213 @@ def satisfy_valid(~f: @+c: U32 -> Bool, want: String, c: P.Cur, +len: Nat, cap: 
 def Laws.satisfy_preserves_cursor(accept, want, c, len, cap, valid):
   satisfy_valid(~accept,want,c,len,cap,valid)
 
-def Laws.start_len():
-  {==}
+def prefix_tail(same: Bool, +p: String, +s: String,
+    h: {String.starts_with.go.if(p,s,same) == True{} : Bool}) -> {String.starts_with.go(p,s) == True{} : Bool}:
+  match same:
+    case True{}: h
+    case False{}: Empty.absurd({String.starts_with.go(p,s) == True{} : Bool},B.false_ne_true()(h))
 
-def Laws.char_ok():
-  {==}
+def prefix_length(p: String, s: String, h: {String.starts_with(s,p) == True{} : Bool}) ->
+    {Nat.add(String.length(p),String.length(String.drop(s,String.length(p)))) == String.length(s) : Nat}:
+  match p s:
+    case SNil{} SNil{}: {==}
+    case SNil{} SCon{x,xs}: {==}
+    case SCon{x,xs} SNil{}:
+      Empty.absurd({1n+Nat.add(String.length(xs),0n) == 0n : Nat},B.false_ne_true()(h))
+    case SCon{+x,+xs} SCon{+y,+ys}:
+      +a = Nat.add(String.length(xs),String.length(String.drop(ys,String.length(xs))))
+      Equal.cong(Nat,Nat,n => 1n+n,a,String.length(ys),prefix_length(xs,ys,prefix_tail(Char.is_eq(y,x),xs,ys,h)))
 
-def Laws.char_err():
-  {==}
+def cursor_skip(+o: U32, +k: Nat, +n: Nat, +len: Nat, +cap: N.lt(len,L.pow2(32n)),
+    +total: {Nat.add(U32.to_nat(o),Nat.add(k,n)) == len : Nat}) ->
+    {Nat.add(U32.to_nat(U32.add(o,U32.from_nat(k))),n) == len : Nat}:
+  +kn = Nat.add(k,n)
+  +j = U32.to_nat(o)
+  +fit = N.lt_of_le_of_lt(k,Nat.add(j,kn),L.pow2(32n),
+    N.le_trans(k,kn,Nat.add(j,kn),N.le_add_right(k,n),N.le_add_left(kn,j)),
+    L.lt_rw(Nat.add(j,kn),len,L.pow2(32n),total,cap))
+  +d = U32.from_nat(k)
+  +v = U32.to_nat(d)
+  +dlen : {Nat.add(Nat.add(j,v),n) == len : Nat} =
+    (%Equal.sym(Nat,v,k,L.u32_to_from_nat(k,fit)) : {Nat.add(Nat.add(j,_),n) == len : Nat};
+     Equal.trans(Nat,Nat.add(Nat.add(j,k),n),Nat.add(j,kn),len,N.add_assoc(j,k,n),total))
+  cursor_add(o,d,n,len,cap,dlen)
 
-def Laws.char_eof():
-  {==}
+def remaining_after(+n: Nat, +k: Nat, +r: Nat, eq: {Nat.add(k,r) == n : Nat}) -> {Nat.sub(n,k) == r : Nat}:
+  %eq : {Nat.sub(_,k) == r : Nat}
+  %Equal.sym(Nat,Nat.add(k,r),Nat.add(r,k),N.add_comm(k,r)) : {Nat.sub(_,k) == r : Nat}
+  N.add_sub_cancel(r,k)
+
+def lit_cursor(ok: Bool, +w: String, +s: String, +o: U32, +n: Nat, +len: Nat,
+    cap: N.lt(len,L.pow2(32n)), valid: Laws.cursor_valid(len,P.Cur{s,o,n}), test: {String.starts_with(s,w) == ok : Bool}) ->
+    Laws.cursor_result(String,len,P.lit.if(ok,w,s,o,n)):
+  match ok:
+    case False{}: Unit{}
+    case True{}:
+      (fuel,total) = valid
+      +k = String.length(w)
+      +tail = String.drop(s,k)
+      +r = String.length(tail)
+      +span = Equal.trans(Nat,Nat.add(k,r),String.length(s),n,prefix_length(w,s,test),fuel)
+      %Equal.sym(Nat,Nat.sub(n,k),r,remaining_after(n,k,r,span)) :
+        Laws.cursor_valid(len,P.Cur{tail,U32.add(o,U32.from_nat(k)),_})
+      ({==},cursor_skip(o,k,r,len,cap,(%Equal.sym(Nat,Nat.add(k,r),n,span) : {Nat.add(U32.to_nat(o),_) == len : Nat}; total)))
+
+def lit_valid(+w: String, c: P.Cur, +len: Nat, cap: N.lt(len,L.pow2(32n)), valid: Laws.cursor_valid(len,c)) ->
+    Laws.cursor_result(String,len,P.lit(w,c)):
+  match c:
+    case P.Cur{+s,o,n}: lit_cursor(String.starts_with(s,w),w,s,o,n,len,cap,valid,{==})
+
+def Laws.lit_preserves_cursor(text, c, len, cap, valid):
+  lit_valid(text,c,len,cap,valid)
+
+def cursor_next(+tail: String, +h: U32, +o: U32, +n: Nat, +len: Nat, cap: N.lt(len,L.pow2(32n)),
+    valid: Laws.cursor_valid(len,P.Cur{SCon{Chr{h},tail},o,n})) ->
+    Laws.cursor_valid(len,P.Cur{tail,U32.add(o,1),P.dec(n)}):
+  (fuel,total) = valid
+  satisfy_step(True{},h,tail,o,n,"",len,cap,fuel,total)
+
+def take_cursor(~f: @+c: U32 -> Bool, t: String, ok: Bool, +h: U32, +o: U32, +n: Nat, acc: String, +len: Nat,
+    +cap: N.lt(len,L.pow2(32n)), valid: Laws.cursor_valid(len,P.Cur{SCon{Chr{h},t},o,n})) ->
+    Laws.cursor_result(String,len,P.take_while.go(~f,t,h,o,n,acc,ok)):
+  match t ok:
+    case SNil{} False{}: valid
+    case SNil{} True{}: cursor_next(SNil{},h,o,n,len,cap,valid)
+    case SCon{Chr{+c},+s} False{}: valid
+    case SCon{Chr{+c},+s} True{}:
+      take_cursor(~f,s,f(c),c,U32.add(o,1),P.dec(n),SCon{Chr{h},acc},len,cap,cursor_next(SCon{Chr{c},s},h,o,n,len,cap,valid))
+
+def take_valid(~f: @+c: U32 -> Bool, c: P.Cur, +len: Nat, cap: N.lt(len,L.pow2(32n)), valid: Laws.cursor_valid(len,c)) ->
+    Laws.cursor_result(String,len,P.take_while(~f,c)):
+  match c:
+    case P.Cur{s,o,n}:
+      match s:
+        case SNil{}: valid
+        case SCon{Chr{+h},+t}: take_cursor(~f,t,f(h),h,o,n,"",len,cap,valid)
+
+def Laws.take_while_preserves_cursor(accept, c, len, cap, valid):
+  take_valid(~accept,c,len,cap,valid)
+
+def fork_cursor(c: P.Cur, +len: Nat, valid: Laws.cursor_valid(len,c)) ->
+    Laws.cursor_valid(len,c) & Laws.cursor_valid(len,c):
+  match c:
+    case P.Cur{s,o,n}:
+      (+fuel,+total) = valid
+      ((fuel,total),(fuel,total))
+
+def bind_cursor(~A: Data, ~B: Data, ~k: A -> P.Cur -> P.Res<B>, ~len: Nat,
+    ~safe: @a: A -> Laws.Preserves(B,len,k(a)), r: P.Res<A>, h: Laws.cursor_result(A,len,r)) ->
+    Laws.cursor_result(B,len,P.bind.r(~A,~B,~k,r)):
+  match r:
+    case P.Ok{v,c}: safe(v,c,h)
+    case P.Err{o,w}: Unit{}
+
+def Laws.bind_preserves_cursor(A, B, p, k, len, valid_p, valid_k, c, h):
+  bind_cursor(~A,~B,~k,~len,~valid_k,p(c),valid_p(c,h))
+
+def alt_pick_cursor(-A: Data, c: Cmp, a: U32, x: String, b: U32, y: String, +len: Nat) ->
+    Laws.cursor_result(A,len,P.alt.pick(A,c,a,x,b,y)):
+  match c:
+    case LT{}: Unit{}
+    case EQ{}: Unit{}
+    case GT{}: Unit{}
+
+def alt_error_cursor(-A: Data, +a: U32, x: String, +len: Nat, r: P.Res<A>, h: Laws.cursor_result(A,len,r)) ->
+    Laws.cursor_result(A,len,P.alt.e(A,a,x,r)):
+  match r:
+    case P.Ok{v,c}: h
+    case P.Err{+p,y}: alt_pick_cursor(A,U32.cmp(a,p),a,x,p,y,len)
+
+def alt_cursor(~A: Data, ~q: P.Cur -> P.Res<A>, ~len: Nat, ~safe: Laws.Preserves(A,len,q),
+    +c: P.Cur, h: Laws.cursor_valid(len,c), r: P.Res<A>, k: Laws.cursor_result(A,len,r)) ->
+    Laws.cursor_result(A,len,P.alt.r(~A,~q,c,r)):
+  match r:
+    case P.Ok{v,d}: k
+    case P.Err{o,w}: alt_error_cursor(A,o,w,len,q(c),safe(c,h))
+
+def alt_start(~A: Data, ~p: P.Cur -> P.Res<A>, ~q: P.Cur -> P.Res<A>, ~len: Nat,
+    ~valid_p: Laws.Preserves(A,len,p), ~valid_q: Laws.Preserves(A,len,q), +c: P.Cur, duplicated: Laws.cursor_valid(len,c) & Laws.cursor_valid(len,c)) ->
+    Laws.cursor_result(A,len,P.alt(~A,~p,~q,c)):
+  (h,k) = duplicated
+  alt_cursor(~A,~q,~len,~valid_q,c,k,p(c),valid_p(c,h))
+
+def Laws.alt_preserves_cursor(A, p, q, len, valid_p, valid_q, c, h):
+  alt_start(~A,~p,~q,~len,~valid_p,~valid_q,c,fork_cursor(c,len,h))
+
+def seq_suffix_cursor(-A: Data, -B: Data, a: A, +len: Nat, r: P.Res<B>, h: Laws.cursor_result(B,len,r)) ->
+    Laws.cursor_result(P.Both(A,B),len,P.seq.b(A,B,a,r)):
+  match r:
+    case P.Ok{v,c}: h
+    case P.Err{o,w}: Unit{}
+
+def seq_prefix_cursor(~A: Data, ~B: Data, ~q: P.Cur -> P.Res<B>, ~len: Nat, ~safe: Laws.Preserves(B,len,q),
+    r: P.Res<A>, h: Laws.cursor_result(A,len,r)) ->
+    Laws.cursor_result(P.Both(A,B),len,P.seq.a(~A,~B,~q,r)):
+  match r:
+    case P.Ok{v,+c}: seq_suffix_cursor(A,B,v,len,q(c),safe(c,h))
+    case P.Err{o,w}: Unit{}
+
+def Laws.seq_preserves_cursor(A, B, p, q, len, valid_p, valid_q, c, h):
+  seq_prefix_cursor(~A,~B,~q,~len,~valid_q,p(c),valid_p(c,h))
+
+def kept_cursor(-A: Data, ok: Bool, a: A, c: P.Cur, o: U32, +len: Nat, h: Laws.cursor_valid(len,c)) ->
+    Laws.cursor_result(A,len,P.progress.if(A,ok,a,c,o)):
+  match ok:
+    case True{}: h
+    case False{}: Unit{}
+
+def progress_cursor(-A: Data, +o: U32, +len: Nat, r: P.Res<A>, h: Laws.cursor_result(A,len,r)) ->
+    Laws.cursor_result(A,len,P.progress(A,o,r)):
+  match r:
+    case P.Ok{v,P.Cur{s,+d,n}}:
+      kept_cursor(A,U32.is_lt(o,d),v,P.Cur{s,d,n},d,len,h)
+    case P.Err{o1,w}: Unit{}
+
+def many_cursor(~A: Data, ~p: P.Cur -> P.Res<A>, ~len: Nat, ~safe: Laws.Preserves(A,len,p),
+    fuel: Nat, +c: P.Cur, acc: List<&2,A>, valid: Laws.cursor_valid(len,c), r: P.Res<A>, h: Laws.cursor_result(A,len,r)) ->
+    Laws.cursor_result(List<&2,A>,len,P.many.go(~A,~p,fuel,c,acc,r)):
+  match fuel:
+    case 0n: valid
+    case 1n+k:
+      match r:
+        case P.Err{o,w}: valid
+        case P.Ok{v,P.Cur{+s,+off,+n}}:
+          (+hn,+ht) = h
+          +d : P.Cur = P.Cur{s,off,n}
+          many_cursor(~A,~p,~len,~safe,k,d,v <> acc,(hn,ht),P.progress(A,off,p(d)),progress_cursor(A,off,len,p(d),safe(d,(hn,ht))))
+
+def many_start(~A: Data, ~p: P.Cur -> P.Res<A>, ~len: Nat, ~safe: Laws.Preserves(A,len,p), +c: P.Cur,
+    h: Laws.cursor_valid(len,c) & Laws.cursor_valid(len,c)) ->
+    Laws.cursor_result(List<&2,A>,len,P.many(~A,~p,c)):
+  (valid,input) = h
+  many_cursor(~A,~p,~len,~safe,P.fuel(c),c,Nil{},valid,P.progress(A,P.off(c),p(c)),progress_cursor(A,P.off(c),len,p(c),safe(c,input)))
+
+def Laws.many_preserves_cursor(A, p, len, valid_p, c, h):
+  many_start(~A,~p,~len,~valid_p,c,fork_cursor(c,len,h))
+
+def rec_cursor(~A: Data, ~F: Data, ~open: P.Cur -> P.Res<P.Step<A,F>>, ~next: F -> A -> P.Cur -> P.Res<P.Step<A,F>>,
+    ~len: Nat, ~valid_open: Laws.Preserves(P.Step<A,F>,len,open),
+    ~valid_next: @f: F -> @a: A -> Laws.Preserves(P.Step<A,F>,len,next(f,a)),
+    fuel: Nat, r: P.Res<P.Step<A,F>>, stack: List<&2,F>, h: Laws.cursor_result(P.Step<A,F>,len,r)) ->
+    Laws.cursor_result(A,len,P.rec.go(~A,~F,~open,~next,fuel,r,stack)):
+  match fuel:
+    case 0n: Unit{}
+    case 1n+k:
+      match r:
+        case P.Err{o,w}: Unit{}
+        case P.Ok{P.Open{f},+c}:
+          rec_cursor(~A,~F,~open,~next,~len,~valid_open,~valid_next,k,P.progress(P.Step<A,F>,P.off(c),open(c)),f <> stack,
+            progress_cursor(P.Step<A,F>,P.off(c),len,open(c),valid_open(c,h)))
+        case P.Ok{P.Leaf{+v},+c}:
+          match stack:
+            case Nil{}: h
+            case +f <> rest:
+              rec_cursor(~A,~F,~open,~next,~len,~valid_open,~valid_next,k,P.progress(P.Step<A,F>,P.off(c),next(f,v,c)),rest,
+                progress_cursor(P.Step<A,F>,P.off(c),len,next(f,v,c),valid_next(f,v,c,h)))
+
+def Laws.rec_preserves_cursor(A, F, open, next, len, valid_open, valid_next, c, h):
+  rec_cursor(~A,~F,~open,~next,~len,~valid_open,~valid_next,1n+P.fuel(c),P.progress(P.Step<A,F>,P.off(c),open(c)),Nil{},
+    progress_cursor(P.Step<A,F>,P.off(c),len,open(c),valid_open(c,h)))
 
 def Laws.satisfy_ok():
   {==}
@@ -264,18 +469,6 @@ def Laws.take_while_all():
   {==}
 
 def Laws.take_while_none():
-  {==}
-
-def Laws.eof_ok():
-  {==}
-
-def Laws.eof_err():
-  {==}
-
-def Laws.pure_ok():
-  {==}
-
-def Laws.fail_err():
   {==}
 
 def Laws.map_ok():
@@ -324,9 +517,6 @@ def Laws.many_run():
   {==}
 
 def Laws.many_zero():
-  {==}
-
-def Laws.many_no_progress():
   {==}
 
 def Laws.many1_run():
