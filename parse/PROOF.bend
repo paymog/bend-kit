@@ -321,6 +321,103 @@ def take_valid(~f: @+c: U32 -> Bool, c: P.Cur, +len: Nat, cap: N.lt(len,L.pow2(3
 def Laws.take_while_preserves_cursor(accept, c, len, cap, valid):
   take_valid(~accept,c,len,cap,valid)
 
+def fork_cursor(c: P.Cur, +len: Nat, valid: Laws.cursor_valid(len,c)) ->
+    Laws.cursor_valid(len,c) & Laws.cursor_valid(len,c):
+  match c:
+    case P.Cur{s,o,n}:
+      (+fuel,+total) = valid
+      ((fuel,total),(fuel,total))
+
+def bind_cursor(~A: Data, ~B: Data, ~k: A -> P.Cur -> P.Res<B>, ~len: Nat,
+    ~safe: @a: A -> Laws.Preserves(B,len,k(a)), r: P.Res<A>, h: Laws.cursor_result(A,len,r)) ->
+    Laws.cursor_result(B,len,P.bind.r(~A,~B,~k,r)):
+  match r:
+    case P.Ok{v,c}: safe(v,c,h)
+    case P.Err{o,w}: Unit{}
+
+def Laws.bind_preserves_cursor(A, B, p, k, len, valid_p, valid_k, c, h):
+  bind_cursor(~A,~B,~k,~len,~valid_k,p(c),valid_p(c,h))
+
+def alt_pick_cursor(-A: Data, c: Cmp, a: U32, x: String, b: U32, y: String, +len: Nat) ->
+    Laws.cursor_result(A,len,P.alt.pick(A,c,a,x,b,y)):
+  match c:
+    case LT{}: Unit{}
+    case EQ{}: Unit{}
+    case GT{}: Unit{}
+
+def alt_error_cursor(-A: Data, +a: U32, x: String, +len: Nat, r: P.Res<A>, h: Laws.cursor_result(A,len,r)) ->
+    Laws.cursor_result(A,len,P.alt.e(A,a,x,r)):
+  match r:
+    case P.Ok{v,c}: h
+    case P.Err{+p,y}: alt_pick_cursor(A,U32.cmp(a,p),a,x,p,y,len)
+
+def alt_cursor(~A: Data, ~q: P.Cur -> P.Res<A>, ~len: Nat, ~safe: Laws.Preserves(A,len,q),
+    +c: P.Cur, h: Laws.cursor_valid(len,c), r: P.Res<A>, k: Laws.cursor_result(A,len,r)) ->
+    Laws.cursor_result(A,len,P.alt.r(~A,~q,c,r)):
+  match r:
+    case P.Ok{v,d}: k
+    case P.Err{o,w}: alt_error_cursor(A,o,w,len,q(c),safe(c,h))
+
+def alt_start(~A: Data, ~p: P.Cur -> P.Res<A>, ~q: P.Cur -> P.Res<A>, ~len: Nat,
+    ~valid_p: Laws.Preserves(A,len,p), ~valid_q: Laws.Preserves(A,len,q), +c: P.Cur, duplicated: Laws.cursor_valid(len,c) & Laws.cursor_valid(len,c)) ->
+    Laws.cursor_result(A,len,P.alt(~A,~p,~q,c)):
+  (h,k) = duplicated
+  alt_cursor(~A,~q,~len,~valid_q,c,k,p(c),valid_p(c,h))
+
+def Laws.alt_preserves_cursor(A, p, q, len, valid_p, valid_q, c, h):
+  alt_start(~A,~p,~q,~len,~valid_p,~valid_q,c,fork_cursor(c,len,h))
+
+def seq_suffix_cursor(-A: Data, -B: Data, a: A, +len: Nat, r: P.Res<B>, h: Laws.cursor_result(B,len,r)) ->
+    Laws.cursor_result(P.Both(A,B),len,P.seq.b(A,B,a,r)):
+  match r:
+    case P.Ok{v,c}: h
+    case P.Err{o,w}: Unit{}
+
+def seq_prefix_cursor(~A: Data, ~B: Data, ~q: P.Cur -> P.Res<B>, ~len: Nat, ~safe: Laws.Preserves(B,len,q),
+    r: P.Res<A>, h: Laws.cursor_result(A,len,r)) ->
+    Laws.cursor_result(P.Both(A,B),len,P.seq.a(~A,~B,~q,r)):
+  match r:
+    case P.Ok{v,+c}: seq_suffix_cursor(A,B,v,len,q(c),safe(c,h))
+    case P.Err{o,w}: Unit{}
+
+def Laws.seq_preserves_cursor(A, B, p, q, len, valid_p, valid_q, c, h):
+  seq_prefix_cursor(~A,~B,~q,~len,~valid_q,p(c),valid_p(c,h))
+
+def kept_cursor(-A: Data, ok: Bool, a: A, c: P.Cur, o: U32, +len: Nat, h: Laws.cursor_valid(len,c)) ->
+    Laws.cursor_result(A,len,P.progress.if(A,ok,a,c,o)):
+  match ok:
+    case True{}: h
+    case False{}: Unit{}
+
+def progress_cursor(-A: Data, +o: U32, +len: Nat, r: P.Res<A>, h: Laws.cursor_result(A,len,r)) ->
+    Laws.cursor_result(A,len,P.progress(A,o,r)):
+  match r:
+    case P.Ok{v,P.Cur{s,+d,n}}:
+      kept_cursor(A,U32.is_lt(o,d),v,P.Cur{s,d,n},d,len,h)
+    case P.Err{o1,w}: Unit{}
+
+def many_cursor(~A: Data, ~p: P.Cur -> P.Res<A>, ~len: Nat, ~safe: Laws.Preserves(A,len,p),
+    fuel: Nat, +c: P.Cur, acc: List<&2,A>, valid: Laws.cursor_valid(len,c), r: P.Res<A>, h: Laws.cursor_result(A,len,r)) ->
+    Laws.cursor_result(List<&2,A>,len,P.many.go(~A,~p,fuel,c,acc,r)):
+  match fuel:
+    case 0n: valid
+    case 1n+k:
+      match r:
+        case P.Err{o,w}: valid
+        case P.Ok{v,P.Cur{+s,+off,+n}}:
+          (+hn,+ht) = h
+          +d : P.Cur = P.Cur{s,off,n}
+          many_cursor(~A,~p,~len,~safe,k,d,v <> acc,(hn,ht),P.progress(A,off,p(d)),progress_cursor(A,off,len,p(d),safe(d,(hn,ht))))
+
+def many_start(~A: Data, ~p: P.Cur -> P.Res<A>, ~len: Nat, ~safe: Laws.Preserves(A,len,p), +c: P.Cur,
+    h: Laws.cursor_valid(len,c) & Laws.cursor_valid(len,c)) ->
+    Laws.cursor_result(List<&2,A>,len,P.many(~A,~p,c)):
+  (valid,input) = h
+  many_cursor(~A,~p,~len,~safe,P.fuel(c),c,Nil{},valid,P.progress(A,P.off(c),p(c)),progress_cursor(A,P.off(c),len,p(c),safe(c,input)))
+
+def Laws.many_preserves_cursor(A, p, len, valid_p, c, h):
+  many_start(~A,~p,~len,~valid_p,c,fork_cursor(c,len,h))
+
 def Laws.start_len():
   {==}
 

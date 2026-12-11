@@ -141,6 +141,53 @@ law take_while_preserves_cursor:
   for valid: cursor_valid(len,c)
   cursor_result(String,len,P.take_while(~accept,c))
 
+def Preserves(-A: Data, +len: Nat, -p: P.Cur -> P.Res<A>) -> Type:
+  @d: P.Cur -> cursor_valid(len,d) -> cursor_result(A,len,p(d))
+
+law bind_preserves_cursor:
+  for ~A: Data
+  for ~B: Data
+  for ~p: P.Cur -> P.Res<A>
+  for ~k: A -> P.Cur -> P.Res<B>
+  for ~len: Nat
+  for ~valid_p: Preserves(A,len,p)
+  for ~valid_k: @a: A -> Preserves(B,len,k(a))
+  for +c: P.Cur
+  for h: cursor_valid(len,c)
+  cursor_result(B,len,P.bind(~A,~B,~p,~k,c))
+
+law alt_preserves_cursor:
+  for ~A: Data
+  for ~p: P.Cur -> P.Res<A>
+  for ~q: P.Cur -> P.Res<A>
+  for ~len: Nat
+  for ~valid_p: Preserves(A,len,p)
+  for ~valid_q: Preserves(A,len,q)
+  for +c: P.Cur
+  for h: cursor_valid(len,c)
+  cursor_result(A,len,P.alt(~A,~p,~q,c))
+
+law seq_preserves_cursor:
+  for ~A: Data
+  for ~B: Data
+  for ~p: P.Cur -> P.Res<A>
+  for ~q: P.Cur -> P.Res<B>
+  for ~len: Nat
+  for ~valid_p: Preserves(A,len,p)
+  for ~valid_q: Preserves(B,len,q)
+  for +c: P.Cur
+  for h: cursor_valid(len,c)
+  cursor_result(P.Both(A,B),len,P.seq(~A,~B,~p,~q,c))
+
+law many_preserves_cursor:
+  for ~A: Data
+  for ~p: P.Cur -> P.Res<A>
+  for ~len: Nat
+  for ~valid_p: Preserves(A,len,p)
+  for +c: P.Cur
+  for h: cursor_valid(len,c)
+  cursor_result(List<&2,A>,len,P.many(~A,~p,c))
+
 def cur(s: String, +o: U32, n: Nat) -> P.Cur:
   P.Cur{s, o, n}
 
