@@ -10,6 +10,7 @@ import ./frame-proof.bend as Frame
 import ./list-access-proof.bend as Access
 import ./list-roundtrip-proof.bend as ListRoundtrip
 import ./map-proof.bend as Map
+import ./fold-proof.bend as Fold
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 
 def Laws.new_zeros():
@@ -50,11 +51,8 @@ def Laws.map_matches_list(f,a,valid,limit,word_limit,fit):
 def Laws.map_keeps_tail():
   {==}
 
-def Laws.fold_order():
-  {==}
-
-def Laws.fold_empty():
-  {==}
+def Laws.fold_matches_list(T,f,a,acc,valid):
+  Fold.well_packed(~T,~f,a,acc,valid)
 
 def Laws.zip_pairs():
   {==}
@@ -101,9 +99,6 @@ def Laws.slice_aligned_tail():
   {==}
 
 def Laws.concat_cells():
-  {==}
-
-def Laws.fold_cells():
   {==}
 
 def Laws.zip_cells():
