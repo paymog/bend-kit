@@ -1,10 +1,11 @@
 import Base
 import ./int.bend as Int
 import ./LAWS.bend as Laws
-import ./div-proof.bend as Div
+import ./div-core-proof.bend as Div
 import ./mul-proof.bend as Mul
 import ./narrow-proof.bend as Nar
 import ./sign-proof.bend as S
+import ./sign-bit-proof.bend as Bits
 import ./divs-proof.bend as D
 import ../lemmas/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
@@ -505,9 +506,9 @@ def rank_lt_core(s: Bool, +h: Nat, +l: Nat, +hl: N.lt(l, h)) -> N.lt(Nat.add(L.s
       D.lt_double(l, h, hl)
 
 def rank_lt(+n: Nat, +w: Word(1n+n)) -> N.lt(Laws.signed_rank(n, w), Nat.double(L.pow2(n))):
-  %Equal.sym(Nat, Laws.signed_rank(n, w), Nat.add(L.scale(Bool.not(S.top(n, w)), L.pow2(n)), S.low(n, w)), S.rank_split(n, w)) :
+  %Equal.sym(Nat, Laws.signed_rank(n, w), Nat.add(L.scale(Bool.not(Bits.top(n, w)), L.pow2(n)), Bits.low(n, w)), S.rank_split(n, w)) :
     N.lt(_, Nat.double(L.pow2(n)))
-  rank_lt_core(S.top(n, w), L.pow2(n), S.low(n, w), S.low_lt(n, w))
+  rank_lt_core(Bits.top(n, w), L.pow2(n), Bits.low(n, w), Bits.low_lt(n, w))
 
 # A rank is exactly the magnitude rank of its sign and magnitude.
 def rank_mr_core(s: Bool, +h: Nat, +l: Nat, +hl: N.lt(l, h)) ->
@@ -519,10 +520,10 @@ def rank_mr_core(s: Bool, +h: Nat, +l: Nat, +hl: N.lt(l, h)) ->
       Equal.sym(Nat, Nat.sub(h, Nat.sub(h, l)), l, N.sub_sub_self(h, l, N.le_of_lt(l, h, hl)))
 
 def rank_mr(+n: Nat, +x: Word(1n+n)) ->
-  {Laws.signed_rank(n, x) == Laws.mag_rank(S.top(n, x), D.magof(S.top(n, x), L.pow2(n), S.low(n, x)), L.pow2(n)) : Nat}:
-  Equal.trans(Nat, Laws.signed_rank(n, x), Nat.add(L.scale(Bool.not(S.top(n, x)), L.pow2(n)), S.low(n, x)),
-    Laws.mag_rank(S.top(n, x), D.magof(S.top(n, x), L.pow2(n), S.low(n, x)), L.pow2(n)),
-    S.rank_split(n, x), rank_mr_core(S.top(n, x), L.pow2(n), S.low(n, x), S.low_lt(n, x)))
+  {Laws.signed_rank(n, x) == Laws.mag_rank(Bits.top(n, x), D.magof(Bits.top(n, x), L.pow2(n), Bits.low(n, x)), L.pow2(n)) : Nat}:
+  Equal.trans(Nat, Laws.signed_rank(n, x), Nat.add(L.scale(Bool.not(Bits.top(n, x)), L.pow2(n)), Bits.low(n, x)),
+    Laws.mag_rank(Bits.top(n, x), D.magof(Bits.top(n, x), L.pow2(n), Bits.low(n, x)), L.pow2(n)),
+    S.rank_split(n, x), rank_mr_core(Bits.top(n, x), L.pow2(n), Bits.low(n, x), Bits.low_lt(n, x)))
 
 def hr_mag(+s: Bool, +h: Nat, +l: Nat, +hl: N.lt(l, h)) -> N.lt(Laws.mag_rank(s, D.magof(s, h, l), h), Nat.double(h)):
   %rank_mr_core(s, h, l, hl) : N.lt(_, Nat.double(h))
@@ -562,22 +563,22 @@ def eq_split(sa: Bool, sb: Bool, +h: Nat, +la: Nat, +lb: Nat, +hla: N.lt(la, h),
 def eq_rank(+n: Nat, +a: Word(1n+n), +b: Word(1n+n)) ->
   {Int.Int.is_eq(1n+n, a, b) == Nat.is_eq(Laws.signed_rank(n, a), Laws.signed_rank(n, b)) : Bool}:
   +h = L.pow2(n)
-  +sa = S.top(n, a)
-  +sb = S.top(n, b)
-  +la = S.low(n, a)
-  +lb = S.low(n, b)
+  +sa = Bits.top(n, a)
+  +sb = Bits.top(n, b)
+  +la = Bits.low(n, a)
+  +lb = Bits.low(n, b)
   Equal.trans(Bool, Int.Int.is_eq(1n+n, a, b), Nat.is_eq(Word.to_nat(1n+n, a), Word.to_nat(1n+n, b)),
     Nat.is_eq(Laws.signed_rank(n, a), Laws.signed_rank(n, b)), Mul.word_eq_nat(1n+n, a, b),
-    (%Equal.sym(Nat, Word.to_nat(1n+n, a), Nat.add(L.scale(sa, h), la), S.value_split(n, a)) :
+    (%Equal.sym(Nat, Word.to_nat(1n+n, a), Nat.add(L.scale(sa, h), la), Bits.value_split(n, a)) :
        {Nat.is_eq(_, Word.to_nat(1n+n, b)) == Nat.is_eq(Laws.signed_rank(n, a), Laws.signed_rank(n, b)) : Bool}
-     %Equal.sym(Nat, Word.to_nat(1n+n, b), Nat.add(L.scale(sb, h), lb), S.value_split(n, b)) :
+     %Equal.sym(Nat, Word.to_nat(1n+n, b), Nat.add(L.scale(sb, h), lb), Bits.value_split(n, b)) :
        {Nat.is_eq(Nat.add(L.scale(sa, h), la), _) == Nat.is_eq(Laws.signed_rank(n, a), Laws.signed_rank(n, b)) : Bool}
      %Equal.sym(Nat, Laws.signed_rank(n, a), Nat.add(L.scale(Bool.not(sa), h), la), S.rank_split(n, a)) :
        {Nat.is_eq(Nat.add(L.scale(sa, h), la), Nat.add(L.scale(sb, h), lb)) == Nat.is_eq(_, Laws.signed_rank(n, b)) : Bool}
      %Equal.sym(Nat, Laws.signed_rank(n, b), Nat.add(L.scale(Bool.not(sb), h), lb), S.rank_split(n, b)) :
        {Nat.is_eq(Nat.add(L.scale(sa, h), la), Nat.add(L.scale(sb, h), lb)) ==
          Nat.is_eq(Nat.add(L.scale(Bool.not(sa), h), la), _) : Bool}
-     eq_split(sa, sb, h, la, lb, S.low_lt(n, a), S.low_lt(n, b))))
+     eq_split(sa, sb, h, la, lb, Bits.low_lt(n, a), Bits.low_lt(n, b))))
 
 # The quotient test of the implementation, compared through ranks.
 def qmove(+rq: Nat, +rx: Nat, +rr: Nat, +ry: Nat, +h: Nat, +sy: Bool, +my: Nat, +mrx: Nat, +rm: Nat,
@@ -713,18 +714,18 @@ def wmulov(+n: Nat, +x: Word(1n+n), +y: Word(1n+n)) ->
   +rx = Laws.signed_rank(n, x)
   +ry = Laws.signed_rank(n, y)
   +rr = Laws.signed_rank(n, r)
-  +sx = S.top(n, x)
-  +sy = S.top(n, y)
-  +lx = S.low(n, x)
-  +ly = S.low(n, y)
+  +sx = Bits.top(n, x)
+  +sy = Bits.top(n, y)
+  +lx = Bits.low(n, x)
+  +ly = Bits.low(n, y)
   +mx = D.magof(sx, h, lx)
   +my = D.magof(sy, h, ly)
   +o = Word.to_nat(1n+n, Int.Int.ones(1n+n))
   +vx = Nat.add(L.scale(sx, h), lx)
   +vy = Nat.add(L.scale(sy, h), ly)
   +ewr : {Word.to_nat(1n+n, r) == Nat.mod(Nat.mul(vx, vy), Nat.double(h)) : Nat} = (
-    %S.value_split(n, x) : {Word.to_nat(1n+n, r) == Nat.mod(Nat.mul(_, vy), Nat.double(h)) : Nat}
-    %S.value_split(n, y) : {Word.to_nat(1n+n, r) == Nat.mod(Nat.mul(Word.to_nat(1n+n, x), _), Nat.double(h)) : Nat}
+    %Bits.value_split(n, x) : {Word.to_nat(1n+n, r) == Nat.mod(Nat.mul(_, vy), Nat.double(h)) : Nat}
+    %Bits.value_split(n, y) : {Word.to_nat(1n+n, r) == Nat.mod(Nat.mul(Word.to_nat(1n+n, x), _), Nat.double(h)) : Nat}
     L.word_mul_mod(1n+n, x, y)
   )
   +er : {rr == Nat.mod(Nat.add(h, Nat.mod(Nat.mul(vx, vy), Nat.double(h))), Nat.double(h)) : Nat} =
@@ -732,10 +733,10 @@ def wmulov(+n: Nat, +x: Word(1n+n), +y: Word(1n+n)) ->
       Nat.mod(Nat.add(h, Nat.mod(Nat.mul(vx, vy), Nat.double(h))), Nat.double(h)), D.rankmod(n, r),
       Equal.cong(Nat, Nat, t => Nat.mod(Nat.add(h, t), Nat.double(h)), Word.to_nat(1n+n, r), Nat.mod(Nat.mul(vx, vy), Nat.double(h)), ewr))
   +ez : {Nat.is_eq(my, 0n) == Int.Int.is_zero(1n+n, y) : Bool} =
-    Equal.trans(Bool, Nat.is_eq(my, 0n), Nat.is_eq(vy, 0n), Int.Int.is_zero(1n+n, y), zero_eq(sy, h, ly, S.low_lt(n, y), Nar.pow2_pos(n)),
+    Equal.trans(Bool, Nat.is_eq(my, 0n), Nat.is_eq(vy, 0n), Int.Int.is_zero(1n+n, y), zero_eq(sy, h, ly, Bits.low_lt(n, y), Nar.pow2_pos(n)),
       (%Equal.sym(Bool, Int.Int.is_zero(1n+n, y), Nat.is_eq(Word.to_nat(1n+n, y), 0n), Div.word_zero_test(1n+n, y)) :
          {Nat.is_eq(vy, 0n) == _ : Bool}
-       %Equal.sym(Nat, Word.to_nat(1n+n, y), vy, S.value_split(n, y)) : {Nat.is_eq(vy, 0n) == Nat.is_eq(_, 0n) : Bool}
+       %Equal.sym(Nat, Word.to_nat(1n+n, y), vy, Bits.value_split(n, y)) : {Nat.is_eq(vy, 0n) == Nat.is_eq(_, 0n) : Bool}
        {==}))
   +eqq : {Nat.is_eq(qof(rr, sy, my, h), Laws.mag_rank(sx, mx, h)) == Int.Int.is_eq(1n+n, q, x) : Bool} =
     Equal.trans(Bool, Nat.is_eq(qof(rr, sy, my, h), Laws.mag_rank(sx, mx, h)), Nat.is_eq(Laws.signed_rank(n, q), rx),
@@ -752,7 +753,7 @@ def wmulov(+n: Nat, +x: Word(1n+n), +y: Word(1n+n)) ->
       ez, eqq, D.eq_value(n, x, Int.Int.min(1n+n, True{}), h, D.minval(n)), D.eq_value(n, y, Int.Int.ones(1n+n), o, {==}),
       Equal.sym(Bool, Nat.is_lt(rx, h), sx, D.rank_sign(n, x)), Equal.sym(Bool, Nat.is_lt(ry, h), sy, D.rank_sign(n, y)),
       Equal.sym(Nat, Laws.mag(rx, h), mx, D.rank_mag(n, x)), Equal.sym(Nat, Laws.mag(ry, h), my, D.rank_mag(n, y)),
-      mulov_core(sx, sy, h, lx, ly, o, rr, S.low_lt(n, x), S.low_lt(n, y), Nar.pow2_pos(n), D.onesval(n), rank_lt(n, r), er)),
+      mulov_core(sx, sy, h, lx, ly, o, rr, Bits.low_lt(n, x), Bits.low_lt(n, y), Nar.pow2_pos(n), D.onesval(n), rank_lt(n, r), er)),
    (%D.sign_msb(n, x) : {Bool.xor(Int.Int.msb(1n+n, x), Int.Int.msb(1n+n, y)) == Bool.xor(_, Nat.is_lt(ry, h)) : Bool}
     %D.sign_msb(n, y) : {Bool.xor(Int.Int.msb(1n+n, x), Int.Int.msb(1n+n, y)) == Bool.xor(Int.Int.msb(1n+n, x), _) : Bool}
     {==}))
