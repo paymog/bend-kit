@@ -7,9 +7,13 @@ import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import ./json-token-proof.bend as Token
 import ./json-projected-proof.bend as Reference
 import ./json-quoted-agreement-proof.bend as Quoted
+import ./json-number-agreement-proof.bend as Number
 
 def Laws.quoted_string_agreement(s, document):
   Quoted.document(s,document)
+
+def Laws.number_document_agreement(s, number, limit, cap, spelling, bounded):
+  Number.document(s,number,limit,cap,spelling,bounded)
 
 def Laws.lit_consumes_prefix(text, tail, off, left):
   Token.literal(text,tail,off,left)

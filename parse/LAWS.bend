@@ -8,12 +8,25 @@ import bend-mathlib@0.8.0.0/nat.bend as N
 import ./json-token-proof.bend as Token
 import ./json-reference.bend as Projection
 import ./json-quoted-agreement-proof.bend as Quoted
+import ./json-number-grammar-proof.bend as Number
+import ./json-valid.bend as Domain
+import ../json/value-model.bend as Model
 
 # Both public parsers give the same value for a well-formed bounded JSON string
 # document, including raw Unicode, escaped surrogates, and replacement.
 law quoted_string_agreement:
   for +s: String
   for document: Quoted.Document<s>
+  {Projection.result(Json.parse.bytes(Json.utf8(s))) == J.parse(s) : Maybe<&2,J.Val>}
+
+# Both public parsers retain the spelling of a bounded RFC JSON number document.
+law number_document_agreement:
+  for +s: String
+  for +number: Number.Number
+  for +limit: Nat
+  for cap: N.le(limit,L.pow2(32n))
+  for spelling: {Model.byte.text(Number.render(number)) == s : String}
+  for bounded: Domain.Text(Model.byte.text(Number.render(number)),limit)
   {Projection.result(Json.parse.bytes(Json.utf8(s))) == J.parse(s) : Maybe<&2,J.Val>}
 
 law map_identity:
