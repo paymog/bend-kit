@@ -12,6 +12,7 @@ import ./list-roundtrip-proof.bend as ListRoundtrip
 import ./map-proof.bend as Map
 import ./fold-proof.bend as Fold
 import ./slice-proof.bend as Slice
+import ./concat-proof.bend as Concat
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import ../lemmas/lemmas.bend as L
 
@@ -38,8 +39,8 @@ def Laws.set_past_len(a,i,v,h):
 def Laws.slice_matches_list(a,start,count,valid,fits):
   Slice.well_packed(a,start,count,valid,L.pow2(32n),{==},fits)
 
-def Laws.concat_pieces():
-  {==}
+def Laws.concat_matches_list(xs,valid,fits):
+  Concat.transport(xs,L.pow2(32n),{==},valid)(fits)
 
 def Laws.map_matches_list(f,a,valid,limit,word_limit,fit):
   Map.with_limit(~f,a,valid,limit,word_limit,fit)
@@ -86,9 +87,6 @@ def Laws.set_second_cell():
   {==}
 
 def Laws.slice_aligned_tail():
-  {==}
-
-def Laws.concat_cells():
   {==}
 
 def Laws.zip_cells():

@@ -5,6 +5,7 @@ import ../lemmas/perfect.bend as P
 import ../lemmas/lemmas.bend as L
 import ./map-view-proof.bend as MapView
 import ./slice-model-proof.bend as Slice
+import ./list-view-proof.bend as Views
 
 def octets(xs: List<&2, U32>) -> String:
   match xs:
@@ -180,8 +181,42 @@ law slice_matches_list:
   for fits: P.lt(Nat.add(Slice.width(U32.to_nat(start),U32.to_nat(count),U32.to_nat(len(a))),7n),L.pow2(32n))
   {sliced(A.slice(a,start,count)) == (a,Slice.view(A.to_list(a),U32.to_nat(start),U32.to_nat(count))) : A.F32Array & List<&2,F32>}
 
-law concat_pieces:
-  {list(A.concat([of([1.0, 2.5]), of([]), of([neg2(), 0.5, 3.0])])) == [1.0, 2.5, neg2(), 0.5, 3.0] : List<&2, F32>}
+type PieceShape is Data:
+  PieceShape{len: U32, depth: Nat, cells: List<&2,A.Cell>}
+
+def pack_pieces(xs: List<&2,PieceShape>) -> List<&1,A.F32Array>:
+  match xs:
+    case Nil{}: Nil{}
+    case Con{PieceShape{len,d,cells},t}:
+      Con{A.F32Array{len,P.build(A.Cell,A.zero(),d,cells)},pack_pieces(t)}
+
+def PiecesWellPacked(xs: List<&2,PieceShape>) -> Type:
+  match xs:
+    case Nil{}: Unit
+    case Con{PieceShape{len,d,cells},t}:
+      P.lt(d,32n) &
+      P.le(Nat.pow(2n,d),P.len(A.Cell,A.zero(),cells)) &
+      P.le(Nat.div(Nat.add(U32.to_nat(len),7n),8n),Nat.pow(2n,d)) &
+      PiecesWellPacked(t)
+
+def PackedPieces(xs: List<&1,A.F32Array>) -> Type:
+  &shape: List<&2,PieceShape> -> {pack_pieces(shape) == xs : List<&1,A.F32Array>} & PiecesWellPacked(shape)
+
+def concat_size(xs: List<&1,A.F32Array>) -> Nat:
+  match xs:
+    case Nil{}: 0n
+    case Con{x,t}: Nat.add(U32.to_nat(len(x)),concat_size(t))
+
+def concat_list(xs: List<&1,A.F32Array>) -> List<&2,F32>:
+  match xs:
+    case Nil{}: Nil{}
+    case Con{x,t}: Views.append(A.to_list(x),concat_list(t))
+
+law concat_matches_list:
+  for xs: List<&1,A.F32Array>
+  for valid: PackedPieces(xs)
+  for fits: P.lt(Nat.add(concat_size(xs),7n),L.pow2(32n))
+  {A.to_list(A.concat(xs)) == concat_list(xs) : List<&2,F32>}
 
 law map_matches_list:
   for ~f: F32 -> F32
@@ -260,9 +295,6 @@ law set_second_cell:
 # An aligned slice moves whole cells, so its last cell must lose the lanes past its len.
 law slice_aligned_tail:
   {cell(piece_of(A.slice(of(eleven()), 0, 2)), 0) == A.Cell{1.0, 2.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0} : A.Cell}
-
-law concat_cells:
-  {list(A.concat([of([1.0, 2.5, neg2(), 0.5, 3.0, 4.0, 5.0, 6.0]), of([7.0, 8.0]), of([9.0])])) == eleven() : List<&2, F32>}
 
 law zip_cells:
   {zipped(A.zip_with(~keep, of(eleven()), A.map(~flip, of(eleven())))) == Some{flipped()} : Maybe<&2, List<&2, F32>>}
