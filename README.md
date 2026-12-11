@@ -129,7 +129,7 @@ Each package README has the import, one example, and the limits that change the 
 | [`hairpin`](hairpin) | `bend-kit-hairpin@0.19.1.1/hairpin.bend` | An HTTP client: base URL, headers, pool, cookies, redirects, streams, and proven retries with a shared budget, deadlines, and a circuit breaker. |
 | [`retry`](retry) | `bend-kit-retry@0.3.0.0/retry.bend` | A pure retry policy: a shared attempt budget, a deadline, bounded backoff with jitter, and a circuit breaker, with proofs. |
 | [`websocket`](websocket) | `bend-kit-websocket@0.5.0.0/websocket.bend` | RFC 6455 client handshake and frames. |
-| [`multipart`](multipart) | `bend-kit-multipart@0.3.0.4/multipart.bend` | RFC 7578 form-data encode and decode. |
+| [`multipart`](multipart) | `bend-kit-multipart@0.4.0.0/multipart.bend` | RFC 7578 form-data encode and decode. |
 
 ### Identity
 

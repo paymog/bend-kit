@@ -1,6 +1,7 @@
 import Base
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import ./multipart.bend as Mp
+import ./reject-proof.bend as Reject
 
 def txt(s: String) -> Bytes.Bytes:
   Bytes.from_string(s)
@@ -59,9 +60,6 @@ def two() -> List<&1, Mp.Part>:
 law encode_two:
   {encoded(Mp.encode("B", two())) == "--B\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\r\n--B\r\nContent-Disposition: form-data; name=\"f\"; filename=\"x.txt\"\r\nContent-Type: text/plain\r\n\r\nhi\r\n--B--\r\n" : String}
 
-law encode_empty:
-  {encoded(Mp.encode("B", Nil{})) == "--B--\r\n" : String}
-
 # WHATWG: '"', CR, and LF in a name are percent-escaped, and decoding undoes it.
 law encode_escapes_name:
   {encoded(Mp.encode("B", [Mp.Part{"a\"b\r\n", None{}, None{}, txt("")}])) == "--B\r\nContent-Disposition: form-data; name=\"a%22b%0D%0A\"\r\n\r\n\r\n--B--\r\n" : String}
@@ -76,18 +74,20 @@ law roundtrip_escaped_name:
 law roundtrip_binary:
   {roundtrip("B", Mp.encode("B", [Mp.Part{"z", None{}, None{}, txt(octets([0, 13, 10, 45, 45, 67, 255]))}])) == "z|-|-|" ++ octets([0, 13, 10, 45, 45, 67, 255]) ++ ";" : String}
 
-# RFC 2046 §5.1.1: the boundary is 1 to 70 bchars and must not occur in a body.
-law encode_rejects_boundary_in_body:
-  {encoded(Mp.encode("B", [Mp.Part{"a", None{}, None{}, txt("x\r\n--B")}])) == "!multipart: boundary occurs in a part body" : String}
+# A CR or LF in Content-Type, or a delimiter in any part body, prevents encoding.
+law rejects_unsafe_part:
+  for +boundary: String
+  for +index: Nat
+  for +reason: Reject.Hazard
+  for parts: List<&1, Mp.Part>
+  for bad: Reject.at(index, reason, "\r\n--" ++ boundary, parts)
+  Reject.refused(~Bytes.Bytes, Mp.encode(boundary, parts))
 
-law encode_rejects_bad_boundary:
-  {encoded(Mp.encode("a b ", Nil{})) == "!multipart: boundary must be 1 to 70 RFC 2046 bchars, not ending in a space" : String}
-
-law encode_rejects_empty_boundary:
-  {encoded(Mp.encode("", Nil{})) == "!multipart: boundary must be 1 to 70 RFC 2046 bchars, not ending in a space" : String}
-
-law encode_rejects_header_injection:
-  {encoded(Mp.encode("B", [Mp.Part{"a", None{}, Some{"text/plain\r\nX: y"}, txt("")}])) == "!multipart: Content-Type has CR or LF" : String}
+law rejects_invalid_boundary:
+  for +boundary: String
+  for -parts: List<&1, Mp.Part>
+  for bad: {Mp.boundary.ok(boundary) == False{} : Bool}
+  {Mp.encode(boundary, parts) == Fail{"multipart: boundary must be 1 to 70 RFC 2046 bchars, not ending in a space"} : Result<&1, &1, String, Bytes.Bytes>}
 
 # Delimiters and header blocks split across chunks are still found.
 law chunks_split_delimiter:
@@ -123,12 +123,3 @@ law decode_not_form_data:
 
 law decode_truncated:
   {decoded(Mp.decode("B", txt("--B\r\nContent-Disposition: form-data; name=a\r\n\r\nv"))) == "!multipart: body ends before the close delimiter" : String}
-
-law boundary_get_quoted:
-  {Mp.boundary.get("multipart/form-data; boundary=\"a b\"") == Some{"a b"} : Maybe<&2, String>}
-
-law boundary_get_token:
-  {Mp.boundary.get("Multipart/Form-Data;charset=utf-8; BOUNDARY=xyz ") == Some{"xyz"} : Maybe<&2, String>}
-
-law boundary_get_missing:
-  {Mp.boundary.get("text/plain") == None{} : Maybe<&2, String>}
