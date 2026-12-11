@@ -8,12 +8,16 @@ import ./json-token-proof.bend as Token
 import ./json-projected-proof.bend as Reference
 import ./json-quoted-agreement-proof.bend as Quoted
 import ./json-number-agreement-proof.bend as Number
+import ./json-keyword-document-proof.bend as Keyword
 
 def Laws.quoted_string_agreement(s, document):
   Quoted.document(s,document)
 
 def Laws.number_document_agreement(s, number, limit, cap, spelling, bounded):
   Number.document(s,number,limit,cap,spelling,bounded)
+
+def Laws.keyword_document_agreement(white, word, tail, limit, cap, spaced, bounded):
+  Keyword.document(white,word,tail,limit,cap,spaced,bounded)
 
 def Laws.lit_consumes_prefix(text, tail, off, left):
   Token.literal(text,tail,off,left)

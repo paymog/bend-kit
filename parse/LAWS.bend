@@ -11,6 +11,8 @@ import ./json-quoted-agreement-proof.bend as Quoted
 import ./json-number-grammar-proof.bend as Number
 import ./json-valid.bend as Domain
 import ../json/value-model.bend as Model
+import ../json/parser-proof.bend as Keyword
+import ../json/scan-proof.bend as Scan
 
 # Both public parsers give the same value for a well-formed bounded JSON string
 # document, including raw Unicode, escaped surrogates, and replacement.
@@ -28,6 +30,19 @@ law number_document_agreement:
   for spelling: {Model.byte.text(Number.render(number)) == s : String}
   for bounded: Domain.Text(Model.byte.text(Number.render(number)),limit)
   {Projection.result(Json.parse.bytes(Json.utf8(s))) == J.parse(s) : Maybe<&2,J.Val>}
+
+# Both public parsers agree on every bounded document whose first non-space
+# character is n, t, or f, including incomplete keywords and trailing junk.
+law keyword_document_agreement:
+  for +white: String
+  for +word: Keyword.Literal
+  for +tail: String
+  for +limit: Nat
+  for cap: N.le(limit,L.pow2(32n))
+  for spaced: Scan.Oks(~J.is_ws,Domain.codes(white))
+  for bounded: Domain.Text(white ++ SCon{Chr{Keyword.literal.first(word)},tail},limit)
+  {Projection.result(Json.parse.bytes(Json.utf8(white ++ SCon{Chr{Keyword.literal.first(word)},tail}))) ==
+    J.parse(white ++ SCon{Chr{Keyword.literal.first(word)},tail}) : Maybe<&2,J.Val>}
 
 law map_identity:
   for ~A: Data
