@@ -2,6 +2,30 @@ import Base
 import ./pure.bend as Sigv4
 import ./xml.bend as Xml
 
+def Line(s: String) -> Data:
+  match s:
+    case SNil{}:
+      Unit
+    case SCon{Chr{c}, t}:
+      +Sigma<{U32.is_eq(c, 10) == False{} : Bool}, _ => Line(t)>
+
+# Date and scope use LF as their field delimiter; the final digest has no delimiter.
+# This is a serialization law. Digest and HMAC behavior is trusted to the foreign
+# crypto implementation, and no collision-resistance claim is made here.
+law string_to_sign_injective:
+  for +d1: String
+  for +s1: String
+  for +h1: String
+  for +d2: String
+  for +s2: String
+  for +h2: String
+  for ld1: Line(d1)
+  for ls1: Line(s1)
+  for ld2: Line(d2)
+  for ls2: Line(s2)
+  for same: {Sigv4.to_sign(d1, s1, h1) == Sigv4.to_sign(d2, s2, h2) : String}
+  {(d1, (s1, h1)) == (d2, (s2, h2)) : String & (String & String)}
+
 type XmlCharRule is Data:
   Scalar{value: U32}
   Range{first: U32, last: U32}
