@@ -2,16 +2,34 @@ import Base
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import ./multipart.bend as Mp
 import ./reject-proof.bend as Reject
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
+import bend-mathlib@0.8.0.0/nat.bend as N
+import ./encode-frame-proof.bend as Enc
+import ./decode-run-proof.bend as Run
+import ./wire-frame-proof.bend as Wire
+import ./packed-wire-proof.bend as Packet
+import ./roundtrip-proof.bend as Roundtrip
+
+# Lossless metadata, canonical body buffers, and representable framing round-trip exactly.
+law roundtrip_parts:
+  for +boundary: String
+  for +parts: List<&2, Enc.Part>
+  for +bound: Nat
+  for +cap: U32
+  for wide: N.le(bound, L.pow2(32n))
+  for actual_cap: {Mp.MAX_HEAD() == cap : U32}
+  for valid_boundary: {Mp.boundary.ok(boundary) == True{} : Bool}
+  for delimiter_fits: N.lt(String.length(Wire.delimiter(boundary)), bound)
+  for terminator_fits: N.lt(4n, bound)
+  for encodable: Enc.Allowed(parts, Wire.delimiter(boundary), bound)
+  for lossless: Wire.Lossless(parts, boundary)
+  for headers_fit: Run.Capped(parts, cap)
+  for octets: Packet.Octets(parts, boundary)
+  for frame_fits: N.lt(Nat.add(String.length(Wire.text(parts, boundary)), 10n), bound)
+  {Roundtrip.decoded(boundary, Mp.encode(boundary, Enc.parts(parts))) == Done{Enc.parts(parts)} : Result<&1, &1, String, List<&1, Mp.Part>>}
 
 def txt(s: String) -> Bytes.Bytes:
   Bytes.from_string(s)
-
-def octets(xs: List<&2, U32>) -> String:
-  match xs:
-    case Nil{}:
-      SNil{}
-    case Con{h, t}:
-      SCon{Chr{h}, octets(t)}
 
 def opt(m: Maybe<&2, String>) -> String:
   match m:
@@ -46,34 +64,9 @@ def encoded(r: Result<&1, &1, String, Bytes.Bytes>) -> String:
     case Done{b}:
       Bytes.to_string(b)
 
-def roundtrip(+b: String, r: Result<&1, &1, String, Bytes.Bytes>) -> String:
-  match r:
-    case Fail{e}:
-      "!" ++ e
-    case Done{body}:
-      decoded(Mp.decode(b, body))
-
-def two() -> List<&1, Mp.Part>:
-  [Mp.Part{"a", None{}, None{}, txt("1")}, Mp.Part{"f", Some{"x.txt"}, Some{"text/plain"}, txt("hi")}]
-
-# RFC 7578 §4.1: dash-boundary CRLF, headers, CRLF, body; CRLF before each next delimiter; close with "--".
-law encode_two:
-  {encoded(Mp.encode("B", two())) == "--B\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\r\n--B\r\nContent-Disposition: form-data; name=\"f\"; filename=\"x.txt\"\r\nContent-Type: text/plain\r\n\r\nhi\r\n--B--\r\n" : String}
-
 # WHATWG: '"', CR, and LF in a name are percent-escaped, and decoding undoes it.
 law encode_escapes_name:
   {encoded(Mp.encode("B", [Mp.Part{"a\"b\r\n", None{}, None{}, txt("")}])) == "--B\r\nContent-Disposition: form-data; name=\"a%22b%0D%0A\"\r\n\r\n\r\n--B--\r\n" : String}
-
-law roundtrip_two:
-  {roundtrip("B", Mp.encode("B", two())) == "a|-|-|1;f|x.txt|text/plain|hi;" : String}
-
-law roundtrip_escaped_name:
-  {roundtrip("B", Mp.encode("B", [Mp.Part{"q\"n", Some{"a\"b"}, None{}, txt("v")}])) == "q\"n|a\"b|-|v;" : String}
-
-# Binary octets, CR, LF, and dashes in a body are data.
-law roundtrip_binary:
-  {roundtrip("B", Mp.encode("B", [Mp.Part{"z", None{}, None{}, txt(octets([0, 13, 10, 45, 45, 67, 255]))}])) == "z|-|-|" ++ octets([0, 13, 10, 45, 45, 67, 255]) ++ ";" : String}
-
 # A CR or LF in Content-Type, or a delimiter in any part body, prevents encoding.
 law rejects_unsafe_part:
   for +boundary: String
