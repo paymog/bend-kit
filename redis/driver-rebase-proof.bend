@@ -7,6 +7,9 @@ import ./item-prefix-proof.bend as Item
 import ../bytes/append-proof.bend as Packed
 import bend-mathlib@0.8.0.0/nat.bend as N
 import ../bytes/hub-proof.bend as Hub
+import ./rebase-search-proof.bend as Search
+import ./pause-proof.bend as Pause
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import ../lemmas/array.bend as Tree
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 
@@ -184,3 +187,137 @@ def blob_present(+kind: Item.BlobKind,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b:
   %crlf : {buffer_shift(D.Buf(len,b),R.blob.crlf(tag,n,i,stack,(D.Buf(old,a),u)),cut) ==
     R.blob.crlf(tag,n,j,stack,(D.Buf(len,b),_)) : Bytes.Bytes & R.St}
   blob_delimited(u,kind,old,a,len,b,n,i,j,cut,stack,at,seen)
+
+def expand_width(+x: Nat,+y: Nat,+z: Nat,+w: Nat,
+    ew: {w == Nat.add(y,2n) : Nat},room: N.le(Nat.add(x,w),z)) ->
+    N.le(Nat.add(Nat.add(x,y),2n),z):
+  %Equal.sym(Nat,Nat.add(Nat.add(x,y),2n),Nat.add(x,Nat.add(y,2n)),N.add_assoc(x,y,2n)) : N.le(_,z)
+  %ew : N.le(Nat.add(x,_),z)
+  room
+
+def room_true(+i: U32,+w: U32,+len: U32,test: {Bytes.fits(len,i,w) == True{} : Bool}) ->
+    N.le(Nat.add(U32.to_nat(i),U32.to_nat(w)),U32.to_nat(len)):
+  %Pause.fits(len,i,w) : {_ == True{} : Bool}
+  test
+
+def fit_room(+i: U32,+n: U32,+len: U32,+safe: N.lt(Nat.add(U32.to_nat(n),2n),L.pow2(32n)),
+    test: {Bytes.fits(len,i,U32.add(n,2)) == True{} : Bool}) ->
+    N.le(Nat.add(Nat.add(U32.to_nat(i),U32.to_nat(n)),2n),U32.to_nat(len)):
+  +x = U32.to_nat(i)
+  +y = U32.to_nat(n)
+  +z = U32.to_nat(len)
+  +w = U32.to_nat(U32.add(n,2))
+  +two : {U32.to_nat(2) == 2n : Nat} = {==}
+  +bound : N.lt(Nat.add(y,U32.to_nat(2)),L.pow2(32n)) = (%Equal.sym(Nat,U32.to_nat(2),2n,two) : N.lt(Nat.add(y,_),L.pow2(32n)); safe)
+  +word : {w == Nat.add(y,U32.to_nat(2)) : Nat} = L.u32_add_nat(n,2,bound)
+  +exact : {w == Nat.add(y,2n) : Nat} = (%two : {w == Nat.add(y,_) : Nat}; word)
+  expand_width(x,y,z,w,exact,room_true(i,U32.add(n,2),len,test))
+
+def body_room(+i: U32,+n: U32,+len: U32,
+    room: N.le(Nat.add(Nat.add(U32.to_nat(i),U32.to_nat(n)),2n),U32.to_nat(len))) ->
+    N.le(Nat.add(U32.to_nat(i),U32.to_nat(n)),U32.to_nat(len)):
+  +p = Nat.add(U32.to_nat(i),U32.to_nat(n))
+  N.le_trans(p,Nat.add(p,2n),U32.to_nat(len),N.le_add_right(p,2n),room)
+
+def delimiter_room(+i: U32,+n: U32,+len: U32,
+    +room: N.le(Nat.add(Nat.add(U32.to_nat(i),U32.to_nat(n)),2n),U32.to_nat(len))) ->
+    N.le(Nat.add(2n,U32.to_nat(U32.add(i,n))),U32.to_nat(len)):
+  +p = Nat.add(U32.to_nat(i),U32.to_nat(n))
+  +m = U32.to_nat(len)
+  +s = U32.to_nat(U32.add(i,n))
+  +bounded = N.lt_of_le_of_lt(p,m,L.pow2(32n),body_room(i,n,len,room),L.u32_to_nat_lt(len))
+  %Equal.sym(Nat,s,p,L.u32_add_nat(i,n,bounded)) : N.le(Nat.add(2n,_),m)
+  %N.add_comm(p,2n) : N.le(_,m)
+  room
+
+def below_word(+n: Nat,+len: U32,h: N.le(n,U32.to_nat(len))) -> N.lt(n,L.pow2(32n)):
+  N.lt_of_le_of_lt(n,U32.to_nat(len),L.pow2(32n),h,L.u32_to_nat_lt(len))
+
+def blob_end(+i: U32,+j: U32,+n: U32,+cut: U32,+old: U32,+len: U32,
+    start: {U32.to_nat(i) == Nat.add(U32.to_nat(cut),U32.to_nat(j)) : Nat},
+    +ra: N.le(Nat.add(Nat.add(U32.to_nat(i),U32.to_nat(n)),2n),U32.to_nat(old)),
+    +rb: N.le(Nat.add(Nat.add(U32.to_nat(j),U32.to_nat(n)),2n),U32.to_nat(len))) ->
+    {U32.sub(U32.add(U32.add(i,n),2),cut) == U32.add(U32.add(j,n),2) : U32}:
+  +x = U32.add(i,n)
+  +y = U32.add(j,n)
+  +p = Nat.add(U32.to_nat(i),U32.to_nat(n))
+  +q = Nat.add(U32.to_nat(j),U32.to_nat(n))
+  +a = below_word(p,old,body_room(i,n,old,ra))
+  +b = below_word(q,len,body_room(j,n,len,rb))
+  +k = U32.to_nat(cut)
+  +two : {U32.to_nat(2) == 2n : Nat} = {==}
+  +xa : N.lt(Nat.add(U32.to_nat(x),U32.to_nat(2)),L.pow2(32n)) = (
+    %Equal.sym(Nat,U32.to_nat(2),2n,two) : N.lt(Nat.add(U32.to_nat(x),_),L.pow2(32n))
+    %Equal.sym(Nat,U32.to_nat(x),p,L.u32_add_nat(i,n,a)) : N.lt(Nat.add(_,2n),L.pow2(32n))
+    below_word(Nat.add(p,2n),old,ra))
+  +yb : N.lt(Nat.add(U32.to_nat(y),U32.to_nat(2)),L.pow2(32n)) = (
+    %Equal.sym(Nat,U32.to_nat(2),2n,two) : N.lt(Nat.add(U32.to_nat(y),_),L.pow2(32n))
+    %Equal.sym(Nat,U32.to_nat(y),q,L.u32_add_nat(j,n,b)) : N.lt(Nat.add(_,2n),L.pow2(32n))
+    below_word(Nat.add(q,2n),len,rb))
+  Byte.word_offset(U32.add(x,2),U32.add(y,2),cut,
+    Byte.advance_offset(x,y,2,k,Byte.advance_offset(i,j,n,k,start,a,b),xa,yb))
+
+def blob_fit(ok: Bool,+kind: Item.BlobKind,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32>,+cut: U32,
+    +n: U32,+i: U32,-stack: List<&1,R.Frame>,
+    +safe: N.lt(Nat.add(U32.to_nat(n),2n),L.pow2(32n)),
+    +start: {U32.to_nat(i) == Nat.add(U32.to_nat(cut),U32.to_nat(U32.sub(i,cut))) : Nat},
+    +prior: String,+limit: Nat,
+    +ca: D.Shape(old,a),+cb: D.Shape(len,b),+sa: N.lt(Nat.add(U32.to_nat(old),3n),limit),
+    +sb: N.lt(Nat.add(U32.to_nat(len),3n),limit),+fits: N.le(limit,L.pow2(32n)),
+    +content: {Bytes.to_string(D.Buf(old,a)) == prior ++ Bytes.to_string(D.Buf(len,b)) : String},
+    prefix: {U32.to_nat(cut) == String.length(prior) : Nat},
+    ra: {Bytes.fits(old,i,U32.add(n,2)) == ok : Bool},rb: {Bytes.fits(len,U32.sub(i,cut),U32.add(n,2)) == ok : Bool},
+    seen: N.le(Nat.add(U32.to_nat(i),U32.to_nat(n)),U32.to_nat(old)) ->
+      N.le(Nat.add(U32.to_nat(U32.sub(i,cut)),U32.to_nat(n)),U32.to_nat(len)) ->
+      payload(kind,old,a,len,b,n,i,U32.sub(i,cut))) ->
+    {buffer_shift(D.Buf(len,b),R.blob.fit(ok,Item.blob_tag(kind),n,i,stack,D.Buf(old,a)),cut) ==
+      R.blob.fit(ok,Item.blob_tag(kind),n,U32.sub(i,cut),stack,D.Buf(len,b)) : Bytes.Bytes & R.St}:
+  match ok:
+    case False{}: {==}
+    case True{}:
+      +j = U32.sub(i,cut)
+      +x = U32.add(i,n)
+      +y = U32.add(j,n)
+      +k = U32.to_nat(cut)
+      +p = Nat.add(U32.to_nat(i),U32.to_nat(n))
+      +q = Nat.add(U32.to_nat(j),U32.to_nat(n))
+      +a_room = fit_room(i,n,old,safe,ra)
+      +b_room = fit_room(j,n,len,safe,rb)
+      +new_body = body_room(j,n,len,b_room)
+      +shift = Byte.advance_offset(i,j,n,k,start,below_word(p,old,body_room(i,n,old,a_room)),below_word(q,len,new_body))
+      +off : {U32.to_nat(x) == Nat.add(String.length(prior),U32.to_nat(y)) : Nat} = (
+        %prefix : {U32.to_nat(x) == Nat.add(_,U32.to_nat(y)) : Nat}
+        shift)
+      +same = Search.compacted_crlf(x,y,prior,old,a,len,b,limit,ca,cb,sa,sb,fits,content,off,
+        delimiter_room(i,n,old,a_room),delimiter_room(j,n,len,b_room))
+      blob_present(kind,old,a,len,b,n,i,j,cut,stack,same,blob_end(i,j,n,cut,old,len,start,a_room,b_room),
+        seen(body_room(i,n,old,a_room),new_body))
+
+def blob_room(+kind: Item.BlobKind,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32>,+cut: U32,
+    +n: U32,+i: U32,-stack: List<&1,R.Frame>,
+    safe: N.lt(Nat.add(U32.to_nat(n),2n),L.pow2(32n)),
+    +start: {U32.to_nat(i) == Nat.add(U32.to_nat(cut),U32.to_nat(U32.sub(i,cut))) : Nat},
+    +prior: String,+limit: Nat,
+    +ca: D.Shape(old,a),+cb: D.Shape(len,b),+sa: N.lt(Nat.add(U32.to_nat(old),3n),limit),
+    +sb: N.lt(Nat.add(U32.to_nat(len),3n),limit),+fits: N.le(limit,L.pow2(32n)),
+    +content: {Bytes.to_string(D.Buf(old,a)) == prior ++ Bytes.to_string(D.Buf(len,b)) : String},
+    +prefix: {U32.to_nat(cut) == String.length(prior) : Nat},
+    seen: N.le(Nat.add(U32.to_nat(i),U32.to_nat(n)),U32.to_nat(old)) ->
+      N.le(Nat.add(U32.to_nat(U32.sub(i,cut)),U32.to_nat(n)),U32.to_nat(len)) ->
+      payload(kind,old,a,len,b,n,i,U32.sub(i,cut))) ->
+    {buffer_shift(D.Buf(len,b),R.blob.room(Item.blob_tag(kind),n,i,stack,(D.Buf(old,a),old)),cut) ==
+      R.blob.room(Item.blob_tag(kind),n,U32.sub(i,cut),stack,(D.Buf(len,b),len)) : Bytes.Bytes & R.St}:
+  +j = U32.sub(i,cut)
+  +tag = Item.blob_tag(kind)
+  +w = U32.add(n,2)
+  +x = Bytes.fits(old,i,w)
+  +y = Bytes.fits(len,j,w)
+  +k = U32.to_nat(cut)
+  +length : {U32.to_nat(old) == Nat.add(k,U32.to_nat(len)) : Nat} = (
+    %Equal.sym(Nat,k,String.length(prior),prefix) : {U32.to_nat(old) == Nat.add(_,U32.to_nat(len)) : Nat}
+    Byte.length_shift(prior,old,a,len,b,limit,ca,cb,sa,sb,fits,content))
+  +same = Byte.room_shift(old,len,i,j,w,k,start,length)
+  %same : {buffer_shift(D.Buf(len,b),R.blob.fit(x,tag,n,i,stack,D.Buf(old,a)),cut) ==
+    R.blob.fit(_,tag,n,j,stack,D.Buf(len,b)) : Bytes.Bytes & R.St}
+  blob_fit(x,kind,old,a,len,b,cut,n,i,stack,safe,start,prior,limit,ca,cb,sa,sb,fits,content,prefix,{==},
+    Equal.sym(Bool,x,y,same),seen)
