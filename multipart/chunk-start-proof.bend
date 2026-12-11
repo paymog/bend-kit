@@ -84,18 +84,3 @@ def prepend_empty(+xs: List<&2, Bytes.View>, +bound: Nat, +fit: Bytes.room(Packe
     {B.append(_, Bytes.wire(wire)) == Bytes.wire(wire) : B.Bytes}
   Empty.app(wire, bound, clean,
     (%Equal.sym(Nat, Bytes.count(wire), r, len) : Bytes.room(_, bound); fit), wide)
-
-def merge_ready(~merge: @+b:String -> @+bound:Nat -> Chunks.Merge(b, bound), +b: String, +bound: Nat, +xs: List<&2, Bytes.View>,
-    +wide: N.le(bound, L.pow2(32n)), +nf: N.lt(String.length(Wire.delimiter(b)), bound), +fit: Chunks.Fit(Packet.total(xs), bound),
-    safe: Chunk.Safe(xs) & Chunk.Safe(xs)) ->
-    {Mp.decode.chunks(b, Cat.wires(xs)) == Mp.decode(b, B.concat(Cat.wires(xs))) : Chunks.Output()}:
-  (left, right) = safe
-  +v = Slice.packed("")
-  +n = Packet.total(xs)
-  +room = Chunks.room(n, bound, fit)
-  +lead_room = N.lt_of_le_of_lt(5n, Nat.add(n, 10n), bound, N.le_trans(5n, 10n, Nat.add(n, 10n), {==}, N.le_add_left(10n, n)), fit)
-  %idle(b, bound, lead_room, wide, nf) :
-    {Mp.chunks.go(Cat.wires(xs), _) == Mp.chunks.end(Chunks.first(b, B.concat(Cat.wires(xs)))) : Chunks.Output()}
-  %prepend_empty(xs, bound, room, wide, Chunk.facts(xs, bound, wide, room, right)) :
-    {Mp.chunks.go(Cat.wires(xs), Chunks.first(b, Bytes.wire(v))) == Mp.chunks.end(Chunks.first(b, _)) : Chunks.Output()}
-  Chunks.fold(~merge, b, bound, xs, v, wide, nf, Empty.empty_clean(), fit, left)

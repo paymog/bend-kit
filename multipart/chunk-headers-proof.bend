@@ -23,10 +23,7 @@ import ./parser-step-proof.bend as Step
 import ./header-item-proof.bend as Meta
 import ./hit-span-proof.bend as Span
 import ./collect-frame-proof.bend as Empty
-
-type Caps is Data:
-  HeaderCaps{cap: U32, pending: U32, cap_value: {Mp.MAX_HEAD() == cap : U32}, pending_value: {U32.add(Mp.MAX_HEAD(), 3) == pending : U32},
-    delta: {U32.to_nat(pending) == 3n+U32.to_nat(cap) : Nat}}
+import ./header-parameters-proof.bend as Head
 
 type Fields is Data:
   HeaderFields{name: String, filename: Maybe<&2, String>, ctype: Maybe<&2, String>}
@@ -34,9 +31,6 @@ type Fields is Data:
 def head_items(fields: Fields) -> List<&1, Mp.Item>:
   HeaderFields{n, f, c} = fields
   [Mp.Head{n, f, c}]
-
-def max_caps() -> Caps:
-  HeaderCaps{16384, 16387, {==}, {==}, {==}}
 
 def cap_error() -> String:
   "multipart: header block or boundary line too long"
@@ -196,7 +190,7 @@ def found(big: Bool, +cfg: Sim.Config, +cap: U32, +f: Nat, +g: Nat, +v: Bytes.Vi
         found_step(cfg, v, j, False{}, cap, hit, val, cmp),
         Header.found(v, x, j, Sim.delimiter(cfg), Sim.word_width(cfg), Nil{}, bound, cv, cx, wide, four, room, hit), rec)
 
-def split(hit: Maybe<&2, U32>, +cfg: Sim.Config, +caps: Caps, +f: Nat, +g: Nat, +v: Bytes.View, +x: Bytes.View, +ps: List<&2, Enc.Part>,
+def split(hit: Maybe<&2, U32>, +cfg: Sim.Config, caps: Head.Caps, +f: Nat, +g: Nat, +v: Bytes.View, +x: Bytes.View, +ps: List<&2, Enc.Part>,
     cv: Bytes.Canonical(v), cx: Bytes.Canonical(x), room: Bytes.room(Nat.add(Bytes.count(v), Bytes.count(x)), Sim.width_of_bound(cfg)),
     fuel: Limits.FuelFits(Bytes.append(v, x), Sim.width_of_bound(cfg)), fit: Parts.WithPending(ps, Bytes.append(v, x), Sim.width_of_bound(cfg)),
     wide: N.le(Sim.width_of_bound(cfg), L.pow2(32n)), four: N.lt(4n, Sim.width_of_bound(cfg)),
@@ -204,12 +198,12 @@ def split(hit: Maybe<&2, U32>, +cfg: Sim.Config, +caps: Caps, +f: Nat, +g: Nat, 
     source: {B.find(Bytes.wire(v), "\r\n\r\n") == (Bytes.wire(v), hit) : B.Bytes & Maybe<&2, U32>},
     rec: Active.Recur(cfg, f, g, x)) -> Sim.Goal(cfg, 1n+f, 1n+g, Mp.Heads{}, v, x, ps):
   match hit caps:
-    case None{} HeaderCaps{+cap, +pending, val, lim, delta}:
+    case None{} Head.HeaderCaps{+cap, +pending, val, lim, delta}:
       wait(U32.is_lt(pending, Slice.width_of(v)), cfg, cap, pending, f, g, v, x, ps, cv, cx, room, wide, four, fuel, gl, source, val, lim, delta, {==})
-    case Some{+j} HeaderCaps{+cap, pending, val, lim, delta}:
+    case Some{+j} Head.HeaderCaps{+cap, pending, val, lim, delta}:
       found(U32.is_lt(cap, j), cfg, cap, f, g, v, x, j, ps, cv, cx, room, fuel, fit, fl, gl, wide, four, source, val, {==}, rec)
 
-def progress(+cfg: Sim.Config, +caps: Caps, +f: Nat, +g: Nat, v: Bytes.View, +x: Bytes.View, +ps: List<&2, Enc.Part>,
+def progress(+cfg: Sim.Config, caps: Head.Caps, +f: Nat, +g: Nat, v: Bytes.View, +x: Bytes.View, +ps: List<&2, Enc.Part>,
     cv: Bytes.Canonical(v), cx: Bytes.Canonical(x), room: Bytes.room(Nat.add(Bytes.count(v), Bytes.count(x)), Sim.width_of_bound(cfg)),
     fuel: Limits.FuelFits(Bytes.append(v, x), Sim.width_of_bound(cfg)), fit: Parts.WithPending(ps, Bytes.append(v, x), Sim.width_of_bound(cfg)),
     wide: N.le(Sim.width_of_bound(cfg), L.pow2(32n)), four: N.lt(4n, Sim.width_of_bound(cfg)),

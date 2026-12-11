@@ -9,7 +9,6 @@ import ./packed-wire-proof.bend as Packet
 import ./chunk-concat-proof.bend as Chunk
 import ./collect-empty-proof.bend as Empty
 import ./collect-frame-proof.bend as Zero
-import ./wire-frame-proof.bend as Wire
 
 def State() -> Type:
   Result<&1, &1, String, Mp.Dec & List<&1, Mp.Part>>
@@ -31,11 +30,6 @@ def room(+n: Nat, +bound: Nat, fit: Fit(n, bound)) -> Bytes.room(n, bound):
 
 def smaller(+n: Nat, +m: Nat, +bound: Nat, le: N.le(n, m), fit: Fit(m, bound)) -> Fit(n, bound):
   N.lt_of_le_of_lt(Nat.add(n, 10n), Nat.add(m, 10n), bound, N.add_le_add_right(n, m, 10n, le), fit)
-
-def Merge(+b: String, +bound: Nat) -> Type:
-  N.le(bound, L.pow2(32n)) -> N.lt(String.length(Wire.delimiter(b)), bound) ->
-  @+a:Bytes.View -> @+x:Bytes.View -> Bytes.Canonical(a) -> Bytes.Canonical(x) -> Fit(Nat.add(Bytes.count(a), Bytes.count(x)), bound) ->
-    {Mp.chunks.step(first(b, Bytes.wire(a)), Bytes.wire(x)) == first(b, Bytes.wire(Bytes.append(a, x))) : State()}
 
 def concat_nil() -> {B.concat(Nil{}) == B.new(0) : B.Bytes}:
   Equal.trans(B.Bytes, B.concat(Nil{}), Bytes.wire(Cat.concat(Nil{})), B.new(0), Cat.bridge(Nil{}),
@@ -120,15 +114,3 @@ def cons(+b: String, +bound: Nat, +a: Bytes.View, +x: Bytes.View, +xs: List<&2, 
     Equal.cong(State(), Output(), s => Mp.chunks.go(Cat.wires(xs), s), old, next, merge),
     step(a, p0, xs, b, bound, wide, ca, cx, fit, one, Chunk.linked(p0, xs, bound, wide, room(Nat.add(m, p), bound, rest), cx, left),
       Chunk.facts(xs, bound, wide, room(p, bound, tail), right), Bytes.facts(a, p0, bound, ca, cx, room(Nat.add(n, m), bound, prefix), wide), rec))
-
-def fold(~merge: @+b:String -> @+bound:Nat -> Merge(b, bound), +b: String, +bound: Nat, +xs: List<&2, Bytes.View>, +a: Bytes.View,
-    +wide: N.le(bound, L.pow2(32n)), +nf: N.lt(String.length(Wire.delimiter(b)), bound),
-    +ca: Bytes.Canonical(a), +fit: Fit(Nat.add(Bytes.count(a), Packet.total(xs)), bound), safe: Chunk.Safe(xs)) ->
-    {Mp.chunks.go(Cat.wires(xs), first(b, Bytes.wire(a))) == Mp.chunks.end(first(b, B.append(Bytes.wire(a), B.concat(Cat.wires(xs))))) : Output()}:
-  match xs safe:
-    case Nil{} Unit{}: base(a, b, bound, ca, fit, wide)
-    case Con{Bytes.View{+n, +t}, +tail} Tuple{+cx, rest}:
-      +x : Bytes.View = Bytes.View{n, t}
-      cons(b, bound, a, x, tail, wide, ca, cx, fit, safe_triple(tail, Chunk.safe_pair(tail, rest)),
-        p => clean => lim => others => fold(~merge, b, bound, tail, p, wide, nf, clean, lim, others),
-        merge(b, bound, wide, nf, a, x, ca, cx, prefix_fit(Bytes.count(a), Bytes.count(x), Packet.total(tail), bound, fit)))
