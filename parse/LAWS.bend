@@ -125,6 +125,22 @@ law satisfy_preserves_cursor:
   for valid: cursor_valid(len,c)
   cursor_result(U32,len,P.satisfy(~accept,want,c))
 
+law lit_preserves_cursor:
+  for text: String
+  for +c: P.Cur
+  for +len: Nat
+  for cap: N.lt(len,L.pow2(32n))
+  for valid: cursor_valid(len,c)
+  cursor_result(String,len,P.lit(text,c))
+
+law take_while_preserves_cursor:
+  for ~accept: @+c: U32 -> Bool
+  for +c: P.Cur
+  for +len: Nat
+  for cap: N.lt(len,L.pow2(32n))
+  for valid: cursor_valid(len,c)
+  cursor_result(String,len,P.take_while(~accept,c))
+
 def cur(s: String, +o: U32, n: Nat) -> P.Cur:
   P.Cur{s, o, n}
 

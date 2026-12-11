@@ -2,6 +2,7 @@ import Base
 import ./LAWS.bend as Laws
 import ./parse.bend as P
 import bend-mathlib@0.8.0.0/nat.bend as N
+import bend-mathlib@0.8.0.0/bool.bend as B
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 
 def map_id(~A: Data, r: P.Res<A>) -> {P.map.r(~A, ~A, ~(x => x), r) == r : P.Res<A>}:
@@ -232,6 +233,93 @@ def satisfy_valid(~f: @+c: U32 -> Bool, want: String, c: P.Cur, +len: Nat, cap: 
 
 def Laws.satisfy_preserves_cursor(accept, want, c, len, cap, valid):
   satisfy_valid(~accept,want,c,len,cap,valid)
+
+def prefix_tail(same: Bool, +p: String, +s: String,
+    h: {String.starts_with.go.if(p,s,same) == True{} : Bool}) -> {String.starts_with.go(p,s) == True{} : Bool}:
+  match same:
+    case True{}: h
+    case False{}: Empty.absurd({String.starts_with.go(p,s) == True{} : Bool},B.false_ne_true()(h))
+
+def prefix_length(p: String, s: String, h: {String.starts_with(s,p) == True{} : Bool}) ->
+    {Nat.add(String.length(p),String.length(String.drop(s,String.length(p)))) == String.length(s) : Nat}:
+  match p s:
+    case SNil{} SNil{}: {==}
+    case SNil{} SCon{x,xs}: {==}
+    case SCon{x,xs} SNil{}:
+      Empty.absurd({1n+Nat.add(String.length(xs),0n) == 0n : Nat},B.false_ne_true()(h))
+    case SCon{+x,+xs} SCon{+y,+ys}:
+      +a = Nat.add(String.length(xs),String.length(String.drop(ys,String.length(xs))))
+      Equal.cong(Nat,Nat,n => 1n+n,a,String.length(ys),prefix_length(xs,ys,prefix_tail(Char.is_eq(y,x),xs,ys,h)))
+
+def cursor_skip(+o: U32, +k: Nat, +n: Nat, +len: Nat, +cap: N.lt(len,L.pow2(32n)),
+    +total: {Nat.add(U32.to_nat(o),Nat.add(k,n)) == len : Nat}) ->
+    {Nat.add(U32.to_nat(U32.add(o,U32.from_nat(k))),n) == len : Nat}:
+  +kn = Nat.add(k,n)
+  +j = U32.to_nat(o)
+  +fit = N.lt_of_le_of_lt(k,Nat.add(j,kn),L.pow2(32n),
+    N.le_trans(k,kn,Nat.add(j,kn),N.le_add_right(k,n),N.le_add_left(kn,j)),
+    L.lt_rw(Nat.add(j,kn),len,L.pow2(32n),total,cap))
+  +d = U32.from_nat(k)
+  +v = U32.to_nat(d)
+  +dlen : {Nat.add(Nat.add(j,v),n) == len : Nat} =
+    (%Equal.sym(Nat,v,k,L.u32_to_from_nat(k,fit)) : {Nat.add(Nat.add(j,_),n) == len : Nat};
+     Equal.trans(Nat,Nat.add(Nat.add(j,k),n),Nat.add(j,kn),len,N.add_assoc(j,k,n),total))
+  cursor_add(o,d,n,len,cap,dlen)
+
+def remaining_after(+n: Nat, +k: Nat, +r: Nat, eq: {Nat.add(k,r) == n : Nat}) -> {Nat.sub(n,k) == r : Nat}:
+  %eq : {Nat.sub(_,k) == r : Nat}
+  %Equal.sym(Nat,Nat.add(k,r),Nat.add(r,k),N.add_comm(k,r)) : {Nat.sub(_,k) == r : Nat}
+  N.add_sub_cancel(r,k)
+
+def lit_cursor(ok: Bool, +w: String, +s: String, +o: U32, +n: Nat, +len: Nat,
+    cap: N.lt(len,L.pow2(32n)), valid: Laws.cursor_valid(len,P.Cur{s,o,n}), test: {String.starts_with(s,w) == ok : Bool}) ->
+    Laws.cursor_result(String,len,P.lit.if(ok,w,s,o,n)):
+  match ok:
+    case False{}: Unit{}
+    case True{}:
+      (fuel,total) = valid
+      +k = String.length(w)
+      +tail = String.drop(s,k)
+      +r = String.length(tail)
+      +span = Equal.trans(Nat,Nat.add(k,r),String.length(s),n,prefix_length(w,s,test),fuel)
+      %Equal.sym(Nat,Nat.sub(n,k),r,remaining_after(n,k,r,span)) :
+        Laws.cursor_valid(len,P.Cur{tail,U32.add(o,U32.from_nat(k)),_})
+      ({==},cursor_skip(o,k,r,len,cap,(%Equal.sym(Nat,Nat.add(k,r),n,span) : {Nat.add(U32.to_nat(o),_) == len : Nat}; total)))
+
+def lit_valid(+w: String, c: P.Cur, +len: Nat, cap: N.lt(len,L.pow2(32n)), valid: Laws.cursor_valid(len,c)) ->
+    Laws.cursor_result(String,len,P.lit(w,c)):
+  match c:
+    case P.Cur{+s,o,n}: lit_cursor(String.starts_with(s,w),w,s,o,n,len,cap,valid,{==})
+
+def Laws.lit_preserves_cursor(text, c, len, cap, valid):
+  lit_valid(text,c,len,cap,valid)
+
+def cursor_next(+tail: String, +h: U32, +o: U32, +n: Nat, +len: Nat, cap: N.lt(len,L.pow2(32n)),
+    valid: Laws.cursor_valid(len,P.Cur{SCon{Chr{h},tail},o,n})) ->
+    Laws.cursor_valid(len,P.Cur{tail,U32.add(o,1),P.dec(n)}):
+  (fuel,total) = valid
+  satisfy_step(True{},h,tail,o,n,"",len,cap,fuel,total)
+
+def take_cursor(~f: @+c: U32 -> Bool, t: String, ok: Bool, +h: U32, +o: U32, +n: Nat, acc: String, +len: Nat,
+    +cap: N.lt(len,L.pow2(32n)), valid: Laws.cursor_valid(len,P.Cur{SCon{Chr{h},t},o,n})) ->
+    Laws.cursor_result(String,len,P.take_while.go(~f,t,h,o,n,acc,ok)):
+  match t ok:
+    case SNil{} False{}: valid
+    case SNil{} True{}: cursor_next(SNil{},h,o,n,len,cap,valid)
+    case SCon{Chr{+c},+s} False{}: valid
+    case SCon{Chr{+c},+s} True{}:
+      take_cursor(~f,s,f(c),c,U32.add(o,1),P.dec(n),SCon{Chr{h},acc},len,cap,cursor_next(SCon{Chr{c},s},h,o,n,len,cap,valid))
+
+def take_valid(~f: @+c: U32 -> Bool, c: P.Cur, +len: Nat, cap: N.lt(len,L.pow2(32n)), valid: Laws.cursor_valid(len,c)) ->
+    Laws.cursor_result(String,len,P.take_while(~f,c)):
+  match c:
+    case P.Cur{s,o,n}:
+      match s:
+        case SNil{}: valid
+        case SCon{Chr{+h},+t}: take_cursor(~f,t,f(h),h,o,n,"",len,cap,valid)
+
+def Laws.take_while_preserves_cursor(accept, c, len, cap, valid):
+  take_valid(~accept,c,len,cap,valid)
 
 def Laws.start_len():
   {==}
