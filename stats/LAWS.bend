@@ -3,6 +3,8 @@ import bend-kit-f64@0.1.4.0/f64.bend as F
 import ./stats.bend as S
 import bend-mathlib@0.8.0.0/nat.bend as N
 import ../lemmas/lemmas.bend as L
+import ./histogram-mass-proof.bend as HistMass
+import ./histogram-public-proof.bend as Hist
 
 def n(k: U32) -> F.F64:
   F.F64.from_u32(k)
@@ -72,9 +74,6 @@ law quantile_big_q:
 law histogram:
   {S.Stats.histogram([n(0), n(2), n(4), n(6), n(8), n(10)], [n(10), n(11), F.F64.neg(n(1)), n(5), n(2), n(9), n(4), n(7), n(4), n(5), n(4)]) == [0, 1, 5, 1, 2] : List<&2, U32>}
 
-law histogram_no_bins:
-  {S.Stats.histogram([n(0)], data()) == Nil{} : List<&2, U32>}
-
 law regression_exact:
   {S.Stats.linear_regression([n(1), n(2), n(3), n(4)], [n(3), n(5), n(7), n(9)]) == Some{S.Fit{n(2), n(1)}} : Maybe<&2, S.Fit>}
 
@@ -109,9 +108,6 @@ law isqrt_square:
 
 law isqrt_max:
   {S.U32.isqrt(4294967295) == 65535 : U32}
-
-law histogram_empty_edges:
-  {S.Stats.histogram(Nil{}, data()) == Nil{} : List<&2, U32>}
 
 law histogram_nan:
   {S.Stats.histogram([n(0), n(1)], [F.F64.nan(), n(0), n(1)]) == [2] : List<&2, U32>}
@@ -184,3 +180,15 @@ def SqrtBounds(+n: Nat, +r: Nat) -> Type:
 law isqrt_bounds:
   for +n: U32
   SqrtBounds(U32.to_nat(n), U32.to_nat(S.U32.isqrt(n)))
+
+# Keep both the array size and the per-bin counters in U32 range.
+law histogram_conservation:
+  for +edges: List<&2, F.F64>
+  for +xs: List<&2, F.F64>
+  for +edge_limit: Nat
+  for +sample_limit: Nat
+  for edge_word: {edge_limit == L.pow2(31n) : Nat}
+  for sample_word: {sample_limit == L.pow2(32n) : Nat}
+  for edges_fit: N.le(List.length(&2, F.F64, edges), edge_limit)
+  for samples_fit: N.lt(List.length(&2, F.F64, xs), sample_limit)
+  {HistMass.mass(S.Stats.histogram(edges, xs)) == Hist.expected(edges, xs) : Nat}

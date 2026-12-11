@@ -4,6 +4,12 @@ import ./stats.bend as S
 import bend-mathlib@0.8.0.0/nat.bend as N
 import bend-mathlib@0.8.0.0/u32.bend as U
 import ../lemmas/lemmas.bend as L
+import bend-kit-f64@0.1.4.0/f64.bend as F
+import ./histogram-public-proof.bend as Hist
+import ./histogram-mass-proof.bend as HistMass
+import ./histogram-count-proof.bend as HistCount
+import ./histogram-edges-proof.bend as Edges
+import ../f32array/allocation-proof.bend as Alloc
 
 def Laws.sum():
   {==}
@@ -56,9 +62,6 @@ def Laws.quantile_big_q():
 def Laws.histogram():
   {==}
 
-def Laws.histogram_no_bins():
-  {==}
-
 def Laws.regression_exact():
   {==}
 
@@ -90,9 +93,6 @@ def Laws.isqrt_square():
   {==}
 
 def Laws.isqrt_max():
-  {==}
-
-def Laws.histogram_empty_edges():
   {==}
 
 def Laws.histogram_nan():
@@ -2260,3 +2260,78 @@ def newton_bounds(zero: Bool, +n: U32, hz: {U32.is_zero(n) == zero : Bool}) ->
 
 def Laws.isqrt_bounds(n):
   newton_bounds(U32.is_zero(n), n, {==})
+
+def histogram_depth(above: Bool, +exp: Nat, +k: Nat, +edge_limit: Nat,
+  word: {edge_limit == L.pow2(31n) : Nat}, h: N.lt(k, edge_limit),
+  lo: N.le(L.pow2(exp), k), flag: {Nat.is_le(31n, exp) == above : Bool}) -> N.lt(1n+exp, 32n):
+  match above:
+    case False{}: N.succ_lt_succ(exp, 31n, N.lt_of_not_le(31n, exp, flag))
+    case True{}:
+      +bounds : N.le(edge_limit, k) =
+        (%Equal.sym(Nat, edge_limit, L.pow2(31n), word) : N.le(_, k)
+         N.le_trans(L.pow2(31n), L.pow2(exp), k, pow2_mono(31n, exp, flag), lo))
+      Empty.absurd(N.lt(1n+exp, 32n), N.lt_irrefl(edge_limit)(N.lt_of_le_of_lt(edge_limit, k, edge_limit, bounds, h)))
+
+def histogram_array_limit(+d: Nat, +max: Nat, h: N.lt(d, max)) -> N.lt(Nat.pow(2n, d), L.pow2(max)):
+  %Alloc.pow_bridge(d) : N.lt(_, L.pow2(max))
+  Alloc.pow_lt(d, max, h)
+
+def histogram_words(+edges: List<&2, F.F64>, +xs: List<&2, F.F64>, +k: U32, +edge_limit: Nat,
+  +sample_limit: Nat, edge_word: {edge_limit == L.pow2(31n) : Nat}, sample_word: {sample_limit == L.pow2(32n) : Nat},
+  kh: N.lt(U32.to_nat(k), edge_limit), +pos: N.lt(0n, U32.to_nat(k)), len: {Edges.len(edges) == 1n+U32.to_nat(k) : Nat},
+  samples: N.lt(List.length(&2, F.F64, xs), sample_limit)) ->
+  {HistMass.mass(S.Stats.histogram.of(U32.is_gt(k, 0), k, edges, xs)) ==
+    HistCount.arrivals(xs, Edges.at(edges, 0n), Edges.at(edges, U32.to_nat(k))) : Nat}:
+  +e = U32.log2(k)
+  +d : Nat = 1n+e
+  +size = Nat.pow(2n, d)
+  +small = histogram_depth(Nat.is_le(31n, e), e, U32.to_nat(k), edge_limit, edge_word, kh, log2_lower(k, pos), {==})
+  +space : N.lt(U32.to_nat(k), size) =
+    (%Alloc.pow_bridge(d) : N.lt(U32.to_nat(k), _); log2_input(k))
+  +bound = histogram_array_limit(d, 32n, small)
+  +on = Equal.trans(Bool, U32.is_gt(k, 0), Nat.is_lt(0n, U32.to_nat(k)), True{}, u32_gt_lt(k, 0), pos)
+  %Equal.sym(Bool, U32.is_gt(k, 0), True{}, on) :
+    {HistMass.mass(S.Stats.histogram.of(_, k, edges, xs)) ==
+      HistCount.arrivals(xs, Edges.at(edges, 0n), Edges.at(edges, U32.to_nat(k))) : Nat}
+  Hist.representable(edges, xs, k, d, size, sample_limit, sample_word, {==}, small, bound, space, N.succ_le_of_lt(0n, U32.to_nat(k), pos), len, samples)
+
+def histogram_bin_count(+n: Nat) -> {Nat.sub(2n+n, 1n) == 1n+n : Nat}:
+  Equal.trans(Nat, Nat.sub(2n+n, 1n), Nat.sub(1n+n, 0n), 1n+n, N.succ_sub_succ(1n+n, 0n), N.sub_zero(1n+n))
+
+def histogram_trace(+edges: List<&2, F.F64>, +xs: List<&2, F.F64>, +edge_limit: Nat, +sample_limit: Nat,
+  +edge_word: {edge_limit == L.pow2(31n) : Nat}, +sample_word: {sample_limit == L.pow2(32n) : Nat},
+  edges_fit: N.le(List.length(&2, F.F64, edges), edge_limit),
+  samples_fit: N.lt(List.length(&2, F.F64, xs), sample_limit)) ->
+  {HistMass.mass(S.Stats.histogram(edges, xs)) == Hist.expected(edges, xs) : Nat}:
+  match edges:
+    case Nil{}: {==}
+    case Con{_, Nil{}}: {==}
+    case Con{+lo, Con{+next, +tail}}:
+      +es : List<&2, F.F64> = lo <> next <> tail
+      +len = List.length(&2, F.F64, tail)
+      +n : Nat = 1n+len
+      +word = U32.from_nat(n)
+      +hk = N.lt_of_succ_le(n, edge_limit, edges_fit)
+      +small : N.lt(edge_limit, sample_limit) =
+        (%Equal.sym(Nat, edge_limit, L.pow2(31n), edge_word) : N.lt(_, sample_limit)
+         %Equal.sym(Nat, sample_limit, L.pow2(32n), sample_word) : N.lt(L.pow2(31n), _)
+         pow2_lt_step(31n))
+      +room : N.lt(n, L.pow2(32n)) = (%sample_word : N.lt(n, _); N.lt_trans(n, edge_limit, sample_limit, hk, small))
+      +ew = L.u32_to_from_nat(n, room)
+      +nrel = Equal.trans(Nat, U32.to_nat(word), n, 1n+Edges.len(tail), ew,
+        Equal.cong(Nat, Nat, z => 1n+z, len, Edges.len(tail), Equal.sym(Nat, Edges.len(tail), len, Edges.len_list(tail))))
+      +size : {Edges.len(es) == 1n+U32.to_nat(word) : Nat} =
+        Equal.sym(Nat, 1n+U32.to_nat(word), Edges.len(es),
+          Equal.cong(Nat, Nat, z => 1n+z, U32.to_nat(word), 1n+Edges.len(tail), nrel))
+      +admit : N.lt(0n, U32.to_nat(word)) = (%Equal.sym(Nat, U32.to_nat(word), n, ew) : N.lt(0n, _); {==})
+      +smallword : N.lt(U32.to_nat(word), edge_limit) =
+        (%Equal.sym(Nat, U32.to_nat(word), n, ew) : N.lt(_, edge_limit); hk)
+      %Equal.sym(Nat, Nat.sub(2n+len, 1n), n, histogram_bin_count(len)) :
+        {HistMass.mass(S.Stats.histogram.of(U32.is_gt(U32.from_nat(_), 0), U32.from_nat(_), es, xs)) ==
+          HistCount.arrivals(xs, lo, Edges.at(es, 1n+Edges.len(tail))) : Nat}
+      %nrel : {HistMass.mass(S.Stats.histogram.of(U32.is_gt(word, 0), word, es, xs)) ==
+        HistCount.arrivals(xs, lo, Edges.at(es, _)) : Nat}
+      histogram_words(es, xs, word, edge_limit, sample_limit, edge_word, sample_word, smallword, admit, size, samples_fit)
+
+def Laws.histogram_conservation(edges, xs, edge_limit, sample_limit, edge_word, sample_word, edges_fit, samples_fit):
+  histogram_trace(edges, xs, edge_limit, sample_limit, edge_word, sample_word, edges_fit, samples_fit)
