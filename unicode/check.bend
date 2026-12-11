@@ -12,6 +12,7 @@ def main() -> IO(Unit):
   do IO<Unit>:
     IO.print(U.category('A') ++ " " ++ U.category('9') ++ " " ++ U.category('\u{4E00}'))
     IO.print(hex(U.nfd("\u{1E0A}\u{323}")))
+    IO.print(U.nfkd("\u{FB01}\u{B2}"))
     IO.print(hex(U.nfc("D\u{307}\u{323}")))
     IO.print(hex(U.nfc("\u{1100}\u{1161}\u{11A8}")))
     IO.print(U.fold("Straße ΣΑΣ"))
