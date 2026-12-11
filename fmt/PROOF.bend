@@ -1,41 +1,18 @@
 import Base
-import ./fmt.bend as Fmt
 import ./LAWS.bend as Laws
+import ./pad-proof.bend as Pad
+import ./format-proof.bend as Format
+
+def Laws.padding(s, w, c):
+  (Pad.left(s, w, c), Pad.right(s, w, c), Pad.center(s, w, c), ({==}, {==}, {==}))
+
+def Laws.format_interleaves(tpl, args):
+  Format.splice(tpl, args)
+
+def Laws.format_unbraced(tpl, args, h):
+  Format.plain(tpl, args, h)
 
 def Laws.build_order():
-  {==}
-
-def Laws.build_empty():
-  {==}
-
-def Laws.format_holes():
-  {==}
-
-def Laws.format_escapes():
-  {==}
-
-def Laws.format_missing_arg():
-  {==}
-
-def Laws.format_extra_arg():
-  {==}
-
-def Laws.format_lone_close():
-  {==}
-
-def Laws.pad_left_fill():
-  {==}
-
-def Laws.pad_left_wide():
-  {==}
-
-def Laws.pad_right_fill():
-  {==}
-
-def Laws.center_odd():
-  {==}
-
-def Laws.center_even():
   {==}
 
 def Laws.short_tenth():
@@ -83,17 +60,8 @@ def Laws.short_plain_bottom():
 def Laws.short_sci_bottom():
   {==}
 
-def Laws.short_zero():
-  {==}
-
 def Laws.short_neg_zero():
   {==}
 
-def Laws.short_inf():
-  {==}
-
 def Laws.short_neg_inf():
-  {==}
-
-def Laws.short_nan():
   {==}

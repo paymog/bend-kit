@@ -395,12 +395,30 @@ def paired(~A: Data, ~eq: A -> A -> Bool, ms: List<&2, Move>, a: List<&2, A>, b:
     case Con{_, t} _ _:
       paired(~A, ~eq, t, a, b)
 
+# Keep only equality-checked matches on the exact-comparator fallback.
+def exact_pairs.emit(ok: Bool,t: List<&2, Move>) -> List<&2, Move>:
+  match ok:
+    case True{}: MSame{} <> t
+    case False{}: MDel{} <> MIns{} <> t
+
+def exact_pairs(~A: Data, ~eq: A -> A -> Bool, ms: List<&2, Move>, a: List<&2, A>, b: List<&2, A>) -> List<&2, Move>:
+  match ms a b:
+    case Nil{} _ _: Nil{}
+    case Con{MSame{}, t} Con{x, xs} Con{y, ys}:
+      exact_pairs.emit(eq(x, y), exact_pairs(~A, ~eq, t, xs, ys))
+    case Con{MDel{}, t} Con{_, xs} _:
+      MDel{} <> exact_pairs(~A, ~eq, t, xs, b)
+    case Con{MIns{}, t} _ Con{_, ys}:
+      MIns{} <> exact_pairs(~A, ~eq, t, a, ys)
+    case Con{m, t} _ _:
+      m <> exact_pairs(~A, ~eq, t, a, b)
+
 def moves_by.pick(~A: Data, ~eq: A -> A -> Bool, ok: Bool, ms: List<&2, Move>, +a: List<&2, A>, +b: List<&2, A>) -> List<&2, Move>:
   match ok:
     case True{}:
       ms
     case False{}:
-      moves(~A, ~eq, a, b)
+      exact_pairs(~A, ~eq, moves(~A, ~eq, a, b), a, b)
 
 # Diffs the keys, then checks each matched pair with eq. If two unequal items share a key and get matched, it diffs the items instead.
 def moves_by(~A: Data, ~eq: A -> A -> Bool, ~key: A -> U32, +a: List<&2, A>, +b: List<&2, A>) -> List<&2, Move>:
@@ -408,7 +426,7 @@ def moves_by(~A: Data, ~eq: A -> A -> Bool, ~key: A -> U32, +a: List<&2, A>, +b:
   moves_by.pick(~A, ~eq, paired(~A, ~eq, ms, a, b), ms, a, b)
 
 # diff, but Myers compares U32 keys, which is much faster than comparing items such as strings.
-# Equal items must have equal keys. The script is the same length as diff's.
+# Equal items must have equal keys. In the collision fallback, rejected pairs become deletes and inserts.
 def diff_by(~A: Data, ~eq: A -> A -> Bool, ~key: A -> U32, +a: List<&2, A>, +b: List<&2, A>) -> List<&2, Edit<A>>:
   walk(A, moves_by(~A, ~eq, ~key, a, b), a, b)
 

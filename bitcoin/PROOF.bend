@@ -8,6 +8,7 @@ import ./sighash.bend as Sig
 import ./psbt.bend as Psbt
 import ./address.bend as Addr
 import ./bip39.bend as Bip39
+import ./bip32.bend as Bip32
 import bend-mathlib@0.8.0.0/string.bend as MStr
 import bend-kit-bech32@0.1.0.1/bech32.bend as B32
 import bend-kit-bech32@0.1.0.1/LAWS.bend as B32L
@@ -2054,6 +2055,122 @@ def unsigned.top(+p: Psbt.Psbt, +tx: Btc.Tx, +ev: {Psbt.valid(p) == True{} : Boo
 def Laws.psbt_unsigned(bs, p, tx, h, e):
   unsigned.top(p, tx, keep_valid(Psbt.rawparse(bs), p, h), e)
 
+# The input map that the finalizer leaves for one signer.
+def fx.fmap(s: Laws.Signer) -> List<&2, Psbt.Entry>:
+  match s:
+    case Laws.TapKey{+sig}:
+      [Psbt.Entry{[8n], Btc.witness([sig])}]
+    case Laws.Wpkh{+sig, +pk, +a, +h}:
+      [Psbt.Entry{[1n], Btc.txout(Laws.wpkh.out(a, h))}, Psbt.Entry{[8n], Btc.witness([sig, pk])}]
+
+def fx.fmaps(ss: List<&2, Laws.Signer>) -> List<&2, List<&2, Psbt.Entry>>:
+  match ss:
+    case Nil{}:
+      Nil{}
+    case Con{+s, t}:
+      Con{fx.fmap(s), fx.fmaps(t)}
+
+def fx.utxo(+o: Btc.TxOut, +h: Laws.Out(o)) -> {Psbt.wutxo.of(Some{Btc.txout(o)}) == Some{o} : Maybe<&2, Btc.TxOut>}:
+  %MList.append_nil(&2, Nat, Btc.txout(o)) : {Psbt.whole(Btc.TxOut, Btc.rtxout(_)) == Some{o} : Maybe<&2, Btc.TxOut>}
+  %Equal.sym(Maybe<&2, Btc.Got<Btc.TxOut>>, Btc.rtxout(Btc.cat(Btc.txout(o), Nil{})), G(Btc.TxOut, o, Nil{}), rt_txout(o, Nil{}, h)) : {Psbt.whole(Btc.TxOut, _) == Some{o} : Maybe<&2, Btc.TxOut>}
+  {==}
+
+def fx.pick(c: Bool, +x: List<&2, Psbt.Entry>, +e: {c == True{} : Bool}) -> {Bool.pick(Maybe<&2, List<&2, Psbt.Entry>>, c, Some{x}, None{}) == Some{x} : Maybe<&2, List<&2, Psbt.Entry>>}:
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      Empty.absurd({Bool.pick(Maybe<&2, List<&2, Psbt.Entry>>, False{}, Some{x}, None{}) == Some{x} : Maybe<&2, List<&2, Psbt.Entry>>}, no(e))
+
+def fx.len20(+h: List<&2, Nat>, +e: {Btc.len(h) == 20n : Nat}) -> {Nat.is_eq(Btc.len(h), 20n) == True{} : Bool}:
+  %Equal.sym(Nat, Btc.len(h), 20n, e) : {Nat.is_eq(_, 20n) == True{} : Bool}
+  {==}
+
+# The finalizer turns each signer's map into its witness entry.
+def fx.fin1(+s: Laws.Signer, +ok: Laws.SignerOK(s)) -> {Psbt.in.finalize(Laws.signed.map(s)) == Some{fx.fmap(s)} : Maybe<&2, List<&2, Psbt.Entry>>}:
+  match s:
+    case Laws.TapKey{+sig}:
+      {==}
+    case Laws.Wpkh{+sig, +pk, +a, +h}:
+      (+st, +rest) = ok
+      (+out, +hl) = rest
+      +m = Laws.signed.map(Laws.Wpkh{sig, pk, a, h})
+      %Equal.sym(Maybe<&2, Btc.TxOut>, Psbt.wutxo.of(Some{Btc.txout(Laws.wpkh.out(a, h))}), Some{Laws.wpkh.out(a, h)}, fx.utxo(Laws.wpkh.out(a, h), out)) : {Psbt.fin.wpkh(_, [Psbt.PartialSig{pk, sig}], m) == Some{fx.fmap(Laws.Wpkh{sig, pk, a, h})} : Maybe<&2, List<&2, Psbt.Entry>>}
+      fx.pick(Psbt.p2wpkh(Con{0n, Con{20n, h}}), fx.fmap(Laws.Wpkh{sig, pk, a, h}), fx.len20(h, hl))
+
+def fx.all(+ss: List<&2, Laws.Signer>, +ok: Laws.SignersOK(ss)) -> {Psbt.fin.all(Laws.signed.maps(ss)) == Some{fx.fmaps(ss)} : Maybe<&2, List<&2, List<&2, Psbt.Entry>>>}:
+  match ss:
+    case Nil{}:
+      {==}
+    case Con{+s, +t}:
+      (+o1, +ot) = ok
+      %Equal.sym(Maybe<&2, List<&2, Psbt.Entry>>, Psbt.in.finalize(Laws.signed.map(s)), Some{fx.fmap(s)}, fx.fin1(s, o1)) : {Psbt.fin.cons(List<&2, Psbt.Entry>, _, Psbt.fin.all(Laws.signed.maps(t))) == Some{fx.fmaps(Con{s, t})} : Maybe<&2, List<&2, List<&2, Psbt.Entry>>>}
+      %Equal.sym(Maybe<&2, List<&2, List<&2, Psbt.Entry>>>, Psbt.fin.all(Laws.signed.maps(t)), Some{fx.fmaps(t)}, fx.all(t, ot)) : {Psbt.fin.cons(List<&2, Psbt.Entry>, Some{fx.fmap(s)}, _) == Some{fx.fmaps(Con{s, t})} : Maybe<&2, List<&2, List<&2, Psbt.Entry>>>}
+      {==}
+
+def fx.wit(+ws: List<&2, List<&2, Nat>>, +st: Laws.Stack(ws)) -> {Psbt.wit.of(Btc.rwitness(Btc.witness(ws))) == ws : List<&2, List<&2, Nat>>}:
+  %MList.append_nil(&2, Nat, Btc.witness(ws)) : {Psbt.wit.of(Btc.rwitness(_)) == ws : List<&2, List<&2, Nat>>}
+  %Equal.sym(Maybe<&2, Btc.Got<List<&2, List<&2, Nat>>>>, Btc.rwitness(Btc.cat(Btc.witness(ws), Nil{})), G(List<&2, List<&2, Nat>>, ws, Nil{}), rt_witness(ws, Nil{}, st)) : {Psbt.wit.of(_) == ws : List<&2, List<&2, Nat>>}
+  {==}
+
+def fx.in1(+p: Btc.OutPoint, +q: Nat, +s: Laws.Signer, +ok: Laws.SignerOK(s), +xt: List<&2, Btc.TxIn>, +t: List<&2, Laws.Signer>,
+  +ih: {Psbt.ext.ins(xt, fx.fmaps(t)) == Some{Laws.witnessed(xt, t)} : Maybe<&2, List<&2, Btc.TxIn>>}) ->
+  {Psbt.ext.in(p, q, Psbt.get(fx.fmap(s), [7n]), Psbt.get(fx.fmap(s), [8n]), Psbt.ext.ins(xt, fx.fmaps(t))) == Some{Con{Btc.TxIn{p, Nil{}, q, Laws.stack.of(s)}, Laws.witnessed(xt, t)}} : Maybe<&2, List<&2, Btc.TxIn>>}:
+  match s:
+    case Laws.TapKey{+sig}:
+      +R = {Some{Con{Btc.TxIn{p, Nil{}, q, [sig]}, Laws.witnessed(xt, t)}} : Maybe<&2, List<&2, Btc.TxIn>>}
+      %Equal.sym(Maybe<&2, List<&2, Btc.TxIn>>, Psbt.ext.ins(xt, fx.fmaps(t)), Some{Laws.witnessed(xt, t)}, ih) : {Psbt.fin.cons(Btc.TxIn, Some{Btc.TxIn{p, Nil{}, q, Psbt.wit.of(Btc.rwitness(Btc.witness([sig])))}}, _) == R : Maybe<&2, List<&2, Btc.TxIn>>}
+      %Equal.sym(List<&2, List<&2, Nat>>, Psbt.wit.of(Btc.rwitness(Btc.witness([sig]))), [sig], fx.wit([sig], ok)) : {Psbt.fin.cons(Btc.TxIn, Some{Btc.TxIn{p, Nil{}, q, _}}, Some{Laws.witnessed(xt, t)}) == R : Maybe<&2, List<&2, Btc.TxIn>>}
+      {==}
+    case Laws.Wpkh{+sig, +pk, +a, +h}:
+      (+st, +rest) = ok
+      +R = {Some{Con{Btc.TxIn{p, Nil{}, q, [sig, pk]}, Laws.witnessed(xt, t)}} : Maybe<&2, List<&2, Btc.TxIn>>}
+      %Equal.sym(Maybe<&2, List<&2, Btc.TxIn>>, Psbt.ext.ins(xt, fx.fmaps(t)), Some{Laws.witnessed(xt, t)}, ih) : {Psbt.fin.cons(Btc.TxIn, Some{Btc.TxIn{p, Nil{}, q, Psbt.wit.of(Btc.rwitness(Btc.witness([sig, pk])))}}, _) == R : Maybe<&2, List<&2, Btc.TxIn>>}
+      %Equal.sym(List<&2, List<&2, Nat>>, Psbt.wit.of(Btc.rwitness(Btc.witness([sig, pk]))), [sig, pk], fx.wit([sig, pk], st)) : {Psbt.fin.cons(Btc.TxIn, Some{Btc.TxIn{p, Nil{}, q, _}}, Some{Laws.witnessed(xt, t)}) == R : Maybe<&2, List<&2, Btc.TxIn>>}
+      {==}
+
+def fx.zs(+k: Nat, +e: {0n == 1n+k : Nat}) -> Empty:
+  MNat.zero_ne_succ(k)(e)
+
+# Extraction reads each finalized witness back into its input.
+def fx.ins(+xs: List<&2, Btc.TxIn>, +ss: List<&2, Laws.Signer>, +ok: Laws.SignersOK(ss), +n: {Btc.count(Btc.TxIn, xs) == Btc.count(Laws.Signer, ss) : Nat}) ->
+  {Psbt.ext.ins(xs, fx.fmaps(ss)) == Some{Laws.witnessed(xs, ss)} : Maybe<&2, List<&2, Btc.TxIn>>}:
+  match xs ss:
+    case Nil{} Nil{}:
+      {==}
+    case Nil{} Con{+s, +t}:
+      Empty.absurd({Psbt.ext.ins(Nil{}, fx.fmaps(Con{s, t})) == Some{Laws.witnessed(Nil{}, Con{s, t})} : Maybe<&2, List<&2, Btc.TxIn>>}, fx.zs(Btc.count(Laws.Signer, t), n))
+    case Con{+x, +xt} Nil{}:
+      Empty.absurd({Psbt.ext.ins(Con{x, xt}, Nil{}) == Some{Laws.witnessed(Con{x, xt}, Nil{})} : Maybe<&2, List<&2, Btc.TxIn>>}, fx.zs(Btc.count(Btc.TxIn, xt), Equal.sym(Nat, 1n+Btc.count(Btc.TxIn, xt), 0n, n)))
+    case Con{Btc.TxIn{+p, +sc, +q, +w}, +xt} Con{+s, +t}:
+      (+o1, +ot) = ok
+      +ih = fx.ins(xt, t, ot, MNat.succ_inj(Btc.count(Btc.TxIn, xt), Btc.count(Laws.Signer, t), n))
+      fx.in1(p, q, s, o1, xt, t, ih)
+
+def fx.tx(m: Maybe<&2, Btc.Tx>, +v: Nat, +xs: List<&2, Btc.TxIn>, +ys: List<&2, Btc.TxOut>, +lt: Nat, +fs: List<&2, List<&2, Psbt.Entry>>, +W: List<&2, Btc.TxIn>,
+  +e: {m == Some{Btc.Tx{v, xs, ys, lt}} : Maybe<&2, Btc.Tx>}, +hw: {Psbt.ext.ins(xs, fs) == Some{W} : Maybe<&2, List<&2, Btc.TxIn>>}) ->
+  {Psbt.ext.tx(m, fs) == Some{Btc.Tx{v, W, ys, lt}} : Maybe<&2, Btc.Tx>}:
+  %Equal.sym(Maybe<&2, Btc.Tx>, m, Some{Btc.Tx{v, xs, ys, lt}}, e) : {Psbt.ext.tx(_, fs) == Some{Btc.Tx{v, W, ys, lt}} : Maybe<&2, Btc.Tx>}
+  %Equal.sym(Maybe<&2, List<&2, Btc.TxIn>>, Psbt.ext.ins(xs, fs), Some{W}, hw) : {Psbt.ext.wrap(v, ys, lt, _) == Some{Btc.Tx{v, W, ys, lt}} : Maybe<&2, Btc.Tx>}
+  {==}
+
+def Laws.finalize_extract(g, ss, outs, v, xs, ys, lt, ok, n, e):
+  +F = fx.fmaps(ss)
+  %Equal.sym(Maybe<&2, List<&2, List<&2, Psbt.Entry>>>, Psbt.fin.all(Laws.signed.maps(ss)), Some{F}, fx.all(ss, ok)) : {Laws.fin.extract(Psbt.fin.of(g, outs, _)) == Some{Btc.Tx{v, Laws.witnessed(xs, ss), ys, lt}} : Maybe<&2, Btc.Tx>}
+  fx.tx(Psbt.tx.of(Psbt.get(g, [0n])), v, xs, ys, lt, F, Laws.witnessed(xs, ss), e, fx.ins(xs, ss, ok, n))
+
+def fx.keeps(+g: List<&2, Psbt.Entry>, +outs: List<&2, List<&2, Psbt.Entry>>, m: Maybe<&2, List<&2, List<&2, Psbt.Entry>>>, +q: Psbt.Psbt, +h: {Psbt.fin.of(g, outs, m) == Some{q} : Maybe<&2, Psbt.Psbt>}) ->
+  {Psbt.Psbt{g, Laws.ins.of(q), outs} == q : Psbt.Psbt}:
+  match m:
+    case None{}:
+      Empty.absurd({Psbt.Psbt{g, Laws.ins.of(q), outs} == q : Psbt.Psbt}, none_some(Psbt.Psbt, q, h))
+    case Some{+ms}:
+      %some_inj(Psbt.Psbt, q, Psbt.Psbt{g, ms, outs}, q, h) : {Psbt.Psbt{g, Laws.ins.of(_), outs} == _ : Psbt.Psbt}
+      {==}
+
+def Laws.finalize_keeps(g, ins, outs, q, h):
+  fx.keeps(g, outs, Psbt.fin.all(ins), q, h)
+
 # Every item is a bit, 0 or 1.
 def Bits(bs: List<&2, Nat>) -> Data:
   match bs:
@@ -3151,3 +3268,349 @@ def mc.c(c: Bool, +ix: List<&2, Nat>, +ent: List<&2, Nat>, +cs: List<&2, Nat>, +
 
 def Laws.mnemonic_canonical(ix, ent, cs, e):
   mc.c(Bool.and(Addr.below(2048n, ix), Bip39.count.ok(Btc.len(ix))), ix, ent, cs, {==}, e)
+
+
+def b32.rb(+n: Nat, +xs: List<&2, Nat>, +rest: List<&2, Nat>, +h: {Btc.len(xs) == n : Nat}) -> {Btc.rbytes(n, Btc.cat(xs, rest)) == G(List<&2, Nat>, xs, rest) : Maybe<&2, Btc.Got<List<&2, Nat>>>}:
+  %h : {Btc.rbytes(_, Btc.cat(xs, rest)) == G(List<&2, Nat>, xs, rest) : Maybe<&2, Btc.Got<List<&2, Nat>>>}
+  rt_bytes(xs, rest)
+
+def b32.be_len(+x: Nat) -> {Btc.len(Bip32.be4(x)) == 4n : Nat}:
+  MList.length_reverse(&2, Nat, Btc.le(4n, x))
+
+def b32.be_of(+x: Nat, +h: Laws.W32(x)) -> {Bip32.be.of(Bip32.be4(x)) == x : Nat}:
+  %Equal.sym(List<&2, Nat>, List.reverse(&2, Nat, List.reverse(&2, Nat, Btc.le(4n, x))), Btc.le(4n, x), MList.reverse_reverse(&2, Nat, Btc.le(4n, x))) :
+    {Bip32.be.val(Btc.rle(4n, _)) == x : Nat}
+  %Equal.sym(Maybe<&2, Btc.Got<Nat>>, Btc.rle(4n, Btc.le(4n, x)), G(Nat, x, Nil{}), rt_le_end(x, h)) : {Bip32.be.val(_) == x : Nat}
+  {==}
+
+def b32.pub2(i: Nat, +t: List<&2, Nat>, +h: {Bool.or(Nat.is_eq(2n+i, 2n), Nat.is_eq(2n+i, 3n)) == True{} : Bool}) ->
+  {Bip32.key.of(Con{2n+i, t}) == Some{Bip32.Public{Con{2n+i, t}}} : Maybe<&2, Bip32.Key>}:
+  match i:
+    case 0n:
+      {==}
+    case 1n+0n:
+      {==}
+    case 2n+q:
+      Empty.absurd({Bip32.key.of(Con{4n+q, t}) == Some{Bip32.Public{Con{4n+q, t}}} : Maybe<&2, Bip32.Key>}, no(h))
+
+def b32.pub1(j: Nat, +t: List<&2, Nat>, +h: {Bool.or(Nat.is_eq(1n+j, 2n), Nat.is_eq(1n+j, 3n)) == True{} : Bool}) ->
+  {Bip32.key.of(Con{1n+j, t}) == Some{Bip32.Public{Con{1n+j, t}}} : Maybe<&2, Bip32.Key>}:
+  match j:
+    case 0n:
+      Empty.absurd({Bip32.key.of(Con{1n, t}) == Some{Bip32.Public{Con{1n, t}}} : Maybe<&2, Bip32.Key>}, no(h))
+    case 1n+i:
+      b32.pub2(i, t, h)
+
+def b32.pub(b: Nat, +t: List<&2, Nat>, +h: {Bool.or(Nat.is_eq(b, 2n), Nat.is_eq(b, 3n)) == True{} : Bool}) ->
+  {Bip32.key.of(Con{b, t}) == Some{Bip32.Public{Con{b, t}}} : Maybe<&2, Bip32.Key>}:
+  match b:
+    case 0n:
+      Empty.absurd({Bip32.key.of(Con{0n, t}) == Some{Bip32.Public{Con{0n, t}}} : Maybe<&2, Bip32.Key>}, no(h))
+    case 1n+j:
+      b32.pub1(j, t, h)
+
+def b32.key(+v: Nat, +d: Nat, +fp: List<&2, Nat>, +c: Nat, +cc: List<&2, Nat>, +k: Bip32.Key, +hk: Laws.KeyOk(k)) ->
+  {Bip32.rd.key(v, d, fp, c, cc, Btc.rbytes(33n, Bip32.key.octets(k))) == Some{Bip32.Ext{v, d, fp, c, cc, k}} : Maybe<&2, Bip32.Ext>}:
+  match k:
+    case Bip32.Private{+x}:
+      %MList.append_nil(&2, Nat, Con{0n, x}) : {Bip32.rd.key(v, d, fp, c, cc, Btc.rbytes(33n, _)) == Some{Bip32.Ext{v, d, fp, c, cc, Bip32.Private{x}}} : Maybe<&2, Bip32.Ext>}
+      %Equal.sym(Maybe<&2, Btc.Got<List<&2, Nat>>>, Btc.rbytes(33n, Btc.cat(Con{0n, x}, Nil{})), G(List<&2, Nat>, Con{0n, x}, Nil{}), b32.rb(33n, Con{0n, x}, Nil{}, Equal.cong(Nat, Nat, z => 1n+z, Btc.len(x), 32n, hk))) :
+        {Bip32.rd.key(v, d, fp, c, cc, _) == Some{Bip32.Ext{v, d, fp, c, cc, Bip32.Private{x}}} : Maybe<&2, Bip32.Ext>}
+      {==}
+    case Bip32.Public{Nil{}}:
+      Empty.absurd({Bip32.rd.key(v, d, fp, c, cc, Btc.rbytes(33n, Nil{})) == Some{Bip32.Ext{v, d, fp, c, cc, Bip32.Public{Nil{}}}} : Maybe<&2, Bip32.Ext>}, hk)
+    case Bip32.Public{Con{+b, +t}}:
+      (+hb, +lt) = hk
+      %MList.append_nil(&2, Nat, Con{b, t}) : {Bip32.rd.key(v, d, fp, c, cc, Btc.rbytes(33n, _)) == Some{Bip32.Ext{v, d, fp, c, cc, Bip32.Public{Con{b, t}}}} : Maybe<&2, Bip32.Ext>}
+      %Equal.sym(Maybe<&2, Btc.Got<List<&2, Nat>>>, Btc.rbytes(33n, Btc.cat(Con{b, t}, Nil{})), G(List<&2, Nat>, Con{b, t}, Nil{}), b32.rb(33n, Con{b, t}, Nil{}, Equal.cong(Nat, Nat, z => 1n+z, Btc.len(t), 32n, lt))) :
+        {Bip32.rd.key(v, d, fp, c, cc, _) == Some{Bip32.Ext{v, d, fp, c, cc, Bip32.Public{Con{b, t}}}} : Maybe<&2, Bip32.Ext>}
+      %Equal.sym(Maybe<&2, Bip32.Key>, Bip32.key.of(Con{b, t}), Some{Bip32.Public{Con{b, t}}}, b32.pub(b, t, hb)) :
+        {Bip32.ext.of(v, d, fp, c, cc, _) == Some{Bip32.Ext{v, d, fp, c, cc, Bip32.Public{Con{b, t}}}} : Maybe<&2, Bip32.Ext>}
+      {==}
+
+def b32.ext(+e: Bip32.Ext, +h: Laws.ExtOk(e)) -> {Bip32.ext.read(Bip32.ext.octets(e)) == Some{e} : Maybe<&2, Bip32.Ext>}:
+  match e:
+    case Bip32.Ext{+v, +d, +fp, +c, +cc, +k}:
+      (+hv, +h1) = h
+      (+lf, +h2) = h1
+      (+hc, +h3) = h2
+      (+lc, +hk) = h3
+      %Equal.sym(Maybe<&2, Btc.Got<List<&2, Nat>>>, Btc.rbytes(4n, Btc.cat(Bip32.be4(v), Con{d, Btc.cat(fp, Btc.cat(Bip32.be4(c), Btc.cat(cc, Bip32.key.octets(k))))})), G(List<&2, Nat>, Bip32.be4(v), Con{d, Btc.cat(fp, Btc.cat(Bip32.be4(c), Btc.cat(cc, Bip32.key.octets(k))))}), b32.rb(4n, Bip32.be4(v), Con{d, Btc.cat(fp, Btc.cat(Bip32.be4(c), Btc.cat(cc, Bip32.key.octets(k))))}, b32.be_len(v))) :
+        {Bip32.rd.version(_) == Some{Bip32.Ext{v, d, fp, c, cc, k}} : Maybe<&2, Bip32.Ext>}
+      %Equal.sym(Nat, Bip32.be.of(Bip32.be4(v)), v, b32.be_of(v, hv)) : {Bip32.rd.parent(_, d, Btc.rbytes(4n, Btc.cat(fp, Btc.cat(Bip32.be4(c), Btc.cat(cc, Bip32.key.octets(k)))))) == Some{Bip32.Ext{v, d, fp, c, cc, k}} : Maybe<&2, Bip32.Ext>}
+      %Equal.sym(Maybe<&2, Btc.Got<List<&2, Nat>>>, Btc.rbytes(4n, Btc.cat(fp, Btc.cat(Bip32.be4(c), Btc.cat(cc, Bip32.key.octets(k))))), G(List<&2, Nat>, fp, Btc.cat(Bip32.be4(c), Btc.cat(cc, Bip32.key.octets(k)))), b32.rb(4n, fp, Btc.cat(Bip32.be4(c), Btc.cat(cc, Bip32.key.octets(k))), lf)) : {Bip32.rd.parent(v, d, _) == Some{Bip32.Ext{v, d, fp, c, cc, k}} : Maybe<&2, Bip32.Ext>}
+      %Equal.sym(Maybe<&2, Btc.Got<List<&2, Nat>>>, Btc.rbytes(4n, Btc.cat(Bip32.be4(c), Btc.cat(cc, Bip32.key.octets(k)))), G(List<&2, Nat>, Bip32.be4(c), Btc.cat(cc, Bip32.key.octets(k))), b32.rb(4n, Bip32.be4(c), Btc.cat(cc, Bip32.key.octets(k)), b32.be_len(c))) :
+        {Bip32.rd.child(v, d, fp, _) == Some{Bip32.Ext{v, d, fp, c, cc, k}} : Maybe<&2, Bip32.Ext>}
+      %Equal.sym(Nat, Bip32.be.of(Bip32.be4(c)), c, b32.be_of(c, hc)) : {Bip32.rd.chain(v, d, fp, _, Btc.rbytes(32n, Btc.cat(cc, Bip32.key.octets(k)))) == Some{Bip32.Ext{v, d, fp, c, cc, k}} : Maybe<&2, Bip32.Ext>}
+      %Equal.sym(Maybe<&2, Btc.Got<List<&2, Nat>>>, Btc.rbytes(32n, Btc.cat(cc, Bip32.key.octets(k))), G(List<&2, Nat>, cc, Bip32.key.octets(k)), b32.rb(32n, cc, Bip32.key.octets(k), lc)) :
+        {Bip32.rd.chain(v, d, fp, c, _) == Some{Bip32.Ext{v, d, fp, c, cc, k}} : Maybe<&2, Bip32.Ext>}
+      b32.key(v, d, fp, c, cc, k, hk)
+
+def Laws.ext_roundtrip(e, h):
+  b32.ext(e, h)
+
+
+def b32.ait(c: Bool, +r: Bool, +e: {List.all.if(u => r, c) == True{} : Bool}) -> Laws.Both({c == True{} : Bool}, {r == True{} : Bool}):
+  match c:
+    case True{}:
+      ({==}, e)
+    case False{}:
+      Empty.absurd(Laws.Both({False{} == True{} : Bool}, {r == True{} : Bool}), no(e))
+
+def b32.nosl(c: Nat) -> Bool:
+  Bool.not(Nat.is_eq(c, 47n))
+
+def b32.b256(c: Nat) -> Bool:
+  Nat.is_lt(c, 256n)
+
+def b32.dig(d: Nat) -> Bool:
+  Nat.is_lt(d, 10n)
+
+def b32.dig_all(f: Nat, stop: Bool, +n: Nat) -> {List.all(~&2, ~Nat, ~b32.dig, Bip32.digits(f, stop, n)) == True{} : Bool}:
+  match f stop:
+    case 0n _:
+      {==}
+    case 1n+g True{}:
+      {==}
+    case 1n+g False{}:
+      +q = Nat.div(n, 10n)
+      %Equal.sym(Bool, Nat.is_lt(Nat.mod(n, 10n), 10n), True{}, MNat.mod_lt(n, 9n)) :
+        {List.all.if(u => List.all(~&2, ~Nat, ~b32.dig, Bip32.digits(g, Nat.is_eq(q, 0n), q)), _) == True{} : Bool}
+      b32.dig_all(g, Nat.is_eq(q, 0n), q)
+
+def b32.asc_b256(+ds: List<&2, Nat>, +h: {List.all(~&2, ~Nat, ~b32.dig, ds) == True{} : Bool}) -> {List.all(~&2, ~Nat, ~b32.b256, Bip32.ascii(ds)) == True{} : Bool}:
+  match ds:
+    case Nil{}:
+      {==}
+    case Con{+d, +t}:
+      +a = b32.ait(Nat.is_lt(d, 10n), List.all(~&2, ~Nat, ~b32.dig, t), h)
+      +hd = both_l({Nat.is_lt(d, 10n) == True{} : Bool}, {List.all(~&2, ~Nat, ~b32.dig, t) == True{} : Bool}, a)
+      +ht = both_r({Nat.is_lt(d, 10n) == True{} : Bool}, {List.all(~&2, ~Nat, ~b32.dig, t) == True{} : Bool}, a)
+      %Equal.sym(Bool, Nat.is_lt(d, 208n), True{}, MNat.lt_trans(d, 10n, 208n, hd, {==})) :
+        {List.all.if(u => List.all(~&2, ~Nat, ~b32.b256, Bip32.ascii(t)), _) == True{} : Bool}
+      b32.asc_b256(t, ht)
+
+def b32.asc_nosl(+ds: List<&2, Nat>) -> {List.all(~&2, ~Nat, ~b32.nosl, Bip32.ascii(ds)) == True{} : Bool}:
+  match ds:
+    case Nil{}:
+      {==}
+    case Con{+d, +t}:
+      b32.asc_nosl(t)
+
+def b32.asc_digits(+ds: List<&2, Nat>, +h: {List.all(~&2, ~Nat, ~b32.dig, ds) == True{} : Bool}) -> {Bip32.all_digits(Bip32.ascii(ds)) == True{} : Bool}:
+  match ds:
+    case Nil{}:
+      {==}
+    case Con{+d, +t}:
+      +a = b32.ait(Nat.is_lt(d, 10n), List.all(~&2, ~Nat, ~b32.dig, t), h)
+      +hd = both_l({Nat.is_lt(d, 10n) == True{} : Bool}, {List.all(~&2, ~Nat, ~b32.dig, t) == True{} : Bool}, a)
+      +ht = both_r({Nat.is_lt(d, 10n) == True{} : Bool}, {List.all(~&2, ~Nat, ~b32.dig, t) == True{} : Bool}, a)
+      %Equal.sym(Bool, Nat.is_lt(d, 10n), True{}, hd) : {Bool.and(_, Bip32.all_digits(Bip32.ascii(t))) == True{} : Bool}
+      b32.asc_digits(t, ht)
+
+def b32.below_all(+xs: List<&2, Nat>, +h: {List.all(~&2, ~Nat, ~b32.b256, xs) == True{} : Bool}) -> Below(256n, xs):
+  match xs:
+    case Nil{}:
+      Unit{}
+    case Con{+x, +t}:
+      +a = b32.ait(Nat.is_lt(x, 256n), List.all(~&2, ~Nat, ~b32.b256, t), h)
+      (both_l({Nat.is_lt(x, 256n) == True{} : Bool}, {List.all(~&2, ~Nat, ~b32.b256, t) == True{} : Bool}, a),
+        b32.below_all(t, both_r({Nat.is_lt(x, 256n) == True{} : Bool}, {List.all(~&2, ~Nat, ~b32.b256, t) == True{} : Bool}, a)))
+
+def b32.q_lt(+n: Nat, +hq: {Nat.is_eq(Nat.div(n, 10n), 0n) == False{} : Bool}) -> MNat.lt(Nat.div(n, 10n), n):
+  +q = Nat.div(n, 10n)
+  +r = Nat.mod(n, 10n)
+  +y = Nat.mul(9n, q)
+  +h0 = MNat.lt_of_lt_of_le(0n, q, y, MNat.pos_of_ne_zero(q, hq), MNat.le_add_right(q, Nat.mul(8n, q)))
+  +h1 = lt_rw(Nat.add(q, 0n), q, Nat.add(q, y), MNat.add_zero(q), MNat.add_lt_add_left(0n, y, q, h0))
+  +h2 = MNat.lt_of_lt_of_le(q, Nat.add(q, y), Nat.add(Nat.add(q, y), r), h1, MNat.le_add_right(Nat.add(q, y), r))
+  +e = Equal.trans(Nat, Nat.add(Nat.add(q, y), r), Nat.add(Nat.mul(q, 10n), r), n,
+    Equal.cong(Nat, Nat, z => Nat.add(z, r), Nat.mul(10n, q), Nat.mul(q, 10n), MNat.mul_comm(10n, q)), MNat.div_mod_eq(n, 9n))
+  lt_rw_r(q, Nat.add(Nat.add(q, y), r), n, e, h2)
+
+def b32.vd(b: Bool, +g: Nat, +n: Nat, +eb: {Nat.is_eq(Nat.div(n, 10n), 0n) == b : Bool}, +h: MNat.lt(n, 2n+g),
+  ih: @n2:Nat -> MNat.lt(n2, 1n+g) -> {Bip32.value(Bip32.ascii(Bip32.digits(1n+g, False{}, n2))) == n2 : Nat}) ->
+  {Bip32.value(Bip32.ascii(Bip32.digits(2n+g, False{}, n))) == n : Nat}:
+  match b:
+    case True{}:
+      +q = Nat.div(n, 10n)
+      +r = Nat.mod(n, 10n)
+      +dm = MNat.div_mod_eq(n, 9n)
+      +eq = MNat.eq_of_is_eq(q, 0n, eb)
+      +er = Equal.trans(Nat, r, Nat.add(Nat.mul(q, 10n), r), n, Equal.cong(Nat, Nat, z => Nat.add(Nat.mul(z, 10n), r), 0n, q, Equal.sym(Nat, q, 0n, eq)), dm)
+      %Equal.sym(Bool, Nat.is_eq(q, 0n), True{}, eb) : {Bip32.value(Bip32.ascii(Con{r, Bip32.digits(1n+g, _, q)})) == n : Nat}
+      %Equal.sym(Nat, Nat.sub(r, 0n), r, MNat.sub_zero(r)) : {Nat.add(_, 0n) == n : Nat}
+      %Equal.sym(Nat, Nat.add(r, 0n), r, MNat.add_zero(r)) : {_ == n : Nat}
+      er
+    case False{}:
+      +q = Nat.div(n, 10n)
+      +r = Nat.mod(n, 10n)
+      +dm = MNat.div_mod_eq(n, 9n)
+      +hq = b32.q_lt(n, eb)
+      +hq2 = MNat.lt_of_lt_of_le(q, n, 1n+g, hq, MNat.le_of_lt_succ(n, 1n+g, h))
+      %Equal.sym(Bool, Nat.is_eq(q, 0n), False{}, eb) : {Bip32.value(Bip32.ascii(Con{r, Bip32.digits(1n+g, _, q)})) == n : Nat}
+      %Equal.sym(Nat, Nat.sub(r, 0n), r, MNat.sub_zero(r)) : {Nat.add(_, Nat.mul(10n, Bip32.value(Bip32.ascii(Bip32.digits(1n+g, False{}, q))))) == n : Nat}
+      %Equal.sym(Nat, Bip32.value(Bip32.ascii(Bip32.digits(1n+g, False{}, q))), q, ih(q, hq2)) : {Nat.add(r, Nat.mul(10n, _)) == n : Nat}
+      %MNat.mul_comm(q, 10n) : {Nat.add(r, _) == n : Nat}
+      %MNat.add_comm(Nat.mul(q, 10n), r) : {_ == n : Nat}
+      dm
+
+def b32.val_dig(g: Nat, +n: Nat, +h: MNat.lt(n, 1n+g)) -> {Bip32.value(Bip32.ascii(Bip32.digits(1n+g, False{}, n))) == n : Nat}:
+  match g n:
+    case 0n 0n:
+      {==}
+    case 0n 1n+k:
+      Empty.absurd({Bip32.value(Bip32.ascii(Bip32.digits(1n, False{}, 1n+k))) == 1n+k : Nat}, MNat.lt_zero(k, h))
+    case 1n+(+j) _:
+      b32.vd(Nat.is_eq(Nat.div(n, 10n), 0n), j, n, {==}, h, +n2 => +h2 => b32.val_dig(j, n2, h2))
+
+
+def b32.pre(+a: List<&2, Nat>, k: Bip32.Cut) -> Bip32.Cut:
+  match k:
+    case Bip32.Cut{+w, +ws}:
+      Bip32.Cut{Btc.cat(a, w), ws}
+
+def b32.pre_nil(+k: Bip32.Cut) -> {b32.pre(Nil{}, k) == k : Bip32.Cut}:
+  match k:
+    case Bip32.Cut{+w, +ws}:
+      {==}
+
+def b32.step_pre(+x: Nat, +t: List<&2, Nat>, +k: Bip32.Cut) -> {Bip32.cut.step(False{}, x, b32.pre(t, k)) == b32.pre(Con{x, t}, k) : Bip32.Cut}:
+  match k:
+    case Bip32.Cut{+w, +ws}:
+      {==}
+
+def b32.not_true(b: Bool, +h: {Bool.not(b) == True{} : Bool}) -> {b == False{} : Bool}:
+  match b:
+    case True{}:
+      Empty.absurd({True{} == False{} : Bool}, no(h))
+    case False{}:
+      {==}
+
+def b32.cut_app(+a: List<&2, Nat>, +r: List<&2, Nat>, +na: {List.all(~&2, ~Nat, ~b32.nosl, a) == True{} : Bool}) -> {Bip32.cut(Btc.cat(a, r)) == b32.pre(a, Bip32.cut(r)) : Bip32.Cut}:
+  match a:
+    case Nil{}:
+      Equal.sym(Bip32.Cut, b32.pre(Nil{}, Bip32.cut(r)), Bip32.cut(r), b32.pre_nil(Bip32.cut(r)))
+    case Con{+x, +t}:
+      +s = b32.ait(Bool.not(Nat.is_eq(x, 47n)), List.all(~&2, ~Nat, ~b32.nosl, t), na)
+      +hx = b32.not_true(Nat.is_eq(x, 47n), both_l({Bool.not(Nat.is_eq(x, 47n)) == True{} : Bool}, {List.all(~&2, ~Nat, ~b32.nosl, t) == True{} : Bool}, s))
+      +ht = both_r({Bool.not(Nat.is_eq(x, 47n)) == True{} : Bool}, {List.all(~&2, ~Nat, ~b32.nosl, t) == True{} : Bool}, s)
+      %Equal.sym(Bool, Nat.is_eq(x, 47n), False{}, hx) : {Bip32.cut.step(_, x, Bip32.cut(Btc.cat(t, r))) == b32.pre(Con{x, t}, Bip32.cut(r)) : Bip32.Cut}
+      %Equal.sym(Bip32.Cut, Bip32.cut(Btc.cat(t, r)), b32.pre(t, Bip32.cut(r)), b32.cut_app(t, r, ht)) : {Bip32.cut.step(False{}, x, _) == b32.pre(Con{x, t}, Bip32.cut(r)) : Bip32.Cut}
+      b32.step_pre(x, t, Bip32.cut(r))
+
+def b32.mark_nosl(h: Bool) -> {List.all(~&2, ~Nat, ~b32.nosl, Bip32.mark(h)) == True{} : Bool}:
+  match h:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def b32.mark_b256(h: Bool) -> {List.all(~&2, ~Nat, ~b32.b256, Bip32.mark(h)) == True{} : Bool}:
+  match h:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def b32.both_all(-f: Nat -> Bool, +x: Bool, +y: Bool, +hx: {x == True{} : Bool}, +hy: {y == True{} : Bool}) -> {Bool.and(x, y) == True{} : Bool}:
+  %Equal.sym(Bool, x, True{}, hx) : {Bool.and(_, y) == True{} : Bool}
+  hy
+
+def b32.seg_nosl(+s: Bip32.Step) -> {List.all(~&2, ~Nat, ~b32.nosl, Bip32.segment(s)) == True{} : Bool}:
+  match s:
+    case Bip32.Step{+i, +h}:
+      +A = Bip32.ascii(Bip32.digits(1n+i, False{}, i))
+      %MList.all_append_sym(~&2, ~Nat, ~b32.nosl, List.reverse(&2, Nat, A), Bip32.mark(h)) : {_ == True{} : Bool}
+      %MList.all_reverse_sym(~&2, ~Nat, ~b32.nosl, A) : {Bool.and(_, List.all(~&2, ~Nat, ~b32.nosl, Bip32.mark(h))) == True{} : Bool}
+      %Equal.sym(Bool, List.all(~&2, ~Nat, ~b32.nosl, A), True{}, b32.asc_nosl(Bip32.digits(1n+i, False{}, i))) : {Bool.and(_, List.all(~&2, ~Nat, ~b32.nosl, Bip32.mark(h))) == True{} : Bool}
+      b32.mark_nosl(h)
+
+def b32.seg_b256(+s: Bip32.Step) -> {List.all(~&2, ~Nat, ~b32.b256, Bip32.segment(s)) == True{} : Bool}:
+  match s:
+    case Bip32.Step{+i, +h}:
+      +A = Bip32.ascii(Bip32.digits(1n+i, False{}, i))
+      %MList.all_append_sym(~&2, ~Nat, ~b32.b256, List.reverse(&2, Nat, A), Bip32.mark(h)) : {_ == True{} : Bool}
+      %MList.all_reverse_sym(~&2, ~Nat, ~b32.b256, A) : {Bool.and(_, List.all(~&2, ~Nat, ~b32.b256, Bip32.mark(h))) == True{} : Bool}
+      %Equal.sym(Bool, List.all(~&2, ~Nat, ~b32.b256, A), True{}, b32.asc_b256(Bip32.digits(1n+i, False{}, i), b32.dig_all(1n+i, False{}, i))) :
+        {Bool.and(_, List.all(~&2, ~Nat, ~b32.b256, Bip32.mark(h))) == True{} : Bool}
+      b32.mark_b256(h)
+
+def b32.segs(p: List<&2, Bip32.Step>) -> List<&2, List<&2, Nat>>:
+  match p:
+    case Nil{}:
+      Nil{}
+    case Con{+s, t}:
+      Con{Bip32.segment(s), b32.segs(t)}
+
+def b32.cut_steps(+p: List<&2, Bip32.Step>) -> {Bip32.cut(Bip32.steps(p)) == Bip32.Cut{Nil{}, b32.segs(p)} : Bip32.Cut}:
+  match p:
+    case Nil{}:
+      {==}
+    case Con{+s, +t}:
+      +g = Bip32.segment(s)
+      %Equal.sym(Bip32.Cut, Bip32.cut(Btc.cat(g, Bip32.steps(t))), b32.pre(g, Bip32.cut(Bip32.steps(t))), b32.cut_app(g, Bip32.steps(t), b32.seg_nosl(s))) :
+        {Bip32.cut.step(True{}, 47n, _) == Bip32.Cut{Nil{}, Con{g, b32.segs(t)}} : Bip32.Cut}
+      %Equal.sym(Bip32.Cut, Bip32.cut(Bip32.steps(t)), Bip32.Cut{Nil{}, b32.segs(t)}, b32.cut_steps(t)) :
+        {Bip32.cut.step(True{}, 47n, b32.pre(g, _)) == Bip32.Cut{Nil{}, Con{g, b32.segs(t)}} : Bip32.Cut}
+      %MList.append_nil_sym(&2, Nat, g) : {Bip32.Cut{Nil{}, Con{_, b32.segs(t)}} == Bip32.Cut{Nil{}, Con{g, b32.segs(t)}} : Bip32.Cut}
+      {==}
+
+def b32.num.r(h: Bool, +ds: List<&2, Nat>, +i: Nat, +ed: {Bip32.all_digits(ds) == True{} : Bool},
+  +ne: {Nat.is_eq(Btc.len(ds), 0n) == False{} : Bool}, +hi: MNat.lt(i, 2147483648n)) ->
+  {Bool.pick(Maybe<&2, Bip32.Step>, Bool.and(Bool.not(Nat.is_eq(Btc.len(ds), 0n)), Bool.and(Bip32.all_digits(ds), Nat.is_lt(i, 2147483648n))), Some{Bip32.Step{i, h}}, None{}) == Some{Bip32.Step{i, h}} : Maybe<&2, Bip32.Step>}:
+  %Equal.sym(Bool, Nat.is_eq(Btc.len(ds), 0n), False{}, ne) : {Bool.pick(Maybe<&2, Bip32.Step>, Bool.and(Bool.not(_), Bool.and(Bip32.all_digits(ds), Nat.is_lt(i, 2147483648n))), Some{Bip32.Step{i, h}}, None{}) == Some{Bip32.Step{i, h}} : Maybe<&2, Bip32.Step>}
+  %Equal.sym(Bool, Bip32.all_digits(ds), True{}, ed) : {Bool.pick(Maybe<&2, Bip32.Step>, Bool.and(True{}, Bool.and(_, Nat.is_lt(i, 2147483648n))), Some{Bip32.Step{i, h}}, None{}) == Some{Bip32.Step{i, h}} : Maybe<&2, Bip32.Step>}
+  %Equal.sym(Bool, Nat.is_lt(i, 2147483648n), True{}, hi) : {Bool.pick(Maybe<&2, Bip32.Step>, Bool.and(True{}, Bool.and(True{}, _)), Some{Bip32.Step{i, h}}, None{}) == Some{Bip32.Step{i, h}} : Maybe<&2, Bip32.Step>}
+  {==}
+
+def b32.num(h: Bool, +ds: List<&2, Nat>, +i: Nat, +ev: {Bip32.value(ds) == i : Nat}, +ed: {Bip32.all_digits(ds) == True{} : Bool},
+  +ne: {Nat.is_eq(Btc.len(ds), 0n) == False{} : Bool}, +hi: MNat.lt(i, 2147483648n)) -> {Bip32.number(h, ds) == Some{Bip32.Step{i, h}} : Maybe<&2, Bip32.Step>}:
+  +e1 = Equal.cong(Nat, Maybe<&2, Bip32.Step>, z => Bool.pick(Maybe<&2, Bip32.Step>, Bool.and(Bool.not(Nat.is_eq(Btc.len(ds), 0n)), Bool.and(Bip32.all_digits(ds), Nat.is_lt(z, 2147483648n))), Some{Bip32.Step{z, h}}, None{}),
+    Bip32.value(ds), i, ev)
+  Equal.trans(Maybe<&2, Bip32.Step>, Bip32.number(h, ds), Bool.pick(Maybe<&2, Bip32.Step>, Bool.and(Bool.not(Nat.is_eq(Btc.len(ds), 0n)), Bool.and(Bip32.all_digits(ds), Nat.is_lt(i, 2147483648n))), Some{Bip32.Step{i, h}}, None{}), Some{Bip32.Step{i, h}},
+    e1, b32.num.r(h, ds, i, ed, ne, hi))
+
+
+def b32.step_m(h: Bool, +i: Nat, +hi: MNat.lt(i, 2147483648n)) ->
+  {Bip32.step.rev(Btc.cat(List.reverse(&2, Nat, Bip32.mark(h)), Bip32.ascii(Bip32.digits(1n+i, False{}, i)))) == Some{Bip32.Step{i, h}} : Maybe<&2, Bip32.Step>}:
+  match h:
+    case True{}:
+      b32.num(True{}, Bip32.ascii(Bip32.digits(1n+i, False{}, i)), i, b32.val_dig(i, i, MNat.lt_succ_self(i)), b32.asc_digits(Bip32.digits(1n+i, False{}, i), b32.dig_all(1n+i, False{}, i)), {==}, hi)
+    case False{}:
+      b32.num(False{}, Bip32.ascii(Bip32.digits(1n+i, False{}, i)), i, b32.val_dig(i, i, MNat.lt_succ_self(i)), b32.asc_digits(Bip32.digits(1n+i, False{}, i), b32.dig_all(1n+i, False{}, i)), {==}, hi)
+
+def b32.step_seg(+i: Nat, +h: Bool, +hi: MNat.lt(i, 2147483648n)) -> {Bip32.step.of(Bip32.segment(Bip32.Step{i, h})) == Some{Bip32.Step{i, h}} : Maybe<&2, Bip32.Step>}:
+  +R = List.reverse(&2, Nat, Bip32.ascii(Bip32.digits(1n+i, False{}, i)))
+  %MList.reverse_append_sym(&2, Nat, R, Bip32.mark(h)) : {Bip32.step.rev(_) == Some{Bip32.Step{i, h}} : Maybe<&2, Bip32.Step>}
+  %MList.reverse_reverse_sym(&2, Nat, Bip32.ascii(Bip32.digits(1n+i, False{}, i))) : {Bip32.step.rev(Btc.cat(List.reverse(&2, Nat, Bip32.mark(h)), _)) == Some{Bip32.Step{i, h}} : Maybe<&2, Bip32.Step>}
+  b32.step_m(h, i, hi)
+
+def b32.steps_of(+p: List<&2, Bip32.Step>, +hp: Laws.Indices(p)) -> {Bip32.steps.of(b32.segs(p)) == Some{p} : Maybe<&2, List<&2, Bip32.Step>>}:
+  match p:
+    case Nil{}:
+      {==}
+    case Con{Bip32.Step{+i, +h}, +t}:
+      (+hi, +ht) = hp
+      %Equal.sym(Maybe<&2, Bip32.Step>, Bip32.step.of(Bip32.segment(Bip32.Step{i, h})), Some{Bip32.Step{i, h}}, b32.step_seg(i, h, hi)) :
+        {Bip32.steps.cons(_, Bip32.steps.of(b32.segs(t))) == Some{Con{Bip32.Step{i, h}, t}} : Maybe<&2, List<&2, Bip32.Step>>}
+      %Equal.sym(Maybe<&2, List<&2, Bip32.Step>>, Bip32.steps.of(b32.segs(t)), Some{t}, b32.steps_of(t, ht)) :
+        {Bip32.steps.cons(Some{Bip32.Step{i, h}}, _) == Some{Con{Bip32.Step{i, h}, t}} : Maybe<&2, List<&2, Bip32.Step>>}
+      {==}
+
+def b32.below_steps(+p: List<&2, Bip32.Step>) -> Below(256n, Bip32.steps(p)):
+  match p:
+    case Nil{}:
+      Unit{}
+    case Con{+s, +t}:
+      ({==}, below_cat(Bip32.segment(s), Bip32.steps(t), b32.below_all(Bip32.segment(s), b32.seg_b256(s)), b32.below_steps(t)))
+
+def b32.path(+p: List<&2, Bip32.Step>, +hp: Laws.Indices(p)) -> {Bip32.path.read(Bip32.path.show(p)) == Some{p} : Maybe<&2, List<&2, Bip32.Step>>}:
+  +X = Bip32.path.octets(p)
+  +bx : Below(256n, X) = ({==}, b32.below_steps(p))
+  %Equal.sym(List<&2, Nat>, B58.octets(B58.chars(X)), X, B58P.octets_chars(X, all_of(X, bx))) : {Bip32.path.read.octets(_) == Some{p} : Maybe<&2, List<&2, Bip32.Step>>}
+  %Equal.sym(Bip32.Cut, Bip32.cut(Bip32.steps(p)), Bip32.Cut{Nil{}, b32.segs(p)}, b32.cut_steps(p)) : {Bip32.path.cut(_) == Some{p} : Maybe<&2, List<&2, Bip32.Step>>}
+  b32.steps_of(p, hp)
+
+def Laws.path_roundtrip(p, h):
+  b32.path(p, h)

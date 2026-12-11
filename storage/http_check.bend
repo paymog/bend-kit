@@ -6,7 +6,7 @@ import bend-kit-http@0.45.1.2/http.bend as Http
 import bend-kit-http@0.45.1.2/pure.bend as Pure
 import bend-kit-http@0.45.1.2/completion.bend as Completion
 import bend-kit-wire@0.4.9.0/wire.bend as Wire
-import bend-kit-files@0.4.0.3/files.bend as Files
+import bend-kit-files@0.4.0.4/files.bend as Files
 import bend-kit-http@0.45.1.2/admission.bend as Admission
 import bend-kit-time@0.3.0.6/pure.bend as Time
 import ./http_stream_check.bend as StreamCheck

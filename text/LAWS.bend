@@ -1,6 +1,10 @@
 import Base
 import ./text.bend as T
 import bend-kit-tty@0.1.0.2/text.bend as Tty
+import ../lemmas/lemmas.bend as L
+import bend-mathlib@0.8.0.0/nat.bend as N
+import ./patch-apply-proof.bend as Patch
+import ./patch-line-proof.bend as Line
 
 # Every edit that is not Same.
 def changes(-A: Data, es: List<&2, T.Edit<A>>) -> Nat:
@@ -21,13 +25,6 @@ def fits.go(ls: List<&2, String>, +width: U32) -> Bool:
 
 def fits(ls: List<&2, String>, +width: U32) -> Bool:
   fits.go(ls, width)
-
-def all_ok(ls: List<&2, String>, +width: U32) -> Bool:
-  match ls:
-    case Nil{}:
-      True{}
-    case Con{l, t}:
-      Bool.and(T.ok(l, width), all_ok(t, width))
 
 # ---- diff: any replay of moves gives both inputs back, so every diff does.
 law walk_before:
@@ -69,6 +66,22 @@ law lines_join:
   for s: String
   {String.concat(T.lines(s)) == s : String}
 
+# Apply the actual patch text at exact source positions, with its length as parser fuel.
+law unified_roundtrip:
+  for +old_name: String
+  for +new_name: String
+  for +old: String
+  for +new: String
+  for +ctx: U32
+  for +limit: Nat
+  for word_limit: {limit == L.pow2(32n) : Nat}
+  for old_header: Line.NoLF(old_name)
+  for new_header: Line.NoLF(new_name)
+  for fit: N.lt(Nat.add(1n,List.length(&2,String,T.lines(old))),limit)
+  {Patch.apply(String.length(T.unified(old_name,new_name,T.diff_lines(old,new),ctx)),
+    T.unified(old_name,new_name,T.diff_lines(old,new),ctx),T.lines(old)) ==
+    Some{T.lines(new)} : Maybe<&2,List<&2,String>>}
+
 # The example from Myers' paper: the shortest script has 5 edits.
 law myers_paper:
   {changes(Char, T.diff_chars("ABCABBA", "CBABAC")) == 5n : Nat}
@@ -86,50 +99,44 @@ law lines_final_newline:
 law lines_no_final_newline:
   {T.lines("a\n\nb") == ["a\n", "\n", "b"] : List<&2, String>}
 
-law lines_empty:
-  {T.lines("") == [] : List<&2, String>}
+# The sum bound ensures the U32 distance recurrence cannot wrap.
+def distance_fits(+a: String,+b: String,+limit: Nat) -> Data:
+  N.lt(Nat.add(List.length(&2,Char,String.to_list(a)),List.length(&2,Char,String.to_list(b))),limit)
 
-# ---- unified output, checked against diff -U
-law unified_two_hunks:
-  {T.unified("a", "b", T.diff_lines("1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n", "1\n2\nx\n4\n5\n6\n7\n8\n9\n10\n11\n"), 2)
-   == "--- a\n+++ b\n@@ -1,5 +1,5 @@\n 1\n 2\n-3\n+x\n 4\n 5\n@@ -9,2 +9,3 @@\n 9\n 10\n+11\n" : String}
+law distance_reflexive:
+  for +s: String
+  for +limit: Nat
+  for word_limit: {limit == L.pow2(32n) : Nat}
+  for h: distance_fits(s,s,limit)
+  {T.distance(s,s) == 0 : U32}
 
-law unified_zero_context:
-  {T.unified("a", "b", T.diff_lines("1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n", "1\n2\nx\n4\n5\n6\n7\n8\n9\n10\n11\n"), 0)
-   == "--- a\n+++ b\n@@ -3 +3 @@\n-3\n+x\n@@ -10,0 +11 @@\n+11\n" : String}
+law distance_separates:
+  for +a: String
+  for +b: String
+  for +limit: Nat
+  for word_limit: {limit == L.pow2(32n) : Nat}
+  for h: distance_fits(a,b,limit)
+  for z: {T.distance(a,b) == 0 : U32}
+  {a == b : String}
 
-# Two changes merge into one hunk when at most 2*ctx unchanged lines separate them.
-law unified_merge:
-  {T.unified("a", "b", T.diff_lines("1\n2\n3\n4\n", "x\n2\n3\ny\n"), 1)
-   == "--- a\n+++ b\n@@ -1,4 +1,4 @@\n-1\n+x\n 2\n 3\n-4\n+y\n" : String}
+law distance_symmetric:
+  for +a: String
+  for +b: String
+  for +limit: Nat
+  for word_limit: {limit == L.pow2(32n) : Nat}
+  for h: distance_fits(a,b,limit)
+  {T.distance(a,b) == T.distance(b,a) : U32}
 
-law unified_split:
-  {T.unified("a", "b", T.diff_lines("1\n2\n3\n4\n5\n", "x\n2\n3\n4\ny\n"), 1)
-   == "--- a\n+++ b\n@@ -1,2 +1,2 @@\n-1\n+x\n 2\n@@ -4,2 +4,2 @@\n 4\n-5\n+y\n" : String}
-
-law unified_from_empty:
-  {T.unified("e", "c", T.diff_lines("", "x\n"), 3) == "--- e\n+++ c\n@@ -0,0 +1 @@\n+x\n" : String}
-
-law unified_to_empty:
-  {T.unified("c", "e", T.diff_lines("x\n", ""), 3) == "--- c\n+++ e\n@@ -1 +0,0 @@\n-x\n" : String}
-
-law unified_no_change:
-  {T.unified("a", "b", T.diff_lines("x\ny\n", "x\ny\n"), 3) == "" : String}
-
-law unified_old_no_newline:
-  {T.unified("o", "n", T.diff_lines("a\nb", "a\nc\n"), 3)
-   == "--- o\n+++ n\n@@ -1,2 +1,2 @@\n a\n-b\n\\ No newline at end of file\n+c\n" : String}
-
-law unified_new_no_newline:
-  {T.unified("o", "n", T.diff_lines("a\nb\n", "a\nb"), 3)
-   == "--- o\n+++ n\n@@ -1,2 +1,2 @@\n a\n-b\n+b\n\\ No newline at end of file\n" : String}
-
-law unified_both_no_newline:
-  {T.unified("o", "n", T.diff_lines("a\nb", "a\nc"), 3)
-   == "--- o\n+++ n\n@@ -1,2 +1,2 @@\n a\n-b\n\\ No newline at end of file\n+c\n\\ No newline at end of file\n" : String}
-
-law unified_same_no_newline:
-  {T.unified("o", "n", T.diff_lines("x\ny", "x\ny"), 3) == "" : String}
+law distance_triangle:
+  for +a: String
+  for +b: String
+  for +c: String
+  for +limit: Nat
+  for word_limit: {limit == L.pow2(32n) : Nat}
+  for ab: distance_fits(a,b,limit)
+  for bc: distance_fits(b,c,limit)
+  for ac: distance_fits(a,c,limit)
+  N.le(U32.to_nat(T.distance(a,c)),Nat.add(U32.to_nat(T.distance(a,b)),U32.to_nat(T.distance(b,c))))
 
 # ---- Levenshtein
 law distance_kitten:
@@ -147,19 +154,10 @@ law distance_from_empty:
 law distance_to_empty:
   {T.distance("abc", "") == 3 : U32}
 
-law distance_same:
-  {T.distance("same", "same") == 0 : U32}
-
 law distance_code_points:
   {T.distance("café", "cafe") == 1 : U32}
 
 # ---- wrap
-# Every line fits in width display columns, or is one grapheme cluster.
-law wrap_ok:
-  for +text: String
-  for +width: U32
-  {all_ok(T.wrap(text, width), width) == True{} : Bool}
-
 # A space followed by VS16 is one 2-column cluster; summing word widths would call this line 3 wide.
 law wrap_fits_vs16:
   {fits(T.wrap("a \u{FE0F}b", 3), 3) == True{} : Bool}

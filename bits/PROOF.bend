@@ -1,33 +1,13 @@
 import Base
 import ./LAWS.bend as Laws
 import ./roundtrip-proof.bend as Roundtrip
+import ./huff-validation-proof.bend as HuffValidation
 
 def Laws.lsb_read_after_write(fs, n, v, width, room):
   Roundtrip.lawful_read_after_write(False{}, fs, n, v, width, room)
 
 def Laws.msb_read_after_write(fs, n, v, width, room):
   Roundtrip.lawful_read_after_write(True{}, fs, n, v, width, room)
-
-def Laws.lsb_roundtrip():
-  {==}
-
-def Laws.msb_roundtrip():
-  {==}
-
-def Laws.lsb_first_bit_lowest():
-  {==}
-
-def Laws.msb_first_bit_highest():
-  {==}
-
-def Laws.write_masks_and_pads():
-  {==}
-
-def Laws.msb_write_masks_and_pads():
-  {==}
-
-def Laws.finish_is_canonical():
-  {==}
 
 def Laws.lsb_read_known():
   {==}
@@ -63,12 +43,6 @@ def Laws.huff_lsb_decodes_its_codes():
   {==}
 
 def Laws.huff_codes_in_list_order():
-  {==}
-
-def Laws.huff_over_subscribed():
-  {==}
-
-def Laws.huff_too_long():
   {==}
 
 def Laws.huff_incomplete():

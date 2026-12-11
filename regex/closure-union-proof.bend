@@ -29,19 +29,19 @@ def Done(+ctx: C.Context, seeds: List<&2, U32>) -> Data:
 def Reached(+ctx: C.Context, +seeds: List<&2, U32>, +p: U32) -> Data:
   +Sigma<Target.At(C.size(ctx), p), _ => C.Marked(p, walk(ctx, seeds))>
 
-def reached.edge(+ctx: C.Context, +seeds: List<&2, U32>, +p: U32, +q: U32, +code: C.Code(ctx), live: Range.Live(seeds, C.size(ctx)),
+def reached.edge(+ctx: C.Context, +seeds: List<&2, U32>, +p: U32, +q: U32, +code: C.Bounded<C.instructions(ctx)>, live: Range.Live(seeds, C.size(ctx)),
     done: Done(ctx, seeds), from: Reached(ctx, seeds, p), +edge: Cover.In(q, G.succ(C.graph(ctx), p))) -> Reached(ctx, seeds, q):
   (+bound, marked) = from
-  (Range.at(G.succ(C.graph(ctx), p), C.size(ctx), q, C.children(ctx, p, code, bound), edge),
-   Expand.first(Fuel(ctx), Expand.Edge{q}, ctx, p, initial(seeds), code, C.small(ctx, p, bound, code), live, edge, {==}, done, marked))
+  (Range.at(G.succ(C.graph(ctx), p), C.size(ctx), q, C.children.bounded(ctx, p, code, bound), edge),
+   Expand.first(Fuel(ctx), Expand.Edge{q}, ctx, p, initial(seeds), code, bound, live, edge, {==}, done, marked))
 
-def reached(route: Sound.Route, +ctx: C.Context, +seeds: List<&2, U32>, +q: U32, +code: C.Code(ctx),
+def reached(route: Sound.Route, +ctx: C.Context, +seeds: List<&2, U32>, +q: U32, +code: C.Bounded<C.instructions(ctx)>,
     +live: Range.Live(seeds, C.size(ctx)), +done: Done(ctx, seeds), path: Sound.Path(route, C.graph(ctx), seeds, q)) -> Reached(ctx, seeds, q):
   match route:
     case Sound.Root{}:
       +root = path
       +bound = Range.at(seeds, C.size(ctx), q, live, root)
-      (bound, C.includes(Fuel(ctx), ctx, q, initial(seeds), code, C.small(ctx, q, bound, code), live, Inr{root}, done))
+      (bound, C.includes(Fuel(ctx), ctx, q, initial(seeds), code, bound, live, Inr{root}, done))
     case Sound.Hop{+p, prefix}:
       (root, edge) = path
       reached.edge(ctx, seeds, p, q, code, live, done, reached(prefix, ctx, seeds, p, code, live, done, root), edge)
@@ -82,18 +82,23 @@ def is.emitted(st: G.Walk, +q: U32, have: Cover.In(q, G.raw(st))) -> Cover.In(q,
     case G.Walk{_, _, out}:
       reverse(out, Nil{}, q, Inl{have})
 
-def terminal.reached(+ctx: C.Context, +seeds: List<&2, U32>, +q: U32, +code: C.Code(ctx), live: Range.Live(seeds, C.size(ctx)),
+def terminal.reached(+ctx: C.Context, +seeds: List<&2, U32>, +q: U32, +code: C.Bounded<C.instructions(ctx)>, live: Range.Live(seeds, C.size(ctx)),
     done: Done(ctx, seeds), proof: Reached(ctx, seeds, q), terminal: {G.emits(C.graph(ctx), q) == True{} : Bool}) ->
     Cover.In(q, G.emitted(walk(ctx, seeds))):
   (bound, marked) = proof
-  is.emitted(walk(ctx, seeds), q, Expand.first(Fuel(ctx), Expand.Terminal{}, ctx, q, initial(seeds), code, C.small(ctx, q, bound, code),
+  is.emitted(walk(ctx, seeds), q, Expand.first(Fuel(ctx), Expand.Terminal{}, ctx, q, initial(seeds), code, bound,
     live, terminal, {==}, done, marked))
 
-def complete(+ctx: C.Context, +seeds: List<&2, U32>, +q: U32, +code: C.Code(ctx), +live: Range.Live(seeds, C.size(ctx)),
+def complete.bounded(+ctx: C.Context, +seeds: List<&2, U32>, +q: U32, +code: C.Bounded<C.instructions(ctx)>, +live: Range.Live(seeds, C.size(ctx)),
     +done: Done(ctx, seeds), path: Sound.Reach(C.graph(ctx), seeds, q), terminal: {G.emits(C.graph(ctx), q) == True{} : Bool}) ->
     Cover.In(q, G.emitted(walk(ctx, seeds))):
   (route, proof) = path
   terminal.reached(ctx, seeds, q, code, live, done, reached(route, ctx, seeds, q, code, live, done, proof), terminal)
+
+def complete(+ctx: C.Context, +seeds: List<&2, U32>, +q: U32, code: C.Code(ctx), live: Range.Live(seeds, C.size(ctx)),
+    done: Done(ctx, seeds), path: Sound.Reach(C.graph(ctx), seeds, q), terminal: {G.emits(C.graph(ctx), q) == True{} : Bool}) ->
+    Cover.In(q, G.emitted(walk(ctx, seeds))):
+  complete.bounded(ctx, seeds, q, C.from.small(ctx, code), live, done, path, terminal)
 
 def pc.list(+ctx: C.Context, +seeds: List<&2, U32>, +q: U32, has: Cover.In(q, G.emitted(walk(ctx, seeds)))) -> Sound.Reach(C.graph(ctx), seeds, q):
   +g = C.graph(ctx)
@@ -108,6 +113,12 @@ def runtime(+xs: List<&2, R.Inst>, +pos: U32, +prev: Maybe<&2, Char>, +next: May
     {G.emitted(walk(C.Context{xs, prev, next}, R.vm.pcs(seeds))) ==
       R.vm.pcs(R.close(Nat.add(Nat.mul(3n, W.length(xs)), 2n), R.trie.from(R.Inst, xs, 0, R.TTip{}), pos, prev, next, R.Cl{seeds, R.TTip{}, Nil{}})) : List<&2, U32>}:
   G.closes(Nat.add(Nat.mul(3n, W.length(xs)), 2n), R.trie.from(R.Inst, xs, 0, R.TTip{}), pos, prev, next, R.Cl{seeds, R.TTip{}, Nil{}})
+
+def one.drains.bounded(+ctx: C.Context, +pc: U32, +code: C.Bounded<C.instructions(ctx)>, bound: Target.At(C.size(ctx), pc)) -> Done(ctx, [pc]):
+  C.Context{+xs, +prev, +next} = ctx
+  +n = W.length(xs)
+  G.drains.bounded(xs, 0, prev, next, [R.Th{pc, Nil{}}], n, N.le_refl(n), C.bounded.high(xs, code), C.bounded.targets(xs, code),
+    (bound, Unit{}), N.le_trans(1n, 2n, Nat.add(n, 2n), {==}, N.le_add_left(2n, n)))
 
 def one.drains(+ctx: C.Context, +pc: U32, code: C.Code(ctx), bound: Target.At(C.size(ctx), pc)) -> Done(ctx, [pc]):
   match ctx:

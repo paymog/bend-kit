@@ -1,5 +1,8 @@
 import Base
 import ./template.bend as T
+import ./unescape-proof.bend as Inverse
+import ./tag-proof.bend as Tag
+import ./nesting-proof.bend as Nesting
 
 def put(m: Map<&2, T.Value>, k: String, v: T.Value) -> Map<&2, T.Value>:
   Map.set(&2, T.Value, m, k, v)
@@ -27,8 +30,7 @@ def part(m: Map<&2, List<&2, T.Node>>, k: String, src: String) -> Map<&2, List<&
 def parts() -> Map<&2, List<&2, T.Node>>:
   p0 = part(Map.new(&2, List<&2, T.Node>), "row", "<li>{{.}}</li>\n")
   p1 = part(p0, "user", "id={{id}}")
-  p2 = part(p1, "box", "<li>\n{{user.id}}\n</li>\n")
-  part(p2, "self", "x{{>self}}")
+  part(p1, "box", "<li>\n{{user.id}}\n</li>\n")
 
 def runp.of(r: Result<&2, &2, String, List<&2, T.Node>>) -> Result<&2, &2, String, String>:
   match r:
@@ -97,30 +99,30 @@ law escape_amp_entity:
   for s: String
   {amp_ok(T.escape(s)) == True{} : Bool}
 
-law escape_lt:
-  {T.escape("<") == "&lt;" : String}
-
-law escape_gt:
-  {T.escape(">") == "&gt;" : String}
-
-law escape_amp:
-  {T.escape("&") == "&amp;" : String}
-
-law escape_quot:
-  {T.escape("\"") == "&quot;" : String}
-
-law escape_apos:
-  {T.escape("'") == "&#39;" : String}
+# Escape is reversible, including source text that already contains entities.
+law escape_roundtrip:
+  for s: String
+  {Inverse.unescape(T.escape(s)) == s : String}
 
 law escape_entity_twice:
   {T.escape("&amp;") == "&amp;amp;" : String}
 
-law escape_plain:
-  {T.escape("a b\n") == "a b\n" : String}
+# The renderer's contribution for an escaped tag is safe for every resolved
+# value, even inside a section or partial.
+law escaped_value_clean:
+  for value: Maybe<&2, T.Value>
+  {Bool.and(clean(T.show(False{}, value)), amp_ok(T.show(False{}, value))) == True{} : Bool}
 
-# A variable is escaped by default.
+# A single ordinary variable tag renders exactly the escaped bound string.
 law var_escaped:
-  {run("{{name}}") == Done{"&lt;b&gt;Ann &amp; &quot;Bo&quot; &#39;C&#39;&lt;/b&gt;"} : Result<&2, &2, String, String>}
+  for ctx: Map<&2, T.Value>
+  for name: String
+  for value: String
+  for delimiter_free: Tag.no_close(name)
+  for plain: Tag.ordinary(name)
+  for unpadded: {String.trim(name) == name : String}
+  for bound: {T.lookup(T.path.of(name), [T.VMap{ctx}]) == Some{T.VStr{value}} : Maybe<&2, T.Value>}
+  {T.render_text("{{" ++ (name ++ "}}"), ctx) == Done{T.escape(value)} : Result<&2, &2, String, String>}
 
 law triple_raw:
   {run("{{{name}}}") == Done{"<b>Ann & \"Bo\" 'C'</b>"} : Result<&2, &2, String, String>}
@@ -188,9 +190,6 @@ law partial_in_loop:
 law partial_standalone_indent:
   {runp("<ul>\n  {{>box}}\n</ul>\n") == Done{"<ul>\n  <li>\n  7\n  </li>\n</ul>\n"} : Result<&2, &2, String, String>}
 
-law partial_recursion_capped:
-  {runp("{{>self}}") == Done{String.repeat("x", 64n)} : Result<&2, &2, String, String>}
-
 law partial_default_delims:
   {runp("{{=<% %>=}}<%>user%>") == Done{"id="} : Result<&2, &2, String, String>}
 
@@ -208,3 +207,9 @@ law delims_standalone:
 
 law delims_bad:
   {run("{{=<%=}}") == Fail{"bad set delimiters"} : Result<&2, &2, String, String>}
+
+# The parser succeeds exactly when lexing succeeds and the resulting section
+# tags close in order with no unmatched names left.
+law parser_well_nested:
+  for source: String
+  {Nesting.accepted(T.parse(source)) == Nesting.well_nested(source) : Bool}

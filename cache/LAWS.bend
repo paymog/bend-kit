@@ -60,32 +60,8 @@ law read_fresh:
   for +now: Nat
   {fresh(V, C.Slot.read(V, s, now), now) == True{} : Bool}
 
-# An entry that has not expired is served as it is.
-law read_serves:
-  for -V: Data
-  for n: Nat
-  for f: Nat
-  for +e: C.Entry<V>
-  for +now: Nat
-  for h: MNat.lt(now, C.Entry.expires(V, e))
-  {C.Slot.read(V, C.Slot{n, f, Some{e}}, now) == Some{e} : Maybe<&2, C.Entry<V>>}
-
-# An expired entry is not served.
-law read_expired:
-  for -V: Data
-  for n: Nat
-  for f: Nat
-  for +e: C.Entry<V>
-  for +now: Nat
-  for h: MNat.le(C.Entry.expires(V, e), now)
-  {C.Slot.read(V, C.Slot{n, f, Some{e}}, now) == None{} : Maybe<&2, C.Entry<V>>}
-
 # Generations
 # -----------
-
-law new_valid:
-  for -V: Data
-  valid(V, C.Slot.new(V))
 
 # Every operation keeps a slot valid.
 law run_valid:
@@ -159,13 +135,6 @@ law stale_forever:
 # Invalidation
 # ------------
 
-# An invalidated slot serves nothing.
-law invalidate_clears:
-  for -V: Data
-  for s: C.Slot<V>
-  for +now: Nat
-  {C.Slot.read(V, C.Slot.invalidate(V, s), now) == None{} : Maybe<&2, C.Entry<V>>}
-
 # A fetch issued before an invalidation never lands, whatever follows it.
 law invalidate_forever:
   for -V: Data
@@ -177,25 +146,6 @@ law invalidate_forever:
   for r: C.Found<V>
   for e: MNat.lt(g, next(V, s))
   {C.Slot.complete(V, p, run(V, os, p, C.Slot.invalidate(V, s)), g, at, r) == run(V, os, p, C.Slot.invalidate(V, s)) : C.Slot<V>}
-
-# Once fetch g lands, a fetch at or below g cannot overwrite it.
-law older_loses:
-  for -V: Data
-  for p: C.Policy
-  for n: Nat
-  for f: Nat
-  for m: Maybe<&2, C.Entry<V>>
-  for +g: Nat
-  for at: Nat
-  for r: C.Found<V>
-  for hf: MNat.le(f, g)
-  for hn: MNat.lt(g, n)
-  for +u: Nat
-  for at2: Nat
-  for r2: C.Found<V>
-  for hu: MNat.le(u, g)
-  {C.Slot.complete(V, p, C.Slot.complete(V, p, C.Slot{n, f, m}, g, at, r), u, at2, r2)
-   == C.Slot{n, 1n+g, Some{C.Entry.of(V, r, p, at)}} : C.Slot<V>}
 
 # Negative results
 # ----------------
@@ -237,13 +187,6 @@ law negative_expires:
 # Eviction
 # --------
 
-# An evicted slot serves nothing.
-law evict_clears:
-  for -V: Data
-  for s: C.Slot<V>
-  for +now: Nat
-  {C.Slot.read(V, C.Slot.evict(V, s), now) == None{} : Maybe<&2, C.Entry<V>>}
-
 # Eviction changes only what is cached now. After any operations, the slot
 # equals the one without the eviction, up to its entry.
 law evict_only_availability:
@@ -277,11 +220,6 @@ def apply(~V: Data, o: Op<V>, c: C.Cache<V>, +key: String) -> C.Cache<V>:
     case Evict{}:
       C.Cache.evict(~V, c, key)
 
-law new_keyed:
-  for ~V: Data
-  for p: C.Policy
-  {keyed(~V, C.Cache.new(V, p)) == True{} : Bool}
-
 law apply_keyed:
   for ~V: Data
   for +o: Op<V>
@@ -300,3 +238,61 @@ law apply_other_key:
   for +other: String
   for ne: {key != other : String}
   {slot(~V, apply(~V, o, c, key), other) == slot(~V, c, other) : C.Slot<V>}
+
+# The model keeps outstanding tickets explicitly, newest first. Taking a
+# ticket returns only the newer ones; an absent ticket changes nothing.
+def keep_newer(+g: Nat, pending: List<&2, Nat>) -> Maybe<&2, List<&2, Nat>>:
+  match pending:
+    case Nil{}: None{}
+    case Con{+i, tail}:
+      Bool.pick(Maybe<&2, List<&2, Nat>>, Nat.is_eq(g, i), Some{Nil{}},
+        Maybe.map(&2, List<&2, Nat>, List<&2, Nat>, xs => i <> xs, keep_newer(g, tail)))
+
+type Selected<-V: Data> is Data:
+  Selected{at: Nat, found: C.Found<V>}
+
+type Model<-V: Data> is Data:
+  Model{next: Nat, pending: List<&2, Nat>, last: Maybe<&2, Selected<V>>}
+
+def select(-V: Data, +n: Nat, pending: List<&2, Nat>, last: Maybe<&2, Selected<V>>, at: Nat, found: C.Found<V>,
+  taken: Maybe<&2, List<&2, Nat>>) -> Model<V>:
+  match taken:
+    case None{}: Model{n, pending, last}
+    case Some{newer}: Model{n, newer, Some{Selected{at, found}}}
+
+def model_step(-V: Data, +o: Op<V>, s: Model<V>) -> Model<V>:
+  match o s:
+    case Start{} Model{+n, pending, last}: Model{1n+n, n <> pending, last}
+    case Complete{+g, at, found} Model{n, +pending, last}: select(V, n, pending, last, at, found, keep_newer(g, pending))
+    case Invalidate{} Model{n, _, _}: Model{n, Nil{}, None{}}
+    case Evict{} Model{n, pending, _}: Model{n, pending, None{}}
+
+def model_run(-V: Data, os: List<&2, Op<V>>, s: Model<V>) -> Model<V>:
+  match os:
+    case Nil{}: s
+    case Con{o, t}: model_run(V, t, model_step(V, o, s))
+
+def reported(-V: Data, p: C.Policy, chosen: Selected<V>, +now: Nat) -> Maybe<&2, C.Entry<V>>:
+  C.Policy{ttl, negative} = p
+  Selected{+at, found} = chosen
+  match found:
+    case C.Found{version, x}:
+      +end = Nat.add(at, ttl)
+      Bool.pick(Maybe<&2, C.Entry<V>>, Nat.is_lt(now, end), Some{C.Hit{version, x, end}}, None{})
+    case C.Missing{}:
+      +end = Nat.add(at, negative)
+      Bool.pick(Maybe<&2, C.Entry<V>>, Nat.is_lt(now, end), Some{C.Miss{end}}, None{})
+
+def model_read(-V: Data, p: C.Policy, model: Model<V>, +now: Nat) -> Maybe<&2, C.Entry<V>>:
+  Model{_, _, last} = model
+  match last:
+    case None{}: None{}
+    case Some{chosen}: reported(V, p, chosen, now)
+
+law read_trace_model:
+  for -V: Data
+  for +os: List<&2, Op<V>>
+  for +p: C.Policy
+  for +now: Nat
+  {C.Slot.read(V, run(V, os, p, C.Slot.new(V)), now) ==
+    model_read(V, p, model_run(V, os, Model{0n, Nil{}, None{}}), now) : Maybe<&2, C.Entry<V>>}

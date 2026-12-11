@@ -3,7 +3,7 @@ import ./pure.bend as J
 import ./crc-proof.bend as CRC
 import ../bytes/bytes.bend as Local
 import ../bytes/append-proof.bend as Packed
-import ../bytes/buffer-proof.bend as Buffer
+import ../bytes/buffer-model.bend as Buffer
 import ../bytes/PROOF.bend as BytesProof
 import ../bytes/hub-proof.bend as Hub
 import ../bytes/lane-proof.bend as Lane

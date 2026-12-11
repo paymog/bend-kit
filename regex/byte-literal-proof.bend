@@ -173,49 +173,91 @@ def Find() -> Type:
 def Frame(+t: T.Tree<U32>, -got: Find()) -> Data:
   +Sigma<Maybe<&2, U32>, k => {got == (T.reify(U32, t), k) : Find()}>
 
+def Hit(+ls: List<&2, R.Anc>, +t: T.Tree<U32>, +len: U32, +k: U32) -> Data:
+  {any(ls, t, len, k, False{}) == True{} : Bool}
+
+def Outcome(k: Maybe<&2, U32>, +ls: List<&2, R.Anc>, +t: T.Tree<U32>, +len: U32) -> Data:
+  match k:
+    case None{}:
+      Unit
+    case Some{+p}:
+      Hit(ls, t, len, p)
+
+def Scan(+ls: List<&2, R.Anc>, +t: T.Tree<U32>, +len: U32, -got: Find()) -> Data:
+  +Sigma<Maybe<&2, U32>, k => +Sigma<{got == (T.reify(U32, t), k) : Find()}, _ => Outcome(k, ls, t, len)>>
+
+def Checked(hit: Bool, +ls: List<&2, R.Anc>, +t: T.Tree<U32>, +len: U32, +k: U32) -> Data:
+  match hit:
+    case False{}:
+      Unit
+    case True{}:
+      Hit(ls, t, len, k)
+
+def AtPhase(ph: Phase, +r: U32, +ls: List<&2, R.Anc>, +t: T.Tree<U32>, +len: U32, +k: U32) -> Data:
+  match ph:
+    case TakeTest{}:
+      Checked(U32.is_eq(r, 1), ls, t, len, k)
+    case Found{}:
+      Hit(ls, t, len, k)
+    case _:
+      Unit
+
+def test.hit(hit: Bool, candidate: Bool, +ls: List<&2, R.Anc>, +t: T.Tree<U32>, +len: U32, +k: U32,
+    exact: {any(Bool.pick(List<&2, R.Anc>, candidate, ls, Nil{}), t, len, k, False{}) == hit : Bool}) ->
+    Checked(U32.is_eq(Bool.pick(U32, hit, 1, 0), 1), ls, t, len, k):
+  match hit candidate:
+    case False{} _:
+      Unit{}
+    case True{} True{}:
+      exact
+    case True{} False{}:
+      Empty.absurd(Hit(ls, t, len, k), Closure.impossible(Equal.sym(Bool, False{}, True{}, exact)))
+
 def FindGoal(+f: Nat, +t: T.Tree<U32>, +len: U32, +nw: U32, +first: List<&2, U32>, +ls: List<&2, R.Anc>) -> Type:
   @ph:Phase -> @+r:U32 -> @+wi:U32 -> @+j:U32 -> @+m:U32 ->
-    Frame(t, R.bfind(f, phase(ph), (T.reify(U32, t), r), len, wi, j, m, first, ls, nw))
+    @ok:AtPhase(ph, r, ls, t, len, ((wi * 4) + j : U32)) ->
+    Scan(ls, t, len, R.bfind(f, phase(ph), (T.reify(U32, t), r), len, wi, j, m, first, ls, nw))
 
 def read.word(over: Bool, +f: Nat, +t: T.Tree<U32>, +len: U32, +nw: U32, +first: List<&2, U32>, +ls: List<&2, R.Anc>, +wi: U32, +m: U32,
     below: FindGoal(f, t, len, nw, first, ls)) ->
-    Frame(t, R.bfind(f, Bool.pick(U32, over, 6, 4), (T.reify(U32, t), T.read(U32, t, wi)), len, wi, 0, m, first, ls, nw)):
+    Scan(ls, t, len, R.bfind(f, Bool.pick(U32, over, 6, 4), (T.reify(U32, t), T.read(U32, t, wi)), len, wi, 0, m, first, ls, nw)):
   match over:
     case False{}:
-      below(MarkWord{}, T.read(U32, t, wi), wi, 0, m)
+      below(MarkWord{}, T.read(U32, t, wi), wi, 0, m, Unit{})
     case True{}:
-      below(Absent{}, T.read(U32, t, wi), wi, 0, m)
+      below(Absent{}, T.read(U32, t, wi), wi, 0, m, Unit{})
 
 def take.test(found: Bool, last: Bool, +f: Nat, +t: T.Tree<U32>, +len: U32, +nw: U32, +first: List<&2, U32>, +ls: List<&2, R.Anc>,
-    +wi: U32, +j: U32, +m: U32, below: FindGoal(f, t, len, nw, first, ls)) ->
-    Frame(t, R.bfind(f, Bool.pick(U32, found, 5, Bool.pick(U32, found || last, 1, 0)), (T.reify(U32, t), 0), len,
+    +wi: U32, +j: U32, +m: U32, hit: Checked(found, ls, t, len, ((wi * 4) + j : U32)), below: FindGoal(f, t, len, nw, first, ls)) ->
+    Scan(ls, t, len, R.bfind(f, Bool.pick(U32, found, 5, Bool.pick(U32, found || last, 1, 0)), (T.reify(U32, t), 0), len,
       Bool.pick(U32, found || last, wi, (wi + 1 : U32)),
       Bool.pick(U32, found, j, Bool.pick(U32, found || last, (j + 1 : U32), 0)), m, first, ls, nw)):
   match found last:
     case True{} _:
-      below(Found{}, 0, wi, j, m)
+      below(Found{}, 0, wi, j, m, hit)
     case False{} True{}:
-      below(TestByte{}, 0, wi, (j + 1 : U32), m)
+      below(TestByte{}, 0, wi, (j + 1 : U32), m, Unit{})
     case False{} False{}:
-      below(SkipWords{}, 0, (wi + 1 : U32), 0, m)
+      below(SkipWords{}, 0, (wi + 1 : U32), 0, m, Unit{})
 
 def find.step(+f: Nat, +t: T.Tree<U32>, +len: U32, +nw: U32, +first: List<&2, U32>, +ls: List<&2, R.Anc>,
-    below: FindGoal(f, t, len, nw, first, ls), ph: Phase, +r: U32, +wi: U32, +j: U32, +m: U32) ->
-    Frame(t, R.bfind(1n+f, phase(ph), (T.reify(U32, t), r), len, wi, j, m, first, ls, nw)):
+    below: FindGoal(f, t, len, nw, first, ls), ph: Phase, +r: U32, +wi: U32, +j: U32, +m: U32,
+    ok: AtPhase(ph, r, ls, t, len, ((wi * 4) + j : U32))) ->
+    Scan(ls, t, len, R.bfind(1n+f, phase(ph), (T.reify(U32, t), r), len, wi, j, m, first, ls, nw)):
   match ph:
     case SkipWords{}:
       -a = T.reify(U32, t)
       +fuel = Nat.add(U32.to_nat((nw - wi : U32)), 1n)
       +w2 = skip(t, wi, nw, first)
       %Equal.sym(Array<U32> & U32, R.wskip(fuel, R.wprobe(a, wi, nw, first), wi, nw, first), (a, w2), wskip.from(t, wi, nw, first)) :
-        Frame(t, R.bfind(f, 3, _, len, wi, j, m, first, ls, nw))
-      below(ReadWord{}, w2, wi, j, m)
+        Scan(ls, t, len, R.bfind(f, 3, _, len, wi, j, m, first, ls, nw))
+      below(ReadWord{}, w2, wi, j, m, Unit{})
     case ReadWord{}:
       %T.tree_get(U32, t, r) :
-        Frame(t, R.bfind(f, Bool.pick(U32, U32.is_le(nw, r), 6, 4), _, len, r, 0, m, first, ls, nw))
+        Scan(ls, t, len, R.bfind(f, Bool.pick(U32, U32.is_le(nw, r), 6, 4), _, len, r, 0, m, first, ls, nw))
       read.word(U32.is_le(nw, r), f, t, len, nw, first, ls, r, m, below)
     case MarkWord{}:
-      below(TestByte{}, 0, wi, 0, R.swar.has(first, r, 0))
+      below(TestByte{}, 0, wi, 0, R.swar.has(first, r, 0), Unit{})
     case TestByte{}:
       -a = T.reify(U32, t)
       +k = ((wi * 4) + j : U32)
@@ -223,19 +265,19 @@ def find.step(+f: Nat, +t: T.Tree<U32>, +len: U32, +nw: U32, +first: List<&2, U3
       +candidates = Bool.pick(List<&2, R.Anc>, cand, ls, Nil{})
       +hit = any(candidates, t, len, k, False{})
       %Equal.sym(Array<U32> & Bool, R.blits.go(candidates, (a, False{}), len, k), (a, hit), test(candidates, t, len, k, False{})) :
-        Frame(t, R.bfind(f, 2, R.blits.u(_), len, wi, j, m, first, ls, nw))
-      below(TakeTest{}, Bool.pick(U32, hit, 1, 0), wi, j, m)
+        Scan(ls, t, len, R.bfind(f, 2, R.blits.u(_), len, wi, j, m, first, ls, nw))
+      below(TakeTest{}, Bool.pick(U32, hit, 1, 0), wi, j, m, test.hit(hit, cand, ls, t, len, k, {==}))
     case TakeTest{}:
-      take.test(U32.is_eq(r, 1), U32.is_ne(j, 3), f, t, len, nw, first, ls, wi, j, m, below)
+      take.test(U32.is_eq(r, 1), U32.is_ne(j, 3), f, t, len, nw, first, ls, wi, j, m, ok, below)
     case Found{}:
-      (Some{((wi * 4) + j : U32)}, {==})
+      (Some{((wi * 4) + j : U32)}, ({==}, ok))
     case Absent{}:
-      (None{}, {==})
+      (None{}, ({==}, Unit{}))
 
 def empty(+t: T.Tree<U32>, +len: U32, +nw: U32, +first: List<&2, U32>, +ls: List<&2, R.Anc>,
-    ph: Phase, +r: U32, +wi: U32, +j: U32, +m: U32) ->
-    Frame(t, R.bfind(0n, phase(ph), (T.reify(U32, t), r), len, wi, j, m, first, ls, nw)):
-  (None{}, {==})
+    ph: Phase, +r: U32, +wi: U32, +j: U32, +m: U32, _ok: AtPhase(ph, r, ls, t, len, ((wi * 4) + j : U32))) ->
+    Scan(ls, t, len, R.bfind(0n, phase(ph), (T.reify(U32, t), r), len, wi, j, m, first, ls, nw)):
+  (None{}, ({==}, Unit{}))
 
 def find(+f: Nat, +t: T.Tree<U32>, +len: U32, +nw: U32, +first: List<&2, U32>, +ls: List<&2, R.Anc>) -> FindGoal(f, t, len, nw, first, ls):
   match f:
@@ -244,9 +286,16 @@ def find(+f: Nat, +t: T.Tree<U32>, +len: U32, +nw: U32, +first: List<&2, U32>, +
     case 1n+p:
       find.step(p, t, len, nw, first, ls, find(p, t, len, nw, first, ls))
 
-def start(+t: T.Tree<U32>, +len: U32, +ls: List<&2, R.Anc>) -> Frame(t, R.bfind.start(T.reify(U32, t), len, ls)):
+def scan(+t: T.Tree<U32>, +len: U32, +ls: List<&2, R.Anc>) -> Scan(ls, t, len, R.bfind.start(T.reify(U32, t), len, ls)):
   +nw = ((len + 3) >> 2n : U32)
-  find(Nat.add(Nat.mul(12n, U32.to_nat(nw)), 8n), t, len, nw, R.ancs.sets(ls, Nil{}), ls)(SkipWords{}, 0, 0, 0, 0)
+  find(Nat.add(Nat.mul(12n, U32.to_nat(nw)), 8n), t, len, nw, R.ancs.sets(ls, Nil{}), ls)(SkipWords{}, 0, 0, 0, 0, Unit{})
+
+def frame(+t: T.Tree<U32>, +len: U32, +ls: List<&2, R.Anc>, -out: Find(), certificate: Scan(ls, t, len, out)) -> Frame(t, out):
+  (k, (same, _)) = certificate
+  (k, same)
+
+def start(+t: T.Tree<U32>, +len: U32, +ls: List<&2, R.Anc>) -> Frame(t, R.bfind.start(T.reify(U32, t), len, ls)):
+  frame(t, len, ls, R.bfind.start(T.reify(U32, t), len, ls), scan(t, len, ls))
 
 def boundary(+t: T.Tree<U32>, +len: U32, +k: U32) -> U32:
   R.bk.pick(k, Read.read(t, len, k), Read.read(t, len, (k - 1 : U32)), Read.read(t, len, (k - 2 : U32)), Read.read(t, len, (k - 3 : U32)))

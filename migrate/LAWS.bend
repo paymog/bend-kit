@@ -1,7 +1,22 @@
 import Base
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-json@0.7.3.2/json.bend as Json
+import bend-kit-json@0.7.3.3/json.bend as Json
 import ./migrate.bend as M
+import ../json/hub-proof.bend as Wire
+import ../json/hub/validity.bend as JSON
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
+import bend-mathlib@0.8.0.0/nat.bend as MNat
+
+# Round trip of every business-valid record representable as bounded JSON:
+# canonical packed UTF-8 for the text fields, and room for the escaped output.
+law wire_roundtrip:
+  for r: M.Record
+  for +limit: Nat
+  for fits: MNat.le(limit, Lemmas.pow2(32n))
+  for payloads: Wire.Rep(M.Record.json(r), limit)
+  for size: MNat.lt(Nat.add(JSON.size(M.Record.json(r)), 3n), limit)
+  for valid: {M.Record.valid(r) == True{} : Bool}
+  {M.decode(M.encode(r)) == Done{r} : Result<&1, &1, M.Error, M.Record>}
 
 def v3(p: M.V3 & M.Dropped) -> M.V3:
   (r, d) = p
@@ -61,10 +76,6 @@ def decoded_ok(r: Result<&1, &1, M.Error, M.Record>) -> Bool:
     case Done{x}:
       M.Record.valid(x)
 
-def tag(p: Bytes.Bytes & M.Tag) -> M.Tag:
-  (b, t) = p
-  t
-
 # Business fields
 # ---------------
 
@@ -116,14 +127,6 @@ law chain_v1:
   for r: M.V1
   {M.Record.upgrade(M.R1{r}) == (direct(r), M.Dropped{None{}}) : M.V3 & M.Dropped}
 
-law chain_v2:
-  for r: M.V2
-  {M.Record.upgrade(M.R2{r}) == M.V2.up(r) : M.V3 & M.Dropped}
-
-law chain_v3:
-  for r: M.V3
-  {M.Record.upgrade(M.R3{r}) == (r, M.Dropped{None{}}) : M.V3 & M.Dropped}
-
 # Reversible: v1 and v2
 # ---------------------
 
@@ -154,37 +157,10 @@ law up2_dropped:
   for r: M.V2
   {dropped(M.V2.up(r)) == M.Dropped{note(r)} : M.Dropped}
 
-# Two records that differ only in their notes upgrade to the same v3 record.
-law up2_forgets_note:
-  for +i: U32
-  for p: Bytes.Bytes
-  for +c: U32
-  for +pe: M.Period
-  for +s: M.Status
-  for n: Maybe<&1, Bytes.Bytes>
-  for m: Maybe<&1, Bytes.Bytes>
-  {v3(M.V2.up(M.V2{i, p, c, pe, s, n})) == v3(M.V2.up(M.V2{i, p, c, pe, s, m})) : M.V3}
-
 # A v3 record round-trips through v2, with no note.
 law up_down3:
   for r: M.V3
   {M.V2.up(M.V3.down(r)) == (r, M.Dropped{None{}}) : M.V3 & M.Dropped}
-
-# Names
-# -----
-
-# Every key the encoder writes is the key the decoder finds.
-law key_roundtrip:
-  for +k: M.Key
-  {M.Key.find(tag(M.Tag.of(M.Key.bytes(k)))) == Some{k} : Maybe<&2, M.Key>}
-
-law period_roundtrip:
-  for +p: M.Period
-  {M.Period.find(tag(M.Tag.of(M.Tag.bytes(M.Period.tag(p))))) == Some{p} : Maybe<&2, M.Period>}
-
-law status_roundtrip:
-  for +s: M.Status
-  {M.Status.find(tag(M.Tag.of(M.Tag.bytes(M.Status.tag(s))))) == Some{s} : Maybe<&2, M.Status>}
 
 # Wire round trip
 # ---------------

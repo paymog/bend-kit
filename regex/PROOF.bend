@@ -2,6 +2,7 @@ import Base
 import ./regex.bend as R
 import ./LAWS.bend as Laws
 import ./syntax_model.bend as Syntax
+import ./lexer-model.bend as Lex
 import ./dfa-step-proof.bend as Dfa
 import ./dfa-search-proof.bend as DfaSearch
 import ./dfa-prefix-proof.bend as DfaPrefix
@@ -53,6 +54,23 @@ import ./closure-graph-proof.bend as ClosureGraph
 import ./closure-union-proof.bend as ClosureUnion
 import ./closure-size-proof.bend as ClosureSize
 import ./scan-successor-proof.bend as ScanSuccessor
+import ./pike-frontier-bound-proof.bend as PikeFrontierBound
+import ./pike-closure-project-proof.bend as PikeClosureProject
+import ./pike-replay-proof.bend as PikeReplay
+import ./pike-liveness-accept-proof.bend as PikeLivenessAccept
+import ./pike-root-restart-proof.bend as PikeRootRestart
+import ./capture-scalar-replay-proof.bend as CaptureScalarReplay
+import ./capture-str-route-agreement-proof.bend as CaptureStrRouteAgreement
+import ./capture-byte-scalar-proof.bend as CaptureByteScalar
+import ./capture-public-agreement-proof.bend as CapturePublicAgreement
+import ./capture-prefilter-proof.bend as Prefilter
+import ./capture-backtrack-proof.bend as CaptureBacktrack
+import ./capture-engine-agreement-proof.bend as CaptureEngineAgreement
+import ../encoding/encoding.bend as Encoding
+import ../encoding/utf8-spec.bend as UTF8
+import ./capture-loop-compiled-proof.bend as ClosureFuel
+import bend-mathlib@0.8.0.0/nat.bend as NatOrder
+import ./capture-str-witness-proof.bend as CaptureWordCapacity
 import ./closure-observe-proof.bend as ClosureObserve
 import ./capture-same-proof.bend as CaptureSame
 import ./capture-array-proof.bend as CaptureArray
@@ -125,6 +143,7 @@ import ./capture-dfa-replay-proof.bend as CaptureDfaReplay
 import ./capture-byte-entry-proof.bend as CaptureByteEntry
 import ./capture-str-restart-proof.bend as CaptureStrRestart
 import ./capture-str-literal-proof.bend as CaptureStrLiteral
+import ./capture-str-witness-proof.bend as CaptureStrWitness
 import ./capture-engine-agreement-proof.bend as CaptureEngines
 import ./lex-token-proof.bend as LexTokens
 import ./capture-seed-cover-proof.bend as CaptureSeedCover
@@ -138,6 +157,8 @@ import ./bit-idle-proof.bend as BitIdle
 import ./bit-run-proof.bend as BitRun
 import ./bit-start-proof.bend as BitStart
 import ./literal-suffix-proof.bend as LiteralSuffix
+import ./literal-spell-proof.bend as LiteralSpell
+import ./literal-derivation-proof.bend as LiteralDerivation
 import ./string-anchor-seek-proof.bend as StringAnchorSeek
 import ./string-anchor-table-proof.bend as StringAnchorTable
 import ./string-anchor-witness-proof.bend as StringAnchorWitness
@@ -147,13 +168,30 @@ import ./byte-mask-proof.bend as ByteMask
 import ./byte-anchor-loop-proof.bend as ByteAnchorLoop
 import ./byte-anchor-boundary-proof.bend as ByteAnchorBoundary
 import ./byte-literal-route-proof.bend as ByteLiteralRoute
+import ./byte-literal-range-proof.bend as ByteLiteralRange
 import ./byte-anchor-witness-proof.bend as ByteAnchorWitness
 import ./byte-anchor-retreat-proof.bend as ByteAnchorRetreat
+import ./capture-byte-witness-proof.bend as CaptureByteWitness
 import ./byte-reverse-frame-proof.bend as ByteReverseFrame
 import ./byte-required-find-proof.bend as ByteRequiredFind
 import ./byte-reverse-witness-proof.bend as ByteReverseWitness
 import ./byte-reverse-packed-path-proof.bend as ByteReversePackedPath
+import ./byte-reverse-derived-path-proof.bend as ByteReverseDerivedPath
+import ./capture-byte-reverse-witness-proof.bend as CaptureByteReverseWitness
+import ./emit-reverse-path-proof.bend as EmitReversePath
+import ./capture-required-offset-proof.bend as CaptureRequiredOffset
 import ./ast-required-proof.bend as AstRequired
+import ./ast-required-end-proof.bend as AstRequiredEnd
+import ./ast-reverse-proof.bend as AstReverse
+import ./pike-path-text-proof.bend as PikePathText
+import ./pike-path-decode-proof.bend as PikePathDecode
+import ./pike-ast-fragment-proof.bend as PikeAstFragment
+import ./pike-compiled-entry-proof.bend as PikeCompiledEntry
+import ./pike-pc-bound-proof.bend as PikePcBound
+import ./pike-ast-compiled-proof.bend as PikeAstCompiled
+import ./pike-required-witness-proof.bend as PikeRequiredWitness
+import ./pike-compile-witness-proof.bend as PikeCompileWitness
+import ./emit-window-proof.bend as EmitWindow
 import ./capture-byte-required-proof.bend as CaptureByteRequired
 import ./byte-route-restart-proof.bend as ByteRouteRestart
 import ./pike-restart-proof.bend as PikeRestart
@@ -255,8 +293,67 @@ def grammar.compile(+ts: Maybe<&2, List<&2, R.Tok>>) -> {Maybe.is_some(&2, R.Reg
 def Laws.string_engines_agree(pat, re, compiled, s, limit, capacity, fits):
   Engines.agree(pat, re, s, limit, fits, capacity, compiled)
 
-def Laws.compile_accepts_syntax(pat):
+def Laws.utf8_find_agrees(pat, re, compiled, s, valid, input_limit, input_capacity, input_fits, program_limit, program_capacity, pattern_fits, program_fits):
+  CapturePublicAgreement.compiled(pat, re, s, program_limit, input_limit, compiled, valid,
+    CapturePublicAgreement.FuelLimit{program_capacity}, CaptureWordCapacity.Limit{input_capacity}, input_fits, pattern_fits, program_fits)
+
+def prefilter.string.bypass(re: R.Regex, +s: String) ->
+    {CaptureStrLiteral.route(re, None{}, s) == R.exec(Laws.without_literal(re), s, False{}) : CaptureDfaAdvance.Answer()}:
+  R.Regex{_, _, _, _, _, _, _, _, _, _, _, _, _} = re
+  {==}
+
+def prefilter.byte.bypass(re: R.Regex, +s: String) ->
+    {CaptureByteRequired.actual.must(re, Encoding.utf8.encode(s)) ==
+      R.exec.bytes(Laws.without_literal(re), Encoding.utf8.encode(s), False{}) : CaptureByteRequired.Answer()}:
+  R.Regex{_, _, _, _, _, _, _, _, _, _, _, _, _} = re
+  {==}
+
+def prefilter.string.public(+pat: String, +re: R.Regex, compiled: {R.compile(pat) == Some{re} : Maybe<&2, R.Regex>}, +s: String,
+    +input_limit: Nat, input_capacity: CaptureWordCapacity.Limit<input_limit>, input_fits: NatOrder.lt(String.length(s), input_limit),
+    +program_limit: Nat, program_capacity: CapturePublicAgreement.ProgramLimit<program_limit>, program_fits: NatOrder.lt(ClosureFuel.cfuel(re), program_limit)) ->
+    {R.find(re, s) == R.find(Laws.without_literal(re), s) : Maybe<&2, List<&2, Maybe<&2, R.Span>>>}:
+  +plain = CaptureStrLiteral.route(re, None{}, s)
+  Equal.cong(CaptureDfaAdvance.Answer(), Maybe<&2, List<&2, Maybe<&2, R.Span>>>, R.find.spans,
+    R.exec(re, s, False{}), R.exec(Laws.without_literal(re), s, False{}),
+    Equal.trans(CaptureDfaAdvance.Answer(), R.exec(re, s, False{}), plain, R.exec(Laws.without_literal(re), s, False{}),
+      Prefilter.string.compiled(pat, re, s, input_limit, program_limit, program_capacity, input_capacity, input_fits, compiled, program_fits),
+      prefilter.string.bypass(re, s)))
+
+def prefilter.byte.public(+pat: String, +re: R.Regex, compiled: {R.compile(pat) == Some{re} : Maybe<&2, R.Regex>}, +s: String, valid: UTF8.scalars(s),
+    +input_limit: Nat, input_capacity: CaptureWordCapacity.Limit<input_limit>, input_fits: NatOrder.lt(Nat.add(String.length(UTF8.encode(s)), 3n), input_limit),
+    +program_limit: Nat, program_capacity: CapturePublicAgreement.ProgramLimit<program_limit>,
+    pattern_fits: NatOrder.lt(Nat.add(Nat.add(String.length(pat), 2n), 1n), program_limit), program_fits: NatOrder.lt(ClosureFuel.cfuel(re), program_limit)) ->
+    {R.find.bytes(re, Encoding.utf8.encode(s)) == R.find.bytes(Laws.without_literal(re), Encoding.utf8.encode(s)) : CaptureEngineAgreement.Spans()}:
+  -b = Encoding.utf8.encode(s)
+  -plain = CaptureByteRequired.actual.must(re, b)
+  Equal.cong(CaptureByteRequired.Answer(), CaptureEngineAgreement.Spans(), R.find.bytes.fin,
+    R.exec.bytes(re, b, False{}), R.exec.bytes(Laws.without_literal(re), b, False{}),
+    Equal.trans(CaptureByteRequired.Answer(), R.exec.bytes(re, b, False{}), plain, R.exec.bytes(Laws.without_literal(re), b, False{}),
+      Prefilter.bytes.compiled(pat, re, s, input_limit, program_limit, program_capacity, input_capacity, input_fits, valid, compiled, pattern_fits, program_fits),
+      prefilter.byte.bypass(re, s)))
+
+def Laws.string_literal_prefilter_invariant(pat, re, compiled, s, input_limit, input_capacity, input_fits, program_limit, program_capacity, program_fits):
+  prefilter.string.public(pat, re, compiled, s, input_limit, CaptureWordCapacity.Limit{input_capacity}, input_fits,
+    program_limit, CapturePublicAgreement.FuelLimit{program_capacity}, program_fits)
+
+def Laws.utf8_literal_prefilter_invariant(pat, re, compiled, s, valid, input_limit, input_capacity, input_fits, program_limit, program_capacity, pattern_fits, program_fits):
+  prefilter.byte.public(pat, re, compiled, s, valid, input_limit, CaptureWordCapacity.Limit{input_capacity}, input_fits,
+    program_limit, CapturePublicAgreement.FuelLimit{program_capacity}, pattern_fits, program_fits)
+
+def Laws.leftmost_first_captures(pat, re, compiled, s, input_limit, input_capacity, input_fits, program_limit, program_capacity, program_fits):
+  CaptureBacktrack.compiled(pat, re, s, input_limit, program_limit, CapturePublicAgreement.FuelLimit{program_capacity},
+    CaptureWordCapacity.Limit{input_capacity}, input_fits, compiled, program_fits)
+
+def syntax.source(+pat: String) ->
+    {Maybe.is_some(&2, R.Regex, R.compile(pat)) == Syntax.well_formed(pat) : Bool}:
+  %Lex.agrees(pat) : {Maybe.is_some(&2, R.Regex, R.compile(pat)) == Syntax.accepts(_) : Bool}
   grammar.compile(R.lex.tokens(pat))
+
+def Laws.lexer_tokens_agree(pat):
+  Lex.agrees(pat)
+
+def Laws.compile_accepts_syntax(pat):
+  syntax.source(pat)
 
 def Laws.literal():
   {==}
@@ -396,67 +493,7 @@ def Laws.negated_start():
 def Laws.empty_start():
   {==}
 
-def Laws.bits_hit():
-  {==}
-
-def Laws.bits_miss():
-  {==}
-
-def Laws.bits_start():
-  {==}
-
-def Laws.bits_start_hit():
-  {==}
-
-def Laws.bits_end():
-  {==}
-
-def Laws.bits_end_miss():
-  {==}
-
-def Laws.bits_empty_text():
-  {==}
-
-def Laws.bits_empty_at_end():
-  {==}
-
-def Laws.bits_text_anchors():
-  {==}
-
-def Laws.bits_start_inside():
-  {==}
-
-def Laws.bits_loop():
-  {==}
-
-def Laws.bits_loop_miss():
-  {==}
-
-def Laws.bits_pathological():
-  {==}
-
-def Laws.bits_negated():
-  {==}
-
-def Laws.bits_unicode():
-  {==}
-
-def Laws.bits_word_boundary():
-  {==}
-
-def Laws.bits_large():
-  {==}
-
-def Laws.bytes_literal():
-  {==}
-
-def Laws.bytes_no_match():
-  {==}
-
 def Laws.bytes_utf8_offsets():
-  {==}
-
-def Laws.bytes_unicode_class():
   {==}
 
 def Laws.bytes_dot_multibyte():
@@ -474,31 +511,10 @@ def Laws.bytes_truncated():
 def Laws.bytes_overlong():
   {==}
 
-def Laws.bytes_captures():
-  {==}
-
-def Laws.bytes_leftmost_first():
-  {==}
-
-def Laws.bytes_literal_prefix():
-  {==}
-
 def Laws.bytes_skip_multibyte():
   {==}
 
-def Laws.bytes_empty_start():
-  {==}
-
 def Laws.bytes_empty_text():
-  {==}
-
-def Laws.bytes_anchor_end():
-  {==}
-
-def Laws.bytes_word_boundary():
-  {==}
-
-def Laws.bytes_pathological():
   {==}
 
 def Laws.bytes_bits_hit():
@@ -558,51 +574,6 @@ def Laws.dfa_anchored():
 def Laws.dfa_anchored_miss():
   {==}
 
-def Laws.dfa_empty_loop():
-  {==}
-
-def Laws.dfa_pathological_hit():
-  {==}
-
-def Laws.dfa_nested():
-  {==}
-
-def Laws.dfa_cache_full():
-  {==}
-
-def Laws.required_absent():
-  {==}
-
-def Laws.required_overlap():
-  {==}
-
-def Laws.required_repeated():
-  {==}
-
-def Laws.required_optional():
-  {==}
-
-def Laws.required_positive():
-  {==}
-
-def Laws.required_candidates():
-  {==}
-
-def Laws.required_alternatives():
-  {==}
-
-def Laws.required_priority():
-  {==}
-
-
-def Laws.required_non_ascii():
-  {==}
-
-def Laws.required_dense():
-  {==}
-
-
-
 def Laws.dfa_non_ascii():
   {==}
 
@@ -624,16 +595,7 @@ def Laws.dfa_any_large_miss():
 def Laws.bad_unclosed():
   {==}
 
-def Laws.bad_close():
-  {==}
-
-def Laws.bad_repeat_nothing():
-  {==}
-
 def Laws.bad_repeat_repeat():
-  {==}
-
-def Laws.bad_class():
   {==}
 
 def Laws.bad_posix_class():
@@ -645,34 +607,16 @@ def Laws.class_literal_posix_prefix():
 def Laws.bad_range():
   {==}
 
-def Laws.bad_escape():
-  {==}
-
 def Laws.bad_trailing_escape():
   {==}
 
-def Laws.bad_property():
-  {==}
-
 def Laws.bad_count():
-  {==}
-
-def Laws.bad_count_order():
-  {==}
-
-def Laws.bad_flags():
-  {==}
-
-def Laws.flag_leading():
   {==}
 
 def Laws.bad_flag_inside():
   {==}
 
 def Laws.bad_flag_group():
-  {==}
-
-def Laws.bad_flag_twice():
   {==}
 
 def Laws.fold_literal():
@@ -741,19 +685,10 @@ def Laws.fold_captures():
 def Laws.fold_word_boundary():
   {==}
 
-def Laws.fold_bytes_kelvin():
-  {==}
-
 def Laws.fold_bytes_literal():
   {==}
 
 def Laws.fold_bytes_not_word():
-  {==}
-
-def Laws.fold_bits():
-  {==}
-
-def Laws.fold_bits_not_word():
   {==}
 
 def Laws.fold_bits_bytes():
@@ -762,220 +697,61 @@ def Laws.fold_bits_bytes():
 def Laws.lead_boundary():
   {==}
 
-def Laws.lead_boundary_bytes():
-  {==}
-
 def Laws.lead_boundary_after_wide():
-  {==}
-
-def Laws.lead_boundary_after_wide_bytes():
   {==}
 
 def Laws.lead_not_boundary():
   {==}
 
-def Laws.lead_not_boundary_bytes():
-  {==}
-
-def Laws.lead_start():
-  {==}
-
-def Laws.lead_start_bytes():
-  {==}
-
 def Laws.lead_digits():
-  {==}
-
-def Laws.lead_digits_bytes():
   {==}
 
 def Laws.lead_fold_boundary():
   {==}
 
-def Laws.lead_fold_boundary_bytes():
-  {==}
-
 def Laws.dfa_full():
-  {==}
-
-def Laws.dfa_full_bytes():
   {==}
 
 def Laws.dfa_full_none():
   {==}
 
-def Laws.dfa_full_none_bytes():
-  {==}
-
 def Laws.dfa_idle_prev():
-  {==}
-
-def Laws.dfa_idle_prev_bytes():
   {==}
 
 def Laws.dfa_wide():
   {==}
 
-def Laws.dfa_wide_bytes():
-  {==}
-
 def Laws.dfa_wide_lit():
-  {==}
-
-def Laws.dfa_wide_lit_bytes():
   {==}
 
 def Laws.dfa_groups():
   {==}
 
-def Laws.dfa_groups_bytes():
-  {==}
-
 def Laws.dfa_end():
-  {==}
-
-def Laws.dfa_end_bytes():
   {==}
 
 def Laws.dfa_empty_text():
   {==}
 
-def Laws.dfa_empty_text_bytes():
-  {==}
-
 def Laws.dfa_fold_wide():
-  {==}
-
-def Laws.dfa_fold_wide_bytes():
-  {==}
-
-def Laws.dfa_hit_boundary():
   {==}
 
 def Laws.dfa_hit_boundary_bytes():
   {==}
 
-def Laws.dfa_miss_boundary():
-  {==}
-
 def Laws.dfa_miss_boundary_bytes():
-  {==}
-
-def Laws.need_absent():
-  {==}
-
-def Laws.need_absent_bytes():
-  {==}
-
-def Laws.need_absent_hit():
-  {==}
-
-def Laws.need_absent_hit_bytes():
-  {==}
-
-def Laws.need_no_match():
-  {==}
-
-def Laws.need_no_match_bytes():
-  {==}
-
-def Laws.need_late():
-  {==}
-
-def Laws.need_late_bytes():
-  {==}
-
-def Laws.need_far():
-  {==}
-
-def Laws.need_far_bytes():
-  {==}
-
-def Laws.need_distance():
-  {==}
-
-def Laws.need_distance_bytes():
-  {==}
-
-def Laws.need_landing_boundary():
-  {==}
-
-def Laws.need_landing_boundary_bytes():
-  {==}
-
-def Laws.need_landing_boundary_hit():
   {==}
 
 def Laws.need_landing_boundary_hit_bytes():
   {==}
 
-def Laws.need_landing_prev():
-  {==}
-
-def Laws.need_landing_prev_bytes():
-  {==}
-
-def Laws.need_landing_prev_hit():
-  {==}
-
-def Laws.need_landing_prev_hit_bytes():
-  {==}
-
-def Laws.need_landing_start():
-  {==}
-
-def Laws.need_landing_start_bytes():
-  {==}
-
-def Laws.need_fold_kelvin():
-  {==}
-
-def Laws.need_fold_kelvin_bytes():
-  {==}
-
-def Laws.need_fold_long_s():
-  {==}
-
-def Laws.need_fold_long_s_bytes():
-  {==}
-
-def Laws.need_fold_sigma():
-  {==}
-
-def Laws.need_fold_sigma_bytes():
-  {==}
-
-def Laws.need_fold_case():
-  {==}
-
-def Laws.need_fold_case_hit():
-  {==}
-
 def Laws.need_fold_case_hit_bytes():
-  {==}
-
-def Laws.need_wide_before():
   {==}
 
 def Laws.need_wide_before_bytes():
   {==}
 
-def Laws.need_wide_boundary():
-  {==}
-
-def Laws.need_wide_boundary_bytes():
-  {==}
-
-def Laws.need_wide_class():
-  {==}
-
-def Laws.need_wide_class_bytes():
-  {==}
-
 def Laws.need_wide_letters():
-  {==}
-
-def Laws.need_wide_letters_bytes():
   {==}
 
 def Laws.need_wide_align_bytes():
@@ -984,32 +760,6 @@ def Laws.need_wide_align_bytes():
 def Laws.need_wide_invalid_bytes():
   {==}
 
-def Laws.need_alt():
-  {==}
-
-def Laws.need_alt_bytes():
-  {==}
-
-def Laws.need_alt_absent():
-  {==}
-
-def Laws.need_alt_absent_bytes():
-  {==}
-
 def Laws.need_alt_far():
   {==}
 
-def Laws.need_alt_far_bytes():
-  {==}
-
-def Laws.need_alt_fold():
-  {==}
-
-def Laws.need_alt_fold_bytes():
-  {==}
-
-def Laws.need_unbounded():
-  {==}
-
-def Laws.need_unbounded_bytes():
-  {==}

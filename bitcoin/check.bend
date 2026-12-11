@@ -5,6 +5,8 @@ import bend-kit-bytes@0.3.3.5/bytes.bend as Bytes
 import ./sighash.bend as Sig
 import ./psbt.bend as Psbt
 import ./address.bend as Addr
+import ./bip32.bend as Bip32
+import bend-kit-secp256k1@0.1.0.1/secp256k1.bend as Secp
 import bend-kit-bech32@0.1.0.1/bech32.bend as B32
 
 def ok(ok: Bool, +name: String, +got: String) -> IO(Unit):
@@ -331,6 +333,349 @@ def bip39.bad(+words: String) -> IO(Unit):
   do IO<Unit>:
     m : Maybe<&2, List<&2, Nat>> <- Btc.mnemonic.check(words)
     same("bip39 rejects " ++ words, "none", key.show(m))
+ 
+def ext.show(m: Maybe<&2, Bip32.Ext>) -> IO(String):
+  match m:
+    case None{}:
+      do IO<String>:
+        return "none"
+    case Some{+e}:
+      do IO<String>:
+        r : Result<&1, &1, U32 & String, String> <- Btc.ext.encode(e)
+        return text.of(r)
+
+# An extended key decodes and encodes back to the same text.
+def ext.case(+s: String) -> IO(Unit):
+  do IO<Unit>:
+    m : Maybe<&2, Bip32.Ext> <- Btc.ext.decode(s)
+    t : String <- ext.show(m)
+    same("bip32 key " ++ s, s, t)
+
+def ext.bad(+s: String) -> IO(Unit):
+  do IO<Unit>:
+    m : Maybe<&2, Bip32.Ext> <- Btc.ext.decode(s)
+    t : String <- ext.show(m)
+    same("bip32 rejects " ++ s, "none", t)
+
+def bpath.show(m: Maybe<&2, List<&2, Bip32.Step>>) -> String:
+  match m:
+    case None{}:
+      "none"
+    case Some{+p}:
+      Bip32.path.show(p)
+
+def master.text(r: Result<&1, &1, U32 & String, Bip32.Ext>) -> IO(String):
+  match r:
+    case Fail{(+c, why)}:
+      do IO<String>:
+        return "fail " ++ why
+    case Done{+e}:
+      do IO<String>:
+        s : Result<&1, &1, U32 & String, String> <- Btc.ext.encode(e)
+        return text.of(s)
+
+def master.case(+seed: String, +want: String) -> IO(Unit):
+  do IO<Unit>:
+    r : Result<&1, &1, U32 & String, Bip32.Ext> <- Btc.master(Addr.Main{}, octs(seed))
+    t : String <- master.text(r)
+    same("bip32 master " ++ seed, want, t)
+
+def ext.text(r: Result<&1, &1, U32 & String, Bip32.Ext>) -> IO(String):
+  match r:
+    case Fail{(+c, why)}:
+      do IO<String>:
+        return "fail " ++ why
+    case Done{+e}:
+      do IO<String>:
+        s : Result<&1, &1, U32 & String, String> <- Btc.ext.encode(e)
+        return text.of(s)
+
+def ext.pub.text(r: Result<&1, &1, U32 & String, Bip32.Ext>) -> IO(String):
+  match r:
+    case Fail{(+c, why)}:
+      do IO<String>:
+        return "fail " ++ why
+    case Done{+e}:
+      do IO<String>:
+        n : Result<&1, &1, U32 & String, Bip32.Ext> <- Btc.neuter(e)
+        ext.text(n)
+
+def path.of(m: Maybe<&2, List<&2, Bip32.Step>>) -> List<&2, Bip32.Step>:
+  match m:
+    case None{}:
+      Nil{}
+    case Some{+p}:
+      p
+
+def derive.from(p: List<&2, Bip32.Step>, r: Result<&1, &1, U32 & String, Bip32.Ext>) -> IO(Result<&1, &1, U32 & String, Bip32.Ext>):
+  match r:
+    case Fail{e}:
+      do IO<Result<&1, &1, U32 & String, Bip32.Ext>>:
+        return Fail{e}
+    case Done{+e}:
+      Btc.derive(p, e)
+
+# A BIP32 vector key: derive the path from the seed, then compare the xprv and the xpub.
+def derive.case(+seed: String, +path: String, +prv: String, +pub: String) -> IO(Unit):
+  do IO<Unit>:
+    m : Result<&1, &1, U32 & String, Bip32.Ext> <- Btc.master(Addr.Main{}, octs(seed))
+    r : Result<&1, &1, U32 & String, Bip32.Ext> <- derive.from(path.of(Bip32.path.read(path)), m)
+    a : String <- ext.text(r)
+    same("bip32 derive prv " ++ path, prv, a)
+    r2 : Result<&1, &1, U32 & String, Bip32.Ext> <- Btc.master(Addr.Main{}, octs(seed))
+    r3 : Result<&1, &1, U32 & String, Bip32.Ext> <- derive.from(path.of(Bip32.path.read(path)), r2)
+    b : String <- ext.pub.text(r3)
+    same("bip32 derive pub " ++ path, pub, b)
+
+def ckd.from(+i: Nat, m: Maybe<&2, Bip32.Ext>) -> IO(Result<&1, &1, U32 & String, Bip32.Ext>):
+  match m:
+    case None{}:
+      do IO<Result<&1, &1, U32 & String, Bip32.Ext>>:
+        return Fail{(22, "parent did not decode")}
+    case Some{+e}:
+      Btc.ckd(e, i, False{})
+
+# CKDpub: the child xpub from the parent xpub alone.
+def pubckd.case(+parent: String, +i: Nat, +child: String) -> IO(Unit):
+  do IO<Unit>:
+    m : Maybe<&2, Bip32.Ext> <- Btc.ext.decode(parent)
+    r : Result<&1, &1, U32 & String, Bip32.Ext> <- ckd.from(i, m)
+    a : String <- ext.text(r)
+    same("bip32 ckd pub " ++ child, child, a)
+
+def rl.hex(r: Result<&1, &1, U32 & String, List<&2, Nat>>) -> String:
+  match r:
+    case Fail{(+c, why)}:
+      "fail " ++ why
+    case Done{+x}:
+      hexs(x)
+
+def rs.addr(r: Result<&1, &1, U32 & String, Addr.Script>) -> IO(String):
+  match r:
+    case Fail{(+c, why)}:
+      do IO<String>:
+        return "fail " ++ why
+    case Done{+s}:
+      do IO<String>:
+        a : Result<&1, &1, U32 & String, String> <- Btc.address(Addr.Main{}, s)
+        return text.of(a)
+
+def root.of(+h: String) -> Maybe<&2, List<&2, Nat>>:
+  Bool.pick(Maybe<&2, List<&2, Nat>>, String.eq(h, ""), None{}, Some{octs(h)})
+
+# A BIP341 scriptPubKey vector: the tweak, the output key, and the address of an internal key and root.
+def tap.case(+internal: String, +root: String, +tweak: String, +q: String, +addr: String) -> IO(Unit):
+  do IO<Unit>:
+    t : Result<&1, &1, U32 & String, List<&2, Nat>> <- Btc.taproot.tweak(octs(internal), root.of(root))
+    same("taptweak " ++ internal, tweak, rl.hex(t))
+    k : Result<&1, &1, U32 & String, List<&2, Nat>> <- Btc.taproot.output_key(octs(internal), root.of(root))
+    same("taproot output key " ++ internal, q, rl.hex(k))
+    s : Result<&1, &1, U32 & String, Addr.Script> <- Btc.p2tr.script(octs(internal), root.of(root))
+    a : String <- rs.addr(s)
+    same("taproot address " ++ internal, addr, a)
+
+def schnorr.b(k: Bytes.Bytes, m: Bytes.Bytes, z: Bytes.Bytes) -> IO(Result<&1, &1, U32 & String, U32 & Array<U32>>):
+  Bytes.Bytes{+kn, ka} = k
+  Bytes.Bytes{+mn, ma} = m
+  Bytes.Bytes{+an, aa} = z
+  Secp.schnorr.sign.words(kn, ka, mn, ma, an, aa)
+
+def schnorr.of(k: Result<&1, &1, U32 & String, List<&2, Nat>>, h: Result<&1, &1, U32 & String, U32 & Array<U32>>, +t: Nat) -> IO(String):
+  match k h:
+    case Done{+key} Done{(+n, a)}:
+      do IO<String>:
+        s : Result<&1, &1, U32 & String, U32 & Array<U32>> <- schnorr.b(T.to_bytes(key), Bytes.Bytes{n, a}, T.to_bytes(Addr.zeros(32n)))
+        return shown(s) ++ Bool.pick(String, Nat.is_eq(t, 0n), "", hexs([t]))
+    case _ _:
+      do IO<String>:
+        return "fail"
+
+# A BIP341 key path vector: the tweaked secret key, then its signature over the sighash with zero aux randomness.
+def tapsign.case(+i: Nat, +priv: String, +root: String, +t: Nat, +tweaked: String, +wit: String) -> IO(Unit):
+  do IO<Unit>:
+    k : Result<&1, &1, U32 & String, List<&2, Nat>> <- Btc.taproot.seckey(octs(priv), root.of(root))
+    same("taproot seckey " ++ priv, tweaked, rl.hex(k))
+    h : Result<&1, &1, U32 & String, U32 & Array<U32>> <- Btc.sighash.bip341(taptx(), i, prevs(), t, None{})
+    k2 : Result<&1, &1, U32 & String, List<&2, Nat>> <- Btc.taproot.seckey(octs(priv), root.of(root))
+    w : String <- schnorr.of(k2, h, t)
+    same("taproot key path signature " ++ priv, wit, w)
+
+def seed.master(r: Result<&1, &1, U32 & String, Bytes.Bytes>) -> IO(Result<&1, &1, U32 & String, Bip32.Ext>):
+  match r:
+    case Fail{e}:
+      do IO<Result<&1, &1, U32 & String, Bip32.Ext>>:
+        return Fail{e}
+    case Done{b}:
+      Btc.master(Addr.Main{}, T.of_bytes(b))
+
+def pub.of(r: Result<&1, &1, U32 & String, Bip32.Ext>) -> Result<&1, &1, U32 & String, List<&2, Nat>>:
+  match r:
+    case Done{Bip32.Ext{+v, +d, +fp, +c, +cc, Bip32.Public{+p}}}:
+      Done{p}
+    case _:
+      Fail{(22, "no public key")}
+
+def ext.pubkey(r: Result<&1, &1, U32 & String, Bip32.Ext>) -> IO(Result<&1, &1, U32 & String, List<&2, Nat>>):
+  match r:
+    case Fail{e}:
+      do IO<Result<&1, &1, U32 & String, List<&2, Nat>>>:
+        return Fail{e}
+    case Done{+e}:
+      do IO<Result<&1, &1, U32 & String, List<&2, Nat>>>:
+        n : Result<&1, &1, U32 & String, Bip32.Ext> <- Btc.neuter(e)
+        return pub.of(n)
+
+# The public key at a path below the BIP84/BIP86 test mnemonic.
+def wallet.pub(+path: String) -> IO(Result<&1, &1, U32 & String, List<&2, Nat>>):
+  do IO<Result<&1, &1, U32 & String, List<&2, Nat>>>:
+    s : Result<&1, &1, U32 & String, Bytes.Bytes> <- Btc.mnemonic.seed("abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about", "")
+    m : Result<&1, &1, U32 & String, Bip32.Ext> <- seed.master(s)
+    r : Result<&1, &1, U32 & String, Bip32.Ext> <- derive.from(path.of(Bip32.path.read(path)), m)
+    ext.pubkey(r)
+
+def wpkh.addr(r: Result<&1, &1, U32 & String, List<&2, Nat>>) -> IO(String):
+  match r:
+    case Fail{(+c, why)}:
+      do IO<String>:
+        return "fail " ++ why
+    case Done{+p}:
+      do IO<String>:
+        s : Result<&1, &1, U32 & String, Addr.Script> <- Btc.p2wpkh.script(p)
+        rs.addr(s)
+
+# BIP84: mnemonic to the P2WPKH address of a path.
+def bip84.case(+path: String, +pub: String, +addr: String) -> IO(Unit):
+  do IO<Unit>:
+    p : Result<&1, &1, U32 & String, List<&2, Nat>> <- wallet.pub(path)
+    same("bip84 pubkey " ++ path, pub, rl.hex(p))
+    p2 : Result<&1, &1, U32 & String, List<&2, Nat>> <- wallet.pub(path)
+    a : String <- wpkh.addr(p2)
+    same("bip84 address " ++ path, addr, a)
+
+def xonly.of(r: Result<&1, &1, U32 & String, List<&2, Nat>>) -> Result<&1, &1, U32 & String, List<&2, Nat>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+p}:
+      Done{List.drop(&2, Nat, p, 1n)}
+
+def tr.addr(r: Result<&1, &1, U32 & String, List<&2, Nat>>) -> IO(String):
+  match r:
+    case Fail{(+c, why)}:
+      do IO<String>:
+        return "fail " ++ why
+    case Done{+x}:
+      do IO<String>:
+        q : Result<&1, &1, U32 & String, List<&2, Nat>> <- Btc.taproot.output_key(x, None{})
+        s : Result<&1, &1, U32 & String, Addr.Script> <- Btc.p2tr.script(x, None{})
+        a : String <- rs.addr(s)
+        return rl.hex(q) ++ " " ++ a
+
+# BIP86: mnemonic to the internal key, output key, and P2TR address of a path.
+def bip86.case(+path: String, +internal: String, +q: String, +addr: String) -> IO(Unit):
+  do IO<Unit>:
+    p : Result<&1, &1, U32 & String, List<&2, Nat>> <- wallet.pub(path)
+    same("bip86 internal key " ++ path, internal, rl.hex(xonly.of(p)))
+    p2 : Result<&1, &1, U32 & String, List<&2, Nat>> <- wallet.pub(path)
+    a : String <- tr.addr(xonly.of(p2))
+    same("bip86 output key and address " ++ path, q ++ " " ++ addr, a)
+
+def psbt.or(m: Maybe<&2, Psbt.Psbt>) -> Psbt.Psbt:
+  match m:
+    case None{}:
+      Psbt.Psbt{Nil{}, Nil{}, Nil{}}
+    case Some{+p}:
+      p
+
+def map.or(m: Maybe<&2, List<&2, Psbt.Entry>>) -> List<&2, Psbt.Entry>:
+  match m:
+    case None{}:
+      Nil{}
+    case Some{+x}:
+      x
+
+def extract.m(m: Maybe<&2, Psbt.Psbt>) -> Maybe<&2, T.Tx>:
+  match m:
+    case None{}:
+      None{}
+    case Some{+p}:
+      Psbt.extract(p)
+
+def tx.hex(m: Maybe<&2, T.Tx>) -> String:
+  match m:
+    case None{}:
+      "none"
+    case Some{+tx}:
+      Bytes.to_hex(T.serialize.bytes(tx))
+
+def ecdsa.b(k: Bytes.Bytes, h: Bytes.Bytes) -> IO(Result<&1, &1, U32 & String, U32 & Array<U32>>):
+  Bytes.Bytes{+kn, ka} = k
+  Bytes.Bytes{+hn, ha} = h
+  Secp.ecdsa.sign.words(kn, ka, hn, ha)
+
+def der.of(r: Result<&1, &1, U32 & String, U32 & Array<U32>>) -> IO(Result<&1, &1, U32 & String, U32 & Array<U32>>):
+  match r:
+    case Fail{e}:
+      do IO<Result<&1, &1, U32 & String, U32 & Array<U32>>>:
+        return Fail{e}
+    case Done{(+n, a)}:
+      Secp.ecdsa.der.words(n, a)
+
+def sign.of(+key: List<&2, Nat>, h: Result<&1, &1, U32 & String, U32 & Array<U32>>) -> IO(Result<&1, &1, U32 & String, List<&2, Nat>>):
+  match h:
+    case Fail{e}:
+      do IO<Result<&1, &1, U32 & String, List<&2, Nat>>>:
+        return Fail{e}
+    case Done{(+n, a)}:
+      do IO<Result<&1, &1, U32 & String, List<&2, Nat>>>:
+        c : Result<&1, &1, U32 & String, U32 & Array<U32>> <- ecdsa.b(T.to_bytes(key), Bytes.Bytes{n, a})
+        d : Result<&1, &1, U32 & String, U32 & Array<U32>> <- der.of(c)
+        return Btc.digest.octets(d)
+
+def finish(+p: Psbt.Psbt, +i: Nat, +pub: List<&2, Nat>, r: Result<&1, &1, U32 & String, List<&2, Nat>>) -> String:
+  match r:
+    case Fail{(+c, why)}:
+      "fail " ++ why
+    case Done{+der}:
+      tx.hex(extract.m(Psbt.finalize(Psbt.with_input(p, i, Psbt.in.add_partial_sig(map.or(Psbt.input(p, i)), pub, T.cat(der, [1n]))))))
+
+# A P2WPKH spend end to end: BIP143 sighash, ECDSA signature, partial signature, finalizer, extractor.
+def p2wpkh.sign(+h: String, +key: String, +pub: String, +sc: String, +a: T.Sats, +want: String) -> IO(Unit):
+  +p = psbt.or(Psbt.parse(octs(h)))
+  do IO<Unit>:
+    same("extract refuses an unsigned input", "none", tx.hex(Psbt.extract(p)))
+    s : Result<&1, &1, U32 & String, U32 & Array<U32>> <- Btc.sighash.bip143(tx.of(Psbt.tx(p)), 1n, octs(sc), a, 1n)
+    r : Result<&1, &1, U32 & String, List<&2, Nat>> <- sign.of(octs(key), s)
+    same("p2wpkh sign finalize extract", want, finish(p, 1n, octs(pub), r))
+
+# The BIP174 extractor vector, before and after a finalizer that leaves final inputs alone.
+def extract.case(+h: String, +want: String) -> IO(Unit):
+  +p = psbt.or(Psbt.parse(octs(h)))
+  do IO<Unit>:
+    same("bip174 extract", want, tx.hex(Psbt.extract(p)))
+    same("bip174 finalize keeps final inputs", want, tx.hex(extract.m(Psbt.finalize(p))))
+
+def finalize.bad(+h: String) -> IO(Unit):
+  same("finalize refuses multisig partial signatures", "none", tx.hex(extract.m(Psbt.finalize(psbt.or(Psbt.parse(octs(h)))))))
+
+def jp.master(r: Result<&1, &1, U32 & String, Bytes.Bytes>) -> IO(String):
+  match r:
+    case Fail{(+c, why)}:
+      do IO<String>:
+        return "fail " ++ why
+    case Done{b}:
+      do IO<String>:
+        m : Result<&1, &1, U32 & String, Bip32.Ext> <- Btc.master(Addr.Main{}, T.of_bytes(b))
+        master.text(m)
+
+# A BIP39 Japanese vector (bip32JP test_JP_BIP39.json): NFKD of the mnemonic and passphrase, the seed, and the BIP32 root key.
+def jp.case(+name: String, +words: String, +pass: String, +seed: String, +xprv: String) -> IO(Unit):
+  do IO<Unit>:
+    s : Result<&1, &1, U32 & String, Bytes.Bytes> <- Btc.mnemonic.seed(words, pass)
+    same("bip39 japanese seed " ++ name, seed, seed.show(s))
+    s2 : Result<&1, &1, U32 & String, Bytes.Bytes> <- Btc.mnemonic.seed(words, pass)
+    x : String <- jp.master(s2)
+    same("bip39 japanese xprv " ++ name, xprv, x)
 
 def main() -> IO(Unit):
   do IO<Unit>:
@@ -499,5 +844,148 @@ def main() -> IO(Unit):
     r1 : Result<&1, &1, U32 & String, String> <- Btc.mnemonic(octs("00000000000000000000000000000000ff"))
     same("bip39 refuses 17 octets", "fail bip39: entropy must be 16, 20, 24, 28, or 32 octets", text.of(r1))
     s1 : Result<&1, &1, U32 & String, Bytes.Bytes> <- Btc.mnemonic.seed("abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about", "caf\u{e9}")
-    same("bip39 refuses non-ASCII passphrase", "fail bip39: mnemonic and passphrase must be ASCII", seed.show(s1))
+    s2 : Result<&1, &1, U32 & String, Bytes.Bytes> <- Btc.mnemonic.seed("abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about", "cafe\u{301}")
+    same("bip39 passphrase NFC and NFD give one seed", seed.show(s1), seed.show(s2))
+    jp.case("0", "\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{304A}\u{305E}\u{3089}", "\u{334D}\u{30AC}\u{30D0}\u{30F4}\u{30A1}\u{3071}\u{3070}\u{3050}\u{309E}\u{3061}\u{3062}\u{5341}\u{4EBA}\u{5341}\u{8272}", "a262d6fb6122ecf45be09c50492b31f92e9beb7d9a845987a02cefda57a15f9c467a17872029a9e92299b5cbdf306e3a0ee620245cbd508959b6cb7ca637bd55", "xprv9s21ZrQH143K258jAiWPAM6JYT9hLA91MV3AZUKfxmLZJCjCHeSjBvMbDy8C1mJ2FL5ytExyS97FAe6pQ6SD5Jt9SwHaLorA8i5Eojokfo1")
+    jp.case("1", "\u{305D}\u{3064}\u{3046}\u{3000}\u{308C}\u{304D}\u{3060}\u{3044}\u{3000}\u{307B}\u{3093}\u{3084}\u{304F}\u{3000}\u{308F}\u{304B}\u{3059}\u{3000}\u{308A}\u{304F}\u{3064}\u{3000}\u{3070}\u{3044}\u{304B}\u{3000}\u{308D}\u{305B}\u{3093}\u{3000}\u{3084}\u{3061}\u{3093}\u{3000}\u{305D}\u{3064}\u{3046}\u{3000}\u{308C}\u{304D}\u{3060}\u{3044}\u{3000}\u{307B}\u{3093}\u{3084}\u{304F}\u{3000}\u{308F}\u{304B}\u{3081}", "\u{334D}\u{30AC}\u{30D0}\u{30F4}\u{30A1}\u{3071}\u{3070}\u{3050}\u{309E}\u{3061}\u{3062}\u{5341}\u{4EBA}\u{5341}\u{8272}", "aee025cbe6ca256862f889e48110a6a382365142f7d16f2b9545285b3af64e542143a577e9c144e101a6bdca18f8d97ec3366ebf5b088b1c1af9bc31346e60d9", "xprv9s21ZrQH143K3ra1D6uGQyST9UqtUscH99GK8MBh5RrgPkrQo83QG4o6H2YktwSKvoZRVXDQZQrSyCDpHdA2j8i3PW5M9LkauaaTKwym1Wf")
+    jp.case("2", "\u{305D}\u{3068}\u{3065}\u{3089}\u{3000}\u{3042}\u{307E}\u{3069}\u{3000}\u{304A}\u{304A}\u{3046}\u{3000}\u{3042}\u{3053}\u{304C}\u{308C}\u{308B}\u{3000}\u{3044}\u{304F}\u{3076}\u{3093}\u{3000}\u{3051}\u{3044}\u{3051}\u{3093}\u{3000}\u{3042}\u{305F}\u{3048}\u{308B}\u{3000}\u{3044}\u{3088}\u{304F}\u{3000}\u{305D}\u{3068}\u{3065}\u{3089}\u{3000}\u{3042}\u{307E}\u{3069}\u{3000}\u{304A}\u{304A}\u{3046}\u{3000}\u{3042}\u{304B}\u{3061}\u{3083}\u{3093}", "\u{334D}\u{30AC}\u{30D0}\u{30F4}\u{30A1}\u{3071}\u{3070}\u{3050}\u{309E}\u{3061}\u{3062}\u{5341}\u{4EBA}\u{5341}\u{8272}", "e51736736ebdf77eda23fa17e31475fa1d9509c78f1deb6b4aacfbd760a7e2ad769c714352c95143b5c1241985bcb407df36d64e75dd5a2b78ca5d2ba82a3544", "xprv9s21ZrQH143K2aDKfG8hpfvRXzANmyBQWoqoUXWaSwVZcKtnmX5xTVkkHAdD9yykuuBcagjCFK6iLcBdHHxXC1g3TT9xHSu4PW6SRf3KvVy")
+    jp.case("3", "\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308D}\u{3093}\u{3076}\u{3093}", "\u{334D}\u{30AC}\u{30D0}\u{30F4}\u{30A1}\u{3071}\u{3070}\u{3050}\u{309E}\u{3061}\u{3062}\u{5341}\u{4EBA}\u{5341}\u{8272}", "4cd2ef49b479af5e1efbbd1e0bdc117f6a29b1010211df4f78e2ed40082865793e57949236c43b9fe591ec70e5bb4298b8b71dc4b267bb96ed4ed282c8f7761c", "xprv9s21ZrQH143K4WxYzpW3izjoq6e51NSZgN6AHxoKxZStsxBvtxuQDxPyvb8o4pSbxYPCyJGKewMxrHWvTBY6WEFX4svSzB2ezmatzzJW9wi")
+    jp.case("4", "\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3089}\u{3044}\u{3050}\u{307E}", "\u{334D}\u{30AC}\u{30D0}\u{30F4}\u{30A1}\u{3071}\u{3070}\u{3050}\u{309E}\u{3061}\u{3062}\u{5341}\u{4EBA}\u{5341}\u{8272}", "d99e8f1ce2d4288d30b9c815ae981edd923c01aa4ffdc5dee1ab5fe0d4a3e13966023324d119105aff266dac32e5cd11431eeca23bbd7202ff423f30d6776d69", "xprv9s21ZrQH143K2pqcK1QdBVm9r4gL4yQX6KFTqHWctvfZa9Wjhxow63ZGpSB27mVo1BBH4D1NoTo3gVAHAeqmhm5Z9SuC8xJmFYBFz978rza")
+    jp.case("5", "\u{305D}\u{3064}\u{3046}\u{3000}\u{308C}\u{304D}\u{3060}\u{3044}\u{3000}\u{307B}\u{3093}\u{3084}\u{304F}\u{3000}\u{308F}\u{304B}\u{3059}\u{3000}\u{308A}\u{304F}\u{3064}\u{3000}\u{3070}\u{3044}\u{304B}\u{3000}\u{308D}\u{305B}\u{3093}\u{3000}\u{3084}\u{3061}\u{3093}\u{3000}\u{305D}\u{3064}\u{3046}\u{3000}\u{308C}\u{304D}\u{3060}\u{3044}\u{3000}\u{307B}\u{3093}\u{3084}\u{304F}\u{3000}\u{308F}\u{304B}\u{3059}\u{3000}\u{308A}\u{304F}\u{3064}\u{3000}\u{3070}\u{3044}\u{304B}\u{3000}\u{308D}\u{305B}\u{3093}\u{3000}\u{3084}\u{3061}\u{3093}\u{3000}\u{305D}\u{3064}\u{3046}\u{3000}\u{308C}\u{3044}\u{304E}", "\u{334D}\u{30AC}\u{30D0}\u{30F4}\u{30A1}\u{3071}\u{3070}\u{3050}\u{309E}\u{3061}\u{3062}\u{5341}\u{4EBA}\u{5341}\u{8272}", "eaaf171efa5de4838c758a93d6c86d2677d4ccda4a064a7136344e975f91fe61340ec8a615464b461d67baaf12b62ab5e742f944c7bd4ab6c341fbafba435716", "xprv9s21ZrQH143K34NWKwHe5cBVDYuoKZ6iiqWczDMwGA9Ut57iCCTksDTnxE5AH3qHHvfcgwpRhyj4G7Y6FEewjVoQqq4gHN6CetyFdd3q4CR")
+    jp.case("6", "\u{305D}\u{3068}\u{3065}\u{3089}\u{3000}\u{3042}\u{307E}\u{3069}\u{3000}\u{304A}\u{304A}\u{3046}\u{3000}\u{3042}\u{3053}\u{304C}\u{308C}\u{308B}\u{3000}\u{3044}\u{304F}\u{3076}\u{3093}\u{3000}\u{3051}\u{3044}\u{3051}\u{3093}\u{3000}\u{3042}\u{305F}\u{3048}\u{308B}\u{3000}\u{3044}\u{3088}\u{304F}\u{3000}\u{305D}\u{3068}\u{3065}\u{3089}\u{3000}\u{3042}\u{307E}\u{3069}\u{3000}\u{304A}\u{304A}\u{3046}\u{3000}\u{3042}\u{3053}\u{304C}\u{308C}\u{308B}\u{3000}\u{3044}\u{304F}\u{3076}\u{3093}\u{3000}\u{3051}\u{3044}\u{3051}\u{3093}\u{3000}\u{3042}\u{305F}\u{3048}\u{308B}\u{3000}\u{3044}\u{3088}\u{304F}\u{3000}\u{305D}\u{3068}\u{3065}\u{3089}\u{3000}\u{3044}\u{304D}\u{306A}\u{308A}", "\u{334D}\u{30AC}\u{30D0}\u{30F4}\u{30A1}\u{3071}\u{3070}\u{3050}\u{309E}\u{3061}\u{3062}\u{5341}\u{4EBA}\u{5341}\u{8272}", "aec0f8d3167a10683374c222e6e632f2940c0826587ea0a73ac5d0493b6a632590179a6538287641a9fc9df8e6f24e01bf1be548e1f74fd7407ccd72ecebe425", "xprv9s21ZrQH143K4RABcYmYKbZybgJrvpcnricsuNaZvsGVo7pupfELFY6TJw5G5XVswQodBzaRtfPkTi6aVCmC349A3yYzAZLfT7emP8m1RFX")
+    jp.case("7", "\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308A}\u{3093}\u{3054}", "\u{334D}\u{30AC}\u{30D0}\u{30F4}\u{30A1}\u{3071}\u{3070}\u{3050}\u{309E}\u{3061}\u{3062}\u{5341}\u{4EBA}\u{5341}\u{8272}", "f0f738128a65b8d1854d68de50ed97ac1831fc3a978c569e415bbcb431a6a671d4377e3b56abd518daa861676c4da75a19ccb41e00c37d086941e471a4374b95", "xprv9s21ZrQH143K2ThaKxBDxUByy4gNwULJyqKQzZXyF3aLyGdknnP18KvKVZwCvBJGXaAsKd7oh2ypLbjyDn4bDY1iiSPvNkKsVAGQGj7G3PZ")
+    jp.case("8", "\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3042}\u{3044}\u{3053}\u{304F}\u{3057}\u{3093}\u{3000}\u{3044}\u{3063}\u{3066}\u{3044}", "\u{334D}\u{30AC}\u{30D0}\u{30F4}\u{30A1}\u{3071}\u{3070}\u{3050}\u{309E}\u{3061}\u{3062}\u{5341}\u{4EBA}\u{5341}\u{8272}", "23f500eec4a563bf90cfda87b3e590b211b959985c555d17e88f46f7183590cd5793458b094a4dccc8f05807ec7bd2d19ce269e20568936a751f6f1ec7c14ddd", "xprv9s21ZrQH143K3skSyXVw9CTTUHgKnsysvKiJw9MQjvTSY6ysTk4sFz58htMAcqHrjLdnUhqxRtmRy5AMJyWGeuQrDGSSfmcNh7cbfnrbDty")
+    jp.case("9", "\u{305D}\u{3064}\u{3046}\u{3000}\u{308C}\u{304D}\u{3060}\u{3044}\u{3000}\u{307B}\u{3093}\u{3084}\u{304F}\u{3000}\u{308F}\u{304B}\u{3059}\u{3000}\u{308A}\u{304F}\u{3064}\u{3000}\u{3070}\u{3044}\u{304B}\u{3000}\u{308D}\u{305B}\u{3093}\u{3000}\u{3084}\u{3061}\u{3093}\u{3000}\u{305D}\u{3064}\u{3046}\u{3000}\u{308C}\u{304D}\u{3060}\u{3044}\u{3000}\u{307B}\u{3093}\u{3084}\u{304F}\u{3000}\u{308F}\u{304B}\u{3059}\u{3000}\u{308A}\u{304F}\u{3064}\u{3000}\u{3070}\u{3044}\u{304B}\u{3000}\u{308D}\u{305B}\u{3093}\u{3000}\u{3084}\u{3061}\u{3093}\u{3000}\u{305D}\u{3064}\u{3046}\u{3000}\u{308C}\u{304D}\u{3060}\u{3044}\u{3000}\u{307B}\u{3093}\u{3084}\u{304F}\u{3000}\u{308F}\u{304B}\u{3059}\u{3000}\u{308A}\u{304F}\u{3064}\u{3000}\u{3070}\u{3044}\u{304B}\u{3000}\u{308D}\u{305B}\u{3093}\u{3000}\u{307E}\u{3093}\u{304D}\u{3064}", "\u{334D}\u{30AC}\u{30D0}\u{30F4}\u{30A1}\u{3071}\u{3070}\u{3050}\u{309E}\u{3061}\u{3062}\u{5341}\u{4EBA}\u{5341}\u{8272}", "cd354a40aa2e241e8f306b3b752781b70dfd1c69190e510bc1297a9c5738e833bcdc179e81707d57263fb7564466f73d30bf979725ff783fb3eb4baa86560b05", "xprv9s21ZrQH143K2y9p1D6KuxqypMjbiBKkiALERahpxvb46x9giqkvmv5KxGvGJZG2mdcMunmHaazYyEqYmkx9SnfndimSmgJv5EL24X1DGqV")
+    jp.case("10", "\u{305D}\u{3068}\u{3065}\u{3089}\u{3000}\u{3042}\u{307E}\u{3069}\u{3000}\u{304A}\u{304A}\u{3046}\u{3000}\u{3042}\u{3053}\u{304C}\u{308C}\u{308B}\u{3000}\u{3044}\u{304F}\u{3076}\u{3093}\u{3000}\u{3051}\u{3044}\u{3051}\u{3093}\u{3000}\u{3042}\u{305F}\u{3048}\u{308B}\u{3000}\u{3044}\u{3088}\u{304F}\u{3000}\u{305D}\u{3068}\u{3065}\u{3089}\u{3000}\u{3042}\u{307E}\u{3069}\u{3000}\u{304A}\u{304A}\u{3046}\u{3000}\u{3042}\u{3053}\u{304C}\u{308C}\u{308B}\u{3000}\u{3044}\u{304F}\u{3076}\u{3093}\u{3000}\u{3051}\u{3044}\u{3051}\u{3093}\u{3000}\u{3042}\u{305F}\u{3048}\u{308B}\u{3000}\u{3044}\u{3088}\u{304F}\u{3000}\u{305D}\u{3068}\u{3065}\u{3089}\u{3000}\u{3042}\u{307E}\u{3069}\u{3000}\u{304A}\u{304A}\u{3046}\u{3000}\u{3042}\u{3053}\u{304C}\u{308C}\u{308B}\u{3000}\u{3044}\u{304F}\u{3076}\u{3093}\u{3000}\u{3051}\u{3044}\u{3051}\u{3093}\u{3000}\u{3042}\u{305F}\u{3048}\u{308B}\u{3000}\u{3046}\u{3081}\u{308B}", "\u{334D}\u{30AC}\u{30D0}\u{30F4}\u{30A1}\u{3071}\u{3070}\u{3050}\u{309E}\u{3061}\u{3062}\u{5341}\u{4EBA}\u{5341}\u{8272}", "6b7cd1b2cdfeeef8615077cadd6a0625f417f287652991c80206dbd82db17bf317d5c50a80bd9edd836b39daa1b6973359944c46d3fcc0129198dc7dc5cd0e68", "xprv9s21ZrQH143K2TuQM4HcbBBtvC19SaDgqn6cL16KTaPEazB26iCDfxABvBi9driWcbnF4rcLVpkx5iGG7zH2QcN7qNxL4cpb7mQ2G3ByAv7")
+    jp.case("11", "\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{308F}\u{308C}\u{308B}\u{3000}\u{3089}\u{3044}\u{3046}", "\u{334D}\u{30AC}\u{30D0}\u{30F4}\u{30A1}\u{3071}\u{3070}\u{3050}\u{309E}\u{3061}\u{3062}\u{5341}\u{4EBA}\u{5341}\u{8272}", "a44ba7054ac2f9226929d56505a51e13acdaa8a9097923ca07ea465c4c7e294c038f3f4e7e4b373726ba0057191aced6e48ac8d183f3a11569c426f0de414623", "xprv9s21ZrQH143K3XTGpC53cWswvhg6GVQ1dE1yty6F9VhBcE7rnXmStuKwtaZNXRxw5N7tsh1REyAxun1S5BCYvhD5pNwxWUMMZaHwjTmXFdb")
+    jp.case("12", "\u{305B}\u{307E}\u{3044}\u{3000}\u{3046}\u{3061}\u{304C}\u{308F}\u{3000}\u{3042}\u{305A}\u{304D}\u{3000}\u{304B}\u{308D}\u{3046}\u{3000}\u{3081}\u{305A}\u{3089}\u{3057}\u{3044}\u{3000}\u{3060}\u{3093}\u{3061}\u{3000}\u{307E}\u{3059}\u{304F}\u{3000}\u{304A}\u{3055}\u{3081}\u{308B}\u{3000}\u{3066}\u{3044}\u{307C}\u{3046}\u{3000}\u{3042}\u{305F}\u{308B}\u{3000}\u{3059}\u{3042}\u{306A}\u{3000}\u{3048}\u{3057}\u{3083}\u{304F}", "\u{334D}\u{30AC}\u{30D0}\u{30F4}\u{30A1}\u{3071}\u{3070}\u{3050}\u{309E}\u{3061}\u{3062}\u{5341}\u{4EBA}\u{5341}\u{8272}", "344cef9efc37d0cb36d89def03d09144dd51167923487eec42c487f7428908546fa31a3c26b7391a2b3afe7db81b9f8c5007336b58e269ea0bd10749a87e0193", "xprv9s21ZrQH143K2fhvZfecKw8znj6QkGGV2F2t17BWA6VnanejVWBjQeV5DspseWdSvN49rrFpocPGt7aSGk9R5wJfC1LAwFMt6hV9qS7yGKR")
+    jp.case("13", "\u{306C}\u{3059}\u{3080}\u{3000}\u{3075}\u{3063}\u{304B}\u{3064}\u{3000}\u{3046}\u{3069}\u{3093}\u{3000}\u{3053}\u{3046}\u{308A}\u{3064}\u{3000}\u{3057}\u{3064}\u{3058}\u{3000}\u{308A}\u{3087}\u{3046}\u{308A}\u{3000}\u{304A}\u{305F}\u{304C}\u{3044}\u{3000}\u{305B}\u{3082}\u{305F}\u{308C}\u{3000}\u{3042}\u{3064}\u{3081}\u{308B}\u{3000}\u{3044}\u{3061}\u{308A}\u{3085}\u{3046}\u{3000}\u{306F}\u{3093}\u{3057}\u{3083}\u{3000}\u{3054}\u{307E}\u{3059}\u{308A}\u{3000}\u{305D}\u{3093}\u{3051}\u{3044}\u{3000}\u{305F}\u{3044}\u{3061}\u{3087}\u{3046}\u{3000}\u{3089}\u{3057}\u{3093}\u{3070}\u{3093}\u{3000}\u{3076}\u{3093}\u{305B}\u{304D}\u{3000}\u{3084}\u{3059}\u{307F}\u{3000}\u{307B}\u{3044}\u{304F}", "\u{334D}\u{30AC}\u{30D0}\u{30F4}\u{30A1}\u{3071}\u{3070}\u{3050}\u{309E}\u{3061}\u{3062}\u{5341}\u{4EBA}\u{5341}\u{8272}", "b14e7d35904cb8569af0d6a016cee7066335a21c1c67891b01b83033cadb3e8a034a726e3909139ecd8b2eb9e9b05245684558f329b38480e262c1d6bc20ecc4", "xprv9s21ZrQH143K25BDHG8fiLEPvKD9QCWqqs8V4yz2NeZXHbDgnAYW1EL5k8KWcn1kGKmsHrqbNvePJaYWEgkEMjJEepwTFfVzzyYRN7cyJgM")
+    jp.case("14", "\u{304F}\u{306E}\u{3046}\u{3000}\u{3066}\u{306C}\u{3050}\u{3044}\u{3000}\u{305D}\u{3093}\u{304B}\u{3044}\u{3000}\u{3059}\u{308D}\u{3063}\u{3068}\u{3000}\u{3061}\u{304D}\u{3085}\u{3046}\u{3000}\u{307B}\u{3042}\u{3093}\u{3000}\u{3068}\u{3055}\u{304B}\u{3000}\u{306F}\u{304F}\u{3057}\u{3085}\u{3000}\u{3072}\u{3073}\u{304F}\u{3000}\u{307F}\u{3048}\u{308B}\u{3000}\u{305D}\u{3056}\u{3044}\u{3000}\u{3066}\u{3093}\u{3059}\u{3046}\u{3000}\u{305F}\u{3093}\u{3074}\u{3093}\u{3000}\u{304F}\u{3057}\u{3087}\u{3046}\u{3000}\u{3059}\u{3044}\u{3088}\u{3046}\u{3073}\u{3000}\u{307F}\u{3051}\u{3093}\u{3000}\u{304D}\u{3055}\u{3089}\u{304E}\u{3000}\u{3052}\u{3056}\u{3093}\u{3000}\u{3075}\u{304F}\u{3056}\u{3064}\u{3000}\u{3042}\u{3064}\u{304B}\u{3046}\u{3000}\u{306F}\u{3084}\u{3044}\u{3000}\u{304F}\u{308D}\u{3046}\u{3000}\u{304A}\u{3084}\u{3086}\u{3073}\u{3000}\u{3053}\u{3059}\u{3046}", "\u{334D}\u{30AC}\u{30D0}\u{30F4}\u{30A1}\u{3071}\u{3070}\u{3050}\u{309E}\u{3061}\u{3062}\u{5341}\u{4EBA}\u{5341}\u{8272}", "32e78dce2aff5db25aa7a4a32b493b5d10b4089923f3320c8b287a77e512455443298351beb3f7eb2390c4662a2e566eec5217e1a37467af43b46668d515e41b", "xprv9s21ZrQH143K2gbMb94GNwdogai6fA3vTrALH8eoNJKqPWn9KyeBMhUQLpsN5ePJkZdHsPmyDsECNLRaYiposqDDqsbk3ANk9hbsSgmVq7G")
+    jp.case("15", "\u{3042}\u{307F}\u{3082}\u{306E}\u{3000}\u{3044}\u{304D}\u{304A}\u{3044}\u{3000}\u{3075}\u{3044}\u{3046}\u{3061}\u{3000}\u{306B}\u{3052}\u{308B}\u{3000}\u{3056}\u{3093}\u{3057}\u{3087}\u{3000}\u{3058}\u{304B}\u{3093}\u{3000}\u{3064}\u{3044}\u{304B}\u{3000}\u{306F}\u{305F}\u{3093}\u{3000}\u{307B}\u{3042}\u{3093}\u{3000}\u{3059}\u{3093}\u{307D}\u{3046}\u{3000}\u{3066}\u{3061}\u{304C}\u{3044}\u{3000}\u{308F}\u{304B}\u{3081}", "\u{334D}\u{30AC}\u{30D0}\u{30F4}\u{30A1}\u{3071}\u{3070}\u{3050}\u{309E}\u{3061}\u{3062}\u{5341}\u{4EBA}\u{5341}\u{8272}", "0acf902cd391e30f3f5cb0605d72a4c849342f62bd6a360298c7013d714d7e58ddf9c7fdf141d0949f17a2c9c37ced1d8cb2edabab97c4199b142c829850154b", "xprv9s21ZrQH143K2Ec1okKMST9mN52SKEybSCeacWpAvPHMS5zFfMDfgwpJVXa96sd2sybGuJWE34CtSVYn42FBWLmFgmGeEmRvDriPnZVjWnU")
+    jp.case("16", "\u{3059}\u{308D}\u{3063}\u{3068}\u{3000}\u{306B}\u{304F}\u{3057}\u{307F}\u{3000}\u{306A}\u{3084}\u{3080}\u{3000}\u{305F}\u{3068}\u{3048}\u{308B}\u{3000}\u{3078}\u{3044}\u{3053}\u{3046}\u{3000}\u{3059}\u{304F}\u{3046}\u{3000}\u{304D}\u{306A}\u{3044}\u{3000}\u{3051}\u{3063}\u{3066}\u{3044}\u{3000}\u{3068}\u{304F}\u{3079}\u{3064}\u{3000}\u{306D}\u{3063}\u{3057}\u{3093}\u{3000}\u{3044}\u{305F}\u{307F}\u{3000}\u{305B}\u{3093}\u{305B}\u{3044}\u{3000}\u{304A}\u{304F}\u{308A}\u{304C}\u{306A}\u{3000}\u{307E}\u{304B}\u{3044}\u{3000}\u{3068}\u{304F}\u{3044}\u{3000}\u{3051}\u{3042}\u{306A}\u{3000}\u{3044}\u{304D}\u{304A}\u{3044}\u{3000}\u{305D}\u{305D}\u{3050}", "\u{334D}\u{30AC}\u{30D0}\u{30F4}\u{30A1}\u{3071}\u{3070}\u{3050}\u{309E}\u{3061}\u{3062}\u{5341}\u{4EBA}\u{5341}\u{8272}", "9869e220bec09b6f0c0011f46e1f9032b269f096344028f5006a6e69ea5b0b8afabbb6944a23e11ebd021f182dd056d96e4e3657df241ca40babda532d364f73", "xprv9s21ZrQH143K2KKucNRqjGFooHw87xXFQpZGNZ1W7Vwtkr2YMkXFuxnMvqc8cegm8jkrVswEWuNEsGtFkaEedAG2cRTTtsz1bM6o8fCu3Pg")
+    jp.case("17", "\u{304B}\u{307B}\u{3054}\u{3000}\u{304D}\u{3046}\u{3044}\u{3000}\u{3086}\u{305F}\u{304B}\u{3000}\u{307F}\u{3059}\u{3048}\u{308B}\u{3000}\u{3082}\u{3089}\u{3046}\u{3000}\u{304C}\u{3063}\u{3053}\u{3046}\u{3000}\u{3088}\u{305D}\u{3046}\u{3000}\u{305A}\u{3063}\u{3068}\u{3000}\u{3068}\u{304D}\u{3069}\u{304D}\u{3000}\u{3057}\u{305F}\u{3046}\u{3051}\u{3000}\u{306B}\u{3093}\u{304B}\u{3000}\u{306F}\u{3063}\u{3053}\u{3046}\u{3000}\u{3064}\u{307F}\u{304D}\u{3000}\u{3059}\u{3046}\u{3058}\u{3064}\u{3000}\u{3088}\u{3051}\u{3044}\u{3000}\u{304F}\u{3052}\u{3093}\u{3000}\u{3082}\u{304F}\u{3066}\u{304D}\u{3000}\u{307E}\u{308F}\u{308A}\u{3000}\u{305B}\u{3081}\u{308B}\u{3000}\u{3052}\u{3056}\u{3044}\u{3000}\u{306B}\u{3052}\u{308B}\u{3000}\u{306B}\u{3093}\u{305F}\u{3044}\u{3000}\u{305F}\u{3093}\u{305D}\u{304F}\u{3000}\u{307B}\u{305D}\u{304F}", "\u{334D}\u{30AC}\u{30D0}\u{30F4}\u{30A1}\u{3071}\u{3070}\u{3050}\u{309E}\u{3061}\u{3062}\u{5341}\u{4EBA}\u{5341}\u{8272}", "713b7e70c9fbc18c831bfd1f03302422822c3727a93a5efb9659bec6ad8d6f2c1b5c8ed8b0b77775feaf606e9d1cc0a84ac416a85514ad59f5541ff5e0382481", "xprv9s21ZrQH143K2MXrVTP5hyWW9js9D8qipo9vVRTKYPCB8Mtw4XE57uepG7wuHRk3ZJLGAq1tdJ4So8hYHu4gBaJ4NANPjb1CJCpDd3e9H87")
+    jp.case("18", "\u{3081}\u{3044}\u{3048}\u{3093}\u{3000}\u{3055}\u{306E}\u{3046}\u{3000}\u{3081}\u{3060}\u{3064}\u{3000}\u{3059}\u{3066}\u{308B}\u{3000}\u{304D}\u{306C}\u{3054}\u{3057}\u{3000}\u{308D}\u{3093}\u{3071}\u{3000}\u{306F}\u{3093}\u{3053}\u{3000}\u{307E}\u{3051}\u{308B}\u{3000}\u{305F}\u{3044}\u{304A}\u{3046}\u{3000}\u{3055}\u{304B}\u{3044}\u{3057}\u{3000}\u{306D}\u{3093}\u{3044}\u{308A}\u{3000}\u{306F}\u{3076}\u{3089}\u{3057}", "\u{334D}\u{30AC}\u{30D0}\u{30F4}\u{30A1}\u{3071}\u{3070}\u{3050}\u{309E}\u{3061}\u{3062}\u{5341}\u{4EBA}\u{5341}\u{8272}", "06e1d5289a97bcc95cb4a6360719131a786aba057d8efd603a547bd254261c2a97fcd3e8a4e766d5416437e956b388336d36c7ad2dba4ee6796f0249b10ee961", "xprv9s21ZrQH143K3ZVFWWSR9XVXY8EMqCNdj7YUx4DKdcCFitEsSH18aPcufobUfP3w9xz1XTUThwC4cYuf8VWvSwYWs8aTTAi7mr9jDsGHYLU")
+    jp.case("19", "\u{305B}\u{3093}\u{3071}\u{3044}\u{3000}\u{304A}\u{3057}\u{3048}\u{308B}\u{3000}\u{3050}\u{3093}\u{304B}\u{3093}\u{3000}\u{3082}\u{3089}\u{3046}\u{3000}\u{304D}\u{3042}\u{3044}\u{3000}\u{304D}\u{307C}\u{3046}\u{3000}\u{3084}\u{304A}\u{3084}\u{3000}\u{3044}\u{305B}\u{3048}\u{3073}\u{3000}\u{306E}\u{3044}\u{305A}\u{3000}\u{3058}\u{3085}\u{3057}\u{3093}\u{3000}\u{3088}\u{3086}\u{3046}\u{3000}\u{304D}\u{307F}\u{3064}\u{3000}\u{3055}\u{3068}\u{3044}\u{3082}\u{3000}\u{3061}\u{3093}\u{3082}\u{304F}\u{3000}\u{3061}\u{308F}\u{308F}\u{3000}\u{3057}\u{3093}\u{305B}\u{3044}\u{3058}\u{3000}\u{3068}\u{3081}\u{308B}\u{3000}\u{306F}\u{3061}\u{307F}\u{3064}", "\u{334D}\u{30AC}\u{30D0}\u{30F4}\u{30A1}\u{3071}\u{3070}\u{3050}\u{309E}\u{3061}\u{3062}\u{5341}\u{4EBA}\u{5341}\u{8272}", "1fef28785d08cbf41d7a20a3a6891043395779ed74503a5652760ee8c24dfe60972105ee71d5168071a35ab7b5bd2f8831f75488078a90f0926c8e9171b2bc4a", "xprv9s21ZrQH143K3CXbNxjnq5iemN7AzZrtE71rvBAuZ4BnebovyS2hK3yjbAzsX6mrdxK8fa4kXPjnCC9FHpwgaPwZuCbrUJ4sj6xdPPYNeKK")
+    jp.case("20", "\u{3053}\u{3053}\u{308D}\u{3000}\u{3044}\u{3069}\u{3046}\u{3000}\u{304D}\u{3042}\u{3064}\u{3000}\u{305D}\u{3046}\u{304C}\u{3093}\u{304D}\u{3087}\u{3046}\u{3000}\u{3078}\u{3044}\u{3042}\u{3093}\u{3000}\u{305B}\u{3064}\u{308A}\u{3064}\u{3000}\u{3054}\u{3046}\u{305B}\u{3044}\u{3000}\u{306F}\u{3044}\u{3061}\u{3000}\u{3044}\u{3073}\u{304D}\u{3000}\u{304D}\u{3053}\u{304F}\u{3000}\u{3042}\u{3093}\u{3044}\u{3000}\u{304A}\u{3061}\u{3064}\u{304F}\u{3000}\u{304D}\u{3053}\u{3048}\u{308B}\u{3000}\u{3051}\u{3093}\u{3068}\u{3046}\u{3000}\u{305F}\u{3044}\u{3053}\u{3000}\u{3059}\u{3059}\u{3081}\u{308B}\u{3000}\u{306F}\u{3063}\u{3051}\u{3093}\u{3000}\u{3066}\u{3044}\u{3069}\u{3000}\u{306F}\u{3093}\u{304A}\u{3093}\u{3000}\u{3044}\u{3093}\u{3055}\u{3064}\u{3000}\u{3046}\u{306A}\u{304E}\u{3000}\u{3057}\u{306D}\u{307E}\u{3000}\u{308C}\u{3044}\u{307C}\u{3046}\u{3000}\u{307F}\u{3064}\u{304B}\u{308B}", "\u{334D}\u{30AC}\u{30D0}\u{30F4}\u{30A1}\u{3071}\u{3070}\u{3050}\u{309E}\u{3061}\u{3062}\u{5341}\u{4EBA}\u{5341}\u{8272}", "43de99b502e152d4c198542624511db3007c8f8f126a30818e856b2d8a20400d29e7a7e3fdd21f909e23be5e3c8d9aee3a739b0b65041ff0b8637276703f65c2", "xprv9s21ZrQH143K2WyZ5cAUSqkC89FeL4mrEG9N9VEhh9pR2g6SQjWbXNufkfBwwaZtMfpDzip9fZjm3huvMEJASWviaGqG1A6bDmoSQzd3YFy")
+    jp.case("21", "\u{3046}\u{308A}\u{304D}\u{308C}\u{3000}\u{3055}\u{3044}\u{305B}\u{3044}\u{3000}\u{3058}\u{3086}\u{3046}\u{3000}\u{3080}\u{308D}\u{3093}\u{3000}\u{3068}\u{3069}\u{3051}\u{308B}\u{3000}\u{3050}\u{3046}\u{305F}\u{3089}\u{3000}\u{306F}\u{3044}\u{308C}\u{3064}\u{3000}\u{3072}\u{3051}\u{3064}\u{3000}\u{3044}\u{305A}\u{308C}\u{3000}\u{3046}\u{3061}\u{3042}\u{308F}\u{305B}\u{3000}\u{304A}\u{3055}\u{3081}\u{308B}\u{3000}\u{304A}\u{305F}\u{304F}", "\u{334D}\u{30AC}\u{30D0}\u{30F4}\u{30A1}\u{3071}\u{3070}\u{3050}\u{309E}\u{3061}\u{3062}\u{5341}\u{4EBA}\u{5341}\u{8272}", "3d711f075ee44d8b535bb4561ad76d7d5350ea0b1f5d2eac054e869ff7963cdce9581097a477d697a2a9433a0c6884bea10a2193647677977c9820dd0921cbde", "xprv9s21ZrQH143K49xMPBpnqsaXt6EECMPzVAvr18EiiJMHfgEedw28JiSCpB5DLGQB19NU2iiG4g7vVnLC6jn75B4n3LHCPwhpU6o7Srd6jYt")
+    jp.case("22", "\u{3046}\u{308A}\u{304D}\u{308C}\u{3000}\u{3046}\u{306D}\u{308B}\u{3000}\u{305B}\u{3063}\u{3055}\u{305F}\u{304F}\u{307E}\u{3000}\u{304D}\u{3082}\u{3061}\u{3000}\u{3081}\u{3093}\u{304D}\u{3087}\u{3000}\u{3078}\u{3044}\u{305F}\u{304F}\u{3000}\u{305F}\u{307E}\u{3054}\u{3000}\u{305C}\u{3063}\u{304F}\u{3000}\u{3073}\u{3058}\u{3085}\u{3064}\u{304B}\u{3093}\u{3000}\u{3055}\u{3093}\u{305D}\u{3000}\u{3080}\u{305B}\u{308B}\u{3000}\u{305B}\u{3044}\u{3058}\u{3000}\u{306D}\u{304F}\u{305F}\u{3044}\u{3000}\u{3057}\u{306F}\u{3089}\u{3044}\u{3000}\u{305B}\u{304A}\u{3046}\u{3000}\u{306D}\u{3093}\u{3069}\u{3000}\u{305F}\u{3093}\u{307E}\u{3064}\u{3000}\u{304C}\u{3044}\u{3051}\u{3093}", "\u{334D}\u{30AC}\u{30D0}\u{30F4}\u{30A1}\u{3071}\u{3070}\u{3050}\u{309E}\u{3061}\u{3062}\u{5341}\u{4EBA}\u{5341}\u{8272}", "753ec9e333e616e9471482b4b70a18d413241f1e335c65cd7996f32b66cf95546612c51dcf12ead6f805f9ee3d965846b894ae99b24204954be80810d292fcdd", "xprv9s21ZrQH143K2WyY1Me9W7T8Wg7yQa9WFVAEn1vhoDkkP43dBVhsagabzEKMaz7UNtczbKkNowDLXSyVipJXVEBcpYJGBJ6ZaVDXNGoLStz")
+    jp.case("23", "\u{3046}\u{3061}\u{3085}\u{3046}\u{3000}\u{3075}\u{305D}\u{304F}\u{3000}\u{3072}\u{3057}\u{3087}\u{3000}\u{304C}\u{3061}\u{3087}\u{3046}\u{3000}\u{3046}\u{3051}\u{3082}\u{3064}\u{3000}\u{3081}\u{3044}\u{305D}\u{3046}\u{3000}\u{307F}\u{304B}\u{3093}\u{3000}\u{305D}\u{3056}\u{3044}\u{3000}\u{3044}\u{3070}\u{308B}\u{3000}\u{3046}\u{3051}\u{3068}\u{308B}\u{3000}\u{3055}\u{3093}\u{307E}\u{3000}\u{3055}\u{3053}\u{3064}\u{3000}\u{304A}\u{3046}\u{3055}\u{307E}\u{3000}\u{3071}\u{3093}\u{3064}\u{3000}\u{3057}\u{3072}\u{3087}\u{3046}\u{3000}\u{3081}\u{3057}\u{305F}\u{3000}\u{305F}\u{306F}\u{3064}\u{3000}\u{3044}\u{3061}\u{3076}\u{3000}\u{3064}\u{3046}\u{3058}\u{3087}\u{3046}\u{3000}\u{3066}\u{3055}\u{304E}\u{3087}\u{3046}\u{3000}\u{304D}\u{3064}\u{306D}\u{3000}\u{307F}\u{3059}\u{3048}\u{308B}\u{3000}\u{3044}\u{308A}\u{3050}\u{3061}\u{3000}\u{304B}\u{3081}\u{308C}\u{304A}\u{3093}", "\u{334D}\u{30AC}\u{30D0}\u{30F4}\u{30A1}\u{3071}\u{3070}\u{3050}\u{309E}\u{3061}\u{3062}\u{5341}\u{4EBA}\u{5341}\u{8272}", "346b7321d8c04f6f37b49fdf062a2fddc8e1bf8f1d33171b65074531ec546d1d3469974beccb1a09263440fc92e1042580a557fdce314e27ee4eabb25fa5e5fe", "xprv9s21ZrQH143K2qVq43Phs1xyVc6jSxXHWJ6CDJjod3cgyEin7hgeQV6Dkw6s1LSfMYxoah4bPAnW4wmXfDUS9ghBEM18xoY634CBtX8HPrA")
+    ext.case("xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8")
+    ext.case("xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHi")
+    ext.case("xpub68Gmy5EdvgibQVfPdqkBBCHxA5htiqg55crXYuXoQRKfDBFA1WEjWgP6LHhwBZeNK1VTsfTFUHCdrfp1bgwQ9xv5ski8PX9rL2dZXvgGDnw")
+    ext.case("xprv9uHRZZhk6KAJC1avXpDAp4MDc3sQKNxDiPvvkX8Br5ngLNv1TxvUxt4cV1rGL5hj6KCesnDYUhd7oWgT11eZG7XnxHrnYeSvkzY7d2bhkJ7")
+    ext.case("xpub6ASuArnXKPbfEwhqN6e3mwBcDTgzisQN1wXN9BJcM47sSikHjJf3UFHKkNAWbWMiGj7Wf5uMash7SyYq527Hqck2AxYysAA7xmALppuCkwQ")
+    ext.case("xprv9wTYmMFdV23N2TdNG573QoEsfRrWKQgWeibmLntzniatZvR9BmLnvSxqu53Kw1UmYPxLgboyZQaXwTCg8MSY3H2EU4pWcQDnRnrVA1xe8fs")
+    ext.case("xpub6D4BDPcP2GT577Vvch3R8wDkScZWzQzMMUm3PWbmWvVJrZwQY4VUNgqFJPMM3No2dFDFGTsxxpG5uJh7n7epu4trkrX7x7DogT5Uv6fcLW5")
+    ext.case("xprv9z4pot5VBttmtdRTWfWQmoH1taj2axGVzFqSb8C9xaxKymcFzXBDptWmT7FwuEzG3ryjH4ktypQSAewRiNMjANTtpgP4mLTj34bhnZX7UiM")
+    ext.case("xpub6FHa3pjLCk84BayeJxFW2SP4XRrFd1JYnxeLeU8EqN3vDfZmbqBqaGJAyiLjTAwm6ZLRQUMv1ZACTj37sR62cfN7fe5JnJ7dh8zL4fiyLHV")
+    ext.case("xprvA2JDeKCSNNZky6uBCviVfJSKyQ1mDYahRjijr5idH2WwLsEd4Hsb2Tyh8RfQMuPh7f7RtyzTtdrbdqqsunu5Mm3wDvUAKRHSC34sJ7in334")
+    ext.case("xpub6H1LXWLaKsWFhvm6RVpEL9P4KfRZSW7abD2ttkWP3SSQvnyA8FSVqNTEcYFgJS2UaFcxupHiYkro49S8yGasTvXEYBVPamhGW6cFJodrTHy")
+    ext.case("xprvA41z7zogVVwxVSgdKUHDy1SKmdb533PjDz7J6N6mV6uS3ze1ai8FHa8kmHScGpWmj4WggLyQjgPie1rFSruoUihUZREPSL39UNdE3BBDu76")
+    ext.case("xpub661MyMwAqRbcFW31YEwpkMuc5THy2PSt5bDMsktWQcFF8syAmRUapSCGu8ED9W6oDMSgv6Zz8idoc4a6mr8BDzTJY47LJhkJ8UB7WEGuduB")
+    ext.case("xprv9s21ZrQH143K31xYSDQpPDxsXRTUcvj2iNHm5NUtrGiGG5e2DtALGdso3pGz6ssrdK4PFmM8NSpSBHNqPqm55Qn3LqFtT2emdEXVYsCzC2U")
+    ext.case("xpub69H7F5d8KSRgmmdJg2KhpAK8SR3DjMwAdkxj3ZuxV27CprR9LgpeyGmXUbC6wb7ERfvrnKZjXoUmmDznezpbZb7ap6r1D3tgFxHmwMkQTPH")
+    ext.case("xprv9vHkqa6EV4sPZHYqZznhT2NPtPCjKuDKGY38FBWLvgaDx45zo9WQRUT3dKYnjwih2yJD9mkrocEZXo1ex8G81dwSM1fwqWpWkeS3v86pgKt")
+    ext.case("xpub6ASAVgeehLbnwdqV6UKMHVzgqAG8Gr6riv3Fxxpj8ksbH9ebxaEyBLZ85ySDhKiLDBrQSARLq1uNRts8RuJiHjaDMBU4Zn9h8LZNnBC5y4a")
+    ext.case("xprv9wSp6B7kry3Vj9m1zSnLvN3xH8RdsPP1Mh7fAaR7aRLcQMKTR2vidYEeEg2mUCTAwCd6vnxVrcjfy2kRgVsFawNzmjuHc2YmYRmagcEPdU9")
+    ext.case("xpub6DF8uhdarytz3FWdA8TvFSvvAh8dP3283MY7p2V4SeE2wyWmG5mg5EwVvmdMVCQcoNJxGoWaU9DCWh89LojfZ537wTfunKau47EL2dhHKon")
+    ext.case("xprv9zFnWC6h2cLgpmSA46vutJzBcfJ8yaJGg8cX1e5StJh45BBciYTRXSd25UEPVuesF9yog62tGAQtHjXajPPdbRCHuWS6T8XA2ECKADdw4Ef")
+    ext.case("xpub6ERApfZwUNrhLCkDtcHTcxd75RbzS1ed54G1LkBUHQVHQKqhMkhgbmJbZRkrgZw4koxb5JaHWkY4ALHY2grBGRjaDMzQLcgJvLJuZZvRcEL")
+    ext.case("xprvA1RpRA33e1JQ7ifknakTFpgNXPmW2YvmhqLQYMmrj4xJXXWYpDPS3xz7iAxn8L39njGVyuoseXzU6rcxFLJ8HFsTjSyQbLYnMpCqE2VbFWc")
+    ext.case("xpub6FnCn6nSzZAw5Tw7cgR9bi15UV96gLZhjDstkXXxvCLsUXBGXPdSnLFbdpq8p9HmGsApME5hQTZ3emM2rnY5agb9rXpVGyy3bdW6EEgAtqt")
+    ext.case("xprvA2nrNbFZABcdryreWet9Ea4LvTJcGsqrMzxHx98MMrotbir7yrKCEXw7nadnHM8Dq38EGfSh6dqA9QWTyefMLEcBYJUuekgW4BYPJcr9E7j")
+    ext.case("xpub661MyMwAqRbcEZVB4dScxMAdx6d4nFc9nvyvH3v4gJL378CSRZiYmhRoP7mBy6gSPSCYk6SzXPTf3ND1cZAceL7SfJ1Z3GC8vBgp2epUt13")
+    ext.case("xprv9s21ZrQH143K25QhxbucbDDuQ4naNntJRi4KUfWT7xo4EKsHt2QJDu7KXp1A3u7Bi1j8ph3EGsZ9Xvz9dGuVrtHHs7pXeTzjuxBrCmmhgC6")
+    ext.case("xpub68NZiKmJWnxxS6aaHmn81bvJeTESw724CRDs6HbuccFQN9Ku14VQrADWgqbhhTHBaohPX4CjNLf9fq9MYo6oDaPPLPxSb7gwQN3ih19Zm4Y")
+    ext.case("xprv9uPDJpEQgRQfDcW7BkF7eTya6RPxXeJCqCJGHuCJ4GiRVLzkTXBAJMu2qaMWPrS7AANYqdq6vcBcBUdJCVVFceUvJFjaPdGZ2y9WACViL4L")
+    ext.case("xpub661MyMwAqRbcGczjuMoRm6dXaLDEhW1u34gKenbeYqAix21mdUKJyuyu5F1rzYGVxyL6tmgBUAEPrEz92mBXjByMRiJdba9wpnN37RLLAXa")
+    ext.case("xprv9s21ZrQH143K48vGoLGRPxgo2JNkJ3J3fqkirQC2zVdk5Dgd5w14S7fRDyHH4dWNHUgkvsvNDCkvAwcSHNAQwhwgNMgZhLtQC63zxwhQmRv")
+    ext.case("xpub69AUMk3qDBi3uW1sXgjCmVjJ2G6WQoYSnNHyzkmdCHEhSZ4tBok37xfFEqHd2AddP56Tqp4o56AePAgCjYdvpW2PU2jbUPFKsav5ut6Ch1m")
+    ext.case("xprv9vB7xEWwNp9kh1wQRfCCQMnZUEG21LpbR9NPCNN1dwhiZkjjeGRnaALmPXCX7SgjFTiCTT6bXes17boXtjq3xLpcDjzEuGLQBM5ohqkao9G")
+    ext.case("xpub6BJA1jSqiukeaesWfxe6sNK9CCGaujFFSJLomWHprUL9DePQ4JDkM5d88n49sMGJxrhpjazuXYWdMf17C9T5XnxkopaeS7jGk1GyyVziaMt")
+    ext.case("xprv9xJocDuwtYCMNAo3Zw76WENQeAS6WGXQ55RCy7tDJ8oALr4FWkuVoHJeHVAcAqiZLE7Je3vZJHxspZdFHfnBEjHqU5hG1Jaj32dVoS6XLT1")
+    ext.bad("xpub661MyMwAqRbcEYS8w7XLSVeEsBXy79zSzH1J8vCdxAZningWLdN3zgtU6LBpB85b3D2yc8sfvZU521AAwdZafEz7mnzBBsz4wKY5fTtTQBm")
+    ext.bad("xprv9s21ZrQH143K24Mfq5zL5MhWK9hUhhGbd45hLXo2Pq2oqzMMo63oStZzFGTQQD3dC4H2D5GBj7vWvSQaaBv5cxi9gafk7NF3pnBju6dwKvH")
+    ext.bad("xpub661MyMwAqRbcEYS8w7XLSVeEsBXy79zSzH1J8vCdxAZningWLdN3zgtU6Txnt3siSujt9RCVYsx4qHZGc62TG4McvMGcAUjeuwZdduYEvFn")
+    ext.bad("xprv9s21ZrQH143K24Mfq5zL5MhWK9hUhhGbd45hLXo2Pq2oqzMMo63oStZzFGpWnsj83BHtEy5Zt8CcDr1UiRXuWCmTQLxEK9vbz5gPstX92JQ")
+    ext.bad("xpub661MyMwAqRbcEYS8w7XLSVeEsBXy79zSzH1J8vCdxAZningWLdN3zgtU6N8ZMMXctdiCjxTNq964yKkwrkBJJwpzZS4HS2fxvyYUA4q2Xe4")
+    ext.bad("xprv9s21ZrQH143K24Mfq5zL5MhWK9hUhhGbd45hLXo2Pq2oqzMMo63oStZzFAzHGBP2UuGCqWLTAPLcMtD9y5gkZ6Eq3Rjuahrv17fEQ3Qen6J")
+    ext.bad("xprv9s2SPatNQ9Vc6GTbVMFPFo7jsaZySyzk7L8n2uqKXJen3KUmvQNTuLh3fhZMBoG3G4ZW1N2kZuHEPY53qmbZzCHshoQnNf4GvELZfqTUrcv")
+    ext.bad("xpub661no6RGEX3uJkY4bNnPcw4URcQTrSibUZ4NqJEw5eBkv7ovTwgiT91XX27VbEXGENhYRCf7hyEbWrR3FewATdCEebj6znwMfQkhRYHRLpJ")
+    ext.bad("xprv9s21ZrQH4r4TsiLvyLXqM9P7k1K3EYhA1kkD6xuquB5i39AU8KF42acDyL3qsDbU9NmZn6MsGSUYZEsuoePmjzsB3eFKSUEh3Gu1N3cqVUN")
+    ext.bad("xpub661MyMwAuDcm6CRQ5N4qiHKrJ39Xe1R1NyfouMKTTWcguwVcfrZJaNvhpebzGerh7gucBvzEQWRugZDuDXjNDRmXzSZe4c7mnTK97pTvGS8")
+    ext.bad("DMwo58pR1QLEFihHiXPVykYB6fJmsTeHvyTp7hRThAtCX8CvYzgPcn8XnmdfHGMQzT7ayAmfo4z3gY5KfbrZWZ6St24UVf2Qgo6oujFktLHdHY4")
+    ext.bad("DMwo58pR1QLEFihHiXPVykYB6fJmsTeHvyTp7hRThAtCX8CvYzgPcn8XnmdfHPmHJiEDXkTiJTVV9rHEBUem2mwVbbNfvT2MTcAqj3nesx8uBf9")
+    ext.bad("xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHL")
+    same("bip32 path m", "m", bpath.show(Bip32.path.read("m")))
+    same("bip32 path m/0", "m/0", bpath.show(Bip32.path.read("m/0")))
+    same("bip32 path m/0'", "m/0'", bpath.show(Bip32.path.read("m/0'")))
+    same("bip32 path m/0'/1", "m/0'/1", bpath.show(Bip32.path.read("m/0'/1")))
+    same("bip32 path m/0'/1'", "m/0'/1'", bpath.show(Bip32.path.read("m/0'/1'")))
+    same("bip32 path m/0'/1/2'", "m/0'/1/2'", bpath.show(Bip32.path.read("m/0'/1/2'")))
+    same("bip32 path m/0'/1/2'/2", "m/0'/1/2'/2", bpath.show(Bip32.path.read("m/0'/1/2'/2")))
+    same("bip32 path m/0'/1/2'/2/1000000000", "m/0'/1/2'/2/1000000000", bpath.show(Bip32.path.read("m/0'/1/2'/2/1000000000")))
+    same("bip32 path m/0/2147483647'", "m/0/2147483647'", bpath.show(Bip32.path.read("m/0/2147483647'")))
+    same("bip32 path m/0/2147483647'/1", "m/0/2147483647'/1", bpath.show(Bip32.path.read("m/0/2147483647'/1")))
+    same("bip32 path m/0/2147483647'/1/2147483646'", "m/0/2147483647'/1/2147483646'", bpath.show(Bip32.path.read("m/0/2147483647'/1/2147483646'")))
+    same("bip32 path m/0/2147483647'/1/2147483646'/2", "m/0/2147483647'/1/2147483646'/2", bpath.show(Bip32.path.read("m/0/2147483647'/1/2147483646'/2")))
+    same("bip32 path rejects m/2147483648", "none", bpath.show(Bip32.path.read("m/2147483648")))
+    same("bip32 path rejects m//1", "none", bpath.show(Bip32.path.read("m//1")))
+    same("bip32 path rejects m/1/", "none", bpath.show(Bip32.path.read("m/1/")))
+    same("bip32 path rejects x/1", "none", bpath.show(Bip32.path.read("x/1")))
+    same("bip32 path rejects m/1h", "none", bpath.show(Bip32.path.read("m/1h")))
+    same("bip32 path rejects m/'", "none", bpath.show(Bip32.path.read("m/'")))
+    master.case("000102030405060708090a0b0c0d0e0f", "xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHi")
+    master.case("fffcf9f6f3f0edeae7e4e1dedbd8d5d2cfccc9c6c3c0bdbab7b4b1aeaba8a5a29f9c999693908d8a8784817e7b7875726f6c696663605d5a5754514e4b484542", "xprv9s21ZrQH143K31xYSDQpPDxsXRTUcvj2iNHm5NUtrGiGG5e2DtALGdso3pGz6ssrdK4PFmM8NSpSBHNqPqm55Qn3LqFtT2emdEXVYsCzC2U")
+    master.case("4b381541583be4423346c643850da4b320e46a87ae3d2a4e6da11eba819cd4acba45d239319ac14f863b8d5ab5a0d0c64d2e8a1e7d1457df2e5a3c51c73235be", "xprv9s21ZrQH143K25QhxbucbDDuQ4naNntJRi4KUfWT7xo4EKsHt2QJDu7KXp1A3u7Bi1j8ph3EGsZ9Xvz9dGuVrtHHs7pXeTzjuxBrCmmhgC6")
+    master.case("3ddd5602285899a946114506157c7997e5444528f3003f6134712147db19b678", "xprv9s21ZrQH143K48vGoLGRPxgo2JNkJ3J3fqkirQC2zVdk5Dgd5w14S7fRDyHH4dWNHUgkvsvNDCkvAwcSHNAQwhwgNMgZhLtQC63zxwhQmRv")
+    derive.case("000102030405060708090a0b0c0d0e0f", "m", "xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHi", "xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8")
+    derive.case("000102030405060708090a0b0c0d0e0f", "m/0'", "xprv9uHRZZhk6KAJC1avXpDAp4MDc3sQKNxDiPvvkX8Br5ngLNv1TxvUxt4cV1rGL5hj6KCesnDYUhd7oWgT11eZG7XnxHrnYeSvkzY7d2bhkJ7", "xpub68Gmy5EdvgibQVfPdqkBBCHxA5htiqg55crXYuXoQRKfDBFA1WEjWgP6LHhwBZeNK1VTsfTFUHCdrfp1bgwQ9xv5ski8PX9rL2dZXvgGDnw")
+    derive.case("000102030405060708090a0b0c0d0e0f", "m/0'/1", "xprv9wTYmMFdV23N2TdNG573QoEsfRrWKQgWeibmLntzniatZvR9BmLnvSxqu53Kw1UmYPxLgboyZQaXwTCg8MSY3H2EU4pWcQDnRnrVA1xe8fs", "xpub6ASuArnXKPbfEwhqN6e3mwBcDTgzisQN1wXN9BJcM47sSikHjJf3UFHKkNAWbWMiGj7Wf5uMash7SyYq527Hqck2AxYysAA7xmALppuCkwQ")
+    derive.case("000102030405060708090a0b0c0d0e0f", "m/0'/1/2'", "xprv9z4pot5VBttmtdRTWfWQmoH1taj2axGVzFqSb8C9xaxKymcFzXBDptWmT7FwuEzG3ryjH4ktypQSAewRiNMjANTtpgP4mLTj34bhnZX7UiM", "xpub6D4BDPcP2GT577Vvch3R8wDkScZWzQzMMUm3PWbmWvVJrZwQY4VUNgqFJPMM3No2dFDFGTsxxpG5uJh7n7epu4trkrX7x7DogT5Uv6fcLW5")
+    derive.case("000102030405060708090a0b0c0d0e0f", "m/0'/1/2'/2", "xprvA2JDeKCSNNZky6uBCviVfJSKyQ1mDYahRjijr5idH2WwLsEd4Hsb2Tyh8RfQMuPh7f7RtyzTtdrbdqqsunu5Mm3wDvUAKRHSC34sJ7in334", "xpub6FHa3pjLCk84BayeJxFW2SP4XRrFd1JYnxeLeU8EqN3vDfZmbqBqaGJAyiLjTAwm6ZLRQUMv1ZACTj37sR62cfN7fe5JnJ7dh8zL4fiyLHV")
+    derive.case("000102030405060708090a0b0c0d0e0f", "m/0'/1/2'/2/1000000000", "xprvA41z7zogVVwxVSgdKUHDy1SKmdb533PjDz7J6N6mV6uS3ze1ai8FHa8kmHScGpWmj4WggLyQjgPie1rFSruoUihUZREPSL39UNdE3BBDu76", "xpub6H1LXWLaKsWFhvm6RVpEL9P4KfRZSW7abD2ttkWP3SSQvnyA8FSVqNTEcYFgJS2UaFcxupHiYkro49S8yGasTvXEYBVPamhGW6cFJodrTHy")
+    derive.case("fffcf9f6f3f0edeae7e4e1dedbd8d5d2cfccc9c6c3c0bdbab7b4b1aeaba8a5a29f9c999693908d8a8784817e7b7875726f6c696663605d5a5754514e4b484542", "m", "xprv9s21ZrQH143K31xYSDQpPDxsXRTUcvj2iNHm5NUtrGiGG5e2DtALGdso3pGz6ssrdK4PFmM8NSpSBHNqPqm55Qn3LqFtT2emdEXVYsCzC2U", "xpub661MyMwAqRbcFW31YEwpkMuc5THy2PSt5bDMsktWQcFF8syAmRUapSCGu8ED9W6oDMSgv6Zz8idoc4a6mr8BDzTJY47LJhkJ8UB7WEGuduB")
+    derive.case("fffcf9f6f3f0edeae7e4e1dedbd8d5d2cfccc9c6c3c0bdbab7b4b1aeaba8a5a29f9c999693908d8a8784817e7b7875726f6c696663605d5a5754514e4b484542", "m/0", "xprv9vHkqa6EV4sPZHYqZznhT2NPtPCjKuDKGY38FBWLvgaDx45zo9WQRUT3dKYnjwih2yJD9mkrocEZXo1ex8G81dwSM1fwqWpWkeS3v86pgKt", "xpub69H7F5d8KSRgmmdJg2KhpAK8SR3DjMwAdkxj3ZuxV27CprR9LgpeyGmXUbC6wb7ERfvrnKZjXoUmmDznezpbZb7ap6r1D3tgFxHmwMkQTPH")
+    derive.case("fffcf9f6f3f0edeae7e4e1dedbd8d5d2cfccc9c6c3c0bdbab7b4b1aeaba8a5a29f9c999693908d8a8784817e7b7875726f6c696663605d5a5754514e4b484542", "m/0/2147483647'", "xprv9wSp6B7kry3Vj9m1zSnLvN3xH8RdsPP1Mh7fAaR7aRLcQMKTR2vidYEeEg2mUCTAwCd6vnxVrcjfy2kRgVsFawNzmjuHc2YmYRmagcEPdU9", "xpub6ASAVgeehLbnwdqV6UKMHVzgqAG8Gr6riv3Fxxpj8ksbH9ebxaEyBLZ85ySDhKiLDBrQSARLq1uNRts8RuJiHjaDMBU4Zn9h8LZNnBC5y4a")
+    derive.case("fffcf9f6f3f0edeae7e4e1dedbd8d5d2cfccc9c6c3c0bdbab7b4b1aeaba8a5a29f9c999693908d8a8784817e7b7875726f6c696663605d5a5754514e4b484542", "m/0/2147483647'/1", "xprv9zFnWC6h2cLgpmSA46vutJzBcfJ8yaJGg8cX1e5StJh45BBciYTRXSd25UEPVuesF9yog62tGAQtHjXajPPdbRCHuWS6T8XA2ECKADdw4Ef", "xpub6DF8uhdarytz3FWdA8TvFSvvAh8dP3283MY7p2V4SeE2wyWmG5mg5EwVvmdMVCQcoNJxGoWaU9DCWh89LojfZ537wTfunKau47EL2dhHKon")
+    derive.case("fffcf9f6f3f0edeae7e4e1dedbd8d5d2cfccc9c6c3c0bdbab7b4b1aeaba8a5a29f9c999693908d8a8784817e7b7875726f6c696663605d5a5754514e4b484542", "m/0/2147483647'/1/2147483646'", "xprvA1RpRA33e1JQ7ifknakTFpgNXPmW2YvmhqLQYMmrj4xJXXWYpDPS3xz7iAxn8L39njGVyuoseXzU6rcxFLJ8HFsTjSyQbLYnMpCqE2VbFWc", "xpub6ERApfZwUNrhLCkDtcHTcxd75RbzS1ed54G1LkBUHQVHQKqhMkhgbmJbZRkrgZw4koxb5JaHWkY4ALHY2grBGRjaDMzQLcgJvLJuZZvRcEL")
+    derive.case("fffcf9f6f3f0edeae7e4e1dedbd8d5d2cfccc9c6c3c0bdbab7b4b1aeaba8a5a29f9c999693908d8a8784817e7b7875726f6c696663605d5a5754514e4b484542", "m/0/2147483647'/1/2147483646'/2", "xprvA2nrNbFZABcdryreWet9Ea4LvTJcGsqrMzxHx98MMrotbir7yrKCEXw7nadnHM8Dq38EGfSh6dqA9QWTyefMLEcBYJUuekgW4BYPJcr9E7j", "xpub6FnCn6nSzZAw5Tw7cgR9bi15UV96gLZhjDstkXXxvCLsUXBGXPdSnLFbdpq8p9HmGsApME5hQTZ3emM2rnY5agb9rXpVGyy3bdW6EEgAtqt")
+    derive.case("4b381541583be4423346c643850da4b320e46a87ae3d2a4e6da11eba819cd4acba45d239319ac14f863b8d5ab5a0d0c64d2e8a1e7d1457df2e5a3c51c73235be", "m", "xprv9s21ZrQH143K25QhxbucbDDuQ4naNntJRi4KUfWT7xo4EKsHt2QJDu7KXp1A3u7Bi1j8ph3EGsZ9Xvz9dGuVrtHHs7pXeTzjuxBrCmmhgC6", "xpub661MyMwAqRbcEZVB4dScxMAdx6d4nFc9nvyvH3v4gJL378CSRZiYmhRoP7mBy6gSPSCYk6SzXPTf3ND1cZAceL7SfJ1Z3GC8vBgp2epUt13")
+    derive.case("4b381541583be4423346c643850da4b320e46a87ae3d2a4e6da11eba819cd4acba45d239319ac14f863b8d5ab5a0d0c64d2e8a1e7d1457df2e5a3c51c73235be", "m/0'", "xprv9uPDJpEQgRQfDcW7BkF7eTya6RPxXeJCqCJGHuCJ4GiRVLzkTXBAJMu2qaMWPrS7AANYqdq6vcBcBUdJCVVFceUvJFjaPdGZ2y9WACViL4L", "xpub68NZiKmJWnxxS6aaHmn81bvJeTESw724CRDs6HbuccFQN9Ku14VQrADWgqbhhTHBaohPX4CjNLf9fq9MYo6oDaPPLPxSb7gwQN3ih19Zm4Y")
+    derive.case("3ddd5602285899a946114506157c7997e5444528f3003f6134712147db19b678", "m", "xprv9s21ZrQH143K48vGoLGRPxgo2JNkJ3J3fqkirQC2zVdk5Dgd5w14S7fRDyHH4dWNHUgkvsvNDCkvAwcSHNAQwhwgNMgZhLtQC63zxwhQmRv", "xpub661MyMwAqRbcGczjuMoRm6dXaLDEhW1u34gKenbeYqAix21mdUKJyuyu5F1rzYGVxyL6tmgBUAEPrEz92mBXjByMRiJdba9wpnN37RLLAXa")
+    derive.case("3ddd5602285899a946114506157c7997e5444528f3003f6134712147db19b678", "m/0'", "xprv9vB7xEWwNp9kh1wQRfCCQMnZUEG21LpbR9NPCNN1dwhiZkjjeGRnaALmPXCX7SgjFTiCTT6bXes17boXtjq3xLpcDjzEuGLQBM5ohqkao9G", "xpub69AUMk3qDBi3uW1sXgjCmVjJ2G6WQoYSnNHyzkmdCHEhSZ4tBok37xfFEqHd2AddP56Tqp4o56AePAgCjYdvpW2PU2jbUPFKsav5ut6Ch1m")
+    derive.case("3ddd5602285899a946114506157c7997e5444528f3003f6134712147db19b678", "m/0'/1'", "xprv9xJocDuwtYCMNAo3Zw76WENQeAS6WGXQ55RCy7tDJ8oALr4FWkuVoHJeHVAcAqiZLE7Je3vZJHxspZdFHfnBEjHqU5hG1Jaj32dVoS6XLT1", "xpub6BJA1jSqiukeaesWfxe6sNK9CCGaujFFSJLomWHprUL9DePQ4JDkM5d88n49sMGJxrhpjazuXYWdMf17C9T5XnxkopaeS7jGk1GyyVziaMt")
+    pubckd.case("xpub68Gmy5EdvgibQVfPdqkBBCHxA5htiqg55crXYuXoQRKfDBFA1WEjWgP6LHhwBZeNK1VTsfTFUHCdrfp1bgwQ9xv5ski8PX9rL2dZXvgGDnw", 1n, "xpub6ASuArnXKPbfEwhqN6e3mwBcDTgzisQN1wXN9BJcM47sSikHjJf3UFHKkNAWbWMiGj7Wf5uMash7SyYq527Hqck2AxYysAA7xmALppuCkwQ")
+    pubckd.case("xpub6D4BDPcP2GT577Vvch3R8wDkScZWzQzMMUm3PWbmWvVJrZwQY4VUNgqFJPMM3No2dFDFGTsxxpG5uJh7n7epu4trkrX7x7DogT5Uv6fcLW5", 2n, "xpub6FHa3pjLCk84BayeJxFW2SP4XRrFd1JYnxeLeU8EqN3vDfZmbqBqaGJAyiLjTAwm6ZLRQUMv1ZACTj37sR62cfN7fe5JnJ7dh8zL4fiyLHV")
+    pubckd.case("xpub6FHa3pjLCk84BayeJxFW2SP4XRrFd1JYnxeLeU8EqN3vDfZmbqBqaGJAyiLjTAwm6ZLRQUMv1ZACTj37sR62cfN7fe5JnJ7dh8zL4fiyLHV", 1000000000n, "xpub6H1LXWLaKsWFhvm6RVpEL9P4KfRZSW7abD2ttkWP3SSQvnyA8FSVqNTEcYFgJS2UaFcxupHiYkro49S8yGasTvXEYBVPamhGW6cFJodrTHy")
+    pubckd.case("xpub661MyMwAqRbcFW31YEwpkMuc5THy2PSt5bDMsktWQcFF8syAmRUapSCGu8ED9W6oDMSgv6Zz8idoc4a6mr8BDzTJY47LJhkJ8UB7WEGuduB", 0n, "xpub69H7F5d8KSRgmmdJg2KhpAK8SR3DjMwAdkxj3ZuxV27CprR9LgpeyGmXUbC6wb7ERfvrnKZjXoUmmDznezpbZb7ap6r1D3tgFxHmwMkQTPH")
+    pubckd.case("xpub6ASAVgeehLbnwdqV6UKMHVzgqAG8Gr6riv3Fxxpj8ksbH9ebxaEyBLZ85ySDhKiLDBrQSARLq1uNRts8RuJiHjaDMBU4Zn9h8LZNnBC5y4a", 1n, "xpub6DF8uhdarytz3FWdA8TvFSvvAh8dP3283MY7p2V4SeE2wyWmG5mg5EwVvmdMVCQcoNJxGoWaU9DCWh89LojfZ537wTfunKau47EL2dhHKon")
+    pubckd.case("xpub6ERApfZwUNrhLCkDtcHTcxd75RbzS1ed54G1LkBUHQVHQKqhMkhgbmJbZRkrgZw4koxb5JaHWkY4ALHY2grBGRjaDMzQLcgJvLJuZZvRcEL", 2n, "xpub6FnCn6nSzZAw5Tw7cgR9bi15UV96gLZhjDstkXXxvCLsUXBGXPdSnLFbdpq8p9HmGsApME5hQTZ3emM2rnY5agb9rXpVGyy3bdW6EEgAtqt")
+    ext.bad("xprv9s21ZrQH143K24Mfq5zL5MhWK9hUhhGbd45hLXo2Pq2oqzMMo63oStZzF93Y5wvzdUayhgkkFoicQZcP3y52uPPxFnfoLZB21Teqt1VvEHx")
+    ext.bad("xprv9s21ZrQH143K24Mfq5zL5MhWK9hUhhGbd45hLXo2Pq2oqzMMo63oStZzFAzHGBP2UuGCqWLTAPLcMtD5SDKr24z3aiUvKr9bJpdrcLg1y3G")
+    ext.bad("xpub661MyMwAqRbcEYS8w7XLSVeEsBXy79zSzH1J8vCdxAZningWLdN3zgtU6Q5JXayek4PRsn35jii4veMimro1xefsM58PgBMrvdYre8QyULY")
+    tap.case("d6889cb081036e0faefa3a35157ad71086b123b2b144b649798b494c300a961d", "", "b86e7be8f39bab32a6f2c0443abbc210f0edac0e2c53d501b36b64437d9c6c70", "53a1f6e454df1aa2776a2814a721372d6258050de330b3c6d10ee8f4e0dda343", "bc1p2wsldez5mud2yam29q22wgfh9439spgduvct83k3pm50fcxa5dps59h4z5")
+    tap.case("187791b6f712a8ea41c8ecdd0ee77fab3e85263b37e1ec18a3651926b3a6cf27", "5b75adecf53548f3ec6ad7d78383bf84cc57b55a3127c72b9a2481752dd88b21", "cbd8679ba636c1110ea247542cfbd964131a6be84f873f7f3b62a777528ed001", "147c9c57132f6e7ecddba9800bb0c4449251c92a1e60371ee77557b6620f3ea3", "bc1pz37fc4cn9ah8anwm4xqqhvxygjf9rjf2resrw8h8w4tmvcs0863sa2e586")
+    tap.case("93478e9488f956df2396be2ce6c5cced75f900dfa18e7dabd2428aae78451820", "c525714a7f49c28aedbbba78c005931a81c234b2f6c99a73e4d06082adc8bf2b", "6af9e28dbf9d6aaf027696e2598a5b3d056f5fd2355a7fd5a37a0e5008132d30", "e4d810fd50586274face62b8a807eb9719cef49c04177cc6b76a9a4251d5450e", "bc1punvppl2stp38f7kwv2u2spltjuvuaayuqsthe34hd2dyy5w4g58qqfuag5")
+    tap.case("ee4fe085983462a184015d1f782d6a5f8b9c2b60130aff050ce221ecf3786592", "6c2dc106ab816b73f9d07e3cd1ef2c8c1256f519748e0813e4edd2405d277bef", "9e0517edc8259bb3359255400b23ca9507f2a91cd1e4250ba068b4eafceba4a9", "712447206d7a5238acc7ff53fbe94a3b64539ad291c7cdbc490b7577e4b17df5", "bc1pwyjywgrd0ffr3tx8laflh6228dj98xkjj8rum0zfpd6h0e930h6saqxrrm")
+    tap.case("f9f400803e683727b14f463836e1e78e1c64417638aa066919291a225f0e8dd8", "ab179431c28d3b68fb798957faf5497d69c883c6fb1e1cd9f81483d87bac90cc", "639f0281b7ac49e742cd25b7f188657626da1ad169209078e2761cefd91fd65e", "77e30a5522dd9f894c3f8b8bd4c4b2cf82ca7da8a3ea6a239655c39c050ab220", "bc1pwl3s54fzmk0cjnpl3w9af39je7pv5ldg504x5guk2hpecpg2kgsqaqstjq")
+    tap.case("e0dfe2300b0dd746a3f8674dfd4525623639042569d829c7f0eed9602d263e6f", "ccbd66c6f7e8fdab47b3a486f59d28262be857f30d4773f2d5ea47f7761ce0e2", "b57bfa183d28eeb6ad688ddaabb265b4a41fbf68e5fed2c72c74de70d5a786f4", "91b64d5324723a985170e4dc5a0f84c041804f2cd12660fa5dec09fc21783605", "bc1pjxmy65eywgafs5tsunw95ruycpqcqnev6ynxp7jaasylcgtcxczs6n332e")
+    tap.case("55adf4e8967fbd2e29f20ac896e60c3b0f1d5b0efa9d34941b5958c7b0a0312d", "2f6b2c5397b6d68ca18e09a3f05161668ffe93a988582d55c6f07bd5b3329def", "6579138e7976dc13b6a92f7bfd5a2fc7684f5ea42419d43368301470f3b74ed9", "75169f4001aa68f15bbed28b218df1d0a62cbbcf1188c6665110c293c907b831", "bc1pw5tf7sqp4f50zka7629jrr036znzew70zxyvvej3zrpf8jg8hqcssyuewe")
+    tapsign.case(0n, "6b973d88838f27366ed61c9ad6367663045cb456e28335c109e30717ae0c6baa", "", 3n, "2405b971772ad26915c8dcdf10f238753a9b837e5f8e6a86fd7c0cce5b7296d9", "ed7c1647cb97379e76892be0cacff57ec4a7102aa24296ca39af7541246d8ff14d38958d4cc1e2e478e4d4a764bbfd835b16d4e314b72937b29833060b87276c03")
+    tapsign.case(1n, "1e4da49f6aaf4e5cd175fe08a32bb5cb4863d963921255f33d3bc31e1343907f", "5b75adecf53548f3ec6ad7d78383bf84cc57b55a3127c72b9a2481752dd88b21", 131n, "ea260c3b10e60f6de018455cd0278f2f5b7e454be1999572789e6a9565d26080", "052aedffc554b41f52b521071793a6b88d6dbca9dba94cf34c83696de0c1ec35ca9c5ed4ab28059bd606a4f3a657eec0bb96661d42921b5f50a95ad33675b54f83")
+    tapsign.case(3n, "d3c7af07da2d54f7a7735d3d0fc4f0a73164db638b2f2f7c43f711f6d4aa7e64", "c525714a7f49c28aedbbba78c005931a81c234b2f6c99a73e4d06082adc8bf2b", 1n, "97323385e57015b75b0339a549c56a948eb961555973f0951f555ae6039ef00d", "ff45f742a876139946a149ab4d9185574b98dc919d2eb6754f8abaa59d18b025637a3aa043b91817739554f4ed2026cf8022dbd83e351ce1fabc272841d2510a01")
+    tapsign.case(4n, "f36bb07a11e469ce941d16b63b11b9b9120a84d9d87cff2c84a8d4affb438f4e", "ccbd66c6f7e8fdab47b3a486f59d28262be857f30d4773f2d5ea47f7761ce0e2", 0n, "a8e7aa924f0d58854185a490e6c41f6efb7b675c0f3331b7f14b549400b4d501", "b4010dd48a617db09926f729e79c33ae0b4e94b79f04a1ae93ede6315eb3669de185a17d2b0ac9ee09fd4c64b678a0b61a0a86fa888a273c8511be83bfd6810f")
+    tapsign.case(6n, "415cfe9c15d9cea27d8104d5517c06e9de48e2f986b695e4f5ffebf230e725d8", "2f6b2c5397b6d68ca18e09a3f05161668ffe93a988582d55c6f07bd5b3329def", 2n, "241c14f2639d0d7139282aa6abde28dd8a067baa9d633e4e7230287ec2d02901", "a3785919a2ce3c4ce26f298c3d51619bc474ae24014bcdd31328cd8cfbab2eff3395fa0a16fe5f486d12f22a9cedded5ae74feb4bbe5351346508c5405bcfee002")
+    tapsign.case(7n, "c7b0e81f0a9a0b0499e112279d718cca98e79a12e2f137c72ae5b213aad0d103", "6c2dc106ab816b73f9d07e3cd1ef2c8c1256f519748e0813e4edd2405d277bef", 130n, "65b6000cd2bfa6b7cf736767a8955760e62b6649058cbc970b7c0871d786346b", "ea0c6ba90763c2d3a296ad82ba45881abb4f426b3f87af162dd24d5109edc1cdd11915095ba47c3a9963dc1e6c432939872bc49212fe34c632cd3ab9fed429c482")
+    tapsign.case(8n, "77863416be0d0665e517e1c375fd6f75839544eca553675ef7fdf4949518ebaa", "ab179431c28d3b68fb798957faf5497d69c883c6fb1e1cd9f81483d87bac90cc", 129n, "ec18ce6af99f43815db543f47b8af5ff5df3b2cb7315c955aa4a86e8143d2bf5", "bbc9584a11074e83bc8c6759ec55401f0ae7b03ef290c3139814f545b58a9f8127258000874f44bc46db7646322107d4d86aec8e73b8719a61fff761d75b5dd981")
+    bip84.case("m/84'/0'/0'/0/0", "0330d54fd0dd420a6e5f8d3624f5f3482cae350f79d5f0753bf5beef9c2d91af3c", "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu")
+    bip84.case("m/84'/0'/0'/0/1", "03e775fd51f0dfb8cd865d9ff1cca2a158cf651fe997fdc9fee9c1d3b5e995ea77", "bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g")
+    bip84.case("m/84'/0'/0'/1/0", "03025324888e429ab8e3dbaf1f7802648b9cd01e9b418485c5fa4c1b9b5700e1a6", "bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el")
+    bip86.case("m/86'/0'/0'/0/0", "cc8a4bc64d897bddc5fbc2f670f7a8ba0b386779106cf1223c6fc5d7cd6fc115", "a60869f0dbcf1dc659c9cecbaf8050135ea9e8cdc487053f1dc6880949dc684c", "bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr")
+    bip86.case("m/86'/0'/0'/0/1", "83dfe85a3151d2517290da461fe2815591ef69f2b18a2ce63f01697a8b313145", "a82f29944d65b86ae6b5e5cc75e294ead6c59391a1edc5e016e3498c67fc7bbb", "bc1p4qhjn9zdvkux4e44uhx8tc55attvtyu358kutcqkudyccelu0was9fqzwh")
+    bip86.case("m/86'/0'/0'/1/0", "399f1b2f4393f29a18c937859c5dd8a77350103157eb880f02e8c08214277cef", "882d74e5d0572d5a816cef0041a96b6c1de832f6f9676d9605c44d5e9a97d3dc", "bc1p3qkhfews2uk44qtvauqyr2ttdsw7svhkl9nkm9s9c3x4ax5h60wqwruhk7")
+    p2wpkh.sign("70736274ff0100a00100000002fff7f7881a8099afa6940d42d1e7f6362bec38171ea3edf433541db4e4ad969f0000000000eeffffffef51e1b804cc89d182d279655c3aa89e815b1b309fe287d9b2b55d57b90ec68a0100000000ffffffff02202cb206000000001976a9148280b37df378db99f66f85c95a783a76ac7a6d5988ac9093510d000000001976a9143bde42dbee7e4dbe6a21b2d50ce2f0167faa815988ac11000000000107494830450221008b9d1dc26ba6a9cb62127b02742fa9d754cd3bebf337f7a55d114c8e5cdd30be022040529b194ba3f9281a99f2b1c0a19c0489bc22ede944ccf4ecbab4cc618ef3ed010001011f0046c323000000001600141d0f172a0ecb48aee1be1f2687d2963ae33f71a1000000", "619c335025c7f4012e556c2a58b2506e30b8511b53ade95ea316fd8c3286feb9", "025476c2e83188368da1ff3e292e7acafcdb3566bb0ad253f62fc70f07aeeb6357", "76a9141d0f172a0ecb48aee1be1f2687d2963ae33f71a188ac", T.Sats{0n, 600000000n}, "01000000000102fff7f7881a8099afa6940d42d1e7f6362bec38171ea3edf433541db4e4ad969f00000000494830450221008b9d1dc26ba6a9cb62127b02742fa9d754cd3bebf337f7a55d114c8e5cdd30be022040529b194ba3f9281a99f2b1c0a19c0489bc22ede944ccf4ecbab4cc618ef3ed01eeffffffef51e1b804cc89d182d279655c3aa89e815b1b309fe287d9b2b55d57b90ec68a0100000000ffffffff02202cb206000000001976a9148280b37df378db99f66f85c95a783a76ac7a6d5988ac9093510d000000001976a9143bde42dbee7e4dbe6a21b2d50ce2f0167faa815988ac000247304402203609e17b84f6a7d30c80bfa610b5b4542f32a8a0d5447a12fb1366d7f01cc44a0220573a954c4518331561406f90300e8f3358f51928d43c212a8caed02de67eebee0121025476c2e83188368da1ff3e292e7acafcdb3566bb0ad253f62fc70f07aeeb635711000000")
+    extract.case("70736274ff01009a020000000258e87a21b56daf0c23be8e7070456c336f7cbaa5c8757924f545887bb2abdd750000000000ffffffff838d0427d0ec650a68aa46bb0b098aea4422c071b2ca78352a077959d07cea1d0100000000ffffffff0270aaf00800000000160014d85c2b71d0060b09c9886aeb815e50991dda124d00e1f5050000000016001400aea9a2e5f0f876a588df5546e8742d1d87008f00000000000100bb0200000001aad73931018bd25f84ae400b68848be09db706eac2ac18298babee71ab656f8b0000000048473044022058f6fc7c6a33e1b31548d481c826c015bd30135aad42cd67790dab66d2ad243b02204a1ced2604c6735b6393e5b41691dd78b00f0c5942fb9f751856faa938157dba01feffffff0280f0fa020000000017a9140fb9463421696b82c833af241c78c17ddbde493487d0f20a270100000017a91429ca74f8a08f81999428185c97b5d852e4063f6187650000000107da00473044022074018ad4180097b873323c0015720b3684cc8123891048e7dbcd9b55ad679c99022073d369b740e3eb53dcefa33823c8070514ca55a7dd9544f157c167913261118c01483045022100f61038b308dc1da865a34852746f015772934208c6d24454393cd99bdf2217770220056e675a675a6d0a02b85b14e5e29074d8a25a9b5760bea2816f661910a006ea01475221029583bf39ae0a609747ad199addd634fa6108559d6c5cd39b4c2183f1ab96e07f2102dab61ff49a14db6a7d02b0cd1fbb78fc4b18312b5b4e54dae4dba2fbfef536d752ae0001012000c2eb0b0000000017a914b7f5faf40e3d40a5a459b1db3535f2b72fa921e8870107232200208c2353173743b595dfb4a07b72ba8e42e3797da74e87fe7d9d7497e3b20289030108da0400473044022062eb7a556107a7c73f45ac4ab5a1dddf6f7075fb1275969a7f383efff784bcb202200c05dbb7470dbf2f08557dd356c7325c1ed30913e996cd3840945db12228da5f01473044022065f45ba5998b59a27ffe1a7bed016af1f1f90d54b3aa8f7450aa5f56a25103bd02207f724703ad1edb96680b284b56d4ffcb88f7fb759eabbe08aa30f29b851383d20147522103089dc10c7ac6db54f91329af617333db388cead0c231f723379d1b99030b02dc21023add904f3d6dcf59ddb906b0dee23529b7ffb9ed50e5e86151926860221f0e7352ae00220203a9a4c37f5996d3aa25dbac6b570af0650394492942460b354753ed9eeca5877110d90c6a4f000000800000008004000080002202027f6399757d2eff55a136ad02c684b1838b6556e5f1b6b34282a94b6b5005109610d90c6a4f00000080000000800500008000", "0200000000010258e87a21b56daf0c23be8e7070456c336f7cbaa5c8757924f545887bb2abdd7500000000da00473044022074018ad4180097b873323c0015720b3684cc8123891048e7dbcd9b55ad679c99022073d369b740e3eb53dcefa33823c8070514ca55a7dd9544f157c167913261118c01483045022100f61038b308dc1da865a34852746f015772934208c6d24454393cd99bdf2217770220056e675a675a6d0a02b85b14e5e29074d8a25a9b5760bea2816f661910a006ea01475221029583bf39ae0a609747ad199addd634fa6108559d6c5cd39b4c2183f1ab96e07f2102dab61ff49a14db6a7d02b0cd1fbb78fc4b18312b5b4e54dae4dba2fbfef536d752aeffffffff838d0427d0ec650a68aa46bb0b098aea4422c071b2ca78352a077959d07cea1d01000000232200208c2353173743b595dfb4a07b72ba8e42e3797da74e87fe7d9d7497e3b2028903ffffffff0270aaf00800000000160014d85c2b71d0060b09c9886aeb815e50991dda124d00e1f5050000000016001400aea9a2e5f0f876a588df5546e8742d1d87008f000400473044022062eb7a556107a7c73f45ac4ab5a1dddf6f7075fb1275969a7f383efff784bcb202200c05dbb7470dbf2f08557dd356c7325c1ed30913e996cd3840945db12228da5f01473044022065f45ba5998b59a27ffe1a7bed016af1f1f90d54b3aa8f7450aa5f56a25103bd02207f724703ad1edb96680b284b56d4ffcb88f7fb759eabbe08aa30f29b851383d20147522103089dc10c7ac6db54f91329af617333db388cead0c231f723379d1b99030b02dc21023add904f3d6dcf59ddb906b0dee23529b7ffb9ed50e5e86151926860221f0e7352ae00000000")
+    finalize.bad("70736274ff01009a020000000258e87a21b56daf0c23be8e7070456c336f7cbaa5c8757924f545887bb2abdd750000000000ffffffff838d0427d0ec650a68aa46bb0b098aea4422c071b2ca78352a077959d07cea1d0100000000ffffffff0270aaf00800000000160014d85c2b71d0060b09c9886aeb815e50991dda124d00e1f5050000000016001400aea9a2e5f0f876a588df5546e8742d1d87008f00000000000100bb0200000001aad73931018bd25f84ae400b68848be09db706eac2ac18298babee71ab656f8b0000000048473044022058f6fc7c6a33e1b31548d481c826c015bd30135aad42cd67790dab66d2ad243b02204a1ced2604c6735b6393e5b41691dd78b00f0c5942fb9f751856faa938157dba01feffffff0280f0fa020000000017a9140fb9463421696b82c833af241c78c17ddbde493487d0f20a270100000017a91429ca74f8a08f81999428185c97b5d852e4063f6187650000002202029583bf39ae0a609747ad199addd634fa6108559d6c5cd39b4c2183f1ab96e07f473044022074018ad4180097b873323c0015720b3684cc8123891048e7dbcd9b55ad679c99022073d369b740e3eb53dcefa33823c8070514ca55a7dd9544f157c167913261118c01220202dab61ff49a14db6a7d02b0cd1fbb78fc4b18312b5b4e54dae4dba2fbfef536d7483045022100f61038b308dc1da865a34852746f015772934208c6d24454393cd99bdf2217770220056e675a675a6d0a02b85b14e5e29074d8a25a9b5760bea2816f661910a006ea01010304010000000104475221029583bf39ae0a609747ad199addd634fa6108559d6c5cd39b4c2183f1ab96e07f2102dab61ff49a14db6a7d02b0cd1fbb78fc4b18312b5b4e54dae4dba2fbfef536d752ae2206029583bf39ae0a609747ad199addd634fa6108559d6c5cd39b4c2183f1ab96e07f10d90c6a4f000000800000008000000080220602dab61ff49a14db6a7d02b0cd1fbb78fc4b18312b5b4e54dae4dba2fbfef536d710d90c6a4f0000008000000080010000800001012000c2eb0b0000000017a914b7f5faf40e3d40a5a459b1db3535f2b72fa921e887220203089dc10c7ac6db54f91329af617333db388cead0c231f723379d1b99030b02dc473044022062eb7a556107a7c73f45ac4ab5a1dddf6f7075fb1275969a7f383efff784bcb202200c05dbb7470dbf2f08557dd356c7325c1ed30913e996cd3840945db12228da5f012202023add904f3d6dcf59ddb906b0dee23529b7ffb9ed50e5e86151926860221f0e73473044022065f45ba5998b59a27ffe1a7bed016af1f1f90d54b3aa8f7450aa5f56a25103bd02207f724703ad1edb96680b284b56d4ffcb88f7fb759eabbe08aa30f29b851383d2010103040100000001042200208c2353173743b595dfb4a07b72ba8e42e3797da74e87fe7d9d7497e3b2028903010547522103089dc10c7ac6db54f91329af617333db388cead0c231f723379d1b99030b02dc21023add904f3d6dcf59ddb906b0dee23529b7ffb9ed50e5e86151926860221f0e7352ae2206023add904f3d6dcf59ddb906b0dee23529b7ffb9ed50e5e86151926860221f0e7310d90c6a4f000000800000008003000080220603089dc10c7ac6db54f91329af617333db388cead0c231f723379d1b99030b02dc10d90c6a4f00000080000000800200008000220203a9a4c37f5996d3aa25dbac6b570af0650394492942460b354753ed9eeca5877110d90c6a4f000000800000008004000080002202027f6399757d2eff55a136ad02c684b1838b6556e5f1b6b34282a94b6b5005109610d90c6a4f00000080000000800500008000")
     IO.print("all bitcoin checks pass")

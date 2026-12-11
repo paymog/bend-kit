@@ -3,7 +3,7 @@
 Retry-safe commands. Each command has an id and a payload. The first delivery of an id reads the rows that the command names, runs your `decide`, and commits the rows it writes, a record of the outcome, and the outbox effects in one SQLite transaction. A retry of the id with the same payload writes nothing and replays the recorded outcome. A retry with a different payload is a conflict.
 
 ```bend
-import bend-kit-commands@0.6.0.3/commands.bend as C
+import bend-kit-commands@0.7.0.0/commands.bend as C
 ```
 
 It imports `bend-kit-sqlite@0.1.0.1` and `bend-kit-bytes@0.3.3.3`. The store's database and statement handles are that sqlite version's `U32` ids. Payloads, row keys and values, results, and effects are that bytes version's `Bytes.Bytes`.
@@ -31,8 +31,8 @@ A running total in one row, key `total`. Each payload is an amount in decimal, t
 ```bend
 import Base
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-commands@0.6.0.3/commands.bend as C
-import bend-kit-commands@0.6.0.3/model.bend as M
+import bend-kit-commands@0.7.0.0/commands.bend as C
+import bend-kit-commands@0.7.0.0/model.bend as M
 
 def num(b: Bytes.Bytes) -> U32:
   Maybe.default(&2, U32, Bytes.u32.read(b), 0)
@@ -123,14 +123,14 @@ This is not exactly-once execution of external effects. A command's effects are 
 
 ## Laws
 
-`LAWS.bend` states them for every domain: any state, payload, result, and effect types, any `eq`, `dup_p`, and `dup_r`, and any `decide`. `PROOF.bend` proves them over `step`.
+`PROOF.bend` proves these laws over the same `step` and transaction dispatcher that `handle` uses. The history law models committed state and outbox effects for copyable domains, without pruning. The transaction law checks which operations the adapter requests and in what order; SQLite's foreign effects supply atomicity, durability, and rollback. Native integration checks exercise that boundary.
 
 | law | claim |
 |---|---|
-| `duplicate_replays` | When the recorded payload equals the new one, `step` writes nothing, emits no effect, and replies `Replayed` with the recorded outcome. |
-| `conflict_rejected` | When the payloads differ, `step` writes nothing, emits no effect, and replies `Conflict`. |
-| `accept_recorded` | When `dup_p` and `dup_r` copy and `decide` accepts, `step` writes the new state, the effects, and a record whose outcome is exactly the reply's. |
-| `refuse_keeps_state` | When `decide` refuses, `step` answers `Note`: a record of the refusal, and no state or effect. |
+| `exactly_once` | Any history leaves the same state, recorded outcomes, and ordered outbox effects as running only each id's first delivery. |
+| `existing_transaction` | A recorded id performs no writes. It replays the stored outcome for the same payload or returns `Conflict` for a different one. |
+| `persist_exact` | The transaction dispatcher requests exactly the batches in the step, commits, then returns its reply. |
+| `payload_reflexive`, `bytes_copy` | The shipped packed payload comparison accepts identical buffers, and cloning preserves both copies. |
 | `retry_replays` | When `eq` is reflexive and `dup_p` and `dup_r` copy, a retry against what the first `step` wrote writes nothing and replays the first outcome, at any later time. |
 
 ## Trust boundary

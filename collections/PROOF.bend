@@ -12,32 +12,12 @@ import ./omap-weight-words.bend as Words
 import ./omap-balance-bridge.bend as Bridge
 import ./deque-pop-proof.bend as DequePop
 import ./heap-sort-proof.bend as HeapSort
+import ./vec-refinement-proof.bend as VecProof
 
 def Laws.oset_to_list():
   {==}
 
 def Laws.oset_has_del():
-  {==}
-
-def Laws.vec_from_list():
-  {==}
-
-def Laws.vec_get():
-  {==}
-
-def Laws.vec_get_past_len():
-  {==}
-
-def Laws.vec_set():
-  {==}
-
-def Laws.vec_pop():
-  {==}
-
-def Laws.vec_pop_empty():
-  {==}
-
-def Laws.vec_pop_to_list():
   {==}
 
 def c4.a(

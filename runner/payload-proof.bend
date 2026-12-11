@@ -3,7 +3,7 @@ import Base
 import ../bytes/bytes.bend as Bytes
 import ../bytes/lane-proof.bend as Lane
 import ../bytes/append-proof.bend as Packed
-import ../bytes/buffer-proof.bend as Buffer
+import ../bytes/buffer-model.bend as Buffer
 import ../bytes/PROOF.bend as BytesProof
 import ../bytes/hub-proof.bend as Hub
 import bend-kit-bytes@0.3.3.3/bytes.bend as H

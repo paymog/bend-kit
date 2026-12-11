@@ -1,6 +1,6 @@
 # Webhook signatures: Standard Webhooks sign and verify, Stripe and GitHub verify, over the raw body. Source: https://github.com/paymog/bend-kit/tree/main/webhooks
 import Base
-import bend-kit-crypto@0.2.2.2/crypto.bend as Crypto
+import bend-kit-crypto@0.2.3.0/crypto.bend as Crypto
 import bend-kit-time@0.3.0.6/pure.bend as Time
 import bend-kit-int@0.2.0.0/int.bend as Int
 import bend-kit-encoding@0.5.0.3/encoding.bend as Enc
@@ -245,7 +245,7 @@ def run.mac(-A: Data, v: A, pre: String, +sigs: List<&2, String>, +std: Bool, +h
   (keep, copy) = r
   do IO<Bytes.Bytes & Result<&1, &1, Err, A>>:
     hit : Result<&1, &1, Err, Bool> <-
-      any.key(secrets, std, hex, sigs, Bytes.slice(Bytes.append(Bytes.from_string(pre), copy), 0, 4294967295))
+      any.key(secrets, std, hex, sigs, Bytes.slice(Pure.verify.frame(pre, copy), 0, 4294967295))
     return (keep, found(A, hit, v))
 
 # c: the header checks' answer, the signed prefix before the body, and the candidate signatures.
@@ -284,13 +284,13 @@ def sign.headers(+id: String, +ts: String, m: Result<&1, &1, Err, Bytes.Bytes>) 
     case Fail{e}:
       Fail{e}
     case Done{s}:
-      Done{put(put(put(Map.new(&2, List<&2, String>), "webhook-id", id), "webhook-timestamp", ts), "webhook-signature", "v1," ++ Bytes.to_base64(s))}
+      Done{Pure.sign.headers(id, ts, Bytes.to_base64(s))}
 
 def sign.mac(k: Bytes.Bytes, +id: String, +ts: String, r: Bytes.Bytes & Bytes.Bytes) ->
     IO(Bytes.Bytes & Result<&1, &1, Err, Map<&2, List<&2, String>>>):
   (keep, copy) = r
   do IO<Bytes.Bytes & Result<&1, &1, Err, Map<&2, List<&2, String>>>>:
-    m : Result<&1, &1, Err, Bytes.Bytes> <- mac(k, Bytes.append(Bytes.from_string(id ++ "." ++ ts ++ "."), copy))
+    m : Result<&1, &1, Err, Bytes.Bytes> <- mac(k, Pure.sign.frame(id, ts, copy))
     return (keep, sign.headers(id, ts, m))
 
 def sign.key(k: Maybe<&1, Bytes.Bytes>, +id: String, +ts: String, r: Bytes.Bytes & Bytes.Bytes) ->
@@ -310,7 +310,7 @@ def sign.go(c: Result<&1, &1, Err, String & String>, +secret: String, r: Bytes.B
       sign.key(key.std(secret), id, ts, r)
 
 # The webhook-id, webhook-timestamp, and webhook-signature ("v1,<base64 MAC>") headers for body.
-# id: not empty, no '.'. ts: unix seconds, not negative. secret: whsec_<base64>; send the prefix.
+# id: not empty, no '.'. ts: nonnegative Unix seconds, at most 18 digits. secret: whsec_<base64>.
 def sign(+id: String, +ts: Int.I64, body: Bytes.Bytes, +secret: String) ->
     IO(Bytes.Bytes & Result<&1, &1, Err, Map<&2, List<&2, String>>>):
   sign.go(sign.check(id, ts), secret, Bytes.slice(body, 0, 4294967295))
