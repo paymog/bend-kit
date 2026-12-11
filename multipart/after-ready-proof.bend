@@ -64,14 +64,16 @@ def index(+v: Bytes.View, +pad: String, +tail: String, +bound: Nat, +valid: Byte
     Frame.first_match(pad, q, "\r\n", room_two("", tail), Frame.absent_head(pad, q, 13, "\n", clean), {==})))
 
 type Boundary<-v: Bytes.View> is Type:
-  CloseMarker{dash: {B.starts_with(Bytes.wire(v), "--") == (Bytes.wire(v), True{}) : B.Bytes & Bool}}
+  CloseMarker{dash: {B.starts_with(Bytes.wire(v), "--") == (Bytes.wire(v), True{}) : B.Bytes & Bool}, span: N.le(2n, Bytes.count(v))}
   OpenMarker{+i: U32, no_dash: {B.starts_with(Bytes.wire(v), "--") == (Bytes.wire(v), False{}) : B.Bytes & Bool},
     line: {B.find(Bytes.wire(v), "\r\n") == (Bytes.wire(v), Some{i}) : B.Bytes & Maybe<&2, U32>}}
 
 def marker(+v: Bytes.View, +bound: Nat, +valid: Bytes.Canonical(v), +fit: Bytes.room(Bytes.count(v), bound), +wide: N.le(bound, L.pow2(32n)),
     nf: N.lt(2n, bound), h: Ready.Ready<Bytes.observe(v), True{}>) -> Boundary<v>:
   match h:
-    case Ready.Closing{+tail, eq, initial}: CloseMarker{Mark.marker_dash(v, tail, bound, valid, fit, wide, eq)}
+    case Ready.Closing{+tail, +eq, initial}:
+      CloseMarker{Mark.marker_dash(v, tail, bound, valid, fit, wide, eq),
+        Mark.has_two(v, "--", tail, Bytes.visible_length(v, bound, valid, fit, wide), {==}, eq)}
     case Ready.Opening{+pad, +tail, +eq, cr, dash}:
       OpenMarker{B.count(pad, 0), open_dash(v, pad, tail, bound, valid, fit, wide, eq, dash), index(v, pad, tail, bound, valid, fit, wide, nf, eq, cr)}
 
