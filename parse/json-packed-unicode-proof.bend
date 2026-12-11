@@ -93,3 +93,31 @@ def pair_value(+t: Tree.Tree<U32>,+n: U32,+i: U32,+hi: U32,+lo: U32,-acc: Ref.W,
     {(Tree.reify(U32,t),Ref.esc.b.lo.if(_,False{},i,hi,lo,acc,key,stack)) ==
       (Tree.reify(U32,t),Ref.BEsc{U32.add(i,12),Ref.w.cp(J.join((hi,lo)),acc),key,stack}) : Array<U32> & Ref.Sb}
   {==}
+
+def low_value(+t: Tree.Tree<U32>,+n: U32,+i: U32,+v: U32,-acc: Ref.W,-key: Bool,-stack: List<&1,Ref.Open>,
+    valid: {U32.is_eq(v,65536) == False{} : Bool},hi: {J.is_hi(v) == False{} : Bool},lo: {J.is_lo(v) == True{} : Bool}) ->
+    {Ref.esc.b.u(False{},n,i,acc,key,stack,(Tree.reify(U32,t),v)) ==
+      (Tree.reify(U32,t),Ref.BEsc{U32.add(i,6),Ref.w.cp(65533,acc),key,stack}) : Array<U32> & Ref.Sb}:
+  +classified : {Ref.u.class(v) == 2 : U32} = (
+    %Equal.sym(Bool,U32.is_eq(v,65536),False{},valid) :
+      {Bool.pick(U32,_,0,Bool.pick(U32,Ref.is_hi(v),1,Bool.pick(U32,Ref.is_lo(v),2,3))) == 2 : U32}
+    %Equal.sym(Bool,Ref.is_hi(v),False{},hi) : {Bool.pick(U32,_,1,Bool.pick(U32,Ref.is_lo(v),2,3)) == 2 : U32}
+    %Equal.sym(Bool,Ref.is_lo(v),True{},lo) : {Bool.pick(U32,_,2,3) == 2 : U32}
+    {==})
+  %Equal.sym(U32,Ref.u.class(v),2,classified) :
+    {Ref.esc.b.u.of(_,False{},Tree.reify(U32,t),n,i,v,acc,key,stack) ==
+      (Tree.reify(U32,t),Ref.BEsc{U32.add(i,6),Ref.w.cp(65533,acc),key,stack}) : Array<U32> & Ref.Sb}
+  {==}
+
+def high_lone_value(+t: Tree.Tree<U32>,+n: U32,+i: U32,+v: U32,-acc: Ref.W,-key: Bool,-stack: List<&1,Ref.Open>,
+    valid: {U32.is_eq(v,65536) == False{} : Bool},hi: {J.is_hi(v) == True{} : Bool},
+    missing: {Ref.word(Tree.reify(U32,t),n,"\\u",U32.add(i,6)) == (Tree.reify(U32,t),False{}) : Array<U32> & Bool}) ->
+    {Ref.esc.b.u(False{},n,i,acc,key,stack,(Tree.reify(U32,t),v)) ==
+      (Tree.reify(U32,t),Ref.BEsc{U32.add(i,6),Ref.w.cp(65533,acc),key,stack}) : Array<U32> & Ref.Sb}:
+  %Equal.sym(U32,Ref.u.class(v),1,high_class(v,valid,hi)) :
+    {Ref.esc.b.u.of(_,False{},Tree.reify(U32,t),n,i,v,acc,key,stack) ==
+      (Tree.reify(U32,t),Ref.BEsc{U32.add(i,6),Ref.w.cp(65533,acc),key,stack}) : Array<U32> & Ref.Sb}
+  %Equal.sym(Array<U32> & Bool,Ref.word(Tree.reify(U32,t),n,"\\u",U32.add(i,6)),(Tree.reify(U32,t),False{}),missing) :
+    {Ref.esc.b.pair(False{},n,i,v,acc,key,stack,_) ==
+      (Tree.reify(U32,t),Ref.BEsc{U32.add(i,6),Ref.w.cp(65533,acc),key,stack}) : Array<U32> & Ref.Sb}
+  {==}
