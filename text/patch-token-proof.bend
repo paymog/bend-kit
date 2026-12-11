@@ -45,19 +45,29 @@ def nonsep(+c: U32,+lo: N.le(48n,U32.to_nat(c))) -> {is_separator(c) == False{} 
   %Equal.sym(Bool,U32.is_eq(c,44),False{},a) : {Bool.or(_,U32.is_eq(c,32)) == False{} : Bool}
   b
 
-def digit_lower(+r: U32,h: N.lt(U32.to_nat(r),10n)) -> N.le(48n,U32.to_nat(U32.add(48,r))):
+def lower_add(+a: U32,+b: U32,+sum: Nat,e: {Nat.add(U32.to_nat(a),U32.to_nat(b)) == sum : Nat},
+  h: N.lt(sum,L.pow2(32n))) -> N.le(U32.to_nat(a),U32.to_nat(U32.add(a,b))):
+  +x = U32.to_nat(a)
+  +y = U32.to_nat(b)
+  +m = Nat.add(x,y)
+  +bound = L.lt_rw(m,sum,L.pow2(32n),e,h)
+  %Equal.sym(Nat,U32.to_nat(U32.add(a,b)),m,L.u32_add_nat(a,b,bound)) : N.le(x,_)
+  N.le_add_right(x,y)
+
+def digit_lower(+r: U32,+cap: Nat,cap_eq: {cap == L.pow2(32n) : Nat},fit: N.lt(58n,cap),
+  h: N.lt(U32.to_nat(r),10n)) -> N.le(48n,U32.to_nat(U32.add(48,r))):
   +n = U32.to_nat(r)
   +m = Nat.add(48n,n)
   +hi = N.add_lt_add_left(n,10n,48n,h)
-  +cap = L.pow2(32n)
-  +room = N.lt_trans(m,58n,cap,hi,{==})
-  %Equal.sym(Nat,U32.to_nat(U32.add(48,r)),m,L.u32_add_nat(48,r,room)) : N.le(48n,_)
-  N.le_add_right(48n,n)
+  +bound = N.lt_trans(m,58n,cap,hi,fit)
+  +room : N.lt(m,L.pow2(32n)) = (%cap_eq : N.lt(m,_); bound)
+  lower_add(48,r,m,{==},room)
 
 def digit_step(+r: U32,+word: String,+d: U32,+tail: String,+s: String,h: N.lt(U32.to_nat(r),10n),obs: {take(s) == Some{Token{word,d,tail}} : Maybe<&2,Token>}) ->
   {take(SCon{Chr{U32.add(48,r)},s}) == Some{Token{SCon{Chr{U32.add(48,r)},word},d,tail}} : Maybe<&2,Token>}:
   +c = U32.add(48,r)
-  %Equal.sym(Bool,is_separator(c),False{},nonsep(c,digit_lower(r,h))) : {step(_,c,s,take(s)) == Some{Token{SCon{Chr{c},word},d,tail}} : Maybe<&2,Token>}
+  %Equal.sym(Bool,is_separator(c),False{},nonsep(c,digit_lower(r,L.pow2(32n),{==},{==},h))) :
+    {step(_,c,s,take(s)) == Some{Token{SCon{Chr{c},word},d,tail}} : Maybe<&2,Token>}
   Equal.cong(Maybe<&2,Token>,Maybe<&2,Token>,x => cons(c,x),take(s),Some{Token{word,d,tail}},obs)
 
 def remainder(+n: U32,p: {Nat.add(Nat.mul(U32.to_nat(U32.div(n,10)),10n),U32.to_nat(U32.mod(n,10))) == U32.to_nat(n) : Nat} & N.lt(U32.to_nat(U32.mod(n,10)),10n)) -> N.lt(U32.to_nat(U32.mod(n,10)),10n):
@@ -76,7 +86,7 @@ def place(+f: Nat,z: Bool,+n: U32,+word: String,+d: U32,+tail: String,+s: String
     case 1n+p False{}:
       +q = U32.div(n,10)
       +r = U32.mod(n,10)
-      +c = Chr{U32.add(48,r)}
+      +c : Char = Chr{U32.add(48,r)}
       %Equal.sym(Bool,U32.is_zero(n),False{},e) :
         {take(U32.show.fin(p,word,n,_) ++ s) == Some{Token{U32.show.fin(p,word,n,_),d,tail}} : Maybe<&2,Token>}
       place(p,U32.is_zero(q),q,SCon{c,word},d,tail,s,{==},digit_step(r,word,d,tail,word ++ s,remainder(n,L.u32_divmod_nat(n,10,{==})),h))
