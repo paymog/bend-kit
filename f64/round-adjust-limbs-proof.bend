@@ -95,19 +95,19 @@ def retarget(+s: Bool, +e: Nat, +a: Nat, +b: Nat, +y: F.F64, eq: {a == b : Nat},
   p
 
 def finish_limbs(+a: U32, +b: U32, +t: U32, +l: U32, +c: U32, +d: U32, +k: Nat, +u: Nat,
-    hi: N.lt(M.exponent(t),1075n), pref: {U32.shrn(t,20n) == U32.shrn(a,20n) : U32}, bound: N.le(k,Nat.add(20n,32n)),
+    hi: N.lt(U32.to_nat(U.exp_word(t)),1075n), pref: {U32.shrn(t,20n) == U32.shrn(a,20n) : U32}, bound: N.le(k,Nat.add(20n,32n)),
     +step: {R.target(k,F.F64{a,b}) == Nat.add(R.rank(F.F64{t,l}),u) : Nat},
-    +sum: {I.decode(L.pow2(32n),F.W2{c,d}) == Nat.add(I.decode(L.pow2(32n),F.W2{U.sig_word(t),l}),u) : Nat}) ->
-    V.Witness(D.neg(t),M.exponent(t),R.target(k,F.F64{a,b}),F.norm.go(F.Norm{F.u01(D.neg(t)),U32.add(U.exp_word(t),4096),F.W4{c,d,0,0},False{}})):
+    +sum: {I.decode(L.pow2(32n),F.W2{c,d}) == Nat.add(I.decode(L.pow2(32n),F.W2{U.sig_word(t),l}),u) : Nat},
+    source: {R.rank(F.F64{t,l}) == Nat.add(Nat.mul(Nat.add(L.scale(D.neg(t),L.pow2(11n)),U32.to_nat(U.exp_word(t))),L.pow2(Nat.add(20n,32n))),
+      P.frac(L.pow2(32n),t,l)) : Nat}) ->
+    V.Witness(D.neg(t),U32.to_nat(U.exp_word(t)),R.target(k,F.F64{a,b}),F.norm.go(F.Norm{F.u01(D.neg(t)),U32.add(U.exp_word(t),4096),F.W4{c,d,0,0},False{}})):
   +rt = R.rank(F.F64{t,l})
   +m = L.pow2(32n)
   +v = I.decode(m,F.W2{c,d})
   +w = L.pow2(Nat.add(20n,32n))
   +e = U.exp_word(t)
-  +p = Nat.add(L.scale(D.neg(t),L.pow2(11n)),M.exponent(t))
   +y = F.norm.go(F.Norm{F.u01(D.neg(t)),U32.add(e,4096),F.W4{c,d,0,0},False{}})
-  source : {rt == Nat.add(Nat.mul(p,w),P.frac(m,t,l)) : Nat} = source_frac(t,l,rt,p,m,w,S.rank_fields(t,l))
-  interval : N.le(w,v) & N.le(v,Nat.add(w,w)) = source_limits(a,b,t,l,k,u,v,pref,bound,step,sum)
+  interval = source_limits(a,b,t,l,k,u,v,pref,bound,step,sum)
   retarget(D.neg(t),U32.to_nat(e),R.target(k,F.F64{a,b}),Nat.add(rt,u),y,step,
     C.known(D.neg(t),e,t,l,c,d,rt,u,hi,source,sum,interval))
 
@@ -117,25 +117,62 @@ def retain_adjusted(+t: U32, +l: U32) -> W.Retained(A.adjusted(t,l)):
   +w = Shift.aligned(go,d)
   Q.retained_at(U.sig_word(t),l,w,Unit.retained(go,d))
 
-def adjusted_total_at(+t: U32, +l: U32, bound: N.le(L.pow2(20n),U32.to_nat(U.sig_word(t))) & N.lt(U32.to_nat(U.sig_word(t)),L.pow2(21n))) ->
-    {W.upper_value(L.pow2(32n),A.adjusted(t,l)) ==
+def strict_upper(+lo: Nat, +value: Nat, +hi: Nat, bounds: N.le(lo,value) & N.lt(value,hi)) -> N.lt(value,hi):
+  (_,h) = bounds
+  h
+
+def adjusted_total_at(+t: U32, +l: U32, hi: N.lt(U32.to_nat(U.sig_word(t)),L.pow2(21n))) ->
+    {W.upper_value(L.pow2(32n),F.W4.add(F.W4{U.sig_word(t),l,0,0},Shift.aligned(Nat.is_lt(S.distance(U.exp_word(t)),21n),S.distance(U.exp_word(t))))) ==
       Nat.add(I.decode(L.pow2(32n),F.W2{U.sig_word(t),l}),L.pow2(Nat.sub(52n,S.distance(U.exp_word(t))))) : Nat}:
-  (_,hi) = bound
   Q.exact(U.sig_word(t),l,S.distance(U.exp_word(t)),hi)
 
 def adjusted_total(+t: U32, +l: U32) ->
-    {W.upper_value(L.pow2(32n),A.adjusted(t,l)) ==
+    {W.upper_value(L.pow2(32n),F.W4.add(F.W4{U.sig_word(t),l,0,0},Shift.aligned(Nat.is_lt(S.distance(U.exp_word(t)),21n),S.distance(U.exp_word(t))))) ==
       Nat.add(I.decode(L.pow2(32n),F.W2{U.sig_word(t),l}),L.pow2(Nat.sub(52n,S.distance(U.exp_word(t))))) : Nat}:
-  adjusted_total_at(t,l,Sig.sig_range(t))
+  adjusted_total_at(t,l,strict_upper(L.pow2(20n),U32.to_nat(U.sig_word(t)),L.pow2(21n),Sig.sig_range(t)))
 
-def known_cut(+a: U32, +b: U32, +t: U32, +l: U32, +k: Nat,
-    +lo: N.le(1023n,M.exponent(t)), +hi: N.lt(M.exponent(t),1075n), exp: {U.exp_word(t) == U.exp_word(a) : U32},
-    pref: {U32.shrn(t,20n) == U32.shrn(a,20n) : U32}, bound: N.le(k,Nat.add(20n,32n)),
-    step: {R.target(k,F.F64{a,b}) == Nat.add(R.rank(F.F64{t,l}),L.pow2(T.width(a))) : Nat}) ->
-    V.Witness(D.neg(t),M.exponent(t),R.target(k,F.F64{a,b}),F.F64.add(F.F64{t,l},U.step(D.neg(t)))):
+def retain_norm(+s: Bool,+e: U32,+w: F.W4,+a: U32,+b: U32,shape: {w == F.W4{a,b,0,0} : F.W4}) ->
+    {F.norm.go(F.Norm{F.u01(s),U32.add(e,4096),w,False{}}) ==
+      F.norm.go(F.Norm{F.u01(s),U32.add(e,4096),F.W4{a,b,0,0},False{}}) : F.F64}:
+  Equal.cong(F.W4,F.F64,x => F.norm.go(F.Norm{F.u01(s),U32.add(e,4096),x,False{}}),w,F.W4{a,b,0,0},shape)
+
+def assemble(+a: U32,+b: U32,+t: U32,+l: U32,+k: Nat,+u: Nat,+w: F.W4,+c: U32,+d: U32,
+    hi: N.lt(U32.to_nat(U.exp_word(t)),1075n),pref: {U32.shrn(t,20n) == U32.shrn(a,20n) : U32},
+    bound: N.le(k,Nat.add(20n,32n)),step: {R.target(k,F.F64{a,b}) == Nat.add(R.rank(F.F64{t,l}),u) : Nat},
+    +shape: {w == F.W4{c,d,0,0} : F.W4},
+    total: {W.upper_value(L.pow2(32n),w) == Nat.add(I.decode(L.pow2(32n),F.W2{U.sig_word(t),l}),u) : Nat},
+    normalized: {F.F64.add(F.F64{t,l},U.step(D.neg(t))) ==
+      F.norm.go(F.Norm{F.u01(D.neg(t)),U32.add(U.exp_word(t),4096),w,False{}}) : F.F64}) ->
+    V.Witness(D.neg(t),U32.to_nat(U.exp_word(t)),R.target(k,F.F64{a,b}),F.F64.add(F.F64{t,l},U.step(D.neg(t)))):
   +s = D.neg(t)
   +e = U.exp_word(t)
-  +v = A.adjusted(t,l)
+  +r = R.target(k,F.F64{a,b})
+  +out = F.F64.add(F.F64{t,l},U.step(s))
+  +norm = F.norm.go(F.Norm{F.u01(s),U32.add(e,4096),w,False{}})
+  +pair = F.norm.go(F.Norm{F.u01(s),U32.add(e,4096),F.W4{c,d,0,0},False{}})
+  +eq = Equal.trans(F.F64,out,norm,pair,normalized,retain_norm(s,e,w,c,d,shape))
+  +m = L.pow2(32n)
+  +source = I.decode(m,F.W2{U.sig_word(t),l})
+  +sum : {I.decode(L.pow2(32n),F.W2{c,d}) == Nat.add(I.decode(L.pow2(32n),F.W2{U.sig_word(t),l}),u) : Nat} =
+    unpack_total(t,l,c,d,w,m,source,u,shape,total)
+  +bin = L.pow2(Nat.add(20n,32n))
+  +tag_model = Nat.add(L.scale(s,L.pow2(11n)),M.exponent(t))
+  +tag_runtime = Nat.add(L.scale(s,L.pow2(11n)),U32.to_nat(e))
+  +same_tag : {tag_model == tag_runtime : Nat} = {==}
+  +rt = R.rank(F.F64{t,l})
+  +raw_fields = source_frac(t,l,rt,tag_model,m,bin,S.rank_fields(t,l))
+  +fields = S.rank_at(rt,tag_runtime,tag_model,bin,P.frac(m,t,l),same_tag,raw_fields)
+  %Equal.sym(F.F64,out,pair,eq) : V.Witness(s,U32.to_nat(e),r,_)
+  finish_limbs(a,b,t,l,c,d,k,u,hi,pref,bound,step,sum,fields)
+
+def known_cut(+a: U32, +b: U32, +t: U32, +l: U32, +k: Nat,
+    +lo: N.le(1023n,U32.to_nat(U.exp_word(t))), +hi: N.lt(U32.to_nat(U.exp_word(t)),1075n), exp: {U.exp_word(t) == U.exp_word(a) : U32},
+    pref: {U32.shrn(t,20n) == U32.shrn(a,20n) : U32}, bound: N.le(k,Nat.add(20n,32n)),
+    step: {R.target(k,F.F64{a,b}) == Nat.add(R.rank(F.F64{t,l}),L.pow2(T.width(a))) : Nat}) ->
+    V.Witness(D.neg(t),U32.to_nat(U.exp_word(t)),R.target(k,F.F64{a,b}),F.F64.add(F.F64{t,l},U.step(D.neg(t)))):
+  +e = U.exp_word(t)
+  +distance = S.distance(e)
+  +v = F.W4.add(F.W4{U.sig_word(t),l,0,0},Shift.aligned(Nat.is_lt(distance,21n),distance))
   +c = W.high(v)
   +d = W.low(v)
   +m = L.pow2(32n)
@@ -143,17 +180,10 @@ def known_cut(+a: U32, +b: U32, +t: U32, +l: U32, +k: Nat,
   +u = L.pow2(T.width(a))
   +ss = I.decode(m,F.W2{U.sig_word(t),l})
   +numeric = fix_unit(W.upper_value(m,v),ss,u,q,unit_same(U.exp_word(a),e,lo,hi,exp),adjusted_total(t,l))
-  +shape = retain_adjusted(t,l)
-  +sum = unpack_total(t,l,c,d,v,m,ss,u,shape,numeric)
-  +norm = F.norm.go(F.Norm{F.u01(s),U32.add(e,4096),v,False{}})
-  +pair = F.norm.go(F.Norm{F.u01(s),U32.add(e,4096),F.W4{c,d,0,0},False{}})
-  +p = Equal.cong(F.W4,F.F64,x => F.norm.go(F.Norm{F.u01(s),U32.add(e,4096),x,False{}}),v,F.W4{c,d,0,0},shape)
-  +er = Equal.trans(F.F64,F.F64.add(F.F64{t,l},U.step(s)),norm,pair,A.exact(t,l,lo,hi),p)
-  V.transport(s,M.exponent(t),R.target(k,F.F64{a,b}),F.F64.add(F.F64{t,l},U.step(s)),pair,er,
-    finish_limbs(a,b,t,l,c,d,k,u,hi,pref,bound,step,sum))
+  assemble(a,b,t,l,k,u,v,c,d,hi,pref,bound,step,retain_adjusted(t,l),numeric,A.exact(t,l,lo,hi))
 
 def exact(+a: U32, +b: U32, +lo: N.le(1023n,M.exponent(a)), hi: N.lt(M.exponent(a),1075n)) ->
-    V.Witness(D.neg(F.F64.hi(M.cut(T.width(a),a,b))),M.exponent(F.F64.hi(M.cut(T.width(a),a,b))),
+    V.Witness(D.neg(F.F64.hi(M.cut(T.width(a),a,b))),U32.to_nat(U.exp_word(F.F64.hi(M.cut(T.width(a),a,b)))),
       R.target(T.width(a),F.F64{a,b}),F.F64.add(M.cut(T.width(a),a,b),U.step(D.neg(F.F64.hi(M.cut(T.width(a),a,b)))))):
   +k = T.width(a)
   +t = Bits.trim_word(Nat.sub(k,32n),a)
