@@ -330,6 +330,95 @@ law psbt_unsigned:
   for e: {Psbt.tx(p) == Some{tx} : Maybe<&2, Btc.Tx>}
   Bare(Btc.inputs(tx))
 
+# A signer's result for one input: a Taproot key path signature, or one P2WPKH signature with the output it spends.
+type Signer is Data:
+  TapKey{sig: List<&2, Nat>}
+  Wpkh{sig: List<&2, Nat>, pubkey: List<&2, Nat>, value: Btc.Sats, hash: List<&2, Nat>}
+
+def wpkh.out(+a: Btc.Sats, +h: List<&2, Nat>) -> Btc.TxOut:
+  Btc.TxOut{a, Con{0n, Con{20n, h}}}
+
+# The input map that the signer leaves.
+def signed.map(s: Signer) -> List<&2, Psbt.Entry>:
+  match s:
+    case TapKey{+sig}:
+      [Psbt.Entry{[19n], sig}]
+    case Wpkh{+sig, +pk, +a, +h}:
+      [Psbt.Entry{[1n], Btc.txout(wpkh.out(a, h))}, Psbt.Entry{Con{2n, pk}, sig}]
+
+def signed.maps(ss: List<&2, Signer>) -> List<&2, List<&2, Psbt.Entry>>:
+  match ss:
+    case Nil{}:
+      Nil{}
+    case Con{+s, t}:
+      Con{signed.map(s), signed.maps(t)}
+
+# The witness that spends the input: [sig] for a Taproot key path, [sig, pubkey] for P2WPKH.
+def stack.of(s: Signer) -> List<&2, List<&2, Nat>>:
+  match s:
+    case TapKey{+sig}:
+      [sig]
+    case Wpkh{+sig, +pk, +a, +h}:
+      [sig, pk]
+
+# The witness and the spent output serialize: each field fits its width, and the hash is 20 octets.
+def SignerOK(s: Signer) -> Data:
+  match s:
+    case TapKey{+sig}:
+      Stack([sig])
+    case Wpkh{+sig, +pk, +a, +h}:
+      Both(Stack([sig, pk]), Both(Out(wpkh.out(a, h)), {Btc.len(h) == 20n : Nat}))
+
+def SignersOK(ss: List<&2, Signer>) -> Data:
+  match ss:
+    case Nil{}:
+      Unit
+    case Con{+s, t}:
+      Both(SignerOK(s), SignersOK(t))
+
+# The inputs of the unsigned transaction, each with the witness of its signer and no scriptSig.
+def witnessed(xs: List<&2, Btc.TxIn>, ss: List<&2, Signer>) -> List<&2, Btc.TxIn>:
+  match xs ss:
+    case Con{Btc.TxIn{+p, +sc, +q, +w}, xt} Con{+s, st}:
+      Con{Btc.TxIn{p, Nil{}, q, stack.of(s)}, witnessed(xt, st)}
+    case _ _:
+      Nil{}
+
+def fin.extract(m: Maybe<&2, Psbt.Psbt>) -> Maybe<&2, Btc.Tx>:
+  match m:
+    case None{}:
+      None{}
+    case Some{+p}:
+      Psbt.extract(p)
+
+def ins.of(p: Psbt.Psbt) -> List<&2, List<&2, Psbt.Entry>>:
+  match p:
+    case Psbt.Psbt{+g, +ins, +outs}:
+      ins
+
+# A PSBT whose inputs each hold one signer's result finalizes and extracts to the unsigned transaction with each signer's witness.
+law finalize_extract:
+  for +g: List<&2, Psbt.Entry>
+  for +ss: List<&2, Signer>
+  for +outs: List<&2, List<&2, Psbt.Entry>>
+  for +v: Nat
+  for +xs: List<&2, Btc.TxIn>
+  for +ys: List<&2, Btc.TxOut>
+  for +lt: Nat
+  for +ok: SignersOK(ss)
+  for n: {Btc.count(Btc.TxIn, xs) == Btc.count(Signer, ss) : Nat}
+  for e: {Psbt.tx(Psbt.Psbt{g, signed.maps(ss), outs}) == Some{Btc.Tx{v, xs, ys, lt}} : Maybe<&2, Btc.Tx>}
+  {fin.extract(Psbt.finalize(Psbt.Psbt{g, signed.maps(ss), outs})) == Some{Btc.Tx{v, witnessed(xs, ss), ys, lt}} : Maybe<&2, Btc.Tx>}
+
+# Finalizing changes only the input maps: the global map and the output maps stay.
+law finalize_keeps:
+  for +g: List<&2, Psbt.Entry>
+  for +ins: List<&2, List<&2, Psbt.Entry>>
+  for +outs: List<&2, List<&2, Psbt.Entry>>
+  for +q: Psbt.Psbt
+  for h: {Psbt.finalize(Psbt.Psbt{g, ins, outs}) == Some{q} : Maybe<&2, Psbt.Psbt>}
+  {Psbt.Psbt{g, ins.of(q), outs} == q : Psbt.Psbt}
+
 # Octets to 5-bit groups and back (BIP173 convertbits): 8 to 5 to 8 gives the octets back.
 law convert_roundtrip:
   for +xs: List<&2, Nat>
