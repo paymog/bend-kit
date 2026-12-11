@@ -48,10 +48,6 @@ def zipped.both(r: A.F32Array & A.F32Array & Bool) -> List<&2, F32> & List<&2, F
   (a, b, ok) = r
   (list(a), list(b))
 
-def folded(r: A.F32Array & List<&2, F32>) -> List<&2, F32>:
-  (a, xs) = r
-  xs
-
 def value(r: A.F32Array & Maybe<&2, F32>) -> Maybe<&2, F32>:
   (a, x) = r
   x
@@ -107,9 +103,6 @@ def flip(x: F32) -> F32:
 
 def keep(x: F32, y: F32) -> F32:
   y
-
-def push(xs: List<&2, F32>, x: F32) -> List<&2, F32>:
-  Con{x, xs}
 
 # Eleven elements span two cells: eight, then three.
 def eleven() -> List<&2, F32>:
@@ -203,11 +196,18 @@ law map_matches_list:
 law map_keeps_tail:
   {cell(A.map(~flip, A.new(3)), 0) == A.Cell{A.of_bits(2147483648), A.of_bits(2147483648), A.of_bits(2147483648), 0.0, 0.0, 0.0, 0.0, 0.0} : A.Cell}
 
-law fold_order:
-  {folded(A.fold(~List<&2, F32>, ~push, of([1.0, 2.5, neg2()]), [])) == [neg2(), 2.5, 1.0] : List<&2, F32>}
+def fold_list(~T: Data,~f: T -> F32 -> T,xs: List<&2,F32>,acc: T) -> T:
+  match xs:
+    case Nil{}: acc
+    case Con{x,t}: fold_list(~T,~f,t,f(acc,x))
 
-law fold_empty:
-  {folded(A.fold(~List<&2, F32>, ~push, of([]), [0.5])) == [0.5] : List<&2, F32>}
+law fold_matches_list:
+  for ~T: Data
+  for ~f: T -> F32 -> T
+  for a: A.F32Array
+  for acc: T
+  for valid: Packed(a)
+  {A.fold(~T,~f,a,acc) == (a,fold_list(~T,~f,A.to_list(a),acc)) : A.F32Array & T}
 
 law zip_pairs:
   {zipped(A.zip_with(~keep, of([1.0, 2.5]), of([neg2(), 0.5]))) == Some{[neg2(), 0.5]} : Maybe<&2, List<&2, F32>>}
@@ -269,9 +269,6 @@ law slice_aligned_tail:
 
 law concat_cells:
   {list(A.concat([of([1.0, 2.5, neg2(), 0.5, 3.0, 4.0, 5.0, 6.0]), of([7.0, 8.0]), of([9.0])])) == eleven() : List<&2, F32>}
-
-law fold_cells:
-  {folded(A.fold(~List<&2, F32>, ~push, of(eleven()), [])) == [9.0, 8.0, 7.0, 6.0, 5.0, 4.0, 3.0, 0.5, neg2(), 2.5, 1.0] : List<&2, F32>}
 
 law zip_cells:
   {zipped(A.zip_with(~keep, of(eleven()), A.map(~flip, of(eleven())))) == Some{flipped()} : Maybe<&2, List<&2, F32>>}
