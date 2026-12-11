@@ -154,3 +154,45 @@ def complete(+kind: Item.BlobKind,+n: U32,+i: U32,+old: U32,+a: Tree.Tree<U32>,+
   %Equal.sym(Bool,Bytes.fits(len,i,width),True{},bfit) :
     {D.replace_buffer(D.Buf(len,b),R.blob.fit(True{},tag,n,i,stack,D.Buf(old,a))) == R.blob.fit(_,tag,n,i,stack,D.Buf(len,b)) : Bytes.Bytes & R.St}
   framed(kind,n,i,old,a,len,b,stack,same_crlf(j,old,a,len,b,tail,limit,env,crlf_room),observations(kind,n,i,old,a,len,b,tail,limit,env,cap))
+
+def required(nil: Bool,bad: Bool,+i: U32,+n: U32,+old: U32) -> Type:
+  match nil bad:
+    case False{} False{}: N.le(Nat.add(Nat.add(U32.to_nat(i),U32.to_nat(n)),2n),U32.to_nat(old))
+    case _ _: Unit
+
+def complete_count(nil: Bool,bad: Bool,+kind: Item.BlobKind,+n: U32,+i: U32,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32>,
+    +tail: String,+limit: Nat,-stack: List<&1,R.Frame>,env: Extension<old,a,len,b,tail,limit>,
+    bad_test: {U32.is_eq(n,4294967294) == bad : Bool},
+    room: required(nil,bad,i,n,old)) ->
+    {D.replace_buffer(D.Buf(len,b),R.blob.nil(nil,Item.blob_tag(kind),n,i,stack,D.Buf(old,a))) ==
+      R.blob.nil(nil,Item.blob_tag(kind),n,i,stack,D.Buf(len,b)) : Bytes.Bytes & R.St}:
+  match nil bad:
+    case True{} _: {==}
+    case False{} False{}:
+      %Equal.sym(Bool,U32.is_eq(n,4294967294),False{},bad_test) :
+        {D.replace_buffer(D.Buf(len,b),R.blob.bad(_,Item.blob_tag(kind),n,i,stack,D.Buf(old,a))) ==
+          R.blob.bad(_,Item.blob_tag(kind),n,i,stack,D.Buf(len,b)) : Bytes.Bytes & R.St}
+      complete(kind,n,i,old,a,len,b,tail,limit,stack,env,room)
+    case False{} True{}:
+      %Equal.sym(Bool,U32.is_eq(n,4294967294),True{},bad_test) :
+        {D.replace_buffer(D.Buf(len,b),R.blob.bad(_,Item.blob_tag(kind),n,i,stack,D.Buf(old,a))) ==
+          R.blob.bad(_,Item.blob_tag(kind),n,i,stack,D.Buf(len,b)) : Bytes.Bytes & R.St}
+      {==}
+
+def numeric_header(+kind: Item.BlobKind,+next: U32,+s: U32,+e: U32,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32>,
+    +tail: String,+limit: Nat,-stack: List<&1,R.Frame>,env: Extension<old,a,len,b,tail,limit>,
+    same: {Num.take_num(R.num(D.Buf(old,a),s,e)) == Num.take_num(R.num(D.Buf(len,b),s,e)) : R.Num},
+    room: required(U32.is_eq(R.len.of(Num.take_num(R.num(D.Buf(old,a),s,e))),4294967295),
+      U32.is_eq(R.len.of(Num.take_num(R.num(D.Buf(old,a),s,e))),4294967294),next,R.len.of(Num.take_num(R.num(D.Buf(old,a),s,e))),old)) ->
+    {D.replace_buffer(D.Buf(len,b),R.blob.st(Item.blob_tag(kind),next,stack,R.num(D.Buf(old,a),s,e))) ==
+      R.blob.st(Item.blob_tag(kind),next,stack,R.num(D.Buf(len,b),s,e)) : Bytes.Bytes & R.St}:
+  +tag = Item.blob_tag(kind)
+  +x = Num.take_num(R.num(D.Buf(old,a),s,e))
+  +y = Num.take_num(R.num(D.Buf(len,b),s,e))
+  +n = R.len.of(x)
+  %Equal.sym(Bytes.Bytes & R.Num,R.num(D.Buf(old,a),s,e),(D.Buf(old,a),x),Num.num_pair(old,a,s,e)) :
+    {D.replace_buffer(D.Buf(len,b),R.blob.st(tag,next,stack,_)) == R.blob.st(tag,next,stack,R.num(D.Buf(len,b),s,e)) : Bytes.Bytes & R.St}
+  %Equal.sym(Bytes.Bytes & R.Num,R.num(D.Buf(len,b),s,e),(D.Buf(len,b),y),Num.num_pair(len,b,s,e)) :
+    {D.replace_buffer(D.Buf(len,b),R.blob.st(tag,next,stack,(D.Buf(old,a),x))) == R.blob.st(tag,next,stack,_) : Bytes.Bytes & R.St}
+  %same : {D.replace_buffer(D.Buf(len,b),R.blob.st(tag,next,stack,(D.Buf(old,a),x))) == R.blob.st(tag,next,stack,(D.Buf(len,b),_)) : Bytes.Bytes & R.St}
+  complete_count(U32.is_eq(n,4294967295),U32.is_eq(n,4294967294),kind,n,next,old,a,len,b,tail,limit,stack,env,{==},room)

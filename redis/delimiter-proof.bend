@@ -413,19 +413,19 @@ def crlf_prefix(+i: U32,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32
     {Search.window("\r\n",q,x) == _ : Bool}
   visible_window("\r\n",x,old,a,len,b,tail,limit,ca,sa,fits,joined,room)
 
-def reify_find(+len: U32,+t: Tree.Tree<U32>,+needle: String,+i: U32,+e: U32,
-    found: {Search.result(Bytes.find.from(Buf(len,t),needle,i)) == Some{U32.to_nat(e)} : Maybe<&2,Nat>}) ->
-    {Bytes.find.from(Buf(len,t),needle,i) == (Buf(len,t),Some{e}) : Bytes.Bytes & Maybe<&2,U32>}:
+def reify_result(+len: U32,+t: Tree.Tree<U32>,+needle: String,+i: U32,+expected: Maybe<&2,U32>,
+    found: {Search.result(Bytes.find.from(Buf(len,t),needle,i)) == Search.position(expected) : Maybe<&2,Nat>}) ->
+    {Bytes.find.from(Buf(len,t),needle,i) == (Buf(len,t),expected) : Bytes.Bytes & Maybe<&2,U32>}:
   +m = Hub.find_from_tree(len,t,needle,i)
   +bridge = Hub.find_from_bridge(len,t,needle,i)
-  +pos : {Search.position(m) == Some{U32.to_nat(e)} : Maybe<&2,Nat>} = (
-    %bridge : {Search.result(_) == Some{U32.to_nat(e)} : Maybe<&2,Nat>}
+  +pos : {Search.position(m) == Search.position(expected) : Maybe<&2,Nat>} = (
+    %bridge : {Search.result(_) == Search.position(expected) : Maybe<&2,Nat>}
     found)
   %Equal.sym(Bytes.Bytes & Maybe<&2,U32>,Bytes.find.from(Buf(len,t),needle,i),(Buf(len,t),m),bridge) :
-    {_ == (Buf(len,t),Some{e}) : Bytes.Bytes & Maybe<&2,U32>}
-  %restore_position(m) : {(Buf(len,t),_) == (Buf(len,t),Some{e}) : Bytes.Bytes & Maybe<&2,U32>}
-  %restore_position(Some{e}) : {(Buf(len,t),restore(Search.position(m))) == (Buf(len,t),_) : Bytes.Bytes & Maybe<&2,U32>}
-  Equal.cong(Maybe<&2,Nat>,Bytes.Bytes & Maybe<&2,U32>,p => (Buf(len,t),restore(p)),Search.position(m),Some{U32.to_nat(e)},pos)
+    {_ == (Buf(len,t),expected) : Bytes.Bytes & Maybe<&2,U32>}
+  %restore_position(m) : {(Buf(len,t),_) == (Buf(len,t),expected) : Bytes.Bytes & Maybe<&2,U32>}
+  %restore_position(expected) : {(Buf(len,t),restore(Search.position(m))) == (Buf(len,t),_) : Bytes.Bytes & Maybe<&2,U32>}
+  Equal.cong(Maybe<&2,Nat>,Bytes.Bytes & Maybe<&2,U32>,p => (Buf(len,t),restore(p)),Search.position(m),Search.position(expected),pos)
 
 def keep_delimiter(+i: U32,+e: U32,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32>,
     +tail: String,+limit: Nat, ca: Shape(old,a), cb: Shape(len,b),
@@ -438,7 +438,7 @@ def keep_delimiter(+i: U32,+e: U32,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tr
     {Bytes.find.from(Buf(len,b),"\r\n",i) == (Buf(len,b),Some{e}) : Bytes.Bytes & Maybe<&2,U32>}:
   +there = Search.result(Bytes.find.from(Buf(old,a),"\r\n",i))
   witness : present(there) = (%Equal.sym(Maybe<&2,Nat>,there,Some{U32.to_nat(e)},found) : present(_); Unit{})
-  reify_find(len,b,"\r\n",i,e,
+  reify_result(len,b,"\r\n",i,Some{e},
     Equal.trans(Maybe<&2,Nat>,Search.result(Bytes.find.from(Buf(len,b),"\r\n",i)),there,Some{U32.to_nat(e)},
       packed("\r\n",i,old,a,len,b,tail,limit,ca,cb,sa,sb,fits,width,joined,room,start,witness),found))
 
