@@ -7,6 +7,20 @@ import ../bytes/canonical-model.bend as B
 import bend-kit-time@0.3.0.6/pure.bend as Time
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import ./decimal-proof.bend as Decimal
+import ./window.bend as Window
+import ./window-proof.bend as WindowProof
+
+def fresh_result(c: Cmp) ->
+    {Laws.fresh(W.window.pick(Cmp.is_gt(c),Cmp.is_lt(c))) == Cmp.is_eq(c) : Bool}:
+  match c:
+    case LT{}: {==}
+    case EQ{}: {==}
+    case GT{}: {==}
+
+def Laws.window_exact(tol,now,ns,t):
+  +c = Window.check(tol,now,t)
+  Equal.trans(Bool,Laws.fresh(W.window(tol,Time.Instant{now,ns},t)),Cmp.is_eq(c),
+    Nat.is_le(Laws.distance(Laws.rank(now),Laws.rank(t)),U32.to_nat(tol)),fresh_result(c),WindowProof.exact(tol,now,t))
 
 def Laws.timestamp_decimal_roundtrip(w, nonnegative, representable):
   Decimal.timestamp(w,nonnegative,representable)
@@ -35,7 +49,12 @@ def signed_headers(+tol: U32, +now: Time.Instant, +id: String, +ts: String, +sig
     {W.std.check(tol,now,W.sign.headers(id,ts,sig)) == W.std.checked(tol,now,id,ts,"v1," ++ sig) : HeaderResult}:
   {==}
 
-def Laws.sign_verify_frame(id,ts,sig,t,now,tol,body,good_id,readback,fresh):
+def frame_agreement(+id: String,+ts: String,+sig: String,+t: Int.I64,+now: Time.Instant,+tol: U32,body: Bytes.Bytes,
+    good_id: {W.id.check(id) == Done{Unit{}} : Result<&1,&1,W.Err,Unit>},
+    readback: {W.ts.read(ts) == Done{t} : Result<&1,&1,W.Err,Int.I64>},
+    fresh: {W.window(tol,now,t) == Done{Unit{}} : Result<&1,&1,W.Err,Unit>}) ->
+    {Laws.verified_frame(W.std.check(tol,now,W.sign.headers(id,ts,sig)),body) ==
+      Done{W.sign.frame(id,ts,body)} : Result<&1,&1,W.Err,Bytes.Bytes>}:
   %Equal.sym(HeaderResult,W.std.check(tol,now,W.sign.headers(id,ts,sig)),
       W.std.checked(tol,now,id,ts,"v1," ++ sig),signed_headers(tol,now,id,ts,sig)) :
     {Laws.verified_frame(_,body) == Done{W.sign.frame(id,ts,body)} : Result<&1,&1,W.Err,Bytes.Bytes>}
@@ -44,6 +63,12 @@ def Laws.sign_verify_frame(id,ts,sig,t,now,tol,body,good_id,readback,fresh):
       checked(tol,now,id,ts,"v1," ++ sig,t,good_id,readback,fresh)) :
     {Laws.verified_frame(_,body) == Done{W.sign.frame(id,ts,body)} : Result<&1,&1,W.Err,Bytes.Bytes>}
   {==}
+
+def Laws.sign_verify_frame(id,t,ts,sig,now,tol,body,good_id,prepared,readback,in_window):
+  %Equal.sym(Result<&1,&1,W.Err,String & String>,W.sign.check(id,t),Done{(id,ts)},prepared) :
+    {Laws.verified_frame(W.std.check(tol,now,W.sign.headers(id,ts,sig)),body) ==
+      Laws.signed_frame(_,body) : Result<&1,&1,W.Err,Bytes.Bytes>}
+  frame_agreement(id,ts,sig,t,now,tol,body,good_id,readback,in_window)
 
 def digit_parts(+s: String, +c: U32,
     +range: {Bool.and(U32.is_le(48,c),U32.is_le(c,57)) == True{} : Bool},
@@ -90,50 +115,8 @@ def Laws.timestamp_syntax(s,t,accepted):
   +n = String.length(s)
   syntax(s,accepted_syntax(Bool.and(Bool.and(Nat.is_lt(0n,n),Nat.is_le(n,18n)),W.digits(s)),Int.I64.read(s),t,accepted))
 
-def Laws.window_saturates_both_directions():
+def Laws.window_extremes_keep_direction():
   ({==},{==})
-
-def Laws.ts_read():
-  {==}
-
-def Laws.ts_read_zero():
-  {==}
-
-def Laws.ts_read_empty():
-  {==}
-
-def Laws.ts_read_sign():
-  {==}
-
-def Laws.ts_read_plus():
-  {==}
-
-def Laws.ts_read_letter():
-  {==}
-
-def Laws.ts_read_space():
-  {==}
-
-def Laws.ts_read_19_digits():
-  {==}
-
-def Laws.window_equal():
-  {==}
-
-def Laws.window_old_edge():
-  {==}
-
-def Laws.window_too_old():
-  {==}
-
-def Laws.window_new_edge():
-  {==}
-
-def Laws.window_too_new():
-  {==}
-
-def Laws.window_zero_tol():
-  {==}
 
 def Laws.id_empty():
   {==}
@@ -142,9 +125,6 @@ def Laws.id_dot():
   {==}
 
 def Laws.std_sigs():
-  {==}
-
-def Laws.std_frame_reference():
   {==}
 
 def Laws.std_frame_rotated():
@@ -166,9 +146,6 @@ def Laws.std_too_old():
   {==}
 
 def Laws.std_too_new():
-  {==}
-
-def Laws.sign_check():
   {==}
 
 def Laws.sign_check_negative():

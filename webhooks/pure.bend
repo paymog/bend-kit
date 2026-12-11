@@ -3,6 +3,7 @@ import Base
 import bend-kit-time@0.3.0.6/pure.bend as Time
 import bend-kit-int@0.2.0.0/int.bend as Int
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import ./window.bend as Window
 
 type Err is Data:
   Missing{name: String}
@@ -82,13 +83,11 @@ def window.pick(old: Bool, ahead: Bool) -> Result<&1, &1, Err, Unit>:
       Bool.pick(Result<&1, &1, Err, Unit>, ahead, Fail{TooNew{}}, Done{Unit{}})
 
 # t within tol seconds of now, either way.
-def window(+tol: U32, now: Time.Instant, t: Int.I64) -> Result<&1, &1, Err, Unit>:
+def window(tol: U32, now: Time.Instant, t: Int.I64) -> Result<&1, &1, Err, Unit>:
   match now:
     case Time.Instant{n, ns}:
-      # A saturated difference is still outside every U32 tolerance.
-      +d = Int.I64.saturating_sub(n, t)
-      +w = Int.I64.from_u32(tol)
-      window.pick(Int.I64.is_gt(d, w), Int.I64.is_lt(d, Int.I64.neg(w)))
+      +order = Window.check(tol,n,t)
+      window.pick(Cmp.is_gt(order),Cmp.is_lt(order))
 
 # A webhook id is not empty and has no '.', so id.timestamp.body reads one way.
 def id.check(+id: String) -> Result<&1, &1, Err, Unit>:
