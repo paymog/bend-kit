@@ -3,7 +3,7 @@ import ./archive-copy-proof.bend as A
 import ./window-proof.bend as Win
 import ../bytes/bytes.bend as Bytes
 import ../bytes/append-proof.bend as Packed
-import ../bytes/buffer-proof.bend as Buffer
+import ../bytes/buffer-model.bend as Buffer
 import ../bytes/canonical-model.bend as M
 import ../bytes/from-pad-proof.bend as Pad
 import ../bytes/lane-proof.bend as Lane
