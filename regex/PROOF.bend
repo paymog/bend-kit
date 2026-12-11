@@ -63,6 +63,7 @@ import ./capture-str-route-agreement-proof.bend as CaptureStrRouteAgreement
 import ./capture-byte-scalar-proof.bend as CaptureByteScalar
 import ./capture-public-agreement-proof.bend as CapturePublicAgreement
 import ./capture-prefilter-proof.bend as Prefilter
+import ./capture-backtrack-proof.bend as CaptureBacktrack
 import ./capture-engine-agreement-proof.bend as CaptureEngineAgreement
 import ../encoding/encoding.bend as Encoding
 import ../encoding/utf8-spec.bend as UTF8
@@ -337,6 +338,10 @@ def Laws.string_literal_prefilter_invariant(pat, re, compiled, s, input_limit, i
 def Laws.utf8_literal_prefilter_invariant(pat, re, compiled, s, valid, input_limit, input_capacity, input_fits, program_limit, program_capacity, pattern_fits, program_fits):
   prefilter.byte.public(pat, re, compiled, s, valid, input_limit, CaptureWordCapacity.Limit{input_capacity}, input_fits,
     program_limit, CapturePublicAgreement.FuelLimit{program_capacity}, pattern_fits, program_fits)
+
+def Laws.leftmost_first_captures(pat, re, compiled, s, input_limit, input_capacity, input_fits, program_limit, program_capacity, program_fits):
+  CaptureBacktrack.compiled(pat, re, s, input_limit, program_limit, CapturePublicAgreement.FuelLimit{program_capacity},
+    CaptureWordCapacity.Limit{input_capacity}, input_fits, compiled, program_fits)
 
 def Laws.compile_accepts_syntax(pat):
   grammar.compile(R.lex.tokens(pat))
