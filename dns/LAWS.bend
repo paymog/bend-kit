@@ -1,6 +1,27 @@
 import Base
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import ./pure.bend as Dns
+import ./answer-header-proof.bend as Header
+import ./answer-record-proof.bend as Record
+
+law answer_wrong_id_any:
+  for +id: U32
+  for packet: Bytes.Bytes
+  for mismatch: {Header.id.matches(id, Header.msg_id(packet)) == False{} : Bool}
+  {Dns.answer(id, packet) == None{} : Maybe<&2, String>}
+
+law answer_requires_valid_header:
+  for +id: U32
+  for packet: Bytes.Bytes
+  for addressed: Header.Delivered(Dns.answer(id, packet))
+  Header.HeaderAt(id, Header.start(packet))
+
+law answer_record_requires_in_bounds_a_rdata:
+  for +ty: U32
+  for +class: U32
+  for length: Bytes.Cursor & Maybe<&2, U32>
+  for addressed: Record.HasAddress(Dns.rr.len(ty, class, length))
+  Record.Rdata(ty, class, length)
 
 def bytes(xs: List<&2, U32>) -> String:
   match xs:
