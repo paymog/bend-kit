@@ -1,7 +1,6 @@
 import Base
+import ../lemmas/word-arithmetic-proof.bend as Ring
 import ./pure.bend as T
-import ./civil-epoch-proof.bend as Epoch
-import ./timestamp-decimal-proof.bend as A
 import ./timestamp-products-proof.bend as R
 import ./timestamp-scan-proof.bend as S
 import ./civil-valid-proof.bend as V
@@ -9,13 +8,13 @@ import ./civil-valid-proof.bend as V
 def sub_add(+x: U32,+b: U32) -> {U32.add(U32.sub(x,b),b) == x : U32}:
   match x b:
     case U32{+a} U32{+c}:
-      Equal.cong(Word(32n),U32,v => U32{v},Word.add(32n,Word.sub(32n,a,c),c),a,Epoch.restore.plus(32n,a,c,True{}))
+      Equal.cong(Word(32n),U32,v => U32{v},Word.add(32n,Word.sub(32n,a,c),c),a,Ring.restore.plus(32n,a,c,True{}))
 
 def digit_value(+x: U32,+c: U32) -> {U32.sub(U32.add(x,c),48) == U32.add(x,U32.sub(c,48)) : U32}:
   +d = U32.sub(c,48)
   %sub_add(c,48) : {U32.sub(U32.add(x,_),48) == U32.add(x,d) : U32}
-  %A.reassoc(x,d,48) : {U32.sub(_,48) == U32.add(x,d) : U32}
-  A.add_sub(U32.add(x,d),48)
+  %Ring.u32_assoc(x,d,48) : {U32.sub(_,48) == U32.add(x,d) : U32}
+  Ring.u32_add_sub(U32.add(x,d),48)
 
 def seed(+base: U32,+x: U32,+mul: U32) -> U32:
   U32.add(base,U32.mul(x,U32.mul(10,mul)))
@@ -29,7 +28,7 @@ def weight(+base: U32,+x: U32,+mul: U32,+c: U32) ->
   +d = U32.sub(c,48)
   +q = U32.mul(d,mul)
   +z = U32.mul(U32.mul(x,10),mul)
-  %Equal.sym(U32,U32.add(U32.add(base,p),q),U32.add(base,U32.add(p,q)),A.reassoc(base,p,q)) : {_ == U32.add(base,U32.mul(adv(x,c),mul)) : U32}
+  %Equal.sym(U32,U32.add(U32.add(base,p),q),U32.add(base,U32.add(p,q)),Ring.u32_assoc(base,p,q)) : {_ == U32.add(base,U32.mul(adv(x,c),mul)) : U32}
   %R.assoc32(x,10,mul) : {U32.add(base,U32.add(_,q)) == U32.add(base,U32.mul(adv(x,c),mul)) : U32}
   %R.distrib32(U32.mul(x,10),d,mul) : {U32.add(base,_) == U32.add(base,U32.mul(adv(x,c),mul)) : U32}
   {==}

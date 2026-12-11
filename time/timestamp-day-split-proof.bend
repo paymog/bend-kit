@@ -1,4 +1,5 @@
 import Base
+import ../lemmas/word-arithmetic-proof.bend as Ring
 import ./pure.bend as T
 import ./timestamp-floor-apply-proof.bend as F
 import ./timestamp-floor-word-proof.bend as WordFloor
@@ -7,7 +8,6 @@ import ./timestamp-word-value-proof.bend as W
 import ./timestamp-clock-pack-proof.bend as P
 import ./timestamp-day-budget-proof.bend as B
 import ./timestamp-packed-division-proof.bend as Divide
-import ./civil-epoch-proof.bend as E
 import bend-kit-int@0.2.0.0/int.bend as I
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
@@ -77,8 +77,8 @@ def before_subday(+a: Word(64n),+s: U32,+n: U32,+q: Nat,+v: Nat,+p: Nat,+h: Nat,
   +rp = B.sub_positive(p,v,vr)
   +pos = N.lt_of_lt_of_le(0n,mb,l,rp,N.le_add_left(mb,Nat.mul(ma,p)))
   +lh = B.limit(ma,mb,p,L.pow2(32n),h,N.lt_of_le_of_lt(ma,q,L.pow2(32n),N.sub_le(q,1n),qh),rh,cap)
-  +qa = E.restore.plus(64n,a,one,True{})
-  +rb = E.restore.plus(64n,b,s64,True{})
+  +qa = Ring.restore.plus(64n,a,one,True{})
+  +rb = Ring.restore.plus(64n,b,s64,True{})
   +ux = WordFloor.before_epoch(64n,a,aq,b,ar,s64,one,qa,rb,{==})
   +div : {I.Int.divmod(64n,True{},x,b) == (qq,rr) : Word(64n) & Word(64n)} =
     (%Equal.sym(Word(64n),x,S.neg(64n,WordFloor.packed(64n,aq,b,ar)),ux) : {I.Int.divmod(64n,True{},_,b) == (qq,rr) : Word(64n) & Word(64n)};

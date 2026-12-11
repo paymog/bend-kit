@@ -1,38 +1,15 @@
 import Base
+import ../lemmas/word-arithmetic-proof.bend as Ring
 import ./pure.bend as T
 import bend-kit-int@0.2.0.0/int.bend as I
 import ./civil-word-proof.bend as W
 import bend-mathlib@0.8.0.0/nat.bend as N
 
-def restore.plus(n: Nat,+a: Word(n),+b: Word(n),c: Bool) ->
-  {Word.adc(n,Word.adc(n,a,b,True{},c),b,False{},Bool.not(c)) == a : Word(n)}:
-  match n:
-    case 0n:
-      match a:
-        case WNil{}: {==}
-    case 1n+ +p:
-      match a b c:
-        case WCon{False{},+x} WCon{False{},+y} False{}:
-          Equal.cong(Word(p),Word(1n+p),v => WCon{False{},v},Word.adc(p,Word.adc(p,x,y,True{},False{}),y,False{},True{}),x,restore.plus(p,x,y,False{}))
-        case WCon{False{},+x} WCon{False{},+y} True{}:
-          Equal.cong(Word(p),Word(1n+p),v => WCon{False{},v},Word.adc(p,Word.adc(p,x,y,True{},True{}),y,False{},False{}),x,restore.plus(p,x,y,True{}))
-        case WCon{False{},+x} WCon{True{},+y} False{}:
-          Equal.cong(Word(p),Word(1n+p),v => WCon{False{},v},Word.adc(p,Word.adc(p,x,y,True{},False{}),y,False{},True{}),x,restore.plus(p,x,y,False{}))
-        case WCon{False{},+x} WCon{True{},+y} True{}:
-          Equal.cong(Word(p),Word(1n+p),v => WCon{False{},v},Word.adc(p,Word.adc(p,x,y,True{},False{}),y,False{},True{}),x,restore.plus(p,x,y,False{}))
-        case WCon{True{},+x} WCon{False{},+y} False{}:
-          Equal.cong(Word(p),Word(1n+p),v => WCon{True{},v},Word.adc(p,Word.adc(p,x,y,True{},True{}),y,False{},False{}),x,restore.plus(p,x,y,True{}))
-        case WCon{True{},+x} WCon{False{},+y} True{}:
-          Equal.cong(Word(p),Word(1n+p),v => WCon{True{},v},Word.adc(p,Word.adc(p,x,y,True{},True{}),y,False{},False{}),x,restore.plus(p,x,y,True{}))
-        case WCon{True{},+x} WCon{True{},+y} False{}:
-          Equal.cong(Word(p),Word(1n+p),v => WCon{True{},v},Word.adc(p,Word.adc(p,x,y,True{},False{}),y,False{},True{}),x,restore.plus(p,x,y,False{}))
-        case WCon{True{},+x} WCon{True{},+y} True{}:
-          Equal.cong(Word(p),Word(1n+p),v => WCon{True{},v},Word.adc(p,Word.adc(p,x,y,True{},True{}),y,False{},False{}),x,restore.plus(p,x,y,True{}))
 
 def restore(+a: I.I64,+b: I.I64) -> {I.I64.add(I.I64.sub(a,b),b) == a : I.I64}:
   I.I64{+x} = a
   I.I64{+y} = b
-  Equal.cong(Word(64n),I.I64,v => I.I64{v},Word.add(64n,Word.sub(64n,x,y),y),x,restore.plus(64n,x,y,True{}))
+  Equal.cong(Word(64n),I.I64,v => I.I64{v},Word.add(64n,Word.sub(64n,x,y),y),x,Ring.restore.plus(64n,x,y,True{}))
 
 def unshift(+d: T.Date) -> {I.I64.add(T.Date.to_days(d),T.i64(T.Z.EPOCH())) == T.i64(T.Date.to_z(d)) : I.I64}:
   restore(T.i64(T.Date.to_z(d)),T.i64(T.Z.EPOCH()))

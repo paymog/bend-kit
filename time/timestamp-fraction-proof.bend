@@ -7,7 +7,6 @@ import ./timestamp-fraction-scan-proof.bend as F
 import ./civil-word-proof.bend as WordNat
 import ./timestamp-finish-proof.bend as End
 import ./timestamp-products-proof.bend as R
-import ./timestamp-decimal-proof.bend as A
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
@@ -49,7 +48,7 @@ def mul_one(+x: U32) -> {U32.mul(x,1) == x : U32}:
   mul_unit(x,1,L.pow2(32n),{==},{==},L.u32_to_nat_lt(x))
 
 def add_left_zero(+m: U32) -> {U32.add(0,m) == m : U32}:
-  Equal.trans(U32,U32.add(0,m),U32.add(m,0),m,A.comm(0,m),End.u32_zero(m))
+  Equal.trans(U32,U32.add(0,m),U32.add(m,0),m,U32.add_comm(0,m),End.u32_zero(m))
 
 def start(+m: U32) -> {S.seed(0,0,m) == 0 : U32}:
   Equal.trans(U32,S.seed(0,0,m),U32.add(0,0),0,Equal.cong(U32,U32,v => U32.add(0,v),U32.mul(0,U32.mul(10,m)),0,mul_left_zero(U32.mul(10,m))),{==})

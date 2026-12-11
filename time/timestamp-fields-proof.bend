@@ -1,11 +1,10 @@
 import Base
+import ../lemmas/word-arithmetic-proof.bend as Ring
 import ./pure.bend as T
 import ./civil-date-proof.bend as D
 import ./civil-valid-proof.bend as V
 import ./civil-month-proof.bend as M
 import ./civil-word-proof.bend as W
-import ./civil-epoch-proof.bend as Epoch
-import ./timestamp-decimal-proof.bend as A
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 import ./civil-constant-proof.bend as C
@@ -16,7 +15,7 @@ def month_back(+m: U32) -> {U32.add(U32.sub(m,1),1) == m : U32}:
     case U32{+w}:
       +one : Word(32n) = WCon{True{},Word.zero(31n)}
       Equal.cong(Word(32n),U32,v => U32{v},Word.add(32n,Word.sub(32n,w,one),one),w,
-        Epoch.restore.plus(32n,w,one,True{}))
+        Ring.restore.plus(32n,w,one,True{}))
 
 def month_index(+m: U32,+n: Nat,e: {U32.to_nat(m) == n : Nat},+lo: N.le(1n,n),hi: N.le(n,12n)) -> N.lt(U32.to_nat(U32.sub(m,1)),12n):
   %Equal.sym(Nat,U32.to_nat(U32.sub(m,1)),Nat.sub(n,1n),W.sub(m,1,n,1n,e,{==},lo)) : N.lt(_,12n)
@@ -25,7 +24,7 @@ def month_index(+m: U32,+n: Nat,e: {U32.to_nat(m) == n : Nat},+lo: N.le(1n,n),hi
 def weekday_index(+d: T.Date) -> N.lt(U32.to_nat(U32.sub(T.Date.weekday(d),1)),7n):
   +n = U32.add(T.Date.to_z(d),2)
   +m = U32.mod(n,7)
-  %Equal.sym(U32,U32.sub(T.Date.weekday(d),1),m,A.add_sub(m,1)) : N.lt(U32.to_nat(_),7n)
+  %Equal.sym(U32,U32.sub(T.Date.weekday(d),1),m,Ring.u32_add_sub(m,1)) : N.lt(U32.to_nat(_),7n)
   %Equal.sym(Nat,U32.to_nat(m),Nat.mod(U32.to_nat(n),7n),L.u32_mod_nat(n,7,{==})) : N.lt(_,7n)
   N.mod_lt(U32.to_nat(n),6n)
 
