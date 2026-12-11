@@ -2,6 +2,7 @@ import Base
 import ./pure.bend as R
 import ./delimiter-proof.bend as D
 import ./numeric-prefix-proof.bend as Num
+import ./payload-prefix-proof.bend as Payload
 import ../bytes/append-proof.bend as Packed
 import ../bytes/hub-proof.bend as Hub
 import ../lemmas/array.bend as Tree
@@ -44,3 +45,27 @@ def agg_prefix(+kind: U32,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U
     {D.replace_buffer(D.Buf(len,b),R.agg.st(kind,next,stack,(D.Buf(old,a),a_num))) == R.agg.st(kind,next,stack,_) : Bytes.Bytes & R.St}
   %same : {R.agg.st(kind,next,stack,(D.Buf(len,b),a_num)) == R.agg.st(kind,next,stack,(D.Buf(len,b),_)) : Bytes.Bytes & R.St}
   {==}
+
+def line_prefix(+kind: U32,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32>,+s: U32,+n: U32,+next: U32,-stack: List<&1,R.Frame>,
+    same: {Bytes.snd(Bytes.slice(D.Buf(old,a),s,n)) == Bytes.snd(Bytes.slice(D.Buf(len,b),s,n)) : Bytes.Bytes}) ->
+    {D.replace_buffer(D.Buf(len,b),R.line.st(kind,next,stack,Bytes.slice(D.Buf(old,a),s,n))) ==
+      R.line.st(kind,next,stack,Bytes.slice(D.Buf(len,b),s,n)) : Bytes.Bytes & R.St}:
+  -x = Bytes.snd(Bytes.slice(D.Buf(old,a),s,n))
+  -y = Bytes.snd(Bytes.slice(D.Buf(len,b),s,n))
+  %Equal.sym(Bytes.Bytes & Bytes.Bytes,Bytes.slice(D.Buf(old,a),s,n),(D.Buf(old,a),x),Payload.slice_pair(s,n,old,a)) :
+    {D.replace_buffer(D.Buf(len,b),R.line.st(kind,next,stack,_)) == R.line.st(kind,next,stack,Bytes.slice(D.Buf(len,b),s,n)) : Bytes.Bytes & R.St}
+  %Equal.sym(Bytes.Bytes & Bytes.Bytes,Bytes.slice(D.Buf(len,b),s,n),(D.Buf(len,b),y),Payload.slice_pair(s,n,len,b)) :
+    {R.line.st(kind,next,stack,(D.Buf(len,b),x)) == R.line.st(kind,next,stack,_) : Bytes.Bytes & R.St}
+  Equal.cong(Bytes.Bytes,Bytes.Bytes & R.St,z => R.line.st(kind,next,stack,(D.Buf(len,b),z)),x,y,same)
+
+def blob_done_prefix(+kind: U32,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32>,+s: U32,+n: U32,+next: U32,-stack: List<&1,R.Frame>,
+    same: {Bytes.snd(Bytes.slice(D.Buf(old,a),s,n)) == Bytes.snd(Bytes.slice(D.Buf(len,b),s,n)) : Bytes.Bytes}) ->
+    {D.replace_buffer(D.Buf(len,b),R.blob.done(kind,next,stack,Bytes.slice(D.Buf(old,a),s,n))) ==
+      R.blob.done(kind,next,stack,Bytes.slice(D.Buf(len,b),s,n)) : Bytes.Bytes & R.St}:
+  -x = Bytes.snd(Bytes.slice(D.Buf(old,a),s,n))
+  -y = Bytes.snd(Bytes.slice(D.Buf(len,b),s,n))
+  %Equal.sym(Bytes.Bytes & Bytes.Bytes,Bytes.slice(D.Buf(old,a),s,n),(D.Buf(old,a),x),Payload.slice_pair(s,n,old,a)) :
+    {D.replace_buffer(D.Buf(len,b),R.blob.done(kind,next,stack,_)) == R.blob.done(kind,next,stack,Bytes.slice(D.Buf(len,b),s,n)) : Bytes.Bytes & R.St}
+  %Equal.sym(Bytes.Bytes & Bytes.Bytes,Bytes.slice(D.Buf(len,b),s,n),(D.Buf(len,b),y),Payload.slice_pair(s,n,len,b)) :
+    {R.blob.done(kind,next,stack,(D.Buf(len,b),x)) == R.blob.done(kind,next,stack,_) : Bytes.Bytes & R.St}
+  Equal.cong(Bytes.Bytes,Bytes.Bytes & R.St,z => R.blob.done(kind,next,stack,(D.Buf(len,b),z)),x,y,same)
