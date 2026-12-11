@@ -60,3 +60,141 @@ def mask_split(+x: U32,+n: U32,+k: Nat,+lim: U32,width: {U32.to_nat(n) == k : Na
 def split16(+x: U32) ->
     {Nat.add(Nat.mul(U32.to_nat(U32.shrn(x,16n)),L.pow2(16n)),U32.to_nat(U32.and(x,65535))) == U32.to_nat(x) : Nat}:
   mask_split(x,16,16n,65535,{==},{==})
+
+def mul_add_bound(+x: Nat,+m: Nat,+c: Nat,+base: Nat,xd: N.lt(x,base),md: N.le(m,base),cd: N.lt(c,base)) ->
+    N.lt(Nat.add(Nat.mul(x,m),c),Nat.mul(base,base)):
+  +p = Nat.mul(x,m)
+  +q = Nat.mul(x,base)
+  +next = Nat.mul(1n+x,base)
+  +lt : N.lt(Nat.add(q,c),next) =
+    (%Equal.sym(Nat,next,Nat.add(q,base),N.succ_mul(x,base)) : N.lt(Nat.add(q,c),_); N.add_lt_add_left(c,base,q,cd))
+  +le = N.add_le_add_right(p,q,c,N.mul_le_mul_left(m,base,x,md))
+  N.lt_of_lt_of_le(Nat.add(p,c),next,Nat.mul(base,base),
+    N.lt_of_le_of_lt(Nat.add(p,c),Nat.add(q,c),next,le,lt),N.mul_le_mul_right(1n+x,base,base,N.succ_le_of_lt(x,base,xd)))
+
+def below_word(+n: Nat,+cap: Nat,eq: {L.pow2(32n) == cap : Nat},bound: N.lt(n,cap)) ->
+    N.lt(n,L.pow2(32n)):
+  %Equal.sym(Nat,L.pow2(32n),cap,eq) : N.lt(n,_)
+  bound
+
+def mul_add_at(+x: U32,+m: U32,+c: U32,+cap: Nat,+cap_eq: {L.pow2(32n) == cap : Nat},
+    +bound: N.lt(Nat.add(Nat.mul(U32.to_nat(x),U32.to_nat(m)),U32.to_nat(c)),cap)) ->
+    {U32.to_nat(U32.add(U32.mul(x,m),c)) == Nat.add(Nat.mul(U32.to_nat(x),U32.to_nat(m)),U32.to_nat(c)) : Nat}:
+  +p = Nat.mul(U32.to_nat(x),U32.to_nat(m))
+  +k = U32.to_nat(c)
+  +sum = Nat.add(p,k)
+  +product_bound = N.lt_of_le_of_lt(p,sum,cap,N.le_add_right(p,k),bound)
+  +eq = L.u32_mul_nat(x,m,below_word(p,cap,cap_eq,product_bound))
+  +add_fits : N.lt(Nat.add(U32.to_nat(U32.mul(x,m)),k),cap) =
+    (%Equal.sym(Nat,U32.to_nat(U32.mul(x,m)),p,eq) : N.lt(Nat.add(_,k),cap); bound)
+  Equal.trans(Nat,U32.to_nat(U32.add(U32.mul(x,m),c)),Nat.add(U32.to_nat(U32.mul(x,m)),k),sum,
+    L.u32_add_nat(U32.mul(x,m),c,below_word(Nat.add(U32.to_nat(U32.mul(x,m)),k),cap,cap_eq,add_fits)),
+    Equal.cong(Nat,Nat,y => Nat.add(y,k),U32.to_nat(U32.mul(x,m)),p,eq))
+
+def carry_bound(+t: U32,+base: Nat,+cap: Nat,+q: Nat,+r: Nat,e: {Nat.add(Nat.mul(q,base),r) == U32.to_nat(t) : Nat},
+    word_cap: {L.pow2(32n) == cap : Nat},product: {cap == Nat.mul(base,base) : Nat}) -> N.lt(q,base):
+  +p = Nat.mul(q,base)
+  +word = U32.to_nat(t)
+  +room : N.lt(word,cap) = (%word_cap : N.lt(word,_); L.u32_to_nat_lt(t))
+  +min : N.le(p,word) = (%e : N.le(p,_); N.le_add_right(p,r))
+  N.lt_of_mul_lt_mul_right(q,base,base,
+    (%product : N.lt(p,_); N.lt_of_le_of_lt(p,word,cap,min,room)))
+
+def product_order(+v: Nat,+base: Nat,+m: Nat) ->
+    {Nat.mul(Nat.mul(v,base),m) == Nat.mul(Nat.mul(v,m),base) : Nat}:
+  %Equal.sym(Nat,Nat.mul(Nat.mul(v,base),m),Nat.mul(v,Nat.mul(base,m)),N.mul_assoc(v,base,m)) :
+    {_ == Nat.mul(Nat.mul(v,m),base) : Nat}
+  %Equal.sym(Nat,Nat.mul(base,m),Nat.mul(m,base),N.mul_comm(base,m)) :
+    {Nat.mul(v,_) == Nat.mul(Nat.mul(v,m),base) : Nat}
+  Equal.sym(Nat,Nat.mul(Nat.mul(v,m),base),Nat.mul(v,Nat.mul(m,base)),N.mul_assoc(v,m,base))
+
+def fold_product(+v: Nat,+base: Nat,+m: Nat,+q: Nat,+r: Nat,+x: Nat,+c: Nat,
+    split: {Nat.add(Nat.mul(q,base),r) == Nat.add(Nat.mul(x,m),c) : Nat}) ->
+    {Nat.add(Nat.mul(Nat.add(Nat.mul(v,m),q),base),r) == Nat.add(Nat.mul(Nat.add(Nat.mul(v,base),x),m),c) : Nat}:
+  +a = Nat.mul(Nat.mul(v,m),base)
+  +b = Nat.mul(q,base)
+  +d = Nat.mul(x,m)
+  +goal = Nat.add(Nat.mul(Nat.add(Nat.mul(v,base),x),m),c)
+  %Equal.sym(Nat,Nat.mul(Nat.add(Nat.mul(v,m),q),base),Nat.add(a,b),N.add_mul(Nat.mul(v,m),q,base)) :
+    {Nat.add(_,r) == goal : Nat}
+  %Equal.sym(Nat,Nat.add(Nat.add(a,b),r),Nat.add(a,Nat.add(b,r)),N.add_assoc(a,b,r)) : {_ == goal : Nat}
+  %Equal.sym(Nat,Nat.add(b,r),Nat.add(d,c),split) : {Nat.add(a,_) == goal : Nat}
+  %N.add_assoc(a,d,c) : {_ == goal : Nat}
+  %product_order(v,base,m) : {Nat.add(Nat.add(_,d),c) == goal : Nat}
+  %N.add_mul(Nat.mul(v,base),x,m) : {Nat.add(_,c) == goal : Nat}
+  {==}
+
+def limbs(xs: List<&2,U32>,+base: Nat) -> Type:
+  match xs:
+    case Nil{}: Unit
+    case Con{x,t}: N.lt(U32.to_nat(x),base) & limbs(t,base)
+
+def low_bound(+x: U32,+n: U32,+k: Nat,+mask: U32,width: {U32.to_nat(n) == k : Nat},bits: {Bits.mask(n) == mask : U32}) ->
+    N.lt(U32.to_nat(U32.and(x,mask)),L.pow2(k)):
+  U32{+w} = x
+  +x : U32 = U32{w}
+  %bits : N.lt(U32.to_nat(U32.and(x,_)),L.pow2(k))
+  %width : N.lt(U32.to_nat(U32.and(x,Bits.mask(n))),L.pow2(_))
+  %Equal.sym(U32,U32.and(U32{w},Bits.mask(n)),U32{Field.low(32n,U32.to_nat(n),w)},Field.and_mask_word(U32{w},n)) :
+    N.lt(U32.to_nat(_),L.pow2(U32.to_nat(n)))
+  Field.low_lt(32n,U32.to_nat(n),w)
+
+def mul1_empty(z: Bool,+base: Nat,+c: U32,zero: {U32.is_zero(c) == z : Bool},cd: N.lt(U32.to_nat(c),base)) ->
+    {value(base,F.Big.lone(z,c)) == U32.to_nat(c) : Nat} & limbs(F.Big.lone(z,c),base):
+  match z:
+    case True{}: (lone(True{},base,c,zero),Unit{})
+    case False{}: (limb(base,c),(cd,Unit{}))
+
+def mul1_join(+xs: List<&2,U32>,+x: U32,+m: U32,+c: U32,+t: U32,+base: Nat,
+    split: {Nat.add(Nat.mul(U32.to_nat(U32.shrn(t,16n)),base),U32.to_nat(U32.and(t,65535))) ==
+      Nat.add(Nat.mul(U32.to_nat(x),U32.to_nat(m)),U32.to_nat(c)) : Nat},
+    low_ok: N.lt(U32.to_nat(U32.and(t,65535)),base),
+    next: {value(base,F.Big.mul1(xs,m,U32.shrn(t,16n))) ==
+        Nat.add(Nat.mul(value(base,xs),U32.to_nat(m)),U32.to_nat(U32.shrn(t,16n))) : Nat} &
+      limbs(F.Big.mul1(xs,m,U32.shrn(t,16n)),base)) ->
+    {value(base,Con{U32.and(t,65535),F.Big.mul1(xs,m,U32.shrn(t,16n))}) ==
+        Nat.add(Nat.mul(value(base,Con{x,xs}),U32.to_nat(m)),U32.to_nat(c)) : Nat} &
+      limbs(Con{U32.and(t,65535),F.Big.mul1(xs,m,U32.shrn(t,16n))},base):
+  (eq,rest) = next
+  +q = U32.to_nat(U32.shrn(t,16n))
+  +r = U32.to_nat(U32.and(t,65535))
+  +v = value(base,xs)
+  +out = F.Big.mul1(xs,m,U32.shrn(t,16n))
+  +right = Nat.add(Nat.mul(value(base,Con{x,xs}),U32.to_nat(m)),U32.to_nat(c))
+  ((%Equal.sym(Nat,value(base,out),Nat.add(Nat.mul(v,U32.to_nat(m)),q),eq) :
+      {Nat.add(Nat.mul(_,base),r) == right : Nat};
+    fold_product(v,base,U32.to_nat(m),q,r,U32.to_nat(x),U32.to_nat(c),split)),(low_ok,rest))
+
+def mul1_at(+a: List<&2,U32>,+m: U32,+c: U32,+base: Nat,+cap: Nat,+radix: {L.pow2(16n) == base : Nat},
+    +word: {L.pow2(32n) == cap : Nat},+square: {cap == Nat.mul(base,base) : Nat},
+    +md: N.le(U32.to_nat(m),base),+cd: N.lt(U32.to_nat(c),base),valid: limbs(a,base)) ->
+    {value(base,F.Big.mul1(a,m,c)) == Nat.add(Nat.mul(value(base,a),U32.to_nat(m)),U32.to_nat(c)) : Nat} & limbs(F.Big.mul1(a,m,c),base):
+  match a:
+    case Nil{}: mul1_empty(U32.is_zero(c),base,c,{==},cd)
+    case Con{+x,+xs}:
+      (xd,xt) = valid
+      +t = U32.add(U32.mul(x,m),c)
+      +carry = U32.shrn(t,16n)
+      +low = U32.and(t,65535)
+      +q = U32.to_nat(carry)
+      +r = U32.to_nat(low)
+      +p = Nat.add(Nat.mul(q,base),r)
+      +by = Nat.add(Nat.mul(U32.to_nat(x),U32.to_nat(m)),U32.to_nat(c))
+      +sum_bound : N.lt(by,cap) =
+        (%Equal.sym(Nat,cap,Nat.mul(base,base),square) : N.lt(by,_);
+          mul_add_bound(U32.to_nat(x),U32.to_nat(m),U32.to_nat(c),base,xd,md,cd))
+      +split : {p == U32.to_nat(t) : Nat} = (%radix : {Nat.add(Nat.mul(q,_),r) == U32.to_nat(t) : Nat}; split16(t))
+      +now = Equal.trans(Nat,p,U32.to_nat(t),by,split,mul_add_at(x,m,c,cap,word,sum_bound))
+      low_ok : N.lt(r,base) = (%radix : N.lt(r,_); low_bound(t,16,16n,65535,{==},{==}))
+      mul1_join(xs,x,m,c,t,base,now,low_ok,
+        mul1_at(xs,m,carry,base,cap,radix,word,square,md,carry_bound(t,base,cap,q,r,split,word,square),xt))
+
+def radix_square(+k: Nat,+n: Nat,e: {n == Nat.add(k,k) : Nat}) -> {L.pow2(n) == Nat.mul(L.pow2(k),L.pow2(k)) : Nat}:
+  Equal.trans(Nat,L.pow2(n),L.pow2(Nat.add(k,k)),Nat.mul(L.pow2(k),L.pow2(k)),
+    Equal.cong(Nat,Nat,L.pow2,n,Nat.add(k,k),e),Field.pow2_add(k,k))
+
+def mul1(+a: List<&2,U32>,+m: U32,+c: U32,md: N.le(U32.to_nat(m),L.pow2(16n)),
+    cd: N.lt(U32.to_nat(c),L.pow2(16n)),valid: limbs(a,L.pow2(16n))) ->
+    {value(L.pow2(16n),F.Big.mul1(a,m,c)) ==
+      Nat.add(Nat.mul(value(L.pow2(16n),a),U32.to_nat(m)),U32.to_nat(c)) : Nat} & limbs(F.Big.mul1(a,m,c),L.pow2(16n)):
+  mul1_at(a,m,c,L.pow2(16n),L.pow2(32n),{==},{==},radix_square(16n,32n,{==}),md,cd,valid)
