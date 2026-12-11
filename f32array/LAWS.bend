@@ -3,6 +3,7 @@ import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import ./f32array.bend as A
 import ../lemmas/perfect.bend as P
 import ../lemmas/lemmas.bend as L
+import ./map-view-proof.bend as MapView
 
 def octets(xs: List<&2, U32>) -> String:
   match xs:
@@ -189,8 +190,14 @@ law slice_clamps_start:
 law concat_pieces:
   {list(A.concat([of([1.0, 2.5]), of([]), of([neg2(), 0.5, 3.0])])) == [1.0, 2.5, neg2(), 0.5, 3.0] : List<&2, F32>}
 
-law map_each:
-  {list(A.map(~flip, of([1.0, neg2(), 0.5]))) == [neg1(), 2.0, neghalf()] : List<&2, F32>}
+law map_matches_list:
+  for ~f: F32 -> F32
+  for a: A.F32Array
+  for valid: Packed(a)
+  for +limit: Nat
+  for word_limit: {limit == L.pow2(32n) : Nat}
+  for fit: P.lt(Nat.add(U32.to_nat(len(a)),7n),limit)
+  {A.to_list(A.map(~f,a)) == MapView.map_list(~f,A.to_list(a)) : List<&2,F32>}
 
 # The lanes past len stay +0.0, so sum and dot can add whole cells.
 law map_keeps_tail:
@@ -262,9 +269,6 @@ law slice_aligned_tail:
 
 law concat_cells:
   {list(A.concat([of([1.0, 2.5, neg2(), 0.5, 3.0, 4.0, 5.0, 6.0]), of([7.0, 8.0]), of([9.0])])) == eleven() : List<&2, F32>}
-
-law map_cells:
-  {list(A.map(~flip, of(eleven()))) == flipped() : List<&2, F32>}
 
 law fold_cells:
   {folded(A.fold(~List<&2, F32>, ~push, of(eleven()), [])) == [9.0, 8.0, 7.0, 6.0, 5.0, 4.0, 3.0, 0.5, neg2(), 2.5, 1.0] : List<&2, F32>}
