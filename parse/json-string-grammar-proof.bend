@@ -16,6 +16,7 @@ type ScalarPiece is Data:
   ShortForm{letter: U32}
   HexScalar{unit: U.Quad}
   LoneLow{unit: U.Quad}
+  LoneHigh{unit: U.Quad}
   SurrogatePair{high: U.Quad,low: U.Quad}
 
 def glyph(p: ScalarPiece) -> Spans.Glyph:
@@ -24,6 +25,7 @@ def glyph(p: ScalarPiece) -> Spans.Glyph:
     case ShortForm{+e}: Spans.Glyph{92,SCon{Chr{e},SNil{}},J.esc.simple(e)}
     case HexScalar{+q}: Spans.Glyph{92,SCon{Chr{117},U.text(q)},U.value(q)}
     case LoneLow{+q}: Spans.Glyph{92,SCon{Chr{117},U.text(q)},65533}
+    case LoneHigh{+q}: Spans.Glyph{92,SCon{Chr{117},U.text(q)},65533}
     case SurrogatePair{+q,+r}: Spans.Glyph{92,Unicode.pair_tail(q,r),J.join((U.value(q),U.value(r)))}
 
 def glyphs(ps: List<&2,ScalarPiece>) -> List<&2,Spans.Glyph>:
@@ -31,18 +33,24 @@ def glyphs(ps: List<&2,ScalarPiece>) -> List<&2,Spans.Glyph>:
     case Nil{}: Nil{}
     case Con{h,t}: Con{glyph(h),glyphs(t)}
 
-def allowed(p: ScalarPiece) -> Type:
+type NotLow<-s: String> is Type:
+  NonUnicode{miss: {String.starts_with(s,"\\u") == False{} : Bool}}
+  NonLowUnit{unit: U.Quad,rest: String,form: {s == U.spell(unit,rest) : String},
+    digits: U.digits(unit),not_low: {J.is_lo(U.value(unit)) == False{} : Bool}}
+
+def allowed(p: ScalarPiece,+s: String) -> Type:
   match p:
     case Direct{c}: {J.is_plain(c) == True{} : Bool}
     case ShortForm{+e}: {U32.is_eq(e,117) == False{} : Bool} & {J.is_simple(e) == True{} : Bool}
     case HexScalar{+q}: U.digits(q) & {J.is_hi(U.value(q)) == False{} : Bool} & {J.is_lo(U.value(q)) == False{} : Bool}
     case LoneLow{+q}: U.digits(q) & {J.is_hi(U.value(q)) == False{} : Bool} & {J.is_lo(U.value(q)) == True{} : Bool}
+    case LoneHigh{+q}: U.digits(q) & {J.is_hi(U.value(q)) == True{} : Bool} & NotLow<s>
     case SurrogatePair{+q,+r}: U.digits(q) & U.digits(r) & {J.is_hi(U.value(q)) == True{} : Bool} & {J.is_lo(U.value(r)) == True{} : Bool}
 
-def valid(ps: List<&2,ScalarPiece>) -> Type:
+def valid(ps: List<&2,ScalarPiece>,+tail: String) -> Type:
   match ps:
     case Nil{}: Unit
-    case Con{p,t}: allowed(p) & valid(t)
+    case Con{p,+t}: allowed(p,Spans.spelling(glyphs(t),tail)) & valid(t,tail)
 
 def take_piece(g: Spans.Glyph,+tail: String,+o: U32,+n: Nat) -> Type:
   match g:
@@ -79,7 +87,7 @@ def move_extent(+s: String,+t: String,+o: U32,+limit: Nat,eq: {s == t : String},
   bound
 
 def pair_piece(+q: U.Quad,+r: U.Quad,+s: String,+o: U32,+n: Nat,+limit: Nat,+fit: N.le(limit,L.pow2(32n)),
-    good: allowed(SurrogatePair{q,r}),+bound: N.lt(extent(glyph(SurrogatePair{q,r}),s,o),limit)) ->
+    good: allowed(SurrogatePair{q,r},s),+bound: N.lt(extent(glyph(SurrogatePair{q,r}),s,o),limit)) ->
     take_piece(glyph(SurrogatePair{q,r}),s,o,n):
   (qa,qb,high,low) = good
   +t = U.spell(r,s)
@@ -93,8 +101,50 @@ def pair_piece(+q: U.Quad,+r: U.Quad,+s: String,+o: U32,+n: Nat,+limit: Nat,+fit
   Unicode.pair_with(q,r,s,o,n,qa,qb,high,low,
     Unicode.prefix_room(q,o,limit,fit,first_bound),Unicode.prefix_room(r,j,limit,fit,unicode_room(r,s,j,limit,room)))
 
+def next(g: Spans.Glyph,+o: U32,+n: Nat) -> P.Cur:
+  match g:
+    case Spans.Glyph{c,w,v}: Spans.skip(c,w,o,n)
+
+def high_with(+q: U.Quad,+r: U.Quad,+s: String,+o: U32,+n: Nat,+limit: Nat,fit: N.le(limit,L.pow2(32n)),
+    digits: U.digits(q),high: {J.is_hi(U.value(q)) == True{} : Bool},next_digits: U.digits(r),not_low: {J.is_lo(U.value(r)) == False{} : Bool},
+    bound: N.lt(Nat.add(U32.to_nat(o),Nat.add(2n,String.length(U.text(q)))),limit),
+    first: {U32.add(o,2) == U32.add(U32.add(o,1),1) : U32} &
+      N.lt(Nat.add(U32.to_nat(U32.add(o,2)),String.length(U.text(q))),L.pow2(32n)),
+    second: {U32.add(P.off(Spans.skip(92,SCon{Chr{117},U.text(q)},o,n)),2) ==
+      U32.add(U32.add(P.off(Spans.skip(92,SCon{Chr{117},U.text(q)},o,n)),1),1) : U32} &
+      N.lt(Nat.add(U32.to_nat(U32.add(P.off(Spans.skip(92,SCon{Chr{117},U.text(q)},o,n)),2)),String.length(U.text(r))),L.pow2(32n))) ->
+    take_piece(glyph(LoneHigh{q}),U.spell(r,s),o,n):
+  (off,first_room) = first
+  (second_off,second_room) = second
+  Unicode.high_before_non_low(q,r,s,o,n,limit,fit,bound,digits,high,next_digits,not_low,off,second_room)
+
+def high_non_low(+q: U.Quad,+r: U.Quad,+s: String,+o: U32,+n: Nat,+limit: Nat,+fit: N.le(limit,L.pow2(32n)),
+    digits: U.digits(q),high: {J.is_hi(U.value(q)) == True{} : Bool},next_digits: U.digits(r),not_low: {J.is_lo(U.value(r)) == False{} : Bool},
+    +bound: N.lt(extent(glyph(LoneHigh{q}),U.spell(r,s),o),limit)) ->
+    take_piece(glyph(LoneHigh{q}),U.spell(r,s),o,n):
+  +tail = U.spell(r,s)
+  +w : String = SCon{Chr{117},U.text(q)}
+  +j = P.off(Spans.skip(92,w,o,n))
+  +first = unicode_room(q,tail,o,limit,bound)
+  +rest = remaining(o,j,tail,limit,Bounds.advance(92,w,tail,o,n,limit,fit,bound))
+  high_with(q,r,s,o,n,limit,fit,digits,high,next_digits,not_low,first,
+    Unicode.prefix_room(q,o,limit,fit,first),Unicode.prefix_room(r,j,limit,fit,unicode_room(r,s,j,limit,rest)))
+
+def high_lookahead(+q: U.Quad,+s: String,+o: U32,+n: Nat,+limit: Nat,+fit: N.le(limit,L.pow2(32n)),
+    digits: U.digits(q),high: {J.is_hi(U.value(q)) == True{} : Bool},look: NotLow<s>,
+    bound: N.lt(extent(glyph(LoneHigh{q}),s,o),limit)) ->
+    take_piece(glyph(LoneHigh{q}),s,o,n):
+  match look:
+    case NonUnicode{miss}: Unicode.high_before_non_unicode(q,s,o,n,limit,fit,unicode_room(q,s,o,limit,bound),digits,high,miss)
+    case NonLowUnit{+r,+tail,+form,next_digits,not_low}:
+      +w = U.spell(r,tail)
+      +e = Equal.cong(String,String,x => U.spell(q,x),s,w,form)
+      +room = move_extent(U.spell(q,w),U.spell(q,s),o,limit,Equal.sym(String,U.spell(q,s),U.spell(q,w),e),bound)
+      %Equal.sym(String,s,w,form) : take_piece(glyph(LoneHigh{q}),_,o,n)
+      high_non_low(q,r,tail,o,n,limit,fit,digits,high,next_digits,not_low,room)
+
 def decide(p: ScalarPiece,+s: String,+o: U32,+n: Nat,+limit: Nat,fit: N.le(limit,L.pow2(32n)),
-    good: allowed(p),bound: N.lt(extent(glyph(p),s,o),limit)) -> take_piece(glyph(p),s,o,n):
+    good: allowed(p,s),bound: N.lt(extent(glyph(p),s,o),limit)) -> take_piece(glyph(p),s,o,n):
   match p:
     case Direct{+c}: Run.plain_char(c,s,o,n,good)
     case ShortForm{+e}:
@@ -106,11 +156,10 @@ def decide(p: ScalarPiece,+s: String,+o: U32,+n: Nat,+limit: Nat,fit: N.le(limit
     case LoneLow{+q}:
       (digits,high,low) = good
       Unicode.low_lone(q,s,o,n,limit,fit,unicode_room(q,s,o,limit,bound),digits,high,low)
+    case LoneHigh{+q}:
+      (digits,high,look) = good
+      high_lookahead(q,s,o,n,limit,fit,digits,high,look,bound)
     case SurrogatePair{+q,+r}: pair_piece(q,r,s,o,n,limit,fit,good,bound)
-
-def next(g: Spans.Glyph,+o: U32,+n: Nat) -> P.Cur:
-  match g:
-    case Spans.Glyph{c,w,v}: Spans.skip(c,w,o,n)
 
 def consume(g: Spans.Glyph,+tail: String,+o: U32,+n: Nat,+limit: Nat,fit: N.le(limit,L.pow2(32n)),
     h: N.lt(extent(g,tail,o),limit)) ->
@@ -136,7 +185,7 @@ def chain(+p: Spans.Glyph,+ps: List<&2,Spans.Glyph>,+tail: String,+o: U32,+n: Na
   (one,inc,resume(room))
 
 def moves(ps: List<&2,ScalarPiece>,+tail: String,+o: U32,+n: Nat,+limit: Nat,+fit: N.le(limit,L.pow2(32n)),
-    good: valid(ps),bound: N.lt(Nat.add(String.length(Spans.spelling(glyphs(ps),tail)),U32.to_nat(o)),limit)) ->
+    good: valid(ps,tail),bound: N.lt(Nat.add(String.length(Spans.spelling(glyphs(ps),tail)),U32.to_nat(o)),limit)) ->
     Spans.moves(glyphs(ps),tail,o,n):
   match ps:
     case Nil{}: Unit{}
@@ -151,7 +200,7 @@ def moves(ps: List<&2,ScalarPiece>,+tail: String,+o: U32,+n: Nat,+limit: Nat,+fi
       chain(g,ts,tail,o,n,limit,decide(p,s,o,n,limit,fit,h,room),consume(g,s,o,n,limit,fit,room),
         left => moves(t,tail,P.off(d),P.fuel(d),limit,fit,more,left))
 
-def quoted(+ps: List<&2,ScalarPiece>,+tail: String,+limit: Nat,fit: N.le(limit,L.pow2(32n)),good: valid(ps),
+def quoted(+ps: List<&2,ScalarPiece>,+tail: String,+limit: Nat,fit: N.le(limit,L.pow2(32n)),good: valid(ps,SCon{Chr{34},tail}),
     bound: N.lt(1n+String.length(Spans.spelling(glyphs(ps),SCon{Chr{34},tail})),limit)) ->
     {J.str(P.Cur{SCon{Chr{34},Spans.spelling(glyphs(ps),SCon{Chr{34},tail})},0,1n+String.length(Spans.spelling(glyphs(ps),SCon{Chr{34},tail}))}) ==
       P.Ok{J.chars(Spans.codes(glyphs(ps))),Spans.finish_at(glyphs(ps),tail,1,String.length(Spans.spelling(glyphs(ps),SCon{Chr{34},tail})))} : P.Res<String>}:

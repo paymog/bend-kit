@@ -187,3 +187,25 @@ def high_before_non_unicode(+q: U.Quad,+s: String,+o: U32,+n: Nat,+limit: Nat,+f
     Short.low_prefix_miss(s,a,f,miss))
   aligned_hit(q,s,o,n,65533,limit,fit,bound,Position.post_prefix(o,String.length(w),limit,fit,bound),
     room => U.high_lone(q,s,o,n,a,why,digits,room,high,reject))
+
+def high_before_non_low(+q: U.Quad,+r: U.Quad,+s: String,+o: U32,+n: Nat,+limit: Nat,+fit: N.le(limit,L.pow2(32n)),
+    +bound: N.lt(Nat.add(U32.to_nat(o),Nat.add(2n,String.length(U.text(q)))),limit),
+    digits: U.digits(q),high: {J.is_hi(U.value(q)) == True{} : Bool},
+    next_digits: U.digits(r),not_low: {J.is_lo(U.value(r)) == False{} : Bool},
+    first: {U32.add(o,2) == U32.add(U32.add(o,1),1) : U32},
+    next_room: N.lt(Nat.add(U32.to_nat(U32.add(P.off(Spans.skip(92,SCon{Chr{117},U.text(q)},o,n)),2)),String.length(U.text(r))),L.pow2(32n))) ->
+    {J.str.char(P.Cur{U.spell(q,U.spell(r,s)),o,n}) ==
+      P.Ok{65533,P.Cur{U.spell(r,s),P.off(Spans.skip(92,SCon{Chr{117},U.text(q)},o,n)),P.fuel(Spans.skip(92,SCon{Chr{117},U.text(q)},o,n))}} : P.Res<U32>}:
+  +w = U.spell(r,s)
+  +mid = U.end_at(q,w,o,n)
+  +p = Spans.skip(92,SCon{Chr{117},U.text(q)},o,n)
+  +j = P.off(p)
+  +k = P.fuel(p)
+  +end = U.end_at(r,s,j,k)
+  +expected : P.Cur = P.Cur{w,j,k}
+  +exact = alignment(q,w,o,n,first)
+  +reject : {J.u.lo(mid) == P.Err{P.off(end),"surrogate"} : P.Res<U32>} = (
+    %Equal.sym(P.Cur,mid,expected,exact) : {J.u.lo(_) == P.Err{P.off(end),"surrogate"} : P.Res<U32>}
+    U.not_lo(expected,end,U.value(r),not_low,U.unit(r,s,j,k,next_digits,next_room)))
+  aligned_hit(q,w,o,n,65533,limit,fit,bound,Position.post_prefix(o,String.length(U.text(q)),limit,fit,bound),
+    room => U.high_lone(q,w,o,n,P.off(end),"surrogate",digits,room,high,reject))
