@@ -4,6 +4,7 @@ import ../bytes/search-proof.bend as Search
 import ../bytes/search-prefix-proof.bend as Prefix
 import ../bytes/search-resume-proof.bend as Resume
 import ../bytes/append-proof.bend as Packed
+import ../bytes/reverse-proof.bend as Reverse
 import bend-mathlib@0.8.0.0/nat.bend as N
 import ../bytes/hub-proof.bend as Hub
 import ../bytes/bytes.bend as Local
@@ -247,3 +248,115 @@ def line_state(+fuel: Nat, +kind: U32, +pos: U32, +i: U32, +j: U32, -stack: List
   %e : {R.run.state(fuel,R.head.eol(kind,pos,stack,Bytes.find.from(Buf(len,tree),"\r\n",i))) ==
     R.run.state(fuel,R.head.eol(kind,pos,stack,_)) : Bytes.Bytes & R.St}
   {==}
+
+def linked_length(+len: U32, +tree: Tree.Tree<U32>, +limit: Nat, +shape: Shape(len,tree),
+    +size: N.lt(Nat.add(U32.to_nat(len),3n),limit), +fits: N.le(limit,L.pow2(32n))) ->
+    {String.length(Bytes.to_string(Buf(len,tree))) == U32.to_nat(len) : Nat}:
+  +d = Local.depth(Local.words(len))
+  +s = Search.visible(len,tree)
+  +exact = Equal.trans(String,Bytes.to_string(Buf(len,tree)),Packed.to_string(len,tree),s,
+    Hub.to_string.tree(len,tree),
+    Reverse.to_string_take(d,tree,len,Reverse.shape_of_canon(d,tree,len,shape),Reverse.depth_of(len,limit,size,fits),
+      Reverse.cap_of(len,limit,size,fits),L.u32_to_nat_lt(len)))
+  %Equal.sym(String,Bytes.to_string(Buf(len,tree)),s,exact) : {String.length(_) == U32.to_nat(len) : Nat}
+  Search.visible_len(len,tree,Reverse.shape_of_canon(d,tree,len,shape),limit,size,fits)
+
+def crlf_overlap(p: Nat, +s: Nat, h: N.lt(s,Nat.sub(p,1n))) ->
+    N.le(2n,p) & N.le(s,Nat.sub(p,2n)) & {Nat.sub(p,1n) == 1n+Nat.sub(p,2n) : Nat}:
+  match p:
+    case 0n: Empty.absurd(N.le(2n,0n) & N.le(s,0n) & {0n == 1n : Nat},N.lt_zero(s,h))
+    case 1n: Empty.absurd(N.le(2n,1n) & N.le(s,0n) & {0n == 1n : Nat},N.lt_zero(s,h))
+    case 2n+ +k:
+      (N.succ_le_succ(1n,1n+k,N.succ_le_succ(0n,k,N.zero_le(k))),
+        (%Equal.sym(Nat,Nat.sub(k,0n),k,N.sub_zero(k)) : N.le(s,_); N.le_of_lt_succ(s,k,h)),
+        Equal.cong(Nat,Nat,x => 1n+x,k,Nat.sub(k,0n),Equal.sym(Nat,Nat.sub(k,0n),k,N.sub_zero(k))))
+
+def max_pick(a: U32, b: U32) -> {U32.max(a,b) == Bool.pick(U32,U32.is_lt(a,b),b,a) : U32}:
+  match a b:
+    case U32{x} U32{y}: {==}
+
+def selected(take: Bool, +s: U32, +j: U32, +len: U32, +tree: Tree.Tree<U32>,
+    e: {U32.is_lt(s,j) == take : Bool},
+    proof: N.lt(U32.to_nat(s),U32.to_nat(j)) ->
+      {Bytes.find.from(Buf(len,tree),"\r\n",s) == Bytes.find.from(Buf(len,tree),"\r\n",j) : Bytes.Bytes & Maybe<&2,U32>}) ->
+    {Bytes.find.from(Buf(len,tree),"\r\n",s) == Bytes.find.from(Buf(len,tree),"\r\n",Bool.pick(U32,take,j,s)) : Bytes.Bytes & Maybe<&2,U32>}:
+  match take:
+    case False{}: {==}
+    case True{}:
+      proof(Equal.trans(Bool,Nat.is_lt(U32.to_nat(s),U32.to_nat(j)),U32.is_lt(s,j),True{},
+        Equal.sym(Bool,U32.is_lt(s,j),Nat.is_lt(U32.to_nat(s),U32.to_nat(j)),L.u32_is_lt_nat(s,j)),e))
+
+def at_overlap(take: Bool, +s: U32, +j: U32, +len: U32, +tree: Tree.Tree<U32>,
+    +e: {U32.is_lt(s,j) == take : Bool},
+    proof: N.lt(U32.to_nat(s),U32.to_nat(j)) ->
+      {Bytes.find.from(Buf(len,tree),"\r\n",s) == Bytes.find.from(Buf(len,tree),"\r\n",j) : Bytes.Bytes & Maybe<&2,U32>}) ->
+    {Bytes.find.from(Buf(len,tree),"\r\n",s) == Bytes.find.from(Buf(len,tree),"\r\n",U32.max(s,j)) : Bytes.Bytes & Maybe<&2,U32>}:
+  %Equal.sym(U32,U32.max(s,j),Bool.pick(U32,U32.is_lt(s,j),j,s),max_pick(s,j)) :
+    {Bytes.find.from(Buf(len,tree),"\r\n",s) == Bytes.find.from(Buf(len,tree),"\r\n",_) : Bytes.Bytes & Maybe<&2,U32>}
+  %Equal.sym(Bool,U32.is_lt(s,j),take,e) :
+    {Bytes.find.from(Buf(len,tree),"\r\n",s) == Bytes.find.from(Buf(len,tree),"\r\n",Bool.pick(U32,_,j,s)) : Bytes.Bytes & Maybe<&2,U32>}
+  selected(take,s,j,len,tree,e,proof)
+
+def resume_crlf_fit(+s: U32, +j: U32, +old: U32, +prior: Tree.Tree<U32>, +len: U32, +tree: Tree.Tree<U32>,
+    +tail: String, +extra: Nat, +limit: Nat, +a: Shape(old,prior), +b: Shape(len,tree),
+    +old_bound: N.lt(Nat.add(U32.to_nat(old),3n),limit), +new_bound: N.lt(Nat.add(U32.to_nat(len),3n),limit),
+    +fits: N.le(limit,L.pow2(32n)), width: N.lt(2n,limit),
+    joined: {Bytes.to_string(Buf(len,tree)) == Bytes.to_string(Buf(old,prior)) ++ tail : String},
+    after: {String.length(tail) == 1n+extra : Nat},
+    miss: {Search.result(Bytes.find.from(Buf(old,prior),"\r\n",s)) == None{} : Maybe<&2,Nat>},
+    sub: {U32.to_nat(j) == Nat.sub(U32.to_nat(old),1n) : Nat},
+    bounds: N.le(2n,U32.to_nat(old)) & N.le(U32.to_nat(s),Nat.sub(U32.to_nat(old),2n)) &
+      {Nat.sub(U32.to_nat(old),1n) == 1n+Nat.sub(U32.to_nat(old),2n) : Nat}) ->
+    {Bytes.find.from(Buf(len,tree),"\r\n",s) ==
+      Bytes.find.from(Buf(len,tree),"\r\n",j) : Bytes.Bytes & Maybe<&2,U32>}:
+  (room,start,edge) = bounds
+  +p = U32.to_nat(old)
+  +x = U32.to_nat(s)
+  +n = String.length(Bytes.to_string(Buf(old,prior)))
+  +length = linked_length(old,prior,limit,a,old_bound,fits)
+  +exact = Equal.sym(Nat,n,p,length)
+  resume_packed("\r\n",s,j,old,prior,len,tree,tail,extra,limit,a,b,old_bound,new_bound,fits,width,joined,after,
+    (%exact : N.le(2n,_); room),
+    (%exact : N.le(x,Nat.sub(_,2n)); start),
+    (%exact : {U32.to_nat(j) == 1n+Nat.sub(_,2n) : Nat}
+     Equal.trans(Nat,U32.to_nat(j),Nat.sub(p,1n),1n+Nat.sub(p,2n),sub,edge)),miss)
+
+def resume_crlf(+s: U32, +old: U32, +prior: Tree.Tree<U32>, +len: U32, +tree: Tree.Tree<U32>,
+    +tail: String, +extra: Nat, +limit: Nat, +a: Shape(old,prior), +b: Shape(len,tree),
+    +old_bound: N.lt(Nat.add(U32.to_nat(old),3n),limit), +new_bound: N.lt(Nat.add(U32.to_nat(len),3n),limit),
+    +fits: N.le(limit,L.pow2(32n)), width: N.lt(2n,limit),
+    positive: N.le(1n,U32.to_nat(old)),
+    joined: {Bytes.to_string(Buf(len,tree)) == Bytes.to_string(Buf(old,prior)) ++ tail : String},
+    after: {String.length(tail) == 1n+extra : Nat},
+    miss: {Search.result(Bytes.find.from(Buf(old,prior),"\r\n",s)) == None{} : Maybe<&2,Nat>}) ->
+    {Bytes.find.from(Buf(len,tree),"\r\n",s) ==
+      Bytes.find.from(Buf(len,tree),"\r\n",U32.max(s,U32.sub(old,1))) : Bytes.Bytes & Maybe<&2,U32>}:
+  +j = U32.sub(old,1)
+  +p = U32.to_nat(old)
+  +x = U32.to_nat(s)
+  +sub = L.u32_sub_nat(old,1,positive)
+  at_overlap(U32.is_lt(s,j),s,j,len,tree,{==},h =>
+    +above : N.lt(x,Nat.sub(p,1n)) = (%sub : N.lt(x,_); h)
+    resume_crlf_fit(s,j,old,prior,len,tree,tail,extra,limit,a,b,old_bound,new_bound,fits,width,joined,after,
+      miss,sub,crlf_overlap(p,x,above)))
+
+def replace_buffer(b: Bytes.Bytes, r: Bytes.Bytes & R.St) -> Bytes.Bytes & R.St:
+  (prior,state) = r
+  (b,state)
+
+# head.wait preserves the original type byte and aggregate stack. Only the
+# earliest still-viable CRLF candidate moves when a nonempty suffix arrives.
+def resume_head_wait(+fuel: Nat, +kind: U32, +pos: U32, -stack: List<&1,R.Frame>,
+    +old: U32, +prior: Tree.Tree<U32>, +len: U32, +tree: Tree.Tree<U32>,
+    +tail: String, +extra: Nat, +limit: Nat, +a: Shape(old,prior), +b: Shape(len,tree),
+    +old_bound: N.lt(Nat.add(U32.to_nat(old),3n),limit), +new_bound: N.lt(Nat.add(U32.to_nat(len),3n),limit),
+    +fits: N.le(limit,L.pow2(32n)), width: N.lt(2n,limit), positive: N.le(1n,U32.to_nat(old)),
+    joined: {Bytes.to_string(Buf(len,tree)) == Bytes.to_string(Buf(old,prior)) ++ tail : String},
+    after: {String.length(tail) == 1n+extra : Nat},
+    miss: {Search.result(Bytes.find.from(Buf(old,prior),"\r\n",U32.add(pos,1))) == None{} : Maybe<&2,Nat>}) ->
+    {R.run.state(1n+fuel,(Buf(len,tree),R.SLine{kind,pos,U32.add(pos,1),stack})) ==
+      R.run.state(1n+fuel,replace_buffer(Buf(len,tree),
+        R.run.state(1n,R.head.wait(kind,pos,stack,(Buf(old,prior),old))))) : Bytes.Bytes & R.St}:
+  +s = U32.add(pos,1)
+  line_state(fuel,kind,pos,s,U32.max(s,U32.sub(old,1)),stack,len,tree,
+    resume_crlf(s,old,prior,len,tree,tail,extra,limit,a,b,old_bound,new_bound,fits,width,positive,joined,after,miss))
