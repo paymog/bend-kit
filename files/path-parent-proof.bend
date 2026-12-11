@@ -95,62 +95,35 @@ def combine(+par: String, +abs: Bool, +h: String, +t: S.Parts(), +ec: K.Entry<ab
     {R.final(abs, K.run(_, t, abs)) == R.final(abs, Con{h, t}) : String}
   Equal.cong(S.Parts(), String, ys => R.final(abs, ys), K.step(h, t, abs), Con{h, t}, K.accepted(abs, h, t, ec))
 
-def rel_parent(+h: String, +t: S.Parts(), ec: K.Entry<False{}, h, t>, hf: S.SlashFree(h),
-    tc: K.Canonical(False{}, t), vw: {F.path.is_absolute(R.final(False{}, t)) == False{} : Bool} &
-      {S.split(R.final(False{}, t)) == R.segments_flag(False{}, rev(t)) : S.Parts()}) ->
-    {F.path.normalize(F.path.join(R.final(False{}, t), h)) == R.final(False{}, Con{h, t}) : String}:
+def canonical_parent(+abs: Bool, +h: String, +t: S.Parts(), ec: K.Entry<abs, h, t>, hf: S.SlashFree(h),
+    tc: K.Canonical(abs, t), vw: {F.path.is_absolute(R.final(abs, t)) == abs : Bool} &
+      {S.split(R.final(abs, t)) == R.segments_flag(abs, rev(t)) : S.Parts()}) ->
+    {F.path.normalize(F.path.join(R.final(abs, t), h)) == R.final(abs, Con{h, t}) : String}:
   (ea, er) = vw
-  +p = R.final(False{}, t)
+  +p = R.final(abs, t)
   +xs = rev(t)
-  +e : {K.run(S.split(p), Nil{}, False{}) == t : S.Parts()} = (
-    %Equal.sym(S.Parts(), S.split(p), R.segments_flag(False{}, xs), er) : {K.run(_, Nil{}, False{}) == t : S.Parts()}
-    Equal.trans(S.Parts(), K.run(R.segments_flag(False{}, xs), Nil{}, False{}), K.run(xs, Nil{}, False{}), t,
-      R.ignore_sentinels(False{}, xs), K.replay(t, Nil{}, False{}, tc)))
-  combine(p, False{}, h, t, ec, hf, ea, e)
+  +e : {K.run(S.split(p), Nil{}, abs) == t : S.Parts()} = (
+    %Equal.sym(S.Parts(), S.split(p), R.segments_flag(abs, xs), er) : {K.run(_, Nil{}, abs) == t : S.Parts()}
+    Equal.trans(S.Parts(), K.run(R.segments_flag(abs, xs), Nil{}, abs), K.run(xs, Nil{}, abs), t,
+      R.ignore_sentinels(abs, xs), K.replay(t, Nil{}, abs, tc)))
+  combine(p, abs, h, t, ec, hf, ea, e)
 
-def abs_parent(+h: String, +t: S.Parts(), ec: K.Entry<True{}, h, t>, hf: S.SlashFree(h), +tc: K.Canonical(True{}, t)) ->
-    {F.path.normalize(F.path.join(R.render(True{}, Con{"", rev(t)}), h)) == R.final(True{}, Con{h, t}) : String}:
-  +p = R.render(True{}, Con{"", rev(t)})
-  +x = rev(t)
-  +js = String.join(Con{"", x}, "/")
-  +er = S.join_head(x, "", Unit{}, R.free(x, R.reverse_ok(t, Nil{}, True{}, tc, Unit{})))
-  +e : {K.run(S.split(p), Nil{}, True{}) == t : S.Parts()} = (
-    %Equal.sym(S.Parts(), S.split(js), Con{"", x}, er) : {K.run(Con{"", _}, Nil{}, True{}) == t : S.Parts()}
-    K.replay(t, Nil{}, True{}, tc))
-  combine(p, True{}, h, t, ec, hf, {==}, e)
+# The basename still comes from the original split; the parent drops its root sentinel.
+def parent_of(+abs: Bool, xs: S.Parts()) -> String:
+  R.render(abs, rev(List.tail(&2, String, rev(F.path.parent.parts(abs, xs)))))
 
-def from_rel(+h: String, +t: S.Parts(), +ec: K.Entry<False{}, h, t>, hf: S.SlashFree(h), +tc: K.Canonical(False{}, t)) ->
-    {F.path.normalize(F.path.join(R.render(False{}, rev(List.tail(&2, String, rev(rev(Con{h, t}))))),
-      F.path.file_name.fin(List.last(&2, String, rev(Con{h, t}))))) == R.final(False{}, Con{h, t}) : String}:
+def from_parts(+abs: Bool, +h: String, +t: S.Parts(), +raw: S.Parts(), +ec: K.Entry<abs, h, t>, hf: S.SlashFree(h), +tc: K.Canonical(abs, t),
+    name: {List.last(&2, String, raw) == Some{h} : Maybe<&2, String>}) ->
+    {F.path.normalize(F.path.join(R.render(abs, rev(List.tail(&2, String, rev(rev(Con{h, t}))))),
+      F.path.file_name.fin(List.last(&2, String, raw)))) == R.final(abs, Con{h, t}) : String}:
   %Equal.sym(S.Parts(), rev(rev(Con{h, t})), Con{h, t}, rev_back(Con{h, t})) :
-    {F.path.normalize(F.path.join(R.render(False{}, rev(List.tail(&2, String, _))),
-      F.path.file_name.fin(List.last(&2, String, rev(Con{h, t}))))) == R.final(False{}, Con{h, t}) : String}
-  %Equal.sym(Maybe<&2, String>, List.last(&2, String, rev(Con{h, t})), Some{h}, last_rev(h, t)) :
-    {F.path.normalize(F.path.join(R.final(False{}, t), F.path.file_name.fin(_))) == R.final(False{}, Con{h, t}) : String}
-  %Equal.sym(String, F.path.file_name.fin(Some{h}), h, named(False{}, h, t, ec)) :
-    {F.path.normalize(F.path.join(R.final(False{}, t), _)) == R.final(False{}, Con{h, t}) : String}
-  rel_parent(h, t, ec, hf, tc, R.view(False{}, rev(t), R.reverse_ok(t, Nil{}, False{}, tc, Unit{})))
-
-def rev_abs(+h: String, +t: S.Parts()) -> {rev(Con{"", rev(Con{h, t})}) == Con{h, S.cat_parts(t, [""])} : S.Parts()}:
-  %Equal.sym(S.Parts(), List.reverse.go(&2, String, rev(Con{h, t}), [""]), S.cat_parts(rev(rev(Con{h, t})), [""]), rev_acc(rev(Con{h, t}), Nil{}, [""])) :
-    {_ == Con{h, S.cat_parts(t, [""])} : S.Parts()}
-  %Equal.sym(S.Parts(), rev(rev(Con{h, t})), Con{h, t}, rev_back(Con{h, t})) :
-    {S.cat_parts(_, [""]) == Con{h, S.cat_parts(t, [""])} : S.Parts()}
-  {==}
-
-def from_abs(+h: String, +t: S.Parts(), +ec: K.Entry<True{}, h, t>, hf: S.SlashFree(h), tc: K.Canonical(True{}, t)) ->
-    {F.path.normalize(F.path.join(R.render(True{}, rev(List.tail(&2, String, rev(Con{"", rev(Con{h, t})})))),
-      F.path.file_name.fin(List.last(&2, String, Con{"", rev(Con{h, t})})))) == R.final(True{}, Con{h, t}) : String}:
-  %Equal.sym(S.Parts(), rev(Con{"", rev(Con{h, t})}), Con{h, S.cat_parts(t, [""])}, rev_abs(h, t)) :
-    {F.path.normalize(F.path.join(R.render(True{}, rev(List.tail(&2, String, _))),
-      F.path.file_name.fin(List.last(&2, String, Con{"", rev(Con{h, t})})))) == R.final(True{}, Con{h, t}) : String}
-  %Equal.sym(Maybe<&2, String>, List.last(&2, String, Con{"", rev(Con{h, t})}), Some{h}, last_rev_abs(h, t)) :
-    {F.path.normalize(F.path.join(R.render(True{}, rev(S.cat_parts(t, [""]))), F.path.file_name.fin(_))) == R.final(True{}, Con{h, t}) : String}
-  %Equal.sym(String, F.path.file_name.fin(Some{h}), h, named(True{}, h, t, ec)) :
-    {F.path.normalize(F.path.join(R.render(True{}, rev(S.cat_parts(t, [""]))), _)) == R.final(True{}, Con{h, t}) : String}
-  %Equal.sym(S.Parts(), rev(S.cat_parts(t, [""])), Con{"", rev(t)}, rev_cat(t, [""])) :
-    {F.path.normalize(F.path.join(R.render(True{}, _), h)) == R.final(True{}, Con{h, t}) : String}
-  abs_parent(h, t, ec, hf, tc)
+    {F.path.normalize(F.path.join(R.render(abs, rev(List.tail(&2, String, _))),
+      F.path.file_name.fin(List.last(&2, String, raw)))) == R.final(abs, Con{h, t}) : String}
+  %Equal.sym(Maybe<&2, String>, List.last(&2, String, raw), Some{h}, name) :
+    {F.path.normalize(F.path.join(R.final(abs, t), F.path.file_name.fin(_))) == R.final(abs, Con{h, t}) : String}
+  %Equal.sym(String, F.path.file_name.fin(Some{h}), h, named(abs, h, t, ec)) :
+    {F.path.normalize(F.path.join(R.final(abs, t), _)) == R.final(abs, Con{h, t}) : String}
+  canonical_parent(abs, h, t, ec, hf, tc, R.view(abs, rev(t), R.reverse_ok(t, Nil{}, abs, tc, Unit{})))
 
 def absolute_empty(abs: Bool, xs: S.Parts()) -> S.Parts():
   match abs:
@@ -168,7 +141,7 @@ def flag_rev(+t: S.Parts(), +h: String, +rest: S.Parts(), +abs: Bool) ->
     case Con{+c, +cs}: flag_rev(cs, c, Con{h, rest}, abs)
 
 def from_stack(+abs: Bool, +xs: S.Parts(), c: K.Canonical(abs, xs)) ->
-    {F.path.normalize(F.path.join(R.render(abs, rev(List.tail(&2, String, rev(R.segments_flag(abs, rev(xs)))))),
+    {F.path.normalize(F.path.join(parent_of(abs, R.segments_flag(abs, rev(xs))),
       F.path.file_name.fin(List.last(&2, String, R.segments_flag(abs, rev(xs)))))) == R.final(abs, xs) : String}:
   match abs xs:
     case True{} Nil{}: {==}
@@ -176,27 +149,27 @@ def from_stack(+abs: Bool, +xs: S.Parts(), c: K.Canonical(abs, xs)) ->
     case True{} Con{+h, +t}:
       (hc, hf, tc) = c
       %Equal.sym(S.Parts(), R.segments_flag(True{}, rev(Con{h, t})), Con{"", rev(Con{h, t})}, flag_rev(t, h, Nil{}, True{})) :
-        {F.path.normalize(F.path.join(R.render(True{}, rev(List.tail(&2, String, rev(_)))),
+        {F.path.normalize(F.path.join(parent_of(True{}, _),
           F.path.file_name.fin(List.last(&2, String, _)))) == R.final(True{}, Con{h, t}) : String}
-      from_abs(h, t, hc, hf, tc)
+      from_parts(True{}, h, t, Con{"", rev(Con{h, t})}, hc, hf, tc, last_rev_abs(h, t))
     case False{} Con{+h, +t}:
       (hc, hf, tc) = c
       %Equal.sym(S.Parts(), R.segments_flag(False{}, rev(Con{h, t})), rev(Con{h, t}), flag_rev(t, h, Nil{}, False{})) :
-        {F.path.normalize(F.path.join(R.render(False{}, rev(List.tail(&2, String, rev(_)))),
+        {F.path.normalize(F.path.join(parent_of(False{}, _),
           F.path.file_name.fin(List.last(&2, String, _)))) == R.final(False{}, Con{h, t}) : String}
-      from_rel(h, t, hc, hf, tc)
+      from_parts(False{}, h, t, rev(Con{h, t}), hc, hf, tc, last_rev(h, t))
 
 def bridge(+abs: Bool, +xs: S.Parts(), c: K.Canonical(abs, xs),
     v: {F.path.is_absolute(R.final(abs, xs)) == abs : Bool} & {S.split(R.final(abs, xs)) == R.segments_flag(abs, rev(xs)) : S.Parts()}) ->
-    {F.path.normalize(F.path.join(R.render(F.path.is_absolute(R.final(abs, xs)), rev(List.tail(&2, String, rev(S.split(R.final(abs, xs)))))),
+    {F.path.normalize(F.path.join(parent_of(F.path.is_absolute(R.final(abs, xs)), S.split(R.final(abs, xs))),
       F.path.file_name.fin(List.last(&2, String, S.split(R.final(abs, xs)))))) == R.final(abs, xs) : String}:
   (ae, se) = v
   +n = R.final(abs, xs)
   %Equal.sym(Bool, F.path.is_absolute(n), abs, ae) :
-    {F.path.normalize(F.path.join(R.render(_, rev(List.tail(&2, String, rev(S.split(n))))),
+    {F.path.normalize(F.path.join(parent_of(_, S.split(n)),
       F.path.file_name.fin(List.last(&2, String, S.split(n))))) == n : String}
   %Equal.sym(S.Parts(), S.split(n), R.segments_flag(abs, rev(xs)), se) :
-    {F.path.normalize(F.path.join(R.render(abs, rev(List.tail(&2, String, rev(_)))),
+    {F.path.normalize(F.path.join(parent_of(abs, _),
       F.path.file_name.fin(List.last(&2, String, _)))) == n : String}
   from_stack(abs, xs, c)
 

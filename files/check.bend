@@ -158,6 +158,9 @@ def main() -> IO(Unit):
   do IO<Unit>:
     require(String.eq(Fs.path.parent("."), ".") &&
       String.eq(Fs.path.parent("../.."), ".."), "relative parent is wrong")
+    require(String.eq(Fs.path.parent("/a/b"), "/a") &&
+      String.eq(Fs.path.parent("/a"), "/") &&
+      String.eq(Fs.path.parent("/"), "/"), "absolute parent must keep exactly one leading slash")
     +dir : String <- IO.try(String, Fs.temp_dir())
     empty : List<&2, String> <- IO.try(List<&2, String>, Fs.list_dir(dir))
     require(List.is_empty(&2, String, empty), "new temp directory is not empty")
