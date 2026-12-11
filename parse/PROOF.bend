@@ -4,6 +4,13 @@ import ./parse.bend as P
 import bend-mathlib@0.8.0.0/nat.bend as N
 import bend-mathlib@0.8.0.0/bool.bend as B
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
+import ./json-token-proof.bend as Token
+
+def Laws.lit_consumes_prefix(text, tail, off, left):
+  Token.literal(text,tail,off,left)
+
+def Laws.take_while_consumes_run(accept, text, tail, off, left, run, fence):
+  Token.scan(~accept,text,tail,off,left,run,fence)
 
 def map_id(~A: Data, r: P.Res<A>) -> {P.map.r(~A, ~A, ~(x => x), r) == r : P.Res<A>}:
   match r:

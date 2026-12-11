@@ -5,6 +5,7 @@ import bend-kit-json@0.7.3.2/json.bend as Json
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
+import ./json-token-proof.bend as Token
 
 law map_identity:
   for ~A: Data
@@ -140,6 +141,24 @@ law take_while_preserves_cursor:
   for cap: N.lt(len,L.pow2(32n))
   for valid: cursor_valid(len,c)
   cursor_result(String,len,P.take_while(~accept,c))
+
+law lit_consumes_prefix:
+  for +text: String
+  for +tail: String
+  for +off: U32
+  for +left: Nat
+  {P.lit(text,P.Cur{text ++ tail,off,left}) ==
+    P.Ok{text,P.Cur{tail,U32.add(off,U32.from_nat(String.length(text))),Nat.sub(left,String.length(text))}} : P.Res<String>}
+
+law take_while_consumes_run:
+  for ~accept: @+c: U32 -> Bool
+  for +text: String
+  for +tail: String
+  for +off: U32
+  for +left: Nat
+  for run: Token.All(~accept,text)
+  for fence: Token.Stopped(~accept,tail)
+  {P.take_while(~accept,P.Cur{text ++ tail,off,left}) == P.Ok{text,Token.advance(text,tail,off,left)} : P.Res<String>}
 
 def Preserves(-A: Data, +len: Nat, -p: P.Cur -> P.Res<A>) -> Type:
   @d: P.Cur -> cursor_valid(len,d) -> cursor_result(A,len,p(d))
