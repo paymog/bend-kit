@@ -136,3 +136,14 @@ def scan(~f: @+c: U32 -> Bool, p: String, +tail: String, +o: U32, +n: Nat, run: 
       %Equal.sym(Bool,f(h),True{},eh) :
         {P.take_while.go(~f,t ++ tail,h,o,n,SNil{},_) == P.Ok{SCon{Chr{h},t},advance(SCon{Chr{h},t},tail,o,n)} : P.Res<String>}
       scan_run(~f,t,tail,h,o,n,SNil{},rest,fence)
+
+def take_empty(s: String) -> {String.take(s,0n) == SNil{} : String}:
+  match s:
+    case SNil{}: {==}
+    case SCon{c,t}: {==}
+
+def take_prefix(p: String, +tail: String) -> {String.take(p ++ tail,String.length(p)) == p : String}:
+  match p:
+    case SNil{}: take_empty(tail)
+    case SCon{+c,+t}:
+      Equal.cong(String,String,s => SCon{c,s},String.take(t ++ tail,String.length(t)),t,take_prefix(t,tail))
