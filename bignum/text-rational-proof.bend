@@ -172,7 +172,8 @@ def finish(+r: Nat,+cap: Nat,+env: Env<r,cap>,+n: B.BigInt,+d: B.BigInt,nc: Text
   {R.Rational.read(R.Rational.show(R.Rational{n,d})) == Some{R.Rational{n,d}} : Maybe<&2,R.Rational>}:
   match d:
     case B.BigInt{False{},+x <> +t}:
-      reduce(r,cap,env,n,B.BigInt{False{},x <> t},nc,(dc,Unit{}),dc,e => one.when(r,cap,env,x <> t,dc,e),{==},g)
+      (+digits,+top) = dc
+      reduce(r,cap,env,n,B.BigInt{False{},x <> t},nc,((digits,top),Unit{}),(digits,top),e => one.when(r,cap,env,x <> t,(digits,top),e),{==},g)
     case B.BigInt{False{},Nil{}}: Empty.absurd({R.Rational.read(R.Rational.show(R.Rational{n,d})) == Some{R.Rational{n,d}} : Maybe<&2,R.Rational>},dc)
     case B.BigInt{True{},x <> t}: Empty.absurd({R.Rational.read(R.Rational.show(R.Rational{n,d})) == Some{R.Rational{n,d}} : Maybe<&2,R.Rational>},dc)
     case B.BigInt{True{},Nil{}}: Empty.absurd({R.Rational.read(R.Rational.show(R.Rational{n,d})) == Some{R.Rational{n,d}} : Maybe<&2,R.Rational>},dc)
