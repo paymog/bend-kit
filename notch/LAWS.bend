@@ -1,6 +1,15 @@
 import Base
 import ./notch.bend as Notch
 
+law line_filter:
+  for +lg: Notch.Logger
+  for +t: Maybe<&2, String>
+  for +lvl: Notch.Level
+  for +msg: String
+  for +fields: List<&2, Notch.Field>
+  {Notch.line(lg, t, lvl, msg, fields) ==
+    Bool.pick(Maybe<&2, String>, Notch.enabled(lg, lvl), Some{Notch.render(lg, t, lvl, msg, fields)}, None{}) : Maybe<&2, String>}
+
 def T() -> Maybe<&2, String>:
   Some{"2026-09-27T12:00:00Z"}
 
@@ -48,20 +57,3 @@ law enabled_table:
      [True{}, True{}, True{}, False{}],
      [True{}, True{}, True{}, True{}]] : List<&2, List<&2, Bool>>}
 
-# A level filter drops every line below its threshold, whatever the line holds.
-law drops_below:
-  for f: Notch.Format
-  for c: List<&2, Notch.Field>
-  for t: Maybe<&2, String>
-  for m: String
-  for xs: List<&2, Notch.Field>
-  {Notch.line(Notch.Logger{Notch.Warn{}, f, c}, t, Notch.Info{}, m, xs) == None{} : Maybe<&2, String>}
-
-law keeps_at:
-  for +f: Notch.Format
-  for +c: List<&2, Notch.Field>
-  for +t: Maybe<&2, String>
-  for +m: String
-  for +xs: List<&2, Notch.Field>
-  {Notch.line(Notch.Logger{Notch.Warn{}, f, c}, t, Notch.Warn{}, m, xs) ==
-    Some{Notch.render(Notch.Logger{Notch.Warn{}, f, c}, t, Notch.Warn{}, m, xs)} : Maybe<&2, String>}
