@@ -1,26 +1,21 @@
 import Base
 import ./LAWS.bend as Laws
+import ./padding-target-proof.bend as Target
+import ./width-proof.bend as Width
+import ./style-proof.bend as Sgr
+import ./grapheme-proof.bend as Grapheme
 
-def Laws.narrow():
-  {==}
+def Laws.pad_width(s, cols):
+  ({==}, Target.width(s, cols), e => Target.width_at_break(s, cols, e))
+
+def Laws.width_at_boundary(a, b):
+  (e => Width.append(a, b, e), e => Grapheme.concatenate(a, b, e))
+
+def Laws.style_text(code, s):
+  (Sgr.recover(code, s), {==})
 
 def Laws.wide():
   {==}
 
 def Laws.combining():
-  {==}
-
-def Laws.padding_wide():
-  {==}
-
-def Laws.padding_combining():
-  {==}
-
-def Laws.no_negative_padding():
-  {==}
-
-def Laws.no_color():
-  {==}
-
-def Laws.ansi_red():
   {==}
