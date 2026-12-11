@@ -1,16 +1,7 @@
 import Base
 import ./LAWS.bend as Laws
 
-def Laws.w64_hi_of():
-  {==}
-
-def Laws.w64_lo_of():
-  {==}
-
-def Laws.w64_hi_of_bounds():
-  {==}
-
-def Laws.w64_lo_of_bounds():
+def Laws.str_wrappers(s, seed32, seed64, k0, k1):
   {==}
 
 def Laws.fnv1a32_empty():
@@ -137,25 +128,4 @@ def Laws.adler32_ff512():
   {==}
 
 def Laws.crc32_ff512():
-  {==}
-
-def Laws.fnv1a32_str():
-  {==}
-
-def Laws.fnv1a64_str():
-  {==}
-
-def Laws.xxh32_str():
-  {==}
-
-def Laws.xxh64_str():
-  {==}
-
-def Laws.siphash13_str():
-  {==}
-
-def Laws.crc32_str():
-  {==}
-
-def Laws.adler32_str():
   {==}
