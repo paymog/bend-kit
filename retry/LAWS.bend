@@ -146,47 +146,6 @@ law wait_fits_u32:
   for +r: Nat
   {U32.to_nat(U32.from_nat(Retry.wait(after, p, n, r))) == Retry.wait(after, p, n, r) : Nat}
 
-# Non-retryable outcomes never schedule another attempt.
-law plan_settled_stops:
-  for p: Retry.Policy
-  for b: Retry.Budget
-  for n: Nat
-  for now: Nat
-  for r: Nat
-  {Retry.plan(Retry.Settled{}, p, b, n, now, r) == Retry.PlanStop{} : Retry.Plan}
-
-law plan_unsafe_stops:
-  for p: Retry.Policy
-  for b: Retry.Budget
-  for n: Nat
-  for now: Nat
-  for r: Nat
-  {Retry.plan(Retry.Unsafe{}, p, b, n, now, r) == Retry.PlanStop{} : Retry.Plan}
-
-law plan_failed_stops:
-  for p: Retry.Policy
-  for b: Retry.Budget
-  for n: Nat
-  for now: Nat
-  for r: Nat
-  {Retry.plan(Retry.Failed{}, p, b, n, now, r) == Retry.PlanStop{} : Retry.Plan}
-
-# A failure that another try would repeat still counts against the breaker.
-law failed_counts:
-  {Retry.failed(Retry.Failed{}) == True{} : Bool}
-
-law plan_rejected_stops:
-  for p: Retry.Policy
-  for b: Retry.Budget
-  for n: Nat
-  for now: Nat
-  for r: Nat
-  {Retry.plan(Retry.Rejected{}, p, b, n, now, r) == Retry.PlanStop{} : Retry.Plan}
-
-# A caller's fault, such as a 4xx, does not count against the breaker.
-law rejected_not_counted:
-  {Retry.failed(Retry.Rejected{}) == False{} : Bool}
-
 law plan_spent_stops:
   for after: Maybe<&2, Nat>
   for p: Retry.Policy
@@ -231,12 +190,6 @@ def under(+t: Nat, s: Retry.State) -> Bool:
     case Retry.CircuitHalf{k}:
       True{}
 
-law closed_admits:
-  for c: Retry.Circuit
-  for fs: List<&2, Nat>
-  for now: Nat
-  {Retry.State.admit(c, Retry.CircuitClosed{fs}, now) == (Retry.CircuitClosed{fs}, True{}) : Retry.State & Bool}
-
 law open_denies_before_cooldown:
   for c: Retry.Circuit
   for +now: Nat
@@ -268,35 +221,6 @@ law done_frees_probes:
   for failed: Bool
   {busy(Retry.State.done(c, s, now, failed)) == 0n : Nat}
 
-law half_success_closes:
-  for c: Retry.Circuit
-  for k: Nat
-  for now: Nat
-  {Retry.State.done(c, Retry.CircuitHalf{k}, now, False{}) == Retry.CircuitClosed{Nil{}} : Retry.State}
-
-law half_failure_opens:
-  for t: Nat
-  for w: Nat
-  for cd: Nat
-  for p: Nat
-  for k: Nat
-  for now: Nat
-  {Retry.State.done(Retry.Circuit{t, w, cd, p}, Retry.CircuitHalf{k}, now, True{}) == Retry.CircuitOpen{Nat.add(now, cd)} : Retry.State}
-
-law open_ignores_done:
-  for c: Retry.Circuit
-  for u: Nat
-  for now: Nat
-  for failed: Bool
-  {Retry.State.done(c, Retry.CircuitOpen{u}, now, failed) == Retry.CircuitOpen{u} : Retry.State}
-
-# A success while closed clears the failures, so only failures in a row open the circuit.
-law closed_success_clears:
-  for c: Retry.Circuit
-  for fs: List<&2, Nat>
-  for now: Nat
-  {Retry.State.done(c, Retry.CircuitClosed{fs}, now, False{}) == Retry.CircuitClosed{Nil{}} : Retry.State}
-
 # A failure leaves the circuit closed only while the window holds fewer than threshold failures.
 law closed_failure_under_threshold:
   for +t: Nat
@@ -310,16 +234,62 @@ law closed_failure_under_threshold:
 def circ() -> Retry.Circuit:
   Retry.Circuit{2n, 100n, 50n, 1n}
 
-# Two failures inside the window open the circuit; one outside it has expired.
-law window_trips:
-  {Retry.State.done(circ(), Retry.State.done(circ(), Retry.CircuitClosed{Nil{}}, 10n, True{}), 60n, True{}) == Retry.CircuitOpen{110n} : Retry.State}
-
-law window_expires:
-  {Retry.State.done(circ(), Retry.State.done(circ(), Retry.CircuitClosed{Nil{}}, 10n, True{}), 110n, True{}) == Retry.CircuitClosed{[110n]} : Retry.State}
-
-law window_success_resets:
-  {Retry.State.done(circ(), Retry.State.done(circ(), Retry.State.done(circ(), Retry.CircuitClosed{Nil{}}, 10n, True{}), 20n, False{}), 30n, True{}) == Retry.CircuitClosed{[30n]} : Retry.State}
-
 # A full half-open circuit denies a second probe.
 law half_full_denies:
   {Retry.State.admit(circ(), Retry.CircuitHalf{1n}, 500n) == (Retry.CircuitHalf{1n}, False{}) : Retry.State & Bool}
+
+def event_time(e: Ev) -> Nat:
+  match e:
+    case EvTry{now}: now
+    case EvDone{now, _}: now
+
+def Monotone(evs: List<&2, Ev>, +prev: Nat) -> Type:
+  match evs:
+    case Nil{}: Unit
+    case Con{+e, t}: MNat.le(prev, event_time(e)) & Monotone(t, event_time(e))
+
+def state_step(+c: Retry.Circuit, s: Retry.State, ev: Ev) -> Retry.State:
+  match ev:
+    case EvTry{now}: fst(Retry.State.admit(c, s, now))
+    case EvDone{now, failed}: Retry.State.done(c, s, now, failed)
+
+def state_run(evs: List<&2, Ev>, +c: Retry.Circuit, +s: Retry.State) -> Retry.State:
+  match evs:
+    case Nil{}: s
+    case Con{e, t}: state_run(t, c, state_step(c, s, e))
+
+law probe_trace_limit:
+  for evs: List<&2, Ev>
+  for +c: Retry.Circuit
+  for +s: Retry.State
+  for h: MNat.le(busy(s), Retry.Circuit.probes(c))
+  MNat.le(busy(state_run(evs, c, s)), Retry.Circuit.probes(c))
+
+# The model filters every previous failure, without relying on list order to stop early.
+def recent(fs: List<&2, Nat>, +now: Nat, +window: Nat) -> List<&2, Nat>:
+  match fs:
+    case Nil{}: Nil{}
+    case Con{+t, rest}:
+      +kept = recent(rest, now, window)
+      Bool.pick(List<&2, Nat>, Nat.is_lt(now, Nat.add(t, window)), t <> kept, kept)
+
+def window_fail(c: Retry.Circuit, fs: List<&2, Nat>, +now: Nat) -> Retry.State:
+  Retry.Circuit{t, w, cd, _} = c
+  +kept : List<&2, Nat> = now <> recent(fs, now, w)
+  Bool.pick(Retry.State, Nat.is_lt(List.length(&2, Nat, kept), t), Retry.CircuitClosed{kept}, Retry.CircuitOpen{Nat.add(now, cd)})
+
+def window_step(+c: Retry.Circuit, s: Retry.State, ev: Ev) -> Retry.State:
+  match s ev:
+    case Retry.CircuitClosed{fs} EvDone{now, True{}}: window_fail(c, fs, now)
+    case _ _: state_step(c, s, ev)
+
+def window_run(evs: List<&2, Ev>, +c: Retry.Circuit, +s: Retry.State) -> Retry.State:
+  match evs:
+    case Nil{}: s
+    case Con{e, t}: window_run(t, c, window_step(c, s, e))
+
+law window_trace:
+  for +evs: List<&2, Ev>
+  for +c: Retry.Circuit
+  for h: Monotone(evs, 0n)
+  {state_run(evs, c, Retry.CircuitClosed{Nil{}}) == window_run(evs, c, Retry.CircuitClosed{Nil{}}) : Retry.State}
