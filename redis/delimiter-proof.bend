@@ -249,15 +249,22 @@ def line_state(+fuel: Nat, +kind: U32, +pos: U32, +i: U32, +j: U32, -stack: List
     R.run.state(fuel,R.head.eol(kind,pos,stack,_)) : Bytes.Bytes & R.St}
   {==}
 
+def linked_visible(+len: U32, +tree: Tree.Tree<U32>, +limit: Nat, +shape: Shape(len,tree),
+    +size: N.lt(Nat.add(U32.to_nat(len),3n),limit), +fits: N.le(limit,L.pow2(32n))) ->
+    {Bytes.to_string(Buf(len,tree)) == Search.visible(len,tree) : String}:
+  +d = Local.depth(Local.words(len))
+  +s = Search.visible(len,tree)
+  Equal.trans(String,Bytes.to_string(Buf(len,tree)),Packed.to_string(len,tree),s,
+    Hub.to_string.tree(len,tree),
+    Reverse.to_string_take(d,tree,len,Reverse.shape_of_canon(d,tree,len,shape),Reverse.depth_of(len,limit,size,fits),
+      Reverse.cap_of(len,limit,size,fits),L.u32_to_nat_lt(len)))
+
 def linked_length(+len: U32, +tree: Tree.Tree<U32>, +limit: Nat, +shape: Shape(len,tree),
     +size: N.lt(Nat.add(U32.to_nat(len),3n),limit), +fits: N.le(limit,L.pow2(32n))) ->
     {String.length(Bytes.to_string(Buf(len,tree))) == U32.to_nat(len) : Nat}:
   +d = Local.depth(Local.words(len))
   +s = Search.visible(len,tree)
-  +exact = Equal.trans(String,Bytes.to_string(Buf(len,tree)),Packed.to_string(len,tree),s,
-    Hub.to_string.tree(len,tree),
-    Reverse.to_string_take(d,tree,len,Reverse.shape_of_canon(d,tree,len,shape),Reverse.depth_of(len,limit,size,fits),
-      Reverse.cap_of(len,limit,size,fits),L.u32_to_nat_lt(len)))
+  +exact = linked_visible(len,tree,limit,shape,size,fits)
   %Equal.sym(String,Bytes.to_string(Buf(len,tree)),s,exact) : {String.length(_) == U32.to_nat(len) : Nat}
   Search.visible_len(len,tree,Reverse.shape_of_canon(d,tree,len,shape),limit,size,fits)
 
