@@ -24,6 +24,14 @@ law graphemes_reconstruct:
   for s: String
   {Graphemes.concat(U.graphemes(s)) == s : String}
 
+law nfd_idempotent:
+  for s: String
+  {U.nfd(U.nfd(s)) == U.nfd(s) : String}
+
+law nfc_after_nfd:
+  for +s: String
+  {U.nfc(U.nfd(s)) == U.nfc(s) : String}
+
 # NormalizationTest.txt line 44.
 law nfc_part0:
   {U.nfc("\u{1E0A}") == "\u{1E0A}" : String}
