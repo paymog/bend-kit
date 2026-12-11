@@ -4,6 +4,7 @@ import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import ./pure.bend as Time
 import ./duration-proof.bend as Duration
 import ./epoch-admission-proof.bend as Epoch
+import ./timestamp-roundtrip-proof.bend as Timestamp
 
 def u(x: U32) -> Int.I64:
   Int.I64.from_u32(x)
@@ -81,11 +82,24 @@ law instant_since:
   {Time.Instant.since(at(u(10)), Time.Instant{u(12), 250000000}) ==
     Time.Duration{neg(3), 750000000} : Time.Duration}
 
-# RFC 3339 (§5.8 examples).
-law rfc3339_utc:
-  {Time.rfc3339.parse("1985-04-12T23:20:50.52Z") == Some{Time.Instant{u(482196050), 520000000}} :
-    Maybe<&2, Time.Instant>}
+# In range means representable by a valid UTC civil date and time.
+law rfc3339_format_parse:
+  for +i: Time.Instant
+  for +civil: Time.DateTime
+  for valid: {Time.DateTime.valid(civil) == True{} : Bool}
+  for repr: {i == Time.DateTime.to_instant(civil) : Time.Instant}
+  {Timestamp.parse(~Time.rfc3339.parse,Time.rfc3339(i)) == Some{i} : Maybe<&2,Time.Instant>}
 
+# IMF-fixdate has whole-second precision.
+law http_date_format_parse:
+  for +i: Time.Instant
+  for +civil: Time.DateTime
+  for whole: {Timestamp.nanos(civil) == 0 : U32}
+  for valid: {Time.DateTime.valid(civil) == True{} : Bool}
+  for repr: {i == Time.DateTime.to_instant(civil) : Time.Instant}
+  {Timestamp.parse(~Time.http_date.parse,Time.http_date(i)) == Some{i} : Maybe<&2,Time.Instant>}
+
+# RFC 3339 (§5.8 examples).
 law rfc3339_offset:
   {Time.rfc3339.parse("1996-12-19T16:39:57-08:00") == Some{at(u(851042397))} : Maybe<&2, Time.Instant>}
 
@@ -113,20 +127,7 @@ law rfc3339_format:
   {Time.rfc3339(Time.Instant{u(482196050), 520000000}) == Some{"1985-04-12T23:20:50.52Z"} :
     Maybe<&2, String>}
 
-law rfc3339_format_whole:
-  {Time.rfc3339(at(u(851042397))) == Some{"1996-12-20T00:39:57Z"} : Maybe<&2, String>}
-
-law rfc3339_format_before_epoch:
-  {Time.rfc3339(at(neg(1))) == Some{"1969-12-31T23:59:59Z"} : Maybe<&2, String>}
-
-law rfc3339_format_nanos:
-  {Time.rfc3339(Time.Instant{neg(1), 1}) == Some{"1969-12-31T23:59:59.000000001Z"} : Maybe<&2, String>}
-
 # HTTP-date (RFC 9110 §5.6.7 example).
-law http_date_parse:
-  {Time.http_date.parse("Sun, 06 Nov 1994 08:49:37 GMT") == Some{at(u(784111777))} :
-    Maybe<&2, Time.Instant>}
-
 law http_date_format:
   {Time.http_date(at(u(784111777))) == Some{"Sun, 06 Nov 1994 08:49:37 GMT"} : Maybe<&2, String>}
 
