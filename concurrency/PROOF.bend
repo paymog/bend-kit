@@ -1,23 +1,14 @@
 import Base
 import ./LAWS.bend as Laws
 
-def Laws.map_empty():
-  {==}
+import ./list-map-proof.bend as ListMap
+import ./array-map-proof.bend as ArrayMap
 
-def Laws.map_zero_workers():
-  {==}
+def Laws.map_preserves_values_and_order(A,B,f,workers,xs):
+  ListMap.run(~A,~B,~f,workers,xs)
 
-def Laws.map_one_worker():
-  {==}
-
-def Laws.map_uneven():
-  {==}
-
-def Laws.map_eight_workers():
-  {==}
-
-def Laws.map_more_workers():
-  {==}
+def Laws.array_map_agrees_with_sequential_list_map(A,B,f,workers,a):
+  ArrayMap.run(~A,~B,~f,workers,a)
 
 def Laws.reduce_sum():
   {==}
@@ -26,12 +17,6 @@ def Laws.reduce_empty():
   {==}
 
 def Laws.reduce_order():
-  {==}
-
-def Laws.map_array():
-  {==}
-
-def Laws.map_array_one_worker():
   {==}
 
 def Laws.reduce_array_sum():
