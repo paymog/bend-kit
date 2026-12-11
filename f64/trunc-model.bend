@@ -23,3 +23,13 @@ def truncate(x: F.F64) -> F.F64:
     case F.F64{+hi,lo}:
       +e = exponent(hi)
       choose(Nat.is_lt(e,1023n),e,hi,lo)
+
+def is_negative(x: F.F64) -> Bool:
+  U32.is_ge(F.F64.hi(x),2147483648)
+
+def floor_ceil(negative: Bool, x: F.F64) -> F.F64:
+  match negative:
+    case True{}:
+      F.F64.ceil(x)
+    case False{}:
+      F.F64.floor(x)
