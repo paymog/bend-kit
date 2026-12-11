@@ -1,6 +1,6 @@
 import Base
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-crypto@0.2.2.2/crypto.bend as Crypto
+import bend-kit-crypto@0.2.3.0/crypto.bend as Crypto
 import ./multipart.bend as Mp
 
 def boundary.words(r: Result<&1, &1, U32 & String, U32 & Array<U32>>) -> Result<&1, &1, U32 & String, String>:

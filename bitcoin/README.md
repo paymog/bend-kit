@@ -1,16 +1,16 @@
 # bitcoin
 
 ```bend
-import bend-kit-bitcoin@0.1.4.0/bitcoin.bend as Btc
-import bend-kit-bitcoin@0.1.4.0/tx.bend as Tx
-import bend-kit-bitcoin@0.1.4.0/sighash.bend as Sig
-import bend-kit-bitcoin@0.1.4.0/psbt.bend as Psbt
-import bend-kit-bitcoin@0.1.4.0/address.bend as Addr
-import bend-kit-bitcoin@0.1.4.0/bip39.bend as Bip39
-import bend-kit-bitcoin@0.1.4.0/english.bend as English
+import bend-kit-bitcoin@0.1.5.0/bitcoin.bend as Btc
+import bend-kit-bitcoin@0.1.5.0/tx.bend as Tx
+import bend-kit-bitcoin@0.1.5.0/sighash.bend as Sig
+import bend-kit-bitcoin@0.1.5.0/psbt.bend as Psbt
+import bend-kit-bitcoin@0.1.5.0/address.bend as Addr
+import bend-kit-bitcoin@0.1.5.0/bip39.bend as Bip39
+import bend-kit-bitcoin@0.1.5.0/english.bend as English
 ```
 
-Bitcoin transactions: the legacy serialization and the SegWit serialization of BIP144, with txid and wtxid, the signature hashes of BIP143 (SegWit v0) and BIP341 (Taproot key path), PSBT v0 (BIP174, with the BIP371 Taproot fields), addresses, and BIP39 mnemonics. `tx.bend` is the pure codec, `sighash.bend` the pure signature messages, `psbt.bend` the pure PSBT codec, `address.bend` the pure scripts and addresses, `bip39.bend` the pure word indices, and `english.bend` the wordlist. `address.bend` imports `bend-kit-bech32@0.1.0.1` and `bend-kit-base58@0.1.0.1`. `bitcoin.bend` adds the hashes and the Base58Check checksum through `bend-kit-crypto@0.2.2.2`. All import `bend-kit-bytes@0.3.3.5`.
+Bitcoin transactions: the legacy serialization and the SegWit serialization of BIP144, with txid and wtxid, the signature hashes of BIP143 (SegWit v0) and BIP341 (Taproot key path), PSBT v0 (BIP174, with the BIP371 Taproot fields), addresses, and BIP39 mnemonics. `tx.bend` is the pure codec, `sighash.bend` the pure signature messages, `psbt.bend` the pure PSBT codec, `address.bend` the pure scripts and addresses, `bip39.bend` the pure word indices, and `english.bend` the wordlist. `address.bend` imports `bend-kit-bech32@0.1.0.1` and `bend-kit-base58@0.1.0.1`. `bitcoin.bend` adds the hashes and the Base58Check checksum through `bend-kit-crypto@0.2.3.0`. All import `bend-kit-bytes@0.3.3.5`.
 
 | def | gives |
 |---|---|
