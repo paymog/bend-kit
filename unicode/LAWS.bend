@@ -32,6 +32,14 @@ law nfc_after_nfd:
   for +s: String
   {U.nfc(U.nfd(s)) == U.nfc(s) : String}
 
+law nfd_after_nfc:
+  for s: String
+  {U.nfd(U.nfc(s)) == U.nfd(s) : String}
+
+law nfc_idempotent:
+  for s: String
+  {U.nfc(U.nfc(s)) == U.nfc(s) : String}
+
 # NormalizationTest.txt line 44.
 law nfc_part0:
   {U.nfc("\u{1E0A}") == "\u{1E0A}" : String}
