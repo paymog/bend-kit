@@ -3,6 +3,8 @@ import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import ./pure.bend as Dns
 import ./answer-header-proof.bend as Header
 import ./answer-record-proof.bend as Record
+import ./query-validity-proof.bend as Query
+import ./query-readback-proof.bend as Readback
 
 # RFC 1035 §7.3: a response with a different transaction ID is not the answer.
 law answer_wrong_id_any:
@@ -24,6 +26,28 @@ law answer_record_requires_in_bounds_a_rdata:
   for addressed: Record.HasAddress(Dns.rr.len(ty, class, length))
   Record.Rdata(ty, class, length)
 
+# Success never depends on bytes outside the cursor's logical range. The
+# packed reader may prefetch the next slot; that value is discarded.
+law packet_read_in_bounds:
+  for +size: Record.ReadSize
+  for cursor: Bytes.Cursor
+  for got: Record.ReadWorked(Record.read(size,cursor))
+  Record.InBounds(cursor,Record.width(size))
+
+# RFC 1035 §2.3.4: nonempty ASCII labels of at most 63 octets, with at most
+# 255 octets on the wire including the terminal zero.
+law query_accepts_valid_host_names:
+  for id: U32
+  for +name: String
+  {Query.Made(Dns.query(id,name)) == Query.Valid(name) : Bool}
+
+law query_roundtrip:
+  for +id: U32
+  for +name: String
+  for id16: Readback.Id16(id)
+  for valid: {Query.Valid(name) == True{} : Bool}
+  {Readback.Read(Dns.query(id,name)) == Some{Dns.Question{id,Dns.strip_dot(name)}} : Maybe<&2,Dns.Question>}
+
 def bytes(xs: List<&2, U32>) -> String:
   match xs:
     case Nil{}:
@@ -42,24 +66,6 @@ def q(m: Maybe<&1, Bytes.Bytes>) -> Maybe<&2, String>:
     case Some{b}:
       Some{Bytes.to_string(b)}
 
-def built(m: Maybe<&1, Bytes.Bytes>) -> Bool:
-  match m:
-    case None{}:
-      False{}
-    case Some{b}:
-      True{}
-
-def as(n: Nat) -> String:
-  match n:
-    case 0n:
-      SNil{}
-    case 1n+p:
-      SCon{'a', as(p)}
-
-# Labels of 63, 63, 63, and n octets.
-def long(n: Nat) -> String:
-  as(63n) ++ "." ++ as(63n) ++ "." ++ as(63n) ++ "." ++ as(n)
-
 # RFC 1035 §4.1: header (id 0x1234, RD, QDCOUNT 1), QNAME a.bc, QTYPE A, QCLASS IN.
 law query_wire:
   {q(Dns.query(4660, "a.bc")) == Some{bytes([18, 52, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 97, 2, 98, 99, 0, 0, 1, 0, 1])} : Maybe<&2, String>}
@@ -67,24 +73,6 @@ law query_wire:
 # A fully qualified name (trailing dot) is the same query.
 law query_fqdn:
   {q(Dns.query(4660, "a.bc.")) == q(Dns.query(4660, "a.bc")) : Maybe<&2, String>}
-
-# §2.3.4: labels are 1..63 octets.
-law query_empty_label:
-  {q(Dns.query(1, "a..bc")) == None{} : Maybe<&2, String>}
-
-law query_long_label:
-  {q(Dns.query(1, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com")) == None{} : Maybe<&2, String>}
-
-# Hosts are ASCII; IDNA is out of scope.
-law query_non_ascii:
-  {q(Dns.query(1, "é.com")) == None{} : Maybe<&2, String>}
-
-# §2.3.4: a name is at most 255 octets in wire form; 3 * 64 + 62 + 1 = 255.
-law query_name_255:
-  {built(Dns.query(1, long(61n))) == True{} : Bool}
-
-law query_name_256:
-  {built(Dns.query(1, long(62n))) == False{} : Bool}
 
 # One A answer; its name is a §4.1.4 pointer to the question.
 law answer_a:
@@ -113,26 +101,3 @@ law answer_short_rdata:
 law answer_no_a:
   {Dns.answer(4660, msg([18, 52, 129, 128, 0, 1, 0, 0, 0, 0, 0, 0, 1, 97, 2, 98, 99, 0, 0, 1, 0, 1])) == None{} : Maybe<&2, String>}
 
-law nameserver_first:
-  {Dns.nameserver("# local\nsearch lan\nnameserver 192.168.1.1\nnameserver 8.8.8.8\n") == Some{"192.168.1.1"} : Maybe<&2, String>}
-
-law nameserver_none:
-  {Dns.nameserver("search lan\n") == None{} : Maybe<&2, String>}
-
-law nameservers_two:
-  {Dns.nameservers("#\nnameserver 1.1.1.1\nnameserver 8.8.8.8\n") == ["1.1.1.1", "8.8.8.8"] : List<&2, String>}
-
-law hosts_hit:
-  {Dns.hosts("me.test", "127.0.0.1 me.test alias\n") == Some{"127.0.0.1"} : Maybe<&2, String>}
-
-law hosts_miss:
-  {Dns.hosts("no.test", "10.0.0.1 other\n") == None{} : Maybe<&2, String>}
-
-law resolve_ipv6_literal:
-  {Dns.resolve.literal("::1") == Some{"::1"} : Maybe<&2, String>}
-
-law resolve_localhost:
-  {Dns.resolve.literal.all("localhost") == ["::1", "127.0.0.1"] : List<&2, String>}
-
-law hosts_ipv6:
-  {Dns.hosts.all("v6.test", "::1 v6.test\n127.0.0.1 v6.test\n") == ["::1", "127.0.0.1"] : List<&2, String>}

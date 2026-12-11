@@ -80,3 +80,44 @@ def record.len(+ty: U32, +cl: U32, r: Bytes.Cursor & Maybe<&2, U32>, yes: HasAdd
     case None{}: yes
     case Some{+n}: record.application(ty, cl, n, c, yes)
 
+def ReadWorked(r: Bytes.Cursor & Maybe<&2,U32>) -> Data:
+  (c,m) = r
+  match m:
+    case None{}: Empty
+    case Some{v}: Unit
+
+def read.flag(~read: Bytes.Bytes -> @+i:U32 -> Bytes.Bytes & Maybe<&2,U32>, ok: Bool, c: Bytes.Cursor, w: U32,
+  h: ReadWorked(Bytes.Cursor.read.if(~U32,~read,ok,c,w))) -> {ok == True{} : Bool}:
+  match ok:
+    case False{}: Empty.absurd({False{} == True{} : Bool},h)
+    case True{}: {==}
+
+def read.fits(~read: Bytes.Bytes -> @+i:U32 -> Bytes.Bytes & Maybe<&2,U32>, c: Bytes.Cursor, +w: U32,
+  h: ReadWorked(Bytes.Cursor.read(~U32,~read,c,w))) -> InBounds(c,w):
+  Bytes.Cursor{b,+pos,+start,+end} = c
+  Bytes.Bytes{+len,buf} = b
+  read.flag(~read,Bytes.Cursor.fits(len,pos,start,end,w),Bytes.Cursor{Bytes.Bytes{len,buf},pos,start,end},w,h)
+
+type ReadSize is Data:
+  Octet{}
+  Pair{}
+  Word32{}
+
+def width(size: ReadSize) -> U32:
+  match size:
+    case Octet{}: 1
+    case Pair{}: 2
+    case Word32{}: 4
+
+def read(size: ReadSize, c: Bytes.Cursor) -> Bytes.Cursor & Maybe<&2,U32>:
+  match size:
+    case Octet{}: Bytes.Cursor.u8(c)
+    case Pair{}: Bytes.Cursor.u16be(c)
+    case Word32{}: Bytes.Cursor.u32be(c)
+
+def read.bounded(+size: ReadSize, c: Bytes.Cursor, h: ReadWorked(read(size,c))) -> InBounds(c,width(size)):
+  match size:
+    case Octet{}: read.fits(~Bytes.get,c,1,h)
+    case Pair{}: read.fits(~Bytes.get.u16be,c,2,h)
+    case Word32{}: read.fits(~Bytes.get.u32be,c,4,h)
+
