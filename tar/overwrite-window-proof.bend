@@ -4,6 +4,7 @@ import ../bytes/append-proof.bend as Packed
 import ../bytes/canonical-model.bend as M
 import ../bytes/copy-model.bend as C
 import ../bytes/lane-proof.bend as Lane
+import ../bytes/from-pad-proof.bend as Pad
 import ../bytes/slice-proof.bend as Slice
 import bend-mathlib@0.8.0.0/nat.bend as N
 
@@ -38,3 +39,20 @@ def middle(+s: String, +p: Nat, +text: String, cap: N.le(p, String.length(s))) -
   +pre = M.take_s(p, s)
   %M.length_take(p, s, cap) : {W.window(_, String.length(text), C.over(s, p, text)) == text : String}
   W.middle(pre, text, Lane.drop_s(Nat.add(p, String.length(text)), s))
+
+def tail_at(+s: String, +p: Nat, +text: String, +n: Nat, +cap: N.le(p, String.length(s)), +fits: N.le(Nat.add(p, String.length(text)), n)) ->
+    {Lane.drop_s(n, C.over(s, p, text)) == Lane.drop_s(n, s) : String}:
+  +pre = M.take_s(p, s)
+  +end = Nat.add(p, String.length(text))
+  +rest = Lane.drop_s(end, s)
+  +front = pre ++ text
+  +k = Nat.sub(n, end)
+  +len : {String.length(front) == end : Nat} =
+    Equal.trans(Nat, String.length(front), Nat.add(String.length(pre), String.length(text)), end,
+      Packed.length_append(pre, text), Equal.cong(Nat, Nat, x => Nat.add(x, String.length(text)), String.length(pre), p, M.length_take(p, s, cap)))
+  %N.add_sub_of_le(end, n, fits) : {Lane.drop_s(_, C.over(s, p, text)) == Lane.drop_s(_, s) : String}
+  %Packed.append_assoc(pre, text, rest) : {Lane.drop_s(Nat.add(end, k), _) == Lane.drop_s(Nat.add(end, k), s) : String}
+  %len : {Lane.drop_s(Nat.add(_, k), front ++ rest) == Lane.drop_s(Nat.add(end, k), s) : String}
+  %Equal.sym(String, Lane.drop_s(Nat.add(end, k), s), Lane.drop_s(k, rest), Pad.drop_add(end, k, s)) :
+    {Lane.drop_s(Nat.add(String.length(front), k), front ++ rest) == _ : String}
+  C.drop_len_add(front, k, rest)
