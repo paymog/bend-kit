@@ -1,6 +1,6 @@
 # AWS Signature V4 signing and S3 object storage over Hairpin. Source: https://github.com/paymog/bend-kit/tree/main/sigv4
 import Base
-import bend-kit-crypto@0.2.2.2/crypto.bend as Crypto
+import bend-kit-crypto@0.2.3.0/crypto.bend as Crypto
 import bend-kit-hairpin@0.19.1.1/hairpin.bend as Hairpin
 import bend-kit-hairpin@0.19.1.1/pure.bend as HairpinPure
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
