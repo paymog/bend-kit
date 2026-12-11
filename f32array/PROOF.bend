@@ -11,7 +11,9 @@ import ./list-access-proof.bend as Access
 import ./list-roundtrip-proof.bend as ListRoundtrip
 import ./map-proof.bend as Map
 import ./fold-proof.bend as Fold
+import ./slice-proof.bend as Slice
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import ../lemmas/lemmas.bend as L
 
 def Laws.new_zeros():
   {==}
@@ -33,14 +35,8 @@ def Laws.set_past_len(a,i,v,h):
   %Equal.sym(Bool,U32.is_lt(i,n),False{},h) : {A.set.if(_,n,buf,i,v) == A.F32Array{n,buf} : A.F32Array}
   {==}
 
-def Laws.slice_middle():
-  {==}
-
-def Laws.slice_clamps_count():
-  {==}
-
-def Laws.slice_clamps_start():
-  {==}
+def Laws.slice_matches_list(a,start,count,valid,fits):
+  Slice.well_packed(a,start,count,valid,L.pow2(32n),{==},fits)
 
 def Laws.concat_pieces():
   {==}
@@ -87,12 +83,6 @@ def Laws.bytes_roundtrip_be(a, h):
   Roundtrip.roundtrip(~A.to_bits.be, ~A.of_bits.be, ~A.from_bytes.be, ~C.from_bytes_be, ~Endian.roundtrip, a, h)
 
 def Laws.set_second_cell():
-  {==}
-
-def Laws.slice_aligned():
-  {==}
-
-def Laws.slice_across_cells():
   {==}
 
 def Laws.slice_aligned_tail():
