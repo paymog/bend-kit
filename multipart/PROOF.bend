@@ -1,4 +1,5 @@
 import Base
+import ./chunk-shipped-proof.bend as Shipped
 import ./LAWS.bend as Laws
 import ./reject-proof.bend as Reject
 import ./multipart.bend as Mp
@@ -12,6 +13,9 @@ def Laws.roundtrip_parts(boundary, parts, bound, cap, wide, actual_cap, valid_bo
   Roundtrip.run(parts, boundary, bound, cap, wide, actual_cap, valid_boundary, delimiter_fits, terminator_fits,
     lossless, headers_fit, octets, frame_fits, Enc.allowed_pair(parts, Wire.delimiter(boundary), bound, encodable))
 
+def Laws.chunk_invariance(boundary, chunks, bound, ceiling, word_limit, wide, delimiter_fits, stream_fits, canonical):
+  Shipped.run(boundary, chunks, bound, ceiling, word_limit, wide, delimiter_fits, stream_fits, canonical)
+
 def Laws.encode_escapes_name():
   {==}
 
@@ -23,22 +27,10 @@ def Laws.rejects_invalid_boundary(boundary, parts, bad):
     {Mp.encode.if(_, boundary, parts) == Fail{"multipart: boundary must be 1 to 70 RFC 2046 bchars, not ending in a space"} : Result<&1, &1, String, Bytes.Bytes>}
   {==}
 
-def Laws.chunks_split_delimiter():
-  {==}
-
-def Laws.chunks_split_headers():
-  {==}
-
-def Laws.chunks_false_delimiter():
-  {==}
-
 def Laws.preamble_epilogue():
   {==}
 
 def Laws.decode_boundary_prefix_is_data():
-  {==}
-
-def Laws.chunks_boundary_prefix_is_data():
   {==}
 
 def Laws.decode_missing_name():

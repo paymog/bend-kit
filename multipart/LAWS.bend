@@ -9,6 +9,10 @@ import ./decode-run-proof.bend as Run
 import ./wire-frame-proof.bend as Wire
 import ./packed-wire-proof.bend as Packet
 import ./roundtrip-proof.bend as Roundtrip
+import ./packed-append-proof.bend as Packed
+import ./packed-concat-proof.bend as Cat
+import ./chunk-concat-proof.bend as Chunk
+import ./chunk-list-proof.bend as Chunks
 
 # Lossless metadata, canonical body buffers, and representable framing round-trip exactly.
 law roundtrip_parts:
@@ -27,6 +31,19 @@ law roundtrip_parts:
   for octets: Packet.Octets(parts, boundary)
   for frame_fits: N.lt(Nat.add(String.length(Wire.text(parts, boundary)), 10n), bound)
   {Roundtrip.decoded(boundary, Mp.encode(boundary, Enc.parts(parts))) == Done{Enc.parts(parts)} : Result<&1, &1, String, List<&1, Mp.Part>>}
+
+# Splitting a representable byte stream changes neither parts nor errors.
+# Name the dependent signature to keep Bend from normalizing the entire parser
+# and the word ceiling while elaborating the law binders.
+def ChunkInvariance() -> Type:
+  @+boundary:String -> @+chunks:List<&2, Packed.View> -> @+bound:Nat -> @+ceiling:Nat ->
+  {ceiling == L.pow2(32n) : Nat} -> N.le(bound, ceiling) ->
+  N.lt(String.length(Wire.delimiter(boundary)), bound) ->
+  Chunks.Fit(Packet.total(chunks), bound) -> Chunk.Safe(chunks) ->
+  {Mp.decode.chunks(boundary, Cat.wires(chunks)) == Mp.decode(boundary, Bytes.concat(Cat.wires(chunks))) : Chunks.Output()}
+
+law chunk_invariance:
+  ChunkInvariance()
 
 def txt(s: String) -> Bytes.Bytes:
   Bytes.from_string(s)
@@ -82,28 +99,14 @@ law rejects_invalid_boundary:
   for bad: {Mp.boundary.ok(boundary) == False{} : Bool}
   {Mp.encode(boundary, parts) == Fail{"multipart: boundary must be 1 to 70 RFC 2046 bchars, not ending in a space"} : Result<&1, &1, String, Bytes.Bytes>}
 
-# Delimiters and header blocks split across chunks are still found.
-law chunks_split_delimiter:
-  {decoded(Mp.decode.chunks("B", [txt("--B\r\nContent-Disposition: form-data; name=a\r\n\r\nxy\r\n-"), txt("-"), txt("B--\r\n")])) == "a|-|-|xy;" : String}
-
-law chunks_split_headers:
-  {decoded(Mp.decode.chunks("B", [txt("--B\r\nContent-Dispo"), txt("sition: form-data; name=\"a\"\r"), txt("\n\r\nv\r\n--B--")])) == "a|-|-|v;" : String}
-
-# A near-delimiter held back at a chunk end is released as body when it does not complete.
-law chunks_false_delimiter:
-  {decoded(Mp.decode.chunks("B", [txt("--B\r\nContent-Disposition: form-data; name=a\r\n\r\nx\r\n-"), txt("-C\r\n--B--")])) == "a|-|-|x\r\n--C;" : String}
-
 # RFC 2046 §5.1.1: preamble and epilogue are ignored; transport padding may follow a boundary.
 law preamble_epilogue:
   {decoded(Mp.decode("B", txt("junk\r\n--B \t\r\ncontent-disposition: FORM-DATA; filename=\"f\"; name=\"a;b\"\r\nX-Other: 1\r\n\r\nv\r\n--B--\r\nafter"))) == "a;b|f|-|v;" : String}
 
 # RFC 2046 §5.1.1: a delimiter is CRLF "--" boundary then "--" or padding and CRLF. With boundary B,
-# "\r\n--Bextra" is data, in the preamble and in a body, whole or split just after the prefix.
+# "\r\n--Bextra" is data, in the preamble and in a body.
 law decode_boundary_prefix_is_data:
   {decoded(Mp.decode("B", txt("--Bx\r\n--B\r\nContent-Disposition: form-data; name=a\r\n\r\nx\r\n--Bextra\r\ny\r\n--B--"))) == "a|-|-|x\r\n--Bextra\r\ny;" : String}
-
-law chunks_boundary_prefix_is_data:
-  {decoded(Mp.decode.chunks("B", [txt("--B\r\nContent-Disposition: form-data; name=a\r\n\r\nx\r\n--B"), txt("extra\r\ny\r\n--B"), txt("--")])) == "a|-|-|x\r\n--Bextra\r\ny;" : String}
 
 law decode_missing_name:
   {decoded(Mp.decode("B", txt("--B\r\nContent-Disposition: form-data\r\n\r\nv\r\n--B--"))) == "!multipart: part has no name" : String}
