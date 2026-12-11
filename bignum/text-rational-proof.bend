@@ -149,24 +149,30 @@ def branch(one: Bool,+cap: Nat,ec: {cap == L.pow2(32n) : Nat},lim: N.le(58n,cap)
     case True{}: plain(n,d,cap,ec,lim,size,nc,unit({==}),h)
     case False{}: fraction(n,d,cap,ec,lim,size,nc,dc,make.result(n,d,nz,h))
 
-def select(+r: Nat,+cap: Nat,env: Env<r,cap>,+n: B.BigInt,+x: U32,+t: M.Limbs,nc: Text.Canonical(n),+dc: M.Canon(10000,x <> t),
-  h: {R.Rational.norm(n,B.BigInt{False{},x <> t}) == R.Rational{n,B.BigInt{False{},x <> t}} : R.Rational}) ->
-  {R.Rational.read(R.Rational.show(R.Rational{n,B.BigInt{False{},x <> t}})) == Some{R.Rational{n,B.BigInt{False{},x <> t}}} : Maybe<&2,R.Rational>}:
-  Env{settings,_,_,_,_,_,pos,ec,lim,size} = env
-  +d : B.BigInt = B.BigInt{False{},x <> t}
-  branch(D.Decimal.is_one(d),cap,ec,lim,size,n,d,nc,(dc,Unit{}),e => one.eq(r,x <> t,One.rad(r,cap,settings),pos,dc,e),{==},h)
+def select(+r: Nat,+cap: Nat,env: Env<r,cap>,+n: B.BigInt,+d: B.BigInt,nc: Text.Canonical(n),dc: Text.Canonical(d),
+  unit: {D.Decimal.is_one(d) == True{} : Bool} -> {d == B.BigInt.one() : B.BigInt},nz: {B.BigInt.is_zero(d) == False{} : Bool},
+  h: {R.Rational.norm(n,d) == R.Rational{n,d} : R.Rational}) ->
+  {R.Rational.read(R.Rational.show(R.Rational{n,d})) == Some{R.Rational{n,d}} : Maybe<&2,R.Rational>}:
+  Env{_,_,_,_,_,_,_,ec,lim,size} = env
+  branch(D.Decimal.is_one(d),cap,ec,lim,size,n,d,nc,dc,unit,nz,h)
 
-def reduce(+r: Nat,+cap: Nat,+env: Env<r,cap>,+n: B.BigInt,+x: U32,+t: M.Limbs,+nc: Text.Canonical(n),+dc: M.Canon(10000,x <> t),
-  g: {B.BigInt.gcd(n,B.BigInt{False{},x <> t}) == B.BigInt.one() : B.BigInt}) ->
-  {R.Rational.read(R.Rational.show(R.Rational{n,B.BigInt{False{},x <> t}})) == Some{R.Rational{n,B.BigInt{False{},x <> t}}} : Maybe<&2,R.Rational>}:
-  +d : B.BigInt = B.BigInt{False{},x <> t}
-  select(r,cap,env,n,x,t,nc,dc,norm(n,d,g,quotient(r,cap,env,n,nc),quotient(r,cap,env,d,(dc,Unit{})),dc))
+def one.when(+r: Nat,+cap: Nat,env: Env<r,cap>,+xs: M.Limbs,dc: M.Canon(10000,xs),
+  e: {D.Decimal.is_one(B.BigInt{False{},xs}) == True{} : Bool}) -> {B.BigInt{False{},xs} == B.BigInt.one() : B.BigInt}:
+  Env{settings,_,_,_,_,_,pos,_,_,_} = env
+  one.eq(r,xs,One.rad(r,cap,settings),pos,dc,e)
 
-def finish(+r: Nat,+cap: Nat,env: Env<r,cap>,+n: B.BigInt,+d: B.BigInt,nc: Text.Canonical(n),dc: positive(d),
+def reduce(+r: Nat,+cap: Nat,+env: Env<r,cap>,+n: B.BigInt,+d: B.BigInt,+nc: Text.Canonical(n),+dc: Text.Canonical(d),hp: positive(d),
+  unit: {D.Decimal.is_one(d) == True{} : Bool} -> {d == B.BigInt.one() : B.BigInt},nz: {B.BigInt.is_zero(d) == False{} : Bool},
+  g: {B.BigInt.gcd(n,d) == B.BigInt.one() : B.BigInt}) ->
+  {R.Rational.read(R.Rational.show(R.Rational{n,d})) == Some{R.Rational{n,d}} : Maybe<&2,R.Rational>}:
+  select(r,cap,env,n,d,nc,dc,unit,nz,norm(n,d,g,quotient(r,cap,env,n,nc),quotient(r,cap,env,d,dc),hp))
+
+def finish(+r: Nat,+cap: Nat,+env: Env<r,cap>,+n: B.BigInt,+d: B.BigInt,nc: Text.Canonical(n),+dc: positive(d),
   g: {B.BigInt.gcd(n,d) == B.BigInt.one() : B.BigInt}) ->
   {R.Rational.read(R.Rational.show(R.Rational{n,d})) == Some{R.Rational{n,d}} : Maybe<&2,R.Rational>}:
   match d:
-    case B.BigInt{False{},+x <> +t}: reduce(r,cap,env,n,x,t,nc,dc,g)
+    case B.BigInt{False{},+x <> +t}:
+      reduce(r,cap,env,n,B.BigInt{False{},x <> t},nc,(dc,Unit{}),dc,e => one.when(r,cap,env,x <> t,dc,e),{==},g)
     case B.BigInt{False{},Nil{}}: Empty.absurd({R.Rational.read(R.Rational.show(R.Rational{n,d})) == Some{R.Rational{n,d}} : Maybe<&2,R.Rational>},dc)
     case B.BigInt{True{},x <> t}: Empty.absurd({R.Rational.read(R.Rational.show(R.Rational{n,d})) == Some{R.Rational{n,d}} : Maybe<&2,R.Rational>},dc)
     case B.BigInt{True{},Nil{}}: Empty.absurd({R.Rational.read(R.Rational.show(R.Rational{n,d})) == Some{R.Rational{n,d}} : Maybe<&2,R.Rational>},dc)
