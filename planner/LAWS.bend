@@ -680,3 +680,45 @@ law par_drains:
   for limit: Nat
   for hs: {covers_starts(~K, ~eq, es, p, g, stale, limit, P.Pool{Nil{}, Nil{}, Nil{}}) == True{} : Bool}
   {running(K, prun(~K, ~eq, es, p, g, stale, limit)) == Nil{} : List<&2, K>}
+
+# Feed the sequential executor the same command outcomes, by key, in the
+# order it executes those commands (not in parallel finish order).
+def command_result(a: P.Action, result: Bool, rest: List<&2, Bool>) -> List<&2, Bool>:
+  match a:
+    case P.Run{}: result <> rest
+    case _: rest
+
+def keyed_inputs(
+  ~K: Data, ~eq: K -> K -> Bool, ~ok: K -> Bool, p: List<&2, K>,
+  +g: List<&2, P.Node<K>>, +stale: List<&2, K>, +st: List<&2, P.Entry<K>>
+) -> List<&2, Bool>:
+  match p:
+    case Nil{}: Nil{}
+    case Con{+x, t}:
+      +a = P.decide(~K, ~eq, g, stale, st, x)
+      +b = ok(x)
+      command_result(a, b, keyed_inputs(~K, ~eq, ~ok, t, g, stale, P.step(K, a, st, x, b <> Nil{})))
+
+def finishes_agree(~K: Data, ~ok: K -> Bool, es: List<&2, P.Fin<K>>) -> Type:
+  match es:
+    case Nil{}: Unit
+    case Con{P.Fin{x, got}, t}: {got == ok(x) : Bool} & finishes_agree(~K, ~ok, t)
+
+# Parallel status order records finish chronology; equality is by key.
+law par_sequential:
+  for ~K: Data
+  for ~eq: K -> K -> Bool
+  for ~sound: @x: K -> @y: K -> {eq(x, y) == True{} : Bool} -> {x == y : K}
+  for ~refl: @x: K -> {eq(x, x) == True{} : Bool}
+  for ~ok: K -> Bool
+  for es: List<&2, P.Fin<K>>
+  for p: List<&2, K>
+  for g: List<&2, P.Node<K>>
+  for stale: List<&2, K>
+  for limit: Nat
+  for x: K
+  for hl: {P.le(1n, limit) == True{} : Bool}
+  for hc: {covers_starts(~K, ~eq, es, p, g, stale, limit, P.Pool{Nil{}, Nil{}, Nil{}}) == True{} : Bool}
+  for he: finishes_agree(~K, ~ok, es)
+  {P.status(~K, ~eq, run(~K, ~eq, p, g, stale, keyed_inputs(~K, ~eq, ~ok, p, g, stale, Nil{})), x) ==
+    P.status(~K, ~eq, statuses(K, prun(~K, ~eq, es, p, g, stale, limit)), x) : Maybe<&2, P.Status>}
