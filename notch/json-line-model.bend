@@ -17,7 +17,7 @@ def str(s: String) -> Tree.Value:
 def value(v: Notch.Value) -> Tree.Value:
   match v:
     case Notch.Str{s}: str(s)
-    case Notch.Num{n}: Tree.Leaf{Tree.SNumber{octets(U32.show(n))}}
+    case Notch.Num{n}: Tree.Leaf{Tree.SNumber{utf8(U32.show(n))}}
     case Notch.Flag{b}: Tree.Leaf{Tree.SFlag{b}}
 
 def fields(xs: List<&2, Notch.Field>) -> List<&2, Tree.Field>:
