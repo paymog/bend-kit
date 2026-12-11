@@ -7,6 +7,8 @@ import ./signed-div-proof.bend as Reconstruction
 import ./magnitude-proof.bend as Mag
 import ./order-proof.bend as Order
 import ./signed-model-proof.bend as Int
+import ./text-bigint-proof.bend as IntegerText
+import ./text-decimal-proof.bend as DecimalText
 
 law add_agrees_with_int:
   for +a: Big.BigInt
@@ -69,17 +71,15 @@ law gcd_sign:
   {Big.BigInt.gcd(Big.BigInt.neg(Big.BigInt.from_u32(54)),
     Big.BigInt.from_u32(24)) == Big.BigInt.from_u32(6) : Big.BigInt}
 
-law limb_roundtrip:
-  {Big.BigInt.read(Big.BigInt.show(Big.BigInt.add(
-    Big.BigInt.from_u32(4294967295), Big.BigInt.one()))) ==
-    Some{Big.BigInt.add(Big.BigInt.from_u32(4294967295),
-      Big.BigInt.one())} : Maybe<&2, Big.BigInt>}
+law bigint_text_roundtrip:
+  for +x: Big.BigInt
+  for canonical: IntegerText.Canonical(x)
+  {Big.BigInt.read(Big.BigInt.show(x)) == Some{x} : Maybe<&2, Big.BigInt>}
 
-law negative_roundtrip:
-  {Big.BigInt.read(Big.BigInt.show(Big.BigInt.neg(
-    Big.BigInt.from_u32(4294967295)))) ==
-    Some{Big.BigInt.neg(Big.BigInt.from_u32(4294967295))} :
-    Maybe<&2, Big.BigInt>}
+law decimal_text_roundtrip:
+  for +x: Dec.Decimal
+  for canonical: DecimalText.canonical(x)
+  {Dec.Decimal.read(Dec.Decimal.show(x)) == Some{x} : Maybe<&2, Dec.Decimal>}
 
 law decimal_parse_exponent:
   {Dec.Decimal.read("12.50e-2") ==

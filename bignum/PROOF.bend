@@ -7,6 +7,10 @@ import ./signed-add-proof.bend as Signed
 import ./signed-mul-proof.bend as Product
 import ./mul-capacity-proof.bend as Capacity
 import ./order-proof.bend as Order
+import ./text-bigint-proof.bend as IntegerText
+import ./text-decimal-proof.bend as DecimalText
+import ./add-limbs-proof.bend as Bounds
+import bend-mathlib@0.8.0.0/nat.bend as N
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 
 def Laws.add_agrees_with_int(a,b,ca,cb):
@@ -36,11 +40,14 @@ def Laws.power():
 def Laws.gcd_sign():
   {==}
 
-def Laws.limb_roundtrip():
-  {==}
+def text.capacity(+word: U32,+n: Nat,e: {U32.to_nat(word) == n : Nat}) -> N.le(n,L.pow2(32n)):
+  Bounds.le.rewrite(U32.to_nat(word),n,L.pow2(32n),e,N.le_of_lt(U32.to_nat(word),L.pow2(32n),L.u32_to_nat_lt(word)))
 
-def Laws.negative_roundtrip():
-  {==}
+def Laws.bigint_text_roundtrip(x,canonical):
+  IntegerText.prove(x,L.pow2(32n),{==},text.capacity(58,58n,{==}),text.capacity(10000,10000n,{==}),canonical)
+
+def Laws.decimal_text_roundtrip(x,canonical):
+  DecimalText.prove(x,L.pow2(32n),{==},text.capacity(58,58n,{==}),text.capacity(10000,10000n,{==}),canonical)
 
 def Laws.decimal_parse_exponent():
   {==}
