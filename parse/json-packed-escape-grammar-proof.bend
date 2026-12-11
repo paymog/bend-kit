@@ -8,6 +8,8 @@ import ./json-packed-short-proof.bend as Short
 import ./json-packed-unicode-proof.bend as Unicode
 import ./json-packed-string-trace-proof.bend as Trace
 import ./json-packed-string-proof.bend as Packed
+import ./json-packed-raw-proof.bend as Raw
+import ../encoding/utf8-spec.bend as Utf8
 import bend-kit-json@0.7.3.3/json.bend as Ref
 import ../json/scan-proof.bend as Scan
 import ../json/hub/writer-proof.bend as Writer
@@ -16,7 +18,12 @@ import bend-mathlib@0.8.0.0/nat.bend as N
 
 def run(g: Spans.Glyph,p: List<&2,U32>) -> Trace.Run:
   Spans.Glyph{c,w,v} = g
-  Trace.Run{p,92,Text.codes(w),v}
+  Trace.Run{p,c,Text.codes(w),v}
+
+def glyph(g: Grammar.ScalarPiece) -> Spans.Glyph:
+  match g:
+    case Grammar.Direct{c}: Raw.glyph(c)
+    case _: Grammar.glyph(g)
 
 type NotLow<-xs: List<&2,U32>> is Type:
   NoPrefix{head: U32,tail: List<&2,U32>,form: {xs == head <> tail : List<&2,U32>},
@@ -26,25 +33,16 @@ type NotLow<-xs: List<&2,U32>> is Type:
 
 def allowed(g: Grammar.ScalarPiece,+rest: List<&2,U32>) -> Type:
   match g:
-    case Grammar.Direct{c}: Empty
+    case Grammar.Direct{+c}: {U32.is_lt(c,128) == False{} : Bool} & Utf8.scalar(c)
     case Grammar.ShortForm{e}: {J.is_simple(e) == True{} : Bool}
     case Grammar.HexScalar{+q}: U.digits(q) & {J.is_hi(U.value(q)) == False{} : Bool} & {J.is_lo(U.value(q)) == False{} : Bool}
     case Grammar.LoneLow{+q}: U.digits(q) & {J.is_hi(U.value(q)) == False{} : Bool} & {J.is_lo(U.value(q)) == True{} : Bool}
     case Grammar.LoneHigh{+q}: U.digits(q) & {J.is_hi(U.value(q)) == True{} : Bool} & NotLow<rest>
     case Grammar.SurrogatePair{+q,+r}: U.digits(q) & U.digits(r) & {J.is_hi(U.value(q)) == True{} : Bool} & {J.is_lo(U.value(r)) == True{} : Bool}
 
-def input(g: Spans.Glyph,tail: List<&2,U32>) -> List<&2,U32>:
-  Spans.Glyph{c,w,v} = g
-  92 <> List.append(&2,U32,Text.codes(w),tail)
-
-def hit(g: Spans.Glyph,+t: Tree.Tree<U32>,+n: U32,+i: U32,-acc: Ref.W,-key: Bool,-stack: List<&1,Ref.Open>) -> Type:
-  Spans.Glyph{c,w,v} = g
-  {Ref.esc.b(False{},(Tree.reify(U32,t),92),n,i,acc,key,stack) ==
-    (Tree.reify(U32,t),Ref.BEsc{U32.add(i,U32.from_nat(1n+Scan.len(Text.codes(w)))),Ref.w.cp(v,acc),key,stack}) : Array<U32> & Ref.Sb}
-
 def high(+q: U.Quad,+rest: List<&2,U32>,+t: Tree.Tree<U32>,+n: U32,+i: U32,-acc: Ref.W,-key: Bool,-stack: List<&1,Ref.Open>,
-    cur: Scan.Cur(input(Grammar.glyph(Grammar.LoneHigh{q}),rest),t,n,i),good: allowed(Grammar.LoneHigh{q},rest)) ->
-    hit(Grammar.glyph(Grammar.LoneHigh{q}),t,n,i,acc,key,stack):
+    cur: Scan.Cur(Raw.input(Grammar.glyph(Grammar.LoneHigh{q}),rest),t,n,i),good: allowed(Grammar.LoneHigh{q},rest)) ->
+    Raw.hit(Grammar.glyph(Grammar.LoneHigh{q}),t,n,i,acc,key,stack):
   U.Quad{+a,+b,+c,+d} = q
   (digits,hi,next) = good
   match next:
@@ -57,20 +55,22 @@ def high(+q: U.Quad,+rest: List<&2,U32>,+t: Tree.Tree<U32>,+n: U32,+i: U32,-acc:
         digits,next_digits,hi,not_low)
 
 def step(g: Grammar.ScalarPiece,+rest: List<&2,U32>,+t: Tree.Tree<U32>,+n: U32,+i: U32,-acc: Ref.W,-key: Bool,-stack: List<&1,Ref.Open>,
-    cur: Scan.Cur(input(Grammar.glyph(g),rest),t,n,i),good: allowed(g,rest)) -> hit(Grammar.glyph(g),t,n,i,acc,key,stack):
+    cur: Scan.Cur(Raw.input(glyph(g),rest),t,n,i),good: allowed(g,rest)) -> Raw.stop(glyph(g)) & Raw.hit(glyph(g),t,n,i,acc,key,stack):
   match g:
-    case Grammar.Direct{c}: Empty.absurd(hit(Grammar.glyph(Grammar.Direct{c}),t,n,i,acc,key,stack),good)
-    case Grammar.ShortForm{+e}: Short.known(e,rest,t,n,i,acc,key,stack,cur,good)
+    case Grammar.Direct{+c}:
+      (not_ascii,scalar) = good
+      Raw.step(c,rest,t,n,i,acc,key,stack,cur,not_ascii,scalar)
+    case Grammar.ShortForm{+e}: ({==},Short.known(e,rest,t,n,i,acc,key,stack,cur,good))
     case Grammar.HexScalar{U.Quad{+a,+b,+c,+d}}:
       ((ha,hb,hc,hd),hi,lo) = good
-      Unicode.plain(a,b,c,d,rest,t,n,i,acc,key,stack,cur,ha,hb,hc,hd,hi,lo)
+      ({==},Unicode.plain(a,b,c,d,rest,t,n,i,acc,key,stack,cur,ha,hb,hc,hd,hi,lo))
     case Grammar.LoneLow{U.Quad{+a,+b,+c,+d}}:
       ((ha,hb,hc,hd),hi,lo) = good
-      Unicode.low(a,b,c,d,rest,t,n,i,acc,key,stack,cur,ha,hb,hc,hd,hi,lo)
-    case Grammar.LoneHigh{+q}: high(q,rest,t,n,i,acc,key,stack,cur,good)
+      ({==},Unicode.low(a,b,c,d,rest,t,n,i,acc,key,stack,cur,ha,hb,hc,hd,hi,lo))
+    case Grammar.LoneHigh{+q}: ({==},high(q,rest,t,n,i,acc,key,stack,cur,good))
     case Grammar.SurrogatePair{U.Quad{+a,+b,+c,+d},U.Quad{+e,+f,+g,+h}}:
       (qa,qb,hi,lo) = good
-      Unicode.look(a,b,c,d,e,f,g,h,rest,t,n,i,acc,key,stack,True{},cur,qa,qb,hi,lo)
+      ({==},Unicode.look(a,b,c,d,e,f,g,h,rest,t,n,i,acc,key,stack,True{},cur,qa,qb,hi,lo))
 
 type EscapeRun is Data:
   EscapeRun{plain: List<&2,U32>,escape: Grammar.ScalarPiece}
@@ -78,7 +78,7 @@ type EscapeRun is Data:
 def runs(xs: List<&2,EscapeRun>) -> List<&2,Trace.Run>:
   match xs:
     case Nil{}: Nil{}
-    case Con{EscapeRun{p,x},t}: run(Grammar.glyph(x),p) <> runs(t)
+    case Con{EscapeRun{p,x},t}: run(glyph(x),p) <> runs(t)
 
 def valid(xs: List<&2,EscapeRun>,+plain: List<&2,U32>,+tail: List<&2,U32>) -> Type:
   match xs:
@@ -88,31 +88,28 @@ def valid(xs: List<&2,EscapeRun>,+plain: List<&2,U32>,+tail: List<&2,U32>) -> Ty
 
 def bytes(g: Spans.Glyph) -> List<&2,U32>:
   Spans.Glyph{c,w,v} = g
-  92 <> Text.codes(w)
-
-def writer(g: Spans.Glyph,acc: Ref.W) -> Ref.W:
-  Spans.Glyph{c,w,v} = g
-  Ref.w.cp(v,acc)
+  c <> Text.codes(w)
 
 def wire_cons(g: Spans.Glyph,+p: List<&2,U32>,+t: List<&2,Trace.Run>,+plain: List<&2,U32>,+tail: List<&2,U32>) ->
     {Trace.wire(run(g,p) <> t,plain,tail) ==
-      List.append(&2,U32,p,input(g,Trace.wire(t,plain,tail))) : List<&2,U32>}:
+      List.append(&2,U32,p,Raw.input(g,Trace.wire(t,plain,tail))) : List<&2,U32>}:
   Spans.Glyph{c,w,v} = g
   {==}
 
 def after(g: Spans.Glyph,+rest: List<&2,U32>,+t: Tree.Tree<U32>,+n: U32,+i: U32,
-    cur: Scan.Cur(input(g,rest),t,n,i)) -> Scan.Cur(rest,t,n,U32.add(i,U32.from_nat(Scan.len(bytes(g))))):
+    cur: Scan.Cur(Raw.input(g,rest),t,n,i)) -> Scan.Cur(rest,t,n,U32.add(i,U32.from_nat(Scan.len(bytes(g))))):
   Spans.Glyph{c,w,v} = g
-  Trace.skip(92 <> Text.codes(w),rest,t,n,i,cur)
+  Trace.skip(c <> Text.codes(w),rest,t,n,i,cur)
 
 def stay_cons(g: Spans.Glyph,+p: List<&2,U32>,+ts: List<&2,Trace.Run>,+plain: List<&2,U32>,+tail: List<&2,U32>,
     +t: Tree.Tree<U32>,+n: U32,+i: U32,-acc: Ref.W,-key: Bool,-stack: List<&1,Ref.Open>,oks: Scan.Oks(~Ref.plain,p),
-    step_ok: hit(g,t,n,U32.add(i,U32.from_nat(Scan.len(p))),Writer.feed(p,acc),key,stack),
+    step_ok: Raw.stop(g) & Raw.hit(g,t,n,U32.add(i,U32.from_nat(Scan.len(p))),Writer.feed(p,acc),key,stack),
     rest: Trace.stay(ts,plain,tail,t,n,U32.add(U32.add(i,U32.from_nat(Scan.len(p))),U32.from_nat(Scan.len(bytes(g)))),
-      writer(g,Writer.feed(p,acc)),key,stack)) ->
+      Raw.writer(g,Writer.feed(p,acc)),key,stack)) ->
     Trace.stay(run(g,p) <> ts,plain,tail,t,n,i,acc,key,stack):
   Spans.Glyph{c,w,v} = g
-  (oks,{==},step_ok,rest)
+  (stop,ok) = step_ok
+  (oks,stop,ok,rest)
 
 def stay(xs: List<&2,EscapeRun>,+plain: List<&2,U32>,+tail: List<&2,U32>,+t: Tree.Tree<U32>,+n: U32,+i: U32,
     -acc: Ref.W,-key: Bool,-stack: List<&1,Ref.Open>,cur: Scan.Cur(Trace.wire(runs(xs),plain,tail),t,n,i),good: valid(xs,plain,tail)) ->
@@ -121,17 +118,17 @@ def stay(xs: List<&2,EscapeRun>,+plain: List<&2,U32>,+tail: List<&2,U32>,+t: Tre
     case Nil{}: good
     case Con{EscapeRun{+p,+x},+ts}:
       (oks,h,more) = good
-      +g = Grammar.glyph(x)
+      +g = glyph(x)
       +rs = runs(ts)
       +r = Trace.wire(rs,plain,tail)
       +j = U32.add(i,U32.from_nat(Scan.len(p)))
       +k = U32.add(j,U32.from_nat(Scan.len(bytes(g))))
       -pre = Writer.feed(p,acc)
-      +spelling = input(g,r)
+      +spelling = Raw.input(g,r)
       +cur0 : Scan.Cur(List.append(&2,U32,p,spelling),t,n,i) = (%wire_cons(g,p,rs,plain,tail) : Scan.Cur(_,t,n,i); cur)
       +cur1 = Trace.skip(p,spelling,t,n,i,cur0)
       stay_cons(g,p,rs,plain,tail,t,n,i,acc,key,stack,oks,step(x,r,t,n,j,pre,key,stack,cur1,h),
-        stay(ts,plain,tail,t,n,k,writer(g,pre),key,stack,after(g,r,t,n,j,cur1),more))
+        stay(ts,plain,tail,t,n,k,Raw.writer(g,pre),key,stack,after(g,r,t,n,j,cur1),more))
 
 def body(+xs: List<&2,EscapeRun>,+plain: List<&2,U32>,+tail: List<&2,U32>,+t: Tree.Tree<U32>,+n: U32,+g: Nat,+i: U32,
     -acc: Ref.W,-key: Bool,-stack: List<&1,Ref.Open>,+depth: U32,+f: Nat,

@@ -6,6 +6,15 @@ import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 import ./json-token-proof.bend as Token
+import ./json-reference.bend as Projection
+import ./json-quoted-agreement-proof.bend as Quoted
+
+# Both public parsers give the same value for a well-formed bounded JSON string
+# document, including raw Unicode, escaped surrogates, and replacement.
+law quoted_string_agreement:
+  for +s: String
+  for document: Quoted.Document<s>
+  {Projection.result(Json.parse.bytes(Json.utf8(s))) == J.parse(s) : Maybe<&2,J.Val>}
 
 law map_identity:
   for ~A: Data
