@@ -1,7 +1,7 @@
 # Old subscription records, read through the real decode and migration chain by a billing consumer.
 import Base
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-json@0.7.3.2/json.bend as Json
+import bend-kit-json@0.7.3.3/json.bend as Json
 import bend-kit-encoding@0.5.0.3/encoding.bend as Encoding
 import ./migrate.bend as M
 
@@ -83,18 +83,6 @@ def expect(+json: String, +want: String) -> IO(Unit):
 def octets(b: Bytes.Bytes) -> String:
   Bytes.to_string(b)
 
-# Encodes, decodes, and encodes again; both encodings must match.
-def again(r: Result<&1, &1, M.Error, M.Record>, +first: String) -> IO(Unit):
-  match r:
-    case Fail{e}:
-      IO.die(Unit, 1, "bad round trip " ++ first ++ ": " ++ Error.show(e))
-    case Done{x}:
-      ok(String.eq(octets(M.encode(x)), first), "round trip " ++ text(Bytes.from_string(first)))
-
-def roundtrip(r: M.Record) -> IO(Unit):
-  +first = octets(M.encode(r))
-  again(M.decode(Bytes.from_string(first)), first)
-
 def down1(r: Result<&1, &1, M.Error, M.V1>) -> String:
   match r:
     case Fail{e}:
@@ -172,11 +160,6 @@ def main() -> IO(Unit):
     # Unsupported versions.
     expect("{\"version\":4,\"id\":7}", "error: unsupported version 4")
     expect("{\"version\":0}", "error: unsupported version 0")
-    # Encode then decode gives the same record, in each version.
-    roundtrip(M.R1{M.V1{7, plan("pro"), 1200, True{}}})
-    roundtrip(M.R2{M.V2{9, plan("équipe"), 99000, M.Yearly{}, M.Paused{}, Some{plan("paused for audit")}}})
-    roundtrip(M.R2{M.V2{10, plan("basic"), 4294967295, M.Monthly{}, M.Active{}, None{}}})
-    roundtrip(M.R3{M.V3{0, plan("pro"), 12000, M.Yearly{}, M.Cancelled{}}})
     # Downgrades for an old writer: v3 to v2 to v1 when v1 can hold it.
     downgrade(M.V2.down(M.V3.down(M.V3{12, plan("pro"), 1200, M.Monthly{}, M.Active{}})), "{\"version\":1,\"id\":12,\"plan\":\"pro\",\"monthly_cents\":1200,\"active\":true}")
     downgrade(M.V2.down(M.V3.down(M.V3{12, plan("pro"), 12000, M.Yearly{}, M.Active{}})), "error: v1 cannot hold period")

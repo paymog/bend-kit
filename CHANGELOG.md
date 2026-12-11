@@ -164,6 +164,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 - `crdt` 0.2.3.5: use current sibling releases with matching types.
 - `f32array` 0.2.4.3: use current sibling releases with matching types.
 - `journal` 0.4.0.2: use current sibling releases with matching types.
+- `migrate` 0.4.1.3: prove the strict JSON wire round trip for valid, wire-representable records. Uses `bend-kit-json@0.7.3.3` (#1459).
 - `migrate` 0.4.1.2: use current sibling releases with matching types.
 - `notch` 0.4.0.5: use current sibling releases with matching types.
 - `planner` 0.5.1.2: use current sibling releases with matching types.

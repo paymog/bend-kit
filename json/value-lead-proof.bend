@@ -18,42 +18,42 @@ def ws.stop(+g: Nat, +xs: List<&2, U32>, +t: AT.Tree<U32>, +n: U32, +i: U32, +cu
   {(AT.reify(U32, t), i, Scan.first(xs)) == Json.run(~Json.is_ws, g, AT.reify(U32, t), n, i) : Array<U32> & U32 & U32}:
   Equal.sym(Array<U32> & U32 & U32, Json.run(~Json.is_ws, g, AT.reify(U32, t), n, i), (AT.reify(U32, t), i, Scan.first(xs)), Scan.run.stop(~Json.is_ws, g, xs, t, n, i, cur, ws))
 
-def value.step(+F: Nat, +g: Nat, +t: AT.Tree<U32>, +n: U32, +i: U32, +xs: List<&2, U32>, -stack: List<&1, Json.Open>, +d: U32, -sb: Json.Sb,
+def value.step(+cfg: NumScan.Config, +F: Nat, +g: Nat, +t: AT.Tree<U32>, +n: U32, +i: U32, +xs: List<&2, U32>, -stack: List<&1, Json.Open>, +d: U32, -sb: Json.Sb,
   +cur: Scan.Cur(xs, t, n, i), +ws: {Json.is_ws(Scan.first(xs)) == False{} : Bool}, vb: {Json.value.b((AT.reify(U32, t), Scan.first(xs)), n, i, stack) == (AT.reify(U32, t), sb) : Array<U32> & Json.Sb}) ->
-  {NumScan.R(1n+F, g, t, n, Json.BValue{i, stack}, d) == NumScan.R(F, g, t, n, sb, d) : Maybe<&1, Json.Val>}:
-  %ws.stop(g, xs, t, n, i, cur, ws) : {Json.runb(F, g, Json.level.r(d, Json.value.r(n, stack, _)), n, False{}, n) == NumScan.R(F, g, t, n, sb, d) : Maybe<&1, Json.Val>}
-  %Equal.sym(Array<U32> & Json.Sb, Json.value.b((AT.reify(U32, t), Scan.first(xs)), n, i, stack), (AT.reify(U32, t), sb), vb) : {Json.runb(F, g, Json.level.r(d, _), n, False{}, n) == NumScan.R(F, g, t, n, sb, d) : Maybe<&1, Json.Val>}
+  {NumScan.R(cfg, 1n+F, g, t, n, Json.BValue{i, stack}, d) == NumScan.R(cfg, F, g, t, n, sb, d) : Maybe<&1, Json.Val>}:
+  %ws.stop(g, xs, t, n, i, cur, ws) : {Json.runb(F, g, Json.level.r(d, Json.value.r(n, stack, _)), n, NumScan.strict.mode(cfg), NumScan.depth.cap(cfg, n)) == NumScan.R(cfg, F, g, t, n, sb, d) : Maybe<&1, Json.Val>}
+  %Equal.sym(Array<U32> & Json.Sb, Json.value.b((AT.reify(U32, t), Scan.first(xs)), n, i, stack), (AT.reify(U32, t), sb), vb) : {Json.runb(F, g, Json.level.r(d, _), n, NumScan.strict.mode(cfg), NumScan.depth.cap(cfg, n)) == NumScan.R(cfg, F, g, t, n, sb, d) : Maybe<&1, Json.Val>}
   {==}
 
-def first.step(+F: Nat, +g: Nat, +t: AT.Tree<U32>, +n: U32, +i: U32, +xs: List<&2, U32>, -open: Json.Open, -stack: List<&1, Json.Open>, +d: U32, -sb: Json.Sb, +d2: U32,
-  +cur: Scan.Cur(xs, t, n, i), +ws: {Json.is_ws(Scan.first(xs)) == False{} : Bool}, +lt: {U32.is_lt(d, n) == True{} : Bool},
+def first.step(+cfg: NumScan.Config, +F: Nat, +g: Nat, +t: AT.Tree<U32>, +n: U32, +i: U32, +xs: List<&2, U32>, -open: Json.Open, -stack: List<&1, Json.Open>, +d: U32, -sb: Json.Sb, +d2: U32,
+  +cur: Scan.Cur(xs, t, n, i), +ws: {Json.is_ws(Scan.first(xs)) == False{} : Bool}, +lt: {U32.is_lt(d, NumScan.depth.cap(cfg, n)) == True{} : Bool},
   fa: {Json.first.at(AT.reify(U32, t), Scan.first(xs), i, d, open, stack) == (AT.reify(U32, t), sb, d2) : Array<U32> & Json.Sb & U32}) ->
-  {NumScan.R(1n+F, g, t, n, Json.BFirst{i, open, stack}, d) == NumScan.R(F, g, t, n, sb, d2) : Maybe<&1, Json.Val>}:
-  %ws.stop(g, xs, t, n, i, cur, ws) : {Json.runb(F, g, Json.first.limit(n, d, open, stack, _), n, False{}, n) == NumScan.R(F, g, t, n, sb, d2) : Maybe<&1, Json.Val>}
-  %Equal.sym(Bool, U32.is_lt(d, n), True{}, lt) : {Json.runb(F, g, Json.first.r(_, d, open, stack, (AT.reify(U32, t), i, Scan.first(xs))), n, False{}, n) == NumScan.R(F, g, t, n, sb, d2) : Maybe<&1, Json.Val>}
-  %Equal.sym(Array<U32> & Json.Sb & U32, Json.first.at(AT.reify(U32, t), Scan.first(xs), i, d, open, stack), (AT.reify(U32, t), sb, d2), fa) : {Json.runb(F, g, _, n, False{}, n) == NumScan.R(F, g, t, n, sb, d2) : Maybe<&1, Json.Val>}
+  {NumScan.R(cfg, 1n+F, g, t, n, Json.BFirst{i, open, stack}, d) == NumScan.R(cfg, F, g, t, n, sb, d2) : Maybe<&1, Json.Val>}:
+  %ws.stop(g, xs, t, n, i, cur, ws) : {Json.runb(F, g, Json.first.limit(NumScan.depth.cap(cfg, n), d, open, stack, _), n, NumScan.strict.mode(cfg), NumScan.depth.cap(cfg, n)) == NumScan.R(cfg, F, g, t, n, sb, d2) : Maybe<&1, Json.Val>}
+  %Equal.sym(Bool, U32.is_lt(d, NumScan.depth.cap(cfg, n)), True{}, lt) : {Json.runb(F, g, Json.first.r(_, d, open, stack, (AT.reify(U32, t), i, Scan.first(xs))), n, NumScan.strict.mode(cfg), NumScan.depth.cap(cfg, n)) == NumScan.R(cfg, F, g, t, n, sb, d2) : Maybe<&1, Json.Val>}
+  %Equal.sym(Array<U32> & Json.Sb & U32, Json.first.at(AT.reify(U32, t), Scan.first(xs), i, d, open, stack), (AT.reify(U32, t), sb, d2), fa) : {Json.runb(F, g, _, n, NumScan.strict.mode(cfg), NumScan.depth.cap(cfg, n)) == NumScan.R(cfg, F, g, t, n, sb, d2) : Maybe<&1, Json.Val>}
   {==}
 
-def sep.step(+F: Nat, +g: Nat, +t: AT.Tree<U32>, +n: U32, +i: U32, +xs: List<&2, U32>, -open: Json.Open, -up: List<&1, Json.Open>, +d: U32, -sb: Json.Sb, +d2: U32,
+def sep.step(+cfg: NumScan.Config, +F: Nat, +g: Nat, +t: AT.Tree<U32>, +n: U32, +i: U32, +xs: List<&2, U32>, -open: Json.Open, -up: List<&1, Json.Open>, +d: U32, -sb: Json.Sb, +d2: U32,
   +cur: Scan.Cur(xs, t, n, i), +ws: {Json.is_ws(Scan.first(xs)) == False{} : Bool},
   sa: {Json.sep.at(AT.reify(U32, t), Scan.first(xs), i, d, open, up) == (AT.reify(U32, t), sb, d2) : Array<U32> & Json.Sb & U32}) ->
-  {NumScan.R(1n+F, g, t, n, Json.BSep{i, open, up}, d) == NumScan.R(F, g, t, n, sb, d2) : Maybe<&1, Json.Val>}:
-  %ws.stop(g, xs, t, n, i, cur, ws) : {Json.runb(F, g, Json.sep.r(d, open, up, _), n, False{}, n) == NumScan.R(F, g, t, n, sb, d2) : Maybe<&1, Json.Val>}
-  %Equal.sym(Array<U32> & Json.Sb & U32, Json.sep.at(AT.reify(U32, t), Scan.first(xs), i, d, open, up), (AT.reify(U32, t), sb, d2), sa) : {Json.runb(F, g, _, n, False{}, n) == NumScan.R(F, g, t, n, sb, d2) : Maybe<&1, Json.Val>}
+  {NumScan.R(cfg, 1n+F, g, t, n, Json.BSep{i, open, up}, d) == NumScan.R(cfg, F, g, t, n, sb, d2) : Maybe<&1, Json.Val>}:
+  %ws.stop(g, xs, t, n, i, cur, ws) : {Json.runb(F, g, Json.sep.r(d, open, up, _), n, NumScan.strict.mode(cfg), NumScan.depth.cap(cfg, n)) == NumScan.R(cfg, F, g, t, n, sb, d2) : Maybe<&1, Json.Val>}
+  %Equal.sym(Array<U32> & Json.Sb & U32, Json.sep.at(AT.reify(U32, t), Scan.first(xs), i, d, open, up), (AT.reify(U32, t), sb, d2), sa) : {Json.runb(F, g, _, n, NumScan.strict.mode(cfg), NumScan.depth.cap(cfg, n)) == NumScan.R(cfg, F, g, t, n, sb, d2) : Maybe<&1, Json.Val>}
   {==}
 
-def colon.step(+F: Nat, +g: Nat, +t: AT.Tree<U32>, +n: U32, +i: U32, +xs: List<&2, U32>, -k: Bytes.Bytes, -stack: List<&1, Json.Open>, +d: U32, -sb: Json.Sb,
+def colon.step(+cfg: NumScan.Config, +F: Nat, +g: Nat, +t: AT.Tree<U32>, +n: U32, +i: U32, +xs: List<&2, U32>, -k: Bytes.Bytes, -stack: List<&1, Json.Open>, +d: U32, -sb: Json.Sb,
   +cur: Scan.Cur(xs, t, n, i), +ws: {Json.is_ws(Scan.first(xs)) == False{} : Bool},
   cb: {Json.colon.b((AT.reify(U32, t), Scan.first(xs)), k, i, stack) == (AT.reify(U32, t), sb) : Array<U32> & Json.Sb}) ->
-  {NumScan.R(1n+F, g, t, n, Json.BColon{k, i, stack}, d) == NumScan.R(F, g, t, n, sb, d) : Maybe<&1, Json.Val>}:
-  %ws.stop(g, xs, t, n, i, cur, ws) : {Json.runb(F, g, Json.level.r(d, Json.colon.r(k, stack, _)), n, False{}, n) == NumScan.R(F, g, t, n, sb, d) : Maybe<&1, Json.Val>}
-  %Equal.sym(Array<U32> & Json.Sb, Json.colon.b((AT.reify(U32, t), Scan.first(xs)), k, i, stack), (AT.reify(U32, t), sb), cb) : {Json.runb(F, g, Json.level.r(d, _), n, False{}, n) == NumScan.R(F, g, t, n, sb, d) : Maybe<&1, Json.Val>}
+  {NumScan.R(cfg, 1n+F, g, t, n, Json.BColon{k, i, stack}, d) == NumScan.R(cfg, F, g, t, n, sb, d) : Maybe<&1, Json.Val>}:
+  %ws.stop(g, xs, t, n, i, cur, ws) : {Json.runb(F, g, Json.level.r(d, Json.colon.r(k, stack, _)), n, NumScan.strict.mode(cfg), NumScan.depth.cap(cfg, n)) == NumScan.R(cfg, F, g, t, n, sb, d) : Maybe<&1, Json.Val>}
+  %Equal.sym(Array<U32> & Json.Sb, Json.colon.b((AT.reify(U32, t), Scan.first(xs)), k, i, stack), (AT.reify(U32, t), sb), cb) : {Json.runb(F, g, Json.level.r(d, _), n, NumScan.strict.mode(cfg), NumScan.depth.cap(cfg, n)) == NumScan.R(cfg, F, g, t, n, sb, d) : Maybe<&1, Json.Val>}
   {==}
 
 # The end of input after the value.
-def end.step(+F: Nat, +g: Nat, +t: AT.Tree<U32>, +n: U32, +i: U32, -v: Json.Val, +d: U32, +e: {Nat.add(0n, U32.to_nat(i)) == U32.to_nat(n) : Nat}) ->
-  {NumScan.R(2n+F, g, t, n, Json.BEnd{v, i}, d) == Some{v} : Maybe<&1, Json.Val>}:
-  %ws.stop(g, Nil{}, t, n, i, (Unit{}, e), {==}) : {Json.runb(1n+F, g, Json.level.r(d, Json.end.r(v, _)), n, False{}, n) == Some{v} : Maybe<&1, Json.Val>}
+def end.step(+cfg: NumScan.Config, +F: Nat, +g: Nat, +t: AT.Tree<U32>, +n: U32, +i: U32, -v: Json.Val, +d: U32, +e: {Nat.add(0n, U32.to_nat(i)) == U32.to_nat(n) : Nat}) ->
+  {NumScan.R(cfg, 2n+F, g, t, n, Json.BEnd{v, i}, d) == Some{v} : Maybe<&1, Json.Val>}:
+  %ws.stop(g, Nil{}, t, n, i, (Unit{}, e), {==}) : {Json.runb(1n+F, g, Json.level.r(d, Json.end.r(v, _)), n, NumScan.strict.mode(cfg), NumScan.depth.cap(cfg, n)) == Some{v} : Maybe<&1, Json.Val>}
   {==}
 
 # A first item's lead byte opens it one level down.
