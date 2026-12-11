@@ -3,7 +3,7 @@ import ./pure.bend as Http
 import ./head-resume-proof.bend as Head
 import ../bytes/bytes.bend as Local
 import ../bytes/append-proof.bend as Packed
-import ../bytes/buffer-proof.bend as Buffer
+import ../bytes/buffer-model.bend as Buffer
 import ../bytes/PROOF.bend as BytesProof
 import ../bytes/hub-proof.bend as Hub
 import ../bytes/ops-proof.bend as Ops

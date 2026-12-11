@@ -6,7 +6,7 @@ import ./payload-proof.bend as Payload
 import ../lemmas/array.bend as Tree
 import ../bytes/bytes.bend as Local
 import ../bytes/append-proof.bend as Packed
-import ../bytes/buffer-proof.bend as Buffer
+import ../bytes/buffer-model.bend as Buffer
 import ../bytes/hub-proof.bend as Hub
 import ../bytes/word-proof.bend as Word
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes

@@ -7,7 +7,7 @@ import ../bits/field-proof.bend as Field
 import ../bytes/bytes.bend as Local
 import ../bytes/append-proof.bend as Packed
 import ../bytes/canonical-model.bend as Model
-import ../bytes/buffer-proof.bend as Buffer
+import ../bytes/buffer-model.bend as Buffer
 import ../bytes/reverse-proof.bend as Reverse
 import ../bytes/hub-proof.bend as Hub
 import ../lemmas/array.bend as Tree

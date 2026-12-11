@@ -10,7 +10,7 @@ import ../bits/field-proof.bend as F
 import ./tag-proof.bend as Tag
 import ../bytes/bytes.bend as Local
 import ../bytes/PROOF.bend as BytesProof
-import ../bytes/buffer-proof.bend as Buffer
+import ../bytes/buffer-model.bend as Buffer
 import ../bytes/reverse-proof.bend as Reverse
 import bend-mathlib@0.8.0.0/nat.bend as N
 
