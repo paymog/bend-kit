@@ -2,6 +2,7 @@ import Base
 import ./notch.bend as Notch
 import ./json-line-model.bend as M
 import ./json-text-proof.bend as UTF8
+import ./json-quote-proof.bend as Quote
 import ../json/structure-proof.bend as T
 import ../json/list-proof.bend as Wire
 import ../json/string-proof.bend as Text
@@ -64,3 +65,55 @@ def fields(~q: Quoted(), fs: List<&2, Notch.Field>) -> {M.utf8(suffix(fs)) == Wi
       %Equal.sym(String, (Notch.Value.json(v) ++ Notch.fields.json(later)) ++ "}", vt, Str.append_assoc(Notch.Value.json(v), Notch.fields.json(later), "}")) :
         {M.utf8("," ++ (Notch.quote(k) ++ (":" ++ _))) == 44 <> Text.quoted(root, 58 <> M.utf8(vt)) : Octets()}
       Equal.cong(Octets(), Octets(), x => 44 <> x, M.utf8(Notch.quote(k) ++ key_tail), Text.quoted(root, 58 <> M.utf8(vt)), quoted(~q, k, key_tail))
+
+def text_member(+k: String, +v: String, rest: String) -> String:
+  Notch.quote(k) ++ ":" ++ Notch.quote(v) ++ rest
+
+def text_tokens(+k: String, +v: String, tail: List<&2, T.Token>) -> List<&2, T.Token>:
+  T.ScalarOf{T.SText{M.utf8(k)}} <> T.Colon{} <> T.ScalarOf{T.SText{M.utf8(v)}} <> tail
+
+def member(~q: Quoted(), +k: String, +v: String, +rest: String, +tail: List<&2, T.Token>, after: {M.utf8(rest) == Wire.render(tail) : Octets()}) ->
+    {M.utf8(text_member(k, v, rest)) == Wire.render(text_tokens(k, v, tail)) : Octets()}:
+  +mid = Notch.quote(v) ++ rest
+  %value(~q, Notch.Str{v}, rest, tail, after) : {M.utf8(text_member(k, v, rest)) == Text.quoted(M.utf8(k), 58 <> _) : Octets()}
+  quoted(~q, k, ":" ++ mid)
+
+def comma(+s: String, +tail: List<&2, T.Token>, after: {M.utf8(s) == Wire.render(tail) : Octets()}) ->
+    {M.utf8("," ++ s) == Wire.render(T.Comma{} <> tail) : Octets()}:
+  Equal.cong(Octets(), Octets(), v => 44 <> v, M.utf8(s), Wire.render(tail), after)
+
+def payload(~q: Quoted(), +msg: String, +fs: List<&2, Notch.Field>) ->
+    {M.utf8(text_member("msg", msg, suffix(fs))) == Wire.render(text_tokens("msg", msg, object_tail(fs))) : Octets()}:
+  member(~q, "msg", msg, suffix(fs), object_tail(fs), fields(~q, fs))
+
+def body(~q: Quoted(), +lvl: Notch.Level, +msg: String, +fs: List<&2, Notch.Field>) ->
+    {M.utf8(text_member("level", Notch.Level.name(lvl), "," ++ text_member("msg", msg, suffix(fs)))) ==
+      Wire.render(text_tokens("level", Notch.Level.name(lvl), T.Comma{} <> text_tokens("msg", msg, object_tail(fs)))) : Octets()}:
+  +s = text_member("msg", msg, suffix(fs))
+  +t = text_tokens("msg", msg, object_tail(fs))
+  member(~q, "level", Notch.Level.name(lvl), "," ++ s, T.Comma{} <> t, comma(s, t, payload(~q, msg, fs)))
+
+def line(~q: Quoted(), t: Maybe<&2, String>, +lvl: Notch.Level, +msg: String, +fs: List<&2, Notch.Field>) ->
+    {M.utf8(Notch.render.as(Notch.Json{}, t, lvl, msg, fs)) == Wire.encode(M.expected(Nil{}, t, lvl, msg, fs)) : Octets()}:
+  match t:
+    case None{}:
+      +s = text_member("level", Notch.Level.name(lvl), "," ++ text_member("msg", msg, suffix(fs)))
+      +ts = text_tokens("level", Notch.Level.name(lvl), T.Comma{} <> text_tokens("msg", msg, object_tail(fs)))
+      Equal.cong(Octets(), Octets(), v => 123 <> v, M.utf8(s), Wire.render(ts), body(~q, lvl, msg, fs))
+    case Some{+time}:
+      +s = text_member("level", Notch.Level.name(lvl), "," ++ text_member("msg", msg, suffix(fs)))
+      +ts = text_tokens("level", Notch.Level.name(lvl), T.Comma{} <> text_tokens("msg", msg, object_tail(fs)))
+      +a = Notch.quote("time")
+      +b = ":" ++ Notch.quote(time) ++ ","
+      +u = text_member("time", time, "," ++ s)
+      +out = Wire.render(text_tokens("time", time, T.Comma{} <> ts))
+      %Equal.sym(String, (a ++ b) ++ s, a ++ (b ++ s), Str.append_assoc(a, b, s)) : {M.utf8("{" ++ _) == 123 <> out : Octets()}
+      %Equal.sym(String, (Notch.quote(time) ++ ",") ++ s, Notch.quote(time) ++ ("," ++ s), Str.append_assoc(Notch.quote(time), ",", s)) :
+        {M.utf8("{" ++ (a ++ (":" ++ _))) == 123 <> out : Octets()}
+      Equal.cong(Octets(), Octets(), v => 123 <> v, M.utf8(u), out,
+        member(~q, "time", time, "," ++ s, T.Comma{} <> ts, comma(s, ts, body(~q, lvl, msg, fs))))
+
+def render(+min: Notch.Level, +ctx: List<&2, Notch.Field>, +t: Maybe<&2, String>, +lvl: Notch.Level,
+    +msg: String, +fs: List<&2, Notch.Field>) ->
+    {M.utf8(Notch.render(Notch.Logger{min, Notch.Json{}, ctx}, t, lvl, msg, fs)) == Wire.encode(M.expected(ctx, t, lvl, msg, fs)) : Octets()}:
+  line(~Quote.quote, t, lvl, msg, List.append(&2, Notch.Field, ctx, fs))
