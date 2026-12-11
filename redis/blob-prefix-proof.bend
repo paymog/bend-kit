@@ -196,3 +196,43 @@ def numeric_header(+kind: Item.BlobKind,+next: U32,+s: U32,+e: U32,+old: U32,+a:
     {D.replace_buffer(D.Buf(len,b),R.blob.st(tag,next,stack,(D.Buf(old,a),x))) == R.blob.st(tag,next,stack,_) : Bytes.Bytes & R.St}
   %same : {D.replace_buffer(D.Buf(len,b),R.blob.st(tag,next,stack,(D.Buf(old,a),x))) == R.blob.st(tag,next,stack,(D.Buf(len,b),_)) : Bytes.Bytes & R.St}
   complete_count(U32.is_eq(n,4294967295),U32.is_eq(n,4294967294),kind,n,next,old,a,len,b,tail,limit,stack,env,{==},room)
+
+def live_header(+kind: U32,+next: U32,+len: U32,+t: Tree.Tree<U32>,+s: U32,+e: U32,-stack: List<&1,R.Frame>,+n: U32,
+    decoded: {R.len.of(Num.take_num(R.num(D.Buf(len,t),s,e))) == n : U32},
+    not_nil: {U32.is_eq(n,4294967295) == False{} : Bool}, not_bad: {U32.is_eq(n,4294967294) == False{} : Bool}) ->
+    {R.blob.st(kind,next,stack,R.num(D.Buf(len,t),s,e)) ==
+      R.blob.room(kind,n,next,stack,(D.Buf(len,t),len)) : Bytes.Bytes & R.St}:
+  +x = Num.take_num(R.num(D.Buf(len,t),s,e))
+  %Equal.sym(Bytes.Bytes & R.Num,R.num(D.Buf(len,t),s,e),(D.Buf(len,t),x),Num.num_pair(len,t,s,e)) :
+    {R.blob.st(kind,next,stack,_) == R.blob.room(kind,n,next,stack,(D.Buf(len,t),len)) : Bytes.Bytes & R.St}
+  %Equal.sym(U32,R.len.of(x),n,decoded) : {R.blob.nil(U32.is_eq(_,4294967295),kind,_,next,stack,D.Buf(len,t)) ==
+    R.blob.room(kind,n,next,stack,(D.Buf(len,t),len)) : Bytes.Bytes & R.St}
+  %Equal.sym(Bool,U32.is_eq(n,4294967295),False{},not_nil) :
+    {R.blob.nil(_,kind,n,next,stack,D.Buf(len,t)) == R.blob.room(kind,n,next,stack,(D.Buf(len,t),len)) : Bytes.Bytes & R.St}
+  %Equal.sym(Bool,U32.is_eq(n,4294967294),False{},not_bad) :
+    {R.blob.bad(_,kind,n,next,stack,D.Buf(len,t)) == R.blob.room(kind,n,next,stack,(D.Buf(len,t),len)) : Bytes.Bytes & R.St}
+  {==}
+
+def resume_header(+fuel: Nat,+kind: U32,+n: U32,+next: U32,+s: U32,+e: U32,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32>,
+    -stack: List<&1,R.Frame>,+decoded: {R.len.of(Num.take_num(R.num(D.Buf(old,a),s,e))) == n : U32},
+    same: {Num.take_num(R.num(D.Buf(old,a),s,e)) == Num.take_num(R.num(D.Buf(len,b),s,e)) : R.Num},
+    +not_nil: {U32.is_eq(n,4294967295) == False{} : Bool}, +not_bad: {U32.is_eq(n,4294967294) == False{} : Bool},
+    pending: {Bytes.fits(old,next,U32.add(n,2)) == False{} : Bool}) ->
+    {R.run.state(1n+fuel,D.replace_buffer(D.Buf(len,b),R.run.state(1n,R.blob.st(kind,next,stack,R.num(D.Buf(old,a),s,e))))) ==
+      R.run.state(fuel,R.blob.st(kind,next,stack,R.num(D.Buf(len,b),s,e))) : Bytes.Bytes & R.St}:
+  +x = Num.take_num(R.num(D.Buf(old,a),s,e))
+  +y = Num.take_num(R.num(D.Buf(len,b),s,e))
+  +width = U32.add(n,2)
+  +new : {R.len.of(y) == n : U32} = (%same : {R.len.of(_) == n : U32}; decoded)
+  %Equal.sym(Bytes.Bytes & R.St,R.blob.st(kind,next,stack,R.num(D.Buf(old,a),s,e)),R.blob.room(kind,n,next,stack,(D.Buf(old,a),old)),
+    live_header(kind,next,old,a,s,e,stack,n,decoded,not_nil,not_bad)) :
+    {R.run.state(1n+fuel,D.replace_buffer(D.Buf(len,b),R.run.state(1n,_))) ==
+      R.run.state(fuel,R.blob.st(kind,next,stack,R.num(D.Buf(len,b),s,e))) : Bytes.Bytes & R.St}
+  %Equal.sym(Bytes.Bytes & R.St,R.blob.st(kind,next,stack,R.num(D.Buf(len,b),s,e)),R.blob.room(kind,n,next,stack,(D.Buf(len,b),len)),
+    live_header(kind,next,len,b,s,e,stack,n,new,not_nil,not_bad)) :
+    {R.run.state(1n+fuel,D.replace_buffer(D.Buf(len,b),R.run.state(1n,R.blob.room(kind,n,next,stack,(D.Buf(old,a),old))))) ==
+      R.run.state(fuel,_) : Bytes.Bytes & R.St}
+  %Equal.sym(Bool,Bytes.fits(old,next,width),False{},pending) :
+    {R.run.state(1n+fuel,D.replace_buffer(D.Buf(len,b),R.run.state(1n,R.blob.fit(_,kind,n,next,stack,D.Buf(old,a))))) ==
+      R.run.state(fuel,R.blob.room(kind,n,next,stack,(D.Buf(len,b),len))) : Bytes.Bytes & R.St}
+  {==}
