@@ -88,18 +88,45 @@ def correction.fit(+z: Nat,+u: Nat,+cap: Nat,+lim: N.lt(Nat.mul(32n,u),cap),+h: 
   +hi = N.le_trans(q,z,u,N.div_le_self(z,36524n),h)
   fit(u,cap,YW.correction1(z),2n,add.bound(u,1n,1n,x,q,one(u,x,low),one(u,q,hi)),{==},lim)
 
+def limit_from(+x: Nat,+top: Nat,+lit: Nat,h: N.le(x,top),e: {top == lit : Nat}) -> N.le(x,lit):
+  %e : N.le(x,_)
+  h
+
+def small_product(+a: Nat,+b: Nat,+out: Nat,h: {Nat.mul(b,a) == out : Nat}) -> {Nat.mul(a,b) == out : Nat}:
+  Equal.trans(Nat,Nat.mul(a,b),Nat.mul(b,a),out,N.mul_comm(a,b),h)
+
+def product_parts(+a: Nat,+b: Nat,+c: Nat,+n: Nat,+x: Nat,+y: Nat,+out: Nat,e: {Nat.add(a,b) == n : Nat},
+  ea: {Nat.mul(a,c) == x : Nat},eb: {Nat.mul(b,c) == y : Nat},s: {Nat.add(x,y) == out : Nat}) ->
+  {Nat.mul(n,c) == out : Nat}:
+  %e : {Nat.mul(_,c) == out : Nat}
+  %Equal.sym(Nat,Nat.mul(Nat.add(a,b),c),Nat.add(Nat.mul(a,c),Nat.mul(b,c)),N.add_mul(a,b,c)) : {_ == out : Nat}
+  %Equal.sym(Nat,Nat.mul(a,c),x,ea) : {Nat.add(_,Nat.mul(b,c)) == out : Nat}
+  %Equal.sym(Nat,Nat.mul(b,c),y,eb) : {Nat.add(x,_) == out : Nat}
+  s
+
+def month_product() -> {Nat.mul(153n,11n) == 1683n : Nat}:
+  small_product(153n,11n,1683n,product_parts(5n,6n,153n,11n,765n,918n,1683n,{==},{==},{==},{==}))
+
+def day_product() -> {Nat.mul(5n,365n) == 1825n : Nat}:
+  product_parts(2n,3n,365n,5n,730n,1095n,1825n,{==},{==},product_parts(1n,2n,365n,3n,365n,730n,1095n,{==},{==},{==},{==}),{==})
+
+def add_limit(+x: Nat,+k: Nat,+top: Nat,+limit: Nat,eq: {Nat.add(k,top) == limit : Nat},h: N.le(x,top)) -> N.le(Nat.add(x,k),limit):
+  %eq : N.le(Nat.add(x,k),_)
+  %N.add_comm(k,x) : N.le(_,Nat.add(k,top))
+  N.add_le_add_left(x,top,k,h)
+
 def small.month(+m: Nat,+doy: Nat,+u: Nat,+cap: Nat,+lim: N.lt(Nat.mul(32n,u),cap),+tiny: N.le(2000n,u),
   hm: N.lt(m,12n),hd: N.le(doy,365n)) ->
   +Sigma<N.lt(Nat.mul(153n,m),cap),_ => +Sigma<N.lt(Nat.add(Nat.mul(153n,m),2n),cap),_ =>
     +Sigma<N.lt(Nat.mul(5n,doy),cap),_ => N.lt(Nat.add(Nat.mul(5n,doy),2n),cap)>>>:
   +m0 = Nat.mul(153n,m)
   +d0 = Nat.mul(5n,doy)
-  +mf = N.mul_le_mul_left(m,11n,153n,N.le_of_lt_succ(m,11n,hm))
-  +df = N.mul_le_mul_left(doy,365n,5n,hd)
+  +mf = limit_from(m0,Nat.mul(153n,11n),1683n,N.mul_le_mul_left(m,11n,153n,N.le_of_lt_succ(m,11n,hm)),month_product())
+  +df = limit_from(d0,Nat.mul(5n,365n),1825n,N.mul_le_mul_left(doy,365n,5n,hd),day_product())
   (fit.one(u,cap,m0,small(u,m0,N.le_trans(m0,1683n,2000n,mf,{==}),tiny),lim),
-    (fit.one(u,cap,Nat.add(m0,2n),small(u,Nat.add(m0,2n),N.le_trans(Nat.add(m0,2n),1685n,2000n,N.add_le_add_right(m0,1683n,2n,mf),{==}),tiny),lim),
+    (fit.one(u,cap,Nat.add(m0,2n),small(u,Nat.add(m0,2n),N.le_trans(Nat.add(m0,2n),1685n,2000n,add_limit(m0,2n,1683n,1685n,{==},mf),{==}),tiny),lim),
       (fit.one(u,cap,d0,small(u,d0,N.le_trans(d0,1825n,2000n,df,{==}),tiny),lim),
-       fit.one(u,cap,Nat.add(d0,2n),small(u,Nat.add(d0,2n),N.le_trans(Nat.add(d0,2n),1827n,2000n,N.add_le_add_right(d0,1825n,2n,df),{==}),tiny),lim))))
+       fit.one(u,cap,Nat.add(d0,2n),small(u,Nat.add(d0,2n),N.le_trans(Nat.add(d0,2n),1827n,2000n,add_limit(d0,2n,1825n,1827n,{==},df),{==}),tiny),lim))))
 
 def decoder(+base: Nat,+e: Nat,+z: Nat,+y: Nat,+m: Nat,+doy: Nat,+u: Nat,+cap: Nat,sz: Size<base,u,cap>,
   +he: N.le(e,25n),+hy: N.le(y,400n),hz: N.lt(z,146097n),
