@@ -122,3 +122,22 @@ def lower_zero(+x: U32, h: N.le(1023n,U32.to_nat(x))) -> {U32.is_zero(x) == Fals
 
 def below_inf(+x: U32, h: N.lt(U32.to_nat(x),1075n)) -> {U32.is_eq(x,2047) == False{} : Bool}:
   eq_false(x,2047,N.lt_trans(U32.to_nat(x),1075n,2047n,h,{==}))
+
+def exp_room(+n: Nat, h: N.lt(n,1076n)) -> N.lt(n,L.pow2(11n)):
+  N.lt_trans(n,1076n,L.pow2(11n),h,{==})
+
+def lt_ge_false(c: Cmp, e: {Cmp.is_lt(c) == True{} : Bool}) -> {Cmp.is_ge(c) == False{} : Bool}:
+  match c:
+    case LT{}: {==}
+    case EQ{}: Empty.absurd({True{} == False{} : Bool},T.false_true(e))
+    case GT{}: Empty.absurd({True{} == False{} : Bool},T.false_true(e))
+
+def finite(+e: U32, h: N.lt(U32.to_nat(e),1076n)) -> {U32.is_ge(e,2047) == False{} : Bool}:
+  +l : {U32.is_lt(e,2047) == True{} : Bool} =
+    (%Equal.sym(Bool,U32.is_lt(e,2047),Nat.is_lt(U32.to_nat(e),U32.to_nat(2047)),L.u32_is_lt_nat(e,2047)) : {_ == True{} : Bool};
+      N.lt_trans(U32.to_nat(e),1076n,2047n,h,{==}))
+  lt_ge_false(U32.cmp(e,2047),l)
+
+def bumped_room(+e: U32, +h: N.lt(U32.to_nat(e),1075n)) -> N.lt(U32.to_nat(U32.sub(U32.add(U32.add(e,4096),1),4096)),1076n):
+  +v = U32.to_nat(U32.sub(U32.add(U32.add(e,4096),1),4096))
+  L.lt_rw(v,1n+U32.to_nat(e),1076n,debias_bump(e,h),h)
