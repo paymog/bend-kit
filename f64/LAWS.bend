@@ -14,6 +14,15 @@ law trunc_rounds_toward_zero:
   {TruncModel.floor_ceil(TruncModel.is_negative(x),x) == F.F64.trunc(x) : F.F64} &
   {TruncModel.truncate(F.F64.trunc(x)) == F.F64.trunc(x) : F.F64}
 
+# Floor and ceil bound every non-NaN input and have no fractional bits.
+law floor_ceil_integral_bounds:
+  for +x: F.F64
+  for nn: {F.F64.is_nan(x) == False{} : Bool}
+  {F.F64.is_le(F.F64.floor(x),x) == True{} : Bool} &
+  {F.F64.is_le(x,F.F64.ceil(x)) == True{} : Bool} &
+  {TruncModel.truncate(F.F64.floor(x)) == F.F64.floor(x) : F.F64} &
+  {TruncModel.truncate(F.F64.ceil(x)) == F.F64.ceil(x) : F.F64}
+
 def one() -> F.F64:
   F.F64.one()
 
