@@ -26,36 +26,36 @@ def shift(+r: Nat,+k: Nat,+xs: M.Limbs) -> {M.value(r,B.Mag.shift(xs,k)) == Nat.
     case Nil{}: Equal.sym(Nat,Nat.mul(place(r,k),0n),0n,N.mul_zero(place(r,k)))
     case h <> t: zeros(r,k,h <> t)
 
-def zeros.digits(k: Nat,+xs: M.Limbs,+z: N.lt(0n,U32.to_nat(10000)),h: M.digits(10000,xs)) -> M.digits(10000,B.Mag.zeros(k,xs)):
+def zeros.digits(+base: U32,k: Nat,+xs: M.Limbs,+z: N.lt(0n,U32.to_nat(base)),h: M.digits(base,xs)) -> M.digits(base,B.Mag.zeros(k,xs)):
   match k:
     case 0n: h
-    case 1n+p: (z,zeros.digits(p,xs,z,h))
+    case 1n+p: (z,zeros.digits(base,p,xs,z,h))
 
-def shift.digits(+k: Nat,+xs: M.Limbs,z: N.lt(0n,U32.to_nat(10000)),h: M.digits(10000,xs)) -> M.digits(10000,B.Mag.shift(xs,k)):
+def shift.digits(+base: U32,+k: Nat,+xs: M.Limbs,z: N.lt(0n,U32.to_nat(base)),h: M.digits(base,xs)) -> M.digits(base,B.Mag.shift(xs,k)):
   match xs:
     case Nil{}: Unit{}
-    case x <> t: zeros.digits(k,x <> t,z,h)
+    case x <> t: zeros.digits(base,k,x <> t,z,h)
 
-def take.digits(k: Nat,+xs: M.Limbs,h: M.digits(10000,xs)) -> M.digits(10000,List.take(&2,U32,xs,k)):
+def take.digits(+base: U32,k: Nat,+xs: M.Limbs,h: M.digits(base,xs)) -> M.digits(base,List.take(&2,U32,xs,k)):
   match k xs:
     case 0n Nil{}: Unit{}
     case 0n x <> t: Unit{}
     case 1n+p Nil{}: Unit{}
     case 1n+p x <> t:
       (xd,td) = h
-      (xd,take.digits(p,t,td))
+      (xd,take.digits(base,p,t,td))
 
-def drop.digits(k: Nat,+xs: M.Limbs,h: M.digits(10000,xs)) -> M.digits(10000,List.drop(&2,U32,xs,k)):
+def drop.digits(+base: U32,k: Nat,+xs: M.Limbs,h: M.digits(base,xs)) -> M.digits(base,List.drop(&2,U32,xs,k)):
   match k xs:
     case 0n Nil{}: h
     case 0n x <> t: h
     case 1n+p Nil{}: Unit{}
     case 1n+p x <> t:
       (xd,td) = h
-      drop.digits(p,t,td)
+      drop.digits(base,p,t,td)
 
-def low.digits(+k: Nat,+xs: M.Limbs,h: M.digits(10000,xs)) -> M.digits(10000,B.Mag.lo(xs,k)):
-  D.norm(10000,List.take(&2,U32,xs,k),take.digits(k,xs,h))
+def low.digits(+base: U32,+k: Nat,+xs: M.Limbs,h: M.digits(base,xs)) -> M.digits(base,B.Mag.lo(xs,k)):
+  D.norm(base,List.take(&2,U32,xs,k),take.digits(base,k,xs,h))
 
 def split.fold(+r: Nat,+f: Nat,+x: Nat,+a: Nat,+b: Nat,+t: Nat,e: {t == Nat.add(a,Nat.mul(f,b)) : Nat}) ->
   {Nat.add(x,Nat.mul(r,t)) == Nat.add(Nat.add(x,Nat.mul(r,a)),Nat.mul(Nat.mul(r,f),b)) : Nat}:
@@ -86,5 +86,8 @@ def split(+r: Nat,+k: Nat,+xs: M.Limbs) ->
 
 def split.lo(+r: Nat,+k: Nat,+xs: M.Limbs) ->
   {M.value(r,xs) == Nat.add(M.value(r,B.Mag.lo(xs,k)),Nat.mul(place(r,k),M.value(r,List.drop(&2,U32,xs,k)))) : Nat}:
-  %M.norm(r,List.take(&2,U32,xs,k)) : {M.value(r,xs) == Nat.add(_,Nat.mul(place(r,k),M.value(r,List.drop(&2,U32,xs,k)))) : Nat}
-  split(r,k,xs)
+  +a = M.value(r,List.take(&2,U32,xs,k))
+  +l = M.value(r,B.Mag.lo(xs,k))
+  +h = Nat.mul(place(r,k),M.value(r,List.drop(&2,U32,xs,k)))
+  Equal.trans(Nat,M.value(r,xs),Nat.add(a,h),Nat.add(l,h),split(r,k,xs),
+    Equal.cong(Nat,Nat,v => Nat.add(v,h),a,l,Equal.sym(Nat,l,a,M.norm(r,List.take(&2,U32,xs,k)))))

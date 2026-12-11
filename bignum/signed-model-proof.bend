@@ -109,3 +109,27 @@ def neg.runtime(+r: Nat,+x: B.BigInt) -> {to_int(r,B.BigInt.neg(x)) == neg(to_in
       +n = M.value(r,xs)
       Equal.trans(Int,to_int(r,B.BigInt.mk(Bool.not(s),xs)),signed(Bool.not(s),n),neg(signed(s,n)),mk(r,Bool.not(s),xs),
         Equal.sym(Int,neg(signed(s,n)),signed(Bool.not(s),n),neg.signed(s,n)))
+
+def mul(a: Int,b: Int) -> Int:
+  match a b:
+    case Pos{x} Pos{y}: Pos{Nat.mul(x,y)}
+    case Pos{x} Neg{y}: signed(True{},Nat.mul(x,1n+y))
+    case Neg{x} Pos{y}: signed(True{},Nat.mul(1n+x,y))
+    case Neg{x} Neg{y}: Pos{Nat.mul(1n+x,1n+y)}
+
+def nil.product(+x: Nat) -> {signed(True{},Nat.mul(x,0n)) == Pos{Nat.mul(x,0n)} : Int}:
+  %Equal.sym(Nat,Nat.mul(x,0n),0n,N.mul_zero(x)) : {signed(True{},_) == Pos{_} : Int}
+  {==}
+
+def mul.signed(sa: Bool,sb: Bool,+x: Nat,+y: Nat) ->
+  {mul(signed(sa,x),signed(sb,y)) == signed(Bool.xor(sa,sb),Nat.mul(x,y)) : Int}:
+  match sa sb x y:
+    case False{} False{} a b: {==}
+    case True{} False{} 0n b: {==}
+    case True{} False{} 1n+a b: {==}
+    case False{} True{} a 0n: Equal.sym(Int,signed(True{},Nat.mul(a,0n)),Pos{Nat.mul(a,0n)},nil.product(a))
+    case False{} True{} a 1n+b: {==}
+    case True{} True{} 0n 0n: {==}
+    case True{} True{} 0n 1n+b: {==}
+    case True{} True{} 1n+a 0n: nil.product(1n+a)
+    case True{} True{} 1n+a 1n+b: {==}

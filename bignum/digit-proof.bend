@@ -80,3 +80,41 @@ def add(+r: Nat,+top: Nat,+er: {U32.to_nat(10000) == r : Nat},+cap: {top == L.po
       +eq = A.add_word(x,y,c,r,top,cap,fit,pair,three)
       +qh = A.carry_bound(w,10000,r,er,pos,A.word.lt(w,Nat.add(Nat.add(xn,yn),cn),Nat.mul(2n,r),eq,three))
       (W.remainder(w,10000,U32.to_nat(10000),pos,{==}),add(r,top,er,cap,fit,pos,two,a,b,q,qh,xt,yt))
+
+def dec.keep(+base: U32,xs: M.Limbs,w: U32,h: M.digits(base,xs)) -> M.digits(base,B.Mag.dec(xs,True{},w)):
+  match xs:
+    case Nil{}: h
+    case x <> t: h
+
+def rem.lit(+base: U32,+word: U32,e: {base == 10000 : U32},pos: N.lt(0n,U32.to_nat(base))) ->
+  N.lt(U32.to_nat(U32.mod(word,10000)),U32.to_nat(base)):
+  %e : N.lt(U32.to_nat(U32.mod(word,_)),U32.to_nat(base))
+  W.remainder(word,base,U32.to_nat(base),pos,{==})
+
+def dec(+base: U32,+e: {base == 10000 : U32},+pos: N.lt(0n,U32.to_nat(base)),+xs: M.Limbs,z: Bool,+w: U32,h: M.digits(base,xs)) ->
+  M.digits(base,B.Mag.dec(xs,z,w)):
+  match xs z:
+    case a True{}: dec.keep(base,a,w,h)
+    case Nil{} False{}: Unit{}
+    case +x <> +t False{}:
+      (xd,td) = h
+      +s = U32.sub(U32.add(x,10000),w)
+      +q = U32.sub(1,U32.div(s,10000))
+      (rem.lit(base,s,e,pos),dec(base,e,pos,t,U32.is_zero(q),q,td))
+
+def sub.empty(+base: U32,+xs: M.Limbs,+w: U32,h: M.digits(base,B.Mag.dec(xs,U32.is_zero(w),w))) ->
+  M.digits(base,B.Mag.sub(xs,Nil{},w)):
+  match xs:
+    case Nil{}: h
+    case x <> t: h
+
+def sub(+base: U32,+e: {base == 10000 : U32},+pos: N.lt(0n,U32.to_nat(base)),+xs: M.Limbs,+ys: M.Limbs,+w: U32,h: M.digits(base,xs)) ->
+  M.digits(base,B.Mag.sub(xs,ys,w)):
+  match xs ys:
+    case +a Nil{}: sub.empty(base,a,w,dec(base,e,pos,a,U32.is_zero(w),w,h))
+    case Nil{} y <> b: Unit{}
+    case +x <> +a +y <> +b:
+      (xd,td) = h
+      +s = U32.sub(U32.sub(U32.add(x,10000),y),w)
+      +q = U32.sub(1,U32.div(s,10000))
+      (rem.lit(base,s,e,pos),sub(base,e,pos,a,b,q,td))
