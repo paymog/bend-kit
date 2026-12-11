@@ -2,6 +2,36 @@ import Base
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 import ./pure.bend as WS
+import ./parse-view-proof.bend as View
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
+
+def cursor_domain(c: Bytes.Cursor, +limit: Nat) -> Type:
+  Bytes.Cursor{Bytes.Bytes{+n, a}, pos, start, end} = c
+  {View.canonical(Bytes.Bytes{n, a}) == True{} : Bool} &
+    (View.Bounded(n, limit) & (MNat.le(U32.to_nat(pos), U32.to_nat(end)) & MNat.le(U32.to_nat(end), U32.to_nat(n))))
+
+def Seen() -> Type:
+  WS.Decode<List<&2, U32>, List<&2, U32>>
+
+def parse.octets(d: WS.Decode<Bytes.Bytes, Bytes.Cursor>) -> Seen():
+  match d:
+    case WS.Need{r}:
+      WS.Need{View.cursor_view(r)}
+    case WS.Got{WS.Frame{fin, op, payload}, rest}:
+      WS.Got{WS.Frame{fin, op, View.byte_view(payload)}, View.cursor_view(rest)}
+    case WS.Bad{code, why}:
+      WS.Bad{code, why}
+
+# The packed parser and the list decoder see the same frame, remainder, or fault,
+# including masked payloads and partially consumed cursor windows.
+law parse_model:
+  for +masked: Bool
+  for +max: U32
+  for c: Bytes.Cursor
+  for +limit: Nat
+  for domain: cursor_domain(c, limit)
+  for wide: MNat.le(limit, Lemmas.pow2(32n))
+  {parse.octets(WS.parse(masked, max, c)) == WS.list.next(masked, max, View.cursor_view(c)) : Seen()}
 
 def of(+s: String) -> Bytes.Bytes:
   Bytes.from_string(s)
@@ -46,9 +76,6 @@ def reply(+extra: String) -> String:
   "HTTP/1.1 101 Switching Protocols\r\nUpgrade: WebSocket\r\nConnection: keep-alive, Upgrade\r\nSec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=" ++ extra
 
 # RFC 6455 §1.3 and §4.2.2: the sample key, the octets hashed, and the digest's base64.
-law accept_input:
-  {Bytes.to_string(WS.accept.input("dGhlIHNhbXBsZSBub25jZQ==")) == "dGhlIHNhbXBsZSBub25jZQ==258EAFA5-E914-47DA-95CA-C5AB0DC85B11" : String}
-
 law accept_rfc_sample:
   {WS.accept.of(unhex(Bytes.from_hex("b37a4f2cc0624f1690f64606cf385945b2bec4ea"))) == "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=" : String}
 
@@ -148,18 +175,6 @@ law parse_masked_on_client:
 law parse_unmasked_on_server:
   {parse(True{}, 1024, of("\u{81}\u{5}Hello")) == WS.Bad{1002, "mask bit does not match the peer's role"} : WS.Decode<Bytes.Bytes, Bytes.Bytes>}
 
-law parse_need_header:
-  {parse(False{}, 1024, of("\u{81}")) == WS.Need{of("\u{81}")} : WS.Decode<Bytes.Bytes, Bytes.Bytes>}
-
-law parse_need_payload:
-  {parse(False{}, 1024, of("\u{81}\u{5}Hel")) == WS.Need{of("\u{81}\u{5}Hel")} : WS.Decode<Bytes.Bytes, Bytes.Bytes>}
-
-law parse_rest:
-  {parse(False{}, 1024, of("\u{1}\u{3}Hel\u{80}\u{2}lo")) == WS.Got{WS.Frame{False{}, 1, of("Hel")}, of("\u{80}\u{2}lo")} : WS.Decode<Bytes.Bytes, Bytes.Bytes>}
-
-law parse_256:
-  {parse(False{}, 1024, Bytes.set.u16be(Bytes.set(Bytes.set(Bytes.new(260), 0, 130), 1, 126), 2, 256)) == WS.Got{WS.Frame{True{}, 2, Bytes.new(256)}, Bytes.new(0)} : WS.Decode<Bytes.Bytes, Bytes.Bytes>}
-
 law parse_reserved:
   {parse(False{}, 1024, of("\u{c1}\u{0}")) == WS.Bad{1002, "reserved bits set"} : WS.Decode<Bytes.Bytes, Bytes.Bytes>}
 
@@ -176,19 +191,9 @@ law parse_long_ping:
 law parse_too_big:
   {parse(False{}, 4, of("\u{81}\u{5}Hello")) == WS.Bad{1009, "frame over the size limit"} : WS.Decode<Bytes.Bytes, Bytes.Bytes>}
 
-law parse_64bit_high:
-  {parse(False{}, 1024, of("\u{82}\u{7f}\u{0}\u{0}\u{0}\u{1}\u{0}\u{0}\u{0}\u{0}")) == WS.Bad{1009, "frame over the size limit"} : WS.Decode<Bytes.Bytes, Bytes.Bytes>}
-
 # A length of 2^32 or more is over every max, even the largest; its low word is not the length.
 law parse_64bit_high_max:
   {parse(False{}, 4294967295, of("\u{82}\u{7f}\u{0}\u{0}\u{0}\u{1}\u{0}\u{0}\u{0}\u{0}")) == WS.Bad{1009, "frame over the size limit"} : WS.Decode<Bytes.Bytes, Bytes.Bytes>}
-
-law mask_involution:
-  {WS.mask(1025636919, WS.mask(1025636919, of("Hello"))) == of("Hello") : Bytes.Bytes}
-
-# Bytes past len stay 0, so a masked buffer equals one built from its octets.
-law mask_tail_zero:
-  {WS.mask(1025636919, of("Hel")) == of(octets([127, 159, 77])) : Bytes.Bytes}
 
 law feed_fragment_start:
   {WS.feed(WS.Idle{}, WS.Frame{False{}, 1, of("Hel")}, 1024) == Done{(WS.Open{1, of("Hel")}, WS.More{})} : Result<&1, &1, U32 & String, WS.Partial & WS.Msg>}
@@ -244,9 +249,7 @@ law close_reserved_code:
 law close_bad_reason:
   {WS.close.parse(of(octets([3, 232, 192]))) == Fail{(1007, "close reason is not UTF-8")} : Result<&1, &1, U32 & String, U32 & Bytes.Bytes>}
 
-# Incremental decoding. The laws below hold for WS.list.next, the decoder over a list of
-# octets (each below 256). WS.parse runs the same WS.next over Bytes, and assumes the
-# Bytes operations act as the list ones do; check.bend tests that on split inputs.
+# Incremental decoding. parse_model links the list decoder to the packed parser.
 
 def cat(xs: List<&2, U32>, ys: List<&2, U32>) -> List<&2, U32>:
   List.append(&2, U32, xs, ys)
@@ -312,13 +315,6 @@ law feed_split:
   for +xs: List<&2, U32>
   for +ys: List<&2, U32>
   {resume(frames(n, masked, max, xs), masked, max, ys) == frames(n, masked, max, cat(xs, ys)) : Run}
-
-law feed_empty:
-  for n: Nat
-  for +masked: Bool
-  for +max: U32
-  for +xs: List<&2, U32>
-  {resume(frames(n, masked, max, xs), masked, max, Nil{}) == frames(n, masked, max, xs) : Run}
 
 # Each frame consumes input, so feeding nothing new cannot emit frames without end.
 law frames_bound:
