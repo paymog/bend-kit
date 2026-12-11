@@ -41,27 +41,44 @@ def low_limb(+m: Nat, +k: Nat, h: N.lt(k,32n)) ->
     {V.upper_value(m,F.W4{0,U32.shln(1,k),0,0}) == L.pow2(k) : Nat}:
   W.shln_one_nat(k,h)
 
-def value_case(s: Bool, +d: Nat, test: {Nat.is_lt(d,21n) == s : Bool}) ->
-    {V.upper_value(L.pow2(32n),A.aligned(s,d)) == L.pow2(Nat.sub(52n,d)) : Nat}:
+def high_equation(+d: Nat, h: N.le(d,20n)) -> {Nat.add(Nat.sub(20n,d),32n) == Nat.sub(52n,d) : Nat}:
+  sub_before_add(20n,d,32n,h)
+
+def shift_value(+k: Nat, h: N.lt(k,32n)) ->
+    {U32.to_nat(U32.shln(1,k)) == L.pow2(k) : Nat}:
+  W.shln_one_nat(k,h)
+
+def hi_case(+d: Nat, +base: Nat, eb: {base == L.pow2(32n) : Nat}, h: N.le(d,20n)) ->
+    {V.upper_value(base,F.W4{U32.shln(1,Nat.sub(20n,d)),0,0,0}) == L.pow2(Nat.sub(52n,d)) : Nat}:
+  +k = Nat.sub(20n,d)
+  high_limb(k,32n,Nat.sub(52n,d),base,shift_value(k,small_k(k,N.sub_le(20n,d))),eb,high_equation(d,h))
+
+def value_case(s: Bool, +d: Nat, +base: Nat, eb: {base == L.pow2(32n) : Nat}, test: {Nat.is_lt(d,21n) == s : Bool}) ->
+    {V.upper_value(base,A.aligned(s,d)) == L.pow2(Nat.sub(52n,d)) : Nat}:
   match s:
     case True{}:
-      +l = N.le_of_lt_succ(d,20n,test)
-      +k = Nat.sub(20n,d)
-      high_limb(k,32n,Nat.sub(52n,d),L.pow2(32n),W.shln_one_nat(k,small_k(k,N.sub_le(20n,d))),{==},sub_before_add(20n,d,32n,l))
+      hi_case(d,base,eb,N.le_of_lt_succ(d,20n,test))
     case False{}:
-      low_limb(L.pow2(32n),Nat.sub(52n,d),lower_k(d,N.le_of_not_lt(d,21n,test)))
+      low_limb(base,Nat.sub(52n,d),lower_k(d,N.le_of_not_lt(d,21n,test)))
 
 def value(+d: Nat) -> {V.upper_value(L.pow2(32n),A.aligned(Nat.is_lt(d,21n),d)) == L.pow2(Nat.sub(52n,d)) : Nat}:
-  value_case(Nat.is_lt(d,21n),d,{==})
+  value_case(Nat.is_lt(d,21n),d,L.pow2(32n),{==},{==})
 
-def high_bound(s: Bool, +d: Nat) -> N.le(U32.to_nat(V.high(A.aligned(s,d))),L.pow2(20n)):
+def shifted_bound(+k: Nat, +n: Nat, +h: N.le(k,n), p: {U32.to_nat(U32.shln(1,k)) == L.pow2(k) : Nat}) ->
+    N.le(U32.to_nat(U32.shln(1,k)),L.pow2(n)):
+  %Equal.sym(Nat,U32.to_nat(U32.shln(1,k)),L.pow2(k),p) : N.le(_,L.pow2(n))
+  C.pow_le(k,n,h)
+
+def high_bound_at(s: Bool, +d: Nat, +n: Nat, h20: N.le(20n,n)) -> N.le(U32.to_nat(V.high(A.aligned(s,d))),L.pow2(n)):
   match s:
-    case False{}: N.zero_le(L.pow2(20n))
+    case False{}: N.zero_le(L.pow2(n))
     case True{}:
       +k = Nat.sub(20n,d)
-      +h = N.sub_le(20n,d)
-      %Equal.sym(Nat,U32.to_nat(U32.shln(1,k)),L.pow2(k),W.shln_one_nat(k,small_k(k,h))) : N.le(_,L.pow2(20n))
-      C.pow_le(k,20n,h)
+      +h = N.le_trans(k,20n,n,N.sub_le(20n,d),h20)
+      shifted_bound(k,n,h,shift_value(k,small_k(k,N.sub_le(20n,d))))
+
+def high_bound(s: Bool, +d: Nat) -> N.le(U32.to_nat(V.high(A.aligned(s,d))),L.pow2(20n)):
+  high_bound_at(s,d,20n,{==})
 
 def retained(s: Bool, +d: Nat) -> V.Retained(A.aligned(s,d)):
   match s:

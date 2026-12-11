@@ -67,6 +67,6 @@ def normalized(+x: Nat, +f: Nat, +m: Nat, eq: {f == Nat.mod(x,m) : Nat},
   Equal.trans(Nat,x,Nat.add(r,m),Nat.add(m,f),Equal.sym(Nat,Nat.add(r,m),x,e),
     Equal.trans(Nat,Nat.add(r,m),Nat.add(m,r),Nat.add(m,f),N.add_comm(r,m),Equal.cong(Nat,Nat,v => Nat.add(m,v),r,f,Equal.sym(Nat,f,r,ef))))
 
-def normal_frac(+w: U32, lo: N.le(L.pow2(20n),U32.to_nat(w)), hi: N.lt(U32.to_nat(w),L.pow2(21n))) ->
+def normal_frac(+w: U32, lo: N.le(L.pow2(20n),U32.to_nat(w)), hi: N.lt(U32.to_nat(w),Nat.double(L.pow2(20n)))) ->
     {U32.to_nat(w) == Nat.add(L.pow2(20n),U32.to_nat(fraction(w))) : Nat}:
   normalized(U32.to_nat(w),U32.to_nat(fraction(w)),L.pow2(20n),frac_mod(w),lo,hi)
