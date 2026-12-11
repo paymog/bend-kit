@@ -56,3 +56,31 @@ def cell(~A: Data,~eq: A -> A -> Bool,~a: Array<A>,~b: Array<A>,~w: Array<U32>,+
   %V.set(U32,depth,0,xs,at(g,k),end,width,mid) :
     {T.at.chk(~A,on(rev,g,d,k),a,b,Array.set(U32,array(depth,xs),at(g,k),end),w,rev,g,k,end,p) == T.at.chk(~A,on(rev,g,d,k),a,b,_,w,rev,g,k,end,p) : T.Ctx<A> & Maybe<&2,T.Pt>}
   {==}
+
+def lookup(i: Nat,j: Nat,+xs: Words(),+x: U32) ->
+  {M.at(U32,0,M.write(U32,0,i,xs,x),j) == Bool.pick(U32,Nat.is_eq(i,j),x,M.at(U32,0,xs,j)) : U32}:
+  match i j xs:
+    case 0n 0n Nil{}: {==}
+    case 0n 0n Con{_,_}: {==}
+    case 0n 1n+p Nil{}: {==}
+    case 0n 1n+p Con{_,_}: {==}
+    case 1n+p 0n Nil{}: {==}
+    case 1n+p 0n Con{_,_}: {==}
+    case 1n+p 1n+q Nil{}: lookup(p,q,Nil{},x)
+    case 1n+p 1n+q Con{_,t}: lookup(p,q,t,x)
+
+def opposite(+g: T.Geo,+k: U32) -> U32: (T.geo.off(g) + T.geo.n(g) - T.geo.m(g) - k : U32)
+
+def check(~A: Data,~a: Array<A>,~b: Array<A>,~v: Array<U32>,on: Bool,+rev: Bool,+g: T.Geo,+k: U32,+x: U32,+x0: U32,
+  +depth: Nat,+ys: Words(),width: N.lt(depth,32n),room: {on == True{} : Bool} -> N.lt(U32.to_nat(opposite(g,k)),L.pow2(depth))) ->
+  {T.at.chk(~A,on,a,b,v,array(depth,ys),rev,g,k,x,x0) ==
+    (T.ctx.mk(~A,rev,a,b,v,array(depth,ys)),
+     Bool.pick(Maybe<&2,T.Pt>,on,T.at.overlap(U32.is_le(T.geo.n(g),U32.add(x,read(ys,opposite(g,k)))),rev,g,k,x,x0),None{})) : T.Ctx<A> & Maybe<&2,T.Pt>}:
+  match on:
+    case False{}: {==}
+    case True{}:
+      +j = opposite(g,k)
+      %Equal.sym(Array<U32> & U32,Array.get(U32,array(depth,ys),j),(array(depth,ys),read(ys,j)),V.get(U32,depth,0,ys,j,width,room({==}))) :
+        {T.at.hit(~A,_,a,b,v,rev,g,k,x,x0) == (T.ctx.mk(~A,rev,a,b,v,array(depth,ys)),
+          T.at.overlap(U32.is_le(T.geo.n(g),U32.add(x,read(ys,j))),rev,g,k,x,x0)) : T.Ctx<A> & Maybe<&2,T.Pt>}
+      {==}

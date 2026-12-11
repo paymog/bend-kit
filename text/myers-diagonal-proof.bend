@@ -37,3 +37,17 @@ def packed(~A: Data,~eq: A -> A -> Bool,~at_a: U32 -> A,~at_b: U32 -> A,~a: Arra
         S.probe_at(~A,~eq,~at_a,~at_b,S.inside(g,u,v),a,b,rev,g,u,v,{==},look)) :
         {T.snake(~A,~eq,f,_,rev,g,u,v) == (a,b,out) : Array<A> & Array<A> & U32}
       packed(~A,~eq,~at_a,~at_b,~a,~b,~g,~rev,~x,~y,~nx,~ny,~look,f,q,1n+p,{==})
+
+def slide(~A: Data,~eq: A -> A -> Bool,~at_a: U32 -> A,~at_b: U32 -> A,~a: Array<A>,~b: Array<A>,~g: T.Geo,~rev: Bool,
+  ~x: Nat -> U32,~y: Nat -> U32,~nx: next_axis(~x),~ny: next_axis(~y),~look: S.Lookup(A,a,b,at_a,at_b,rev,g),+p: Nat) ->
+  {T.slide(~A,~eq,a,b,rev,g,x(p),y(p)) ==
+    (a,b,x(R.reach(~(z => hit(~A,~eq,~at_a,~at_b,~x,~y,rev,g,z)),U32.to_nat(T.geo.n(g)),p))) : Array<A> & Array<A> & U32}:
+  +u = x(p)
+  +v = y(p)
+  +same = hit(~A,~eq,~at_a,~at_b,~x,~y,rev,g,p)
+  +f = U32.to_nat(T.geo.n(g))
+  +out = x(R.reach(~(z => hit(~A,~eq,~at_a,~at_b,~x,~y,rev,g,z)),f,p))
+  %Equal.sym(Array<A> & Array<A> & Bool,T.probe(~A,~eq,a,b,rev,g,u,v),(a,b,same),
+    S.probe_at(~A,~eq,~at_a,~at_b,S.inside(g,u,v),a,b,rev,g,u,v,{==},look)) :
+    {T.snake(~A,~eq,f,_,rev,g,u,v) == (a,b,out) : Array<A> & Array<A> & U32}
+  packed(~A,~eq,~at_a,~at_b,~a,~b,~g,~rev,~x,~y,~nx,~ny,~look,f,same,p,{==})

@@ -1,5 +1,6 @@
 import Base
 import ./myers-cell-proof.bend as C
+import ./myers-coordinate-proof.bend as K
 import ./myers-frontier-proof.bend as F
 import ./myers-reach-proof.bend as R
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
@@ -62,3 +63,38 @@ def decode(+lo: U32,+hi: U32,+d: U32,+k: U32,+p: Nat,+l: Nat,+r: Nat,
   %eh : {z == Nat.max(Nat.add(1n+p,l),_) : Nat}
   %el : {z == Nat.max(1n+_,U32.to_nat(hi)) : Nat}
   e
+
+def lower_edge(+lo: U32,+hi: U32,+d: U32,+k: U32,edge: {U32.is_eq(k,U32.sub(0,d)) == True{} : Bool}) ->
+  {C.choose(lo,hi,d,k) == hi : U32}:
+  %Equal.sym(Bool,U32.is_eq(k,U32.sub(0,d)),True{},edge) :
+    {Bool.pick(U32,Bool.or(_,Bool.and(U32.is_ne(k,d),U32.is_lt(lo,hi))),hi,U32.add(lo,1)) == hi : U32}
+  {==}
+
+def upper_edge(+lo: U32,+hi: U32,+d: U32,+k: U32,low: {U32.is_eq(k,U32.sub(0,d)) == False{} : Bool},high: {U32.is_ne(k,d) == False{} : Bool}) ->
+  {C.choose(lo,hi,d,k) == U32.add(lo,1) : U32}:
+  %Equal.sym(Bool,U32.is_eq(k,U32.sub(0,d)),False{},low) :
+    {Bool.pick(U32,Bool.or(_,Bool.and(U32.is_ne(k,d),U32.is_lt(lo,hi))),hi,U32.add(lo,1)) == U32.add(lo,1) : U32}
+  %Equal.sym(Bool,U32.is_ne(k,d),False{},high) :
+    {Bool.pick(U32,Bool.and(_,U32.is_lt(lo,hi)),hi,U32.add(lo,1)) == U32.add(lo,1) : U32}
+  {==}
+
+def middle_word(+lo: U32,+hi: U32,+d: U32,+k: U32,+dp: U32,+p: Nat,+l: Nat,+r: Nat,+cap: Nat,
+  pd: {U32.to_nat(dp) == 1n+p : Nat},cap_word: {cap == L.pow2(32n) : Nat},fit: N.lt(Nat.add(1n+p,Nat.max(l,r)),cap),
+  el: {U32.to_nat(lo) == Nat.add(p,l) : Nat},eh: {U32.to_nat(hi) == Nat.add(1n+p,r) : Nat},
+  inc: {U32.to_nat(U32.add(lo,1)) == 1n+U32.to_nat(lo) : Nat},
+  left: {U32.is_eq(k,U32.sub(0,d)) == False{} : Bool},right: {U32.is_ne(k,d) == True{} : Bool}) ->
+  {C.choose(lo,hi,d,k) == K.axis(dp,Nat.max(l,r)) : U32}:
+  +x = C.choose(lo,hi,d,k)
+  +y = K.axis(dp,Nat.max(l,r))
+  +n = Nat.add(1n+p,Nat.max(l,r))
+  L.u32_to_nat_inj(x,y,Equal.trans(Nat,U32.to_nat(x),n,U32.to_nat(y),decode(lo,hi,d,k,p,l,r,el,eh,inc,left,right),
+    Equal.sym(Nat,U32.to_nat(y),n,K.axis_value(dp,Nat.max(l,r),1n+p,cap,pd,cap_word,fit))))
+
+def upper_word(+lo: U32,+hi: U32,+d: U32,+k: U32,+dp: Nat,+s: Nat,lo_eq: {lo == K.axis(U32.from_nat(dp),s) : U32},
+  low: {U32.is_eq(k,U32.sub(0,d)) == False{} : Bool},high: {U32.is_ne(k,d) == False{} : Bool}) ->
+  {C.choose(lo,hi,d,k) == K.axis(U32.from_nat(1n+dp),s) : U32}:
+  +base = U32.from_nat(dp)
+  %Equal.sym(U32,C.choose(lo,hi,d,k),U32.add(lo,1),upper_edge(lo,hi,d,k,low,high)) : {_ == K.axis(U32.from_nat(1n+dp),s) : U32}
+  %Equal.sym(U32,lo,K.axis(base,s),lo_eq) : {U32.add(_,1) == K.axis(U32.from_nat(1n+dp),s) : U32}
+  %L.u32_add_one(base) : {U32.add(K.axis(base,s),1) == K.axis(_,s) : U32}
+  K.axis_shift(base,s)

@@ -13,6 +13,20 @@ def best(~probe: Probe(),+f: Nat,d: Nat,i: Nat) -> Nat:
     case 0n 1n+q: R.reach(~probe(0n,1n+q),f,best(~probe,f,0n,q))
     case 1n+ +p 1n+ +q: R.reach(~probe(1n+p,1n+q),f,Nat.max(best(~probe,f,p,1n+q),best(~probe,f,1n+p,q)))
 
+def seed(~probe: Probe(),+f: Nat,d: Nat,i: Nat) -> Nat:
+  match d i:
+    case 0n 0n: 0n
+    case 1n+p 0n: best(~probe,f,p,0n)
+    case 0n 1n+q: best(~probe,f,0n,q)
+    case 1n+ +p 1n+ +q: Nat.max(best(~probe,f,p,1n+q),best(~probe,f,1n+p,q))
+
+def stop(~probe: Probe(),+f: Nat,d: Nat,i: Nat) -> {R.reach(~probe(d,i),f,seed(~probe,f,d,i)) == best(~probe,f,d,i) : Nat}:
+  match d i:
+    case 0n 0n: {==}
+    case 1n+p 0n: {==}
+    case 0n 1n+q: {==}
+    case 1n+p 1n+q: {==}
+
 type Path<-probe: Probe(),-f: Nat,-d: Nat,-i: Nat,-x: Nat> is Data:
   Origin{dd: {d == 0n : Nat}, ii: {i == 0n : Nat}, fit: N.le(x,f), snake: R.Run(~probe(0n,0n),x,0n)}
   Delete{dp: Nat, start: Nat, span: Nat, dd: {d == 1n+dp : Nat}, xx: {x == Nat.add(span,start) : Nat},
