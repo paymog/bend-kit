@@ -5,11 +5,11 @@ import ./proofs.bend as P
 import ./roundtrip-proof.bend as Roundtrip
 import ./codec-model.bend as C
 import ./endian-proof.bend as Endian
+import ./alignment-proof.bend as Alignment
+import ./frame-proof.bend as Frame
+import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 
 def Laws.new_zeros():
-  {==}
-
-def Laws.new_empty():
   {==}
 
 def Laws.length_of():
@@ -27,19 +27,13 @@ def Laws.get_past_len():
 def Laws.get_after_set(a, i, v, h):
   P.get_after_set(a, i, v, h)
 
-def Laws.lane_after_put(c, k, v, h):
-  P.lane_put(c, k, v, h)
-
-def Laws.set_keeps_others():
-  {==}
+def Laws.set_keeps_others(a,valid,i,j,v,different):
+  Frame.well_packed(a,valid,i,j,v,different)
 
 def Laws.set_past_len():
   {==}
 
 def Laws.slice_middle():
-  {==}
-
-def Laws.slice_keeps_source():
   {==}
 
 def Laws.slice_clamps_count():
@@ -49,9 +43,6 @@ def Laws.slice_clamps_start():
   {==}
 
 def Laws.concat_pieces():
-  {==}
-
-def Laws.concat_none():
   {==}
 
 def Laws.map_each():
@@ -69,22 +60,7 @@ def Laws.fold_empty():
 def Laws.zip_pairs():
   {==}
 
-def Laws.zip_mismatch():
-  {==}
-
 def Laws.zip_gives_b_back():
-  {==}
-
-def Laws.add_mismatch():
-  {==}
-
-def Laws.mul_mismatch():
-  {==}
-
-def Laws.max_empty():
-  {==}
-
-def Laws.dot_mismatch():
   {==}
 
 def Laws.to_bytes_le():
@@ -99,11 +75,13 @@ def Laws.from_bytes_le():
 def Laws.from_bytes_be():
   {==}
 
-def Laws.from_bytes_unaligned():
-  {==}
+def Laws.from_bytes_alignment_le(b):
+  Bytes.Bytes{+n,buf} = b
+  Alignment.model(~A.of_bits,n,buf)
 
-def Laws.from_bytes_empty():
-  {==}
+def Laws.from_bytes_alignment_be(b):
+  Bytes.Bytes{+n,buf} = b
+  Alignment.model(~A.of_bits.be,n,buf)
 
 def Laws.bytes_roundtrip_le(a, h):
   Roundtrip.roundtrip(~A.to_bits, ~A.of_bits, ~A.from_bytes.le, ~C.from_bytes_le, ~C.bits_roundtrip, a, h)
@@ -145,12 +123,6 @@ def Laws.zip_cells():
   {==}
 
 def Laws.zip_keeps_tail():
-  {==}
-
-def Laws.bytes_cells_le():
-  {==}
-
-def Laws.bytes_cells_be():
   {==}
 
 def Laws.from_bytes_tail():

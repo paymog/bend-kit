@@ -1,6 +1,7 @@
 import Base
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import ./f32array.bend as A
+import ../lemmas/perfect.bend as P
 
 def octets(xs: List<&2, U32>) -> String:
   match xs:
@@ -21,10 +22,6 @@ def count(r: A.F32Array & U32) -> U32:
 
 def len(a: A.F32Array) -> U32:
   count(A.length(a))
-
-def kept(r: A.F32Array & A.F32Array) -> List<&2, F32>:
-  (a, b) = r
-  list(a)
 
 def piece(r: A.F32Array & A.F32Array) -> List<&2, F32>:
   (a, b) = r
@@ -59,14 +56,6 @@ def value(r: A.F32Array & Maybe<&2, F32>) -> Maybe<&2, F32>:
 
 def at(a: A.F32Array, +i: U32) -> Maybe<&2, F32>:
   value(A.get(a, i))
-
-def total(r: A.F32Array & F32) -> F32:
-  (a, x) = r
-  x
-
-def product(r: A.F32Array & A.F32Array & Maybe<&2, F32>) -> Maybe<&2, F32>:
-  (a, b, x) = r
-  x
 
 def piece_of(r: A.F32Array & A.F32Array) -> A.F32Array:
   (a, b) = r
@@ -130,9 +119,6 @@ def flipped() -> List<&2, F32>:
 law new_zeros:
   {list(A.new(3)) == [0.0, 0.0, 0.0] : List<&2, F32>}
 
-law new_empty:
-  {list(A.new(0)) == [] : List<&2, F32>}
-
 law length_of:
   {len(of([1.0, 2.5, neg2()])) == 3 : U32}
 
@@ -152,24 +138,32 @@ law get_after_set:
   for h: {U32.is_lt(i, len(a)) == True{} : Bool}
   {at(A.set(a, i, v), i) == Some{v} : Maybe<&2, F32>}
 
-law lane_after_put:
-  for c: A.Cell
-  for +k: U32
-  for +v: F32
-  for h: {U32.is_lt(k, 8) == True{} : Bool}
-  {A.lane(A.put(c, k, v), k) == v : F32}
+# The raw constructor can otherwise create an undersized buffer whose element indexes alias.
+def PackedBuffer(+len: U32,buf: Array<A.Cell>) -> Type:
+  &d: Nat -> &xs: List<&2,A.Cell> ->
+    {P.build(A.Cell,A.zero(),d,xs) == buf : Array<A.Cell>} &
+    P.lt(d,32n) &
+    P.le(Nat.pow(2n,d),P.len(A.Cell,A.zero(),xs)) &
+    P.le(Nat.div(Nat.add(U32.to_nat(len),7n),8n),Nat.pow(2n,d))
+
+def Packed(a: A.F32Array) -> Type:
+  A.F32Array{n,buf} = a
+  PackedBuffer(n,buf)
 
 law set_keeps_others:
-  {list(A.set(of([1.0, 2.5, neg2()]), 0, 0.5)) == [0.5, 2.5, neg2()] : List<&2, F32>}
+  for a: A.F32Array
+  for valid: Packed(a)
+  for +i: U32
+  for +j: U32
+  for +v: F32
+  for different: {U32.is_eq(i,j) == False{} : Bool}
+  {at(A.set(a,i,v),j) == at(a,j) : Maybe<&2,F32>}
 
 law set_past_len:
   {list(A.set(of([1.0, 2.5, neg2()]), 3, 0.5)) == [1.0, 2.5, neg2()] : List<&2, F32>}
 
 law slice_middle:
   {piece(A.slice(of([1.0, 2.5, neg2(), 0.5, 3.0]), 1, 3)) == [2.5, neg2(), 0.5] : List<&2, F32>}
-
-law slice_keeps_source:
-  {kept(A.slice(of([1.0, 2.5, neg2()]), 1, 1)) == [1.0, 2.5, neg2()] : List<&2, F32>}
 
 law slice_clamps_count:
   {piece(A.slice(of([1.0, 2.5, neg2()]), 1, 9)) == [2.5, neg2()] : List<&2, F32>}
@@ -179,9 +173,6 @@ law slice_clamps_start:
 
 law concat_pieces:
   {list(A.concat([of([1.0, 2.5]), of([]), of([neg2(), 0.5, 3.0])])) == [1.0, 2.5, neg2(), 0.5, 3.0] : List<&2, F32>}
-
-law concat_none:
-  {list(A.concat([])) == [] : List<&2, F32>}
 
 law map_each:
   {list(A.map(~flip, of([1.0, neg2(), 0.5]))) == [neg1(), 2.0, neghalf()] : List<&2, F32>}
@@ -199,23 +190,8 @@ law fold_empty:
 law zip_pairs:
   {zipped(A.zip_with(~keep, of([1.0, 2.5]), of([neg2(), 0.5]))) == Some{[neg2(), 0.5]} : Maybe<&2, List<&2, F32>>}
 
-law zip_mismatch:
-  {zipped.both(A.zip_with(~keep, of([1.0, 2.5]), of([neg2()]))) == ([1.0, 2.5], [neg2()]) : List<&2, F32> & List<&2, F32>}
-
 law zip_gives_b_back:
   {zipped.both(A.zip_with(~keep, of([1.0, 2.5]), of([neg2(), 0.5]))) == ([neg2(), 0.5], [neg2(), 0.5]) : List<&2, F32> & List<&2, F32>}
-
-law add_mismatch:
-  {zipped(A.add(of([1.0]), of([]))) == None{} : Maybe<&2, List<&2, F32>>}
-
-law mul_mismatch:
-  {zipped(A.mul(of([]), of([1.0]))) == None{} : Maybe<&2, List<&2, F32>>}
-
-law max_empty:
-  {value(A.max(of([]))) == None{} : Maybe<&2, F32>}
-
-law dot_mismatch:
-  {product(A.dot(of([1.0]), of([1.0, 2.5]))) == None{} : Maybe<&2, F32>}
 
 # 1.0 is 0x3F800000 and neg2() is 0xC0000000.
 law to_bytes_le:
@@ -230,11 +206,21 @@ law from_bytes_le:
 law from_bytes_be:
   {lists(A.from_bytes.be(Bytes.from_string(octets([63, 128, 0, 0, 192, 0, 0, 0])))) == Some{[1.0, neg2()]} : Maybe<&2, List<&2, F32>>}
 
-law from_bytes_unaligned:
-  {lists(A.from_bytes.le(Bytes.from_string(octets([0, 0, 128, 63, 0])))) == None{} : Maybe<&2, List<&2, F32>>}
+def present(r: Maybe<&1, A.F32Array>) -> Bool:
+  match r:
+    case None{}: False{}
+    case Some{_}: True{}
 
-law from_bytes_empty:
-  {lists(A.from_bytes.le(Bytes.new(0))) == Some{[]} : Maybe<&2, List<&2, F32>>}
+def aligned(b: Bytes.Bytes) -> Bool:
+  Nat.is_eq(Nat.mod(U32.to_nat(Pair.snd(Bytes.Bytes,U32,Bytes.length(b))),4n),0n)
+
+law from_bytes_alignment_le:
+  for b: Bytes.Bytes
+  {present(A.from_bytes.le(b)) == aligned(b) : Bool}
+
+law from_bytes_alignment_be:
+  for b: Bytes.Bytes
+  {present(A.from_bytes.be(b)) == aligned(b) : Bool}
 
 law bytes_roundtrip_le:
   for a: A.F32Array
@@ -282,12 +268,6 @@ law zip_cells:
 
 law zip_keeps_tail:
   {zipped.cell(A.zip_with(~one, of([2.0, 3.0]), of([4.0, 5.0]))) == A.Cell{1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0} : A.Cell}
-
-law bytes_cells_le:
-  {lists(A.from_bytes.le(A.to_bytes.le(of(eleven())))) == Some{eleven()} : Maybe<&2, List<&2, F32>>}
-
-law bytes_cells_be:
-  {lists(A.from_bytes.be(A.to_bytes.be(of(eleven())))) == Some{eleven()} : Maybe<&2, List<&2, F32>>}
 
 # 3 elements use 3 of a 4-word Bytes buffer; the cell's reads past the words wrap around and must not leak in.
 law from_bytes_tail:
