@@ -66,7 +66,7 @@ def progress(+cfg: Sim.Config, +f: Nat, +g: Nat, +v: Bytes.View, +x: Bytes.View,
       +bound = Sim.width_of_bound(cfg)
       +vf = Parts.nested_room(Bytes.count(v), Bytes.count(x), bound, room)
       +pos = line_pos(v, i, bound, cv, vf, wide, two, line)
-      Active.reduced(~(u => Nil{}), cfg, f, g, Mp.After{}, Mp.Heads{}, v, x, i, ps, ps, cv, cx, vf,
+      Active.reduced(~Unit, ~(u => Nil{}), Unit{}, cfg, f, g, Mp.After{}, Mp.Heads{}, v, x, i, ps, ps, cv, cx, vf,
         wide, Bytes.facts(v, x, bound, cv, cx, room, wide), fuel, fl, gl, pos, {==}, Unit{}, clean,
         Limits.slim_pending(ps, Slice.drop(a, i), a, bound, Slice.size_le(a, i, 4294967295), limit),
         stable_line(cfg, v, x, i, cv, cx, room, dash, line), Frame.after_open(v, Sim.delimiter(cfg), Sim.word_width(cfg), i, Nil{}, dash, line), {==}, rec)

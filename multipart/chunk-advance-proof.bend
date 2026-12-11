@@ -39,15 +39,15 @@ def reject(+cfg: Sim.Config, +f: Nat, +g: Nat, +st: Mp.Stage, +v: Bytes.View, +x
     Sim.Goal(cfg, 1n+f, 1n+g, st, v, x, ps):
   Sim.reject_pair(cfg, f, g, st, v, x, ps, e, old, refuted(cfg, st, v, x, e, stable, old))
 
-def pair(~items: Unit -> List<&1, Mp.Item>, +cfg: Sim.Config, +f: Nat, +g: Nat, +st: Mp.Stage, +v: Bytes.View, +x: Bytes.View, +ps: List<&2, Enc.Part>,
+def pair(~Payload: Data, ~items: Payload -> List<&1, Mp.Item>, +payload: Payload, +cfg: Sim.Config, +f: Nat, +g: Nat, +st: Mp.Stage, +v: Bytes.View, +x: Bytes.View, +ps: List<&2, Enc.Part>,
     +next: Mp.Stage, +rest: Bytes.View, +ps2: List<&2, Enc.Part>,
     cv: Bytes.Canonical(rest), fit: Bytes.room(Bytes.count(rest), Sim.width_of_bound(cfg)),
     ce: Bytes.Canonical(Bytes.append(rest, x)), fe: Bytes.room(Bytes.count(Bytes.append(rest, x)), Sim.width_of_bound(cfg)),
-    +old: {Mp.step(st, Sim.delimiter(cfg), Sim.word_width(cfg), Bytes.wire(v), Nil{}) == Mp.More{next, Bytes.wire(rest), items(Unit{})} : Mp.Step},
+    +old: {Mp.step(st, Sim.delimiter(cfg), Sim.word_width(cfg), Bytes.wire(v), Nil{}) == Mp.More{next, Bytes.wire(rest), items(payload)} : Mp.Step},
     stable: Stable(cfg, st, v, x),
-    +collect: {Mp.collect(List.reverse(&1, Mp.Item, items(Unit{})), Enc.parts(ps)) == Enc.parts(ps2) : List<&1, Mp.Part>},
+    +collect: {Mp.collect(List.reverse(&1, Mp.Item, items(payload)), Enc.parts(ps)) == Enc.parts(ps2) : List<&1, Mp.Part>},
     ih: Sim.Goal(cfg, f, g, next, rest, x, ps2)) -> Sim.Goal(cfg, 1n+f, 1n+g, st, v, x, ps):
   Sim.advance_pair(cfg, f, g, st, v, x, ps, next, rest, ps2,
-    Sim.continuation(cfg, f, st, v, next, rest, items(Unit{}), ps, ps2, cv, fit, old, collect),
-    Sim.continuation(cfg, g, st, Bytes.append(v, x), next, Bytes.append(rest, x), items(Unit{}), ps, ps2, ce, fe,
-      more(cfg, st, v, x, next, rest, items(Unit{}), stable, old), collect), ih)
+    Sim.continuation(cfg, f, st, v, next, rest, items(payload), ps, ps2, cv, fit, old, collect),
+    Sim.continuation(cfg, g, st, Bytes.append(v, x), next, Bytes.append(rest, x), items(payload), ps, ps2, ce, fe,
+      more(cfg, st, v, x, next, rest, items(payload), stable, old), collect), ih)
