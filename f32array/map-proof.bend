@@ -44,6 +44,16 @@ def trim(+len: U32,+d: Nat,+xs: List<&2,A.Cell>,+hd: P.lt(d,32n),hc: P.le(Nat.po
   Trim.trim_if_model(partial,len,d,xs,hd,hc,trim_index(partial,len,d,{==},cover),
     F.read_bounds(d,len,n,j,cover,Trace.logical_bounds(len)),F.read_bounds(d,len,n,j,cover,Trace.logical_bounds(len)),Trace.logical_bounds(len))
 
+def observe_cells(~f: F32 -> F32,+m: Nat,+xs: List<&2,A.Cell>,+i: U32,h: P.lt(U32.to_nat(B.slot(i)),m),
+  room: P.le(m,B.size(xs)),fit: P.le(m,L.pow2(30n))) -> {C.peek(M.run(~f,m,xs,0),i) == f(C.peek(xs,i)) : F32}:
+  +q = U32.to_nat(B.slot(i))
+  +out = M.run(~f,m,xs,0)
+  +old = M.read(xs,q)
+  +mapped = A.map.cell(~f,old)
+  +e : {M.read(out,q) == mapped : A.Cell} = M.point(~f,m,xs,0,q,h,room,fit)
+  Equal.trans(F32,C.peek(out,i),A.lane(mapped,B.offset(i)),f(C.peek(xs,i)),
+    Equal.cong(A.Cell,F32,x => A.lane(x,B.offset(i)),M.read(out,q),mapped,e),Lane.lane(~f,old,i))
+
 def observation(~f: F32 -> F32,+len: U32,+xs: List<&2,A.Cell>,+i: U32,hi: P.lt(U32.to_nat(i),U32.to_nat(len)),
   exact: {U32.to_nat(A.cells(len)) == Nat.div(Nat.add(U32.to_nat(len),7n),8n) : Nat},
   room: P.le(U32.to_nat(A.cells(len)),B.size(xs)),fit: P.le(U32.to_nat(A.cells(len)),L.pow2(30n))) ->
@@ -52,10 +62,7 @@ def observation(~f: F32 -> F32,+len: U32,+xs: List<&2,A.Cell>,+i: U32,hi: P.lt(U
   +r = U32.to_nat(B.offset(i))
   +m = U32.to_nat(A.cells(len))
   +h : P.lt(q,m) = (%Equal.sym(Nat,m,Nat.div(Nat.add(U32.to_nat(len),7n),8n),exact) : P.lt(q,_); F.logical_slot(len,U32.to_nat(i),q,r,hi,G.split3(i)))
-  +out = M.run(~f,m,xs,0)
-  +cell = A.map.cell(~f,M.read(xs,q))
-  Equal.trans(F32,C.peek(out,i),A.lane(cell,B.offset(i)),f(C.peek(xs,i)),
-    Equal.cong(A.Cell,F32,x => A.lane(x,B.offset(i)),M.read(out,q),cell,M.point(~f,m,xs,0,q,h,room,fit)),Lane.lane(~f,M.read(xs,q),i))
+  observe_cells(~f,m,xs,i,h,room,fit)
 
 def matches(~f: F32 -> F32,n: Nat,+len: U32,+xs: List<&2,A.Cell>,+count: P.le(n,U32.to_nat(len)),
   +exact: {U32.to_nat(A.cells(len)) == Nat.div(Nat.add(U32.to_nat(len),7n),8n) : Nat},
