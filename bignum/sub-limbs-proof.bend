@@ -88,17 +88,14 @@ def borrow.alone(+v: Nat,+w: Nat,h: N.le(Nat.add(0n,w),v)) -> N.le(w,v):
 
 def sub(+r: Nat,+top: Nat,+er: {U32.to_nat(10000) == r : Nat},+cap: {top == L.pow2(32n) : Nat},
   +fit: N.le(Nat.mul(2n,r),top),+pos: N.lt(0n,U32.to_nat(10000)),+xs: M.Limbs,+ys: M.Limbs,+w: U32,
-  dw: N.lt(U32.to_nat(w),2n),dx: M.digits(10000,xs),dy: M.digits(10000,ys),ty: M.top.ok(ys),
+  dw: N.lt(U32.to_nat(w),2n),dx: M.digits(10000,xs),dy: M.digits(10000,ys),
   h: N.le(Nat.add(M.value(r,ys),U32.to_nat(w)),M.value(r,xs))) ->
   {Nat.add(Nat.add(M.value(r,B.Mag.sub(xs,ys,w)),M.value(r,ys)),U32.to_nat(w)) == M.value(r,xs) : Nat}:
   match xs ys:
     case +a Nil{}:
       empty.join(r,a,w,dec(r,top,er,cap,fit,pos,a,U32.is_zero(w),w,{==},dw,dx,borrow.alone(M.value(r,a),U32.to_nat(w),h)))
     case Nil{} +y <> +b:
-      +v = M.value(r,y <> b)
-      +vp = M.positive(r,b,y,(%er : N.lt(0n,_); pos),ty)
-      +lt = N.lt_of_lt_of_le(0n,v,Nat.add(v,U32.to_nat(w)),vp,N.le_add_right(v,U32.to_nat(w)))
-      Empty.absurd({Nat.add(Nat.add(0n,v),U32.to_nat(w)) == 0n : Nat},N.lt_irrefl(0n)(N.lt_of_lt_of_le(0n,Nat.add(v,U32.to_nat(w)),0n,lt,h)))
+      N.le_zero_eq(Nat.add(M.value(r,y <> b),U32.to_nat(w)),h)
     case +x <> +a +y <> +b:
       (xd,xt) = dx
       (yd,yt) = dy
@@ -116,7 +113,7 @@ def sub(+r: Nat,+top: Nat,+er: {U32.to_nat(10000) == r : Nat},+cap: {top == L.po
       +dd = W.digit(r,xn,yn,wn,dn,qn,cert)
       +qb = W.next(r,xn,yn,wn,dn,qn,cert)
       +tail = S.tail(r,U32.to_nat(x),U32.to_nat(y),U32.to_nat(w),U32.to_nat(d),U32.to_nat(q),M.value(r,a),M.value(r,b),dd,lo,h)
-      sub.join(r,x,y,w,a,b,q,d,{==},{==},lo,sub(r,top,er,cap,fit,pos,a,b,q,qb,xt,yt,Order.top.tail(y,b,ty),tail))
+      sub.join(r,x,y,w,a,b,q,d,{==},{==},lo,sub(r,top,er,cap,fit,pos,a,b,q,qb,xt,yt,tail))
 
 def subtract(+a: Nat,+b: Nat,+o: Nat,e: {Nat.add(o,b) == a : Nat}) -> {o == Nat.sub(a,b) : Nat}:
   +sum = Nat.add(o,b)
@@ -130,13 +127,13 @@ def zero.bound(+a: Nat,+b: Nat,h: N.le(b,a)) -> N.le(Nat.add(b,0n),a):
 
 def norm.diff(+r: Nat,+top: Nat,+er: {U32.to_nat(10000) == r : Nat},cap: {top == L.pow2(32n) : Nat},
   fit: N.le(Nat.mul(2n,r),top),pos: N.lt(0n,U32.to_nat(10000)),+xs: M.Limbs,+ys: M.Limbs,
-  dx: M.digits(10000,xs),dy: M.digits(10000,ys),ty: M.top.ok(ys),h: N.le(M.value(r,ys),M.value(r,xs))) ->
+  dx: M.digits(10000,xs),dy: M.digits(10000,ys),h: N.le(M.value(r,ys),M.value(r,xs))) ->
   {M.value(r,B.Mag.norm(B.Mag.sub(xs,ys,0))) == Nat.sub(M.value(r,xs),M.value(r,ys)) : Nat}:
   +a = M.value(r,xs)
   +b = M.value(r,ys)
   +raw = B.Mag.sub(xs,ys,0)
   +o = M.value(r,raw)
   +s = Nat.add(o,b)
-  +sum = sub(r,top,er,cap,fit,pos,xs,ys,0,{==},dx,dy,ty,zero.bound(a,b,h))
+  +sum = sub(r,top,er,cap,fit,pos,xs,ys,0,{==},dx,dy,zero.bound(a,b,h))
   Equal.trans(Nat,M.value(r,B.Mag.norm(raw)),o,Nat.sub(a,b),M.norm(r,raw),
     subtract(a,b,o,Equal.trans(Nat,s,Nat.add(s,0n),a,Equal.sym(Nat,Nat.add(s,0n),s,N.add_zero(s)),sum)))

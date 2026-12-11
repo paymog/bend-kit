@@ -44,7 +44,7 @@ def mk.sub(+r: Nat,+s: Bool,+xs: M.Limbs,+ys: M.Limbs,
 
 def mix.branch(+r: Nat,+top: Nat,+er: {U32.to_nat(10000) == r : Nat},cap: {top == L.pow2(32n) : Nat},
   fit: N.le(Nat.mul(2n,r),top),pos: N.lt(0n,U32.to_nat(10000)),c: Cmp,+s: Bool,+xs: M.Limbs,+ys: M.Limbs,
-  dx: M.digits(10000,xs),dy: M.digits(10000,ys),tx: M.top.ok(xs),ty: M.top.ok(ys),h: O.Order(c,M.value(r,xs),M.value(r,ys))) ->
+  dx: M.digits(10000,xs),dy: M.digits(10000,ys),h: O.Order(c,M.value(r,xs),M.value(r,ys))) ->
   {I.to_int(r,B.BigInt.add.mixed(c,s,xs,ys)) == mixed(s,M.value(r,xs),M.value(r,ys)) : I.Int}:
   match c:
     case EQ{}: mixed.eq(s,M.value(r,xs),M.value(r,ys),h)
@@ -54,7 +54,7 @@ def mix.branch(+r: Nat,+top: Nat,+er: {U32.to_nat(10000) == r : Nat},cap: {top =
       +le = N.le_of_lt(a,b,h)
       +result = I.to_int(r,B.BigInt.mk(Bool.not(s),B.Mag.norm(B.Mag.sub(ys,xs,0))))
       +mid = I.signed(Bool.not(s),Nat.sub(b,a))
-      Equal.trans(I.Int,result,mid,mixed(s,a,b),mk.sub(r,Bool.not(s),ys,xs,S.norm.diff(r,top,er,cap,fit,pos,ys,xs,dy,dx,tx,le)),
+      Equal.trans(I.Int,result,mid,mixed(s,a,b),mk.sub(r,Bool.not(s),ys,xs,S.norm.diff(r,top,er,cap,fit,pos,ys,xs,dy,dx,le)),
         Equal.sym(I.Int,mixed(s,a,b),mid,mixed.lt(s,a,b,le)))
     case GT{}:
       +a = M.value(r,xs)
@@ -62,14 +62,14 @@ def mix.branch(+r: Nat,+top: Nat,+er: {U32.to_nat(10000) == r : Nat},cap: {top =
       +le = N.le_of_lt(b,a,h)
       +result = I.to_int(r,B.BigInt.mk(s,B.Mag.norm(B.Mag.sub(xs,ys,0))))
       +mid = I.signed(s,Nat.sub(a,b))
-      Equal.trans(I.Int,result,mid,mixed(s,a,b),mk.sub(r,s,xs,ys,S.norm.diff(r,top,er,cap,fit,pos,xs,ys,dx,dy,ty,le)),
+      Equal.trans(I.Int,result,mid,mixed(s,a,b),mk.sub(r,s,xs,ys,S.norm.diff(r,top,er,cap,fit,pos,xs,ys,dx,dy,le)),
         Equal.sym(I.Int,mixed(s,a,b),mid,mixed.gt(s,a,b,le)))
 
 def mix.runtime(+r: Nat,+top: Nat,+er: {U32.to_nat(10000) == r : Nat},cap: {top == L.pow2(32n) : Nat},
   fit: N.le(Nat.mul(2n,r),top),+pos: N.lt(0n,U32.to_nat(10000)),+s: Bool,+xs: M.Limbs,+ys: M.Limbs,
-  +dx: M.digits(10000,xs),+dy: M.digits(10000,ys),+tx: M.top.ok(xs),+ty: M.top.ok(ys)) ->
+  +dx: M.digits(10000,xs),+dy: M.digits(10000,ys),tx: M.top.ok(xs),ty: M.top.ok(ys)) ->
   {I.to_int(r,B.BigInt.add.mixed(B.Mag.cmp(xs,ys),s,xs,ys)) == mixed(s,M.value(r,xs),M.value(r,ys)) : I.Int}:
-  mix.branch(r,top,er,cap,fit,pos,B.Mag.cmp(xs,ys),s,xs,ys,dx,dy,tx,ty,
+  mix.branch(r,top,er,cap,fit,pos,B.Mag.cmp(xs,ys),s,xs,ys,dx,dy,
     O.compare(10000,r,er,(%er : N.lt(0n,_); pos),xs,ys,dx,dy,tx,ty))
 
 def same.runtime(+r: Nat,+top: Nat,er: {U32.to_nat(10000) == r : Nat},cap: {top == L.pow2(32n) : Nat},
