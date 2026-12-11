@@ -1,5 +1,6 @@
 import Base
 import bend-mathlib@0.8.0.0/nat.bend as N
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import ../bytes/append-proof.bend as Packed
 import ../bytes/search-proof.bend as Search
 import ../bytes/search-prefix-proof.bend as Prefix
@@ -99,3 +100,17 @@ def clear_append(+prefix: String, +mid: String, +suffix: String, +needle: String
       ((%Equal.sym(String, (t ++ mid) ++ suffix, t ++ (mid ++ suffix), Packed.append_assoc(t, mid, suffix)) :
         {Search.window(needle, SCon{c, _}, 0n) == False{} : Bool}
       miss), clear_append(t, mid, suffix, needle, rest, rhs))
+
+def starts(+needle: String, +more: String) -> {Search.window(needle, needle ++ more, 0n) == True{} : Bool}:
+  match needle:
+    case SNil{}: {==}
+    case SCon{Chr{+c}, +tail}:
+      +head : String = SCon{Chr{c}, SNil{}}
+      +s = tail ++ more
+      +same : {U32.is_eq(c, c) == True{} : Bool} =
+        (%Equal.sym(Bool, U32.is_eq(c, c), Nat.is_eq(U32.to_nat(c), U32.to_nat(c)), L.u32_is_eq_nat(c, c)) : {_ == True{} : Bool}; N.is_eq_refl(U32.to_nat(c)))
+      %Equal.sym(Bool, U32.is_eq(c, c), True{}, same) :
+        {Bool.and(_, Search.window(tail, head ++ s, 1n)) == True{} : Bool}
+      %Equal.sym(Bool, Search.window(tail, head ++ s, 1n), Search.window(tail, s, 0n), Shift.window(tail, head, s, 0n)) :
+        {_ == True{} : Bool}
+      starts(tail, more)

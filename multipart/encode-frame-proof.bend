@@ -91,3 +91,23 @@ def encode(+b: String, +ps: List<&2, Part>, +bound: Nat, wide: N.le(bound, L.pow
   %Equal.sym(Bool, Mp.boundary.ok(b), True{}, boundary) :
     {Mp.encode.if(_, b, parts(ps)) == Done{Bytes.wire(Cat.concat(List.reverse(&2, Bytes.View, rev_pieces(ps, b, Nil{}))))} : Result<&1, &1, String, B.Bytes>}
   go(ps, b, "\r\n--" ++ b, Nil{}, bound, wide, nf, valid)
+
+def pieces(ps: List<&2, Part>, +b: String, tail: List<&2, Bytes.View>) -> List<&2, Bytes.View>:
+  match ps:
+    case Nil{}: Con{Slice.packed("--" ++ b ++ "--\r\n"), tail}
+    case Con{Part{n, f, c, body}, t}:
+      Con{Slice.packed(Mp.enc.head(b, n, f, c)), Con{body, Con{Slice.packed("\r\n"), pieces(t, b, tail)}}}
+
+def order(+ps: List<&2, Part>, +b: String, +stack: List<&2, Bytes.View>, +tail: List<&2, Bytes.View>) ->
+    {List.reverse.go(&2, Bytes.View, rev_pieces(ps, b, stack), tail) ==
+      List.reverse.go(&2, Bytes.View, stack, pieces(ps, b, tail)) : List<&2, Bytes.View>}:
+  match ps:
+    case Nil{}: {==}
+    case Con{Part{+n, +f, +c, +body}, +rest}:
+      order(rest, b, Con{Slice.packed("\r\n"), Con{body, Con{Slice.packed(Mp.enc.head(b, n, f, c)), stack}}}, tail)
+
+def encode_forward(+b: String, +ps: List<&2, Part>, +bound: Nat, wide: N.le(bound, L.pow2(32n)),
+    boundary: {Mp.boundary.ok(b) == True{} : Bool}, nf: N.lt(String.length("\r\n--" ++ b), bound), valid: Allowed(ps, "\r\n--" ++ b, bound)) ->
+    {Mp.encode(b, parts(ps)) == Done{Bytes.wire(Cat.concat(pieces(ps, b, Nil{})))} : Result<&1, &1, String, B.Bytes>}:
+  %order(ps, b, Nil{}, Nil{}) : {Mp.encode(b, parts(ps)) == Done{Bytes.wire(Cat.concat(_))} : Result<&1, &1, String, B.Bytes>}
+  encode(b, ps, bound, wide, boundary, nf, valid)
