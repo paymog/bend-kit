@@ -2,6 +2,7 @@ import Base
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import ./f32array.bend as A
 import ../lemmas/perfect.bend as P
+import ../lemmas/lemmas.bend as L
 
 def octets(xs: List<&2, U32>) -> String:
   match xs:
@@ -119,17 +120,13 @@ def flipped() -> List<&2, F32>:
 law new_zeros:
   {list(A.new(3)) == [0.0, 0.0, 0.0] : List<&2, F32>}
 
-law length_of:
-  {len(of([1.0, 2.5, neg2()])) == 3 : U32}
-
+# Allocation rounds up by seven before shifting; keep the word limit symbolic for the checker.
 law list_roundtrip:
-  {list(of([1.0, 2.5, neg2(), 0.5, 3.0])) == [1.0, 2.5, neg2(), 0.5, 3.0] : List<&2, F32>}
-
-law get_in:
-  {at(of([1.0, 2.5, neg2()]), 1) == Some{2.5} : Maybe<&2, F32>}
-
-law get_past_len:
-  {at(of([1.0, 2.5, neg2()]), 3) == None{} : Maybe<&2, F32>}
+  for +xs: List<&2,F32>
+  for +limit: Nat
+  for word_limit: {limit == L.pow2(32n) : Nat}
+  for h: P.lt(Nat.add(P.len(F32,0.0,xs),7n),limit)
+  {A.to_list(A.from_list(xs)) == xs : List<&2,F32>}
 
 law get_after_set:
   for a: A.F32Array
@@ -150,6 +147,20 @@ def Packed(a: A.F32Array) -> Type:
   A.F32Array{n,buf} = a
   PackedBuffer(n,buf)
 
+def lookup_if(ok: Bool,+xs: List<&2,F32>,+i: Nat) -> Maybe<&2,F32>:
+  match ok:
+    case False{}: None{}
+    case True{}: Some{P.nth(F32,0.0,xs,i)}
+
+def lookup(+xs: List<&2,F32>,+i: Nat) -> Maybe<&2,F32>:
+  lookup_if(Nat.is_lt(i,P.len(F32,0.0,xs)),xs,i)
+
+law get_list:
+  for a: A.F32Array
+  for valid: Packed(a)
+  for +i: U32
+  {at(a,i) == lookup(A.to_list(a),U32.to_nat(i)) : Maybe<&2,F32>}
+
 law set_keeps_others:
   for a: A.F32Array
   for valid: Packed(a)
@@ -160,7 +171,11 @@ law set_keeps_others:
   {at(A.set(a,i,v),j) == at(a,j) : Maybe<&2,F32>}
 
 law set_past_len:
-  {list(A.set(of([1.0, 2.5, neg2()]), 3, 0.5)) == [1.0, 2.5, neg2()] : List<&2, F32>}
+  for a: A.F32Array
+  for +i: U32
+  for +v: F32
+  for h: {U32.is_lt(i,len(a)) == False{} : Bool}
+  {A.set(a,i,v) == a : A.F32Array}
 
 law slice_middle:
   {piece(A.slice(of([1.0, 2.5, neg2(), 0.5, 3.0]), 1, 3)) == [2.5, neg2(), 0.5] : List<&2, F32>}
@@ -231,15 +246,6 @@ law bytes_roundtrip_be:
   for a: A.F32Array
   for h: {U32.is_lt(len(a), U32.shln(1, 30n)) == True{} : Bool}
   {lists(A.from_bytes.be(A.to_bytes.be(a))) == Some{list(a)} : Maybe<&2, List<&2, F32>>}
-
-law cells_roundtrip:
-  {list(of(eleven())) == eleven() : List<&2, F32>}
-
-law get_second_cell:
-  {at(of(eleven()), 9) == Some{8.0} : Maybe<&2, F32>}
-
-law get_past_len_in_cell:
-  {at(of(eleven()), 11) == None{} : Maybe<&2, F32>}
 
 law set_second_cell:
   {list(A.set(of(eleven()), 8, 0.5)) == [1.0, 2.5, neg2(), 0.5, 3.0, 4.0, 5.0, 6.0, 0.5, 8.0, 9.0] : List<&2, F32>}

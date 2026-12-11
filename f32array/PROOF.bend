@@ -7,22 +7,18 @@ import ./codec-model.bend as C
 import ./endian-proof.bend as Endian
 import ./alignment-proof.bend as Alignment
 import ./frame-proof.bend as Frame
+import ./list-access-proof.bend as Access
+import ./list-roundtrip-proof.bend as ListRoundtrip
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 
 def Laws.new_zeros():
   {==}
 
-def Laws.length_of():
-  {==}
+def Laws.list_roundtrip(xs,limit,word_limit,h):
+  ListRoundtrip.with_limit(xs,limit,word_limit,h)
 
-def Laws.list_roundtrip():
-  {==}
-
-def Laws.get_in():
-  {==}
-
-def Laws.get_past_len():
-  {==}
+def Laws.get_list(a,valid,i):
+  Access.well_packed(a,valid,i)
 
 def Laws.get_after_set(a, i, v, h):
   P.get_after_set(a, i, v, h)
@@ -30,7 +26,9 @@ def Laws.get_after_set(a, i, v, h):
 def Laws.set_keeps_others(a,valid,i,j,v,different):
   Frame.well_packed(a,valid,i,j,v,different)
 
-def Laws.set_past_len():
+def Laws.set_past_len(a,i,v,h):
+  A.F32Array{+n,buf} = a
+  %Equal.sym(Bool,U32.is_lt(i,n),False{},h) : {A.set.if(_,n,buf,i,v) == A.F32Array{n,buf} : A.F32Array}
   {==}
 
 def Laws.slice_middle():
@@ -88,15 +86,6 @@ def Laws.bytes_roundtrip_le(a, h):
 
 def Laws.bytes_roundtrip_be(a, h):
   Roundtrip.roundtrip(~A.to_bits.be, ~A.of_bits.be, ~A.from_bytes.be, ~C.from_bytes_be, ~Endian.roundtrip, a, h)
-
-def Laws.cells_roundtrip():
-  {==}
-
-def Laws.get_second_cell():
-  {==}
-
-def Laws.get_past_len_in_cell():
-  {==}
 
 def Laws.set_second_cell():
   {==}

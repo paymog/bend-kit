@@ -96,6 +96,13 @@ def nat_eq_refl(n: Nat) -> {Nat.is_eq(n,n) == True{} : Bool}:
     case 0n: {==}
     case 1n+p: nat_eq_refl(p)
 
+def eq_comm(a: Nat,b: Nat) -> {Nat.is_eq(a,b) == Nat.is_eq(b,a) : Bool}:
+  match a b:
+    case 0n 0n: {==}
+    case 0n 1n+j: {==}
+    case 1n+i 0n: {==}
+    case 1n+i 1n+j: eq_comm(i,j)
+
 def offset_diff(ok: Bool,+i: U32,+j: U32,e: {U32.is_eq(offset(i),offset(j)) == ok : Bool},
   es: {U32.to_nat(slot(i)) == U32.to_nat(slot(j)) : Nat},h: {Nat.is_eq(U32.to_nat(i),U32.to_nat(j)) == False{} : Bool}) ->
   {U32.is_eq(offset(i),offset(j)) == False{} : Bool}:

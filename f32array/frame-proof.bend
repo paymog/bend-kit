@@ -6,6 +6,7 @@ import ./codec-bridge.bend as Bridge
 import ./codec-model.bend as C
 import ./layout-proof.bend as G
 import ./allocation-proof.bend as Alloc
+import ./trim-proof.bend as Trim
 import ../lemmas/perfect.bend as P
 import ../lemmas/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
@@ -13,20 +14,30 @@ import bend-mathlib@0.8.0.0/nat.bend as N
 def covers(+len: U32,+d: Nat) -> Data:
   P.le(Nat.div(Nat.add(U32.to_nat(len),7n),8n),Nat.pow(2n,d))
 
-def slot_bound_split(+d: Nat,+len: U32,+i: Nat,+q: Nat,+r: Nat,covers: covers(len,d),hi: P.lt(i,U32.to_nat(len)),
-  split: {i == Nat.add(Nat.mul(8n,q),r) : Nat}) -> P.lt(q,Nat.pow(2n,d)):
+def logical_slot(+len: U32,+i: Nat,+q: Nat,+r: Nat,hi: P.lt(i,U32.to_nat(len)),
+  split: {i == Nat.add(Nat.mul(8n,q),r) : Nat}) -> P.lt(q,Nat.div(Nat.add(U32.to_nat(len),7n),8n)):
   +n = U32.to_nat(len)
   +bound = Nat.div(Nat.add(n,7n),8n)
   +m = Nat.mul(q,8n)
   +lo : P.le(m,i) = (%Equal.sym(Nat,i,Nat.add(Nat.mul(8n,q),r),split) : P.le(m,_)
     %N.mul_comm(8n,q) : P.le(_,Nat.add(Nat.mul(8n,q),r))
     N.le_add_right(Nat.mul(8n,q),r))
-  +h : P.lt(q,bound) = (%Equal.sym(Bool,Nat.is_lt(q,bound),Nat.is_lt(m,n),Alloc.ceil_cmp(q,n)) : {_ == True{} : Bool}
-    N.lt_of_le_of_lt(m,i,n,lo,hi))
-  N.lt_of_lt_of_le(q,bound,Nat.pow(2n,d),h,covers)
+  %Equal.sym(Bool,Nat.is_lt(q,bound),Nat.is_lt(m,n),Alloc.ceil_cmp(q,n)) : {_ == True{} : Bool}
+  N.lt_of_le_of_lt(m,i,n,lo,hi)
+
+def slot_bound_split(+d: Nat,+len: U32,+i: Nat,+q: Nat,+r: Nat,covers: covers(len,d),hi: P.lt(i,U32.to_nat(len)),
+  split: {i == Nat.add(Nat.mul(8n,q),r) : Nat}) -> P.lt(q,Nat.pow(2n,d)):
+  N.lt_of_lt_of_le(q,Nat.div(Nat.add(U32.to_nat(len),7n),8n),Nat.pow(2n,d),logical_slot(len,i,q,r,hi,split),covers)
 
 def slot_bound(+d: Nat,+len: U32,+i: U32,h: covers(len,d),hi: P.lt(U32.to_nat(i),U32.to_nat(len))) -> P.lt(U32.to_nat(B.slot(i)),Nat.pow(2n,d)):
   slot_bound_split(d,len,U32.to_nat(i),U32.to_nat(B.slot(i)),U32.to_nat(B.offset(i)),h,hi,G.split3(i))
+
+def read_bounds(+d: Nat,+len: U32,n: Nat,+i: U32,+cover: covers(len,d),bounds: Trim.LogicalBounds(n,i,len)) -> Bridge.ListBounds(d,n,i):
+  match n:
+    case 0n: Unit{}
+    case 1n++p:
+      (h,b) = bounds
+      (slot_bound(d,len,i,cover,h),read_bounds(d,len,p,(i - 1 : U32),cover,b))
 
 def get_ok(+len: U32,+d: Nat,+xs: List<&2,A.Cell>,+i: U32,hd: P.lt(d,32n),hi: P.lt(U32.to_nat(B.slot(i)),Nat.pow(2n,d))) ->
   {Laws.value(A.get.if(True{},len,B.heap(d,xs),i)) == Some{C.peek(xs,i)} : Maybe<&2,F32>}:
