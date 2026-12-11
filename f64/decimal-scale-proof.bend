@@ -94,3 +94,65 @@ def doubled(+a: List<&2,U32>,+base: Nat,+cap: Nat,radix: Sub.Radix<base,cap>,val
      Equal.trans(Nat,cap,L.pow2(32n),Nat.mul(L.pow2(16n),L.pow2(16n)),
        Equal.sym(Nat,L.pow2(32n),cap,word),Big.radix_square(16n,32n,{==})))
   doubled_out(a,base,mul1(a,2,0,base,cap,width,word,square,{==},two,pos,valid))
+
+def product_canonical(+base: Nat,+a: List<&2,U32>,+m: U32,+c: U32,scaled: Scaled(base,a,m,c)) ->
+    Canon.canonical(F.Big.mul1(a,m,c),base):
+  (exact,canonical) = scaled
+  canonical
+
+def times(f: Nat,+m: U32,+a: List<&2,U32>,+base: Nat,+cap: Nat,+radix: {L.pow2(16n) == base : Nat},
+    +word: {L.pow2(32n) == cap : Nat},+square: {cap == Nat.mul(base,base) : Nat},
+    +mp: N.lt(0n,U32.to_nat(m)),+md: N.le(U32.to_nat(m),base),+pos: N.lt(U32.to_nat(0),base),
+    valid: Canon.canonical(a,base)) -> Canon.canonical(F.Big.times(f,m,a),base):
+  match f:
+    case 0n: valid
+    case 1n+p:
+      times(p,m,F.Big.mul1(a,m,0),base,cap,radix,word,square,mp,md,pos,
+        product_canonical(base,a,m,0,mul1(a,m,0,base,cap,radix,word,square,mp,md,pos,valid)))
+
+def prepend_zero(+a: List<&2,U32>,+base: Nat,+bp: N.lt(0n,base),
+    p: N.lt(0n,Big.value(base,a)),c: Canon.canonical(a,base)) -> N.lt(0n,Big.value(base,Con{0,a})) & Canon.canonical(Con{0,a},base):
+  +pos : N.lt(0n,Big.value(base,Con{0,a})) = small_product(Big.value(base,a),base,0n,p,bp)
+  (pos,(bp,pos,c))
+
+def pad_step(+f: Nat,+a: List<&2,U32>,+base: Nat,bp: N.lt(0n,base),
+    shifted: N.lt(0n,Big.value(base,F.Big.zeros(f,a))) & Canon.canonical(F.Big.zeros(f,a),base)) ->
+    N.lt(0n,Big.value(base,F.Big.zeros(1n+f,a))) & Canon.canonical(F.Big.zeros(1n+f,a),base):
+  (pos,canonical) = shifted
+  prepend_zero(F.Big.zeros(f,a),base,bp,pos,canonical)
+
+def pad(f: Nat,+a: List<&2,U32>,+base: Nat,+bp: N.lt(0n,base),pos: N.lt(0n,Big.value(base,a)),c: Canon.canonical(a,base)) ->
+    N.lt(0n,Big.value(base,F.Big.zeros(f,a))) & Canon.canonical(F.Big.zeros(f,a),base):
+  match f:
+    case 0n: (pos,c)
+    case 1n+ +p: pad_step(p,a,base,bp,pad(p,a,base,bp,pos,c))
+
+def shifted_canonical(+a: List<&2,U32>,+m: U32,+f: Nat,+base: Nat,bp: N.lt(0n,base),
+    ap: N.lt(0n,Big.value(base,a)),mp: N.lt(0n,U32.to_nat(m)),scaled: Scaled(base,a,m,0)) ->
+    Canon.canonical(F.Big.zeros(f,F.Big.mul1(a,m,0)),base):
+  (exact,canonical) = scaled
+  +r = F.Big.mul1(a,m,0)
+  +p : N.lt(0n,Big.value(base,r)) =
+    (%Equal.sym(Nat,Big.value(base,r),Nat.add(Nat.mul(Big.value(base,a),U32.to_nat(m)),0n),exact) : N.lt(0n,_);
+     small_product(Big.value(base,a),U32.to_nat(m),0n,ap,mp))
+  Pair.snd(N.lt(0n,Big.value(base,F.Big.zeros(f,r))),Canon.canonical(F.Big.zeros(f,r),base),pad(f,r,base,bp,p,canonical))
+
+def shl(+a: List<&2,U32>,+k: U32,+base: Nat,+cap: Nat,+radix: {L.pow2(16n) == base : Nat},
+    word: {L.pow2(32n) == cap : Nat},square: {cap == Nat.mul(base,base) : Nat},+bp: N.lt(0n,base),valid: Canon.canonical(a,base)) ->
+    Canon.canonical(F.Big.shl(a,k),base):
+  match a:
+    case Nil{}: Unit{}
+    case Con{+x,+xs}:
+      (digit,+pos,tail) = valid
+      +s : List<&2,U32> = Con{x,xs}
+      +q = U32.to_nat(U32.shrn(k,4n))
+      +r = U32.to_nat(U32.and(k,15))
+      +m = U32.shln(1,r)
+      +small = Big.low_bound(k,4,4n,15,{==},{==})
+      +exact = Field.shln_one_nat(r,N.lt_trans(r,16n,32n,small,{==}))
+      +mp : N.lt(0n,U32.to_nat(m)) =
+        (%Equal.sym(Nat,U32.to_nat(m),L.pow2(r),exact) : N.lt(0n,_); Field.pow2_pos(r))
+      +md : N.le(U32.to_nat(m),base) =
+        (%Equal.sym(Nat,U32.to_nat(m),L.pow2(r),exact) : N.le(_,base);
+         %radix : N.le(L.pow2(r),_); N.le_of_lt(L.pow2(r),L.pow2(16n),Field.pow2_lt(r,16n,small)))
+      shifted_canonical(s,m,q,base,bp,pos,mp,mul1(s,m,0,base,cap,radix,word,square,mp,md,bp,(digit,pos,tail)))
