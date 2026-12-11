@@ -1,6 +1,7 @@
 import Base
 import ./LAWS.bend as Laws
 import ./division-proof.bend as Div
+import ./signed-div-proof.bend as Reconstruction
 import ./add-default-proof.bend as Add
 import ./signed-add-proof.bend as Signed
 import ./signed-mul-proof.bend as Product
@@ -20,8 +21,8 @@ def Laws.compare_magnitudes(a,b,dx,dy,tx,ty):
 def Laws.mul_agrees_with_int(a,b,ca,cb):
   Product.mul(U32.to_nat(10000),L.pow2(32n),Capacity.default(),a,b,ca,cb)
 
-def Laws.divide_negative():
-  {==}
+def Laws.division_reconstructs(a,b,ca,cb):
+  Reconstruction.prove(U32.to_nat(10000),L.pow2(32n),U32.to_nat(9999),5000n,Capacity.default(),{==},{==},{==},{==},a,b,ca,cb)
 
 def Laws.divide_by_numeric_zero(a,b,canonical):
   Div.numeric.guard(a,b,10000n,{==},canonical)
