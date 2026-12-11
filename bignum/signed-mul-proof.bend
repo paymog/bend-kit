@@ -21,13 +21,11 @@ def magnitude(+r: Nat,+top: Nat,env: K.Settings<r,top>,+fuel: Nat,+xs: M.Limbs,+
   {M.value(r,B.Mag.kmul(fuel,xs,ys)) == Nat.mul(M.value(r,xs),M.value(r,ys)) : Nat}:
   K.value(r,B.Mag.kmul(fuel,xs,ys),Nat.mul(M.value(r,xs),M.value(r,ys)),K.kmul(r,top,env,fuel,xs,ys,dx,dy))
 
-def shipped(+r: Nat,+top: Nat,env: K.Settings<r,top>,+fuel: Nat,+xs: M.Limbs,+ys: M.Limbs,+p: M.Limbs,
-  align: {p == B.Mag.kmul(fuel,xs,ys) : M.Limbs},dx: M.digits(10000,xs),dy: M.digits(10000,ys)) ->
-  {M.value(r,p) == Nat.mul(M.value(r,xs),M.value(r,ys)) : Nat}:
-  +result = M.value(r,B.Mag.kmul(fuel,xs,ys))
-  Equal.trans(Nat,M.value(r,p),result,Nat.mul(M.value(r,xs),M.value(r,ys)),
-    Equal.cong(M.Limbs,Nat,p0 => M.value(r,p0),p,B.Mag.kmul(fuel,xs,ys),align),
-    magnitude(r,top,env,fuel,xs,ys,dx,dy))
+def shipped(+r: Nat,+top: Nat,env: K.Settings<r,top>,+xs: M.Limbs,+ys: M.Limbs,
+  dx: M.digits(10000,xs),dy: M.digits(10000,ys)) ->
+  {M.value(r,B.Mag.mul(xs,ys)) == Nat.mul(M.value(r,xs),M.value(r,ys)) : Nat}:
+  +k = Nat.div(Nat.min(B.Mag.len(xs),B.Mag.len(ys)),2n)
+  magnitude(r,top,env,1n+Nat.min(k,31n),xs,ys,dx,dy)
 
 def mul(+r: Nat,+top: Nat,env: K.Settings<r,top>,+a: B.BigInt,+b: B.BigInt,ca: M.Canonical(a),cb: M.Canonical(b)) ->
   {I.to_int(r,B.BigInt.mul(a,b)) == I.mul(I.to_int(r,a),I.to_int(r,b)) : I.Int}:
@@ -36,4 +34,4 @@ def mul(+r: Nat,+top: Nat,env: K.Settings<r,top>,+a: B.BigInt,+b: B.BigInt,ca: M
       (dx,tx) = ca
       (dy,ty) = cb
       +p = B.Mag.mul(xs,ys)
-      bridge(r,sa,sb,p,M.value(r,xs),M.value(r,ys),shipped(r,top,env,32n,xs,ys,p,{==},dx,dy))
+      bridge(r,sa,sb,p,M.value(r,xs),M.value(r,ys),shipped(r,top,env,xs,ys,dx,dy))
