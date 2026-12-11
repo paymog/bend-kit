@@ -198,3 +198,59 @@ def mul1(+a: List<&2,U32>,+m: U32,+c: U32,md: N.le(U32.to_nat(m),L.pow2(16n)),
     {value(L.pow2(16n),F.Big.mul1(a,m,c)) ==
       Nat.add(Nat.mul(value(L.pow2(16n),a),U32.to_nat(m)),U32.to_nat(c)) : Nat} & limbs(F.Big.mul1(a,m,c),L.pow2(16n)):
   mul1_at(a,m,c,L.pow2(16n),L.pow2(32n),{==},{==},radix_square(16n,32n,{==}),md,cd,valid)
+
+def Times(+f: Nat,+m: U32,+a: List<&2,U32>,+base: Nat) -> Type:
+  {value(base,F.Big.times(f,m,a)) == Nat.mul(value(base,a),Nat.pow(U32.to_nat(m),f)) : Nat} &
+    limbs(F.Big.times(f,m,a),base)
+
+def times_join(+f: Nat,+m: U32,+a: List<&2,U32>,+base: Nat,
+    mul: {value(base,F.Big.mul1(a,m,0)) == Nat.add(Nat.mul(value(base,a),U32.to_nat(m)),U32.to_nat(0)) : Nat},
+    go: Times(f,m,F.Big.mul1(a,m,0),base)) -> Times(1n+f,m,a,base):
+  (eq,valid) = go
+  +v = value(base,a)
+  +p = Nat.pow(U32.to_nat(m),f)
+  +out = value(base,F.Big.times(f,m,F.Big.mul1(a,m,0)))
+  +multiplied = value(base,F.Big.mul1(a,m,0))
+  +product = Nat.mul(v,U32.to_nat(m))
+  +exact = Equal.trans(Nat,multiplied,Nat.add(product,0n),product,mul,N.add_zero(product))
+  ((%Equal.sym(Nat,out,Nat.mul(multiplied,p),eq) : {_ == Nat.mul(v,Nat.mul(U32.to_nat(m),p)) : Nat}
+    %Equal.sym(Nat,multiplied,product,exact) : {Nat.mul(_,p) == Nat.mul(v,Nat.mul(U32.to_nat(m),p)) : Nat}
+    N.mul_assoc(v,U32.to_nat(m),p)),valid)
+
+def times_cons(+f: Nat,+m: U32,+a: List<&2,U32>,+base: Nat,
+    mul: {value(base,F.Big.mul1(a,m,0)) == Nat.add(Nat.mul(value(base,a),U32.to_nat(m)),U32.to_nat(0)) : Nat} &
+      limbs(F.Big.mul1(a,m,0),base),
+    go: limbs(F.Big.mul1(a,m,0),base) -> Times(f,m,F.Big.mul1(a,m,0),base)) ->
+    Times(1n+f,m,a,base):
+  (eq,valid) = mul
+  times_join(f,m,a,base,eq,go(valid))
+
+def times(+f: Nat,+m: U32,+a: List<&2,U32>,+base: Nat,+cap: Nat,+radix: {L.pow2(16n) == base : Nat},
+    +word: {L.pow2(32n) == cap : Nat},+square: {cap == Nat.mul(base,base) : Nat},
+    +md: N.le(U32.to_nat(m),base),+pos: N.lt(U32.to_nat(0),base),valid: limbs(a,base)) -> Times(f,m,a,base):
+  match f:
+    case 0n: (Equal.sym(Nat,Nat.mul(value(base,a),1n),value(base,a),N.mul_one(value(base,a))),valid)
+    case 1n+ +p:
+      times_cons(p,m,a,base,mul1_at(a,m,0,base,cap,radix,word,square,md,pos,valid),
+        next => times(p,m,F.Big.mul1(a,m,0),base,cap,radix,word,square,md,pos,next))
+
+def zeros_limb(+f: Nat,+a: List<&2,U32>,+base: Nat,
+    padded: {value(base,F.Big.zeros(f,a)) == Nat.mul(value(base,a),Nat.pow(base,f)) : Nat} &
+      limbs(F.Big.zeros(f,a),base),pos: N.lt(U32.to_nat(0),base)) ->
+    {value(base,F.Big.zeros(1n+f,a)) == Nat.mul(value(base,a),Nat.pow(base,1n+f)) : Nat} &
+      limbs(F.Big.zeros(1n+f,a),base):
+  (eq,valid) = padded
+  +v = value(base,a)
+  +p = Nat.pow(base,f)
+  +k = value(base,F.Big.zeros(f,a))
+  ((%Equal.sym(Nat,Nat.add(Nat.mul(k,base),0n),Nat.mul(k,base),N.add_zero(Nat.mul(k,base))) : {_ == Nat.mul(v,Nat.mul(base,p)) : Nat}
+    %Equal.sym(Nat,k,Nat.mul(v,p),eq) : {Nat.mul(_,base) == Nat.mul(v,Nat.mul(base,p)) : Nat}
+    Equal.trans(Nat,Nat.mul(Nat.mul(v,p),base),Nat.mul(v,Nat.mul(p,base)),Nat.mul(v,Nat.mul(base,p)),
+      N.mul_assoc(v,p,base),Equal.cong(Nat,Nat,m => Nat.mul(v,m),Nat.mul(p,base),Nat.mul(base,p),N.mul_comm(p,base)))),
+   (pos,valid))
+
+def zeros(+f: Nat,+a: List<&2,U32>,+base: Nat,+pos: N.lt(U32.to_nat(0),base),valid: limbs(a,base)) ->
+    {value(base,F.Big.zeros(f,a)) == Nat.mul(value(base,a),Nat.pow(base,f)) : Nat} & limbs(F.Big.zeros(f,a),base):
+  match f:
+    case 0n: (Equal.sym(Nat,Nat.mul(value(base,a),1n),value(base,a),N.mul_one(value(base,a))),valid)
+    case 1n+ +n: zeros_limb(n,a,base,zeros(n,a,base,pos,valid),pos)
