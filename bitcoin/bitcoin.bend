@@ -2,7 +2,8 @@
 import Base
 import bend-kit-bytes@0.3.3.5/bytes.bend as Bytes
 import bend-kit-crypto@0.2.3.0/crypto.bend as Crypto
-import bend-kit-secp256k1@0.1.0.0/secp256k1.bend as Secp
+import bend-kit-secp256k1@0.1.0.1/secp256k1.bend as Secp
+import bend-kit-unicode@0.1.1.0/unicode.bend as Uni
 import ./tx.bend as Tx
 import ./sighash.bend as Sig
 import ./psbt.bend as Psbt
@@ -312,19 +313,22 @@ def mnemonic.check(+s: String) -> IO(Maybe<&2, List<&2, Nat>>):
   +ws = Bip39.split(s)
   mnemonic.verify(mnemonic.split(mnemonic.words.ok(String.eq(Bip39.phrase(ws), s), ws)))
 
-def ascii.cons(ok: Bool, +x: Nat, m: Maybe<&2, List<&2, Nat>>) -> Maybe<&2, List<&2, Nat>>:
-  match ok m:
-    case True{} Some{+xs}:
-      Some{Con{x, xs}}
-    case _ _:
-      None{}
+# The UTF-8 octets of one code point (RFC 3629).
+def utf8.cp(+c: Nat) -> List<&2, Nat>:
+  +t1 = Nat.add(128n, Nat.mod(c, 64n))
+  +t2 = Nat.add(128n, Nat.mod(Nat.div(c, 64n), 64n))
+  +t3 = Nat.add(128n, Nat.mod(Nat.div(c, 4096n), 64n))
+  Bool.pick(List<&2, Nat>, Nat.is_lt(c, 128n), [c],
+  Bool.pick(List<&2, Nat>, Nat.is_lt(c, 2048n), [Nat.add(192n, Nat.div(c, 64n)), t1],
+  Bool.pick(List<&2, Nat>, Nat.is_lt(c, 65536n), [Nat.add(224n, Nat.div(c, 4096n)), t2, t1],
+    [Nat.add(240n, Nat.div(c, 262144n)), t3, t2, t1])))
 
-def ascii(s: String) -> Maybe<&2, List<&2, Nat>>:
+def utf8(s: String) -> List<&2, Nat>:
   match s:
     case SNil{}:
-      Some{Nil{}}
+      Nil{}
     case SCon{Chr{+c}, t}:
-      ascii.cons(U32.is_lt(c, 128), U32.to_nat(c), ascii(t))
+      Tx.cat(utf8.cp(U32.to_nat(c)), utf8(t))
 
 def seed.of(r: Result<&1, &1, U32 & String, U32 & Array<U32>>) -> Result<&1, &1, U32 & String, Bytes.Bytes>:
   match r:
@@ -340,17 +344,9 @@ def seed.run(p: Bytes.Bytes, s: Bytes.Bytes) -> IO(Result<&1, &1, U32 & String, 
     r : Result<&1, &1, U32 & String, U32 & Array<U32>> <- Crypto.pbkdf2.words("SHA512", pn, pa, sn, sa, 2048, 64)
     return seed.of(r)
 
-def seed.go(mp: Maybe<&2, List<&2, Nat>>, ms: Maybe<&2, List<&2, Nat>>) -> IO(Result<&1, &1, U32 & String, Bytes.Bytes>):
-  match mp ms:
-    case Some{+p} Some{+salt}:
-      seed.run(Tx.to_bytes(p), Tx.to_bytes(salt))
-    case _ _:
-      do IO<Result<&1, &1, U32 & String, Bytes.Bytes>>:
-        return Fail{(22, "bip39: mnemonic and passphrase must be ASCII")}
-
-# The 64-octet BIP39 seed: PBKDF2-HMAC-SHA512 of the mnemonic, salt "mnemonic" ++ passphrase, 2048 rounds. Non-ASCII text fails, because NFKD is not done.
+# The 64-octet BIP39 seed: PBKDF2-HMAC-SHA512 of the UTF-8 NFKD mnemonic, salt "mnemonic" ++ the NFKD passphrase, 2048 rounds.
 def mnemonic.seed(+s: String, +pass: String) -> IO(Result<&1, &1, U32 & String, Bytes.Bytes>):
-  seed.go(ascii(s), ascii("mnemonic" ++ pass))
+  seed.run(Tx.to_bytes(utf8(Uni.nfkd(s))), Tx.to_bytes(utf8(Uni.nfkd("mnemonic" ++ pass))))
 
 # An extended key as xprv, xpub, tprv, or tpub text: Base58Check of its 78 octets.
 def ext.encode(e: Bip32.Ext) -> IO(Result<&1, &1, U32 & String, String>):
