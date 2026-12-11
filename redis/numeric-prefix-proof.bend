@@ -38,26 +38,53 @@ def peek_prefix(+i: U32, +old: U32, +a: Tree.Tree<U32>, +len: U32, +b: Tree.Tree
   %Equal.sym(String,right,left ++ tail,joined) : {Model.byte_at(left,x) == Model.byte_at(_,x) : U32}
   Equal.sym(U32,Model.byte_at(left ++ tail,x),Model.byte_at(left,x),Model.byte_at_left(left,tail,x,in_left))
 
-def fold(n: Nat, +i: U32, +hi: U32, +lo: U32, +ok: Bool, +old: U32, +a: Tree.Tree<U32>, +len: U32, +b: Tree.Tree<U32>,
-    +tail: String, +limit: Nat, +ca: D.Shape(old,a), +cb: D.Shape(len,b), +fits: N.le(limit,L.pow2(32n)),
-    +sa: N.lt(Nat.add(U32.to_nat(old),3n),limit), +sb: N.lt(Nat.add(U32.to_nat(len),3n),limit),
-    +extends: N.le(U32.to_nat(old),U32.to_nat(len)),
-    +joined: {Search.visible(len,b) == Search.visible(old,a) ++ tail : String},
-    +room: N.le(Nat.add(n,U32.to_nat(i)),U32.to_nat(old))) ->
+def observations(n: Nat,+a: Tree.Tree<U32>,+b: Tree.Tree<U32>,+i: U32,+j: U32) -> Type:
+  match n:
+    case 0n: Unit
+    case 1n+f:
+      {Packed.peek(a,i) == Packed.peek(b,j) : U32} & observations(f,a,b,U32.add(i,1),U32.add(j,1))
+
+def fold_aligned(n: Nat,+i: U32,+j: U32,+hi: U32,+lo: U32,+ok: Bool,+a: Tree.Tree<U32>,+b: Tree.Tree<U32>,
+    same: observations(n,a,b,i,j)) ->
     {value(R.num.go(n,Bytes.peek(Tree.reify(U32,a),i),i,hi,lo,ok)) ==
-      value(R.num.go(n,Bytes.peek(Tree.reify(U32,b),i),i,hi,lo,ok)) : U32 & U32 & Bool}:
+      value(R.num.go(n,Bytes.peek(Tree.reify(U32,b),j),j,hi,lo,ok)) : U32 & U32 & Bool}:
   match n:
     case 0n:
       x = Tree.reify(U32,a)
       y = Tree.reify(U32,b)
       %Equal.sym(Array<U32> & U32,Bytes.peek(x,i),(x,Packed.peek(a,i)),Hub.peek(a,i)) :
-        {value(R.num.go(0n,_,i,hi,lo,ok)) == value(R.num.go(0n,Bytes.peek(y,i),i,hi,lo,ok)) : U32 & U32 & Bool}
-      %Equal.sym(Array<U32> & U32,Bytes.peek(y,i),(y,Packed.peek(b,i)),Hub.peek(b,i)) :
-        {value(R.num.go(0n,(x,Packed.peek(a,i)),i,hi,lo,ok)) == value(R.num.go(0n,_,i,hi,lo,ok)) : U32 & U32 & Bool}
+        {value(R.num.go(0n,_,i,hi,lo,ok)) == value(R.num.go(0n,Bytes.peek(y,j),j,hi,lo,ok)) : U32 & U32 & Bool}
+      %Equal.sym(Array<U32> & U32,Bytes.peek(y,j),(y,Packed.peek(b,j)),Hub.peek(b,j)) :
+        {value(R.num.go(0n,(x,Packed.peek(a,i)),i,hi,lo,ok)) == value(R.num.go(0n,_,j,hi,lo,ok)) : U32 & U32 & Bool}
       {==}
     case 1n+ +f:
+      (here,rest) = same
       x = Tree.reify(U32,a)
       y = Tree.reify(U32,b)
+      +c = Packed.peek(a,i)
+      +d = U32.sub(c,48)
+      +p0 = ((lo .&. 65535) * 10 + d : U32)
+      +p1 = ((lo >> 16n) * 10 + (p0 >> 16n) : U32)
+      +upper = (hi * 10 + (p1 >> 16n) : U32)
+      +lower = ((p1 << 16n) .|. (p0 .&. 65535) : U32)
+      +valid = Bool.and(ok,U32.is_lt(d,10))
+      %Equal.sym(Array<U32> & U32,Bytes.peek(x,i),(x,c),Hub.peek(a,i)) :
+        {value(R.num.go(1n+f,_,i,hi,lo,ok)) == value(R.num.go(1n+f,Bytes.peek(y,j),j,hi,lo,ok)) : U32 & U32 & Bool}
+      %Equal.sym(Array<U32> & U32,Bytes.peek(y,j),(y,Packed.peek(b,j)),Hub.peek(b,j)) :
+        {value(R.num.go(1n+f,(x,c),i,hi,lo,ok)) == value(R.num.go(1n+f,_,j,hi,lo,ok)) : U32 & U32 & Bool}
+      %here : {value(R.num.go(1n+f,(x,c),i,hi,lo,ok)) == value(R.num.go(1n+f,(y,_),j,hi,lo,ok)) : U32 & U32 & Bool}
+      fold_aligned(f,U32.add(i,1),U32.add(j,1),upper,lower,valid,a,b,rest)
+
+def prefix_observations(n: Nat,+i: U32,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32>,
+    +tail: String, +limit: Nat, +ca: D.Shape(old,a), +cb: D.Shape(len,b), +fits: N.le(limit,L.pow2(32n)),
+    +sa: N.lt(Nat.add(U32.to_nat(old),3n),limit), +sb: N.lt(Nat.add(U32.to_nat(len),3n),limit),
+    +extends: N.le(U32.to_nat(old),U32.to_nat(len)),
+    +joined: {Search.visible(len,b) == Search.visible(old,a) ++ tail : String},
+    +room: N.le(Nat.add(n,U32.to_nat(i)),U32.to_nat(old))) ->
+    observations(n,a,b,i,i):
+  match n:
+    case 0n: Unit{}
+    case 1n+ +f:
       +p = U32.to_nat(i)
       +j = U32.add(i,1)
       +end = U32.to_nat(old)
@@ -68,20 +95,8 @@ def fold(n: Nat, +i: U32, +hi: U32, +lo: U32, +ok: Bool, +old: U32, +a: Tree.Tre
         %Equal.sym(Nat,U32.to_nat(j),1n+p,bump) : N.le(Nat.add(f,_),end)
         %Equal.sym(Nat,Nat.add(f,1n+p),1n+Nat.add(f,p),N.add_succ(f,p)) : N.le(_,end)
         room)
-      +c = Packed.peek(a,i)
-      +d = U32.sub(c,48)
-      +p0 = ((lo .&. 65535) * 10 + d : U32)
-      +p1 = ((lo >> 16n) * 10 + (p0 >> 16n) : U32)
-      +upper = (hi * 10 + (p1 >> 16n) : U32)
-      +lower = ((p1 << 16n) .|. (p0 .&. 65535) : U32)
-      +valid = Bool.and(ok,U32.is_lt(d,10))
-      %Equal.sym(Array<U32> & U32,Bytes.peek(x,i),(x,c),Hub.peek(a,i)) :
-        {value(R.num.go(1n+f,_,i,hi,lo,ok)) == value(R.num.go(1n+f,Bytes.peek(y,i),i,hi,lo,ok)) : U32 & U32 & Bool}
-      %Equal.sym(Array<U32> & U32,Bytes.peek(y,i),(y,Packed.peek(b,i)),Hub.peek(b,i)) :
-        {value(R.num.go(1n+f,(x,c),i,hi,lo,ok)) == value(R.num.go(1n+f,_,i,hi,lo,ok)) : U32 & U32 & Bool}
-      %peek_prefix(i,old,a,len,b,tail,limit,ca,cb,fits,sa,sb,extends,joined,inside) :
-        {value(R.num.go(1n+f,(x,c),i,hi,lo,ok)) == value(R.num.go(1n+f,(y,_),i,hi,lo,ok)) : U32 & U32 & Bool}
-      fold(f,j,upper,lower,valid,old,a,len,b,tail,limit,ca,cb,fits,sa,sb,extends,joined,rest)
+      (peek_prefix(i,old,a,len,b,tail,limit,ca,cb,fits,sa,sb,extends,joined,inside),
+        prefix_observations(f,j,old,a,len,b,tail,limit,ca,cb,fits,sa,sb,extends,joined,rest))
 
 def take_num(r: Bytes.Bytes & R.Num) -> R.Num:
   (b,n) = r
@@ -96,6 +111,25 @@ def fin_value(+neg: Bool, +len: U32, r: Array<U32> & U32 & U32 & Bool) ->
   (b,hi,lo,ok) = r
   {==}
 
+def digits_aligned(+neg: Bool,+s: U32,+e: U32,+i: U32,+j: U32,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32>,
+    width: {U32.sub(e,s) == U32.sub(j,i) : U32},
+    seen: observations(U32.to_nat(U32.sub(e,s)),a,b,s,i)) ->
+    {take_num(R.num.digits(neg,Tree.reify(U32,a),old,s,e)) ==
+      take_num(R.num.digits(neg,Tree.reify(U32,b),len,i,j)) : R.Num}:
+  +k = U32.sub(e,s)
+  +n = U32.to_nat(k)
+  +ok = Bool.and(U32.is_lt(0,k),U32.is_le(k,19))
+  left = R.num.go(n,Bytes.peek(Tree.reify(U32,a),s),s,0,0,ok)
+  right = R.num.go(n,Bytes.peek(Tree.reify(U32,b),i),i,0,0,ok)
+  %width : {take_num(R.num.digits(neg,Tree.reify(U32,a),old,s,e)) ==
+    take_num(R.num.fin(neg,len,R.num.go(U32.to_nat(_),Bytes.peek(Tree.reify(U32,b),i),i,0,0,
+      Bool.and(U32.is_lt(0,_),U32.is_le(_,19))))) : R.Num}
+  %Equal.sym(R.Num,take_num(R.num.fin(neg,old,left)),fields(neg,value(left)),fin_value(neg,old,left)) :
+    {_ == take_num(R.num.fin(neg,len,right)) : R.Num}
+  %Equal.sym(R.Num,take_num(R.num.fin(neg,len,right)),fields(neg,value(right)),fin_value(neg,len,right)) :
+    {fields(neg,value(left)) == _ : R.Num}
+  Equal.cong(U32 & U32 & Bool,R.Num,fields(neg),value(left),value(right),fold_aligned(n,s,i,0,0,ok,a,b,seen))
+
 def digits(+neg: Bool, +s: U32, +e: U32, +old: U32, +a: Tree.Tree<U32>, +len: U32, +b: Tree.Tree<U32>,
     +tail: String, +limit: Nat, +ca: D.Shape(old,a), +cb: D.Shape(len,b), +fits: N.le(limit,L.pow2(32n)),
     +sa: N.lt(Nat.add(U32.to_nat(old),3n),limit), +sb: N.lt(Nat.add(U32.to_nat(len),3n),limit),
@@ -108,19 +142,11 @@ def digits(+neg: Bool, +s: U32, +e: U32, +old: U32, +a: Tree.Tree<U32>, +len: U3
   +y = U32.to_nat(e)
   +k = U32.sub(e,s)
   +n = U32.to_nat(k)
-  +ok = Bool.and(U32.is_lt(0,k),U32.is_le(k,19))
   +room : N.le(Nat.add(n,x),U32.to_nat(old)) = (
     %Equal.sym(Nat,n,Nat.sub(y,x),L.u32_sub_nat(e,s,start)) : N.le(Nat.add(_,x),U32.to_nat(old))
     %Equal.sym(Nat,Nat.add(Nat.sub(y,x),x),y,N.sub_add_cancel(y,x,start)) : N.le(_,U32.to_nat(old))
     end)
-  left = R.num.go(n,Bytes.peek(Tree.reify(U32,a),s),s,0,0,ok)
-  right = R.num.go(n,Bytes.peek(Tree.reify(U32,b),s),s,0,0,ok)
-  %Equal.sym(R.Num,take_num(R.num.fin(neg,old,left)),fields(neg,value(left)),fin_value(neg,old,left)) :
-    {_ == take_num(R.num.digits(neg,Tree.reify(U32,b),len,s,e)) : R.Num}
-  %Equal.sym(R.Num,take_num(R.num.fin(neg,len,right)),fields(neg,value(right)),fin_value(neg,len,right)) :
-    {fields(neg,value(left)) == _ : R.Num}
-  Equal.cong(U32 & U32 & Bool,R.Num,fields(neg),value(left),value(right),
-    fold(n,s,0,0,ok,old,a,len,b,tail,limit,ca,cb,fits,sa,sb,extends,joined,room))
+  digits_aligned(neg,s,e,s,e,old,a,len,b,{==},prefix_observations(n,s,old,a,len,b,tail,limit,ca,cb,fits,sa,sb,extends,joined,room))
 
 def sign_cursor(neg: Bool, +s: U32, +e: U32, +c: U32,
     start: N.le(U32.to_nat(s),U32.to_nat(e)),
