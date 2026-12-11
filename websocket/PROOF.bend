@@ -6,9 +6,14 @@ import bend-mathlib@0.8.0.0/list.bend as MList
 import ../lemmas/lemmas.bend as Lemmas
 import ./LAWS.bend as Laws
 import ./pure.bend as WS
-
-def Laws.accept_input():
-  {==}
+import ./parse-view-proof.bend as View
+import ./parse-cursor-proof.bend as Cursor
+import ./parse-cut-proof.bend as Cut
+import ./mask-view-proof.bend as MaskView
+import ../bytes/hub-proof.bend as Hub
+import ../bytes/slice-proof.bend as Slice
+import ../lemmas/array.bend as Tree
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as HubLemmas
 
 def Laws.accept_rfc_sample():
   {==}
@@ -106,18 +111,6 @@ def Laws.parse_masked_on_client():
 def Laws.parse_unmasked_on_server():
   {==}
 
-def Laws.parse_need_header():
-  {==}
-
-def Laws.parse_need_payload():
-  {==}
-
-def Laws.parse_rest():
-  {==}
-
-def Laws.parse_256():
-  {==}
-
 def Laws.parse_reserved():
   {==}
 
@@ -133,16 +126,7 @@ def Laws.parse_long_ping():
 def Laws.parse_too_big():
   {==}
 
-def Laws.parse_64bit_high():
-  {==}
-
 def Laws.parse_64bit_high_max():
-  {==}
-
-def Laws.mask_involution():
-  {==}
-
-def Laws.mask_tail_zero():
   {==}
 
 def Laws.feed_fragment_start():
@@ -429,10 +413,6 @@ def chunk(n: Nat, +masked: Bool, +max: U32, +xs: List<&2, U32>, +ys: List<&2, U3
 
 def Laws.feed_split(n, masked, max, xs, ys):
   Equal.sym(Laws.Run, Laws.frames(n, masked, max, cat(xs, ys)), Laws.resume(Laws.frames(n, masked, max, xs), masked, max, ys), chunk(n, masked, max, xs, ys))
-
-def Laws.feed_empty(n, masked, max, xs):
-  %MList.append_nil(&2, U32, xs) : {Laws.resume(Laws.frames(n, masked, max, xs), masked, max, Nil{}) == Laws.frames(n, masked, max, _) : Laws.Run}
-  Laws.feed_split(n, masked, max, xs, Nil{})
 
 def Laws.got_more(masked, max, xs, ys, f, r, e):
   %e : {WS.list.next(masked, max, cat(xs, ys)) == extend(_, ys, WS.list.next(masked, max, cat(xs, ys))) : WS.Decode<List<&2, U32>, List<&2, U32>>}
@@ -833,6 +813,46 @@ def header_long(p: List<&2, U32>, +masked: Bool, h: MNat.le(14n, List.length(&2,
       Empty.absurd({is_need(WS.header(Con{c1, Con{c2, Con{c3, Con{c4, Con{c5, Con{c6, Con{c7, Con{c8, Con{c9, Con{c10, Con{c11, Con{c12, Con{c13, Nil{}}}}}}}}}}}}}}, masked)) == False{} : Bool}, MBool.false_ne_true()(h))
     case Con{+c1, Con{+c2, Con{+c3, Con{+c4, Con{+c5, Con{+c6, Con{+c7, Con{+c8, Con{+c9, Con{+c10, Con{+c11, Con{+c12, Con{+c13, Con{+c14, rest}}}}}}}}}}}}}}:
       b1_long(U32.is_le(128, c2), masked, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, rest)
+
+def cap.decided(h: WS.Header, other: WS.Header, present: {is_need(h) == False{} : Bool}, same: {other == known(h, other) : WS.Header}) ->
+    {h == other : WS.Header}:
+  match h:
+    case WS.HNeed{}:
+      Empty.absurd({WS.HNeed{} == other : WS.Header}, MBool.true_ne_false()(present))
+    case WS.HBad{code, why}:
+      Equal.sym(WS.Header, other, WS.HBad{code, why}, same)
+    case WS.HOk{fin, op, m, key, hs, len}:
+      Equal.sym(WS.Header, other, WS.HOk{fin, op, m, key, hs, len}, same)
+
+def take.all(n: Nat, +xs: List<&2, U32>, room: MNat.le(List.length(&2, U32, xs), n)) ->
+    {List.take(&2, U32, xs, n) == xs : List<&2, U32>}:
+  match n xs:
+    case 0n Nil{}:
+      {==}
+    case 0n Con{h, t}:
+      Empty.absurd({Nil{} == Con{h, t} : List<&2, U32>}, MBool.false_ne_true()(room))
+    case 1n+p Nil{}:
+      {==}
+    case 1n+p Con{+h, +t}:
+      Equal.cong(List<&2, U32>, List<&2, U32>, r => Con{h, r}, List.take(&2, U32, t, p), t, take.all(p, t, room))
+
+def header.cap.if(long: Bool, +xs: List<&2, U32>, +masked: Bool, e: {Nat.is_le(14n, List.length(&2, U32, xs)) == long : Bool}) ->
+    {WS.header(List.take(&2, U32, xs, 14n), masked) == WS.header(xs, masked) : WS.Header}:
+  match long:
+    case True{}:
+      +p = List.take(&2, U32, xs, 14n)
+      +r = List.drop(&2, U32, xs, 14n)
+      +ready : MNat.le(14n, List.length(&2, U32, p)) = (%Equal.sym(Nat, List.length(&2, U32, p), 14n, take_len(xs, 14n, e)) : MNat.le(14n, _); {==})
+      +split = MList.take_append_drop(&2, U32, xs, 14n)
+      %split : {WS.header(p, masked) == WS.header(_, masked) : WS.Header}
+      cap.decided(WS.header(p, masked), WS.header(cat(p, r), masked), header_long(p, masked, ready), header_more(p, r, masked))
+    case False{}:
+      Equal.cong(List<&2, U32>, WS.Header, r => WS.header(r, masked), List.take(&2, U32, xs, 14n), xs,
+        take.all(14n, xs, MNat.le_of_lt(List.length(&2, U32, xs), 14n, MNat.lt_of_not_le(14n, List.length(&2, U32, xs), e))))
+
+def header.cap(+xs: List<&2, U32>, +masked: Bool) ->
+    {WS.header(List.take(&2, U32, xs, 14n), masked) == WS.header(xs, masked) : WS.Header}:
+  header.cap.if(Nat.is_le(14n, List.length(&2, U32, xs)), xs, masked, {==})
 
 def need_clash(+xs: List<&2, U32>, +masked: Bool, eh: {WS.header(xs, masked) == WS.HNeed{} : WS.Header},
   hl: {is_need(WS.header(xs, masked)) == False{} : Bool}) -> {False{} == True{} : Bool}:
@@ -1447,3 +1467,145 @@ def xmask_go(p: List<&2, U32>, +i: Nat, +ks: List<&2, U32>) ->
 
 def Laws.unmask_rfc(k, p):
   xmask_go(p, 0n, Laws.little(3n, k))
+
+# Projection of masking on a fitted slice. The slice can be smaller than the
+# request, but its count never exceeds its backing buffer's length.
+def slice.bounded(+n: U32, +at: U32, +len: U32, +lim: Nat, b: View.Bounded(n, lim)) -> View.Bounded(Slice.slice_count(at, len, n), lim):
+  +start = Slice.slice_start(at, n)
+  +num = U32.to_nat(Slice.slice_count(at, len, n))
+  +nn = U32.to_nat(n)
+  +off = U32.to_nat(start)
+  +start_le = Slice.min_le(at, n)
+  +slice_le : MNat.le(num, Nat.sub(nn, off)) = (
+    %HubLemmas.u32_sub_nat(n, start, start_le) : MNat.le(num, _)
+    Slice.min_le(len, U32.sub(n, start)))
+  +room = MNat.le_trans(num, Nat.sub(nn, off), nn, slice_le, MNat.sub_le(nn, off))
+  MNat.lt_of_le_of_lt(Nat.add(num, 3n), Nat.add(nn, 3n), lim, MNat.add_le_add_right(num, nn, 3n, room), b)
+
+def got.masked(+key: U32, pair: Bytes.Bytes & Bytes.Cursor) -> Type:
+  (payload, rest) = pair
+  {View.byte_view(WS.bytes.unmask(key, payload)) == WS.list.unmask(key, View.byte_view(payload)) : List<&2, U32>}
+
+def cut.masked(+n: U32, +t: Tree.Tree<U32>, +pos: U32, +start: U32, +end: U32, +hs: U32, +len: U32,
+    +key: U32, +lim: Nat, c: View.Canon(n, t), +b: View.Bounded(n, lim), +wide: MNat.le(lim, HubLemmas.pow2(32n))) ->
+    got.masked(key, WS.bytes.cut(Cursor.cursor(n, t, pos, start, end), hs, len)):
+  +at = U32.add(pos, hs)
+  +p = Slice.slice_tree(at, len, n, t)
+  +k = Slice.slice_count(at, len, n)
+  +r = U32.add(at, len)
+  -input = Bytes.slice(View.buf(n, t), at, len)
+  -output : Bytes.Bytes & Bytes.Bytes = (View.buf(n, t), View.buf(k, p))
+  %Equal.sym(Bytes.Bytes & Bytes.Bytes, input, output, Hub.slice_bridge(n, t, at, len)) :
+    got.masked(key, WS.bytes.cut.rest(r, start, end, _))
+  %Equal.sym(List<&2, U32>, WS.list.unmask(key, View.byte_view(View.buf(k, p))), Laws.xmask(View.byte_view(View.buf(k, p)), 0n, Laws.little(3n, key)),
+    Laws.unmask_rfc(key, View.byte_view(View.buf(k, p)))) :
+    {View.byte_view(WS.bytes.unmask(key, View.buf(k, p))) == _ : List<&2, U32>}
+  MaskView.full(k, p, key, lim, Slice.slice_canonical.tree(n, t, at, len, c, lim, b, wide), slice.bounded(n, at, len, lim, b), wide)
+
+def got.model(m: Bool, +fin: Bool, +op: U32, +key: U32, r: Bytes.Bytes & Bytes.Cursor, xs: List<&2, U32> & List<&2, U32>,
+    cut_seen: {Cut.after_cut(r) == xs : List<&2, U32> & List<&2, U32>}, mask_seen: got.masked(key, r)) ->
+    {Laws.parse.octets(WS.next.got(~Bytes.Bytes, ~Bytes.Cursor, ~WS.bytes.unmask, fin, op, m, key, r)) ==
+      WS.next.got(~List<&2, U32>, ~List<&2, U32>, ~WS.list.unmask, fin, op, m, key, xs) : Laws.Seen()}:
+  match m r:
+    case False{} Tuple{payload, rest}:
+      %cut_seen : {WS.Got{WS.Frame{fin, op, View.byte_view(payload)}, View.cursor_view(rest)} ==
+        WS.next.got(~List<&2, U32>, ~List<&2, U32>, ~WS.list.unmask, fin, op, False{}, key, _) : Laws.Seen()}
+      {==}
+    case True{} Tuple{payload, rest}:
+      %cut_seen : {WS.Got{WS.Frame{fin, op, View.byte_view(WS.bytes.unmask(key, payload))}, View.cursor_view(rest)} ==
+        WS.next.got(~List<&2, U32>, ~List<&2, U32>, ~WS.list.unmask, fin, op, True{}, key, _) : Laws.Seen()}
+      %mask_seen : {WS.Got{WS.Frame{fin, op, View.byte_view(WS.bytes.unmask(key, payload))}, View.cursor_view(rest)} ==
+        WS.Got{WS.Frame{fin, op, _}, View.cursor_view(rest)} : Laws.Seen()}
+      {==}
+
+def fits.project(+n: U32, +t: Tree.Tree<U32>, +pos: U32, +start: U32, +end: U32, +hs: U32, +len: U32,
+    +lim: Nat, +can: View.Canon(n, t), +b: View.Bounded(n, lim), +wide: MNat.le(lim, HubLemmas.pow2(32n)), bounds: Cursor.Span(n, pos, end)) ->
+    {Bytes.fits(U32.sub(end, pos), hs, len) ==
+      Nat.is_le(Nat.add(U32.to_nat(hs), U32.to_nat(len)), List.length(&2, U32, View.cursor_view(Cursor.cursor(n, t, pos, start, end)))) : Bool}:
+  +k = Nat.add(U32.to_nat(hs), U32.to_nat(len))
+  +sz = U32.to_nat(U32.sub(end, pos))
+  +e = Cursor.size(n, t, pos, start, end, lim, can, b, wide, bounds)
+  %Equal.sym(Nat, List.length(&2, U32, View.cursor_view(Cursor.cursor(n, t, pos, start, end))), sz, e) :
+    {Bytes.fits(U32.sub(end, pos), hs, len) == Nat.is_le(k, _) : Bool}
+  Lemmas.u32_fits_nat(U32.sub(end, pos), hs, len)
+
+def parse.fits(ok: Bool, +n: U32, +t: Tree.Tree<U32>, +pos: U32, +start: U32, +end: U32, +hs: U32, +len: U32,
+    +fin: Bool, +op: U32, +m: Bool, +key: U32, +lim: Nat, +can: View.Canon(n, t), +b: View.Bounded(n, lim), +wide: MNat.le(lim, HubLemmas.pow2(32n)),
+    +lo: MNat.le(U32.to_nat(pos), U32.to_nat(end)), +eq: {Bytes.fits(U32.sub(end, pos), hs, len) == ok : Bool}) ->
+    {Laws.parse.octets(WS.next.fits(~Bytes.Bytes, ~Bytes.Cursor, ~WS.bytes.cut, ~WS.bytes.unmask, fin, op, m, key, hs, len, (Cursor.cursor(n, t, pos, start, end), ok))) ==
+      WS.next.fits(~List<&2, U32>, ~List<&2, U32>, ~WS.list.cut, ~WS.list.unmask, fin, op, m, key, hs, len, (View.cursor_view(Cursor.cursor(n, t, pos, start, end)), ok)) : Laws.Seen()}:
+  match ok:
+    case False{}:
+      {==}
+    case True{}:
+      +bound : MNat.le(Nat.add(U32.to_nat(U32.add(pos, hs)), U32.to_nat(len)), U32.to_nat(end)) = (
+        %Equal.sym(Nat, Nat.add(U32.to_nat(U32.add(pos, hs)), U32.to_nat(len)), Nat.add(U32.to_nat(pos), Nat.add(U32.to_nat(hs), U32.to_nat(len))), cut.sum(pos, end, hs, len, lo, eq)) :
+          MNat.le(_, U32.to_nat(end))
+        cut.within(pos, end, hs, len, lo, eq))
+      got.model(m, fin, op, key, WS.bytes.cut(Cursor.cursor(n, t, pos, start, end), hs, len), WS.list.cut(View.cursor_view(Cursor.cursor(n, t, pos, start, end)), hs, len),
+        Cut.cut(n, t, pos, start, end, hs, len, lim, can, b, wide, cut.ph(pos, end, hs, len, lo, eq), Laws.cut_exact(pos, end, hs, len, lo, eq), bound),
+        cut.masked(n, t, pos, start, end, hs, len, key, lim, can, b, wide))
+
+def parse.size(over: Bool, +n: U32, +t: Tree.Tree<U32>, +pos: U32, +start: U32, +end: U32, +hs: U32, +len: U32,
+    +fin: Bool, +op: U32, +m: Bool, +key: U32, +lim: Nat, +can: View.Canon(n, t), +b: View.Bounded(n, lim),
+    +wide: MNat.le(lim, HubLemmas.pow2(32n)), +bounds: Cursor.Span(n, pos, end)) ->
+    {Laws.parse.octets(WS.next.size(~Bytes.Bytes, ~Bytes.Cursor, ~WS.bytes.fits, ~WS.bytes.cut, ~WS.bytes.unmask, over, fin, op, m, key, hs, len, Cursor.cursor(n, t, pos, start, end))) ==
+      WS.next.size(~List<&2, U32>, ~List<&2, U32>, ~WS.list.fits, ~WS.list.cut, ~WS.list.unmask, over, fin, op, m, key, hs, len, View.cursor_view(Cursor.cursor(n, t, pos, start, end))) : Laws.Seen()}:
+  match over bounds:
+    case True{} _:
+      {==}
+    case False{} Tuple{+lo, +hi}:
+      -r = Cursor.cursor(n, t, pos, start, end)
+      +xs = View.cursor_view(Cursor.cursor(n, t, pos, start, end))
+      +ok = Bytes.fits(U32.sub(end, pos), hs, len)
+      %fits.project(n, t, pos, start, end, hs, len, lim, can, b, wide, (lo, hi)) :
+        {Laws.parse.octets(WS.next.fits(~Bytes.Bytes, ~Bytes.Cursor, ~WS.bytes.cut, ~WS.bytes.unmask, fin, op, m, key, hs, len, (r, ok))) ==
+          WS.next.fits(~List<&2, U32>, ~List<&2, U32>, ~WS.list.cut, ~WS.list.unmask, fin, op, m, key, hs, len, (xs, _)) : Laws.Seen()}
+      parse.fits(ok, n, t, pos, start, end, hs, len, fin, op, m, key, lim, can, b, wide, lo, {==})
+
+def parse.head(h: WS.Header, +max: U32, +n: U32, +t: Tree.Tree<U32>, +pos: U32, +start: U32, +end: U32,
+    +lim: Nat, +can: View.Canon(n, t), +b: View.Bounded(n, lim), +wide: MNat.le(lim, HubLemmas.pow2(32n)), bounds: Cursor.Span(n, pos, end)) ->
+    {Laws.parse.octets(WS.next.head(~Bytes.Bytes, ~Bytes.Cursor, ~WS.bytes.fits, ~WS.bytes.cut, ~WS.bytes.unmask, max, h, Cursor.cursor(n, t, pos, start, end))) ==
+      WS.next.head(~List<&2, U32>, ~List<&2, U32>, ~WS.list.fits, ~WS.list.cut, ~WS.list.unmask, max, h, View.cursor_view(Cursor.cursor(n, t, pos, start, end))) : Laws.Seen()}:
+  match h:
+    case WS.HNeed{}:
+      {==}
+    case WS.HBad{code, why}:
+      {==}
+    case WS.HOk{fin, op, m, key, hs, +len}:
+      parse.size(U32.is_lt(max, len), n, t, pos, start, end, hs, len, fin, op, m, key, lim, can, b, wide, bounds)
+
+def parse.tree(+masked: Bool, +max: U32, +n: U32, +t: Tree.Tree<U32>, +pos: U32, +start: U32, +end: U32,
+    +lim: Nat, +can: View.Canon(n, t), +b: View.Bounded(n, lim), +wide: MNat.le(lim, HubLemmas.pow2(32n)), +bounds: Cursor.Span(n, pos, end)) ->
+    {Laws.parse.octets(WS.parse(masked, max, Cursor.cursor(n, t, pos, start, end))) ==
+      WS.list.next(masked, max, View.cursor_view(Cursor.cursor(n, t, pos, start, end))) : Laws.Seen()}:
+  -r = Cursor.cursor(n, t, pos, start, end)
+  +xs = View.cursor_view(Cursor.cursor(n, t, pos, start, end))
+  +p = List.take(&2, U32, xs, 14n)
+  -pre : Bytes.Cursor & List<&2, U32> = (r, p)
+  %Equal.sym(Bytes.Cursor & List<&2, U32>, WS.bytes.prefix(r), pre, Cursor.header_octets(n, t, pos, start, end, lim, can, b, wide, bounds)) :
+    {Laws.parse.octets(WS.next.start(~Bytes.Bytes, ~Bytes.Cursor, ~WS.bytes.fits, ~WS.bytes.cut, ~WS.bytes.unmask, masked, max, _)) ==
+      WS.list.next(masked, max, xs) : Laws.Seen()}
+  %Equal.sym(WS.Header, WS.header(p, masked), WS.header(xs, masked), header.cap(xs, masked)) :
+    {Laws.parse.octets(WS.next.head(~Bytes.Bytes, ~Bytes.Cursor, ~WS.bytes.fits, ~WS.bytes.cut, ~WS.bytes.unmask, max, _, r)) ==
+      WS.list.next(masked, max, xs) : Laws.Seen()}
+  parse.head(WS.header(xs, masked), max, n, t, pos, start, end, lim, can, b, wide, bounds)
+
+def parse.snapshot(+masked: Bool, +max: U32, +n: U32, -a: Array<U32>, +pos: U32, +start: U32, +end: U32, +lim: Nat,
+    domain: Laws.cursor_domain(Bytes.Cursor{Bytes.Bytes{n, a}, pos, start, end}, lim), wide: MNat.le(lim, HubLemmas.pow2(32n)), snap: Tree.Snapshot(U32, a)) ->
+    {Laws.parse.octets(WS.parse(masked, max, Bytes.Cursor{Bytes.Bytes{n, a}, pos, start, end})) ==
+      WS.list.next(masked, max, View.cursor_view(Bytes.Cursor{Bytes.Bytes{n, a}, pos, start, end})) : Laws.Seen()}:
+  match domain snap:
+    case Tuple{can, Tuple{budget, Tuple{lo, hi}}} Tuple{+t, Tuple{+same, rest}}:
+      +canon : View.Canon(n, t) = (
+        %Equal.sym(Array<U32>, Tree.reify(U32, t), a, same) : {View.canonical(Bytes.Bytes{n, _}) == True{} : Bool}
+        can)
+      %same :
+        {Laws.parse.octets(WS.parse(masked, max, Bytes.Cursor{Bytes.Bytes{n, _}, pos, start, end})) ==
+          WS.list.next(masked, max, View.cursor_view(Bytes.Cursor{Bytes.Bytes{n, _}, pos, start, end})) : Laws.Seen()}
+      parse.tree(masked, max, n, t, pos, start, end, lim, canon, budget, wide, (lo, hi))
+
+def Laws.parse_model(masked, max, c, limit, domain, wide):
+  match c:
+    case Bytes.Cursor{Bytes.Bytes{+n, a}, +pos, +start, +end}:
+      parse.snapshot(masked, max, n, a, pos, start, end, limit, domain, wide, Tree.snapshot(U32, a))

@@ -129,3 +129,134 @@ def reversed(+re: R.Regex, +t: T.Tree<U32>, +len: U32, +c: U32, +w: U32, +bits: 
     trail: Trail.Search(t, (w + 1 : U32), bits, bound)) ->
     Checked<re, Bytes.Bytes{len, T.reify(U32, t)}, must(re, Bytes.Bytes{len, T.reify(U32, t)}, Some{bits}, c), bound>:
   route(Some{bits}, re, t, len, c, w, bound, inside, seen, Trail.run(t, (w + 1 : U32), bits, bound, trail))
+
+type Observed<-re: R.Regex, -b: Bytes.Bytes, -out: Answer()> is Data:
+  Rejected{eq: {out == (b, None{}) : Answer()}}
+  Begin{eq: {out == run(re, b) : Answer()}}
+  Restart{index: U32, in_range: inside(b, index),
+    boundary: {round(b, index) == (b, Some{index}) : Bytes.Bytes & Maybe<&2, U32>},
+    eq: {out == at(re, b, index) : Answer()}}
+
+def confirmed.result(re: R.Regex, +t: T.Tree<U32>, +len: U32, hit: Maybe<&2, U32>, safe: Bool, +origin: Origin.Origin(hit, t, len)) ->
+    Observed<re, Bytes.Bytes{len, T.reify(U32, t)}, confirm(re, R.RevFound{Bytes.Bytes{len, T.reify(U32, t)}, hit, safe})>:
+  match re hit safe:
+    case R.Regex{_, _, _, _, _, _, _, _, _, _, _, _, _} _ False{}:
+      Begin{{==}}
+    case R.Regex{_, _, _, _, _, _, _, _, _, _, _, _, _} None{} True{}:
+      Rejected{{==}}
+    case R.Regex{_, _, _, _, _, _, _, _, _, _, _, _, _} Some{+i} True{}:
+      Restart{i, origin.inside(t, len, i, origin), Origin.boundary(t, len, i, origin), {==}}
+
+def reverse.result(+re: R.Regex, +t: T.Tree<U32>, +len: U32, rs: Maybe<&2, U32> & Bool, origin: Origin.observed(Frame.found(t, len, rs), t, len)) ->
+    Observed<re, Bytes.Bytes{len, T.reify(U32, t)}, confirm(re, Frame.found(t, len, rs))>:
+  (hit, safe) = rs
+  confirmed.result(re, t, len, hit, safe, origin)
+
+def observe.reverse(+re: R.Regex, +t: T.Tree<U32>, +len: U32, +c: U32, +bits: R.Bits) ->
+    Observed<re, Bytes.Bytes{len, T.reify(U32, t)}, must(re, Bytes.Bytes{len, T.reify(U32, t)}, Some{bits}, c)>:
+  b : Bytes.Bytes = Bytes.Bytes{len, T.reify(U32, t)}
+  +s = Find.needle(c)
+  -raw = R.rev.candidates(16n, R.rev.seek(Bytes.find(b, s), None{}), s, bits)
+  rs = Frame.candidates(16n, t, len, Frame.Seek{Hub.find_from_tree(len, t, s, 0), None{}}, s, bits)
+  +same = Reverse.exact(16n, t, len, c, 0, bits)
+  %Equal.sym(Answer(), must(re, b, Some{bits}, c), confirm(re, raw), pick(re, b, c, bits)) :
+    Observed<re, b, _>
+  %Equal.sym(R.RevFound, raw, Frame.found(t, len, rs), same) : Observed<re, b, confirm(re, _)>
+  reverse.result(re, t, len, rs,
+    (%same : Origin.observed(_, t, len); Origin.packed(16n, t, len, c, 0, bits)))
+
+def candidate(re: R.Regex, r: Bytes.Bytes & Maybe<&2, U32>) -> Answer():
+  R.Regex{prog, fuel, +slots, start, lead, _, asc, plain, _, _, _, _, _} = re
+  R.exec.bytes.candidate(r, plain, prog, fuel, init(slots), start, asc, lead, False{}, slots)
+
+def candidate.result(re: R.Regex, hit: Maybe<&2, U32>, -b: Bytes.Bytes) -> Observed<re, b, candidate(re, (b, hit))>:
+  match re hit:
+    case R.Regex{_, _, _, _, _, _, _, _, _, _, _, _, _} None{}:
+      Rejected{{==}}
+    case R.Regex{_, _, _, _, _, _, _, _, _, _, _, _, _} Some{_}:
+      Begin{{==}}
+
+def candidate.must(re: R.Regex, b: Bytes.Bytes, +c: U32) ->
+    {must(re, b, None{}, c) == candidate(re, Bytes.find(b, Find.needle(c))) : Answer()}:
+  R.Regex{_, _, _, _, _, _, _, _, _, _, _, _, _} = re
+  {==}
+
+def observe.direct(+re: R.Regex, +t: T.Tree<U32>, +len: U32, +c: U32) ->
+    Observed<re, Bytes.Bytes{len, T.reify(U32, t)}, must(re, Bytes.Bytes{len, T.reify(U32, t)}, None{}, c)>:
+  b : Bytes.Bytes = Bytes.Bytes{len, T.reify(U32, t)}
+  +s = Find.needle(c)
+  +hit = Hub.find_from_tree(len, t, s, 0)
+  %Equal.sym(Answer(), must(re, b, None{}, c), candidate(re, Bytes.find(b, s)), candidate.must(re, b, c)) : Observed<re, b, _>
+  %Equal.sym(Bytes.Bytes & Maybe<&2, U32>, Bytes.find(b, s), (b, hit), Hub.find_from_bridge(len, t, s, 0)) :
+    Observed<re, b, candidate(re, _)>
+  candidate.result(re, hit, b)
+
+def observe(reverse: Maybe<&2, R.Bits>, +re: R.Regex, +t: T.Tree<U32>, +len: U32, +c: U32) ->
+    Observed<re, Bytes.Bytes{len, T.reify(U32, t)}, must(re, Bytes.Bytes{len, T.reify(U32, t)}, reverse, c)>:
+  match reverse:
+    case None{}:
+      observe.direct(re, t, len, c)
+    case Some{+bits}:
+      observe.reverse(re, t, len, c, bits)
+
+def from(re: R.Regex, b: Bytes.Bytes, +i: U32) -> Answer():
+  R.Regex{prog, fuel, +slots, start, lead, _, asc, plain, _, _, _, _, _} = re
+  R.exec.bytes.from(b, i, plain, prog, fuel, init(slots), start, asc, lead, False{}, slots)
+
+def fields(re: R.Regex) -> Maybe<&2, U32> & Maybe<&2, R.Bits>:
+  R.Regex{_, _, _, _, _, _, _, _, c, bits, _, _, _} = re
+  (c, bits)
+
+def choose.maybe(re: R.Regex, b: Bytes.Bytes, m: Maybe<&2, U32>, rev: Maybe<&2, R.Bits>) -> Answer():
+  R.Regex{prog, fuel, +slots, start, lead, _, asc, plain, _, _, _, _, _} = re
+  R.exec.bytes.must(m, rev, b, plain, prog, fuel, init(slots), start, asc, lead, False{}, slots)
+
+def choose(re: R.Regex, b: Bytes.Bytes, m: Maybe<&2, U32> & Maybe<&2, R.Bits>) -> Answer():
+  (c, rev) = m
+  choose.maybe(re, b, c, rev)
+
+def actual.must(+re: R.Regex, b: Bytes.Bytes) -> Answer():
+  choose(re, b, fields(re))
+
+def choose.none(re: R.Regex, b: Bytes.Bytes, +rev: Maybe<&2, R.Bits>) -> {choose.maybe(re, b, None{}, rev) == run(re, b) : Answer()}:
+  R.Regex{_, _, _, _, _, _, _, _, _, _, _, _, _} = re
+  {==}
+
+def choose.some(re: R.Regex, b: Bytes.Bytes, +c: U32, +rev: Maybe<&2, R.Bits>) -> {choose.maybe(re, b, Some{c}, rev) == must(re, b, rev, c) : Answer()}:
+  R.Regex{_, _, _, _, _, _, _, _, _, _, _, _, _} = re
+  {==}
+
+def pick.need(re: R.Regex, r: Bytes.Bytes & Maybe<&2, U32>) -> Answer():
+  R.Regex{prog, fuel, +slots, start, lead, _, asc, plain, m, rev, _, _, _} = re
+  R.exec.bytes.need(r, m, rev, plain, prog, fuel, init(slots), start, asc, lead, False{}, slots)
+
+def byte.need(re: R.Regex) -> Maybe<&2, R.Need>:
+  R.Regex{_, _, _, _, _, _, _, _, _, _, _, n, _} = re
+  n
+
+def exec(re: R.Regex, b: Bytes.Bytes) ->
+    {R.exec.bytes(re, b, False{}) == pick.need(re, R.need.atb(byte.need(re), b)) : Answer()}:
+  R.Regex{_, _, _, _, _, _, _, _, _, _, _, _, _} = re
+  {==}
+
+def pick.none(re: R.Regex, b: Bytes.Bytes) -> {pick.need(re, (b, None{})) == (b, None{}) : Answer()}:
+  R.Regex{_, _, _, _, _, _, _, _, _, _, _, _, _} = re
+  {==}
+
+def pick.zero(zero: Bool, -b: Bytes.Bytes, +i: U32, +prog: R.Trie<R.Inst>, +fuel: Nat, +slots: Nat,
+    +start: Maybe<&2, List<&2, R.Inst>>, +lead: Maybe<&2, List<&2, R.Inst>>, +asc: Maybe<&2, R.Asc>,
+    +plain: Bool, +m: Maybe<&2, U32>, +rev: Maybe<&2, R.Bits>) ->
+    {R.exec.bytes.zero(zero, i, m, rev, b, plain, prog, fuel, init(slots), start, asc, lead, False{}, slots) ==
+      Bool.pick(Answer(), zero, R.exec.bytes.must(m, rev, b, plain, prog, fuel, init(slots), start, asc, lead, False{}, slots),
+        R.exec.bytes.from(b, i, plain, prog, fuel, init(slots), start, asc, lead, False{}, slots)) : Answer()}:
+  match zero:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def pick.some(re: R.Regex, b: Bytes.Bytes, +i: U32) ->
+    {pick.need(re, (b, Some{i})) ==
+      Bool.pick(Answer(), U32.is_eq(i, 0), actual.must(re, b), from(re, b, i)) : Answer()}:
+  R.Regex{+prog, +fuel, +slots, +start, +lead, +bits, +asc, +plain, +m, +rev, +n, +nb, +gate} = re
+  pick.zero(U32.is_eq(i, 0), b, i, prog, fuel, slots, start, lead, asc, plain, m, rev)

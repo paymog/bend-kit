@@ -32,7 +32,16 @@ type Take<-xs: List<&2, R.Inst>, -t: T.Tree<U32>, -i: U32, -pc: U32> is Data:
     text: {Bool.xor(neg, R.items.has(items, Packed.peek(t, (i - 1 : U32)))) == True{} : Bool},
     advance: Target.At(Dfa.size(xs), (pc + 1 : U32))}
 
+type SetAt<-xs: List<&2, R.Inst>, -pc: U32> is Data:
+  SetAt{neg: Bool, items: List<&2, R.Item>, small: N.lt(U32.to_nat(pc), 32n),
+    inst: {R.trie.at(R.Inst, Dfa.program(xs), pc) == Some{R.ISet{neg, items}} : Maybe<&2, R.Inst>}}
+
+def set.at(+xs: List<&2, R.Inst>, +t: T.Tree<U32>, +i: U32, +pc: U32, take: Take<xs, t, i, pc>) -> SetAt<xs, pc>:
+  Take{neg, items, small, inst, _, _} = take
+  SetAt{neg, items, small, inst}
+
 type Steps is Data:
+  Wide{}
   Last{}
   More{tail: Steps}
 
@@ -44,6 +53,8 @@ type Finish<-xs: List<&2, R.Inst>, -t: T.Tree<U32>, -i: U32, -pc: U32, -bound: U
 
 def Trace(steps: Steps, +xs: List<&2, R.Inst>, +t: T.Tree<U32>, +i: U32, +pc: U32, +bound: U32) -> Data:
   match steps:
+    case Wide{}:
+      +Sigma<N.le(1n, U32.to_nat(i)), _ => +Sigma<{U32.is_lt(Packed.peek(t, (i - 1 : U32)), 128) == False{} : Bool}, _ => SetAt<xs, pc>>>
     case Last{}:
       Finish<xs, t, i, pc, bound>
     case More{tail}:
@@ -51,14 +62,17 @@ def Trace(steps: Steps, +xs: List<&2, R.Inst>, +t: T.Tree<U32>, +i: U32, +pc: U3
         +Sigma<Sound.Reach(C.graph(next(xs, t, i)), [(pc + 1 : U32)], dest), _ => Trace(tail, xs, t, (i - 1 : U32), dest, bound)>>>>
 
 def instruction(steps: Steps, +xs: List<&2, R.Inst>, +t: T.Tree<U32>, +i: U32, +pc: U32, +bound: U32,
-    trace: Trace(steps, xs, t, i, pc, bound)) -> Take<xs, t, i, pc>:
+    trace: Trace(steps, xs, t, i, pc, bound)) -> SetAt<xs, pc>:
   match steps:
+    case Wide{}:
+      (_, (_, op)) = trace
+      op
     case Last{}:
       Finish{_, op, _, _, _, _} = trace
-      op
+      set.at(xs, t, i, pc, op)
     case More{_}:
       (_, (op, _)) = trace
-      op
+      set.at(xs, t, i, pc, op)
 
 def nonzero(zero: Bool, +m: U32, +pc: U32, eq: {U32.is_eq(m, 0) == zero : Bool}, live: {P.observed(U32.to_nat(pc), m) == True{} : Bool}) ->
     {zero == False{} : Bool}:
@@ -102,11 +116,11 @@ def final(+xs: List<&2, R.Inst>, +t: T.Tree<U32>, +i: U32, +pc: U32, +cur: U32, 
 
 def prev.live(+xs: List<&2, R.Inst>, +t: T.Tree<U32>, +i: U32, +pc: U32, +cur: U32, +dest: U32,
     +code: C.Code(next(xs, t, i)), tags: Search.TagsWith(2n, Dfa.program(xs)),
-    op: Take<xs, t, i, pc>, target: Take<xs, t, (i - 1 : U32), dest>, live: {P.observed(U32.to_nat(pc), cur) == True{} : Bool},
+    op: Take<xs, t, i, pc>, target: SetAt<xs, dest>, live: {P.observed(U32.to_nat(pc), cur) == True{} : Bool},
     path: Sound.Reach(C.graph(next(xs, t, i)), [(pc + 1 : U32)], dest)) ->
     {Bit.see(Bit.Mask{U32.to_nat(dest)}, Trail.step(t, (i - 1 : U32), cur, row(xs))) == True{} : Bool}:
   Take{neg, items, small, inst, text, advance} = op
-  Take{dneg, ditems, dsmall, dinst, _, _} = target
+  SetAt{dneg, ditems, dsmall, dinst} = target
   +c = Packed.peek(t, (i - 1 : U32))
   +ctx = next(xs, t, i)
   Path.step(xs, Bit.Mask{U32.to_nat(dest)}, cur, c, pc, neg, items, C.cap(ctx, code), small, inst, live, text,
@@ -116,6 +130,9 @@ def walk(+steps: Steps, +xs: List<&2, R.Inst>, +t: T.Tree<U32>, +i: U32, +pc: U3
     +code: C.Code(C.Context{xs, None{}, None{}}), +tags: Search.TagsWith(2n, Dfa.program(xs)),
     live: {P.observed(U32.to_nat(pc), cur) == True{} : Bool}, trace: Trace(steps, xs, t, i, pc, bound)) -> Trail.Trail<t, i, row(xs), cur, bound>:
   match steps:
+    case Wide{}:
+      (pos, (wide, _)) = trace
+      Trail.Wide{pos, wide}
     case Last{}:
       Finish{pos, op, m, path, eq, early} = trace
       +r = row(xs)
@@ -134,8 +151,8 @@ def begin(+xs: List<&2, R.Inst>) -> C.Context:
 
 def initial.mask(+xs: List<&2, R.Inst>, +pc: U32, +code: C.Code(C.Context{xs, None{}, None{}}), zero: Target.At(Dfa.size(xs), 0),
     tags: Search.TagsWith(2n, Dfa.program(xs)), path: Sound.Reach(C.graph(begin(xs)), [0], pc),
-    +t: T.Tree<U32>, +i: U32, op: Take<xs, t, i, pc>) -> {P.observed(U32.to_nat(pc), R.Ew.mask(Start.interior(xs, 0))) == True{} : Bool}:
-  Take{neg, items, small, inst, _, _} = op
+    op: SetAt<xs, pc>) -> {P.observed(U32.to_nat(pc), R.Ew.mask(Start.interior(xs, 0))) == True{} : Bool}:
+  SetAt{neg, items, small, inst} = op
   Path.set(begin(xs), 0, pc, neg, items, code, zero, small, tags, path, inst)
 
 def initial(+steps: Steps, +xs: List<&2, R.Inst>, +t: T.Tree<U32>, +i: U32, +pc: U32, +bound: U32, +code: C.Code(C.Context{xs, None{}, None{}}),
@@ -143,7 +160,7 @@ def initial(+steps: Steps, +xs: List<&2, R.Inst>, +t: T.Tree<U32>, +i: U32, +pc:
     path: Sound.Reach(C.graph(begin(xs)), [0], pc), +trace: Trace(steps, xs, t, i, pc, bound)) ->
     Trail.Search(t, i, Start.bits(xs), bound):
   +mask = R.Ew.mask(Start.interior(xs, 0))
-  +live = initial.mask(xs, pc, code, zero, tags, path, t, i, instruction(steps, xs, t, i, pc, bound, trace))
+  +live = initial.mask(xs, pc, code, zero, tags, path, instruction(steps, xs, t, i, pc, bound, trace))
   (nonzero(U32.is_eq(mask, 0), mask, pc, {==}, live), walk(steps, xs, t, i, pc, mask, bound, code, tags, live, trace))
 
 def generated(steps: Steps, +n: R.Node, +t: T.Tree<U32>, +i: U32, +pc: U32, +bits: R.Bits, +bound: U32,

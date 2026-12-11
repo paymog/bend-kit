@@ -1,37 +1,22 @@
 import ./LAWS.bend as Laws
+import ./decode-depth-proof.bend as Depth
+import ./group-rejection-proof.bend as Reject
+import ./blob-read-proof.bend as Blob
+import ./fixed-read-proof.bend as FixedRead
+import ./field-write-proof.bend as FieldWrite
+import ./varint-split-proof.bend as VarintSplit
+import ./varint-width-proof.bend as VarintWidth
+import ./roundtrip-proof.bend as Wire
+import ./normalize-proof.bend as Normalize
 
-def Laws.empty_roundtrip():
-  {==}
+def Laws.field_list_roundtrip(fs, max_size, depth, valid):
+  Wire.roundtrip(fs, max_size, depth, valid)
 
-def Laws.varint_roundtrip():
-  {==}
+def Laws.accepted_input_normalizes(b, max_size, depth, fs, parsed):
+  Normalize.normalize(b, max_size, depth, fs, parsed)
 
-def Laws.uint64_boundary_roundtrip():
-  {==}
+def Laws.decoded_group_depth(b, max_size, depth, fs, parsed):
+  Depth.accepted(b, max_size, depth, fs, parsed, Depth.decode(b, max_size, depth))
 
-def Laws.field_number_boundary_roundtrip():
-  {==}
-
-def Laws.fixed32_roundtrip():
-  {==}
-
-def Laws.fixed64_roundtrip():
-  {==}
-
-def Laws.packed_bytes_roundtrip():
-  {==}
-
-def Laws.group_roundtrip():
-  {==}
-
-def Laws.incomplete_varint():
-  {==}
-
-def Laws.overflowing_varint():
-  {==}
-
-def Laws.invalid_tag():
-  {==}
-
-def Laws.mismatched_group():
-  {==}
+def Laws.rejects_group_errors(b, max_size, depth, path, reason, invalid):
+  Reject.reject(b, max_size, depth, path, reason, invalid)

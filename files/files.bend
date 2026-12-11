@@ -87,11 +87,18 @@ def path.normalize(+p: String) -> String:
     String.join(List.reverse(&2, String,
       path.norm.go(String.split(p, '/'), Nil{}, abs)), "/"))
 
+def path.parent.parts(abs: Bool, parts: List<&2, String>) -> List<&2, String>:
+  match abs:
+    case True{}: List.tail(&2, String, parts)
+    case False{}: parts
+
 def path.parent(p: String) -> String:
   +n = path.normalize(p)
-  path.norm.fin(path.is_absolute(n),
+  +abs = path.is_absolute(n)
+  parts = path.parent.parts(abs, String.split(n, '/'))
+  path.norm.fin(abs,
     String.join(List.reverse(&2, String,
-      List.tail(&2, String, List.reverse(&2, String, String.split(n, '/')))), "/"))
+      List.tail(&2, String, List.reverse(&2, String, parts))), "/"))
 
 def path.file_name.fin(m: Maybe<&2, String>) -> String:
   match m:

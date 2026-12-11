@@ -128,17 +128,19 @@ def found(+t: T.Tree<U32>, +len: U32, +c: U32, +start: U32, +witness: U32,
     Hub.find_from_bridge(len, t, s, start), Equal.cong(Maybe<&2, U32>, Bytes.Bytes & Maybe<&2, U32>,
       hit => (Bytes.Bytes{len, T.reify(U32, t)}, hit), m, Some{at}, same)), lo, hi}
 
+def matches(+t: T.Tree<U32>, +c: U32, +w: U32, eq: {Packed.peek(t, w) == c : U32}) ->
+    {Hub.find_match(needle(c), t, w) == True{} : Bool}:
+  %Equal.sym(U32, Packed.peek(t, w), c, eq) : {Bool.and(U32.is_eq(_, c), True{}) == True{} : Bool}
+  %Equal.sym(Bool, U32.is_eq(c, c), Nat.is_eq(U32.to_nat(c), U32.to_nat(c)), L.u32_is_eq_nat(c, c)) :
+    {Bool.and(_, True{}) == True{} : Bool}
+  %Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(c)), True{}, N.is_eq_refl(U32.to_nat(c))) :
+    {Bool.and(_, True{}) == True{} : Bool}
+  {==}
+
 def from(+t: T.Tree<U32>, +len: U32, +c: U32, +i: U32, +w: U32,
     after: N.le(U32.to_nat(i), U32.to_nat(w)), inside: N.lt(U32.to_nat(w), U32.to_nat(len)),
     eq: {Packed.peek(t, w) == c : U32}) -> Found<t, len, c, i, w>:
-  +at : {Hub.find_match(needle(c), t, w) == True{} : Bool} = (
-    %Equal.sym(U32, Packed.peek(t, w), c, eq) : {Bool.and(U32.is_eq(_, c), True{}) == True{} : Bool}
-    %Equal.sym(Bool, U32.is_eq(c, c), Nat.is_eq(U32.to_nat(c), U32.to_nat(c)), L.u32_is_eq_nat(c, c)) :
-      {Bool.and(_, True{}) == True{} : Bool}
-    %Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(c)), True{}, N.is_eq_refl(U32.to_nat(c))) :
-      {Bool.and(_, True{}) == True{} : Bool}
-    {==})
-  found(t, len, c, i, w, from.model(t, len, c, i, w, after, inside, at))
+  found(t, len, c, i, w, from.model(t, len, c, i, w, after, inside, matches(t, c, w, eq)))
 
 def InRange(m: Maybe<&2, U32>, +len: U32) -> Data:
   match m:

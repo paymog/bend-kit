@@ -210,7 +210,7 @@ def origin.tail(+inst: R.Inst, +xs: List<&2, R.Inst>, +fuel: Nat, +prog: R.Trie<
   +a = U32.to_nat(base)
   +b = U32.to_nat((base + 1 : U32))
   +same = Equal.trans(Nat, Nat.add(b, off), 1n+Nat.add(a, off), Nat.add(a, 1n+off),
-    Equal.cong(Nat, Nat, u => Nat.add(u, off), b, 1n+a, Trie.next(base, inside)),
+    Equal.cong(Nat, Nat, u => Nat.add(u, off), b, 1n+a, Trie.next(base, 32n, inside, {==})),
     Equal.sym(Nat, Nat.add(a, 1n+off), 1n+Nat.add(a, off), N.add_succ(a, off)))
   (1n+off, (pc, (neg, (set, (Equal.trans(Nat, U32.to_nat(pc), Nat.add(b, off), Nat.add(a, 1n+off), index, same), (at, made))))))
 
@@ -288,7 +288,7 @@ def actual.origin(+xs: List<&2, R.Inst>, +fuel: Nat, +row: Step.Row, +fit: N.le(
   (+off, (+pc, (+neg, (+set, (+index, (+at, made)))))) = proof
   +n = List.length(&2, R.Inst, xs)
   +valid : N.lt(U32.to_nat(pc), n) = (%Equal.sym(Nat, U32.to_nat(pc), off, index) : N.lt(_, n); get.fit(xs, off, R.ISet{neg, set}, at))
-  +lemma = Trie.from(R.Inst, xs, pc, fit, N.lt_of_lt_of_le(U32.to_nat(pc), n, 32n, valid, fit))
+  +lemma = Trie.from(R.Inst, xs, pc, 32n, {==}, fit, N.lt_of_lt_of_le(U32.to_nat(pc), n, 32n, valid, fit))
   (pc, (neg, (set, (valid, (Equal.trans(Maybe<&2, R.Inst>, R.trie.at(R.Inst, R.trie.from(R.Inst, xs, 0, R.TTip{}), pc),
     List.get(&2, R.Inst, xs, U32.to_nat(pc)), Some{R.ISet{neg, set}}, lemma,
     (%Equal.sym(Nat, U32.to_nat(pc), off, index) : {List.get(&2, R.Inst, xs, _) == Some{R.ISet{neg, set}} : Maybe<&2, R.Inst>}; at)), made)))))
@@ -330,7 +330,7 @@ def wider(inst: Maybe<&2, R.Inst>, +head: Step.Row, +rows: List<&2, Step.Row>, +
 def offset.next(+base: U32, +off: Nat, +pc: U32, inside: N.lt(U32.to_nat(base), 32n),
     index: {U32.to_nat(pc) == Nat.add(U32.to_nat(base), 1n+off) : Nat}) ->
     {U32.to_nat(pc) == Nat.add(U32.to_nat((base + 1 : U32)), off) : Nat}:
-  %Equal.sym(Nat, U32.to_nat((base + 1 : U32)), 1n+U32.to_nat(base), Trie.next(base, inside)) : {U32.to_nat(pc) == Nat.add(_, off) : Nat}
+  %Equal.sym(Nat, U32.to_nat((base + 1 : U32)), 1n+U32.to_nat(base), Trie.next(base, 32n, inside, {==})) : {U32.to_nat(pc) == Nat.add(_, off) : Nat}
   Equal.trans(Nat, U32.to_nat(pc), Nat.add(U32.to_nat(base), 1n+off), 1n+Nat.add(U32.to_nat(base), off), index, N.add_succ(U32.to_nat(base), off))
 
 def made.head(+neg: Bool, +set: List<&2, R.Item>, +tail: List<&2, Step.Row>, +fuel: Nat, +prog: R.Trie<R.Inst>, +base: U32, +pc: U32,
@@ -388,5 +388,5 @@ def actual.made(+xs: List<&2, R.Inst>, +fuel: Nat, +pc: U32, +neg: Bool, +set: L
   +rows = Step.generated(xs, fuel, prog, 0)
   %exact : Produced(_, rows, fuel, prog, pc)
   %Equal.sym(Maybe<&2, R.Inst>, R.trie.at(R.Inst, prog, pc), List.get(&2, R.Inst, xs, U32.to_nat(pc)),
-    Trie.from(R.Inst, xs, pc, fit, small)) : Produced(_, rows, fuel, prog, pc)
+    Trie.from(R.Inst, xs, pc, 32n, {==}, fit, small)) : Produced(_, rows, fuel, prog, pc)
   produced(xs, fuel, prog, 0, U32.to_nat(pc), pc, fit, {==})

@@ -1,4 +1,5 @@
 import Base
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import ./regex.bend as R
 import ./closure-drain-proof.bend as Drain
 import ./closure-graph-proof.bend as G
@@ -55,11 +56,14 @@ def assert(ok: Bool, +pc: U32, +n: Nat, valid: Target.At(n, (pc + 1 : U32))) -> 
     case True{}:
       (valid, Unit{})
 
-def inc(+pc: U32, +n: Nat, cap: N.le(n, 32n), +valid: N.lt(1n+U32.to_nat(pc), n)) -> Target.At(n, (pc + 1 : U32)):
-  Target.below((pc + 1 : U32), 1n+U32.to_nat(pc), n, Target.inc.exact(pc, U32.to_nat(pc), n, {==}, valid, cap), valid)
+def inc.bounded(+pc: U32, +n: Nat, cap: N.lt(n, L.pow2(32n)), +valid: N.lt(1n+U32.to_nat(pc), n)) -> Target.At(n, (pc + 1 : U32)):
+  Target.below((pc + 1 : U32), 1n+U32.to_nat(pc), n, Target.inc.bounded(pc, U32.to_nat(pc), n, {==}, valid, cap), valid)
 
-def edges(+op: Maybe<&2, R.Inst>, +pc: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>,
-    +n: Nat, cap: N.le(n, 32n), valid: Target.Lookup(op, U32.to_nat(pc), n)) -> Live(G.edges(op, pc, prev, next), n):
+def inc(+pc: U32, +n: Nat, cap: N.le(n, 32n), valid: N.lt(1n+U32.to_nat(pc), n)) -> Target.At(n, (pc + 1 : U32)):
+  inc.bounded(pc, n, N.lt_of_le_of_lt(n, 32n, L.pow2(32n), cap, {==}), valid)
+
+def edges.bounded(+op: Maybe<&2, R.Inst>, +pc: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>,
+    +n: Nat, cap: N.lt(n, L.pow2(32n)), valid: Target.Lookup(op, U32.to_nat(pc), n)) -> Live(G.edges(op, pc, prev, next), n):
   match op:
     case None{}:
       Unit{}
@@ -73,12 +77,16 @@ def edges(+op: Maybe<&2, R.Inst>, +pc: U32, +prev: Maybe<&2, Char>, +next: Maybe
       (a, b) = valid
       (a, (b, Unit{}))
     case Some{R.ISave{_}}:
-      (inc(pc, n, cap, valid), Unit{})
+      (inc.bounded(pc, n, cap, valid), Unit{})
     case Some{R.IAssert{k}}:
-      assert(R.assert.ok(k, prev, next), pc, n, inc(pc, n, cap, valid))
+      assert(R.assert.ok(k, prev, next), pc, n, inc.bounded(pc, n, cap, valid))
 
-def visit(hit: Bool, +prog: R.Trie<R.Inst>, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>, +pc: U32,
-    +todo: List<&2, U32>, +seen: R.Trie<Unit>, +out: List<&2, U32>, +n: Nat, cap: N.le(n, 32n),
+def edges(+op: Maybe<&2, R.Inst>, +pc: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>,
+    +n: Nat, cap: N.le(n, 32n), valid: Target.Lookup(op, U32.to_nat(pc), n)) -> Live(G.edges(op, pc, prev, next), n):
+  edges.bounded(op, pc, prev, next, n, N.lt_of_le_of_lt(n, 32n, L.pow2(32n), cap, {==}), valid)
+
+def visit.bounded(hit: Bool, +prog: R.Trie<R.Inst>, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>, +pc: U32,
+    +todo: List<&2, U32>, +seen: R.Trie<Unit>, +out: List<&2, U32>, +n: Nat, cap: N.lt(n, L.pow2(32n)),
     valid: Target.Lookup(R.trie.at(R.Inst, prog, pc), U32.to_nat(pc), n), tail: Live(todo, n)) ->
     Live(G.waiting(G.visit(hit, G.Graph{prog, prev, next}, pc, todo, seen, out)), n):
   match hit:
@@ -86,4 +94,10 @@ def visit(hit: Bool, +prog: R.Trie<R.Inst>, +prev: Maybe<&2, Char>, +next: Maybe
       tail
     case False{}:
       +op = R.trie.at(R.Inst, prog, pc)
-      append(G.edges(op, pc, prev, next), todo, n, edges(op, pc, prev, next, n, cap, valid), tail)
+      append(G.edges(op, pc, prev, next), todo, n, edges.bounded(op, pc, prev, next, n, cap, valid), tail)
+
+def visit(hit: Bool, +prog: R.Trie<R.Inst>, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>, +pc: U32,
+    +todo: List<&2, U32>, +seen: R.Trie<Unit>, +out: List<&2, U32>, +n: Nat, cap: N.le(n, 32n),
+    valid: Target.Lookup(R.trie.at(R.Inst, prog, pc), U32.to_nat(pc), n), tail: Live(todo, n)) ->
+    Live(G.waiting(G.visit(hit, G.Graph{prog, prev, next}, pc, todo, seen, out)), n):
+  visit.bounded(hit, prog, prev, next, pc, todo, seen, out, n, N.lt_of_le_of_lt(n, 32n, L.pow2(32n), cap, {==}), valid, tail)

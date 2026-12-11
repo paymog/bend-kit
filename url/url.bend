@@ -379,14 +379,19 @@ def abs.ipv6.auth(+scheme: String, host: String, rest: String, closed: Bool) -> 
     case True{}:
       abs.ipv6.split(scheme, default_port(scheme), take_to(host, 93), rest)
 
+def abs.auth.addr.go(+c: U32, +tail: String, +scheme: String, rest: String, bracket: Bool) -> Maybe<&2, Abs>:
+  match bracket:
+    case True{}:
+      abs.ipv6.auth(scheme, tail, rest, has(tail, 93))
+    case False{}:
+      abs.hostport(scheme, default_port(scheme), take_to(SCon{Chr{c}, tail}, 58), rest)
+
 def abs.auth.addr(auth: String, +scheme: String, rest: String) -> Maybe<&2, Abs>:
   match auth:
-    case SCon{Chr{91}, +host}:
-      abs.ipv6.auth(scheme, host, rest, has(host, 93))
     case SNil{}:
       None{}
-    case SCon{Chr{c}, tail}:
-      abs.hostport(scheme, default_port(scheme), take_to(SCon{Chr{c}, tail}, 58), rest)
+    case SCon{Chr{+c}, tail}:
+      abs.auth.addr.go(c, tail, scheme, rest, U32.is_eq(c, 91))
 
 # WHATWG fetch refuses URLs that carry credentials (user:pass@).
 def abs.auth.if(+scheme: String, auth: String, rest: String, creds: Bool) -> Maybe<&2, Abs>:
@@ -434,6 +439,14 @@ def host_field(a: Abs) -> String:
   Abs{+scheme, +host, +port, target} = a
   +field = host_field.wrap(host, has(host, 58))
   Bool.pick(String, U32.is_eq(port, abs.port.dflt(default_port(scheme))), field, field ++ ":" ++ U32.show(port))
+
+def abs.authority(+host: String, port: U32) -> String:
+  host_field.wrap(host, has(host, 58)) ++ ":" ++ U32.show(port)
+
+# An absolute URL always spells out its port; Host header formatting is separate.
+def show(a: Abs) -> String:
+  Abs{scheme, host, port, target} = a
+  scheme ++ "://" ++ (abs.authority(host, port) ++ target)
 
 # Reference resolution (RFC 3986 §5.2) for Location headers.
 # ----------------------------------------------------------

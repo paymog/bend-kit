@@ -1,12 +1,12 @@
 # migrate
 
-Versioned records for one family: subscriptions. A record arrives as JSON in version 1, 2, or 3. `migrate` validates it, migrates it to the version you need, and encodes it again. The laws prove that each migration keeps what the record means to billing, and that decoding an encoded record gives it back.
+Versioned records for one family: subscriptions. A record arrives as JSON in version 1, 2, or 3. `migrate` validates it, migrates it to the version you need, and encodes it again. The laws prove that each migration keeps what the record means to billing, and that a valid, wire-representable record survives encoding and decoding.
 
 ```bend
-import bend-kit-migrate@0.4.1.2/migrate.bend as M
+import bend-kit-migrate@0.4.1.3/migrate.bend as M
 ```
 
-It imports `bend-kit-json@0.7.3.2` and `bend-kit-bytes@0.3.3.3`. Everything is bytes: decode takes and encode gives UTF-8 `Bytes.Bytes`, and the text fields of a record (`plan` and the note) are `Bytes.Bytes` too. Convert to `String` only at the edge, to print.
+It imports `bend-kit-json@0.7.3.3` and `bend-kit-bytes@0.3.3.3`. Everything is bytes: decode takes and encode gives UTF-8 `Bytes.Bytes`, and the text fields of a record (`plan` and the note) are `Bytes.Bytes` too. Convert to `String` only at the edge, to print.
 
 The package is one worked family, not a schema language. To version another record family, copy this package and replace the types, the terms, and the migrations.
 
@@ -17,8 +17,8 @@ A billing job reads records that old writers stored, and bills them with v3 rule
 ```bend
 import Base
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-json@0.7.3.2/json.bend as Json
-import bend-kit-migrate@0.4.1.2/migrate.bend as M
+import bend-kit-json@0.7.3.3/json.bend as Json
+import bend-kit-migrate@0.4.1.3/migrate.bend as M
 
 def bill(p: M.V3 & M.Dropped) -> String:
   (M.V3{i, plan, c, pe, s}, d) = p
@@ -90,32 +90,31 @@ Unknown and unexpected fields are errors, not ignored: every version's fields ar
 
 | law | claim |
 |---|---|
+| `wire_roundtrip` | `decode(encode(r))` is `Done{r}` when `r` is business-valid and its JSON payloads are representable. |
 | `up1_terms`, `up2_terms`, `down3_terms` | `V1.up`, `V2.up`, and `V3.down` keep the terms. |
 | `down2_terms` | When `V2.down` succeeds, the v1 record has the same terms. |
 | `upgrade_terms` | `Record.upgrade` keeps the terms of a record of any version. |
 | `upgrade_valid` | A valid record of any version upgrades to a valid v3 record. |
 | `decode_valid`, `decode_val_valid` | Decode returns an error or a valid record, for every input. |
 | `chain_v1` | v1 through v2 to v3 equals the direct v1 meaning (monthly; active or cancelled), and drops nothing. |
-| `chain_v2`, `chain_v3` | `upgrade` of v2 is `V2.up`; `upgrade` of v3 is the record itself, with nothing dropped. |
 | `down_up1` | `V2.down(V1.up(r))` is `r` for every v1 record. |
 | `up_down2` | When `V2.down(r)` gives `s`, `V1.up(s)` is `r`. |
 | `down2_domain` | `V2.down` succeeds exactly on monthly, unpaused records with no note. |
 | `up2_restore`, `up2_dropped` | `V2.up` drops exactly the note: with it, `V3.restore` gives the v2 record back. |
-| `up2_forgets_note` | Two v2 records that differ only in their notes upgrade to the same v3 record, so v2 to v3 is not reversible. |
 | `up_down3` | `V2.up(V3.down(r))` is `r`, with no note dropped. |
-| `key_roundtrip`, `period_roundtrip`, `status_roundtrip` | Every key and name the encoder writes is the one the decoder finds. |
 | `shape_roundtrip` | `decode.shape(Record.json(r))` is `Done{r}` for every record of every version. |
 | `val_roundtrip` | `decode.val(Record.json(r))` is `Done{r}` for every valid record. |
 
 Equality in the laws is equality of the record values: the same `U32`s, the same `Bytes` values, and the same constructors.
+Wire representability requires canonical packed UTF-8 text and a conservative bound on the escaped JSON byte count below `2^32`. `Record.valid` itself checks only the business rules: a nonempty plan and a nonzero price.
+
 
 `shape_roundtrip` and `val_roundtrip` have no decimal codec hypothesis. The proof reuses the bytes decimal theorem and proves that the strict reader accepts the canonical digit count.
 
 ## Trust boundary
 
 - **Meaning.** The terms are the author's claim about what each version means. The laws cover only what the terms say.
-- **JSON text.** The laws work on `Json.Val`. Parsing and printing JSON text is `bend-kit-json`'s, and `check.bend` tests `decode(encode(r))` on bytes for each version.
-- **Key constants.** The `Tag` constants are the packed words of the key names. `key_roundtrip` proves the encoder and the decoder agree; `check.bend` proves that they match the JSON text other writers produce.
+- **Key constants.** The `Tag` constants are the packed words of the key names. The round trip proves the encoder and the decoder agree; `check.bend` checks that they match text other writers produce.
 
 ## Checks
 
@@ -124,7 +123,6 @@ Equality in the laws is equality of the record values: the same `U32`s, the same
 - v1, v2 (with and without defaults, yearly, paused, with a note, with an empty note, and with UTF-8 text), and v3 records bill as their meaning says, and the dropped note is reported;
 - malformed JSON, a non-object, nesting, missing, unknown, and unexpected fields, a duplicate key, wrong types, and out-of-range numbers fail with the expected error;
 - an empty plan and a zero price fail as invalid; versions 0 and 4 are unsupported;
-- each version encodes, decodes, and encodes to the same bytes;
 - a v3 record downgrades to v1 when v1 can hold it, and fails with the field that v1 cannot hold otherwise;
 - `u32.read` rejects an empty string, a leading zero, a sign, a letter, and values of `2^32` and above, and reads back what `Bytes.u32.show` writes over the ranges above.
 

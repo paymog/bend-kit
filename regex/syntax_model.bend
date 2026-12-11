@@ -1,5 +1,6 @@
 import Base
 import ./regex.bend as R
+import ./lexer-model.bend as Lex
 
 # The token grammar has no AST or captures. A sequence may be empty;
 # a quantifier needs an atom or closed group immediately before it.
@@ -74,7 +75,6 @@ def accepts(ts: Maybe<&2, List<&2, R.Tok>>) -> Bool:
     case Some{toks}:
       balanced(scan(toks, Live{0n, Start{}}))
 
-# Tokenization determines escapes, classes, and the leading fold flag.
-# Starting at its output, syntax is just balanced groups and legal quantifiers.
+# The source grammar is independent of the production lexer, AST, and captures.
 def well_formed(pat: String) -> Bool:
-  accepts(R.lex.tokens(pat))
+  accepts(Lex.tokens(pat))

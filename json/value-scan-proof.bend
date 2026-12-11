@@ -72,28 +72,70 @@ def Inv(s: Sel, +d: U32, +i: U32) -> Data:
     case FieldsS{}:
       MNat.le(1n+U32.to_nat(d), U32.to_nat(i))
 
+# The configured cap admits this container opening. Loose mode checks
+# against input length, using the offset invariant instead.
+def Opens(cfg: NumScan.Config, +d: U32) -> Data:
+  match cfg:
+    case NumScan.Loose{}:
+      Unit
+    case NumScan.Strict{cap}:
+      {U32.is_lt(d, cap) == True{} : Bool}
+
+def Depth(+v: Tr.Value, +cfg: NumScan.Config, +d: U32) -> Type:
+  match v:
+    case Tr.Leaf{l}:
+      Unit
+    case Tr.ArrayOf{Nil{}}:
+      Opens(cfg, d)
+    case Tr.ArrayOf{h <> t}:
+      Opens(cfg, d) & Depth(h, cfg, U32.add(d, 1)) & Depth(Tr.ArrayOf{t}, cfg, d)
+    case Tr.ObjectOf{Nil{}}:
+      Opens(cfg, d)
+    case Tr.ObjectOf{Tr.Field{k, h} <> t}:
+      Opens(cfg, d) & Depth(h, cfg, U32.add(d, 1)) & Depth(Tr.ObjectOf{t}, cfg, d)
+
+def loose(+v: Tr.Value, +d: U32) -> Depth(v, NumScan.Loose{}, d):
+  match v:
+    case Tr.Leaf{l}:
+      Unit{}
+    case Tr.ArrayOf{Nil{}}:
+      Unit{}
+    case Tr.ArrayOf{h <> t}:
+      (Unit{}, (loose(h, U32.add(d, 1)), loose(Tr.ArrayOf{t}, d)))
+    case Tr.ObjectOf{Nil{}}:
+      Unit{}
+    case Tr.ObjectOf{Tr.Field{k, h} <> t}:
+      (Unit{}, (loose(h, U32.add(d, 1)), loose(Tr.ObjectOf{t}, d)))
+
+def opens.ok(cfg: NumScan.Config, +d: U32, +n: U32, h: Opens(cfg, d), loose: Unit -> {U32.is_lt(d, n) == True{} : Bool}) -> {U32.is_lt(d, NumScan.depth.cap(cfg, n)) == True{} : Bool}:
+  match cfg:
+    case NumScan.Loose{}:
+      loose(Unit{})
+    case NumScan.Strict{cap}:
+      h
+
 # A whole value goes from BValue to BAfter. After items (seen, reversed), the
 # rest goes from BSep to the finished container, one level up.
-def Goal(s: Sel, +v: Tr.Value, -stack: List<&1, Json.Open>, -vs: List<&1, Json.Val>, -fs: List<&1, Bytes.Bytes & Json.Val>, +t: AT.Tree<U32>, +n: U32, +g: Nat, +F: Nat, +i: U32, +j: U32, +d: U32) -> Type:
+def Goal(+cfg: NumScan.Config, s: Sel, +v: Tr.Value, -stack: List<&1, Json.Open>, -vs: List<&1, Json.Val>, -fs: List<&1, Bytes.Bytes & Json.Val>, +t: AT.Tree<U32>, +n: U32, +g: Nat, +F: Nat, +i: U32, +j: U32, +d: U32) -> Type:
   match s:
     case WholeS{}:
-      {NumScan.R(vsteps(v, True{}, F), g, t, n, Json.BValue{i, stack}, d) == NumScan.R(F, g, t, n, Json.BAfter{Model.reify(v), j, stack}, d) : Maybe<&1, Json.Val>}
+      {NumScan.R(cfg, vsteps(v, True{}, F), g, t, n, Json.BValue{i, stack}, d) == NumScan.R(cfg, F, g, t, n, Json.BAfter{Model.reify(v), j, stack}, d) : Maybe<&1, Json.Val>}
     case ItemsS{}:
       match v:
         case Tr.ArrayOf{+xs}:
-          {NumScan.R(vsteps(Tr.ArrayOf{xs}, False{}, F), g, t, n, Json.BSep{i, Json.OArr{vs}, stack}, U32.add(d, 1)) == NumScan.R(F, g, t, n, Json.BAfter{Json.Arr{List.reverse.go(&1, Json.Val, vs, Step.vals(xs))}, j, stack}, d) : Maybe<&1, Json.Val>}
+          {NumScan.R(cfg, vsteps(Tr.ArrayOf{xs}, False{}, F), g, t, n, Json.BSep{i, Json.OArr{vs}, stack}, U32.add(d, 1)) == NumScan.R(cfg, F, g, t, n, Json.BAfter{Json.Arr{List.reverse.go(&1, Json.Val, vs, Step.vals(xs))}, j, stack}, d) : Maybe<&1, Json.Val>}
         case _:
           Unit
     case FieldsS{}:
       match v:
         case Tr.ObjectOf{+xs}:
-          {NumScan.R(vsteps(Tr.ObjectOf{xs}, False{}, F), g, t, n, Json.BSep{i, Json.OObj{fs}, stack}, U32.add(d, 1)) == NumScan.R(F, g, t, n, Json.BAfter{Json.Obj{List.reverse.go(&1, Bytes.Bytes & Json.Val, fs, Step.fields(xs))}, j, stack}, d) : Maybe<&1, Json.Val>}
+          {NumScan.R(cfg, vsteps(Tr.ObjectOf{xs}, False{}, F), g, t, n, Json.BSep{i, Json.OObj{fs}, stack}, U32.add(d, 1)) == NumScan.R(cfg, F, g, t, n, Json.BAfter{Json.Obj{List.reverse.go(&1, Bytes.Bytes & Json.Val, fs, Step.fields(xs))}, j, stack}, d) : Maybe<&1, Json.Val>}
         case _:
           Unit
 
 # The walk of a sub-value, from any offset where its encoding starts.
-def IH(s: Sel, +v: Tr.Value, -stack: List<&1, Json.Open>, -vs: List<&1, Json.Val>, -fs: List<&1, Bytes.Bytes & Json.Val>, +tail: List<&2, Tr.Token>, +t: AT.Tree<U32>, +n: U32, +g: Nat, +F: Nat) -> Type:
-  @+i: U32 -> @+j: U32 -> @+d: U32 -> @+cur: Scan.Cur(Wire.render(Tr.emit(v, entry(s), tail)), t, n, i) -> @+ej: {Nat.add(Scan.len(Wire.render(tail)), U32.to_nat(j)) == U32.to_nat(n) : Nat} -> @+inv: Inv(s, d, i) -> Goal(s, v, stack, vs, fs, t, n, g, F, i, j, d)
+def IH(+cfg: NumScan.Config, s: Sel, +v: Tr.Value, -stack: List<&1, Json.Open>, -vs: List<&1, Json.Val>, -fs: List<&1, Bytes.Bytes & Json.Val>, +tail: List<&2, Tr.Token>, +t: AT.Tree<U32>, +n: U32, +g: Nat, +F: Nat) -> Type:
+  @+i: U32 -> @+j: U32 -> @+d: U32 -> @+cur: Scan.Cur(Wire.render(Tr.emit(v, entry(s), tail)), t, n, i) -> @+ej: {Nat.add(Scan.len(Wire.render(tail)), U32.to_nat(j)) == U32.to_nat(n) : Nat} -> @+inv: Inv(s, d, i) -> Depth(v, cfg, d) -> Goal(cfg, s, v, stack, vs, fs, t, n, g, F, i, j, d)
 
 # Scalars
 # -------
@@ -129,11 +171,11 @@ def inside.of(+p: List<&2, U32>, +X: List<&2, U32>, +t: AT.Tree<U32>, +n: U32, +
   MNat.lt_succ_of_le(Nat.add(Scan.len(p), I), U32.to_nat(n), le)
 
 # A literal's bytes, checked word by word.
-def lit.at(+lit: Parse.Literal, +k: U32, +X: List<&2, U32>, +F: Nat, +g: Nat, +t: AT.Tree<U32>, +n: U32, +i: U32, +j: U32, -stack: List<&1, Json.Open>, +d: U32,
+def lit.at(+cfg: NumScan.Config, +lit: Parse.Literal, +k: U32, +X: List<&2, U32>, +F: Nat, +g: Nat, +t: AT.Tree<U32>, +n: U32, +i: U32, +j: U32, -stack: List<&1, Json.Open>, +d: U32,
   +ek: {U32.to_nat(k) == Scan.len(lit.bytes(lit)) : Nat}, +es: {Parse.literal.size(lit) == k : U32}, +et: {Model.byte.text(lit.bytes(lit)) == Parse.literal.text(lit) : String}, +ef: {Scan.first(List.append(&2, U32, lit.bytes(lit), X)) == Parse.literal.first(lit) : U32},
   +il: {Scan.len(lit.bytes(lit)) == String.length(Parse.literal.text(lit)) : Nat}, +ew: {Json.is_ws(Scan.first(List.append(&2, U32, lit.bytes(lit), X))) == False{} : Bool},
   +cur: Scan.Cur(List.append(&2, U32, lit.bytes(lit), X), t, n, i), +ej: {Nat.add(Scan.len(X), U32.to_nat(j)) == U32.to_nat(n) : Nat}) ->
-  {NumScan.R(1n+F, g, t, n, Json.BValue{i, stack}, d) == NumScan.R(F, g, t, n, Json.BAfter{Parse.literal.value(lit), j, stack}, d) : Maybe<&1, Json.Val>}:
+  {NumScan.R(cfg, 1n+F, g, t, n, Json.BValue{i, stack}, d) == NumScan.R(cfg, F, g, t, n, Json.BAfter{Parse.literal.value(lit), j, stack}, d) : Maybe<&1, Json.Val>}:
   +p = lit.bytes(lit)
   -a = AT.reify(U32, t)
   +cur2 : Scan.Cur(X, t, n, U32.add(i, k)) = Scan.cur.skip(p, X, t, n, i, k, ek, cur)
@@ -145,40 +187,40 @@ def lit.at(+lit: Parse.Literal, +k: U32, +X: List<&2, U32>, +F: Nat, +g: Nat, +t
     %es : {(a, Json.BAfter{Parse.literal.value(lit), U32.add(i, _), stack}) == Json.value.b((a, Scan.first(List.append(&2, U32, p, X))), n, i, stack) : Array<U32> & Json.Sb}
     %Equal.sym(U32, Scan.first(List.append(&2, U32, p, X)), Parse.literal.first(lit), ef) : {(a, Json.BAfter{Parse.literal.value(lit), U32.add(i, Parse.literal.size(lit)), stack}) == Json.value.b((a, _), n, i, stack) : Array<U32> & Json.Sb}
     Parse.literal.step(lit, a, n, i, stack, found))
-  %same : {NumScan.R(1n+F, g, t, n, Json.BValue{i, stack}, d) == NumScan.R(F, g, t, n, Json.BAfter{Parse.literal.value(lit), _, stack}, d) : Maybe<&1, Json.Val>}
-  Step.value.step(F, g, t, n, i, List.append(&2, U32, p, X), stack, d, Json.BAfter{Parse.literal.value(lit), U32.add(i, k), stack}, cur, ew,
+  %same : {NumScan.R(cfg, 1n+F, g, t, n, Json.BValue{i, stack}, d) == NumScan.R(cfg, F, g, t, n, Json.BAfter{Parse.literal.value(lit), _, stack}, d) : Maybe<&1, Json.Val>}
+  Step.value.step(cfg, F, g, t, n, i, List.append(&2, U32, p, X), stack, d, Json.BAfter{Parse.literal.value(lit), U32.add(i, k), stack}, cur, ew,
     Equal.sym(Array<U32> & Json.Sb, (a, Json.BAfter{Parse.literal.value(lit), U32.add(i, k), stack}), Json.value.b((a, Scan.first(List.append(&2, U32, p, X))), n, i, stack), step))
 
-def lit.scan(+lit: Parse.Literal, +X: List<&2, U32>, +F: Nat, +g: Nat, +t: AT.Tree<U32>, +n: U32, +i: U32, +j: U32, -stack: List<&1, Json.Open>, +d: U32,
+def lit.scan(+cfg: NumScan.Config, +lit: Parse.Literal, +X: List<&2, U32>, +F: Nat, +g: Nat, +t: AT.Tree<U32>, +n: U32, +i: U32, +j: U32, -stack: List<&1, Json.Open>, +d: U32,
   +cur: Scan.Cur(List.append(&2, U32, lit.bytes(lit), X), t, n, i), +ej: {Nat.add(Scan.len(X), U32.to_nat(j)) == U32.to_nat(n) : Nat}) ->
-  {NumScan.R(1n+F, g, t, n, Json.BValue{i, stack}, d) == NumScan.R(F, g, t, n, Json.BAfter{Parse.literal.value(lit), j, stack}, d) : Maybe<&1, Json.Val>}:
+  {NumScan.R(cfg, 1n+F, g, t, n, Json.BValue{i, stack}, d) == NumScan.R(cfg, F, g, t, n, Json.BAfter{Parse.literal.value(lit), j, stack}, d) : Maybe<&1, Json.Val>}:
   match lit:
     case Parse.NullWord{}:
-      lit.at(Parse.NullWord{}, 4, X, F, g, t, n, i, j, stack, d, {==}, {==}, {==}, {==}, {==}, {==}, cur, ej)
+      lit.at(cfg, Parse.NullWord{}, 4, X, F, g, t, n, i, j, stack, d, {==}, {==}, {==}, {==}, {==}, {==}, cur, ej)
     case Parse.TrueWord{}:
-      lit.at(Parse.TrueWord{}, 4, X, F, g, t, n, i, j, stack, d, {==}, {==}, {==}, {==}, {==}, {==}, cur, ej)
+      lit.at(cfg, Parse.TrueWord{}, 4, X, F, g, t, n, i, j, stack, d, {==}, {==}, {==}, {==}, {==}, {==}, cur, ej)
     case Parse.FalseWord{}:
-      lit.at(Parse.FalseWord{}, 5, X, F, g, t, n, i, j, stack, d, {==}, {==}, {==}, {==}, {==}, {==}, cur, ej)
+      lit.at(cfg, Parse.FalseWord{}, 5, X, F, g, t, n, i, j, stack, d, {==}, {==}, {==}, {==}, {==}, {==}, cur, ej)
 
 def fit.of(+s: List<&2, U32>, +N: Nat, +limit: Nat, +h: MNat.le(Scan.len(s), N), +big: MNat.lt(Nat.add(N, 3n), limit)) -> MNat.lt(Nat.add(String.length(Model.byte.text(s)), 3n), limit):
   %Equal.sym(Nat, String.length(Model.byte.text(s)), Scan.len(s), Seg.text.len(s)) : MNat.lt(Nat.add(_, 3n), limit)
   MNat.lt_of_le_of_lt(Nat.add(Scan.len(s), 3n), Nat.add(N, 3n), limit, MNat.add_le_add_right(Scan.len(s), N, 3n, h), big)
 
-def num.leaf(+s: List<&2, U32>, +X: List<&2, U32>, +F: Nat, +g: Nat, +t: AT.Tree<U32>, +n: U32, +i: U32, +j: U32, -stack: List<&1, Json.Open>, +d: U32,
+def num.leaf(+cfg: NumScan.Config, +s: List<&2, U32>, +X: List<&2, U32>, +F: Nat, +g: Nat, +t: AT.Tree<U32>, +n: U32, +i: U32, +j: U32, -stack: List<&1, Json.Open>, +d: U32,
   +limit: Nat, +hu: MNat.le(limit, Lemmas.pow2(32n)), +big: MNat.lt(Nat.add(U32.to_nat(n), 3n), limit), +hng: MNat.le(U32.to_nat(n), g),
   +cur: Scan.Cur(List.append(&2, U32, s, X), t, n, i), +ej: {Nat.add(Scan.len(X), U32.to_nat(j)) == U32.to_nat(n) : Nat},
   +valid: Num.valid(s, 0), +octs: Model.octets(s), +end: Num.boundary(s, 0, X)) ->
-  {NumScan.R(1n+Nat.add(NumScan.steps(s, 0), F), g, t, n, Json.BValue{i, stack}, d) == NumScan.R(F, g, t, n, Json.BAfter{Json.Num{Model.pack(s)}, j, stack}, d) : Maybe<&1, Json.Val>}:
+  {NumScan.R(cfg, 1n+Nat.add(NumScan.steps(s, 0), F), g, t, n, Json.BValue{i, stack}, d) == NumScan.R(cfg, F, g, t, n, Json.BAfter{Json.Num{Model.pack(s)}, j, stack}, d) : Maybe<&1, Json.Val>}:
   +N = U32.to_nat(n)
   +hs : MNat.le(Scan.len(s), N) = MNat.le_trans(Scan.len(s), Scan.len(List.append(&2, U32, s, X)), N, Seg.grow.pre(s, X), Seg.rem.le(List.append(&2, U32, s, X), t, n, i, cur))
-  NumScan.number(s, X, t, n, g, i, j, F, limit, hu, octs, fit.of(s, N, limit, hs, big), stack, d, cur, ej, valid, end, MNat.le_trans(Scan.len(s), N, g, hs, hng))
+  NumScan.number(cfg, s, X, t, n, g, i, j, F, limit, hu, octs, fit.of(s, N, limit, hs, big), stack, d, cur, ej, valid, end, MNat.le_trans(Scan.len(s), N, g, hs, hng))
 
-def str.leaf(+s: List<&2, U32>, +X: List<&2, U32>, +F: Nat, +g: Nat, +t: AT.Tree<U32>, +n: U32, +i: U32, +j: U32, -stack: List<&1, Json.Open>, +d: U32,
+def str.leaf(+cfg: NumScan.Config, +s: List<&2, U32>, +X: List<&2, U32>, +F: Nat, +g: Nat, +t: AT.Tree<U32>, +n: U32, +i: U32, +j: U32, -stack: List<&1, Json.Open>, +d: U32,
   +limit: Nat, +hu: MNat.le(limit, Lemmas.pow2(32n)), +big: MNat.lt(Nat.add(U32.to_nat(n), 3n), limit), +hng: MNat.le(U32.to_nat(n), g),
   +cur: Scan.Cur(Text.quoted(s, X), t, n, i), +ej: {Nat.add(Scan.len(X), U32.to_nat(j)) == U32.to_nat(n) : Nat}, pay: Model.Text.valid(s)) ->
-  {NumScan.R(1n+Nat.add(StrScan.ssteps(s, 0n), F), g, t, n, Json.BValue{i, stack}, d) == NumScan.R(F, g, t, n, Json.BAfter{Json.Str{Model.pack(s)}, j, stack}, d) : Maybe<&1, Json.Val>}:
+  {NumScan.R(cfg, 1n+Nat.add(StrScan.ssteps(s, 0n), F), g, t, n, Json.BValue{i, stack}, d) == NumScan.R(cfg, F, g, t, n, Json.BAfter{Json.Str{Model.pack(s)}, j, stack}, d) : Maybe<&1, Json.Val>}:
   match pay:
     case Tuple{octs, u}:
       +N = U32.to_nat(n)
       +hs : MNat.le(Scan.len(s), N) = MNat.le_trans(Scan.len(s), Scan.len(Text.quoted(s, X)), N, Seg.len.quoted(s, X), Seg.rem.le(Text.quoted(s, X), t, n, i, cur))
-      StrScan.string(s, u, octs, limit, hu, fit.of(s, N, limit, hs, big), X, t, n, g, hng, stack, d, F, i, j, ej, cur)
+      StrScan.string(cfg, s, u, octs, limit, hu, fit.of(s, N, limit, hs, big), X, t, n, g, hng, stack, d, F, i, j, ej, cur)

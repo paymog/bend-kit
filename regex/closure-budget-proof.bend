@@ -62,14 +62,20 @@ def mark.pick(flag: Bool, +i: Maybe<&2, Unit>) ->
     case False{}:
       {==}
 
-def mark(+seen: R.Trie<Unit>, +k: U32, +q: U32, +same: Bool,
-    kfit: N.lt(U32.to_nat(k), 32n), qfit: N.lt(U32.to_nat(q), 32n), eq: {U32.is_eq(k, q) == same : Bool}) ->
+def mark.bounded(+seen: R.Trie<Unit>, +k: U32, +q: U32, +same: Bool, +limit: Nat,
+    kfit: N.lt(U32.to_nat(k), limit), qfit: N.lt(U32.to_nat(q), limit), high: N.le(limit, U32.to_nat(4294967295)),
+    eq: {U32.is_eq(k, q) == same : Bool}) ->
     {marked(R.trie.set(Unit, seen, k, Unit{}), q) == Bool.or(same, marked(seen, q)) : Bool}:
   %Equal.sym(Maybe<&2, Unit>, R.trie.at(Unit, R.trie.set(Unit, seen, k, Unit{}), q),
     Bool.pick(Maybe<&2, Unit>, same, Some{Unit{}}, R.trie.at(Unit, seen, q)),
-    Trie.changed(Unit, seen, k, q, Unit{}, kfit, qfit, same, eq)) :
+    Trie.changed(Unit, seen, k, q, Unit{}, limit, kfit, qfit, high, same, eq)) :
     {Maybe.is_some(&2, Unit, _) == Bool.or(same, marked(seen, q)) : Bool}
   mark.pick(same, R.trie.at(Unit, seen, q))
+
+def mark(+seen: R.Trie<Unit>, +k: U32, +q: U32, +same: Bool,
+    kfit: N.lt(U32.to_nat(k), 32n), qfit: N.lt(U32.to_nat(q), 32n), eq: {U32.is_eq(k, q) == same : Bool}) ->
+    {marked(R.trie.set(Unit, seen, k, Unit{}), q) == Bool.or(same, marked(seen, q)) : Bool}:
+  mark.bounded(seen, k, q, same, 32n, kfit, qfit, {==}, eq)
 
 def mark.fresh(flag: Bool, +seen: R.Trie<Unit>, +k: U32, +q: U32,
     same: {Nat.is_eq(U32.to_nat(q), U32.to_nat(k)) == flag : Bool}, unset: {marked(seen, k) == False{} : Bool}) ->
@@ -105,7 +111,8 @@ def round(+same: Bool, +inside: Bool, +was: Bool, +old: Nat, +new: Nat,
     case True{} False{} True{}:
       Empty.absurd({old == 1n+new : Nat}, impossible(fresh))
 
-def visit(n: Nat, +seen: R.Trie<Unit>, +k: U32, +fit: N.le(n, 32n), +kfit: N.lt(U32.to_nat(k), 32n),
+def visit.bounded(n: Nat, +seen: R.Trie<Unit>, +k: U32, +limit: Nat, +fit: N.le(n, limit), +kfit: N.lt(U32.to_nat(k), limit),
+    +high: N.le(limit, U32.to_nat(4294967295)),
     +unset: {marked(seen, k) == False{} : Bool}) ->
     {free(n, seen) == bump(Nat.is_lt(U32.to_nat(k), n), free(n, R.trie.set(Unit, seen, k, Unit{}))) : Nat}:
   match n:
@@ -115,8 +122,8 @@ def visit(n: Nat, +seen: R.Trie<Unit>, +k: U32, +fit: N.le(n, 32n), +kfit: N.lt(
     case 1n+ +f:
       +q = U32.from_nat(f)
       +kpos = U32.to_nat(k)
-      +qfit = N.lt_of_lt_of_le(f, 1n+f, 32n, N.lt_succ_self(f), fit)
-      +qpos = L.u32_to_from_nat(f, N.lt_trans(f, 32n, L.pow2(32n), qfit, {==}))
+      +qfit = N.lt_of_lt_of_le(f, 1n+f, limit, N.lt_succ_self(f), fit)
+      +qpos = L.u32_to_from_nat(f, N.lt_trans(f, limit, L.pow2(32n), qfit, Trie.room(limit, high)))
       +same = Nat.is_eq(f, kpos)
       +was = marked(seen, q)
       +inside = Nat.is_lt(kpos, f)
@@ -127,10 +134,15 @@ def visit(n: Nat, +seen: R.Trie<Unit>, +k: U32, +fit: N.le(n, 32n), +kfit: N.lt(
           eq.swap(kpos, f))
       +fresh : {Bool.and(same, was) == False{} : Bool} =
         mark.fresh(same, seen, k, q, Equal.cong(Nat, Bool, n => Nat.is_eq(n, kpos), U32.to_nat(q), f, qpos), unset)
-      +bound : N.lt(U32.to_nat(q), 32n) = (%Equal.sym(Nat, U32.to_nat(q), f, qpos) : N.lt(_, 32n); qfit)
+      +bound : N.lt(U32.to_nat(q), limit) = (%Equal.sym(Nat, U32.to_nat(q), f, qpos) : N.lt(_, limit); qfit)
       %Equal.sym(Bool, Nat.is_lt(kpos, 1n+f), Bool.or(same, inside), Range.below.next(f, kpos)) :
         {free(1n+f, seen) == bump(_, free(1n+f, updated)) : Nat}
-      %Equal.sym(Bool, marked(updated, q), Bool.or(same, was), mark(seen, k, q, same, kfit, bound, different)) :
+      %Equal.sym(Bool, marked(updated, q), Bool.or(same, was), mark.bounded(seen, k, q, same, limit, kfit, bound, high, different)) :
         {free(1n+f, seen) == bump(Bool.or(same, inside), bump(Bool.not(_), free(f, updated))) : Nat}
       round(same, inside, was, free(f, seen), free(f, updated), not.both(f, kpos), fresh,
-        visit(f, seen, k, N.le_trans(f, 1n+f, 32n, N.le_of_lt(f, 1n+f, N.lt_succ_self(f)), fit), kfit, unset))
+        visit.bounded(f, seen, k, limit, N.le_trans(f, 1n+f, limit, N.le_of_lt(f, 1n+f, N.lt_succ_self(f)), fit), kfit, high, unset))
+
+def visit(+n: Nat, +seen: R.Trie<Unit>, +k: U32, fit: N.le(n, 32n), kfit: N.lt(U32.to_nat(k), 32n),
+    unset: {marked(seen, k) == False{} : Bool}) ->
+    {free(n, seen) == bump(Nat.is_lt(U32.to_nat(k), n), free(n, R.trie.set(Unit, seen, k, Unit{}))) : Nat}:
+  visit.bounded(n, seen, k, 32n, fit, kfit, {==}, unset)

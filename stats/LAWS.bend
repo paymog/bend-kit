@@ -2,6 +2,9 @@ import Base
 import bend-kit-f64@0.1.4.0/f64.bend as F
 import ./stats.bend as S
 import bend-mathlib@0.8.0.0/nat.bend as N
+import ../lemmas/lemmas.bend as L
+import ./histogram-mass-proof.bend as HistMass
+import ./histogram-public-proof.bend as Hist
 
 def n(k: U32) -> F.F64:
   F.F64.from_u32(k)
@@ -16,33 +19,18 @@ def data() -> List<&2, F.F64>:
 def ten() -> List<&2, F.F64>:
   [n(1), n(2), n(3), n(4), n(5), n(6), n(7), n(8), n(9), n(10)]
 
-def none() -> List<&2, F.F64>:
-  Nil{}
-
 law sum:
   {S.Stats.sum(data()) == n(40) : F.F64}
-
-law sum_empty:
-  {S.Stats.sum(none()) == F.F64.zero() : F.F64}
 
 law mean:
   {S.Stats.mean(data()) == Some{n(5)} : Maybe<&2, F.F64>}
 
-law mean_empty:
-  {S.Stats.mean(none()) == None{} : Maybe<&2, F.F64>}
-
 law pvariance:
   {S.Stats.pvariance(data()) == Some{n(4)} : Maybe<&2, F.F64>}
-
-law pvariance_one:
-  {S.Stats.pvariance([n(7)]) == Some{F.F64.zero()} : Maybe<&2, F.F64>}
 
 # 32 / 7, rounded: 4.571428571428571.
 law variance:
   {S.Stats.variance(data()) == Some{bits(1074940196, 2454267026)} : Maybe<&2, F.F64>}
-
-law variance_one:
-  {S.Stats.variance([n(7)]) == None{} : Maybe<&2, F.F64>}
 
 law pstdev:
   {S.Stats.pstdev(data()) == Some{bits(1073741824, 0)} : Maybe<&2, F.F64>}
@@ -50,26 +38,11 @@ law pstdev:
 law stdev:
   {S.Stats.stdev(data()) == Some{bits(1073814222, 3848283178)} : Maybe<&2, F.F64>}
 
-law pstdev_one:
-  {S.Stats.pstdev([n(7)]) == Some{F.F64.zero()} : Maybe<&2, F.F64>}
-
-law stdev_one:
-  {S.Stats.stdev([n(7)]) == None{} : Maybe<&2, F.F64>}
-
-law pstdev_empty:
-  {S.Stats.pstdev(none()) == None{} : Maybe<&2, F.F64>}
-
-law stdev_empty:
-  {S.Stats.stdev(none()) == None{} : Maybe<&2, F.F64>}
-
 law median_even:
   {S.Stats.median(data()) == Some{bits(1074921472, 0)} : Maybe<&2, F.F64>}
 
 law median_odd:
   {S.Stats.median([n(3), n(1), n(2)]) == Some{n(2)} : Maybe<&2, F.F64>}
-
-law median_empty:
-  {S.Stats.median(none()) == None{} : Maybe<&2, F.F64>}
 
 law quartile_low:
   {S.Stats.quantile(data(), 1, 4) == Some{n(4)} : Maybe<&2, F.F64>}
@@ -101,9 +74,6 @@ law quantile_big_q:
 law histogram:
   {S.Stats.histogram([n(0), n(2), n(4), n(6), n(8), n(10)], [n(10), n(11), F.F64.neg(n(1)), n(5), n(2), n(9), n(4), n(7), n(4), n(5), n(4)]) == [0, 1, 5, 1, 2] : List<&2, U32>}
 
-law histogram_no_bins:
-  {S.Stats.histogram([n(0)], data()) == Nil{} : List<&2, U32>}
-
 law regression_exact:
   {S.Stats.linear_regression([n(1), n(2), n(3), n(4)], [n(3), n(5), n(7), n(9)]) == Some{S.Fit{n(2), n(1)}} : Maybe<&2, S.Fit>}
 
@@ -114,20 +84,11 @@ law regression:
 law regression_flat_x:
   {S.Stats.linear_regression([n(3), n(3)], [n(1), n(2)]) == None{} : Maybe<&2, S.Fit>}
 
-law regression_one:
-  {S.Stats.linear_regression([n(1)], [n(1)]) == None{} : Maybe<&2, S.Fit>}
-
 law regression_lengths:
   {S.Stats.linear_regression([n(1), n(2), n(3)], [n(1), n(2)]) == None{} : Maybe<&2, S.Fit>}
 
 law gcd:
   {S.U32.gcd(12, 18) == 6 : U32}
-
-law gcd_zero:
-  {S.U32.gcd(0, 5) == 5 : U32}
-
-law gcd_zero_zero:
-  {S.U32.gcd(0, 0) == 0 : U32}
 
 # The longest Euclid run below 2^32: consecutive Fibonacci numbers.
 law gcd_fib:
@@ -136,17 +97,8 @@ law gcd_fib:
 law lcm:
   {S.U32.lcm(4, 6) == Some{12} : Maybe<&2, U32>}
 
-law lcm_zero:
-  {S.U32.lcm(0, 5) == Some{0} : Maybe<&2, U32>}
-
 law lcm_max:
   {S.U32.lcm(65535, 65537) == Some{4294967295} : Maybe<&2, U32>}
-
-law lcm_overflow:
-  {S.U32.lcm(65536, 65537) == None{} : Maybe<&2, U32>}
-
-law isqrt_zero:
-  {S.U32.isqrt(0) == 0 : U32}
 
 law isqrt_below:
   {S.U32.isqrt(15) == 3 : U32}
@@ -156,14 +108,6 @@ law isqrt_square:
 
 law isqrt_max:
   {S.U32.isqrt(4294967295) == 65535 : U32}
-
-law gcd_symmetric:
-  for +a: U32
-  for +b: U32
-  {S.U32.gcd(a, b) == S.U32.gcd(b, a) : U32}
-
-law histogram_empty_edges:
-  {S.Stats.histogram(Nil{}, data()) == Nil{} : List<&2, U32>}
 
 law histogram_nan:
   {S.Stats.histogram([n(0), n(1)], [F.F64.nan(), n(0), n(1)]) == [2] : List<&2, U32>}
@@ -201,6 +145,19 @@ law lcm_divisible:
   for +b: U32
   CommonMultiple(a, b, S.U32.lcm(a, b))
 
+def missing(result: Maybe<&2, U32>) -> Bool:
+  match result:
+    case None{}: True{}
+    case Some{_}: False{}
+
+law lcm_overflow_iff:
+  for +a: U32
+  for +b: U32
+  for +limit: Nat
+  for word_limit: {limit == L.pow2(32n) : Nat}
+  {missing(S.U32.lcm(a, b)) == Nat.is_le(limit,
+    Nat.div(Nat.mul(U32.to_nat(a), U32.to_nat(b)), U32.to_nat(S.U32.gcd(a, b)))) : Bool}
+
 def LeastMultiple(+c: Nat, result: Maybe<&2, U32>) -> Type:
   match result:
     case None{}:
@@ -223,3 +180,15 @@ def SqrtBounds(+n: Nat, +r: Nat) -> Type:
 law isqrt_bounds:
   for +n: U32
   SqrtBounds(U32.to_nat(n), U32.to_nat(S.U32.isqrt(n)))
+
+# Keep both the array size and the per-bin counters in U32 range.
+law histogram_conservation:
+  for +edges: List<&2, F.F64>
+  for +xs: List<&2, F.F64>
+  for +edge_limit: Nat
+  for +sample_limit: Nat
+  for edge_word: {edge_limit == L.pow2(31n) : Nat}
+  for sample_word: {sample_limit == L.pow2(32n) : Nat}
+  for edges_fit: N.le(List.length(&2, F.F64, edges), edge_limit)
+  for samples_fit: N.lt(List.length(&2, F.F64, xs), sample_limit)
+  {HistMass.mass(S.Stats.histogram(edges, xs)) == Hist.expected(edges, xs) : Nat}

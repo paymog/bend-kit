@@ -1,0 +1,15 @@
+[package]
+name = "secp256k1-bench"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "bench"
+path = "../bench.rs"
+
+[dependencies]
+secp256k1 = "0.31"
+
+[profile.release]
+opt-level = 3

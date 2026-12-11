@@ -556,3 +556,119 @@ def parse.base64(+s: String) -> Maybe<&2, Psbt>:
 
 def serialize.base64(+p: Psbt) -> String:
   Bytes.to_base64(Tx.to_bytes(serialize(p)))
+
+def cleared(k: List<&2, Nat>) -> Bool:
+  match k:
+    case Nil{}:
+      False{}
+    case Con{+x, +t}:
+      Bool.and(Nat.is_le(2n, x), Nat.is_le(x, 26n))
+
+# The input map without the fields a finalizer clears: it keeps the UTXOs and unknown and proprietary fields.
+def scrub(m: List<&2, Entry>) -> List<&2, Entry>:
+  match m:
+    case Nil{}:
+      Nil{}
+    case Con{Entry{+k, +v}, t}:
+      +rest = scrub(t)
+      Bool.pick(List<&2, Entry>, cleared(k), rest, Con{Entry{k, v}, rest})
+
+def p2wpkh(s: List<&2, Nat>) -> Bool:
+  match s:
+    case Con{+a, Con{+b, +h}}:
+      Bool.and(Nat.is_eq(a, 0n), Bool.and(Nat.is_eq(b, 20n), Nat.is_eq(Tx.len(h), 20n)))
+    case _:
+      False{}
+
+def fin.wpkh(u: Maybe<&2, Tx.TxOut>, ps: List<&2, PartialSig>, +m: List<&2, Entry>) -> Maybe<&2, List<&2, Entry>>:
+  match u ps:
+    case Some{Tx.TxOut{+a, +s}} Con{PartialSig{+pk, +sig}, Nil{}}:
+      Bool.pick(Maybe<&2, List<&2, Entry>>, p2wpkh(s), Some{put(scrub(m), [8n], Tx.witness([sig, pk]))}, None{})
+    case _ _:
+      None{}
+
+def fin.tap(s: Maybe<&2, List<&2, Nat>>, +m: List<&2, Entry>) -> Maybe<&2, List<&2, Entry>>:
+  match s:
+    case None{}:
+      fin.wpkh(in.witness_utxo(m), in.partial_sigs(m), m)
+    case Some{+sig}:
+      Some{put(scrub(m), [8n], Tx.witness([sig]))}
+
+# The BIP174 input finalizer for a Taproot key path signature, or one P2WPKH partial signature.
+# An input that already has a final scriptSig or witness stays as it is; any other input gives None.
+def in.finalize(+m: List<&2, Entry>) -> Maybe<&2, List<&2, Entry>>:
+  Bool.pick(Maybe<&2, List<&2, Entry>>, Bool.or(has(m, [7n]), has(m, [8n])), Some{m}, fin.tap(in.tap_key_sig(m), m))
+
+def fin.cons(-A: Data, a: Maybe<&2, A>, b: Maybe<&2, List<&2, A>>) -> Maybe<&2, List<&2, A>>:
+  match a b:
+    case Some{+x} Some{+xs}:
+      Some{Con{x, xs}}
+    case _ _:
+      None{}
+
+def fin.all(ms: List<&2, List<&2, Entry>>) -> Maybe<&2, List<&2, List<&2, Entry>>>:
+  match ms:
+    case Nil{}:
+      Some{Nil{}}
+    case Con{+m, t}:
+      fin.cons(List<&2, Entry>, in.finalize(m), fin.all(t))
+
+def fin.of(+g: List<&2, Entry>, +outs: List<&2, List<&2, Entry>>, m: Maybe<&2, List<&2, List<&2, Entry>>>) -> Maybe<&2, Psbt>:
+  match m:
+    case None{}:
+      None{}
+    case Some{+ins}:
+      Some{Psbt{g, ins, outs}}
+
+# p with every input finalized, or None when one input cannot be.
+def finalize(+p: Psbt) -> Maybe<&2, Psbt>:
+  match p:
+    case Psbt{+g, +ins, +outs}:
+      fin.of(g, outs, fin.all(ins))
+
+def or.nil(m: Maybe<&2, List<&2, Nat>>) -> List<&2, Nat>:
+  match m:
+    case None{}:
+      Nil{}
+    case Some{+x}:
+      x
+
+def wit.of(m: Maybe<&2, Tx.Got<List<&2, List<&2, Nat>>>>) -> List<&2, List<&2, Nat>>:
+  match m:
+    case Some{Tx.Got{+w, Nil{}}}:
+      w
+    case _:
+      Nil{}
+
+def ext.in(+pr: Tx.OutPoint, +q: Nat, +ss: Maybe<&2, List<&2, Nat>>, +ws: Maybe<&2, List<&2, Nat>>, rest: Maybe<&2, List<&2, Tx.TxIn>>) -> Maybe<&2, List<&2, Tx.TxIn>>:
+  Bool.pick(Maybe<&2, List<&2, Tx.TxIn>>, Bool.or(is_some(List<&2, Nat>, ss), is_some(List<&2, Nat>, ws)),
+    fin.cons(Tx.TxIn, Some{Tx.TxIn{pr, or.nil(ss), q, wit.of(Tx.rwitness(or.nil(ws)))}}, rest), None{})
+
+def ext.ins(xs: List<&2, Tx.TxIn>, ms: List<&2, List<&2, Entry>>) -> Maybe<&2, List<&2, Tx.TxIn>>:
+  match xs ms:
+    case Nil{} Nil{}:
+      Some{Nil{}}
+    case Con{Tx.TxIn{+pr, +s, +q, +w}, xt} Con{+m, mt}:
+      ext.in(pr, q, get(m, [7n]), get(m, [8n]), ext.ins(xt, mt))
+    case _ _:
+      None{}
+
+def ext.wrap(+v: Nat, +ys: List<&2, Tx.TxOut>, +lt: Nat, m: Maybe<&2, List<&2, Tx.TxIn>>) -> Maybe<&2, Tx.Tx>:
+  match m:
+    case None{}:
+      None{}
+    case Some{+xs}:
+      Some{Tx.Tx{v, xs, ys, lt}}
+
+def ext.tx(m: Maybe<&2, Tx.Tx>, +ins: List<&2, List<&2, Entry>>) -> Maybe<&2, Tx.Tx>:
+  match m:
+    case None{}:
+      None{}
+    case Some{Tx.Tx{+v, +xs, +ys, +lt}}:
+      ext.wrap(v, ys, lt, ext.ins(xs, ins))
+
+# The BIP174 transaction extractor: the network transaction, or None unless every input has a final scriptSig or witness.
+def extract(+p: Psbt) -> Maybe<&2, Tx.Tx>:
+  match p:
+    case Psbt{+g, +ins, +outs}:
+      ext.tx(tx.of(get(g, [0n])), ins)

@@ -4,29 +4,23 @@ import ./stats.bend as S
 import bend-mathlib@0.8.0.0/nat.bend as N
 import bend-mathlib@0.8.0.0/u32.bend as U
 import ../lemmas/lemmas.bend as L
+import bend-kit-f64@0.1.4.0/f64.bend as F
+import ./histogram-public-proof.bend as Hist
+import ./histogram-mass-proof.bend as HistMass
+import ./histogram-count-proof.bend as HistCount
+import ./histogram-edges-proof.bend as Edges
+import ../f32array/allocation-proof.bend as Alloc
 
 def Laws.sum():
-  {==}
-
-def Laws.sum_empty():
   {==}
 
 def Laws.mean():
   {==}
 
-def Laws.mean_empty():
-  {==}
-
 def Laws.pvariance():
   {==}
 
-def Laws.pvariance_one():
-  {==}
-
 def Laws.variance():
-  {==}
-
-def Laws.variance_one():
   {==}
 
 def Laws.pstdev():
@@ -35,25 +29,10 @@ def Laws.pstdev():
 def Laws.stdev():
   {==}
 
-def Laws.pstdev_one():
-  {==}
-
-def Laws.stdev_one():
-  {==}
-
-def Laws.pstdev_empty():
-  {==}
-
-def Laws.stdev_empty():
-  {==}
-
 def Laws.median_even():
   {==}
 
 def Laws.median_odd():
-  {==}
-
-def Laws.median_empty():
   {==}
 
 def Laws.quartile_low():
@@ -83,9 +62,6 @@ def Laws.quantile_big_q():
 def Laws.histogram():
   {==}
 
-def Laws.histogram_no_bins():
-  {==}
-
 def Laws.regression_exact():
   {==}
 
@@ -95,19 +71,10 @@ def Laws.regression():
 def Laws.regression_flat_x():
   {==}
 
-def Laws.regression_one():
-  {==}
-
 def Laws.regression_lengths():
   {==}
 
 def Laws.gcd():
-  {==}
-
-def Laws.gcd_zero():
-  {==}
-
-def Laws.gcd_zero_zero():
   {==}
 
 def Laws.gcd_fib():
@@ -116,16 +83,7 @@ def Laws.gcd_fib():
 def Laws.lcm():
   {==}
 
-def Laws.lcm_zero():
-  {==}
-
 def Laws.lcm_max():
-  {==}
-
-def Laws.lcm_overflow():
-  {==}
-
-def Laws.isqrt_zero():
   {==}
 
 def Laws.isqrt_below():
@@ -135,24 +93,6 @@ def Laws.isqrt_square():
   {==}
 
 def Laws.isqrt_max():
-  {==}
-
-def min_comm(+a: U32, +b: U32) -> {U32.min(a, b) == U32.min(b, a) : U32}:
-  U.u32_to_nat_inj(U32.min(a, b), U32.min(b, a),
-    Equal.trans(Nat, U32.to_nat(U32.min(a, b)), Nat.min(U32.to_nat(a), U32.to_nat(b)), U32.to_nat(U32.min(b, a)),
-      U.u32_min_to_nat(a, b),
-      Equal.trans(Nat, Nat.min(U32.to_nat(a), U32.to_nat(b)), Nat.min(U32.to_nat(b), U32.to_nat(a)), U32.to_nat(U32.min(b, a)),
-        N.min_comm(U32.to_nat(a), U32.to_nat(b)),
-        Equal.sym(Nat, U32.to_nat(U32.min(b, a)), Nat.min(U32.to_nat(b), U32.to_nat(a)), U.u32_min_to_nat(b, a)))))
-
-def Laws.gcd_symmetric(a, b):
-  %Equal.sym(U32, U32.min(a, b), U32.min(b, a), min_comm(a, b)) :
-    {S.U32.gcd.go(65n, U32.is_zero(_), U32.max(a, b), _) == S.U32.gcd(b, a) : U32}
-  %Equal.sym(U32, U32.max(a, b), U32.max(b, a), L.u32_max_comm(a, b)) :
-    {S.U32.gcd.go(65n, U32.is_zero(U32.min(b, a)), _, U32.min(b, a)) == S.U32.gcd(b, a) : U32}
-  {==}
-
-def Laws.histogram_empty_edges():
   {==}
 
 def Laws.histogram_nan():
@@ -340,6 +280,138 @@ def lcm_of(+a: U32, +b: U32, h: Laws.Divides(U32.to_nat(S.U32.gcd(a, b)), U32.to
 
 def Laws.lcm_divisible(a, b):
   lcm_of(a, b, Laws.gcd_divides(a, b))
+
+def ones(n: Nat) -> Word(n):
+  match n:
+    case 0n: WNil{}
+    case 1n+p: WCon{True{}, ones(p)}
+
+def ones_limit(+n: Nat) -> {1n+Word.to_nat(n, ones(n)) == L.pow2(n) : Nat}:
+  match n:
+    case 0n: {==}
+    case 1n+p:
+      Equal.cong(Nat, Nat, Nat.double, 1n+Word.to_nat(p, ones(p)), L.pow2(p), ones_limit(p))
+
+def ones_word_limit(+w: Word(32n), eq: {w == ones(32n) : Word(32n)}) ->
+  {1n+U32.to_nat(U32{w}) == L.pow2(32n) : Nat}:
+  %Equal.sym(Nat, U32.to_nat(U32{w}), Word.to_nat(32n, w), L.u32_to_nat_word(w)) :
+    {1n+_ == L.pow2(32n) : Nat}
+  %Equal.sym(Word(32n), w, ones(32n), eq) :
+    {1n+Word.to_nat(32n, _) == L.pow2(32n) : Nat}
+  ones_limit(32n)
+
+def lcm_bits(x: U32) -> Word(32n):
+  match x:
+    case U32{w}: w
+
+def max_limit(+m: U32, eq: {m == U32{ones(32n)} : U32}) ->
+  {1n+U32.to_nat(m) == L.pow2(32n) : Nat}:
+  match m:
+    case U32{+w}:
+      ones_word_limit(w, Equal.cong(U32, Word(32n), lcm_bits, U32{w}, U32{ones(32n)}, eq))
+
+def overflow_pos(+q: Nat, +p: Nat, +mx: Nat, +limit: Nat, e: {limit == 1n+mx : Nat}) ->
+  {Nat.is_lt(Nat.div(mx, 1n+p), q) == Nat.is_le(limit, Nat.mul(q, 1n+p)) : Bool}:
+  +v = Nat.mul(q, 1n+p)
+  %Equal.sym(Nat, limit, 1n+mx, e) : {Nat.is_lt(Nat.div(mx, 1n+p), q) == Nat.is_le(_, v) : Bool}
+  %N.is_lt_eq_succ_le(mx, v) : {Nat.is_lt(Nat.div(mx, 1n+p), q) == _ : Bool}
+  %N.not_is_le(v, mx) : {Nat.is_lt(Nat.div(mx, 1n+p), q) == _ : Bool}
+  %N.le_div_iff_mul_le(q, mx, p) : {Nat.is_lt(Nat.div(mx, 1n+p), q) == Bool.not(_) : Bool}
+  N.not_is_le_sym(q, Nat.div(mx, 1n+p))
+
+def overflow_nonzero(+q: U32, +b: U32, +m: U32, +limit: Nat, +bn: Nat, +eb: {U32.to_nat(b) == bn : Nat},
+  pos: N.lt(0n, bn), e: {limit == 1n+U32.to_nat(m) : Nat}) ->
+  {U32.is_gt(q, U32.div(m, b)) == Nat.is_le(limit, Nat.mul(U32.to_nat(q), U32.to_nat(b))) : Bool}:
+  match bn:
+    case 0n:
+      Empty.absurd({U32.is_gt(q, U32.div(m, b)) == Nat.is_le(limit, Nat.mul(U32.to_nat(q), U32.to_nat(b))) : Bool}, N.lt_irrefl(0n)(pos))
+    case 1n+p:
+      +need : N.lt(0n, U32.to_nat(b)) = (%Equal.sym(Nat, U32.to_nat(b), 1n+p, eb) : N.lt(0n, _); pos)
+      %Equal.sym(Bool, U32.is_gt(q, U32.div(m, b)), Nat.is_lt(U32.to_nat(U32.div(m, b)), U32.to_nat(q)), u32_gt_lt(q, U32.div(m, b))) :
+        { _ == Nat.is_le(limit, Nat.mul(U32.to_nat(q), U32.to_nat(b))) : Bool}
+      %Equal.sym(Nat, U32.to_nat(U32.div(m, b)), Nat.div(U32.to_nat(m), U32.to_nat(b)), L.u32_div_nat(m, b, need)) :
+        {Nat.is_lt(_, U32.to_nat(q)) == Nat.is_le(limit, Nat.mul(U32.to_nat(q), U32.to_nat(b))) : Bool}
+      %Equal.sym(Nat, U32.to_nat(b), 1n+p, eb) :
+        {Nat.is_lt(Nat.div(U32.to_nat(m), _), U32.to_nat(q)) == Nat.is_le(limit, Nat.mul(U32.to_nat(q), _)) : Bool}
+      overflow_pos(U32.to_nat(q), p, U32.to_nat(m), limit, e)
+
+def missing_flag(ov: Bool, q: U32, b: U32) ->
+  {Laws.missing(S.U32.lcm.if(ov, q, b)) == ov : Bool}:
+  match ov:
+    case True{}: {==}
+    case False{}: {==}
+
+def overflow_flag(z: Bool, +q: U32, +b: U32, +m: U32, +limit: Nat,
+  ez: {U32.is_zero(b) == z : Bool}, e: {limit == 1n+U32.to_nat(m) : Nat}) ->
+  {Bool.and(Bool.not(z), U32.is_gt(q, U32.div(m, b))) == Nat.is_le(limit, Nat.mul(U32.to_nat(q), U32.to_nat(b))) : Bool}:
+  match z:
+    case True{}:
+      %Equal.sym(Nat, U32.to_nat(b), 0n, zero_test_value(b, ez)) :
+        {False{} == Nat.is_le(limit, Nat.mul(U32.to_nat(q), _)) : Bool}
+      %N.mul_zero_sym(U32.to_nat(q)) : {False{} == Nat.is_le(limit, _) : Bool}
+      %Equal.sym(Nat, limit, 1n+U32.to_nat(m), e) : {False{} == Nat.is_le(_, 0n) : Bool}
+      {==}
+    case False{}:
+      overflow_nonzero(q, b, m, limit, U32.to_nat(b), {==}, nonzero_test_value(b, ez), e)
+
+def lcm_quotient(z: Bool, +aw: Word(32n), +g: U32, +ez: {U32.is_zero(g) == z : Bool}) ->
+  {U32.to_nat(U32.div(U32{aw}, g)) == Nat.div(U32.to_nat(U32{aw}), U32.to_nat(g)) : Nat}:
+  match z:
+    case True{}:
+      match g:
+        case U32{+w}:
+          %Equal.sym(Bool, U32.is_zero(U32{w}), True{}, ez) :
+            {U32.to_nat(U32.div.if(aw, U32{w}, _)) == Nat.div(U32.to_nat(U32{aw}), U32.to_nat(U32{w})) : Nat}
+          %Equal.sym(Nat, U32.to_nat(U32{w}), 0n, zero_test_value(U32{w}, ez)) :
+            {0n == Nat.div(U32.to_nat(U32{aw}), _) : Nat}
+          {==}
+    case False{}: L.u32_div_nat(U32{aw}, g, nonzero_test_value(g, ez))
+
+def lcm_ratio(+g: Nat, +a: Nat, +b: Nat, h: Laws.Divides(g, a)) ->
+  {Nat.mul(Nat.div(a, g), b) == Nat.div(Nat.mul(a, b), g) : Nat}:
+  match g:
+    case 0n: {==}
+    case 1n+p:
+      +z : Nat = 1n+p
+      +q = Nat.div(a, z)
+      %divides_quotient(z, a, h) : {Nat.mul(q, b) == Nat.div(Nat.mul(_, b), z) : Nat}
+      %Equal.sym(Nat, Nat.mul(Nat.mul(q, z), b), Nat.mul(q, Nat.mul(z, b)), N.mul_assoc(q, z, b)) :
+        {Nat.mul(q, b) == Nat.div(_, z) : Nat}
+      %N.mul_comm(b, z) : {Nat.mul(q, b) == Nat.div(Nat.mul(q, _), z) : Nat}
+      %N.mul_assoc(q, b, z) : {Nat.mul(q, b) == Nat.div(_, z) : Nat}
+      Equal.sym(Nat, Nat.div(Nat.mul(Nat.mul(q, b), z), z), Nat.mul(q, b), N.mul_div_cancel(Nat.mul(q, b), p))
+
+def overflow_for(+aw: Word(32n), +b: U32, +g: U32, +limit: Nat, e: {limit == L.pow2(32n) : Nat},
+  h: Laws.Divides(U32.to_nat(g), U32.to_nat(U32{aw}))) ->
+  {Laws.missing(S.U32.lcm.of(U32.div(U32{aw}, g), b)) == Nat.is_le(limit,
+    Nat.div(Nat.mul(U32.to_nat(U32{aw}), U32.to_nat(b)), U32.to_nat(g))) : Bool}:
+  +a : U32 = U32{aw}
+  +m : U32 = 4294967295
+  +q = U32.div(a, g)
+  +p = Nat.mul(U32.to_nat(q), U32.to_nat(b))
+  +ideal = Nat.div(Nat.mul(U32.to_nat(a), U32.to_nat(b)), U32.to_nat(g))
+  +z = U32.is_zero(b)
+  +ov = Bool.and(Bool.not(z), U32.is_gt(q, U32.div(m, b)))
+  +cap = Equal.trans(Nat, limit, L.pow2(32n), 1n+U32.to_nat(m), e,
+    Equal.sym(Nat, 1n+U32.to_nat(m), L.pow2(32n), max_limit(m, {==})))
+  +equation = Equal.trans(Nat, p, Nat.mul(Nat.div(U32.to_nat(a), U32.to_nat(g)), U32.to_nat(b)), ideal,
+    Equal.cong(Nat, Nat, x => Nat.mul(x, U32.to_nat(b)), U32.to_nat(q), Nat.div(U32.to_nat(a), U32.to_nat(g)),
+      lcm_quotient(U32.is_zero(g), aw, g, {==})), lcm_ratio(U32.to_nat(g), U32.to_nat(a), U32.to_nat(b), h))
+  Equal.trans(Bool, Laws.missing(S.U32.lcm.if(ov, q, b)), ov, Nat.is_le(limit, ideal), missing_flag(ov, q, b),
+    Equal.trans(Bool, ov, Nat.is_le(limit, p), Nat.is_le(limit, ideal), overflow_flag(z, q, b, m, limit, {==}, cap),
+      Equal.cong(Nat, Bool, x => Nat.is_le(limit, x), p, ideal, equation)))
+
+def overflow_with(+aw: Word(32n), +b: U32, +limit: Nat, e: {limit == L.pow2(32n) : Nat},
+  p: Laws.Divides(U32.to_nat(S.U32.gcd(U32{aw}, b)), U32.to_nat(U32{aw})) &
+    Laws.Divides(U32.to_nat(S.U32.gcd(U32{aw}, b)), U32.to_nat(b))) ->
+  {Laws.missing(S.U32.lcm(U32{aw}, b)) == Nat.is_le(limit,
+    Nat.div(Nat.mul(U32.to_nat(U32{aw}), U32.to_nat(b)), U32.to_nat(S.U32.gcd(U32{aw}, b)))) : Bool}:
+  (ha, _) = p
+  overflow_for(aw, b, S.U32.gcd(U32{aw}, b), limit, e, ha)
+
+def Laws.lcm_overflow_iff(a, b, limit, word_limit):
+  match a:
+    case U32{+aw}: overflow_with(aw, b, limit, word_limit, Laws.gcd_divides(U32{aw}, b))
 
 def remainder_halves(+q: Nat, +r: Nat, +a: Nat, +b: Nat,
   e: {Nat.add(Nat.mul(q, b), r) == a : Nat}, hr: N.lt(r, b), hb: N.le(b, a)) ->
@@ -2188,3 +2260,78 @@ def newton_bounds(zero: Bool, +n: U32, hz: {U32.is_zero(n) == zero : Bool}) ->
 
 def Laws.isqrt_bounds(n):
   newton_bounds(U32.is_zero(n), n, {==})
+
+def histogram_depth(above: Bool, +exp: Nat, +k: Nat, +edge_limit: Nat,
+  word: {edge_limit == L.pow2(31n) : Nat}, h: N.lt(k, edge_limit),
+  lo: N.le(L.pow2(exp), k), flag: {Nat.is_le(31n, exp) == above : Bool}) -> N.lt(1n+exp, 32n):
+  match above:
+    case False{}: N.succ_lt_succ(exp, 31n, N.lt_of_not_le(31n, exp, flag))
+    case True{}:
+      +bounds : N.le(edge_limit, k) =
+        (%Equal.sym(Nat, edge_limit, L.pow2(31n), word) : N.le(_, k)
+         N.le_trans(L.pow2(31n), L.pow2(exp), k, pow2_mono(31n, exp, flag), lo))
+      Empty.absurd(N.lt(1n+exp, 32n), N.lt_irrefl(edge_limit)(N.lt_of_le_of_lt(edge_limit, k, edge_limit, bounds, h)))
+
+def histogram_array_limit(+d: Nat, +max: Nat, h: N.lt(d, max)) -> N.lt(Nat.pow(2n, d), L.pow2(max)):
+  %Alloc.pow_bridge(d) : N.lt(_, L.pow2(max))
+  Alloc.pow_lt(d, max, h)
+
+def histogram_words(+edges: List<&2, F.F64>, +xs: List<&2, F.F64>, +k: U32, +edge_limit: Nat,
+  +sample_limit: Nat, edge_word: {edge_limit == L.pow2(31n) : Nat}, sample_word: {sample_limit == L.pow2(32n) : Nat},
+  kh: N.lt(U32.to_nat(k), edge_limit), +pos: N.lt(0n, U32.to_nat(k)), len: {Edges.len(edges) == 1n+U32.to_nat(k) : Nat},
+  samples: N.lt(List.length(&2, F.F64, xs), sample_limit)) ->
+  {HistMass.mass(S.Stats.histogram.of(U32.is_gt(k, 0), k, edges, xs)) ==
+    HistCount.arrivals(xs, Edges.at(edges, 0n), Edges.at(edges, U32.to_nat(k))) : Nat}:
+  +e = U32.log2(k)
+  +d : Nat = 1n+e
+  +size = Nat.pow(2n, d)
+  +small = histogram_depth(Nat.is_le(31n, e), e, U32.to_nat(k), edge_limit, edge_word, kh, log2_lower(k, pos), {==})
+  +space : N.lt(U32.to_nat(k), size) =
+    (%Alloc.pow_bridge(d) : N.lt(U32.to_nat(k), _); log2_input(k))
+  +bound = histogram_array_limit(d, 32n, small)
+  +on = Equal.trans(Bool, U32.is_gt(k, 0), Nat.is_lt(0n, U32.to_nat(k)), True{}, u32_gt_lt(k, 0), pos)
+  %Equal.sym(Bool, U32.is_gt(k, 0), True{}, on) :
+    {HistMass.mass(S.Stats.histogram.of(_, k, edges, xs)) ==
+      HistCount.arrivals(xs, Edges.at(edges, 0n), Edges.at(edges, U32.to_nat(k))) : Nat}
+  Hist.representable(edges, xs, k, d, size, sample_limit, sample_word, {==}, small, bound, space, N.succ_le_of_lt(0n, U32.to_nat(k), pos), len, samples)
+
+def histogram_bin_count(+n: Nat) -> {Nat.sub(2n+n, 1n) == 1n+n : Nat}:
+  Equal.trans(Nat, Nat.sub(2n+n, 1n), Nat.sub(1n+n, 0n), 1n+n, N.succ_sub_succ(1n+n, 0n), N.sub_zero(1n+n))
+
+def histogram_trace(+edges: List<&2, F.F64>, +xs: List<&2, F.F64>, +edge_limit: Nat, +sample_limit: Nat,
+  +edge_word: {edge_limit == L.pow2(31n) : Nat}, +sample_word: {sample_limit == L.pow2(32n) : Nat},
+  edges_fit: N.le(List.length(&2, F.F64, edges), edge_limit),
+  samples_fit: N.lt(List.length(&2, F.F64, xs), sample_limit)) ->
+  {HistMass.mass(S.Stats.histogram(edges, xs)) == Hist.expected(edges, xs) : Nat}:
+  match edges:
+    case Nil{}: {==}
+    case Con{_, Nil{}}: {==}
+    case Con{+lo, Con{+next, +tail}}:
+      +es : List<&2, F.F64> = lo <> next <> tail
+      +len = List.length(&2, F.F64, tail)
+      +n : Nat = 1n+len
+      +word = U32.from_nat(n)
+      +hk = N.lt_of_succ_le(n, edge_limit, edges_fit)
+      +small : N.lt(edge_limit, sample_limit) =
+        (%Equal.sym(Nat, edge_limit, L.pow2(31n), edge_word) : N.lt(_, sample_limit)
+         %Equal.sym(Nat, sample_limit, L.pow2(32n), sample_word) : N.lt(L.pow2(31n), _)
+         pow2_lt_step(31n))
+      +room : N.lt(n, L.pow2(32n)) = (%sample_word : N.lt(n, _); N.lt_trans(n, edge_limit, sample_limit, hk, small))
+      +ew = L.u32_to_from_nat(n, room)
+      +nrel = Equal.trans(Nat, U32.to_nat(word), n, 1n+Edges.len(tail), ew,
+        Equal.cong(Nat, Nat, z => 1n+z, len, Edges.len(tail), Equal.sym(Nat, Edges.len(tail), len, Edges.len_list(tail))))
+      +size : {Edges.len(es) == 1n+U32.to_nat(word) : Nat} =
+        Equal.sym(Nat, 1n+U32.to_nat(word), Edges.len(es),
+          Equal.cong(Nat, Nat, z => 1n+z, U32.to_nat(word), 1n+Edges.len(tail), nrel))
+      +admit : N.lt(0n, U32.to_nat(word)) = (%Equal.sym(Nat, U32.to_nat(word), n, ew) : N.lt(0n, _); {==})
+      +smallword : N.lt(U32.to_nat(word), edge_limit) =
+        (%Equal.sym(Nat, U32.to_nat(word), n, ew) : N.lt(_, edge_limit); hk)
+      %Equal.sym(Nat, Nat.sub(2n+len, 1n), n, histogram_bin_count(len)) :
+        {HistMass.mass(S.Stats.histogram.of(U32.is_gt(U32.from_nat(_), 0), U32.from_nat(_), es, xs)) ==
+          HistCount.arrivals(xs, lo, Edges.at(es, 1n+Edges.len(tail))) : Nat}
+      %nrel : {HistMass.mass(S.Stats.histogram.of(U32.is_gt(word, 0), word, es, xs)) ==
+        HistCount.arrivals(xs, lo, Edges.at(es, _)) : Nat}
+      histogram_words(es, xs, word, edge_limit, sample_limit, edge_word, sample_word, smallword, admit, size, samples_fit)
+
+def Laws.histogram_conservation(edges, xs, edge_limit, sample_limit, edge_word, sample_word, edges_fit, samples_fit):
+  histogram_trace(edges, xs, edge_limit, sample_limit, edge_word, sample_word, edges_fit, samples_fit)

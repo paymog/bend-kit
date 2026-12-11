@@ -8,6 +8,7 @@ source scripts/verdict.sh
 for d in "$@"; do
   echo "== $d"
   [ "$d" != camber ] || python3 camber/deploy/metadata_check.py
+  [ "$d" != json ] || python3 scripts/gen-hub-proof.py --check
   [ "$d" != runner ] || python3 runner/migrate-test.py
   [ "$d" != http ] || python3 -B http/mtls-check-test.py
   [ "$d" != http ] || python3 -B http/ca-check-test.py

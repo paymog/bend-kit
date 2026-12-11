@@ -1,7 +1,7 @@
 # Cryptography
 
 ```bend
-import bend-kit-crypto@0.2.2.2/crypto.bend as Crypto
+import bend-kit-crypto@0.2.3.0/crypto.bend as Crypto
 ```
 
 Set `BEND_LIBCRYPTO` when `libcrypto.3` is not on the default path. `random.words` uses the OS generator and does not load libcrypto.
@@ -15,7 +15,7 @@ Set `BEND_LIBCRYPTO` when `libcrypto.3` is not on the default path. `random.word
 
 ## Laws
 
-Every def is a host effect or one of three digest aliases. Most effects call libcrypto; random output and equality use host code directly. There is no pure operation to prove. `check.bend` tests hashes, key derivation, and signatures against known vectors. It also checks random output, equality, and error paths.
+Every def is a host effect, one of four digest aliases, or `hash160.words`, which chains two digests. Most effects call libcrypto; random output and equality use host code directly. There is no pure operation to prove. `check.bend` tests hashes, key derivation, and signatures against known vectors. It also checks random output, equality, and error paths.
 
 
 ## Authenticated encryption

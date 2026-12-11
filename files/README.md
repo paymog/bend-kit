@@ -3,7 +3,7 @@
 POSIX paths, directory listing, metadata, and packed file IO.
 
 ```bend
-import bend-kit-files@0.4.0.3/files.bend as Fs
+import bend-kit-files@0.4.0.4/files.bend as Fs
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 ```
 

@@ -1,92 +1,8 @@
 import Base
 import ./model.bend as C
-
-# Each law holds for every domain: any state, payload, result, and effect types, any payload
-# comparison eq, any copies dup_p and dup_r, and any decide. `found` is the record that the store holds for the command's id.
-
-# ---- a record exists for the id
-
-# A duplicate: the payload equals the recorded one. Nothing is written, no effect is emitted,
-# and the reply is the recorded outcome.
-law duplicate_replays:
-  for ~S: Type
-  for ~P: Type
-  for ~R: Type
-  for ~E: Type
-  for ~eq: P -> P -> Bool
-  for ~dup_p: P -> P & P
-  for ~dup_r: R -> R & R
-  for ~decide: S -> P -> C.Decision<S, R, E>
-  for -q: P
-  for -o: C.Outcome<R>
-  for -t: U32
-  for -p: P
-  for same: {eq(q, p) == True{} : Bool}
-  for -s: S
-  for -at: U32
-  {C.step(~S, ~P, ~R, ~E, ~eq, ~dup_p, ~dup_r, ~decide, Some{C.Record{q, o, t}}, s, p, at) == C.Keep{C.Replayed{o}} : C.Step<S, P, R, E>}
-
-# The id is reused with a different payload. It is rejected: nothing is written and no effect is emitted.
-law conflict_rejected:
-  for ~S: Type
-  for ~P: Type
-  for ~R: Type
-  for ~E: Type
-  for ~eq: P -> P -> Bool
-  for ~dup_p: P -> P & P
-  for ~dup_r: R -> R & R
-  for ~decide: S -> P -> C.Decision<S, R, E>
-  for -q: P
-  for -o: C.Outcome<R>
-  for -t: U32
-  for -p: P
-  for differ: {eq(q, p) == False{} : Bool}
-  for -s: S
-  for -at: U32
-  {C.step(~S, ~P, ~R, ~E, ~eq, ~dup_p, ~dup_r, ~decide, Some{C.Record{q, o, t}}, s, p, at) == C.Keep{C.Conflict{}} : C.Step<S, P, R, E>}
-
-# ---- no record for the id
-
-# An accepted command writes the state that decide gave, its effects, and a record of exactly the result it replies.
-law accept_recorded:
-  for ~S: Type
-  for ~P: Type
-  for ~R: Type
-  for ~E: Type
-  for ~eq: P -> P -> Bool
-  for ~dup_p: P -> P & P
-  for ~copy_p: @-x: P -> {dup_p(x) == (x, x) : P & P}
-  for ~dup_r: R -> R & R
-  for ~copy_r: @-x: R -> {dup_r(x) == (x, x) : R & R}
-  for ~decide: S -> P -> C.Decision<S, R, E>
-  for -s: S
-  for -p: P
-  for -at: U32
-  for -s2: S
-  for -r: R
-  for -es: List<E>
-  for e: {decide(s, p) == C.Accept{s2, r, es} : C.Decision<S, R, E>}
-  {C.step(~S, ~P, ~R, ~E, ~eq, ~dup_p, ~dup_r, ~decide, None{}, s, p, at) == C.Write{s2, C.Record{p, C.Accepted{r}, at}, C.Fresh{C.Accepted{r}}, es} : C.Step<S, P, R, E>}
-
-# A refused command writes only its record: the domain state is kept and no effect is emitted.
-# Its result is recorded, so a retry gets the same answer.
-law refuse_keeps_state:
-  for ~S: Type
-  for ~P: Type
-  for ~R: Type
-  for ~E: Type
-  for ~eq: P -> P -> Bool
-  for ~dup_p: P -> P & P
-  for ~copy_p: @-x: P -> {dup_p(x) == (x, x) : P & P}
-  for ~dup_r: R -> R & R
-  for ~copy_r: @-x: R -> {dup_r(x) == (x, x) : R & R}
-  for ~decide: S -> P -> C.Decision<S, R, E>
-  for -s: S
-  for -p: P
-  for -at: U32
-  for -r: R
-  for e: {decide(s, p) == C.Refuse{r} : C.Decision<S, R, E>}
-  {C.step(~S, ~P, ~R, ~E, ~eq, ~dup_p, ~dup_r, ~decide, None{}, s, p, at) == C.Note{C.Record{p, C.Refused{r}, at}, C.Fresh{C.Refused{r}}} : C.Step<S, P, R, E>}
+import ./history.bend as H
+import ./transaction-trace.bend as Tx
+import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 
 # ---- a retry after the first commit
 
@@ -133,3 +49,79 @@ law retry_replays:
   for -later: U32
   {retried(~S, ~P, ~R, ~E, ~eq, ~dup_p, ~dup_r, ~decide, C.step(~S, ~P, ~R, ~E, ~eq, ~dup_p, ~dup_r, ~decide, None{}, s, p, at), s, p, later)
    == again(S, P, R, E, C.step(~S, ~P, ~R, ~E, ~eq, ~dup_p, ~dup_r, ~decide, None{}, s, p, at)) : C.Step<S, P, R, E>}
+
+# Replays and conflicts leave the resulting state, stored outcomes, and
+# ordered effects exactly as if only each id's first delivery had run.
+law exactly_once:
+  for ~S: Data
+  for ~P: Data
+  for ~R: Data
+  for ~E: Data
+  for ~eq: P -> P -> Bool
+  for ~copy_p: P -> P & P
+  for ~copy_r: R -> R & R
+  for ~decide: S -> P -> C.Decision<S, R, E>
+  for initial: S
+  for cmds: List<&2, H.Command<P>>
+  {H.run(~S, ~P, ~R, ~E, ~eq, ~copy_p, ~copy_r, ~decide, cmds, H.Store{initial, Nil{}, Nil{}}) ==
+    H.run(~S, ~P, ~R, ~E, ~eq, ~copy_p, ~copy_r, ~decide, H.first(P, cmds, Nil{}), H.Store{initial, Nil{}, Nil{}}) : H.Store<S, P, R, E>}
+
+law payload_reflexive:
+  for p: Bytes.Bytes
+  {C.same(p, p) == True{} : Bool}
+
+law bytes_copy:
+  for b: Bytes.Bytes
+  {Bytes.clone(b) == (b, b) : Bytes.Bytes & Bytes.Bytes}
+
+# The shared writer sends exactly the row, record, and outbox batches in a
+# step, in that order, and returns its reply only after the commit.
+law persist_exact:
+  for ~S: Type
+  for ~P: Type
+  for ~R: Type
+  for ~E: Type
+  for w: C.Step<S, P, R, E>
+  for commit: U32
+  for save: U32
+  for delete: U32
+  for keep: U32
+  for emit: U32
+  for id: String
+  {Tx.observed(~S, ~P, ~R, ~E, w, commit, save, delete, keep, emit, id) ==
+    Tx.expected(S, P, R, E, w, commit, save, delete, keep, emit, id) : Tx.Trace<S, P, R, E, C.Reply<R>>}
+
+def existing(-S: Type, -P: Type, -R: Type, -E: Type, same: Bool, o: C.Outcome<R>, commit: U32) -> Tx.Trace<S, P, R, E, C.Reply<R>>:
+  match same:
+    case True{}:
+      Tx.Trace{Con{Tx.Commit{commit}, Nil{}}, C.Replayed{o}}
+    case False{}:
+      Tx.Trace{Con{Tx.Commit{commit}, Nil{}}, C.Conflict{}}
+
+# A recorded id never issues writes. The payload comparison selects between
+# the original recorded reply and a conflict in the same transaction path.
+law existing_transaction:
+  for ~S: Type
+  for ~P: Type
+  for ~R: Type
+  for ~E: Type
+  for ~eq: P -> P -> Bool
+  for ~dup_p: P -> P & P
+  for ~dup_r: R -> R & R
+  for ~decide: S -> P -> C.Decision<S, R, E>
+  for q: P
+  for -o: C.Outcome<R>
+  for -first_at: U32
+  for -s: S
+  for p: P
+  for -at: U32
+  for commit: U32
+  for -save: U32
+  for -delete: U32
+  for -keep: U32
+  for -emit: U32
+  for -id: String
+  {Tx.observed(~S, ~P, ~R, ~E,
+    C.step(~S, ~P, ~R, ~E, ~eq, ~dup_p, ~dup_r, ~decide, Some{C.Record{q, o, first_at}}, s, p, at),
+    commit, save, delete, keep, emit, id) ==
+    existing(S, P, R, E, eq(q, p), o, commit) : Tx.Trace<S, P, R, E, C.Reply<R>>}
