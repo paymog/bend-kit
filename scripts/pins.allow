@@ -16,5 +16,6 @@ bend-kit-collections@0.1.6.0  # #1746 re-pins direct users after the collections
 bend-kit-url@0.4.1.0  # #1768 re-pins direct users after URL 0.4.2.0 publishes.
 bend-kit-router@0.2.0.0  # #1786 re-pins camber after router 0.2.0.1 publishes.
 bend-kit-dns@0.8.1.0  # #1781 re-pins http, postgres, and redis after DNS 0.8.2.0 publishes.
+bend-kit-tty@0.1.0.2  # #1838 re-pins Text after tty 0.1.0.3 publishes.
 bend-kit-webhooks@0.17.1.1  # #1807 re-pins runner after webhooks 0.17.1.2 publishes.
 bend-kit-files@0.4.0.3  # #1836 re-pins direct users after files 0.4.0.4 publishes.

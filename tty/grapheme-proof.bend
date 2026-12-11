@@ -1,6 +1,7 @@
 import Base
 import bend-kit-unicode@0.1.0.0/unicode.bend as U
 import bend-kit-unicode@0.1.0.0/tables.bend as G
+import ./text.bend as Text
 
 def Clusters() -> Data:
   List<&2, String>
@@ -38,13 +39,10 @@ def rev_cat(+a: Clusters(), +b: Clusters()) -> {rev(cat(a, b)) == cat(rev(b), re
     rev_source(a, b, Nil{}), rev_acc(b, Nil{}, rev(a)))
 
 def seed(+c: U32) -> U.Gr:
-  +q = G.gb(c)
-  U.Gr{q, U.next.ri(0, q, False{}), U.next.ep(q, 0), U.next.incb(q, 0), SCon{Chr{c}, SNil{}}, Nil{}}
+  Text.pad.seed(c)
 
 def scan(s: String, z: U.Gr) -> U.Gr:
-  match s:
-    case SNil{}: z
-    case SCon{Chr{+c}, t}: scan(t, U.gr.step(z, c))
+  Text.pad.scan(s, z)
 
 def scan_cat(+a: String, +b: String, +z: U.Gr) -> {scan(String.append(a, b), z) == scan(b, scan(a, z)) : U.Gr}:
   match a:

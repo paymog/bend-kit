@@ -1,8 +1,8 @@
 # Terminal text
 
 ```bend
-import bend-kit-tty@0.1.0.2/tty.bend as Tty
-import bend-kit-tty@0.1.0.2/text.bend as Text
+import bend-kit-tty@0.1.0.3/tty.bend as Tty
+import bend-kit-tty@0.1.0.3/text.bend as Text
 ```
 
 `tty.bend` provides wrappers for its text helpers. Import `text.bend` directly for pure width and style functions. `text.bend` imports `bend-kit-unicode@0.1.0.0/unicode.bend` by name.

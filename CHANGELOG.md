@@ -239,6 +239,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 - `websocket` 0.4.1.6: use current sibling releases with matching types.
 - `bytes` 0.3.3.2: import Int by name without changing its version or public types.
 - `tty` 0.1.0.2: import Unicode by name without changing its version or text behavior.
+- `tty` 0.1.0.3: reach the requested width even when the final grapheme absorbs the first padding space (#1834).
 - `template` 0.4.0.0: mark nonempty source lines in parsed nodes. Both renderers indent nested standalone partials once, preserve blank lines and variable newlines, and keep the 64-level limit. Add `NLine` and remove the old output indentation and trimming helpers.
 - `f32array` 0.2.4.1: prove the big-endian array-to-Bytes-to-array round trip for every input below `2^30` elements. Share the little-endian proof stack and retain all F32 bit patterns in the law's domain.
 - `runner` 0.22.0.4: align the webhook example and its published guidance with Hairpin 0.19.0.0 and Webhooks 0.17.0.0. Remove the completed Hairpin consumer pin exceptions.
