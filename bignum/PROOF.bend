@@ -1,11 +1,19 @@
 import Base
 import ./LAWS.bend as Laws
+import ./division-proof.bend as Div
+import ./add-default-proof.bend as Add
+import ./signed-add-proof.bend as Signed
+import ./order-proof.bend as Order
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 
-def Laws.add_carry():
-  {==}
+def Laws.add_agrees_with_int(a,b,ca,cb):
+  Signed.add(U32.to_nat(10000),L.pow2(32n),{==},{==},Add.default_fit(),{==},a,b,ca,cb)
 
-def Laws.subtract_inverse():
-  {==}
+def Laws.sub_agrees_with_int(a,b,ca,cb):
+  Signed.sub(U32.to_nat(10000),L.pow2(32n),{==},{==},Add.default_fit(),{==},a,b,ca,cb)
+
+def Laws.compare_magnitudes(a,b,dx,dy,tx,ty):
+  Order.compare(10000,U32.to_nat(10000),{==},{==},a,b,dx,dy,tx,ty)
 
 def Laws.signed_product():
   {==}
@@ -13,8 +21,11 @@ def Laws.signed_product():
 def Laws.divide_negative():
   {==}
 
-def Laws.divide_by_zero():
-  {==}
+def Laws.divide_by_numeric_zero(a,b,canonical):
+  Div.numeric.guard(a,b,10000n,{==},canonical)
+
+def Laws.division_result_signs(sa,sb,a,b):
+  Div.sign(sa,sb,a,b)
 
 def Laws.power():
   {==}
@@ -55,22 +66,10 @@ def Laws.rational_decimal_roundtrip():
 def Laws.rational_repeating():
   {==}
 
-def Laws.integer_abs():
-  {==}
-
-def Laws.integer_zero():
-  {==}
-
 def Laws.integer_order():
   {==}
 
 def Laws.integer_modpower():
-  {==}
-
-def Laws.decimal_zero():
-  {==}
-
-def Laws.decimal_negative():
   {==}
 
 def Laws.decimal_subtract():
@@ -94,13 +93,7 @@ def Laws.decimal_rescale_inexact():
 def Laws.decimal_fraction():
   {==}
 
-def Laws.rational_integer():
-  {==}
-
 def Laws.rational_negative():
-  {==}
-
-def Laws.rational_zero():
   {==}
 
 def Laws.rational_subtract():
