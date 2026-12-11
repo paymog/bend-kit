@@ -49,6 +49,11 @@ def selected(s: Bool, +x: F.F64, +t: F.F64, eq: {F.F64.trunc(x) == t : F.F64},
       Bounds.join(x,F.floor.truncated(x,t),t,Bounds.floor_case(F.F64.is_lt(x,t),x,t,{==},nn,tn,ti,_ => over),
         (Order.of_not_reverse(x,t,nn,tn,unchanged),ti))
 
+def truncated_integral(+x: F.F64,+t: F.F64,tt: {F.F64.trunc(x) == t : F.F64},
+    nn: {F.F64.is_nan(x) == False{} : Bool}) -> {M.truncate(t) == t : F.F64}:
+  %tt : {M.truncate(_) == _ : F.F64}
+  I.integral(x,nn)
+
 def exact_mid(+a: U32, +b: U32, +nn: {F.F64.is_nan(F.F64{a,b}) == False{} : Bool}, +lo: N.le(1023n,M.exponent(a)), +hi: N.lt(M.exponent(a),1075n)) ->
     LowerUpper(F.F64{a,b}):
   +x = {F.F64{a,b} : F.F64}
@@ -62,10 +67,10 @@ def exact_mid(+a: U32, +b: U32, +nn: {F.F64.is_nan(F.F64{a,b}) == False{} : Bool
   +ei = Cut.exp_same(a,lo)
   +en = Equal.cong(U32,Nat,U32.to_nat,U.exp_word(c),U.exp_word(a),ei)
   +out = F.F64.add(t,U.step(neg))
-  +wit : W.Witness(neg,M.exponent(a),R.target(k,x),out) = (%en : W.Witness(neg,_,R.target(k,x),out); Limbs.exact(a,b,lo,hi))
+  wit : W.Witness(neg,M.exponent(a),R.target(k,x),out) = (%en : W.Witness(neg,_,R.target(k,x),out); Limbs.exact(a,b,lo,hi))
   +tt = Cut.trunc(a,b,nn,lo)
   +tn = Cut.no_nan(c,d,(%Equal.sym(Nat,M.exponent(c),M.exponent(a),en) : N.lt(_,1075n); hi))
-  +ti = (%tt : {M.truncate(_) == _ : F.F64}; I.integral(x,nn))
+  +ti = truncated_integral(x,t,tt,nn)
   selected(neg,x,t,tt,nn,tn,ti,no_adjust(neg,a,b,c,d,sign,{==},B.trim_le(Nat.sub(k,32n),a),B.trim_le(k,b)),
     Mid.with_witness(neg,a,b,out,sign,lo,nn,wit))
 
