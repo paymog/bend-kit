@@ -1,6 +1,42 @@
 import Base
 import ./LAWS.bend as Laws
 import ./encode-admission-proof.bend as Admission
+import ./decoder-entry-proof.bend as Entry
+import ../lemmas/array.bend as Tree
+import ./pure.bend as R
+import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+
+import ./head-phase-proof.bend as Head
+import ./blob-prefix-proof.bend as Blob
+import ./item-prefix-proof.bend as Item
+import ../bytes/search-proof.bend as Search
+import ../bytes/append-proof.bend as Packed
+
+def next_from_snapshot(+len: U32,-a: Array<U32>,-out: Bytes.Bytes,-v: R.Val,+end: U32,
+    w: Tree.Snapshot(U32,a), got: {R.decode(Bytes.Bytes{len,a},0) == (out,R.Reply{v,end}) : Bytes.Bytes & R.Step}) ->
+    {R.next(R.Reader{Bytes.Bytes{len,a},0,R.SHead{0,Nil{}}}) ==
+      (R.Reader{out,end,R.SHead{end,Nil{}}},R.Got{v}) : R.Reader & R.Next}:
+  match w:
+    case Tuple{+tree,Tuple{+same,unit}}:
+      %same : {R.next(R.Reader{Bytes.Bytes{len,_},0,R.SHead{0,Nil{}}}) ==
+        (R.Reader{out,end,R.SHead{end,Nil{}}},R.Got{v}) : R.Reader & R.Next}
+      Entry.next_success(len,tree,out,v,end,
+        (%Equal.sym(Array<U32>,Tree.reify(U32,tree),a,same) :
+          {R.decode(Bytes.Bytes{len,_},0) == (out,R.Reply{v,end}) : Bytes.Bytes & R.Step}; got))
+
+def Laws.decode_agrees_with_unchunked_next(input,out,v,end,got):
+  match input:
+    case Bytes.Bytes{+len,a}: next_from_snapshot(len,a,out,v,end,Tree.snapshot(U32,a),got)
+
+def Laws.resume_line_agreement(fuel,prior_fuel,kind,pos,stack,old,a,len,b,tail,extra,limit,
+    ca,cb,sa,sb,fits,extends,joined,width,inside,seen,known,more,miss):
+  +observed : {Packed.peek(a,pos) == kind : U32} = (
+    %Item.byte_pair(old,a,pos,inside) : {Laws.byte_value(_) == kind : U32}
+    seen)
+  +missing = Equal.cong(Bytes.Bytes & Maybe<&2,U32>,Maybe<&2,Nat>,Search.result,
+    Bytes.find.from(Laws.buffer(old,a),"\r\n",U32.add(pos,1)),(Laws.buffer(old,a),None{}),miss)
+  Head.from_parked(fuel,prior_fuel,kind,pos,old,a,len,b,tail,extra,limit,stack,Blob.Extension{ca,cb,sa,sb,fits,extends,joined},
+    width,inside,observed,known,more,missing)
 
 def Laws.encode_admits_exactly_resp_values(v):
   Admission.exact(v)
