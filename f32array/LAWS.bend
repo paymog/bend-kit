@@ -4,6 +4,7 @@ import ./f32array.bend as A
 import ../lemmas/perfect.bend as P
 import ../lemmas/lemmas.bend as L
 import ./map-view-proof.bend as MapView
+import ./slice-model-proof.bend as Slice
 
 def octets(xs: List<&2, U32>) -> String:
   match xs:
@@ -25,9 +26,9 @@ def count(r: A.F32Array & U32) -> U32:
 def len(a: A.F32Array) -> U32:
   count(A.length(a))
 
-def piece(r: A.F32Array & A.F32Array) -> List<&2, F32>:
+def sliced(r: A.F32Array & A.F32Array) -> A.F32Array & List<&2,F32>:
   (a, b) = r
-  list(b)
+  (a, A.to_list(b))
 
 def lists(m: Maybe<&1, A.F32Array>) -> Maybe<&2, List<&2, F32>>:
   match m:
@@ -171,14 +172,13 @@ law set_past_len:
   for h: {U32.is_lt(i,len(a)) == False{} : Bool}
   {A.set(a,i,v) == a : A.F32Array}
 
-law slice_middle:
-  {piece(A.slice(of([1.0, 2.5, neg2(), 0.5, 3.0]), 1, 3)) == [2.5, neg2(), 0.5] : List<&2, F32>}
-
-law slice_clamps_count:
-  {piece(A.slice(of([1.0, 2.5, neg2()]), 1, 9)) == [2.5, neg2()] : List<&2, F32>}
-
-law slice_clamps_start:
-  {piece(A.slice(of([1.0, 2.5, neg2()]), 7, 2)) == [] : List<&2, F32>}
+law slice_matches_list:
+  for a: A.F32Array
+  for +start: U32
+  for +count: U32
+  for valid: Packed(a)
+  for fits: P.lt(Nat.add(Slice.width(U32.to_nat(start),U32.to_nat(count),U32.to_nat(len(a))),7n),L.pow2(32n))
+  {sliced(A.slice(a,start,count)) == (a,Slice.view(A.to_list(a),U32.to_nat(start),U32.to_nat(count))) : A.F32Array & List<&2,F32>}
 
 law concat_pieces:
   {list(A.concat([of([1.0, 2.5]), of([]), of([neg2(), 0.5, 3.0])])) == [1.0, 2.5, neg2(), 0.5, 3.0] : List<&2, F32>}
@@ -256,12 +256,6 @@ law bytes_roundtrip_be:
 
 law set_second_cell:
   {list(A.set(of(eleven()), 8, 0.5)) == [1.0, 2.5, neg2(), 0.5, 3.0, 4.0, 5.0, 6.0, 0.5, 8.0, 9.0] : List<&2, F32>}
-
-law slice_aligned:
-  {piece(A.slice(of(eleven()), 8, 2)) == [7.0, 8.0] : List<&2, F32>}
-
-law slice_across_cells:
-  {piece(A.slice(of(eleven()), 5, 5)) == [4.0, 5.0, 6.0, 7.0, 8.0] : List<&2, F32>}
 
 # An aligned slice moves whole cells, so its last cell must lose the lanes past its len.
 law slice_aligned_tail:
