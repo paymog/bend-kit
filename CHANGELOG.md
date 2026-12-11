@@ -9,6 +9,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 ## Unreleased
 - `multipart` 0.4.0.0: move `form` and `boundary.new` to `form.bend` so callers can use the pure codec without loading crypto. Apply the same header size limit whether a header arrives whole or split (#1428).
 - `router` 0.2.0.1: prove pairwise route matching, exact parameter capture, and rejection of duplicate or invalid parameter names (#1439).
+- `dns` 0.8.2.0: add A/IN query decoding and a single-answer response builder. Prove query admission and round trips over valid host names and 16-bit transaction IDs (#1427).
 - `csv` 0.3.0.4: keep parser step counts from wrapping at the largest byte lengths and prove that parser failures and cursor offsets stay within the input bounds (#1426).
 - `bitcoin` 0.1.5.0, `multipart` 0.4.1.0: re-pin `bend-kit-crypto` to 0.2.3.0 (#1694).
 - `bitcoin` 0.1.6.0: add BIP32 paths and extended keys in `bip32.bend`: path text, the 78-octet encoding, xprv/xpub text through `ext.encode` and `ext.decode`, the master key from a seed, and child key derivation (`ckd`, `neuter`, `derive`) through `secp256k1`. Proves that paths read back from their text and extended keys from their octets (#1622).

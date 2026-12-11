@@ -3,11 +3,13 @@
 A DNS codec and host lookup. `pure.bend` contains the codec and model helpers. `dns.bend` contains lookup IO.
 
 ```bend
-import bend-kit-dns@0.8.1.0/pure.bend as Pure
-import bend-kit-dns@0.8.1.0/dns.bend as Dns
+import bend-kit-dns@0.8.2.0/pure.bend as Pure
+import bend-kit-dns@0.8.2.0/dns.bend as Dns
 ```
 
 `query(id, name)` builds a standard A query, or `None` for an empty label, a label longer than 63 bytes, a non-ASCII label, or a name longer than 255 bytes in wire form (RFC 1035 §2.3.4). A final dot is accepted. `answer(id, msg)` returns the first A record for that id, skipping CNAMEs before it.
+
+`read_query(packet)` reads an uncompressed A/IN query in the format emitted by `query`, returning the transaction ID and host name without a final dot. `build_response(id, name, ip)` builds a matching response with one A/IN record from a packed IPv4 address. Use a 16-bit ID for exact round trips.
 
 Use `Pure.query`, `Pure.answer`, `Pure.nameserver`, `Pure.nameservers`, `Pure.hosts`, and `Pure.resolve.literal` for pure operations. These definitions moved out of `dns.bend`. Resolver IO entry points stay in `dns.bend`.
 
@@ -17,7 +19,7 @@ Use `Pure.query`, `Pure.answer`, `Pure.nameserver`, `Pure.nameservers`, `Pure.ho
 
 This package imports `bend-kit-wire@0.4.9.0` and `bend-kit-bytes@0.3.3.3`.
 
-Proofs import only `pure.bend` and cover concrete fixtures for `query`, `answer`, nameserver parsing, hosts-file parsing, and literal addresses. They import no foreign effects or unsafe definitions. They do not prove all resolver behavior or cover `effs/dns.c` and `effs/dns.js`.
+The pure codec laws cover query admission, query and response round trips, response header validation, and bounded cursor reads. They do not cover the resolver IO in `effs/dns.c` or `effs/dns.js`.
 
 `check.bend` checks packet parsing and resolves `0:0:0:0:0:0:0:1` through `resolve.all.os`. It requires the OS resolver to return `::1`. This bypasses the literal fast path and needs no public DNS service or IPv6 route.
 

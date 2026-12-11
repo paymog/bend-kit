@@ -5,6 +5,7 @@ import ./answer-header-proof.bend as Header
 import ./answer-record-proof.bend as Record
 import ./query-validity-proof.bend as Query
 import ./query-readback-proof.bend as Readback
+import ./response-roundtrip-proof.bend as Response
 
 # RFC 1035 §7.3: a response with a different transaction ID is not the answer.
 law answer_wrong_id_any:
@@ -47,6 +48,14 @@ law query_roundtrip:
   for id16: Readback.Id16(id)
   for valid: {Query.Valid(name) == True{} : Bool}
   {Readback.Read(Dns.query(id,name)) == Some{Dns.Question{id,Dns.strip_dot(name)}} : Maybe<&2,Dns.Question>}
+
+law response_roundtrip:
+  for +id: U32
+  for +name: String
+  for +ip: U32
+  for id16: Readback.Id16(id)
+  for valid: {Query.Valid(name) == True{} : Bool}
+  {Response.Answer(id,Dns.build_response(id,name,ip)) == Some{Dns.dotted(ip)} : Maybe<&2,String>}
 
 def bytes(xs: List<&2, U32>) -> String:
   match xs:

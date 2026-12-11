@@ -5,6 +5,7 @@ import ./answer-header-proof.bend as Header
 import ./answer-record-proof.bend as Record
 import ./query-validity-proof.bend as Query
 import ./query-readback-proof.bend as Readback
+import ./response-roundtrip-proof.bend as Response
 
 def Laws.answer_wrong_id_any(id, packet, mismatch):
   Header.wrong_id(id, packet, mismatch)
@@ -23,6 +24,9 @@ def Laws.query_accepts_valid_host_names(id,name):
 
 def Laws.query_roundtrip(id,name,id16,valid):
   Readback.roundtrip(id,name,id16,valid)
+
+def Laws.response_roundtrip(id,name,ip,id16,valid):
+  Response.roundtrip(id,name,ip,id16,valid)
 
 def Laws.query_wire():
   {==}
