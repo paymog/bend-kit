@@ -30,6 +30,12 @@ def Laws.nfd_idempotent(s):
 def Laws.nfc_after_nfd(s):
   Nfc.after_nfd(s, Nfd.idempotent(s))
 
+def Laws.nfd_after_nfc(s):
+  Nfc.preserves(s)
+
+def Laws.nfc_idempotent(s):
+  Nfc.idempotent(s)
+
 def Laws.nfc_part0():
   {==}
 

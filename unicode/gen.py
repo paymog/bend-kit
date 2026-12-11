@@ -3,6 +3,7 @@
 import os
 import urllib.request
 
+from composition_certificate import generate as composition_certificate
 from fold_certificate import generate as fold_certificate
 
 VERSION = "17.0.0"
@@ -202,6 +203,7 @@ def main():
     with open(os.path.join(HERE, "tables.bend"), "w") as out:
         out.write("\n".join(parts))
     fold_certificate()
+    composition_certificate()
 
 
 if __name__ == "__main__":
