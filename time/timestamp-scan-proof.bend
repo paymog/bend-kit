@@ -2,13 +2,13 @@ import Base
 import ./pure.bend as T
 
 def digit(+d: U32,s: String) -> String:
-  SCon{Chr{U32.add(d,48)},s}
+  SCon{Chr{U32.add(48,d)},s}
 
-def step(+n: Nat,+d: U32,+s: String,+x: U32,e: {T.is_digit(U32.add(d,48)) == True{} : Bool}) ->
-  {T.digits.go(1n+n,digit(d,s),x,True{}) == T.digits.go(n,s,U32.sub(U32.add(U32.mul(x,10),U32.add(d,48)),48),True{}) : Maybe<&1,U32 & String>}:
-  %Equal.sym(Bool,T.is_digit(U32.add(d,48)),True{},e) :
-    {T.digits.go(n,s,U32.sub(U32.add(U32.mul(x,10),U32.add(d,48)),48),_) ==
-     T.digits.go(n,s,U32.sub(U32.add(U32.mul(x,10),U32.add(d,48)),48),True{}) : Maybe<&1,U32 & String>}
+def step(+n: Nat,+d: U32,+s: String,+x: U32,e: {T.is_digit(U32.add(48,d)) == True{} : Bool}) ->
+  {T.digits.go(1n+n,digit(d,s),x,True{}) == T.digits.go(n,s,U32.sub(U32.add(U32.mul(x,10),U32.add(48,d)),48),True{}) : Maybe<&1,U32 & String>}:
+  %Equal.sym(Bool,T.is_digit(U32.add(48,d)),True{},e) :
+    {T.digits.go(n,s,U32.sub(U32.add(U32.mul(x,10),U32.add(48,d)),48),_) ==
+     T.digits.go(n,s,U32.sub(U32.add(U32.mul(x,10),U32.add(48,d)),48),True{}) : Maybe<&1,U32 & String>}
   {==}
 
 def continue(+n: Nat,r: Maybe<&1,U32 & String>) -> Maybe<&1,U32 & String>:
