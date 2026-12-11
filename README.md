@@ -57,6 +57,7 @@ The effects load these libraries at run time. Set the override when the library 
 |---|---|---|
 | OpenSSL 3 `libssl` | `wire` TLS, HTTPS in `http` and `hairpin` | `BEND_LIBSSL` |
 | OpenSSL 3 `libcrypto` | `crypto`, and signing through it | `BEND_LIBCRYPTO` |
+| `libsecp256k1` | `secp256k1` | `BEND_LIBSECP256K1` |
 | `libsqlite3` | `sqlite` | `BEND_LIBSQLITE` |
 | `libz` | `zlib` inflate and gzip, `archive` DEFLATE, `http` gzip | `BEND_LIBZ` |
 | `libzstd` | `zlib` and `http` zstd | `BEND_LIBZSTD` |
@@ -136,6 +137,7 @@ Each package README has the import, one example, and the limits that change the 
 | Package | Import | What it does |
 |---|---|---|
 | [`crypto`](crypto) | `bend-kit-crypto@0.2.3.0/crypto.bend` | Digests (including RIPEMD-160 and HASH160), HMAC, HKDF, AEAD, scrypt, RSA, and P-256 through OpenSSL 3. |
+| [`secp256k1`](secp256k1) | `bend-kit-secp256k1@0.1.0.0/secp256k1.bend` | ECDSA, BIP340 Schnorr, and BIP32/BIP341 key tweaks on secp256k1 through libsecp256k1. |
 | [`oauth2`](oauth2) | `bend-kit-oauth2@0.18.0.0/oauth2.bend` | Client credentials, refresh, and authorization code with PKCE. |
 | [`authz`](authz) | `bend-kit-authz@0.1.0.0/authz.bend` | Pure authorization policies: deny-overrides, default deny, intersection, and fail-closed missing context. |
 | [`jwt`](jwt) | `bend-kit-jwt@0.18.0.1/jwt.bend` | HS256/384/512, RS256, and ES256, plus JWKS lookup. |
