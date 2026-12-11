@@ -94,3 +94,21 @@ def copy(~T: Data, xs: List<&2, T>, +i: Nat, +x: T, h: At(~T, xs, i, x)) -> At(~
     case Nil{} _: Empty.absurd(Empty & Empty, h)
     case Con{a, rest} 0n: eq_copy(~T, a, x, h)
     case Con{a, rest} 1n+p: copy(~T, rest, p, x, h)
+
+def undo_cons(~T: Data, +xs: List<&2, T>, +pre: Nat, +i: Nat, +x: T,
+    h: At(~T, xs, Nat.add(pre, 1n+i), x)) -> At(~T, xs, Nat.add(1n+pre, i), x):
+  %N.add_succ(pre, i) : At(~T, xs, _, x)
+  h
+
+def after_reversed(~T: Data, before: List<&2, T>, +xs: List<&2, T>, +i: Nat, +x: T, h: At(~T, xs, i, x)) ->
+    At(~T, List.reverse.go(&2, T, before, xs), Nat.add(List.length(&2, T, before), i), x):
+  match before:
+    case Nil{}: h
+    case Con{+e, +tail}:
+      undo_cons(~T, List.reverse.go(&2, T, tail, Con{e, xs}), List.length(&2, T, tail), i, x, after_reversed(~T, tail, Con{e, xs}, 1n+i, x, h))
+
+def head_after(~T: Data, +before: List<&2, T>, +x: T, +tail: List<&2, T>) ->
+    At(~T, List.reverse.go(&2, T, before, Con{x, tail}), List.length(&2, T, before), x):
+  +k = List.length(&2, T, before)
+  %N.add_zero(k) : At(~T, List.reverse.go(&2, T, before, Con{x, tail}), _, x)
+  after_reversed(~T, before, Con{x, tail}, 0n, x, {==})
