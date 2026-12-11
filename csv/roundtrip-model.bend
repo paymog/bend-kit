@@ -61,3 +61,9 @@ def bytes(rs: List<&2, List<&2, String>>) -> List<&1, List<&1, Bytes.Bytes>>:
   match rs:
     case Nil{}: Nil{}
     case Con{h, t}: bytes.row(h) <> bytes(t)
+
+def fields.many(x: String, +y: String, +rest: List<&2, String>, +tail: String) ->
+  {fields(x <> y <> rest, tail) == field(x, fields.more(y <> rest, tail)) : String}:
+  match x:
+    case SNil{}: {==}
+    case SCon{_, _}: {==}

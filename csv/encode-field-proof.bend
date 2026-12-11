@@ -68,3 +68,37 @@ def field(+s: String, +acc: List<&2, String>, +lim: Nat, +fit: N.le(lim, L.pow2(
     (%Equal.sym(Nat, n, String.length(s), Count.count(s, lim, fit, bound)) : {C.needs.go(_, r, 0) == (a, q) : Array<U32> & Bool};
       Needs.bridge(s, t, 0, Source.source.reads(s, lim, bound, fit, hs)))) : {C.enc.pick(len, _, M.bytes.row(acc)) == out : List<&1, Bytes.Bytes>}
   picked(q, s, acc, len, t, p, split(s, lim, fit, bound, hs))
+
+def quoted.text(+xs: List<&2, String>, +acc: List<&2, String>, +tail: String, h: Chunks.Nonempty(xs)) ->
+    {Q.render(Q.put(xs, acc), tail) == Q.render(acc, SCon{Chr{34}, M.join("\"\"", xs, SCon{Chr{34}, tail})}) : String}:
+  match xs:
+    case Nil{}: Empty.absurd({Q.render(acc, tail) == Q.render(acc, SCon{Chr{34}, SCon{Chr{34}, tail}}) : String}, h)
+    case Con{+x, +rest}: Q.put.text(x, rest, acc, tail)
+
+def text(quote: Bool, +s: String, +acc: List<&2, String>, +tail: String) ->
+    {Q.render(encoded(quote, s, acc), tail) == Q.render(acc, M.field.pick(quote, s, tail)) : String}:
+  match quote:
+    case False{}: {==}
+    case True{}: quoted.text(M.chunks(s), acc, tail, Chunks.nonempty(s))
+
+def quoted.rest.octets(+xs: List<&2, String>, +acc: List<&2, String>, got: Count.OctetPieces(xs), past: Count.OctetPieces(acc)) ->
+    Count.OctetPieces(Q.put.rest(xs, acc)):
+  match xs:
+    case Nil{}: past
+    case Con{+x, +rest}:
+      (h, t) = got
+      quoted.rest.octets(rest, x <> "\"\"" <> acc, t, (h, {==}, past))
+
+def quoted.octets(+xs: List<&2, String>, +acc: List<&2, String>, got: Count.OctetPieces(xs), past: Count.OctetPieces(acc)) ->
+    Count.OctetPieces(Q.put(xs, acc)):
+  match xs:
+    case Nil{}: past
+    case Con{+x, +rest}:
+      (h, t) = got
+      ({==}, quoted.rest.octets(rest, x <> "\"" <> acc, t, (h, {==}, past)))
+
+def octets(quote: Bool, +s: String, +acc: List<&2, String>, h: Oct.Octets(s), past: Count.OctetPieces(acc)) ->
+    Count.OctetPieces(encoded(quote, s, acc)):
+  match quote:
+    case False{}: (h, past)
+    case True{}: quoted.octets(M.chunks(s), acc, Oct.chunks(s, h), past)
