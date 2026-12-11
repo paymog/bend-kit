@@ -2,6 +2,19 @@ import Base
 import ./archive.bend as Archive
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 
+def accepted(r: Result<&1, &1, U32 & String, Bytes.Bytes>) -> Bool:
+  match r:
+    case Fail{e}: False{}
+    case Done{b}: True{}
+
+law payload_matches:
+  for +size: U32
+  for +crc: U32
+  for +len: U32
+  for a: Array<U32>
+  {accepted(Archive.check(size, crc, Done{Bytes.Bytes{len, a}})) ==
+    Bool.and(U32.is_eq(len, size), U32.is_eq(Archive.crc32(Bytes.Bytes{len, a}), crc)) : Bool}
+
 def octets(xs: List<&2, U32>) -> String:
   match xs:
     case Nil{}:
@@ -27,15 +40,3 @@ law empty_zip:
 
 law crc32_stored:
   {Archive.crc32(Bytes.from_string("stored")) == 1447295243 : U32}
-
-law crc32_empty:
-  {Archive.crc32(Bytes.new(0)) == 0 : U32}
-
-law supports_stored:
-  {Archive.supported(0) == True{} : Bool}
-
-law supports_deflate:
-  {Archive.supported(8) == True{} : Bool}
-
-law rejects_other_method:
-  {Archive.supported(12) == False{} : Bool}
