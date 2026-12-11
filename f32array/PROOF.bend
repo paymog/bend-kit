@@ -9,6 +9,7 @@ import ./alignment-proof.bend as Alignment
 import ./frame-proof.bend as Frame
 import ./list-access-proof.bend as Access
 import ./list-roundtrip-proof.bend as ListRoundtrip
+import ./map-proof.bend as Map
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 
 def Laws.new_zeros():
@@ -43,8 +44,8 @@ def Laws.slice_clamps_start():
 def Laws.concat_pieces():
   {==}
 
-def Laws.map_each():
-  {==}
+def Laws.map_matches_list(f,a,valid,limit,word_limit,fit):
+  Map.with_limit(~f,a,valid,limit,word_limit,fit)
 
 def Laws.map_keeps_tail():
   {==}
@@ -100,9 +101,6 @@ def Laws.slice_aligned_tail():
   {==}
 
 def Laws.concat_cells():
-  {==}
-
-def Laws.map_cells():
   {==}
 
 def Laws.fold_cells():
