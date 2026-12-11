@@ -1,5 +1,7 @@
 import Base
 import bend-mathlib@0.8.0.0/nat.bend as N
+import ./add-proof.bend as D
+import ./sub-word-proof.bend as R
 
 type Quotient<-b: Nat,-x: Nat,-q: Nat> is Data:
   Quotient{lo: N.le(Nat.mul(q,b),x), hi: N.lt(x,Nat.mul(1n+q,b))}
@@ -26,3 +28,19 @@ def product.pred(+b: Nat,+d: Nat) -> {Nat.sub(Nat.mul(1n+d,b),b) == Nat.mul(d,b)
   +p = Nat.mul(d,b)
   %Equal.sym(Nat,Nat.add(b,p),Nat.add(p,b),N.add_comm(b,p)) : {Nat.sub(_,b) == p : Nat}
   N.add_sub_cancel(p,b)
+
+def from.div(+b: Nat,+x: Nat,+pos: N.lt(0n,b)) -> Quotient<b,x,Nat.div(x,b)>:
+  +q = Nat.div(x,b)
+  +v = Nat.mul(q,b)
+  +r = Nat.mod(x,b)
+  +s = Nat.add(v,r)
+  +u = Nat.mul(1n+q,b)
+  +e = D.divmod(x,b,pos)
+  +lo = N.div_mul_le_self(x,b)
+  +step = N.add_lt_add_left(r,b,v,R.rem.limit(x,b,pos))
+  +hi : N.lt(x,u) = (%e : N.lt(_,u); %N.add_comm(v,b) : N.lt(s,_); step)
+  Quotient{lo,hi}
+
+def div.bound(+b: Nat,+x: Nat,+r: Nat,h: N.lt(x,Nat.mul(r,b))) -> N.lt(Nat.div(x,b),r):
+  +q = Nat.div(x,b)
+  N.lt_of_mul_lt_mul_right(q,r,b,N.lt_of_le_of_lt(Nat.mul(q,b),x,Nat.mul(r,b),N.div_mul_le_self(x,b),h))
