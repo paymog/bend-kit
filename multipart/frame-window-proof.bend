@@ -11,6 +11,12 @@ import ./packed-slice-proof.bend as Slice
 def Rest(+v: Bytes.View, +at: U32, +tail: String, +bound: Nat) -> Type:
   {Bytes.observe(Slice.drop(v, at)) == tail : String} & Bytes.Canonical(Slice.drop(v, at)) & Bytes.room(Bytes.count(Slice.drop(v, at)), bound)
 
+def use_rest(-A: Type, +v: Bytes.View, +at: U32, +tail: String, +bound: Nat, h: Rest(v, at, tail, bound),
+    f: {Bytes.observe(Slice.drop(v, at)) == tail : String} -> Bytes.Canonical(Slice.drop(v, at)) ->
+      Bytes.room(Bytes.count(Slice.drop(v, at)), bound) -> A) -> A:
+  match h:
+    case Tuple{text, Tuple{clean, fit}}: f(text, clean, fit)
+
 def strip(+v: Bytes.View, +at: U32, +prefix: String, +tail: String,
     seen: {Bytes.observe(v) == prefix ++ tail : String}, pos: {U32.to_nat(at) == String.length(prefix) : Nat}) ->
     {String.drop(Bytes.observe(v), U32.to_nat(at)) == tail : String}:

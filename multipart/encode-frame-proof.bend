@@ -111,3 +111,18 @@ def encode_forward(+b: String, +ps: List<&2, Part>, +bound: Nat, wide: N.le(boun
     {Mp.encode(b, parts(ps)) == Done{Bytes.wire(Cat.concat(pieces(ps, b, Nil{})))} : Result<&1, &1, String, B.Bytes>}:
   %order(ps, b, Nil{}, Nil{}) : {Mp.encode(b, parts(ps)) == Done{Bytes.wire(Cat.concat(_))} : Result<&1, &1, String, B.Bytes>}
   encode(b, ps, bound, wide, boundary, nf, valid)
+
+def allowed_cons(+n: String, +f: Maybe<&2, String>, +c: Maybe<&2, String>, +body: Bytes.View, +rest: List<&2, Part>, +delim: String, +bound: Nat,
+    +ct: {Mp.enc.ctype.ok(c) == True{} : Bool}, +miss: {Search.seek(Bytes.observe(body), delim, 0n) == None{} : Maybe<&2, Nat>},
+    +canonical: Bytes.Canonical(body), +room: Bytes.room(Bytes.count(body), bound),
+    both: Allowed(rest, delim, bound) & Allowed(rest, delim, bound)) ->
+    Allowed(Con{Part{n, f, c, body}, rest}, delim, bound) & Allowed(Con{Part{n, f, c, body}, rest}, delim, bound):
+  (a, b) = both
+  ((ct, (miss, (canonical, (room, a)))), (ct, (miss, (canonical, (room, b)))))
+
+def allowed_pair(+ps: List<&2, Part>, +delim: String, +bound: Nat, h: Allowed(ps, delim, bound)) ->
+    Allowed(ps, delim, bound) & Allowed(ps, delim, bound):
+  match ps h:
+    case Nil{} Unit{}: (Unit{}, Unit{})
+    case Con{Part{+n, +f, +c, +body}, +rest} Tuple{ct, Tuple{miss, Tuple{canonical, Tuple{room, tail}}}}:
+      allowed_cons(n, f, c, body, rest, delim, bound, ct, miss, canonical, room, allowed_pair(rest, delim, bound, tail))
