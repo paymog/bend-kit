@@ -42,11 +42,12 @@ Import the version the callee imports when you pass it a value. The newest folde
 
 This section comes from entry-file imports and package versions. Run `scripts/repin.py --guidance` to update it without hub access.
 
-`http@0.45.1.2` imports: `bytes@0.3.3.3`, `concurrency@0.2.0.0`, `dns@0.8.1.0`, `http2@0.6.0.2`, `json@0.7.3.2`, `time@0.3.0.6`, `url@0.4.1.0`, `wire@0.4.9.0`, `zlib@0.7.0.5`.
+`http@0.45.1.6` imports: `bytes@0.3.3.3`, `concurrency@0.2.0.0`, `dns@0.8.1.0`, `http2@0.6.0.2`, `json@0.7.3.2`, `time@0.3.0.6`, `url@0.4.1.0`, `wire@0.4.9.0`, `zlib@0.7.0.5`.
 
 | Dependency pin | Consumers |
 |---|---|
-| `bend-kit-http@0.45.1.2` | `camber@0.19.2.3`, `hairpin@0.19.1.1`, `jwt@0.18.0.1`, `llm@0.19.2.0`, `oauth2@0.18.0.0`, `sigv4@0.17.1.1`, `webhooks@0.17.1.1` |
+| `bend-kit-http@0.45.1.2` | `camber@0.19.2.3`, `jwt@0.18.0.1`, `llm@0.19.2.0`, `oauth2@0.18.0.0`, `sigv4@0.17.1.1`, `webhooks@0.17.1.1` |
+| `bend-kit-http@0.45.1.6` | `hairpin@0.19.1.2` |
 | `bend-kit-hairpin@0.19.1.1` | `jwt@0.18.0.1`, `llm@0.19.2.0`, `oauth2@0.18.0.0`, `sigv4@0.17.1.1`, `webhooks@0.17.1.1` |
 
 ## Native libraries
@@ -127,7 +128,7 @@ Each package README has the import, one example, and the limits that change the 
 | [`wire`](wire) | `bend-kit-wire@0.4.9.0/wire.bend` | TCP, UDP, and TLS sockets. |
 | [`http`](http) | `bend-kit-http@0.45.1.6/http.bend` | HTTP/1.1 and HTTP/2 client, and an HTTP/1.1 server. |
 | [`http2`](http2) | `bend-kit-http2@0.6.0.5/http2.bend` | RFC 9113 frames and an incremental HTTP/2 client. HPACK is `hpack.bend`. |
-| [`hairpin`](hairpin) | `bend-kit-hairpin@0.19.1.1/hairpin.bend` | An HTTP client: base URL, headers, pool, cookies, redirects, streams, and proven retries with a shared budget, deadlines, and a circuit breaker. |
+| [`hairpin`](hairpin) | `bend-kit-hairpin@0.19.1.2/hairpin.bend` | An HTTP client: base URL, headers, pool, cookies, redirects, streams, and proven retries with a shared budget, deadlines, and a circuit breaker. |
 | [`retry`](retry) | `bend-kit-retry@0.3.0.0/retry.bend` | A pure retry policy: a shared attempt budget, a deadline, bounded backoff with jitter, and a circuit breaker, with proofs. |
 | [`websocket`](websocket) | `bend-kit-websocket@0.5.0.0/websocket.bend` | RFC 6455 client handshake and frames. |
 | [`multipart`](multipart) | `bend-kit-multipart@0.4.1.0/multipart.bend` | RFC 7578 form-data encode and decode. |

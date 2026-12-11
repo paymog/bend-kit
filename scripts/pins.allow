@@ -9,6 +9,7 @@ bend-kit-scheduler@0.4.4.0  # #1742 re-pins runner after scheduler 0.5.0.0 publi
 bend-kit-json@0.7.3.2  # #1481 re-pins json importers after json 0.7.3.3 publishes.
 bend-kit-zlib@0.7.0.5  # #1503 re-pins http and archive after zlib 0.7.0.10 publishes.
 bend-kit-http@0.45.1.2  # #1527 re-pins importers after HTTP 0.45.1.6 publishes.
+bend-kit-hairpin@0.19.1.1  # #1811 re-pins direct users after Hairpin 0.19.1.2 publishes.
 bend-kit-http2@0.6.0.2  # #1540 re-pins http after http2 0.6.0.3 publishes.
 bend-kit-resources@0.1.0.0  # #1740 re-pins direct users after resources 0.1.0.1 publishes.
 bend-kit-collections@0.1.6.0  # #1746 re-pins direct users after the collections headline law releases.
