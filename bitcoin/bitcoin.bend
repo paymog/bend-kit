@@ -1,4 +1,4 @@
-# Bitcoin transactions: legacy and SegWit (BIP144) serialization with proven round trip and canonical parse, txid, wtxid, BIP143/BIP341 sighashes, PSBT, addresses, BIP39 mnemonics, and BIP32 HD keys. Source: https://github.com/paymog/bend-kit/tree/main/bitcoin
+# Bitcoin transactions: legacy and SegWit (BIP144) serialization with proven round trip and canonical parse, txid, wtxid, BIP143/BIP341 sighashes, PSBT, addresses, BIP39 mnemonics, BIP32 HD keys, Taproot output keys, and the PSBT finalizer. Source: https://github.com/paymog/bend-kit/tree/main/bitcoin
 import Base
 import bend-kit-bytes@0.3.3.5/bytes.bend as Bytes
 import bend-kit-crypto@0.2.3.0/crypto.bend as Crypto
@@ -373,7 +373,9 @@ def ext.of(m: Maybe<&2, List<&2, Nat>>) -> Maybe<&2, Bip32.Ext>:
 def ext.decode.shape(+s: String) -> IO(Maybe<&2, Bip32.Ext>):
   do IO<Maybe<&2, Bip32.Ext>>:
     m : Maybe<&2, List<&2, Nat>> <- base58check.decode(s)
-    return ext.of(m)def master.of(+n: Addr.Network, r: Result<&1, &1, U32 & String, U32 & Array<U32>>) -> Result<&1, &1, U32 & String, Bip32.Ext>:
+    return ext.of(m)
+
+def master.of(+n: Addr.Network, r: Result<&1, &1, U32 & String, U32 & Array<U32>>) -> Result<&1, &1, U32 & String, Bip32.Ext>:
   match r:
     case Fail{e}:
       Fail{e}
@@ -555,3 +557,137 @@ def ext.decode(+s: String) -> IO(Maybe<&2, Bip32.Ext>):
   do IO<Maybe<&2, Bip32.Ext>>:
     m : Maybe<&2, Bip32.Ext> <- ext.decode.shape(s)
     key.check(m)
+
+def fail.l(e: U32 & String) -> IO(Result<&1, &1, U32 & String, List<&2, Nat>>):
+  do IO<Result<&1, &1, U32 & String, List<&2, Nat>>>:
+    return Fail{e}
+
+def tagged.go(+msg: List<&2, Nat>, r: Result<&1, &1, U32 & String, List<&2, Nat>>) -> IO(Result<&1, &1, U32 & String, List<&2, Nat>>):
+  match r:
+    case Fail{e}:
+      fail.l(e)
+    case Done{+th}:
+      do IO<Result<&1, &1, U32 & String, List<&2, Nat>>>:
+        h : Result<&1, &1, U32 & String, U32 & Array<U32>> <- sha256(Tx.to_bytes(Tx.cat(th, Tx.cat(th, msg))))
+        return digest.octets(h)
+
+# The BIP340 tagged hash: SHA-256 of SHA-256(tag) twice, then the message.
+def tagged(+tag: String, +msg: List<&2, Nat>) -> IO(Result<&1, &1, U32 & String, List<&2, Nat>>):
+  do IO<Result<&1, &1, U32 & String, List<&2, Nat>>>:
+    r : Result<&1, &1, U32 & String, U32 & Array<U32>> <- sha256(Tx.to_bytes(Tx.octets(tag)))
+    tagged.go(msg, digest.octets(r))
+
+def or.nil(m: Maybe<&2, List<&2, Nat>>) -> List<&2, Nat>:
+  match m:
+    case None{}:
+      Nil{}
+    case Some{+x}:
+      x
+
+# The BIP341 tweak of an x-only internal key and an optional script tree Merkle root.
+def taproot.tweak(+internal: List<&2, Nat>, +root: Maybe<&2, List<&2, Nat>>) -> IO(Result<&1, &1, U32 & String, List<&2, Nat>>):
+  tagged("TapTweak", Tx.cat(internal, or.nil(root)))
+
+def xonly.tweak.b(x: Bytes.Bytes, t: Bytes.Bytes) -> IO(Result<&1, &1, U32 & String, List<&2, Nat>>):
+  Bytes.Bytes{+xn, xa} = x
+  Bytes.Bytes{+tn, ta} = t
+  do IO<Result<&1, &1, U32 & String, List<&2, Nat>>>:
+    r : Result<&1, &1, U32 & String, U32 & Array<U32>> <- Secp.xonly.tweak_add.words(xn, xa, tn, ta)
+    return digest.octets(r)
+
+def drop.parity(r: Result<&1, &1, U32 & String, List<&2, Nat>>) -> Result<&1, &1, U32 & String, List<&2, Nat>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+k}:
+      Done{List.drop(&2, Nat, k, 1n)}
+
+def output.go(+internal: List<&2, Nat>, r: Result<&1, &1, U32 & String, List<&2, Nat>>) -> IO(Result<&1, &1, U32 & String, List<&2, Nat>>):
+  match r:
+    case Fail{e}:
+      fail.l(e)
+    case Done{+t}:
+      do IO<Result<&1, &1, U32 & String, List<&2, Nat>>>:
+        q : Result<&1, &1, U32 & String, List<&2, Nat>> <- xonly.tweak.b(Tx.to_bytes(internal), Tx.to_bytes(t))
+        return drop.parity(q)
+
+# The 32-octet x-only BIP341 output key of an x-only internal key, with no script tree (BIP86) or a Merkle root.
+def taproot.output_key(+internal: List<&2, Nat>, +root: Maybe<&2, List<&2, Nat>>) -> IO(Result<&1, &1, U32 & String, List<&2, Nat>>):
+  do IO<Result<&1, &1, U32 & String, List<&2, Nat>>>:
+    t : Result<&1, &1, U32 & String, List<&2, Nat>> <- taproot.tweak(internal, root)
+    output.go(internal, t)
+
+def xonly.b(k: Bytes.Bytes) -> IO(Result<&1, &1, U32 & String, List<&2, Nat>>):
+  Bytes.Bytes{+kn, ka} = k
+  do IO<Result<&1, &1, U32 & String, List<&2, Nat>>>:
+    r : Result<&1, &1, U32 & String, U32 & Array<U32>> <- Secp.xonly.create.words(kn, ka)
+    return digest.octets(r)
+
+def seckey.tweak.b(k: Bytes.Bytes, t: Bytes.Bytes) -> IO(Result<&1, &1, U32 & String, List<&2, Nat>>):
+  Bytes.Bytes{+kn, ka} = k
+  Bytes.Bytes{+tn, ta} = t
+  do IO<Result<&1, &1, U32 & String, List<&2, Nat>>>:
+    r : Result<&1, &1, U32 & String, U32 & Array<U32>> <- Secp.seckey.xonly_tweak_add.words(kn, ka, tn, ta)
+    return digest.octets(r)
+
+def seckey.go(+k: List<&2, Nat>, r: Result<&1, &1, U32 & String, List<&2, Nat>>) -> IO(Result<&1, &1, U32 & String, List<&2, Nat>>):
+  match r:
+    case Fail{e}:
+      fail.l(e)
+    case Done{+t}:
+      seckey.tweak.b(Tx.to_bytes(k), Tx.to_bytes(t))
+
+def seckey.x(+k: List<&2, Nat>, +root: Maybe<&2, List<&2, Nat>>, r: Result<&1, &1, U32 & String, List<&2, Nat>>) -> IO(Result<&1, &1, U32 & String, List<&2, Nat>>):
+  match r:
+    case Fail{e}:
+      fail.l(e)
+    case Done{+x}:
+      do IO<Result<&1, &1, U32 & String, List<&2, Nat>>>:
+        t : Result<&1, &1, U32 & String, List<&2, Nat>> <- taproot.tweak(x, root)
+        seckey.go(k, t)
+
+# The secret key that signs for taproot.output_key of this key's x-only key and the same root (the key path).
+def taproot.seckey(+k: List<&2, Nat>, +root: Maybe<&2, List<&2, Nat>>) -> IO(Result<&1, &1, U32 & String, List<&2, Nat>>):
+  do IO<Result<&1, &1, U32 & String, List<&2, Nat>>>:
+    x : Result<&1, &1, U32 & String, List<&2, Nat>> <- xonly.b(Tx.to_bytes(k))
+    seckey.x(k, root, x)
+
+def compressed(k: List<&2, Nat>) -> Bool:
+  match k:
+    case Nil{}:
+      False{}
+    case Con{+p, +x}:
+      Bool.and(Bool.or(Nat.is_eq(p, 2n), Nat.is_eq(p, 3n)), Nat.is_eq(Tx.len(x), 32n))
+
+def p2wpkh.of(r: Result<&1, &1, U32 & String, List<&2, Nat>>) -> Result<&1, &1, U32 & String, Addr.Script>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+h}:
+      Done{Addr.P2WPKH{h}}
+
+def p2wpkh.go(+pub: List<&2, Nat>) -> IO(Result<&1, &1, U32 & String, Addr.Script>):
+  do IO<Result<&1, &1, U32 & String, Addr.Script>>:
+    h : Result<&1, &1, U32 & String, List<&2, Nat>> <- hash160.b(Tx.to_bytes(pub))
+    return p2wpkh.of(h)
+
+def fail.s(+why: String) -> IO(Result<&1, &1, U32 & String, Addr.Script>):
+  do IO<Result<&1, &1, U32 & String, Addr.Script>>:
+    return Fail{(22, why)}
+
+# The P2WPKH scriptPubKey of a 33-octet compressed public key (BIP84 receive and change keys).
+def p2wpkh.script(+pub: List<&2, Nat>) -> IO(Result<&1, &1, U32 & String, Addr.Script>):
+  Bool.pick(IO(Result<&1, &1, U32 & String, Addr.Script>), compressed(pub), p2wpkh.go(pub), fail.s("p2wpkh: the public key must be 33 octets, compressed"))
+
+def p2tr.of(r: Result<&1, &1, U32 & String, List<&2, Nat>>) -> Result<&1, &1, U32 & String, Addr.Script>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+q}:
+      Done{Addr.P2TR{q}}
+
+# The P2TR scriptPubKey of an x-only internal key and an optional Merkle root; BIP86 keys have no root.
+def p2tr.script(+internal: List<&2, Nat>, +root: Maybe<&2, List<&2, Nat>>) -> IO(Result<&1, &1, U32 & String, Addr.Script>):
+  do IO<Result<&1, &1, U32 & String, Addr.Script>>:
+    q : Result<&1, &1, U32 & String, List<&2, Nat>> <- taproot.output_key(internal, root)
+    return p2tr.of(q)

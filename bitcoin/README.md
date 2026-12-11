@@ -1,17 +1,17 @@
 # bitcoin
 
 ```bend
-import bend-kit-bitcoin@0.1.6.0/bitcoin.bend as Btc
-import bend-kit-bitcoin@0.1.6.0/tx.bend as Tx
-import bend-kit-bitcoin@0.1.6.0/sighash.bend as Sig
-import bend-kit-bitcoin@0.1.6.0/psbt.bend as Psbt
-import bend-kit-bitcoin@0.1.6.0/address.bend as Addr
-import bend-kit-bitcoin@0.1.6.0/bip39.bend as Bip39
-import bend-kit-bitcoin@0.1.6.0/english.bend as English
-import bend-kit-bitcoin@0.1.6.0/bip32.bend as Bip32
+import bend-kit-bitcoin@0.1.7.0/bitcoin.bend as Btc
+import bend-kit-bitcoin@0.1.7.0/tx.bend as Tx
+import bend-kit-bitcoin@0.1.7.0/sighash.bend as Sig
+import bend-kit-bitcoin@0.1.7.0/psbt.bend as Psbt
+import bend-kit-bitcoin@0.1.7.0/address.bend as Addr
+import bend-kit-bitcoin@0.1.7.0/bip39.bend as Bip39
+import bend-kit-bitcoin@0.1.7.0/english.bend as English
+import bend-kit-bitcoin@0.1.7.0/bip32.bend as Bip32
 ```
 
-Bitcoin transactions: the legacy serialization and the SegWit serialization of BIP144, with txid and wtxid, the signature hashes of BIP143 (SegWit v0) and BIP341 (Taproot key path), PSBT v0 (BIP174, with the BIP371 Taproot fields), addresses, BIP39 mnemonics, and BIP32 paths and extended keys. `tx.bend` is the pure codec, `sighash.bend` the pure signature messages, `psbt.bend` the pure PSBT codec, `address.bend` the pure scripts and addresses, `bip39.bend` the pure word indices, `english.bend` the wordlist, and `bip32.bend` the pure path text and extended key codec. `address.bend` imports `bend-kit-bech32@0.1.0.1` and `bend-kit-base58@0.1.0.1`. `bitcoin.bend` adds the hashes and the Base58Check checksum through `bend-kit-crypto@0.2.3.0`. All import `bend-kit-bytes@0.3.3.5`.
+Bitcoin transactions: the legacy serialization and the SegWit serialization of BIP144, with txid and wtxid, the signature hashes of BIP143 (SegWit v0) and BIP341 (Taproot key path), PSBT v0 (BIP174, with the BIP371 Taproot fields), addresses, BIP39 mnemonics, BIP32 HD keys, Taproot output keys, and the PSBT finalizer and extractor. `tx.bend` is the pure codec, `sighash.bend` the pure signature messages, `psbt.bend` the pure PSBT codec, `address.bend` the pure scripts and addresses, `bip39.bend` the pure word indices, `english.bend` the wordlist, and `bip32.bend` the pure path text and extended key codec. `address.bend` imports `bend-kit-bech32@0.1.0.1` and `bend-kit-base58@0.1.0.1`. `bitcoin.bend` adds the hashes and the Base58Check checksum through `bend-kit-crypto@0.2.3.0`. All import `bend-kit-bytes@0.3.3.5`.
 
 | def | gives |
 |---|---|
@@ -32,6 +32,8 @@ Bitcoin transactions: the legacy serialization and the SegWit serialization of B
 | `Psbt.in.non_witness_utxo`, `in.witness_utxo`, `in.partial_sigs`, `in.sighash_type`, `in.bip32_derivations`, `in.tap_key_sig`, `in.tap_bip32_derivations`, `in.tap_internal_key` | The typed input fields for signing. |
 | `Psbt.out.bip32_derivations`, `out.tap_internal_key`, `out.tap_bip32_derivations` | The typed output fields. |
 | `Psbt.in.add_partial_sig(m, pubkey, sig)`, `Psbt.in.add_tap_key_sig(m, sig)` | Add a signature to an input map. |
+| `Psbt.in.finalize(m)`, `Psbt.finalize(p)` | The BIP174 input finalizer: a Taproot key path signature becomes the witness `[sig]`, and one P2WPKH partial signature becomes `[sig, pubkey]`. It clears the signing fields and keeps the UTXOs and unknown fields. An input that is already final stays as it is. Any other input (multisig, P2SH, legacy) gives `None`, and so does `finalize` when one input does. |
+| `Psbt.extract(p)` | The BIP174 transaction extractor: the network transaction, or `None` unless every input has a final scriptSig or witness. |
 | `Addr.Network` | `Main`, `Test`, `Signet`, or `Regtest`. |
 | `Addr.Script` | `P2PKH{hash}`, `P2WPKH{hash}`, or `P2TR{key}`, with a 20-octet hash or a 32-octet x-only output key. `Addr.script(s)` gives the scriptPubKey octets, and `Addr.script.of(xs)` reads them back. |
 | `Btc.address(n, s)` | The address of script `s` on network `n`: Base58Check for P2PKH, bech32 (BIP173) for P2WPKH, bech32m (BIP350) for P2TR. |
@@ -52,6 +54,9 @@ Bitcoin transactions: the legacy serialization and the SegWit serialization of B
 | `Btc.master(n, seed)` | The BIP32 master key of a seed: HMAC-SHA512 under the key `"Bitcoin seed"`. It fails when the left half is zero or not below the group order. |
 | `Btc.ckd(e, i, hard)` | The child at index `i` (below 2^31): CKDpriv for a private key, CKDpub for a public key. It fails for a hardened child of a public key, and for an invalid child (BIP32 says to use the next index). |
 | `Btc.neuter(e)`, `Btc.derive(path, e)` | The extended public key of an extended key, and the key at a path below `e`. |
+| `Btc.taproot.tweak(internal, root)`, `Btc.taproot.output_key(internal, root)` | The BIP341 `TapTweak` hash of a 32-octet x-only internal key and an optional Merkle root, and the 32-octet x-only output key. Pass `None` for a key with no script tree (BIP86). |
+| `Btc.taproot.seckey(k, root)` | The secret key that signs for the key path of the output key of `k`. |
+| `Btc.p2wpkh.script(pub)`, `Btc.p2tr.script(internal, root)` | The P2WPKH script of a 33-octet compressed public key, and the P2TR script of an x-only internal key. Pass the result to `Btc.address`. |
 
 A `Psbt` is `Psbt{global, inputs, outputs}`. Each map is a list of `Entry{key, value}` in file order, so unknown keys survive a round trip. The getters read the entries they know.
 
@@ -123,8 +128,8 @@ The BIP32 laws:
 
 Child keys and fingerprints go through `bend-kit-secp256k1@0.1.0.0` and `hash160` from crypto, which are foreign code, so no law covers them; the BIP32 vectors check them.
 
-The Taproot output key tweak (BIP341 `TapTweak`) needs `secp256k1`; `P2TR` takes the tweaked key.
+The Taproot tweaks also go through `secp256k1`, so the BIP341 and BIP86 vectors check them. The finalizer and extractor are pure, but no law covers them yet; the end-to-end checks below do.
 
-`serialize.bytes` and `parse.bytes` convert through `Bytes.to_string` and `Bytes.from_string`, whose round trips `bytes` proves. The hashes are foreign code, so no law covers them. `check.bend` checks the block 170 transaction and the BIP143 native P2WPKH transaction against txids and wtxids from python-bitcoinlib, and runs seven rejection cases. It checks the BIP143 native P2WPKH sighash, every key path `sigHash` in BIP341 `wallet-test-vectors.json`, and four refused messages. It parses every valid PSBT of BIP174 and BIP371 and serializes it back to the same base64, rejects every invalid one, compares each typed getter with an independent reading of each map, adds a Taproot key signature through `put`, decodes every valid BIP350 address and rejects every invalid one, renders each BIP341 `scriptPubKey` vector as its address and back, checks P2PKH, WIF, and a bad checksum, and runs every English vector of the Trezor `python-mnemonic` `vectors.json` (mnemonic, check, and seed with passphrase `TREZOR`) and five refused mnemonics. It decodes and encodes back every extended key of BIP32 test vectors 1 to 4, refuses every invalid key of vector 5, derives every private and public key of vectors 1 to 4 from its seed, derives each unhardened child from its parent xpub alone, and reads back every vector path.
+`serialize.bytes` and `parse.bytes` convert through `Bytes.to_string` and `Bytes.from_string`, whose round trips `bytes` proves. The hashes are foreign code, so no law covers them. `check.bend` checks the block 170 transaction and the BIP143 native P2WPKH transaction against txids and wtxids from python-bitcoinlib, and runs seven rejection cases. It checks the BIP143 native P2WPKH sighash, every key path `sigHash` in BIP341 `wallet-test-vectors.json`, and four refused messages. It parses every valid PSBT of BIP174 and BIP371 and serializes it back to the same base64, rejects every invalid one, compares each typed getter with an independent reading of each map, adds a Taproot key signature through `put`, decodes every valid BIP350 address and rejects every invalid one, renders each BIP341 `scriptPubKey` vector as its address and back, checks P2PKH, WIF, and a bad checksum, and runs every English vector of the Trezor `python-mnemonic` `vectors.json` (mnemonic, check, and seed with passphrase `TREZOR`) and five refused mnemonics. It decodes and encodes back every extended key of BIP32 test vectors 1 to 4, refuses every invalid key of vector 5, derives every private and public key of vectors 1 to 4 from its seed, derives each unhardened child from its parent xpub alone, and reads back every vector path. It checks the tweak, output key, and address of every BIP341 `scriptPubKey` vector, and the tweaked secret key and signature of every BIP341 key path vector. It derives the BIP84 and BIP86 receive and change addresses from their mnemonic. It signs the P2WPKH input of the BIP143 transaction from a PSBT, finalizes it, and extracts the exact signed transaction. It runs the BIP174 extractor vector, and it refuses to finalize the BIP174 multisig PSBT or to extract an unsigned input.
 
 `bench/` compares Bend with Rust, Bun, and Python.
