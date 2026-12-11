@@ -58,9 +58,6 @@ def Laws.enc_terminate():
 def Laws.rt_startup():
   {==}
 
-def Laws.rt_ssl_request():
-  {==}
-
 def Laws.rt_password():
   {==}
 
@@ -82,13 +79,7 @@ def Laws.rt_describe():
 def Laws.rt_execute():
   {==}
 
-def Laws.rt_sync():
-  {==}
-
 def Laws.rt_close():
-  {==}
-
-def Laws.rt_terminate():
   {==}
 
 def Laws.dec_front_trailing():
@@ -110,12 +101,6 @@ def Laws.enc_data_row():
   {==}
 
 def Laws.enc_error():
-  {==}
-
-def Laws.rt_auth_ok():
-  {==}
-
-def Laws.rt_auth_cleartext():
   {==}
 
 def Laws.rt_auth_sasl():
@@ -157,31 +142,7 @@ def Laws.rt_error():
 def Laws.rt_notice():
   {==}
 
-def Laws.rt_parse_complete():
-  {==}
-
-def Laws.rt_bind_complete():
-  {==}
-
-def Laws.rt_close_complete():
-  {==}
-
-def Laws.rt_no_data():
-  {==}
-
-def Laws.rt_empty_query():
-  {==}
-
-def Laws.rt_portal_suspended():
-  {==}
-
 def Laws.rt_other():
-  {==}
-
-def Laws.notice_get():
-  {==}
-
-def Laws.dec_want_header():
   {==}
 
 def Laws.dec_want_body():
@@ -209,10 +170,4 @@ def Laws.dec_col_negative():
   {==}
 
 def Laws.dec_notice_unterminated():
-  {==}
-
-def Laws.split_session():
-  {==}
-
-def Laws.split_rows():
   {==}
