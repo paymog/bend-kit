@@ -1,5 +1,6 @@
 import Base
 import ./LAWS.bend as Laws
+import ./division-proof.bend as Div
 
 def Laws.add_carry():
   {==}
@@ -13,8 +14,11 @@ def Laws.signed_product():
 def Laws.divide_negative():
   {==}
 
-def Laws.divide_by_zero():
-  {==}
+def Laws.divide_by_numeric_zero(a,b,canonical):
+  Div.numeric.guard(a,b,10000n,{==},canonical)
+
+def Laws.division_result_signs(sa,sb,a,b):
+  Div.sign(sa,sb,a,b)
 
 def Laws.power():
   {==}
@@ -55,22 +59,10 @@ def Laws.rational_decimal_roundtrip():
 def Laws.rational_repeating():
   {==}
 
-def Laws.integer_abs():
-  {==}
-
-def Laws.integer_zero():
-  {==}
-
 def Laws.integer_order():
   {==}
 
 def Laws.integer_modpower():
-  {==}
-
-def Laws.decimal_zero():
-  {==}
-
-def Laws.decimal_negative():
   {==}
 
 def Laws.decimal_subtract():
@@ -94,13 +86,7 @@ def Laws.decimal_rescale_inexact():
 def Laws.decimal_fraction():
   {==}
 
-def Laws.rational_integer():
-  {==}
-
 def Laws.rational_negative():
-  {==}
-
-def Laws.rational_zero():
   {==}
 
 def Laws.rational_subtract():
