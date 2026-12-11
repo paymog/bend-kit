@@ -6,6 +6,7 @@ import ./div-fold-proof.bend as Fold
 import ./div-unscale-proof.bend as U
 import ./div-magnitude-proof.bend as Mag
 import ./mul-kara-proof.bend as K
+import ./div-settle-proof.bend as S
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def law.result(+r: Nat,+a: B.BigInt,+b: B.BigInt,o: Maybe<&1,B.BigInt & B.BigInt>) -> Data:
@@ -53,7 +54,8 @@ def mk.eq(+r: Nat,+s: Bool,+t: Bool,+bs: M.Limbs,+q: M.Limbs,+u: M.Limbs) ->
     Equal.cong(I.Int,I.Int,v => I.add(I.mul(v,bt),r0),q0,q1,I.mk(r,xor,q)),
     Equal.cong(I.Int,I.Int,v => I.add(I.mul(q1,bt),v),r0,r1,I.mk(r,s,u)))
 
-def finish(+r: Nat,+s: Bool,+t: Bool,+as: M.Limbs,+bs: M.Limbs,qr: M.Limbs & M.Limbs,h: Mag.result(r,M.value(r,as),M.value(r,bs),qr)) ->
+def finish(+r: Nat,+s: Bool,+t: Bool,+as: M.Limbs,+bs: M.Limbs,qr: M.Limbs & M.Limbs,
+  h: U.Reconstructed<M.value(r,as),M.value(r,bs),M.value(r,S.quotient(qr)),M.value(r,B.Mag.snd(qr))>) ->
   law.result(r,B.BigInt{s,as},B.BigInt{t,bs},Some{B.BigInt.divmod.fin(s,t,qr)}):
   (+q,+u) = qr
   U.Reconstructed{exact,strict} = h
@@ -70,6 +72,11 @@ def finish(+r: Nat,+s: Bool,+t: Bool,+as: M.Limbs,+bs: M.Limbs,qr: M.Limbs & M.L
   (Equal.trans(I.Int,I.add(I.mul(qi,bi),ui),mid,I.signed(s,a),mk.eq(r,s,t,bs,q,u),back(s,t,a,b,qv,uv,exact)),
     (%Equal.sym(Nat,M.magnitude(r,B.BigInt.mk(s,u)),uv,re) : N.lt(_,b); strict))
 
+def law.from.mag(+r: Nat,+s: Bool,+t: Bool,+as: M.Limbs,+bs: M.Limbs,qr: M.Limbs & M.Limbs,h: Mag.result(r,M.value(r,as),M.value(r,bs),qr)) ->
+  law.result(r,B.BigInt{s,as},B.BigInt{t,bs},Some{B.BigInt.divmod.fin(s,t,qr)}):
+  Mag.Certificate{values,_,_} = h
+  finish(r,s,t,as,bs,qr,values)
+
 def prove(+r: Nat,+cap: Nat,+limit: Nat,+half: Nat,env: K.Settings<r,cap>,el: {U32.to_nat(9999) == limit : Nat},er: {r == 1n+limit : Nat},
   even: {r == Nat.mul(2n,half) : Nat},dr: N.lt(0n,r),+a: B.BigInt,+b: B.BigInt,ca: M.Canonical(a),cb: M.Canonical(b)) ->
   law.result(r,a,b,B.BigInt.divmod(a,b)):
@@ -78,4 +85,4 @@ def prove(+r: Nat,+cap: Nat,+limit: Nat,+half: Nat,env: K.Settings<r,cap>,el: {U
     case B.BigInt{+sa,+as} B.BigInt{+sb,+h <> +t}:
       (da,ta) = ca
       (db,tb) = cb
-      finish(r,sa,sb,as,h <> t,B.Mag.divmod(as,h <> t),Mag.prove(r,cap,limit,half,env,el,er,even,dr,as,h,t,da,db,tb))
+      law.from.mag(r,sa,sb,as,h <> t,B.Mag.divmod(as,h <> t),Mag.prove(r,cap,limit,half,env,el,er,even,dr,as,h,t,da,db,tb))

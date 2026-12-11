@@ -11,10 +11,16 @@ import ./div-long-proof.bend as Long
 import ./div-short-proof.bend as Short
 import ./div-fold-proof.bend as Fold
 import ./div-unscale-proof.bend as U
+import ./digit-proof.bend as Digits
+import ./norm-top-proof.bend as Top
 import bend-mathlib@0.8.0.0/nat.bend as N
 
+type Certificate<-r: Nat,-a: Nat,-b: Nat,-out: M.Limbs & M.Limbs> is Data:
+  Certificate{values: U.Reconstructed<a,b,M.value(r,S.quotient(out)),M.value(r,B.Mag.snd(out))>,
+    quotient: M.Canon(10000,S.quotient(out)), remainder: M.top.ok(B.Mag.snd(out))}
+
 def result(+r: Nat,+a: Nat,+b: Nat,out: M.Limbs & M.Limbs) -> Data:
-  U.Reconstructed<a,b,M.value(r,S.quotient(out)),M.value(r,B.Mag.snd(out))>
+  Certificate<r,a,b,out>
 
 def reshape(+a: Nat,+b: Nat,+q: Nat,+r: Nat,+u: Nat,+v: Nat,
   qe: {q == u : Nat},re: {r == v : Nat},h: U.Reconstructed<a,b,u,v>) -> U.Reconstructed<a,b,q,r>:
@@ -25,13 +31,14 @@ def reshape(+a: Nat,+b: Nat,+q: Nat,+r: Nat,+u: Nat,+v: Nat,
 def finish(+r: Nat,+cap: Nat,env: K.Settings<r,cap>,+a: Nat,+b: Nat,+f: U32,+pos: N.lt(0n,U32.to_nat(f)),room: N.lt(U32.to_nat(f),r),
   qr: M.Limbs & M.Limbs,h: Long.State<r,Nat.mul(b,U32.to_nat(f)),Nat.mul(a,U32.to_nat(f)),qr>) -> result(r,a,b,B.Mag.divmod.fin(f,qr)):
   (+q,+s) = qr
-  Long.State{digits,_,strict,exact} = h
+  Long.State{digits,_,strict,exact,qdigs} = h
   +qn = M.value(r,q)
   +sn = M.value(r,s)
   +d = U32.to_nat(f)
   +rem = B.Mag.norm(B.Mag.dsmall(List.reverse(&2,U32,s),f,0,Nil{}))
-  reshape(a,b,M.value(r,B.Mag.norm(q)),M.value(r,rem),qn,Nat.div(sn,d),M.norm(r,q),Short.divide(r,cap,env,s,f,pos,room,digits),
-    U.unscale(a,b,qn,d,sn,pos,exact,strict))
+  +raw = B.Mag.dsmall(List.reverse(&2,U32,s),f,0,Nil{})
+  Certificate{reshape(a,b,M.value(r,B.Mag.norm(q)),M.value(r,rem),qn,Nat.div(sn,d),M.norm(r,q),Short.divide(r,cap,env,s,f,pos,room,digits),
+    U.unscale(a,b,qn,d,sn,pos,exact,strict)),(Digits.norm(10000,q,qdigs),Top.norm(q)),Top.norm(raw)}
 
 def transport.state(+r: Nat,+a: Nat,+b: Nat,+x: Nat,+y: Nat,qr: M.Limbs & M.Limbs,
   be: {b == y : Nat},ae: {a == x : Nat},h: Long.State<r,b,a,qr>) -> Long.State<r,y,x,qr>:
