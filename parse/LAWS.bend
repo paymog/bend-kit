@@ -3,6 +3,127 @@ import ./parse.bend as P
 import ./json.bend as J
 import bend-kit-json@0.7.3.2/json.bend as Json
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
+import bend-mathlib@0.8.0.0/nat.bend as N
+
+law map_identity:
+  for ~A: Data
+  for ~p: P.Cur -> P.Res<A>
+  for c: P.Cur
+  {P.map(~A, ~A, ~(x => x), ~p, c) == p(c) : P.Res<A>}
+
+law map_composition:
+  for ~A: Data
+  for ~B: Data
+  for ~C: Data
+  for ~p: P.Cur -> P.Res<A>
+  for ~f: A -> B
+  for ~g: B -> C
+  for c: P.Cur
+  {P.map(~A, ~C, ~(x => g(f(x))), ~p, c) ==
+    P.map(~B, ~C, ~g, ~(d => P.map(~A, ~B, ~f, ~p, d)), c) : P.Res<C>}
+
+law bind_left_identity:
+  for ~A: Data
+  for ~B: Data
+  for ~k: A -> P.Cur -> P.Res<B>
+  for a: A
+  for c: P.Cur
+  {P.bind(~A, ~B, ~(d => P.pure(A, a, d)), ~k, c) == k(a, c) : P.Res<B>}
+
+law bind_right_identity:
+  for ~A: Data
+  for ~p: P.Cur -> P.Res<A>
+  for c: P.Cur
+  {P.bind(~A, ~A, ~p, ~(x => d => P.pure(A, x, d)), c) == p(c) : P.Res<A>}
+
+law bind_associativity:
+  for ~A: Data
+  for ~B: Data
+  for ~C: Data
+  for ~p: P.Cur -> P.Res<A>
+  for ~k: A -> P.Cur -> P.Res<B>
+  for ~j: B -> P.Cur -> P.Res<C>
+  for c: P.Cur
+  {P.bind(~B, ~C, ~(d => P.bind(~A, ~B, ~p, ~k, d)), ~j, c) ==
+    P.bind(~A, ~C, ~p, ~(x => d => P.bind(~B, ~C, ~(e => k(x, e)), ~j, d)), c) : P.Res<C>}
+
+def reassociate(-A: Data, -B: Data, -C: Data, pair: P.Both(P.Both(A, B), C)) -> P.Both(A, P.Both(B, C)):
+  (ab, c) = pair
+  (a, b) = ab
+  (a, (b, c))
+
+law seq_associativity:
+  for ~A: Data
+  for ~B: Data
+  for ~C: Data
+  for ~p: P.Cur -> P.Res<A>
+  for ~q: P.Cur -> P.Res<B>
+  for ~r: P.Cur -> P.Res<C>
+  for c: P.Cur
+  {P.map(~P.Both(P.Both(A, B), C), ~P.Both(A, P.Both(B, C)), ~(v => reassociate(A, B, C, v)),
+     ~(d => P.seq(~P.Both(A, B), ~C, ~(e => P.seq(~A, ~B, ~p, ~q, e)), ~r, d)), c) ==
+    P.seq(~A, ~P.Both(B, C), ~p, ~(d => P.seq(~B, ~C, ~q, ~r, d)), c) : P.Res<P.Both(A, P.Both(B, C))>}
+
+law many_stops_without_progress:
+  for ~A: Data
+  for ~p: P.Cur -> P.Res<A>
+  for +c: P.Cur
+  for v: A
+  for +d: P.Cur
+  for run: {p(c) == P.Ok{v, d} : P.Res<A>}
+  for stuck: {U32.is_lt(P.off(c), P.off(d)) == False{} : Bool}
+  {P.many(~A, ~p, c) == P.Ok{Nil{}, c} : P.Res<List<&2, A>>}
+
+def result_count(-A: Data, r: P.Res<List<&2, A>>) -> Nat:
+  match r:
+    case P.Ok{xs, c}: List.length(&2, A, xs)
+    case P.Err{o, w}: 0n
+
+law many_bounded:
+  for ~A: Data
+  for ~p: P.Cur -> P.Res<A>
+  for +c: P.Cur
+  {Nat.is_le(result_count(A, P.many(~A, ~p, c)), P.fuel(c)) == True{} : Bool}
+
+# Parentheses can change duplicate wording in tied errors; the result,
+# success cursor, and furthest failure offset still associate.
+def without_want(-A: Data, r: P.Res<A>) -> P.Res<A>:
+  match r:
+    case P.Ok{v, c}: P.Ok{v,c}
+    case P.Err{o, w}: P.Err{o,""}
+
+law alt_associativity:
+  for ~A: Data
+  for ~p: P.Cur -> P.Res<A>
+  for ~q: P.Cur -> P.Res<A>
+  for ~r: P.Cur -> P.Res<A>
+  for +c: P.Cur
+  {without_want(A, P.alt(~A, ~(d => P.alt(~A, ~p, ~q, d)), ~r, c)) ==
+    without_want(A, P.alt(~A, ~p, ~(d => P.alt(~A, ~q, ~r, d)), c)) : P.Res<A>}
+
+def cursor_valid(+len: Nat, c: P.Cur) -> Type:
+  match c:
+    case P.Cur{s, o, +n}:
+      {String.length(s) == n : Nat} & {Nat.add(U32.to_nat(o),n) == len : Nat}
+
+def cursor_result(-A: Data, +len: Nat, r: P.Res<A>) -> Type:
+  match r:
+    case P.Ok{v,c}: cursor_valid(len,c)
+    case P.Err{o,w}: Unit
+
+law start_valid:
+  for +s: String
+  cursor_valid(String.length(s),P.start(s))
+
+law satisfy_preserves_cursor:
+  for ~accept: @+c: U32 -> Bool
+  for want: String
+  for +c: P.Cur
+  for +len: Nat
+  for cap: N.lt(len,L.pow2(32n))
+  for valid: cursor_valid(len,c)
+  cursor_result(U32,len,P.satisfy(~accept,want,c))
 
 def cur(s: String, +o: U32, n: Nat) -> P.Cur:
   P.Cur{s, o, n}
