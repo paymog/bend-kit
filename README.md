@@ -87,7 +87,7 @@ Each package README has the import, one example, and the limits that change the 
 | [`encoding`](encoding) | `bend-kit-encoding@0.5.0.3/encoding.bend` | UTF-8 between `String` and `Bytes`. |
 | [`bech32`](bech32) | `bend-kit-bech32@0.1.0.1/bech32.bend` | Bech32 and Bech32m strings, with proven round trip and canonical decode. |
 | [`base58`](base58) | `bend-kit-base58@0.1.0.1/base58.bend` | Base58 with the Bitcoin alphabet, with proven round trip and canonical decode. |
-| [`bitcoin`](bitcoin) | `bend-kit-bitcoin@0.1.4.0/bitcoin.bend` | Bitcoin transactions, legacy and SegWit, with proven round trip and canonical parse, txid, wtxid, BIP143/BIP341 sighashes, PSBT v0, addresses, and BIP39 mnemonics. |
+| [`bitcoin`](bitcoin) | `bend-kit-bitcoin@0.1.5.0/bitcoin.bend` | Bitcoin transactions, legacy and SegWit, with proven round trip and canonical parse, txid, wtxid, BIP143/BIP341 sighashes, PSBT v0, addresses, and BIP39 mnemonics. |
 | [`unicode`](unicode) | `bend-kit-unicode@0.1.0.0/unicode.bend` | Unicode 17.0 category, NFC/NFD, case folding, and grapheme clusters. |
 | [`regex`](regex) | `bend-kit-regex@0.11.0.1/regex.bend` | Linear-time RE2 matching, with capture groups and `(?i)`. |
 | [`parse`](parse) | `bend-kit-parse@0.2.0.0/parse.bend` | Parser combinators over text. `parse/json.bend` is a JSON grammar on them, not the `json` package. |
@@ -129,7 +129,7 @@ Each package README has the import, one example, and the limits that change the 
 | [`hairpin`](hairpin) | `bend-kit-hairpin@0.19.1.1/hairpin.bend` | An HTTP client: base URL, headers, pool, cookies, redirects, streams, and proven retries with a shared budget, deadlines, and a circuit breaker. |
 | [`retry`](retry) | `bend-kit-retry@0.3.0.0/retry.bend` | A pure retry policy: a shared attempt budget, a deadline, bounded backoff with jitter, and a circuit breaker, with proofs. |
 | [`websocket`](websocket) | `bend-kit-websocket@0.5.0.0/websocket.bend` | RFC 6455 client handshake and frames. |
-| [`multipart`](multipart) | `bend-kit-multipart@0.4.0.0/multipart.bend` | RFC 7578 form-data encode and decode. |
+| [`multipart`](multipart) | `bend-kit-multipart@0.4.1.0/multipart.bend` | RFC 7578 form-data encode and decode. |
 
 ### Identity
 

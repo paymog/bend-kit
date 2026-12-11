@@ -1,7 +1,7 @@
 # Bitcoin transactions: legacy and SegWit (BIP144) serialization with proven round trip and canonical parse, txid, wtxid, BIP143/BIP341 sighashes, PSBT, addresses, and BIP39 mnemonics. Source: https://github.com/paymog/bend-kit/tree/main/bitcoin
 import Base
 import bend-kit-bytes@0.3.3.5/bytes.bend as Bytes
-import bend-kit-crypto@0.2.2.2/crypto.bend as Crypto
+import bend-kit-crypto@0.2.3.0/crypto.bend as Crypto
 import ./tx.bend as Tx
 import ./sighash.bend as Sig
 import ./psbt.bend as Psbt
