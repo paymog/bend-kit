@@ -285,3 +285,7 @@ def pub.version(n: Addr.Network) -> Nat:
       76067358n
     case _:
       70617039n
+
+# The public version that matches a private one: xprv to xpub, tprv to tpub.
+def pub.of(+v: Nat) -> Nat:
+  Bool.pick(Nat, Nat.is_eq(v, 76066276n), 76067358n, Bool.pick(Nat, Nat.is_eq(v, 70615956n), 70617039n, v))
