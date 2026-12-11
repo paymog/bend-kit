@@ -9,6 +9,8 @@ import ../bytes/buffer-proof.bend as Buffer
 import ../bytes/reverse-proof.bend as Reverse
 import ../bytes/hub-proof.bend as Hub
 import ../bytes/PROOF.bend as BytesLaws
+import ../bytes/canonical-model.bend as Model
+import ../bytes/search-proof.bend as Search
 
 type View is Data:
   View{size: U32, words: Tree.Tree<U32>}
@@ -120,3 +122,15 @@ def assoc(+a: View, +b: View, +c: View, +bound: Nat, +wide: N.le(bound, L.pow2(3
   %Equal.sym(B.Bytes, B.append(wire(a), wire(append(b, c))), wire(append(a, append(b, c))), bridge(a, append(b, c))) :
     {wire(append(append(a, b), c)) == _ : B.Bytes}
   joined(a, b, c, bound, wide, l, h, ha, hc, ab, bc)
+
+def visible_length(v: View, +bound: Nat, valid: Canonical(v), +fit: room(count(v), bound),
+    +wide: N.le(bound, L.pow2(32n))) -> {String.length(observe(v)) == count(v) : Nat}:
+  View{+n, +t} = v
+  +d = Local.depth(Local.words(n))
+  +tree_ok = Model.and_right(U32.is_le(n, 4294967292), Local.canonical.go(d, Tree.reify(U32, t), n), valid)
+  %Equal.sym(String, Local.to_string(Local.Bytes{n, Tree.reify(U32, t)}), Packed.to_string(n, t), Packed.to_bridge(n, t)) :
+    {String.length(_) == U32.to_nat(n) : Nat}
+  %Equal.sym(String, Packed.to_string(n, t), Search.visible(n, t),
+      Reverse.to_string_take(d, t, n, Reverse.shape_of_canon(d, t, n, tree_ok), Reverse.depth_of(n, bound, fit, wide), Reverse.cap_of(n, bound, fit, wide), L.u32_to_nat_lt(n))) :
+    {String.length(_) == U32.to_nat(n) : Nat}
+  Search.visible_len(n, t, Reverse.shape_of_canon(d, t, n, tree_ok), bound, fit, wide)

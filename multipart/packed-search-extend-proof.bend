@@ -67,3 +67,17 @@ def stable(+a: Bytes.View, +b: Bytes.View, +i: U32, +needle: String, +bound: Nat
   +a_room = Bytes.room_le(Bytes.count(a), Nat.add(Bytes.count(a), Bytes.count(b)), bound, N.le_add_right(Bytes.count(a), Bytes.count(b)), room)
   after_append(a, b, i, needle, bound, wide, room, fit, nf, seek_hit(a, needle, i, e, seek(a, needle, bound, ha, a_room, wide, nf)),
     Bytes.facts(a, b, bound, ha, hb, room, wide))
+
+def miss(v: Bytes.View, +needle: String, +bound: Nat, valid: Bytes.Canonical(v), room: Bytes.room(Bytes.count(v), bound),
+    wide: N.le(bound, L.pow2(32n)), nf: N.lt(String.length(needle), bound), missed: {Search.seek(Bytes.observe(v), needle, 0n) == None{} : Maybe<&2, Nat>}) ->
+    {B.find(Bytes.wire(v), needle) == (Bytes.wire(v), None{}) : B.Bytes & Maybe<&2, U32>}:
+  Bytes.View{+n, +t} = v
+  +p : Bytes.View = Bytes.View{n, t}
+  h = Find.find(n, t, needle, bound, shape(n, t, valid), room, wide, nf)
+  %Equal.sym(B.Bytes & Maybe<&2, U32>, B.find(Bytes.wire(p), needle), (Bytes.wire(p), Find.from_found(Search.seek(B.to_string(Bytes.wire(p)), needle, 0n))), h) :
+    {_ == (Bytes.wire(p), None{}) : B.Bytes & Maybe<&2, U32>}
+  %Equal.sym(String, B.to_string(Bytes.wire(p)), Bytes.observe(p), Hub.to_string.same(n, t)) :
+    {(Bytes.wire(p), Find.from_found(Search.seek(_, needle, 0n))) == (Bytes.wire(p), None{}) : B.Bytes & Maybe<&2, U32>}
+  %Equal.sym(Maybe<&2, Nat>, Search.seek(Bytes.observe(p), needle, 0n), None{}, missed) :
+    {(Bytes.wire(p), Find.from_found(_)) == (Bytes.wire(p), None{}) : B.Bytes & Maybe<&2, U32>}
+  {==}

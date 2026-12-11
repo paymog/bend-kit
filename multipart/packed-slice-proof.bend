@@ -43,3 +43,16 @@ def observe(+s: String, +bound: Nat, +room: Bytes.room(String.length(s), bound),
   +canonical : {Local.canonical(buf) == True{} : Bool} =
     (%e : {Local.canonical(_) == True{} : Bool}; Reverse.canonical_from_string(s, bound, room, wide))
   (Packed.canonical_length(s, bound, room, wide), (text, canonical))
+
+def size_le(v: Bytes.View, +start: U32, +width: U32) ->
+    N.le(Bytes.count(slice(v, start, width)), Bytes.count(v)):
+  Bytes.View{+n, t} = v
+  +clamp = U32.min(start, n)
+  +j = U32.to_nat(clamp)
+  +m = U32.to_nat(n)
+  +k = Bytes.count(slice(Bytes.View{n, t}, start, width))
+  +hj = Slice.min_le(start, n)
+  +cut : N.le(k, Nat.sub(m, j)) = (%L.u32_sub_nat(n, clamp, hj) : N.le(k, _); Slice.min_le(width, U32.sub(n, clamp)))
+  +used : N.le(Nat.add(j, k), m) =
+    (%N.add_sub_of_le(j, m, hj) : N.le(Nat.add(j, k), _); N.add_le_add_left(k, Nat.sub(m, j), j, cut))
+  N.le_trans(k, Nat.add(j, k), m, N.le_add_left(k, j), used)
