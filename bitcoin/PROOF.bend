@@ -2055,6 +2055,122 @@ def unsigned.top(+p: Psbt.Psbt, +tx: Btc.Tx, +ev: {Psbt.valid(p) == True{} : Boo
 def Laws.psbt_unsigned(bs, p, tx, h, e):
   unsigned.top(p, tx, keep_valid(Psbt.rawparse(bs), p, h), e)
 
+# The input map that the finalizer leaves for one signer.
+def fx.fmap(s: Laws.Signer) -> List<&2, Psbt.Entry>:
+  match s:
+    case Laws.TapKey{+sig}:
+      [Psbt.Entry{[8n], Btc.witness([sig])}]
+    case Laws.Wpkh{+sig, +pk, +a, +h}:
+      [Psbt.Entry{[1n], Btc.txout(Laws.wpkh.out(a, h))}, Psbt.Entry{[8n], Btc.witness([sig, pk])}]
+
+def fx.fmaps(ss: List<&2, Laws.Signer>) -> List<&2, List<&2, Psbt.Entry>>:
+  match ss:
+    case Nil{}:
+      Nil{}
+    case Con{+s, t}:
+      Con{fx.fmap(s), fx.fmaps(t)}
+
+def fx.utxo(+o: Btc.TxOut, +h: Laws.Out(o)) -> {Psbt.wutxo.of(Some{Btc.txout(o)}) == Some{o} : Maybe<&2, Btc.TxOut>}:
+  %MList.append_nil(&2, Nat, Btc.txout(o)) : {Psbt.whole(Btc.TxOut, Btc.rtxout(_)) == Some{o} : Maybe<&2, Btc.TxOut>}
+  %Equal.sym(Maybe<&2, Btc.Got<Btc.TxOut>>, Btc.rtxout(Btc.cat(Btc.txout(o), Nil{})), G(Btc.TxOut, o, Nil{}), rt_txout(o, Nil{}, h)) : {Psbt.whole(Btc.TxOut, _) == Some{o} : Maybe<&2, Btc.TxOut>}
+  {==}
+
+def fx.pick(c: Bool, +x: List<&2, Psbt.Entry>, +e: {c == True{} : Bool}) -> {Bool.pick(Maybe<&2, List<&2, Psbt.Entry>>, c, Some{x}, None{}) == Some{x} : Maybe<&2, List<&2, Psbt.Entry>>}:
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      Empty.absurd({Bool.pick(Maybe<&2, List<&2, Psbt.Entry>>, False{}, Some{x}, None{}) == Some{x} : Maybe<&2, List<&2, Psbt.Entry>>}, no(e))
+
+def fx.len20(+h: List<&2, Nat>, +e: {Btc.len(h) == 20n : Nat}) -> {Nat.is_eq(Btc.len(h), 20n) == True{} : Bool}:
+  %Equal.sym(Nat, Btc.len(h), 20n, e) : {Nat.is_eq(_, 20n) == True{} : Bool}
+  {==}
+
+# The finalizer turns each signer's map into its witness entry.
+def fx.fin1(+s: Laws.Signer, +ok: Laws.SignerOK(s)) -> {Psbt.in.finalize(Laws.signed.map(s)) == Some{fx.fmap(s)} : Maybe<&2, List<&2, Psbt.Entry>>}:
+  match s:
+    case Laws.TapKey{+sig}:
+      {==}
+    case Laws.Wpkh{+sig, +pk, +a, +h}:
+      (+st, +rest) = ok
+      (+out, +hl) = rest
+      +m = Laws.signed.map(Laws.Wpkh{sig, pk, a, h})
+      %Equal.sym(Maybe<&2, Btc.TxOut>, Psbt.wutxo.of(Some{Btc.txout(Laws.wpkh.out(a, h))}), Some{Laws.wpkh.out(a, h)}, fx.utxo(Laws.wpkh.out(a, h), out)) : {Psbt.fin.wpkh(_, [Psbt.PartialSig{pk, sig}], m) == Some{fx.fmap(Laws.Wpkh{sig, pk, a, h})} : Maybe<&2, List<&2, Psbt.Entry>>}
+      fx.pick(Psbt.p2wpkh(Con{0n, Con{20n, h}}), fx.fmap(Laws.Wpkh{sig, pk, a, h}), fx.len20(h, hl))
+
+def fx.all(+ss: List<&2, Laws.Signer>, +ok: Laws.SignersOK(ss)) -> {Psbt.fin.all(Laws.signed.maps(ss)) == Some{fx.fmaps(ss)} : Maybe<&2, List<&2, List<&2, Psbt.Entry>>>}:
+  match ss:
+    case Nil{}:
+      {==}
+    case Con{+s, +t}:
+      (+o1, +ot) = ok
+      %Equal.sym(Maybe<&2, List<&2, Psbt.Entry>>, Psbt.in.finalize(Laws.signed.map(s)), Some{fx.fmap(s)}, fx.fin1(s, o1)) : {Psbt.fin.cons(List<&2, Psbt.Entry>, _, Psbt.fin.all(Laws.signed.maps(t))) == Some{fx.fmaps(Con{s, t})} : Maybe<&2, List<&2, List<&2, Psbt.Entry>>>}
+      %Equal.sym(Maybe<&2, List<&2, List<&2, Psbt.Entry>>>, Psbt.fin.all(Laws.signed.maps(t)), Some{fx.fmaps(t)}, fx.all(t, ot)) : {Psbt.fin.cons(List<&2, Psbt.Entry>, Some{fx.fmap(s)}, _) == Some{fx.fmaps(Con{s, t})} : Maybe<&2, List<&2, List<&2, Psbt.Entry>>>}
+      {==}
+
+def fx.wit(+ws: List<&2, List<&2, Nat>>, +st: Laws.Stack(ws)) -> {Psbt.wit.of(Btc.rwitness(Btc.witness(ws))) == ws : List<&2, List<&2, Nat>>}:
+  %MList.append_nil(&2, Nat, Btc.witness(ws)) : {Psbt.wit.of(Btc.rwitness(_)) == ws : List<&2, List<&2, Nat>>}
+  %Equal.sym(Maybe<&2, Btc.Got<List<&2, List<&2, Nat>>>>, Btc.rwitness(Btc.cat(Btc.witness(ws), Nil{})), G(List<&2, List<&2, Nat>>, ws, Nil{}), rt_witness(ws, Nil{}, st)) : {Psbt.wit.of(_) == ws : List<&2, List<&2, Nat>>}
+  {==}
+
+def fx.in1(+p: Btc.OutPoint, +q: Nat, +s: Laws.Signer, +ok: Laws.SignerOK(s), +xt: List<&2, Btc.TxIn>, +t: List<&2, Laws.Signer>,
+  +ih: {Psbt.ext.ins(xt, fx.fmaps(t)) == Some{Laws.witnessed(xt, t)} : Maybe<&2, List<&2, Btc.TxIn>>}) ->
+  {Psbt.ext.in(p, q, Psbt.get(fx.fmap(s), [7n]), Psbt.get(fx.fmap(s), [8n]), Psbt.ext.ins(xt, fx.fmaps(t))) == Some{Con{Btc.TxIn{p, Nil{}, q, Laws.stack.of(s)}, Laws.witnessed(xt, t)}} : Maybe<&2, List<&2, Btc.TxIn>>}:
+  match s:
+    case Laws.TapKey{+sig}:
+      +R = {Some{Con{Btc.TxIn{p, Nil{}, q, [sig]}, Laws.witnessed(xt, t)}} : Maybe<&2, List<&2, Btc.TxIn>>}
+      %Equal.sym(Maybe<&2, List<&2, Btc.TxIn>>, Psbt.ext.ins(xt, fx.fmaps(t)), Some{Laws.witnessed(xt, t)}, ih) : {Psbt.fin.cons(Btc.TxIn, Some{Btc.TxIn{p, Nil{}, q, Psbt.wit.of(Btc.rwitness(Btc.witness([sig])))}}, _) == R : Maybe<&2, List<&2, Btc.TxIn>>}
+      %Equal.sym(List<&2, List<&2, Nat>>, Psbt.wit.of(Btc.rwitness(Btc.witness([sig]))), [sig], fx.wit([sig], ok)) : {Psbt.fin.cons(Btc.TxIn, Some{Btc.TxIn{p, Nil{}, q, _}}, Some{Laws.witnessed(xt, t)}) == R : Maybe<&2, List<&2, Btc.TxIn>>}
+      {==}
+    case Laws.Wpkh{+sig, +pk, +a, +h}:
+      (+st, +rest) = ok
+      +R = {Some{Con{Btc.TxIn{p, Nil{}, q, [sig, pk]}, Laws.witnessed(xt, t)}} : Maybe<&2, List<&2, Btc.TxIn>>}
+      %Equal.sym(Maybe<&2, List<&2, Btc.TxIn>>, Psbt.ext.ins(xt, fx.fmaps(t)), Some{Laws.witnessed(xt, t)}, ih) : {Psbt.fin.cons(Btc.TxIn, Some{Btc.TxIn{p, Nil{}, q, Psbt.wit.of(Btc.rwitness(Btc.witness([sig, pk])))}}, _) == R : Maybe<&2, List<&2, Btc.TxIn>>}
+      %Equal.sym(List<&2, List<&2, Nat>>, Psbt.wit.of(Btc.rwitness(Btc.witness([sig, pk]))), [sig, pk], fx.wit([sig, pk], st)) : {Psbt.fin.cons(Btc.TxIn, Some{Btc.TxIn{p, Nil{}, q, _}}, Some{Laws.witnessed(xt, t)}) == R : Maybe<&2, List<&2, Btc.TxIn>>}
+      {==}
+
+def fx.zs(+k: Nat, +e: {0n == 1n+k : Nat}) -> Empty:
+  MNat.zero_ne_succ(k)(e)
+
+# Extraction reads each finalized witness back into its input.
+def fx.ins(+xs: List<&2, Btc.TxIn>, +ss: List<&2, Laws.Signer>, +ok: Laws.SignersOK(ss), +n: {Btc.count(Btc.TxIn, xs) == Btc.count(Laws.Signer, ss) : Nat}) ->
+  {Psbt.ext.ins(xs, fx.fmaps(ss)) == Some{Laws.witnessed(xs, ss)} : Maybe<&2, List<&2, Btc.TxIn>>}:
+  match xs ss:
+    case Nil{} Nil{}:
+      {==}
+    case Nil{} Con{+s, +t}:
+      Empty.absurd({Psbt.ext.ins(Nil{}, fx.fmaps(Con{s, t})) == Some{Laws.witnessed(Nil{}, Con{s, t})} : Maybe<&2, List<&2, Btc.TxIn>>}, fx.zs(Btc.count(Laws.Signer, t), n))
+    case Con{+x, +xt} Nil{}:
+      Empty.absurd({Psbt.ext.ins(Con{x, xt}, Nil{}) == Some{Laws.witnessed(Con{x, xt}, Nil{})} : Maybe<&2, List<&2, Btc.TxIn>>}, fx.zs(Btc.count(Btc.TxIn, xt), Equal.sym(Nat, 1n+Btc.count(Btc.TxIn, xt), 0n, n)))
+    case Con{Btc.TxIn{+p, +sc, +q, +w}, +xt} Con{+s, +t}:
+      (+o1, +ot) = ok
+      +ih = fx.ins(xt, t, ot, MNat.succ_inj(Btc.count(Btc.TxIn, xt), Btc.count(Laws.Signer, t), n))
+      fx.in1(p, q, s, o1, xt, t, ih)
+
+def fx.tx(m: Maybe<&2, Btc.Tx>, +v: Nat, +xs: List<&2, Btc.TxIn>, +ys: List<&2, Btc.TxOut>, +lt: Nat, +fs: List<&2, List<&2, Psbt.Entry>>, +W: List<&2, Btc.TxIn>,
+  +e: {m == Some{Btc.Tx{v, xs, ys, lt}} : Maybe<&2, Btc.Tx>}, +hw: {Psbt.ext.ins(xs, fs) == Some{W} : Maybe<&2, List<&2, Btc.TxIn>>}) ->
+  {Psbt.ext.tx(m, fs) == Some{Btc.Tx{v, W, ys, lt}} : Maybe<&2, Btc.Tx>}:
+  %Equal.sym(Maybe<&2, Btc.Tx>, m, Some{Btc.Tx{v, xs, ys, lt}}, e) : {Psbt.ext.tx(_, fs) == Some{Btc.Tx{v, W, ys, lt}} : Maybe<&2, Btc.Tx>}
+  %Equal.sym(Maybe<&2, List<&2, Btc.TxIn>>, Psbt.ext.ins(xs, fs), Some{W}, hw) : {Psbt.ext.wrap(v, ys, lt, _) == Some{Btc.Tx{v, W, ys, lt}} : Maybe<&2, Btc.Tx>}
+  {==}
+
+def Laws.finalize_extract(g, ss, outs, v, xs, ys, lt, ok, n, e):
+  +F = fx.fmaps(ss)
+  %Equal.sym(Maybe<&2, List<&2, List<&2, Psbt.Entry>>>, Psbt.fin.all(Laws.signed.maps(ss)), Some{F}, fx.all(ss, ok)) : {Laws.fin.extract(Psbt.fin.of(g, outs, _)) == Some{Btc.Tx{v, Laws.witnessed(xs, ss), ys, lt}} : Maybe<&2, Btc.Tx>}
+  fx.tx(Psbt.tx.of(Psbt.get(g, [0n])), v, xs, ys, lt, F, Laws.witnessed(xs, ss), e, fx.ins(xs, ss, ok, n))
+
+def fx.keeps(+g: List<&2, Psbt.Entry>, +outs: List<&2, List<&2, Psbt.Entry>>, m: Maybe<&2, List<&2, List<&2, Psbt.Entry>>>, +q: Psbt.Psbt, +h: {Psbt.fin.of(g, outs, m) == Some{q} : Maybe<&2, Psbt.Psbt>}) ->
+  {Psbt.Psbt{g, Laws.ins.of(q), outs} == q : Psbt.Psbt}:
+  match m:
+    case None{}:
+      Empty.absurd({Psbt.Psbt{g, Laws.ins.of(q), outs} == q : Psbt.Psbt}, none_some(Psbt.Psbt, q, h))
+    case Some{+ms}:
+      %some_inj(Psbt.Psbt, q, Psbt.Psbt{g, ms, outs}, q, h) : {Psbt.Psbt{g, Laws.ins.of(_), outs} == _ : Psbt.Psbt}
+      {==}
+
+def Laws.finalize_keeps(g, ins, outs, q, h):
+  fx.keeps(g, outs, Psbt.fin.all(ins), q, h)
+
 # Every item is a bit, 0 or 1.
 def Bits(bs: List<&2, Nat>) -> Data:
   match bs:
