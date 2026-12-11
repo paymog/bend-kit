@@ -1,5 +1,9 @@
 import Base
 import ./LAWS.bend as Laws
+import ./xml-char-proof.bend as XmlChar
+
+def Laws.xml_decimal_char_exact(c):
+  XmlChar.decimal(c)
 
 def Laws.get_vanilla_creq():
   {==}
