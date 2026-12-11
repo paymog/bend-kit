@@ -11,6 +11,7 @@ import ./layout-proof.bend as G
 import ../lemmas/perfect.bend as P
 import ../lemmas/lemmas.bend as L
 import ../lemmas/array.bend as Arr
+import bend-mathlib@0.8.0.0/nat.bend as N
 
 def window(n: Nat,+src: List<&2,A.Cell>,+s: Nat) -> List<&2,F32>:
   match n:
@@ -63,3 +64,36 @@ def copy(n: Nat,+src: List<&2,A.Cell>,+dst: List<&2,A.Cell>,+s: Nat,+d: Nat,+ls:
       copy(p,src,out,1n+s,1n+d,ls,ld,ds,dd,hs,hd,cs,cd,B.capacity(dd,dst,b,v,size),
         Trace.move_le(Nat.add(1n+s,p),Nat.add(s,1n+p),U32.to_nat(ls),P.add_succ(s,p),sb),
         Trace.move_le(Nat.add(1n+d,p),Nat.add(d,1n+p),U32.to_nat(ld),P.add_succ(d,p),db))
+
+def at(n: Nat,+src: List<&2,A.Cell>,+s: Nat,j: Nat,h: P.lt(j,n)) ->
+  {View.nth(window(n,src,s),j) == C.peek(src,U32.from_nat(Nat.add(s,j))) : F32}:
+  match n:
+    case 0n: Empty.absurd({View.nth(Nil{},j) == C.peek(src,U32.from_nat(Nat.add(s,j))) : F32},P.lt_zero(j,h))
+    case 1n++p:
+      match j:
+        case 0n:
+          %Equal.sym(Nat,Nat.add(s,0n),s,N.add_zero(s)) : {C.peek(src,U32.from_nat(s)) == C.peek(src,U32.from_nat(_)) : F32}
+          {==}
+        case 1n++q:
+          %P.add_succ(s,q) : {View.nth(window(p,src,1n+s),q) == C.peek(src,U32.from_nat(_)) : F32}
+          at(p,src,1n+s,q,h)
+
+def end(+n: Nat,+src: List<&2,A.Cell>,+s: Nat,+d: Nat,+len: U32,h: P.le(Nat.add(d,n),U32.to_nat(len))) ->
+  P.le(Build.end(d,window(n,src,s)),U32.to_nat(len)):
+  %Equal.sym(Nat,View.length(window(n,src,s)),n,length(n,src,s)) : P.le(Nat.add(d,_),U32.to_nat(len))
+  h
+
+def before(+n: Nat,+src: List<&2,A.Cell>,+dst: List<&2,A.Cell>,+s: Nat,+d: Nat,+j: Nat,+len: U32,+depth: Nat,
+  cap: P.le(Nat.pow(2n,depth),B.size(dst)),cover: Frame.covers(len,depth),bound: P.le(Nat.add(d,n),U32.to_nat(len)),hi: P.lt(j,d)) ->
+  {C.peek(Build.writes(window(n,src,s),dst,d),U32.from_nat(j)) == C.peek(dst,U32.from_nat(j)) : F32}:
+  Build.writes_before(window(n,src,s),dst,d,j,len,depth,cap,cover,end(n,src,s,d,len,bound),hi)
+
+def point(+n: Nat,+src: List<&2,A.Cell>,+dst: List<&2,A.Cell>,+s: Nat,+d: Nat,+j: Nat,+len: U32,+depth: Nat,
+  cap: P.le(Nat.pow(2n,depth),B.size(dst)),cover: Frame.covers(len,depth),bound: P.le(Nat.add(d,n),U32.to_nat(len)),+hi: P.lt(j,n)) ->
+  {C.peek(Build.writes(window(n,src,s),dst,d),U32.from_nat(Nat.add(d,j))) == C.peek(src,U32.from_nat(Nat.add(s,j))) : F32}:
+  +xs = window(n,src,s)
+  +out = Build.writes(xs,dst,d)
+  +e = length(n,src,s)
+  Equal.trans(F32,C.peek(out,U32.from_nat(Nat.add(d,j))),View.nth(xs,j),C.peek(src,U32.from_nat(Nat.add(s,j))),
+    Build.point(xs,dst,d,j,len,depth,cap,cover,end(n,src,s,d,len,bound),
+      (%Equal.sym(Nat,View.length(xs),n,e) : P.lt(j,_); hi)),at(n,src,s,j,hi))
