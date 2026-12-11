@@ -113,6 +113,17 @@ def short32(+l: U32) -> {W.octets(10n, P.write_varint.done(P.Word64{0, l}), P.Wo
 def wire(+w: P.Word64) -> String:
   W.octets(10n, P.write_varint.done(w), w)
 
+def nonempty_if(stop: Bool, +w: P.Word64) -> N.lt(0n, String.length(W.octets(10n, stop, w))):
+  match stop:
+    case True{}: {==}
+    case False{}:
+      +rest = P.Word64.shr7(w)
+      +k = String.length(W.octets(9n, P.write_varint.done(rest), rest))
+      N.lt_of_succ_le(0n, 1n+k, N.succ_le_succ(0n, k, N.zero_le(k)))
+
+def nonempty(+w: P.Word64) -> N.lt(0n, String.length(wire(w))):
+  nonempty_if(P.write_varint.done(w), w)
+
 def read64(+w: P.Word64, +n: U32, +t: Tree.Tree<U32>, +i: U32, +before: String, +after: String, +bound: Nat,
     room: N.lt(U32.to_nat(n), bound), wide: N.le(bound, L.pow2(32n)),
     obs: {W.observe(n, t) == before ++ (wire(w) ++ after) : String}, start: {U32.to_nat(i) == String.length(before) : Nat}) ->
