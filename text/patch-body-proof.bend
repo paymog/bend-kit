@@ -38,7 +38,27 @@ def record(+sign: Char,+l: String) -> String:
   +s : String = SCon{sign,l}
   s ++ T.eol(s)
 
-def body_written(~s: String,~hs: P.NoLF(s),ended: Bool,+sign: Char,+tail: String,hc: {P.is_lf(sign) == False{} : Bool},
+def both_no_lf(-R: Type,s: String,h: P.NoLF(s),k: P.NoLF(s) -> P.NoLF(s) -> R) -> R:
+  match s:
+    case SNil{}: k(Unit{},Unit{})
+    case SCon{+c,+t}:
+      (first,rest) = h
+      +e : {P.is_lf(c) == False{} : Bool} = first
+      both_no_lf(R,t,rest,a => b => k((e,a),(e,b)))
+
+def body_written_no_end(+sign: Char,+s: String,+tail: String,+hc: {P.is_lf(sign) == False{} : Bool},
+  h_end: P.NoLF(s),h_split: P.NoLF(s)) ->
+  {P.body_record(P.physical(record(sign,s) ++ tail)) == Some{P.BodyLine{sign,s,tail}} : Maybe<&2,P.BodyLine>}:
+  +text : String = SCon{sign,s}
+  %Equal.sym(Bool,String.ends_with(text,"\n"),False{},ends_false(text,SNil{},(hc,h_end),{==})) :
+    {P.body_record(P.physical((text ++ Bool.pick(String,_,"","\n\\ No newline at end of file\n")) ++ tail)) ==
+      Some{P.BodyLine{sign,s,tail}} : Maybe<&2,P.BodyLine>}
+  %Equal.sym(String,(text ++ "\n\\ No newline at end of file\n") ++ tail,text ++ "\n\\ No newline at end of file\n" ++ tail,
+    H.append_assoc(text,"\n\\ No newline at end of file\n",tail)) :
+    {P.body_record(P.physical(_)) == Some{P.BodyLine{sign,s,tail}} : Maybe<&2,P.BodyLine>}
+  P.no_newline(sign,s,tail,hc,h_split)
+
+def body_written(ended: Bool,+sign: Char,+s: String,+tail: String,hs: P.NoLF(s),hc: {P.is_lf(sign) == False{} : Bool},
   hm: {P.marker(tail) == False{} : Bool}) ->
   {P.body_record(P.physical(record(sign,line(ended,s)) ++ tail)) == Some{P.BodyLine{sign,line(ended,s),tail}} : Maybe<&2,P.BodyLine>}:
   match ended:
@@ -53,12 +73,6 @@ def body_written(~s: String,~hs: P.NoLF(s),ended: Bool,+sign: Char,+tail: String
         {P.body_record(P.physical(_)) == Some{P.BodyLine{sign,s ++ "\n",tail}} : Maybe<&2,P.BodyLine>}
       P.newline(sign,s,tail,hc,hs,hm)
     case False{}:
-      +hc = hc
-      +text : String = SCon{sign,s}
-      %Equal.sym(Bool,String.ends_with(text,"\n"),False{},ends_false(text,SNil{},(hc,hs),{==})) :
-        {P.body_record(P.physical((text ++ Bool.pick(String,_,"","\n\\ No newline at end of file\n")) ++ tail)) ==
-          Some{P.BodyLine{sign,s,tail}} : Maybe<&2,P.BodyLine>}
-      %Equal.sym(String,(text ++ "\n\\ No newline at end of file\n") ++ tail,text ++ "\n\\ No newline at end of file\n" ++ tail,
-        H.append_assoc(text,"\n\\ No newline at end of file\n",tail)) :
-        {P.body_record(P.physical(_)) == Some{P.BodyLine{sign,s,tail}} : Maybe<&2,P.BodyLine>}
-      P.no_newline(sign,s,tail,hc,hs)
+      both_no_lf({P.body_record(P.physical(record(sign,s) ++ tail)) == Some{P.BodyLine{sign,s,tail}} : Maybe<&2,P.BodyLine>},
+        s,hs,a => b => body_written_no_end(sign,s,tail,hc,a,b))
+
