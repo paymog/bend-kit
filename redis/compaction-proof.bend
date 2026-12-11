@@ -53,3 +53,22 @@ def after_reply(+old_pos: U32,+end: U32,+len: U32,+t: Tree.Tree<U32>,+prior: Str
     {_ == R.Reader{Bytes.append(Bytes.from_string(pending),chunk),0,R.SHead{0,Nil{}}} : R.Reader}
   Equal.cong(Bytes.Bytes,R.Reader,s => R.Reader{Bytes.append(s,chunk),0,R.SHead{0,Nil{}}},before,Bytes.from_string(pending),
     packed_suffix(len,t,end,4294967295,prior,pending,limit,shape,bound,fits,bytes,consumed,room))
+
+# The same suffix replacement applies when next has already parked in a line
+# or a blob. In those cases feed also rebases the saved cursors and stack.
+def feed_pending(+pos: U32,+len: U32,+t: Tree.Tree<U32>,+prior: String,+pending: String,+limit: Nat,
+    -state: R.St,-chunk: Bytes.Bytes,
+    nonempty: {U32.is_zero(pos) == False{} : Bool},
+    shape: {Local.canonical(Local.Bytes{len,Tree.reify(U32,t)}) == True{} : Bool},
+    bound: N.lt(Nat.add(U32.to_nat(len),3n),limit), fits: N.le(limit,L.pow2(32n)),
+    bytes: {Bytes.to_string(D.Buf(len,t)) == prior ++ pending : String},
+    consumed: {U32.to_nat(pos) == String.length(prior) : Nat},
+    room: N.le(String.length(pending),U32.to_nat(4294967295))) ->
+    {R.feed(R.Reader{D.Buf(len,t),pos,state},chunk) ==
+      R.Reader{Bytes.append(Bytes.from_string(pending),chunk),0,R.state.shift(state,pos)} : R.Reader}:
+  %Equal.sym(Bool,U32.is_zero(pos),False{},nonempty) :
+    {R.feed.at(_,D.Buf(len,t),pos,state,chunk) ==
+      R.Reader{Bytes.append(Bytes.from_string(pending),chunk),0,R.state.shift(state,pos)} : R.Reader}
+  Equal.cong(Bytes.Bytes,R.Reader,s => R.Reader{Bytes.append(s,chunk),0,R.state.shift(state,pos)},
+    Bytes.snd(Bytes.slice(D.Buf(len,t),pos,4294967295)),Bytes.from_string(pending),
+    packed_suffix(len,t,pos,4294967295,prior,pending,limit,shape,bound,fits,bytes,consumed,room))
