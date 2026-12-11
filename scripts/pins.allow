@@ -12,3 +12,4 @@ bend-kit-http2@0.6.0.2  # #1540 re-pins http after http2 0.6.0.3 publishes.
 bend-kit-resources@0.1.0.0  # #1740 re-pins direct users after resources 0.1.0.1 publishes.
 bend-kit-collections@0.1.6.0  # #1746 re-pins direct users after the collections headline law releases.
 bend-kit-url@0.4.1.0  # #1768 re-pins direct users after URL 0.4.2.0 publishes.
+bend-kit-router@0.2.0.0  # #1786 re-pins camber after router 0.2.0.1 publishes.
