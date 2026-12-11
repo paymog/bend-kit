@@ -3,6 +3,8 @@ import ./text.bend as T
 import bend-kit-tty@0.1.0.2/text.bend as Tty
 import ../lemmas/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
+import ./patch-apply-proof.bend as Patch
+import ./patch-line-proof.bend as Line
 
 # Every edit that is not Same.
 def changes(-A: Data, es: List<&2, T.Edit<A>>) -> Nat:
@@ -63,6 +65,22 @@ law diff_lines_after:
 law lines_join:
   for s: String
   {String.concat(T.lines(s)) == s : String}
+
+# Apply the actual patch text at exact source positions, with its length as parser fuel.
+law unified_roundtrip:
+  for +old_name: String
+  for +new_name: String
+  for +old: String
+  for +new: String
+  for +ctx: U32
+  for +limit: Nat
+  for word_limit: {limit == L.pow2(32n) : Nat}
+  for old_header: Line.NoLF(old_name)
+  for new_header: Line.NoLF(new_name)
+  for fit: N.lt(Nat.add(1n,List.length(&2,String,T.lines(old))),limit)
+  {Patch.apply(String.length(T.unified(old_name,new_name,T.diff_lines(old,new),ctx)),
+    T.unified(old_name,new_name,T.diff_lines(old,new),ctx),T.lines(old)) ==
+    Some{T.lines(new)} : Maybe<&2,List<&2,String>>}
 
 # The example from Myers' paper: the shortest script has 5 edits.
 law myers_paper:
