@@ -62,3 +62,14 @@ def simple(+e: U32,+tail: String,+o: U32,+n: Nat,
   %Equal.sym(P.Res<U32>,J.esc.one(c),P.Ok{J.esc.simple(e),end},ok) :
     {P.alt.e(U32,o,"char",P.alt.e(U32,o,P.quote("\\u"),_)) == P.Ok{J.esc.simple(e),end} : P.Res<U32>}
   {==}
+
+def low_prefix_miss(+s: String,+o: U32,+n: Nat,miss: {String.starts_with(s,"\\u") == False{} : Bool}) ->
+    {J.u.lo(P.Cur{s,o,n}) == P.Err{o,P.quote("\\u")} : P.Res<U32>}:
+  +c : P.Cur = P.Cur{s,o,n}
+  +why = P.quote("\\u")
+  +absent : {P.lit("\\u",c) == P.Err{o,why} : P.Res<String>} = (
+    %Equal.sym(Bool,String.starts_with(s,"\\u"),False{},miss) :
+      {P.lit.if(_,"\\u",s,o,n) == P.Err{o,why} : P.Res<String>}
+    {==})
+  +unit = Equal.cong(P.Res<String>,P.Res<U32>,r => P.skip.a(~String,~U32,~J.hex4,r),P.lit("\\u",c),P.Err{o,why},absent)
+  Equal.cong(P.Res<U32>,P.Res<U32>,r => P.bind.r(~U32,~U32,~(v => d => J.lo.k(v,d)),r),J.esc.u(c),P.Err{o,why},unit)

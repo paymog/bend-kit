@@ -121,3 +121,16 @@ def high_lone_value(+t: Tree.Tree<U32>,+n: U32,+i: U32,+v: U32,-acc: Ref.W,-key:
     {Ref.esc.b.pair(False{},n,i,v,acc,key,stack,_) ==
       (Tree.reify(U32,t),Ref.BEsc{U32.add(i,6),Ref.w.cp(65533,acc),key,stack}) : Array<U32> & Ref.Sb}
   {==}
+
+def u_prefix_miss(+a: U32,+b: U32,+tail: List<&2,U32>,+t: Tree.Tree<U32>,+n: U32,+i: U32,
+    +cur: Scan.Cur(a <> b <> tail,t,n,i),miss: {Bool.and(U32.is_eq(a,92),U32.is_eq(b,117)) == False{} : Bool}) ->
+    {Ref.word(Tree.reify(U32,t),n,"\\u",i) == (Tree.reify(U32,t),False{}) : Array<U32> & Bool}:
+  +j = U32.add(i,1)
+  +ok = U32.is_eq(a,92)
+  %Reads.pk.cur(a,b <> tail,t,n,i,cur) :
+    {Ref.word.go("\\u",True{},_,n,i) == (Tree.reify(U32,t),False{}) : Array<U32> & Bool}
+  %Reads.pk.cur(b,tail,t,n,j,Scan.cur.next(a,b <> tail,t,n,i,cur)) :
+    {Ref.word.go("u",ok,_,n,j) == (Tree.reify(U32,t),False{}) : Array<U32> & Bool}
+  %RefScan.pk.any(t,n,U32.add(j,1)) :
+    {Ref.word.go("",Bool.and(ok,U32.is_eq(b,117)),_,n,U32.add(j,1)) == (Tree.reify(U32,t),False{}) : Array<U32> & Bool}
+  Equal.cong(Bool,Array<U32> & Bool,x => (Tree.reify(U32,t),x),Bool.and(ok,U32.is_eq(b,117)),False{},miss)
