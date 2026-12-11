@@ -15,12 +15,16 @@ type ScalarPiece is Data:
   Direct{code: U32}
   ShortForm{letter: U32}
   HexScalar{unit: U.Quad}
+  LoneLow{unit: U.Quad}
+  SurrogatePair{high: U.Quad,low: U.Quad}
 
 def glyph(p: ScalarPiece) -> Spans.Glyph:
   match p:
     case Direct{+c}: Spans.Glyph{c,SNil{},c}
     case ShortForm{+e}: Spans.Glyph{92,SCon{Chr{e},SNil{}},J.esc.simple(e)}
     case HexScalar{+q}: Spans.Glyph{92,SCon{Chr{117},U.text(q)},U.value(q)}
+    case LoneLow{+q}: Spans.Glyph{92,SCon{Chr{117},U.text(q)},65533}
+    case SurrogatePair{+q,+r}: Spans.Glyph{92,Unicode.pair_tail(q,r),J.join((U.value(q),U.value(r)))}
 
 def glyphs(ps: List<&2,ScalarPiece>) -> List<&2,Spans.Glyph>:
   match ps:
@@ -32,6 +36,8 @@ def allowed(p: ScalarPiece) -> Type:
     case Direct{c}: {J.is_plain(c) == True{} : Bool}
     case ShortForm{+e}: {U32.is_eq(e,117) == False{} : Bool} & {J.is_simple(e) == True{} : Bool}
     case HexScalar{+q}: U.digits(q) & {J.is_hi(U.value(q)) == False{} : Bool} & {J.is_lo(U.value(q)) == False{} : Bool}
+    case LoneLow{+q}: U.digits(q) & {J.is_hi(U.value(q)) == False{} : Bool} & {J.is_lo(U.value(q)) == True{} : Bool}
+    case SurrogatePair{+q,+r}: U.digits(q) & U.digits(r) & {J.is_hi(U.value(q)) == True{} : Bool} & {J.is_lo(U.value(r)) == True{} : Bool}
 
 def valid(ps: List<&2,ScalarPiece>) -> Type:
   match ps:
@@ -49,7 +55,7 @@ def extent(g: Spans.Glyph,+tail: String,+o: U32) -> Nat:
     case Spans.Glyph{c,w,v}: Nat.add(1n+String.length(w ++ tail),U32.to_nat(o))
 
 def unicode_room(+q: U.Quad,+s: String,+o: U32,+limit: Nat,
-    bound: N.lt(extent(glyph(HexScalar{q}),s,o),limit)) -> N.lt(Nat.add(U32.to_nat(o),Nat.add(2n,String.length(U.text(q)))),limit):
+    bound: N.lt(Nat.add(2n+String.length(U.text(q) ++ s),U32.to_nat(o)),limit)) -> N.lt(Nat.add(U32.to_nat(o),Nat.add(2n,String.length(U.text(q)))),limit):
   +w = U.text(q)
   +p : Nat = 2n+String.length(w)
   +k = String.length(s)
@@ -59,6 +65,33 @@ def unicode_room(+q: U.Quad,+s: String,+o: U32,+limit: Nat,
   +whole : N.lt(Nat.add(Nat.add(p,k),x),limit) = (%e : N.lt(Nat.add(_,x),limit); bound)
   %N.add_comm(p,x) : N.lt(_,limit)
   N.lt_of_le_of_lt(Nat.add(p,x),Nat.add(Nat.add(p,k),x),limit,N.add_le_add_right(p,Nat.add(p,k),x,N.le_add_right(p,k)),whole)
+
+def remaining(+o: U32,+j: U32,+tail: String,+limit: Nat,
+    checked: {U32.is_lt(o,j) == True{} : Bool} & N.lt(Nat.add(String.length(tail),U32.to_nat(j)),limit)) ->
+    N.lt(Nat.add(String.length(tail),U32.to_nat(j)),limit):
+  (progress,room) = checked
+  room
+
+def move_extent(+s: String,+t: String,+o: U32,+limit: Nat,eq: {s == t : String},
+    bound: N.lt(Nat.add(String.length(t),U32.to_nat(o)),limit)) ->
+    N.lt(Nat.add(String.length(s),U32.to_nat(o)),limit):
+  %Equal.sym(String,s,t,eq) : N.lt(Nat.add(String.length(_),U32.to_nat(o)),limit)
+  bound
+
+def pair_piece(+q: U.Quad,+r: U.Quad,+s: String,+o: U32,+n: Nat,+limit: Nat,+fit: N.le(limit,L.pow2(32n)),
+    good: allowed(SurrogatePair{q,r}),+bound: N.lt(extent(glyph(SurrogatePair{q,r}),s,o),limit)) ->
+    take_piece(glyph(SurrogatePair{q,r}),s,o,n):
+  (qa,qb,high,low) = good
+  +t = U.spell(r,s)
+  +w : String = SCon{Chr{117},U.text(q)}
+  +j = P.off(Spans.skip(92,w,o,n))
+  +rewritten : N.lt(Nat.add(2n+String.length(U.text(q) ++ t),U32.to_nat(o)),limit) =
+    move_extent(U.spell(q,t),SCon{Chr{92},Unicode.pair_tail(q,r) ++ s},o,limit,Unicode.pair_spelling(q,r,s),bound)
+  +first_bound : N.lt(Nat.add(U32.to_nat(o),Nat.add(2n,String.length(U.text(q)))),limit) =
+    unicode_room(q,t,o,limit,rewritten)
+  +room = remaining(o,j,t,limit,Bounds.advance(92,w,t,o,n,limit,fit,rewritten))
+  Unicode.pair_with(q,r,s,o,n,qa,qb,high,low,
+    Unicode.prefix_room(q,o,limit,fit,first_bound),Unicode.prefix_room(r,j,limit,fit,unicode_room(r,s,j,limit,room)))
 
 def decide(p: ScalarPiece,+s: String,+o: U32,+n: Nat,+limit: Nat,fit: N.le(limit,L.pow2(32n)),
     good: allowed(p),bound: N.lt(extent(glyph(p),s,o),limit)) -> take_piece(glyph(p),s,o,n):
@@ -70,6 +103,10 @@ def decide(p: ScalarPiece,+s: String,+o: U32,+n: Nat,+limit: Nat,fit: N.le(limit
     case HexScalar{+q}:
       (digits,high,low) = good
       Unicode.ordinary(q,s,o,n,limit,fit,unicode_room(q,s,o,limit,bound),digits,high,low)
+    case LoneLow{+q}:
+      (digits,high,low) = good
+      Unicode.low_lone(q,s,o,n,limit,fit,unicode_room(q,s,o,limit,bound),digits,high,low)
+    case SurrogatePair{+q,+r}: pair_piece(q,r,s,o,n,limit,fit,good,bound)
 
 def next(g: Spans.Glyph,+o: U32,+n: Nat) -> P.Cur:
   match g:
