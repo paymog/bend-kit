@@ -80,3 +80,45 @@ def replay(runs: List<&2,Run>,+plain: List<&2,U32>,+tail: List<&2,U32>,+t: Tree.
         Packed.R(f,g,t,n,Ref.str.b.done(key,Ref.w.done(append(xs,plain,emit)),advance(xs,plain,k),stack),depth),
         Packed.chunk(p,c,r,t,n,g,i,j,acc,key,stack,Ref.BEsc{k,emit,key,stack},depth,g1,cur,oks,room,stop,pos,hit),
         replay(xs,plain,tail,t,n,g,k,emit,key,stack,depth,f,cap,skip(c <> w,wire(xs,plain,tail),t,n,j,curj),rest))
+
+def finish_cursor(xs: List<&2,Run>,+plain: List<&2,U32>,+tail: List<&2,U32>,+t: Tree.Tree<U32>,+n: U32,+i: U32,
+    cur: Scan.Cur(wire(xs,plain,tail),t,n,i)) -> Scan.Cur(tail,t,n,advance(xs,plain,i)):
+  match xs:
+    case Nil{}:
+      +j = U32.add(i,U32.from_nat(Scan.len(plain)))
+      Scan.cur.next(34,tail,t,n,j,skip(plain,34 <> tail,t,n,i,cur))
+    case Con{Run{+p,+c,+w,v},+rest}:
+      +suffix = wire(rest,plain,tail)
+      +after = List.append(&2,U32,w,suffix)
+      +j = U32.add(i,U32.from_nat(Scan.len(p)))
+      +k = U32.add(j,U32.from_nat(1n+Scan.len(w)))
+      finish_cursor(rest,plain,tail,t,n,k,skip(c <> w,suffix,t,n,j,skip(p,c <> after,t,n,i,cur)))
+
+def len_suffix(+p: List<&2,U32>,+r: List<&2,U32>) ->
+    N.le(Scan.len(r),Scan.len(List.append(&2,U32,p,r))):
+  %Equal.sym(Nat,Scan.len(List.append(&2,U32,p,r)),Nat.add(Scan.len(p),Scan.len(r)),Scan.len.append(p,r)) : N.le(Scan.len(r),_)
+  N.le_add_left(Scan.len(r),Scan.len(p))
+
+def fuel_room(xs: List<&2,Run>,+plain: List<&2,U32>,+tail: List<&2,U32>,+f: Nat) ->
+    N.le(fuel(xs,f),Nat.add(f,Scan.len(wire(xs,plain,tail)))):
+  match xs:
+    case Nil{}:
+      +r : List<&2,U32> = 34 <> tail
+      +k = Scan.len(tail)
+      +n = Scan.len(List.append(&2,U32,plain,r))
+      +one = N.le_trans(1n,1n+k,n,N.succ_le_succ(0n,k,N.zero_le(k)),len_suffix(plain,r))
+      N.le_trans(1n+f,Nat.add(f,1n),Nat.add(f,n),(
+        %Equal.sym(Nat,Nat.add(f,1n),1n+Nat.add(f,0n),N.add_succ(f,0n)) : N.le(1n+f,_)
+        %Equal.sym(Nat,Nat.add(f,0n),f,N.add_zero(f)) : N.le(1n+f,1n+_)
+        N.le_refl(1n+f)),N.add_le_add_left(1n,n,f,one))
+    case Con{Run{+p,+c,+w,v},+rest}:
+      +r = wire(rest,plain,tail)
+      +s : List<&2,U32> = c <> List.append(&2,U32,w,r)
+      +a = Scan.len(r)
+      +b = Scan.len(s)
+      +n = Scan.len(List.append(&2,U32,p,s))
+      +next = N.le_trans(1n+a,b,n,N.succ_le_succ(a,Scan.len(List.append(&2,U32,w,r)),len_suffix(w,r)),len_suffix(p,s))
+      +move : N.le(1n+Nat.add(f,a),Nat.add(f,n)) = (
+        %N.add_succ(f,a) : N.le(_,Nat.add(f,n))
+        N.add_le_add_left(1n+a,n,f,next))
+      N.le_trans(1n+fuel(rest,f),1n+Nat.add(f,a),Nat.add(f,n),N.succ_le_succ(fuel(rest,f),Nat.add(f,a),fuel_room(rest,plain,tail,f)),move)

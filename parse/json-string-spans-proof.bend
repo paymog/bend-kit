@@ -135,3 +135,21 @@ def quoted(+xs: List<&2,Glyph>,+tail: String,+o: U32,
   +text = codes(xs)
   Wrapper.opened(first,inside,last,text,{==},Wrapper.close(inside,mid,last,text,
     many_at(xs,tail,j,n,surplus(xs,String.length(r)),steps,spell_length(xs,r)),quote_at(xs,tail,j,n)))
+
+def at_append(p: String,+q: String,+s: String,+o: U32,+n: Nat) ->
+    {Cur.at(p ++ q,s,o,n) == Cur.at(q,s,P.off(Cur.at(p,SNil{},o,n)),P.fuel(Cur.at(p,SNil{},o,n))) : P.Cur}:
+  match p:
+    case SNil{}: {==}
+    case SCon{x,t}: at_append(t,q,s,U32.add(o,1),P.dec(n))
+
+def finish_spelling(xs: List<&2,Glyph>,+tail: String,+o: U32,+n: Nat) ->
+    {finish_at(xs,tail,o,n) == Cur.at(spelling(xs,SCon{Chr{34},SNil{}}),tail,o,n) : P.Cur}:
+  match xs:
+    case Nil{}: {==}
+    case Con{Glyph{+c,+w,v},+t}:
+      +d = skip(c,w,o,n)
+      +s = spelling(t,SCon{Chr{34},SNil{}})
+      %Equal.sym(P.Cur,Cur.at(w ++ s,tail,U32.add(o,1),P.dec(n)),Cur.at(s,tail,P.off(d),P.fuel(d)),
+        at_append(w,s,tail,U32.add(o,1),P.dec(n))) :
+        {finish_at(t,tail,P.off(d),P.fuel(d)) == _ : P.Cur}
+      finish_spelling(t,tail,P.off(d),P.fuel(d))
