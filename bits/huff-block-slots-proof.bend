@@ -26,13 +26,15 @@ def twice(+base: Nat, +width: Nat, +used: Nat, +size: Nat, end: N.le(Nat.add(bas
   N.add_le_add(Nat.add(base, width), width, size, size, N.le_trans(Nat.add(base, width), used, size, end, used_fit), small)
 
 type Live<-e: U32, -used: U32, -width: Nat, -depth: Nat, -limit: Nat> is Data:
-  Live{rank: Nat, base: U32, ptr: {e == R.pointer(base) : U32}, base_at: {U32.to_nat(Physical.base(e)) == Nat.mul(rank, width) : Nat},
-    block: Physical.Block<e, width, depth, limit>}
+  Live{rank: Nat, base: U32, ptr: {e == R.pointer(base) : U32}, rank_at: {U32.to_nat(base) == Nat.mul(rank, width) : Nat},
+    base_at: {U32.to_nat(Physical.base(e)) == Nat.mul(rank, width) : Nat},
+    depth_fit: N.lt(depth, 32n), block: Physical.Block<e, width, depth, limit>}
 
 def shape_live(+e: U32, +used: U32, +width: Nat, +depth: Nat, +limit: Nat, +pointer_cap: Nat, +size: Nat, +count: Nat,
     pointer_eq: {L.pow2(U32.to_nat(27)) == pointer_cap : Nat}, used_ptr: N.le(U32.to_nat(used), pointer_cap),
     +used_fit: N.le(U32.to_nat(used), size), width_fit: N.le(width, size), positive: N.lt(0n, width), twice_fit: N.lt(Nat.double(size), limit),
-    depth_fit: N.le(U32.to_nat(used), L.pow2(depth)), packed: {U32.to_nat(used) == Nat.mul(count, width) : Nat}, witness: Owner.Allocation<e, count, width>) ->
+    +depth_fit: N.le(U32.to_nat(used), L.pow2(depth)), depth_lt: N.lt(depth, 32n),
+    packed: {U32.to_nat(used) == Nat.mul(count, width) : Nat}, witness: Owner.Allocation<e, count, width>) ->
     Live<e, used, width, depth, limit>:
   Owner.Allocated{+rank, +base, +ptr, +at, has} = witness
   +b = U32.to_nat(base)
@@ -50,7 +52,7 @@ def shape_live(+e: U32, +used: U32, +width: Nat, +depth: Nat, +limit: Nat, +poin
   +base_eq = Equal.trans(Nat, phys, b, rest, Equal.cong(U32, Nat, U32.to_nat, Physical.base(e), base, decoded), at)
   +ceil = Nat.add(Nat.add(b, width), width)
   +room : N.lt(ceil, limit) = N.lt_of_le_of_lt(ceil, Nat.double(size), limit, twice(b, width, u, size, end, used_fit, width_fit), twice_fit)
-  Live{rank, base, ptr, base_eq, Physical.InTable{
+  Live{rank, base, ptr, at, base_eq, depth_lt, Physical.InTable{
     (%Equal.sym(U32, Physical.base(e), base, decoded) : N.le(Nat.add(U32.to_nat(_), width), L.pow2(depth)); N.le_trans(bound, u, L.pow2(depth), end, depth_fit)),
     (%Equal.sym(U32, Physical.base(e), base, decoded) : N.lt(Nat.add(Nat.add(U32.to_nat(_), width), width), limit); room)}}
 
@@ -64,8 +66,9 @@ def live_depth(+e: U32, +used: U32, +width: Nat, +limit: Nat, +cap: Nat, +size: 
     depth: Depth.Bounds(used, B.depth(16n, used, 0n), 16n),
     packed: {U32.to_nat(used) == Nat.mul(count, width) : Nat}, witness: Owner.Allocation<e, count, width>) ->
     Live<e, used, width, B.depth(16n, used, 0n), limit>:
-  (fit, _) = depth
-  shape_live(e, used, width, B.depth(16n, used, 0n), limit, cap, size, count, pointer_eq, used_ptr, used_fit, width_fit, positive, twice_fit, fit, packed, witness)
+  (fit, in_fuel) = depth
+  +d = B.depth(16n, used, 0n)
+  shape_live(e, used, width, d, limit, cap, size, count, pointer_eq, used_ptr, used_fit, width_fit, positive, twice_fit, fit, Limit.fit(d, in_fuel), packed, witness)
 
 def occupied(+r: R.Layout, +w: U32, +d: Nat, +key: U32, +limit: Nat, +cap: Nat, +fuel_cap: Nat,
     word: {L.pow2(32n) == limit : Nat}, ptr: {L.pow2(U32.to_nat(27)) == cap : Nat},

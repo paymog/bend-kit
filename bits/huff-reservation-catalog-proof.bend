@@ -91,3 +91,16 @@ def apart(+es: List<&2, B.Encoding>, +msb: Bool, +root: U32, +max: U32, +x: U32,
   +w = R.size(root, max)
   apart_out(booked(es, msb, root, max), w, d, x, y,
     Distinct.run(es, msb, root, max, initial(root), d, x, y, limit, cap, word, ptr, addr, pointer, pos, hd, hx, hy, ne, plan, A.zeros_shape(d), Distinct.start(w, d, x, y)))
+
+def shape_out(+r: R.Layout, +w: U32, +d: Nat, +key: U32, ledger: Ledger.Ledger<r, w, d, key>) -> A.shape(d, RF.tree(r)):
+  Ledger.Has{count, packed, total, shape, owner} = ledger
+  shape
+
+def shape(+es: List<&2, B.Encoding>, +msb: Bool, +root: U32, +max: U32, +limit: Nat, +cap: Nat, +fuel_cap: Nat,
+    dims: Geometry<root, max, limit, cap, fuel_cap>, plan: Lookup.bounded(es, msb, root, U32.to_nat(root))) ->
+    A.shape(U32.to_nat(root), RF.tree(booked(es, msb, root, max))):
+  Budgets{word, ptr, fuel, hd, hm, root_le, width, pos, exact, slots, addr, pointer, twice, horizon} = dims
+  +d = U32.to_nat(root)
+  +w = R.size(root, max)
+  shape_out(booked(es, msb, root, max), w, d, 0,
+    Ledger.run(es, msb, root, max, initial(root), d, 0, limit, word, addr, hd, F.pow2_pos(d), plan, Ledger.start(w, d, 0)))
