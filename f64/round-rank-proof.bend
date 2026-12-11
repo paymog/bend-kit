@@ -75,3 +75,136 @@ def packed(v: F.F64) -> Word(64n):
 def packed_cut(+k: Nat, +hi: U32, +lo: U32) ->
     {packed(M.cut(k,hi,lo)) == W.clear_low(64n,k,packed(F.F64{hi,lo})) : Word(64n)}:
   Equal.sym(Word(64n),W.clear_low(64n,k,packed(F.F64{hi,lo})),packed(M.cut(k,hi,lo)),cut(32n,32n,k,W.word(lo),W.word(hi)))
+
+def chain(hi: Cmp, lo: Cmp) -> Cmp:
+  match hi:
+    case EQ{}: lo
+    case LT{}: LT{}
+    case GT{}: GT{}
+
+def chain_refl(hi: Cmp) -> {hi == chain(hi,EQ{}) : Cmp}:
+  match hi:
+    case LT{}: {==}
+    case EQ{}: {==}
+    case GT{}: {==}
+
+def cmp_bit(+a: Bool, +b: Bool, hi: Cmp, +lo: Cmp) ->
+    {Word.cmp.fin(a,b,chain(hi,lo)) == chain(hi,Word.cmp.fin(a,b,lo)) : Cmp}:
+  match hi:
+    case LT{}: {==}
+    case EQ{}: {==}
+    case GT{}: {==}
+
+def cmp_concat(+n: Nat, +m: Nat, +xl: Word(n), +xh: Word(m), +yl: Word(n), +yh: Word(m)) ->
+    {Word.cmp(Nat.add(n,m),concat(n,m,xl,xh),concat(n,m,yl,yh)) == chain(Word.cmp(m,xh,yh),Word.cmp(n,xl,yl)) : Cmp}:
+  match n xl yl:
+    case 0n WNil{} WNil{}:
+      chain_refl(Word.cmp(m,xh,yh))
+    case 1n+ +p WCon{+a,+x} WCon{+b,+y}:
+      +hc = Word.cmp(m,xh,yh)
+      +lc = Word.cmp(p,x,y)
+      +both = Word.cmp(Nat.add(p,m),concat(p,m,x,xh),concat(p,m,y,yh))
+      %Equal.sym(Cmp,both,chain(hc,lc),cmp_concat(p,m,x,xh,y,yh)) :
+        {Word.cmp.fin(a,b,_) == chain(hc,Word.cmp.fin(a,b,lc)) : Cmp}
+      cmp_bit(a,b,hc,lc)
+
+def mag_test(hi: Cmp, +al: U32, +bl: U32) ->
+    {F.F64.lt.hi(Cmp.is_lt(hi),Cmp.is_eq(hi),al,bl) == Cmp.is_lt(chain(hi,U32.cmp(al,bl))) : Bool}:
+  match hi:
+    case LT{}: {==}
+    case EQ{}: {==}
+    case GT{}: {==}
+
+def rank(v: F.F64) -> Nat:
+  Word.to_nat(Nat.add(32n,32n),packed(v))
+
+def ordered(+ah: U32, +al: U32, +bh: U32, +bl: U32) ->
+    {F.F64.lt.mag(ah,al,bh,bl) == Nat.is_lt(rank(F.F64{ah,al}),rank(F.F64{bh,bl})) : Bool}:
+  match ah al bh bl:
+    case U32{+a} U32{+x} U32{+b} U32{+y}:
+      +l = concat(32n,32n,x,a)
+      +r = concat(32n,32n,y,b)
+      +hc = Word.cmp(32n,a,b)
+      +lc = Word.cmp(32n,x,y)
+      %L.word_cmp_nat(64n,l,r) : {F.F64.lt.mag(U32{a},U32{x},U32{b},U32{y}) == Cmp.is_lt(_) : Bool}
+      %Equal.sym(Cmp,Word.cmp(64n,l,r),chain(hc,lc),cmp_concat(32n,32n,x,a,y,b)) :
+        {F.F64.lt.mag(U32{a},U32{x},U32{b},U32{y}) == Cmp.is_lt(_) : Bool}
+      mag_test(hc,U32{x},U32{y})
+
+def target(+k: Nat, +x: F.F64) -> Nat:
+  Nat.mul(1n+W.high(64n,k,packed(x)),L.pow2(k))
+
+def target_is_next(+k: Nat, +hi: U32, +lo: U32) ->
+    {target(k,F.F64{hi,lo}) == Nat.add(rank(M.cut(k,hi,lo)),L.pow2(k)) : Nat}:
+  +w = packed(F.F64{hi,lo})
+  +c = packed(M.cut(k,hi,lo))
+  +unit = L.pow2(k)
+  +p = W.high(64n,k,w)
+  %Equal.sym(Word(64n),c,W.clear_low(64n,k,w),packed_cut(k,hi,lo)) :
+    {Nat.mul(1n+p,unit) == Nat.add(Word.to_nat(64n,_),unit) : Nat}
+  %Equal.sym(Nat,Word.to_nat(64n,W.clear_low(64n,k,w)),Nat.mul(p,unit),cut_numeric(64n,k,w)) :
+    {Nat.mul(1n+p,unit) == Nat.add(_,unit) : Nat}
+  N.succ_mul(p,unit)
+
+def next_bound(+p: Nat, +r: Nat, +m: Nat, +x: Nat, val: {Nat.add(Nat.mul(p,m),r) == x : Nat},
+    h: N.lt(r,m)) -> N.lt(x,Nat.mul(1n+p,m)):
+  %val : N.lt(_,Nat.mul(1n+p,m))
+  %Equal.sym(Nat,Nat.mul(1n+p,m),Nat.add(Nat.mul(p,m),m),N.succ_mul(p,m)) : N.lt(Nat.add(Nat.mul(p,m),r),_)
+  N.add_lt_add_left(r,m,Nat.mul(p,m),h)
+
+def before_next(+k: Nat, +x: F.F64) -> N.lt(rank(x),target(k,x)):
+  +w = packed(x)
+  next_bound(W.high(64n,k,w),Word.to_nat(64n,W.low(64n,k,w)),L.pow2(k),rank(x),W.low_high(64n,k,w),W.low_lt(64n,k,w))
+
+def head_bit(n: Nat, w: Word(1n+n)) -> Bool:
+  match w:
+    case WCon{b,t}: b
+
+def tail_word(n: Nat, w: Word(1n+n)) -> Word(n):
+  match w:
+    case WCon{b,t}: t
+
+def concat_step(+n: Nat, +m: Nat, +u: Bool, +v: Bool, +a: Word(n), +x: Word(n), +b: Word(m), +y: Word(m),
+    h: {u == v : Bool}, q: {a == x : Word(n)} & {b == y : Word(m)}) ->
+    {WCon{u,a} == WCon{v,x} : Word(1n+n)} & {b == y : Word(m)}:
+  (ta, tb) = q
+  %Equal.sym(Bool,u,v,h) : {WCon{_,a} == WCon{v,x} : Word(1n+n)} & {b == y : Word(m)}
+  (C.cons(n,v,a,x,ta),tb)
+
+def concat_same(+n: Nat, +m: Nat, +a: Word(n), +b: Word(m), +x: Word(n), +y: Word(m),
+    +e: {concat(n,m,a,b) == concat(n,m,x,y) : Word(Nat.add(n,m))}) -> {a == x : Word(n)} & {b == y : Word(m)}:
+  match n a x:
+    case 0n WNil{} WNil{}:
+      ({==},e)
+    case 1n+ +p WCon{+u,+as} WCon{+v,+xs}:
+      +d = Nat.add(p,m)
+      +a = concat(p,m,as,b)
+      +x = concat(p,m,xs,y)
+      +h = Equal.cong(Word(1n+d),Bool,w => head_bit(d,w),WCon{u,a},WCon{v,x},e)
+      +j = Equal.cong(Word(1n+d),Word(d),w => tail_word(d,w),WCon{u,a},WCon{v,x},e)
+      concat_step(p,m,u,v,as,xs,b,y,h,concat_same(p,m,as,b,xs,y,j))
+
+def rank_word_value(+hi: Word(32n), +lo: Word(32n)) ->
+    {Word.to_nat(Nat.add(32n,32n),concat(32n,32n,lo,hi)) ==
+      Nat.add(Nat.mul(Word.to_nat(32n,hi),L.pow2(32n)),Word.to_nat(32n,lo)) : Nat}:
+  value(32n,32n,lo,hi)
+
+def rank_words(+hi: U32, +lo: U32, +m: Nat, +x: Nat, +y: Nat, +v: Nat,
+    h: {x == U32.to_nat(hi) : Nat}, l: {y == U32.to_nat(lo) : Nat},
+    e: {v == Nat.add(Nat.mul(x,m),y) : Nat}) -> {v == Nat.add(Nat.mul(U32.to_nat(hi),m),U32.to_nat(lo)) : Nat}:
+  %h : {v == Nat.add(Nat.mul(_,m),U32.to_nat(lo)) : Nat}
+  %l : {v == Nat.add(Nat.mul(x,m),_) : Nat}
+  e
+
+def raw_rank_word(+h: Word(32n), +l: Word(32n)) ->
+    {Word.to_nat(Nat.add(32n,32n),concat(32n,32n,l,h)) == Nat.add(Nat.mul(U32.to_nat(U32{h}),L.pow2(32n)),U32.to_nat(U32{l})) : Nat}:
+  rank_words(U32{h},U32{l},L.pow2(32n),Word.to_nat(32n,h),Word.to_nat(32n,l),Word.to_nat(Nat.add(32n,32n),concat(32n,32n,l,h)),
+    L.u32_to_nat_word(h),L.u32_to_nat_word(l),rank_word_value(h,l))
+
+def rank_value(+hi: U32, +lo: U32) ->
+    {rank(F.F64{hi,lo}) == Nat.add(Nat.mul(U32.to_nat(hi),L.pow2(32n)),U32.to_nat(lo)) : Nat}:
+  match hi lo:
+    case U32{+h} U32{+l}:
+      %Equal.sym(Nat,rank(F.F64{U32{h},U32{l}}),Word.to_nat(Nat.add(32n,32n),concat(32n,32n,l,h)),{==}) :
+        {_ == Nat.add(Nat.mul(U32.to_nat(U32{h}),L.pow2(32n)),U32.to_nat(U32{l})) : Nat}
+      raw_rank_word(h,l)

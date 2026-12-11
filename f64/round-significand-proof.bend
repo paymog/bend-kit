@@ -48,3 +48,25 @@ def room(+k: Nat, +a: Nat, +lo: Nat, eq: {a == Nat.add(L.pow2(k),lo) : Nat}, h: 
 
 def sig_range(+w: U32) -> N.le(L.pow2(20n),U32.to_nat(U.sig_word(w))) & N.lt(U32.to_nat(U.sig_word(w)),L.pow2(21n)):
   room(20n,U32.to_nat(U.sig_word(w)),U32.to_nat(fraction(w)),sig_value(w),fraction_room(w))
+
+def frac_mod(+w: U32) -> {U32.to_nat(fraction(w)) == Nat.mod(U32.to_nat(w),L.pow2(20n)) : Nat}:
+  %W.word_nat(w) : {U32.to_nat(fraction(w)) == Nat.mod(_,L.pow2(20n)) : Nat}
+  Equal.trans(Nat,U32.to_nat(fraction(w)),Word.to_nat(32n,W.low(32n,20n,W.word(w))),Nat.mod(Word.to_nat(32n,W.word(w)),L.pow2(20n)),
+    fraction_value(w),W.low_mod(32n,20n,W.word(w)))
+
+def normalized(+x: Nat, +f: Nat, +m: Nat, eq: {f == Nat.mod(x,m) : Nat},
+    lo: N.le(m,x), hi: N.lt(x,Nat.double(m))) -> {x == Nat.add(m,f) : Nat}:
+  +r = Nat.sub(x,m)
+  +e = N.sub_add_cancel(x,m,lo)
+  +lt : N.lt(r,m) = N.lt_of_add_lt_add_right(r,m,m,L.lt_rw(Nat.add(r,m),x,Nat.add(m,m),e,
+    (%Equal.sym(Nat,Nat.add(m,m),Nat.double(m),N.double_eq_add_sym(m)) : N.lt(x,_); hi)))
+  +em : {Nat.add(Nat.mul(1n,m),r) == x : Nat} =
+    (%Equal.sym(Nat,Nat.mul(1n,m),m,N.one_mul(m)) : {Nat.add(_,r) == x : Nat};
+      Equal.trans(Nat,Nat.add(m,r),Nat.add(r,m),x,N.add_comm(m,r),e))
+  +ef = Equal.trans(Nat,f,Nat.mod(x,m),r,eq,Equal.sym(Nat,r,Nat.mod(x,m),L.mod_unique(1n,r,x,m,lt,em)))
+  Equal.trans(Nat,x,Nat.add(r,m),Nat.add(m,f),Equal.sym(Nat,Nat.add(r,m),x,e),
+    Equal.trans(Nat,Nat.add(r,m),Nat.add(m,r),Nat.add(m,f),N.add_comm(r,m),Equal.cong(Nat,Nat,v => Nat.add(m,v),r,f,Equal.sym(Nat,f,r,ef))))
+
+def normal_frac(+w: U32, lo: N.le(L.pow2(20n),U32.to_nat(w)), hi: N.lt(U32.to_nat(w),L.pow2(21n))) ->
+    {U32.to_nat(w) == Nat.add(L.pow2(20n),U32.to_nat(fraction(w))) : Nat}:
+  normalized(U32.to_nat(w),U32.to_nat(fraction(w)),L.pow2(20n),frac_mod(w),lo,hi)

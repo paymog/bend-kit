@@ -111,3 +111,26 @@ def exact(+a: U32, +x: U32, +b: U32, +y: U32, room: N.lt(Nat.add(Nat.add(U32.to_
     {upper_value(L.pow2(32n),F.W4.add(F.W4{a,x,0,0},F.W4{b,y,0,0})) == Nat.add(I.decode(L.pow2(32n),F.W2{a,x}),I.decode(L.pow2(32n),F.W2{b,y})) : Nat}:
   +c = low_carry(F.Limb.add(x,y,0))
   exact_at(L.pow2(32n),a,x,b,y,room,low_exact(x,y),A.exact(a,b,c,carry_bound(x,y,0)))
+
+def high(w: F.W4) -> U32:
+  match w:
+    case F.W4{a,b,c,d}: a
+
+def low(w: F.W4) -> U32:
+  match w:
+    case F.W4{a,b,c,d}: b
+
+def Retained(+w: F.W4) -> Data:
+  {w == F.W4{high(w),low(w),0,0} : F.W4}
+
+def high_only(l: F.Limb, b: U32) -> Retained(F.W4.add.a(0,0,b,l)):
+  match l:
+    case F.Limb{a,c}: {==}
+
+def compose_only(+a: U32, +b: U32, l: F.Limb) -> Retained(F.W4.add.b(a,b,0,0,l)):
+  match l:
+    case F.Limb{x,c}:
+      high_only(F.Limb.add(a,b,c),x)
+
+def retained(+a: U32, +x: U32, +b: U32, +y: U32) -> Retained(F.W4.add(F.W4{a,x,0,0},F.W4{b,y,0,0})):
+  compose_only(a,b,F.Limb.add(x,y,0))
