@@ -109,3 +109,39 @@ def byte(+crc: U32, +value: Word(8n)) -> {H.crc.byte(crc, U32{Tab.widen(value)})
       +w : U32 = U32{Word.xor(32n, a, Tab.widen(value))}
       %high(a, value) : {U32.xor(H.crc.tab(U32.and(w, 255)), U32{_}) == U32{Ref.advance(8n, Ref.word(w))} : U32}
       byte_update(w)
+
+def remove_byte(+later: Nat, +lo: Word(8n), +hi: Word(24n)) ->
+    {U32{Ref.advance(Nat.add(8n, later), Tab.cat(8n, lo, hi))} ==
+      U32.xor(Tab.expected(Nat.add(8n, later), lo), U32{Ref.advance(later, Ref.word(U32.shrn(U32{Tab.cat(8n, lo, hi)}, 8n)))}) : U32}:
+  +a = Tab.widen(lo)
+  +z = Tab.cat(8n, Word.zero(8n), hi)
+  +k = Nat.add(8n, later)
+  +w : U32 = U32{Tab.cat(8n, lo, hi)}
+  %split(8n, lo, hi) :
+    {U32{Ref.advance(k, _)} == U32.xor(Tab.expected(k, lo), U32{Ref.advance(later, Ref.word(U32.shrn(w, 8n)))}) : U32}
+  %Equal.sym(Word(32n), Ref.advance(k, Word.xor(32n, a, z)), Word.xor(32n, Ref.advance(k, a), Ref.advance(k, z)), Lin.advance_xor(k, a, z)) :
+    {U32{_} == U32.xor(Tab.expected(k, lo), U32{Ref.advance(later, Ref.word(U32.shrn(w, 8n)))}) : U32}
+  +next = U32.shrn(w, 8n)
+  +z8 : U32 = U32{Ref.advance(8n, z)}
+  Equal.cong(Word(32n), U32, t => U32{Word.xor(32n, Ref.advance(k, a), t)},
+    Ref.advance(k, z), Ref.advance(later, Ref.word(next)),
+    Equal.trans(Word(32n), Ref.advance(k, z), Ref.advance(later, Ref.advance(8n, z)), Ref.advance(later, Ref.word(next)),
+      Lin.advance_add(8n, later, z),
+      Equal.cong(U32, Word(32n), t => Ref.advance(later, Ref.word(t)), z8, next, Equal.sym(U32, next, z8, shifted(lo, hi)))))
+
+def low_byte(w: U32) -> Word(8n):
+  match w:
+    case U32{WCon{a, WCon{b, WCon{c, WCon{d, WCon{e, WCon{f, WCon{g, WCon{h, hi}}}}}}}}}:
+      WCon{a, WCon{b, WCon{c, WCon{d, WCon{e, WCon{f, WCon{g, WCon{h, WNil{}}}}}}}}}
+
+def low_byte_mask(w: U32) -> {U32.and(w, 255) == U32{Tab.widen(low_byte(w))} : U32}:
+  match w:
+    case U32{WCon{a, WCon{b, WCon{c, WCon{d, WCon{e, WCon{f, WCon{g, WCon{h, hi}}}}}}}}}:
+      stripe(WCon{a, WCon{b, WCon{c, WCon{d, WCon{e, WCon{f, WCon{g, WCon{h, WNil{}}}}}}}}}, hi)
+
+def unfold_byte(+later: Nat, w: U32) ->
+    {U32{Ref.advance(Nat.add(8n, later), Ref.word(w))} ==
+      U32.xor(Tab.expected(Nat.add(8n, later), low_byte(w)), U32{Ref.advance(later, Ref.word(U32.shrn(w, 8n)))}) : U32}:
+  match w:
+    case U32{WCon{a, WCon{b, WCon{c, WCon{d, WCon{e, WCon{f, WCon{g, WCon{h, hi}}}}}}}}}:
+      remove_byte(later, WCon{a, WCon{b, WCon{c, WCon{d, WCon{e, WCon{f, WCon{g, WCon{h, WNil{}}}}}}}}}, hi)

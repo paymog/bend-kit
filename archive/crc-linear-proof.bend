@@ -104,3 +104,34 @@ def advance_xor(n: Nat, +a: Word(32n), +b: Word(32n)) ->
       %Equal.sym(Word(32n), Ref.step(Word.xor(32n, a, b)), Word.xor(32n, Ref.step(a), Ref.step(b)), step_xor(a, b)) :
         {Ref.advance(p, _) == Word.xor(32n, Ref.advance(p, Ref.step(a)), Ref.advance(p, Ref.step(b))) : Word(32n)}
       advance_xor(p, Ref.step(a), Ref.step(b))
+
+def advance_add(first: Nat, +rest: Nat, +w: Word(32n)) ->
+    {Ref.advance(Nat.add(first, rest), w) == Ref.advance(rest, Ref.advance(first, w)) : Word(32n)}:
+  match first:
+    case 0n: {==}
+    case 1n+p: advance_add(p, rest, Ref.step(w))
+
+def assoc_bit(a: Bool, b: Bool, c: Bool) -> {Bool.xor(Bool.xor(a, b), c) == Bool.xor(a, Bool.xor(b, c)) : Bool}:
+  match a b c:
+    case False{} _ _: {==}
+    case True{} False{} _: {==}
+    case True{} True{} False{}: {==}
+    case True{} True{} True{}: {==}
+
+def assoc(n: Nat, +a: Word(n), +b: Word(n), +c: Word(n)) ->
+    {Word.xor(n, Word.xor(n, a, b), c) == Word.xor(n, a, Word.xor(n, b, c)) : Word(n)}:
+  match n:
+    case 0n: {==}
+    case 1n+ +p:
+      match a b c:
+        case WCon{+x, +xs} WCon{+y, +ys} WCon{+z, +zs}:
+          +h = Bool.xor(Bool.xor(x, y), z)
+          +t = Word.xor(p, Word.xor(p, xs, ys), zs)
+          %assoc_bit(x, y, z) : {WCon{h, t} == WCon{_, Word.xor(p, xs, Word.xor(p, ys, zs))} : Word(n)}
+          %assoc(p, xs, ys, zs) : {WCon{h, t} == WCon{h, _} : Word(n)}
+          {==}
+
+def advance_zero(n: Nat) -> {Ref.advance(n, Word.zero(32n)) == Word.zero(32n) : Word(32n)}:
+  match n:
+    case 0n: {==}
+    case 1n+p: advance_zero(p)
