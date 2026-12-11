@@ -254,3 +254,82 @@ def zeros(+f: Nat,+a: List<&2,U32>,+base: Nat,+pos: N.lt(U32.to_nat(0),base),val
   match f:
     case 0n: (Equal.sym(Nat,Nat.mul(value(base,a),1n),value(base,a),N.mul_one(value(base,a))),valid)
     case 1n+ +n: zeros_limb(n,a,base,zeros(n,a,base,pos,valid),pos)
+
+def block_power(+f: Nat,+w: Nat) -> {Nat.pow(L.pow2(w),f) == L.pow2(Nat.mul(f,w)) : Nat}:
+  match f:
+    case 0n: {==}
+    case 1n+ +n:
+      +k = Nat.mul(n,w)
+      %Equal.sym(Nat,Nat.pow(L.pow2(w),n),L.pow2(k),block_power(n,w)) :
+        {Nat.mul(L.pow2(w),_) == L.pow2(Nat.mul(1n+n,w)) : Nat}
+      %Equal.sym(Nat,Nat.mul(1n+n,w),Nat.add(k,w),N.succ_mul(n,w)) :
+        {Nat.mul(L.pow2(w),L.pow2(k)) == L.pow2(_) : Nat}
+      %Equal.sym(Nat,Nat.add(k,w),Nat.add(w,k),N.add_comm(k,w)) :
+        {Nat.mul(L.pow2(w),L.pow2(k)) == L.pow2(_) : Nat}
+      Equal.sym(Nat,L.pow2(Nat.add(w,k)),Nat.mul(L.pow2(w),L.pow2(k)),Field.pow2_add(w,k))
+
+def shift_factor(+base: Nat,+w: Nat,+q: Nat,+r: Nat,+k: Nat,radix: {L.pow2(w) == base : Nat},
+    split: {Nat.add(Nat.mul(q,w),r) == k : Nat}) ->
+    {Nat.mul(L.pow2(r),Nat.pow(base,q)) == L.pow2(k) : Nat}:
+  +high = Nat.mul(q,w)
+  %radix : {Nat.mul(L.pow2(r),Nat.pow(_,q)) == L.pow2(k) : Nat}
+  %Equal.sym(Nat,Nat.pow(L.pow2(w),q),L.pow2(high),block_power(q,w)) :
+    {Nat.mul(L.pow2(r),_) == L.pow2(k) : Nat}
+  %split : {Nat.mul(L.pow2(r),L.pow2(high)) == L.pow2(_) : Nat}
+  %Equal.sym(Nat,Nat.add(high,r),Nat.add(r,high),N.add_comm(high,r)) :
+    {Nat.mul(L.pow2(r),L.pow2(high)) == L.pow2(_) : Nat}
+  Equal.sym(Nat,L.pow2(Nat.add(r,high)),Nat.mul(L.pow2(r),L.pow2(high)),Field.pow2_add(r,high))
+
+def shift_join(+a: List<&2,U32>,+base: Nat,+m: U32,+q: Nat,+r: Nat,+k: Nat,
+    word: {U32.to_nat(m) == L.pow2(r) : Nat},
+    factor: {Nat.mul(L.pow2(r),Nat.pow(base,q)) == L.pow2(k) : Nat},
+    mul: {value(base,F.Big.mul1(a,m,0)) == Nat.add(Nat.mul(value(base,a),U32.to_nat(m)),U32.to_nat(0)) : Nat},
+    padded: {value(base,F.Big.zeros(q,F.Big.mul1(a,m,0))) == Nat.mul(value(base,F.Big.mul1(a,m,0)),Nat.pow(base,q)) : Nat} &
+      limbs(F.Big.zeros(q,F.Big.mul1(a,m,0)),base)) ->
+    {value(base,F.Big.zeros(q,F.Big.mul1(a,m,0))) == Nat.mul(value(base,a),L.pow2(k)) : Nat} &
+      limbs(F.Big.zeros(q,F.Big.mul1(a,m,0)),base):
+  (eq,valid) = padded
+  +v = value(base,a)
+  +p = Nat.pow(base,q)
+  +product = Nat.mul(v,U32.to_nat(m))
+  +grown = value(base,F.Big.mul1(a,m,0))
+  +out = value(base,F.Big.zeros(q,F.Big.mul1(a,m,0)))
+  +exact = Equal.trans(Nat,grown,Nat.add(product,0n),product,mul,N.add_zero(product))
+  ((%Equal.sym(Nat,out,Nat.mul(grown,p),eq) : {_ == Nat.mul(v,L.pow2(k)) : Nat}
+    %Equal.sym(Nat,grown,product,exact) : {Nat.mul(_,p) == Nat.mul(v,L.pow2(k)) : Nat}
+    %Equal.sym(Nat,U32.to_nat(m),L.pow2(r),word) : {Nat.mul(Nat.mul(v,_),p) == Nat.mul(v,L.pow2(k)) : Nat}
+    %factor : {Nat.mul(Nat.mul(v,L.pow2(r)),p) == Nat.mul(v,_) : Nat}
+    N.mul_assoc(v,L.pow2(r),p)),valid)
+
+def shift_pad(+a: List<&2,U32>,+base: Nat,+m: U32,+q: Nat,+r: Nat,+k: Nat,pos: N.lt(U32.to_nat(0),base),
+    word: {U32.to_nat(m) == L.pow2(r) : Nat},factor: {Nat.mul(L.pow2(r),Nat.pow(base,q)) == L.pow2(k) : Nat},
+    mul: {value(base,F.Big.mul1(a,m,0)) == Nat.add(Nat.mul(value(base,a),U32.to_nat(m)),U32.to_nat(0)) : Nat} &
+      limbs(F.Big.mul1(a,m,0),base)) ->
+    {value(base,F.Big.zeros(q,F.Big.mul1(a,m,0))) == Nat.mul(value(base,a),L.pow2(k)) : Nat} &
+      limbs(F.Big.zeros(q,F.Big.mul1(a,m,0)),base):
+  (eq,valid) = mul
+  shift_join(a,base,m,q,r,k,word,factor,eq,zeros(q,F.Big.mul1(a,m,0),base,pos,valid))
+
+def shift_nonempty(+a: List<&2,U32>,+base: Nat,+cap: Nat,+k: U32,+radix: {L.pow2(16n) == base : Nat},
+    word: {L.pow2(32n) == cap : Nat},square: {cap == Nat.mul(base,base) : Nat},+pos: N.lt(U32.to_nat(0),base),valid: limbs(a,base)) ->
+    {value(base,F.Big.zeros(U32.to_nat(U32.shrn(k,4n)),F.Big.mul1(a,U32.shln(1,U32.to_nat(U32.and(k,15))),0))) ==
+      Nat.mul(value(base,a),L.pow2(U32.to_nat(k))) : Nat} &
+    limbs(F.Big.zeros(U32.to_nat(U32.shrn(k,4n)),F.Big.mul1(a,U32.shln(1,U32.to_nat(U32.and(k,15))),0)),base):
+  +q = U32.to_nat(U32.shrn(k,4n))
+  +r = U32.to_nat(U32.and(k,15))
+  +m = U32.shln(1,r)
+  +small : N.lt(r,16n) = low_bound(k,4,4n,15,{==},{==})
+  +factor = shift_factor(base,16n,q,r,U32.to_nat(k),radix,mask_split(k,4,4n,15,{==},{==}))
+  +exact = Field.shln_one_nat(r,N.lt_trans(r,16n,32n,small,{==}))
+  md : N.le(U32.to_nat(m),base) =
+    (%Equal.sym(Nat,U32.to_nat(m),L.pow2(r),exact) : N.le(_,base)
+     %radix : N.le(L.pow2(r),_)
+     N.le_of_lt(L.pow2(r),L.pow2(16n),Field.pow2_lt(r,16n,small)))
+  shift_pad(a,base,m,q,r,U32.to_nat(k),pos,exact,factor,mul1_at(a,m,0,base,cap,radix,word,square,md,pos,valid))
+
+def shl(+a: List<&2,U32>,+k: U32,+base: Nat,+cap: Nat,radix: {L.pow2(16n) == base : Nat},
+    word: {L.pow2(32n) == cap : Nat},square: {cap == Nat.mul(base,base) : Nat},pos: N.lt(U32.to_nat(0),base),valid: limbs(a,base)) ->
+    {value(base,F.Big.shl(a,k)) == Nat.mul(value(base,a),L.pow2(U32.to_nat(k))) : Nat} & limbs(F.Big.shl(a,k),base):
+  match a:
+    case Nil{}: (Equal.sym(Nat,Nat.mul(0n,L.pow2(U32.to_nat(k))),0n,N.zero_mul(L.pow2(U32.to_nat(k)))),Unit{})
+    case Con{x,xs}: shift_nonempty(Con{x,xs},base,cap,k,radix,word,square,pos,valid)
