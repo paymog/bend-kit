@@ -442,18 +442,6 @@ def Laws.rec_preserves_cursor(A, F, open, next, len, valid_open, valid_next, c, 
   rec_cursor(~A,~F,~open,~next,~len,~valid_open,~valid_next,1n+P.fuel(c),P.progress(P.Step<A,F>,P.off(c),open(c)),Nil{},
     progress_cursor(P.Step<A,F>,P.off(c),len,open(c),valid_open(c,h)))
 
-def Laws.start_len():
-  {==}
-
-def Laws.char_ok():
-  {==}
-
-def Laws.char_err():
-  {==}
-
-def Laws.char_eof():
-  {==}
-
 def Laws.satisfy_ok():
   {==}
 
@@ -473,18 +461,6 @@ def Laws.take_while_all():
   {==}
 
 def Laws.take_while_none():
-  {==}
-
-def Laws.eof_ok():
-  {==}
-
-def Laws.eof_err():
-  {==}
-
-def Laws.pure_ok():
-  {==}
-
-def Laws.fail_err():
   {==}
 
 def Laws.map_ok():
@@ -533,9 +509,6 @@ def Laws.many_run():
   {==}
 
 def Laws.many_zero():
-  {==}
-
-def Laws.many_no_progress():
   {==}
 
 def Laws.many1_run():

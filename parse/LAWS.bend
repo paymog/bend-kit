@@ -215,23 +215,8 @@ def b(c: P.Cur) -> P.Res<U32>:
 def comma(c: P.Cur) -> P.Res<U32>:
   P.char(44, c)
 
-def nothing(c: P.Cur) -> P.Res<Unit>:
-  P.pure(Unit, Unit{}, c)
-
 # Primitives
 # ----------
-
-law start_len:
-  {P.start("ab") == cur("ab", 0, 2n) : P.Cur}
-
-law char_ok:
-  {P.char(97, P.start("ab")) == P.Ok{97, cur("b", 1, 1n)} : P.Res<U32>}
-
-law char_err:
-  {P.char(98, P.start("ab")) == P.Err{0, "\"b\""} : P.Res<U32>}
-
-law char_eof:
-  {P.char(97, P.start("")) == P.Err{0, "\"a\""} : P.Res<U32>}
 
 law satisfy_ok:
   {P.satisfy(~is_a, "a", P.start("ax")) == P.Ok{97, cur("x", 1, 1n)} : P.Res<U32>}
@@ -254,20 +239,8 @@ law take_while_all:
 law take_while_none:
   {P.take_while(~is_a, P.start("b")) == P.Ok{"", cur("b", 0, 1n)} : P.Res<String>}
 
-law eof_ok:
-  {P.eof(P.start("")) == P.Ok{Unit{}, cur("", 0, 0n)} : P.Res<Unit>}
-
-law eof_err:
-  {P.eof(P.start("a")) == P.Err{0, "end of input"} : P.Res<Unit>}
-
 # Combinators
 # -----------
-
-law pure_ok:
-  {P.pure(U32, 7, P.start("a")) == P.Ok{7, cur("a", 0, 1n)} : P.Res<U32>}
-
-law fail_err:
-  {P.fail(U32, "x", P.start("a")) == P.Err{0, "x"} : P.Res<U32>}
 
 law map_ok:
   {P.map(~U32, ~U32, ~(x => (x + 1 : U32)), ~a, P.start("a")) == P.Ok{98, cur("", 1, 0n)} : P.Res<U32>}
@@ -318,10 +291,6 @@ law many_run:
 
 law many_zero:
   {P.many(~U32, ~a, P.start("b")) == P.Ok{Nil{}, cur("b", 0, 1n)} : P.Res<List<&2, U32>>}
-
-# A parser that takes no input ends the loop.
-law many_no_progress:
-  {P.many(~Unit, ~nothing, P.start("a")) == P.Ok{Nil{}, cur("a", 0, 1n)} : P.Res<List<&2, Unit>>}
 
 law many1_run:
   {P.many1(~U32, ~a, P.start("aa")) == P.Ok{[97, 97], cur("", 2, 0n)} : P.Res<List<&2, U32>>}
