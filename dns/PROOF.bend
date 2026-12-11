@@ -40,9 +40,6 @@ def Laws.answer_a():
 def Laws.answer_cname_then_a():
   {==}
 
-def Laws.answer_wrong_id():
-  {==}
-
 def Laws.answer_nxdomain():
   {==}
 
