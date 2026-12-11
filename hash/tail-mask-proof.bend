@@ -8,9 +8,6 @@ import bend-mathlib@0.8.0.0/nat.bend as N
 def mask(+k: Nat, +w: U32) -> U32:
   U32{F.low(32n, Nat.mul(k, 8n), F.word(w))}
 
-def mask_word(+k: Nat, w: U32) -> {F.word(mask(k, w)) == F.low(32n, Nat.mul(k, 8n), F.word(w)) : Word(32n)}:
-  {==}
-
 def mask_head(+k: Nat, +w: U32) -> {Bytes.b8(mask(1n+k, w)) == Bytes.b8(w) : U32}:
   -p = F.low(32n, Nat.mul(1n+k, 8n), F.word(w))
   %Equal.sym(U32, Bytes.b8(mask(1n+k, w)), U32{F.low(32n, 8n, p)}, F.and_mask_word(mask(1n+k, w), 8)) : {_ == Bytes.b8(w) : U32}
