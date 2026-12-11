@@ -1,6 +1,10 @@
 import Base
 import ./f64.bend as F
 import ./LAWS.bend as Laws
+import ./trunc-proof.bend as Trunc
+
+def Laws.trunc_fractional_bits(x, nn):
+  Trunc.exact(x, nn)
 
 def Laws.add_tie():
   {==}
