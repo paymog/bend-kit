@@ -26,6 +26,25 @@ for changed, expected in cases:
     assert result.stdout.splitlines() == expected, (changed, result.stdout, expected)
 print(f"PASS macOS native selection: {len(cases)} changed-package cases")
 
+changed = "\n".join([
+    "regex/LAWS.bend", "regex/PROOF.bend", "regex/dfa-proof.bend", "regex/README.md", "regex/VERSION",
+    "zlib/LAWS.bend", "zlib/zlib.bend",
+    "http/check.bend",
+    "dns/effs/dns.c",
+])
+for pkgs, expected in [
+    (["regex", "zlib", "http", "dns", "bytes"], ["zlib", "http", "dns"]),
+    (["regex"], []),
+    ([], []),
+]:
+    result = subprocess.run(
+        ["scripts/runtime-packages.sh", *pkgs], cwd=root, input=changed,
+        capture_output=True, text=True, check=True,
+    )
+    assert result.stdout.splitlines() == expected, (pkgs, result.stdout, expected)
+assert 'scripts/runtime-packages.sh "${names[@]}"' in workflow
+print("PASS macOS lanes: proof-only, doc, and VERSION changes skip runtime lanes")
+
 with tempfile.TemporaryDirectory() as tmp:
     bend = Path(tmp) / "bend"
     bend.write_text(
