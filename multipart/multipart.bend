@@ -1,12 +1,10 @@
-# multipart/form-data (RFC 7578): an encoder with a secure random boundary and a streaming decoder over Bytes. Source: https://github.com/paymog/bend-kit/tree/main/multipart
+# multipart/form-data (RFC 7578): encode and stream-decode over Bytes. Source: https://github.com/paymog/bend-kit/tree/main/multipart
 import Base
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-crypto@0.2.2.2/crypto.bend as Crypto
 
 # Names, filenames, and header values are byte strings, one Char per octet, as in Http.
 # Bodies are Bytes and pass through untouched, so binary payloads keep every octet.
 # Names and filenames are escaped as WHATWG does: '"' is %22, CR is %0D, LF is %0A.
-#   import bend-kit-multipart@0.2.0.1/multipart.bend as Mp
 
 # One form field. filename marks a file; ctype is its Content-Type (RFC 7578 §4.4 defaults to text/plain).
 type Part is Type:
@@ -189,19 +187,6 @@ def boundary.ok(+b: String) -> Bool:
   +n = Bytes.count(b, 0)
   Bool.and(Bool.and(U32.is_le(1, n), U32.is_le(n, 70)), Bool.and(bchars(b), Bool.not(String.ends_with(b, " "))))
 
-def boundary.words(r: Result<&1, &1, U32 & String, U32 & Array<U32>>) -> Result<&1, &1, U32 & String, String>:
-  match r:
-    case Fail{e}:
-      Fail{e}
-    case Done{(+n, w)}:
-      Done{"bend-kit-" ++ Bytes.to_hex(Bytes.Bytes{n, w})}
-
-# "bend-kit-" and 128 bits from the OS secure random source, as hex: 41 bchars.
-def boundary.new() -> IO(Result<&1, &1, U32 & String, String>):
-  do IO<Result<&1, &1, U32 & String, String>>:
-    r : Result<&1, &1, U32 & String, U32 & Array<U32>> <- Crypto.random.words(16)
-    return boundary.words(r)
-
 # The Content-Type header value for a body encoded with boundary b.
 def content_type(b: String) -> String:
   "multipart/form-data; boundary=" ++ b
@@ -291,27 +276,6 @@ def encode.if(ok: Bool, +b: String, parts: List<&1, Part>) -> Result<&1, &1, Str
 # b's delimiter occurs in a body, or a Content-Type holds CR or LF.
 def encode(+b: String, parts: List<&1, Part>) -> Result<&1, &1, String, Bytes.Bytes>:
   encode.if(boundary.ok(b), b, parts)
-
-def form.enc(+b: String, r: Result<&1, &1, String, Bytes.Bytes>) -> Result<&1, &1, U32 & String, String & Bytes.Bytes>:
-  match r:
-    case Fail{m}:
-      Fail{(22, m)}
-    case Done{body}:
-      Done{(content_type(b), body)}
-
-def form.of(r: Result<&1, &1, U32 & String, String>, parts: List<&1, Part>) -> Result<&1, &1, U32 & String, String & Bytes.Bytes>:
-  match r:
-    case Fail{e}:
-      Fail{e}
-    case Done{+b}:
-      form.enc(b, encode(b, parts))
-
-# The Content-Type value and body for parts, under a fresh random boundary.
-# Fails with the random source's error, or EINVAL (22) when encode fails.
-def form(parts: List<&1, Part>) -> IO(Result<&1, &1, U32 & String, String & Bytes.Bytes>):
-  do IO<Result<&1, &1, U32 & String, String & Bytes.Bytes>>:
-    r : Result<&1, &1, U32 & String, String> <- boundary.new()
-    return form.of(r, parts)
 
 # ---- streaming decoder
 
