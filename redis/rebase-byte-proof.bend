@@ -12,6 +12,7 @@ import bend-mathlib@0.8.0.0/nat.bend as N
 import ./numeric-prefix-proof.bend as Num
 import ./pure.bend as R
 import ../bytes/hub-proof.bend as Hub
+import ./pause-proof.bend as Pause
 
 def linked_index(+i: U32,+len: U32,+t: Tree.Tree<U32>,+limit: Nat,
     +canon: D.Shape(len,t),+size: N.lt(Nat.add(U32.to_nat(len),3n),limit),+fits: N.le(limit,L.pow2(32n)),
@@ -214,3 +215,61 @@ def number(+s: U32,+e: U32,+i: U32,+j: U32,+prior: String,+old: U32,+a: Tree.Tre
   digits(neg,p,e,q,j,prior,old,a,len,b,limit,ca,cb,sa,sb,fits,content,pick_offset(neg,s,e,i,j,k,c,start,{==},back),end,
     Num.sign_cursor(neg,s,e,c,ea,{==}),Num.sign_cursor(neg,i,j,c,eb,back),
     N.le_of_lt(U32.to_nat(e),U32.to_nat(old),ba),N.le_of_lt(U32.to_nat(j),U32.to_nat(len),bb))
+
+def room_shift(+old: U32,+len: U32,+i: U32,+j: U32,+n: U32,+k: Nat,
+    offset: {U32.to_nat(i) == Nat.add(k,U32.to_nat(j)) : Nat},
+    length: {U32.to_nat(old) == Nat.add(k,U32.to_nat(len)) : Nat}) ->
+    {Bytes.fits(old,i,n) == Bytes.fits(len,j,n) : Bool}:
+  +a = U32.to_nat(i)
+  +b = U32.to_nat(j)
+  +x = U32.to_nat(old)
+  +y = U32.to_nat(len)
+  +w = U32.to_nat(n)
+  +z = Nat.add(b,w)
+  %Equal.sym(Bool,Bytes.fits(old,i,n),Nat.is_le(Nat.add(a,w),x),Pause.fits(old,i,n)) : {_ == Bytes.fits(len,j,n) : Bool}
+  %Equal.sym(Bool,Bytes.fits(len,j,n),Nat.is_le(z,y),Pause.fits(len,j,n)) : {Nat.is_le(Nat.add(a,w),x) == _ : Bool}
+  %Equal.sym(Nat,a,Nat.add(k,b),offset) : {Nat.is_le(Nat.add(_,w),x) == Nat.is_le(z,y) : Bool}
+  %Equal.sym(Nat,x,Nat.add(k,y),length) : {Nat.is_le(Nat.add(Nat.add(k,b),w),_) == Nat.is_le(z,y) : Bool}
+  %Equal.sym(Nat,Nat.add(Nat.add(k,b),w),Nat.add(k,z),N.add_assoc(k,b,w)) : {Nat.is_le(_,Nat.add(k,y)) == Nat.is_le(z,y) : Bool}
+  Equal.cong(Cmp,Bool,Cmp.is_le,Nat.cmp(Nat.add(k,z),Nat.add(k,y)),Nat.cmp(z,y),cmp_shift(k,z,y))
+
+def length_shift(+prior: String,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32>,+limit: Nat,
+    ca: D.Shape(old,a),cb: D.Shape(len,b),sa: N.lt(Nat.add(U32.to_nat(old),3n),limit),
+    sb: N.lt(Nat.add(U32.to_nat(len),3n),limit),+fits: N.le(limit,L.pow2(32n)),
+    content: {Bytes.to_string(D.Buf(old,a)) == prior ++ Bytes.to_string(D.Buf(len,b)) : String}) ->
+    {U32.to_nat(old) == Nat.add(String.length(prior),U32.to_nat(len)) : Nat}:
+  +p = Bytes.to_string(D.Buf(old,a))
+  +q = Bytes.to_string(D.Buf(len,b))
+  +x = U32.to_nat(old)
+  +y = U32.to_nat(len)
+  +k = String.length(prior)
+  %D.linked_length(old,a,limit,ca,sa,fits) : {_ == Nat.add(k,y) : Nat}
+  %D.linked_length(len,b,limit,cb,sb,fits) : {String.length(p) == Nat.add(k,_) : Nat}
+  %Equal.sym(String,p,prior ++ q,content) : {String.length(_) == Nat.add(k,String.length(q)) : Nat}
+  Packed.length_append(prior,q)
+
+def advance_offset(+i: U32,+j: U32,+n: U32,+k: Nat,
+    offset: {U32.to_nat(i) == Nat.add(k,U32.to_nat(j)) : Nat},
+    a: N.lt(Nat.add(U32.to_nat(i),U32.to_nat(n)),L.pow2(32n)),
+    b: N.lt(Nat.add(U32.to_nat(j),U32.to_nat(n)),L.pow2(32n))) ->
+    {U32.to_nat(U32.add(i,n)) == Nat.add(k,U32.to_nat(U32.add(j,n))) : Nat}:
+  +x = U32.to_nat(i)
+  +y = U32.to_nat(j)
+  +w = U32.to_nat(n)
+  %Equal.sym(Nat,U32.to_nat(U32.add(i,n)),Nat.add(x,w),L.u32_add_nat(i,n,a)) : {_ == Nat.add(k,U32.to_nat(U32.add(j,n))) : Nat}
+  %Equal.sym(Nat,U32.to_nat(U32.add(j,n)),Nat.add(y,w),L.u32_add_nat(j,n,b)) : {Nat.add(x,w) == Nat.add(k,_) : Nat}
+  %Equal.sym(Nat,x,Nat.add(k,y),offset) : {Nat.add(_,w) == Nat.add(k,Nat.add(y,w)) : Nat}
+  N.add_assoc(k,y,w)
+
+def word_offset(+i: U32,+j: U32,+cut: U32,
+    +offset: {U32.to_nat(i) == Nat.add(U32.to_nat(cut),U32.to_nat(j)) : Nat}) ->
+    {U32.sub(i,cut) == j : U32}:
+  +x = U32.to_nat(i)
+  +y = U32.to_nat(j)
+  +k = U32.to_nat(cut)
+  +bound : N.le(k,x) = (%Equal.sym(Nat,x,Nat.add(k,y),offset) : N.le(k,_); N.le_add_right(k,y))
+  L.u32_to_nat_inj(U32.sub(i,cut),j,
+    %Equal.sym(Nat,U32.to_nat(U32.sub(i,cut)),Nat.sub(x,k),L.u32_sub_nat(i,cut,bound)) : {_ == y : Nat}
+    %Equal.sym(Nat,x,Nat.add(k,y),offset) : {Nat.sub(_,k) == y : Nat}
+    %N.add_comm(y,k) : {Nat.sub(_,k) == y : Nat}
+    N.add_sub_cancel(y,k))

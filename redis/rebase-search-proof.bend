@@ -6,6 +6,7 @@ import ./delimiter-proof.bend as D
 import ../lemmas/array.bend as Tree
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
+import ../bytes/hub-proof.bend as Hub
 
 def shift(+by: Nat,r: Maybe<&2,Nat>) -> Maybe<&2,Nat>:
   match r:
@@ -119,3 +120,38 @@ def compacted(+i: U32,+cut: U32,+prior: String,+old: U32,+a: Tree.Tree<U32>,+len
   %Equal.sym(String,p,prior ++ q,content) : {Search.seek(_,"\r\n",x) == shift(k,Search.seek(q,"\r\n",y)) : Maybe<&2,Nat>}
   %offset_sum(i,cut,k,offset,in_suffix) : {Search.seek(prior ++ q,"\r\n",_) == shift(k,Search.seek(q,"\r\n",y)) : Maybe<&2,Nat>}
   prepend(prior,q,y)
+
+def shifted_window(prior: String,+needle: String,+s: String,+i: Nat) ->
+    {Search.window(needle,prior ++ s,Nat.add(String.length(prior),i)) == Search.window(needle,s,i) : Bool}:
+  match prior:
+    case SNil{}: {==}
+    case SCon{+c,+t}:
+      +j = Nat.add(String.length(t),i)
+      %Equal.sym(Bool,Search.window(needle,SCon{c,t ++ s},1n+j),Search.window(needle,t ++ s,j),window(needle,c,t ++ s,j)) :
+        {_ == Search.window(needle,s,i) : Bool}
+      shifted_window(t,needle,s,i)
+
+def compacted_crlf(+i: U32,+j: U32,+prior: String,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32>,+limit: Nat,
+    +ca: D.Shape(old,a),+cb: D.Shape(len,b),+sa: N.lt(Nat.add(U32.to_nat(old),3n),limit),
+    +sb: N.lt(Nat.add(U32.to_nat(len),3n),limit),+fits: N.le(limit,L.pow2(32n)),
+    content: {Bytes.to_string(D.Buf(old,a)) == prior ++ Bytes.to_string(D.Buf(len,b)) : String},
+    offset: {U32.to_nat(i) == Nat.add(String.length(prior),U32.to_nat(j)) : Nat},
+    ra: N.le(Nat.add(2n,U32.to_nat(i)),U32.to_nat(old)),rb: N.le(Nat.add(2n,U32.to_nat(j)),U32.to_nat(len))) ->
+    {Hub.find_match("\r\n",a,i) == Hub.find_match("\r\n",b,j) : Bool}:
+  +p = Search.visible(old,a)
+  +q = Search.visible(len,b)
+  +x = U32.to_nat(i)
+  +y = U32.to_nat(j)
+  +left = Bytes.to_string(D.Buf(old,a))
+  +right = Bytes.to_string(D.Buf(len,b))
+  +h : {p == prior ++ q : String} = (
+    %D.linked_visible(old,a,limit,ca,sa,fits) : {_ == prior ++ q : String}
+    %D.linked_visible(len,b,limit,cb,sb,fits) : {left == prior ++ _ : String}
+    content)
+  %Equal.sym(Bool,Hub.find_match("\r\n",a,i),Search.window("\r\n",p,x),Search.window_tree("\r\n",old,a,i,ca,limit,sa,fits,ra)) :
+    {_ == Hub.find_match("\r\n",b,j) : Bool}
+  %Equal.sym(Bool,Hub.find_match("\r\n",b,j),Search.window("\r\n",q,y),Search.window_tree("\r\n",len,b,j,cb,limit,sb,fits,rb)) :
+    {Search.window("\r\n",p,x) == _ : Bool}
+  %Equal.sym(String,p,prior ++ q,h) : {Search.window("\r\n",_,x) == Search.window("\r\n",q,y) : Bool}
+  %Equal.sym(Nat,x,Nat.add(String.length(prior),y),offset) : {Search.window("\r\n",prior ++ q,_) == Search.window("\r\n",q,y) : Bool}
+  shifted_window(prior,"\r\n",q,y)
