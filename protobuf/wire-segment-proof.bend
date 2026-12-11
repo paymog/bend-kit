@@ -77,17 +77,34 @@ def span_length(+before: String, +mid: String, +after: String) ->
     N.le(_, Nat.add(b, Nat.add(m, a)))
   N.add_le_add_left(m, Nat.add(m, a), b, N.le_add_right(m, a))
 
-def cursor_segment(+n: U32, +t: Tree.Tree<U32>, +before: String, +mid: String, +after: String, +i: U32, +bound: Nat,
+def inside_span(+n: U32, +t: Tree.Tree<U32>, +i: U32, +before: String, +mid: String, +after: String,
+    obs: {W.observe(n, t) == before ++ (mid ++ after) : String}, start: {U32.to_nat(i) == String.length(before) : Nat}) ->
+    N.le(Nat.add(String.length(mid), U32.to_nat(i)), U32.to_nat(n)):
+  +es = size_observation(n, t, before ++ (mid ++ after), obs)
+  %Equal.sym(Nat, U32.to_nat(i), String.length(before), start) : N.le(Nat.add(String.length(mid), _), U32.to_nat(n))
+  %es : N.le(Nat.add(String.length(mid), String.length(before)), _)
+  span_length(before, mid, after)
+
+def end_index(+n: U32, +i: U32, +before: String, +mid: String, +bound: Nat, room: N.lt(U32.to_nat(n), bound), wide: N.le(bound, L.pow2(32n)),
+    fit: N.le(Nat.add(String.length(mid), U32.to_nat(i)), U32.to_nat(n)), start: {U32.to_nat(i) == String.length(before) : Nat}) ->
+    {U32.to_nat(Packed.advance(String.length(mid), i)) == String.length(before ++ mid) : Nat}:
+  +m = String.length(mid)
+  +b = String.length(before)
+  +u = U32.to_nat(i)
+  +r = N.lt_of_le_of_lt(Nat.add(m, u), U32.to_nat(n), bound, fit, room)
+  Equal.trans(Nat, U32.to_nat(Packed.advance(m, i)), Nat.add(m, u), String.length(before ++ mid), Packed.advance_nat(m, i, bound, wide, r),
+    Equal.trans(Nat, Nat.add(m, u), Nat.add(b, m), String.length(before ++ mid),
+      (%Equal.sym(Nat, u, b, start) : {Nat.add(m, _) == Nat.add(b, m) : Nat}; N.add_comm(m, b)),
+      Equal.sym(Nat, String.length(before ++ mid), Nat.add(b, m), Packed.length_append(before, mid))))
+
+def segment(+n: U32, +t: Tree.Tree<U32>, +before: String, +mid: String, +after: String, +i: U32, +bound: Nat,
     +room: N.lt(U32.to_nat(n), bound), +wide: N.le(bound, L.pow2(32n)),
     +obs: {W.observe(n, t) == before ++ (mid ++ after) : String}, +start: {U32.to_nat(i) == String.length(before) : Nat}) ->
-    R.Reads(mid, Window.at(n, t, i), Window.at(n, t, Packed.advance(String.length(mid), i))):
+    N.le(Nat.add(String.length(mid), U32.to_nat(i)), U32.to_nat(n)) & Packed.Reads(mid, t, i):
   +s = before ++ (mid ++ after)
   +es = size_observation(n, t, s, obs)
   +p = Packed.advance(String.length(before), 0)
-  +inside : N.le(Nat.add(String.length(mid), U32.to_nat(i)), U32.to_nat(n)) =
-    %Equal.sym(Nat, U32.to_nat(i), String.length(before), start) : N.le(Nat.add(String.length(mid), _), U32.to_nat(n))
-    %es : N.le(Nat.add(String.length(mid), String.length(before)), _)
-    span_length(before, mid, after)
+  +inside = inside_span(n, t, i, before, mid, after, obs, start)
   +base : N.le(String.length(before), U32.to_nat(n)) = N.le_trans(String.length(before), Nat.add(String.length(mid), U32.to_nat(i)), U32.to_nat(n),
     (%start : N.le(_, Nat.add(String.length(mid), U32.to_nat(i))); N.le_add_left(U32.to_nat(i), String.length(mid))), inside)
   +left : N.lt(Nat.add(String.length(before), 0n), bound) =
@@ -96,5 +113,16 @@ def cursor_segment(+n: U32, +t: Tree.Tree<U32>, +before: String, +mid: String, +
   +ep = L.u32_to_nat_inj(p, i, Equal.trans(Nat, U32.to_nat(p), Nat.add(String.length(before), 0n), U32.to_nat(i),
     Packed.advance_nat(String.length(before), 0, bound, wide, left),
     Equal.trans(Nat, Nat.add(String.length(before), 0n), String.length(before), U32.to_nat(i), N.add_zero(String.length(before)), Equal.sym(Nat, U32.to_nat(i), String.length(before), start))))
-  Window.witness(mid, n, t, i,
-    (%ep : Packed.Reads(mid, t, _); Window.prefix(mid, after, t, p, skip(before, mid ++ after, t, 0, whole(n, t, s, bound, wide, room, es, obs)))), inside)
+  (inside, (%ep : Packed.Reads(mid, t, _); Window.prefix(mid, after, t, p, skip(before, mid ++ after, t, 0, whole(n, t, s, bound, wide, room, es, obs)))))
+
+def cursor_reads(+n: U32, +t: Tree.Tree<U32>, +i: U32, +mid: String,
+    h: N.le(Nat.add(String.length(mid), U32.to_nat(i)), U32.to_nat(n)) & Packed.Reads(mid, t, i)) ->
+    R.Reads(mid, Window.at(n, t, i), Window.at(n, t, Packed.advance(String.length(mid), i))):
+  (inside, reads) = h
+  Window.witness(mid, n, t, i, reads, inside)
+
+def cursor_segment(+n: U32, +t: Tree.Tree<U32>, +before: String, +mid: String, +after: String, +i: U32, +bound: Nat,
+    room: N.lt(U32.to_nat(n), bound), wide: N.le(bound, L.pow2(32n)),
+    obs: {W.observe(n, t) == before ++ (mid ++ after) : String}, start: {U32.to_nat(i) == String.length(before) : Nat}) ->
+    R.Reads(mid, Window.at(n, t, i), Window.at(n, t, Packed.advance(String.length(mid), i))):
+  cursor_reads(n, t, i, mid, segment(n, t, before, mid, after, i, bound, room, wide, obs, start))

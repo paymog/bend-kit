@@ -97,6 +97,7 @@ def exact(fuel: Nat, stop: Bool, +w: P.Word64, +n: U32, +t: Tree.Tree<U32>, +cap
       +rest = P.Word64.shr7(P.Word64{hi, lo})
       next_step(p, n, t, v, rest, cap, bound, h, space, wide,
         hc => exact(p, P.write_varint.done(rest), rest, U32.add(n, 1), V.next(n, t, v), cap, bound, {==}, hc, rest_room, wide), Octet.more_octet(lo))
+
 def observe_loop_length(+f: Nat, +t: Tree.Tree<U32>, +i: U32, +acc: String, +v: U32) ->
     {String.length(Packed.to.go(f, t, i, acc, v)) == Nat.add(f, String.length(acc)) : Nat}:
   match f:

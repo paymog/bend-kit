@@ -114,3 +114,71 @@ def encode(+w: P.Word64, +n: U32, +t: Tree.Tree<U32>, +cap: U32, +bound: Nat,
     margin: N.lt(Nat.add(size(n, W.octets(10n, P.write_varint.done(w), w)), 3n), bound), wide: N.le(bound, L.pow2(32n))) ->
     Encoded(P.write_varint(w, V.bytes(n, t), cap), W.observe(n, t) ++ W.octets(10n, P.write_varint.done(w), w)):
   with_last(w, n, t, cap, bound, Width.final64(w), h, fit, margin, wide)
+
+def write_fits(+n: U32, +m: U32, +cap: U32, fit: N.le(Nat.add(U32.to_nat(n), U32.to_nat(m)), cap_at(cap))) ->
+    {Bool.and(U32.is_le(n, U32.min(cap, 2147483647)), U32.is_le(m, U32.sub(U32.min(cap, 2147483647), n))) == True{} : Bool}:
+  %Equal.sym(Bool, B.fits(U32.min(cap, 2147483647), m, n), Nat.is_le(Nat.add(U32.to_nat(m), U32.to_nat(n)), cap_at(cap)), L.u32_fits_nat(U32.min(cap, 2147483647), m, n)) : {_ == True{} : Bool}
+  %N.add_comm(U32.to_nat(n), U32.to_nat(m)) : N.le(_, cap_at(cap))
+  fit
+
+def chain(-first: Result<&2, &1, P.Error, B.Bytes>, +left: String, +right: String,
+    -next: B.Bytes -> Result<&2, &1, P.Error, B.Bytes>, h: Encoded(first, left),
+    after: @+n: U32 -> @+t: Tree.Tree<U32> -> {W.observe(n, t) == left : String} -> W.canon(n, t) ->
+      Encoded(next(V.bytes(n, t)), left ++ right)) ->
+    Encoded(Result.bind(&2, &1, P.Error, B.Bytes, B.Bytes, first, next), left ++ right):
+  (+n, (+t, (e, (text, clean)))) = h
+  %Equal.sym(Result<&2, &1, P.Error, B.Bytes>, first, Done{V.bytes(n, t)}, e) :
+    Encoded(Result.bind(&2, &1, P.Error, B.Bytes, B.Bytes, _, next), left ++ right)
+  after(n, t, text, clean)
+
+def written_size(+i: U32, +t: Tree.Tree<U32>, +j: U32, +a: Tree.Tree<U32>, +s: String,
+    e: {W.observe(j, a) == W.observe(i, t) ++ s : String}) -> {U32.to_nat(j) == size(i, s) : Nat}:
+  +x = W.observe(i, t)
+  +l = String.length(s)
+  +obs = W.observe(j, a)
+  Equal.trans(Nat, U32.to_nat(j), String.length(obs), size(i, s),
+    Equal.sym(Nat, String.length(obs), U32.to_nat(j), W.observed_length(j, a)),
+    (%Equal.sym(String, obs, x ++ s, e) : {String.length(_) == size(i, s) : Nat};
+     %Equal.sym(Nat, String.length(x ++ s), Nat.add(String.length(x), l), Packed.length_append(x, s)) : {_ == size(i, s) : Nat};
+     Equal.cong(Nat, Nat, n => Nat.add(n, l), String.length(x), U32.to_nat(i), W.observed_length(i, t))))
+
+def step_size(+i: U32, +t: Tree.Tree<U32>, +j: U32, +a: Tree.Tree<U32>, +l: String, +r: String,
+    e: {W.observe(j, a) == W.observe(i, t) ++ l : String}) -> {size(j, r) == size(i, l ++ r) : Nat}:
+  %Equal.sym(Nat, U32.to_nat(j), size(i, l), written_size(i, t, j, a, l, e)) : {Nat.add(_, String.length(r)) == size(i, l ++ r) : Nat}
+  %Equal.sym(Nat, String.length(l ++ r), Nat.add(String.length(l), String.length(r)), Packed.length_append(l, r)) :
+    {Nat.add(size(i, l), String.length(r)) == Nat.add(U32.to_nat(i), _) : Nat}
+  N.add_assoc(U32.to_nat(i), String.length(l), String.length(r))
+
+def join_step(+i: U32, +t: Tree.Tree<U32>, +j: U32, +a: Tree.Tree<U32>, +l: String, +r: String, +cap: U32, +bound: Nat,
+    -next: B.Bytes -> Result<&2, &1, P.Error, B.Bytes>, +resize: {W.observe(j, a) == W.observe(i, t) ++ l : String},
+    fits: N.le(size(i, l ++ r), cap_at(cap)), room: N.lt(Nat.add(size(i, l ++ r), 3n), bound), clean: W.canon(j, a),
+    writer: W.canon(j, a) -> N.le(size(j, r), cap_at(cap)) -> N.lt(Nat.add(size(j, r), 3n), bound) ->
+      Encoded(next(V.bytes(j, a)), W.observe(j, a) ++ r)) ->
+    Encoded(next(V.bytes(j, a)), (W.observe(i, t) ++ l) ++ r):
+  +e = step_size(i, t, j, a, l, r, resize)
+  %resize : Encoded(next(V.bytes(j, a)), _ ++ r)
+  writer(clean, (%Equal.sym(Nat, size(j, r), size(i, l ++ r), e) : N.le(_, cap_at(cap)); fits),
+    (%Equal.sym(Nat, size(j, r), size(i, l ++ r), e) : N.lt(Nat.add(_, 3n), bound); room))
+
+def join_write(+i: U32, +t: Tree.Tree<U32>, +l: String, +r: String, +cap: U32, +bound: Nat,
+    -first: Result<&2, &1, P.Error, B.Bytes>, -next: B.Bytes -> Result<&2, &1, P.Error, B.Bytes>,
+    fits: N.le(size(i, l ++ r), cap_at(cap)), room: N.lt(Nat.add(size(i, l ++ r), 3n), bound),
+    written: Encoded(first, W.observe(i, t) ++ l),
+    writer: @+j: U32 -> @+a: Tree.Tree<U32> -> W.canon(j, a) -> N.le(size(j, r), cap_at(cap)) -> N.lt(Nat.add(size(j, r), 3n), bound) ->
+      Encoded(next(V.bytes(j, a)), W.observe(j, a) ++ r)) ->
+    Encoded(Result.bind(&2, &1, P.Error, B.Bytes, B.Bytes, first, next), W.observe(i, t) ++ (l ++ r)):
+  %Packed.append_assoc(W.observe(i, t), l, r) : Encoded(Result.bind(&2, &1, P.Error, B.Bytes, B.Bytes, first, next), _)
+  chain(first, W.observe(i, t) ++ l, r, next, written,
+    +j => +a => obs => clean => join_step(i, t, j, a, l, r, cap, bound, next, obs, fits, room, clean, writer(j, a)))
+
+def left_size(+i: U32, +l: String, +r: String) -> N.le(size(i, l), size(i, l ++ r)):
+  %Equal.sym(Nat, String.length(l ++ r), Nat.add(String.length(l), String.length(r)), Packed.length_append(l, r)) :
+    N.le(size(i, l), Nat.add(U32.to_nat(i), _))
+  N.add_le_add_left(String.length(l), Nat.add(String.length(l), String.length(r)), U32.to_nat(i), N.le_add_right(String.length(l), String.length(r)))
+
+def left_fit(+i: U32, +l: String, +r: String, +cap: U32, fit: N.le(size(i, l ++ r), cap_at(cap))) -> N.le(size(i, l), cap_at(cap)):
+  N.le_trans(size(i, l), size(i, l ++ r), cap_at(cap), left_size(i, l, r), fit)
+
+def left_room(+i: U32, +l: String, +r: String, +bound: Nat, room: N.lt(Nat.add(size(i, l ++ r), 3n), bound)) ->
+    N.lt(Nat.add(size(i, l), 3n), bound):
+  N.lt_of_le_of_lt(Nat.add(size(i, l), 3n), Nat.add(size(i, l ++ r), 3n), bound, N.add_le_add_right(size(i, l), size(i, l ++ r), 3n, left_size(i, l, r)), room)
