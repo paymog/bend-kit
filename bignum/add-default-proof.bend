@@ -70,11 +70,3 @@ def limbs(+radix: Nat,+top: Nat,+xs: M.Limbs,+ys: M.Limbs,e: {U32.to_nat(10000) 
   {M.value(radix,B.Mag.add(xs,ys,0)) == Nat.add(M.value(radix,xs),M.value(radix,ys)) : Nat}:
   no_carry(M.value(radix,B.Mag.add(xs,ys,0)),M.value(radix,xs),M.value(radix,ys),
     A.add(radix,top,e,cap,bound,pos,xs,ys,0,{==},dx,dy))
-
-def same_sign(+radix: Nat,+top: Nat,+s: Bool,+xs: M.Limbs,+ys: M.Limbs,e: {U32.to_nat(10000) == radix : Nat},
-  cap: {top == L.pow2(32n) : Nat},bound: N.le(Nat.mul(2n,radix),top),pos: N.lt(0n,U32.to_nat(10000)),
-  dx: M.digits(10000,xs),dy: M.digits(10000,ys)) ->
-  {M.magnitude(radix,B.BigInt.add(B.BigInt{s,xs},B.BigInt{s,ys})) == Nat.add(M.value(radix,xs),M.value(radix,ys)) : Nat}:
-  match s:
-    case False{}: limbs(radix,top,xs,ys,e,cap,bound,pos,dx,dy)
-    case True{}: limbs(radix,top,xs,ys,e,cap,bound,pos,dx,dy)

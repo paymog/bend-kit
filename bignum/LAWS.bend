@@ -5,15 +5,23 @@ import ./rational.bend as Rat
 import ./division-proof.bend as Div
 import ./magnitude-proof.bend as Mag
 import ./order-proof.bend as Order
+import ./signed-model-proof.bend as Int
 
-law add_same_sign:
-  for +s: Bool
-  for +a: Mag.Limbs
-  for +b: Mag.Limbs
-  for a_digits: Mag.digits(10000,a)
-  for b_digits: Mag.digits(10000,b)
-  {Mag.magnitude(U32.to_nat(10000),Big.BigInt.add(Big.BigInt{s,a},Big.BigInt{s,b})) ==
-    Nat.add(Mag.value(U32.to_nat(10000),a),Mag.value(U32.to_nat(10000),b)) : Nat}
+law add_agrees_with_int:
+  for +a: Big.BigInt
+  for +b: Big.BigInt
+  for a_canonical: Mag.Canonical(a)
+  for b_canonical: Mag.Canonical(b)
+  {Int.to_int(U32.to_nat(10000),Big.BigInt.add(a,b)) ==
+    Int.add(Int.to_int(U32.to_nat(10000),a),Int.to_int(U32.to_nat(10000),b)) : Int.Int}
+
+law sub_agrees_with_int:
+  for +a: Big.BigInt
+  for +b: Big.BigInt
+  for a_canonical: Mag.Canonical(a)
+  for b_canonical: Mag.Canonical(b)
+  {Int.to_int(U32.to_nat(10000),Big.BigInt.sub(a,b)) ==
+    Int.sub(Int.to_int(U32.to_nat(10000),a),Int.to_int(U32.to_nat(10000),b)) : Int.Int}
 
 law compare_magnitudes:
   for +a: Mag.Limbs
@@ -23,13 +31,6 @@ law compare_magnitudes:
   for a_top: Mag.top.ok(a)
   for b_top: Mag.top.ok(b)
   Order.Order(Big.Mag.cmp(a,b),Mag.value(U32.to_nat(10000),a),Mag.value(U32.to_nat(10000),b))
-
-# Concrete vectors below cover behavior not yet covered by a universal law.
-
-law subtract_inverse:
-  {Big.BigInt.sub(Big.BigInt.add(Big.BigInt.from_u32(17),
-    Big.BigInt.from_u32(29)), Big.BigInt.from_u32(29)) ==
-    Big.BigInt.from_u32(17) : Big.BigInt}
 
 law signed_product:
   {Big.BigInt.mul(Big.BigInt.neg(Big.BigInt.from_u32(7)),
