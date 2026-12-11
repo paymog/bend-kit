@@ -39,8 +39,7 @@ law civil_day_roundtrip:
 
 law civil_day_admission:
   for +days: Int.I64
-  {Epoch.present(Time.Date.of_days(days)) ==
-    Bool.and(Int.I64.is_ge(days,neg(719528)),Int.I64.is_le(days,u(2932896))) : Bool}
+  {Epoch.present(Time.Date.of_days(days)) == Epoch.accepts(days,Epoch.lower(),Epoch.upper()) : Bool}
 
 # 1970-01-01 was a Thursday; 2000-03-01 a Wednesday.
 law weekday_2000_03_01:

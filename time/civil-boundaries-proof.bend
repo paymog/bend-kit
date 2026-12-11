@@ -7,29 +7,15 @@ import ./civil-year-proof.bend as Y
 import ./civil-encode-proof.bend as Enc
 import ./civil-quotient-proof.bend as Q
 import ./duration-carry-proof.bend as A
-import ./civil-constant-proof.bend as C
 import ./civil-literals-proof.bend as Lit
 import bend-mathlib@0.8.0.0/nat.bend as N
-
-def twice1200() -> {Nat.double(1200n) == 2400n : Nat}:
-  C.stretch(1024n,2048n,176n,352n,1200n,2400n,Lit.double.n1024(),{==},{==},{==})
-
-def twice2400() -> {Nat.double(2400n) == 4800n : Nat}:
-  C.stretch(2048n,4096n,352n,704n,2400n,4800n,Lit.double.n2048(),{==},{==},{==})
-
-def twice4800() -> {Nat.double(4800n) == 9600n : Nat}:
-  C.stretch(4096n,8192n,704n,1408n,4800n,9600n,Lit.double.n4096(),{==},{==},{==})
-
-def times400() -> {Nat.mul(400n,25n) == 10000n : Nat}:
-  +e = Lit.times24.compose(400n,1200n,2400n,4800n,9600n,{==},twice1200(),twice2400(),twice4800())
-  Lit.scale(400n,Nat.add(400n,9600n),10000n,Lit.translated(Nat.mul(400n,24n),9600n,400n,e),{==})
 
 def pack.value(+b: Nat,+c: Nat,+r: Nat,+p: Nat,+out: Nat,e: {Nat.mul(b,c) == p : Nat},f: {Nat.add(r,p) == out : Nat}) ->
   {A.pack(b,c,r) == out : Nat}:
   Equal.trans(Nat,A.pack(b,c,r),Nat.add(r,p),out,Equal.cong(Nat,Nat,v => Nat.add(r,v),Nat.mul(b,c),p,e),f)
 
 def pack.top() -> {A.pack(400n,25n,399n) == 10399n : Nat}:
-  pack.value(400n,25n,399n,10000n,10399n,times400(),{==})
+  pack.value(400n,25n,399n,10000n,10399n,Lit.times400(),{==})
 
 def shifted.sum(+y: Nat,+m: Nat,+a: Nat,+out: Nat,em: {D.mshift(m) == a : Nat},e: {Nat.add(a,y) == out : Nat}) ->
   {D.shifted(y,m) == out : Nat}:

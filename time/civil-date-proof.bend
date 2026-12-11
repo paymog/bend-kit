@@ -9,6 +9,7 @@ import ./duration-carry-proof.bend as A
 import ./civil-layout-proof.bend as P
 import ./civil-era-decode-proof.bend as E
 import ./civil-leap-proof.bend as Leap
+import ./civil-literals-proof.bend as Lit
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
@@ -70,7 +71,7 @@ def era.bound.at(+n: Nat,+b: Nat,+q: Nat,+top: Nat,h: N.le(n,top),e: {Nat.mul(q,
     N.lt_of_le_of_lt(n,top,1n+top,h,N.lt_succ_self(top))))
 
 def bounds.era(+y: Nat,+m: Nat,h: N.le(y,9999n)) -> N.lt(era(y,m),26n):
-  era.bound.at(shifted(y,m),399n,26n,10399n,shift.bound(m,y,h),{==})
+  era.bound.at(shifted(y,m),399n,26n,10399n,shift.bound(m,y,h),Lit.era_capacity())
 
 def bounds.year(+y: Nat,+m: Nat) -> N.lt(era.year(y,m),400n):
   N.mod_lt(shifted(y,m),399n)

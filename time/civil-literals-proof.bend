@@ -480,3 +480,24 @@ def constants() -> E.Constants:
   E.Constants{scale(1461n,Nat.add(1461n,35064n),36525n,from24(1461n,times24()),{==}),
     offset.closed(Nat.mul(1461n,24n),1460n,Nat.add(1460n,35064n),36524n,from24(1460n,times24()),{==}),end()}
 
+def twice1200() -> {Nat.double(1200n) == 2400n : Nat}:
+  C.stretch(1024n,2048n,176n,352n,1200n,2400n,double.n1024(),{==},{==},{==})
+
+def twice2400() -> {Nat.double(2400n) == 4800n : Nat}:
+  C.stretch(2048n,4096n,352n,704n,2400n,4800n,double.n2048(),{==},{==},{==})
+
+def twice4800() -> {Nat.double(4800n) == 9600n : Nat}:
+  C.stretch(4096n,8192n,704n,1408n,4800n,9600n,double.n4096(),{==},{==},{==})
+
+def times400() -> {Nat.mul(400n,25n) == 10000n : Nat}:
+  +e = times24.compose(400n,1200n,2400n,4800n,9600n,{==},twice1200(),twice2400(),twice4800())
+  scale(400n,Nat.add(400n,9600n),10000n,translated(Nat.mul(400n,24n),9600n,400n,e),{==})
+
+def next_factor(+b: Nat,+q: Nat,+a: Nat,+out: Nat,e: {Nat.mul(b,q) == a : Nat},f: {Nat.add(b,a) == out : Nat}) ->
+  {Nat.mul(1n+q,b) == out : Nat}:
+  Equal.trans(Nat,Nat.mul(1n+q,b),Nat.mul(b,1n+q),out,N.mul_comm(1n+q,b),
+    Equal.trans(Nat,Nat.mul(b,1n+q),Nat.add(Nat.mul(b,q),b),out,N.mul_succ(b,q),
+      Equal.trans(Nat,Nat.add(Nat.mul(b,q),b),Nat.add(b,a),out,translated(Nat.mul(b,q),a,b,e),f)))
+
+def era_capacity() -> {Nat.mul(26n,400n) == 10400n : Nat}:
+  next_factor(400n,25n,10000n,10400n,times400(),{==})
