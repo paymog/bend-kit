@@ -2,6 +2,32 @@ import Base
 import ./pure.bend as Sigv4
 import ./xml.bend as Xml
 
+type XmlCharRule is Data:
+  Scalar{value: U32}
+  Range{first: U32, last: U32}
+
+def xml_char_admits(+c: U32, rule: XmlCharRule) -> Bool:
+  match rule:
+    case Scalar{v}:
+      U32.is_eq(c, v)
+    case Range{lo, hi}:
+      U32.is_le(lo, c) && U32.is_le(c, hi)
+
+def xml_char_any(+c: U32, rules: List<&2, XmlCharRule>) -> Bool:
+  match rules:
+    case Nil{}:
+      False{}
+    case Con{r, t}:
+      xml_char_admits(c, r) || xml_char_any(c, t)
+
+# XML 1.0 Char production: the three control characters and three closed ranges.
+def legal_xml_char(c: U32) -> Bool:
+  xml_char_any(c, [Scalar{9}, Scalar{10}, Scalar{13}, Range{32, 55295}, Range{57344, 65533}, Range{65536, 1114111}])
+
+law xml_decimal_char_exact:
+  for c: U32
+  {Xml.ent("#" ++ U32.show(c)) == Bool.pick(Maybe<&2, U32>, legal_xml_char(c), Some{c}, None{}) : Maybe<&2, U32>}
+
 # AWS SigV4 test suite (aws-sig-v4-test-suite, as mirrored in mongodb/libmongocrypt kms-message):
 # region us-east-1, service "service", date 20150830T123600Z. Each vector pins the canonical request
 # (.creq) and the string to sign (.sts). check.bend pins the signatures, which need HMAC.
