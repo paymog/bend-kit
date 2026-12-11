@@ -5,6 +5,7 @@ import bend-mathlib@0.8.0.0/nat.bend as N
 import bend-mathlib@0.8.0.0/bool.bend as B
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import ./json-token-proof.bend as Token
+import ./json-projected-proof.bend as Reference
 
 def Laws.lit_consumes_prefix(text, tail, off, left):
   Token.literal(text,tail,off,left)

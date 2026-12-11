@@ -1,6 +1,5 @@
 import Base
 import ./json.bend as J
-import ../json/number-proof.bend as Number
 import ../encoding/utf8-spec.bend as Utf8
 import bend-mathlib@0.8.0.0/nat.bend as N
 
@@ -26,7 +25,7 @@ def Valid(v: J.Val, +limit: Nat) -> Data:
   match v:
     case J.Null{}: Unit
     case J.Flag{on}: Unit
-    case J.Num{+s}: +Sigma<Text(s,limit), _ => Number.valid(codes(Utf8.encode(s)),0)>
+    case J.Num{s}: Text(s,limit)
     case J.Str{s}: Text(s,limit)
     case J.Arr{Nil{}}: Unit
     case J.Arr{Con{x,xs}}: +Sigma<Valid(x,limit), _ => Valid(J.Arr{xs},limit)>

@@ -2,8 +2,11 @@ import Base
 import ./json.bend as J
 import bend-kit-json@0.7.3.3/json.bend as Json
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-encoding@0.5.0.3/encoding.bend as E
+import ../encoding/encoding.bend as E
 import ./json-valid.bend as Domain
+import ./json-payload-proof.bend as Payload
+import bend-mathlib@0.8.0.0/nat.bend as N
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 
 def array.cons(x: J.Val, tail: J.Val) -> J.Val:
   match tail:
@@ -14,7 +17,7 @@ def go(v: Json.Val, acc: Map<&2,J.Val>) -> J.Val:
   match v:
     case Json.Null{}: J.Null{}
     case Json.Flag{b}: J.Flag{b}
-    case Json.Num{s}: J.Num{Bytes.to_string(s)}
+    case Json.Num{s}: J.Num{E.utf8.decode(s)}
     case Json.Str{s}: J.Str{E.utf8.decode(s)}
     case Json.Arr{Nil{}}: J.Arr{Nil{}}
     case Json.Arr{Con{x,t}}: array.cons(go(x,Map.new(&2,J.Val)),go(Json.Arr{t},Map.new(&2,J.Val)))
@@ -52,7 +55,7 @@ def output(m: Map<&2,J.Val>, -tail: Fields) ->
 # These are payload readback obligations, independent of either JSON parser.
 def Readback(v: J.Val) -> Type:
   match v:
-    case J.Num{+s}: {Bytes.to_string(Json.utf8(s)) == s : String}
+    case J.Num{+s}: {E.utf8.decode(Json.utf8(s)) == s : String}
     case J.Str{+s}: {E.utf8.decode(Json.utf8(s)) == s : String}
     case J.Arr{Nil{}}: Unit
     case J.Arr{Con{x,t}}: Readback(x) & Readback(J.Arr{t})
@@ -135,7 +138,7 @@ def fold(v: J.Val, +lim: Nat, h: Domain.Valid(v,lim), e: Readback(v), -tail: Fie
   match v:
     case J.Null{}: {==}
     case J.Flag{b}: {==}
-    case J.Num{+s}: Equal.cong(String,J.Val,x => J.Num{x},Bytes.to_string(Json.utf8(s)),s,e)
+    case J.Num{+s}: Equal.cong(String,J.Val,x => J.Num{x},E.utf8.decode(Json.utf8(s)),s,e)
     case J.Str{+s}: Equal.cong(String,J.Val,x => J.Str{x},E.utf8.decode(Json.utf8(s)),s,e)
     case J.Arr{Nil{}}: {==}
     case J.Arr{Con{+x,+t}}:
@@ -159,3 +162,25 @@ def fold(v: J.Val, +lim: Nat, h: Domain.Valid(v,lim), e: Readback(v), -tail: Fie
 def invert(+v: J.Val, +lim: Nat, +h: Domain.Valid(v,lim), e: Readback(v)) ->
     {value(J.to_json(v)) == v : J.Val}:
   finish(v,lim,h,fold(v,lim,h,e,Nil{},Map.new(&2,J.Val)))
+
+def readback(v: J.Val, +lim: Nat, +cap: N.le(lim,L.pow2(32n)), h: Domain.Valid(v,lim)) -> Readback(v):
+  match v:
+    case J.Null{}: Unit{}
+    case J.Flag{b}: Unit{}
+    case J.Num{s}: Payload.readback(s,lim,cap,h)
+    case J.Str{s}: Payload.readback(s,lim,cap,h)
+    case J.Arr{Nil{}}: Unit{}
+    case J.Arr{Con{x,t}}:
+      (hx,ht) = h
+      (readback(x,lim,cap,hx),readback(J.Arr{t},lim,cap,ht))
+    case J.Obj{MTip{}}: Unit{}
+    case J.Obj{MLeaf{k,x}}:
+      (hk,hx) = h
+      (Payload.readback(k,lim,cap,hk),readback(x,lim,cap,hx))
+    case J.Obj{MNode{p,lo,hi}}:
+      (shape,(hl,hr)) = h
+      (readback(J.Obj{lo},lim,cap,hl),readback(J.Obj{hi},lim,cap,hr))
+
+def projection_inverse(+v: J.Val, +lim: Nat, cap: N.le(lim,L.pow2(32n)), +h: Domain.Valid(v,lim)) ->
+    {value(J.to_json(v)) == v : J.Val}:
+  invert(v,lim,h,readback(v,lim,cap,h))
