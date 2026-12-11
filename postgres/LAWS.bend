@@ -1,6 +1,15 @@
 import Base
 import ./codec.bend as C
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-mathlib@0.8.0.0/nat.bend as N
+
+# A fragmented header is neither consumed nor diagnosed as malformed.
+law next_waits_for_full_header:
+  for +len: U32
+  for -buf: Array<U32>
+  for +pos: U32
+  for short: N.lt(U32.to_nat(len),Nat.add(U32.to_nat(pos),5n))
+  {C.next(C.Reader{Bytes.Bytes{len,buf},pos}) == (C.Reader{Bytes.Bytes{len,buf},pos},C.Want{}) : C.Reader & C.Next}
 
 def b(+s: String) -> Bytes.Bytes:
   Bytes.from_string(s)

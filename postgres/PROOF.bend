@@ -1,5 +1,23 @@
 import Base
 import ./LAWS.bend as Laws
+import ./codec.bend as C
+import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-mathlib@0.8.0.0/nat.bend as N
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
+
+def header_short(+len: U32, +pos: U32, h: N.lt(U32.to_nat(len),Nat.add(U32.to_nat(pos),5n))) ->
+    {Bytes.fits(len,pos,5) == False{} : Bool}:
+  Equal.trans(Bool,Bytes.fits(len,pos,5),Nat.is_le(Nat.add(U32.to_nat(pos),5n),U32.to_nat(len)),False{},
+    L.u32_fits_nat(len,pos,5),N.not_le_of_lt(U32.to_nat(len),Nat.add(U32.to_nat(pos),5n),h))
+
+def header_result(ok: Bool, +len: U32, -buf: Array<U32>, +pos: U32, h: {ok == False{} : Bool}) ->
+    {C.next.room(ok,pos,len,Bytes.Bytes{len,buf}) == (C.Reader{Bytes.Bytes{len,buf},pos},C.Want{}) : C.Reader & C.Next}:
+  %Equal.sym(Bool,ok,False{},h) :
+    {C.next.room(_,pos,len,Bytes.Bytes{len,buf}) == (C.Reader{Bytes.Bytes{len,buf},pos},C.Want{}) : C.Reader & C.Next}
+  {==}
+
+def Laws.next_waits_for_full_header(len,buf,pos,short):
+  header_result(Bytes.fits(len,pos,5),len,buf,pos,header_short(len,pos,short))
 
 def Laws.enc_startup():
   {==}
