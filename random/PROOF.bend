@@ -20,11 +20,8 @@ def Laws.below_bound(n, r, positive):
 def Laws.below_large():
   {==}
 
-def Laws.range_offset():
-  {==}
-
-def Laws.range_empty(r):
-  {==}
+def Laws.range_bound(lo, hi, r, ordered):
+  Bound.range(lo, hi, r, ordered)
 
 def Laws.shuffle_nil(r):
   {==}
