@@ -20,7 +20,7 @@ def canonical(+v: Bytes.View, +i: U32, h: Slice.DropFacts(v, i)) -> Bytes.Canoni
   (text, clean) = h
   clean
 
-def advance(+st: Mp.Stage, +next: Mp.Stage, +v: Bytes.View, +j: U32, +bound: Nat, -items: List<&1, Mp.Item>, -s: Mp.Step,
+def advance(+st: Mp.Stage, +next: Mp.Stage, +v: Bytes.View, +j: U32, +bound: Nat, items: List<&1, Mp.Item>, -s: Mp.Step,
     +valid: Bytes.Canonical(v), +room: Bytes.room(Bytes.count(v), bound), +wide: N.le(bound, L.pow2(32n)),
     h: {s == Mp.More{next, Bytes.wire(Slice.drop(v, j)), items} : Mp.Step}, inside: N.le(U32.to_nat(j), Bytes.count(v)),
     pay: N.lt(Rank.credit(next), Nat.add(Rank.credit(st), U32.to_nat(j)))) -> Rank.Outcome<s, Rank.rank(st, v), bound>:
@@ -63,7 +63,7 @@ def content_data(+v: Bytes.View, +i: U32, +dlen: U32, -out: List<&1, Mp.Item>) -
     {Mp.More{Mp.Content{}, _, Con{Mp.Body{Bytes.wire(piece)}, out}} == Mp.More{Mp.Content{}, Bytes.wire(Slice.drop(v, j)), Con{Mp.Body{Bytes.wire(piece)}, out}} : Mp.Step}
   {==}
 
-def open_case(before: Bool, +v: Bytes.View, +i: U32, +dlen: U32, -out: List<&1, Mp.Item>, +bound: Nat,
+def open_case(before: Bool, +v: Bytes.View, +i: U32, +dlen: U32, out: List<&1, Mp.Item>, +bound: Nat,
     valid: Bytes.Canonical(v), room: Bytes.room(Bytes.count(v), bound), wide: N.le(bound, L.pow2(32n)),
     fit: N.le(U32.to_nat(U32.add(i, dlen)), Bytes.count(v)), pay: N.lt(2n, U32.to_nat(U32.add(i, dlen)))) ->
     Rank.Outcome<Delim.kind_case(before, (Bytes.wire(v), 0), i, dlen, out), Rank.rank(Delim.prefix_case(before), v), bound>:
@@ -78,7 +78,7 @@ def open_case(before: Bool, +v: Bytes.View, +i: U32, +dlen: U32, -out: List<&1, 
         Mp.text.kind((Bytes.wire(v), 0), i, dlen, out),
         valid, room, wide, content_open(v, i, dlen, out), fit, pay)
 
-def data_case(before: Bool, +v: Bytes.View, +i: U32, +dlen: U32, -out: List<&1, Mp.Item>, +bound: Nat,
+def data_case(before: Bool, +v: Bytes.View, +i: U32, +dlen: U32, out: List<&1, Mp.Item>, +bound: Nat,
     valid: Bytes.Canonical(v), room: Bytes.room(Bytes.count(v), bound), wide: N.le(bound, L.pow2(32n)),
     fit: N.le(U32.to_nat(U32.add(i, 1)), Bytes.count(v)), pay: N.lt(0n, U32.to_nat(U32.add(i, 1)))) ->
     Rank.Outcome<Delim.kind_case(before, (Bytes.wire(v), 1), i, dlen, out), Rank.rank(Delim.prefix_case(before), v), bound>:
@@ -101,7 +101,7 @@ def paid(+v: Bytes.View, +i: U32, +w: U32, +bound: Nat, room: Bytes.room(Bytes.c
   %Equal.sym(Nat, U32.to_nat(U32.add(i, w)), Nat.add(k, n), Span.add(i, w, Bytes.count(v), bound, wide, room, span)) : N.lt(credit, _)
   N.lt_of_lt_of_le(credit, n, Nat.add(k, n), pay, N.le_add_left(n, k))
 
-def classify_kind(+before: Bool, +v: Bytes.View, +i: U32, +dlen: U32, -out: List<&1, Mp.Item>, +bound: Nat,
+def classify_kind(+before: Bool, +v: Bytes.View, +i: U32, +dlen: U32, out: List<&1, Mp.Item>, +bound: Nat,
     +valid: Bytes.Canonical(v), +fit: Bytes.room(Bytes.count(v), bound), +wide: N.le(bound, L.pow2(32n)),
     +credit: N.lt(2n, U32.to_nat(dlen)), span: Span.Fits(v, i, dlen), k: Ready.SuffixKind<Suffix.kind(v, i, dlen)>) ->
     Rank.Outcome<Delim.kind_case(before, (Bytes.wire(v), Suffix.kind(v, i, dlen)), i, dlen, out), Rank.rank(Delim.prefix_case(before), v), bound>:
@@ -120,7 +120,7 @@ def classify_kind(+before: Bool, +v: Bytes.View, +i: U32, +dlen: U32, -out: List
       %Equal.sym(U32, Suffix.kind(v, i, dlen), 2, e) : Rank.Outcome<Delim.kind_case(before, (Bytes.wire(v), _), i, dlen, out), Rank.rank(Delim.prefix_case(before), v), bound>
       Rank.Paused{Delim.prefix_case(before), Bytes.wire(Slice.drop(v, i)), Pause.parts(before, Slice.slice(v, 0, i), out), Pause.held(before, v, i, dlen, out, prefix)}
 
-def matching(+before: Bool, +v: Bytes.View, +d: String, +i: U32, +dlen: U32, -out: List<&1, Mp.Item>, +bound: Nat,
+def matching(+before: Bool, +v: Bytes.View, +d: String, +i: U32, +dlen: U32, out: List<&1, Mp.Item>, +bound: Nat,
     +valid: Bytes.Canonical(v), +fit: Bytes.room(Bytes.count(v), bound), +wide: N.le(bound, L.pow2(32n)), nf: N.lt(String.length(d), bound),
     width: {U32.to_nat(dlen) == String.length(d) : Nat}, +credit: N.lt(2n, U32.to_nat(dlen)),
     +hit: {B.find(Bytes.wire(v), d) == (Bytes.wire(v), Some{i}) : B.Bytes & Maybe<&2, U32>}) ->
@@ -133,7 +133,7 @@ def matching(+before: Bool, +v: Bytes.View, +d: String, +i: U32, +dlen: U32, -ou
   classify_kind(before, v, i, dlen, out, bound, valid, fit, wide, credit,
     Span.facts(v, d, i, dlen, bound, valid, fit, wide, nf, width, positive, hit), Ready.window_kind(Step.text_of(v, U32.add(i, dlen), 64)))
 
-def result(hit: Maybe<&2, U32>, +before: Bool, +v: Bytes.View, +d: String, +dlen: U32, -out: List<&1, Mp.Item>, +bound: Nat,
+def result(hit: Maybe<&2, U32>, +before: Bool, +v: Bytes.View, +d: String, +dlen: U32, out: List<&1, Mp.Item>, +bound: Nat,
     valid: Bytes.Canonical(v), fit: Bytes.room(Bytes.count(v), bound), wide: N.le(bound, L.pow2(32n)), nf: N.lt(String.length(d), bound),
     width: {U32.to_nat(dlen) == String.length(d) : Nat}, credit: N.lt(2n, U32.to_nat(dlen)),
     source: {B.find(Bytes.wire(v), d) == (Bytes.wire(v), hit) : B.Bytes & Maybe<&2, U32>}) ->
@@ -145,7 +145,7 @@ def result(hit: Maybe<&2, U32>, +before: Bool, +v: Bytes.View, +d: String, +dlen
         Pause.absent_step(before, v, d, dlen, out, source)}
     case Some{+i}: matching(before, v, d, i, dlen, out, bound, valid, fit, wide, nf, width, credit, source)
 
-def progress(+before: Bool, v: Bytes.View, +d: String, +dlen: U32, -out: List<&1, Mp.Item>, +bound: Nat,
+def progress(+before: Bool, v: Bytes.View, +d: String, +dlen: U32, out: List<&1, Mp.Item>, +bound: Nat,
     valid: Bytes.Canonical(v), fit: Bytes.room(Bytes.count(v), bound), wide: N.le(bound, L.pow2(32n)), nf: N.lt(String.length(d), bound),
     width: {U32.to_nat(dlen) == String.length(d) : Nat}, credit: N.lt(2n, U32.to_nat(dlen))) ->
     Rank.Outcome<Mp.step(Delim.prefix_case(before), d, dlen, Bytes.wire(v), out), Rank.rank(Delim.prefix_case(before), v), bound>:

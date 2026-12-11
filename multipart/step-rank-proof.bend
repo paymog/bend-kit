@@ -59,7 +59,7 @@ def enough(+s: Mp.Stage, +v: Bytes.View) -> N.lt(rank(s, v), Nat.add(Bytes.count
 
 type Outcome<-step: Mp.Step, -n: Nat, -bound: Nat> is Type:
   Failed{+err: String, eq: {step == Mp.Bad{err} : Mp.Step}}
-  Paused{+stage: Mp.Stage, -pending: B.Bytes, -items: List<&1, Mp.Item>,
+  Paused{+stage: Mp.Stage, pending: B.Bytes, items: List<&1, Mp.Item>,
     eq: {step == Mp.Pause{stage, pending, items} : Mp.Step}}
-  Advanced{+stage: Mp.Stage, +rest: Bytes.View, -items: List<&1, Mp.Item>, eq: {step == Mp.More{stage, Bytes.wire(rest), items} : Mp.Step},
+  Advanced{+stage: Mp.Stage, +rest: Bytes.View, items: List<&1, Mp.Item>, eq: {step == Mp.More{stage, Bytes.wire(rest), items} : Mp.Step},
     canonical: Bytes.Canonical(rest), fits: Bytes.room(Bytes.count(rest), bound), less: N.lt(rank(stage, rest), n)}
