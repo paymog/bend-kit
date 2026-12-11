@@ -13,10 +13,13 @@ def zeros(+r: Nat,k: Nat,+xs: M.Limbs) -> {M.value(r,B.Mag.zeros(k,xs)) == Nat.m
   match k:
     case 0n: Equal.sym(Nat,Nat.mul(1n,M.value(r,xs)),M.value(r,xs),N.one_mul(M.value(r,xs)))
     case 1n+ +j:
+      +a = M.value(r,B.Mag.zeros(j,xs))
+      +b = Nat.mul(place(r,j),M.value(r,xs))
       +target = Nat.mul(Nat.mul(r,place(r,j)),M.value(r,xs))
-      %N.zero_add(Nat.mul(r,M.value(r,B.Mag.zeros(j,xs)))) : {_ == target : Nat}
-      %Equal.sym(Nat,M.value(r,B.Mag.zeros(j,xs)),Nat.mul(place(r,j),M.value(r,xs)),zeros(r,j,xs)) : {Nat.mul(r,_) == target : Nat}
-      Equal.sym(Nat,target,Nat.mul(r,Nat.mul(place(r,j),M.value(r,xs))),N.mul_assoc(r,place(r,j),M.value(r,xs)))
+      Equal.trans(Nat,Nat.add(0n,Nat.mul(r,a)),Nat.mul(r,a),target,N.zero_add(Nat.mul(r,a)),
+        Equal.trans(Nat,Nat.mul(r,a),Nat.mul(r,b),target,
+          Equal.cong(Nat,Nat,v => Nat.mul(r,v),a,b,zeros(r,j,xs)),
+          Equal.sym(Nat,target,Nat.mul(r,b),N.mul_assoc(r,place(r,j),M.value(r,xs)))))
 
 def shift(+r: Nat,+k: Nat,+xs: M.Limbs) -> {M.value(r,B.Mag.shift(xs,k)) == Nat.mul(place(r,k),M.value(r,xs)) : Nat}:
   match xs:
