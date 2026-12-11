@@ -418,6 +418,30 @@ def many_start(~A: Data, ~p: P.Cur -> P.Res<A>, ~len: Nat, ~safe: Laws.Preserves
 def Laws.many_preserves_cursor(A, p, len, valid_p, c, h):
   many_start(~A,~p,~len,~valid_p,c,fork_cursor(c,len,h))
 
+def rec_cursor(~A: Data, ~F: Data, ~open: P.Cur -> P.Res<P.Step<A,F>>, ~next: F -> A -> P.Cur -> P.Res<P.Step<A,F>>,
+    ~len: Nat, ~valid_open: Laws.Preserves(P.Step<A,F>,len,open),
+    ~valid_next: @f: F -> @a: A -> Laws.Preserves(P.Step<A,F>,len,next(f,a)),
+    fuel: Nat, r: P.Res<P.Step<A,F>>, stack: List<&2,F>, h: Laws.cursor_result(P.Step<A,F>,len,r)) ->
+    Laws.cursor_result(A,len,P.rec.go(~A,~F,~open,~next,fuel,r,stack)):
+  match fuel:
+    case 0n: Unit{}
+    case 1n+k:
+      match r:
+        case P.Err{o,w}: Unit{}
+        case P.Ok{P.Open{f},+c}:
+          rec_cursor(~A,~F,~open,~next,~len,~valid_open,~valid_next,k,P.progress(P.Step<A,F>,P.off(c),open(c)),f <> stack,
+            progress_cursor(P.Step<A,F>,P.off(c),len,open(c),valid_open(c,h)))
+        case P.Ok{P.Leaf{+v},+c}:
+          match stack:
+            case Nil{}: h
+            case +f <> rest:
+              rec_cursor(~A,~F,~open,~next,~len,~valid_open,~valid_next,k,P.progress(P.Step<A,F>,P.off(c),next(f,v,c)),rest,
+                progress_cursor(P.Step<A,F>,P.off(c),len,next(f,v,c),valid_next(f,v,c,h)))
+
+def Laws.rec_preserves_cursor(A, F, open, next, len, valid_open, valid_next, c, h):
+  rec_cursor(~A,~F,~open,~next,~len,~valid_open,~valid_next,1n+P.fuel(c),P.progress(P.Step<A,F>,P.off(c),open(c)),Nil{},
+    progress_cursor(P.Step<A,F>,P.off(c),len,open(c),valid_open(c,h)))
+
 def Laws.start_len():
   {==}
 

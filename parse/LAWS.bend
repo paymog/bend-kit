@@ -188,6 +188,18 @@ law many_preserves_cursor:
   for h: cursor_valid(len,c)
   cursor_result(List<&2,A>,len,P.many(~A,~p,c))
 
+law rec_preserves_cursor:
+  for ~A: Data
+  for ~F: Data
+  for ~open: P.Cur -> P.Res<P.Step<A,F>>
+  for ~next: F -> A -> P.Cur -> P.Res<P.Step<A,F>>
+  for ~len: Nat
+  for ~valid_open: Preserves(P.Step<A,F>,len,open)
+  for ~valid_next: @f: F -> @a: A -> Preserves(P.Step<A,F>,len,next(f,a))
+  for +c: P.Cur
+  for h: cursor_valid(len,c)
+  cursor_result(A,len,P.rec(~A,~F,~open,~next,c))
+
 def cur(s: String, +o: U32, n: Nat) -> P.Cur:
   P.Cur{s, o, n}
 
