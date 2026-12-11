@@ -79,3 +79,28 @@ def first(+p: Nat, +q: Nat, +n: Nat, +m: Nat, +a: String, +b: String, +h: N.le(m
   %Slice.take_take(m, n, Lane.drop_s(p, a), h) : {_ == window(q, m, b) : String}
   %Slice.take_take(m, n, Lane.drop_s(q, b), h) : {M.take_s(m, window(p, n, a)) == _ : String}
   Equal.cong(String, String, s => M.take_s(m, s), window(p, n, a), window(q, n, b), eq)
+
+def left(+p: Nat, +n: Nat, +s: String, +tail: String, fit: N.le(Nat.add(p, n), String.length(s))) ->
+    {window(p, n, s ++ tail) == window(p, n, s) : String}:
+  %M.take_append_len(s, tail) : {window(p, n, s ++ tail) == window(p, n, _) : String}
+  Equal.sym(String, window(p, n, M.take_s(String.length(s), s ++ tail)), window(p, n, s ++ tail),
+    Slice.window_prefix(p, n, String.length(s), s ++ tail, fit))
+
+def right(+p: Nat, +n: Nat, +s: String, +tail: String) ->
+    {window(Nat.add(String.length(s), p), n, s ++ tail) == window(p, n, tail) : String}:
+  %Equal.sym(String, Lane.drop_s(Nat.add(String.length(s), p), s ++ tail), Lane.drop_s(p, Lane.drop_s(String.length(s), s ++ tail)),
+    Pad.drop_add(String.length(s), p, s ++ tail)) : {M.take_s(n, _) == window(p, n, tail) : String}
+  %Equal.sym(String, Lane.drop_s(String.length(s), s ++ tail), tail, M.drop_append_len(s, tail)) :
+    {window(p, n, _) == window(p, n, tail) : String}
+  {==}
+
+def frame_window(+s: String, +left_part: String, +body: String, +right_part: String, +p: Nat, +n: Nat,
+    shape: {s == (left_part ++ body) ++ right_part : String},
+    +pl: {String.length(left_part) == p : Nat}, +nl: {String.length(body) == n : Nat}) ->
+    {window(p, n, s) == body : String}:
+  %Equal.sym(String, s, (left_part ++ body) ++ right_part, shape) : {window(p, n, _) == body : String}
+  %Equal.sym(String, (left_part ++ body) ++ right_part, left_part ++ (body ++ right_part), Packed.append_assoc(left_part, body, right_part)) :
+    {window(p, n, _) == body : String}
+  %pl : {window(_, n, left_part ++ (body ++ right_part)) == body : String}
+  %nl : {window(String.length(left_part), _, left_part ++ (body ++ right_part)) == body : String}
+  middle(left_part, body, right_part)
