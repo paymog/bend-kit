@@ -1482,6 +1482,71 @@ def Laws.exec_fresh(K, eq, sound, p, g, stale, rs, x, hx):
   fresh_go(~K, ~eq, ~sound, p, g, stale, Nil{}, rs, x,
     h => Empty.absurd({P.member(~K, ~eq, stale, x) == False{} : Bool}, none_ne_some(P.Status, P.Fresh{}, h)))(hx)
 
+def status_keep.if(
+  ~K: Data, ~eq: K -> K -> Bool, ~sound: Sound(~K, ~eq), c: Bool, +st: List<&2, P.Entry<K>>, +y: K, +s: P.Status, +x: K, +v: P.Status,
+  hc: {eq(x, y) == c : Bool}, hn: {St(~K, ~eq, st, y) == None{} : Maybe<&2, P.Status>},
+  hv: {St(~K, ~eq, st, x) == Some{v} : Maybe<&2, P.Status>}
+) -> {St(~K, ~eq, P.Entry{y, s} <> st, x) == Some{v} : Maybe<&2, P.Status>}:
+  match c:
+    case True{}:
+      Empty.absurd({St(~K, ~eq, P.Entry{y, s} <> st, x) == Some{v} : Maybe<&2, P.Status>},
+        none_ne_some(P.Status, v,
+          (%hn : {_ == Some{v} : Maybe<&2, P.Status>}
+           (%sound(x, y, hc) : {St(~K, ~eq, st, _) == Some{v} : Maybe<&2, P.Status>} hv))))
+    case False{}:
+      %Equal.sym(Maybe<&2, P.Status>, St(~K, ~eq, P.Entry{y, s} <> st, x), St(~K, ~eq, st, x), st_miss(~K, ~eq, y, s, st, x, hc)) :
+        {_ == Some{v} : Maybe<&2, P.Status>}
+      hv
+
+def status_keep.step(
+  ~K: Data, ~eq: K -> K -> Bool, ~sound: Sound(~K, ~eq), m: Maybe<&2, P.Status>, +g: List<&2, P.Node<K>>, +stale: List<&2, K>,
+  +st: List<&2, P.Entry<K>>, +y: K, +x: K, +v: P.Status,
+  h: View(~K, ~eq, g, stale, st, y, m), hv: {St(~K, ~eq, st, x) == Some{v} : Maybe<&2, P.Status>}
+) -> {St(~K, ~eq, P.record(K, m, st, y), x) == Some{v} : Maybe<&2, P.Status>}:
+  match m:
+    case None{}: hv
+    case Some{+s}:
+      (hn, _) = h
+      status_keep.if(~K, ~eq, ~sound, eq(x, y), st, y, s, x, v, {==}, hn, hv)
+
+def status_keep(
+  ~K: Data, ~eq: K -> K -> Bool, ~sound: Sound(~K, ~eq), p: List<&2, K>, +g: List<&2, P.Node<K>>, +stale: List<&2, K>,
+  +st: List<&2, P.Entry<K>>, +rs: List<&2, Bool>, +x: K, +v: P.Status,
+  hv: {St(~K, ~eq, st, x) == Some{v} : Maybe<&2, P.Status>}
+) -> {St(~K, ~eq, P.exec(~K, ~eq, p, g, stale, st, rs), x) == Some{v} : Maybe<&2, P.Status>}:
+  match p:
+    case Nil{}: hv
+    case Con{+y, t}:
+      +a = P.decide(~K, ~eq, g, stale, st, y)
+      status_keep(~K, ~eq, ~sound, t, g, stale, P.step(K, a, st, y, rs), P.step.rest(a, rs), x, v,
+        status_keep.step(~K, ~eq, ~sound, P.Action.status(a, rs), g, stale, st, y, x, v, view(~K, ~eq, g, stale, st, y, rs), hv))
+
+def decide_reuse(
+  ~K: Data, ~eq: K -> K -> Bool, +x: K, +g: List<&2, P.Node<K>>, +stale: List<&2, K>, +st: List<&2, P.Entry<K>>, +ds: List<&2, K>,
+  hn: {St(~K, ~eq, st, x) == None{} : Maybe<&2, P.Status>},
+  hd: {P.deps(~K, ~eq, g, x) == Some{ds} : Maybe<&2, List<&2, K>>},
+  hs: {P.member(~K, ~eq, stale, x) == False{} : Bool}, hr: {P.ready(~K, ~eq, ds, st) == True{} : Bool}
+) -> {P.decide(~K, ~eq, g, stale, st, x) == P.Mark{P.Fresh{}} : P.Action}:
+  %Equal.sym(Maybe<&2, P.Status>, St(~K, ~eq, st, x), None{}, hn) :
+    {P.decide.seen(~K, ~eq, Maybe.is_some(&2, P.Status, _), g, stale, st, x) == P.Mark{P.Fresh{}} : P.Action}
+  %Equal.sym(Maybe<&2, List<&2, K>>, P.deps(~K, ~eq, g, x), Some{ds}, hd) :
+    {P.decide.node(~K, ~eq, _, P.member(~K, ~eq, stale, x), st) == P.Mark{P.Fresh{}} : P.Action}
+  %Equal.sym(Bool, P.ready(~K, ~eq, ds, st), True{}, hr) :
+    {P.decide.ready(_, P.member(~K, ~eq, stale, x)) == P.Mark{P.Fresh{}} : P.Action}
+  %Equal.sym(Bool, P.member(~K, ~eq, stale, x), False{}, hs) : {P.decide.ready(True{}, _) == P.Mark{P.Fresh{}} : P.Action}
+  {==}
+
+def Laws.exec_reuse(K, eq, sound, refl, x, t, g, stale, st, rs, ds, hn, hd, hs, hr):
+  +x = x
+  +g = g
+  +stale = stale
+  +st = st
+  +rs = rs
+  %Equal.sym(P.Action, P.decide(~K, ~eq, g, stale, st, x), P.Mark{P.Fresh{}},
+    decide_reuse(~K, ~eq, x, g, stale, st, ds, hn, hd, hs, hr)) :
+    {St(~K, ~eq, P.exec(~K, ~eq, t, g, stale, P.step(K, _, st, x, rs), P.step.rest(_, rs)), x) == Some{P.Fresh{}} : Maybe<&2, P.Status>}
+  status_keep(~K, ~eq, ~sound, t, g, stale, P.Entry{x, P.Fresh{}} <> st, rs, x, P.Fresh{}, st_hit(~K, ~eq, x, P.Fresh{}, st, x, refl(x)))
+
 # Completeness: list lemmas
 # -------------------------
 
@@ -3702,6 +3767,127 @@ def Laws.par_total(K, eq, sound, refl, es, p, g, stale, limit, x, hl, hr, hx):
   +x = x
   par_tt(~K, ~eq, ~sound, ~refl, es, p, g, stale, limit, P0(K), x,
     or_true_l(P.member(~K, ~eq, p, x), AP(~K, ~eq, P0(K), x), hx), hl, hr)
+
+def FinKeys(-K: Data, es: List<&2, P.Fin<K>>) -> List<&2, K>:
+  Laws.finish_keys(K, es)
+
+def Covers(~K: Data, ~eq: K -> K -> Bool, +keys: List<&2, K>, +r: List<&2, K>) -> Type:
+  @+x: K -> {P.member(~K, ~eq, r, x) == True{} : Bool} -> {P.member(~K, ~eq, keys, x) == True{} : Bool}
+
+def cover_nil(~K: Data, ~eq: K -> K -> Bool, ~refl: Refl(~K, ~eq), r: List<&2, K>, h: Covers(~K, ~eq, Nil{}, r)) ->
+  {r == Nil{} : List<&2, K>}:
+  match r:
+    case Nil{}: {==}
+    case Con{+x, +t}:
+      Empty.absurd({x <> t == Nil{} : List<&2, K>}, false_ne_true(h(x, mem_hit(~K, ~eq, x, t, x, refl(x)))))
+
+def cover_add.at(
+  ~K: Data, ~eq: K -> K -> Bool, ~sound: Sound(~K, ~eq), c: Bool, +ks: List<&2, K>, +r: List<&2, K>, +y: K, +x: K,
+  hc: {eq(x, y) == c : Bool}, hy: {P.member(~K, ~eq, ks, y) == True{} : Bool}, h: Covers(~K, ~eq, ks, r),
+  hr: {P.member(~K, ~eq, y <> r, x) == True{} : Bool}
+) -> {P.member(~K, ~eq, ks, x) == True{} : Bool}:
+  match c:
+    case True{}: mem_move(~K, ~eq, ks, y, x, Equal.sym(K, x, y, sound(x, y, hc)), hy)
+    case False{}: h(x, mem_tail(~K, ~eq, y, r, x, hc, hr))
+
+def cover_add(~K: Data, ~eq: K -> K -> Bool, ~sound: Sound(~K, ~eq), +ks: List<&2, K>, +r: List<&2, K>, +y: K,
+  +hy: {P.member(~K, ~eq, ks, y) == True{} : Bool}, h: Covers(~K, ~eq, ks, r)) -> Covers(~K, ~eq, ks, y <> r):
+  x => hr => cover_add.at(~K, ~eq, ~sound, eq(x, y), ks, r, y, x, {==}, hy, h, hr)
+
+def cover_tail.at(
+  ~K: Data, ~eq: K -> K -> Bool, ~sound: Sound(~K, ~eq), c: Bool, +ks: List<&2, K>, +r: List<&2, K>, +y: K, +x: K,
+  hc: {eq(x, y) == c : Bool}, hn: {P.member(~K, ~eq, r, y) == False{} : Bool},
+  hr: {P.member(~K, ~eq, r, x) == True{} : Bool}, hx: {P.member(~K, ~eq, y <> ks, x) == True{} : Bool}
+) -> {P.member(~K, ~eq, ks, x) == True{} : Bool}:
+  match c:
+    case True{}:
+      Empty.absurd({P.member(~K, ~eq, ks, x) == True{} : Bool}, clash(P.member(~K, ~eq, r, y),
+        mem_move(~K, ~eq, r, x, y, sound(x, y, hc), hr), hn))
+    case False{}: mem_tail(~K, ~eq, y, ks, x, hc, hx)
+
+def cover_fin.at(
+  ~K: Data, ~eq: K -> K -> Bool, ~sound: Sound(~K, ~eq), ~refl: Refl(~K, ~eq), b: Bool, +st: List<&2, P.Entry<K>>,
+  +r: List<&2, K>, +l: List<&2, K>, +y: K, +ok: Bool, +ks: List<&2, K>,
+  hb: {P.member(~K, ~eq, r, y) == b : Bool}, h: Covers(~K, ~eq, y <> ks, r)
+) -> Covers(~K, ~eq, ks, Run(K, P.finish.if(K, b, y, ok, st, r, Dr(~K, ~eq, r, y), l))):
+  match b:
+    case False{}:
+      x => h0 =>
+        +hr : {P.member(~K, ~eq, r, x) == True{} : Bool} = h0
+        cover_tail.at(~K, ~eq, ~sound, eq(x, y), ks, r, y, x, {==}, hb, hr, h(x, hr))
+    case True{}:
+      x => h0 =>
+        +hr : {P.member(~K, ~eq, Dr(~K, ~eq, r, y), x) == True{} : Bool} = h0
+        cover_tail.at(~K, ~eq, ~sound, eq(x, y), ks, Dr(~K, ~eq, r, y), y, x, {==},
+          mem_drop_self(~K, ~eq, ~sound, ~refl, r, y, y, refl(y)), hr, h(x, mem_drop_sub(~K, ~eq, r, y, x, hr)))
+
+def cover_finish(
+  ~K: Data, ~eq: K -> K -> Bool, ~sound: Sound(~K, ~eq), ~refl: Refl(~K, ~eq),
+  pool: P.Pool<K>, e: P.Fin<K>, +es: List<&2, P.Fin<K>>
+) -> Covers(~K, ~eq, FinKeys(K, e <> es), Run(K, pool)) -> Covers(~K, ~eq, FinKeys(K, es), Run(K, P.finish(~K, ~eq, pool, e))):
+  match pool e:
+    case P.Pool{+st, +r, +l} P.Fin{+y, +ok}:
+      h => cover_fin.at(~K, ~eq, ~sound, ~refl, P.member(~K, ~eq, r, y), st, r, l, y, ok, FinKeys(K, es), {==}, h)
+
+def Drained(-K: Data, p: P.Pool<K>) -> Type:
+  {Run(K, p) == Nil{} : List<&2, K>}
+
+def cover_advance(
+  ~K: Data, ~eq: K -> K -> Bool, ~sound: Sound(~K, ~eq), a: P.Step, +ks: List<&2, K>, pool: P.Pool<K>, +x: K,
+  w: Unit -> Bool, go: Unit -> Bool, wp: Unit -> P.Pool<K>, gp: Unit -> P.Pool<K>,
+  h: Covers(~K, ~eq, ks, Run(K, pool)),
+  hc: {Laws.covers_at(a, P.member(~K, ~eq, ks, x), w, go) == True{} : Bool},
+  hw: Covers(~K, ~eq, ks, Run(K, pool)) -> {w(Unit{}) == True{} : Bool} -> Drained(K, wp(Unit{})),
+  hg: Covers(~K, ~eq, ks, Run(K, P.apply(K, a, pool, x))) -> {go(Unit{}) == True{} : Bool} -> Drained(K, gp(Unit{}))
+) -> Drained(K, P.par.at(P.Pool<K>, a, wp, gp)):
+  match a pool:
+    case P.PWait{} _: hw(h, hc)
+    case P.PStart{} P.Pool{_, +r, _}:
+      +hc = hc
+      +accepted = go(Unit{})
+      +found = P.member(~K, ~eq, ks, x)
+      hg(cover_add(~K, ~eq, ~sound, ks, r, x, and_l(found, accepted, hc), h), and_r(found, accepted, hc))
+    case P.PSkip{} _: hg(h, hc)
+    case P.PMark{_} P.Pool{_, _, _}: hg(h, hc)
+
+def drains(
+  ~K: Data, ~eq: K -> K -> Bool, ~sound: Sound(~K, ~eq), ~refl: Refl(~K, ~eq), es: List<&2, P.Fin<K>>, p: List<&2, K>,
+  +g: List<&2, P.Node<K>>, +stale: List<&2, K>, +limit: Nat, +pool: P.Pool<K>,
+  h: Covers(~K, ~eq, FinKeys(K, es), Run(K, pool)),
+  hc: {Laws.covers_starts(~K, ~eq, es, p, g, stale, limit, pool) == True{} : Bool}
+) -> Drained(K, PAR(~K, ~eq, es, p, g, stale, limit, pool)):
+  match es:
+    case Nil{}:
+      match p:
+        case Nil{}: cover_nil(~K, ~eq, ~refl, Run(K, pool), h)
+        case Con{+x, +t}:
+          +a = P.decide.par(~K, ~eq, g, stale, limit, pool, x)
+          cover_advance(~K, ~eq, ~sound, a, Nil{}, pool, x, u => True{},
+            u => Laws.covers_starts(~K, ~eq, Nil{}, t, g, stale, limit, P.apply(K, a, pool, x)),
+            u => pool, u => PAR(~K, ~eq, Nil{}, t, g, stale, limit, P.apply(K, a, pool, x)),
+            h, hc, hi => e => cover_nil(~K, ~eq, ~refl, Run(K, pool), hi),
+            hi => ci => drains(~K, ~eq, ~sound, ~refl, Nil{}, t, g, stale, limit, P.apply(K, a, pool, x), hi, ci))
+    case Con{+e, +r}:
+      match p:
+        case Nil{}: drains(~K, ~eq, ~sound, ~refl, r, Nil{}, g, stale, limit, P.finish(~K, ~eq, pool, e),
+          cover_finish(~K, ~eq, ~sound, ~refl, pool, e, r, h), hc)
+        case Con{+x, +t}:
+          +next = P.finish(~K, ~eq, pool, e)
+          +a = P.decide.par(~K, ~eq, g, stale, limit, pool, x)
+          +adv = P.apply(K, a, pool, x)
+          cover_advance(~K, ~eq, ~sound, a, FinKeys(K, e <> r), pool, x,
+            u => Laws.covers_starts(~K, ~eq, r, x <> t, g, stale, limit, next),
+            u => Laws.covers_starts(~K, ~eq, e <> r, t, g, stale, limit, adv),
+            u => PAR(~K, ~eq, r, x <> t, g, stale, limit, next), u => PAR(~K, ~eq, e <> r, t, g, stale, limit, adv),
+            h, hc,
+            hi => ci => drains(~K, ~eq, ~sound, ~refl, r, x <> t, g, stale, limit, next,
+              cover_finish(~K, ~eq, ~sound, ~refl, pool, e, r, hi), ci),
+            hi => ci => drains(~K, ~eq, ~sound, ~refl, e <> r, t, g, stale, limit, adv, hi, ci))
+
+def Laws.par_drains(K, eq, sound, refl, es, p, g, stale, limit, hs):
+  +es = es
+  drains(~K, ~eq, ~sound, ~refl, es, p, g, stale, limit, P0(K),
+    x => hx => Empty.absurd({P.member(~K, ~eq, FinKeys(K, es), x) == True{} : Bool}, false_ne_true(hx)), hs)
 
 # Indexes
 # -------

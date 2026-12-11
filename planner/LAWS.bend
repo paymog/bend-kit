@@ -400,6 +400,26 @@ law exec_fresh:
   for hx: {P.status(~K, ~eq, run(~K, ~eq, p, g, stale, rs), x) == Some{P.Fresh{}} : Maybe<&2, P.Status>}
   {P.member(~K, ~eq, stale, x) == False{} : Bool}
 
+# A non-stale node with successful prerequisites is reused, including when
+# every prerequisite is Fresh. Later work cannot replace its status.
+law exec_reuse:
+  for ~K: Data
+  for ~eq: K -> K -> Bool
+  for ~sound: @x: K -> @y: K -> {eq(x, y) == True{} : Bool} -> {x == y : K}
+  for ~refl: @x: K -> {eq(x, x) == True{} : Bool}
+  for x: K
+  for t: List<&2, K>
+  for g: List<&2, P.Node<K>>
+  for stale: List<&2, K>
+  for st: List<&2, P.Entry<K>>
+  for rs: List<&2, Bool>
+  for ds: List<&2, K>
+  for hn: {P.status(~K, ~eq, st, x) == None{} : Maybe<&2, P.Status>}
+  for hd: {P.deps(~K, ~eq, g, x) == Some{ds} : Maybe<&2, List<&2, K>>}
+  for hs: {P.member(~K, ~eq, stale, x) == False{} : Bool}
+  for hr: {P.ready(~K, ~eq, ds, st) == True{} : Bool}
+  {P.status(~K, ~eq, P.exec(~K, ~eq, x <> t, g, stale, st, rs), x) == Some{P.Fresh{}} : Maybe<&2, P.Status>}
+
 # Parallel execution
 # ------------------
 # These hold for every node list p, stale set, limit, and order of finishes es.
@@ -613,3 +633,50 @@ law fixture_failure:
   {run(~String, ~String.eq, order(), diamond(), order(), [True{}, True{}, False{}, True{}])
    == [P.Entry{"app", P.Skipped{}}, P.Entry{"gen", P.Failed{}}, P.Entry{"lib", P.Built{}}, P.Entry{"base", P.Built{}}]
    : List<&2, P.Entry<String>>}
+
+# A finish must still be in the stream when its command starts. Extra
+# finishes are allowed, including finishes ignored before a command starts.
+def finish_keys(-K: Data, es: List<&2, P.Fin<K>>) -> List<&2, K>:
+  match es:
+    case Nil{}: Nil{}
+    case Con{P.Fin{x, _}, t}: x <> finish_keys(K, t)
+
+def covers_at(step: P.Step, has_finish: Bool, wait: Unit -> Bool, advance: Unit -> Bool) -> Bool:
+  match step:
+    case P.PWait{}: wait(Unit{})
+    case P.PStart{}: Bool.and(has_finish, advance(Unit{}))
+    case _: advance(Unit{})
+
+def covers_starts(
+  ~K: Data, ~eq: K -> K -> Bool, es: List<&2, P.Fin<K>>, p: List<&2, K>,
+  +g: List<&2, P.Node<K>>, +stale: List<&2, K>, +limit: Nat, +pool: P.Pool<K>
+) -> Bool:
+  match es:
+    case Nil{}:
+      match p:
+        case Nil{}: True{}
+        case Con{+x, +t}:
+          +step = P.decide.par(~K, ~eq, g, stale, limit, pool, x)
+          covers_at(step, False{}, u => True{},
+            u => covers_starts(~K, ~eq, Nil{}, t, g, stale, limit, P.apply(K, step, pool, x)))
+    case Con{+e, +r}:
+      match p:
+        case Nil{}: covers_starts(~K, ~eq, r, Nil{}, g, stale, limit, P.finish(~K, ~eq, pool, e))
+        case Con{+x, +t}:
+          +step = P.decide.par(~K, ~eq, g, stale, limit, pool, x)
+          covers_at(step, P.member(~K, ~eq, finish_keys(K, e <> r), x),
+            u => covers_starts(~K, ~eq, r, x <> t, g, stale, limit, P.finish(~K, ~eq, pool, e)),
+            u => covers_starts(~K, ~eq, e <> r, t, g, stale, limit, P.apply(K, step, pool, x)))
+
+law par_drains:
+  for ~K: Data
+  for ~eq: K -> K -> Bool
+  for ~sound: @x: K -> @y: K -> {eq(x, y) == True{} : Bool} -> {x == y : K}
+  for ~refl: @x: K -> {eq(x, x) == True{} : Bool}
+  for es: List<&2, P.Fin<K>>
+  for p: List<&2, K>
+  for g: List<&2, P.Node<K>>
+  for stale: List<&2, K>
+  for limit: Nat
+  for hs: {covers_starts(~K, ~eq, es, p, g, stale, limit, P.Pool{Nil{}, Nil{}, Nil{}}) == True{} : Bool}
+  {running(K, prun(~K, ~eq, es, p, g, stale, limit)) == Nil{} : List<&2, K>}
