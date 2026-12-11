@@ -65,45 +65,58 @@ def pause_eq(+cfg: Sim.Config, +n: U32, +t: Tree.Tree<U32>, +big: Bool, +pending
 
 def over(+n: U32, +pending: U32, h: {U32.is_lt(pending, n) == True{} : Bool}) ->
     N.lt(U32.to_nat(pending), U32.to_nat(n)):
-  Equal.trans(Bool, Nat.is_lt(U32.to_nat(pending), U32.to_nat(n)), U32.is_lt(pending, n), True{},
-    Equal.sym(Bool, U32.is_lt(pending, n), Nat.is_lt(U32.to_nat(pending), U32.to_nat(n)), L.u32_is_lt_nat(pending, n)), h)
+  %L.u32_is_lt_nat(pending, n) : {_ == True{} : Bool}
+  h
 
 def keep_small(+cfg: Sim.Config, +f: Nat, +g: Nat, +v: Bytes.View, +x: Bytes.View, +ps: List<&2, Enc.Part>,
     +fuel: Limits.FuelFits(Bytes.append(v, x), Sim.width_of_bound(cfg)), gl: N.lt(Rank.rank(Mp.Heads{}, Bytes.append(v, x)), g),
     wait: {Mp.step(Mp.Heads{}, Sim.delimiter(cfg), Sim.word_width(cfg), Bytes.wire(v), Nil{}) == Mp.Pause{Mp.Heads{}, Bytes.wire(v), Nil{}} : Mp.Step},
-    facts: Bytes.Facts(v, x)) -> Sim.Goal(cfg, 1n+f, g, Mp.Heads{}, v, x, ps):
-  (len, (text, clean)) = facts
+    clean: Bytes.Canonical(Bytes.append(v, x))) -> Sim.Goal(cfg, 1n+f, g, Mp.Heads{}, v, x, ps):
   Sim.keep_all(cfg, f, g, Mp.Heads{}, v, x, ps, clean, Lead.bound3(Bytes.count(Bytes.append(v, x)), Sim.width_of_bound(cfg), fuel), fuel, gl, wait)
 
-def wait(big: Bool, +cfg: Sim.Config, +cap: U32, +pending: U32, +f: Nat, +g: Nat, v: Bytes.View, +x: Bytes.View, +ps: List<&2, Enc.Part>,
+def wait_step(+cfg: Sim.Config, v: Bytes.View, +big: Bool, +pending: U32,
+    missing: {B.find(Bytes.wire(v), "\r\n\r\n") == (Bytes.wire(v), None{}) : B.Bytes & Maybe<&2, U32>},
+    lim: {U32.add(Mp.MAX_HEAD(), 3) == pending : U32}, cmp: {U32.is_lt(pending, Slice.width_of(v)) == big : Bool}) ->
+    {Mp.step(Mp.Heads{}, Sim.delimiter(cfg), Sim.word_width(cfg), Bytes.wire(v), Nil{}) ==
+      Mp.wait.if(big, Mp.Heads{}, Bytes.wire(v), Nil{}) : Mp.Step}:
+  Bytes.View{+n, +t} = v
+  pause_eq(cfg, n, t, big, pending, missing, lim, cmp)
+
+def over_view(v: Bytes.View, +pending: U32, cmp: {U32.is_lt(pending, Slice.width_of(v)) == True{} : Bool}) ->
+    N.lt(U32.to_nat(pending), Bytes.count(v)):
+  Bytes.View{+n, t} = v
+  over(n, pending, cmp)
+
+def wait(big: Bool, +cfg: Sim.Config, +cap: U32, +pending: U32, +f: Nat, +g: Nat, +v: Bytes.View, +x: Bytes.View, +ps: List<&2, Enc.Part>,
     +cv: Bytes.Canonical(v), +cx: Bytes.Canonical(x), +room: Bytes.room(Nat.add(Bytes.count(v), Bytes.count(x)), Sim.width_of_bound(cfg)),
+    +wide: N.le(Sim.width_of_bound(cfg), L.pow2(32n)), +four: N.lt(4n, Sim.width_of_bound(cfg)),
     fuel: Limits.FuelFits(Bytes.append(v, x), Sim.width_of_bound(cfg)), gl: N.le(Rank.rank(Mp.Heads{}, Bytes.append(v, x)), g),
     +missing: {B.find(Bytes.wire(v), "\r\n\r\n") == (Bytes.wire(v), None{}) : B.Bytes & Maybe<&2, U32>},
     val: {Mp.MAX_HEAD() == cap : U32}, +delta_w: {U32.add(Mp.MAX_HEAD(), 3) == pending : U32},
     delta_n: {U32.to_nat(pending) == 3n+U32.to_nat(cap) : Nat},
     +cmp: {U32.is_lt(pending, Slice.width_of(v)) == big : Bool}) -> Sim.Goal(cfg, 1n+f, 1n+g, Mp.Heads{}, v, x, ps):
-  match big cfg v:
-    case False{} Sim.SimConfig{+d, +w, +bound, +wide, +needle, +four, +width, +credit} Bytes.View{+n, +t}:
-      +a : Bytes.View = Bytes.View{n, t}
-      +c : Sim.Config = Sim.SimConfig{d, w, bound, wide, needle, four, width, credit}
-      keep_small(c, f, 1n+g, a, x, ps, fuel, N.lt_succ_of_le(Rank.rank(Mp.Heads{}, Bytes.append(a, x)), g, gl), pause_eq(c, n, t, False{}, pending, missing, delta_w, cmp),
-        Bytes.facts(a, x, bound, cv, cx, room, wide))
-    case True{} Sim.SimConfig{+d, +w, +bound, +wide, +needle, +four, +width, +credit} Bytes.View{+n, +t}:
-      +a : Bytes.View = Bytes.View{n, t}
-      +c : Sim.Config = Sim.SimConfig{d, w, bound, wide, needle, four, width, credit}
-      +fit = Parts.nested_room(U32.to_nat(n), Bytes.count(x), bound, room)
-      Sim.reject_pair(c, f, g, Mp.Heads{}, a, x, ps, cap_error(), pause_eq(c, n, t, True{}, pending, missing, delta_w, cmp),
-        Cap.over_grows(a, x, d, w, cap, pending, Nil{}, bound, cv, fit, wide, four, val, delta_w, delta_n, over(n, pending, cmp),
-          seek_none(a, "\r\n\r\n", missing, Find.seek(a, "\r\n\r\n", bound, cv, fit, wide, four)), room, Bytes.facts(a, x, bound, cv, cx, room, wide)))
+  match big:
+    case False{}:
+      +bound = Sim.width_of_bound(cfg)
+      keep_small(cfg, f, 1n+g, v, x, ps, fuel, N.lt_succ_of_le(Rank.rank(Mp.Heads{}, Bytes.append(v, x)), g, gl),
+        wait_step(cfg, v, False{}, pending, missing, delta_w, cmp), Active.canonical_append(v, x, Bytes.facts(v, x, bound, cv, cx, room, wide)))
+    case True{}:
+      +bound = Sim.width_of_bound(cfg)
+      +fit = Parts.nested_room(Bytes.count(v), Bytes.count(x), bound, room)
+      Sim.reject_pair(cfg, f, g, Mp.Heads{}, v, x, ps, cap_error(), wait_step(cfg, v, True{}, pending, missing, delta_w, cmp),
+        Cap.over_grows(v, x, Sim.delimiter(cfg), Sim.word_width(cfg), cap, pending, Nil{}, bound, cv, fit, wide, four, val, delta_w, delta_n,
+          over_view(v, pending, cmp), seek_none(v, "\r\n\r\n", missing, Find.seek(v, "\r\n\r\n", bound, cv, fit, wide, four)), room, Bytes.facts(v, x, bound, cv, cx, room, wide)))
 
-def found_step(+cfg: Sim.Config, +v: Bytes.View, +j: U32, +big: Bool,
+def found_step(+cfg: Sim.Config, +v: Bytes.View, +j: U32, +big: Bool, +cap: U32,
     hit: {B.find(Bytes.wire(v), "\r\n\r\n") == (Bytes.wire(v), Some{j}) : B.Bytes & Maybe<&2, U32>},
-    cmp: {U32.is_lt(Mp.MAX_HEAD(), j) == big : Bool}) ->
+    val: {Mp.MAX_HEAD() == cap : U32}, cmp: {U32.is_lt(cap, j) == big : Bool}) ->
     {Mp.step(Mp.Heads{}, Sim.delimiter(cfg), Sim.word_width(cfg), Bytes.wire(v), Nil{}) ==
       Mp.heads.checked(big, Bytes.wire(v), j, Nil{}) : Mp.Step}:
   %Equal.sym(B.Bytes & Maybe<&2, U32>, B.find(Bytes.wire(v), "\r\n\r\n"), (Bytes.wire(v), Some{j}), hit) :
     {Mp.heads.found(_, Nil{}) == Mp.heads.checked(big, Bytes.wire(v), j, Nil{}) : Mp.Step}
-  %Equal.sym(Bool, U32.is_lt(Mp.MAX_HEAD(), j), big, cmp) :
+  %Equal.sym(U32, Mp.MAX_HEAD(), cap, val) :
+    {Mp.heads.checked(U32.is_lt(_, j), Bytes.wire(v), j, Nil{}) == Mp.heads.checked(big, Bytes.wire(v), j, Nil{}) : Mp.Step}
+  %Equal.sym(Bool, U32.is_lt(cap, j), big, cmp) :
     {Mp.heads.checked(_, Bytes.wire(v), j, Nil{}) == Mp.heads.checked(big, Bytes.wire(v), j, Nil{}) : Mp.Step}
   {==}
 
@@ -143,54 +156,65 @@ def parsed(+cfg: Sim.Config, +f: Nat, +g: Nat, +v: Bytes.View, +x: Bytes.View, +
           Limits.slim_parts(ps, new, big, bound, N.zero_le(Parts.size(ps)), fit)),
         stable, a, Parts.head_wire(ps, n, name, ct), rec)
 
+def hit_end(+v: Bytes.View, +j: U32, h: Span.Fits(v, j, 4)) -> N.le(U32.to_nat(U32.add(j, 4)), Bytes.count(v)):
+  (span, (pos, (one, last))) = h
+  last
+
 def parsed_fits(+cfg: Sim.Config, +f: Nat, +g: Nat, +v: Bytes.View, +x: Bytes.View, +j: U32, +ps: List<&2, Enc.Part>,
     +cv: Bytes.Canonical(v), +cx: Bytes.Canonical(x), +vf: Bytes.room(Bytes.count(v), Sim.width_of_bound(cfg)),
     room: Bytes.room(Nat.add(Bytes.count(v), Bytes.count(x)), Sim.width_of_bound(cfg)),
     fuel: Limits.FuelFits(Bytes.append(v, x), Sim.width_of_bound(cfg)), fit: Parts.WithPending(ps, Bytes.append(v, x), Sim.width_of_bound(cfg)),
-    fl: N.le(Rank.rank(Mp.Heads{}, v), f), gl: N.le(Rank.rank(Mp.Heads{}, Bytes.append(v, x)), g), spans: Span.Fits(v, j, 4),
+    fl: N.le(Rank.rank(Mp.Heads{}, v), f), gl: N.le(Rank.rank(Mp.Heads{}, Bytes.append(v, x)), g),
+    +wide: N.le(Sim.width_of_bound(cfg), L.pow2(32n)), inside: N.le(U32.to_nat(U32.add(j, 4)), Bytes.count(v)),
     linked: {Mp.step(Mp.Heads{}, Sim.delimiter(cfg), Sim.word_width(cfg), Bytes.wire(v), Nil{}) == Mp.heads.checked(False{}, Bytes.wire(v), j, Nil{}) : Mp.Step},
     stable: Adv.Stable(cfg, Mp.Heads{}, v, x), rec: Active.Recur(cfg, f, g, x)) -> Sim.Goal(cfg, 1n+f, 1n+g, Mp.Heads{}, v, x, ps):
-  Sim.SimConfig{+d, +w, +bound, +wide, +needle, +four, +width, +credit} = cfg
-  (span, (p, (one, inside))) = spans
-  +c : Sim.Config = Sim.SimConfig{d, w, bound, wide, needle, four, width, credit}
-  parsed(c, f, g, v, x, j, ps, cv, cx, vf, wide, Bytes.facts(v, x, bound, cv, cx, room, wide), fuel, fit, fl, gl, inside,
+  +d = Sim.delimiter(cfg)
+  +w = Sim.word_width(cfg)
+  +bound = Sim.width_of_bound(cfg)
+  parsed(cfg, f, g, v, x, j, ps, cv, cx, vf, wide, Bytes.facts(v, x, bound, cv, cx, room, wide), fuel, fit, fl, gl, inside,
     Equal.trans(Mp.Step, Mp.step(Mp.Heads{}, d, w, Bytes.wire(v), Nil{}), Mp.heads.checked(False{}, Bytes.wire(v), j, Nil{}),
       Step.heads_model(False{}, v, j, Nil{}), linked, Step.heads(False{}, v, j, Nil{}, bound, cv, vf, wide)), stable, rec,
     Meta.parse(Step.text_of(v, 2, U32.sub(U32.max(j, 2), 2))))
 
-def found(big: Bool, +cfg: Sim.Config, +f: Nat, +g: Nat, +v: Bytes.View, +x: Bytes.View, +j: U32, +ps: List<&2, Enc.Part>,
+def found(big: Bool, +cfg: Sim.Config, +cap: U32, +f: Nat, +g: Nat, +v: Bytes.View, +x: Bytes.View, +j: U32, +ps: List<&2, Enc.Part>,
     +cv: Bytes.Canonical(v), +cx: Bytes.Canonical(x), +room: Bytes.room(Nat.add(Bytes.count(v), Bytes.count(x)), Sim.width_of_bound(cfg)),
     fuel: Limits.FuelFits(Bytes.append(v, x), Sim.width_of_bound(cfg)), fit: Parts.WithPending(ps, Bytes.append(v, x), Sim.width_of_bound(cfg)),
     fl: N.le(Rank.rank(Mp.Heads{}, v), f), gl: N.le(Rank.rank(Mp.Heads{}, Bytes.append(v, x)), g),
+    +wide: N.le(Sim.width_of_bound(cfg), L.pow2(32n)), +four: N.lt(4n, Sim.width_of_bound(cfg)),
     +hit: {B.find(Bytes.wire(v), "\r\n\r\n") == (Bytes.wire(v), Some{j}) : B.Bytes & Maybe<&2, U32>},
-    cmp: {U32.is_lt(Mp.MAX_HEAD(), j) == big : Bool}, rec: Active.Recur(cfg, f, g, x)) -> Sim.Goal(cfg, 1n+f, 1n+g, Mp.Heads{}, v, x, ps):
-  match big cfg:
-    case True{} Sim.SimConfig{+d, +w, +bound, +wide, +needle, +four, +width, +credit}:
-      +c : Sim.Config = Sim.SimConfig{d, w, bound, wide, needle, four, width, credit}
-      Adv.reject(c, f, g, Mp.Heads{}, v, x, ps, cap_error(), Header.found(v, x, j, d, w, Nil{}, bound, cv, cx, wide, four, room, hit),
-        found_step(c, v, j, True{}, hit, cmp))
-    case False{} Sim.SimConfig{+d, +w, +bound, +wide, +needle, +four, +width, +credit}:
-      +c : Sim.Config = Sim.SimConfig{d, w, bound, wide, needle, four, width, credit}
+    val: {Mp.MAX_HEAD() == cap : U32}, cmp: {U32.is_lt(cap, j) == big : Bool}, rec: Active.Recur(cfg, f, g, x)) -> Sim.Goal(cfg, 1n+f, 1n+g, Mp.Heads{}, v, x, ps):
+  match big:
+    case True{}:
+      Adv.reject(cfg, f, g, Mp.Heads{}, v, x, ps, cap_error(),
+        Header.found(v, x, j, Sim.delimiter(cfg), Sim.word_width(cfg), Nil{}, Sim.width_of_bound(cfg), cv, cx, wide, four, room, hit),
+        found_step(cfg, v, j, True{}, cap, hit, val, cmp))
+    case False{}:
+      +bound = Sim.width_of_bound(cfg)
       +vf = Parts.nested_room(Bytes.count(v), Bytes.count(x), bound, room)
-      parsed_fits(c, f, g, v, x, j, ps, cv, cx, vf, room, fuel, fit, fl, gl, Span.facts(v, "\r\n\r\n", j, 4, bound, cv, vf, wide, four, {==}, {==}, hit),
-        found_step(c, v, j, False{}, hit, cmp), Header.found(v, x, j, d, w, Nil{}, bound, cv, cx, wide, four, room, hit), rec)
+      parsed_fits(cfg, f, g, v, x, j, ps, cv, cx, vf, room, fuel, fit, fl, gl, wide,
+        hit_end(v, j, Span.facts(v, "\r\n\r\n", j, 4, bound, cv, vf, wide, four, {==}, {==}, hit)),
+        found_step(cfg, v, j, False{}, cap, hit, val, cmp),
+        Header.found(v, x, j, Sim.delimiter(cfg), Sim.word_width(cfg), Nil{}, bound, cv, cx, wide, four, room, hit), rec)
 
 def split(hit: Maybe<&2, U32>, +cfg: Sim.Config, +caps: Caps, +f: Nat, +g: Nat, +v: Bytes.View, +x: Bytes.View, +ps: List<&2, Enc.Part>,
     cv: Bytes.Canonical(v), cx: Bytes.Canonical(x), room: Bytes.room(Nat.add(Bytes.count(v), Bytes.count(x)), Sim.width_of_bound(cfg)),
     fuel: Limits.FuelFits(Bytes.append(v, x), Sim.width_of_bound(cfg)), fit: Parts.WithPending(ps, Bytes.append(v, x), Sim.width_of_bound(cfg)),
+    wide: N.le(Sim.width_of_bound(cfg), L.pow2(32n)), four: N.lt(4n, Sim.width_of_bound(cfg)),
     fl: N.le(Rank.rank(Mp.Heads{}, v), f), gl: N.le(Rank.rank(Mp.Heads{}, Bytes.append(v, x)), g),
     source: {B.find(Bytes.wire(v), "\r\n\r\n") == (Bytes.wire(v), hit) : B.Bytes & Maybe<&2, U32>},
     rec: Active.Recur(cfg, f, g, x)) -> Sim.Goal(cfg, 1n+f, 1n+g, Mp.Heads{}, v, x, ps):
   match hit caps:
     case None{} HeaderCaps{+cap, +pending, val, lim, delta}:
-      wait(U32.is_lt(pending, Slice.width_of(v)), cfg, cap, pending, f, g, v, x, ps, cv, cx, room, fuel, gl, source, val, lim, delta, {==})
-    case Some{+j} _: found(U32.is_lt(Mp.MAX_HEAD(), j), cfg, f, g, v, x, j, ps, cv, cx, room, fuel, fit, fl, gl, source, {==}, rec)
+      wait(U32.is_lt(pending, Slice.width_of(v)), cfg, cap, pending, f, g, v, x, ps, cv, cx, room, wide, four, fuel, gl, source, val, lim, delta, {==})
+    case Some{+j} HeaderCaps{+cap, pending, val, lim, delta}:
+      found(U32.is_lt(cap, j), cfg, cap, f, g, v, x, j, ps, cv, cx, room, fuel, fit, fl, gl, wide, four, source, val, {==}, rec)
 
 def progress(+cfg: Sim.Config, +caps: Caps, +f: Nat, +g: Nat, v: Bytes.View, +x: Bytes.View, +ps: List<&2, Enc.Part>,
     cv: Bytes.Canonical(v), cx: Bytes.Canonical(x), room: Bytes.room(Nat.add(Bytes.count(v), Bytes.count(x)), Sim.width_of_bound(cfg)),
     fuel: Limits.FuelFits(Bytes.append(v, x), Sim.width_of_bound(cfg)), fit: Parts.WithPending(ps, Bytes.append(v, x), Sim.width_of_bound(cfg)),
+    wide: N.le(Sim.width_of_bound(cfg), L.pow2(32n)), four: N.lt(4n, Sim.width_of_bound(cfg)),
     fl: N.le(Rank.rank(Mp.Heads{}, v), f), gl: N.le(Rank.rank(Mp.Heads{}, Bytes.append(v, x)), g),
     rec: Active.Recur(cfg, f, g, x)) -> Sim.Goal(cfg, 1n+f, 1n+g, Mp.Heads{}, v, x, ps):
   Bytes.View{+n, +t} = v
   +key : String = "\r\n\r\n"
-  split(Hub.find_from_tree(n, t, key, 0), cfg, caps, f, g, Bytes.View{n, t}, x, ps, cv, cx, room, fuel, fit, fl, gl, Hub.find_from_bridge(n, t, key, 0), rec)
+  split(Hub.find_from_tree(n, t, key, 0), cfg, caps, f, g, Bytes.View{n, t}, x, ps, cv, cx, room, fuel, fit, wide, four, fl, gl, Hub.find_from_bridge(n, t, key, 0), rec)

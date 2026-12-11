@@ -143,11 +143,12 @@ def progress(+before: Bool, +close: Bool, +v: Bytes.View, +x: Bytes.View, +i: U3
     +two: N.lt(2n, Sim.width_of_bound(cfg)), +credit: N.lt(2n, U32.to_nat(Sim.word_width(cfg))),
     nf: N.lt(String.length(Sim.delimiter(cfg)), Sim.width_of_bound(cfg)),
     +hit: {B.find(Bytes.wire(v), Sim.delimiter(cfg)) == (Bytes.wire(v), Some{i}) : B.Bytes & Maybe<&2, U32>},
-    +test: {Suffix.kind(v, i, Sim.word_width(cfg)) == Delim.choose(close) : U32}, +spans: Span.Fits(v, i, Sim.word_width(cfg)),
+    +test: {Suffix.kind(v, i, Sim.word_width(cfg)) == Delim.choose(close) : U32},
+    +span: N.le(Nat.add(U32.to_nat(i), U32.to_nat(Sim.word_width(cfg))), Bytes.count(v)), +pos: N.le(U32.to_nat(i), Bytes.count(v)),
+    +one: N.le(U32.to_nat(U32.add(i, 1)), Bytes.count(v)), +delim: N.le(U32.to_nat(U32.add(i, Sim.word_width(cfg))), Bytes.count(v)),
     +big_clean: Bytes.Canonical(Bytes.append(v, x)), +longer: N.le(Bytes.count(v), Bytes.count(Bytes.append(v, x))),
     +fit: Parts.WithPending(ps, Bytes.append(v, x), Sim.width_of_bound(cfg)), rec: Active.Recur(cfg, f, g, x)) ->
     Sim.Goal(cfg, 1n+f, 1n+g, Delim.prefix_case(before), v, x, ps):
-  (span, (+pos, (+one, +delim))) = spans
   +w = Sim.word_width(cfg)
   +d = Sim.delimiter(cfg)
   +bound = Sim.width_of_bound(cfg)

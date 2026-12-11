@@ -43,3 +43,22 @@ def lift(+cfg: Sim.Config, +f: Nat, +g: Nat, +st: Mp.Stage, +v: Bytes.View, +x: 
   %Equal.sym(Chunks.State(), Mp.chunks.step(state(cfg, st, Slice.drop(v, p), out), Bytes.wire(x)), Sim.parse(cfg, Frame.fuel_word(tail), st, tail, out), resume(cfg, st, v, x, p, out, same)) :
     {_ == Sim.parse(cfg, g, st, Bytes.append(v, x), ps) : Chunks.State()}
   shifted
+
+def same_state(+cfg: Sim.Config, +st: Mp.Stage, +a: Bytes.View, +b: Bytes.View, +ps: List<&2, Enc.Part>, +qs: List<&2, Enc.Part>,
+    pending: {Bytes.wire(a) == Bytes.wire(b) : B.Bytes}, parts: {Enc.parts(ps) == Enc.parts(qs) : List<&1, Mp.Part>}) ->
+    {state(cfg, st, a, ps) == state(cfg, st, b, qs) : Chunks.State()}:
+  %pending : {state(cfg, st, a, ps) == Done{(Mp.Dec{Sim.delimiter(cfg), Sim.word_width(cfg), st, _}, Enc.parts(qs))} : Chunks.State()}
+  %parts : {state(cfg, st, a, ps) == Done{(Mp.Dec{Sim.delimiter(cfg), Sim.word_width(cfg), st, Bytes.wire(a)}, _)} : Chunks.State()}
+  {==}
+
+def both_pause(+cfg: Sim.Config, +f: Nat, +g: Nat, +st: Mp.Stage, +a: Bytes.View, +b: Bytes.View, +pa: Bytes.View, +pb: Bytes.View,
+    +ps: List<&2, Enc.Part>, +qs: List<&2, Enc.Part>, +as: List<&2, Enc.Part>, +bs: List<&2, Enc.Part>,
+    left: {Sim.parse(cfg, 1n+f, st, a, ps) == state(cfg, st, pa, as) : Chunks.State()},
+    right: {Sim.parse(cfg, 1n+g, st, b, qs) == state(cfg, st, pb, bs) : Chunks.State()},
+    pending: {Bytes.wire(pa) == Bytes.wire(pb) : B.Bytes}, parts: {Enc.parts(as) == Enc.parts(bs) : List<&1, Mp.Part>}) ->
+    {Sim.parse(cfg, 1n+f, st, a, ps) == Sim.parse(cfg, 1n+g, st, b, qs) : Chunks.State()}:
+  %Equal.sym(Chunks.State(), Sim.parse(cfg, 1n+f, st, a, ps), state(cfg, st, pa, as), left) :
+    {_ == Sim.parse(cfg, 1n+g, st, b, qs) : Chunks.State()}
+  %Equal.sym(Chunks.State(), Sim.parse(cfg, 1n+g, st, b, qs), state(cfg, st, pb, bs), right) :
+    {state(cfg, st, pa, as) == _ : Chunks.State()}
+  same_state(cfg, st, pa, pb, as, bs, pending, parts)
