@@ -9,6 +9,7 @@ import ./mul-capacity-proof.bend as Capacity
 import ./order-proof.bend as Order
 import ./text-bigint-proof.bend as IntegerText
 import ./text-decimal-proof.bend as DecimalText
+import ./text-rational-proof.bend as RationalText
 import ./add-limbs-proof.bend as Bounds
 import bend-mathlib@0.8.0.0/nat.bend as N
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
@@ -52,9 +53,6 @@ def Laws.decimal_text_roundtrip(x,canonical):
 def Laws.decimal_parse_exponent():
   {==}
 
-def Laws.decimal_show_cents():
-  {==}
-
 def Laws.decimal_add_scale():
   {==}
 
@@ -70,8 +68,9 @@ def Laws.rational_reduce():
 def Laws.rational_sum():
   {==}
 
-def Laws.rational_decimal_roundtrip():
-  {==}
+def Laws.rational_text_roundtrip(x,canonical):
+  RationalText.prove(x,U32.to_nat(10000),L.pow2(32n),RationalText.Env{Capacity.default(),U32.to_nat(9999),5000n,{==},{==},{==},{==},{==},
+    text.capacity(58,58n,{==}),text.capacity(10000,10000n,{==})},canonical)
 
 def Laws.rational_repeating():
   {==}
