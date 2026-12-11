@@ -94,3 +94,6 @@ def at(+xs: List<&2,F32>,+s: Nat,+m: Nat,+j: Nat,h: P.lt(j,width(s,m,V.length(xs
   +k = width(s,m,n)
   +rest = List.drop(&2,F32,xs,i)
   Equal.trans(F32,V.nth(view(xs,s,m),j),V.nth(rest,j),V.nth(xs,Nat.add(i,j)),take_at(rest,k,j,h),drop_at(xs,i,j))
+
+def word_width(+len: U32,+from: U32,+count: U32) -> U32:
+  U32.min(count,U32.sub(len,U32.min(from,len)))
