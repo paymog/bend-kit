@@ -3,6 +3,7 @@ import ./pure.bend as T
 import ./civil-word-proof.bend as W
 import ./civil-month-proof.bend as M
 import ./duration-proof.bend as D
+import ./civil-year-limit-proof.bend as Limit
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
@@ -32,7 +33,7 @@ def date.year(+y: U32,+m: U32,+d: U32,h: {T.Date.valid(T.Date{y,m,d}) == True{} 
   +a = U32.is_ge(d,1)
   +b = U32.is_le(d,T.Date.days_in_month(y,m))
   +j = U32.is_le(y,9999)
-  %W.le(y,9999,U32.to_nat(y),9999n,{==},{==}) : {_ == True{} : Bool}
+  %W.le(y,9999,U32.to_nat(y),9999n,{==},Limit.upper_year()) : {_ == True{} : Bool}
   and.left(j,Bool.and(a,b),h)
 
 def day.flags(+y: U32,+m: U32,+d: U32,h: {T.Date.valid(T.Date{y,m,d}) == True{} : Bool}) ->

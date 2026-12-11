@@ -46,7 +46,7 @@ def shift.janfeb(+y: U32,+m: U32,+cap: Nat,+ec: {cap == L.pow2(32n) : Nat},+big:
   +b = U32.to_nat(m)
   +q = Nat.add(a,399n)
   +r = Nat.add(b,9n)
-  +ey = W.add(y,399,a,399n,cap,ec,{==},{==},N.lt_of_le_of_lt(q,10399n,cap,N.add_le_add(a,399n,9999n,400n,hy,{==}),big))
+  +ey = W.add(y,399,a,399n,cap,ec,{==},{==},N.lt_of_le_of_lt(q,10399n,cap,D.shift.upper(a,399n,10399n,hy,{==},{==}),big))
   +em = W.add(m,9,b,9n,cap,ec,{==},{==},N.lt_of_le_of_lt(r,10399n,cap,
     N.le_trans(r,21n,10399n,N.add_le_add_right(b,12n,9n,hm),{==}),big))
   %Equal.sym(Bool,Nat.is_le(b,2n),True{},fl) : Shift<_,y,m>
@@ -62,7 +62,7 @@ def shift.march(+y: U32,+m: U32,+cap: Nat,ec: {cap == L.pow2(32n) : Nat},big: N.
   +b = U32.to_nat(m)
   +u = V.model(b)
   +q = Nat.add(a,400n)
-  +ey = W.add(y,400,a,400n,cap,ec,{==},{==},N.lt_of_le_of_lt(q,10399n,cap,N.add_le_add_right(a,9999n,400n,hy),big))
+  +ey = W.add(y,400,a,400n,cap,ec,{==},{==},N.lt_of_le_of_lt(q,10399n,cap,D.shift.upper(a,400n,10399n,hy,{==},{==}),big))
   +ep = Equal.sym(Nat,Nat.add(u,3n),b,ms)
   +em = W.sub(m,3,Nat.add(u,3n),3n,ep,{==},N.le_add_left(3n,u))
   %Equal.sym(Bool,Nat.is_le(b,2n),False{},fl) : Shift<_,y,m>

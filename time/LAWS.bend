@@ -3,6 +3,7 @@ import bend-kit-int@0.2.0.0/int.bend as Int
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import ./pure.bend as Time
 import ./duration-proof.bend as Duration
+import ./epoch-admission-proof.bend as Epoch
 
 def u(x: U32) -> Int.I64:
   Int.I64.from_u32(x)
@@ -36,11 +37,9 @@ law civil_day_roundtrip:
   for valid: {Time.Date.valid(date(y,m,d)) == True{} : Bool}
   {Time.Date.of_days(Time.Date.to_days(date(y,m,d))) == Some{date(y,m,d)} : Maybe<&2,Time.Date>}
 
-law past_last:
-  {Time.Date.of_days(u(2932897)) == None{} : Maybe<&2, Time.Date>}
-
-law before_first:
-  {Time.Date.of_days(neg(719529)) == None{} : Maybe<&2, Time.Date>}
+law civil_day_admission:
+  for +days: Int.I64
+  {Epoch.present(Time.Date.of_days(days)) == Epoch.accepts(days,Epoch.lower(),Epoch.upper()) : Bool}
 
 # 1970-01-01 was a Thursday; 2000-03-01 a Wednesday.
 law weekday_2000_03_01:
