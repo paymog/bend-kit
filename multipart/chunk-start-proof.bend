@@ -85,7 +85,7 @@ def prepend_empty(+xs: List<&2, Bytes.View>, +bound: Nat, +fit: Bytes.room(Packe
   Empty.app(wire, bound, clean,
     (%Equal.sym(Nat, Bytes.count(wire), r, len) : Bytes.room(_, bound); fit), wide)
 
-def merge_ready(~b: String, ~bound: Nat, ~merge: Chunks.Merge(b, bound), +xs: List<&2, Bytes.View>,
+def merge_ready(~merge: @+b:String -> @+bound:Nat -> Chunks.Merge(b, bound), +b: String, +bound: Nat, +xs: List<&2, Bytes.View>,
     +wide: N.le(bound, L.pow2(32n)), +nf: N.lt(String.length(Wire.delimiter(b)), bound), +fit: Chunks.Fit(Packet.total(xs), bound),
     safe: Chunk.Safe(xs) & Chunk.Safe(xs)) ->
     {Mp.decode.chunks(b, Cat.wires(xs)) == Mp.decode(b, B.concat(Cat.wires(xs))) : Chunks.Output()}:
@@ -98,4 +98,4 @@ def merge_ready(~b: String, ~bound: Nat, ~merge: Chunks.Merge(b, bound), +xs: Li
     {Mp.chunks.go(Cat.wires(xs), _) == Mp.chunks.end(Chunks.first(b, B.concat(Cat.wires(xs)))) : Chunks.Output()}
   %prepend_empty(xs, bound, room, wide, Chunk.facts(xs, bound, wide, room, right)) :
     {Mp.chunks.go(Cat.wires(xs), Chunks.first(b, Bytes.wire(v))) == Mp.chunks.end(Chunks.first(b, _)) : Chunks.Output()}
-  Chunks.fold(~b, ~bound, ~merge, xs, v, wide, Empty.empty_clean(), fit, left)
+  Chunks.fold(~merge, b, bound, xs, v, wide, nf, Empty.empty_clean(), fit, left)
