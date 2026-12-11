@@ -4,6 +4,7 @@ import ./codec.bend as C
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as N
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
+import ./uint-proof.bend as Uint
 
 def header_short(+len: U32, +pos: U32, h: N.lt(U32.to_nat(len),Nat.add(U32.to_nat(pos),5n))) ->
     {Bytes.fits(len,pos,5) == False{} : Bool}:
@@ -18,6 +19,9 @@ def header_result(ok: Bool, +len: U32, -buf: Array<U32>, +pos: U32, h: {ok == Fa
 
 def Laws.next_waits_for_full_header(len,buf,pos,short):
   header_result(Bytes.fits(len,pos,5),len,buf,pos,header_short(len,pos,short))
+
+def Laws.next_waits_for_full_body(t,len,pos,tag,size_octets,size,width,wire,size_word,header,legal,short):
+  Uint.waits(t,len,pos,size,header,Uint.length_word(t,pos,tag,size_octets,size,width,wire,size_word),legal,short)
 
 def Laws.enc_startup():
   {==}
@@ -143,9 +147,6 @@ def Laws.rt_notice():
   {==}
 
 def Laws.rt_other():
-  {==}
-
-def Laws.dec_want_body():
   {==}
 
 def Laws.dec_short_length():

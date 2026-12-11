@@ -2,6 +2,9 @@ import Base
 import ./codec.bend as C
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as N
+import ./uint-proof.bend as Uint
+import ../bytes/append-proof.bend as Packed
+import ../lemmas/array.bend as Tree
 
 # A fragmented header is neither consumed nor diagnosed as malformed.
 law next_waits_for_full_header:
@@ -10,6 +13,23 @@ law next_waits_for_full_header:
   for +pos: U32
   for short: N.lt(U32.to_nat(len),Nat.add(U32.to_nat(pos),5n))
   {C.next(C.Reader{Bytes.Bytes{len,buf},pos}) == (C.Reader{Bytes.Bytes{len,buf},pos},C.Want{}) : C.Reader & C.Next}
+
+# A complete header that names a valid but incomplete frame also leaves the reader unchanged.
+law next_waits_for_full_body:
+  for +t: Tree.Tree<U32>
+  for +len: U32
+  for +pos: U32
+  for tag: U32
+  for +size_octets: String
+  for +size: U32
+  for width: {String.length(size_octets) == 4n : Nat}
+  for wire: Packed.Reads(SCon{Chr{tag},size_octets},t,pos)
+  for size_word: {Uint.word(size_octets,0) == size : U32}
+  for header: N.le(Nat.add(U32.to_nat(pos),5n),U32.to_nat(len))
+  for legal: {Bool.and(U32.is_le(4,size),U32.is_le(size,1073741824)) == True{} : Bool}
+  for short: N.lt(U32.to_nat(len),Nat.add(U32.to_nat(U32.add(pos,1)),U32.to_nat(size)))
+  {C.next(C.Reader{Bytes.Bytes{len,Tree.reify(U32,t)},pos}) ==
+    (C.Reader{Bytes.Bytes{len,Tree.reify(U32,t)},pos},C.Want{}) : C.Reader & C.Next}
 
 def b(+s: String) -> Bytes.Bytes:
   Bytes.from_string(s)
@@ -207,9 +227,6 @@ law rt_other:
   {rt.back(C.Other{116, x("0000")}) == Some{C.Other{116, x("0000")}} : Maybe<&1, C.Back>}
 
 # ---- framing and malformed bodies
-
-law dec_want_body:
-  {step("440000001000") == C.Want{} : C.Next}
 
 law dec_short_length:
   {step("5a00000003") == C.Bad{} : C.Next}
