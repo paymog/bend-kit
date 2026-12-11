@@ -5,7 +5,7 @@ import ./header-roundtrip-proof.bend as Header
 import ../lemmas/array.bend as Tree
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 
-def close(+len: U32, +t: Tree.Tree<U32>, +p: U32, +body: U32, +outer: U32, +lo: U32, +hi: U32, +after: U32, +pad: U32, st: Tar.St,
+def close(+len: U32, +t: Tree.Tree<U32>, +p: U32, +body: U32, +outer: U32, +lo: U32, +hi: U32, +after: U32, +pad: U32, -st: Tar.St,
     skip: {Bytes.Cursor.fits(len, body, p, outer, pad) == True{} : Bool}) ->
     {Tar.frame.body(Bytes.CursorLimit{body, p, outer}, Bytes.CursorLimit{outer, lo, hi}, pad, (Cur.cursor(len, t, after, p, body), st)) ==
       (Cur.cursor(len, t, outer, lo, hi), st) : Bytes.Cursor & Tar.St}:
@@ -15,7 +15,7 @@ def close(+len: U32, +t: Tree.Tree<U32>, +p: U32, +body: U32, +outer: U32, +lo: 
   {==}
 
 def inner(+len: U32, +t: Tree.Tree<U32>, +p: U32, +lo: U32, +hi: U32, +size: U32, +pad: U32, +kind: U32,
-    pax: Tar.Pax, acc: List<&1, Tar.Entry>, +after: U32, st: Tar.St,
+    -pax: Tar.Pax, -acc: List<&1, Tar.Entry>, +after: U32, -st: Tar.St,
     body_fits: {Bytes.Cursor.fits(len, p, p, U32.add(p, pad), size) == True{} : Bool},
     skip_fits: {Bytes.Cursor.fits(len, U32.add(p, size), p, U32.add(p, pad), U32.sub(pad, size)) == True{} : Bool},
     entry: {Tar.step.type(kind, Cur.cursor(len, t, p, p, U32.add(p, size)), size, pax, acc) ==
@@ -34,7 +34,7 @@ def inner(+len: U32, +t: Tree.Tree<U32>, +p: U32, +lo: U32, +hi: U32, +size: U32
   close(len, t, p, body, end, lo, hi, after, gap, st, skip_fits)
 
 def outer(+len: U32, +t: Tree.Tree<U32>, +p: U32, +lo: U32, +hi: U32, +size: U32, +pad: U32, +kind: U32,
-    pax: Tar.Pax, acc: List<&1, Tar.Entry>, st: Tar.St,
+    -pax: Tar.Pax, -acc: List<&1, Tar.Entry>, -st: Tar.St,
     fits: {Bytes.Cursor.fits(len, p, lo, hi, pad) == True{} : Bool},
     region: {Tar.frame.region(kind, size, pad, pax, acc, (Cur.cursor(len, t, p, p, U32.add(p, pad)), Some{Bytes.CursorLimit{U32.add(p, pad), lo, hi}})) ==
       (Cur.cursor(len, t, U32.add(p, pad), lo, hi), st) : Bytes.Cursor & Tar.St}) ->
@@ -60,7 +60,7 @@ def header(+len: U32, +t: Tree.Tree<U32>, +p: U32, +lo: U32, +hi: U32, +s: U32, 
   {==}
 
 def step(+len: U32, +t: Tree.Tree<U32>, +p: U32, +lo: U32, +hi: U32, +s: U32, +size: U32, +kind: U32,
-    path: Maybe<&1, Bytes.Bytes>, acc: List<&1, Tar.Entry>, st: Tar.St,
+    -path: Maybe<&1, Bytes.Bytes>, -acc: List<&1, Tar.Entry>, -st: Tar.St,
     room: {Bytes.Cursor.fits(len, p, lo, hi, 512) == True{} : Bool},
     valid: Header.HeaderRead(len, t, s, size, kind, Tar.hdr.read(Bytes.Bytes{len, Tree.reify(U32, t)}, p)),
     nz: {U32.is_eq(s, 0) == False{} : Bool},
