@@ -41,7 +41,7 @@ def next_fit(+a: Bytes.View, +b: Bytes.View, +bound: Nat,
 def shorter(+old: Nat, +new: Nat, +fuel: Nat, used: N.lt(new, old), enough: N.le(old, fuel)) -> N.lt(new, fuel):
   N.lt_of_lt_of_le(new, old, fuel, used, enough)
 
-def reduced(~items: Unit -> List<&1, Mp.Item>, +cfg: Sim.Config, +f: Nat, +g: Nat, +st: Mp.Stage, +next: Mp.Stage, +v: Bytes.View, +x: Bytes.View, +j: U32,
+def reduced(~Payload: Data, ~items: Payload -> List<&1, Mp.Item>, +payload: Payload, +cfg: Sim.Config, +f: Nat, +g: Nat, +st: Mp.Stage, +next: Mp.Stage, +v: Bytes.View, +x: Bytes.View, +j: U32,
     +ps: List<&2, Enc.Part>, +out: List<&2, Enc.Part>, +ca: Bytes.Canonical(v), +cx: Bytes.Canonical(x), +vf: Bytes.room(Bytes.count(v), Sim.width_of_bound(cfg)),
     +wide: N.le(Sim.width_of_bound(cfg), L.pow2(32n)), full: Bytes.Facts(v, x), +enough: Limits.FuelFits(Bytes.append(v, x), Sim.width_of_bound(cfg)),
     +l: N.le(Rank.rank(st, v), f), +r: N.le(Rank.rank(st, Bytes.append(v, x)), g),
@@ -49,8 +49,8 @@ def reduced(~items: Unit -> List<&1, Mp.Item>, +cfg: Sim.Config, +f: Nat, +g: Na
     ready: Ready(next, Slice.drop(v, j)), clean: Parts.Clean(out),
     fit: Parts.WithPending(out, Slice.drop(Bytes.append(v, x), j), Sim.width_of_bound(cfg)),
     stable: Advance.Stable(cfg, st, v, x),
-    old: {Mp.step(st, Sim.delimiter(cfg), Sim.word_width(cfg), Bytes.wire(v), Nil{}) == Mp.More{next, Bytes.wire(Slice.drop(v, j)), items(Unit{})} : Mp.Step},
-    folded: {Mp.collect(List.reverse(&1, Mp.Item, items(Unit{})), Enc.parts(ps)) == Enc.parts(out) : List<&1, Mp.Part>},
+    old: {Mp.step(st, Sim.delimiter(cfg), Sim.word_width(cfg), Bytes.wire(v), Nil{}) == Mp.More{next, Bytes.wire(Slice.drop(v, j)), items(payload)} : Mp.Step},
+    folded: {Mp.collect(List.reverse(&1, Mp.Item, items(payload)), Enc.parts(ps)) == Enc.parts(out) : List<&1, Mp.Part>},
     rec: Recur(cfg, f, g, x)) -> Sim.Goal(cfg, 1n+f, 1n+g, st, v, x, ps):
   (+len, (text, valid)) = full
   +bound = Sim.width_of_bound(cfg)
@@ -70,7 +70,7 @@ def reduced(~items: Unit -> List<&1, Mp.Item>, +cfg: Sim.Config, +f: Nat, +g: Na
   +cb = canonical_append(rest, x, Bytes.facts(rest, x, bound, cr, cx, rf, wide))
   +same = Limits.bridge(v, x, j, bound, ca, cx, wide, sum, inside)
   +smaller = Limits.smaller_cut(v, x, j, same)
-  Advance.pair(~items, cfg, f, g, st, v, x, ps, next, rest, out, cr, Size.room(v, j, bound, vf),
+  Advance.pair(~Payload, ~items, payload, cfg, f, g, st, v, x, ps, next, rest, out, cr, Size.room(v, j, bound, vf),
     cb, Bytes.room_le(Bytes.count(big), nf, bound, smaller, jf), old, stable, folded,
     rec(next, rest, out, cr, clean, ready, Limits.bound_cut(v, x, out, j, bound, same, fit), Limits.fuel_le(big, joined, bound, smaller, enough), rf,
       shorter(Rank.rank(st, v), Rank.rank(next, rest), f, Rank.cut(st, next, v, j, bound, ca, vf, wide, inside, cost), l),
