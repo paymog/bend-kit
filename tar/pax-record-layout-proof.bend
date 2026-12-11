@@ -1,5 +1,6 @@
 import Base
 import ./overwrite-window-proof.bend as Over
+import ./pax-record-write-proof.bend as Record
 import ../bytes/append-proof.bend as Packed
 import ../bytes/bytes.bend as Bytes
 import ../bytes/canonical-model.bend as M
@@ -50,3 +51,35 @@ def copy_layout(+nl: U32, +s: Tree.Tree<U32>, +rl: U32, +t: Tree.Tree<U32>, +p: 
     N.le_trans(p2, rl_n, d2, fit, R.cap_of(rl, lim, hl, hu)), lim, hu,
     N.lt_of_le_of_lt(nl_n, p2, lim, N.le_add_left(nl_n, U32.to_nat(p)), N.lt_of_le_of_lt(p2, rl_n, lim, fit, all)),
     N.lt_of_le_of_lt(p2, rl_n, lim, fit, all))
+
+def shape(+n: U32, +t: Tree.Tree<U32>, +c: Canon(n, t)) -> Shape.shape(Bytes.depth(Bytes.words(n)), Packed.as_bits(t)):
+  +d = Bytes.depth(Bytes.words(n))
+  R.shape_of_canon(d, t, n, M.and_right(U32.is_le(n, 4294967292), Bytes.canonical.go(d, Tree.reify(U32, t), n), c))
+
+def record(+nl: U32, +s: Tree.Tree<U32>, +rl: U32, +d: U32, +lim: Nat,
+    +hn: N.lt(Nat.add(U32.to_nat(nl), 3n), lim), +hr: N.lt(Nat.add(U32.to_nat(rl), 3n), lim), +hu: N.le(lim, L.pow2(32n)),
+    +fit: N.le(Nat.add(U32.to_nat(U32.add(d, 6)), U32.to_nat(nl)), U32.to_nat(rl)),
+    +name: Canon(nl, s), +shell: Canon(rl, Record.shell(rl, d))) ->
+    Canon(rl, Record.tree(nl, rl, d, s)) &
+    {M.bytes_of(Record.tree(nl, rl, d, s)) == Copy.over(M.bytes_of(Record.shell(rl, d)), U32.to_nat(U32.add(d, 6)), M.take_s(U32.to_nat(nl), M.bytes_of(s))) : String}:
+  +p = U32.add(d, 6)
+  +a = Record.shell(rl, d)
+  +t = Record.tree(nl, rl, d, s)
+  +ds = Bytes.depth(Bytes.words(nl))
+  +dt = Bytes.depth(Bytes.words(rl))
+  +cap_s = R.cap_of(nl, lim, hn, hu)
+  +cap_t = R.cap_of(rl, lim, hr, hu)
+  +ss = M.bytes_of(s)
+  +tt = M.bytes_of(a)
+  +body = M.take_s(U32.to_nat(nl), ss)
+  +len_b : {String.length(body) == U32.to_nat(nl) : Nat} =
+    M.length_take(U32.to_nat(nl), ss,
+      (%Equal.sym(Nat, String.length(ss), Nat.mul(L.pow2(ds), 4n), M.len_bytes(ds, s, shape(nl, s, name))) : N.le(U32.to_nat(nl), _); cap_s))
+  +eq = copy_layout(nl, s, rl, a, p, ds, lim, shape(nl, s, name), shape(rl, a, shell), hr, hu, R.depth_of(nl, lim, hn, hu), cap_s, fit)
+  +front : N.le(U32.to_nat(p), String.length(tt)) =
+    (%Equal.sym(Nat, String.length(tt), Nat.mul(L.pow2(dt), 4n), M.len_bytes(dt, a, shape(rl, a, shell))) : N.le(U32.to_nat(p), _);
+     N.le_trans(U32.to_nat(p), U32.to_nat(rl), Nat.mul(L.pow2(dt), 4n),
+       N.le_trans(U32.to_nat(p), Nat.add(U32.to_nat(p), U32.to_nat(nl)), U32.to_nat(rl), N.le_add_right(U32.to_nat(p), U32.to_nat(nl)), fit), cap_t))
+  (copied(rl, a, t, p, body, lim, hr, hu, front,
+    (%Equal.sym(Nat, String.length(body), U32.to_nat(nl), len_b) : N.le(Nat.add(U32.to_nat(p), _), U32.to_nat(rl)); fit),
+    Packed.copy_shape(dt, nl, s, a, 0, p, shape(rl, a, shell)), eq, shell), eq)

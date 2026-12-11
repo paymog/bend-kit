@@ -60,3 +60,13 @@ def pad_frame(+n: U32, +a: Tree.Tree<U32>, +m: U32, +b: Tree.Tree<U32>, +h: Tree
   +t = F.payload_tree(n, a, h, m, b)
   +g = F.frame_tree(n, a, h, m, b)
   grow_layout(e, p, t, g, (A.content(n, a) ++ A.content(512, h)) ++ A.content(m, b), eq, G.grow(e, p, t, lim, c, need, hu, ge))
+
+def layout(+n: U32, +a: Tree.Tree<U32>, +h: Tree.Tree<U32>, +m: U32, +b: Tree.Tree<U32>, +lim: Nat,
+    +ac: {G.Canon(n, a) == True{} : Bool}, +hc: {G.Canon(512, h) == True{} : Bool}, +bc: {G.Canon(m, b) == True{} : Bool},
+    +head: N.lt(Nat.add(Nat.add(U32.to_nat(n), 512n), 3n), lim),
+    +body: N.lt(Nat.add(Nat.add(U32.to_nat(U32.add(n, 512)), U32.to_nat(m)), 3n), lim),
+    +padded: N.lt(Nat.add(U32.to_nat(Tar.pad(U32.add(U32.add(n, 512), m))), 3n), lim),
+    +ge: N.le(U32.to_nat(U32.add(U32.add(n, 512), m)), U32.to_nat(Tar.pad(U32.add(U32.add(n, 512), m)))),
+    +hu: N.le(lim, L.pow2(32n))) -> Layout(n, a, h, m, b):
+  pad_frame(n, a, m, b, h, lim, padded, hu, ge, append_frame(n, a, m, b, 512, h, bc, lim, body, hu,
+    Buffer.append_tree(n, a, 512, h, ac, hc, lim, head, hu)))
