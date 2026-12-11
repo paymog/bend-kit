@@ -1,6 +1,17 @@
 import Base
 import ./pure.bend as Dns
 import ./LAWS.bend as Laws
+import ./answer-header-proof.bend as Header
+import ./answer-record-proof.bend as Record
+
+def Laws.answer_wrong_id_any(id, packet, mismatch):
+  Header.wrong_id(id, packet, mismatch)
+
+def Laws.answer_requires_valid_header(id, packet, addressed):
+  Header.answer_header(id, packet, addressed)
+
+def Laws.answer_record_requires_in_bounds_a_rdata(ty, class, length, addressed):
+  Record.record.len(ty, class, length, addressed)
 
 def Laws.query_wire():
   {==}
@@ -27,9 +38,6 @@ def Laws.answer_a():
   {==}
 
 def Laws.answer_cname_then_a():
-  {==}
-
-def Laws.answer_wrong_id():
   {==}
 
 def Laws.answer_nxdomain():
