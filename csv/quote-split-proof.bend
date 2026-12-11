@@ -28,8 +28,11 @@ def flag.count.two(s: String) -> {List.length(&2, Bool, Scan.flags.two(s)) == Na
   match s:
     case SNil{}: {==}
     case SCon{Chr{c}, SNil{}}: {==}
-    case SCon{Chr{c}, SCon{Chr{d}, +t}}:
-      Equal.cong(Nat, Nat, x => (1n+x : Nat), List.length(&2, Bool, Scan.flags.two(SCon{Chr{d}, t})), String.length(t), flag.count.two(SCon{Chr{d}, t}))
+    case SCon{Chr{c}, SCon{Chr{+d}, +t}}:
+      +flags = List.length(&2, Bool, Scan.flags.two(SCon{Chr{d}, t}))
+      +n = String.length(t)
+      Equal.cong(Nat, Nat, x => (1n+x : Nat), flags, n,
+        Equal.trans(Nat, flags, Nat.sub(n, 0n), n, flag.count.two(SCon{Chr{d}, t}), N.sub_zero(n)))
 
 def scan.count(+len: U32, +m: U32, +room: N.le(U32.to_nat(m), U32.to_nat(len)), positive: N.le(1n, U32.to_nat(m))) ->
   {U32.to_nat(U32.add(U32.sub(len, m), 1)) == 1n+Nat.sub(U32.to_nat(len), U32.to_nat(m)) : Nat}:
@@ -41,7 +44,8 @@ def scan.count(+len: U32, +m: U32, +room: N.le(U32.to_nat(m), U32.to_nat(len)), 
   +fit : N.le(1n+n, b) = (%N.add_sub_of_le(a, b, room) : N.le(1n+n, _); N.add_le_add_right(1n, a, n, positive))
   %Equal.sym(U32, U32.add(s, 1), U32.inc(s), Lemmas.u32_add_one(s)) : {U32.to_nat(_) == 1n+n : Nat}
   Equal.trans(Nat, U32.to_nat(U32.inc(s)), 1n+U32.to_nat(s), 1n+n,
-    Lemmas.u32_inc_nat(s, N.lt_of_le_of_lt(1n+U32.to_nat(s), b, Lemmas.pow2(32n), (%ds : N.le(1n+_, b); fit), Lemmas.u32_to_nat_lt(len))),
+    Lemmas.u32_inc_nat(s, N.lt_of_le_of_lt(1n+U32.to_nat(s), b, Lemmas.pow2(32n),
+      (%Equal.sym(Nat, U32.to_nat(s), n, ds) : N.le(1n+_, b); fit), Lemmas.u32_to_nat_lt(len))),
     Equal.cong(Nat, Nat, x => (1n+x : Nat), U32.to_nat(s), n, ds))
 
 def fuel.one(+s: String, +len: U32, e: {U32.to_nat(len) == String.length(s) : Nat}, +room: N.le(1n, U32.to_nat(len))) ->
@@ -56,7 +60,8 @@ def fuel.one(+s: String, +len: U32, e: {U32.to_nat(len) == String.length(s) : Na
 def fuel.two(+s: String, +len: U32, e: {U32.to_nat(len) == String.length(s) : Nat}, +room: N.le(2n, U32.to_nat(len))) ->
   {U32.to_nat(U32.add(U32.sub(len, 2), 1)) == List.length(&2, Bool, Scan.flags.two(s)) : Nat}:
   +n = U32.to_nat(len)
-  %flag.count.two(s) : {U32.to_nat(U32.add(U32.sub(len, 2), 1)) == _ : Nat}
+  %Equal.sym(Nat, List.length(&2, Bool, Scan.flags.two(s)), Nat.sub(String.length(s), 1n), flag.count.two(s)) :
+    {U32.to_nat(U32.add(U32.sub(len, 2), 1)) == _ : Nat}
   %e : {U32.to_nat(U32.add(U32.sub(len, 2), 1)) == Nat.sub(_, 1n) : Nat}
   %Equal.sym(Nat, U32.to_nat(U32.add(U32.sub(len, 2), 1)), 1n+Nat.sub(n, 2n), scan.count(len, 2, room, {==})) : {_ == Nat.sub(n, 1n) : Nat}
   Equal.cong(Nat, Nat, v => Nat.sub(v, 1n), 2n+Nat.sub(n, 2n), n, N.add_sub_of_le(2n, n, room))
@@ -71,7 +76,8 @@ def flag.proof(wide: Bool, +text: String, +t: T.Tree<U32>, +len: U32, r: P.Reads
   Scan.Flags(Pos.marker(wide), t, 0, Pos.flags(wide, text)):
   match wide:
     case False{}: Scan.one(text, t, 0, r)
-    case True{}: Scan.two(text, t, len, 0, Reads.pack(text, t, len, 0, r, (%h : N.le(String.length(text), _); N.le_refl(String.length(text)))))
+    case True{}: Scan.two(text, t, len, 0, Reads.pack(text, t, len, 0, r,
+      (%Equal.sym(Nat, U32.to_nat(len), String.length(text), h) : N.le(String.length(text), _); N.le_refl(String.length(text)))))
 
 def sep.count(wide: Bool) -> {Bytes.count(Pos.marker(wide), 0) == Pos.width(wide) : U32}:
   match wide:

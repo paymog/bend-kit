@@ -29,12 +29,24 @@ def transport(+wide: Bool, +x: String, +xs: List<&2, String>, +from: String, +to
   %e : Parts(wide, x, xs, _, prev, len, cuts, acc)
   h
 
+def start.fit(+prev: U32, +m: U32, +pre: String, +end: Nat, +limit: Nat,
+  +pos: {Nat.add(U32.to_nat(prev), U32.to_nat(m)) == String.length(pre) : Nat},
+  +bound: N.lt(Nat.add(String.length(pre), end), limit), +fit: N.le(limit, L.pow2(32n))) ->
+  {U32.to_nat(U32.add(prev, m)) == Nat.add(U32.to_nat(prev), U32.to_nat(m)) : Nat}:
+  +p = Nat.add(U32.to_nat(prev), U32.to_nat(m))
+  +small : N.lt(p, limit) = before.fits(U32.to_nat(prev), U32.to_nat(m), end, limit,
+    (%Equal.sym(Nat, p, String.length(pre), pos) : N.lt(Nat.add(_, end), limit); bound))
+  L.u32_add_nat(prev, m, N.lt_of_lt_of_le(Nat.add(U32.to_nat(prev), U32.to_nat(m)), limit, L.pow2(32n), small, fit))
+
 def terminal(+wide: Bool, +x: String, +pre: String, +prev: U32, +len: U32, +cuts: List<&2, U32>, +acc: List<&2, String>, +limit: Nat,
-  at: {Nat.add(U32.to_nat(prev), U32.to_nat(Pos.width(wide))) == String.length(pre) : Nat},
-  final: {U32.to_nat(len) == Nat.add(String.length(pre), String.length(x)) : Nat},
+  +at: {Nat.add(U32.to_nat(prev), U32.to_nat(Pos.width(wide))) == String.length(pre) : Nat},
+  +final: {U32.to_nat(len) == Nat.add(String.length(pre), String.length(x)) : Nat},
   bounded: N.lt(U32.to_nat(len), limit), fits: N.le(limit, L.pow2(32n)), h: Lay.Layout(pre ++ (x ++ SNil{}), Pos.width(wide), prev, cuts, acc)) ->
   Parts(wide, x, Nil{}, pre ++ (x ++ SNil{}), prev, len, cuts, acc):
-  (Win.raw(pre, x, SNil{}, prev, Pos.width(wide), len, limit, at, final, bounded, fits), h)
+  +m = Pos.width(wide)
+  +n = String.length(x)
+  +bn : N.lt(Nat.add(String.length(pre), n), limit) = (%final : N.lt(_, limit); bounded)
+  (Win.raw(pre, x, SNil{}, prev, m, len, at, final, start.fit(prev, m, pre, n, limit, at, bn, fits)), h)
 
 def swap(+a: String, +b: String, +c: String, +d: String) -> {a ++ (b ++ (c ++ d)) == (a ++ (b ++ c)) ++ d : String}:
   Equal.trans(String, a ++ (b ++ (c ++ d)), a ++ ((b ++ c) ++ d), (a ++ (b ++ c)) ++ d,
@@ -46,8 +58,12 @@ def new.pos(+a: String, +b: String, +wide: Bool, +j: U32, jn: {U32.to_nat(j) == 
   +p = String.length(a)
   +n = String.length(b)
   +w = String.length(Pos.marker(wide))
-  %P.length_append(a, b ++ Pos.marker(wide)) : {Nat.add(U32.to_nat(j), U32.to_nat(Pos.width(wide))) == _ : Nat}
-  %P.length_append(b, Pos.marker(wide)) : {Nat.add(U32.to_nat(j), U32.to_nat(Pos.width(wide))) == Nat.add(p, _) : Nat}
+  +s = U32.to_nat(Pos.width(wide))
+  +tail = b ++ Pos.marker(wide)
+  %Equal.sym(Nat, String.length(a ++ tail), Nat.add(p, String.length(tail)), P.length_append(a, tail)) :
+    {Nat.add(U32.to_nat(j), s) == _ : Nat}
+  %Equal.sym(Nat, String.length(tail), Nat.add(n, w), P.length_append(b, Pos.marker(wide))) :
+    {Nat.add(U32.to_nat(j), s) == Nat.add(p, _) : Nat}
   %Equal.sym(Nat, U32.to_nat(j), Nat.add(p, n), jn) : {Nat.add(_, U32.to_nat(Pos.width(wide))) == Nat.add(p, Nat.add(n, w)) : Nat}
   %width(wide) : {Nat.add(Nat.add(p, n), _) == Nat.add(p, Nat.add(n, w)) : Nat}
   N.add_assoc(p, n, w)
@@ -70,11 +86,11 @@ def next.layout(+wide: Bool, +x: String, +y: String, +rest: List<&2, String>, +p
   +size = String.length(x)
   +p = String.length(pre)
   +end : N.lt(Nat.add(p, size), limit) = F.prefix.fit(pre, x, r, limit, bound)
-  +start_fit = before.fits(U32.to_nat(prev), U32.to_nat(m), size, limit, (%pos : N.lt(Nat.add(_, size), limit); end))
-  +sn = L.u32_add_nat(prev, m, N.lt_of_lt_of_le(Nat.add(U32.to_nat(prev), U32.to_nat(m)), limit, L.pow2(32n), start_fit, fit))
+  +sn = start.fit(prev, m, pre, size, limit, pos, end, fit)
   +ix = Equal.trans(Nat, U32.to_nat(start), Nat.add(U32.to_nat(prev), U32.to_nat(m)), p, sn, pos)
   +jn : {U32.to_nat(j) == Nat.add(p, size) : Nat} =
-    (%ix : {U32.to_nat(j) == Nat.add(_, size) : Nat}; F.advance(size, start, limit, fit, (%ix : N.lt(Nat.add(_, size), limit); end)))
+    (%ix : {U32.to_nat(j) == Nat.add(_, size) : Nat}; F.advance(size, start, limit, fit,
+      (%Equal.sym(Nat, U32.to_nat(start), p, ix) : N.lt(Nat.add(_, size), limit); end)))
   +eq = swap(pre, x, Pos.marker(wide), resttext)
   +raw = Win.raw(pre, x, r, prev, m, j, pos, jn, sn)
   lifted : Lay.Layout(prefix ++ resttext, m, j, prev <> cuts, x <> acc) = (%eq : Lay.Layout(_, m, j, prev <> cuts, x <> acc); (raw, h))
