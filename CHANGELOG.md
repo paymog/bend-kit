@@ -7,6 +7,7 @@ The kit is in alpha. A breaking change bumps the second number (`0.3.0.0` to `0.
 When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for that package.
 
 ## Unreleased
+- `parse` 0.2.0.1: use JSON 0.7.3.3 for the parser example's byte encoding (#1416).
 - `multipart` 0.4.0.0: move `form` and `boundary.new` to `form.bend` so callers can use the pure codec without loading crypto. Apply the same header size limit whether a header arrives whole or split (#1428).
 - `router` 0.2.0.1: prove pairwise route matching, exact parameter capture, and rejection of duplicate or invalid parameter names (#1439).
 - `csv` 0.3.0.4: keep parser step counts from wrapping at the largest byte lengths and prove that parser failures and cursor offsets stay within the input bounds (#1426).

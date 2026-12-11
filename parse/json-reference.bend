@@ -1,6 +1,6 @@
 import Base
 import ./json.bend as J
-import bend-kit-json@0.7.3.2/json.bend as Json
+import bend-kit-json@0.7.3.3/json.bend as Json
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-encoding@0.5.0.3/encoding.bend as E
 import ./json-valid.bend as Domain
