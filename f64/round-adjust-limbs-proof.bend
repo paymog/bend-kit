@@ -59,6 +59,14 @@ def unit_same(+e: U32, +v: U32, lo: N.le(1023n,U32.to_nat(v)), hi: N.lt(U32.to_n
   Equal.trans(Nat,L.pow2(Nat.sub(52n,S.distance(v))),L.pow2(Nat.sub(1075n,U32.to_nat(v))),L.pow2(Nat.sub(1075n,U32.to_nat(e))),
     S.power_width(v,lo,hi),Equal.cong(U32,Nat,x => L.pow2(Nat.sub(1075n,U32.to_nat(x))),v,e,same))
 
+def total_limbs_at(+t: U32, +l: U32, +m: Nat, +w: Nat, +u: Nat, +v: Nat,
+    sig: {Nat.add(Nat.mul(U32.to_nat(U.sig_word(t)),m),U32.to_nat(l)) ==
+      Nat.add(w,Nat.add(Nat.mul(U32.to_nat(Sig.fraction(t)),m),U32.to_nat(l))) : Nat},
+    numeric: {v == Nat.add(I.decode(m,F.W2{U.sig_word(t),l}),u) : Nat}) ->
+    {v == Nat.add(Nat.add(w,Nat.add(Nat.mul(U32.to_nat(Sig.fraction(t)),m),U32.to_nat(l))),u) : Nat}:
+  +f = Nat.add(Nat.mul(U32.to_nat(Sig.fraction(t)),m),U32.to_nat(l))
+  total_at(w,u,v,I.decode(m,F.W2{U.sig_word(t),l}),f,sig,numeric)
+
 def source_limits(+a: U32, +b: U32, +t: U32, +l: U32, +k: Nat, +u: Nat, +raw: Nat,
     pref: {U32.shrn(t,20n) == U32.shrn(a,20n) : U32}, bound: N.le(k,Nat.add(20n,32n)),
     step: {R.target(k,F.F64{a,b}) == Nat.add(R.rank(F.F64{t,l}),u) : Nat},
@@ -74,8 +82,17 @@ def source_limits(+a: U32, +b: U32, +t: U32, +l: U32, +k: Nat, +u: Nat, +raw: Na
   +rt = R.rank(cut)
   +rank0 = S.rank_at(R.rank(x),p,U32.to_nat(U32.shrn(a,20n)),w,orig,prefix_eq(a,t,pref),K.fields(a,b))
   +upper = Lm.target_limit(k,Nat.add(20n,32n),x,p,orig,bound,rank0,Lm.fraction_binary(a,b))
-  +total = total_at(w,u,raw,I.decode(m,F.W2{U.sig_word(t),l}),f,O.source_decode(t,l),numeric)
+  +total = total_limbs_at(t,l,m,w,u,raw,K.sig(t,l),numeric)
   Lm.sig_limits(p,w,f,rt,u,raw,R.target(k,x),S.rank_fields(t,l),step,total,upper)
+
+def source_frac(+a: U32, +b: U32, +r: Nat, +p: Nat, +m: Nat, +w: Nat,
+    eq: {r == Nat.add(Nat.mul(p,w),Nat.add(Nat.mul(U32.to_nat(Sig.fraction(a)),m),U32.to_nat(b))) : Nat}) ->
+    {r == Nat.add(Nat.mul(p,w),P.frac(m,a,b)) : Nat}:
+  eq
+
+def retarget(+s: Bool, +e: Nat, +a: Nat, +b: Nat, +y: F.F64, eq: {a == b : Nat}, p: V.Witness(s,e,b,y)) -> V.Witness(s,e,a,y):
+  %Equal.sym(Nat,a,b,eq) : V.Witness(s,e,_,y)
+  p
 
 def finish_limbs(+a: U32, +b: U32, +t: U32, +l: U32, +c: U32, +d: U32, +k: Nat, +u: Nat,
     hi: N.lt(M.exponent(t),1075n), pref: {U32.shrn(t,20n) == U32.shrn(a,20n) : U32}, bound: N.le(k,Nat.add(20n,32n)),
@@ -85,9 +102,14 @@ def finish_limbs(+a: U32, +b: U32, +t: U32, +l: U32, +c: U32, +d: U32, +k: Nat, 
   +rt = R.rank(F.F64{t,l})
   +m = L.pow2(32n)
   +v = I.decode(m,F.W2{c,d})
-  %step : V.Witness(D.neg(t),M.exponent(t),_,F.norm.go(F.Norm{F.u01(D.neg(t)),U32.add(U.exp_word(t),4096),F.W4{c,d,0,0},False{}}))
-  C.known(D.neg(t),U.exp_word(t),t,l,c,d,rt,u,hi,S.rank_fields(t,l),sum,
-    source_limits(a,b,t,l,k,u,v,pref,bound,step,sum))
+  +w = L.pow2(Nat.add(20n,32n))
+  +e = U.exp_word(t)
+  +p = Nat.add(L.scale(D.neg(t),L.pow2(11n)),M.exponent(t))
+  +y = F.norm.go(F.Norm{F.u01(D.neg(t)),U32.add(e,4096),F.W4{c,d,0,0},False{}})
+  source : {rt == Nat.add(Nat.mul(p,w),P.frac(m,t,l)) : Nat} = source_frac(t,l,rt,p,m,w,S.rank_fields(t,l))
+  interval : N.le(w,v) & N.le(v,Nat.add(w,w)) = source_limits(a,b,t,l,k,u,v,pref,bound,step,sum)
+  retarget(D.neg(t),U32.to_nat(e),R.target(k,F.F64{a,b}),Nat.add(rt,u),y,step,
+    C.known(D.neg(t),e,t,l,c,d,rt,u,hi,source,sum,interval))
 
 def retain_adjusted(+t: U32, +l: U32) -> W.Retained(A.adjusted(t,l)):
   +d = S.distance(U.exp_word(t))
