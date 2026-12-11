@@ -5,6 +5,8 @@ import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as N
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import ./uint-proof.bend as Uint
+import ./take-proof.bend as Take
+import ./nul-proof.bend as Nul
 
 def header_short(+len: U32, +pos: U32, h: N.lt(U32.to_nat(len),Nat.add(U32.to_nat(pos),5n))) ->
     {Bytes.fits(len,pos,5) == False{} : Bool}:
