@@ -1,0 +1,95 @@
+import Base
+import ./json.bend as J
+import ./json-unicode-unit-proof.bend as U
+import ./json-hex-agreement-proof.bend as Hex
+import ./json-hex-proof.bend as Glyph
+import ../json/scan-proof.bend as Scan
+import ../json/hub/scan-proof.bend as Reads
+import ../json/hub/string-scan-proof.bend as RefScan
+import ../lemmas/array.bend as Tree
+import bend-kit-json@0.7.3.3/json.bend as Ref
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
+
+def plain_class(+v: U32,valid: {U32.is_eq(v,65536) == False{} : Bool},hi: {J.is_hi(v) == False{} : Bool},lo: {J.is_lo(v) == False{} : Bool}) ->
+    {Ref.u.class(v) == 3 : U32}:
+  %Equal.sym(Bool,U32.is_eq(v,65536),False{},valid) :
+    {Bool.pick(U32,_,0,Bool.pick(U32,Ref.is_hi(v),1,Bool.pick(U32,Ref.is_lo(v),2,3))) == 3 : U32}
+  %Equal.sym(Bool,Ref.is_hi(v),False{},hi) : {Bool.pick(U32,_,1,Bool.pick(U32,Ref.is_lo(v),2,3)) == 3 : U32}
+  %Equal.sym(Bool,Ref.is_lo(v),False{},lo) : {Bool.pick(U32,_,2,3) == 3 : U32}
+  {==}
+
+def plain_value(+t: Tree.Tree<U32>,+n: U32,+i: U32,+v: U32,-acc: Ref.W,-key: Bool,-stack: List<&1,Ref.Open>,
+    valid: {U32.is_eq(v,65536) == False{} : Bool},hi: {J.is_hi(v) == False{} : Bool},lo: {J.is_lo(v) == False{} : Bool}) ->
+    {Ref.esc.b.u(False{},n,i,acc,key,stack,(Tree.reify(U32,t),v)) ==
+      (Tree.reify(U32,t),Ref.BEsc{U32.add(i,6),Ref.w.cp(v,acc),key,stack}) : Array<U32> & Ref.Sb}:
+  %Equal.sym(U32,Ref.u.class(v),3,plain_class(v,valid,hi,lo)) :
+    {Ref.esc.b.u.of(_,False{},Tree.reify(U32,t),n,i,v,acc,key,stack) ==
+      (Tree.reify(U32,t),Ref.BEsc{U32.add(i,6),Ref.w.cp(v,acc),key,stack}) : Array<U32> & Ref.Sb}
+  {==}
+
+def code_unit(+t: Tree.Tree<U32>,+n: U32,+i: U32,+v: U32,-acc: Ref.W,-key: Bool,-stack: List<&1,Ref.Open>,
+    hex: {Ref.hex4.b(Tree.reify(U32,t),n,U32.add(i,2)) == (Tree.reify(U32,t),v) : Array<U32> & U32},
+    valid: {U32.is_eq(v,65536) == False{} : Bool},hi: {J.is_hi(v) == False{} : Bool},lo: {J.is_lo(v) == False{} : Bool}) ->
+    {Ref.esc.b.one(False{},n,i,acc,key,stack,(Tree.reify(U32,t),117)) ==
+      (Tree.reify(U32,t),Ref.BEsc{U32.add(i,6),Ref.w.cp(v,acc),key,stack}) : Array<U32> & Ref.Sb}:
+  %Equal.sym(Array<U32> & U32,Ref.hex4.b(Tree.reify(U32,t),n,U32.add(i,2)),(Tree.reify(U32,t),v),hex) :
+    {Ref.esc.b.u(False{},n,i,acc,key,stack,_) ==
+      (Tree.reify(U32,t),Ref.BEsc{U32.add(i,6),Ref.w.cp(v,acc),key,stack}) : Array<U32> & Ref.Sb}
+  plain_value(t,n,i,v,acc,key,stack,valid,hi,lo)
+
+def plain(+a: U32,+b: U32,+c: U32,+d: U32,+rest: List<&2,U32>,+t: Tree.Tree<U32>,+n: U32,+i: U32,
+    -acc: Ref.W,-key: Bool,-stack: List<&1,Ref.Open>,+cur: Scan.Cur(92 <> 117 <> a <> b <> c <> d <> rest,t,n,i),
+    +ha: {J.is_hex(a) == True{} : Bool},+hb: {J.is_hex(b) == True{} : Bool},
+    +hc: {J.is_hex(c) == True{} : Bool},+hd: {J.is_hex(d) == True{} : Bool},
+    hi: {J.is_hi(U.value(U.Quad{a,b,c,d})) == False{} : Bool},lo: {J.is_lo(U.value(U.Quad{a,b,c,d})) == False{} : Bool}) ->
+    {Ref.esc.b(False{},(Tree.reify(U32,t),92),n,i,acc,key,stack) ==
+      (Tree.reify(U32,t),Ref.BEsc{U32.add(i,6),Ref.w.cp(U.value(U.Quad{a,b,c,d}),acc),key,stack}) : Array<U32> & Ref.Sb}:
+  +tail : List<&2,U32> = a <> b <> c <> d <> rest
+  +at1 = Scan.cur.next(92,117 <> tail,t,n,i,cur)
+  +at2 = Scan.cur.skip(92 <> 117 <> Nil{},tail,t,n,i,2,{==},cur)
+  +v = J.hex.val(Glyph.four(a,b,c,d),0)
+  +hex = Hex.packed(a,b,c,d,rest,t,n,U32.add(i,2),at2,ha,hb,hc,hd)
+  +valid = Hex.not_equal_bounded(v,65536,L.pow2(16n),Hex.shift_literal(65536,16n,{==},{==}),Hex.four_room(a,b,c,d,ha,hb,hc,hd))
+  %Reads.pk.cur(117,tail,t,n,U32.add(i,1),at1) :
+    {Ref.esc.b.one(False{},n,i,acc,key,stack,_) ==
+      (Tree.reify(U32,t),Ref.BEsc{U32.add(i,6),Ref.w.cp(v,acc),key,stack}) : Array<U32> & Ref.Sb}
+  code_unit(t,n,i,v,acc,key,stack,hex,valid,hi,lo)
+
+def u_prefix(+tail: List<&2,U32>,+t: Tree.Tree<U32>,+n: U32,+i: U32,
+    +cur: Scan.Cur(92 <> 117 <> tail,t,n,i)) ->
+    {Ref.word(Tree.reify(U32,t),n,"\\u",i) == (Tree.reify(U32,t),True{}) : Array<U32> & Bool}:
+  +j = U32.add(i,1)
+  %Reads.pk.cur(92,117 <> tail,t,n,i,cur) :
+    {Ref.word.go("\\u",True{},_,n,i) == (Tree.reify(U32,t),True{}) : Array<U32> & Bool}
+  %Reads.pk.cur(117,tail,t,n,j,Scan.cur.next(92,117 <> tail,t,n,i,cur)) :
+    {Ref.word.go("u",True{},_,n,j) == (Tree.reify(U32,t),True{}) : Array<U32> & Bool}
+  %RefScan.pk.any(t,n,U32.add(j,1)) :
+    {Ref.word.go("",True{},_,n,U32.add(j,1)) == (Tree.reify(U32,t),True{}) : Array<U32> & Bool}
+  {==}
+
+def high_class(+v: U32,valid: {U32.is_eq(v,65536) == False{} : Bool},hi: {J.is_hi(v) == True{} : Bool}) ->
+    {Ref.u.class(v) == 1 : U32}:
+  %Equal.sym(Bool,U32.is_eq(v,65536),False{},valid) :
+    {Bool.pick(U32,_,0,Bool.pick(U32,Ref.is_hi(v),1,Bool.pick(U32,Ref.is_lo(v),2,3))) == 1 : U32}
+  %Equal.sym(Bool,Ref.is_hi(v),True{},hi) : {Bool.pick(U32,_,1,Bool.pick(U32,Ref.is_lo(v),2,3)) == 1 : U32}
+  {==}
+
+def pair_value(+t: Tree.Tree<U32>,+n: U32,+i: U32,+hi: U32,+lo: U32,-acc: Ref.W,-key: Bool,-stack: List<&1,Ref.Open>,
+    valid: {U32.is_eq(hi,65536) == False{} : Bool},high: {J.is_hi(hi) == True{} : Bool},low: {J.is_lo(lo) == True{} : Bool},
+    prefix: {Ref.word(Tree.reify(U32,t),n,"\\u",U32.add(i,6)) == (Tree.reify(U32,t),True{}) : Array<U32> & Bool},
+    next: {Ref.hex4.b(Tree.reify(U32,t),n,U32.add(i,8)) == (Tree.reify(U32,t),lo) : Array<U32> & U32}) ->
+    {Ref.esc.b.u(False{},n,i,acc,key,stack,(Tree.reify(U32,t),hi)) ==
+      (Tree.reify(U32,t),Ref.BEsc{U32.add(i,12),Ref.w.cp(J.join((hi,lo)),acc),key,stack}) : Array<U32> & Ref.Sb}:
+  %Equal.sym(U32,Ref.u.class(hi),1,high_class(hi,valid,high)) :
+    {Ref.esc.b.u.of(_,False{},Tree.reify(U32,t),n,i,hi,acc,key,stack) ==
+      (Tree.reify(U32,t),Ref.BEsc{U32.add(i,12),Ref.w.cp(J.join((hi,lo)),acc),key,stack}) : Array<U32> & Ref.Sb}
+  %Equal.sym(Array<U32> & Bool,Ref.word(Tree.reify(U32,t),n,"\\u",U32.add(i,6)),(Tree.reify(U32,t),True{}),prefix) :
+    {Ref.esc.b.pair(False{},n,i,hi,acc,key,stack,_) ==
+      (Tree.reify(U32,t),Ref.BEsc{U32.add(i,12),Ref.w.cp(J.join((hi,lo)),acc),key,stack}) : Array<U32> & Ref.Sb}
+  %Equal.sym(Array<U32> & U32,Ref.hex4.b(Tree.reify(U32,t),n,U32.add(i,8)),(Tree.reify(U32,t),lo),next) :
+    {Ref.esc.b.lo(False{},i,hi,acc,key,stack,_) ==
+      (Tree.reify(U32,t),Ref.BEsc{U32.add(i,12),Ref.w.cp(J.join((hi,lo)),acc),key,stack}) : Array<U32> & Ref.Sb}
+  %Equal.sym(Bool,Ref.is_lo(lo),True{},low) :
+    {(Tree.reify(U32,t),Ref.esc.b.lo.if(_,False{},i,hi,lo,acc,key,stack)) ==
+      (Tree.reify(U32,t),Ref.BEsc{U32.add(i,12),Ref.w.cp(J.join((hi,lo)),acc),key,stack}) : Array<U32> & Ref.Sb}
+  {==}
