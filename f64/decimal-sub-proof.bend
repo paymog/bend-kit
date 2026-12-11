@@ -1,6 +1,8 @@
 import Base
 import ./f64.bend as F
 import ./decimal-limb-proof.bend as Big
+import ./decimal-order-proof.bend as Canon
+import ../bits/field-proof.bend as Field
 import ./trunc-proof.bend as T
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
@@ -232,3 +234,132 @@ def subtract_join(+a: Nat,+b: Nat,+rest: Nat,+x: Nat,+y: Nat,+w: Nat,+r: Nat,+z:
   %N.add_mul(rest,Nat.add(b,z),base) : {Nat.add(_,x) == target : Nat}
   %Equal.sym(Nat,Nat.add(rest,Nat.add(b,z)),a,high) : {Nat.add(Nat.mul(_,base),x) == target : Nat}
   {==}
+
+def Difference(+a: List<&2,U32>,+b: List<&2,U32>,+w: U32,+out: List<&2,U32>,+base: Nat) -> Type:
+  {Nat.add(Big.value(base,out),Nat.add(Big.value(base,b),U32.to_nat(w))) == Big.value(base,a) : Nat} & Big.limbs(out,base)
+
+def join_result(+x: U32,+xs: List<&2,U32>,+y: U32,+ys: List<&2,U32>,+w: U32,+t: U32,+out: List<&2,U32>,+base: Nat,
+    digit: N.lt(U32.to_nat(low(t)),base),
+    balance: {Nat.add(U32.to_nat(x),Nat.mul(U32.to_nat(next(t)),base)) ==
+      Nat.add(Nat.add(U32.to_nat(y),U32.to_nat(w)),U32.to_nat(low(t))) : Nat},
+    rest: Difference(xs,ys,next(t),out,base)) -> Difference(Con{x,xs},Con{y,ys},w,Con{low(t),out},base):
+  (high,valid) = rest
+  (subtract_join(Big.value(base,xs),Big.value(base,ys),Big.value(base,out),U32.to_nat(x),U32.to_nat(y),U32.to_nat(w),
+      U32.to_nat(low(t)),U32.to_nat(next(t)),base,balance,high),(digit,valid))
+
+def chain(+x: U32,+xs: List<&2,U32>,+y: U32,+ys: List<&2,U32>,+w: U32,+t: U32,+out: List<&2,U32>,+base: Nat,
+    h: N.le(Nat.add(Big.value(base,Con{y,ys}),U32.to_nat(w)),Big.value(base,Con{x,xs})),
+    step: Borrow<x,y,w,t,base>,
+    go: N.le(U32.to_nat(next(t)),1n) -> N.le(Nat.add(Big.value(base,ys),U32.to_nat(next(t))),Big.value(base,xs)) ->
+      Difference(xs,ys,next(t),out,base)) -> Difference(Con{x,xs},Con{y,ys},w,Con{low(t),out},base):
+  Borrow{+digit,carry,+balance} = step
+  join_result(x,xs,y,ys,w,t,out,base,digit,balance,
+    go(carry,borrow_fits(Big.value(base,xs),Big.value(base,ys),U32.to_nat(x),U32.to_nat(y),U32.to_nat(w),U32.to_nat(low(t)),
+      U32.to_nat(next(t)),base,digit,h,balance)))
+
+type Radix<-base: Nat,-cap: Nat> is Data:
+  Radix{width: {L.pow2(16n) == base : Nat}, concrete: {U32.to_nat(65536) == base : Nat}, word: {L.pow2(32n) == cap : Nat},
+    fit: N.le(Nat.add(base,base),cap),pos: N.lt(U32.to_nat(0),base)}
+
+def step_at(+x: U32,+y: U32,+w: U32,+base: Nat,+cap: Nat,radix: Radix<base,cap>,
+    dx: N.lt(U32.to_nat(x),base),dy: N.lt(U32.to_nat(y),base),dw: N.le(U32.to_nat(w),1n)) -> Borrow<x,y,w,temp(x,y,w),base>:
+  Radix{width,concrete,word,fit,pos} = radix
+  step(x,y,w,base,cap,width,concrete,word,fit,dx,dy,dw)
+
+def zero_room(+base: Nat,+cap: Nat,radix: Radix<base,cap>) -> N.lt(U32.to_nat(0),base):
+  Radix{width,concrete,word,fit,pos} = radix
+  pos
+
+def zero_sub(+x: U32) -> {U32.sub(x,0) == x : U32}:
+  +n = U32.to_nat(x)
+  L.u32_to_nat_inj(U32.sub(x,0),x,Equal.trans(Nat,U32.to_nat(U32.sub(x,0)),Nat.sub(n,0n),n,
+    L.u32_sub_nat(x,0,N.zero_le(n)),N.sub_zero(n)))
+
+def dec_temp(+x: U32,+w: U32) -> U32:
+  U32.sub(U32.add(x,65536),w)
+
+def dec_step(+x: U32,+w: U32,+base: Nat,+cap: Nat,+radix: Radix<base,cap>,
+    dx: N.lt(U32.to_nat(x),base),dw: N.le(U32.to_nat(w),1n)) -> Borrow<x,0,w,dec_temp(x,w),base>:
+  +s = U32.add(x,65536)
+  +e = Equal.cong(U32,U32,v => U32.sub(v,w),U32.sub(s,0),s,zero_sub(s))
+  %e : Borrow<x,0,w,_,base>
+  step_at(x,0,w,base,cap,radix,dx,zero_room(base,cap,radix),dw)
+
+def minus_zero(+a: List<&2,U32>,+w: U32,+base: Nat,h: {U32.is_zero(w) == True{} : Bool},valid: Big.limbs(a,base)) ->
+    Difference(a,Nil{},w,a,base):
+  +k = U32.to_nat(w)
+  +z = N.eq_of_is_eq(k,0n,(%L.u32_is_eq_nat(w,0) : {_ == True{} : Bool}; h))
+  ((%Equal.sym(Nat,k,0n,z) : {Nat.add(Big.value(base,a),_) == Big.value(base,a) : Nat}
+    N.add_zero(Big.value(base,a))),valid)
+
+def empty_minus(+b: List<&2,U32>,+w: U32,+base: Nat,h: N.le(Nat.add(Big.value(base,b),U32.to_nat(w)),0n)) ->
+    Difference(Nil{},b,w,Nil{},base):
+  (N.le_zero_eq(Nat.add(Big.value(base,b),U32.to_nat(w)),h),Unit{})
+
+def dec_right(+a: List<&2,U32>,+x: U32,+w: U32,+t: U32,+base: Nat,+out: List<&2,U32>,
+    h: N.le(U32.to_nat(w),Big.value(base,Con{x,a})),proof: Borrow<x,0,w,t,base>,
+    go: N.le(U32.to_nat(next(t)),1n) -> N.le(U32.to_nat(next(t)),Big.value(base,a)) -> Difference(a,Nil{},next(t),out,base)) ->
+    Difference(Con{x,a},Nil{},w,Con{low(t),out},base):
+  chain(x,a,0,Nil{},w,t,out,base,h,proof,go)
+
+def dec(+a: List<&2,U32>,z: Bool,+w: U32,+base: Nat,+cap: Nat,+radix: Radix<base,cap>,
+    zw: {U32.is_zero(w) == z : Bool},wd: N.le(U32.to_nat(w),1n),h: N.le(U32.to_nat(w),Big.value(base,a)),valid: Big.limbs(a,base)) ->
+    Difference(a,Nil{},w,F.Big.dec(a,z,w),base):
+  match a z:
+    case Nil{} True{}: empty_minus(Nil{},w,base,h)
+    case Nil{} False{}: empty_minus(Nil{},w,base,h)
+    case Con{+x,+xs} True{}: minus_zero(Con{x,xs},w,base,zw,valid)
+    case Con{+x,+xs} False{}:
+      (dx,xt) = valid
+      +t = dec_temp(x,w)
+      +k = next(t)
+      dec_right(xs,x,w,t,base,F.Big.dec(xs,U32.is_zero(k),k),h,dec_step(x,w,base,cap,radix,dx,wd),
+        b => bounded => dec(xs,U32.is_zero(k),k,base,cap,radix,{==},b,bounded,xt))
+
+def sub(+a: List<&2,U32>,+b: List<&2,U32>,+w: U32,+base: Nat,+cap: Nat,+radix: Radix<base,cap>,
+    wd: N.le(U32.to_nat(w),1n),h: N.le(Nat.add(Big.value(base,b),U32.to_nat(w)),Big.value(base,a)),
+    va: Big.limbs(a,base),vb: Big.limbs(b,base)) -> Difference(a,b,w,F.Big.sub(a,b,w),base):
+  match a b:
+    case Nil{} Nil{}: dec(Nil{},U32.is_zero(w),w,base,cap,radix,{==},wd,h,va)
+    case Con{x,xs} Nil{}: dec(Con{x,xs},U32.is_zero(w),w,base,cap,radix,{==},wd,h,va)
+    case Nil{} Con{y,ys}: empty_minus(Con{y,ys},w,base,h)
+    case Con{+x,+xs} Con{+y,+ys}:
+      (dx,xt) = va
+      (dy,yt) = vb
+      +t = temp(x,y,w)
+      +k = next(t)
+      chain(x,xs,y,ys,w,t,F.Big.sub(xs,ys,k),base,h,step_at(x,y,w,base,cap,radix,dx,dy,wd),
+        borrow => bounded => sub(xs,ys,k,base,cap,radix,borrow,bounded,xt,yt))
+
+def fit_width(+k: Nat,+n: Nat,h: N.lt(1n+k,n)) -> N.le(Nat.add(L.pow2(k),L.pow2(k)),L.pow2(n)):
+  %Equal.sym(Nat,Nat.add(L.pow2(k),L.pow2(k)),Nat.double(L.pow2(k)),N.double_eq_add_sym(L.pow2(k))) : N.le(_,L.pow2(n))
+  N.le_of_lt(L.pow2(1n+k),L.pow2(n),Field.pow2_lt(1n+k,n,h))
+
+def concrete_width(+k: Nat,+v: U32,e: {U32.shln(1,k) == v : U32},h: N.lt(k,32n)) -> {U32.to_nat(v) == L.pow2(k) : Nat}:
+  %e : {U32.to_nat(_) == L.pow2(k) : Nat}
+  Field.shln_one_nat(k,h)
+
+def radix() -> Radix<L.pow2(16n),L.pow2(32n)>:
+  Radix{{==},concrete_width(16n,65536,{==},{==}),{==},fit_width(16n,32n,{==}),Field.pow2_pos(16n)}
+
+def finish_normalized(+a: List<&2,U32>,+b: List<&2,U32>,+base: Nat,pos: N.lt(0n,base),
+    proof: Difference(a,b,0,F.Big.sub(a,b,0),base)) ->
+    {Nat.add(Big.value(base,F.Big.norm(F.Big.sub(a,b,0))),Big.value(base,b)) == Big.value(base,a) : Nat} &
+      Canon.canonical(F.Big.norm(F.Big.sub(a,b,0)),base):
+  (eq,valid) = proof
+  +x = Big.value(base,a)
+  +y = Big.value(base,b)
+  +u = F.Big.sub(a,b,0)
+  +v = Big.value(base,u)
+  ((%Equal.sym(Nat,Big.value(base,F.Big.norm(u)),v,Big.norm(u,base)) : {Nat.add(_,y) == x : Nat}
+    %N.add_zero(y) : {Nat.add(v,_) == x : Nat}
+    eq),Canon.norm(u,base,pos,valid))
+
+def normalized(+a: List<&2,U32>,+b: List<&2,U32>,+base: Nat,+cap: Nat,+radix: Radix<base,cap>,
+    order: N.le(Big.value(base,b),Big.value(base,a)),va: Big.limbs(a,base),vb: Big.limbs(b,base)) ->
+    {Nat.add(Big.value(base,F.Big.norm(F.Big.sub(a,b,0))),Big.value(base,b)) == Big.value(base,a) : Nat} &
+      Canon.canonical(F.Big.norm(F.Big.sub(a,b,0)),base):
+  +x = Big.value(base,a)
+  +y = Big.value(base,b)
+  finish_normalized(a,b,base,zero_room(base,cap,radix),sub(a,b,0,base,cap,radix,{==},
+    (%Equal.sym(Nat,Nat.add(y,0n),y,N.add_zero(y)) : N.le(_,x); order),va,vb))
