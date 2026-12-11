@@ -2,7 +2,7 @@ import Base
 import ./int.bend as Int
 import ./LAWS.bend as Laws
 import ./add-proof.bend as Add
-import ./div-proof.bend as Div
+import ./div-core-proof.bend as Div
 import ../lemmas/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 

@@ -4,7 +4,7 @@ import ./int-bridge-proof.bend as Bridge
 import ../int/int.bend as Local
 import ../int/PROOF.bend as CheckedInt
 import ../int/radixw-proof.bend as Radix
-import ../int/div-proof.bend as Div
+import ../int/div-core-proof.bend as Div
 import ../lemmas/lemmas.bend as L
 import bend-kit-int@0.2.0.0/int.bend as Int
 import bend-mathlib@0.8.0.0/nat.bend as N

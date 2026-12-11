@@ -2,11 +2,12 @@ import Base
 import ./int.bend as Int
 import ./LAWS.bend as Laws
 import ./add-proof.bend as Add
-import ./div-proof.bend as Div
+import ./div-core-proof.bend as Div
 import ./mul-proof.bend as Mul
 import ./narrow-proof.bend as Nar
 import ./radix-proof.bend as RP
 import ./sign-proof.bend as S
+import ./sign-bit-proof.bend as Bits
 import ./divs-proof.bend as D
 import ../lemmas/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
@@ -102,24 +103,24 @@ def negneg(+n: Nat, +w: Word(n), pos: N.lt(0n, Word.to_nat(n, w))) -> {Int.Int.n
         N.sub_sub_self(m, a, N.le_of_lt(a, m, ha)))))
 
 # A word with its sign bit set is positive and negates to at most MIN.
-def top_pos(+f: Nat, +w: Word(1n+f), es: {S.top(f, w) == True{} : Bool}) -> N.lt(0n, Word.to_nat(1n+f, w)):
+def top_pos(+f: Nat, +w: Word(1n+f), es: {Bits.top(f, w) == True{} : Bool}) -> N.lt(0n, Word.to_nat(1n+f, w)):
   +h = L.pow2(f)
-  +l = S.low(f, w)
+  +l = Bits.low(f, w)
   %Equal.sym(Nat, Word.to_nat(1n+f, w), Nat.add(h, l), D.value_at(True{}, f, w, es)) : N.lt(0n, _)
   N.lt_of_lt_of_le(0n, h, Nat.add(h, l), Nar.pow2_pos(f), N.le_add_right(h, l))
 
-def neg_le_min(+f: Nat, +w: Word(1n+f), +es: {S.top(f, w) == True{} : Bool}) ->
+def neg_le_min(+f: Nat, +w: Word(1n+f), +es: {Bits.top(f, w) == True{} : Bool}) ->
   {Cmp.is_le(Word.cmp(1n+f, Int.Int.neg(1n+f, w), Int.Int.min(1n+f, True{}))) == True{} : Bool}:
   +h = L.pow2(f)
   +nw = Int.Int.neg(1n+f, w)
   +mn = Int.Int.min(1n+f, True{})
   %Equal.sym(Cmp, Word.cmp(1n+f, nw, mn), Nat.cmp(Word.to_nat(1n+f, nw), Word.to_nat(1n+f, mn)), L.word_cmp_nat(1n+f, nw, mn)) :
     {Cmp.is_le(_) == True{} : Bool}
-  %Equal.sym(Nat, Word.to_nat(1n+f, nw), Nat.sub(h, S.low(f, w)), D.neg_value(f, w, es)) :
+  %Equal.sym(Nat, Word.to_nat(1n+f, nw), Nat.sub(h, Bits.low(f, w)), D.neg_value(f, w, es)) :
     {Cmp.is_le(Nat.cmp(_, Word.to_nat(1n+f, mn))) == True{} : Bool}
   %Equal.sym(Nat, Word.to_nat(1n+f, mn), h, D.minval(f)) :
-    {Cmp.is_le(Nat.cmp(Nat.sub(h, S.low(f, w)), _)) == True{} : Bool}
-  N.sub_le(h, S.low(f, w))
+    {Cmp.is_le(Nat.cmp(Nat.sub(h, Bits.low(f, w)), _)) == True{} : Bool}
+  N.sub_le(h, Bits.low(f, w))
 
 def not_gt(c: Cmp, h: {Cmp.is_le(c) == True{} : Bool}) -> {Cmp.is_gt(c) == False{} : Bool}:
   match c:
@@ -369,8 +370,8 @@ def scase(m: Bool, +f: Nat, +r: U32, +w: Word(1n+f),
     case False{}:
       spos(1n+f, r, Int.Int.show.u(1n+f, Int.Int.bits(1n+f, U32.to_nat(r)), w), w, wround(f, r, w, lo, hi, hn), em)
     case True{}:
-      +es : {S.top(f, w) == True{} : Bool} =
-        Equal.trans(Bool, S.top(f, w), Int.Int.msb(1n+f, w), True{}, Equal.sym(Bool, Int.Int.msb.go(1n+f, False{}, w), S.top(f, w), S.msb_top(f, False{}, w)), em)
+      +es : {Bits.top(f, w) == True{} : Bool} =
+        Equal.trans(Bool, Bits.top(f, w), Int.Int.msb(1n+f, w), True{}, Equal.sym(Bool, Int.Int.msb.go(1n+f, False{}, w), Bits.top(f, w), Bits.msb_top(f, False{}, w)), em)
       +nw = Int.Int.neg(1n+f, w)
       sneg(1n+f, r, Int.Int.show.u(1n+f, Int.Int.bits(1n+f, U32.to_nat(r)), nw), w, nw, wround(f, r, nw, lo, hi, hn),
         not_gt(Word.cmp(1n+f, nw, Int.Int.min(1n+f, True{})), neg_le_min(f, w, es)),
@@ -478,7 +479,7 @@ def le_fin(c: Cmp, h: Bool) -> {Cmp.is_le(Word.cmp.fin(h, True{}, c)) == Cmp.is_
     case GT{} _:
       {==}
 
-def le_top(+n: Nat, w: Word(1n+n)) -> {Cmp.is_le(Word.cmp(1n+n, w, lowones(n))) == Bool.not(S.top(n, w)) : Bool}:
+def le_top(+n: Nat, w: Word(1n+n)) -> {Cmp.is_le(Word.cmp(1n+n, w, lowones(n))) == Bool.not(Bits.top(n, w)) : Bool}:
   match n w:
     case 0n WCon{False{}, WNil{}}:
       {==}
@@ -486,11 +487,11 @@ def le_top(+n: Nat, w: Word(1n+n)) -> {Cmp.is_le(Word.cmp(1n+n, w, lowones(n))) 
       {==}
     case 1n+ +p WCon{h, +t}:
       Equal.trans(Bool, Cmp.is_le(Word.cmp(1n+(1n+p), WCon{h, t}, lowones(1n+p))),
-        Cmp.is_le(Word.cmp(1n+p, t, lowones(p))), Bool.not(S.top(p, t)),
+        Cmp.is_le(Word.cmp(1n+p, t, lowones(p))), Bool.not(Bits.top(p, t)),
         le_fin(Word.cmp(1n+p, t, lowones(p)), h), le_top(p, t))
 
 def i32_case(t: Bool, +r: U32, +w: Word(32n), +lo: N.le(2n, U32.to_nat(r)), +hi: N.le(U32.to_nat(r), 36n),
-  +et: {S.top(31n, w) == t : Bool}) ->
+  +et: {Bits.top(31n, w) == t : Bool}) ->
   {Int.S32.read(r, Int.S32.show.if(t, r, U32{w})) == Some{U32{w}} : Maybe<&2, U32>}:
   match t:
     case False{}:
@@ -506,8 +507,8 @@ def i32_case(t: Bool, +r: U32, +w: Word(32n), +lo: N.le(2n, U32.to_nat(r)), +hi:
       %Equal.sym(Bool & String, Int.Radix.sign(s), (False{}, s), sg) :
         {Int.S32.read.split(r, _) == Some{U32{w}} : Maybe<&2, U32>}
       nread(r, 2147483647, U32{w}, lo, hi,
-        Equal.trans(Bool, Cmp.is_le(Word.cmp(1n+31n, w, lowones(31n))), Bool.not(S.top(31n, w)), True{}, le_top(31n, w),
-          (%Equal.sym(Bool, S.top(31n, w), False{}, et) : {Bool.not(_) == True{} : Bool}
+        Equal.trans(Bool, Cmp.is_le(Word.cmp(1n+31n, w, lowones(31n))), Bool.not(Bits.top(31n, w)), True{}, le_top(31n, w),
+          (%Equal.sym(Bool, Bits.top(31n, w), False{}, et) : {Bool.not(_) == True{} : Bool}
             {==})))
     case True{}:
       +nw = Int.Int.neg(32n, w)
@@ -521,7 +522,7 @@ def i32_case(t: Bool, +r: U32, +w: Word(32n), +lo: N.le(2n, U32.to_nat(r)), +hi:
 def Laws.i32_radix_inverse(r, a, lo, hi):
   match a:
     case Int.I32{U32{+w}}:
-      %Equal.sym(Bool, Int.S32.is_neg(U32{w}), S.top(31n, w), S.neg32(w)) :
+      %Equal.sym(Bool, Int.S32.is_neg(U32{w}), Bits.top(31n, w), S.neg32(w)) :
         {Int.I32.some(Int.S32.read(r, Int.S32.show.if(_, r, U32{w}))) == Some{Int.I32{U32{w}}} : Maybe<&2, Int.I32>}
       Equal.cong(Maybe<&2, U32>, Maybe<&2, Int.I32>, Int.I32.some,
-        Int.S32.read(r, Int.S32.show.if(S.top(31n, w), r, U32{w})), Some{U32{w}}, i32_case(S.top(31n, w), r, w, lo, hi, {==}))
+        Int.S32.read(r, Int.S32.show.if(Bits.top(31n, w), r, U32{w})), Some{U32{w}}, i32_case(Bits.top(31n, w), r, w, lo, hi, {==}))
