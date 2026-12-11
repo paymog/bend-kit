@@ -1,6 +1,25 @@
 import Base
 import ./pure.bend as Sigv4
 import ./xml.bend as Xml
+import ./rearrangement.bend as R
+
+# Query fields can be reordered, but their spellings are case-sensitive.
+# Header names can change case. Moving a header past a different lowercase
+# name is harmless; the relative order of values with the same name matters.
+law canonical_normalization:
+  for +service: String
+  for +method: String
+  for +path: String
+  for +q1: String
+  for +q2: String
+  for +a: List<&2,R.Field()>
+  for +b: List<&2,R.Field()>
+  for +hash: String
+  for +query_edits: R.Change
+  for +header_edits: R.Change
+  for qs: R.Rearrange(String,R.QuerySpelling,R.QueryAcross,query_edits,String.split(q1,'&'),String.split(q2,'&'))
+  for hs: R.Rearrange(R.Field(),R.HeaderSpelling,R.HeaderAcross,header_edits,a,b)
+  {Sigv4.canonical(service,method,path,q1,a,hash) == Sigv4.canonical(service,method,path,q2,b,hash) : String}
 
 def Line(s: String) -> Data:
   match s:
