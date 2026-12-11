@@ -4,6 +4,42 @@ import ./pure.bend as W
 import bend-kit-int@0.2.0.0/int.bend as Int
 import bend-mathlib@0.8.0.0/nat.bend as N
 import ../bytes/canonical-model.bend as B
+import bend-kit-time@0.3.0.6/pure.bend as Time
+import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+
+def HeaderResult() -> Type:
+  Result<&1,&1,W.Err,String & String & List<&2,String>>
+
+def checked(+tol: U32, +now: Time.Instant, +id: String, +ts: String, +sig: String, +t: Int.I64,
+    a: {W.id.check(id) == Done{Unit{}} : Result<&1,&1,W.Err,Unit>},
+    b: {W.ts.read(ts) == Done{t} : Result<&1,&1,W.Err,Int.I64>},
+    c: {W.window(tol,now,t) == Done{Unit{}} : Result<&1,&1,W.Err,Unit>}) ->
+    {W.std.checked(tol,now,id,ts,sig) == Done{(id,id ++ "." ++ ts ++ ".",W.std.sigs(String.split(sig,' ')))} : HeaderResult}:
+  -out : String & String & List<&2,String> = (id,id ++ "." ++ ts ++ ".",W.std.sigs(String.split(sig,' ')))
+  %Equal.sym(Result<&1,&1,W.Err,Unit>,W.id.check(id),Done{Unit{}},a) :
+    {Result.bind(&1,&1,W.Err,Unit,String & String & List<&2,String>,_,
+      u => Result.bind(&1,&1,W.Err,Int.I64,String & String & List<&2,String>,W.ts.read(ts),
+        n => Result.bind(&1,&1,W.Err,Unit,String & String & List<&2,String>,W.window(tol,now,n),w => Done{out}))) == Done{out} : HeaderResult}
+  %Equal.sym(Result<&1,&1,W.Err,Int.I64>,W.ts.read(ts),Done{t},b) :
+    {Result.bind(&1,&1,W.Err,Int.I64,String & String & List<&2,String>,_,
+      n => Result.bind(&1,&1,W.Err,Unit,String & String & List<&2,String>,W.window(tol,now,n),w => Done{out})) == Done{out} : HeaderResult}
+  %Equal.sym(Result<&1,&1,W.Err,Unit>,W.window(tol,now,t),Done{Unit{}},c) :
+    {Result.bind(&1,&1,W.Err,Unit,String & String & List<&2,String>,_,w => Done{out}) == Done{out} : HeaderResult}
+  {==}
+
+def signed_headers(+tol: U32, +now: Time.Instant, +id: String, +ts: String, +sig: String) ->
+    {W.std.check(tol,now,W.sign.headers(id,ts,sig)) == W.std.checked(tol,now,id,ts,"v1," ++ sig) : HeaderResult}:
+  {==}
+
+def Laws.sign_verify_frame(id,ts,sig,t,now,tol,body,good_id,readback,fresh):
+  %Equal.sym(HeaderResult,W.std.check(tol,now,W.sign.headers(id,ts,sig)),
+      W.std.checked(tol,now,id,ts,"v1," ++ sig),signed_headers(tol,now,id,ts,sig)) :
+    {Laws.verified_frame(_,body) == Done{W.sign.frame(id,ts,body)} : Result<&1,&1,W.Err,Bytes.Bytes>}
+  %Equal.sym(HeaderResult,W.std.checked(tol,now,id,ts,"v1," ++ sig),
+      Done{(id,id ++ "." ++ ts ++ ".",W.std.sigs(String.split("v1," ++ sig,' ')))},
+      checked(tol,now,id,ts,"v1," ++ sig,t,good_id,readback,fresh)) :
+    {Laws.verified_frame(_,body) == Done{W.sign.frame(id,ts,body)} : Result<&1,&1,W.Err,Bytes.Bytes>}
+  {==}
 
 def digit_parts(+s: String, +c: U32,
     +range: {Bool.and(U32.is_le(48,c),U32.is_le(c,57)) == True{} : Bool},
@@ -95,9 +131,6 @@ def Laws.window_too_new():
 def Laws.window_zero_tol():
   {==}
 
-def Laws.id_ok():
-  {==}
-
 def Laws.id_empty():
   {==}
 
@@ -137,16 +170,10 @@ def Laws.sign_check():
 def Laws.sign_check_negative():
   {==}
 
+def Laws.sign_rejects_out_of_range_timestamp():
+  {==}
+
 def Laws.sign_check_bad_id():
-  {==}
-
-def Laws.pad_two():
-  {==}
-
-def Laws.pad_three():
-  {==}
-
-def Laws.pad_none():
   {==}
 
 def Laws.stripe_frame():

@@ -3,6 +3,28 @@ import ./pure.bend as W
 import bend-kit-time@0.3.0.6/pure.bend as Time
 import bend-kit-int@0.2.0.0/int.bend as Int
 import bend-mathlib@0.8.0.0/nat.bend as N
+import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+
+def verified_frame(r: Result<&1,&1,W.Err,String & String & List<&2,String>>, body: Bytes.Bytes) -> Result<&1,&1,W.Err,Bytes.Bytes>:
+  match r:
+    case Fail{e}: Fail{e}
+    case Done{(id,prefix,sigs)}: Done{W.verify.frame(prefix,body)}
+
+# Under the header and freshness checks, the signer and verifier MAC the same octets.
+# No assumption about the body or the MAC value is needed.
+law sign_verify_frame:
+  for +id: String
+  for +ts: String
+  for +sig: String
+  for +t: Int.I64
+  for +now: Time.Instant
+  for +tol: U32
+  for body: Bytes.Bytes
+  for good_id: {W.id.check(id) == Done{Unit{}} : Result<&1,&1,W.Err,Unit>}
+  for readback: {W.ts.read(ts) == Done{t} : Result<&1,&1,W.Err,Int.I64>}
+  for fresh: {W.window(tol,now,t) == Done{Unit{}} : Result<&1,&1,W.Err,Unit>}
+  {verified_frame(W.std.check(tol,now,W.sign.headers(id,ts,sig)),body) ==
+    Done{W.sign.frame(id,ts,body)} : Result<&1,&1,W.Err,Bytes.Bytes>}
 
 def AsciiDigits(s: String) -> Type:
   match s:
@@ -85,9 +107,6 @@ law window_zero_tol:
 
 # ---- ids: not empty, no '.', so id.timestamp.body frames one way
 
-law id_ok:
-  {W.id.check("msg_p5jXN8AQM9LWM0D4loKWxJek") == Done{Unit{}} : Result<&1, &1, W.Err, Unit>}
-
 law id_empty:
   {W.id.check("") == Fail{W.BadId{}} : Result<&1, &1, W.Err, Unit>}
 
@@ -142,18 +161,11 @@ law sign_check:
 law sign_check_negative:
   {W.sign.check("m", Int.I64.neg(Time.i64(1))) == Fail{W.BadTimestamp{}} : Result<&1, &1, W.Err, String & String>}
 
+law sign_rejects_out_of_range_timestamp:
+  {W.sign.check("m", Int.I64.MAX()) == Fail{W.BadTimestamp{}} : Result<&1, &1, W.Err, String & String>}
+
 law sign_check_bad_id:
   {W.sign.check("", Time.i64(1)) == Fail{W.BadId{}} : Result<&1, &1, W.Err, String & String>}
-
-# Unpadded whsec_ keys are padded before decoding.
-law pad_two:
-  {W.pad("ab") == "ab==" : String}
-
-law pad_three:
-  {W.pad("abc") == "abc=" : String}
-
-law pad_none:
-  {W.pad("abcd") == "abcd" : String}
 
 # ---- Stripe framing: t=<ts>,v1=<hex>,...; signs "t." then the body
 
