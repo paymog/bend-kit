@@ -7,6 +7,7 @@ import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import ./uint-proof.bend as Uint
 import ./take-proof.bend as Take
 import ./nul-proof.bend as Nul
+import ./feed-view-proof.bend as Feed
 
 def header_short(+len: U32, +pos: U32, h: N.lt(U32.to_nat(len),Nat.add(U32.to_nat(pos),5n))) ->
     {Bytes.fits(len,pos,5) == False{} : Bool}:
@@ -24,6 +25,9 @@ def Laws.next_waits_for_full_header(len,buf,pos,short):
 
 def Laws.next_waits_for_full_body(t,len,pos,tag,size_octets,size,width,wire,size_word,header,legal,short):
   Uint.waits(t,len,pos,size,header,Uint.length_word(t,pos,tag,size_octets,size,width,wire,size_word),legal,short)
+
+def Laws.feed_preserves_unread_bytes(la,a,pos,lb,b,lim,ca,cb,room,cap):
+  Feed.feed(la,a,pos,lb,b,lim,ca,cb,room,cap)
 
 def Laws.enc_startup():
   {==}
