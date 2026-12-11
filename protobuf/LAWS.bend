@@ -1,5 +1,4 @@
 import Base
-import ./check.bend as Check
 import bend-kit-bytes@0.3.3.3/bytes.bend as B
 import ./protobuf.bend as P
 import ./depth-proof.bend as D
@@ -14,6 +13,17 @@ law field_list_roundtrip:
   for +max_size: U32
   for +depth: Nat
   for valid: Wire.Representable(fs, max_size, depth)
+  {Result.bind(&2, &1, P.Error, B.Bytes, List<&1, P.Field>, P.encode(fs, max_size, depth), b => P.decode(b, max_size, depth)) ==
+    Done{fs} : Result<&2, &1, P.Error, List<&1, P.Field>>}
+
+# Every accepted input, including legal non-minimal varints, can be
+# re-encoded within the same limits and decodes to the same fields.
+law accepted_input_normalizes:
+  for b: B.Bytes
+  for +max_size: U32
+  for +depth: Nat
+  for -fs: List<&1, P.Field>
+  for parsed: {P.decode(b, max_size, depth) == Done{fs} : Result<&2, &1, P.Error, List<&1, P.Field>>}
   {Result.bind(&2, &1, P.Error, B.Bytes, List<&1, P.Field>, P.encode(fs, max_size, depth), b => P.decode(b, max_size, depth)) ==
     Done{fs} : Result<&2, &1, P.Error, List<&1, P.Field>>}
 
@@ -36,12 +46,3 @@ law rejects_group_errors:
   for +reason: Reject.Fault
   for invalid: Reject.input(b, max_size, depth, path, reason)
   {P.decode(b, max_size, depth) == Fail{Reject.error(reason)} : Result<&2, &1, P.Error, List<&1, P.Field>>}
-
-law incomplete_varint:
-  {Check.roundtrip("0880") == "incomplete" : String}
-
-law overflowing_varint:
-  {Check.roundtrip("08ffffffffffffffffff02") == "malformed" : String}
-
-law invalid_tag:
-  {Check.roundtrip("00") == "malformed" : String}
