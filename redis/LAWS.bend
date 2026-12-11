@@ -1,6 +1,13 @@
 import Base
 import ./pure.bend as R
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import ./encode-domain.bend as Domain
+
+# Admission is recursive: no CR/LF in line fields, a three-byte verbatim format,
+# complete map pairs, and complete attribute pairs followed by one reply.
+law encode_admits_exactly_resp_values:
+  for v: R.Val
+  {Domain.present(R.encode(v)) == Domain.encodable(v) : Bool}
 
 def b(+s: String) -> Bytes.Bytes:
   Bytes.from_string(s)
@@ -222,18 +229,6 @@ law enc_nested:
 
 law enc_command:
   {Bytes.to_string(R.encode.command(R.args(["SET", "k", "v"]))) == "*3\r\n$3\r\nSET\r\n$1\r\nk\r\n$1\r\nv\r\n" : String}
-
-law enc_dict_odd:
-  {enc(R.Dict{[R.Null{}]}) == None{} : Maybe<&2, String>}
-
-law enc_attr_even:
-  {enc(R.Attr{[R.Null{}, R.Null{}]}) == None{} : Maybe<&2, String>}
-
-law enc_line_crlf:
-  {enc(R.Simple{b("a\r\nb")}) == None{} : Maybe<&2, String>}
-
-law enc_verbatim_format:
-  {enc(R.Verbatim{b("md"), b("x")}) == None{} : Maybe<&2, String>}
 
 # ---- RESP2 replies and malformed input
 

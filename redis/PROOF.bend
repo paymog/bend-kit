@@ -1,5 +1,9 @@
 import Base
 import ./LAWS.bend as Laws
+import ./encode-admission-proof.bend as Admission
+
+def Laws.encode_admits_exactly_resp_values(v):
+  Admission.exact(v)
 
 def Laws.rt_simple():
   {==}
@@ -68,18 +72,6 @@ def Laws.enc_nested():
   {==}
 
 def Laws.enc_command():
-  {==}
-
-def Laws.enc_dict_odd():
-  {==}
-
-def Laws.enc_attr_even():
-  {==}
-
-def Laws.enc_line_crlf():
-  {==}
-
-def Laws.enc_verbatim_format():
   {==}
 
 def Laws.dec_resp2_nulls():
