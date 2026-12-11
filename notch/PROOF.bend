@@ -2,22 +2,9 @@ import Base
 import ./notch.bend as Notch
 import ./LAWS.bend as Laws
 
-def Laws.text_line():
-  {==}
-
-def Laws.json_line():
-  {==}
-
-def Laws.json_escape():
-  {==}
+import ./json-roundtrip-proof.bend as Roundtrip
 
 def Laws.text_quote():
-  {==}
-
-def Laws.with_order():
-  {==}
-
-def Laws.enabled_table():
   {==}
 
 def select(on: Bool, lg: Notch.Logger, t: Maybe<&2, String>, lvl: Notch.Level, msg: String, fields: List<&2, Notch.Field>) ->
@@ -29,3 +16,6 @@ def select(on: Bool, lg: Notch.Logger, t: Maybe<&2, String>, lvl: Notch.Level, m
 
 def Laws.line_filter(lg, t, lvl, msg, fields):
   select(Notch.enabled(lg, lvl), lg, t, lvl, msg, fields)
+
+def Laws.json_roundtrip(min, ctx, t, lvl, msg, fs, lim, upper, ht, hm, hf, size):
+  Roundtrip.line(min, ctx, t, lvl, msg, fs, lim, upper, ht, hm, hf, size)
