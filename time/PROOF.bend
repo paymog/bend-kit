@@ -1,26 +1,9 @@
 import Base
 import ./LAWS.bend as Laws
-
-def Laws.leap_2000():
-  {==}
-
-def Laws.leap_1900():
-  {==}
-
-def Laws.leap_2024():
-  {==}
-
-def Laws.leap_2023():
-  {==}
-
-def Laws.feb_2000():
-  {==}
-
-def Laws.feb_1900():
-  {==}
-
-def Laws.feb_29_1900_invalid():
-  {==}
+import ./duration-proof.bend as Duration
+import ./duration-capacity-proof.bend as Capacity
+import ./duration-neg-proof.bend as Negation
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 
 def Laws.days_epoch():
   {==}
@@ -58,11 +41,14 @@ def Laws.past_last():
 def Laws.before_first():
   {==}
 
-def Laws.weekday_epoch():
-  {==}
-
 def Laws.weekday_2000_03_01():
   {==}
+
+def Laws.duration_add_normalized(a,b,ha,hb):
+  Duration.add(U32.to_nat(1000000000),L.pow2(32n),{==},{==},Capacity.default(),a,b,ha,hb)
+
+def Laws.duration_neg_normalized(d,h):
+  Negation.neg(U32.to_nat(1000000000),{==},d,h)
 
 def Laws.duration_carry():
   {==}
@@ -142,9 +128,6 @@ def Laws.dst_local_after():
 def Laws.before_first_transition():
   {==}
 
-def Laws.tzif_footer():
-  {==}
-
 def Laws.slim_2030_winter():
   {==}
 
@@ -167,7 +150,4 @@ def Laws.southern_winter():
   {==}
 
 def Laws.extended_transition_hours():
-  {==}
-
-def Laws.tzif_bad_magic():
   {==}

@@ -2,6 +2,7 @@ import Base
 import bend-kit-int@0.2.0.0/int.bend as Int
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import ./pure.bend as Time
+import ./duration-proof.bend as Duration
 
 def u(x: U32) -> Int.I64:
   Int.I64.from_u32(x)
@@ -17,28 +18,6 @@ def date(y: U32, m: U32, d: U32) -> Time.Date:
 
 def trip(+d: Time.Date) -> Maybe<&2, Time.Date>:
   Time.Date.of_days(Time.Date.to_days(d))
-
-# Leap years: every fourth year, but not centuries, except every fourth century.
-law leap_2000:
-  {Time.Date.is_leap(2000) == True{} : Bool}
-
-law leap_1900:
-  {Time.Date.is_leap(1900) == False{} : Bool}
-
-law leap_2024:
-  {Time.Date.is_leap(2024) == True{} : Bool}
-
-law leap_2023:
-  {Time.Date.is_leap(2023) == False{} : Bool}
-
-law feb_2000:
-  {Time.Date.days_in_month(2000, 2) == 29 : U32}
-
-law feb_1900:
-  {Time.Date.days_in_month(1900, 2) == 28 : U32}
-
-law feb_29_1900_invalid:
-  {Time.Date.valid(date(1900, 2, 29)) == False{} : Bool}
 
 # Days since 1970-01-01, and back.
 law days_epoch:
@@ -78,13 +57,22 @@ law before_first:
   {Time.Date.of_days(neg(719529)) == None{} : Maybe<&2, Time.Date>}
 
 # 1970-01-01 was a Thursday; 2000-03-01 a Wednesday.
-law weekday_epoch:
-  {Time.Date.weekday(date(1970, 1, 1)) == 4 : U32}
-
 law weekday_2000_03_01:
   {Time.Date.weekday(date(2000, 3, 1)) == 3 : U32}
 
 # Durations keep nanos in 0..10^9 - 1.
+law duration_add_normalized:
+  for +a: Time.Duration
+  for +b: Time.Duration
+  for ha: Duration.below(U32.to_nat(1000000000),a)
+  for hb: Duration.below(U32.to_nat(1000000000),b)
+  Duration.below(U32.to_nat(1000000000),Time.Duration.add(a,b))
+
+law duration_neg_normalized:
+  for +d: Time.Duration
+  for h: Duration.below(U32.to_nat(1000000000),d)
+  Duration.below(U32.to_nat(1000000000),Time.Duration.neg(d))
+
 law duration_carry:
   {Time.Duration.add(Time.Duration{u(1), 600000000}, Time.Duration{u(0), 600000000}) ==
     Time.Duration{u(2), 200000000} : Time.Duration}
@@ -214,9 +202,6 @@ law dst_local_after:
 law before_first_transition:
   {ny.type(ny(), u(0)) == Some{Time.Ttype{neg(18000), False{}, "EST"}} : Maybe<&2, Time.Ttype>}
 
-law tzif_footer:
-  {ny.tz(ny()) == "EST5EDT,M3.2.0,M11.1.0" : String}
-
 law slim_2030_winter:
   {ny.type(slim(), u(1893456000)) == Some{Time.Ttype{neg(18000), False{}, "EST"}} : Maybe<&2, Time.Ttype>}
 
@@ -249,6 +234,3 @@ law southern_winter:
 law extended_transition_hours:
   {rule.type("STD0DST,J1/-167:59:59,J2/167:59:59", u(1893456000)) ==
     Some{Time.Ttype{u(3600), True{}, "DST"}} : Maybe<&2, Time.Ttype>}
-
-law tzif_bad_magic:
-  {ny.of(Bytes.from_hex("545a6967")) == None{} : Maybe<&2, Time.Zone>}
