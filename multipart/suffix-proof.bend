@@ -8,6 +8,7 @@ import ../bytes/slice-proof.bend as Slice
 import ../bytes/append-proof.bend as Packed
 import ../bytes/lane-proof.bend as Lane
 import ../bytes/copy-model.bend as Copy
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 
 def Decided(+k: U32) -> Data:
   {U32.is_eq(k, 2) == False{} : Bool}
@@ -121,3 +122,49 @@ def stable_span(+s: String, +more: String, +start: Nat, +width: Nat, +fit: N.le(
   %Equal.sym(String, String.drop(s ++ more, start), pre ++ more, dropped(start, s, more, start_fit)) :
     {String.take(_, width) == String.take(pre, width) : String}
   clipped(width, pre, more, inside)
+
+def lt_ne_flag(flag: Bool, +x: Nat, +y: Nat, h: N.lt(x, y), e: {Nat.is_eq(x, y) == flag : Bool}) -> {flag == False{} : Bool}:
+  match flag:
+    case False{}: {==}
+    case True{}:
+      Empty.absurd({True{} == False{} : Bool}, N.lt_irrefl(y)(
+        %N.eq_of_is_eq(x, y, e) : N.lt(_, y)
+        h))
+
+def and_false(flag: Bool) -> {Bool.and(flag, False{}) == False{} : Bool}:
+  match flag:
+    case True{}: {==}
+    case False{}: {==}
+
+def short_window(+s: String, +len: {U32.to_nat(B.count(s, 0)) == String.length(s) : Nat}, small: N.lt(String.length(s), 64n)) ->
+    {Mp.suffix.win(s) == Mp.suffix(s, True{}) : U32}:
+  +count = B.count(s, 0)
+  +k = Mp.suffix(s, True{})
+  +ne : {U32.is_eq(count, 64) == False{} : Bool} = (
+    %Equal.sym(Bool, U32.is_eq(count, 64), Nat.is_eq(U32.to_nat(count), 64n), L.u32_is_eq_nat(count, 64)) : {_ == False{} : Bool}
+    %Equal.sym(Nat, U32.to_nat(count), String.length(s), len) : {Nat.is_eq(_, 64n) == False{} : Bool}
+    lt_ne_flag(Nat.is_eq(String.length(s), 64n), String.length(s), 64n, small, {==}))
+  %Equal.sym(Bool, U32.is_eq(count, 64), False{}, ne) : {Bool.pick(U32, Bool.and(U32.is_eq(k, 2), _), 1, k) == k : U32}
+  %Equal.sym(Bool, Bool.and(U32.is_eq(k, 2), False{}), False{}, and_false(U32.is_eq(k, 2))) : {Bool.pick(U32, _, 1, k) == k : U32}
+  {==}
+
+def short_ext(+s: String, +more: String, +small: N.lt(String.length(s), 64n),
+    len: {U32.to_nat(B.count(s, 0)) == String.length(s) : Nat}, decided: Decided(Mp.suffix.win(String.take(s, 64n)))) ->
+    {Mp.suffix.win(String.take(s ++ more, 64n)) == Mp.suffix.win(String.take(s, 64n)) : U32}:
+  +fit = N.le_of_lt(String.length(s), 64n, small)
+  +take : {String.take(s, 64n) == s : String} = Equal.trans(String, String.take(s, 64n), Model.take_s(64n, s), s, Slice.take_bridge(s, 64n), Model.take_past(64n, s, fit))
+  +e = short_window(s, len, small)
+  known : Decided(Mp.suffix(s, True{})) = (
+    %e : Decided(_)
+    %Equal.sym(String, s, String.take(s, 64n), Equal.sym(String, String.take(s, 64n), s, take)) : Decided(Mp.suffix.win(_))
+    decided)
+  %Equal.sym(String, String.take(s, 64n), s, take) : {Mp.suffix.win(String.take(s ++ more, 64n)) == Mp.suffix.win(_) : U32}
+  window_ext(s, more, fit, known)
+
+def clipped_ext(short: Bool, +s: String, +more: String,
+    check: {Nat.is_lt(String.length(s), 64n) == short : Bool}, len: {U32.to_nat(B.count(s, 0)) == String.length(s) : Nat},
+    decided: Decided(Mp.suffix.win(String.take(s, 64n)))) ->
+    {Mp.suffix.win(String.take(s ++ more, 64n)) == Mp.suffix.win(String.take(s, 64n)) : U32}:
+  match short:
+    case True{}: short_ext(s, more, check, len, decided)
+    case False{}: full_window(s, more, N.le_of_not_lt(String.length(s), 64n, check))
