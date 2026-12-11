@@ -11,13 +11,13 @@ import ./step-rank-proof.bend as Rank
 import ./delimiter-rank-proof.bend as Cut
 import ./hit-span-proof.bend as Span
 
-def wait(big: Bool, +s: Mp.Stage, +v: Bytes.View, -out: List<&1, Mp.Item>, +bound: Nat) ->
+def wait(big: Bool, +s: Mp.Stage, +v: Bytes.View, out: List<&1, Mp.Item>, +bound: Nat) ->
     Rank.Outcome<Mp.wait.if(big, s, Bytes.wire(v), out), Rank.rank(s, v), bound>:
   match big:
     case True{}: Rank.Failed{"multipart: header block or boundary line too long", {==}}
     case False{}: Rank.Paused{s, Bytes.wire(v), out, {==}}
 
-def parsed(head: Result<&1, &1, String, Mp.Item>, +v: Bytes.View, +j: U32, -out: List<&1, Mp.Item>, +bound: Nat,
+def parsed(head: Result<&1, &1, String, Mp.Item>, +v: Bytes.View, +j: U32, out: List<&1, Mp.Item>, +bound: Nat,
     valid: Bytes.Canonical(v), room: Bytes.room(Bytes.count(v), bound), wide: N.le(bound, L.pow2(32n)),
     inside: N.le(U32.to_nat(j), Bytes.count(v))) ->
     Rank.Outcome<Mp.heads.item(head, Bytes.wire(Slice.drop(v, j)), out), Rank.rank(Mp.Heads{}, v), bound>:
@@ -27,7 +27,7 @@ def parsed(head: Result<&1, &1, String, Mp.Item>, +v: Bytes.View, +j: U32, -out:
       Cut.advance(Mp.Heads{}, Mp.Content{}, v, j, bound, Con{item, out}, Mp.heads.item(Done{item}, Bytes.wire(Slice.drop(v, j)), out),
         valid, room, wide, {==}, inside, {==})
 
-def complete(big: Bool, +v: Bytes.View, +j: U32, -out: List<&1, Mp.Item>, +bound: Nat,
+def complete(big: Bool, +v: Bytes.View, +j: U32, out: List<&1, Mp.Item>, +bound: Nat,
     +valid: Bytes.Canonical(v), +room: Bytes.room(Bytes.count(v), bound), +wide: N.le(bound, L.pow2(32n)),
     inside: N.le(U32.to_nat(U32.add(j, 4)), Bytes.count(v))) ->
     Rank.Outcome<Mp.heads.checked(big, Bytes.wire(v), j, out), Rank.rank(Mp.Heads{}, v), bound>:
@@ -38,13 +38,13 @@ def complete(big: Bool, +v: Bytes.View, +j: U32, -out: List<&1, Mp.Item>, +bound
         Rank.Outcome<_, Rank.rank(Mp.Heads{}, v), bound>
       parsed(Mp.head.parse(Step.text_of(v, 2, U32.sub(U32.max(j, 2), 2))), v, U32.add(j, 4), out, bound, valid, room, wide, inside)
 
-def complete_fit(+v: Bytes.View, +j: U32, -out: List<&1, Mp.Item>, +bound: Nat,
+def complete_fit(+v: Bytes.View, +j: U32, out: List<&1, Mp.Item>, +bound: Nat,
     valid: Bytes.Canonical(v), room: Bytes.room(Bytes.count(v), bound), wide: N.le(bound, L.pow2(32n)), info: Span.Fits(v, j, 4)) ->
     Rank.Outcome<Mp.heads.checked(U32.is_lt(Mp.MAX_HEAD(), j), Bytes.wire(v), j, out), Rank.rank(Mp.Heads{}, v), bound>:
   (span, (prefix, (first, inside))) = info
   complete(U32.is_lt(Mp.MAX_HEAD(), j), v, j, out, bound, valid, room, wide, inside)
 
-def hit(w: Maybe<&2, U32>, +v: Bytes.View, +d: String, +dlen: U32, -out: List<&1, Mp.Item>, +bound: Nat,
+def hit(w: Maybe<&2, U32>, +v: Bytes.View, +d: String, +dlen: U32, out: List<&1, Mp.Item>, +bound: Nat,
     +valid: Bytes.Canonical(v), +room: Bytes.room(Bytes.count(v), bound), +wide: N.le(bound, L.pow2(32n)), nf: N.lt(4n, bound),
     +source: {B.find(Bytes.wire(v), "\r\n\r\n") == (Bytes.wire(v), w) : B.Bytes & Maybe<&2, U32>}) ->
     Rank.Outcome<Mp.step(Mp.Heads{}, d, dlen, Bytes.wire(v), out), Rank.rank(Mp.Heads{}, v), bound>:
@@ -60,7 +60,7 @@ def hit(w: Maybe<&2, U32>, +v: Bytes.View, +d: String, +dlen: U32, -out: List<&1
         Rank.Outcome<Mp.heads.found(_, out), Rank.rank(Mp.Heads{}, v), bound>
       complete_fit(v, j, out, bound, valid, room, wide, Span.facts(v, "\r\n\r\n", j, 4, bound, valid, room, wide, nf, {==}, {==}, source))
 
-def progress(v: Bytes.View, +d: String, +dlen: U32, -out: List<&1, Mp.Item>, +bound: Nat,
+def progress(v: Bytes.View, +d: String, +dlen: U32, out: List<&1, Mp.Item>, +bound: Nat,
     valid: Bytes.Canonical(v), room: Bytes.room(Bytes.count(v), bound), wide: N.le(bound, L.pow2(32n)), nf: N.lt(4n, bound)) ->
     Rank.Outcome<Mp.step(Mp.Heads{}, d, dlen, Bytes.wire(v), out), Rank.rank(Mp.Heads{}, v), bound>:
   Bytes.View{+n, +t} = v

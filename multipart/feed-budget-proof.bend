@@ -11,7 +11,7 @@ import ./after-rank-proof.bend as After
 import ./feed-fuel-proof.bend as Fuel
 import ./frame-fuel-proof.bend as Frame
 
-def progress(st: Mp.Stage, +v: Bytes.View, +d: String, +dlen: U32, -out: List<&1, Mp.Item>, +bound: Nat,
+def progress(st: Mp.Stage, +v: Bytes.View, +d: String, +dlen: U32, out: List<&1, Mp.Item>, +bound: Nat,
     valid: Bytes.Canonical(v), room: Bytes.room(Bytes.count(v), bound), wide: N.le(bound, L.pow2(32n)),
     nf: N.lt(String.length(d), bound), nf4: N.lt(4n, bound), width: {U32.to_nat(dlen) == String.length(d) : Nat}, credit: N.lt(2n, U32.to_nat(dlen))) ->
     Rank.Outcome<Mp.step(st, d, dlen, Bytes.wire(v), out), Rank.rank(st, v), bound>:
@@ -26,7 +26,7 @@ def Settled(+fuel: Nat, +d: String, +dlen: U32, -step: Mp.Step) -> Type:
   {Fuel.settled(fuel, d, dlen, step) == True{} : Bool}
 
 def Recur(+fuel: Nat, +d: String, +dlen: U32, +bound: Nat) -> Type:
-  @+st:Mp.Stage -> @+v:Bytes.View -> @-out:List<&1, Mp.Item> ->
+  @+st:Mp.Stage -> @+v:Bytes.View -> @out:List<&1, Mp.Item> ->
     Bytes.Canonical(v) -> Bytes.room(Bytes.count(v), bound) -> N.lt(Rank.rank(st, v), fuel) ->
     Settled(fuel, d, dlen, Mp.More{st, Bytes.wire(v), out})
 
@@ -54,7 +54,7 @@ def consume(+fuel: Nat, +d: String, +dlen: U32, +rank: Nat, +bound: Nat, -s: Mp.
       %Equal.sym(Mp.Step, s, Mp.More{st, Bytes.wire(rest), items}, e) : Settled(fuel, d, dlen, _)
       rec(st, rest, items, clean, fit, N.lt_of_lt_of_le(Rank.rank(st, rest), rank, fuel, less, lim))
 
-def settle(fuel: Nat, +st: Mp.Stage, +v: Bytes.View, +d: String, +dlen: U32, -out: List<&1, Mp.Item>, +bound: Nat,
+def settle(fuel: Nat, +st: Mp.Stage, +v: Bytes.View, +d: String, +dlen: U32, out: List<&1, Mp.Item>, +bound: Nat,
     valid: Bytes.Canonical(v), room: Bytes.room(Bytes.count(v), bound), +wide: N.le(bound, L.pow2(32n)), +nf: N.lt(String.length(d), bound),
     +nf4: N.lt(4n, bound), +width: {U32.to_nat(dlen) == String.length(d) : Nat}, +credit: N.lt(2n, U32.to_nat(dlen)),
     lim: N.lt(Rank.rank(st, v), fuel)) -> Settled(fuel, d, dlen, Mp.More{st, Bytes.wire(v), out}):
@@ -65,7 +65,7 @@ def settle(fuel: Nat, +st: Mp.Stage, +v: Bytes.View, +d: String, +dlen: U32, -ou
         N.le_of_lt_succ(Rank.rank(st, v), p, lim), progress(st, v, d, dlen, out, bound, valid, room, wide, nf, nf4, width, credit),
         s => tail => items => clean => fit => less => settle(p, s, tail, d, dlen, items, bound, clean, fit, wide, nf, nf4, width, credit, less))
 
-def actual(+st: Mp.Stage, +v: Bytes.View, +d: String, +dlen: U32, -out: List<&1, Mp.Item>, +bound: Nat,
+def actual(+st: Mp.Stage, +v: Bytes.View, +d: String, +dlen: U32, out: List<&1, Mp.Item>, +bound: Nat,
     valid: Bytes.Canonical(v), +room: Bytes.room(Bytes.count(v), bound), +wide: N.le(bound, L.pow2(32n)), nf: N.lt(String.length(d), bound),
     nf4: N.lt(4n, bound), width: {U32.to_nat(dlen) == String.length(d) : Nat}, credit: N.lt(2n, U32.to_nat(dlen)),
     fit: N.lt(Nat.add(Bytes.count(v), 8n), bound)) ->

@@ -25,7 +25,7 @@ def dash_at(fit: Bool, +n: U32, +t: Tree.Tree<U32>) ->
         {B.at.fin(n, _) == (Bytes.wire(Bytes.View{n, t}), Hub.find_match("--", t, 0)) : B.Bytes & Bool}
       {==}
 
-def line(hit: Maybe<&2, U32>, +v: Bytes.View, -out: List<&1, Mp.Item>, +bound: Nat,
+def line(hit: Maybe<&2, U32>, +v: Bytes.View, out: List<&1, Mp.Item>, +bound: Nat,
     valid: Bytes.Canonical(v), +room: Bytes.room(Bytes.count(v), bound), wide: N.le(bound, L.pow2(32n)),
     source: {B.find(Bytes.wire(v), "\r\n") == (Bytes.wire(v), hit) : B.Bytes & Maybe<&2, U32>}) ->
     Rank.Outcome<Mp.after.line(B.find(Bytes.wire(v), "\r\n"), out), Rank.rank(Mp.After{}, v), bound>:
@@ -44,7 +44,7 @@ def line(hit: Maybe<&2, U32>, +v: Bytes.View, -out: List<&1, Mp.Item>, +bound: N
       Rank.Advanced{Mp.Heads{}, Slice.drop(v, j), out, {==}, Cut.canonical(v, j, Slice.drop_facts(v, j, bound, valid, room, wide)),
         Size.room(v, j, bound, room), Rank.smaller(Mp.After{}, Mp.Heads{}, v, j, {==})}
 
-def after(has_dash: Bool, +v: Bytes.View, +d: String, +dlen: U32, -out: List<&1, Mp.Item>, +bound: Nat,
+def after(has_dash: Bool, +v: Bytes.View, +d: String, +dlen: U32, out: List<&1, Mp.Item>, +bound: Nat,
     valid: Bytes.Canonical(v), room: Bytes.room(Bytes.count(v), bound), wide: N.le(bound, L.pow2(32n)),
     source: {B.starts_with(Bytes.wire(v), "--") == (Bytes.wire(v), has_dash) : B.Bytes & Bool}) ->
     Rank.Outcome<Mp.step(Mp.After{}, d, dlen, Bytes.wire(v), out), Rank.rank(Mp.After{}, v), bound>:
@@ -63,7 +63,7 @@ def after(has_dash: Bool, +v: Bytes.View, +d: String, +dlen: U32, -out: List<&1,
       Rank.Advanced{Mp.End{}, Slice.packed(""), out, {==}, Empty.empty_clean(),
         Bytes.room_le(0n, Bytes.count(v), bound, N.zero_le(Bytes.count(v)), room), {==}}
 
-def progress(v: Bytes.View, +d: String, +dlen: U32, -out: List<&1, Mp.Item>, +bound: Nat,
+def progress(v: Bytes.View, +d: String, +dlen: U32, out: List<&1, Mp.Item>, +bound: Nat,
     valid: Bytes.Canonical(v), room: Bytes.room(Bytes.count(v), bound), wide: N.le(bound, L.pow2(32n))) ->
     Rank.Outcome<Mp.step(Mp.After{}, d, dlen, Bytes.wire(v), out), Rank.rank(Mp.After{}, v), bound>:
   Bytes.View{+n, +t} = v
