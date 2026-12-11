@@ -76,8 +76,7 @@ def next.layout(+wide: Bool, +x: String, +y: String, +rest: List<&2, String>, +p
   +jn : {U32.to_nat(j) == Nat.add(p, size) : Nat} =
     (%ix : {U32.to_nat(j) == Nat.add(_, size) : Nat}; F.advance(size, start, limit, fit, (%ix : N.lt(Nat.add(_, size), limit); end)))
   +eq = swap(pre, x, Pos.marker(wide), resttext)
-  +bn : N.lt(U32.to_nat(j), limit) = (%Equal.sym(Nat, U32.to_nat(j), Nat.add(p, size), jn) : N.lt(_, limit); end)
-  +raw = Win.raw(pre, x, r, prev, m, j, limit, pos, jn, bn, fit)
+  +raw = Win.raw(pre, x, r, prev, m, j, pos, jn, sn)
   lifted : Lay.Layout(prefix ++ resttext, m, j, prev <> cuts, x <> acc) = (%eq : Lay.Layout(_, m, j, prev <> cuts, x <> acc); (raw, h))
   transport(wide, y, rest, prefix ++ resttext, total, j, len, prev <> cuts, x <> acc,
     Equal.sym(String, total, prefix ++ resttext, eq), go(j, new.pos(pre, x, wide, j, jn), lifted))
