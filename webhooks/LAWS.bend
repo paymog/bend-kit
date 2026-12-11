@@ -5,6 +5,13 @@ import bend-kit-int@0.2.0.0/int.bend as Int
 import bend-mathlib@0.8.0.0/nat.bend as N
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 
+# The signing reader and writer agree throughout the admitted Unix-second range.
+law timestamp_decimal_roundtrip:
+  for +w: Word(64n)
+  for nonnegative: {Int.I64.is_neg(Int.I64{w}) == False{} : Bool}
+  for representable: N.lt(Word.to_nat(64n,w),Nat.pow(10n,18n))
+  {W.ts.read(Int.I64.show(Int.I64{w})) == Done{Int.I64{w}} : Result<&1,&1,W.Err,Int.I64>}
+
 def verified_frame(r: Result<&1,&1,W.Err,String & String & List<&2,String>>, body: Bytes.Bytes) -> Result<&1,&1,W.Err,Bytes.Bytes>:
   match r:
     case Fail{e}: Fail{e}

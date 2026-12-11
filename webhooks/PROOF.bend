@@ -6,6 +6,10 @@ import bend-mathlib@0.8.0.0/nat.bend as N
 import ../bytes/canonical-model.bend as B
 import bend-kit-time@0.3.0.6/pure.bend as Time
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import ./decimal-proof.bend as Decimal
+
+def Laws.timestamp_decimal_roundtrip(w, nonnegative, representable):
+  Decimal.timestamp(w,nonnegative,representable)
 
 def HeaderResult() -> Type:
   Result<&1,&1,W.Err,String & String & List<&2,String>>
