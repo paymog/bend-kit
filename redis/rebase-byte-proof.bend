@@ -120,19 +120,31 @@ def cmp_shift(k: Nat,+x: Nat,+y: Nat) ->
     case 0n: {==}
     case 1n+t: cmp_shift(t,x,y)
 
-def same_lt(+k: Nat,+s: U32,+e: U32,+i: U32,+j: U32,
+def same_cmp(+k: Nat,+s: U32,+e: U32,+i: U32,+j: U32,
     start: {U32.to_nat(s) == Nat.add(k,U32.to_nat(i)) : Nat},
     end: {U32.to_nat(e) == Nat.add(k,U32.to_nat(j)) : Nat}) ->
-    {U32.is_lt(s,e) == U32.is_lt(i,j) : Bool}:
+    {U32.cmp(s,e) == U32.cmp(i,j) : Cmp}:
   +x = U32.to_nat(s)
   +y = U32.to_nat(e)
   +u = U32.to_nat(i)
   +v = U32.to_nat(j)
-  %Equal.sym(Bool,U32.is_lt(s,e),Nat.is_lt(x,y),L.u32_is_lt_nat(s,e)) : {_ == U32.is_lt(i,j) : Bool}
-  %Equal.sym(Bool,U32.is_lt(i,j),Nat.is_lt(u,v),L.u32_is_lt_nat(i,j)) : {Nat.is_lt(x,y) == _ : Bool}
-  %Equal.sym(Nat,x,Nat.add(k,u),start) : {Nat.is_lt(_,y) == Nat.is_lt(u,v) : Bool}
-  %Equal.sym(Nat,y,Nat.add(k,v),end) : {Nat.is_lt(Nat.add(k,u),_) == Nat.is_lt(u,v) : Bool}
-  Equal.cong(Cmp,Bool,Cmp.is_lt,Nat.cmp(Nat.add(k,u),Nat.add(k,v)),Nat.cmp(u,v),cmp_shift(k,u,v))
+  %Equal.sym(Cmp,U32.cmp(s,e),Nat.cmp(x,y),L.u32_cmp_nat(s,e)) : {_ == U32.cmp(i,j) : Cmp}
+  %Equal.sym(Cmp,U32.cmp(i,j),Nat.cmp(u,v),L.u32_cmp_nat(i,j)) : {Nat.cmp(x,y) == _ : Cmp}
+  %Equal.sym(Nat,x,Nat.add(k,u),start) : {Nat.cmp(_,y) == Nat.cmp(u,v) : Cmp}
+  %Equal.sym(Nat,y,Nat.add(k,v),end) : {Nat.cmp(Nat.add(k,u),_) == Nat.cmp(u,v) : Cmp}
+  cmp_shift(k,u,v)
+
+def same_lt(+k: Nat,+s: U32,+e: U32,+i: U32,+j: U32,
+    start: {U32.to_nat(s) == Nat.add(k,U32.to_nat(i)) : Nat},
+    end: {U32.to_nat(e) == Nat.add(k,U32.to_nat(j)) : Nat}) ->
+    {U32.is_lt(s,e) == U32.is_lt(i,j) : Bool}:
+  Equal.cong(Cmp,Bool,Cmp.is_lt,U32.cmp(s,e),U32.cmp(i,j),same_cmp(k,s,e,i,j,start,end))
+
+def same_eq(+k: Nat,+s: U32,+e: U32,+i: U32,+j: U32,
+    start: {U32.to_nat(s) == Nat.add(k,U32.to_nat(i)) : Nat},
+    end: {U32.to_nat(e) == Nat.add(k,U32.to_nat(j)) : Nat}) ->
+    {U32.is_eq(s,e) == U32.is_eq(i,j) : Bool}:
+  Equal.cong(Cmp,Bool,Cmp.is_eq,U32.cmp(s,e),U32.cmp(i,j),same_cmp(k,s,e,i,j,start,end))
 
 def span_room(+s: U32,+e: U32,+len: U32,+start: N.le(U32.to_nat(s),U32.to_nat(e)),end: N.le(U32.to_nat(e),U32.to_nat(len))) ->
     N.le(Nat.add(U32.to_nat(U32.sub(e,s)),U32.to_nat(s)),U32.to_nat(len)):
