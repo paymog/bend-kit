@@ -4,6 +4,7 @@ import ./duration-proof.bend as Duration
 import ./duration-assoc-proof.bend as Assoc
 import ./duration-capacity-proof.bend as Capacity
 import ./duration-neg-proof.bend as Negation
+import ./civil-days-proof.bend as Civil
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 
 def Laws.days_epoch():
@@ -18,23 +19,8 @@ def Laws.days_first():
 def Laws.days_last():
   {==}
 
-def Laws.trip_epoch():
-  {==}
-
-def Laws.trip_before_epoch():
-  {==}
-
-def Laws.trip_leap_day():
-  {==}
-
-def Laws.trip_1900_03_01():
-  {==}
-
-def Laws.trip_first():
-  {==}
-
-def Laws.trip_last():
-  {==}
+def Laws.civil_day_roundtrip(y,m,d,valid):
+  Civil.days(y,m,d,valid)
 
 def Laws.past_last():
   {==}

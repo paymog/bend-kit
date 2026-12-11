@@ -16,9 +16,6 @@ def at(s: Int.I64) -> Time.Instant:
 def date(y: U32, m: U32, d: U32) -> Time.Date:
   Time.Date{y, m, d}
 
-def trip(+d: Time.Date) -> Maybe<&2, Time.Date>:
-  Time.Date.of_days(Time.Date.to_days(d))
-
 # Days since 1970-01-01, and back.
 law days_epoch:
   {Time.Date.to_days(date(1970, 1, 1)) == u(0) : Int.I64}
@@ -32,23 +29,12 @@ law days_first:
 law days_last:
   {Time.Date.to_days(date(9999, 12, 31)) == u(2932896) : Int.I64}
 
-law trip_epoch:
-  {trip(date(1970, 1, 1)) == Some{date(1970, 1, 1)} : Maybe<&2, Time.Date>}
-
-law trip_before_epoch:
-  {trip(date(1969, 12, 31)) == Some{date(1969, 12, 31)} : Maybe<&2, Time.Date>}
-
-law trip_leap_day:
-  {trip(date(2000, 2, 29)) == Some{date(2000, 2, 29)} : Maybe<&2, Time.Date>}
-
-law trip_1900_03_01:
-  {trip(date(1900, 3, 1)) == Some{date(1900, 3, 1)} : Maybe<&2, Time.Date>}
-
-law trip_first:
-  {trip(date(0, 1, 1)) == Some{date(0, 1, 1)} : Maybe<&2, Time.Date>}
-
-law trip_last:
-  {trip(date(9999, 12, 31)) == Some{date(9999, 12, 31)} : Maybe<&2, Time.Date>}
+law civil_day_roundtrip:
+  for +y: U32
+  for +m: U32
+  for +d: U32
+  for valid: {Time.Date.valid(date(y,m,d)) == True{} : Bool}
+  {Time.Date.of_days(Time.Date.to_days(date(y,m,d))) == Some{date(y,m,d)} : Maybe<&2,Time.Date>}
 
 law past_last:
   {Time.Date.of_days(u(2932897)) == None{} : Maybe<&2, Time.Date>}
