@@ -248,8 +248,11 @@ def checksum.roundtrip(+d: Nat, +limit: Nat, +t: Tree.Tree<U32>, +v: U32,
   checksum.read.link(Tar.hdr.ck((Tree.reify(U32, t), v)), Tree.reify(U32, checksum.tree(t, v)), v, checksum.actual(t, v),
     field.read(checksum.tree(t, v), 148, v, high, checksum.write(d, limit, t, v, Bound.shape_copy(d, Packed.as_bits(t), shape), hd, hl, hu, end, trailer)))
 
+def outside.range(+f: Nat, +g: Nat, +t: Tree.Tree<U32>) -> Nat:
+  Nat.add(plain.sum(f, t, 0), plain.sum(g, t, 39))
+
 def outside.sum(+t: Tree.Tree<U32>) -> Nat:
-  Nat.add(plain.sum(37n, t, 0), plain.sum(89n, t, 39))
+  outside.range(37n, 89n, t)
 
 def front.field(+p: Nat, +x: Nat, +y: Nat, +q: Nat) ->
   {Nat.add(p, Nat.add(x, Nat.add(y, q))) == Nat.add(x, Nat.add(y, Nat.add(p, q))) : Nat}:

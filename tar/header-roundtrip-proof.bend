@@ -1,11 +1,5 @@
 import Base
 import ./tar.bend as Tar
-import ./header-proof.bend as H
-import ./checksum-proof.bend as Sum
-import ./checksum-frame-proof.bend as CK
-import ../bits/array-proof.bend as Bound
-import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
-import bend-mathlib@0.8.0.0/nat.bend as MNat
 import ../bytes/append-proof.bend as Packed
 import ../bytes/hub-proof.bend as Hub
 import ../lemmas/array.bend as Tree
@@ -64,16 +58,3 @@ def header.read(+n: U32, +t: Tree.Tree<U32>, +i: U32, +s: U32, +sz: U32, +kind: 
     HeaderRead(n, t, s, sz, kind, Tar.hdr.sum(n, i, _))
   %Equal.sym(Bool, U32.is_eq(s, 0), False{}, nonzero) : HeaderRead(n, t, s, sz, kind, Tar.hdr.zero(_, n, i, s, Tree.reify(U32, t)))
   facts
-
-def outside.fixed(+d: Nat, +t: Tree.Tree<U32>, +v: U32, shape: Bound.shape(d, Packed.as_bits(t)) & Bound.shape(d, Packed.as_bits(t)),
-  +hd: MNat.lt(d, 32n), +h: MNat.le(128n, Lemmas.pow2(d)), +hu: MNat.lt(128n, Lemmas.pow2(32n))) ->
-  {Sum.outside.sum(t) == Sum.outside.sum(Sum.checksum.tree(t, v)) : Nat}:
-  (a, b) = shape
-  +r = Sum.checksum.tree(t, v)
-  +h38 = MNat.lt_of_lt_of_le(38n, 128n, Lemmas.pow2(d), {==}, h)
-  +p = Sum.plain.same(37n, t, r, 0, CK.words.outside(37n, CK.Before{}, d, 128n, t, v, 0,
-    Bound.shape_copy(d, Packed.as_bits(t), a), hd, h, hu, h38, {==}, {==}))
-  +q = Sum.plain.same(89n, t, r, 39, CK.words.outside(89n, CK.After{}, d, 128n, t, v, 39,
-    Bound.shape_copy(d, Packed.as_bits(t), b), hd, h, hu, h38, {==}, {==}))
-  Equal.cong2(Nat, Nat, Nat, x => y => Nat.add(x, y), Sum.plain.sum(37n, t, 0), Sum.plain.sum(37n, r, 0),
-    Sum.plain.sum(89n, t, 39), Sum.plain.sum(89n, r, 39), p, q)
