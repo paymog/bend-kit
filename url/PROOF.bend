@@ -2,22 +2,26 @@ import Base
 import ./url.bend as Url
 import ./LAWS.bend as Laws
 
-def Laws.origin_only():
-  {==}
+import ./pct-roundtrip-proof.bend as Pct
+import ./resolve-dots-proof.bend as Dots
+import ./show-proof.bend as Show
 
-def Laws.path_root():
-  {==}
+def Laws.percent_path_roundtrip(s, octets):
+  Pct.roundtrip(s, octets)
 
-def Laws.encode_root():
-  {==}
+def Laws.absolute_roundtrip(a, valid):
+  Show.parse(a, valid)
+
+def Laws.resolve_absolute_roundtrip(base, a, valid):
+  Show.resolves(base, a, valid)
+
+def Laws.resolve_local_dot_free(ref, base, local):
+  Dots.resolve(ref, base, local)
 
 def Laws.form_space():
   {==}
 
 def Laws.pct_space():
-  {==}
-
-def Laws.pct_keep_a():
   {==}
 
 def Laws.abs_basic():
@@ -27,9 +31,6 @@ def Laws.abs_full():
   {==}
 
 def Laws.abs_query_only():
-  {==}
-
-def Laws.abs_https_default():
   {==}
 
 def Laws.abs_empty_port():
@@ -51,12 +52,6 @@ def Laws.abs_relative_rejects():
   {==}
 
 def Laws.abs_unknown_scheme_rejects():
-  {==}
-
-def Laws.host_default_port():
-  {==}
-
-def Laws.host_other_port():
   {==}
 
 def Laws.resolve_g():
