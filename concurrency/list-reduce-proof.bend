@@ -4,12 +4,6 @@ import ./concurrency.bend as C
 def Assoc(~A: Type,~f: A -> A -> A) -> Type:
   @a:A -> @b:A -> @c:A -> {f(f(a,b),c) == f(a,f(b,c)) : A}
 
-def Left(~A: Type,~f: A -> A -> A,-z: A) -> Type:
-  @a:A -> {f(z,a) == a : A}
-
-def Right(~A: Type,~f: A -> A -> A,-z: A) -> Type:
-  @a:A -> {f(a,z) == a : A}
-
 def linear(-A: Data,xs: List<&2,A>) -> List<A>:
   match xs:
     case Nil{}: Nil{}
