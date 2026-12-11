@@ -9,7 +9,7 @@ Delivery verdicts and judges come from Hairpin's `pure.bend`. The client comes f
 
 
 ```bend
-import bend-kit-webhooks@0.17.1.1/webhooks.bend as Webhooks
+import bend-kit-webhooks@0.17.1.2/webhooks.bend as Webhooks
 import bend-kit-hairpin@0.19.1.1/hairpin.bend as Hairpin
 import bend-kit-hairpin@0.19.1.1/pure.bend as HairpinPure
 import bend-kit-retry@0.3.0.0/retry.bend as Retry

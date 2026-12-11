@@ -7,6 +7,7 @@ The kit is in alpha. A breaking change bumps the second number (`0.3.0.0` to `0.
 When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for that package.
 
 ## Unreleased
+- `webhooks` 0.17.1.2: reject timestamps outside the freshness window even when their signed difference overflows (#1422).
 - `parse` 0.2.0.1: use JSON 0.7.3.3 for the parser example's byte encoding (#1416).
 - `bignum` 0.1.0.1: prove that signed multiplication agrees with exact integer arithmetic for all canonical operands (#1423).
 - `multipart` 0.4.0.0: move `form` and `boundary.new` to `form.bend` so callers can use the pure codec without loading crypto. Apply the same header size limit whether a header arrives whole or split (#1428).

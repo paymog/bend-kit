@@ -84,7 +84,8 @@ def window.pick(old: Bool, ahead: Bool) -> Result<&1, &1, Err, Unit>:
 def window(+tol: U32, now: Time.Instant, t: Int.I64) -> Result<&1, &1, Err, Unit>:
   match now:
     case Time.Instant{n, ns}:
-      +d = Int.I64.sub(n, t)
+      # A saturated difference is still outside every U32 tolerance.
+      +d = Int.I64.saturating_sub(n, t)
       +w = Int.I64.from_u32(tol)
       window.pick(Int.I64.is_gt(d, w), Int.I64.is_lt(d, Int.I64.neg(w)))
 

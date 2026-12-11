@@ -1,5 +1,57 @@
 import Base
 import ./LAWS.bend as Laws
+import ./pure.bend as W
+import bend-kit-int@0.2.0.0/int.bend as Int
+import bend-mathlib@0.8.0.0/nat.bend as N
+import ../bytes/canonical-model.bend as B
+
+def digit_parts(+s: String, +c: U32,
+    +range: {Bool.and(U32.is_le(48,c),U32.is_le(c,57)) == True{} : Bool},
+    rest: Laws.AsciiDigits(s)) -> Laws.AsciiDigits(SCon{Chr{c},s}):
+  (B.and_left(U32.is_le(48,c),U32.is_le(c,57),range),
+    (B.and_right(U32.is_le(48,c),U32.is_le(c,57),range),rest))
+
+def digits(s: String, e: {W.digits(s) == True{} : Bool}) -> Laws.AsciiDigits(s):
+  match s:
+    case SNil{}: Unit{}
+    case SCon{Chr{+c},+tail}:
+      +range = Bool.and(U32.is_le(48,c),U32.is_le(c,57))
+      +both = e
+      digit_parts(tail,c,B.and_left(range,W.digits(tail),both),digits(tail,B.and_right(range,W.digits(tail),both)))
+
+def ts_done(r: Result<&1,&1,W.Err,Int.I64>) -> Bool:
+  match r:
+    case Done{t}: True{}
+    case Fail{e}: False{}
+
+def accepted_syntax(ok: Bool, -m: Maybe<&2,Int.I64>, -t: Int.I64,
+    e: {W.ts.some(ok,m) == Done{t} : Result<&1,&1,W.Err,Int.I64>}) -> {ok == True{} : Bool}:
+  match ok:
+    case True{}: {==}
+    case False{}:
+      Equal.cong(Result<&1,&1,W.Err,Int.I64>,Bool,ts_done,Fail{W.BadTimestamp{}},Done{t},e)
+
+def length_parts(+n: Nat, +h: {Bool.and(Nat.is_lt(0n,n),Nat.is_le(n,18n)) == True{} : Bool}) ->
+    N.lt(0n,n) & N.le(n,18n):
+  (B.and_left(Nat.is_lt(0n,n),Nat.is_le(n,18n),h),B.and_right(Nat.is_lt(0n,n),Nat.is_le(n,18n),h))
+
+def syntax_parts(+s: String, length: N.lt(0n,String.length(s)) & N.le(String.length(s),18n), ds: Laws.AsciiDigits(s)) ->
+    N.lt(0n,String.length(s)) & N.le(String.length(s),18n) & Laws.AsciiDigits(s):
+  (nonempty,at_most) = length
+  (nonempty,(at_most,ds))
+
+def syntax(+s: String, +h: {Bool.and(Bool.and(Nat.is_lt(0n,String.length(s)),Nat.is_le(String.length(s),18n)),W.digits(s)) == True{} : Bool}) ->
+    N.lt(0n,String.length(s)) & N.le(String.length(s),18n) & Laws.AsciiDigits(s):
+  +n = String.length(s)
+  +length_ok = Bool.and(Nat.is_lt(0n,n),Nat.is_le(n,18n))
+  syntax_parts(s,length_parts(n,B.and_left(length_ok,W.digits(s),h)),digits(s,B.and_right(length_ok,W.digits(s),h)))
+
+def Laws.timestamp_syntax(s,t,accepted):
+  +n = String.length(s)
+  syntax(s,accepted_syntax(Bool.and(Bool.and(Nat.is_lt(0n,n),Nat.is_le(n,18n)),W.digits(s)),Int.I64.read(s),t,accepted))
+
+def Laws.window_saturates_both_directions():
+  ({==},{==})
 
 def Laws.ts_read():
   {==}

@@ -2,6 +2,23 @@ import Base
 import ./pure.bend as W
 import bend-kit-time@0.3.0.6/pure.bend as Time
 import bend-kit-int@0.2.0.0/int.bend as Int
+import bend-mathlib@0.8.0.0/nat.bend as N
+
+def AsciiDigits(s: String) -> Type:
+  match s:
+    case SNil{}: Unit
+    case SCon{Chr{+c},tail}:
+      {U32.is_le(48,c) == True{} : Bool} & {U32.is_le(c,57) == True{} : Bool} & AsciiDigits(tail)
+
+law timestamp_syntax:
+  for +s: String
+  for t: Int.I64
+  for accepted: {W.ts.read(s) == Done{t} : Result<&1,&1,W.Err,Int.I64>}
+  N.lt(0n,String.length(s)) & N.le(String.length(s),18n) & AsciiDigits(s)
+
+law window_saturates_both_directions:
+  {W.window(1,Time.Instant{Int.I64.MAX(),0},Int.I64.MIN()) == Fail{W.TooOld{}} : Result<&1,&1,W.Err,Unit>} &
+  {W.window(1,Time.Instant{Int.I64.MIN(),0},Int.I64.MAX()) == Fail{W.TooNew{}} : Result<&1,&1,W.Err,Unit>}
 
 # Pure framing and freshness only. HMAC and the constant-time compare are foreign code; check.bend runs them.
 
