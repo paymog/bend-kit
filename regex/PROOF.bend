@@ -2,6 +2,7 @@ import Base
 import ./regex.bend as R
 import ./LAWS.bend as Laws
 import ./syntax_model.bend as Syntax
+import ./lexer-model.bend as Lex
 import ./dfa-step-proof.bend as Dfa
 import ./dfa-search-proof.bend as DfaSearch
 import ./dfa-prefix-proof.bend as DfaPrefix
@@ -343,8 +344,16 @@ def Laws.leftmost_first_captures(pat, re, compiled, s, input_limit, input_capaci
   CaptureBacktrack.compiled(pat, re, s, input_limit, program_limit, CapturePublicAgreement.FuelLimit{program_capacity},
     CaptureWordCapacity.Limit{input_capacity}, input_fits, compiled, program_fits)
 
-def Laws.compile_accepts_syntax(pat):
+def syntax.source(+pat: String) ->
+    {Maybe.is_some(&2, R.Regex, R.compile(pat)) == Syntax.well_formed(pat) : Bool}:
+  %Lex.agrees(pat) : {Maybe.is_some(&2, R.Regex, R.compile(pat)) == Syntax.accepts(_) : Bool}
   grammar.compile(R.lex.tokens(pat))
+
+def Laws.lexer_tokens_agree(pat):
+  Lex.agrees(pat)
+
+def Laws.compile_accepts_syntax(pat):
+  syntax.source(pat)
 
 def Laws.literal():
   {==}
