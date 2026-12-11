@@ -7,6 +7,13 @@ law trunc_fractional_bits:
   for nn: {F.F64.is_nan(x) == False{} : Bool}
   {F.F64.trunc(x) == TruncModel.truncate(x) : F.F64}
 
+# For finite inputs the result has no fractional bits; infinities stay unchanged.
+law trunc_rounds_toward_zero:
+  for +x: F.F64
+  for +nn: {F.F64.is_nan(x) == False{} : Bool}
+  {TruncModel.floor_ceil(TruncModel.is_negative(x),x) == F.F64.trunc(x) : F.F64} &
+  {TruncModel.truncate(F.F64.trunc(x)) == F.F64.trunc(x) : F.F64}
+
 def one() -> F.F64:
   F.F64.one()
 

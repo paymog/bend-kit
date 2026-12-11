@@ -2,9 +2,14 @@ import Base
 import ./f64.bend as F
 import ./LAWS.bend as Laws
 import ./trunc-proof.bend as Trunc
+import ./trunc-direction-proof.bend as Direction
+import ./trunc-integral-proof.bend as Integral
 
 def Laws.trunc_fractional_bits(x, nn):
   Trunc.exact(x, nn)
+
+def Laws.trunc_rounds_toward_zero(x, nn):
+  (Direction.direction(x,nn),Integral.integral(x,nn))
 
 def Laws.add_tie():
   {==}
