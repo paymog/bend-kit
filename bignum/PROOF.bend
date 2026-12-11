@@ -3,6 +3,8 @@ import ./LAWS.bend as Laws
 import ./division-proof.bend as Div
 import ./add-default-proof.bend as Add
 import ./signed-add-proof.bend as Signed
+import ./signed-mul-proof.bend as Product
+import ./mul-capacity-proof.bend as Capacity
 import ./order-proof.bend as Order
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 
@@ -15,8 +17,8 @@ def Laws.sub_agrees_with_int(a,b,ca,cb):
 def Laws.compare_magnitudes(a,b,dx,dy,tx,ty):
   Order.compare(10000,U32.to_nat(10000),{==},{==},a,b,dx,dy,tx,ty)
 
-def Laws.signed_product():
-  {==}
+def Laws.mul_agrees_with_int(a,b,ca,cb):
+  Product.mul(U32.to_nat(10000),L.pow2(32n),Capacity.default(),a,b,ca,cb)
 
 def Laws.divide_negative():
   {==}

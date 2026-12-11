@@ -169,25 +169,32 @@ def Mag.kara(+k: Nat, +z0: List<&2, U32>, +z2: List<&2, U32>,
   +mid = Mag.norm(Mag.sub(Mag.norm(Mag.sub(s, z0, 0)), z2, 0))
   Mag.add(z0, Mag.shift(Mag.add(mid, Mag.shift(z2, k), 0), k), 0)
 
-# Karatsuba while both sides have at least 32 limbs, schoolbook below. f caps
-# the depth; 32 halvings outrun any list that fits in memory.
-def Mag.kmul(+f: Nat, +a: List<&2, U32>, +b: List<&2, U32>) -> List<&2, U32>:
+def Mag.kmul.cut(a: List<&2, U32>, b: List<&2, U32>) -> Nat:
+  Nat.div(Nat.min(Mag.len(a), Mag.len(b)), 2n)
+
+# Karatsuba while both sides have at least 32 limbs, schoolbook below.
+def Mag.kmul.go(+f: Nat, +k: Nat, +a: List<&2, U32>, +b: List<&2, U32>) -> List<&2, U32>:
   match f:
     case 0n:
       Mag.school(a, b)
     case 1n+p:
-      +k = Nat.div(Nat.min(Mag.len(a), Mag.len(b)), 2n)
       +a0 = Mag.lo(a, k)
       +a1 = List.drop(&2, U32, a, k)
       +b0 = Mag.lo(b, k)
       +b1 = List.drop(&2, U32, b, k)
-      Mag.if(List<&2, U32>, Nat.is_lt(k, 16n),
-        u => Mag.school(a, b),
-        u => Mag.kara(k, Mag.kmul(p, a0, b0), Mag.kmul(p, a1, b1),
-          Mag.kmul(p, Mag.add(a0, a1, 0), Mag.add(b0, b1, 0))))
+      Mag.if(List<&2, U32>, Nat.is_lt(k, 16n), u => Mag.school(a, b), u =>
+        +aa = Mag.add(a0, a1, 0)
+        +bb = Mag.add(b0, b1, 0)
+        Mag.kara(k, Mag.kmul.go(p, Mag.kmul.cut(a0, b0), a0, b0),
+          Mag.kmul.go(p, Mag.kmul.cut(a1, b1), a1, b1),
+          Mag.kmul.go(p, Mag.kmul.cut(aa, bb), aa, bb)))
 
-def Mag.mul(a: List<&2, U32>, b: List<&2, U32>) -> List<&2, U32>:
-  Mag.kmul(32n, a, b)
+def Mag.kmul(+f: Nat, +a: List<&2, U32>, +b: List<&2, U32>) -> List<&2, U32>:
+  Mag.kmul.go(f, Mag.kmul.cut(a, b), a, b)
+
+def Mag.mul(+a: List<&2, U32>, +b: List<&2, U32>) -> List<&2, U32>:
+  +k = Mag.kmul.cut(a, b)
+  Mag.kmul.go(1n+Nat.min(k, 31n), k, a, b)
 
 # Short division of a big-endian list by d below 10^4 with remainder rem:
 # the quotient comes out little-endian, with zero limbs on top.

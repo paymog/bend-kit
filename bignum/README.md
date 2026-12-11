@@ -2,7 +2,7 @@
 
 Import `bigint.bend`, `decimal.bend`, or `rational.bend` directly. The entry
 file includes them in the package; Bend does not re-export imports. For a
-published package, use `import bend-kit-bignum@0.1.0.0/bigint.bend as Big`.
+published package, use `import bend-kit-bignum@0.1.0.1/bigint.bend as Big`.
 All arithmetic is pure. `BigInt` stores a signed magnitude as base-10^4 limbs
 in `U32` cells. Its decimal `read`
 and `show` do not impose a fixed integer width. Division returns `None` on a
@@ -25,5 +25,6 @@ Import `bigint.bend` as `Big` for this call.
 
 
 Run `scripts/check.sh bignum` from the repository root to check the module,
-prove its arithmetic fixtures, and run its smoke scenarios. See `bench/README.md`
-for a cross-language arithmetic benchmark.
+prove that signed addition, subtraction, and multiplication agree with exact
+integer arithmetic, and run the smoke scenarios. See `bench/README.md` for a
+cross-language arithmetic benchmark.

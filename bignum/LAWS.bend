@@ -32,10 +32,13 @@ law compare_magnitudes:
   for b_top: Mag.top.ok(b)
   Order.Order(Big.Mag.cmp(a,b),Mag.value(U32.to_nat(10000),a),Mag.value(U32.to_nat(10000),b))
 
-law signed_product:
-  {Big.BigInt.mul(Big.BigInt.neg(Big.BigInt.from_u32(7)),
-    Big.BigInt.from_u32(9)) ==
-    Big.BigInt.neg(Big.BigInt.from_u32(63)) : Big.BigInt}
+law mul_agrees_with_int:
+  for +a: Big.BigInt
+  for +b: Big.BigInt
+  for a_canonical: Mag.Canonical(a)
+  for b_canonical: Mag.Canonical(b)
+  {Int.to_int(U32.to_nat(10000),Big.BigInt.mul(a,b)) ==
+    Int.mul(Int.to_int(U32.to_nat(10000),a),Int.to_int(U32.to_nat(10000),b)) : Int.Int}
 
 law divide_negative:
   {Big.BigInt.divmod(Big.BigInt.neg(Big.BigInt.from_u32(17)),
