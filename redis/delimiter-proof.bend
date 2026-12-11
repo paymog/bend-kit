@@ -3,6 +3,7 @@ import ./pure.bend as R
 import ../bytes/search-proof.bend as Search
 import ../bytes/search-prefix-proof.bend as Prefix
 import ../bytes/search-resume-proof.bend as Resume
+import ../bytes/search-hit-proof.bend as Hit
 import ../bytes/append-proof.bend as Packed
 import ../bytes/reverse-proof.bend as Reverse
 import bend-mathlib@0.8.0.0/nat.bend as N
@@ -440,3 +441,54 @@ def keep_delimiter(+i: U32,+e: U32,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tr
   reify_find(len,b,"\r\n",i,e,
     Equal.trans(Maybe<&2,Nat>,Search.result(Bytes.find.from(Buf(len,b),"\r\n",i)),there,Some{U32.to_nat(e)},
       packed("\r\n",i,old,a,len,b,tail,limit,ca,cb,sa,sb,fits,width,joined,room,start,witness),found))
+
+def hit_after(f: Nat, hit: Bool,+needle: String,+s: String,+i: Nat,+e: Nat,
+    found: {Search.first(f,hit,needle,s,i) == Some{e} : Maybe<&2,Nat>}) -> N.le(i,e):
+  match f hit:
+    case 0n True{}:
+      %found : N.le(i,Hit.index(_))
+      N.le_refl(i)
+    case 1n+p True{}:
+      %found : N.le(i,Hit.index(_))
+      N.le_refl(i)
+    case 0n False{}:
+      Empty.absurd(N.le(i,e),Prefix.some_not_none(e,Equal.sym(Maybe<&2,Nat>,None{},Some{e},found)))
+    case 1n+ +p False{}:
+      N.le_trans(i,1n+i,e,N.le_of_lt(i,1n+i,N.lt_succ_self(i)),hit_after(p,Search.window(needle,s,1n+i),needle,s,1n+i,e,found))
+
+def hit_in_range(short: Bool,past: Bool,+needle: String,+s: String,+i: Nat,+e: Nat,
+    short_test: {Nat.is_lt(String.length(s),String.length(needle)) == short : Bool},
+    past_test: {Nat.is_lt(Nat.sub(String.length(s),String.length(needle)),i) == past : Bool},
+    +found: {Search.first_range(short,past,Nat.sub(Nat.sub(String.length(s),String.length(needle)),i),needle,s,i) ==
+      Some{e} : Maybe<&2,Nat>}) ->
+    N.le(String.length(needle),String.length(s)) &
+    N.le(i,Nat.sub(String.length(s),String.length(needle))) &
+    N.le(i,e) & N.le(Nat.add(e,String.length(needle)),String.length(s)):
+  match short past:
+    case True{} _:
+      Empty.absurd(N.le(String.length(needle),String.length(s)) & N.le(i,Nat.sub(String.length(s),String.length(needle))) &
+        N.le(i,e) & N.le(Nat.add(e,String.length(needle)),String.length(s)),
+        Prefix.some_not_none(e,Equal.sym(Maybe<&2,Nat>,None{},Some{e},found)))
+    case False{} True{}:
+      Empty.absurd(N.le(String.length(needle),String.length(s)) & N.le(i,Nat.sub(String.length(s),String.length(needle))) &
+        N.le(i,e) & N.le(Nat.add(e,String.length(needle)),String.length(s)),
+        Prefix.some_not_none(e,Equal.sym(Maybe<&2,Nat>,None{},Some{e},found)))
+    case False{} False{}:
+      +k = String.length(needle)
+      +n = String.length(s)
+      +last = Nat.sub(n,k)
+      +span = Nat.sub(last,i)
+      +fit = N.le_of_not_lt(n,k,short_test)
+      +start = N.le_of_not_lt(last,i,past_test)
+      +end : N.le(e,last) = (%N.sub_add_cancel(last,i,start) : N.le(e,_); Hit.hit_bound(span,Search.window(needle,s,i),needle,s,i,e,found))
+      +within : N.le(Nat.add(e,k),n) = (%N.sub_add_cancel(n,k,fit) : N.le(Nat.add(e,k),_); N.add_le_add_right(e,last,k,end))
+      (fit,start,hit_after(span,Search.window(needle,s,i),needle,s,i,e,found),within)
+
+def seek_bounds(+needle: String,+s: String,+i: Nat,+e: Nat,
+    found: {Search.seek(s,needle,i) == Some{e} : Maybe<&2,Nat>}) ->
+    N.le(String.length(needle),String.length(s)) &
+    N.le(i,Nat.sub(String.length(s),String.length(needle))) &
+    N.le(i,e) & N.le(Nat.add(e,String.length(needle)),String.length(s)):
+  +k = String.length(needle)
+  +n = String.length(s)
+  hit_in_range(Nat.is_lt(n,k),Nat.is_lt(Nat.sub(n,k),i),needle,s,i,e,{==},{==},found)
