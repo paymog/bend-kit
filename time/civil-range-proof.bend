@@ -121,12 +121,11 @@ def final.march(+y: Nat,+m: Nat,hy: N.le(y,9999n),e: {D.shifted(y,m) == 10399n :
     case S.MarchOn{_,_,_,early}: early
     case S.JanFeb{_,shift,_,_}:
       +pre = Nat.add(y,399n)
-      +x = Nat.add(9999n,399n)
-      +h = N.add_le_add_right(y,9999n,399n,hy)
+      +h : N.le(pre,10398n) =
+        (%N.add_comm(399n,y) : N.le(_,10398n); N.add_le_add_left(y,9999n,399n,hy))
       +eq = Equal.cong(Nat,Nat,v => Nat.add(y,v),D.mshift(m),399n,shift)
       +r = Equal.trans(Nat,pre,D.shifted(y,m),10399n,Equal.sym(Nat,D.shifted(y,m),pre,eq),e)
-      +q : N.le(10399n,10398n) = (%r : N.le(_,10398n);
-        %Equal.sym(Nat,x,10398n,Equal.trans(Nat,x,Nat.add(399n,9999n),10398n,N.add_comm(9999n,399n),{==})) : N.le(pre,_); h)
+      +q : N.le(10399n,10398n) = (%r : N.le(_,10398n); h)
       Empty.absurd(N.lt(V.model(m),10n),V.impossible(q))
 
 def final.offset(+m: Nat,+d: Nat,+leap: Bool,+h: N.lt(V.model(m),10n),hd: N.lt(Nat.sub(d,1n),M.width(V.model(m),leap))) -> N.le(D.doy(m,d),305n):

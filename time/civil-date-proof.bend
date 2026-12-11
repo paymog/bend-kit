@@ -51,15 +51,26 @@ def doy(+m: Nat,+d: Nat) -> Nat: Nat.add(Q.start(V.model(m)),Nat.sub(d,1n))
 def doe(+y: Nat,+m: Nat,+d: Nat) -> Nat: Nat.add(Y.start(era.year(y,m)),doy(m,d))
 def z(+y: Nat,+m: Nat,+d: Nat) -> Nat: A.pack(146097n,era(y,m),doe(y,m,d))
 
+def shift.upper(+y: Nat,+d: Nat,+top: Nat,hy: N.le(y,9999n),hd: N.le(d,400n),e: {Nat.add(400n,9999n) == top : Nat}) ->
+  N.le(Nat.add(y,d),top):
+  %e : N.le(Nat.add(y,d),_)
+  %N.add_comm(d,y) : N.le(_,Nat.add(400n,9999n))
+  N.add_le_add(d,y,400n,9999n,hd,hy)
+
 def shift.bound(m: Nat,+y: Nat,h: N.le(y,9999n)) -> N.le(shifted(y,m),10399n):
   match m:
-    case 0n: N.add_le_add_right(y,9999n,400n,h)
-    case 1n: N.add_le_add(y,399n,9999n,400n,h,{==})
-    case 2n: N.add_le_add(y,399n,9999n,400n,h,{==})
-    case 3n+r: N.add_le_add_right(y,9999n,400n,h)
+    case 0n: shift.upper(y,400n,10399n,h,{==},{==})
+    case 1n: shift.upper(y,399n,10399n,h,{==},{==})
+    case 2n: shift.upper(y,399n,10399n,h,{==},{==})
+    case 3n+r: shift.upper(y,400n,10399n,h,{==},{==})
+
+def era.bound.at(+n: Nat,+b: Nat,+q: Nat,+top: Nat,h: N.le(n,top),e: {Nat.mul(q,1n+b) == 1n+top : Nat}) ->
+  N.lt(Nat.div(n,1n+b),q):
+  Q.upper(b,n,q,(%Equal.sym(Nat,Nat.mul(q,1n+b),1n+top,e) : N.lt(n,_);
+    N.lt_of_le_of_lt(n,top,1n+top,h,N.lt_succ_self(top))))
 
 def bounds.era(+y: Nat,+m: Nat,h: N.le(y,9999n)) -> N.lt(era(y,m),26n):
-  Q.upper(399n,shifted(y,m),26n,N.lt_of_le_of_lt(shifted(y,m),10399n,10400n,shift.bound(m,y,h),{==}))
+  era.bound.at(shifted(y,m),399n,26n,10399n,shift.bound(m,y,h),{==})
 
 def bounds.year(+y: Nat,+m: Nat) -> N.lt(era.year(y,m),400n):
   N.mod_lt(shifted(y,m),399n)

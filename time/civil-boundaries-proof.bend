@@ -31,9 +31,14 @@ def pack.value(+b: Nat,+c: Nat,+r: Nat,+p: Nat,+out: Nat,e: {Nat.mul(b,c) == p :
 def pack.top() -> {A.pack(400n,25n,399n) == 10399n : Nat}:
   pack.value(400n,25n,399n,10000n,10399n,times400(),{==})
 
+def shifted.sum(+y: Nat,+m: Nat,+a: Nat,+out: Nat,em: {D.mshift(m) == a : Nat},e: {Nat.add(a,y) == out : Nat}) ->
+  {D.shifted(y,m) == out : Nat}:
+  %Equal.sym(Nat,D.mshift(m),a,em) : {Nat.add(y,_) == out : Nat}
+  Equal.trans(Nat,Nat.add(y,a),Nat.add(a,y),out,N.add_comm(y,a),e)
+
 def end.shift() -> {D.shifted(9999n,12n) == A.pack(400n,25n,399n) : Nat}:
   Equal.trans(Nat,D.shifted(9999n,12n),10399n,A.pack(400n,25n,399n),
-    Equal.trans(Nat,Nat.add(9999n,400n),Nat.add(400n,9999n),10399n,N.add_comm(9999n,400n),{==}),
+    shifted.sum(9999n,12n,400n,10399n,{==},{==}),
     Equal.sym(Nat,A.pack(400n,25n,399n),10399n,pack.top()))
 
 def end.era() -> {D.era(9999n,12n) == 25n : Nat}:
