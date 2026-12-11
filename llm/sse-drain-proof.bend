@@ -1958,3 +1958,26 @@ law line_end_refines:
       Tree.reify(U32, a), len, s, Refinement.eol_index(U32.to_nat((len - s : U32)), a, s), cr, st),
     Sse.line.end(U32.is_eq(Refinement.eol_index(U32.to_nat((other - t : U32)), b, t), other),
       Tree.reify(U32, b), other, t, Refinement.eol_index(U32.to_nat((other - t : U32)), b, t), cr, next), limit)
+
+def feed_compose(xs: List<&2,String>,ys: List<&2,String>,r: Sse.Reader & List<&1,Sse.Message>) ->
+  {Laws.feed(List.append(&2,String,xs,ys),r) == Laws.feed(ys,Laws.feed(xs,r)) : Sse.Reader & List<&1,Sse.Message>}:
+  match xs:
+    case Nil{}: {==}
+    case Con{h,t}:
+      (rd,acc) = r
+      feed_compose(t,ys,Laws.feed_drain(Sse.feed(rd,Laws.b(h)),acc))
+
+def feed_octets(chunk: String,r: Sse.Reader & List<&1,Sse.Message>) -> Sse.Reader & List<&1,Sse.Message>:
+  match chunk:
+    case SNil{}: r
+    case SCon{c,t}:
+      (rd,acc) = r
+      feed_octets(t,Laws.feed_drain(Sse.feed(rd,Laws.b(SCon{c,SNil{}})),acc))
+
+def octet_compose(a: String,b: String,r: Sse.Reader & List<&1,Sse.Message>) ->
+  {feed_octets(a ++ b,r) == feed_octets(b,feed_octets(a,r)) : Sse.Reader & List<&1,Sse.Message>}:
+  match a:
+    case SNil{}: {==}
+    case SCon{c,t}:
+      (rd,acc) = r
+      octet_compose(t,b,Laws.feed_drain(Sse.feed(rd,Laws.b(SCon{c,SNil{}})),acc))
