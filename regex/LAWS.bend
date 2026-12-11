@@ -8,6 +8,7 @@ import ./capture-proof.bend as Capture
 import ./capture-loop-compiled-proof.bend as Closure
 import ../encoding/encoding.bend as Encoding
 import ../encoding/utf8-spec.bend as UTF8
+import ./backtrack-model.bend as Backtrack
 
 # A compiled bit engine returns the same verdict as the String VM.
 law string_engines_agree:
@@ -71,6 +72,21 @@ law utf8_literal_prefilter_invariant:
   for program_fits: N.lt(Closure.cfuel(re), program_limit)
   {R.find.bytes(re, Encoding.utf8.encode(s)) == R.find.bytes(without_literal(re), Encoding.utf8.encode(s)) :
     Bytes.Bytes & Maybe<&2, List<&2, Maybe<&2, R.Span>>>}
+
+# Try roots from left to right and exhaust a branch before trying its sibling.
+# The reference interprets the compiled instructions without Pike or prefilters.
+law leftmost_first_captures:
+  for pat: String
+  for re: R.Regex
+  for compiled: {R.compile(pat) == Some{re} : Maybe<&2, R.Regex>}
+  for s: String
+  for input_limit: Nat
+  for input_capacity: {input_limit == L.pow2(32n) : Nat}
+  for input_fits: N.lt(String.length(s), input_limit)
+  for program_limit: Nat
+  for program_capacity: {program_limit == L.pow2(31n) : Nat}
+  for program_fits: N.lt(Closure.cfuel(re), program_limit)
+  {R.find(re, s) == Backtrack.spans(re, s) : Maybe<&2, List<&2, Maybe<&2, R.Span>>>}
 
 law compile_accepts_syntax:
   for pat: String

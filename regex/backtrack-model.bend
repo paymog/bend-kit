@@ -106,3 +106,10 @@ def find(s: String, +fuel: Nat, +prog: R.Trie<R.Inst>, +pos: U32, +prev: Maybe<&
     case SCon{+h, +tail}:
       or_else(anchored(SCon{h, tail}, fuel, prog, pos, prev, R.Th{0, init}),
         _ => find(tail, fuel, prog, (pos + 1 : U32), Some{h}, init))
+
+def captures(re: R.Regex, s: String) -> Answer():
+  R.Regex{prog, fuel, slots, _, _, _, _, _, _, _, _, _, _} = re
+  find(s, fuel, prog, 0, None{}, List.replicate(Maybe<&2, U32>, slots, None{}))
+
+def spans(re: R.Regex, s: String) -> Maybe<&2, List<&2, Maybe<&2, R.Span>>>:
+  R.find.spans(captures(re, s))
