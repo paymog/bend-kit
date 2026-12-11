@@ -1,5 +1,237 @@
 import Base
 import ./LAWS.bend as Laws
+import ./parse.bend as P
+import bend-mathlib@0.8.0.0/nat.bend as N
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
+
+def map_id(~A: Data, r: P.Res<A>) -> {P.map.r(~A, ~A, ~(x => x), r) == r : P.Res<A>}:
+  match r:
+    case P.Ok{v, c}: {==}
+    case P.Err{o, w}: {==}
+
+def Laws.map_identity(A, p, c):
+  map_id(~A, p(c))
+
+def map_comp(~A: Data, ~B: Data, ~C: Data, ~f: A -> B, ~g: B -> C, r: P.Res<A>) ->
+    {P.map.r(~A, ~C, ~(x => g(f(x))), r) == P.map.r(~B, ~C, ~g, P.map.r(~A, ~B, ~f, r)) : P.Res<C>}:
+  match r:
+    case P.Ok{v, c}: {==}
+    case P.Err{o, w}: {==}
+
+def Laws.map_composition(A, B, C, p, f, g, c):
+  map_comp(~A, ~B, ~C, ~f, ~g, p(c))
+
+def Laws.bind_left_identity(A, B, k, a, c):
+  {==}
+
+def bind_id(~A: Data, r: P.Res<A>) -> {P.bind.r(~A, ~A, ~(v => c => P.pure(A, v, c)), r) == r : P.Res<A>}:
+  match r:
+    case P.Ok{v, c}: {==}
+    case P.Err{o, w}: {==}
+
+def Laws.bind_right_identity(A, p, c):
+  bind_id(~A, p(c))
+
+def bind_assoc(~A: Data, ~B: Data, ~C: Data, ~k: A -> P.Cur -> P.Res<B>, ~j: B -> P.Cur -> P.Res<C>, r: P.Res<A>) ->
+    {P.bind.r(~B, ~C, ~j, P.bind.r(~A, ~B, ~k, r)) ==
+      P.bind.r(~A, ~C, ~(v => c => P.bind(~B, ~C, ~(d => k(v, d)), ~j, c)), r) : P.Res<C>}:
+  match r:
+    case P.Ok{v, c}: {==}
+    case P.Err{o, w}: {==}
+
+def Laws.bind_associativity(A, B, C, p, k, j, c):
+  bind_assoc(~A, ~B, ~C, ~k, ~j, p(c))
+
+def seq_last(~A: Data, ~B: Data, ~C: Data, +a: A, +b: B, r: P.Res<C>) ->
+    {P.map.r(~P.Both(P.Both(A, B), C), ~P.Both(A, P.Both(B, C)), ~(v => Laws.reassociate(A, B, C, v)),
+       P.seq.b(P.Both(A, B), C, (a, b), r)) ==
+     P.seq.b(A, P.Both(B, C), a, P.seq.b(B, C, b, r)) : P.Res<P.Both(A, P.Both(B, C))>}:
+  match r:
+    case P.Ok{v, c}: {==}
+    case P.Err{o, w}: {==}
+
+def seq_middle(~A: Data, ~B: Data, ~C: Data, ~r: P.Cur -> P.Res<C>, +a: A, b: P.Res<B>) ->
+    {P.map.r(~P.Both(P.Both(A, B), C), ~P.Both(A, P.Both(B, C)), ~(v => Laws.reassociate(A, B, C, v)),
+       P.seq.a(~P.Both(A, B), ~C, ~r, P.seq.b(A, B, a, b))) ==
+     P.seq.b(A, P.Both(B, C), a, P.seq.a(~B, ~C, ~r, b)) : P.Res<P.Both(A, P.Both(B, C))>}:
+  match b:
+    case P.Ok{v, c}: seq_last(~A, ~B, ~C, a, v, r(c))
+    case P.Err{o, w}: {==}
+
+def seq_first(~A: Data, ~B: Data, ~C: Data, ~q: P.Cur -> P.Res<B>, ~r: P.Cur -> P.Res<C>, a: P.Res<A>) ->
+    {P.map.r(~P.Both(P.Both(A, B), C), ~P.Both(A, P.Both(B, C)), ~(v => Laws.reassociate(A, B, C, v)),
+       P.seq.a(~P.Both(A, B), ~C, ~r, P.seq.a(~A, ~B, ~q, a))) ==
+     P.seq.a(~A, ~P.Both(B, C), ~(d => P.seq(~B, ~C, ~q, ~r, d)), a) : P.Res<P.Both(A, P.Both(B, C))>}:
+  match a:
+    case P.Ok{v, c}: seq_middle(~A, ~B, ~C, ~r, v, q(c))
+    case P.Err{o, w}: {==}
+
+def Laws.seq_associativity(A, B, C, p, q, r, c):
+  seq_first(~A, ~B, ~C, ~q, ~r, p(c))
+
+def progress_error(-A: Data, +v: A, d: P.Cur, +o: U32, h: {U32.is_lt(o, P.off(d)) == False{} : Bool}) ->
+    {P.progress(A, o, P.Ok{v, d}) == P.Err{P.off(d), "progress"} : P.Res<A>}:
+  match d:
+    case P.Cur{s, +o2, n}:
+      %Equal.sym(Bool,U32.is_lt(o, o2),False{},h) : {P.progress.if(A, _, v, P.Cur{s, o2, n}, o2) == P.Err{o2, "progress"} : P.Res<A>}
+      {==}
+
+def many_error(~A: Data, ~p: P.Cur -> P.Res<A>, fuel: Nat, +c: P.Cur, o: U32, want: String) ->
+    {P.many.go(~A, ~p, fuel, c, Nil{}, P.Err{o, want}) == P.Ok{Nil{}, c} : P.Res<List<&2, A>>}:
+  match fuel:
+    case 0n: {==}
+    case 1n+k: {==}
+
+def Laws.many_stops_without_progress(A, p, c, v, d, run, stuck):
+  %Equal.sym(P.Res<A>,p(c),P.Ok{v, d},run) :
+    {P.many.go(~A, ~p, P.fuel(c), c, Nil{}, P.progress(A, P.off(c), _)) == P.Ok{Nil{}, c} : P.Res<List<&2, A>>}
+  %Equal.sym(P.Res<A>,P.progress(A, P.off(c), P.Ok{v, d}),P.Err{P.off(d), "progress"},progress_error(A,v,d,P.off(c),stuck)) :
+    {P.many.go(~A, ~p, P.fuel(c), c, Nil{}, _) == P.Ok{Nil{}, c} : P.Res<List<&2, A>>}
+  many_error(~A, ~p, P.fuel(c), c, P.off(d), "progress")
+
+def reverse_count(-A: Data, xs: List<&2, A>, +acc: List<&2, A>) ->
+    {List.length(&2, A, List.reverse.go(&2, A, xs, acc)) == Nat.add(List.length(&2, A, xs), List.length(&2, A, acc)) : Nat}:
+  match xs:
+    case Nil{}: {==}
+    case h <> +t:
+      +x = List.length(&2, A, t)
+      +y = List.length(&2, A, acc)
+      %N.add_succ(x,y) : {List.length(&2, A, List.reverse.go(&2, A, t, h <> acc)) == _ : Nat}
+      reverse_count(A, t, h <> acc)
+
+def count_reversed(-A: Data, +acc: List<&2, A>) -> {List.length(&2, A, List.reverse(&2, A, acc)) == List.length(&2, A, acc) : Nat}:
+  +n = List.length(&2, A, acc)
+  Equal.trans(Nat, List.length(&2, A, List.reverse(&2, A, acc)), Nat.add(n,0n), n, reverse_count(A,acc,Nil{}), N.add_zero(n))
+
+def result_bound(-A: Data, +acc: List<&2, A>, +f: Nat) ->
+    N.le(List.length(&2, A, List.reverse(&2, A, acc)), Nat.add(f,List.length(&2, A, acc))):
+  +n = List.length(&2, A, acc)
+  %Equal.sym(Nat,List.length(&2, A, List.reverse(&2, A, acc)),n,count_reversed(A,acc)) : N.le(_,Nat.add(f,n))
+  N.le_add_left(n,f)
+
+def many_bound(~A: Data, ~p: P.Cur -> P.Res<A>, fuel: Nat, c: P.Cur, +acc: List<&2, A>, result: P.Res<A>) ->
+    N.le(Laws.result_count(A, P.many.go(~A, ~p, fuel, c, acc, result)), Nat.add(fuel,List.length(&2, A, acc))):
+  match fuel:
+    case 0n:
+      result_bound(A,acc,0n)
+    case 1n+ +k:
+      match result:
+        case P.Err{o,w}:
+          result_bound(A,acc,1n+k)
+        case P.Ok{+v,+d}:
+          %N.add_succ(k,List.length(&2, A, acc)) : N.le(Laws.result_count(A,P.many.go(~A,~p,k,d,v <> acc,P.progress(A,P.off(d),p(d)))),_)
+          many_bound(~A,~p,k,d,v <> acc,P.progress(A,P.off(d),p(d)))
+
+def Laws.many_bounded(A, p, c):
+  %N.add_zero(P.fuel(c)) :
+    N.le(Laws.result_count(A,P.many(~A,~p,c)),_)
+  many_bound(~A,~p,P.fuel(c),c,Nil{},P.progress(A,P.off(c),p(c)))
+
+def first(-A: Data, a: P.Res<A>, b: P.Res<A>) -> P.Res<A>:
+  match a:
+    case P.Ok{v,c}: P.Ok{v,c}
+    case P.Err{o,w}:
+      match b:
+        case P.Ok{v,c}: P.Ok{v,c}
+        case P.Err{p,z}: P.Err{U32.max(o,p),""}
+
+def max_body(+a: U32, +b: U32) ->
+    {U32.max(a,b) == Bool.pick(U32,Cmp.is_lt(U32.cmp(a,b)),b,a) : U32}:
+  match a b:
+    case U32{x} U32{y}: {==}
+
+def alt_pick_at(-A: Data, c: Cmp, +a: U32, +b: U32, x: String, y: String) ->
+    {Laws.without_want(A,P.alt.pick(A,c,a,x,b,y)) == P.Err{Bool.pick(U32,Cmp.is_lt(c),b,a),""} : P.Res<A>}:
+  match c:
+    case LT{}: {==}
+    case EQ{}: {==}
+    case GT{}: {==}
+
+def observe_err(-A: Data, +o: U32, w: String, r: P.Res<A>) ->
+    {Laws.without_want(A,P.alt.e(A,o,w,r)) == first(A,P.Err{o,""},Laws.without_want(A,r)) : P.Res<A>}:
+  match r:
+    case P.Ok{v,c}: {==}
+    case P.Err{+p,+x}:
+      %Equal.sym(U32,U32.max(o,p),Bool.pick(U32,Cmp.is_lt(U32.cmp(o,p)),p,o),max_body(o,p)) :
+        {Laws.without_want(A,P.alt.pick(A,U32.cmp(o,p),o,w,p,x)) == P.Err{_,""} : P.Res<A>}
+      alt_pick_at(A,U32.cmp(o,p),o,p,w,x)
+
+def observe_alt(~A: Data, ~q: P.Cur -> P.Res<A>, +c: P.Cur, a: P.Res<A>) ->
+    {Laws.without_want(A,P.alt.r(~A,~q,c,a)) == first(A,Laws.without_want(A,a),Laws.without_want(A,q(c))) : P.Res<A>}:
+  match a:
+    case P.Ok{v,d}: {==}
+    case P.Err{o,w}: observe_err(A,o,w,q(c))
+
+def first_assoc(-A: Data, a: P.Res<A>, b: P.Res<A>, c: P.Res<A>) ->
+    {first(A,first(A,a,b),c) == first(A,a,first(A,b,c)) : P.Res<A>}:
+  match a:
+    case P.Ok{v,d}: {==}
+    case P.Err{+o,w}:
+      match b:
+        case P.Ok{v,d}: {==}
+        case P.Err{+p,x}:
+          match c:
+            case P.Ok{v,d}: {==}
+            case P.Err{+q,y}:
+              Equal.cong(U32,P.Res<A>,n => P.Err{n,""},U32.max(U32.max(o,p),q),U32.max(o,U32.max(p,q)),L.u32_max_assoc(o,p,q))
+
+def Laws.alt_associativity(A, p, q, r, c):
+  +x = Laws.without_want(A,p(c))
+  +y = Laws.without_want(A,q(c))
+  +z = Laws.without_want(A,r(c))
+  +l = P.alt(~A,~p,~q,c)
+  +m = P.alt(~A,~q,~r,c)
+  %Equal.sym(P.Res<A>,Laws.without_want(A,P.alt.r(~A,~r,c,l)),first(A,Laws.without_want(A,l),z),observe_alt(~A,~r,c,l)) :
+    {_ == Laws.without_want(A,P.alt(~A,~p,~(d => P.alt(~A,~q,~r,d)),c)) : P.Res<A>}
+  %Equal.sym(P.Res<A>,Laws.without_want(A,P.alt(~A,~p,~(d => P.alt(~A,~q,~r,d)),c)),first(A,x,Laws.without_want(A,m)),
+    observe_alt(~A,~(d => P.alt(~A,~q,~r,d)),c,p(c))) :
+    {first(A,Laws.without_want(A,l),z) == _ : P.Res<A>}
+  %Equal.sym(P.Res<A>,Laws.without_want(A,l),first(A,x,y),observe_alt(~A,~q,c,p(c))) :
+    {first(A,_,z) == first(A,x,Laws.without_want(A,m)) : P.Res<A>}
+  %Equal.sym(P.Res<A>,Laws.without_want(A,m),first(A,y,z),observe_alt(~A,~r,c,q(c))) :
+    {first(A,first(A,x,y),z) == first(A,x,_) : P.Res<A>}
+  first_assoc(A,x,y,z)
+
+def Laws.start_valid(s):
+  ({==},{==})
+
+def cursor_add(+o: U32, +delta: U32, +n: Nat, +len: Nat, cap: N.lt(len,L.pow2(32n)),
+    +total: {Nat.add(Nat.add(U32.to_nat(o),U32.to_nat(delta)),n) == len : Nat}) ->
+    {Nat.add(U32.to_nat(U32.add(o,delta)),n) == len : Nat}:
+  +more = Nat.add(U32.to_nat(o),U32.to_nat(delta))
+  room = N.lt_of_le_of_lt(more,Nat.add(more,n),L.pow2(32n),N.le_add_right(more,n),
+    L.lt_rw(Nat.add(more,n),len,L.pow2(32n),total,cap))
+  %Equal.sym(Nat,U32.to_nat(U32.add(o,delta)),more,L.u32_add_nat(o,delta,room)) : {Nat.add(_,n) == len : Nat}
+  total
+
+def cursor_inc(+o: U32, +n: Nat, +len: Nat, cap: N.lt(len,L.pow2(32n)),
+    total: {Nat.add(U32.to_nat(o),1n+n) == len : Nat}) ->
+    {Nat.add(U32.to_nat(U32.add(o,1)),n) == len : Nat}:
+  +j = U32.to_nat(o)
+  +w = U32.to_nat(1)
+  cursor_add(o,1,n,len,cap,Equal.trans(Nat,Nat.add(Nat.add(j,w),n),Nat.add(j,1n+n),len,N.add_assoc(j,w,n),total))
+
+def satisfy_step(ok: Bool, h: U32, +tail: String, +o: U32, +n: Nat, want: String, +len: Nat,
+    cap: N.lt(len,L.pow2(32n)), +fuel: {1n+String.length(tail) == n : Nat}, total: {Nat.add(U32.to_nat(o),n) == len : Nat}) ->
+    Laws.cursor_result(U32,len,P.satisfy.if(ok,h,tail,o,n,want)):
+  match ok:
+    case False{}: Unit{}
+    case True{}:
+      %fuel : Laws.cursor_valid(len,P.Cur{tail,U32.add(o,1),P.dec(_)})
+      ({==},cursor_inc(o,String.length(tail),len,cap,(%Equal.sym(Nat,1n+String.length(tail),n,fuel) : {Nat.add(U32.to_nat(o),_) == len : Nat}; total)))
+
+def satisfy_valid(~f: @+c: U32 -> Bool, want: String, c: P.Cur, +len: Nat, cap: N.lt(len,L.pow2(32n)), valid: Laws.cursor_valid(len,c)) ->
+    Laws.cursor_result(U32,len,P.satisfy(~f,want,c)):
+  match c:
+    case P.Cur{s,+o,+n}:
+      match s:
+        case SNil{}: Unit{}
+        case SCon{Chr{+h},+t}:
+          (fuel,total) = valid
+          satisfy_step(f(h),h,t,o,n,want,len,cap,fuel,total)
+
+def Laws.satisfy_preserves_cursor(accept, want, c, len, cap, valid):
+  satisfy_valid(~accept,want,c,len,cap,valid)
 
 def Laws.start_len():
   {==}
