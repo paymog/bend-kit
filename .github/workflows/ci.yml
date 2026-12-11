@@ -285,7 +285,7 @@ jobs:
         with:
           bun-version: ${{ env.BUN_VERSION }}
       - name: Install libsecp256k1
-        if: matrix.package == 'secp256k1'
+        if: matrix.package == 'secp256k1' || matrix.package == 'bitcoin'
         run: |
           git clone --depth 1 --branch v0.7.0 https://github.com/bitcoin-core/secp256k1.git "$RUNNER_TEMP/secp256k1"
           cmake -S "$RUNNER_TEMP/secp256k1" -B "$RUNNER_TEMP/secp256k1/build" -DSECP256K1_BUILD_TESTS=OFF \
