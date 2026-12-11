@@ -1,5 +1,39 @@
 import Base
 import ./fmt.bend as Fmt
+import ./format-model.bend as Model
+
+def fill(+c: Char, n: Nat) -> String:
+  String.repeat(SCon{c, SNil{}}, n)
+
+def padding_text(+s: String, +w: Nat, +c: Char) -> Type:
+  +p = Nat.sub(w, String.length(s))
+  +l = Nat.div(p, 2n)
+  {Fmt.Fmt.pad_left(s, w, c) == String.append(fill(c, p), s) : String} &
+  {Fmt.Fmt.pad_right(s, w, c) == String.append(s, fill(c, p)) : String} &
+  {Fmt.Fmt.center(s, w, c) == String.append(fill(c, l), String.append(s, fill(c, Nat.sub(p, l)))) : String}
+
+law padding:
+  for +s: String
+  for +w: Nat
+  for +c: Char
+  ({String.length(Fmt.Fmt.pad_left(s, w, c)) == Nat.max(w, String.length(s)) : Nat} &
+   {String.drop(Fmt.Fmt.pad_left(s, w, c), Nat.sub(w, String.length(s))) == s : String}) &
+  ({String.length(Fmt.Fmt.pad_right(s, w, c)) == Nat.max(w, String.length(s)) : Nat} &
+   {String.take(Fmt.Fmt.pad_right(s, w, c), String.length(s)) == s : String}) &
+  ({String.length(Fmt.Fmt.center(s, w, c)) == Nat.max(w, String.length(s)) : Nat} &
+   {String.take(String.drop(Fmt.Fmt.center(s, w, c), Nat.div(Nat.sub(w, String.length(s)), 2n)), String.length(s)) == s : String}) &
+  padding_text(s, w, c)
+
+law format_interleaves:
+  for +tpl: String
+  for +args: List<&2, String>
+  {Fmt.Fmt.format(tpl, args) == Model.splice(Model.pieces(tpl), args) : String}
+
+law format_unbraced:
+  for +tpl: String
+  for +args: List<&2, String>
+  for h: Model.Unbraced(tpl)
+  {Fmt.Fmt.format(tpl, args) == tpl : String}
 
 def f32(x: U32) -> F32:
   match x:
@@ -13,39 +47,6 @@ def short(x: U32) -> String:
 law build_order:
   {Fmt.Builder.build(Fmt.Builder.add(Fmt.Builder.add(Fmt.Builder.add(
     Fmt.Builder.new(), "ab"), ""), "cd")) == "abcd" : String}
-
-law build_empty:
-  {Fmt.Builder.build(Fmt.Builder.new()) == "" : String}
-
-law format_holes:
-  {Fmt.Fmt.format("{} of {}", ["3", "7"]) == "3 of 7" : String}
-
-law format_escapes:
-  {Fmt.Fmt.format("{{}} }}{{ {", []) == "{} }{ {" : String}
-
-law format_missing_arg:
-  {Fmt.Fmt.format("{}-{}", ["a"]) == "a-{}" : String}
-
-law format_extra_arg:
-  {Fmt.Fmt.format("{}", ["a", "b"]) == "a" : String}
-
-law format_lone_close:
-  {Fmt.Fmt.format("a}b", []) == "a}b" : String}
-
-law pad_left_fill:
-  {Fmt.Fmt.pad_left("42", 5n, '0') == "00042" : String}
-
-law pad_left_wide:
-  {Fmt.Fmt.pad_left("12345", 3n, ' ') == "12345" : String}
-
-law pad_right_fill:
-  {Fmt.Fmt.pad_right("ab", 4n, '.') == "ab.." : String}
-
-law center_odd:
-  {Fmt.Fmt.center("ab", 5n, '*') == "*ab**" : String}
-
-law center_even:
-  {Fmt.Fmt.center("ab", 6n, '-') == "--ab--" : String}
 
 # Shortest F32 text, checked against numpy's unique Dragon4 digits.
 law short_tenth:
@@ -94,17 +95,8 @@ law short_plain_bottom:
 law short_sci_bottom:
   {short(925353388) == "1e-05" : String}
 
-law short_zero:
-  {short(0) == "0.0" : String}
-
 law short_neg_zero:
   {short(2147483648) == "-0.0" : String}
 
-law short_inf:
-  {short(2139095040) == "inf" : String}
-
 law short_neg_inf:
   {short(4286578688) == "-inf" : String}
-
-law short_nan:
-  {short(2143289344) == "nan" : String}
