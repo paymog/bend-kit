@@ -7,6 +7,7 @@ import bend-kit-collections@0.1.6.0/order.bend as Order
 import bend-kit-collections@0.1.6.0/LAWS.bend as CL
 import bend-kit-collections@0.1.6.0/PROOF.bend as CP
 import ./LAWS.bend as Laws
+import ./trace-proof.bend as Trace
 
 # Bool and order lemmas
 # ---------------------
@@ -35,11 +36,6 @@ def and_right(x: Bool, -y: Bool, e: {Bool.and(x, y) == True{} : Bool}) -> {y == 
 # a < b gives a + 1 <= b.
 def lt_succ(+a: Nat, +b: Nat, h: MNat.lt(a, b)) -> MNat.le(1n+a, b):
   %MNat.is_lt_eq_succ_le(a, b) : {_ == True{} : Bool}
-  h
-
-# a <= b gives a < b + 1.
-def lt_of_le_succ(+a: Nat, +b: Nat, h: MNat.le(a, b)) -> MNat.lt(a, 1n+b):
-  %Equal.sym(Bool, Nat.is_lt(a, 1n+b), Nat.is_le(1n+a, 1n+b), MNat.is_lt_eq_succ_le(a, 1n+b)) : {_ == True{} : Bool}
   h
 
 def lt_le(+a: Nat, +b: Nat, +c: Nat, ab: MNat.lt(a, b), bc: MNat.le(b, c)) -> MNat.lt(a, c):
@@ -72,20 +68,21 @@ def Laws.read_fresh(V, s, now):
     case C.Slot{n, f, m}:
       read_fresh.go(V, m, now)
 
-def Laws.read_serves(V, n, f, e, now, h):
-  %Equal.sym(Bool, Nat.is_lt(now, C.Entry.expires(V, e)), True{}, h) : {C.Slot.serve(V, _, e) == Some{e} : Maybe<&2, C.Entry<V>>}
+def serve_fresh(-V: Data, +e: C.Entry<V>, +now: Nat, h: MNat.lt(now, C.Entry.expires(V, e))) ->
+  {C.Slot.serve(V, Nat.is_lt(now, C.Entry.expires(V, e)), e) == Some{e} : Maybe<&2, C.Entry<V>>}:
+  %Equal.sym(Bool, Nat.is_lt(now, C.Entry.expires(V, e)), True{}, h) :
+    {C.Slot.serve(V, _, e) == Some{e} : Maybe<&2, C.Entry<V>>}
   {==}
 
-def Laws.read_expired(V, n, f, e, now, h):
+def deny_expired(-V: Data, +e: C.Entry<V>, +now: Nat, h: MNat.le(C.Entry.expires(V, e), now)) ->
+  {C.Slot.serve(V, Nat.is_lt(now, C.Entry.expires(V, e)), e) == None{} : Maybe<&2, C.Entry<V>>}:
   +x = C.Entry.expires(V, e)
-  %Equal.sym(Bool, Nat.is_lt(now, x), False{}, not_true(Nat.is_lt(now, x), Equal.trans(Bool, Bool.not(Nat.is_lt(now, x)), Nat.is_le(x, now), True{}, MNat.not_is_lt(now, x), h))) : {C.Slot.serve(V, _, e) == None{} : Maybe<&2, C.Entry<V>>}
+  %Equal.sym(Bool, Nat.is_lt(now, x), False{}, MNat.not_lt_of_le(x, now, h)) :
+    {C.Slot.serve(V, _, e) == None{} : Maybe<&2, C.Entry<V>>}
   {==}
 
 # Generations
 # -----------
-
-def Laws.new_valid(V):
-  {==}
 
 def step_valid.complete(-V: Data, b: Bool, +n: Nat, +f: Nat, -m: Maybe<&2, C.Entry<V>>, +g: Nat, -e: C.Entry<V>, eb: {Bool.and(Nat.is_le(f, g), Nat.is_lt(g, n)) == b : Bool}, h: MNat.le(f, n)) -> Laws.valid(V, C.Slot.complete.if(V, b, n, f, m, g, e)):
   match b:
@@ -166,23 +163,10 @@ def Laws.stale_forever(V, os, p, s, h, g, at, r, e):
 # Invalidation
 # ------------
 
-def Laws.invalidate_clears(V, s, now):
-  match s:
-    case C.Slot{n, f, m}:
-      {==}
-
 def Laws.invalidate_forever(V, os, p, s, g, at, r, e):
   match s:
     case C.Slot{+n, f, m}:
       Laws.stale_forever(V, os, p, C.Slot{n, n, None{}}, MNat.le_refl(n), g, at, r, e)
-
-def Laws.older_loses(V, p, n, f, m, g, at, r, hf, hn, u, at2, r2, hu):
-  +p = p
-  +n = n
-  +at = at
-  +r = r
-  %Equal.sym(C.Slot<V>, C.Slot.complete(V, p, C.Slot{n, f, m}, g, at, r), C.Slot{n, 1n+g, Some{C.Entry.of(V, r, p, at)}}, Laws.complete_lands(V, p, n, f, m, g, at, r, hf, hn)) : {C.Slot.complete(V, p, _, u, at2, r2) == C.Slot{n, 1n+g, Some{C.Entry.of(V, r, p, at)}} : C.Slot<V>}
-  Laws.complete_stale(V, p, C.Slot{n, 1n+g, Some{C.Entry.of(V, r, p, at)}}, u, at2, r2, lt_of_le_succ(u, g, hu))
 
 # Negative results
 # ----------------
@@ -191,21 +175,16 @@ def Laws.negative_served(V, ttl, neg, n, f, m, g, at, hf, hn, now, h):
   +ttl = ttl
   +n = n
   %Equal.sym(C.Slot<V>, C.Slot.complete(V, C.Policy{ttl, neg}, C.Slot{n, f, m}, g, at, C.Missing{}), C.Slot{n, 1n+g, Some{C.Miss{Nat.add(at, neg)}}}, Laws.complete_lands(V, C.Policy{ttl, neg}, n, f, m, g, at, C.Missing{}, hf, hn)) : {C.Slot.read(V, _, now) == Some{C.Miss{Nat.add(at, neg)}} : Maybe<&2, C.Entry<V>>}
-  Laws.read_serves(V, n, 1n+g, C.Miss{Nat.add(at, neg)}, now, h)
+  serve_fresh(V, C.Miss{Nat.add(at, neg)}, now, h)
 
 def Laws.negative_expires(V, ttl, neg, n, f, m, g, at, hf, hn, now, h):
   +ttl = ttl
   +n = n
   %Equal.sym(C.Slot<V>, C.Slot.complete(V, C.Policy{ttl, neg}, C.Slot{n, f, m}, g, at, C.Missing{}), C.Slot{n, 1n+g, Some{C.Miss{Nat.add(at, neg)}}}, Laws.complete_lands(V, C.Policy{ttl, neg}, n, f, m, g, at, C.Missing{}, hf, hn)) : {C.Slot.read(V, _, now) == None{} : Maybe<&2, C.Entry<V>>}
-  Laws.read_expired(V, n, 1n+g, C.Miss{Nat.add(at, neg)}, now, h)
+  deny_expired(V, C.Miss{Nat.add(at, neg)}, now, h)
 
 # Eviction
 # --------
-
-def Laws.evict_clears(V, s, now):
-  match s:
-    case C.Slot{n, f, m}:
-      {==}
 
 def evict_same.complete(-V: Data, b: Bool, -t: List<&2, Laws.Op<V>>, -p: C.Policy, -n: Nat, -f: Nat, -e1: Maybe<&2, C.Entry<V>>, -e2: Maybe<&2, C.Entry<V>>, -g: Nat, -e: C.Entry<V>,
   ih: {C.Slot.evict(V, Laws.run(V, t, p, C.Slot{n, f, e1})) == C.Slot.evict(V, Laws.run(V, t, p, C.Slot{n, f, e2})) : C.Slot<V>})
@@ -286,9 +265,6 @@ def put_other(
     CL.omap_get_put_other_key(~String, ~C.Slot<V>, ~Order.string, ~CL.order_string_refl, ~CL.order_string_eq,
       ~CL.order_string_flip, ~CL.order_string_trans, slots, tree, key, other, ne_cmp(key, other, ne), s))
 
-def Laws.new_keyed(V, p):
-  {==}
-
 def Laws.apply_keyed(V, o, c, h, key):
   match c:
     case C.Cache{+p, +slots}:
@@ -303,3 +279,6 @@ def Laws.apply_other_key(V, o, c, h, key, other, ne):
       %Equal.sym(C.Cache<V>, Laws.apply(~V, o, C.Cache{p, slots}, key), C.Cache.put(~V, p, slots, key, next(~V, o, p, slots, key)), apply_put(~V, o, p, slots, key)) :
         {Laws.slot(~V, _, other) == Laws.slot(~V, C.Cache{p, slots}, other) : C.Slot<V>}
       put_other(~V, p, slots, h, key, other, ne, next(~V, o, p, slots, key))
+
+def Laws.read_trace_model(V, os, p, now):
+  Trace.trace(V, os, p, now, 0n, 0n, None{})
