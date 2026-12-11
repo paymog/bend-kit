@@ -3,12 +3,12 @@
 Compact JWS tokens. HS256, HS384, HS512, RS256, and ES256. Claim checks, and JWKS lookup over `hairpin`.
 
 ```bend
-import bend-kit-jwt@0.18.0.1/jwt.bend as Jwt
+import bend-kit-jwt@0.18.1.0/jwt.bend as Jwt
 import bend-kit-hairpin@0.19.1.1/hairpin.bend as Hairpin
 import bend-kit-http@0.45.1.2/pure.bend as HttpPure
 ```
 
-`jwt.bend` imports that HTTP model module and `bend-kit-crypto@0.2.2.2`. JWKS response boundaries use `HttpPure.Res`. JSON and bytes use the named versions in the entry file. Times in claims are Unix seconds as `U32`, through 2106.
+`jwt.bend` imports that HTTP model module and `bend-kit-crypto@0.2.3.0`. JWKS response boundaries use `HttpPure.Res`. JSON and bytes use the named versions in the entry file. Times in claims are Unix seconds as `U32`, through 2106.
 
 `policy` pins one algorithm. `iss` and `aud` add the claims you require. `verify` rejects `alg` of `none` and any algorithm other than the pin. An HMAC secret must be at least as long as the digest. `sign` and `verify` are `IO` because the signature goes through libcrypto.
 

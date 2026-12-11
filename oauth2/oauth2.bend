@@ -1,6 +1,6 @@
 # OAuth 2.0 client credentials, refresh, and authorization code with PKCE over Hairpin. Source: https://github.com/paymog/bend-kit/tree/main/oauth2
 import Base
-import bend-kit-crypto@0.2.2.2/crypto.bend as Crypto
+import bend-kit-crypto@0.2.3.0/crypto.bend as Crypto
 import bend-kit-hairpin@0.19.1.1/hairpin.bend as Hairpin
 import bend-kit-http@0.45.1.2/http.bend as Http
 import bend-kit-http@0.45.1.2/pure.bend as HttpPure
