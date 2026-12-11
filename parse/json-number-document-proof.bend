@@ -75,6 +75,13 @@ def fuel_eq(+p: List<&2,U32>,+n: U32,room: N.le(Scan.len(p),U32.to_nat(n)),pos: 
     Equal.trans(Nat,Nat.add(extra,need),Nat.add(need,extra),1n+Nat.add(k,3n+extra),N.add_comm(extra,need),
       Equal.cong(Nat,Nat,x => 1n+x,Nat.add(Nat.add(k,3n),extra),Nat.add(k,3n+extra),N.add_assoc(k,3n,extra))))
 
+def production(+f: Nat,+t: Tree.Tree<U32>,+n: U32,-out: Maybe<&1,Ref.Val>,
+    budget: {Space.fuel(n) == f : Nat},run: {Space.run(f,Space.fuel(n),t,n,Ref.BValue{0,Nil{}},0) == out : Maybe<&1,Ref.Val>}) ->
+    {Ref.parse.bytes(Bytes.Bytes{n,Tree.reify(U32,t)}) == out : Maybe<&1,Ref.Val>}:
+  +g = Space.fuel(n)
+  Equal.trans(Maybe<&1,Ref.Val>,Space.run(g,g,t,n,Ref.BValue{0,Nil{}},0),Space.run(f,g,t,n,Ref.BValue{0,Nil{}},0),out,
+    Equal.cong(Nat,Maybe<&1,Ref.Val>,x => Space.run(x,g,t,n,Ref.BValue{0,Nil{}},0),g,f,budget),run)
+
 def packed_leaf(+w: List<&2,U32>,+p: List<&2,U32>,+xs: List<&2,U32>,+t: Tree.Tree<U32>,+n: U32,+lim: Nat,
     +cap: N.le(lim,L.pow2(32n)),size: N.lt(Nat.add(U32.to_nat(n),3n),lim),
     +cur: Scan.Cur(List.append(&2,U32,w,List.append(&2,U32,p,xs)),t,n,0),white: Scan.Oks(~Ref.is_ws,w),
@@ -100,8 +107,8 @@ def packed_leaf(+w: List<&2,U32>,+p: List<&2,U32>,+xs: List<&2,U32>,+t: Tree.Tre
     Space.packed_value(w,q,t,n,g,Nat.add(k,f),0,i,Nil{},0,cur,white,Suffix.run_room(w,q,t,n,0,g,cur,large),not_space,ei)
   +leaf : {mid == end : Maybe<&1,Ref.Val>} =
     Value.num.leaf(Config.Loose{},p,xs,f,g,t,n,i,j,Nil{},0,lim,cap,size,large,all,ej,good,Packed.octets(p,ascii),stop)
-  %Equal.sym(Nat,g,1n+Nat.add(k,f),fuel_eq(p,n,room,Packed.nonempty(p,good))) : {Space.run(_,g,t,n,Ref.BValue{0,Nil{}},0) == end : Maybe<&1,Ref.Val>}
-  Equal.trans(Maybe<&1,Ref.Val>,start,mid,end,lead,leaf)
+  production(1n+Nat.add(k,f),t,n,end,fuel_eq(p,n,room,Packed.nonempty(p,good)),
+    Equal.trans(Maybe<&1,Ref.Val>,start,mid,end,lead,leaf))
 
 def numeric_stop(i: G.Integer,+s: String) -> Suffix.nonspace(Text.integer_text(i) ++ s):
   match i:
@@ -156,10 +163,11 @@ def string_start(+w: String,+neg: Bool,+i: G.Integer,+f: G.Fraction,+e: G.Expone
 def string_end(+w: String,+neg: Bool,+i: G.Integer,+f: G.Fraction,+e: G.Exponent,+s: String) -> P.Cur:
   Text.advance_from(Text.number_text(neg,i,f,e),s,string_start(w,neg,i,f,e,s))
 
-def string_leaf(+w: String,+neg: Bool,+i: G.Integer,+f: G.Fraction,+e: G.Exponent,+s: String,+lim: Nat,
+def replay_leaf(+w: String,+neg: Bool,+i: G.Integer,+f: G.Fraction,+e: G.Exponent,+s: String,+lim: Nat,
     +cap: N.le(lim,L.pow2(32n)),+fit: N.lt(String.length(w ++ (Text.number_text(neg,i,f,e) ++ s)),lim),
-    white: Token.All(~J.is_ws,w),si: Syntax.int_stop(i,Text.fraction_text(f) ++ (Text.exponent_text(e) ++ s)),
-    sf: Syntax.frac_stop(f,Text.exponent_text(e) ++ s),se: Syntax.exp_stop(e,s)) ->
+    white: Token.All(~J.is_ws,w),
+    word: {J.num(Text.place(Text.number_text(neg,i,f,e) ++ s,string_start(w,neg,i,f,e,s))) ==
+      P.Ok{Text.number_text(neg,i,f,e),string_end(w,neg,i,f,e,s)} : P.Res<String>}) ->
     {P.rec(~J.Val,~J.Fr,~J.open,~J.next,P.start(w ++ (Text.number_text(neg,i,f,e) ++ s))) ==
       P.Ok{J.Num{Text.number_text(neg,i,f,e)},Text.place(s,string_end(w,neg,i,f,e,s))} : P.Res<J.Val>}:
   +p = Text.number_text(neg,i,f,e)
@@ -176,7 +184,6 @@ def string_leaf(+w: String,+neg: Bool,+i: G.Integer,+f: G.Fraction,+e: G.Exponen
   +place = Text.place(s,end)
   +v : J.Val = J.Num{p}
   +wire_at = Text.place(r,mid)
-  +word = Replay.good(neg,i,f,e,s,o,left,lim,cap,Text.fit_after(w,r,0,n,lim,cap,fit),si,sf,se)
   +lead = Root.skip_before(w,r,0,n,white,number_stop(neg,i,f,e,s))
   +value = open_number(neg,i,f,e,s,o,left,p,end,word)
   +step = Equal.trans(P.Res<P.Step<J.Val,J.Fr>>,J.open(start),J.open(wire_at),P.Ok{P.Leaf{v},place},lead,
@@ -190,6 +197,19 @@ def string_leaf(+w: String,+neg: Bool,+i: G.Integer,+f: G.Fraction,+e: G.Exponen
     (%offset : {U32.is_lt(0,_) == True{} : Bool};
      progress_at(whole,s,n,lim,cap,Text.prefix_room(whole,s,0,lim,allfit),nonempty_append(w,p,Text.nonempty(neg,i,f,e))))
   Root.replay(start,v,s,at,fuel,step,progress)
+
+def string_leaf(+w: String,+neg: Bool,+i: G.Integer,+f: G.Fraction,+e: G.Exponent,+s: String,+lim: Nat,
+    +cap: N.le(lim,L.pow2(32n)),+fit: N.lt(String.length(w ++ (Text.number_text(neg,i,f,e) ++ s)),lim),
+    white: Token.All(~J.is_ws,w),si: Syntax.int_stop(i,Text.fraction_text(f) ++ (Text.exponent_text(e) ++ s)),
+    sf: Syntax.frac_stop(f,Text.exponent_text(e) ++ s),se: Syntax.exp_stop(e,s)) ->
+    {P.rec(~J.Val,~J.Fr,~J.open,~J.next,P.start(w ++ (Text.number_text(neg,i,f,e) ++ s))) ==
+      P.Ok{J.Num{Text.number_text(neg,i,f,e)},Text.place(s,string_end(w,neg,i,f,e,s))} : P.Res<J.Val>}:
+  +p = Text.number_text(neg,i,f,e)
+  +r = p ++ s
+  +n = String.length(w ++ r)
+  +c = string_start(w,neg,i,f,e,s)
+  replay_leaf(w,neg,i,f,e,s,lim,cap,fit,white,
+    Replay.good(neg,i,f,e,s,P.off(c),P.fuel(c),lim,cap,Text.fit_after(w,r,0,n,lim,cap,fit),si,sf,se))
 
 def valid_prefix(w: String,+s: String,valid: Utf8.scalars(w ++ s)) -> Utf8.scalars(w):
   match w:
@@ -226,6 +246,31 @@ def payload_size(+p: List<&2,U32>,+n: U32,+lim: Nat,ascii: G.Ascii(p),len: N.le(
   %Equal.sym(String,Utf8.encode(text),text,Packed.wire_text(p,ascii)) : N.lt(Nat.add(String.length(_),3n),lim)
   %Equal.sym(Nat,String.length(text),Scan.len(p),Seg.text.len(p)) : N.lt(Nat.add(_,3n),lim)
   N.lt_of_le_of_lt(Nat.add(Scan.len(p),3n),Nat.add(U32.to_nat(n),3n),lim,N.add_le_add_right(Scan.len(p),U32.to_nat(n),3n,len),size)
+
+def payload_spelling(+p: List<&2,U32>,+word: String,+lim: Nat,cap: N.le(lim,L.pow2(32n)),
+    txt: Domain.Text(Model.byte.text(p),lim),ascii: G.Ascii(p),eq: {Model.byte.text(p) == word : String}) ->
+    {Project.value(Ref.Num{Model.pack(p)}) == J.Num{word} : J.Val}:
+  Equal.trans(J.Val,Project.value(Ref.Num{Model.pack(p)}),J.Num{Model.byte.text(p)},J.Num{word},
+    payload(p,lim,cap,txt,ascii),
+    Equal.cong(String,J.Val,x => J.Num{x},Model.byte.text(p),word,eq))
+
+def join_document(+source: String,+s: String,+o: U32,+left: Nat,+f: Nat,+g: Nat,+t: Tree.Tree<U32>,+n: U32,+at: U32,
+    v: Ref.Val,+v_text: J.Val,cur: Scan.Cur(Domain.codes(Utf8.encode(s)),t,n,at),
+    room: N.le(U32.to_nat(n),g),valid: Utf8.scalars(s),-b: Bytes.Bytes,
+    bytes: {Ref.utf8(source) == b : Bytes.Bytes},
+    packed: {Ref.parse.bytes(b) == Space.run(3n+f,g,t,n,Ref.BAfter{v,at,Nil{}},0) : Maybe<&1,Ref.Val>},
+    value: {Project.value(v) == v_text : J.Val},
+    string: {P.rec(~J.Val,~J.Fr,~J.open,~J.next,P.start(source)) == P.Ok{v_text,P.Cur{s,o,left}} : P.Res<J.Val>}) ->
+    {Project.result(Ref.parse.bytes(Ref.utf8(source))) == J.parse(source) : Maybe<&2,J.Val>}:
+  +run : {P.rec(~J.Val,~J.Fr,~J.open,~J.next,P.start(source)) == P.Ok{Project.value(v),P.Cur{s,o,left}} : P.Res<J.Val>} =
+    (%Equal.sym(J.Val,Project.value(v),v_text,value) :
+      {P.rec(~J.Val,~J.Fr,~J.open,~J.next,P.start(source)) == P.Ok{_,P.Cur{s,o,left}} : P.Res<J.Val>}; string)
+  -finished = Space.run(3n+f,g,t,n,Ref.BAfter{v,at,Nil{}},0)
+  %Equal.sym(Bytes.Bytes,Ref.utf8(source),b,bytes) :
+    {Project.result(Ref.parse.bytes(_)) == J.parse(source) : Maybe<&2,J.Val>}
+  Equal.trans(Maybe<&2,J.Val>,Project.result(Ref.parse.bytes(b)),Project.result(finished),J.parse(source),
+    Equal.cong(Maybe<&1,Ref.Val>,Maybe<&2,J.Val>,Project.result,Ref.parse.bytes(b),finished,packed),
+    Suffix.after_value(source,s,o,left,f,g,t,n,at,v,cur,room,valid,run))
 
 def certified(+w: String,+neg: Bool,+i: G.Integer,+f: G.Fraction,+e: G.Exponent,+s: String,+lim: Nat,+cap: N.le(lim,L.pow2(32n)),
     +white: Scan.Oks(~J.is_ws,Domain.codes(w)),+text: Domain.Text(w ++ (Text.number_text(neg,i,f,e) ++ s),lim),
@@ -269,22 +314,11 @@ def certified(+w: String,+neg: Bool,+i: G.Integer,+f: G.Fraction,+e: G.Exponent,
     Boundary.actual(e,neg,i,f,s,s_valid,si,sf,se),ascii,no_ws)
   +letter_fit = payload_size(p,n,lim,ascii,Suffix.run_room(p,r,t,n,at,U32.to_nat(n),part,N.le_refl(U32.to_nat(n))),size)
   +letter_valid : Utf8.scalars(Model.byte.text(p)) = (%Equal.sym(String,Model.byte.text(p),word,rew) : Utf8.scalars(_); valid_prefix(word,s,v_valid))
-  value = Ref.Num{Model.pack(p)}
-  +value_eq : {Project.value(value) == J.Num{word} : J.Val} =
-    (%rew : {Project.value(value) == J.Num{_} : J.Val}
-     payload(p,lim,cap,(letter_valid,letter_fit),ascii))
-  +result = string_leaf(w,neg,i,f,e,s,lim,cap,Root.char_fits(src,lim,bound),Space.chars_ok(w,white),si,sf,se)
   +d = string_end(w,neg,i,f,e,s)
-  +run : {P.rec(~J.Val,~J.Fr,~J.open,~J.next,P.start(src)) == P.Ok{Project.value(value),Text.place(s,d)} : P.Res<J.Val>} =
-    (%Equal.sym(J.Val,Project.value(value),J.Num{word},value_eq) :
-      {P.rec(~J.Val,~J.Fr,~J.open,~J.next,P.start(src)) == P.Ok{_,Text.place(s,d)} : P.Res<J.Val>}; result)
-  -b = Bytes.Bytes{n,Tree.reify(U32,t)}
-  -finished = Space.run(3n+fuel(p,n),Space.fuel(n),t,n,Ref.BAfter{value,end,Nil{}},0)
-  %Equal.sym(Bytes.Bytes,Ref.utf8(src),b,Input.bytes(src,lim,cap,text)) :
-    {Project.result(Ref.parse.bytes(_)) == J.parse(src) : Maybe<&2,J.Val>}
-  Equal.trans(Maybe<&2,J.Val>,Project.result(Ref.parse.bytes(b)),Project.result(finished),J.parse(src),
-    Equal.cong(Maybe<&1,Ref.Val>,Maybe<&2,J.Val>,Project.result,Ref.parse.bytes(b),finished,doc),
-    Suffix.after_value(src,s,P.off(d),P.fuel(d),fuel(p,n),Space.fuel(n),t,n,end,value,rest,Space.enough(U32.to_nat(n)),s_valid,run))
+  join_document(src,s,P.off(d),P.fuel(d),fuel(p,n),Space.fuel(n),t,n,end,Ref.Num{Model.pack(p)},J.Num{word},
+    rest,Space.enough(U32.to_nat(n)),s_valid,Bytes.Bytes{n,Tree.reify(U32,t)},Input.bytes(src,lim,cap,text),doc,
+    payload_spelling(p,word,lim,cap,(letter_valid,letter_fit),ascii,rew),
+    string_leaf(w,neg,i,f,e,s,lim,cap,Root.char_fits(src,lim,bound),Space.chars_ok(w,white),si,sf,se))
 
 def derived(+w: String,+s: String,+b: String,+neg: Bool,+i: G.Integer,+f: G.Fraction,+e: G.Exponent,+a: String,+r: String,+tail: String,
     +lim: Nat,cap: N.le(lim,L.pow2(32n)),white: Scan.Oks(~J.is_ws,Domain.codes(w)),text: Domain.Text(w ++ s,lim),
