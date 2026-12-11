@@ -33,15 +33,17 @@ law roundtrip_parts:
   {Roundtrip.decoded(boundary, Mp.encode(boundary, Enc.parts(parts))) == Done{Enc.parts(parts)} : Result<&1, &1, String, List<&1, Mp.Part>>}
 
 # Splitting a representable byte stream changes neither parts nor errors.
-law chunk_invariance:
-  for +boundary: String
-  for +chunks: List<&2, Packed.View>
-  for +bound: Nat
-  for wide: N.le(bound, L.pow2(32n))
-  for delimiter_fits: N.lt(String.length(Wire.delimiter(boundary)), bound)
-  for stream_fits: Chunks.Fit(Packet.total(chunks), bound)
-  for canonical: Chunk.Safe(chunks)
+# Name the dependent signature to keep Bend from normalizing the entire parser
+# and the word ceiling while elaborating the law binders.
+def ChunkInvariance() -> Type:
+  @+boundary:String -> @+chunks:List<&2, Packed.View> -> @+bound:Nat -> @+ceiling:Nat ->
+  {ceiling == L.pow2(32n) : Nat} -> N.le(bound, ceiling) ->
+  N.lt(String.length(Wire.delimiter(boundary)), bound) ->
+  Chunks.Fit(Packet.total(chunks), bound) -> Chunk.Safe(chunks) ->
   {Mp.decode.chunks(boundary, Cat.wires(chunks)) == Mp.decode(boundary, Bytes.concat(Cat.wires(chunks))) : Chunks.Output()}
+
+law chunk_invariance:
+  ChunkInvariance()
 
 def txt(s: String) -> Bytes.Bytes:
   Bytes.from_string(s)
