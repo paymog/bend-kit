@@ -1,6 +1,6 @@
 import Base
+import ../lemmas/word-arithmetic-proof.bend as Ring
 import ./timestamp-clock-pack-proof.bend as P
-import ./timestamp-decimal-proof.bend as A
 import ./timestamp-products-proof.bend as R
 import ./civil-capacity-proof.bend as C
 import ./civil-word-proof.bend as W
@@ -19,7 +19,7 @@ def by_minute(+h: U32,+m: U32,+s: U32) -> {P.word(P.word(h,m,60),s,60) == second
     Equal.cong(U32,U32,v => U32.add(v,U32.mul(m,60)),U32.mul(a,60),U32.mul(h,3600),R.assoc32(h,60,60))))
 
 def by_hour(+h: U32,+m: U32,+s: U32) -> {seconds(h,m,s) == P.word(h,P.word(m,s,60),3600) : U32}:
-  A.reassoc(U32.mul(h,3600),U32.mul(m,60),s)
+  Ring.u32_assoc(U32.mul(h,3600),U32.mul(m,60),s)
 
 def pack_limit(+a: Nat,+b: Nat,+out: Nat,e: {Nat.mul(a,b) == out : Nat},+x: Nat,h: N.lt(x,Nat.mul(a,b))) -> N.lt(x,out):
   %e : N.lt(x,_)

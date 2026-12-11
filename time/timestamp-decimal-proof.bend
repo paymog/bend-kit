@@ -1,60 +1,16 @@
 import Base
+import ../lemmas/word-arithmetic-proof.bend as Ring
 import ./pure.bend as T
 import ./civil-word-proof.bend as W
-import ./duration-seconds-proof.bend as A
 import ./duration-proof.bend as D
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
-def step(+n: Nat,+a: Word(n),+b: Word(n),+d: Bool,+c: Bool,
-  e: {Word.adc(n,Word.adc(n,a,b,False{},c),b,True{},Bool.not(c)) == a : Word(n)}) ->
-  {WCon{d,Word.adc(n,Word.adc(n,a,b,False{},c),b,True{},Bool.not(c))} == WCon{d,a} : Word(1n+n)}:
-  Equal.cong(Word(n),Word(1n+n),v => WCon{d,v},Word.adc(n,Word.adc(n,a,b,False{},c),b,True{},Bool.not(c)),a,e)
-
-def restore(n: Nat,+a: Word(n),+b: Word(n),c: Bool) ->
-  {Word.adc(n,Word.adc(n,a,b,False{},c),b,True{},Bool.not(c)) == a : Word(n)}:
-  match n:
-    case 0n:
-      match a:
-        case WNil{}: {==}
-    case 1n+ +p:
-      match a b c:
-        case WCon{False{},+a1} WCon{False{},+b1} False{}:
-          step(p,a1,b1,False{},False{},restore(p,a1,b1,False{}))
-        case WCon{False{},+a1} WCon{False{},+b1} True{}:
-          step(p,a1,b1,False{},False{},restore(p,a1,b1,False{}))
-        case WCon{False{},+a1} WCon{True{},+b1} False{}:
-          step(p,a1,b1,False{},False{},restore(p,a1,b1,False{}))
-        case WCon{False{},+a1} WCon{True{},+b1} True{}:
-          step(p,a1,b1,False{},True{},restore(p,a1,b1,True{}))
-        case WCon{True{},+a1} WCon{False{},+b1} False{}:
-          step(p,a1,b1,True{},False{},restore(p,a1,b1,False{}))
-        case WCon{True{},+a1} WCon{False{},+b1} True{}:
-          step(p,a1,b1,True{},True{},restore(p,a1,b1,True{}))
-        case WCon{True{},+a1} WCon{True{},+b1} False{}:
-          step(p,a1,b1,True{},True{},restore(p,a1,b1,True{}))
-        case WCon{True{},+a1} WCon{True{},+b1} True{}:
-          step(p,a1,b1,True{},True{},restore(p,a1,b1,True{}))
-
-def reassoc(+a: U32,+b: U32,+c: U32) -> {U32.add(U32.add(a,b),c) == U32.add(a,U32.add(b,c)) : U32}:
-  match a b c:
-    case U32{+x} U32{+y} U32{+z}:
-      Equal.cong(Word(32n),U32,v => U32{v},Word.add(32n,Word.add(32n,x,y),z),Word.add(32n,x,Word.add(32n,y,z)),A.assoc.word(32n,x,y,z))
-
-def add_sub(+a: U32,+b: U32) -> {U32.sub(U32.add(a,b),b) == a : U32}:
-  match a b:
-    case U32{+x} U32{+y}:
-      Equal.cong(Word(32n),U32,v => U32{v},Word.sub(32n,Word.add(32n,x,y),y),x,restore(32n,x,y,False{}))
-
-def comm(+a: U32,+b: U32) -> {U32.add(a,b) == U32.add(b,a) : U32}:
-  match a b:
-    case U32{+x} U32{+y}:
-      Equal.cong(Word(32n),U32,v => U32{v},Word.add(32n,x,y),Word.add(32n,y,x),A.comm.word(32n,x,y))
 
 def unescape(+a: U32,+d: U32) -> {U32.sub(U32.add(a,U32.add(48,d)),48) == U32.add(a,d) : U32}:
-  %comm(d,48) : {U32.sub(U32.add(a,_),48) == U32.add(a,d) : U32}
-  %reassoc(a,d,48) : {U32.sub(_,48) == U32.add(a,d) : U32}
-  add_sub(U32.add(a,d),48)
+  %U32.add_comm(d,48) : {U32.sub(U32.add(a,_),48) == U32.add(a,d) : U32}
+  %Ring.u32_assoc(a,d,48) : {U32.sub(_,48) == U32.add(a,d) : U32}
+  Ring.u32_add_sub(U32.add(a,d),48)
 
 def decimal_last(+x: U32) -> {U32.sub(U32.add(U32.mul(U32.div(x,10),10),U32.add(48,U32.mod(x,10))),48) == x : U32}:
   +v = U32.mul(U32.div(x,10),10)
