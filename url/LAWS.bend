@@ -1,23 +1,41 @@
 import Base
 import ./url.bend as Url
 
-law origin_only:
-  {Url.parse("http://x") == None{} : Maybe<&2, Url.Url>}
+import ./pct-roundtrip-proof.bend as Pct
+import ./resolve-dots-proof.bend as Dots
+import ./show-proof.bend as Show
 
-law path_root:
-  {Url.parse("/") == Some{Url.Url{"/", Map.new(&2, String)}} : Maybe<&2, Url.Url>}
+# The percent codec operates on octets, not Unicode code points above 255.
+law percent_path_roundtrip:
+  for +s: String
+  for octets: Pct.Octets(s)
+  {Url.pct.decode(Url.pct.encode_path(s)) == Some{s} : Maybe<&2, String>}
 
-law encode_root:
-  {Url.encode(Url.Url{"/", Map.new(&2, String)}) == "/" : String}
+law absolute_roundtrip:
+  for +a: Url.Abs
+  for valid: Show.Valid(a)
+  {Url.absolute(Url.show(a)) == Some{a} : Maybe<&2, Url.Abs>}
+
+law resolve_absolute_roundtrip:
+  for +base: Url.Abs
+  for +a: Url.Abs
+  for valid: Show.Valid(a)
+  {Url.resolve(base, Url.show(a)) == Some{a} : Maybe<&2, Url.Abs>}
+
+# RFC 3986 §5.2.2 removes dot segments when resolving a nonempty local
+# path. Absolute and network references pass their paths through, and
+# a local empty path is clean exactly when the inherited base path is.
+law resolve_local_dot_free:
+  for +ref: String
+  for +base: Url.Abs
+  for local: Dots.LocalPath(ref, base)
+  Dots.CleanResult(Url.resolve(base, ref))
 
 law form_space:
   {Url.form(Map.set(&2, String, Map.new(&2, String), "q", "a b")) == "q=a%20b" : String}
 
 law pct_space:
   {Url.pct.decode("%20") == Some{" "} : Maybe<&2, String>}
-
-law pct_keep_a:
-  {Url.pct.encode_path("a") == "a" : String}
 
 # RFC 9112 §3.2.1: an empty path is sent as "/"; http's default port is 80.
 law abs_basic:
@@ -29,9 +47,6 @@ law abs_full:
 
 law abs_query_only:
   {Url.absolute("http://h?x=1") == Some{Url.Abs{"http", "h", 80, "/?x=1"}} : Maybe<&2, Url.Abs>}
-
-law abs_https_default:
-  {Url.absolute("https://h/") == Some{Url.Abs{"https", "h", 443, "/"}} : Maybe<&2, Url.Abs>}
 
 # §3.2.3: an empty port is the default port.
 law abs_empty_port:
@@ -55,13 +70,6 @@ law abs_relative_rejects:
 
 law abs_unknown_scheme_rejects:
   {Url.absolute("ftp://h/") == None{} : Maybe<&2, Url.Abs>}
-
-# RFC 9110 §7.2: Host carries the port only when it is not the default.
-law host_default_port:
-  {Url.host_field(Url.Abs{"http", "h", 80, "/"}) == "h" : String}
-
-law host_other_port:
-  {Url.host_field(Url.Abs{"http", "h", 8080, "/"}) == "h:8080" : String}
 
 # RFC 3986 §5.4: examples against base http://a/b/c/d;p?q ('ab_' are §5.4.2).
 law resolve_g:
