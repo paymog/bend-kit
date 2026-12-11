@@ -411,3 +411,32 @@ def crlf_prefix(+i: U32,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32
   %Equal.sym(Bool,Hub.find_match("\r\n",a,i),Search.window("\r\n",p,x),Search.window_tree("\r\n",old,a,i,ca,limit,sa,fits,room)) :
     {Search.window("\r\n",q,x) == _ : Bool}
   visible_window("\r\n",x,old,a,len,b,tail,limit,ca,sa,fits,joined,room)
+
+def reify_find(+len: U32,+t: Tree.Tree<U32>,+needle: String,+i: U32,+e: U32,
+    found: {Search.result(Bytes.find.from(Buf(len,t),needle,i)) == Some{U32.to_nat(e)} : Maybe<&2,Nat>}) ->
+    {Bytes.find.from(Buf(len,t),needle,i) == (Buf(len,t),Some{e}) : Bytes.Bytes & Maybe<&2,U32>}:
+  +m = Hub.find_from_tree(len,t,needle,i)
+  +bridge = Hub.find_from_bridge(len,t,needle,i)
+  +pos : {Search.position(m) == Some{U32.to_nat(e)} : Maybe<&2,Nat>} = (
+    %bridge : {Search.result(_) == Some{U32.to_nat(e)} : Maybe<&2,Nat>}
+    found)
+  %Equal.sym(Bytes.Bytes & Maybe<&2,U32>,Bytes.find.from(Buf(len,t),needle,i),(Buf(len,t),m),bridge) :
+    {_ == (Buf(len,t),Some{e}) : Bytes.Bytes & Maybe<&2,U32>}
+  %restore_position(m) : {(Buf(len,t),_) == (Buf(len,t),Some{e}) : Bytes.Bytes & Maybe<&2,U32>}
+  %restore_position(Some{e}) : {(Buf(len,t),restore(Search.position(m))) == (Buf(len,t),_) : Bytes.Bytes & Maybe<&2,U32>}
+  Equal.cong(Maybe<&2,Nat>,Bytes.Bytes & Maybe<&2,U32>,p => (Buf(len,t),restore(p)),Search.position(m),Some{U32.to_nat(e)},pos)
+
+def keep_delimiter(+i: U32,+e: U32,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32>,
+    +tail: String,+limit: Nat, ca: Shape(old,a), cb: Shape(len,b),
+    sa: N.lt(Nat.add(U32.to_nat(old),3n),limit), sb: N.lt(Nat.add(U32.to_nat(len),3n),limit),
+    fits: N.le(limit,L.pow2(32n)), width: N.lt(2n,limit),
+    joined: {Bytes.to_string(Buf(len,b)) == Bytes.to_string(Buf(old,a)) ++ tail : String},
+    room: N.le(2n,String.length(Bytes.to_string(Buf(old,a)))),
+    start: N.le(U32.to_nat(i),Nat.sub(String.length(Bytes.to_string(Buf(old,a))),2n)),
+    +found: {Search.result(Bytes.find.from(Buf(old,a),"\r\n",i)) == Some{U32.to_nat(e)} : Maybe<&2,Nat>}) ->
+    {Bytes.find.from(Buf(len,b),"\r\n",i) == (Buf(len,b),Some{e}) : Bytes.Bytes & Maybe<&2,U32>}:
+  +there = Search.result(Bytes.find.from(Buf(old,a),"\r\n",i))
+  witness : present(there) = (%Equal.sym(Maybe<&2,Nat>,there,Some{U32.to_nat(e)},found) : present(_); Unit{})
+  reify_find(len,b,"\r\n",i,e,
+    Equal.trans(Maybe<&2,Nat>,Search.result(Bytes.find.from(Buf(len,b),"\r\n",i)),there,Some{U32.to_nat(e)},
+      packed("\r\n",i,old,a,len,b,tail,limit,ca,cb,sa,sb,fits,width,joined,room,start,witness),found))
