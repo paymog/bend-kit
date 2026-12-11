@@ -1,6 +1,70 @@
 import Base
 import ./pure.bend as R
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import ./encode-domain.bend as Domain
+import ../lemmas/array.bend as Tree
+import ../bytes/bytes.bend as Local
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
+import bend-mathlib@0.8.0.0/nat.bend as N
+import ./delimiter-proof.bend as D
+
+# Admission is recursive: no CR/LF in line fields, a three-byte verbatim format,
+# complete map pairs, and complete attribute pairs followed by one reply.
+law encode_admits_exactly_resp_values:
+  for v: R.Val
+  {Domain.present(R.encode(v)) == Domain.encodable(v) : Bool}
+
+# A successful decode and an unchunked reader agree on the value and next byte.
+law decode_agrees_with_unchunked_next:
+  for input: Bytes.Bytes
+  for -out: Bytes.Bytes
+  for -v: R.Val
+  for +end: U32
+  for got: {R.decode(input,0) == (out,R.Reply{v,end}) : Bytes.Bytes & R.Step}
+  {R.next(R.Reader{input,0,R.SHead{0,Nil{}}}) ==
+    (R.Reader{out,end,R.SHead{end,Nil{}}},R.Got{v}) : R.Reader & R.Next}
+
+def buffer(+len: U32,t: Tree.Tree<U32>) -> Bytes.Bytes:
+  Bytes.Bytes{len,Tree.reify(U32,t)}
+
+def canonical(+len: U32,t: Tree.Tree<U32>) -> Bool:
+  Local.canonical(Local.Bytes{len,Tree.reify(U32,t)})
+
+def byte_value(r: Bytes.Bytes & U32) -> U32:
+  (b,v) = r
+  v
+
+# If an item's type byte arrived but its CRLF did not, the actual parked reader
+# on an extended buffer behaves like a fresh scan of the same item and stack.
+law resume_line_agreement:
+  for +fuel: Nat
+  for +prior_fuel: Nat
+  for +kind: U32
+  for +pos: U32
+  for -stack: List<&1,R.Frame>
+  for +old: U32
+  for +a: Tree.Tree<U32>
+  for +len: U32
+  for +b: Tree.Tree<U32>
+  for +tail: String
+  for +extra: Nat
+  for +limit: Nat
+  for +ca: {canonical(old,a) == True{} : Bool}
+  for +cb: {canonical(len,b) == True{} : Bool}
+  for +sa: N.lt(Nat.add(U32.to_nat(old),3n),limit)
+  for +sb: N.lt(Nat.add(U32.to_nat(len),3n),limit)
+  for +fits: N.le(limit,L.pow2(32n))
+  for extends: N.le(U32.to_nat(old),U32.to_nat(len))
+  for joined: {Bytes.to_string(buffer(len,b)) == Bytes.to_string(buffer(old,a)) ++ tail : String}
+  for width: N.lt(2n,limit)
+  for +inside: N.lt(U32.to_nat(pos),U32.to_nat(old))
+  for seen: {byte_value(R.byte(buffer(old,a),pos)) == kind : U32}
+  for known: {R.known(kind) == True{} : Bool}
+  for more: {String.length(tail) == 1n+extra : Nat}
+  for miss: {Bytes.find.from(buffer(old,a),"\r\n",U32.add(pos,1)) == (buffer(old,a),None{}) : Bytes.Bytes & Maybe<&2,U32>}
+  {R.run.state(1n+fuel,(buffer(len,b),R.SHead{pos,stack})) ==
+    R.run.state(1n+fuel,D.replace_buffer(buffer(len,b),
+      R.run.state(2n+prior_fuel,(buffer(old,a),R.SHead{pos,stack})))) : Bytes.Bytes & R.St}
 
 def b(+s: String) -> Bytes.Bytes:
   Bytes.from_string(s)
@@ -222,18 +286,6 @@ law enc_nested:
 
 law enc_command:
   {Bytes.to_string(R.encode.command(R.args(["SET", "k", "v"]))) == "*3\r\n$3\r\nSET\r\n$1\r\nk\r\n$1\r\nv\r\n" : String}
-
-law enc_dict_odd:
-  {enc(R.Dict{[R.Null{}]}) == None{} : Maybe<&2, String>}
-
-law enc_attr_even:
-  {enc(R.Attr{[R.Null{}, R.Null{}]}) == None{} : Maybe<&2, String>}
-
-law enc_line_crlf:
-  {enc(R.Simple{b("a\r\nb")}) == None{} : Maybe<&2, String>}
-
-law enc_verbatim_format:
-  {enc(R.Verbatim{b("md"), b("x")}) == None{} : Maybe<&2, String>}
 
 # ---- RESP2 replies and malformed input
 
