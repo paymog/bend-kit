@@ -6,6 +6,7 @@ import ./answer-record-proof.bend as Record
 import ./query-validity-proof.bend as Query
 import ./query-readback-proof.bend as Readback
 import ./response-roundtrip-proof.bend as Response
+import ./answer-bounds-proof.bend as Bounds
 
 def Laws.answer_wrong_id_any(id, packet, mismatch):
   Header.wrong_id(id, packet, mismatch)
@@ -15,6 +16,9 @@ def Laws.answer_requires_valid_header(id, packet, addressed):
 
 def Laws.answer_record_requires_in_bounds_a_rdata(ty, class, length, addressed):
   Record.record.len(ty, class, length, addressed)
+
+def Laws.answer_selects_first_in_bounds_a_record(id,packet,addressed):
+  Bounds.answer(id,packet,addressed)
 
 def Laws.packet_read_in_bounds(size,cursor,got):
   Record.read.bounded(size,cursor,got)

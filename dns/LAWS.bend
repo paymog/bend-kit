@@ -6,6 +6,7 @@ import ./answer-record-proof.bend as Record
 import ./query-validity-proof.bend as Query
 import ./query-readback-proof.bend as Readback
 import ./response-roundtrip-proof.bend as Response
+import ./answer-bounds-proof.bend as Bounds
 
 # RFC 1035 §7.3: a response with a different transaction ID is not the answer.
 law answer_wrong_id_any:
@@ -26,6 +27,12 @@ law answer_record_requires_in_bounds_a_rdata:
   for length: Bytes.Cursor & Maybe<&2, U32>
   for addressed: Record.HasAddress(Dns.rr.len(ty, class, length))
   Record.Rdata(ty, class, length)
+
+law answer_selects_first_in_bounds_a_record:
+  for +id: U32
+  for packet: Bytes.Bytes
+  for addressed: Header.Delivered(Dns.answer(id,packet))
+  Bounds.FromHeader(id,Header.start(packet))
 
 # Success never depends on bytes outside the cursor's logical range. The
 # packed reader may prefetch the next slot; that value is discarded.
