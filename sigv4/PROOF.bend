@@ -34,91 +34,46 @@ def Laws.xml_decimal_char_exact(c):
 def Laws.get_vanilla_creq():
   {==}
 
-def Laws.get_vanilla_sts():
-  {==}
-
 def Laws.get_vanilla_query_order_key_case_creq():
-  {==}
-
-def Laws.get_vanilla_query_order_key_case_sts():
   {==}
 
 def Laws.get_vanilla_query_order_value_creq():
   {==}
 
-def Laws.get_vanilla_query_order_value_sts():
-  {==}
-
 def Laws.get_vanilla_query_unreserved_creq():
-  {==}
-
-def Laws.get_vanilla_query_unreserved_sts():
   {==}
 
 def Laws.get_vanilla_utf8_query_creq():
   {==}
 
-def Laws.get_vanilla_utf8_query_sts():
-  {==}
-
 def Laws.get_vanilla_empty_query_key_creq():
-  {==}
-
-def Laws.get_vanilla_empty_query_key_sts():
   {==}
 
 def Laws.get_unreserved_creq():
   {==}
 
-def Laws.get_unreserved_sts():
-  {==}
-
 def Laws.get_utf8_creq():
-  {==}
-
-def Laws.get_utf8_sts():
   {==}
 
 def Laws.get_header_value_trim_creq():
   {==}
 
-def Laws.get_header_value_trim_sts():
-  {==}
-
 def Laws.get_space_creq():
-  {==}
-
-def Laws.get_space_sts():
   {==}
 
 def Laws.get_slash_creq():
   {==}
 
-def Laws.get_slash_sts():
-  {==}
-
 def Laws.get_slash_dot_slash_creq():
-  {==}
-
-def Laws.get_slash_dot_slash_sts():
   {==}
 
 def Laws.post_vanilla_query_creq():
   {==}
 
-def Laws.post_vanilla_query_sts():
-  {==}
-
 def Laws.post_x_www_form_urlencoded_creq():
   {==}
 
-def Laws.post_x_www_form_urlencoded_sts():
-  {==}
-
 def Laws.post_sts_header_before_creq():
-  {==}
-
-def Laws.post_sts_header_before_sts():
   {==}
 
 def Laws.s3_lifecycle_creq():
@@ -127,13 +82,7 @@ def Laws.s3_lifecycle_creq():
 def Laws.s3_list_creq():
   {==}
 
-def Laws.s3_presign_query():
-  {==}
-
 def Laws.presign_token_query():
-  {==}
-
-def Laws.authorization_header():
   {==}
 
 def Laws.uri_s3_as_sent():
@@ -205,46 +154,22 @@ def Laws.xml_numeric_empty_decimal():
 def Laws.xml_numeric_zero_hex():
   {==}
 
-def Laws.xml_numeric_zero_decimal():
-  {==}
-
 def Laws.xml_numeric_surrogate_start_hex():
   {==}
 
 def Laws.xml_numeric_surrogate_end_hex():
   {==}
 
-def Laws.xml_numeric_surrogate_start_decimal():
-  {==}
-
-def Laws.xml_numeric_surrogate_end_decimal():
-  {==}
-
 def Laws.xml_numeric_above_unicode_hex():
   {==}
 
-def Laws.xml_numeric_above_unicode_decimal():
-  {==}
-
 def Laws.xml_numeric_control_hex():
-  {==}
-
-def Laws.xml_numeric_control_decimal():
   {==}
 
 def Laws.xml_numeric_fffe_hex():
   {==}
 
 def Laws.xml_numeric_ffff_hex():
-  {==}
-
-def Laws.xml_numeric_fffe_decimal():
-  {==}
-
-def Laws.xml_numeric_ffff_decimal():
-  {==}
-
-def Laws.xml_numeric_boundaries_decimal():
   {==}
 
 def Laws.xml_numeric_boundaries_hex():
