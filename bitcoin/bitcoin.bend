@@ -374,3 +374,25 @@ def ext.decode(+s: String) -> IO(Maybe<&2, Bip32.Ext>):
   do IO<Maybe<&2, Bip32.Ext>>:
     m : Maybe<&2, List<&2, Nat>> <- base58check.decode(s)
     return ext.of(m)
+
+def master.of(+n: Addr.Network, r: Result<&1, &1, U32 & String, U32 & Array<U32>>) -> Result<&1, &1, U32 & String, Bip32.Ext>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{(+len, a)}:
+      +i = Tx.of_bytes(Bytes.Bytes{len, a})
+      +k = List.take(&2, Nat, i, 32n)
+      Bool.pick(Result<&1, &1, U32 & String, Bip32.Ext>, Bip32.seckey.ok(k),
+        Done{Bip32.Ext{Bip32.prv.version(n), 0n, [0n, 0n, 0n, 0n], 0n, List.drop(&2, Nat, i, 32n), Bip32.Private{k}}},
+        Fail{(22, "bip32: the seed gives an invalid master key")})
+
+def master.run(+n: Addr.Network, k: Bytes.Bytes, s: Bytes.Bytes) -> IO(Result<&1, &1, U32 & String, Bip32.Ext>):
+  Bytes.Bytes{+kn, ka} = k
+  Bytes.Bytes{+sn, sa} = s
+  do IO<Result<&1, &1, U32 & String, Bip32.Ext>>:
+    r : Result<&1, &1, U32 & String, U32 & Array<U32>> <- Crypto.hmac.words("SHA512", kn, ka, sn, sa)
+    return master.of(n, r)
+
+# The BIP32 master key of a seed (16 to 64 octets): HMAC-SHA512 under the key "Bitcoin seed".
+def master(+n: Addr.Network, +seed: List<&2, Nat>) -> IO(Result<&1, &1, U32 & String, Bip32.Ext>):
+  master.run(n, Tx.to_bytes(Tx.octets("Bitcoin seed")), Tx.to_bytes(seed))

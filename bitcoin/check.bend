@@ -363,6 +363,22 @@ def bpath.show(m: Maybe<&2, List<&2, Bip32.Step>>) -> String:
     case Some{+p}:
       Bip32.path.show(p)
 
+def master.text(r: Result<&1, &1, U32 & String, Bip32.Ext>) -> IO(String):
+  match r:
+    case Fail{(+c, why)}:
+      do IO<String>:
+        return "fail " ++ why
+    case Done{+e}:
+      do IO<String>:
+        s : Result<&1, &1, U32 & String, String> <- Btc.ext.encode(e)
+        return text.of(s)
+
+def master.case(+seed: String, +want: String) -> IO(Unit):
+  do IO<Unit>:
+    r : Result<&1, &1, U32 & String, Bip32.Ext> <- Btc.master(Addr.Main{}, octs(seed))
+    t : String <- master.text(r)
+    same("bip32 master " ++ seed, want, t)
+
 def main() -> IO(Unit):
   do IO<Unit>:
     vector("block 170 coinbase spend", "0100000001c997a5e56e104102fa209c6a852dd90660a20b2d9c352423edce25857fcd3704000000004847304402204e45e16932b8af514961a1d3a1a25fdf3f4f7732e9d624c6c61548ab5fb8cd410220181522ec8eca07de4860a4acdd12909d831cc56cbbac4622082221a8768d1d0901ffffffff0200ca9a3b00000000434104ae1a62fe09c5f51b13905f07f06b99a2f7159b2225f374cd378d71302fa28414e7aab37397f554a7df5f142c21c1b7303b8a0626f1baded5c72a704f7e6cd84cac00286bee0000000043410411db93e1dcdb8a016b49840f8c53bc1eb68a382e97b1482ecad7b148a6909a5cb2e0eaddfb84ccf9744464f82e160bfa9b8b64f9d4c03f999b8643f656b412a3ac00000000", "169e1e83e930853391bc6f35f605c6754cfead57cf8387639d3b4096c54f18f4", "169e1e83e930853391bc6f35f605c6754cfead57cf8387639d3b4096c54f18f4")
@@ -596,4 +612,8 @@ def main() -> IO(Unit):
     same("bip32 path rejects x/1", "none", bpath.show(Bip32.path.read("x/1")))
     same("bip32 path rejects m/1h", "none", bpath.show(Bip32.path.read("m/1h")))
     same("bip32 path rejects m/'", "none", bpath.show(Bip32.path.read("m/'")))
+    master.case("000102030405060708090a0b0c0d0e0f", "xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHi")
+    master.case("fffcf9f6f3f0edeae7e4e1dedbd8d5d2cfccc9c6c3c0bdbab7b4b1aeaba8a5a29f9c999693908d8a8784817e7b7875726f6c696663605d5a5754514e4b484542", "xprv9s21ZrQH143K31xYSDQpPDxsXRTUcvj2iNHm5NUtrGiGG5e2DtALGdso3pGz6ssrdK4PFmM8NSpSBHNqPqm55Qn3LqFtT2emdEXVYsCzC2U")
+    master.case("4b381541583be4423346c643850da4b320e46a87ae3d2a4e6da11eba819cd4acba45d239319ac14f863b8d5ab5a0d0c64d2e8a1e7d1457df2e5a3c51c73235be", "xprv9s21ZrQH143K25QhxbucbDDuQ4naNntJRi4KUfWT7xo4EKsHt2QJDu7KXp1A3u7Bi1j8ph3EGsZ9Xvz9dGuVrtHHs7pXeTzjuxBrCmmhgC6")
+    master.case("3ddd5602285899a946114506157c7997e5444528f3003f6134712147db19b678", "xprv9s21ZrQH143K48vGoLGRPxgo2JNkJ3J3fqkirQC2zVdk5Dgd5w14S7fRDyHH4dWNHUgkvsvNDCkvAwcSHNAQwhwgNMgZhLtQC63zxwhQmRv")
     IO.print("all bitcoin checks pass")

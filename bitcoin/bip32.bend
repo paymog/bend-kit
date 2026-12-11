@@ -1,6 +1,7 @@
 # BIP32 derivation paths and the 78-octet extended key encoding.
 import Base
 import ./tx.bend as Tx
+import ./address.bend as Addr
 import bend-kit-base58@0.1.0.1/base58.bend as B58
 
 # One path step: an index below 2^31, hardened or not.
@@ -254,3 +255,33 @@ def ext.valid(e: Ext) -> Bool:
   match e:
     case Ext{+v, +d, +fp, +c, +cc, +k}:
       Bool.and(version.ok(v, k), Bool.or(Bool.not(Nat.is_eq(d, 0n)), Bool.and(all_zero(fp), Nat.is_eq(c, 0n))))
+
+def order() -> List<&2, Nat>:
+  [255n, 255n, 255n, 255n, 255n, 255n, 255n, 255n, 255n, 255n, 255n, 255n, 255n, 255n, 255n, 254n, 186n, 174n, 220n, 230n, 175n, 72n, 160n, 59n, 191n, 210n, 94n, 140n, 208n, 54n, 65n, 65n]
+
+def lt.be(xs: List<&2, Nat>, ys: List<&2, Nat>) -> Bool:
+  match xs ys:
+    case Con{+x, xt} Con{+y, yt}:
+      Bool.pick(Bool, Nat.is_eq(x, y), lt.be(xt, yt), Nat.is_lt(x, y))
+    case _ _:
+      False{}
+
+# 32 octets that are a valid secret key: not zero and below the secp256k1 group order.
+def seckey.ok(+k: List<&2, Nat>) -> Bool:
+  Bool.and(Nat.is_eq(Tx.len(k), 32n), Bool.and(Bool.not(all_zero(k)), lt.be(k, order())))
+
+# The xprv or tprv version for a network.
+def prv.version(n: Addr.Network) -> Nat:
+  match n:
+    case Addr.Main{}:
+      76066276n
+    case _:
+      70615956n
+
+# The xpub or tpub version for a network.
+def pub.version(n: Addr.Network) -> Nat:
+  match n:
+    case Addr.Main{}:
+      76067358n
+    case _:
+      70617039n
