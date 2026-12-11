@@ -42,7 +42,7 @@ Import the version the callee imports when you pass it a value. The newest folde
 
 This section comes from entry-file imports and package versions. Run `scripts/repin.py --guidance` to update it without hub access.
 
-`http@0.45.1.2` imports: `bytes@0.3.3.3`, `concurrency@0.2.0.0`, [`dns`](dns), `http2@0.6.0.2`, `json@0.7.3.2`, `time@0.3.0.6`, `url@0.4.1.0`, `wire@0.4.9.0`, `zlib@0.7.0.5`.
+`http@0.45.1.2` imports: `bytes@0.3.3.3`, `concurrency@0.2.0.0`, `dns@0.8.1.0`, `http2@0.6.0.2`, `json@0.7.3.2`, `time@0.3.0.6`, `url@0.4.1.0`, `wire@0.4.9.0`, `zlib@0.7.0.5`.
 
 | Dependency pin | Consumers |
 |---|---|

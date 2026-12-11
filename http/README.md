@@ -8,7 +8,7 @@ import bend-kit-http@0.45.1.6/pure.bend as Pure
 import bend-kit-http@0.45.1.6/completion.bend as Completion
 ```
 
-`Pure.Body` uses `bend-kit-bytes@0.3.3.3`. JSON values for `post.json` use `bend-kit-json@0.7.3.2`. DNS lookup uses [`bend-kit-dns`](../dns). TLS uses `bend-kit-wire@0.4.9.0`.
+`Pure.Body` uses `bend-kit-bytes@0.3.3.3`. JSON values for `post.json` use `bend-kit-json@0.7.3.2`. DNS lookup uses `bend-kit-dns@0.8.1.0`. TLS uses `bend-kit-wire@0.4.9.0`.
 
 Compression uses `bend-kit-zlib@0.7.0.5`: `zlib.bend` for pure decoding and `native.bend` for runtime decoding.
 
