@@ -2,6 +2,8 @@ import Base
 import ./tar.bend as Tar
 import ./pax-body-proof.bend as Body
 import ./cursor-source-proof.bend as Cur
+import ./pax-decimal-proof.bend as Dec
+import ../bytes/append-proof.bend as Packed
 import ../lemmas/array.bend as Tree
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
@@ -65,3 +67,19 @@ def parsed(+fuel: Nat, +len: U32, +t: Tree.Tree<U32>, +pos: U32, +lo: U32, +hi: 
   %Equal.sym(Bytes.Cursor & Tar.Pst, Tar.pr.len(available, Body.blank(), Tar.dec(c)), (r, Body.state(name)), first) :
     {Tar.pr.run(2n+fuel, _) == (r, Some{Tar.Pax{Some{name}, None{}}}) : Bytes.Cursor & Maybe<&1, Tar.Pax>}
   ended(fuel, len, t, lo, hi, name)
+
+def first(+tail: Nat, +len: U32, +t: Tree.Tree<U32>, +p: U32, +lo: U32, +hi: U32, +v: U32, +end: U32, -name: Bytes.Bytes,
+    fuel: {U32.to_nat(U32.sub(hi, U32.min(p, hi))) == Nat.add(U32.to_nat(Tar.digits(v)), 1n+tail) : Nat},
+    ready: Dec.Readable(Dec.digits(U32.to_nat(Tar.digits(v)), v, 32 <> Nil{}), len, t, p, lo, hi),
+    digit_count: {U32.is_ne(Tar.digits(v), 0) == True{} : Bool},
+    has_body: {U32.is_lt(U32.add(Tar.digits(v), 1), v) == True{} : Bool},
+    value: {Tar.pr.len.valid(True{}, Cur.cursor(len, t, U32.add(Packed.advance(U32.to_nat(Tar.digits(v)), p), 1), lo, hi),
+      U32.sub(U32.sub(v, Tar.digits(v)), 2), Body.blank()) == (Cur.cursor(len, t, end, lo, hi), Body.state(name)) : Bytes.Cursor & Tar.Pst}) ->
+    {Tar.pr.len(v, Body.blank(), Tar.dec(Cur.cursor(len, t, p, lo, hi))) == (Cur.cursor(len, t, end, lo, hi), Body.state(name)) : Bytes.Cursor & Tar.Pst}:
+  +count = Tar.digits(v)
+  +next = U32.add(Packed.advance(U32.to_nat(count), p), 1)
+  parsed_digits = Dec.dec.output(Nat.add(U32.to_nat(count), 1n+tail), len, t, p, lo, hi, next, v, count,
+    Tree.reify(U32, t), {==}, fuel, Dec.scan.written(tail, len, t, p, lo, hi, v, ready))
+  %Equal.sym(Bytes.Cursor & Tar.Dec, Tar.dec(Cur.cursor(len, t, p, lo, hi)), (Cur.cursor(len, t, next, lo, hi), Tar.Dec{v, count, 32, False{}, True{}}), parsed_digits) :
+    {Tar.pr.len(v, Body.blank(), _) == (Cur.cursor(len, t, end, lo, hi), Body.state(name)) : Bytes.Cursor & Tar.Pst}
+  length(len, t, next, lo, hi, v, count, v, end, name, digit_count, has_body, Dec.le.word(v, v, N.le_refl(U32.to_nat(v))), value)
