@@ -22,6 +22,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 - `bitcoin` 0.1.7.0: add the BIP341 Taproot tweak (`taproot.tweak`, `taproot.output_key`, `taproot.seckey`), `p2wpkh.script` and `p2tr.script`, and the PSBT finalizer and extractor (`Psbt.finalize`, `Psbt.extract`) for P2WPKH and Taproot key path inputs (#1721, #1798).
 - `unicode` 0.1.1.0: add `nfkd`, compatibility decomposition, checked against every `NormalizationTest.txt` line (#1724).
 - `bitcoin` 0.1.7.1: prove that `finalize` then `extract` gives each signer's witness, and that `finalize` keeps the global and output maps (#1802).
+- `secp256k1` 0.1.0.1: run every Wycheproof `ecdsa_secp256k1_sha256_bitcoin_test.json` case in `check.bend` on both lanes (#1710).
 - `url` 0.4.2.0: add `show` for absolute URLs. Prove that octet paths and valid absolute URLs round-trip, and that resolving nonempty local paths removes dot segments without changing how absolute references are handled (#1420).
 - `collections` 0.3.0.0: prove that `Vec.get` after `Vec.set` agrees with the list model for both in-bounds and out-of-bounds indices. Removes the old Vec proof fixtures; runtime APIs are unchanged (#1441).
 - `collections` 0.2.0.0: prove ordered-map balance and exact size changes, deque pop behavior against the list view, and heapsort sortedness and permutation. Removes redundant proof fixtures and changes the balance law signatures; runtime APIs are unchanged (#1441).

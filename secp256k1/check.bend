@@ -2,6 +2,7 @@ import Base
 import ./secp256k1.bend as S
 import ../bytes/bytes.bend as Bytes
 import ../crypto/crypto.bend as C
+import ./wycheproof.bend as Wy
 
 def B.of(m: Maybe<&1, Bytes.Bytes>) -> Bytes.Bytes:
   match m:
@@ -244,5 +245,6 @@ def main() -> IO(Unit):
     expect("from der trailing octet", "fail 22", k)
     l : String <- o3(~S.schnorr.sign.words, String.repeat("01", 32n), "", String.repeat("00", 31n))
     expect("schnorr 31-octet aux", "fail 22", l)
+    Wy.all()
     prop(64n)
     IO.print("all secp256k1 checks pass")
