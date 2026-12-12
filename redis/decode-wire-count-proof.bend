@@ -71,10 +71,10 @@ def count_from(xs: List<&2,V.V>,+n: U32,+len: U32,
 def count(+xs: List<&2,V.V>,+len: U32,room: N.le(items(xs),U32.to_nat(len))) -> {U32.to_nat(W.count(xs)) == items(xs) : Nat}:
   count_from(xs,0,len,room)
 
-def sub_one(+a: U32,+b: U32,h: {U32.to_nat(a) == 1n+U32.to_nat(b) : Nat}) -> {U32.sub(a,1) == b : U32}:
+def sub_one(+a: U32,+b: U32,+h: {U32.to_nat(a) == 1n+U32.to_nat(b) : Nat}) -> {U32.sub(a,1) == b : U32}:
   +x = U32.to_nat(a)
   +y = U32.to_nat(b)
-  +room : N.le(1n,x) = (%h : N.le(1n,_); N.succ_le_succ(0n,y,N.zero_le(y)))
+  +room : N.le(1n,x) = (%Equal.sym(Nat,x,1n+y,h) : N.le(1n,_); N.zero_le(y))
   L.u32_to_nat_inj(U32.sub(a,1),b,Equal.trans(Nat,U32.to_nat(U32.sub(a,1)),Nat.sub(x,1n),y,L.u32_sub_nat(a,1,room),
     Equal.cong(Nat,Nat,z => Nat.sub(z,1n),x,1n+y,h)))
 
