@@ -10,6 +10,7 @@ import ./feed-proof.bend as Feed
 import ./stream-schedule.bend as Stream
 import ./stream-budget-proof.bend as Budget
 import ./cursor-proof.bend as Cursor
+import ./front-domain.bend as Front
 
 # A fragmented header is neither consumed nor diagnosed as malformed.
 law next_waits_for_full_header:
@@ -86,9 +87,6 @@ def hex(m: C.Front) -> String:
 def hex.back(m: C.Back) -> String:
   Bytes.to_hex(C.encode.back(m))
 
-def rt(+mode: U32, m: C.Front) -> Maybe<&1, C.Front>:
-  C.decode.front(mode, C.encode(m))
-
 def got.end(m: C.Back, r: C.Reader & U32) -> Maybe<&1, C.Back>:
   (rd, +k) = r
   Bool.pick(Maybe<&1, C.Back>, U32.is_eq(k, 0), Some{m}, None{})
@@ -163,34 +161,14 @@ law enc_close:
 law enc_terminate:
   {hex(C.Terminate{}) == "5800000004" : String}
 
-# ---- frontend decode(encode(m)) == m; mode names the phase the protocol leaves to context
-
-law rt_startup:
-  {rt(0, C.Startup{[C.Param{b("user"), b("alice")}, C.Param{b("options"), b("")}]}) == Some{C.Startup{[C.Param{b("user"), b("alice")}, C.Param{b("options"), b("")}]}} : Maybe<&1, C.Front>}
-
-law rt_password:
-  {rt(1, C.Password{b("secret")}) == Some{C.Password{b("secret")}} : Maybe<&1, C.Front>}
-
-law rt_sasl_initial:
-  {rt(2, C.SASLInitial{b("SCRAM-SHA-256"), rfc.first()}) == Some{C.SASLInitial{b("SCRAM-SHA-256"), rfc.first()}} : Maybe<&1, C.Front>}
-
-law rt_sasl_response:
-  {rt(3, C.SASLResponse{b("c=biws,r=x")}) == Some{C.SASLResponse{b("c=biws,r=x")}} : Maybe<&1, C.Front>}
-
-law rt_parse:
-  {rt(1, C.Parse{b("s1"), b("SELECT $1, $2"), [23, 25]}) == Some{C.Parse{b("s1"), b("SELECT $1, $2"), [23, 25]}} : Maybe<&1, C.Front>}
-
-law rt_bind:
-  {rt(1, C.Bind{b("p"), b("s1"), [0], [Some{b("42")}, None{}, Some{b("")}], [1, 0]}) == Some{C.Bind{b("p"), b("s1"), [0], [Some{b("42")}, None{}, Some{b("")}], [1, 0]}} : Maybe<&1, C.Front>}
-
-law rt_describe:
-  {rt(1, C.Describe{83, b("s1")}) == Some{C.Describe{83, b("s1")}} : Maybe<&1, C.Front>}
-
-law rt_execute:
-  {rt(1, C.Execute{b("p"), 100}) == Some{C.Execute{b("p"), 100}} : Maybe<&1, C.Front>}
-
-law rt_close:
-  {rt(1, C.CloseMsg{80, b("p")}) == Some{C.CloseMsg{80, b("p")}} : Maybe<&1, C.Front>}
+# Mode, canonical field buffers, legal discriminants, and representable widths are input conditions.
+law frontend_roundtrip:
+  for +mode: U32
+  for -m: C.Front
+  for +limit: Nat
+  for valid: Front.LegalFront<mode,m,limit>
+  for cap: N.le(limit,L.pow2(32n))
+  {C.decode.front(mode,C.encode(m)) == Some{m} : Maybe<&1,C.Front>}
 
 law dec_front_trailing:
   {C.decode.front(1, x("530000000400")) == None{} : Maybe<&1, C.Front>}

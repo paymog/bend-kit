@@ -10,6 +10,7 @@ import ./nul-proof.bend as Nul
 import ./feed-view-proof.bend as Feed
 import ./back-window-proof.bend as BackWindow
 import ./stream-whole-proof.bend as Stream
+import ./front-law-proof.bend as Front
 
 def header_short(+len: U32, +pos: U32, h: N.lt(U32.to_nat(len),Nat.add(U32.to_nat(pos),5n))) ->
     {Bytes.fits(len,pos,5) == False{} : Bool}:
@@ -70,32 +71,8 @@ def Laws.enc_close():
 def Laws.enc_terminate():
   {==}
 
-def Laws.rt_startup():
-  {==}
-
-def Laws.rt_password():
-  {==}
-
-def Laws.rt_sasl_initial():
-  {==}
-
-def Laws.rt_sasl_response():
-  {==}
-
-def Laws.rt_parse():
-  {==}
-
-def Laws.rt_bind():
-  {==}
-
-def Laws.rt_describe():
-  {==}
-
-def Laws.rt_execute():
-  {==}
-
-def Laws.rt_close():
-  {==}
+def Laws.frontend_roundtrip(mode,m,limit,valid,cap):
+  Front.legal(mode,m,limit,valid,cap)
 
 def Laws.dec_front_trailing():
   {==}
