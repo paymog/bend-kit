@@ -75,3 +75,42 @@ def cover(+g: T.Geo,+x: U32,+y: U32,+u: Nat,+v: Nat,+cap: Nat,+pow: {cap == L.po
   +s = U32.add(x,y)
   Equal.trans(Bool,U32.is_le(n,s),Nat.is_le(U32.to_nat(n),U32.to_nat(s)),Nat.is_le(U32.to_nat(n),Nat.add(u,v)),L.u32_is_le_nat(n,s),
     Equal.cong(Nat,Bool,p => Nat.is_le(U32.to_nat(n),p),U32.to_nat(s),Nat.add(u,v),value(x,y,u,v,cap,ex,ey,pow,fit)))
+
+def opposite(+g: T.Geo,+d: U32,+i: U32,+e: U32,+j: U32,
+  eq: {U32.add(U32.add(d,e),T.geo.m(g)) == U32.add(U32.add(i,j),T.geo.n(g)) : U32}) ->
+  {O.opposite(g,U32.sub(d,i)) == U32.sub(e,j) : U32}:
+  +k = U32.sub(d,i)
+  +q = U32.sub(e,j)
+  +m = T.geo.m(g)
+  +n = T.geo.n(g)
+  +s = U32.add(k,q)
+  +u = U32.add(i,j)
+  +w : {U32.add(U32.add(s,m),u) == U32.add(n,u) : U32} = (
+    %Equal.sym(U32,U32.add(U32.add(s,m),u),U32.add(U32.add(s,u),m),swap(s,m,u)) : {_ == U32.add(n,u) : U32};
+    %Equal.sym(U32,U32.add(s,u),U32.add(U32.add(k,i),U32.add(q,j)),Equal.sym(U32,U32.add(U32.add(k,i),U32.add(q,j)),U32.add(s,u),zip(k,i,q,j))) : {U32.add(_,m) == U32.add(n,u) : U32};
+    %Equal.sym(U32,U32.add(k,i),d,W.u32_sub_add(d,i)) : {U32.add(U32.add(_,U32.add(q,j)),m) == U32.add(n,u) : U32};
+    %Equal.sym(U32,U32.add(q,j),e,W.u32_sub_add(e,j)) : {U32.add(U32.add(d,_),m) == U32.add(n,u) : U32};
+    Equal.trans(U32,U32.add(U32.add(d,e),m),U32.add(u,n),U32.add(n,u),eq,U32.add_comm(u,n)))
+  +left = U32.add(s,m)
+  +balance : {s == O.delta(g) : U32} = (
+    %W.u32_add_sub(s,m) : {_ == O.delta(g) : U32};
+    %W.u32_add_sub(left,u) : {U32.sub(_,m) == O.delta(g) : U32};
+    %Equal.sym(U32,U32.sub(U32.add(left,u),u),U32.sub(U32.add(n,u),u),Equal.cong(U32,U32,p => U32.sub(p,u),U32.add(left,u),U32.add(n,u),w)) : {U32.sub(_,m) == O.delta(g) : U32};
+    %Equal.sym(U32,U32.sub(U32.add(n,u),u),n,W.u32_add_sub(n,u)) : {U32.sub(_,m) == O.delta(g) : U32};
+    {==})
+  %balance : {U32.sub(_,k) == q : U32}
+  %U32.add_comm(q,k) : {U32.sub(_,k) == q : U32}
+  K.restore(q,U32.add(q,k),k,{==})
+
+def packed(+g: T.Geo,+d: Nat,+i: Nat,+e: Nat,+j: Nat,+cap: Nat,+pow: {cap == L.pow2(32n) : Nat},
+  eq: {Nat.add(Nat.add(d,e),U32.to_nat(T.geo.m(g))) == Nat.add(Nat.add(i,j),U32.to_nat(T.geo.n(g))) : Nat},
+  left: N.lt(Nat.add(Nat.add(d,e),U32.to_nat(T.geo.m(g))),cap),right: N.lt(Nat.add(Nat.add(i,j),U32.to_nat(T.geo.n(g))),cap)) ->
+  {O.opposite(g,U32.sub(U32.from_nat(d),U32.from_nat(i))) == U32.sub(U32.from_nat(e),U32.from_nat(j)) : U32}:
+  +x = Nat.add(Nat.add(d,e),U32.to_nat(T.geo.m(g)))
+  +y = Nat.add(Nat.add(i,j),U32.to_nat(T.geo.n(g)))
+  +p = U32.add(U32.add(U32.from_nat(d),U32.from_nat(e)),T.geo.m(g))
+  +q = U32.add(U32.add(U32.from_nat(i),U32.from_nat(j)),T.geo.n(g))
+  +ex = three(d,e,T.geo.m(g),cap,pow,left)
+  +ey = three(i,j,T.geo.n(g),cap,pow,right)
+  opposite(g,U32.from_nat(d),U32.from_nat(i),U32.from_nat(e),U32.from_nat(j),L.u32_to_nat_inj(p,q,
+    Equal.trans(Nat,U32.to_nat(p),x,U32.to_nat(q),ex,Equal.trans(Nat,x,y,U32.to_nat(q),eq,Equal.sym(Nat,U32.to_nat(q),y,ey)))))

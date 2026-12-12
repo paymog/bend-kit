@@ -58,3 +58,41 @@ def back_at(+base: U32,+size: U32,+x: U32,+n: Nat,+cap: Nat,pow: {cap == L.pow2(
   %Equal.sym(Nat,U32.to_nat(x),n,width) : {Nat.sub(Nat.add(b,s),_) == Nat.add(b,Nat.sub(s,n)) : Nat}
   back_sum(b,s,n,n_ok)
 
+
+def old(p: T.Pt) -> U32:
+  T.Pt{x,_} = p
+  x
+
+def new(p: T.Pt) -> U32:
+  T.Pt{_,y} = p
+  y
+
+type At<-p: T.Pt,-g: T.Geo,-x: Nat,-y: Nat> is Data:
+  At{old: {U32.to_nat(old(p)) == Nat.add(U32.to_nat(T.geo.os(g)),x) : Nat},
+    new: {U32.to_nat(new(p)) == Nat.add(U32.to_nat(T.geo.ns(g)),y) : Nat}}
+
+def forward(+g: T.Geo,+k: U32,+end: U32,+seed: U32,+p: T.Pt,+x: Nat,+y: Nat,+cap: Nat,+pow: {cap == L.pow2(32n) : Nat},
+  px: {U32.to_nat(seed) == x : Nat},py: {U32.to_nat(U32.sub(seed,k)) == y : Nat},
+  ox: N.lt(Nat.add(U32.to_nat(T.geo.os(g)),x),cap),ny: N.lt(Nat.add(U32.to_nat(T.geo.ns(g)),y),cap),
+  hit: {T.at.point(False{},g,k,end,seed) == Some{p} : Maybe<&2,T.Pt>}) -> At<p,g,x,y>:
+  +q = Scan.expects(False{},g,k,end,seed)
+  +base = T.geo.ns(g)
+  %Equal.sym(T.Pt,p,q,bind(g,k,False{},end,seed,p,hit)) : At<_,g,x,y>
+  At{add_at(T.geo.os(g),seed,x,cap,pow,px,ox),
+    (%K.bias(base,seed,k) : {U32.to_nat(_) == Nat.add(U32.to_nat(base),y) : Nat};
+      add_at(base,U32.sub(seed,k),y,cap,pow,py,ny))}
+
+def reverse(+g: T.Geo,+k: U32,+end: U32,+seed: U32,+p: T.Pt,+x: Nat,+y: Nat,+cap: Nat,+pow: {cap == L.pow2(32n) : Nat},
+  px: {U32.to_nat(end) == x : Nat},py: {U32.to_nat(U32.sub(end,k)) == y : Nat},
+  ox: N.lt(Nat.add(U32.to_nat(T.geo.os(g)),U32.to_nat(T.geo.n(g))),cap),ny: N.lt(Nat.add(U32.to_nat(T.geo.ns(g)),U32.to_nat(T.geo.m(g))),cap),
+  fit_x: N.le(x,U32.to_nat(T.geo.n(g))),fit_y: N.le(y,U32.to_nat(T.geo.m(g))),
+  hit: {T.at.point(True{},g,k,end,seed) == Some{p} : Maybe<&2,T.Pt>}) ->
+  At<p,g,Nat.sub(U32.to_nat(T.geo.n(g)),x),Nat.sub(U32.to_nat(T.geo.m(g)),y)>:
+  +q = Scan.expects(True{},g,k,end,seed)
+  +base = T.geo.ns(g)
+  +m = T.geo.m(g)
+  %Equal.sym(T.Pt,p,q,bind(g,k,True{},end,seed,p,hit)) : At<_,g,Nat.sub(U32.to_nat(T.geo.n(g)),x),Nat.sub(U32.to_nat(m),y)>
+  At{back_at(T.geo.os(g),T.geo.n(g),end,x,cap,pow,px,ox,fit_x),
+    (%Equal.sym(U32,U32.add(U32.sub(U32.add(base,m),end),k),U32.sub(U32.add(base,m),U32.sub(end,k)),skip(U32.add(base,m),end,k)) :
+      {U32.to_nat(_) == Nat.add(U32.to_nat(base),Nat.sub(U32.to_nat(m),y)) : Nat};
+      back_at(base,m,U32.sub(end,k),y,cap,pow,py,ny,fit_y))}
