@@ -99,3 +99,47 @@ def integer(+sign: U32,+whole: List<&2,U32>,+tail: String,+acc: F.Dec,+cap: Nat,
   %Equal.sym(String & F.Dec,p,(tail,a),replay(whole,tail,False{},acc,cap,word,room,valid,end)) :
     {F.Rd.dot(sign,_) == F.Rd.exp(sign,tail,a) : Maybe<&2,F.F64>}
   exponent_only(tail,sign,a,sep)
+
+def exp_push(+n: U32,+d: U32) -> U32:
+  U32.min(U32.sub(U32.add(U32.mul(n,10),U32.add(48,d)),48),999999)
+
+def exp_fold(ds: List<&2,U32>,n: U32,any: Bool) -> F.Ex:
+  match ds:
+    case Nil{}: F.Ex{SNil{},n,any}
+    case Con{d,rest}: exp_fold(rest,exp_push(n,d),True{})
+
+def exp_step(+d: U32,+ds: List<&2,U32>,+n: U32,+any: Bool,letter: Letter<U32.add(48,d),d>,
+    next: {F.Rd.expo(F.Sh.chars(ds),exp_push(n,d),True{}) == exp_fold(ds,exp_push(n,d),True{}) : F.Ex}) ->
+    {F.Rd.expo(F.Sh.chars(Con{d,ds}),n,any) == exp_fold(Con{d,ds},n,any) : F.Ex}:
+  Letter{digit,decoded} = letter
+  +c = U32.add(48,d)
+  +tail = F.Sh.chars(ds)
+  %Equal.sym(Bool,F.Rd.is_digit(c),True{},digit) :
+    {F.Txt.if(F.Ex,_,u => F.Rd.expo(tail,exp_push(n,d),True{}),u => F.Ex{SCon{Chr{c},tail},n,any}) ==
+      exp_fold(Con{d,ds},n,any) : F.Ex}
+  next
+
+def exponent(ds: List<&2,U32>,+n: U32,any: Bool,+cap: Nat,+word: {L.pow2(32n) == cap : Nat},+room: N.lt(58n,cap),valid: digits(ds)) ->
+    {F.Rd.expo(F.Sh.chars(ds),n,any) == exp_fold(ds,n,any) : F.Ex}:
+  match ds:
+    case Nil{}: {==}
+    case Con{+d,+rest}:
+      (h,t) = valid
+      exp_step(d,rest,n,any,encode(d,cap,word,room,h),exponent(rest,exp_push(n,d),True{},cap,word,room,t))
+
+def signed_exp(neg: Bool,s: String) -> String:
+  match neg:
+    case True{}: SCon{'-',s}
+    case False{}: SCon{'+',s}
+
+def scientific_tail(neg: Bool,+s: String,+sign: U32,+a: F.Dec,+n: U32,scan: {F.Rd.expo(s,0,False{}) == F.Ex{SNil{},n,True{}} : F.Ex}) ->
+    {F.Rd.exp(sign,SCon{'e',signed_exp(neg,s)},a) == F.Rd.done(sign,a,neg,n) : Maybe<&2,F.F64>}:
+  match neg:
+    case True{}:
+      %Equal.sym(F.Ex,F.Rd.expo(s,0,False{}),F.Ex{SNil{},n,True{}},scan) :
+        {F.Rd.eend(sign,a,True{},_) == F.Rd.done(sign,a,True{},n) : Maybe<&2,F.F64>}
+      {==}
+    case False{}:
+      %Equal.sym(F.Ex,F.Rd.expo(s,0,False{}),F.Ex{SNil{},n,True{}},scan) :
+        {F.Rd.eend(sign,a,False{},_) == F.Rd.done(sign,a,False{},n) : Maybe<&2,F.F64>}
+      {==}
