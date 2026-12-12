@@ -69,7 +69,7 @@ def runtime(saved: Saved) -> List<&1,R.Frame>:
     case Pending{k,n,xs,t}: Con{R.Frame{k,n,V.unpack(xs)},runtime(t)}
 
 def Item(+prefix: String,+suffix: String,+v: V.V,+len: U32,+a: Tree.Tree<U32>) -> Type:
-  @stack: Saved -> Road((D.Buf(len,a),R.SHead{C.pos(prefix),runtime(stack)}),
+  @+stack: Saved -> Road((D.Buf(len,a),R.SHead{C.pos(prefix),runtime(stack)}),
     (D.Buf(len,a),R.SDone{value(v),C.pos(suffix),runtime(stack)}))
 
 def Paths(xs: List<&2,V.V>,+prefix: String,+len: U32,+a: Tree.Tree<U32>) -> Type:

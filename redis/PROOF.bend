@@ -13,6 +13,7 @@ import ../bytes/search-proof.bend as Search
 import ../bytes/append-proof.bend as Packed
 import ./proper-prefix-proof.bend as Prefix
 import ./stream-trace-proof.bend as Stream
+import ./roundtrip-proof.bend as Roundtrip
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def next_from_snapshot(+len: U32,-a: Array<U32>,-out: Bytes.Bytes,-v: R.Val,+end: U32,
@@ -51,68 +52,8 @@ def Laws.resume_line_agreement(fuel,prior_fuel,kind,pos,stack,old,a,len,b,tail,e
 def Laws.encode_admits_exactly_resp_values(v):
   Admission.exact(v)
 
-def Laws.rt_simple():
-  {==}
-
-def Laws.rt_error():
-  {==}
-
-def Laws.rt_int_zero():
-  {==}
-
-def Laws.rt_int_minus_one():
-  {==}
-
-def Laws.rt_int_max():
-  {==}
-
-def Laws.rt_int_min():
-  {==}
-
-def Laws.rt_bulk():
-  {==}
-
-def Laws.rt_bulk_empty():
-  {==}
-
-def Laws.rt_array():
-  {==}
-
-def Laws.rt_null():
-  {==}
-
-def Laws.rt_true():
-  {==}
-
-def Laws.rt_false():
-  {==}
-
-def Laws.rt_double():
-  {==}
-
-def Laws.rt_bignum():
-  {==}
-
-def Laws.rt_bulk_error():
-  {==}
-
-def Laws.rt_verbatim():
-  {==}
-
-def Laws.rt_dict():
-  {==}
-
-def Laws.rt_dict_empty():
-  {==}
-
-def Laws.rt_set():
-  {==}
-
-def Laws.rt_attr():
-  {==}
-
-def Laws.rt_push():
-  {==}
+def Laws.decode_encode_roundtrip(v,view,buf,limit,fits,domain,room,same,accepted):
+  Roundtrip.canonical(v,view,buf,limit,fits,domain,room,same,accepted)
 
 def Laws.enc_nested():
   {==}

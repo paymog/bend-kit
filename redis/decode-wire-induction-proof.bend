@@ -105,7 +105,7 @@ def paths(+xs: List<&2,V.V>,+prefix: String,+tail: String,+len: U32,+a: Tree.Tre
       (stack => Step.reend(len,a,prefix,C.after_line(prefix,58,body),next,stack,Walk.value(v),F.line_end(prefix,58,body),Int.integer(hi,lo,prefix,r,len,a,limit,k,b,cap,top,env,decimal,stack,s)),
         paths(t,next,tail,len,a,limit,k,b,cap,top,env,decimal,dom,adm,sibling_input(v,t,prefix,tail,len,a,split)))
     case Con{V.Bulk{V.Buf{+n,+u}},+t}:
-      (valid,small,dom) = domain
+      (valid,+small,dom) = domain
       adm = admission
       +shape : Blob.Shape = Blob.Bulk{}
       +v : V.V = V.Bulk{V.Buf{n,u}}
@@ -121,7 +121,7 @@ def paths(+xs: List<&2,V.V>,+prefix: String,+tail: String,+len: U32,+a: Tree.Tre
           Blob.plain(False{},prefix,r,len,a,n,u,limit,stack,env,valid,small,payload,head)),
         paths(t,next,tail,len,a,limit,k,b,cap,top,env,decimal,dom,adm,sibling_input(v,t,prefix,tail,len,a,split)))
     case Con{V.BulkError{V.Buf{+n,+u}},+t}:
-      (valid,small,dom) = domain
+      (valid,+small,dom) = domain
       adm = admission
       +shape : Blob.Shape = Blob.BulkError{}
       +v : V.V = V.BulkError{V.Buf{n,u}}
@@ -137,7 +137,7 @@ def paths(+xs: List<&2,V.V>,+prefix: String,+tail: String,+len: U32,+a: Tree.Tre
           Blob.plain(True{},prefix,r,len,a,n,u,limit,stack,env,valid,small,payload,head)),
         paths(t,next,tail,len,a,limit,k,b,cap,top,env,decimal,dom,adm,sibling_input(v,t,prefix,tail,len,a,split)))
     case Con{V.Verbatim{V.Buf{+nf,+f},V.Buf{+nt,+u}},+t}:
-      (fmt,valid,small,dom) = domain
+      (fmt,valid,+small,dom) = domain
       (fmt3,adm) = admission
       +shape : Blob.Shape = Blob.Verbatim{}
       +v : V.V = V.Verbatim{V.Buf{nf,f},V.Buf{nt,u}}
