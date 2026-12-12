@@ -2,6 +2,7 @@ import Base
 import ./f64.bend as F
 import ./trunc-model.bend as TruncModel
 import ./mul-round-model.bend as MulModel
+import ./div-round-model.bend as DivModel
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 
 law trunc_fractional_bits:
@@ -53,14 +54,10 @@ law add_cancel:
 law add_neg_zero:
   {F.F64.add(bits(2147483648, 0), bits(2147483648, 0)) == bits(2147483648, 0) : F.F64}
 
-law div_third:
-  {F.F64.div(one(), F.F64.from_u32(3)) == bits(1070945621, 1431655765) : F.F64}
-
-law div_by_zero:
-  {F.F64.div(one(), F.F64.zero()) == F.F64.inf() : F.F64}
-
-law div_zero_zero:
-  {F.F64.div(F.F64.zero(), F.F64.zero()) == F.F64.nan() : F.F64}
+law div_correctly_rounded:
+  for +a: F.F64
+  for +b: F.F64
+  DivModel.Correct_at(L.pow2(32n),1075n,Nat.sub(L.pow2(54n),1n),970n,L.pow2(16n),a,b,F.F64.div(a,b))
 
 law inf_minus_inf:
   {F.F64.sub(F.F64.inf(), F.F64.inf()) == F.F64.nan() : F.F64}
