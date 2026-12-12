@@ -19,4 +19,4 @@ bend-kit-dns@0.8.1.0  # #1781 re-pins http, postgres, and redis after DNS 0.8.2.
 bend-kit-tty@0.1.0.2  # #1838 re-pins Text after tty 0.1.0.3 publishes.
 bend-kit-webhooks@0.17.1.1  # #1807 re-pins runner after webhooks 0.17.1.2 publishes.
 bend-kit-files@0.4.0.3  # #1836 re-pins direct users after files 0.4.0.4 publishes.
-bend-kit-f64@0.1.4.0  # #1885 re-pins JSON, protobuf, and stats after F64 0.1.4.1 publishes.
+bend-kit-f64@0.1.4.0  # #1885 re-pins JSON, protobuf, and stats after F64 0.1.4.2 publishes.

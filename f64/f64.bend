@@ -1506,18 +1506,19 @@ def Rd.div.q(sign: U32, x: U32, r: W4 & Bool) -> F64:
   (q, sticky) = r
   under(sign, x, q, sticky)
 
-def Rd.div(sign: U32, x: U32, num: List<&2, U32>, den: List<&2, U32>) -> F64:
-  Rd.div.q(sign, x, Div.go(68n, Big.shl(den, 67), num, W4{0, 0, 0, 0}))
+def Rd.neg.go(left: Bool, +d: List<&2, U32>, +s: List<&2, U32>, +bd: U32, +bs: U32, parse: List<&2, U32> -> List<&2, U32> -> F64) -> F64:
+  match left:
+    case True{}: parse(Big.shl(d, (bs + 66 - bd : U32)), s)
+    case False{}: parse(d, Big.shl(s, (bd - bs - 66 : U32)))
 
 # value = d / s * 2^-m with s = 5^m. Shift one side so num has 66 more bits than den;
 # the quotient then has 65 to 67 bits.
-def Rd.neg.go(+sign: U32, +d: List<&2, U32>, +s: List<&2, U32>, +m: U32, +bd: U32, +bs: U32) -> F64:
-  Txt.if(F64, U32.is_ge((bs + 66 : U32), bd),
-    u => Rd.div(sign, (5169 + bd - m - bs : U32), Big.shl(d, (bs + 66 - bd : U32)), s),
-    u => Rd.div(sign, (5169 + bd - m - bs : U32), d, Big.shl(s, (bd - bs - 66 : U32))))
-
-def Rd.neg.s(sign: U32, +d: List<&2, U32>, +s: List<&2, U32>, m: U32) -> F64:
-  Rd.neg.go(sign, d, s, m, Big.bits(d), Big.bits(s))
+def Rd.neg.s(+sign: U32, +d: List<&2, U32>, +s: List<&2, U32>, +m: U32) -> F64:
+  +bd = Big.bits(d)
+  +bs = Big.bits(s)
+  x : U32 = (5169 + bd - m - bs : U32)
+  Rd.neg.go(U32.is_ge((bs + 66 : U32), bd), d, s, bd, bs,
+    num => den => Rd.div.q(sign, x, Div.go(68n, Big.shl(den, 67), num, W4{0, 0, 0, 0})))
 
 def Rd.neg(sign: U32, d: List<&2, U32>, +m: U32) -> F64:
   Rd.neg.s(sign, d, Big.times(U32.to_nat(m), 5, Con{1, Nil{}}), m)
