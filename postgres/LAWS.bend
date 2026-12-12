@@ -7,6 +7,9 @@ import ../bytes/append-proof.bend as Packed
 import ../lemmas/array.bend as Tree
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import ./feed-proof.bend as Feed
+import ./stream-schedule.bend as Stream
+import ./stream-budget-proof.bend as Budget
+import ./cursor-proof.bend as Cursor
 
 # A fragmented header is neither consumed nor diagnosed as malformed.
 law next_waits_for_full_header:
@@ -47,6 +50,21 @@ law feed_preserves_unread_bytes:
   for cap: N.le(lim,L.pow2(32n))
   {Feed.pending_text(C.feed(C.Reader{Bytes.Bytes{la,Tree.reify(U32,a)},pos},Bytes.Bytes{lb,Tree.reify(U32,b)})) ==
     String.drop(Feed.octets(la,a),U32.to_nat(pos)) ++ Feed.octets(lb,b) : String}
+
+# Any interleaving of feeds and pulls emits the same messages and stops for the
+# same reason as feeding the bytes once. Fuel counts messages, not actions.
+law backend_chunking:
+  for +actions: Stream.Actions()
+  for +fuel: Nat
+  for +len: U32
+  for +tree: Tree.Tree<U32>
+  for +lim: Nat
+  for wire: {Feed.octets(len,tree) == Stream.future(actions) : String}
+  for canon: Feed.Canon(len,tree)
+  for cap: N.le(lim,L.pow2(32n))
+  for room: N.lt(Nat.add(U32.to_nat(len),3n),lim)
+  for chunks: Budget.Canon(actions)
+  {Stream.run(actions,fuel,C.reader()) == Stream.drain(fuel,C.feed(C.reader(),Cursor.bytes(len,tree))) : Stream.Trace}
 
 def b(+s: String) -> Bytes.Bytes:
   Bytes.from_string(s)

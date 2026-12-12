@@ -9,6 +9,7 @@ import ./take-proof.bend as Take
 import ./nul-proof.bend as Nul
 import ./feed-view-proof.bend as Feed
 import ./back-window-proof.bend as BackWindow
+import ./stream-whole-proof.bend as Stream
 
 def header_short(+len: U32, +pos: U32, h: N.lt(U32.to_nat(len),Nat.add(U32.to_nat(pos),5n))) ->
     {Bytes.fits(len,pos,5) == False{} : Bool}:
@@ -29,6 +30,9 @@ def Laws.next_waits_for_full_body(t,len,pos,tag,size_octets,size,width,wire,size
 
 def Laws.feed_preserves_unread_bytes(la,a,pos,lb,b,lim,ca,cb,room,cap):
   Feed.feed(la,a,pos,lb,b,lim,ca,cb,room,cap)
+
+def Laws.backend_chunking(actions,fuel,len,tree,lim,wire,canon,cap,room,chunks):
+  Stream.whole(actions,fuel,len,tree,lim,wire,canon,cap,room,chunks)
 
 def Laws.enc_startup():
   {==}
