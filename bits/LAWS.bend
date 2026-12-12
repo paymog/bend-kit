@@ -6,6 +6,8 @@ import bend-mathlib@0.8.0.0/nat.bend as NatProof
 import ./huff-count-nat-proof.bend as HuffCount
 import ./huff-kraft.bend as Kraft
 import ./huff-length-proof.bend as HuffLen
+import ./huff-encoding-proof.bend as HuffMeta
+import ./huff-roundtrip-input.bend as HuffInput
 
 type F is Data:
   F{n: U32, v: U32}
@@ -105,6 +107,22 @@ law msb_read_after_write:
   for width: {Nat.is_le(U32.to_nat(n), 32n) == True{} : Bool}
   for room: {Nat.is_lt(Nat.add(Nat.add(prefix_bits(fs), U32.to_nat(n)), 31n), Lemmas.pow2(35n)) == True{} : Bool}
   {read_after_write(True{}, fs, n, v) == Some{Nat.mod(U32.to_nat(v), Lemmas.pow2(U32.to_nat(n)))} : Maybe<&2, Nat>}
+
+# The histogram must fit U32 counts; only nonzero lengths use packed symbol slots.
+law huff_roundtrip:
+  for +msb: Bool
+  for +lens: List<&2, U32>
+  for +es: List<&2, Bits.Encoding>
+  for +limit: Nat
+  for word: {Lemmas.pow2(32n) == limit : Nat}
+  for +cap: Nat
+  for ptr: {Lemmas.pow2(U32.to_nat(27)) == cap : Nat}
+  for +fuel_cap: Nat
+  for fuel: {Lemmas.pow2(16n) == fuel_cap : Nat}
+  for heap: NatProof.lt(List.length(&2, U32, lens), limit)
+  for +encoded: {Bits.Huff.encode_lens(lens) == Some{es} : Maybe<&2, List<&2, Bits.Encoding>>}
+  for fits: HuffInput.FitsCodes(HuffMeta.select(Bits.codes(lens, 0), Nil{}))
+  {enc.roundtrip(msb, lens) == HuffInput.symbols(HuffMeta.select(Bits.codes(lens, 0), Nil{}), Nil{}) : List<&2, Maybe<&2, U32>>}
 
 law lsb_read_known:
   {gets([3, 5], False{}, reader([161])) == [Some{1}, Some{20}] : List<&2, Maybe<&2, U32>>}
@@ -283,15 +301,3 @@ def enc.roundtrip.codes(m: Maybe<&2, List<&2, Bits.Encoding>>, +msb: Bool, +lens
 
 def enc.roundtrip(+msb: Bool, +lens: List<&2, U32>) -> List<&2, Maybe<&2, U32>>:
   enc.roundtrip.codes(Bits.Huff.encode_lens(lens), msb, lens)
-
-law huff_writer_small_lsb:
-  {enc.roundtrip(False{}, small()) == somes(syms(4n, 0)) : List<&2, Maybe<&2, U32>>}
-
-law huff_writer_small_msb:
-  {enc.roundtrip(True{}, small()) == somes(syms(4n, 0)) : List<&2, Maybe<&2, U32>>}
-
-law huff_writer_fixed_lsb:
-  {enc.roundtrip(False{}, fixed.lens()) == somes(syms(288n, 0)) : List<&2, Maybe<&2, U32>>}
-
-law huff_writer_fixed_msb:
-  {enc.roundtrip(True{}, fixed.lens()) == somes(syms(288n, 0)) : List<&2, Maybe<&2, U32>>}
