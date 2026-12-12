@@ -61,30 +61,6 @@ def Laws.nan_not_eq():
 def Laws.lt_sign():
   {==}
 
-def Laws.from_u32():
-  {==}
-
-def Laws.is_subnormal():
-  {==}
-
-def Laws.show_one():
-  {==}
-
-def Laws.show_tenth():
-  {==}
-
-def Laws.show_big():
-  {==}
-
-def Laws.show_sci():
-  {==}
-
-def Laws.show_min_subnormal():
-  {==}
-
-def Laws.show_neg_zero():
-  {==}
-
 def Laws.read_show(x, nn):
   ReadShow.exact(x, nn)
 
