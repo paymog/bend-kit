@@ -28,9 +28,9 @@ def placed(+o: U32, +a: Tree.Tree<U32>, +acc: List<&2, Entry.Entry>, +q: Nat, +k
   +room = Geo.room(n, 2n+q, 512n, lim, max_blocks, full, mult, final, {==})
   +ge : N.le(U32.to_nat(o), U32.to_nat(n)) =
     (%Equal.sym(Nat, U32.to_nat(n), Nat.add(U32.to_nat(o), 1024n), all) : N.le(U32.to_nat(o), _); N.le_add_right(U32.to_nat(o), 1024n))
-  +hu = (%full : N.le(lim, _); N.le_refl(lim))
-  +before = (%scale : {U32.to_nat(o) == Nat.mul(q, _) : Nat}; aligned)
-  +after = (%scale : {U32.to_nat(n) == Nat.mul(2n+q, _) : Nat}; final)
+  +hu : N.le(lim, L.pow2(32n)) = (%full : N.le(lim, _); N.le_refl(lim))
+  +before : {U32.to_nat(o) == Nat.mul(q, 1n+k) : Nat} = (%scale : {U32.to_nat(o) == Nat.mul(q, _) : Nat}; aligned)
+  +after : {U32.to_nat(n) == Nat.mul(2n+q, 1n+k) : Nat} = (%scale : {U32.to_nat(n) == Nat.mul(2n+q, _) : Nat}; final)
   Read.build(o, a, lim, f, acc, c, room, full, ge, head, tail,
     Pos.word_index(o, q, 512n, f, aligned, fb), Pos.word_index(p, 1n+q, 512n, f, next, fb),
     Pos.word_index(n, 2n+q, 512n, f, final, fb), hf, fb, Pos.count(o, n, q, k, scale, before, after),
@@ -43,10 +43,12 @@ def shipped(+o: U32, +a: Tree.Tree<U32>, +acc: List<&2, Entry.Entry>, +q: Nat, +
   placed(o, a, acc, q, k, f, lim, max_blocks, cap, scale, hf, fb, full, mult, c, aligned, reserve, Geo.join_bounds(o, 512, 1024, cap, {==}, reserve))
 
 
-def done(+b: Writer.Buffer, +fin: Writer.Buffer, +acc: List<&2, Entry.Entry>, +lim: Nat, +max_blocks: Nat,
+def done(+b: Writer.Buffer, +fin: Writer.Buffer, +acc: List<&2, Entry.Entry>, +lim: Nat, +max_blocks: Nat, +cap: U32,
     +full: {lim == L.pow2(32n) : Nat}, +multiple: {lim == Nat.mul(max_blocks, 512n) : Nat},
-    g: Run.Good(b), end: {Writer.end(Run.len(b), Run.tree(b)) == fin : Writer.Buffer}) -> Run.View(Nil{}, acc, b, fin):
+    g: Run.Good(b, cap), end: {Writer.end(Run.len(b), Run.tree(b)) == fin : Writer.Buffer}) -> Run.View(Nil{}, acc, b, fin):
   match b g:
     case Writer.Buf{+o, +a} Tuple{+c, Tuple{+q, Tuple{+align, +reserve}}}:
       %end : Run.View(Nil{}, acc, Writer.Buf{o, a}, _)
-      shipped(o, a, acc, q, 511n, 128n, lim, max_blocks, 4294967295, {==}, {==}, {==}, full, multiple, c, align, reserve)
+      %Equal.sym(Writer.Buffer, Writer.end(Run.len(Writer.Buf{o, a}), Run.tree(Writer.Buf{o, a})), Writer.end(o, a), {==}) :
+        Run.View(Nil{}, acc, Writer.Buf{o, a}, _)
+      shipped(o, a, acc, q, 511n, 128n, lim, max_blocks, cap, {==}, {==}, {==}, full, multiple, c, align, reserve)

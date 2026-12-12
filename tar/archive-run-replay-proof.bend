@@ -30,21 +30,21 @@ def blocks(+b: Writer.Buffer) -> Nat:
 def result(+es: List<&2, Entry.Entry>, +acc: List<&2, Entry.Entry>) -> List<&1, Tar.Entry>:
   List.reverse.go(&1, Tar.Entry, Entry.entries(acc), Entry.entries(es))
 
-def Good(+o: Writer.Buffer) -> Type:
+def Good(+o: Writer.Buffer, +cap: U32) -> Type:
   {G.Canon(len(o), tree(o)) == True{} : Bool} &
   (&q: Nat -> {U32.to_nat(len(o)) == Nat.mul(q, 512n) : Nat} &
-    N.le(Nat.add(U32.to_nat(len(o)), 1024n), U32.to_nat(4294967295)))
+    N.le(Nat.add(U32.to_nat(len(o)), 1024n), U32.to_nat(cap)))
 
-def Room(+fin: Writer.Buffer) -> Data:
-  N.lt(Nat.add(U32.to_nat(len(fin)), 3n), L.pow2(32n))
+def Room(+fin: Writer.Buffer, +limit: Nat) -> Data:
+  N.lt(Nat.add(U32.to_nat(len(fin)), 3n), limit)
 
 def View(+es: List<&2, Entry.Entry>, +acc: List<&2, Entry.Entry>, +start: Writer.Buffer, +fin: Writer.Buffer) -> Type:
-  {G.Canon(len(fin), tree(fin)) == True{} : Bool} & Room(fin) & Prefix.Prefix(content(start), content(fin)) &
+  {G.Canon(len(fin), tree(fin)) == True{} : Bool} & Room(fin, L.pow2(32n)) & Prefix.Prefix(content(start), content(fin)) &
   (&f: Nat -> N.le(Nat.add(blocks(start), f), blocks(fin)) &
      Replay.Replay(f, len(fin), tree(fin), len(start), Steps.blank(), Entry.entries(acc), result(es, acc)))
 
 def Next(+e: Entry.Entry, +from: Writer.Buffer, +to: Writer.Buffer) -> Type:
-  Good(to) &
+  Good(to, 4294967295) &
   (@+tail: List<&2, Entry.Entry> -> @+acc: List<&2, Entry.Entry> -> @+fin: Writer.Buffer -> View(tail, Con{e, acc}, to, fin) ->
     View(Con{e, tail}, acc, from, fin))
 
@@ -60,7 +60,7 @@ def some_value(+x: Writer.Buffer, +y: Writer.Buffer, eq: {Some{x} == Some{y} : M
   Equal.cong(Maybe<&2, Writer.Buffer>, Writer.Buffer, m => unbox(m, x), Some{x}, Some{y}, eq)
 
 def continue(+tail: List<&2, Entry.Entry>, +e: Entry.Entry, +acc: List<&2, Entry.Entry>, +from: Writer.Buffer, +to: Writer.Buffer, +fin: Writer.Buffer,
-    nx: Next(e, from, to), recurse: Good(to) -> View(tail, Con{e, acc}, to, fin)) -> View(Con{e, tail}, acc, from, fin):
+    nx: Next(e, from, to), recurse: Good(to, 4294967295) -> View(tail, Con{e, acc}, to, fin)) -> View(Con{e, tail}, acc, from, fin):
   (ready, back) = nx
   back(tail, acc, fin, recurse(ready))
 
@@ -70,9 +70,9 @@ def run_none(es: List<&2, Entry.Entry>) -> {Writer.run(es, None{}) == None{} : M
     case Con{_, _}: {==}
 
 def advance(m: Maybe<&2, Writer.Buffer>, +tail: List<&2, Entry.Entry>, +e: Entry.Entry, +acc: List<&2, Entry.Entry>, +from: Writer.Buffer, +fin: Writer.Buffer,
-    before: Good(from), +was: {Writer.write(len(from), tree(from), e) == m : Maybe<&2, Writer.Buffer>}, after: {Writer.run(tail, m) == Some{fin} : Maybe<&2, Writer.Buffer>},
-    hop: (@+b: Writer.Buffer -> Good(from) -> {Writer.write(len(from), tree(from), e) == Some{b} : Maybe<&2, Writer.Buffer>} -> Next(e, from, b)),
-    rec: (@+b: Writer.Buffer -> Good(b) -> {Writer.run(tail, Some{b}) == Some{fin} : Maybe<&2, Writer.Buffer>} -> View(tail, Con{e, acc}, b, fin))) ->
+    before: Good(from, 4294967295), +was: {Writer.write(len(from), tree(from), e) == m : Maybe<&2, Writer.Buffer>}, after: {Writer.run(tail, m) == Some{fin} : Maybe<&2, Writer.Buffer>},
+    hop: (@+b: Writer.Buffer -> Good(from, 4294967295) -> {Writer.write(len(from), tree(from), e) == Some{b} : Maybe<&2, Writer.Buffer>} -> Next(e, from, b)),
+    rec: (@+b: Writer.Buffer -> Good(b, 4294967295) -> {Writer.run(tail, Some{b}) == Some{fin} : Maybe<&2, Writer.Buffer>} -> View(tail, Con{e, acc}, b, fin))) ->
     View(Con{e, tail}, acc, from, fin):
   match m:
     case None{}:
@@ -92,10 +92,10 @@ def entry_run(b: Writer.Buffer, +e: Entry.Entry, +tail: List<&2, Entry.Entry>) -
   match b:
     case Writer.Buf{_, _}: {==}
 
-def go(~done: (@+fin: Writer.Buffer -> @+b: Writer.Buffer -> @+acc2: List<&2, Entry.Entry> -> Good(b) -> {Writer.end(len(b), tree(b)) == fin : Writer.Buffer} -> View(Nil{}, acc2, b, fin)),
-    ~hop: (@+e: Entry.Entry -> @+src: Writer.Buffer -> @+dst: Writer.Buffer -> Canon.entry(Entry.entry(e)) -> Good(src) -> {Writer.write(len(src), tree(src), e) == Some{dst} : Maybe<&2, Writer.Buffer>} -> Next(e, src, dst)),
+def go(~done: (@+fin: Writer.Buffer -> @+b: Writer.Buffer -> @+acc2: List<&2, Entry.Entry> -> Good(b, 4294967295) -> {Writer.end(len(b), tree(b)) == fin : Writer.Buffer} -> View(Nil{}, acc2, b, fin)),
+    ~hop: (@+e: Entry.Entry -> @+src: Writer.Buffer -> @+dst: Writer.Buffer -> Canon.entry(Entry.entry(e)) -> Good(src, 4294967295) -> {Writer.write(len(src), tree(src), e) == Some{dst} : Maybe<&2, Writer.Buffer>} -> Next(e, src, dst)),
     es: List<&2, Entry.Entry>, +acc: List<&2, Entry.Entry>, +from: Writer.Buffer, +fin: Writer.Buffer,
-    cs: Canon.snapshot(es), good: Good(from), eq: {Writer.run(es, Some{from}) == Some{fin} : Maybe<&2, Writer.Buffer>}) -> View(es, acc, from, fin):
+    cs: Canon.snapshot(es), good: Good(from, 4294967295), eq: {Writer.run(es, Some{from}) == Some{fin} : Maybe<&2, Writer.Buffer>}) -> View(es, acc, from, fin):
   match es:
     case Nil{}:
       end_eq : {Some{Writer.end(len(from), tree(from))} == Some{fin} : Maybe<&2, Writer.Buffer>} =

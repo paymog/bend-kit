@@ -5,6 +5,7 @@ import ./archive-replay-proof.bend as Replay
 import ./archive-replay-steps-proof.bend as Steps
 import ./archive-frame-prefix-proof.bend as Prefix
 import ./archive-grow-proof.bend as G
+import ./header-window-bounds-proof.bend as Bound
 import ./archive-run-replay-proof.bend as Run
 import ./archive-writer-proof.bend as Writer
 import ./pax-record-layout-proof.bend as Canon
@@ -43,11 +44,17 @@ def shapes(+d: Nat, +t: Tree.Tree<U32>, sh: Shape.shape(d, Packed.as_bits(t)) & 
 
 def attach(+start: Writer.Buffer, +fin: Writer.Buffer, +acc: List<&2, Entry.Entry>,
     +cn: {G.Canon(Run.len(fin), Run.tree(fin)) == True{} : Bool},
-    room: Run.Room(fin), pre: Prefix.Prefix(Run.content(start), Run.content(fin)),
+    room: Run.Room(fin, L.pow2(32n)), pre: Prefix.Prefix(Run.content(start), Run.content(fin)),
     count: N.le(Nat.add(Run.blocks(start), 0n), Run.blocks(fin)),
     trace: Replay.Replay(0n, Run.len(fin), Run.tree(fin), Run.len(start), Steps.blank(), Entry.entries(acc), Run.result(Nil{}, acc))) ->
     Run.View(Nil{}, acc, start, fin):
   (cn, room, pre, (0n, count, trace))
+
+def room_at(+fin: Writer.Buffer, +n: U32, +lim: Nat, full: {lim == L.pow2(32n) : Nat},
+    at: {Run.len(fin) == n : U32}, room: N.lt(Nat.add(U32.to_nat(n), 3n), lim)) -> Run.Room(fin, L.pow2(32n)):
+  %full : Run.Room(fin, _)
+  %Equal.sym(U32, Run.len(fin), n, at) : N.lt(Nat.add(U32.to_nat(_), 3n), lim)
+  room
 
 def build(+o: U32, +a: Tree.Tree<U32>, +lim: Nat, +f: Nat, +acc: List<&2, Entry.Entry>,
     +old: {G.Canon(o, a) == True{} : Bool}, +room: N.lt(Nat.add(U32.to_nat(U32.add(o, 1024)), 3n), lim), +full: {lim == L.pow2(32n) : Nat},
@@ -72,7 +79,7 @@ def build(+o: U32, +a: Tree.Tree<U32>, +lim: Nat, +f: Nat, +acc: List<&2, Entry.
   +nw = U32.shrn(n, 2n)
   +d = Local.depth(Local.words(n))
   +cap = L.pow2(d)
-  +hu = (%full : N.le(lim, _); N.le_refl(lim))
+  +hu : N.le(lim, L.pow2(32n)) = (%full : N.le(lim, _); N.le_refl(lim))
   +f1 : N.le(Nat.add(on, 512n), en) =
     (%head : N.le(_, en); %Equal.sym(Nat, en, Nat.add(qn, 512n), end) : N.le(qn, _); N.le_add_right(qn, 512n))
   +f2 : N.le(Nat.add(qn, 512n), en) =
@@ -84,7 +91,7 @@ def build(+o: U32, +a: Tree.Tree<U32>, +lim: Nat, +f: Nat, +acc: List<&2, Entry.
   +fw2 : N.le(Nat.add(f, U32.to_nat(U32.shrn(q, 2n))), U32.to_nat(nw)) =
     Bound.words_room(q, f, 512n, U32.to_nat(nw), fb, second,
       (%final : N.le(Nat.add(512n, qn), _); %N.add_comm(qn, 512n) : N.le(_, en); f2))
-  final_room : Run.Room(Writer.end(o, a)) = (%full : N.lt(Nat.add(en, 3n), _); room)
+  final_room = room_at(Writer.end(o, a), n, lim, full, {==}, room)
   attach(Writer.Buf{o, a}, Writer.end(o, a), acc, cn, final_room, pre, count, End.replay(o, n, t, nw, d, f, acc, hf, R.depth_of(n, lim, room, hu), cw,
     shapes(d, t, Shape.shape_copy(d, Packed.as_bits(t), Canon.shape(n, t, cn))), f1, f2,
     (%N.add_comm(f, U32.to_nat(U32.shrn(o, 2n))) : N.le(_, U32.to_nat(nw)); fw1),
