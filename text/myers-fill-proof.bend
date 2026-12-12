@@ -2,9 +2,8 @@ import Base
 import ./text.bend as T
 import ../collections/vec-list-model.bend as M
 import ../collections/vec-array-proof.bend as V
-import ../lemmas/lemmas.bend as L
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as H
-import ./patch-apply-proof.bend as P
+import ./myers-segment-word-proof.bend as Word
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def extend(-A: Data,+seed: A,xs: List<&2,A>,+x: A) ->
@@ -42,14 +41,13 @@ def write_end(-A: Data,+d: Nat,+seed: A,+pre: List<&2,A>,+j: U32,+x: A,+hd: N.lt
   %ej : {Array.set(A,M.build(A,d,seed,pre),j,x) == M.build(A,d,seed,M.write(A,seed,_,pre,x)) : Array<A>}
   V.set(A,d,seed,pre,j,x,hd,hj)
 
-def next_index(+j: U32,+n: Nat,+cap: Nat,ec: {cap == L.pow2(32n) : Nat},
+def next_index(+j: U32,+n: Nat,+cap: Nat,ec: {cap == H.pow2(32n) : Nat},
   e: {U32.to_nat(j) == n : Nat},h: N.lt(1n+n,cap)) -> {U32.to_nat(U32.add(j,1)) == 1n+n : Nat}:
-  fit : N.lt(1n+n,L.pow2(32n)) = (%ec : N.lt(1n+n,_); h)
   %Equal.sym(U32,U32.add(j,1),U32.add(1,j),U32.add_comm(j,1)) : {U32.to_nat(_) == 1n+n : Nat}
-  P.add_value(1,j,1n+n,Equal.cong(Nat,Nat,k => 1n+k,U32.to_nat(j),n,e),fit)
+  Word.add_bound(1,j,1n,n,cap,{==},e,ec,h)
 
 def fill_at(~A: Data,xs: List<&2,A>,+d: Nat,+seed: A,+pre: List<&2,A>,+j: U32,+cap: Nat,
-  +ec: {cap == L.pow2(32n) : Nat},+hd: {Nat.is_lt(d,32n) == True{} : Bool},+hc: {Nat.is_le(H.pow2(d),cap) == True{} : Bool},
+  +ec: {cap == H.pow2(32n) : Nat},+hd: {Nat.is_lt(d,32n) == True{} : Bool},+hc: {Nat.is_le(H.pow2(d),cap) == True{} : Bool},
   +ej: {U32.to_nat(j) == List.length(&2,A,pre) : Nat},
   +space: {Nat.is_lt(Nat.add(List.length(&2,A,pre),List.length(&2,A,xs)),H.pow2(d)) == True{} : Bool}) ->
   {T.fill(~A,xs,M.build(A,d,seed,pre),j) == M.build(A,d,seed,List.append(&2,A,pre,xs)) : Array<A>}:
@@ -93,7 +91,7 @@ def new_empty(-A: Data,d: Nat,+seed: A) -> {Array.new(A,d,seed) == M.build(A,d,s
       %new_empty(A,p,seed) : {ANode{Array.new(A,p,seed),Array.new(A,p,seed)} == ANode{_,_} : Array<A>}
       {==}
 
-def filled(~A: Data,+xs: List<&2,A>,+d: Nat,+seed: A,+cap: Nat,ec: {cap == L.pow2(32n) : Nat},
+def filled(~A: Data,+xs: List<&2,A>,+d: Nat,+seed: A,+cap: Nat,ec: {cap == H.pow2(32n) : Nat},
   hd: N.lt(d,32n),hc: N.le(H.pow2(d),cap),space: N.lt(List.length(&2,A,xs),H.pow2(d))) ->
   {T.fill(~A,xs,Array.new(A,d,seed),0) == M.build(A,d,seed,xs) : Array<A>}:
   %Equal.sym(Array<A>,Array.new(A,d,seed),M.build(A,d,seed,Nil{}),new_empty(A,d,seed)) :

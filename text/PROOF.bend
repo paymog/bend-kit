@@ -7,6 +7,7 @@ import ./patch-aligned-proof.bend as Aligned
 import ./patch-apply-proof.bend as Apply
 import ./patch-shape-proof.bend as Shape
 import ./patch-frontier-proof.bend as Fit
+import ./myers-minimality-proof.bend as Myers
 
 def ins_before(-A: Data, b: List<&2, A>) -> {T.before(A, T.walk.ins(A, b)) == [] : List<&2, A>}:
   match b:
@@ -266,3 +267,9 @@ def Laws.wrap_fits_combining():
 
 def Laws.wrap_fits_vs16():
   {==}
+
+def Laws.diff_chars_cost(a,b,limit,word_limit,fit):
+  Myers.optimal(String.to_list(a),String.to_list(b),limit,word_limit,fit)
+
+def Laws.diff_chars_minimal(a,b,limit,word_limit,fit,script,aligned,before,after):
+  Myers.minimum(a,b,limit,word_limit,fit,script,aligned,before,after)
