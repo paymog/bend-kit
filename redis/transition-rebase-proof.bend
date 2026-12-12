@@ -23,6 +23,9 @@ def Ready(st: R.St,+len: U32,+cut: U32) -> Type:
   match st:
     case R.SHead{+i,stack}: N.le(U32.to_nat(cut),U32.to_nat(i))
     case R.SLine{+t,+i,+scan,stack}: LineReady<t,i,scan,len,cut>
+    case R.SDone{v,+i,stack}: N.le(U32.to_nat(cut),U32.to_nat(i))
+    case R.SOk{v,+i}: N.le(U32.to_nat(cut),U32.to_nat(i))
+    case R.SWait{s}: Ready(s,len,cut)
     case R.SBlob{+k,+n,+i,stack}: BlobReady<k,n,i,cut>
     case _: Unit
 

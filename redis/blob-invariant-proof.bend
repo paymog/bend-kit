@@ -1,0 +1,102 @@
+import Base
+import ./pure.bend as R
+import ./delimiter-proof.bend as D
+import ./transition-rebase-proof.bend as Step
+import ./transition-invariant-proof.bend as Inv
+import ./driver-rebase-proof.bend as Driver
+import ./item-prefix-proof.bend as Item
+import ./blob-rebase-proof.bend as Compact
+import ./blob-prefix-proof.bend as Blob
+import ./payload-prefix-proof.bend as Payload
+import ../bytes/append-proof.bend as Packed
+import ../bytes/hub-proof.bend as Hub
+import ../lemmas/array.bend as Tree
+import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
+import bend-mathlib@0.8.0.0/nat.bend as N
+
+def body_after(+i: U32,+n: U32,+len: U32,+cut: U32,
+    start: N.le(U32.to_nat(cut),U32.to_nat(i)),
+    +room: N.le(Nat.add(Nat.add(U32.to_nat(i),U32.to_nat(n)),2n),U32.to_nat(len))) ->
+    N.le(U32.to_nat(cut),U32.to_nat(U32.add(U32.add(i,n),2))):
+  +x = U32.to_nat(i)
+  +y = U32.to_nat(n)
+  +p = Nat.add(x,y)
+  +k = U32.to_nat(cut)
+  +m = U32.to_nat(len)
+  +end = U32.add(i,n)
+  +mid = Blob.add_bounded(i,n,len,Driver.body_room(i,n,len,room))
+  +bound : N.le(Nat.add(U32.to_nat(end),U32.to_nat(2)),m) = (
+    %Equal.sym(Nat,U32.to_nat(end),p,mid) : N.le(Nat.add(_,U32.to_nat(2)),m)
+    room)
+  %Equal.sym(Nat,U32.to_nat(U32.add(end,2)),Nat.add(U32.to_nat(end),U32.to_nat(2)),Blob.add_bounded(end,2,len,bound)) : N.le(k,_)
+  %Equal.sym(Nat,U32.to_nat(end),p,mid) : N.le(k,Nat.add(_,U32.to_nat(2)))
+  N.le_trans(k,x,Nat.add(p,2n),start,N.le_trans(x,p,Nat.add(p,2n),N.le_add_right(x,y),N.le_add_right(p,2n)))
+
+def scalar(+kind: U32,+i: U32,+n: U32,+len: U32,+a: Tree.Tree<U32>,+cut: U32,stack: List<&1,R.Frame>,
+    after: N.le(U32.to_nat(cut),U32.to_nat(U32.add(U32.add(i,n),2)))) ->
+    Inv.Follows(R.blob.done(kind,U32.add(U32.add(i,n),2),stack,Bytes.slice(D.Buf(len,a),i,n)),len,a,cut):
+  +last = U32.add(U32.add(i,n),2)
+  -payload = Bytes.snd(Bytes.slice(D.Buf(len,a),i,n))
+  %Equal.sym(Bytes.Bytes & Bytes.Bytes,Bytes.slice(D.Buf(len,a),i,n),(D.Buf(len,a),payload),Payload.slice_pair(i,n,len,a)) :
+    Inv.Follows(R.blob.done(kind,last,stack,_),len,a,cut)
+  Inv.given(R.SDone{R.blob.mk(kind,Bytes.snd(Bytes.slice(D.Buf(len,a),i,n))),last,stack},len,a,cut,after)
+
+def verb_ok(ok: Bool,+i: U32,+n: U32,+len: U32,+a: Tree.Tree<U32>,+cut: U32,stack: List<&1,R.Frame>,
+    after: N.le(U32.to_nat(cut),U32.to_nat(U32.add(U32.add(i,n),2)))) ->
+    Inv.Follows(R.verb.ok(ok,n,i,stack,D.Buf(len,a)),len,a,cut):
+  match ok:
+    case False{}: Inv.given(R.SBad{},len,a,cut,Unit{})
+    case True{}:
+      -f = Bytes.snd(Bytes.slice(D.Buf(len,a),i,3))
+      -p = Bytes.snd(Bytes.slice(D.Buf(len,a),U32.add(i,4),U32.sub(n,4)))
+      +end = U32.add(U32.add(i,n),2)
+      %Equal.sym(Bytes.Bytes & R.St,R.verb.fmt(n,i,stack,Bytes.slice(D.Buf(len,a),i,3)),
+        (D.Buf(len,a),R.SDone{R.Verbatim{f,p},end,stack}),Item.verb_parts(len,a,n,i,stack)) : Inv.Follows(_,len,a,cut)
+      Inv.given(R.SDone{R.Verbatim{Bytes.snd(Bytes.slice(D.Buf(len,a),i,3)),
+        Bytes.snd(Bytes.slice(D.Buf(len,a),U32.add(i,4),U32.sub(n,4)))},end,stack},len,a,cut,after)
+
+def verb(wide: Bool,+i: U32,+n: U32,+len: U32,+a: Tree.Tree<U32>,+cut: U32,stack: List<&1,R.Frame>,
+    enough: {U32.is_le(4,n) == wide : Bool},body: N.le(Nat.add(U32.to_nat(i),U32.to_nat(n)),U32.to_nat(len)),
+    after: N.le(U32.to_nat(cut),U32.to_nat(U32.add(U32.add(i,n),2)))) ->
+    Inv.Follows(R.verb.len(wide,n,i,stack,D.Buf(len,a)),len,a,cut):
+  match wide:
+    case False{}: Inv.given(R.SBad{},len,a,cut,Unit{})
+    case True{}:
+      +at = U32.add(i,3)
+      +fit : N.le(4n,U32.to_nat(n)) = (%L.u32_is_le_nat(4,n) : {_ == True{} : Bool}; enough)
+      +fmt = Compact.verb_room(i,n,len,fit,body)
+      +pos = Blob.add_bounded(i,3,len,Compact.colon_room(i,len,fmt))
+      +inside = Compact.inside_colon(i,len,fmt,pos)
+      +byte = Packed.peek(a,at)
+      %Equal.sym(Bytes.Bytes & U32,R.byte(D.Buf(len,a),at),(D.Buf(len,a),byte),Item.byte_pair(len,a,at,inside)) :
+        Inv.Follows(R.verb.colon(n,i,stack,_),len,a,cut)
+      verb_ok(U32.is_eq(byte,58),i,n,len,a,cut,stack,after)
+
+def complete(ok: Bool,+kind: Item.BlobKind,+i: U32,+n: U32,+len: U32,+a: Tree.Tree<U32>,+cut: U32,stack: List<&1,R.Frame>,
+    +start: N.le(U32.to_nat(cut),U32.to_nat(i)),+room: N.le(Nat.add(Nat.add(U32.to_nat(i),U32.to_nat(n)),2n),U32.to_nat(len))) ->
+    Inv.Follows(R.blob.crlf(Item.blob_tag(kind),n,i,stack,(D.Buf(len,a),ok)),len,a,cut):
+  match ok kind:
+    case False{} _: Inv.given(R.SBad{},len,a,cut,Unit{})
+    case True{} Item.BulkKind{}: scalar(0,i,n,len,a,cut,stack,body_after(i,n,len,cut,start,room))
+    case True{} Item.ErrorKind{}: scalar(1,i,n,len,a,cut,stack,body_after(i,n,len,cut,start,room))
+    case True{} Item.VerbatimKind{}: verb(U32.is_le(4,n),i,n,len,a,cut,stack,{==},Driver.body_room(i,n,len,room),body_after(i,n,len,cut,start,room))
+
+def fit(ready: Bool,+kind: Item.BlobKind,+i: U32,+n: U32,+len: U32,+a: Tree.Tree<U32>,+cut: U32,stack: List<&1,R.Frame>,
+    +start: N.le(U32.to_nat(cut),U32.to_nat(i)),+safe: N.lt(Nat.add(U32.to_nat(n),2n),L.pow2(32n)),
+    test: {Bytes.fits(len,i,U32.add(n,2)) == ready : Bool}) ->
+    Inv.Follows(R.blob.fit(ready,Item.blob_tag(kind),n,i,stack,D.Buf(len,a)),len,a,cut):
+  match ready:
+    case False{}:
+      Inv.given(R.SWait{R.SBlob{Item.blob_tag(kind),n,i,stack}},len,a,cut,Step.BlobReady{kind,{==},safe,start})
+    case True{}:
+      +j = U32.add(i,n)
+      +ok = Hub.find_match("\r\n",a,j)
+      %Equal.sym(Bytes.Bytes & Bool,R.crlf.at(D.Buf(len,a),j),(D.Buf(len,a),ok),D.crlf_bridge(len,a,j)) :
+        Inv.Follows(R.blob.crlf(Item.blob_tag(kind),n,i,stack,_),len,a,cut)
+      complete(ok,kind,i,n,len,a,cut,stack,start,Driver.fit_room(i,n,len,safe,test))
+
+def blob(+kind: Item.BlobKind,+i: U32,+n: U32,+len: U32,+a: Tree.Tree<U32>,+cut: U32,stack: List<&1,R.Frame>,
+    start: N.le(U32.to_nat(cut),U32.to_nat(i)),safe: N.lt(Nat.add(U32.to_nat(n),2n),L.pow2(32n))) ->
+    Inv.Follows(R.blob.room(Item.blob_tag(kind),n,i,stack,Bytes.length(D.Buf(len,a))),len,a,cut):
+  fit(Bytes.fits(len,i,U32.add(n,2)),kind,i,n,len,a,cut,stack,start,safe,{==})
