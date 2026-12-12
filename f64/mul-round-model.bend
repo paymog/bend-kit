@@ -44,18 +44,10 @@ def midpoint_with(big: Bool,zero: Bool,+h: U32,+l: U32,+C: Nat,+D: Nat,+z: Nat,+
     case False{} False{}:
       Mid.rational_at(Packed.parity(l),Print.seed(radix,Packed.coeff(h,l),Fields.biased(h),Packed.adjust(h,l)),C,D)
 
-def midpoint_at(+big: Bool,+zero: Bool,+h: U32,+l: U32,+C: Nat,+D: Nat) -> Type:
-  midpoint_with(big,zero,h,l,C,D,L.pow2(1075n),overflow_midpoint(),L.pow2(16n))
-
 def rne_with(+sign: U32,+C: Nat,+D: Nat,+z: Nat,+o: Nat,+radix: Nat,out: F.F64) -> Type:
   match out:
     case F.F64{+h,+l}:
       {Bits.sign(h) == sign : U32} & midpoint_with(exponent_all(h),Packed.zero(h,l),h,l,C,D,z,o,radix)
-
-def rne(+sign: U32,+C: Nat,+D: Nat,out: F.F64) -> Type:
-  match out:
-    case F.F64{+h,+l}:
-      {Bits.sign(h) == sign : U32} & midpoint_at(exponent_all(h),Packed.zero(h,l),h,l,C,D)
 
 def class_at(ex_all: Bool,empty: Bool) -> F.Cls:
   match ex_all empty:
@@ -66,30 +58,28 @@ def class_at(ex_all: Bool,empty: Bool) -> F.Cls:
 def class(+h: U32,+l: U32) -> F.Cls:
   class_at(exponent_all(h),empty_fraction(h,l))
 
-def finite_result(az: Bool,bz: Bool,+s: U32,+C: Nat,+D: Nat,+out: F.F64) -> Type:
+def finite_result(az: Bool,bz: Bool,+s: U32,+C: Nat,+D: Nat,+z: Nat,+o: Nat,+radix: Nat,+out: F.F64) -> Type:
   match az bz:
     case True{} _: {out == F.F64.zero.sign(s) : F.F64}
     case False{} True{}: {out == F.F64.zero.sign(s) : F.F64}
-    case False{} False{}: rne(s,C,D,out)
+    case False{} False{}: rne_with(s,C,D,z,o,radix,out)
 
 def infinite_at(z: Bool,+s: U32,+out: F.F64) -> Type:
   match z:
     case True{}: {out == F.F64.nan() : F.F64}
     case False{}: {out == F.F64.inf.sign(s) : F.F64}
 
-def by_class_with(a: F.Cls,b: F.Cls,+ah: U32,+al: U32,+bh: U32,+bl: U32,+s: U32,+C: Nat,+D: Nat,+out: F.F64) -> Type:
+def by_class_with(a: F.Cls,b: F.Cls,+ah: U32,+al: U32,+bh: U32,+bl: U32,+s: U32,+C: Nat,+D: Nat,+z: Nat,+o: Nat,+radix: Nat,+out: F.F64) -> Type:
   match a b:
     case F.Nan{} _: {out == F.F64.nan() : F.F64}
     case _ F.Nan{}: {out == F.F64.nan() : F.F64}
     case F.Inf{} F.Inf{}: {out == F.F64.inf.sign(s) : F.F64}
     case F.Inf{} F.Fin{}: infinite_at(Packed.zero(bh,bl),s,out)
     case F.Fin{} F.Inf{}: infinite_at(Packed.zero(ah,al),s,out)
-    case F.Fin{} F.Fin{}: finite_result(Packed.zero(ah,al),Packed.zero(bh,bl),s,C,D,out)
+    case F.Fin{} F.Fin{}: finite_result(Packed.zero(ah,al),Packed.zero(bh,bl),s,C,D,z,o,radix,out)
 
-def by_class(+a: F.Cls,+b: F.Cls,+ah: U32,+al: U32,+bh: U32,+bl: U32,+s: U32,+out: F.F64) -> Type:
-  by_class_with(a,b,ah,al,bh,bl,s,numerator(ah,al,bh,bl),denominator(ah,bh),out)
-
-def Correct(a: F.F64,b: F.F64,+out: F.F64) -> Type:
+def Correct_at(+base: Nat,+zero_exp: Nat,+coef: Nat,+over_exp: Nat,+radix: Nat,a: F.F64,b: F.F64,+out: F.F64) -> Type:
   match a b:
     case F.F64{+ah,+al} F.F64{+bh,+bl}:
-      by_class(class(ah,al),class(bh,bl),ah,al,bh,bl,U32.xor(Bits.sign(ah),Bits.sign(bh)),out)
+      by_class_with(class(ah,al),class(bh,bl),ah,al,bh,bl,U32.xor(Bits.sign(ah),Bits.sign(bh)),
+        numerator_at(base,ah,al,bh,bl),denominator(ah,bh),L.pow2(zero_exp),Nat.mul(coef,L.pow2(over_exp)),radix,out)
