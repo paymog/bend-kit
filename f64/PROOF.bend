@@ -28,14 +28,8 @@ def Laws.add_correctly_rounded(a,b):
 def Laws.sub_correctly_rounded(a,b):
   Add.sub(a,b)
 
-def Laws.div_third():
-  {==}
-
-def Laws.div_by_zero():
-  {==}
-
-def Laws.div_zero_zero():
-  {==}
+def Laws.div_correctly_rounded(a,b):
+  Div.theorem(a,b)
 
 def Laws.eq_signed_zero():
   {==}
@@ -249,6 +243,3 @@ def Laws.to_u32_word_boundary():
 
 def Laws.to_u32_subnormal():
   {==}
-
-def Laws.div_correctly_rounded(a,b):
-  Div.theorem(a,b)

@@ -50,14 +50,10 @@ law sub_correctly_rounded:
   for b: F.F64
   AddModel.CorrectSub(L.pow2(32n),U32.to_nat(5235),a,b,F.F64.sub(a,b))
 
-law div_third:
-  {F.F64.div(one(), F.F64.from_u32(3)) == bits(1070945621, 1431655765) : F.F64}
-
-law div_by_zero:
-  {F.F64.div(one(), F.F64.zero()) == F.F64.inf() : F.F64}
-
-law div_zero_zero:
-  {F.F64.div(F.F64.zero(), F.F64.zero()) == F.F64.nan() : F.F64}
+law div_correctly_rounded:
+  for +a: F.F64
+  for +b: F.F64
+  DivModel.Correct_at(L.pow2(32n),1075n,Nat.sub(L.pow2(54n),1n),970n,L.pow2(16n),a,b,F.F64.div(a,b))
 
 law eq_signed_zero:
   {F.F64.is_eq(bits(2147483648, 0), F.F64.zero()) == True{} : Bool}
@@ -274,8 +270,3 @@ law to_u32_word_boundary:
 
 law to_u32_subnormal:
   {F.F64.to_u32(bits(2147483648, 1)) == Some{0} : Maybe<&2, U32>}
-
-law div_correctly_rounded:
-  for +a: F.F64
-  for +b: F.F64
-  DivModel.Correct_at(L.pow2(32n),1075n,Nat.sub(L.pow2(54n),1n),970n,L.pow2(16n),a,b,F.F64.div(a,b))
