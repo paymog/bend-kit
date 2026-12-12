@@ -6,8 +6,9 @@ import ./trunc-direction-proof.bend as Direction
 import ./trunc-integral-proof.bend as Integral
 import ./floor-ceil-proof.bend as FloorCeil
 import ./decimal-read-show-reader-proof.bend as ReadShow
-import ./mul-round-proof.bend as Mul
 import ./div-proof.bend as Div
+import ./mul-round-proof.bend as Mul
+import ./add-headline-proof.bend as Add
 
 def Laws.trunc_fractional_bits(x, nn):
   Trunc.exact(x, nn)
@@ -21,28 +22,19 @@ def Laws.floor_ceil_integral_bounds(x, nn):
 def Laws.mul_rounds_to_nearest_even(a,b):
   Mul.exact(a,b)
 
-def Laws.add_tie():
+def Laws.add_correctly_rounded(a,b):
+  Add.add(a,b)
+
+def Laws.sub_correctly_rounded(a,b):
+  Add.sub(a,b)
+
+def Laws.div_third():
   {==}
 
-def Laws.add_overflow():
+def Laws.div_by_zero():
   {==}
 
-def Laws.add_subnormal():
-  {==}
-
-def Laws.add_cancel():
-  {==}
-
-def Laws.add_neg_zero():
-  {==}
-
-def Laws.div_correctly_rounded(a,b):
-  Div.theorem(a,b)
-
-def Laws.inf_minus_inf():
-  {==}
-
-def Laws.nan_add():
+def Laws.div_zero_zero():
   {==}
 
 def Laws.eq_signed_zero():
@@ -257,3 +249,6 @@ def Laws.to_u32_word_boundary():
 
 def Laws.to_u32_subnormal():
   {==}
+
+def Laws.div_correctly_rounded(a,b):
+  Div.theorem(a,b)
