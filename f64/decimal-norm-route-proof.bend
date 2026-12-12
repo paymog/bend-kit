@@ -1,6 +1,9 @@
 import Base
 import ./f64.bend as F
 import ./decimal-quotient-top-proof.bend as Q
+import ./decimal-reader-left-proof.bend as Shift
+import ./decimal-under-proof.bend as Under
+import ./decimal-quotient-word-proof.bend as W
 import ./trunc-proof.bend as Trunc
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
@@ -13,13 +16,15 @@ def nz_b(+b: U32,+c: U32,+d: U32,nonzero: {U32.is_zero(b) == False{} : Bool}) ->
 
 type Leading<-w: F.W4> is Data:
   Leading{top: U32, bit: {F.W4.msb(w) == Some{top} : Maybe<&2,U32>},nz: {F.W4.nz(w) == True{} : Bool},
-    below: {U32.is_gt(top,116) == False{} : Bool},left: {U32.is_lt(top,116) == True{} : Bool}}
+    below: {U32.is_gt(top,116) == False{} : Bool},left: {U32.is_lt(top,116) == True{} : Bool},
+    count: N.lt(U32.to_nat(U32.sub(116,top)),52n)}
 
 def known(+b: U32,+c: U32,+d: U32,+top: U32,bit: {F.W4.msb.b(False{},b,c,d) == Some{top} : Maybe<&2,U32>},
-    +nonzero: {U32.is_zero(b) == False{} : Bool},below: {U32.is_gt(top,116) == False{} : Bool},left: {U32.is_lt(top,116) == True{} : Bool}) ->
+    +nonzero: {U32.is_zero(b) == False{} : Bool},below: {U32.is_gt(top,116) == False{} : Bool},left: {U32.is_lt(top,116) == True{} : Bool},
+    count: N.lt(U32.to_nat(U32.sub(116,top)),52n)) ->
     Leading<F.W4{0,b,c,d}>:
   Leading{top,(%Equal.sym(Bool,U32.is_zero(b),False{},nonzero) : {F.W4.msb.b(_,b,c,d) == Some{top} : Maybe<&2,U32>}; bit),
-    nz_b(b,c,d,nonzero),below,left}
+    nz_b(b,c,d,nonzero),below,left,count}
 
 def known_b(+b: U32,+x: U32,+c: U32,+d: U32,eq: {U32.to_nat(b) == U32.to_nat(x) : Nat},p: Leading<F.W4{0,x,c,d}>) -> Leading<F.W4{0,b,c,d}>:
   %Equal.sym(U32,b,x,L.u32_to_nat_inj(b,x,eq)) : Leading<F.W4{0,_,c,d}>
@@ -29,12 +34,12 @@ def top_case(n: Nat,+b: U32,+c: U32,+d: U32,eq: {U32.to_nat(b) == n : Nat},lo: N
   match n:
     case 0n: Empty.absurd(Leading<F.W4{0,b,c,d}>,Trunc.false_true(lo))
     case 1n: Empty.absurd(Leading<F.W4{0,b,c,d}>,Trunc.false_true(lo))
-    case 2n: known_b(b,2,c,d,eq,known(2,c,d,65,{==},{==},{==},{==}))
-    case 3n: known_b(b,3,c,d,eq,known(3,c,d,65,{==},{==},{==},{==}))
-    case 4n: known_b(b,4,c,d,eq,known(4,c,d,66,{==},{==},{==},{==}))
-    case 5n: known_b(b,5,c,d,eq,known(5,c,d,66,{==},{==},{==},{==}))
-    case 6n: known_b(b,6,c,d,eq,known(6,c,d,66,{==},{==},{==},{==}))
-    case 7n: known_b(b,7,c,d,eq,known(7,c,d,66,{==},{==},{==},{==}))
+    case 2n: known_b(b,2,c,d,eq,known(2,c,d,65,{==},{==},{==},{==},{==}))
+    case 3n: known_b(b,3,c,d,eq,known(3,c,d,65,{==},{==},{==},{==},{==}))
+    case 4n: known_b(b,4,c,d,eq,known(4,c,d,66,{==},{==},{==},{==},{==}))
+    case 5n: known_b(b,5,c,d,eq,known(5,c,d,66,{==},{==},{==},{==},{==}))
+    case 6n: known_b(b,6,c,d,eq,known(6,c,d,66,{==},{==},{==},{==},{==}))
+    case 7n: known_b(b,7,c,d,eq,known(7,c,d,66,{==},{==},{==},{==},{==}))
     case 8n+p: Empty.absurd(Leading<F.W4{0,b,c,d}>,N.lt_zero(p)(hi))
 
 def leading(+w: F.W4,q: Q.Top<w>) -> Leading<w>:
@@ -43,12 +48,12 @@ def leading(+w: F.W4,q: Q.Top<w>) -> Leading<w>:
   top_case(U32.to_nat(b),b,c,d,{==},lo,hi)
 
 def leading_index(+w: F.W4,p: Leading<w>) -> U32:
-  Leading{top,bit,nz,below,left} = p
+  Leading{top,bit,nz,below,left,count} = p
   top
 
 def route(+sign: U32,+exp: U32,+w: F.W4,+sticky: Bool,p: Leading<w>) ->
     {F.norm.go(F.Norm{sign,exp,w,sticky}) == F.norm.left(leading_index(w,p),sign,exp,w,sticky) : F.F64}:
-  Leading{+top,bit,nz,below,left} = p
+  Leading{+top,bit,nz,below,left,count} = p
   %Equal.sym(Bool,F.W4.nz(w),True{},nz) : {F.norm.z(_,sign,exp,w,sticky) == F.norm.left(top,sign,exp,w,sticky) : F.F64}
   %Equal.sym(Maybe<&2,U32>,F.W4.msb(w),Some{top},bit) : {F.norm.top(_,sign,exp,w,sticky) == F.norm.left(top,sign,exp,w,sticky) : F.F64}
   %Equal.sym(Bool,U32.is_gt(top,116),False{},below) : {F.norm.hi(_,top,sign,exp,w,sticky) == F.norm.left(top,sign,exp,w,sticky) : F.F64}
@@ -88,3 +93,55 @@ def move(+sign: U32,+exp: U32,+top: U32,+w: F.W4,+sticky: Bool) ->
   +need = U32.sub(116,top)
   +room = U32.sub(exp,4097)
   move_case(U32.is_le(need,room),sign,exp,need,room,w,sticky,{==})
+
+type Aligned<-base: Nat,-source: F.F64,-sign: U32,-w: F.W4,-sticky: Bool> is Type:
+  Aligned{exponent: U32,shift: U32,count: N.lt(U32.to_nat(shift),52n),
+    rank: {W.rank(F.W4.shl(w,shift),base) == Nat.mul(W.rank(w,base),L.pow2(U32.to_nat(shift))) : Nat},
+    step: {source == F.round.go(sign,exponent,F.W4.shl(w,shift),sticky) : F.F64}}
+
+def assemble(+base: Nat,+source: F.F64,+sign: U32,+exp: U32,+shift: U32,+b: U32,+c: U32,+d: U32,+sticky: Bool,
+    word: {L.pow2(32n) == base : Nat},+room: N.lt(U32.to_nat(shift),52n),head: N.lt(U32.to_nat(b),8n),
+    step: {source == F.round.go(sign,exp,F.W4.shl(F.W4{0,b,c,d},shift),sticky) : F.F64}) ->
+    Aligned<base,source,sign,F.W4{0,b,c,d},sticky>:
+  Aligned{exp,shift,room,Shift.reader(shift,base,b,c,d,word,room,head),step}
+
+def from_move(+base: Nat,+sign: U32,+exp: U32,+need: U32,+room: U32,+b: U32,+c: U32,+d: U32,+sticky: Bool,+source: F.F64,
+    word: {L.pow2(32n) == base : Nat},fit: N.lt(U32.to_nat(need),52n),head: N.lt(U32.to_nat(b),8n),
+    entry: {source == F.norm.left.room(need,room,sign,exp,F.W4{0,b,c,d},sticky) : F.F64},
+    pos: Move<sign,exp,need,room,F.W4{0,b,c,d},sticky>) -> Aligned<base,source,sign,F.W4{0,b,c,d},sticky>:
+  match pos:
+    case Fitting{guard,step}:
+      +w : F.W4 = F.W4{0,b,c,d}
+      +e = U32.sub(exp,need)
+      assemble(base,source,sign,e,need,b,c,d,sticky,word,fit,head,
+        Equal.trans(F.F64,source,F.norm.left.room(need,room,sign,exp,w,sticky),F.round.go(sign,e,F.W4.shl(w,need),sticky),entry,step))
+    case Limited{guard,step}:
+      +w : F.W4 = F.W4{0,b,c,d}
+      +short : N.lt(U32.to_nat(room),U32.to_nat(need)) =
+        N.lt_of_not_le(U32.to_nat(need),U32.to_nat(room),(%L.u32_is_le_nat(need,room) : {_ == False{} : Bool}; guard))
+      assemble(base,source,sign,4097,room,b,c,d,sticky,word,N.lt_trans(U32.to_nat(room),U32.to_nat(need),52n,short,fit),head,
+        Equal.trans(F.F64,source,F.norm.left.room(need,room,sign,exp,w,sticky),F.round.go(sign,4097,F.W4.shl(w,room),sticky),entry,step))
+
+def fit_count(+w: F.W4,p: Leading<w>) -> N.lt(U32.to_nat(U32.sub(116,leading_index(w,p))),52n):
+  Leading{top,bit,nz,below,left,count} = p
+  count
+
+def aligned(+base: Nat,+sign: U32,+exp: U32,+b: U32,+c: U32,+d: U32,+sticky: Bool,word: {L.pow2(32n) == base : Nat},
+    +lead: Leading<F.W4{0,b,c,d}>,head: N.lt(U32.to_nat(b),8n)) ->
+    Aligned<base,F.norm.go(F.Norm{sign,exp,F.W4{0,b,c,d},sticky}),sign,F.W4{0,b,c,d},sticky>:
+  +w : F.W4 = F.W4{0,b,c,d}
+  +top = leading_index(w,lead)
+  from_move(base,sign,exp,U32.sub(116,top),U32.sub(exp,4097),b,c,d,sticky,F.norm.go(F.Norm{sign,exp,w,sticky}),
+    word,fit_count(w,lead),head,route(sign,exp,w,sticky,lead),move(sign,exp,top,w,sticky))
+
+def reader(+base: Nat,+sign: U32,+exp: U32,+w: F.W4,+sticky: Bool,word: {L.pow2(32n) == base : Nat},head: Q.Top<w>) ->
+    Aligned<base,F.norm.go(F.Norm{sign,exp,w,sticky}),sign,w,sticky>:
+  Q.Top{+b,+c,+d,+form,lo,+hi} = head
+  %Equal.sym(F.W4,w,F.W4{0,b,c,d},form) : Aligned<base,F.norm.go(F.Norm{sign,exp,_,sticky}),sign,_,sticky>
+  aligned(base,sign,exp,b,c,d,sticky,word,top_case(U32.to_nat(b),b,c,d,{==},lo,hi),hi)
+
+def reader_under(+base: Nat,+sign: U32,+exp: U32,+w: F.W4,+sticky: Bool,word: {L.pow2(32n) == base : Nat},head: Q.Top<w>,
+    high: {U32.is_lt(exp,4097) == False{} : Bool}) -> Aligned<base,F.under(sign,exp,w,sticky),sign,w,sticky>:
+  %Equal.sym(F.F64,F.under(sign,exp,w,sticky),F.norm.go(F.Norm{sign,exp,w,sticky}),Under.unshifted(sign,exp,w,sticky,high)) :
+    Aligned<base,_,sign,w,sticky>
+  reader(base,sign,exp,w,sticky,word,head)
