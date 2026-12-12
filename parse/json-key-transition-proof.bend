@@ -24,7 +24,7 @@ import bend-mathlib@0.8.0.0/nat.bend as N
 
 type KeyStep<-s: String,-o: U32,-f: Nat,-g: Nat,-t: Tree.Tree<U32>,-n: U32,-i: U32,-d: U32,
     -seen: List<&1,Bytes.Bytes & Ref.Val>,-up: List<&1,Ref.Open>> is Type:
-  Rejected{proof: Bad.Rejected<s,o,g,t,n,i,d,Ref.OObj{seen} <> up>}
+  Rejected{proof: Bad.Rejected<s,o,f,g,t,n,i,d,Ref.OObj{seen} <> up>}
   Accepted{tail: String,proof: Good.Matched<s,o,f,g,t,n,i,d,seen,up,tail>}
 
 # The source remains abstract in transports so they do not unfold either parser (bendlang/bend#1071).
@@ -43,7 +43,7 @@ def result_at(+a: String,+b: String,+o: U32,+f: Nat,+g: Nat,+t: Tree.Tree<U32>,+
 
 def reached(+p: String,+s: String,+o: U32,+f: Nat,+g: Nat,+t: Tree.Tree<U32>,+n: U32,+i: U32,+d: U32,-stack: List<&1,Ref.Open>,
     +lim: Nat,cap: N.le(lim,L.pow2(32n)),room: N.le(U32.to_nat(n),g),white: Scan.Oks(~J.is_ws,Domain.codes(p)),
-    src: SourceAt<p ++ SCon{Chr{34},s},o,lim,t,n,i>,path: Copy.Dup(Read.BadPath<s>)) -> Bad.Rejected<p ++ SCon{Chr{34},s},o,g,t,n,i,d,stack>:
+    src: SourceAt<p ++ SCon{Chr{34},s},o,lim,t,n,i>,path: Copy.Dup(Read.BadPath<s>)) -> Bad.Rejected<p ++ SCon{Chr{34},s},o,f,g,t,n,i,d,stack>:
   SourceAt{dom,fit,cur} = src
   (valid,bytes) = dom
   +body : String = SCon{Chr{34},s}
@@ -51,7 +51,7 @@ def reached(+p: String,+s: String,+o: U32,+f: Nat,+g: Nat,+t: Tree.Tree<U32>,+n:
 
 def no_quote(+p: String,+s: String,+o: U32,+f: Nat,+g: Nat,+t: Tree.Tree<U32>,+n: U32,+i: U32,+d: U32,-stack: List<&1,Ref.Open>,
     +lim: Nat,room: N.le(U32.to_nat(n),g),white: Scan.Oks(~J.is_ws,Domain.codes(p)),stop: Suffix.nonspace(s),
-    src: SourceAt<p ++ s,o,lim,t,n,i>,fault: Copy.Dup(Punct.Missing<34,s>)) -> Bad.Rejected<p ++ s,o,g,t,n,i,d,stack>:
+    src: SourceAt<p ++ s,o,lim,t,n,i>,fault: Copy.Dup(Punct.Missing<34,s>)) -> Bad.Rejected<p ++ s,o,f,g,t,n,i,d,stack>:
   SourceAt{dom,fit,cur} = src
   (valid,bytes) = dom
   Bad.no_quote(p,s,o,f,g,t,n,i,d,stack,white,stop,Partition.drop_scalars(p,s,valid),room,cur,fault)
@@ -68,7 +68,7 @@ def no_colon(+p: String,+ps: List<&2,G.ScalarPiece>,+q: String,+r: String,+o: U3
     +n: U32,+i: U32,+d: U32,-stack: List<&1,Ref.Open>,+lim: Nat,cap: N.le(lim,L.pow2(32n)),room: N.le(U32.to_nat(n),g),
     before: Scan.Oks(~J.is_ws,Domain.codes(p)),after: Scan.Oks(~J.is_ws,Domain.codes(q)),stop: Suffix.nonspace(r),
     src: SourceAt<Bad.colon_source(p,ps,q,r),o,lim,t,n,i>,fault: Punct.Missing<58,r>,grammar: G.valid(ps,SCon{Chr{34},q ++ r})) ->
-    Bad.Rejected<Bad.colon_source(p,ps,q,r),o,g,t,n,i,d,stack>:
+    Bad.Rejected<Bad.colon_source(p,ps,q,r),o,f,g,t,n,i,d,stack>:
   SourceAt{dom,fit,cur} = src
   (valid,bytes) = dom
   Bad.missing_colon(p,ps,q,r,o,f,g,t,n,i,d,stack,lim,cap,room,before,after,stop,valid,fit,cur,Evidence.duplicate(58,r,fault),Copy.valid(ps,SCon{Chr{34},q ++ r},grammar))

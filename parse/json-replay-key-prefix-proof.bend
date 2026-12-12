@@ -84,3 +84,13 @@ def as_tail(+p: String,+r: String,+o: U32) ->
   Equal.trans(P.Cur,a,P.Cur{r,x,P.fuel(a)},P.Cur{r,x,String.length(r)},
     (%Equal.sym(P.Cur,a,b,eq) : {_ == P.Cur{r,P.off(_),P.fuel(_)} : P.Cur}; Number.at_tail(p,r,o,n)),
     Equal.cong(Nat,P.Cur,k => P.Cur{r,x,k},P.fuel(a),String.length(r),Progress.remaining(p,r,o)))
+
+def cursor(+p: String,+ps: List<&2,G.ScalarPiece>,+q: String,+r: String,+o: U32) ->
+    {Text.colon(q,r,Text.after_quote(ps,Text.tail(q,r),P.off(Text.quote_at(p,ps,Text.tail(q,r),o)))) ==
+      P.Cur{r,P.off(Progress.consume(head(p,ps,q),r,o)),String.length(r)} : P.Cur}:
+  +h = head(p,ps,q)
+  +a = Text.tail(q,r)
+  +mid = Text.quote_at(p,ps,a,o)
+  +before = Text.colon(q,r,Text.after_quote(ps,a,P.off(mid)))
+  +next = Progress.consume(h,r,o)
+  Equal.trans(P.Cur,before,next,P.Cur{r,P.off(next),String.length(r)},end(p,ps,q,r,o),as_tail(h,r,o))

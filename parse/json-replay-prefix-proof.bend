@@ -9,6 +9,7 @@ import ./json-quoted-prefix-proof.bend as Quote
 import ./json-token-proof.bend as Token
 import ./json-quote-packed-lookahead-proof.bend as Wire
 import ./json-replay-progress-proof.bend as Ledger
+import ./json-hex-proof.bend as Offset
 import ../json/scan-proof.bend as Scan
 import ../lemmas/array.bend as Tree
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
@@ -36,3 +37,16 @@ def depth(+p: String,+s: String,+t: Tree.Tree<U32>,+n: U32,+i: U32,+j: U32,+d: N
   +k = Scan.len(Wire.bytes(p))
   +eq = Ledger.advance(p,s,t,n,i,j,start,next)
   N.le_trans(d,a,b,ok,(%Equal.sym(Nat,b,Nat.add(k,a),eq) : N.le(a,_); N.le_add_left(a,k)))
+
+def moves(+p: String,+s: String,+o: U32,+lim: Nat,+cap: N.le(lim,L.pow2(32n)),
+    fit: N.lt(Nat.add(U32.to_nat(o),String.length(p ++ s)),lim)) -> N.le(U32.to_nat(o),U32.to_nat(P.off(Progress.consume(p,s,o)))):
+  +n = String.length(p ++ s)
+  +a = U32.to_nat(o)
+  +k = String.length(p)
+  +pre = Number.prefix_room(p,s,o,lim,fit)
+  +add : N.lt(Nat.add(k,a),lim) = (%N.add_comm(a,k) : N.lt(_,lim); pre)
+  +c = Progress.consume(p,s,o)
+  +d = Token.advance(p,s,o,n)
+  %Equal.sym(P.Cur,c,d,Quote.cursor(p,s,o,n)) : N.le(a,U32.to_nat(P.off(_)))
+  %Equal.sym(Nat,U32.to_nat(P.off(d)),Nat.add(k,a),Offset.advance_nat(p,s,o,n,lim,cap,add)) : N.le(a,_)
+  N.le_add_left(a,k)

@@ -58,16 +58,24 @@ def array_items(+p: List<&2,U32>,+xs: List<&2,U32>,+f: Nat,+g: Nat,+t: Tree.Tree
   Equal.trans(Maybe<&1,Ref.Val>,a,b,c,Route.first(p,xs,f,g,t,n,i,d,frame,up,cur,white,cap,stop,not_arr,not_obj,room,octets),
     Equal.sym(Maybe<&1,Ref.Val>,c,b,refocus(f,p,xs,g,t,n,i,next_depth,stack,cur,white,cap,stop)))
 
+def refocus_key(f: Nat,+p: List<&2,U32>,+xs: List<&2,U32>,+g: Nat,+t: Tree.Tree<U32>,+n: U32,+i: U32,+d: U32,-stack: List<&1,Ref.Open>,
+    cur: Scan.Cur(List.append(&2,U32,p,xs),t,n,i),white: Scan.Oks(~Ref.is_ws,p),cap: N.le(U32.to_nat(n),g),
+    stop: {Ref.is_ws(Scan.first(xs)) == False{} : Bool}) ->
+    {Space.run(f,g,t,n,Ref.BKey{i,stack},d) == Space.run(f,g,t,n,Ref.BKey{White.after(p,i),stack},d) : Maybe<&1,Ref.Val>}:
+  match f:
+    case 0n: {==}
+    case 1n+ +left: White.key(p,xs,t,n,i,g,left,d,stack,cur,white,cap,stop)
+
 def object_fields(+p: List<&2,U32>,+xs: List<&2,U32>,+f: Nat,+g: Nat,+t: Tree.Tree<U32>,+n: U32,+i: U32,+d: U32,-up: List<&1,Ref.Open>,
     +cur: Scan.Cur(List.append(&2,U32,p,xs),t,n,i),+white: Scan.Oks(~Ref.is_ws,p),+cap: N.le(U32.to_nat(n),g),
     +stop: {Ref.is_ws(Scan.first(xs)) == False{} : Bool},not_arr: {U32.is_eq(Scan.first(xs),93) == False{} : Bool},
     not_obj: {U32.is_eq(Scan.first(xs),125) == False{} : Bool},room: {U32.is_lt(d,n) == True{} : Bool},octets: Model.octets(xs)) ->
-    {Space.run(2n+f,g,t,n,Ref.BFirst{i,Ref.OObj{Nil{}},up},d) == Space.run(1n+f,g,t,n,Ref.BKey{i,Ref.OObj{Nil{}} <> up},U32.add(d,1)) : Maybe<&1,Ref.Val>}:
+    {Space.run(1n+f,g,t,n,Ref.BFirst{i,Ref.OObj{Nil{}},up},d) == Space.run(f,g,t,n,Ref.BKey{i,Ref.OObj{Nil{}} <> up},U32.add(d,1)) : Maybe<&1,Ref.Val>}:
   +next_depth = U32.add(d,1)
   -frame : Ref.Open = Ref.OObj{Nil{}}
   -stack : List<&1,Ref.Open> = frame <> up
-  -a = Space.run(2n+f,g,t,n,Ref.BFirst{i,frame,up},d)
-  -b = Space.run(1n+f,g,t,n,Ref.BKey{White.after(p,i),stack},next_depth)
-  -c = Space.run(1n+f,g,t,n,Ref.BKey{i,stack},next_depth)
-  Equal.trans(Maybe<&1,Ref.Val>,a,b,c,Route.first(p,xs,1n+f,g,t,n,i,d,frame,up,cur,white,cap,stop,not_arr,not_obj,room,octets),
-    Equal.sym(Maybe<&1,Ref.Val>,c,b,White.key(p,xs,t,n,i,g,f,next_depth,stack,cur,white,cap,stop)))
+  -a = Space.run(1n+f,g,t,n,Ref.BFirst{i,frame,up},d)
+  -b = Space.run(f,g,t,n,Ref.BKey{White.after(p,i),stack},next_depth)
+  -c = Space.run(f,g,t,n,Ref.BKey{i,stack},next_depth)
+  Equal.trans(Maybe<&1,Ref.Val>,a,b,c,Route.first(p,xs,f,g,t,n,i,d,frame,up,cur,white,cap,stop,not_arr,not_obj,room,octets),
+    Equal.sym(Maybe<&1,Ref.Val>,c,b,refocus_key(f,p,xs,g,t,n,i,next_depth,stack,cur,white,cap,stop)))
