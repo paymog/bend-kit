@@ -64,22 +64,22 @@ def finite_result(az: Bool,bz: Bool,+s: U32,+C: Nat,+D: Nat,+out: F.F64) -> Type
     case False{} True{}: {out == F.F64.zero.sign(s) : F.F64}
     case False{} False{}: rne(s,C,D,out)
 
-def finite_at(+az: Bool,+bz: Bool,+a: U32,+al: U32,+b: U32,+bl: U32,+s: U32,+out: F.F64) -> Type:
-  finite_result(az,bz,s,numerator(a,al,b,bl),denominator(a,b),out)
-
 def infinite_at(z: Bool,+s: U32,+out: F.F64) -> Type:
   match z:
     case True{}: {out == F.F64.nan() : F.F64}
     case False{}: {out == F.F64.inf.sign(s) : F.F64}
 
-def by_class(a: F.Cls,b: F.Cls,+ah: U32,+al: U32,+bh: U32,+bl: U32,+s: U32,+out: F.F64) -> Type:
+def by_class_with(a: F.Cls,b: F.Cls,+ah: U32,+al: U32,+bh: U32,+bl: U32,+s: U32,+C: Nat,+D: Nat,+out: F.F64) -> Type:
   match a b:
     case F.Nan{} _: {out == F.F64.nan() : F.F64}
     case _ F.Nan{}: {out == F.F64.nan() : F.F64}
     case F.Inf{} F.Inf{}: {out == F.F64.inf.sign(s) : F.F64}
     case F.Inf{} F.Fin{}: infinite_at(Packed.zero(bh,bl),s,out)
     case F.Fin{} F.Inf{}: infinite_at(Packed.zero(ah,al),s,out)
-    case F.Fin{} F.Fin{}: finite_at(Packed.zero(ah,al),Packed.zero(bh,bl),ah,al,bh,bl,s,out)
+    case F.Fin{} F.Fin{}: finite_result(Packed.zero(ah,al),Packed.zero(bh,bl),s,C,D,out)
+
+def by_class(+a: F.Cls,+b: F.Cls,+ah: U32,+al: U32,+bh: U32,+bl: U32,+s: U32,+out: F.F64) -> Type:
+  by_class_with(a,b,ah,al,bh,bl,s,numerator(ah,al,bh,bl),denominator(ah,bh),out)
 
 def Correct(a: F.F64,b: F.F64,+out: F.F64) -> Type:
   match a b:
