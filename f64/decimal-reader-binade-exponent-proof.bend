@@ -45,3 +45,16 @@ def right_exact(+x: Nat,+top: Nat,+adj: Nat,+sh: Nat,+target: Nat,
       Equal.trans(Nat,Nat.add(Nat.add(target,sh),x),Nat.add(Nat.add(sh,target),x),Nat.add(target,adj),
         Equal.cong(Nat,Nat,w => Nat.add(w,x),Nat.add(target,sh),Nat.add(sh,target),N.add_comm(target,sh)),
         (%Equal.sym(Nat,Nat.add(sh,target),top,floor) : {Nat.add(_,x) == Nat.add(target,adj) : Nat}; index))))
+
+def matching_step(+a: Nat,+bias: Nat,+base: Nat,+span: Nat,+exp: Nat,+q: Nat,+k: Nat,+x: Nat,
+    bias_split: {Nat.add(base,span) == bias : Nat},center: {Nat.add(a,base) == Nat.add(exp,q) : Nat},
+    same_grid: {Nat.add(k,x) == Nat.add(span,exp) : Nat}) -> {Nat.add(a,bias) == Nat.add(k,Nat.add(x,q)) : Nat}:
+  +want = Nat.add(k,Nat.add(x,q))
+  %bias_split : {Nat.add(a,_) == want : Nat}
+  Equal.trans(Nat,Nat.add(a,Nat.add(base,span)),Nat.add(Nat.add(a,base),span),want,
+    Equal.sym(Nat,Nat.add(Nat.add(a,base),span),Nat.add(a,Nat.add(base,span)),N.add_assoc(a,base,span)),
+    (%Equal.sym(Nat,Nat.add(a,base),Nat.add(exp,q),center) : {Nat.add(_,span) == want : Nat};
+      Equal.trans(Nat,Nat.add(Nat.add(exp,q),span),Nat.add(Nat.add(exp,span),q),want,Scale.swapped(exp,q,span),
+        Equal.trans(Nat,Nat.add(Nat.add(exp,span),q),Nat.add(Nat.add(span,exp),q),want,
+          Equal.cong(Nat,Nat,p => Nat.add(p,q),Nat.add(exp,span),Nat.add(span,exp),N.add_comm(exp,span)),
+          (%same_grid : {Nat.add(_,q) == want : Nat}; N.add_assoc(k,x,q))))))
