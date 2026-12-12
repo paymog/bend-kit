@@ -68,8 +68,8 @@ def equal_head(+a: C.Chars(),+b: C.Chars(),+d: Nat,+i: Nat,+s: Nat,+x: Char,+y: 
   %Equal.sym(C.Chars(),M.drop(b,Nat.add(i,s)),y <> u,new) : {M.pair(x <> t,_) == True{} : Bool}
   ok
 
-def scan(+a: C.Chars(),+b: C.Chars(),+f: Nat,+es: C.Edits(),+d: Nat,+i: Nat,+s: Nat,
-  +old: {M.drop(a,Nat.add(d,s)) == T.before(Char,es) : C.Chars()},+new: {M.drop(b,Nat.add(i,s)) == T.after(Char,es) : C.Chars()},
+def scan(+a: C.Chars(),+b: C.Chars(),+ra: C.Chars(),+rb: C.Chars(),+f: Nat,+es: C.Edits(),+d: Nat,+i: Nat,+s: Nat,
+  +old: {M.drop(a,Nat.add(d,s)) == Trim.cat(T.before(Char,es),ra) : C.Chars()},+new: {M.drop(b,Nat.add(i,s)) == Trim.cat(T.after(Char,es),rb) : C.Chars()},
   room: N.le(Nat.add(s,Trim.size(T.before(Char,es))),f),same: I.Aligned(es),path: F.Path<(x => y => z => M.test(a,b,x,y,z)),f,d,i,s>) ->
   F.Path<(x => y => z => M.test(a,b,x,y,z)),f,Nat.add(deletes(es),d),Nat.add(inserts(es),i),Nat.add(sames(es),s)>:
   match es:
@@ -77,31 +77,31 @@ def scan(+a: C.Chars(),+b: C.Chars(),+f: Nat,+es: C.Edits(),+d: Nat,+i: Nat,+s: 
     case Con{T.Del{+x},+t}:
       +prefix = Nat.add(d,s)
       %N.add_succ(deletes(t),d) : F.Path<(x0 => y => z => M.test(a,b,x0,y,z)),f,_,Nat.add(inserts(t),i),Nat.add(sames(t),s)>
-      scan(a,b,f,t,1n+d,i,s,M.drop_next(a,0n,prefix,x,T.before(Char,t),old),new,drop_one(s,Trim.size(T.before(Char,t)),f,room),same,
+      scan(a,b,ra,rb,f,t,1n+d,i,s,M.drop_next(a,0n,prefix,x,Trim.cat(T.before(Char,t),ra),old),new,drop_one(s,Trim.size(T.before(Char,t)),f,room),same,
         H.delete((x0 => y => z => M.test(a,b,x0,y,z)),f,d,i,s,path))
     case Con{T.Ins{+y},+t}:
       +prefix = Nat.add(i,s)
       %N.add_succ(inserts(t),i) : F.Path<(x => y0 => z => M.test(a,b,x,y0,z)),f,Nat.add(deletes(t),d),_,Nat.add(sames(t),s)>
-      scan(a,b,f,t,d,1n+i,s,old,M.drop_next(b,0n,prefix,y,T.after(Char,t),new),room,same,
+      scan(a,b,ra,rb,f,t,d,1n+i,s,old,M.drop_next(b,0n,prefix,y,Trim.cat(T.after(Char,t),rb),new),room,same,
         H.insert((x => y0 => z => M.test(a,b,x,y0,z)),f,d,i,s,path))
     case Con{T.Same{+x,+y},+t}:
       (eq,tail) = same
-      +u = T.before(Char,t)
-      +v = T.after(Char,t)
-      +fit = total_room(s,Trim.size(u),f,room)
+      +u = Trim.cat(T.before(Char,t),ra)
+      +v = Trim.cat(T.after(Char,t),rb)
+      +fit = total_room(s,Trim.size(T.before(Char,t)),f,room)
       %N.add_succ(sames(t),s) : F.Path<(x0 => y0 => z => M.test(a,b,x0,y0,z)),f,Nat.add(deletes(t),d),Nat.add(inserts(t),i),_>
-      scan(a,b,f,t,d,i,1n+s,M.drop_next(a,d,s,x,u,old),M.drop_next(b,i,s,y,v,new),fit,tail,
-        H.matched((x0 => y0 => z => M.test(a,b,x0,y0,z)),f,d,i,s,fit_same(s,Trim.size(u),f,fit),equal_head(a,b,d,i,s,x,y,u,v,old,new,eq),path))
+      scan(a,b,ra,rb,f,t,d,i,1n+s,M.drop_next(a,d,s,x,u,old),M.drop_next(b,i,s,y,v,new),fit,tail,
+        H.matched((x0 => y0 => z => M.test(a,b,x0,y0,z)),f,d,i,s,fit_same(s,Trim.size(T.before(Char,t)),f,fit),equal_head(a,b,d,i,s,x,y,u,v,old,new,eq),path))
 
-def replay(+es: C.Edits(),+f: Nat,fit: N.le(Trim.size(T.before(Char,es)),f),same: I.Aligned(es)) ->
-  F.Path<(x => y => z => M.test(T.before(Char,es),T.after(Char,es),x,y,z)),f,deletes(es),inserts(es),sames(es)>:
-  +a = T.before(Char,es)
-  +b = T.after(Char,es)
+def replay(+es: C.Edits(),+ra: C.Chars(),+rb: C.Chars(),+f: Nat,fit: N.le(Trim.size(T.before(Char,es)),f),same: I.Aligned(es)) ->
+  F.Path<(x => y => z => M.test(Trim.cat(T.before(Char,es),ra),Trim.cat(T.after(Char,es),rb),x,y,z)),f,deletes(es),inserts(es),sames(es)>:
+  +a = Trim.cat(T.before(Char,es),ra)
+  +b = Trim.cat(T.after(Char,es),rb)
   %N.add_zero(deletes(es)) : F.Path<(x => y => z => M.test(a,b,x,y,z)),f,_,inserts(es),sames(es)>
   %N.add_zero(inserts(es)) : F.Path<(x => y => z => M.test(a,b,x,y,z)),f,Nat.add(deletes(es),0n),_,sames(es)>
   %N.add_zero(sames(es)) : F.Path<(x => y => z => M.test(a,b,x,y,z)),f,Nat.add(deletes(es),0n),Nat.add(inserts(es),0n),_>
-  scan(a,b,f,es,0n,0n,0n,C.drop_zero(a),C.drop_zero(b),fit,same,H.begin((x => y => z => M.test(a,b,x,y,z)),f))
+  scan(a,b,ra,rb,f,es,0n,0n,0n,C.drop_zero(a),C.drop_zero(b),fit,same,H.begin((x => y => z => M.test(a,b,x,y,z)),f))
 
-def bounded(+es: C.Edits(),+f: Nat,fit: N.le(Trim.size(T.before(Char,es)),f),same: I.Aligned(es)) ->
-  N.le(sames(es),F.best(~M.Inputs,~M.probe,M.Inputs{T.before(Char,es),T.after(Char,es)},f,deletes(es),inserts(es))):
-  F.upper(~M.Inputs,~M.probe,M.Inputs{T.before(Char,es),T.after(Char,es)},deletes(es),inserts(es),sames(es),f,replay(es,f,fit,same))
+def bounded(+es: C.Edits(),+ra: C.Chars(),+rb: C.Chars(),+f: Nat,fit: N.le(Trim.size(T.before(Char,es)),f),same: I.Aligned(es)) ->
+  N.le(sames(es),F.best(~M.Inputs,~M.probe,M.Inputs{Trim.cat(T.before(Char,es),ra),Trim.cat(T.after(Char,es),rb)},f,deletes(es),inserts(es))):
+  F.upper(~M.Inputs,~M.probe,M.Inputs{Trim.cat(T.before(Char,es),ra),Trim.cat(T.after(Char,es),rb)},deletes(es),inserts(es),sames(es),f,replay(es,ra,rb,f,fit,same))
