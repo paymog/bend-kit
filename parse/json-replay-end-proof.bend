@@ -8,6 +8,7 @@ import ./json-suffix-agreement-proof.bend as Suffix
 import ./json-whitespace-split-proof.bend as Split
 import ./json-quote-packed-lookahead-proof.bend as Wire
 import ./json-whitespace-proof.bend as Space
+import ./json-recursive-budget-proof.bend as Budget
 import ../encoding/utf8-spec.bend as Utf8
 import ../json/scan-proof.bend as Scan
 import ../lemmas/array.bend as Tree
@@ -40,3 +41,24 @@ def after(+s: String,+o: U32,+sf: Nat,+pf: Nat,+g: Nat,+t: Tree.Tree<U32>,+n: U3
     cur: Scan.Cur(Wire.bytes(s),t,n,i),room: N.le(U32.to_nat(n),g),valid: Utf8.scalars(s),same: {Project.value(rv) == v : J.Val}) ->
     {Project.result(Space.run(3n+pf,g,t,n,Ref.BAfter{rv,i,Nil{}},0)) == Driver.after(1n+sf,P.Cur{s,o,String.length(s)},v,Nil{}) : Maybe<&2,J.Val>}:
   split(s,o,sf,pf,g,t,n,i,rv,v,Split.split(s),cur,room,valid,same)
+
+def fuel_text(+len: Nat,+f: Nat,room: N.le(2n+len,f)) -> {f == 1n+Nat.sub(f,1n) : Nat}:
+  +start = N.le_trans(1n,2n+len,f,N.succ_le_succ(0n,1n+len,N.zero_le(1n+len)),room)
+  Equal.sym(Nat,1n+Nat.sub(f,1n),f,N.add_sub_of_le(1n,f,start))
+
+def fuel_packed(+len: Nat,+f: Nat,room: N.le(Budget.budget(len),f)) -> {f == 3n+Nat.sub(f,3n) : Nat}:
+  +a = Nat.mul(4n,len)
+  +min : N.le(3n,Budget.budget(len)) =
+    (%N.add_comm(4n,a) : N.le(3n,_); N.le_trans(3n,4n,4n+a,{==},N.le_add_right(4n,a)))
+  +start = N.le_trans(3n,Budget.budget(len),f,min,room)
+  Equal.sym(Nat,3n+Nat.sub(f,3n),f,N.add_sub_of_le(3n,f,start))
+
+def root(+s: String,+o: U32,+sf: Nat,+pf: Nat,+g: Nat,+t: Tree.Tree<U32>,+n: U32,+i: U32,-rv: Ref.Val,+v: J.Val,
+    cur: Scan.Cur(Wire.bytes(s),t,n,i),room: N.le(U32.to_nat(n),g),valid: Utf8.scalars(s),same: {Project.value(rv) == v : J.Val},
+    sf_room: N.le(2n+String.length(s),sf),pf_room: N.le(Budget.budget(Scan.len(Wire.bytes(s))),pf)) ->
+    {Project.result(Space.run(pf,g,t,n,Ref.BAfter{rv,i,Nil{}},0)) == Driver.after(sf,P.Cur{s,o,String.length(s)},v,Nil{}) : Maybe<&2,J.Val>}:
+  %Equal.sym(Nat,pf,3n+Nat.sub(pf,3n),fuel_packed(Scan.len(Wire.bytes(s)),pf,pf_room)) :
+    {Project.result(Space.run(_,g,t,n,Ref.BAfter{rv,i,Nil{}},0)) == Driver.after(sf,P.Cur{s,o,String.length(s)},v,Nil{}) : Maybe<&2,J.Val>}
+  %Equal.sym(Nat,sf,1n+Nat.sub(sf,1n),fuel_text(String.length(s),sf,sf_room)) :
+    {Project.result(Space.run(3n+Nat.sub(pf,3n),g,t,n,Ref.BAfter{rv,i,Nil{}},0)) == Driver.after(_,P.Cur{s,o,String.length(s)},v,Nil{}) : Maybe<&2,J.Val>}
+  after(s,o,Nat.sub(sf,1n),Nat.sub(pf,3n),g,t,n,i,rv,v,cur,room,valid,same)
