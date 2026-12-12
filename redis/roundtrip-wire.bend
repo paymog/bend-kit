@@ -58,24 +58,27 @@ def Header(+n: U32) -> Data:
 def Count(+kind: U32,+items: List<&2,V.V>) -> Data:
   Header(R.agg.count(kind,count(items)))
 
-def Domain(xs: List<&2,V.V>,+limit: Nat) -> Type:
+def Both(-a: Data,-b: Data) -> Data:
+  +Sigma<a,_ => b>
+
+def Domain(xs: List<&2,V.V>,+limit: Nat) -> Data:
   match xs:
     case Nil{}: Unit
-    case Con{V.Simple{b},t}: Payload(b,limit) & Domain(t,limit)
-    case Con{V.Error{b},t}: Payload(b,limit) & Domain(t,limit)
+    case Con{V.Simple{b},t}: Both(Payload(b,limit),Domain(t,limit))
+    case Con{V.Error{b},t}: Both(Payload(b,limit),Domain(t,limit))
     case Con{V.Int{hi,lo},t}: Domain(t,limit)
-    case Con{V.Bulk{b},t}: Payload(b,limit) & Header(size(b)) & Domain(t,limit)
-    case Con{V.Arr{items},t}: Count(0,items) & Domain(items,limit) & Domain(t,limit)
+    case Con{V.Bulk{b},t}: Both(Payload(b,limit),Both(Header(size(b)),Domain(t,limit)))
+    case Con{V.Arr{items},t}: Both(Count(0,items),Both(Domain(items,limit),Domain(t,limit)))
     case Con{V.Null{},t}: Domain(t,limit)
     case Con{V.Boolean{b},t}: Domain(t,limit)
-    case Con{V.Double{b},t}: Payload(b,limit) & Domain(t,limit)
-    case Con{V.BigNum{b},t}: Payload(b,limit) & Domain(t,limit)
-    case Con{V.BulkError{b},t}: Payload(b,limit) & Header(size(b)) & Domain(t,limit)
-    case Con{V.Verbatim{f,b},t}: Payload(f,limit) & Payload(b,limit) & Header(U32.add(size(b),4)) & Domain(t,limit)
-    case Con{V.Dict{items},t}: Count(1,items) & Domain(items,limit) & Domain(t,limit)
-    case Con{V.Set{items},t}: Count(2,items) & Domain(items,limit) & Domain(t,limit)
-    case Con{V.Attr{items},t}: Count(3,items) & Domain(items,limit) & Domain(t,limit)
-    case Con{V.Push{items},t}: Count(4,items) & Domain(items,limit) & Domain(t,limit)
+    case Con{V.Double{b},t}: Both(Payload(b,limit),Domain(t,limit))
+    case Con{V.BigNum{b},t}: Both(Payload(b,limit),Domain(t,limit))
+    case Con{V.BulkError{b},t}: Both(Payload(b,limit),Both(Header(size(b)),Domain(t,limit)))
+    case Con{V.Verbatim{f,b},t}: Both(Payload(f,limit),Both(Payload(b,limit),Both(Header(U32.add(size(b),4)),Domain(t,limit))))
+    case Con{V.Dict{items},t}: Both(Count(1,items),Both(Domain(items,limit),Domain(t,limit)))
+    case Con{V.Set{items},t}: Both(Count(2,items),Both(Domain(items,limit),Domain(t,limit)))
+    case Con{V.Attr{items},t}: Both(Count(3,items),Both(Domain(items,limit),Domain(t,limit)))
+    case Con{V.Push{items},t}: Both(Count(4,items),Both(Domain(items,limit),Domain(t,limit)))
 
 def Fits(+xs: List<&2,V.V>,+limit: Nat) -> Data:
   N.lt(Nat.add(String.length(wire(xs)),3n),limit)
