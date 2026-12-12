@@ -41,7 +41,7 @@ def replay_cell(~E: Data,~A: Data,~eq: A -> A -> Bool,~ax: E -> U32 -> A,~bx: E 
   Space{lo,hi,mid,opp} = room
   +seed = C.start(xs,g,d,k)
   +end = S.loop(~E,~A,~eq,~ax,~bx,lookup_state,U32.to_nat(T.geo.n(g)),rev,g,seed,U32.sub(seed,k))
-  W.step(~A,~eq,~a,~b,rev,g,d,k,depth,xs,ys,end,width,
+  W.step(~A,~eq,a,b,rev,g,d,k,depth,xs,ys,end,width,
     (%power : N.lt(U32.to_nat(C.left(g,k)),_); lo),(%power : N.lt(U32.to_nat(C.right(g,k)),_); hi),(%power : N.lt(U32.to_nat(C.at(g,k)),_); mid),
     hit => (%power : N.lt(U32.to_nat(C.opposite(g,k)),_); opp(hit)),
     S.slide(~E,~A,~eq,~ax,~bx,lookup_state,a,b,rev,g,look,seed,U32.sub(seed,k)))
