@@ -12,6 +12,7 @@ import ./item-prefix-proof.bend as Item
 import ../bytes/search-proof.bend as Search
 import ../bytes/append-proof.bend as Packed
 import ./proper-prefix-proof.bend as Prefix
+import ./stream-trace-proof.bend as Stream
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def next_from_snapshot(+len: U32,-a: Array<U32>,-out: Bytes.Bytes,-v: R.Val,+end: U32,
@@ -33,6 +34,9 @@ def Laws.decode_agrees_with_unchunked_next(input,out,v,end,got):
 def Laws.proper_prefix_needs_more(old,a,len,b,tail,count,limit,ca,cb,sa,sb,fits,width,joined,nonempty,short,v,got):
   Prefix.decode_prefix(old,a,len,b,tail,count,limit,
     Blob.Extension{ca,cb,sa,sb,fits,N.le_of_lt(U32.to_nat(old),U32.to_nat(len),short),joined},width,nonempty,v,short,got)
+
+def Laws.feed_next_chunking(trace,len,a,limit,valid,domain,fits,empty,joined):
+  Stream.chunking(trace,len,a,limit,valid,domain,fits,empty,joined)
 
 def Laws.resume_line_agreement(fuel,prior_fuel,kind,pos,stack,old,a,len,b,tail,extra,limit,
     ca,cb,sa,sb,fits,extends,joined,width,inside,seen,known,more,miss):
@@ -135,10 +139,4 @@ def Laws.dec_bad_length():
   {==}
 
 def Laws.dec_bad_digit():
-  {==}
-
-def Laws.split_small():
-  {==}
-
-def Laws.split_resp2():
   {==}

@@ -5,7 +5,6 @@ import ./driver-rebase-proof.bend as Driver
 import ./state-view-proof.bend as View
 import ../bytes/hub-proof.bend as Hub
 import ../bytes/append-proof.bend as Packed
-import ../bytes/slice-proof.bend as Slice
 import ../lemmas/array.bend as Tree
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 
@@ -56,13 +55,11 @@ def packed(+n: U32,+t: Tree.Tree<U32>,+m: U32,+chunk: Tree.Tree<U32>,+s: View.St
   Equal.cong(Bytes.Bytes,R.Reader,b => R.Reader{b,0,View.state(s)},Bytes.append(D.Buf(n,t),D.Buf(m,chunk)),appended(n,t,m,chunk),
     Hub.append_bridge(n,t,m,chunk))
 
-def sliced(+n: U32,+t: Tree.Tree<U32>,+m: U32,+chunk: Tree.Tree<U32>,+pos: U32,+s: View.State,+width: U32,
-    exact: {Bytes.snd(Bytes.slice(D.Buf(n,t),pos,4294967295)) == D.Buf(Slice.slice_count(pos,width,n),Slice.slice_tree(pos,width,n,t)) : Bytes.Bytes},
+def sliced(+n: U32,+t: Tree.Tree<U32>,+m: U32,+chunk: Tree.Tree<U32>,+pos: U32,+s: View.State,+nn: U32,+tt: Tree.Tree<U32>,
+    exact: {Bytes.snd(Bytes.slice(D.Buf(n,t),pos,4294967295)) == D.Buf(nn,tt) : Bytes.Bytes},
     +nonzero: {U32.is_zero(pos) == False{} : Bool},phase: FeedPhase(s)) ->
     {R.feed(R.Reader{D.Buf(n,t),pos,View.state(s)},D.Buf(m,chunk)) ==
-      R.Reader{appended(Slice.slice_count(pos,width,n),Slice.slice_tree(pos,width,n,t),m,chunk),0,View.state(shifted(s,pos))} : R.Reader}:
-  +nn = Slice.slice_count(pos,width,n)
-  +tt = Slice.slice_tree(pos,width,n,t)
+      R.Reader{appended(nn,tt,m,chunk),0,View.state(shifted(s,pos))} : R.Reader}:
   -out = appended(nn,tt,m,chunk)
   %Equal.sym(Bool,U32.is_zero(pos),False{},nonzero) :
     {R.feed.at(_,D.Buf(n,t),pos,View.state(s),D.Buf(m,chunk)) == R.Reader{out,0,View.state(shifted(s,pos))} : R.Reader}

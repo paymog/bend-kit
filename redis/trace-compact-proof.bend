@@ -5,8 +5,6 @@ import ./decoder-entry-proof.bend as Entry
 import ./blob-rebase-proof.bend as Compact
 import ./blob-prefix-proof.bend as Blob
 import ./driver-rebase-proof.bend as Driver
-import ./ready-rebase-proof.bend as Ready
-import ./ready-append-proof.bend as Append
 import ./transition-rebase-proof.bend as Step
 import ./depth-bound-proof.bend as Depth
 import ./rebase-resume-proof.bend as Run

@@ -7,6 +7,9 @@ import ../bytes/bytes.bend as Local
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 import ./delimiter-proof.bend as D
+import ./stream-trace.bend as Trace
+import ./stream-trace-proof.bend as Stream
+import ./trace-buffer-proof.bend as TraceBuf
 
 # Admission is recursive: no CR/LF in line fields, a three-byte verbatim format,
 # complete map pairs, and complete attribute pairs followed by one reply.
@@ -51,6 +54,20 @@ law proper_prefix_needs_more:
   for -v: R.Val
   for got: {R.decode(buffer(len,b),0) == (buffer(len,b),R.Reply{v,len}) : Bytes.Bytes & R.Step}
   {R.decode(buffer(old,a),0) == (buffer(old,a),R.More{}) : Bytes.Bytes & R.Step}
+
+# Every emitted reply or rejection agrees with the reader fed once. Earlier
+# Wants leave that reader alone; after the last feed even Want must agree.
+law feed_next_chunking:
+  for +trace: Trace.Trace
+  for +len: U32
+  for +a: Tree.Tree<U32>
+  for +limit: Nat
+  for +valid: TraceBuf.Valid<len,a,limit>
+  for domain: Stream.Admissible(trace,limit)
+  for +fits: N.le(limit,L.pow2(32n))
+  for +empty: N.lt(3n,limit)
+  for joined: {TraceBuf.Text(len,a) == Trace.unseen(trace) : String}
+  Trace.agrees(trace,R.reader(),R.feed(R.reader(),buffer(len,a)))
 
 def byte_value(r: Bytes.Bytes & U32) -> U32:
   (b,v) = r
@@ -143,62 +160,6 @@ def step(+s: String, +i: U32) -> R.Step:
 def int(+hi: U32, +lo: U32) -> R.Val:
   R.Int{hi, lo}
 
-# ---- splits
-
-def text(m: Maybe<&1, Bytes.Bytes>) -> String:
-  match m:
-    case Some{x}:
-      Bytes.to_string(x)
-    case None{}:
-      "none"
-
-def split.got(+want: String, r: R.Reader & R.Next) -> Bool:
-  (rd, n) = r
-  match n:
-    case R.Got{v}:
-      String.eq(text(R.encode(v)), want)
-    case R.Want{}:
-      False{}
-    case R.Broken{}:
-      False{}
-
-# At k = len the first piece already holds the whole reply.
-def split.fed(rest: Bytes.Bytes, +want: String, r: R.Reader & R.Next) -> Bool:
-  (rd, n) = r
-  match n:
-    case R.Got{v}:
-      String.eq(text(R.encode(v)), want)
-    case R.Want{}:
-      split.got(want, R.next(R.feed(rd, rest)))
-    case R.Broken{}:
-      False{}
-
-def split.cut(+k: U32, +want: String, r: Bytes.Bytes & Bytes.Bytes) -> Bool:
-  (whole, first) = r
-  split.fed(Bytes.snd(Bytes.slice(whole, k, 4294967295)), want, R.next(R.feed(R.reader(), first)))
-
-# The first k bytes, a decode attempt, then the rest: the reply comes out as it does whole.
-def split.at(+s: String, +want: String, +k: U32) -> Bool:
-  split.cut(k, want, Bytes.slice(b(s), 0, k))
-
-def splits.go(n: Nat, +s: String, +want: String, +k: U32) -> Bool:
-  match n:
-    case 0n:
-      True{}
-    case 1n+p:
-      Bool.and(split.at(s, want, k), splits.go(p, s, want, (k + 1 : U32)))
-
-def reenc(m: Maybe<&1, R.Val>) -> Maybe<&1, Bytes.Bytes>:
-  match m:
-    case Some{v}:
-      R.encode(v)
-    case None{}:
-      None{}
-
-# Every split point, 0 through len, against the reply decoded from the whole input.
-def splits(+s: String) -> Bool:
-  splits.go(U32.to_nat((Bytes.count(s, 0) + 1 : U32)), s, text(reenc(dec(s))), 0)
-
 # ---- fixtures
 
 def nested() -> String:
@@ -206,10 +167,6 @@ def nested() -> String:
 
 def resp2() -> String:
   "*3\r\n$3\r\nGET\r\n$-1\r\n*-1\r\n"
-
-# Attribute, map, a bulk string holding CRLF, and a nested array, in 38 bytes.
-def small() -> String:
-  "|1\r\n+a\r\n:1\r\n%1\r\n$4\r\nv\r\n1\r\n*2\r\n:-7\r\n_\r\n"
 
 # ---- decode(encode(v)) == v, one fixture per RESP3 type
 
@@ -306,11 +263,3 @@ law dec_bad_length:
 
 law dec_bad_digit:
   {step("*1x\r\n", 0) == R.Bad{} : R.Step}
-
-# ---- a reply split at any point decodes as it does whole
-
-law split_small:
-  {splits(small()) == True{} : Bool}
-
-law split_resp2:
-  {splits(resp2()) == True{} : Bool}
