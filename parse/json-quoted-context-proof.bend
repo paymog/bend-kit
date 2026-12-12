@@ -70,8 +70,8 @@ def string(+p: String,+ps: List<&2,G.ScalarPiece>,+s: String,+o: U32,+lim: Nat,+
     Equal.trans(P.Res<P.Step<J.Val,J.Fr>>,Space.string_body(mid),J.open(mid),P.Ok{step,end},
       Equal.sym(P.Res<P.Step<J.Val,J.Fr>>,J.open(mid),Space.string_body(mid),here),bare))
 
-type QuotedLeaf<-s: String,-head: String,-tail: String,-o: U32,-f: Nat,-g: Nat,-t: Tree.Tree<U32>,-n: U32,-i: U32,-d: U32,-up: List<&1,Ref.Open>> is Type:
-  QuotedLeaf{cost: Nat,charge: N.le(cost,Scan.len(Wire.bytes(head))),key: V.Name,text: J.Val,j: U32,cursor: P.Cur,at: Scan.Cur(Wire.bytes(tail),t,n,j),
+type QuotedLeaf<-s: String,-head: String,-tail: String,-o: U32,-f: Nat,-g: Nat,-t: Tree.Tree<U32>,-n: U32,-i: U32,-d: U32,-up: List<&1,Ref.Open>,-cursor: P.Cur> is Type:
+  QuotedLeaf{cost: Nat,charge: N.le(cost,Scan.len(Wire.bytes(head))),key: V.Name,text: J.Val,j: U32,at: Scan.Cur(Wire.bytes(tail),t,n,j),
     payload: {Project.value(Ref.Str{V.name(key)}) == text : J.Val},
     parsed: {J.open(P.Cur{s,o,String.length(s)}) == P.Ok{P.Leaf{text},cursor} : P.Res<P.Step<J.Val,J.Fr>>},
     replay: {Space.run(Nat.add(cost,Nat.sub(f,cost)),g,t,n,Ref.BValue{i,up},d) ==
@@ -81,7 +81,7 @@ def replay(+p: String,+ps: List<&2,G.ScalarPiece>,+s: String,+o: U32,+f: Nat,+g:
     +lim: Nat,+cap: N.le(lim,L.pow2(32n)),room: N.le(U32.to_nat(n),g),+white: Scan.Oks(~J.is_ws,Domain.codes(p)),
     good: G.valid(ps,SCon{Chr{34},s}),fit: N.lt(Nat.add(U32.to_nat(o),String.length(source(p,ps,s))),lim),
     cur: Scan.Cur(Wire.bytes(source(p,ps,s)),t,n,i),out: Domain.Text(Size.output(ps),lim),part: Split.Partition<ps,s>) ->
-    QuotedLeaf<source(p,ps,s),head(p,ps),s,o,f,g,t,n,i,d,up>:
+    QuotedLeaf<source(p,ps,s),head(p,ps),s,o,f,g,t,n,i,d,up,string_end(p,ps,s,o)>:
   Split.Partition{+rs,+plain,same,rank,wire,ascii,grammar} = part
   +a = Domain.codes(p)
   +tail = Wire.bytes(s)
@@ -103,7 +103,7 @@ def replay(+p: String,+ps: List<&2,G.ScalarPiece>,+s: String,+o: U32,+f: Nat,+g:
     Key.paid_by(source(p,ps,s),head(p,ps),s,cost,List.append(&2,U32,a,open),head_form(p,ps,s),wire_eq,Cost.leading_min(runs,plain,a,tail))
   -from : Ref.Sb = Ref.BValue{i,up}
   -to : Ref.Sb = Ref.BAfter{Packed.value(rs,plain),l,up}
-  QuotedLeaf{cost,charge,V.Name{runs,plain},J.Str{Text.text(ps)},l,string_end(p,ps,s,o),end,
+  QuotedLeaf{cost,charge,V.Name{runs,plain},J.Str{Text.text(ps)},l,end,
     Payload.value(rs,plain,ps,lim,cap,same,ascii,out),string(p,ps,s,o,lim,cap,white,good,fit),
     (%Cost.quote(runs,fleft) : {Space.run(_,g,t,n,from,d) == Space.run(fleft,g,t,n,to,d) : Maybe<&1,Ref.Val>};
       Packed.drive(a,rs,plain,tail,t,n,fleft,g,i,up,d,room,Space.bytes_ok(p,Space.chars_ok(p,white)),start,grammar))}

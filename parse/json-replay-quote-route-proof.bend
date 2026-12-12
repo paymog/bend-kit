@@ -49,25 +49,13 @@ def positive(+w: String,+ps: List<&2,G.ScalarPiece>) -> N.le(1n,String.length(Go
   +r = String.length(Span.spelling(G.glyphs(ps),"\""))
   N.le_trans(1n,a,Nat.add(b,a),N.succ_le_succ(0n,r,N.zero_le(r)),N.le_add_left(a,b))
 
-def accept(+w: String,+ps: List<&2,G.ScalarPiece>,+s: String,+o: U32,+i: U32,+t: Tree.Tree<U32>,+n: U32,+lim: Nat,+g: Nat,+sf: Nat,+pf: Nat,+up: State.Frames,
-    +dom: Domain.Text(Good.head(w,ps) ++ s,lim),+fit: N.lt(Nat.add(U32.to_nat(o),String.length(Good.head(w,ps) ++ s)),lim),
-    +cur: Scan.Cur(Wire.bytes(Good.head(w,ps) ++ s),t,n,i),+cap: N.le(lim,L.pow2(32n)),+size: N.lt(Nat.add(U32.to_nat(n),3n),lim),
-    +room: N.le(U32.to_nat(n),g),+sr: N.le(1n+String.length(Good.head(w,ps) ++ s),sf),+pr: N.le(Budget.budget(Scan.len(Wire.bytes(Good.head(w,ps) ++ s))),pf),
-    +depth: N.le(State.level(up),U32.to_nat(i)),
-    leaf: Good.QuotedLeaf<Good.source(w,ps,s),Good.head(w,ps),s,o,pf,g,t,n,i,State.depth(up),State.packed_stack(up)>) ->
-    Replay.Step(String.length(Good.head(w,ps) ++ s),State.State{Good.head(w,ps) ++ s,o,i,t,n,lim,g,sf,pf,State.Value{},up,
-      {==},Input.SourceAt{dom,fit,cur},cap,size,room,sr,pr,depth}):
-  Good.QuotedLeaf{+cost,charge,+key,+v,+j,+at,post,proj,parsed,move} = leaf
-  accept_paid(w,ps,s,o,i,t,n,lim,g,sf,pf,up,dom,fit,cur,cap,size,room,sr,pr,depth,cost,key,v,j,at,post,proj,parsed,move,
-    Ledger.packed(Good.head(w,ps),s,cost,pf,pr,Cost.boost(cost,Scan.len(Wire.bytes(Good.head(w,ps))),charge)))
-
 def accept_paid(+w: String,+ps: List<&2,G.ScalarPiece>,+s: String,+o: U32,+i: U32,+t: Tree.Tree<U32>,+n: U32,+lim: Nat,+g: Nat,+sf: Nat,+pf: Nat,+up: State.Frames,
     +dom: Domain.Text(Good.head(w,ps) ++ s,lim),+fit: N.lt(Nat.add(U32.to_nat(o),String.length(Good.head(w,ps) ++ s)),lim),
     +cur: Scan.Cur(Wire.bytes(Good.head(w,ps) ++ s),t,n,i),+cap: N.le(lim,L.pow2(32n)),+size: N.lt(Nat.add(U32.to_nat(n),3n),lim),
     +room: N.le(U32.to_nat(n),g),+sr: N.le(1n+String.length(Good.head(w,ps) ++ s),sf),+pr: N.le(Budget.budget(Scan.len(Wire.bytes(Good.head(w,ps) ++ s))),pf),
-    +depth: N.le(State.level(up),U32.to_nat(i)),+cost: Nat,+key: V.Name,+v: J.Val,+j: U32,+at: P.Cur,+post: Scan.Cur(Wire.bytes(s),t,n,j),
+    +depth: N.le(State.level(up),U32.to_nat(i)),+cost: Nat,+key: V.Name,+v: J.Val,+j: U32,+post: Scan.Cur(Wire.bytes(s),t,n,j),
     +proj: {Project.value(Ref.Str{V.name(key)}) == v : J.Val},
-    parsed: {J.open(P.Cur{Good.source(w,ps,s),o,String.length(Good.source(w,ps,s))}) == P.Ok{P.Leaf{v},at} : P.Res<P.Step<J.Val,J.Fr>>},
+    parsed: {J.open(P.Cur{Good.source(w,ps,s),o,String.length(Good.source(w,ps,s))}) == P.Ok{P.Leaf{v},Good.string_end(w,ps,s,o)} : P.Res<P.Step<J.Val,J.Fr>>},
     move: {Space.run(Nat.add(cost,Nat.sub(pf,cost)),g,t,n,Ref.BValue{i,State.packed_stack(up)},State.depth(up)) ==
       Space.run(Nat.sub(pf,cost),g,t,n,Ref.BAfter{Ref.Str{V.name(key)},j,State.packed_stack(up)},State.depth(up)) : Maybe<&1,Ref.Val>},
     bill: {pf == Nat.add(cost,Nat.sub(pf,cost)) : Nat} & N.le(Budget.budget(Scan.len(Wire.bytes(s))),Nat.sub(pf,cost))) ->
@@ -83,14 +71,45 @@ def accept_paid(+w: String,+ps: List<&2,G.ScalarPiece>,+s: String,+o: U32,+i: U3
   -from : Ref.Sb = Ref.BValue{i,stack}
   -to : Ref.Sb = Ref.BAfter{V.emit(rv,True{}),j,stack}
   Leaf.accept(h,s,o,i,j,t,n,lim,g,sf,pf,left,up,dom,fit,cur,cap,size,room,sr,pr,depth,rv,v,proj,positive(w,ps),post,enough,
-    (%paid : {Space.run(_,g,t,n,from,d) == Space.run(left,g,t,n,to,d) : Maybe<&1,Ref.Val>}; move),
-    normalize(src,Good.source(w,ps,s),o,v,at,Leaf.dest(h,s,o),Equal.sym(String,src,Good.source(w,ps,s),Good.head_form(w,ps,s)),Good.cursor(w,ps,s,o),parsed))
+    (%Equal.sym(Nat,pf,Nat.add(cost,left),paid) : {Space.run(_,g,t,n,from,d) == Space.run(left,g,t,n,to,d) : Maybe<&1,Ref.Val>}; move),
+    normalize(src,Good.source(w,ps,s),o,v,Good.string_end(w,ps,s,o),Leaf.dest(h,s,o),Equal.sym(String,src,Good.source(w,ps,s),Good.head_form(w,ps,s)),Good.cursor(w,ps,s,o),parsed))
+
+def accept(+w: String,+ps: List<&2,G.ScalarPiece>,+s: String,+o: U32,+i: U32,+t: Tree.Tree<U32>,+n: U32,+lim: Nat,+g: Nat,+sf: Nat,+pf: Nat,+up: State.Frames,
+    +dom: Domain.Text(Good.head(w,ps) ++ s,lim),+fit: N.lt(Nat.add(U32.to_nat(o),String.length(Good.head(w,ps) ++ s)),lim),
+    +cur: Scan.Cur(Wire.bytes(Good.head(w,ps) ++ s),t,n,i),+cap: N.le(lim,L.pow2(32n)),+size: N.lt(Nat.add(U32.to_nat(n),3n),lim),
+    +room: N.le(U32.to_nat(n),g),+sr: N.le(1n+String.length(Good.head(w,ps) ++ s),sf),+pr: N.le(Budget.budget(Scan.len(Wire.bytes(Good.head(w,ps) ++ s))),pf),
+    +depth: N.le(State.level(up),U32.to_nat(i)),
+    leaf: Good.QuotedLeaf<Good.source(w,ps,s),Good.head(w,ps),s,o,pf,g,t,n,i,State.depth(up),State.packed_stack(up),Good.string_end(w,ps,s,o)>) ->
+    Replay.Step(String.length(Good.head(w,ps) ++ s),State.State{Good.head(w,ps) ++ s,o,i,t,n,lim,g,sf,pf,State.Value{},up,
+      {==},Input.SourceAt{dom,fit,cur},cap,size,room,sr,pr,depth}):
+  Good.QuotedLeaf{+cost,charge,+key,+v,+j,post,proj,parsed,move} = leaf
+  accept_paid(w,ps,s,o,i,t,n,lim,g,sf,pf,up,dom,fit,cur,cap,size,room,sr,pr,depth,cost,key,v,j,post,proj,parsed,move,
+    Ledger.packed(Good.head(w,ps),s,cost,pf,pr,Cost.boost(cost,Scan.len(Wire.bytes(Good.head(w,ps))),charge)))
+
+def with_decoded(+w: String,+ps: List<&2,G.ScalarPiece>,+s: String,+o: U32,+i: U32,+t: Tree.Tree<U32>,+n: U32,+lim: Nat,+g: Nat,+pf: Nat,+up: State.Frames,
+    +cap: N.le(lim,L.pow2(32n)),+room: N.le(U32.to_nat(n),g),white: Scan.Oks(~J.is_ws,Domain.codes(w)),reader: G.valid(ps,SCon{Chr{34},s}),
+    fit: N.lt(Nat.add(U32.to_nat(o),String.length(Good.source(w,ps,s))),lim),cur: Scan.Cur(Wire.bytes(Good.source(w,ps,s)),t,n,i),
+    decoded: Domain.Text(Size.output(ps),lim) & Split.Partition<ps,s>) ->
+    Good.QuotedLeaf<Good.source(w,ps,s),Good.head(w,ps),s,o,pf,g,t,n,i,State.depth(up),State.packed_stack(up),Good.string_end(w,ps,s,o)>:
+  (out,parts) = decoded
+  Good.replay(w,ps,s,o,pf,g,t,n,i,State.depth(up),State.packed_stack(up),lim,cap,room,white,reader,fit,cur,out,parts)
+
+def with_source(+w: String,+ps: List<&2,G.ScalarPiece>,+s: String,+o: U32,+i: U32,+t: Tree.Tree<U32>,+n: U32,+lim: Nat,+g: Nat,+pf: Nat,+up: State.Frames,
+    +cap: N.le(lim,L.pow2(32n)),+room: N.le(U32.to_nat(n),g),white: Scan.Oks(~J.is_ws,Domain.codes(w)),
+    reader: G.valid(ps,SCon{Chr{34},s}),rest: G.valid(ps,SCon{Chr{34},s}),
+    fit: N.lt(Nat.add(U32.to_nat(o),String.length(Good.source(w,ps,s))),lim),cur: Scan.Cur(Wire.bytes(Good.source(w,ps,s)),t,n,i),
+    decoded: Domain.Text(Agreement.source(w,Read.body(ps,s)),lim)) ->
+    Good.QuotedLeaf<Good.source(w,ps,s),Good.head(w,ps),s,o,pf,g,t,n,i,State.depth(up),State.packed_stack(up),Good.string_end(w,ps,s,o)>:
+  (+chars,+bound) = decoded
+  +raw = Wire.scalar_tail(34,Read.body(ps,s),Split.drop_scalars(w,SCon{Chr{34},Read.body(ps,s)},chars))
+  with_decoded(w,ps,s,o,i,t,n,lim,g,pf,up,cap,room,white,reader,fit,cur,
+    Key.decoded(w,ps,s,lim,raw,bound,Copy.valid(ps,SCon{Chr{34},s},rest)))
 
 def good_leaf(+w: String,+ps: List<&2,G.ScalarPiece>,+s: String,+o: U32,+i: U32,+t: Tree.Tree<U32>,+n: U32,+lim: Nat,+g: Nat,+pf: Nat,+up: State.Frames,
     +dom: Domain.Text(Good.head(w,ps) ++ s,lim),+fit: N.lt(Nat.add(U32.to_nat(o),String.length(Good.head(w,ps) ++ s)),lim),
     +cur: Scan.Cur(Wire.bytes(Good.head(w,ps) ++ s),t,n,i),+cap: N.le(lim,L.pow2(32n)),+room: N.le(U32.to_nat(n),g),white: Scan.Oks(~J.is_ws,Domain.codes(w)),
     grammar: Copy.Dup(G.valid(ps,SCon{Chr{34},s}))) ->
-    Good.QuotedLeaf<Good.source(w,ps,s),Good.head(w,ps),s,o,pf,g,t,n,i,State.depth(up),State.packed_stack(up)>:
+    Good.QuotedLeaf<Good.source(w,ps,s),Good.head(w,ps),s,o,pf,g,t,n,i,State.depth(up),State.packed_stack(up),Good.string_end(w,ps,s,o)>:
   (reader,rest) = grammar
   +next = Good.source(w,ps,s)
   +src = Agreement.source(w,Read.body(ps,s))
@@ -98,26 +117,7 @@ def good_leaf(+w: String,+ps: List<&2,G.ScalarPiece>,+s: String,+o: U32,+i: U32,
   +e = Good.head_form(w,ps,s)
   with_source(w,ps,s,o,i,t,n,lim,g,pf,up,cap,room,white,reader,rest,
     (%e : N.lt(Nat.add(U32.to_nat(o),String.length(_)),lim); fit),(%e : Scan.Cur(Wire.bytes(_),t,n,i); cur),
-    (%spoken : Domain.Text(_,lim); (%e : Domain.Text(_,lim); dom)))
-
-def with_source(+w: String,+ps: List<&2,G.ScalarPiece>,+s: String,+o: U32,+i: U32,+t: Tree.Tree<U32>,+n: U32,+lim: Nat,+g: Nat,+pf: Nat,+up: State.Frames,
-    +cap: N.le(lim,L.pow2(32n)),+room: N.le(U32.to_nat(n),g),white: Scan.Oks(~J.is_ws,Domain.codes(w)),
-    reader: G.valid(ps,SCon{Chr{34},s}),rest: G.valid(ps,SCon{Chr{34},s}),
-    fit: N.lt(Nat.add(U32.to_nat(o),String.length(Good.source(w,ps,s))),lim),cur: Scan.Cur(Wire.bytes(Good.source(w,ps,s)),t,n,i),
-    decoded: Domain.Text(Agreement.source(w,Read.body(ps,s)),lim)) ->
-    Good.QuotedLeaf<Good.source(w,ps,s),Good.head(w,ps),s,o,pf,g,t,n,i,State.depth(up),State.packed_stack(up)>:
-  (+chars,+bound) = decoded
-  +raw = Wire.scalar_tail(34,Read.body(ps,s),Split.drop_scalars(w,SCon{Chr{34},Read.body(ps,s)},chars))
-  with_decoded(w,ps,s,o,i,t,n,lim,g,pf,up,cap,room,white,reader,fit,cur,
-    Key.decoded(w,ps,s,lim,raw,bound,Copy.valid(ps,SCon{Chr{34},s},rest)))
-
-def with_decoded(+w: String,+ps: List<&2,G.ScalarPiece>,+s: String,+o: U32,+i: U32,+t: Tree.Tree<U32>,+n: U32,+lim: Nat,+g: Nat,+pf: Nat,+up: State.Frames,
-    +cap: N.le(lim,L.pow2(32n)),+room: N.le(U32.to_nat(n),g),white: Scan.Oks(~J.is_ws,Domain.codes(w)),reader: G.valid(ps,SCon{Chr{34},s}),
-    fit: N.lt(Nat.add(U32.to_nat(o),String.length(Good.source(w,ps,s))),lim),cur: Scan.Cur(Wire.bytes(Good.source(w,ps,s)),t,n,i),
-    decoded: Domain.Text(Size.output(ps),lim) & Split.Partition<ps,s>) ->
-    Good.QuotedLeaf<Good.source(w,ps,s),Good.head(w,ps),s,o,pf,g,t,n,i,State.depth(up),State.packed_stack(up)>:
-  (out,parts) = decoded
-  Good.replay(w,ps,s,o,pf,g,t,n,i,State.depth(up),State.packed_stack(up),lim,cap,room,white,reader,fit,cur,out,parts)
+    (%Equal.sym(String,src,next,spoken) : Domain.Text(_,lim); (%e : Domain.Text(_,lim); dom)))
 
 def decide(+w: String,+s: String,+o: U32,+i: U32,+t: Tree.Tree<U32>,+n: U32,+lim: Nat,+g: Nat,+sf: Nat,+pf: Nat,+up: State.Frames,
     +dom: Domain.Text(Agreement.source(w,s),lim),+fit: N.lt(Nat.add(U32.to_nat(o),String.length(Agreement.source(w,s))),lim),
