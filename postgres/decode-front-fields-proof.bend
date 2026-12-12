@@ -32,9 +32,9 @@ def exec_tail(+l: U32,+t: T.Tree<U32>,+e: U32,-name: B.Bytes,+max: U32,-r: C.Cur
   D.bind(U32,C.Front,l,t,e,True{},r,max,SNil{},z => C.fe.exec(name,z),C.Execute{name,max},SNil{},read,
     j => q => D.returned(C.Front,l,t,j,e,True{},C.Execute{name,max},SNil{},q))
 
-def execute(+l: U32,+t: T.Tree<U32>,+i: U32,+e: U32,+n: U32,+u: T.Tree<U32>,+max: U32,+lim: Nat,
+def execute(+mode: U32,+l: U32,+t: T.Tree<U32>,+i: U32,+e: U32,+n: U32,+u: T.Tree<U32>,+max: U32,+lim: Nat,
   +src: K.Store<l,t,lim>,dst: K.Store<n,u,lim>,span: K.Span<l,t,i,e,(F.octets(n,u) ++ C.nul()) ++ E.m32(max)>,clean: Nul.NulFree(F.octets(n,u))) ->
-  D.Read<C.Front,l,t,e,True{},C.fe.tagged(69,1,K.cur(l,t,i,e,True{})),C.Execute{K.bytes(n,u),max},SNil{}>:
+  D.Read<C.Front,l,t,e,True{},C.fe.tagged(69,mode,K.cur(l,t,i,e,True{})),C.Execute{K.bytes(n,u),max},SNil{}>:
   +s = E.m32(max)
   D.bind(B.Bytes,C.Front,l,t,e,True{},C.cstr(K.cur(l,t,i,e,True{})),K.bytes(n,u),s,C.fe.exec.a,C.Execute{K.bytes(n,u),max},SNil{},
     D.cstr(l,t,i,e,True{},n,u,s,lim,src,dst,span,clean),

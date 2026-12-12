@@ -8,7 +8,6 @@ import ./decode-values-proof.bend as R
 import ./encode-frame-proof.bend as Frame
 import ./encode-image-proof.bend as I
 import ./encode-lanes-proof.bend as E
-import ./encode-value-proof.bend as W
 import ./feed-proof.bend as F
 import ./feed-view-proof.bend as V
 import ../lemmas/array.bend as T
@@ -63,3 +62,43 @@ def body(+phase: Front.Mode,+tag: U32,+lim: Nat,-m: C.Front,-b: B.Bytes,+p: Stri
   tagged(phase,tag,len,t,lim,m,fit,cap,
     (%Equal.sym(String,F.octets(len,t),p,view) : Front.Body(Front.mode(phase),B.b8(tag),m,_,lim); decode),
     Frame.frame_image(tag,len,t,lim,store,fit,cap))
+
+def packet_fit(+n: U32,+l: U32,+t: T.Tree<U32>,+p: String,+lim: Nat,
+  width: {U32.to_nat(n) == String.length(p) : Nat},view: {F.octets(l,t) == Frame.packet(n,p) : String},
+  room: N.lt(Nat.add(U32.to_nat(n),7n),lim),cap: N.le(lim,L.pow2(32n))) -> {U32.add(n,4) == l : U32}:
+  L.u32_to_nat_inj(U32.add(n,4),l,
+    Equal.trans(Nat,U32.to_nat(U32.add(n,4)),Nat.add(U32.to_nat(n),4n),U32.to_nat(l),
+      Bk.bounded_add(n,4,4n,7n,lim,{==},{==},room,cap),
+      (%Equal.sym(Nat,Nat.add(U32.to_nat(n),4n),Nat.add(4n,U32.to_nat(n)),N.add_comm(U32.to_nat(n),4n)) : {_ == U32.to_nat(l) : Nat};
+       %Equal.sym(Nat,U32.to_nat(n),String.length(p),width) : {Nat.add(4n,_) == U32.to_nat(l) : Nat};
+       I.length(l,t,Frame.packet(n,p),view))))
+
+def packet_run(+code: U32,+n: U32,+l: U32,+t: T.Tree<U32>,+lim: Nat,+p: String,-m: C.Front,
+  +store: K.Store<l,t,lim>,view: {F.octets(l,t) == Frame.packet(n,E.m32(code) ++ p) : String},
+  fit: {U32.add(n,4) == l : U32},decode: Front.StartupBody(code,m,p,lim)) ->
+  {C.decode.front(0,K.bytes(l,t)) == Some{m} : Maybe<&1,C.Front>}:
+  Front.startup(code,l,t,lim,p,m,store,decode,
+    (%fit : D.Read<U32,l,t,l,True{},C.uint(K.cur(l,t,0,l,True{}),4),_,E.m32(code) ++ p>;
+     R.u32(l,t,0,l,True{},E.m32(code) ++ p,lim,U32.add(n,4),store,Bk.full_span(l,t,Frame.packet(n,E.m32(code) ++ p),view))))
+
+def packet_read(+code: U32,+n: U32,+u: T.Tree<U32>,+lim: Nat,+p: String,-m: C.Front,
+  +width: {U32.to_nat(n) == String.length(E.m32(code) ++ p) : Nat},+room: N.lt(Nat.add(U32.to_nat(n),7n),lim),+cap: N.le(lim,L.pow2(32n)),
+  decode: Front.StartupBody(code,m,p,lim),image: I.Encoded<C.packet(K.bytes(n,u)),Frame.packet(n,F.octets(n,u)),lim>,
+  text: {F.octets(n,u) == E.m32(code) ++ p : String}) ->
+  {C.decode.front(0,C.packet(K.bytes(n,u))) == Some{m} : Maybe<&1,C.Front>}:
+  I.Encoded{+l,+t,shape,store,+view} = image
+  +s = E.m32(code) ++ p
+  +exact = Equal.trans(String,F.octets(l,t),Frame.packet(n,F.octets(n,u)),Frame.packet(n,s),view,
+    Equal.cong(String,String,z => Frame.packet(n,z),F.octets(n,u),s,text))
+  %Equal.sym(B.Bytes,C.packet(K.bytes(n,u)),K.bytes(l,t),shape) : {C.decode.front(0,_) == Some{m} : Maybe<&1,C.Front>}
+  packet_run(code,n,l,t,lim,p,m,store,exact,packet_fit(n,l,t,s,lim,width,exact,room,cap),decode)
+
+def startup(+code: U32,+lim: Nat,+p: String,-m: C.Front,-b: B.Bytes,
+  +room: N.lt(Nat.add(String.length(E.m32(code) ++ p),7n),lim),+cap: N.le(lim,L.pow2(32n)),
+  decode: Front.StartupBody(code,m,p,lim),image: I.Encoded<b,E.m32(code) ++ p,lim>) ->
+  {C.decode.front(0,C.packet(b)) == Some{m} : Maybe<&1,C.Front>}:
+  I.Encoded{+n,+t,shape,store,+view} = image
+  +width = I.length(n,t,E.m32(code) ++ p,view)
+  +fit : N.lt(Nat.add(U32.to_nat(n),7n),lim) = (%width : N.lt(Nat.add(_,7n),lim); room)
+  %Equal.sym(B.Bytes,b,K.bytes(n,t),shape) : {C.decode.front(0,C.packet(_)) == Some{m} : Maybe<&1,C.Front>}
+  packet_read(code,n,t,lim,p,m,Equal.sym(Nat,String.length(E.m32(code) ++ p),U32.to_nat(n),width),fit,cap,decode,Frame.packet_image(n,t,lim,store,fit,cap),view)
