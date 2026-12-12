@@ -12,6 +12,7 @@ import ./back-window-proof.bend as BackWindow
 import ./stream-whole-proof.bend as Stream
 import ./front-law-proof.bend as Front
 import ./back-law-proof.bend as Back
+import ./back-replay-law-proof.bend as Replay
 
 def header_short(+len: U32, +pos: U32, h: N.lt(U32.to_nat(len),Nat.add(U32.to_nat(pos),5n))) ->
     {Bytes.fits(len,pos,5) == False{} : Bool}:
@@ -98,6 +99,9 @@ def Laws.enc_error():
 
 def Laws.backend_encode_roundtrip(m,limit,valid,cap):
   Back.legal(m,limit,valid,cap)
+
+def Laws.backend_decode_roundtrip(len,tree,pos,limit,store,fit,headroom,cap):
+  Replay.canonical(len,tree,pos,limit,store,fit,headroom,cap)
 
 def Laws.dec_auth_md5():
   {==}

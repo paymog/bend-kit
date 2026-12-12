@@ -100,7 +100,7 @@ def body_rebuild(+h: H.Header,+l: U32,+t: T.Tree<U32>,+i: U32,+end: U32,+n: U32,
     image_from_head(h,sz,u,lim,p,dst,view,room,cap,len,oct))
 
 type Complete<-l: U32,-t: T.Tree<U32>,-i: U32,-end: U32,-n: U32> is Type:
-  Rejected{next: {C.next(Next.reader(l,t,i)) == (Next.reader(l,t,i),C.Bad{}) : C.Reader & C.Next}}
+  Rejected{reader: C.Reader,next: {C.next(Next.reader(l,t,i)) == (reader,C.Bad{}) : C.Reader & C.Next}}
   Exact{m: C.Back,next: {C.next(Next.reader(l,t,i)) == (Next.reader(l,t,end),C.Got{m}) : C.Reader & C.Next},
     wire: {C.encode.back(m) == K.bytes(Cut.count(l,i,n),Cut.tree(l,t,i,n)) : B.Bytes}}
 
@@ -111,8 +111,8 @@ def complete(+h: H.Header,+l: U32,+t: T.Tree<U32>,+i: U32,+n: U32,+lim: Nat,+p: 
   dispatch: {C.next(Next.reader(l,t,i)) == Next.body(H.wire_tag(h),l,t,i,H.size(h)) : C.Reader & C.Next},
   decoded: Body.Rebuilt<H.wire_tag(h),l,t,U32.add(i,5),Next.edge(i,H.size(h)),i,p,lim>) -> Complete<l,t,i,Next.edge(i,H.size(h)),n>:
   match decoded:
-    case Body.BadBody{bad}:
-      Rejected{Equal.trans(C.Reader & C.Next,C.next(Next.reader(l,t,i)),Next.body(H.wire_tag(h),l,t,i,H.size(h)),(Next.reader(l,t,i),C.Bad{}),dispatch,bad)}
+    case Body.BadBody{rd,bad}:
+      Rejected{rd,Equal.trans(C.Reader & C.Next,C.next(Next.reader(l,t,i)),Next.body(H.wire_tag(h),l,t,i,H.size(h)),(rd,C.Bad{}),dispatch,bad)}
     case Body.GoodBody{m,+sz,+u,got,frame,dst,view}:
       Exact{m,Equal.trans(C.Reader & C.Next,C.next(Next.reader(l,t,i)),Next.body(H.wire_tag(h),l,t,i,H.size(h)),(Next.reader(l,t,Next.edge(i,H.size(h))),C.Got{m}),dispatch,got),
         body_rebuild(h,l,t,i,l,n,lim,p,q,m,K.bytes(sz,u),store,window,width,room,cap,len,oct,frame,I.Encoded{sz,u,{==},dst,view})}

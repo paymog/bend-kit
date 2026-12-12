@@ -13,6 +13,7 @@ import ./cursor-proof.bend as Cursor
 import ./front-domain.bend as Front
 import ./back-domain.bend as Back
 import ./decode-frame-proof.bend as Frame
+import ./back-frame-replay-proof.bend as Replay
 
 # A fragmented header is neither consumed nor diagnosed as malformed.
 law next_waits_for_full_header:
@@ -199,6 +200,19 @@ law backend_encode_roundtrip:
   for valid: Back.LegalBack<m,limit>
   for cap: N.le(limit,L.pow2(32n))
   {C.next(C.Reader{C.encode.back(m),0}) == (C.Reader{C.encode.back(m),Frame.len_of(C.encode.back(m))},C.Got{m}) : C.Reader & C.Next}
+
+# Every accepted backend message re-encodes to exactly the slice consumed by next,
+# even when the reader starts after a prior frame or still has unread bytes.
+law backend_decode_roundtrip:
+  for +len: U32
+  for +tree: Tree.Tree<U32>
+  for +pos: U32
+  for +limit: Nat
+  for store: Cursor.Store<len,tree,limit>
+  for fit: N.le(U32.to_nat(pos),U32.to_nat(len))
+  for headroom: N.lt(7n,limit)
+  for cap: N.le(limit,L.pow2(32n))
+  Replay.FrameReceipt<len,tree,pos,C.next(C.Reader{Cursor.bytes(len,tree),pos}),C.encode.back>
 
 # MD5 (code 5) is out of scope: it arrives typed, with its salt.
 law dec_auth_md5:
