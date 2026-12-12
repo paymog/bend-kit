@@ -4,8 +4,12 @@ import ./decimal-digit-replay-proof.bend as Replay
 import ./decimal-fix-proof.bend as Fix
 import ./decimal-printer-normalized-proof.bend as Print
 import ./decimal-printer-start-proof.bend as Start
+import ./decimal-printer-fields-proof.bend as Fields
+import ./decimal-printer-packed-proof.bend as Packed
+import ./round-significand-proof.bend as Sig
 import ./decimal-printer-offset-proof.bend as Offset
 import ./decimal-print-scale-proof.bend as Sc
+import ./decimal-render-balance-proof.bend as Balance
 import ./decimal-read-proof.bend as Read
 import ./decimal-render-count-proof.bend as Count
 import ./decimal-render-cursor-proof.bend as Cursor
@@ -54,7 +58,7 @@ def source_pos(+ds: List<&2,U32>,+p: Nat) -> N.lt(0n,Rat.source_den(ds,p)):
   +g = Gen.grid(ds)
   +h = Nat.pow(10n,k)
   +positive : N.lt(0n,g) = (%Equal.sym(Nat,g,h,Value.grid_length(ds)) : N.lt(0n,_); power_pos(k))
-  N.mul_pos(Nat.pow(10n,p),g,power_pos(p),positive)
+  Transfer.lift(False{},0n,Nat.pow(10n,p),g,positive,power_pos(p))
 
 type Reader<-base: Nat,-sign: Bool,-text: String,-even: Bool,-v: Sc.Ratio> is Type:
   Reader{acc: F.Dec,eb: U32,
@@ -84,31 +88,60 @@ def spelling(+base: Nat,+sign: Bool,+a: String,+b: String,+even: Bool,+v: Sc.Rat
   %Equal.sym(String,a,b,eq) : Reader<base,sign,_,even,v>
   proof
 
-def positioned(+base: Nat,+cap: Nat,+b: Nat,+sign: Bool,+f: List<&2,U32>,+be: U32,+t: U32,+even: Bool,+u: Nat,+d: Nat,
+def output_digits(+even: Bool,+st: F.St) -> List<&2,U32>:
+  F.Sh.gen(17n,even,F.Sh.digit(even,st))
+
+def ratio_at(+v: Sc.Ratio,+even: Bool,+a: Nat,+b: Nat,+c: Nat,+d: Nat,
+    left: {a == c : Nat},right: {b == d : Nat},proof: Mid.rational_at(even,v,a,b)) -> Mid.rational_at(even,v,c,d):
+  %left : Mid.rational_at(even,v,_,d)
+  %right : Mid.rational_at(even,v,a,_)
+  proof
+
+def power_pair(+ds: List<&2,U32>,+k: U32,+u: Nat,+d: Nat,+v: Sc.Ratio,+even: Bool,
+    proof: Mid.rational_at(even,v,Print.numerator(ds,k,u),Print.denominator(ds,k,d))) ->
+    Mid.rational_at(even,v,Rat.source_num(ds,Nat.add(Offset.plus(k,400),u)),Rat.source_den(ds,Nat.add(Offset.minus(k,400),d))):
+  +p0 = Offset.minus(k,400)
+  +q0 = Offset.plus(k,400)
+  +p = Nat.add(p0,d)
+  +q = Nat.add(q0,u)
+  +c = Gen.digits(ds)
+  +g = Gen.grid(ds)
+  +pp = Nat.mul(Balance.power(p0),Balance.power(d))
+  +qq = Nat.mul(Balance.power(q0),Balance.power(u))
+  ratio_at(v,even,Print.numerator(ds,k,u),Print.denominator(ds,k,d),Rat.source_num(ds,q),Rat.source_den(ds,p),
+    Equal.cong(Nat,Nat,j => Nat.mul(c,j),qq,Balance.power(q),Equal.sym(Nat,Balance.power(q),qq,Balance.power_add(q0,u))),
+    Equal.cong(Nat,Nat,j => Nat.mul(j,g),pp,Balance.power(p),Equal.sym(Nat,Balance.power(p),pp,Balance.power_add(p0,d))),proof)
+
+def positioned(+base: Nat,+cap: Nat,+b: Nat,+sign: Bool,+even: Bool,+v: Sc.Ratio,+k0: U32,+u: Nat,+d: Nat,out: F.St & U32,
     word: {L.pow2(32n) == cap : Nat},bias: {L.pow2(30n) == b : Nat},ascii: N.lt(58n,cap),radix: Fix.Radix<base,cap>,ten: N.le(10n,base),
-    pos: Cursor.Position<Print.kword(f,be),Fix.cursor(Start.finished(f,be,t,even)),u,d>,
-    inside: Mid.rational_at(even,Print.seed(base,f,be,t),Print.numerator(Print.emitted(16n,f,be,t,even),Print.kword(f,be),u),
-      Print.denominator(Print.emitted(16n,f,be,t,even),Print.kword(f,be),d)),
-    valid: Replay.digits(Print.emitted(16n,f,be,t,even))) ->
-    Reader<base,sign,F.Sh.finite.go(f,be,t,even),even,Print.seed(base,f,be,t)>:
+    pos: Cursor.Position<k0,Fix.cursor(out),u,d>,
+    inside: Mid.rational_at(even,v,Print.numerator(output_digits(even,Fix.state(out)),k0,u),Print.denominator(output_digits(even,Fix.state(out)),k0,d)),
+    valid: Replay.digits(output_digits(even,Fix.state(out)))) -> Reader<base,sign,F.Sh.fin(even,out),even,v>:
+  (+st,+k) = out
   Cursor.Position{move,_,high} = pos
-  +out = Start.finished(f,be,t,even)
-  +k = Fix.cursor(out)
-  +k0 = Print.kword(f,be)
   +p = Nat.add(Offset.minus(k0,400),d)
   +q = Nat.add(Offset.plus(k0,400),u)
-  +dig = F.Sh.digit(even,Fix.state(out))
-  +ds = Print.emitted(16n,f,be,t,even)
-  +v = Print.seed(base,f,be,t)
+  +dig = F.Sh.digit(even,st)
+  +ds = output_digits(even,st)
   +ledger = Cursor.decimal_balance(k0,k,u,d,move,Offset.exact(k0,400))
-  spelling(base,sign,F.Sh.finite.go(f,be,t,even),render(ds,k),even,v,Start.actual_render(f,be,t,even),
-    reader(base,sign,render(ds,k),ds,p,q,even,v,entry(ds,base,cap,b,sign,k,p,q,word,bias,ascii,radix,ten,
-      generated(16n,even,dig),N.le_trans(Shape.len(ds),17n,20n,length(17n,even,dig),{==}),high,ledger,valid),inside))
+  reader(base,sign,render(ds,k),ds,p,q,even,v,entry(ds,base,cap,b,sign,k,p,q,word,bias,ascii,radix,ten,
+    generated(16n,even,dig),N.le_trans(Shape.len(ds),17n,20n,length(17n,even,dig),{==}),high,ledger,valid),power_pair(ds,k0,u,d,v,even,inside))
 
 def fallback(+base: Nat,+cap: Nat,+b: Nat,+sign: Bool,+f: List<&2,U32>,+be: U32,+t: U32,+even: Bool,
     +word: {L.pow2(32n) == cap : Nat},bias: {L.pow2(30n) == b : Nat},ascii: N.lt(58n,cap),radix: Fix.Radix<base,cap>,ten: N.le(10n,base),
     lo: N.le(70n,U32.to_nat(Print.kword(f,be))),hi: N.le(U32.to_nat(Print.kword(f,be)),710n),
     candidate: Print.Candidate<base,f,be,t,even,16n>) -> Reader<base,sign,F.Sh.finite.go(f,be,t,even),even,Print.seed(base,f,be,t)>:
   Print.Candidate{+u,+d,ur,dr,move,inside,valid} = candidate
-  positioned(base,cap,b,sign,f,be,t,even,u,d,word,bias,ascii,radix,ten,
-    Cursor.moved(Print.kword(f,be),Fix.cursor(Start.finished(f,be,t,even)),u,d,cap,word,lo,hi,ur,dr,move),inside,valid)
+  +k0 = Print.kword(f,be)
+  +v = Print.seed(base,f,be,t)
+  spelling(base,sign,F.Sh.finite.go(f,be,t,even),F.Sh.fin(even,Start.finished(f,be,t,even)),even,v,Start.actual_render(f,be,t,even),
+    positioned(base,cap,b,sign,even,v,k0,u,d,Start.finished(f,be,t,even),word,bias,ascii,radix,ten,
+      Cursor.moved(k0,Fix.cursor(Start.finished(f,be,t,even)),u,d,cap,word,lo,hi,ur,dr,move),inside,valid))
+
+def packed(+base: Nat,+cap: Nat,+b: Nat,+sign: Bool,+hi: U32,+lo: U32,
+    word: {L.pow2(32n) == cap : Nat},bias: {L.pow2(30n) == b : Nat},ascii: N.lt(58n,cap),radix: Fix.Radix<base,cap>,ten: N.le(10n,base),
+    proof: Print.PackedPrint<base,hi,lo>) ->
+    Reader<base,sign,F.Sh.finite(Fields.exponent(hi),Sig.fraction(hi),lo),Packed.parity(lo),
+      Print.seed(base,Packed.coeff(hi,lo),Fields.biased(hi),Packed.adjust(hi,lo))>:
+  Print.PackedPrint{lower,upper,certificate} = proof
+  fallback(base,cap,b,sign,Packed.coeff(hi,lo),Fields.biased(hi),Packed.adjust(hi,lo),Packed.parity(lo),word,bias,ascii,radix,ten,lower,upper,certificate)
