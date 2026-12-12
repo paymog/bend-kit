@@ -15,6 +15,11 @@ import ../bits/field-proof.bend as Field
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
+def preserve(+e: Nat,+k: Nat,+floor: Nat,+n: Nat,+d: Nat,+C: Nat,+D: Nat,+bias: Nat,
+    align: {Nat.add(e,k) == floor : Nat},cross: Ledger.Exact(n,d,e,C,D,bias)) ->
+    Ledger.Exact(n,Nat.mul(L.pow2(k),d),floor,C,D,bias):
+  Ratio.preserve(e,k,floor,n,d,C,D,bias,align,cross)
+
 def before(+d: Nat,+r: Nat,+x: Nat,+lim: Nat,fit: N.lt(r,d),hi: N.lt(x,lim)) -> N.lt(Nat.add(Nat.mul(x,d),r),Nat.mul(lim,d)):
   +n = Nat.add(Nat.mul(x,d),r)
   +next = Nat.mul(1n+x,d)
@@ -40,23 +45,31 @@ def finish(+base: Nat,+lim: Nat,+s: U32,+source: F.F64,+q: F.W4,+sticky: Bool,+l
   Floor.at_band(base,lim,s,source,q,Bool.or(sticky,lost),n,den,rem,C,D,bias,cap,bp,Large.product_positive(f,d,fp,dp),fit,loss,hi,
     proof,balance,min_room,step,Band.exact(base,q,word,square,cube))
 
-def from_shift(+base: Nat,+lim: Nat,+s: U32,+e: U32,+w: F.W4,+sticky: Bool,+d: Nat,+r: Nat,+C: Nat,+D: Nat,+bias: Nat,
-    +word: {L.pow2(32n) == base : Nat},square: {L.pow2(64n) == Nat.mul(base,base) : Nat},cube: {L.pow2(96n) == Nat.mul(Nat.mul(base,base),base) : Nat},
+def from_ranks(+base: Nat,+lim: Nat,+s: U32,+source: F.F64,+e: Nat,+k: Nat,+q: F.W4,+x: Nat,
+    +sticky: Bool,+lost: Bool,+j: Nat,+d: Nat,+r: Nat,+C: Nat,+D: Nat,+bias: Nat,
+    word: {L.pow2(32n) == base : Nat},square: {L.pow2(64n) == Nat.mul(base,base) : Nat},cube: {L.pow2(96n) == Nat.mul(Nat.mul(base,base),base) : Nat},
     cap: {L.pow2(117n) == lim : Nat},bp: N.lt(0n,base),+dp: N.lt(0n,d),+fit: N.lt(r,d),loss: {sticky == Nat.is_lt(0n,r) : Bool},
-    +align: {Nat.add(U32.to_nat(e),U32.to_nat(U32.sub(4097,e))) == U32.to_nat(4097) : Nat},
+    align: {Nat.add(e,k) == U32.to_nat(4097) : Nat},min_room: N.lt(1n+U32.to_nat(4097),base),hi: N.lt(x,lim),
+    cross: Ledger.Exact(Nat.add(Nat.mul(x,d),r),d,e,C,D,bias),
+    split: {Nat.add(Nat.mul(W.rank(q,base),L.pow2(k)),j) == x : Nat},j_fit: N.lt(j,L.pow2(k)),j_loss: {lost == Nat.is_lt(0n,j) : Bool},
+    step: {source == F.norm.go(F.Norm{s,4097,q,Bool.or(sticky,lost)}) : F.F64}) -> Ledger.Normalized<base,lim,s,source,C,D,bias>:
+  +span = L.pow2(k)
+  +n = Nat.add(Nat.mul(x,d),r)
+  +fp = Field.pow2_pos(k)
+  finish(base,lim,s,source,q,sticky,lost,x,d,r,span,C,D,bias,word,square,cube,cap,bp,min_room,dp,fp,N.succ_le_of_lt(0n,span,fp),
+    before(d,r,x,lim,fit,hi),preserve(e,k,U32.to_nat(4097),n,d,C,D,bias,align,cross),step,
+    Residue.shifted(W.rank(q,base),x,span,d,r,j,sticky,lost,split,j_fit,fit,dp,j_loss,loss))
+
+def from_shift(+base: Nat,+lim: Nat,+s: U32,+e: U32,+w: F.W4,+sticky: Bool,+d: Nat,+r: Nat,+C: Nat,+D: Nat,+bias: Nat,
+    word: {L.pow2(32n) == base : Nat},square: {L.pow2(64n) == Nat.mul(base,base) : Nat},cube: {L.pow2(96n) == Nat.mul(Nat.mul(base,base),base) : Nat},
+    cap: {L.pow2(117n) == lim : Nat},bp: N.lt(0n,base),dp: N.lt(0n,d),fit: N.lt(r,d),loss: {sticky == Nat.is_lt(0n,r) : Bool},
+    align: {Nat.add(U32.to_nat(e),U32.to_nat(U32.sub(4097,e))) == U32.to_nat(4097) : Nat},
     min_room: N.lt(1n+U32.to_nat(4097),base),hi: N.lt(W.rank(w,base),lim),
     cross: Ledger.Exact(Replay.source(base,w,d,r),d,U32.to_nat(e),C,D,bias),shift: Under.Shifted<base,s,e,w,sticky>) ->
     Ledger.Normalized<base,lim,s,F.under(s,e,w,sticky),C,D,bias>:
-  Under.Shifted{+q,+lost,+j,+split,j_fit,j_loss,step} = shift
-  +k = U32.to_nat(U32.sub(4097,e))
-  +span = L.pow2(k)
-  +x = W.rank(w,base)
-  +f = U32.to_nat(4097)
-  +n = Replay.source(base,w,d,r)
-  +fp = Field.pow2_pos(k)
-  finish(base,lim,s,F.under(s,e,w,sticky),q,sticky,lost,x,d,r,span,C,D,bias,word,square,cube,cap,bp,min_room,dp,fp,N.succ_le_of_lt(0n,span,fp),
-    before(d,r,x,lim,fit,hi),Ratio.preserve(U32.to_nat(e),k,f,n,d,C,D,bias,align,cross),step,
-    Residue.shifted(W.rank(q,base),x,span,d,r,j,sticky,lost,split,j_fit,fit,dp,j_loss,loss))
+  Under.Shifted{q,lost,j,split,j_fit,j_loss,step} = shift
+  from_ranks(base,lim,s,F.under(s,e,w,sticky),U32.to_nat(e),U32.to_nat(U32.sub(4097,e)),q,W.rank(w,base),sticky,lost,j,d,r,C,D,bias,
+    word,square,cube,cap,bp,dp,fit,loss,align,min_room,hi,cross,split,j_fit,j_loss,step)
 
 def exact(+base: Nat,+lim: Nat,+s: U32,+e: U32,+w: F.W4,+sticky: Bool,+d: Nat,+r: Nat,+C: Nat,+D: Nat,+bias: Nat,
     +word: {L.pow2(32n) == base : Nat},square: {L.pow2(64n) == Nat.mul(base,base) : Nat},cube: {L.pow2(96n) == Nat.mul(Nat.mul(base,base),base) : Nat},
