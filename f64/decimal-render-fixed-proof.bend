@@ -49,15 +49,15 @@ def le_at(+a: Nat,+b: Nat,+c: Nat,e: {a == b : Nat},h: N.le(b,c)) -> N.le(a,c):
   %Equal.sym(Nat,a,b,e) : N.le(_,c)
   h
 
-def small_ledger(+l: Nat,+k: Nat,+x: Nat,+f: Nat,length: {x == f : Nat},ledger: Shape.Ledger(0n,0n,f,l,k)) ->
-    Shape.Ledger(0n,0n,x,l,k):
-  Equal.trans(Nat,Nat.add(l,400n),Nat.add(f,k),Nat.add(x,k),ledger,
+def small_ledger(+l: Nat,+k: Nat,+x: Nat,+f: Nat,length: {x == f : Nat},ledger: {l == Nat.add(f,k) : Nat}) ->
+    {l == Nat.add(x,k) : Nat}:
+  Equal.trans(Nat,l,Nat.add(f,k),Nat.add(x,k),ledger,
     Equal.cong(Nat,Nat,j => Nat.add(j,k),f,x,Equal.sym(Nat,x,f,length)))
 
-def small_layout(+base: Nat,+cap: Nat,+b: Nat,+sign: Bool,+ds: List<&2,U32>,+k: U32,+p: Nat,+q: Nat,+pad: Nat,+f: Nat,
+def small_layout(+base: Nat,+cap: Nat,+b: Nat,+sign: Bool,+ds: List<&2,U32>,+k: U32,+m: Nat,+p: Nat,+q: Nat,+pad: Nat,+f: Nat,
     word: {L.pow2(32n) == cap : Nat},bias: {L.pow2(30n) == b : Nat},radix: Fix.Radix<base,cap>,ten: N.le(10n,base),
     fit: N.le(f,420n),+length: {Shape.len(Layout.append(Layout.zeros(pad),ds)) == f : Nat},
-    power: {Nat.add(q,400n) == Nat.add(p,U32.to_nat(k)) : Nat},ledger: Shape.Ledger(0n,0n,f,Shape.len(ds),U32.to_nat(k)),
+    power: {Nat.add(q,400n) == Nat.add(p,m) : Nat},ledger: {Nat.add(Shape.len(ds),400n) == Nat.add(f,m) : Nat},
     valid: Replay.digits(ds),scan: {F.F64.read(F.Sh.sign(sign,F.Sh.fixed(False{},F.Sh.chars(ds),k))) ==
       F.Rd.done(F.u01(sign),Scan.frac_acc(0 <> Nil{},Layout.append(Layout.zeros(pad),ds)),False{},0) : Maybe<&2,F.F64>}) ->
     Entry.Entry<base,sign,F.Sh.fixed(False{},F.Sh.chars(ds),k),ds,p,q>:
@@ -65,9 +65,9 @@ def small_layout(+base: Nat,+cap: Nat,+b: Nat,+sign: Bool,+ds: List<&2,U32>,+k: 
   +frac = Layout.append(Layout.zeros(pad),ds)
   +x = Shape.len(frac)
   +l = Shape.len(ds)
-  +at = small_ledger(l,U32.to_nat(k),x,f,length,ledger)
-  +fr = le_at(x,f,420n,length,fit)
-  Entry.fixed(base,cap,b,sign,F.Sh.fixed(False{},F.Sh.chars(ds),k),ds,0n,p,q,U32.to_nat(k),whole,frac,word,bias,{==},
+  at : {Nat.add(l,400n) == Nat.add(x,m) : Nat} = small_ledger(Nat.add(l,400n),m,x,f,length,ledger)
+  fr = le_at(x,f,420n,length,fit)
+  Entry.fixed(base,cap,b,sign,F.Sh.fixed(False{},F.Sh.chars(ds),k),ds,0n,p,q,m,whole,frac,word,bias,{==},
     N.le_trans(1n+x,421n,2099n,N.succ_le_succ(x,420n,fr),{==}),power,at,
     zero_scale(base,Scan.frac_acc(whole,frac),ds,Coeff.leading(base,cap,radix,ten,ds,pad,valid)),scan)
 
@@ -81,7 +81,7 @@ def small_at(+base: Nat,+cap: Nat,+b: Nat,+sign: Bool,+ds: List<&2,U32>,+k: U32,
   +place = Offset.difference(400,k,limit)
   +pad_fit = N.le_trans(pad,Nat.add(pad,U32.to_nat(k)),400n,N.le_add_right(pad,U32.to_nat(k)),
     le_at(Nat.add(pad,U32.to_nat(k)),400n,400n,place,N.le_refl(400n)))
-  small_layout(base,cap,b,sign,ds,k,p,q,pad,Nat.add(pad,l),word,bias,radix,ten,N.add_le_add(pad,l,400n,20n,pad_fit,len),
+  small_layout(base,cap,b,sign,ds,k,U32.to_nat(k),p,q,pad,Nat.add(pad,l),word,bias,radix,ten,N.add_le_add(pad,l,400n,20n,pad_fit,len),
     pre_length(pad,ds),power,Shape.small(l,pad,U32.to_nat(k),place),a,Scan.small(sign,ds,k,cap,word,ascii,b0))
 
 def small(+base: Nat,+cap: Nat,+b: Nat,+sign: Bool,+ds: List<&2,U32>,+k: U32,+p: Nat,+q: Nat,
@@ -90,9 +90,13 @@ def small(+base: Nat,+cap: Nat,+b: Nat,+sign: Bool,+ds: List<&2,U32>,+k: U32,+p:
     valid: Replay.digits(ds)) -> Entry.Entry<base,sign,F.Sh.fixed(False{},F.Sh.chars(ds),k),ds,p,q>:
   small_at(base,cap,b,sign,ds,k,p,q,word,bias,ascii,radix,ten,len,limit,power,copy(ds,valid))
 
-def padded_at(+base: Nat,+cap: Nat,+b: Nat,+sign: Bool,+d: U32,+ds: List<&2,U32>,+n: Nat,+k: U32,+p: Nat,+q: Nat,
+def after_one(+n: Nat) -> N.lt(0n,Nat.add(n,1n)):
+  Equal.trans(Bool,Nat.is_lt(0n,Nat.add(n,1n)),Nat.is_lt(0n,1n+n),True{},
+    Equal.cong(Nat,Bool,j => Nat.is_lt(0n,j),Nat.add(n,1n),1n+n,N.add_comm(n,1n)),{==})
+
+def padded_at(+base: Nat,+cap: Nat,+b: Nat,+sign: Bool,+d: U32,+ds: List<&2,U32>,+n: Nat,+k: Nat,+p: Nat,+q: Nat,
     +word: {L.pow2(32n) == cap : Nat},bias: {L.pow2(30n) == b : Nat},+ascii: N.lt(58n,cap),+radix: Fix.Radix<base,cap>,ten: N.le(10n,base),
-    enough: N.le(Shape.len(d <> ds),n),n_fit: N.le(n,714n),place: {Nat.add(n,400n) == U32.to_nat(k) : Nat},power: {Nat.add(q,400n) == Nat.add(p,U32.to_nat(k)) : Nat},
+    enough: N.le(Shape.len(d <> ds),n),n_fit: N.le(n,714n),place: {Nat.add(n,400n) == k : Nat},power: {Nat.add(q,400n) == Nat.add(p,k) : Nat},
     coeff: Replay.digits(d <> ds),show: Replay.digits(d <> ds)) -> Entry.Entry<base,sign,F.Sh.fixed.big(True{},F.Sh.chars(d <> ds),n),d <> ds,p,q>:
   (head,tail) = show
   +letters : List<&2,U32> = d <> ds
@@ -109,14 +113,14 @@ def padded_at(+base: Nat,+cap: Nat,+b: Nat,+sign: Bool,+d: U32,+ds: List<&2,U32>
   +text = F.Sh.fixed.big(True{},F.Sh.chars(letters),n)
   +pad_text = Equal.cong(Nat,Nat,j => Nat.sub(n,j),l,String.length(F.Sh.chars(letters)),
     Equal.sym(Nat,String.length(F.Sh.chars(letters)),l,Layout.chars_length(letters)))
-  Entry.replay(base,cap,b,sign,text,False{},0,letters,1n+pad,p,q,U32.to_nat(k),whole,frac,word,bias,{==},{==},fit,power,
-    Shape.padded(l,pad,n,U32.to_nat(k),pad_rank,place),Coeff.padding(base,cap,radix,ten,letters,pad,coeff),
+  Entry.fixed(base,cap,b,sign,text,letters,1n+pad,p,q,k,whole,frac,word,bias,after_one(Shape.len(whole)),fit,power,
+    Shape.padded(l,pad,n,k,pad_rank,place),Coeff.padding(base,cap,radix,ten,letters,pad,coeff),
     Scan.padded(sign,d,ds,n,pad,cap,word,ascii,pad_text,head,tail))
 
-def split_at(+base: Nat,+cap: Nat,+b: Nat,+sign: Bool,+d: U32,+ds: List<&2,U32>,+n: Nat,+k: U32,+p: Nat,+q: Nat,
+def split_at(+base: Nat,+cap: Nat,+b: Nat,+sign: Bool,+d: U32,+ds: List<&2,U32>,+n: Nat,+k: Nat,+p: Nat,+q: Nat,
     +word: {L.pow2(32n) == cap : Nat},bias: {L.pow2(30n) == b : Nat},+ascii: N.lt(58n,cap),+radix: Fix.Radix<base,cap>,ten: N.le(10n,base),
     +enough: N.le(1n+n,Shape.len(d <> ds)),len: N.le(Shape.len(d <> ds),20n),
-    place: {Nat.add(1n+n,400n) == U32.to_nat(k) : Nat},power: {Nat.add(q,400n) == Nat.add(p,U32.to_nat(k)) : Nat},
+    place: {Nat.add(1n+n,400n) == k : Nat},power: {Nat.add(q,400n) == Nat.add(p,k) : Nat},
     coeff: Replay.digits(d <> ds),show: Replay.digits(d <> ds)) -> Entry.Entry<base,sign,F.Sh.fixed.big(False{},F.Sh.chars(d <> ds),1n+n),d <> ds,p,q>:
   (head,tail) = show
   +letters : List<&2,U32> = d <> ds
@@ -131,32 +135,39 @@ def split_at(+base: Nat,+cap: Nat,+b: Nat,+sign: Bool,+d: U32,+ds: List<&2,U32>,
   +total : {t == l : Nat} = Equal.trans(Nat,t,start,l,
     Equal.cong(Nat,Nat,j => Nat.add(j,f),h,1n+n,Shape.take(1n+n,letters,enough)),rank)
   +fit = le_at(t,l,2099n,total,N.le_trans(l,20n,2099n,len,{==}))
-  +f_fit = N.le_trans(f,t,2099n,N.le_add_left(f,h),fit)
   +text = F.Sh.fixed.big(False{},F.Sh.chars(letters),1n+n)
-  Entry.replay(base,cap,b,sign,text,False{},0,letters,0n,p,q,U32.to_nat(k),whole,frac,word,bias,{==},
-    le_at(Nat.add(f,0n),f,2099n,N.add_zero(f),f_fit),fit,power,Shape.split(l,1n+n,f,U32.to_nat(k),rank,place),
+  Entry.fixed(base,cap,b,sign,text,letters,0n,p,q,k,whole,frac,word,bias,{==},fit,power,
+    Shape.split(l,1n+n,f,k,rank,place),
     zero_scale(base,Scan.frac_acc(whole,frac),letters,Coeff.split(base,cap,radix,ten,letters,1n+n,coeff)),Scan.split(sign,d,ds,n,cap,word,ascii,head,tail))
 
-def select_big(ge: Bool,n: Nat,+base: Nat,+cap: Nat,+b: Nat,+sign: Bool,+d: U32,+ds: List<&2,U32>,+k: U32,+p: Nat,+q: Nat,
+def split_positive(n: Nat,+base: Nat,+cap: Nat,+b: Nat,+sign: Bool,+d: U32,+ds: List<&2,U32>,+k: Nat,+p: Nat,+q: Nat,
+    word: {L.pow2(32n) == cap : Nat},bias: {L.pow2(30n) == b : Nat},ascii: N.lt(58n,cap),radix: Fix.Radix<base,cap>,ten: N.le(10n,base),
+    len: N.le(Shape.len(d <> ds),20n),pos: N.lt(0n,n),enough: N.le(n,Shape.len(d <> ds)),place: {Nat.add(n,400n) == k : Nat},
+    power: {Nat.add(q,400n) == Nat.add(p,k) : Nat},valid: Replay.digits(d <> ds) & Replay.digits(d <> ds)) ->
+    Entry.Entry<base,sign,F.Sh.fixed.big(False{},F.Sh.chars(d <> ds),n),d <> ds,p,q>:
+  match n:
+    case 0n:
+      Empty.absurd(Entry.Entry<base,sign,F.Sh.fixed.big(False{},F.Sh.chars(d <> ds),0n),d <> ds,p,q>,N.lt_irrefl(0n)(pos))
+    case 1n+ +m:
+      (left,right) = valid
+      split_at(base,cap,b,sign,d,ds,m,k,p,q,word,bias,ascii,radix,ten,enough,len,place,power,left,right)
+
+def select_big(ge: Bool,+n: Nat,+base: Nat,+cap: Nat,+b: Nat,+sign: Bool,+d: U32,+ds: List<&2,U32>,+k: Nat,+p: Nat,+q: Nat,
     +word: {L.pow2(32n) == cap : Nat},bias: {L.pow2(30n) == b : Nat},ascii: N.lt(58n,cap),+radix: Fix.Radix<base,cap>,ten: N.le(10n,base),
     len: N.le(Shape.len(d <> ds),20n),n_fit: N.le(n,714n),pos: N.lt(0n,n),
-    cmp: {Nat.is_ge(n,Shape.len(d <> ds)) == ge : Bool},place: {Nat.add(n,400n) == U32.to_nat(k) : Nat},
-    power: {Nat.add(q,400n) == Nat.add(p,U32.to_nat(k)) : Nat},valid: Replay.digits(d <> ds) & Replay.digits(d <> ds)) ->
+    cmp: {Cmp.is_ge(Nat.cmp(n,Shape.len(d <> ds))) == ge : Bool},place: {Nat.add(n,400n) == k : Nat},
+    power: {Nat.add(q,400n) == Nat.add(p,k) : Nat},valid: Replay.digits(d <> ds) & Replay.digits(d <> ds)) ->
     Entry.Entry<base,sign,F.Sh.fixed.big(ge,F.Sh.chars(d <> ds),n),d <> ds,p,q>:
-  match ge n:
-    case True{} +m:
+  match ge:
+    case True{}:
       (left,right) = valid
       +l = Shape.len(d <> ds)
-      +room = N.le_of_not_lt(m,l,Digit.ge_case(Nat.cmp(m,l),cmp))
-      padded_at(base,cap,b,sign,d,ds,m,k,p,q,word,bias,ascii,radix,ten,room,n_fit,place,power,left,right)
-    case False{} 0n:
-      Empty.absurd(Entry.Entry<base,sign,F.Sh.fixed.big(False{},F.Sh.chars(d <> ds),0n),d <> ds,p,q>,N.lt_irrefl(0n)(pos))
-    case False{} 1n+ +m:
-      (left,right) = valid
-      +v = 1n+m
+      +room = N.le_of_not_lt(n,l,Digit.ge_case(Nat.cmp(n,l),cmp))
+      padded_at(base,cap,b,sign,d,ds,n,k,p,q,word,bias,ascii,radix,ten,room,n_fit,place,power,left,right)
+    case False{}:
       +l = Shape.len(d <> ds)
-      +room = N.le_of_lt(v,l,Digit.lt_case(Nat.cmp(v,l),cmp))
-      split_at(base,cap,b,sign,d,ds,m,k,p,q,word,bias,ascii,radix,ten,room,len,place,power,left,right)
+      split_positive(n,base,cap,b,sign,d,ds,k,p,q,word,bias,ascii,radix,ten,len,pos,
+        N.le_of_lt(n,l,Digit.lt_case(Nat.cmp(n,l),cmp)),place,power,valid)
 
 def compare_len(+ds: List<&2,U32>,+n: Nat) ->
     {Nat.is_ge(n,String.length(F.Sh.chars(ds))) == Nat.is_ge(n,Shape.len(ds)) : Bool}:
@@ -179,7 +190,7 @@ def big(+base: Nat,+cap: Nat,+b: Nat,+sign: Bool,+d: U32,+ds: List<&2,U32>,+k: U
   +g = Nat.is_ge(n,Shape.len(letters))
   Entry.spelling(base,sign,F.Sh.fixed(True{},text,k),F.Sh.fixed.big(g,text,n),letters,p,q,
     Equal.cong(Bool,String,t => F.Sh.fixed.big(t,text,n),Nat.is_ge(n,String.length(text)),g,compare_len(letters,n)),
-    select_big(g,n,base,cap,b,sign,d,ds,k,p,q,word,bias,ascii,radix,ten,len,n_fit,n_pos,{==},place,power,copy(letters,valid)))
+    select_big(g,n,base,cap,b,sign,d,ds,x,p,q,word,bias,ascii,radix,ten,len,n_fit,n_pos,{==},place,power,copy(letters,valid)))
 
 def natural_gt(+a: U32,+b: U32) -> {U32.is_gt(a,b) == Nat.is_lt(U32.to_nat(b),U32.to_nat(a)) : Bool}:
   +x = U32.to_nat(a)
