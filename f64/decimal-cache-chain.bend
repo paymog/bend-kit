@@ -24,3 +24,9 @@ type Chain<-up: Bool,-idx: Nat,-lo: U32,-hi: U32,-count: Nat> is Type:
   End{done: {count == 0n : Nat}}
   Step{l: U32,h: U32,k: U32,left: Nat,count_eq: {count == 1n+left : Nat},
     valid: {edge(up,idx,lo,hi,l,h,k) == True{} : Bool},tail: Chain<up,next(up,idx),l,h,left>}
+
+def ends(fuel: Nat,+up: Bool,+idx: Nat,+lo: U32,+hi: U32,+count: Nat,rows: Chain<up,idx,lo,hi,count>) -> U32 & U32:
+  match fuel rows:
+    case 0n _: (lo,hi)
+    case 1n+n End{eq}: (lo,hi)
+    case 1n+ +n Step{+l,+h,k,+left,eq,proof,tail}: ends(n,up,next(up,idx),l,h,left,tail)

@@ -44,23 +44,85 @@ def header(imports=()):
             "import Base", "import ./decimal-cache-chain.bend as C", *imports, ""]
 
 
-def emit_segment(vals, name, forward, first, last):
-    end, lo, hi, _ = vals[last]
-    suffix = f"tail: C.Chain<{forward},{end}n,{lo},{hi},rest>"
-    out = header()
+def emit_segment(vals, module, name, forward, first, last):
+    out = header(PROOF_IMPORTS)
     for start in reversed(range(first, last, BLOCK)):
         stop = min(start + BLOCK, last)
         idx, lo, hi, _ = vals[start]
-        func = "extend" if start == first else f"from_{idx}"
-        out.append(f"def {func}(+rest: Nat,{suffix}) ->")
-        out.append(f"    C.Chain<{forward},{idx}n,{lo},{hi},Nat.add({last - start}n,rest)>:")
+        func = "rows" if start == first else f"from_{idx}"
+        out.append(f"def {func}() -> C.Chain<{forward},{idx}n,{lo},{hi},{last - start}n>:")
         for j in range(start + 1, stop + 1):
             _, lo, hi, step = vals[j]
-            out.append(f"  C.Step{{{lo},{hi},{step},Nat.add({last - j}n,rest),{{==}},{{==}},")
-        next_call = "tail" if stop == last else f"from_{vals[stop][0]}(rest,tail)"
+            out.append(f"  C.Step{{{lo},{hi},{step},{last - j}n,{{==}},{{==}},")
+        next_call = "C.End{{==}}" if stop == last else f"from_{vals[stop][0]}()"
         out.append(f"    {next_call}" + "}" * (stop - start))
         out.append("")
-    (F64 / f"{name}.bend").write_text("\n".join(out))
+    a, lo, hi, _ = vals[first]
+    b, l, h, _ = vals[last]
+    span = last - first
+    span_fit = "" if name == "up" else ",{==}"
+    low, high = sorted((a, b))
+    out.extend([
+        f"def lookup({ARGS},+i: Nat,r: B.Radix<base,word>,pos: N.lt(0n,D),low: N.le({low}n,i),high: N.le(i,{high}n),",
+        f"    seed: {state(a,lo,hi)}) -> {GOAL}:",
+        f"  Range.{name}(base,word,D,K,i,{a}n,{span}n,{lo},{hi},r,pos,low,high{span_fit},rows(),seed)",
+        "",
+    ])
+    if last != CENTER:
+        out.extend([
+            f"def finish({ARGS},r: B.Radix<base,word>,seed: {state(a,lo,hi)}) -> {state(b,l,h)}:",
+            f"  Range.finish_{name}(base,word,D,Nat.mul(K,base),{a}n,{span}n,{lo},{hi},{l},{h},r,rows(),seed{span_fit},{{==}})",
+            "",
+        ])
+    (F64 / f"{module}.bend").write_text("\n".join(out))
+
+
+def state(index, lo, hi):
+    return f"M.Reached<base,D,Nat.mul(K,base),{index}n,C.get({index}n),{lo},{hi}>"
+
+
+PROOF_IMPORTS = [
+    "import ./decimal-cache-edge-proof.bend as B",
+    "import ./decimal-cache-motion-proof.bend as M",
+    "import ./decimal-cache-range-proof.bend as Range",
+    "import ./decimal-cache-lookup-proof.bend as Lookup",
+    "import bend-mathlib@0.8.0.0/nat.bend as N",
+]
+GOAL = "Lookup.Enclosure(word,D,K,i,C.get(i))"
+ARGS = "+base: Nat,+word: Nat,+D: Nat,+K: Nat"
+
+
+def emit_dispatch(vals, name, segments):
+    up = name == "up"
+    out = header([*PROOF_IMPORTS, *(f"import ./{module}.bend as S{i}" for i, (module, _, _) in enumerate(segments))])
+    for i, (_, start, end) in reversed(list(enumerate(segments))):
+        a, lo, hi, _ = vals[start]
+        b, _, _, _ = vals[end]
+        call = f"S{i}.lookup(base,word,D,K,i,r,pos"
+        func = "lookup" if i == 0 else f"from_{i}"
+        next_func = f"from_{i + 1}"
+        bounds = f"low: N.le({a}n,i),high: N.le(i,700n)" if up else f"high: N.le(i,{a}n)"
+        out.extend([
+            f"def {func}({ARGS},+i: Nat,+r: B.Radix<base,word>,+pos: N.lt(0n,D),{bounds},",
+            f"    seed: {state(a,lo,hi)}) -> {GOAL}:",
+        ])
+        if end == CENTER:
+            limits = "low,high" if up else "N.zero_le(i),high"
+            out.append(f"  {call},{limits},seed)")
+        elif up:
+            out.extend([
+                f"  Range.choose(Nat.is_le(i,{b}n),{GOAL},{state(a,lo,hi)},i,{b}n,{{==}},seed,",
+                f"    within => st => {call},low,within,st),",
+                f"    later => st => {next_func}(base,word,D,K,i,r,pos,N.le_of_lt({b}n,i,later),high,S{i}.finish(base,word,D,K,r,st)))",
+            ])
+        else:
+            out.extend([
+                f"  Range.choose(Nat.is_le({b}n,i),{GOAL},{state(a,lo,hi)},{b}n,i,{{==}},seed,",
+                f"    within => st => {call},within,high,st),",
+                f"    later => st => {next_func}(base,word,D,K,i,r,pos,N.le_of_lt(i,{b}n,later),S{i}.finish(base,word,D,K,r,st)))",
+            ])
+        out.append("")
+    (F64 / f"decimal-cache-{name}-rows-proof.bend").write_text("\n".join(out))
 
 
 def emit(cache, up):
@@ -71,15 +133,9 @@ def emit(cache, up):
     for number, start in enumerate(range(0, CENTER, CHUNK)):
         end = min(start + CHUNK, CENTER)
         module = f"decimal-cache-{name}-rows-{number}-proof"
-        emit_segment(vals, module, forward, start, end)
-        segments.append((module, CENTER - end))
-    out = header(f"import ./{module}.bend as S{i}" for i, (module, _) in enumerate(segments))
-    out.append(f"def all() -> C.Chain<{forward},{CENTER}n,0,0,{CENTER}n>:")
-    tail = "C.End{{==}}"
-    for i, (_, rest) in reversed(list(enumerate(segments))):
-        tail = f"S{i}.extend({rest}n,{tail})"
-    out.append(f"  {tail}\n")
-    (F64 / f"decimal-cache-{name}-rows-proof.bend").write_text("\n".join(out))
+        emit_segment(vals, module, name, forward, start, end)
+        segments.append((module, start, end))
+    emit_dispatch(vals, name, segments)
 
 
 if __name__ == "__main__":
