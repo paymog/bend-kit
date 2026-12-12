@@ -5,6 +5,8 @@ import bend-mathlib@0.8.0.0/nat.bend as N
 import ./uint-proof.bend as Uint
 import ../bytes/append-proof.bend as Packed
 import ../lemmas/array.bend as Tree
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
+import ./feed-proof.bend as Feed
 
 # A fragmented header is neither consumed nor diagnosed as malformed.
 law next_waits_for_full_header:
@@ -30,6 +32,21 @@ law next_waits_for_full_body:
   for short: N.lt(U32.to_nat(len),Nat.add(U32.to_nat(U32.add(pos,1)),U32.to_nat(size)))
   {C.next(C.Reader{Bytes.Bytes{len,Tree.reify(U32,t)},pos}) ==
     (C.Reader{Bytes.Bytes{len,Tree.reify(U32,t)},pos},C.Want{}) : C.Reader & C.Next}
+
+# Adding input drops exactly the bytes the reader has already consumed.
+law feed_preserves_unread_bytes:
+  for +la: U32
+  for +a: Tree.Tree<U32>
+  for +pos: U32
+  for +lb: U32
+  for +b: Tree.Tree<U32>
+  for +lim: Nat
+  for ca: Feed.Canon(la,a)
+  for cb: Feed.Canon(lb,b)
+  for room: N.lt(Nat.add(Nat.add(U32.to_nat(la),U32.to_nat(lb)),3n),lim)
+  for cap: N.le(lim,L.pow2(32n))
+  {Feed.pending_text(C.feed(C.Reader{Bytes.Bytes{la,Tree.reify(U32,a)},pos},Bytes.Bytes{lb,Tree.reify(U32,b)})) ==
+    String.drop(Feed.octets(la,a),U32.to_nat(pos)) ++ Feed.octets(lb,b) : String}
 
 def b(+s: String) -> Bytes.Bytes:
   Bytes.from_string(s)
