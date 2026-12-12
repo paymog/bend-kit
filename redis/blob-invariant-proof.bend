@@ -101,7 +101,8 @@ def fit(ready: Bool,+kind: Item.BlobKind,+i: U32,+n: U32,+len: U32,+a: Tree.Tree
     P.Edge(R.blob.fit(ready,Item.blob_tag(kind),n,i,stack,D.Buf(len,a)),len,a,cut,stack,Nat.add(U32.to_nat(i),2n)):
   match ready:
     case False{}:
-      P.given(R.SWait{R.SBlob{Item.blob_tag(kind),n,i,stack}},len,a,cut,stack,Nat.add(U32.to_nat(i),2n),Step.BlobReady{kind,{==},safe,cursor},Unit{})
+      P.given(R.SWait{R.SBlob{Item.blob_tag(kind),n,i,stack}},len,a,cut,stack,Nat.add(U32.to_nat(i),2n),
+        Step.BlobReady{kind,{==},safe,cursor},floor => bound => (P.wait_at(i,floor,bound),{==}))
     case True{}:
       Step.Cursor{start,upper} = cursor
       +j = U32.add(i,n)

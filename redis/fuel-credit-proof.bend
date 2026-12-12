@@ -93,3 +93,20 @@ def one_left(f: Nat,+len: Nat,+i: Nat,+d: Nat,+bias: Nat,room: N.le(i,len),phase
       +past = N.le_trans(Nat.add(base,2n),need,1n+base,above,N.le_trans(need,1n+x,1n+base,h,limit))
       +bad : N.le(2n+base,1n+base) = (%N.add_comm(base,2n) : N.le(_,1n+base); past)
       Empty.absurd(N.le(1n,0n),N.lt_irrefl(1n+base)(N.lt_of_succ_le(1n+base,1n+base,bad)))
+
+def next_credit(+len: Nat,+i: Nat,+d: Nat,+bias: Nat,depth: N.le(d,i),phase: N.le(bias,4n)) ->
+    Credit(Nat.add(Nat.mul(len,2n),4n),len,i,d,bias):
+  +base = Nat.mul(len,2n)
+  +x = Nat.mul(i,2n)
+  +first : N.le(i,x) = (
+    %Equal.sym(Nat,x,Nat.add(Nat.mul(i,1n),Nat.mul(i,1n)),N.mul_add(i,1n,1n)) : N.le(i,_)
+    %Equal.sym(Nat,Nat.mul(i,1n),i,N.mul_one(i)) : N.le(i,Nat.add(_,_))
+    N.le_add_right(i,i))
+  +mid = N.add_le_add(d,bias,x,4n,N.le_trans(d,i,x,depth,first),phase)
+  +result : N.le(Need(len,d,bias),Nat.add(Nat.add(base,4n),x)) = (
+    %Equal.sym(Nat,Need(len,d,bias),Nat.add(base,Nat.add(d,bias)),N.add_assoc(base,d,bias)) : N.le(_,Nat.add(Nat.add(base,4n),x))
+    %Equal.sym(Nat,Nat.add(Nat.add(base,4n),x),Nat.add(base,Nat.add(4n,x)),N.add_assoc(base,4n,x)) :
+      N.le(Nat.add(base,Nat.add(d,bias)),_)
+    %Equal.sym(Nat,Nat.add(4n,x),Nat.add(x,4n),N.add_comm(4n,x)) : N.le(Nat.add(base,Nat.add(d,bias)),Nat.add(base,_))
+    N.add_le_add_left(Nat.add(d,bias),Nat.add(x,4n),base,mid))
+  result

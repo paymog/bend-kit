@@ -43,7 +43,7 @@ def miss(+t: U32,+i: U32,+len: U32,+a: Tree.Tree<U32>,+cut: U32,stack: List<&1,R
   +p = U32.sub(len,1)
   +scan = U32.max(s,p)
   P.given(R.SWait{R.SLine{t,i,scan,stack}},len,a,cut,stack,Nat.add(U32.to_nat(i),2n),
-    Step.LineReady{inside,start,max_near(s,p),N.le_refl(U32.to_nat(scan)),known},Unit{})
+    Step.LineReady{inside,start,max_near(s,p),N.le_refl(U32.to_nat(scan)),known},floor => bound => (P.wait_at(i,floor,bound),{==}))
 
 def item(+t: U32,view: Tag.TagView<t,R.known(t)>,+s: U32,+e: U32,+len: U32,+a: Tree.Tree<U32>,+cut: U32,stack: List<&1,R.Frame>,
     after: Step.Cursor<U32.add(e,2),len,cut>,inside: N.lt(U32.to_nat(s),U32.to_nat(len)),yes: {R.known(t) == True{} : Bool}) ->
@@ -118,7 +118,7 @@ def line(+t: U32,+i: U32,+scan: U32,+len: U32,+a: Tree.Tree<U32>,+cut: U32,+limi
 def missing(end: Bool,+i: U32,+len: U32,+a: Tree.Tree<U32>,+cut: U32,stack: List<&1,R.Frame>,start: Step.Cursor<i,len,cut>) ->
     P.Edge((D.Buf(len,a),R.head.missing(end,i,stack)),len,a,cut,stack,Nat.add(U32.to_nat(i),2n)):
   match end:
-    case True{}: P.given(R.SWait{R.SHead{i,stack}},len,a,cut,stack,Nat.add(U32.to_nat(i),2n),start,Unit{})
+    case True{}: P.given(R.SWait{R.SHead{i,stack}},len,a,cut,stack,Nat.add(U32.to_nat(i),2n),start,floor => bound => (P.wait_at(i,floor,bound),{==}))
     case False{}: P.given(R.SBad{},len,a,cut,stack,Nat.add(U32.to_nat(i),2n),Unit{},Unit{})
 
 def classify(known: Bool,+t: U32,+i: U32,+len: U32,+a: Tree.Tree<U32>,+cut: U32,+limit: Nat,stack: List<&1,R.Frame>,
