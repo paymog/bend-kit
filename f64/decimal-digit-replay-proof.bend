@@ -143,3 +143,106 @@ def scientific_tail(neg: Bool,+s: String,+sign: U32,+a: F.Dec,+n: U32,scan: {F.R
       %Equal.sym(F.Ex,F.Rd.expo(s,0,False{}),F.Ex{SNil{},n,True{}},scan) :
         {F.Rd.eend(sign,a,False{},_) == F.Rd.done(sign,a,False{},n) : Maybe<&2,F.F64>}
       {==}
+
+def body_numeric(+sign: U32,+s: String,
+    inf: {Bool.or(String.eq(F.Rd.lower(s),"inf"),String.eq(F.Rd.lower(s),"infinity")) == False{} : Bool},
+    nan: {String.eq(F.Rd.lower(s),"nan") == False{} : Bool}) ->
+    {F.Rd.body(sign,s) == F.Rd.dot(sign,F.Rd.digits(s,False{},F.Dec{Nil{},0,0,0})) : Maybe<&2,F.F64>}:
+  -scan = F.Rd.dot(sign,F.Rd.digits(s,False{},F.Dec{Nil{},0,0,0}))
+  %Equal.sym(Bool,Bool.or(String.eq(F.Rd.lower(s),"inf"),String.eq(F.Rd.lower(s),"infinity")),False{},inf) :
+    {F.Txt.if(Maybe<&2,F.F64>,_,u => Some{F.F64.inf.sign(sign)},u => F.Txt.if(Maybe<&2,F.F64>,String.eq(F.Rd.lower(s),"nan"),v => Some{F.F64.nan()},v => scan)) == scan : Maybe<&2,F.F64>}
+  %Equal.sym(Bool,String.eq(F.Rd.lower(s),"nan"),False{},nan) :
+    {F.Txt.if(Maybe<&2,F.F64>,_,u => Some{F.F64.nan()},u => scan) == scan : Maybe<&2,F.F64>}
+  {==}
+
+def signed_body(neg: Bool,+c: U32,+tail: String,minus: {U32.is_eq(c,45) == False{} : Bool},plus: {U32.is_eq(c,43) == False{} : Bool}) ->
+    {F.F64.read(F.Sh.sign(neg,SCon{Chr{c},tail})) == F.Rd.body(F.u01(neg),SCon{Chr{c},tail}) : Maybe<&2,F.F64>}:
+  match neg:
+    case True{}: {==}
+    case False{}:
+      +s : String = SCon{Chr{c},tail}
+      %Equal.sym(Bool,U32.is_eq(c,45),False{},minus) :
+        {F.Txt.if(Maybe<&2,F.F64>,_,u => F.Rd.body(1,tail),
+          u => F.Txt.if(Maybe<&2,F.F64>,U32.is_eq(c,43),v => F.Rd.body(0,tail),v => F.Rd.body(0,s))) == F.Rd.body(0,s) : Maybe<&2,F.F64>}
+      %Equal.sym(Bool,U32.is_eq(c,43),False{},plus) :
+        {F.Txt.if(Maybe<&2,F.F64>,_,u => F.Rd.body(0,tail),u => F.Rd.body(0,s)) == F.Rd.body(0,s) : Maybe<&2,F.F64>}
+      {==}
+
+def Numeric(+neg: Bool,+c: U32,+tail: String) -> Type:
+  {F.F64.read(F.Sh.sign(neg,SCon{Chr{c},tail})) ==
+    F.Rd.dot(F.u01(neg),F.Rd.digits(SCon{Chr{c},tail},False{},F.Dec{Nil{},0,0,0})) : Maybe<&2,F.F64>}
+
+def numeric_head(+neg: Bool,+c: U32,+tail: String,
+    minus: {U32.is_eq(c,45) == False{} : Bool},plus: {U32.is_eq(c,43) == False{} : Bool},
+    inf: {Bool.or(String.eq(F.Rd.lower(SCon{Chr{c},tail}),"inf"),String.eq(F.Rd.lower(SCon{Chr{c},tail}),"infinity")) == False{} : Bool},
+    nan: {String.eq(F.Rd.lower(SCon{Chr{c},tail}),"nan") == False{} : Bool}) -> Numeric(neg,c,tail):
+  +s : String = SCon{Chr{c},tail}
+  Equal.trans(Maybe<&2,F.F64>,F.F64.read(F.Sh.sign(neg,s)),F.Rd.body(F.u01(neg),s),
+    F.Rd.dot(F.u01(neg),F.Rd.digits(s,False{},F.Dec{Nil{},0,0,0})),
+    signed_body(neg,c,tail,minus,plus),body_numeric(F.u01(neg),s,inf,nan))
+
+def unequal_tail(a: String,b: String) -> {Cmp.is_eq(String.order.go(a,b,LT{})) == False{} : Bool}:
+  match a b:
+    case SNil{} SNil{}: {==}
+    case SNil{} SCon{Chr{x},t}: {==}
+    case SCon{Chr{x},t} SNil{}: {==}
+    case SCon{Chr{x},t} SCon{Chr{y},u}: {==}
+
+def unequal_head(+a: U32,+b: U32,+s: String,+t: String,lt: {U32.cmp(a,b) == LT{} : Cmp}) ->
+    {String.eq(SCon{Chr{a},s},SCon{Chr{b},t}) == False{} : Bool}:
+  %Equal.sym(Cmp,U32.cmp(a,b),LT{},lt) : {Cmp.is_eq(String.order.go(s,t,_)) == False{} : Bool}
+  unequal_tail(s,t)
+
+def numeric_lt(+neg: Bool,+c: U32,+tail: String,
+    minus: {U32.is_eq(c,45) == False{} : Bool},plus: {U32.is_eq(c,43) == False{} : Bool},
+    +inf: {U32.cmp(U32.or(c,32),105) == LT{} : Cmp},nan: {U32.cmp(U32.or(c,32),110) == LT{} : Cmp}) ->
+    Numeric(neg,c,tail):
+  +head = U32.or(c,32)
+  +rest = F.Rd.lower(tail)
+  numeric_head(neg,c,tail,minus,plus,
+    (%Equal.sym(Bool,String.eq(SCon{Chr{head},rest},"inf"),False{},unequal_head(head,105,rest,"nf",inf)) :
+      {Bool.or(_,String.eq(SCon{Chr{head},rest},"infinity")) == False{} : Bool}
+     unequal_head(head,105,rest,"nfinity",inf)),
+    unequal_head(head,110,rest,"an",nan))
+
+def numeric_at(c: Nat,+chr: U32,+neg: Bool,+tail: String,
+    eq: {U32.to_nat(chr) == Nat.add(48n,c) : Nat},fit: N.lt(c,10n)) -> Numeric(neg,chr,tail):
+  match c:
+    case 0n:
+      %Equal.sym(U32,chr,48,L.u32_to_nat_inj(chr,48,eq)) : Numeric(neg,_,tail)
+      numeric_lt(neg,48,tail,{==},{==},{==},{==})
+    case 1n:
+      %Equal.sym(U32,chr,49,L.u32_to_nat_inj(chr,49,eq)) : Numeric(neg,_,tail)
+      numeric_lt(neg,49,tail,{==},{==},{==},{==})
+    case 2n:
+      %Equal.sym(U32,chr,50,L.u32_to_nat_inj(chr,50,eq)) : Numeric(neg,_,tail)
+      numeric_lt(neg,50,tail,{==},{==},{==},{==})
+    case 3n:
+      %Equal.sym(U32,chr,51,L.u32_to_nat_inj(chr,51,eq)) : Numeric(neg,_,tail)
+      numeric_lt(neg,51,tail,{==},{==},{==},{==})
+    case 4n:
+      %Equal.sym(U32,chr,52,L.u32_to_nat_inj(chr,52,eq)) : Numeric(neg,_,tail)
+      numeric_lt(neg,52,tail,{==},{==},{==},{==})
+    case 5n:
+      %Equal.sym(U32,chr,53,L.u32_to_nat_inj(chr,53,eq)) : Numeric(neg,_,tail)
+      numeric_lt(neg,53,tail,{==},{==},{==},{==})
+    case 6n:
+      %Equal.sym(U32,chr,54,L.u32_to_nat_inj(chr,54,eq)) : Numeric(neg,_,tail)
+      numeric_lt(neg,54,tail,{==},{==},{==},{==})
+    case 7n:
+      %Equal.sym(U32,chr,55,L.u32_to_nat_inj(chr,55,eq)) : Numeric(neg,_,tail)
+      numeric_lt(neg,55,tail,{==},{==},{==},{==})
+    case 8n:
+      %Equal.sym(U32,chr,56,L.u32_to_nat_inj(chr,56,eq)) : Numeric(neg,_,tail)
+      numeric_lt(neg,56,tail,{==},{==},{==},{==})
+    case 9n:
+      %Equal.sym(U32,chr,57,L.u32_to_nat_inj(chr,57,eq)) : Numeric(neg,_,tail)
+      numeric_lt(neg,57,tail,{==},{==},{==},{==})
+    case 10n+p:
+      Empty.absurd(Numeric(neg,chr,tail),N.lt_zero(p)(fit))
+
+def signed_digit(+neg: Bool,+d: U32,+tail: String,+cap: Nat,word: {L.pow2(32n) == cap : Nat},
+    room: N.lt(58n,cap),+fit: N.lt(U32.to_nat(d),10n)) -> Numeric(neg,U32.add(48,d),tail):
+  +q = U32.to_nat(d)
+  numeric_at(q,U32.add(48,d),neg,tail,
+    Shift.add_width(48,d,48n,q,cap,word,{==},{==},N.lt_trans(Nat.add(48n,q),58n,cap,N.add_lt_add_left(q,10n,48n,fit),room)),fit)
