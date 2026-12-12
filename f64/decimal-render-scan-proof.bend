@@ -6,6 +6,7 @@ import ./decimal-render-layout-proof.bend as Layout
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import ../bytes/append-proof.bend as StringProof
 import bend-mathlib@0.8.0.0/nat.bend as N
+import ./decimal-render-exponent-proof.bend as Exponent
 
 def empty() -> F.Dec: F.Dec{Nil{},0,0,0}
 def frac_text(+whole: List<&2,U32>,+frac: List<&2,U32>,+tail: String) -> String:
@@ -92,8 +93,11 @@ def integer(+neg: Bool,+d: U32,+tail: String,+cap: Nat,+word: {L.pow2(32n) == ca
   Equal.trans(Maybe<&2,F.F64>,F.F64.read(F.Sh.sign(neg,s)),F.Rd.dot(sign,F.Rd.digits(s,False{},empty())),F.Rd.exp(sign,tail,F.Dec.push(False{},d,empty())),
     Replay.signed_digit(neg,d,tail,cap,word,room,digit),Replay.integer(sign,d <> Nil{},tail,empty(),cap,word,room,(digit,Unit{}),end,sep))
 
+def magnitude(+k: U32) -> U32:
+  U32.sub(U32.max(k,401),U32.min(k,401))
+
 def exponent_text(+k: U32) -> String:
-  +e = U32.sub(U32.max(k,401),U32.min(k,401))
+  +e = magnitude(k)
   F.Sh.exp.if(U32.is_lt(e,10),e)
 
 def exponent_tail(+k: U32) -> String:
@@ -148,3 +152,11 @@ def scientific(+neg: Bool,+d: U32,+ds: List<&2,U32>,+k: U32,+e: U32,+cap: Nat,+w
   Equal.trans(Maybe<&2,F.F64>,F.F64.read(F.Sh.sign(neg,F.Sh.sci(F.Sh.chars(d <> ds),k))),
     F.Rd.exp(sign,exponent_tail(k),a),F.Rd.done(sign,a,U32.is_lt(k,401),e),
     scientific_body(neg,d,ds,k,cap,word,room,first,valid),scientific_end(neg,d,ds,k,e,scan))
+
+def scientific_exact(+neg: Bool,+d: U32,+ds: List<&2,U32>,+k: U32,+cap: Nat,+word: {L.pow2(32n) == cap : Nat},+room: N.lt(58n,cap),
+    first: N.lt(U32.to_nat(d),10n),valid: Replay.digits(ds),
+    fuel: N.lt(U32.to_nat(magnitude(k)),Nat.pow(10n,10n)),fit: N.lt(U32.to_nat(magnitude(k)),U32.to_nat(999999))) ->
+  {F.F64.read(F.Sh.sign(neg,F.Sh.sci(F.Sh.chars(d <> ds),k))) ==
+    F.Rd.done(F.u01(neg),sci_acc(d,ds),U32.is_lt(k,401),magnitude(k)) : Maybe<&2,F.F64>}:
+  +e = magnitude(k)
+  scientific(neg,d,ds,k,e,cap,word,room,first,valid,Exponent.scan_exp(U32.is_lt(e,10),e,cap,word,room,fuel,fit))
