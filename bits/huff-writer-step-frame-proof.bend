@@ -25,7 +25,7 @@ def room_frame(full: Bool, +msb: Bool, +t: A.Tree, +dep: U32, +q: Nat, valid: W.
         G.grow(msb, U32.to_nat(dep), t, p, n, shape, hd, width, N.le_trans(Nat.add(p, U32.to_nat(n)), q, W.capacity(U32.to_nat(dep)), prior, old), nz)
 
 def at_frame(+msb: Bool, s: W.State, +m: U32, +v: U32, valid: W.valid(msb, s),
-    +ends: N.le(Nat.add(W.position(s), U32.to_nat(m)), W.capacity(U32.to_nat(P.depth(s)))), +nz: N.lt(0n, U32.to_nat(m)), +width: N.le(U32.to_nat(m), 32n)) ->
+    +ends: N.le(Nat.add(W.position(s), U32.to_nat(m)), W.capacity(U32.to_nat(Read.depth(s)))), +nz: N.lt(0n, U32.to_nat(m)), +width: N.le(U32.to_nat(m), 32n)) ->
     Framed(msb, s, W.write_at(msb, s, m, v)):
   match s:
     case W.State{+t, +dep, +q}:
@@ -53,8 +53,8 @@ def framed_of(+msb: Bool, +t: A.Tree, +dep: U32, +q: Nat, +m: U32, +v: U32,
   %Equal.sym(W.State, W.write(msb, s, m, v), out, Read.write_unclamped(msb, t, dep, q, m, v, width)) : Framed(msb, s, _)
   compose(msb, s, mid, out, (%Equal.sym(Nat, W.position(mid), q, pos) : N.le(q, _); N.le_refl(q)), room_frame(full, msb, t, dep, q, old),
     at_frame(msb, mid, m, v, I.room_preserves(msb, t, dep, q, m, width, room, first),
-      (%Equal.sym(Nat, W.position(mid), q, pos) : N.le(Nat.add(_, U32.to_nat(m)), W.capacity(U32.to_nat(P.depth(mid))));
-       %Equal.sym(U32, P.depth(mid), Bool.pick(U32, full, U32.add(dep, 1), dep), Read.room_depth(full, t, dep, q)) : N.le(Nat.add(q, U32.to_nat(m)), W.capacity(U32.to_nat(_)));
+      (%Equal.sym(Nat, W.position(mid), q, pos) : N.le(Nat.add(_, U32.to_nat(m)), W.capacity(U32.to_nat(Read.depth(mid))));
+       %Equal.sym(U32, Read.depth(mid), Bool.pick(U32, full, U32.add(dep, 1), dep), Read.room_depth(full, t, dep, q)) : N.le(Nat.add(q, U32.to_nat(m)), W.capacity(U32.to_nat(_)));
        I.room_covers(msb, t, dep, q, m, width, room, bound)), nz, width))
 
 def framed_pair(+msb: Bool, +t: A.Tree, +dep: U32, +q: Nat, +m: U32, +v: U32,
