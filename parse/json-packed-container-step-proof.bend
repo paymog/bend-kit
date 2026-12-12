@@ -46,3 +46,15 @@ def object_close(+rest: List<&2,U32>,+f: Nat,+g: Nat,+t: Tree.Tree<U32>,+n: U32,
     -seen: List<&1,Bytes.Bytes & Ref.Val>,-up: List<&1,Ref.Open>,cur: Scan.Cur(125 <> rest,t,n,i)) ->
     {Space.run(1n+f,g,t,n,Ref.BSep{i,Ref.OObj{seen},up},d) == Space.run(f,g,t,n,Ref.BAfter{Ref.Obj{List.reverse(&1,Bytes.Bytes & Ref.Val,seen)},U32.add(i,1),up},U32.sub(d,1)) : Maybe<&1,Ref.Val>}:
   Lead.sep.step(Config.Loose{},f,g,t,n,i,125 <> rest,Ref.OObj{seen},up,d,Ref.BAfter{Ref.Obj{List.reverse(&1,Bytes.Bytes & Ref.Val,seen)},U32.add(i,1),up},U32.sub(d,1),cur,{==},{==})
+
+def array_item(+f: Nat,+g: Nat,+t: Tree.Tree<U32>,+n: U32,+i: U32,+d: U32,-v: Ref.Val,
+    -seen: List<&1,Ref.Val>,-up: List<&1,Ref.Open>) ->
+    {Space.run(1n+f,g,t,n,Ref.BAfter{v,i,Ref.OArr{seen} <> up},d) ==
+      Space.run(f,g,t,n,Ref.BSep{i,Ref.OArr{v <> seen},up},d) : Maybe<&1,Ref.Val>}:
+  {==}
+
+def object_item(+f: Nat,+g: Nat,+t: Tree.Tree<U32>,+n: U32,+i: U32,+d: U32,-v: Ref.Val,-k: Bytes.Bytes,
+    -seen: List<&1,Bytes.Bytes & Ref.Val>,-up: List<&1,Ref.Open>) ->
+    {Space.run(1n+f,g,t,n,Ref.BAfter{v,i,Ref.OKey{seen,k} <> up},d) ==
+      Space.run(f,g,t,n,Ref.BSep{i,Ref.OObj{(k,v) <> seen},up},d) : Maybe<&1,Ref.Val>}:
+  {==}
