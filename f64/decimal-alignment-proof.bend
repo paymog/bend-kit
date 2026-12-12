@@ -86,22 +86,34 @@ def Width(+wb: Nat,+k: Nat,out: F.W4 & Bool) -> Type:
   (+q,s) = out
   N.le(L.pow2(k),Word.rank(q,wb)) & N.lt(Word.rank(q,wb),L.pow2(2n+k))
 
-def bounded_quotient(+wb: Nat,+k: Nat,+n: Nat,+d: Nat,out: F.W4 & Bool,
-    low: N.le(Nat.mul(L.pow2(k),d),n),high: N.lt(n,Nat.mul(L.pow2(2n+k),d)),result: Restore.Restored(wb,n,d,out)) ->
-    Width(wb,k,out):
-  (+q,sticky) = out
-  (+r,(+exact,fit,nonzero)) = result
+type Quotient<-wb: Nat,-k: Nat,-target: Nat,-den: Nat,-q: F.W4,-sticky: Bool> is Type:
+  Quotient{low: N.le(L.pow2(k),Word.rank(q,wb)),high: N.lt(Word.rank(q,wb),L.pow2(2n+k)),
+    r: Nat,balance: {Nat.add(Nat.mul(Word.rank(q,wb),den),r) == target : Nat},
+    fit: N.lt(r,den),loss: {sticky == Nat.is_lt(0n,r) : Bool}}
+
+def Division(+wb: Nat,+f: Nat,+k: Nat,+n: Nat,+d: Nat,out: F.W4 & Bool) -> Type:
+  (q,sticky) = out
+  Quotient<wb,k,Nat.mul(L.pow2(f),n),Nat.mul(d,L.pow2(f)),q,sticky>
+
+def save_remainder(+wb: Nat,+f: Nat,+k: Nat,+n: Nat,+d: Nat,out: F.W4 & Bool,
+    low: N.le(Nat.mul(L.pow2(k),Nat.mul(d,L.pow2(f))),Nat.mul(L.pow2(f),n)),
+    high: N.lt(Nat.mul(L.pow2(f),n),Nat.mul(L.pow2(2n+k),Nat.mul(d,L.pow2(f)))),
+    result: Restore.Restored(wb,Nat.mul(L.pow2(f),n),Nat.mul(d,L.pow2(f)),out)) -> Division(wb,f,k,n,d,out):
+  (+q,+sticky) = out
+  (+r,(+balance,+fit,loss)) = result
   +v = Word.rank(q,wb)
-  (lower_quotient(Nat.is_lt(v,L.pow2(k)),v,r,n,d,L.pow2(k),{==},low,fit,exact),
-    upper_quotient(v,r,n,d,L.pow2(2n+k),high,exact))
+  +target = Nat.mul(L.pow2(f),n)
+  +den = Nat.mul(d,L.pow2(f))
+  Quotient{lower_quotient(Nat.is_lt(v,L.pow2(k)),v,r,target,den,L.pow2(k),{==},low,fit,balance),
+    upper_quotient(v,r,target,den,L.pow2(2n+k),high,balance),r,balance,fit,loss}
 
 def quotient_interval(+wb: Nat,+f: Nat,+k: Nat,+n: Nat,+d: Nat,out: F.W4 & Bool,
     limits: N.le(Nat.mul(d,L.pow2(k)),n) & N.lt(n,Nat.mul(d,L.pow2(2n+k))),
-    result: Restore.Restored(wb,Nat.mul(L.pow2(f),n),Nat.mul(d,L.pow2(f)),out)) -> Width(wb,k,out):
+    result: Restore.Restored(wb,Nat.mul(L.pow2(f),n),Nat.mul(d,L.pow2(f)),out)) -> Division(wb,f,k,n,d,out):
   (lo,hi) = limits
   +v = Nat.mul(L.pow2(f),n)
   +den = Nat.mul(d,L.pow2(f))
-  bounded_quotient(wb,k,v,den,out,
+  save_remainder(wb,f,k,n,d,out,
     (%Equal.sym(Nat,Nat.mul(L.pow2(k),den),Nat.mul(den,L.pow2(k)),N.mul_comm(L.pow2(k),den)) : N.le(_,v); scaled_lower(n,d,f,k,lo)),
     (%Equal.sym(Nat,Nat.mul(L.pow2(2n+k),den),Nat.mul(den,L.pow2(2n+k)),N.mul_comm(L.pow2(2n+k),den)) : N.lt(v,_); scaled_upper(n,d,f,2n+k,hi)),
     result)
@@ -112,7 +124,7 @@ def reader_window(+u: List<&2,U32>,+v: List<&2,U32>,+base: Nat,+wb: Nat,+half: N
     low: N.le(Nat.mul(Big.value(base,v),L.pow2(k)),Big.value(base,u)),
     +high: N.lt(Big.value(base,u),Nat.mul(Big.value(base,v),L.pow2(2n+k))),
     cu: Canon.canonical(u,base),cv: Canon.canonical(v,base),vl: Big.limbs(v,base)) ->
-    Width(wb,k,F.Div.go(68n,F.Big.shl(v,67),u,F.W4{0,0,0,0})):
+    Division(wb,68n,k,Big.value(base,u),Big.value(base,v),F.Div.go(68n,F.Big.shl(v,67),u,F.W4{0,0,0,0})):
   +n = Big.value(base,u)
   +d = Big.value(base,v)
   +a = Nat.mul(d,L.pow2(2n+k))
