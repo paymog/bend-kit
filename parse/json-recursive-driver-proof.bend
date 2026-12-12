@@ -71,8 +71,7 @@ def after_fail(+f: Nat,+c: P.Cur,+v: J.Val,+frame: J.Fr,+o: U32,+msg: String,+up
 type Transition<-Cursor: Nat -> Type,
     -packed: @+i: Nat -> Cursor(i) -> Maybe<&1,Ref.Val>,-text: @+i: Nat -> Cursor(i) -> Maybe<&2,J.Val>,-rank: Nat,-at: Cursor(rank)> is Type:
   Rejected{left: {packed(rank,at) == None{} : Maybe<&1,Ref.Val>},right: {text(rank,at) == None{} : Maybe<&2,J.Val>}}
-  Accepted{packed_value: Ref.Val,text_value: J.Val,left: {packed(rank,at) == Some{packed_value} : Maybe<&1,Ref.Val>},
-    right: {text(rank,at) == Some{text_value} : Maybe<&2,J.Val>},value_eq: {Project.value(packed_value) == text_value : J.Val}}
+  Finished{same: {Project.result(packed(rank,at)) == text(rank,at) : Maybe<&2,J.Val>}}
   Continue{next_rank: Nat,next: Cursor(next_rank),shorter: N.lt(next_rank,rank),
     left: {packed(rank,at) == packed(next_rank,next) : Maybe<&1,Ref.Val>},right: {text(rank,at) == text(next_rank,next) : Maybe<&2,J.Val>}}
 
@@ -82,8 +81,6 @@ def compare_next(-a: Maybe<&1,Ref.Val>,-b: Maybe<&1,Ref.Val>,-x: Maybe<&2,J.Val>
   Equal.trans(Maybe<&2,J.Val>,Project.result(a),Project.result(b),x,Equal.cong(Maybe<&1,Ref.Val>,Maybe<&2,J.Val>,Project.result,a,b,left),
     Equal.trans(Maybe<&2,J.Val>,Project.result(b),y,x,child,Equal.sym(Maybe<&2,J.Val>,x,y,right)))
 
-def compare_done(-r: Ref.Val,+v: J.Val,good: {Project.value(r) == v : J.Val}) -> {Project.result(Some{r}) == Some{v} : Maybe<&2,J.Val>}:
-  Equal.cong(J.Val,Maybe<&2,J.Val>,x => Some{x},Project.value(r),v,good)
 
 def replay_step(~Cursor: Nat -> Type,~packed: @+i: Nat -> Cursor(i) -> Maybe<&1,Ref.Val>,~text: @+i: Nat -> Cursor(i) -> Maybe<&2,J.Val>,
     +rank: Nat,-at: Cursor(rank),+left: Nat,room: N.lt(rank,1n+left),step: Transition<Cursor,packed,text,rank,at>,
@@ -91,7 +88,7 @@ def replay_step(~Cursor: Nat -> Type,~packed: @+i: Nat -> Cursor(i) -> Maybe<&1,
     {Project.result(packed(rank,at)) == text(rank,at) : Maybe<&2,J.Val>}:
   match step:
     case Rejected{p,t}: compare_next(packed(rank,at),None{},text(rank,at),None{},p,t,{==})
-    case Accepted{r,v,p,t,same}: compare_next(packed(rank,at),Some{r},text(rank,at),Some{v},p,t,compare_done(r,v,same))
+    case Finished{same}: same
     case Continue{+r,s,less,p,t}:
       compare_next(packed(rank,at),packed(r,s),text(rank,at),text(r,s),p,t,recur(r,s,N.lt_of_lt_of_le(r,rank,left,less,N.succ_le_of_lt(rank,1n+left,room))))
 
