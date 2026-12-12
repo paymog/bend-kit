@@ -5,6 +5,7 @@ import ./trunc-proof.bend as Trunc
 import ./trunc-direction-proof.bend as Direction
 import ./trunc-integral-proof.bend as Integral
 import ./floor-ceil-proof.bend as FloorCeil
+import ./div-proof.bend as Div
 
 def Laws.trunc_fractional_bits(x, nn):
   Trunc.exact(x, nn)
@@ -35,6 +36,9 @@ def Laws.mul_round():
 
 def Laws.mul_neg_zero():
   {==}
+
+def Laws.div_correctly_rounded(a,b):
+  Div.theorem(a,b)
 
 def Laws.div_third():
   {==}
