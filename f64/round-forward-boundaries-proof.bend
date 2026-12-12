@@ -14,22 +14,22 @@ import ../bits/field-proof.bend as Field
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
-def symbolic_zero(s: Bool,+C: Nat,+D: Nat,+z: Nat,+o: Nat,fit: N.le(Nat.mul(C,z),D)) -> M.rne_with(F.u01(s),C,D,z,o,F.F64.zero.sign(F.u01(s))):
+def symbolic_zero(s: Bool,+C: Nat,+D: Nat,+z: Nat,+o: Nat,+radix: Nat,fit: N.le(Nat.mul(C,z),D)) -> M.rne_with(F.u01(s),C,D,z,o,radix,F.F64.zero.sign(F.u01(s))):
   match s:
     case False{}: ({==},fit)
     case True{}: ({==},fit)
 
-def symbolic_overflow(s: Bool,+C: Nat,+D: Nat,+z: Nat,+o: Nat,fit: N.le(Nat.mul(o,D),C)) -> M.rne_with(F.u01(s),C,D,z,o,F.F64.inf.sign(F.u01(s))):
+def symbolic_overflow(s: Bool,+C: Nat,+D: Nat,+z: Nat,+o: Nat,+radix: Nat,fit: N.le(Nat.mul(o,D),C)) -> M.rne_with(F.u01(s),C,D,z,o,radix,F.F64.inf.sign(F.u01(s))):
   match s:
     case False{}: ({==},({==},fit))
     case True{}: ({==},({==},fit))
 
 
-def zero_at(+s: Bool,+C: Nat,+D: Nat,+n: Nat,+d: Nat,+p: Nat,+x: Nat,+b: Nat,+q: Nat,+o: Nat,
+def zero_at(+s: Bool,+C: Nat,+D: Nat,+n: Nat,+d: Nat,+p: Nat,+x: Nat,+b: Nat,+q: Nat,+o: Nat,+radix: Nat,
     dp: N.lt(0n,d),Dp: N.lt(0n,D),ratio: Ledger.Exact(n,d,x,C,D,b),
     exp: {Nat.add(Nat.add(p,x),q) == Nat.add(0n,Nat.add(1n,b)) : Nat},
-    cell: Cell.Cell(True{},0n,Nat.double(n),Nat.mul(L.pow2(p),d))) -> M.rne_with(F.u01(s),C,D,L.pow2(q),o,F.F64.zero.sign(F.u01(s))):
-  symbolic_zero(s,C,D,L.pow2(q),o,CellCut.zero_at(n,d,C,D,p,x,q,b,dp,Dp,ratio,exp,cell))
+    cell: Cell.Cell(True{},0n,Nat.double(n),Nat.mul(L.pow2(p),d))) -> M.rne_with(F.u01(s),C,D,L.pow2(q),o,radix,F.F64.zero.sign(F.u01(s))):
+  symbolic_zero(s,C,D,L.pow2(q),o,radix,CellCut.zero_at(n,d,C,D,p,x,q,b,dp,Dp,ratio,exp,cell))
 
 def flush_rank(+n: Nat,+d: Nat,+p: Nat,scale: N.le(1n,p),fit: N.lt(n,d)) ->
     N.le(Nat.mul(n,2n),Nat.mul(Nat.mul(1n,L.pow2(p)),d)):
@@ -43,25 +43,25 @@ def flush_rank(+n: Nat,+d: Nat,+p: Nat,scale: N.le(1n,p),fit: N.lt(n,d)) ->
     N.mul_le_mul_right(2n,b,d,Power.power_le(Nat.is_lt(1n,p),1n,p,{==},scale)))
   N.le_trans(u,v,Nat.mul(Nat.mul(1n,b),d),first,last)
 
-def flushed(+s: Bool,+C: Nat,+D: Nat,+n: Nat,+d: Nat,+p: Nat,+x: Nat,+b: Nat,+q: Nat,+o: Nat,
+def flushed(+s: Bool,+C: Nat,+D: Nat,+n: Nat,+d: Nat,+p: Nat,+x: Nat,+b: Nat,+q: Nat,+o: Nat,+radix: Nat,
     dp: N.lt(0n,d),Dp: N.lt(0n,D),ratio: Ledger.Exact(n,d,x,C,D,b),
     exp: {Nat.add(Nat.add(p,x),q) == Nat.add(0n,Nat.add(1n,b)) : Nat},scale: N.le(1n,p),fit: N.lt(n,d)) ->
-    M.rne_with(F.u01(s),C,D,L.pow2(q),o,F.F64.zero.sign(F.u01(s))):
-  symbolic_zero(s,C,D,L.pow2(q),o,Cast.le_right_at(Nat.mul(C,L.pow2(q)),Nat.mul(Nat.mul(1n,L.pow2(0n)),D),D,N.one_mul(D),
+    M.rne_with(F.u01(s),C,D,L.pow2(q),o,radix,F.F64.zero.sign(F.u01(s))):
+  symbolic_zero(s,C,D,L.pow2(q),o,radix,Cast.le_right_at(Nat.mul(C,L.pow2(q)),Nat.mul(Nat.mul(1n,L.pow2(0n)),D),D,N.one_mul(D),
     Cut.zero(n,d,C,D,p,x,q,b,dp,Dp,ratio,exp,flush_rank(n,d,p,scale,fit))))
 
-def overflow_at(+s: Bool,+C: Nat,+D: Nat,+n: Nat,+d: Nat,+m: Nat,+coef: Nat,+p: Nat,+x: Nat,+b: Nat,+q: Nat,+z: Nat,
+def overflow_at(+s: Bool,+C: Nat,+D: Nat,+n: Nat,+d: Nat,+m: Nat,+coef: Nat,+p: Nat,+x: Nat,+b: Nat,+q: Nat,+z: Nat,+radix: Nat,
     dp: N.lt(0n,d),Dp: N.lt(0n,D),ratio: Ledger.Exact(n,d,x,C,D,b),
     exp: {Nat.add(Nat.add(p,x),0n) == Nat.add(q,Nat.add(1n,b)) : Nat},
     coef_rank: {1n+coef == Nat.double(m) : Nat},
-    cell: Cell.Cell(True{},m,Nat.double(n),Nat.mul(L.pow2(p),d))) -> M.rne_with(F.u01(s),C,D,z,Nat.mul(coef,L.pow2(q)),F.F64.inf.sign(F.u01(s))):
-  symbolic_overflow(s,C,D,z,Nat.mul(coef,L.pow2(q)),CellCut.overflow_at(n,d,C,D,m,coef,p,x,q,b,dp,Dp,coef_rank,ratio,exp,cell))
+    cell: Cell.Cell(True{},m,Nat.double(n),Nat.mul(L.pow2(p),d))) -> M.rne_with(F.u01(s),C,D,z,Nat.mul(coef,L.pow2(q)),radix,F.F64.inf.sign(F.u01(s))):
+  symbolic_overflow(s,C,D,z,Nat.mul(coef,L.pow2(q)),radix,CellCut.overflow_at(n,d,C,D,m,coef,p,x,q,b,dp,Dp,coef_rank,ratio,exp,cell))
 
-def full_binade(+s: Bool,+C: Nat,+D: Nat,+n: Nat,+d: Nat,+p: Nat,+x: Nat,+u: Nat,+b: Nat,+coef: Nat,+j: Nat,+q: Nat,+z0: Nat,
+def full_binade(+s: Bool,+C: Nat,+D: Nat,+n: Nat,+d: Nat,+p: Nat,+x: Nat,+u: Nat,+b: Nat,+coef: Nat,+j: Nat,+q: Nat,+z0: Nat,+radix: Nat,
     dp: N.lt(0n,d),Dp: N.lt(0n,D),ratio: Ledger.Exact(n,d,x,C,D,b),
     exp: {Nat.add(Nat.add(p,x),0n) == Nat.add(u,Nat.add(0n,b)) : Nat},
     lo: N.le(Nat.mul(L.pow2(p),d),n),coef_fit: N.le(coef,L.pow2(j)),power_fit: N.le(Nat.add(j,q),u)) ->
-    M.rne_with(F.u01(s),C,D,z0,Nat.mul(coef,L.pow2(q)),F.F64.inf.sign(F.u01(s))):
+    M.rne_with(F.u01(s),C,D,z0,Nat.mul(coef,L.pow2(q)),radix,F.F64.inf.sign(F.u01(s))):
   +a = L.pow2(p)
   +k = L.pow2(u)
   +z = L.pow2(j)
@@ -79,4 +79,4 @@ def full_binade(+s: Bool,+C: Nat,+D: Nat,+n: Nat,+d: Nat,+p: Nat,+x: Nat,+u: Nat
   +bv = Cast.le_left_at(B,L.pow2(w),k,Pow.split_power(j,q,w,{==}),exp_power)
   +coef_le = N.le_trans(Nat.mul(coef,g),B,k,N.mul_le_mul_right(coef,z,g,coef_fit),bv)
   +cross = N.mul_le_mul_right(Nat.mul(coef,g),k,D,coef_le)
-  symbolic_overflow(s,C,D,z0,Nat.mul(coef,g),N.le_trans(Nat.mul(Nat.mul(coef,g),D),Nat.mul(k,D),C,cross,core))
+  symbolic_overflow(s,C,D,z0,Nat.mul(coef,g),radix,N.le_trans(Nat.mul(Nat.mul(coef,g),D),Nat.mul(k,D),C,cross,core))
