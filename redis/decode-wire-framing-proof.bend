@@ -62,12 +62,15 @@ def agg_end(+k: Agg.Shape,+xs: List<&2,V.V>,+prefix: String) ->
   +body = AP.header_text(k,xs)
   +tag = Agg.tag(k)
   +w = W.wire(xs)
-  +s = SCon{Chr{tag},body ++ ("\r\n" ++ w)}
-  Equal.trans(String,AP.after(prefix,k,xs) ++ w,prefix ++ s,prefix ++ W.aggregate(Agg.kind(k),W.count(xs),w,""),
-    C.frame_split(prefix,tag,body,w),
-    (%Equal.sym(String,w ++ "",w,P.append_nil(w)) : {prefix ++ SCon{Chr{tag},body ++ ("\r\n" ++ _)} == prefix ++ W.aggregate(Agg.kind(k),W.count(xs),w,"") : String}
-      Equal.cong(String,String,String.append(prefix),SCon{Chr{tag},body ++ ("\r\n" ++ (w ++ ""))},W.aggregate(Agg.kind(k),W.count(xs),w,""),
-        Equal.sym(String,W.aggregate(Agg.kind(k),W.count(xs),w,""),SCon{Chr{tag},body ++ ("\r\n" ++ (w ++ ""))},agg_wire(k,xs,"")))))
+  +s : String = SCon{Chr{tag},body ++ ("\r\n" ++ w)}
+  +r : String = SCon{Chr{tag},body ++ ("\r\n" ++ (w ++ ""))}
+  +out = W.aggregate(Agg.kind(k),W.count(xs),w,"")
+  +ending : {s == out : String} =
+    Equal.trans(String,s,r,out,
+      Equal.cong(String,String,x => SCon{Chr{tag},body ++ ("\r\n" ++ x)},w,w ++ "",Equal.sym(String,w ++ "",w,P.append_nil(w))),
+      Equal.sym(String,out,r,agg_wire(k,xs,"")))
+  Equal.trans(String,AP.after(prefix,k,xs) ++ w,prefix ++ s,prefix ++ out,
+    C.frame_split(prefix,tag,body,w),Equal.cong(String,String,String.append(prefix),s,out,ending))
 
 def blob_wire(+tag: U32,+n: U32,+body: String,+tail: String) ->
     {W.blob(SCon{Chr{tag},SNil{}},n,body,tail) == W.line(SCon{Chr{tag},SNil{}},U32.show(n),body ++ ("\r\n" ++ tail)) : String}:

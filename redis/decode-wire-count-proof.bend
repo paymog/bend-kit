@@ -12,6 +12,7 @@ import ../bytes/append-proof.bend as Text
 import ../bignum/text-ascii-proof.bend as Digits
 import ./decode-wire-header-proof.bend as Header
 import ../bignum/add-limbs-proof.bend as A
+import ../bignum/mul-word-proof.bend as Product
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
@@ -76,7 +77,7 @@ def sub_one(+a: U32,+b: U32,+h: {U32.to_nat(a) == 1n+U32.to_nat(b) : Nat}) -> {U
   +y = U32.to_nat(b)
   +room : N.le(1n,x) = (%Equal.sym(Nat,x,1n+y,h) : N.le(1n,_); N.zero_le(y))
   L.u32_to_nat_inj(U32.sub(a,1),b,Equal.trans(Nat,U32.to_nat(U32.sub(a,1)),Nat.sub(x,1n),y,L.u32_sub_nat(a,1,room),
-    Equal.cong(Nat,Nat,z => Nat.sub(z,1n),x,1n+y,h)))
+    Equal.trans(Nat,Nat.sub(x,1n),Nat.sub(y,0n),y,Equal.cong(Nat,Nat,z => Nat.sub(z,1n),x,1n+y,h),N.sub_zero(y))))
 
 def children(t: List<&2,V.V>,+total: U32,+len: U32,+fits: N.le(items(t),U32.to_nat(len)),+n: {U32.to_nat(total) == 1n+items(t) : Nat}) -> Walk.Last(t,total):
   match t:
@@ -84,7 +85,7 @@ def children(t: List<&2,V.V>,+total: U32,+len: U32,+fits: N.le(items(t),U32.to_n
       %Equal.sym(Bool,U32.is_eq(total,1),Nat.is_eq(U32.to_nat(total),1n),L.u32_is_eq_nat(total,1)) : {_ == True{} : Bool}
       %Equal.sym(Nat,U32.to_nat(total),1n,n) : {Nat.is_eq(_,1n) == True{} : Bool}
       {==}
-    case Con{v,+xs}:
+    case Con{+v,+xs}:
       +d = items(xs)
       +rest = W.count(t)
       test : {U32.is_eq(total,1) == False{} : Bool} = (
@@ -97,13 +98,13 @@ def children(t: List<&2,V.V>,+total: U32,+len: U32,+fits: N.le(items(t),U32.to_n
 def counts(xs: List<&2,V.V>,+len: U32,+room: N.le(items(xs),U32.to_nat(len))) -> Walk.Counts(xs):
   match xs:
     case Nil{}: Unit{}
-    case Con{v,+t}:
+    case Con{+v,+t}:
       +tail = N.le_trans(items(t),1n+items(t),U32.to_nat(len),N.le_add_left(items(t),1n),room)
       (children(t,W.count(xs),len,tail,count(xs,len,room)),counts(t,len,tail))
 
 def mul2(+q: U32,+cap: Nat,width: Rank.WordWidth<cap>,room: N.lt(Nat.mul(U32.to_nat(q),2n),cap)) ->
     {U32.to_nat(U32.mul(q,2)) == Nat.mul(U32.to_nat(q),2n) : Nat}:
-  L.u32_mul_nat(q,2,(%Rank.width_of(cap,width) : N.lt(Nat.mul(U32.to_nat(q),2n),_); room))
+  Product.product.exact(q,2,cap,Equal.sym(Nat,L.pow2(32n),cap,Rank.width_of(cap,width)),room)
 
 def left_word(+n: U32,+bit: U32,+cap: Nat,+width: Rank.WordWidth<cap>,parity: {U32.and(n,1) == bit : U32}) ->
     {U32.add(U32.mul(U32.shr(n),2),bit) == n : U32}:
@@ -112,7 +113,7 @@ def left_word(+n: U32,+bit: U32,+cap: Nat,+width: Rank.WordWidth<cap>,parity: {U
   +r = U32.to_nat(bit)
   +x = U32.to_nat(n)
   +full : {Nat.add(p,r) == x : Nat} = (
-    %parity : {Nat.add(p,_) == x : Nat}
+    %parity : {Nat.add(p,U32.to_nat(_)) == x : Nat}
     Half.split(n,1,2n,{==},{==}))
   +bound : N.lt(Nat.add(p,r),cap) = (
     %Equal.sym(Nat,Nat.add(p,r),x,full) : N.lt(_,cap)

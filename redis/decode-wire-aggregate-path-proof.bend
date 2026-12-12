@@ -11,6 +11,7 @@ import ./decode-wire-forest-proof.bend as Walk
 import ./decode-wire-count-proof.bend as Count
 import ./decode-wire-aggregate-proof.bend as Agg
 import ./decode-wire-number-proof.bend as Num
+import ./decode-wire-num-proof.bend as ReadNum
 import ./decimal-negate-proof.bend as Word
 import ./decimal-parse-proof.bend as Parse
 import ../bytes/append-proof.bend as P
@@ -29,8 +30,7 @@ def open_path(+kind: Agg.Shape,+xs: List<&2,V.V>,+prefix: String,+len: U32,+a: T
     head: Num.NumberLine<prefix,Agg.tag(kind),header_text(kind,xs),len,a,R.Num{False{},0,R.agg.count(Agg.kind(kind),W.count(xs)),True{}}>) ->
     Walk.Road((D.Buf(len,a),R.SHead{C.pos(prefix),Walk.runtime(stack)}),
       (D.Buf(len,a),Walk.recur_state(xs,Agg.kind(kind),C.pos(after(prefix,kind,xs)),Nil{},Walk.runtime(stack)))):
-  Num.NumberLine{window,parse} = head
-  C.LineWindow{inside,seen,start,size,delim,stop} = window
+  Num.NumberLine{C.LineWindow{inside,seen,start,size,delim,+stop},parse} = head
   +tag = Agg.tag(kind)
   +k = Agg.kind(kind)
   +n = R.agg.count(k,W.count(xs))
@@ -44,7 +44,7 @@ def open_path(+kind: Agg.Shape,+xs: List<&2,V.V>,+prefix: String,+len: U32,+a: T
   step : {R.item(tag,s,e,b,Walk.runtime(stack)) == state : Path.Phase} = (
     %Equal.sym(Path.Phase,R.item(tag,s,e,b,Walk.runtime(stack)),R.agg.st(k,U32.add(e,2),Walk.runtime(stack),R.num(b,s,e)),
       Agg.item(kind,s,e,D.Buf(len,a),Walk.runtime(stack))) : {_ == state : Path.Phase}
-    %Equal.sym(Num.Digits,R.num(b,s,e),(b,R.Num{False{},0,n,True{}}),parse) : {R.agg.st(k,U32.add(e,2),Walk.runtime(stack),_) == state : Path.Phase}
+    %Equal.sym(ReadNum.Digits,R.num(b,s,e),(b,R.Num{False{},0,n,True{}}),parse) : {R.agg.st(k,U32.add(e,2),Walk.runtime(stack),_) == state : Path.Phase}
     %Equal.sym(U32,U32.add(e,2),j,stop) : {R.agg.st(k,_,Walk.runtime(stack),(b,R.Num{False{},0,n,True{}})) == state : Path.Phase}
     Agg.open(kind,xs,j,len,a,cap,width,Walk.runtime(stack),small,parity,fit))
   (1n,Leaf.framed(prefix,tag,digits,len,a,Walk.runtime(stack),state,Agg.known(kind),C.LineWindow{inside,seen,start,size,delim,stop},step))

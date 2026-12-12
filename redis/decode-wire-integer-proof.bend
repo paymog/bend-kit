@@ -51,7 +51,7 @@ def positive(+prefix: String,+digits: String,+tail: String,+len: U32,+a: Tree.Tr
 def has_sign(+i: U32,+e: U32,+len: U32,+a: Tree.Tree<U32>,seen: {P.peek(a,i) == 45 : U32},at: N.lt(U32.to_nat(i),U32.to_nat(e))) ->
     {Bool.and(U32.is_eq(P.peek(a,i),45),U32.is_lt(i,e)) == True{} : Bool}:
   %Equal.sym(U32,P.peek(a,i),45,seen) : {Bool.and(U32.is_eq(_,45),U32.is_lt(i,e)) == True{} : Bool}
-  %L.u32_is_lt_nat(i,e) : {_ == True{} : Bool}
+  %Equal.sym(Bool,U32.is_lt(i,e),Nat.is_lt(U32.to_nat(i),U32.to_nat(e)),L.u32_is_lt_nat(i,e)) : {_ == True{} : Bool}
   at
 
 def seen_minus(+a: Tree.Tree<U32>,+i: U32,r: P.Reads("-",a,i)) -> {P.peek(a,i) == 45 : U32}:
@@ -157,7 +157,7 @@ def integer(+h: U32,+l: U32,+prefix: String,+tail: String,+len: U32,+a: Tree.Tre
   +hh = Neg.n_hi(Render.magnitude(s,h,l))
   +ll = Neg.n_lo(Render.magnitude(s,h,l))
   +txt = Render.digits(s,h,l)
-  +width = Parse.cap_of(k,b,cap,radix)
+  +width : Neg.WordWidth<cap> = Neg.WordWidth{Parse.cap_of(k,b,cap,radix)}
   +lim = Render.bound(s,h,l,top,cap,top_word,width,pos,{==})
   +eq : {R.i64.show(h,l) == body(s,txt) : String} =
     Equal.trans(String,R.i64.show(h,l),Bool.pick(String,s,"-" ++ txt,txt),body(s,txt),Render.signed_text(s,h,l,{==}),body_select(s,txt))
