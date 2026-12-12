@@ -1,0 +1,62 @@
+import Base
+import ./f64.bend as F
+import ./decimal-reader-align-proof.bend as Shift
+import ./decimal-read-proof.bend as Read
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
+import bend-mathlib@0.8.0.0/nat.bend as N
+
+def digits(ds: List<&2,U32>) -> Type:
+  match ds:
+    case Nil{}: Unit
+    case Con{x,tail}: N.lt(U32.to_nat(x),10n) & digits(tail)
+
+type Letter<-c: U32,-d: U32> is Data:
+  Letter{digit: {F.Rd.is_digit(c) == True{} : Bool},decoded: {U32.sub(c,48) == d : U32}}
+
+def translate(+c: U32,+d: U32,+rank: {U32.to_nat(c) == Nat.add(48n,U32.to_nat(d)) : Nat},fit: N.lt(U32.to_nat(d),10n)) -> Letter<c,d>:
+  +x = U32.to_nat(d)
+  +p = Nat.add(48n,x)
+  +n = U32.to_nat(c)
+  +within : N.lt(p,58n) = N.add_lt_add_left(x,10n,48n,fit)
+  +lo : N.le(48n,n) = (%Equal.sym(Nat,n,p,rank) : N.le(48n,_); N.le_add_right(48n,x))
+  +hi : N.le(n,57n) = (%Equal.sym(Nat,n,p,rank) : N.le(_,57n); N.le_of_lt_succ(p,57n,within))
+  +a : {U32.is_ge(c,48) == True{} : Bool} = (%Equal.sym(Bool,U32.is_ge(c,48),Nat.is_le(48n,n),L.u32_ge_le(c,48)) : {_ == True{} : Bool}; lo)
+  +b : {U32.is_le(c,57) == True{} : Bool} = (%Equal.sym(Bool,U32.is_le(c,57),Nat.is_le(n,57n),L.u32_is_le_nat(c,57)) : {_ == True{} : Bool}; hi)
+  +decoded : {U32.to_nat(U32.sub(c,48)) == x : Nat} =
+    Equal.trans(Nat,U32.to_nat(U32.sub(c,48)),Nat.sub(n,48n),x,L.u32_sub_nat(c,48,lo),
+      (%Equal.sym(Nat,n,p,rank) : {Nat.sub(_,48n) == x : Nat}
+       %Equal.sym(Nat,p,Nat.add(x,48n),N.add_comm(48n,x)) : {Nat.sub(_,48n) == x : Nat}
+       N.add_sub_cancel(x,48n)))
+  Letter{(%Equal.sym(Bool,U32.is_ge(c,48),True{},a) : {Bool.and(_,U32.is_le(c,57)) == True{} : Bool}; b),
+    L.u32_to_nat_inj(U32.sub(c,48),d,decoded)}
+
+def encode(+d: U32,+cap: Nat,word: {L.pow2(32n) == cap : Nat},room: N.lt(58n,cap),+fit: N.lt(U32.to_nat(d),10n)) -> Letter<U32.add(48,d),d>:
+  +p = Nat.add(48n,U32.to_nat(d))
+  +bound = N.lt_trans(p,58n,cap,N.add_lt_add_left(U32.to_nat(d),10n,48n,fit),room)
+  translate(U32.add(48,d),d,Shift.add_width(48,d,48n,U32.to_nat(d),cap,word,{==},{==},bound),fit)
+
+def push_all(ds: List<&2,U32>,+frac: Bool,+acc: F.Dec) -> F.Dec:
+  match ds:
+    case Nil{}: acc
+    case Con{d,tail}: push_all(tail,frac,F.Dec.push(frac,d,acc))
+
+def replay_one(+d: U32,+ds: List<&2,U32>,+tail: String,+frac: Bool,+acc: F.Dec,letter: Letter<U32.add(48,d),d>,
+    next: {F.Rd.digits(F.Sh.chars(ds) ++ tail,frac,F.Dec.push(frac,d,acc)) == (tail,push_all(ds,frac,F.Dec.push(frac,d,acc))) : String & F.Dec}) ->
+    {F.Rd.digits(F.Sh.chars(Con{d,ds}) ++ tail,frac,acc) == (tail,push_all(Con{d,ds},frac,acc)) : String & F.Dec}:
+  Letter{digit,decoded} = letter
+  +c = U32.add(48,d)
+  +s = F.Sh.chars(ds) ++ tail
+  -after : String & F.Dec = (tail,push_all(ds,frac,F.Dec.push(frac,d,acc)))
+  %Equal.sym(String & F.Dec,F.Rd.digits(SCon{Chr{c},s},frac,acc),F.Rd.digits(s,frac,F.Dec.push(frac,U32.sub(c,48),acc)),Read.step(c,s,frac,acc,digit)) :
+    {_ == after : String & F.Dec}
+  %Equal.sym(U32,U32.sub(c,48),d,decoded) : {F.Rd.digits(s,frac,F.Dec.push(frac,_,acc)) == after : String & F.Dec}
+  next
+
+def replay(ds: List<&2,U32>,+tail: String,+frac: Bool,+acc: F.Dec,+cap: Nat,+word: {L.pow2(32n) == cap : Nat},+room: N.lt(58n,cap),
+    valid: digits(ds),end: Read.fence(tail)) ->
+    {F.Rd.digits(F.Sh.chars(ds) ++ tail,frac,acc) == (tail,push_all(ds,frac,acc)) : String & F.Dec}:
+  match ds:
+    case Nil{}: Read.stop(tail,frac,acc,end)
+    case Con{+d,+rest}:
+      (h,t) = valid
+      replay_one(d,rest,tail,frac,acc,encode(d,cap,word,room,h),replay(rest,tail,frac,F.Dec.push(frac,d,acc),cap,word,room,t,end))
