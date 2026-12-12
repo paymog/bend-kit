@@ -27,10 +27,17 @@ def le(a: List<&2,U32>,m: U32,b: List<&2,U32>,n: U32) -> Bool:
 def shift_ok(+before: P.Power,+after: P.Power,+step: U32) -> Bool:
   Bool.and(U32.is_eq(U32.add(exp(before),step),exp(after)),Bool.and(U32.is_le(exp(before),4096),U32.is_le(step,4)))
 
-def tail_ok(+p: P.Power,+lo: U32,+hi: U32) -> Bool:
+def leading(p: P.Power) -> Bool:
+  match p:
+    case P.Power{a,b,c,d,e,exact}: U32.is_ge(a,2147483648)
+
+def bits_ok(+p: P.Power,+lo: U32,+hi: U32) -> Bool:
   +l = U32.is_zero(U32.and(lo,65535))
   +h = U32.is_zero(U32.and(hi,65535))
   Bool.pick(Bool,exact(p),Bool.and(l,h),Bool.not(l))
+
+def tail_ok(+p: P.Power,+lo: U32,+hi: U32) -> Bool:
+  Bool.and(leading(p),bits_ok(p,lo,hi))
 
 def up(+before: P.Power,+l0: U32,+h0: U32,+after: P.Power,+l1: U32,+h1: U32,+k: U32) -> Bool:
   +m = U32.shln(1,U32.to_nat(k))

@@ -96,7 +96,7 @@ def rows() -> C.Chain<True{},350n,0,0,70n>:
     from_362()}}}}}}}}}}}}
 
 def lookup(+base: Nat,+word: Nat,+D: Nat,+K: Nat,+i: Nat,r: B.Radix<base,word>,pos: N.lt(0n,D),low: N.le(350n,i),high: N.le(i,420n),
-    seed: M.Reached<base,D,Nat.mul(K,base),350n,C.get(350n),0,0>) -> Lookup.Enclosure(word,D,K,i,C.get(i)):
+    seed: M.Reached<base,D,Nat.mul(K,base),350n,C.get(350n),0,0>) -> Lookup.Verified(word,D,K,i,C.get(i)):
   Range.up(base,word,D,K,i,350n,70n,0,0,r,pos,low,high,rows(),seed)
 
 def finish(+base: Nat,+word: Nat,+D: Nat,+K: Nat,r: B.Radix<base,word>,seed: M.Reached<base,D,Nat.mul(K,base),350n,C.get(350n),0,0>) -> M.Reached<base,D,Nat.mul(K,base),420n,C.get(420n),57473,57478>:

@@ -52,14 +52,14 @@ def tail_case(b: Bool,+ex: Bool,+a: Nat,+l: U32,+h: U32,+lo: Nat,+hi: Nat,
     case True{}: tail_exact(a,l,h,lo,hi,ex,flag,le,he,Check.both(U32.is_zero(l),U32.is_zero(h),test))
     case False{}: Cell.StrictTail{flag,positive_at(a,l,lo,test,le)}
 
-def tails(+base: Nat,+word: Nat,+p: P.Power,+l: U32,+h: U32,+r: B.Radix<base,word>,test: {E.tail_ok(p,l,h) == True{} : Bool}) ->
+def tails(+base: Nat,+word: Nat,+p: P.Power,+l: U32,+h: U32,+r: B.Radix<base,word>,test: {E.bits_ok(p,l,h) == True{} : Bool}) ->
     Cell.Tails<E.exact(p),center(base,word,p),value(base,p,l),value(base,p,h)>:
   B.Radix{+radix,cap,+square,pos} = r
   tail_case(E.exact(p),E.exact(p),center(base,word,p),B.lo(l),B.lo(h),value(base,p,l),value(base,p,h),{==},
     B.endpoint_rank(base,word,p,l,radix,square),B.endpoint_rank(base,word,p,h,radix,square),test)
 
 def narrowed(+base: Nat,+word: Nat,+p: P.Power,+l: U32,+h: U32,+D: Nat,+C: Nat,
-    constants: B.Radix<base,word>,dp: N.lt(0n,D),test: {E.tail_ok(p,l,h) == True{} : Bool},
+    constants: B.Radix<base,word>,dp: N.lt(0n,D),test: {E.bits_ok(p,l,h) == True{} : Bool},
     enclosure: A.Range<D,Nat.mul(C,base),value(base,p,l),value(base,p,h)>) -> Cell.TableCell<W.rank(B.w4(p),word),D,C,E.exact(p)>:
   B.Radix{+radix,+cap,+square,+bp} = constants
   +w = W.rank(B.w4(p),word)

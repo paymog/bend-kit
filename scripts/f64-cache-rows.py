@@ -88,7 +88,7 @@ PROOF_IMPORTS = [
     "import ./decimal-cache-lookup-proof.bend as Lookup",
     "import bend-mathlib@0.8.0.0/nat.bend as N",
 ]
-GOAL = "Lookup.Enclosure(word,D,K,i,C.get(i))"
+GOAL = "Lookup.Verified(word,D,K,i,C.get(i))"
 ARGS = "+base: Nat,+word: Nat,+D: Nat,+K: Nat"
 
 

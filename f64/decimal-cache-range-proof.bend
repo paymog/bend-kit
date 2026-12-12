@@ -26,17 +26,17 @@ def below_bound(+i: Nat,+start: Nat,+count: Nat,low: N.le(Nat.sub(start,count),i
 def up(+base: Nat,+word: Nat,+d: Nat,+K: Nat,+i: Nat,+start: Nat,+count: Nat,+lo: U32,+hi: U32,
     +r: B.Radix<base,word>,pos: N.lt(0n,d),low: N.le(start,i),high: N.le(i,Nat.add(start,count)),
     rows: C.Chain<True{},start,lo,hi,count>,seed: M.Reached<base,d,Nat.mul(K,base),start,C.get(start),lo,hi>) ->
-    Lookup.Enclosure(word,d,K,i,C.get(i)):
+    Lookup.Verified(word,d,K,i,C.get(i)):
   +gap = Nat.sub(i,start)
-  %N.sub_add_cancel(i,start,low) : Lookup.Enclosure(word,d,K,_,C.get(_))
+  %N.sub_add_cancel(i,start,low) : Lookup.Verified(word,d,K,_,C.get(_))
   Lookup.narrow(base,word,d,K,Nat.add(gap,start),r,pos,Walk.up(gap,base,word,d,Nat.mul(K,base),start,lo,hi,count,r,rows,seed,above_bound(i,start,count,high)))
 
 def down(+base: Nat,+word: Nat,+d: Nat,+K: Nat,+i: Nat,+start: Nat,+count: Nat,+lo: U32,+hi: U32,
     +r: B.Radix<base,word>,pos: N.lt(0n,d),low: N.le(Nat.sub(start,count),i),high: N.le(i,start),span: N.le(count,start),
     rows: C.Chain<False{},start,lo,hi,count>,seed: M.Reached<base,d,Nat.mul(K,base),start,C.get(start),lo,hi>) ->
-    Lookup.Enclosure(word,d,K,i,C.get(i)):
+    Lookup.Verified(word,d,K,i,C.get(i)):
   +gap = Nat.sub(start,i)
-  %Lookup.below_index(i,start,high) : Lookup.Enclosure(word,d,K,_,C.get(_))
+  %Lookup.below_index(i,start,high) : Lookup.Verified(word,d,K,_,C.get(_))
   Lookup.narrow(base,word,d,K,Nat.sub(start,gap),r,pos,Walk.down(gap,start,base,word,d,Nat.mul(K,base),lo,hi,count,r,rows,seed,below_bound(i,start,count,low,span),N.sub_le(start,i)))
 
 def change_tails(+base: Nat,+d: Nat,+n: Nat,+i: Nat,-p: U32 & U32,+l: U32,+h: U32,
