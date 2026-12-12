@@ -26,3 +26,15 @@ def object_add(-k: Bytes.Bytes,-r: Ref.Val,-seen: Project.Fields(),+name: String
     Equal.trans(Map<&2,J.Val>,Map.set(&2,J.Val,m,b,c),Map.set(&2,J.Val,m,name,c),Map.set(&2,J.Val,m,name,v),
       Equal.cong(String,Map<&2,J.Val>,x => Map.set(&2,J.Val,m,x,c),b,name,key),
       Equal.cong(J.Val,Map<&2,J.Val>,x => Map.set(&2,J.Val,m,name,x),c,v,item)))
+
+def array_closed(xs: List<&1,Ref.Val>,+values: List<&2,J.Val>,same: {Container.items(xs) == values : List<&2,J.Val>}) ->
+    {Project.value(Ref.Arr{List.reverse(&1,Ref.Val,xs)}) == J.Arr{List.reverse(&2,J.Val,values)} : J.Val}:
+  -a = Container.items(xs)
+  Equal.trans(J.Val,Project.value(Ref.Arr{List.reverse(&1,Ref.Val,xs)}),J.Arr{List.reverse(&2,J.Val,a)},J.Arr{List.reverse(&2,J.Val,values)},
+    Container.close_array(xs),Equal.cong(List<&2,J.Val>,J.Val,b => J.Arr{List.reverse(&2,J.Val,b)},a,values,same))
+
+def object_closed(xs: Project.Fields(),+m: Map<&2,J.Val>,same: {Container.reversed(xs,Map.new(&2,J.Val)) == m : Map<&2,J.Val>}) ->
+    {Project.value(Ref.Obj{List.reverse(&1,Bytes.Bytes & Ref.Val,xs)}) == J.Obj{m} : J.Val}:
+  -a = Container.reversed(xs,Map.new(&2,J.Val))
+  Equal.trans(J.Val,Project.value(Ref.Obj{List.reverse(&1,Bytes.Bytes & Ref.Val,xs)}),J.Obj{a},J.Obj{m},
+    Container.close_object(xs),Equal.cong(Map<&2,J.Val>,J.Val,b => J.Obj{b},a,m,same))
