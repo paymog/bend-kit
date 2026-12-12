@@ -50,9 +50,10 @@ def zero_scale(+base: Nat,+word: {L.pow2(32n) == base : Nat}) ->
   +mid = U32.to_nat(4161)
   +z = U32.to_nat(5236)
   +step = Equal.cong(Nat,Nat,t => Nat.add(t,1075n),x,mid,Known.add_ranks(64,4097,4161,64n,U32.to_nat(4097),base,word,{==},{==},{==},{==},{==}))
-  Equal.trans(Nat,Nat.add(x,1075n),Nat.add(mid,1075n),b,step,
+  +total = Equal.trans(Nat,Nat.add(x,1075n),Nat.add(mid,1075n),b,step,
     Equal.trans(Nat,Nat.add(mid,1075n),z,b,Known.add_ranks(4161,1075,5236,mid,1075n,base,word,{==},{==},{==},{==},{==}),
       Equal.sym(Nat,b,z,Known.add_ranks(1,5235,5236,1n,U32.to_nat(5235),base,word,{==},{==},{==},{==},{==}))))
+  Equal.trans(Nat,Nat.add(x,1075n),b,Nat.add(0n,b),total,Equal.sym(Nat,Nat.add(0n,b),b,N.zero_add(b)))
 
 def overflow_scale(+base: Nat,+word: {L.pow2(32n) == base : Nat}) ->
     {Nat.add(116n,U32.to_nat(6143)) == Nat.add(U32.to_nat(5235),Nat.add(54n,970n)) : Nat}:
