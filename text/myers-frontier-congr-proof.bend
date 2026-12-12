@@ -9,7 +9,7 @@ def Probe(-E: Data) -> Type:
 
 def Test(-E: Data,-F: Data,-p: Probe(E),-q: Probe(F),-link: E -> F -> Nat -> Nat -> Nat -> Data) -> Type:
   @+a:E -> @+b:F -> @+md:Nat -> @+mi:Nat -> @+cap:Nat -> @+d:Nat -> @+i:Nat -> @+x:Nat ->
-    link(a,b,md,mi,cap) -> N.le(d,md) -> N.le(i,mi) -> N.le(x,cap) -> {p(a,d,i,x) == q(b,d,i,x) : Bool}
+    link(a,b,md,mi,cap) -> N.le(d,md) -> N.le(i,mi) -> @+fit:N.le(x,cap) -> {p(a,d,i,x) == q(b,d,i,x) : Bool}
 
 def Stop(-E: Data,-F: Data,-p: Probe(E),-link: E -> F -> Nat -> Nat -> Nat -> Data) -> Type:
   @+a:E -> @+b:F -> @+md:Nat -> @+mi:Nat -> @+cap:Nat -> @+d:Nat -> @+i:Nat ->
@@ -23,7 +23,7 @@ def diagonal(~E: Data,~F: Data,~link: E -> F -> Nat -> Nat -> Nat -> Data,a: W.A
     case W.At{ev,d,i} W.At{fv,v,j}: Room<E,F,link,ev,fv,cap,d,i,v,j>
 
 def edge(~E: Data,~F: Data,~p: Probe(E),~q: Probe(F),~link: E -> F -> Nat -> Nat -> Nat -> Data,~test: Test(E,F,p,q,link),
-  +a: W.At<E>,+b: W.At<F>,+cap: Nat,+x: Nat,proof: diagonal(~E,~F,~link,a,b,cap),fit: N.le(x,cap)) ->
+  +a: W.At<E>,+b: W.At<F>,+cap: Nat,+x: Nat,proof: diagonal(~E,~F,~link,a,b,cap),+fit: N.le(x,cap)) ->
   {W.at(~E,~p,a,x) == W.at(~F,~q,b,x) : Bool}:
   match a b:
     case W.At{+ev,+d,+i} W.At{+fv,+v,+j}:

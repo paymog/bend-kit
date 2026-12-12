@@ -3,7 +3,7 @@ import ./myers-reach-proof.bend as R
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def Test(-E: Data,-F: Data,-p: E -> Nat -> Bool,-q: F -> Nat -> Bool,-link: E -> F -> Nat -> Data) -> Type:
-  @+a:E -> @+b:F -> @+cap:Nat -> @+x:Nat -> link(a,b,cap) -> N.le(x,cap) -> {p(a,x) == q(b,x) : Bool}
+  @+a:E -> @+b:F -> @+cap:Nat -> @+x:Nat -> link(a,b,cap) -> @+fit:N.le(x,cap) -> {p(a,x) == q(b,x) : Bool}
 
 def Stop(-E: Data,-F: Data,-p: E -> Nat -> Bool,-link: E -> F -> Nat -> Data) -> Type:
   @+a:E -> @+b:F -> @+cap:Nat -> link(a,b,cap) -> {p(a,cap) == False{} : Bool}
