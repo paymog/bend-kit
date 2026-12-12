@@ -29,37 +29,37 @@ def Missing(xs: List<&2,U32>,+st: U32,+rest: List<&2,U32>) -> Data:
     case Con{+h,t}:
       Sigma<&2,&2,{U32.is_eq(Ref.num.trans(st,h),99) == False{} : Bool},_ => Missing(t,Ref.num.trans(st,h),rest)>
 
-def reject_step(+f: Nat,+g: Nat,+t: Tree.Tree<U32>,+n: U32,+st: U32,+start: U32,+at: U32,+x: U32,
+def reject_step(+f: Nat,+g: Nat,+t: Tree.Tree<U32>,+n: U32,+st: U32,+start: U32,+at: U32,+x: U32,-stack: List<&1,Ref.Open>,+d: U32,
     stop: {99 == Ref.num.trans(st,x) : U32},reject: {Ref.num.accepts(st) == False{} : Bool}) ->
-    {Ref.runb(f,g,Ref.level.r(0,Ref.num.b((Tree.reify(U32,t),x),at,start,st,Nil{})),n,False{},n) == None{} : Maybe<&1,Ref.Val>}:
+    {Ref.runb(f,g,Ref.level.r(d,Ref.num.b((Tree.reify(U32,t),x),at,start,st,stack)),n,False{},n) == None{} : Maybe<&1,Ref.Val>}:
   %Equal.sym(Bool,U32.is_eq(Ref.num.trans(st,x),99),True{},Shared.is99(Ref.num.trans(st,x),stop)) :
-    {Ref.runb(f,g,Ref.level.r(0,Ref.num.b.if(_,Tree.reify(U32,t),at,start,st,Ref.num.trans(st,x),Nil{})),n,False{},n) == None{} : Maybe<&1,Ref.Val>}
+    {Ref.runb(f,g,Ref.level.r(d,Ref.num.b.if(_,Tree.reify(U32,t),at,start,st,Ref.num.trans(st,x),stack)),n,False{},n) == None{} : Maybe<&1,Ref.Val>}
   %Equal.sym(Bool,Ref.num.accepts(st),False{},reject) :
-    {Ref.runb(f,g,Ref.level.r(0,Ref.num.b.stop(_,Tree.reify(U32,t),at,start,Nil{})),n,False{},n) == None{} : Maybe<&1,Ref.Val>}
-  Space.packed_fail(f,g,t,n,0)
+    {Ref.runb(f,g,Ref.level.r(d,Ref.num.b.stop(_,Tree.reify(U32,t),at,start,stack)),n,False{},n) == None{} : Maybe<&1,Ref.Val>}
+  Space.packed_fail(f,g,t,n,d)
 
-def end(+lp: Bool,+f: Nat,+g: Nat,+t: Tree.Tree<U32>,+n: U32,+st: U32,+start: U32,+i0: U32,+i: U32,+gi: Nat,
+def end(+lp: Bool,+f: Nat,+g: Nat,+t: Tree.Tree<U32>,+n: U32,+st: U32,+start: U32,+i0: U32,+i: U32,+gi: Nat,-stack: List<&1,Ref.Open>,+d: U32,
     +rest: List<&2,U32>,+el: {Shared.loop(st) == lp : Bool},+pend: Hub.Pend(lp,g,t,n,i0,i,gi,0n),+cur: Scan.Cur(rest,t,n,i),bad: Pairs(st,rest)) ->
-    {Space.run(1n+f,g,t,n,Ref.BNum{i0,start,st,Nil{}},0) == None{} : Maybe<&1,Ref.Val>}:
+    {Space.run(1n+f,g,t,n,Ref.BNum{i0,start,st,stack},d) == None{} : Maybe<&1,Ref.Val>}:
   (reject,e) = bad
   +c = Scan.first(rest)
   +stop = Hub.next.stop(rest,st,e)
   +scan = Hub.run.at(lp,st,g,t,n,i0,i,gi,0n,rest,el,pend,cur,Hub.stop.if(lp,st,c,el,stop))
-  Equal.trans(Maybe<&1,Ref.Val>,Space.run(1n+f,g,t,n,Ref.BNum{i0,start,st,Nil{}},0),
-    Ref.runb(f,g,Ref.level.r(0,Ref.num.b((Tree.reify(U32,t),c),i,start,st,Nil{})),n,False{},n),None{},
-    Hub.step.run(Shared.Loose{},f,g,t,n,start,st,Nil{},0,i0,i,c,scan),reject_step(f,g,t,n,st,start,i,c,stop,reject))
+  Equal.trans(Maybe<&1,Ref.Val>,Space.run(1n+f,g,t,n,Ref.BNum{i0,start,st,stack},d),
+    Ref.runb(f,g,Ref.level.r(d,Ref.num.b((Tree.reify(U32,t),c),i,start,st,stack)),n,False{},n),None{},
+    Hub.step.run(Shared.Loose{},f,g,t,n,start,st,stack,d,i0,i,c,scan),reject_step(f,g,t,n,st,start,i,c,stack,d,stop,reject))
 
 def walk(xs: List<&2,U32>,lp: Bool,dg: Bool,gi: Nat,+st: U32,+i0: U32,+i: U32,+f: Nat,
-    +rest: List<&2,U32>,+t: Tree.Tree<U32>,+n: U32,+g: Nat,+start: U32,
+    +rest: List<&2,U32>,+t: Tree.Tree<U32>,+n: U32,+g: Nat,+start: U32,-stack: List<&1,Ref.Open>,+d: U32,
     +el: {Shared.loop(st) == lp : Bool},+ed: {Ref.digit(Scan.first(xs)) == dg : Bool},
     +pend: Hub.Pend(lp,g,t,n,i0,i,gi,Scan.len(xs)),+room: N.le(Scan.len(xs),g),
     +cur: Scan.Cur(List.append(&2,U32,xs,rest),t,n,i),bad: Missing(xs,st,rest)) ->
-    {Space.run(Nat.add(Hub.steps(xs,st),f),g,t,n,Ref.BNum{i0,start,st,Nil{}},0) == None{} : Maybe<&1,Ref.Val>}:
+    {Space.run(Nat.add(Hub.steps(xs,st),f),g,t,n,Ref.BNum{i0,start,st,stack},d) == None{} : Maybe<&1,Ref.Val>}:
   match xs lp dg gi:
-    case Nil{} _ _ _: end(lp,f,g,t,n,st,start,i0,i,gi,rest,el,pend,cur,bad)
+    case Nil{} _ _ _: end(lp,f,g,t,n,st,start,i0,i,gi,stack,d,rest,el,pend,cur,bad)
     case Con{+c,+more} True{} True{} 0n:
       (same,missing) = pend
-      Empty.absurd({Space.run(Nat.add(Hub.steps(c <> more,st),f),g,t,n,Ref.BNum{i0,start,st,Nil{}},0) == None{} : Maybe<&1,Ref.Val>},
+      Empty.absurd({Space.run(Nat.add(Hub.steps(c <> more,st),f),g,t,n,Ref.BNum{i0,start,st,stack},d) == None{} : Maybe<&1,Ref.Val>},
         Shared.false_true(missing))
     case Con{+c,+more} True{} True{} 1n+ +h:
       match pend bad:
@@ -70,9 +70,9 @@ def walk(xs: List<&2,U32>,lp: Bool,dg: Bool,gi: Nat,+st: U32,+i0: U32,+i: U32,+f
           +run = Equal.trans(Array<U32> & U32 & U32,Ref.run(~Ref.digit,g,Tree.reify(U32,t),n,i0),
             Ref.run(~Ref.digit,1n+h,Tree.reify(U32,t),n,i),Ref.run(~Ref.digit,h,Tree.reify(U32,t),n,j),same,
             HubScan.run.one(~Ref.digit,c,x,t,n,i,h,cur,ed))
-          %Equal.sym(Bool,Shared.loop(st),True{},el) : {Space.run(Nat.add(Bool.pick(Nat,Bool.and(_,Ref.digit(c)),Hub.steps(more,st),1n+Hub.steps(more,Ref.num.trans(st,c))),f),g,t,n,Ref.BNum{i0,start,st,Nil{}},0) == None{} : Maybe<&1,Ref.Val>}
-          %Equal.sym(Bool,Ref.digit(c),True{},ed) : {Space.run(Nat.add(Bool.pick(Nat,Bool.and(True{},_),Hub.steps(more,st),1n+Hub.steps(more,Ref.num.trans(st,c))),f),g,t,n,Ref.BNum{i0,start,st,Nil{}},0) == None{} : Maybe<&1,Ref.Val>}
-          walk(more,True{},Ref.digit(Scan.first(more)),h,st,i0,j,f,rest,t,n,g,start,el,{==},(run,le),Shared.le.tail(Scan.len(more),g,room),
+          %Equal.sym(Bool,Shared.loop(st),True{},el) : {Space.run(Nat.add(Bool.pick(Nat,Bool.and(_,Ref.digit(c)),Hub.steps(more,st),1n+Hub.steps(more,Ref.num.trans(st,c))),f),g,t,n,Ref.BNum{i0,start,st,stack},d) == None{} : Maybe<&1,Ref.Val>}
+          %Equal.sym(Bool,Ref.digit(c),True{},ed) : {Space.run(Nat.add(Bool.pick(Nat,Bool.and(True{},_),Hub.steps(more,st),1n+Hub.steps(more,Ref.num.trans(st,c))),f),g,t,n,Ref.BNum{i0,start,st,stack},d) == None{} : Maybe<&1,Ref.Val>}
+          walk(more,True{},Ref.digit(Scan.first(more)),h,st,i0,j,f,rest,t,n,g,start,stack,d,el,{==},(run,le),Shared.le.tail(Scan.len(more),g,room),
             Scan.cur.next(c,x,t,n,i,cur),(%stays : Missing(more,_,rest); tail))
     case Con{+c,+more} True{} False{} +h:
       match bad:
@@ -82,11 +82,11 @@ def walk(xs: List<&2,U32>,lp: Bool,dg: Bool,gi: Nat,+st: U32,+i0: U32,+i: U32,+f
           +F = Nat.add(Hub.steps(more,st2),f)
           +x = List.append(&2,U32,more,rest)
           +le = Shared.le.tail(Scan.len(more),g,room)
-          %Equal.sym(Bool,Shared.loop(st),True{},el) : {Space.run(Nat.add(Bool.pick(Nat,Bool.and(_,Ref.digit(c)),Hub.steps(more,st),1n+Hub.steps(more,st2)),f),g,t,n,Ref.BNum{i0,start,st,Nil{}},0) == None{} : Maybe<&1,Ref.Val>}
-          %Equal.sym(Bool,Ref.digit(c),False{},ed) : {Space.run(Nat.add(Bool.pick(Nat,Bool.and(True{},_),Hub.steps(more,st),1n+Hub.steps(more,st2)),f),g,t,n,Ref.BNum{i0,start,st,Nil{}},0) == None{} : Maybe<&1,Ref.Val>}
-          Equal.trans(Maybe<&1,Ref.Val>,Space.run(1n+F,g,t,n,Ref.BNum{i0,start,st,Nil{}},0),Space.run(F,g,t,n,Ref.BNum{j,start,st2,Nil{}},0),None{},
-            Hub.walk.step(Shared.Loose{},True{},F,st,i0,i,h,Scan.len(c <> more),c,x,t,n,g,start,Nil{},0,el,pend,cur,ed,go),
-            walk(more,Shared.loop(st2),Ref.digit(Scan.first(more)),g,st2,j,j,f,rest,t,n,g,start,{==},{==},
+          %Equal.sym(Bool,Shared.loop(st),True{},el) : {Space.run(Nat.add(Bool.pick(Nat,Bool.and(_,Ref.digit(c)),Hub.steps(more,st),1n+Hub.steps(more,st2)),f),g,t,n,Ref.BNum{i0,start,st,stack},d) == None{} : Maybe<&1,Ref.Val>}
+          %Equal.sym(Bool,Ref.digit(c),False{},ed) : {Space.run(Nat.add(Bool.pick(Nat,Bool.and(True{},_),Hub.steps(more,st),1n+Hub.steps(more,st2)),f),g,t,n,Ref.BNum{i0,start,st,stack},d) == None{} : Maybe<&1,Ref.Val>}
+          Equal.trans(Maybe<&1,Ref.Val>,Space.run(1n+F,g,t,n,Ref.BNum{i0,start,st,stack},d),Space.run(F,g,t,n,Ref.BNum{j,start,st2,stack},d),None{},
+            Hub.walk.step(Shared.Loose{},True{},F,st,i0,i,h,Scan.len(c <> more),c,x,t,n,g,start,stack,d,el,pend,cur,ed,go),
+            walk(more,Shared.loop(st2),Ref.digit(Scan.first(more)),g,st2,j,j,f,rest,t,n,g,start,stack,d,{==},{==},
               Hub.pend.fresh(Shared.loop(st2),g,t,n,j,Scan.len(more),le),le,Scan.cur.next(c,x,t,n,i,cur),tail))
     case Con{+c,+more} False{} _ +h:
       match bad:
@@ -96,28 +96,28 @@ def walk(xs: List<&2,U32>,lp: Bool,dg: Bool,gi: Nat,+st: U32,+i0: U32,+i: U32,+f
           +F = Nat.add(Hub.steps(more,st2),f)
           +x = List.append(&2,U32,more,rest)
           +le = Shared.le.tail(Scan.len(more),g,room)
-          %Equal.sym(Bool,Shared.loop(st),False{},el) : {Space.run(Nat.add(Bool.pick(Nat,Bool.and(_,Ref.digit(c)),Hub.steps(more,st),1n+Hub.steps(more,st2)),f),g,t,n,Ref.BNum{i0,start,st,Nil{}},0) == None{} : Maybe<&1,Ref.Val>}
-          Equal.trans(Maybe<&1,Ref.Val>,Space.run(1n+F,g,t,n,Ref.BNum{i0,start,st,Nil{}},0),Space.run(F,g,t,n,Ref.BNum{j,start,st2,Nil{}},0),None{},
-            Hub.walk.step(Shared.Loose{},False{},F,st,i0,i,h,Scan.len(c <> more),c,x,t,n,g,start,Nil{},0,el,pend,cur,Unit{},go),
-            walk(more,Shared.loop(st2),Ref.digit(Scan.first(more)),g,st2,j,j,f,rest,t,n,g,start,{==},{==},
+          %Equal.sym(Bool,Shared.loop(st),False{},el) : {Space.run(Nat.add(Bool.pick(Nat,Bool.and(_,Ref.digit(c)),Hub.steps(more,st),1n+Hub.steps(more,st2)),f),g,t,n,Ref.BNum{i0,start,st,stack},d) == None{} : Maybe<&1,Ref.Val>}
+          Equal.trans(Maybe<&1,Ref.Val>,Space.run(1n+F,g,t,n,Ref.BNum{i0,start,st,stack},d),Space.run(F,g,t,n,Ref.BNum{j,start,st2,stack},d),None{},
+            Hub.walk.step(Shared.Loose{},False{},F,st,i0,i,h,Scan.len(c <> more),c,x,t,n,g,start,stack,d,el,pend,cur,Unit{},go),
+            walk(more,Shared.loop(st2),Ref.digit(Scan.first(more)),g,st2,j,j,f,rest,t,n,g,start,stack,d,{==},{==},
               Hub.pend.fresh(Shared.loop(st2),g,t,n,j,Scan.len(more),le),le,Scan.cur.next(c,x,t,n,i,cur),tail))
 
-def value_at(+c: U32,+more: List<&2,U32>,+rest: List<&2,U32>,+f: Nat,+g: Nat,+t: Tree.Tree<U32>,+n: U32,+i: U32,
+def value_at(+c: U32,+more: List<&2,U32>,+rest: List<&2,U32>,+f: Nat,+g: Nat,+t: Tree.Tree<U32>,+n: U32,+i: U32,-stack: List<&1,Ref.Open>,+d: U32,
     +cur: Scan.Cur(List.append(&2,U32,c <> more,rest),t,n,i),+room: N.le(Scan.len(c <> more),g),+bad: Missing(c <> more,0,rest),
-    first: Hub.NumFirst(c,Tree.reify(U32,t),n,i,Nil{})) ->
-    {Space.run(1n+Nat.add(Hub.steps(c <> more,0),f),g,t,n,Ref.BValue{i,Nil{}},0) == None{} : Maybe<&1,Ref.Val>}:
+    first: Hub.NumFirst(c,Tree.reify(U32,t),n,i,stack)) ->
+    {Space.run(1n+Nat.add(Hub.steps(c <> more,0),f),g,t,n,Ref.BValue{i,stack},d) == None{} : Maybe<&1,Ref.Val>}:
   (ws,step) = first
   +F = Nat.add(Hub.steps(c <> more,0),f)
-  Equal.trans(Maybe<&1,Ref.Val>,Space.run(1n+F,g,t,n,Ref.BValue{i,Nil{}},0),Space.run(F,g,t,n,Ref.BNum{i,i,0,Nil{}},0),None{},
-    Hub.value.step(Shared.Loose{},F,g,t,n,i,c,List.append(&2,U32,more,rest),Nil{},0,Ref.BNum{i,i,0,Nil{}},cur,ws,step),
-    walk(c <> more,Shared.loop(0),Ref.digit(c),g,0,i,i,f,rest,t,n,g,i,{==},{==},
+  Equal.trans(Maybe<&1,Ref.Val>,Space.run(1n+F,g,t,n,Ref.BValue{i,stack},d),Space.run(F,g,t,n,Ref.BNum{i,i,0,stack},d),None{},
+    Hub.value.step(Shared.Loose{},F,g,t,n,i,c,List.append(&2,U32,more,rest),stack,d,Ref.BNum{i,i,0,stack},cur,ws,step),
+    walk(c <> more,Shared.loop(0),Ref.digit(c),g,0,i,i,f,rest,t,n,g,i,stack,d,{==},{==},
       Hub.pend.fresh(Shared.loop(0),g,t,n,i,Scan.len(c <> more),room),room,cur,bad))
 
-def value(+c: U32,+more: List<&2,U32>,+rest: List<&2,U32>,+f: Nat,+g: Nat,+t: Tree.Tree<U32>,+n: U32,+i: U32,
+def value(+c: U32,+more: List<&2,U32>,+rest: List<&2,U32>,+f: Nat,+g: Nat,+t: Tree.Tree<U32>,+n: U32,+i: U32,-stack: List<&1,Ref.Open>,+d: U32,
     +cur: Scan.Cur(List.append(&2,U32,c <> more,rest),t,n,i),+room: N.le(Scan.len(c <> more),g),+bad: Missing(c <> more,0,rest)) ->
-    {Space.run(1n+Nat.add(Hub.steps(c <> more,0),f),g,t,n,Ref.BValue{i,Nil{}},0) == None{} : Maybe<&1,Ref.Val>}:
+    {Space.run(1n+Nat.add(Hub.steps(c <> more,0),f),g,t,n,Ref.BValue{i,stack},d) == None{} : Maybe<&1,Ref.Val>}:
   (+go,+tail) = bad
-  value_at(c,more,rest,f,g,t,n,i,cur,room,(go,tail),Hub.nf(c,Tree.reify(U32,t),n,i,Nil{},go))
+  value_at(c,more,rest,f,g,t,n,i,stack,d,cur,room,(go,tail),Hub.nf(c,Tree.reify(U32,t),n,i,stack,go))
 
 def not_zero(z: Bool,+c: U32,e: {U32.is_eq(c,48) == z : Bool},no_digit: {Ref.digit(c) == False{} : Bool}) ->
     {U32.is_eq(c,48) == False{} : Bool}:
@@ -157,7 +157,7 @@ def packed_minus(+w: String,+s: String,+t: Tree.Tree<U32>,+n: U32,
   Equal.trans(Maybe<&1,Ref.Val>,Space.run(4n+m,g,t,n,Ref.BValue{0,Nil{}},0),Space.run(4n+m,g,t,n,Ref.BValue{at,Nil{}},0),None{},
     Space.packed_value(p,xs,t,n,g,3n+m,0,at,Nil{},0,whole,Space.bytes_ok(w,Space.chars_ok(w,white)),
       Suffix.run_room(p,xs,t,n,0,g,whole,large),{==},Scan.cur.len(xs,t,n,at,part)),
-    value(45,Nil{},r,1n+m,g,t,n,at,part,Suffix.run_room(45 <> Nil{},r,t,n,at,g,part,large),minus(s,valid,no_digit)))
+    value(45,Nil{},r,1n+m,g,t,n,at,Nil{},0,part,Suffix.run_room(45 <> Nil{},r,t,n,at,g,part,large),minus(s,valid,no_digit)))
 
 def packed_document(+w: String,+s: String,+lim: Nat,+cap: N.le(lim,L.pow2(32n)),
     white: Scan.Oks(~J.is_ws,Domain.codes(w)),+text: Domain.Text(w ++ SCon{Chr{45},s},lim),no_digit: Text.no_digit(s)) ->

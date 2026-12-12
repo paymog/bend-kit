@@ -9,6 +9,7 @@ import ./json-projected-proof.bend as Reference
 import ./json-quote-document-reject-proof.bend as Quote
 import ./json-number-malformed-proof.bend as Number
 import ./json-keyword-document-proof.bend as Keyword
+import ./json-replay-document-proof.bend as JsonReplay
 
 def Laws.quoted_string_agreement(white, s, limit, cap, spaced, bounded):
   Quote.document(white,s,limit,cap,spaced,bounded)
@@ -18,6 +19,10 @@ def Laws.number_document_agreement(white, s, limit, cap, spaced, bounded, numeri
 
 def Laws.keyword_document_agreement(white, word, tail, limit, cap, spaced, bounded):
   Keyword.document(white,word,tail,limit,cap,spaced,bounded)
+
+def Laws.document_agreement(s, limit, cap, bounded):
+  (+scalars, +fits) = bounded
+  JsonReplay.document(s,limit,cap,scalars,fits)
 
 def Laws.lit_consumes_prefix(text, tail, off, left):
   Token.literal(text,tail,off,left)

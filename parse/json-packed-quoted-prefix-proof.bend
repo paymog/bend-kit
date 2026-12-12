@@ -56,28 +56,28 @@ def value(+xs: List<&2,Grammar.EscapeRun>,+plain: List<&2,U32>) -> Ref.Val:
   Ref.Str{Ref.w.done(Trace.append(Grammar.runs(xs),plain,Ref.w.new()))}
 
 def drive(+w: List<&2,U32>,+xs: List<&2,Grammar.EscapeRun>,+plain: List<&2,U32>,+tail: List<&2,U32>,+t: Tree.Tree<U32>,+n: U32,
-    +f: Nat,+g: Nat,+enough: N.le(U32.to_nat(n),g),white: Scan.Oks(~Ref.is_ws,w),
-    +cur: Scan.Cur(List.append(&2,U32,w,34 <> Trace.wire(Grammar.runs(xs),plain,tail)),t,n,0),good: Grammar.valid(xs,plain,tail)) ->
-    {Space.run(1n+Trace.fuel(Grammar.runs(xs),f),g,t,n,Ref.BValue{0,Nil{}},0) ==
-      Space.run(f,g,t,n,Ref.BAfter{value(xs,plain),Trace.advance(Grammar.runs(xs),plain,U32.add(Offset.advance(Scan.len(w),0),1)),Nil{}},0) : Maybe<&1,Ref.Val>}:
+    +f: Nat,+g: Nat,+start_at: U32,-stack: List<&1,Ref.Open>,+depth: U32,+enough: N.le(U32.to_nat(n),g),white: Scan.Oks(~Ref.is_ws,w),
+    +cur: Scan.Cur(List.append(&2,U32,w,34 <> Trace.wire(Grammar.runs(xs),plain,tail)),t,n,start_at),good: Grammar.valid(xs,plain,tail)) ->
+    {Space.run(1n+Trace.fuel(Grammar.runs(xs),f),g,t,n,Ref.BValue{start_at,stack},depth) ==
+      Space.run(f,g,t,n,Ref.BAfter{value(xs,plain),Trace.advance(Grammar.runs(xs),plain,U32.add(Offset.advance(Scan.len(w),start_at),1)),stack},depth) : Maybe<&1,Ref.Val>}:
   +rs = Grammar.runs(xs)
   +wire = Trace.wire(rs,plain,tail)
   +h = Trace.fuel(rs,f)
-  +i = Offset.advance(Scan.len(w),0)
+  +i = Offset.advance(Scan.len(w),start_at)
   +j = U32.add(i,1)
   +k = Trace.advance(rs,plain,j)
-  +lead = Suffix.cursor_after(w,34 <> wire,t,n,0,cur)
+  +lead = Suffix.cursor_after(w,34 <> wire,t,n,start_at,cur)
   +inside = Scan.cur.next(34,wire,t,n,i,lead)
   +size = Scan.cur.len(34 <> wire,t,n,i,lead)
   -init = Ref.w.new()
-  -start = Space.run(1n+h,g,t,n,Ref.BValue{0,Nil{}},0)
-  -mid = Space.run(1n+h,g,t,n,Ref.BValue{i,Nil{}},0)
-  -begin = Space.run(h,g,t,n,Ref.BEsc{j,init,False{},Nil{}},0)
-  -done = Space.run(f,g,t,n,Ref.BAfter{value(xs,plain),k,Nil{}},0)
-  +lead_eq : {start == mid : Maybe<&1,Ref.Val>} = Space.packed_value(w,34 <> wire,t,n,g,h,0,i,Nil{},0,cur,white,
-    Suffix.run_room(w,34 <> wire,t,n,0,g,cur,enough),{==},size)
-  +open_eq : {mid == begin : Maybe<&1,Ref.Val>} = Lead.value.step(Config.Loose{},h,g,t,n,i,34 <> wire,Nil{},0,Ref.BEsc{j,init,False{},Nil{}},lead,{==},{==})
-  +body_eq : {begin == done : Maybe<&1,Ref.Val>} = Grammar.body(xs,plain,tail,t,n,g,j,init,False{},Nil{},0,f,enough,inside,good)
+  -start = Space.run(1n+h,g,t,n,Ref.BValue{start_at,stack},depth)
+  -mid = Space.run(1n+h,g,t,n,Ref.BValue{i,stack},depth)
+  -begin = Space.run(h,g,t,n,Ref.BEsc{j,init,False{},stack},depth)
+  -done = Space.run(f,g,t,n,Ref.BAfter{value(xs,plain),k,stack},depth)
+  +lead_eq : {start == mid : Maybe<&1,Ref.Val>} = Space.packed_value(w,34 <> wire,t,n,g,h,start_at,i,stack,depth,cur,white,
+    Suffix.run_room(w,34 <> wire,t,n,start_at,g,cur,enough),{==},size)
+  +open_eq : {mid == begin : Maybe<&1,Ref.Val>} = Lead.value.step(Config.Loose{},h,g,t,n,i,34 <> wire,stack,depth,Ref.BEsc{j,init,False{},stack},lead,{==},{==})
+  +body_eq : {begin == done : Maybe<&1,Ref.Val>} = Grammar.body(xs,plain,tail,t,n,g,j,init,False{},stack,depth,f,enough,inside,good)
   Equal.trans(Maybe<&1,Ref.Val>,start,mid,done,lead_eq,Equal.trans(Maybe<&1,Ref.Val>,mid,begin,done,open_eq,body_eq))
 
 def replay(+w: List<&2,U32>,+xs: List<&2,Grammar.EscapeRun>,+plain: List<&2,U32>,+tail: List<&2,U32>,+t: Tree.Tree<U32>,+n: U32,
@@ -98,4 +98,4 @@ def replay(+w: List<&2,U32>,+xs: List<&2,Grammar.EscapeRun>,+plain: List<&2,U32>
   +room : N.le(1n+Scan.len(wire),m) = (%size : N.le(1n+Scan.len(wire),_); N.le_add_right(1n+Scan.len(wire),U32.to_nat(i)))
   -done = Space.run(f,g,t,n,Ref.BAfter{value(xs,plain),k,Nil{}},0)
   +bf : {g == 1n+h : Nat} = budget(rs,n,fits(Trace.fuel(rs,3n),Scan.len(wire),n,Trace.fuel_room(rs,plain,tail,3n),room))
-  Root.production(1n+h,t,n,done,bf,drive(w,xs,plain,tail,t,n,f,g,Space.enough(m),white,cur,good))
+  Root.production(1n+h,t,n,done,bf,drive(w,xs,plain,tail,t,n,f,g,0,Nil{},0,Space.enough(m),white,cur,good))

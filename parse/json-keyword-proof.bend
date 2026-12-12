@@ -130,19 +130,19 @@ def wire_source(+w: String,+lit: K.Literal,+s: String,ws: Token.All(~J.is_ws,w))
     Space.codes(w,r,ws),Equal.cong(List<&2,U32>,List<&2,U32>,xs => List.append(&2,U32,Domain.codes(w),xs),Domain.codes(Utf8.encode(r)),two,
       wire_literal(lit,s)))
 
-def packed_replay(+w: List<&2,U32>,+lit: K.Literal,+s: List<&2,U32>,+t: Tree.Tree<U32>,+n: U32,+g: Nat,+f: Nat,+i: U32,+j: U32,
-    +cur: Scan.Cur(List.append(&2,U32,w,List.append(&2,U32,Model.lit.bytes(lit),s)),t,n,0),
+def packed_replay(+w: List<&2,U32>,+lit: K.Literal,+s: List<&2,U32>,+t: Tree.Tree<U32>,+n: U32,+g: Nat,+f: Nat,+start_at: U32,+i: U32,+j: U32,
+    -stack: List<&1,Ref.Open>,+depth: U32,+cur: Scan.Cur(List.append(&2,U32,w,List.append(&2,U32,Model.lit.bytes(lit),s)),t,n,start_at),
     ws: Scan.Oks(~Ref.is_ws,w),room: N.le(Scan.len(w),g),
     +e1: {Nat.add(Scan.len(List.append(&2,U32,Model.lit.bytes(lit),s)),U32.to_nat(i)) == U32.to_nat(n) : Nat},
     e2: {Nat.add(Scan.len(s),U32.to_nat(j)) == U32.to_nat(n) : Nat}) ->
-    {Space.run(1n+f,g,t,n,Ref.BValue{0,Nil{}},0) == Space.run(f,g,t,n,Ref.BAfter{HK.literal.value(lit),j,Nil{}},0) : Maybe<&1,Ref.Val>}:
+    {Space.run(1n+f,g,t,n,Ref.BValue{start_at,stack},depth) == Space.run(f,g,t,n,Ref.BAfter{HK.literal.value(lit),j,stack},depth) : Maybe<&1,Ref.Val>}:
   +r = List.append(&2,U32,Model.lit.bytes(lit),s)
-  -start = Space.run(1n+f,g,t,n,Ref.BValue{0,Nil{}},0)
-  -mid = Space.run(1n+f,g,t,n,Ref.BValue{i,Nil{}},0)
-  -end = Space.run(f,g,t,n,Ref.BAfter{HK.literal.value(lit),j,Nil{}},0)
+  -start = Space.run(1n+f,g,t,n,Ref.BValue{start_at,stack},depth)
+  -mid = Space.run(1n+f,g,t,n,Ref.BValue{i,stack},depth)
+  -end = Space.run(f,g,t,n,Ref.BAfter{HK.literal.value(lit),j,stack},depth)
   Equal.trans(Maybe<&1,Ref.Val>,start,mid,end,
-    Space.packed_value(w,r,t,n,g,f,0,i,Nil{},0,cur,ws,room,packed_stop(lit,s),e1),
-    Packed.lit.scan(Config.Loose{},lit,s,f,g,t,n,i,j,Nil{},0,Scan.cur.drop(w,r,t,n,0,i,cur,e1),e2))
+    Space.packed_value(w,r,t,n,g,f,start_at,i,stack,depth,cur,ws,room,packed_stop(lit,s),e1),
+    Packed.lit.scan(Config.Loose{},lit,s,f,g,t,n,i,j,stack,depth,Scan.cur.drop(w,r,t,n,start_at,i,cur,e1),e2))
 
 def at_cursor(+w: String,+lit: K.Literal,+s: String,+lim: Nat,+cap: N.le(lim,L.pow2(32n)),+t: Tree.Tree<U32>,+n: U32,
     +white: Scan.Oks(~J.is_ws,Domain.codes(w)),+valid: Utf8.scalars(s),fit: N.lt(String.length(source(w,lit,s)),lim),
@@ -163,7 +163,7 @@ def at_cursor(+w: String,+lit: K.Literal,+s: String,+lim: Nat,+cap: N.le(lim,L.p
   +tail = Suffix.cursor_after(k,r,t,n,i,word)
   -got = Space.run(4n+f,g,t,n,Ref.BValue{0,Nil{}},0)
   -end = Space.run(3n+f,g,t,n,Ref.BAfter{HK.literal.value(lit),j,Nil{}},0)
-  +run = packed_replay(p,lit,r,t,n,g,3n+f,i,j,whole,Space.bytes_ok(w,Space.chars_ok(w,white)),
+  +run = packed_replay(p,lit,r,t,n,g,3n+f,0,i,j,Nil{},0,whole,Space.bytes_ok(w,Space.chars_ok(w,white)),
     Suffix.run_room(p,q,t,n,0,g,whole,bounded),Scan.cur.len(q,t,n,i,word),Scan.cur.len(r,t,n,j,tail))
   %Equal.sym(Nat,g,4n+f,N.add_comm(f,4n)) :
     {Project.result(Space.run(_,g,t,n,Ref.BValue{0,Nil{}},0)) == J.parse(source(w,lit,s)) : Maybe<&2,J.Val>}

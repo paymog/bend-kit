@@ -49,6 +49,15 @@ law keyword_document_agreement:
   {Projection.result(Json.parse.bytes(Json.utf8(white ++ SCon{Chr{Keyword.literal.first(word)},tail}))) ==
     J.parse(white ++ SCon{Chr{Keyword.literal.first(word)},tail}) : Maybe<&2,J.Val>}
 
+# The public parsers agree on every bounded Unicode scalar document,
+# including malformed input, nested containers, and duplicate object keys.
+law document_agreement:
+  for +s: String
+  for +limit: Nat
+  for cap: N.le(limit,L.pow2(32n))
+  for bounded: Domain.Text(s,limit)
+  {Projection.result(Json.parse.bytes(Json.utf8(s))) == J.parse(s) : Maybe<&2,J.Val>}
+
 law map_identity:
   for ~A: Data
   for ~p: P.Cur -> P.Res<A>

@@ -120,12 +120,19 @@ def exp_option(+l: G.Letter,+sig: G.Sign,+s: String,sign: Syntax.sign_stop(sig,s
   Miss.exp_missing(Syntax.lead_letter(l),Syntax.lead_sign(sig) ++ s,o,n,Miss.sign_at(sig,at),letter_tag(l),
     Miss.exp_tail(sig,s,at,P.dec(n),sign,no))
 
+def exp_body(+i: G.Integer,+f: G.Fraction,+l: G.Letter,+sig: G.Sign,+s: String,+lim: Nat,+cap: N.le(lim,L.pow2(32n)),
+    hi: Syntax.int_stop(i,Text.fraction_text(f) ++ SCon{Chr{Syntax.lead_letter(l)},Syntax.lead_sign(sig) ++ s}),
+    hf: Syntax.frac_stop(f,SCon{Chr{Syntax.lead_letter(l)},Syntax.lead_sign(sig) ++ s}),sign: Syntax.sign_stop(sig,s),no: Text.no_digit(s)) ->
+    Body(i,f,SCon{Chr{Syntax.lead_letter(l)},Syntax.lead_sign(sig) ++ s},lim):
+  +t = Syntax.lead_sign(sig) ++ s
+  +tail : String = SCon{Chr{Syntax.lead_letter(l)},t}
+  body(i,f,tail,lim,cap,hi,(+o => +n => room => Replay.fraction(f,tail,o,n,lim,cap,room,hf)),exp_option(l,sig,s,sign,no))
+
 def exponent(+w: String,+neg: Bool,+i: G.Integer,+f: G.Fraction,+l: G.Letter,+sig: G.Sign,+s: String,+lim: Nat,+cap: N.le(lim,L.pow2(32n)),
     fit: N.lt(String.length(w ++ (Text.number_text(neg,i,f,G.NoExponent{}) ++ SCon{Chr{Syntax.lead_letter(l)},Syntax.lead_sign(sig) ++ s})),lim),
     white: Token.All(~J.is_ws,w),hi: Syntax.int_stop(i,Text.fraction_text(f) ++ SCon{Chr{Syntax.lead_letter(l)},Syntax.lead_sign(sig) ++ s}),
     hf: Syntax.frac_stop(f,SCon{Chr{Syntax.lead_letter(l)},Syntax.lead_sign(sig) ++ s}),sign: Syntax.sign_stop(sig,s),no: Text.no_digit(s)) ->
     {J.parse(w ++ (Text.number_text(neg,i,f,G.NoExponent{}) ++ SCon{Chr{Syntax.lead_letter(l)},Syntax.lead_sign(sig) ++ s})) == None{} : Maybe<&2,J.Val>}:
   +t = Syntax.lead_sign(sig) ++ s
-  +tail : String = SCon{Chr{Syntax.lead_letter(l)},t}
   document(w,neg,i,f,Syntax.lead_letter(l),t,lim,cap,fit,white,letter_space(l),
-    body(i,f,tail,lim,cap,hi,(+o => +n => room => Replay.fraction(f,tail,o,n,lim,cap,room,hf)),exp_option(l,sig,s,sign,no)))
+    exp_body(i,f,l,sig,s,lim,cap,hi,hf,sign,no))
