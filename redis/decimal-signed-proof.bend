@@ -95,6 +95,11 @@ def lower_zero(+cap: Nat,+lo: Nat,+top: Nat,bound: N.le(D.pair(cap,top,lo),Nat.m
 def int_limit(+cap: Nat,+hi: U32,+lo: U32,+top: Nat) -> Data:
   N.le(D.number(cap,hi,lo),Nat.mul(top,cap))
 
+def or_true(a: Bool) -> {Bool.or(a,True{}) == True{} : Bool}:
+  match a:
+    case True{}: {==}
+    case False{}: {==}
+
 def allowed_at(small: Bool,+cap: Nat,+top: Nat,+word: U32,+hi: U32,+lo: U32,+top_word: {U32.to_nat(word) == top : Nat},+pos: N.lt(0n,cap),
     +bound: int_limit(cap,hi,lo,top),test: {U32.is_lt(hi,word) == small : Bool}) ->
     {Bool.or(U32.is_lt(hi,word),Bool.and(U32.is_eq(hi,word),U32.is_eq(lo,0))) == True{} : Bool}:
@@ -111,15 +116,15 @@ def allowed_at(small: Bool,+cap: Nat,+top: Nat,+word: U32,+hi: U32,+lo: U32,+top
         test)
       +h = N.le_antisymm(x,top,hi_at_most(cap,top,x,y,pos,bound),N.le_of_not_lt(x,top,below_top))
       +he = L.u32_to_nat_inj(hi,word,Equal.trans(Nat,x,top,U32.to_nat(word),h,Equal.sym(Nat,U32.to_nat(word),top,top_word)))
-      +lz = lower_zero(cap,y,top,(%Equal.sym(Nat,x,top,h) : N.le(D.pair(cap,_,y),Nat.mul(top,cap)); bound))
+      +lz = lower_zero(cap,y,top,(%h : N.le(D.pair(cap,_,y),Nat.mul(top,cap)); bound))
       +le = L.u32_to_nat_inj(lo,0,lz)
       %Equal.sym(U32,hi,word,he) : {Bool.or(U32.is_lt(_,word),Bool.and(U32.is_eq(_,word),U32.is_eq(lo,0))) == True{} : Bool}
       %Equal.sym(U32,lo,0,le) : {Bool.or(U32.is_lt(word,word),Bool.and(U32.is_eq(word,word),U32.is_eq(_,0))) == True{} : Bool}
       +refl = L.u32_is_eq_nat(word,word)
       %Equal.sym(Bool,U32.is_eq(word,word),Nat.is_eq(U32.to_nat(word),U32.to_nat(word)),refl) : {Bool.or(U32.is_lt(word,word),Bool.and(_,True{})) == True{} : Bool}
       %Equal.sym(Bool,Nat.is_eq(U32.to_nat(word),U32.to_nat(word)),True{},N.is_eq_refl(U32.to_nat(word))) :
-        {Bool.or(U32.is_lt(word,word),_) == True{} : Bool}
-      Bool.or_true(U32.is_lt(word,word))
+        {Bool.or(U32.is_lt(word,word),Bool.and(_,True{})) == True{} : Bool}
+      or_true(U32.is_lt(word,word))
 
 def allowed(small: Bool,+cap: Nat,+top: Nat,+hi: U32,+lo: U32,top_word: {U32.to_nat(2147483648) == top : Nat},pos: N.lt(0n,cap),
     bound: int_limit(cap,hi,lo,top),test: {U32.is_lt(hi,2147483648) == small : Bool}) ->

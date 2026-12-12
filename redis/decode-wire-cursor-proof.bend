@@ -169,10 +169,9 @@ def trailing(+prefix: String,+body: String,+tail: String,+len: U32,+a: Tree.Tree
 def field_within(+prefix: String,+body: String,+tail: String,+len: U32,+a: Tree.Tree<U32>,+limit: Nat,env: Buffer<len,a,limit>,
     split: {prefix ++ (body ++ tail) == B.Text(len,a) : String}) -> N.le(String.length(body),U32.to_nat(len)):
   +rest = body ++ tail
-  +w = String.length(B.Text(len,a))
   +n = String.length(body)
   +m = String.length(rest)
-  %Equal.sym(Nat,w,U32.to_nat(len),length(len,a,limit,env)) : N.le(n,_)
+  %length(len,a,limit,env) : N.le(n,_)
   %split : N.le(n,String.length(_))
   %Equal.sym(Nat,String.length(prefix ++ rest),Nat.add(String.length(prefix),m),P.length_append(prefix,rest)) : N.le(n,_)
   N.le_trans(n,m,Nat.add(String.length(prefix),m),

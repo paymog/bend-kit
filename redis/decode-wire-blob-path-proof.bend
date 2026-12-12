@@ -201,4 +201,4 @@ def verbatim(+prefix: String,+tail: String,+len: U32,+a: Tree.Tree<U32>,+nf: U32
         Leaf.read_field(p,fmt,fmt_tail,len,a,nf,f,limit,env,B.Valid{fc,fs},{==},fmt_split)),
       (%Equal.sym(U32,U32.add(i,4),C.pos(p ++ fmt_colon),p4) : {Bytes.slice(buf,_,U32.sub(n,4)) == (buf,tv) : Bytes.Bytes & Bytes.Bytes}
         %Equal.sym(U32,U32.sub(n,4),nt,Word.u32_add_sub(nt,4)) : {Bytes.slice(buf,C.pos(p ++ fmt_colon),_) == (buf,tv) : Bytes.Bytes & Bytes.Bytes}
-        Leaf.read_field(p ++ fmt_colon,txt,rest,len,a,nt,t,limit,env,B.Valid{tc,ts},{==},txt_split)))
+        Leaf.read_field(p ++ fmt_colon,txt,rest,len,a,nt,t,limit,env,B.Valid{tc,ts},{==},txt_split))))
