@@ -29,7 +29,7 @@ def ExactStep(+a: Writer.Buffer, +b: Writer.Buffer, +fin: Writer.Buffer, +e: Ent
 def single(+a: Writer.Buffer, +b: Writer.Buffer, +fin: Writer.Buffer, +e: Entry.Entry, +acc: List<&2, Entry.Entry>, +tail: List<&2, Entry.Entry>,
     +advance: N.le(1n+Run.blocks(a), Run.blocks(b)), ab: Prefix.Prefix(Run.content(a), Run.content(b)),
     next: Run.View(tail, Con{e, acc}, b, fin),
-    prove: {G.Canon(Run.len(fin), Run.tree(fin)) == True{} : Bool} -> Run.Room(fin, L.pow2(32n)) ->
+    prove: @+cf: {G.Canon(Run.len(fin), Run.tree(fin)) == True{} : Bool} -> @+room: Run.Room(fin, L.pow2(32n)) ->
       Prefix.Prefix(Run.content(b), Run.content(fin)) -> ExactStep(a, b, fin, e, acc, Step.blank())) -> Run.View(Con{e, tail}, acc, a, fin):
   (+c, +room, (+s, +link, _), (+f, bound, replay)) = next
   (c, room, Prefix.concat(Run.content(a), Run.content(b), Run.content(fin), ab, (s, link, Unit{})),
