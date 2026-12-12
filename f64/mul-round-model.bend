@@ -44,8 +44,15 @@ def midpoint_with(big: Bool,zero: Bool,+h: U32,+l: U32,+C: Nat,+D: Nat,+z: Nat,+
     case False{} False{}:
       Mid.rational_at(Packed.parity(l),Print.seed(L.pow2(16n),Packed.coeff(h,l),Fields.biased(h),Packed.adjust(h,l)),C,D)
 
-def midpoint_at(+big: Bool,+zero: Bool,+h: U32,+l: U32,+C: Nat,+D: Nat) -> Type:
-  midpoint_with(big,zero,h,l,C,D,L.pow2(1075n),overflow_midpoint())
+# Keep native cutoff terms inside their branches (bendlang/bend#1071).
+def midpoint_at(big: Bool,zero: Bool,+h: U32,+l: U32,+C: Nat,+D: Nat) -> Type:
+  match big zero:
+    case True{} _:
+      {empty_fraction(h,l) == True{} : Bool} & N.le(Nat.mul(overflow_midpoint(),D),C)
+    case False{} True{}:
+      N.le(Nat.mul(C,L.pow2(1075n)),D)
+    case False{} False{}:
+      Mid.rational_at(Packed.parity(l),Print.seed(L.pow2(16n),Packed.coeff(h,l),Fields.biased(h),Packed.adjust(h,l)),C,D)
 
 def rne_with(+sign: U32,+C: Nat,+D: Nat,+z: Nat,+o: Nat,out: F.F64) -> Type:
   match out:
@@ -53,7 +60,9 @@ def rne_with(+sign: U32,+C: Nat,+D: Nat,+z: Nat,+o: Nat,out: F.F64) -> Type:
       {Bits.sign(h) == sign : U32} & midpoint_with(exponent_all(h),Packed.zero(h,l),h,l,C,D,z,o)
 
 def rne(+sign: U32,+C: Nat,+D: Nat,out: F.F64) -> Type:
-  rne_with(sign,C,D,L.pow2(1075n),overflow_midpoint(),out)
+  match out:
+    case F.F64{+h,+l}:
+      {Bits.sign(h) == sign : U32} & midpoint_at(exponent_all(h),Packed.zero(h,l),h,l,C,D)
 
 def class_at(ex_all: Bool,empty: Bool) -> F.Cls:
   match ex_all empty:
