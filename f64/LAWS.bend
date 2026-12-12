@@ -1,6 +1,8 @@
 import Base
 import ./f64.bend as F
 import ./trunc-model.bend as TruncModel
+import ./mul-round-model.bend as MulModel
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 
 law trunc_fractional_bits:
   for x: F.F64
@@ -23,6 +25,12 @@ law floor_ceil_integral_bounds:
   {TruncModel.truncate(F.F64.floor(x)) == F.F64.floor(x) : F.F64} &
   {TruncModel.truncate(F.F64.ceil(x)) == F.F64.ceil(x) : F.F64}
 
+# Every bit pattern obeys the multiplication class rules or the exact nearest-even cell.
+law mul_rounds_to_nearest_even:
+  for +a: F.F64
+  for +b: F.F64
+  MulModel.Correct_at(L.pow2(32n),1075n,Nat.sub(L.pow2(54n),1n),970n,L.pow2(16n),a,b,F.F64.mul(a,b))
+
 def one() -> F.F64:
   F.F64.one()
 
@@ -44,13 +52,6 @@ law add_cancel:
 
 law add_neg_zero:
   {F.F64.add(bits(2147483648, 0), bits(2147483648, 0)) == bits(2147483648, 0) : F.F64}
-
-# (1 + 2^-52)^2 rounds to 1 + 2^-51.
-law mul_round:
-  {F.F64.mul(bits(1072693248, 1), bits(1072693248, 1)) == bits(1072693248, 2) : F.F64}
-
-law mul_neg_zero:
-  {F.F64.mul(bits(2147483648, 0), one()) == bits(2147483648, 0) : F.F64}
 
 law div_third:
   {F.F64.div(one(), F.F64.from_u32(3)) == bits(1070945621, 1431655765) : F.F64}
