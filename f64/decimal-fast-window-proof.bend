@@ -4,6 +4,7 @@ import ./decimal-fast-clamp-proof.bend as Clamp
 import ./decimal-nearest-proof.bend as W
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import ./decimal-fast-div10-proof.bend as D
+import ./decimal-whole-shift-proof.bend as Whole
 import ./decimal-retained-proof.bend as Order
 import ./decimal-cache-product-interval-proof.bend as Cell
 import ./round-remainder-proof.bend as Rem
@@ -126,3 +127,68 @@ def step_native(+cap: Nat,+lower: F.W2,+upper: F.W2,lo: F.W2 & U32,hi: F.W2 & U3
   +rank = Clamp.rank_increment(cap,up,q,c,Clamp.increment(up,cap,q,Order.local_width(32n,cap,word),room))
   step_bounds(W.rank(cap,lower),W.rank(cap,upper),x,W.rank(cap,q),W.rank(cap,u),U32.to_nat(r),U32.to_nat(v),zero,
     l_split,h_split,L.u32_is_eq_nat(r,0),l_fit,(%rank : Clamp.Inside(_,x,W.rank(cap,u)); bounds))
+
+def require_after(+x: Nat,+q: Nat,+d: Nat,+edge: Nat,below: N.le(Nat.mul(q,d),edge),inside: N.lt(edge,Nat.mul(x,d))) -> N.le(1n+q,x):
+  +p = Nat.mul(x,d)
+  +u = Nat.mul(q,d)
+  force(1n+q,x,Nat.is_le(1n+q,x),{==},no =>
+    N.lt_irrefl(p)(N.lt_of_le_of_lt(p,edge,p,N.le_trans(p,u,edge,N.mul_le_mul_right(x,q,d,N.le_of_lt_succ(x,q,no)),below),inside)))
+
+def require_closed(+x: Nat,+q: Nat,+d: Nat,+edge: Nat,pos: N.lt(0n,d),below: N.le(Nat.mul(q,d),edge),inside: N.le(edge,Nat.mul(x,d))) -> N.le(q,x):
+  +p = Nat.mul(x,d)
+  +u = Nat.mul(q,d)
+  force(q,x,Nat.is_le(q,x),{==},no =>
+    N.lt_irrefl(p)(N.lt_of_lt_of_le(p,u,p,Order.scale_strict(x,q,d,pos,no),N.le_trans(u,edge,p,below,inside))))
+
+def require_lower(even: Bool,exact: Bool,+x: Nat,+q: Nat,+d: Nat,+edge: Nat,pos: N.lt(0n,d),below: N.le(Nat.mul(q,d),edge),
+    endpoint: Cell.Endpoint(exact,Nat.mul(q,d),edge),inside: AsLower(even,edge,Nat.mul(x,d))) ->
+    N.le(Clamp.select(Bool.not(Bool.and(exact,even)),q),x):
+  match even exact:
+    case True{} True{}: require_closed(x,q,d,edge,pos,below,inside)
+    case True{} False{}:
+      +p = Nat.mul(x,d)
+      +u = Nat.mul(q,d)
+      force(1n+q,x,Nat.is_le(1n+q,x),{==},no =>
+        N.lt_irrefl(p)(N.lt_of_le_of_lt(p,u,p,N.mul_le_mul_right(x,q,d,N.le_of_lt_succ(x,q,no)),N.lt_of_lt_of_le(u,edge,p,endpoint,inside))))
+    case False{} True{}: require_after(x,q,d,edge,below,inside)
+    case False{} False{}: require_after(x,q,d,edge,below,inside)
+
+def upper_le(even: Bool,+a: Nat,+b: Nat,h: AsUpper(even,a,b)) -> N.le(a,b):
+  match even:
+    case True{}: h
+    case False{}: N.le_of_lt(a,b,h)
+
+def require_upper(+even: Bool,+x: Nat,+q: Nat,+d: Nat,+edge: Nat,above: N.lt(edge,Nat.mul(1n+q,d)),inside: AsUpper(even,Nat.mul(x,d),edge)) -> N.le(x,q):
+  +p = Nat.mul(x,d)
+  +u = Nat.mul(1n+q,d)
+  force(x,q,Nat.is_le(x,q),{==},no =>
+    N.lt_irrefl(p)(N.lt_of_le_of_lt(p,edge,p,upper_le(even,p,edge,inside),
+      N.lt_of_lt_of_le(edge,u,p,above,N.mul_le_mul_right(1n+q,x,d,N.succ_le_of_lt(q,x,no))))))
+
+def lower_back(zero: Bool,+l: Nat,+q: Nat,+r: Nat,+x: Nat,split: {D.push(10n,q,r) == l : Nat},
+    z: {zero == Nat.is_eq(r,0n) : Bool},room: N.le(l,Nat.mul(x,10n))) -> N.le(Clamp.select(Bool.not(zero),q),x):
+  match zero:
+    case True{}:
+      +e = N.eq_of_is_eq(r,0n,Equal.sym(Bool,True{},Nat.is_eq(r,0n),z))
+      lower_back_zero(l,q,x,(%e : {D.push(10n,q,_) == l : Nat}; split),room)
+    case False{}:
+      +pos = Equal.sym(Bool,True{},Nat.is_lt(0n,r),Equal.trans(Bool,True{},Bool.not(Nat.is_eq(r,0n)),Nat.is_lt(0n,r),
+        Equal.cong(Bool,Bool,Bool.not,False{},Nat.is_eq(r,0n),z),Whole.nonzero(r)))
+      lower_back_more(l,q,r,x,split,pos,room)
+
+def inverse_native(+cap: Nat,+lower: F.W2,+upper: F.W2,lo: F.W2 & U32,hi: F.W2 & U32,+x: Nat,
+    l: D.Exact(cap,lower,lo),h: D.Exact(cap,upper,hi),word: {L.pow2(32n) == cap : Nat},
+    room: Clamp.HighRoom(cap,FastQuot(lo)),bounds: Clamp.Inside(W.rank(cap,lower),Nat.mul(x,10n),W.rank(cap,upper))) ->
+    Clamp.Inside(W.rank(cap,Ceiling(lo)),x,W.rank(cap,FastQuot(hi))):
+  (+q,+r) = lo
+  (+u,+v) = hi
+  (l_split,_) = l
+  (h_split,h_fit) = h
+  (low,high) = bounds
+  +zero = U32.is_zero(r)
+  +up = Bool.not(zero)
+  +c = F.Fast.inc(up,q)
+  +rank = Clamp.rank_increment(cap,up,q,c,Clamp.increment(up,cap,q,Order.local_width(32n,cap,word),room))
+  +lower_fit : N.le(W.rank(cap,c),x) = (%Equal.sym(Nat,W.rank(cap,c),Clamp.select(up,W.rank(cap,q)),rank) : N.le(_,x);
+    lower_back(zero,W.rank(cap,lower),W.rank(cap,q),U32.to_nat(r),x,l_split,L.u32_is_eq_nat(r,0),low))
+  (lower_fit,upper_back(W.rank(cap,u),x,U32.to_nat(v),W.rank(cap,upper),h_split,h_fit,high))
