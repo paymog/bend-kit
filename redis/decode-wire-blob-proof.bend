@@ -109,6 +109,6 @@ def payload_window(+prefix: String,+payload: String,+tail: String,+len: U32,+a: 
   +lf : {R.crlf.at(D.Buf(len,a),y) == (D.Buf(len,a),True{}) : Bytes.Bytes & Bool} =
     crlf(len,a,y,Read.reads("\r\n",tail,p,len,a,y,limit,cap,valid,after,end))
   PayloadWindow{fits(len,x,U32.add(n,2),(%Equal.sym(Nat,U32.to_nat(U32.add(n,2)),want,change) : N.le(Nat.add(U32.to_nat(x),_),U32.to_nat(len)); fit)),
-    (%later : {R.crlf.at(D.Buf(len,a),_) == (D.Buf(len,a),True{}) : Bytes.Bytes & Bool}; lf),
+    (%Equal.sym(U32,U32.add(x,n),y,later) : {R.crlf.at(D.Buf(len,a),_) == (D.Buf(len,a),True{}) : Bytes.Bytes & Bool}; lf),
     (%Equal.sym(U32,U32.add(x,n),y,later) : {U32.add(_,2) == C.pos(line) : U32}
       C.append_position(p,"\r\n",tail,len,a,2,limit,env,after,{==}))}

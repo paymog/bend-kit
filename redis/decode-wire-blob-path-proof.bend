@@ -172,11 +172,11 @@ def verbatim(+prefix: String,+tail: String,+len: U32,+a: Tree.Tree<U32>,+nf: U32
     %nf3 : {U32.to_nat(_) == String.length(fmt) : Nat}
     Equal.sym(Nat,String.length(fmt),U32.to_nat(nf),nf_eq))
   +size4 : {4n == String.length(fmt_colon) : Nat} = (
-    %Text.length_append(fmt,":") : {4n == _ : Nat}
+    %Equal.sym(Nat,String.length(fmt_colon),Nat.add(String.length(fmt),1n),Text.length_append(fmt,":")) : {4n == _ : Nat}
     %size3 : {4n == Nat.add(_,1n) : Nat}
     {==})
   +width : {Nat.add(U32.to_nat(nt),4n) == String.length(body) : Nat} = (
-    %Text.length_append(fmt_colon,txt) : {Nat.add(U32.to_nat(nt),4n) == _ : Nat}
+    %Equal.sym(Nat,String.length(body),Nat.add(String.length(fmt_colon),String.length(txt)),Text.length_append(fmt_colon,txt)) : {Nat.add(U32.to_nat(nt),4n) == _ : Nat}
     %size4 : {Nat.add(U32.to_nat(nt),4n) == Nat.add(_,String.length(txt)) : Nat}
     %Equal.sym(Nat,String.length(txt),U32.to_nat(nt),nt_eq) : {Nat.add(U32.to_nat(nt),4n) == Nat.add(4n,_) : Nat}
     N.add_comm(U32.to_nat(nt),4n))
