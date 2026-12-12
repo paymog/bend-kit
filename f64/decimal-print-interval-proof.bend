@@ -2,6 +2,7 @@ import Base
 import ./f64.bend as F
 import ./decimal-add-proof.bend as Add
 import ./decimal-limb-proof.bend as Big
+import ./decimal-div-proof.bend as Digit
 import ./decimal-order-proof.bend as Canon
 import bend-mathlib@0.8.0.0/nat.bend as N
 
@@ -50,3 +51,23 @@ def high(+even: Bool,+r: List<&2,U32>,+mp: List<&2,U32>,+s: List<&2,U32>,+base: 
     cr: Canon.canonical(r,base),cm: Canon.canonical(mp,base),cs: Canon.canonical(s,base),base_pos: N.lt(0n,base)) ->
     {F.Sh.high(even,r,mp,s) == above(even,Nat.add(Big.value(base,r),Big.value(base,mp)),Big.value(base,s)) : Bool}:
   high_sum(even,r,mp,s,base,cs,Add.add(r,mp,0,base,cap,radix,base_pos,cr,cm))
+
+def not_greater(c: Cmp,skip: {Cmp.is_gt(c) == False{} : Bool}) -> {Cmp.is_le(c) == True{} : Bool}:
+  match c:
+    case LT{}: {==}
+    case EQ{}: {==}
+    case GT{}: Equal.sym(Bool,True{},False{},skip)
+
+def no_candidate(even: Bool,+r: Nat,+mm: Nat,+mp: Nat,+s: Nat,
+    down: {below(even,r,mm) == False{} : Bool},up: {above(even,Nat.add(r,mp),s) == False{} : Bool}) ->
+    N.le(Nat.add(mm,mp),s):
+  match even:
+    case True{}:
+      +rp = Nat.add(r,mp)
+      +less = N.lt_of_not_le(r,mm,down)
+      +left = N.add_lt_add_right(mm,r,mp,less)
+      +right = Digit.lt_case(Nat.cmp(rp,s),up)
+      N.le_of_lt(Nat.add(mm,mp),s,N.lt_trans(Nat.add(mm,mp),rp,s,left,right))
+    case False{}:
+      +rp = Nat.add(r,mp)
+      N.le_trans(Nat.add(mm,mp),rp,s,N.add_le_add_right(mm,r,mp,N.le_of_not_lt(r,mm,down)),not_greater(Nat.cmp(rp,s),up))

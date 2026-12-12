@@ -5,6 +5,7 @@ import ./decimal-order-proof.bend as Canon
 import ./decimal-div-proof.bend as Digit
 import ./decimal-limb-proof.bend as Big
 import ./decimal-print-pick-proof.bend as Pick
+import ./decimal-print-interval-proof.bend as End
 import ./decimal-scale-proof.bend as Scale
 import ./round-remainder-proof.bend as Rem
 import ./decimal-sub-proof.bend as Sub
@@ -130,3 +131,22 @@ def step(+even: Bool,+base: Nat,+cap: Nat,+r: List<&2,U32>,+s: List<&2,U32>,+mp:
     rc: Canon.canonical(r,base),sc: Canon.canonical(s,base),pc: Canon.canonical(mp,base),mc: Canon.canonical(mm,base)) -> Emission<even,base,r,s,mp,mm>:
   from_tens(even,base,cap,r,s,mp,mm,word,room,add,sub,base_pos,fit,margin,sc,
     ten(base,cap,r,add,ten_fit,base_pos,rc),ten(base,cap,mp,add,ten_fit,base_pos,pc),ten(base,cap,mm,add,ten_fit,base_pos,mc))
+
+def LastDigit(+out: F.Dig) -> Type:
+  Sigma<&2,&1,U32,d => {out == F.Last{d} : F.Dig}>
+
+def wide_result(+even: Bool,+n: Nat,+s: Nat,+mm: Nat,+mp: Nat,+r: Nat,out: F.Dig,
+    wide: N.lt(s,Nat.add(mm,mp)),decision: Pick.Choose(even,n,s,mm,mp,r,out)) -> LastDigit(out):
+  match out:
+    case F.Last{+d}: (d,{==})
+    case F.More{d,st}:
+      (lo,hi) = decision
+      Empty.absurd(LastDigit(F.More{d,st}),
+        N.lt_irrefl(s)(N.lt_of_lt_of_le(s,Nat.add(mm,mp),s,wide,End.no_candidate(even,r,mm,mp,s,lo,hi))))
+
+def stop_wide(+even: Bool,+base: Nat,+r: List<&2,U32>,+s: List<&2,U32>,+mp: List<&2,U32>,+mm: List<&2,U32>,
+    wide: N.lt(Big.value(base,s),Nat.add(Nat.mul(Big.value(base,mm),10n),Nat.mul(Big.value(base,mp),10n))),
+    tick: Emission<even,base,r,s,mp,mm>) -> LastDigit(F.Sh.digit(even,F.St{r,s,mp,mm})):
+  Emission{remainder,decision} = tick
+  wide_result(even,Nat.mul(Big.value(base,r),10n),Big.value(base,s),Nat.mul(Big.value(base,mm),10n),Nat.mul(Big.value(base,mp),10n),
+    Big.value(base,remainder),F.Sh.digit(even,F.St{r,s,mp,mm}),wide,decision)
