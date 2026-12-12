@@ -78,11 +78,8 @@ def by_class_with(a: F.Cls,b: F.Cls,+ah: U32,+al: U32,+bh: U32,+bl: U32,+s: U32,
     case F.Fin{} F.Inf{}: infinite_at(Packed.zero(ah,al),s,out)
     case F.Fin{} F.Fin{}: finite_result(Packed.zero(ah,al),Packed.zero(bh,bl),s,C,D,z,o,radix,out)
 
-def by_class(+a: F.Cls,+b: F.Cls,+ah: U32,+al: U32,+bh: U32,+bl: U32,+s: U32,+out: F.F64) -> Type:
-  by_class_with(a,b,ah,al,bh,bl,s,numerator(ah,al,bh,bl),denominator(ah,bh),
-    L.pow2(1075n),Nat.mul(Nat.sub(L.pow2(54n),1n),L.pow2(970n)),L.pow2(16n),out)
-
-def Correct(a: F.F64,b: F.F64,+out: F.F64) -> Type:
+def Correct_at(+base: Nat,+zero_exp: Nat,+coef: Nat,+over_exp: Nat,+radix: Nat,a: F.F64,b: F.F64,+out: F.F64) -> Type:
   match a b:
     case F.F64{+ah,+al} F.F64{+bh,+bl}:
-      by_class(class(ah,al),class(bh,bl),ah,al,bh,bl,U32.xor(Bits.sign(ah),Bits.sign(bh)),out)
+      by_class_with(class(ah,al),class(bh,bl),ah,al,bh,bl,U32.xor(Bits.sign(ah),Bits.sign(bh)),
+        numerator_at(base,ah,al,bh,bl),denominator(ah,bh),L.pow2(zero_exp),Nat.mul(coef,L.pow2(over_exp)),radix,out)

@@ -32,10 +32,13 @@ def not_finite(all: Bool,z: Bool,t: {F.Cls.fin(M.class_at(all,z)) == True{} : Bo
 def finite_flag(+h: U32,+l: U32,e: {M.class(h,l) == F.Fin{} : F.Cls}) -> {M.exponent_all(h) == False{} : Bool}:
   not_finite(M.exponent_all(h),M.empty_fraction(h,l),Equal.cong(F.Cls,Bool,F.Cls.fin,M.class(h,l),F.Fin{},e))
 
+def significands(+a: U32,+al: U32,+b: U32,+bl: U32) -> F.F64:
+  F.mul.sig(Bits.sign(a),P.exponent(a),P.mantissa(a,al),Bits.sign(b),P.exponent(b),P.mantissa(b,bl))
+
 def Core(+a: U32,+al: U32,+b: U32,+bl: U32,+C: Nat,+D: Nat,+Z: Nat,+O: Nat,+R: Nat) -> Type:
   {M.exponent_all(a) == False{} : Bool} -> {M.exponent_all(b) == False{} : Bool} ->
   {Packed.zero(a,al) == False{} : Bool} -> {Packed.zero(b,bl) == False{} : Bool} ->
-  M.rne_with(sign(a,b),C,D,Z,O,R,F.mul.sig(Bits.sign(a),P.exponent(a),P.mantissa(a,al),Bits.sign(b),P.exponent(b),P.mantissa(b,bl)))
+  M.rne_with(sign(a,b),C,D,Z,O,R,significands(a,al,b,bl))
 
 def chosen(az: Bool,bz: Bool,s: U32,out: F.F64) -> F.F64:
   match az bz:
