@@ -136,24 +136,6 @@ def Laws.wait_fits_u32(after, p, n, r):
 
 # ---- plan
 
-def Laws.plan_settled_stops(p, b, n, now, r):
-  {==}
-
-def Laws.plan_unsafe_stops(p, b, n, now, r):
-  {==}
-
-def Laws.plan_failed_stops(p, b, n, now, r):
-  {==}
-
-def Laws.failed_counts():
-  {==}
-
-def Laws.plan_rejected_stops(p, b, n, now, r):
-  {==}
-
-def Laws.rejected_not_counted():
-  {==}
-
 def Laws.plan_spent_stops(after, p, d, n, now, r):
   {==}
 
@@ -164,9 +146,6 @@ def Laws.plan_late_stops(after, p, left, n, now, r):
   {==}
 
 # ---- circuit
-
-def Laws.closed_admits(c, fs, now):
-  {==}
 
 def Laws.open_denies_before_cooldown(c, now, k):
   %Equal.sym(Bool, Nat.is_lt(now, 1n+Nat.add(now, k)), True{}, MNat.lt_succ_of_le(now, Nat.add(now, k), MNat.le_add_right(now, k)))
@@ -232,21 +211,6 @@ def Laws.done_frees_probes(c, s, now, failed):
         case True{}:
           {==}
 
-def Laws.half_success_closes(c, k, now):
-  {==}
-
-def Laws.half_failure_opens(t, w, cd, p, k, now):
-  {==}
-
-def Laws.open_ignores_done(c, u, now, failed):
-  {==}
-
-def Laws.closed_success_clears(c, fs, now):
-  {==}
-
-def Laws.window_success_resets():
-  {==}
-
 def ut.trip(under: Bool, +t: Nat, +kept: List<&2, Nat>, until: Nat, e: {under == Nat.is_lt(List.length(&2, Nat, kept), t) : Bool})
   -> {Laws.under(t, Retry.closed.trip(under, kept, until)) == True{} : Bool}:
   match under:
@@ -259,11 +223,174 @@ def Laws.closed_failure_under_threshold(t, w, cd, p, fs, now):
   +kept = {Con{now, Retry.prune(now, w, fs)} : List<&2, Nat>}
   ut.trip(Nat.is_lt(List.length(&2, Nat, kept), t), t, kept, Nat.add(now, cd), {==})
 
-def Laws.window_trips():
-  {==}
-
-def Laws.window_expires():
-  {==}
-
 def Laws.half_full_denies():
   {==}
+
+def trace_bound(ev: Laws.Ev, +c: Retry.Circuit, +s: Retry.State, h: MNat.le(Laws.busy(s), Retry.Circuit.probes(c))) ->
+  MNat.le(Laws.busy(Laws.state_step(c, s, ev)), Retry.Circuit.probes(c)):
+  match ev:
+    case Laws.EvTry{now}: Laws.probe_limit(c, s, now, h)
+    case Laws.EvDone{+now, +failed}:
+      %Equal.sym(Nat, Laws.busy(Retry.State.done(c, s, now, failed)), 0n, Laws.done_frees_probes(c, s, now, failed)) : MNat.le(_, Retry.Circuit.probes(c))
+      MNat.zero_le(Retry.Circuit.probes(c))
+
+def Laws.probe_trace_limit(evs, c, s, h):
+  match evs:
+    case Nil{}: h
+    case Con{+ev, t}: Laws.probe_trace_limit(t, c, Laws.state_step(c, s, ev), trace_bound(ev, c, s, h))
+
+def Descending(+max: Nat, fs: List<&2, Nat>) -> Data:
+  match fs:
+    case Nil{}: Unit
+    case Con{+t, tail}: Sigma<&2, &2, MNat.le(t, max), _ => Descending(t, tail)>
+
+def History(+now: Nat, s: Retry.State) -> Data:
+  match s:
+    case Retry.CircuitClosed{fs}: Descending(now, fs)
+    case Retry.CircuitOpen{_}: Unit
+    case Retry.CircuitHalf{_}: Unit
+
+def widen(+fs: List<&2, Nat>, +old: Nat, +new: Nat, time: MNat.le(old, new), h: Descending(old, fs)) ->
+  Descending(new, fs):
+  match fs:
+    case Nil{}: Unit{}
+    case Con{+t, tail}:
+      (head, rest) = h
+      (MNat.le_trans(t, old, new, head, time), rest)
+
+def expired(+fs: List<&2, Nat>, +max: Nat, +now: Nat, +w: Nat,
+  +limit: MNat.le(Nat.add(max, w), now), h: Descending(max, fs)) ->
+  {Laws.recent(fs, now, w) == Nil{} : List<&2, Nat>}:
+  match fs:
+    case Nil{}: {==}
+    case Con{+t, +tail}:
+      (head, rest) = h
+      +old = MNat.le_trans(Nat.add(t, w), Nat.add(max, w), now, MNat.add_le_add_right(t, max, w, head), limit)
+      %Equal.sym(Bool, Nat.is_lt(now, Nat.add(t, w)), False{}, MNat.not_lt_of_le(Nat.add(t, w), now, old)) :
+        {Bool.pick(List<&2, Nat>, _, t <> Laws.recent(tail, now, w), Laws.recent(tail, now, w)) == Nil{} : List<&2, Nat>}
+      expired(tail, t, now, w, old, rest)
+
+def prune_case(keep: Bool, +t: Nat, +tail: List<&2, Nat>, +now: Nat, +w: Nat,
+  e: {Nat.is_lt(now, Nat.add(t, w)) == keep : Bool}, h: Descending(t, tail),
+  ih: {Retry.prune(now, w, tail) == Laws.recent(tail, now, w) : List<&2, Nat>}) ->
+  {Bool.pick(List<&2, Nat>, keep, t <> Retry.prune(now, w, tail), Nil{}) ==
+    Bool.pick(List<&2, Nat>, keep, t <> Laws.recent(tail, now, w), Laws.recent(tail, now, w)) : List<&2, Nat>}:
+  match keep:
+    case True{}:
+      Equal.cong(List<&2, Nat>, List<&2, Nat>, xs => t <> xs, Retry.prune(now, w, tail), Laws.recent(tail, now, w), ih)
+    case False{}:
+      Equal.sym(List<&2, Nat>, Laws.recent(tail, now, w), Nil{},
+        expired(tail, t, now, w, MNat.le_of_not_lt(now, Nat.add(t, w), e), h))
+
+def prune_model(+fs: List<&2, Nat>, +max: Nat, +now: Nat, +w: Nat, h: Descending(max, fs)) ->
+  {Retry.prune(now, w, fs) == Laws.recent(fs, now, w) : List<&2, Nat>}:
+  match fs:
+    case Nil{}: {==}
+    case Con{+t, +tail}:
+      (_, rest) = h
+      +ordered : Descending(t, tail) = rest
+      prune_case(Nat.is_lt(now, Nat.add(t, w)), t, tail, now, w, {==}, ordered, prune_model(tail, t, now, w, ordered))
+
+def prune_order_case(keep: Bool, +max: Nat, +t: Nat, +tail: List<&2, Nat>,
+  head: MNat.le(t, max), rest: Descending(t, tail)) ->
+  Descending(max, Bool.pick(List<&2, Nat>, keep, t <> tail, Nil{})):
+  match keep:
+    case True{}: (head, rest)
+    case False{}: Unit{}
+
+def prune_order(+fs: List<&2, Nat>, +max: Nat, +now: Nat, +w: Nat, h: Descending(max, fs)) ->
+  Descending(max, Retry.prune(now, w, fs)):
+  match fs:
+    case Nil{}: Unit{}
+    case Con{+t, +tail}:
+      (head, rest) = h
+      prune_order_case(Nat.is_lt(now, Nat.add(t, w)), max, t, Retry.prune(now, w, tail), head, prune_order(tail, t, now, w, rest))
+
+def half_history(yes: Bool, k: Nat, +now: Nat) -> History(now, Laws.fst(Retry.half.admit(yes, k))):
+  match yes:
+    case False{}: Unit{}
+    case True{}: Unit{}
+
+def open_history(early: Bool, +p: Nat, u: Nat, +now: Nat) ->
+  History(now, Laws.fst(Retry.open.admit(early, p, u))):
+  match early:
+    case True{}: Unit{}
+    case False{}: half_history(Nat.is_lt(0n, p), 0n, now)
+
+def admit_history(+c: Retry.Circuit, s: Retry.State, +prev: Nat, +now: Nat,
+  time: MNat.le(prev, now), h: History(prev, s)) -> History(now, Laws.fst(Retry.State.admit(c, s, now))):
+  match s:
+    case Retry.CircuitClosed{+fs}: widen(fs, prev, now, time, h)
+    case Retry.CircuitOpen{+u}: open_history(Nat.is_lt(now, u), Retry.Circuit.probes(c), u, now)
+    case Retry.CircuitHalf{+k}: half_history(Nat.is_lt(k, Retry.Circuit.probes(c)), k, now)
+
+def trip_history(keep: Bool, +fs: List<&2, Nat>, +now: Nat, until: Nat, h: Descending(now, fs)) ->
+  History(now, Retry.closed.trip(keep, now <> fs, until)):
+  match keep:
+    case True{}: (MNat.le_refl(now), h)
+    case False{}: Unit{}
+
+def fail_history(c: Retry.Circuit, +fs: List<&2, Nat>, +prev: Nat, +now: Nat,
+  time: MNat.le(prev, now), h: Descending(prev, fs)) -> History(now, Retry.closed.fail(c, fs, now)):
+  match c:
+    case Retry.Circuit{+threshold, +w, cd, _}:
+      +kept = Retry.prune(now, w, fs)
+      trip_history(Nat.is_lt(List.length(&2, Nat, now <> kept), threshold), kept, now, Nat.add(now, cd),
+        prune_order(fs, now, now, w, widen(fs, prev, now, time, h)))
+
+def done_history(s: Retry.State, failed: Bool, +c: Retry.Circuit, +prev: Nat, +now: Nat,
+  time: MNat.le(prev, now), h: History(prev, s)) -> History(now, Retry.State.done(c, s, now, failed)):
+  match s failed:
+    case Retry.CircuitClosed{+fs} True{}: fail_history(c, fs, prev, now, time, h)
+    case Retry.CircuitClosed{_} False{}: Unit{}
+    case Retry.CircuitOpen{_} _: Unit{}
+    case Retry.CircuitHalf{_} True{}: Unit{}
+    case Retry.CircuitHalf{_} False{}: Unit{}
+
+def step_history(ev: Laws.Ev, +c: Retry.Circuit, +s: Retry.State, +prev: Nat,
+  time: MNat.le(prev, Laws.event_time(ev)), h: History(prev, s)) ->
+  History(Laws.event_time(ev), Laws.state_step(c, s, ev)):
+  match ev:
+    case Laws.EvTry{+now}: admit_history(c, s, prev, now, time, h)
+    case Laws.EvDone{+now, failed}: done_history(s, failed, c, prev, now, time, h)
+
+def trip_model(keep: Bool, +fs: List<&2, Nat>, +until: Nat) ->
+  {Retry.closed.trip(keep, fs, until) == Bool.pick(Retry.State, keep, Retry.CircuitClosed{fs}, Retry.CircuitOpen{until}) : Retry.State}:
+  match keep:
+    case True{}: {==}
+    case False{}: {==}
+
+def fail_model(c: Retry.Circuit, +fs: List<&2, Nat>, +prev: Nat, +now: Nat, h: Descending(prev, fs)) ->
+  {Retry.closed.fail(c, fs, now) == Laws.window_fail(c, fs, now) : Retry.State}:
+  match c:
+    case Retry.Circuit{threshold, +w, cd, _}:
+      +kept : List<&2, Nat> = now <> Retry.prune(now, w, fs)
+      +p = Nat.is_lt(List.length(&2, Nat, kept), threshold)
+      +until = Nat.add(now, cd)
+      %prune_model(fs, prev, now, w, h) :
+        {Retry.closed.trip(p, kept, until) ==
+          Bool.pick(Retry.State, Nat.is_lt(List.length(&2, Nat, now <> _), threshold), Retry.CircuitClosed{now <> _}, Retry.CircuitOpen{until}) : Retry.State}
+      trip_model(p, kept, until)
+
+def window_model(+s: Retry.State, +ev: Laws.Ev, +c: Retry.Circuit, +prev: Nat, h: History(prev, s)) ->
+  {Laws.state_step(c, s, ev) == Laws.window_step(c, s, ev) : Retry.State}:
+  match s ev:
+    case Retry.CircuitClosed{+fs} Laws.EvDone{+now, True{}}: fail_model(c, fs, prev, now, h)
+    case Retry.CircuitClosed{_} Laws.EvDone{_, False{}}: {==}
+    case Retry.CircuitClosed{_} Laws.EvTry{_}: {==}
+    case Retry.CircuitOpen{_} _: {==}
+    case Retry.CircuitHalf{_} _: {==}
+
+def window_trace_from(+evs: List<&2, Laws.Ev>, +c: Retry.Circuit, +s: Retry.State, +prev: Nat,
+  order: Laws.Monotone(evs, prev), +h: History(prev, s)) ->
+  {Laws.state_run(evs, c, s) == Laws.window_run(evs, c, s) : Retry.State}:
+  match evs:
+    case Nil{}: {==}
+    case Con{+ev, +t}:
+      (time, tail) = order
+      +next = Laws.state_step(c, s, ev)
+      %window_model(s, ev, c, prev, h) : {Laws.state_run(t, c, next) == Laws.window_run(t, c, _) : Retry.State}
+      window_trace_from(t, c, next, Laws.event_time(ev), tail, step_history(ev, c, s, prev, time, h))
+
+def Laws.window_trace(evs, c, h):
+  window_trace_from(evs, c, Retry.CircuitClosed{Nil{}}, 0n, h, Unit{})

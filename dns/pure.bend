@@ -23,56 +23,64 @@ def labels.ok(xs: List<&2, String>) -> Bool:
     case Con{+l, t}:
       Bool.and(Bool.and(label.ok(l), label.ascii(l)), labels.ok(t))
 
-# QNAME's length without its final zero octet.
-def labels.len(xs: List<&2, String>, +n: U32) -> U32:
+# QNAME's length without its final zero octet. Keep the sum exact even
+# for input far larger than the wire limit.
+def labels.len(xs: List<&2, String>) -> Nat:
   match xs:
-    case Nil{}:
-      n
-    case Con{+l, t}:
-      labels.len(t, (n + 1 + U32.from_nat(String.length(l)) : U32))
+    case Nil{}: 0n
+    case Con{l, t}: Nat.add(1n+String.length(l), labels.len(t))
 
-# The query buffer is allocated to its exact size before writing.
-def written(r: Bytes.Cursor & Bool) -> Bytes.Cursor:
-  (c, ok) = r
-  c
+# Stream label fragments through the same word accumulator as Bytes.from.go.
+type Pack is Type:
+  Pack{buf: Array<U32>, i: U32, word: U32}
 
-def label.put(s: String, c: Bytes.Cursor) -> Bytes.Cursor:
+def pack.byte(p: Pack, +c: U32) -> Pack:
+  Pack{a, +i, +w} = p
+  +next = ((w >> 8n) .|. (Bytes.b8(c) << 24n) : U32)
+  +full = U32.is_eq((i .&. 3 : U32), 3)
+  Pack{Bytes.flush(full, a, (i >> 2n : U32), next), (i + 1 : U32), Bool.pick(U32, full, 0, next)}
+
+def pack.chars(s: String, p: Pack) -> Pack:
   match s:
-    case SNil{}:
-      c
-    case SCon{Chr{v}, t}:
-      label.put(t, written(Bytes.Cursor.put.u8(c, v)))
+    case SNil{}: p
+    case SCon{Chr{c}, t}: pack.chars(t, pack.byte(p, c))
 
-def labels.put(xs: List<&2, String>, c: Bytes.Cursor) -> Bytes.Cursor:
+def pack.close(p: Pack) -> Array<U32>:
+  Pack{a, i, w} = p
+  Bytes.from.go("", a, i, w)
+
+def pack.finish(s: String, p: Pack) -> Array<U32>:
+  pack.close(pack.chars(s, p))
+
+def query.tail() -> String:
+  "\u{0}\u{0}\u{1}\u{0}\u{1}"
+
+def query.fixed() -> String:
+  "\u{1}\u{0}\u{0}\u{1}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}"
+
+def labels.pack(xs: List<&2, String>, p: Pack, last: String) -> Array<U32>:
   match xs:
-    case Nil{}:
-      written(Bytes.Cursor.put.u8(c, 0))
-    case Con{+l, t}:
-      labels.put(t, label.put(l, written(Bytes.Cursor.put.u8(c, U32.from_nat(String.length(l))))))
+    case Nil{}: pack.finish(last, p)
+    case Con{+l, t}: labels.pack(t, pack.chars(l, pack.byte(p, U32.from_nat(String.length(l)))), last)
 
-def query.done(r: Bytes.Bytes & U32) -> Maybe<&1, Bytes.Bytes>:
-  (b, pos) = r
-  Some{b}
+def packet.buffer(+id: U32, xs: List<&2, String>, +n: U32, fixed: String, last: String) -> Bytes.Bytes:
+  p = pack.byte(Pack{Bytes.alloc(n), 0, 0}, U32.shrn(id, 8n))
+  p = pack.byte(p, id)
+  p = pack.chars(fixed, p)
+  Bytes.Bytes{n, labels.pack(xs, p, last)}
 
-def query.if(+id: U32, +xs: List<&2, String>, ok: Bool) -> Maybe<&1, Bytes.Bytes>:
+def query.buffer(id: U32, xs: List<&2, String>, n: U32) -> Bytes.Bytes:
+  packet.buffer(id, xs, n, query.fixed(), query.tail())
+
+def query.if(+id: U32, xs: List<&2, String>, size: Nat, ok: Bool) -> Maybe<&1, Bytes.Bytes>:
   match ok:
-    case False{}:
-      None{}
-    case True{}:
-      # header: id, RD, QDCOUNT 1; question: QNAME, QTYPE A, QCLASS IN.
-      c = Bytes.Cursor.new(Bytes.new((labels.len(xs, 0) + 17 : U32)))
-      c = written(Bytes.Cursor.put.u16be(c, id))
-      c = written(Bytes.Cursor.put.u16be(c, 256))
-      c = written(Bytes.Cursor.put.u16be(c, 1))
-      c = written(Bytes.Cursor.skip(c, 6))
-      c = labels.put(xs, c)
-      c = written(Bytes.Cursor.put.u16be(c, 1))
-      c = written(Bytes.Cursor.put.u16be(c, 1))
-      query.done(Bytes.Cursor.finish(c))
+    case False{}: None{}
+    case True{}: Some{query.buffer(id, xs, U32.from_nat(Nat.add(17n, size)))}
 
 # §2.3.4: a name is at most 255 octets in wire form, its final zero octet included.
-def query.labels(+id: U32, +xs: List<&2, String>) -> Maybe<&1, Bytes.Bytes>:
-  query.if(id, xs, Bool.and(labels.ok(xs), U32.is_le(labels.len(xs, 0), 254)))
+def query.labels(id: U32, +xs: List<&2, String>) -> Maybe<&1, Bytes.Bytes>:
+  +size = labels.len(xs)
+  query.if(id, xs, size, Bool.and(labels.ok(xs), Nat.is_le(size, 254n)))
 
 def strip_dot.if(+s: String, dot: Bool) -> String:
   match dot:
@@ -87,6 +95,118 @@ def strip_dot(+s: String) -> String:
 # RFC 1035 §4.1: a standard query for the A record of name.
 def query(id: U32, name: String) -> Maybe<&1, Bytes.Bytes>:
   query.labels(id, String.split(strip_dot(name), '.'))
+
+# One uncompressed A/IN question, as emitted by query.
+type Question is Data:
+  Question{id: U32, name: String}
+
+type QuestionPart is Data:
+  QuestionPart{label: String, rest: String}
+
+def query.read.cons(h: Char, part: Maybe<&2, QuestionPart>) -> Maybe<&2, QuestionPart>:
+  match part:
+    case None{}: None{}
+    case Some{QuestionPart{label, rest}}: Some{QuestionPart{SCon{h, label}, rest}}
+
+def query.read.label(n: Nat, s: String) -> Maybe<&2, QuestionPart>:
+  match n s:
+    case 0n text: Some{QuestionPart{SNil{}, text}}
+    case 1n+p SNil{}: None{}
+    case 1n+p SCon{h, t}: query.read.cons(h, query.read.label(p, t))
+
+def query.read.push(label: String, m: Maybe<&2, List<&2, String>>) -> Maybe<&2, List<&2, String>>:
+  match m:
+    case None{}: None{}
+    case Some{labels}: Some{Con{label, labels}}
+
+def query.read.finish(ok: Bool) -> Maybe<&2, List<&2, String>>:
+  match ok:
+    case False{}: None{}
+    case True{}: Some{Nil{}}
+
+def query.read.ascii(label: String, rest: String, ok: Bool, next: String -> Maybe<&2, List<&2, String>>) -> Maybe<&2, List<&2, String>>:
+  match ok:
+    case False{}: None{}
+    case True{}: query.read.push(label, next(rest))
+
+def query.read.part(m: Maybe<&2, QuestionPart>, next: String -> Maybe<&2, List<&2, String>>) -> Maybe<&2, List<&2, String>>:
+  match m:
+    case None{}: None{}
+    case Some{QuestionPart{+label, rest}}: query.read.ascii(label, rest, label.ascii(label), next)
+
+def query.read.width(+n: U32, +s: String, zero: Bool, bound: Bool, next: String -> Maybe<&2, List<&2, String>>) -> Maybe<&2, List<&2, String>>:
+  match zero bound:
+    case True{} lim: query.read.finish(String.eq(s, "\u{0}\u{1}\u{0}\u{1}"))
+    case False{} False{}: None{}
+    case False{} True{}: query.read.part(query.read.label(U32.to_nat(n), s), next)
+
+def query.read.labels(fuel: Nat, s: String) -> Maybe<&2, List<&2, String>>:
+  match fuel s:
+    case 0n t: None{}
+    case 1n+p SNil{}: None{}
+    case 1n+p SCon{Chr{+width}, +rest}:
+      query.read.width(width, rest, U32.is_eq(width, 0), U32.is_le(width, 63), t => query.read.labels(p, t))
+
+def name.join.rest(labels: List<&2, String>) -> String:
+  match labels:
+    case Nil{}: ""
+    case Con{label, rest}: SCon{'.', label ++ name.join.rest(rest)}
+
+def name.join(labels: List<&2, String>) -> String:
+  match labels:
+    case Nil{}: ""
+    case Con{label, rest}: label ++ name.join.rest(rest)
+
+def query.read.result(id: U32, m: Maybe<&2, List<&2, String>>) -> Maybe<&2, Question>:
+  match m:
+    case None{}: None{}
+    case Some{Nil{}}: None{}
+    case Some{Con{label, tail}}: Some{Question{id, name.join(Con{label, tail})}}
+
+def query.read.body(+id: U32, +s: String, ok: Bool) -> Maybe<&2, Question>:
+  match ok:
+    case False{}: None{}
+    case True{}: query.read.result(id, query.read.labels(128n, String.drop(s, 10n)))
+
+def query.read.low(+hi: U32, s: String) -> Maybe<&2, Question>:
+  match s:
+    case SNil{}: None{}
+    case SCon{Chr{lo}, +rest}:
+      query.read.body(((hi << 8n) .|. lo : U32), rest, String.starts_with(rest, query.fixed()))
+
+def query.read.text(s: String) -> Maybe<&2, Question>:
+  match s:
+    case SNil{}: None{}
+    case SCon{Chr{hi}, t}: query.read.low(hi, t)
+
+def query.read.packet(ok: Bool, packet: Bytes.Bytes) -> Maybe<&2, Question>:
+  match ok:
+    case False{}: None{}
+    case True{}: query.read.text(Bytes.to_string(packet))
+
+def read_query(packet: Bytes.Bytes) -> Maybe<&2, Question>:
+  Bytes.Bytes{+len, buf} = packet
+  query.read.packet(U32.is_le(len, 271), Bytes.Bytes{len, buf})
+
+def response.fixed() -> String:
+  "\u{81}\u{80}\u{0}\u{1}\u{0}\u{1}\u{0}\u{0}\u{0}\u{0}"
+
+def response.rdata(+ip: U32) -> String:
+  SCon{Chr{U32.shrn(ip, 24n)}, SCon{Chr{U32.shrn(ip, 16n)}, SCon{Chr{U32.shrn(ip, 8n)}, SCon{Chr{ip}, SNil{}}}}}
+
+def response.tail(+ip: U32) -> String:
+  query.tail() ++ "\u{c0}\u{c}\u{0}\u{1}\u{0}\u{1}\u{0}\u{0}\u{0}\u{0}\u{0}\u{4}" ++ response.rdata(ip)
+
+def response.if(id: U32, xs: List<&2, String>, size: Nat, ip: U32, ok: Bool) -> Maybe<&1, Bytes.Bytes>:
+  match ok:
+    case False{}: None{}
+    case True{}: Some{packet.buffer(id, xs, U32.from_nat(Nat.add(33n, size)), response.fixed(), response.tail(ip))}
+
+# Echo a valid question and attach one A/IN answer with TTL zero.
+def build_response(id: U32, name: String, ip: U32) -> Maybe<&1, Bytes.Bytes>:
+  +xs = String.split(strip_dot(name), '.')
+  +size = labels.len(xs)
+  response.if(id, xs, size, ip, Bool.and(labels.ok(xs), Nat.is_le(size, 254n)))
 
 # Answer
 # ------
@@ -119,12 +239,13 @@ def name.pointer(pointer: Bool, +l: U32, c: Bytes.Cursor) -> Bytes.Cursor & Step
     case False{}:
       name.label(U32.is_lt(l, 64), c, l)
 
+def name.step.zero(+l: U32, c: Bytes.Cursor, zero: Bool) -> Bytes.Cursor & Step:
+  match zero:
+    case True{}: (c, Stop{True{}})
+    case False{}: name.pointer(U32.is_le(192, l), l, c)
+
 def name.step.of(+l: U32, c: Bytes.Cursor) -> Bytes.Cursor & Step:
-  match l:
-    case 0:
-      (c, Stop{True{}})
-    case _:
-      name.pointer(U32.is_le(192, l), l, c)
+  name.step.zero(l,c,U32.is_eq(l,0))
 
 def name.step(r: Bytes.Cursor & Maybe<&2, U32>) -> Bytes.Cursor & Step:
   (c, m) = r

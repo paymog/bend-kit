@@ -71,15 +71,18 @@ def member(xs: List<&2, String>, +s: String) -> Bool:
     case h <> t:
       Bool.or(String.eq(h, s), member(t, s))
 
-def pattern.segment(s: String, names: List<&2, String>) -> Maybe<&2, Segment>:
+def pattern.segment.head(param: Bool,+c: U32,+tail: String,names: List<&2,String>) -> Maybe<&2,Segment>:
+  match param:
+    case True{}:
+      Bool.pick(Maybe<&2,Segment>,Bool.and(name.valid(tail),Bool.not(member(names,tail))),Some{Parameter{tail}},None{})
+    case False{}:
+      +lit = {SCon{Chr{c},tail} : String}
+      Bool.pick(Maybe<&2,Segment>,literal.valid(lit),Some{Literal{lit}},None{})
+
+def pattern.segment(s: String,names: List<&2,String>) -> Maybe<&2,Segment>:
   match s:
-    case SCon{Chr{58}, +t}:
-      Bool.pick(Maybe<&2, Segment>, Bool.and(name.valid(t), Bool.not(member(names, t))), Some{Parameter{t}}, None{})
-    case SNil{}:
-      Some{Literal{""}}
-    case SCon{+h, +t}:
-      +lit = {SCon{h, t} : String}
-      Bool.pick(Maybe<&2, Segment>, literal.valid(lit), Some{Literal{lit}}, None{})
+    case SNil{}: Some{Literal{""}}
+    case SCon{Chr{+c},tail}: pattern.segment.head(U32.is_eq(c,58),c,tail,names)
 
 def pattern.names(segment: Segment, names: List<&2, String>) -> List<&2, String>:
   match segment:

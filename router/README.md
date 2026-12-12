@@ -3,8 +3,8 @@
 Prepared HTTP routes. Registration is checked. Resolution picks the most specific path, then the method.
 
 ```bend
-import bend-kit-router@0.2.0.0/router.bend as Router
-import bend-kit-router@0.2.0.0/target.bend as Target
+import bend-kit-router@0.2.0.1/router.bend as Router
+import bend-kit-router@0.2.0.1/target.bend as Target
 ```
 
 `target.bend` is a separate import. `router.bend` uses it and does not re-export it.
@@ -13,7 +13,7 @@ import bend-kit-router@0.2.0.0/target.bend as Target
 
 `Target.parse` reads a request target and query. It is strict about percent-encoding and UTF-8. `camber` imports `bend-kit-router@0.2.0.0`. This package's checks import the local files.
 
-`prepare` merges shapes in O(routes²). `resolve` scans O(routes × segments). A `Table` is ordinary data. Building one without `prepare` does not make it valid. The laws cover concrete fixtures of the older matcher. They do not prove the prepared table. The selection rules and the bench are in [bench/README.md](bench/README.md).
+`prepare` merges shapes in O(routes²). `resolve` scans O(routes × segments). A `Table` is ordinary data. Building one without `prepare` does not make it valid. The laws prove pairwise route matching, exact parameter capture, and rejection of duplicate or invalid parameter names. They do not prove prepared-table precedence. The selection rules and the bench are in [bench/README.md](bench/README.md).
 
 | def | result |
 |---|---|

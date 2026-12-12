@@ -1,4 +1,5 @@
 import Base
+import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 
 type Outcome<-R: Type> is Type:
   Accepted{result: R}
@@ -64,3 +65,31 @@ def step(
       fresh(~S, ~P, ~R, ~E, ~dup_r, ~decide, dup_p(p), s, at)
     case Some{Record{q, o, t}}:
       Keep{replayed(R, eq(q, p), o)}
+
+def same.of(r: Bytes.Bytes & Bytes.Bytes & Bool) -> Bool:
+  (a, b, ok) = r
+  ok
+
+# Compare the same packed payloads as the SQLite handler.
+def same(a: Bytes.Bytes, b: Bytes.Bytes) -> Bool:
+  same.of(Bytes.eq(a, b))
+
+# Shared transaction ordering. The interpreter supplies atomicity and rollback.
+def persist(
+  ~S: Type, ~P: Type, ~R: Type, ~E: Type, ~H: Data, ~F: Type -> Type,
+  ~next: F(Unit) -> (Unit -> F(Reply<R>)) -> F(Reply<R>), ~done: Reply<R> -> F(Reply<R>),
+  ~rows: S -> H -> H -> F(Unit), ~record: Record<P, R> -> H -> String -> F(Unit),
+  ~outbox: List<E> -> H -> String -> F(Unit), ~commit: H -> F(Unit),
+  w: Step<S, P, R, E>, commit_id: H, save: H, del: H, keep: H, emit: H, +id: String
+) -> F(Reply<R>):
+  match w:
+    case Write{s, rec, reply, effects}:
+      next(rows(s, save, del), u =>
+        next(record(rec, keep, id), u =>
+          next(outbox(effects, emit, id), u =>
+            next(commit(commit_id), u => done(reply)))))
+    case Note{rec, reply}:
+      next(record(rec, keep, id), u =>
+        next(commit(commit_id), u => done(reply)))
+    case Keep{reply}:
+      next(commit(commit_id), u => done(reply))

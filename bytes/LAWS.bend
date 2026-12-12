@@ -1,5 +1,6 @@
 import Base
 import ./bytes.bend as Bytes
+import ./buffer-contract.bend as Contract
 import bend-kit-int@0.2.0.0/int.bend as Int
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
@@ -37,12 +38,10 @@ def left(r: Bytes.Bytes & Bytes.Bytes) -> String:
   str(a)
 
 def right(r: Bytes.Bytes & Bytes.Bytes) -> String:
-  (a, b) = r
-  str(b)
+  Contract.right(r)
 
 def rightb(r: Bytes.Bytes & Bytes.Bytes) -> Bytes.Bytes:
-  (a, b) = r
-  b
+  Bytes.snd(r)
 
 def same(r: Bytes.Bytes & Bytes.Bytes & Bool) -> Bool:
   (a, b, ok) = r
@@ -55,31 +54,14 @@ def Octets(s: String) -> Type:
     case SCon{Chr{c}, tail}:
       {U32.is_lt(c, 256) == True{} : Bool} & Octets(tail)
 
-def blen(b: Bytes.Bytes) -> Nat:
-  Bytes.Bytes{+len, buf} = b
-  U32.to_nat(len)
-
-# The byte count, byte string, and canonical flag of each piece of a list.
 def total(xs: List<&1, Bytes.Bytes>) -> Nat:
-  match xs:
-    case Nil{}:
-      0n
-    case Con{x, t}:
-      Nat.add(blen(x), total(t))
+  Contract.total(xs)
 
 def cat(xs: List<&1, Bytes.Bytes>) -> String:
-  match xs:
-    case Nil{}:
-      SNil{}
-    case Con{x, t}:
-      str(x) ++ cat(t)
+  Contract.cat(xs)
 
 def all_canonical(xs: List<&1, Bytes.Bytes>) -> Type:
-  match xs:
-    case Nil{}:
-      Unit
-    case Con{x, t}:
-      {Bytes.canonical(x) == True{} : Bool} & all_canonical(t)
+  Contract.all_canonical(xs)
 
 # Every representable octet string survives packing and unpacking.
 law string_roundtrip:

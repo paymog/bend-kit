@@ -7,13 +7,36 @@ The kit is in alpha. A breaking change bumps the second number (`0.3.0.0` to `0.
 When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for that package.
 
 ## Unreleased
+
+- `postgres` 0.4.2.1: prove that backend body decoding accepts and rejects the same frame regardless of bytes outside it.
+- `text` 0.2.2.6: reject unequal matches in the hash-collision fallback and prove that applying a unified line diff produces the target text (#1444).
+- `files` 0.4.0.4: keep exactly one leading slash in the parent of an absolute path (#1830).
+- `hairpin` 0.19.1.2: use HTTP 0.45.1.6's case-insensitive credential stripping on cross-origin redirects (#1437, #1527).
+- `parse` 0.2.0.1: use JSON 0.7.3.3 for the parser example's byte encoding (#1416).
+- `bignum` 0.1.0.1: prove that signed multiplication agrees with exact integer arithmetic for all canonical operands (#1423).
+- `webhooks` 0.17.1.2: reject timestamps outside the freshness window even when their signed difference overflows. Signing now rejects timestamps with more than 18 digits, as verification does (#1422).
+- `multipart` 0.4.0.0: move `form` and `boundary.new` to `form.bend` so callers can use the pure codec without loading crypto. Apply the same header size limit whether a header arrives whole or split (#1428).
+- `router` 0.2.0.1: prove pairwise route matching, exact parameter capture, and rejection of duplicate or invalid parameter names (#1439).
+- `dns` 0.8.2.0: add A/IN query decoding and a single-answer response builder. Prove query admission and round trips over valid host names and 16-bit transaction IDs (#1427).
 - `csv` 0.3.0.4: keep parser step counts from wrapping at the largest byte lengths and prove that parser failures and cursor offsets stay within the input bounds (#1426).
+- `bitcoin` 0.1.5.0, `multipart` 0.4.1.0: re-pin `bend-kit-crypto` to 0.2.3.0 (#1694).
+- `jwt` 0.18.1.0, `oauth2` 0.18.1.0, `postgres` 0.4.2.0, `sigv4` 0.17.2.0, `storage` 0.12.2.0, `webhooks` 0.17.2.0, `websocket` 0.5.1.0: re-pin `bend-kit-crypto` to 0.2.3.0, and `storage` to `bend-kit-files` 0.4.0.4 (#1694).
+- `bitcoin` 0.1.6.0: add BIP32 paths and extended keys in `bip32.bend`: path text, the 78-octet encoding, xprv/xpub text through `ext.encode` and `ext.decode`, the master key from a seed, and child key derivation (`ckd`, `neuter`, `derive`) through `secp256k1`. Proves that paths read back from their text and extended keys from their octets (#1622).
+- `bitcoin` 0.1.7.0: add the BIP341 Taproot tweak (`taproot.tweak`, `taproot.output_key`, `taproot.seckey`), `p2wpkh.script` and `p2tr.script`, and the PSBT finalizer and extractor (`Psbt.finalize`, `Psbt.extract`) for P2WPKH and Taproot key path inputs (#1721, #1798).
+- `unicode` 0.1.1.0: add `nfkd`, compatibility decomposition, checked against every `NormalizationTest.txt` line (#1724).
+- `bitcoin` 0.1.8.0: `mnemonic.seed` applies NFKD to the mnemonic and passphrase through `unicode`, so non-ASCII text works; the BIP39 Japanese vectors pass. Re-pin `bend-kit-secp256k1` to 0.1.0.1 (#1724).
+- `bitcoin` 0.1.7.1: prove that `finalize` then `extract` gives each signer's witness, and that `finalize` keeps the global and output maps (#1802).
+- `secp256k1` 0.1.0.1: run every Wycheproof `ecdsa_secp256k1_sha256_bitcoin_test.json` case in `check.bend` on both lanes (#1710).
+- `url` 0.4.2.0: add `show` for absolute URLs. Prove that octet paths and valid absolute URLs round-trip, and that resolving nonempty local paths removes dot segments without changing how absolute references are handled (#1420).
 - `collections` 0.3.0.0: prove that `Vec.get` after `Vec.set` agrees with the list model for both in-bounds and out-of-bounds indices. Removes the old Vec proof fixtures; runtime APIs are unchanged (#1441).
 - `collections` 0.2.0.0: prove ordered-map balance and exact size changes, deque pop behavior against the list view, and heapsort sortedness and permutation. Removes redundant proof fixtures and changes the balance law signatures; runtime APIs are unchanged (#1441).
+- `commands` 0.7.0.0: prove histories have the same persisted state, records, and outbox as their first deliveries, and prove the SQLite writer's operation order. The low-level payload comparator `same` moves to `model.bend`; `handle` and the database schema are unchanged (#1451).
 - `crdt` 0.2.3.6: prove exact counter updates, including overflow and unchanged replicas, and that bounded values agree with exact totals whenever they fit (#1454).
 - `bitcoin` 0.1.4.0: add BIP39 mnemonics: the English wordlist in `bip39.bend`, `mnemonic`, `mnemonic.check`, and `mnemonic.seed`. Proves that word indices map back to their words, and that entropy and checksum bits round-trip through word indices with a canonical decode. Non-ASCII mnemonics and passphrases fail, because NFKD is not done (#1621).
+- `crypto` 0.2.3.0: add `ripemd160.words` and `hash160.words` (RIPEMD-160 of SHA-256) for Bitcoin addresses and BIP32 fingerprints (#1613).
 - `resources` 0.1.0.1: prove that reserved units equal the sum of outstanding grants through any trace from an empty pool that uses only issued grants (#1447).
 - `bitcoin` 0.1.3.0: add scripts and addresses in `address.bend`: P2PKH, P2WPKH, and P2TR scriptPubKeys, SegWit addresses (BIP173 and BIP350), Base58Check P2PKH, and WIF keys. Proves that `convertbits` round-trips and is canonical, and that SegWit and P2PKH addresses decode back exactly on networks with the same parameters (#1620).
+- `secp256k1` 0.1.0.0: new package. ECDSA with low S, BIP340 Schnorr signatures, DER conversion, and BIP32/BIP341 key tweaks through libsecp256k1 (#1614).
 - `bitcoin` 0.1.2.0: add PSBT v0 (BIP174 with the BIP371 Taproot fields) in `psbt.bend`: parse and serialize over octets and base64, typed getters for the signing fields, and `put` to add signatures. Proves that parse inverts serialize for every valid PSBT with unknown keys kept, that parse accepts only the octets serialize makes, and that a parsed PSBT has no duplicate keys and an unsigned transaction without scripts or witnesses (#1619).
 - `scheduler` 0.5.0.0: prove selection liveness, ticket conservation over queue transitions, and the first future fixed-rate tick. Breaking for proof consumers: removes redundant queue counter and recurrence formula laws. Runtime APIs are unchanged (#1455).
 - `bech32` 0.1.0.1, `base58` 0.1.0.1: publish `LAWS.bend` and `PROOF.bend` through `publish.bend`, so other packages can use the round-trip and canonical laws in their proofs. The proofs now import `lemmas` from the hub.
@@ -156,6 +179,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 - `crdt` 0.2.3.5: use current sibling releases with matching types.
 - `f32array` 0.2.4.3: use current sibling releases with matching types.
 - `journal` 0.4.0.2: use current sibling releases with matching types.
+- `migrate` 0.4.1.3: prove the strict JSON wire round trip for valid, wire-representable records. Uses `bend-kit-json@0.7.3.3` (#1459).
 - `migrate` 0.4.1.2: use current sibling releases with matching types.
 - `notch` 0.4.0.5: use current sibling releases with matching types.
 - `planner` 0.5.1.2: use current sibling releases with matching types.
@@ -223,6 +247,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 - `websocket` 0.4.1.6: use current sibling releases with matching types.
 - `bytes` 0.3.3.2: import Int by name without changing its version or public types.
 - `tty` 0.1.0.2: import Unicode by name without changing its version or text behavior.
+- `tty` 0.1.0.3: reach the requested width even when the final grapheme absorbs the first padding space (#1834).
 - `template` 0.4.0.0: mark nonempty source lines in parsed nodes. Both renderers indent nested standalone partials once, preserve blank lines and variable newlines, and keep the 64-level limit. Add `NLine` and remove the old output indentation and trimming helpers.
 - `f32array` 0.2.4.1: prove the big-endian array-to-Bytes-to-array round trip for every input below `2^30` elements. Share the little-endian proof stack and retain all F32 bit patterns in the law's domain.
 - `runner` 0.22.0.4: align the webhook example and its published guidance with Hairpin 0.19.0.0 and Webhooks 0.17.0.0. Remove the completed Hairpin consumer pin exceptions.

@@ -69,23 +69,24 @@ def emit(+n: R.Node, +pc: U32, +rest: List<&2, R.Inst>) -> {length(R.emit(n, pc,
       Equal.cong(Nat, Nat, k => 1n+k, Nat.add(width(a), 1n+length(rest)), Nat.add(Nat.add(width(a), 1n), length(rest)),
         Equal.sym(Nat, Nat.add(Nat.add(width(a), 1n), length(rest)), Nat.add(width(a), 1n+length(rest)), N.add_assoc(width(a), 1n, length(rest))))
 
-def sum(+a: U32, +b: U32, +x: Nat, +y: Nat, +ex: {U32.to_nat(a) == x : Nat}, +ey: {U32.to_nat(b) == y : Nat},
-    fit: N.le(Nat.add(x, y), 32n)) -> {U32.to_nat((a + b : U32)) == Nat.add(x, y) : Nat}:
+def sum(+a: U32, +b: U32, +x: Nat, +y: Nat, +limit: Nat, room: N.lt(limit, L.pow2(32n)),
+    +ex: {U32.to_nat(a) == x : Nat}, +ey: {U32.to_nat(b) == y : Nat},
+    fit: N.le(Nat.add(x, y), limit)) -> {U32.to_nat((a + b : U32)) == Nat.add(x, y) : Nat}:
   %ex : {U32.to_nat((a + b : U32)) == Nat.add(_, y) : Nat}
   %ey : {U32.to_nat((a + b : U32)) == Nat.add(U32.to_nat(a), _) : Nat}
   L.u32_add_nat(a, b, (
     %Equal.sym(Nat, U32.to_nat(a), x, ex) : N.lt(Nat.add(_, U32.to_nat(b)), L.pow2(32n));
     %Equal.sym(Nat, U32.to_nat(b), y, ey) : N.lt(Nat.add(x, _), L.pow2(32n));
-    N.lt_of_le_of_lt(Nat.add(x, y), 32n, L.pow2(32n), fit, {==})))
+    N.lt_of_le_of_lt(Nat.add(x, y), limit, L.pow2(32n), fit, room)))
 
-def left.fit(+a: Nat, +b: Nat, fit: N.le(Nat.add(a, b), 32n)) -> N.le(a, 32n):
-  N.le_trans(a, Nat.add(a, b), 32n, N.le_add_right(a, b), fit)
+def left.fit(+a: Nat, +b: Nat, +limit: Nat, fit: N.le(Nat.add(a, b), limit)) -> N.le(a, limit):
+  N.le_trans(a, Nat.add(a, b), limit, N.le_add_right(a, b), fit)
 
-def right.fit(+a: Nat, +b: Nat, fit: N.le(Nat.add(a, b), 32n)) -> N.le(b, 32n):
-  N.le_trans(b, Nat.add(a, b), 32n, N.le_add_left(b, a), fit)
+def right.fit(+a: Nat, +b: Nat, +limit: Nat, fit: N.le(Nat.add(a, b), limit)) -> N.le(b, limit):
+  N.le_trans(b, Nat.add(a, b), limit, N.le_add_left(b, a), fit)
 
-def relax(+a: Nat, +b: Nat, eq: {a == b : Nat}, fit: N.le(b, 32n)) -> N.le(a, 32n):
-  %Equal.sym(Nat, a, b, eq) : N.le(_, 32n)
+def relax(+a: Nat, +b: Nat, +limit: Nat, eq: {a == b : Nat}, fit: N.le(b, limit)) -> N.le(a, limit):
+  %Equal.sym(Nat, a, b, eq) : N.le(_, limit)
   fit
 
 def add.one(+a: Nat) -> {Nat.add(a, 1n) == 1n+a : Nat}:
@@ -99,7 +100,7 @@ def alt.width(+a: Nat, +b: Nat) -> {2n+Nat.add(a, b) == 1n+Nat.add(a, 1n+b) : Na
 def group.width(+a: Nat) -> {2n+a == 1n+Nat.add(a, 1n) : Nat}:
   Equal.cong(Nat, Nat, p => 1n+p, 1n+a, Nat.add(a, 1n), Equal.sym(Nat, Nat.add(a, 1n), 1n+a, add.one(a)))
 
-def size(+n: R.Node, fit: N.le(width(n), 32n)) -> {U32.to_nat(R.size(n)) == width(n) : Nat}:
+def size(+n: R.Node, +limit: Nat, +room: N.lt(limit, L.pow2(32n)), fit: N.le(width(n), limit)) -> {U32.to_nat(R.size(n)) == width(n) : Nat}:
   match n:
     case R.NEmpty{}:
       {==}
@@ -109,26 +110,29 @@ def size(+n: R.Node, fit: N.le(width(n), 32n)) -> {U32.to_nat(R.size(n)) == widt
       {==}
     case R.NCat{+a, +b}:
       +fw = fit
-      sum(R.size(a), R.size(b), width(a), width(b), size(a, left.fit(width(a), width(b), fw)), size(b, right.fit(width(a), width(b), fw)), fw)
+      sum(R.size(a), R.size(b), width(a), width(b), limit, room,
+        size(a, limit, room, left.fit(width(a), width(b), limit, fw)),
+        size(b, limit, room, right.fit(width(a), width(b), limit, fw)), fw)
     case R.NAlt{+a, +b}:
       +x = width(a)
       +y = width(b)
-      +fw = relax(2n+Nat.add(x, y), 1n+Nat.add(x, 1n+y), alt.width(x, y), fit)
-      +fl = left.fit(2n+x, y, fw)
-      +sa = size(a, right.fit(2n, x, fl))
-      +sb = size(b, right.fit(2n+x, y, fw))
+      +fw = relax(2n+Nat.add(x, y), 1n+Nat.add(x, 1n+y), limit, alt.width(x, y), fit)
+      +fl = left.fit(2n+x, y, limit, fw)
+      +sa = size(a, limit, room, right.fit(2n, x, limit, fl))
+      +sb = size(b, limit, room, right.fit(2n+x, y, limit, fw))
       Equal.trans(Nat, U32.to_nat((2 + R.size(a) + R.size(b) : U32)), 2n+Nat.add(x, y), 1n+Nat.add(x, 1n+y),
-        sum((2 + R.size(a) : U32), R.size(b), 2n+x, y, sum(2, R.size(a), 2n, x, {==}, sa, fl), sb, fw), alt.width(x, y))
+        sum((2 + R.size(a) : U32), R.size(b), 2n+x, y, limit, room, sum(2, R.size(a), 2n, x, limit, room, {==}, sa, fl), sb, fw), alt.width(x, y))
     case R.NPlus{_, +a}:
       +x = width(a)
-      +fw = relax(1n+x, Nat.add(x, 1n), Equal.sym(Nat, Nat.add(x, 1n), 1n+x, add.one(x)), fit)
+      +fw = relax(1n+x, Nat.add(x, 1n), limit, Equal.sym(Nat, Nat.add(x, 1n), 1n+x, add.one(x)), fit)
       Equal.trans(Nat, U32.to_nat((1 + R.size(a) : U32)), 1n+x, Nat.add(x, 1n),
-        sum(1, R.size(a), 1n, x, {==}, size(a, right.fit(1n, x, fw)), fw), Equal.sym(Nat, Nat.add(x, 1n), 1n+x, add.one(x)))
+        sum(1, R.size(a), 1n, x, limit, room, {==}, size(a, limit, room, right.fit(1n, x, limit, fw)), fw),
+        Equal.sym(Nat, Nat.add(x, 1n), 1n+x, add.one(x)))
     case R.NQuest{_, +a}:
       +fw = fit
-      sum(1, R.size(a), 1n, width(a), {==}, size(a, right.fit(1n, width(a), fw)), fw)
+      sum(1, R.size(a), 1n, width(a), limit, room, {==}, size(a, limit, room, right.fit(1n, width(a), limit, fw)), fw)
     case R.NGroup{_, +a}:
       +x = width(a)
-      +fw = relax(2n+x, 1n+Nat.add(x, 1n), group.width(x), fit)
+      +fw = relax(2n+x, 1n+Nat.add(x, 1n), limit, group.width(x), fit)
       Equal.trans(Nat, U32.to_nat((2 + R.size(a) : U32)), 2n+x, 1n+Nat.add(x, 1n),
-        sum(2, R.size(a), 2n, x, {==}, size(a, right.fit(2n, x, fw)), fw), group.width(x))
+        sum(2, R.size(a), 2n, x, limit, room, {==}, size(a, limit, room, right.fit(2n, x, limit, fw)), fw), group.width(x))

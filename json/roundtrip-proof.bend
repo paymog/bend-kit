@@ -72,9 +72,27 @@ def at.reads(+xs: List<&2, U32>, +t: AT.Tree<U32>, +i: U32, r: Packed.Reads(Mode
         case Tuple{e, more}:
           (e, at.reads(rest, t, U32.add(i, 1), more))
 
+# The two public parser entry points differ only in this configuration.
+def parse(cfg: NumScan.Config, b: Bytes.Bytes) -> Maybe<&1, Json.Val>:
+  match cfg:
+    case NumScan.Loose{}:
+      Json.parse.bytes(b)
+    case NumScan.Strict{cap}:
+      Json.parse.strict.bytes(b, cap)
+
+def entry(cfg: NumScan.Config, +f: Nat, +n: U32, -a: Array<U32>, fuel: {Nat.add(Nat.mul(U32.to_nat(n), 4n), 4n) == f : Nat}) ->
+  {Json.runb(f, f, (a, Json.BValue{0, Nil{}}, 0), n, NumScan.strict.mode(cfg), NumScan.depth.cap(cfg, n)) == parse(cfg, Bytes.Bytes{n, a}) : Maybe<&1, Json.Val>}:
+  match cfg:
+    case NumScan.Loose{}:
+      %fuel : {Json.runb(_, _, (a, Json.BValue{0, Nil{}}, 0), n, False{}, n) == Json.parse.bytes(Bytes.Bytes{n, a}) : Maybe<&1, Json.Val>}
+      {==}
+    case NumScan.Strict{cap}:
+      %fuel : {Json.runb(_, _, (a, Json.BValue{0, Nil{}}, 0), n, True{}, cap) == Json.parse.strict.bytes(Bytes.Bytes{n, a}, cap) : Maybe<&1, Json.Val>}
+      {==}
+
 # Parsing undoes encoding for every valid model value whose encoding fits.
-def model.roundtrip(+m: Tr.Value, +valid: Wire.Value.valid(m), +pay: Model.payloads(m), +P: Nat, +hu: MNat.le(P, Lemmas.pow2(32n)), +size: MNat.lt(Nat.add(Scan.len(Wire.encode(m)), 3n), P)) ->
-  {Json.parse.bytes(Json.encode.bytes(Model.reify(m))) == Some{Model.reify(m)} : Maybe<&1, Json.Val>}:
+def model.roundtrip(+m: Tr.Value, +valid: Wire.Value.valid(m), +pay: Model.payloads(m), +P: Nat, +hu: MNat.le(P, Lemmas.pow2(32n)), +size: MNat.lt(Nat.add(Scan.len(Wire.encode(m)), 3n), P), +cfg: NumScan.Config, depth: V.Depth(m, cfg, 0)) ->
+  {parse(cfg, Json.encode.bytes(Model.reify(m))) == Some{Model.reify(m)} : Maybe<&1, Json.Val>}:
   +E = Wire.encode(m)
   +S = Model.byte.text(E)
   +octs : Model.octets(E) = Size.octets.render(m, True{}, Nil{}, pay, Unit{})
@@ -98,12 +116,13 @@ def model.roundtrip(+m: Tr.Value, +valid: Wire.Value.valid(m), +pay: Model.paylo
   +hng : MNat.le(N, fuel) = MNat.le_trans(N, Nat.mul(N, 4n), fuel, Size.mul4.ge(N), MNat.le_add_right(Nat.mul(N, 4n), 4n))
   +s0 = V.vsteps(m, True{}, 3n)
   -v = Model.reify(m)
-  +walk : {NumScan.R(s0, fuel, T, cnt, Json.BValue{0, Nil{}}, 0) == NumScan.R(3n, fuel, T, cnt, Json.BAfter{v, cnt, Nil{}}, 0) : Maybe<&1, Json.Val>} =
-    Walk.scan(m, V.WholeS{}, Nil{}, Nil{}, Nil{}, Nil{}, T, cnt, fuel, 3n, 0, cnt, 0, P, hu, big, hng, cur, {==}, {==}, valid, pay, Wire.eof.boundary)
-  +done : {NumScan.R(s0, fuel, T, cnt, Json.BValue{0, Nil{}}, 0) == Some{v} : Maybe<&1, Json.Val>} =
-    Equal.trans(Maybe<&1, Json.Val>, NumScan.R(s0, fuel, T, cnt, Json.BValue{0, Nil{}}, 0), NumScan.R(3n, fuel, T, cnt, Json.BAfter{v, cnt, Nil{}}, 0), Some{v}, walk, Step.end.step(0n, fuel, T, cnt, cnt, v, 0, {==}))
+  +walk : {NumScan.R(cfg, s0, fuel, T, cnt, Json.BValue{0, Nil{}}, 0) == NumScan.R(cfg, 3n, fuel, T, cnt, Json.BAfter{v, cnt, Nil{}}, 0) : Maybe<&1, Json.Val>} =
+    Walk.scan(cfg, m, V.WholeS{}, Nil{}, Nil{}, Nil{}, Nil{}, T, cnt, fuel, 3n, 0, cnt, 0, P, hu, big, hng, cur, {==}, {==}, valid, pay, Wire.eof.boundary, depth)
+  +done : {NumScan.R(cfg, s0, fuel, T, cnt, Json.BValue{0, Nil{}}, 0) == Some{v} : Maybe<&1, Json.Val>} =
+    Equal.trans(Maybe<&1, Json.Val>, NumScan.R(cfg, s0, fuel, T, cnt, Json.BValue{0, Nil{}}, 0), NumScan.R(cfg, 3n, fuel, T, cnt, Json.BAfter{v, cnt, Nil{}}, 0), Some{v}, walk, Step.end.step(cfg, 0n, fuel, T, cnt, cnt, v, 0, {==}))
   +hs : MNat.le(s0, fuel) = MNat.le_trans(s0, Nat.add(Size.c4(E), 3n), fuel, Size.vbound(m, True{}, 3n, valid),
     (%ecnt : MNat.le(Nat.add(Nat.mul(_, 4n), 3n), fuel); MNat.add_le_add_left(3n, 4n, Nat.mul(N, 4n), {==})))
-  %Equal.sym(Bytes.Bytes, Json.encode.bytes(Model.reify(m)), Bytes.Bytes{cnt, AT.reify(U32, T)}, ein) : {Json.parse.bytes(_) == Some{v} : Maybe<&1, Json.Val>}
-  %MNat.add_sub_of_le(s0, fuel, hs) : {Json.runb(_, fuel, (AT.reify(U32, T), Json.BValue{0, Nil{}}, 0), cnt, False{}, cnt) == Some{v} : Maybe<&1, Json.Val>}
-  mono(s0, Nat.sub(fuel, s0), fuel, (AT.reify(U32, T), Json.BValue{0, Nil{}}, 0), cnt, False{}, cnt, v, done)
+  %Equal.sym(Bytes.Bytes, Json.encode.bytes(Model.reify(m)), Bytes.Bytes{cnt, AT.reify(U32, T)}, ein) : {parse(cfg, _) == Some{v} : Maybe<&1, Json.Val>}
+  %entry(cfg, fuel, cnt, AT.reify(U32, T), {==}) : {_ == Some{v} : Maybe<&1, Json.Val>}
+  %MNat.add_sub_of_le(s0, fuel, hs) : {NumScan.R(cfg, _, fuel, T, cnt, Json.BValue{0, Nil{}}, 0) == Some{v} : Maybe<&1, Json.Val>}
+  mono(s0, Nat.sub(fuel, s0), fuel, (AT.reify(U32, T), Json.BValue{0, Nil{}}, 0), cnt, NumScan.strict.mode(cfg), NumScan.depth.cap(cfg, cnt), v, done)

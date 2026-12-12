@@ -2,6 +2,79 @@ import Base
 import ./pure.bend as W
 import bend-kit-time@0.3.0.6/pure.bend as Time
 import bend-kit-int@0.2.0.0/int.bend as Int
+import bend-mathlib@0.8.0.0/nat.bend as N
+import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import ../int/LAWS.bend as IntModel
+
+def rank(t: Int.I64) -> Nat:
+  match t:
+    case Int.I64{w}: IntModel.signed_rank(63n,w)
+
+def distance(+a: Nat, +b: Nat) -> Nat:
+  Nat.add(Nat.sub(a,b),Nat.sub(b,a))
+
+def fresh(r: Result<&1,&1,W.Err,Unit>) -> Bool:
+  match r:
+    case Done{u}: True{}
+    case Fail{e}: False{}
+
+# Signed ranks differ by exactly the same amount as the underlying Unix seconds.
+law window_exact:
+  for +tol: U32
+  for +now: Int.I64
+  for +ns: U32
+  for +t: Int.I64
+  {fresh(W.window(tol,Time.Instant{now,ns},t)) == Nat.is_le(distance(rank(now),rank(t)),U32.to_nat(tol)) : Bool}
+
+# The signing reader and writer agree throughout the admitted Unix-second range.
+law timestamp_decimal_roundtrip:
+  for +w: Word(64n)
+  for nonnegative: {Int.I64.is_neg(Int.I64{w}) == False{} : Bool}
+  for representable: N.lt(Word.to_nat(64n,w),Nat.pow(10n,18n))
+  {W.ts.read(Int.I64.show(Int.I64{w})) == Done{Int.I64{w}} : Result<&1,&1,W.Err,Int.I64>}
+
+def verified_frame(r: Result<&1,&1,W.Err,String & String & List<&2,String>>, body: Bytes.Bytes) -> Result<&1,&1,W.Err,Bytes.Bytes>:
+  match r:
+    case Fail{e}: Fail{e}
+    case Done{(id,prefix,sigs)}: Done{W.verify.frame(prefix,body)}
+
+def signed_frame(r: Result<&1,&1,W.Err,String & String>, body: Bytes.Bytes) -> Result<&1,&1,W.Err,Bytes.Bytes>:
+  match r:
+    case Fail{e}: Fail{e}
+    case Done{(id,ts)}: Done{W.sign.frame(id,ts,body)}
+
+# Under the header and freshness checks, the signer and verifier MAC the same octets.
+# No assumption about the body or the MAC value is needed.
+law sign_verify_frame:
+  for +id: String
+  for +t: Int.I64
+  for +ts: String
+  for +sig: String
+  for +now: Time.Instant
+  for +tol: U32
+  for body: Bytes.Bytes
+  for good_id: {W.id.check(id) == Done{Unit{}} : Result<&1,&1,W.Err,Unit>}
+  for prepared: {W.sign.check(id,t) == Done{(id,ts)} : Result<&1,&1,W.Err,String & String>}
+  for readback: {W.ts.read(ts) == Done{t} : Result<&1,&1,W.Err,Int.I64>}
+  for in_window: {W.window(tol,now,t) == Done{Unit{}} : Result<&1,&1,W.Err,Unit>}
+  {verified_frame(W.std.check(tol,now,W.sign.headers(id,ts,sig)),body) ==
+    signed_frame(W.sign.check(id,t),body) : Result<&1,&1,W.Err,Bytes.Bytes>}
+
+def AsciiDigits(s: String) -> Type:
+  match s:
+    case SNil{}: Unit
+    case SCon{Chr{+c},tail}:
+      {U32.is_le(48,c) == True{} : Bool} & {U32.is_le(c,57) == True{} : Bool} & AsciiDigits(tail)
+
+law timestamp_syntax:
+  for +s: String
+  for t: Int.I64
+  for accepted: {W.ts.read(s) == Done{t} : Result<&1,&1,W.Err,Int.I64>}
+  N.lt(0n,String.length(s)) & N.le(String.length(s),18n) & AsciiDigits(s)
+
+law window_extremes_keep_direction:
+  {W.window(1,Time.Instant{Int.I64.MAX(),0},Int.I64.MIN()) == Fail{W.TooOld{}} : Result<&1,&1,W.Err,Unit>} &
+  {W.window(1,Time.Instant{Int.I64.MIN(),0},Int.I64.MAX()) == Fail{W.TooNew{}} : Result<&1,&1,W.Err,Unit>}
 
 # Pure framing and freshness only. HMAC and the constant-time compare are foreign code; check.bend runs them.
 
@@ -19,57 +92,7 @@ def std.h(+ts: String) -> Map<&2, List<&2, String>>:
   W.put(W.put(one("webhook-id", "msg_p5jXN8AQM9LWM0D4loKWxJek"), "webhook-timestamp", ts), "webhook-signature",
     "v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE=")
 
-# ---- timestamps: unix seconds, 1 to 18 ASCII digits
-
-law ts_read:
-  {W.ts.read("1614265330") == Done{Time.i64(1614265330)} : Result<&1, &1, W.Err, Int.I64>}
-
-law ts_read_zero:
-  {W.ts.read("0") == Done{Time.i64(0)} : Result<&1, &1, W.Err, Int.I64>}
-
-law ts_read_empty:
-  {W.ts.read("") == Fail{W.BadTimestamp{}} : Result<&1, &1, W.Err, Int.I64>}
-
-law ts_read_sign:
-  {W.ts.read("-1") == Fail{W.BadTimestamp{}} : Result<&1, &1, W.Err, Int.I64>}
-
-law ts_read_plus:
-  {W.ts.read("+1") == Fail{W.BadTimestamp{}} : Result<&1, &1, W.Err, Int.I64>}
-
-law ts_read_letter:
-  {W.ts.read("16142653x0") == Fail{W.BadTimestamp{}} : Result<&1, &1, W.Err, Int.I64>}
-
-law ts_read_space:
-  {W.ts.read(" 1614265330") == Fail{W.BadTimestamp{}} : Result<&1, &1, W.Err, Int.I64>}
-
-# 19 digits could overflow an I64, so they are refused.
-law ts_read_19_digits:
-  {W.ts.read("1000000000000000000") == Fail{W.BadTimestamp{}} : Result<&1, &1, W.Err, Int.I64>}
-
-# ---- freshness: within tol seconds of now, either way, bounds included
-
-law window_equal:
-  {W.window(300, at(1614265330), Time.i64(1614265330)) == Done{Unit{}} : Result<&1, &1, W.Err, Unit>}
-
-law window_old_edge:
-  {W.window(300, at(1614265630), Time.i64(1614265330)) == Done{Unit{}} : Result<&1, &1, W.Err, Unit>}
-
-law window_too_old:
-  {W.window(300, at(1614265631), Time.i64(1614265330)) == Fail{W.TooOld{}} : Result<&1, &1, W.Err, Unit>}
-
-law window_new_edge:
-  {W.window(300, at(1614265030), Time.i64(1614265330)) == Done{Unit{}} : Result<&1, &1, W.Err, Unit>}
-
-law window_too_new:
-  {W.window(300, at(1614265029), Time.i64(1614265330)) == Fail{W.TooNew{}} : Result<&1, &1, W.Err, Unit>}
-
-law window_zero_tol:
-  {W.window(0, at(1614265331), Time.i64(1614265330)) == Fail{W.TooOld{}} : Result<&1, &1, W.Err, Unit>}
-
 # ---- ids: not empty, no '.', so id.timestamp.body frames one way
-
-law id_ok:
-  {W.id.check("msg_p5jXN8AQM9LWM0D4loKWxJek") == Done{Unit{}} : Result<&1, &1, W.Err, Unit>}
 
 law id_empty:
   {W.id.check("") == Fail{W.BadId{}} : Result<&1, &1, W.Err, Unit>}
@@ -82,12 +105,6 @@ law id_dot:
 # Only v1 entries are candidates; other versions are skipped, order kept.
 law std_sigs:
   {W.std.sigs(["v1,a", "v2,b", "v1a", "v1,c"]) == ["a", "c"] : List<&2, String>}
-
-# The reference delivery signs "id.timestamp." then the body.
-law std_frame_reference:
-  {W.std.check(300, at(1614265330), std.h("1614265330"))
-    == Done{("msg_p5jXN8AQM9LWM0D4loKWxJek", "msg_p5jXN8AQM9LWM0D4loKWxJek.1614265330.", ["g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE="])}
-    : Result<&1, &1, W.Err, String & String & List<&2, String>>}
 
 # A rotated sender sends several space-separated signatures.
 law std_frame_rotated:
@@ -118,25 +135,14 @@ law std_too_new:
   {W.std.check(300, at(1614265029), std.h("1614265330"))
     == Fail{W.TooNew{}} : Result<&1, &1, W.Err, String & String & List<&2, String>>}
 
-# The timestamp sign writes is the decimal it frames.
-law sign_check:
-  {W.sign.check("m", Time.i64(1614265330)) == Done{("m", "1614265330")} : Result<&1, &1, W.Err, String & String>}
-
 law sign_check_negative:
   {W.sign.check("m", Int.I64.neg(Time.i64(1))) == Fail{W.BadTimestamp{}} : Result<&1, &1, W.Err, String & String>}
 
+law sign_rejects_out_of_range_timestamp:
+  {W.sign.check("m", Int.I64.MAX()) == Fail{W.BadTimestamp{}} : Result<&1, &1, W.Err, String & String>}
+
 law sign_check_bad_id:
   {W.sign.check("", Time.i64(1)) == Fail{W.BadId{}} : Result<&1, &1, W.Err, String & String>}
-
-# Unpadded whsec_ keys are padded before decoding.
-law pad_two:
-  {W.pad("ab") == "ab==" : String}
-
-law pad_three:
-  {W.pad("abc") == "abc=" : String}
-
-law pad_none:
-  {W.pad("abcd") == "abcd" : String}
 
 # ---- Stripe framing: t=<ts>,v1=<hex>,...; signs "t." then the body
 

@@ -1,18 +1,48 @@
 import Base
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import ./hash.bend as Hash
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
+import bend-mathlib@0.8.0.0/nat.bend as NatP
 
-law w64_hi_of:
-  {Hash.W64.hi(Hash.W64.of(3421674724, 2216829733)) == 3421674724 : U32}
+def same_digests(-a: Bytes.Bytes, -b: Bytes.Bytes, +s32: U32, +s64: Hash.W64, +k0: Hash.W64, +k1: Hash.W64) -> Type:
+  {Hash.v32(Hash.fnv1a32(a)) == Hash.v32(Hash.fnv1a32(b)) : U32} &
+  {Hash.v64(Hash.fnv1a64(a)) == Hash.v64(Hash.fnv1a64(b)) : Hash.W64} &
+  {Hash.v32(Hash.xxh32(a, s32)) == Hash.v32(Hash.xxh32(b, s32)) : U32} &
+  {Hash.v64(Hash.xxh64(a, s64)) == Hash.v64(Hash.xxh64(b, s64)) : Hash.W64} &
+  {Hash.v64(Hash.siphash13(a, k0, k1)) == Hash.v64(Hash.siphash13(b, k0, k1)) : Hash.W64} &
+  {Hash.v64(Hash.siphash24(a, k0, k1)) == Hash.v64(Hash.siphash24(b, k0, k1)) : Hash.W64} &
+  {Hash.v32(Hash.crc32(a)) == Hash.v32(Hash.crc32(b)) : U32} &
+  {Hash.v32(Hash.adler32(a)) == Hash.v32(Hash.adler32(b)) : U32}
 
-law w64_lo_of:
-  {Hash.W64.lo(Hash.W64.of(3421674724, 2216829733)) == 2216829733 : U32}
+# Hashing with the declared prefix length matches hashing a fresh slice.
+# The slice's packed allocation must be able to round up n to whole words.
+law dirty_prefix:
+  for +len: U32
+  for +n: U32
+  for buf: Array<U32>
+  for +s32: U32
+  for +s64: Hash.W64
+  for +k0: Hash.W64
+  for +k1: Hash.W64
+  for +lim: Nat
+  for le: NatP.le(U32.to_nat(n), U32.to_nat(len))
+  for upper: NatP.le(lim, Lemmas.pow2(32n))
+  for fit: NatP.lt(Nat.add(U32.to_nat(n), 3n), lim)
+  same_digests(Bytes.Bytes{n, buf}, Bytes.snd(Bytes.slice(Bytes.Bytes{len, buf}, 0, n)), s32, s64, k0, k1)
 
-law w64_hi_of_bounds:
-  {Hash.W64.hi(Hash.W64.of(4294967295, 0)) == 4294967295 : U32}
-
-law w64_lo_of_bounds:
-  {Hash.W64.lo(Hash.W64.of(0, 4294967295)) == 4294967295 : U32}
+law str_wrappers:
+  for +s: String
+  for +seed32: U32
+  for +seed64: Hash.W64
+  for +k0: Hash.W64
+  for +k1: Hash.W64
+  {(Hash.fnv1a32.str(s), Hash.fnv1a64.str(s), Hash.xxh32.str(s, seed32), Hash.xxh64.str(s, seed64),
+    Hash.siphash13.str(s, k0, k1), Hash.siphash24.str(s, k0, k1), Hash.crc32.str(s), Hash.adler32.str(s)) ==
+   (Hash.v32(Hash.fnv1a32(Bytes.from_string(s))), Hash.v64(Hash.fnv1a64(Bytes.from_string(s))),
+    Hash.v32(Hash.xxh32(Bytes.from_string(s), seed32)), Hash.v64(Hash.xxh64(Bytes.from_string(s), seed64)),
+    Hash.v64(Hash.siphash13(Bytes.from_string(s), k0, k1)), Hash.v64(Hash.siphash24(Bytes.from_string(s), k0, k1)),
+    Hash.v32(Hash.crc32(Bytes.from_string(s))), Hash.v32(Hash.adler32(Bytes.from_string(s)))) :
+   U32 & Hash.W64 & U32 & Hash.W64 & Hash.W64 & Hash.W64 & U32 & U32}
 
 def b(+s: String) -> Bytes.Bytes:
   Bytes.from_string(s)
@@ -53,15 +83,6 @@ def sip(n: Nat) -> Hash.W64:
 
 def sip24(n: Nat) -> Hash.W64:
   v64(Hash.siphash24(iota(n), Hash.W64.of(117835012, 50462976), Hash.W64.of(252579084, 185207048)))
-
-# The bytes 0 .. 7 with len n: the bytes past len are not 0.
-def dirty(b: Bytes.Bytes, +n: U32) -> Bytes.Bytes:
-  match b:
-    case Bytes.Bytes{len, buf}:
-      Bytes.Bytes{n, buf}
-
-def sipd(+n: U32) -> Hash.W64:
-  v64(Hash.siphash13(dirty(iota(8n), n), Hash.W64{117835012, 50462976}, Hash.W64{252579084, 185207048}))
 
 # A W64 is {hi, lo}: 0xcbf29ce484222325 is {0xcbf29ce4, 0x84222325}, in decimal.
 
@@ -165,13 +186,6 @@ law siphash24_15:
 law siphash24_63:
   {sip24(63n) == Hash.W64.of(2508862028, 3943056754) : Hash.W64}
 
-# SipHash-1-3 reads only the first len bytes, whatever the buffer holds past len.
-law siphash13_dirty_1:
-  {sipd(1) == sip(1n) : Hash.W64}
-
-law siphash13_dirty_5:
-  {sipd(5) == sip(5n) : Hash.W64}
-
 # CRC-32 and Adler-32: the values zlib computes.
 law crc32_empty:
   {v32(Hash.crc32(b(""))) == 0 : U32}
@@ -196,25 +210,3 @@ law adler32_ff512:
 
 law crc32_ff512:
   {v32(Hash.crc32(ones(512n))) == 3179004831 : U32}
-
-# The .str forms: a byte string hashes as its Bytes do.
-law fnv1a32_str:
-  {Hash.fnv1a32.str("foobar") == 3214735720 : U32}
-
-law fnv1a64_str:
-  {Hash.fnv1a64.str("foobar") == Hash.W64{2241085809, 4147734504} : Hash.W64}
-
-law xxh32_str:
-  {Hash.xxh32.str("Nobody inspects the spammish repetition", 0) == 3794352943 : U32}
-
-law xxh64_str:
-  {Hash.xxh64.str("The quick brown fox jumps over the lazy dog", Hash.W64{0, 0}) == Hash.W64{186920246, 534409660} : Hash.W64}
-
-law siphash13_str:
-  {Hash.siphash13.str(iota.go(15n, 0), Hash.W64{117835012, 50462976}, Hash.W64{252579084, 185207048}) == Hash.W64{3542145133, 709990742} : Hash.W64}
-
-law crc32_str:
-  {Hash.crc32.str("hello") == 907060870 : U32}
-
-law adler32_str:
-  {Hash.adler32.str("hello") == 103547413 : U32}

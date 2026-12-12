@@ -8,6 +8,10 @@ import ./byte-pike-run-proof.bend as Input
 import ./byte-pike-idle-proof.bend as Idle
 import ./dfa-byte-loop-proof.bend as Loop
 import ./dfa-byte-skip-proof.bend as Skip
+import ./dfa-byte-resume-proof.bend as Resume
+import ./capture-dfa-saved-proof.bend as Saved
+import ./capture-dfa-replay-proof.bend as Dfa
+import ./pike-replay-proof.bend as Replay
 import ../bytes/append-proof.bend as Packed
 import ../bytes/bytes.bend as Local
 import ../encoding/encoding.bend as E
@@ -113,3 +117,120 @@ def selected(+src: Input.Source, +e: Skip.Engine, +re: R.Regex, -out: Required.A
       Whole{eq}
     case Required.At{+i, early, in_range, fixed, eq}:
       Suffix{i, early, aligned(src, e, i, limit, fit, size, code, valid, in_range, fixed), eq}
+
+def bytes(+s: String) -> Nat:
+  String.length(S.encode(s))
+
+def first(s: String) -> U32:
+  match s:
+    case SNil{}:
+      0
+    case SCon{Chr{c}, _}:
+      c
+
+def cancel(base: Nat, +a: Nat, +b: Nat, le: N.le(Nat.add(base, a), Nat.add(base, b))) -> N.le(a, b):
+  match base:
+    case 0n:
+      le
+    case 1n+k:
+      cancel(k, a, b, le)
+
+def byte.tail(+a: String, +b: String, +c: U32, +d: U32, eq: {c == d : U32},
+    le: N.le(bytes(SCon{Chr{c}, a}), bytes(SCon{Chr{d}, b}))) -> N.le(bytes(a), bytes(b)):
+  +w = Partition.width(c)
+  cancel(w, bytes(a), bytes(b),
+    (%Partition.length.cons(c, a) : N.le(_, Nat.add(w, bytes(b)))
+     %Equal.sym(U32, c, d, eq) : N.le(bytes(SCon{Chr{c}, a}), Nat.add(Partition.width(_), bytes(b)))
+     %Partition.length.cons(d, b) : N.le(bytes(SCon{Chr{c}, a}), _)
+     le))
+
+# Both prefixes belong to the same text, so comparing their encoded lengths
+# also orders their scalar coordinates.
+def scalar.order(a: String, b: String, +s: String, +t: String, +same: {a ++ s == b ++ t : String},
+    le: N.le(bytes(a), bytes(b))) -> N.le(String.length(a), String.length(b)):
+  match a b:
+    case SNil{} +q:
+      N.zero_le(String.length(q))
+    case SCon{Chr{+c}, +p} SNil{}:
+      N.le_trans(1n+String.length(p), bytes(SCon{Chr{c}, p}), 0n, Align.length.lower(SCon{Chr{c}, p}), le)
+    case SCon{Chr{+c}, +p} SCon{Chr{+d}, +q}:
+      +x : String = SCon{Chr{c}, p ++ s}
+      +y : String = SCon{Chr{d}, q ++ t}
+      scalar.order(p, q, s, t, Equal.cong(String, String, k => R.str.drop(1n, k), x, y, same),
+        byte.tail(p, q, c, d, Equal.cong(String, U32, first, x, y, same), le))
+
+def byte.coord(+whole: String, +pre: String, +tail: String, +limit: Nat,
+    fit: N.le(limit, L.pow2(32n)), bound: N.lt(Nat.add(bytes(whole), 3n), limit), split: {whole == pre ++ tail : String}) ->
+    {U32.to_nat(Align.byte.pos(pre)) == bytes(pre) : Nat}:
+  L.u32_to_from_nat(bytes(pre), N.lt_of_lt_of_le(bytes(pre), limit, L.pow2(32n), Align.bound.prefix(whole, pre, tail, limit, split, bound), fit))
+
+def early(+whole: String, +a: String, +s: String, +b: String, +t: String, +limit: Nat,
+    +fit: N.le(limit, L.pow2(32n)), +bound: N.lt(Nat.add(bytes(whole), 3n), limit),
+    +here: {whole == a ++ s : String}, +there: {whole == b ++ t : String},
+    le: N.le(U32.to_nat(Align.byte.pos(a)), U32.to_nat(Align.byte.pos(b)))) -> N.le(String.length(a), String.length(b)):
+  scalar.order(a, b, s, t, Equal.trans(String, a ++ s, whole, b ++ t, Equal.sym(String, whole, a ++ s, here), there),
+    (%byte.coord(whole, a, s, limit, fit, bound, here) : N.le(_, bytes(b))
+     %byte.coord(whole, b, t, limit, fit, bound, there) : N.le(U32.to_nat(Align.byte.pos(a)), _)
+     le))
+
+def prev.snoc(h: String, +c: U32, +prev: Maybe<&2, Char>) ->
+    {Replay.last(Idle.prefix(h, c), prev) == Some{Chr{c}} : Maybe<&2, Char>}:
+  match h:
+    case SNil{}:
+      {==}
+    case SCon{+d, +t}:
+      prev.snoc(t, c, Some{d})
+
+type Cursor<-src: Input.Source, -pos: Skip.Place, -origin: Loop.Restart> is Data:
+  Cursor{pre: String, split: {Input.source.whole(src) == pre ++ Resume.text(pos) : String},
+    scalar: {U32.to_nat(Resume.scalar(pos)) == String.length(pre) : Nat},
+    byte: {Skip.index(pos) == Align.byte.pos(pre) : U32},
+    prev: {Replay.last(pre, None{}) == Saved.previous(origin) : Maybe<&2, Char>}}
+
+def cursor(origin: Loop.Restart, +src: Input.Source, +e: Skip.Engine, pos: Skip.Place,
+    at: Loop.StartAt(origin, src, e, pos)) -> Cursor<src, pos, origin>:
+  match origin:
+    case Loop.Begin{}:
+      %Equal.sym(Skip.Place, pos, Skip.Place{Input.source.whole(src), 0, 0, 0}, at) : Cursor<src, _, Loop.Begin{}>
+      Cursor{SNil{}, {==}, {==}, {==}, {==}}
+    case Loop.After{+c}:
+      Skip.Place{+s, +q, +i, +k} = pos
+      ((+h, (split, (scalar, byte))), _) = at
+      Cursor{Idle.prefix(h, c), split, scalar, byte, prev.snoc(h, c, None{})}
+
+def position(+src: Input.Source, +pos: Skip.Place, +origin: Loop.Restart, at: Cursor<src, pos, origin>) ->
+    Input.At(Input.source.whole(src), Resume.text(pos), Resume.scalar(pos), Skip.index(pos)):
+  Cursor{pre, split, scalar, byte, _} = at
+  (pre, (split, (scalar, byte)))
+
+def valid(+src: Input.Source, +pos: Skip.Place, +origin: Loop.Restart, at: Cursor<src, pos, origin>,
+    all: S.scalars(Input.source.whole(src))) -> S.scalars(Resume.text(pos)):
+  Cursor{+pre, +split, _, _, _} = at
+  +s = Resume.text(pos)
+  Dfa.suffix.valid(pre, s, (%split : S.scalars(_); all))
+
+def inside(+src: Input.Source, +pos: Skip.Place, +origin: Loop.Restart, at: Cursor<src, pos, origin>) ->
+    N.le(U32.to_nat(Resume.scalar(pos)), String.length(Input.source.whole(src))):
+  Cursor{+pre, +split, scalar, _, _} = at
+  +s = Input.source.whole(src)
+  +tail = Resume.text(pos)
+  +p = U32.to_nat(Resume.scalar(pos))
+  +n = String.length(pre)
+  +m = String.length(tail)
+  %Equal.sym(Nat, p, n, scalar) : N.le(_, String.length(s))
+  %Equal.sym(String, s, pre ++ tail, split) : N.le(n, String.length(_))
+  %Equal.sym(Nat, String.length(pre ++ tail), Nat.add(n, m), Packed.length_append(pre, tail)) : N.le(n, _)
+  N.le_add_right(n, m)
+
+def before.root(+src: Input.Source, +pos: Skip.Place, +origin: Loop.Restart, +pre: String, +tail: String,
+    +limit: Nat, fit: N.le(limit, L.pow2(32n)), bound: N.lt(Nat.add(bytes(Input.source.whole(src)), 3n), limit),
+    root: {Input.source.whole(src) == pre ++ tail : String}, at: Cursor<src, pos, origin>,
+    le: N.le(U32.to_nat(Skip.index(pos)), U32.to_nat(Align.byte.pos(pre)))) ->
+    N.le(U32.to_nat(Resume.scalar(pos)), String.length(pre)):
+  Cursor{+h, +split, scalar, byte, _} = at
+  +q = U32.to_nat(Resume.scalar(pos))
+  +i = Skip.index(pos)
+  +j = U32.to_nat(Align.byte.pos(pre))
+  %Equal.sym(Nat, q, String.length(h), scalar) : N.le(_, String.length(pre))
+  early(Input.source.whole(src), h, Resume.text(pos), pre, tail, limit, fit, bound, split, root,
+    (%byte : N.le(U32.to_nat(_), j); le))

@@ -8,6 +8,14 @@ bend-kit-scheduler@0.4.4.0  # #1742 re-pins runner after scheduler 0.5.0.0 publi
 bend-kit-json@0.7.3.2  # #1481 re-pins json importers after json 0.7.3.3 publishes.
 bend-kit-zlib@0.7.0.5  # #1503 re-pins http and archive after zlib 0.7.0.10 publishes.
 bend-kit-http@0.45.1.2  # #1527 re-pins importers after HTTP 0.45.1.6 publishes.
+bend-kit-hairpin@0.19.1.1  # #1811 re-pins direct users after Hairpin 0.19.1.2 publishes.
 bend-kit-http2@0.6.0.2  # #1540 re-pins http after http2 0.6.0.3 publishes.
 bend-kit-resources@0.1.0.0  # #1740 re-pins direct users after resources 0.1.0.1 publishes.
+bend-kit-unicode@0.1.0.0  # #1845 re-pins markdown, regex, text, and tty after unicode 0.1.1.0 publishes.
 bend-kit-collections@0.1.6.0  # #1746 re-pins direct users after the collections headline law releases.
+bend-kit-url@0.4.1.0  # #1768 re-pins direct users after URL 0.4.2.0 publishes.
+bend-kit-router@0.2.0.0  # #1786 re-pins camber after router 0.2.0.1 publishes.
+bend-kit-dns@0.8.1.0  # #1781 re-pins http, postgres, and redis after DNS 0.8.2.0 publishes.
+bend-kit-tty@0.1.0.2  # #1838 re-pins Text after tty 0.1.0.3 publishes.
+bend-kit-webhooks@0.17.1.1  # #1807 re-pins runner after webhooks 0.17.1.2 publishes.
+bend-kit-files@0.4.0.3  # #1836 re-pins direct users after files 0.4.0.4 publishes.

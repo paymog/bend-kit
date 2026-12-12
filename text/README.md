@@ -3,7 +3,7 @@
 Myers diff with unified output, Levenshtein distance, and word wrap by display width. Pure Bend.
 
 ```bend
-import bend-kit-text@0.2.2.5/text.bend as Text
+import bend-kit-text@0.2.2.6/text.bend as Text
 ```
 
 `text.bend` imports `bend-kit-unicode@0.1.0.0/unicode.bend`, `bend-kit-tty@0.1.0.2/text.bend`, and `bend-kit-bytes@0.3.3.3/bytes.bend`.
@@ -22,7 +22,7 @@ def main() -> IO(Unit):
 
 An `Edit<A>` is `Same{old, new}`, `Del{old}`, or `Ins{new}`. `Same` holds both items, so an `eq` that matches unequal items loses nothing. `before(A, es)` gives the old list back and `after(A, es)` gives the new list. `PROOF.bend` proves `before(diff(a, b)) == a` and `after(diff(a, b)) == b` for every `eq`, `a`, and `b`. `check.bend` compares the script length with a dynamic-programming bound on 3,000 random pairs.
 
-`diff_by(~A, ~eq, ~key, a, b)` gives a script of the same length, faster. Myers compares the `U32` keys of the items. Then `eq` checks every pair that the script matches. If two unequal items share a key and get matched, `diff_by` runs `diff` instead. Equal items must have equal keys. Use it when `eq` is slow, as it is for strings: an item read from the array is shared, so `String.eq` pays a reference count for each char it reads. The two unrelated 10,000-line lists take 0.17 s with `diff_by(~String, ~String.eq, ~fnv, a, b)`. `fnv(s)` is the 32-bit FNV-1a hash of a string.
+`diff_by(~A, ~eq, ~key, a, b)` runs Myers on the `U32` keys, then checks the matched pairs with `eq`. If it finds a collision, it reruns Myers with `eq`; any unequal pair proposed by that fallback becomes a delete and an insert. Equal items must have equal keys. Use it when `eq` is slow, as it is for strings: an item read from the array is shared, so `String.eq` pays a reference count for each char it reads. The two unrelated 10,000-line lists take 0.17 s with `diff_by(~String, ~String.eq, ~fnv, a, b)`. `fnv(s)` is the 32-bit FNV-1a hash of a string.
 
 `diff_lines(a, b)` is `diff_by` over the lines of two strings, keyed by `fnv`. `diff_chars(a, b)` diffs their code points. `lines(s)` keeps each line's `"\n"`, so only the last line can lack one: `"a\nb"` is `["a\n", "b"]`. Joining the lines gives `s` back, and `PROOF.bend` proves that joining the new side of `diff_lines(a, b)` gives `b`. A line that gains or loses its final newline is a changed line.
 
@@ -56,7 +56,7 @@ This complete caller materializes only the first old line:
 
 ```bend
 import Base
-import bend-kit-text@0.2.2.5/text.bend as Text
+import bend-kit-text@0.2.2.6/text.bend as Text
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 
 def print_part(r: Bytes.Bytes & Bytes.Bytes) -> IO(Unit):

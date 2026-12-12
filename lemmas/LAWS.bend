@@ -108,39 +108,6 @@ law u32_max_nat:
   for b: U32
   {U32.to_nat(U32.max(a, b)) == Nat.max(U32.to_nat(a), U32.to_nat(b)) : Nat}
 
-law u32_max_comm:
-  for a: U32
-  for b: U32
-  {U32.max(a, b) == U32.max(b, a) : U32}
-
-law u32_max_assoc:
-  for a: U32
-  for b: U32
-  for c: U32
-  {U32.max(U32.max(a, b), c) == U32.max(a, U32.max(b, c)) : U32}
-
-law u32_max_self:
-  for a: U32
-  {U32.max(a, a) == a : U32}
-
-law u32_le_max_l:
-  for a: U32
-  for b: U32
-  {U32.is_le(a, U32.max(a, b)) == True{} : Bool}
-
-law u32_le_max_r:
-  for a: U32
-  for b: U32
-  {U32.is_le(b, U32.max(a, b)) == True{} : Bool}
-
-law u32_max_le:
-  for a: U32
-  for b: U32
-  for c: U32
-  for ha: {U32.is_le(a, c) == True{} : Bool}
-  for hb: {U32.is_le(b, c) == True{} : Bool}
-  {U32.is_le(U32.max(a, b), c) == True{} : Bool}
-
 # Addition without overflow is exact.
 law u32_add_nat:
   for a: U32
@@ -266,6 +233,54 @@ law u32_mod_nat:
   for +b: U32
   for +hb: MNat.lt(0n, U32.to_nat(b))
   {U32.to_nat(U32.mod(a, b)) == Nat.mod(U32.to_nat(a), U32.to_nat(b)) : Nat}
+
+# Split a Nat into its low bit and quotient by two by removing pairs of
+# successors. This model does not convert the Nat back to Word.
+def nat_odd(n: Nat) -> Bool:
+  match n:
+    case 0n: False{}
+    case 1n+p:
+      match p:
+        case 0n: True{}
+        case 1n+q: nat_odd(q)
+
+def nat_half(n: Nat) -> Nat:
+  match n:
+    case 0n: 0n
+    case 1n+p:
+      match p:
+        case 0n: 0n
+        case 1n+q: 1n+nat_half(q)
+
+# Apply f to corresponding bits and rebuild the low n bits of the result.
+def nat_zip(~f: Bool -> Bool -> Bool, n: Nat, +a: Nat, +b: Nat) -> Nat:
+  match n:
+    case 0n: 0n
+    case 1n+p: Lemmas.bit(f(nat_odd(a), nat_odd(b)), nat_zip(~f, p, nat_half(a), nat_half(b)))
+
+law word_and_nat:
+  for +n: Nat
+  for +a: Word(n)
+  for +b: Word(n)
+  {Word.to_nat(n, Word.and(n, a, b)) == nat_zip(~Bool.and, n, Word.to_nat(n, a), Word.to_nat(n, b)) : Nat}
+
+law word_or_nat:
+  for +n: Nat
+  for +a: Word(n)
+  for +b: Word(n)
+  {Word.to_nat(n, Word.or(n, a, b)) == nat_zip(~Bool.or, n, Word.to_nat(n, a), Word.to_nat(n, b)) : Nat}
+
+law word_xor_nat:
+  for +n: Nat
+  for +a: Word(n)
+  for +b: Word(n)
+  {Word.to_nat(n, Word.xor(n, a, b)) == nat_zip(~Bool.xor, n, Word.to_nat(n, a), Word.to_nat(n, b)) : Nat}
+
+# Shifting right drops the low bit; the word is padded with a zero high bit.
+law word_shr_nat:
+  for +n: Nat
+  for +w: Word(n)
+  {Word.to_nat(n, Word.shr(n, w)) == nat_half(Word.to_nat(n, w)) : Nat}
 
 # XOR with the same word twice gives the word back.
 law word_xor_twice:

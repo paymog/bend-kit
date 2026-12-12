@@ -11,6 +11,8 @@ import ./value-step-proof.bend as Seg
 import ./value-lead-proof.bend as Step
 import ./size-proof.bend as Size
 import ./roundtrip-proof.bend as RT
+import ./number-scan-proof.bend as NumScan
+import ./value-scan-proof.bend as V
 import ../bytes/append-proof.bend as Packed
 import ../bytes/bytes.bend as LocalBytes
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
@@ -288,9 +290,10 @@ def lenb(+m: Tr.Value, +first: Bool, +P: Nat, +hu: MNat.le(P, Lemmas.pow2(32n)),
           MNat.add_le_add(Scan.len(Q0), 1n+Nat.add(Scan.len(A), Scan.len(B)), 2n+Nat.mul(Scan.len(k), 6n), 1n+sz, body.len(k),
             MNat.add_le_add(Scan.len(A), Scan.len(B), Laws.size(Model.reify(w)), Laws.size(Model.reify(Tr.ObjectOf{ts})), lenb(w, True{}, P, hu, sw), lenb(Tr.ObjectOf{ts}, False{}, P, hu, st)))
 
-# The law, for any limit at 2^32.
-def finish(-v: Json.Val, +P: Nat, r: Rep(v, P), +hu: MNat.le(P, Lemmas.pow2(32n)), +fits: MNat.lt(Nat.add(Laws.size(v), 3n), P)) ->
-  {Json.parse.bytes(Json.encode.bytes(v)) == Some{v} : Maybe<&1, Json.Val>}:
+# The law, for any limit at 2^32, under the chosen parser configuration.
+def finish.with(-v: Json.Val, +P: Nat, r: Rep(v, P), +hu: MNat.le(P, Lemmas.pow2(32n)), +fits: MNat.lt(Nat.add(Laws.size(v), 3n), P), +cfg: NumScan.Config,
+  depth: @+m: Tr.Value -> {Model.reify(m) == v : Json.Val} -> V.Depth(m, cfg, 0)) ->
+  {RT.parse(cfg, Json.encode.bytes(v)) == Some{v} : Maybe<&1, Json.Val>}:
   match r:
     case Tuple{+m, Tuple{e0, Tuple{v0, Tuple{p0, s0}}}}:
       +e : {Model.reify(m) == v : Json.Val} = e0
@@ -300,6 +303,59 @@ def finish(-v: Json.Val, +P: Nat, r: Rep(v, P), +hu: MNat.le(P, Lemmas.pow2(32n)
       +E = Wire.encode(m)
       +fits2 : MNat.lt(Nat.add(Laws.size(Model.reify(m)), 3n), P) = (%Equal.sym(Json.Val, Model.reify(m), v, e) : MNat.lt(Nat.add(Laws.size(_), 3n), P); fits)
       +sz : MNat.lt(Nat.add(Scan.len(E), 3n), P) = Size.shrink(Scan.len(E), Laws.size(Model.reify(m)), P, lenb(m, True{}, P, hu, sm), fits2)
-      %e : {Json.parse.bytes(Json.encode.bytes(_)) == Some{v} : Maybe<&1, Json.Val>}
-      %e : {Json.parse.bytes(Json.encode.bytes(Model.reify(m))) == Some{_} : Maybe<&1, Json.Val>}
-      RT.model.roundtrip(m, valid, pay, P, hu, sz)
+      %e : {RT.parse(cfg, Json.encode.bytes(_)) == Some{v} : Maybe<&1, Json.Val>}
+      %e : {RT.parse(cfg, Json.encode.bytes(Model.reify(m))) == Some{_} : Maybe<&1, Json.Val>}
+      RT.model.roundtrip(m, valid, pay, P, hu, sz, cfg, depth(m, e))
+
+def finish(-v: Json.Val, +P: Nat, r: Rep(v, P), +hu: MNat.le(P, Lemmas.pow2(32n)), +fits: MNat.lt(Nat.add(Laws.size(v), 3n), P)) ->
+  {Json.parse.bytes(Json.encode.bytes(v)) == Some{v} : Maybe<&1, Json.Val>}:
+  finish.with(v, P, r, hu, fits, NumScan.Loose{}, +m => e => V.loose(m, 0))
+
+# The strict parser checks the cap even for empty containers.
+def Within(v: Json.Val, +cap: U32, +d: U32) -> Type:
+  match v:
+    case Json.Arr{Nil{}}:
+      {U32.is_lt(d, cap) == True{} : Bool}
+    case Json.Arr{h <> t}:
+      {U32.is_lt(d, cap) == True{} : Bool} & Within(h, cap, U32.add(d, 1)) & Within(Json.Arr{t}, cap, d)
+    case Json.Obj{Nil{}}:
+      {U32.is_lt(d, cap) == True{} : Bool}
+    case Json.Obj{(k, h) <> t}:
+      {U32.is_lt(d, cap) == True{} : Bool} & Within(h, cap, U32.add(d, 1)) & Within(Json.Obj{t}, cap, d)
+    case _:
+      Unit
+
+def depth.parts(-A: Type, -B: Type, -C: Type, -D: Type, -E: Type, h: A & B & C, head: B -> D, tail: C -> E) -> A & D & E:
+  match h:
+    case Tuple{guard, Tuple{b, c}}:
+      (guard, (head(b), tail(c)))
+
+def depth.model(+m: Tr.Value, +cap: U32, +d: U32, h: Within(Model.reify(m), cap, d)) -> V.Depth(m, NumScan.Strict{cap}, d):
+  match m:
+    case Tr.Leaf{l}:
+      Unit{}
+    case Tr.ArrayOf{Nil{}}:
+      h
+    case Tr.ArrayOf{+x <> +xs}:
+      sh : Within(Json.Arr{Model.reify(x) <> Step.vals(xs)}, cap, d) = (%Step.reify.array(x <> xs) : Within(_, cap, d); h)
+      depth.parts({U32.is_lt(d, cap) == True{} : Bool}, Within(Model.reify(x), cap, U32.add(d, 1)), Within(Json.Arr{Step.vals(xs)}, cap, d),
+        V.Depth(x, NumScan.Strict{cap}, U32.add(d, 1)), V.Depth(Tr.ArrayOf{xs}, NumScan.Strict{cap}, d), sh,
+        a => depth.model(x, cap, U32.add(d, 1), a),
+        b => depth.model(Tr.ArrayOf{xs}, cap, d, (%Equal.sym(Json.Val, Model.reify(Tr.ArrayOf{xs}), Json.Arr{Step.vals(xs)}, Step.reify.array(xs)) : Within(_, cap, d); b)))
+    case Tr.ObjectOf{Nil{}}:
+      h
+    case Tr.ObjectOf{Tr.Field{+k, +x} <> +xs}:
+      sh : Within(Json.Obj{(Model.pack(k), Model.reify(x)) <> Step.fields(xs)}, cap, d) = (%Step.reify.object(Tr.Field{k, x} <> xs) : Within(_, cap, d); h)
+      depth.parts({U32.is_lt(d, cap) == True{} : Bool}, Within(Model.reify(x), cap, U32.add(d, 1)), Within(Json.Obj{Step.fields(xs)}, cap, d),
+        V.Depth(x, NumScan.Strict{cap}, U32.add(d, 1)), V.Depth(Tr.ObjectOf{xs}, NumScan.Strict{cap}, d), sh,
+        a => depth.model(x, cap, U32.add(d, 1), a),
+        b => depth.model(Tr.ObjectOf{xs}, cap, d, (%Equal.sym(Json.Val, Model.reify(Tr.ObjectOf{xs}), Json.Obj{Step.fields(xs)}, Step.reify.object(xs)) : Within(_, cap, d); b)))
+
+def strict.rep(-v: Json.Val, +cap: U32, +P: Nat, hu: MNat.le(P, Lemmas.pow2(32n)), r: Rep(v, P), fits: MNat.lt(Nat.add(Laws.size(v), 3n), P), h: Within(v, cap, 0)) ->
+  {Json.parse.strict.bytes(Json.encode.bytes(v), cap) == Some{v} : Maybe<&1, Json.Val>}:
+  finish.with(v, P, r, hu, fits, NumScan.Strict{cap}, +m => e =>
+    depth.model(m, cap, 0, (%Equal.sym(Json.Val, Model.reify(m), v, e) : Within(_, cap, 0); h)))
+
+def strict(v: Json.Val, +cap: U32, +P: Nat, hu: MNat.le(P, Lemmas.pow2(32n)), ok: Laws.Valid(v, P), fits: MNat.lt(Nat.add(Laws.size(v), 3n), P), h: Within(v, cap, 0)) ->
+  {Json.parse.strict.bytes(Json.encode.bytes(v), cap) == Some{v} : Maybe<&1, Json.Val>}:
+  strict.rep(v, cap, P, hu, bridge(v, P, ok), fits, h)

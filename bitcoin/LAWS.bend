@@ -5,6 +5,7 @@ import ./sighash.bend as Sig
 import ./psbt.bend as Psbt
 import ./address.bend as Addr
 import ./bip39.bend as Bip39
+import ./bip32.bend as Bip32
 
 # A and B. A Data pair, so a proof can use it more than once.
 def Both(A: Data, B: Data) -> Data:
@@ -329,6 +330,95 @@ law psbt_unsigned:
   for e: {Psbt.tx(p) == Some{tx} : Maybe<&2, Btc.Tx>}
   Bare(Btc.inputs(tx))
 
+# A signer's result for one input: a Taproot key path signature, or one P2WPKH signature with the output it spends.
+type Signer is Data:
+  TapKey{sig: List<&2, Nat>}
+  Wpkh{sig: List<&2, Nat>, pubkey: List<&2, Nat>, value: Btc.Sats, hash: List<&2, Nat>}
+
+def wpkh.out(+a: Btc.Sats, +h: List<&2, Nat>) -> Btc.TxOut:
+  Btc.TxOut{a, Con{0n, Con{20n, h}}}
+
+# The input map that the signer leaves.
+def signed.map(s: Signer) -> List<&2, Psbt.Entry>:
+  match s:
+    case TapKey{+sig}:
+      [Psbt.Entry{[19n], sig}]
+    case Wpkh{+sig, +pk, +a, +h}:
+      [Psbt.Entry{[1n], Btc.txout(wpkh.out(a, h))}, Psbt.Entry{Con{2n, pk}, sig}]
+
+def signed.maps(ss: List<&2, Signer>) -> List<&2, List<&2, Psbt.Entry>>:
+  match ss:
+    case Nil{}:
+      Nil{}
+    case Con{+s, t}:
+      Con{signed.map(s), signed.maps(t)}
+
+# The witness that spends the input: [sig] for a Taproot key path, [sig, pubkey] for P2WPKH.
+def stack.of(s: Signer) -> List<&2, List<&2, Nat>>:
+  match s:
+    case TapKey{+sig}:
+      [sig]
+    case Wpkh{+sig, +pk, +a, +h}:
+      [sig, pk]
+
+# The witness and the spent output serialize: each field fits its width, and the hash is 20 octets.
+def SignerOK(s: Signer) -> Data:
+  match s:
+    case TapKey{+sig}:
+      Stack([sig])
+    case Wpkh{+sig, +pk, +a, +h}:
+      Both(Stack([sig, pk]), Both(Out(wpkh.out(a, h)), {Btc.len(h) == 20n : Nat}))
+
+def SignersOK(ss: List<&2, Signer>) -> Data:
+  match ss:
+    case Nil{}:
+      Unit
+    case Con{+s, t}:
+      Both(SignerOK(s), SignersOK(t))
+
+# The inputs of the unsigned transaction, each with the witness of its signer and no scriptSig.
+def witnessed(xs: List<&2, Btc.TxIn>, ss: List<&2, Signer>) -> List<&2, Btc.TxIn>:
+  match xs ss:
+    case Con{Btc.TxIn{+p, +sc, +q, +w}, xt} Con{+s, st}:
+      Con{Btc.TxIn{p, Nil{}, q, stack.of(s)}, witnessed(xt, st)}
+    case _ _:
+      Nil{}
+
+def fin.extract(m: Maybe<&2, Psbt.Psbt>) -> Maybe<&2, Btc.Tx>:
+  match m:
+    case None{}:
+      None{}
+    case Some{+p}:
+      Psbt.extract(p)
+
+def ins.of(p: Psbt.Psbt) -> List<&2, List<&2, Psbt.Entry>>:
+  match p:
+    case Psbt.Psbt{+g, +ins, +outs}:
+      ins
+
+# A PSBT whose inputs each hold one signer's result finalizes and extracts to the unsigned transaction with each signer's witness.
+law finalize_extract:
+  for +g: List<&2, Psbt.Entry>
+  for +ss: List<&2, Signer>
+  for +outs: List<&2, List<&2, Psbt.Entry>>
+  for +v: Nat
+  for +xs: List<&2, Btc.TxIn>
+  for +ys: List<&2, Btc.TxOut>
+  for +lt: Nat
+  for +ok: SignersOK(ss)
+  for n: {Btc.count(Btc.TxIn, xs) == Btc.count(Signer, ss) : Nat}
+  for e: {Psbt.tx(Psbt.Psbt{g, signed.maps(ss), outs}) == Some{Btc.Tx{v, xs, ys, lt}} : Maybe<&2, Btc.Tx>}
+  {fin.extract(Psbt.finalize(Psbt.Psbt{g, signed.maps(ss), outs})) == Some{Btc.Tx{v, witnessed(xs, ss), ys, lt}} : Maybe<&2, Btc.Tx>}
+
+# Finalizing changes only the input maps: the global map and the output maps stay.
+law finalize_keeps:
+  for +g: List<&2, Psbt.Entry>
+  for +ins: List<&2, List<&2, Psbt.Entry>>
+  for +outs: List<&2, List<&2, Psbt.Entry>>
+  for +q: Psbt.Psbt
+  for h: {Psbt.finalize(Psbt.Psbt{g, ins, outs}) == Some{q} : Maybe<&2, Psbt.Psbt>}
+  {Psbt.Psbt{g, ins.of(q), outs} == q : Psbt.Psbt}
+
 # Octets to 5-bit groups and back (BIP173 convertbits): 8 to 5 to 8 gives the octets back.
 law convert_roundtrip:
   for +xs: List<&2, Nat>
@@ -390,3 +480,37 @@ law mnemonic_canonical:
   for +cs: List<&2, Nat>
   for e: {Bip39.from_indices(ix) == Some{Bip39.Split{ent, cs}} : Maybe<&2, Bip39.Split>}
   {Bip39.to_indices(ent, cs) == ix : List<&2, Nat>}
+
+# A key that ext.read accepts: 32 private octets, or 33 public octets starting with 2 or 3.
+def KeyOk(k: Bip32.Key) -> Data:
+  match k:
+    case Bip32.Private{+x}:
+      {Btc.len(x) == 32n : Nat}
+    case Bip32.Public{Nil{}}:
+      Empty
+    case Bip32.Public{Con{+b, +t}}:
+      Both({Bool.or(Nat.is_eq(b, 2n), Nat.is_eq(b, 3n)) == True{} : Bool}, {Btc.len(t) == 32n : Nat})
+
+def ExtOk(e: Bip32.Ext) -> Data:
+  match e:
+    case Bip32.Ext{+v, +d, +fp, +c, +cc, +k}:
+      Both(W32(v), Both({Btc.len(fp) == 4n : Nat}, Both(W32(c), Both({Btc.len(cc) == 32n : Nat}, KeyOk(k)))))
+
+# Every extended key with fields of the BIP32 sizes reads back from its 78 octets.
+law ext_roundtrip:
+  for +e: Bip32.Ext
+  for h: ExtOk(e)
+  {Bip32.ext.read(Bip32.ext.octets(e)) == Some{e} : Maybe<&2, Bip32.Ext>}
+
+def Indices(p: List<&2, Bip32.Step>) -> Data:
+  match p:
+    case Nil{}:
+      Unit
+    case Con{Bip32.Step{+i, +h}, t}:
+      Both(MNat.lt(i, 2147483648n), Indices(t))
+
+# Every path with indices below 2^31 reads back from its text.
+law path_roundtrip:
+  for +p: List<&2, Bip32.Step>
+  for h: Indices(p)
+  {Bip32.path.read(Bip32.path.show(p)) == Some{p} : Maybe<&2, List<&2, Bip32.Step>>}

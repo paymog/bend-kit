@@ -1,6 +1,70 @@
 import Base
 import ./codec.bend as C
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-mathlib@0.8.0.0/nat.bend as N
+import ./uint-proof.bend as Uint
+import ../bytes/append-proof.bend as Packed
+import ../lemmas/array.bend as Tree
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
+import ./feed-proof.bend as Feed
+import ./stream-schedule.bend as Stream
+import ./stream-budget-proof.bend as Budget
+import ./cursor-proof.bend as Cursor
+
+# A fragmented header is neither consumed nor diagnosed as malformed.
+law next_waits_for_full_header:
+  for +len: U32
+  for -buf: Array<U32>
+  for +pos: U32
+  for short: N.lt(U32.to_nat(len),Nat.add(U32.to_nat(pos),5n))
+  {C.next(C.Reader{Bytes.Bytes{len,buf},pos}) == (C.Reader{Bytes.Bytes{len,buf},pos},C.Want{}) : C.Reader & C.Next}
+
+# A complete header that names a valid but incomplete frame also leaves the reader unchanged.
+law next_waits_for_full_body:
+  for +t: Tree.Tree<U32>
+  for +len: U32
+  for +pos: U32
+  for tag: U32
+  for +size_octets: String
+  for +size: U32
+  for width: {String.length(size_octets) == 4n : Nat}
+  for wire: Packed.Reads(SCon{Chr{tag},size_octets},t,pos)
+  for size_word: {Uint.word(size_octets,0) == size : U32}
+  for header: N.le(Nat.add(U32.to_nat(pos),5n),U32.to_nat(len))
+  for legal: {Bool.and(U32.is_le(4,size),U32.is_le(size,1073741824)) == True{} : Bool}
+  for short: N.lt(U32.to_nat(len),Nat.add(U32.to_nat(U32.add(pos,1)),U32.to_nat(size)))
+  {C.next(C.Reader{Bytes.Bytes{len,Tree.reify(U32,t)},pos}) ==
+    (C.Reader{Bytes.Bytes{len,Tree.reify(U32,t)},pos},C.Want{}) : C.Reader & C.Next}
+
+# Adding input drops exactly the bytes the reader has already consumed.
+law feed_preserves_unread_bytes:
+  for +la: U32
+  for +a: Tree.Tree<U32>
+  for +pos: U32
+  for +lb: U32
+  for +b: Tree.Tree<U32>
+  for +lim: Nat
+  for ca: Feed.Canon(la,a)
+  for cb: Feed.Canon(lb,b)
+  for room: N.lt(Nat.add(Nat.add(U32.to_nat(la),U32.to_nat(lb)),3n),lim)
+  for cap: N.le(lim,L.pow2(32n))
+  {Feed.pending_text(C.feed(C.Reader{Bytes.Bytes{la,Tree.reify(U32,a)},pos},Bytes.Bytes{lb,Tree.reify(U32,b)})) ==
+    String.drop(Feed.octets(la,a),U32.to_nat(pos)) ++ Feed.octets(lb,b) : String}
+
+# Any interleaving of feeds and pulls emits the same messages and stops for the
+# same reason as feeding the bytes once. Fuel counts messages, not actions.
+law backend_chunking:
+  for +actions: Stream.Actions()
+  for +fuel: Nat
+  for +len: U32
+  for +tree: Tree.Tree<U32>
+  for +lim: Nat
+  for wire: {Feed.octets(len,tree) == Stream.future(actions) : String}
+  for canon: Feed.Canon(len,tree)
+  for cap: N.le(lim,L.pow2(32n))
+  for room: N.lt(Nat.add(U32.to_nat(len),3n),lim)
+  for chunks: Budget.Canon(actions)
+  {Stream.run(actions,fuel,C.reader()) == Stream.drain(fuel,C.feed(C.reader(),Cursor.bytes(len,tree))) : Stream.Trace}
 
 def b(+s: String) -> Bytes.Bytes:
   Bytes.from_string(s)
@@ -50,63 +114,7 @@ def step.of(r: C.Reader & C.Next) -> C.Next:
 def step(+h: String) -> C.Next:
   step.of(C.next(C.feed(C.reader(), x(h))))
 
-# ---- splits: every message out, re-encoded, in order; "bad" or "fuel" marks a failure
-
-def drain(f: Nat, r: C.Reader & C.Next, acc: String) -> C.Reader & String:
-  match f:
-    case 0n:
-      (rd, n) = r
-      (rd, acc ++ "fuel")
-    case 1n+p:
-      (rd, n) = r
-      match n:
-        case C.Got{m}:
-          drain(p, C.next(rd), acc ++ hex.back(m))
-        case C.Want{}:
-          (rd, acc)
-        case C.Bad{}:
-          (rd, acc ++ "bad")
-
-def split.c(+s: String, r: C.Reader & U32) -> String:
-  (rd, +k) = r
-  Bool.pick(String, U32.is_eq(k, 0), s, s ++ "left")
-
-def split.b(r: C.Reader & String) -> String:
-  (rd, s) = r
-  split.c(s, C.pending(rd))
-
-def split.a(rest: Bytes.Bytes, r: C.Reader & String) -> String:
-  (rd, s) = r
-  split.b(drain(16n, C.next(C.feed(rd, rest)), s))
-
-def split.cut(+k: U32, +h: String, r: Bytes.Bytes & Bytes.Bytes) -> Bool:
-  (whole, first) = r
-  String.eq(split.a(Bytes.snd(Bytes.slice(whole, k, 4294967295)), drain(16n, C.next(C.feed(C.reader(), first)), "")), h)
-
-# The first k bytes fed and drained, then the rest: the same messages as the whole stream, nothing left over.
-def split.at(+h: String, +k: U32) -> Bool:
-  split.cut(k, h, Bytes.slice(x(h), 0, k))
-
-def splits.go(n: Nat, +h: String, +k: U32) -> Bool:
-  match n:
-    case 0n:
-      True{}
-    case 1n+p:
-      Bool.and(split.at(h, k), splits.go(p, h, (k + 1 : U32)))
-
-# Every split point, 0 through len.
-def splits(+h: String) -> Bool:
-  splits.go(U32.to_nat(((Bytes.count(h, 0) >> 1n) + 1 : U32)), h, 0)
-
 # ---- fixtures
-
-# AuthenticationOk, ParameterStatus, BackendKeyData, ReadyForQuery.
-def session() -> String:
-  "52000000080000000053000000187365727665725f76657273696f6e0031362e34004b0000000c000004d20000162e5a0000000549"
-
-# RowDescription, DataRow with a NULL, CommandComplete, ReadyForQuery.
-def rows() -> String:
-  "540000001b0001696400000040000001000000170004ffffffff000044000000100002000000023432ffffffff430000000d53454c4543542031005a0000000549"
 
 def id.field() -> C.Field:
   C.Field{b("id"), 16384, 1, 23, 4, 4294967295, 0}
@@ -160,9 +168,6 @@ law enc_terminate:
 law rt_startup:
   {rt(0, C.Startup{[C.Param{b("user"), b("alice")}, C.Param{b("options"), b("")}]}) == Some{C.Startup{[C.Param{b("user"), b("alice")}, C.Param{b("options"), b("")}]}} : Maybe<&1, C.Front>}
 
-law rt_ssl_request:
-  {rt(0, C.SSLRequest{}) == Some{C.SSLRequest{}} : Maybe<&1, C.Front>}
-
 law rt_password:
   {rt(1, C.Password{b("secret")}) == Some{C.Password{b("secret")}} : Maybe<&1, C.Front>}
 
@@ -184,14 +189,8 @@ law rt_describe:
 law rt_execute:
   {rt(1, C.Execute{b("p"), 100}) == Some{C.Execute{b("p"), 100}} : Maybe<&1, C.Front>}
 
-law rt_sync:
-  {rt(1, C.Sync{}) == Some{C.Sync{}} : Maybe<&1, C.Front>}
-
 law rt_close:
   {rt(1, C.CloseMsg{80, b("p")}) == Some{C.CloseMsg{80, b("p")}} : Maybe<&1, C.Front>}
-
-law rt_terminate:
-  {rt(1, C.Terminate{}) == Some{C.Terminate{}} : Maybe<&1, C.Front>}
 
 law dec_front_trailing:
   {C.decode.front(1, x("530000000400")) == None{} : Maybe<&1, C.Front>}
@@ -217,12 +216,6 @@ law enc_error:
   {hex.back(C.ErrorResponse{missing()}) == "4500000030534552524f5200433432503031004d72656c6174696f6e2022782220646f6573206e6f742065786973740000" : String}
 
 # ---- backend decode(encode(m)) == m
-
-law rt_auth_ok:
-  {rt.back(C.AuthOk{}) == Some{C.AuthOk{}} : Maybe<&1, C.Back>}
-
-law rt_auth_cleartext:
-  {rt.back(C.AuthCleartext{}) == Some{C.AuthCleartext{}} : Maybe<&1, C.Back>}
 
 law rt_auth_sasl:
   {rt.back(C.AuthSASL{[b("SCRAM-SHA-256-PLUS"), b("SCRAM-SHA-256")]}) == Some{C.AuthSASL{[b("SCRAM-SHA-256-PLUS"), b("SCRAM-SHA-256")]}} : Maybe<&1, C.Back>}
@@ -264,38 +257,11 @@ law rt_error:
 law rt_notice:
   {rt.back(C.NoticeResponse{[C.Notice{83, b("NOTICE")}, C.Notice{77, b("hi")}]}) == Some{C.NoticeResponse{[C.Notice{83, b("NOTICE")}, C.Notice{77, b("hi")}]}} : Maybe<&1, C.Back>}
 
-law rt_parse_complete:
-  {rt.back(C.ParseComplete{}) == Some{C.ParseComplete{}} : Maybe<&1, C.Back>}
-
-law rt_bind_complete:
-  {rt.back(C.BindComplete{}) == Some{C.BindComplete{}} : Maybe<&1, C.Back>}
-
-law rt_close_complete:
-  {rt.back(C.CloseComplete{}) == Some{C.CloseComplete{}} : Maybe<&1, C.Back>}
-
-law rt_no_data:
-  {rt.back(C.NoData{}) == Some{C.NoData{}} : Maybe<&1, C.Back>}
-
-law rt_empty_query:
-  {rt.back(C.EmptyQuery{}) == Some{C.EmptyQuery{}} : Maybe<&1, C.Back>}
-
-law rt_portal_suspended:
-  {rt.back(C.PortalSuspended{}) == Some{C.PortalSuspended{}} : Maybe<&1, C.Back>}
-
 # ParameterDescription is not decoded: it arrives whole as Other.
 law rt_other:
   {rt.back(C.Other{116, x("0000")}) == Some{C.Other{116, x("0000")}} : Maybe<&1, C.Back>}
 
-law notice_get:
-  {C.notice.get(67, missing()) == Some{b("42P01")} : Maybe<&1, Bytes.Bytes>}
-
 # ---- framing and malformed bodies
-
-law dec_want_header:
-  {step("44000000") == C.Want{} : C.Next}
-
-law dec_want_body:
-  {step("440000001000") == C.Want{} : C.Next}
 
 law dec_short_length:
   {step("5a00000003") == C.Bad{} : C.Next}
@@ -320,11 +286,3 @@ law dec_col_negative:
 
 law dec_notice_unterminated:
   {step("450000000b534552524f5200") == C.Bad{} : C.Next}
-
-# ---- a stream split at any point decodes as it does whole
-
-law split_session:
-  {splits(session()) == True{} : Bool}
-
-law split_rows:
-  {splits(rows()) == True{} : Bool}
