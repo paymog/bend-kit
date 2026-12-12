@@ -192,14 +192,19 @@ def start_at(+w: U32,+lo: U32,+f: List<&2,U32>,+base: Nat,+cap: Nat,+q: Nat,+hal
   Start.start(f,Field.biased(w),adjust(w,lo),near,base,cap,hal,top,q,radix,word,doubled,wide,
     shape(near,w,lo,Big.value(base,f),cap,hal,top,{==},word,rank,room,hidden),be,u01_fit(near),width,proof,valid)
 
+type Prepared<-base: Nat,-f: List<&2,U32>,-be: U32,-t: U32,-q: Nat> is Type:
+  Prepared{be_room: N.le(U32.to_nat(be),2046n),bits_room: N.le(U32.to_nat(F.Big.bits(f)),53n),
+    started: Start.Ready(base,Big.value(base,f),q,Start.init(f,be,t))}
+
 def with_bits(+w: U32,+lo: U32,+f: List<&2,U32>,+base: Nat,+cap: Nat,+q: Nat,+radix: Fix.Radix<base,cap>,+word: {L.pow2(32n) == cap : Nat},
-    power: {Nat.pow(10n,16n) == q : Nat},be: N.le(U32.to_nat(Field.biased(w)),2046n),
+    power: {Nat.pow(10n,16n) == q : Nat},+be: N.le(U32.to_nat(Field.biased(w)),2046n),
     +room: N.lt(Big.value(base,f),L.pow2(53n)),rank: {Big.value(base,f) == Nat.add(Nat.mul(U32.to_nat(Field.high(w)),cap),U32.to_nat(lo)) : Nat},
-    valid: Canon.canonical(f,base),proof: Bits.Bits<base,f>) -> Start.Ready(base,Big.value(base,f),q,Start.init(f,Field.biased(w),adjust(w,lo))):
+    valid: Canon.canonical(f,base),proof: Bits.Bits<base,f>) -> Prepared<base,f,Field.biased(w),adjust(w,lo),q>:
   Bits.Bits{+floor,+width,+low,+high} = proof
-  start_at(w,lo,f,base,cap,q,L.pow2(52n),L.pow2(53n),radix,word,power_double(52n),
+  +b_fit = width_fit(f,base,floor,width,low,room)
+  Prepared{be,b_fit,start_at(w,lo,f,base,cap,q,L.pow2(52n),L.pow2(53n),radix,word,power_double(52n),
     lt_top(L.pow2(53n),Nat.pow(10n,16n),q,power,Limit.limit(base,cap,radix)),be,room,hidden_power(cap,word),rank,
-    width_fit(f,base,floor,width,low,room),valid,Bits.Bits{floor,width,low,high})
+    b_fit,valid,Bits.Bits{floor,width,low,high})}
 
 def bits_nonzero(f: List<&2,U32>,+base: Nat,+cap: Nat,word: {L.pow2(32n) == cap : Nat},half: {L.pow2(16n) == base : Nat},
     length: N.lt(Bits.total(List.length(&2,U32,f)),cap),nonzero: N.lt(0n,Big.value(base,f)),proof: Canon.canonical(f,base)) -> Bits.Bits<base,f>:
@@ -211,7 +216,7 @@ def with_list(+w: U32,+lo: U32,+f: List<&2,U32>,+base: Nat,+cap: Nat,+q: Nat,+ra
     power: {Nat.pow(10n,16n) == q : Nat},be: N.le(U32.to_nat(Field.biased(w)),2046n),room: N.lt(Big.value(base,f),L.pow2(53n)),nonzero: N.lt(0n,Big.value(base,f)),
     rank: {Big.value(base,f) == Nat.add(Nat.mul(U32.to_nat(Field.high(w)),cap),U32.to_nat(lo)) : Nat},length: N.lt(Bits.total(List.length(&2,U32,f)),cap),
     proof: Canon.canonical(f,base) & Canon.canonical(f,base) & Big.limbs(f,base)) ->
-    Start.Ready(base,Big.value(base,f),q,Start.init(f,Field.biased(w),adjust(w,lo))):
+    Prepared<base,f,Field.biased(w),adjust(w,lo),q>:
   (first,second,_) = proof
   with_bits(w,lo,f,base,cap,q,radix,word,power,be,room,rank,first,bits_nonzero(f,base,cap,word,half,length,nonzero,second))
 
@@ -224,7 +229,7 @@ def ready_at(+w: U32,+lo: U32,+base: Nat,+cap: Nat,+q: Nat,+radix: Fix.Radix<bas
     +nz: {zero(w,lo) == False{} : Bool},+limit: {Nat.mul(L.pow2(21n),cap) == L.pow2(53n) : Nat},
     field: Field.FieldProof<w,U32.is_lt(Field.exponent(w),1)>,
     source: {Big.value(base,coeff(w,lo)) == Nat.add(Nat.mul(U32.to_nat(Field.high(w)),cap),U32.to_nat(lo)) : Nat} & Canon.canonical(coeff(w,lo),base)) ->
-    Start.Ready(base,Big.value(base,coeff(w,lo)),q,Start.init(coeff(w,lo),Field.biased(w),adjust(w,lo))):
+    Prepared<base,coeff(w,lo),Field.biased(w),adjust(w,lo),q>:
   Field.FieldProof{high,be,sig} = field
   (+rank,canonical) = source
   +f = coeff(w,lo)
@@ -242,7 +247,7 @@ def ready_at(+w: U32,+lo: U32,+base: Nat,+cap: Nat,+q: Nat,+radix: Fix.Radix<bas
 
 def from_words(+w: U32,+lo: U32,+base: Nat,+cap: Nat,+q: Nat,+radix: Fix.Radix<base,cap>,power: {Nat.pow(10n,16n) == q : Nat},
     finite: {U32.is_eq(Field.exponent(w),2047) == False{} : Bool},nz: {zero(w,lo) == False{} : Bool}) ->
-    Start.Ready(base,Big.value(base,coeff(w,lo)),q,Start.init(coeff(w,lo),Field.biased(w),adjust(w,lo))):
+    Prepared<base,coeff(w,lo),Field.biased(w),adjust(w,lo),q>:
   Fix.Radix{+half,+word,+square,_,base_pos} = radix
   +c : N.lt(0n,cap) = (%word : N.lt(0n,_); B.pow2_pos(32n))
   +e = Equal.trans(Nat,Nat.mul(L.pow2(21n),cap),Nat.mul(L.pow2(21n),L.pow2(32n)),L.pow2(53n),

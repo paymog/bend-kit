@@ -17,6 +17,7 @@ import ./decimal-add-proof.bend as Add
 import ./decimal-printer-fields-proof.bend as Fields
 import ./decimal-printer-mantissa-proof.bend as Mantissa
 import ./decimal-limb-proof.bend as Big
+import ./decimal-render-cursor-proof.bend as Cursor
 
 def seed(+base: Nat,+f: List<&2,U32>,+be: U32,+t: U32) -> Sc.Ratio:
   Seed.at(base,f,Shift.r(be,t),Shift.s(be,t),Shift.mp(be,t),Shift.before(be))
@@ -135,32 +136,45 @@ def candidate(+base: Nat,+f: List<&2,U32>,+be: U32,+t: U32,+even: Bool,+fuel: Na
   candidate_at(base,f,be,t,even,fuel,u,d,up,down,pos,
     measured(even,v,p,q,ds,transport_grid(even,Fix.at(base,Start.finished(f,be,t,even)),Mid.scaled(v,p,q),ds,ratio,proof)))
 
+type PackedPrint<-base: Nat,-w: U32,-lo: U32> is Type:
+  PackedPrint{k_low: N.le(70n,U32.to_nat(kword(Packed.coeff(w,lo),Fields.biased(w)))),
+    k_high: N.le(U32.to_nat(kword(Packed.coeff(w,lo),Fields.biased(w))),710n),
+    candidate: Candidate<base,Packed.coeff(w,lo),Fields.biased(w),Packed.adjust(w,lo),Packed.parity(lo),16n>}
+
+def print_range(+base: Nat,+w: U32,+lo: U32,
+    range: N.le(70n,U32.to_nat(kword(Packed.coeff(w,lo),Fields.biased(w)))) & N.le(U32.to_nat(kword(Packed.coeff(w,lo),Fields.biased(w))),710n),
+    cert: Candidate<base,Packed.coeff(w,lo),Fields.biased(w),Packed.adjust(w,lo),Packed.parity(lo),16n>) -> PackedPrint<base,w,lo>:
+  (lo0,hi0) = range
+  PackedPrint{lo0,hi0,cert}
+
 def packed_at(+base: Nat,+cap: Nat,+q: Nat,+w: U32,+lo: U32,+norm: Fix.Radix<base,cap>,
     add: Add.Radix<base,cap>,generator: Gen.Radix<base,cap>,+base_pos: N.lt(0n,base),wide: N.lt(10n,Fix.power(5n)),
     power: {Nat.pow(10n,16n) == q : Nat},pos: N.lt(0n,q),
-    started: Start.Ready(base,Big.value(base,Packed.coeff(w,lo)),q,Start.init(Packed.coeff(w,lo),Fields.biased(w),Packed.adjust(w,lo))),
-    canonical: Canon.canonical(Packed.coeff(w,lo),base)) ->
-    Candidate<base,Packed.coeff(w,lo),Fields.biased(w),Packed.adjust(w,lo),Packed.parity(lo),16n>:
+    prepared: Packed.Prepared<base,Packed.coeff(w,lo),Fields.biased(w),Packed.adjust(w,lo),q>,
+    canonical: Canon.canonical(Packed.coeff(w,lo),base)) -> PackedPrint<base,w,lo>:
+  Fix.Radix{_,word,_,_,_} = norm
+  Packed.Prepared{b_fit,bit_fit,started} = prepared
   +f = Packed.coeff(w,lo)
   +be = Fields.biased(w)
   +t = Packed.adjust(w,lo)
   +even = Packed.parity(lo)
-  candidate(base,f,be,t,even,16n,exact(base,cap,f,be,t,even,norm,canonical),
-    Start.generated(f,be,t,even,base,cap,16n,q,norm,add,generator,base_pos,wide,power,pos,started))
+  print_range(base,w,lo,Cursor.initial(be,F.Big.bits(f),cap,word,b_fit,bit_fit),
+    candidate(base,f,be,t,even,16n,exact(base,cap,f,be,t,even,norm,canonical),
+      Start.generated(f,be,t,even,base,cap,16n,q,norm,add,generator,base_pos,wide,power,pos,started)))
 
 def packed_basis(+base: Nat,+cap: Nat,+q: Nat,+w: U32,+lo: U32,+norm: Fix.Radix<base,cap>,
     add: Add.Radix<base,cap>,generator: Gen.Radix<base,cap>,base_pos: N.lt(0n,base),wide: N.lt(10n,Fix.power(5n)),
     +power: {Nat.pow(10n,16n) == q : Nat},pos: N.lt(0n,q),
     finite: {U32.is_eq(Fields.exponent(w),2047) == False{} : Bool},nz: {Packed.zero(w,lo) == False{} : Bool},
     mantissa: {Big.value(base,Packed.coeff(w,lo)) == Nat.add(Nat.mul(U32.to_nat(Fields.high(w)),cap),U32.to_nat(lo)) : Nat} & Canon.canonical(Packed.coeff(w,lo),base)) ->
-    Candidate<base,Packed.coeff(w,lo),Fields.biased(w),Packed.adjust(w,lo),Packed.parity(lo),16n>:
+    PackedPrint<base,w,lo>:
   (_,canonical) = mantissa
   packed_at(base,cap,q,w,lo,norm,add,generator,base_pos,wide,power,pos,Packed.from_words(w,lo,base,cap,q,norm,power,finite,nz),canonical)
 
 def packed(+base: Nat,+cap: Nat,+q: Nat,+w: U32,+lo: U32,+norm: Fix.Radix<base,cap>,
     add: Add.Radix<base,cap>,generator: Gen.Radix<base,cap>,wide: N.lt(10n,Fix.power(5n)),
     power: {Nat.pow(10n,16n) == q : Nat},pos: N.lt(0n,q),finite: {U32.is_eq(Fields.exponent(w),2047) == False{} : Bool},
-    nz: {Packed.zero(w,lo) == False{} : Bool}) -> Candidate<base,Packed.coeff(w,lo),Fields.biased(w),Packed.adjust(w,lo),Packed.parity(lo),16n>:
+    nz: {Packed.zero(w,lo) == False{} : Bool}) -> PackedPrint<base,w,lo>:
   Fix.Radix{half,word,square,_,+base_pos} = norm
   packed_basis(base,cap,q,w,lo,norm,add,generator,base_pos,wide,power,pos,finite,nz,
     Mantissa.exact(Fields.high(w),lo,base,cap,half,word,Equal.sym(Nat,cap,Nat.mul(base,base),square),base_pos))
