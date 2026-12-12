@@ -19,6 +19,22 @@ def SignedLedger(+sgn: Bool,+k: U32,+ds: List<&2,U32>) -> Type:
   +f = Shape.len(ds)
   Shape.Ledger(0n,Bias.prefix(sgn,e),Bool.pick(Nat,sgn,Nat.add(f,y),f),1n+f,U32.to_nat(k)) & N.le(y,714n)
 
+def negative_rank(+a: Nat,+b: Nat,+x: Nat,+n: Nat,ledger: {Nat.add(a,401n) == Nat.add(b,x) : Nat},
+    plus: {a == 0n : Nat},minus: {b == n : Nat}) -> {Nat.add(n,x) == 401n : Nat}:
+  +p = Nat.add(n,x)
+  +q = Nat.add(b,x)
+  +r = Nat.add(a,401n)
+  Equal.trans(Nat,p,q,401n,Equal.cong(Nat,Nat,j => Nat.add(j,x),n,b,Equal.sym(Nat,b,n,minus)),
+    Equal.trans(Nat,q,r,401n,Equal.sym(Nat,r,q,ledger),Equal.cong(Nat,Nat,j => Nat.add(j,401n),a,0n,plus)))
+
+def positive_rank(+a: Nat,+b: Nat,+x: Nat,+n: Nat,ledger: {Nat.add(a,401n) == Nat.add(b,x) : Nat},
+    plus: {a == n : Nat},minus: {b == 0n : Nat}) -> {Nat.add(n,401n) == x : Nat}:
+  +p = Nat.add(n,401n)
+  +q = Nat.add(a,401n)
+  +r = Nat.add(b,x)
+  Equal.trans(Nat,p,q,x,Equal.cong(Nat,Nat,j => Nat.add(j,401n),n,a,Equal.sym(Nat,a,n,plus)),
+    Equal.trans(Nat,q,r,x,ledger,Equal.cong(Nat,Nat,j => Nat.add(j,x),b,0n,minus)))
+
 def signed_ledger(neg: Bool,+k: U32,+ds: List<&2,U32>,high: N.le(U32.to_nat(k),714n),off: Offset.Offset<k,401,Bool.not(neg)>) -> SignedLedger(neg,k,ds):
   match neg:
     case True{}:
@@ -28,10 +44,7 @@ def signed_ledger(neg: Bool,+k: U32,+ds: List<&2,U32>,high: N.le(U32.to_nat(k),7
       +x = U32.to_nat(k)
       +n = U32.to_nat(Scan.magnitude(k))
       +f = Shape.len(ds)
-      +rank : {Nat.add(n,x) == 401n : Nat} =
-        (%Equal.sym(Nat,b,n,dn) : {Nat.add(_,x) == 401n : Nat};
-         %Equal.sym(Nat,a,0n,dp) : {Nat.add(b,x) == Nat.add(_,401n) : Nat};
-         Equal.sym(Nat,Nat.add(a,401n),Nat.add(b,x),split))
+      +rank = negative_rank(a,b,x,n,split,dp,dn)
       (Shape.sci_neg(n,f,x,rank),N.le_trans(n,Nat.add(n,x),714n,N.le_add_right(n,x),Fixed.le_at(Nat.add(n,x),401n,714n,rank,{==})))
     case False{}:
       Offset.Offset{split,dp,dn} = off
@@ -40,9 +53,7 @@ def signed_ledger(neg: Bool,+k: U32,+ds: List<&2,U32>,high: N.le(U32.to_nat(k),7
       +x = U32.to_nat(k)
       +n = U32.to_nat(Scan.magnitude(k))
       +f = Shape.len(ds)
-      +rank : {Nat.add(n,401n) == x : Nat} =
-        (%Equal.sym(Nat,a,n,dp) : {Nat.add(_,401n) == x : Nat};
-         %Equal.sym(Nat,b,0n,dn) : {Nat.add(a,401n) == Nat.add(_,x) : Nat}; split)
+      +rank = positive_rank(a,b,x,n,split,dp,dn)
       (Shape.sci_pos(n,f,x,rank),N.le_trans(n,Nat.add(n,401n),714n,N.le_add_right(n,401n),Fixed.le_at(Nat.add(n,401n),x,714n,rank,high)))
 
 def offset(+k: U32) -> Offset.Offset<k,401,Bool.not(U32.is_lt(k,401))>:
@@ -51,7 +62,7 @@ def offset(+k: U32) -> Offset.Offset<k,401,Bool.not(U32.is_lt(k,401))>:
 
 def science_at(+base: Nat,+cap: Nat,+b: Nat,+sign: Bool,+d: U32,+ds: List<&2,U32>,+k: U32,+p: Nat,+q: Nat,
     +word: {L.pow2(32n) == cap : Nat},bias: {L.pow2(30n) == b : Nat},ascii: N.lt(58n,cap),+radix: Fix.Radix<base,cap>,ten: N.le(10n,base),
-    len: N.le(Shape.len(d <> ds),20n),power: {Nat.add(q,400n) == Nat.add(p,U32.to_nat(k)) : Nat},
+    +len: N.le(Shape.len(d <> ds),20n),power: {Nat.add(q,400n) == Nat.add(p,U32.to_nat(k)) : Nat},
     wit: SignedLedger(U32.is_lt(k,401),k,ds),valid: Replay.digits(d <> ds) & Replay.digits(d <> ds)) ->
     Entry.Entry<base,sign,F.Sh.sci(F.Sh.chars(d <> ds),k),d <> ds,p,q>:
   (layout,+e_fit) = wit
@@ -62,7 +73,7 @@ def science_at(+base: Nat,+cap: Nat,+b: Nat,+sign: Bool,+d: U32,+ds: List<&2,U32
   +e = U32.to_nat(m)
   +f = Shape.len(ds)
   +limit = N.le_trans(1n+f,20n,2099n,len,{==})
-  +f_fit = N.le_of_succ_le_succ(f,20n,N.le_trans(1n+f,20n,21n,len,{==}))
+  +f_fit = N.le_trans(f,1n+f,20n,N.le_add_left(f,1n),len)
   +fit = N.le_trans(Nat.add(f,e),734n,2099n,N.add_le_add(f,e,20n,714n,f_fit,e_fit),{==})
   +fuel = N.lt_of_lt_of_le(e,Nat.pow(10n,3n),Nat.pow(10n,10n),N.lt_of_le_of_lt(e,714n,1000n,e_fit,{==}),Cut.power_mono(3n,10n,10n,{==},{==}))
   +e_room : N.lt(e,U32.to_nat(999999)) = N.lt_of_le_of_lt(e,714n,U32.to_nat(999999),e_fit,
