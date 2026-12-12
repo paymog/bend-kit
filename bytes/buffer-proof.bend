@@ -8,7 +8,7 @@ import ./from-pad-proof.bend as Pad
 import ./ops-proof.bend as Ops
 import ./reverse-proof.bend as Reverse
 import ./copy-model.bend as Copy
-import ./LAWS.bend as Laws
+import ./buffer-contract.bend as Contract
 import ../lemmas/array.bend as Tree
 import ../bits/array-proof.bend as Bound
 import ./buffer-model.bend as Buffer
@@ -16,58 +16,58 @@ import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 import ./slice-proof.bend as Slice
 
-def slice_model.tree(+len: U32, +t: Tree.Tree<U32>, +start: U32, +n: U32, +h: {Bytes.canonical(Bytes.Bytes{len, Tree.reify(U32, t)}) == True{} : Bool}, +limit: Nat, +hn: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {Laws.right(Bytes.slice(Bytes.Bytes{len, Tree.reify(U32, t)}, start, n)) == String.take(String.drop(Laws.str(Bytes.Bytes{len, Tree.reify(U32, t)}), U32.to_nat(start)), U32.to_nat(n)) : String}:
-  %Equal.sym(Bytes.Bytes & Bytes.Bytes, Bytes.slice(Bytes.Bytes{len, Tree.reify(U32, t)}, start, n), (Bytes.Bytes{len, Tree.reify(U32, t)}, Bytes.Bytes{Slice.slice_count(start, n, len), Tree.reify(U32, Slice.slice_tree(start, n, len, t))}), Slice.slice_bridge(len, t, start, n)) : {Laws.right(_) == String.take(String.drop(Laws.str(Bytes.Bytes{len, Tree.reify(U32, t)}), U32.to_nat(start)), U32.to_nat(n)) : String}
+def slice_model.tree(+len: U32, +t: Tree.Tree<U32>, +start: U32, +n: U32, +h: {Bytes.canonical(Bytes.Bytes{len, Tree.reify(U32, t)}) == True{} : Bool}, +limit: Nat, +hn: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {Contract.right(Bytes.slice(Bytes.Bytes{len, Tree.reify(U32, t)}, start, n)) == String.take(String.drop(Bytes.to_string(Bytes.Bytes{len, Tree.reify(U32, t)}), U32.to_nat(start)), U32.to_nat(n)) : String}:
+  %Equal.sym(Bytes.Bytes & Bytes.Bytes, Bytes.slice(Bytes.Bytes{len, Tree.reify(U32, t)}, start, n), (Bytes.Bytes{len, Tree.reify(U32, t)}, Bytes.Bytes{Slice.slice_count(start, n, len), Tree.reify(U32, Slice.slice_tree(start, n, len, t))}), Slice.slice_bridge(len, t, start, n)) : {Contract.right(_) == String.take(String.drop(Bytes.to_string(Bytes.Bytes{len, Tree.reify(U32, t)}), U32.to_nat(start)), U32.to_nat(n)) : String}
   Slice.slice_str.tree(len, t, start, n, h, limit, hn, hu)
 
-def slice_canonical.tree2(+len: U32, +t: Tree.Tree<U32>, +start: U32, +n: U32, +h: {Bytes.canonical(Bytes.Bytes{len, Tree.reify(U32, t)}) == True{} : Bool}, +limit: Nat, +hn: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {Bytes.canonical(Laws.rightb(Bytes.slice(Bytes.Bytes{len, Tree.reify(U32, t)}, start, n))) == True{} : Bool}:
-  %Equal.sym(Bytes.Bytes & Bytes.Bytes, Bytes.slice(Bytes.Bytes{len, Tree.reify(U32, t)}, start, n), (Bytes.Bytes{len, Tree.reify(U32, t)}, Bytes.Bytes{Slice.slice_count(start, n, len), Tree.reify(U32, Slice.slice_tree(start, n, len, t))}), Slice.slice_bridge(len, t, start, n)) : {Bytes.canonical(Laws.rightb(_)) == True{} : Bool}
+def slice_canonical.tree2(+len: U32, +t: Tree.Tree<U32>, +start: U32, +n: U32, +h: {Bytes.canonical(Bytes.Bytes{len, Tree.reify(U32, t)}) == True{} : Bool}, +limit: Nat, +hn: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {Bytes.canonical(Bytes.snd(Bytes.slice(Bytes.Bytes{len, Tree.reify(U32, t)}, start, n))) == True{} : Bool}:
+  %Equal.sym(Bytes.Bytes & Bytes.Bytes, Bytes.slice(Bytes.Bytes{len, Tree.reify(U32, t)}, start, n), (Bytes.Bytes{len, Tree.reify(U32, t)}, Bytes.Bytes{Slice.slice_count(start, n, len), Tree.reify(U32, Slice.slice_tree(start, n, len, t))}), Slice.slice_bridge(len, t, start, n)) : {Bytes.canonical(Bytes.snd(_)) == True{} : Bool}
   Slice.slice_canonical.tree(len, t, start, n, h, limit, hn, hu)
 
-def slice_model.snapshot(+len: U32, -a: Array<U32>, +start: U32, +n: U32, +h: {Bytes.canonical(Bytes.Bytes{len, a}) == True{} : Bool}, +limit: Nat, +hn: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n)), snap: Tree.Snapshot(U32, a)) -> {Laws.right(Bytes.slice(Bytes.Bytes{len, a}, start, n)) == String.take(String.drop(Laws.str(Bytes.Bytes{len, a}), U32.to_nat(start)), U32.to_nat(n)) : String}:
+def slice_model.snapshot(+len: U32, -a: Array<U32>, +start: U32, +n: U32, +h: {Bytes.canonical(Bytes.Bytes{len, a}) == True{} : Bool}, +limit: Nat, +hn: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n)), snap: Tree.Snapshot(U32, a)) -> {Contract.right(Bytes.slice(Bytes.Bytes{len, a}, start, n)) == String.take(String.drop(Bytes.to_string(Bytes.Bytes{len, a}), U32.to_nat(start)), U32.to_nat(n)) : String}:
   match snap:
     case Tuple{+t, Tuple{+et, u}}:
       +ht : {Bytes.canonical(Bytes.Bytes{len, Tree.reify(U32, t)}) == True{} : Bool} = (%Equal.sym(Array<U32>, Tree.reify(U32, t), a, et) : {Bytes.canonical(Bytes.Bytes{len, _}) == True{} : Bool}; h)
       +proof = slice_model.tree(len, t, start, n, ht, limit, hn, hu)
-      %et : {Laws.right(Bytes.slice(Bytes.Bytes{len, _}, start, n)) == String.take(String.drop(Laws.str(Bytes.Bytes{len, _}), U32.to_nat(start)), U32.to_nat(n)) : String}
+      %et : {Contract.right(Bytes.slice(Bytes.Bytes{len, _}, start, n)) == String.take(String.drop(Bytes.to_string(Bytes.Bytes{len, _}), U32.to_nat(start)), U32.to_nat(n)) : String}
       proof
 
 # slice copies the window String.take(String.drop(s, start), n) of a canonical buffer's bytes.
-def slice_model(+len: U32, a: Array<U32>, +start: U32, +n: U32, +h: {Bytes.canonical(Bytes.Bytes{len, a}) == True{} : Bool}, +limit: Nat, +hn: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {Laws.right(Bytes.slice(Bytes.Bytes{len, a}, start, n)) == String.take(String.drop(Laws.str(Bytes.Bytes{len, a}), U32.to_nat(start)), U32.to_nat(n)) : String}:
+def slice_model(+len: U32, a: Array<U32>, +start: U32, +n: U32, +h: {Bytes.canonical(Bytes.Bytes{len, a}) == True{} : Bool}, +limit: Nat, +hn: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {Contract.right(Bytes.slice(Bytes.Bytes{len, a}, start, n)) == String.take(String.drop(Bytes.to_string(Bytes.Bytes{len, a}), U32.to_nat(start)), U32.to_nat(n)) : String}:
   slice_model.snapshot(len, a, start, n, h, limit, hn, hu, Tree.snapshot(U32, a))
 
-def slice_canonical.snapshot(+len: U32, -a: Array<U32>, +start: U32, +n: U32, +h: {Bytes.canonical(Bytes.Bytes{len, a}) == True{} : Bool}, +limit: Nat, +hn: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n)), snap: Tree.Snapshot(U32, a)) -> {Bytes.canonical(Laws.rightb(Bytes.slice(Bytes.Bytes{len, a}, start, n))) == True{} : Bool}:
+def slice_canonical.snapshot(+len: U32, -a: Array<U32>, +start: U32, +n: U32, +h: {Bytes.canonical(Bytes.Bytes{len, a}) == True{} : Bool}, +limit: Nat, +hn: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n)), snap: Tree.Snapshot(U32, a)) -> {Bytes.canonical(Bytes.snd(Bytes.slice(Bytes.Bytes{len, a}, start, n))) == True{} : Bool}:
   match snap:
     case Tuple{+t, Tuple{+et, u}}:
       +ht : {Bytes.canonical(Bytes.Bytes{len, Tree.reify(U32, t)}) == True{} : Bool} = (%Equal.sym(Array<U32>, Tree.reify(U32, t), a, et) : {Bytes.canonical(Bytes.Bytes{len, _}) == True{} : Bool}; h)
       +proof = slice_canonical.tree2(len, t, start, n, ht, limit, hn, hu)
-      %et : {Bytes.canonical(Laws.rightb(Bytes.slice(Bytes.Bytes{len, _}, start, n))) == True{} : Bool}
+      %et : {Bytes.canonical(Bytes.snd(Bytes.slice(Bytes.Bytes{len, _}, start, n))) == True{} : Bool}
       proof
 
 # slice of a canonical buffer is canonical.
-def slice_canonical(+len: U32, a: Array<U32>, +start: U32, +n: U32, +h: {Bytes.canonical(Bytes.Bytes{len, a}) == True{} : Bool}, +limit: Nat, +hn: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {Bytes.canonical(Laws.rightb(Bytes.slice(Bytes.Bytes{len, a}, start, n))) == True{} : Bool}:
+def slice_canonical(+len: U32, a: Array<U32>, +start: U32, +n: U32, +h: {Bytes.canonical(Bytes.Bytes{len, a}) == True{} : Bool}, +limit: Nat, +hn: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {Bytes.canonical(Bytes.snd(Bytes.slice(Bytes.Bytes{len, a}, start, n))) == True{} : Bool}:
   slice_canonical.snapshot(len, a, start, n, h, limit, hn, hu, Tree.snapshot(U32, a))
 
-def append_str.tree(+la: U32, +a: Tree.Tree<U32>, +lb: U32, +b: Tree.Tree<U32>, +ha: {Bytes.canonical(Bytes.Bytes{la, Tree.reify(U32, a)}) == True{} : Bool}, +hb: {Bytes.canonical(Bytes.Bytes{lb, Tree.reify(U32, b)}) == True{} : Bool}, +limit: Nat, +hn: MNat.lt(Nat.add(Nat.add(U32.to_nat(la), U32.to_nat(lb)), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {Laws.str(Bytes.append(Bytes.Bytes{la, Tree.reify(U32, a)}, Bytes.Bytes{lb, Tree.reify(U32, b)})) == Laws.str(Bytes.Bytes{la, Tree.reify(U32, a)}) ++ Laws.str(Bytes.Bytes{lb, Tree.reify(U32, b)}) : String}:
-  %Equal.sym(Bytes.Bytes, Bytes.append(Bytes.Bytes{la, Tree.reify(U32, a)}, Bytes.Bytes{lb, Tree.reify(U32, b)}), Bytes.Bytes{U32.add(la, lb), Tree.reify(U32, Packed.append(la, a, lb, b))}, Packed.append_bridge(la, a, lb, b)) : {Laws.str(_) == Laws.str(Bytes.Bytes{la, Tree.reify(U32, a)}) ++ Laws.str(Bytes.Bytes{lb, Tree.reify(U32, b)}) : String}
+def append_str.tree(+la: U32, +a: Tree.Tree<U32>, +lb: U32, +b: Tree.Tree<U32>, +ha: {Bytes.canonical(Bytes.Bytes{la, Tree.reify(U32, a)}) == True{} : Bool}, +hb: {Bytes.canonical(Bytes.Bytes{lb, Tree.reify(U32, b)}) == True{} : Bool}, +limit: Nat, +hn: MNat.lt(Nat.add(Nat.add(U32.to_nat(la), U32.to_nat(lb)), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {Bytes.to_string(Bytes.append(Bytes.Bytes{la, Tree.reify(U32, a)}, Bytes.Bytes{lb, Tree.reify(U32, b)})) == Bytes.to_string(Bytes.Bytes{la, Tree.reify(U32, a)}) ++ Bytes.to_string(Bytes.Bytes{lb, Tree.reify(U32, b)}) : String}:
+  %Equal.sym(Bytes.Bytes, Bytes.append(Bytes.Bytes{la, Tree.reify(U32, a)}, Bytes.Bytes{lb, Tree.reify(U32, b)}), Bytes.Bytes{U32.add(la, lb), Tree.reify(U32, Packed.append(la, a, lb, b))}, Packed.append_bridge(la, a, lb, b)) : {Bytes.to_string(_) == Bytes.to_string(Bytes.Bytes{la, Tree.reify(U32, a)}) ++ Bytes.to_string(Bytes.Bytes{lb, Tree.reify(U32, b)}) : String}
   Ops.fst({Bytes.to_string(Bytes.Bytes{U32.add(la, lb), Tree.reify(U32, Packed.append(la, a, lb, b))}) == Bytes.to_string(Bytes.Bytes{la, Tree.reify(U32, a)}) ++ Bytes.to_string(Bytes.Bytes{lb, Tree.reify(U32, b)}) : String}, {Bytes.canonical(Bytes.Bytes{U32.add(la, lb), Tree.reify(U32, Packed.append(la, a, lb, b))}) == True{} : Bool}, Buffer.append_tree(la, a, lb, b, ha, hb, limit, hn, hu))
 
 def append_canonical.tree(+la: U32, +a: Tree.Tree<U32>, +lb: U32, +b: Tree.Tree<U32>, +ha: {Bytes.canonical(Bytes.Bytes{la, Tree.reify(U32, a)}) == True{} : Bool}, +hb: {Bytes.canonical(Bytes.Bytes{lb, Tree.reify(U32, b)}) == True{} : Bool}, +limit: Nat, +hn: MNat.lt(Nat.add(Nat.add(U32.to_nat(la), U32.to_nat(lb)), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {Bytes.canonical(Bytes.append(Bytes.Bytes{la, Tree.reify(U32, a)}, Bytes.Bytes{lb, Tree.reify(U32, b)})) == True{} : Bool}:
   %Equal.sym(Bytes.Bytes, Bytes.append(Bytes.Bytes{la, Tree.reify(U32, a)}, Bytes.Bytes{lb, Tree.reify(U32, b)}), Bytes.Bytes{U32.add(la, lb), Tree.reify(U32, Packed.append(la, a, lb, b))}, Packed.append_bridge(la, a, lb, b)) : {Bytes.canonical(_) == True{} : Bool}
   Ops.snd({Bytes.to_string(Bytes.Bytes{U32.add(la, lb), Tree.reify(U32, Packed.append(la, a, lb, b))}) == Bytes.to_string(Bytes.Bytes{la, Tree.reify(U32, a)}) ++ Bytes.to_string(Bytes.Bytes{lb, Tree.reify(U32, b)}) : String}, {Bytes.canonical(Bytes.Bytes{U32.add(la, lb), Tree.reify(U32, Packed.append(la, a, lb, b))}) == True{} : Bool}, Buffer.append_tree(la, a, lb, b, ha, hb, limit, hn, hu))
 
-def append_model.snapshot(+la: U32, -xa: Array<U32>, +lb: U32, -xb: Array<U32>, +ha: {Bytes.canonical(Bytes.Bytes{la, xa}) == True{} : Bool}, +hb: {Bytes.canonical(Bytes.Bytes{lb, xb}) == True{} : Bool}, +limit: Nat, +hn: MNat.lt(Nat.add(Nat.add(U32.to_nat(la), U32.to_nat(lb)), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n)), sa: Tree.Snapshot(U32, xa), sb: Tree.Snapshot(U32, xb)) -> {Laws.str(Bytes.append(Bytes.Bytes{la, xa}, Bytes.Bytes{lb, xb})) == Laws.str(Bytes.Bytes{la, xa}) ++ Laws.str(Bytes.Bytes{lb, xb}) : String}:
+def append_model.snapshot(+la: U32, -xa: Array<U32>, +lb: U32, -xb: Array<U32>, +ha: {Bytes.canonical(Bytes.Bytes{la, xa}) == True{} : Bool}, +hb: {Bytes.canonical(Bytes.Bytes{lb, xb}) == True{} : Bool}, +limit: Nat, +hn: MNat.lt(Nat.add(Nat.add(U32.to_nat(la), U32.to_nat(lb)), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n)), sa: Tree.Snapshot(U32, xa), sb: Tree.Snapshot(U32, xb)) -> {Bytes.to_string(Bytes.append(Bytes.Bytes{la, xa}, Bytes.Bytes{lb, xb})) == Bytes.to_string(Bytes.Bytes{la, xa}) ++ Bytes.to_string(Bytes.Bytes{lb, xb}) : String}:
   match sa sb:
     case Tuple{+ta, Tuple{+ea, ua}} Tuple{+tb, Tuple{+eb, ub}}:
       +hta : {Bytes.canonical(Bytes.Bytes{la, Tree.reify(U32, ta)}) == True{} : Bool} = (%Equal.sym(Array<U32>, Tree.reify(U32, ta), xa, ea) : {Bytes.canonical(Bytes.Bytes{la, _}) == True{} : Bool}; ha)
       +htb : {Bytes.canonical(Bytes.Bytes{lb, Tree.reify(U32, tb)}) == True{} : Bool} = (%Equal.sym(Array<U32>, Tree.reify(U32, tb), xb, eb) : {Bytes.canonical(Bytes.Bytes{lb, _}) == True{} : Bool}; hb)
       +proof = append_str.tree(la, ta, lb, tb, hta, htb, limit, hn, hu)
-      %ea : {Laws.str(Bytes.append(Bytes.Bytes{la, _}, Bytes.Bytes{lb, xb})) == Laws.str(Bytes.Bytes{la, _}) ++ Laws.str(Bytes.Bytes{lb, xb}) : String}
-      %eb : {Laws.str(Bytes.append(Bytes.Bytes{la, Tree.reify(U32, ta)}, Bytes.Bytes{lb, _})) == Laws.str(Bytes.Bytes{la, Tree.reify(U32, ta)}) ++ Laws.str(Bytes.Bytes{lb, _}) : String}
+      %ea : {Bytes.to_string(Bytes.append(Bytes.Bytes{la, _}, Bytes.Bytes{lb, xb})) == Bytes.to_string(Bytes.Bytes{la, _}) ++ Bytes.to_string(Bytes.Bytes{lb, xb}) : String}
+      %eb : {Bytes.to_string(Bytes.append(Bytes.Bytes{la, Tree.reify(U32, ta)}, Bytes.Bytes{lb, _})) == Bytes.to_string(Bytes.Bytes{la, Tree.reify(U32, ta)}) ++ Bytes.to_string(Bytes.Bytes{lb, _}) : String}
       proof
 
 # On canonical buffers, append's bytes are the left bytes then the right bytes.
-def append_model(+la: U32, xa: Array<U32>, +lb: U32, xb: Array<U32>, +ha: {Bytes.canonical(Bytes.Bytes{la, xa}) == True{} : Bool}, +hb: {Bytes.canonical(Bytes.Bytes{lb, xb}) == True{} : Bool}, +limit: Nat, +hn: MNat.lt(Nat.add(Nat.add(U32.to_nat(la), U32.to_nat(lb)), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {Laws.str(Bytes.append(Bytes.Bytes{la, xa}, Bytes.Bytes{lb, xb})) == Laws.str(Bytes.Bytes{la, xa}) ++ Laws.str(Bytes.Bytes{lb, xb}) : String}:
+def append_model(+la: U32, xa: Array<U32>, +lb: U32, xb: Array<U32>, +ha: {Bytes.canonical(Bytes.Bytes{la, xa}) == True{} : Bool}, +hb: {Bytes.canonical(Bytes.Bytes{lb, xb}) == True{} : Bool}, +limit: Nat, +hn: MNat.lt(Nat.add(Nat.add(U32.to_nat(la), U32.to_nat(lb)), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {Bytes.to_string(Bytes.append(Bytes.Bytes{la, xa}, Bytes.Bytes{lb, xb})) == Bytes.to_string(Bytes.Bytes{la, xa}) ++ Bytes.to_string(Bytes.Bytes{lb, xb}) : String}:
   append_model.snapshot(la, xa, lb, xb, ha, hb, limit, hn, hu, Tree.snapshot(U32, xa), Tree.snapshot(U32, xb))
 
 def append_canonical.snapshot(+la: U32, -xa: Array<U32>, +lb: U32, -xb: Array<U32>, +ha: {Bytes.canonical(Bytes.Bytes{la, xa}) == True{} : Bool}, +hb: {Bytes.canonical(Bytes.Bytes{lb, xb}) == True{} : Bool}, +limit: Nat, +hn: MNat.lt(Nat.add(Nat.add(U32.to_nat(la), U32.to_nat(lb)), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n)), sa: Tree.Snapshot(U32, xa), sb: Tree.Snapshot(U32, xb)) -> {Bytes.canonical(Bytes.append(Bytes.Bytes{la, xa}, Bytes.Bytes{lb, xb})) == True{} : Bool}:
@@ -126,14 +126,14 @@ def concat_total(+ys: List<&2, +Sigma<U32, _ => Tree.Tree<U32>>>, +n: U32) -> {B
       %Equal.sym(List<&1, Bytes.Bytes> & U32, Bytes.concat.total(rl(r), U32.add(n, l)), (rl(r), tsum(r, U32.add(n, l))), concat_total(r, U32.add(n, l))) : {Bytes.concat.total.con(Bytes.Bytes{l, Tree.reify(U32, t)}, _) == (rl(ys), tsum(ys, n)) : List<&1, Bytes.Bytes> & U32}
       {==}
 
-def tsum_nat(+ys: List<&2, +Sigma<U32, _ => Tree.Tree<U32>>>, +n: U32, +limit: Nat, +hu: MNat.le(limit, Lemmas.pow2(32n)), +h: MNat.lt(Nat.add(U32.to_nat(n), Laws.total(rl(ys))), limit)) -> {U32.to_nat(tsum(ys, n)) == Nat.add(U32.to_nat(n), Laws.total(rl(ys))) : Nat}:
+def tsum_nat(+ys: List<&2, +Sigma<U32, _ => Tree.Tree<U32>>>, +n: U32, +limit: Nat, +hu: MNat.le(limit, Lemmas.pow2(32n)), +h: MNat.lt(Nat.add(U32.to_nat(n), Contract.total(rl(ys))), limit)) -> {U32.to_nat(tsum(ys, n)) == Nat.add(U32.to_nat(n), Contract.total(rl(ys))) : Nat}:
   match ys:
     case Nil{}:
       Equal.sym(Nat, Nat.add(U32.to_nat(n), 0n), U32.to_nat(n), MNat.add_zero(U32.to_nat(n)))
     case Con{Tuple{+l, +t}, +r}:
       +nn = U32.to_nat(n)
       +ln = U32.to_nat(l)
-      +rt = Laws.total(rl(r))
+      +rt = Contract.total(rl(r))
       +ea : {Nat.add(nn, Nat.add(ln, rt)) == Nat.add(Nat.add(nn, ln), rt) : Nat} = MNat.add_assoc_sym(nn, ln, rt)
       +h1 : MNat.lt(Nat.add(nn, ln), Lemmas.pow2(32n)) = MNat.lt_of_lt_of_le(Nat.add(nn, ln), limit, Lemmas.pow2(32n), MNat.lt_of_le_of_lt(Nat.add(nn, ln), Nat.add(nn, Nat.add(ln, rt)), limit, (%Equal.sym(Nat, Nat.add(nn, Nat.add(ln, rt)), Nat.add(Nat.add(nn, ln), rt), ea) : MNat.le(Nat.add(nn, ln), _); MNat.le_add_right(Nat.add(nn, ln), rt)), h), hu)
       +es = Lemmas.u32_add_nat(n, l, h1)
@@ -144,14 +144,14 @@ def tsum_nat(+ys: List<&2, +Sigma<U32, _ => Tree.Tree<U32>>>, +n: U32, +limit: N
 
 # What concat.go leaves behind after writing ys from prefix p on.
 def GoOut(+ys: List<&2, +Sigma<U32, _ => Tree.Tree<U32>>>, +ot: Tree.Tree<U32>, +at: U32, +d: Nat, +p: String) -> Type:
-  &t2: Tree.Tree<U32> -> {Bytes.concat.go(rl(ys), Tree.reify(U32, ot), at) == Tree.reify(U32, t2) : Array<U32>} & (Model.Shape3(d, t2) & ({Model.take_s(Nat.add(String.length(p), Laws.total(rl(ys))), Model.bytes_of(t2)) == p ++ Laws.cat(rl(ys)) : String} & Lane.Zero(Lane.drop_s(Nat.add(String.length(p), Laws.total(rl(ys))), Model.bytes_of(t2)))))
+  &t2: Tree.Tree<U32> -> {Bytes.concat.go(rl(ys), Tree.reify(U32, ot), at) == Tree.reify(U32, t2) : Array<U32>} & (Model.Shape3(d, t2) & ({Model.take_s(Nat.add(String.length(p), Contract.total(rl(ys))), Model.bytes_of(t2)) == p ++ Contract.cat(rl(ys)) : String} & Lane.Zero(Lane.drop_s(Nat.add(String.length(p), Contract.total(rl(ys))), Model.bytes_of(t2)))))
 
 def go_close(+l: U32, +tb: Tree.Tree<U32>, +r: List<&2, +Sigma<U32, _ => Tree.Tree<U32>>>, +ot: Tree.Tree<U32>, +at: U32, +d: Nat, +p: String, +px: String, +elx: {String.length(px) == U32.to_nat(l) : Nat}, +ex: {px == Bytes.to_string(Bytes.Bytes{l, Tree.reify(U32, tb)}) : String}, ih: GoOut(r, Packed.copy(l, tb, ot, 0, at), U32.add(at, l), d, p ++ px)) -> GoOut(Con{(l, tb), r}, ot, at, d, p):
   match ih:
     case Tuple{+t2, Tuple{+e1, Tuple{s2, Tuple{+e2, z2}}}}:
       +ln = U32.to_nat(l)
-      +rt = Laws.total(rl(r))
-      +rc = Laws.cat(rl(r))
+      +rt = Contract.total(rl(r))
+      +rc = Contract.cat(rl(r))
       +pl = String.length(p)
       +ei : {Nat.add(String.length(p ++ px), rt) == Nat.add(pl, Nat.add(ln, rt)) : Nat} = Equal.trans(Nat, Nat.add(String.length(p ++ px), rt), Nat.add(Nat.add(pl, ln), rt), Nat.add(pl, Nat.add(ln, rt)),
         Equal.cong(Nat, Nat, k => Nat.add(k, rt), String.length(p ++ px), Nat.add(pl, ln), Equal.trans(Nat, String.length(p ++ px), Nat.add(pl, String.length(px)), Nat.add(pl, ln), Packed.length_append(p, px), Equal.cong(Nat, Nat, k => Nat.add(pl, k), String.length(px), ln, elx))),
@@ -166,7 +166,7 @@ def go_close(+l: U32, +tb: Tree.Tree<U32>, +r: List<&2, +Sigma<U32, _ => Tree.Tr
              Equal.trans(String, Model.take_s(Nat.add(String.length(p ++ px), rt), Model.bytes_of(t2)), (p ++ px) ++ rc, p ++ (Bytes.to_string(Bytes.Bytes{l, Tree.reify(U32, tb)}) ++ rc), e2, ec)),
            (%ei : Lane.Zero(Lane.drop_s(_, Model.bytes_of(t2))); z2)))))
 
-def concat_go(+ys: List<&2, +Sigma<U32, _ => Tree.Tree<U32>>>, +ot: Tree.Tree<U32>, +at: U32, +d: Nat, +p: String, hall: Laws.all_canonical(rl(ys)), hs: Model.Shape3(d, ot), +et: {Model.take_s(String.length(p), Model.bytes_of(ot)) == p : String}, z: Lane.Zero(Lane.drop_s(String.length(p), Model.bytes_of(ot))), +eat: {U32.to_nat(at) == String.length(p) : Nat}, +hd: MNat.lt(d, 31n), +cap: MNat.le(Nat.add(String.length(p), Laws.total(rl(ys))), Nat.mul(Lemmas.pow2(d), 4n)), +limit: Nat, +hn: MNat.lt(Nat.add(Nat.add(String.length(p), Laws.total(rl(ys))), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> GoOut(ys, ot, at, d, p):
+def concat_go(+ys: List<&2, +Sigma<U32, _ => Tree.Tree<U32>>>, +ot: Tree.Tree<U32>, +at: U32, +d: Nat, +p: String, hall: Contract.all_canonical(rl(ys)), hs: Model.Shape3(d, ot), +et: {Model.take_s(String.length(p), Model.bytes_of(ot)) == p : String}, z: Lane.Zero(Lane.drop_s(String.length(p), Model.bytes_of(ot))), +eat: {U32.to_nat(at) == String.length(p) : Nat}, +hd: MNat.lt(d, 31n), +cap: MNat.le(Nat.add(String.length(p), Contract.total(rl(ys))), Nat.mul(Lemmas.pow2(d), 4n)), +limit: Nat, +hn: MNat.lt(Nat.add(Nat.add(String.length(p), Contract.total(rl(ys))), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> GoOut(ys, ot, at, d, p):
   match ys:
     case Nil{}:
       +pl = String.length(p)
@@ -179,7 +179,7 @@ def concat_go(+ys: List<&2, +Sigma<U32, _ => Tree.Tree<U32>>>, +ot: Tree.Tree<U3
       (h2, h3) = hsr
       +ln = U32.to_nat(l)
       +atn = U32.to_nat(at)
-      +rt = Laws.total(rl(r))
+      +rt = Contract.total(rl(r))
       +pl = String.length(p)
       +bo = Model.bytes_of(ot)
       +dl = Bytes.depth(Bytes.words(l))
@@ -217,21 +217,21 @@ def concat_go(+ys: List<&2, +Sigma<U32, _ => Tree.Tree<U32>>>, +ot: Tree.Tree<U3
       ih = concat_go(r, rr, U32.add(at, l), d, q, hr, Model.triple(d, rr, Packed.copy_shape(d, l, tb, ot, 0, at, h2)), et2, z2, eat2, hd, cap2, limit, hn2, hu)
       go_close(l, tb, r, ot, at, d, p, px, lpx, ex, ih)
 
-def concat_close(+ys: List<&2, +Sigma<U32, _ => Tree.Tree<U32>>>, +n: U32, +limit: Nat, +hu: MNat.le(limit, Lemmas.pow2(32n)), +en: {U32.to_nat(n) == Laws.total(rl(ys)) : Nat}, +hnn: MNat.lt(Nat.add(U32.to_nat(n), 3n), limit), go: GoOut(ys, Packed.fresh(Bytes.depth(Bytes.words(n))), 0, Bytes.depth(Bytes.words(n)), SNil{})) -> {Bytes.to_string(Bytes.concat.of((rl(ys), n))) == Laws.cat(rl(ys)) : String} & {Bytes.canonical(Bytes.concat.of((rl(ys), n))) == True{} : Bool}:
+def concat_close(+ys: List<&2, +Sigma<U32, _ => Tree.Tree<U32>>>, +n: U32, +limit: Nat, +hu: MNat.le(limit, Lemmas.pow2(32n)), +en: {U32.to_nat(n) == Contract.total(rl(ys)) : Nat}, +hnn: MNat.lt(Nat.add(U32.to_nat(n), 3n), limit), go: GoOut(ys, Packed.fresh(Bytes.depth(Bytes.words(n))), 0, Bytes.depth(Bytes.words(n)), SNil{})) -> {Bytes.to_string(Bytes.concat.of((rl(ys), n))) == Contract.cat(rl(ys)) : String} & {Bytes.canonical(Bytes.concat.of((rl(ys), n))) == True{} : Bool}:
   match go:
     case Tuple{+t2, Tuple{+e1, Tuple{Tuple{s2a, Tuple{s2b, s2c}}, Tuple{+e2, z2}}}}:
       +d = Bytes.depth(Bytes.words(n))
-      +tn = Laws.total(rl(ys))
-      ((%Packed.fresh_bridge(d) : {Bytes.to_string(Bytes.Bytes{n, Bytes.concat.go(rl(ys), _, 0)}) == Laws.cat(rl(ys)) : String}
-        %Equal.sym(Array<U32>, Bytes.concat.go(rl(ys), Tree.reify(U32, Packed.fresh(d)), 0), Tree.reify(U32, t2), e1) : {Bytes.to_string(Bytes.Bytes{n, _}) == Laws.cat(rl(ys)) : String}
-        Equal.trans(String, Bytes.to_string(Bytes.Bytes{n, Tree.reify(U32, t2)}), Model.take_s(U32.to_nat(n), Model.bytes_of(t2)), Laws.cat(rl(ys)), Ops.str_tree(n, t2, s2a, limit, hnn, hu),
-          Equal.trans(String, Model.take_s(U32.to_nat(n), Model.bytes_of(t2)), Model.take_s(tn, Model.bytes_of(t2)), Laws.cat(rl(ys)), Equal.cong(Nat, String, k => Model.take_s(k, Model.bytes_of(t2)), U32.to_nat(n), tn, en), e2))),
+      +tn = Contract.total(rl(ys))
+      ((%Packed.fresh_bridge(d) : {Bytes.to_string(Bytes.Bytes{n, Bytes.concat.go(rl(ys), _, 0)}) == Contract.cat(rl(ys)) : String}
+        %Equal.sym(Array<U32>, Bytes.concat.go(rl(ys), Tree.reify(U32, Packed.fresh(d)), 0), Tree.reify(U32, t2), e1) : {Bytes.to_string(Bytes.Bytes{n, _}) == Contract.cat(rl(ys)) : String}
+        Equal.trans(String, Bytes.to_string(Bytes.Bytes{n, Tree.reify(U32, t2)}), Model.take_s(U32.to_nat(n), Model.bytes_of(t2)), Contract.cat(rl(ys)), Ops.str_tree(n, t2, s2a, limit, hnn, hu),
+          Equal.trans(String, Model.take_s(U32.to_nat(n), Model.bytes_of(t2)), Model.take_s(tn, Model.bytes_of(t2)), Contract.cat(rl(ys)), Equal.cong(Nat, String, k => Model.take_s(k, Model.bytes_of(t2)), U32.to_nat(n), tn, en), e2))),
        (%Packed.fresh_bridge(d) : {Bytes.canonical(Bytes.Bytes{n, Bytes.concat.go(rl(ys), _, 0)}) == True{} : Bool}
         %Equal.sym(Array<U32>, Bytes.concat.go(rl(ys), Tree.reify(U32, Packed.fresh(d)), 0), Tree.reify(U32, t2), e1) : {Bytes.canonical(Bytes.Bytes{n, _}) == True{} : Bool}
         Reverse.canonical_tree(n, t2, limit, hnn, hu, s2b, (%Equal.sym(Nat, U32.to_nat(n), tn, en) : Lane.Zero(Lane.drop_s(_, Model.bytes_of(t2))); z2))))
 
-def concat_tree(+ys: List<&2, +Sigma<U32, _ => Tree.Tree<U32>>>, +limit: Nat, hall: Laws.all_canonical(rl(ys)), +hn: MNat.lt(Nat.add(Laws.total(rl(ys)), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {Bytes.to_string(Bytes.concat(rl(ys))) == Laws.cat(rl(ys)) : String} & {Bytes.canonical(Bytes.concat(rl(ys))) == True{} : Bool}:
-  +tn = Laws.total(rl(ys))
+def concat_tree(+ys: List<&2, +Sigma<U32, _ => Tree.Tree<U32>>>, +limit: Nat, hall: Contract.all_canonical(rl(ys)), +hn: MNat.lt(Nat.add(Contract.total(rl(ys)), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {Bytes.to_string(Bytes.concat(rl(ys))) == Contract.cat(rl(ys)) : String} & {Bytes.canonical(Bytes.concat(rl(ys))) == True{} : Bool}:
+  +tn = Contract.total(rl(ys))
   +n = tsum(ys, 0)
   +tl : MNat.lt(tn, limit) = MNat.lt_of_le_of_lt(tn, Nat.add(tn, 3n), limit, MNat.le_add_right(tn, 3n), hn)
   +en = tsum_nat(ys, 0, limit, hu, tl)
@@ -239,31 +239,31 @@ def concat_tree(+ys: List<&2, +Sigma<U32, _ => Tree.Tree<U32>>>, +limit: Nat, ha
   +d = Bytes.depth(Bytes.words(n))
   +cap : MNat.le(Nat.add(0n, tn), Nat.mul(Lemmas.pow2(d), 4n)) = (%en : MNat.le(_, Nat.mul(Lemmas.pow2(d), 4n)); Reverse.cap_of(n, limit, hnn, hu))
   go = concat_go(ys, Packed.fresh(d), 0, d, SNil{}, hall, Model.triple(d, Packed.fresh(d), Packed.fresh_shape(d)), {==}, Pad.zero_fresh(d), {==}, Reverse.depth_of(n, limit, hnn, hu), cap, limit, hn, hu)
-  %Equal.sym(List<&1, Bytes.Bytes> & U32, Bytes.concat.total(rl(ys), 0), (rl(ys), n), concat_total(ys, 0)) : {Bytes.to_string(Bytes.concat.of(_)) == Laws.cat(rl(ys)) : String} & {Bytes.canonical(Bytes.concat.of(_)) == True{} : Bool}
+  %Equal.sym(List<&1, Bytes.Bytes> & U32, Bytes.concat.total(rl(ys), 0), (rl(ys), n), concat_total(ys, 0)) : {Bytes.to_string(Bytes.concat.of(_)) == Contract.cat(rl(ys)) : String} & {Bytes.canonical(Bytes.concat.of(_)) == True{} : Bool}
   concat_close(ys, n, limit, hu, en, hnn, go)
 
-def concat_model.snap(-xs: List<&1, Bytes.Bytes>, valid: Laws.all_canonical(xs), +limit: Nat, +hn: MNat.lt(Nat.add(Laws.total(xs), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n)), snap: ListSnap(xs)) -> {Laws.str(Bytes.concat(xs)) == Laws.cat(xs) : String}:
+def concat_model.snap(-xs: List<&1, Bytes.Bytes>, valid: Contract.all_canonical(xs), +limit: Nat, +hn: MNat.lt(Nat.add(Contract.total(xs), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n)), snap: ListSnap(xs)) -> {Bytes.to_string(Bytes.concat(xs)) == Contract.cat(xs) : String}:
   match snap:
     case Tuple{+ys, Tuple{+ey, u}}:
-      hall : Laws.all_canonical(rl(ys)) = (%Equal.sym(List<&1, Bytes.Bytes>, rl(ys), xs, ey) : Laws.all_canonical(_); valid)
-      +hb : MNat.lt(Nat.add(Laws.total(rl(ys)), 3n), limit) = (%Equal.sym(List<&1, Bytes.Bytes>, rl(ys), xs, ey) : MNat.lt(Nat.add(Laws.total(_), 3n), limit); hn)
-      +pr = Ops.fst({Bytes.to_string(Bytes.concat(rl(ys))) == Laws.cat(rl(ys)) : String}, {Bytes.canonical(Bytes.concat(rl(ys))) == True{} : Bool}, concat_tree(ys, limit, hall, hb, hu))
-      %ey : {Laws.str(Bytes.concat(_)) == Laws.cat(_) : String}
+      hall : Contract.all_canonical(rl(ys)) = (%Equal.sym(List<&1, Bytes.Bytes>, rl(ys), xs, ey) : Contract.all_canonical(_); valid)
+      +hb : MNat.lt(Nat.add(Contract.total(rl(ys)), 3n), limit) = (%Equal.sym(List<&1, Bytes.Bytes>, rl(ys), xs, ey) : MNat.lt(Nat.add(Contract.total(_), 3n), limit); hn)
+      +pr = Ops.fst({Bytes.to_string(Bytes.concat(rl(ys))) == Contract.cat(rl(ys)) : String}, {Bytes.canonical(Bytes.concat(rl(ys))) == True{} : Bool}, concat_tree(ys, limit, hall, hb, hu))
+      %ey : {Bytes.to_string(Bytes.concat(_)) == Contract.cat(_) : String}
       pr
 
 # concat's bytes are the pieces' bytes in order.
-def concat_model(xs: List<&1, Bytes.Bytes>, valid: Laws.all_canonical(xs), +limit: Nat, +hn: MNat.lt(Nat.add(Laws.total(xs), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {Laws.str(Bytes.concat(xs)) == Laws.cat(xs) : String}:
+def concat_model(xs: List<&1, Bytes.Bytes>, valid: Contract.all_canonical(xs), +limit: Nat, +hn: MNat.lt(Nat.add(Contract.total(xs), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {Bytes.to_string(Bytes.concat(xs)) == Contract.cat(xs) : String}:
   concat_model.snap(xs, valid, limit, hn, hu, list_snap(xs))
 
-def concat_canonical.snap(-xs: List<&1, Bytes.Bytes>, valid: Laws.all_canonical(xs), +limit: Nat, +hn: MNat.lt(Nat.add(Laws.total(xs), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n)), snap: ListSnap(xs)) -> {Bytes.canonical(Bytes.concat(xs)) == True{} : Bool}:
+def concat_canonical.snap(-xs: List<&1, Bytes.Bytes>, valid: Contract.all_canonical(xs), +limit: Nat, +hn: MNat.lt(Nat.add(Contract.total(xs), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n)), snap: ListSnap(xs)) -> {Bytes.canonical(Bytes.concat(xs)) == True{} : Bool}:
   match snap:
     case Tuple{+ys, Tuple{+ey, u}}:
-      hall : Laws.all_canonical(rl(ys)) = (%Equal.sym(List<&1, Bytes.Bytes>, rl(ys), xs, ey) : Laws.all_canonical(_); valid)
-      +hb : MNat.lt(Nat.add(Laws.total(rl(ys)), 3n), limit) = (%Equal.sym(List<&1, Bytes.Bytes>, rl(ys), xs, ey) : MNat.lt(Nat.add(Laws.total(_), 3n), limit); hn)
-      +pr = Ops.snd({Bytes.to_string(Bytes.concat(rl(ys))) == Laws.cat(rl(ys)) : String}, {Bytes.canonical(Bytes.concat(rl(ys))) == True{} : Bool}, concat_tree(ys, limit, hall, hb, hu))
+      hall : Contract.all_canonical(rl(ys)) = (%Equal.sym(List<&1, Bytes.Bytes>, rl(ys), xs, ey) : Contract.all_canonical(_); valid)
+      +hb : MNat.lt(Nat.add(Contract.total(rl(ys)), 3n), limit) = (%Equal.sym(List<&1, Bytes.Bytes>, rl(ys), xs, ey) : MNat.lt(Nat.add(Contract.total(_), 3n), limit); hn)
+      +pr = Ops.snd({Bytes.to_string(Bytes.concat(rl(ys))) == Contract.cat(rl(ys)) : String}, {Bytes.canonical(Bytes.concat(rl(ys))) == True{} : Bool}, concat_tree(ys, limit, hall, hb, hu))
       %ey : {Bytes.canonical(Bytes.concat(_)) == True{} : Bool}
       pr
 
 # concat of canonical buffers is canonical.
-def concat_canonical(xs: List<&1, Bytes.Bytes>, valid: Laws.all_canonical(xs), +limit: Nat, +hn: MNat.lt(Nat.add(Laws.total(xs), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {Bytes.canonical(Bytes.concat(xs)) == True{} : Bool}:
+def concat_canonical(xs: List<&1, Bytes.Bytes>, valid: Contract.all_canonical(xs), +limit: Nat, +hn: MNat.lt(Nat.add(Contract.total(xs), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {Bytes.canonical(Bytes.concat(xs)) == True{} : Bool}:
   concat_canonical.snap(xs, valid, limit, hn, hu, list_snap(xs))
