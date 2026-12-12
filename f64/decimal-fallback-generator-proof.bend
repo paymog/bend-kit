@@ -56,13 +56,13 @@ def slack(+r: Nat,+mm: Nat,+mp: Nat,+m: Nat,+q: Nat,pos: N.lt(0n,q),upper: N.lt(
 
 def normal_digits(+f: Nat,+base: Nat,+cap: Nat,+even: Bool,+r: Nat,+s: Nat,+mp: Nat,+mm: Nat,+q: Nat,+st: F.St,
     +gen: Gen.Radix<base,cap>,+rank: {S.value(base,st) == S.Ratio{r,s,mp,mm} : S.Ratio},pow: {Nat.pow(10n,f) == q : Nat},
-    lo: {End.limit(even,S.Ratio{r,s,mp,mm}) == False{} : Bool},hi: {End.enough(even,S.Ratio{r,s,mp,mm}) == True{} : Bool},
+    +lo: {End.limit(even,S.Ratio{r,s,mp,mm}) == False{} : Bool},hi: {End.enough(even,S.Ratio{r,s,mp,mm}) == True{} : Bool},
     +upper: N.lt(0n,mp),room: N.lt(Nat.add(r,mp),Nat.mul(Nat.add(mm,mp),q)),valid: Pick.Canonical(base,st)) -> Gen.ProofAt(f,base,even,st):
   +a = Nat.add(r,mp)
   +ratio : S.Ratio = S.Ratio{r,s,mp,mm}
   +center = End.center_lt(r,s,mp,upper,End.limit_le(even,a,s,lo))
   +ceiling = End.enough_le(even,Nat.mul(a,10n),s,hi)
-  Gen.generated(f,base,cap,even,st,gen,Gen.ready_for(base,st,ratio,rank,(center,upper),valid),
+  Gen.generated(f,base,cap,even,st,gen,Gen.ready_for(base,even,st,ratio,rank,Gen.Bounds{center,upper,lo},valid),
     Gen.width_for(f,base,st,ratio,rank,Width.fuel(f,r,s,mm,mp,q,pow,ceiling,room)))
 
 def generated(+f: Nat,+base: Nat,+cap: Nat,+even: Bool,+m: Nat,+q: Nat,p: F.St & U32,+gen: Gen.Radix<base,cap>,
