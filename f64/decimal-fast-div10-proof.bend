@@ -189,3 +189,7 @@ def exact_words(+base: Nat,+cap: Nat,+h: U32,+l: U32,+radix: Add.Radix<base,cap>
 def exact(+base: Nat,+cap: Nat,x: F.W2,radix: Add.Radix<base,cap>,ten: N.le(10n,base)) -> Exact(cap,x,F.Fast.div10(x)):
   match x:
     case F.W2{h,l}: exact_words(base,cap,h,l,radix,ten)
+
+def exact_on(+cap: Nat,+old: F.W2,qr: F.W2 & U32,same: {F.Fast.div10(old) == qr : F.W2 & U32},e: Exact(cap,old,F.Fast.div10(old))) -> Exact(cap,old,qr):
+  %same : Exact(cap,old,_)
+  e
