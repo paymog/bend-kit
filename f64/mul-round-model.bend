@@ -35,29 +35,22 @@ def denominator(+a: U32,+b: U32) -> Nat:
 def overflow_midpoint() -> Nat:
   Nat.mul(Nat.sub(L.pow2(54n),1n),L.pow2(970n))
 
-def midpoint_with(big: Bool,zero: Bool,+h: U32,+l: U32,+C: Nat,+D: Nat,+z: Nat,+o: Nat) -> Type:
+def midpoint_with(big: Bool,zero: Bool,+h: U32,+l: U32,+C: Nat,+D: Nat,+z: Nat,+o: Nat,+radix: Nat) -> Type:
   match big zero:
     case True{} _:
       {empty_fraction(h,l) == True{} : Bool} & N.le(Nat.mul(o,D),C)
     case False{} True{}:
       N.le(Nat.mul(C,z),D)
     case False{} False{}:
-      Mid.rational_at(Packed.parity(l),Print.seed(L.pow2(16n),Packed.coeff(h,l),Fields.biased(h),Packed.adjust(h,l)),C,D)
+      Mid.rational_at(Packed.parity(l),Print.seed(radix,Packed.coeff(h,l),Fields.biased(h),Packed.adjust(h,l)),C,D)
 
-# Keep native cutoff terms inside their branches (bendlang/bend#1071).
-def midpoint_at(big: Bool,zero: Bool,+h: U32,+l: U32,+C: Nat,+D: Nat) -> Type:
-  match big zero:
-    case True{} _:
-      {empty_fraction(h,l) == True{} : Bool} & N.le(Nat.mul(overflow_midpoint(),D),C)
-    case False{} True{}:
-      N.le(Nat.mul(C,L.pow2(1075n)),D)
-    case False{} False{}:
-      Mid.rational_at(Packed.parity(l),Print.seed(L.pow2(16n),Packed.coeff(h,l),Fields.biased(h),Packed.adjust(h,l)),C,D)
+def midpoint_at(+big: Bool,+zero: Bool,+h: U32,+l: U32,+C: Nat,+D: Nat) -> Type:
+  midpoint_with(big,zero,h,l,C,D,L.pow2(1075n),overflow_midpoint(),L.pow2(16n))
 
-def rne_with(+sign: U32,+C: Nat,+D: Nat,+z: Nat,+o: Nat,out: F.F64) -> Type:
+def rne_with(+sign: U32,+C: Nat,+D: Nat,+z: Nat,+o: Nat,+radix: Nat,out: F.F64) -> Type:
   match out:
     case F.F64{+h,+l}:
-      {Bits.sign(h) == sign : U32} & midpoint_with(exponent_all(h),Packed.zero(h,l),h,l,C,D,z,o)
+      {Bits.sign(h) == sign : U32} & midpoint_with(exponent_all(h),Packed.zero(h,l),h,l,C,D,z,o,radix)
 
 def rne(+sign: U32,+C: Nat,+D: Nat,out: F.F64) -> Type:
   match out:

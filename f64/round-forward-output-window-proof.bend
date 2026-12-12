@@ -90,18 +90,18 @@ def seed(+radix: Nat,+base: Nat,+h: U32,+l: U32,+m: Nat,+be: U32,+t: U32,
     Equal.trans(Sc.Ratio,biased,adjusted,model,Equal.cong(U32,Sc.Ratio,u => Print.seed(radix,f,be,u),Packed.adjust(h,l),t,t_eq),
       Seed.native(radix,f,be,t,m,coeff,Shifts.exact(be,t,base,word,be_fit,t_fit))))
 
-def finite_window(+h: U32,+l: U32,+C: Nat,+D: Nat,+z: Nat,+o: Nat,+big: Bool,+zero: Bool,
+def finite_window(+h: U32,+l: U32,+C: Nat,+D: Nat,+z: Nat,+o: Nat,+radix: Nat,+big: Bool,+zero: Bool,
     finite: {big == False{} : Bool},nonzero: {zero == False{} : Bool},
-    in_cell: M.midpoint_with(False{},False{},h,l,C,D,z,o)) -> M.midpoint_with(big,zero,h,l,C,D,z,o):
-  %Equal.sym(Bool,big,False{},finite) : M.midpoint_with(_,zero,h,l,C,D,z,o)
-  %Equal.sym(Bool,zero,False{},nonzero) : M.midpoint_with(False{},_,h,l,C,D,z,o)
+    in_cell: M.midpoint_with(False{},False{},h,l,C,D,z,o,radix)) -> M.midpoint_with(big,zero,h,l,C,D,z,o,radix):
+  %Equal.sym(Bool,big,False{},finite) : M.midpoint_with(_,zero,h,l,C,D,z,o,radix)
+  %Equal.sym(Bool,zero,False{},nonzero) : M.midpoint_with(False{},_,h,l,C,D,z,o,radix)
   in_cell
 
-def finite(+s: U32,+h: U32,+l: U32,+C: Nat,+D: Nat,+z: Nat,+o: Nat,sgn: {Bits.sign(h) == s : U32},
+def finite(+s: U32,+h: U32,+l: U32,+C: Nat,+D: Nat,+z: Nat,+o: Nat,+radix: Nat,sgn: {Bits.sign(h) == s : U32},
     fin: {M.exponent_all(h) == False{} : Bool},nonzero: {Packed.zero(h,l) == False{} : Bool},
-    in_cell: M.midpoint_with(False{},False{},h,l,C,D,z,o)) ->
-    M.rne_with(s,C,D,z,o,F.F64{h,l}):
-  (sgn,finite_window(h,l,C,D,z,o,M.exponent_all(h),Packed.zero(h,l),fin,nonzero,in_cell))
+    in_cell: M.midpoint_with(False{},False{},h,l,C,D,z,o,radix)) ->
+    M.rne_with(s,C,D,z,o,radix,F.F64{h,l}):
+  (sgn,finite_window(h,l,C,D,z,o,radix,M.exponent_all(h),Packed.zero(h,l),fin,nonzero,in_cell))
 
 def seed_radix(+from: Nat,+radix: Nat,+h: U32,+l: U32,+model: Sc.Ratio,
     eq: {from == radix : Nat},proof: {Print.seed(radix,Packed.coeff(h,l),Fields.biased(h),Packed.adjust(h,l)) == model : Sc.Ratio}) ->
