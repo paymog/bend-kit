@@ -42,3 +42,15 @@ def with_spelling(+xs: List<&2,G.EscapeRun>,+plain: List<&2,U32>,+ps: List<&2,Te
   Equal.trans(String,text(Project.value(Packed.value(xs,plain))),a,b,
     actual(xs,plain,lim,cap,ascii,bound_at(Quote.pieces(xs,plain),ps,lim,same,dom)),
     Equal.cong(List<&2,Text.ScalarPiece>,String,x => Prefix.text(x),Quote.pieces(xs,plain),ps,same))
+
+def rename(-v: Ref.Val,+s: String,+t: String,h: {Project.value(v) == J.Str{s} : J.Val},same: {s == t : String}) ->
+    {Project.value(v) == J.Str{t} : J.Val}:
+  Equal.trans(J.Val,Project.value(v),J.Str{s},J.Str{t},h,Equal.cong(String,J.Val,x => J.Str{x},s,t,same))
+
+def value(+xs: List<&2,G.EscapeRun>,+plain: List<&2,U32>,+ps: List<&2,Text.ScalarPiece>,+lim: Nat,cap: N.le(lim,L.pow2(32n)),
+    +same: {Quote.pieces(xs,plain) == ps : List<&2,Text.ScalarPiece>},ascii: Quote.RawAscii(xs,plain),
+    dom: Domain.Text(Size.output(ps),lim)) ->
+    {Project.value(Packed.value(xs,plain)) == J.Str{Prefix.text(ps)} : J.Val}:
+  rename(Packed.value(xs,plain),Quote.text(xs,plain),Prefix.text(ps),
+    Suffix.payload(xs,plain,lim,cap,ascii,bound_at(Quote.pieces(xs,plain),ps,lim,same,dom)),
+    Equal.cong(List<&2,Text.ScalarPiece>,String,x => Prefix.text(x),Quote.pieces(xs,plain),ps,same))

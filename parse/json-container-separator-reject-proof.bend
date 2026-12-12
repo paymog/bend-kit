@@ -65,3 +65,22 @@ def object(+p: String,+s: String,+o: U32,+n: Nat,+m: Map<&2,J.Val>,+k: String,+v
   +a = P.off(d)
   +b = P.fuel(d)
   object_fail(c,d,p,m,k,v,Cur.space_run(p,s,o,n,white,stop),Punct.absent(44,s,a,b,comma),Punct.absent(125,s,a,b,close))
+
+def bad_key_at(+c: P.Cur,+p: String,+s: String,+o: U32,+n: Nat,+m: Map<&2,J.Val>,+k: String,+v: J.Val,
+    white: {J.ws(c) == P.Ok{p,P.Cur{SCon{Chr{44},s},o,n}} : P.Res<String>},
+    key: Fail.Failure<String,J.key(P.Cur{s,U32.add(o,1),P.dec(n)})>) ->
+    Fail.Failure<P.Step<J.Val,J.Fr>,J.next(J.FObj{m,k},v,c)>:
+  Fail.Failed{+i,+a,eq} = key
+  +d : P.Cur = P.Cur{SCon{Chr{44},s},o,n}
+  +e : P.Cur = P.Cur{s,U32.add(o,1),P.dec(n)}
+  +b = P.quote(SCon{Chr{125},SNil{}})
+  +u = Map.set(&2,J.Val,m,k,v)
+  %Equal.sym(P.Res<String>,J.ws(c),P.Ok{p,d},white) :
+    Fail.Failure<P.Step<J.Val,J.Fr>,J.obj.next(u,P.skip.a(~String,~Maybe<&2,String>,~(d => P.alt(~Maybe<&2,String>,
+      ~(e => P.map(~String,~Maybe<&2,String>,~(k => Some{k}),~(f => P.right(~U32,~String,~(g => P.char(44,g)),~J.key,f)),e)),
+      ~(e => P.map(~U32,~Maybe<&2,String>,~(x => None{}),~(f => P.char(125,f)),e)),d)),_))>
+  %Equal.sym(P.Res<String>,J.key(e),P.Err{i,a},eq) :
+    Fail.Failure<P.Step<J.Val,J.Fr>,J.obj.next(u,P.alt.r(~Maybe<&2,String>,
+      ~(e => P.map(~U32,~Maybe<&2,String>,~(x => None{}),~(f => P.char(125,f)),e)),d,
+      P.map.r(~String,~Maybe<&2,String>,~(k => Some{k}),_)))>
+  cast_object(u,P.alt.pick(Maybe<&2,String>,U32.cmp(i,o),i,a,o,b),Fail.alt_pick(~Maybe<&2,String>,U32.cmp(i,o),i,a,o,b))
