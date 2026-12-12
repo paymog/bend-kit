@@ -15,17 +15,17 @@ def sign(+a: U32,+b: U32) -> U32:
 def Finite(+a: U32,+b: U32) -> Type:
   {M.exponent_all(a) == False{} : Bool} & {M.exponent_all(b) == False{} : Bool}
 
-def Core(+a: U32,+al: U32,+b: U32,+bl: U32,+C: Nat,+T: Nat) -> Type:
+def Core(+a: U32,+al: U32,+b: U32,+bl: U32,+C: Nat,+T: Nat,+z: Nat,+o: Nat,+radix: Nat) -> Type:
   Finite(a,b) -> {Packed.zero(a,al) == False{} : Bool} -> {Packed.zero(b,bl) == False{} : Bool} ->
-    M.rne(sign(a,b),C,T,
+    M.rne_with(sign(a,b),C,T,z,o,radix,
       F.div.k(sign(a,b),P.exponent(a),P.mantissa(a,al),P.exponent(b),P.mantissa(b,bl)))
 
 def finite(za: Bool,zb: Bool,+a: U32,+al: U32,+b: U32,+bl: U32,
-    +C: Nat,+T: Nat,+s: U32,+e: U32,+ma: F.W2,+f: U32,+mb: F.W2,
+    +C: Nat,+T: Nat,+z: Nat,+o: Nat,+radix: Nat,+s: U32,+e: U32,+ma: F.W2,+f: U32,+mb: F.W2,
     nonzero: {Packed.zero(a,al) == False{} : Bool} -> {Packed.zero(b,bl) == False{} : Bool} ->
-      M.rne(s,C,T,F.div.k(s,e,ma,f,mb)),
+      M.rne_with(s,C,T,z,o,radix,F.div.k(s,e,ma,f,mb)),
     az: {Packed.zero(a,al) == za : Bool},bz: {Packed.zero(b,bl) == zb : Bool}) ->
-    D.finite(za,zb,s,C,T,F.div.fin.z(Bool.not(zb),Bool.not(za),s,e,ma,f,mb)):
+    D.finite(za,zb,s,C,T,z,o,radix,F.div.fin.z(Bool.not(zb),Bool.not(za),s,e,ma,f,mb)):
   match za zb:
     case True{} True{}: {==}
     case False{} True{}: {==}
@@ -49,13 +49,14 @@ def finite_step(+s: U32,+ea: U32,+ma: F.W2,+eb: U32,+mb: F.W2,+za: Bool,+zb: Boo
     Equal.cong(Bool,F.F64,k => F.div.fin.z(F.W2.nz(mb),k,s,ea,ma,eb,mb),F.W2.nz(ma),Bool.not(za),a),
     Equal.cong(Bool,F.F64,k => F.div.fin.z(k,Bool.not(za),s,ea,ma,eb,mb),F.W2.nz(mb),Bool.not(zb),b))
 
-def finish_finite(+za: Bool,+zb: Bool,+s: U32,+C: Nat,+T: Nat,+x: F.F64,+y: F.F64,step: {x == y : F.F64},
-    proof: D.finite(za,zb,s,C,T,y)) -> D.finite(za,zb,s,C,T,x):
-  %Equal.sym(F.F64,x,y,step) : D.finite(za,zb,s,C,T,_)
+def finish_finite(+za: Bool,+zb: Bool,+s: U32,+C: Nat,+T: Nat,+z: Nat,+o: Nat,+radix: Nat,+x: F.F64,+y: F.F64,step: {x == y : F.F64},
+    proof: D.finite(za,zb,s,C,T,z,o,radix,y)) -> D.finite(za,zb,s,C,T,z,o,radix,x):
+  %Equal.sym(F.F64,x,y,step) : D.finite(za,zb,s,C,T,z,o,radix,_)
   proof
 
-def finite_parts(+a: U32,+al: U32,+b: U32,+bl: U32,+C: Nat,+T: Nat,+af: {M.exponent_all(a) == False{} : Bool},+bf: {M.exponent_all(b) == False{} : Bool},core: Core(a,al,b,bl,C,T)) ->
-    D.classify(F.Fin{},F.Fin{},a,al,b,bl,sign(a,b),C,T,F.div.parts(P.parts(F.Fin{},a,al),P.parts(F.Fin{},b,bl))):
+def finite_parts(+a: U32,+al: U32,+b: U32,+bl: U32,+C: Nat,+T: Nat,+z: Nat,+o: Nat,+radix: Nat,
+    +af: {M.exponent_all(a) == False{} : Bool},+bf: {M.exponent_all(b) == False{} : Bool},core: Core(a,al,b,bl,C,T,z,o,radix)) ->
+    D.classify(F.Fin{},F.Fin{},a,al,b,bl,sign(a,b),C,T,z,o,radix,F.div.parts(P.parts(F.Fin{},a,al),P.parts(F.Fin{},b,bl))):
   +za = Packed.zero(a,al)
   +zb = Packed.zero(b,bl)
   +ma = P.mantissa(a,al)
@@ -68,12 +69,12 @@ def finite_parts(+a: U32,+al: U32,+b: U32,+bl: U32,+C: Nat,+T: Nat,+af: {M.expon
   +za_proof = flag_at(a,al,Fields.exact(a,af))
   +zb_proof = flag_at(b,bl,Fields.exact(b,bf))
   +step = finite_step(s,ea,ma,eb,mb,za,zb,za_proof,zb_proof)
-  selected = finite(za,zb,a,al,b,bl,C,T,s,ea,ma,eb,mb,core((af,bf)),{==},{==})
-  finish_finite(za,zb,s,C,T,x,y,step,selected)
+  selected = finite(za,zb,a,al,b,bl,C,T,z,o,radix,s,ea,ma,eb,mb,core((af,bf)),{==},{==})
+  finish_finite(za,zb,s,C,T,z,o,radix,x,y,step,selected)
 
-def cases(ca: F.Cls,cb: F.Cls,+a: U32,+al: U32,+b: U32,+bl: U32,+C: Nat,+T: Nat,
-    left: {M.class(a,al) == ca : F.Cls},right: {M.class(b,bl) == cb : F.Cls},core: Core(a,al,b,bl,C,T)) ->
-    D.classify(ca,cb,a,al,b,bl,sign(a,b),C,T,F.div.parts(P.parts(ca,a,al),P.parts(cb,b,bl))):
+def cases(ca: F.Cls,cb: F.Cls,+a: U32,+al: U32,+b: U32,+bl: U32,+C: Nat,+T: Nat,+z: Nat,+o: Nat,+radix: Nat,
+    left: {M.class(a,al) == ca : F.Cls},right: {M.class(b,bl) == cb : F.Cls},core: Core(a,al,b,bl,C,T,z,o,radix)) ->
+    D.classify(ca,cb,a,al,b,bl,sign(a,b),C,T,z,o,radix,F.div.parts(P.parts(ca,a,al),P.parts(cb,b,bl))):
   match ca cb:
     case F.Nan{} F.Nan{}: {==}
     case F.Nan{} F.Inf{}: {==}
@@ -83,23 +84,23 @@ def cases(ca: F.Cls,cb: F.Cls,+a: U32,+al: U32,+b: U32,+bl: U32,+C: Nat,+T: Nat,
     case F.Inf{} F.Fin{}: {==}
     case F.Fin{} F.Nan{}: {==}
     case F.Fin{} F.Inf{}: {==}
-    case F.Fin{} F.Fin{}: finite_parts(a,al,b,bl,C,T,Dispatch.finite_flag(a,al,left),Dispatch.finite_flag(b,bl,right),core)
+    case F.Fin{} F.Fin{}: finite_parts(a,al,b,bl,C,T,z,o,radix,Dispatch.finite_flag(a,al,left),Dispatch.finite_flag(b,bl,right),core)
 
-def retarget(+a: U32,+al: U32,+b: U32,+bl: U32,+C: Nat,+T: Nat,+ca: F.Cls,+cb: F.Cls,+pa: F.Parts,+pb: F.Parts,+qa: F.Parts,+qb: F.Parts,
+def retarget(+a: U32,+al: U32,+b: U32,+bl: U32,+C: Nat,+T: Nat,+z: Nat,+o: Nat,+radix: Nat,+ca: F.Cls,+cb: F.Cls,+pa: F.Parts,+pb: F.Parts,+qa: F.Parts,+qb: F.Parts,
     left: {qa == pa : F.Parts},right: {qb == pb : F.Parts},
-    proof: D.classify(ca,cb,a,al,b,bl,sign(a,b),C,T,F.div.parts(qa,qb))) ->
-    D.classify(ca,cb,a,al,b,bl,sign(a,b),C,T,F.div.parts(pa,pb)):
-  %left : D.classify(ca,cb,a,al,b,bl,sign(a,b),C,T,F.div.parts(_,pb))
-  %right : D.classify(ca,cb,a,al,b,bl,sign(a,b),C,T,F.div.parts(qa,_))
+    proof: D.classify(ca,cb,a,al,b,bl,sign(a,b),C,T,z,o,radix,F.div.parts(qa,qb))) ->
+    D.classify(ca,cb,a,al,b,bl,sign(a,b),C,T,z,o,radix,F.div.parts(pa,pb)):
+  %left : D.classify(ca,cb,a,al,b,bl,sign(a,b),C,T,z,o,radix,F.div.parts(_,pb))
+  %right : D.classify(ca,cb,a,al,b,bl,sign(a,b),C,T,z,o,radix,F.div.parts(qa,_))
   proof
 
-def exact(+a: U32,+al: U32,+b: U32,+bl: U32,+C: Nat,+T: Nat,core: Core(a,al,b,bl,C,T)) ->
-    D.classify(M.class(a,al),M.class(b,bl),a,al,b,bl,sign(a,b),C,T,F.F64.div(F.F64{a,al},F.F64{b,bl})):
+def exact(+a: U32,+al: U32,+b: U32,+bl: U32,+C: Nat,+T: Nat,+z: Nat,+o: Nat,+radix: Nat,core: Core(a,al,b,bl,C,T,z,o,radix)) ->
+    D.classify(M.class(a,al),M.class(b,bl),a,al,b,bl,sign(a,b),C,T,z,o,radix,F.F64.div(F.F64{a,al},F.F64{b,bl})):
   +ca = M.class(a,al)
   +cb = M.class(b,bl)
   +pa = F.unpack(a,al)
   +pb = F.unpack(b,bl)
   +qa = P.parts(ca,a,al)
   +qb = P.parts(cb,b,bl)
-  retarget(a,al,b,bl,C,T,ca,cb,pa,pb,qa,qb,Equal.sym(F.Parts,pa,qa,P.exact(a,al)),Equal.sym(F.Parts,pb,qb,P.exact(b,bl)),
-    cases(ca,cb,a,al,b,bl,C,T,{==},{==},core))
+  retarget(a,al,b,bl,C,T,z,o,radix,ca,cb,pa,pb,qa,qb,Equal.sym(F.Parts,pa,qa,P.exact(a,al)),Equal.sym(F.Parts,pb,qb,P.exact(b,bl)),
+    cases(ca,cb,a,al,b,bl,C,T,z,o,radix,{==},{==},core))
