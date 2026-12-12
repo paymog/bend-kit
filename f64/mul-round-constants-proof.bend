@@ -25,6 +25,15 @@ def add_known(+a: U32,+b: U32,+sum: U32,+base: Nat,+word: {L.pow2(32n) == base :
   Equal.trans(Nat,total,U32.to_nat(U32.add(a,b)),U32.to_nat(sum),Equal.sym(Nat,U32.to_nat(U32.add(a,b)),total,rank),
     Equal.cong(U32,Nat,U32.to_nat,U32.add(a,b),sum,native))
 
+def add_ranks(+a: U32,+b: U32,+sum: U32,+x: Nat,+y: Nat,+base: Nat,word: {L.pow2(32n) == base : Nat},
+    xe: {x == U32.to_nat(a) : Nat},ye: {y == U32.to_nat(b) : Nat},
+    a_fit: {U32.is_le(a,6142) == True{} : Bool},b_fit: {U32.is_le(b,6142) == True{} : Bool},
+    bits: {U32.add(a,b) == sum : U32}) -> {Nat.add(x,y) == U32.to_nat(sum) : Nat}:
+  +u = U32.to_nat(a)
+  +v = U32.to_nat(b)
+  Equal.trans(Nat,Nat.add(x,y),Nat.add(u,v),U32.to_nat(sum),Sums.sum_cong(x,y,u,v,xe,ye),
+    add_known(a,b,sum,base,word,a_fit,b_fit,bits))
+
 def pair_swap(+a: Nat,+b: Nat,+c: Nat,+d: Nat) -> {Nat.add(Nat.add(a,b),Nat.add(c,d)) == Nat.add(Nat.add(a,c),Nat.add(b,d)) : Nat}:
   +u = Nat.add(Nat.add(a,b),Nat.add(c,d))
   +v = Nat.add(a,Nat.add(b,Nat.add(c,d)))

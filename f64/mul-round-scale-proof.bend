@@ -3,7 +3,6 @@ import ./mul-round-constants-proof.bend as Known
 import ./mul-exponent-proof.bend as Exp
 import ./decimal-limb-proof.bend as Big
 import ./decimal-fast-floor-proof.bend as Cast
-import ./decimal-midpoint-transfer-proof.bend as Sums
 import ./decimal-estimate-room-proof.bend as Pow
 import ../bits/field-proof.bend as Field
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
@@ -50,10 +49,10 @@ def zero_scale(+base: Nat,+word: {L.pow2(32n) == base : Nat}) ->
   +b = Nat.add(1n,U32.to_nat(5235))
   +mid = U32.to_nat(4161)
   +z = U32.to_nat(5236)
-  +step = Equal.cong(Nat,Nat,t => Nat.add(t,1075n),x,mid,Known.add_known(64,4097,4161,base,word,{==},{==},{==}))
+  +step = Equal.cong(Nat,Nat,t => Nat.add(t,1075n),x,mid,Known.add_ranks(64,4097,4161,64n,U32.to_nat(4097),base,word,{==},{==},{==},{==},{==}))
   Equal.trans(Nat,Nat.add(x,1075n),Nat.add(mid,1075n),b,step,
-    Equal.trans(Nat,Nat.add(mid,1075n),z,b,Known.add_known(4161,1075,5236,base,word,{==},{==},{==}),
-      Equal.sym(Nat,b,z,Known.add_known(1,5235,5236,base,word,{==},{==},{==}))))
+    Equal.trans(Nat,Nat.add(mid,1075n),z,b,Known.add_ranks(4161,1075,5236,mid,1075n,base,word,{==},{==},{==},{==},{==}),
+      Equal.sym(Nat,b,z,Known.add_ranks(1,5235,5236,1n,U32.to_nat(5235),base,word,{==},{==},{==},{==},{==}))))
 
 def overflow_scale(+base: Nat,+word: {L.pow2(32n) == base : Nat}) ->
     {Nat.add(116n,U32.to_nat(6143)) == Nat.add(U32.to_nat(5235),Nat.add(54n,970n)) : Nat}:
@@ -64,7 +63,7 @@ def overflow_scale(+base: Nat,+word: {L.pow2(32n) == base : Nat}) ->
   +v = U32.to_nat(6259)
   Equal.trans(Nat,x,v,Nat.add(b,y),add_peak(base,word),
     Equal.trans(Nat,v,Nat.add(b,z),Nat.add(b,y),Equal.sym(Nat,Nat.add(b,z),v,Known.add_known(5235,1024,6259,base,word,{==},{==},{==})),
-      Equal.cong(Nat,Nat,t => Nat.add(b,t),z,y,Equal.sym(Nat,y,z,Known.add_known(54,970,1024,base,word,{==},{==},{==})))))
+      Equal.cong(Nat,Nat,t => Nat.add(b,t),z,y,Equal.sym(Nat,y,z,Known.add_ranks(54,970,1024,54n,970n,base,word,{==},{==},{==},{==},{==})))))
 
 def tie_scale(+base: Nat,+word: {L.pow2(32n) == base : Nat}) ->
     {Nat.add(Nat.add(64n,U32.to_nat(6142)),0n) == Nat.add(970n,Nat.add(1n,U32.to_nat(5235))) : Nat}:
@@ -73,12 +72,10 @@ def tie_scale(+base: Nat,+word: {L.pow2(32n) == base : Nat}) ->
   +y = Nat.add(970n,b)
   +z = U32.to_nat(5236)
   +v = U32.to_nat(6206)
-  +rhs = Equal.trans(Nat,y,Nat.add(970n,z),v,Equal.cong(Nat,Nat,t => Nat.add(970n,t),b,z,Known.add_known(1,5235,5236,base,word,{==},{==},{==})),
-    Equal.trans(Nat,Nat.add(970n,z),Nat.add(U32.to_nat(970),z),v,
-      Equal.cong(Nat,Nat,k => Nat.add(k,z),970n,U32.to_nat(970),{==}),Known.add_known(970,5236,6206,base,word,{==},{==},{==})))
-  +nat64 = Nat.add(U32.to_nat(64),U32.to_nat(6142))
-  +lhs = Equal.trans(Nat,x,nat64,v,Equal.cong(Nat,Nat,k => Nat.add(k,U32.to_nat(6142)),64n,U32.to_nat(64),{==}),
-    Known.add_known(64,6142,6206,base,word,{==},{==},{==}))
+  +rhs = Equal.trans(Nat,y,Nat.add(970n,z),v,
+    Equal.cong(Nat,Nat,t => Nat.add(970n,t),b,z,Known.add_ranks(1,5235,5236,1n,U32.to_nat(5235),base,word,{==},{==},{==},{==},{==})),
+    Known.add_ranks(970,5236,6206,970n,z,base,word,{==},{==},{==},{==},{==}))
+  +lhs = Known.add_ranks(64,6142,6206,64n,U32.to_nat(6142),base,word,{==},{==},{==},{==},{==})
   Equal.trans(Nat,Nat.add(x,0n),x,y,N.add_zero(x),Equal.trans(Nat,x,v,y,lhs,Equal.sym(Nat,y,v,rhs)))
 
 def sub_scale(+base: Nat,+word: {L.pow2(32n) == base : Nat}) ->
@@ -86,7 +83,7 @@ def sub_scale(+base: Nat,+word: {L.pow2(32n) == base : Nat}) ->
   +x = Nat.add(64n,U32.to_nat(4097))
   +y = Nat.add(U32.to_nat(4160),U32.to_nat(1))
   +k = U32.to_nat(4161)
-  Equal.trans(Nat,Nat.add(x,0n),x,y,N.add_zero(x),Equal.trans(Nat,x,k,y,Known.add_known(64,4097,4161,base,word,{==},{==},{==}),
+  Equal.trans(Nat,Nat.add(x,0n),x,y,N.add_zero(x),Equal.trans(Nat,x,k,y,Known.add_ranks(64,4097,4161,64n,U32.to_nat(4097),base,word,{==},{==},{==},{==},{==}),
     Equal.sym(Nat,y,k,Known.add_known(4160,1,4161,base,word,{==},{==},{==}))))
 
 def step_power(+prev: Nat,+next: Nat,step: {1n+prev == next : Nat}) -> {L.pow2(next) == Nat.double(L.pow2(prev)) : Nat}:
@@ -98,10 +95,8 @@ def step_power(+prev: Nat,+next: Nat,step: {1n+prev == next : Nat}) -> {L.pow2(n
     Equal.trans(Nat,product,sum,Nat.double(p),expanded,N.double_eq_add_sym(p)))
 
 def native(+base: Nat,+word: {L.pow2(32n) == base : Nat}) -> Scale<U32.to_nat(5235),U32.to_nat(4160),64n,63n,1075n,970n>:
-  +at = Nat.add(64n,U32.to_nat(4096))
-  +rank = Nat.add(U32.to_nat(64),U32.to_nat(4096))
-  +position = Equal.trans(Nat,at,rank,U32.to_nat(4160),Equal.cong(Nat,Nat,k => Nat.add(k,U32.to_nat(4096)),64n,U32.to_nat(64),{==}),
-    Known.add_known(64,4096,4160,base,word,{==},{==},{==}))
+  +position = Known.add_ranks(64,4096,4160,64n,U32.to_nat(4096),base,word,{==},{==},{==},{==},{==})
+  +pred = Equal.sym(Nat,1n+U32.to_nat(6142),U32.to_nat(6143),Known.add_ranks(1,6142,6143,1n,U32.to_nat(6142),base,word,{==},{==},{==},{==},{==}))
   Scale{Known.add_known(1075,4160,5235,base,word,{==},{==},{==}),{==},step_power(63n,64n,{==}),position,
     Known.add_known(4096,1,4097,base,word,{==},{==},{==}),zero_scale(base,word),sub_scale(base,word),Known.add_known(4096,2047,6143,base,word,{==},{==},{==}),
-    overflow_scale(base,word),Equal.sym(Nat,1n+U32.to_nat(6142),U32.to_nat(6143),Known.add_known(1,6142,6143,base,word,{==},{==},{==})),tie_scale(base,word)}
+    overflow_scale(base,word),pred,tie_scale(base,word)}

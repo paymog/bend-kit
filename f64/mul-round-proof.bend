@@ -61,4 +61,4 @@ def exact(a: F.F64,b: F.F64) -> M.Correct_at(L.pow2(32n),1075n,Nat.sub(L.pow2(54
     case F.F64{+ah,+al} F.F64{+bh,+bl}:
       bits(L.pow2(32n),U32.to_nat(2147483648),L.pow2(16n),L.pow2(21n),L.pow2(117n),U32.to_nat(5235),U32.to_nat(4160),1075n,Nat.sub(L.pow2(54n),1n),970n,U32.to_nat(5223),
         ah,al,bh,bl,Radix.native(),Plan.native(),Known.stitch(L.pow2(32n),{==}),
-        Known.add_known(5223,12,5235,L.pow2(32n),{==},{==},{==},{==}))
+        Known.add_ranks(5223,12,5235,U32.to_nat(5223),12n,L.pow2(32n),{==},{==},{==},{==},{==},{==}))
