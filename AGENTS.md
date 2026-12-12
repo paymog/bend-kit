@@ -28,6 +28,8 @@ Bend is young, so the compiler, checker, runtime, or guide can be wrong. Before 
 
 A checker stack overflow ("the machine stack overflowed") is a known limit that the maintainers close without a fix (bendlang/bend#1071). Work around it and link that issue; open a new issue only for a different failure.
 
+- **Linux proof stack.** Linux CI can overflow on proofs that pass on macOS. Before pushing proof changes, run the affected proof checks in a subshell with `ulimit -s 6144`. Implicit conversion around large `Nat` literals can expand them, even for an alias or `Nat.add(0n,b)` versus `b`. Keep the large expressions syntactically identical and use explicit equality transports (`Equal.cong`, `Equal.trans`, `N.zero_add`) instead of raising the stack limit.
+
 ## Memory
 
 A native `bend` run can grow without bound. On 2026-09-24, three `bend` processes (about 56 GB together) filled this 48 GB Mac and the kernel panicked. Check a small input first. Run one `bend` process at a time. If one passes about 20 GB RSS, kill it. Start one only when the data volume has free space for swap.
