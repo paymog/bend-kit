@@ -26,9 +26,7 @@ Bend is young, so the compiler, checker, runtime, or guide can be wrong. Before 
 2. Otherwise open one with `gh issue create -R bendlang/bend`. Include the Bend version (`bend version`), the OS and architecture, the minimal file, the command you ran, and the expected and actual output.
 3. Work around the bug in this repo, and put a comment next to the workaround that links the issue, so it can be removed once the fix ships.
 
-A checker stack overflow ("the machine stack overflowed") is a known limit that the maintainers close without a fix (bendlang/bend#1071). Work around it and link that issue; open a new issue only for a different failure.
-
-- **Linux proof stack.** Linux CI can overflow on proofs that pass on macOS. Before pushing proof changes, run the affected proof checks in a subshell with `ulimit -s 6144`. Implicit conversion around large `Nat` literals can expand them, even for an alias or `Nat.add(0n,b)` versus `b`. Keep the large expressions syntactically identical and use explicit equality transports (`Equal.cong`, `Equal.trans`, `N.zero_add`) instead of raising the stack limit.
+A checker stack overflow ("the machine stack overflowed") is a known limit that the maintainers close without a fix (bendlang/bend#1071). Work around it and link that issue; open a new issue only for a different failure. Linux CI can overflow on proofs that pass on macOS, so check proofs with `ulimit -s 6144` before you push. `.agents/skills/headline-laws/checker.md` lists the workarounds that worked here.
 
 ## Memory
 
@@ -36,7 +34,7 @@ A native `bend` run can grow without bound. On 2026-09-24, three `bend` processe
 
 ## Laws and proofs
 
-A law is a claim; a proof is a def with the same name. Each package has:
+A law is a claim; a proof is a def with the same name. To write or prove a law, follow the `headline-laws` skill (`.agents/skills/headline-laws/SKILL.md`). Each package has:
 
 - `LAWS.bend`: the claims, each `law name:`. The human owns this file. Change a law only when the user asks.
 - `PROOF.bend`: imports `LAWS.bend` and proves each law as `def Laws.name(...)`. A law with no `for` line is a fixture: one concrete input, proved by `{==}` (both sides compute to the same term). A fixture is a unit test. It covers one state and proves nothing about the others.
@@ -44,7 +42,6 @@ A law is a claim; a proof is a def with the same name. Each package has:
 - A universal law over a comparator takes the comparator and its order facts as templates (`for ~cmp`, `for ~trans: ...`), so the proof can use each fact many times. The checker checks a template def once, against opaque arguments, so lemmas can be plain template defs. `collections/PROOF.bend` shows the patterns, such as `split` for a goal that branches on a comparison.
 - Take `Nat`, `List`, and `Bool` lemmas from `bend-mathlib@0.8.0.0` (`nat.bend`, `list.bend`, `bool.bend`), and `U32` and `Word` laws that need no `2^n` bound from its `u32.bend` (`u32_cmp_to_nat`, `u32_to_nat_inj`, `u32_sub_exact`, `u32_max_to_nat`). Put a lemma that mathlib lacks in `lemmas/lemmas.bend`.
 - `U32` arithmetic does not reduce by `{==}`: `(x + 0 : U32)` does not compute to `x`. State a claim about `U32` values over `U32.to_nat`, and use the bounded `u32_` laws in `lemmas/lemmas.bend`, such as `u32_add_nat`, `u32_inc_nat`, `u32_to_nat_lt`, and `u32_fits_nat`. Write `2^32` as `Lemmas.pow2(32n)`, and keep it folded (see `lemmas/README.md`). mathlib's `u32.bend` writes its bounds as `Nat.pow(2n, 32n)`, which the checker cannot use in place of `Lemmas.pow2(32n)`, so take a law with a bound from `lemmas`.
-- If passing a bound through a dependent match overflows, replace just that argument with `?TODO` in a temporary probe. A conversion as small as `N.lt(project(state), Lemmas.pow2(35n))` to `N.lt(position, Lemmas.pow2(35n))` can unfold the power. Keep the bounded expression identical at the call site (project the state, then transport the result by its reconstruction equality), or match under a symbolic limit and specialize it outside the match.
 
 ### Headline laws, not fake proofs
 
