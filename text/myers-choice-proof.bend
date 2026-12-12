@@ -1,4 +1,5 @@
 import Base
+import ./text.bend as T
 import ./myers-cell-proof.bend as C
 import ./myers-coordinate-proof.bend as K
 import ./myers-frontier-proof.bend as F
@@ -98,3 +99,34 @@ def upper_word(+lo: U32,+hi: U32,+d: U32,+k: U32,+dp: Nat,+s: Nat,lo_eq: {lo == 
   %Equal.sym(U32,lo,K.axis(base,s),lo_eq) : {U32.add(_,1) == K.axis(U32.from_nat(1n+dp),s) : U32}
   %L.u32_add_one(base) : {U32.add(K.axis(base,s),1) == K.axis(_,s) : U32}
   K.axis_shift(base,s)
+
+def seed_origin(+xs: C.Words(),+g: T.Geo,initial: {C.read(xs,C.right(g,0)) == 0 : U32}) ->
+  {C.start(xs,g,0,0) == 0 : U32}:
+  +l = C.read(xs,C.left(g,0))
+  +r = C.read(xs,C.right(g,0))
+  Equal.trans(U32,C.choose(l,r,0,0),r,0,lower_edge(l,r,0,0,{==}),initial)
+
+def seed_lower(~E: Data,~probe: E -> @+d: Nat -> @+i: Nat -> @+p: Nat -> Bool,+env: E,+f: Nat,+i: Nat,+xs: C.Words(),+g: T.Geo,+depth: U32,+k: U32,
+  edge: {U32.is_eq(k,U32.sub(0,depth)) == True{} : Bool},
+  prior: {C.read(xs,C.right(g,k)) == K.axis(0,F.best(~E,~probe,env,f,0n,i)) : U32}) ->
+  {C.start(xs,g,depth,k) == K.axis(0,F.seed(~E,~probe,env,f,0n,1n+i)) : U32}:
+  +lo = C.read(xs,C.left(g,k))
+  +hi = C.read(xs,C.right(g,k))
+  Equal.trans(U32,C.choose(lo,hi,depth,k),hi,K.axis(0,F.best(~E,~probe,env,f,0n,i)),lower_edge(lo,hi,depth,k,edge),prior)
+
+def seed_upper(~E: Data,~probe: E -> @+d: Nat -> @+i: Nat -> @+p: Nat -> Bool,+env: E,+f: Nat,+d: Nat,+xs: C.Words(),+g: T.Geo,+depth: U32,+k: U32,
+  low: {U32.is_eq(k,U32.sub(0,depth)) == False{} : Bool},high: {U32.is_ne(k,depth) == False{} : Bool},
+  prior: {C.read(xs,C.left(g,k)) == K.axis(U32.from_nat(d),F.best(~E,~probe,env,f,d,0n)) : U32}) ->
+  {C.start(xs,g,depth,k) == K.axis(U32.from_nat(1n+d),F.seed(~E,~probe,env,f,1n+d,0n)) : U32}:
+  upper_word(C.read(xs,C.left(g,k)),C.read(xs,C.right(g,k)),depth,k,d,F.best(~E,~probe,env,f,d,0n),prior,low,high)
+
+def seed_middle(~E: Data,~probe: E -> @+d: Nat -> @+i: Nat -> @+p: Nat -> Bool,+env: E,+f: Nat,+d: Nat,+i: Nat,+xs: C.Words(),+g: T.Geo,+depth: U32,+k: U32,+cap: Nat,
+  pd: {U32.to_nat(U32.from_nat(1n+d)) == 1n+d : Nat},cap_word: {cap == L.pow2(32n) : Nat},
+  fit: N.lt(Nat.add(1n+d,Nat.max(F.best(~E,~probe,env,f,d,1n+i),F.best(~E,~probe,env,f,1n+d,i))),cap),
+  lo: {U32.to_nat(C.read(xs,C.left(g,k))) == Nat.add(d,F.best(~E,~probe,env,f,d,1n+i)) : Nat},
+  hi: {U32.to_nat(C.read(xs,C.right(g,k))) == Nat.add(1n+d,F.best(~E,~probe,env,f,1n+d,i)) : Nat},
+  inc: {U32.to_nat(U32.add(C.read(xs,C.left(g,k)),1)) == 1n+U32.to_nat(C.read(xs,C.left(g,k))) : Nat},
+  low: {U32.is_eq(k,U32.sub(0,depth)) == False{} : Bool},high: {U32.is_ne(k,depth) == True{} : Bool}) ->
+  {C.start(xs,g,depth,k) == K.axis(U32.from_nat(1n+d),F.seed(~E,~probe,env,f,1n+d,1n+i)) : U32}:
+  middle_word(C.read(xs,C.left(g,k)),C.read(xs,C.right(g,k)),depth,k,U32.from_nat(1n+d),d,
+    F.best(~E,~probe,env,f,d,1n+i),F.best(~E,~probe,env,f,1n+d,i),cap,pd,cap_word,fit,lo,hi,inc,low,high)
