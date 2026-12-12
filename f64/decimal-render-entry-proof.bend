@@ -86,3 +86,16 @@ def spelling(+base: Nat,+sign: Bool,+a: String,+b: String,+ds: List<&2,U32>,+p: 
     layout: {a == b : String},proof: Entry<base,sign,b,ds,p,q>) -> Entry<base,sign,a,ds,p,q>:
   %Equal.sym(String,a,b,layout) : Entry<base,sign,_,ds,p,q>
   proof
+
+def fixed(+base: Nat,+cap: Nat,+b: Nat,+sign: Bool,+text: String,+ds: List<&2,U32>,+z: Nat,+p: Nat,+q: Nat,+k: Nat,
+    +whole: List<&2,U32>,+frac: List<&2,U32>,word: {L.pow2(32n) == cap : Nat},bias: {L.pow2(30n) == b : Nat},
+    nonempty: N.lt(0n,Nat.add(Shape.len(whole),Shape.len(frac))),+total: N.le(Nat.add(Shape.len(whole),Shape.len(frac)),2099n),
+    power: {Nat.add(q,400n) == Nat.add(p,k) : Nat},layout: Shape.Ledger(z,0n,Shape.len(frac),Shape.len(ds),k),
+    coefficients: Coeff.Exact(base,Scan.frac_acc(whole,frac),Nat.mul(Gen.digits(ds),Balance.power(z))),
+    scan: {F.F64.read(F.Sh.sign(sign,text)) == F.Rd.done(F.u01(sign),Scan.frac_acc(whole,frac),False{},0) : Maybe<&2,F.F64>}) ->
+    Entry<base,sign,text,ds,p,q>:
+  +h = Shape.len(whole)
+  +f = Shape.len(frac)
+  +fit : N.le(Nat.add(f,0n),2099n) =
+    (%Equal.sym(Nat,Nat.add(f,0n),f,N.add_zero(f)) : N.le(_,2099n); N.le_trans(f,Nat.add(h,f),2099n,N.le_add_left(f,h),total))
+  replay(base,cap,b,sign,text,False{},0,ds,z,p,q,k,whole,frac,word,bias,nonempty,fit,total,power,layout,coefficients,scan)
