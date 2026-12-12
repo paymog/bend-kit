@@ -13,6 +13,7 @@ import ./huff-length-proof.bend as Len
 import ./huff-lookup-plan-proof.bend as Lookup
 import ./huff-lookup-tape-proof.bend as Tape
 import ./huff-protected-root-fold-proof.bend as Valid
+import ./huff-roundtrip-input.bend as Input
 
 type Accepted<-xs: List<&2, B.Code>, -es: List<&2, B.Encoding>, -limit: Nat> is Data:
   EncoderReady{cursor: A.Tree, valid: Valid.Valid<xs, cursor, limit>, plan: {C.ordered(xs, cursor) == es : List<&2, B.Encoding>}}
@@ -68,13 +69,8 @@ def decoder(+msb: Bool, +xs: List<&2, B.Code>, +n: A.Tree, +limit: Nat, valid: V
   %Equal.sym(C.Cursors, C.build(xs), C.CursorTable{n, True{}}, ready) : {Build.model_huff(msb, max, xs, _) == Some{out} : Maybe<&1, B.Huff>}
   Equal.cong(B.Huff, Maybe<&1, B.Huff>, x => Some{x}, B.build.done(msb, max, Assign.reify(t)), out, box(msb, max, t))
 
-def symbols(xs: List<&2, B.Code>, +acc: List<&2, Maybe<&2, U32>>) -> List<&2, Maybe<&2, U32>>:
-  match xs:
-    case Nil{}: List.reverse(&2, Maybe<&2, U32>, acc)
-    case Con{B.Code{+sym, len}, tail}: symbols(tail, Some{sym} <> acc)
-
 def output(es: List<&2, B.Encoding>, +acc: List<&2, Maybe<&2, U32>>) ->
-    {Seq.outputs(es, acc) == symbols(Meta.metadata(es), acc) : List<&2, Maybe<&2, U32>>}:
+    {Seq.outputs(es, acc) == Input.symbols(Meta.metadata(es), acc) : List<&2, Maybe<&2, U32>>}:
   match es:
     case Nil{}: {==}
     case Con{B.Encoding{+sym, len, code}, tail}: output(tail, Some{sym} <> acc)
@@ -84,12 +80,7 @@ def selected(+xs: List<&2, B.Code>, +es: List<&2, B.Encoding>, encode: {B.Huff.e
   %encode : {Meta.output(_) == Bool.pick(List<&2, B.Code>, Meta.accepted(_), Meta.select(xs, Nil{}), Nil{}) : List<&2, B.Code>}
   Meta.encode_codes(xs)
 
-def FitsCodes(xs: List<&2, B.Code>) -> Type:
-  match xs:
-    case Nil{}: Unit
-    case Con{B.Code{+sym, len}, tail}: {U32.and(sym, B.mask(27)) == sym : U32} & FitsCodes(tail)
-
-def fits(es: List<&2, B.Encoding>, h: FitsCodes(Meta.metadata(es))) -> Tape.Fits(es):
+def fits(es: List<&2, B.Encoding>, h: Input.FitsCodes(Meta.metadata(es))) -> Tape.Fits(es):
   match es:
     case Nil{}: Unit{}
     case Con{B.Encoding{sym, len, code}, tail}:

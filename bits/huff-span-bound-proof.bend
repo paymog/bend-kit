@@ -7,7 +7,6 @@ import ./bits.bend as B
 import ./field-proof.bend as F
 import ./huff-count-nat-proof.bend as Count
 import ./huff-count-proof.bend as Bin
-import ./huff-cursors-proof.bend as C
 import ./huff-decode-sequence-proof.bend as Seq
 import ./huff-encoding-proof.bend as Meta
 import ./huff-initial-cursor-proof.bend as Initial
@@ -15,6 +14,7 @@ import ./huff-kraft.bend as K
 import ./huff-length-proof.bend as Len
 import ./huff-plan-membership-proof.bend as M
 import ./huff-protected-root-fold-proof.bend as Valid
+import ./huff-validation-proof.bend as V
 import ./huff-window-order-proof.bend as Order
 import ./huff-native-ready-proof.bend as Native
 import ./huff-writer-slice-frame-proof.bend as Slice
@@ -68,7 +68,8 @@ def increase_at(hit: Bool, +p: Nat, +sym: U32, +len: U32, +xs: List<&2, B.Code>,
       +t : List<&2, B.Code> = B.Code{sym, len} <> xs
       +e = length_hit(len, l, nz, eq, small)
       sum_left(K.scale(p, k), demand(p, xs, 1n+l), K.scale(p, Count.nat_tally(t, l)), demand(p, t, 1n+l),
-        (%e : N.lt(K.scale(p, k), K.scale(p, Count.add_hit(_, k))); K.scale_lt(p, k, 1n+k, N.lt_succ_self(k))),
+        (%Equal.sym(Bool, Bin.hit(U32.is_eq(len, 0), U32.is_eq(len, U32.from_nat(l))), True{}, e) :
+          N.lt(K.scale(p, k), K.scale(p, Count.add_hit(_, k))); K.scale_lt(p, k, 1n+k, N.lt_succ_self(k))),
         monotone(p, sym, len, xs, 1n+l))
     case False{}:
       +k = Count.nat_tally(xs, l)
@@ -103,7 +104,7 @@ def mass_reverse(left: List<&2, B.Code>, +right: List<&2, B.Code>) ->
       +a = U32.to_nat(len)
       +b = mass(tail)
       +c = mass(right)
-      +t = B.Code{sym, len} <> right
+      +t : List<&2, B.Code> = B.Code{sym, len} <> right
       Equal.trans(Nat, mass(List.reverse.go(&2, B.Code, tail, t)), Nat.add(b, Nat.add(a, c)), Nat.add(Nat.add(a, b), c), mass_reverse(tail, t),
         Equal.sym(Nat, Nat.add(Nat.add(a, b), c), Nat.add(b, Nat.add(a, c)), Slice.arrange(a, b, c)))
 
@@ -119,7 +120,7 @@ def mass_step(zero: Bool, +sym: U32, +len: U32, +tail: List<&2, B.Code>, +acc: L
       +a = U32.to_nat(len)
       +b = mass(tail)
       +c = mass(acc)
-      +t = B.Code{sym, len} <> acc
+      +t : List<&2, B.Code> = B.Code{sym, len} <> acc
       Equal.trans(Nat, mass(Meta.select(tail, t)), Nat.add(b, Nat.add(a, c)), Nat.add(Nat.add(a, b), c), next(t),
         Equal.sym(Nat, Nat.add(Nat.add(a, b), c), Nat.add(b, Nat.add(a, c)), Slice.arrange(a, b, c)))
 
@@ -137,62 +138,94 @@ def span_metadata(es: List<&2, B.Encoding>) -> {Seq.span(es) == mass(Meta.metada
     case Con{B.Encoding{sym, +len, code}, tail}:
       Equal.cong(Nat, Nat, q => Nat.add(U32.to_nat(len), q), Seq.span(tail), mass(Meta.metadata(tail)), span_metadata(tail))
 
-def cons_bound(zero: Bool, +sym: U32, +len: U32, +xs: List<&2, B.Code>, +word: Nat, +full: {L.pow2(32n) == word : Nat},
-    test: {U32.is_eq(len, 0) == zero : Bool}, width: {U32.is_le(len, 16) == True{} : Bool}, le: N.le(mass(xs), Nat.mul(demand(17n, xs, 0n), 16n))) ->
-    N.le(mass(B.Code{sym, len} <> xs), Nat.mul(demand(17n, B.Code{sym, len} <> xs, 0n), 16n)):
+def cons_bound(zero: Bool, +sym: U32, +len: U32, +xs: List<&2, B.Code>, +fuel: Nat, +word: Nat,
+    wide: N.le(17n, fuel), room: N.le(fuel, word), bound: N.le(word, L.pow2(32n)),
+    test: {U32.is_eq(len, 0) == zero : Bool}, width: {U32.is_le(len, 16) == True{} : Bool}, le: N.le(mass(xs), Nat.mul(demand(fuel, xs, 0n), 16n))) ->
+    N.le(mass(B.Code{sym, len} <> xs), Nat.mul(demand(fuel, B.Code{sym, len} <> xs, 0n), 16n)):
   match zero:
     case True{}:
-      +d = demand(17n, xs, 0n)
+      +d = demand(fuel, xs, 0n)
       +l = U32.to_nat(len)
-      +q = demand(17n, B.Code{sym, len} <> xs, 0n)
+      +q = demand(fuel, B.Code{sym, len} <> xs, 0n)
       +e = N.eq_of_is_eq(l, 0n, (%L.u32_is_eq_nat(len, 0) : {_ == True{} : Bool}; test))
       %Equal.sym(Nat, l, 0n, e) : N.le(Nat.add(_, mass(xs)), Nat.mul(q, 16n))
-      N.le_trans(mass(xs), Nat.mul(d, 16n), Nat.mul(q, 16n), le, N.mul_le_mul_right(d, q, 16n, monotone(17n, sym, len, xs, 0n)))
+      N.le_trans(mass(xs), Nat.mul(d, 16n), Nat.mul(q, 16n), le, N.mul_le_mul_right(d, q, 16n, monotone(fuel, sym, len, xs, 0n)))
     case False{}:
-      +d = demand(17n, xs, 0n)
+      +d = demand(fuel, xs, 0n)
       +l = U32.to_nat(len)
-      +q = demand(17n, B.Code{sym, len} <> xs, 0n)
+      +q = demand(fuel, B.Code{sym, len} <> xs, 0n)
       +len16 : N.le(l, 16n) = (%L.u32_is_le_nat(len, 16) : {_ == True{} : Bool}; width)
-      +room : N.le(17n, word) = (%full : N.le(17n, _); N.le_trans(17n, 32n, L.pow2(32n), {==}, N.le_of_lt(32n, L.pow2(32n), F.pow2_lt(5n, 32n, {==}))))
-      +one = increase(17n, sym, len, xs, 0n, word, (%Equal.sym(Nat, L.pow2(32n), word, full) : N.le(_, L.pow2(32n)); N.le_refl(L.pow2(32n))),
-        N.zero_le(l), N.lt_succ_of_le(l, 16n, len16), room, test)
+      +one = increase(fuel, sym, len, xs, 0n, word, bound,
+        N.zero_le(l), N.lt_of_lt_of_le(l, 17n, fuel, N.lt_succ_of_le(l, 16n, len16), wide), room, test)
       N.le_trans(Nat.add(l, mass(xs)), Nat.mul(1n+d, 16n), Nat.mul(q, 16n),
         (%Equal.sym(Nat, Nat.mul(1n+d, 16n), Nat.add(Nat.mul(d, 16n), 16n), N.succ_mul(d, 16n)) : N.le(Nat.add(l, mass(xs)), _);
          %Equal.sym(Nat, Nat.add(Nat.mul(d, 16n), 16n), Nat.add(16n, Nat.mul(d, 16n)), N.add_comm(Nat.mul(d, 16n), 16n)) : N.le(Nat.add(l, mass(xs)), _);
          N.add_le_add(l, mass(xs), 16n, Nat.mul(d, 16n), len16, le)),
         N.mul_le_mul_right(1n+d, q, 16n, N.succ_le_of_lt(d, q, one)))
 
-def all(xs: List<&2, B.Code>, +word: Nat, +full: {L.pow2(32n) == word : Nat}, +valid: {Len.lengths(xs) == True{} : Bool}) ->
-    N.le(mass(xs), Nat.mul(demand(17n, xs, 0n), 16n)):
+def all(xs: List<&2, B.Code>, +fuel: Nat, +word: Nat, +wide: N.le(17n, fuel), +room: N.le(fuel, word),
+    +bound: N.le(word, L.pow2(32n)), +valid: {Len.lengths(xs) == True{} : Bool}) -> N.le(mass(xs), Nat.mul(demand(fuel, xs, 0n), 16n)):
   match xs:
-    case Nil{}: N.zero_le(Nat.mul(demand(17n, Nil{}, 0n), 16n))
+    case Nil{}: N.zero_le(Nat.mul(demand(fuel, Nil{}, 0n), 16n))
     case Con{B.Code{+sym, +len}, +tail}:
       +a = U32.is_le(len, 16)
       +b = Len.lengths(tail)
-      cons_bound(U32.is_eq(len, 0), sym, len, tail, word, full, {==}, BoolP.eq_true_of_and_left(a, b, valid), all(tail, word, full, BoolP.eq_true_of_and_right(a, b, valid)))
+      cons_bound(U32.is_eq(len, 0), sym, len, tail, fuel, word, wide, room, bound, {==},
+        BoolP.eq_true_of_and_left(a, b, valid), all(tail, fuel, word, wide, room, bound, BoolP.eq_true_of_and_right(a, b, valid)))
+
+def power_times(+n: Nat) -> {Nat.mul(L.pow2(n), 16n) == L.pow2(Nat.add(n, 4n)) : Nat}:
+  Equal.trans(Nat, Nat.mul(L.pow2(n), 16n), Nat.mul(L.pow2(n), L.pow2(4n)), L.pow2(Nat.add(n, 4n)),
+    Equal.cong(Nat, Nat, k => Nat.mul(L.pow2(n), k), 16n, L.pow2(4n), {==}),
+    Equal.sym(Nat, L.pow2(Nat.add(n, 4n)), Nat.mul(L.pow2(n), L.pow2(4n)), F.pow2_add(n, 4n)))
+
+def power_double(+n: Nat) -> {Nat.add(L.pow2(n), L.pow2(n)) == L.pow2(1n+n) : Nat}:
+  +p = L.pow2(n)
+  Equal.trans(Nat, Nat.add(p, p), Nat.double(p), L.pow2(1n+n),
+    Equal.sym(Nat, Nat.double(p), Nat.add(p, p), N.double_eq_add(p)), {==})
 
 def packed_room(+n: Nat, +slots: Nat, +power: {L.pow2(16n) == slots : Nat}, room: N.le(n, Nat.mul(slots, 16n))) ->
     N.lt(Nat.add(n, 31n), L.pow2(35n)):
   +w = Nat.mul(slots, 16n)
   +twenty : {w == L.pow2(20n) : Nat} = (%power : {Nat.mul(_, 16n) == L.pow2(20n) : Nat};
-    Equal.sym(Nat, L.pow2(20n), Nat.mul(L.pow2(16n), 16n), F.pow2_add(16n, 4n)))
-  +tiny : N.lt(31n, w) = (%Equal.sym(Nat, w, L.pow2(20n), twenty) : N.lt(31n, _); N.lt_trans(31n, 32n, L.pow2(20n), {==}, F.pow2_lt(5n, 20n, {==})))
+    Equal.trans(Nat, Nat.mul(L.pow2(16n), 16n), L.pow2(Nat.add(16n, 4n)), L.pow2(20n),
+      power_times(16n), Equal.cong(Nat, Nat, x => L.pow2(x), Nat.add(16n, 4n), 20n, {==})))
+  +tiny : N.lt(31n, w) = (%Equal.sym(Nat, w, L.pow2(20n), twenty) : N.lt(31n, _);
+    N.lt_trans(31n, L.pow2(5n), L.pow2(20n), {==}, F.pow2_lt(5n, 20n, {==})))
   +double_eq : {Nat.add(w, w) == L.pow2(21n) : Nat} =
-    (%Equal.sym(Nat, w, L.pow2(20n), twenty) : {Nat.add(_, _) == L.pow2(21n) : Nat};
-     Equal.sym(Nat, Nat.double(L.pow2(20n)), Nat.add(L.pow2(20n), L.pow2(20n)), N.double_eq_add(L.pow2(20n))))
+    (%Equal.sym(Nat, w, L.pow2(20n), twenty) : {Nat.add(_, _) == L.pow2(21n) : Nat}; power_double(20n))
   N.lt_trans(Nat.add(n, 31n), Nat.add(w, w), L.pow2(35n), sum_right(n, 31n, w, w, room, tiny),
     (%Equal.sym(Nat, Nat.add(w, w), L.pow2(21n), double_eq) : N.lt(_, L.pow2(35n)); F.pow2_lt(21n, 35n, {==})))
+
+def capacity_power(+d: Nat) -> {K.capacity(1n+d, 1n) == L.pow2(d) : Nat}:
+  V.scale_one(d)
+
+def capacity_le(+d: Nat, +cap: Nat, +slots: Nat, eq: {cap == slots : Nat}, h: {Nat.is_le(d, cap) == True{} : Bool}) ->
+    N.le(d, slots):
+  %eq : N.le(d, _)
+  h
+
+def accepted_le(+f: Nat, +xs: List<&2, B.Code>, +slots: Nat, eq: {K.capacity(f, 1n) == slots : Nat},
+    accept: {K.accept(~List<&2, B.Code>, ~Count.nat_tally, f, xs, 0n, 1n) == True{} : Bool}) -> N.le(demand(f, xs, 0n), slots):
+  capacity_le(K.demand(~List<&2, B.Code>, ~Count.nat_tally, f, xs, 0n), K.capacity(f, 1n), slots, eq,
+    (%K.exact(~List<&2, B.Code>, ~Count.nat_tally, f, xs, 0n, 1n) : {_ == True{} : Bool}; accept))
+
+def scaled_mass(+xs: List<&2, B.Code>, +fuel: Nat, +word: Nat, +slots: Nat,
+    wide: N.le(17n, fuel), room: N.le(fuel, word), bound: N.le(word, L.pow2(32n)),
+    widths: {Len.lengths(xs) == True{} : Bool}, fit: N.le(demand(fuel, xs, 0n), slots)) ->
+    N.le(mass(xs), Nat.mul(slots, 16n)):
+  +d = demand(fuel, xs, 0n)
+  N.le_trans(mass(xs), Nat.mul(d, 16n), Nat.mul(slots, 16n), all(xs, fuel, word, wide, room, bound, widths), N.mul_le_mul_right(d, slots, 16n, fit))
 
 def mass_capacity(+xs: List<&2, B.Code>, +word: Nat, +slots: Nat, +power: {L.pow2(16n) == slots : Nat},
     +full: {L.pow2(32n) == word : Nat}, +widths: {Len.lengths(xs) == True{} : Bool},
     accept: {K.accept(~List<&2, B.Code>, ~Count.nat_tally, 17n, xs, 0n, 1n) == True{} : Bool}) -> N.le(mass(xs), Nat.mul(slots, 16n)):
-  +d = demand(17n, xs, 0n)
   +cap = K.capacity(17n, 1n)
-  +eq : {cap == slots : Nat} = (%power : {cap == _ : Nat};
-    Equal.trans(Nat, cap, Nat.mul(1n, L.pow2(16n)), L.pow2(16n), K.scale_pow(16n, 1n),
-      Equal.trans(Nat, Nat.mul(1n, L.pow2(16n)), Nat.mul(L.pow2(16n), 1n), L.pow2(16n), N.mul_comm(1n, L.pow2(16n)), N.mul_one(L.pow2(16n)))))
-  +fit : N.le(d, slots) = (%eq : N.le(d, _); %K.exact(~List<&2, B.Code>, ~Count.nat_tally, 17n, xs, 0n, 1n) : {_ == True{} : Bool}; accept)
-  N.le_trans(mass(xs), Nat.mul(d, 16n), Nat.mul(slots, 16n), all(xs, word, full, widths), N.mul_le_mul_right(d, slots, 16n, fit))
+  +eq : {cap == slots : Nat} = (%power : {cap == _ : Nat}; capacity_power(16n))
+  +fit = accepted_le(17n, xs, slots, eq, accept)
+  +room = N.le_of_lt(17n, word, N.lt_trans(17n, 18n, word, {==}, V.high(word, full)))
+  +bound : N.le(word, L.pow2(32n)) =
+    (%full : N.le(_, L.pow2(32n)); N.le_refl(L.pow2(32n)))
+  scaled_mass(xs, 17n, word, slots, {==}, room, bound, widths, fit)
 
 def representable(+xs: List<&2, B.Code>, +es: List<&2, B.Encoding>, +n: A.Tree, +word: Nat, +slots: Nat, +power: {L.pow2(16n) == slots : Nat},
     valid: Valid.Valid<xs, n, word>, eq: {B.Huff.encode_codes(xs) == Some{es} : Maybe<&2, List<&2, B.Encoding>>}) ->
