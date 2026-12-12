@@ -7,20 +7,17 @@ import ./round-forward-terminal-pack-proof.bend as Term
 import ./round-forward-ledger-proof.bend as Ledger
 import ./round-forward-ledger-replay-proof.bend as Native
 import ./round-forward-replay-proof.bend as Choose
-import ./round-forward-selected-proof.bend as Select
 import ./round-forward-left-proof.bend as Left
 import ./round-forward-source-band-proof.bend as Source
 import ./round-forward-pack-consumer-proof.bend as Use
 import ./round-forward-pack-flags-proof.bend as Flags
 import ./round-forward-pack-index-proof.bend as Index
-import ./round-forward-output-window-proof.bend as Output
 import ./decimal-reader-round-cell-proof.bend as Replay
 import ./decimal-reader-cell-proof.bend as Cell
 import ./decimal-nearest-proof.bend as Near
 import ./decimal-quotient-word-proof.bend as W
 import ./decimal-reader-left-wide-proof.bend as Wide
 import ./decimal-large-shift-proof.bend as Large
-import ./decimal-printer-packed-proof.bend as Packed
 import ./round-increment-proof.bend as Inc
 import ../bits/field-proof.bend as Field
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
@@ -48,7 +45,7 @@ def selected(keep: Bool,+base: Nat,+half: Nat,+radix: Nat,+limb: Nat,+cap: Nat,+
     M.rne_with(F.u01(s),C,D,L.pow2(zp),Nat.mul(coef,L.pow2(op)),radix,source):
   match keep:
     case True{}:
-      Plan{hidden,_,_,fmt,hp,+word,_,_,_,_,cut,_,_,_,_,hidden_limb,hidden_cut,hidden_scale,bottom,_,_,_,_,_,_,_,_,_,_} = plan
+      Plan{+hidden,_,_,fmt,hp,+word,_,_,_,_,cut,_,_,_,_,hidden_limb,hidden_cut,hidden_scale,bottom,_,_,_,_,_,_,_,_,_,_} = plan
       +test = Nat.is_lt(m,hidden)
       +be = U32.sub(e,4096)
       +high_word = Flags.less_flag(base,a,b,2097152,m,limb,Nat.mul(limb,base),True{},word,cut,{==},rank,cmp)
@@ -67,10 +64,7 @@ def selected(keep: Bool,+base: Nat,+half: Nat,+radix: Nat,+limb: Nat,+cap: Nat,+
         Equal.cong(Nat,Bool,j => Nat.is_lt(m,j),full,Nat.mul(limb,base),Equal.sym(Nat,Nat.mul(limb,base),full,full_rank)),cmp)
       +eq = Flags.cut_rank(m,full,bounded,full_test)
       +sel = Equal.cong(Nat,Bool,j => Bool.not(Cell.odd(j)),m,full,eq)
-      +p = Output.parity(base,half,2097152,0,twice)
-      +even_full = Equal.trans(Bool,Bool.not(Cell.odd(full)),Bool.not(Cell.odd(Inc.decode(base,F.W2{2097152,0}))),True{},
-        Equal.cong(Nat,Bool,j => Bool.not(Cell.odd(j)),full,Inc.decode(base,F.W2{2097152,0}),Equal.sym(Nat,Inc.decode(base,F.W2{2097152,0}),full,full_bits)),
-        Equal.sym(Bool,True{},Bool.not(Cell.odd(Inc.decode(base,F.W2{2097152,0}))),p))
+      +even_full = Equal.sym(Bool,True{},Bool.not(Cell.odd(full)),Index.parity(base,half,2097152,0,full,twice,full_bits))
       +ev = Equal.trans(Bool,Bool.not(Cell.odd(m)),Bool.not(Cell.odd(full)),True{},sel,even_full)
       +cell = Index.cell_at(Bool.not(Cell.odd(m)),True{},m,full,n,grid,grid,ev,eq,{==},inside)
       +route = Use.change_choice(F.u01(s),e,F.W2{a,b},source,Nat.is_lt(m,Nat.mul(limb,base)),False{},packed,cmp)

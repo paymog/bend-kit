@@ -11,16 +11,12 @@ import ./round-forward-pack-position-proof.bend as Position
 import ./round-forward-pack-bits-proof.bend as Bits
 import ./round-forward-emitted-fields-proof.bend as Decode
 import ./round-forward-terminal-pack-proof.bend as Term
-import ./round-forward-binade-input-proof.bend as Binade
 import ./round-forward-source-band-proof.bend as Source
 import ./round-forward-normalize-proof.bend as Norm
 import ./round-forward-ledger-proof.bend as Ledger
 import ./decimal-reader-cell-proof.bend as Cell
 import ./decimal-nearest-proof.bend as Near
 import ./decimal-cache-product-interval-proof.bend as Cast
-import ./decimal-fast-floor-proof.bend as Strict
-import ./round-increment-proof.bend as Inc
-import ./trunc-proof.bend as Trunc
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import ../bits/field-proof.bend as Field
 import bend-mathlib@0.8.0.0/nat.bend as N
@@ -49,16 +45,18 @@ def exponent_after(+e: U32,+base: Nat,word: {L.pow2(32n) == base : Nat},floor: N
   +le = N.le_trans(U32.to_nat(4096),x,1n+x,lo,N.le_of_lt(x,1n+x,N.lt_succ_self(x)))
   Cast.le_right_at(U32.to_nat(4096),1n+x,out,Equal.sym(Nat,out,1n+x,Route.bump_rank(base,e,word,headroom)),le)
 
+def greater_than_floor(+off: Nat,+q: Nat,+x: Nat,+lo: Nat,+f: Nat,
+    rank: {Nat.add(off,q) == 1n+x : Nat},floor: N.le(f,x),initial: {Nat.add(off,lo) == f : Nat}) -> N.lt(lo,q):
+  +a = Nat.add(off,lo)
+  +b = Nat.add(off,q)
+  +strict = N.lt_of_le_of_lt(f,x,1n+x,floor,N.lt_succ_self(x))
+  +low : N.lt(a,b) = (%Equal.sym(Nat,a,f,initial) : N.lt(_,b); %Equal.sym(Nat,b,1n+x,rank) : N.lt(f,_); strict)
+  N.lt_of_add_lt_add_left(off,lo,q,low)
+
 def greater_one(+e: U32,+be: U32,rank: {Nat.add(U32.to_nat(4096),U32.to_nat(be)) == 1n+U32.to_nat(e) : Nat},
     floor: N.le(U32.to_nat(4097),U32.to_nat(e)),initial: {Nat.add(U32.to_nat(4096),U32.to_nat(1)) == U32.to_nat(4097) : Nat}) ->
     N.lt(U32.to_nat(1),U32.to_nat(be)):
-  +x = U32.to_nat(e)
-  +f = U32.to_nat(4097)
-  +a = Nat.add(U32.to_nat(4096),U32.to_nat(1))
-  +b = Nat.add(U32.to_nat(4096),U32.to_nat(be))
-  +strict = N.lt_of_le_of_lt(f,x,1n+x,floor,N.lt_succ_self(x))
-  +low : N.lt(a,b) = (%Equal.sym(Nat,a,f,initial) : N.lt(_,b); %Equal.sym(Nat,b,1n+x,rank) : N.lt(f,_); strict)
-  N.lt_of_add_lt_add_left(U32.to_nat(4096),U32.to_nat(1),U32.to_nat(be),low)
+  greater_than_floor(U32.to_nat(4096),U32.to_nat(be),U32.to_nat(e),U32.to_nat(1),U32.to_nat(4097),rank,floor,initial)
 
 def finite_at(+base: Nat,+half: Nat,+radix: Nat,+s: Bool,+e: U32,+a: U32,+b: U32,+hidden: Nat,+m: Nat,+source: F.F64,
     +C: Nat,+D: Nat,+n: Nat,+d: Nat,+bias: Nat,+mid: Nat,+coarse: Nat,+fine: Nat,+zp: Nat,+coef: Nat,+op: Nat,
@@ -86,39 +84,41 @@ def finite_at(+base: Nat,+half: Nat,+radix: Nat,+s: Bool,+e: U32,+a: U32,+b: U32
     Decode.from_normal(base,s,be,1048576,0,ep,finite,alo,ahi,bits),Carry.adjust(s,be,gt,bits),hidden_rank,spread,
     N.le_of_lt_succ(q,2046n,finite),dp,Dp,ratio,split,place,cell,replay,Kept.overflow_flag(be,2047,True{},before))
 
-def overflow_at(before: Bool,+base: Nat,+radix: Nat,+s: Bool,+e: U32,+m: Nat,+n: Nat,+source: F.F64,
-    +C: Nat,+D: Nat,+d: Nat,+bias: Nat,+coarse: Nat,+zp: Nat,+coef: Nat,+op: Nat,
-    +lower: N.le(U32.to_nat(6143),1n+U32.to_nat(e)),test: {Nat.is_lt(U32.to_nat(e),U32.to_nat(6143)) == before : Bool},
-    +pred: {U32.to_nat(6143) == 1n+U32.to_nat(6142) : Nat},tie_scale: {Nat.add(Nat.add(coarse,U32.to_nat(6142)),0n) == Nat.add(op,Nat.add(1n,bias)) : Nat},
-    whole_scale: {Nat.add(116n,U32.to_nat(6143)) == Nat.add(bias,Nat.add(54n,op)) : Nat},coef_fit: N.le(coef,L.pow2(54n)),
-    coef_rank: {1n+coef == Nat.double(m) : Nat},left: Source.Lower<e,n,d>,dp: N.lt(0n,d),Dp: N.lt(0n,D),ratio: Ledger.Exact(n,d,U32.to_nat(e),C,D,bias),
+def last_before(+x: Nat,+mid: Nat,+end: Nat,+pred: {end == 1n+mid : Nat},
+    lower: N.le(end,1n+x),upper: N.lt(x,end)) -> {x == mid : Nat}:
+  +a : N.le(1n+mid,1n+x) = (%pred : N.le(_,1n+x); lower)
+  +b : N.lt(x,1n+mid) = (%pred : N.lt(x,_); upper)
+  N.le_antisymm(x,mid,N.le_of_lt_succ(x,mid,b),a)
+
+def tie_at(+coarse: Nat,+x: Nat,+mid: Nat,+bias: Nat,+op: Nat,at: {x == mid : Nat},
+    scale: {Nat.add(Nat.add(coarse,mid),0n) == Nat.add(op,Nat.add(1n,bias)) : Nat}) ->
+    {Nat.add(Nat.add(coarse,x),0n) == Nat.add(op,Nat.add(1n,bias)) : Nat}:
+  %Equal.sym(Nat,x,mid,at) : {Nat.add(Nat.add(coarse,_),0n) == Nat.add(op,Nat.add(1n,bias)) : Nat}
+  scale
+
+def overflow_at(before: Bool,+radix: Nat,+s: Bool,+x: Nat,+m: Nat,+n: Nat,+source: F.F64,
+    +C: Nat,+D: Nat,+d: Nat,+bias: Nat,+coarse: Nat,+zp: Nat,+coef: Nat,+op: Nat,+mid: Nat,+f: Nat,
+    point: N.le(f,x) -> N.le(Nat.mul(L.pow2(116n),d),n),lower: N.le(f,1n+x),test: {Nat.is_lt(x,f) == before : Bool},
+    pred: {f == 1n+mid : Nat},tie_scale: {Nat.add(Nat.add(coarse,mid),0n) == Nat.add(op,Nat.add(1n,bias)) : Nat},
+    whole_scale: {Nat.add(116n,f) == Nat.add(bias,Nat.add(54n,op)) : Nat},coef_fit: N.le(coef,L.pow2(54n)),
+    coef_rank: {1n+coef == Nat.double(m) : Nat},dp: N.lt(0n,d),Dp: N.lt(0n,D),ratio: Ledger.Exact(n,d,x,C,D,bias),
     cell: Cell.Cell(True{},m,Nat.double(n),Nat.mul(L.pow2(coarse),d)),step: {source == F.F64.inf.sign(F.u01(s)) : F.F64}) ->
     M.rne_with(F.u01(s),C,D,L.pow2(zp),Nat.mul(coef,L.pow2(op)),radix,source):
   match before:
     case True{}:
-      +x = U32.to_nat(e)
-      +mid = U32.to_nat(6142)
-      +f = U32.to_nat(6143)
-      +refined : N.le(1n+mid,1n+x) = (%pred : N.le(_,1n+x); lower)
-      +a : N.le(mid,x) = refined
-      +b = N.le_of_lt_succ(x,mid,(%pred : N.lt(x,_); test))
-      +exact = N.le_antisymm(x,mid,b,a)
-      +exp = Equal.trans(Nat,Nat.add(Nat.add(coarse,x),0n),Nat.add(Nat.add(coarse,mid),0n),Nat.add(op,Nat.add(1n,bias)),
-        Equal.cong(Nat,Nat,t => Nat.add(Nat.add(coarse,t),0n),x,mid,exact),tie_scale)
+      +exact = last_before(x,mid,f,pred,lower,test)
+      +exp = tie_at(coarse,x,mid,bias,op,exact,tie_scale)
       Term.at_tie(s,C,D,n,d,m,coef,coarse,x,bias,op,L.pow2(zp),radix,source,dp,Dp,ratio,exp,coef_rank,cell,step)
     case False{}:
-      +x = U32.to_nat(e)
-      +f = U32.to_nat(6143)
       +lo = N.le_of_not_lt(x,f,test)
-      +above = N.lt_of_lt_of_le(U32.to_nat(4097),f,x,Exponent.lt_word(4097,6143,{==}),lo)
       Term.at_binade(s,C,D,n,d,116n,x,f,bias,coef,54n,op,L.pow2(zp),radix,source,dp,Dp,ratio,whole_scale,lo,
-        Source.nonfloor(e,n,d,above,left),coef_fit,step)
+        point(lo),coef_fit,step)
 
 def put(finite: Bool,+base: Nat,+half: Nat,+radix: Nat,+s: Bool,+e: U32,+a: U32,+b: U32,+m: Nat,+hidden: Nat,+n: Nat,+source: F.F64,
     +C: Nat,+D: Nat,+d: Nat,+bias: Nat,+mid: Nat,+coarse: Nat,+fine: Nat,+zp: Nat,+coef: Nat,+op: Nat,
     fmt: Kept.Format<base,radix,half,hidden,coarse,fine,mid,bias,zp,coef,op>,
     +word: {L.pow2(32n) == base : Nat},+floor: N.le(U32.to_nat(4097),U32.to_nat(e)),+headroom: N.lt(1n+U32.to_nat(e),base),left: Source.Lower<e,n,d>,
-    before: {U32.is_lt(U32.sub(U32.add(e,1),4096),2047) == finite : Bool},spread: {Nat.double(hidden) == m : Nat},
+    +before: {U32.is_lt(U32.sub(U32.add(e,1),4096),2047) == finite : Bool},spread: {Nat.double(hidden) == m : Nat},
     pred: {U32.to_nat(6143) == 1n+U32.to_nat(6142) : Nat},tie_scale: {Nat.add(Nat.add(coarse,U32.to_nat(6142)),0n) == Nat.add(op,Nat.add(1n,bias)) : Nat},
     coef_rank: {1n+coef == Nat.double(m) : Nat},dp: N.lt(0n,d),Dp: N.lt(0n,D),ratio: Ledger.Exact(n,d,U32.to_nat(e),C,D,bias),
     cell: Cell.Cell(True{},m,Nat.double(n),Nat.mul(L.pow2(coarse),d)),replay: {source == Near.carry_of(F.u01(s),e,F.W2{a,b},False{}) : F.F64}) ->
@@ -143,4 +143,6 @@ def put(finite: Bool,+base: Nat,+half: Nat,+radix: Nat,+s: Bool,+e: U32,+a: U32,
       +at = Equal.sym(Nat,1n+x,Nat.add(U32.to_nat(4096),p),index)
       +lower = Exponent.absolute_ge(U32.to_nat(4096),1n+x,p,U32.to_nat(2047),f,at,edge,Norm.exponent_floor(be,2047,before))
       +step = Use.bumped(F.u01(s),e,a,b,source,True{},replay,Kept.overflow_flag(be,2047,False{},before))
-      overflow_at(Nat.is_lt(x,f),base,radix,s,e,m,n,source,C,D,d,bias,coarse,zp,coef,op,lower,{==},pred,tie_scale,scale,coef_fit,coef_rank,left,dp,Dp,ratio,cell,step)
+      overflow_at(Nat.is_lt(x,f),radix,s,x,m,n,source,C,D,d,bias,coarse,zp,coef,op,U32.to_nat(6142),f,
+        hi => Source.nonfloor(e,n,d,N.lt_of_lt_of_le(U32.to_nat(4097),f,x,Exponent.lt_word(4097,6143,{==}),hi),left),
+        lower,{==},pred,tie_scale,scale,coef_fit,coef_rank,dp,Dp,ratio,cell,step)
