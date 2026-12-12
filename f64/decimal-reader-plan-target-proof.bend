@@ -6,6 +6,8 @@ import ./decimal-reader-grid-adapter-proof.bend as Grid
 import ./decimal-reader-native-binade-proof.bend as Native
 import ./decimal-reader-target-proof.bend as Target
 import ./decimal-reader-repack-proof.bend as Bits
+import ./decimal-reader-floor-midpoint-proof.bend as Floor
+import ./round-significand-proof.bend as Sig
 import ./round-increment-proof.bend as Inc
 import ./round-unit-add-proof.bend as U
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
@@ -42,5 +44,25 @@ def regular(+base: Nat,+lim: Nat,+C: Nat,+D: Nat,+a: Nat,+q: Nat,+h: U32,+l: U32
   +m = Inc.decode(base,target)
   +be = U32.to_nat(U.exp_word(h))
   +band = Native.interior(ev,m,C,D,a,q,52n,Dp,lo,hi,(inside_lo,inside_hi))
-  Plan.GridPlan{target,a,q,be,center,(inside_lo,inside_hi),Plan.Normal{band,above_floor},N.le_of_lt_succ(be,2046n,finite),
+  Plan.GridPlan{target,a,q,be,center,(inside_lo,inside_hi),Plan.Normal{band,N.le_of_lt(1n,be,above_floor)},N.le_of_lt_succ(be,2046n,finite),
     e => rank => Target.normal(base,lim,e,h,l,word,limit,finite,rank)}
+
+def subnormal(+base: Nat,+lim: Nat,+C: Nat,+D: Nat,+a: Nat,+q: Nat,+h: U32,+l: U32,
+    word: {L.pow2(32n) == base : Nat},limit: {L.pow2(21n) == lim : Nat},zero: {U.exp_word(h) == 0 : U32},
+    dp: N.lt(0n,D),center: {Nat.add(a,1075n) == Nat.add(1n,q) : Nat},
+    bound: N.lt(Inc.decode(base,F.W2{Sig.fraction(h),l}),L.pow2(53n)),
+    inside: Mid.NormalCell(Grid.even(base,F.W2{Sig.fraction(h),l}),Inc.decode(base,F.W2{Sig.fraction(h),l}),C,D,a,q)) ->
+    Plan.GridPlan<base,lim,Bits.sign(h),C,D,F.F64{h,l}>:
+  floor(base,lim,Bits.sign(h),C,D,a,q,F.W2{Sig.fraction(h),l},F.F64{h,l},dp,center,bound,inside,
+    Floor.sub_emit(base,lim,h,l,word,limit,zero))
+
+def min_normal(+base: Nat,+lim: Nat,+C: Nat,+D: Nat,+a: Nat,+q: Nat,+h: U32,+l: U32,
+    word: {L.pow2(32n) == base : Nat},limit: {L.pow2(21n) == lim : Nat},+one: {U32.to_nat(U.exp_word(h)) == 1n : Nat},
+    dp: N.lt(0n,D),center: {Nat.add(a,1075n) == Nat.add(1n,q) : Nat},
+    bound: N.lt(Inc.decode(base,F.W2{U.sig_word(h),l}),L.pow2(53n)),
+    inside: Mid.NormalCell(Grid.even(base,F.W2{U.sig_word(h),l}),Inc.decode(base,F.W2{U.sig_word(h),l}),C,D,a,q)) ->
+    Plan.GridPlan<base,lim,Bits.sign(h),C,D,F.F64{h,l}>:
+  +word_exp = U32.to_nat(U.exp_word(h))
+  floor(base,lim,Bits.sign(h),C,D,a,q,F.W2{U.sig_word(h),l},F.F64{h,l},dp,center,bound,inside,
+    Target.normal(base,lim,4097,h,l,word,limit,(%Equal.sym(Nat,word_exp,1n,one) : N.lt(_,2047n); {==}),
+      (%Equal.sym(Nat,word_exp,1n,one) : {4097n == Nat.add(4096n,_) : Nat}; {==})))

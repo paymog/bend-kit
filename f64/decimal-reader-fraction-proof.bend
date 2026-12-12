@@ -19,6 +19,12 @@ type Exact<-base: Nat,-e: U32,-w: F.W4,-sticky: Bool,-C: Nat,-D: Nat,-bias: Nat>
     ratio: {Nat.mul(Nat.mul(n,L.pow2(U32.to_nat(e))),D) == Nat.mul(C,Nat.mul(d,L.pow2(bias))) : Nat},
     ready: Ready<e,W.rank(w,base),r>}
 
+def wide(+base: Nat,+e: U32,+w: F.W4,+sticky: Bool,+C: Nat,+D: Nat,+bias: Nat,+n: Nat,+d: Nat,+r: Nat,
+    width: N.le(L.pow2(53n),W.rank(w,base)),balance: {Nat.add(Nat.mul(W.rank(w,base),d),r) == n : Nat},
+    fit: N.lt(r,d),loss: {sticky == Nat.is_lt(0n,r) : Bool},
+    ratio: {Nat.mul(Nat.mul(n,L.pow2(U32.to_nat(e))),D) == Nat.mul(C,Nat.mul(d,L.pow2(bias))) : Nat}) -> Exact<base,e,w,sticky,C,D,bias>:
+  Exact{n,d,r,balance,fit,loss,ratio,Wide{width}}
+
 def Replay(+base: Nat,+s: U32,+C: Nat,+D: Nat,+bias: Nat,+goal: F.F64) -> Type:
   @+e: U32 -> @+w: F.W4 -> @+sticky: Bool -> Exact<base,e,w,sticky,C,D,bias> -> {F.under(s,e,w,sticky) == goal : F.F64}
 
