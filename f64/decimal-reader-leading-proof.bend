@@ -13,12 +13,12 @@ def nz_rank(+w: U32,test: {U32.is_zero(w) == False{} : Bool}) -> N.lt(0n,U32.to_
 
 def add_offset(+off: Nat,+k: Nat,+g: Nat,+top: Nat,fit: {Nat.add(k,g) == 31n : Nat},end: {Nat.add(off,31n) == top : Nat}) ->
     {Nat.add(Nat.add(off,g),k) == top : Nat}:
-  %end : {Nat.add(Nat.add(off,g),k) == Nat.add(off,_) : Nat}
+  %end : {Nat.add(Nat.add(off,g),k) == _ : Nat}
   %fit : {Nat.add(Nat.add(off,g),k) == Nat.add(off,_) : Nat}
   Equal.trans(Nat,Nat.add(Nat.add(off,g),k),Nat.add(off,Nat.add(g,k)),Nat.add(off,Nat.add(k,g)),N.add_assoc(off,g,k),
     Equal.cong(Nat,Nat,t => Nat.add(off,t),Nat.add(g,k),Nat.add(k,g),N.add_comm(g,k)))
 
-def offset_word(+top: U32,+count: U32,+off: Nat,+g: Nat,+k: Nat,clz: {U32.to_nat(count) == k : Nat},
+def offset_word(+top: U32,+count: U32,+off: Nat,+g: Nat,+k: Nat,+clz: {U32.to_nat(count) == k : Nat},
     sum: {Nat.add(k,g) == 31n : Nat},end: {Nat.add(off,31n) == U32.to_nat(top) : Nat}) ->
     {U32.to_nat(U32.sub(top,count)) == Nat.add(off,g) : Nat}:
   +want = Nat.add(off,g)
