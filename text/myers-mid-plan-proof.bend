@@ -18,6 +18,8 @@ import ./myers-move-measure-proof.bend as Moves
 import ./myers-middle-optimum-proof.bend as Middle
 import ./myers-point-progress-proof.bend as Prog
 import ./myers-solve-proof.bend as Solve
+import ./myers-trim-proof.bend as Trim
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import ./myers-split-point-proof.bend as Pt
 import ./myers-split-slice-proof.bend as Slice
 import ./myers-window-frontier-proof.bend as Win
@@ -46,24 +48,33 @@ def leaf(+left: C.Chars(),+right: C.Chars(),+a: C.Chars(),+b: C.Chars(),+cap: Na
       Equal.cong(Nat,Nat,x => Nat.add(x,Stack.measure(left,right,cap,Stack.New{},tail)),Moves.count(Moves.new(),ms),W.width(b),eb),
       Equal.cong(Nat,Nat,x => Nat.add(x,Stack.measure(left,right,cap,Stack.Cost{},tail)),Moves.count(Moves.price(),ms),I.optimal(a,b),ec)}}
 
+def left_on(other: Bool,+left: C.Chars(),+right: C.Chars(),+b: C.Chars(),+cap: Nat,+dl: Nat,+dr: Nat,+df: Nat,+il: Char,+ir: Char,+vf: Cell.Words(),+vb: Cell.Words(),
+  +mass: Nat,+tail: Stack.Work<left,right,cap>,+os: U32,+oe: U32,+ns: U32,+ne: U32,+off: U32,
+  proof: Plan<left,right,Nil{},b,cap,dl,dr,df,il,ir,mass,tail,(Arr.ctx(left,right,dl,dr,df,il,ir,vf,vb),[T.JEmit{T.changes(0,U32.sub(ne,ns))}])>) ->
+  Plan<left,right,Nil{},b,cap,dl,dr,df,il,ir,mass,tail,T.plan.mid(~Char,~Char.is_eq,True{},other,Arr.ctx(left,right,dl,dr,df,il,ir,vf,vb),os,oe,ns,ne,off)>:
+  match other:
+    case False{}: proof
+    case True{}: proof
+
 def leaf_left(+left: C.Chars(),+right: C.Chars(),+b: C.Chars(),+cap: Nat,+dl: Nat,+dr: Nat,+df: Nat,+il: Char,+ir: Char,+vf: Cell.Words(),+vb: Cell.Words(),
   +mass: Nat,+tail: Stack.Work<left,right,cap>,+os: U32,+oe: U32,+ns: U32,+ne: U32,+off: U32,positive: N.lt(0n,mass),
-  window: Job.Segment<left,right,cap,os,oe,ns,ne,Nil{},b>) -> Plan<left,right,Nil{},b,cap,dl,dr,df,il,ir,mass,tail,mid(left,right,dl,dr,df,il,ir,vf,vb,os,oe,ns,ne,off)>:
+  window: Job.Segment<left,right,cap,os,oe,ns,ne,Nil{},b>,pow: {cap == L.pow2(32n) : Nat}) -> Plan<left,right,Nil{},b,cap,dl,dr,df,il,ir,mass,tail,mid(left,right,dl,dr,df,il,ir,vf,vb,os,oe,ns,ne,off)>:
   Job.Segment{sa,sb} = window
-  +e = EmptySide.empty(os,oe,cap,left,sa)
+  +e = EmptySide.empty(os,oe,cap,left,sa,pow)
   +n = U32.sub(ne,ns)
   %Equal.sym(Bool,U32.is_eq(os,oe),True{},e) : Plan<left,right,Nil{},b,cap,dl,dr,df,il,ir,mass,tail,T.plan.mid(~Char,~Char.is_eq,_,U32.is_eq(ns,ne),Arr.ctx(left,right,dl,dr,df,il,ir,vf,vb),os,oe,ns,ne,off)>
-  leaf(left,right,Nil{},b,cap,dl,dr,df,il,ir,vf,vb,mass,tail,0,n,positive,
-    (%Win.width(ns,n,cap,right,b,sb) : E.Measure<T.changes(0,n),0n,_,_>; E.changes(0,n)))
+  left_on(U32.is_eq(ns,ne),left,right,b,cap,dl,dr,df,il,ir,vf,vb,mass,tail,os,oe,ns,ne,off,
+    leaf(left,right,Nil{},b,cap,dl,dr,df,il,ir,vf,vb,mass,tail,0,n,positive,
+      (%Win.width(ns,n,cap,right,b,sb) : E.Measure<T.changes(0,n),0n,_,_>; E.changes(0,n))))
 
 def leaf_right(+left: C.Chars(),+right: C.Chars(),+x: Char,+xs: C.Chars(),+cap: Nat,+dl: Nat,+dr: Nat,+df: Nat,+il: Char,+ir: Char,+vf: Cell.Words(),+vb: Cell.Words(),
   +mass: Nat,+tail: Stack.Work<left,right,cap>,+os: U32,+oe: U32,+ns: U32,+ne: U32,+off: U32,positive: N.lt(0n,mass),
-  window: Job.Segment<left,right,cap,os,oe,ns,ne,x <> xs,Nil{}>) -> Plan<left,right,x <> xs,Nil{},cap,dl,dr,df,il,ir,mass,tail,mid(left,right,dl,dr,df,il,ir,vf,vb,os,oe,ns,ne,off)>:
+  window: Job.Segment<left,right,cap,os,oe,ns,ne,x <> xs,Nil{}>,pow: {cap == L.pow2(32n) : Nat}) -> Plan<left,right,x <> xs,Nil{},cap,dl,dr,df,il,ir,mass,tail,mid(left,right,dl,dr,df,il,ir,vf,vb,os,oe,ns,ne,off)>:
   Job.Segment{+sa,sb} = window
-  +a = x <> xs
+  +a : C.Chars() = x <> xs
   +n = U32.sub(oe,os)
   +ea = EmptySide.nonempty(os,oe,cap,left,x,xs,sa)
-  +eb = EmptySide.empty(ns,ne,cap,right,sb)
+  +eb = EmptySide.empty(ns,ne,cap,right,sb,pow)
   %Equal.sym(Bool,U32.is_eq(os,oe),False{},ea) : Plan<left,right,a,Nil{},cap,dl,dr,df,il,ir,mass,tail,T.plan.mid(~Char,~Char.is_eq,_,U32.is_eq(ns,ne),Arr.ctx(left,right,dl,dr,df,il,ir,vf,vb),os,oe,ns,ne,off)>
   %Equal.sym(Bool,U32.is_eq(ns,ne),True{},eb) : Plan<left,right,a,Nil{},cap,dl,dr,df,il,ir,mass,tail,T.plan.mid(~Char,~Char.is_eq,False{},_,Arr.ctx(left,right,dl,dr,df,il,ir,vf,vb),os,oe,ns,ne,off)>
   leaf(left,right,a,Nil{},cap,dl,dr,df,il,ir,vf,vb,mass,tail,n,0,positive,
@@ -72,7 +83,7 @@ def leaf_right(+left: C.Chars(),+right: C.Chars(),+x: Char,+xs: C.Chars(),+cap: 
 def width_split(+a: C.Chars(),+x: Nat) -> {Nat.add(W.width(M.take(a,x)),W.width(M.drop(a,x))) == W.width(a) : Nat}:
   +ls = M.take(a,x)
   +rs = M.drop(a,x)
-  Equal.sym(Nat,W.width(a),Nat.add(W.width(ls),W.width(rs)),Partition.Width(a,ls,rs,Equal.sym(C.Chars(),T.cat(ls,rs),a,Score.cut(x,a))))
+  Equal.sym(Nat,W.width(a),Nat.add(W.width(ls),W.width(rs)),Partition.Width(a,ls,rs,Equal.sym(C.Chars(),Trim.cat(ls,rs),a,Score.cut(x,a))))
 
 def fold(+front: Nat,+back: Nat,+tail: Nat,+root: Nat,e: {Nat.add(front,back) == root : Nat}) ->
   {Nat.add(back,Nat.add(front,tail)) == Nat.add(root,tail) : Nat}:
@@ -124,10 +135,10 @@ def both(+left: C.Chars(),+right: C.Chars(),+x: Char,+xs: C.Chars(),+y: Char,+ys
   positive: N.lt(0n,mass),fits: N.le(Split.mass(x <> xs,y <> ys),mass),layout: Arr.Layout<left,right,off,cap,dl,dr,df>,
   +window: Job.Segment<left,right,cap,os,oe,ns,ne,x <> xs,y <> ys>,different: {Char.is_eq(x,y) == False{} : Bool}) ->
   Plan<left,right,x <> xs,y <> ys,cap,dl,dr,df,il,ir,mass,tail,mid(left,right,dl,dr,df,il,ir,vf,vb,os,oe,ns,ne,off)>:
-  Arr.Layout{Job.Machine{pow,_,_},_,_,_} = layout
+  Arr.Layout{Job.Machine{+pow,_,_},_,_,_} = layout
   Job.Segment{+sa,+sb} = window
-  +a = x <> xs
-  +b = y <> ys
+  +a : C.Chars() = x <> xs
+  +b : C.Chars() = y <> ys
   +g = Job.geo(os,oe,ns,ne,off)
   -state = Arr.ctx(left,right,dl,dr,df,il,ir,vf,vb)
   +ea = EmptySide.nonempty(os,oe,cap,left,x,xs,sa)
@@ -139,10 +150,14 @@ def both(+left: C.Chars(),+right: C.Chars(),+x: Char,+xs: C.Chars(),+y: Char,+ys
 
 def exact(+left: C.Chars(),+right: C.Chars(),a: C.Chars(),b: C.Chars(),+cap: Nat,+dl: Nat,+dr: Nat,+df: Nat,+il: Char,+ir: Char,+vf: Cell.Words(),+vb: Cell.Words(),
   +os: U32,+oe: U32,+ns: U32,+ne: U32,+off: U32,+mass: Nat,+tail: Stack.Work<left,right,cap>,
-  positive: N.lt(0n,mass),fits: N.le(Split.mass(a,b),mass),layout: Arr.Layout<left,right,off,cap,dl,dr,df>,
+  positive: N.lt(0n,mass),fits: N.le(Split.mass(a,b),mass),+layout: Arr.Layout<left,right,off,cap,dl,dr,df>,
   window: Job.Segment<left,right,cap,os,oe,ns,ne,a,b>,different: {M.pair(a,b) == False{} : Bool}) ->
   Plan<left,right,a,b,cap,dl,dr,df,il,ir,mass,tail,mid(left,right,dl,dr,df,il,ir,vf,vb,os,oe,ns,ne,off)>:
   match a b:
-    case Nil{} +u: leaf_left(left,right,u,cap,dl,dr,df,il,ir,vf,vb,mass,tail,os,oe,ns,ne,off,positive,window)
-    case Con{+x,+xs} Nil{}: leaf_right(left,right,x,xs,cap,dl,dr,df,il,ir,vf,vb,mass,tail,os,oe,ns,ne,off,positive,window)
+    case Nil{} +u:
+      Arr.Layout{Job.Machine{pow,_,_},_,_,_} = layout
+      leaf_left(left,right,u,cap,dl,dr,df,il,ir,vf,vb,mass,tail,os,oe,ns,ne,off,positive,window,pow)
+    case Con{+x,+xs} Nil{}:
+      Arr.Layout{Job.Machine{pow,_,_},_,_,_} = layout
+      leaf_right(left,right,x,xs,cap,dl,dr,df,il,ir,vf,vb,mass,tail,os,oe,ns,ne,off,positive,window,pow)
     case Con{+x,+xs} Con{+y,+ys}: both(left,right,x,xs,y,ys,cap,dl,dr,df,il,ir,vf,vb,os,oe,ns,ne,off,mass,tail,positive,fits,layout,window,different)
