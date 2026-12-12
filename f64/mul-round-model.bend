@@ -16,14 +16,17 @@ def empty_fraction(+h: U32,+l: U32) -> Bool:
 
 def exponent_all(+h: U32) -> Bool: U32.is_eq(Fields.exponent(h),2047)
 
-def mantissa(+h: U32,+l: U32) -> Nat:
-  W.rank(L.pow2(32n),F.W2{Fields.high(h),l})
+def mantissa(+base: Nat,+h: U32,+l: U32) -> Nat:
+  W.rank(base,F.W2{Fields.high(h),l})
 
 def pow_num(+h: U32) -> Nat: Offset.plus(Fields.biased(h),1075)
 def pow_den(+h: U32) -> Nat: Offset.minus(Fields.biased(h),1075)
 
+def numerator_at(+base: Nat,+a: U32,+al: U32,+b: U32,+bl: U32) -> Nat:
+  Nat.mul(Nat.mul(mantissa(base,a,al),mantissa(base,b,bl)),L.pow2(Nat.add(pow_num(a),pow_num(b))))
+
 def numerator(+a: U32,+al: U32,+b: U32,+bl: U32) -> Nat:
-  Nat.mul(Nat.mul(mantissa(a,al),mantissa(b,bl)),L.pow2(Nat.add(pow_num(a),pow_num(b))))
+  numerator_at(L.pow2(32n),a,al,b,bl)
 
 def denominator(+a: U32,+b: U32) -> Nat:
   L.pow2(Nat.add(pow_den(a),pow_den(b)))
@@ -55,11 +58,14 @@ def class_at(ex_all: Bool,empty: Bool) -> F.Cls:
 def class(+h: U32,+l: U32) -> F.Cls:
   class_at(exponent_all(h),empty_fraction(h,l))
 
-def finite_at(az: Bool,bz: Bool,+a: U32,+al: U32,+b: U32,+bl: U32,+s: U32,+out: F.F64) -> Type:
+def finite_result(az: Bool,bz: Bool,+s: U32,+C: Nat,+D: Nat,+out: F.F64) -> Type:
   match az bz:
     case True{} _: {out == F.F64.zero.sign(s) : F.F64}
     case False{} True{}: {out == F.F64.zero.sign(s) : F.F64}
-    case False{} False{}: rne(s,numerator(a,al,b,bl),denominator(a,b),out)
+    case False{} False{}: rne(s,C,D,out)
+
+def finite_at(+az: Bool,+bz: Bool,+a: U32,+al: U32,+b: U32,+bl: U32,+s: U32,+out: F.F64) -> Type:
+  finite_result(az,bz,s,numerator(a,al,b,bl),denominator(a,b),out)
 
 def infinite_at(z: Bool,+s: U32,+out: F.F64) -> Type:
   match z:
