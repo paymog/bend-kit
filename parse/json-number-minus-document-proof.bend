@@ -27,11 +27,11 @@ def nest(~A: Data,+o: U32,+w: String,+r: P.Res<A>,bad: Failed<A,r>) -> Failed<A,
   %Equal.sym(P.Res<A>,r,P.Err{i,v},eq) : Failed<A,P.alt.e(A,o,w,_)>
   pick(~A,U32.cmp(o,i),o,w,i,v)
 
-def leaf(+c: P.Cur,+o: U32,+at: U32,+why: String,
+def leaf(+c: P.Cur,+o: U32,+sat: U32,+swhy: String,+at: U32,+why: String,
     nl: {P.lit("null",c) == P.Err{o,P.quote("null")} : P.Res<String>},
     tr: {P.lit("true",c) == P.Err{o,P.quote("true")} : P.Res<String>},
     fl: {P.lit("false",c) == P.Err{o,P.quote("false")} : P.Res<String>},
-    st: {J.str(c) == P.Err{o,P.quote("\"")} : P.Res<String>},
+    st: {J.str(c) == P.Err{sat,swhy} : P.Res<String>},
     nm: {J.num(c) == P.Err{at,why} : P.Res<String>}) ->
     Failed<J.Val,J.leaf(c)>:
   +target : P.Res<J.Val> = P.Err{at,why}
@@ -48,17 +48,17 @@ def leaf(+c: P.Cur,+o: U32,+at: U32,+why: String,
     Failed<J.Val,P.alt.e(J.Val,o,P.quote("null"),P.alt.e(J.Val,o,P.quote("true"),P.alt.r(~J.Val,
       ~(f => P.alt(~J.Val,~(g => P.map(~String,~J.Val,~(s => J.Str{s}),~J.str,g)),~(g => P.map(~String,~J.Val,~(s => J.Num{s}),~J.num,g)),f)),c,
       P.map.r(~String,~J.Val,~(s => J.Flag{False{}}),_))))>
-  %Equal.sym(P.Res<String>,J.str(c),P.Err{o,P.quote("\"")},st) :
+  %Equal.sym(P.Res<String>,J.str(c),P.Err{sat,swhy},st) :
     Failed<J.Val,P.alt.e(J.Val,o,P.quote("null"),P.alt.e(J.Val,o,P.quote("true"),P.alt.e(J.Val,o,P.quote("false"),
       P.alt.r(~J.Val,~(g => P.map(~String,~J.Val,~(s => J.Num{s}),~J.num,g)),c,P.map.r(~String,~J.Val,~(s => J.Str{s}),_)))))>
   %Equal.sym(P.Res<String>,J.num(c),P.Err{at,why},nm) :
     Failed<J.Val,P.alt.e(J.Val,o,P.quote("null"),P.alt.e(J.Val,o,P.quote("true"),P.alt.e(J.Val,o,P.quote("false"),
-      P.alt.e(J.Val,o,P.quote("\""),P.map.r(~String,~J.Val,~(s => J.Num{s}),_)))))>
-  +q = P.alt.e(J.Val,o,P.quote("\""),target)
+      P.alt.e(J.Val,sat,swhy,P.map.r(~String,~J.Val,~(s => J.Num{s}),_)))))>
+  +q = P.alt.e(J.Val,sat,swhy,target)
   +f = P.alt.e(J.Val,o,P.quote("false"),q)
   +t = P.alt.e(J.Val,o,P.quote("true"),f)
   nest(~J.Val,o,P.quote("null"),t,nest(~J.Val,o,P.quote("true"),f,
-    nest(~J.Val,o,P.quote("false"),q,nest(~J.Val,o,P.quote("\""),target,Failed{at,why,{==}}))))
+    nest(~J.Val,o,P.quote("false"),q,nest(~J.Val,sat,swhy,target,Failed{at,why,{==}}))))
 
 def open_at(+c: P.Cur,+w: String,+mid: P.Cur,+o: U32,
     ws: {J.ws(c) == P.Ok{w,mid} : P.Res<String>},
@@ -94,7 +94,7 @@ def after_ws(+src: String,+w: String,+s: String,+o: U32,+left: Nat,stop: Text.no
   +at = U32.add(o,1)
   +why = Space.num_want()
   val : Failed<J.Val,J.leaf(placed)> =
-    leaf(placed,o,at,why,Leaf.miss(110,"ull",45,s,o,left,{==}),
+    leaf(placed,o,o,P.quote("\""),at,why,Leaf.miss(110,"ull",45,s,o,left,{==}),
       Leaf.miss(116,"rue",45,s,o,left,{==}),Leaf.miss(102,"alse",45,s,o,left,{==}),
       Leaf.string_miss(45,s,o,left,{==}),Miss.no_integer(True{},s,o,left,Unit{},stop))
   finish(src,open_at(c,w,placed,o,ws,Leaf.arr_miss(45,s,o,left,{==}),Leaf.obj_miss(45,s,o,left,{==}),val))

@@ -8,6 +8,7 @@ import ./json-quote-hex-failure-proof.bend as HexBad
 import ./json-hex-agreement-proof.bend as Hex
 import ./json-quote-lookahead-proof.bend as Look
 import ./json-string-run-proof.bend as Run
+import ./json-string-wrapper-proof.bend as Wrap
 import ./json-string-grammar-proof.bend as G
 import ./json-string-spans-proof.bend as Span
 import ./json-mixed-string-proof.bend as Mixed
@@ -20,11 +21,8 @@ import bend-mathlib@0.8.0.0/nat.bend as N
 def run(+f: Nat,+c: P.Cur,+acc: List<&2,U32>) -> P.Res<List<&2,U32>>:
   P.many.go(~U32,~J.str.char,f,c,acc,P.progress(U32,P.off(c),J.str.char(c)))
 
-def finish(r: P.Res<List<&2,U32>>) -> P.Res<List<&2,U32>>:
-  P.keep.a(~List<&2,U32>,~U32,~(d => P.char(34,d)),r)
-
 def body(+f: Nat,+c: P.Cur,+acc: List<&2,U32>) -> P.Res<List<&2,U32>>:
-  finish(run(f,c,acc))
+  Wrap.keep(run(f,c,acc))
 
 def fence(+c: P.Cur,err: Fail.Failure<U32,J.str.char(c)>) -> Run.Fence(c):
   Fail.Failed{+i,+msg,eq} = err
@@ -35,7 +33,7 @@ def stop_with(+f: Nat,+c: P.Cur,+acc: List<&2,U32>,many_ok: {P.many.go(~U32,~J.s
   Fail.Failed{+at,+why,form} = close
   +res = P.many.go(~U32,~J.str.char,f,c,acc,P.progress(U32,P.off(c),J.str.char(c)))
   +out = List.reverse(&2,U32,acc)
-  %Equal.sym(P.Res<List<&2,U32>>,res,P.Ok{out,c},many_ok) : Fail.Failure<List<&2,U32>,P.keep.a(~List<&2,U32>,~U32,~(d => P.char(34,d)),_)>
+  %Equal.sym(P.Res<List<&2,U32>>,res,P.Ok{out,c},many_ok) : Fail.Failure<List<&2,U32>,Wrap.keep(_)>
   %Equal.sym(P.Res<U32>,P.char(34,c),P.Err{at,why},form) : Fail.Failure<List<&2,U32>,P.keep.b(List<&2,U32>,U32,out,_)>
   Fail.Failed{at,why,{==}}
 
@@ -108,7 +106,7 @@ def advance(+f: Nat,+c: P.Cur,+d: P.Cur,+v: U32,+acc: List<&2,U32>,
     tick: {J.str.char(c) == P.Ok{v,d} : P.Res<U32>},inc: {U32.is_lt(P.off(c),P.off(d)) == True{} : Bool},
     rest: Fail.Failure<List<&2,U32>,body(f,d,v <> acc)>) -> Fail.Failure<List<&2,U32>,body(1n+f,c,acc)>:
   carry(body(1n+f,c,acc),body(f,d,v <> acc),
-    Equal.cong(P.Res<List<&2,U32>>,P.Res<List<&2,U32>>,finish,run(1n+f,c,acc),run(f,d,v <> acc),
+    Equal.cong(P.Res<List<&2,U32>>,P.Res<List<&2,U32>>,Wrap.keep,run(1n+f,c,acc),run(f,d,v <> acc),
       run_step(f,c,d,v,acc,Mixed.progress(c,d,v,inc,tick))),rest)
 
 def extent(g: Span.Glyph,+s: String,+o: U32) -> {G.extent(g,s,o) == Nat.add(String.length(Token.write_glyph(g,s)),U32.to_nat(o)) : Nat}:
@@ -227,13 +225,27 @@ def replay(f: Nat,+s: String,+o: U32,+n: Nat,+acc: List<&2,U32>,+lim: Nat,+cap: 
       continue(g,rest,k,o,n,acc,lim,G.decide(p,rest,o,n,lim,cap,allowed,room),G.consume(g,rest,o,n,lim,cap,room),
         +j => +left => +v => bound => replay(k,rest,j,left,v <> acc,lim,cap,bound,bad))
 
+def many_entry(+c: P.Cur) ->
+    {P.many(~U32,~J.str.char,c) == run(P.fuel(c),c,Nil{}) : P.Res<List<&2,U32>>}:
+  {==}
+
+def body_entry(+c: P.Cur) -> {Wrap.inner(c) == body(P.fuel(c),c,Nil{}) : P.Res<List<&2,U32>>}:
+  +m = P.many(~U32,~J.str.char,c)
+  +r = run(P.fuel(c),c,Nil{})
+  Equal.trans(P.Res<List<&2,U32>>,Wrap.inner(c),Wrap.keep(m),body(P.fuel(c),c,Nil{}),{==},
+    Equal.cong(P.Res<List<&2,U32>>,P.Res<List<&2,U32>>,Wrap.keep,m,r,many_entry(c)))
+
 def quoted_form(+s: String,+o: U32,+n: Nat,
     failure: Fail.Failure<List<&2,U32>,body(P.dec(n),P.Cur{s,U32.add(o,1),P.dec(n)},Nil{})>) ->
     Fail.Failure<String,J.str(P.Cur{SCon{Chr{34},s},o,n})>:
+  Fail.Failed{+at,+why,eq} = failure
   +start : P.Cur = P.Cur{SCon{Chr{34},s},o,n}
-  +result = P.right(~U32,~List<&2,U32>,~(d => P.char(34,d)),
-    ~(e => P.left(~List<&2,U32>,~U32,~(f => P.many(~U32,~J.str.char,f)),~(f => P.char(34,f)),e)),start)
-  Fail.mapped(~List<&2,U32>,~String,~J.chars,result,failure)
+  +inside : P.Cur = P.Cur{s,U32.add(o,1),P.dec(n)}
+  +opening : {P.char(34,start) == P.Ok{34,inside} : P.Res<U32>} = {==}
+  +out = Equal.trans(P.Res<List<&2,U32>>,Wrap.inner(inside),body(P.fuel(inside),inside,Nil{}),P.Err{at,why},body_entry(inside),eq)
+  %Equal.sym(P.Res<String>,J.str(start),Wrap.chars(Wrap.skip(P.char(34,start))),Wrap.expose(start)) : Fail.Failure<String,_>
+  %Equal.sym(P.Res<U32>,P.char(34,start),P.Ok{34,inside},opening) : Fail.Failure<String,Wrap.chars(Wrap.skip(_))>
+  Fail.Failed{at,why,Equal.cong(P.Res<List<&2,U32>>,P.Res<String>,Wrap.chars,Wrap.inner(inside),P.Err{at,why},out)}
 
 def quoted(+s: String,+o: U32,+n: Nat,+lim: Nat,cap: N.le(lim,L.pow2(32n)),
     fit: N.lt(Nat.add(String.length(s),U32.to_nat(U32.add(o,1))),lim),path: Read.BadPath<s>) ->
