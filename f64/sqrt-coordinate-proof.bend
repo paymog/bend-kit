@@ -13,14 +13,15 @@ def pivot(+a: Nat,+b: Nat,+c: Nat) -> {Nat.add(Nat.add(a,b),c) == Nat.add(Nat.ad
       Equal.cong(Nat,Nat,t => Nat.add(a,t),x,y,N.add_comm(b,c)),N.add_assoc_sym(a,c,b)))
 
 def strip(+b: Nat,+bias: Nat,+p: Nat,+e: Nat,+adjusted: Nat,+offset: Nat,
-    encoded: {Nat.add(b,bias) == e : Nat},half: {Nat.add(Nat.double(e),p) == Nat.add(adjusted,offset) : Nat}) ->
+    encoded: {Nat.add(bias,b) == e : Nat},half: {Nat.add(Nat.double(e),p) == Nat.add(adjusted,offset) : Nat}) ->
     {Nat.add(Nat.add(Nat.double(b),p),Nat.double(bias)) == Nat.add(adjusted,offset) : Nat}:
   +a = Nat.double(b)
   +t = Nat.double(bias)
   +x = Nat.add(a,t)
   +w = Nat.double(e)
+  +native = Equal.trans(Nat,Nat.add(b,bias),Nat.add(bias,b),e,N.add_comm(b,bias),encoded)
   +join = Equal.trans(Nat,x,Nat.double(Nat.add(b,bias)),w,Equal.sym(Nat,Nat.double(Nat.add(b,bias)),x,Root.double_add(b,bias)),
-    Equal.cong(Nat,Nat,Nat.double,Nat.add(b,bias),e,encoded))
+    Equal.cong(Nat,Nat,Nat.double,Nat.add(b,bias),e,native))
   Equal.trans(Nat,Nat.add(Nat.add(a,p),t),Nat.add(x,p),Nat.add(adjusted,offset),pivot(a,p,t),
     Equal.trans(Nat,Nat.add(x,p),Nat.add(w,p),Nat.add(adjusted,offset),Equal.cong(Nat,Nat,z => Nat.add(z,p),x,w,join),half))
 

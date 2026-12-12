@@ -23,16 +23,16 @@ def lower(edge: Bool,+m: Nat,+scale: Nat,+x: Nat,+even: Bool) -> Type:
 def Positive(+base: Nat,+x: Nat,out: F.F64) -> Type:
   match out:
     case F.F64{+h,+l}:
-      +b = U32.to_nat(Fields.exponent(h))
+      +b = U32.to_nat(Fields.biased(h))
       +m = Packed.mantissa(base,h,l)
       +scale = L.pow2(Nat.double(b))
       +even = Bits.parity(l)
-      {Sign.sign(h) == 0 : U32} & N.lt(1n,b) & N.lt(b,2047n) &
+      {Sign.sign(h) == 0 : U32} & N.lt(1n,b) & N.lt(b,U32.to_nat(2047)) &
         lower(Packed.empty_fraction(h,l),m,scale,x,even) & {End.below(even,x,Nat.mul(Mid.mid(m),scale)) == True{} : Bool}
 
 def finite(z: Bool,positive: Bool,+base: Nat,+bias: Nat,+h: U32,+l: U32,+out: F.F64) -> Type:
   match z positive:
-    case True{} _: {out == F.F64{h,l} : F.F64}
+    case True{} _: {out == F.F64.zero.sign(Sign.sign(h)) : F.F64}
     case False{} False{}: {out == F.F64.nan() : F.F64}
     case False{} True{}: Positive(base,coordinate(base,bias,h,l),out)
 
