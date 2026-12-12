@@ -4,6 +4,7 @@ import ./trunc-model.bend as TruncModel
 import ./div-round-model.bend as DivModel
 import ./mul-round-model.bend as MulModel
 import ./add-round-model.bend as AddModel
+import ./sqrt-round-model.bend as SqrtModel
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 
 law trunc_fractional_bits:
@@ -88,32 +89,10 @@ law read_no_digits:
 law read_no_exp_digits:
   {F.F64.read("1e+") == None{} : Maybe<&2, F.F64>}
 
-law sqrt_four:
-  {F.F64.sqrt(bits(1074790400, 0)) == bits(1073741824, 0) : F.F64}
-
-law sqrt_two:
-  {F.F64.sqrt(bits(1073741824, 0)) == bits(1073127582, 1719614413) : F.F64}
-
-law sqrt_min_subnormal:
-  {F.F64.sqrt(bits(0, 1)) == bits(509607936, 0) : F.F64}
-
-law sqrt_max_finite:
-  {F.F64.sqrt(bits(2146435071, 4294967295)) == bits(1609564159, 4294967295) : F.F64}
-
-law sqrt_neg_zero:
-  {F.F64.sqrt(bits(2147483648, 0)) == bits(2147483648, 0) : F.F64}
-
-law sqrt_negative:
-  {F.F64.sqrt(F.F64.neg(one())) == F.F64.nan() : F.F64}
-
-law sqrt_inf:
-  {F.F64.sqrt(F.F64.inf()) == F.F64.inf() : F.F64}
-
-law sqrt_neg_inf:
-  {F.F64.sqrt(F.F64.neg(F.F64.inf())) == F.F64.nan() : F.F64}
-
-law sqrt_nan:
-  {F.F64.sqrt(F.F64.nan()) == F.F64.nan() : F.F64}
+# Compare the exact input with squared binary64 midpoints, including at binade edges.
+law sqrt_rounds_to_nearest_even:
+  for +a: F.F64
+  SqrtModel.Correct_at(L.pow2(32n),1077n,a,F.F64.sqrt(a))
 
 law to_u32_max:
   {F.F64.to_u32(bits(1106247679, 4292870144)) == Some{4294967295} : Maybe<&2, U32>}
