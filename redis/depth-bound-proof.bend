@@ -1,18 +1,14 @@
 import Base
 import ./pure.bend as R
 import ./aggregate-finish-proof.bend as Agg
-import ./frame-depth-proof.bend as Frames
-import ./step-progress-proof.bend as P
-import ./driver-rebase-proof.bend as Driver
 import ./rebase-search-proof.bend as Search
 import ./line-step-rebase-proof.bend as Line
-import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
-def Within(+cut: U32,+i: U32,+d: Nat) -> Type:
+def Within(+cut: U32,+i: U32,+d: Nat) -> Data:
   N.le(Nat.add(U32.to_nat(cut),d),U32.to_nat(i))
 
-def DepthBound(s: R.St,+cut: U32) -> Type:
+def DepthBound(s: R.St,+cut: U32) -> Data:
   match s:
     case R.SHead{i,stack}: Within(cut,i,Agg.size(stack))
     case R.SLine{t,i,scan,stack}: Within(cut,i,Agg.size(stack))

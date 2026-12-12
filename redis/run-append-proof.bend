@@ -21,7 +21,7 @@ def settled(r: Bytes.Bytes & R.St) -> Type:
 
 type Replay<-before: Bytes.Bytes,-after: Bytes.Bytes,-left: Bytes.Bytes & R.St,-right: Bytes.Bytes & R.St,-done: Bool,-cap: Nat> is Type:
   Unchanged{exact: {D.replace_buffer(after,left) == right : Bytes.Bytes & R.St},finished: settled(left)}
-  Resumed{-state: R.St,fuel: Nat,waiting: {Move.waiting(state) == True{} : Bool},parked: {left == (before,state) : Bytes.Bytes & R.St},
+  Resumed{state: R.St,fuel: Nat,waiting: {Move.waiting(state) == True{} : Bool},parked: {left == (before,state) : Bytes.Bytes & R.St},
     replay: {right == R.run.state(fuel,(after,state)) : Bytes.Bytes & R.St},
     halted: {done == Fuel.halted(fuel,(after,state)) : Bool},room: N.le(fuel,cap)}
 
@@ -30,7 +30,7 @@ def shape(+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32>,+tail: Strin
   Blob.Extension{ca,cb,sa,sb,fits,extends,joined} = env
   HInv.Env{Blob.shape(old,a,ca),sa,fits,width}
 
-def parked_at(+f: Nat,-before: Bytes.Bytes,-after: Bytes.Bytes,-state: R.St,-right: Bytes.Bytes & R.St,
+def parked_at(+f: Nat,-before: Bytes.Bytes,-after: Bytes.Bytes,state: R.St,-right: Bytes.Bytes & R.St,
     waiting: {Move.waiting(state) == True{} : Bool},resume: Move.Resume(f,right,(after,state))) ->
     Replay<before,after,(before,state),R.run.state(f,right),Fuel.halted(f,right),1n+f>:
   (same,halt) = resume
@@ -44,7 +44,7 @@ def widen(-before: Bytes.Bytes,-after: Bytes.Bytes,-left: Bytes.Bytes & R.St,-ri
       Resumed{s,f,waiting,park,replay,halt,N.le_trans(f,cap,1n+cap,room,N.le_add_left(cap,1n))}
 
 def parked(f: Nat,+extra: Nat,-before: Bytes.Bytes,-after: Bytes.Bytes,-left: Bytes.Bytes & R.St,-right: Bytes.Bytes & R.St,
-    -state: R.St,waiting: {Move.waiting(state) == True{} : Bool},exact: {left == (before,R.SWait{state}) : Bytes.Bytes & R.St},
+    state: R.St,waiting: {Move.waiting(state) == True{} : Bool},exact: {left == (before,R.SWait{state}) : Bytes.Bytes & R.St},
     resume: @+g: Nat -> Move.Resume(g,right,(after,state)),
     end: {Fuel.halted(f,left) == True{} : Bool}) ->
     Replay<before,after,R.run.state(f,left),R.run.state(Nat.add(f,extra),right),Fuel.halted(Nat.add(f,extra),right),1n+Nat.add(f,extra)>:
