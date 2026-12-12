@@ -558,67 +558,116 @@ def rfq(r: Cur & U32) -> Cur & Back:
   (c, +s) = r
   (need(Bool.or(U32.is_eq(s, 73), Bool.or(U32.is_eq(s, 84), U32.is_eq(s, 69))), c), ReadyForQuery{s})
 
-def auth.data(k: U32, +code: U32, r: Cur & Bytes.Bytes) -> Cur & Back:
-  match k:
-    case 11:
-      (c, d) = r
-      (c, AuthSASLContinue{d})
-    case 12:
-      (c, d) = r
-      (c, AuthSASLFinal{d})
-    case _:
-      (c, d) = r
-      (c, AuthOther{code, d})
+type AuthForm is Data:
+  AuthSuccess{}
+  AuthPlain{}
+  AuthChoices{}
+  AuthContinue{}
+  AuthFinal{}
+  AuthUnknown{}
 
-def auth.of(k: U32, +code: U32, c: Cur) -> Cur & Back:
-  match k:
-    case 0:
+def auth.form(code: U32) -> AuthForm:
+  match code:
+    case 0: AuthSuccess{}
+    case 3: AuthPlain{}
+    case 10: AuthChoices{}
+    case 11: AuthContinue{}
+    case 12: AuthFinal{}
+    case _: AuthUnknown{}
+
+def auth.of(form: AuthForm, +code: U32, c: Cur) -> Cur & Back:
+  match form:
+    case AuthSuccess{}:
       (c, AuthOk{})
-    case 3:
+    case AuthPlain{}:
       (c, AuthCleartext{})
-    case 10:
+    case AuthChoices{}:
       one(List<&1, Bytes.Bytes>, xs => AuthSASL{xs}, names.dec(c))
-    case _:
-      auth.data(code, code, rest(c))
+    case AuthContinue{}:
+      one(Bytes.Bytes, d => AuthSASLContinue{d}, rest(c))
+    case AuthFinal{}:
+      one(Bytes.Bytes, d => AuthSASLFinal{d}, rest(c))
+    case AuthUnknown{}:
+      one(Bytes.Bytes, d => AuthOther{code, d}, rest(c))
 
 def auth(r: Cur & U32) -> Cur & Back:
   (c, +code) = r
-  auth.of(code, code, c)
+  auth.of(auth.form(code), code, c)
 
-def back(t: U32, +tag: U32, c: Cur) -> Cur & Back:
+type BackForm is Data:
+  BAuth{}
+  BParameter{}
+  BKey{}
+  BReady{}
+  BFields{}
+  BRow{}
+  BCommand{}
+  BError{}
+  BNotice{}
+  BParsed{}
+  BBound{}
+  BClosed{}
+  BNoData{}
+  BEmpty{}
+  BSuspended{}
+  BUnknown{}
+
+def back.form(t: U32) -> BackForm:
   match t:
-    case 82:
+    case 82: BAuth{}
+    case 83: BParameter{}
+    case 75: BKey{}
+    case 90: BReady{}
+    case 84: BFields{}
+    case 68: BRow{}
+    case 67: BCommand{}
+    case 69: BError{}
+    case 78: BNotice{}
+    case 49: BParsed{}
+    case 50: BBound{}
+    case 51: BClosed{}
+    case 110: BNoData{}
+    case 73: BEmpty{}
+    case 115: BSuspended{}
+    case _: BUnknown{}
+
+def back.of(form: BackForm, +tag: U32, c: Cur) -> Cur & Back:
+  match form:
+    case BAuth{}:
       auth(uint(c, 4))
-    case 83:
+    case BParameter{}:
       ps.a(cstr(c))
-    case 75:
+    case BKey{}:
       bkd.a(uint(c, 4))
-    case 90:
+    case BReady{}:
       rfq(uint(c, 1))
-    case 84:
+    case BFields{}:
       one(List<&1, Field>, xs => RowDescription{xs}, list16(~Field, ~field, c))
-    case 68:
+    case BRow{}:
       one(List<&1, Maybe<&1, Bytes.Bytes>>, xs => DataRow{xs}, list16(~Maybe<&1, Bytes.Bytes>, ~col, c))
-    case 67:
+    case BCommand{}:
       one(Bytes.Bytes, x => CommandComplete{x}, cstr(c))
-    case 69:
+    case BError{}:
       one(List<&1, Notice>, xs => ErrorResponse{xs}, notices.dec(c))
-    case 78:
+    case BNotice{}:
       one(List<&1, Notice>, xs => NoticeResponse{xs}, notices.dec(c))
-    case 49:
+    case BParsed{}:
       (c, ParseComplete{})
-    case 50:
+    case BBound{}:
       (c, BindComplete{})
-    case 51:
+    case BClosed{}:
       (c, CloseComplete{})
-    case 110:
+    case BNoData{}:
       (c, NoData{})
-    case 73:
+    case BEmpty{}:
       (c, EmptyQuery{})
-    case 115:
+    case BSuspended{}:
       (c, PortalSuspended{})
-    case _:
+    case BUnknown{}:
       one(Bytes.Bytes, b => Other{tag, b}, rest(c))
+
+def back(+tag: U32, c: Cur) -> Cur & Back:
+  back.of(back.form(tag), tag, c)
 
 # ---- incremental reader
 
@@ -663,7 +712,7 @@ def next.body(+pos: U32, r: Cur & Back) -> Reader & Next:
 def next.whole(ok: Bool, +t: U32, +pos: U32, +n: U32, buf: Bytes.Bytes) -> Reader & Next:
   match ok:
     case True{}:
-      next.body(pos, back(t, t, Cur{buf, (pos + 5 : U32), (pos + 1 + n : U32), True{}}))
+      next.body(pos, back(t, Cur{buf, (pos + 5 : U32), (pos + 1 + n : U32), True{}}))
     case False{}:
       (Reader{buf, pos}, Want{})
 

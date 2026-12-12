@@ -241,7 +241,7 @@ def parse(b: Bytes.Bytes) -> Result<&1, &1, U32, List<&1, List<&1, Bytes.Bytes>>
 # Writer
 # ------
 # Does a byte from i on need quotes? n counts the bytes left.
-def needs.go(n: Nat, r: Array<U32> & U32, +i: U32) -> Array<U32> & Bool:
+def needs.go(n: Nat, r: Array<U32> & ByteKind, +i: U32) -> Array<U32> & Bool:
   match n:
     case 0n:
       (a, c) = r
@@ -249,16 +249,16 @@ def needs.go(n: Nat, r: Array<U32> & U32, +i: U32) -> Array<U32> & Bool:
     case 1n+p:
       (a, +c) = r
       match c:
-        case 34:
+        case Quote{}:
           (a, True{})
-        case 44:
+        case Comma{}:
           (a, True{})
-        case 10:
+        case LF{}:
           (a, True{})
-        case 13:
+        case CR{}:
           (a, True{})
         case _:
-          needs.go(p, Bytes.peek(a, (i + 1 : U32)), (i + 1 : U32))
+          needs.go(p, pk.kind(Bytes.peek(a, (i + 1 : U32))), (i + 1 : U32))
 
 # The pieces after the first, each after "".
 def enc.rest(xs: List<&1, Bytes.Bytes>, acc: List<&1, Bytes.Bytes>) -> List<&1, Bytes.Bytes>:
@@ -286,7 +286,7 @@ def enc.pick(+len: U32, r: Array<U32> & Bool, acc: List<&1, Bytes.Bytes>) -> Lis
 # Pieces are latest first. A field is quoted only when it holds a quote, comma, CR, or LF.
 def enc.field(f: Bytes.Bytes, acc: List<&1, Bytes.Bytes>) -> List<&1, Bytes.Bytes>:
   Bytes.Bytes{+len, buf} = f
-  enc.pick(len, needs.go(U32.to_nat(len), Bytes.peek(buf, 0), 0), acc)
+  enc.pick(len, needs.go(U32.to_nat(len), pk.kind(Bytes.peek(buf, 0)), 0), acc)
 
 def enc.more(fs: List<&1, Bytes.Bytes>, acc: List<&1, Bytes.Bytes>) -> List<&1, Bytes.Bytes>:
   match fs:

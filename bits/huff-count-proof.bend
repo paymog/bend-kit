@@ -53,11 +53,11 @@ def bump_shape(zero: Bool, +t: A.Tree, +k: U32, sh: A.shape(5n, t)) -> A.shape(5
       A.set_shape(5n, t, k, U32.add(A.get(t, k), 1), sh)
 
 def hit(zero: Bool, same: Bool) -> Bool:
-  match zero same:
-    case False{} True{}:
-      True{}
-    case _ _:
+  match zero:
+    case True{}:
       False{}
+    case False{}:
+      same
 
 def one(zero: Bool, same: Bool, +v: U32) -> U32:
   Bool.pick(U32, hit(zero, same), U32.add(v, 1), v)

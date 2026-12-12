@@ -20,8 +20,7 @@ def space_state(cur: String, out: G.Clusters()) -> U.Gr:
   U.Gr{0, False{}, 0, 0, cur, out}
 
 def space_cut(z: U.Gr) -> Bool:
-  match z:
-    case U.Gr{p, ri, ep, i, cur, out}: U.brk(p, 0, ri, ep, i)
+  T.pad.break(z)
 
 def add_space(z: U.Gr) -> U.Gr:
   U.gr.step(z, 32)

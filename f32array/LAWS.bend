@@ -3,6 +3,9 @@ import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import ./f32array.bend as A
 import ../lemmas/perfect.bend as P
 import ../lemmas/lemmas.bend as L
+import ./map-view-proof.bend as MapView
+import ./slice-model-proof.bend as Slice
+import ./list-view-proof.bend as Views
 
 def octets(xs: List<&2, U32>) -> String:
   match xs:
@@ -24,9 +27,9 @@ def count(r: A.F32Array & U32) -> U32:
 def len(a: A.F32Array) -> U32:
   count(A.length(a))
 
-def piece(r: A.F32Array & A.F32Array) -> List<&2, F32>:
+def sliced(r: A.F32Array & A.F32Array) -> A.F32Array & List<&2,F32>:
   (a, b) = r
-  list(b)
+  (a, A.to_list(b))
 
 def lists(m: Maybe<&1, A.F32Array>) -> Maybe<&2, List<&2, F32>>:
   match m:
@@ -46,10 +49,6 @@ def zipped(r: A.F32Array & A.F32Array & Bool) -> Maybe<&2, List<&2, F32>>:
 def zipped.both(r: A.F32Array & A.F32Array & Bool) -> List<&2, F32> & List<&2, F32>:
   (a, b, ok) = r
   (list(a), list(b))
-
-def folded(r: A.F32Array & List<&2, F32>) -> List<&2, F32>:
-  (a, xs) = r
-  xs
 
 def value(r: A.F32Array & Maybe<&2, F32>) -> Maybe<&2, F32>:
   (a, x) = r
@@ -106,9 +105,6 @@ def flip(x: F32) -> F32:
 
 def keep(x: F32, y: F32) -> F32:
   y
-
-def push(xs: List<&2, F32>, x: F32) -> List<&2, F32>:
-  Con{x, xs}
 
 # Eleven elements span two cells: eight, then three.
 def eleven() -> List<&2, F32>:
@@ -177,30 +173,76 @@ law set_past_len:
   for h: {U32.is_lt(i,len(a)) == False{} : Bool}
   {A.set(a,i,v) == a : A.F32Array}
 
-law slice_middle:
-  {piece(A.slice(of([1.0, 2.5, neg2(), 0.5, 3.0]), 1, 3)) == [2.5, neg2(), 0.5] : List<&2, F32>}
+law slice_matches_list:
+  for a: A.F32Array
+  for +start: U32
+  for +count: U32
+  for valid: Packed(a)
+  for fits: P.lt(Nat.add(Slice.width(U32.to_nat(start),U32.to_nat(count),U32.to_nat(len(a))),7n),L.pow2(32n))
+  {sliced(A.slice(a,start,count)) == (a,Slice.view(A.to_list(a),U32.to_nat(start),U32.to_nat(count))) : A.F32Array & List<&2,F32>}
 
-law slice_clamps_count:
-  {piece(A.slice(of([1.0, 2.5, neg2()]), 1, 9)) == [2.5, neg2()] : List<&2, F32>}
+type PieceShape is Data:
+  PieceShape{len: U32, depth: Nat, cells: List<&2,A.Cell>}
 
-law slice_clamps_start:
-  {piece(A.slice(of([1.0, 2.5, neg2()]), 7, 2)) == [] : List<&2, F32>}
+def pack_pieces(xs: List<&2,PieceShape>) -> List<&1,A.F32Array>:
+  match xs:
+    case Nil{}: Nil{}
+    case Con{PieceShape{len,d,cells},t}:
+      Con{A.F32Array{len,P.build(A.Cell,A.zero(),d,cells)},pack_pieces(t)}
 
-law concat_pieces:
-  {list(A.concat([of([1.0, 2.5]), of([]), of([neg2(), 0.5, 3.0])])) == [1.0, 2.5, neg2(), 0.5, 3.0] : List<&2, F32>}
+def PiecesWellPacked(xs: List<&2,PieceShape>) -> Type:
+  match xs:
+    case Nil{}: Unit
+    case Con{PieceShape{len,d,cells},t}:
+      P.lt(d,32n) &
+      P.le(Nat.pow(2n,d),P.len(A.Cell,A.zero(),cells)) &
+      P.le(Nat.div(Nat.add(U32.to_nat(len),7n),8n),Nat.pow(2n,d)) &
+      PiecesWellPacked(t)
 
-law map_each:
-  {list(A.map(~flip, of([1.0, neg2(), 0.5]))) == [neg1(), 2.0, neghalf()] : List<&2, F32>}
+def PackedPieces(xs: List<&1,A.F32Array>) -> Type:
+  &shape: List<&2,PieceShape> -> {pack_pieces(shape) == xs : List<&1,A.F32Array>} & PiecesWellPacked(shape)
+
+def concat_size(xs: List<&1,A.F32Array>) -> Nat:
+  match xs:
+    case Nil{}: 0n
+    case Con{x,t}: Nat.add(U32.to_nat(len(x)),concat_size(t))
+
+def concat_list(xs: List<&1,A.F32Array>) -> List<&2,F32>:
+  match xs:
+    case Nil{}: Nil{}
+    case Con{x,t}: Views.append(A.to_list(x),concat_list(t))
+
+law concat_matches_list:
+  for xs: List<&1,A.F32Array>
+  for valid: PackedPieces(xs)
+  for fits: P.lt(Nat.add(concat_size(xs),7n),L.pow2(32n))
+  {A.to_list(A.concat(xs)) == concat_list(xs) : List<&2,F32>}
+
+law map_matches_list:
+  for ~f: F32 -> F32
+  for a: A.F32Array
+  for valid: Packed(a)
+  for +limit: Nat
+  for word_limit: {limit == L.pow2(32n) : Nat}
+  for fit: P.lt(Nat.add(U32.to_nat(len(a)),7n),limit)
+  {A.to_list(A.map(~f,a)) == MapView.map_list(~f,A.to_list(a)) : List<&2,F32>}
 
 # The lanes past len stay +0.0, so sum and dot can add whole cells.
 law map_keeps_tail:
   {cell(A.map(~flip, A.new(3)), 0) == A.Cell{A.of_bits(2147483648), A.of_bits(2147483648), A.of_bits(2147483648), 0.0, 0.0, 0.0, 0.0, 0.0} : A.Cell}
 
-law fold_order:
-  {folded(A.fold(~List<&2, F32>, ~push, of([1.0, 2.5, neg2()]), [])) == [neg2(), 2.5, 1.0] : List<&2, F32>}
+def fold_list(~T: Data,~f: T -> F32 -> T,xs: List<&2,F32>,acc: T) -> T:
+  match xs:
+    case Nil{}: acc
+    case Con{x,t}: fold_list(~T,~f,t,f(acc,x))
 
-law fold_empty:
-  {folded(A.fold(~List<&2, F32>, ~push, of([]), [0.5])) == [0.5] : List<&2, F32>}
+law fold_matches_list:
+  for ~T: Data
+  for ~f: T -> F32 -> T
+  for a: A.F32Array
+  for acc: T
+  for valid: Packed(a)
+  {A.fold(~T,~f,a,acc) == (a,fold_list(~T,~f,A.to_list(a),acc)) : A.F32Array & T}
 
 law zip_pairs:
   {zipped(A.zip_with(~keep, of([1.0, 2.5]), of([neg2(), 0.5]))) == Some{[neg2(), 0.5]} : Maybe<&2, List<&2, F32>>}
@@ -250,24 +292,9 @@ law bytes_roundtrip_be:
 law set_second_cell:
   {list(A.set(of(eleven()), 8, 0.5)) == [1.0, 2.5, neg2(), 0.5, 3.0, 4.0, 5.0, 6.0, 0.5, 8.0, 9.0] : List<&2, F32>}
 
-law slice_aligned:
-  {piece(A.slice(of(eleven()), 8, 2)) == [7.0, 8.0] : List<&2, F32>}
-
-law slice_across_cells:
-  {piece(A.slice(of(eleven()), 5, 5)) == [4.0, 5.0, 6.0, 7.0, 8.0] : List<&2, F32>}
-
 # An aligned slice moves whole cells, so its last cell must lose the lanes past its len.
 law slice_aligned_tail:
   {cell(piece_of(A.slice(of(eleven()), 0, 2)), 0) == A.Cell{1.0, 2.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0} : A.Cell}
-
-law concat_cells:
-  {list(A.concat([of([1.0, 2.5, neg2(), 0.5, 3.0, 4.0, 5.0, 6.0]), of([7.0, 8.0]), of([9.0])])) == eleven() : List<&2, F32>}
-
-law map_cells:
-  {list(A.map(~flip, of(eleven()))) == flipped() : List<&2, F32>}
-
-law fold_cells:
-  {folded(A.fold(~List<&2, F32>, ~push, of(eleven()), [])) == [9.0, 8.0, 7.0, 6.0, 5.0, 4.0, 3.0, 0.5, neg2(), 2.5, 1.0] : List<&2, F32>}
 
 law zip_cells:
   {zipped(A.zip_with(~keep, of(eleven()), A.map(~flip, of(eleven())))) == Some{flipped()} : Maybe<&2, List<&2, F32>>}

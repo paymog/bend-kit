@@ -9,6 +9,7 @@ import ./order-proof.bend as Order
 import ./signed-model-proof.bend as Int
 import ./text-bigint-proof.bend as IntegerText
 import ./text-decimal-proof.bend as DecimalText
+import ./text-rational-proof.bend as RationalText
 
 law add_agrees_with_int:
   for +a: Big.BigInt
@@ -86,10 +87,6 @@ law decimal_parse_exponent:
     Some{Dec.Decimal{Big.BigInt.from_u32(1250), 4n}} :
     Maybe<&2, Dec.Decimal>}
 
-law decimal_show_cents:
-  {Dec.Decimal.show(Dec.Decimal{Big.BigInt.from_u32(125), 2n}) ==
-    "1.25" : String}
-
 law decimal_add_scale:
   {Dec.Decimal.add(Dec.Decimal{Big.BigInt.from_u32(125), 2n},
     Dec.Decimal{Big.BigInt.from_u32(5), 1n}) ==
@@ -119,11 +116,10 @@ law rational_sum:
     Rat.Rational{Big.BigInt.from_u32(5),
       Big.BigInt.from_u32(6)} : Rat.Rational}
 
-law rational_decimal_roundtrip:
-  {Rat.Rational.read(Rat.Rational.show(Rat.Rational.from_decimal(
-    Dec.Decimal{Big.BigInt.from_u32(125), 2n}))) ==
-    Some{Rat.Rational{Big.BigInt.from_u32(5), Big.BigInt.from_u32(4)}} :
-    Maybe<&2, Rat.Rational>}
+law rational_text_roundtrip:
+  for +x: Rat.Rational
+  for canonical: RationalText.Canonical(x)
+  {Rat.Rational.read(Rat.Rational.show(x)) == Some{x} : Maybe<&2, Rat.Rational>}
 
 law rational_repeating:
   {Rat.Rational.to_decimal(Rat.Rational{Big.BigInt.one(),

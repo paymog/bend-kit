@@ -12,11 +12,13 @@ def nth(+xs: List<&2,F32>,+i: Nat) -> F32: P.nth(F32,0.0,xs,i)
 type Source is Data:
   Packed{cells: List<&2,A.Cell>}
   Listed{xs: List<&2,F32>}
+  Window{cells: List<&2,A.Cell>, start: Nat}
 
 def observe(source: Source,+n: Nat) -> F32:
   match source:
     case Packed{cells}: C.peek(cells,U32.from_nat(n))
     case Listed{xs}: nth(xs,n)
+    case Window{cells,start}: C.peek(cells,U32.from_nat(Nat.add(start,n)))
 
 def gather(+source: Source,n: Nat,acc: List<&2,F32>) -> List<&2,F32>:
   match n:

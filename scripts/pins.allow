@@ -2,7 +2,6 @@
 # Remove a line when the issue named on it lands.
 bend-kit-bytes@0.3.3.3  # #1470 re-pins direct users after bytes 0.3.3.5 publishes.
 bend-kit-process@0.5.2.4  # #1394 re-pins planner after process 0.5.2.5 publishes.
-bend-kit-crypto@0.2.2.2  # #1694 re-pins importers after crypto 0.2.3.0 publishes.
 bend-kit-sqlite@0.1.0.1  # #1339 re-pin commands after sqlite 0.1.0.2 publishes.
 bend-kit-cbor@0.3.0.3  # #1464 re-pins crdt after cbor 0.4.0.0 publishes.
 bend-kit-scheduler@0.4.4.0  # #1742 re-pins runner after scheduler 0.5.0.0 publishes.
@@ -12,9 +11,12 @@ bend-kit-http@0.45.1.2  # #1527 re-pins importers after HTTP 0.45.1.6 publishes.
 bend-kit-hairpin@0.19.1.1  # #1811 re-pins direct users after Hairpin 0.19.1.2 publishes.
 bend-kit-http2@0.6.0.2  # #1540 re-pins http after http2 0.6.0.3 publishes.
 bend-kit-resources@0.1.0.0  # #1740 re-pins direct users after resources 0.1.0.1 publishes.
+bend-kit-unicode@0.1.0.0  # #1845 re-pins markdown, regex, text, and tty after unicode 0.1.1.0 publishes.
 bend-kit-collections@0.1.6.0  # #1746 re-pins direct users after the collections headline law releases.
 bend-kit-url@0.4.1.0  # #1768 re-pins direct users after URL 0.4.2.0 publishes.
 bend-kit-router@0.2.0.0  # #1786 re-pins camber after router 0.2.0.1 publishes.
 bend-kit-dns@0.8.1.0  # #1781 re-pins http, postgres, and redis after DNS 0.8.2.0 publishes.
+bend-kit-tty@0.1.0.2  # #1838 re-pins Text after tty 0.1.0.3 publishes.
 bend-kit-webhooks@0.17.1.1  # #1807 re-pins runner after webhooks 0.17.1.2 publishes.
 bend-kit-files@0.4.0.3  # #1836 re-pins direct users after files 0.4.0.4 publishes.
+bend-kit-f64@0.1.4.0  # #1885 re-pins JSON, protobuf, and stats after F64 0.1.4.1 publishes.

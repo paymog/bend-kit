@@ -3,6 +3,8 @@ import bend-kit-int@0.2.0.0/int.bend as Int
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import ./pure.bend as Time
 import ./duration-proof.bend as Duration
+import ./epoch-admission-proof.bend as Epoch
+import ./timestamp-roundtrip-proof.bend as Timestamp
 
 def u(x: U32) -> Int.I64:
   Int.I64.from_u32(x)
@@ -15,9 +17,6 @@ def at(s: Int.I64) -> Time.Instant:
 
 def date(y: U32, m: U32, d: U32) -> Time.Date:
   Time.Date{y, m, d}
-
-def trip(+d: Time.Date) -> Maybe<&2, Time.Date>:
-  Time.Date.of_days(Time.Date.to_days(d))
 
 # Days since 1970-01-01, and back.
 law days_epoch:
@@ -32,29 +31,16 @@ law days_first:
 law days_last:
   {Time.Date.to_days(date(9999, 12, 31)) == u(2932896) : Int.I64}
 
-law trip_epoch:
-  {trip(date(1970, 1, 1)) == Some{date(1970, 1, 1)} : Maybe<&2, Time.Date>}
+law civil_day_roundtrip:
+  for +y: U32
+  for +m: U32
+  for +d: U32
+  for valid: {Time.Date.valid(date(y,m,d)) == True{} : Bool}
+  {Time.Date.of_days(Time.Date.to_days(date(y,m,d))) == Some{date(y,m,d)} : Maybe<&2,Time.Date>}
 
-law trip_before_epoch:
-  {trip(date(1969, 12, 31)) == Some{date(1969, 12, 31)} : Maybe<&2, Time.Date>}
-
-law trip_leap_day:
-  {trip(date(2000, 2, 29)) == Some{date(2000, 2, 29)} : Maybe<&2, Time.Date>}
-
-law trip_1900_03_01:
-  {trip(date(1900, 3, 1)) == Some{date(1900, 3, 1)} : Maybe<&2, Time.Date>}
-
-law trip_first:
-  {trip(date(0, 1, 1)) == Some{date(0, 1, 1)} : Maybe<&2, Time.Date>}
-
-law trip_last:
-  {trip(date(9999, 12, 31)) == Some{date(9999, 12, 31)} : Maybe<&2, Time.Date>}
-
-law past_last:
-  {Time.Date.of_days(u(2932897)) == None{} : Maybe<&2, Time.Date>}
-
-law before_first:
-  {Time.Date.of_days(neg(719529)) == None{} : Maybe<&2, Time.Date>}
+law civil_day_admission:
+  for +days: Int.I64
+  {Epoch.present(Time.Date.of_days(days)) == Epoch.accepts(days,Epoch.lower(),Epoch.upper()) : Bool}
 
 # 1970-01-01 was a Thursday; 2000-03-01 a Wednesday.
 law weekday_2000_03_01:
@@ -96,11 +82,24 @@ law instant_since:
   {Time.Instant.since(at(u(10)), Time.Instant{u(12), 250000000}) ==
     Time.Duration{neg(3), 750000000} : Time.Duration}
 
-# RFC 3339 (§5.8 examples).
-law rfc3339_utc:
-  {Time.rfc3339.parse("1985-04-12T23:20:50.52Z") == Some{Time.Instant{u(482196050), 520000000}} :
-    Maybe<&2, Time.Instant>}
+# In range means representable by a valid UTC civil date and time.
+law rfc3339_format_parse:
+  for +i: Time.Instant
+  for +civil: Time.DateTime
+  for valid: {Time.DateTime.valid(civil) == True{} : Bool}
+  for repr: {i == Time.DateTime.to_instant(civil) : Time.Instant}
+  {Timestamp.parse(~Time.rfc3339.parse,Time.rfc3339(i)) == Some{i} : Maybe<&2,Time.Instant>}
 
+# IMF-fixdate has whole-second precision.
+law http_date_format_parse:
+  for +i: Time.Instant
+  for +civil: Time.DateTime
+  for whole: {Timestamp.nanos(civil) == 0 : U32}
+  for valid: {Time.DateTime.valid(civil) == True{} : Bool}
+  for repr: {i == Time.DateTime.to_instant(civil) : Time.Instant}
+  {Timestamp.parse(~Time.http_date.parse,Time.http_date(i)) == Some{i} : Maybe<&2,Time.Instant>}
+
+# RFC 3339 (§5.8 examples).
 law rfc3339_offset:
   {Time.rfc3339.parse("1996-12-19T16:39:57-08:00") == Some{at(u(851042397))} : Maybe<&2, Time.Instant>}
 
@@ -128,20 +127,7 @@ law rfc3339_format:
   {Time.rfc3339(Time.Instant{u(482196050), 520000000}) == Some{"1985-04-12T23:20:50.52Z"} :
     Maybe<&2, String>}
 
-law rfc3339_format_whole:
-  {Time.rfc3339(at(u(851042397))) == Some{"1996-12-20T00:39:57Z"} : Maybe<&2, String>}
-
-law rfc3339_format_before_epoch:
-  {Time.rfc3339(at(neg(1))) == Some{"1969-12-31T23:59:59Z"} : Maybe<&2, String>}
-
-law rfc3339_format_nanos:
-  {Time.rfc3339(Time.Instant{neg(1), 1}) == Some{"1969-12-31T23:59:59.000000001Z"} : Maybe<&2, String>}
-
 # HTTP-date (RFC 9110 §5.6.7 example).
-law http_date_parse:
-  {Time.http_date.parse("Sun, 06 Nov 1994 08:49:37 GMT") == Some{at(u(784111777))} :
-    Maybe<&2, Time.Instant>}
-
 law http_date_format:
   {Time.http_date(at(u(784111777))) == Some{"Sun, 06 Nov 1994 08:49:37 GMT"} : Maybe<&2, String>}
 

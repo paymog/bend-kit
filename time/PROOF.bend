@@ -4,6 +4,9 @@ import ./duration-proof.bend as Duration
 import ./duration-assoc-proof.bend as Assoc
 import ./duration-capacity-proof.bend as Capacity
 import ./duration-neg-proof.bend as Negation
+import ./civil-days-proof.bend as Civil
+import ./epoch-admission-proof.bend as Epoch
+import ./timestamp-roundtrip-proof.bend as Timestamp
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 
 def Laws.days_epoch():
@@ -18,29 +21,11 @@ def Laws.days_first():
 def Laws.days_last():
   {==}
 
-def Laws.trip_epoch():
-  {==}
+def Laws.civil_day_roundtrip(y,m,d,valid):
+  Civil.days(y,m,d,valid)
 
-def Laws.trip_before_epoch():
-  {==}
-
-def Laws.trip_leap_day():
-  {==}
-
-def Laws.trip_1900_03_01():
-  {==}
-
-def Laws.trip_first():
-  {==}
-
-def Laws.trip_last():
-  {==}
-
-def Laws.past_last():
-  {==}
-
-def Laws.before_first():
-  {==}
+def Laws.civil_day_admission(days):
+  Epoch.admission(days)
 
 def Laws.weekday_2000_03_01():
   {==}
@@ -66,8 +51,11 @@ def Laws.duration_to_ms():
 def Laws.instant_since():
   {==}
 
-def Laws.rfc3339_utc():
-  {==}
+def Laws.rfc3339_format_parse(i,civil,valid,repr):
+  Timestamp.rfc(i,civil,valid,repr)
+
+def Laws.http_date_format_parse(i,civil,whole,valid,repr):
+  Timestamp.http(i,civil,whole,valid,repr)
 
 def Laws.rfc3339_offset():
   {==}
@@ -91,18 +79,6 @@ def Laws.rfc3339_empty_fraction():
   {==}
 
 def Laws.rfc3339_format():
-  {==}
-
-def Laws.rfc3339_format_whole():
-  {==}
-
-def Laws.rfc3339_format_before_epoch():
-  {==}
-
-def Laws.rfc3339_format_nanos():
-  {==}
-
-def Laws.http_date_parse():
   {==}
 
 def Laws.http_date_format():

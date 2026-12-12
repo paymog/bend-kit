@@ -12,7 +12,7 @@ import ../bytes/put-proof.bend as Put
 import bend-mathlib@0.8.0.0/bool.bend as BoolProof
 import ../bytes/from-pad-proof.bend as Pad
 import ../bytes/reverse-proof.bend as Reverse
-import ../bytes/buffer-proof.bend as Buffer
+import ../bytes/buffer-model.bend as Buffer
 import ../bytes/copy-model.bend as Copy
 import ../bytes/PROOF.bend as BytesProof
 import ./varint-wire-write-proof.bend as W

@@ -9,7 +9,12 @@ import ./alignment-proof.bend as Alignment
 import ./frame-proof.bend as Frame
 import ./list-access-proof.bend as Access
 import ./list-roundtrip-proof.bend as ListRoundtrip
+import ./map-proof.bend as Map
+import ./fold-proof.bend as Fold
+import ./slice-proof.bend as Slice
+import ./concat-proof.bend as Concat
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import ../lemmas/lemmas.bend as L
 
 def Laws.new_zeros():
   {==}
@@ -31,29 +36,20 @@ def Laws.set_past_len(a,i,v,h):
   %Equal.sym(Bool,U32.is_lt(i,n),False{},h) : {A.set.if(_,n,buf,i,v) == A.F32Array{n,buf} : A.F32Array}
   {==}
 
-def Laws.slice_middle():
-  {==}
+def Laws.slice_matches_list(a,start,count,valid,fits):
+  Slice.well_packed(a,start,count,valid,L.pow2(32n),{==},fits)
 
-def Laws.slice_clamps_count():
-  {==}
+def Laws.concat_matches_list(xs,valid,fits):
+  Concat.transport(xs,L.pow2(32n),{==},valid)(fits)
 
-def Laws.slice_clamps_start():
-  {==}
-
-def Laws.concat_pieces():
-  {==}
-
-def Laws.map_each():
-  {==}
+def Laws.map_matches_list(f,a,valid,limit,word_limit,fit):
+  Map.with_limit(~f,a,valid,limit,word_limit,fit)
 
 def Laws.map_keeps_tail():
   {==}
 
-def Laws.fold_order():
-  {==}
-
-def Laws.fold_empty():
-  {==}
+def Laws.fold_matches_list(T,f,a,acc,valid):
+  Fold.well_packed(~T,~f,a,acc,valid)
 
 def Laws.zip_pairs():
   {==}
@@ -90,22 +86,7 @@ def Laws.bytes_roundtrip_be(a, h):
 def Laws.set_second_cell():
   {==}
 
-def Laws.slice_aligned():
-  {==}
-
-def Laws.slice_across_cells():
-  {==}
-
 def Laws.slice_aligned_tail():
-  {==}
-
-def Laws.concat_cells():
-  {==}
-
-def Laws.map_cells():
-  {==}
-
-def Laws.fold_cells():
   {==}
 
 def Laws.zip_cells():

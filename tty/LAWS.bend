@@ -5,15 +5,11 @@ import ./padding-proof.bend as Padding
 import ./padding-target-proof.bend as Target
 import ./style-proof.bend as Sgr
 
-# If the first padding space joins the final cluster, only that space is
-# absorbed. Otherwise the padded width is the usual maximum.
 law pad_width:
   for +s: String
   for +cols: U32
-  {Tty.pad_right(s, cols) == String.append(s, Padding.blanks(Target.fill_count(Tty.width(s), cols))) : String} &
-  {Tty.width(Tty.pad_right(s, cols)) == Target.target(s, cols) : U32} &
-  ({Padding.space_break(s) == True{} : Bool} ->
-    {Tty.width(Tty.pad_right(s, cols)) == U32.max(Tty.width(s), cols) : U32})
+  {Tty.pad_right(s, cols) == String.append(s, Padding.blanks(Target.count(s, cols))) : String} &
+  {Tty.width(Tty.pad_right(s, cols)) == U32.max(Tty.width(s), cols) : U32}
 
 law width_at_boundary:
   for +a: String

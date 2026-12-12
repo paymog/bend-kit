@@ -13,9 +13,10 @@ def quotient(qr: M.Limbs & M.Limbs) -> M.Limbs:
   q
 
 type Settled<-r: Nat,-x: Nat,-b: Nat,-q: Nat,-qs: M.Limbs,-out: M.Limbs & M.Limbs> is Type:
-  Settled{quotient: {M.value(r,quotient(out)) == Nat.add(q,Nat.mul(r,M.value(r,qs))) : Nat},
+  Settled{exact: {M.value(r,quotient(out)) == Nat.add(q,Nat.mul(r,M.value(r,qs))) : Nat},
     remainder: P.Eval<r,B.Mag.snd(out),Nat.sub(x,Nat.mul(q,b))>,
-    normal: M.top.ok(B.Mag.snd(out)), strict: N.lt(Nat.sub(x,Nat.mul(q,b)),b)}
+    normal: M.top.ok(B.Mag.snd(out)), strict: N.lt(Nat.sub(x,Nat.mul(q,b)),b),
+    digit: U32, digit_value: {U32.to_nat(digit) == q : Nat}, quotient_limbs: {quotient(out) == digit <> qs : M.Limbs}}
 
 def product.le(+b: Nat,+x: Nat,+d: Nat,+q: Nat,e: {d == q : Nat},h: N.le(Nat.mul(q,b),x)) -> N.le(Nat.mul(d,b),x):
   A.le.rewrite(Nat.mul(q,b),Nat.mul(d,b),x,
@@ -32,4 +33,4 @@ def settle(+r: Nat,+cap: Nat,env: K.Settings<r,cap>,+b: Nat,+x: Nat,+q: Nat,+d: 
   +eq = Equal.cong(Nat,Nat,w => Nat.add(w,n),U32.to_nat(word),q,wq)
   rem : P.Eval<r,rr,Nat.sub(x,Nat.mul(d,b))> = K.sub(r,cap,env,xs,p,x,Nat.mul(d,b),hx,trial,product.le(b,x,d,q,exact,lo))
   rem2 : P.Eval<r,rr,Nat.sub(x,Nat.mul(q,b))> = (%exact : P.Eval<r,rr,Nat.sub(x,Nat.mul(_,b))>; rem)
-  Settled{eq,rem2,Top.norm(B.Mag.sub(xs,p,0)),W.remainder(b,x,q,window)}
+  Settled{eq,rem2,Top.norm(B.Mag.sub(xs,p,0)),W.remainder(b,x,q,window),word,wq,{==}}

@@ -46,9 +46,9 @@ This section comes from entry-file imports and package versions. Run `scripts/re
 
 | Dependency pin | Consumers |
 |---|---|
-| `bend-kit-http@0.45.1.2` | `camber@0.19.2.3`, `jwt@0.18.0.1`, `llm@0.19.2.0`, `oauth2@0.18.0.0`, `sigv4@0.17.1.1`, `webhooks@0.17.1.1` |
+| `bend-kit-http@0.45.1.2` | `camber@0.19.2.3`, `jwt@0.18.1.0`, `llm@0.19.2.0`, `oauth2@0.18.1.0`, `sigv4@0.17.2.0`, `webhooks@0.17.1.1` |
 | `bend-kit-http@0.45.1.6` | `hairpin@0.19.1.2` |
-| `bend-kit-hairpin@0.19.1.1` | `jwt@0.18.0.1`, `llm@0.19.2.0`, `oauth2@0.18.0.0`, `sigv4@0.17.1.1`, `webhooks@0.17.1.1` |
+| `bend-kit-hairpin@0.19.1.1` | `jwt@0.18.1.0`, `llm@0.19.2.0`, `oauth2@0.18.1.0`, `sigv4@0.17.2.0`, `webhooks@0.17.1.1` |
 
 ## Native libraries
 
@@ -89,12 +89,12 @@ Each package README has the import, one example, and the limits that change the 
 | [`encoding`](encoding) | `bend-kit-encoding@0.5.0.3/encoding.bend` | UTF-8 between `String` and `Bytes`. |
 | [`bech32`](bech32) | `bend-kit-bech32@0.1.0.1/bech32.bend` | Bech32 and Bech32m strings, with proven round trip and canonical decode. |
 | [`base58`](base58) | `bend-kit-base58@0.1.0.1/base58.bend` | Base58 with the Bitcoin alphabet, with proven round trip and canonical decode. |
-| [`bitcoin`](bitcoin) | `bend-kit-bitcoin@0.1.7.0/bitcoin.bend` | Bitcoin transactions, legacy and SegWit, with proven round trip and canonical parse, txid, wtxid, BIP143/BIP341 sighashes, PSBT v0, addresses, BIP39 mnemonics, BIP32 HD keys, Taproot output keys, and a PSBT finalizer. |
-| [`unicode`](unicode) | `bend-kit-unicode@0.1.0.0/unicode.bend` | Unicode 17.0 category, NFC/NFD, case folding, and grapheme clusters. |
+| [`bitcoin`](bitcoin) | `bend-kit-bitcoin@0.1.8.0/bitcoin.bend` | Bitcoin transactions, legacy and SegWit, with proven round trip and canonical parse, txid, wtxid, BIP143/BIP341 sighashes, PSBT v0, addresses, BIP39 mnemonics, BIP32 HD keys, Taproot output keys, and a PSBT finalizer. |
+| [`unicode`](unicode) | `bend-kit-unicode@0.1.1.0/unicode.bend` | Unicode 17.0 category, NFC/NFD/NFKD, case folding, and grapheme clusters. |
 | [`regex`](regex) | `bend-kit-regex@0.11.0.1/regex.bend` | Linear-time RE2 matching, with capture groups and `(?i)`. |
 | [`parse`](parse) | `bend-kit-parse@0.2.0.1/parse.bend` | Parser combinators over text. `parse/json.bend` is a JSON grammar on them, not the `json` package. |
 | [`fmt`](fmt) | `bend-kit-fmt@0.1.0.0/fmt.bend` | A string builder, `{}` formatting, padding, and shortest `F32` text. |
-| [`text`](text) | `bend-kit-text@0.2.2.5/text.bend` | Myers diff with unified output, Levenshtein distance, and word wrap by display width. |
+| [`text`](text) | `bend-kit-text@0.2.2.6/text.bend` | Myers diff with unified output, Levenshtein distance, and word wrap by display width. |
 | [`template`](template) | `bend-kit-template@0.4.0.2/template.bend` | Mustache templates: variables, sections, inverted sections, comments, partials, and set delimiters, HTML-escaped by default. |
 | [`markdown`](markdown) | `bend-kit-markdown@0.3.11.0/markdown.bend` | CommonMark 0.31.2 to HTML, with opt-in GitHub extensions. All 652 spec examples pass. |
 | [`int`](int) | `bend-kit-int@0.2.0.0/int.bend` | `U8`, `U16`, `U64`, `I32`, and `I64`. `U64` and `I64` are slow. |
@@ -104,12 +104,12 @@ Each package README has the import, one example, and the limits that change the 
 
 | Package | Import | What it does |
 |---|---|---|
-| [`f64`](f64) | `bend-kit-f64@0.1.4.0/f64.bend` | IEEE 754 binary64 arithmetic, square root, integer conversion, and shortest decimal text. Soft-float on two `U32` halves. |
+| [`f64`](f64) | `bend-kit-f64@0.1.4.1/f64.bend` | IEEE 754 binary64 arithmetic, square root, integer conversion, and shortest decimal text. Soft-float on two `U32` halves. |
 | [`f32array`](f32array) | `bend-kit-f32array@0.2.5.0/f32array.bend` | Packed `F32` arrays: get, set, slice, map, fold, zip, pairwise and compensated dot and sum, max, and little- or big-endian `Bytes` and files. |
 | [`bignum`](bignum) | `bend-kit-bignum@0.1.0.1/bigint.bend` | Exact integers, decimals, and rationals. Import `decimal.bend` or `rational.bend` for those types. |
 | [`stats`](stats) | `bend-kit-stats@0.1.8.1/stats.bend` | Mean, variance, standard deviation, quantiles, a histogram, and linear regression over `F64` lists, plus `U32` gcd, lcm, and integer square root. |
 | [`json`](json) | `bend-kit-json@0.7.3.2/json.bend` | JSON values as RFC 8259, over `Bytes`. |
-| [`csv`](csv) | `bend-kit-csv@0.3.0.4/csv.bend` | RFC 4180 records over `Bytes`. |
+| [`csv`](csv) | `bend-kit-csv@0.3.0.5/csv.bend` | RFC 4180 records over `Bytes`. |
 | [`cbor`](cbor) | `bend-kit-cbor@0.4.0.0/cbor.bend` | RFC 8949 encode and decode over `Bytes`. |
 | [`protobuf`](protobuf) | `bend-kit-protobuf@0.2.2.2/protobuf.bend` | Pure bounded proto3 messages over `Bytes`, with typed `protoc` code generation. |
 | [`migrate`](migrate) | `bend-kit-migrate@0.4.1.3/migrate.bend` | Versioned subscription records over `Bytes`: validated JSON decode, proved migrations that keep their billing meaning, and a proved wire round trip for representable records. |
@@ -130,7 +130,7 @@ Each package README has the import, one example, and the limits that change the 
 | [`http2`](http2) | `bend-kit-http2@0.6.0.5/http2.bend` | RFC 9113 frames and an incremental HTTP/2 client. HPACK is `hpack.bend`. |
 | [`hairpin`](hairpin) | `bend-kit-hairpin@0.19.1.2/hairpin.bend` | An HTTP client: base URL, headers, pool, cookies, redirects, streams, and proven retries with a shared budget, deadlines, and a circuit breaker. |
 | [`retry`](retry) | `bend-kit-retry@0.3.0.0/retry.bend` | A pure retry policy: a shared attempt budget, a deadline, bounded backoff with jitter, and a circuit breaker, with proofs. |
-| [`websocket`](websocket) | `bend-kit-websocket@0.5.0.0/websocket.bend` | RFC 6455 client handshake and frames. |
+| [`websocket`](websocket) | `bend-kit-websocket@0.5.1.0/websocket.bend` | RFC 6455 client handshake and frames. |
 | [`multipart`](multipart) | `bend-kit-multipart@0.4.1.0/multipart.bend` | RFC 7578 form-data encode and decode. |
 
 ### Identity
@@ -138,19 +138,19 @@ Each package README has the import, one example, and the limits that change the 
 | Package | Import | What it does |
 |---|---|---|
 | [`crypto`](crypto) | `bend-kit-crypto@0.2.3.0/crypto.bend` | Digests (including RIPEMD-160 and HASH160), HMAC, HKDF, AEAD, scrypt, RSA, and P-256 through OpenSSL 3. |
-| [`secp256k1`](secp256k1) | `bend-kit-secp256k1@0.1.0.0/secp256k1.bend` | ECDSA, BIP340 Schnorr, and BIP32/BIP341 key tweaks on secp256k1 through libsecp256k1. |
-| [`oauth2`](oauth2) | `bend-kit-oauth2@0.18.0.0/oauth2.bend` | Client credentials, refresh, and authorization code with PKCE. |
+| [`secp256k1`](secp256k1) | `bend-kit-secp256k1@0.1.0.1/secp256k1.bend` | ECDSA, BIP340 Schnorr, and BIP32/BIP341 key tweaks on secp256k1 through libsecp256k1. |
+| [`oauth2`](oauth2) | `bend-kit-oauth2@0.18.1.0/oauth2.bend` | Client credentials, refresh, and authorization code with PKCE. |
 | [`authz`](authz) | `bend-kit-authz@0.1.0.0/authz.bend` | Pure authorization policies: deny-overrides, default deny, intersection, and fail-closed missing context. |
-| [`jwt`](jwt) | `bend-kit-jwt@0.18.0.1/jwt.bend` | HS256/384/512, RS256, and ES256, plus JWKS lookup. |
-| [`sigv4`](sigv4) | `bend-kit-sigv4@0.17.1.1/sigv4.bend` | AWS Signature V4 and S3 over `hairpin`. |
-| [`webhooks`](webhooks) | `bend-kit-webhooks@0.17.1.2/webhooks.bend` | Standard Webhooks, Stripe, and GitHub signature checks. |
+| [`jwt`](jwt) | `bend-kit-jwt@0.18.1.0/jwt.bend` | HS256/384/512, RS256, and ES256, plus JWKS lookup. |
+| [`sigv4`](sigv4) | `bend-kit-sigv4@0.17.2.0/sigv4.bend` | AWS Signature V4 and S3 over `hairpin`. |
+| [`webhooks`](webhooks) | `bend-kit-webhooks@0.17.2.0/webhooks.bend` | Standard Webhooks, Stripe, and GitHub signature checks. |
 
 ### Programs
 
 | Package | Import | What it does |
 |---|---|---|
 | [`files`](files) | `bend-kit-files@0.4.0.4/files.bend` | POSIX paths, directories, and packed file IO. |
-| [`storage`](storage) | `bend-kit-storage@0.12.1.1/storage.bend` | A SHA-256 content-addressed store for artifact trees, with proved sync plans, HTTP sync, ingress checks, and reachability collection. |
+| [`storage`](storage) | `bend-kit-storage@0.12.2.0/storage.bend` | A SHA-256 content-addressed store for artifact trees, with proved sync plans, HTTP sync, ingress checks, and reachability collection. |
 | [`stream`](stream) | `bend-kit-stream@0.5.1.0/stream.bend` | Bounded copies between files and TCP/TLS sockets. |
 | [`process`](process) | `bend-kit-process@0.5.2.5/process.bend` | Commands with a child working directory and byte-exact stdin, stdout, and stderr. |
 | [`collections`](collections) | `bend-kit-collections@0.3.0.0/omap.bend` | Ordered maps, a hash map, a vector, a deque, a heap, and comparators. Import the file you need. |
@@ -165,7 +165,7 @@ Each package README has the import, one example, and the limits that change the 
 | [`commands`](commands) | `bend-kit-commands@0.7.0.0/commands.bend` | Retry-safe commands: deduplication by id, recorded replies, and keyed rows, record, and outbox committed in one SQLite transaction, with proofs. |
 | [`cache`](cache) | `bend-kit-cache@0.3.2.0/cache.bend` | Cache validity: expiry, negative results, invalidation, and generation-safe fetch completion. |
 | [`notch`](notch) | `bend-kit-notch@0.4.0.6/notch.bend` | Leveled logfmt or JSON-lines logging. |
-| [`tty`](tty) | `bend-kit-tty@0.1.0.2/tty.bend` | Terminal size, color, and display width. |
+| [`tty`](tty) | `bend-kit-tty@0.1.0.3/tty.bend` | Terminal size, color, and display width. |
 | [`router`](router) | `bend-kit-router@0.2.0.1/router.bend` | Prepared HTTP routes. Target parsing is `target.bend`. |
 | [`property`](property) | `bend-kit-property@0.4.0.3/property.bend` | Seeded generators, shrinking, and a property runner. |
 | [`lemmas`](lemmas) | `bend-kit-lemmas@0.1.5.1/lemmas.bend` | Proved laws that relate `Word` and `U32` arithmetic to `Nat`, on top of `bend-mathlib`. |
@@ -175,8 +175,8 @@ Each package README has the import, one example, and the limits that change the 
 | Package | Import | What it does |
 |---|---|---|
 | [`sqlite`](sqlite) | `bend-kit-sqlite@0.1.0.2/sqlite.bend` | Prepared statements through libsqlite3. |
-| [`postgres`](postgres) | `bend-kit-postgres@0.4.1.0/postgres.bend` | Postgres protocol 3.0, SCRAM-SHA-256, and a pool. |
-| [`redis`](redis) | `bend-kit-redis@0.5.1.0/redis.bend` | Redis and Valkey over RESP3, with pipelining and a pool. |
+| [`postgres`](postgres) | `bend-kit-postgres@0.4.2.1/postgres.bend` | Postgres protocol 3.0, SCRAM-SHA-256, and a pool. |
+| [`redis`](redis) | `bend-kit-redis@0.5.1.2/redis.bend` | Redis and Valkey over RESP3, with pipelining and a pool. |
 | [`llm`](llm) | `bend-kit-llm@0.19.2.0/llm.bend` | Anthropic, OpenAI, and DeepSeek, including SSE. |
 
 ### Applications

@@ -1,6 +1,7 @@
 import Base
 import ./lemmas.bend as Lemmas
 import ./LAWS.bend as Laws
+import ./bit-proof.bend as Bit
 
 def Laws.word_to_nat_lt(n, w):
   Lemmas.word_to_nat_lt(n, w)
@@ -49,24 +50,6 @@ def Laws.u32_is_eq_nat(a, b):
 
 def Laws.u32_max_nat(a, b):
   Lemmas.u32_max_nat(a, b)
-
-def Laws.u32_max_comm(a, b):
-  Lemmas.u32_max_comm(a, b)
-
-def Laws.u32_max_assoc(a, b, c):
-  Lemmas.u32_max_assoc(a, b, c)
-
-def Laws.u32_max_self(a):
-  Lemmas.u32_max_self(a)
-
-def Laws.u32_le_max_l(a, b):
-  Lemmas.u32_le_max_l(a, b)
-
-def Laws.u32_le_max_r(a, b):
-  Lemmas.u32_le_max_r(a, b)
-
-def Laws.u32_max_le(a, b, c, ha, hb):
-  Lemmas.u32_max_le(a, b, c, ha, hb)
 
 def Laws.u32_add_nat(a, b, h):
   Lemmas.u32_add_nat(a, b, h)
@@ -127,6 +110,18 @@ def Laws.u32_div_nat(a, b, hb):
 
 def Laws.u32_mod_nat(a, b, hb):
   Lemmas.u32_mod_nat(a, b, hb)
+
+def Laws.word_and_nat(n, a, b):
+  Bit.zip_word(~Bit.And{}, n, a, b)
+
+def Laws.word_or_nat(n, a, b):
+  Bit.zip_word(~Bit.Or{}, n, a, b)
+
+def Laws.word_xor_nat(n, a, b):
+  Bit.zip_word(~Bit.Xor{}, n, a, b)
+
+def Laws.word_shr_nat(n, w):
+  Bit.shr_value(n, w)
 
 def Laws.word_xor_twice(n, a, b):
   Lemmas.word_xor_twice(n, a, b)

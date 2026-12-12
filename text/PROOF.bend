@@ -2,6 +2,12 @@ import Base
 import ./text.bend as T
 import ./LAWS.bend as Laws
 import ./distance-public-proof.bend as D
+import ./patch-roundtrip-proof.bend as Patch
+import ./patch-aligned-proof.bend as Aligned
+import ./patch-apply-proof.bend as Apply
+import ./patch-shape-proof.bend as Shape
+import ./patch-frontier-proof.bend as Fit
+import ./myers-minimality-proof.bend as Myers
 
 def ins_before(-A: Data, b: List<&2, A>) -> {T.before(A, T.walk.ins(A, b)) == [] : List<&2, A>}:
   match b:
@@ -169,6 +175,27 @@ def Laws.diff_lines_after(a, b):
     Equal.cong(List<&2, String>, String, ls => String.concat(ls), T.after(String, T.walk(String, ms, la, lb)), lb, Laws.walk_after(~String, ms, la, lb)),
     Laws.lines_join(b))
 
+def Laws.unified_roundtrip(old_name,new_name,old,new,ctx,limit,word_limit,old_header,new_header,fit):
+  +src = T.lines(old)
+  +dest = T.lines(new)
+  +ms = T.moves_by(~String,~String.eq,~T.fnv,src,dest)
+  +es = T.diff_lines(old,new)
+  +patch = T.unified(old_name,new_name,es,ctx)
+  +old_edits = T.before(String,es)
+  +new_edits = T.after(String,es)
+  +eb = Laws.walk_before(~String,ms,src,dest)
+  +ea = Laws.walk_after(~String,ms,src,dest)
+  old_shape : Shape.LinesShape(old_edits) =
+    (%Equal.sym(List<&2,String>,old_edits,src,eb) : Shape.LinesShape(_); Shape.lines_shape(old))
+  new_shape : Shape.LinesShape(new_edits) =
+    (%Equal.sym(List<&2,String>,new_edits,dest,ea) : Shape.LinesShape(_); Shape.lines_shape(new))
+  room : Fit.Fit(limit,0n,old_edits) =
+    (%Equal.sym(List<&2,String>,old_edits,src,eb) : Fit.Fit(limit,0n,_); fit)
+  %eb : {Apply.apply(String.length(patch),patch,_) == Some{dest} : Maybe<&2,List<&2,String>>}
+  %ea : {Apply.apply(String.length(patch),patch,old_edits) == Some{_} : Maybe<&2,List<&2,String>>}
+  Patch.apply_edits(limit,word_limit,old_name,new_name,es,ctx,old_header,new_header,
+    Shape.edit_shape(es,old_shape,new_shape),Aligned.diff_lines_aligned(old,new),room)
+
 def Laws.myers_paper():
   {==}
 
@@ -240,3 +267,9 @@ def Laws.wrap_fits_combining():
 
 def Laws.wrap_fits_vs16():
   {==}
+
+def Laws.diff_chars_cost(a,b,limit,word_limit,fit):
+  Myers.optimal(String.to_list(a),String.to_list(b),limit,word_limit,fit)
+
+def Laws.diff_chars_minimal(a,b,limit,word_limit,fit,script,aligned,before,after):
+  Myers.minimum(a,b,limit,word_limit,fit,script,aligned,before,after)

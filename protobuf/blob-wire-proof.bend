@@ -6,7 +6,7 @@ import bend-mathlib@0.8.0.0/nat.bend as N
 import ../lemmas/array.bend as Tree
 import ../bytes/PROOF.bend as BytesProof
 import ../bytes/append-proof.bend as Packed
-import ../bytes/buffer-proof.bend as Buffer
+import ../bytes/buffer-model.bend as Buffer
 import ../bytes/canonical-model.bend as Model
 import ../bytes/lane-proof.bend as Lane
 import ../bytes/reverse-proof.bend as Reverse

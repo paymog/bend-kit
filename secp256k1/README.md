@@ -1,7 +1,7 @@
 # secp256k1
 
 ```bend
-import bend-kit-secp256k1@0.1.0.0/secp256k1.bend as Secp
+import bend-kit-secp256k1@0.1.0.1/secp256k1.bend as Secp
 ```
 
 ECDSA, BIP340 Schnorr signatures, and key tweaks on the secp256k1 curve, the curve that Bitcoin uses. Every def calls [libsecp256k1](https://github.com/bitcoin-core/secp256k1), Bitcoin Core's constant-time library. The C and Bun effects load the same library: set `BEND_LIBSECP256K1` when it is not on the default path (`brew install secp256k1`, or build it from source on Linux). Version 0.2 or later has every module these defs need.
@@ -25,6 +25,6 @@ A bad length, key, point, or tweak gives `Fail` with `EINVAL` (22) and a reason.
 
 ## Laws
 
-Every def is a host effect, so there is no pure code to prove. `check.bend` runs every row of the BIP340 test vectors, ECDSA and tweak vectors computed with python-ecdsa (an independent implementation), and the error paths. It also checks properties on 64 random keys, tweaks, and messages: each signature verifies and fails on another message, DER conversion round-trips, and each secret-side tweak gives the key that its public-side tweak gives. Run `../scripts/check.sh secp256k1` for the Bun lane and `../scripts/native-check.sh secp256k1` for the C lane.
+Every def is a host effect, so there is no pure code to prove. `check.bend` runs every row of the BIP340 test vectors, ECDSA and tweak vectors computed with python-ecdsa (an independent implementation), every case of Wycheproof `ecdsa_secp256k1_sha256_bitcoin_test.json` (464 DER signatures, where only strict DER with low S is valid; `wycheproof.txt` holds them, one per line), and the error paths. Wycheproof has no Schnorr set for secp256k1. It also checks properties on 64 random keys, tweaks, and messages: each signature verifies and fails on another message, DER conversion round-trips, and each secret-side tweak gives the key that its public-side tweak gives. Run `../scripts/check.sh secp256k1` for the Bun lane and `../scripts/native-check.sh secp256k1` for the C lane.
 
 `bench/` compares Bend with C, Rust, Bun, and Python.

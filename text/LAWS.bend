@@ -3,6 +3,11 @@ import ./text.bend as T
 import bend-kit-tty@0.1.0.2/text.bend as Tty
 import ../lemmas/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
+import ./patch-apply-proof.bend as Patch
+import ./patch-line-proof.bend as Line
+import ./indel-model-proof.bend as Indel
+import ./myers-minimality-proof.bend as Myers
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as Word
 
 # Every edit that is not Same.
 def changes(-A: Data, es: List<&2, T.Edit<A>>) -> Nat:
@@ -54,6 +59,28 @@ law diff_after:
   for +b: List<&2, A>
   {T.after(A, T.diff(~A, ~eq, a, b)) == b : List<&2, A>}
 
+# The packed character diff attains the insertion/deletion optimum.
+law diff_chars_cost:
+  for +a: String
+  for +b: String
+  for +limit: Nat
+  for word_limit: {limit == Word.pow2(32n) : Nat}
+  for fit: Myers.InputRoom<String.to_list(a),String.to_list(b),limit>
+  {Indel.price(T.diff_chars(a,b)) == Indel.optimal(String.to_list(a),String.to_list(b)) : Nat}
+
+# Among aligned scripts that recover both inputs, none uses fewer changes.
+law diff_chars_minimal:
+  for +a: String
+  for +b: String
+  for +limit: Nat
+  for word_limit: {limit == Word.pow2(32n) : Nat}
+  for fit: Myers.InputRoom<String.to_list(a),String.to_list(b),limit>
+  for +script: List<&2,T.Edit<Char>>
+  for aligned: Indel.Aligned(script)
+  for before: {T.before(Char,script) == String.to_list(a) : List<&2,Char>}
+  for after: {T.after(Char,script) == String.to_list(b) : List<&2,Char>}
+  N.le(Indel.price(T.diff_chars(a,b)),Indel.price(script))
+
 # The new lines of a line diff join back to the new text, final newline included.
 law diff_lines_after:
   for a: String
@@ -63,6 +90,22 @@ law diff_lines_after:
 law lines_join:
   for s: String
   {String.concat(T.lines(s)) == s : String}
+
+# Apply the actual patch text at exact source positions, with its length as parser fuel.
+law unified_roundtrip:
+  for +old_name: String
+  for +new_name: String
+  for +old: String
+  for +new: String
+  for +ctx: U32
+  for +limit: Nat
+  for word_limit: {limit == L.pow2(32n) : Nat}
+  for old_header: Line.NoLF(old_name)
+  for new_header: Line.NoLF(new_name)
+  for fit: N.lt(Nat.add(1n,List.length(&2,String,T.lines(old))),limit)
+  {Patch.apply(String.length(T.unified(old_name,new_name,T.diff_lines(old,new),ctx)),
+    T.unified(old_name,new_name,T.diff_lines(old,new),ctx),T.lines(old)) ==
+    Some{T.lines(new)} : Maybe<&2,List<&2,String>>}
 
 # The example from Myers' paper: the shortest script has 5 edits.
 law myers_paper:
