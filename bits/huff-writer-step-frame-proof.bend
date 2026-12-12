@@ -64,8 +64,17 @@ def framed_pair(+msb: Bool, +t: A.Tree, +dep: U32, +q: Nat, +m: U32, +v: U32,
   (a, b) = copies
   framed_of(msb, t, dep, q, m, v, (a, I.valid_copy(msb, W.State{t, dep, q}, b)), room, nz, width)
 
-def framed(+msb: Bool, s: W.State, +m: U32, +v: U32, valid: W.valid(msb, s),
+# Keep the room proof's position unchanged during conversion: bendlang/bend#1071.
+def framed_eta(+msb: Bool, +s: W.State, +m: U32, +v: U32,
+    proof: Framed(msb, W.State{P.image(s), P.depth(s), W.position(s)}, W.write(msb, W.State{P.image(s), P.depth(s), W.position(s)}, m, v))) ->
+    Framed(msb, s, W.write(msb, s, m, v)):
+  %Equal.sym(W.State, s, W.State{P.image(s), P.depth(s), W.position(s)}, P.state_eta(s)) : Framed(msb, _, W.write(msb, _, m, v))
+  proof
+
+def framed(+msb: Bool, +s: W.State, +m: U32, +v: U32, valid: W.valid(msb, s),
     room: N.lt(Nat.add(Nat.add(W.position(s), U32.to_nat(m)), 31n), L.pow2(35n)), nz: N.lt(0n, U32.to_nat(m)), width: N.le(U32.to_nat(m), 32n)) ->
     Framed(msb, s, W.write(msb, s, m, v)):
-  match s:
-    case W.State{+t, +dep, +q}: framed_pair(msb, t, dep, q, m, v, I.valid_copy(msb, W.State{t, dep, q}, valid), room, nz, width)
+  +t = P.image(s)
+  +d = P.depth(s)
+  +q = W.position(s)
+  framed_eta(msb, s, m, v, framed_pair(msb, t, d, q, m, v, I.valid_copy(msb, W.State{t, d, q}, P.valid_eta(msb, s, valid)), room, nz, width))
