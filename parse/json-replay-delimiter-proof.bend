@@ -55,10 +55,10 @@ def packed_room(+p: String,+c: U32,+s: String,+cost: Nat,+f: Nat,
     (%Equal.sym(String,head(p,c) ++ s,source(p,c,s),shape(p,c,s)) : N.le(Budget.budget(Scan.len(Wire.bytes(_))),f); fits),
     Ledger.prefix_cost(head(p,c),cost,positive(p,c),charge))
 
-def depth_room(+p: String,+c: U32,+s: String,+t: Tree.Tree<U32>,+n: U32,+i: U32,+j: U32,+d: U32,
-    start: Scan.Cur(Wire.bytes(source(p,c,s)),t,n,i),next: Scan.Cur(Wire.bytes(s),t,n,j),ok: N.le(U32.to_nat(d),U32.to_nat(i))) -> N.le(U32.to_nat(d),U32.to_nat(j)):
+def depth_room(+p: String,+c: U32,+s: String,+t: Tree.Tree<U32>,+n: U32,+i: U32,+j: U32,+d: Nat,
+    start: Scan.Cur(Wire.bytes(source(p,c,s)),t,n,i),next: Scan.Cur(Wire.bytes(s),t,n,j),ok: N.le(d,U32.to_nat(i))) -> N.le(d,U32.to_nat(j)):
   +a = U32.to_nat(i)
   +b = U32.to_nat(j)
   +k = Scan.len(Wire.bytes(head(p,c)))
   +eq = Ledger.advance(head(p,c),s,t,n,i,j,(%Equal.sym(String,head(p,c) ++ s,source(p,c,s),shape(p,c,s)) : Scan.Cur(Wire.bytes(_),t,n,i); start),next)
-  N.le_trans(U32.to_nat(d),a,b,ok,(%Equal.sym(Nat,b,Nat.add(k,a),eq) : N.le(a,_); N.le_add_left(a,k)))
+  N.le_trans(d,a,b,ok,(%Equal.sym(Nat,b,Nat.add(k,a),eq) : N.le(a,_); N.le_add_left(a,k)))

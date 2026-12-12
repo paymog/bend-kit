@@ -48,6 +48,13 @@ def depth(s: Frames) -> U32:
     case ArrayFrame{_,_,_,up}: U32.add(depth(up),1)
     case ObjectFrame{_,_,_,_,_,_,up}: U32.add(depth(up),1)
 
+def level(s: Frames) -> Nat:
+  match s:
+    case Top{}: 0n
+    case ArrayFrame{_,_,_,up}: 1n+level(up)
+    case ObjectFrame{_,_,_,_,_,_,up}: 1n+level(up)
+
+
 type Phase is Data:
   Value{}
   After{value: V.Value,text: J.Val,value_eq: {Project.value(V.emit(value,True{})) == text : J.Val}}
@@ -73,7 +80,7 @@ type State<-rank: Nat> is Data:
     remaining: {String.length(source) == rank : Nat},info: Cursor.SourceAt<source,offset,limit,tree,length,byte_at>,
     capacity: N.le(limit,L.pow2(32n)),size: N.lt(Nat.add(U32.to_nat(length),3n),limit),room: N.le(U32.to_nat(length),scan_fuel),
     text_room: N.le(reserve(stage,rank),text_fuel),bytes_room: N.le(Fuel.budget(Scan.len(Wire.bytes(source))),packed_fuel),
-    depth_room: N.le(U32.to_nat(depth(frames)),U32.to_nat(byte_at))}
+    depth_room: N.le(level(frames),U32.to_nat(byte_at))}
 
 def packed(+r: Nat,s: State<r>) -> Maybe<&1,Ref.Val>:
   State{_,_,i,t,n,_,g,_,f,phase,+frames,_,_,_,_,_,_,_,_} = s

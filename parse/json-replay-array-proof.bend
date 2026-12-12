@@ -72,7 +72,7 @@ def more_at(+p: String,+s: String,+o: U32,+i: U32,+t: Tree.Tree<U32>,+n: U32,+li
     +cur: Scan.Cur(Wire.bytes(Mark.source(p,44,s)),t,n,i),+cap: N.le(lim,L.pow2(32n)),+size: N.lt(Nat.add(U32.to_nat(n),3n),lim),
     +room: N.le(U32.to_nat(n),g),+sr: N.le(2n+String.length(Mark.source(p,44,s)),sf),
     +pr: N.le(Budget.budget(Scan.len(Wire.bytes(Mark.source(p,44,s)))),pf),
-    +depth: N.le(U32.to_nat(State.depth(State.ArrayFrame{xs,texts,items,up})),U32.to_nat(i)),+white: Scan.Oks(~J.is_ws,Domain.codes(p)),
+    +depth: N.le(State.level(State.ArrayFrame{xs,texts,items,up}),U32.to_nat(i)),+white: Scan.Oks(~J.is_ws,Domain.codes(p)),
     sbill: {sf == 2n+Nat.sub(sf,2n) : Nat} & N.le(1n+String.length(s),Nat.sub(sf,2n)),
     pbill: {pf == 2n+Nat.sub(pf,2n) : Nat} & N.le(Budget.budget(Scan.len(Wire.bytes(s))),Nat.sub(pf,2n))) ->
     Replay.Step(String.length(Mark.source(p,44,s)),State.State{Mark.source(p,44,s),o,i,t,n,lim,g,sf,pf,State.After{rv,v,proj},
@@ -85,7 +85,7 @@ def more_at(+p: String,+s: String,+o: U32,+i: U32,+t: Tree.Tree<U32>,+n: U32,+li
   +end : Input.SourceAt<s,new_o,lim,t,n,j> = Cursor.step(p,44,s,o,lim,t,n,i,cap,white,{==},origin)
   +next_cur = at_cursor(s,new_o,lim,t,n,j,end)
   +d = State.depth(State.ArrayFrame{xs,texts,items,up})
-  +dep = Mark.depth_room(p,44,s,t,n,i,j,d,cur,next_cur,depth)
+  +dep = Mark.depth_room(p,44,s,t,n,i,j,1n+State.level(up),cur,next_cur,depth)
   +frames = set_items(rv,v,xs,texts,up,proj,items)
   +dest : State.State<String.length(s)> = State.State{s,new_o,j,t,n,lim,g,Nat.sub(sf,2n),Nat.sub(pf,2n),State.Value{},frames,{==},end,cap,size,room,sleft,pleft,dep}
   Driver.Continue{String.length(s),dest,Mark.shorter(p,44,s),
@@ -99,7 +99,7 @@ def more(+p: String,+s: String,+o: U32,+i: U32,+t: Tree.Tree<U32>,+n: U32,+lim: 
     +cur: Scan.Cur(Wire.bytes(Mark.source(p,44,s)),t,n,i),+cap: N.le(lim,L.pow2(32n)),+size: N.lt(Nat.add(U32.to_nat(n),3n),lim),
     +room: N.le(U32.to_nat(n),g),+sr: N.le(2n+String.length(Mark.source(p,44,s)),sf),
     +pr: N.le(Budget.budget(Scan.len(Wire.bytes(Mark.source(p,44,s)))),pf),
-    +depth: N.le(U32.to_nat(State.depth(State.ArrayFrame{xs,texts,items,up})),U32.to_nat(i)),+white: Scan.Oks(~J.is_ws,Domain.codes(p))) ->
+    +depth: N.le(State.level(State.ArrayFrame{xs,texts,items,up}),U32.to_nat(i)),+white: Scan.Oks(~J.is_ws,Domain.codes(p))) ->
     Replay.Step(String.length(Mark.source(p,44,s)),State.State{Mark.source(p,44,s),o,i,t,n,lim,g,sf,pf,State.After{rv,v,proj},
       State.ArrayFrame{xs,texts,items,up},{==},Input.SourceAt{dom,fit,cur},cap,size,room,sr,pr,depth}):
   more_at(p,s,o,i,t,n,lim,g,sf,pf,rv,v,xs,texts,up,proj,items,dom,fit,cur,cap,size,room,sr,pr,depth,white,
