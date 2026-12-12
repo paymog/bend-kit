@@ -24,23 +24,25 @@ def after(+prefix: String,+c: U32,+i: U32,+len: U32,at: {String.length(prefix) =
   +j = U32.to_nat(i)
   %Equal.sym(Nat,String.length(prefix ++ SCon{Chr{c},SNil{}}),Nat.add(p,1n),P.length_append(prefix,SCon{Chr{c},SNil{}})) : {_ == U32.to_nat(U32.add(i,1)) : Nat}
   %Equal.sym(Nat,p,j,at) : {Nat.add(_,1n) == U32.to_nat(U32.add(i,1)) : Nat}
-  +room : N.le(Nat.add(j,1n),U32.to_nat(len)) = (%N.add_comm(j,1n) : N.le(_,U32.to_nat(len)); N.succ_le_of_lt(j,U32.to_nat(len),inside))
+  +room : N.le(Nat.add(j,1n),U32.to_nat(len)) = (%Equal.sym(Nat,Nat.add(j,1n),1n+j,N.add_comm(j,1n)) : N.le(_,U32.to_nat(len)); N.succ_le_of_lt(j,U32.to_nat(len),inside))
   Equal.sym(Nat,U32.to_nat(U32.add(i,1)),Nat.add(j,1n),Blob.add_bounded(i,1,len,room))
 
 def cut(+field: String,+rest: String,+prefix: String,+wire: String,+len: U32,+t: Tree.Tree<U32>,+i: U32,+limit: Nat,
     +bounds: Line.Capacity<limit>,+valid: B.Valid<len,t,limit>,+text: {B.Text(len,t) == wire : String},
     +size: {String.length(wire) == U32.to_nat(len) : Nat},+split: {prefix ++ (field ++ rest) == wire : String},
-    at: {String.length(prefix) == U32.to_nat(i) : Nat}) -> P.Reads(field,t,i):
+    +at: {String.length(prefix) == U32.to_nat(i) : Nat}) -> P.Reads(field,t,i):
   match field:
     case SNil{}: Unit{}
     case SCon{Chr{+c},+tail}:
       +end = tail ++ rest
       +p = prefix ++ SCon{Chr{c},SNil{}}
-      +sz : {String.length(prefix ++ SCon{Chr{c},end}) == U32.to_nat(len) : Nat} = (%split : {String.length(_) == U32.to_nat(len) : Nat}; size)
+      +sz : {String.length(prefix ++ SCon{Chr{c},end}) == U32.to_nat(len) : Nat} =
+        Equal.trans(Nat,String.length(prefix ++ SCon{Chr{c},end}),String.length(wire),U32.to_nat(len),
+          Equal.cong(String,Nat,String.length,prefix ++ SCon{Chr{c},end},wire,split),size)
       +inside = ahead(prefix,c,end,U32.to_nat(i),U32.to_nat(len),at,sz)
       +joined = P.append_assoc(prefix,SCon{Chr{c},SNil{}},end)
       same : {Model.byte_at(B.Text(len,t),U32.to_nat(i)) == c : U32} = (
-        %text : {Model.byte_at(_,U32.to_nat(i)) == c : U32}
+        %Equal.sym(String,B.Text(len,t),wire,text) : {Model.byte_at(_,U32.to_nat(i)) == c : U32}
         %split : {Model.byte_at(_,U32.to_nat(i)) == c : U32}
         %at : {Model.byte_at(prefix ++ SCon{Chr{c},end},_) == c : U32}
         Line.tag_at(prefix,c,end))

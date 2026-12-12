@@ -99,16 +99,16 @@ def zero_word(+x: U32,e: {U32.is_eq(x,0) == True{} : Bool}) -> {x == 0 : U32}:
 def hi_pos(+cap: Nat,h: Nat,pos: N.lt(0n,D.pair(cap,h,0n))) -> N.lt(0n,h):
   match h:
     case 0n:
-      %Equal.sym(Nat,0n,Nat.mul(0n,cap),N.zero_mul(cap)) : N.lt(0n,_)
-      %Equal.sym(Nat,Nat.mul(0n,cap),Nat.add(Nat.mul(0n,cap),0n),N.add_zero(Nat.mul(0n,cap))) : N.lt(0n,_)
-      pos
+      +eq : {D.pair(cap,0n,0n) == 0n : Nat} =
+        Equal.trans(Nat,D.pair(cap,0n,0n),Nat.mul(0n,cap),0n,N.add_zero(Nat.mul(0n,cap)),N.zero_mul(cap))
+      Empty.absurd(N.lt(0n,0n),N.lt_zero(0n)((%eq : N.lt(0n,_); pos)))
     case 1n+p: {==}
 
 def add_zero(+x: U32,+cap: Nat,+width: {L.pow2(32n) == cap : Nat}) -> {U32.add(x,0) == x : U32}:
   +n = U32.to_nat(x)
-  +h : N.lt(Nat.add(n,0n),L.pow2(32n)) = (%N.add_zero(n) : N.lt(_,L.pow2(32n)); L.u32_to_nat_lt(x))
+  +room : N.lt(Nat.add(n,0n),cap) = (%Equal.sym(Nat,Nat.add(n,0n),n,N.add_zero(n)) : N.lt(_,cap); Parse.word_lt(x,cap,width))
   L.u32_to_nat_inj(U32.add(x,0),x,
-    Equal.trans(Nat,U32.to_nat(U32.add(x,0)),Nat.add(n,0n),n,L.u32_add_nat(x,0,h),N.add_zero(n)))
+    Equal.trans(Nat,U32.to_nat(U32.add(x,0)),Nat.add(n,0n),n,Limbs.plus.exact(x,0,cap,Equal.sym(Nat,L.pow2(32n),cap,width),room),N.add_zero(n)))
 
 def no_lo(+cap: Nat,+h: U32,+width: {L.pow2(32n) == cap : Nat},pos: N.lt(0n,D.number(cap,h,0))) ->
     {Nat.add(D.number(cap,n_hi(R.i64.neg(h,0)),n_lo(R.i64.neg(h,0))),D.number(cap,h,0)) == Nat.mul(cap,cap) : Nat}:
@@ -119,7 +119,21 @@ def no_lo(+cap: Nat,+h: U32,+width: {L.pow2(32n) == cap : Nat},pos: N.lt(0n,D.nu
     rank_sum(cap,h,0,a,0),
     (%Equal.sym(Nat,s,cap,e) : {D.pair(cap,_,0n) == Nat.mul(cap,cap) : Nat}; N.add_zero(Nat.mul(cap,cap))))
 
-def with_lo(+cap: Nat,+h: U32,+l: U32,+width: {L.pow2(32n) == cap : Nat},present: {U32.is_eq(l,0) == False{} : Bool}) ->
+def carry_sum(+cap: Nat,+hs: Nat,+ls: Nat,hi: {1n+hs == cap : Nat},lo: {ls == cap : Nat}) ->
+    {D.pair(cap,hs,ls) == Nat.mul(cap,cap) : Nat}:
+  %Equal.sym(Nat,ls,cap,lo) : {D.pair(cap,hs,_) == Nat.mul(cap,cap) : Nat}
+  Equal.trans(Nat,D.pair(cap,hs,cap),Nat.mul(1n+hs,cap),Nat.mul(cap,cap),
+    Equal.sym(Nat,Nat.mul(1n+hs,cap),D.pair(cap,hs,cap),N.succ_mul(hs,cap)),
+    Equal.cong(Nat,Nat,x => Nat.mul(x,cap),1n+hs,cap,hi))
+
+type WordWidth<-cap: Nat> is Data:
+  WordWidth{equal: {L.pow2(32n) == cap : Nat}}
+
+def width_of(+cap: Nat,w: WordWidth<cap>) -> {L.pow2(32n) == cap : Nat}:
+  WordWidth{equal} = w
+  equal
+
+def with_lo(+cap: Nat,+h: U32,+l: U32,+width: WordWidth<cap>,+present: {U32.is_eq(l,0) == False{} : Bool}) ->
     {Nat.add(D.number(cap,n_hi(R.i64.neg(h,l)),n_lo(R.i64.neg(h,l))),D.number(cap,h,l)) == Nat.mul(cap,cap) : Nat}:
   +a = U32.xor(h,4294967295)
   +al = U32.add(U32.xor(l,4294967295),1)
@@ -127,17 +141,15 @@ def with_lo(+cap: Nat,+h: U32,+l: U32,+width: {L.pow2(32n) == cap : Nat},present
   +ls = Nat.add(U32.to_nat(al),U32.to_nat(l))
   +x = D.number(cap,h,l)
   %Equal.sym(Bool,U32.is_eq(l,0),False{},present) : {Nat.add(D.number(cap,U32.add(a,Bool.pick(U32,_,1,0)),al),x) == Nat.mul(cap,cap) : Nat}
-  %Equal.sym(U32,U32.add(a,0),a,add_zero(a,cap,width)) : {Nat.add(D.number(cap,_,al),x) == Nat.mul(cap,cap) : Nat}
+  %Equal.sym(U32,U32.add(a,0),a,add_zero(a,cap,width_of(cap,width))) : {Nat.add(D.number(cap,_,al),x) == Nat.mul(cap,cap) : Nat}
   Equal.trans(Nat,Nat.add(D.number(cap,a,al),x),D.pair(cap,hs,ls),Nat.mul(cap,cap),rank_sum(cap,h,l,a,al),
-    (%Equal.sym(Nat,ls,cap,neg_word(l,cap,width,pos_word(l,present))) : {D.pair(cap,hs,_) == Nat.mul(cap,cap) : Nat}
-      %Equal.sym(Nat,1n+hs,cap,complement(h,cap,width)) : {D.pair(cap,hs,cap) == Nat.mul(_,cap) : Nat}
-      Equal.sym(Nat,Nat.mul(1n+hs,cap),D.pair(cap,hs,cap),N.succ_mul(hs,cap))))
+    carry_sum(cap,hs,ls,complement(h,cap,width_of(cap,width)),neg_word(l,cap,width_of(cap,width),pos_word(l,present))))
 
 def negates(z: Bool,+cap: Nat,+h: U32,+l: U32,width: {L.pow2(32n) == cap : Nat},pos: N.lt(0n,D.number(cap,h,l)),
     zero: {U32.is_eq(l,0) == z : Bool}) ->
     {Nat.add(D.number(cap,n_hi(R.i64.neg(h,l)),n_lo(R.i64.neg(h,l))),D.number(cap,h,l)) == Nat.mul(cap,cap) : Nat}:
   match z:
-    case False{}: with_lo(cap,h,l,width,zero)
+    case False{}: with_lo(cap,h,l,WordWidth{width},zero)
     case True{}:
       +e = zero_word(l,zero)
       %Equal.sym(U32,l,0,e) :
