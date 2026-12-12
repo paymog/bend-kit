@@ -8,6 +8,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `csv` 0.3.0.5: prove that parsing an encoded document returns the original records for canonical byte fields and representable document lengths. This includes distinguishing a record with no fields from a record with one empty field (#1426).
 - `postgres` 0.4.2.1: prove that backend body decoding accepts and rejects the same frame regardless of bytes outside it.
 - `text` 0.2.2.6: reject unequal matches in the hash-collision fallback and prove that applying a unified line diff produces the target text (#1444).
 - `files` 0.4.0.4: keep exactly one leading slash in the parent of an absolute path (#1830).

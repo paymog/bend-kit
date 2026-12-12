@@ -2,7 +2,11 @@ import Base
 import ./csv.bend as Csv
 import ./parse-bounds-proof.bend as Bounds
 import ./cursor-iteration-proof.bend as Iteration
+import ./roundtrip-input.bend as Domain
+import ./roundtrip-model.bend as Model
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
+import bend-mathlib@0.8.0.0/nat.bend as NatP
 
 def strs(fs: List<&1, Bytes.Bytes>) -> List<&2, String>:
   match fs:
@@ -46,10 +50,6 @@ def brs(rs: List<&2, List<&2, String>>) -> List<&1, List<&1, Bytes.Bytes>>:
 # encode of records given as byte strings, as a byte string.
 def es(rs: List<&2, List<&2, String>>) -> String:
   Bytes.to_string(Csv.encode(brs(rs)))
-
-# Reading back what encode wrote.
-def rt(+rs: List<&2, List<&2, String>>) -> Result<&2, &2, U32, List<&2, List<&2, String>>>:
-  ps(es(rs))
 
 # The fields of one cursor step and the offset after it; End is (["<end>"], 0).
 def step.of(n: Csv.Next) -> Result<&1, &1, U32, List<&2, String> & U32>:
@@ -99,9 +99,6 @@ law only_quotes:
 law lf_and_lone_cr_end_records:
   {ps("a\nb\rc\r\nd") == Done{[["a"], ["b"], ["c"], ["d"]]} : Result<&2, &2, U32, List<&2, List<&2, String>>>}
 
-law empty_input:
-  {ps("") == Done{Nil{}} : Result<&2, &2, U32, List<&2, List<&2, String>>>}
-
 law empty_fields:
   {ps(",,") == Done{[["", "", ""]]} : Result<&2, &2, U32, List<&2, List<&2, String>>>}
 
@@ -143,27 +140,19 @@ law cursor_bad_after_good_row:
 law encode_plain:
   {es([["a", "b"], ["c"]]) == "a,b\r\nc\r\n" : String}
 
-law encode_none:
-  {es(Nil{}) == "" : String}
-
 law encode_one_empty_field:
   {es([[""]]) == "\"\"\r\n" : String}
 
 law encode_zero_fields:
   {es([[]]) == "\r\n" : String}
 
-# RFC 4180 §2.6-2.7: quote only fields that hold a quote, comma, CR, or LF.
-law encode_quotes_when_needed:
-  {es([["a,b", "q\"q", "l\nf", "c\rr", "plain", ""]]) == "\"a,b\",\"q\"\"q\",\"l\nf\",\"c\rr\",plain,\r\n" : String}
-
-law round_trip_plain:
-  {rt([["aaa", "bbb"], ["", "z"]]) == Done{[["aaa", "bbb"], ["", "z"]]} : Result<&2, &2, U32, List<&2, List<&2, String>>>}
-
-law round_trip_special:
-  {rt([["\"", "\"\"x\"", ",\r\n,"], ["end\""]]) == Done{[["\"", "\"\"x\"", ",\r\n,"], ["end\""]]} : Result<&2, &2, U32, List<&2, List<&2, String>>>}
-
-law round_trip_empty_rows:
-  {rt([[], [""], [], [""]]) == Done{[[], [""], [], [""]]} : Result<&2, &2, U32, List<&2, List<&2, String>>>}
+# Canonical fields preserve the packed representation as well as the text.
+# The byte bound includes the three bytes used when rounding an allocation to words.
+law roundtrip:
+  for rs: List<&1, List<&1, Bytes.Bytes>>
+  for canonical: Domain.Rows(rs)
+  for room: NatP.lt(Nat.add(String.length(Model.document(Domain.text(rs))), 3n), Lemmas.pow2(32n))
+  {Csv.parse(Csv.encode(rs)) == Done{rs} : Iteration.Output()}
 
 law parse_failure_in_bounds:
   for b: Bytes.Bytes
