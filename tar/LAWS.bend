@@ -1,4 +1,5 @@
 import Base
+import ./archive-entry-canonical-proof.bend as Canon
 import ./tar.bend as Tar
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 
@@ -28,3 +29,11 @@ law decoded_payloads_fit:
   for es: List<&1, Tar.Entry>
   for accepted: {Tar.decode(b) == Some{es} : Maybe<&1, List<&1, Tar.Entry>>}
   PayloadsFit(es, b)
+
+# On successful encoding, canonical names and file contents survive exactly.
+law roundtrip:
+  for es: List<&1, Tar.Entry>
+  for b: Bytes.Bytes
+  for canonical: Canon.list(es)
+  for accepted: {Tar.encode(es) == Some{b} : Maybe<&1, Bytes.Bytes>}
+  {Tar.decode(b) == Some{es} : Maybe<&1, List<&1, Tar.Entry>>}

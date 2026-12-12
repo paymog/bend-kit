@@ -92,8 +92,12 @@ def entry_run(b: Writer.Buffer, +e: Entry.Entry, +tail: List<&2, Entry.Entry>) -
   match b:
     case Writer.Buf{_, _}: {==}
 
+def Hop() -> Type:
+  @+e: Entry.Entry -> @+src: Writer.Buffer -> @+dst: Writer.Buffer -> Canon.entry(Entry.entry(e)) -> Good(src, 4294967295) ->
+    {Writer.write(len(src), tree(src), e) == Some{dst} : Maybe<&2, Writer.Buffer>} -> Next(e, src, dst)
+
 def go(~done: (@+fin: Writer.Buffer -> @+b: Writer.Buffer -> @+acc2: List<&2, Entry.Entry> -> Good(b, 4294967295) -> {Writer.end(len(b), tree(b)) == fin : Writer.Buffer} -> View(Nil{}, acc2, b, fin)),
-    ~hop: (@+e: Entry.Entry -> @+src: Writer.Buffer -> @+dst: Writer.Buffer -> Canon.entry(Entry.entry(e)) -> Good(src, 4294967295) -> {Writer.write(len(src), tree(src), e) == Some{dst} : Maybe<&2, Writer.Buffer>} -> Next(e, src, dst)),
+    ~hop: Hop(),
     es: List<&2, Entry.Entry>, +acc: List<&2, Entry.Entry>, +from: Writer.Buffer, +fin: Writer.Buffer,
     cs: Canon.snapshot(es), good: Good(from, 4294967295), eq: {Writer.run(es, Some{from}) == Some{fin} : Maybe<&2, Writer.Buffer>}) -> View(es, acc, from, fin):
   match es:

@@ -47,8 +47,8 @@ def pax(+a: Writer.Buffer, +b: Writer.Buffer, +p: Writer.Buffer, +fin: Writer.Bu
     +advance1: N.le(1n+Run.blocks(a), Run.blocks(b)), +advance2: N.le(1n+Run.blocks(b), Run.blocks(p)),
     ab: Prefix.Prefix(Run.content(a), Run.content(b)), bp: Prefix.Prefix(Run.content(b), Run.content(p)),
     next: Run.View(tail, Con{e, acc}, p, fin),
-    prove_ext: {G.Canon(Run.len(fin), Run.tree(fin)) == True{} : Bool} -> Run.Room(fin, L.pow2(32n)) -> Prefix.Prefix(Run.content(b), Run.content(fin)) -> ExactPax(a, b, fin, nl, name, acc),
-    prove_main: {G.Canon(Run.len(fin), Run.tree(fin)) == True{} : Bool} -> Run.Room(fin, L.pow2(32n)) ->
+    prove_ext: @+cf: {G.Canon(Run.len(fin), Run.tree(fin)) == True{} : Bool} -> @+room: Run.Room(fin, L.pow2(32n)) -> Prefix.Prefix(Run.content(b), Run.content(fin)) -> ExactPax(a, b, fin, nl, name, acc),
+    prove_main: @+cf: {G.Canon(Run.len(fin), Run.tree(fin)) == True{} : Bool} -> @+room: Run.Room(fin, L.pow2(32n)) ->
       Prefix.Prefix(Run.content(p), Run.content(fin)) -> ExactStep(b, p, fin, e, acc, Step.path(nl, name))) -> Run.View(Con{e, tail}, acc, a, fin):
   match bp next:
     case Tuple{+t, Tuple{+intermediate, _}} Tuple{+c, Tuple{+room, Tuple{Tuple{+s, Tuple{+link, _}}, Tuple{+f, Tuple{bound, trace}}}}}:

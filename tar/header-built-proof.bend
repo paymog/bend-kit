@@ -17,9 +17,17 @@ import bend-mathlib@0.8.0.0/nat.bend as N
 def checksum(+k: U32, +a: Tree.Tree<U32>, +mode: U32, +size: U32, +kind: U32) -> U32:
   H.sum(128n, W.fields(Frame.named(k, a), mode, size, kind), 0, 0)
 
+def For(+h: Tree.Tree<U32>, +ck: U32, +size: U32, +kind: U32) -> Type:
+  {G.Canon(512, h) == True{} : Bool} & E.Evidence(128n, h, ck, size, kind)
+
 def Ready(+k: U32, +a: Tree.Tree<U32>, +mode: U32, +size: U32, +kind: U32) -> Type:
-  {G.Canon(512, Frame.header_model(k, a, mode, size, kind)) == True{} : Bool} &
-  E.Evidence(128n, Frame.header_model(k, a, mode, size, kind), checksum(k, a, mode, size, kind), size, kind)
+  For(Frame.header_model(k, a, mode, size, kind), checksum(k, a, mode, size, kind), size, kind)
+
+def at(+k: U32, +a: Tree.Tree<U32>, +mode: U32, +size: U32, +kind: U32, +h: Tree.Tree<U32>,
+    eq: {Frame.header_model(k, a, mode, size, kind) == h : Tree.Tree<U32>},
+    hdr: Ready(k, a, mode, size, kind)) -> For(h, checksum(k, a, mode, size, kind), size, kind):
+  %eq : For(_, checksum(k, a, mode, size, kind), size, kind)
+  hdr
 
 def from_copy(+nl: U32, +k: U32, +a: Tree.Tree<U32>, +mode: U32, +size: U32, +kind: U32,
     +c: C.Canon(nl, a), +le: N.le(U32.to_nat(k), U32.to_nat(nl)), +max: Nat, +room: N.lt(Nat.add(U32.to_nat(nl), 3n), max), +hu: N.le(max, L.pow2(32n)),

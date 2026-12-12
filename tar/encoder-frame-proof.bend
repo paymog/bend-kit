@@ -13,6 +13,10 @@ def next(+n: U32, +m: U32) -> U32:
 def main_tree(+n: U32, +a: Tree.Tree<U32>, +nl: U32, +nb: Tree.Tree<U32>, +tag: U32, +mode: U32, +dl: U32, +db: Tree.Tree<U32>) -> Tree.Tree<U32>:
   F.frame_tree(n, a, F.header_model(U32.min(nl, 100), nb, mode, dl, tag), dl, db)
 
+def main_tree_model(+o: U32, +a: Tree.Tree<U32>, +nl: U32, +nb: Tree.Tree<U32>, +tag: U32, +mode: U32, +dl: U32, +db: Tree.Tree<U32>) ->
+    {F.frame_tree(o, a, F.header_model(U32.min(nl, 100), nb, mode, dl, tag), dl, db) == main_tree(o, a, nl, nb, tag, mode, dl, db) : Tree.Tree<U32>}:
+  {==}
+
 def main(+n: U32, +a: Tree.Tree<U32>, +nl: U32, +nb: Tree.Tree<U32>, +tag: U32, +mode: U32, +dl: U32, +db: Tree.Tree<U32>) ->
     {Tar.enc.main(nl, tag, mode, dl, Tree.reify(U32, db), (Tree.reify(U32, nb), F.packed(n, a))) ==
       F.packed(next(n, dl), main_tree(n, a, nl, nb, tag, mode, dl, db)) : Bytes.Bytes}:
@@ -31,6 +35,10 @@ def header_source() -> Tree.Tree<U32>:
 def pax_header(+rl: U32) -> Tree.Tree<U32>:
   F.header_model(14, header_source(), 420, rl, 120)
 
+def pax_header_model(+rl: U32) ->
+    {F.header_model(14, header_source(), 420, rl, 120) == pax_header(rl) : Tree.Tree<U32>}:
+  {==}
+
 def record(+nl: U32, +nb: Tree.Tree<U32>) -> Tree.Tree<U32>:
   +rl = Tar.rec.len(nl)
   P.tree(nl, rl, Tar.digits(rl), nb)
@@ -38,6 +46,10 @@ def record(+nl: U32, +nb: Tree.Tree<U32>) -> Tree.Tree<U32>:
 def pax_tree(+n: U32, +a: Tree.Tree<U32>, +nl: U32, +nb: Tree.Tree<U32>) -> Tree.Tree<U32>:
   +rl = Tar.rec.len(nl)
   F.frame_tree(n, a, pax_header(rl), rl, record(nl, nb))
+
+def pax_tree_model(+n: U32, +a: Tree.Tree<U32>, +nl: U32, +nb: Tree.Tree<U32>) ->
+    {F.frame_tree(n, a, pax_header(Tar.rec.len(nl)), Tar.rec.len(nl), record(nl, nb)) == pax_tree(n, a, nl, nb) : Tree.Tree<U32>}:
+  {==}
 
 def xhdr(+rl: U32) -> {Tar.xhdr.of(rl, Bytes.from_string(pname())) == F.packed(512, pax_header(rl)) : Bytes.Bytes}:
   %Equal.sym(Bytes.Bytes, Bytes.from_string(pname()), F.packed(14, header_source()), Hub.from_string.tree(pname())) :

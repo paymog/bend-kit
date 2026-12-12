@@ -31,6 +31,15 @@ def written(long: Bool, +ol: U32, +ob: Tree.Tree<U32>, +nl: U32, +nb: Tree.Tree<
       +a = Frame.pax_tree(ol, ob, nl, nb)
       Buf{Frame.next(p, dl), Frame.main_tree(p, a, nl, nb, tag, mode, dl, db)}
 
+def written_main(+o: U32, +a: Tree.Tree<U32>, +n: U32, +s: Tree.Tree<U32>, +d: U32, +b: Tree.Tree<U32>, +kind: U32, +mode: U32) ->
+    {Buf{Frame.next(o, d), Frame.main_tree(o, a, n, s, kind, mode, d, b)} == written(False{}, o, a, n, s, d, b, kind, mode) : Buffer}:
+  {==}
+
+def written_pax(+o: U32, +a: Tree.Tree<U32>, +n: U32, +s: Tree.Tree<U32>, +d: U32, +b: Tree.Tree<U32>, +kind: U32, +mode: U32) ->
+    {Buf{Frame.next(Frame.next(o, Tar.rec.len(n)), d), Frame.main_tree(Frame.next(o, Tar.rec.len(n)), Frame.pax_tree(o, a, n, s), n, s, kind, mode, d, b)} ==
+      written(True{}, o, a, n, s, d, b, kind, mode) : Buffer}:
+  {==}
+
 def written_bridge(long: Bool, +ol: U32, +ob: Tree.Tree<U32>, +nl: U32, +nb: Tree.Tree<U32>, +dl: U32, +db: Tree.Tree<U32>, +tag: U32, +mode: U32) ->
     {Success.result(long, ol, dl, nl, ob, nb, db, tag, mode) == bytes(written(long, ol, ob, nl, nb, dl, db, tag, mode)) : Bytes.Bytes}:
   match long:

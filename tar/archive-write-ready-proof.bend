@@ -61,19 +61,6 @@ def header(+n: U32, +k: U32, +s: Tree.Tree<U32>, +mode: U32, +sz: U32, +kind: U3
     N.le_trans(U32.to_nat(k), 100n, Nat.mul(L.pow2(7n), 4n), width, {==}), Packed.fresh_shape(7n))
   (copy, Header.from_copy(n, k, s, mode, sz, kind, cs, fit, lim, rs, hu, width, rh, byte, copy))
 
-def data_room(+o: U32, +d: U32, +cap: U32, +lim: Nat, +hi: N.lt(U32.to_nat(cap), lim),
-    sz: N.le(U32.to_nat(d), U32.to_nat(Tar.pad(d))),
-    fit: N.le(Nat.add(U32.to_nat(o), Nat.add(1536n, U32.to_nat(Tar.pad(d)))), U32.to_nat(cap))) ->
-    N.lt(Nat.add(U32.to_nat(d), 3n), lim):
-  +pad = U32.to_nat(Tar.pad(d))
-  +x = U32.to_nat(o)
-  +d3 = Nat.add(U32.to_nat(d), 3n)
-  +old = Nat.add(x, Nat.add(1536n, pad))
-  +small : N.le(d3, Nat.add(1536n, pad)) =
-    (%N.add_comm(pad, 1536n) : N.le(d3, _); N.add_le_add(U32.to_nat(d), 3n, pad, 1536n, sz, {==}))
-  N.lt_of_le_of_lt(d3, U32.to_nat(cap), lim,
-    N.le_trans(d3, old, U32.to_nat(cap), N.le_trans(d3, Nat.add(1536n, pad), old, small, N.le_add_left(Nat.add(1536n, pad), x)), fit), hi)
-
 def short_budget(+o: U32, +d: U32, +cap: U32,
     fit: N.le(Nat.add(U32.to_nat(o), Nat.add(1536n, U32.to_nat(Tar.pad(d)))), U32.to_nat(cap))) ->
     N.le(Nat.add(U32.to_nat(o), Nat.add(Nat.add(U32.to_nat(512), 1024n), U32.to_nat(Tar.pad(d)))), U32.to_nat(cap)):
