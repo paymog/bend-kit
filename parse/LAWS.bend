@@ -7,7 +7,47 @@ import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 import ./json-token-proof.bend as Token
 import ./json-reference.bend as Projection
+import ./json-number-malformed-proof.bend as Number
 import ./json-valid.bend as Domain
+import ../json/parser-proof.bend as Keyword
+import ../json/scan-proof.bend as Scan
+
+# Both public parsers agree on every bounded quote-led document, including
+# malformed strings, leading whitespace, and trailing junk.
+law quoted_string_agreement:
+  for +white: String
+  for +s: String
+  for +limit: Nat
+  for cap: N.le(limit,L.pow2(32n))
+  for spaced: Scan.Oks(~J.is_ws,Domain.codes(white))
+  for bounded: Domain.Text(white ++ SCon{Chr{34},s},limit)
+  {Projection.result(Json.parse.bytes(Json.utf8(white ++ SCon{Chr{34},s}))) ==
+    J.parse(white ++ SCon{Chr{34},s}) : Maybe<&2,J.Val>}
+
+# Both public parsers agree on bounded numeric-led documents, including
+# malformed numbers, surrounding whitespace, and trailing junk.
+law number_document_agreement:
+  for +white: String
+  for +s: String
+  for +limit: Nat
+  for cap: N.le(limit,L.pow2(32n))
+  for spaced: Scan.Oks(~J.is_ws,Domain.codes(white))
+  for bounded: Domain.Text(white ++ s,limit)
+  for numeric: Number.leading(s)
+  {Projection.result(Json.parse.bytes(Json.utf8(white ++ s))) == J.parse(white ++ s) : Maybe<&2,J.Val>}
+
+# Both public parsers agree on every bounded document whose first non-space
+# character is n, t, or f, including incomplete keywords and trailing junk.
+law keyword_document_agreement:
+  for +white: String
+  for +word: Keyword.Literal
+  for +tail: String
+  for +limit: Nat
+  for cap: N.le(limit,L.pow2(32n))
+  for spaced: Scan.Oks(~J.is_ws,Domain.codes(white))
+  for bounded: Domain.Text(white ++ SCon{Chr{Keyword.literal.first(word)},tail},limit)
+  {Projection.result(Json.parse.bytes(Json.utf8(white ++ SCon{Chr{Keyword.literal.first(word)},tail}))) ==
+    J.parse(white ++ SCon{Chr{Keyword.literal.first(word)},tail}) : Maybe<&2,J.Val>}
 
 # The public parsers agree on every bounded Unicode scalar document,
 # including malformed input, nested containers, and duplicate object keys.
