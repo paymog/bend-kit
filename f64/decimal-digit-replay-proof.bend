@@ -60,3 +60,42 @@ def replay(ds: List<&2,U32>,+tail: String,+frac: Bool,+acc: F.Dec,+cap: Nat,+wor
     case Con{+d,+rest}:
       (h,t) = valid
       replay_one(d,rest,tail,frac,acc,encode(d,cap,word,room,h),replay(rest,tail,frac,F.Dec.push(frac,d,acc),cap,word,room,t,end))
+
+def fraction(+sign: U32,+whole: List<&2,U32>,+frac: List<&2,U32>,+tail: String,+acc: F.Dec,+cap: Nat,
+    +word: {L.pow2(32n) == cap : Nat},+room: N.lt(58n,cap),whole_ok: digits(whole),frac_ok: digits(frac),end: Read.fence(tail)) ->
+    {F.Rd.dot(sign,F.Rd.digits(F.Sh.chars(whole) ++ SCon{'.',F.Sh.chars(frac) ++ tail},False{},acc)) ==
+      F.Rd.exp(sign,tail,push_all(frac,True{},push_all(whole,False{},acc))) : Maybe<&2,F.F64>}:
+  +a = push_all(whole,False{},acc)
+  +b = push_all(frac,True{},a)
+  +t : String = SCon{'.',F.Sh.chars(frac) ++ tail}
+  -fst = F.Rd.digits(F.Sh.chars(whole) ++ t,False{},acc)
+  -snd = F.Rd.digits(F.Sh.chars(frac) ++ tail,True{},a)
+  %Equal.sym(String & F.Dec,fst,(t,a),replay(whole,t,False{},acc,cap,word,room,whole_ok,{==})) :
+    {F.Rd.dot(sign,_) == F.Rd.exp(sign,tail,b) : Maybe<&2,F.F64>}
+  %Equal.sym(String & F.Dec,snd,(tail,b),replay(frac,tail,True{},a,cap,word,room,frac_ok,end)) :
+    {F.Rd.frac(sign,_) == F.Rd.exp(sign,tail,b) : Maybe<&2,F.F64>}
+  {==}
+
+def no_dot(s: String) -> Type:
+  match s:
+    case SNil{}: Unit
+    case SCon{Chr{c},tail}: {U32.is_eq(c,46) == False{} : Bool}
+
+def exponent_only(tail: String,+sign: U32,+acc: F.Dec,test: no_dot(tail)) ->
+    {F.Rd.dot(sign,(tail,acc)) == F.Rd.exp(sign,tail,acc) : Maybe<&2,F.F64>}:
+  match tail:
+    case SNil{}: {==}
+    case SCon{Chr{+c},+t}:
+      %Equal.sym(Bool,U32.is_eq(c,46),False{},test) :
+        {F.Txt.if(Maybe<&2,F.F64>,_,u => F.Rd.frac(sign,F.Rd.digits(t,True{},acc)),u => F.Rd.exp(sign,SCon{Chr{c},t},acc)) ==
+          F.Rd.exp(sign,SCon{Chr{c},t},acc) : Maybe<&2,F.F64>}
+      {==}
+
+def integer(+sign: U32,+whole: List<&2,U32>,+tail: String,+acc: F.Dec,+cap: Nat,
+    word: {L.pow2(32n) == cap : Nat},room: N.lt(58n,cap),valid: digits(whole),end: Read.fence(tail),sep: no_dot(tail)) ->
+    {F.Rd.dot(sign,F.Rd.digits(F.Sh.chars(whole) ++ tail,False{},acc)) == F.Rd.exp(sign,tail,push_all(whole,False{},acc)) : Maybe<&2,F.F64>}:
+  +a = push_all(whole,False{},acc)
+  -p = F.Rd.digits(F.Sh.chars(whole) ++ tail,False{},acc)
+  %Equal.sym(String & F.Dec,p,(tail,a),replay(whole,tail,False{},acc,cap,word,room,valid,end)) :
+    {F.Rd.dot(sign,_) == F.Rd.exp(sign,tail,a) : Maybe<&2,F.F64>}
+  exponent_only(tail,sign,a,sep)
