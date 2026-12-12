@@ -60,7 +60,7 @@ def rank_positive(m: Nat,live: {Nat.is_eq(m,0n) == False{} : Bool}) -> N.lt(0n,m
     case 0n: Empty.absurd(N.lt(0n,0n),Trunc.false_true(Equal.sym(Bool,True{},False{},live)))
     case 1n+k: {==}
 
-def put(finite: Bool,zero: Bool,tiny: Bool,+base: Nat,+half: Nat,+radix: Nat,+s: Bool,+e: U32,+a: U32,+b: U32,+m: Nat,+hidden: Nat,+n: Nat,+source: F.F64,
+def put(finite: Bool,+zero: Bool,+tiny: Bool,+base: Nat,+half: Nat,+radix: Nat,+s: Bool,+e: U32,+a: U32,+b: U32,+m: Nat,+hidden: Nat,+n: Nat,+source: F.F64,
     +C: Nat,+D: Nat,+d: Nat,+bias: Nat,+mid: Nat,+coarse: Nat,+fine: Nat,+zp: Nat,+coef: Nat,+op: Nat,
     format: Format<base,radix,half,hidden,coarse,fine,mid,bias,zp,coef,op>,+hidden_pos: N.lt(0n,hidden),
     +floor: N.le(U32.to_nat(4097),U32.to_nat(e)),left: Source.Lower<e,n,d>,low: Select.Low<e,hidden,m>,
