@@ -1511,14 +1511,19 @@ def Rd.neg.go(left: Bool, +d: List<&2, U32>, +s: List<&2, U32>, +bd: U32, +bs: U
     case True{}: parse(Big.shl(d, (bs + 66 - bd : U32)), s)
     case False{}: parse(d, Big.shl(s, (bd - bs - 66 : U32)))
 
+def Rd.neg.parse(+sign: U32, +x: U32, fuel: Nat, sh: U32, num: List<&2, U32>, den: List<&2, U32>) -> F64:
+  Rd.div.q(sign, x, Div.go(fuel, Big.shl(den, sh), num, W4{0, 0, 0, 0}))
+
+def Rd.neg.exponent(+bd: U32, +bs: U32, +m: U32) -> U32:
+  (5169 + bd - m - bs : U32)
+
 # value = d / s * 2^-m with s = 5^m. Shift one side so num has 66 more bits than den;
 # the quotient then has 65 to 67 bits.
 def Rd.neg.s(+sign: U32, +d: List<&2, U32>, +s: List<&2, U32>, +m: U32) -> F64:
   +bd = Big.bits(d)
   +bs = Big.bits(s)
-  x : U32 = (5169 + bd - m - bs : U32)
-  Rd.neg.go(U32.is_ge((bs + 66 : U32), bd), d, s, bd, bs,
-    num => den => Rd.div.q(sign, x, Div.go(68n, Big.shl(den, 67), num, W4{0, 0, 0, 0})))
+  +x = Rd.neg.exponent(bd, bs, m)
+  Rd.neg.go(U32.is_ge((bs + 66 : U32), bd), d, s, bd, bs, Rd.neg.parse(sign, x, 68n, 67))
 
 def Rd.neg(sign: U32, d: List<&2, U32>, +m: U32) -> F64:
   Rd.neg.s(sign, d, Big.times(U32.to_nat(m), 5, Con{1, Nil{}}), m)
@@ -1573,14 +1578,33 @@ def Fast.read(ok: Bool, sign: U32, d: List<&2, U32>, eb: U32) -> Maybe<&2, F64>:
     case True{}:
       Fast.read.power(sign, d, Pow.get((eb - 1073741474 : U32)))
 
+def Rd.value.slow.exp(positive: Bool, +sign: U32, +d: List<&2, U32>, +eb: U32) -> F64:
+  match positive:
+    case True{}:
+      +e = (eb - 1073741824 : U32)
+      Rd.pos(sign, Big.times(U32.to_nat(e), 5, d), e)
+    case False{}:
+      Rd.neg(sign, d, (1073741824 - eb : U32))
+
+def Rd.value.slow.high(above: Bool, +sign: U32, +d: List<&2, U32>, +eb: U32) -> F64:
+  match above:
+    case True{}: F64.inf.sign(sign)
+    case False{}: Rd.value.slow.exp(U32.is_ge(eb, 1073741824), sign, d, eb)
+
+def Rd.value.slow.low(below: Bool, +sign: U32, +d: List<&2, U32>, +t: U32, +eb: U32) -> F64:
+  match below:
+    case True{}: F64.zero.sign(sign)
+    case False{}: Rd.value.slow.high(U32.is_gt(t, 1073742134), sign, d, eb)
+
+def Rd.value.slow.nz(zero: Bool, +sign: U32, +d: List<&2, U32>, +nd: U32, +eb: U32) -> F64:
+  match zero:
+    case True{}: F64.zero.sign(sign)
+    case False{}:
+      +t = (nd + eb : U32)
+      Rd.value.slow.low(U32.is_lt(t, 1073741500), sign, d, t, eb)
+
 def Rd.value.slow(+sign: U32, +d: List<&2, U32>, nd: U32, +eb: U32) -> F64:
-  +t = (nd + eb : U32)
-  Txt.if(F64, Bool.not(Big.any(d)), u => F64.zero.sign(sign),
-    u => Txt.if(F64, U32.is_lt(t, 1073741500), u => F64.zero.sign(sign),
-      u => Txt.if(F64, U32.is_gt(t, 1073742134), u => F64.inf.sign(sign),
-        u => Txt.if(F64, U32.is_ge(eb, 1073741824),
-          u => Rd.pos(sign, Big.times(U32.to_nat((eb - 1073741824 : U32)), 5, d), (eb - 1073741824 : U32)),
-          u => Rd.neg(sign, d, (1073741824 - eb : U32))))))
+  Rd.value.slow.nz(Bool.not(Big.any(d)), sign, d, nd, eb)
 
 def Rd.value.pick(v: Maybe<&2, F64>, sign: U32, d: List<&2, U32>, nd: U32, eb: U32) -> F64:
   match v:

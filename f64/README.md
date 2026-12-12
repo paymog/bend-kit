@@ -3,7 +3,7 @@
 IEEE 754 binary64 arithmetic, square root, integer conversion, and decimal text. The value is two `U32` halves, high word first.
 
 ```bend
-import bend-kit-f64@0.1.4.2/f64.bend as F
+import bend-kit-f64@0.1.4.3/f64.bend as F
 ```
 
 ```bend
