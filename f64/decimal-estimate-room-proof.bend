@@ -33,20 +33,19 @@ def word_low(+w: U32,+m: U32,+k: Nat,+width: U32,bits: {U32.to_nat(width) == k :
 def source_max(+x: U32,bound: N.le(U32.to_nat(x),2099n)) -> N.le(Nat.add(U32.to_nat(x),24n),L.pow2(12n)):
   N.le_trans(Nat.add(U32.to_nat(x),24n),2123n,L.pow2(12n),N.add_le_add_right(U32.to_nat(x),2099n,24n,bound),{==})
 
-def quotient_room(+p: U32,+q: Nat,+u: Nat,+block: Nat,+cap: Nat,+r: Nat,
-    +total: {Nat.add(Nat.mul(q,u),r) == U32.to_nat(p) : Nat},word: {L.pow2(32n) == cap : Nat},split: {Nat.mul(block,u) == cap : Nat}) -> N.lt(q,block):
+def quotient_room(+value: Nat,+q: Nat,+u: Nat,+block: Nat,+cap: Nat,+r: Nat,
+    total: {Nat.add(Nat.mul(q,u),r) == value : Nat},room: N.lt(value,cap),split: {Nat.mul(block,u) == cap : Nat}) -> N.lt(q,block):
   +prod = Nat.mul(q,u)
-  +w = U32.to_nat(p)
-  +limit = Nat.mul(block,u)
-  +to_cap : N.lt(w,cap) = (%word : N.lt(w,_); L.u32_to_nat_lt(p))
-  +min : N.le(prod,w) = (%total : N.le(prod,_); N.le_add_right(prod,r))
-  N.lt_of_mul_lt_mul_right(q,block,u,(%split : N.lt(prod,_); N.lt_of_le_of_lt(prod,w,cap,min,to_cap)))
+  +min : N.le(prod,value) = (%total : N.le(prod,_); N.le_add_right(prod,r))
+  N.lt_of_mul_lt_mul_right(q,block,u,(%Equal.sym(Nat,Nat.mul(block,u),cap,split) : N.lt(prod,_); N.lt_of_le_of_lt(prod,value,cap,min,room)))
 
 def index_room(+p: U32,+u: Nat,+block: Nat,+cap: Nat,unit: {L.pow2(18n) == u : Nat},+word: {L.pow2(32n) == cap : Nat},
     split: {Nat.mul(block,u) == cap : Nat},room: N.lt(Nat.add(block,70n),cap)) -> N.lt(Nat.add(U32.to_nat(U32.shrn(p,18n)),70n),cap):
   +q = U32.to_nat(U32.shrn(p,18n))
   +r = U32.to_nat(U32.and(p,262143))
-  +low = quotient_room(p,q,u,block,cap,r,W.division(p,u,U32.to_nat(p),unit,{==}),word,split)
+  +value = U32.to_nat(p)
+  +fits : N.lt(value,cap) = (%word : N.lt(value,_); L.u32_to_nat_lt(p))
+  +low = quotient_room(value,q,u,block,cap,r,W.division(p,u,value,unit,{==}),fits,split)
   N.lt_trans(Nat.add(q,70n),Nat.add(block,70n),cap,N.add_lt_add_right(q,block,70n,low),room)
 
 def finish(+x: U32,+m: U32,+u: Nat,+q: Nat,+cap: Nat,+block: {L.pow2(18n) == u : Nat},+word: {L.pow2(32n) == cap : Nat},
@@ -65,10 +64,21 @@ def index_cap(+q: Nat,+next: Nat,+cap: Nat,double: {Nat.double(q) == next : Nat}
   N.lt_trans(Nat.add(q,70n),sum,cap,N.add_lt_add_left(70n,q,q,small),
     (%eq : N.lt(_,cap); bound))
 
+# Transport the exponent rather than comparing the expanded powers.
+def split_power(+i: Nat,+j: Nat,+k: Nat,eq: {Nat.add(i,j) == k : Nat}) ->
+    {Nat.mul(L.pow2(i),L.pow2(j)) == L.pow2(k) : Nat}:
+  Equal.trans(Nat,Nat.mul(L.pow2(i),L.pow2(j)),L.pow2(Nat.add(i,j)),L.pow2(k),
+    Equal.sym(Nat,L.pow2(Nat.add(i,j)),Nat.mul(L.pow2(i),L.pow2(j)),Field.pow2_add(i,j)),
+    Equal.cong(Nat,Nat,L.pow2,Nat.add(i,j),k,eq))
+
+def index_power(+i: Nat,+k: Nat,small: N.lt(70n,L.pow2(i)),fit: N.lt(1n+i,k)) ->
+    N.lt(Nat.add(L.pow2(i),70n),L.pow2(k)):
+  index_cap(L.pow2(i),L.pow2(1n+i),L.pow2(k),{==},small,Field.pow2_lt(1n+i,k,fit))
+
 def shipped(+x: U32,bound: N.le(U32.to_nat(x),2099n)) -> W.Estimate<78913,x,L.pow2(18n)>:
   +u = L.pow2(18n)
   +q = L.pow2(14n)
   +cap = L.pow2(32n)
-  finish(x,78913,u,q,cap,{==},{==},Equal.sym(Nat,cap,Nat.mul(q,u),Field.pow2_add(14n,18n)),
-    index_cap(q,L.pow2(15n),cap,{==},{==},Field.pow2_lt(15n,32n,{==})),source_max(x,bound),
+  finish(x,78913,u,q,cap,{==},{==},split_power(14n,18n,32n,{==}),
+    index_power(14n,32n,{==},{==}),source_max(x,bound),
     N.le_of_lt(U32.to_nat(78913),L.pow2(17n),word_low(78913,131071,17n,17,{==},{==},{==})))
