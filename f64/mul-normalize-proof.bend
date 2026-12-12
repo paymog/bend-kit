@@ -87,7 +87,7 @@ def raw(+base: Nat,+half: Nat,+lim: Nat,+limit: Nat,+s: U32,+a: U32,+al: U32,+b:
   +m = W.rank(w,base)
   +power = L.pow2(12n)
   +exact = Product.native(half,base,A,B,radix,ra,rb,cap)
-  +room = exp_room(base,Parts.exponent(a),Parts.exponent(b),U32.to_nat(e),word,ahi,bhi,Exp.exact(base,Parts.exponent(a),Parts.exponent(b),word,alo,ahi,blo,bhi))
+  +room = exp_room(base,Parts.exponent(a),Parts.exponent(b),U32.to_nat(e),word,ahi,bhi,Ratio.exp_total(base,a,b,word,alo,ahi,blo,bhi))
   +fit = upper(u,v,53n,106n,12n,118n,ra,rb,{==},{==})
   +left_pos = positive(base,a,al,bp,az,za)
   +right_pos = positive(base,b,bl,bp,bz,zb)

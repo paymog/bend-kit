@@ -55,4 +55,9 @@ def exact(+cap: Nat,+a: U32,+b: U32,+is_word: {L.pow2(32n) == cap : Nat},
   +offset = U32.to_nat(5119)
   +rank = L.u32_add_nat(a,b,Big.below_word(sum,cap,is_word,in_word))
   +low = Cell.le_right_at(offset,sum,value,Equal.sym(Nat,value,sum,rank),sum_lower(x,y,low_a,low_b))
-  Equal.trans(Nat,Nat.add(U32.to_nat(word(a,b)),offset),value,sum,Offset.difference(u,5119,low),rank)
+  +native = word(a,b)
+  +raw = U32.sub(u,5119)
+  +v = Nat.add(U32.to_nat(raw),offset)
+  +cast = Equal.cong(U32,Nat,k => Nat.add(U32.to_nat(k),offset),native,raw,{==})
+  Equal.trans(Nat,Nat.add(U32.to_nat(native),offset),v,sum,cast,
+    Equal.trans(Nat,v,value,sum,Offset.difference(u,5119,low),rank))

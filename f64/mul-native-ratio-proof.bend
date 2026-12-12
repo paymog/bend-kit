@@ -15,6 +15,17 @@ import bend-mathlib@0.8.0.0/nat.bend as N
 
 def exp(+a: U32,+b: U32) -> U32: Exponent.word(Parts.exponent(a),Parts.exponent(b))
 
+def exp_total(+cap: Nat,+a: U32,+b: U32,word: {L.pow2(32n) == cap : Nat},
+    low_a: N.le(U32.to_nat(4097),U32.to_nat(Parts.exponent(a))),high_a: N.le(U32.to_nat(Parts.exponent(a)),U32.to_nat(6142)),
+    low_b: N.le(U32.to_nat(4097),U32.to_nat(Parts.exponent(b))),high_b: N.le(U32.to_nat(Parts.exponent(b)),U32.to_nat(6142))) ->
+    {Nat.add(U32.to_nat(exp(a,b)),U32.to_nat(5119)) == Nat.add(U32.to_nat(Parts.exponent(a)),U32.to_nat(Parts.exponent(b))) : Nat}:
+  +x = Parts.exponent(a)
+  +y = Parts.exponent(b)
+  +raw = Exponent.word(x,y)
+  +k = U32.to_nat(5119)
+  Equal.trans(Nat,Nat.add(U32.to_nat(exp(a,b)),k),Nat.add(U32.to_nat(raw),k),Nat.add(U32.to_nat(x),U32.to_nat(y)),
+    Equal.cong(U32,Nat,v => Nat.add(U32.to_nat(v),k),exp(a,b),raw,{==}),Exponent.exact(cap,x,y,word,low_a,high_a,low_b,high_b))
+
 def raw(+a: U32,+al: U32,+b: U32,+bl: U32) -> F.W4: Product.shifted(Parts.mantissa(a,al),Parts.mantissa(b,bl))
 
 def ledger(+a: Nat,+b: Nat,+p: Nat,+pp: Nat,+q: Nat,+qq: Nat,+ref: Nat,
@@ -51,7 +62,7 @@ def ratio(+half: Nat,+cap: Nat,+a: U32,+al: U32,+b: U32,+bl: U32,+ref: Nat,+gap:
   +p = Nat.add(M.pow_num(a),M.pow_num(b))
   +q = Nat.add(M.pow_den(a),M.pow_den(b))
   +rank = Product.native(half,cap,Parts.mantissa(a,al),Parts.mantissa(b,bl),radix,ar,br,size)
-  +native = Exponent.exact(cap,xa,xb,word,alo,ahi,blo,bhi)
+  +native = exp_total(cap,a,b,word,alo,ahi,blo,bhi)
   +model = offsets(a,b,Offset.exact(pa,1075),Offset.exact(pb,1075))
   +center = Scale.centered(p,q,U32.to_nat(pa),U32.to_nat(pb),U32.to_nat(xa),U32.to_nat(xb),
     U32.to_nat(4096),U32.to_nat(1075),U32.to_nat(5119),gap,e,ae,be,model,native,stitch)
