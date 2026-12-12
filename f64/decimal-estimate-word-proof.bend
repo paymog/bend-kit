@@ -39,9 +39,15 @@ def exact_product(+m: U32,+s: U32,+a: Nat,+cap: Nat,word: {L.pow2(32n) == cap : 
   Equal.trans(Nat,U32.to_nat(U32.mul(s,m)),Nat.mul(U32.to_nat(s),b),Nat.mul(a,b),
     L.u32_mul_nat(s,m,Big.below_word(Nat.mul(U32.to_nat(s),b),cap,word,fit)),Equal.cong(Nat,Nat,v => Nat.mul(v,b),U32.to_nat(s),a,eq))
 
-def index_rank(+q: U32,+cap: Nat,word: {L.pow2(32n) == cap : Nat},fit: N.lt(Nat.add(U32.to_nat(q),70n),cap)) ->
-    {U32.to_nat(U32.add(q,70)) == Nat.add(U32.to_nat(q),70n) : Nat}:
-  L.u32_add_nat(q,70,Big.below_word(Nat.add(U32.to_nat(q),70n),cap,word,fit))
+# Keep the literal out of the bounded addition motive (bendlang/bend#1071).
+def add_rank(+q: U32,+b: U32,+k: Nat,+cap: Nat,word: {L.pow2(32n) == cap : Nat},
+    +rank: {U32.to_nat(b) == k : Nat},fit: N.lt(Nat.add(U32.to_nat(q),k),cap)) ->
+    {U32.to_nat(U32.add(q,b)) == Nat.add(U32.to_nat(q),k) : Nat}:
+  +r = U32.to_nat(q)
+  +t = U32.to_nat(b)
+  +room : N.lt(Nat.add(r,t),cap) = (%Equal.sym(Nat,t,k,rank) : N.lt(Nat.add(r,_),cap); fit)
+  Equal.trans(Nat,U32.to_nat(U32.add(q,b)),Nat.add(r,t),Nat.add(r,k),
+    L.u32_add_nat(q,b,Big.below_word(Nat.add(r,t),cap,word,room)),Equal.cong(Nat,Nat,v => Nat.add(r,v),t,k,rank))
 
 def words(+m: U32,+x: U32,+unit: Nat,+cap: Nat,+block: {L.pow2(18n) == unit : Nat},+word: {L.pow2(32n) == cap : Nat},
     sum_fit: N.lt(Nat.add(U32.to_nat(x),24n),cap),
@@ -51,6 +57,6 @@ def words(+m: U32,+x: U32,+unit: Nat,+cap: Nat,+block: {L.pow2(18n) == unit : Na
   +p = product(m,x)
   +a = Nat.add(U32.to_nat(x),24n)
   +b = U32.to_nat(m)
-  +eq = L.u32_add_nat(x,24,Big.below_word(a,cap,word,sum_fit))
+  +eq = add_rank(x,24,24n,cap,word,{==},sum_fit)
   Estimate{division(p,unit,Nat.mul(a,b),block,exact_product(m,s,a,cap,word,eq,product_fit)),low_room(p,unit,block),
-    index_rank(quotient(m,x),cap,word,index_fit)}
+    add_rank(quotient(m,x),70,70n,cap,word,{==},index_fit)}
