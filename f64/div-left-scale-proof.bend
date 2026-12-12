@@ -30,11 +30,11 @@ def shift_cap(large: Bool,+n: Nat,+k: Nat,+z: Nat,+limit: Nat,+low: Nat,
 def exact(+n: Nat,+z: Nat,+k: Nat,+lim: Nat,+half: Nat,
     lo: N.le(L.pow2(63n),n),hi: N.lt(z,lim),placed: {z == Nat.mul(n,L.pow2(k)) : Nat},cap: {L.pow2(117n) == lim : Nat},
     shape: {L.pow2(63n) == half : Nat}) ->
-    &g: Nat -> N.lt(0n,L.pow2(g)) & {Nat.mul(L.pow2(g),L.pow2(k)) == half : Nat}:
+    &g: Nat -> N.lt(0n,L.pow2(g)) & {Nat.add(g,k) == 63n : Nat} & {Nat.mul(L.pow2(g),L.pow2(k)) == half : Nat}:
   +p = Nat.mul(L.pow2(63n),L.pow2(54n))
   +edge = Equal.trans(Nat,p,L.pow2(117n),lim,Pow.split_power(63n,54n,117n,{==}),cap)
   +bound = shift_cap(Nat.is_lt(k,54n),n,k,z,lim,L.pow2(63n),{==},placed,hi,lo,edge)
   +small = N.le_trans(k,54n,63n,N.le_of_lt(k,54n,bound),{==})
   +g = Nat.sub(63n,k)
   +eq = N.sub_add_cancel(63n,k,small)
-  (g,Field.pow2_pos(g),Grid.factor(k,g,half,eq,shape))
+  (g,Field.pow2_pos(g),eq,Grid.factor(k,g,half,eq,shape))
