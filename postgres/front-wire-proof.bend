@@ -1,0 +1,65 @@
+import Base
+import ./codec.bend as C
+import ./cursor-proof.bend as K
+import ./decode-fields-proof.bend as D
+import ./decode-frame-proof.bend as Bk
+import ./decode-front-frame-proof.bend as Front
+import ./decode-values-proof.bend as R
+import ./encode-frame-proof.bend as Frame
+import ./encode-image-proof.bend as I
+import ./encode-lanes-proof.bend as E
+import ./encode-value-proof.bend as W
+import ./feed-proof.bend as F
+import ./feed-view-proof.bend as V
+import ../lemmas/array.bend as T
+import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
+import bend-mathlib@0.8.0.0/nat.bend as N
+
+def tag_len(+size: U32,+len: U32,+p: String,+lim: Nat,
+  sized: {String.length(p) == U32.to_nat(size) : Nat},wide: {Nat.add(String.length(p),1n) == U32.to_nat(len) : Nat},
+  +room: N.lt(Nat.add(U32.to_nat(size),1n),lim),cap: N.le(lim,L.pow2(32n))) -> {U32.add(size,1) == len : U32}:
+  L.u32_to_nat_inj(U32.add(size,1),len,
+    Equal.trans(Nat,U32.to_nat(U32.add(size,1)),Nat.add(U32.to_nat(size),1n),U32.to_nat(len),
+      Bk.bounded_add(size,1,1n,1n,lim,{==},{==},room,cap),
+      (%sized : {Nat.add(_,1n) == U32.to_nat(len) : Nat}; wide)))
+
+def tagged_fit(+n: U32,+u: T.Tree<U32>,+len: U32,+t: T.Tree<U32>,+tag: U32,+lim: Nat,
+  view: {F.octets(len,t) == Frame.tagged(tag,n,F.octets(n,u)) : String},
+  +room: N.lt(Nat.add(U32.to_nat(n),8n),lim),+cap: N.le(lim,L.pow2(32n))) -> {U32.add(U32.add(n,4),1) == len : U32}:
+  +p = F.octets(n,u)
+  +size = U32.add(n,4)
+  +body_size = Bk.bounded_add(n,4,4n,8n,lim,{==},{==},room,cap)
+  +pkt : {String.length(Frame.packet(n,p)) == U32.to_nat(size) : Nat} = (
+    %Equal.sym(Nat,U32.to_nat(size),Nat.add(U32.to_nat(n),4n),body_size) : {Nat.add(4n,String.length(p)) == _ : Nat};
+    %Equal.sym(Nat,String.length(p),U32.to_nat(n),V.size(n,u)) : {Nat.add(4n,_) == Nat.add(U32.to_nat(n),4n) : Nat};
+    N.add_comm(4n,U32.to_nat(n)))
+  +wide = Equal.trans(Nat,Nat.add(String.length(Frame.packet(n,p)),1n),Nat.add(1n,String.length(Frame.packet(n,p))),U32.to_nat(len),
+    N.add_comm(String.length(Frame.packet(n,p)),1n),I.length(len,t,Frame.tagged(tag,n,p),view))
+  +small : N.lt(Nat.add(U32.to_nat(size),1n),lim) = (
+    %Equal.sym(Nat,U32.to_nat(size),Nat.add(U32.to_nat(n),4n),body_size) : N.lt(Nat.add(_,1n),lim);
+    %Equal.sym(Nat,Nat.add(Nat.add(U32.to_nat(n),4n),1n),Nat.add(U32.to_nat(n),5n),N.add_assoc(U32.to_nat(n),4n,1n)) : N.lt(_,lim);
+    N.lt_of_le_of_lt(Nat.add(U32.to_nat(n),5n),Nat.add(U32.to_nat(n),8n),lim,N.add_le_add_left(5n,8n,U32.to_nat(n),{==}),room))
+  tag_len(size,len,Frame.packet(n,p),lim,pkt,wide,small,cap)
+
+def tagged(+phase: Front.Mode,+tag: U32,+n: U32,+u: T.Tree<U32>,+lim: Nat,-m: C.Front,
+  +room: N.lt(Nat.add(U32.to_nat(n),8n),lim),cap: N.le(lim,L.pow2(32n)),
+  decoder: Front.Body(Front.mode(phase),B.b8(tag),m,F.octets(n,u),lim),
+  image: I.Encoded<C.frame(tag,K.bytes(n,u)),Frame.tagged(tag,n,F.octets(n,u)),lim>) ->
+  {C.decode.front(Front.mode(phase),C.frame(tag,K.bytes(n,u))) == Some{m} : Maybe<&1,C.Front>}:
+  I.Encoded{+len,+t,eq,+store,+view} = image
+  +p = F.octets(n,u)
+  %Equal.sym(B.Bytes,C.frame(tag,K.bytes(n,u)),K.bytes(len,t),eq) : {C.decode.front(Front.mode(phase),_) == Some{m} : Maybe<&1,C.Front>}
+  Front.tagged_start(phase,len,t,m,Front.tag_read(Front.mode(phase),B.b8(tag),U32.add(n,4),len,t,lim,p,m,store,tagged_fit(n,u,len,t,tag,lim,view,room,cap),decoder,
+    R.u8(len,t,0,len,True{},Frame.packet(n,p),lim,tag,store,Bk.full_span(len,t,Frame.tagged(tag,n,p),view))))
+
+def body(+phase: Front.Mode,+tag: U32,+lim: Nat,-m: C.Front,-b: B.Bytes,+p: String,
+  +room: N.lt(Nat.add(String.length(p),8n),lim),+cap: N.le(lim,L.pow2(32n)),
+  decode: Front.Body(Front.mode(phase),B.b8(tag),m,p,lim),image: I.Encoded<b,p,lim>) ->
+  {C.decode.front(Front.mode(phase),C.frame(tag,b)) == Some{m} : Maybe<&1,C.Front>}:
+  I.Encoded{+len,+t,shape,+store,+view} = image
+  +fit : N.lt(Nat.add(U32.to_nat(len),8n),lim) = (%I.length(len,t,p,view) : N.lt(Nat.add(_,8n),lim); room)
+  %Equal.sym(B.Bytes,b,K.bytes(len,t),shape) : {C.decode.front(Front.mode(phase),C.frame(tag,_)) == Some{m} : Maybe<&1,C.Front>}
+  tagged(phase,tag,len,t,lim,m,fit,cap,
+    (%Equal.sym(String,F.octets(len,t),p,view) : Front.Body(Front.mode(phase),B.b8(tag),m,_,lim); decode),
+    Frame.frame_image(tag,len,t,lim,store,fit,cap))
