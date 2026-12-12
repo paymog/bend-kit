@@ -1,6 +1,10 @@
 import Base
 import ./parse.bend as P
 import ./json.bend as J
+import ./json-token-proof.bend as Token
+import ./json-number-string-proof.bend as Number
+import ./json-whitespace-proof.bend as Space
+import ./json-suffix-agreement-proof.bend as Suffix
 import ../encoding/utf8-spec.bend as Utf8
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
@@ -47,3 +51,15 @@ def replay(+c: P.Cur,+v: J.Val,+s: String,+at: U32,+left: Nat,
   %Equal.sym(Bool,U32.is_lt(P.off(c),at),True{},go) :
     {P.rec.go(~J.Val,~J.Fr,~J.open,~J.next,1n+P.fuel(c),P.progress.if(P.Step<J.Val,J.Fr>,_,P.Leaf{v},end,at),Nil{}) == P.Ok{v,end} : P.Res<J.Val>}
   {==}
+
+def skip_before(+w: String,+s: String,+o: U32,+left: Nat,
+    white: Token.All(~J.is_ws,w),+stop: Suffix.nonspace(s)) ->
+    {J.open(P.Cur{w ++ s,o,left}) == J.open(Number.place(s,Token.advance(w,s,o,left))) : P.Res<P.Step<J.Val,J.Fr>>}:
+  +mid = Token.advance(w,s,o,left)
+  +placed = Number.place(s,mid)
+  +a = Space.string_open(w,s,o,left,white,Suffix.string_stop(s,stop))
+  +b = Space.string_open(SNil{},s,P.off(mid),P.fuel(mid),Unit{},Suffix.string_stop(s,stop))
+  Equal.trans(P.Res<P.Step<J.Val,J.Fr>>,J.open(P.Cur{w ++ s,o,left}),Space.string_body(mid),J.open(placed),a,
+    Equal.trans(P.Res<P.Step<J.Val,J.Fr>>,Space.string_body(mid),Space.string_body(placed),J.open(placed),
+      Equal.cong(P.Cur,P.Res<P.Step<J.Val,J.Fr>>,Space.string_body,mid,placed,Number.at_tail(w,s,o,left)),
+      Equal.sym(P.Res<P.Step<J.Val,J.Fr>>,J.open(placed),Space.string_body(placed),b)))
