@@ -59,7 +59,7 @@ def after(-s: R.St,+old: U32,+len: U32,eq: {endpoint(s) == len : U32},
   N.lt_irrefl(o)(N.lt_of_lt_of_le(o,n,o,short,near))
 
 def conclude(+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32>,-older: Bytes.Bytes & R.St,-newer: Bytes.Bytes & R.St,
-    replayed: Append.Replay<D.Buf(old,a),D.Buf(len,b),older,newer>,
+    -done: Bool,-cap: Nat,replayed: Append.Replay<D.Buf(old,a),D.Buf(len,b),older,newer,done,cap>,
     -v: R.Val,got: {newer == (D.Buf(len,b),R.SOk{v,len}) : Bytes.Bytes & R.St},
     w: Inv.Follows(older,old,a,0),short: N.lt(U32.to_nat(old),U32.to_nat(len))) ->
     {R.run.step(older) == (D.Buf(old,a),R.More{}) : Bytes.Bytes & R.Step}:
@@ -73,7 +73,7 @@ def conclude(+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32>,-older: B
       +st_eq = Equal.cong(Bytes.Bytes & R.St,U32,x => endpoint(state(x)),p,ok,Equal.trans(Bytes.Bytes & R.St,p,newer,ok,same,got))
       Empty.absurd({R.run.step(older) == (D.Buf(old,a),R.More{}) : Bytes.Bytes & R.Step},
         after(s,old,len,st_eq,upper(s,old,ready),short))
-    case Append.Resumed{paused,fuel,phase,park,run}:
+    case Append.Resumed{paused,fuel,phase,park,run,halt,room}:
       (s,(+old_s,ready)) = w
       -p = D.Buf(old,a)
       -x : Bytes.Bytes & R.St = (p,s)
@@ -93,7 +93,8 @@ def prefix(+fuel: Nat,+extra: Nat,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tre
   -l = R.run.state(fuel,(D.Buf(old,a),R.SHead{0,Nil{}}))
   -r = R.run.state(Nat.add(fuel,extra),(D.Buf(len,b),R.SHead{0,Nil{}}))
   +at : Step.Cursor<0,old,0> = Step.Cursor{{==},N.zero_le(U32.to_nat(old))}
-  conclude(old,a,len,b,l,r,Append.run(fuel,R.SHead{0,Nil{}},extra,old,a,len,b,0,tail,count,limit,env,width,nonempty,at,halted),
+  conclude(old,a,len,b,l,r,Fuel.halted(Nat.add(fuel,extra),(D.Buf(len,b),R.SHead{0,Nil{}})),Nat.add(fuel,extra),
+    Append.run(fuel,R.SHead{0,Nil{}},extra,old,a,len,b,0,tail,count,limit,env,width,nonempty,at,halted),
     v,E.unpack_success(R.run.state(Nat.add(fuel,extra),(D.Buf(len,b),R.SHead{0,Nil{}})),D.Buf(len,b),v,len,got),
     Run.run(fuel,R.SHead{0,Nil{}},old,a,0,limit,Append.shape(old,a,len,b,tail,limit,env,width),at),short)
 

@@ -1,6 +1,7 @@
 import Base
 import ./pure.bend as R
 import ./delimiter-proof.bend as D
+import ./run-fuel-proof.bend as Fuel
 import ./driver-rebase-proof.bend as Driver
 import ./blob-prefix-proof.bend as Blob
 import ./item-prefix-proof.bend as Item
@@ -18,11 +19,15 @@ def waiting(s: R.St) -> Bool:
     case R.SBlob{k,n,i,stack}: True{}
     case _: False{}
 
+def Resume(+f: Nat,-step: Bytes.Bytes & R.St,-wait: Bytes.Bytes & R.St) -> Type:
+  {R.run.state(f,step) == R.run.state(1n+f,wait) : Bytes.Bytes & R.St} &
+  {Fuel.halted(f,step) == Fuel.halted(1n+f,wait) : Bool}
+
 # A native transition either survives append or left a phase that can replay it.
 type Move<-before: Bytes.Bytes,-after: Bytes.Bytes,-left: Bytes.Bytes & R.St,-right: Bytes.Bytes & R.St> is Type:
   Same{exact: {D.replace_buffer(after,left) == right : Bytes.Bytes & R.St}}
   Parked{-state: R.St,waiting: {waiting(state) == True{} : Bool},exact: {left == (before,R.SWait{state}) : Bytes.Bytes & R.St},
-    resume: @+f: Nat -> {R.run.state(f,right) == R.run.state(1n+f,(after,state)) : Bytes.Bytes & R.St}}
+    resume: @+f: Nat -> Resume(f,right,(after,state))}
 
 def blob_case(fits: Bool,+kind: Item.BlobKind,+n: U32,+i: U32,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32>,+tail: String,+limit: Nat,
     -stack: List<&1,R.Frame>,env: Blob.Extension<old,a,len,b,tail,limit>,safe: N.lt(Nat.add(U32.to_nat(n),2n),L.pow2(32n)),
@@ -36,7 +41,7 @@ def blob_case(fits: Bool,+kind: Item.BlobKind,+n: U32,+i: U32,+old: U32,+a: Tree
       +w = U32.add(n,2)
       %Equal.sym(Bool,Bytes.fits(old,i,w),False{},test) :
         Move<D.Buf(old,a),D.Buf(len,b),R.blob.fit(_,k,n,i,stack,D.Buf(old,a)),R.blob.room(k,n,i,stack,(D.Buf(len,b),len))>
-      Parked{R.SBlob{k,n,i,stack},{==},{==},f => {==}}
+      Parked{R.SBlob{k,n,i,stack},{==},{==},f => ({==},{==})}
 
 def blob(+kind: Item.BlobKind,+n: U32,+i: U32,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32>,+tail: String,+limit: Nat,
     -stack: List<&1,R.Frame>,env: Blob.Extension<old,a,len,b,tail,limit>,safe: N.lt(Nat.add(U32.to_nat(n),2n),L.pow2(32n))) ->

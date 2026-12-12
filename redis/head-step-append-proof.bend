@@ -4,6 +4,7 @@ import ./delimiter-proof.bend as D
 import ./line-prefix-proof.bend as Line
 import ./blob-prefix-proof.bend as Blob
 import ./blob-step-append-proof.bend as Move
+import ./run-fuel-proof.bend as Fuel
 import ./header-dispatch-proof.bend as Tag
 import ./line-rebase-proof.bend as LR
 import ./head-step-rebase-proof.bend as Rebase
@@ -106,12 +107,13 @@ def repark(+s: U32,+scan: U32,+p: U32,near: N.le(U32.to_nat(s),U32.to_nat(scan))
 
 def replay(+f: Nat,+t: U32,+i: U32,+scan: U32,+park: U32,+seek: U32,+len: U32,+b: Tree.Tree<U32>,-stack: List<&1,R.Frame>,
     at: {seek == park : U32},
-    e: {Bytes.find.from(D.Buf(len,b),"\r\n",scan) == Bytes.find.from(D.Buf(len,b),"\r\n",seek) : Bytes.Bytes & Maybe<&2,U32>}) ->
-    {R.run.state(f,R.head.eol(t,i,stack,Bytes.find.from(D.Buf(len,b),"\r\n",scan))) ==
-      R.run.state(1n+f,(D.Buf(len,b),R.SLine{t,i,park,stack})) : Bytes.Bytes & R.St}:
-  %at : {R.run.state(f,R.head.eol(t,i,stack,Bytes.find.from(D.Buf(len,b),"\r\n",scan))) ==
-    R.run.state(1n+f,(D.Buf(len,b),R.SLine{t,i,_,stack})) : Bytes.Bytes & R.St}
-  D.line_state(f,t,i,scan,seek,stack,len,b,e)
+    +e: {Bytes.find.from(D.Buf(len,b),"\r\n",scan) == Bytes.find.from(D.Buf(len,b),"\r\n",seek) : Bytes.Bytes & Maybe<&2,U32>}) ->
+    Move.Resume(f,R.head.eol(t,i,stack,Bytes.find.from(D.Buf(len,b),"\r\n",scan)),(D.Buf(len,b),R.SLine{t,i,park,stack})):
+  %at : Move.Resume(f,R.head.eol(t,i,stack,Bytes.find.from(D.Buf(len,b),"\r\n",scan)),(D.Buf(len,b),R.SLine{t,i,_,stack}))
+  -x = Bytes.find.from(D.Buf(len,b),"\r\n",scan)
+  -y = Bytes.find.from(D.Buf(len,b),"\r\n",seek)
+  (D.line_state(f,t,i,scan,seek,stack,len,b,e),
+    Equal.cong(Bytes.Bytes & Maybe<&2,U32>,Bool,r => Fuel.halted(f,R.head.eol(t,i,stack,r)),x,y,e))
 
 def miss(+t: U32,+i: U32,+scan: U32,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32>,
     +tail: String,+extra: Nat,+limit: Nat,-stack: List<&1,R.Frame>,env: Blob.Extension<old,a,len,b,tail,limit>,width: N.lt(2n,limit),
@@ -175,7 +177,7 @@ def head_case(inside: Bool,+i: U32,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tr
       %Equal.sym(Bytes.Bytes & U32,R.byte(D.Buf(old,a),i),(D.Buf(old,a),256),
         Rebase.outside_byte(i,old,a,N.le_of_not_lt(U32.to_nat(i),U32.to_nat(old),test))) :
         Move.Move<D.Buf(old,a),D.Buf(len,b),R.head(i,stack,_),R.head(i,stack,R.byte(D.Buf(len,b),i))>
-      Move.Parked{R.SHead{i,stack},{==},{==},f => {==}}
+      Move.Parked{R.SHead{i,stack},{==},{==},f => ({==},{==})}
     case True{}:
       +x = Packed.peek(a,i)
       +y = Packed.peek(b,i)
