@@ -492,3 +492,117 @@ def seek_bounds(+needle: String,+s: String,+i: Nat,+e: Nat,
   +k = String.length(needle)
   +n = String.length(s)
   hit_in_range(Nat.is_lt(n,k),Nat.is_lt(Nat.sub(n,k),i),needle,s,i,e,{==},{==},found)
+
+def past_hit(+n: Nat,+i: Nat,+e: Nat,h: N.lt(Nat.sub(n,2n),i),
+    bounds: N.le(2n,n) & N.le(i,Nat.sub(n,2n)) & N.le(i,e) & N.le(Nat.add(e,2n),n)) ->
+    {Some{e} == None{} : Maybe<&2,Nat>}:
+  (room,start,lo,hi) = bounds
+  Empty.absurd({Some{e} == None{} : Maybe<&2,Nat>},
+    N.lt_irrefl(i)(N.lt_of_le_of_lt(i,Nat.sub(n,2n),i,start,h)))
+
+def seek_past_result(m: Maybe<&2,Nat>,+s: String,+i: Nat,h: N.lt(Nat.sub(String.length(s),2n),i),
+    exact: {Search.seek(s,"\r\n",i) == m : Maybe<&2,Nat>}) -> {m == None{} : Maybe<&2,Nat>}:
+  match m:
+    case None{}: {==}
+    case Some{+e}: past_hit(String.length(s),i,e,h,seek_bounds("\r\n",s,i,e,exact))
+
+def seek_past(+s: String,+i: Nat,h: N.lt(Nat.sub(String.length(s),2n),i)) ->
+    {Search.seek(s,"\r\n",i) == None{} : Maybe<&2,Nat>}:
+  seek_past_result(Search.seek(s,"\r\n",i),s,i,h,{==})
+
+def empty_search(+x: String,+n: Nat,+i: Nat,+p: Nat,+length: {String.length(x) == n : Nat},
+    +at: {p == Nat.sub(n,1n) : Nat},+edge: {Nat.sub(n,1n) == 1n+Nat.sub(n,2n) : Nat},
+    miss: {Search.seek(x,"\r\n",i) == None{} : Maybe<&2,Nat>}) ->
+    {Search.seek(x,"\r\n",i) == Search.seek(x,"\r\n",p) : Maybe<&2,Nat>}:
+  +past : N.lt(Nat.sub(String.length(x),2n),p) = (
+    %Equal.sym(Nat,String.length(x),n,length) : N.lt(Nat.sub(_,2n),p)
+    %Equal.sym(Nat,p,Nat.sub(n,1n),at) : N.lt(Nat.sub(n,2n),_)
+    %Equal.sym(Nat,Nat.sub(n,1n),1n+Nat.sub(n,2n),edge) : N.lt(Nat.sub(n,2n),_)
+    N.lt_succ_self(Nat.sub(n,2n)))
+  Equal.trans(Maybe<&2,Nat>,Search.seek(x,"\r\n",i),None{},Search.seek(x,"\r\n",p),miss,
+    Equal.sym(Maybe<&2,Nat>,Search.seek(x,"\r\n",p),None{},seek_past(x,p,past)))
+
+def linked_same(+x: String,+y: String,+i: Nat,+j: Nat,+same: {y == x : String},
+    +first: Maybe<&2,Nat>,+second: Maybe<&2,Nat>,
+    a: {first == Search.seek(y,"\r\n",i) : Maybe<&2,Nat>},b: {second == Search.seek(y,"\r\n",j) : Maybe<&2,Nat>},
+    eq: {Search.seek(x,"\r\n",i) == Search.seek(x,"\r\n",j) : Maybe<&2,Nat>}) ->
+    {first == second : Maybe<&2,Nat>}:
+  Equal.trans(Maybe<&2,Nat>,first,Search.seek(x,"\r\n",i),second,
+    Equal.trans(Maybe<&2,Nat>,first,Search.seek(y,"\r\n",i),Search.seek(x,"\r\n",i),a,
+      Equal.cong(String,Maybe<&2,Nat>,s => Search.seek(s,"\r\n",i),y,x,same)),
+    Equal.trans(Maybe<&2,Nat>,Search.seek(x,"\r\n",i),Search.seek(x,"\r\n",j),second,eq,
+      Equal.sym(Maybe<&2,Nat>,second,Search.seek(x,"\r\n",j),
+        Equal.trans(Maybe<&2,Nat>,second,Search.seek(y,"\r\n",j),Search.seek(x,"\r\n",j),b,
+          Equal.cong(String,Maybe<&2,Nat>,s => Search.seek(s,"\r\n",j),y,x,same)))))
+
+def pull_miss(+x: String,+i: Nat,+r: Maybe<&2,Nat>,linked: {r == Search.seek(x,"\r\n",i) : Maybe<&2,Nat>},
+    miss: {r == None{} : Maybe<&2,Nat>}) -> {Search.seek(x,"\r\n",i) == None{} : Maybe<&2,Nat>}:
+  Equal.trans(Maybe<&2,Nat>,Search.seek(x,"\r\n",i),r,None{},Equal.sym(Maybe<&2,Nat>,r,Search.seek(x,"\r\n",i),linked),miss)
+
+def empty_equality(+s: U32,+j: U32,+len: U32,+tree: Tree.Tree<U32>,+limit: Nat,+b: Shape(len,tree),
+    +bound: N.lt(Nat.add(U32.to_nat(len),3n),limit),+fits: N.le(limit,L.pow2(32n)),+width: N.lt(2n,limit),
+    +x: String,+same: {Bytes.to_string(Buf(len,tree)) == x : String},
+    eq: {Search.seek(x,"\r\n",U32.to_nat(s)) == Search.seek(x,"\r\n",U32.to_nat(j)) : Maybe<&2,Nat>}) ->
+    {Bytes.find.from(Buf(len,tree),"\r\n",s) == Bytes.find.from(Buf(len,tree),"\r\n",j) : Bytes.Bytes & Maybe<&2,U32>}:
+  +y = Bytes.to_string(Buf(len,tree))
+  +first = Search.result(Bytes.find.from(Buf(len,tree),"\r\n",s))
+  +second = Search.result(Bytes.find.from(Buf(len,tree),"\r\n",j))
+  same_at(len,tree,"\r\n",s,j,linked_same(x,y,U32.to_nat(s),U32.to_nat(j),same,first,second,
+    Search.seek_linked_tree(len,tree,"\r\n",s,b,limit,bound,fits,width),
+    Search.seek_linked_tree(len,tree,"\r\n",j,b,limit,bound,fits,width),eq))
+
+def empty_overlap(+s: U32,+j: U32,+old: U32,+prior: Tree.Tree<U32>,+len: U32,+tree: Tree.Tree<U32>,
+    +limit: Nat,+a: Shape(old,prior),+b: Shape(len,tree),
+    +old_bound: N.lt(Nat.add(U32.to_nat(old),3n),limit),+new_bound: N.lt(Nat.add(U32.to_nat(len),3n),limit),
+    +fits: N.le(limit,L.pow2(32n)),+width: N.lt(2n,limit),
+    +same: {Bytes.to_string(Buf(len,tree)) == Bytes.to_string(Buf(old,prior)) : String},
+    +last: {U32.to_nat(j) == Nat.sub(U32.to_nat(old),1n) : Nat},
+    +edge: {Nat.sub(U32.to_nat(old),1n) == 1n+Nat.sub(U32.to_nat(old),2n) : Nat},
+    +miss: {Search.result(Bytes.find.from(Buf(old,prior),"\r\n",s)) == None{} : Maybe<&2,Nat>}) ->
+    {Bytes.find.from(Buf(len,tree),"\r\n",s) == Bytes.find.from(Buf(len,tree),"\r\n",j) : Bytes.Bytes & Maybe<&2,U32>}:
+  +x = Bytes.to_string(Buf(old,prior))
+  +i = U32.to_nat(s)
+  empty_equality(s,j,len,tree,limit,b,new_bound,fits,width,x,same,
+    empty_search(x,U32.to_nat(old),i,U32.to_nat(j),linked_length(old,prior,limit,a,old_bound,fits),last,edge,
+      pull_miss(x,i,Search.result(Bytes.find.from(Buf(old,prior),"\r\n",s)),
+        Search.seek_linked_tree(old,prior,"\r\n",s,a,limit,old_bound,fits,width),miss)))
+
+def empty_overlap_at(+s: U32,+j: U32,+old: U32,+prior: Tree.Tree<U32>,+len: U32,+tree: Tree.Tree<U32>,
+    +limit: Nat,+a: Shape(old,prior),+b: Shape(len,tree),
+    +old_bound: N.lt(Nat.add(U32.to_nat(old),3n),limit),+new_bound: N.lt(Nat.add(U32.to_nat(len),3n),limit),
+    +fits: N.le(limit,L.pow2(32n)),width: N.lt(2n,limit),
+    +same: {Bytes.to_string(Buf(len,tree)) == Bytes.to_string(Buf(old,prior)) : String},
+    +last: {U32.to_nat(j) == Nat.sub(U32.to_nat(old),1n) : Nat},
+    bounds: N.le(2n,U32.to_nat(old)) & N.le(U32.to_nat(s),Nat.sub(U32.to_nat(old),2n)) &
+      {Nat.sub(U32.to_nat(old),1n) == 1n+Nat.sub(U32.to_nat(old),2n) : Nat},
+    miss: {Search.result(Bytes.find.from(Buf(old,prior),"\r\n",s)) == None{} : Maybe<&2,Nat>}) ->
+    {Bytes.find.from(Buf(len,tree),"\r\n",s) == Bytes.find.from(Buf(len,tree),"\r\n",j) : Bytes.Bytes & Maybe<&2,U32>}:
+  (room,start,edge) = bounds
+  empty_overlap(s,j,old,prior,len,tree,limit,a,b,old_bound,new_bound,fits,width,same,last,edge,miss)
+
+def joined_empty(+x: String,+y: String,+tail: String,joined: {y == x ++ tail : String},empty: {tail == "" : String}) ->
+    {y == x : String}:
+  Equal.trans(String,y,x ++ tail,x,joined,Equal.trans(String,x ++ tail,x ++ "",x,
+    Equal.cong(String,String,s => x ++ s,tail,"",empty),Resume.append_nil(x)))
+
+type Suffix<-tail: String> is Data:
+  EmptySuffix{same: {tail == "" : String}}
+  NonemptySuffix{+extra: Nat, length: {String.length(tail) == 1n+extra : Nat}}
+
+def resume_crlf_suffix(+s: U32,+old: U32,+prior: Tree.Tree<U32>,+len: U32,+tree: Tree.Tree<U32>,
+    +tail: String,+limit: Nat,+a: Shape(old,prior),+b: Shape(len,tree),
+    +old_bound: N.lt(Nat.add(U32.to_nat(old),3n),limit),+new_bound: N.lt(Nat.add(U32.to_nat(len),3n),limit),
+    +fits: N.le(limit,L.pow2(32n)),+width: N.lt(2n,limit),positive: N.le(1n,U32.to_nat(old)),
+    +joined: {Bytes.to_string(Buf(len,tree)) == Bytes.to_string(Buf(old,prior)) ++ tail : String},
+    suffix: Suffix<tail>,+miss: {Search.result(Bytes.find.from(Buf(old,prior),"\r\n",s)) == None{} : Maybe<&2,Nat>}) ->
+    {Bytes.find.from(Buf(len,tree),"\r\n",s) == Bytes.find.from(Buf(len,tree),"\r\n",U32.max(s,U32.sub(old,1))) : Bytes.Bytes & Maybe<&2,U32>}:
+  match suffix:
+    case NonemptySuffix{+extra,length}:
+      resume_crlf(s,old,prior,len,tree,tail,extra,limit,a,b,old_bound,new_bound,fits,width,positive,joined,length,miss)
+    case EmptySuffix{+empty}:
+      +same = joined_empty(Bytes.to_string(Buf(old,prior)),Bytes.to_string(Buf(len,tree)),tail,joined,empty)
+      +j = U32.sub(old,1)
+      +last = L.u32_sub_nat(old,1,positive)
+      at_overlap(U32.is_lt(s,j),s,j,len,tree,{==},h =>
+        +above : N.lt(U32.to_nat(s),Nat.sub(U32.to_nat(old),1n)) = (%last : N.lt(U32.to_nat(s),_); h)
+        empty_overlap_at(s,j,old,prior,len,tree,limit,a,b,old_bound,new_bound,fits,width,same,last,crlf_overlap(U32.to_nat(old),U32.to_nat(s),above),miss))
