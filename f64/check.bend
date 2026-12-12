@@ -21,6 +21,15 @@ def read(+s: String) -> IO(Unit):
     IO.print(s)
     read.m(F.F64.read(s))
 
+def expect_text(ok: Bool,got: String) -> IO(Unit):
+  match ok:
+    case True{}: IO.pure(Unit,Unit{})
+    case False{}: IO.die(Unit,1,"incorrect shortest power-of-two text: " ++ got)
+
+def shortest_power(+ex: U32,want: String) -> IO(Unit):
+  +got = F.F64.show(F.F64{U32.shln(ex,20n),0})
+  expect_text(String.eq(got,want),got)
+
 def main() -> IO(Unit):
   +one = F.F64.one()
   do IO<Unit>:
@@ -46,3 +55,7 @@ def main() -> IO(Unit):
     read("-1e-400")
     read("nan")
     read("1.5x")
+    shortest_power(999,"5.960464477539063e-08")
+    shortest_power(1112,"6.189700196426902e+26")
+    shortest_power(6,"7.120236347223045e-307")
+    shortest_power(66,"8.209073602596753e-289")
