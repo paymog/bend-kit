@@ -8,11 +8,11 @@ import ./myers-row-seed-proof.bend as Seed
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
-def next_ready(~A: Data,~eq: A -> A -> Bool,~ax: U32 -> A,~bx: U32 -> A,+g: T.Geo,+r: U32,+rev: Bool,+base: Nat,+xs: C.Words(),
+def next_ready(~E: Data,~A: Data,~eq: A -> A -> Bool,~ax: E -> U32 -> A,~bx: E -> U32 -> A,+lookup_state: E,+g: T.Geo,+r: U32,+rev: Bool,+base: Nat,+xs: C.Words(),
   e: {U32.to_nat(U32.add(r,1)) == 1n+U32.to_nat(r) : Nat},
-  current: F.Current((dir => d => F.eval(~A,~eq,~ax,~bx,g,r,dir,d)),rev,xs,1n+base,U32.to_nat(r))) ->
-  Seed.Ready(~Unit,~D.hit(~A,~eq,~ax,~bx,rev,g),Unit{},U32.to_nat(T.geo.n(g)),g,xs,base,U32.to_nat(U32.add(r,1))):
-  %Equal.sym(Nat,U32.to_nat(U32.add(r,1)),1n+U32.to_nat(r),e) : Seed.Ready(~Unit,~D.hit(~A,~eq,~ax,~bx,rev,g),Unit{},U32.to_nat(T.geo.n(g)),g,xs,base,_)
+  current: F.Current((dir => d => F.eval(~E,~A,~eq,~ax,~bx,lookup_state,g,r,dir,d)),rev,xs,1n+base,U32.to_nat(r))) ->
+  Seed.Ready(~D.Env<E>,~D.probe(~E,~A,~eq,~ax,~bx),D.Env{lookup_state,rev,g},U32.to_nat(T.geo.n(g)),g,xs,base,U32.to_nat(U32.add(r,1))):
+  %Equal.sym(Nat,U32.to_nat(U32.add(r,1)),1n+U32.to_nat(r),e) : Seed.Ready(~D.Env<E>,~D.probe(~E,~A,~eq,~ax,~bx),D.Env{lookup_state,rev,g},U32.to_nat(T.geo.n(g)),g,xs,base,_)
   current
 
 type Limits<-g: T.Geo,-r: U32,-fuel: Nat,-slack: Nat,-cap: Nat> is Data:

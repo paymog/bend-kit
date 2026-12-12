@@ -22,14 +22,14 @@ def slot(+g: T.Geo,+k: U32) -> {C.opposite(g,k) == C.at(g,Opp.opposite(g,k)) : U
   %K.bias(off,n,m) : {U32.sub(_,k) == C.at(g,Opp.opposite(g,k)) : U32}
   Equal.sym(U32,C.at(g,Opp.opposite(g,k)),U32.sub(U32.add(off,Opp.delta(g)),k),K.bias(off,Opp.delta(g),k))
 
-def value(~A: Data,~eq: A -> A -> Bool,~ax: U32 -> A,~bx: U32 -> A,+rev: Bool,+g: T.Geo,+r: Nat,+base: Nat,+d: Nat,+i: Nat,+k: U32,+ys: C.Words(),+cap: Nat,
+def value(~E: Data,~A: Data,~eq: A -> A -> Bool,~ax: E -> U32 -> A,~bx: E -> U32 -> A,+lookup_state: E,+rev: Bool,+g: T.Geo,+r: Nat,+base: Nat,+d: Nat,+i: Nat,+k: U32,+ys: C.Words(),+cap: Nat,
   +diag: {Opp.opposite(g,k) == Room.diag(d,i) : U32},+sum: {r == Nat.add(d,i) : Nat},+pow: {cap == L.pow2(32n) : Nat},
   center: {U32.to_nat(T.geo.off(g)) == Nat.add(base,r) : Nat},edge: N.lt(Nat.add(Nat.add(base,r),r),cap),
-  rows: Row.Entries(ys,base,1n+r,j => Seed.value(~Unit,~D.hit(~A,~eq,~ax,~bx,rev,g),Unit{},U32.to_nat(T.geo.n(g)),r,j))) ->
-  {C.read(ys,C.opposite(g,k)) == Cell.end(~A,~eq,~ax,~bx,rev,g,d,i) : U32}:
+  rows: Row.Entries(ys,base,1n+r,j => Seed.value(~D.Env<E>,~D.probe(~E,~A,~eq,~ax,~bx),D.Env{lookup_state,rev,g},U32.to_nat(T.geo.n(g)),r,j))) ->
+  {C.read(ys,C.opposite(g,k)) == Cell.end(~E,~A,~eq,~ax,~bx,lookup_state,rev,g,d,i) : U32}:
   +n = Nat.add(d,i)
   +off = T.geo.off(g)
-  +x = Cell.end(~A,~eq,~ax,~bx,rev,g,d,i)
+  +x = Cell.end(~E,~A,~eq,~ax,~bx,lookup_state,rev,g,d,i)
   +nr = Equal.sym(Nat,r,n,sum)
   +good = N.lt_of_le_of_lt(d,r,1n+r,(%nr : N.le(d,_); N.le_add_right(d,i)),N.lt_succ_self(r))
   +p = Diag.position(g,base,d,i,cap,pow,(%sum : {U32.to_nat(off) == Nat.add(base,_) : Nat}; center),(%sum : N.lt(Nat.add(Nat.add(base,_),_),cap); edge))
@@ -37,9 +37,9 @@ def value(~A: Data,~eq: A -> A -> Bool,~ax: U32 -> A,~bx: U32 -> A,+rev: Bool,+g
     %Equal.sym(U32,C.opposite(g,k),C.at(g,Opp.opposite(g,k)),slot(g,k)) : {U32.to_nat(_) == Slots.slot(base,d) : Nat};
     %Equal.sym(U32,Opp.opposite(g,k),Room.diag(d,i),diag) : {U32.to_nat(C.at(g,_)) == Slots.slot(base,d) : Nat}; p)
   %Equal.sym(Nat,U32.to_nat(C.opposite(g,k)),Slots.slot(base,d),at) : {Row.value(ys,_) == x : U32}
-  +w = Seed.value(~Unit,~D.hit(~A,~eq,~ax,~bx,rev,g),Unit{},U32.to_nat(T.geo.n(g)),r,d)
-  %Equal.sym(U32,x,w,Cell.entry(~A,~eq,~ax,~bx,rev,g,r,d,i,sum)) : {Row.value(ys,Slots.slot(base,d)) == _ : U32}
-  Row.get(ys,base,1n+r,j => Seed.value(~Unit,~D.hit(~A,~eq,~ax,~bx,rev,g),Unit{},U32.to_nat(T.geo.n(g)),r,j),d,good,rows)
+  +w = Seed.value(~D.Env<E>,~D.probe(~E,~A,~eq,~ax,~bx),D.Env{lookup_state,rev,g},U32.to_nat(T.geo.n(g)),r,d)
+  %Equal.sym(U32,x,w,Cell.entry(~E,~A,~eq,~ax,~bx,lookup_state,rev,g,r,d,i,sum)) : {Row.value(ys,Slots.slot(base,d)) == _ : U32}
+  Row.get(ys,base,1n+r,j => Seed.value(~D.Env<E>,~D.probe(~E,~A,~eq,~ax,~bx),D.Env{lookup_state,rev,g},U32.to_nat(T.geo.n(g)),r,j),d,good,rows)
 
 def present(x: Maybe<&2,T.Pt>) -> Bool:
   match x:

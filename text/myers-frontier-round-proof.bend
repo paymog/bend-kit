@@ -30,31 +30,31 @@ def finish_back(-check: Bool -> C.Words() -> Nat -> Nat -> Maybe<&2,T.Pt>,-value
     case Scan.RowHit{+b,+p,d,i,rs,h,e}:
       BackHit{f,b,p,d,i,rs,h,Equal.cong(Sweep.Row,Round.State,v => Round.direction_words(v,f),out,Sweep.Row{b,Some{p}},e),front,nf}
 
-def eval(~A: Data,~eq: A -> A -> Bool,~ax: U32 -> A,~bx: U32 -> A,+g: T.Geo,+r: U32,+rev: Bool,+d: Nat) -> U32:
-  Seed.value(~Unit,~D.hit(~A,~eq,~ax,~bx,rev,g),Unit{},U32.to_nat(T.geo.n(g)),U32.to_nat(r),d)
+def eval(~E: Data,~A: Data,~eq: A -> A -> Bool,~ax: E -> U32 -> A,~bx: E -> U32 -> A,+lookup_state: E,+g: T.Geo,+r: U32,+rev: Bool,+d: Nat) -> U32:
+  Seed.value(~D.Env<E>,~D.probe(~E,~A,~eq,~ax,~bx),D.Env{lookup_state,rev,g},U32.to_nat(T.geo.n(g)),U32.to_nat(r),d)
 
-def finish_front(~A: Data,~eq: A -> A -> Bool,~ax: U32 -> A,~bx: U32 -> A,+g: T.Geo,+r: U32,+base: Nat,+rev: C.Words(),+front: Sweep.Row,+cap: Nat,
+def finish_front(~E: Data,~A: Data,~eq: A -> A -> Bool,~ax: E -> U32 -> A,~bx: E -> U32 -> A,+lookup_state: E,+g: T.Geo,+r: U32,+base: Nat,+rev: C.Words(),+front: Sweep.Row,+cap: Nat,
   center: {U32.to_nat(T.geo.off(g)) == Nat.add(base,U32.to_nat(r)) : Nat},pow: {cap == L.pow2(32n) : Nat},
   edge: N.lt(1n+Nat.add(Nat.add(base,U32.to_nat(r)),U32.to_nat(r)),cap),fit: N.lt(Nat.add(U32.to_nat(r),U32.to_nat(T.geo.n(g))),cap),
-  prior: Seed.Ready(~Unit,~D.hit(~A,~eq,~ax,~bx,True{},g),Unit{},U32.to_nat(T.geo.n(g)),g,rev,base,U32.to_nat(r)),
-  proof: Scan.Scan<(d => i => Scan.point(~A,~eq,~ax,~bx,False{},g,r,rev,d,i)),(d => eval(~A,~eq,~ax,~bx,g,r,False{},d)),base,U32.to_nat(r),0n,U32.to_nat(r),front>) ->
-  RoundScan<(dir => ys => d => i => Scan.point(~A,~eq,~ax,~bx,dir,g,r,ys,d,i)),(dir => d => eval(~A,~eq,~ax,~bx,g,r,dir,d)),base,U32.to_nat(r),Round.back(~A,~eq,~ax,~bx,g,r,front,rev),rev>:
+  prior: Seed.Ready(~D.Env<E>,~D.probe(~E,~A,~eq,~ax,~bx),D.Env{lookup_state,True{},g},U32.to_nat(T.geo.n(g)),g,rev,base,U32.to_nat(r)),
+  proof: Scan.Scan<(d => i => Scan.point(~E,~A,~eq,~ax,~bx,lookup_state,False{},g,r,rev,d,i)),(d => eval(~E,~A,~eq,~ax,~bx,lookup_state,g,r,False{},d)),base,U32.to_nat(r),0n,U32.to_nat(r),front>) ->
+  RoundScan<(dir => ys => d => i => Scan.point(~E,~A,~eq,~ax,~bx,lookup_state,dir,g,r,ys,d,i)),(dir => d => eval(~E,~A,~eq,~ax,~bx,lookup_state,g,r,dir,d)),base,U32.to_nat(r),Round.back(~E,~A,~eq,~ax,~bx,lookup_state,g,r,front,rev),rev>:
   match proof:
     case Scan.RowDone{+f,e,cells,no}:
-      -at : Bool -> C.Words() -> Nat -> Nat -> Maybe<&2,T.Pt> = dir => ys => d => i => Scan.point(~A,~eq,~ax,~bx,dir,g,r,ys,d,i)
-      -v : Bool -> Nat -> U32 = dir => d => eval(~A,~eq,~ax,~bx,g,r,dir,d)
+      -at : Bool -> C.Words() -> Nat -> Nat -> Maybe<&2,T.Pt> = dir => ys => d => i => Scan.point(~E,~A,~eq,~ax,~bx,lookup_state,dir,g,r,ys,d,i)
+      -v : Bool -> Nat -> U32 = dir => d => eval(~E,~A,~eq,~ax,~bx,lookup_state,g,r,dir,d)
       +n = U32.to_nat(r)
-      %Equal.sym(Sweep.Row,front,Sweep.Row{f,None{}},e) : RoundScan<at,v,base,n,Round.back(~A,~eq,~ax,~bx,g,r,_,rev),rev>
-      finish_back(at,v,base,n,rev,f,Sweep.sweep(~A,~eq,~ax,~bx,Round.width(r),Sweep.Row{rev,None{}},True{},g,r,Round.first(r),f),cells,no,
-        Scan.full(~A,~eq,~ax,~bx,True{},g,r,f,base,rev,cap,center,pow,edge,fit,prior))
+      %Equal.sym(Sweep.Row,front,Sweep.Row{f,None{}},e) : RoundScan<at,v,base,n,Round.back(~E,~A,~eq,~ax,~bx,lookup_state,g,r,_,rev),rev>
+      finish_back(at,v,base,n,rev,f,Sweep.sweep(~E,~A,~eq,~ax,~bx,lookup_state,Round.width(r),Sweep.Row{rev,None{}},True{},g,r,Round.first(r),f),cells,no,
+        Scan.full(~E,~A,~eq,~ax,~bx,lookup_state,True{},g,r,f,base,rev,cap,center,pow,edge,fit,prior))
     case Scan.RowHit{+f,+p,d,i,rs,h,e}:
-      FrontHit{f,p,d,i,rs,h,Equal.cong(Sweep.Row,Round.State,v => Round.back(~A,~eq,~ax,~bx,g,r,v,rev),front,Sweep.Row{f,Some{p}},e)}
+      FrontHit{f,p,d,i,rs,h,Equal.cong(Sweep.Row,Round.State,v => Round.back(~E,~A,~eq,~ax,~bx,lookup_state,g,r,v,rev),front,Sweep.Row{f,Some{p}},e)}
 
-def exact(~A: Data,~eq: A -> A -> Bool,~ax: U32 -> A,~bx: U32 -> A,+g: T.Geo,+r: U32,+base: Nat,+f: C.Words(),+b: C.Words(),+cap: Nat,
+def exact(~E: Data,~A: Data,~eq: A -> A -> Bool,~ax: E -> U32 -> A,~bx: E -> U32 -> A,+lookup_state: E,+g: T.Geo,+r: U32,+base: Nat,+f: C.Words(),+b: C.Words(),+cap: Nat,
   +center: {U32.to_nat(T.geo.off(g)) == Nat.add(base,U32.to_nat(r)) : Nat},+pow: {cap == L.pow2(32n) : Nat},
   +edge: N.lt(1n+Nat.add(Nat.add(base,U32.to_nat(r)),U32.to_nat(r)),cap),+fit: N.lt(Nat.add(U32.to_nat(r),U32.to_nat(T.geo.n(g))),cap),
-  front: Seed.Ready(~Unit,~D.hit(~A,~eq,~ax,~bx,False{},g),Unit{},U32.to_nat(T.geo.n(g)),g,f,base,U32.to_nat(r)),
-  back: Seed.Ready(~Unit,~D.hit(~A,~eq,~ax,~bx,True{},g),Unit{},U32.to_nat(T.geo.n(g)),g,b,base,U32.to_nat(r))) ->
-  RoundScan<(dir => ys => d => i => Scan.point(~A,~eq,~ax,~bx,dir,g,r,ys,d,i)),(dir => d => eval(~A,~eq,~ax,~bx,g,r,dir,d)),base,U32.to_nat(r),Round.round(~A,~eq,~ax,~bx,g,r,f,b),b>:
-  finish_front(~A,~eq,~ax,~bx,g,r,base,b,Sweep.sweep(~A,~eq,~ax,~bx,Round.width(r),Sweep.Row{f,None{}},False{},g,r,Round.first(r),b),cap,center,pow,edge,fit,back,
-    Scan.full(~A,~eq,~ax,~bx,False{},g,r,b,base,f,cap,center,pow,edge,fit,front))
+  front: Seed.Ready(~D.Env<E>,~D.probe(~E,~A,~eq,~ax,~bx),D.Env{lookup_state,False{},g},U32.to_nat(T.geo.n(g)),g,f,base,U32.to_nat(r)),
+  back: Seed.Ready(~D.Env<E>,~D.probe(~E,~A,~eq,~ax,~bx),D.Env{lookup_state,True{},g},U32.to_nat(T.geo.n(g)),g,b,base,U32.to_nat(r))) ->
+  RoundScan<(dir => ys => d => i => Scan.point(~E,~A,~eq,~ax,~bx,lookup_state,dir,g,r,ys,d,i)),(dir => d => eval(~E,~A,~eq,~ax,~bx,lookup_state,g,r,dir,d)),base,U32.to_nat(r),Round.round(~E,~A,~eq,~ax,~bx,lookup_state,g,r,f,b),b>:
+  finish_front(~E,~A,~eq,~ax,~bx,lookup_state,g,r,base,b,Sweep.sweep(~E,~A,~eq,~ax,~bx,lookup_state,Round.width(r),Sweep.Row{f,None{}},False{},g,r,Round.first(r),b),cap,center,pow,edge,fit,back,
+    Scan.full(~E,~A,~eq,~ax,~bx,lookup_state,False{},g,r,b,base,f,cap,center,pow,edge,fit,front))
