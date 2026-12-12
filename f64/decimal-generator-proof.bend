@@ -10,6 +10,8 @@ import ./decimal-add-proof.bend as Add
 import ./decimal-sub-proof.bend as Sub
 import ./decimal-order-proof.bend as Canon
 import ./decimal-large-shift-proof.bend as Large
+import ./decimal-digit-replay-proof.bend as Replay
+import ./decimal-print-digit-width-proof.bend as DigitWidth
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
@@ -84,16 +86,32 @@ def single(+even: Bool,+r: Nat,+s: Nat,+mm: Nat,+mp: Nat,+d: U32,
   %Equal.sym(Nat,Nat.mul(v,1n),v,N.mul_one(v)) : Interval.Contains(even,Nat.mul(r,10n),s,Nat.mul(mm,10n),Nat.mul(mp,10n),_)
   proof
 
+def Checked(+even: Bool,+r: Nat,+s: Nat,+mm: Nat,+mp: Nat,+ds: List<&2,U32>) -> Type:
+  Contains(even,r,s,mm,mp,ds) & Replay.digits(ds)
+
+def checked_single(+even: Bool,+r: Nat,+s: Nat,+mm: Nat,+mp: Nat,+d: U32,
+    gate: {End.above(even,Nat.add(r,mp),s) == False{} : Bool},proof: Interval.Contains(even,Nat.mul(r,10n),s,Nat.mul(mm,10n),Nat.mul(mp,10n),U32.to_nat(d))) ->
+    Checked(even,r,s,mm,mp,Con{d,Nil{}}):
+  (lo,+hi) = proof
+  (single(even,r,s,mm,mp,d,(lo,hi)),(DigitWidth.limit(even,r,mp,s,U32.to_nat(d),gate,hi),Unit{}))
+
 def GridProof(+even: Bool,ratio: Sc.Ratio,+ds: List<&2,U32>) -> Type:
   match ratio:
-    case Sc.Ratio{r,s,mp,mm}: Contains(even,r,s,mm,mp,ds)
+    case Sc.Ratio{r,s,mp,mm}: Checked(even,r,s,mm,mp,ds)
 
-def Good(ratio: Sc.Ratio) -> Data:
+def Gate(+even: Bool,ratio: Sc.Ratio) -> Type:
   match ratio:
-    case Sc.Ratio{r,s,mp,mm}: +Sigma<N.lt(r,s), _ => N.lt(0n,mp)>
+    case Sc.Ratio{r,s,mp,_}: {End.above(even,Nat.add(r,mp),s) == False{} : Bool}
 
-def Ready(+base: Nat,+st: F.St) -> Type:
-  Good(Sc.value(base,st)) & Pick.Canonical(base,st)
+type Bounds<-even: Bool,-r: Nat,-s: Nat,-mp: Nat> is Data:
+  Bounds{center: N.lt(r,s),margin: N.lt(0n,mp),gate: {End.above(even,Nat.add(r,mp),s) == False{} : Bool}}
+
+def Good(+even: Bool,ratio: Sc.Ratio) -> Data:
+  match ratio:
+    case Sc.Ratio{r,s,mp,_}: Bounds<even,r,s,mp>
+
+def Ready(+base: Nat,+even: Bool,+st: F.St) -> Type:
+  Good(even,Sc.value(base,st)) & Pick.Canonical(base,st)
 
 def Wide(+f: Nat,ratio: Sc.Ratio) -> Type:
   match ratio:
@@ -112,9 +130,9 @@ def follow_wide(+f: Nat,+mm: Nat,+mp: Nat,+s: Nat,wide: Wide(1n+f,Sc.Ratio{0n,s,
   %Equal.sym(Nat,Nat.mul(Nat.mul(a,10n),p),Nat.mul(a,Nat.mul(10n,p)),N.mul_assoc(a,10n,p)) : N.lt(s,_)
   wide
 
-def ready_for(+base: Nat,+st: F.St,+ratio: Sc.Ratio,shape: {Sc.value(base,st) == ratio : Sc.Ratio},
-    good: Good(ratio),canonical: Pick.Canonical(base,st)) -> Ready(base,st):
-  ((%Equal.sym(Sc.Ratio,Sc.value(base,st),ratio,shape) : Good(_); good),canonical)
+def ready_for(+base: Nat,+even: Bool,+st: F.St,+ratio: Sc.Ratio,shape: {Sc.value(base,st) == ratio : Sc.Ratio},
+    good: Good(even,ratio),canonical: Pick.Canonical(base,st)) -> Ready(base,even,st):
+  ((%Equal.sym(Sc.Ratio,Sc.value(base,st),ratio,shape) : Good(even,_); good),canonical)
 
 def width_for(+f: Nat,+base: Nat,+st: F.St,+ratio: Sc.Ratio,shape: {Sc.value(base,st) == ratio : Sc.Ratio},
     width: Wide(f,ratio)) -> Wide(f,Sc.value(base,st)):
@@ -125,41 +143,48 @@ def ProofAt(+f: Nat,+base: Nat,+even: Bool,+st: F.St) -> Type:
   GridProof(even,Sc.value(base,st),F.Sh.gen(1n+f,even,F.Sh.digit(even,st)))
 
 def Recur(+f: Nat,+base: Nat,+even: Bool) -> Type:
-  @+st: F.St -> Ready(base,st) -> Wide(f,Sc.value(base,st)) -> ProofAt(f,base,even,st)
+  @+st: F.St -> Ready(base,even,st) -> Wide(f,Sc.value(base,st)) -> ProofAt(f,base,even,st)
 
 def at_last_tick(+base: Nat,+even: Bool,+r: Nat,+s: Nat,+mm: Nat,+mp: Nat,+rem: Nat,out: F.Dig,wide: Wide(0n,Sc.Ratio{r,s,mp,mm}),
-    cert: Pick.Choose(base,even,Nat.mul(r,10n),s,Nat.mul(mm,10n),Nat.mul(mp,10n),rem,out)) ->
-    Contains(even,r,s,mm,mp,F.Sh.gen(1n,even,out)):
+    gate: Gate(even,Sc.Ratio{r,s,mp,mm}),cert: Pick.Choose(base,even,Nat.mul(r,10n),s,Nat.mul(mm,10n),Nat.mul(mp,10n),rem,out)) ->
+    Checked(even,r,s,mm,mp,F.Sh.gen(1n,even,out)):
   match out:
-    case F.Last{d}: single(even,r,s,mm,mp,d,cert)
+    case F.Last{d}: checked_single(even,r,s,mm,mp,d,gate,cert)
     case F.More{+d,+st}:
       Pick.Continue{lo,hi,shape,balance,fit,digit,valid} = cert
       +m = Nat.mul(mm,10n)
       +p = Nat.mul(mp,10n)
-      Empty.absurd(Contains(even,r,s,mm,mp,F.Sh.gen(1n,even,F.More{d,st})),
+      Empty.absurd(Checked(even,r,s,mm,mp,F.Sh.gen(1n,even,F.More{d,st})),
         N.lt_irrefl(s)(N.lt_of_lt_of_le(s,Nat.add(m,p),s,ten_wide(mm,mp,s,wide),End.no_candidate(even,rem,m,p,s,lo,hi))))
+
+def checked_prepend(+even: Bool,+r: Nat,+s: Nat,+mm: Nat,+mp: Nat,+rem: Nat,+d: U32,+tail: List<&2,U32>,
+    digit: N.lt(U32.to_nat(d),10n),
+    balance: {Nat.add(Nat.mul(U32.to_nat(d),s),rem) == Nat.mul(r,10n) : Nat},child: Checked(even,rem,s,Nat.mul(mm,10n),Nat.mul(mp,10n),tail)) ->
+    Checked(even,r,s,mm,mp,Con{d,tail}):
+  (interval,valid) = child
+  (prepend(even,r,s,mm,mp,rem,d,tail,balance,interval),(digit,valid))
 
 def grow(+f: Nat,+base: Nat,+even: Bool,+r: Nat,+s: Nat,+mm: Nat,+mp: Nat,+rem: Nat,+d: U32,+st: F.St,
     wide: Wide(1n+f,Sc.Ratio{r,s,mp,mm}),positive: N.lt(0n,mp),next: Recur(f,base,even),
     cert: Pick.Continue<base,even,Nat.mul(r,10n),s,Nat.mul(mm,10n),Nat.mul(mp,10n),rem,d,st>) ->
-    Contains(even,r,s,mm,mp,F.Sh.gen(2n+f,even,F.More{d,st})):
+    Checked(even,r,s,mm,mp,F.Sh.gen(2n+f,even,F.More{d,st})):
   Pick.Continue{lo,hi,+shape,balance,fit,digit,valid} = cert
   +pu = Nat.mul(mp,10n)
   +ml = Nat.mul(mm,10n)
   +ratio : Sc.Ratio = Sc.Ratio{rem,s,pu,ml}
   +pos = Large.product_positive(mp,10n,positive,{==})
   +tail = F.Sh.gen(1n+f,even,F.Sh.digit(even,st))
-  child : Contains(even,rem,s,ml,pu,tail) =
+  child : Checked(even,rem,s,ml,pu,tail) =
     (%shape : GridProof(even,_,tail);
-     next(st,ready_for(base,st,ratio,shape,(fit,pos),valid),width_for(f,base,st,ratio,shape,follow_wide(f,mm,mp,s,wide))))
-  prepend(even,r,s,mm,mp,rem,d,tail,balance,child)
+     next(st,ready_for(base,even,st,ratio,shape,Bounds{fit,pos,hi},valid),width_for(f,base,st,ratio,shape,follow_wide(f,mm,mp,s,wide))))
+  checked_prepend(even,r,s,mm,mp,rem,d,tail,digit,balance,child)
 
 def at_tick(+f: Nat,+base: Nat,+even: Bool,+r: Nat,+s: Nat,+mm: Nat,+mp: Nat,+rem: Nat,out: F.Dig,
-    wide: Wide(1n+f,Sc.Ratio{r,s,mp,mm}),positive: N.lt(0n,mp),next: Recur(f,base,even),
+    wide: Wide(1n+f,Sc.Ratio{r,s,mp,mm}),positive: N.lt(0n,mp),gate: Gate(even,Sc.Ratio{r,s,mp,mm}),next: Recur(f,base,even),
     cert: Pick.Choose(base,even,Nat.mul(r,10n),s,Nat.mul(mm,10n),Nat.mul(mp,10n),rem,out)) ->
-    Contains(even,r,s,mm,mp,F.Sh.gen(2n+f,even,out)):
+    Checked(even,r,s,mm,mp,F.Sh.gen(2n+f,even,out)):
   match out:
-    case F.Last{d}: single(even,r,s,mm,mp,d,cert)
+    case F.Last{d}: checked_single(even,r,s,mm,mp,d,gate,cert)
     case F.More{d,st}: grow(f,base,even,r,s,mm,mp,rem,d,st,wide,positive,next,cert)
 
 def Emitted(+base: Nat,+even: Bool,st: F.St) -> Type:
@@ -170,34 +195,46 @@ type Radix<-base: Nat,-cap: Nat> is Data:
   Radix{word: {L.pow2(32n) == cap : Nat},room: N.lt(10n,cap),add: Add.Radix<base,cap>,sub: Sub.Radix<base,cap>,
     positive: N.lt(0n,base),ten: N.le(10n,base)}
 
-def tick(+base: Nat,+cap: Nat,+even: Bool,st: F.St,radix: Radix<base,cap>,ready: Ready(base,st)) -> Emitted(base,even,st):
+def tick(+base: Nat,+cap: Nat,+even: Bool,st: F.St,radix: Radix<base,cap>,ready: Ready(base,even,st)) -> Emitted(base,even,st):
   match st:
     case F.St{r,s,mp,mm}:
       Radix{word,room,add,sub,positive,ten} = radix
-      ((fit,margin),(rc,sc,pc,mc)) = ready
+      (Bounds{fit,margin,_},(rc,sc,pc,mc)) = ready
       Step.step(even,base,cap,r,s,mp,mm,word,room,add,sub,positive,ten,fit,margin,rc,sc,pc,mc)
 
-def seed(+base: Nat,+even: Bool,st: F.St,wide: Wide(0n,Sc.value(base,st)),emitted: Emitted(base,even,st)) -> ProofAt(0n,base,even,st):
+def seed(+base: Nat,+even: Bool,st: F.St,wide: Wide(0n,Sc.value(base,st)),good: Good(even,Sc.value(base,st)),emitted: Emitted(base,even,st)) -> ProofAt(0n,base,even,st):
   match st:
     case F.St{+r,+s,+mp,+mm}:
+      Bounds{_,_,gate} = good
       Step.Emission{q,cert} = emitted
       at_last_tick(base,even,Big.value(base,r),Big.value(base,s),Big.value(base,mm),Big.value(base,mp),Big.value(base,q),
-        F.Sh.digit(even,F.St{r,s,mp,mm}),wide,cert)
+        F.Sh.digit(even,F.St{r,s,mp,mm}),wide,gate,cert)
 
-def follow(+f: Nat,+base: Nat,+even: Bool,st: F.St,wide: Wide(1n+f,Sc.value(base,st)),positive: Good(Sc.value(base,st)),
+def follow(+f: Nat,+base: Nat,+even: Bool,st: F.St,wide: Wide(1n+f,Sc.value(base,st)),positive: Good(even,Sc.value(base,st)),
     emitted: Emitted(base,even,st),next: Recur(f,base,even)) -> ProofAt(1n+f,base,even,st):
   match st:
     case F.St{+r,+s,+mp,+mm}:
-      (fit,pos) = positive
+      Bounds{_,pos,gate} = positive
       Step.Emission{q,cert} = emitted
       at_tick(f,base,even,Big.value(base,r),Big.value(base,s),Big.value(base,mm),Big.value(base,mp),Big.value(base,q),
-        F.Sh.digit(even,F.St{r,s,mp,mm}),wide,pos,next,cert)
+        F.Sh.digit(even,F.St{r,s,mp,mm}),wide,pos,gate,next,cert)
 
-def generated(f: Nat,+base: Nat,+cap: Nat,+even: Bool,+st: F.St,+radix: Radix<base,cap>,ready: Ready(base,st),
-    wide: Wide(f,Sc.value(base,st))) -> ProofAt(f,base,even,st):
+def continue_at(+f: Nat,+base: Nat,+even: Bool,+st: F.St,ready: Ready(base,even,st),wide: Wide(f,Sc.value(base,st)),
+    recur: @+branch: F.St -> Good(even,Sc.value(base,branch)) -> Pick.Canonical(base,branch) -> Wide(f,Sc.value(base,branch)) -> ProofAt(f,base,even,branch)) ->
+    ProofAt(f,base,even,st):
+  (good,canonical) = ready
+  recur(st,good,canonical,wide)
+
+def generate_with(+f: Nat,+base: Nat,+cap: Nat,+even: Bool,+st: F.St,+radix: Radix<base,cap>,+good: Good(even,Sc.value(base,st)),
+    canonical: Pick.Canonical(base,st),wide: Wide(f,Sc.value(base,st))) -> ProofAt(f,base,even,st):
   match f:
-    case 0n: seed(base,even,st,wide,tick(base,cap,even,st,radix,ready))
+    case 0n: seed(base,even,st,wide,good,tick(base,cap,even,st,radix,(good,canonical)))
     case 1n+ +p:
-      (+good,canonical) = ready
       follow(p,base,even,st,wide,good,tick(base,cap,even,st,radix,(good,canonical)),
-        +child => req => child_wide => generated(p,base,cap,even,child,radix,req,child_wide))
+        +child => req => child_wide => continue_at(p,base,even,child,req,child_wide,
+          +branch => checked => limbs => prove => generate_with(p,base,cap,even,branch,radix,checked,limbs,prove)))
+
+def generated(+f: Nat,+base: Nat,+cap: Nat,+even: Bool,+st: F.St,+radix: Radix<base,cap>,ready: Ready(base,even,st),
+    wide: Wide(f,Sc.value(base,st))) -> ProofAt(f,base,even,st):
+  (good,canonical) = ready
+  generate_with(f,base,cap,even,st,radix,good,canonical,wide)
