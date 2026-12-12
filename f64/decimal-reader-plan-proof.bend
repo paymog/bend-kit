@@ -18,7 +18,7 @@ import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 type Position<-C: Nat,-D: Nat,-a: Nat,-q: Nat,-be: Nat> is Type:
-  Normal{band: Band.Band<Nat.mul(C,L.pow2(q)),D,Nat.add(52n,a)>,above_floor: N.lt(1n,be)}
+  Normal{band: Band.Band<Nat.mul(C,L.pow2(q)),D,Nat.add(52n,a)>,above_floor: N.le(1n,be)}
   Floor{minimum: {be == 1n : Nat},upper: N.lt(Nat.mul(C,L.pow2(q)),Band.edge(D,Nat.add(53n,a)))}
 
 type GridPlan<-base: Nat,-lim: Nat,-s: U32,-C: Nat,-D: Nat,-goal: F.F64> is Type:

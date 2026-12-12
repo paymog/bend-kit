@@ -12,7 +12,7 @@ import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 type Position<-t: Nat,-x: Nat,-be: Nat> is Data:
-  Normal{index: {Nat.add(t,x) == Nat.add(be,4212n) : Nat},above_floor: N.lt(1n,be)}
+  Normal{index: {Nat.add(t,x) == Nat.add(be,4212n) : Nat},above_floor: N.le(1n,be)}
   Clipped{cap: N.le(Nat.add(t,x),4213n),minimum: {be == 1n : Nat}}
 
 def exact(+n: Nat,+d: Nat,+x: Nat,+q: Nat,+C: Nat,+D: Nat,+a: Nat,+be: Nat,+t: Nat,dp: N.lt(0n,d),Dp: N.lt(0n,D),

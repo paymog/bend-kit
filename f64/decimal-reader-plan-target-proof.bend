@@ -42,5 +42,5 @@ def regular(+base: Nat,+lim: Nat,+C: Nat,+D: Nat,+a: Nat,+q: Nat,+h: U32,+l: U32
   +m = Inc.decode(base,target)
   +be = U32.to_nat(U.exp_word(h))
   +band = Native.interior(ev,m,C,D,a,q,52n,Dp,lo,hi,(inside_lo,inside_hi))
-  Plan.GridPlan{target,a,q,be,center,(inside_lo,inside_hi),Plan.Normal{band,above_floor},N.le_of_lt_succ(be,2046n,finite),
+  Plan.GridPlan{target,a,q,be,center,(inside_lo,inside_hi),Plan.Normal{band,N.le_of_lt(1n,be,above_floor)},N.le_of_lt_succ(be,2046n,finite),
     e => rank => Target.normal(base,lim,e,h,l,word,limit,finite,rank)}
