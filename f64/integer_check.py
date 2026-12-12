@@ -34,7 +34,8 @@ def main():
     seed = int(sys.argv[2]) if len(sys.argv) > 2 else 729
     rng = random.Random(seed)
     cases = [0, 1 << 63, 1, (1 << 63) | 1, 0x7FF0000000000000,
-             0xFFF0000000000000, 0x7FF0000000000001, 0xFFF8000000000123]
+             0xFFF0000000000000, 0x7FF0000000000001, 0xFFF0000000000001,
+             0xFFF8000000000123]
     # Exercise fractional exponents and subnormals as well as uniform bit patterns.
     for i in range(count):
         b = rng.getrandbits(64)
