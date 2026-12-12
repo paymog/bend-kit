@@ -2,6 +2,8 @@ import Base
 import ./csv.bend as Csv
 import ./parse-bounds-proof.bend as Bounds
 import ./cursor-iteration-proof.bend as Iteration
+import ./roundtrip-input.bend as Domain
+import ./roundtrip-model.bend as Model
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as NatP
@@ -151,16 +153,6 @@ law roundtrip:
   for canonical: Domain.Rows(rs)
   for room: NatP.lt(Nat.add(String.length(Model.document(Domain.text(rs))), 3n), Lemmas.pow2(32n))
   {Csv.parse(Csv.encode(rs)) == Done{rs} : Iteration.Output()}
-
-law parse_failure_in_bounds:
-  for b: Bytes.Bytes
-  Bounds.ResultBounds(Bounds.size(b), Csv.parse(b))
-
-law round_trip_special:
-  {rt([["\"", "\"\"x\"", ",\r\n,"], ["end\""]]) == Done{[["\"", "\"\"x\"", ",\r\n,"], ["end\""]]} : Result<&2, &2, U32, List<&2, List<&2, String>>>}
-
-law round_trip_empty_rows:
-  {rt([[], [""], [], [""]]) == Done{[[], [""], [], [""]]} : Result<&2, &2, U32, List<&2, List<&2, String>>>}
 
 law parse_failure_in_bounds:
   for b: Bytes.Bytes

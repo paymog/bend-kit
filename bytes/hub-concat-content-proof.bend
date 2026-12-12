@@ -1,7 +1,6 @@
 import Base
 import ./bytes.bend as L
-import ./LAWS.bend as Laws
-import ./PROOF.bend as Proof
+import ./buffer-contract.bend as Laws
 import ./buffer-proof.bend as B
 import ./hub-proof.bend as H
 import ./reverse-proof.bend as R

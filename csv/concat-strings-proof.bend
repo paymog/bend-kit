@@ -2,7 +2,7 @@ import Base
 import ./quote-pieces-proof.bend as Q
 import ./roundtrip-model.bend as M
 import ../bytes/bytes.bend as L
-import ../bytes/LAWS.bend as Laws
+import ../bytes/buffer-contract.bend as Laws
 import ../bytes/buffer-proof.bend as B
 import ../bytes/append-proof.bend as P
 import ../bytes/reverse-proof.bend as R
