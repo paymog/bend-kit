@@ -93,36 +93,37 @@ def packed_stop(lit: K.Literal) -> {Ref.is_ws(K.literal.first(lit)) == False{} :
     case K.TrueWord{}: {==}
     case K.FalseWord{}: {==}
 
-def step_fail(lit: K.Literal,+t: Tree.Tree<U32>,+n: U32,+i: U32,
+def step_fail(lit: K.Literal,+t: Tree.Tree<U32>,+n: U32,+i: U32,-stack: List<&1,Ref.Open>,
     found: {Ref.word(Tree.reify(U32,t),n,K.literal.text(lit),i) == (Tree.reify(U32,t),False{}) : Array<U32> & Bool}) ->
-    {Ref.value.b((Tree.reify(U32,t),K.literal.first(lit)),n,i,Nil{}) == (Tree.reify(U32,t),Ref.BFail{}) : Array<U32> & Ref.Sb}:
+    {Ref.value.b((Tree.reify(U32,t),K.literal.first(lit)),n,i,stack) == (Tree.reify(U32,t),Ref.BFail{}) : Array<U32> & Ref.Sb}:
   match lit:
     case K.NullWord{}:
       %Equal.sym(Array<U32> & Bool,Ref.word(Tree.reify(U32,t),n,"null",i),(Tree.reify(U32,t),False{}),found) :
-        {Ref.lit.b(i,4,Ref.Null{},Nil{},_) == (Tree.reify(U32,t),Ref.BFail{}) : Array<U32> & Ref.Sb}
+        {Ref.lit.b(i,4,Ref.Null{},stack,_) == (Tree.reify(U32,t),Ref.BFail{}) : Array<U32> & Ref.Sb}
       {==}
     case K.TrueWord{}:
       %Equal.sym(Array<U32> & Bool,Ref.word(Tree.reify(U32,t),n,"true",i),(Tree.reify(U32,t),False{}),found) :
-        {Ref.lit.b(i,4,Ref.Flag{True{}},Nil{},_) == (Tree.reify(U32,t),Ref.BFail{}) : Array<U32> & Ref.Sb}
+        {Ref.lit.b(i,4,Ref.Flag{True{}},stack,_) == (Tree.reify(U32,t),Ref.BFail{}) : Array<U32> & Ref.Sb}
       {==}
     case K.FalseWord{}:
       %Equal.sym(Array<U32> & Bool,Ref.word(Tree.reify(U32,t),n,"false",i),(Tree.reify(U32,t),False{}),found) :
-        {Ref.lit.b(i,5,Ref.Flag{False{}},Nil{},_) == (Tree.reify(U32,t),Ref.BFail{}) : Array<U32> & Ref.Sb}
+        {Ref.lit.b(i,5,Ref.Flag{False{}},stack,_) == (Tree.reify(U32,t),Ref.BFail{}) : Array<U32> & Ref.Sb}
       {==}
 
-def packed_fail(+lit: K.Literal,+tail: String,+t: Tree.Tree<U32>,+n: U32,+i: U32,+f: Nat,+g: Nat,+valid: Utf8.scalars(headed(lit,tail)),
+def packed_fail(+lit: K.Literal,+tail: String,+t: Tree.Tree<U32>,+n: U32,+i: U32,+f: Nat,+g: Nat,-stack: List<&1,Ref.Open>,+depth: U32,
+    +valid: Utf8.scalars(headed(lit,tail)),
     +cur: Scan.Cur(Domain.codes(Utf8.encode(headed(lit,tail))),t,n,i),miss: {String.starts_with(headed(lit,tail),K.literal.text(lit)) == False{} : Bool}) ->
-    {Space.run(1n+f,g,t,n,Ref.BValue{i,Nil{}},0) == None{} : Maybe<&1,Ref.Val>}:
+    {Space.run(1n+f,g,t,n,Ref.BValue{i,stack},depth) == None{} : Maybe<&1,Ref.Val>}:
   +s = headed(lit,tail)
   +xs = Domain.codes(Utf8.encode(s))
   +e = first(lit,tail)
   +stop : {Ref.is_ws(Scan.first(xs)) == False{} : Bool} = (%Equal.sym(U32,Scan.first(xs),K.literal.first(lit),e) : {Ref.is_ws(_) == False{} : Bool}; packed_stop(lit))
   +found = Match.agreement(K.literal.text(lit),s,t,n,i,word_ascii(lit),valid,cur)
-  +step : {Ref.value.b((Tree.reify(U32,t),Scan.first(xs)),n,i,Nil{}) == (Tree.reify(U32,t),Ref.BFail{}) : Array<U32> & Ref.Sb} =
-    (%Equal.sym(U32,Scan.first(xs),K.literal.first(lit),e) : {Ref.value.b((Tree.reify(U32,t),_),n,i,Nil{}) == (Tree.reify(U32,t),Ref.BFail{}) : Array<U32> & Ref.Sb};
-     step_fail(lit,t,n,i,(%miss : {Ref.word(Tree.reify(U32,t),n,K.literal.text(lit),i) == (Tree.reify(U32,t),_) : Array<U32> & Bool}; found)))
-  Equal.trans(Maybe<&1,Ref.Val>,Space.run(1n+f,g,t,n,Ref.BValue{i,Nil{}},0),Space.run(f,g,t,n,Ref.BFail{},0),None{},
-    Lead.value.step(Config.Loose{},f,g,t,n,i,xs,Nil{},0,Ref.BFail{},cur,stop,step),Space.packed_fail(f,g,t,n,0))
+  +step : {Ref.value.b((Tree.reify(U32,t),Scan.first(xs)),n,i,stack) == (Tree.reify(U32,t),Ref.BFail{}) : Array<U32> & Ref.Sb} =
+    (%Equal.sym(U32,Scan.first(xs),K.literal.first(lit),e) : {Ref.value.b((Tree.reify(U32,t),_),n,i,stack) == (Tree.reify(U32,t),Ref.BFail{}) : Array<U32> & Ref.Sb};
+     step_fail(lit,t,n,i,stack,(%miss : {Ref.word(Tree.reify(U32,t),n,K.literal.text(lit),i) == (Tree.reify(U32,t),_) : Array<U32> & Bool}; found)))
+  Equal.trans(Maybe<&1,Ref.Val>,Space.run(1n+f,g,t,n,Ref.BValue{i,stack},depth),Space.run(f,g,t,n,Ref.BFail{},depth),None{},
+    Lead.value.step(Config.Loose{},f,g,t,n,i,xs,stack,depth,Ref.BFail{},cur,stop,step),Space.packed_fail(f,g,t,n,depth))
 
 def packed_reject(+w: String,+lit: K.Literal,+tail: String,+t: Tree.Tree<U32>,+n: U32,
     +white: Scan.Oks(~J.is_ws,Domain.codes(w)),valid: Utf8.scalars(headed(lit,tail)),
@@ -143,7 +144,7 @@ def packed_reject(+w: String,+lit: K.Literal,+tail: String,+t: Tree.Tree<U32>,+n
   Equal.trans(Maybe<&1,Ref.Val>,Space.run(4n+f,g,t,n,Ref.BValue{0,Nil{}},0),Space.run(4n+f,g,t,n,Ref.BValue{i,Nil{}},0),None{},
     Space.packed_value(p,xs,t,n,g,3n+f,0,i,Nil{},0,whole,Space.bytes_ok(w,Space.chars_ok(w,white)),
       Suffix.run_room(p,xs,t,n,0,g,whole,Space.enough(U32.to_nat(n))),stop,Scan.cur.len(xs,t,n,i,rest)),
-    packed_fail(lit,tail,t,n,i,3n+f,g,valid,rest,miss))
+    packed_fail(lit,tail,t,n,i,3n+f,g,Nil{},0,valid,rest,miss))
 
 def packed_document(+w: String,+lit: K.Literal,+tail: String,+lim: Nat,+cap: N.le(lim,L.pow2(32n)),
     white: Scan.Oks(~J.is_ws,Domain.codes(w)),+text: Domain.Text(w ++ headed(lit,tail),lim),
