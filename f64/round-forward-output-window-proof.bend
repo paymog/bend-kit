@@ -90,19 +90,31 @@ def seed(+radix: Nat,+base: Nat,+h: U32,+l: U32,+m: Nat,+be: U32,+t: U32,
     Equal.trans(Sc.Ratio,biased,adjusted,model,Equal.cong(U32,Sc.Ratio,u => Print.seed(radix,f,be,u),Packed.adjust(h,l),t,t_eq),
       Seed.native(radix,f,be,t,m,coeff,Shifts.exact(be,t,base,word,be_fit,t_fit))))
 
+def finite_window(+h: U32,+l: U32,+C: Nat,+D: Nat,+z: Nat,+o: Nat,+big: Bool,+zero: Bool,
+    finite: {big == False{} : Bool},nonzero: {zero == False{} : Bool},
+    in_cell: M.midpoint_with(False{},False{},h,l,C,D,z,o)) -> M.midpoint_with(big,zero,h,l,C,D,z,o):
+  %Equal.sym(Bool,big,False{},finite) : M.midpoint_with(_,zero,h,l,C,D,z,o)
+  %Equal.sym(Bool,zero,False{},nonzero) : M.midpoint_with(False{},_,h,l,C,D,z,o)
+  in_cell
+
 def finite(+s: U32,+h: U32,+l: U32,+C: Nat,+D: Nat,+z: Nat,+o: Nat,sgn: {Bits.sign(h) == s : U32},
     fin: {M.exponent_all(h) == False{} : Bool},nonzero: {Packed.zero(h,l) == False{} : Bool},
-    in_cell: Mid.rational_at(Packed.parity(l),Print.seed(L.pow2(16n),Packed.coeff(h,l),Fields.biased(h),Packed.adjust(h,l)),C,D)) ->
+    in_cell: M.midpoint_with(False{},False{},h,l,C,D,z,o)) ->
     M.rne_with(s,C,D,z,o,F.F64{h,l}):
-  (sgn,(%Equal.sym(Bool,M.exponent_all(h),False{},fin) : M.midpoint_with(_,Packed.zero(h,l),h,l,C,D,z,o);
-    %Equal.sym(Bool,Packed.zero(h,l),False{},nonzero) : M.midpoint_with(False{},_,h,l,C,D,z,o);
-    in_cell))
+  (sgn,finite_window(h,l,C,D,z,o,M.exponent_all(h),Packed.zero(h,l),fin,nonzero,in_cell))
+
+def seed_radix(+from: Nat,+radix: Nat,+h: U32,+l: U32,+model: Sc.Ratio,
+    eq: {from == radix : Nat},proof: {Print.seed(radix,Packed.coeff(h,l),Fields.biased(h),Packed.adjust(h,l)) == model : Sc.Ratio}) ->
+    {Print.seed(from,Packed.coeff(h,l),Fields.biased(h),Packed.adjust(h,l)) == model : Sc.Ratio}:
+  Equal.trans(Sc.Ratio,Print.seed(from,Packed.coeff(h,l),Fields.biased(h),Packed.adjust(h,l)),
+    Print.seed(radix,Packed.coeff(h,l),Fields.biased(h),Packed.adjust(h,l)),model,
+    Equal.cong(Nat,Sc.Ratio,r => Print.seed(r,Packed.coeff(h,l),Fields.biased(h),Packed.adjust(h,l)),from,radix,eq),proof)
 
 def final_seed(+base: Nat,+radix: Nat,+h: U32,+l: U32,+m: Nat,+be: U32,+t: U32,
     +pow16: {L.pow2(16n) == radix : Nat},+word: {L.pow2(32n) == base : Nat},square: {Nat.mul(radix,radix) == base : Nat},
     pos: N.lt(0n,radix),be_eq: {Fields.biased(h) == be : U32},t_eq: {Packed.adjust(h,l) == t : U32},be_fit: N.le(U32.to_nat(be),2046n),t_fit: N.le(U32.to_nat(t),1n),
     rank: {Inc.decode(base,F.W2{Fields.high(h),l}) == m : Nat}) ->
     {Print.seed(L.pow2(16n),Packed.coeff(h,l),Fields.biased(h),Packed.adjust(h,l)) == Seed.model(m,Offset.plus(be,1075),Nat.add(Offset.minus(be,1075),U32.to_nat(t)),U32.to_nat(t)) : Sc.Ratio}:
-  %Equal.sym(Nat,L.pow2(16n),radix,pow16) : {Print.seed(_,Packed.coeff(h,l),Fields.biased(h),Packed.adjust(h,l)) ==
-    Seed.model(m,Offset.plus(be,1075),Nat.add(Offset.minus(be,1075),U32.to_nat(t)),U32.to_nat(t)) : Sc.Ratio}
-  seed(radix,base,h,l,m,be,t,coefficient(radix,base,h,l,m,word,pow16,square,pos,rank),be_eq,t_eq,be_fit,t_fit,word)
+  +model = Seed.model(m,Offset.plus(be,1075),Nat.add(Offset.minus(be,1075),U32.to_nat(t)),U32.to_nat(t))
+  seed_radix(L.pow2(16n),radix,h,l,model,pow16,
+    seed(radix,base,h,l,m,be,t,coefficient(radix,base,h,l,m,word,pow16,square,pos,rank),be_eq,t_eq,be_fit,t_fit,word))

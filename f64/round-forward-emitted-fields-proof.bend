@@ -85,13 +85,29 @@ def from_normal(+base: Nat,+s: Bool,+e: U32,+a: U32,+b: U32,+ep: N.lt(0n,U32.to_
   +sig = Equal.trans(U32,Fields.high(h),U.sig_word(h),a,selected(h,e,False{},exp,not_tiny,Fields.exact(h,finite)),Bits.normal_sig(h,a,frac,lo,hi))
   Decoded{sgn,finite,zero,biased_at(h,e,False{},exp,not_tiny),sig}
 
+def sub_value(+a: U32,+out: U32,+cap: Nat,small: N.lt(U32.to_nat(a),cap),
+    rem: {U32.to_nat(out) == Nat.mod(U32.to_nat(a),cap) : Nat}) -> {out == a : U32}:
+  +n = U32.to_nat(a)
+  L.u32_to_nat_inj(out,a,Equal.trans(Nat,U32.to_nat(out),Nat.mod(n,cap),n,rem,N.mod_eq_of_lt(n,cap,small)))
+
+def sub_fraction(+a: U32,small: N.lt(U32.to_nat(a),L.pow2(20n))) -> {Sig.fraction(a) == a : U32}:
+  +word = Field.word(a)
+  +n = U32.to_nat(a)
+  +cap = L.pow2(20n)
+  +x = Word.to_nat(32n,Field.low(32n,20n,word))
+  +m = Word.to_nat(32n,word)
+  +rank = Equal.trans(Nat,U32.to_nat(Sig.fraction(a)),x,Nat.mod(n,cap),Sig.fraction_value(a),
+    Equal.trans(Nat,x,Nat.mod(m,cap),Nat.mod(n,cap),Field.low_mod(32n,20n,word),
+      Equal.cong(Nat,Nat,q => Nat.mod(q,cap),m,n,Field.word_nat(a))))
+  sub_value(a,Sig.fraction(a),cap,small,rank)
+
 def from_sub(+base: Nat,+s: Bool,+a: U32,+b: U32,bp: N.lt(0n,base),
-    small: N.lt(U32.to_nat(a),L.pow2(20n)),whole: N.lt(0n,W.rank(base,F.W2{a,b})),bits: Bits.PackedBits<s,0,a,b>) -> Decoded<base,s,0,a,b,1>:
+    small: N.lt(U32.to_nat(a),L.pow2(20n)),whole: N.lt(0n,W.rank(base,F.W2{a,b})),
+    finite_exp: N.lt(U32.to_nat(0),U32.to_nat(2047)),bits: Bits.PackedBits<s,0,a,b>) -> Decoded<base,s,0,a,b,1>:
   Bits.PackedBits{sgn,+exp,frac} = bits
   +h = F.F64.hi(F.F64.pack(F.u01(s),0,a,b))
-  +finite = fin_at(h,0,exp,{==})
-  +keep = Field.and_mask_small(a,20,{==},small)
-  +fraction = Equal.trans(U32,Sig.fraction(h),Sig.fraction(a),a,frac,keep)
+  +finite = fin_at(h,0,exp,finite_exp)
+  +fraction = Equal.trans(U32,Sig.fraction(h),Sig.fraction(a),a,frac,sub_fraction(a,small))
   +coeff = Equal.trans(U32,Fields.high(h),Sig.fraction(h),a,selected(h,0,True{},exp,{==},Fields.exact(h,finite)),fraction)
   +nz = sub_nonzero(base,h,a,b,exp,fraction,bp,whole)
   Decoded{sgn,finite,nz,biased_at(h,0,True{},exp,{==}),coeff}

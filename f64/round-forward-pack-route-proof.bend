@@ -33,19 +33,24 @@ def bump_rank(+base: Nat,+e: U32,word: {L.pow2(32n) == base : Nat},room: N.lt(1n
   +fit : N.lt(start,base) = (%N.add_comm(1n,x) : N.lt(_,base); room)
   Equal.trans(Nat,U32.to_nat(U32.add(e,1)),start,1n+x,Word.add_width(e,1,x,1n,base,word,{==},{==},fit),N.add_comm(x,1n))
 
-def encoding(+e: U32,span: N.le(U32.to_nat(4096),U32.to_nat(e))) ->
-    {Nat.add(U32.to_nat(4096),U32.to_nat(U32.sub(e,4096))) == U32.to_nat(e) : Nat}:
-  L.u32_sub_prefix(e,4096,U32.to_nat(e),span,{==})
+def encoding(+e: U32,+offset: U32,span: N.le(U32.to_nat(offset),U32.to_nat(e))) ->
+    {Nat.add(U32.to_nat(offset),U32.to_nat(U32.sub(e,offset))) == U32.to_nat(e) : Nat}:
+  L.u32_sub_prefix(e,offset,U32.to_nat(e),span,{==})
 
-def select_model(+base: Nat,+hidden: Nat,+bias: Nat,+cut: Nat,+s: U32,+e: U32,+a: U32,+b: U32,+big: Bool,+zero: Bool,+sub: Bool,
-    word: {L.pow2(32n) == base : Nat},hide: {U32.to_nat(1048576) == hidden : Nat},pos: N.lt(0n,base),
-    bias_eq: {U32.to_nat(4096) == bias : Nat},cut_eq: {U32.to_nat(2047) == cut : Nat},lo: N.le(bias,U32.to_nat(e)),
-    high: {Bool.not(Nat.is_lt(Nat.sub(U32.to_nat(e),bias),cut)) == big : Bool},
-    z: {Nat.is_eq(Near.rank(base,F.W2{a,b}),0n) == zero : Bool},tiny: {Nat.is_lt(Near.rank(base,F.W2{a,b}),Nat.mul(hidden,base)) == sub : Bool}) ->
+def finish_flags(+s: U32,+e: U32,+a: U32,+b: U32,+B: Bool,+Z: Bool,+T: Bool,+big: Bool,+zero: Bool,+sub: Bool,
+    high: {B == big : Bool},z: {Z == zero : Bool},tiny: {T == sub : Bool}) ->
+    {Packed.finish(B,Z,T,s,e,a,b) == Packed.finish(big,zero,sub,s,e,a,b) : F.F64}:
+  %high : {Packed.finish(B,Z,T,s,e,a,b) == Packed.finish(_,zero,sub,s,e,a,b) : F.F64}
+  %z : {Packed.finish(B,Z,T,s,e,a,b) == Packed.finish(B,_,sub,s,e,a,b) : F.F64}
+  %tiny : {Packed.finish(B,Z,T,s,e,a,b) == Packed.finish(B,Z,_,s,e,a,b) : F.F64}
+  {==}
+
+def select(+s: U32,+e: U32,+a: U32,+b: U32,+big: Bool,+zero: Bool,+sub: Bool,
+    high: {U32.is_ge(U32.sub(e,4096),2047) == big : Bool},
+    z: {Bool.and(U32.is_zero(a),U32.is_zero(b)) == zero : Bool},tiny: {U32.is_lt(a,1048576) == sub : Bool}) ->
     {F.round.pack(s,e,a,b) == Packed.finish(big,zero,sub,s,e,a,b) : F.F64}:
-  +m = Near.rank(base,F.W2{a,b})
-  +ov = Bool.not(Nat.is_lt(Nat.sub(U32.to_nat(e),bias),cut))
-  %high : {F.round.pack(s,e,a,b) == Packed.finish(_,zero,sub,s,e,a,b) : F.F64}
-  %z : {F.round.pack(s,e,a,b) == Packed.finish(ov,_,sub,s,e,a,b) : F.F64}
-  %tiny : {F.round.pack(s,e,a,b) == Packed.finish(ov,Nat.is_eq(m,0n),_,s,e,a,b) : F.F64}
-  Packed.exact(s,e,a,b,base,hidden,bias,cut,word,hide,pos,bias_eq,cut_eq,lo)
+  +ov = U32.is_ge(U32.sub(e,4096),2047)
+  +Z = Bool.and(U32.is_zero(a),U32.is_zero(b))
+  +T = U32.is_lt(a,1048576)
+  Equal.trans(F.F64,F.round.pack(s,e,a,b),Packed.finish(ov,Z,T,s,e,a,b),Packed.finish(big,zero,sub,s,e,a,b),
+    Packed.dispatch_inf(ov,s,e,a,b),finish_flags(s,e,a,b,ov,Z,T,big,zero,sub,high,z,tiny))

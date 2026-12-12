@@ -20,15 +20,18 @@ import ./decimal-reader-left-wide-proof.bend as Wide
 import ./round-forward-ledger-proof.bend as Ledger
 import ./round-forward-left-proof.bend as Left
 import ./round-forward-normalize-proof.bend as Norm
+import ./decimal-reader-word-band-proof.bend as Band
 import ../bits/field-proof.bend as Field
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def positive_at(+base: Nat,+a: U32,+b: U32,bp: N.lt(0n,base),nonzero: {F.W2.nz(F.W2{a,b}) == True{} : Bool}) ->
     N.lt(0n,W2.rank(base,F.W2{a,b})):
-  %Equal.sym(Bool,F.W2.nz(F.W2{a,b}),Nat.is_lt(0n,W2.rank(base,F.W2{a,b})),
-    Large.sticky_at(U32.is_zero(a),U32.is_zero(b),U32.to_nat(a),U32.to_nat(b),base,L.u32_is_eq_nat(a,0),L.u32_is_eq_nat(b,0),bp)) : {_ == True{} : Bool}
-  nonzero
+  +w : F.W2 = F.W2{a,b}
+  +lt = Nat.is_lt(0n,W2.rank(base,w))
+  +test = F.W2.nz(w)
+  +same = Large.sticky_at(U32.is_zero(a),U32.is_zero(b),U32.to_nat(a),U32.to_nat(b),base,L.u32_is_eq_nat(a,0),L.u32_is_eq_nat(b,0),bp)
+  Equal.trans(Bool,lt,test,True{},Equal.sym(Bool,test,lt,same),nonzero)
 
 def positive(+base: Nat,+h: U32,+l: U32,bp: N.lt(0n,base),zero: {Packed.zero(h,l) == False{} : Bool},
     nz: {F.W2.nz(Parts.mantissa(h,l)) == Bool.not(Packed.zero(h,l)) : Bool}) -> N.lt(0n,W2.rank(base,Parts.mantissa(h,l))):
@@ -67,7 +70,7 @@ def minimum_room(+base: Nat,word: {L.pow2(32n) == base : Nat}) -> N.lt(1n+U32.to
 
 def raw(+base: Nat,+half: Nat,+lim: Nat,+limit: Nat,+s: U32,+a: U32,+al: U32,+b: U32,+bl: U32,+bias: Nat,+gap: Nat,
     +radix: Add.Radix<half,base>,range: Left.Range<base,limit>,
-    +word: {L.pow2(32n) == base : Nat},square: {L.pow2(64n) == Wide.square(base) : Nat},cube: {L.pow2(96n) == Wide.cube(base) : Nat},
+    +word: {L.pow2(32n) == base : Nat},+square: {L.pow2(64n) == Nat.mul(base,base) : Nat},+cube: {L.pow2(96n) == Nat.mul(Nat.mul(base,base),base) : Nat},
     +cap: {L.pow2(128n) == Product.capacity(base) : Nat},lim117: {L.pow2(117n) == lim : Nat},lim_eq: {lim == Nat.mul(limit,Wide.cube(base)) : Nat},+bp: N.lt(0n,base),
     stitch: {Nat.add(Nat.add(U32.to_nat(1075),U32.to_nat(1075)),Nat.add(U32.to_nat(4096),U32.to_nat(4096))) == Nat.add(gap,U32.to_nat(5119)) : Nat},
     place: {Nat.add(gap,12n) == bias : Nat},az: {Packed.zero(a,al) == False{} : Bool},bz: {Packed.zero(b,bl) == False{} : Bool},
@@ -96,4 +99,4 @@ def raw(+base: Nat,+half: Nat,+lim: Nat,+limit: Nat,+s: U32,+a: U32,+al: U32,+b:
   +ratio : Ledger.Exact(m,1n,U32.to_nat(e),C,D,bias) = (%Equal.sym(Nat,Nat.mul(1n,L.pow2(bias)),L.pow2(bias),N.one_mul(L.pow2(bias))) :
     {Nat.mul(Nat.mul(m,L.pow2(U32.to_nat(e))),D) == Nat.mul(C,_) : Nat}; cross)
   Norm.at(U32.is_lt(e,4097),base,lim,limit,s,e,w,C,D,bias,lim117,range,word,square,cube,bp,lim_eq,room,minimum_room(base,word),
-    (%Equal.sym(Nat,m,Nat.mul(Nat.mul(u,v),power),exact) : N.lt(_,L.pow2(118n)); fit),pos,{==},ratio)
+    (%Equal.sym(Nat,m,Nat.mul(Nat.mul(u,v),power),exact) : N.lt(_,L.pow2(118n)); fit),pos,{==},ratio,Band.exact(base,w,word,square,cube))
