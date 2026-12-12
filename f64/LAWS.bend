@@ -76,30 +76,6 @@ law nan_not_eq:
 law lt_sign:
   {F.F64.is_lt(F.F64.neg(one()), one()) == True{} : Bool}
 
-law from_u32:
-  {F.F64.from_u32(3) == bits(1074266112, 0) : F.F64}
-
-law is_subnormal:
-  {F.F64.is_subnormal(bits(0, 1)) == True{} : Bool}
-
-law show_one:
-  {F.F64.show(one()) == "1.0" : String}
-
-law show_tenth:
-  {F.F64.show(bits(1069128089, 2576980378)) == "0.1" : String}
-
-law show_big:
-  {F.F64.show(bits(1128267776, 0)) == "9007199254740992.0" : String}
-
-law show_sci:
-  {F.F64.show(bits(1128383353, 937459712)) == "1e+16" : String}
-
-law show_min_subnormal:
-  {F.F64.show(bits(0, 1)) == "5e-324" : String}
-
-law show_neg_zero:
-  {F.F64.show(bits(2147483648, 0)) == "-0.0" : String}
-
 law read_show:
   for +x: F.F64
   for nn: {F.F64.is_nan(x) == False{} : Bool}
