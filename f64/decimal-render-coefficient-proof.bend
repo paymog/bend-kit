@@ -75,21 +75,26 @@ def split(+base: Nat,+cap: Nat,+radix: Fix.Radix<base,cap>,+ten: N.le(10n,base),
     Exact(base,Scan.frac_acc(Layout.take(n,ds),Layout.drop(n,ds)),Gen.digits(ds)):
   part_at(base,cap,radix,ten,ds,n,Layout.partition_valid(n,ds,ok))
 
-def padding(+base: Nat,+cap: Nat,+radix: Fix.Radix<base,cap>,+ten: N.le(10n,base),+ds: List<&2,U32>,+n: Nat,ok: Replay.digits(ds)) ->
-    Exact(base,Scan.frac_acc(Layout.append(ds,Layout.zeros(n)),0 <> Nil{}),Nat.mul(Gen.digits(ds),Balance.power(1n+n))):
+def padding_value(+ds: List<&2,U32>,+n: Nat) ->
+    {Gen.digits(Layout.append(Layout.append(ds,Layout.zeros(n)),0 <> Nil{})) == Nat.mul(Gen.digits(ds),Balance.power(1n+n)) : Nat}:
   +p = Layout.append(ds,Layout.zeros(n))
   +q : List<&2,U32> = 0 <> Nil{}
-  +a = Scan.frac_acc(p,q)
   +g = Balance.power(n)
   +c = Gen.digits(ds)
   +rank = Value.digits_append(p,q)
-  +finish : {Gen.digits(Layout.append(p,q)) == Nat.mul(c,Balance.power(1n+n)) : Nat} =
-    Equal.trans(Nat,Gen.digits(Layout.append(p,q)),Nat.add(Nat.mul(Gen.digits(p),Gen.grid(q)),Gen.digits(q)),Nat.mul(c,Balance.power(1n+n)),rank,
+  Equal.trans(Nat,Gen.digits(Layout.append(p,q)),Nat.add(Nat.mul(Gen.digits(p),Gen.grid(q)),Gen.digits(q)),Nat.mul(c,Balance.power(1n+n)),rank,
       Equal.trans(Nat,Nat.add(Nat.mul(Gen.digits(p),Gen.grid(q)),Gen.digits(q)),Nat.mul(Gen.digits(p),10n),Nat.mul(c,Balance.power(1n+n)),
         N.add_zero(Nat.mul(Gen.digits(p),10n)),
         Equal.trans(Nat,Nat.mul(Gen.digits(p),10n),Nat.mul(Nat.mul(c,g),10n),Nat.mul(c,Balance.power(1n+n)),
           Equal.cong(Nat,Nat,x => Nat.mul(x,10n),Gen.digits(p),Nat.mul(c,g),Value.zeros_after(ds,n)),
           Equal.trans(Nat,Nat.mul(Nat.mul(c,g),10n),Nat.mul(c,Nat.mul(g,10n)),Nat.mul(c,Nat.mul(10n,g)),N.mul_assoc(c,g,10n),
             Equal.cong(Nat,Nat,x => Nat.mul(c,x),Nat.mul(g,10n),Nat.mul(10n,g),N.mul_comm(g,10n))))))
-  replace(base,a,Gen.digits(Layout.append(p,q)),Nat.mul(c,Balance.power(1n+n)),finish,
+
+def padding(+base: Nat,+cap: Nat,+radix: Fix.Radix<base,cap>,+ten: N.le(10n,base),+ds: List<&2,U32>,+n: Nat,ok: Replay.digits(ds)) ->
+    Exact(base,Scan.frac_acc(Layout.append(ds,Layout.zeros(n)),0 <> Nil{}),Nat.mul(Gen.digits(ds),Balance.power(1n+n))):
+  +p = Layout.append(ds,Layout.zeros(n))
+  +q : List<&2,U32> = 0 <> Nil{}
+  +a = Scan.frac_acc(p,q)
+  +c = Gen.digits(ds)
+  replace(base,a,Gen.digits(Layout.append(p,q)),Nat.mul(c,Balance.power(1n+n)),padding_value(ds,n),
     replay(base,cap,radix,ten,p,q,Layout.valid_append(ds,Layout.zeros(n),ok,Layout.zero_digits(n)),({==},Unit{})))

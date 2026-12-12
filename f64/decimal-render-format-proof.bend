@@ -10,6 +10,9 @@ import ./decimal-render-entry-proof.bend as Entry
 import ./decimal-render-fixed-proof.bend as Fixed
 import ./decimal-render-scan-proof.bend as Scan
 import ./decimal-render-shape-proof.bend as Shape
+import ./decimal-render-scanner-width-proof.bend as Width
+import ./decimal-fast-order-proof.bend as WordOrder
+import ./trunc-proof.bend as Trunc
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
@@ -63,10 +66,10 @@ def offset(+k: U32) -> Offset.Offset<k,401,Bool.not(U32.is_lt(k,401))>:
 def science_at(+base: Nat,+cap: Nat,+b: Nat,+sign: Bool,+d: U32,+ds: List<&2,U32>,+k: U32,+p: Nat,+q: Nat,
     +word: {L.pow2(32n) == cap : Nat},bias: {L.pow2(30n) == b : Nat},ascii: N.lt(58n,cap),+radix: Fix.Radix<base,cap>,ten: N.le(10n,base),
     +len: N.le(Shape.len(d <> ds),20n),power: {Nat.add(q,400n) == Nat.add(p,U32.to_nat(k)) : Nat},
-    wit: SignedLedger(U32.is_lt(k,401),k,ds),valid: Replay.digits(d <> ds) & Replay.digits(d <> ds)) ->
+    wit: SignedLedger(U32.is_lt(k,401),k,ds),valid: Replay.digits(d <> ds) & Replay.digits(d <> ds) & Replay.digits(d <> ds)) ->
     Entry.Entry<base,sign,F.Sh.sci(F.Sh.chars(d <> ds),k),d <> ds,p,q>:
   (layout,+e_fit) = wit
-  ((a,tail),(b0,rest)) = valid
+  ((a,tail),(b0,rest),counted) = valid
   +whole : List<&2,U32> = d <> Nil{}
   +digits : List<&2,U32> = d <> ds
   +m = Scan.magnitude(k)
@@ -81,14 +84,31 @@ def science_at(+base: Nat,+cap: Nat,+b: Nat,+sign: Bool,+d: U32,+ds: List<&2,U32
   +text = F.Sh.sci(F.Sh.chars(digits),k)
   Entry.replay(base,cap,b,sign,text,U32.is_lt(k,401),m,digits,0n,p,q,U32.to_nat(k),whole,ds,word,bias,{==},fit,limit,power,layout,
     Fixed.zero_scale(base,Scan.frac_acc(whole,ds),digits,Coeff.replay(base,cap,radix,ten,whole,ds,(a,Unit{}),tail)),
+    eq => Width.science(base,cap,d,ds,word,len,eq,counted),
     Scan.scientific_exact(sign,d,ds,k,cap,word,ascii,b0,rest,fuel,e_room))
+
+def copy_three(+ds: List<&2,U32>,two: Replay.digits(ds) & Replay.digits(ds)) -> Replay.digits(ds) & Replay.digits(ds) & Replay.digits(ds):
+  (left,right) = two
+  (left,Fixed.copy(ds,right))
+
+def false_second(lo: Bool,+hi: Bool,flag: {Bool.or(lo,hi) == False{} : Bool}) -> {hi == False{} : Bool}:
+  match lo:
+    case False{}: flag
+    case True{}: Empty.absurd({hi == False{} : Bool},Trunc.false_true(Equal.sym(Bool,True{},False{},flag)))
+
+def fixed_limit(+k: U32,flag: {Bool.or(U32.is_lt(k,397),U32.is_ge(k,417)) == False{} : Bool}) -> N.le(U32.to_nat(k),416n):
+  +p = U32.to_nat(k)
+  +closed = Equal.trans(Bool,Nat.is_le(417n,p),U32.is_ge(k,417),False{},
+    Equal.sym(Bool,U32.is_ge(k,417),Nat.is_le(417n,p),WordOrder.natural_ge(k,417)),false_second(U32.is_lt(k,397),U32.is_ge(k,417),flag))
+  N.le_of_lt_succ(p,416n,N.lt_of_not_le(417n,p,closed))
 
 def renderer(sci: Bool,+base: Nat,+cap: Nat,+b: Nat,+sign: Bool,+d: U32,+ds: List<&2,U32>,+k: U32,+p: Nat,+q: Nat,
     word: {L.pow2(32n) == cap : Nat},bias: {L.pow2(30n) == b : Nat},ascii: N.lt(58n,cap),+radix: Fix.Radix<base,cap>,ten: N.le(10n,base),
-    len: N.le(Shape.len(d <> ds),20n),hi: N.le(U32.to_nat(k),714n),power: {Nat.add(q,400n) == Nat.add(p,U32.to_nat(k)) : Nat},valid: Replay.digits(d <> ds)) ->
+    len: N.le(Shape.len(d <> ds),20n),hi: N.le(U32.to_nat(k),714n),power: {Nat.add(q,400n) == Nat.add(p,U32.to_nat(k)) : Nat},
+    range: {Bool.or(U32.is_lt(k,397),U32.is_ge(k,417)) == sci : Bool},valid: Replay.digits(d <> ds)) ->
     Entry.Entry<base,sign,F.Sh.show.if(sci,F.Sh.chars(d <> ds),k),d <> ds,p,q>:
   match sci:
     case True{}:
-      science_at(base,cap,b,sign,d,ds,k,p,q,word,bias,ascii,radix,ten,len,power,signed_ledger(U32.is_lt(k,401),k,ds,hi,offset(k)),Fixed.copy(d <> ds,valid))
+      science_at(base,cap,b,sign,d,ds,k,p,q,word,bias,ascii,radix,ten,len,power,signed_ledger(U32.is_lt(k,401),k,ds,hi,offset(k)),copy_three(d <> ds,Fixed.copy(d <> ds,valid)))
     case False{}:
-      Fixed.fixed(U32.is_gt(k,400),base,cap,b,sign,d,ds,k,p,q,word,bias,ascii,radix,ten,len,hi,{==},power,valid)
+      Fixed.fixed(U32.is_gt(k,400),base,cap,b,sign,d,ds,k,p,q,word,bias,ascii,radix,ten,len,fixed_limit(k,range),{==},power,valid)

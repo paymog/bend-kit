@@ -23,6 +23,7 @@ import ./decimal-order-proof.bend as Canon
 import ./decimal-generator-proof.bend as Gen
 import ./decimal-positive-cut-proof.bend as Cut
 import ./decimal-render-value-proof.bend as Value
+import ./decimal-render-scanner-width-proof.bend as Width
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
@@ -48,7 +49,7 @@ def entry(ds: List<&2,U32>,+base: Nat,+cap: Nat,+b: Nat,+sign: Bool,+k: U32,+p: 
     power: {Nat.add(q,400n) == Nat.add(p,U32.to_nat(k)) : Nat},valid: Replay.digits(ds)) -> Entry.Entry<base,sign,render(ds,k),ds,p,q>:
   match ds:
     case Nil{}: Empty.absurd(Entry.Entry<base,sign,render(Nil{},k),Nil{},p,q>,N.lt_irrefl(0n)(pos))
-    case Con{d,t}: Format.renderer(Bool.or(U32.is_lt(k,397),U32.is_ge(k,417)),base,cap,b,sign,d,t,k,p,q,word,bias,ascii,radix,ten,len,hi,power,valid)
+    case Con{d,t}: Format.renderer(Bool.or(U32.is_lt(k,397),U32.is_ge(k,417)),base,cap,b,sign,d,t,k,p,q,word,bias,ascii,radix,ten,len,hi,power,{==},valid)
 
 def power_pos(+k: Nat) -> N.lt(0n,Nat.pow(10n,k)):
   Cut.power_pos(k,10n,{==})
@@ -64,7 +65,7 @@ type Reader<-base: Nat,-sign: Bool,-text: String,-even: Bool,-v: Sc.Ratio> is Ty
   Reader{acc: F.Dec,eb: U32,
     read: {F.F64.read(F.Sh.sign(sign,text)) == Some{F.Rd.value(F.u01(sign),Read.coefficient(acc),Count.nd(acc),eb)} : Maybe<&2,F.F64>},
     canonical: Canon.canonical(Read.coefficient(acc),base),
-    inside: Mid.rational_at(even,v,Rat.num(base,acc,eb),Rat.den(eb))}
+    inside: Mid.rational_at(even,v,Rat.num(base,acc,eb),Rat.den(eb)),width: Width.Width(base,acc)}
 
 def in_cell(v: Sc.Ratio,+even: Bool,+old: Nat,+od: Nat,+next: Nat,+nd: Nat,opos: N.lt(0n,od),npos: N.lt(0n,nd),
     exact: {Nat.mul(next,od) == Nat.mul(old,nd) : Nat},inside: Mid.rational_at(even,v,old,od)) -> Mid.rational_at(even,v,next,nd):
@@ -73,15 +74,15 @@ def in_cell(v: Sc.Ratio,+even: Bool,+old: Nat,+od: Nat,+next: Nat,+nd: Nat,opos:
 
 def reader_exact(+base: Nat,+sign: Bool,+text: String,+ds: List<&2,U32>,+p: Nat,+q: Nat,+even: Bool,+v: Sc.Ratio,+acc: F.Dec,+eb: U32,
     read: {F.F64.read(F.Sh.sign(sign,text)) == Some{F.Rd.value(F.u01(sign),Read.coefficient(acc),Count.nd(acc),eb)} : Maybe<&2,F.F64>},
-    exact: Rat.Exact(base,acc,eb,ds,p,q),inside: Mid.rational_at(even,v,Rat.source_num(ds,q),Rat.source_den(ds,p))) -> Reader<base,sign,text,even,v>:
+    exact: Rat.Exact(base,acc,eb,ds,p,q),width: Width.Width(base,acc),inside: Mid.rational_at(even,v,Rat.source_num(ds,q),Rat.source_den(ds,p))) -> Reader<base,sign,text,even,v>:
   (eq,canonical) = exact
   Reader{acc,eb,read,canonical,in_cell(v,even,Rat.source_num(ds,q),Rat.source_den(ds,p),Rat.num(base,acc,eb),Rat.den(eb),
-    source_pos(ds,p),power_pos(Offset.minus(eb,1073741824)),eq,inside)}
+    source_pos(ds,p),power_pos(Offset.minus(eb,1073741824)),eq,inside),width}
 
 def reader(+base: Nat,+sign: Bool,+text: String,+ds: List<&2,U32>,+p: Nat,+q: Nat,+even: Bool,+v: Sc.Ratio,
     printed: Entry.Entry<base,sign,text,ds,p,q>,inside: Mid.rational_at(even,v,Rat.source_num(ds,q),Rat.source_den(ds,p))) -> Reader<base,sign,text,even,v>:
-  Entry.Entry{acc,eb,read,exact} = printed
-  reader_exact(base,sign,text,ds,p,q,even,v,acc,eb,read,exact,inside)
+  Entry.Entry{acc,eb,read,exact,width} = printed
+  reader_exact(base,sign,text,ds,p,q,even,v,acc,eb,read,exact,width,inside)
 
 def spelling(+base: Nat,+sign: Bool,+a: String,+b: String,+even: Bool,+v: Sc.Ratio,
     eq: {a == b : String},proof: Reader<base,sign,b,even,v>) -> Reader<base,sign,a,even,v>:
