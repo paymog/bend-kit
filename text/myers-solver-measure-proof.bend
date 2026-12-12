@@ -48,13 +48,13 @@ def advanced(+left: C.Chars(),+right: C.Chars(),+cap: Nat,+off: U32,+dl: Nat,+dr
     Out(left,right,cap,work,acc,T.solve(~Char,~Char.is_eq,fuel,(Arr.ctx(left,right,dl,dr,df,il,ir,vf,vb),Stack.jobs(left,right,cap,work)),off,acc))) ->
   Out(left,right,cap,before,acc,T.solve(~Char,~Char.is_eq,fuel,run,off,acc)):
   Stack.Update{+vf,+vb,+pending,eq,remain,measure} = upd
-  -next : T.Ctx<Char> & Solve.Jobs() = (Arr.ctx(left,right,dl,dr,df,il,ir,vf,vb),Stack.jobs(left,right,cap,pending))
+  next : T.Ctx<Char> & Solve.Jobs() = (Arr.ctx(left,right,dl,dr,df,il,ir,vf,vb),Stack.jobs(left,right,cap,pending))
   %Equal.sym(T.Ctx<Char> & Solve.Jobs(),run,next,eq) : Out(left,right,cap,before,acc,T.solve(~Char,~Char.is_eq,fuel,_,off,acc))
   measured(left,right,cap,before,pending,acc,T.solve(~Char,~Char.is_eq,fuel,next,off,acc),measure,
     recur(vf,vb,pending,Stack.add_fit(Stack.credit(left,right,cap,pending),Stack.credit(left,right,cap,before),fuel,remain,fit)))
 
-def exec(~expand: Stack.Expand(),+left: C.Chars(),+right: C.Chars(),+cap: Nat,+off: U32,+dl: Nat,+dr: Nat,+df: Nat,+il: Char,+ir: Char,+vf: Cell.Words(),+vb: Cell.Words(),
-  +layout: Arr.Layout<left,right,off,cap,dl,dr,df>,fuel: Nat,+work: Stack.Work<left,right,cap>,+acc: M.Moves(),fit: N.le(Stack.credit(left,right,cap,work),fuel)) ->
+def exec(~expand: Stack.Expand(),fuel: Nat,+left: C.Chars(),+right: C.Chars(),+cap: Nat,+off: U32,+dl: Nat,+dr: Nat,+df: Nat,+il: Char,+ir: Char,+vf: Cell.Words(),+vb: Cell.Words(),
+  +layout: Arr.Layout<left,right,off,cap,dl,dr,df>,+work: Stack.Work<left,right,cap>,+acc: M.Moves(),fit: N.le(Stack.credit(left,right,cap,work),fuel)) ->
   Out(left,right,cap,work,acc,T.solve(~Char,~Char.is_eq,fuel,(Arr.ctx(left,right,dl,dr,df,il,ir,vf,vb),Stack.jobs(left,right,cap,work)),off,acc)):
   match fuel work:
     case 0n Stack.NoJobs{}: E.Measure{{==},{==},{==}}
@@ -71,9 +71,9 @@ def exec(~expand: Stack.Expand(),+left: C.Chars(),+right: C.Chars(),+cap: Nat,+o
       +n = Stack.credit(left,right,cap,tail)
       +acc0 = Solve.append(code,acc)
       emitted(left,right,cap,tail,code,acc,T.solve(~Char,~Char.is_eq,f,(Arr.ctx(left,right,dl,dr,df,il,ir,vf,vb),Stack.jobs(left,right,cap,tail)),off,acc0),
-        exec(~expand,left,right,cap,off,dl,dr,df,il,ir,vf,vb,layout,f,tail,acc0,N.le_of_succ_le_succ(n,f,fit)))
+        exec(~expand,f,left,right,cap,off,dl,dr,df,il,ir,vf,vb,layout,tail,acc0,N.le_of_succ_le_succ(n,f,fit)))
     case 1n+ +f Stack.Segment{+os,+oe,+ns,+ne,+a,+b,+win,+pos,+tail}:
       -run = T.plan.then(~Char,T.plan(~Char,~Char.is_eq,Arr.ctx(left,right,dl,dr,df,il,ir,vf,vb),os,oe,ns,ne,off),Stack.jobs(left,right,cap,tail))
       advanced(left,right,cap,off,dl,dr,df,il,ir,f,Stack.Segment{os,oe,ns,ne,a,b,win,pos,tail},acc,run,fit,
         expand(left,right,a,b,cap,off,dl,dr,df,il,ir,vf,vb,os,oe,ns,ne,tail,win,pos,layout),
-        +vv => +bb => +pending => room => exec(~expand,left,right,cap,off,dl,dr,df,il,ir,vv,bb,layout,f,pending,acc,room))
+        +vv => +bb => +pending => room => exec(~expand,f,left,right,cap,off,dl,dr,df,il,ir,vv,bb,layout,pending,acc,room))
