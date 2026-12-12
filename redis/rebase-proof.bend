@@ -1,6 +1,8 @@
 import Base
 import ./delimiter-proof.bend as D
 import ./payload-prefix-proof.bend as Payload
+import ./blob-prefix-proof.bend as Blob
+import ../bytes/append-proof.bend as Packed
 import ../bytes/bytes.bend as Local
 import ../bytes/canonical-model.bend as Model
 import ../bytes/lane-proof.bend as Lane
@@ -61,3 +63,23 @@ def aligned_slice(+cut: U32,+i: U32,+width: U32,+old: U32,+a: Tree.Tree<U32>,+le
   Payload.equal_text(String.take(String.drop(p,x),w),String.take(String.drop(q,j_nat),w),
     Bytes.snd(Bytes.slice(D.Buf(old,a),i,width)),Bytes.snd(Bytes.slice(D.Buf(len,b),j,width)),
     Payload.copied(i,width,old,a,limit,ca,sa,fits),Payload.copied(j,width,len,b,limit,cb,sb,fits),text)
+
+def compacted_slice(+cut: U32,+i: U32,+width: U32,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32>,
+    +prior: String,+limit: Nat,
+    +ca: {Local.canonical(Local.Bytes{old,Tree.reify(U32,a)}) == True{} : Bool},
+    +cb: {Local.canonical(Local.Bytes{len,Tree.reify(U32,b)}) == True{} : Bool},
+    +sa: N.lt(Nat.add(U32.to_nat(old),3n),limit),+sb: N.lt(Nat.add(U32.to_nat(len),3n),limit),+fits: N.le(limit,L.pow2(32n)),
+    content: {Bytes.to_string(D.Buf(old,a)) == prior ++ Bytes.to_string(D.Buf(len,b)) : String},
+    offset: {U32.to_nat(cut) == String.length(prior) : Nat},+in_suffix: N.le(U32.to_nat(cut),U32.to_nat(i)),
+    room: N.le(Nat.add(U32.to_nat(U32.sub(i,cut)),U32.to_nat(width)),U32.to_nat(len))) ->
+    {Bytes.snd(Bytes.slice(D.Buf(old,a),i,width)) == Bytes.snd(Bytes.slice(D.Buf(len,b),U32.sub(i,cut),width)) : Bytes.Bytes}:
+  +q = Bytes.to_string(D.Buf(len,b))
+  +x = U32.to_nat(i)
+  +c = U32.to_nat(cut)
+  +w = U32.to_nat(width)
+  +n = U32.to_nat(len)
+  aligned_slice(cut,i,width,old,a,len,b,prior,q,SNil{},limit,ca,cb,sa,sb,fits,content,
+    Equal.sym(String,q ++ SNil{},q,Packed.append_nil(q)),offset,in_suffix,
+    (%Equal.sym(Nat,String.length(q),n,D.linked_length(len,b,limit,Blob.shape(len,b,cb),sb,fits)) : N.le(Nat.add(Nat.sub(x,c),w),_)
+     %L.u32_sub_nat(i,cut,in_suffix) : N.le(Nat.add(_,w),n)
+     room))

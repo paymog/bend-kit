@@ -30,6 +30,28 @@ def buffer(+len: U32,t: Tree.Tree<U32>) -> Bytes.Bytes:
 def canonical(+len: U32,t: Tree.Tree<U32>) -> Bool:
   Local.canonical(Local.Bytes{len,Tree.reify(U32,t)})
 
+# Every proper byte prefix of a single valid reply requests more bytes.
+law proper_prefix_needs_more:
+  for +old: U32
+  for +a: Tree.Tree<U32>
+  for +len: U32
+  for +b: Tree.Tree<U32>
+  for +tail: String
+  for +count: Nat
+  for +limit: Nat
+  for ca: {canonical(old,a) == True{} : Bool}
+  for cb: {canonical(len,b) == True{} : Bool}
+  for sa: N.lt(Nat.add(U32.to_nat(old),3n),limit)
+  for sb: N.lt(Nat.add(U32.to_nat(len),3n),limit)
+  for fits: N.le(limit,L.pow2(32n))
+  for width: N.lt(2n,limit)
+  for joined: {Bytes.to_string(buffer(len,b)) == Bytes.to_string(buffer(old,a)) ++ tail : String}
+  for nonempty: {String.length(tail) == 1n+count : Nat}
+  for +short: N.lt(U32.to_nat(old),U32.to_nat(len))
+  for -v: R.Val
+  for got: {R.decode(buffer(len,b),0) == (buffer(len,b),R.Reply{v,len}) : Bytes.Bytes & R.Step}
+  {R.decode(buffer(old,a),0) == (buffer(old,a),R.More{}) : Bytes.Bytes & R.Step}
+
 def byte_value(r: Bytes.Bytes & U32) -> U32:
   (b,v) = r
   v
@@ -121,7 +143,7 @@ def step(+s: String, +i: U32) -> R.Step:
 def int(+hi: U32, +lo: U32) -> R.Val:
   R.Int{hi, lo}
 
-# ---- splits and prefixes
+# ---- splits
 
 def text(m: Maybe<&1, Bytes.Bytes>) -> String:
   match m:
@@ -176,31 +198,6 @@ def reenc(m: Maybe<&1, R.Val>) -> Maybe<&1, Bytes.Bytes>:
 # Every split point, 0 through len, against the reply decoded from the whole input.
 def splits(+s: String) -> Bool:
   splits.go(U32.to_nat((Bytes.count(s, 0) + 1 : U32)), s, text(reenc(dec(s))), 0)
-
-def more(r: Bytes.Bytes & R.Step) -> Bool:
-  (x, s) = r
-  match s:
-    case R.More{}:
-      True{}
-    case R.Reply{v, i}:
-      False{}
-    case R.Bad{}:
-      False{}
-
-def prefix.at(r: Bytes.Bytes & Bytes.Bytes) -> Bool:
-  (whole, first) = r
-  more(R.decode(first, 0))
-
-def prefixes.go(n: Nat, +s: String, +k: U32) -> Bool:
-  match n:
-    case 0n:
-      True{}
-    case 1n+p:
-      Bool.and(prefix.at(Bytes.slice(b(s), 0, k)), prefixes.go(p, s, (k + 1 : U32)))
-
-# Every proper prefix, empty included.
-def prefixes(+s: String) -> Bool:
-  prefixes.go(U32.to_nat(Bytes.count(s, 0)), s, 0)
 
 # ---- fixtures
 
@@ -317,11 +314,3 @@ law split_small:
 
 law split_resp2:
   {splits(resp2()) == True{} : Bool}
-
-# ---- a prefix of a valid reply asks for more, never Bad
-
-law prefix_small:
-  {prefixes(small()) == True{} : Bool}
-
-law prefix_resp2:
-  {prefixes(resp2()) == True{} : Bool}
