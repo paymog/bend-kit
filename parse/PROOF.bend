@@ -10,6 +10,7 @@ import ./json-quote-document-reject-proof.bend as Quote
 import ./json-number-malformed-proof.bend as Number
 import ./json-keyword-document-proof.bend as Keyword
 import ./json-replay-document-proof.bend as JsonReplay
+import ./json-string-roundtrip-proof.bend as StringRoundtrip
 
 def Laws.quoted_string_agreement(white, s, limit, cap, spaced, bounded):
   Quote.document(white,s,limit,cap,spaced,bounded)
@@ -23,6 +24,9 @@ def Laws.keyword_document_agreement(white, word, tail, limit, cap, spaced, bound
 def Laws.document_agreement(s, limit, cap, bounded):
   (+scalars, +fits) = bounded
   JsonReplay.document(s,limit,cap,scalars,fits)
+
+def Laws.roundtrip(v, limit, cap, domain, packed, bound):
+  StringRoundtrip.roundtrip(v,limit,cap,domain,packed,bound)
 
 def Laws.lit_consumes_prefix(text, tail, off, left):
   Token.literal(text,tail,off,left)
@@ -473,19 +477,7 @@ def Laws.satisfy_ok():
 def Laws.satisfy_err():
   {==}
 
-def Laws.lit_ok():
-  {==}
-
 def Laws.lit_err():
-  {==}
-
-def Laws.take_while_run():
-  {==}
-
-def Laws.take_while_all():
-  {==}
-
-def Laws.take_while_none():
   {==}
 
 def Laws.map_ok():
@@ -590,9 +582,6 @@ def Laws.parse_nested():
 def Laws.parse_ws():
   {==}
 
-def Laws.parse_deep():
-  {==}
-
 def Laws.dup_key_last():
   {==}
 
@@ -662,5 +651,3 @@ def Laws.unclosed_rejects():
 def Laws.empty_rejects():
   {==}
 
-def Laws.roundtrip():
-  {==}

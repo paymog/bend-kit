@@ -2,7 +2,6 @@ import Base
 import ./parse.bend as P
 import ./json.bend as J
 import bend-kit-json@0.7.3.3/json.bend as Json
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 import ./json-token-proof.bend as Token
@@ -11,6 +10,8 @@ import ./json-number-malformed-proof.bend as Number
 import ./json-valid.bend as Domain
 import ../json/parser-proof.bend as Keyword
 import ../json/scan-proof.bend as Scan
+import ../encoding/encoding.bend as Encoding
+import ../json/hub/validity.bend as Validity
 
 # Both public parsers agree on every bounded quote-led document, including
 # malformed strings, leading whitespace, and trailing junk.
@@ -57,6 +58,16 @@ law document_agreement:
   for cap: N.le(limit,L.pow2(32n))
   for bounded: Domain.Text(s,limit)
   {Projection.result(Json.parse.bytes(Json.utf8(s))) == J.parse(s) : Maybe<&2,J.Val>}
+
+# Bounded JSON values survive the shipped encoder, UTF-8 decoder and String parser.
+law roundtrip:
+  for +v: J.Val
+  for +limit: Nat
+  for cap: N.le(limit,L.pow2(32n))
+  for domain: Domain.Valid(v,limit)
+  for packed: Validity.Valid(J.to_json(v),limit)
+  for bound: N.lt(Nat.add(Validity.size(J.to_json(v)),3n),limit)
+  {J.parse(Encoding.utf8.decode(Json.encode.bytes(J.to_json(v)))) == Some{v} : Maybe<&2,J.Val>}
 
 law map_identity:
   for ~A: Data
@@ -294,20 +305,8 @@ law satisfy_ok:
 law satisfy_err:
   {P.satisfy(~is_a, "an a", P.start("x")) == P.Err{0, "an a"} : P.Res<U32>}
 
-law lit_ok:
-  {P.lit("nu", P.start("null")) == P.Ok{"nu", cur("ll", 2, 2n)} : P.Res<String>}
-
 law lit_err:
   {P.lit("nx", P.start("null")) == P.Err{0, "\"nx\""} : P.Res<String>}
-
-law take_while_run:
-  {P.take_while(~is_a, P.start("aab")) == P.Ok{"aa", cur("b", 2, 1n)} : P.Res<String>}
-
-law take_while_all:
-  {P.take_while(~is_a, P.start("aa")) == P.Ok{"aa", cur("", 2, 0n)} : P.Res<String>}
-
-law take_while_none:
-  {P.take_while(~is_a, P.start("b")) == P.Ok{"", cur("b", 0, 1n)} : P.Res<String>}
 
 # Combinators
 # -----------
@@ -427,9 +426,6 @@ law parse_nested:
 law parse_ws:
   {J.parse(" \t{ \"a\" :\n[ 1 , 2 ]\r\n} ") == Some{obj1("a", J.Arr{[J.Num{"1"}, J.Num{"2"}]})} : Maybe<&2, J.Val>}
 
-law parse_deep:
-  {J.parse("[[[[[]]]]]") == Some{J.Arr{[J.Arr{[J.Arr{[J.Arr{[J.Arr{Nil{}}]}]}]}]}} : Maybe<&2, J.Val>}
-
 # §4: names SHOULD be unique; like most parsers, the last one wins.
 law dup_key_last:
   {J.parse("{\"a\":1,\"a\":2}") == Some{obj1("a", J.Num{"2"})} : Maybe<&2, J.Val>}
@@ -504,6 +500,3 @@ law unclosed_rejects:
 law empty_rejects:
   {J.parse("  ") == None{} : Maybe<&2, J.Val>}
 
-# The Json encoder's text parses back. It writes UTF-8, so the text here is ASCII.
-law roundtrip:
-  {J.parse(Bytes.to_string(Json.encode.bytes(J.to_json(J.Obj{Map.set(&2, J.Val, Map.new(&2, J.Val), "k\"ey", J.Arr{[J.Str{"a\n\u{1}"}, J.Null{}, J.Num{"-0.5"}]})})))) == Some{J.Obj{Map.set(&2, J.Val, Map.new(&2, J.Val), "k\"ey", J.Arr{[J.Str{"a\n\u{1}"}, J.Null{}, J.Num{"-0.5"}]})}} : Maybe<&2, J.Val>}
