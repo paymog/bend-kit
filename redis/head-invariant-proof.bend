@@ -44,7 +44,7 @@ def miss(+t: U32,+i: U32,+len: U32,+a: Tree.Tree<U32>,+cut: U32,stack: List<&1,R
   Inv.given(R.SWait{R.SLine{t,i,scan,stack}},len,a,cut,Step.LineReady{inside,start,max_near(s,p),N.le_refl(U32.to_nat(scan)),known})
 
 def item(+t: U32,view: Tag.TagView<t,R.known(t)>,+s: U32,+e: U32,+len: U32,+a: Tree.Tree<U32>,+cut: U32,stack: List<&1,R.Frame>,
-    after: N.le(U32.to_nat(cut),U32.to_nat(U32.add(e,2))),inside: N.lt(U32.to_nat(s),U32.to_nat(len)),yes: {R.known(t) == True{} : Bool}) ->
+    after: Step.Cursor<U32.add(e,2),len,cut>,inside: N.lt(U32.to_nat(s),U32.to_nat(len)),yes: {R.known(t) == True{} : Bool}) ->
     Inv.Follows(R.item(t,s,e,D.Buf(len,a),stack),len,a,cut):
   match view:
     case Tag.KnownTag{tag,at,_}:
@@ -66,11 +66,15 @@ def hit(+t: U32,+i: U32,+scan: U32,+e: U32,+len: U32,+a: Tree.Tree<U32>,+cut: U3
   +y = U32.to_nat(e)
   +k = U32.to_nat(cut)
   +from = N.le_trans(u,U32.to_nat(scan),y,look,near)
+  +i2 = U32.add(e,2)
+  +advanced = Blob.add_bounded(e,2,len,fit)
   +after : N.le(k,U32.to_nat(U32.add(e,2))) = (
-    %Equal.sym(Nat,U32.to_nat(U32.add(e,2)),Nat.add(y,2n),Blob.add_bounded(e,2,len,fit)) : N.le(k,_)
+    %Equal.sym(Nat,U32.to_nat(i2),Nat.add(y,2n),advanced) : N.le(k,_)
     N.le_trans(k,x,Nat.add(y,2n),start,
       N.le_trans(x,u,Nat.add(y,2n),Line.next_index(i,len,inside),N.le_trans(u,y,Nat.add(y,2n),from,N.le_add_right(y,2n)))))
-  item(t,Tag.view(t),s,e,len,a,cut,stack,after,N.lt_of_le_of_lt(u,y,U32.to_nat(len),from,LineR.line_before(e,len,fit)),known)
+  +upper : N.le(U32.to_nat(i2),U32.to_nat(len)) =
+    (%Equal.sym(Nat,U32.to_nat(i2),Nat.add(y,2n),advanced) : N.le(_,U32.to_nat(len)); fit)
+  item(t,Tag.view(t),s,e,len,a,cut,stack,Step.Cursor{after,upper},N.lt_of_le_of_lt(u,y,U32.to_nat(len),from,LineR.line_before(e,len,fit)),known)
 
 def seek_case(m: Maybe<&2,U32>,+t: U32,+i: U32,+scan: U32,+len: U32,+a: Tree.Tree<U32>,+cut: U32,+limit: Nat,
     stack: List<&1,R.Frame>,env: Env<len,a,limit>,ready: Step.LineReady<t,i,scan,len,cut>,
@@ -100,23 +104,24 @@ def line(+t: U32,+i: U32,+scan: U32,+len: U32,+a: Tree.Tree<U32>,+cut: U32,+limi
     Inv.Follows(R.head.eol(t,i,stack,Bytes.find.from(D.Buf(len,a),"\r\n",scan)),len,a,cut):
   seek(Hub.find_from_tree(len,a,"\r\n",scan),t,i,scan,len,a,cut,limit,stack,env,ready,Hub.find_from_bridge(len,a,"\r\n",scan))
 
-def missing(end: Bool,+i: U32,+len: U32,+a: Tree.Tree<U32>,+cut: U32,stack: List<&1,R.Frame>,start: N.le(U32.to_nat(cut),U32.to_nat(i))) ->
+def missing(end: Bool,+i: U32,+len: U32,+a: Tree.Tree<U32>,+cut: U32,stack: List<&1,R.Frame>,start: Step.Cursor<i,len,cut>) ->
     Inv.Follows((D.Buf(len,a),R.head.missing(end,i,stack)),len,a,cut):
   match end:
     case True{}: Inv.given(R.SWait{R.SHead{i,stack}},len,a,cut,start)
     case False{}: Inv.given(R.SBad{},len,a,cut,Unit{})
 
 def classify(known: Bool,+t: U32,+i: U32,+len: U32,+a: Tree.Tree<U32>,+cut: U32,+limit: Nat,stack: List<&1,R.Frame>,
-    env: Env<len,a,limit>,start: N.le(U32.to_nat(cut),U32.to_nat(i)),inside: N.lt(U32.to_nat(i),U32.to_nat(len)),eq: {R.known(t) == known : Bool}) ->
+    env: Env<len,a,limit>,start: Step.Cursor<i,len,cut>,inside: N.lt(U32.to_nat(i),U32.to_nat(len)),eq: {R.known(t) == known : Bool}) ->
     Inv.Follows(R.head.known(known,t,i,stack,D.Buf(len,a)),len,a,cut):
   match known:
     case False{}: missing(U32.is_eq(t,256),i,len,a,cut,stack,start)
     case True{}:
+      Step.Cursor{lower,upper} = start
       +scan = U32.add(i,1)
-      line(t,i,scan,len,a,cut,limit,stack,env,Step.LineReady{inside,start,N.le_refl(U32.to_nat(scan)),max_near(scan,U32.sub(len,1)),eq})
+      line(t,i,scan,len,a,cut,limit,stack,env,Step.LineReady{inside,lower,N.le_refl(U32.to_nat(scan)),max_near(scan,U32.sub(len,1)),eq})
 
 def head_fit(inside: Bool,+i: U32,+len: U32,+a: Tree.Tree<U32>,+cut: U32,+limit: Nat,stack: List<&1,R.Frame>,
-    env: Env<len,a,limit>,start: N.le(U32.to_nat(cut),U32.to_nat(i)),+h: {Nat.is_lt(U32.to_nat(i),U32.to_nat(len)) == inside : Bool}) ->
+    env: Env<len,a,limit>,start: Step.Cursor<i,len,cut>,+h: {Nat.is_lt(U32.to_nat(i),U32.to_nat(len)) == inside : Bool}) ->
     Inv.Follows(R.head(i,stack,R.byte(D.Buf(len,a),i)),len,a,cut):
   match inside:
     case False{}:
@@ -129,5 +134,5 @@ def head_fit(inside: Bool,+i: U32,+len: U32,+a: Tree.Tree<U32>,+cut: U32,+limit:
       classify(R.known(t),t,i,len,a,cut,limit,stack,env,start,h,{==})
 
 def head(+i: U32,+len: U32,+a: Tree.Tree<U32>,+cut: U32,+limit: Nat,stack: List<&1,R.Frame>,
-    env: Env<len,a,limit>,start: N.le(U32.to_nat(cut),U32.to_nat(i))) -> Inv.Follows(R.head(i,stack,R.byte(D.Buf(len,a),i)),len,a,cut):
+    env: Env<len,a,limit>,start: Step.Cursor<i,len,cut>) -> Inv.Follows(R.head(i,stack,R.byte(D.Buf(len,a),i)),len,a,cut):
   head_fit(Nat.is_lt(U32.to_nat(i),U32.to_nat(len)),i,len,a,cut,limit,stack,env,start,{==})

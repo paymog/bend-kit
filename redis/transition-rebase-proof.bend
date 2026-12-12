@@ -11,6 +11,9 @@ import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
+type Cursor<-i: U32,-len: U32,-cut: U32> is Data:
+  Cursor{lower: N.le(U32.to_nat(cut),U32.to_nat(i)),upper: N.le(U32.to_nat(i),U32.to_nat(len))}
+
 type BlobReady<-k: U32,-n: U32,-i: U32,-cut: U32> is Type:
   BlobReady{kind: Item.BlobKind,tag: {Item.blob_tag(kind) == k : U32},
     bound: N.lt(Nat.add(U32.to_nat(n),2n),L.pow2(32n)),start: N.le(U32.to_nat(cut),U32.to_nat(i))}
@@ -22,10 +25,10 @@ type LineReady<-t: U32,-i: U32,-scan: U32,-len: U32,-cut: U32> is Type:
 
 def Ready(st: R.St,+len: U32,+cut: U32) -> Type:
   match st:
-    case R.SHead{+i,stack}: N.le(U32.to_nat(cut),U32.to_nat(i))
+    case R.SHead{+i,stack}: Cursor<i,len,cut>
     case R.SLine{+t,+i,+scan,stack}: LineReady<t,i,scan,len,cut>
-    case R.SDone{v,+i,stack}: N.le(U32.to_nat(cut),U32.to_nat(i))
-    case R.SOk{v,+i}: N.le(U32.to_nat(cut),U32.to_nat(i))
+    case R.SDone{v,+i,stack}: Cursor<i,len,cut>
+    case R.SOk{v,+i}: Cursor<i,len,cut>
     case R.SWait{s}: Ready(s,len,cut)
     case R.SBlob{+k,+n,+i,stack}: BlobReady<k,n,i,cut>
     case _: Unit
@@ -44,7 +47,9 @@ def rebase(st: R.St,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32>,
     prefix: {U32.to_nat(cut) == String.length(prior) : Nat},width: N.lt(2n,limit),ready: Ready(st,old,cut)) ->
     {Driver.buffer_shift(D.Buf(len,b),step(st,D.Buf(old,a)),cut) == step(Driver.shifted(st,cut),D.Buf(len,b)) : Bytes.Bytes & R.St}:
   match st:
-    case R.SHead{+i,stack}: Head.head(i,old,a,len,b,cut,prior,limit,stack,env,prefix,ready,width)
+    case R.SHead{+i,stack}:
+      Cursor{lower,upper} = ready
+      Head.head(i,old,a,len,b,cut,prior,limit,stack,env,prefix,lower,width)
     case R.SLine{+t,+i,+scan,stack}:
       LineReady{inside,start,look,cap,known} = ready
       Line.line(t,i,scan,old,a,len,b,cut,prior,limit,stack,env,prefix,start,width,inside,look,known)

@@ -18,7 +18,7 @@ import bend-mathlib@0.8.0.0/nat.bend as N
 def body_after(+i: U32,+n: U32,+len: U32,+cut: U32,
     start: N.le(U32.to_nat(cut),U32.to_nat(i)),
     +room: N.le(Nat.add(Nat.add(U32.to_nat(i),U32.to_nat(n)),2n),U32.to_nat(len))) ->
-    N.le(U32.to_nat(cut),U32.to_nat(U32.add(U32.add(i,n),2))):
+    Step.Cursor<U32.add(U32.add(i,n),2),len,cut>:
   +x = U32.to_nat(i)
   +y = U32.to_nat(n)
   +p = Nat.add(x,y)
@@ -29,12 +29,18 @@ def body_after(+i: U32,+n: U32,+len: U32,+cut: U32,
   +bound : N.le(Nat.add(U32.to_nat(end),U32.to_nat(2)),m) = (
     %Equal.sym(Nat,U32.to_nat(end),p,mid) : N.le(Nat.add(_,U32.to_nat(2)),m)
     room)
-  %Equal.sym(Nat,U32.to_nat(U32.add(end,2)),Nat.add(U32.to_nat(end),U32.to_nat(2)),Blob.add_bounded(end,2,len,bound)) : N.le(k,_)
-  %Equal.sym(Nat,U32.to_nat(end),p,mid) : N.le(k,Nat.add(_,U32.to_nat(2)))
-  N.le_trans(k,x,Nat.add(p,2n),start,N.le_trans(x,p,Nat.add(p,2n),N.le_add_right(x,y),N.le_add_right(p,2n)))
+  +after = U32.add(end,2)
+  +next = Blob.add_bounded(end,2,len,bound)
+  +lower : N.le(k,U32.to_nat(after)) = (
+    %Equal.sym(Nat,U32.to_nat(after),Nat.add(U32.to_nat(end),U32.to_nat(2)),next) : N.le(k,_)
+    %Equal.sym(Nat,U32.to_nat(end),p,mid) : N.le(k,Nat.add(_,U32.to_nat(2)))
+    N.le_trans(k,x,Nat.add(p,2n),start,N.le_trans(x,p,Nat.add(p,2n),N.le_add_right(x,y),N.le_add_right(p,2n))))
+  +upper : N.le(U32.to_nat(after),m) =
+    (%Equal.sym(Nat,U32.to_nat(after),Nat.add(U32.to_nat(end),U32.to_nat(2)),next) : N.le(_,m); bound)
+  Step.Cursor{lower,upper}
 
 def scalar(+kind: U32,+i: U32,+n: U32,+len: U32,+a: Tree.Tree<U32>,+cut: U32,stack: List<&1,R.Frame>,
-    after: N.le(U32.to_nat(cut),U32.to_nat(U32.add(U32.add(i,n),2)))) ->
+    after: Step.Cursor<U32.add(U32.add(i,n),2),len,cut>) ->
     Inv.Follows(R.blob.done(kind,U32.add(U32.add(i,n),2),stack,Bytes.slice(D.Buf(len,a),i,n)),len,a,cut):
   +last = U32.add(U32.add(i,n),2)
   -payload = Bytes.snd(Bytes.slice(D.Buf(len,a),i,n))
@@ -43,7 +49,7 @@ def scalar(+kind: U32,+i: U32,+n: U32,+len: U32,+a: Tree.Tree<U32>,+cut: U32,sta
   Inv.given(R.SDone{R.blob.mk(kind,Bytes.snd(Bytes.slice(D.Buf(len,a),i,n))),last,stack},len,a,cut,after)
 
 def verb_ok(ok: Bool,+i: U32,+n: U32,+len: U32,+a: Tree.Tree<U32>,+cut: U32,stack: List<&1,R.Frame>,
-    after: N.le(U32.to_nat(cut),U32.to_nat(U32.add(U32.add(i,n),2)))) ->
+    after: Step.Cursor<U32.add(U32.add(i,n),2),len,cut>) ->
     Inv.Follows(R.verb.ok(ok,n,i,stack,D.Buf(len,a)),len,a,cut):
   match ok:
     case False{}: Inv.given(R.SBad{},len,a,cut,Unit{})
@@ -58,7 +64,7 @@ def verb_ok(ok: Bool,+i: U32,+n: U32,+len: U32,+a: Tree.Tree<U32>,+cut: U32,stac
 
 def verb(wide: Bool,+i: U32,+n: U32,+len: U32,+a: Tree.Tree<U32>,+cut: U32,stack: List<&1,R.Frame>,
     enough: {U32.is_le(4,n) == wide : Bool},body: N.le(Nat.add(U32.to_nat(i),U32.to_nat(n)),U32.to_nat(len)),
-    after: N.le(U32.to_nat(cut),U32.to_nat(U32.add(U32.add(i,n),2)))) ->
+    after: Step.Cursor<U32.add(U32.add(i,n),2),len,cut>) ->
     Inv.Follows(R.verb.len(wide,n,i,stack,D.Buf(len,a)),len,a,cut):
   match wide:
     case False{}: Inv.given(R.SBad{},len,a,cut,Unit{})

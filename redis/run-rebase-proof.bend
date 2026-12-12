@@ -60,12 +60,12 @@ def run(fuel: Nat,st: R.St,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<
     case 1n+_ R.SMore{}: {==}
     case 1n+_ R.SWait{s}: {==}
     case 1n+ +f R.SHead{+i,stack}:
+      Step.Cursor{+lower,upper} = ready
       -left = R.head(i,stack,R.byte(D.Buf(old,a),i))
       +j = U32.sub(i,cut)
       -right = R.head(j,stack,R.byte(D.Buf(len,b),j))
-      +h : N.le(U32.to_nat(cut),U32.to_nat(i)) = ready
-      descend(f,left,right,old,a,len,b,cut,Head.head(i,old,a,len,b,cut,prior,limit,stack,env,prefix,h,width),
-        InvHead.head(i,old,a,cut,limit,stack,shape(old,a,len,b,prior,limit,env,width),h),
+      descend(f,left,right,old,a,len,b,cut,Head.head(i,old,a,len,b,cut,prior,limit,stack,env,prefix,lower,width),
+        InvHead.head(i,old,a,cut,limit,stack,shape(old,a,len,b,prior,limit,env,width),Step.Cursor{lower,upper}),
         next => more => run(f,next,old,a,len,b,cut,prior,limit,env,prefix,width,more))
     case 1n+ +f R.SLine{+t,+i,+s,stack}:
       Step.LineReady{+inside,+start,+look,cap,+known} = ready
