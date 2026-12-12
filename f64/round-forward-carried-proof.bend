@@ -64,11 +64,11 @@ def finite_at(+base: Nat,+half: Nat,+radix: Nat,+s: Bool,+e: U32,+a: U32,+b: U32
     +C: Nat,+D: Nat,+n: Nat,+d: Nat,+bias: Nat,+mid: Nat,+coarse: Nat,+fine: Nat,+zp: Nat,+coef: Nat,+op: Nat,
     fmt: Kept.Format<base,radix,half,hidden,coarse,fine,mid,bias,zp,coef,op>,
     +geo: {1n+U32.to_nat(e) == Nat.add(U32.to_nat(4096),U32.to_nat(U32.sub(U32.add(e,1),4096))) : Nat},
-    floor: N.le(U32.to_nat(4097),U32.to_nat(e)),before: {U32.is_lt(U32.sub(U32.add(e,1),4096),2047) == True{} : Bool},
+    floor: N.le(U32.to_nat(4097),U32.to_nat(e)),+before: {U32.is_lt(U32.sub(U32.add(e,1),4096),2047) == True{} : Bool},
     spread: {Nat.double(hidden) == m : Nat},dp: N.lt(0n,d),Dp: N.lt(0n,D),ratio: Ledger.Exact(n,d,U32.to_nat(e),C,D,bias),
     cell: Cell.Cell(True{},m,Nat.double(n),Nat.mul(L.pow2(coarse),d)),replay: {source == Near.carry_of(F.u01(s),e,F.W2{a,b},False{}) : F.F64}) ->
     M.rne_with(F.u01(s),C,D,L.pow2(zp),Nat.mul(coef,L.pow2(op)),radix,source):
-  Kept.Format{basis,_,_,hidden_word,_,hidden_rank,_,initial,split,_,_,position,_,_,_,_,_} = fmt
+  Kept.Format{basis,_,_,+hidden_word,_,hidden_rank,_,initial,split,_,_,position,_,_,_,_,_} = fmt
   +be = U32.sub(U32.add(e,1),4096)
   +q = U32.to_nat(be)
   +x = U32.to_nat(e)
