@@ -14,16 +14,16 @@ import bend-mathlib@0.8.0.0/nat.bend as N
 type Cursor<-i: U32,-len: U32,-cut: U32> is Data:
   Cursor{lower: N.le(U32.to_nat(cut),U32.to_nat(i)),upper: N.le(U32.to_nat(i),U32.to_nat(len))}
 
-type BlobReady<-k: U32,-n: U32,-i: U32,-len: U32,-cut: U32> is Type:
+type BlobReady<-k: U32,-n: U32,-i: U32,-len: U32,-cut: U32> is Data:
   BlobReady{kind: Item.BlobKind,tag: {Item.blob_tag(kind) == k : U32},
     bound: N.lt(Nat.add(U32.to_nat(n),2n),L.pow2(32n)),cursor: Cursor<i,len,cut>}
 
-type LineReady<-t: U32,-i: U32,-scan: U32,-len: U32,-cut: U32> is Type:
+type LineReady<-t: U32,-i: U32,-scan: U32,-len: U32,-cut: U32> is Data:
   LineReady{inside: N.lt(U32.to_nat(i),U32.to_nat(len)),start: N.le(U32.to_nat(cut),U32.to_nat(i)),
     look: N.le(U32.to_nat(U32.add(i,1)),U32.to_nat(scan)),
     cap: N.le(U32.to_nat(scan),U32.to_nat(U32.max(U32.add(i,1),U32.sub(len,1)))),known: {R.known(t) == True{} : Bool}}
 
-def Ready(st: R.St,+len: U32,+cut: U32) -> Type:
+def Ready(st: R.St,+len: U32,+cut: U32) -> Data:
   match st:
     case R.SHead{+i,stack}: Cursor<i,len,cut>
     case R.SLine{+t,+i,+scan,stack}: LineReady<t,i,scan,len,cut>

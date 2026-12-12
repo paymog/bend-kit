@@ -64,7 +64,7 @@ def conclude(+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32>,-older: B
     w: Inv.Follows(older,old,a,0),short: N.lt(U32.to_nat(old),U32.to_nat(len))) ->
     {R.run.step(older) == (D.Buf(old,a),R.More{}) : Bytes.Bytes & R.Step}:
   match replayed:
-    case Append.Unchanged{exact}:
+    case Append.Unchanged{exact,finished}:
       (s,(old_s,ready)) = w
       -q = D.Buf(len,b)
       -ok : Bytes.Bytes & R.St = (q,R.SOk{v,len})
@@ -94,7 +94,7 @@ def prefix(+fuel: Nat,+extra: Nat,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tre
   -r = R.run.state(Nat.add(fuel,extra),(D.Buf(len,b),R.SHead{0,Nil{}}))
   +at : Step.Cursor<0,old,0> = Step.Cursor{{==},N.zero_le(U32.to_nat(old))}
   conclude(old,a,len,b,l,r,Fuel.halted(Nat.add(fuel,extra),(D.Buf(len,b),R.SHead{0,Nil{}})),Nat.add(fuel,extra),
-    Append.run(fuel,R.SHead{0,Nil{}},extra,old,a,len,b,0,tail,count,limit,env,width,nonempty,at,halted),
+    Append.run(fuel,R.SHead{0,Nil{}},extra,old,a,len,b,0,tail,limit,env,width,D.NonemptySuffix{count,nonempty},at,Unit{},halted),
     v,E.unpack_success(R.run.state(Nat.add(fuel,extra),(D.Buf(len,b),R.SHead{0,Nil{}})),D.Buf(len,b),v,len,got),
     Run.run(fuel,R.SHead{0,Nil{}},old,a,0,limit,Append.shape(old,a,len,b,tail,limit,env,width),at),short)
 

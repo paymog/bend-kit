@@ -2,6 +2,7 @@ import Base
 import ./pure.bend as R
 import ./delimiter-proof.bend as D
 import ./run-fuel-proof.bend as Fuel
+import ./nonpark-proof.bend as Stop
 import ./driver-rebase-proof.bend as Driver
 import ./blob-prefix-proof.bend as Blob
 import ./item-prefix-proof.bend as Item
@@ -25,17 +26,27 @@ def Resume(+f: Nat,-step: Bytes.Bytes & R.St,-wait: Bytes.Bytes & R.St) -> Type:
 
 # A native transition either survives append or left a phase that can replay it.
 type Move<-before: Bytes.Bytes,-after: Bytes.Bytes,-left: Bytes.Bytes & R.St,-right: Bytes.Bytes & R.St> is Type:
-  Same{exact: {D.replace_buffer(after,left) == right : Bytes.Bytes & R.St}}
+  Same{exact: {D.replace_buffer(after,left) == right : Bytes.Bytes & R.St},live: Stop.step(left)}
   Parked{-state: R.St,waiting: {waiting(state) == True{} : Bool},exact: {left == (before,R.SWait{state}) : Bytes.Bytes & R.St},
     resume: @+f: Nat -> Resume(f,right,(after,state))}
 
 def blob_case(fits: Bool,+kind: Item.BlobKind,+n: U32,+i: U32,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32>,+tail: String,+limit: Nat,
     -stack: List<&1,R.Frame>,env: Blob.Extension<old,a,len,b,tail,limit>,safe: N.lt(Nat.add(U32.to_nat(n),2n),L.pow2(32n)),
-    test: {Bytes.fits(old,i,U32.add(n,2)) == fits : Bool}) ->
+    +test: {Bytes.fits(old,i,U32.add(n,2)) == fits : Bool}) ->
     Move<D.Buf(old,a),D.Buf(len,b),R.blob.room(Item.blob_tag(kind),n,i,stack,(D.Buf(old,a),old)),
       R.blob.room(Item.blob_tag(kind),n,i,stack,(D.Buf(len,b),len))>:
   match fits:
-    case True{}: Same{Blob.complete(kind,n,i,old,a,len,b,tail,limit,stack,env,Driver.fit_room(i,n,old,safe,test))}
+    case True{}:
+      +k = Item.blob_tag(kind)
+      +w = U32.add(n,2)
+      h : {D.replace_buffer(D.Buf(len,b),R.blob.fit(True{},k,n,i,stack,D.Buf(old,a))) ==
+          R.blob.room(k,n,i,stack,(D.Buf(len,b),len)) : Bytes.Bytes & R.St} = (
+        %test : {D.replace_buffer(D.Buf(len,b),R.blob.fit(_,k,n,i,stack,D.Buf(old,a))) ==
+          R.blob.room(k,n,i,stack,(D.Buf(len,b),len)) : Bytes.Bytes & R.St}
+        Blob.complete(kind,n,i,old,a,len,b,tail,limit,stack,env,Driver.fit_room(i,n,old,safe,test)))
+      %Equal.sym(Bool,Bytes.fits(old,i,w),True{},test) :
+        Move<D.Buf(old,a),D.Buf(len,b),R.blob.fit(_,k,n,i,stack,D.Buf(old,a)),R.blob.room(k,n,i,stack,(D.Buf(len,b),len))>
+      Same{h,Stop.blob_crlf(kind,n,i,stack,R.crlf.at(D.Buf(old,a),U32.add(i,n)))}
     case False{}:
       +k = Item.blob_tag(kind)
       +w = U32.add(n,2)
@@ -55,12 +66,12 @@ def count(nil: Bool,bad: Bool,+kind: Item.BlobKind,+num: R.Num,+i: U32,+old: U32
     Move<D.Buf(old,a),D.Buf(len,b),R.blob.nil(nil,Item.blob_tag(kind),R.len.of(num),i,stack,D.Buf(old,a)),
       R.blob.nil(nil,Item.blob_tag(kind),R.len.of(num),i,stack,D.Buf(len,b))>:
   match nil bad:
-    case True{} _: Same{{==}}
+    case True{} _: Same{{==},Stop.null(U32.is_eq(Item.blob_tag(kind),0),i,stack)}
     case False{} True{}:
       %Equal.sym(Bool,U32.is_eq(R.len.of(num),4294967294),True{},no_bad) :
         Move<D.Buf(old,a),D.Buf(len,b),R.blob.bad(_,Item.blob_tag(kind),R.len.of(num),i,stack,D.Buf(old,a)),
           R.blob.bad(_,Item.blob_tag(kind),R.len.of(num),i,stack,D.Buf(len,b))>
-      Same{{==}}
+      Same{{==},Unit{}}
     case False{} False{}:
       %Equal.sym(Bool,U32.is_eq(R.len.of(num),4294967294),False{},no_bad) :
         Move<D.Buf(old,a),D.Buf(len,b),R.blob.bad(_,Item.blob_tag(kind),R.len.of(num),i,stack,D.Buf(old,a)),
