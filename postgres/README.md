@@ -3,7 +3,7 @@
 A Postgres client in Bend. Protocol 3.0, SCRAM-SHA-256, prepared queries, and a pool.
 
 ```bend
-import bend-kit-postgres@0.4.2.0/postgres.bend as Pg
+import bend-kit-postgres@0.4.2.1/postgres.bend as Pg
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 ```
 
