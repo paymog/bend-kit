@@ -9,6 +9,7 @@ import ./decimal-read-show-reader-proof.bend as ReadShow
 import ./div-proof.bend as Div
 import ./mul-round-proof.bend as Mul
 import ./add-headline-proof.bend as Add
+import ./sqrt-round-proof.bend as Sqrt
 
 def Laws.trunc_fractional_bits(x, nn):
   Trunc.exact(x, nn)
@@ -61,32 +62,8 @@ def Laws.read_no_digits():
 def Laws.read_no_exp_digits():
   {==}
 
-def Laws.sqrt_four():
-  {==}
-
-def Laws.sqrt_two():
-  {==}
-
-def Laws.sqrt_min_subnormal():
-  {==}
-
-def Laws.sqrt_max_finite():
-  {==}
-
-def Laws.sqrt_neg_zero():
-  {==}
-
-def Laws.sqrt_negative():
-  {==}
-
-def Laws.sqrt_inf():
-  {==}
-
-def Laws.sqrt_neg_inf():
-  {==}
-
-def Laws.sqrt_nan():
-  {==}
+def Laws.sqrt_rounds_to_nearest_even(a):
+  Sqrt.exact(a)
 
 def Laws.to_u32_max():
   {==}

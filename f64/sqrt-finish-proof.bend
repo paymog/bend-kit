@@ -80,12 +80,20 @@ type PackedRoot<-base: Nat,-out: F.F64,-be: Nat,-lo: Nat,-hi: Nat,-k: Nat> is Da
   KeptRoot{in_binade: N.lt(k,hi),fields: Fields.Normal<base,out,be,k,lo>}
   CarriedRoot{end: {k == hi : Nat},size: {hi == Nat.double(lo) : Nat},fields: Fields.Normal<base,out,1n+be,lo,lo>}
 
+def decode_zero(+base: Nat,+a: U32) -> {Inc.decode(base,F.W2{a,0}) == Nat.mul(U32.to_nat(a),base) : Nat}:
+  +d = Inc.decode(base,F.W2{a,0})
+  +p = Nat.mul(U32.to_nat(a),base)
+  +z = Nat.add(p,U32.to_nat(0))
+  Equal.trans(Nat,d,z,p,{==},
+    Equal.trans(Nat,z,Nat.add(p,0n),p,Equal.cong(Nat,Nat,k => Nat.add(p,k),U32.to_nat(0),0n,{==}),N.add_zero(p)))
+
 def hidden_rank(+base: Nat,+lo: Nat,word: {U32.to_nat(1048576) == L.pow2(20n) : Nat},hidden: {Nat.mul(L.pow2(20n),base) == lo : Nat}) ->
     {Inc.decode(base,F.W2{1048576,0}) == lo : Nat}:
   +p = Nat.mul(U32.to_nat(1048576),base)
   +q = Nat.mul(L.pow2(20n),base)
-  Equal.trans(Nat,Nat.add(p,0n),q,lo,Equal.trans(Nat,Nat.add(p,0n),p,q,N.add_zero(p),
-    Equal.cong(Nat,Nat,t => Nat.mul(t,base),U32.to_nat(1048576),L.pow2(20n),word)),hidden)
+  +d = Inc.decode(base,F.W2{1048576,0})
+  Equal.trans(Nat,d,p,lo,decode_zero(base,1048576),
+    Equal.trans(Nat,p,q,lo,Equal.cong(Nat,Nat,t => Nat.mul(t,base),U32.to_nat(1048576),L.pow2(20n),word),hidden))
 
 def double_grows(+v: Nat,live: N.lt(0n,v)) -> N.lt(v,Nat.double(v)):
   +n = Nat.add(v,0n)

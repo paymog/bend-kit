@@ -50,5 +50,3 @@ def by_class(class: F.Cls,+base: Nat,+bias: Nat,+h: U32,+l: U32,+out: F.F64) -> 
 def Correct_at(+base: Nat,+bias: Nat,x: F.F64,+out: F.F64) -> Type:
   match x:
     case F.F64{+h,+l}: by_class(Packed.class(h,l),base,bias,h,l,out)
-
-def Correct(x: F.F64,+out: F.F64) -> Type: Correct_at(L.pow2(32n),1077n,x,out)
