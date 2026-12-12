@@ -7,6 +7,7 @@ import ./decimal-limb-proof.bend as Big
 import ./decimal-reader-binade-proof.bend as Band
 import ./decimal-render-midpoint-proof.bend as Mid
 import ./decimal-reader-right-midpoint-proof.bend as Cell
+import ./decimal-reader-asymmetric-grid-proof.bend as Asym
 import ./decimal-neighbors-proof.bend as Near
 import ../bits/field-proof.bend as Field
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
@@ -40,28 +41,45 @@ def inside(+v: Sc.Ratio,+even: Bool,+m: Nat,+C: Nat,+D: Nat,+a: Nat,+q: Nat,+t: 
   %exact : Mid.rational_at(even,_,C,D)
   proof
 
-def regular(+even: Bool,+m: Nat,+C: Nat,+D: Nat,+a: Nat,+q: Nat,proof: Mid.rational_at(even,model(m,a,q,0n),C,D)) ->
-    Cell.NormalCell(even,m,C,D,a,q):
+def grid(+even: Bool,+m: Nat,+C: Nat,+D: Nat,+a: Nat,+q: Nat,+adj: Nat,proof: Mid.rational_at(even,model(m,a,q,adj),C,D)) ->
+    Near.Contains(even,Nat.mul(Nat.mul(m,Nat.mul(2n,L.pow2(adj))),Band.edge(D,a)),Nat.mul(2n,L.pow2(q)),
+      Band.edge(D,a),Nat.mul(L.pow2(adj),Band.edge(D,a)),C):
   +p = L.pow2(a)
   +s = L.pow2(q)
-  +b = L.pow2(Nat.add(a,0n))
-  +r = L.pow2(Nat.add(Nat.add(a,0n),1n))
+  +f = L.pow2(adj)
+  +b = L.pow2(Nat.add(a,adj))
+  +r = L.pow2(Nat.add(Nat.add(a,adj),1n))
   +t = L.pow2(Nat.add(q,1n))
   +x = Nat.mul(m,r)
   +k = Nat.mul(2n,s)
-  +h = Nat.mul(Nat.mul(m,2n),Band.edge(D,a))
-  +pm = Nat.mul(1n,Band.edge(D,a))
-  +r_mul = Equal.trans(Nat,r,Nat.mul(b,L.pow2(1n)),Nat.mul(2n,p),Field.pow2_add(Nat.add(a,0n),1n),
-    Equal.trans(Nat,Nat.mul(b,L.pow2(1n)),Nat.mul(p,2n),Nat.mul(2n,p),Equal.cong(Nat,Nat,v => Nat.mul(L.pow2(v),2n),Nat.add(a,0n),a,N.add_zero(a)),N.mul_comm(p,2n)))
-  +center = Equal.trans(Nat,Nat.mul(x,D),Nat.mul(Nat.mul(m,Nat.mul(2n,p)),D),h,
-    Equal.cong(Nat,Nat,v => Nat.mul(Nat.mul(m,v),D),r,Nat.mul(2n,p),r_mul),
-    Equal.trans(Nat,Nat.mul(Nat.mul(m,Nat.mul(2n,p)),D),Nat.mul(Nat.mul(Nat.mul(m,2n),p),D),h,
-      Equal.cong(Nat,Nat,v => Nat.mul(v,D),Nat.mul(m,Nat.mul(2n,p)),Nat.mul(Nat.mul(m,2n),p),Equal.sym(Nat,Nat.mul(Nat.mul(m,2n),p),Nat.mul(m,Nat.mul(2n,p)),N.mul_assoc(m,2n,p))),
-      N.mul_assoc(Nat.mul(m,2n),p,D)))
+  +width = Nat.mul(2n,f)
+  +h = Nat.mul(Nat.mul(m,width),Band.edge(D,a))
+  +pm = Nat.mul(f,Band.edge(D,a))
+  +r_mul = Equal.trans(Nat,r,Nat.mul(b,2n),Nat.mul(width,p),Field.pow2_add(Nat.add(a,adj),1n),
+    Equal.trans(Nat,Nat.mul(b,2n),Nat.mul(Nat.mul(p,f),2n),Nat.mul(width,p),
+      Equal.cong(Nat,Nat,v => Nat.mul(v,2n),b,Nat.mul(p,f),Field.pow2_add(a,adj)),
+      Equal.trans(Nat,Nat.mul(Nat.mul(p,f),2n),Nat.mul(p,Nat.mul(f,2n)),Nat.mul(width,p),N.mul_assoc(p,f,2n),
+        Equal.trans(Nat,Nat.mul(p,Nat.mul(f,2n)),Nat.mul(Nat.mul(f,2n),p),Nat.mul(width,p),N.mul_comm(p,Nat.mul(f,2n)),
+          Equal.cong(Nat,Nat,v => Nat.mul(v,p),Nat.mul(f,2n),width,N.mul_comm(f,2n))))))
+  +center = Equal.trans(Nat,Nat.mul(x,D),Nat.mul(Nat.mul(m,Nat.mul(width,p)),D),h,
+    Equal.cong(Nat,Nat,v => Nat.mul(Nat.mul(m,v),D),r,Nat.mul(width,p),r_mul),
+    Equal.trans(Nat,Nat.mul(Nat.mul(m,Nat.mul(width,p)),D),Nat.mul(Nat.mul(Nat.mul(m,width),p),D),h,
+      Equal.cong(Nat,Nat,v => Nat.mul(v,D),Nat.mul(m,Nat.mul(width,p)),Nat.mul(Nat.mul(m,width),p),Equal.sym(Nat,Nat.mul(Nat.mul(m,width),p),Nat.mul(m,Nat.mul(width,p)),N.mul_assoc(m,width,p))),
+      N.mul_assoc(Nat.mul(m,width),p,D)))
   +stride = Equal.trans(Nat,t,Nat.mul(s,2n),k,Field.pow2_add(q,1n),N.mul_comm(s,2n))
-  +margin = Equal.trans(Nat,Nat.mul(b,D),Band.edge(D,a),pm,
-    Equal.cong(Nat,Nat,v => Nat.mul(L.pow2(v),D),Nat.add(a,0n),a,N.add_zero(a)),Equal.sym(Nat,pm,Band.edge(D,a),N.one_mul(Band.edge(D,a))))
+  +margin = Equal.trans(Nat,Nat.mul(b,D),Nat.mul(Nat.mul(p,f),D),pm,
+    Equal.cong(Nat,Nat,v => Nat.mul(v,D),b,Nat.mul(p,f),Field.pow2_add(a,adj)),
+    Equal.trans(Nat,Nat.mul(Nat.mul(p,f),D),Nat.mul(Nat.mul(f,p),D),pm,
+      Equal.cong(Nat,Nat,v => Nat.mul(v,D),Nat.mul(p,f),Nat.mul(f,p),N.mul_comm(p,f)),N.mul_assoc(f,p,D)))
   %center : Near.Contains(even,_,k,Band.edge(D,a),pm,C)
   %stride : Near.Contains(even,Nat.mul(x,D),_,Band.edge(D,a),pm,C)
   %margin : Near.Contains(even,Nat.mul(x,D),t,Band.edge(D,a),_,C)
   proof
+
+def regular(+even: Bool,+m: Nat,+C: Nat,+D: Nat,+a: Nat,+q: Nat,proof: Mid.rational_at(even,model(m,a,q,0n),C,D)) ->
+    Cell.NormalCell(even,m,C,D,a,q):
+  grid(even,m,C,D,a,q,0n,proof)
+
+def asymmetric(+m: Nat,+C: Nat,+D: Nat,+a: Nat,+q: Nat,proof: Mid.rational_at(True{},model(m,a,q,1n),C,D)) ->
+    Asym.Asymmetric(m,C,D,a,q):
+  grid(True{},m,C,D,a,q,1n,proof)
