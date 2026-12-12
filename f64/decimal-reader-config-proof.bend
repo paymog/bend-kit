@@ -46,7 +46,13 @@ def nat_le_at(+a: U32,+b: U32,+x: Nat,+y: Nat,ax: {U32.to_nat(a) == x : Nat},by:
   %ax : N.le(_,y)
   %by : N.le(U32.to_nat(a),_)
   word_le(a,b,proof)
-
+def nat_lt_at(+a: U32,+b: U32,+x: Nat,+y: Nat,ax: {U32.to_nat(a) == x : Nat},by: {U32.to_nat(b) == y : Nat},
+    proof: {U32.is_lt(a,b) == True{} : Bool}) -> N.lt(x,y):
+  %ax : N.lt(_,y)
+  %by : N.lt(U32.to_nat(a),_)
+  Equal.trans(Bool,Cmp.is_lt(Nat.cmp(U32.to_nat(a),U32.to_nat(b))),U32.is_lt(a,b),True{},
+    Equal.cong(Cmp,Bool,Cmp.is_lt,Nat.cmp(U32.to_nat(a),U32.to_nat(b)),U32.cmp(a,b),
+      Equal.sym(Cmp,U32.cmp(a,b),Nat.cmp(U32.to_nat(a),U32.to_nat(b)),L.u32_cmp_nat(a,b))),proof)
 
 def word_power(+n: U32,+k: Nat,+base: Nat,rank: {U32.to_nat(n) == k : Nat},power: {L.pow2(k) == base : Nat}) -> {L.pow2(U32.to_nat(n)) == base : Nat}:
   Equal.trans(Nat,L.pow2(U32.to_nat(n)),L.pow2(k),base,Equal.cong(Nat,Nat,L.pow2,U32.to_nat(n),k,rank),power)
