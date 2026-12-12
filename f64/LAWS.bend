@@ -1,6 +1,7 @@
 import Base
 import ./f64.bend as F
 import ./trunc-model.bend as TruncModel
+import ./div-round-model.bend as DivModel
 import ./mul-round-model.bend as MulModel
 import ./add-round-model.bend as AddModel
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
@@ -49,14 +50,10 @@ law sub_correctly_rounded:
   for b: F.F64
   AddModel.CorrectSub(L.pow2(32n),U32.to_nat(5235),a,b,F.F64.sub(a,b))
 
-law div_third:
-  {F.F64.div(one(), F.F64.from_u32(3)) == bits(1070945621, 1431655765) : F.F64}
-
-law div_by_zero:
-  {F.F64.div(one(), F.F64.zero()) == F.F64.inf() : F.F64}
-
-law div_zero_zero:
-  {F.F64.div(F.F64.zero(), F.F64.zero()) == F.F64.nan() : F.F64}
+law div_correctly_rounded:
+  for +a: F.F64
+  for +b: F.F64
+  DivModel.Correct_at(L.pow2(32n),1075n,Nat.sub(L.pow2(54n),1n),970n,L.pow2(16n),a,b,F.F64.div(a,b))
 
 law eq_signed_zero:
   {F.F64.is_eq(bits(2147483648, 0), F.F64.zero()) == True{} : Bool}

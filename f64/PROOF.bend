@@ -6,6 +6,7 @@ import ./trunc-direction-proof.bend as Direction
 import ./trunc-integral-proof.bend as Integral
 import ./floor-ceil-proof.bend as FloorCeil
 import ./decimal-read-show-reader-proof.bend as ReadShow
+import ./div-proof.bend as Div
 import ./mul-round-proof.bend as Mul
 import ./add-headline-proof.bend as Add
 
@@ -27,14 +28,8 @@ def Laws.add_correctly_rounded(a,b):
 def Laws.sub_correctly_rounded(a,b):
   Add.sub(a,b)
 
-def Laws.div_third():
-  {==}
-
-def Laws.div_by_zero():
-  {==}
-
-def Laws.div_zero_zero():
-  {==}
+def Laws.div_correctly_rounded(a,b):
+  Div.theorem(a,b)
 
 def Laws.eq_signed_zero():
   {==}
