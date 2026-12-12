@@ -5,6 +5,7 @@ import ./trunc-proof.bend as Trunc
 import ./trunc-direction-proof.bend as Direction
 import ./trunc-integral-proof.bend as Integral
 import ./floor-ceil-proof.bend as FloorCeil
+import ./decimal-read-show-reader-proof.bend as ReadShow
 
 def Laws.trunc_fractional_bits(x, nn):
   Trunc.exact(x, nn)
@@ -84,8 +85,8 @@ def Laws.show_min_subnormal():
 def Laws.show_neg_zero():
   {==}
 
-def Laws.read_tenth():
-  {==}
+def Laws.read_show(x, nn):
+  ReadShow.exact(x, nn)
 
 def Laws.read_tie():
   {==}

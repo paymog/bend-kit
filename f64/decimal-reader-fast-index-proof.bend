@@ -6,6 +6,15 @@ import ./decimal-reader-negative-scale-proof.bend as Sign
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
+def span(+a: U32,+b: U32,+n: Nat,le: N.le(U32.to_nat(a),U32.to_nat(b)),eq: {U32.to_nat(U32.sub(b,a)) == n : Nat}) ->
+    {Nat.add(U32.to_nat(a),n) == U32.to_nat(b) : Nat}:
+  +a0 = U32.to_nat(a)
+  +b0 = U32.to_nat(b)
+  +k = U32.to_nat(U32.sub(b,a))
+  Equal.trans(Nat,Nat.add(a0,n),Nat.add(k,a0),b0,
+    Equal.trans(Nat,Nat.add(a0,n),Nat.add(n,a0),Nat.add(k,a0),N.add_comm(a0,n),
+      Equal.cong(Nat,Nat,t => Nat.add(t,a0),n,k,Equal.sym(Nat,k,n,eq))),Offset.difference(b,a,le))
+
 def index(+eb: U32,+lo: U32,+hi: U32,+limit: Nat,bottom: N.le(U32.to_nat(lo),U32.to_nat(eb)),top: N.le(U32.to_nat(eb),U32.to_nat(hi)),
     span: {Nat.add(U32.to_nat(lo),limit) == U32.to_nat(hi) : Nat}) -> N.le(U32.to_nat(U32.sub(eb,lo)),limit):
   +i = U32.to_nat(U32.sub(eb,lo))

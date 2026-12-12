@@ -2,6 +2,7 @@ import Base
 import ./f64.bend as F
 import ./decimal-reader-asymmetric-grid-proof.bend as Asym
 import ./decimal-reader-plan-proof.bend as Plan
+import ./decimal-reader-ready-plan-proof.bend as Out
 import ./decimal-reader-binade-proof.bend as Band
 import ./decimal-reader-target-proof.bend as Target
 import ./decimal-reader-repack-proof.bend as Bits
@@ -38,20 +39,22 @@ def fine(+base: Nat,+lim: Nat,+C: Nat,+D: Nat,+a: Nat,+q: Nat,+be: Nat,+m: Nat,+
     +frac: {Sig.fraction(h) == 0 : U32},+finite: N.lt(U32.to_nat(U.exp_word(h)),2047n),+adj: {Nat.add(be,1n) == U32.to_nat(U.exp_word(h)) : Nat},
     above: N.le(1n,be),bounded: N.le(be,2046n),center: {Nat.add(a,1075n) == Nat.add(be,q) : Nat},
     even: {Grid.even(base,F.W2{carry,0}) == True{} : Bool},rank: {Inc.decode(base,F.W2{carry,0}) == Nat.double(m) : Nat},
+    positive: N.le(1n,Inc.decode(base,F.W2{carry,0})),
     physical: Band.Band<Nat.mul(C,L.pow2(q)),D,Nat.add(52n,a)>,side: N.lt(Asym.Point(C,q),Asym.Center(m,D,a)),inside: Asym.Asymmetric(m,C,D,a,q)) ->
-    Plan.GridPlan<base,lim,Bits.sign(h),C,D,F.F64{h,0}>:
+    Out.Ready<base,lim,Bits.sign(h),C,D,F.F64{h,0}>:
   +w : F.W2 = F.W2{carry,0}
-  Plan.GridPlan{w,a,q,be,center,cell(base,w,Nat.double(m),C,D,a,q,even,rank,Asym.fine(m,C,D,a,q,side,inside)),Plan.Normal{physical,above},bounded,
+  Out.Built{Plan.GridPlan{w,a,q,be,center,cell(base,w,Nat.double(m),C,D,a,q,even,rank,Asym.fine(m,C,D,a,q,side,inside)),Plan.Normal{physical,above},bounded,
     e => index => Target.carry(base,lim,e,h,carry,limit,frac,finite,
-      next_exp(base,e,be,U.exp_word(h),word,room,N.le_of_lt_succ(U32.to_nat(U.exp_word(h)),2046n,finite),adj,index))}
+      next_exp(base,e,be,U.exp_word(h),word,room,N.le_of_lt_succ(U32.to_nat(U.exp_word(h)),2046n,finite),adj,index))},positive}
 
 def coarse(+base: Nat,+lim: Nat,+C: Nat,+D: Nat,+a: Nat,+q: Nat,+m: Nat,+h: U32,
     +word: {L.pow2(32n) == base : Nat},+limit: {L.pow2(21n) == lim : Nat},+finite: N.lt(U32.to_nat(U.exp_word(h)),2047n),
     above: N.le(1n,U32.to_nat(U.exp_word(h))),center: {Nat.add(1n+a,1075n) == Nat.add(U32.to_nat(U.exp_word(h)),q) : Nat},
     even: {Grid.even(base,F.W2{U.sig_word(h),0}) == True{} : Bool},rank: {Inc.decode(base,F.W2{U.sig_word(h),0}) == m : Nat},
+    positive: N.le(1n,Inc.decode(base,F.W2{U.sig_word(h),0})),
     physical: Band.Band<Nat.mul(C,L.pow2(q)),D,Nat.add(52n,1n+a)>,side: N.le(Asym.Center(m,D,a),Asym.Point(C,q)),inside: Asym.Asymmetric(m,C,D,a,q)) ->
-    Plan.GridPlan<base,lim,Bits.sign(h),C,D,F.F64{h,0}>:
+    Out.Ready<base,lim,Bits.sign(h),C,D,F.F64{h,0}>:
   +w : F.W2 = F.W2{U.sig_word(h),0}
   +be = U32.to_nat(U.exp_word(h))
-  Plan.GridPlan{w,1n+a,q,be,center,cell(base,w,m,C,D,1n+a,q,even,rank,Asym.coarse(m,C,D,a,q,side,inside)),Plan.Normal{physical,above},
-    N.le_of_lt_succ(be,2046n,finite),e => index => Target.normal(base,lim,e,h,0,word,limit,finite,index)}
+  Out.Built{Plan.GridPlan{w,1n+a,q,be,center,cell(base,w,m,C,D,1n+a,q,even,rank,Asym.coarse(m,C,D,a,q,side,inside)),Plan.Normal{physical,above},
+    N.le_of_lt_succ(be,2046n,finite),e => index => Target.normal(base,lim,e,h,0,word,limit,finite,index)},positive}

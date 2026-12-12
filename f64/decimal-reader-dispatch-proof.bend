@@ -44,3 +44,11 @@ def slow(+s: U32,+d: List<&2,U32>,+nd: U32,+eb: U32,+goal: F.F64,proof: Guard.Gu
   Guard.Guards{nz,below,above} = proof
   +t = U32.add(nd,eb)
   at_nz(s,d,nd,eb,goal,nz,at_low(s,d,t,eb,goal,below,at_high(s,d,t,eb,goal,above,at_exp(U32.is_ge(eb,1073741824),s,d,eb,goal,{==},p,n))))
+
+def selected(+s: U32,+d: List<&2,U32>,+nd: U32,+eb: U32,+goal: F.F64,
+    guard: Guard.Guards<d,nd,eb,1073741500,1073742134>,
+    value: {F.Rd.value.slow.exp(U32.is_ge(eb,1073741824),s,d,eb) == goal : F.F64}) ->
+    {F.Rd.value.pick(None{},s,d,nd,eb) == goal : F.F64}:
+  Guard.Guards{nz,below,above} = guard
+  +t = U32.add(nd,eb)
+  at_nz(s,d,nd,eb,goal,nz,at_low(s,d,t,eb,goal,below,at_high(s,d,t,eb,goal,above,value)))

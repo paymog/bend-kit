@@ -100,8 +100,10 @@ law show_min_subnormal:
 law show_neg_zero:
   {F.F64.show(bits(2147483648, 0)) == "-0.0" : String}
 
-law read_tenth:
-  {F.F64.read("0.1") == Some{bits(1069128089, 2576980378)} : Maybe<&2, F.F64>}
+law read_show:
+  for +x: F.F64
+  for nn: {F.F64.is_nan(x) == False{} : Bool}
+  {F.F64.read(F.F64.show(x)) == Some{x} : Maybe<&2,F.F64>}
 
 # 2^53 + 1 is a tie. 2^53 is even, so it wins.
 law read_tie:
