@@ -3,6 +3,8 @@ import ./f64.bend as F
 import ./decimal-reader-word-band-proof.bend as WordBand
 import ./decimal-quotient-word-proof.bend as W
 import ./decimal-reader-left-proof.bend as Shift
+import ../bits/field-proof.bend as Field
+import ./decimal-reader-boundary-proof.bend as Boundary
 import ./round-remainder-proof.bend as Rem
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
@@ -72,3 +74,44 @@ def observed(+base: Nat,+w: F.W4,+n: Nat,+d: Nat,+r: Nat,+expect: U32,word: {L.p
     pos: N.lt(0n,W.rank(w,base)),balance: {Nat.add(Nat.mul(W.rank(w,base),d),r) == n : Nat},fit: N.lt(r,d),
     band: Band<n,d,U32.to_nat(expect)>) -> {F.W4.msb(w) == Some{expect} : Maybe<&2,U32>}:
   observed_at(n,d,F.W4.msb(w),expect,band,reader(base,w,n,d,r,word,square,cube,pos,balance,fit))
+
+def scaled_edge(+d: Nat,+k: Nat,+z: Nat) -> {edge(Nat.mul(d,z),k) == Nat.mul(edge(d,k),z) : Nat}:
+  Equal.sym(Nat,Nat.mul(edge(d,k),z),edge(Nat.mul(d,z),k),N.mul_assoc(L.pow2(k),d,z))
+
+def scaled(+n: Nat,+d: Nat,+k: Nat,+z: Nat,pos: N.lt(0n,z),band: Band<n,d,k>) -> Band<Nat.mul(n,z),Nat.mul(d,z),k>:
+  Band{lo,hi} = band
+  Band{(%Equal.sym(Nat,edge(Nat.mul(d,z),k),Nat.mul(edge(d,k),z),scaled_edge(d,k,z)) : N.le(_,Nat.mul(n,z));
+      N.mul_le_mul_right(edge(d,k),n,z,lo)),
+    (%Equal.sym(Nat,edge(Nat.mul(d,z),1n+k),Nat.mul(edge(d,1n+k),z),scaled_edge(d,1n+k,z)) : N.lt(Nat.mul(n,z),_);
+      %Equal.sym(Bool,Nat.is_lt(Nat.mul(n,z),Nat.mul(edge(d,1n+k),z)),Nat.is_lt(n,edge(d,1n+k)),Boundary.below_scaled(False{},n,edge(d,1n+k),z,pos)) : {_ == True{} : Bool};
+      hi)}
+
+def shift_edge(+d: Nat,+k: Nat,+s: Nat) -> {edge(d,Nat.add(k,s)) == Nat.mul(edge(d,k),L.pow2(s)) : Nat}:
+  +a = L.pow2(k)
+  +b = L.pow2(s)
+  %Equal.sym(Nat,L.pow2(Nat.add(k,s)),Nat.mul(a,b),Field.pow2_add(k,s)) : {Nat.mul(_,d) == Nat.mul(Nat.mul(a,d),b) : Nat}
+  Equal.trans(Nat,Nat.mul(Nat.mul(a,b),d),Nat.mul(a,Nat.mul(b,d)),Nat.mul(Nat.mul(a,d),b),N.mul_assoc(a,b,d),
+    Equal.trans(Nat,Nat.mul(a,Nat.mul(b,d)),Nat.mul(a,Nat.mul(d,b)),Nat.mul(Nat.mul(a,d),b),
+      Equal.cong(Nat,Nat,t => Nat.mul(a,t),Nat.mul(b,d),Nat.mul(d,b),N.mul_comm(b,d)),
+      Equal.sym(Nat,Nat.mul(Nat.mul(a,d),b),Nat.mul(a,Nat.mul(d,b)),N.mul_assoc(a,d,b))))
+
+def shifted(+n: Nat,+d: Nat,+k: Nat,+s: Nat,band: Band<n,d,k>) -> Band<Nat.mul(n,L.pow2(s)),d,Nat.add(k,s)>:
+  Band{lo,hi} = band
+  +f = L.pow2(s)
+  Band{(%Equal.sym(Nat,edge(d,Nat.add(k,s)),Nat.mul(edge(d,k),f),shift_edge(d,k,s)) : N.le(_,Nat.mul(n,f));
+      N.mul_le_mul_right(edge(d,k),n,f,lo)),
+    (%Equal.sym(Nat,edge(d,1n+Nat.add(k,s)),Nat.mul(edge(d,1n+k),f),shift_edge(d,1n+k,s)) : N.lt(Nat.mul(n,f),_);
+      %Equal.sym(Bool,Nat.is_lt(Nat.mul(n,f),Nat.mul(edge(d,1n+k),f)),Nat.is_lt(n,edge(d,1n+k)),Boundary.below_scaled(False{},n,edge(d,1n+k),f,Field.pow2_pos(s))) : {_ == True{} : Bool};
+      hi)}
+
+def rescale_index(+n: Nat,+d: Nat,+c: Nat,+e: Nat,+k: Nat,+j: Nat,+s: Nat,
+    +left_pos: N.lt(0n,d),right_pos: N.lt(0n,e),
+    cross: {Nat.mul(Nat.mul(n,L.pow2(s)),e) == Nat.mul(c,d) : Nat},
+    native: Band<n,d,k>,midpoint: Band<c,e,j>) -> {Nat.add(k,s) == j : Nat}:
+  +num = Nat.mul(Nat.mul(n,L.pow2(s)),e)
+  +den = Nat.mul(d,e)
+  +known : Band<num,den,j> = (
+    %Equal.sym(Nat,num,Nat.mul(c,d),cross) : Band<_,den,j>
+    %Equal.sym(Nat,den,Nat.mul(e,d),N.mul_comm(d,e)) : Band<Nat.mul(c,d),_,j>
+    scaled(c,e,j,d,left_pos,midpoint))
+  unique(num,den,Nat.add(k,s),j,scaled(Nat.mul(n,L.pow2(s)),d,Nat.add(k,s),e,right_pos,shifted(n,d,k,s,native)),known)

@@ -71,13 +71,11 @@ def divided_result(+base: Nat,+half: Nat,+lim: Nat,+s: U32,+e: U32,+n: Nat,+d: N
   from_quotient(U32.is_lt(e,4097),base,half,lim,s,e,Nat.mul(L.pow2(fuel),n),Nat.mul(d,L.pow2(fuel)),q,sticky,goal,
     constants,word,half_pos,{==},proof,targets)
 
+
 def exact(+radix: Nat,+base: Nat,+half: Nat,+lim: Nat,+s: U32,+e: U32,+u: List<&2,U32>,+v: List<&2,U32>,+goal: F.F64,
     constants: Normal.Constants<base,half,lim>,word: {L.pow2(32n) == base : Nat},half_pos: N.lt(0n,half),
     proof: A.Division(base,68n,65n,Big.value(radix,u),Big.value(radix,v),F.Div.go(68n,F.Big.shl(v,67),u,F.W4{0,0,0,0})),
     targets: Targets<base,lim,s,e,Nat.mul(L.pow2(68n),Big.value(radix,u)),Nat.mul(Big.value(radix,v),L.pow2(68n)),goal>) ->
-    {F.Rd.div(s,e,u,v) == goal : F.F64}:
-  out : F.W4 & Bool = F.Div.go(68n,F.Big.shl(v,67),u,F.W4{0,0,0,0})
-  +n = Big.value(radix,u)
-  +d = Big.value(radix,v)
-  Equal.trans(F.F64,F.Rd.div(s,e,u,v),F.Rd.div.q(s,e,out),goal,{==},
-    divided_result(base,half,lim,s,e,n,d,goal,68n,constants,word,half_pos,out,proof,targets))
+    {F.Rd.div.q(s,e,F.Div.go(68n,F.Big.shl(v,67),u,F.W4{0,0,0,0})) == goal : F.F64}:
+  divided_result(base,half,lim,s,e,Big.value(radix,u),Big.value(radix,v),goal,68n,constants,word,half_pos,
+    F.Div.go(68n,F.Big.shl(v,67),u,F.W4{0,0,0,0}),proof,targets)
