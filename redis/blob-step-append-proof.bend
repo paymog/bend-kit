@@ -27,7 +27,7 @@ def Resume(+f: Nat,-step: Bytes.Bytes & R.St,-wait: Bytes.Bytes & R.St) -> Type:
 # A native transition either survives append or left a phase that can replay it.
 type Move<-before: Bytes.Bytes,-after: Bytes.Bytes,-left: Bytes.Bytes & R.St,-right: Bytes.Bytes & R.St> is Type:
   Same{exact: {D.replace_buffer(after,left) == right : Bytes.Bytes & R.St},live: Stop.step(left)}
-  Parked{state: R.St,waiting: {waiting(state) == True{} : Bool},exact: {left == (before,R.SWait{state}) : Bytes.Bytes & R.St},
+  Parked{-state: R.St,waiting: {waiting(state) == True{} : Bool},exact: {left == (before,R.SWait{state}) : Bytes.Bytes & R.St},
     resume: @+f: Nat -> Resume(f,right,(after,state))}
 
 def blob_case(fits: Bool,+kind: Item.BlobKind,+n: U32,+i: U32,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32>,+tail: String,+limit: Nat,

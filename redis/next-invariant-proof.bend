@@ -20,8 +20,8 @@ type Observation<-r: Bytes.Bytes & R.St,-len: U32,-a: Tree.Tree<U32>,-cut: U32> 
 def observed_at(-r: Bytes.Bytes & R.St,-s: R.St,+len: U32,+a: Tree.Tree<U32>,+cut: U32,+v: View.State,
     +eq: {r == (D.Buf(len,a),s) : Bytes.Bytes & R.St},ready: Step.Ready(s,len,cut),depth: Depth.Bound(r,cut),
     +view: {View.state(v) == s : R.St}) -> Observation<r,len,a,cut>:
-  -p = (D.Buf(len,a),s)
-  -q = (D.Buf(len,a),View.state(v))
+  -p : Bytes.Bytes & R.St = (D.Buf(len,a),s)
+  -q : Bytes.Bytes & R.St = (D.Buf(len,a),View.state(v))
   +same = Equal.cong(R.St,Bytes.Bytes & R.St,t => (D.Buf(len,a),t),View.state(v),s,view)
   h : Step.Ready(View.state(v),len,cut) = (%Equal.sym(R.St,View.state(v),s,view) : Step.Ready(_,len,cut); ready)
   b : Depth.Bound(q,cut) = (%Equal.sym(Bytes.Bytes & R.St,q,p,same) : Depth.Bound(_,cut); %eq : Depth.Bound(_,cut); depth)
