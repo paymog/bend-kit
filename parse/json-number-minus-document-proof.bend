@@ -86,10 +86,9 @@ def finish(+src: String,bad: Failed<P.Step<J.Val,J.Fr>,J.open(P.start(src))>) ->
   Failed{at,why,eq} = bad
   Space.rejects_open(src,at,why,eq)
 
-def after_ws(+src: String,+w: String,+s: String,+o: U32,+left: Nat,stop: Text.no_digit(s),
-    ws: {J.ws(P.start(src)) == P.Ok{w,P.Cur{SCon{Chr{45},s},o,left}} : P.Res<String>}) ->
-    {J.parse(src) == None{} : Maybe<&2,J.Val>}:
-  +c = P.start(src)
+def open_minus(+c: P.Cur,+w: String,+s: String,+o: U32,+left: Nat,stop: Text.no_digit(s),
+    ws: {J.ws(c) == P.Ok{w,P.Cur{SCon{Chr{45},s},o,left}} : P.Res<String>}) ->
+    Failed<P.Step<J.Val,J.Fr>,J.open(c)>:
   +placed : P.Cur = P.Cur{SCon{Chr{45},s},o,left}
   +at = U32.add(o,1)
   +why = Space.num_want()
@@ -97,22 +96,26 @@ def after_ws(+src: String,+w: String,+s: String,+o: U32,+left: Nat,stop: Text.no
     leaf(placed,o,o,P.quote("\""),at,why,Leaf.miss(110,"ull",45,s,o,left,{==}),
       Leaf.miss(116,"rue",45,s,o,left,{==}),Leaf.miss(102,"alse",45,s,o,left,{==}),
       Leaf.string_miss(45,s,o,left,{==}),Miss.no_integer(True{},s,o,left,Unit{},stop))
-  finish(src,open_at(c,w,placed,o,ws,Leaf.arr_miss(45,s,o,left,{==}),Leaf.obj_miss(45,s,o,left,{==}),val))
+  open_at(c,w,placed,o,ws,Leaf.arr_miss(45,s,o,left,{==}),Leaf.obj_miss(45,s,o,left,{==}),val)
 
-def string(+w: String,+s: String,white: Token.All(~J.is_ws,w),stop: Text.no_digit(s)) ->
-    {J.parse(w ++ SCon{Chr{45},s}) == None{} : Maybe<&2,J.Val>}:
+def missing(+w: String,+s: String,+start: U32,white: Token.All(~J.is_ws,w),stop: Text.no_digit(s)) ->
+    Failed<P.Step<J.Val,J.Fr>,J.open(P.Cur{w ++ SCon{Chr{45},s},start,String.length(w ++ SCon{Chr{45},s})})>:
   +raw : String = SCon{Chr{45},s}
   +src = w ++ raw
   +n = String.length(src)
-  +c = P.start(src)
-  +d = Token.advance(w,raw,0,n)
+  +c : P.Cur = P.Cur{src,start,n}
+  +d = Token.advance(w,raw,start,n)
   +placed = Text.place(raw,d)
   +o = P.off(d)
   +left = P.fuel(d)
   +ws : {J.ws(c) == P.Ok{w,placed} : P.Res<String>} =
-    Equal.trans(P.Res<String>,J.ws(c),P.Ok{w,d},P.Ok{w,placed},Token.scan(~J.is_ws,w,raw,0,n,white,{==}),
-      Equal.cong(P.Cur,P.Res<String>,p => P.Ok{w,p},d,placed,Text.at_tail(w,raw,0,n)))
-  after_ws(src,w,s,o,left,stop,ws)
+    Equal.trans(P.Res<String>,J.ws(c),P.Ok{w,d},P.Ok{w,placed},Token.scan(~J.is_ws,w,raw,start,n,white,{==}),
+      Equal.cong(P.Cur,P.Res<String>,p => P.Ok{w,p},d,placed,Text.at_tail(w,raw,start,n)))
+  open_minus(c,w,s,o,left,stop,ws)
+
+def string(+w: String,+s: String,white: Token.All(~J.is_ws,w),stop: Text.no_digit(s)) ->
+    {J.parse(w ++ SCon{Chr{45},s}) == None{} : Maybe<&2,J.Val>}:
+  finish(w ++ SCon{Chr{45},s},missing(w,s,0,white,stop))
 
 def document(+w: String,+s: String,+lim: Nat,+cap: N.le(lim,L.pow2(32n)),+white: Scan.Oks(~J.is_ws,Domain.codes(w)),
     +text: Domain.Text(w ++ SCon{Chr{45},s},lim),+stop: Text.no_digit(s)) ->

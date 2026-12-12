@@ -39,7 +39,7 @@ def run(+w: List<&2,U32>,+c: U32,+more: List<&2,U32>,+xs: List<&2,U32>,+t: Tree.
   -mid = Space.run(1n+Nat.add(k,f),g,t,n,Ref.BValue{i,Nil{}},0)
   +lead : {start == mid : Maybe<&1,Ref.Val>} = Space.packed_value(w,q,t,n,g,Nat.add(k,f),0,i,Nil{},0,cur,white,
     Suffix.run_room(w,q,t,n,0,g,cur,large),stop,Scan.cur.len(q,t,n,i,rest))
-  +failure : {mid == None{} : Maybe<&1,Ref.Val>} = Bad.value(c,more,xs,f,g,t,n,i,rest,
+  +failure : {mid == None{} : Maybe<&1,Ref.Val>} = Bad.value(c,more,xs,f,g,t,n,i,Nil{},0,rest,
     N.le_trans(Scan.len(p),U32.to_nat(n),g,room,large),bad)
   Doc.production(1n+Nat.add(k,f),t,n,None{},Doc.fuel_eq(p,n,room,{==}),
     Equal.trans(Maybe<&1,Ref.Val>,start,mid,None{},lead,failure))

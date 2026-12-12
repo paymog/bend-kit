@@ -33,9 +33,12 @@ def text_end(+w: String,+neg: Bool,+z: G.Integer,+f: G.Fraction,+e: G.Exponent,+
   +text = p ++ s
   Token.advance(p,s,P.off(Token.advance(w,text,o,String.length(w ++ text))),P.fuel(Token.advance(w,text,o,String.length(w ++ text))))
 
-def string(+w: String,+neg: Bool,+z: G.Integer,+f: G.Fraction,+e: G.Exponent,+s: String,+o: U32,+lim: Nat,+cap: N.le(lim,L.pow2(32n)),
-    white: Scan.Oks(~J.is_ws,Domain.codes(w)),fit: N.lt(Nat.add(U32.to_nat(o),String.length(source(w,neg,z,f,e,s))),lim),
-    si: Syntax.int_stop(z,Text.fraction_text(f) ++ (Text.exponent_text(e) ++ s)),sf: Syntax.frac_stop(f,Text.exponent_text(e) ++ s),se: Syntax.exp_stop(e,s)) ->
+def text_start(+w: String,+word: String,+s: String,+o: U32) -> P.Cur:
+  Text.place(word ++ s,Token.advance(w,word ++ s,o,String.length(w ++ (word ++ s))))
+
+def open_leaf(+w: String,+neg: Bool,+z: G.Integer,+f: G.Fraction,+e: G.Exponent,+s: String,+o: U32,
+    white: Scan.Oks(~J.is_ws,Domain.codes(w)),
+    read: {J.num(text_start(w,Text.number_text(neg,z,f,e),s,o)) == P.Ok{Text.number_text(neg,z,f,e),text_end(w,neg,z,f,e,s,o)} : P.Res<String>}) ->
     {J.open(P.Cur{source(w,neg,z,f,e,s),o,String.length(source(w,neg,z,f,e,s))}) ==
       P.Ok{P.Leaf{J.Num{Text.number_text(neg,z,f,e)}},text_end(w,neg,z,f,e,s,o)} : P.Res<P.Step<J.Val,J.Fr>>}:
   +word = Text.number_text(neg,z,f,e)
@@ -50,8 +53,7 @@ def string(+w: String,+neg: Bool,+z: G.Integer,+f: G.Fraction,+e: G.Exponent,+s:
   +mark = text_end(w,neg,z,f,e,s,o)
   +want : P.Res<P.Step<J.Val,J.Fr>> = P.Ok{P.Leaf{J.Num{word}},mark}
   +stop = Doc.number_stop(neg,z,f,e,s)
-  +room = Text.fit_after(w,text,o,n,lim,cap,fit)
-  +bare = Doc.open_number(neg,z,f,e,s,j,k,word,mark,Replay.good(neg,z,f,e,s,j,k,lim,cap,room,si,sf,se))
+  +bare = Doc.open_number(neg,z,f,e,s,j,k,word,mark,read)
   +one = Space.string_open(w,text,o,n,Space.chars_ok(w,white),Suffix.string_stop(text,stop))
   +two = Space.string_open(SNil{},text,j,k,Unit{},Suffix.string_stop(text,stop))
   +place = Text.at_tail(w,text,o,n)
@@ -60,6 +62,17 @@ def string(+w: String,+neg: Bool,+z: G.Integer,+f: G.Fraction,+e: G.Exponent,+s:
       Equal.cong(P.Cur,P.Res<P.Step<J.Val,J.Fr>>,x => Space.string_body(x),mid,a,place),
       Equal.trans(P.Res<P.Step<J.Val,J.Fr>>,Space.string_body(a),J.open(a),want,
         Equal.sym(P.Res<P.Step<J.Val,J.Fr>>,J.open(a),Space.string_body(a),two),bare)))
+
+def string(+w: String,+neg: Bool,+z: G.Integer,+f: G.Fraction,+e: G.Exponent,+s: String,+o: U32,+lim: Nat,+cap: N.le(lim,L.pow2(32n)),
+    +white: Scan.Oks(~J.is_ws,Domain.codes(w)),fit: N.lt(Nat.add(U32.to_nat(o),String.length(source(w,neg,z,f,e,s))),lim),
+    si: Syntax.int_stop(z,Text.fraction_text(f) ++ (Text.exponent_text(e) ++ s)),sf: Syntax.frac_stop(f,Text.exponent_text(e) ++ s),se: Syntax.exp_stop(e,s)) ->
+    {J.open(P.Cur{source(w,neg,z,f,e,s),o,String.length(source(w,neg,z,f,e,s))}) ==
+      P.Ok{P.Leaf{J.Num{Text.number_text(neg,z,f,e)}},text_end(w,neg,z,f,e,s,o)} : P.Res<P.Step<J.Val,J.Fr>>}:
+  +p = Text.number_text(neg,z,f,e)
+  +word = p ++ s
+  +n = String.length(w ++ word)
+  +mid = text_start(w,p,s,o)
+  open_leaf(w,neg,z,f,e,s,o,white,Replay.good(neg,z,f,e,s,P.off(mid),P.fuel(mid),lim,cap,Text.fit_after(w,word,o,n,lim,cap,fit),si,sf,se))
 
 def byte_end(+w: List<&2,U32>,+p: List<&2,U32>,+i: U32) -> U32:
   Offset.advance(Scan.len(p),Offset.advance(Scan.len(w),i))
