@@ -118,21 +118,13 @@ def with_special(+p: Text.ScalarPiece,+ps: List<&2,Text.ScalarPiece>,+tail: Stri
   (part,good) = piece
   add_special(p,ps,tail,part_twice(p,part),good,child)
 
-def head(ps: List<&2,Text.ScalarPiece>,+tail: String) -> Look.WireHead<Read.body(ps,tail)>:
-  match ps:
-    case Nil{}: Look.WireHead{34,tail,{==}}
-    case Con{+p,+t}:
-      +g = Text.glyph(p)
-      %Read.glyph_spelling(g,Text.glyphs(t),SCon{Chr{34},tail}) : Look.WireHead<_>
-      Piece.body_head(Read.body(t,tail),g)
-
 def next(+p: Text.ScalarPiece,+ps: List<&2,Text.ScalarPiece>,+tail: String,side: Piece.DirectType(p),
     all: Utf8.scalars(Read.body(p <> ps,tail)),valid: Utf8.scalars(Read.body(ps,tail)),allowed: Text.allowed(p,Read.body(ps,tail)),
     child: Partition<ps,tail>) -> Partition<p <> ps,tail>:
   +s = Read.body(ps,tail)
   +checked : Utf8.scalars(Token.write(p,s)) =
     (%Equal.sym(String,Token.write(p,s),Read.body(p <> ps,tail),Read.glyph_spelling(Text.glyph(p),Text.glyphs(ps),SCon{Chr{34},tail})) : Utf8.scalars(_); all)
-  with_special(p,ps,tail,child,Piece.special(p,s,side,checked,valid,head(ps,tail),allowed))
+  with_special(p,ps,tail,child,Piece.special(p,s,side,checked,valid,allowed))
 
 def direct_case(small: Bool,+c: U32,+ps: List<&2,Text.ScalarPiece>,+tail: String,test: {U32.is_lt(c,128) == small : Bool},
     all: Utf8.scalars(Read.body(Text.Direct{c} <> ps,tail)),valid: Utf8.scalars(Read.body(ps,tail)),
