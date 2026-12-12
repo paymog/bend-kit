@@ -1,6 +1,7 @@
 import Base
 import ./decimal-add-proof.bend as Add
 import ./decimal-limb-proof.bend as Big
+import ./decimal-fast-capacity-proof.bend as Capacity
 import ./decimal-retained-proof.bend as Retained
 import ./decimal-reader-left-wide-proof.bend as Wide
 import ./round-forward-left-proof.bend as Left
@@ -30,17 +31,24 @@ def limit_room(+limb: Nat,+size: Nat,+base: Nat,eq: {size == limb : Nat},room: N
   %eq : N.lt(_,base)
   room
 
+def capacity_at(+base: Nat,word: {L.pow2(32n) == base : Nat},cube: {L.pow2(96n) == Wide.cube(base) : Nat}) ->
+    {L.pow2(128n) == Wide.capacity(base) : Nat}:
+  +raw = Nat.mul(base,Wide.cube(base))
+  Equal.trans(Nat,L.pow2(128n),raw,Wide.capacity(base),product_power(32n,96n,128n,base,Wide.cube(base),{==},word,cube),{==})
+
+def rounded_at(+base: Nat,+limb: Nat,cube: {L.pow2(96n) == Wide.cube(base) : Nat},limb_power: {L.pow2(21n) == limb : Nat}) ->
+    {L.pow2(117n) == Nat.mul(limb,Wide.cube(base)) : Nat}:
+  product_power(21n,96n,117n,limb,Wide.cube(base),{==},limb_power,cube)
+
 def range_at(+base: Nat,+limb: Nat,+word: {L.pow2(32n) == base : Nat},bp: N.lt(0n,base),
-    block: {L.pow2(64n) == Wide.square(base) : Nat},+cube: {L.pow2(96n) == Wide.cube(base) : Nat},
+    block: {L.pow2(64n) == Nat.mul(base,base) : Nat},+cube: {L.pow2(96n) == Wide.cube(base) : Nat},
     limb_power: {L.pow2(21n) == limb : Nat}) -> Left.Range<base,limb>:
-  +full = product_power(32n,96n,128n,base,Wide.cube(base),{==},word,cube)
-  +rounded = product_power(21n,96n,117n,limb,Wide.cube(base),{==},limb_power,cube)
-  Left.Range{word,bp,block,cube,full,rounded}
+  +square = Equal.trans(Nat,L.pow2(64n),Nat.mul(base,base),Wide.square(base),block,{==})
+  Left.Range{word,bp,square,cube,capacity_at(base,word,cube),rounded_at(base,limb,cube,limb_power)}
 
 def cap_at(+base: Nat,+limb: Nat,+cap: Nat,cube: {L.pow2(96n) == Wide.cube(base) : Nat},
     power: {L.pow2(21n) == limb : Nat},limit: {L.pow2(117n) == cap : Nat}) -> {cap == Nat.mul(limb,Wide.cube(base)) : Nat}:
-  Equal.trans(Nat,cap,L.pow2(117n),Nat.mul(limb,Wide.cube(base)),Equal.sym(Nat,L.pow2(117n),cap,limit),
-    product_power(21n,96n,117n,limb,Wide.cube(base),{==},power,cube))
+  Equal.trans(Nat,cap,L.pow2(117n),Nat.mul(limb,Wide.cube(base)),Equal.sym(Nat,L.pow2(117n),cap,limit),rounded_at(base,limb,cube,power))
 
 def at(+base: Nat,+radix: Nat,+half: Nat,+limb: Nat,+cap: Nat,
     +word: {L.pow2(32n) == base : Nat},+digit: {L.pow2(16n) == radix : Nat},+square: {Nat.mul(radix,radix) == base : Nat},
@@ -48,15 +56,16 @@ def at(+base: Nat,+radix: Nat,+half: Nat,+limb: Nat,+cap: Nat,
     limb_cut: {U32.to_nat(2097152) == limb : Nat},+limb_power: {L.pow2(21n) == limb : Nat},+cap_power: {L.pow2(117n) == cap : Nat}) ->
     Layout<base,radix,half,limb,cap>:
   +block = product_power(32n,32n,64n,base,base,{==},word,word)
-  +cube = product_power(64n,32n,96n,Wide.square(base),base,{==},block,word)
+  +raw_cube = Nat.mul(Wide.square(base),base)
+  +cube = Equal.trans(Nat,L.pow2(96n),raw_cube,Wide.cube(base),product_power(64n,32n,96n,Wide.square(base),base,{==},
+    Equal.trans(Nat,L.pow2(64n),Nat.mul(base,base),Wide.square(base),block,{==}),word),{==})
   +cap_rank = cap_at(base,limb,cap,cube,limb_power,cap_power)
   +room = limit_room(limb,L.pow2(21n),base,limb_power,Retained.radix_room(21n,32n,base,word,{==}))
   Layout{word,digit,square,block,cube,bp,rp,hp,twice,Add.Radix{digit,word,Equal.sym(Nat,Nat.mul(radix,radix),base,square),small},
     range_at(base,limb,word,bp,block,cube,limb_power),limb_cut,limb_power,room,cap_power,cap_rank}
 
 def half_native(+half: Nat,+base: Nat,half_eq: {L.pow2(31n) == half : Nat},base_eq: {L.pow2(32n) == base : Nat}) -> {Nat.double(half) == base : Nat}:
-  Equal.trans(Nat,Nat.double(half),L.pow2(32n),base,
-    Equal.cong(Nat,Nat,Nat.double,half,L.pow2(31n),Equal.sym(Nat,L.pow2(31n),half,half_eq)),base_eq)
+  Equal.trans(Nat,Nat.double(half),Nat.add(half,half),base,N.double_eq_add(half),Capacity.twice(half,base,half_eq,base_eq))
 
 def native() -> Layout<L.pow2(32n),L.pow2(16n),U32.to_nat(2147483648),L.pow2(21n),L.pow2(117n)>:
   +half = U32.to_nat(2147483648)
