@@ -1,14 +1,17 @@
 import Base
+import ./archive-copy-proof.bend as Archive
 import ./archive-grow-proof.bend as G
 import ./frame-write-proof.bend as F
 import ./header-archive-read-proof.bend as Read
 import ./header-name-frame-proof.bend as Edge
+import ./header-edge-proof.bend as BoundsEdge
 import ./header-name-layout-proof.bend as Layout
 import ./header-name-write-proof.bend as Write
 import ./header-proof.bend as H
 import ./name-accepted-proof.bend as Name
 import ./pax-record-layout-proof.bend as Canon
 import ./read-span-relocate-proof.bend as Span
+import ./read-span-window-proof.bend as Text
 import ./window-proof.bend as W
 import ./window-relocate-proof.bend as Window
 import ./header-relocate-proof.bend as Rel
@@ -68,3 +71,40 @@ def name_field(+n: U32, +t: Tree.Tree<U32>, +mode: U32, +size: U32, +kind: U32,
     (Write.shape(n, t), Span.relocate(xs, t, a, 0, 0, Span.observed(k, t, 0),
        (%Equal.sym(Nat, H.span.len(xs), k, count) : Rel.BytesAt(_, t, a, 0, 0); before)))))
 
+
+def zero_field(+left: Bool, +n: U32, +t: Tree.Tree<U32>, +i: U32, +mode: U32, +size: U32, +kind: U32,
+    +limit: Nat, +hu: N.le(limit, L.pow2(32n)), +hl: N.le(limit, Nat.mul(L.pow2(7n), 4n)),
+    +fixed: N.lt(265n, limit), +inside: N.lt(1n+U32.to_nat(i), limit),
+    +sep: {BoundsEdge.separated(left, 1n, i) == True{} : Bool},
+    +layout: Layout.Copied(n, t, Packed.alloc(512)),
+    len: {String.length(M.take_s(U32.to_nat(n), M.bytes_of(t))) == U32.to_nat(n) : Nat},
+    placed: N.le(U32.to_nat(n), U32.to_nat(i))) ->
+    {Packed.peek(F.header_model(n, t, mode, size, kind), i) == 0 : U32}:
+  +a = F.named(n, t)
+  +j = U32.to_nat(i)
+  Edge.kept_zero(left, 128n, a, i, 7n, limit, mode, size, kind, {==}, hl, hu, sep, fixed, inside, Write.shape(n, t),
+    Layout.zero_at(n, t, i, layout, len, placed,
+      N.lt_of_lt_of_le(j, limit, Nat.mul(L.pow2(7n), 4n), N.lt_trans(j, 1n+j, limit, N.lt_succ_self(j), inside), hl)))
+
+def name_content(+n: U32, +s: Tree.Tree<U32>, +h: Tree.Tree<U32>, +limit: Nat,
+    +cs: {G.Canon(n, s) == True{} : Bool}, +ch: {G.Canon(512, h) == True{} : Bool},
+    +rs: N.lt(Nat.add(U32.to_nat(n), 3n), limit), +rh: N.lt(Nat.add(U32.to_nat(512), 3n), limit),
+    +hu: N.le(limit, L.pow2(32n)), width: N.le(U32.to_nat(n), 512n),
+    read: H.ReadSpan(Name.observations(U32.to_nat(n), s, 0), h, 0)) ->
+    {W.window(0n, U32.to_nat(n), Archive.content(512, h)) == Archive.content(n, s) : String}:
+  +k = U32.to_nat(n)
+  +xs = Name.observations(k, s, 0)
+  +x = H.span.len(xs)
+  +count = Name.observation_count(k, s, 0)
+  +source = Archive.content(n, s)
+  +head = Archive.content(512, h)
+  +text = Text.text(xs)
+  +a = W.window(0n, x, source)
+  +b = W.window(0n, x, head)
+  +fit_a : N.le(Nat.add(0n, x), k) = (%Equal.sym(Nat, x, k, count) : N.le(Nat.add(0n, _), k); N.le_refl(k))
+  +fit_b : N.le(Nat.add(0n, x), 512n) = (%Equal.sym(Nat, x, k, count) : N.le(Nat.add(0n, _), 512n); width)
+  %count : {W.window(0n, _, head) == source : String}
+  Equal.trans(String, b, text, source, Text.content(xs, 512, h, 0, limit, ch, rh, hu, fit_b, read),
+    Equal.trans(String, text, a, source,
+      Equal.sym(String, a, text, Text.content(xs, n, s, 0, limit, cs, rs, hu, fit_a, Span.observed(k, s, 0))),
+      (%Equal.sym(Nat, x, k, count) : {W.window(0n, _, source) == source : String}; Read.whole(n, s, limit, cs, rs, hu))))

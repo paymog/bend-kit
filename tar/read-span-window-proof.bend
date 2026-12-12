@@ -1,8 +1,13 @@
 import Base
 import ./archive-bounds-proof.bend as B
 import ./header-proof.bend as H
+import ./archive-copy-proof.bend as A
+import ./archive-grow-proof.bend as G
+import ./archive-window-bridge-proof.bend as Bridge
 import ./window-proof.bend as W
 import ../bytes/append-proof.bend as Packed
+import ../bytes/bytes.bend as Local
+import ../bytes/reverse-proof.bend as R
 import ../bytes/canonical-model.bend as M
 import ../bytes/decimal-proof.bend as D
 import ../bytes/from-pad-proof.bend as Pad
@@ -77,3 +82,15 @@ def span(xs: List<&2, U32>, +d: Nat, +t: Tree.Tree<U32>, +p: U32, +limit: U32,
       %en : {SCon{Chr{x}, W.window(_, k, s)} == text(xs) : String}
       Equal.cong(String, String, v => SCon{Chr{x}, v}, W.window(U32.to_nat(q1), k, s), text(tail),
         span(tail, d, t, q1, limit, Shape.shape_copy(d, Packed.as_bits(t), b), hd, cap, ek, size, rest))
+
+def content(+xs: List<&2, U32>, +len: U32, +t: Tree.Tree<U32>, +p: U32, +limit: Nat,
+    +canon: {G.Canon(len, t) == True{} : Bool}, +room: N.lt(Nat.add(U32.to_nat(len), 3n), limit),
+    +hu: N.le(limit, L.pow2(32n)), +fit: N.le(Nat.add(U32.to_nat(p), H.span.len(xs)), U32.to_nat(len)),
+    read: H.ReadSpan(xs, t, p)) -> {W.window(U32.to_nat(p), H.span.len(xs), A.content(len, t)) == text(xs) : String}:
+  +d = Local.depth(Local.words(len))
+  +n = H.span.len(xs)
+  +start = U32.to_nat(p)
+  %Equal.sym(String, W.window(start, n, A.content(len, t)), W.window(start, n, M.bytes_of(t)),
+    Bridge.from_content(t, len, start, n, limit, G.shape(len, t, canon), room, hu, fit)) : {_ == text(xs) : String}
+  span(xs, d, t, p, len, Shape.shape_copy(d, Packed.as_bits(t), G.shape(len, t, canon)), R.depth_of(len, limit, room, hu),
+    R.cap_of(len, limit, room, hu), fit, M.len_bytes(d, t, G.shape(len, t, canon)), read)

@@ -3,7 +3,7 @@ import ./archive-grow-proof.bend as G
 import ./frame-advance-proof.bend as Advance
 import ./frame-built-proof.bend as Built
 import ./frame-geometry-proof.bend as Geo
-import ./frame-write-proof.bend as F
+import ./encoder-frame-proof.bend as F
 import ./tar.bend as Tar
 import ../lemmas/array.bend as Tree
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
@@ -28,7 +28,7 @@ def finished(+o: U32, +d: U32, +a: Tree.Tree<U32>, +h: Tree.Tree<U32>, +b: Tree.
     +hu: N.le(max, L.pow2(32n)), +hlim: N.lt(U32.to_nat(lim), max), +size: N.le(U32.to_nat(d), U32.to_nat(Tar.pad(d))),
     +ca: {G.Canon(o, a) == True{} : Bool}, +ch: {G.Canon(512, h) == True{} : Bool}, +cb: {G.Canon(d, b) == True{} : Bool},
     got: Geo.Save(o, 512, d, r, lim)) -> Ready(o, d, a, h, b, r, lim, max, k):
-  (+hdr, +end, +total, +raw, +inside, +reserve) = got
+  (+hdr, +end, +total, +raw, +inside, kept) = got
   +p = U32.add(o, 512)
   +n = F.next(o, d)
   +on = U32.to_nat(o)
@@ -37,6 +37,7 @@ def finished(+o: U32, +d: U32, +a: Tree.Tree<U32>, +h: Tree.Tree<U32>, +b: Tree.
   +nn = U32.to_nat(n)
   +pd = U32.to_nat(Tar.pad(d))
   +gn = U32.to_nat(U32.add(p, d))
+  +reserve : N.le(Nat.add(nn, r), U32.to_nat(lim)) = kept
   +room = N.lt_of_le_of_lt(Nat.add(nn, 3n), U32.to_nat(lim), max, Geo.three_slack(nn, r, U32.to_nat(lim), reserve, small), hlim)
   +head_fit : N.le(pn, nn) =
     (%Equal.sym(Nat, nn, Nat.add(pn, pd), total) : N.le(pn, _); N.le_add_right(pn, pd))
