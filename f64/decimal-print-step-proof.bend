@@ -14,7 +14,7 @@ import bend-mathlib@0.8.0.0/nat.bend as N
 
 def Output(+even: Bool,+base: Nat,+n: Nat,+s: List<&2,U32>,+mm: List<&2,U32>,+mp: List<&2,U32>,qr: U32 & List<&2,U32>) -> Type:
   (+d,+r) = qr
-  Pick.Choose(even,n,Big.value(base,s),Big.value(base,mm),Big.value(base,mp),Big.value(base,r),F.Sh.digit.fin(even,(d,r),s,mp,mm))
+  Pick.Choose(base,even,n,Big.value(base,s),Big.value(base,mm),Big.value(base,mp),Big.value(base,r),F.Sh.digit.fin(even,(d,r),s,mp,mm))
 
 def digit_out(+even: Bool,+base: Nat,+cap: Nat,+n: Nat,+s: List<&2,U32>,+mp: List<&2,U32>,+mm: List<&2,U32>,
     word: {L.pow2(32n) == cap : Nat},cap_fit: N.lt(10n,cap),n_fit: N.lt(n,Nat.mul(10n,Big.value(base,s))),
@@ -76,7 +76,7 @@ def scaled_fit(+x: Nat,+y: Nat,lt: N.lt(x,y)) -> N.lt(Nat.mul(x,10n),Nat.mul(10n
 
 type Emission<-even: Bool,-base: Nat,-r: List<&2,U32>,-s: List<&2,U32>,-mp: List<&2,U32>,-mm: List<&2,U32>> is Type:
   Emission{remainder: List<&2,U32>,
-    decision: Pick.Choose(even,Nat.mul(Big.value(base,r),10n),Big.value(base,s),Nat.mul(Big.value(base,mm),10n),Nat.mul(Big.value(base,mp),10n),
+    decision: Pick.Choose(base,even,Nat.mul(Big.value(base,r),10n),Big.value(base,s),Nat.mul(Big.value(base,mm),10n),Nat.mul(Big.value(base,mp),10n),
       Big.value(base,remainder),F.Sh.digit(even,F.St{r,s,mp,mm}))}
 
 def close_step(+even: Bool,+base: Nat,+r: List<&2,U32>,+s: List<&2,U32>,+mp: List<&2,U32>,+mm: List<&2,U32>,
@@ -96,10 +96,10 @@ def close_step(+even: Bool,+base: Nat,+r: List<&2,U32>,+s: List<&2,U32>,+mp: Lis
   +den = Big.value(base,s)
   +tail = Big.value(base,rem)
   Emission{rem,
-    (%Equal.sym(F.Dig,a,b,actual) : Pick.Choose(even,Nat.mul(Big.value(base,r),10n),den,Nat.mul(Big.value(base,mm),10n),Nat.mul(Big.value(base,mp),10n),tail,_)
-     %n_eq : Pick.Choose(even,_,den,Nat.mul(Big.value(base,mm),10n),Nat.mul(Big.value(base,mp),10n),tail,b)
-     %m_eq : Pick.Choose(even,x,den,_,Nat.mul(Big.value(base,mp),10n),tail,b)
-     %p_eq : Pick.Choose(even,x,den,y,_,tail,b)
+    (%Equal.sym(F.Dig,a,b,actual) : Pick.Choose(base,even,Nat.mul(Big.value(base,r),10n),den,Nat.mul(Big.value(base,mm),10n),Nat.mul(Big.value(base,mp),10n),tail,_)
+     %n_eq : Pick.Choose(base,even,_,den,Nat.mul(Big.value(base,mm),10n),Nat.mul(Big.value(base,mp),10n),tail,b)
+     %m_eq : Pick.Choose(base,even,x,den,_,Nat.mul(Big.value(base,mp),10n),tail,b)
+     %p_eq : Pick.Choose(base,even,x,den,y,_,tail,b)
      proof)}
 
 def from_tens(+even: Bool,+base: Nat,+cap: Nat,+r: List<&2,U32>,+s: List<&2,U32>,+mp: List<&2,U32>,+mm: List<&2,U32>,
@@ -135,12 +135,12 @@ def step(+even: Bool,+base: Nat,+cap: Nat,+r: List<&2,U32>,+s: List<&2,U32>,+mp:
 def LastDigit(+out: F.Dig) -> Type:
   Sigma<&2,&1,U32,d => {out == F.Last{d} : F.Dig}>
 
-def wide_result(+even: Bool,+n: Nat,+s: Nat,+mm: Nat,+mp: Nat,+r: Nat,out: F.Dig,
-    wide: N.lt(s,Nat.add(mm,mp)),decision: Pick.Choose(even,n,s,mm,mp,r,out)) -> LastDigit(out):
+def wide_result(+base: Nat,+even: Bool,+n: Nat,+s: Nat,+mm: Nat,+mp: Nat,+r: Nat,out: F.Dig,
+    wide: N.lt(s,Nat.add(mm,mp)),decision: Pick.Choose(base,even,n,s,mm,mp,r,out)) -> LastDigit(out):
   match out:
     case F.Last{+d}: (d,{==})
     case F.More{d,st}:
-      (lo,hi) = decision
+      Pick.Continue{lo,hi,shape,balance,fit,digit,valid} = decision
       Empty.absurd(LastDigit(F.More{d,st}),
         N.lt_irrefl(s)(N.lt_of_lt_of_le(s,Nat.add(mm,mp),s,wide,End.no_candidate(even,r,mm,mp,s,lo,hi))))
 
@@ -148,5 +148,5 @@ def stop_wide(+even: Bool,+base: Nat,+r: List<&2,U32>,+s: List<&2,U32>,+mp: List
     wide: N.lt(Big.value(base,s),Nat.add(Nat.mul(Big.value(base,mm),10n),Nat.mul(Big.value(base,mp),10n))),
     tick: Emission<even,base,r,s,mp,mm>) -> LastDigit(F.Sh.digit(even,F.St{r,s,mp,mm})):
   Emission{remainder,decision} = tick
-  wide_result(even,Nat.mul(Big.value(base,r),10n),Big.value(base,s),Nat.mul(Big.value(base,mm),10n),Nat.mul(Big.value(base,mp),10n),
+  wide_result(base,even,Nat.mul(Big.value(base,r),10n),Big.value(base,s),Nat.mul(Big.value(base,mm),10n),Nat.mul(Big.value(base,mp),10n),
     Big.value(base,remainder),F.Sh.digit(even,F.St{r,s,mp,mm}),wide,decision)
