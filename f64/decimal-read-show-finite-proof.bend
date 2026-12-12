@@ -44,6 +44,15 @@ def scale_at(+D: Nat,+K: Nat,+A: Nat,+H: Nat,+Q: Nat,+den: {Nat.pow(10n,350n) ==
     +a: {Nat.pow(10n,698n) == A : Nat},+h: {Nat.pow(10n,348n) == H : Nat},+q: {Nat.pow(10n,16n) == Q : Nat}) -> Scales<D,K,A,H,Q>:
   Scales{den,key,a,h,h_product(D,A,H,350n,348n,698n,den,h,a,{==}),q,dec_pos(350n,D,den),bin_pos(2048n,K,key),dec_pos(16n,Q,q)}
 
+def scale_native() -> Scales<Nat.pow(10n,350n),L.pow2(2048n),Nat.pow(10n,698n),Nat.pow(10n,348n),Nat.pow(10n,16n)>:
+  scale_at(Nat.pow(10n,350n),L.pow2(2048n),Nat.pow(10n,698n),Nat.pow(10n,348n),Nat.pow(10n,16n),{==},{==},{==},{==},{==})
+
+type DecimalScales is Data:
+  DecimalScales{D: Nat,K: Nat,A: Nat,H: Nat,Q: Nat,proof: Scales<D,K,A,H,Q>}
+
+def decimal_scales() -> DecimalScales:
+  DecimalScales{Nat.pow(10n,350n),L.pow2(2048n),Nat.pow(10n,698n),Nat.pow(10n,348n),Nat.pow(10n,16n),scale_native()}
+
 def limit() -> N.lt(10n,Fix.power(5n)):
   N.lt_of_lt_of_le(10n,100n,Fix.power(5n),{==},Pos.power_mono(2n,5n,10n,{==},{==}))
 
