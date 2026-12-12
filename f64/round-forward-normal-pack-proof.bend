@@ -33,6 +33,23 @@ def hidden_index(+base: Nat,+a: U32,+b: U32,+m: Nat,+hidden: Nat,hi: {a == 10485
   Equal.trans(Nat,m,r,hidden,Equal.sym(Nat,r,m,rank),Equal.trans(Nat,r,u,hidden,Equal.cong(U32,Nat,t => Inc.decode(base,F.W2{t,b}),a,1048576,hi),
     Equal.trans(Nat,u,v,hidden,Equal.cong(U32,Nat,t => Inc.decode(base,F.W2{1048576,t}),b,0,lo),hidden_rank)))
 
+def at_center(+m: Nat,+hidden: Nat,+n: Nat,+span: Nat,index: {m == hidden : Nat},
+    center: N.le(Cell.center(hidden,span),Nat.double(n))) -> N.le(Cell.center(m,span),Nat.double(n)):
+  Cast.le_left_at(Cell.center(m,span),Cell.center(hidden,span),Nat.double(n),
+    Equal.cong(Nat,Nat,x => Cell.center(x,span),m,hidden,index),center)
+
+def is_even(+base: Nat,+half: Nat,+a: U32,+b: U32,+m: Nat,twice: {Nat.double(half) == base : Nat},
+    rank: {Inc.decode(base,F.W2{a,b}) == m : Nat},low_zero: {b == 0 : U32}) -> {Bool.not(Cell.odd(m)) == True{} : Bool}:
+  +even = Bool.not(Cell.odd(m))
+  +par = Packed.parity(b)
+  Equal.trans(Bool,even,par,True{},Equal.sym(Bool,par,even,Index.parity(base,half,a,b,m,twice,rank)),
+    Equal.cong(U32,Bool,k => Packed.parity(k),b,0,low_zero))
+
+def even_cell(+even: Bool,+m: Nat,+n: Nat,+span: Nat,parity: {even == True{} : Bool},
+    cell: Cell.Cell(even,m,Nat.double(n),span)) -> Cell.Cell(True{},m,Nat.double(n),span):
+  %parity : Cell.Cell(_,m,Nat.double(n),span)
+  cell
+
 def stationary_cell(+base: Nat,+half: Nat,+a: U32,+b: U32,+m: Nat,+hidden: Nat,+n: Nat,+d: Nat,+fine: Nat,+coarse: Nat,
     twice: {Nat.double(half) == base : Nat},power: {L.pow2(coarse) == Nat.double(L.pow2(fine)) : Nat},
     hi: {a == 1048576 : U32},+lo: {b == 0 : U32},+rank: {Inc.decode(base,F.W2{a,b}) == m : Nat},
@@ -40,13 +57,10 @@ def stationary_cell(+base: Nat,+half: Nat,+a: U32,+b: U32,+m: Nat,+hidden: Nat,+
     center: N.le(Cell.center(hidden,Nat.mul(L.pow2(coarse),d)),Nat.double(n)),
     cell: Cell.Cell(Bool.not(Cell.odd(m)),m,Nat.double(n),Nat.mul(L.pow2(coarse),d))) -> Geometry.Margins(True{},m,n,d,fine,1n):
   +span = Nat.mul(L.pow2(coarse),d)
-  +even = Bool.not(Cell.odd(m))
-  +par = Packed.parity(b)
   +id = hidden_index(base,a,b,m,hidden,hi,lo,rank,hidden_rank)
-  +par_eq = Equal.cong(U32,Bool,Packed.parity,b,0,lo)
-  +actual = Equal.trans(Bool,even,par,True{},Equal.sym(Bool,par,even,Index.parity(base,half,a,b,m,twice,rank)),par_eq)
-  +left = Cast.le_left_at(Cell.center(m,span),Cell.center(hidden,span),Nat.double(n),Equal.cong(Nat,Nat,x => Cell.center(x,span),m,hidden,id),center)
-  Geometry.stationary(m,n,d,fine,coarse,power,left,Index.cell_at(even,True{},m,m,n,span,span,actual,{==},{==},cell))
+  +left = at_center(m,hidden,n,span,id,center)
+  +parity = is_even(base,half,a,b,m,twice,rank,lo)
+  Geometry.stationary(m,n,d,fine,coarse,power,left,even_cell(Bool.not(Cell.odd(m)),m,n,span,parity,cell))
 
 def power_word(+h: U32,+b: U32,fields: {Fields.high(h) == 1048576 : U32} & {b == 0 : U32}) -> {Fields.high(h) == 1048576 : U32}:
   (head,_) = fields
@@ -86,7 +100,7 @@ def put(near: Bool,+base: Nat,+half: Nat,+radix: Nat,+s: Bool,+e: U32,+a: U32,+b
       +lo = zero_word(h,b,Fields.near_exact(h,b,test))
       +hi = Equal.trans(U32,a,Fields.high(h),1048576,Equal.sym(U32,Fields.high(h),a,eq),head)
       +adj = Equal.cong(Bool,U32,F.u01,Fields.near(h,b),True{},test)
-      +parity = Equal.cong(U32,Bool,Packed.parity,b,0,lo)
+      +parity = Equal.cong(U32,Bool,k => Packed.parity(k),b,0,lo)
       +at_or_above = center(near_exponent(h,b,test))
       Cases.asymmetric(base,radix,s,e,a,b,e,m,C,D,z,o,n,d,x,bias,mid,fine,source,basis,decoded,rank,adj,parity,
         fit,dp,Dp,ratio,split,position1,stationary_cell(base,half,a,b,m,hidden,n,d,fine,coarse,twice,power,hi,lo,rank,hidden_rank,at_or_above,cell),step)
