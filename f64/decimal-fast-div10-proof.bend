@@ -1,6 +1,7 @@
 import Base
 import ./f64.bend as F
 import ./decimal-bit-spill-proof.bend as Spill
+import ./decimal-add-proof.bend as Add
 import ./decimal-limb-proof.bend as Big
 import ./decimal-nearest-proof.bend as W
 import ./decimal-right-bits-proof.bend as Right
@@ -88,27 +89,21 @@ def quotient_fit(+w: U32,+base: Nat,rank: {push(10n,U32.to_nat(q(w)),U32.to_nat(
   +b = push(10n,v,s)
   N.lt_of_mul_lt_mul_right(v,base,10n,N.lt_of_le_of_lt(a,b,Nat.mul(base,10n),N.le_add_right(a,s),lt_at(b,U32.to_nat(w),Nat.mul(base,10n),rank,bound)))
 
-def split_rank(+w: U32,+base: Nat,e: {L.pow2(16n) == base : Nat}) ->
-    {push(base,U32.to_nat(high16(w)),U32.to_nat(low16(w))) == U32.to_nat(w) : Nat}:
-  %e : {push(_,U32.to_nat(high16(w)),U32.to_nat(low16(w))) == U32.to_nat(w) : Nat}
-  Big.split16(w)
+def rank_width(+size: U32,+h: U32,+l: U32,+base: Nat,+e: {L.pow2(U32.to_nat(size)) == base : Nat},
+    width: N.le(U32.to_nat(size),32n),sum: {Nat.add(U32.to_nat(size),U32.to_nat(size)) == 32n : Nat},
+    hh: N.lt(U32.to_nat(h),base),ll: N.lt(U32.to_nat(l),base)) ->
+    {U32.to_nat(U32.or(U32.shln(h,U32.to_nat(size)),l)) == push(base,U32.to_nat(h),U32.to_nat(l)) : Nat}:
+  +p = L.pow2(U32.to_nat(size))
+  %e : {U32.to_nat(U32.or(U32.shln(h,U32.to_nat(size)),l)) == push(_,U32.to_nat(h),U32.to_nat(l)) : Nat}
+  packed_at(size,h,l,width,sum,(%Equal.sym(Nat,p,base,e) : N.lt(U32.to_nat(h),_); hh),
+    (%Equal.sym(Nat,p,base,e) : N.lt(U32.to_nat(l),_); ll))
 
-def half_lt(+w: U32,+base: Nat,+cap: Nat,half: {L.pow2(16n) == base : Nat},word: {L.pow2(32n) == cap : Nat},
-    square: {cap == Nat.mul(base,base) : Nat}) -> N.lt(U32.to_nat(high16(w)),base):
-  Big.carry_bound(w,base,cap,U32.to_nat(high16(w)),U32.to_nat(low16(w)),split_rank(w,base,half),word,square)
+def width_eq(+x: Nat,+y: Nat,+base: Nat,k: {x == y : Nat},e: {L.pow2(y) == base : Nat}) -> {L.pow2(x) == base : Nat}:
+  Equal.trans(Nat,L.pow2(x),L.pow2(y),base,Equal.cong(Nat,Nat,L.pow2,x,y,k),e)
 
-def small(+x: Nat,+base: Nat,e: {L.pow2(16n) == base : Nat},h: N.lt(x,L.pow2(16n))) -> N.lt(x,base):
-  %e : N.lt(x,_)
-  h
-
-def ten_room() -> N.le(10n,L.pow2(16n)):
-  N.le_trans(10n,16n,L.pow2(16n),{==},N.le_of_lt(16n,L.pow2(16n),Field.pow2_lt(4n,16n,{==})))
-
-def rank_at(+h: U32,+l: U32,+base: Nat,+e: {L.pow2(16n) == base : Nat},
+def rank_at(+h: U32,+l: U32,+base: Nat,e: {L.pow2(16n) == base : Nat},
     hh: N.lt(U32.to_nat(h),base),ll: N.lt(U32.to_nat(l),base)) -> {U32.to_nat(pack(h,l)) == push(base,U32.to_nat(h),U32.to_nat(l)) : Nat}:
-  %e : {U32.to_nat(pack(h,l)) == push(_,U32.to_nat(h),U32.to_nat(l)) : Nat}
-  packed_at(16,h,l,{==},{==},(%Equal.sym(Nat,L.pow2(16n),base,e) : N.lt(U32.to_nat(h),_); hh),
-    (%Equal.sym(Nat,L.pow2(16n),base,e) : N.lt(U32.to_nat(l),_); ll))
+  rank_width(16,h,l,base,width_eq(U32.to_nat(16),16n,base,{==},e),{==},{==},hh,ll)
 
 type PackedDigit<-base: Nat,-rem: U32,-limb: U32> is Data:
   PackedDigit{input: {U32.to_nat(pack(rem,limb)) == push(base,U32.to_nat(rem),U32.to_nat(limb)) : Nat},
@@ -123,9 +118,9 @@ def packed_digit_at(+rem: U32,+limb: U32,+base: Nat,+input: {U32.to_nat(pack(rem
   +value = push(base,U32.to_nat(rem),U32.to_nat(limb))
   PackedDigit{input,quotient_fit(w,base,rank,lt_at(U32.to_nat(w),value,Nat.mul(base,10n),input,pack_bound(U32.to_nat(rem),U32.to_nat(limb),base,r_fit,l_fit)))}
 
-def packed_digit(+rem: U32,+limb: U32,+base: Nat,+word: {L.pow2(16n) == base : Nat},+rem_ok: N.lt(U32.to_nat(rem),10n),
+def packed_digit(+rem: U32,+limb: U32,+base: Nat,+word: {L.pow2(16n) == base : Nat},ten: N.le(10n,base),+rem_ok: N.lt(U32.to_nat(rem),10n),
     +limb_ok: N.lt(U32.to_nat(limb),base)) -> PackedDigit<base,rem,limb>:
-  +r_fit = N.lt_of_lt_of_le(U32.to_nat(rem),10n,base,rem_ok,(%word : N.le(10n,_); ten_room()))
+  +r_fit = N.lt_of_lt_of_le(U32.to_nat(rem),10n,base,rem_ok,ten)
   packed_digit_at(rem,limb,base,rank_at(rem,limb,base,word,r_fit,limb_ok),rem_ok,limb_ok,divided(pack(rem,limb)))
 
 def join_halves(+base: Nat,+cap: Nat,+hi: Nat,+mh: Nat,+ml: Nat,square: {cap == Nat.mul(base,base) : Nat}) ->
@@ -173,22 +168,24 @@ def Exact(+cap: Nat,+before: F.W2,out: F.W2 & U32) -> Type:
   (after,d) = out
   {push(10n,W.rank(cap,after),U32.to_nat(d)) == W.rank(cap,before) : Nat} & N.lt(U32.to_nat(d),10n)
 
-def exact_at(+h: U32,+l: U32,+base: Nat,+cap: Nat,+word: {L.pow2(16n) == base : Nat},cap_eq: {L.pow2(32n) == cap : Nat},
-    +square: {cap == Nat.mul(base,base) : Nat},
+def exact_at(+h: U32,+l: U32,+base: Nat,+cap: Nat,+word: {L.pow2(16n) == base : Nat},
+    square: {cap == Nat.mul(base,base) : Nat},+ten: N.le(10n,base),halves: Add.Split(base,l,U32.to_nat(l)),
     high_input: {push(10n,U32.to_nat(q(h)),U32.to_nat(r(h))) == U32.to_nat(h) : Nat} & N.lt(U32.to_nat(r(h)),10n),
     mid_input: WordDivision(middle(h,l)) & N.lt(U32.to_nat(r(middle(h,l))),10n),
     low_input: WordDivision(bottom(h,l)) & N.lt(U32.to_nat(r(bottom(h,l))),10n)) -> Exact(cap,F.W2{h,l},F.Fast.div10(F.W2{h,l})):
+  (hr,lr,split) = halves
   (first,rh_fit) = high_input
   (mid_div,rm_fit) = mid_input
   (low_div,digit) = low_input
   +mid = middle(h,l)
-  +lr = small(U32.to_nat(low16(l)),base,word,Big.low_bound(l,16,16n,65535,{==},{==}))
-  +hr = half_lt(l,base,cap,word,cap_eq,square)
-  +split = split_rank(l,base,word)
-  (assemble(h,l,base,cap,word,square,packed_digit(r(h),high16(l),base,word,rh_fit,hr),
-    packed_digit(r(mid),low16(l),base,word,rm_fit,lr),first,mid_div,low_div,split),digit)
+  (assemble(h,l,base,cap,word,square,packed_digit(r(h),high16(l),base,word,ten,rh_fit,hr),
+    packed_digit(r(mid),low16(l),base,word,ten,rm_fit,lr),first,mid_div,low_div,split),digit)
 
-def exact(+base: Nat,+cap: Nat,x: F.W2,word: {L.pow2(16n) == base : Nat},cap_eq: {L.pow2(32n) == cap : Nat},square: {cap == Nat.mul(base,base) : Nat}) ->
-    Exact(cap,x,F.Fast.div10(x)):
+def exact_words(+base: Nat,+cap: Nat,+h: U32,+l: U32,+radix: Add.Radix<base,cap>,ten: N.le(10n,base)) ->
+    Exact(cap,F.W2{h,l},F.Fast.div10(F.W2{h,l})):
+  Add.Radix{word,_,square,_} = radix
+  exact_at(h,l,base,cap,word,square,ten,Add.split(base,cap,l,U32.to_nat(l),radix,{==}),divided(h),divided(middle(h,l)),divided(bottom(h,l)))
+
+def exact(+base: Nat,+cap: Nat,x: F.W2,radix: Add.Radix<base,cap>,ten: N.le(10n,base)) -> Exact(cap,x,F.Fast.div10(x)):
   match x:
-    case F.W2{+h,+l}: exact_at(h,l,base,cap,word,cap_eq,square,divided(h),divided(middle(h,l)),divided(bottom(h,l)))
+    case F.W2{h,l}: exact_words(base,cap,h,l,radix,ten)
