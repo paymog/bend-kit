@@ -333,39 +333,11 @@ def byte(b: Bytes.Bytes, +i: U32) -> Bytes.Bytes & U32:
   byte.of(Bytes.get(b, i))
 
 def known(+t: U32) -> Bool:
-  match t:
-    case 43:
-      True{}
-    case 45:
-      True{}
-    case 58:
-      True{}
-    case 36:
-      True{}
-    case 42:
-      True{}
-    case 95:
-      True{}
-    case 35:
-      True{}
-    case 44:
-      True{}
-    case 40:
-      True{}
-    case 33:
-      True{}
-    case 61:
-      True{}
-    case 37:
-      True{}
-    case 126:
-      True{}
-    case 124:
-      True{}
-    case 62:
-      True{}
-    case _:
-      False{}
+  Bool.or(U32.is_eq(t, 43), Bool.or(U32.is_eq(t, 45), Bool.or(U32.is_eq(t, 58),
+    Bool.or(U32.is_eq(t, 36), Bool.or(U32.is_eq(t, 42), Bool.or(U32.is_eq(t, 95),
+    Bool.or(U32.is_eq(t, 35), Bool.or(U32.is_eq(t, 44), Bool.or(U32.is_eq(t, 40),
+    Bool.or(U32.is_eq(t, 33), Bool.or(U32.is_eq(t, 61), Bool.or(U32.is_eq(t, 37),
+    Bool.or(U32.is_eq(t, 126), Bool.or(U32.is_eq(t, 124), Bool.or(U32.is_eq(t, 62), False{})))))))))))))))
 
 def null.st(ok: Bool, +next: U32, stack: List<&1, Frame>) -> St:
   match ok:

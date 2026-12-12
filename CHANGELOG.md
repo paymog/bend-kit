@@ -7,6 +7,7 @@ The kit is in alpha. A breaking change bumps the second number (`0.3.0.0` to `0.
 When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for that package.
 
 ## Unreleased
+- `redis` 0.5.1.1: prove RESP reply-type classification for every possible input byte, including unknown tags (#1424).
 - `hairpin` 0.19.1.2: use HTTP 0.45.1.6's case-insensitive credential stripping on cross-origin redirects (#1437, #1527).
 - `parse` 0.2.0.1: use JSON 0.7.3.3 for the parser example's byte encoding (#1416).
 - `bignum` 0.1.0.1: prove that signed multiplication agrees with exact integer arithmetic for all canonical operands (#1423).
