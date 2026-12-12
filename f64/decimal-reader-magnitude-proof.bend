@@ -56,3 +56,24 @@ def maximum(+C: Nat,+D: Nat,+a: Nat,+q: Nat,+n: Nat,+max: Nat,
     Equal.cong(Nat,Nat,j => Nat.mul(j,p),B.edge(D,max),z,N.mul_comm(L.pow2(max),D)))
   N.lt_of_mul_lt_mul_right(C,z,p,(%eq : N.lt(Nat.mul(C,p),_);
     N.lt_of_lt_of_le(Nat.mul(C,p),B.edge(D,Nat.add(n,a)),limit,hi,B.edge_order(D,Nat.add(n,a),Nat.add(max,q),extent))))
+
+def extent(+a: Nat,+q: Nat,+be: Nat,+bits: Nat,+bias: Nat,+max: Nat,+exps: Nat,
+    center: {Nat.add(a,bias) == Nat.add(be,q) : Nat},finite: N.le(be,exps),
+    cap: {Nat.add(bits,exps) == Nat.add(max,bias) : Nat}) -> N.le(Nat.add(bits,a),Nat.add(max,q)):
+  +left = Nat.add(bits,a)
+  +right = Nat.add(max,q)
+  +l = Nat.add(Nat.add(bits,be),q)
+  +r = Nat.add(Nat.add(max,bias),q)
+  +x = Nat.add(left,bias)
+  +y = Nat.add(right,bias)
+  +p = Nat.add(bits,Nat.add(a,bias))
+  +z = Nat.add(bits,Nat.add(be,q))
+  +g = Equal.trans(Nat,x,p,l,N.add_assoc(bits,a,bias),
+    Equal.trans(Nat,p,z,l,Equal.cong(Nat,Nat,t => Nat.add(bits,t),Nat.add(a,bias),Nat.add(be,q),center),
+      Equal.sym(Nat,l,z,N.add_assoc(bits,be,q))))
+  +h = Equal.trans(Nat,y,Nat.add(max,Nat.add(q,bias)),r,N.add_assoc(max,q,bias),
+    Equal.trans(Nat,Nat.add(max,Nat.add(q,bias)),Nat.add(max,Nat.add(bias,q)),r,
+      Equal.cong(Nat,Nat,t => Nat.add(max,t),Nat.add(q,bias),Nat.add(bias,q),N.add_comm(q,bias)),
+      Equal.sym(Nat,r,Nat.add(max,Nat.add(bias,q)),N.add_assoc(max,bias,q))))
+  Index.cancel(left,right,bias,(%Equal.sym(Nat,x,l,g) : N.le(_,y); %Equal.sym(Nat,y,r,h) : N.le(l,_);
+    %cap : N.le(l,Nat.add(_,q)); N.add_le_add_right(Nat.add(bits,be),Nat.add(bits,exps),q,N.add_le_add_left(be,exps,bits,finite))))
