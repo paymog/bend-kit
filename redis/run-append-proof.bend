@@ -80,7 +80,7 @@ def run(f: Nat,st: R.St,+extra: Nat,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: T
         HInv.line(t,i,s,old,a,cut,limit,stack,shape(old,a,len,b,tail,limit,env,width),Step.LineReady{inside,start,look,cap,known}),end,
         s1 => h => e => run(g,s1,extra,old,a,len,b,cut,tail,count,limit,env,width,nonempty,h,e))
     case 1n+ +g R.SBlob{+k,+n,+i,stack}:
-      Step.BlobReady{+kind,+tag,+bound,start} = ready
+      Step.BlobReady{+kind,+tag,+bound,cursor} = ready
       +ty = Item.blob_tag(kind)
       %tag : Replay<D.Buf(old,a),D.Buf(len,b),R.run.state(1n+g,(D.Buf(old,a),R.SBlob{_,n,i,stack})),
         R.run.state(Nat.add(1n+g,extra),(D.Buf(len,b),R.SBlob{_,n,i,stack}))>
@@ -90,7 +90,7 @@ def run(f: Nat,st: R.St,+extra: Nat,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: T
         %Equal.sym(U32,ty,k,tag) : {Fuel.halted(1n+g,(D.Buf(old,a),R.SBlob{_,n,i,stack})) == True{} : Bool}
         end)
       descend(g,extra,l,r,old,a,len,b,cut,Move.blob(kind,n,i,old,a,len,b,tail,limit,stack,env,bound),
-        BInv.blob(kind,i,n,old,a,cut,stack,start,bound),stop,
+        BInv.blob(kind,i,n,old,a,cut,stack,cursor,bound),stop,
         s => h => e => run(g,s,extra,old,a,len,b,cut,tail,count,limit,env,width,nonempty,h,e))
     case 1n+ +g R.SDone{v,+i,stack}:
       -l : Bytes.Bytes & R.St = (D.Buf(old,a),R.done(stack,v,i))

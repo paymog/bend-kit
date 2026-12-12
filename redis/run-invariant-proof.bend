@@ -31,10 +31,10 @@ def run(f: Nat,st: R.St,+len: U32,+a: Tree.Tree<U32>,+cut: U32,+limit: Nat,+env:
       descend(g,R.head.eol(t,i,stack,Bytes.find.from(D.Buf(len,a),"\r\n",scan)),len,a,cut,
         Head.line(t,i,scan,len,a,cut,limit,stack,env,ready),s => h => run(g,s,len,a,cut,limit,env,h))
     case 1n+ +g R.SBlob{+k,+n,+i,stack}:
-      Step.BlobReady{+kind,tag,bound,start} = ready
+      Step.BlobReady{+kind,tag,bound,cursor} = ready
       %tag : Inv.Follows(R.run.state(1n+g,(D.Buf(len,a),R.SBlob{_,n,i,stack})),len,a,cut)
       descend(g,R.blob.room(Item.blob_tag(kind),n,i,stack,Bytes.length(D.Buf(len,a))),len,a,cut,
-        Blob.blob(kind,i,n,len,a,cut,stack,start,bound),s => h => run(g,s,len,a,cut,limit,env,h))
+        Blob.blob(kind,i,n,len,a,cut,stack,cursor,bound),s => h => run(g,s,len,a,cut,limit,env,h))
     case 1n+ +g R.SDone{v,+i,stack}:
       descend(g,(D.Buf(len,a),R.done(stack,v,i)),len,a,cut,Inv.done(stack,v,i,len,a,cut,ready),
         s => h => run(g,s,len,a,cut,limit,env,h))

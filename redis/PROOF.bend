@@ -11,6 +11,8 @@ import ./blob-prefix-proof.bend as Blob
 import ./item-prefix-proof.bend as Item
 import ../bytes/search-proof.bend as Search
 import ../bytes/append-proof.bend as Packed
+import ./proper-prefix-proof.bend as Prefix
+import bend-mathlib@0.8.0.0/nat.bend as N
 
 def next_from_snapshot(+len: U32,-a: Array<U32>,-out: Bytes.Bytes,-v: R.Val,+end: U32,
     w: Tree.Snapshot(U32,a), got: {R.decode(Bytes.Bytes{len,a},0) == (out,R.Reply{v,end}) : Bytes.Bytes & R.Step}) ->
@@ -27,6 +29,10 @@ def next_from_snapshot(+len: U32,-a: Array<U32>,-out: Bytes.Bytes,-v: R.Val,+end
 def Laws.decode_agrees_with_unchunked_next(input,out,v,end,got):
   match input:
     case Bytes.Bytes{+len,a}: next_from_snapshot(len,a,out,v,end,Tree.snapshot(U32,a),got)
+
+def Laws.proper_prefix_needs_more(old,a,len,b,tail,count,limit,ca,cb,sa,sb,fits,width,joined,nonempty,short,v,got):
+  Prefix.decode_prefix(old,a,len,b,tail,count,limit,
+    Blob.Extension{ca,cb,sa,sb,fits,N.le_of_lt(U32.to_nat(old),U32.to_nat(len),short),joined},width,nonempty,v,short,got)
 
 def Laws.resume_line_agreement(fuel,prior_fuel,kind,pos,stack,old,a,len,b,tail,extra,limit,
     ca,cb,sa,sb,fits,extends,joined,width,inside,seen,known,more,miss):
@@ -135,10 +141,4 @@ def Laws.split_small():
   {==}
 
 def Laws.split_resp2():
-  {==}
-
-def Laws.prefix_small():
-  {==}
-
-def Laws.prefix_resp2():
   {==}

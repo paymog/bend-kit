@@ -14,9 +14,9 @@ import bend-mathlib@0.8.0.0/nat.bend as N
 type Cursor<-i: U32,-len: U32,-cut: U32> is Data:
   Cursor{lower: N.le(U32.to_nat(cut),U32.to_nat(i)),upper: N.le(U32.to_nat(i),U32.to_nat(len))}
 
-type BlobReady<-k: U32,-n: U32,-i: U32,-cut: U32> is Type:
+type BlobReady<-k: U32,-n: U32,-i: U32,-len: U32,-cut: U32> is Type:
   BlobReady{kind: Item.BlobKind,tag: {Item.blob_tag(kind) == k : U32},
-    bound: N.lt(Nat.add(U32.to_nat(n),2n),L.pow2(32n)),start: N.le(U32.to_nat(cut),U32.to_nat(i))}
+    bound: N.lt(Nat.add(U32.to_nat(n),2n),L.pow2(32n)),cursor: Cursor<i,len,cut>}
 
 type LineReady<-t: U32,-i: U32,-scan: U32,-len: U32,-cut: U32> is Type:
   LineReady{inside: N.lt(U32.to_nat(i),U32.to_nat(len)),start: N.le(U32.to_nat(cut),U32.to_nat(i)),
@@ -30,7 +30,7 @@ def Ready(st: R.St,+len: U32,+cut: U32) -> Type:
     case R.SDone{v,+i,stack}: Cursor<i,len,cut>
     case R.SOk{v,+i}: Cursor<i,len,cut>
     case R.SWait{s}: Ready(s,len,cut)
-    case R.SBlob{+k,+n,+i,stack}: BlobReady<k,n,i,cut>
+    case R.SBlob{+k,+n,+i,stack}: BlobReady<k,n,i,len,cut>
     case _: Unit
 
 # One active step of run.state. Terminal and suspended states stay put.
@@ -54,7 +54,8 @@ def rebase(st: R.St,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32>,
       LineReady{inside,start,look,cap,known} = ready
       Line.line(t,i,scan,old,a,len,b,cut,prior,limit,stack,env,prefix,start,width,inside,look,known)
     case R.SBlob{+k,+n,+i,stack}:
-      BlobReady{kind,tag,bound,start} = ready
+      BlobReady{kind,tag,bound,cursor} = ready
+      Cursor{start,upper} = cursor
       %tag :
         {Driver.buffer_shift(D.Buf(len,b),R.blob.room(_,n,i,stack,(D.Buf(old,a),old)),cut) ==
           R.blob.room(_,n,U32.sub(i,cut),stack,(D.Buf(len,b),len)) : Bytes.Bytes & R.St}

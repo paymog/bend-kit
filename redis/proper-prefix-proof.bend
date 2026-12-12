@@ -10,6 +10,9 @@ import ./run-invariant-proof.bend as Run
 import ./run-append-proof.bend as Append
 import ./run-fuel-proof.bend as Fuel
 import ./decoder-entry-proof.bend as E
+import ./fuel-credit-proof.bend as Credit
+import ./fuel-adequacy-proof.bend as Adequacy
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import ../lemmas/array.bend as Tree
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as N
@@ -93,3 +96,45 @@ def prefix(+fuel: Nat,+extra: Nat,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tre
   conclude(old,a,len,b,l,r,Append.run(fuel,R.SHead{0,Nil{}},extra,old,a,len,b,0,tail,count,limit,env,width,nonempty,at,halted),
     v,E.unpack_success(R.run.state(Nat.add(fuel,extra),(D.Buf(len,b),R.SHead{0,Nil{}})),D.Buf(len,b),v,len,got),
     Run.run(fuel,R.SHead{0,Nil{}},old,a,0,limit,Append.shape(old,a,len,b,tail,limit,env,width),at),short)
+
+def decode_fuel(+len: U32) -> {E.decode_fuel(len) == Nat.add(Nat.mul(U32.to_nat(len),2n),2n) : Nat}:
+  +p = U32.to_nat(len)
+  +s = U32.sub(len,0)
+  +exact = Equal.trans(Nat,U32.to_nat(s),Nat.sub(p,0n),p,L.u32_sub_nat(len,0,N.zero_le(p)),N.sub_zero(p))
+  Equal.cong(Nat,Nat,n => Nat.add(Nat.mul(n,2n),2n),U32.to_nat(s),p,exact)
+
+def add_fuel(+old: Nat,+len: Nat,inside: N.le(old,len)) ->
+    {Nat.add(Nat.add(Nat.mul(old,2n),2n),Nat.mul(Nat.sub(len,old),2n)) == Nat.add(Nat.mul(len,2n),2n) : Nat}:
+  +missing = Nat.sub(len,old)
+  +base = Nat.mul(old,2n)
+  +more = Nat.mul(missing,2n)
+  %N.add_sub_of_le(old,len,inside) : {Nat.add(Nat.add(base,2n),more) == Nat.add(Nat.mul(_,2n),2n) : Nat}
+  %Equal.sym(Nat,Nat.mul(Nat.add(old,missing),2n),Nat.add(base,more),N.add_mul(old,missing,2n)) :
+    {Nat.add(Nat.add(base,2n),more) == Nat.add(_,2n) : Nat}
+  %Equal.sym(Nat,Nat.add(Nat.add(base,2n),more),Nat.add(base,Nat.add(2n,more)),N.add_assoc(base,2n,more)) :
+    {_ == Nat.add(Nat.add(base,more),2n) : Nat}
+  %Equal.sym(Nat,Nat.add(Nat.add(base,more),2n),Nat.add(base,Nat.add(more,2n)),N.add_assoc(base,more,2n)) :
+    {Nat.add(base,Nat.add(2n,more)) == _ : Nat}
+  Equal.cong(Nat,Nat,n => Nat.add(base,n),Nat.add(2n,more),Nat.add(more,2n),N.add_comm(2n,more))
+
+def decode_prefix(+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32>,+tail: String,+count: Nat,+limit: Nat,
+    +env: Blob.Extension<old,a,len,b,tail,limit>,+width: N.lt(2n,limit),nonempty: {String.length(tail) == 1n+count : Nat},
+    -v: R.Val,+short: N.lt(U32.to_nat(old),U32.to_nat(len)),
+    got: {R.decode(D.Buf(len,b),0) == (D.Buf(len,b),R.Reply{v,len}) : Bytes.Bytes & R.Step}) ->
+    {R.decode(D.Buf(old,a),0) == (D.Buf(old,a),R.More{}) : Bytes.Bytes & R.Step}:
+  +p = U32.to_nat(old)
+  +q = U32.to_nat(len)
+  +f = Nat.add(Nat.mul(p,2n),2n)
+  +g = Nat.add(Nat.mul(q,2n),2n)
+  +extra = Nat.mul(Nat.sub(q,p),2n)
+  +more = add_fuel(p,q,N.le_of_lt(p,q,short))
+  +found : {R.run(Nat.add(f,extra),(D.Buf(len,b),R.SHead{0,Nil{}})) == (D.Buf(len,b),R.Reply{v,len}) : Bytes.Bytes & R.Step} = (
+    %Equal.sym(Nat,Nat.add(f,extra),g,more) : {R.run(_,(D.Buf(len,b),R.SHead{0,Nil{}})) == (D.Buf(len,b),R.Reply{v,len}) : Bytes.Bytes & R.Step}
+    %decode_fuel(len) : {R.run(_,(D.Buf(len,b),R.SHead{0,Nil{}})) == (D.Buf(len,b),R.Reply{v,len}) : Bytes.Bytes & R.Step}
+    got)
+  +shape = Append.shape(old,a,len,b,tail,limit,env,width)
+  +ready : Step.Cursor<0,old,0> = Step.Cursor{{==},N.zero_le(p)}
+  end = Adequacy.halt(f,R.SHead{0,Nil{}},old,a,0,limit,shape,ready,Credit.fresh(p))
+  %Equal.sym(Nat,E.decode_fuel(old),f,decode_fuel(old)) :
+    {R.run(_,(D.Buf(old,a),R.SHead{0,Nil{}})) == (D.Buf(old,a),R.More{}) : Bytes.Bytes & R.Step}
+  prefix(f,extra,old,a,len,b,tail,count,limit,env,width,nonempty,v,end,short,found)

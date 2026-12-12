@@ -75,14 +75,15 @@ def run(fuel: Nat,st: R.St,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<
         InvHead.line(t,i,s,old,a,cut,limit,stack,shape(old,a,len,b,prior,limit,env,width),Step.LineReady{inside,start,look,cap,known}),
         next => more => run(f,next,old,a,len,b,cut,prior,limit,env,prefix,width,more))
     case 1n+ +f R.SBlob{+k,+n,+i,stack}:
-      Step.BlobReady{+kind,tag,+bound,+start} = ready
+      Step.BlobReady{+kind,tag,+bound,cursor} = ready
+      Step.Cursor{+start,+upper} = cursor
       +ty = Item.blob_tag(kind)
       +j = U32.sub(i,cut)
       %tag : RunShift(1n+f,(D.Buf(old,a),R.SBlob{_,n,i,stack}),(D.Buf(len,b),R.SBlob{_,n,j,stack}),D.Buf(len,b),cut)
       -left = R.blob.room(ty,n,i,stack,Bytes.length(D.Buf(old,a)))
       -right = R.blob.room(ty,n,j,stack,Bytes.length(D.Buf(len,b)))
       descend(f,left,right,old,a,len,b,cut,Compact.step(kind,n,i,old,a,len,b,prior,limit,cut,env,stack,prefix,start,bound),
-        BlobInv.blob(kind,i,n,old,a,cut,stack,start,bound),next => more => run(f,next,old,a,len,b,cut,prior,limit,env,prefix,width,more))
+        BlobInv.blob(kind,i,n,old,a,cut,stack,Step.Cursor{start,upper},bound),next => more => run(f,next,old,a,len,b,cut,prior,limit,env,prefix,width,more))
     case 1n+ +f R.SDone{v,+i,Nil{}}:
       descend(f,(D.Buf(old,a),R.SOk{v,i}),(D.Buf(len,b),R.SOk{v,U32.sub(i,cut)}),old,a,len,b,cut,
         {==},Inv.given(R.SOk{v,i},old,a,cut,ready),next => more => run(f,next,old,a,len,b,cut,prior,limit,env,prefix,width,more))
