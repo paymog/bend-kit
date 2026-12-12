@@ -42,13 +42,14 @@ def ready(+base: Nat,+cap: Nat,+hal: Nat,+bias: Nat,+digit: {L.pow2(16n) == base
   Radix{printer,Gen.Radix{word,Word.word_fit(10n,cap,word,{==}),add,sub,base_pos,ten},Cache.Radix{digit,word,square,base_pos},
     Capacity.lower(cap,hal,word,half,block),Capacity.upper(cap,block)}
 
-def base() -> Nat: L.pow2(16n)
-def cap() -> Nat: L.pow2(32n)
-def half() -> Nat: U32.to_nat(2147483648)
-def bias() -> Nat: L.pow2(30n)
-
 def native() -> Radix<L.pow2(16n),L.pow2(32n),U32.to_nat(2147483648),L.pow2(30n)>:
   ready(L.pow2(16n),L.pow2(32n),U32.to_nat(2147483648),L.pow2(30n),{==},{==},Big.radix_square(16n,32n,{==}),
     Equal.sym(Nat,U32.to_nat(2147483648),L.pow2(31n),Seed.zero_hi()),{==},
     Field.pow2_pos(16n),Field.pow2_pos(32n),Floor.lt_right_at(0n,L.pow2(31n),U32.to_nat(2147483648),Equal.sym(Nat,U32.to_nat(2147483648),L.pow2(31n),Seed.zero_hi()),Field.pow2_pos(31n)),
     N.le_trans(10n,L.pow2(4n),L.pow2(16n),{==},Clz.pow_le(4n,16n,{==})),Sub.radix())
+
+type Native is Data:
+  Native{base: Nat,cap: Nat,bias: Nat,proof: Radix<base,cap,U32.to_nat(2147483648),bias>}
+
+def native_basis() -> Native:
+  Native{L.pow2(16n),L.pow2(32n),L.pow2(30n),native()}
