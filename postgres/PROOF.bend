@@ -8,6 +8,7 @@ import ./uint-proof.bend as Uint
 import ./take-proof.bend as Take
 import ./nul-proof.bend as Nul
 import ./feed-view-proof.bend as Feed
+import ./back-window-proof.bend as BackWindow
 
 def header_short(+len: U32, +pos: U32, h: N.lt(U32.to_nat(len),Nat.add(U32.to_nat(pos),5n))) ->
     {Bytes.fits(len,pos,5) == False{} : Bool}:
