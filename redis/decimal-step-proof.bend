@@ -20,9 +20,10 @@ def rem_small(+w: U32) -> N.lt(Rem(w),10n):
   %Equal.sym(Nat,Rem(w),Nat.mod(U32.to_nat(w),10n),rem_exact(w)) : N.lt(_,10n)
   N.mod_lt(U32.to_nat(w),9n)
 
-def divide(+w: U32) -> {Nat.add(Nat.mul(10n,Qty(w)),Rem(w)) == U32.to_nat(w) : Nat}:
-  %Equal.sym(Nat,Qty(w),Nat.div(U32.to_nat(w),10n),div_exact(w)) : {Nat.add(Nat.mul(10n,_),Rem(w)) == U32.to_nat(w) : Nat}
-  %Equal.sym(Nat,Rem(w),Nat.mod(U32.to_nat(w),10n),rem_exact(w)) : {Nat.add(Nat.mul(10n,Nat.div(U32.to_nat(w),10n)),_) == U32.to_nat(w) : Nat}
+def divide(+w: U32) -> {Nat.add(Nat.mul(Qty(w),10n),Rem(w)) == U32.to_nat(w) : Nat}:
+  %Equal.sym(Nat,Qty(w),Nat.div(U32.to_nat(w),10n),div_exact(w)) : {Nat.add(Nat.mul(_,10n),Rem(w)) == U32.to_nat(w) : Nat}
+  %Equal.sym(Nat,Rem(w),Nat.mod(U32.to_nat(w),10n),rem_exact(w)) : {Nat.add(Nat.mul(Nat.div(U32.to_nat(w),10n),10n),_) == U32.to_nat(w) : Nat}
+  %N.mul_comm(10n,Nat.div(U32.to_nat(w),10n)) : {Nat.add(_,Nat.mod(U32.to_nat(w),10n)) == U32.to_nat(w) : Nat}
   N.div_add_mod(U32.to_nat(w),10n)
 
 def join_room(+carry: Nat,+digit: Nat,+b: Nat,high: N.lt(carry,10n),low: N.lt(digit,b)) ->
@@ -52,11 +53,11 @@ def step(+c: U32,+d: U32,+k: U32,+b: Nat,+cap: Nat,+base: {L.pow2(U32.to_nat(k))
     width: {L.pow2(32n) == cap : Nat},square: {Nat.mul(b,b) == cap : Nat},bits: N.le(U32.to_nat(k),32n),
     +pos: N.lt(0n,b),large: N.le(10n,b),high: N.lt(U32.to_nat(c),10n),+low: N.lt(U32.to_nat(d),b)) ->
     N.lt(Qty(Join.join(c,d,k)),b) &
-    {Nat.add(Nat.mul(10n,Qty(Join.join(c,d,k))),Rem(Join.join(c,d,k))) == Nat.add(Nat.mul(U32.to_nat(c),b),U32.to_nat(d)) : Nat}:
+    {Nat.add(Nat.mul(Qty(Join.join(c,d,k)),10n),Rem(Join.join(c,d,k))) == Nat.add(Nat.mul(U32.to_nat(c),b),U32.to_nat(d)) : Nat}:
   +w = Join.join(c,d,k)
   +v = Nat.add(Nat.mul(U32.to_nat(c),b),U32.to_nat(d))
   +lim = join_room(U32.to_nat(c),U32.to_nat(d),b,high,low)
   +eq = Join.join_nat(c,d,k,b,base,bits,pos,low,
     Join.shift_exact(c,k,b,cap,base,width,word_room(U32.to_nat(c),U32.to_nat(d),b,cap,square,large,lim)))
   (under(w,b,(%eq : N.lt(_,Nat.mul(10n,b)); lim)),
-    Equal.trans(Nat,Nat.add(Nat.mul(10n,Qty(w)),Rem(w)),U32.to_nat(w),v,divide(w),Equal.sym(Nat,v,U32.to_nat(w),eq)))
+    Equal.trans(Nat,Nat.add(Nat.mul(Qty(w),10n),Rem(w)),U32.to_nat(w),v,divide(w),Equal.sym(Nat,v,U32.to_nat(w),eq)))
