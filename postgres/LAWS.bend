@@ -11,6 +11,8 @@ import ./stream-schedule.bend as Stream
 import ./stream-budget-proof.bend as Budget
 import ./cursor-proof.bend as Cursor
 import ./front-domain.bend as Front
+import ./back-domain.bend as Back
+import ./decode-frame-proof.bend as Frame
 
 # A fragmented header is neither consumed nor diagnosed as malformed.
 law next_waits_for_full_header:
@@ -102,9 +104,6 @@ def got(r: C.Reader & C.Next) -> Maybe<&1, C.Back>:
     case C.Bad{}:
       None{}
 
-def rt.back(m: C.Back) -> Maybe<&1, C.Back>:
-  got(C.next(C.feed(C.reader(), C.encode.back(m))))
-
 def step.of(r: C.Reader & C.Next) -> C.Next:
   (rd, n) = r
   n
@@ -193,51 +192,17 @@ law enc_data_row:
 law enc_error:
   {hex.back(C.ErrorResponse{missing()}) == "4500000030534552524f5200433432503031004d72656c6174696f6e2022782220646f6573206e6f742065786973740000" : String}
 
-# ---- backend decode(encode(m)) == m
-
-law rt_auth_sasl:
-  {rt.back(C.AuthSASL{[b("SCRAM-SHA-256-PLUS"), b("SCRAM-SHA-256")]}) == Some{C.AuthSASL{[b("SCRAM-SHA-256-PLUS"), b("SCRAM-SHA-256")]}} : Maybe<&1, C.Back>}
-
-law rt_auth_sasl_continue:
-  {rt.back(C.AuthSASLContinue{b("r=abc,s=QSXCR+Q6sek8bf92,i=4096")}) == Some{C.AuthSASLContinue{b("r=abc,s=QSXCR+Q6sek8bf92,i=4096")}} : Maybe<&1, C.Back>}
-
-law rt_auth_sasl_final:
-  {rt.back(C.AuthSASLFinal{b("v=6rriTRBi23WpRR/wtup+mMhUZUn/dB5nLTJRsjl95G4=")}) == Some{C.AuthSASLFinal{b("v=6rriTRBi23WpRR/wtup+mMhUZUn/dB5nLTJRsjl95G4=")}} : Maybe<&1, C.Back>}
+# Each legal backend message fills its encoded frame exactly.
+law backend_encode_roundtrip:
+  for -m: C.Back
+  for +limit: Nat
+  for valid: Back.LegalBack<m,limit>
+  for cap: N.le(limit,L.pow2(32n))
+  {C.next(C.Reader{C.encode.back(m),0}) == (C.Reader{C.encode.back(m),Frame.len_of(C.encode.back(m))},C.Got{m}) : C.Reader & C.Next}
 
 # MD5 (code 5) is out of scope: it arrives typed, with its salt.
 law dec_auth_md5:
   {got(C.next(C.feed(C.reader(), x("520000000c0000000501020304")))) == Some{C.AuthOther{5, x("01020304")}} : Maybe<&1, C.Back>}
-
-law rt_parameter_status:
-  {rt.back(C.ParameterStatus{b("server_version"), b("16.4")}) == Some{C.ParameterStatus{b("server_version"), b("16.4")}} : Maybe<&1, C.Back>}
-
-law rt_backend_key_data:
-  {rt.back(C.BackendKeyData{1234, 5678}) == Some{C.BackendKeyData{1234, 5678}} : Maybe<&1, C.Back>}
-
-law rt_ready_for_query:
-  {rt.back(C.ReadyForQuery{84}) == Some{C.ReadyForQuery{84}} : Maybe<&1, C.Back>}
-
-law rt_row_description:
-  {rt.back(C.RowDescription{[id.field(), C.Field{b("name"), 0, 0, 25, 65535, 4294967295, 0}]}) == Some{C.RowDescription{[id.field(), C.Field{b("name"), 0, 0, 25, 65535, 4294967295, 0}]}} : Maybe<&1, C.Back>}
-
-law rt_row_description_empty:
-  {rt.back(C.RowDescription{[]}) == Some{C.RowDescription{[]}} : Maybe<&1, C.Back>}
-
-law rt_data_row:
-  {rt.back(C.DataRow{[Some{b("42")}, None{}, Some{b("")}]}) == Some{C.DataRow{[Some{b("42")}, None{}, Some{b("")}]}} : Maybe<&1, C.Back>}
-
-law rt_command_complete:
-  {rt.back(C.CommandComplete{b("INSERT 0 1")}) == Some{C.CommandComplete{b("INSERT 0 1")}} : Maybe<&1, C.Back>}
-
-law rt_error:
-  {rt.back(C.ErrorResponse{missing()}) == Some{C.ErrorResponse{missing()}} : Maybe<&1, C.Back>}
-
-law rt_notice:
-  {rt.back(C.NoticeResponse{[C.Notice{83, b("NOTICE")}, C.Notice{77, b("hi")}]}) == Some{C.NoticeResponse{[C.Notice{83, b("NOTICE")}, C.Notice{77, b("hi")}]}} : Maybe<&1, C.Back>}
-
-# ParameterDescription is not decoded: it arrives whole as Other.
-law rt_other:
-  {rt.back(C.Other{116, x("0000")}) == Some{C.Other{116, x("0000")}} : Maybe<&1, C.Back>}
 
 # ---- framing and malformed bodies
 
