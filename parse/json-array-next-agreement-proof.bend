@@ -73,10 +73,11 @@ def close(+p: String,+s: String,+o: U32,+vs: List<&2,J.Val>,+v: J.Val,+f: Nat,+g
   ClosedArray{s,k,U32.add(White.after(q,i),1),next_cursor(q,93,b,t,n,i,start),Cur.arr_close(vs,v,p,s,o,len,Space.chars_ok(p,white)),
     Packed.array_close(q,b,f,g,t,n,i,d,rv,seen,up,start,Space.bytes_ok(p,Space.chars_ok(p,white)),cap)}
 
-def bad(+p: String,+s: String,+o: U32,+vs: List<&2,J.Val>,+v: J.Val,+f: Nat,+g: Nat,+t: Tree.Tree<U32>,+n: U32,+i: U32,+d: U32,
+def reject(+p: String,+s: String,+o: U32,+vs: List<&2,J.Val>,+v: J.Val,+f: Nat,+g: Nat,+t: Tree.Tree<U32>,+n: U32,+i: U32,+d: U32,
     -rv: Ref.Val,-seen: List<&1,Ref.Val>,-up: List<&1,Ref.Open>,+white: Scan.Oks(~J.is_ws,Domain.codes(p)),cap: N.le(U32.to_nat(n),g),
     cur: Scan.Cur(Wire.bytes(p ++ s),t,n,i),+valid: Utf8.scalars(s),+stop: Suffix.nonspace(s),
-    comma: Copy.Dup(Punct.Missing<44,s>),end: Copy.Dup(Punct.Missing<93,s>)) -> ArrayNext<p ++ s,o,vs,v,f,g,t,n,i,d,rv,seen,up>:
+    comma: Copy.Dup(Punct.Missing<44,s>),end: Copy.Dup(Punct.Missing<93,s>)) ->
+    Fail.Failure<P.Step<J.Val,J.Fr>,next_text(vs,v,p ++ s,o)> & {next_bytes(f,g,t,n,i,d,rv,seen,up) == None{} : Maybe<&1,Ref.Val>}:
   (ca,cb) = comma
   (ea,eb) = end
   +bytes = Wire.bytes(s)
@@ -85,11 +86,25 @@ def bad(+p: String,+s: String,+o: U32,+vs: List<&2,J.Val>,+v: J.Val,+f: Nat,+g: 
   +start = Key.ready(p,s,t,n,i,Space.chars_ok(p,white),cur)
   -frame : Ref.Open = Ref.OArr{rv <> seen}
   -middle = Space.run(1n+f,g,t,n,Ref.BSep{i,frame,up},d)
-  BadArray{Reject.array(p,s,o,len,vs,v,Space.chars_ok(p,white),Suffix.string_stop(s,stop),ca,ea),
+  (Reject.array(p,s,o,len,vs,v,Space.chars_ok(p,white),Suffix.string_stop(s,stop),ca,ea),
     Equal.trans(Maybe<&1,Ref.Val>,next_bytes(f,g,t,n,i,d,rv,seen,up),middle,None{},Step.array_item(1n+f,g,t,n,i,d,rv,seen,up),
       Route.sep_bad(pre,bytes,f,g,t,n,i,d,frame,up,start,Space.bytes_ok(p,Space.chars_ok(p,white)),cap,
         Suffix.wire_stop(s,Suffix.string_stop(s,stop),valid),Miss.absent(s,44,{==},valid,cb),Evidence.octets(s,valid),
-        Route.array_close_bad(Scan.first(bytes),U32.add(White.after(pre,i),1),rv <> seen,up,Miss.absent(s,93,{==},valid,eb))))}
+        Route.array_close_bad(Scan.first(bytes),U32.add(White.after(pre,i),1),rv <> seen,up,Miss.absent(s,93,{==},valid,eb)))))
+
+def bad_result(+s: String,+o: U32,+vs: List<&2,J.Val>,+v: J.Val,+f: Nat,+g: Nat,+t: Tree.Tree<U32>,+n: U32,+i: U32,+d: U32,
+    -rv: Ref.Val,-seen: List<&1,Ref.Val>,-up: List<&1,Ref.Open>,
+    failed: Fail.Failure<P.Step<J.Val,J.Fr>,next_text(vs,v,s,o)> & {next_bytes(f,g,t,n,i,d,rv,seen,up) == None{} : Maybe<&1,Ref.Val>}) ->
+    ArrayNext<s,o,vs,v,f,g,t,n,i,d,rv,seen,up>:
+  (text,packed) = failed
+  BadArray{text,packed}
+
+def bad(+p: String,+s: String,+o: U32,+vs: List<&2,J.Val>,+v: J.Val,+f: Nat,+g: Nat,+t: Tree.Tree<U32>,+n: U32,+i: U32,+d: U32,
+    -rv: Ref.Val,-seen: List<&1,Ref.Val>,-up: List<&1,Ref.Open>,+white: Scan.Oks(~J.is_ws,Domain.codes(p)),cap: N.le(U32.to_nat(n),g),
+    cur: Scan.Cur(Wire.bytes(p ++ s),t,n,i),valid: Utf8.scalars(s),stop: Suffix.nonspace(s),
+    comma: Copy.Dup(Punct.Missing<44,s>),end: Copy.Dup(Punct.Missing<93,s>)) -> ArrayNext<p ++ s,o,vs,v,f,g,t,n,i,d,rv,seen,up>:
+  bad_result(p ++ s,o,vs,v,f,g,t,n,i,d,rv,seen,up,
+    reject(p,s,o,vs,v,f,g,t,n,i,d,rv,seen,up,white,cap,cur,valid,stop,comma,end))
 
 def transport(+a: String,+b: String,+o: U32,+vs: List<&2,J.Val>,+v: J.Val,+f: Nat,+g: Nat,+t: Tree.Tree<U32>,+n: U32,+i: U32,+d: U32,
     -rv: Ref.Val,-seen: List<&1,Ref.Val>,-up: List<&1,Ref.Open>,eq: {a == b : String},h: ArrayNext<a,o,vs,v,f,g,t,n,i,d,rv,seen,up>) ->

@@ -82,6 +82,25 @@ def compare_next(-a: Maybe<&1,Ref.Val>,-b: Maybe<&1,Ref.Val>,-x: Maybe<&2,J.Val>
     Equal.trans(Maybe<&2,J.Val>,Project.result(b),y,x,child,Equal.sym(Maybe<&2,J.Val>,x,y,right)))
 
 
+def transport_rank(+r: Nat,+a: Nat,+b: Nat,eq: {a == b : Nat},less: N.lt(r,a)) -> N.lt(r,b):
+  %eq : N.lt(r,_)
+  less
+
+def reframe(~Cursor: Nat -> Type,~packed: @+i: Nat -> Cursor(i) -> Maybe<&1,Ref.Val>,~text: @+i: Nat -> Cursor(i) -> Maybe<&2,J.Val>,
+    +a: Nat,+b: Nat,-old: Cursor(a),-current: Cursor(b),rank: {a == b : Nat},
+    p: {packed(b,current) == packed(a,old) : Maybe<&1,Ref.Val>},s: {text(b,current) == text(a,old) : Maybe<&2,J.Val>},
+    step: Transition<Cursor,packed,text,a,old>) -> Transition<Cursor,packed,text,b,current>:
+  match step:
+    case Rejected{left,right}:
+      Rejected{Equal.trans(Maybe<&1,Ref.Val>,packed(b,current),packed(a,old),None{},p,left),
+        Equal.trans(Maybe<&2,J.Val>,text(b,current),text(a,old),None{},s,right)}
+    case Finished{same}:
+      Finished{compare_next(packed(b,current),packed(a,old),text(b,current),text(a,old),p,s,same)}
+    case Continue{+r,next,shorter,left,right}:
+      Continue{r,next,transport_rank(r,a,b,rank,shorter),
+        Equal.trans(Maybe<&1,Ref.Val>,packed(b,current),packed(a,old),packed(r,next),p,left),
+        Equal.trans(Maybe<&2,J.Val>,text(b,current),text(a,old),text(r,next),s,right)}
+
 def replay_step(~Cursor: Nat -> Type,~packed: @+i: Nat -> Cursor(i) -> Maybe<&1,Ref.Val>,~text: @+i: Nat -> Cursor(i) -> Maybe<&2,J.Val>,
     +rank: Nat,-at: Cursor(rank),+left: Nat,room: N.lt(rank,1n+left),step: Transition<Cursor,packed,text,rank,at>,
     recur: @+r: Nat -> @s: Cursor(r) -> N.lt(r,left) -> {Project.result(packed(r,s)) == text(r,s) : Maybe<&2,J.Val>}) ->
