@@ -7,9 +7,6 @@ import bend-mathlib@0.8.0.0/nat.bend as N
 def exponent(+bd: U32,+bs: U32,+m: U32) -> U32:
   U32.sub(U32.sub(U32.add(5169,bd),m),bs)
 
-def bias(+bd: Nat,+bs: Nat,+m: Nat) -> Nat:
-  Nat.sub(Nat.sub(Nat.add(5169n,bd),m),bs)
-
 def total(+a: Nat,+b: Nat,+m: Nat,+fit: N.le(Nat.add(b,m),a)) ->
     {Nat.add(Nat.add(Nat.sub(Nat.sub(a,m),b),m),b) == a : Nat}:
   +u = Nat.sub(a,m)
@@ -33,7 +30,7 @@ def sub_nat(+a: U32,+b: U32,+n: Nat,+m: Nat,+ae: {U32.to_nat(a) == n : Nat},+be:
 def index(+bd: U32,+bs: U32,+m: U32,+cap: Nat,word: {L.pow2(32n) == cap : Nat},
     room: N.lt(Nat.add(5169n,U32.to_nat(bd)),cap),
     +fit: N.le(Nat.add(U32.to_nat(bs),U32.to_nat(m)),Nat.add(5169n,U32.to_nat(bd)))) ->
-    {U32.to_nat(exponent(bd,bs,m)) == bias(U32.to_nat(bd),U32.to_nat(bs),U32.to_nat(m)) : Nat}:
+    {U32.to_nat(exponent(bd,bs,m)) == Nat.sub(Nat.sub(Nat.add(5169n,U32.to_nat(bd)),U32.to_nat(m)),U32.to_nat(bs)) : Nat}:
   +b = U32.to_nat(bs)
   +k = U32.to_nat(m)
   +a = Nat.add(5169n,U32.to_nat(bd))
@@ -42,7 +39,11 @@ def index(+bd: U32,+bs: U32,+m: U32,+cap: Nat,word: {L.pow2(32n) == cap : Nat},
   +x_eq = Align.add_width(5169,bd,5169n,U32.to_nat(bd),cap,word,{==},{==},room)
   +m_fit = N.le_trans(k,Nat.add(b,k),a,N.le_add_left(k,b),fit)
   +b_fit = Sub.remain(k,a,b,(%Equal.sym(Nat,Nat.add(k,b),Nat.add(b,k),N.add_comm(k,b)) : N.le(_,a); fit))
-  sub_nat(u,bs,Nat.sub(a,k),b,sub_nat(x,m,a,k,x_eq,{==},m_fit),{==},b_fit)
+  +e = U32.sub(u,bs)
+  +rank = Nat.sub(Nat.sub(a,k),b)
+  Equal.trans(Nat,U32.to_nat(exponent(bd,bs,m)),U32.to_nat(e),rank,
+    Equal.cong(U32,Nat,U32.to_nat,exponent(bd,bs,m),e,{==}),
+    sub_nat(u,bs,Nat.sub(a,k),b,sub_nat(x,m,a,k,x_eq,{==},m_fit),{==},b_fit))
 
 def swapped(+x: Nat,+a: Nat,+b: Nat) -> {Nat.add(Nat.add(x,a),b) == Nat.add(Nat.add(x,b),a) : Nat}:
   Equal.trans(Nat,Nat.add(Nat.add(x,a),b),Nat.add(x,Nat.add(a,b)),Nat.add(Nat.add(x,b),a),N.add_assoc(x,a,b),
@@ -83,7 +84,7 @@ def native_total(+bd: U32,+bs: U32,+m: U32,+cap: Nat,word: {L.pow2(32n) == cap :
   +b = U32.to_nat(bs)
   +k = U32.to_nat(m)
   +a = Nat.add(5169n,U32.to_nat(bd))
-  %Equal.sym(Nat,U32.to_nat(exponent(bd,bs,m)),bias(U32.to_nat(bd),b,k),index(bd,bs,m,cap,word,room,fit)) :
+  %Equal.sym(Nat,U32.to_nat(exponent(bd,bs,m)),Nat.sub(Nat.sub(a,k),b),index(bd,bs,m,cap,word,room,fit)) :
     {Nat.add(Nat.add(_,k),b) == a : Nat}
   total(a,b,k,fit)
 
