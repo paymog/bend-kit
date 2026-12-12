@@ -7,6 +7,7 @@ import ./b64rt-proof.bend as RT
 import ./b64-proof.bend as B64p
 import ./put-proof.bend as Put
 import ./slice-proof.bend as Slice
+import ./reverse-proof.bend as Reverse
 import ../lemmas/array.bend as Tree
 import ../bits/field-proof.bend as Field
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
@@ -534,3 +535,19 @@ def slice.string(+len: U32, +t: Tree.Tree<U32>, +i: U32, +n: U32,
   %Equal.sym(String, Bytes.to_string(Bytes.Bytes{len, Tree.reify(U32, t)}), L.to_string(L.Bytes{len, Tree.reify(U32, t)}), to_string.same(len, t)) :
     {L.to_string(L.Bytes{m, Tree.reify(U32, out)}) == String.take(String.drop(_, il), nl) : String}
   Slice.slice_str.tree(len, t, i, n, canonical, limit, bound, fits)
+
+def from_string.same(+s: String) -> {Bytes.from_string(s) == to_hub(L.from_string(s)) : Bytes.Bytes}:
+  %Equal.sym(L.Bytes, L.from_string(s), L.Bytes{L.count(s, 0), Tree.reify(U32, Packed.from_string(s))}, Packed.from_bridge(s)) :
+    {Bytes.from_string(s) == to_hub(_) : Bytes.Bytes}
+  from_string.tree(s)
+
+def repack(+len: U32, +t: Tree.Tree<U32>, canonical: {L.canonical(L.Bytes{len, Tree.reify(U32, t)}) == True{} : Bool},
+    +limit: Nat, bound: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit), fits: MNat.le(limit, Lemmas.pow2(32n))) ->
+    {Bytes.from_string(Bytes.to_string(Bytes.Bytes{len, Tree.reify(U32, t)})) == Bytes.Bytes{len, Tree.reify(U32, t)} : Bytes.Bytes}:
+  +s = L.to_string(L.Bytes{len, Tree.reify(U32, t)})
+  %Equal.sym(String, Bytes.to_string(Bytes.Bytes{len, Tree.reify(U32, t)}), s, to_string.same(len, t)) :
+    {Bytes.from_string(_) == Bytes.Bytes{len, Tree.reify(U32, t)} : Bytes.Bytes}
+  %Equal.sym(Bytes.Bytes, Bytes.from_string(s), to_hub(L.from_string(s)), from_string.same(s)) :
+    {_ == Bytes.Bytes{len, Tree.reify(U32, t)} : Bytes.Bytes}
+  Equal.cong(L.Bytes, Bytes.Bytes, x => to_hub(x), L.from_string(s), L.Bytes{len, Tree.reify(U32, t)},
+    Reverse.reverse.tree(len, t, canonical, limit, bound, fits))

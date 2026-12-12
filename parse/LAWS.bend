@@ -8,9 +8,8 @@ import bend-mathlib@0.8.0.0/nat.bend as N
 import ./json-token-proof.bend as Token
 import ./json-reference.bend as Projection
 import ./json-quoted-agreement-proof.bend as Quoted
-import ./json-number-grammar-proof.bend as Number
+import ./json-number-malformed-proof.bend as Number
 import ./json-valid.bend as Domain
-import ../json/value-model.bend as Model
 import ../json/parser-proof.bend as Keyword
 import ../json/scan-proof.bend as Scan
 
@@ -21,15 +20,17 @@ law quoted_string_agreement:
   for document: Quoted.Document<s>
   {Projection.result(Json.parse.bytes(Json.utf8(s))) == J.parse(s) : Maybe<&2,J.Val>}
 
-# Both public parsers retain the spelling of a bounded RFC JSON number document.
+# Both public parsers agree on bounded numeric-led documents, including
+# malformed numbers, surrounding whitespace, and trailing junk.
 law number_document_agreement:
+  for +white: String
   for +s: String
-  for +number: Number.Number
   for +limit: Nat
   for cap: N.le(limit,L.pow2(32n))
-  for spelling: {Model.byte.text(Number.render(number)) == s : String}
-  for bounded: Domain.Text(Model.byte.text(Number.render(number)),limit)
-  {Projection.result(Json.parse.bytes(Json.utf8(s))) == J.parse(s) : Maybe<&2,J.Val>}
+  for spaced: Scan.Oks(~J.is_ws,Domain.codes(white))
+  for bounded: Domain.Text(white ++ s,limit)
+  for numeric: Number.leading(s)
+  {Projection.result(Json.parse.bytes(Json.utf8(white ++ s))) == J.parse(white ++ s) : Maybe<&2,J.Val>}
 
 # Both public parsers agree on every bounded document whose first non-space
 # character is n, t, or f, including incomplete keywords and trailing junk.

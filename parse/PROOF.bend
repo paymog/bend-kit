@@ -7,14 +7,14 @@ import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import ./json-token-proof.bend as Token
 import ./json-projected-proof.bend as Reference
 import ./json-quoted-agreement-proof.bend as Quoted
-import ./json-number-agreement-proof.bend as Number
+import ./json-number-malformed-proof.bend as Number
 import ./json-keyword-document-proof.bend as Keyword
 
 def Laws.quoted_string_agreement(s, document):
   Quoted.document(s,document)
 
-def Laws.number_document_agreement(s, number, limit, cap, spelling, bounded):
-  Number.document(s,number,limit,cap,spelling,bounded)
+def Laws.number_document_agreement(white, s, limit, cap, spaced, bounded, numeric):
+  Number.numeric(white,s,limit,cap,spaced,bounded,numeric)
 
 def Laws.keyword_document_agreement(white, word, tail, limit, cap, spaced, bounded):
   Keyword.document(white,word,tail,limit,cap,spaced,bounded)
