@@ -8,6 +8,9 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `f64` 0.1.4.2: separate alignment from rounding in the exact negative-exponent decimal reader; parsing behavior is unchanged (#1415).
+- `f64` 0.1.4.1: keep the shortest decimal for a power of two inside its rounding interval, so reading it back no longer returns the preceding double (#1415).
+- `redis` 0.5.1.2: stop rendering a RESP integer once all of its digits have been written (#1424).
 - `redis` 0.5.1.1: prove RESP reply-type classification for every byte and that decoding a proper prefix of a valid reply returns `More` (#1424).
 - `csv` 0.3.0.5: prove that parsing an encoded document returns the original records for canonical byte fields and representable document lengths. This includes distinguishing a record with no fields from a record with one empty field (#1426).
 - `postgres` 0.4.2.1: prove that backend body decoding accepts and rejects the same frame regardless of bytes outside it.

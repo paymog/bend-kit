@@ -104,7 +104,7 @@ Each package README has the import, one example, and the limits that change the 
 
 | Package | Import | What it does |
 |---|---|---|
-| [`f64`](f64) | `bend-kit-f64@0.1.4.0/f64.bend` | IEEE 754 binary64 arithmetic, square root, integer conversion, and shortest decimal text. Soft-float on two `U32` halves. |
+| [`f64`](f64) | `bend-kit-f64@0.1.4.2/f64.bend` | IEEE 754 binary64 arithmetic, square root, integer conversion, and shortest decimal text. Soft-float on two `U32` halves. |
 | [`f32array`](f32array) | `bend-kit-f32array@0.2.5.0/f32array.bend` | Packed `F32` arrays: get, set, slice, map, fold, zip, pairwise and compensated dot and sum, max, and little- or big-endian `Bytes` and files. |
 | [`bignum`](bignum) | `bend-kit-bignum@0.1.0.1/bigint.bend` | Exact integers, decimals, and rationals. Import `decimal.bend` or `rational.bend` for those types. |
 | [`stats`](stats) | `bend-kit-stats@0.1.8.1/stats.bend` | Mean, variance, standard deviation, quantiles, a histogram, and linear regression over `F64` lists, plus `U32` gcd, lcm, and integer square root. |
@@ -176,7 +176,7 @@ Each package README has the import, one example, and the limits that change the 
 |---|---|---|
 | [`sqlite`](sqlite) | `bend-kit-sqlite@0.1.0.2/sqlite.bend` | Prepared statements through libsqlite3. |
 | [`postgres`](postgres) | `bend-kit-postgres@0.4.2.1/postgres.bend` | Postgres protocol 3.0, SCRAM-SHA-256, and a pool. |
-| [`redis`](redis) | `bend-kit-redis@0.5.1.1/redis.bend` | Redis and Valkey over RESP3, with pipelining and a pool. |
+| [`redis`](redis) | `bend-kit-redis@0.5.1.2/redis.bend` | Redis and Valkey over RESP3, with pipelining and a pool. |
 | [`llm`](llm) | `bend-kit-llm@0.19.2.0/llm.bend` | Anthropic, OpenAI, and DeepSeek, including SSE. |
 
 ### Applications

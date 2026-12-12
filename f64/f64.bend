@@ -1506,18 +1506,19 @@ def Rd.div.q(sign: U32, x: U32, r: W4 & Bool) -> F64:
   (q, sticky) = r
   under(sign, x, q, sticky)
 
-def Rd.div(sign: U32, x: U32, num: List<&2, U32>, den: List<&2, U32>) -> F64:
-  Rd.div.q(sign, x, Div.go(68n, Big.shl(den, 67), num, W4{0, 0, 0, 0}))
+def Rd.neg.go(left: Bool, +d: List<&2, U32>, +s: List<&2, U32>, +bd: U32, +bs: U32, parse: List<&2, U32> -> List<&2, U32> -> F64) -> F64:
+  match left:
+    case True{}: parse(Big.shl(d, (bs + 66 - bd : U32)), s)
+    case False{}: parse(d, Big.shl(s, (bd - bs - 66 : U32)))
 
 # value = d / s * 2^-m with s = 5^m. Shift one side so num has 66 more bits than den;
 # the quotient then has 65 to 67 bits.
-def Rd.neg.go(+sign: U32, +d: List<&2, U32>, +s: List<&2, U32>, +m: U32, +bd: U32, +bs: U32) -> F64:
-  Txt.if(F64, U32.is_ge((bs + 66 : U32), bd),
-    u => Rd.div(sign, (5169 + bd - m - bs : U32), Big.shl(d, (bs + 66 - bd : U32)), s),
-    u => Rd.div(sign, (5169 + bd - m - bs : U32), d, Big.shl(s, (bd - bs - 66 : U32))))
-
-def Rd.neg.s(sign: U32, +d: List<&2, U32>, +s: List<&2, U32>, m: U32) -> F64:
-  Rd.neg.go(sign, d, s, m, Big.bits(d), Big.bits(s))
+def Rd.neg.s(+sign: U32, +d: List<&2, U32>, +s: List<&2, U32>, +m: U32) -> F64:
+  +bd = Big.bits(d)
+  +bs = Big.bits(s)
+  x : U32 = (5169 + bd - m - bs : U32)
+  Rd.neg.go(U32.is_ge((bs + 66 : U32), bd), d, s, bd, bs,
+    num => den => Rd.div.q(sign, x, Div.go(68n, Big.shl(den, 67), num, W4{0, 0, 0, 0})))
 
 def Rd.neg(sign: U32, d: List<&2, U32>, +m: U32) -> F64:
   Rd.neg.s(sign, d, Big.times(U32.to_nat(m), 5, Con{1, Nil{}}), m)
@@ -1907,7 +1908,16 @@ def Fast.format(w: W2, index: U32) -> String:
   +k = (U32.from_nat(List.length(&2, U32, ds)) + 750 - index : U32)
   Sh.show.if(Bool.or(U32.is_lt(k, 397), U32.is_ge(k, 417)), Sh.chars(ds), k)
 
-def Fast.short(fuel: Nat, lower: W2 & U32, upper: W2 & U32, center: W2 & U32, +c: W2, +index: U32, +round: Bool, +tail: Bool) -> String:
+# At an asymmetric boundary, nearest can fall outside a nonempty interval.
+# The center lies between the endpoints, so only floor(center) or its successor can be nearest.
+def Fast.round.in(near: Bool, +lo: W2, +hi: W2, +c: W2, round: Bool) -> Bool:
+  match near:
+    case False{}:
+      round
+    case True{}:
+      Bool.or(Bool.not(W2.ge(c,lo)), Bool.and(round,Bool.not(W2.ge(c,hi))))
+
+def Fast.short(fuel: Nat, lower: W2 & U32, upper: W2 & U32, center: W2 & U32, +c: W2, +index: U32, +near: Bool, +round: Bool, +tail: Bool) -> String:
   match fuel:
     case 0n:
       Fast.format(Fast.inc(round, c), index)
@@ -1920,24 +1930,24 @@ def Fast.short(fuel: Nat, lower: W2 & U32, upper: W2 & U32, center: W2 & U32, +c
       +vv = {v : W2}
       +digit = {vr : U32}
       Txt.if(String, W2.ge(hh, ll),
-        u => Fast.short(g, Fast.div10(ll), Fast.div10(hh), Fast.div10(vv), vv, (index - 1 : U32),
-          Bool.or(U32.is_gt(digit, 5), Bool.and(U32.is_eq(digit, 5), Bool.or(tail, Fast.odd(vv)))),
+        u => Fast.short(g, Fast.div10(ll), Fast.div10(hh), Fast.div10(vv), vv, (index - 1 : U32), near,
+          Fast.round.in(near, ll, hh, vv, Bool.or(U32.is_gt(digit, 5), Bool.and(U32.is_eq(digit, 5), Bool.or(tail, Fast.odd(vv))))),
           Bool.or(tail, Bool.not(U32.is_zero(digit)))),
         u => Fast.format(Fast.inc(round, c), index))
 
-def Fast.show.center(+even: Bool, index: U32, l: W4, lexact: Bool, h: W4, hexact: Bool, +half: Bool, +exact: Bool, shifted: W4 & Bool) -> String:
+def Fast.show.center(+near: Bool, +even: Bool, index: U32, l: W4, lexact: Bool, h: W4, hexact: Bool, +half: Bool, +exact: Bool, shifted: W4 & Bool) -> String:
   (c, lost) = shifted
   +cc = Fast.low(c)
-  Fast.short(19n,
-    Fast.div10(Fast.inc(Bool.not(Bool.and(lexact, even)), Fast.low(l))),
-    Fast.div10(Fast.dec(Bool.and(hexact, Bool.not(even)), Fast.low(h))),
-    Fast.div10(cc), cc, index, Bool.and(half, Bool.or(Bool.not(exact), Fast.odd(cc))),
-    Bool.or(half, Bool.not(exact)))
+  +lo = Fast.inc(Bool.not(Bool.and(lexact, even)), Fast.low(l))
+  +hi = Fast.dec(Bool.and(hexact, Bool.not(even)), Fast.low(h))
+  +round = Bool.and(half, Bool.or(Bool.not(exact), Fast.odd(cc)))
+  Fast.short(19n, Fast.div10(lo), Fast.div10(hi), Fast.div10(cc), cc, index, near,
+    Fast.round.in(near, lo, hi, cc, round), Bool.or(half, Bool.not(exact)))
 
-def Fast.show.floors(even: Bool, index: U32, lower: Floor, upper: Floor, center: Floor) -> String:
+def Fast.show.floors(near: Bool, even: Bool, index: U32, lower: Floor, upper: Floor, center: Floor) -> String:
   match lower upper center:
     case Floor{l, lexact} Floor{h, hexact} Floor{+twice, exact}:
-      Fast.show.center(even, index, l, lexact, h, hexact, Fast.odd(Fast.low(twice)), exact, W4.shr(twice, 1))
+      Fast.show.center(near, even, index, l, lexact, h, hexact, Fast.odd(Fast.low(twice)), exact, W4.shr(twice, 1))
 
 def Fast.show.power(+f: W2, +be: U32, +near: Bool, +even: Bool, +index: U32, p: Pow.Power) -> Maybe<&2, String>:
   match p:
@@ -1949,7 +1959,7 @@ def Fast.show.power(+f: W2, +be: U32, +near: Bool, +even: Bool, +index: U32, p: 
         lower : Floor <- Fast.floor(shift, Fast.mul(W2.sub(m, W2{0, Bool.pick(U32, near, 1, 2)}), power))
         upper : Floor <- Fast.floor(shift, Fast.mul(W2.inc(W2.inc(m)), power))
         center : Floor <- Fast.floor((shift - 1 : U32), Fast.mul(m, power))
-        return Fast.show.floors(even, index, lower, upper, center)
+        return Fast.show.floors(near, even, index, lower, upper, center)
 
 def Fast.show(+ex: U32, +mh: U32, +lo: U32) -> Maybe<&2, String>:
   +f = {W2{(mh .|. (U32.min(ex, 1) << 20n) : U32), lo} : W2}

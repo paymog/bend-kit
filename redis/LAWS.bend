@@ -10,12 +10,29 @@ import ./delimiter-proof.bend as D
 import ./stream-trace.bend as Trace
 import ./stream-trace-proof.bend as Stream
 import ./trace-buffer-proof.bend as TraceBuf
+import ./encode-view.bend as View
+import ./roundtrip-wire.bend as Wire
+import ./decode-wire-forest-proof.bend as Walk
 
 # Admission is recursive: no CR/LF in line fields, a three-byte verbatim format,
 # complete map pairs, and complete attribute pairs followed by one reply.
 law encode_admits_exactly_resp_values:
   for v: R.Val
   {Domain.present(R.encode(v)) == Domain.encodable(v) : Bool}
+
+# A representable value with canonical payloads decodes from its encoding
+# with the original buffer and value, and a cursor at the end of the buffer.
+law decode_encode_roundtrip:
+  for -v: R.Val
+  for +view: View.V
+  for -buf: Bytes.Bytes
+  for +limit: Nat
+  for fits: N.le(limit,L.pow2(32n))
+  for domain: Wire.Domain(Con{view,Nil{}},limit)
+  for room: Wire.Fits(Con{view,Nil{}},limit)
+  for same: {Walk.value(view) == v : R.Val}
+  for accepted: {R.encode(v) == Some{buf} : Maybe<&1,Bytes.Bytes>}
+  {R.decode(buf,0) == Wire.reply(buf,v) : Bytes.Bytes & R.Step}
 
 # A successful decode and an unchunked reader agree on the value and next byte.
 law decode_agrees_with_unchunked_next:
@@ -130,16 +147,6 @@ def dec.of(r: Bytes.Bytes & R.Step) -> Maybe<&1, R.Val>:
 def dec(+s: String) -> Maybe<&1, R.Val>:
   dec.of(R.decode(b(s), 0))
 
-def dec.bytes(m: Maybe<&1, Bytes.Bytes>) -> Maybe<&1, R.Val>:
-  match m:
-    case Some{x}:
-      dec.of(R.decode(x, 0))
-    case None{}:
-      None{}
-
-def rt(v: R.Val) -> Maybe<&1, R.Val>:
-  dec.bytes(R.encode(v))
-
 def hexed(m: Maybe<&1, Bytes.Bytes>) -> Maybe<&2, String>:
   match m:
     case Some{x}:
@@ -167,71 +174,6 @@ def nested() -> String:
 
 def resp2() -> String:
   "*3\r\n$3\r\nGET\r\n$-1\r\n*-1\r\n"
-
-# ---- decode(encode(v)) == v, one fixture per RESP3 type
-
-law rt_simple:
-  {rt(R.Simple{b("OK")}) == Some{R.Simple{b("OK")}} : Maybe<&1, R.Val>}
-
-law rt_error:
-  {rt(R.Error{b("ERR wrong type")}) == Some{R.Error{b("ERR wrong type")}} : Maybe<&1, R.Val>}
-
-law rt_int_zero:
-  {rt(int(0, 0)) == Some{int(0, 0)} : Maybe<&1, R.Val>}
-
-law rt_int_minus_one:
-  {rt(int(4294967295, 4294967295)) == Some{int(4294967295, 4294967295)} : Maybe<&1, R.Val>}
-
-law rt_int_max:
-  {rt(int(2147483647, 4294967295)) == Some{int(2147483647, 4294967295)} : Maybe<&1, R.Val>}
-
-law rt_int_min:
-  {rt(int(2147483648, 0)) == Some{int(2147483648, 0)} : Maybe<&1, R.Val>}
-
-law rt_bulk:
-  {rt(R.Bulk{b("a\r\nb")}) == Some{R.Bulk{b("a\r\nb")}} : Maybe<&1, R.Val>}
-
-law rt_bulk_empty:
-  {rt(R.Bulk{b("")}) == Some{R.Bulk{b("")}} : Maybe<&1, R.Val>}
-
-law rt_array:
-  {rt(R.Arr{[int(0, 1), R.Arr{[R.Bulk{b("x")}, R.Null{}]}, R.Arr{[]}]}) == Some{R.Arr{[int(0, 1), R.Arr{[R.Bulk{b("x")}, R.Null{}]}, R.Arr{[]}]}} : Maybe<&1, R.Val>}
-
-law rt_null:
-  {rt(R.Null{}) == Some{R.Null{}} : Maybe<&1, R.Val>}
-
-law rt_true:
-  {rt(R.Boolean{True{}}) == Some{R.Boolean{True{}}} : Maybe<&1, R.Val>}
-
-law rt_false:
-  {rt(R.Boolean{False{}}) == Some{R.Boolean{False{}}} : Maybe<&1, R.Val>}
-
-law rt_double:
-  {rt(R.Double{b("-1.5e-3")}) == Some{R.Double{b("-1.5e-3")}} : Maybe<&1, R.Val>}
-
-law rt_bignum:
-  {rt(R.BigNum{b("3492890328409238509324850943850943825024385")}) == Some{R.BigNum{b("3492890328409238509324850943850943825024385")}} : Maybe<&1, R.Val>}
-
-law rt_bulk_error:
-  {rt(R.BulkError{b("SYNTAX invalid\r\nsyntax")}) == Some{R.BulkError{b("SYNTAX invalid\r\nsyntax")}} : Maybe<&1, R.Val>}
-
-law rt_verbatim:
-  {rt(R.Verbatim{b("txt"), b("Some string")}) == Some{R.Verbatim{b("txt"), b("Some string")}} : Maybe<&1, R.Val>}
-
-law rt_dict:
-  {rt(R.Dict{[R.Simple{b("a")}, int(0, 1), R.Bulk{b("b")}, R.Dict{[R.Simple{b("c")}, R.Arr{[R.Null{}]}]}]}) == Some{R.Dict{[R.Simple{b("a")}, int(0, 1), R.Bulk{b("b")}, R.Dict{[R.Simple{b("c")}, R.Arr{[R.Null{}]}]}]}} : Maybe<&1, R.Val>}
-
-law rt_dict_empty:
-  {rt(R.Dict{[]}) == Some{R.Dict{[]}} : Maybe<&1, R.Val>}
-
-law rt_set:
-  {rt(R.Set{[R.Bulk{b("x")}, int(0, 2)]}) == Some{R.Set{[R.Bulk{b("x")}, int(0, 2)]}} : Maybe<&1, R.Val>}
-
-law rt_attr:
-  {rt(R.Attr{[R.Simple{b("key-popularity")}, R.Dict{[R.Bulk{b("a")}, R.Double{b("0.1923")}]}, R.Arr{[int(0, 2039123), int(0, 9543892)]}]}) == Some{R.Attr{[R.Simple{b("key-popularity")}, R.Dict{[R.Bulk{b("a")}, R.Double{b("0.1923")}]}, R.Arr{[int(0, 2039123), int(0, 9543892)]}]}} : Maybe<&1, R.Val>}
-
-law rt_push:
-  {rt(R.Push{[R.Bulk{b("message")}, R.Bulk{b("chan")}, R.Bulk{b("hi")}]}) == Some{R.Push{[R.Bulk{b("message")}, R.Bulk{b("chan")}, R.Bulk{b("hi")}]}} : Maybe<&1, R.Val>}
 
 # ---- the wire form
 
