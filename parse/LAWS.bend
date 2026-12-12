@@ -7,27 +7,22 @@ import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 import ./json-token-proof.bend as Token
 import ./json-reference.bend as Projection
-import ./json-quote-derived-agreement-proof.bend as Quote
-import ./json-quote-recognize-proof.bend as Recognize
-import ./json-string-grammar-proof.bend as Grammar
 import ./json-number-malformed-proof.bend as Number
 import ./json-valid.bend as Domain
 import ../json/parser-proof.bend as Keyword
 import ../json/scan-proof.bend as Scan
 
-# Both public parsers agree after a complete quoted value, even when the
-# document has leading whitespace or a suffix that makes it invalid.
+# Both public parsers agree on every bounded quote-led document, including
+# malformed strings, leading whitespace, and trailing junk.
 law quoted_string_agreement:
   for +white: String
-  for +pieces: List<&2,Grammar.ScalarPiece>
-  for +tail: String
+  for +s: String
   for +limit: Nat
   for cap: N.le(limit,L.pow2(32n))
   for spaced: Scan.Oks(~J.is_ws,Domain.codes(white))
-  for bounded: Domain.Text(Quote.source(white,Recognize.body(pieces,tail)),limit)
-  for grammar: Grammar.valid(pieces,SCon{Chr{34},tail})
-  {Projection.result(Json.parse.bytes(Json.utf8(Quote.source(white,Recognize.body(pieces,tail))))) ==
-    J.parse(Quote.source(white,Recognize.body(pieces,tail))) : Maybe<&2,J.Val>}
+  for bounded: Domain.Text(white ++ SCon{Chr{34},s},limit)
+  {Projection.result(Json.parse.bytes(Json.utf8(white ++ SCon{Chr{34},s}))) ==
+    J.parse(white ++ SCon{Chr{34},s}) : Maybe<&2,J.Val>}
 
 # Both public parsers agree on bounded numeric-led documents, including
 # malformed numbers, surrounding whitespace, and trailing junk.

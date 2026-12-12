@@ -130,6 +130,25 @@ def high_lone_value(+t: Tree.Tree<U32>,+n: U32,+i: U32,+v: U32,-acc: Ref.W,-key:
       (Tree.reify(U32,t),Ref.BEsc{U32.add(i,6),Ref.w.cp(65533,acc),key,stack}) : Array<U32> & Ref.Sb}
   {==}
 
+def u_prefix_empty(+t: Tree.Tree<U32>,+n: U32,+i: U32,cur: Scan.Cur(Nil{},t,n,i)) ->
+    {Ref.word(Tree.reify(U32,t),n,"\\u",i) == (Tree.reify(U32,t),False{}) : Array<U32> & Bool}:
+  +j = U32.add(i,1)
+  %Reads.pk.first(Nil{},t,n,i,cur) : {Ref.word.go("\\u",True{},_,n,i) == (Tree.reify(U32,t),False{}) : Array<U32> & Bool}
+  %RefScan.pk.any(t,n,j) : {Ref.word.go("u",False{},_,n,j) == (Tree.reify(U32,t),False{}) : Array<U32> & Bool}
+  %RefScan.pk.any(t,n,U32.add(j,1)) : {Ref.word.go("",False{},_,n,U32.add(j,1)) == (Tree.reify(U32,t),False{}) : Array<U32> & Bool}
+  {==}
+
+def high_before_eof(+a: U32,+b: U32,+c: U32,+d: U32,+t: Tree.Tree<U32>,+n: U32,+i: U32,
+    -acc: Ref.W,-key: Bool,-stack: List<&1,Ref.Open>,+cur: Scan.Cur(92 <> 117 <> a <> b <> c <> d <> Nil{},t,n,i),
+    digits: U.digits(U.Quad{a,b,c,d}),high: {J.is_hi(U.value(U.Quad{a,b,c,d})) == True{} : Bool}) ->
+    {Ref.esc.b(False{},(Tree.reify(U32,t),92),n,i,acc,key,stack) ==
+      (Tree.reify(U32,t),Ref.BEsc{U32.add(i,6),Ref.w.cp(65533,acc),key,stack}) : Array<U32> & Ref.Sb}:
+  (ha,hb,hc,hd) = digits
+  +v = U.value(U.Quad{a,b,c,d})
+  +at = Scan.cur.skip(92 <> 117 <> a <> b <> c <> d <> Nil{},Nil{},t,n,i,6,{==},cur)
+  span(a,b,c,d,Nil{},t,n,i,acc,key,stack,Ref.BEsc{U32.add(i,6),Ref.w.cp(65533,acc),key,stack},cur,ha,hb,hc,hd,
+    valid => high_lone_value(t,n,i,v,acc,key,stack,valid,high,u_prefix_empty(t,n,U32.add(i,6),at)))
+
 def u_prefix_miss(+a: U32,+tail: List<&2,U32>,+t: Tree.Tree<U32>,+n: U32,+i: U32,
     +cur: Scan.Cur(a <> tail,t,n,i),miss: {Bool.and(U32.is_eq(a,92),U32.is_eq(Scan.first(tail),117)) == False{} : Bool}) ->
     {Ref.word(Tree.reify(U32,t),n,"\\u",i) == (Tree.reify(U32,t),False{}) : Array<U32> & Bool}:

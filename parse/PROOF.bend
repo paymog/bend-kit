@@ -6,13 +6,12 @@ import bend-mathlib@0.8.0.0/bool.bend as B
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import ./json-token-proof.bend as Token
 import ./json-projected-proof.bend as Reference
-import ./json-quote-derived-agreement-proof.bend as Quote
-import ./json-quote-recognize-proof.bend as Recognize
+import ./json-quote-document-reject-proof.bend as Quote
 import ./json-number-malformed-proof.bend as Number
 import ./json-keyword-document-proof.bend as Keyword
 
-def Laws.quoted_string_agreement(white, pieces, tail, limit, cap, spaced, bounded, grammar):
-  Quote.recognized(white,Recognize.body(pieces,tail),pieces,tail,limit,cap,spaced,bounded,{==},grammar)
+def Laws.quoted_string_agreement(white, s, limit, cap, spaced, bounded):
+  Quote.document(white,s,limit,cap,spaced,bounded)
 
 def Laws.number_document_agreement(white, s, limit, cap, spaced, bounded, numeric):
   Number.numeric(white,s,limit,cap,spaced,bounded,numeric)

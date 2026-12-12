@@ -26,6 +26,7 @@ def glyph(g: Grammar.ScalarPiece) -> Spans.Glyph:
     case _: Grammar.glyph(g)
 
 type NotLow<-xs: List<&2,U32>> is Type:
+  NoBytes{form: {xs == Nil{} : List<&2,U32>}}
   NoPrefix{head: U32,tail: List<&2,U32>,form: {xs == head <> tail : List<&2,U32>},
     miss: {Bool.and(U32.is_eq(head,92),U32.is_eq(Scan.first(tail),117)) == False{} : Bool}}
   OtherUnit{a: U32,b: U32,c: U32,d: U32,tail: List<&2,U32>,form: {xs == 92 <> 117 <> a <> b <> c <> d <> tail : List<&2,U32>},
@@ -46,6 +47,9 @@ def high(+q: U.Quad,+rest: List<&2,U32>,+t: Tree.Tree<U32>,+n: U32,+i: U32,-acc:
   U.Quad{+a,+b,+c,+d} = q
   (digits,hi,next) = good
   match next:
+    case NoBytes{form}:
+      Unicode.high_before_eof(a,b,c,d,t,n,i,acc,key,stack,
+        (%form : Scan.Cur(92 <> 117 <> a <> b <> c <> d <> _,t,n,i); cur),digits,hi)
     case NoPrefix{+e,+tail,form,miss}:
       Unicode.high_before_non_unicode(a,b,c,d,e,tail,t,n,i,acc,key,stack,
         (%form : Scan.Cur(92 <> 117 <> a <> b <> c <> d <> _,t,n,i); cur),digits,hi,miss)

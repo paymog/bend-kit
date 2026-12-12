@@ -10,14 +10,10 @@ import ./json-packed-short-proof.bend as Short
 import ./json-string-spans-proof.bend as Span
 import ../encoding/utf8-spec.bend as Utf8
 
-def body_head(+s: String,g: Span.Glyph) -> Look.WireHead<Token.write_glyph(g,s)>:
-  match g:
-    case Span.Glyph{c,w,v}: Look.WireHead{c,w ++ s,{==}}
-
-def high_after(+s: String,shape: Look.WireHead<s>,valid: Utf8.scalars(s),good: Text.NotLow<s>) -> Packed.NotLow<Look.bytes(s)>:
-  Look.WireHead{+c,+tail,+form} = shape
-  %Equal.sym(String,s,SCon{Chr{c},tail},form) : Packed.NotLow<Look.bytes(_)>
-  Look.translate(c,tail,(%form : Utf8.scalars(_); valid),(%form : Text.NotLow<_>; good))
+def high_after(s: String,valid: Utf8.scalars(s),good: Text.NotLow<s>) -> Packed.NotLow<Look.bytes(s)>:
+  match s:
+    case SNil{}: Packed.NoBytes{{==}}
+    case SCon{Chr{+c},+tail}: Look.translate(c,tail,valid,good)
 
 def ascii_join(a: String,+b: String,h: Quote.Ascii(a),good: Quote.Ascii(b)) -> Quote.Ascii(a ++ b):
   match a:
@@ -87,7 +83,7 @@ def DirectType(+p: Text.ScalarPiece) -> Data:
     case _: Unit
 
 def special(p: Text.ScalarPiece,+s: String,+side: DirectType(p),scalar: Utf8.scalars(Token.write(p,s)),
-    after: Utf8.scalars(s),nz: Look.WireHead<s>,good: Text.allowed(p,s)) -> Special(p,s):
+    after: Utf8.scalars(s),good: Text.allowed(p,s)) -> Special(p,s):
   match p:
     case Text.Direct{+c}:
       (head,rest) = scalar
@@ -103,7 +99,7 @@ def special(p: Text.ScalarPiece,+s: String,+side: DirectType(p),scalar: Utf8.sca
       scalar_unit(True{},q,s,hi,lo,unit(q,ds))
     case Text.LoneHigh{+q}:
       (ds,hi,not_low) = good
-      high_unit(q,s,hi,unit(q,ds),high_after(s,nz,after,not_low))
+      high_unit(q,s,hi,unit(q,ds),high_after(s,after,not_low))
     case Text.SurrogatePair{+q,+r}:
       (a,b,hi,lo) = good
       pair_unit(q,r,s,hi,lo,unit(q,a),unit(r,b))
