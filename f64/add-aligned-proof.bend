@@ -17,7 +17,7 @@ def target(same: Bool,+a: Nat,+b: Nat,+d: Nat) -> Nat:
 
 type Aligned<-base: Nat,-s: U32,-e: U32,-d: Nat,-C: Nat,-out: F.F64> is Data:
   Cancelled{zero: {C == 0n : Nat},native: {out == F.F64{0,0} : F.F64}}
-  Pending{word: F.W4,rem: Nat,sticky: Bool,fit: N.lt(rem,d),loss: {sticky == Nat.is_lt(0n,rem) : Bool},
+  Pending{word: F.W4,rem: Nat,sticky: Bool,live: N.lt(0n,W.rank(word,base)),fit: N.lt(rem,d),loss: {sticky == Nat.is_lt(0n,rem) : Bool},
     exact: {Residue.source(W.rank(word,base),d,rem) == C : Nat},native: {out == F.norm.go(F.Norm{s,e,word,sticky}) : F.F64}}
 
 def nz(+base: Nat,w: F.W4,p: N.lt(0n,base)) -> {F.W4.nz(w) == Nat.is_lt(0n,W.rank(w,base)) : Bool}:
@@ -28,7 +28,7 @@ def flag_pick(flag: Bool,+base: Nat,+s: U32,+e: U32,+d: Nat,+C: Nat,+w: F.W4,
     test: {Nat.is_lt(0n,W.rank(w,base)) == flag : Bool},balance: {Residue.source(W.rank(w,base),d,0n) == C : Nat},pos: N.lt(0n,d)) ->
     Aligned<base,s,e,d,C,F.add.cancel(flag,s,e,w,False{})>:
   match flag:
-    case True{}: Pending{w,0n,False{},pos,{==},balance,{==}}
+    case True{}: Pending{w,0n,False{},test,pos,{==},balance,{==}}
     case False{}:
       +r = W.rank(w,base)
       +eq = N.le_antisymm(r,0n,N.le_of_not_lt(0n,r,test),N.zero_le(r))
@@ -58,10 +58,10 @@ def cfit(+d: Nat,+r: Nat,+v: Nat,pr: N.lt(0n,r),fit: N.lt(r,d),eq: {Nat.add(r,v)
   +pv : N.lt(0n,v) = N.lt_of_add_lt_add_right(0n,v,r,(%Equal.sym(Nat,l,d,below) : N.lt(r0,_); fit))
   ((%below : N.lt(v,_); %N.add_zero(v) : N.lt(_,l); N.add_lt_add_left(0n,r,v,pr)),pv)
 
-def finish_borrow(+base: Nat,+s: U32,+e: U32,+d: Nat,+C: Nat,+w: F.W4,+r: Nat,fit: N.lt(r,d),pr: N.lt(0n,r),
+def finish_borrow(+base: Nat,+s: U32,+e: U32,+d: Nat,+C: Nat,+w: F.W4,+r: Nat,live: N.lt(0n,W.rank(w,base)),fit: N.lt(r,d),pr: N.lt(0n,r),
     balance: {Residue.source(W.rank(w,base),d,r) == C : Nat},nz_word: {F.W4.nz(w) == True{} : Bool}) -> Aligned<base,s,e,d,C,F.add.borrow(s,e,w)>:
   %Equal.sym(Bool,F.W4.nz(w),True{},nz_word) : Aligned<base,s,e,d,C,F.add.cancel(_,s,e,w,True{})>
-  Pending{w,r,True{},fit,Equal.sym(Bool,Nat.is_lt(0n,r),True{},pr),balance,{==}}
+  Pending{w,r,True{},live,fit,Equal.sym(Bool,Nat.is_lt(0n,r),True{},pr),balance,{==}}
 
 def borrowed(+base: Nat,+s: U32,+e: U32,+d: Nat,+a: Nat,+b: Nat,+q: Nat,+r: Nat,+total: F.W4,+left: F.W4,
     cap: N.lt(0n,base),proper: N.le(b,Nat.mul(a,d)),+head: {a == Nat.add(q,W.rank(total,base)) : Nat},
@@ -75,7 +75,7 @@ def borrowed(+base: Nat,+s: U32,+e: U32,+d: Nat,+a: Nat,+b: Nat,+q: Nat,+r: Nat,
   +balance = Residue.difference(Nat.mul(a,d),b,Residue.source(t,d,v),proper,full)
   +live = stays_positive(W.rank(total,base),t,gap(a,q,W.rank(total,base),room,head),borrow)
   +test = Equal.trans(Bool,F.W4.nz(left),Nat.is_lt(0n,t),True{},nz(base,left,cap),live)
-  finish_borrow(base,s,e,d,Nat.sub(Nat.mul(a,d),b),left,v,fit,p,balance,test)
+  finish_borrow(base,s,e,d,Nat.sub(Nat.mul(a,d),b),left,v,live,fit,p,balance,test)
 
 def native_borrow(+base: Nat,+s: U32,+e: U32,+d: Nat,+a: Nat,+b: Nat,+q: Nat,+r: Nat,+total: F.W4,
     word: {L.pow2(32n) == base : Nat},cap: N.lt(0n,base),proper: N.le(b,Nat.mul(a,d)),+head: {a == Nat.add(q,W.rank(total,base)) : Nat},
@@ -107,6 +107,7 @@ def lost_at(lost: Bool,+base: Nat,+s: U32,+e: U32,+d: Nat,+a: Nat,+b: Nat,+q: Na
 
 def selected(same: Bool,+base: Nat,+s: U32,+e: U32,+d: Nat,+b: Nat,+aa: F.W4,+qq: F.W4,+lost: Bool,+r: Nat,
     +word: {L.pow2(32n) == base : Nat},cap: N.lt(0n,base),dp: N.lt(0n,d),
+    nonzero: N.lt(0n,W.rank(aa,base)),
     add_room: N.lt(Nat.add(W.rank(aa,base),W.rank(qq,base)),Sum.capacity(base)),
     sub_room: N.le(W.rank(qq,base),W.rank(aa,base)),proper: N.le(b,Nat.mul(W.rank(aa,base),d)),
     tail: {Residue.source(W.rank(qq,base),d,r) == b : Nat},fit: N.lt(r,d),loss: {lost == Nat.is_lt(0n,r) : Bool},
@@ -115,6 +116,12 @@ def selected(same: Bool,+base: Nat,+s: U32,+e: U32,+d: Nat,+b: Nat,+aa: F.W4,+qq
   match same:
     case True{}:
       +w = F.W4.add(aa,qq)
-      Pending{w,r,lost,fit,loss,Residue.plus(W.rank(aa,base),W.rank(qq,base),d,r,b,W.rank(w,base),tail,Sum.exact(base,aa,qq,word,add_room)),{==}}
+      +a = W.rank(aa,base)
+      +q = W.rank(qq,base)
+      +rank = W.rank(w,base)
+      +eq = Sum.exact(base,aa,qq,word,add_room)
+      +live : N.lt(0n,rank) = (%Equal.sym(Nat,rank,Nat.add(a,q),eq) : N.lt(0n,_);
+        N.lt_of_lt_of_le(0n,a,Nat.add(a,q),nonzero,N.le_add_right(a,q)))
+      Pending{w,r,lost,live,fit,loss,Residue.plus(a,q,d,r,b,rank,tail,eq),{==}}
     case False{}:
       lost_at(lost,base,s,e,d,W.rank(aa,base),b,W.rank(qq,base),r,F.W4.sub(aa,qq),word,cap,dp,proper,Sub.exact(base,aa,qq,word)(sub_room),tail,fit,loss,margin)

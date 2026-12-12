@@ -37,14 +37,15 @@ def AlignedResult(+same: Bool,+base: Nat,+s: U32,+e: U32,+k: Nat,+aa: F.W4,+b: N
 
 def shifted_at(+same: Bool,+base: Nat,+s: U32,+e: U32,+k: Nat,+scale: Nat,+n: Nat,+m: Nat,+aa: F.W4,+b: Nat,+q: F.W4,+lost: Bool,+rem: Nat,
     word: {L.pow2(32n) == base : Nat},pos: N.lt(0n,base),full: {L.pow2(n) == scale : Nat},pack: {Nat.mul(m,scale) == b : Nat},
-    room: N.le(Nat.add(2n,m),W.rank(aa,base)),add_fit: N.lt(Nat.add(W.rank(aa,base),b),Sum.capacity(base)),+proper: N.le(b,Nat.mul(W.rank(aa,base),L.pow2(k))),
+    +room: N.le(Nat.add(2n,m),W.rank(aa,base)),add_fit: N.lt(Nat.add(W.rank(aa,base),b),Sum.capacity(base)),+proper: N.le(b,Nat.mul(W.rank(aa,base),L.pow2(k))),
     +tail: {Nat.add(Nat.mul(W.rank(q,base),L.pow2(k)),rem) == b : Nat},+fit: N.lt(rem,L.pow2(k)),+loss: {lost == Nat.is_lt(0n,rem) : Bool}) ->
     AlignedResult(same,base,s,e,k,aa,b,(q,lost)):
   +d = L.pow2(k)
   +rank = W.rank(q,base)
   +a = W.rank(aa,base)
   +dp = Field.pow2_pos(k)
-  A.selected(same,base,s,e,d,b,aa,q,lost,rem,word,pos,dp,headroom(a,b,rank,d,rem,Sum.capacity(base),tail,dp,add_fit),
+  +main = N.lt_of_lt_of_le(0n,2n+m,a,{==},room)
+  A.selected(same,base,s,e,d,b,aa,q,lost,rem,word,pos,dp,main,headroom(a,b,rank,d,rem,Sum.capacity(base),tail,dp,add_fit),
     Bound.quotient_le(rank,d,rem,b,a,dp,tail,proper),proper,tail,fit,loss,
     p => Bound.margin(n,k,scale,m,rank,rem,a,b,full,pack,tail,fit,Equal.trans(Bool,Nat.is_lt(0n,rem),lost,True{},Equal.sym(Bool,lost,Nat.is_lt(0n,rem),loss),p),room))
 
