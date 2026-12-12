@@ -6,6 +6,7 @@ import ./myers-match-proof.bend as M
 import ./myers-clip-proof.bend as C
 import ./myers-splice-proof.bend as S
 import ./myers-trim-proof.bend as T
+import ../lemmas/perfect.bend as P
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def take_cat(n: Nat,+m: Nat,+a: C.Chars()) ->
@@ -80,7 +81,7 @@ def run_cut(+a: C.Chars(),+d: Nat,+s: Nat,+n: Nat) ->
   take_cat(u,n,a)
 
 def extend(+a: C.Chars(),+b: C.Chars(),+d: Nat,+i: Nat,+s: Nat,+n: Nat,w: S.Budget(M.take(a,Nat.add(d,s)),M.take(b,Nat.add(i,s)),Nat.add(d,i)),
-  run: R.Run(~(z => M.test(a,b,d,i,z)),n,s)) -> S.Budget(M.take(a,Nat.add(d,Nat.add(n,s))),M.take(b,Nat.add(i,Nat.add(n,s))),Nat.add(d,i)):
+  run: R.Run((z => M.test(a,b,d,i,z)),n,s)) -> S.Budget(M.take(a,Nat.add(d,Nat.add(n,s))),M.take(b,Nat.add(i,Nat.add(n,s))),Nat.add(d,i)):
   +old = M.take(a,Nat.add(d,s))
   +new = M.take(b,Nat.add(i,s))
   +tail_a = M.take(M.drop(a,Nat.add(d,s)),n)
@@ -91,24 +92,42 @@ def extend(+a: C.Chars(),+b: C.Chars(),+d: Nat,+i: Nat,+s: Nat,+n: Nat,w: S.Budg
   %N.add_zero(lim) : S.Budget(T.cat(old,tail_a),T.cat(new,tail_b),_)
   S.both(old,new,tail_a,tail_b,lim,0n,w,from_exact(tail_a,tail_b,0n,M.matched(n,a,b,d,i,s,run)))
 
-def origin(+a: C.Chars(),+b: C.Chars(),+s: Nat,run: R.Run(~(z => M.test(a,b,0n,0n,z)),s,0n)) -> S.Budget(M.take(a,s),M.take(b,s),0n):
+def origin(+a: C.Chars(),+b: C.Chars(),+s: Nat,run: R.Run((z => M.test(a,b,0n,0n,z)),s,0n)) -> S.Budget(M.take(a,s),M.take(b,s),0n):
   w = from_exact(M.take(M.drop(a,0n),s),M.take(M.drop(b,0n),s),0n,M.matched(s,a,b,0n,0n,0n,run))
   %C.drop_zero(a) : S.Budget(M.take(_,s),M.take(b,s),0n)
   %C.drop_zero(b) : S.Budget(M.take(M.drop(a,0n),s),M.take(_,s),0n)
   w
 
-def replay(~d: Nat,~i: Nat,~s: Nat,+a: C.Chars(),+b: C.Chars(),+f: Nat,path: F.Path<(x => y => z => M.test(a,b,x,y,z)),f,d,i,s>) ->
+def replay_count(fuel: Nat,+d: Nat,+i: Nat,+s: Nat,+a: C.Chars(),+b: C.Chars(),+f: Nat,
+  path: F.Path<(x => y => z => M.test(a,b,x,y,z)),f,d,i,s>,credit: N.le(Nat.add(d,i),fuel)) ->
   S.Budget(M.take(a,Nat.add(d,s)),M.take(b,Nat.add(i,s)),Nat.add(d,i)):
-  match path:
-    case F.Origin{de,ie,_,snake}:
+  match fuel path:
+    case _ F.Origin{de,ie,_,snake}:
       %Equal.sym(Nat,d,0n,de) : S.Budget(M.take(a,Nat.add(_,s)),M.take(b,Nat.add(i,s)),Nat.add(_,i))
       %Equal.sym(Nat,i,0n,ie) : S.Budget(M.take(a,s),M.take(b,Nat.add(_,s)),_)
       origin(a,b,s,snake)
-    case F.Delete{+dp,+from,+n,de,se,prev,_,snake}:
+    case 0n F.Delete{+dp,_,_,de,_,_,_,_}:
+      Empty.absurd(S.Budget(M.take(a,Nat.add(d,s)),M.take(b,Nat.add(i,s)),Nat.add(d,i)),P.ft(F.delete_height(d,i,dp,0n,de,credit)))
+    case 0n F.Insert{+ip,_,_,ie,_,_,_,_}:
+      Empty.absurd(S.Budget(M.take(a,Nat.add(d,s)),M.take(b,Nat.add(i,s)),Nat.add(d,i)),P.ft(F.insert_height(d,i,ip,0n,ie,credit)))
+    case 1n+ +g F.Delete{+dp,+from,+n,+de,se,prev,_,snake}:
       %Equal.sym(Nat,d,1n+dp,de) : S.Budget(M.take(a,Nat.add(_,s)),M.take(b,Nat.add(i,s)),Nat.add(_,i))
       %Equal.sym(Nat,s,Nat.add(n,from),se) : S.Budget(M.take(a,Nat.add(1n+dp,_)),M.take(b,Nat.add(i,_)),Nat.add(1n+dp,i))
-      extend(a,b,1n+dp,i,from,n,delete(a,b,dp,i,from,replay(~dp,~i,~from,a,b,f,prev)),snake)
-    case F.Insert{+ip,+from,+n,ie,se,prev,_,snake}:
+      +remaining = N.le_of_succ_le_succ(Nat.add(dp,i),g,F.delete_height(d,i,dp,1n+g,de,credit))
+      extend(a,b,1n+dp,i,from,n,delete(a,b,dp,i,from,replay_count(g,dp,i,from,a,b,f,prev,remaining)),snake)
+    case 1n+ +g F.Insert{+ip,+from,+n,+ie,se,prev,_,snake}:
       %Equal.sym(Nat,i,1n+ip,ie) : S.Budget(M.take(a,Nat.add(d,s)),M.take(b,Nat.add(_,s)),Nat.add(d,_))
       %Equal.sym(Nat,s,Nat.add(n,from),se) : S.Budget(M.take(a,Nat.add(d,_)),M.take(b,Nat.add(1n+ip,_)),Nat.add(d,1n+ip))
-      extend(a,b,d,1n+ip,from,n,insert(a,b,d,ip,from,replay(~d,~ip,~from,a,b,f,prev)),snake)
+      +remaining = N.le_of_succ_le_succ(Nat.add(d,ip),g,F.insert_height(d,i,ip,1n+g,ie,credit))
+      extend(a,b,d,1n+ip,from,n,insert(a,b,d,ip,from,replay_count(g,d,ip,from,a,b,f,prev,remaining)),snake)
+
+def replay(+d: Nat,+i: Nat,+s: Nat,+a: C.Chars(),+b: C.Chars(),+f: Nat,path: F.Path<(x => y => z => M.test(a,b,x,y,z)),f,d,i,s>) ->
+  S.Budget(M.take(a,Nat.add(d,s)),M.take(b,Nat.add(i,s)),Nat.add(d,i)):
+  +credit = Nat.add(d,i)
+  replay_count(credit,d,i,s,a,b,f,path,N.le_refl(credit))
+
+def attained(+a: C.Chars(),+b: C.Chars(),+f: Nat,+d: Nat,+i: Nat) ->
+  S.Budget(M.take(a,Nat.add(d,F.best(~M.Inputs,~M.probe,M.Inputs{a,b},f,d,i))),
+    M.take(b,Nat.add(i,F.best(~M.Inputs,~M.probe,M.Inputs{a,b},f,d,i))),Nat.add(d,i)):
+  +inputs : M.Inputs = M.Inputs{a,b}
+  replay(d,i,F.best(~M.Inputs,~M.probe,inputs,f,d,i),a,b,f,F.attained(~M.Inputs,~M.probe,inputs,f,d,i))

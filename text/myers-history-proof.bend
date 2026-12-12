@@ -12,7 +12,7 @@ def delete(-pr: F.Probe(),+f: Nat,+d: Nat,+i: Nat,+s: Nat,path: F.Path<pr,f,d,i,
 def insert(-pr: F.Probe(),+f: Nat,+d: Nat,+i: Nat,+s: Nat,path: F.Path<pr,f,d,i,s>) -> F.Path<pr,f,d,1n+i,s>:
   F.Insert{i,s,0n,{==},{==},path,N.zero_le(f),Unit{}}
 
-def snap(-q: Nat -> Bool,n: Nat,+x: Nat,got: R.Run(~q,n,x),hit: {q(Nat.add(n,x)) == True{} : Bool}) -> R.Run(~q,1n+n,x):
+def snap(-q: Nat -> Bool,n: Nat,+x: Nat,got: R.Run(q,n,x),hit: {q(Nat.add(n,x)) == True{} : Bool}) -> R.Run(q,1n+n,x):
   match n:
     case 0n: (hit,Unit{})
     case 1n+ +p:
@@ -25,7 +25,7 @@ def cast_hit(-pr: F.Probe(),+d: Nat,+i: Nat,+d2: Nat,+i2: Nat,+s: Nat,ed: {d == 
   %ei : {pr(d,_,s) == True{} : Bool}
   e
 
-def extend(-q: Nat -> Bool,+n: Nat,+x: Nat,+s: Nat,e: {s == Nat.add(n,x) : Nat},got: R.Run(~q,n,x),hit: {q(s) == True{} : Bool}) -> R.Run(~q,1n+n,x):
+def extend(-q: Nat -> Bool,+n: Nat,+x: Nat,+s: Nat,e: {s == Nat.add(n,x) : Nat},got: R.Run(q,n,x),hit: {q(s) == True{} : Bool}) -> R.Run(q,1n+n,x):
   snap(q,n,x,got,(%e : {q(_) == True{} : Bool}; hit))
 
 def within(+n: Nat,+x: Nat,+s: Nat,+f: Nat,e: {s == Nat.add(n,x) : Nat},fit: N.le(1n+s,f)) -> N.le(1n+n,f):

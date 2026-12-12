@@ -101,3 +101,7 @@ def replay(+es: C.Edits(),+f: Nat,fit: N.le(Trim.size(T.before(Char,es)),f),same
   %N.add_zero(inserts(es)) : F.Path<(x => y => z => M.test(a,b,x,y,z)),f,Nat.add(deletes(es),0n),_,sames(es)>
   %N.add_zero(sames(es)) : F.Path<(x => y => z => M.test(a,b,x,y,z)),f,Nat.add(deletes(es),0n),Nat.add(inserts(es),0n),_>
   scan(a,b,f,es,0n,0n,0n,C.drop_zero(a),C.drop_zero(b),fit,same,H.begin((x => y => z => M.test(a,b,x,y,z)),f))
+
+def bounded(+es: C.Edits(),+f: Nat,fit: N.le(Trim.size(T.before(Char,es)),f),same: I.Aligned(es)) ->
+  N.le(sames(es),F.best(~M.Inputs,~M.probe,M.Inputs{T.before(Char,es),T.after(Char,es)},f,deletes(es),inserts(es))):
+  F.upper(~M.Inputs,~M.probe,M.Inputs{T.before(Char,es),T.after(Char,es)},deletes(es),inserts(es),sames(es),f,replay(es,f,fit,same))

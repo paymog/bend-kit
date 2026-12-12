@@ -3,51 +3,52 @@ import ./text.bend as T
 import ./myers-reach-proof.bend as R
 import ./myers-snake-proof.bend as S
 
-def next_axis(~axis: Nat -> U32) -> Type:
-  @+p: Nat -> {U32.add(axis(p),1) == axis(1n+p) : U32}
+import ./myers-coordinate-proof.bend as K
+import ./myers-frontier-proof.bend as F
 
-def hit(~A: Data,~eq: A -> A -> Bool,~at_a: U32 -> A,~at_b: U32 -> A,~x: Nat -> U32,~y: Nat -> U32,
-  +rev: Bool,+g: T.Geo,+p: Nat) -> Bool:
-  S.hit(~A,~eq,S.inside(g,x(p),y(p)),at_a,at_b,rev,g,x(p),y(p))
+def hit(~A: Data,~eq: A -> A -> Bool,~at_a: U32 -> A,~at_b: U32 -> A,+rev: Bool,+g: T.Geo,_env: Unit,+d: Nat,+i: Nat,+p: Nat) -> Bool:
+  +u = K.axis(U32.from_nat(d),p)
+  +v = K.axis(U32.from_nat(i),p)
+  S.hit(~A,~eq,S.inside(g,u,v),at_a,at_b,rev,g,u,v)
 
 def packed(~A: Data,~eq: A -> A -> Bool,~at_a: U32 -> A,~at_b: U32 -> A,~a: Array<A>,~b: Array<A>,~g: T.Geo,~rev: Bool,
-  ~x: Nat -> U32,~y: Nat -> U32,~nx: next_axis(~x),~ny: next_axis(~y),~look: S.Lookup(A,a,b,at_a,at_b,rev,g),
-  fuel: Nat,ok: Bool,+p: Nat,same: {hit(~A,~eq,~at_a,~at_b,~x,~y,rev,g,p) == ok : Bool}) ->
-  {T.snake(~A,~eq,fuel,(a,b,ok),rev,g,x(p),y(p)) ==
-    (a,b,x(R.reach(~(z => hit(~A,~eq,~at_a,~at_b,~x,~y,rev,g,z)),fuel,p))) : Array<A> & Array<A> & U32}:
+  ~look: S.Lookup(A,a,b,at_a,at_b,rev,g),
+  fuel: Nat,ok: Bool,+d: Nat,+i: Nat,+p: Nat,same: {hit(~A,~eq,~at_a,~at_b,rev,g,Unit{},d,i,p) == ok : Bool}) ->
+  {T.snake(~A,~eq,fuel,(a,b,ok),rev,g,K.axis(U32.from_nat(d),p),K.axis(U32.from_nat(i),p)) ==
+    (a,b,K.axis(U32.from_nat(d),R.reach(~F.At<Unit>,~F.at(~Unit,~hit(~A,~eq,~at_a,~at_b,rev,g)),F.At{Unit{},d,i},fuel,p))) : Array<A> & Array<A> & U32}:
   match fuel ok:
     case 0n _: {==}
     case 1n+f False{}:
-      %Equal.sym(Bool,hit(~A,~eq,~at_a,~at_b,~x,~y,rev,g,p),False{},same) :
-        {(a,b,x(p)) == (a,b,x(Bool.pick(Nat,_,R.reach(~(z => hit(~A,~eq,~at_a,~at_b,~x,~y,rev,g,z)),f,1n+p),p))) : Array<A> & Array<A> & U32}
+      %Equal.sym(Bool,hit(~A,~eq,~at_a,~at_b,rev,g,Unit{},d,i,p),False{},same) :
+        {(a,b,K.axis(U32.from_nat(d),p)) == (a,b,K.axis(U32.from_nat(d),Bool.pick(Nat,_,R.reach(~F.At<Unit>,~F.at(~Unit,~hit(~A,~eq,~at_a,~at_b,rev,g)),F.At{Unit{},d,i},f,1n+p),p))) : Array<A> & Array<A> & U32}
       {==}
     case 1n+ +f True{}:
-      +u = x(1n+p)
-      +v = y(1n+p)
-      +out = x(R.reach(~(z => hit(~A,~eq,~at_a,~at_b,~x,~y,rev,g,z)),f,1n+p))
-      +q = hit(~A,~eq,~at_a,~at_b,~x,~y,rev,g,1n+p)
-      %Equal.sym(Bool,hit(~A,~eq,~at_a,~at_b,~x,~y,rev,g,p),True{},same) :
-        {T.snake(~A,~eq,f,T.probe(~A,~eq,a,b,rev,g,U32.add(x(p),1),U32.add(y(p),1)),rev,g,U32.add(x(p),1),U32.add(y(p),1)) ==
-          (a,b,x(Bool.pick(Nat,_,R.reach(~(z => hit(~A,~eq,~at_a,~at_b,~x,~y,rev,g,z)),f,1n+p),p))) : Array<A> & Array<A> & U32}
-      %Equal.sym(U32,U32.add(x(p),1),u,nx(p)) :
-        {T.snake(~A,~eq,f,T.probe(~A,~eq,a,b,rev,g,_,U32.add(y(p),1)),rev,g,_,U32.add(y(p),1)) == (a,b,out) : Array<A> & Array<A> & U32}
-      %Equal.sym(U32,U32.add(y(p),1),v,ny(p)) :
+      +u = K.axis(U32.from_nat(d),1n+p)
+      +v = K.axis(U32.from_nat(i),1n+p)
+      +out = K.axis(U32.from_nat(d),R.reach(~F.At<Unit>,~F.at(~Unit,~hit(~A,~eq,~at_a,~at_b,rev,g)),F.At{Unit{},d,i},f,1n+p))
+      +q = hit(~A,~eq,~at_a,~at_b,rev,g,Unit{},d,i,1n+p)
+      %Equal.sym(Bool,hit(~A,~eq,~at_a,~at_b,rev,g,Unit{},d,i,p),True{},same) :
+        {T.snake(~A,~eq,f,T.probe(~A,~eq,a,b,rev,g,U32.add(K.axis(U32.from_nat(d),p),1),U32.add(K.axis(U32.from_nat(i),p),1)),rev,g,U32.add(K.axis(U32.from_nat(d),p),1),U32.add(K.axis(U32.from_nat(i),p),1)) ==
+          (a,b,K.axis(U32.from_nat(d),Bool.pick(Nat,_,R.reach(~F.At<Unit>,~F.at(~Unit,~hit(~A,~eq,~at_a,~at_b,rev,g)),F.At{Unit{},d,i},f,1n+p),p))) : Array<A> & Array<A> & U32}
+      %Equal.sym(U32,U32.add(K.axis(U32.from_nat(d),p),1),u,K.axis_step(U32.from_nat(d),p)) :
+        {T.snake(~A,~eq,f,T.probe(~A,~eq,a,b,rev,g,_,U32.add(K.axis(U32.from_nat(i),p),1)),rev,g,_,U32.add(K.axis(U32.from_nat(i),p),1)) == (a,b,out) : Array<A> & Array<A> & U32}
+      %Equal.sym(U32,U32.add(K.axis(U32.from_nat(i),p),1),v,K.axis_step(U32.from_nat(i),p)) :
         {T.snake(~A,~eq,f,T.probe(~A,~eq,a,b,rev,g,u,_),rev,g,u,_) == (a,b,out) : Array<A> & Array<A> & U32}
       %Equal.sym(Array<A> & Array<A> & Bool,T.probe(~A,~eq,a,b,rev,g,u,v),(a,b,q),
         S.probe_at(~A,~eq,~at_a,~at_b,S.inside(g,u,v),a,b,rev,g,u,v,{==},look)) :
         {T.snake(~A,~eq,f,_,rev,g,u,v) == (a,b,out) : Array<A> & Array<A> & U32}
-      packed(~A,~eq,~at_a,~at_b,~a,~b,~g,~rev,~x,~y,~nx,~ny,~look,f,q,1n+p,{==})
+      packed(~A,~eq,~at_a,~at_b,~a,~b,~g,~rev,~look,f,q,d,i,1n+p,{==})
 
 def slide(~A: Data,~eq: A -> A -> Bool,~at_a: U32 -> A,~at_b: U32 -> A,~a: Array<A>,~b: Array<A>,~g: T.Geo,~rev: Bool,
-  ~x: Nat -> U32,~y: Nat -> U32,~nx: next_axis(~x),~ny: next_axis(~y),~look: S.Lookup(A,a,b,at_a,at_b,rev,g),+p: Nat) ->
-  {T.slide(~A,~eq,a,b,rev,g,x(p),y(p)) ==
-    (a,b,x(R.reach(~(z => hit(~A,~eq,~at_a,~at_b,~x,~y,rev,g,z)),U32.to_nat(T.geo.n(g)),p))) : Array<A> & Array<A> & U32}:
-  +u = x(p)
-  +v = y(p)
-  +same = hit(~A,~eq,~at_a,~at_b,~x,~y,rev,g,p)
+  ~look: S.Lookup(A,a,b,at_a,at_b,rev,g),+d: Nat,+i: Nat,+p: Nat) ->
+  {T.slide(~A,~eq,a,b,rev,g,K.axis(U32.from_nat(d),p),K.axis(U32.from_nat(i),p)) ==
+    (a,b,K.axis(U32.from_nat(d),R.reach(~F.At<Unit>,~F.at(~Unit,~hit(~A,~eq,~at_a,~at_b,rev,g)),F.At{Unit{},d,i},U32.to_nat(T.geo.n(g)),p))) : Array<A> & Array<A> & U32}:
+  +u = K.axis(U32.from_nat(d),p)
+  +v = K.axis(U32.from_nat(i),p)
+  +same = hit(~A,~eq,~at_a,~at_b,rev,g,Unit{},d,i,p)
   +f = U32.to_nat(T.geo.n(g))
-  +out = x(R.reach(~(z => hit(~A,~eq,~at_a,~at_b,~x,~y,rev,g,z)),f,p))
+  +out = K.axis(U32.from_nat(d),R.reach(~F.At<Unit>,~F.at(~Unit,~hit(~A,~eq,~at_a,~at_b,rev,g)),F.At{Unit{},d,i},f,p))
   %Equal.sym(Array<A> & Array<A> & Bool,T.probe(~A,~eq,a,b,rev,g,u,v),(a,b,same),
     S.probe_at(~A,~eq,~at_a,~at_b,S.inside(g,u,v),a,b,rev,g,u,v,{==},look)) :
     {T.snake(~A,~eq,f,_,rev,g,u,v) == (a,b,out) : Array<A> & Array<A> & U32}
-  packed(~A,~eq,~at_a,~at_b,~a,~b,~g,~rev,~x,~y,~nx,~ny,~look,f,same,p,{==})
+  packed(~A,~eq,~at_a,~at_b,~a,~b,~g,~rev,~look,f,same,d,i,p,{==})

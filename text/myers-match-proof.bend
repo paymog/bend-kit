@@ -17,6 +17,13 @@ def pair(a: C.Chars(),b: C.Chars()) -> Bool:
 def test(+a: C.Chars(),+b: C.Chars(),d: Nat,i: Nat,+p: Nat) -> Bool:
   pair(drop(a,Nat.add(d,p)),drop(b,Nat.add(i,p)))
 
+type Inputs is Data:
+  Inputs{before: C.Chars(), after: C.Chars()}
+
+def probe(input: Inputs,+d: Nat,+i: Nat,+p: Nat) -> Bool:
+  Inputs{a,b} = input
+  test(a,b,d,i,p)
+
 def take_zero(a: C.Chars()) -> {take(a,0n) == Nil{} : C.Chars()}:
   match a:
     case Nil{}: {==}
@@ -43,7 +50,7 @@ def step(+da: C.Chars(),+db: C.Chars(),+a: C.Chars(),+b: C.Chars(),+d: Nat,+i: N
          %drop_next(b,i,p,y,u,eb) : I.Witness(take(drop(a,Nat.add(d,1n+p)),n),take(_,n),0n);
          next(Unit{})))
 
-def matched(n: Nat,+a: C.Chars(),+b: C.Chars(),+d: Nat,+i: Nat,+p: Nat,run: R.Run(~(z => test(a,b,d,i,z)),n,p)) ->
+def matched(n: Nat,+a: C.Chars(),+b: C.Chars(),+d: Nat,+i: Nat,+p: Nat,run: R.Run((z => test(a,b,d,i,z)),n,p)) ->
   I.Witness(take(drop(a,Nat.add(d,p)),n),take(drop(b,Nat.add(i,p)),n),0n):
   match n:
     case 0n:
