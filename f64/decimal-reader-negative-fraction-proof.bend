@@ -32,15 +32,12 @@ def divided(+base: Nat,+s: U32,+x: U32,+n: Nat,+d: Nat,+C: Nat,+D: Nat,+goal: F.
   (+q,+sticky) = out
   round(x,q,sticky,from_quotient(base,x,Nat.mul(L.pow2(fuel),n),Nat.mul(d,L.pow2(fuel)),C,D,q,sticky,k,bias,enough,proof,ratio))
 
-def parse(+s: U32,+x: U32,+fuel: Nat,+shift: U32,u: List<&2,U32>,v: List<&2,U32>) -> F.F64:
-  F.Rd.div.q(s,x,F.Div.go(fuel,F.Big.shl(v,shift),u,F.W4{0,0,0,0}))
-
 def aligned(+radix: Nat,+base: Nat,+s: U32,+x: U32,+u: List<&2,U32>,+v: List<&2,U32>,
     +C: Nat,+D: Nat,+goal: F.F64,+bias: Nat,+fuel: Nat,+shift: U32,+k: Nat,
     enough: N.lt(53n,k),proof: Div.Division(base,fuel,k,Big.value(radix,u),Big.value(radix,v),F.Div.go(fuel,F.Big.shl(v,shift),u,F.W4{0,0,0,0})),
     ratio: {Nat.mul(Nat.mul(Nat.mul(L.pow2(fuel),Big.value(radix,u)),L.pow2(U32.to_nat(x))),D)
       == Nat.mul(C,Nat.mul(Nat.mul(Big.value(radix,v),L.pow2(fuel)),L.pow2(bias))) : Nat},
-    round: Raw.Replay(base,s,C,D,bias,goal)) -> {parse(s,x,fuel,shift,u,v) == goal : F.F64}:
+    round: Raw.Replay(base,s,C,D,bias,goal)) -> {F.Rd.neg.parse(s,x,fuel,shift,u,v) == goal : F.F64}:
   divided(base,s,x,Big.value(radix,u),Big.value(radix,v),C,D,goal,bias,fuel,k,F.Div.go(fuel,F.Big.shl(v,shift),u,F.W4{0,0,0,0}),enough,proof,ratio,round)
 
 def ratio_at(+radix: Nat,+x: U32,+u: List<&2,U32>,+v: List<&2,U32>,+C: Nat,+D: Nat,+bias: Nat,+fuel: Nat) -> Type:
@@ -50,7 +47,7 @@ def ratio_at(+radix: Nat,+x: U32,+u: List<&2,U32>,+v: List<&2,U32>,+C: Nat,+D: N
 def RatioRunner(+radix: Nat,+base: Nat,+s: U32,+x: U32,+u: List<&2,U32>,+v: List<&2,U32>,
     +C: Nat,+D: Nat,+goal: F.F64,+bias: Nat,+fuel: Nat,+shift: U32,+k: Nat) -> Type:
   Div.Division(base,fuel,k,Big.value(radix,u),Big.value(radix,v),F.Div.go(fuel,F.Big.shl(v,shift),u,F.W4{0,0,0,0})) ->
-  ratio_at(radix,x,u,v,C,D,bias,fuel) -> Raw.Replay(base,s,C,D,bias,goal) -> {parse(s,x,fuel,shift,u,v) == goal : F.F64}
+  ratio_at(radix,x,u,v,C,D,bias,fuel) -> Raw.Replay(base,s,C,D,bias,goal) -> {F.Rd.neg.parse(s,x,fuel,shift,u,v) == goal : F.F64}
 
 def runner(+radix: Nat,+base: Nat,+s: U32,+x: U32,+u: List<&2,U32>,+v: List<&2,U32>,
     +C: Nat,+D: Nat,+goal: F.F64,+bias: Nat,+fuel: Nat,+shift: U32,+k: Nat,enough: N.lt(53n,k)) ->
@@ -66,13 +63,13 @@ def replay(+radix: Nat,+base: Nat,+s: U32,+x: U32,+bd: U32,+bs: U32,+d: List<&2,
     num: {U32.is_ge(U32.add(bs,66),bd) == True{} : Bool} -> ratio_at(radix,x,F.Big.shl(d,Align.offset(True{},bd,bs)),den,C,D,bias,68n),
     div: {U32.is_ge(U32.add(bs,66),bd) == False{} : Bool} -> ratio_at(radix,x,d,F.Big.shl(den,Align.offset(False{},bd,bs)),C,D,bias,68n),
     round: Raw.Replay(base,s,C,D,bias,goal)) ->
-    {F.Rd.neg.go(U32.is_ge(U32.add(bs,66),bd),d,den,bd,bs,parse(s,x,68n,67)) == goal : F.F64}:
+    {F.Rd.neg.go(U32.is_ge(U32.add(bs,66),bd),d,den,bd,bs,F.Rd.neg.parse(s,x,68n,67)) == goal : F.F64}:
   match window:
     case Window.Numerator{+guard,proof}:
       +u = F.Big.shl(d,Align.offset(True{},bd,bs))
-      Neg.with_num(U32.is_ge(U32.add(bs,66),bd),d,den,bd,bs,goal,parse(s,x,68n,67),guard,
+      Neg.with_num(U32.is_ge(U32.add(bs,66),bd),d,den,bd,bs,goal,F.Rd.neg.parse(s,x,68n,67),guard,
         divided68(radix,base,s,x,u,den,C,D,goal,bias,proof,num(guard),round))
     case Window.Denominator{+guard,proof}:
       +v = F.Big.shl(den,Align.offset(False{},bd,bs))
-      Neg.with_den(U32.is_ge(U32.add(bs,66),bd),d,den,bd,bs,goal,parse(s,x,68n,67),guard,
+      Neg.with_den(U32.is_ge(U32.add(bs,66),bd),d,den,bd,bs,goal,F.Rd.neg.parse(s,x,68n,67),guard,
         divided68(radix,base,s,x,d,v,C,D,goal,bias,proof,div(guard),round))
