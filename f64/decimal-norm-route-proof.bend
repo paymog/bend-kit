@@ -5,6 +5,7 @@ import ./decimal-reader-left-proof.bend as Shift
 import ./decimal-under-proof.bend as Under
 import ./decimal-quotient-word-proof.bend as W
 import ./decimal-whole-shift-proof.bend as Whole
+import ./decimal-norm-exponent-proof.bend as Exp
 import ./decimal-large-shift-proof.bend as Large
 import ./round-remainder-proof.bend as Rem
 import ./trunc-proof.bend as Trunc
@@ -103,10 +104,11 @@ def move(+sign: U32,+exp: U32,+top: U32,+w: F.W4,+sticky: Bool) ->
   +room = U32.sub(exp,4097)
   move_case(U32.is_le(need,room),sign,exp,need,room,w,sticky,{==})
 
-type Aligned<-base: Nat,-source: F.F64,-sign: U32,-w: F.W4,-sticky: Bool> is Type:
+type Aligned<-base: Nat,-source: F.F64,-sign: U32,-w: F.W4,-sticky: Bool,-original: U32> is Type:
   Aligned{exponent: U32,shift: U32,count: N.lt(U32.to_nat(shift),52n),
     width: Nat,input: N.lt(W.rank(w,base),Nat.mul(L.pow2(width),Nat.mul(base,base))),
     budget: N.le(Nat.add(U32.to_nat(shift),width),53n),
+    exponent_fit: Exp.Fits(original,shift,exponent),
     rank: {W.rank(F.W4.shl(w,shift),base) == Nat.mul(W.rank(w,base),L.pow2(U32.to_nat(shift))) : Nat},
     step: {source == F.round.go(sign,exponent,F.W4.shl(w,shift),sticky) : F.F64}}
 
@@ -123,50 +125,57 @@ def input_rank(+base: Nat,+width: Nat,+b: U32,+c: U32,+d: U32,word: {L.pow2(32n)
     N.lt(W.push(p,_,tail),Nat.mul(limit,p))
   Rem.rem_lt(p,U32.to_nat(b),tail,limit,fit,Large.push_room(base,c,d,word))
 
-def assemble(+base: Nat,+source: F.F64,+sign: U32,+exp: U32,+shift: U32,+b: U32,+c: U32,+d: U32,+sticky: Bool,
+def assemble(+base: Nat,+source: F.F64,+sign: U32,+exp: U32,+shift: U32,+b: U32,+c: U32,+d: U32,+sticky: Bool,+original: U32,
     +word: {L.pow2(32n) == base : Nat},+room: N.lt(U32.to_nat(shift),52n),head: N.lt(U32.to_nat(b),8n),
     +width: Nat,fit: N.lt(U32.to_nat(b),L.pow2(width)),budget: N.le(Nat.add(U32.to_nat(shift),width),53n),
+    exponent_fit: Exp.Fits(original,shift,exp),
     step: {source == F.round.go(sign,exp,F.W4.shl(F.W4{0,b,c,d},shift),sticky) : F.F64}) ->
-    Aligned<base,source,sign,F.W4{0,b,c,d},sticky>:
-  Aligned{exp,shift,room,width,input_rank(base,width,b,c,d,word,fit),budget,Shift.reader(shift,base,b,c,d,word,room,head),step}
+    Aligned<base,source,sign,F.W4{0,b,c,d},sticky,original>:
+  Aligned{exp,shift,room,width,input_rank(base,width,b,c,d,word,fit),budget,exponent_fit,Shift.reader(shift,base,b,c,d,word,room,head),step}
 
-def from_move(+base: Nat,+sign: U32,+exp: U32,+need: U32,+room: U32,+b: U32,+c: U32,+d: U32,+sticky: Bool,+source: F.F64,
+def from_move(+base: Nat,+sign: U32,+exp: U32,+need: U32,+b: U32,+c: U32,+d: U32,+sticky: Bool,+source: F.F64,
     word: {L.pow2(32n) == base : Nat},fit: N.lt(U32.to_nat(need),52n),head: N.lt(U32.to_nat(b),8n),
     +width: Nat,head_fit: N.lt(U32.to_nat(b),L.pow2(width)),budget: N.le(Nat.add(U32.to_nat(need),width),53n),
-    entry: {source == F.norm.left.room(need,room,sign,exp,F.W4{0,b,c,d},sticky) : F.F64},
-    pos: Move<sign,exp,need,room,F.W4{0,b,c,d},sticky>) -> Aligned<base,source,sign,F.W4{0,b,c,d},sticky>:
+    high: N.le(4097n,U32.to_nat(exp)),
+    entry: {source == F.norm.left.room(need,U32.sub(exp,4097),sign,exp,F.W4{0,b,c,d},sticky) : F.F64},
+    pos: Move<sign,exp,need,U32.sub(exp,4097),F.W4{0,b,c,d},sticky>) -> Aligned<base,source,sign,F.W4{0,b,c,d},sticky,exp>:
   match pos:
     case Fitting{guard,step}:
+      +room = U32.sub(exp,4097)
       +w : F.W4 = F.W4{0,b,c,d}
       +e = U32.sub(exp,need)
-      assemble(base,source,sign,e,need,b,c,d,sticky,word,fit,head,width,head_fit,budget,
+      assemble(base,source,sign,e,need,b,c,d,sticky,exp,word,fit,head,width,head_fit,budget,Exp.fitted(exp,need,high,guard),
         Equal.trans(F.F64,source,F.norm.left.room(need,room,sign,exp,w,sticky),F.round.go(sign,e,F.W4.shl(w,need),sticky),entry,step))
     case Limited{guard,step}:
+      +room = U32.sub(exp,4097)
       +w : F.W4 = F.W4{0,b,c,d}
       +short : N.lt(U32.to_nat(room),U32.to_nat(need)) =
         N.lt_of_not_le(U32.to_nat(need),U32.to_nat(room),(%L.u32_is_le_nat(need,room) : {_ == False{} : Bool}; guard))
       +short_budget = N.le_trans(Nat.add(U32.to_nat(room),width),Nat.add(U32.to_nat(need),width),53n,
         N.add_le_add_right(U32.to_nat(room),U32.to_nat(need),width,N.le_of_lt(U32.to_nat(room),U32.to_nat(need),short)),budget)
-      assemble(base,source,sign,4097,room,b,c,d,sticky,word,N.lt_trans(U32.to_nat(room),U32.to_nat(need),52n,short,fit),head,width,head_fit,short_budget,
+      assemble(base,source,sign,4097,room,b,c,d,sticky,exp,word,N.lt_trans(U32.to_nat(room),U32.to_nat(need),52n,short,fit),
+        head,width,head_fit,short_budget,Exp.limited(exp,high),
         Equal.trans(F.F64,source,F.norm.left.room(need,room,sign,exp,w,sticky),F.round.go(sign,4097,F.W4.shl(w,room),sticky),entry,step))
 
 def aligned(+base: Nat,+sign: U32,+exp: U32,+b: U32,+c: U32,+d: U32,+sticky: Bool,word: {L.pow2(32n) == base : Nat},
-    +lead: Leading<F.W4{0,b,c,d}>,head: N.lt(U32.to_nat(b),8n)) ->
-    Aligned<base,F.norm.go(F.Norm{sign,exp,F.W4{0,b,c,d},sticky}),sign,F.W4{0,b,c,d},sticky>:
+    +lead: Leading<F.W4{0,b,c,d}>,head: N.lt(U32.to_nat(b),8n),high: N.le(4097n,U32.to_nat(exp))) ->
+    Aligned<base,F.norm.go(F.Norm{sign,exp,F.W4{0,b,c,d},sticky}),sign,F.W4{0,b,c,d},sticky,exp>:
   Leading{+top,bit,nz,below,left,+count,+width,+fit,+budget} = lead
   +w : F.W4 = F.W4{0,b,c,d}
-  from_move(base,sign,exp,U32.sub(116,top),U32.sub(exp,4097),b,c,d,sticky,F.norm.go(F.Norm{sign,exp,w,sticky}),
-    word,count,head,width,fit,budget,route(sign,exp,w,sticky,Leading{top,bit,nz,below,left,count,width,fit,budget}),
+  from_move(base,sign,exp,U32.sub(116,top),b,c,d,sticky,F.norm.go(F.Norm{sign,exp,w,sticky}),
+    word,count,head,width,fit,budget,high,route(sign,exp,w,sticky,Leading{top,bit,nz,below,left,count,width,fit,budget}),
     move(sign,exp,top,w,sticky))
 
-def reader(+base: Nat,+sign: U32,+exp: U32,+w: F.W4,+sticky: Bool,word: {L.pow2(32n) == base : Nat},head: Q.Top<w>) ->
-    Aligned<base,F.norm.go(F.Norm{sign,exp,w,sticky}),sign,w,sticky>:
+def reader(+base: Nat,+sign: U32,+exp: U32,+w: F.W4,+sticky: Bool,word: {L.pow2(32n) == base : Nat},head: Q.Top<w>,
+    high: N.le(4097n,U32.to_nat(exp))) ->
+    Aligned<base,F.norm.go(F.Norm{sign,exp,w,sticky}),sign,w,sticky,exp>:
   Q.Top{+b,+c,+d,+form,lo,+hi} = head
-  %Equal.sym(F.W4,w,F.W4{0,b,c,d},form) : Aligned<base,F.norm.go(F.Norm{sign,exp,_,sticky}),sign,_,sticky>
-  aligned(base,sign,exp,b,c,d,sticky,word,top_case(U32.to_nat(b),b,c,d,{==},lo,hi),hi)
+  %Equal.sym(F.W4,w,F.W4{0,b,c,d},form) : Aligned<base,F.norm.go(F.Norm{sign,exp,_,sticky}),sign,_,sticky,exp>
+  aligned(base,sign,exp,b,c,d,sticky,word,top_case(U32.to_nat(b),b,c,d,{==},lo,hi),hi,high)
 
 def reader_under(+base: Nat,+sign: U32,+exp: U32,+w: F.W4,+sticky: Bool,word: {L.pow2(32n) == base : Nat},head: Q.Top<w>,
-    high: {U32.is_lt(exp,4097) == False{} : Bool}) -> Aligned<base,F.under(sign,exp,w,sticky),sign,w,sticky>:
+    +high: {U32.is_lt(exp,4097) == False{} : Bool}) -> Aligned<base,F.under(sign,exp,w,sticky),sign,w,sticky,exp>:
   %Equal.sym(F.F64,F.under(sign,exp,w,sticky),F.norm.go(F.Norm{sign,exp,w,sticky}),Under.unshifted(sign,exp,w,sticky,high)) :
-    Aligned<base,_,sign,w,sticky>
-  reader(base,sign,exp,w,sticky,word,head)
+    Aligned<base,_,sign,w,sticky,exp>
+  reader(base,sign,exp,w,sticky,word,head,N.le_of_not_lt(U32.to_nat(exp),4097n,
+    (%L.u32_is_lt_nat(exp,4097) : {_ == False{} : Bool}; high)))

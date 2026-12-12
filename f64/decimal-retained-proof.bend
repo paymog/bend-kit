@@ -5,6 +5,7 @@ import ./decimal-quotient-word-proof.bend as W
 import ./decimal-quotient-top-proof.bend as Q
 import ./decimal-nearest-proof.bend as Near
 import ./decimal-norm-route-proof.bend as Route
+import ./decimal-norm-exponent-proof.bend as Exp
 import ./decimal-reader-left-proof.bend as Shift
 import ./round-adjust-compose-proof.bend as Constants
 import ./round-remainder-proof.bend as Rem
@@ -112,8 +113,9 @@ def bound_aligned(+w: F.W4,+base: Nat,+limit: Nat,+k: U32,+width: Nat,+cap: Nat,
   %last : N.lt(Nat.mul(r,L.pow2(n)),_)
   bound_scaled(r,cap,width,n,p,scale,input,span,power)
 
-type Normalized<-base: Nat,-limit: Nat,-source: F.F64,-sign: U32,-w: F.W4,-sticky: Bool> is Type:
+type Normalized<-base: Nat,-limit: Nat,-source: F.F64,-sign: U32,-w: F.W4,-sticky: Bool,-original: U32> is Type:
   Normalized{exp: U32,shift: U32,
+    exponent_fit: Exp.Fits(original,shift,exp),
     step: {source == F.round.go(sign,exp,F.W4.shl(w,shift),sticky) : F.F64},
     exact: Rounded(sign,exp,sticky,base,limit,F.W4.shl(w,shift))}
 
@@ -123,12 +125,12 @@ def product_power(+n: Nat,+m: Nat,+x: Nat,+y: Nat,px: {L.pow2(n) == x : Nat},py:
   %py : {L.pow2(Nat.add(n,m)) == Nat.mul(L.pow2(n),_) : Nat}
   Field.pow2_add(n,m)
 
-def from_route(+base: Nat,+limit: Nat,+source: F.F64,+sign: U32,+w: F.W4,+sticky: Bool,
+def from_route(+base: Nat,+limit: Nat,+source: F.F64,+sign: U32,+w: F.W4,+sticky: Bool,+original: U32,
     +word: {L.pow2(32n) == base : Nat},cut: {U32.to_nat(2097152) == limit : Nat},+power: {L.pow2(U32.to_nat(21)) == limit : Nat},
-    room: N.lt(limit,base),route: Route.Aligned<base,source,sign,w,sticky>) ->
-    Normalized<base,limit,source,sign,w,sticky>:
-  Route.Aligned{+exp,+k,count,width,input,span,rank,step} = route
-  Normalized{exp,k,step,round_from_rank(sign,exp,sticky,base,limit,F.W4.shl(w,k),word,cut,power,
+    room: N.lt(limit,base),route: Route.Aligned<base,source,sign,w,sticky,original>) ->
+    Normalized<base,limit,source,sign,w,sticky,original>:
+  Route.Aligned{+exp,+k,count,width,input,span,exp_fit,rank,step} = route
+  Normalized{exp,k,exp_fit,step,round_from_rank(sign,exp,sticky,base,limit,F.W4.shl(w,k),word,cut,power,
     bound_aligned(w,base,limit,k,width,Nat.add(U32.to_nat(21),32n),span,input,rank,
       product_power(U32.to_nat(21),32n,limit,base,power,word)),room)}
 
@@ -144,7 +146,7 @@ def radix_room(+lo: Nat,+hi: Nat,+base: Nat,word: {L.pow2(hi) == base : Nat},les
 
 def reader_under(+base: Nat,+sign: U32,+exp: U32,+w: F.W4,+sticky: Bool,+word: {L.pow2(32n) == base : Nat},
     head: Q.Top<w>,high: {U32.is_lt(exp,4097) == False{} : Bool}) ->
-    Normalized<base,L.pow2(U32.to_nat(21)),F.under(sign,exp,w,sticky),sign,w,sticky>:
-  from_route(base,L.pow2(U32.to_nat(21)),F.under(sign,exp,w,sticky),sign,w,sticky,word,
+    Normalized<base,L.pow2(U32.to_nat(21)),F.under(sign,exp,w,sticky),sign,w,sticky,exp>:
+  from_route(base,L.pow2(U32.to_nat(21)),F.under(sign,exp,w,sticky),sign,w,sticky,exp,word,
     cut_at(21n,U32.to_nat(21),{==},Constants.upper_word_pow()),{==},radix_room(U32.to_nat(21),32n,base,word,{==}),
     Route.reader_under(base,sign,exp,w,sticky,word,head,high))
