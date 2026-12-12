@@ -6,8 +6,8 @@ import ./cursor-compose-proof.bend as Join
 import ../lemmas/array.bend as Tree
 
 def Step(-A: Type,-item: C.Cur -> C.Cur & A) -> Type:
-  @la:U32 -> @a:Tree.Tree<U32> -> @i:U32 -> @ae:U32 -> @lb:U32 -> @b:Tree.Tree<U32> -> @j:U32 -> @be:U32 -> @ok:Bool -> @s:String -> @lim:Nat ->
-  P.Layout<la,a,lb,b,lim> -> P.Windows<la,a,i,ae,lb,b,j,be,s> ->
+  @+la:U32 -> @+a:Tree.Tree<U32> -> @+i:U32 -> @+ae:U32 -> @+lb:U32 -> @+b:Tree.Tree<U32> -> @+j:U32 -> @+be:U32 -> @+ok:Bool -> @+s:String -> @+lim:Nat ->
+  @+stores:P.Layout<la,a,lb,b,lim> -> P.Windows<la,a,i,ae,lb,b,j,be,s> ->
   P.Related<A,la,a,ae,lb,b,be,item(K.cur(la,a,i,ae,ok)),item(K.cur(lb,b,j,be,ok))>
 
 def many(~A: Type,~item: C.Cur -> C.Cur & A,~step: Step(A,item),fuel: Nat,+la: U32,+a: Tree.Tree<U32>,+ae: U32,+lb: U32,+b: Tree.Tree<U32>,+be: U32,+lim: Nat,
