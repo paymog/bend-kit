@@ -2,6 +2,7 @@ import Base
 import ./f64.bend as F
 import ./trunc-model.bend as TruncModel
 import ./mul-round-model.bend as MulModel
+import ./add-round-model.bend as AddModel
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 
 law trunc_fractional_bits:
@@ -37,21 +38,16 @@ def one() -> F.F64:
 def bits(hi: U32, lo: U32) -> F.F64:
   F.F64{hi, lo}
 
-# 1 + 2^-53 is a tie. 1 is even, so the sum stays 1.
-law add_tie:
-  {F.F64.add(one(), bits(1017118720, 0)) == one() : F.F64}
+# Round the exact binary64 sum to nearest, ties to even; include all exceptional bit patterns.
+law add_correctly_rounded:
+  for a: F.F64
+  for b: F.F64
+  AddModel.Correct(L.pow2(32n),U32.to_nat(5235),a,b,F.F64.add(a,b))
 
-law add_overflow:
-  {F.F64.add(bits(2146435071, 4294967295), bits(2146435071, 4294967295)) == F.F64.inf() : F.F64}
-
-law add_subnormal:
-  {F.F64.add(bits(0, 1), bits(0, 1)) == bits(0, 2) : F.F64}
-
-law add_cancel:
-  {F.F64.add(one(), F.F64.neg(one())) == F.F64.zero() : F.F64}
-
-law add_neg_zero:
-  {F.F64.add(bits(2147483648, 0), bits(2147483648, 0)) == bits(2147483648, 0) : F.F64}
+law sub_correctly_rounded:
+  for a: F.F64
+  for b: F.F64
+  AddModel.CorrectSub(L.pow2(32n),U32.to_nat(5235),a,b,F.F64.sub(a,b))
 
 law div_third:
   {F.F64.div(one(), F.F64.from_u32(3)) == bits(1070945621, 1431655765) : F.F64}
@@ -61,12 +57,6 @@ law div_by_zero:
 
 law div_zero_zero:
   {F.F64.div(F.F64.zero(), F.F64.zero()) == F.F64.nan() : F.F64}
-
-law inf_minus_inf:
-  {F.F64.sub(F.F64.inf(), F.F64.inf()) == F.F64.nan() : F.F64}
-
-law nan_add:
-  {F.F64.add(F.F64.nan(), one()) == F.F64.nan() : F.F64}
 
 law eq_signed_zero:
   {F.F64.is_eq(bits(2147483648, 0), F.F64.zero()) == True{} : Bool}
