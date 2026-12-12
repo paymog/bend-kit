@@ -20,7 +20,11 @@ def upper_at(even: Bool,exact: Bool,+d: Nat,+edge: Nat,+q: Nat,+r: Nat,+x: Nat,
     dec: {Nat.add(r,Bool.pick(Nat,Bool.and(exact,Bool.not(even)),1n,0n)) == q : Nat},pos: N.lt(0n,d),
     proof: Edge<q,d,edge,exact>,fit: N.le(x,r)) -> Window.AsUpper(even,Nat.mul(x,d),edge):
   match even exact:
-    case True{} _:
+    case True{} False{}:
+      Edge{l,h,end} = proof
+      +q_eq = Equal.trans(Nat,r,Nat.add(r,0n),q,N.add_zero_sym(r),dec)
+      N.le_trans(Nat.mul(x,d),Nat.mul(q,d),edge,N.mul_le_mul_right(x,q,d,Cell.le_right_at(x,r,q,q_eq,fit)),l)
+    case True{} True{}:
       Edge{l,h,end} = proof
       +q_eq = Equal.trans(Nat,r,Nat.add(r,0n),q,N.add_zero_sym(r),dec)
       N.le_trans(Nat.mul(x,d),Nat.mul(q,d),edge,N.mul_le_mul_right(x,q,d,Cell.le_right_at(x,r,q,q_eq,fit)),l)
@@ -38,7 +42,11 @@ def upper_from(even: Bool,exact: Bool,+d: Nat,+edge: Nat,+q: Nat,+r: Nat,+x: Nat
     dec: {Nat.add(r,Bool.pick(Nat,Bool.and(exact,Bool.not(even)),1n,0n)) == q : Nat},
     proof: Edge<q,d,edge,exact>,inside: Window.AsUpper(even,Nat.mul(x,d),edge)) -> N.le(x,r):
   match even exact:
-    case True{} _:
+    case True{} False{}:
+      Edge{l,h,end} = proof
+      +q_eq = Equal.trans(Nat,r,Nat.add(r,0n),q,N.add_zero_sym(r),dec)
+      Cell.le_right_at(x,q,r,Equal.sym(Nat,r,q,q_eq),Window.require_upper(True{},x,q,d,edge,h,inside))
+    case True{} True{}:
       Edge{l,h,end} = proof
       +q_eq = Equal.trans(Nat,r,Nat.add(r,0n),q,N.add_zero_sym(r),dec)
       Cell.le_right_at(x,q,r,Equal.sym(Nat,r,q,q_eq),Window.require_upper(True{},x,q,d,edge,h,inside))
@@ -80,7 +88,7 @@ def strict_case(under: Bool,+a: Nat,+b: Nat,h: {Nat.is_lt(a,b) == under : Bool},
       +eq = N.le_antisymm(a,b,lo,N.le_of_not_lt(a,b,h))
       +test = Equal.trans(Bool,False{},Nat.is_eq(a,b),Nat.is_eq(a,a),e,
         Equal.cong(Nat,Bool,j => Nat.is_eq(a,j),b,a,Equal.sym(Nat,a,b,eq)))
-      Empty.absurd(N.lt(a,b),Trunc.false_true(Equal.sym(Bool,False{},True{},Equal.trans(Bool,False{},Nat.is_eq(a,a),True{},test,N.is_eq_refl(a)))))
+      Empty.absurd(N.lt(a,b),Trunc.false_true(Equal.trans(Bool,False{},Nat.is_eq(a,a),True{},test,N.is_eq_refl(a))))
 
 def endpoint(exact: Bool,+a: Nat,+b: Nat,lo: N.le(a,b),e: {exact == Nat.is_eq(a,b) : Bool}) -> Cell.Endpoint(exact,a,b):
   match exact:

@@ -65,17 +65,19 @@ def no_borrow(+h: U32,+l: U32,+sub: U32,+cap: Nat,fit: N.le(U32.to_nat(sub),U32.
       Equal.cong(Nat,Nat,j => D.push(cap,j,b),q,a,hi)))
 
 def native_branch(borrow: Bool,+cap: Nat,+h: U32,+l: U32,+sub: U32,word: {L.pow2(32n) == cap : Nat},
-    fit: N.le(U32.to_nat(sub),W.rank(cap,F.W2{h,l})),k_room: N.le(U32.to_nat(sub),cap),flag: {U32.is_lt(l,sub) == borrow : Bool}) ->
+    fit: N.le(U32.to_nat(sub),W.rank(cap,F.W2{h,l})),k_room: N.le(U32.to_nat(sub),cap),flag: {Nat.is_lt(U32.to_nat(l),U32.to_nat(sub)) == borrow : Bool}) ->
     {Nat.add(W.rank(cap,F.W2{U32.sub(U32.sub(h,0),F.u01(borrow)),U32.sub(l,sub)}),U32.to_nat(sub)) == W.rank(cap,F.W2{h,l}) : Nat}:
   match borrow:
-    case False{}: no_borrow(h,l,sub,cap,N.le_of_not_lt(U32.to_nat(l),U32.to_nat(sub),(%L.u32_is_lt_nat(l,sub) : {_ == False{} : Bool}; flag)))
-    case True{}: borrowed(h,l,sub,cap,word,(%L.u32_is_lt_nat(l,sub) : {_ == True{} : Bool}; flag),k_room,fit)
+    case False{}: no_borrow(h,l,sub,cap,N.le_of_not_lt(U32.to_nat(l),U32.to_nat(sub),flag))
+    case True{}: borrowed(h,l,sub,cap,word,flag,k_room,fit)
 
-def native_at(borrow: Bool,+cap: Nat,+h: U32,+l: U32,+sub: U32,word: {L.pow2(32n) == cap : Nat},
-    fit: N.le(U32.to_nat(sub),W.rank(cap,F.W2{h,l})),k_room: N.le(U32.to_nat(sub),cap),flag: {U32.is_lt(l,sub) == borrow : Bool}) ->
+def native_at(+borrow: Bool,+cap: Nat,+h: U32,+l: U32,+sub: U32,word: {L.pow2(32n) == cap : Nat},
+    fit: N.le(U32.to_nat(sub),W.rank(cap,F.W2{h,l})),k_room: N.le(U32.to_nat(sub),cap),+flag: {U32.is_lt(l,sub) == borrow : Bool}) ->
     {Nat.add(W.rank(cap,F.W2.sub(F.W2{h,l},F.W2{0,sub})),U32.to_nat(sub)) == W.rank(cap,F.W2{h,l}) : Nat}:
   %Equal.sym(Bool,U32.is_lt(l,sub),borrow,flag) : {Nat.add(W.rank(cap,F.W2{U32.sub(U32.sub(h,0),F.u01(_)),U32.sub(l,sub)}),U32.to_nat(sub)) == W.rank(cap,F.W2{h,l}) : Nat}
-  native_branch(borrow,cap,h,l,sub,word,fit,k_room,flag)
+  +nat = Nat.is_lt(U32.to_nat(l),U32.to_nat(sub))
+  native_branch(borrow,cap,h,l,sub,word,fit,k_room,Equal.trans(Bool,nat,U32.is_lt(l,sub),borrow,
+    Equal.sym(Bool,U32.is_lt(l,sub),nat,L.u32_is_lt_nat(l,sub)),flag))
 
 def native(+cap: Nat,w: F.W2,+sub: U32,word: {L.pow2(32n) == cap : Nat},fit: N.le(U32.to_nat(sub),W.rank(cap,w)),k_room: N.le(U32.to_nat(sub),cap)) ->
     {Nat.add(W.rank(cap,F.W2.sub(w,F.W2{0,sub})),U32.to_nat(sub)) == W.rank(cap,w) : Nat}:
