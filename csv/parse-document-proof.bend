@@ -62,10 +62,11 @@ def after(+r: List<&2, String>, +rs: List<&2, List<&2, String>>, +acc: List<&2, 
     enough: I.Enough(1n+p, i, len), got: Next.Next(len, t, lim, i, r, M.document(rs)),
     go: @+j: U32 -> @+pre: String -> I.Enough(p, j, len) -> Place.Place(len, t, lim, j, pre, M.document(rs)) -> R.Tape(t, len, j, M.document(rs)) ->
       Replay(rs, r <> acc, p, j, len, t)) -> Replay(r <> rs, acc, 1n+p, i, len, t):
-  (+j, +pre, place, tape, +read) = got
+  (+j, +pre, place, tape, read) = got
+  +seen : Next.Exact(len, t, i, j, r) = read
   -nx : C.Next = C.Row{M.bytes.row(r), Next.cursor(len, t, j)}
-  +progress : N.lt(U32.to_nat(i), U32.to_nat(j)) = (%read : I.IterStep(i, _); I.progress(i, len, t))
-  %Equal.sym(C.Next, C.next(Next.cursor(len, t, i)), nx, read) :
+  +progress : N.lt(U32.to_nat(i), U32.to_nat(j)) = (%seen : I.IterStep(i, _); I.progress(i, len, t))
+  %Equal.sym(C.Next, C.next(Next.cursor(len, t, i)), nx, seen) :
     {I.walk(1n+p, _, M.bytes(acc)) == Done{M.bytes(List.reverse.go(&2, List<&2, String>, r <> acc, rs))} : I.Output()}
   go(j, pre, I.next.room(p, i, len, j, enough, progress), place, tape)
 

@@ -103,7 +103,7 @@ def walk.next(+s: String, +y: String, +ys: List<&2, String>, +tail: String, +pre
     Row.Scanned(len, t, lim, i, sp, remaining(s, y <> ys, tail), tail, List.reverse.go(&2, String, s <> y <> ys, rev)):
   more(s, remaining(y, ys, tail), pre, len, t, lim, i, sp, rev, List.reverse.go(&2, String, y <> ys, s <> rev), tail, hu, oct, place, tape, hist, rec)
 
-def walk(+s: String, +rest: List<&2, String>, +tail: String, +pre: String, +len: U32, +t: T.Tree<U32>, +lim: Nat, +i: U32,
+def walk(+rest: List<&2, String>, +s: String, +tail: String, +pre: String, +len: U32, +t: T.Tree<U32>, +lim: Nat, +i: U32,
     +sp: List<&2, C.Span>, +rev: List<&2, String>, +hu: N.le(lim, L.pow2(32n)),
     cs: Input.Fields(lim, s <> rest), last: Last(Needs.needs(s), s, rest, i, sp), hist: Cut.Layout(len, t, sp, rev),
     place: Place.Place(len, t, lim, i, pre, remaining(s, rest, tail)), tape: R.Tape(t, len, i, remaining(s, rest, tail))) ->
@@ -120,8 +120,8 @@ def walk(+s: String, +rest: List<&2, String>, +tail: String, +pre: String, +len:
       +k = D.cursor(q, s, i)
       +j = U32.add(k, 1)
       +p = D.span(D.at(q, s, i), k)
-      +next_row : CommaTail(s, remaining(y, ys, tail), pre, len, t, lim, i, sp, rev, List.reverse.go(&2, String, y <> ys, s <> rev), tail) =
-        at => bytes => cuts => walk(y, ys, tail, (pre ++ w) ++ ",", len, t, lim, j, p <> sp, s <> rev, hu, next, last.previous(y, ys, j, p, sp), cuts, at, bytes)
+      next_row : CommaTail(s, remaining(y, ys, tail), pre, len, t, lim, i, sp, rev, List.reverse.go(&2, String, y <> ys, s <> rev), tail) =
+        at => bytes => cuts => walk(ys, y, tail, (pre ++ w) ++ ",", len, t, lim, j, p <> sp, s <> rev, hu, next, last.previous(y, ys, j, p, sp), cuts, at, bytes)
       walk.next(s, y, ys, tail, pre, len, t, lim, i, sp, rev, hu, oct, hist, place, tape, next_row)
 
 def active.last(q: Bool, +c: U32, +rest: String, +i: U32) -> final.sp(q, SCon{Chr{c}, rest}, i, Nil{}):
@@ -162,5 +162,5 @@ def scan(+ss: List<&2, String>, +tail: String, +pre: String, +len: U32, +t: T.Tr
       +new = remaining(x, y <> ys, tail)
       +eq = M.fields.many(x, y, ys, d)
       %Equal.sym(String, src, new, eq) : Row.Scanned(len, t, lim, i, Nil{}, _, tail, List.reverse(&2, String, x <> y <> ys))
-      walk(x, y <> ys, tail, pre, len, t, lim, i, Nil{}, Nil{}, hu, cs, Unit{}, Unit{},
+      walk(y <> ys, x, tail, pre, len, t, lim, i, Nil{}, Nil{}, hu, cs, Unit{}, Unit{},
         Place.rewrite(len, t, lim, i, pre, src, new, eq, place), (%eq : R.Tape(t, len, i, _); tape))

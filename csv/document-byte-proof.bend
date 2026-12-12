@@ -24,7 +24,7 @@ def field(q: Bool, +s: String, +tail: String, head: Oct.Octets(s), rest: Oct.Oct
   match q:
     case False{}: Oct.append(s, tail, head, rest)
     case True{}:
-      +ts = SCon{Chr{34}, tail}
+      +ts : String = SCon{Chr{34}, tail}
       Oct.cons(34, M.join("\"\"", M.chunks(s), ts), {==}, Oct.join("\"\"", M.chunks(s), ts, {==}, Oct.chunks(s, head), Oct.cons(34, tail, {==}, rest)))
 
 def more(+lim: Nat, +xs: List<&2, String>, +tail: String, cert: Input.Fields(lim, xs), rest: Oct.Octets(tail)) -> Oct.Octets(M.fields.more(xs, tail)):
@@ -62,9 +62,9 @@ def parse.packed(+len: U32, +t: T.Tree<U32>, +lim: Nat, +rs: List<&2, List<&2, S
     +cap: N.lt(Nat.add(U32.to_nat(len), 3n), lim), +text: {Bytes.to_string(Bytes.Bytes{len, T.reify(U32, t)}) == M.document(rs) : String},
     cs: Input.Rows(lim, rs), tape: R.Tape(t, len, 0, M.document(rs))) ->
     {C.parse(Bytes.Bytes{len, T.reify(U32, t)}) == Done{M.bytes(rs)} : I.Output()}:
-  -b : Bytes.Bytes = Bytes.Bytes{len, T.reify(U32, t)}
   +n = U32.to_nat(len)
-  %Equal.sym(I.Output(), C.parse(b), I.collect(b), I.agreement(b)) : {_ == Done{M.bytes(rs)} : I.Output()}
+  %Equal.sym(I.Output(), C.parse(Bytes.Bytes{len, T.reify(U32, t)}), I.collect(Bytes.Bytes{len, T.reify(U32, t)}),
+    I.agreement(Bytes.Bytes{len, T.reify(U32, t)})) : {_ == Done{M.bytes(rs)} : I.Output()}
   Parse.drive(rs, Nil{}, n, 0, len, t, lim, SNil{}, hu, canon, N.le_refl(n), cs, ({==}, length, text, cap), tape)
 
 def parse(+rs: List<&2, List<&2, String>>, +lim: Nat, +hu: N.le(lim, L.pow2(32n)),
