@@ -18,6 +18,9 @@ def mul_power(+a: Nat,+b: Nat,+s: Nat,+x: Nat,+y: Nat,aa: {L.pow2(a) == x : Nat}
 def full(+cap: Nat,+word: {L.pow2(32n) == cap : Nat}) -> {L.pow2(64n) == Nat.mul(cap,cap) : Nat}:
   mul_power(32n,32n,64n,cap,cap,word,word,{==})
 
+def block_at(+cap: Nat,+v: Nat,proof: {v == Nat.mul(cap,cap) : Nat}) -> {v == Product.block(cap) : Nat}:
+  proof
+
 def half_full(+cap: Nat,+hal: Nat,word: {L.pow2(32n) == cap : Nat},half: {L.pow2(31n) == hal : Nat}) ->
     {L.pow2(63n) == Nat.mul(hal,cap) : Nat}:
   mul_power(31n,32n,63n,hal,cap,half,word,{==})
