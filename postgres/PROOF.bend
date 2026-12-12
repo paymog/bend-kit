@@ -11,6 +11,7 @@ import ./feed-view-proof.bend as Feed
 import ./back-window-proof.bend as BackWindow
 import ./stream-whole-proof.bend as Stream
 import ./front-law-proof.bend as Front
+import ./back-law-proof.bend as Back
 
 def header_short(+len: U32, +pos: U32, h: N.lt(U32.to_nat(len),Nat.add(U32.to_nat(pos),5n))) ->
     {Bytes.fits(len,pos,5) == False{} : Bool}:
@@ -95,46 +96,10 @@ def Laws.enc_data_row():
 def Laws.enc_error():
   {==}
 
-def Laws.rt_auth_sasl():
-  {==}
-
-def Laws.rt_auth_sasl_continue():
-  {==}
-
-def Laws.rt_auth_sasl_final():
-  {==}
+def Laws.backend_encode_roundtrip(m,limit,valid,cap):
+  Back.legal(m,limit,valid,cap)
 
 def Laws.dec_auth_md5():
-  {==}
-
-def Laws.rt_parameter_status():
-  {==}
-
-def Laws.rt_backend_key_data():
-  {==}
-
-def Laws.rt_ready_for_query():
-  {==}
-
-def Laws.rt_row_description():
-  {==}
-
-def Laws.rt_row_description_empty():
-  {==}
-
-def Laws.rt_data_row():
-  {==}
-
-def Laws.rt_command_complete():
-  {==}
-
-def Laws.rt_error():
-  {==}
-
-def Laws.rt_notice():
-  {==}
-
-def Laws.rt_other():
   {==}
 
 def Laws.dec_short_length():
