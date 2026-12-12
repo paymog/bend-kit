@@ -5,6 +5,7 @@ import ../bytes/append-proof.bend as Packed
 import ./trunc-proof.bend as Trunc
 import ./decimal-quotient-word-proof.bend as W
 import ./decimal-restoring-proof.bend as Restore
+import ./decimal-right-shift-proof.bend as Shift
 import ./round-remainder-proof.bend as Rem
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
@@ -97,3 +98,8 @@ def floor(+base: Nat,+shift: U32,+w: F.W4,+exact: Bool,+scale: Nat,
     Certified<base,scale,W.rank(w,base),W.rank(F.W4.add(w,F.W4{0,0,0,2}),base),F.Fast.floor(shift,F.Cached{w,exact})>:
   +hi = F.W4.add(w,F.W4{0,0,0,2})
   outputs(base,scale,W.rank(w,base),W.rank(hi,base),F.W4.shr(w,shift),F.W4.shr(hi,shift),exact,lower,upper)
+
+def certified(+base: Nat,+shift: U32,+w: F.W4,+exact: Bool,+word: {L.pow2(32n) == base : Nat},+pos: N.lt(0n,base)) ->
+    Certified<base,L.pow2(U32.to_nat(shift)),W.rank(w,base),W.rank(F.W4.add(w,F.W4{0,0,0,2}),base),F.Fast.floor(shift,F.Cached{w,exact})>:
+  floor(base,shift,w,exact,L.pow2(U32.to_nat(shift)),Shift.exact(base,shift,w,word,pos),
+    Shift.exact(base,shift,F.W4.add(w,F.W4{0,0,0,2}),word,pos))
