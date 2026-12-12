@@ -109,10 +109,8 @@ def exp_sign(neg: Bool,+e: U32) ->
     case True{}: {==}
     case False{}: {==}
 
-def sci_acc(+d: U32,ds: List<&2,U32>) -> F.Dec:
-  match ds:
-    case Nil{}: F.Dec.push(False{},d,empty())
-    case Con{x,t}: frac_acc(d <> Nil{}, x <> t)
+def sci_acc(+d: U32,+ds: List<&2,U32>) -> F.Dec:
+  frac_acc(d <> Nil{},ds)
 
 def scientific_digits(+neg: Bool,+d: U32,ds: List<&2,U32>,+s: String,+cap: Nat,+word: {L.pow2(32n) == cap : Nat},+room: N.lt(58n,cap),
     first: N.lt(U32.to_nat(d),10n),valid: Replay.digits(ds)) ->
