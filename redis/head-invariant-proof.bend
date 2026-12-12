@@ -40,7 +40,8 @@ def miss(+t: U32,+i: U32,+len: U32,+a: Tree.Tree<U32>,+cut: U32,stack: List<&1,R
     Inv.Follows(R.head.eol(t,i,stack,(D.Buf(len,a),None{})),len,a,cut):
   +s = U32.add(i,1)
   +p = U32.sub(len,1)
-  Inv.given(R.SWait{R.SLine{t,i,U32.max(s,p),stack}},len,a,cut,Step.LineReady{inside,start,max_near(s,p),known})
+  +scan = U32.max(s,p)
+  Inv.given(R.SWait{R.SLine{t,i,scan,stack}},len,a,cut,Step.LineReady{inside,start,max_near(s,p),N.le_refl(U32.to_nat(scan)),known})
 
 def item(+t: U32,view: Tag.TagView<t,R.known(t)>,+s: U32,+e: U32,+len: U32,+a: Tree.Tree<U32>,+cut: U32,stack: List<&1,R.Frame>,
     after: N.le(U32.to_nat(cut),U32.to_nat(U32.add(e,2))),inside: N.lt(U32.to_nat(s),U32.to_nat(len)),yes: {R.known(t) == True{} : Bool}) ->
@@ -77,11 +78,11 @@ def seek_case(m: Maybe<&2,U32>,+t: U32,+i: U32,+scan: U32,+len: U32,+a: Tree.Tre
     Inv.Follows(R.head.eol(t,i,stack,(D.Buf(len,a),m)),len,a,cut):
   match m:
     case None{}:
-      Step.LineReady{inside,start,look,known} = ready
+      Step.LineReady{inside,start,look,cap,known} = ready
       miss(t,i,len,a,cut,stack,start,inside,known)
     case Some{+e}:
       Env{canon,size,fits,width} = env
-      Step.LineReady{inside,start,look,known} = ready
+      Step.LineReady{inside,start,look,cap,known} = ready
       hit(t,i,scan,e,len,a,cut,stack,start,inside,known,look,Head.seek_room(scan,e,len,a,limit,canon,size,fits,width,found))
 
 def seek(m: Maybe<&2,U32>,+t: U32,+i: U32,+scan: U32,+len: U32,+a: Tree.Tree<U32>,+cut: U32,+limit: Nat,
@@ -112,7 +113,7 @@ def classify(known: Bool,+t: U32,+i: U32,+len: U32,+a: Tree.Tree<U32>,+cut: U32,
     case False{}: missing(U32.is_eq(t,256),i,len,a,cut,stack,start)
     case True{}:
       +scan = U32.add(i,1)
-      line(t,i,scan,len,a,cut,limit,stack,env,Step.LineReady{inside,start,N.le_refl(U32.to_nat(scan)),eq})
+      line(t,i,scan,len,a,cut,limit,stack,env,Step.LineReady{inside,start,N.le_refl(U32.to_nat(scan)),max_near(scan,U32.sub(len,1)),eq})
 
 def head_fit(inside: Bool,+i: U32,+len: U32,+a: Tree.Tree<U32>,+cut: U32,+limit: Nat,stack: List<&1,R.Frame>,
     env: Env<len,a,limit>,start: N.le(U32.to_nat(cut),U32.to_nat(i)),+h: {Nat.is_lt(U32.to_nat(i),U32.to_nat(len)) == inside : Bool}) ->

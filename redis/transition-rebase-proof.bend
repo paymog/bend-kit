@@ -17,7 +17,8 @@ type BlobReady<-k: U32,-n: U32,-i: U32,-cut: U32> is Type:
 
 type LineReady<-t: U32,-i: U32,-scan: U32,-len: U32,-cut: U32> is Type:
   LineReady{inside: N.lt(U32.to_nat(i),U32.to_nat(len)),start: N.le(U32.to_nat(cut),U32.to_nat(i)),
-    look: N.le(U32.to_nat(U32.add(i,1)),U32.to_nat(scan)),known: {R.known(t) == True{} : Bool}}
+    look: N.le(U32.to_nat(U32.add(i,1)),U32.to_nat(scan)),
+    cap: N.le(U32.to_nat(scan),U32.to_nat(U32.max(U32.add(i,1),U32.sub(len,1)))),known: {R.known(t) == True{} : Bool}}
 
 def Ready(st: R.St,+len: U32,+cut: U32) -> Type:
   match st:
@@ -45,7 +46,7 @@ def rebase(st: R.St,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32>,
   match st:
     case R.SHead{+i,stack}: Head.head(i,old,a,len,b,cut,prior,limit,stack,env,prefix,ready,width)
     case R.SLine{+t,+i,+scan,stack}:
-      LineReady{inside,start,look,known} = ready
+      LineReady{inside,start,look,cap,known} = ready
       Line.line(t,i,scan,old,a,len,b,cut,prior,limit,stack,env,prefix,start,width,inside,look,known)
     case R.SBlob{+k,+n,+i,stack}:
       BlobReady{kind,tag,bound,start} = ready

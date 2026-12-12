@@ -68,11 +68,11 @@ def run(fuel: Nat,st: R.St,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<
         InvHead.head(i,old,a,cut,limit,stack,shape(old,a,len,b,prior,limit,env,width),h),
         next => more => run(f,next,old,a,len,b,cut,prior,limit,env,prefix,width,more))
     case 1n+ +f R.SLine{+t,+i,+s,stack}:
-      Step.LineReady{+inside,+start,+look,+known} = ready
+      Step.LineReady{+inside,+start,+look,cap,+known} = ready
       -left = R.head.eol(t,i,stack,Bytes.find.from(D.Buf(old,a),"\r\n",s))
       -right = R.head.eol(t,U32.sub(i,cut),stack,Bytes.find.from(D.Buf(len,b),"\r\n",U32.sub(s,cut)))
       descend(f,left,right,old,a,len,b,cut,Line.line(t,i,s,old,a,len,b,cut,prior,limit,stack,env,prefix,start,width,inside,look,known),
-        InvHead.line(t,i,s,old,a,cut,limit,stack,shape(old,a,len,b,prior,limit,env,width),Step.LineReady{inside,start,look,known}),
+        InvHead.line(t,i,s,old,a,cut,limit,stack,shape(old,a,len,b,prior,limit,env,width),Step.LineReady{inside,start,look,cap,known}),
         next => more => run(f,next,old,a,len,b,cut,prior,limit,env,prefix,width,more))
     case 1n+ +f R.SBlob{+k,+n,+i,stack}:
       Step.BlobReady{+kind,tag,+bound,+start} = ready
