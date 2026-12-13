@@ -12,7 +12,7 @@ Base58 with the Bitcoin alphabet (`123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkm
 | `decode.bytes(s: String) -> Maybe<&1, Bytes.Bytes>` | The octets, or `None` when a character is outside the alphabet. |
 | `encode(s: String) -> String`, `decode(s: String) -> Maybe<&2, String>` | The same, over a `String` of octet codes below 256. |
 
-This codec does not add a checksum. Base58Check callers must append the first four octets of double SHA-256 before encoding.
+There is no checksum here. Base58Check appends four octets of double SHA-256, which is an IO effect, so the `bitcoin` package adds it.
 
 The conversion runs in time quadratic in the input length, as every Base58 codec does. It is meant for short values such as keys and addresses.
 
