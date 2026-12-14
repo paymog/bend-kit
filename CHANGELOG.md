@@ -8,11 +8,13 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `files` 0.5.0.0: move path helpers to `pure.bend` so `bend PROOF.bend --verdict` can check path proofs without foreign effects (#1916).
 - `process` 0.6.0.0: move result conversion and error checks to `pure.bend` so proofs import no foreign effects; `bend PROOF.bend --verdict` now reaches the pure laws (#1916).
 - `random` 0.2.0.0: move `entropy` and `from_os` to `os.bend` so proofs import no foreign effects; `bend PROOF.bend --verdict` can check the pure generator (#1916).
 - `tty` 0.2.0.0: move terminal effects to `os.bend` so proofs import no foreign effects; `bend PROOF.bend --verdict` now reaches the BendTT kernel (#1916).
 ||||||| parent of 04f2574c (Keep OS entropy out of random proofs)
 ||||||| parent of 54a8cb8e (Keep foreign effects out of process proofs)
+||||||| parent of 8d202844 (Keep file-system effects out of path proofs)
 - Bitcoin protocol development moved to [Sigmoid](https://github.com/paymog/sigmoid-wallet). Existing hub imports still work. See the [migration note](bitcoin).
 - `f64` 0.1.4.3: separate decimal reader cutoff, exponent selection, and quotient steps for proof checking; parsing behavior is unchanged (#1415).
 - `f64` 0.1.4.2: separate alignment from rounding in the exact negative-exponent decimal reader; parsing behavior is unchanged (#1415).

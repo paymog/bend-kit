@@ -1,5 +1,6 @@
 import Base
 import ./files.bend as Fs
+import ./pure.bend as Path
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 
 def require(ok: Bool, message: String) -> IO(Unit):
@@ -89,7 +90,7 @@ def checked_size(pair: File & Result<&1, &1, U32 & String, U32 & U32>, hi: U32, 
 
 def packed(dir: String) -> IO(Unit):
   do IO<Unit>:
-    +path : String = Fs.path.join(dir, "packed")
+    +path : String = Path.path.join(dir, "packed")
     file : File <- IO.try(File, File.open(path, "w"))
     pair : File & Result<&1, &1, U32 & String, Unit> <-
       Fs.write.words(file, 5, Bytes.alloc(0))
@@ -144,7 +145,7 @@ def sparse.ran(ran: U32 & String & String) -> IO(Unit):
 
 def sparse(dir: String) -> IO(Unit):
   do IO<Unit>:
-    +path : String = Fs.path.join(dir, "sparse")
+    +path : String = Path.path.join(dir, "sparse")
     ran : U32 & String & String <- IO.try(U32 & String & String,
       Process.run("python3", ["-c",
         "import os,sys; p=sys.argv[1]; open(p,'wb').close(); os.truncate(p,5*1024**3); os.utime(p,ns=(5*1024**3*10**9,5*1024**3*10**9))",
@@ -156,20 +157,20 @@ def sparse(dir: String) -> IO(Unit):
 
 def main() -> IO(Unit):
   do IO<Unit>:
-    require(String.eq(Fs.path.parent("."), ".") &&
-      String.eq(Fs.path.parent("../.."), ".."), "relative parent is wrong")
-    require(String.eq(Fs.path.parent("/a/b"), "/a") &&
-      String.eq(Fs.path.parent("/a"), "/") &&
-      String.eq(Fs.path.parent("/"), "/"), "absolute parent must keep exactly one leading slash")
+    require(String.eq(Path.path.parent("."), ".") &&
+      String.eq(Path.path.parent("../.."), ".."), "relative parent is wrong")
+    require(String.eq(Path.path.parent("/a/b"), "/a") &&
+      String.eq(Path.path.parent("/a"), "/") &&
+      String.eq(Path.path.parent("/"), "/"), "absolute parent must keep exactly one leading slash")
     +dir : String <- IO.try(String, Fs.temp_dir())
     empty : List<&2, String> <- IO.try(List<&2, String>, Fs.list_dir(dir))
     require(List.is_empty(&2, String, empty), "new temp directory is not empty")
     packed(dir)
     sparse(dir)
-    +nested : String = Fs.path.join(dir, "nested/child")
+    +nested : String = Path.path.join(dir, "nested/child")
     IO.try(Unit, Fs.mkdir_all(nested))
     IO.try(Unit, Fs.mkdir_all(nested))
-    +file : String = Fs.path.join(dir, "original")
+    +file : String = Path.path.join(dir, "original")
     handle : File <- IO.try(File, File.open(file, "w"))
     result : File & Result<&1, &1, U32 & String, Unit> <- File.write(handle, "abc")
     finish_write(result)
@@ -178,11 +179,11 @@ def main() -> IO(Unit):
     failure : Result<&1, &1, U32 & String, Unit> <- Fs.mkdir_all(file)
     must_fail(failure)
     through_file : Result<&1, &1, U32 & String, Unit> <-
-      Fs.mkdir_all(Fs.path.join(file, "../created"))
+      Fs.mkdir_all(Path.path.join(file, "../created"))
     must_fail(through_file)
-    created : Bool <- Fs.exists(Fs.path.join(dir, "created"))
+    created : Bool <- Fs.exists(Path.path.join(dir, "created"))
     require(Bool.not(created), "mkdir_all crossed a regular file")
-    +moved : String = Fs.path.join(dir, "moved")
+    +moved : String = Path.path.join(dir, "moved")
     IO.try(Unit, Fs.rename(file, moved))
     old : Bool <- Fs.exists(file)
     require(Bool.not(old), "renamed source still exists")
@@ -190,6 +191,6 @@ def main() -> IO(Unit):
     require(names_ok(names), "directory listing is not sorted or complete")
     IO.try(Unit, Fs.remove(moved))
     IO.try(Unit, Fs.remove(nested))
-    IO.try(Unit, Fs.remove(Fs.path.join(dir, "nested")))
+    IO.try(Unit, Fs.remove(Path.path.join(dir, "nested")))
     IO.try(Unit, Fs.remove(dir))
     IO.print("filesystem smoke ok")

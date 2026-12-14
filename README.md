@@ -148,7 +148,7 @@ Each package README has the import, one example, and the limits that change the 
 
 | Package | Import | What it does |
 |---|---|---|
-| [`files`](files) | `bend-kit-files@0.4.0.4/files.bend` | POSIX paths, directories, and packed file IO. |
+| [`files`](files) | `bend-kit-files@0.5.0.0/files.bend` | POSIX path helpers in `pure.bend`, plus directory and packed file IO in `files.bend`. |
 | [`storage`](storage) | `bend-kit-storage@0.12.2.0/storage.bend` | A SHA-256 content-addressed store for artifact trees, with proved sync plans, HTTP sync, ingress checks, and reachability collection. |
 | [`stream`](stream) | `bend-kit-stream@0.5.1.0/stream.bend` | Bounded copies between files and TCP/TLS sockets. |
 | [`process`](process) | `bend-kit-process@0.6.0.0/process.bend` | Commands with a child working directory and byte-exact stdin, stdout, and stderr. |

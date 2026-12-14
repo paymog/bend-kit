@@ -1,5 +1,5 @@
 import Base
-import ./files.bend as F
+import ./pure.bend as F
 import ./path-segments-proof.bend as S
 
 def skip(+s: String) -> Bool:

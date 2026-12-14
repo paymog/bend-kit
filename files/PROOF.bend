@@ -1,5 +1,5 @@
 import Base
-import ./files.bend as Fs
+import ./pure.bend as Fs
 import ./LAWS.bend as Laws
 import ./path-segments-proof.bend as Segments
 import ./path-stack-proof.bend as Stack
