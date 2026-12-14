@@ -1,6 +1,6 @@
 import Base
 import ./property.bend as P
-import bend-kit-random@0.1.0.1/random.bend as Rand
+import bend-kit-random@0.2.0.0/random.bend as Rand
 
 def passed(~T: Type,~gen: Rand.Rng -> T & Rand.Rng,~test: T -> T & Bool,remaining: Nat,state: (T & Bool) & Rand.Rng) -> Bool:
   match remaining:
