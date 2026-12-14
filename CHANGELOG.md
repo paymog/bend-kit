@@ -8,6 +8,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `tty` 0.2.0.0: move terminal effects to `os.bend` so proofs import no foreign effects; `bend PROOF.bend --verdict` now reaches the BendTT kernel (#1916).
 - Bitcoin protocol development moved to [Sigmoid](https://github.com/paymog/sigmoid-wallet). Existing hub imports still work. See the [migration note](bitcoin).
 - `f64` 0.1.4.3: separate decimal reader cutoff, exponent selection, and quotient steps for proof checking; parsing behavior is unchanged (#1415).
 - `f64` 0.1.4.2: separate alignment from rounding in the exact negative-exponent decimal reader; parsing behavior is unchanged (#1415).
