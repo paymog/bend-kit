@@ -22,3 +22,4 @@ bend-kit-files@0.4.0.3  # #1836 re-pins direct users after files 0.4.0.4 publish
 bend-kit-files@0.4.0.4  # #1916: re-pin storage after files 0.5.0.0 publishes.
 bend-kit-f64@0.1.4.0  # #1885 re-pins JSON, protobuf, and stats after F64 0.1.4.2 publishes.
 bend-kit-random@0.1.0.1  # #1916: re-pin property after random 0.2.0.0 publishes.
+bend-kit-notch@0.4.0.6  # #1924 re-pins camber after notch 0.5.0.0 publishes.
