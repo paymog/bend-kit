@@ -5,6 +5,7 @@ import ../camber/camber.bend as C
 import bend-kit-http@0.45.1.2/pure.bend as Pure
 import ../template/template.bend as T
 import ../files/files.bend as Fs
+import ../files/pure.bend as Path
 import ../encoding/encoding.bend as Enc
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 
@@ -48,7 +49,7 @@ def laws.maybe(src: Maybe<&2, String>) -> Maybe<&2, List<&2, App.Law>>:
       Some{App.laws(text)}
 
 def at(+root: String, +name: String, file: String) -> String:
-  Fs.path.join(Fs.path.join(root, name), file)
+  Path.path.join(Path.path.join(root, name), file)
 
 def names.copy(xs: List<&1, String>) -> List<&2, String>:
   match xs:
@@ -72,7 +73,7 @@ def fragment.exited(result: U32 & (String & String)) -> IO(String):
 def fragment(+root: String, name: String, base: String, section: String, names: List<&2, String>, source: String) -> IO(String):
   do IO<String>:
     result : U32 & (String & String) <- IO.try(U32 & (String & String),
-      Process.run("python3", List.append(&1, String, [Fs.path.join(root, "site/render.py"), "--fragment", name, base, section], names.affine(names)), App.gfm(source), 4194304, 30000))
+      Process.run("python3", List.append(&1, String, [Path.path.join(root, "site/render.py"), "--fragment", name, base, section], names.affine(names)), App.gfm(source), 4194304, 30000))
     fragment.exited(result)
 
 def load(+root: String, +name: String, +base: String, +names: List<&2, String>) -> IO(App.Pkg):
@@ -109,7 +110,7 @@ def templates.go(names: List<&2, String>, +dir: String, m: Map<&2, List<&2, T.No
       IO.pure(Map<&2, List<&2, T.Node>>, m)
     case Con{+name, rest}:
       do IO<Map<&2, List<&2, T.Node>>>:
-        src : String <- read.text(Fs.path.join(dir, name ++ ".mustache"), 1048576)
+        src : String <- read.text(Path.path.join(dir, name ++ ".mustache"), 1048576)
         nodes : List<&2, T.Node> <- parsed(name, T.parse(src))
         templates.go(rest, dir, Map.set(&2, List<&2, T.Node>, m, name, nodes))
 
@@ -133,7 +134,7 @@ def write.checked(ok: Bool, +out: String, +path: String, body: Pure.Body) -> IO(
     case True{}:
       +file = out ++ App.file(path)
       do IO<Unit>:
-        IO.try(Unit, Fs.mkdir_all(Fs.path.parent(file)))
+        IO.try(Unit, Fs.mkdir_all(Path.path.parent(file)))
         handle : File <- IO.try(File, File.open(file, "w"))
         pair : File & Result<&1, &1, U32 & String, Unit> <- Fs.write_bytes(handle, body)
         written(pair)
@@ -155,10 +156,10 @@ def render(paths: List<&2, String>, +app: C.Application<App.Page, App.Site, C.Po
 def application(+root: String, +base: String, +names: List<&2, String>) -> IO(C.Application<App.Page, App.Site, C.Policy<Unit>> & List<&2, String>):
   do IO<C.Application<App.Page, App.Site, C.Policy<Unit>> & List<&2, String>>:
     +pkgs : List<&2, App.Pkg> <- load.all(names, root, base, names)
-    templates : Map<&2, List<&2, T.Node>> <- templates.go(["layout", "index", "package", "llms", "document"], Fs.path.join(root, "site/templates"), Map.new(&2, List<&2, T.Node>))
-    guide_source : String <- read.text(Fs.path.join(root, "site/getting-started.md"), 1048576)
-    changelog_source : String <- read.text(Fs.path.join(root, "CHANGELOG.md"), 1048576)
-    roadmap_source : String <- read.text(Fs.path.join(root, "ROADMAP.md"), 1048576)
+    templates : Map<&2, List<&2, T.Node>> <- templates.go(["layout", "index", "package", "llms", "document"], Path.path.join(root, "site/templates"), Map.new(&2, List<&2, T.Node>))
+    guide_source : String <- read.text(Path.path.join(root, "site/getting-started.md"), 1048576)
+    changelog_source : String <- read.text(Path.path.join(root, "CHANGELOG.md"), 1048576)
+    roadmap_source : String <- read.text(Path.path.join(root, "ROADMAP.md"), 1048576)
     guide : String <- fragment(root, "", base, "readme", names, guide_source)
     changelog : String <- fragment(root, "", base, "readme", names, changelog_source)
     roadmap : String <- fragment(root, "", base, "readme", names, roadmap_source)

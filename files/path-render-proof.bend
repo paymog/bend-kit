@@ -1,5 +1,5 @@
 import Base
-import ./files.bend as F
+import ./pure.bend as F
 import ./path-segments-proof.bend as S
 import ./path-stack-proof.bend as K
 import bend-mathlib@0.8.0.0/bool.bend as BoolP
