@@ -1,5 +1,6 @@
 import Base
 import ./tty.bend as Tty
+import ./os.bend as TtyOs
 
 def expect(name: String, ok: Bool) -> IO(Unit):
   match ok:
@@ -26,9 +27,9 @@ def main() -> IO(Unit):
     expect("no padding below current width", String.eq(Tty.pad_right("界", 1), "界") &&
       String.eq(Tty.pad_right("\u{600}", 0), "\u{600}"))
     expect("explicit style", String.eq(Tty.style(True{}, 31, "red"), "\u{1B}[31mred\u{1B}[0m"))
-    tty : Bool <- Tty.stdout_tty()
-    size : Maybe<&1, U32 & U32> <- Tty.size()
-    color : Bool <- Tty.color_enabled()
-    automatic : String <- Tty.auto_style(31, "red")
+    tty : Bool <- TtyOs.stdout_tty()
+    size : Maybe<&1, U32 & U32> <- TtyOs.size()
+    color : Bool <- TtyOs.color_enabled()
+    automatic : String <- TtyOs.auto_style(31, "red")
     IO.print("terminal=" ++ flag(tty) ++ " size=" ++ dimensions(size) ++ " color=" ++ flag(color))
     IO.print("automatic=" ++ automatic)
