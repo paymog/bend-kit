@@ -9,7 +9,7 @@ import ./shrink-text-proof.bend as Text
 import ./shrink-bytes-proof.bend as Packed
 import ./property.bend as Prop
 import ./shrink.bend as Shrink
-import bend-kit-random@0.1.0.1/random.bend as Rand
+import bend-kit-random@0.2.0.0/random.bend as Rand
 
 def Laws.reported_counterexample_fails(T,gen,copy,shrink,test,tested,copied,seed,trials):
   Sound.run(~T,~gen,~copy,~shrink,~test,~tested,~copied,seed,trials)

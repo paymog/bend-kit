@@ -166,7 +166,7 @@ Each package README has the import, one example, and the limits that change the 
 | [`notch`](notch) | `bend-kit-notch@0.5.0.0/notch.bend` | Leveled logfmt or JSON-lines logging. |
 | [`tty`](tty) | `bend-kit-tty@0.2.0.0/tty.bend` | Terminal display width and ANSI styling. Terminal detection and size are in `os.bend`. |
 | [`router`](router) | `bend-kit-router@0.2.0.1/router.bend` | Prepared HTTP routes. Target parsing is `target.bend`. |
-| [`property`](property) | `bend-kit-property@0.4.0.3/property.bend` | Seeded generators, shrinking, and a property runner. |
+| [`property`](property) | `bend-kit-property@0.4.0.4/property.bend` | Seeded generators, shrinking, and a property runner. |
 | [`lemmas`](lemmas) | `bend-kit-lemmas@0.1.5.1/lemmas.bend` | Proved laws that relate `Word` and `U32` arithmetic to `Nat`, on top of `bend-mathlib`. |
 
 ### Services

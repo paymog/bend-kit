@@ -8,6 +8,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `property` 0.4.0.4: re-pin `bend-kit-random` to 0.2.0.0, whose `random.bend` holds no OS entropy, so `bend PROOF.bend --verdict` reaches no foreign effects (#1916).
 - `planner` 0.6.0.0: move the planning and scheduling models to `pure.bend` so proofs import no foreign effects. `bend PROOF.bend --verdict` can now reach the kernel check (#1916).
 - `archive` 0.8.0.0: move ZIP reading to `read.bend` so proofs import no foreign effects; `bend PROOF.bend --verdict` now checks the pure imports (#1916).
 - `notch` 0.5.0.0: move stamped output to `io.bend` so proofs import no foreign effects; `bend PROOF.bend --verdict` now reaches BendTT (#1916).
