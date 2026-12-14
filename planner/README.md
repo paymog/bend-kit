@@ -3,10 +3,11 @@
 Dependency plans for builds and task graphs. `plan` gives the dependency closure of the requested targets in an order where every prerequisite comes first, or says which node is missing or which cycle blocks the plan. `invalidate` finds what an input change makes stale, and `exec` decides which nodes run, which are reused, and which are skipped. `build` runs real commands on top of them. `LAWS.bend` states these properties for every graph, and `PROOF.bend` proves them.
 
 ```bend
-import bend-kit-planner@0.5.1.3/planner.bend as P
+import bend-kit-planner@0.6.0.0/pure.bend as P
 ```
 
-It imports `bend-kit-bytes@0.3.3.3`, `bend-kit-hash@0.3.2.4`, `bend-kit-files@0.4.0.3`, `bend-kit-process@0.5.2.4`, and `bend-kit-collections@0.1.6.0`.
+`pure.bend` contains the planning and scheduling models. It imports `bend-kit-collections@0.1.6.0`.
+`planner.bend` contains the build runner. It imports `pure.bend`, `bend-kit-bytes@0.3.3.3`, `bend-kit-hash@0.3.2.4`, `bend-kit-files@0.4.0.3`, `bend-kit-process@0.5.2.4`, and `bend-kit-collections@0.1.6.0`.
 
 ## Example
 
@@ -14,7 +15,7 @@ Build `app` from `lib`. A second build reuses both; a change to `lib.c` rebuilds
 
 ```bend
 import Base
-import bend-kit-planner@0.5.1.3/planner.bend as P
+import bend-kit-planner@0.6.0.0/planner.bend as P
 
 def tasks() -> List<&2, P.Task>:
   [P.Task{"app", ["lib"], ["cc", "-o", "app", "main.c", "lib.o"], ["main.c"]},
@@ -59,7 +60,7 @@ The pure core is generic. A node id has any `Data` type `K` with an equality tes
 
 ## API
 
-Import `planner.bend` as `P`. The pure functions take `~K` and `~eq` as templates, as in `P.plan(~String, ~String.eq, g, ts)`.
+Import `pure.bend` as `P`. The pure functions take `~K` and `~eq` as templates, as in `P.plan(~String, ~String.eq, g, ts)`.
 
 | def | result |
 |---|---|
@@ -82,7 +83,7 @@ Import `planner.bend` as `P`. The pure functions take `~K` and `~eq` as template
 | `Cycle{path}` | each node of `path` requires the next, and the last is the first, as in `["a", "b", "a"]` |
 | `Refused{}` | the candidate failed the check; a planner bug |
 
-The build layer fixes `K` to `String`.
+Import `planner.bend` for the build runner. It fixes `K` to `String`. An `Outcome` uses the `Status` type from `pure.bend`.
 
 | def | result |
 |---|---|
@@ -137,7 +138,7 @@ Every law takes `eq` as sound: `eq(x, y)` gives `x == y`. The completeness and p
 
 ## Trust boundary
 
-The proofs cover the pure core. They do not cover hashing, the disk, or the commands.
+The laws and proofs import `pure.bend`, not `planner.bend`. They do not cover hashing, the disk, or the commands.
 
 - **Declared dependencies.** Reuse is safe only when each task declares every task whose output it reads, and lists every source file it reads in `inputs`. A read that the declarations miss is not tracked.
 - **Inputs are sources.** `build` hashes all inputs before it runs a command. List only files that no task writes; an edge to the task that writes a file covers that file.

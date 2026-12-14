@@ -1,7 +1,7 @@
 # Planner benchmark: the parallel run model on the planned graph, Bend only (see README.md).
 import Base
 import ../../time/time.bend as Time
-import ../planner.bend as P
+import ../pure.bend as P
 import bend-kit-collections@0.1.6.0/order.bend as Order
 
 def id(+i: U32) -> String:
