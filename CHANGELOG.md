@@ -8,6 +8,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `archive` 0.8.0.0: move ZIP reading to `read.bend` so proofs import no foreign effects; `bend PROOF.bend --verdict` now checks the pure imports (#1916).
 - `notch` 0.5.0.0: move stamped output to `io.bend` so proofs import no foreign effects; `bend PROOF.bend --verdict` now reaches BendTT (#1916).
 - `files` 0.5.0.0: move path helpers to `pure.bend` so `bend PROOF.bend --verdict` can check path proofs without foreign effects (#1916).
 - `process` 0.6.0.0: move result conversion and error checks to `pure.bend` so proofs import no foreign effects; `bend PROOF.bend --verdict` now reaches the pure laws (#1916).

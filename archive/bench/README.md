@@ -1,6 +1,6 @@
 # ZIP read benchmark
 
-This times reading every entry of one fixed ZIP file, in Bend (`Archive.read`), in C with libarchive, and in Python with `zipfile`. JavaScript is omitted: neither Bun nor Node ships a ZIP reader.
+This times reading every entry of one fixed ZIP file, in Bend (`read` from `../read.bend`), in C with libarchive, and in Python with `zipfile`. JavaScript is omitted: neither Bun nor Node ships a ZIP reader.
 
 ## Run
 
@@ -26,7 +26,7 @@ You need `bend`, `cc`, `python3`, and libarchive (`brew install libarchive`; set
 
 At the default N: **71** entries, **1,470,576** data bytes, **654,999** zip bytes with CRC-32 **cdde9f56** under Python 3's bundled zlib (another zlib may give other deflate bytes; the data and checksum stay the same).
 
-Each program reads `out/fixture.zip` before the timer starts. The timed op, **`read`**, parses the central directory and inflates or copies every entry: one `Archive.read(16777216, input)` call, one `zipfile.ZipFile` plus `read()` of each entry, or one libarchive `zip_seekable` pass. Each checks every entry's CRC-32.
+Each program reads `out/fixture.zip` before the timer starts. The timed op, **`read`**, parses the central directory and inflates or copies every entry: one `A.read(16777216, input)` call, one `zipfile.ZipFile` plus `read()` of each entry, or one libarchive `zip_seekable` pass. Each checks every entry's CRC-32.
 
 After the timer stops, each program prints a checksum over the entries in archive order: `h = h*31 + x` in wrapping u32, over the method (0 or 8), the CRC-32, each name byte, then each data byte. Names are the raw ASCII bytes from the archive. libarchive does not expose the method or the CRC, so `bench.c` takes the method from libarchive's per-entry format name and recomputes the CRC with zlib. Expected at the default N: **569062501**.
 
