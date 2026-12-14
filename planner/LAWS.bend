@@ -1,5 +1,5 @@
 import Base
-import ./planner.bend as P
+import ./pure.bend as P
 import bend-kit-collections@0.1.6.0/LAWS.bend as Col
 
 # Every member of s has all its prerequisites in s.
