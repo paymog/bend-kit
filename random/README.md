@@ -3,7 +3,7 @@
 A seeded xoshiro128** generator. Unbiased ranges, `F32` in `[0, 1)`, and Fisher-Yates shuffles. Not for cryptography. Secrets use `crypto`'s `random.words`.
 
 ```bend
-import bend-kit-random@0.1.0.1/random.bend as Rand
+import bend-kit-random@0.2.0.0/random.bend as Rand
 ```
 
 ```bend
@@ -17,9 +17,15 @@ def main() -> IO(Unit):
 
 `seed` builds an `Rng`. The state must not be all zeros. `next`, `below`, `range`, `unit`, and `shuffle` return the drawn value beside the next `Rng`. Pass that `Rng` on. The same seed draws the same stream. No OS entropy enters those functions.
 
-`entropy` reads four `U32` words from the OS through effects in `effs/random.c` and `effs/random.js`. `from_os` calls `entropy` and converts its result to an `Rng`. The native effect uses `getentropy`. Proofs do not cover host code.
+`random.bend` contains the seeded generator. The laws and proofs import no OS effects.
 
-`property` imports `bend-kit-random@0.1.0.1` for its generators.
+To seed a generator from the OS, import `os.bend`:
+
+```bend
+import bend-kit-random@0.2.0.0/os.bend as RandomOs
+```
+
+`RandomOs.entropy` reads four `U32` words through `effs/random.c` or `effs/random.js`. The native effect uses `getentropy`. `RandomOs.from_os` uses these words to build a `Rand.Rng`. Proofs do not cover host code.
 
 | def | result |
 |---|---|
