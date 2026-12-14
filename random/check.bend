@@ -1,5 +1,6 @@
 import Base
 import ./random.bend as Rand
+import ./os.bend as Os
 
 def require(ok: Bool, message: String) -> IO(Unit):
   match ok:
@@ -45,7 +46,7 @@ def main() -> IO(Unit):
     +ys : List<&2, U32> = perm(Rand.shuffle(~U32, xs, Rand.seed(1)))
     require(Bool.not(same(xs, ys)), "shuffle left 1000 items in order")
     require(same(List.sort(~U32, ~U32.is_le, ys), xs), "shuffle is not a permutation")
-    a : Rand.Rng <- IO.try(Rand.Rng, Rand.from_os())
-    b : Rand.Rng <- IO.try(Rand.Rng, Rand.from_os())
+    a : Rand.Rng <- IO.try(Rand.Rng, Os.from_os())
+    b : Rand.Rng <- IO.try(Rand.Rng, Os.from_os())
     require(Bool.not(state_eq(a, b)), "two OS seeds are equal")
     IO.print("random ok")
