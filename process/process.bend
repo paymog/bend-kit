@@ -1,6 +1,7 @@
 # Subprocesses and process-level OS access, with byte-exact input and output.
 import Base
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import ./pure.bend as Pure
 
 # Environment entries are KEY=VALUE; they override inherited variables.
 # The command is an executable name or path, never a shell expression.
@@ -93,21 +94,13 @@ def signal.poll() -> IO(U32):
   import "./effs/process.c"
   import "./effs/process.js"
 
-def run.result(r: Result<&1, &1, U32 & String, U32 & String & String>) ->
-  Result<&1, &1, U32 & String, U32 & Bytes.Bytes & Bytes.Bytes>:
-  match r:
-    case Fail{err}:
-      Fail{err}
-    case Done{(code, out, err)}:
-      Done{(code, Bytes.from_string(out), Bytes.from_string(err))}
-
 def run(cmd: String, args: List<&2, String>, env: List<&2, String>,
         cwd: String, stdin: Bytes.Bytes) ->
   IO(Result<&1, &1, U32 & String, U32 & Bytes.Bytes & Bytes.Bytes>):
   do IO<Result<&1, &1, U32 & String, U32 & Bytes.Bytes & Bytes.Bytes>>:
     result : Result<&1, &1, U32 & String, U32 & String & String> <-
       run.raw(cmd, args, env, cwd, Bytes.to_string(stdin))
-    return run.result(result)
+    return Pure.run.result(result)
 
 # run with run.bounded.raw's deadline, output cap, and group kill.
 def run.bounded(cmd: String, args: List<&2, String>, env: List<&2, String>,
@@ -116,13 +109,4 @@ def run.bounded(cmd: String, args: List<&2, String>, env: List<&2, String>,
   do IO<Result<&1, &1, U32 & String, U32 & Bytes.Bytes & Bytes.Bytes>>:
     result : Result<&1, &1, U32 & String, U32 & String & String> <-
       run.bounded.raw(cmd, args, env, cwd, Bytes.to_string(stdin), ms, max_out)
-    return run.result(result)
-
-# A deadline miss: code is the host's ETIMEDOUT, passed as timeout (from
-# etimedout()), since ETIMEDOUT differs between systems.
-def timed_out(timeout: U32, code: U32) -> Bool:
-  U32.is_eq(code, timeout)
-
-# Output past max_out: EFBIG is 27 on Linux and macOS.
-def too_big(code: U32) -> Bool:
-  U32.is_eq(code, 27)
+    return Pure.run.result(result)

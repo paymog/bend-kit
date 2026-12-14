@@ -1,5 +1,5 @@
 import Base
-import ./process.bend as Process
+import ./pure.bend as Process
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 
 law run.failure:

@@ -1,6 +1,7 @@
 import Base
 import ./process.bend as Proc
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import ./pure.bend as Pure
 
 def expect.yes(ok: Bool, message: String) -> IO(Unit):
   match ok:
@@ -179,7 +180,7 @@ def expect.wait.pids() -> IO(Unit):
 def expect.etimedout.os(+os: String, +timeout: U32) -> IO(Unit):
   do IO<Unit>:
     expect.yes(Bool.or(Bool.not(String.eq(os, "Linux\n")), U32.is_eq(timeout, 110)), "Linux ETIMEDOUT is 110")
-    expect.yes(Bool.or(Bool.not(String.eq(os, "Linux\n")), Bool.not(Proc.timed_out(timeout, 60))),
+    expect.yes(Bool.or(Bool.not(String.eq(os, "Linux\n")), Bool.not(Pure.timed_out(timeout, 60))),
       "Linux 60 is ENOSTR, not a timeout")
     expect.yes(Bool.or(Bool.not(String.eq(os, "Darwin\n")), U32.is_eq(timeout, 60)), "Darwin ETIMEDOUT is 60")
 
@@ -193,7 +194,7 @@ def expect.run.timeout(value: Result<&1, &1, U32 & String, U32 & Bytes.Bytes & B
                        timeout: U32, message: String) -> IO(Unit):
   match value:
     case Fail{(code, _)}:
-      expect.yes(Proc.timed_out(timeout, code), message)
+      expect.yes(Pure.timed_out(timeout, code), message)
     case Done{_}:
       IO.die(Unit, 1, message)
 
@@ -201,7 +202,7 @@ def expect.run.too_big(value: Result<&1, &1, U32 & String, U32 & Bytes.Bytes & B
                        message: String) -> IO(Unit):
   match value:
     case Fail{(code, _)}:
-      expect.yes(Proc.too_big(code), message)
+      expect.yes(Pure.too_big(code), message)
     case Done{_}:
       IO.die(Unit, 1, message)
 
