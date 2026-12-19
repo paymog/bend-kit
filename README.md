@@ -90,7 +90,7 @@ Each package README has the import, one example, and the limits that change the 
 | [`bech32`](bech32) | `bend-kit-bech32@0.1.0.2/bech32.bend` | Bech32 and Bech32m strings, with proven round trip and canonical decode. |
 | [`base58`](base58) | `bend-kit-base58@0.1.0.1/base58.bend` | Base58 with the Bitcoin alphabet, with proven round trip and canonical decode. |
 | [`unicode`](unicode) | `bend-kit-unicode@0.1.1.0/unicode.bend` | Unicode 17.0 category, NFC/NFD/NFKD, case folding, and grapheme clusters. |
-| [`regex`](regex) | `bend-kit-regex@0.11.0.1/regex.bend` | Linear-time RE2 matching, with capture groups and `(?i)`. |
+| [`regex`](regex) | `bend-kit-regex@0.11.0.2/regex.bend` | Linear-time RE2 matching, with capture groups and `(?i)`. |
 | [`parse`](parse) | `bend-kit-parse@0.2.0.1/parse.bend` | Parser combinators over text. `parse/json.bend` is a JSON grammar on them, not the `json` package. |
 | [`fmt`](fmt) | `bend-kit-fmt@0.1.0.0/fmt.bend` | A string builder, `{}` formatting, padding, and shortest `F32` text. |
 | [`text`](text) | `bend-kit-text@0.2.2.6/text.bend` | Myers diff with unified output, Levenshtein distance, and word wrap by display width. |
@@ -106,7 +106,7 @@ Each package README has the import, one example, and the limits that change the 
 | [`f64`](f64) | `bend-kit-f64@0.1.4.3/f64.bend` | IEEE 754 binary64 arithmetic, square root, integer conversion, and shortest decimal text. Soft-float on two `U32` halves. |
 | [`f32array`](f32array) | `bend-kit-f32array@0.2.5.0/f32array.bend` | Packed `F32` arrays: get, set, slice, map, fold, zip, pairwise and compensated dot and sum, max, and little- or big-endian `Bytes` and files. |
 | [`bignum`](bignum) | `bend-kit-bignum@0.1.0.1/bigint.bend` | Exact integers, decimals, and rationals. Import `decimal.bend` or `rational.bend` for those types. |
-| [`stats`](stats) | `bend-kit-stats@0.1.8.1/stats.bend` | Mean, variance, standard deviation, quantiles, a histogram, and linear regression over `F64` lists, plus `U32` gcd, lcm, and integer square root. |
+| [`stats`](stats) | `bend-kit-stats@0.1.8.2/stats.bend` | Mean, variance, standard deviation, quantiles, a histogram, and linear regression over `F64` lists, plus `U32` gcd, lcm, and integer square root. |
 | [`json`](json) | `bend-kit-json@0.7.3.2/json.bend` | JSON values as RFC 8259, over `Bytes`. |
 | [`csv`](csv) | `bend-kit-csv@0.3.0.5/csv.bend` | RFC 4180 records over `Bytes`. |
 | [`cbor`](cbor) | `bend-kit-cbor@0.4.0.0/cbor.bend` | RFC 8949 encode and decode over `Bytes`. |
@@ -199,6 +199,7 @@ Each package is one folder. The folder name is the package name.
   LAWS.bend        the claims
   PROOF.bend       a proof of each claim
   check.bend       native examples, when the package has them
+  fixtures.bend    fixed inputs with reference outputs, run by check.bend
   effs/            .c and .js effects, when the package has them
   bench/           timings, run by hand
 ```

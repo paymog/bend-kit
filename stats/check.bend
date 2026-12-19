@@ -1,6 +1,7 @@
 import Base
 import bend-kit-f64@0.1.4.0/f64.bend as F
 import ./stats.bend as S
+import ./fixtures.bend as Fx
 
 def n(k: U32) -> F.F64:
   F.F64.from_u32(k)
@@ -123,3 +124,4 @@ def main() -> IO(Unit):
     IO.print("gcd " ++ U32.show(S.U32.gcd(1071, 462)))
     IO.print("isqrt " ++ U32.show(S.U32.isqrt(1000000)))
     selection.assert(Bool.and(selection.lists(4n, Nil{}), selection.fallback()))
+    Fx.run()
