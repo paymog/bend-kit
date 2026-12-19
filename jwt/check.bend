@@ -1,5 +1,6 @@
 import Base
 import ./jwt.bend as Jwt
+import ./fixtures.bend as Fx
 import bend-kit-json@0.7.3.2/json.bend as Json
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 
@@ -184,3 +185,4 @@ def main() -> IO(Unit):
     signs("claims repeat a nested name", "BadClaim", s5)
     s4 : Result<&1, &1, Jwt.Err, String> <- Jwt.sign(Jwt.RS256{}, hk(), None{}, claims())
     signs("rs256 with an hmac key", "KeyType", s4)
+    Fx.run()

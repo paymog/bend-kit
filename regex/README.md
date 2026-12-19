@@ -3,7 +3,7 @@
 Regular expressions in pure Bend, with matching in linear time. It uses RE2 syntax and a Pike VM (a Thompson NFA with capture slots). It does not backtrack, so a pattern cannot cause ReDoS.
 
 ```bend
-import bend-kit-regex@0.11.0.1/regex.bend as Re
+import bend-kit-regex@0.11.0.2/regex.bend as Re
 
 # Re.compile(pat) is Some{re}, or None for a syntax error.
 # Re.find(re, s) gives the leftmost match: the span of group 0, then one entry per group.
@@ -34,7 +34,7 @@ With a `String`, positions count its code points, not octets. With `Bytes`, the 
 | Anchors | `^ \A` start of text, `$ \z` end of text, `\b \B` word boundary |
 | Case folding | a leading `(?i)`, for the whole pattern |
 
-These are syntax errors, not silent mismatches: any flag but a leading `(?i)` (so `a(?i)b`, `(?i:a)` and `(?s)`), named groups, `\x` hex escapes, POSIX classes such as `[:alpha:]`, backreferences, and a repetition of a repetition (`a**`). The `LAWS.bend` fixtures, and 600 random patterns, give the same spans as Go's `regexp`, which implements RE2.
+These are syntax errors, not silent mismatches: any flag but a leading `(?i)` (so `a(?i)b`, `(?i:a)` and `(?s)`), named groups, `\x` hex escapes, POSIX classes such as `[:alpha:]`, backreferences, and a repetition of a repetition (`a**`). The `fixtures.bend` cases, and 600 random patterns, give the same spans as Go's `regexp`, which implements RE2.
 
 ## Case folding
 

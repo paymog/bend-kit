@@ -20,39 +20,6 @@ import ./sse-next-proof.bend as Next
 import ./sse-compose-proof.bend as Compose
 import ./sse-partition-proof.bend as Partition
 
-def Laws.sse_whole():
-  {==}
-
-def Laws.sse_ones():
-  {==}
-
-def Laws.sse_twos():
-  {==}
-
-def Laws.sse_threes():
-  {==}
-
-def Laws.sse_crlf_cut():
-  {==}
-
-def Laws.sse_cr_blank():
-  {==}
-
-def Laws.sse_retry():
-  {==}
-
-def Laws.sse_retry_bad():
-  {==}
-
-def Laws.sse_names():
-  {==}
-
-def Laws.sse_id():
-  {==}
-
-def Laws.sse_event_drain_fixture():
-  {==}
-
 def loop_want(g: Nat, a: Array<U32>, pos: U32, cr: Bool, st: Sse.St, len: U32) ->
   {Sse.loop(g, Sse.LWant{a, pos, cr, st}, len) == Sse.stop(Sse.LWant{a, pos, cr, st}, len) : Sse.Reader & Sse.Next}:
   match g:
@@ -87,60 +54,5 @@ def Laws.sse_crlf_skip(len, pos, a, b, more, first):
   %Equal.sym(Array<U32> & U32, Bytes.peek(a, pos), (b, 10), first) : {Sse.skip.byte(pos, _) == (b, (pos + 1 : U32), False{}) : Array<U32> & U32 & Bool}
   {==}
 
-def Laws.sse_large_chunk():
-  {==}
-
 def Laws.sse_runtime_feed_composition(prefix, tail, a, b, len, src, pos, seen, cr, st, la, left, lb, right, limit, hu, ea, eb, ha, hb, hab, hc, shape, ra, rb, valid):
   Boundary.feed_composition(prefix, tail, a, b, len, src, pos, seen, cr, st, la, left, lb, right, limit, hu, ea, eb, ha, hb, hab, hc, shape, ra, rb, valid)
-
-def Laws.reply_anthropic():
-  {==}
-
-def Laws.reply_openai():
-  {==}
-
-def Laws.reply_utf8():
-  {==}
-
-def Laws.reply_bad():
-  {==}
-
-def Laws.ev_anthropic_text():
-  {==}
-
-def Laws.ev_anthropic_tool():
-  {==}
-
-def Laws.ev_anthropic_ping():
-  {==}
-
-def Laws.ev_anthropic_stop():
-  {==}
-
-def Laws.ev_anthropic_error():
-  {==}
-
-def Laws.ev_openai_text():
-  {==}
-
-def Laws.ev_openai_role():
-  {==}
-
-def Laws.ev_openai_done():
-  {==}
-
-def Laws.ev_openai_error():
-  {==}
-
-def Laws.body_anthropic():
-  {==}
-
-def Laws.body_anthropic_plain():
-  {==}
-
-def Laws.body_openai():
-  {==}
-
-def Laws.body_openai_plain():
-  {==}
-

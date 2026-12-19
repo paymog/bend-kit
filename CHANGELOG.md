@@ -8,6 +8,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `regex` 0.11.0.2 and `stats` 0.1.8.2: the README names `fixtures.bend`, which now holds the fixed cases that `LAWS.bend` held. `check.bend` runs them as compiled assertions. `fmt`, `jwt`, and `llm` move their fixtures the same way with no version change.
 - `bech32` 0.1.0.2: prove that XOR cancels over the bits instead of a table of 1024 pairs. `bend PROOF.bend --verdict` takes 2 seconds instead of 141 (#1928).
 - `property` 0.4.0.4: re-pin `bend-kit-random` to 0.2.0.0, whose `random.bend` holds no OS entropy, so `bend PROOF.bend --verdict` reaches no foreign effects (#1916).
 - `planner` 0.6.0.0: move the planning and scheduling models to `pure.bend` so proofs import no foreign effects. `bend PROOF.bend --verdict` can now reach the kernel check (#1916).
