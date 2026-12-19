@@ -1,5 +1,6 @@
 import Base
 import ./netip.bend as Netip
+import ./fixtures.bend as Fx
 
 def ok(label: String, passed: Bool) -> IO(Unit):
   match passed:
@@ -85,3 +86,4 @@ def main() -> IO(Unit):
     ok("invalid prefix syntax", prefix.invalid(["1.2.3.4/", "1.2.3.4/-1", "1.2.3.4/33", "1.2.3.4/024", "1.2.3.4/1/2", "::1/129", "::1/abc", "::1/1.0"]))
     ok("address equality", Netip.eq(Netip.V4{3221225985}, Netip.V4{3221225985}))
     ok("family inequality", Bool.not(Netip.eq(Netip.V4{0}, Netip.V6{0, 0, 0, 0})))
+    Fx.run()

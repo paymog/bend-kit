@@ -4,6 +4,7 @@ import ./native.bend as Native
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import ./encode.bend as Encode
 import bend-kit-bits@0.4.0.2/bits.bend as Bits
+import ./fixtures.bend as Fx
 
 def show(m: Maybe<&1, Bytes.Bytes>) -> IO(Unit):
   match m:
@@ -376,3 +377,4 @@ def main() -> IO(Unit):
     stream.test(1, "hello brotli", False{}, brotli())
     stream.test(2, "hello zstd", True{}, frames())
     stream.test(2, "hello zstd", False{}, frames())
+    Fx.run()

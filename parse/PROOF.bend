@@ -471,85 +471,10 @@ def Laws.rec_preserves_cursor(A, F, open, next, len, valid_open, valid_next, c, 
   rec_cursor(~A,~F,~open,~next,~len,~valid_open,~valid_next,1n+P.fuel(c),P.progress(P.Step<A,F>,P.off(c),open(c)),Nil{},
     progress_cursor(P.Step<A,F>,P.off(c),len,open(c),valid_open(c,h)))
 
-def Laws.satisfy_ok():
-  {==}
-
-def Laws.satisfy_err():
-  {==}
-
-def Laws.lit_err():
-  {==}
-
-def Laws.map_ok():
-  {==}
-
-def Laws.map_err():
-  {==}
-
-def Laws.bind_ok():
-  {==}
-
-def Laws.bind_err():
-  {==}
-
 def Laws.seq_ok():
   {==}
 
 def Laws.seq_err_second():
-  {==}
-
-def Laws.left_ok():
-  {==}
-
-def Laws.right_ok():
-  {==}
-
-def Laws.alt_first():
-  {==}
-
-def Laws.alt_second():
-  {==}
-
-def Laws.alt_err_join():
-  {==}
-
-def Laws.alt_err_further():
-  {==}
-
-def Laws.opt_some():
-  {==}
-
-def Laws.opt_none():
-  {==}
-
-def Laws.many_run():
-  {==}
-
-def Laws.many_zero():
-  {==}
-
-def Laws.many1_run():
-  {==}
-
-def Laws.many1_err():
-  {==}
-
-def Laws.text_ok():
-  {==}
-
-def Laws.sep_by1_run():
-  {==}
-
-def Laws.sep_by1_trailing():
-  {==}
-
-def Laws.sep_by_zero():
-  {==}
-
-def Laws.run_ok():
-  {==}
-
-def Laws.run_extra():
   {==}
 
 def Laws.rec_error_offset():
@@ -650,4 +575,3 @@ def Laws.unclosed_rejects():
 
 def Laws.empty_rejects():
   {==}
-

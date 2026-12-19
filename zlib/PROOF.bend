@@ -30,33 +30,3 @@ def Laws.inflate_bad_type(len, buf, header, reserved, read):
 
 def Laws.gzip_trailer_truncated(len, buf, at, out, header, body, short):
   Bad.gz_truncated(len, buf, at, out, header, body, short)
-
-def Laws.inflate_stored():
-  {==}
-
-def Laws.inflate_fixed():
-  {==}
-
-def Laws.inflate_dynamic():
-  {==}
-
-def Laws.inflate_truncated():
-  {==}
-
-def Laws.gunzip_fname():
-  {==}
-
-def Laws.gunzip_all_flags():
-  {==}
-
-def Laws.gunzip_members():
-  {==}
-
-def Laws.gunzip_junk():
-  {==}
-
-def Laws.unzlib_ok():
-  {==}
-
-def Laws.inflate_matches():
-  {==}

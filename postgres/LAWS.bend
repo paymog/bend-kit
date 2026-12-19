@@ -73,94 +73,6 @@ law backend_chunking:
 def b(+s: String) -> Bytes.Bytes:
   Bytes.from_string(s)
 
-def unhex(m: Maybe<&1, Bytes.Bytes>) -> Bytes.Bytes:
-  match m:
-    case Some{x}:
-      x
-    case None{}:
-      Bytes.new(0)
-
-# Hex fixtures, as a capture tool prints them.
-def x(+h: String) -> Bytes.Bytes:
-  unhex(Bytes.from_hex(h))
-
-def hex(m: C.Front) -> String:
-  Bytes.to_hex(C.encode(m))
-
-def hex.back(m: C.Back) -> String:
-  Bytes.to_hex(C.encode.back(m))
-
-def got.end(m: C.Back, r: C.Reader & U32) -> Maybe<&1, C.Back>:
-  (rd, +k) = r
-  Bool.pick(Maybe<&1, C.Back>, U32.is_eq(k, 0), Some{m}, None{})
-
-# One message that uses up every byte read.
-def got(r: C.Reader & C.Next) -> Maybe<&1, C.Back>:
-  (rd, n) = r
-  match n:
-    case C.Got{m}:
-      got.end(m, C.pending(rd))
-    case C.Want{}:
-      None{}
-    case C.Bad{}:
-      None{}
-
-def step.of(r: C.Reader & C.Next) -> C.Next:
-  (rd, n) = r
-  n
-
-def step(+h: String) -> C.Next:
-  step.of(C.next(C.feed(C.reader(), x(h))))
-
-# ---- fixtures
-
-def id.field() -> C.Field:
-  C.Field{b("id"), 16384, 1, 23, 4, 4294967295, 0}
-
-def rfc.first() -> Bytes.Bytes:
-  b("n,,n=user,r=rOprNGfwEbeRWgbNEkqO")
-
-def missing() -> List<&1, C.Notice>:
-  [C.Notice{83, b("ERROR")}, C.Notice{67, b("42P01")}, C.Notice{77, b("relation \"x\" does not exist")}]
-
-# ---- frontend wire bytes
-
-law enc_startup:
-  {hex(C.Startup{[C.Param{b("user"), b("alice")}, C.Param{b("database"), b("app")}]}) == "00000021000300007573657200616c696365006461746162617365006170700000" : String}
-
-law enc_ssl_request:
-  {hex(C.SSLRequest{}) == "0000000804d2162f" : String}
-
-law enc_password:
-  {hex(C.Password{b("secret")}) == "700000000b73656372657400" : String}
-
-law enc_sasl_initial:
-  {hex(C.SASLInitial{b("SCRAM-SHA-256"), rfc.first()}) == "7000000036534352414d2d5348412d32353600000000206e2c2c6e3d757365722c723d724f70724e476677456265525767624e456b714f" : String}
-
-law enc_sasl_response:
-  {hex(C.SASLResponse{b("c=biws,r=x")}) == "700000000e633d626977732c723d78" : String}
-
-law enc_parse:
-  {hex(C.Parse{b(""), b("SELECT $1::int"), [23]}) == "500000001a0053454c4543542024313a3a696e7400000100000017" : String}
-
-law enc_bind:
-  {hex(C.Bind{b(""), b(""), [], [Some{b("42")}, None{}], []}) == "4200000016000000000002000000023432ffffffff0000" : String}
-
-law enc_describe:
-  {hex(C.Describe{80, b("")}) == "44000000065000" : String}
-
-law enc_execute:
-  {hex(C.Execute{b(""), 0}) == "45000000090000000000" : String}
-
-law enc_sync:
-  {hex(C.Sync{}) == "5300000004" : String}
-
-law enc_close:
-  {hex(C.CloseMsg{83, b("s1")}) == "430000000853733100" : String}
-
-law enc_terminate:
-  {hex(C.Terminate{}) == "5800000004" : String}
-
 # Mode, canonical field buffers, legal discriminants, and representable widths are input conditions.
 law frontend_roundtrip:
   for +mode: U32
@@ -169,29 +81,6 @@ law frontend_roundtrip:
   for valid: Front.LegalFront<mode,m,limit>
   for cap: N.le(limit,L.pow2(32n))
   {C.decode.front(mode,C.encode(m)) == Some{m} : Maybe<&1,C.Front>}
-
-law dec_front_trailing:
-  {C.decode.front(1, x("530000000400")) == None{} : Maybe<&1, C.Front>}
-
-law dec_front_bad_kind:
-  {C.decode.front(1, x("44000000065800")) == None{} : Maybe<&1, C.Front>}
-
-# ---- backend wire bytes
-
-law enc_auth_ok:
-  {hex.back(C.AuthOk{}) == "520000000800000000" : String}
-
-law enc_auth_sasl:
-  {hex.back(C.AuthSASL{[b("SCRAM-SHA-256")]}) == "52000000170000000a534352414d2d5348412d3235360000" : String}
-
-law enc_row_description:
-  {hex.back(C.RowDescription{[id.field()]}) == "540000001b0001696400000040000001000000170004ffffffff0000" : String}
-
-law enc_data_row:
-  {hex.back(C.DataRow{[Some{b("42")}, None{}, Some{b("")}]}) == "44000000140003000000023432ffffffff00000000" : String}
-
-law enc_error:
-  {hex.back(C.ErrorResponse{missing()}) == "4500000030534552524f5200433432503031004d72656c6174696f6e2022782220646f6573206e6f742065786973740000" : String}
 
 # Each legal backend message fills its encoded frame exactly.
 law backend_encode_roundtrip:
@@ -213,33 +102,3 @@ law backend_decode_roundtrip:
   for headroom: N.lt(7n,limit)
   for cap: N.le(limit,L.pow2(32n))
   Replay.FrameReceipt<len,tree,pos,C.next(C.Reader{Cursor.bytes(len,tree),pos}),C.encode.back>
-
-# MD5 (code 5) is out of scope: it arrives typed, with its salt.
-law dec_auth_md5:
-  {got(C.next(C.feed(C.reader(), x("520000000c0000000501020304")))) == Some{C.AuthOther{5, x("01020304")}} : Maybe<&1, C.Back>}
-
-# ---- framing and malformed bodies
-
-law dec_short_length:
-  {step("5a00000003") == C.Bad{} : C.Next}
-
-law dec_huge_length:
-  {step("447fffffff") == C.Bad{} : C.Next}
-
-law dec_bad_status:
-  {step("5a0000000558") == C.Bad{} : C.Next}
-
-law dec_no_nul:
-  {step("430000000541") == C.Bad{} : C.Next}
-
-law dec_trailing:
-  {step("520000000c0000000000000000") == C.Bad{} : C.Next}
-
-law dec_col_overrun:
-  {step("440000000b00010000000541") == C.Bad{} : C.Next}
-
-law dec_col_negative:
-  {step("440000000b0001fffffffe41") == C.Bad{} : C.Next}
-
-law dec_notice_unterminated:
-  {step("450000000b534552524f5200") == C.Bad{} : C.Next}

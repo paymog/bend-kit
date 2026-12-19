@@ -1056,39 +1056,6 @@ def Laws.admit_rejects(D, B, eq, s, claimed, computed, o, he):
   %Equal.sym(Bool, eq(claimed, computed), False{}, he) : {S.admit.if(D, B, _, S.Store.put(~D, ~B, ~eq, s, claimed, o), s) == None{} : Maybe<&2, S.Store<D, B>>}
   {==}
 
-def Laws.fixture_root():
-  {==}
-
-def Laws.fixture_build():
-  {==}
-
-def Laws.fixture_fuel():
-  {==}
-
-def Laws.fixture_dedup():
-  {==}
-
-def Laws.fixture_missing():
-  {==}
-
-def Laws.fixture_plan():
-  {==}
-
-def Laws.fixture_tamper():
-  {==}
-
-def Laws.fixture_gc():
-  {==}
-
-def Laws.fixture_index_build():
-  {==}
-
-def Laws.fixture_index_dedup():
-  {==}
-
-def Laws.fixture_index_plan():
-  {==}
-
 # ---- The index refines the list store.
 
 def CRefl(~D: Data, ~cmp: D -> D -> Cmp) -> Type:

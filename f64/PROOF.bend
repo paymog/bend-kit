@@ -32,65 +32,8 @@ def Laws.sub_correctly_rounded(a,b):
 def Laws.div_correctly_rounded(a,b):
   Div.theorem(a,b)
 
-def Laws.eq_signed_zero():
-  {==}
-
-def Laws.nan_not_eq():
-  {==}
-
-def Laws.lt_sign():
-  {==}
-
 def Laws.read_show(x, nn):
   ReadShow.exact(x, nn)
 
-def Laws.read_tie():
-  {==}
-
-def Laws.read_neg_exp():
-  {==}
-
-def Laws.read_overflow():
-  {==}
-
-def Laws.read_inf():
-  {==}
-
-def Laws.read_no_digits():
-  {==}
-
-def Laws.read_no_exp_digits():
-  {==}
-
 def Laws.sqrt_rounds_to_nearest_even(a):
   Sqrt.exact(a)
-
-def Laws.to_u32_max():
-  {==}
-
-def Laws.to_u32_overflow():
-  {==}
-
-def Laws.to_u32_neg_half():
-  {==}
-
-def Laws.to_u32_neg_one():
-  {==}
-
-def Laws.to_u32_nan():
-  {==}
-
-def Laws.to_u32_inf():
-  {==}
-
-def Laws.to_u32_neg_inf():
-  {==}
-
-def Laws.to_u32_fraction():
-  {==}
-
-def Laws.to_u32_word_boundary():
-  {==}
-
-def Laws.to_u32_subnormal():
-  {==}

@@ -9,6 +9,7 @@ import bend-kit-time@0.3.0.6/pure.bend as Time
 import bend-kit-url@0.4.1.0/url.bend as Url
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-wire@0.4.9.0/wire.bend as Wire
+import ./fixtures.bend as Fx
 
 # A local authorization server on an OS-picked port, then every flow against it through Hairpin.
 
@@ -303,3 +304,4 @@ def main() -> IO(Unit):
     st : String <- str("state", rst)
     b : Listener & U32 <- IO.try(Listener & U32, Wire.listen("127.0.0.1", 0))
     flows(st, b)
+    Fx.run()

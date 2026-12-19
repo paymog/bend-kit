@@ -34,12 +34,3 @@ law json_roundtrip:
   for size: N.lt(Nat.add(Scan.len(Model.utf8(Notch.render(Notch.Logger{min, Notch.Json{}, ctx}, t, lvl, msg, fs))), 3n), lim)
   {Json.parse.bytes(Json.utf8(Notch.render(Notch.Logger{min, Notch.Json{}, ctx}, t, lvl, msg, fs))) ==
     Some{Value.reify(Model.expected(ctx, t, lvl, msg, fs))} : Maybe<&1, Json.Val>}
-
-# A logfmt value is quoted when empty or when it has whitespace, control, '=', quote or DEL.
-law text_quote:
-  {Notch.render(Notch.text(Notch.Debug{}), None{}, Notch.Debug{}, "hi",
-    [Notch.str("a", ""), Notch.str("b", "x=y"), Notch.str("c", "é/ok"), Notch.str("d e", "q\""),
-     Notch.str("f", "x\u{a0}y"), Notch.str("g", "x\u{2003}y")]) ==
-    "level=DEBUG msg=hi a=\"\" b=\"x=y\" c=é/ok \"d e\"=\"q\\\"\" f=\"x\u{a0}y\" g=\"x\u{2003}y\"" : String}
-
-

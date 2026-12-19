@@ -37,95 +37,11 @@ def Laws.feed_preserves_unread_bytes(la,a,pos,lb,b,lim,ca,cb,room,cap):
 def Laws.backend_chunking(actions,fuel,len,tree,lim,wire,canon,cap,room,chunks):
   Stream.whole(actions,fuel,len,tree,lim,wire,canon,cap,room,chunks)
 
-def Laws.enc_startup():
-  {==}
-
-def Laws.enc_ssl_request():
-  {==}
-
-def Laws.enc_password():
-  {==}
-
-def Laws.enc_sasl_initial():
-  {==}
-
-def Laws.enc_sasl_response():
-  {==}
-
-def Laws.enc_parse():
-  {==}
-
-def Laws.enc_bind():
-  {==}
-
-def Laws.enc_describe():
-  {==}
-
-def Laws.enc_execute():
-  {==}
-
-def Laws.enc_sync():
-  {==}
-
-def Laws.enc_close():
-  {==}
-
-def Laws.enc_terminate():
-  {==}
-
 def Laws.frontend_roundtrip(mode,m,limit,valid,cap):
   Front.legal(mode,m,limit,valid,cap)
-
-def Laws.dec_front_trailing():
-  {==}
-
-def Laws.dec_front_bad_kind():
-  {==}
-
-def Laws.enc_auth_ok():
-  {==}
-
-def Laws.enc_auth_sasl():
-  {==}
-
-def Laws.enc_row_description():
-  {==}
-
-def Laws.enc_data_row():
-  {==}
-
-def Laws.enc_error():
-  {==}
 
 def Laws.backend_encode_roundtrip(m,limit,valid,cap):
   Back.legal(m,limit,valid,cap)
 
 def Laws.backend_decode_roundtrip(len,tree,pos,limit,store,fit,headroom,cap):
   Replay.canonical(len,tree,pos,limit,store,fit,headroom,cap)
-
-def Laws.dec_auth_md5():
-  {==}
-
-def Laws.dec_short_length():
-  {==}
-
-def Laws.dec_huge_length():
-  {==}
-
-def Laws.dec_bad_status():
-  {==}
-
-def Laws.dec_no_nul():
-  {==}
-
-def Laws.dec_trailing():
-  {==}
-
-def Laws.dec_col_overrun():
-  {==}
-
-def Laws.dec_col_negative():
-  {==}
-
-def Laws.dec_notice_unterminated():
-  {==}

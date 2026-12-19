@@ -284,107 +284,17 @@ law rec_preserves_cursor:
 def cur(s: String, +o: U32, n: Nat) -> P.Cur:
   P.Cur{s, o, n}
 
-def is_a(+c: U32) -> Bool:
-  U32.is_eq(c, 97)
-
 def a(c: P.Cur) -> P.Res<U32>:
   P.char(97, c)
 
 def b(c: P.Cur) -> P.Res<U32>:
   P.char(98, c)
 
-def comma(c: P.Cur) -> P.Res<U32>:
-  P.char(44, c)
-
-# Primitives
-# ----------
-
-law satisfy_ok:
-  {P.satisfy(~is_a, "a", P.start("ax")) == P.Ok{97, cur("x", 1, 1n)} : P.Res<U32>}
-
-law satisfy_err:
-  {P.satisfy(~is_a, "an a", P.start("x")) == P.Err{0, "an a"} : P.Res<U32>}
-
-law lit_err:
-  {P.lit("nx", P.start("null")) == P.Err{0, "\"nx\""} : P.Res<String>}
-
-# Combinators
-# -----------
-
-law map_ok:
-  {P.map(~U32, ~U32, ~(x => (x + 1 : U32)), ~a, P.start("a")) == P.Ok{98, cur("", 1, 0n)} : P.Res<U32>}
-
-law map_err:
-  {P.map(~U32, ~U32, ~(x => (x + 1 : U32)), ~a, P.start("b")) == P.Err{0, "\"a\""} : P.Res<U32>}
-
-law bind_ok:
-  {P.bind(~U32, ~U32, ~a, ~(x => c => P.char((x + 1 : U32), c)), P.start("ab")) == P.Ok{98, cur("", 2, 0n)} : P.Res<U32>}
-
-law bind_err:
-  {P.bind(~U32, ~U32, ~a, ~(x => c => P.char((x + 1 : U32), c)), P.start("aa")) == P.Err{1, "\"b\""} : P.Res<U32>}
-
 law seq_ok:
   {P.seq(~U32, ~U32, ~a, ~b, P.start("ab")) == P.Ok{(97, 98), cur("", 2, 0n)} : P.Res<P.Both(U32, U32)>}
 
 law seq_err_second:
   {P.seq(~U32, ~U32, ~a, ~b, P.start("aa")) == P.Err{1, "\"b\""} : P.Res<P.Both(U32, U32)>}
-
-law left_ok:
-  {P.left(~U32, ~U32, ~a, ~b, P.start("ab")) == P.Ok{97, cur("", 2, 0n)} : P.Res<U32>}
-
-law right_ok:
-  {P.right(~U32, ~U32, ~a, ~b, P.start("ab")) == P.Ok{98, cur("", 2, 0n)} : P.Res<U32>}
-
-law alt_first:
-  {P.alt(~U32, ~a, ~b, P.start("a")) == P.Ok{97, cur("", 1, 0n)} : P.Res<U32>}
-
-law alt_second:
-  {P.alt(~U32, ~a, ~b, P.start("b")) == P.Ok{98, cur("", 1, 0n)} : P.Res<U32>}
-
-# Both fail at the same offset: both wants.
-law alt_err_join:
-  {P.alt(~U32, ~a, ~b, P.start("c")) == P.Err{0, "\"a\" or \"b\""} : P.Res<U32>}
-
-# The branch that got further names the error.
-law alt_err_further:
-  {P.alt(~U32, ~(c => P.right(~U32, ~U32, ~a, ~a, c)), ~b, P.start("ac")) == P.Err{1, "\"a\""} : P.Res<U32>}
-
-law opt_some:
-  {P.opt(~U32, ~a, P.start("a")) == P.Ok{Some{97}, cur("", 1, 0n)} : P.Res<Maybe<&2, U32>>}
-
-law opt_none:
-  {P.opt(~U32, ~a, P.start("b")) == P.Ok{None{}, cur("b", 0, 1n)} : P.Res<Maybe<&2, U32>>}
-
-law many_run:
-  {P.many(~U32, ~a, P.start("aab")) == P.Ok{[97, 97], cur("b", 2, 1n)} : P.Res<List<&2, U32>>}
-
-law many_zero:
-  {P.many(~U32, ~a, P.start("b")) == P.Ok{Nil{}, cur("b", 0, 1n)} : P.Res<List<&2, U32>>}
-
-law many1_run:
-  {P.many1(~U32, ~a, P.start("aa")) == P.Ok{[97, 97], cur("", 2, 0n)} : P.Res<List<&2, U32>>}
-
-law many1_err:
-  {P.many1(~U32, ~a, P.start("b")) == P.Err{0, "\"a\""} : P.Res<List<&2, U32>>}
-
-law text_ok:
-  {P.text(~List<&2, U32>, ~(c => P.many(~U32, ~a, c)), P.start("aab")) == P.Ok{"aa", cur("b", 2, 1n)} : P.Res<String>}
-
-law sep_by1_run:
-  {P.sep_by1(~U32, ~U32, ~a, ~comma, P.start("a,a")) == P.Ok{[97, 97], cur("", 3, 0n)} : P.Res<List<&2, U32>>}
-
-# A trailing separator is left in the input.
-law sep_by1_trailing:
-  {P.sep_by1(~U32, ~U32, ~a, ~comma, P.start("a,")) == P.Ok{[97], cur(",", 1, 1n)} : P.Res<List<&2, U32>>}
-
-law sep_by_zero:
-  {P.sep_by(~U32, ~U32, ~a, ~comma, P.start("b")) == P.Ok{Nil{}, cur("b", 0, 1n)} : P.Res<List<&2, U32>>}
-
-law run_ok:
-  {P.run(~U32, ~a, "a") == P.Ok{97, cur("", 1, 0n)} : P.Res<U32>}
-
-law run_extra:
-  {P.run(~U32, ~a, "ab") == P.Err{1, "end of input"} : P.Res<U32>}
 
 # rec: the JSON grammar below nests through it.
 law rec_error_offset:
@@ -499,4 +409,3 @@ law unclosed_rejects:
 
 law empty_rejects:
   {J.parse("  ") == None{} : Maybe<&2, J.Val>}
-

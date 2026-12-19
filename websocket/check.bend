@@ -2,6 +2,7 @@ import Base
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-wire@0.4.9.0/wire.bend as Wire
 import ./websocket.bend as WS
+import ./fixtures.bend as Fx
 
 # Check crypto effects, frames, and a loopback session with a server-side Conn.
 
@@ -524,3 +525,4 @@ def main() -> IO(Unit):
     session(l)
     l2 : Result<&1, &1, U32 & String, Listener & U32> <- Wire.listen("127.0.0.1", 0)
     eof.session(l2)
+    Fx.run()

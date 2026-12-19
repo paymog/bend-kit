@@ -2,6 +2,7 @@ import Base
 import ./dns.bend as Dns
 import ./pure.bend as Pure
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import ./fixtures.bend as Fx
 
 def ok(hit: Bool, +name: String, +got: String) -> IO(Unit):
   match hit:
@@ -41,3 +42,4 @@ def main() -> IO(Unit):
     region.check()
     xs : List<&2, String> <- Dns.resolve.all.os("0:0:0:0:0:0:0:1")
     report(xs)
+    Fx.run()

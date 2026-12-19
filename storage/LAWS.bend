@@ -265,56 +265,5 @@ def toy(o: S.Obj<U32, U32>) -> U32:
 def tree() -> S.Tree<U32>:
   S.TItem{"a", S.TFile{5}, S.TItem{"b", S.TEnd{}, S.TEnd{}}}
 
-def built() -> S.Store<U32, U32>:
-  S.Store.apply(~U32, ~U32, ~U32.is_eq, S.objects(~U32, ~U32, ~toy, tree()), S.Store.new(U32, U32))
-
 def root() -> U32:
   S.hash(~U32, ~U32, ~toy, tree())
-
-law fixture_root:
-  {root() == 56233 : U32}
-
-law fixture_build:
-  {S.load(~U32, ~U32, ~U32.is_eq, 3n, built(), root()) == Some{tree()} : Maybe<&2, S.Tree<U32>>}
-
-law fixture_fuel:
-  {S.load(~U32, ~U32, ~U32.is_eq, 2n, built(), root()) == None{} : Maybe<&2, S.Tree<U32>>}
-
-# The shared empty directory is stored once: four objects for five nodes.
-law fixture_dedup:
-  {S.Store.size(U32, U32, built()) == 4 : U32}
-
-# Without the file object, the root does not load.
-law fixture_missing:
-  {S.load(~U32, ~U32, ~U32.is_eq, 3n, S.keep(~U32, ~U32, ~U32.is_eq, built(),
-     S.StCon{2, S.OEnd{}, S.StCon{2023, S.OItem{"b", 2, 2}, S.StCon{root(), S.OItem{"a", 36, 2023}, S.StNil{}}}}), root())
-   == None{} : Maybe<&2, S.Tree<U32>>}
-
-# A destination that holds the empty directory needs the other three objects.
-law fixture_plan:
-  {S.plan(~U32, ~U32, ~U32.is_eq, 3n, built(), S.StCon{2, S.OEnd{}, S.StNil{}}, root())
-   == Some{S.StCon{root(), S.OItem{"a", 36, 2023}, S.StCon{36, S.OFile{5}, S.StCon{2023, S.OItem{"b", 2, 2}, S.StNil{}}}}}
-   : Maybe<&2, S.Store<U32, U32>>}
-
-law fixture_tamper:
-  {S.admit(~U32, ~U32, ~U32.is_eq, S.Store.new(U32, U32), 36, toy(S.OFile{6}), S.OFile{6})
-   == None{} : Maybe<&2, S.Store<U32, U32>>}
-
-# Retaining only the "b" subtree drops the file and the top directory.
-law fixture_gc:
-  {S.gc(~U32, ~U32, ~U32.is_eq, 3n, built(), [2023])
-   == Some{S.StCon{2023, S.OItem{"b", 2, 2}, S.StCon{2, S.OEnd{}, S.StNil{}}}} : Maybe<&2, S.Store<U32, U32>>}
-
-def indexed() -> S.Index(U32, U32):
-  S.Index.of(~U32, ~U32, ~U32.cmp, S.objects(~U32, ~U32, ~toy, tree()))
-
-law fixture_index_build:
-  {S.Index.load(~U32, ~U32, ~U32.cmp, 3n, indexed(), root()) == Some{tree()} : Maybe<&2, S.Tree<U32>>}
-
-law fixture_index_dedup:
-  {S.Index.size(U32, U32, indexed()) == 4 : U32}
-
-law fixture_index_plan:
-  {S.Index.plan(~U32, ~U32, ~U32.cmp, 3n, indexed(), S.Index.of(~U32, ~U32, ~U32.cmp, S.StCon{2, S.OEnd{}, S.StNil{}}), root())
-   == Some{S.StCon{root(), S.OItem{"a", 36, 2023}, S.StCon{36, S.OFile{5}, S.StCon{2023, S.OItem{"b", 2, 2}, S.StNil{}}}}}
-   : Maybe<&2, S.Store<U32, U32>>}

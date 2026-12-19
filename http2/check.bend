@@ -4,6 +4,7 @@ import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import ./hpack.bend as Hp
 import ./live.bend as Live
 import ./events.bend as Events
+import ./fixtures.bend as Fx
 
 def ensure(ok: Bool, +why: String) -> IO(Unit):
   match ok:
@@ -89,3 +90,4 @@ def main() -> IO(Unit):
     canceled: Unit <- ensure(Events.cancellation(), "cancellation preserves HPACK, credit, and another stream")
     capacity: Unit <- ensure(Events.capacity(), "consumption-driven padded credit, completion, reset, and cancellation")
     Live.run()
+    Fx.run()

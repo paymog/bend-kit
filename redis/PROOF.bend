@@ -54,30 +54,3 @@ def Laws.encode_admits_exactly_resp_values(v):
 
 def Laws.decode_encode_roundtrip(v,view,buf,limit,fits,domain,room,same,accepted):
   Roundtrip.canonical(v,view,buf,limit,fits,domain,room,same,accepted)
-
-def Laws.enc_nested():
-  {==}
-
-def Laws.enc_command():
-  {==}
-
-def Laws.dec_resp2_nulls():
-  {==}
-
-def Laws.dec_int_overflow():
-  {==}
-
-def Laws.dec_int_min():
-  {==}
-
-def Laws.dec_next():
-  {==}
-
-def Laws.dec_bad_type():
-  {==}
-
-def Laws.dec_bad_length():
-  {==}
-
-def Laws.dec_bad_digit():
-  {==}

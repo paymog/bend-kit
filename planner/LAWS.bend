@@ -587,53 +587,6 @@ law par_index:
   {P.par.fast(~K, ~eq, ~cmp, es, p, P.gidx(~K, ~cmp, g), P.idx(~K, ~cmp, stale), limit, P.lift(~K, ~cmp, pool))
    == P.lift(~K, ~cmp, P.par(~K, ~eq, es, p, g, stale, limit, pool)) : P.FPool<K>}
 
-# The diamond with room for two: base runs alone, lib and gen run together, then app.
-law fixture_par:
-  {prun(~String, ~String.eq, [P.Fin{"base", True{}}, P.Fin{"gen", True{}}, P.Fin{"lib", True{}}, P.Fin{"app", True{}}],
-     ["base", "lib", "gen", "app"], [P.Node{"app", ["lib", "gen"]}, P.Node{"lib", ["base"]}, P.Node{"gen", ["base"]}, P.Node{"base", []}],
-     ["base", "lib", "gen", "app"], 2n)
-   == P.Pool{[P.Entry{"app", P.Built{}}, P.Entry{"lib", P.Built{}}, P.Entry{"gen", P.Built{}}, P.Entry{"base", P.Built{}}], Nil{}, ["app", "gen", "lib", "base"]}
-   : P.Pool<String>}
-
-# Fixtures
-# --------
-# A diamond: app requires lib and gen, and both require base.
-
-def diamond() -> List<&2, P.Node<String>>:
-  [P.Node{"app", ["lib", "gen"]}, P.Node{"lib", ["base"]}, P.Node{"gen", ["base"]}, P.Node{"base", []},
-   P.Node{"a", ["b"]}, P.Node{"b", ["c"]}, P.Node{"c", ["a"]}, P.Node{"bad", ["nope"]}]
-
-def order() -> List<&2, String>:
-  ["base", "lib", "gen", "app"]
-
-law fixture_plan:
-  {P.plan(~String, ~String.eq, diamond(), ["app"]) == Done{order()} : Result<&2, &2, P.Error<String>, List<&2, String>>}
-
-# A target that another target requires comes once.
-law fixture_plan_shared:
-  {P.plan(~String, ~String.eq, diamond(), ["lib", "app", "base"]) == Done{order()} : Result<&2, &2, P.Error<String>, List<&2, String>>}
-
-law fixture_cycle:
-  {P.plan(~String, ~String.eq, diamond(), ["app", "b"]) == Fail{P.Cycle{["b", "c", "a", "b"]}} : Result<&2, &2, P.Error<String>, List<&2, String>>}
-
-law fixture_missing:
-  {P.plan(~String, ~String.eq, diamond(), ["bad"]) == Fail{P.Missing{"nope", ["bad"]}} : Result<&2, &2, P.Error<String>, List<&2, String>>}
-
-# A change to gen makes gen and app stale, not lib or base.
-law fixture_stale:
-  {P.invalidate(~String, ~String.eq, order(), diamond(), ["gen"]) == ["app", "gen"] : List<&2, String>}
-
-law fixture_reuse:
-  {run(~String, ~String.eq, order(), diamond(), ["app", "gen"], [True{}, True{}])
-   == [P.Entry{"app", P.Built{}}, P.Entry{"gen", P.Built{}}, P.Entry{"lib", P.Fresh{}}, P.Entry{"base", P.Fresh{}}]
-   : List<&2, P.Entry<String>>}
-
-# gen fails, so app does not run.
-law fixture_failure:
-  {run(~String, ~String.eq, order(), diamond(), order(), [True{}, True{}, False{}, True{}])
-   == [P.Entry{"app", P.Skipped{}}, P.Entry{"gen", P.Failed{}}, P.Entry{"lib", P.Built{}}, P.Entry{"base", P.Built{}}]
-   : List<&2, P.Entry<String>>}
-
 # A finish must still be in the stream when its command starts. Extra
 # finishes are allowed, including finishes ignored before a command starts.
 def finish_keys(-K: Data, es: List<&2, P.Fin<K>>) -> List<&2, K>:

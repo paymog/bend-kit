@@ -5,6 +5,7 @@ import Base
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-cbor@0.3.0.3/cbor.bend as Cbor
 import ./crdt.bend as Crdt
+import ./fixtures.bend as Fx
 
 def A() -> Nat:
   0n
@@ -387,3 +388,4 @@ def main() -> IO(Unit):
     ok(String.eq(show(decode.hex("83030005")), "[3, 0, 5]"), "the wire accepts a gap")
     ksparse()
     pn.check()
+    Fx.run()

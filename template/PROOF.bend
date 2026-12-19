@@ -65,9 +65,6 @@ def Laws.escape_amp_entity(s):
       esc.amp(U32.is_eq(y, 38), U32.is_eq(y, 60), U32.is_eq(y, 62), U32.is_eq(y, 34), U32.is_eq(y, 39), y, T.escape(t),
         {==}, Laws.escape_amp_entity(t))
 
-def Laws.escape_entity_twice():
-  {==}
-
 def Laws.escape_roundtrip(s):
   Inverse.roundtrip(s)
 
@@ -100,90 +97,6 @@ def Laws.var_escaped(ctx, name, value, delimiter_free, plain, unpadded, bound):
   %Equal.sym(Maybe<&2, T.Value>, T.lookup(T.path.of(name), stack), Some{T.VStr{value}}, bound) :
     {Done{T.show(False{}, _) ++ ""} == Done{T.escape(value)} : Result<&2, &2, String, String>}
   Equal.cong(String, Result<&2, &2, String, String>, s => Done{s}, T.escape(value) ++ "", T.escape(value), Tag.append_nil(T.escape(value)))
-
-def Laws.triple_raw():
-  {==}
-
-def Laws.amp_raw():
-  {==}
-
-def Laws.missing_empty():
-  {==}
-
-def Laws.dotted():
-  {==}
-
-def Laws.dotted_no_fallback():
-  {==}
-
-def Laws.loop():
-  {==}
-
-def Laws.section_map():
-  {==}
-
-def Laws.section_outer_lookup():
-  {==}
-
-def Laws.section_false():
-  {==}
-
-def Laws.section_empty_list():
-  {==}
-
-def Laws.inverted_empty():
-  {==}
-
-def Laws.comment():
-  {==}
-
-def Laws.standalone_lines():
-  {==}
-
-def Laws.inline_section_keeps_line():
-  {==}
-
-def Laws.unclosed_section():
-  {==}
-
-def Laws.mismatched_close():
-  {==}
-
-def Laws.unclosed_tag():
-  {==}
-
-def Laws.partial_without_map():
-  {==}
-
-def Laws.partial_missing():
-  {==}
-
-def Laws.partial_caller_context():
-  {==}
-
-def Laws.partial_in_loop():
-  {==}
-
-def Laws.partial_standalone_indent():
-  {==}
-
-def Laws.partial_default_delims():
-  {==}
-
-def Laws.delims_switch():
-  {==}
-
-def Laws.delims_back():
-  {==}
-
-def Laws.delims_triple():
-  {==}
-
-def Laws.delims_standalone():
-  {==}
-
-def Laws.delims_bad():
-  {==}
 
 def Laws.parser_well_nested(source):
   Nesting.exact(source)

@@ -2,6 +2,7 @@ import Base
 import bend-kit-int@0.2.0.0/int.bend as Int
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import ./time.bend as Time
+import ./fixtures.bend as Fx
 
 def show(m: Maybe<&2, String>) -> String:
   Maybe.default(&2, String, m, "none")
@@ -157,3 +158,4 @@ def main() -> IO(Unit):
     IO.print("round-trip failures in 3653 days: " ++ U32.show(trips(3653n, Int.I64.neg(Int.I64.from_u32(719528)), Int.I64.from_u32(997), 0)))
     r : Result<&1, &1, U32 & String, File> <- File.open("/usr/share/zoneinfo/America/New_York", "r")
     read(r)
+    Fx.run()

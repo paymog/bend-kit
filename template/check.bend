@@ -1,5 +1,6 @@
 import Base
 import ./template.bend as T
+import ./fixtures.bend as Fx
 
 def put(m: Map<&2, T.Value>, k: String, v: T.Value) -> Map<&2, T.Value>:
   Map.set(&2, T.Value, m, k, v)
@@ -20,3 +21,4 @@ def main() -> IO(Unit):
   do IO<Unit>:
     IO.print(show(T.render_text("<h1>{{title}}</h1>\n<ul>\n  {{#items}}\n  <li>{{.}}</li>\n  {{/items}}\n</ul>\n{{^none}}<p>none</p>{{/none}} user {{user.id}}", ctx())))
     IO.print(show(T.render_text("{{#items}}x{{/user}}", ctx())))
+    Fx.run()

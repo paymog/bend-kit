@@ -6,6 +6,7 @@ import ./pure.bend as P
 import ./http_check.bend as HttpCheck
 import ../process/process.bend as Proc
 import ./root_check.bend as RootCheck
+import ./fixtures.bend as Fx
 
 def ok(good: Bool, +name: String) -> IO(Unit):
   match good:
@@ -632,3 +633,4 @@ def main() -> IO(Unit):
     durability(dir ++ "/durability")
     RootCheck.main()
     HttpCheck.run()
+    Fx.run()

@@ -13,9 +13,3 @@ def Laws.width_at_boundary(a, b):
 
 def Laws.style_text(code, s):
   (Sgr.recover(code, s), {==})
-
-def Laws.wide():
-  {==}
-
-def Laws.combining():
-  {==}

@@ -3246,7 +3246,6 @@ def gb_fin.if(
     case False{}:
       gb
 
-
 def gb_finish(
   ~K: Data, ~eq: K -> K -> Bool, ~sound: Sound(~K, ~eq), ~refl: Refl(~K, ~eq), +stale: List<&2, K>, +limit: Nat, pool: P.Pool<K>, e: P.Fin<K>, +x: K, +ds: List<&2, K>,
   ga: GA(~K, ~eq, limit, pool), gb: GB(~K, ~eq, stale, pool, x, ds)
@@ -4833,30 +4832,3 @@ def par_fast_eq(~K: Data, ~cmp: K -> K -> Cmp, ~eq: K -> K -> Bool, ~crefl: CRef
 
 def Laws.par_index(K, eq, cmp, crefl, ceq, cflip, ctrans, agree, es, p, g, stale, limit, pool):
   par_fast_eq(~K, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, es, p, g, stale, limit, pool)
-
-# Fixtures
-# --------
-
-def Laws.fixture_par():
-  {==}
-
-def Laws.fixture_plan():
-  {==}
-
-def Laws.fixture_plan_shared():
-  {==}
-
-def Laws.fixture_cycle():
-  {==}
-
-def Laws.fixture_missing():
-  {==}
-
-def Laws.fixture_stale():
-  {==}
-
-def Laws.fixture_reuse():
-  {==}
-
-def Laws.fixture_failure():
-  {==}

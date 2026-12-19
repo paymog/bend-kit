@@ -1,6 +1,7 @@
 import Base
 import ./cbor.bend as Cbor
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import ./fixtures.bend as Fx
 
 def got(m: Maybe<&1, Bytes.Bytes>) -> Bytes.Bytes:
   match m:
@@ -46,3 +47,4 @@ def main() -> IO(Unit):
     show("9a0000000201")
     IO.print(hexed(Cbor.encode(Cbor.Sim{Cbor.Other{24}})))
     IO.print(hexed(Cbor.encode(Cbor.TStr{Bytes.from_string("\u{ff}")})))
+    Fx.run()

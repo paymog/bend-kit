@@ -3,9 +3,6 @@ import ./LAWS.bend as Laws
 import ./random.bend as Rand
 import ./bounded-proof.bend as Bound
 
-def Laws.next_reference():
-  {==}
-
 def reference.step(r: Rand.Rng) -> {Rand.next(r) == Laws.reference.next(r) : U32 & Rand.Rng}:
   match r:
     case Rand.Rng{a, b, c, d}:
@@ -27,14 +24,8 @@ def Laws.xoshiro_reference_stream(n, state):
         {Laws.draws.go(~Rand.next, 1n+p, Rand.next(state)) == Laws.draws.go(~Laws.reference.next, 1n+p, _) : List<&2, U32>}
       reference.tail(p, Rand.next(state), r => Laws.xoshiro_reference_stream(p, r))
 
-def Laws.seed_stream():
-  {==}
-
 def Laws.below_bound(n, r, positive):
   Bound.below(n, r, positive)
-
-def Laws.below_large():
-  {==}
 
 def Laws.range_bound(lo, hi, r, ordered):
   Bound.range(lo, hi, r, ordered)
@@ -43,7 +34,4 @@ def Laws.shuffle_nil(r):
   {==}
 
 def Laws.shuffle_one(r):
-  {==}
-
-def Laws.shuffle_eight():
   {==}

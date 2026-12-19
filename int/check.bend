@@ -1,5 +1,6 @@
 import Base
 import ./int.bend as Int
+import ./fixtures.bend as Fx
 
 def some(m: Maybe<&2, String>) -> String:
   match m:
@@ -23,3 +24,4 @@ def main() -> IO(Unit):
       Int.I64.read("-9223372036854775808"))))
     IO.print(Int.U16.show(Int.U16.saturating_mul(Int.U16.from_u32(300), Int.U16.from_u32(300))))
     IO.print(Int.I64.show(Int.I64.shr(Int.I64.MIN(), 63n)))
+    Fx.run()

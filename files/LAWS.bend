@@ -27,32 +27,3 @@ law join_resolves:
 law parent_name_reconstructs:
   for +p: String
   {Fs.path.normalize(Fs.path.join(Fs.path.parent(p), Fs.path.file_name(p))) == Fs.path.normalize(p) : String}
-
-# Lexical POSIX paths; RFC 3986 section 5.2.4 dot-segment cases adapted
-# to filesystem normalization (no trailing slash, relative paths stay relative).
-law normalize_empty:
-  {Fs.path.normalize("") == "." : String}
-
-law normalize_root:
-  {Fs.path.normalize("/a/../../b") == "/b" : String}
-
-law normalize_dot:
-  {Fs.path.normalize("/a/b/./c/.") == "/a/b/c" : String}
-
-law normalize_parent:
-  {Fs.path.normalize("/a/b/../c") == "/a/c" : String}
-
-law normalize_duplicate_separators:
-  {Fs.path.normalize("//a///b//") == "/a/b" : String}
-
-law normalize_relative:
-  {Fs.path.normalize("a/../../b") == "../b" : String}
-
-law normalize_relative_parents:
-  {Fs.path.normalize("../../a/../b") == "../../b" : String}
-
-law join_absolute:
-  {Fs.path.join("a/b", "/c") == "/c" : String}
-
-law parent_file:
-  {Fs.path.parent("a/b") == "a" : String}
