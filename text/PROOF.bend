@@ -196,21 +196,6 @@ def Laws.unified_roundtrip(old_name,new_name,old,new,ctx,limit,word_limit,old_he
   Patch.apply_edits(limit,word_limit,old_name,new_name,es,ctx,old_header,new_header,
     Shape.edit_shape(es,old_shape,new_shape),Aligned.diff_lines_aligned(old,new),room)
 
-def Laws.myers_paper():
-  {==}
-
-def Laws.diff_same():
-  {==}
-
-def Laws.diff_final_newline():
-  {==}
-
-def Laws.lines_final_newline():
-  {==}
-
-def Laws.lines_no_final_newline():
-  {==}
-
 def Laws.distance_reflexive(s,limit,word_limit,h):
   D.reflexive(s,limit,word_limit,h)
 
@@ -222,51 +207,6 @@ def Laws.distance_symmetric(a,b,limit,word_limit,h):
 
 def Laws.distance_triangle(a,b,c,limit,word_limit,ab,bc,ac):
   D.triangle(a,b,c,limit,word_limit,ab,bc,ac)
-
-def Laws.distance_kitten():
-  {==}
-
-def Laws.distance_flaw():
-  {==}
-
-def Laws.distance_gumbo():
-  {==}
-
-def Laws.distance_from_empty():
-  {==}
-
-def Laws.distance_to_empty():
-  {==}
-
-def Laws.distance_code_points():
-  {==}
-
-def Laws.wrap_words():
-  {==}
-
-def Laws.wrap_long_word():
-  {==}
-
-def Laws.wrap_wide():
-  {==}
-
-def Laws.wrap_empty():
-  {==}
-
-def Laws.wrap_fits_words():
-  {==}
-
-def Laws.wrap_fits_long_word():
-  {==}
-
-def Laws.wrap_fits_wide():
-  {==}
-
-def Laws.wrap_fits_combining():
-  {==}
-
-def Laws.wrap_fits_vs16():
-  {==}
 
 def Laws.diff_chars_cost(a,b,limit,word_limit,fit):
   Myers.optimal(String.to_list(a),String.to_list(b),limit,word_limit,fit)

@@ -2,6 +2,7 @@ import Base
 import ./redis.bend as R
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import ./pure.bend as Pure
+import ./fixtures.bend as Fx
 
 # The laws run in the checker. This runs the codec on the runtime at sizes the checker would not reach.
 
@@ -158,3 +159,4 @@ def main() -> IO(Unit):
     verdict("500 items in 7-byte reads", same(arr(500), chunks(arr(500), 7)))
     verdict("20000 items in 65536-byte reads", same(arr(20000), chunks(arr(20000), 65536)))
     verdict("1 MiB bulk in 65536-byte reads", same(bulk(1048576), chunks(bulk(1048576), 65536)))
+    Fx.run()

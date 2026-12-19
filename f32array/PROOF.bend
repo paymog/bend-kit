@@ -16,9 +16,6 @@ import ./concat-proof.bend as Concat
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import ../lemmas/lemmas.bend as L
 
-def Laws.new_zeros():
-  {==}
-
 def Laws.list_roundtrip(xs,limit,word_limit,h):
   ListRoundtrip.with_limit(xs,limit,word_limit,h)
 
@@ -45,29 +42,8 @@ def Laws.concat_matches_list(xs,valid,fits):
 def Laws.map_matches_list(f,a,valid,limit,word_limit,fit):
   Map.with_limit(~f,a,valid,limit,word_limit,fit)
 
-def Laws.map_keeps_tail():
-  {==}
-
 def Laws.fold_matches_list(T,f,a,acc,valid):
   Fold.well_packed(~T,~f,a,acc,valid)
-
-def Laws.zip_pairs():
-  {==}
-
-def Laws.zip_gives_b_back():
-  {==}
-
-def Laws.to_bytes_le():
-  {==}
-
-def Laws.to_bytes_be():
-  {==}
-
-def Laws.from_bytes_le():
-  {==}
-
-def Laws.from_bytes_be():
-  {==}
 
 def Laws.from_bytes_alignment_le(b):
   Bytes.Bytes{+n,buf} = b
@@ -82,18 +58,3 @@ def Laws.bytes_roundtrip_le(a, h):
 
 def Laws.bytes_roundtrip_be(a, h):
   Roundtrip.roundtrip(~A.to_bits.be, ~A.of_bits.be, ~A.from_bytes.be, ~C.from_bytes_be, ~Endian.roundtrip, a, h)
-
-def Laws.set_second_cell():
-  {==}
-
-def Laws.slice_aligned_tail():
-  {==}
-
-def Laws.zip_cells():
-  {==}
-
-def Laws.zip_keeps_tail():
-  {==}
-
-def Laws.from_bytes_tail():
-  {==}

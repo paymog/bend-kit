@@ -54,33 +54,3 @@ def Laws.redirect_trace_does_not_forward_credentials(mode,left,method,from,heade
   Redirect.trace_sound(rest,mode,Pure.redirect.origin(from),
     Redirect.route_step(mode,left,method,from,headers,first,cert,ca),
     Redirect.step_safe(mode,left,method,from,headers,Bytes.new(0),Redirect.response(first),cert,ca))
-
-def Laws.target_relative():
-  {==}
-
-def Laws.target_absolute_ref():
-  {==}
-
-def Laws.target_bad_base():
-  {==}
-
-def Laws.merge_override():
-  {==}
-
-def Laws.merge_reserved():
-  {==}
-
-def Laws.outcome_get_503():
-  {==}
-
-def Laws.outcome_get_connect():
-  {==}
-
-def Laws.outcome_rejected():
-  {==}
-
-def Laws.outcome_failed():
-  {==}
-
-def Laws.breaker_counts():
-  {==}

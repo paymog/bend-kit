@@ -10,6 +10,7 @@ import bend-kit-http2@0.6.0.2/http2.bend as H2
 import bend-kit-bytes@0.3.3.3/bytes.bend as HBytes
 import bend-kit-time@0.3.0.6/pure.bend as Time
 import bend-kit-wire@0.4.9.0/wire.bend as Wire
+import ./fixtures.bend as Fx
 
 
 def show_req(req: Pure.Req) -> IO(Unit):
@@ -1347,3 +1348,4 @@ def main() -> IO(Unit):
     cookie.test(cl)
     dl : Listener & U32 <- local.listen()
     redir.test(dl)
+    Fx.run()

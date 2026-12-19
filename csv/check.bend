@@ -1,6 +1,7 @@
 import Base
 import ./csv.bend as Csv
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import ./fixtures.bend as Fx
 
 def show(r: Result<&1, &1, U32, List<&1, List<&1, Bytes.Bytes>>>) -> IO(Unit):
   match r:
@@ -20,3 +21,4 @@ def main() -> IO(Unit):
     pc("id,name\n1,\"Smith, J\"\r2,plain")
     pc("a,b\"c")
     pc("\"open")
+    Fx.run()

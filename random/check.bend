@@ -1,6 +1,7 @@
 import Base
 import ./random.bend as Rand
 import ./os.bend as Os
+import ./fixtures.bend as Fx
 
 def require(ok: Bool, message: String) -> IO(Unit):
   match ok:
@@ -50,3 +51,4 @@ def main() -> IO(Unit):
     b : Rand.Rng <- IO.try(Rand.Rng, Os.from_os())
     require(Bool.not(state_eq(a, b)), "two OS seeds are equal")
     IO.print("random ok")
+    Fx.run()

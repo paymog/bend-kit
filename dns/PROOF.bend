@@ -31,31 +31,3 @@ def Laws.query_roundtrip(id,name,id16,valid):
 
 def Laws.response_roundtrip(id,name,ip,id16,valid):
   Response.roundtrip(id,name,ip,id16,valid)
-
-def Laws.query_wire():
-  {==}
-
-def Laws.query_fqdn():
-  {==}
-
-def Laws.answer_a():
-  {==}
-
-def Laws.answer_cname_then_a():
-  {==}
-
-def Laws.answer_nxdomain():
-  {==}
-
-def Laws.answer_truncated():
-  {==}
-
-def Laws.answer_not_response():
-  {==}
-
-def Laws.answer_short_rdata():
-  {==}
-
-def Laws.answer_no_a():
-  {==}
-

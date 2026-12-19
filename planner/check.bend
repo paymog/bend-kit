@@ -5,6 +5,7 @@ import ./pure.bend as Pure
 import bend-kit-files@0.4.0.3/files.bend as Files
 import bend-kit-process@0.5.2.4/process.bend as Proc
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import ./fixtures.bend as Fx
 
 # A diamond whose middle tasks each sleep for a second, logging when they start (+) and end (-).
 def PT() -> List<&2, P.Task>:
@@ -155,3 +156,4 @@ def main() -> IO(Unit):
     p : Result<&1, &1, U32 & String, List<&2, P.Outcome>> <- P.build(PT(), ["app2"], dir, dir ++ "/stamps4", 2)
     +plog : String <- read(dir ++ "/plog")
     parallel(conc, String.join(String.lines(String.trim_end(plog)), " "))
+    Fx.run()

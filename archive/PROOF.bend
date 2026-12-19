@@ -28,8 +28,5 @@ def Laws.payload_matches(size, crc, len, a):
 def Laws.headers_checked(len, buf):
   Headers.inspect(len, buf)
 
-def Laws.empty_zip():
-  {==}
-
 def Laws.crc32_bitwise(len, buf):
   CRC.all_inputs(len, buf)

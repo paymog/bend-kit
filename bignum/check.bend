@@ -2,6 +2,7 @@ import Base
 import ./bigint.bend as Big
 import ./decimal.bend as Dec
 import ./rational.bend as Rat
+import ./fixtures.bend as Fx
 
 def show(m: Maybe<&2, Big.BigInt>) -> String:
   match m:
@@ -49,3 +50,4 @@ def main() -> IO(Unit):
       Dec.Decimal{Big.BigInt.from_u32(8), 0n})))
     IO.print(rational(Rat.Rational.make(
       Big.BigInt.from_u32(2), Big.BigInt.from_u32(4))))
+    Fx.run()

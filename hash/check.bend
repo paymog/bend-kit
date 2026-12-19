@@ -1,6 +1,7 @@
 import Base
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import ./hash.bend as Hash
+import ./fixtures.bend as Fx
 
 def fill(n: Nat, b: Bytes.Bytes, +i: U32, +seed: U32) -> Bytes.Bytes:
   match n:
@@ -198,3 +199,4 @@ def main() -> IO(Unit):
     sip.lengths(sip.vectors(), 0)
     sip.boundaries()
     sip13.boundaries()
+    Fx.run()

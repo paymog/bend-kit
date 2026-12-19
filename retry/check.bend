@@ -1,5 +1,6 @@
 import Base
 import ./retry.bend as Retry
+import ./fixtures.bend as Fx
 
 def require(ok: Bool, message: String) -> IO(Unit):
   match ok:
@@ -47,3 +48,4 @@ def main() -> IO(Unit):
     require(Bool.not(gate(Retry.admit(tripped(), Retry.Budget.new(1n, 0n, None{}), 300n))), "an open circuit denies")
     require(gate(Retry.admit(tripped(), Retry.Budget.new(1n, 0n, None{}), 5200n)), "the cooldown ends with a probe")
     IO.print("retry: ok")
+    Fx.run()

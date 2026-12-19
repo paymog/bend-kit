@@ -231,13 +231,6 @@ law closed_failure_under_threshold:
   for +now: Nat
   {under(t, Retry.State.done(Retry.Circuit{t, w, cd, p}, Retry.CircuitClosed{fs}, now, True{})) == True{} : Bool}
 
-def circ() -> Retry.Circuit:
-  Retry.Circuit{2n, 100n, 50n, 1n}
-
-# A full half-open circuit denies a second probe.
-law half_full_denies:
-  {Retry.State.admit(circ(), Retry.CircuitHalf{1n}, 500n) == (Retry.CircuitHalf{1n}, False{}) : Retry.State & Bool}
-
 def event_time(e: Ev) -> Nat:
   match e:
     case EvTry{now}: now

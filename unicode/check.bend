@@ -1,5 +1,6 @@
 import Base
 import ./unicode.bend as U
+import ./fixtures.bend as Fx
 
 def hex(s: String) -> String:
   match s:
@@ -17,3 +18,4 @@ def main() -> IO(Unit):
     IO.print(hex(U.nfc("\u{1100}\u{1161}\u{11A8}")))
     IO.print(U.fold("Straße ΣΑΣ"))
     IO.print(String.join(U.graphemes("e\u{301}x\u{1F1FA}\u{1F1F8}\r\n"), "|"))
+    Fx.run()

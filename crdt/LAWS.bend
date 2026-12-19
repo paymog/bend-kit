@@ -274,35 +274,6 @@ law cbor_roundtrip:
   for hc: {U32.is_le(Crdt.GCounter.size(s), cap) == True{} : Bool}
   {Crdt.GCounter.from_cbor(Crdt.GCounter.to_cbor(s), cap) == Some{s} : Maybe<&2, List<&2, U32>>}
 
-law get_missing:
-  {Crdt.GCounter.get([7], 3n) == 0 : U32}
-
-def uint(n: U32) -> Cbor.Val:
-  Cbor.UInt{Cbor.W64{0, n}}
-
-law from_cbor_accepts:
-  {Crdt.GCounter.from_cbor(Cbor.Arr{[uint(3), uint(0), uint(5)]}, 3)
-   == Some{[3, 0, 5]} : Maybe<&2, List<&2, U32>>}
-
-law from_cbor_trailing_zero:
-  {Crdt.GCounter.from_cbor(Cbor.Arr{[uint(3), uint(0)]}, 8)
-   == None{} : Maybe<&2, List<&2, U32>>}
-
-law from_cbor_over_cap:
-  {Crdt.GCounter.from_cbor(Cbor.Arr{[uint(3), uint(0), uint(5)]}, 2)
-   == None{} : Maybe<&2, List<&2, U32>>}
-
-law from_cbor_wide:
-  {Crdt.GCounter.from_cbor(Cbor.Arr{[Cbor.UInt{Cbor.W64{1, 0}}]}, 8)
-   == None{} : Maybe<&2, List<&2, U32>>}
-
-law from_cbor_negative:
-  {Crdt.GCounter.from_cbor(Cbor.Arr{[Cbor.NInt{Cbor.W64{0, 0}}]}, 8)
-   == None{} : Maybe<&2, List<&2, U32>>}
-
-law from_cbor_not_array:
-  {Crdt.GCounter.from_cbor(uint(3), 8) == None{} : Maybe<&2, List<&2, U32>>}
-
 def pn.parts(xs: List<&2, Crdt.PNCounter>, +negative: Bool) -> List<&2, List<&2, U32>>:
   match xs:
     case Nil{}:
@@ -428,18 +399,6 @@ law pn_converge:
   for hx: {pn.covers(xs, ys) == True{} : Bool}
   for hy: {pn.covers(ys, xs) == True{} : Bool}
   {Crdt.PNCounter.merge_all(xs) == Crdt.PNCounter.merge_all(ys) : Crdt.PNCounter}
-
-law pn_from_cbor_trailing_zero:
-  {Crdt.PNCounter.from_cbor(Cbor.Arr{[Cbor.Arr{[uint(0)]}, Cbor.Arr{[]}]}, 8)
-   == None{} : Maybe<&2, Crdt.PNCounter>}
-
-law pn_from_cbor_negative:
-  {Crdt.PNCounter.from_cbor(Cbor.Arr{[Cbor.Arr{[]}, Cbor.Arr{[Cbor.NInt{Cbor.W64{0, 0}}]}]}, 8)
-   == None{} : Maybe<&2, Crdt.PNCounter>}
-
-law pn_from_cbor_over_cap:
-  {Crdt.PNCounter.from_cbor(Cbor.Arr{[Cbor.Arr{[]}, Cbor.Arr{[uint(1), uint(1)]}]}, 1)
-   == None{} : Maybe<&2, Crdt.PNCounter>}
 
 # KCounter: a G-Counter keyed by sparse IDs. Two states are equal as counters
 # when get agrees on every ID, so the join laws quantify over the ID k.
@@ -579,50 +538,6 @@ law k_cbor_roundtrip:
   for hc: {U32.is_le(Crdt.KCounter.size(K, s), cap) == True{} : Bool}
   {Crdt.KCounter.from_cbor(~K, ~cmp, ~dec, Crdt.KCounter.to_cbor(~K, ~enc, s), cap)
    == Some{s} : Maybe<&2, Crdt.KCounter<K>>}
-
-def kc(+id: U32, +n: U32, r: Crdt.KCounter<U32>) -> Crdt.KCounter<U32>:
-  Crdt.KCon{id, n, r}
-
-def k0() -> Crdt.KCounter<U32>:
-  Crdt.KNil{}
-
-law k_get_missing:
-  {Crdt.KCounter.get(~U32, ~U32.cmp, kc(7, 2, k0()), 8) == 0 : U32}
-
-def kv(+id: U32, +n: U32) -> Cbor.Val & Cbor.Val:
-  (uint(id), uint(n))
-
-def kdec(v: Cbor.Val) -> Maybe<&2, U32>:
-  match v:
-    case Cbor.UInt{w}:
-      Cbor.W64{+hi, +lo} = w
-      Bool.pick(Maybe<&2, U32>, U32.is_eq(hi, 0), Some{lo}, None{})
-    case _:
-      None{}
-
-def kfrom(v: Cbor.Val, +cap: U32) -> Maybe<&2, Crdt.KCounter<U32>>:
-  Crdt.KCounter.from_cbor(~U32, ~U32.cmp, ~kdec, v, cap)
-
-law k_from_cbor_accepts:
-  {kfrom(Cbor.Obj{[kv(3, 1), kv(900, 5)]}, 2) == Some{kc(3, 1, kc(900, 5, k0()))} : Maybe<&2, Crdt.KCounter<U32>>}
-
-law k_from_cbor_unsorted:
-  {kfrom(Cbor.Obj{[kv(900, 5), kv(3, 1)]}, 8) == None{} : Maybe<&2, Crdt.KCounter<U32>>}
-
-law k_from_cbor_duplicate:
-  {kfrom(Cbor.Obj{[kv(3, 1), kv(3, 2)]}, 8) == None{} : Maybe<&2, Crdt.KCounter<U32>>}
-
-law k_from_cbor_zero:
-  {kfrom(Cbor.Obj{[kv(3, 0)]}, 8) == None{} : Maybe<&2, Crdt.KCounter<U32>>}
-
-law k_from_cbor_over_cap:
-  {kfrom(Cbor.Obj{[kv(3, 1), kv(900, 5)]}, 1) == None{} : Maybe<&2, Crdt.KCounter<U32>>}
-
-law k_from_cbor_bad_id:
-  {kfrom(Cbor.Obj{[(Cbor.NInt{Cbor.W64{0, 0}}, uint(1))]}, 8) == None{} : Maybe<&2, Crdt.KCounter<U32>>}
-
-law k_from_cbor_not_map:
-  {kfrom(Cbor.Arr{[uint(3)]}, 8) == None{} : Maybe<&2, Crdt.KCounter<U32>>}
 
 law k_le_refl:
   for ~K: Data

@@ -11,6 +11,7 @@ import bend-kit-time@0.3.0.6/time.bend as Clock
 import bend-kit-json@0.7.3.2/json.bend as Json
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-wire@0.4.9.0/wire.bend as Wire
+import ./fixtures.bend as Fx
 
 def ok(b: Bool, +name: String) -> IO(Unit):
   match b:
@@ -454,3 +455,4 @@ def main() -> IO(Unit):
     opened(g)
     h : U32 & Chan(Unit) <- server([login(), echoed()])
     jarred.test(h)
+    Fx.run()

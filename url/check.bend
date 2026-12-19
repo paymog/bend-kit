@@ -1,5 +1,6 @@
 import Base
 import ./url.bend as Url
+import ./fixtures.bend as Fx
 
 def show(m: Maybe<&2, Url.Url>) -> IO(Unit):
   match m:
@@ -44,3 +45,4 @@ def main() -> IO(Unit):
     ipv6.invalid(Url.absolute("http://[::1:8080/x"))
     ipv6.invalid(Url.absolute("http://[::1]extra/x"))
     ipv6.invalid(Url.absolute("http://[abc]/x"))
+    Fx.run()

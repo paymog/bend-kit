@@ -1,5 +1,6 @@
 import Base
 import ./f64.bend as F
+import ./fixtures.bend as Fx
 
 def show(name: String, x: F.F64) -> IO(Unit):
   match x:
@@ -59,3 +60,4 @@ def main() -> IO(Unit):
     shortest_power(1112,"6.189700196426902e+26")
     shortest_power(6,"7.120236347223045e-307")
     shortest_power(66,"8.209073602596753e-289")
+    Fx.run()

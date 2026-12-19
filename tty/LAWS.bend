@@ -22,9 +22,3 @@ law style_text:
   for +s: String
   {Sgr.unwrap(code, Tty.style(True{}, code, s)) == s : String} &
   {Tty.style(False{}, code, s) == s : String}
-
-law wide:
-  {Tty.width("A界") == 3 : U32}
-
-law combining:
-  {Tty.width("e\u{301}") == 1 : U32}

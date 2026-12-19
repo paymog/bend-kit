@@ -8,6 +8,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `markdown` 0.3.11.1, `planner` 0.6.0.1, `redis` 0.5.1.3, `storage` 0.12.2.1, and `template` 0.4.0.3: the README names `fixtures.bend`. In 41 packages the fixed cases that `LAWS.bend` held now live in `fixtures.bend`, and `check.bend` runs them as compiled assertions. `process` has no laws left, so its `LAWS.bend` and `PROOF.bend` are gone.
 - `regex` 0.11.0.2 and `stats` 0.1.8.2: the README names `fixtures.bend`, which now holds the fixed cases that `LAWS.bend` held. `check.bend` runs them as compiled assertions. `fmt`, `jwt`, and `llm` move their fixtures the same way with no version change.
 - `bech32` 0.1.0.2: prove that XOR cancels over the bits instead of a table of 1024 pairs. `bend PROOF.bend --verdict` takes 2 seconds instead of 141 (#1928).
 - `property` 0.4.0.4: re-pin `bend-kit-random` to 0.2.0.0, whose `random.bend` holds no OS entropy, so `bend PROOF.bend --verdict` reaches no foreign effects (#1916).

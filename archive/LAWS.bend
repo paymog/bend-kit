@@ -27,26 +27,3 @@ law headers_checked:
   for +len: U32
   for buf: Array<U32>
   Headers.Contract(len, buf)
-
-def octets(xs: List<&2, U32>) -> String:
-  match xs:
-    case Nil{}:
-      SNil{}
-    case Con{h, t}:
-      SCon{Chr{h}, octets(t)}
-
-def empty_headers(r: Bytes.Bytes & Result<&1, &1, U32 & String, List<&2, Archive.Header>>) -> Bool:
-  (b, out) = r
-  match out:
-    case Fail{e}:
-      False{}
-    case Done{xs}:
-      match xs:
-        case Nil{}:
-          True{}
-        case Con{h, t}:
-          False{}
-
-law empty_zip:
-  {empty_headers(Archive.headers(Bytes.from_string(octets([80, 75, 5, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])))) == True{} : Bool}
-

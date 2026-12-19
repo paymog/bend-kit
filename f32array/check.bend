@@ -5,6 +5,7 @@ import ./f32array.bend as A
 import ./io.bend as F
 import ./parallel.bend as P
 import ./conversion-check.bend as Conversion
+import ./fixtures.bend as Fx
 
 # The laws cannot run F32 arithmetic in the checker. This runs it natively, and at sizes the checker would not reach.
 
@@ -197,4 +198,4 @@ def main() -> IO(Unit):
     expect("read_bf16_at", has(value(A.get(a, 0)), 3.0))
     rm1 : Unit <- IO.try(Unit, Files.remove(path))
     rm2 : Unit <- IO.try(Unit, Files.remove(dir))
-    return Unit{}
+    Fx.run()

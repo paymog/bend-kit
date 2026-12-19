@@ -1,6 +1,7 @@
 import Base
 import ./read.bend as Archive
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import ./fixtures.bend as Fx
 
 def octets(xs: List<&2, U32>) -> String:
   match xs:
@@ -74,3 +75,4 @@ def main() -> IO(Unit):
     bad("unsupported method", 22, "unsupported compression method 12", method)
     limited : Result<&1, &1, U32 & String, List<Archive.Entry>> <- Archive.read(38, mixed())
     bad("size limit", 27, "archive output is larger than max", limited)
+    Fx.run()

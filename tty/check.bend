@@ -1,6 +1,7 @@
 import Base
 import ./tty.bend as Tty
 import ./os.bend as TtyOs
+import ./fixtures.bend as Fx
 
 def expect(name: String, ok: Bool) -> IO(Unit):
   match ok:
@@ -33,3 +34,4 @@ def main() -> IO(Unit):
     automatic : String <- TtyOs.auto_style(31, "red")
     IO.print("terminal=" ++ flag(tty) ++ " size=" ++ dimensions(size) ++ " color=" ++ flag(color))
     IO.print("automatic=" ++ automatic)
+    Fx.run()

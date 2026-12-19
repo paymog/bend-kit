@@ -15,174 +15,6 @@ import ../bytes/slice-proof.bend as Slice
 import ../lemmas/array.bend as Tree
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as HubLemmas
 
-def Laws.accept_rfc_sample():
-  {==}
-
-def Laws.key_rfc_sample():
-  {==}
-
-def Laws.request_rfc():
-  {==}
-
-def Laws.request_host_crlf():
-  {==}
-
-def Laws.request_path_crlf():
-  {==}
-
-def Laws.request_path_absolute():
-  {==}
-
-def Laws.request_key_space():
-  {==}
-
-def Laws.check_accepts():
-  {==}
-
-def Laws.check_status():
-  {==}
-
-def Laws.check_no_upgrade():
-  {==}
-
-def Laws.check_no_connection():
-  {==}
-
-def Laws.check_accept_mismatch():
-  {==}
-
-def Laws.check_duplicate_accept():
-  {==}
-
-def Laws.check_duplicate_upgrade():
-  {==}
-
-def Laws.check_connection_lines():
-  {==}
-
-def Laws.check_leading_line():
-  {==}
-
-def Laws.check_http10():
-  {==}
-
-def Laws.check_folded_line():
-  {==}
-
-def Laws.check_bare_line():
-  {==}
-
-def Laws.check_extension():
-  {==}
-
-def Laws.check_protocol():
-  {==}
-
-def Laws.split_leftover():
-  {==}
-
-def Laws.split_short():
-  {==}
-
-def Laws.encode_masked_hello():
-  {==}
-
-def Laws.encode_hello():
-  {==}
-
-def Laws.encode_256():
-  {==}
-
-def Laws.encode_control_long():
-  {==}
-
-def Laws.encode_control_fragment():
-  {==}
-
-def Laws.parse_hello():
-  {==}
-
-def Laws.parse_masked_hello():
-  {==}
-
-def Laws.parse_masked_on_client():
-  {==}
-
-def Laws.parse_unmasked_on_server():
-  {==}
-
-def Laws.parse_reserved():
-  {==}
-
-def Laws.parse_opcode():
-  {==}
-
-def Laws.parse_fragmented_ping():
-  {==}
-
-def Laws.parse_long_ping():
-  {==}
-
-def Laws.parse_too_big():
-  {==}
-
-def Laws.parse_64bit_high_max():
-  {==}
-
-def Laws.feed_fragment_start():
-  {==}
-
-def Laws.feed_fragment_end():
-  {==}
-
-def Laws.feed_control_between():
-  {==}
-
-def Laws.feed_orphan_continuation():
-  {==}
-
-def Laws.feed_data_inside_fragments():
-  {==}
-
-def Laws.feed_utf8():
-  {==}
-
-def Laws.feed_utf8_four_byte():
-  {==}
-
-def Laws.feed_overlong():
-  {==}
-
-def Laws.feed_truncated():
-  {==}
-
-def Laws.feed_surrogate():
-  {==}
-
-def Laws.feed_binary_any_octets():
-  {==}
-
-def Laws.feed_message_too_big():
-  {==}
-
-def Laws.close_payload():
-  {==}
-
-def Laws.close_parse():
-  {==}
-
-def Laws.close_empty():
-  {==}
-
-def Laws.close_one_byte():
-  {==}
-
-def Laws.close_reserved_code():
-  {==}
-
-def Laws.close_bad_reason():
-  {==}
-
 # Incremental decoding.
 
 def cat(xs: List<&2, U32>, ys: List<&2, U32>) -> List<&2, U32>:
@@ -581,7 +413,6 @@ def header_hs(p: List<&2, U32>, +masked: Bool) -> hsize(WS.header(p, masked)):
     case Con{+b0, Con{+b1, t}}:
       b1_hs(U32.is_le(128, b1), t, masked, b0, b1)
 
-
 def got_facts(+max: U32, +xs: List<&2, U32>, -f: WS.Frame<List<&2, U32>>, +r: List<&2, U32>, h: WS.Header) -> Type:
   MNat.le(hwire(h), List.length(&2, U32, xs)) & {r == List.drop(&2, U32, xs, hwire(h)) : List<&2, U32>} & MNat.le(hlen(h), U32.to_nat(max)) & {plen(f) == hlen(h) : Nat} & MNat.le(2n, hwire(h))
 
@@ -730,7 +561,6 @@ def bound.d(n: Nat, +masked: Bool, +max: U32, +xs: List<&2, U32>, d: WS.Decode<L
 
 def Laws.frames_bound(n, masked, max, xs):
   bound.d(n, masked, max, xs, WS.list.next(masked, max, xs), {==})
-
 
 def is_need(h: WS.Header) -> Bool:
   match h:
@@ -901,7 +731,6 @@ def need_inv.h(+masked: Bool, +max: U32, +xs: List<&2, U32>, +b: List<&2, U32>, 
 
 def Laws.need_bound(masked, max, xs, b, e):
   need_inv.h(masked, max, xs, b, WS.header(xs, masked), {==}, header_hs(xs, masked), e)
-
 
 def fits_le(+n: U32, +hs: U32, +len: U32, h: {Bytes.fits(n, hs, len) == True{} : Bool}) -> MNat.le(Nat.add(U32.to_nat(hs), U32.to_nat(len)), U32.to_nat(n)):
   Equal.trans(Bool, Nat.is_le(Nat.add(U32.to_nat(hs), U32.to_nat(len)), U32.to_nat(n)), Bytes.fits(n, hs, len), True{},

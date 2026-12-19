@@ -34,12 +34,6 @@ law mul_rounds_to_nearest_even:
   for +b: F.F64
   MulModel.Correct_at(L.pow2(32n),1075n,Nat.sub(L.pow2(54n),1n),970n,L.pow2(16n),a,b,F.F64.mul(a,b))
 
-def one() -> F.F64:
-  F.F64.one()
-
-def bits(hi: U32, lo: U32) -> F.F64:
-  F.F64{hi, lo}
-
 # Round the exact binary64 sum to nearest, ties to even; include all exceptional bit patterns.
 law add_correctly_rounded:
   for a: F.F64
@@ -56,70 +50,12 @@ law div_correctly_rounded:
   for +b: F.F64
   DivModel.Correct_at(L.pow2(32n),1075n,Nat.sub(L.pow2(54n),1n),970n,L.pow2(16n),a,b,F.F64.div(a,b))
 
-law eq_signed_zero:
-  {F.F64.is_eq(bits(2147483648, 0), F.F64.zero()) == True{} : Bool}
-
-law nan_not_eq:
-  {F.F64.is_eq(F.F64.nan(), F.F64.nan()) == False{} : Bool}
-
-law lt_sign:
-  {F.F64.is_lt(F.F64.neg(one()), one()) == True{} : Bool}
-
 law read_show:
   for +x: F.F64
   for nn: {F.F64.is_nan(x) == False{} : Bool}
   {F.F64.read(F.F64.show(x)) == Some{x} : Maybe<&2,F.F64>}
 
-# 2^53 + 1 is a tie. 2^53 is even, so it wins.
-law read_tie:
-  {F.F64.read("9007199254740993") == Some{bits(1128267776, 0)} : Maybe<&2, F.F64>}
-
-law read_neg_exp:
-  {F.F64.read("-2.5E-3") == Some{bits(3211033313, 1202590843)} : Maybe<&2, F.F64>}
-
-law read_overflow:
-  {F.F64.read("1.7976931348623159e308") == Some{F.F64.inf()} : Maybe<&2, F.F64>}
-
-law read_inf:
-  {F.F64.read("-Infinity") == Some{F.F64.neg(F.F64.inf())} : Maybe<&2, F.F64>}
-
-law read_no_digits:
-  {F.F64.read(".e5") == None{} : Maybe<&2, F.F64>}
-
-law read_no_exp_digits:
-  {F.F64.read("1e+") == None{} : Maybe<&2, F.F64>}
-
 # Compare the exact input with squared binary64 midpoints, including at binade edges.
 law sqrt_rounds_to_nearest_even:
   for +a: F.F64
   SqrtModel.Correct_at(L.pow2(32n),1077n,a,F.F64.sqrt(a))
-
-law to_u32_max:
-  {F.F64.to_u32(bits(1106247679, 4292870144)) == Some{4294967295} : Maybe<&2, U32>}
-
-law to_u32_overflow:
-  {F.F64.to_u32(bits(1106247680, 0)) == None{} : Maybe<&2, U32>}
-
-law to_u32_neg_half:
-  {F.F64.to_u32(bits(3219128320, 0)) == Some{0} : Maybe<&2, U32>}
-
-law to_u32_neg_one:
-  {F.F64.to_u32(bits(3220176896, 0)) == None{} : Maybe<&2, U32>}
-
-law to_u32_nan:
-  {F.F64.to_u32(bits(2146959360, 0)) == None{} : Maybe<&2, U32>}
-
-law to_u32_inf:
-  {F.F64.to_u32(bits(2146435072, 0)) == None{} : Maybe<&2, U32>}
-
-law to_u32_neg_inf:
-  {F.F64.to_u32(bits(4293918720, 0)) == None{} : Maybe<&2, U32>}
-
-law to_u32_fraction:
-  {F.F64.to_u32(bits(1074213683, 858993459)) == Some{2} : Maybe<&2, U32>}
-
-law to_u32_word_boundary:
-  {F.F64.to_u32(bits(1093664768, 3221225472)) == Some{1048576} : Maybe<&2, U32>}
-
-law to_u32_subnormal:
-  {F.F64.to_u32(bits(2147483648, 1)) == Some{0} : Maybe<&2, U32>}

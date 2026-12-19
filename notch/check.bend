@@ -1,6 +1,7 @@
 import Base
 import ./notch.bend as Notch
 import ./io.bend as Output
+import ./fixtures.bend as Fx
 
 def show(m: Maybe<&2, String>) -> String:
   match m:
@@ -20,3 +21,4 @@ def main() -> IO(Unit):
     Output.info(lg, "to stderr", fs)
     Output.error(js, "to stderr", fs)
     Output.debug(lg, "never printed", fs)
+    Fx.run()

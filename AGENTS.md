@@ -37,7 +37,8 @@ A native `bend` run can grow without bound. On 2026-09-24, three `bend` processe
 A law is a claim; a proof is a def with the same name. To write or prove a law, follow the `headline-laws` skill (`.agents/skills/headline-laws/SKILL.md`). Each package has:
 
 - `LAWS.bend`: the claims, each `law name:`. The human owns this file. Change a law only when the user asks.
-- `PROOF.bend`: imports `LAWS.bend` and proves each law as `def Laws.name(...)`. A law with no `for` line is a fixture: one concrete input, proved by `{==}` (both sides compute to the same term). A fixture is a unit test. It covers one state and proves nothing about the others.
+- `PROOF.bend`: imports `LAWS.bend` and proves each law as `def Laws.name(...)`.
+- `fixtures.bend`: the fixtures. A fixture is one concrete input with its expected output, written `fx("name", got, want)`. `check.bend` calls `Fx.run()`, which runs them compiled and stops at the first wrong value. A fixture is a unit test. It covers one state and proves nothing about the others. Put a new fixture here, not in `LAWS.bend` as a law with no `for` line: the checker runs a `{==}` proof in an interpreter, and fixtures in `LAWS.bend` took a third of all proof time.
 - `bend PROOF.bend --check-only` is the gate. It prints `ALL PROOFS CHECK` when every law holds. An open or false law prints `SOME PROOFS FAIL`.
 - A universal law over a comparator takes the comparator and its order facts as templates (`for ~cmp`, `for ~trans: ...`), so the proof can use each fact many times. The checker checks a template def once, against opaque arguments, so lemmas can be plain template defs. `collections/PROOF.bend` shows the patterns, such as `split` for a goal that branches on a comparison.
 - Take `Nat`, `List`, and `Bool` lemmas from `bend-mathlib@0.8.0.0` (`nat.bend`, `list.bend`, `bool.bend`), and `U32` and `Word` laws that need no `2^n` bound from its `u32.bend` (`u32_cmp_to_nat`, `u32_to_nat_inj`, `u32_sub_exact`, `u32_max_to_nat`). Put a lemma that mathlib lacks in `lemmas/lemmas.bend`.
@@ -64,7 +65,7 @@ Bend's own verification shows the alternative. Three laws cover almost every beh
   - A law that pins internal structure, such as a prefilter's literal list or a loop counter, so a correct optimization breaks it.
   - A proof helper stated as a law. Keep lemmas in `PROOF.bend`, a proof file, or `lemmas`.
   - A law over a ghost function or model that only a fixture links to shipped code. Prove the link.
-- Fixtures keep a narrow use: RFC and spec test vectors, and outputs that only a reference can check, such as hash values. Do not count them as proofs. Delete a fixture that a universal law covers.
+- Fixtures keep a narrow use: RFC and spec test vectors, and outputs that only a reference can check, such as hash values. They go in `fixtures.bend`. Do not count them as proofs. Delete a fixture that a universal law covers.
 - A comment must not claim a property that no law proves, such as "for any worker count".
 
 ## Repo facts

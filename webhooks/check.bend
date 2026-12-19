@@ -9,6 +9,7 @@ import bend-kit-http@0.45.1.2/completion.bend as Completion
 import bend-kit-time@0.3.0.6/pure.bend as Time
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-kit-wire@0.4.9.0/wire.bend as Wire
+import ./fixtures.bend as Fx
 
 # HMAC and the constant-time compare need libcrypto, so actual sign and verify run here; LAWS.bend covers framing.
 # Fixtures:
@@ -363,3 +364,4 @@ def main() -> IO(Unit):
   do IO<Unit>:
     signatures()
     deliveries()
+    Fx.run()

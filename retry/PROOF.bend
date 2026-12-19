@@ -223,9 +223,6 @@ def Laws.closed_failure_under_threshold(t, w, cd, p, fs, now):
   +kept = {Con{now, Retry.prune(now, w, fs)} : List<&2, Nat>}
   ut.trip(Nat.is_lt(List.length(&2, Nat, kept), t), t, kept, Nat.add(now, cd), {==})
 
-def Laws.half_full_denies():
-  {==}
-
 def trace_bound(ev: Laws.Ev, +c: Retry.Circuit, +s: Retry.State, h: MNat.le(Laws.busy(s), Retry.Circuit.probes(c))) ->
   MNat.le(Laws.busy(Laws.state_step(c, s, ev)), Retry.Circuit.probes(c)):
   match ev:

@@ -549,27 +549,6 @@ def Laws.cbor_roundtrip(s, cap, hv, hc):
       Crdt.GCounter.from_cbor.items(Crdt.GCounter.to_cbor.items(s)), Some{s}, items_rt(s)),
     gate_ok(s, cap, hv, hc))
 
-def Laws.get_missing():
-  {==}
-
-def Laws.from_cbor_accepts():
-  {==}
-
-def Laws.from_cbor_trailing_zero():
-  {==}
-
-def Laws.from_cbor_over_cap():
-  {==}
-
-def Laws.from_cbor_wide():
-  {==}
-
-def Laws.from_cbor_negative():
-  {==}
-
-def Laws.from_cbor_not_array():
-  {==}
-
 def pn_make_valid(
   a: Maybe<&2, List<&2, U32>>, b: Maybe<&2, List<&2, U32>>,
   hp: {Laws.ok_valid(a) == True{} : Bool}, hn: {Laws.ok_valid(b) == True{} : Bool}
@@ -865,15 +844,6 @@ def Laws.pn_converge(xs, ys, hx, hy):
           MBool.eq_true_of_and_right(Laws.covers(yp, xp), Laws.covers(yn, xn), hy))),
       Equal.sym(Crdt.PNCounter, Crdt.PNCounter.merge_all(ys),
         Crdt.PN{Crdt.GCounter.merge_all(yp), Crdt.GCounter.merge_all(yn)}, pn_all_parts(ys))))
-
-def Laws.pn_from_cbor_trailing_zero():
-  {==}
-
-def Laws.pn_from_cbor_negative():
-  {==}
-
-def Laws.pn_from_cbor_over_cap():
-  {==}
 
 # KCounter.
 def Refl(~K: Data, ~cmp: K -> K -> Cmp) -> Type:
@@ -1540,30 +1510,6 @@ def Laws.k_cbor_roundtrip(K, cmp, enc, dec, rt, s, cap, hv, hc):
       Crdt.KCounter.from_cbor.items(~K, ~dec, Crdt.KCounter.to_cbor.items(~K, ~enc, s)), Some{s},
       k_items_rt(~K, ~enc, ~dec, ~rt, s)),
     k_gate_ok(~K, ~cmp, s, cap, hv, hc))
-
-def Laws.k_get_missing():
-  {==}
-
-def Laws.k_from_cbor_accepts():
-  {==}
-
-def Laws.k_from_cbor_unsorted():
-  {==}
-
-def Laws.k_from_cbor_duplicate():
-  {==}
-
-def Laws.k_from_cbor_zero():
-  {==}
-
-def Laws.k_from_cbor_over_cap():
-  {==}
-
-def Laws.k_from_cbor_bad_id():
-  {==}
-
-def Laws.k_from_cbor_not_map():
-  {==}
 
 # Cancel one unit from each half until only one sign remains.
 def signed_sum(p: Nat, n: Nat) -> Bool & Nat:

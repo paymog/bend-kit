@@ -2,6 +2,7 @@ import Base
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import ./multipart.bend as Mp
 import ./form.bend as Form
+import ./fixtures.bend as Fx
 
 # The laws run in the checker. This runs encode and decode on the native runtime: a binary
 # body with every octet, fed in every two-way split and in chunks of several sizes.
@@ -157,3 +158,4 @@ def main() -> IO(Unit):
     randoms(a, b)
     r : Result<&1, &1, U32 & String, String & Bytes.Bytes> <- Form.form(form())
     formed(r)
+    Fx.run()

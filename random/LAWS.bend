@@ -14,13 +14,6 @@ def draws.go(~f: Rand.Rng -> U32 & Rand.Rng, n: Nat, xr: U32 & Rand.Rng) -> List
 def draws(~f: Rand.Rng -> U32 & Rand.Rng, n: Nat, r: Rand.Rng) -> List<&2, U32>:
   draws.go(~f, n, f(r))
 
-def perm(xr: List<&2, U32> & Rand.Rng) -> List<&2, U32>:
-  (xs, r) = xr
-  xs
-
-law next_reference:
-  {draws(~Rand.next, 4n, Rand.from_state(1, 2, 3, 4)) == [11520, 0, 5927040, 70819200] : List<&2, U32>}
-
 # xoshiro128** 1.1 reference order: https://prng.di.unimi.it/xoshiro128starstar.c
 def reference.rotate(+x: U32, +k: Nat) -> U32:
   U32.or(U32.shln(x, k), U32.shrn(x, Nat.sub(32n, k)))
@@ -41,9 +34,6 @@ law xoshiro_reference_stream:
   for +state: Rand.Rng
   {draws(~Rand.next, n, state) == draws(~reference.next, n, state) : List<&2, U32>}
 
-law seed_stream:
-  {draws(~Rand.next, 4n, Rand.seed(42)) == [660444221, 3652823732, 77672526, 910233633] : List<&2, U32>}
-
 def value(draw: U32 & Rand.Rng) -> U32:
   (x, r) = draw
   x
@@ -53,11 +43,6 @@ law below_bound:
   for r: Rand.Rng
   for positive: MNat.lt(0n, U32.to_nat(n))
   MNat.lt(U32.to_nat(value(Rand.below(n, r))), U32.to_nat(n))
-
-# 2^32 mod 3e9 is 1294967296, so this bound rejects draws below it.
-law below_large:
-  {draws(~(r => Rand.below(3000000000, r)), 4n, Rand.seed(7))
-    == [993689120, 1089369890, 1706118055, 2746022466] : List<&2, U32>}
 
 def InRange(+lo: U32, +hi: U32, draw: U32 & Rand.Rng) -> Type:
   +x = U32.to_nat(value(draw))
@@ -77,7 +62,3 @@ law shuffle_nil:
 law shuffle_one:
   for r: Rand.Rng
   {Rand.shuffle(~U32, [7], r) == ([7], r) : List<&2, U32> & Rand.Rng}
-
-law shuffle_eight:
-  {perm(Rand.shuffle(~U32, [1, 2, 3, 4, 5, 6, 7, 8], Rand.seed(42)))
-    == [2, 5, 3, 7, 4, 1, 8, 6] : List<&2, U32>}

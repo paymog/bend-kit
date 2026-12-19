@@ -1,6 +1,7 @@
 import Base
 import ./bytes.bend as Bytes
 import bend-kit-int@0.2.0.0/int.bend as Int
+import ./fixtures.bend as Fx
 
 # The laws run in the checker, where Array is a tree of defs. This runs the same
 # operations on the runtime's native Array, at sizes the checker would not reach.
@@ -287,3 +288,4 @@ def main() -> IO(Unit):
     expect("u32 decimal 2000 values", decimal(2000n, 0, True{}))
     expect("u32 read max", has(Bytes.u32.read(of("4294967295")), 4294967295))
     expect("u32 read overflow", none(Bytes.u32.read(of("4294967296"))))
+    Fx.run()

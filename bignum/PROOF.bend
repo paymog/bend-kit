@@ -35,12 +35,6 @@ def Laws.divide_by_numeric_zero(a,b,canonical):
 def Laws.division_result_signs(sa,sb,a,b):
   Div.sign(sa,sb,a,b)
 
-def Laws.power():
-  {==}
-
-def Laws.gcd_sign():
-  {==}
-
 def text.capacity(+word: U32,+n: Nat,e: {U32.to_nat(word) == n : Nat}) -> N.le(n,L.pow2(32n)):
   Bounds.le.rewrite(U32.to_nat(word),n,L.pow2(32n),e,N.le_of_lt(U32.to_nat(word),L.pow2(32n),L.u32_to_nat_lt(word)))
 
@@ -50,75 +44,6 @@ def Laws.bigint_text_roundtrip(x,canonical):
 def Laws.decimal_text_roundtrip(x,canonical):
   DecimalText.prove(x,L.pow2(32n),{==},text.capacity(58,58n,{==}),text.capacity(10000,10000n,{==}),canonical)
 
-def Laws.decimal_parse_exponent():
-  {==}
-
-def Laws.decimal_add_scale():
-  {==}
-
-def Laws.decimal_inexact_division():
-  {==}
-
-def Laws.decimal_exact_division():
-  {==}
-
-def Laws.rational_reduce():
-  {==}
-
-def Laws.rational_sum():
-  {==}
-
 def Laws.rational_text_roundtrip(x,canonical):
   RationalText.prove(x,U32.to_nat(10000),L.pow2(32n),RationalText.Env{Capacity.default(),U32.to_nat(9999),5000n,{==},{==},{==},{==},{==},
     text.capacity(58,58n,{==}),text.capacity(10000,10000n,{==})},canonical)
-
-def Laws.rational_repeating():
-  {==}
-
-def Laws.integer_order():
-  {==}
-
-def Laws.integer_modpower():
-  {==}
-
-def Laws.decimal_subtract():
-  {==}
-
-def Laws.decimal_multiply():
-  {==}
-
-def Laws.decimal_order():
-  {==}
-
-def Laws.decimal_normalize():
-  {==}
-
-def Laws.decimal_rescale_exact():
-  {==}
-
-def Laws.decimal_rescale_inexact():
-  {==}
-
-def Laws.decimal_fraction():
-  {==}
-
-def Laws.rational_negative():
-  {==}
-
-def Laws.rational_subtract():
-  {==}
-
-def Laws.rational_multiply():
-  {==}
-
-def Laws.rational_divide():
-  {==}
-
-def Laws.rational_divide_zero():
-  {==}
-
-def Laws.rational_order():
-  {==}
-
-def Laws.rational_exact_decimal():
-  {==}

@@ -1,7 +1,6 @@
 import Base
 import ./json.bend as Json
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-f64@0.1.4.0/f64.bend as F64
 import ./last-field.bend as Lookup
 import ./value-model.bend as Model
 import ./number-proof.bend as Num
@@ -78,151 +77,12 @@ law get_last:
   for key: String
   {Json.get(Json.Obj{fields}, key) == Lookup.last(fields, key) : Maybe<&1, Json.Val>}
 
-def str(t: String) -> Json.Val:
-  Json.Str{Json.utf8(t)}
-
 def num(t: String) -> Json.Val:
   Json.Num{Json.utf8(t)}
-
-def obj1(k: String, v: Json.Val) -> Json.Val:
-  Json.Obj{Con{(Json.utf8(k), v), Nil{}}}
 
 def obj2(k: String, v: Json.Val, l: String, w: Json.Val) -> Json.Val:
   Json.Obj{Con{(Json.utf8(k), v), Con{(Json.utf8(l), w), Nil{}}}}
 
-# parse.bytes of a byte string, one Char per octet.
-def pb(+s: String) -> Maybe<&1, Json.Val>:
-  Json.parse.bytes(Bytes.from_string(s))
-
 # encode.bytes as a byte string.
 def eb(v: Json.Val) -> String:
   Bytes.to_string(Json.encode.bytes(v))
-
-law at_index:
-  {Json.at(Json.Arr{Con{str("a"), Con{str("b"), Nil{}}}}, 1n) == Some{str("b")} : Maybe<&1, Json.Val>}
-
-law u32_twelve:
-  {Json.u32(num("12")) == Some{12} : Maybe<&2, U32>}
-
-law u32_fraction_none:
-  {Json.u32(num("1.5")) == None{} : Maybe<&2, U32>}
-
-law u32_overflow_none:
-  {Json.u32(num("4294967296")) == None{} : Maybe<&2, U32>}
-
-# -1.25 is 0xBFF40000_00000000.
-law f64_exponent:
-  {Json.f64(num("-12.5e-1")) == Some{F64.F64{3220439040, 0}} : Maybe<&2, F64.F64>}
-
-# §2: one value per text.
-law trailing_junk:
-  {pb("null x") == None{} : Maybe<&1, Json.Val>}
-
-# §2: insignificant whitespace around structural characters.
-law parse_ws:
-  {pb(" \t{ \"a\" :\n[ 1 , 2 ]\r\n} ") == Some{obj1("a", Json.Arr{Con{num("1"), Con{num("2"), Nil{}}}})} : Maybe<&1, Json.Val>}
-
-law empty_containers:
-  {pb("[{},[ ],{ }]") == Some{Json.Arr{Con{Json.Obj{Nil{}}, Con{Json.Arr{Nil{}}, Con{Json.Obj{Nil{}}, Nil{}}}}}} : Maybe<&1, Json.Val>}
-
-# §6: number grammar.
-law num_leading_zero_rejects:
-  {pb("01") == None{} : Maybe<&1, Json.Val>}
-
-law num_bare_minus_rejects:
-  {pb("-") == None{} : Maybe<&1, Json.Val>}
-
-law num_dot_end_rejects:
-  {pb("1.") == None{} : Maybe<&1, Json.Val>}
-
-law num_dot_start_rejects:
-  {pb(".5") == None{} : Maybe<&1, Json.Val>}
-
-law num_exp_end_rejects:
-  {pb("1e") == None{} : Maybe<&1, Json.Val>}
-
-law num_plus_rejects:
-  {pb("+1") == None{} : Maybe<&1, Json.Val>}
-
-# §7: escapes the encoder never writes decode to UTF-8.
-law str_escapes:
-  {pb("\"a\\\"b\\\\c\\/d\\n\\t\"") == Some{str("a\"b\\c/d\n\t")} : Maybe<&1, Json.Val>}
-
-law str_unicode_pair:
-  {pb("\"\\u00e9\\ud83d\\ude00\"") == Some{str("é😀")} : Maybe<&1, Json.Val>}
-
-# §8.2: an unpaired surrogate becomes U+FFFD.
-law str_lone_surrogate:
-  {pb("\"\\ud83dx\"") == Some{str("\u{FFFD}x")} : Maybe<&1, Json.Val>}
-
-law str_lone_surrogates:
-  {pb("\"\\ud83dx\\udc00\"") == Some{str("\u{FFFD}x\u{FFFD}")} : Maybe<&1, Json.Val>}
-
-law str_bad_hex_rejects:
-  {pb("\"\\ud83d\\uzzzz\"") == None{} : Maybe<&1, Json.Val>}
-
-law str_raw_control_rejects:
-  {pb("\"a\nb\"") == None{} : Maybe<&1, Json.Val>}
-
-law str_bad_escape_rejects:
-  {pb("\"\\x\"") == None{} : Maybe<&1, Json.Val>}
-
-law str_unterminated_rejects:
-  {pb("\"abc") == None{} : Maybe<&1, Json.Val>}
-
-law short_literal_rejects:
-  {pb("tru") == None{} : Maybe<&1, Json.Val>}
-
-# The end of input is not a NUL byte.
-law nul_rejects:
-  {pb("1\u{0}") == None{} : Maybe<&1, Json.Val>}
-
-# §5, §4: structure.
-law arr_trailing_comma_rejects:
-  {pb("[1,]") == None{} : Maybe<&1, Json.Val>}
-
-law arr_missing_comma_rejects:
-  {pb("[1 2]") == None{} : Maybe<&1, Json.Val>}
-
-law wrong_close_rejects:
-  {pb("[1}") == None{} : Maybe<&1, Json.Val>}
-
-law empty_wrong_close_rejects:
-  {pb("{]") == None{} : Maybe<&1, Json.Val>}
-
-law obj_missing_colon_rejects:
-  {pb("{\"a\" 1}") == None{} : Maybe<&1, Json.Val>}
-
-law obj_trailing_comma_rejects:
-  {pb("{\"a\":1,}") == None{} : Maybe<&1, Json.Val>}
-
-law obj_number_key_rejects:
-  {pb("{1:2}") == None{} : Maybe<&1, Json.Val>}
-
-law unclosed_rejects:
-  {pb("[{\"a\":[1]") == None{} : Maybe<&1, Json.Val>}
-
-law empty_rejects:
-  {pb("  ") == None{} : Maybe<&1, Json.Val>}
-
-# §8.1: JSON text is UTF-8, so bad UTF-8 rejects.
-law utf8_lone_continuation_rejects:
-  {pb("\"\u{80}\"") == None{} : Maybe<&1, Json.Val>}
-
-law utf8_overlong_rejects:
-  {pb("\"\u{c0}\u{af}\"") == None{} : Maybe<&1, Json.Val>}
-
-law utf8_surrogate_rejects:
-  {pb("\"\u{ed}\u{a0}\u{80}\"") == None{} : Maybe<&1, Json.Val>}
-
-law utf8_past_max_rejects:
-  {pb("\"\u{f4}\u{90}\u{80}\u{80}\"") == None{} : Maybe<&1, Json.Val>}
-
-law utf8_truncated_rejects:
-  {pb("\"\u{c3}\"") == None{} : Maybe<&1, Json.Val>}
-
-law utf8_truncated_at_end_rejects:
-  {pb("\"\u{e2}\u{82}") == None{} : Maybe<&1, Json.Val>}
-
-law non_ascii_outside_string_rejects:
-  {pb("\u{c3}\u{a9}") == None{} : Maybe<&1, Json.Val>}

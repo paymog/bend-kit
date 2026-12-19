@@ -3,7 +3,7 @@
 Dependency plans for builds and task graphs. `plan` gives the dependency closure of the requested targets in an order where every prerequisite comes first, or says which node is missing or which cycle blocks the plan. `invalidate` finds what an input change makes stale, and `exec` decides which nodes run, which are reused, and which are skipped. `build` runs real commands on top of them. `LAWS.bend` states these properties for every graph, and `PROOF.bend` proves them.
 
 ```bend
-import bend-kit-planner@0.6.0.0/pure.bend as P
+import bend-kit-planner@0.6.0.1/pure.bend as P
 ```
 
 `pure.bend` contains the planning and scheduling models. It imports `bend-kit-collections@0.1.6.0`.
@@ -15,7 +15,7 @@ Build `app` from `lib`. A second build reuses both; a change to `lib.c` rebuilds
 
 ```bend
 import Base
-import bend-kit-planner@0.6.0.0/planner.bend as P
+import bend-kit-planner@0.6.0.1/planner.bend as P
 
 def tasks() -> List<&2, P.Task>:
   [P.Task{"app", ["lib"], ["cc", "-o", "app", "main.c", "lib.o"], ["main.c"]},
@@ -134,7 +134,7 @@ Import `planner.bend` for the build runner. It fixes `K` to `String`. An `Outcom
 | `par_total` | with room for one command, a run that ends with nothing running gives every node of `p` a status |
 | `par_index` | for a total order `cmp` that agrees with `eq`, `par.fast` runs as `par` and its status index stays exact |
 
-Every law takes `eq` as sound: `eq(x, y)` gives `x == y`. The completeness and parallel laws also take it as reflexive: `eq(x, x)`. `String.eq` is both. The `exec_` and `par_` laws hold for any node list, not only a plan, and the `par_` laws hold for every order in which commands finish. The fixture laws check the same functions on a diamond, a cycle, and a missing node.
+Every law takes `eq` as sound: `eq(x, y)` gives `x == y`. The completeness and parallel laws also take it as reflexive: `eq(x, x)`. `String.eq` is both. The `exec_` and `par_` laws hold for any node list, not only a plan, and the `par_` laws hold for every order in which commands finish. The fixtures in `fixtures.bend` check the same functions on a diamond, a cycle, and a missing node.
 
 ## Trust boundary
 

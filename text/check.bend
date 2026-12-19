@@ -1,6 +1,7 @@
 import Base
 import ./text.bend as T
 import ./byte_check.bend as ByteCheck
+import ./fixtures.bend as Fx
 
 def show(es: List<&2, T.Edit<Char>>) -> String:
   match es:
@@ -126,3 +127,4 @@ def main() -> IO(Unit):
     IO.print("distance kitten sitting: " ++ U32.show(T.distance("kitten", "sitting")))
     IO.print("wrap fast/slow mismatches in 3000 random texts: " ++ U32.show(wrap.diff(3000n, 0, rtext(11))))
     IO.print(String.join(T.wrap("The quick brown fox jumps over the lazy dog. 日本語の文章も折り返す。", 16), "\n"))
+    Fx.run()

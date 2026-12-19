@@ -44,46 +44,6 @@ def ChunkInvariance() -> Type:
 
 law chunk_invariance:
   ChunkInvariance()
-
-def txt(s: String) -> Bytes.Bytes:
-  Bytes.from_string(s)
-
-def opt(m: Maybe<&2, String>) -> String:
-  match m:
-    case None{}:
-      "-"
-    case Some{s}:
-      s
-
-# A part as name|filename|ctype|body; "-" for none.
-def part.show(p: Mp.Part) -> String:
-  Mp.Part{n, f, c, b} = p
-  n ++ "|" ++ opt(f) ++ "|" ++ opt(c) ++ "|" ++ Bytes.to_string(b) ++ ";"
-
-def parts.show(ps: List<&1, Mp.Part>) -> String:
-  match ps:
-    case Nil{}:
-      SNil{}
-    case Con{p, t}:
-      part.show(p) ++ parts.show(t)
-
-def decoded(r: Result<&1, &1, String, List<&1, Mp.Part>>) -> String:
-  match r:
-    case Fail{e}:
-      "!" ++ e
-    case Done{ps}:
-      parts.show(ps)
-
-def encoded(r: Result<&1, &1, String, Bytes.Bytes>) -> String:
-  match r:
-    case Fail{e}:
-      "!" ++ e
-    case Done{b}:
-      Bytes.to_string(b)
-
-# WHATWG: '"', CR, and LF in a name are percent-escaped, and decoding undoes it.
-law encode_escapes_name:
-  {encoded(Mp.encode("B", [Mp.Part{"a\"b\r\n", None{}, None{}, txt("")}])) == "--B\r\nContent-Disposition: form-data; name=\"a%22b%0D%0A\"\r\n\r\n\r\n--B--\r\n" : String}
 # A CR or LF in Content-Type, or a delimiter in any part body, prevents encoding.
 law rejects_unsafe_part:
   for +boundary: String
@@ -98,24 +58,3 @@ law rejects_invalid_boundary:
   for -parts: List<&1, Mp.Part>
   for bad: {Mp.boundary.ok(boundary) == False{} : Bool}
   {Mp.encode(boundary, parts) == Fail{"multipart: boundary must be 1 to 70 RFC 2046 bchars, not ending in a space"} : Result<&1, &1, String, Bytes.Bytes>}
-
-# RFC 2046 §5.1.1: preamble and epilogue are ignored; transport padding may follow a boundary.
-law preamble_epilogue:
-  {decoded(Mp.decode("B", txt("junk\r\n--B \t\r\ncontent-disposition: FORM-DATA; filename=\"f\"; name=\"a;b\"\r\nX-Other: 1\r\n\r\nv\r\n--B--\r\nafter"))) == "a;b|f|-|v;" : String}
-
-# RFC 2046 §5.1.1: a delimiter is CRLF "--" boundary then "--" or padding and CRLF. With boundary B,
-# "\r\n--Bextra" is data, in the preamble and in a body.
-law decode_boundary_prefix_is_data:
-  {decoded(Mp.decode("B", txt("--Bx\r\n--B\r\nContent-Disposition: form-data; name=a\r\n\r\nx\r\n--Bextra\r\ny\r\n--B--"))) == "a|-|-|x\r\n--Bextra\r\ny;" : String}
-
-law decode_missing_name:
-  {decoded(Mp.decode("B", txt("--B\r\nContent-Disposition: form-data\r\n\r\nv\r\n--B--"))) == "!multipart: part has no name" : String}
-
-law decode_no_headers:
-  {decoded(Mp.decode("B", txt("--B\r\n\r\nv\r\n--B--"))) == "!multipart: part has no Content-Disposition" : String}
-
-law decode_not_form_data:
-  {decoded(Mp.decode("B", txt("--B\r\nContent-Disposition: attachment; name=a\r\n\r\nv\r\n--B--"))) == "!multipart: Content-Disposition is not form-data" : String}
-
-law decode_truncated:
-  {decoded(Mp.decode("B", txt("--B\r\nContent-Disposition: form-data; name=a\r\n\r\nv"))) == "!multipart: body ends before the close delimiter" : String}

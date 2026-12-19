@@ -2,6 +2,7 @@ import Base
 import ./process.bend as Proc
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import ./pure.bend as Pure
+import ./fixtures.bend as Fx
 
 def expect.yes(ok: Bool, message: String) -> IO(Unit):
   match ok:
@@ -577,3 +578,4 @@ def main() -> IO(Unit):
     expect.signal()
 
     IO.print("process smoke ok")
+    Fx.run()

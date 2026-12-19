@@ -83,7 +83,7 @@ Done when every planned file passes `--verdict` with the 6144 KiB stack.
 ### 5. Register and land
 
 1. Add the law to `LAWS.bend` and its proof to `PROOF.bend`. The proof calls the top layer.
-2. Delete each fixture that the law covers. Keep one copy of each RFC or spec vector, and keep the cases that the law does not reach, such as rejection and alternate syntax. Move every-split and large vectors to `check.bend`.
+2. Delete each fixture that the law covers. Keep one copy of each RFC or spec vector, and keep the cases that the law does not reach, such as rejection and alternate syntax. The kept cases go in `fixtures.bend`. Move every-split and large vectors to `check.bend`.
 3. Run `scripts/check.sh <pkg>`. It must print `ALL PROOFS CHECK`.
 4. If you changed a published file, follow AGENTS.md: bench before and after, `VERSION`, `CHANGELOG.md`, pins, and the re-pin issue.
 5. Open one PR per headline law. Merge it only when CI is green on that exact head. A red proof check is a real overflow near the stack limit: reproduce it with the 6144 KiB stack and fix it. A rerun that passes is luck, and `main` breaks later.
