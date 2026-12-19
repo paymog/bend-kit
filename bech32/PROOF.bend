@@ -168,110 +168,163 @@ def not_one(+d: Nat, hd: MNat.lt(d, 32n)) -> {Char.is_eq(B32.at(B32.charset(), d
   +c = B32.at(B32.charset(), d)
   not_true(Char.is_eq(c, '1'), and_r(Bool.not(B32.is_upper(c)), Bool.not(Char.is_eq(c, '1')), char_ok_r(d, hd)))
 
-# XOR cancels, checked for every pair of 5-bit values by computation.
-def ok2(+s: Nat, +k: Nat) -> Bool:
-  Bool.and(Nat.is_eq(B32.xor(B32.xor(s, k), s), k), Nat.is_eq(B32.xor(s, B32.xor(k, s)), k))
-
-def row(n: Nat, +s: Nat, +k: Nat) -> Bool:
+# XOR cancels. The proof follows the bits, so the checker does not enumerate the pairs.
+def low(n: Nat, +b: Nat) -> Nat:
   match n:
+    case 0n:
+      0n
+    case 1n+j:
+      Nat.add(Nat.mod(b, 2n), Nat.mul(2n, low(j, Nat.div(b, 2n))))
+
+def bit(+a: Nat, +b: Nat) -> Nat:
+  Nat.mod(Nat.add(Nat.mod(a, 2n), Nat.mod(b, 2n)), 2n)
+
+def bit_back(+x: Nat, +y: Nat, hx: MNat.lt(x, 2n), hy: MNat.lt(y, 2n)) -> {Nat.mod(Nat.add(Nat.mod(Nat.add(x, y), 2n), x), 2n) == y : Nat}:
+  match x y:
+    case 0n 0n:
+      {==}
+    case 0n 1n:
+      {==}
+    case 0n 2n+j:
+      Empty.absurd({Nat.mod(Nat.add(Nat.mod(Nat.add(0n, 2n+j), 2n), 0n), 2n) == 2n+j : Nat}, MNat.lt_zero(j, hy))
+    case 1n 0n:
+      {==}
+    case 1n 1n:
+      {==}
+    case 1n 2n+j:
+      Empty.absurd({Nat.mod(Nat.add(Nat.mod(Nat.add(1n, 2n+j), 2n), 1n), 2n) == 2n+j : Nat}, MNat.lt_zero(j, hy))
+    case 2n+i _:
+      Empty.absurd({Nat.mod(Nat.add(Nat.mod(Nat.add(2n+i, y), 2n), 2n+i), 2n) == y : Nat}, MNat.lt_zero(i, hx))
+
+def bit_front(+x: Nat, +y: Nat, hx: MNat.lt(x, 2n), hy: MNat.lt(y, 2n)) -> {Nat.mod(Nat.add(x, Nat.mod(Nat.add(y, x), 2n)), 2n) == y : Nat}:
+  match x y:
+    case 0n 0n:
+      {==}
+    case 0n 1n:
+      {==}
+    case 0n 2n+j:
+      Empty.absurd({Nat.mod(Nat.add(0n, Nat.mod(Nat.add(2n+j, 0n), 2n)), 2n) == 2n+j : Nat}, MNat.lt_zero(j, hy))
+    case 1n 0n:
+      {==}
+    case 1n 1n:
+      {==}
+    case 1n 2n+j:
+      Empty.absurd({Nat.mod(Nat.add(1n, Nat.mod(Nat.add(2n+j, 1n), 2n)), 2n) == 2n+j : Nat}, MNat.lt_zero(j, hy))
+    case 2n+i _:
+      Empty.absurd({Nat.mod(Nat.add(2n+i, Nat.mod(Nat.add(y, 2n+i), 2n)), 2n) == y : Nat}, MNat.lt_zero(i, hx))
+
+# The low bit and the rest of c + 2r, for a bit c.
+def head_mod(+a: Nat, +b: Nat, +r: Nat) -> {Nat.mod(Nat.add(bit(a, b), Nat.mul(2n, r)), 2n) == bit(a, b) : Nat}:
+  Equal.trans(Nat, Nat.mod(Nat.add(bit(a, b), Nat.mul(2n, r)), 2n), Nat.mod(bit(a, b), 2n), bit(a, b),
+    MNat.add_mul_mod_self_left(bit(a, b), 2n, r), MNat.mod_mod(Nat.add(Nat.mod(a, 2n), Nat.mod(b, 2n)), 2n))
+
+def head_div(+c: Nat, +r: Nat, hc: MNat.lt(c, 2n)) -> {Nat.div(Nat.add(c, Nat.mul(2n, r)), 2n) == r : Nat}:
+  %Equal.sym(Nat, Nat.div(Nat.add(c, Nat.mul(2n, r)), 2n), Nat.add(Nat.div(c, 2n), r), MNat.add_mul_div_left(c, r, 1n)) : {_ == r : Nat}
+  %Equal.sym(Nat, Nat.div(c, 2n), 0n, MNat.div_eq_zero_of_le(c, 1n, MNat.le_of_lt_succ(c, 1n, hc))) : {Nat.add(_, r) == r : Nat}
+  MNat.zero_add(r)
+
+def bit_cons(+m1: Nat, +m2: Nat, +r1: Nat, +r2: Nat, em: {m1 == m2 : Nat}, er: {r1 == r2 : Nat}) -> {Nat.add(m1, Nat.mul(2n, r1)) == Nat.add(m2, Nat.mul(2n, r2)) : Nat}:
+  %Equal.sym(Nat, m1, m2, em) : {Nat.add(_, Nat.mul(2n, r1)) == Nat.add(m2, Nat.mul(2n, r2)) : Nat}
+  %Equal.sym(Nat, r1, r2, er) : {Nat.add(m2, Nat.mul(2n, _)) == Nat.add(m2, Nat.mul(2n, r2)) : Nat}
+  {==}
+
+def em_back(+a: Nat, +b: Nat, +r: Nat) -> {Nat.mod(Nat.add(Nat.mod(Nat.add(bit(a, b), Nat.mul(2n, r)), 2n), Nat.mod(a, 2n)), 2n) == Nat.mod(b, 2n) : Nat}:
+  %Equal.sym(Nat, Nat.mod(Nat.add(bit(a, b), Nat.mul(2n, r)), 2n), bit(a, b), head_mod(a, b, r)) : {Nat.mod(Nat.add(_, Nat.mod(a, 2n)), 2n) == Nat.mod(b, 2n) : Nat}
+  bit_back(Nat.mod(a, 2n), Nat.mod(b, 2n), MNat.mod_lt(a, 1n), MNat.mod_lt(b, 1n))
+
+def em_front(+a: Nat, +b: Nat, +r: Nat) -> {Nat.mod(Nat.add(Nat.mod(a, 2n), Nat.mod(Nat.add(bit(b, a), Nat.mul(2n, r)), 2n)), 2n) == Nat.mod(b, 2n) : Nat}:
+  %Equal.sym(Nat, Nat.mod(Nat.add(bit(b, a), Nat.mul(2n, r)), 2n), bit(b, a), head_mod(b, a, r)) : {Nat.mod(Nat.add(Nat.mod(a, 2n), _), 2n) == Nat.mod(b, 2n) : Nat}
+  bit_front(Nat.mod(a, 2n), Nat.mod(b, 2n), MNat.mod_lt(a, 1n), MNat.mod_lt(b, 1n))
+
+def er_back(+j: Nat, +c: Nat, +r: Nat, +a: Nat, +t: Nat, hc: MNat.lt(c, 2n), ih: {B32.xor.go(j, r, a) == t : Nat}) -> {B32.xor.go(j, Nat.div(Nat.add(c, Nat.mul(2n, r)), 2n), a) == t : Nat}:
+  %Equal.sym(Nat, Nat.div(Nat.add(c, Nat.mul(2n, r)), 2n), r, head_div(c, r, hc)) : {B32.xor.go(j, _, a) == t : Nat}
+  ih
+
+def er_front(+j: Nat, +c: Nat, +r: Nat, +a: Nat, +t: Nat, hc: MNat.lt(c, 2n), ih: {B32.xor.go(j, a, r) == t : Nat}) -> {B32.xor.go(j, a, Nat.div(Nat.add(c, Nat.mul(2n, r)), 2n)) == t : Nat}:
+  %Equal.sym(Nat, Nat.div(Nat.add(c, Nat.mul(2n, r)), 2n), r, head_div(c, r, hc)) : {B32.xor.go(j, a, _) == t : Nat}
+  ih
+
+def back(+n: Nat, +a: Nat, +b: Nat) -> {B32.xor.go(n, B32.xor.go(n, a, b), a) == low(n, b) : Nat}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+j:
+      +r = B32.xor.go(j, Nat.div(a, 2n), Nat.div(b, 2n))
+      bit_cons(Nat.mod(Nat.add(Nat.mod(Nat.add(bit(a, b), Nat.mul(2n, r)), 2n), Nat.mod(a, 2n)), 2n), Nat.mod(b, 2n),
+        B32.xor.go(j, Nat.div(Nat.add(bit(a, b), Nat.mul(2n, r)), 2n), Nat.div(a, 2n)), low(j, Nat.div(b, 2n)),
+        em_back(a, b, r),
+        er_back(j, bit(a, b), r, Nat.div(a, 2n), low(j, Nat.div(b, 2n)), MNat.mod_lt(Nat.add(Nat.mod(a, 2n), Nat.mod(b, 2n)), 1n), back(j, Nat.div(a, 2n), Nat.div(b, 2n))))
+
+def front(+n: Nat, +a: Nat, +b: Nat) -> {B32.xor.go(n, a, B32.xor.go(n, b, a)) == low(n, b) : Nat}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+j:
+      +r = B32.xor.go(j, Nat.div(b, 2n), Nat.div(a, 2n))
+      bit_cons(Nat.mod(Nat.add(Nat.mod(a, 2n), Nat.mod(Nat.add(bit(b, a), Nat.mul(2n, r)), 2n)), 2n), Nat.mod(b, 2n),
+        B32.xor.go(j, Nat.div(a, 2n), Nat.div(Nat.add(bit(b, a), Nat.mul(2n, r)), 2n)), low(j, Nat.div(b, 2n)),
+        em_front(a, b, r),
+        er_front(j, bit(b, a), r, Nat.div(a, 2n), low(j, Nat.div(b, 2n)), MNat.mod_lt(Nat.add(Nat.mod(b, 2n), Nat.mod(a, 2n)), 1n), front(j, Nat.div(a, 2n), Nat.div(b, 2n))))
+
+def p2(n: Nat) -> Nat:
+  match n:
+    case 0n:
+      1n
+    case 1n+j:
+      Nat.mul(2n, p2(j))
+
+def grow.head(+c: Nat, +r: Nat, hc: MNat.lt(c, 2n)) -> MNat.lt(Nat.add(c, Nat.mul(2n, r)), Nat.mul(2n, 1n+r)):
+  %Equal.sym(Nat, Nat.mul(2n, 1n+r), Nat.add(Nat.mul(2n, r), 2n), MNat.mul_succ(2n, r)) : MNat.lt(Nat.add(c, Nat.mul(2n, r)), _)
+  %MNat.add_comm(2n, Nat.mul(2n, r)) : MNat.lt(Nat.add(c, Nat.mul(2n, r)), _)
+  MNat.add_lt_add_right(c, 2n, Nat.mul(2n, r), hc)
+
+def grow(+c: Nat, +r: Nat, +p: Nat, hc: MNat.lt(c, 2n), hr: MNat.lt(r, p)) -> MNat.lt(Nat.add(c, Nat.mul(2n, r)), Nat.mul(2n, p)):
+  MNat.lt_of_lt_of_le(Nat.add(c, Nat.mul(2n, r)), Nat.mul(2n, 1n+r), Nat.mul(2n, p), grow.head(c, r, hc),
+    MNat.mul_le_mul_left(1n+r, p, 2n, MNat.succ_le_of_lt(r, p, hr)))
+
+# go keeps n bits.
+def bound(+n: Nat, +a: Nat, +b: Nat) -> MNat.lt(B32.xor.go(n, a, b), p2(n)):
+  match n:
+    case 0n:
+      {==}
+    case 1n+j:
+      grow(bit(a, b), B32.xor.go(j, Nat.div(a, 2n), Nat.div(b, 2n)), p2(j),
+        MNat.mod_lt(Nat.add(Nat.mod(a, 2n), Nat.mod(b, 2n)), 1n), bound(j, Nat.div(a, 2n), Nat.div(b, 2n)))
+
+# Five bits rebuild every value below 32, checked by computation.
+def low_ok(+d: Nat) -> Bool:
+  Nat.is_eq(Nat.mod(low(5n, d), 32n), d)
+
+def low_chk(k: Nat, +d: Nat) -> Bool:
+  match k:
     case 0n:
       True{}
     case 1n+j:
-      Bool.and(ok2(s, k), row(j, s, 1n+k))
+      Bool.and(low_ok(d), low_chk(j, 1n+d))
 
-def from_row(+n: Nat, +x: Nat, +s: Nat, +k: Nat, h: {row(n, s, k) == True{} : Bool}, hx: MNat.lt(x, n)) -> {ok2(s, Nat.add(x, k)) == True{} : Bool}:
-  match n x:
+def from_low(+k: Nat, +x: Nat, +d: Nat, h: {low_chk(k, d) == True{} : Bool}, hx: MNat.lt(x, k)) -> {low_ok(Nat.add(x, d)) == True{} : Bool}:
+  match k x:
     case 0n _:
-      Empty.absurd({ok2(s, Nat.add(x, k)) == True{} : Bool}, MNat.lt_zero(x, hx))
+      Empty.absurd({low_ok(Nat.add(x, d)) == True{} : Bool}, MNat.lt_zero(x, hx))
     case 1n+j 0n:
-      and_l(ok2(s, k), row(j, s, 1n+k), h)
+      and_l(low_ok(d), low_chk(j, 1n+d), h)
     case 1n+j 1n+y:
-      %MNat.add_succ(y, k) : {ok2(s, _) == True{} : Bool}
-      from_row(j, y, s, 1n+k, and_r(ok2(s, k), row(j, s, 1n+k), h), MNat.lt_of_succ_lt_succ(y, j, hx))
+      %MNat.add_succ(y, d) : {low_ok(_) == True{} : Bool}
+      from_low(j, y, 1n+d, and_r(low_ok(d), low_chk(j, 1n+d), h), MNat.lt_of_succ_lt_succ(y, j, hx))
 
-def row_at(+s: Nat, hs: MNat.lt(s, 32n)) -> {row(32n, s, 0n) == True{} : Bool}:
-  match s:
-    case 0n:
-      {==}
-    case 1n:
-      {==}
-    case 2n:
-      {==}
-    case 3n:
-      {==}
-    case 4n:
-      {==}
-    case 5n:
-      {==}
-    case 6n:
-      {==}
-    case 7n:
-      {==}
-    case 8n:
-      {==}
-    case 9n:
-      {==}
-    case 10n:
-      {==}
-    case 11n:
-      {==}
-    case 12n:
-      {==}
-    case 13n:
-      {==}
-    case 14n:
-      {==}
-    case 15n:
-      {==}
-    case 16n:
-      {==}
-    case 17n:
-      {==}
-    case 18n:
-      {==}
-    case 19n:
-      {==}
-    case 20n:
-      {==}
-    case 21n:
-      {==}
-    case 22n:
-      {==}
-    case 23n:
-      {==}
-    case 24n:
-      {==}
-    case 25n:
-      {==}
-    case 26n:
-      {==}
-    case 27n:
-      {==}
-    case 28n:
-      {==}
-    case 29n:
-      {==}
-    case 30n:
-      {==}
-    case 31n:
-      {==}
-    case 32n+j:
-      Empty.absurd({row(32n, 32n+j, 0n) == True{} : Bool},
-        no2(Equal.trans(Bool, True{}, Nat.is_lt(32n+j, 32n), False{}, Equal.sym(Bool, Nat.is_lt(32n+j, 32n), True{}, hs),
-          MNat.not_lt_of_le(32n, 32n+j, MNat.le_add_right(32n, j)))))
-
-def xor_ok(+s: Nat, +k: Nat, hs: MNat.lt(s, 32n), hk: MNat.lt(k, 32n)) -> {ok2(s, k) == True{} : Bool}:
-  %MNat.add_zero(k) : {ok2(s, _) == True{} : Bool}
-  from_row(32n, k, s, 0n, row_at(s, hs), hk)
+def low_digit(+d: Nat, hd: MNat.lt(d, 32n)) -> {low_ok(d) == True{} : Bool}:
+  %MNat.add_zero(d) : {low_ok(_) == True{} : Bool}
+  from_low(32n, d, 0n, {==}, hd)
 
 def xor_back(+s: Nat, +k: Nat, hs: MNat.lt(s, 32n), hk: MNat.lt(k, 32n)) -> {B32.xor(B32.xor(s, k), s) == k : Nat}:
-  MNat.eq_of_is_eq(B32.xor(B32.xor(s, k), s), k,
-    and_l(Nat.is_eq(B32.xor(B32.xor(s, k), s), k), Nat.is_eq(B32.xor(s, B32.xor(k, s)), k), xor_ok(s, k, hs, hk)))
+  %Equal.sym(Nat, Nat.mod(B32.xor.go(5n, s, k), 32n), B32.xor.go(5n, s, k), MNat.mod_eq_of_lt(B32.xor.go(5n, s, k), 32n, bound(5n, s, k))) : {Nat.mod(B32.xor.go(5n, _, s), 32n) == k : Nat}
+  %Equal.sym(Nat, B32.xor.go(5n, B32.xor.go(5n, s, k), s), low(5n, k), back(5n, s, k)) : {Nat.mod(_, 32n) == k : Nat}
+  MNat.eq_of_is_eq(Nat.mod(low(5n, k), 32n), k, low_digit(k, hk))
 
 def xor_front(+s: Nat, +k: Nat, hs: MNat.lt(s, 32n), hk: MNat.lt(k, 32n)) -> {B32.xor(s, B32.xor(k, s)) == k : Nat}:
-  MNat.eq_of_is_eq(B32.xor(s, B32.xor(k, s)), k,
-    and_r(Nat.is_eq(B32.xor(B32.xor(s, k), s), k), Nat.is_eq(B32.xor(s, B32.xor(k, s)), k), xor_ok(s, k, hs, hk)))
-
+  %Equal.sym(Nat, Nat.mod(B32.xor.go(5n, k, s), 32n), B32.xor.go(5n, k, s), MNat.mod_eq_of_lt(B32.xor.go(5n, k, s), 32n, bound(5n, k, s))) : {Nat.mod(B32.xor.go(5n, s, _), 32n) == k : Nat}
+  %Equal.sym(Nat, B32.xor.go(5n, s, B32.xor.go(5n, k, s)), low(5n, k), front(5n, s, k)) : {Nat.mod(_, 32n) == k : Nat}
+  MNat.eq_of_is_eq(Nat.mod(low(5n, k), 32n), k, low_digit(k, hk))
 
 def L(xs: List<&2, Nat>) -> Nat:
   List.length(&2, Nat, xs)
