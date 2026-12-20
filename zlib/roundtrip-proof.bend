@@ -10,7 +10,7 @@ import ./loop-proof.bend as L
 import ./stream-proof.bend as S
 import ./match-proof.bend as P
 import ./lz-proof.bend as M
-import ./cx-proof.bend as X
+import ./distance-proof.bend as X
 import ./len-proof.bend as LP
 import ./rt-proof.bend as RT
 import ./zlib.bend as Z

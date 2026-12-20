@@ -12,7 +12,7 @@ import ./roundtrip-proof.bend as Round
 import ./framing-proof.bend as F
 import ./match-proof.bend as Input
 import ./lz-proof.bend as M
-import ./cx-proof.bend as CX
+import ./distance-proof.bend as CX
 import ./checksum-proof.bend as Checksum
 import ../bytes/bytes.bend as LB
 import ../bits/position-proof.bend as P
