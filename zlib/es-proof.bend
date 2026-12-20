@@ -8,6 +8,7 @@ import ./loop-proof.bend as L
 import ./lz-proof.bend as M
 import ./match-proof.bend as P
 import ./cx-proof.bend as X
+import ./distance-proof.bend as D
 import ../lemmas/array.bend as Tree
 import ../bytes/canonical-model.bend as BM
 import ../bytes/lane-proof.bend as Lane
@@ -176,8 +177,8 @@ def lit_ok(+s: Tree.Tree<U32>, +x: M.Hp, +tokens: List<&2, Encode.Token>, +i: U3
 # ---- one copy
 
 def tok_eq(+blen: U32, +bdist: U32) -> {M.tok(blen, bdist) == Encode.Copy{X.lsym(blen), X.lext(blen), X.lval(blen), X.dsym(bdist), X.dext(bdist), X.dval(bdist)} : Encode.Token}:
-  %X.cx_eta(Z.cx.length(blen)) : {Z.es.copy(blen, bdist, _, Z.cx.distance(bdist)) == Encode.Copy{X.lsym(blen), X.lext(blen), X.lval(blen), X.dsym(bdist), X.dext(bdist), X.dval(bdist)} : Encode.Token}
-  %X.cx_eta(Z.cx.distance(bdist)) : {Z.es.copy(blen, bdist, Z.Cx{X.ci(Z.cx.length(blen)), X.cb(Z.cx.length(blen)), X.ce(Z.cx.length(blen))}, _) == Encode.Copy{X.lsym(blen), X.lext(blen), X.lval(blen), X.dsym(bdist), X.dext(bdist), X.dval(bdist)} : Encode.Token}
+  %D.cx_eta(Z.cx.length(blen)) : {Z.es.copy(blen, bdist, _, Z.cx.distance(bdist)) == Encode.Copy{X.lsym(blen), X.lext(blen), X.lval(blen), X.dsym(bdist), X.dext(bdist), X.dval(bdist)} : Encode.Token}
+  %D.cx_eta(Z.cx.distance(bdist)) : {Z.es.copy(blen, bdist, Z.Cx{D.ci(Z.cx.length(blen)), D.cb(Z.cx.length(blen)), D.ce(Z.cx.length(blen))}, _) == Encode.Copy{X.lsym(blen), X.lext(blen), X.lval(blen), X.dsym(bdist), X.dext(bdist), X.dval(bdist)} : Encode.Token}
   {==}
 
 # The copy token for a match at I, with the fields copy_s checked.
@@ -213,7 +214,7 @@ def copy_ok(+s: Tree.Tree<U32>, +x: M.Hp, +tokens: List<&2, Encode.Token>, +i: U
       +hjN : MNat.le(U32.to_nat(j), NN) = (%Equal.sym(Nat, U32.to_nat(j), Nat.add(I, K), ej) : MNat.le(_, NN); hfit)
       +hK0 : MNat.lt(0n, K) = MNat.lt_of_lt_of_le(0n, U32.to_nat(3), K, {==}, h3)
       +hlo : MNat.le(1n+I, U32.to_nat(j)) = (%Equal.sym(Nat, U32.to_nat(j), Nat.add(I, K), ej) : MNat.le(1n+I, _); succ_add(I, K, hK0))
-      +r = X.copy_s(blen, bdist, h3, h258, hd0, P.ule(bdist, 32768, hd32), n32, e32)
+      +r = X.copy_s(blen, bdist, h3, h258, hd0, P.ule(bdist, 32768, hd32))
       +t : Encode.Token = Encode.Copy{X.lsym(blen), X.lext(blen), X.lval(blen), X.dsym(bdist), X.dext(bdist), X.dval(bdist)}
       %Equal.sym(Encode.Token, M.tok(blen, bdist), t, tok_eq(blen, bdist)) : EsOk(M.EsM{M.m.ins.go(Z.bits((blen - 1 : U32)), s, x, (i + 1 : U32), N), Con{_, tokens}, j, N, U32.is_lt(j, N), 0, 0}, s, start, N, 1n+I)
       ({==}, ((I, (hR, (copy_tok(s, I, blen, bdist, r, hK0, hd0, hdI, ecp), copy_len(I, j, blen, bdist, r, ej)))), (hjN, ({==}, (Unit{}, hlo)))))
