@@ -32,11 +32,16 @@ def pname() -> String:
 def header_source() -> Tree.Tree<U32>:
   Packed.from.go(pname(), Packed.alloc(14), 0, 0)
 
-def pax_header(+rl: U32) -> Tree.Tree<U32>:
+def build_pax(rl: U32) -> Tree.Tree<U32>:
   F.header_model(14, header_source(), 420, rl, 120)
+
+def pax_header(+rl: U32) -> Tree.Tree<U32>:
+  F.defer(U32 -> Tree.Tree<U32>, U32.is_eq(rl, 0), build_pax)(rl)
 
 def pax_header_model(+rl: U32) ->
     {F.header_model(14, header_source(), 420, rl, 120) == pax_header(rl) : Tree.Tree<U32>}:
+  %F.deferred(U32 -> Tree.Tree<U32>, U32.is_eq(rl, 0), build_pax) :
+    {_(rl) == pax_header(rl) : Tree.Tree<U32>}
   {==}
 
 def record(+nl: U32, +nb: Tree.Tree<U32>) -> Tree.Tree<U32>:
@@ -51,11 +56,17 @@ def pax_tree_model(+n: U32, +a: Tree.Tree<U32>, +nl: U32, +nb: Tree.Tree<U32>) -
     {F.frame_tree(n, a, pax_header(Tar.rec.len(nl)), Tar.rec.len(nl), record(nl, nb)) == pax_tree(n, a, nl, nb) : Tree.Tree<U32>}:
   {==}
 
+def xhdr_from(+rl: U32, +src: Tree.Tree<U32>, +h: Tree.Tree<U32>,
+    eq: {F.header_model(14, src, 420, rl, 120) == h : Tree.Tree<U32>}) ->
+    {Tar.xhdr.of(rl, F.packed(14, src)) == F.packed(512, h) : Bytes.Bytes}:
+  %eq : {Tar.xhdr.of(rl, F.packed(14, src)) == F.packed(512, _) : Bytes.Bytes}
+  Equal.cong(Array<U32> & Bytes.Bytes, Bytes.Bytes, Tar.hdr.snd, Tar.hdr(Tree.reify(U32, src), 14, 420, rl, 120),
+    (Tree.reify(U32, src), F.packed(512, F.header_model(14, src, 420, rl, 120))), F.header(14, src, 420, rl, 120))
+
 def xhdr(+rl: U32) -> {Tar.xhdr.of(rl, Bytes.from_string(pname())) == F.packed(512, pax_header(rl)) : Bytes.Bytes}:
   %Equal.sym(Bytes.Bytes, Bytes.from_string(pname()), F.packed(14, header_source()), Hub.from_string.tree(pname())) :
     {Tar.xhdr.of(rl, _) == F.packed(512, pax_header(rl)) : Bytes.Bytes}
-  Equal.cong(Array<U32> & Bytes.Bytes, Bytes.Bytes, Tar.hdr.snd, Tar.hdr(Tree.reify(U32, header_source()), 14, 420, rl, 120),
-    (Tree.reify(U32, header_source()), F.packed(512, pax_header(rl))), F.header(14, header_source(), 420, rl, 120))
+  xhdr_from(rl, header_source(), pax_header(rl), pax_header_model(rl))
 
 def pax(+n: U32, +a: Tree.Tree<U32>, +nl: U32, +nb: Tree.Tree<U32>) ->
     {Tar.enc.pax(F.packed(n, a), Tar.pr.record(Tree.reify(U32, nb), nl)) ==
