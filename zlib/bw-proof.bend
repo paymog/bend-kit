@@ -37,14 +37,15 @@ def fwd_toks(xs: List<&2, Encode.Token>, +j: Nat, +N: Nat, +s: Tree.Tree<U32>, +
       ((((e1, (e2, (e3, (hls, nzl)))), ((ele, (hle, elv)), ((e4, (hds, nzd)), ((ede, (hde, edv)), (hd0, hdj)))))), fwd_toks(t, Nat.add(j, U32.to_nat(L.LEN(ls, lv))), N, s, taL, taD, hr, hzr))
 
 # The fixed codes have a code for every symbol the tokens use.
-def fix_nz(xs: List<&2, Encode.Token>, +j: Nat, +N: Nat, +s: Tree.Tree<U32>, +hF: Es.Fwd(xs, j, N, s)) -> BP.ToksNz(xs, S.fxT(), S.fdT()):
+def fix_nz(+taL: Tree.Tree<U32>, +taD: Tree.Tree<U32>, +lit: {E.nz_b(286n, True{}, taL, 0) == True{} : Bool}, +dist: {E.nz_b(30n, True{}, taD, 0) == True{} : Bool},
+    xs: List<&2, Encode.Token>, +j: Nat, +N: Nat, +s: Tree.Tree<U32>, +hF: Es.Fwd(xs, j, N, s)) -> BP.ToksNz(xs, taL, taD):
   match xs hF:
     case Nil{} _:
-      E.fixed_lit_nz(256, {==})
+      E.nz_at(286n, taL, 256, {==}, lit)
     case Con{Encode.Lit{+c}, +t} Tuple{+ec, +hr}:
-      (E.fixed_lit_nz(c, lit_286(c, s, j, ec)), fix_nz(t, Nat.add(j, 1n), N, s, hr))
+      (E.nz_at(286n, taL, c, lit_286(c, s, j, ec), lit), fix_nz(taL, taD, lit, dist, t, Nat.add(j, 1n), N, s, hr))
     case Con{Encode.Copy{+ls, +le, +lv, +ds, +de, +dv}, +t} Tuple{Tuple{Tuple{Tuple{+e1, Tuple{+e2, Tuple{+e3, +hls}}}, Tuple{Tuple{+ele, Tuple{+hle, +elv}}, Tuple{Tuple{+e4, +hds}, Tuple{+ede, Tuple{+hde, +edv}}}}}, Tuple{+hk0, Tuple{+hd0, Tuple{+hdj, +ecp}}}}, +hr}:
-      (E.fixed_lit_nz(ls, hls), (E.fixed_dist_nz(ds, hds), fix_nz(t, Nat.add(j, U32.to_nat(L.LEN(ls, lv))), N, s, hr)))
+      (E.nz_at(286n, taL, ls, hls, lit), (E.nz_at(30n, taD, ds, hds, dist), fix_nz(taL, taD, lit, dist, t, Nat.add(j, U32.to_nat(L.LEN(ls, lv))), N, s, hr)))
 
 # ---- the writer, with the rest of the stream ahead
 
@@ -122,18 +123,19 @@ def wt_runs(+rs: List<&2, Encode.Run>, -w: Bits.Writer, +d: List<&2, Bool>, +taC
 
 # ---- one block
 
-def fix_ws(+xs: List<&2, Encode.Token>, -w: Bits.Writer, +d: List<&2, Bool>, +lb: Bool, +olen: Nat, +hok: L.ToksOk(xs, olen, S.fxT(), S.fdT()), h: W.WS(w, d), +n35: Nat, +e35: {n35 == 35n : Nat}, +hA: MNat.lt(Nat.add(B.len(B.app(d, S.bbits(S.BFix{xs, lb}, Nil{}))), 31n), Lemmas.pow2(n35))) -> W.WS(Z.block.fixed(xs, Bits.Writer.lsb(w, 3, (2 + S.lu(lb) : U32))), B.app(d, S.bbits(S.BFix{xs, lb}, Nil{}))):
-  +A = B.app(d, S.bbits(S.BFix{xs, lb}, Nil{}))
+def fix_ws(+taL: Tree.Tree<U32>, +taD: Tree.Tree<U32>, el: {Z.fx.arr(9n, 0) == Tree.reify(U32, taL) : Array<U32>}, ed: {Z.fd.arr(5n, 0) == Tree.reify(U32, taD) : Array<U32>},
+    +xs: List<&2, Encode.Token>, -w: Bits.Writer, +d: List<&2, Bool>, +lb: Bool, +olen: Nat, +hok: L.ToksOk(xs, olen, taL, taD), h: W.WS(w, d), +n35: Nat, +e35: {n35 == 35n : Nat}, +hA: MNat.lt(Nat.add(B.len(B.app(d, S.bbits(S.BFix{xs, lb, taL, taD}, Nil{}))), 31n), Lemmas.pow2(n35))) -> W.WS(Z.block.fixed(xs, Bits.Writer.lsb(w, 3, (2 + S.lu(lb) : U32))), B.app(d, S.bbits(S.BFix{xs, lb, taL, taD}, Nil{}))):
+  +A = B.app(d, S.bbits(S.BFix{xs, lb, taL, taD}, Nil{}))
   +v = (2 + S.lu(lb) : U32)
   +f = T.field(3, v)
-  +X = L.tbs(xs, S.fxT(), S.fdT(), Nil{})
+  +X = L.tbs(xs, taL, taD, Nil{})
   -w1 : Bits.Writer = Bits.Writer.lsb(w, 3, v)
   h1 = wt_put(w, d, 3, v, X, A, (h, {==}), {==}, n35, e35, hA)
-  h2 = wt_emit(xs, w1, B.app(d, f), S.fxT(), S.fdT(), olen, Nil{}, A, hok, h1, n35, e35, hA)
-  %Equal.sym(Array<U32>, Z.fx.arr(9n, 0), Tree.reify(U32, S.fxT()), E.fx_arr(9n, 0)) : W.WS(Encode.emit(xs, (w1, _, Z.fd.arr(5n, 0))), A)
-  %Equal.sym(Array<U32>, Z.fd.arr(5n, 0), Tree.reify(U32, S.fdT()), E.fd_arr(5n, 0)) : W.WS(Encode.emit(xs, (w1, Tree.reify(U32, S.fxT()), _)), A)
-  %B.app_assoc(d, f, X) : W.WS(Encode.emit(xs, (w1, Tree.reify(U32, S.fxT()), Tree.reify(U32, S.fdT()))), _)
-  wt_ws(Encode.emit(xs, (w1, Tree.reify(U32, S.fxT()), Tree.reify(U32, S.fdT()))), B.app(B.app(d, f), X), Nil{}, A, h2)
+  h2 = wt_emit(xs, w1, B.app(d, f), taL, taD, olen, Nil{}, A, hok, h1, n35, e35, hA)
+  %Equal.sym(Array<U32>, Z.fx.arr(9n, 0), Tree.reify(U32, taL), el) : W.WS(Encode.emit(xs, (w1, _, Z.fd.arr(5n, 0))), A)
+  %Equal.sym(Array<U32>, Z.fd.arr(5n, 0), Tree.reify(U32, taD), ed) : W.WS(Encode.emit(xs, (w1, Tree.reify(U32, taL), _)), A)
+  %B.app_assoc(d, f, X) : W.WS(Encode.emit(xs, (w1, Tree.reify(U32, taL), Tree.reify(U32, taD))), _)
+  wt_ws(Encode.emit(xs, (w1, Tree.reify(U32, taL), Tree.reify(U32, taD))), B.app(B.app(d, f), X), Nil{}, A, h2)
 
 def dyn_ws(+xs: List<&2, Encode.Token>, -w: Bits.Writer, +d: List<&2, Bool>, +lb: Bool, +nl: U32, +nd: U32, +cl: List<&2, U32>, +order: List<&2, U32>, +rs: List<&2, Encode.Run>, +taC: Tree.Tree<U32>, +taL: Tree.Tree<U32>, +taD: Tree.Tree<U32>, +olen: Nat, +hrs: Hd.RunsOk(rs, taC), +hok: L.ToksOk(xs, olen, taL, taD), h: W.WS(w, d), +n35: Nat, +e35: {n35 == 35n : Nat}, +hA: MNat.lt(Nat.add(B.len(B.app(d, S.bbits(S.BDyn{xs, lb, nl, nd, order, rs, taC, taL, taD}, Nil{}))), 31n), Lemmas.pow2(n35))) -> W.WS(Encode.dynamic(xs, w, S.lu(lb), Encode.Tables{Tree.reify(U32, taL), Tree.reify(U32, taD), Encode.Header{nl, nd, cl, order, rs}, Tree.reify(U32, taC)}), B.app(d, S.bbits(S.BDyn{xs, lb, nl, nd, order, rs, taC, taL, taD}, Nil{}))):
   +A = B.app(d, S.bbits(S.BDyn{xs, lb, nl, nd, order, rs, taC, taL, taD}, Nil{}))
@@ -182,8 +184,11 @@ type BlkW<-xs: List<&2, Encode.Token>, -wo: Bits.Writer, -d: List<&2, Bool>, -lb
   BlkW{b: S.Blk, ex: {S.bxs(b) == xs : List<&2, Encode.Token>}, el: {S.blb(b) == lb : Bool}, ok: S.BlkOk(b, j), ws: MNat.lt(Nat.add(B.len(B.app(d, S.bbits(b, Nil{}))), 31n), Lemmas.pow2(n35)) -> W.WS(wo, B.app(d, S.bbits(b, Nil{})))}
 
 def fix_bw(+xs: List<&2, Encode.Token>, -w: Bits.Writer, +d: List<&2, Bool>, +lb: Bool, +j: Nat, +N: Nat, +s: Tree.Tree<U32>, +n35: Nat, +e35: {n35 == 35n : Nat}, +hF: Es.Fwd(xs, j, N, s), h: W.WS(w, d)) -> BlkW<xs, Z.block.fixed(xs, Bits.Writer.lsb(w, 3, (2 + S.lu(lb) : U32))), d, lb, j, n35>:
-  +hok = fwd_toks(xs, j, N, s, S.fxT(), S.fdT(), hF, fix_nz(xs, j, N, s, hF))
-  BlkW{S.BFix{xs, lb}, {==}, {==}, hok, hA => fix_ws(xs, w, d, lb, j, hok, h, n35, e35, hA)}
+  +taL = E.fx.tree(9n, 0)
+  +taD = E.fd.tree(5n, 0)
+  +hok = fwd_toks(xs, j, N, s, taL, taD, hF, fix_nz(taL, taD, {==}, {==}, xs, j, N, s, hF))
+  BlkW{S.BFix{xs, lb, taL, taD}, {==}, {==}, (S.Fixed{{==}, {==}}, hok),
+    hA => fix_ws(taL, taD, E.fx_arr(9n, 0), E.fd_arr(5n, 0), xs, w, d, lb, j, hok, h, n35, e35, hA)}
 
 def dw_nz(-nl: U32, -nd: U32, -order: List<&2, U32>, -rs: List<&2, Encode.Run>, -taC: Tree.Tree<U32>, -taL: Tree.Tree<U32>, -taD: Tree.Tree<U32>, -xs: List<&2, Encode.Token>, +dw: BP.DynW<nl, nd, order, rs, taC, taL, taD, xs>) -> BP.ToksNz(xs, taL, taD):
   match dw:
