@@ -18,7 +18,7 @@ import ./decimal-reader-cell-proof.bend as Cell
 import ./decimal-nearest-proof.bend as Near
 import ./decimal-cache-product-interval-proof.bend as Cast
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
-import ../bits/field-proof.bend as Field
+import ./decimal-fast-floor-proof.bend as Strict
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def not_gt(c: Cmp) -> {Cmp.is_le(c) == Bool.not(Cmp.is_gt(c)) : Bool}:
@@ -66,7 +66,7 @@ def finite_at(+base: Nat,+half: Nat,+radix: Nat,+s: Bool,+e: U32,+a: U32,+b: U32
     spread: {Nat.double(hidden) == m : Nat},dp: N.lt(0n,d),Dp: N.lt(0n,D),ratio: Ledger.Exact(n,d,U32.to_nat(e),C,D,bias),
     cell: Cell.Cell(True{},m,Nat.double(n),Nat.mul(L.pow2(coarse),d)),replay: {source == Near.carry_of(F.u01(s),e,F.W2{a,b},False{}) : F.F64}) ->
     M.rne_with(F.u01(s),C,D,L.pow2(zp),Nat.mul(coef,L.pow2(op)),radix,source):
-  Kept.Format{basis,_,_,+hidden_word,_,hidden_rank,_,initial,split,_,_,position,_,_,_,_,_} = fmt
+  Kept.Format{basis,_,_,hidden_word,next_word,hidden_rank,_,initial,split,_,_,position,_,_,_,_,_} = fmt
   +be = U32.sub(U32.add(e,1),4096)
   +q = U32.to_nat(be)
   +x = U32.to_nat(e)
@@ -77,8 +77,7 @@ def finite_at(+base: Nat,+half: Nat,+radix: Nat,+s: Bool,+e: U32,+a: U32,+b: U32
   +finite = Exponent.lt_word(be,2047,before)
   +bits = Bits.exact(s,be,1048576,0,Kept.power_exp_bound(be,finite))
   +alo = Cast.le_left_at(L.pow2(20n),U32.to_nat(1048576),U32.to_nat(1048576),Equal.sym(Nat,U32.to_nat(1048576),L.pow2(20n),hidden_word),N.le_refl(U32.to_nat(1048576)))
-  +ahi : N.lt(U32.to_nat(1048576),Nat.double(L.pow2(20n))) = (%Equal.sym(Nat,U32.to_nat(1048576),L.pow2(20n),hidden_word) : N.lt(_,Nat.double(L.pow2(20n)));
-    Field.pow2_lt(20n,21n,{==}))
+  +ahi = Strict.lt_right_at(U32.to_nat(1048576),U32.to_nat(2097152),Nat.double(L.pow2(20n)),next_word,Exponent.lt_word(1048576,2097152,{==}))
   +place = Position.position(coarse,x,U32.to_nat(1),1n+x,U32.to_nat(4096),q,mid,N.add_comm(x,1n),geo,position)
   Carry.put(base,radix,s,e,a,b,hidden,m,source,C,D,L.pow2(zp),Nat.mul(coef,L.pow2(op)),n,d,bias,mid,coarse,basis,
     Decode.from_normal(base,s,be,1048576,0,ep,finite,alo,ahi,bits),Carry.adjust(s,be,gt,bits),hidden_rank,spread,

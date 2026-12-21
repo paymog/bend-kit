@@ -70,6 +70,26 @@ def endpoint_rank(+base: Nat,+word: Nat,p: P.Power,+t: U32,+radix: {L.pow2(16n) 
       %Whole.leading_zero(word,U32.to_nat(a)) : {W.push(base,W.push(word,W.push(word,W.push(word,_,U32.to_nat(b)),U32.to_nat(c)),U32.to_nat(d)),s) == goal : Nat}
       {==}
 
+def swap(+m: U32,+x: U32) -> {U32.mul(m,x) == U32.mul(x,m) : U32}:
+  +a = U32.to_nat(m)
+  +b = U32.to_nat(x)
+  +p = U32.to_nat(U32.mul(m,x))
+  +q = U32.to_nat(U32.mul(x,m))
+  +r = Nat.mod(Nat.mul(a,b),L.pow2(32n))
+  L.u32_to_nat_inj(U32.mul(m,x),U32.mul(x,m),
+    Equal.trans(Nat,p,r,q,L.u32_mul_mod(m,x),
+      Equal.sym(Nat,q,r,(%N.mul_comm(b,a) : {q == Nat.mod(_,L.pow2(32n)) : Nat}; L.u32_mul_mod(x,m)))))
+
+def product_eq(+a: List<&2,U32>,+m: U32,+c: U32) -> {E.product(a,m,c) == F.Big.mul1(a,m,c) : List<&2,U32>}:
+  match a:
+    case Nil{}: {==}
+    case Con{+x,+xs}:
+      +t = U32.add(U32.mul(x,m),c)
+      %Equal.sym(U32,U32.mul(m,x),U32.mul(x,m),swap(m,x)) :
+        {Con{U32.and(U32.add(_,c),65535),E.product(xs,m,U32.shrn(U32.add(_,c),16n))} == F.Big.mul1(Con{x,xs},m,c) : List<&2,U32>}
+      Equal.cong(List<&2,U32>,List<&2,U32>,ys => Con{U32.and(t,65535),ys},
+        E.product(xs,m,U32.shrn(t,16n)),F.Big.mul1(xs,m,U32.shrn(t,16n)),product_eq(xs,m,U32.shrn(t,16n)))
+
 def scaled_value(+base: Nat,+a: List<&2,U32>,+m: U32,
     both: {Big.value(base,F.Big.mul1(a,m,0)) == Nat.add(Nat.mul(Big.value(base,a),U32.to_nat(m)),0n) : Nat} & Big.limbs(F.Big.mul1(a,m,0),base)) ->
     Big.limbs(F.Big.mul1(a,m,0),base) & {Big.value(base,F.Big.mul1(a,m,0)) == Nat.mul(Big.value(base,a),U32.to_nat(m)) : Nat}:
@@ -88,6 +108,8 @@ def compare(+base: Nat,+a: List<&2,U32>,+m: U32,+b: List<&2,U32>,+n: U32,pos: N.
   %ae : N.le(_,Nat.mul(Big.value(base,b),U32.to_nat(n)))
   %be : N.le(Big.value(base,x),_)
   %Canon.cmp_norm(x,y,base,pos,va,vb) : {Cmp.is_le(_) == True{} : Bool}
+  %product_eq(a,m,0) : {Cmp.is_le(F.Big.cmp(F.Big.norm(_),F.Big.norm(y))) == True{} : Bool}
+  %product_eq(b,n,0) : {Cmp.is_le(F.Big.cmp(E.scaled(a,m),F.Big.norm(_))) == True{} : Bool}
   test
 
 def cmp_le(+base: Nat,+word: Nat,+a: List<&2,U32>,+m: U32,+b: List<&2,U32>,+n: U32,r: Radix<base,word>,
