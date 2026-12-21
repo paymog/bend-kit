@@ -5,7 +5,7 @@ if [[ $# != 1 || $1 != *.bend || ! -f $1 ]]; then
   echo 'usage: scripts/check-cached.sh <file.bend>' >&2
   exit 2
 fi
-if [[ -n ${CI:-} ]]; then
+if [[ -n ${CI:-} && ${BEND_CACHE_ADVISORY:-} != 1 ]]; then
   exec bend "$1" --check-only
 fi
 

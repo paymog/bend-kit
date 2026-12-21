@@ -72,6 +72,7 @@ echo 'ALL PROOFS CHECK'
 gate = workflow.split("  gate:\n", 1)[1]
 assert "bytes-kernel" in gate.split("    if:", 1)[0]
 script = textwrap.dedent(gate.split("        run: |\n", 1)[1])
+script = script.replace("${{ github.event_name }}", "pull_request")
 for status in ["success", "skipped", "failure", "cancelled"]:
     replaced = re.sub(r"\$\{\{ needs\.[\w-]+\.result \}\}", "success", script.replace("${{ needs.bytes-kernel.result }}", status))
     result = subprocess.run(["bash", "-euo", "pipefail", "-c", replaced], capture_output=True)
