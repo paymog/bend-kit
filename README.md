@@ -214,6 +214,8 @@ For fast local feedback, run `scripts/check-cached.sh zlib/PROOF.bend` or pass a
 
 Use the uncached checks below before you push. Cached checks do not run fixtures or replace `bend <file.bend> --verdict`.
 
+CI previews `zlib`, `tar`, and `f64` proofs with traces from GitHub Actions. A preview can miss a change or report a false error. Only the uncached checks count toward merge and publication.
+
 ```sh
 scripts/check.sh              # every package
 scripts/check.sh bytes http   # some packages

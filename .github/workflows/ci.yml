@@ -94,6 +94,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       packages: ${{ steps.list.outputs.packages }}
+      preview: ${{ steps.list.outputs.preview }}
       http: ${{ steps.list.outputs.http }}
       hairpin: ${{ steps.list.outputs.hairpin }}
       wire: ${{ steps.list.outputs.wire }}
@@ -147,6 +148,7 @@ jobs:
             pkgs=$(scripts/packages.sh)
           fi
           echo "packages=$(jq -Rnc '[inputs | select(length > 0)]' <<<"$pkgs")" >> "$GITHUB_OUTPUT"
+          echo "preview=$(jq -Rnc '[inputs | select(. == "zlib" or . == "tar" or . == "f64")]' <<<"$pkgs")" >> "$GITHUB_OUTPUT"
           if [ "${{ github.event_name }}" = pull_request ]; then
             changed=$(git diff --name-only "origin/${{ github.base_ref }}"...HEAD)
           elif [ "${{ github.event.before }}" != 0000000000000000000000000000000000000000 ]; then
@@ -201,12 +203,52 @@ jobs:
         run: python3 -B scripts/rss-check-test.py
       - name: Check Bend download recovery
         run: python3 -B scripts/install-bend-test.py
-      - name: Check HTTP local smoke failure paths
-        run: python3 -B http/local-smoke-test.py
-      - name: Check loopback runner failure paths
-        run: python3 -B wire/loopback-run-test.py
-      - name: Check Hairpin CA harness failure paths
-        run: python3 -B hairpin/ca-check-test.py
+      - name: Check failure paths before publishing
+        if: github.event_name == 'push'
+        run: &failure-paths |
+          python3 -B http/local-smoke-test.py
+          python3 -B wire/loopback-run-test.py
+          python3 -B hairpin/ca-check-test.py
+
+  harness:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check HTTP, loopback and Hairpin failure paths
+        run: *failure-paths
+
+  proof-preview:
+    name: Advisory proof check (${{ matrix.package }})
+    needs: changes
+    if: needs.changes.outputs.preview != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJSON(needs.changes.outputs.preview) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/cache@v5
+        with:
+          path: ~/.cache/bend-kit/traces.json
+          key: proof-${{ matrix.package }}-${{ hashFiles('scripts/check-cached.sh') }}-${{ github.sha }}
+          restore-keys: |
+            proof-${{ matrix.package }}-${{ hashFiles('scripts/check-cached.sh') }}-
+      - name: Preview proofs without changing the uncached gate
+        env:
+          BEND_CACHE_ADVISORY: '1'
+        run: scripts/check-cached.sh "${{ matrix.package }}/PROOF.bend"
+      - if: failure()
+        run: echo "::warning::Proof preview failed for ${{ matrix.package }}. Check the uncached package result."
 
   workflow-lint:
     needs: changes
@@ -698,7 +740,7 @@ jobs:
 
   gate:
     name: gate
-    needs: [changes, workflow-lint, bytes-kernel, check, native-macos, stream-live, http-macos, http-tls-macos, wire-tls-macos, hairpin-ca-macos, smoke]
+    needs: [changes, harness, workflow-lint, bytes-kernel, check, native-macos, stream-live, http-macos, http-tls-macos, wire-tls-macos, hairpin-ca-macos, smoke]
     if: always() && (github.event_name == 'push' || github.event_name == 'pull_request')
     runs-on: ubuntu-latest
     steps:
@@ -707,6 +749,10 @@ jobs:
           case "${{ needs.changes.result }}" in
             success) ;;
             *) echo "changes is ${{ needs.changes.result }}"; exit 1 ;;
+          esac
+          case "${{ github.event_name }}:${{ needs.harness.result }}" in
+            push:skipped|pull_request:success) ;;
+            *) echo "harness is ${{ needs.harness.result }}"; exit 1 ;;
           esac
           case "${{ needs.workflow-lint.result }}" in
             success|skipped) ;;
