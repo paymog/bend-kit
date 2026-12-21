@@ -67,7 +67,7 @@ def name_field(+n: U32, +t: Tree.Tree<U32>, +mode: U32, +size: U32, +kind: U32,
     (%Equal.sym(Nat, H.span.len(xs), k, count) : N.le(Nat.add(_, 0n), 100n); %Equal.sym(Nat, Nat.add(k, 0n), k, N.add_zero(k)) : N.le(_, 100n); width)
   +end : N.lt(Nat.add(H.span.len(xs), 0n), limit) = N.lt_of_le_of_lt(Nat.add(H.span.len(xs), 0n), 265n, limit,
     N.le_trans(Nat.add(H.span.len(xs), 0n), 100n, 265n, left, {==}), fixed)
-  forget(n, t, mode, size, kind, Edge.preserve(True{}, 128n, xs, a, 0, 7n, limit, mode, size, kind, {==}, hl, hu, left, fixed, end,
+  forget(n, t, mode, size, kind, Edge.preserve(True{}, F.header_words(size), xs, a, 0, 7n, limit, mode, size, kind, {==}, hl, hu, left, fixed, end,
     (Write.shape(n, t), Span.relocate(xs, t, a, 0, 0, Span.observed(k, t, 0),
        (%Equal.sym(Nat, H.span.len(xs), k, count) : Rel.BytesAt(_, t, a, 0, 0); before)))))
 
@@ -82,7 +82,7 @@ def zero_field(+left: Bool, +n: U32, +t: Tree.Tree<U32>, +i: U32, +mode: U32, +s
     {Packed.peek(F.header_model(n, t, mode, size, kind), i) == 0 : U32}:
   +a = F.named(n, t)
   +j = U32.to_nat(i)
-  Edge.kept_zero(left, 128n, a, i, 7n, limit, mode, size, kind, {==}, hl, hu, sep, fixed, inside, Write.shape(n, t),
+  Edge.kept_zero(left, F.header_words(size), a, i, 7n, limit, mode, size, kind, {==}, hl, hu, sep, fixed, inside, Write.shape(n, t),
     Layout.zero_at(n, t, i, layout, len, placed,
       N.lt_of_lt_of_le(j, limit, Nat.mul(L.pow2(7n), 4n), N.lt_trans(j, 1n+j, limit, N.lt_succ_self(j), inside), hl)))
 
