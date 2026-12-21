@@ -24,27 +24,25 @@ import bend-mathlib@0.8.0.0/nat.bend as MNat
 def lu(lb: Bool) -> U32:
   Bool.pick(U32, lb, 1, 0)
 
-def fxT() -> Tree.Tree<U32>:
-  E.fx.tree(9n, 0)
-
-def fdT() -> Tree.Tree<U32>:
-  E.fd.tree(5n, 0)
+# Keep the fixed trees symbolic when the checker unfolds the block model.
+type Fixed<-taL: Tree.Tree<U32>, -taD: Tree.Tree<U32>> is Data:
+  Fixed{lit: {E.fx.tree(9n, 0) == taL : Tree.Tree<U32>}, dist: {E.fd.tree(5n, 0) == taD : Tree.Tree<U32>}}
 
 # A block as deflate writes it: fixed codes, or a checked dynamic header and its tables.
 type Blk is Data:
-  BFix{xs: List<&2, Encode.Token>, lb: Bool}
+  BFix{xs: List<&2, Encode.Token>, lb: Bool, taL: Tree.Tree<U32>, taD: Tree.Tree<U32>}
   BDyn{xs: List<&2, Encode.Token>, lb: Bool, nl: U32, nd: U32, order: List<&2, U32>, rs: List<&2, Encode.Run>, taC: Tree.Tree<U32>, taL: Tree.Tree<U32>, taD: Tree.Tree<U32>}
 
 def bxs(b: Blk) -> List<&2, Encode.Token>:
   match b:
-    case BFix{xs, lb}:
+    case BFix{xs, lb, taL, taD}:
       xs
     case BDyn{xs, lb, nl, nd, order, rs, taC, taL, taD}:
       xs
 
 def blb(b: Blk) -> Bool:
   match b:
-    case BFix{xs, lb}:
+    case BFix{xs, lb, taL, taD}:
       lb
     case BDyn{xs, lb, nl, nd, order, rs, taC, taL, taD}:
       lb
@@ -52,23 +50,23 @@ def blb(b: Blk) -> Bool:
 # The block's bits, then r.
 def bbits(b: Blk, +r: List<&2, Bool>) -> List<&2, Bool>:
   match b:
-    case BFix{+xs, +lb}:
-      B.app(T.field(3, (2 + lu(lb) : U32)), L.tbs(xs, fxT(), fdT(), r))
+    case BFix{+xs, +lb, +taL, +taD}:
+      B.app(T.field(3, (2 + lu(lb) : U32)), L.tbs(xs, taL, taD, r))
     case BDyn{+xs, +lb, +nl, +nd, +order, +rs, +taC, +taL, +taD}:
       B.app(T.field(3, (4 + lu(lb) : U32)), Hd.hbits(nl, nd, order, rs, taC, L.tbs(xs, taL, taD, r)))
 
 # Where the decoder stands after the block.
 def bpos(b: Blk, +p: Nat) -> Nat:
   match b:
-    case BFix{+xs, lb}:
-      L.pos(xs, fxT(), fdT(), Nat.add(p, U32.to_nat(3)))
+    case BFix{+xs, lb, +taL, +taD}:
+      L.pos(xs, taL, taD, Nat.add(p, U32.to_nat(3)))
     case BDyn{+xs, lb, nl, nd, +order, +rs, +taC, +taL, +taD}:
       L.pos(xs, taL, taD, Hd.rpos(rs, taC, Hd.opos(order, Hd.hpos(Nat.add(p, U32.to_nat(3))))))
 
 def BlkOk(b: Blk, +olen: Nat) -> Data:
   match b:
-    case BFix{+xs, lb}:
-      L.ToksOk(xs, olen, fxT(), fdT())
+    case BFix{+xs, lb, +taL, +taD}:
+      L.And(Fixed<taL, taD>, L.ToksOk(xs, olen, taL, taD))
     case BDyn{+xs, lb, +nl, +nd, +order, +rs, +taC, +taL, +taD}:
       L.And(BP.DynW<nl, nd, order, rs, taC, taL, taD, xs>, L.ToksOk(xs, olen, taL, taD))
 
@@ -103,20 +101,20 @@ def head_dyn(lb: Bool, -b: Z.Br, -x: Z.Out) -> {Z.inf.head((b, B.u32of(T.field(3
 def brf(+tb: Tree.Tree<U32>, +total: Nat, +p: Nat) -> Z.Br:
   R.br(tb, total, p, Some{False{}})
 
-def fix_go(+xs: List<&2, Encode.Token>, +lb: Bool, +f: Nat, +d: Nat, +tb: Tree.Tree<U32>, +total: Nat, +p: Nat, +last: Maybe<&2, Bool>, +rest: List<&2, Bool>, -x: Z.Out, +o: String, +want: U32, +olen: Nat, +lp: Bool, hl: R.LsbLast(last), +hb: TB.Bal(d, tb), +hd: MNat.lt(d, 31n), +htc: MNat.le(total, TB.cap(d)), +vw: T.View(tb, total, p, bbits(BFix{xs, lb}, rest)), +ew: {U32.to_nat(want) == String.length(o) : Nat}, +eo: {String.length(o) == olen : Nat}, +hok: L.ToksOk(xs, olen, fxT(), fdT()), h: O.Pre(x, o, want), +limit: Nat, +hn: MNat.lt(Nat.add(String.length(L.expand(xs, o)), 3n), limit), +n32: Nat, +e32: {n32 == 32n : Nat}, +hu: MNat.le(limit, Lemmas.pow2(n32)), tl: H.Table(Z.fixed.lit(), fxT(), 286n), td: H.Table(Z.fixed.dist(), fdT(), 30n)) -> {Z.inf.go(Nat.add(1n+L.nsteps(xs), f), Z.Is{R.br(tb, total, p, last), x, Z.MoHead{}, lp}) == Z.inf.go(f, Z.Is{brf(tb, total, bpos(BFix{xs, lb}, p)), L.run(xs, x), Z.inf.next(lb), lb}) : Z.Is} & L.Post(xs, x, o, want):
+def fix_go(+taL: Tree.Tree<U32>, +taD: Tree.Tree<U32>, +xs: List<&2, Encode.Token>, +lb: Bool, +f: Nat, +d: Nat, +tb: Tree.Tree<U32>, +total: Nat, +p: Nat, +last: Maybe<&2, Bool>, +rest: List<&2, Bool>, -x: Z.Out, +o: String, +want: U32, +olen: Nat, +lp: Bool, hl: R.LsbLast(last), +hb: TB.Bal(d, tb), +hd: MNat.lt(d, 31n), +htc: MNat.le(total, TB.cap(d)), +vw: T.View(tb, total, p, bbits(BFix{xs, lb, taL, taD}, rest)), +ew: {U32.to_nat(want) == String.length(o) : Nat}, +eo: {String.length(o) == olen : Nat}, +hok: L.ToksOk(xs, olen, taL, taD), h: O.Pre(x, o, want), +limit: Nat, +hn: MNat.lt(Nat.add(String.length(L.expand(xs, o)), 3n), limit), +n32: Nat, +e32: {n32 == 32n : Nat}, +hu: MNat.le(limit, Lemmas.pow2(n32)), tl: H.Table(Z.fixed.lit(), taL, 286n), td: H.Table(Z.fixed.dist(), taD, 30n)) -> {Z.inf.go(Nat.add(1n+L.nsteps(xs), f), Z.Is{R.br(tb, total, p, last), x, Z.MoHead{}, lp}) == Z.inf.go(f, Z.Is{brf(tb, total, bpos(BFix{xs, lb, taL, taD}, p)), L.run(xs, x), Z.inf.next(lb), lb}) : Z.Is} & L.Post(xs, x, o, want):
   match tl td:
     case Tuple{+maxL, Tuple{+ttL, Tuple{+tsL, Tuple{+el, +htl}}}} Tuple{+maxD, Tuple{+ttD, Tuple{+tsD, Tuple{+ed, +htd}}}}:
       +v = (2 + lu(lb) : U32)
-      +X = L.tbs(xs, fxT(), fdT(), rest)
+      +X = L.tbs(xs, taL, taD, rest)
       +p3 = Nat.add(p, U32.to_nat(3))
       +F = Nat.add(L.nsteps(xs), f)
-      -RHS : Z.Is = Z.inf.go(f, Z.Is{brf(tb, total, bpos(BFix{xs, lb}, p)), L.run(xs, x), Z.inf.next(lb), lb})
+      -RHS : Z.Is = Z.inf.go(f, Z.Is{brf(tb, total, bpos(BFix{xs, lb, taL, taD}, p)), L.run(xs, x), Z.inf.next(lb), lb})
       +vw3 = T.view_skip(tb, total, p, T.field(3, v), X, U32.to_nat(3), T.len_field(3, v, {==}), vw)
       %Equal.sym(Z.Br & U32, Z.br.take(R.br(tb, total, p, last), 3), (brf(tb, total, p3), B.u32of(T.field(3, v))), T.take_v(d, tb, total, p, last, 3, v, X, hl, hb, hd, {==}, htc, vw)) : {Z.inf.go(F, Z.inf.head(_, x)) == RHS : Z.Is} & L.Post(xs, x, o, want)
       %Equal.sym(Z.Is, Z.inf.head((brf(tb, total, p3), B.u32of(T.field(3, v))), x), Z.Is{brf(tb, total, p3), x, Z.dyn.mo(Z.fixed.lit(), Z.fixed.dist()), lb}, head_fix(lb, brf(tb, total, p3), x)) : {Z.inf.go(F, _) == RHS : Z.Is} & L.Post(xs, x, o, want)
       %Equal.sym(Maybe<&1, Bits.Huff>, Z.fixed.lit(), Some{H.hf(maxL, ttL, tsL)}, el) : {Z.inf.go(F, Z.Is{brf(tb, total, p3), x, Z.dyn.mo(_, Z.fixed.dist()), lb}) == RHS : Z.Is} & L.Post(xs, x, o, want)
       %Equal.sym(Maybe<&1, Bits.Huff>, Z.fixed.dist(), Some{H.hf(maxD, ttD, tsD)}, ed) : {Z.inf.go(F, Z.Is{brf(tb, total, p3), x, Z.dyn.mo(Some{H.hf(maxL, ttL, tsL)}, _), lb}) == RHS : Z.Is} & L.Post(xs, x, o, want)
-      L.loop_eq(xs, f, d, maxL, ttL, tsL, fxT(), maxD, ttD, tsD, fdT(), x, o, want, olen, lb, tb, total, p3, Some{False{}}, rest, Unit{}, htl, htd, hb, hd, htc, vw3, ew, eo, hok, h, limit, hn, n32, e32, hu)
+      L.loop_eq(xs, f, d, maxL, ttL, tsL, taL, maxD, ttD, tsD, taD, x, o, want, olen, lb, tb, total, p3, Some{False{}}, rest, Unit{}, htl, htd, hb, hd, htc, vw3, ew, eo, hok, h, limit, hn, n32, e32, hu)
 
 def dyn_go(+xs: List<&2, Encode.Token>, +lb: Bool, +nl: U32, +nd: U32, +order: List<&2, U32>, +rs: List<&2, Encode.Run>, +taC: Tree.Tree<U32>, +taL: Tree.Tree<U32>, +taD: Tree.Tree<U32>, +f: Nat, +d: Nat, +tb: Tree.Tree<U32>, +total: Nat, +p: Nat, +last: Maybe<&2, Bool>, +rest: List<&2, Bool>, -x: Z.Out, +o: String, +want: U32, +olen: Nat, +lp: Bool, hl: R.LsbLast(last), +hb: TB.Bal(d, tb), +hd: MNat.lt(d, 31n), +htc: MNat.le(total, TB.cap(d)), +vw: T.View(tb, total, p, bbits(BDyn{xs, lb, nl, nd, order, rs, taC, taL, taD}, rest)), +ew: {U32.to_nat(want) == String.length(o) : Nat}, +eo: {String.length(o) == olen : Nat}, +dw: BP.DynW<nl, nd, order, rs, taC, taL, taD, xs>, +hok: L.ToksOk(xs, olen, taL, taD), h: O.Pre(x, o, want), +limit: Nat, +hn: MNat.lt(Nat.add(String.length(L.expand(xs, o)), 3n), limit), +n32: Nat, +e32: {n32 == 32n : Nat}, +hu: MNat.le(limit, Lemmas.pow2(n32))) -> {Z.inf.go(Nat.add(1n+L.nsteps(xs), f), Z.Is{R.br(tb, total, p, last), x, Z.MoHead{}, lp}) == Z.inf.go(f, Z.Is{brf(tb, total, bpos(BDyn{xs, lb, nl, nd, order, rs, taC, taL, taD}, p)), L.run(xs, x), Z.inf.next(lb), lb}) : Z.Is} & L.Post(xs, x, o, want):
   match dw:
@@ -147,8 +145,8 @@ def dyn_go(+xs: List<&2, Encode.Token>, +lb: Bool, +nl: U32, +nd: U32, +order: L
 # One block: a head step, then one step per token and end-of-block.
 def blk_eq(b: Blk, +f: Nat, +d: Nat, +tb: Tree.Tree<U32>, +total: Nat, +p: Nat, +last: Maybe<&2, Bool>, +rest: List<&2, Bool>, -x: Z.Out, +o: String, +want: U32, +olen: Nat, +lp: Bool, hl: R.LsbLast(last), +hb: TB.Bal(d, tb), +hd: MNat.lt(d, 31n), +htc: MNat.le(total, TB.cap(d)), +vw: T.View(tb, total, p, bbits(b, rest)), +ew: {U32.to_nat(want) == String.length(o) : Nat}, +eo: {String.length(o) == olen : Nat}, +hok: BlkOk(b, olen), h: O.Pre(x, o, want), +limit: Nat, +hn: MNat.lt(Nat.add(String.length(L.expand(bxs(b), o)), 3n), limit), +n32: Nat, +e32: {n32 == 32n : Nat}, +hu: MNat.le(limit, Lemmas.pow2(n32))) -> {Z.inf.go(Nat.add(1n+L.nsteps(bxs(b)), f), Z.Is{R.br(tb, total, p, last), x, Z.MoHead{}, lp}) == Z.inf.go(f, Z.Is{brf(tb, total, bpos(b, p)), L.run(bxs(b), x), Z.inf.next(blb(b)), blb(b)}) : Z.Is} & L.Post(bxs(b), x, o, want):
   match b hok:
-    case BFix{+xs, +lb} _:
-      fix_go(xs, lb, f, d, tb, total, p, last, rest, x, o, want, olen, lp, hl, hb, hd, htc, vw, ew, eo, hok, h, limit, hn, n32, e32, hu, E.fixed_lit(Unit{}), E.fixed_dist(Unit{}))
+    case BFix{+xs, +lb, +taL, +taD} Tuple{Fixed{+el, +ed}, +tok}:
+      fix_go(taL, taD, xs, lb, f, d, tb, total, p, last, rest, x, o, want, olen, lp, hl, hb, hd, htc, vw, ew, eo, tok, h, limit, hn, n32, e32, hu, E.fixed_lit(taL, el), E.fixed_dist(taD, ed))
     case BDyn{+xs, +lb, +nl, +nd, +order, +rs, +taC, +taL, +taD} Tuple{+dw, +tok}:
       dyn_go(xs, lb, nl, nd, order, rs, taC, taL, taD, f, d, tb, total, p, last, rest, x, o, want, olen, lp, hl, hb, hd, htc, vw, ew, eo, dw, tok, h, limit, hn, n32, e32, hu)
 
@@ -168,9 +166,9 @@ def tbs_view(xs: List<&2, Encode.Token>, +tb: Tree.Tree<U32>, +total: Nat, +p: N
 
 def bview(b: Blk, +tb: Tree.Tree<U32>, +total: Nat, +p: Nat, +r: List<&2, Bool>, +olen: Nat, +hok: BlkOk(b, olen), +vw: T.View(tb, total, p, bbits(b, r))) -> T.View(tb, total, bpos(b, p), r):
   match b hok:
-    case BFix{+xs, +lb} _:
+    case BFix{+xs, +lb, +taL, +taD} Tuple{_, +tok}:
       +v = (2 + lu(lb) : U32)
-      tbs_view(xs, tb, total, Nat.add(p, U32.to_nat(3)), fxT(), fdT(), r, olen, hok, T.view_skip(tb, total, p, T.field(3, v), L.tbs(xs, fxT(), fdT(), r), U32.to_nat(3), T.len_field(3, v, {==}), vw))
+      tbs_view(xs, tb, total, Nat.add(p, U32.to_nat(3)), taL, taD, r, olen, tok, T.view_skip(tb, total, p, T.field(3, v), L.tbs(xs, taL, taD, r), U32.to_nat(3), T.len_field(3, v, {==}), vw))
     case BDyn{+xs, +lb, +nl, +nd, +order, +rs, +taC, +taL, +taD} Tuple{BP.DynW{+maxC, +ttC, +tsC, +maxL, +ttL, +tsL, +maxD, +ttD, +tsD, +accF, +nF, +prevF, +f1, +f2e, +f2t, +f3, +f4, +f5, +f5n, +f6l, +f6d, +htl, +htd, +nz}, +tok}:
       +v = (4 + lu(lb) : U32)
       +X = L.tbs(xs, taL, taD, r)

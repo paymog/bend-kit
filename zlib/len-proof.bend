@@ -276,11 +276,11 @@ def hbits_app(+nl: U32, +nd: U32, +order: List<&2, U32>, +rs: List<&2, Encode.Ru
 
 def bbits_app(b: S.Blk, +r: List<&2, Bool>) -> {S.bbits(b, r) == B.app(S.bbits(b, Nil{}), r) : List<&2, Bool>}:
   match b:
-    case S.BFix{+xs, +lb}:
+    case S.BFix{+xs, +lb, +taL, +taD}:
       +f = T.field(3, (2 + S.lu(lb) : U32))
-      +X = L.tbs(xs, S.fxT(), S.fdT(), Nil{})
-      %Equal.sym(List<&2, Bool>, B.app(B.app(f, X), r), B.app(f, B.app(X, r)), B.app_assoc(f, X, r)) : {B.app(f, L.tbs(xs, S.fxT(), S.fdT(), r)) == _ : List<&2, Bool>}
-      %Equal.sym(List<&2, Bool>, L.tbs(xs, S.fxT(), S.fdT(), r), B.app(X, r), BW.tbs_app(xs, S.fxT(), S.fdT(), r)) : {B.app(f, _) == B.app(f, B.app(X, r)) : List<&2, Bool>}
+      +X = L.tbs(xs, taL, taD, Nil{})
+      %Equal.sym(List<&2, Bool>, B.app(B.app(f, X), r), B.app(f, B.app(X, r)), B.app_assoc(f, X, r)) : {B.app(f, L.tbs(xs, taL, taD, r)) == _ : List<&2, Bool>}
+      %Equal.sym(List<&2, Bool>, L.tbs(xs, taL, taD, r), B.app(X, r), BW.tbs_app(xs, taL, taD, r)) : {B.app(f, _) == B.app(f, B.app(X, r)) : List<&2, Bool>}
       {==}
     case S.BDyn{+xs, +lb, +nl, +nd, +order, +rs, +taC, +taL, +taD}:
       +f = T.field(3, (4 + S.lu(lb) : U32))
@@ -300,13 +300,13 @@ def alc(+a: Nat, +b: Nat, +c: Nat) -> {Nat.add(b, Nat.add(a, c)) == Nat.add(a, N
 # A block covering bytes j to N takes at most 128 bits a byte plus 2^15 + 128.
 def blk_le(b: S.Blk, +j: Nat, +N: Nat, +s: Tree.Tree<U32>, +n32: Nat, +e32: {n32 == 32n : Nat}, +q: Nat, +eq: {Nat.add(6n, 9n) == q : Nat}, +hF: Es.Fwd(S.bxs(b), j, N, s), +hok: S.BlkOk(b, j)) -> MNat.le(Nat.add(sh(7n, j), B.len(S.bbits(b, Nil{}))), Nat.add(sh(7n, N), 128n+Lemmas.pow2(q))):
   match b hok:
-    case S.BFix{+xs, +lb} _:
+    case S.BFix{+xs, +lb, +taL, +taD} _:
       +J = sh(7n, j)
       +M = sh(7n, N)
-      +lT = B.len(L.tbs(xs, S.fxT(), S.fdT(), Nil{}))
-      %lfa(3, (2 + S.lu(lb) : U32), L.tbs(xs, S.fxT(), S.fdT(), Nil{}), {==}) : MNat.le(Nat.add(J, _), Nat.add(M, 128n+Lemmas.pow2(q)))
+      +lT = B.len(L.tbs(xs, taL, taD, Nil{}))
+      %lfa(3, (2 + S.lu(lb) : U32), L.tbs(xs, taL, taD, Nil{}), {==}) : MNat.le(Nat.add(J, _), Nat.add(M, 128n+Lemmas.pow2(q)))
       %alc(J, 3n, lT) : MNat.le(_, Nat.add(M, 128n+Lemmas.pow2(q)))
-      +h1 : MNat.le(3n+Nat.add(J, lT), Nat.add(M, 35n)) = (%MNat.add_left_comm(3n, M, 32n) : MNat.le(3n+Nat.add(J, lT), _); MNat.add_le_add_left(Nat.add(J, lT), Nat.add(M, 32n), 3n, tbs_le(xs, j, N, s, S.fxT(), S.fdT(), hF)))
+      +h1 : MNat.le(3n+Nat.add(J, lT), Nat.add(M, 35n)) = (%MNat.add_left_comm(3n, M, 32n) : MNat.le(3n+Nat.add(J, lT), _); MNat.add_le_add_left(Nat.add(J, lT), Nat.add(M, 32n), 3n, tbs_le(xs, j, N, s, taL, taD, hF)))
       MNat.le_trans(3n+Nat.add(J, lT), Nat.add(M, 35n), Nat.add(M, 128n+Lemmas.pow2(q)), h1, MNat.add_le_add_left(35n, 128n+Lemmas.pow2(q), M, le35(Lemmas.pow2(q))))
     case S.BDyn{+xs, +lb, +nl, +nd, +order, +rs, +taC, +taL, +taD} Tuple{BP.DynW{+maxC, +ttC, +tsC, +maxL, +ttL, +tsL, +maxD, +ttD, +tsD, +accF, +nF, +prevF, +f1, +f2e, +f2t, +f3, +f4, +f5, +f5n, +f6l, +f6d, +htl, +htd, +nz}, +tok}:
       +J = sh(7n, j)
@@ -335,10 +335,10 @@ def blk_le(b: S.Blk, +j: Nat, +N: Nat, +s: Tree.Tree<U32>, +n32: Nat, +e32: {n32
 # A block takes a head step and one step per token and end-of-block; each reads a bit.
 def blk_steps(b: S.Blk, +j: Nat, +hok: S.BlkOk(b, j)) -> MNat.le(1n+L.nsteps(S.bxs(b)), B.len(S.bbits(b, Nil{}))):
   match b hok:
-    case S.BFix{+xs, +lb} +tok:
-      +X = L.tbs(xs, S.fxT(), S.fdT(), Nil{})
+    case S.BFix{+xs, +lb, +taL, +taD} Tuple{_, +tok}:
+      +X = L.tbs(xs, taL, taD, Nil{})
       %lfa(3, (2 + S.lu(lb) : U32), X, {==}) : MNat.le(1n+L.nsteps(xs), _)
-      MNat.succ_le_succ(L.nsteps(xs), 2n+B.len(X), MNat.le_trans(L.nsteps(xs), B.len(X), 2n+B.len(X), tbs_ge(xs, j, S.fxT(), S.fdT(), tok), MNat.le_add_left(B.len(X), 2n)))
+      MNat.succ_le_succ(L.nsteps(xs), 2n+B.len(X), MNat.le_trans(L.nsteps(xs), B.len(X), 2n+B.len(X), tbs_ge(xs, j, taL, taD, tok), MNat.le_add_left(B.len(X), 2n)))
     case S.BDyn{+xs, +lb, +nl, +nd, +order, +rs, +taC, +taL, +taD} Tuple{+dw, +tok}:
       +X = L.tbs(xs, taL, taD, Nil{})
       +HX = Hd.hbits(nl, nd, order, rs, taC, X)

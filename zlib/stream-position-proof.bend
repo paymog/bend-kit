@@ -76,10 +76,10 @@ def counts(+p: Nat, +nl: U32, +nd: U32, +orders: List<&2, U32>, +rs: List<&2, E.
 
 def block(b: S.Blk, +p: Nat, +r: List<&2, Bool>, +olen: Nat, +ok: S.BlkOk(b, olen)) -> {Nat.add(S.bpos(b, p), B.len(r)) == Nat.add(p, B.len(S.bbits(b, r))) : Nat}:
   match b ok:
-    case S.BFix{+xs, +lb} _:
+    case S.BFix{+xs, +lb, +taL, +taD} Tuple{_, +tok}:
       +next = Nat.add(p, 3n)
-      %field(p, 3, (2 + S.lu(lb) : U32), L.tbs(xs, S.fxT(), S.fdT(), r), {==}) : {Nat.add(L.pos(xs, S.fxT(), S.fdT(), next), B.len(r)) == _ : Nat}
-      tokens(xs, S.fxT(), S.fdT(), next, r, olen, ok)
+      %field(p, 3, (2 + S.lu(lb) : U32), L.tbs(xs, taL, taD, r), {==}) : {Nat.add(L.pos(xs, taL, taD, next), B.len(r)) == _ : Nat}
+      tokens(xs, taL, taD, next, r, olen, tok)
     case S.BDyn{+xs, +lb, +nl, +nd, +orders, +rs, +taC, +taL, +taD} Tuple{BP.DynW{maxC, ttC, tsC, maxL, ttL, tsL, maxD, ttD, tsD, accF, nF, prevF, f1, f2e, f2t, +rok, f4, f5, f5n, f6l, f6d, htl, htd, nz}, +tok}:
       +p3 = Nat.add(p, 3n)
       +ph = Hd.hpos(p3)

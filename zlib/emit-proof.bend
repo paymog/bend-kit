@@ -137,10 +137,12 @@ def fd_arr(d: Nat, +s: U32) -> {Z.fd.arr(d, s) == Tree.reify(U32, fd.tree(d, s))
       {==}
 
 # The fixed tables pass the decoder-table check, by computation.
-def fixed_lit(+u: Unit) -> H.Table(Z.fixed.lit(), fx.tree(9n, 0), 286n):
+def fixed_lit(+ta: Tree.Tree<U32>, eq: {fx.tree(9n, 0) == ta : Tree.Tree<U32>}) -> H.Table(Z.fixed.lit(), ta, 286n):
+  %eq : H.Table(Z.fixed.lit(), _, 286n)
   H.table_sound(Z.fixed.lit(), fx.tree(9n, 0), 286n, {==})
 
-def fixed_dist(+u: Unit) -> H.Table(Z.fixed.dist(), fd.tree(5n, 0), 30n):
+def fixed_dist(+ta: Tree.Tree<U32>, eq: {fd.tree(5n, 0) == ta : Tree.Tree<U32>}) -> H.Table(Z.fixed.dist(), ta, 30n):
+  %eq : H.Table(Z.fixed.dist(), _, 30n)
   H.table_sound(Z.fixed.dist(), fd.tree(5n, 0), 30n, {==})
 
 # Symbols i to i + k - 1 of code array ta all have a code.
@@ -182,9 +184,3 @@ def nz_at.go(k: Nat, eq: Bool, +ok: Bool, +ta: Tree.Tree<U32>, +i: U32, +j: U32,
 
 def nz_at(k: Nat, +ta: Tree.Tree<U32>, +j: U32, +hhi: MNat.lt(U32.to_nat(j), k), e: {nz_b(k, True{}, ta, 0) == True{} : Bool}) -> {U32.is_ne(H.code_l(Tree.read(U32, ta, j)), 0) == True{} : Bool}:
   nz_at.go(k, Nat.is_eq(0n, U32.to_nat(j)), True{}, ta, 0, j, {==}, MNat.zero_le(U32.to_nat(j)), hhi, e)
-
-def fixed_lit_nz(+j: U32, +hj: MNat.lt(U32.to_nat(j), 286n)) -> {U32.is_ne(H.code_l(Tree.read(U32, fx.tree(9n, 0), j)), 0) == True{} : Bool}:
-  nz_at(286n, fx.tree(9n, 0), j, hj, {==})
-
-def fixed_dist_nz(+j: U32, +hj: MNat.lt(U32.to_nat(j), 30n)) -> {U32.is_ne(H.code_l(Tree.read(U32, fd.tree(5n, 0), j)), 0) == True{} : Bool}:
-  nz_at(30n, fd.tree(5n, 0), j, hj, {==})
