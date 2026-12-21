@@ -66,14 +66,15 @@ Done when the plan names every file and the lemma that each file exports.
 ### 4. Prove one file at a time
 
 - Check a file alone before another file imports it.
-- Run every check with a Linux-sized stack and a timeout, one `bend` process at a time:
+- While editing a layer, use `scripts/check-cached.sh <pkg>/<topic>-proof.bend`. It sets the stack limit, timeout, and Bend lock. Do not wrap it in another `flock`.
+- Finish each layer with the uncached kernel check:
 
   ```bash
   (ulimit -s 6144; timeout 300 bend <pkg>/<topic>-proof.bend --verdict)
   ```
 
   When several agents share the machine, wrap the command in `flock /tmp/bend-kit-bend.lock`.
-- `--check-only` is fast. `--verdict` is the strict kernel check. A layer is done only when `--verdict` prints `ALL PROOFS CHECK`.
+- A layer is done only when `--verdict` prints `ALL PROOFS CHECK`.
 - When the checker overflows, stalls, or runs out of memory, read [checker.md](checker.md). Change the proof before you run the check again. A larger stack only moves the failure to CI.
 - Commit and push each checked layer. Merge checked layers as proof-only PRs with `Refs #<issue>`, so that other work can import them.
 - After each work session, post a checkpoint comment on the issue: what checks, the first failing def, and the next step.
