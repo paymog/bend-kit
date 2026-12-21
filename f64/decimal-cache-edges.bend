@@ -18,8 +18,16 @@ def exact(p: P.Power) -> Bool:
   match p:
     case P.Power{a,b,c,d,e,exact}: exact
 
+# Word.mul adds once per set bit of its first operand. The scale is 8, 10 or 16.
+def product(a: List<&2,U32>,+m: U32,+c: U32) -> List<&2,U32>:
+  match a:
+    case Nil{}: F.Big.lone(U32.is_zero(c),c)
+    case Con{x,xs}:
+      +t = U32.add(U32.mul(m,x),c)
+      Con{U32.and(t,65535),product(xs,m,U32.shrn(t,16n))}
+
 def scaled(a: List<&2,U32>,m: U32) -> List<&2,U32>:
-  F.Big.norm(F.Big.mul1(a,m,0))
+  F.Big.norm(product(a,m,0))
 
 def le(a: List<&2,U32>,m: U32,b: List<&2,U32>,n: U32) -> Bool:
   Cmp.is_le(F.Big.cmp(scaled(a,m),scaled(b,n)))
