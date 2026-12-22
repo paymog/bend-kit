@@ -210,7 +210,7 @@ Each package is one folder. The folder name is the package name.
 
 ## Checks
 
-For fast local feedback, run `scripts/check-cached.sh zlib/PROOF.bend` or pass a single proof file. The first run downloads and verifies the pinned Bend sources. Later runs reuse [bend-cache](https://github.com/bendlang/bend/tree/v2.0.40/tools/bend-cache) traces across worktrees in `${XDG_CACHE_HOME:-$HOME/.cache}/bend-kit`. The command needs Bun, `flock`, `timeout`, `curl`, `shasum`, and `tar`.
+For fast local feedback, run `scripts/check-cached.sh zlib/PROOF.bend` or pass a single proof file. The first run downloads and verifies the pinned Bend sources. Each entry file gets its own [bend-cache](https://github.com/bendlang/bend/tree/v2.0.40/tools/bend-cache) traces under `${XDG_CACHE_HOME:-$HOME/.cache}/bend-kit/traces`. Worktrees share traces for the same repository-relative path. The command needs Bun, `flock`, `timeout`, `curl`, `shasum`, and `tar`.
 
 Use the uncached checks below before you push. Cached checks do not run fixtures or replace `bend <file.bend> --verdict`.
 
