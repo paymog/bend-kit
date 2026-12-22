@@ -225,7 +225,6 @@ def writer_boundaries(server):
 def deadline(server):
     before = len(server.owners())
     with server.connect() as client:
-        client.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1024)
         client.sendall(Admission.request('/deadline'))
         if server.mode == 'writer':
             server.wait(lambda: 'writer-written /deadline' in server.journal())
@@ -236,7 +235,6 @@ def deadline(server):
         assert prefix.startswith(b'HTTP/1.1 200 '), prefix
         assert prefix.count(b'HTTP/1.1 ') == 1, prefix
         RESULTS[-1]['committed_prefix_hex'] = prefix.hex()
-        client.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1024 * 1024)
         committed = prefix + receive(client)
         assert len(committed) < 16777216, 'deadline must leave an incomplete response'
         assert committed.count(b'HTTP/1.1 ') == 1, 'failed prefix must never replay'
