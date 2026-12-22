@@ -239,7 +239,7 @@ jobs:
           bun-version: ${{ env.BUN_VERSION }}
       - uses: actions/cache@v5
         with:
-          path: ~/.cache/bend-kit/traces.json
+          path: ~/.cache/bend-kit/traces/${{ matrix.package }}/PROOF.bend.json
           key: proof-${{ matrix.package }}-${{ hashFiles('scripts/check-cached.sh') }}-${{ github.sha }}
           restore-keys: |
             proof-${{ matrix.package }}-${{ hashFiles('scripts/check-cached.sh') }}-

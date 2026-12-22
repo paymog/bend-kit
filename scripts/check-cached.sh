@@ -36,6 +36,9 @@ if [[ ! -d $src ]]; then
   trap - EXIT
 fi
 
+# Bend keys traces by definition name, so distinct entry files can overwrite one another.
+dir=$(cd "$(dirname "$1")" && { git rev-parse --show-prefix 2>/dev/null || pwd -P; })
+entry=${dir%/}/${1##*/}
 ulimit -Ss 6144
 exec timeout 300 bun "$src/tools/bend-cache/src/cache.ts" "$1" \
-  --bend "$src/bend2" --cache "$root/traces.json" --stats
+  --bend "$src/bend2" --cache "$root/traces/${entry#/}.json" --stats
