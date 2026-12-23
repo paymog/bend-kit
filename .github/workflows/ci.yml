@@ -501,11 +501,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.native != '[]'
     runs-on: macos-15
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        package: ${{ fromJSON(needs.changes.outputs.native) }}
+    # One job for all packages: each macOS job can wait an hour for a runner.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with:
@@ -520,39 +517,16 @@ jobs:
           printf 'tested=%s expected=%s\n' "$actual" "$EXPECTED_HEAD_SHA"
           test "$actual" = "$EXPECTED_HEAD_SHA"
       - uses: oven-sh/setup-bun@v2
-        if: matrix.package == 'dns' || matrix.package == 'process' || matrix.package == 'websocket'
         with:
           bun-version: ${{ env.BUN_VERSION }}
       - name: Install Bend
         run: |
           scripts/install-bend.sh
           echo "$HOME/.bend/bin" >> "$GITHUB_PATH"
-      - name: Install libsecp256k1
-        if: matrix.package == 'secp256k1'
-        run: brew install secp256k1
-      - name: Check native ${{ matrix.package }}
-        run: |
-          if [ "${{ matrix.package }}" = websocket ]; then
-            python3 -B websocket/occupied-run.py scripts/native-check.sh websocket
-          else
-            scripts/native-check.sh ${{ matrix.package }}
-          fi
-      - name: Check WebSocket JavaScript with former ports occupied
-        if: matrix.package == 'websocket'
-        run: |
-          bend websocket/check.bend -o "$RUNNER_TEMP/websocket-check.js"
-          python3 -B websocket/occupied-run.py bun "$RUNNER_TEMP/websocket-check.js"
-      - name: Check DNS JavaScript backend
-        if: matrix.package == 'dns'
-        run: |
-          bend dns/check.bend -o "$RUNNER_TEMP/dns-check.js"
-          bun "$RUNNER_TEMP/dns-check.js"
-      - name: Check process JavaScript and ownership
-        if: matrix.package == 'process'
-        run: |
-          bend process/check.bend -o "$RUNNER_TEMP/process-check.js"
-          bun "$RUNNER_TEMP/process-check.js"
-          process/ownership-check.sh
+      - name: Check native packages
+        env:
+          PACKAGES: ${{ needs.changes.outputs.native }}
+        run: jq -r '.[]' <<<"$PACKAGES" | xargs scripts/native-macos.sh
 
   http-macos:
     needs: changes
