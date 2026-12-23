@@ -1,5 +1,6 @@
 import Base
 import ./int.bend as Int
+import ./carry-proof.bend as Carry
 import ./word-model.bend as M
 import ./word-laws.bend as WL
 import ./LAWS.bend as Laws
@@ -159,7 +160,7 @@ def radd(+n: Nat, +b: Word(n), +q: Word(n), +dw: Word(n), +w: Word(n),
       {==}))
   +fa = Cmp.is_lt(Word.cmp(n, Word.add(n, mw, dw), mw))
   +ea : {fa == False{} : Bool} = Equal.trans(Bool, fa, Bool.not(Nat.is_lt(Nat.add(Word.to_nat(n, mw), dn), m)), False{},
-    Add.word_add_overflow(n, mw, dw),
+    Carry.word_add_overflow(n, mw, dw),
     (%Equal.sym(Bool, Nat.is_lt(Nat.add(Word.to_nat(n, mw), dn), m), True{}, hs2) : {Bool.not(_) == False{} : Bool}
       {==}))
   +ew : {Word.add(n, mw, dw) == w : Word(n)} = L.word_to_nat_inj(n, Word.add(n, mw, dw), w,

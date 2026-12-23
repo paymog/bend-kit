@@ -34,36 +34,6 @@ def top_xor(+n: Nat, a: Word(1n+n), b: Word(1n+n)) ->
     case 1n+ +p WCon{x, s} WCon{y, t}:
       top_xor(p, s, t)
 
-# The word whose only set bit is the top one: I32's MIN.
-def topword(n: Nat) -> Word(1n+n):
-  match n:
-    case 0n:
-      WCon{True{}, WNil{}}
-    case 1n+p:
-      WCon{False{}, topword(p)}
-
-def ge_fin(c: Cmp, h: Bool) -> {Cmp.is_ge(Word.cmp.fin(h, False{}, c)) == Cmp.is_ge(c) : Bool}:
-  match c h:
-    case LT{} _:
-      {==}
-    case EQ{} False{}:
-      {==}
-    case EQ{} True{}:
-      {==}
-    case GT{} _:
-      {==}
-
-def ge_top(+n: Nat, w: Word(1n+n)) -> {Cmp.is_ge(Word.cmp(1n+n, w, topword(n))) == Bits.top(n, w) : Bool}:
-  match n w:
-    case 0n WCon{False{}, WNil{}}:
-      {==}
-    case 0n WCon{True{}, WNil{}}:
-      {==}
-    case 1n+ +p WCon{h, +t}:
-      Equal.trans(Bool, Cmp.is_ge(Word.cmp(1n+(1n+p), WCon{h, t}, topword(1n+p))),
-        Cmp.is_ge(Word.cmp(1n+p, t, topword(p))), Bits.top(p, t),
-        ge_fin(Word.cmp(1n+p, t, topword(p)), h), ge_top(p, t))
-
 # Small Bool facts.
 def and_self(b: Bool) -> {Bool.and(b, b) == b : Bool}:
   match b:
@@ -330,7 +300,7 @@ def finish32(+f: Bool, +o: Bool, +low: Bool, +below: Bool, +r: Word(32n), ef: {f
 
 # I32's sign test compares with MIN, which reads the top bit.
 def neg32(+w: Word(32n)) -> {Int.S32.is_neg(U32{w}) == Bits.top(31n, w) : Bool}:
-  ge_top(31n, w)
+  Bits.ge_top(31n, w)
 
 def msb64(+w: Word(64n)) -> {M.Int.msb(64n, w) == Bits.top(63n, w) : Bool}:
   Bits.msb_top(63n, False{}, w)

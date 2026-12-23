@@ -17,51 +17,6 @@ import ./radixw-proof.bend as RadixW
 import ./word-proof.bend as WordProof
 import ../lemmas/lemmas.bend as L
 
-# The 64-bit laws, carried from the bit-list model to the two halves.
-def low_word(k: Nat, -m: Nat, w: Word(Nat.add(k, m))) -> Word(k):
-  match k:
-    case 0n:
-      WNil{}
-    case 1n+p:
-      match w:
-        case WCon{b, t}:
-          WCon{b, low_word(p, m, t)}
-
-def high_word(k: Nat, -m: Nat, w: Word(Nat.add(k, m))) -> Word(m):
-  match k:
-    case 0n:
-      w
-    case 1n+p:
-      match w:
-        case WCon{b, t}:
-          high_word(p, m, t)
-
-def low_append(k: Nat, +m: Nat, a: Word(k), +b: Word(m)) -> {low_word(k, m, A.append(k, m, a, b)) == a : Word(k)}:
-  match k a:
-    case 0n WNil{}:
-      {==}
-    case 1n+ +p WCon{+x, +t}:
-      A.con(p, x, low_word(p, m, A.append(p, m, t, b)), t, low_append(p, m, t, b))
-
-def high_append(k: Nat, +m: Nat, a: Word(k), +b: Word(m)) -> {high_word(k, m, A.append(k, m, a, b)) == b : Word(m)}:
-  match k a:
-    case 0n WNil{}:
-      {==}
-    case 1n+ +p WCon{x, +t}:
-      high_append(p, m, t, b)
-
-def halves(+w: Word(64n)) -> Int.W64:
-  Int.W64{U32{high_word(32n, 32n, w)}, U32{low_word(32n, 32n, w)}}
-
-def halves_word(w: Int.W64) -> {halves(H.word(w)) == w : Int.W64}:
-  match w:
-    case Int.W64{U32{+h}, U32{+l}}:
-      %Equal.sym(Word(32n), high_word(32n, 32n, A.append(32n, 32n, l, h)), h, high_append(32n, 32n, l, h)) :
-        {Int.W64{U32{_}, U32{low_word(32n, 32n, A.append(32n, 32n, l, h))}} == Int.W64{U32{h}, U32{l}} : Int.W64}
-      %Equal.sym(Word(32n), low_word(32n, 32n, A.append(32n, 32n, l, h)), l, low_append(32n, 32n, l, h)) :
-        {Int.W64{U32{h}, U32{_}} == Int.W64{U32{h}, U32{l}} : Int.W64}
-      {==}
-
 # The rank of a value is the rank of its high half, then its low half.
 def xor_zero(n: Nat, w: Word(n)) -> {Word.xor(n, w, Word.zero(n)) == w : Word(n)}:
   match n w:
@@ -242,10 +197,10 @@ def Laws.i64_cmp_int(a, b):
 def to_U64(m: M.U64) -> Int.U64:
   match m:
     case M.U64{+w}:
-      Int.U64{halves(w)}
+      Int.U64{H.halves(w)}
 
 def back_U64(+w: Int.W64) -> {to_U64(M.U64{H.word(w)}) == Int.U64{w} : Int.U64}:
-  Equal.cong(Int.W64, Int.U64, v => Int.U64{v}, halves(H.word(w)), w, halves_word(w))
+  Equal.cong(Int.W64, Int.U64, v => Int.U64{v}, H.halves(H.word(w)), w, H.halves_word(w))
 
 def some_U64(m: Maybe<&2, M.U64>) -> Maybe<&2, Int.U64>:
   match m:
@@ -285,10 +240,10 @@ def checked_U64(+c: Bool, +nc: Maybe<&2, Int.W64>, +nw: Int.W64, +oc: Maybe<&2, 
 def to_I64(m: M.I64) -> Int.I64:
   match m:
     case M.I64{+w}:
-      Int.I64{halves(w)}
+      Int.I64{H.halves(w)}
 
 def back_I64(+w: Int.W64) -> {to_I64(M.I64{H.word(w)}) == Int.I64{w} : Int.I64}:
-  Equal.cong(Int.W64, Int.I64, v => Int.I64{v}, halves(H.word(w)), w, halves_word(w))
+  Equal.cong(Int.W64, Int.I64, v => Int.I64{v}, H.halves(H.word(w)), w, H.halves_word(w))
 
 def some_I64(m: Maybe<&2, M.I64>) -> Maybe<&2, Int.I64>:
   match m:

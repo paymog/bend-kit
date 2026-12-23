@@ -2,7 +2,7 @@ import Base
 import ./int.bend as New
 import ./word-model.bend as M
 import ./append-proof.bend as A
-import ./add-proof.bend as Add
+import ./carry-proof.bend as Carry
 import ../lemmas/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
@@ -92,7 +92,7 @@ def add_carry(+n: Nat, +a: Word(n), +b: Word(n)) ->
   {Cmp.is_lt(Word.cmp(n, Word.add(n, a, b), a)) == L.carry(n, a, b, False{}) : Bool}:
   +s = Nat.add(Word.to_nat(n, a), Word.to_nat(n, b))
   Equal.trans(Bool, Cmp.is_lt(Word.cmp(n, Word.add(n, a, b), a)), Bool.not(Nat.is_lt(s, L.pow2(n))), L.carry(n, a, b, False{}),
-    Add.word_add_overflow(n, a, b),
+    Carry.word_add_overflow(n, a, b),
     Equal.sym(Bool, L.carry(n, a, b, False{}), Bool.not(Nat.is_lt(s, L.pow2(n))),
       carry_out(L.carry(n, a, b, False{}), Word.to_nat(n, Word.add(n, a, b)), L.pow2(n), s,
         L.word_to_nat_lt(n, Word.add(n, a, b)), L.word_adc_nat(n, a, b, False{}))))
@@ -192,4 +192,52 @@ def ref_neg_if(c: Bool, a: New.W64) -> {word(New.W64.neg_if(c, a)) == M.Int.neg_
     case True{}:
       ref_neg(a)
     case False{}:
+      {==}
+
+# Back to halves
+# --------------
+
+# The 64-bit laws, carried from the bit-list model to the two halves.
+def low_word(k: Nat, -m: Nat, w: Word(Nat.add(k, m))) -> Word(k):
+  match k:
+    case 0n:
+      WNil{}
+    case 1n+p:
+      match w:
+        case WCon{b, t}:
+          WCon{b, low_word(p, m, t)}
+
+def high_word(k: Nat, -m: Nat, w: Word(Nat.add(k, m))) -> Word(m):
+  match k:
+    case 0n:
+      w
+    case 1n+p:
+      match w:
+        case WCon{b, t}:
+          high_word(p, m, t)
+
+def low_append(k: Nat, +m: Nat, a: Word(k), +b: Word(m)) -> {low_word(k, m, A.append(k, m, a, b)) == a : Word(k)}:
+  match k a:
+    case 0n WNil{}:
+      {==}
+    case 1n+ +p WCon{+x, +t}:
+      A.con(p, x, low_word(p, m, A.append(p, m, t, b)), t, low_append(p, m, t, b))
+
+def high_append(k: Nat, +m: Nat, a: Word(k), +b: Word(m)) -> {high_word(k, m, A.append(k, m, a, b)) == b : Word(m)}:
+  match k a:
+    case 0n WNil{}:
+      {==}
+    case 1n+ +p WCon{x, +t}:
+      high_append(p, m, t, b)
+
+def halves(+w: Word(64n)) -> New.W64:
+  New.W64{U32{high_word(32n, 32n, w)}, U32{low_word(32n, 32n, w)}}
+
+def halves_word(w: New.W64) -> {halves(word(w)) == w : New.W64}:
+  match w:
+    case New.W64{U32{+h}, U32{+l}}:
+      %Equal.sym(Word(32n), high_word(32n, 32n, A.append(32n, 32n, l, h)), h, high_append(32n, 32n, l, h)) :
+        {New.W64{U32{_}, U32{low_word(32n, 32n, A.append(32n, 32n, l, h))}} == New.W64{U32{h}, U32{l}} : New.W64}
+      %Equal.sym(Word(32n), low_word(32n, 32n, A.append(32n, 32n, l, h)), l, low_append(32n, 32n, l, h)) :
+        {New.W64{U32{h}, U32{_}} == New.W64{U32{h}, U32{l}} : New.W64}
       {==}

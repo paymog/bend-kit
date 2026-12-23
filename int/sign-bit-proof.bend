@@ -71,3 +71,32 @@ def sign_at(+s: Bool, +h: Nat, +l: Nat, +t: Nat, hl: N.lt(l, h), e: {Nat.add(L.s
   %e : {Nat.is_le(h, _) == s : Bool}
   sign_of(s, h, l, hl)
 
+# The word whose only set bit is the top one: I32's MIN.
+def topword(n: Nat) -> Word(1n+n):
+  match n:
+    case 0n:
+      WCon{True{}, WNil{}}
+    case 1n+p:
+      WCon{False{}, topword(p)}
+
+def ge_fin(c: Cmp, h: Bool) -> {Cmp.is_ge(Word.cmp.fin(h, False{}, c)) == Cmp.is_ge(c) : Bool}:
+  match c h:
+    case LT{} _:
+      {==}
+    case EQ{} False{}:
+      {==}
+    case EQ{} True{}:
+      {==}
+    case GT{} _:
+      {==}
+
+def ge_top(+n: Nat, w: Word(1n+n)) -> {Cmp.is_ge(Word.cmp(1n+n, w, topword(n))) == top(n, w) : Bool}:
+  match n w:
+    case 0n WCon{False{}, WNil{}}:
+      {==}
+    case 0n WCon{True{}, WNil{}}:
+      {==}
+    case 1n+ +p WCon{h, +t}:
+      Equal.trans(Bool, Cmp.is_ge(Word.cmp(1n+(1n+p), WCon{h, t}, topword(1n+p))),
+        Cmp.is_ge(Word.cmp(1n+p, t, topword(p))), top(p, t),
+        ge_fin(Word.cmp(1n+p, t, topword(p)), h), ge_top(p, t))

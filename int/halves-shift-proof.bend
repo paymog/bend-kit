@@ -3,7 +3,6 @@ import ./int.bend as New
 import ./word-model.bend as M
 import ./append-proof.bend as A
 import ./halves-proof.bend as H
-import ./sign-proof.bend as S
 import ./sign-bit-proof.bend as Bits
 import ../lemmas/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
@@ -38,7 +37,7 @@ def top_carry(n: Nat, c: Bool, w: Word(1n+n)) -> {Bits.top(n, w) == L.shl_carry(
 
 def high_bit(+c: Bool, +x: Word(32n)) -> {L.shl_carry(32n, c, x) == U32.is_ge(U32{x}, 2147483648) : Bool}:
   Equal.sym(Bool, U32.is_ge(U32{x}, 2147483648), L.shl_carry(32n, c, x),
-    Equal.trans(Bool, U32.is_ge(U32{x}, 2147483648), Bits.top(31n, x), L.shl_carry(32n, c, x), S.ge_top(31n, x), top_carry(31n, c, x)))
+    Equal.trans(Bool, U32.is_ge(U32{x}, 2147483648), Bits.top(31n, x), L.shl_carry(32n, c, x), Bits.ge_top(31n, x), top_carry(31n, c, x)))
 
 def ref_shl_put(+c: Bool, w: New.W64) -> {H.word(New.W64.shl.put(c, w)) == Word.shl.put(64n, c, H.word(w)) : Word(64n)}:
   match w:
@@ -65,7 +64,7 @@ def msb_append(k: Nat, +m: Nat, +b: Bool, a: Word(k), +c: Word(1n+m)) ->
 def ref_msb(w: New.W64) -> {New.W64.msb(w) == M.Int.msb(64n, H.word(w)) : Bool}:
   match w:
     case New.W64{U32{+h}, U32{+l}}:
-      Equal.trans(Bool, U32.is_ge(U32{h}, 2147483648), Bits.top(31n, h), M.Int.msb(64n, A.append(32n, 32n, l, h)), S.ge_top(31n, h),
+      Equal.trans(Bool, U32.is_ge(U32{h}, 2147483648), Bits.top(31n, h), M.Int.msb(64n, A.append(32n, 32n, l, h)), Bits.ge_top(31n, h),
         Equal.sym(Bool, M.Int.msb(64n, A.append(32n, 32n, l, h)), Bits.top(31n, h), msb_append(32n, 31n, False{}, l, h)))
 
 def msb_carry(+c: Bool, +w: New.W64) -> {New.W64.msb(w) == L.shl_carry(64n, c, H.word(w)) : Bool}:
