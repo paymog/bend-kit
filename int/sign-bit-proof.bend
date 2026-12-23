@@ -1,5 +1,6 @@
 import Base
 import ./int.bend as Int
+import ./word-model.bend as M
 import ../lemmas/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
@@ -49,7 +50,7 @@ def value_split(+n: Nat, +w: Word(1n+n)) ->
         Equal.sym(Nat, L.bit(h, Word.to_nat(1n+p, t)), Word.to_nat(1n+(1n+p), WCon{h, t}), L.to_nat_con(1n+p, h, t)),
         split_step(h, top(p, t), L.pow2(p), low(p, t), Word.to_nat(1n+p, t), value_split(p, t)))
 
-def msb_top(+n: Nat, b: Bool, w: Word(1n+n)) -> {Int.Int.msb.go(1n+n, b, w) == top(n, w) : Bool}:
+def msb_top(+n: Nat, b: Bool, w: Word(1n+n)) -> {M.Int.msb.go(1n+n, b, w) == top(n, w) : Bool}:
   match n w:
     case 0n WCon{h, WNil{}}:
       {==}

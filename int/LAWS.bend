@@ -159,7 +159,7 @@ def i32_residue(v: Int.I32) -> Nat:
 def i64_residue(v: Int.I64) -> Nat:
   match v:
     case Int.I64{w}:
-      Word.to_nat(64n, w)
+      Int.W64.to_nat(w)
 
 law i32_add_residue:
   for +a: Int.I32
@@ -365,10 +365,11 @@ def i32_rank(a: Int.I32) -> Nat:
     case Int.I32{U32{w}}:
       signed_rank(31n, w)
 
+# The sign bit is in the high half, so the rank is rank(hi) * 2^32 + lo.
 def i64_rank(a: Int.I64) -> Nat:
   match a:
-    case Int.I64{w}:
-      signed_rank(63n, w)
+    case Int.I64{Int.W64{hi, lo}}:
+      Nat.add(U32.to_nat(lo), Int.W64.scale(32n, i32_rank(Int.I32{hi})))
 
 law i32_cmp_int:
   for +a: Int.I32

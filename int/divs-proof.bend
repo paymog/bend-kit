@@ -1,5 +1,7 @@
 import Base
 import ./int.bend as Int
+import ./word-model.bend as M
+import ./word-laws.bend as WL
 import ./LAWS.bend as Laws
 import ./sub-proof.bend as Sub
 import ./div-core-proof.bend as Div
@@ -115,7 +117,7 @@ def neg_value(+n: Nat, +w: Word(1n+n), es: {Bits.top(n, w) == True{} : Bool}) ->
       N.add_sub_add_left(h, h, l)))
 
 def abs_core(s: Bool, +n: Nat, +w: Word(1n+n), es: {Bits.top(n, w) == s : Bool}) ->
-  {Word.to_nat(1n+n, Int.Int.neg_if(1n+n, s, w)) == magof(s, L.pow2(n), Bits.low(n, w)) : Nat}:
+  {Word.to_nat(1n+n, M.Int.neg_if(1n+n, s, w)) == magof(s, L.pow2(n), Bits.low(n, w)) : Nat}:
   match s:
     case False{}:
       value_at(False{}, n, w, es)
@@ -124,11 +126,11 @@ def abs_core(s: Bool, +n: Nat, +w: Word(1n+n), es: {Bits.top(n, w) == s : Bool})
 
 # |w| as a word has value mag(rank w).
 def abs_value(+n: Nat, +w: Word(1n+n)) ->
-  {Word.to_nat(1n+n, Int.Int.abs(1n+n, w)) == Laws.mag(Laws.signed_rank(n, w), L.pow2(n)) : Nat}:
+  {Word.to_nat(1n+n, M.Int.abs(1n+n, w)) == Laws.mag(Laws.signed_rank(n, w), L.pow2(n)) : Nat}:
   +m = magof(Bits.top(n, w), L.pow2(n), Bits.low(n, w))
-  Equal.trans(Nat, Word.to_nat(1n+n, Int.Int.abs(1n+n, w)), m, Laws.mag(Laws.signed_rank(n, w), L.pow2(n)),
-    (%Equal.sym(Bool, Int.Int.msb.go(1n+n, False{}, w), Bits.top(n, w), Bits.msb_top(n, False{}, w)) :
-      {Word.to_nat(1n+n, Int.Int.neg_if(1n+n, _, w)) == m : Nat}
+  Equal.trans(Nat, Word.to_nat(1n+n, M.Int.abs(1n+n, w)), m, Laws.mag(Laws.signed_rank(n, w), L.pow2(n)),
+    (%Equal.sym(Bool, M.Int.msb.go(1n+n, False{}, w), Bits.top(n, w), Bits.msb_top(n, False{}, w)) :
+      {Word.to_nat(1n+n, M.Int.neg_if(1n+n, _, w)) == m : Nat}
       abs_core(Bits.top(n, w), n, w, {==})),
     Equal.sym(Nat, Laws.mag(Laws.signed_rank(n, w), L.pow2(n)), m, rank_mag(n, w)))
 
@@ -154,7 +156,7 @@ def neg_core(+h: Nat, m: Nat, hm: N.le(m, h)) ->
       N.add_mod_left(x, Nat.double(h))
 
 def negif_rank(c: Bool, +n: Nat, +w: Word(1n+n), hm: N.le(Word.to_nat(1n+n, w), L.pow2(n))) ->
-  {Laws.signed_rank(n, Int.Int.neg_if(1n+n, c, w)) ==
+  {Laws.signed_rank(n, M.Int.neg_if(1n+n, c, w)) ==
     Nat.mod(Laws.mag_rank(c, Word.to_nat(1n+n, w), L.pow2(n)), Nat.double(L.pow2(n))) : Nat}:
   match c:
     case False{}:
@@ -254,9 +256,9 @@ def abs_pos(s: Bool, +h: Nat, +l: Nat, hl: N.lt(l, h), ez: {Nat.is_eq(Nat.add(L.
       N.sub_pos_of_lt(l, h, hl)
 
 def abs_y_pos(+n: Nat, +y: Word(1n+n), ez: {Nat.is_eq(Word.to_nat(1n+n, y), 0n) == False{} : Bool}) ->
-  N.lt(0n, Word.to_nat(1n+n, Int.Int.abs(1n+n, y))):
+  N.lt(0n, Word.to_nat(1n+n, M.Int.abs(1n+n, y))):
   +h = L.pow2(n)
-  %Equal.sym(Nat, Word.to_nat(1n+n, Int.Int.abs(1n+n, y)), Laws.mag(Laws.signed_rank(n, y), h), abs_value(n, y)) : N.lt(0n, _)
+  %Equal.sym(Nat, Word.to_nat(1n+n, M.Int.abs(1n+n, y)), Laws.mag(Laws.signed_rank(n, y), h), abs_value(n, y)) : N.lt(0n, _)
   %Equal.sym(Nat, Laws.mag(Laws.signed_rank(n, y), h), magof(Bits.top(n, y), h, Bits.low(n, y)), rank_mag(n, y)) : N.lt(0n, _)
   abs_pos(Bits.top(n, y), h, Bits.low(n, y), Bits.low_lt(n, y),
     (%Bits.value_split(n, y) : {Nat.is_eq(_, 0n) == False{} : Bool}
@@ -264,24 +266,24 @@ def abs_y_pos(+n: Nat, +y: Word(1n+n), ez: {Nat.is_eq(Word.to_nat(1n+n, y), 0n) 
 
 # Fix the signs of an unsigned quotient and remainder.
 def fix_case(+n: Nat, +na: Bool, nb: Bool, qr: Word(1n+n) & Word(1n+n), +a: Nat, +b: Nat,
-  eq: {Word.to_nat(1n+n, Int.Int.fst(1n+n, qr)) == Nat.div(a, b) : Nat} &
-    {Word.to_nat(1n+n, Int.Int.snd(1n+n, qr)) == Nat.mod(a, b) : Nat},
+  eq: {Word.to_nat(1n+n, M.Int.fst(1n+n, qr)) == Nat.div(a, b) : Nat} &
+    {Word.to_nat(1n+n, M.Int.snd(1n+n, qr)) == Nat.mod(a, b) : Nat},
   +ha: N.le(a, L.pow2(n))) ->
-  {Laws.signed_rank(n, Int.Int.fst(1n+n, Int.Int.sdivmod.fix(1n+n, na, nb, qr))) ==
+  {Laws.signed_rank(n, M.Int.fst(1n+n, M.Int.sdivmod.fix(1n+n, na, nb, qr))) ==
     Nat.mod(Laws.mag_rank(Bool.xor(na, nb), Nat.div(a, b), L.pow2(n)), Nat.double(L.pow2(n))) : Nat} &
-  {Laws.signed_rank(n, Int.Int.snd(1n+n, Int.Int.sdivmod.fix(1n+n, na, nb, qr))) ==
+  {Laws.signed_rank(n, M.Int.snd(1n+n, M.Int.sdivmod.fix(1n+n, na, nb, qr))) ==
     Nat.mod(Laws.mag_rank(na, Nat.mod(a, b), L.pow2(n)), Nat.double(L.pow2(n))) : Nat}:
   (+q, +r) = qr
   (+eq1, +eq2) = eq
   +h = L.pow2(n)
   +c = Bool.xor(na, nb)
   ((%eq1 :
-      {Laws.signed_rank(n, Int.Int.neg_if(1n+n, c, q)) == Nat.mod(Laws.mag_rank(c, _, h), Nat.double(h)) : Nat}
+      {Laws.signed_rank(n, M.Int.neg_if(1n+n, c, q)) == Nat.mod(Laws.mag_rank(c, _, h), Nat.double(h)) : Nat}
       negif_rank(c, n, q,
         (%Equal.sym(Nat, Word.to_nat(1n+n, q), Nat.div(a, b), eq1) : N.le(_, h)
           N.le_trans(Nat.div(a, b), a, h, N.div_le_self(a, b), ha)))),
     (%eq2 :
-      {Laws.signed_rank(n, Int.Int.neg_if(1n+n, na, r)) == Nat.mod(Laws.mag_rank(na, _, h), Nat.double(h)) : Nat}
+      {Laws.signed_rank(n, M.Int.neg_if(1n+n, na, r)) == Nat.mod(Laws.mag_rank(na, _, h), Nat.double(h)) : Nat}
       negif_rank(na, n, r,
         (%Equal.sym(Nat, Word.to_nat(1n+n, r), Nat.mod(a, b), eq2) : N.le(_, h)
           N.le_trans(Nat.mod(a, b), a, h, N.mod_le(a, b), ha)))))
@@ -304,15 +306,15 @@ def dm_move(+l1: Nat, +l2: Nat, +s1: Bool, +s2: Bool, +t1: Bool, +t2: Bool,
     {l2 == Nat.mod(Laws.mag_rank(s2, Nat.mod(a2, _), h), Nat.double(h)) : Nat}
   fc
 
-def sign_msb(+n: Nat, +x: Word(1n+n)) -> {Int.Int.msb(1n+n, x) == Nat.is_lt(Laws.signed_rank(n, x), L.pow2(n)) : Bool}:
-  Equal.trans(Bool, Int.Int.msb(1n+n, x), Bits.top(n, x), Nat.is_lt(Laws.signed_rank(n, x), L.pow2(n)),
+def sign_msb(+n: Nat, +x: Word(1n+n)) -> {M.Int.msb(1n+n, x) == Nat.is_lt(Laws.signed_rank(n, x), L.pow2(n)) : Bool}:
+  Equal.trans(Bool, M.Int.msb(1n+n, x), Bits.top(n, x), Nat.is_lt(Laws.signed_rank(n, x), L.pow2(n)),
     Bits.msb_top(n, False{}, x), Equal.sym(Bool, Nat.is_lt(Laws.signed_rank(n, x), L.pow2(n)), Bits.top(n, x), rank_sign(n, x)))
 
 def dm_case(z: Bool, +n: Nat, +x: Word(1n+n), +y: Word(1n+n),
   ez: {z == Nat.is_eq(Word.to_nat(1n+n, y), 0n) : Bool}) ->
-  {Laws.signed_rank(n, Int.Int.fst(1n+n, Int.Int.divmod.if(z, True{}, 1n+n, x, y))) ==
+  {Laws.signed_rank(n, M.Int.fst(1n+n, M.Int.divmod.if(z, True{}, 1n+n, x, y))) ==
     Laws.quot_rank(Laws.signed_rank(n, x), Laws.signed_rank(n, y), L.pow2(n)) : Nat} &
-  {Laws.signed_rank(n, Int.Int.snd(1n+n, Int.Int.divmod.if(z, True{}, 1n+n, x, y))) ==
+  {Laws.signed_rank(n, M.Int.snd(1n+n, M.Int.divmod.if(z, True{}, 1n+n, x, y))) ==
     Laws.rem_rank(Laws.signed_rank(n, x), Laws.signed_rank(n, y), L.pow2(n)) : Nat}:
   match z:
     case True{}:
@@ -333,182 +335,182 @@ def dm_case(z: Bool, +n: Nat, +x: Word(1n+n), +y: Word(1n+n),
       +h = L.pow2(n)
       +rx = Laws.signed_rank(n, x)
       +ry = Laws.signed_rank(n, y)
-      +ax = Int.Int.abs(1n+n, x)
-      +ay = Int.Int.abs(1n+n, y)
+      +ax = M.Int.abs(1n+n, x)
+      +ay = M.Int.abs(1n+n, y)
       +pos = abs_y_pos(n, y, Equal.sym(Bool, False{}, Nat.is_eq(Word.to_nat(1n+n, y), 0n), ez))
       +ha : N.le(Word.to_nat(1n+n, ax), h) = (
         %Equal.sym(Nat, Word.to_nat(1n+n, ax), Laws.mag(rx, h), abs_value(n, x)) : N.le(_, h)
         abs_le(n, x)
       )
-      dm_move(Laws.signed_rank(n, Int.Int.fst(1n+n, Int.Int.sdivmod.fix(1n+n, Int.Int.msb(1n+n, x), Int.Int.msb(1n+n, y),
-          Int.Int.udivmod.go(1n+n, ax, 1n+n, ay)))),
-        Laws.signed_rank(n, Int.Int.snd(1n+n, Int.Int.sdivmod.fix(1n+n, Int.Int.msb(1n+n, x), Int.Int.msb(1n+n, y),
-          Int.Int.udivmod.go(1n+n, ax, 1n+n, ay)))),
-        Nat.is_lt(rx, h), Int.Int.msb(1n+n, x), Nat.is_lt(ry, h), Int.Int.msb(1n+n, y),
+      dm_move(Laws.signed_rank(n, M.Int.fst(1n+n, M.Int.sdivmod.fix(1n+n, M.Int.msb(1n+n, x), M.Int.msb(1n+n, y),
+          M.Int.udivmod.go(1n+n, ax, 1n+n, ay)))),
+        Laws.signed_rank(n, M.Int.snd(1n+n, M.Int.sdivmod.fix(1n+n, M.Int.msb(1n+n, x), M.Int.msb(1n+n, y),
+          M.Int.udivmod.go(1n+n, ax, 1n+n, ay)))),
+        Nat.is_lt(rx, h), M.Int.msb(1n+n, x), Nat.is_lt(ry, h), M.Int.msb(1n+n, y),
         Laws.mag(rx, h), Word.to_nat(1n+n, ax), Laws.mag(ry, h), Word.to_nat(1n+n, ay), h,
         sign_msb(n, x), sign_msb(n, y), abs_value(n, x), abs_value(n, y),
-        fix_case(n, Int.Int.msb(1n+n, x), Int.Int.msb(1n+n, y), Int.Int.udivmod.go(1n+n, ax, 1n+n, ay),
+        fix_case(n, M.Int.msb(1n+n, x), M.Int.msb(1n+n, y), M.Int.udivmod.go(1n+n, ax, 1n+n, ay),
           Word.to_nat(1n+n, ax), Word.to_nat(1n+n, ay),
-          Div.project(1n+n, ax, ay, Int.Int.udivmod.go(1n+n, ax, 1n+n, ay), pos, Div.div_word(1n+n, 1n+n, ax, ay, pos)), ha))
+          Div.project(1n+n, ax, ay, M.Int.udivmod.go(1n+n, ax, 1n+n, ay), pos, Div.div_word(1n+n, 1n+n, ax, ay, pos)), ha))
 
 def wdivmod(+n: Nat, +x: Word(1n+n), +y: Word(1n+n)) ->
-  {Laws.signed_rank(n, Int.Int.div(1n+n, True{}, x, y)) ==
+  {Laws.signed_rank(n, M.Int.div(1n+n, True{}, x, y)) ==
     Laws.quot_rank(Laws.signed_rank(n, x), Laws.signed_rank(n, y), L.pow2(n)) : Nat} &
-  {Laws.signed_rank(n, Int.Int.mod(1n+n, True{}, x, y)) ==
+  {Laws.signed_rank(n, M.Int.mod(1n+n, True{}, x, y)) ==
     Laws.rem_rank(Laws.signed_rank(n, x), Laws.signed_rank(n, y), L.pow2(n)) : Nat}:
-  dm_case(Int.Int.is_zero(1n+n, y), n, x, y, Div.word_zero_test(1n+n, y))
+  dm_case(M.Int.is_zero(1n+n, y), n, x, y, Div.word_zero_test(1n+n, y))
 
 def i64_div_go(+x: Word(64n), +y: Word(64n), +h: Nat,
-  spec: {Laws.signed_rank(63n, Int.Int.div(1n+63n, True{}, x, y)) ==
+  spec: {Laws.signed_rank(63n, M.Int.div(1n+63n, True{}, x, y)) ==
       Laws.quot_rank(Laws.signed_rank(63n, x), Laws.signed_rank(63n, y), h) : Nat} &
-    {Laws.signed_rank(63n, Int.Int.mod(1n+63n, True{}, x, y)) ==
+    {Laws.signed_rank(63n, M.Int.mod(1n+63n, True{}, x, y)) ==
       Laws.rem_rank(Laws.signed_rank(63n, x), Laws.signed_rank(63n, y), h) : Nat}) ->
-  {Laws.i64_rank(Int.I64.div(Int.I64{x}, Int.I64{y})) == Laws.quot_rank(Laws.i64_rank(Int.I64{x}), Laws.i64_rank(Int.I64{y}), h) : Nat} &
-  {Laws.i64_rank(Int.I64.mod(Int.I64{x}, Int.I64{y})) == Laws.rem_rank(Laws.i64_rank(Int.I64{x}), Laws.i64_rank(Int.I64{y}), h) : Nat}:
+  {WL.i64_rank(M.I64.div(M.I64{x}, M.I64{y})) == Laws.quot_rank(WL.i64_rank(M.I64{x}), WL.i64_rank(M.I64{y}), h) : Nat} &
+  {WL.i64_rank(M.I64.mod(M.I64{x}, M.I64{y})) == Laws.rem_rank(WL.i64_rank(M.I64{x}), WL.i64_rank(M.I64{y}), h) : Nat}:
   spec
 
-def Laws.i64_divmod_int(a, b):
+def WL.i64_divmod_int(a, b):
   match a b:
-    case Int.I64{+x} Int.I64{+y}:
+    case M.I64{+x} M.I64{+y}:
       i64_div_go(x, y, L.pow2(63n), wdivmod(63n, x, y))
 
 # I32 runs the same algorithm on U32 operations; these bridges show it equals
 # the generic Int core at 32 bits.
-def negif32(c: Bool, +w: Word(32n)) -> {Int.S32.neg_if(c, U32{w}) == U32{Int.Int.neg_if(32n, c, w)} : U32}:
+def negif32(c: Bool, +w: Word(32n)) -> {Int.S32.neg_if(c, U32{w}) == U32{M.Int.neg_if(32n, c, w)} : U32}:
   match c:
     case False{}:
       {==}
     case True{}:
       {==}
 
-def neg_msb32(+w: Word(32n)) -> {Int.S32.is_neg(U32{w}) == Int.Int.msb(32n, w) : Bool}:
-  Equal.trans(Bool, Int.S32.is_neg(U32{w}), Bits.top(31n, w), Int.Int.msb(32n, w), S.neg32(w),
-    Equal.sym(Bool, Int.Int.msb.go(1n+31n, False{}, w), Bits.top(31n, w), Bits.msb_top(31n, False{}, w)))
+def neg_msb32(+w: Word(32n)) -> {Int.S32.is_neg(U32{w}) == M.Int.msb(32n, w) : Bool}:
+  Equal.trans(Bool, Int.S32.is_neg(U32{w}), Bits.top(31n, w), M.Int.msb(32n, w), S.neg32(w),
+    Equal.sym(Bool, M.Int.msb.go(1n+31n, False{}, w), Bits.top(31n, w), Bits.msb_top(31n, False{}, w)))
 
-def abs32(+w: Word(32n)) -> {Int.S32.abs(U32{w}) == U32{Int.Int.abs(32n, w)} : U32}:
-  %Equal.sym(Bool, Int.S32.is_neg(U32{w}), Int.Int.msb(32n, w), neg_msb32(w)) :
-    {Int.S32.neg_if(_, U32{w}) == U32{Int.Int.neg_if(32n, Int.Int.msb(32n, w), w)} : U32}
-  negif32(Int.Int.msb(32n, w), w)
+def abs32(+w: Word(32n)) -> {Int.S32.abs(U32{w}) == U32{M.Int.abs(32n, w)} : U32}:
+  %Equal.sym(Bool, Int.S32.is_neg(U32{w}), M.Int.msb(32n, w), neg_msb32(w)) :
+    {Int.S32.neg_if(_, U32{w}) == U32{M.Int.neg_if(32n, M.Int.msb(32n, w), w)} : U32}
+  negif32(M.Int.msb(32n, w), w)
 
 def fix_fst(+na: Bool, nb: Bool, qr: Word(32n) & Word(32n)) ->
-  {Int.Int.fst(32n, Int.Int.sdivmod.fix(32n, na, nb, qr)) == Int.Int.neg_if(32n, Bool.xor(na, nb), Int.Int.fst(32n, qr)) : Word(32n)} &
-  {Int.Int.snd(32n, Int.Int.sdivmod.fix(32n, na, nb, qr)) == Int.Int.neg_if(32n, na, Int.Int.snd(32n, qr)) : Word(32n)}:
+  {M.Int.fst(32n, M.Int.sdivmod.fix(32n, na, nb, qr)) == M.Int.neg_if(32n, Bool.xor(na, nb), M.Int.fst(32n, qr)) : Word(32n)} &
+  {M.Int.snd(32n, M.Int.sdivmod.fix(32n, na, nb, qr)) == M.Int.neg_if(32n, na, M.Int.snd(32n, qr)) : Word(32n)}:
   (q, r) = qr
   ({==}, {==})
 
 def u32_word(+v: U32, +w: Word(32n), e: {U32.to_nat(v) == Word.to_nat(32n, w) : Nat}) -> {v == U32{w} : U32}:
   L.u32_to_nat_inj(v, U32{w}, e)
 
-def s32_nz(+x: Word(32n), +y: Word(32n), +pos: N.lt(0n, Word.to_nat(32n, Int.Int.abs(32n, y))),
-  proj: {Word.to_nat(32n, Int.Int.fst(32n, Int.Int.udivmod.go(32n, Int.Int.abs(32n, x), 32n, Int.Int.abs(32n, y)))) ==
-      Nat.div(Word.to_nat(32n, Int.Int.abs(32n, x)), Word.to_nat(32n, Int.Int.abs(32n, y))) : Nat} &
-    {Word.to_nat(32n, Int.Int.snd(32n, Int.Int.udivmod.go(32n, Int.Int.abs(32n, x), 32n, Int.Int.abs(32n, y)))) ==
-      Nat.mod(Word.to_nat(32n, Int.Int.abs(32n, x)), Word.to_nat(32n, Int.Int.abs(32n, y))) : Nat},
-  fx: {Int.Int.fst(32n, Int.Int.sdivmod.fix(32n, Int.Int.msb(32n, x), Int.Int.msb(32n, y),
-        Int.Int.udivmod.go(32n, Int.Int.abs(32n, x), 32n, Int.Int.abs(32n, y)))) ==
-      Int.Int.neg_if(32n, Bool.xor(Int.Int.msb(32n, x), Int.Int.msb(32n, y)),
-        Int.Int.fst(32n, Int.Int.udivmod.go(32n, Int.Int.abs(32n, x), 32n, Int.Int.abs(32n, y)))) : Word(32n)} &
-    {Int.Int.snd(32n, Int.Int.sdivmod.fix(32n, Int.Int.msb(32n, x), Int.Int.msb(32n, y),
-        Int.Int.udivmod.go(32n, Int.Int.abs(32n, x), 32n, Int.Int.abs(32n, y)))) ==
-      Int.Int.neg_if(32n, Int.Int.msb(32n, x),
-        Int.Int.snd(32n, Int.Int.udivmod.go(32n, Int.Int.abs(32n, x), 32n, Int.Int.abs(32n, y)))) : Word(32n)}) ->
-  {Int.S32.fst(Int.S32.divmod.if(False{}, U32{x}, U32{y})) == U32{Int.Int.fst(32n, Int.Int.divmod.if(False{}, True{}, 32n, x, y))} : U32} &
-  {Int.S32.snd(Int.S32.divmod.if(False{}, U32{x}, U32{y})) == U32{Int.Int.snd(32n, Int.Int.divmod.if(False{}, True{}, 32n, x, y))} : U32}:
+def s32_nz(+x: Word(32n), +y: Word(32n), +pos: N.lt(0n, Word.to_nat(32n, M.Int.abs(32n, y))),
+  proj: {Word.to_nat(32n, M.Int.fst(32n, M.Int.udivmod.go(32n, M.Int.abs(32n, x), 32n, M.Int.abs(32n, y)))) ==
+      Nat.div(Word.to_nat(32n, M.Int.abs(32n, x)), Word.to_nat(32n, M.Int.abs(32n, y))) : Nat} &
+    {Word.to_nat(32n, M.Int.snd(32n, M.Int.udivmod.go(32n, M.Int.abs(32n, x), 32n, M.Int.abs(32n, y)))) ==
+      Nat.mod(Word.to_nat(32n, M.Int.abs(32n, x)), Word.to_nat(32n, M.Int.abs(32n, y))) : Nat},
+  fx: {M.Int.fst(32n, M.Int.sdivmod.fix(32n, M.Int.msb(32n, x), M.Int.msb(32n, y),
+        M.Int.udivmod.go(32n, M.Int.abs(32n, x), 32n, M.Int.abs(32n, y)))) ==
+      M.Int.neg_if(32n, Bool.xor(M.Int.msb(32n, x), M.Int.msb(32n, y)),
+        M.Int.fst(32n, M.Int.udivmod.go(32n, M.Int.abs(32n, x), 32n, M.Int.abs(32n, y)))) : Word(32n)} &
+    {M.Int.snd(32n, M.Int.sdivmod.fix(32n, M.Int.msb(32n, x), M.Int.msb(32n, y),
+        M.Int.udivmod.go(32n, M.Int.abs(32n, x), 32n, M.Int.abs(32n, y)))) ==
+      M.Int.neg_if(32n, M.Int.msb(32n, x),
+        M.Int.snd(32n, M.Int.udivmod.go(32n, M.Int.abs(32n, x), 32n, M.Int.abs(32n, y)))) : Word(32n)}) ->
+  {Int.S32.fst(Int.S32.divmod.if(False{}, U32{x}, U32{y})) == U32{M.Int.fst(32n, M.Int.divmod.if(False{}, True{}, 32n, x, y))} : U32} &
+  {Int.S32.snd(Int.S32.divmod.if(False{}, U32{x}, U32{y})) == U32{M.Int.snd(32n, M.Int.divmod.if(False{}, True{}, 32n, x, y))} : U32}:
   (+e1, +e2) = proj
   (+f1, +f2) = fx
-  +ax = Int.Int.abs(32n, x)
-  +ay = Int.Int.abs(32n, y)
-  +eq = u32_word(U32.div(U32{ax}, U32{ay}), Int.Int.fst(32n, Int.Int.udivmod.go(32n, ax, 32n, ay)),
+  +ax = M.Int.abs(32n, x)
+  +ay = M.Int.abs(32n, y)
+  +eq = u32_word(U32.div(U32{ax}, U32{ay}), M.Int.fst(32n, M.Int.udivmod.go(32n, ax, 32n, ay)),
     Equal.trans(Nat, U32.to_nat(U32.div(U32{ax}, U32{ay})), Nat.div(Word.to_nat(32n, ax), Word.to_nat(32n, ay)),
-      Word.to_nat(32n, Int.Int.fst(32n, Int.Int.udivmod.go(32n, ax, 32n, ay))),
-      L.u32_div_nat(U32{ax}, U32{ay}, pos), Equal.sym(Nat, Word.to_nat(32n, Int.Int.fst(32n, Int.Int.udivmod.go(32n, ax, 32n, ay))),
+      Word.to_nat(32n, M.Int.fst(32n, M.Int.udivmod.go(32n, ax, 32n, ay))),
+      L.u32_div_nat(U32{ax}, U32{ay}, pos), Equal.sym(Nat, Word.to_nat(32n, M.Int.fst(32n, M.Int.udivmod.go(32n, ax, 32n, ay))),
         Nat.div(Word.to_nat(32n, ax), Word.to_nat(32n, ay)), e1)))
-  +er = u32_word(U32.mod(U32{ax}, U32{ay}), Int.Int.snd(32n, Int.Int.udivmod.go(32n, ax, 32n, ay)),
+  +er = u32_word(U32.mod(U32{ax}, U32{ay}), M.Int.snd(32n, M.Int.udivmod.go(32n, ax, 32n, ay)),
     Equal.trans(Nat, U32.to_nat(U32.mod(U32{ax}, U32{ay})), Nat.mod(Word.to_nat(32n, ax), Word.to_nat(32n, ay)),
-      Word.to_nat(32n, Int.Int.snd(32n, Int.Int.udivmod.go(32n, ax, 32n, ay))),
-      L.u32_mod_nat(U32{ax}, U32{ay}, pos), Equal.sym(Nat, Word.to_nat(32n, Int.Int.snd(32n, Int.Int.udivmod.go(32n, ax, 32n, ay))),
+      Word.to_nat(32n, M.Int.snd(32n, M.Int.udivmod.go(32n, ax, 32n, ay))),
+      L.u32_mod_nat(U32{ax}, U32{ay}, pos), Equal.sym(Nat, Word.to_nat(32n, M.Int.snd(32n, M.Int.udivmod.go(32n, ax, 32n, ay))),
         Nat.mod(Word.to_nat(32n, ax), Word.to_nat(32n, ay)), e2)))
-  +sx = Int.Int.msb(32n, x)
-  +sy = Int.Int.msb(32n, y)
+  +sx = M.Int.msb(32n, x)
+  +sy = M.Int.msb(32n, y)
   %Equal.sym(Bool, Int.S32.is_neg(U32{x}), sx, neg_msb32(x)) :
     {Int.S32.neg_if(Bool.xor(_, Int.S32.is_neg(U32{y})), U32.div(Int.S32.abs(U32{x}), Int.S32.abs(U32{y}))) ==
-      U32{Int.Int.fst(32n, Int.Int.sdivmod.fix(32n, sx, sy, Int.Int.udivmod.go(32n, ax, 32n, ay)))} : U32} &
+      U32{M.Int.fst(32n, M.Int.sdivmod.fix(32n, sx, sy, M.Int.udivmod.go(32n, ax, 32n, ay)))} : U32} &
     {Int.S32.neg_if(_, U32.mod(Int.S32.abs(U32{x}), Int.S32.abs(U32{y}))) ==
-      U32{Int.Int.snd(32n, Int.Int.sdivmod.fix(32n, sx, sy, Int.Int.udivmod.go(32n, ax, 32n, ay)))} : U32}
+      U32{M.Int.snd(32n, M.Int.sdivmod.fix(32n, sx, sy, M.Int.udivmod.go(32n, ax, 32n, ay)))} : U32}
   %Equal.sym(Bool, Int.S32.is_neg(U32{y}), sy, neg_msb32(y)) :
     {Int.S32.neg_if(Bool.xor(sx, _), U32.div(Int.S32.abs(U32{x}), Int.S32.abs(U32{y}))) ==
-      U32{Int.Int.fst(32n, Int.Int.sdivmod.fix(32n, sx, sy, Int.Int.udivmod.go(32n, ax, 32n, ay)))} : U32} &
+      U32{M.Int.fst(32n, M.Int.sdivmod.fix(32n, sx, sy, M.Int.udivmod.go(32n, ax, 32n, ay)))} : U32} &
     {Int.S32.neg_if(sx, U32.mod(Int.S32.abs(U32{x}), Int.S32.abs(U32{y}))) ==
-      U32{Int.Int.snd(32n, Int.Int.sdivmod.fix(32n, sx, sy, Int.Int.udivmod.go(32n, ax, 32n, ay)))} : U32}
+      U32{M.Int.snd(32n, M.Int.sdivmod.fix(32n, sx, sy, M.Int.udivmod.go(32n, ax, 32n, ay)))} : U32}
   %Equal.sym(U32, Int.S32.abs(U32{x}), U32{ax}, abs32(x)) :
     {Int.S32.neg_if(Bool.xor(sx, sy), U32.div(_, Int.S32.abs(U32{y}))) ==
-      U32{Int.Int.fst(32n, Int.Int.sdivmod.fix(32n, sx, sy, Int.Int.udivmod.go(32n, ax, 32n, ay)))} : U32} &
+      U32{M.Int.fst(32n, M.Int.sdivmod.fix(32n, sx, sy, M.Int.udivmod.go(32n, ax, 32n, ay)))} : U32} &
     {Int.S32.neg_if(sx, U32.mod(_, Int.S32.abs(U32{y}))) ==
-      U32{Int.Int.snd(32n, Int.Int.sdivmod.fix(32n, sx, sy, Int.Int.udivmod.go(32n, ax, 32n, ay)))} : U32}
+      U32{M.Int.snd(32n, M.Int.sdivmod.fix(32n, sx, sy, M.Int.udivmod.go(32n, ax, 32n, ay)))} : U32}
   %Equal.sym(U32, Int.S32.abs(U32{y}), U32{ay}, abs32(y)) :
     {Int.S32.neg_if(Bool.xor(sx, sy), U32.div(U32{ax}, _)) ==
-      U32{Int.Int.fst(32n, Int.Int.sdivmod.fix(32n, sx, sy, Int.Int.udivmod.go(32n, ax, 32n, ay)))} : U32} &
+      U32{M.Int.fst(32n, M.Int.sdivmod.fix(32n, sx, sy, M.Int.udivmod.go(32n, ax, 32n, ay)))} : U32} &
     {Int.S32.neg_if(sx, U32.mod(U32{ax}, _)) ==
-      U32{Int.Int.snd(32n, Int.Int.sdivmod.fix(32n, sx, sy, Int.Int.udivmod.go(32n, ax, 32n, ay)))} : U32}
-  %Equal.sym(U32, U32.div(U32{ax}, U32{ay}), U32{Int.Int.fst(32n, Int.Int.udivmod.go(32n, ax, 32n, ay))}, eq) :
+      U32{M.Int.snd(32n, M.Int.sdivmod.fix(32n, sx, sy, M.Int.udivmod.go(32n, ax, 32n, ay)))} : U32}
+  %Equal.sym(U32, U32.div(U32{ax}, U32{ay}), U32{M.Int.fst(32n, M.Int.udivmod.go(32n, ax, 32n, ay))}, eq) :
     {Int.S32.neg_if(Bool.xor(sx, sy), _) ==
-      U32{Int.Int.fst(32n, Int.Int.sdivmod.fix(32n, sx, sy, Int.Int.udivmod.go(32n, ax, 32n, ay)))} : U32} &
+      U32{M.Int.fst(32n, M.Int.sdivmod.fix(32n, sx, sy, M.Int.udivmod.go(32n, ax, 32n, ay)))} : U32} &
     {Int.S32.neg_if(sx, U32.mod(U32{ax}, U32{ay})) ==
-      U32{Int.Int.snd(32n, Int.Int.sdivmod.fix(32n, sx, sy, Int.Int.udivmod.go(32n, ax, 32n, ay)))} : U32}
-  %Equal.sym(U32, U32.mod(U32{ax}, U32{ay}), U32{Int.Int.snd(32n, Int.Int.udivmod.go(32n, ax, 32n, ay))}, er) :
-    {Int.S32.neg_if(Bool.xor(sx, sy), U32{Int.Int.fst(32n, Int.Int.udivmod.go(32n, ax, 32n, ay))}) ==
-      U32{Int.Int.fst(32n, Int.Int.sdivmod.fix(32n, sx, sy, Int.Int.udivmod.go(32n, ax, 32n, ay)))} : U32} &
+      U32{M.Int.snd(32n, M.Int.sdivmod.fix(32n, sx, sy, M.Int.udivmod.go(32n, ax, 32n, ay)))} : U32}
+  %Equal.sym(U32, U32.mod(U32{ax}, U32{ay}), U32{M.Int.snd(32n, M.Int.udivmod.go(32n, ax, 32n, ay))}, er) :
+    {Int.S32.neg_if(Bool.xor(sx, sy), U32{M.Int.fst(32n, M.Int.udivmod.go(32n, ax, 32n, ay))}) ==
+      U32{M.Int.fst(32n, M.Int.sdivmod.fix(32n, sx, sy, M.Int.udivmod.go(32n, ax, 32n, ay)))} : U32} &
     {Int.S32.neg_if(sx, _) ==
-      U32{Int.Int.snd(32n, Int.Int.sdivmod.fix(32n, sx, sy, Int.Int.udivmod.go(32n, ax, 32n, ay)))} : U32}
-  %Equal.sym(Word(32n), Int.Int.fst(32n, Int.Int.sdivmod.fix(32n, sx, sy, Int.Int.udivmod.go(32n, ax, 32n, ay))),
-      Int.Int.neg_if(32n, Bool.xor(sx, sy), Int.Int.fst(32n, Int.Int.udivmod.go(32n, ax, 32n, ay))), f1) :
-    {Int.S32.neg_if(Bool.xor(sx, sy), U32{Int.Int.fst(32n, Int.Int.udivmod.go(32n, ax, 32n, ay))}) == U32{_} : U32} &
-    {Int.S32.neg_if(sx, U32{Int.Int.snd(32n, Int.Int.udivmod.go(32n, ax, 32n, ay))}) ==
-      U32{Int.Int.snd(32n, Int.Int.sdivmod.fix(32n, sx, sy, Int.Int.udivmod.go(32n, ax, 32n, ay)))} : U32}
-  %Equal.sym(Word(32n), Int.Int.snd(32n, Int.Int.sdivmod.fix(32n, sx, sy, Int.Int.udivmod.go(32n, ax, 32n, ay))),
-      Int.Int.neg_if(32n, sx, Int.Int.snd(32n, Int.Int.udivmod.go(32n, ax, 32n, ay))), f2) :
-    {Int.S32.neg_if(Bool.xor(sx, sy), U32{Int.Int.fst(32n, Int.Int.udivmod.go(32n, ax, 32n, ay))}) ==
-      U32{Int.Int.neg_if(32n, Bool.xor(sx, sy), Int.Int.fst(32n, Int.Int.udivmod.go(32n, ax, 32n, ay)))} : U32} &
-    {Int.S32.neg_if(sx, U32{Int.Int.snd(32n, Int.Int.udivmod.go(32n, ax, 32n, ay))}) == U32{_} : U32}
-  (negif32(Bool.xor(sx, sy), Int.Int.fst(32n, Int.Int.udivmod.go(32n, ax, 32n, ay))),
-    negif32(sx, Int.Int.snd(32n, Int.Int.udivmod.go(32n, ax, 32n, ay))))
+      U32{M.Int.snd(32n, M.Int.sdivmod.fix(32n, sx, sy, M.Int.udivmod.go(32n, ax, 32n, ay)))} : U32}
+  %Equal.sym(Word(32n), M.Int.fst(32n, M.Int.sdivmod.fix(32n, sx, sy, M.Int.udivmod.go(32n, ax, 32n, ay))),
+      M.Int.neg_if(32n, Bool.xor(sx, sy), M.Int.fst(32n, M.Int.udivmod.go(32n, ax, 32n, ay))), f1) :
+    {Int.S32.neg_if(Bool.xor(sx, sy), U32{M.Int.fst(32n, M.Int.udivmod.go(32n, ax, 32n, ay))}) == U32{_} : U32} &
+    {Int.S32.neg_if(sx, U32{M.Int.snd(32n, M.Int.udivmod.go(32n, ax, 32n, ay))}) ==
+      U32{M.Int.snd(32n, M.Int.sdivmod.fix(32n, sx, sy, M.Int.udivmod.go(32n, ax, 32n, ay)))} : U32}
+  %Equal.sym(Word(32n), M.Int.snd(32n, M.Int.sdivmod.fix(32n, sx, sy, M.Int.udivmod.go(32n, ax, 32n, ay))),
+      M.Int.neg_if(32n, sx, M.Int.snd(32n, M.Int.udivmod.go(32n, ax, 32n, ay))), f2) :
+    {Int.S32.neg_if(Bool.xor(sx, sy), U32{M.Int.fst(32n, M.Int.udivmod.go(32n, ax, 32n, ay))}) ==
+      U32{M.Int.neg_if(32n, Bool.xor(sx, sy), M.Int.fst(32n, M.Int.udivmod.go(32n, ax, 32n, ay)))} : U32} &
+    {Int.S32.neg_if(sx, U32{M.Int.snd(32n, M.Int.udivmod.go(32n, ax, 32n, ay))}) == U32{_} : U32}
+  (negif32(Bool.xor(sx, sy), M.Int.fst(32n, M.Int.udivmod.go(32n, ax, 32n, ay))),
+    negif32(sx, M.Int.snd(32n, M.Int.udivmod.go(32n, ax, 32n, ay))))
 
 def s32_case(z: Bool, +x: Word(32n), +y: Word(32n), ez: {z == Nat.is_eq(Word.to_nat(32n, y), 0n) : Bool}) ->
-  {Int.S32.fst(Int.S32.divmod.if(z, U32{x}, U32{y})) == U32{Int.Int.fst(32n, Int.Int.divmod.if(z, True{}, 32n, x, y))} : U32} &
-  {Int.S32.snd(Int.S32.divmod.if(z, U32{x}, U32{y})) == U32{Int.Int.snd(32n, Int.Int.divmod.if(z, True{}, 32n, x, y))} : U32}:
+  {Int.S32.fst(Int.S32.divmod.if(z, U32{x}, U32{y})) == U32{M.Int.fst(32n, M.Int.divmod.if(z, True{}, 32n, x, y))} : U32} &
+  {Int.S32.snd(Int.S32.divmod.if(z, U32{x}, U32{y})) == U32{M.Int.snd(32n, M.Int.divmod.if(z, True{}, 32n, x, y))} : U32}:
   match z:
     case True{}:
       ({==}, {==})
     case False{}:
-      +ax = Int.Int.abs(32n, x)
-      +ay = Int.Int.abs(32n, y)
+      +ax = M.Int.abs(32n, x)
+      +ay = M.Int.abs(32n, y)
       +pos = abs_y_pos(31n, y, Equal.sym(Bool, False{}, Nat.is_eq(Word.to_nat(32n, y), 0n), ez))
-      s32_nz(x, y, pos, Div.project(32n, ax, ay, Int.Int.udivmod.go(32n, ax, 32n, ay), pos, Div.div_word(32n, 32n, ax, ay, pos)),
-        fix_fst(Int.Int.msb(32n, x), Int.Int.msb(32n, y), Int.Int.udivmod.go(32n, ax, 32n, ay)))
+      s32_nz(x, y, pos, Div.project(32n, ax, ay, M.Int.udivmod.go(32n, ax, 32n, ay), pos, Div.div_word(32n, 32n, ax, ay, pos)),
+        fix_fst(M.Int.msb(32n, x), M.Int.msb(32n, y), M.Int.udivmod.go(32n, ax, 32n, ay)))
 
 def s32_div(+x: Word(32n), +y: Word(32n)) ->
-  {Int.S32.div(U32{x}, U32{y}) == U32{Int.Int.div(32n, True{}, x, y)} : U32} &
-  {Int.S32.mod(U32{x}, U32{y}) == U32{Int.Int.mod(32n, True{}, x, y)} : U32}:
-  s32_case(Int.Int.is_zero(32n, y), x, y, Div.word_zero_test(32n, y))
+  {Int.S32.div(U32{x}, U32{y}) == U32{M.Int.div(32n, True{}, x, y)} : U32} &
+  {Int.S32.mod(U32{x}, U32{y}) == U32{M.Int.mod(32n, True{}, x, y)} : U32}:
+  s32_case(M.Int.is_zero(32n, y), x, y, Div.word_zero_test(32n, y))
 
 def i32_div_go(+x: Word(32n), +y: Word(32n), +h: Nat,
-  bridge: {Int.S32.div(U32{x}, U32{y}) == U32{Int.Int.div(32n, True{}, x, y)} : U32} &
-    {Int.S32.mod(U32{x}, U32{y}) == U32{Int.Int.mod(32n, True{}, x, y)} : U32},
-  spec: {Laws.signed_rank(31n, Int.Int.div(1n+31n, True{}, x, y)) ==
+  bridge: {Int.S32.div(U32{x}, U32{y}) == U32{M.Int.div(32n, True{}, x, y)} : U32} &
+    {Int.S32.mod(U32{x}, U32{y}) == U32{M.Int.mod(32n, True{}, x, y)} : U32},
+  spec: {Laws.signed_rank(31n, M.Int.div(1n+31n, True{}, x, y)) ==
       Laws.quot_rank(Laws.signed_rank(31n, x), Laws.signed_rank(31n, y), h) : Nat} &
-    {Laws.signed_rank(31n, Int.Int.mod(1n+31n, True{}, x, y)) ==
+    {Laws.signed_rank(31n, M.Int.mod(1n+31n, True{}, x, y)) ==
       Laws.rem_rank(Laws.signed_rank(31n, x), Laws.signed_rank(31n, y), h) : Nat}) ->
   {Laws.i32_rank(Int.I32.div(Int.I32{U32{x}}, Int.I32{U32{y}})) ==
     Laws.quot_rank(Laws.i32_rank(Int.I32{U32{x}}), Laws.i32_rank(Int.I32{U32{y}}), h) : Nat} &
   {Laws.i32_rank(Int.I32.mod(Int.I32{U32{x}}, Int.I32{U32{y}})) ==
     Laws.rem_rank(Laws.i32_rank(Int.I32{U32{x}}), Laws.i32_rank(Int.I32{U32{y}}), h) : Nat}:
   (bd, bm) = bridge
-  %Equal.sym(U32, Int.S32.div(U32{x}, U32{y}), U32{Int.Int.div(32n, True{}, x, y)}, bd) :
+  %Equal.sym(U32, Int.S32.div(U32{x}, U32{y}), U32{M.Int.div(32n, True{}, x, y)}, bd) :
     {Laws.i32_rank(Int.I32{_}) == Laws.quot_rank(Laws.i32_rank(Int.I32{U32{x}}), Laws.i32_rank(Int.I32{U32{y}}), h) : Nat} &
     {Laws.i32_rank(Int.I32.mod(Int.I32{U32{x}}, Int.I32{U32{y}})) ==
       Laws.rem_rank(Laws.i32_rank(Int.I32{U32{x}}), Laws.i32_rank(Int.I32{U32{y}}), h) : Nat}
-  %Equal.sym(U32, Int.S32.mod(U32{x}, U32{y}), U32{Int.Int.mod(32n, True{}, x, y)}, bm) :
-    {Laws.i32_rank(Int.I32{U32{Int.Int.div(32n, True{}, x, y)}}) ==
+  %Equal.sym(U32, Int.S32.mod(U32{x}, U32{y}), U32{M.Int.mod(32n, True{}, x, y)}, bm) :
+    {Laws.i32_rank(Int.I32{U32{M.Int.div(32n, True{}, x, y)}}) ==
       Laws.quot_rank(Laws.i32_rank(Int.I32{U32{x}}), Laws.i32_rank(Int.I32{U32{y}}), h) : Nat} &
     {Laws.i32_rank(Int.I32{_}) == Laws.rem_rank(Laws.i32_rank(Int.I32{U32{x}}), Laws.i32_rank(Int.I32{U32{y}}), h) : Nat}
   spec
@@ -684,15 +686,15 @@ def divov_core(sx: Bool, sy: Bool, +h: Nat, +lx: Nat, +ly: Nat, +o: Nat,
       {==}
 
 # MIN has value h and -1 has value 2h - 1.
-def minval(+n: Nat) -> {Word.to_nat(1n+n, Int.Int.min(1n+n, True{})) == L.pow2(n) : Nat}:
+def minval(+n: Nat) -> {Word.to_nat(1n+n, M.Int.min(1n+n, True{})) == L.pow2(n) : Nat}:
   match n:
     case 0n:
       {==}
     case 1n+ +p:
-      Equal.cong(Nat, Nat, Nat.double, Word.to_nat(1n+p, Int.Int.min(1n+p, True{})), L.pow2(p), minval(p))
+      Equal.cong(Nat, Nat, Nat.double, Word.to_nat(1n+p, M.Int.min(1n+p, True{})), L.pow2(p), minval(p))
 
-def onesval(+n: Nat) -> {1n+Word.to_nat(1n+n, Int.Int.ones(1n+n)) == Nat.double(L.pow2(n)) : Nat}:
-  +o = Word.to_nat(1n+n, Int.Int.ones(1n+n))
+def onesval(+n: Nat) -> {1n+Word.to_nat(1n+n, M.Int.ones(1n+n)) == Nat.double(L.pow2(n)) : Nat}:
+  +o = Word.to_nat(1n+n, M.Int.ones(1n+n))
   %N.add_zero(o) : {1n+_ == Nat.double(L.pow2(n)) : Nat}
   %L.word_zero_nat(1n+n) : {1n+Nat.add(o, _) == Nat.double(L.pow2(n)) : Nat}
   L.word_not_nat(1n+n, Word.zero(1n+n))
@@ -714,13 +716,13 @@ def divov_move(+z1: Bool, +z2: Bool, +m1: Bool, +m2: Bool, +o1: Bool, +o2: Bool,
   core
 
 def eq_value(+n: Nat, +x: Word(1n+n), +w: Word(1n+n), +v: Nat, ew: {Word.to_nat(1n+n, w) == v : Nat}) ->
-  {Nat.is_eq(Nat.add(L.scale(Bits.top(n, x), L.pow2(n)), Bits.low(n, x)), v) == Int.Int.is_eq(1n+n, x, w) : Bool}:
-  %ew : {Nat.is_eq(Nat.add(L.scale(Bits.top(n, x), L.pow2(n)), Bits.low(n, x)), _) == Int.Int.is_eq(1n+n, x, w) : Bool}
-  %Bits.value_split(n, x) : {Nat.is_eq(_, Word.to_nat(1n+n, w)) == Int.Int.is_eq(1n+n, x, w) : Bool}
-  Equal.sym(Bool, Int.Int.is_eq(1n+n, x, w), Nat.is_eq(Word.to_nat(1n+n, x), Word.to_nat(1n+n, w)), Mul.word_eq_nat(1n+n, x, w))
+  {Nat.is_eq(Nat.add(L.scale(Bits.top(n, x), L.pow2(n)), Bits.low(n, x)), v) == M.Int.is_eq(1n+n, x, w) : Bool}:
+  %ew : {Nat.is_eq(Nat.add(L.scale(Bits.top(n, x), L.pow2(n)), Bits.low(n, x)), _) == M.Int.is_eq(1n+n, x, w) : Bool}
+  %Bits.value_split(n, x) : {Nat.is_eq(_, Word.to_nat(1n+n, w)) == M.Int.is_eq(1n+n, x, w) : Bool}
+  Equal.sym(Bool, M.Int.is_eq(1n+n, x, w), Nat.is_eq(Word.to_nat(1n+n, x), Word.to_nat(1n+n, w)), Mul.word_eq_nat(1n+n, x, w))
 
 def wdivov(+n: Nat, +x: Word(1n+n), +y: Word(1n+n)) ->
-  {Int.Int.div_ov(1n+n, True{}, x, y) == Laws.div_out(Laws.signed_rank(n, x), Laws.signed_rank(n, y), L.pow2(n)) : Bool}:
+  {M.Int.div_ov(1n+n, True{}, x, y) == Laws.div_out(Laws.signed_rank(n, x), Laws.signed_rank(n, y), L.pow2(n)) : Bool}:
   +h = L.pow2(n)
   +rx = Laws.signed_rank(n, x)
   +ry = Laws.signed_rank(n, y)
@@ -728,19 +730,19 @@ def wdivov(+n: Nat, +x: Word(1n+n), +y: Word(1n+n)) ->
   +sy = Bits.top(n, y)
   +lx = Bits.low(n, x)
   +ly = Bits.low(n, y)
-  +o = Word.to_nat(1n+n, Int.Int.ones(1n+n))
-  divov_move(Int.Int.is_zero(1n+n, y), Nat.is_eq(Nat.add(L.scale(sy, h), ly), 0n),
-    Int.Int.is_eq(1n+n, x, Int.Int.min(1n+n, True{})), Nat.is_eq(Nat.add(L.scale(sx, h), lx), h),
-    Int.Int.is_eq(1n+n, y, Int.Int.ones(1n+n)), Nat.is_eq(Nat.add(L.scale(sy, h), ly), o),
+  +o = Word.to_nat(1n+n, M.Int.ones(1n+n))
+  divov_move(M.Int.is_zero(1n+n, y), Nat.is_eq(Nat.add(L.scale(sy, h), ly), 0n),
+    M.Int.is_eq(1n+n, x, M.Int.min(1n+n, True{})), Nat.is_eq(Nat.add(L.scale(sx, h), lx), h),
+    M.Int.is_eq(1n+n, y, M.Int.ones(1n+n)), Nat.is_eq(Nat.add(L.scale(sy, h), ly), o),
     Nat.is_eq(Laws.mag(ry, h), 0n), Nat.is_eq(magof(sy, h, ly), 0n),
     Nat.is_lt(rx, h), sx, Nat.is_lt(ry, h), sy, Laws.mag(rx, h), magof(sx, h, lx), Laws.mag(ry, h), magof(sy, h, ly), h,
-    (%Equal.sym(Bool, Int.Int.is_zero(1n+n, y), Nat.is_eq(Word.to_nat(1n+n, y), 0n), Div.word_zero_test(1n+n, y)) :
+    (%Equal.sym(Bool, M.Int.is_zero(1n+n, y), Nat.is_eq(Word.to_nat(1n+n, y), 0n), Div.word_zero_test(1n+n, y)) :
       {Nat.is_eq(Nat.add(L.scale(sy, h), ly), 0n) == _ : Bool}
       %Equal.sym(Nat, Word.to_nat(1n+n, y), Nat.add(L.scale(sy, h), ly), Bits.value_split(n, y)) :
         {Nat.is_eq(Nat.add(L.scale(sy, h), ly), 0n) == Nat.is_eq(_, 0n) : Bool}
       {==}),
-    eq_value(n, x, Int.Int.min(1n+n, True{}), h, minval(n)),
-    eq_value(n, y, Int.Int.ones(1n+n), o, {==}),
+    eq_value(n, x, M.Int.min(1n+n, True{}), h, minval(n)),
+    eq_value(n, y, M.Int.ones(1n+n), o, {==}),
     Equal.cong(Nat, Bool, v => Nat.is_eq(v, 0n), magof(sy, h, ly), Laws.mag(ry, h),
       Equal.sym(Nat, Laws.mag(ry, h), magof(sy, h, ly), rank_mag(n, y))),
     Equal.sym(Bool, Nat.is_lt(rx, h), sx, rank_sign(n, x)),
@@ -750,7 +752,7 @@ def wdivov(+n: Nat, +x: Word(1n+n), +y: Word(1n+n)) ->
     divov_core(sx, sy, h, lx, ly, o, Bits.low_lt(n, x), Bits.low_lt(n, y), Nar.pow2_pos(n), onesval(n)))
 
 def choice64c(f: Bool, +w: Word(64n)) ->
-  {Int.I64.some(Int.Int.checked(64n, (f, w))) == Laws.checked_value(Int.I64, f, Int.I64{w}) : Maybe<&2, Int.I64>}:
+  {M.I64.some(M.Int.checked(64n, (f, w))) == Laws.checked_value(M.I64, f, M.I64{w}) : Maybe<&2, M.I64>}:
   match f:
     case False{}:
       {==}
@@ -766,27 +768,27 @@ def choice32c(f: Bool, +v: U32) ->
       {==}
 
 def i64_cdiv_go(+x: Word(64n), +y: Word(64n), +h: Nat,
-  e: {Int.Int.div_ov(1n+63n, True{}, x, y) == Laws.div_out(Laws.signed_rank(63n, x), Laws.signed_rank(63n, y), h) : Bool}) ->
-  {Int.I64.checked_div(Int.I64{x}, Int.I64{y}) ==
-    Laws.checked_value(Int.I64, Laws.div_out(Laws.i64_rank(Int.I64{x}), Laws.i64_rank(Int.I64{y}), h), Int.I64.div(Int.I64{x}, Int.I64{y})) :
-    Maybe<&2, Int.I64>} &
-  {Int.I64.checked_mod(Int.I64{x}, Int.I64{y}) ==
-    Laws.checked_value(Int.I64, Laws.div_out(Laws.i64_rank(Int.I64{x}), Laws.i64_rank(Int.I64{y}), h), Int.I64.mod(Int.I64{x}, Int.I64{y})) :
-    Maybe<&2, Int.I64>}:
-  %e : {Int.I64.checked_div(Int.I64{x}, Int.I64{y}) == Laws.checked_value(Int.I64, _, Int.I64.div(Int.I64{x}, Int.I64{y})) :
-      Maybe<&2, Int.I64>} &
-    {Int.I64.checked_mod(Int.I64{x}, Int.I64{y}) == Laws.checked_value(Int.I64, _, Int.I64.mod(Int.I64{x}, Int.I64{y})) :
-      Maybe<&2, Int.I64>}
-  (choice64c(Int.Int.div_ov(1n+63n, True{}, x, y), Int.Int.div(64n, True{}, x, y)),
-    choice64c(Int.Int.div_ov(1n+63n, True{}, x, y), Int.Int.mod(64n, True{}, x, y)))
+  e: {M.Int.div_ov(1n+63n, True{}, x, y) == Laws.div_out(Laws.signed_rank(63n, x), Laws.signed_rank(63n, y), h) : Bool}) ->
+  {M.I64.checked_div(M.I64{x}, M.I64{y}) ==
+    Laws.checked_value(M.I64, Laws.div_out(WL.i64_rank(M.I64{x}), WL.i64_rank(M.I64{y}), h), M.I64.div(M.I64{x}, M.I64{y})) :
+    Maybe<&2, M.I64>} &
+  {M.I64.checked_mod(M.I64{x}, M.I64{y}) ==
+    Laws.checked_value(M.I64, Laws.div_out(WL.i64_rank(M.I64{x}), WL.i64_rank(M.I64{y}), h), M.I64.mod(M.I64{x}, M.I64{y})) :
+    Maybe<&2, M.I64>}:
+  %e : {M.I64.checked_div(M.I64{x}, M.I64{y}) == Laws.checked_value(M.I64, _, M.I64.div(M.I64{x}, M.I64{y})) :
+      Maybe<&2, M.I64>} &
+    {M.I64.checked_mod(M.I64{x}, M.I64{y}) == Laws.checked_value(M.I64, _, M.I64.mod(M.I64{x}, M.I64{y})) :
+      Maybe<&2, M.I64>}
+  (choice64c(M.Int.div_ov(1n+63n, True{}, x, y), M.Int.div(64n, True{}, x, y)),
+    choice64c(M.Int.div_ov(1n+63n, True{}, x, y), M.Int.mod(64n, True{}, x, y)))
 
-def Laws.i64_checked_divmod_int(a, b):
+def WL.i64_checked_divmod_int(a, b):
   match a b:
-    case Int.I64{+x} Int.I64{+y}:
+    case M.I64{+x} M.I64{+y}:
       i64_cdiv_go(x, y, L.pow2(63n), wdivov(63n, x, y))
 
 def i32_cdiv_go(+x: Word(32n), +y: Word(32n), +h: Nat,
-  e: {Int.Int.div_ov(1n+31n, True{}, x, y) == Laws.div_out(Laws.signed_rank(31n, x), Laws.signed_rank(31n, y), h) : Bool}) ->
+  e: {M.Int.div_ov(1n+31n, True{}, x, y) == Laws.div_out(Laws.signed_rank(31n, x), Laws.signed_rank(31n, y), h) : Bool}) ->
   {Int.I32.checked_div(Int.I32{U32{x}}, Int.I32{U32{y}}) ==
     Laws.checked_value(Int.I32, Laws.div_out(Laws.i32_rank(Int.I32{U32{x}}), Laws.i32_rank(Int.I32{U32{y}}), h),
       Int.I32.div(Int.I32{U32{x}}, Int.I32{U32{y}})) : Maybe<&2, Int.I32>} &
@@ -797,8 +799,8 @@ def i32_cdiv_go(+x: Word(32n), +y: Word(32n), +h: Nat,
       Laws.checked_value(Int.I32, _, Int.I32.div(Int.I32{U32{x}}, Int.I32{U32{y}})) : Maybe<&2, Int.I32>} &
     {Int.I32.checked_mod(Int.I32{U32{x}}, Int.I32{U32{y}}) ==
       Laws.checked_value(Int.I32, _, Int.I32.mod(Int.I32{U32{x}}, Int.I32{U32{y}})) : Maybe<&2, Int.I32>}
-  (choice32c(Int.Int.div_ov(1n+31n, True{}, x, y), Int.S32.div(U32{x}, U32{y})),
-    choice32c(Int.Int.div_ov(1n+31n, True{}, x, y), Int.S32.mod(U32{x}, U32{y})))
+  (choice32c(M.Int.div_ov(1n+31n, True{}, x, y), Int.S32.div(U32{x}, U32{y})),
+    choice32c(M.Int.div_ov(1n+31n, True{}, x, y), Int.S32.mod(U32{x}, U32{y})))
 
 def Laws.i32_checked_divmod_int(a, b):
   match a b:

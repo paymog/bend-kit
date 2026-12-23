@@ -1,5 +1,7 @@
 import Base
 import ./int.bend as Int
+import ./word-model.bend as M
+import ./word-laws.bend as WL
 import ./LAWS.bend as Laws
 import ./sub-proof.bend as Sub
 import ../lemmas/lemmas.bend as L
@@ -265,7 +267,7 @@ def wadd(+n: Nat, +x: Word(1n+n), +y: Word(1n+n)) ->
 # Checked and saturating results once the overflow flag f is known to be o,
 # and the saturation side low agrees with below whenever o holds.
 def sat64(low: Bool) ->
-  {Int.I64{Int.Int.sat(low, 64n, True{})} == Bool.pick(Int.I64, low, Int.I64.MIN(), Int.I64.MAX()) : Int.I64}:
+  {M.I64{M.Int.sat(low, 64n, True{})} == Bool.pick(M.I64, low, M.I64.MIN(), M.I64.MAX()) : M.I64}:
   match low:
     case True{}:
       {==}
@@ -273,26 +275,26 @@ def sat64(low: Bool) ->
       {==}
 
 def choice64(o: Bool, +low: Bool, +below: Bool, +r: Word(64n), el: {Bool.and(o, low) == Bool.and(o, below) : Bool}) ->
-  {Int.I64.some(Int.Int.checked(64n, (o, r))) == Laws.checked_value(Int.I64, o, Int.I64{r}) : Maybe<&2, Int.I64>} &
-  {Int.I64{Int.Int.saturate(64n, True{}, low, (o, r))} ==
-    Laws.saturated(Int.I64, o, below, Int.I64.MIN(), Int.I64.MAX(), Int.I64{r}) : Int.I64}:
+  {M.I64.some(M.Int.checked(64n, (o, r))) == Laws.checked_value(M.I64, o, M.I64{r}) : Maybe<&2, M.I64>} &
+  {M.I64{M.Int.saturate(64n, True{}, low, (o, r))} ==
+    Laws.saturated(M.I64, o, below, M.I64.MIN(), M.I64.MAX(), M.I64{r}) : M.I64}:
   match o:
     case False{}:
       ({==}, {==})
     case True{}:
       +e : {low == below : Bool} = el
-      ({==}, (%e : {Int.I64{Int.Int.sat(low, 64n, True{})} == Bool.pick(Int.I64, _, Int.I64.MIN(), Int.I64.MAX()) : Int.I64}
+      ({==}, (%e : {M.I64{M.Int.sat(low, 64n, True{})} == Bool.pick(M.I64, _, M.I64.MIN(), M.I64.MAX()) : M.I64}
         sat64(low)))
 
 def finish64(+f: Bool, +o: Bool, +low: Bool, +below: Bool, +r: Word(64n), ef: {f == o : Bool},
   el: {Bool.and(o, low) == Bool.and(o, below) : Bool}) ->
-  {Int.I64.some(Int.Int.checked(64n, (f, r))) == Laws.checked_value(Int.I64, o, Int.I64{r}) : Maybe<&2, Int.I64>} &
-  {Int.I64{Int.Int.saturate(64n, True{}, low, (f, r))} ==
-    Laws.saturated(Int.I64, o, below, Int.I64.MIN(), Int.I64.MAX(), Int.I64{r}) : Int.I64}:
+  {M.I64.some(M.Int.checked(64n, (f, r))) == Laws.checked_value(M.I64, o, M.I64{r}) : Maybe<&2, M.I64>} &
+  {M.I64{M.Int.saturate(64n, True{}, low, (f, r))} ==
+    Laws.saturated(M.I64, o, below, M.I64.MIN(), M.I64.MAX(), M.I64{r}) : M.I64}:
   %Equal.sym(Bool, f, o, ef) :
-    {Int.I64.some(Int.Int.checked(64n, (_, r))) == Laws.checked_value(Int.I64, o, Int.I64{r}) : Maybe<&2, Int.I64>} &
-    {Int.I64{Int.Int.saturate(64n, True{}, low, (_, r))} ==
-      Laws.saturated(Int.I64, o, below, Int.I64.MIN(), Int.I64.MAX(), Int.I64{r}) : Int.I64}
+    {M.I64.some(M.Int.checked(64n, (_, r))) == Laws.checked_value(M.I64, o, M.I64{r}) : Maybe<&2, M.I64>} &
+    {M.I64{M.Int.saturate(64n, True{}, low, (_, r))} ==
+      Laws.saturated(M.I64, o, below, M.I64.MIN(), M.I64.MAX(), M.I64{r}) : M.I64}
   choice64(o, low, below, r, el)
 
 def sat32(low: Bool) ->
@@ -330,7 +332,7 @@ def finish32(+f: Bool, +o: Bool, +low: Bool, +below: Bool, +r: Word(32n), ef: {f
 def neg32(+w: Word(32n)) -> {Int.S32.is_neg(U32{w}) == Bits.top(31n, w) : Bool}:
   ge_top(31n, w)
 
-def msb64(+w: Word(64n)) -> {Int.Int.msb(64n, w) == Bits.top(63n, w) : Bool}:
+def msb64(+w: Word(64n)) -> {M.Int.msb(64n, w) == Bits.top(63n, w) : Bool}:
   Bits.msb_top(63n, False{}, w)
 
 # The law instances keep 2^(width-1) as the variable h: the checker must never
@@ -338,28 +340,28 @@ def msb64(+w: Word(64n)) -> {Int.Int.msb(64n, w) == Bits.top(63n, w) : Bool}:
 def i64_add_go(+x: Word(64n), +y: Word(64n), +h: Nat,
   spec: add_spec(Bits.top(63n, x), Bits.top(63n, y), Bits.top(63n, Word.add(64n, x, y)),
     Nat.add(Laws.signed_rank(63n, x), Laws.signed_rank(63n, y)), h)) ->
-  {Int.I64.checked_add(Int.I64{x}, Int.I64{y}) ==
-    Laws.checked_value(Int.I64, Laws.signed_out(Nat.add(Laws.i64_rank(Int.I64{x}), Laws.i64_rank(Int.I64{y})), h, h),
-      Int.I64.add(Int.I64{x}, Int.I64{y})) : Maybe<&2, Int.I64>} &
-  {Int.I64.saturating_add(Int.I64{x}, Int.I64{y}) ==
-    Laws.saturated(Int.I64, Laws.signed_out(Nat.add(Laws.i64_rank(Int.I64{x}), Laws.i64_rank(Int.I64{y})), h, h),
-      Nat.is_lt(Nat.add(Laws.i64_rank(Int.I64{x}), Laws.i64_rank(Int.I64{y})), h),
-      Int.I64.MIN(), Int.I64.MAX(), Int.I64.add(Int.I64{x}, Int.I64{y})) : Int.I64}:
+  {M.I64.checked_add(M.I64{x}, M.I64{y}) ==
+    Laws.checked_value(M.I64, Laws.signed_out(Nat.add(WL.i64_rank(M.I64{x}), WL.i64_rank(M.I64{y})), h, h),
+      M.I64.add(M.I64{x}, M.I64{y})) : Maybe<&2, M.I64>} &
+  {M.I64.saturating_add(M.I64{x}, M.I64{y}) ==
+    Laws.saturated(M.I64, Laws.signed_out(Nat.add(WL.i64_rank(M.I64{x}), WL.i64_rank(M.I64{y})), h, h),
+      Nat.is_lt(Nat.add(WL.i64_rank(M.I64{x}), WL.i64_rank(M.I64{y})), h),
+      M.I64.MIN(), M.I64.MAX(), M.I64.add(M.I64{x}, M.I64{y})) : M.I64}:
   (ef, el) = spec
   +r = Word.add(64n, x, y)
   +w = Word.and(64n, Word.xor(64n, x, r), Word.xor(64n, y, r))
-  +p = Nat.add(Laws.i64_rank(Int.I64{x}), Laws.i64_rank(Int.I64{y}))
+  +p = Nat.add(WL.i64_rank(M.I64{x}), WL.i64_rank(M.I64{y}))
   +o = Laws.signed_out(p, h, h)
-  finish64(Int.Int.msb(64n, w), o, Int.Int.msb(64n, x), Nat.is_lt(p, h), r,
-    Equal.trans(Bool, Int.Int.msb(64n, w), Bits.top(63n, w), o, msb64(w),
+  finish64(M.Int.msb(64n, w), o, M.Int.msb(64n, x), Nat.is_lt(p, h), r,
+    Equal.trans(Bool, M.Int.msb(64n, w), Bits.top(63n, w), o, msb64(w),
       Equal.trans(Bool, Bits.top(63n, w), Bool.and(Bool.xor(Bits.top(63n, x), Bits.top(63n, r)), Bool.xor(Bits.top(63n, y), Bits.top(63n, r))), o,
         flag_top(63n, x, r, y, r), ef)),
-    (%Equal.sym(Bool, Int.Int.msb(64n, x), Bits.top(63n, x), msb64(x)) : {Bool.and(o, _) == Bool.and(o, Nat.is_lt(p, h)) : Bool}
+    (%Equal.sym(Bool, M.Int.msb(64n, x), Bits.top(63n, x), msb64(x)) : {Bool.and(o, _) == Bool.and(o, Nat.is_lt(p, h)) : Bool}
       el))
 
-def Laws.i64_add_overflow_int(a, b):
+def WL.i64_add_overflow_int(a, b):
   match a b:
-    case Int.I64{+x} Int.I64{+y}:
+    case M.I64{+x} M.I64{+y}:
       i64_add_go(x, y, L.pow2(63n), wadd(63n, x, y))
 
 def i32_add_go(+x: Word(32n), +y: Word(32n), +h: Nat,
@@ -551,29 +553,29 @@ def wsub(+n: Nat, +x: Word(1n+n), +y: Word(1n+n)) ->
 def i64_sub_go(+x: Word(64n), +y: Word(64n), +h: Nat,
   spec: sub_spec(Bits.top(63n, x), Bits.top(63n, y), Bits.top(63n, Word.sub(64n, x, y)),
     Nat.add(Laws.signed_rank(63n, x), h), Laws.signed_rank(63n, y), h)) ->
-  {Int.I64.checked_sub(Int.I64{x}, Int.I64{y}) ==
-    Laws.checked_value(Int.I64, Laws.signed_out(Nat.add(Laws.i64_rank(Int.I64{x}), h), Laws.i64_rank(Int.I64{y}), h),
-      Int.I64.sub(Int.I64{x}, Int.I64{y})) : Maybe<&2, Int.I64>} &
-  {Int.I64.saturating_sub(Int.I64{x}, Int.I64{y}) ==
-    Laws.saturated(Int.I64, Laws.signed_out(Nat.add(Laws.i64_rank(Int.I64{x}), h), Laws.i64_rank(Int.I64{y}), h),
-      Nat.is_lt(Nat.add(Laws.i64_rank(Int.I64{x}), h), Laws.i64_rank(Int.I64{y})),
-      Int.I64.MIN(), Int.I64.MAX(), Int.I64.sub(Int.I64{x}, Int.I64{y})) : Int.I64}:
+  {M.I64.checked_sub(M.I64{x}, M.I64{y}) ==
+    Laws.checked_value(M.I64, Laws.signed_out(Nat.add(WL.i64_rank(M.I64{x}), h), WL.i64_rank(M.I64{y}), h),
+      M.I64.sub(M.I64{x}, M.I64{y})) : Maybe<&2, M.I64>} &
+  {M.I64.saturating_sub(M.I64{x}, M.I64{y}) ==
+    Laws.saturated(M.I64, Laws.signed_out(Nat.add(WL.i64_rank(M.I64{x}), h), WL.i64_rank(M.I64{y}), h),
+      Nat.is_lt(Nat.add(WL.i64_rank(M.I64{x}), h), WL.i64_rank(M.I64{y})),
+      M.I64.MIN(), M.I64.MAX(), M.I64.sub(M.I64{x}, M.I64{y})) : M.I64}:
   (ef, el) = spec
   +r = Word.sub(64n, x, y)
   +w = Word.and(64n, Word.xor(64n, x, y), Word.xor(64n, x, r))
-  +p = Nat.add(Laws.i64_rank(Int.I64{x}), h)
-  +q = Laws.i64_rank(Int.I64{y})
+  +p = Nat.add(WL.i64_rank(M.I64{x}), h)
+  +q = WL.i64_rank(M.I64{y})
   +o = Laws.signed_out(p, q, h)
-  finish64(Int.Int.msb(64n, w), o, Int.Int.msb(64n, x), Nat.is_lt(p, q), r,
-    Equal.trans(Bool, Int.Int.msb(64n, w), Bits.top(63n, w), o, msb64(w),
+  finish64(M.Int.msb(64n, w), o, M.Int.msb(64n, x), Nat.is_lt(p, q), r,
+    Equal.trans(Bool, M.Int.msb(64n, w), Bits.top(63n, w), o, msb64(w),
       Equal.trans(Bool, Bits.top(63n, w), Bool.and(Bool.xor(Bits.top(63n, x), Bits.top(63n, y)), Bool.xor(Bits.top(63n, x), Bits.top(63n, r))), o,
         flag_top(63n, x, y, x, r), ef)),
-    (%Equal.sym(Bool, Int.Int.msb(64n, x), Bits.top(63n, x), msb64(x)) : {Bool.and(o, _) == Bool.and(o, Nat.is_lt(p, q)) : Bool}
+    (%Equal.sym(Bool, M.Int.msb(64n, x), Bits.top(63n, x), msb64(x)) : {Bool.and(o, _) == Bool.and(o, Nat.is_lt(p, q)) : Bool}
       el))
 
-def Laws.i64_sub_overflow_int(a, b):
+def WL.i64_sub_overflow_int(a, b):
   match a b:
-    case Int.I64{+x} Int.I64{+y}:
+    case M.I64{+x} M.I64{+y}:
       i64_sub_go(x, y, L.pow2(63n), wsub(63n, x, y))
 
 def i32_sub_go(+x: Word(32n), +y: Word(32n), +h: Nat,

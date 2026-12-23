@@ -56,8 +56,7 @@ def lcg32(+s: U32) -> U32:
 def join(hi: U32, lo: U32) -> Int.U64:
   Int.U64.or(Int.U64.shl(Int.U64.from_u32(hi), 32n), Int.U64.from_u32(lo))
 
-# The dividends come from a U32 LCG: a U64 loop that copies four U64 values
-# overflows the C backend's 247 live words (bendlang/bend#1069).
+# The dividends come from a U32 LCG.
 def gen(n: Nat, +s: U32, l: List<Int.U64>) -> List<Int.U64>:
   match n:
     case 0n:
@@ -111,7 +110,7 @@ def run.lcg(n: Nat, n2: Nat, f: Unit -> Int.U64) -> IO(Unit):
     lap("lcg", t0, f(Unit{}))
     op.rem(n2, gen(n, 1, []))
 
-# A closure holds a and c, so the clock's I64 does not push the C backend past 247 live words (bendlang/bend#1069).
+# A closure holds a and c.
 def run(+n: Nat, n2: Nat, +a: Int.U64, +c: Int.U64) -> IO(Unit):
   run.lcg(n, n2, u => lcg(n, a, c, Int.U64.from_u32(1)))
 

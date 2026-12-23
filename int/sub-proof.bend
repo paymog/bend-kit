@@ -1,5 +1,7 @@
 import Base
 import ./int.bend as Int
+import ./word-model.bend as M
+import ./word-laws.bend as WL
 import ./LAWS.bend as Laws
 import ../lemmas/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
@@ -40,9 +42,9 @@ def u16_arms(f: Bool, +x: U32, +y: U32) ->
       ({==}, {==})
 
 def word_arms(f: Bool, +w: Word(64n)) ->
-  {Laws.checked_nat(Int.U64, Int.U64.to_nat, Int.U64.some(Int.Int.checked(64n, (f, w)))) ==
+  {Laws.checked_nat(M.U64, M.U64.to_nat, M.U64.some(M.Int.checked(64n, (f, w)))) ==
     Laws.checked_result(f, Word.to_nat(64n, w)) : Maybe<&2, Nat>} &
-  {Word.to_nat(64n, Int.Int.saturate(64n, False{}, True{}, (f, w))) ==
+  {Word.to_nat(64n, M.Int.saturate(64n, False{}, True{}, (f, w))) ==
     Bool.pick(Nat, f, 0n, Word.to_nat(64n, w)) : Nat}:
   match f:
     case False{}:
@@ -94,9 +96,9 @@ def Laws.u16_sub_nat(a, b):
         Int.U16.to_nat(Int.U16.saturating_sub(Int.U16{x}, Int.U16{y})), ef, u16_arms(f, x, y),
         sub_model(f, nx, ny, r, ef, h => Lemmas.u32_sub_nat(x, y, h)))
 
-def Laws.u64_sub_nat(a, b):
+def WL.u64_sub_nat(a, b):
   match a b:
-    case Int.U64{+x} Int.U64{+y}:
+    case M.U64{+x} M.U64{+y}:
       +f = Cmp.is_lt(Word.cmp(64n, x, y))
       +r = Word.sub(64n, x, y)
       +nx = Word.to_nat(64n, x)
@@ -105,8 +107,8 @@ def Laws.u64_sub_nat(a, b):
       +ef = Equal.cong(Cmp, Bool, Cmp.is_lt, Word.cmp(64n, x, y),
         Nat.cmp(nx, ny), Lemmas.word_cmp_nat(64n, x, y))
       sub_join(f, nx, ny, nr,
-        Laws.checked_nat(Int.U64, Int.U64.to_nat, Int.U64.checked_sub(Int.U64{x}, Int.U64{y})),
-        Int.U64.to_nat(Int.U64.saturating_sub(Int.U64{x}, Int.U64{y})), ef, word_arms(f, r),
+        Laws.checked_nat(M.U64, M.U64.to_nat, M.U64.checked_sub(M.U64{x}, M.U64{y})),
+        M.U64.to_nat(M.U64.saturating_sub(M.U64{x}, M.U64{y})), ef, word_arms(f, r),
         sub_model(f, nx, ny, nr, ef, h => Lemmas.word_sub_nat(64n, x, y, h)))
 
 def borrow_case(low: Bool, +a: Nat, +b: Nat, +m: Nat, +r: Nat,
@@ -145,11 +147,11 @@ def transport_sub(+x: Nat, +y: Nat, +z: Nat, +a: Nat, +b: Nat, +c: Nat, +m: Nat,
   %Equal.sym(Nat, z, c, ez) : {_ == Laws.wrap_sub(a, b, m) : Nat}
   h
 
-def Laws.u64_sub_residue(a, b):
+def WL.u64_sub_residue(a, b):
   match a b:
-    case Int.U64{+x} Int.U64{+y}:
-      transport_sub(Int.U64.to_nat(Int.U64{x}), Int.U64.to_nat(Int.U64{y}),
-        Int.U64.to_nat(Int.U64.sub(Int.U64{x}, Int.U64{y})),
+    case M.U64{+x} M.U64{+y}:
+      transport_sub(M.U64.to_nat(M.U64{x}), M.U64.to_nat(M.U64{y}),
+        M.U64.to_nat(M.U64.sub(M.U64{x}, M.U64{y})),
         Word.to_nat(64n, x), Word.to_nat(64n, y), Word.to_nat(64n, Word.sub(64n, x, y)),
         Lemmas.pow2(64n), {==}, {==}, {==}, word_sub_residue(64n, x, y))
 
@@ -161,10 +163,10 @@ def Laws.i32_sub_residue(a, b):
         U32.to_nat(x), U32.to_nat(y), U32.to_nat(U32.sub(x, y)),
         Lemmas.pow2(32n), {==}, {==}, {==}, u32_sub_residue(x, y))
 
-def Laws.i64_sub_residue(a, b):
+def WL.i64_sub_residue(a, b):
   match a b:
-    case Int.I64{+x} Int.I64{+y}:
-      transport_sub(Laws.i64_residue(Int.I64{x}), Laws.i64_residue(Int.I64{y}),
-        Laws.i64_residue(Int.I64.sub(Int.I64{x}, Int.I64{y})),
+    case M.I64{+x} M.I64{+y}:
+      transport_sub(WL.i64_residue(M.I64{x}), WL.i64_residue(M.I64{y}),
+        WL.i64_residue(M.I64.sub(M.I64{x}, M.I64{y})),
         Word.to_nat(64n, x), Word.to_nat(64n, y), Word.to_nat(64n, Word.sub(64n, x, y)),
         Lemmas.pow2(64n), {==}, {==}, {==}, word_sub_residue(64n, x, y))
