@@ -1,6 +1,7 @@
 import Base
 import ./pure.bend as T
-import bend-kit-int@0.2.0.0/int.bend as I
+import bend-kit-int@0.3.0.0/int.bend as I
+import ./word64-proof.bend as B64
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 
 def u32_zero(+x: U32) -> {U32.add(x,0) == x : U32}:
@@ -9,9 +10,9 @@ def u32_zero(+x: U32) -> {U32.add(x,0) == x : U32}:
       Equal.cong(Word(32n),U32,v => U32{v},Word.add(32n,w,Word.zero(32n)),w,L.adc_zero(32n,w,False{}))
 
 def i64_zero(+x: I.I64) -> {I.I64.add(x,T.i64(0)) == x : I.I64}:
-  match x:
-    case I.I64{+w}:
-      Equal.cong(Word(64n),I.I64,v => I.I64{v},Word.add(64n,w,Word.zero(64n)),w,L.adc_zero(64n,w,False{}))
+  +v = x
+  B64.by_bits(I.I64.add(v,T.i64(0)),v,
+    Equal.trans(Word(64n),B64.bits(I.I64.add(v,T.i64(0))),Word.add(64n,B64.bits(v),Word.zero(64n)),B64.bits(v),B64.add(v,T.i64(0)),L.adc_zero(64n,B64.bits(v),False{})))
 
 def add_zero(+s: I.I64,+n: U32,h: {U32.is_ge(n,1000000000) == False{} : Bool}) ->
   {T.Instant.add(T.Instant{s,n},T.Duration.zero()) == T.Instant{s,n} : T.Instant}:

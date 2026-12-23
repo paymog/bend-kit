@@ -2,7 +2,9 @@ import Base
 import ./pure.bend as T
 import ./epoch-bias-proof.bend as B
 import ./epoch-interval-proof.bend as R
-import bend-kit-int@0.2.0.0/int.bend as I
+import bend-kit-int@0.3.0.0/int.bend as I
+import ../int/word-model.bend as M
+import ./word64-proof.bend as B64
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
@@ -13,9 +15,9 @@ def rank(+n: Nat,w: Word(n)) -> Nat:
   Word.to_nat(n,B.bias(n,w))
 
 def order(+n: Nat,+d: Word(n),+lo: Word(n),+hi: Word(n)) ->
-  {Bool.and(Cmp.is_ge(I.Int.cmp(n,True{},d,lo)),Cmp.is_le(I.Int.cmp(n,True{},d,hi))) == R.inside(rank(n,d),rank(n,lo),rank(n,hi)) : Bool}:
+  {Bool.and(Cmp.is_ge(M.Int.cmp(n,True{},d,lo)),Cmp.is_le(M.Int.cmp(n,True{},d,hi))) == R.inside(rank(n,d),rank(n,lo),rank(n,hi)) : Bool}:
   %Equal.sym(Cmp,Word.cmp(n,B.bias(n,d),B.bias(n,lo)),Nat.cmp(rank(n,d),rank(n,lo)),L.word_cmp_nat(n,B.bias(n,d),B.bias(n,lo))) :
-    {Bool.and(Cmp.is_ge(_),Cmp.is_le(I.Int.cmp(n,True{},d,hi))) == R.inside(rank(n,d),rank(n,lo),rank(n,hi)) : Bool}
+    {Bool.and(Cmp.is_ge(_),Cmp.is_le(M.Int.cmp(n,True{},d,hi))) == R.inside(rank(n,d),rank(n,lo),rank(n,hi)) : Bool}
   %Equal.sym(Cmp,Word.cmp(n,B.bias(n,d),B.bias(n,hi)),Nat.cmp(rank(n,d),rank(n,hi)),L.word_cmp_nat(n,B.bias(n,d),B.bias(n,hi))) :
     {Bool.and(Nat.is_ge(rank(n,d),rank(n,lo)),Cmp.is_le(_)) == R.inside(rank(n,d),rank(n,lo),rank(n,hi)) : Bool}
   Equal.cong(Bool,Bool,v => Bool.and(v,Nat.is_le(rank(n,d),rank(n,hi))),Nat.is_ge(rank(n,d),rank(n,lo)),Nat.is_le(rank(n,lo),rank(n,d)),N.is_ge_eq_is_le(rank(n,d),rank(n,lo)))
@@ -59,22 +61,20 @@ def words(+n: Nat,+a: Word(n),+p: Word(n),+lo: Word(n),+hi: Word(n),+l: Word(n),
   elo: {Word.add(n,B.bias(n,l),p) == B.bias(n,lo) : Word(n)},ehi: {Word.add(n,B.bias(n,h),p) == B.bias(n,hi) : Word(n)},
   clo: {L.carry(n,B.bias(n,l),p,False{}) == False{} : Bool},chi: {L.carry(n,B.bias(n,h),p,False{}) == False{} : Bool},
   shift: {Cmp.is_le(Word.cmp(n,p,B.bias(n,lo))) == True{} : Bool},ord: {Cmp.is_le(Word.cmp(n,B.bias(n,lo),B.bias(n,hi))) == True{} : Bool}) ->
-  {Bool.and(Cmp.is_ge(I.Int.cmp(n,True{},Word.add(n,a,p),lo)),Cmp.is_le(I.Int.cmp(n,True{},Word.add(n,a,p),hi))) ==
-   Bool.and(Cmp.is_ge(I.Int.cmp(n,True{},a,l)),Cmp.is_le(I.Int.cmp(n,True{},a,h))) : Bool}:
+  {Bool.and(Cmp.is_ge(M.Int.cmp(n,True{},Word.add(n,a,p),lo)),Cmp.is_le(M.Int.cmp(n,True{},Word.add(n,a,p),hi))) ==
+   Bool.and(Cmp.is_ge(M.Int.cmp(n,True{},a,l)),Cmp.is_le(M.Int.cmp(n,True{},a,h))) : Bool}:
   +s = Word.add(n,a,p)
   +lhs = R.inside(rank(n,s),rank(n,lo),rank(n,hi))
   +rhs = R.inside(rank(n,a),rank(n,l),rank(n,h))
-  +o = Bool.and(Cmp.is_ge(I.Int.cmp(n,True{},a,l)),Cmp.is_le(I.Int.cmp(n,True{},a,h)))
-  %Equal.sym(Bool,Bool.and(Cmp.is_ge(I.Int.cmp(n,True{},s,lo)),Cmp.is_le(I.Int.cmp(n,True{},s,hi))),lhs,order(n,s,lo,hi)) : {_ == o : Bool}
+  +o = Bool.and(Cmp.is_ge(M.Int.cmp(n,True{},a,l)),Cmp.is_le(M.Int.cmp(n,True{},a,h)))
+  %Equal.sym(Bool,Bool.and(Cmp.is_ge(M.Int.cmp(n,True{},s,lo)),Cmp.is_le(M.Int.cmp(n,True{},s,hi))),lhs,order(n,s,lo,hi)) : {_ == o : Bool}
   Equal.trans(Bool,lhs,rhs,o,
     interval(rank(n,a),rank(n,s),Word.to_nat(n,p),rank(n,lo),rank(n,hi),rank(n,l),rank(n,h),L.pow2(n),rank_add(n,a,p),
       sub_shift(n,B.bias(n,l),p,B.bias(n,lo),elo,clo),sub_shift(n,B.bias(n,h),p,B.bias(n,hi),ehi,chi),
       L.word_to_nat_lt(n,B.bias(n,a)),ordered(n,p,B.bias(n,lo),shift),L.word_to_nat_lt(n,B.bias(n,hi)),ordered(n,B.bias(n,lo),B.bias(n,hi),ord)),
     Equal.sym(Bool,o,rhs,order(n,a,l,h)))
 
-def bits(v: I.I64) -> Word(64n):
-  match v:
-    case I.I64{w}: w
+def bits(v: I.I64) -> Word(64n): B64.bits(v)
 
 def lower() -> I.I64:
   I.I64.neg(T.i64(719528))
@@ -82,16 +82,29 @@ def lower() -> I.I64:
 def upper() -> I.I64:
   T.i64(2932896)
 
+def ordered.bits(+d: I.I64,+lo: I.I64,+hi: I.I64) ->
+  {accepts(d,lo,hi) == Bool.and(Cmp.is_ge(M.Int.cmp(64n,True{},bits(d),bits(lo))),Cmp.is_le(M.Int.cmp(64n,True{},bits(d),bits(hi)))) : Bool}:
+  %B64.cmp(d,lo) : {accepts(d,lo,hi) == Bool.and(Cmp.is_ge(_),Cmp.is_le(M.Int.cmp(64n,True{},bits(d),bits(hi)))) : Bool}
+  %B64.cmp(d,hi) : {accepts(d,lo,hi) == Bool.and(Cmp.is_ge(I.I64.cmp(d,lo)),Cmp.is_le(_)) : Bool}
+  {==}
+
 def signed.guard(+days: I.I64) ->
   {accepts(I.I64.add(days,T.i64(T.Z.EPOCH())),T.i64(146037),T.i64(3798461)) == accepts(days,lower(),upper()) : Bool}:
-  match days:
-    case I.I64{a}:
-      +p = bits(T.i64(T.Z.EPOCH()))
-      +lo = bits(T.i64(146037))
-      +hi = bits(T.i64(3798461))
-      +l = bits(lower())
-      +h = bits(upper())
-      words(64n,a,p,lo,hi,l,h,{==},{==},{==},{==},{==},{==})
+  +a = bits(days)
+  +p = bits(T.i64(T.Z.EPOCH()))
+  +lo = bits(T.i64(146037))
+  +hi = bits(T.i64(3798461))
+  +l = bits(lower())
+  +h = bits(upper())
+  +s = I.I64.add(days,T.i64(T.Z.EPOCH()))
+  %Equal.sym(Bool,accepts(s,T.i64(146037),T.i64(3798461)),Bool.and(Cmp.is_ge(M.Int.cmp(64n,True{},bits(s),lo)),Cmp.is_le(M.Int.cmp(64n,True{},bits(s),hi))),
+    ordered.bits(s,T.i64(146037),T.i64(3798461))) : {_ == accepts(days,lower(),upper()) : Bool}
+  %Equal.sym(Word(64n),bits(s),Word.add(64n,a,p),B64.add(days,T.i64(T.Z.EPOCH()))) :
+    {Bool.and(Cmp.is_ge(M.Int.cmp(64n,True{},_,lo)),Cmp.is_le(M.Int.cmp(64n,True{},_,hi))) == accepts(days,lower(),upper()) : Bool}
+  %Equal.sym(Bool,accepts(days,lower(),upper()),Bool.and(Cmp.is_ge(M.Int.cmp(64n,True{},a,l)),Cmp.is_le(M.Int.cmp(64n,True{},a,h))),
+    ordered.bits(days,lower(),upper())) :
+    {Bool.and(Cmp.is_ge(M.Int.cmp(64n,True{},Word.add(64n,a,p),lo)),Cmp.is_le(M.Int.cmp(64n,True{},Word.add(64n,a,p),hi))) == _ : Bool}
+  words(64n,a,p,lo,hi,l,h,{==},{==},{==},{==},{==},{==})
 
 def present(d: Maybe<&2,T.Date>) -> Bool:
   match d:

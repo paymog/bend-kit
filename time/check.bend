@@ -1,5 +1,5 @@
 import Base
-import bend-kit-int@0.2.0.0/int.bend as Int
+import bend-kit-int@0.3.0.0/int.bend as Int
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import ./time.bend as Time
 import ./fixtures.bend as Fx
