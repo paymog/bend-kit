@@ -1,5 +1,7 @@
 import Base
 import ./int.bend as Int
+import ./word-model.bend as M
+import ./word-laws.bend as WL
 import ./LAWS.bend as Laws
 import ./add-proof.bend as Add
 import ./div-core-proof.bend as Div
@@ -54,50 +56,50 @@ def mul_test(+b: Nat, fits: Bool, +a: Nat, +r: Nat, +m: Nat,
       {==}
 
 def word_eq_nat(+n: Nat, +x: Word(n), +y: Word(n)) ->
-  {Int.Int.is_eq(n, x, y) == Nat.is_eq(Word.to_nat(n, x), Word.to_nat(n, y)) : Bool}:
+  {M.Int.is_eq(n, x, y) == Nat.is_eq(Word.to_nat(n, x), Word.to_nat(n, y)) : Bool}:
   Equal.cong(Cmp, Bool, Cmp.is_eq, Word.cmp(n, x, y), Nat.cmp(Word.to_nat(n, x), Word.to_nat(n, y)), L.word_cmp_nat(n, x, y))
 
 def div_nat(+n: Nat, +x: Word(n), +y: Word(n),
-  proof: {Word.to_nat(n, Int.Int.div(n, False{}, x, y)) == Nat.div(Word.to_nat(n, x), Word.to_nat(n, y)) : Nat} &
-    {Word.to_nat(n, Int.Int.mod(n, False{}, x, y)) == Nat.mod(Word.to_nat(n, x), Word.to_nat(n, y)) : Nat}) ->
-  {Word.to_nat(n, Int.Int.div(n, False{}, x, y)) == Nat.div(Word.to_nat(n, x), Word.to_nat(n, y)) : Nat}:
+  proof: {Word.to_nat(n, M.Int.div(n, False{}, x, y)) == Nat.div(Word.to_nat(n, x), Word.to_nat(n, y)) : Nat} &
+    {Word.to_nat(n, M.Int.mod(n, False{}, x, y)) == Nat.mod(Word.to_nat(n, x), Word.to_nat(n, y)) : Nat}) ->
+  {Word.to_nat(n, M.Int.div(n, False{}, x, y)) == Nat.div(Word.to_nat(n, x), Word.to_nat(n, y)) : Nat}:
   (quotient, remainder) = proof
   quotient
 
 def mul_overflow(+n: Nat, +x: Word(n), +y: Word(n)) ->
-  {Bool.or(Bool.and(Bool.not(Int.Int.is_zero(n, y)),
-    Bool.not(Int.Int.is_eq(n, Int.Int.div(n, False{}, Word.mul(n, x, y), y), x))), False{}) ==
+  {Bool.or(Bool.and(Bool.not(M.Int.is_zero(n, y)),
+    Bool.not(M.Int.is_eq(n, M.Int.div(n, False{}, Word.mul(n, x, y), y), x))), False{}) ==
     Bool.not(Nat.is_lt(Nat.mul(Word.to_nat(n, x), Word.to_nat(n, y)), L.pow2(n))) : Bool}:
   +r = Word.mul(n, x, y)
   +a = Word.to_nat(n, x)
   +b = Word.to_nat(n, y)
   +rv = Word.to_nat(n, r)
   +m = L.pow2(n)
-  +q = Int.Int.div(n, False{}, r, y)
+  +q = M.Int.div(n, False{}, r, y)
   +f = Bool.not(Nat.is_lt(Nat.mul(a, b), m))
-  %Equal.sym(Bool, Int.Int.is_zero(n, y), Nat.is_eq(b, 0n), Div.word_zero_test(n, y)) :
-    {Bool.or(Bool.and(Bool.not(_), Bool.not(Int.Int.is_eq(n, q, x))), False{}) == f : Bool}
-  %Equal.sym(Bool, Int.Int.is_eq(n, q, x), Nat.is_eq(Word.to_nat(n, q), a), word_eq_nat(n, q, x)) :
+  %Equal.sym(Bool, M.Int.is_zero(n, y), Nat.is_eq(b, 0n), Div.word_zero_test(n, y)) :
+    {Bool.or(Bool.and(Bool.not(_), Bool.not(M.Int.is_eq(n, q, x))), False{}) == f : Bool}
+  %Equal.sym(Bool, M.Int.is_eq(n, q, x), Nat.is_eq(Word.to_nat(n, q), a), word_eq_nat(n, q, x)) :
     {Bool.or(Bool.and(Bool.not(Nat.is_eq(b, 0n)), Bool.not(_)), False{}) == f : Bool}
   %Equal.sym(Nat, Word.to_nat(n, q), Nat.div(rv, b),
-    div_nat(n, r, y, Div.word_divmod_case(Int.Int.is_zero(n, y), n, r, y, Div.word_zero_test(n, y)))) :
+    div_nat(n, r, y, Div.word_divmod_case(M.Int.is_zero(n, y), n, r, y, Div.word_zero_test(n, y)))) :
     {Bool.or(Bool.and(Bool.not(Nat.is_eq(b, 0n)), Bool.not(Nat.is_eq(_, a))), False{}) == f : Bool}
   +test = Bool.and(Bool.not(Nat.is_eq(b, 0n)), Bool.not(Nat.is_eq(Nat.div(rv, b), a)))
   Equal.trans(Bool, Bool.or(test, False{}), test, f, or_false(test),
     mul_test(b, Nat.is_lt(Nat.mul(a, b), m), a, rv, m, {==}, L.word_mul_mod(n, x, y), L.word_to_nat_lt(n, r)))
 
-def Laws.u64_mul_overflow_nat(a, b):
+def WL.u64_mul_overflow_nat(a, b):
   match a b:
-    case Int.U64{+x} Int.U64{+y}:
-      +a = {Int.U64{x} : Int.U64}
-      +b = {Int.U64{y} : Int.U64}
+    case M.U64{+x} M.U64{+y}:
+      +a = {M.U64{x} : M.U64}
+      +b = {M.U64{y} : M.U64}
       +w = Word.mul(64n, x, y)
-      +f = Bool.or(Bool.and(Bool.not(Int.Int.is_zero(64n, y)),
-        Bool.not(Int.Int.is_eq(64n, Int.Int.div(64n, False{}, w, y), x))), False{})
-      +product = Nat.mul(Int.U64.to_nat(a), Int.U64.to_nat(b))
+      +f = Bool.or(Bool.and(Bool.not(M.Int.is_zero(64n, y)),
+        Bool.not(M.Int.is_eq(64n, M.Int.div(64n, False{}, w, y), x))), False{})
+      +product = Nat.mul(M.U64.to_nat(a), M.U64.to_nat(b))
       +m = L.pow2(64n)
       %Add.add_overflow_wrap(product, Nat.mul(Word.to_nat(64n, x), Word.to_nat(64n, y)), m, f,
         {==}, mul_overflow(64n, x, y)) :
-        {Int.U64.checked_mul(a, b) == Laws.checked_value(Int.U64, _, Int.U64.mul(a, b)) : Maybe<&2, Int.U64>} &
-        {Int.U64.saturating_mul(a, b) == Bool.pick(Int.U64, _, Int.U64.MAX(), Int.U64.mul(a, b)) : Int.U64}
+        {M.U64.checked_mul(a, b) == Laws.checked_value(M.U64, _, M.U64.mul(a, b)) : Maybe<&2, M.U64>} &
+        {M.U64.saturating_mul(a, b) == Bool.pick(M.U64, _, M.U64.MAX(), M.U64.mul(a, b)) : M.U64}
       Add.add_choice(f, w)

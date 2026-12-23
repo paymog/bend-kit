@@ -158,10 +158,21 @@ def run.part1() -> IO(Unit):
     fx("i64_to_u32_neg", U32.show(Int.I64.to_u32(n64(1))), U32.show(4294967295))
     fx("u8_from_nat_wraps", show.t4(Int.U8.from_nat(257n)), show.t4(u8(1)))
     fx("i32_to_nat_neg", show.t12(Int.I32.to_nat(n32(1))), show.t12(None{}))
+    fx("i64_from_i32_neg", show.t2(Int.I64.from_i32(n32(5))), show.t2(n64(5)))
+    fx("i64_from_i32_max", show.t2(Int.I64.from_i32(Int.I32.MAX())), show.t2(i64(2147483647)))
+    fx("u64_from_nat_high", show.t5(Int.U64.from_nat((4294967295n + 6n : Nat))), "4294967301")
+    fx("u64_to_nat_high", Nat.show(Int.U64.to_nat(Int.U64{Int.W64{3, 5}})), "12884901893")
+    # Shifts that cross the 32-bit halves.
+    fx("u64_shl_31", show.t5(Int.U64.shl(u64(3), 31n)), "6442450944")
+    fx("u64_shl_32", show.t5(Int.U64.shl(u64(3), 32n)), "12884901888")
+    fx("u64_shl_33", show.t5(Int.U64.shl(u64(3), 33n)), "25769803776")
+    fx("u64_shl_64", show.t5(Int.U64.shl(Int.U64.MAX(), 64n)), "0")
+    fx("u64_shr_31", show.t5(Int.U64.shr(Int.U64{Int.W64{3, 0}}, 31n)), "6")
+    fx("i64_shr_33", show.t2(Int.I64.shr(Int.I64{Int.W64{4294967292, 0}}, 33n)), "-2")
     fx("i64_to_nat_neg", show.t12(Int.I64.to_nat(Int.I64.MIN())), show.t12(None{}))
 
 def run() -> IO(Unit):
   do IO<Unit>:
     run.part0()
     run.part1()
-    IO.print("PASS 45 fixtures")
+    IO.print("PASS 55 fixtures")
