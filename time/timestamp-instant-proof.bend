@@ -8,7 +8,8 @@ import ./timestamp-day-budget-proof.bend as B
 import ./timestamp-day-split-proof.bend as Split
 import ./timestamp-word-value-proof.bend as W
 import ./timestamp-floor-apply-proof.bend as F
-import bend-kit-int@0.2.0.0/int.bend as I
+import bend-kit-int@0.3.0.0/int.bend as I
+import ./word64-proof.bend as B64
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
@@ -23,12 +24,21 @@ def clock_bounds(+p: Nat,e: {U32.to_nat(86400) == p : Nat},pos: N.lt(0n,p),+hi: 
 def split_at(+z: U32,+s: U32,+n: U32,+p: Nat,ok: N.lt(U32.to_nat(s),p),limits: Split.Bounds<p,L.pow2(63n)>) ->
   {T.DateTime.of_instant(T.Instant{I.I64.add(I.I64.mul(I.I64.sub(T.i64(z),T.i64(T.Z.EPOCH())),T.i64(86400)),T.i64(s)),n}) ==
     T.DateTime.at(T.Date.of_days(I.I64.sub(T.i64(z),T.i64(T.Z.EPOCH()))),s,n) : Maybe<&2,T.DateTime>}:
-  match z s:
-    case U32{+a} U32{+b}:
-      +day : U32 = U32{a}
-      +sod : U32 = U32{b}
-      +epoch = T.Z.EPOCH()
-      Split.split(Nat.is_lt(U32.to_nat(day),U32.to_nat(epoch)),day,epoch,sod,n,p,L.pow2(63n),{==},ok,limits)
+  +epoch = T.Z.EPOCH()
+  +d = I.I64.sub(T.i64(z),T.i64(epoch))
+  +days = I.I64.mul(d,T.i64(86400))
+  +v = I.I64.add(days,T.i64(s))
+  +w = Word.sub(64n,W.bits(T.i64(z)),W.bits(T.i64(epoch)))
+  +out = T.DateTime.at(T.Date.of_days(d),s,n)
+  %Equal.sym(Maybe<&2,T.DateTime>,T.DateTime.of_instant(T.Instant{v,n}),F.run(W.bits(v),F.day_word(),n),F.instant(v,n)) : {_ == out : Maybe<&2,T.DateTime>}
+  %Equal.sym(Word(64n),W.bits(v),Word.add(64n,W.bits(days),W.bits(T.i64(s))),B64.add(days,T.i64(s))) : {F.run(_,F.day_word(),n) == out : Maybe<&2,T.DateTime>}
+  %Equal.sym(Word(64n),W.bits(days),Word.mul(64n,W.bits(d),F.day_word()),B64.mul(d,T.i64(86400))) :
+    {F.run(Word.add(64n,_,W.bits(T.i64(s))),F.day_word(),n) == out : Maybe<&2,T.DateTime>}
+  %Equal.sym(Word(64n),W.bits(d),w,B64.sub(T.i64(z),T.i64(epoch))) :
+    {F.run(Word.add(64n,Word.mul(64n,_,F.day_word()),W.bits(T.i64(s))),F.day_word(),n) == out : Maybe<&2,T.DateTime>}
+  %Equal.sym(I.I64,d,B64.of(w),B64.result(d,w,B64.sub(T.i64(z),T.i64(epoch)))) :
+    {F.run(Split.packed(w,s),F.day_word(),n) == T.DateTime.at(T.Date.of_days(_),s,n) : Maybe<&2,T.DateTime>}
+  Split.split(Nat.is_lt(U32.to_nat(z),U32.to_nat(epoch)),z,epoch,s,n,p,L.pow2(63n),{==},ok,limits)
 
 def at(+date: T.Date,+h: U32,+m: U32,+s: U32,+n: U32,+v: U32,
   eh: {U32.div(v,3600) == h : U32},em: {U32.mod(U32.div(v,60),60) == m : U32},es: {U32.mod(v,60) == s : U32}) ->

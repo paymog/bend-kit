@@ -241,3 +241,15 @@ def halves_word(w: New.W64) -> {halves(word(w)) == w : New.W64}:
       %Equal.sym(Word(32n), low_word(32n, 32n, A.append(32n, 32n, l, h)), l, low_append(32n, 32n, l, h)) :
         {New.W64{U32{h}, U32{_}} == New.W64{U32{h}, U32{l}} : New.W64}
       {==}
+
+def append_split(k: Nat, +m: Nat, w: Word(Nat.add(k, m))) -> {A.append(k, m, low_word(k, m, w), high_word(k, m, w)) == w : Word(Nat.add(k, m))}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+ +p:
+      match w:
+        case WCon{+x, +t}:
+          A.con(Nat.add(p, m), x, A.append(p, m, low_word(p, m, t), high_word(p, m, t)), t, append_split(p, m, t))
+
+def word_halves(+w: Word(64n)) -> {word(halves(w)) == w : Word(64n)}:
+  append_split(32n, 32n, w)

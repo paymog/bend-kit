@@ -27,22 +27,22 @@ Rust's standard library has no calendar, so the Rust side uses chrono.
 
 ## Results
 
-M4 Pro, macOS, 2026-09-27. Bend 2.0.31, Apple clang 17.0.0 (`-O2`), rustc 1.91.0, Bun 1.3.14, Node 24.0.1, Python 3.14.6. Median of three runs.
+M4 Pro, macOS, 2026-12-23. Bend 2.0.40, Apple clang 21.0.0 (`-O2`), rustc 1.100.1, Bun 1.4.4, Node 24.22.1, Python 3.15.2. Median of five runs.
 
 | variant | trip ms | us per trip | vs fastest |
 |---:|---:|---:|---:|
-| C | 14.9 | 3.64 | 81.9x |
+| C | 13.7 | 3.35 | 79.3x |
 | Rust | 0.2 | 0.04 | 1.0x |
-| Bun | 2.3 | 0.55 | 12.4x |
-| Node | 4.3 | 1.04 | 23.4x |
-| Python | 8.9 | 2.18 | 49.1x |
-| Bend | 1,043.2 | 254.69 | 5731.9x |
+| Bun | 1.5 | 0.37 | 8.8x |
+| Node | 4.6 | 1.13 | 26.7x |
+| Python | 8.2 | 2.01 | 47.6x |
+| Bend | 4.1 | 1.00 | 23.7x |
 
 Every program prints the checksum 1872943518.
 
 ## Reading it
 
-- The calendar math runs on `U32`, but the seconds are an `Int.I64`, which is `Word(64n)`: a list of 64 `Bool` cells. Formatting divides by 86400 in `I64`, and parsing multiplies and adds in `I64`. Native `U64` in Base (bendlang/bend#1027) would let `I64` run on machine words.
+- The calendar math runs on `U32`. The seconds are an `Int.I64`, two `U32` halves. With the bit-list `I64` of `int` 0.2.0.0, a trip took 254.69 us.
 - C is slower than Bun and Python here. Its time is in macOS libc (`gmtime_r`, `strftime`, `strptime`, `timegm`); it was not profiled.
 
 ## Caveats

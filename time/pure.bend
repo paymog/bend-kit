@@ -1,6 +1,6 @@
 # Clocks, Duration and Instant, Gregorian dates, RFC 3339 and HTTP-date text, and TZif time zones. Source: https://github.com/paymog/bend-kit/tree/main/time
 import Base
-import bend-kit-int@0.2.0.0/int.bend as Int
+import bend-kit-int@0.3.0.0/int.bend as Int
 import bend-kit-fmt@0.1.0.0/fmt.bend as Fmt
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 
@@ -24,13 +24,11 @@ def i64(x: U32) -> Int.I64:
 
 # The signed 32-bit value of x, widened.
 def i64s(x: U32) -> Int.I64:
-  match x:
-    case U32{w}:
-      Int.I64{Int.Int.sext(64n, 32n, w)}
+  Int.I64.from_i32(Int.I32.from_u32(x))
 
 # hi * 2^32 + lo, as the bits of an I64.
 def i64.of(hi: U32, lo: U32) -> Int.I64:
-  Int.I64.or(Int.I64.shl(i64(hi), 32n), i64(lo))
+  Int.I64{Int.W64{hi, lo}}
 
 # Duration
 # --------

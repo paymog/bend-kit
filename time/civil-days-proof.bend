@@ -14,7 +14,7 @@ import ./civil-normalize-proof.bend as Shift
 import ./civil-month-proof.bend as M
 import ./civil-valid-proof.bend as V
 import ./duration-carry-proof.bend as A
-import bend-kit-int@0.2.0.0/int.bend as I
+import bend-kit-int@0.3.0.0/int.bend as I
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 

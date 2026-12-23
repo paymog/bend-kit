@@ -1,20 +1,32 @@
 import Base
 import ../lemmas/word-arithmetic-proof.bend as Ring
 import ./pure.bend as T
-import bend-kit-int@0.2.0.0/int.bend as I
+import bend-kit-int@0.3.0.0/int.bend as I
+import ./word64-proof.bend as B64
 import ./civil-word-proof.bend as W
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 
 def restore(+a: I.I64,+b: I.I64) -> {I.I64.add(I.I64.sub(a,b),b) == a : I.I64}:
-  I.I64{+x} = a
-  I.I64{+y} = b
-  Equal.cong(Word(64n),I.I64,v => I.I64{v},Word.add(64n,Word.sub(64n,x,y),y),x,Ring.restore.plus(64n,x,y,True{}))
+  +x = B64.bits(a)
+  +y = B64.bits(b)
+  +d = I.I64.sub(a,b)
+  B64.by_bits(I.I64.add(d,b),a,
+    (%Equal.sym(Word(64n),B64.bits(I.I64.add(d,b)),Word.add(64n,B64.bits(d),y),B64.add(d,b)) : {_ == x : Word(64n)};
+     %Equal.sym(Word(64n),B64.bits(d),Word.sub(64n,x,y),B64.sub(a,b)) : {Word.add(64n,_,y) == x : Word(64n)};
+     Ring.restore.plus(64n,x,y,True{})))
 
 def unshift(+d: T.Date) -> {I.I64.add(T.Date.to_days(d),T.i64(T.Z.EPOCH())) == T.i64(T.Date.to_z(d)) : I.I64}:
   restore(T.i64(T.Date.to_z(d)),T.i64(T.Z.EPOCH()))
 
-def narrow.ext(n: Nat,+k: Nat,+w: Word(n),fill: Bool,sign: Bool) -> {I.Int.ext(n,Nat.add(n,k),sign,I.Int.ext(Nat.add(n,k),n,fill,w)) == w : Word(n)}:
+def widen.roundtrip(+x: U32) -> {I.I64.to_u32(T.i64(x)) == x : U32}: {==}
+
+def xor.false(b: Bool) -> {Bool.xor(b,False{}) == b : Bool}:
+  match b:
+    case False{}: {==}
+    case True{}: {==}
+
+def xor.zero(n: Nat,+w: Word(n)) -> {Word.xor(n,w,Word.zero(n)) == w : Word(n)}:
   match n:
     case 0n:
       match w:
@@ -22,54 +34,15 @@ def narrow.ext(n: Nat,+k: Nat,+w: Word(n),fill: Bool,sign: Bool) -> {I.Int.ext(n
     case 1n+ +p:
       match w:
         case WCon{+h,+t}:
-          Equal.cong(Word(p),Word(1n+p),v => WCon{h,v},I.Int.ext(p,Nat.add(p,k),sign,I.Int.ext(Nat.add(p,k),p,fill,t)),t,narrow.ext(p,k,t,fill,sign))
-
-def widen.roundtrip(+x: U32) -> {I.I64.to_u32(T.i64(x)) == x : U32}:
-  U32{+w} = x
-  +big = I.Int.ext(64n,32n,False{},w)
-  Equal.cong(Word(32n),U32,v => U32{v},I.Int.ext(32n,64n,I.Int.msb(64n,big),big),w,narrow.ext(32n,32n,w,False{},I.Int.msb(64n,big)))
-
-def cmp.self(n: Nat,+w: Word(n)) -> {Word.cmp(n,w,w) == EQ{} : Cmp}:
-  match n:
-    case 0n: {==}
-    case 1n+ +p:
-      match w:
-        case WCon{False{},+t}:
-          %Equal.sym(Cmp,Word.cmp(p,t,t),EQ{},cmp.self(p,t)) : {Word.cmp.fin(False{},False{},_) == EQ{} : Cmp}
-          {==}
-        case WCon{True{},+t}:
-          %Equal.sym(Cmp,Word.cmp(p,t,t),EQ{},cmp.self(p,t)) : {Word.cmp.fin(True{},True{},_) == EQ{} : Cmp}
-          {==}
-
-def xor.false(b: Bool) -> {Bool.xor(b,False{}) == b : Bool}:
-  match b:
-    case False{}: {==}
-    case True{}: {==}
-
-def padded(+n: Nat,+t: Nat) -> Nat: 1n+Nat.add(n,t)
-
-def signed.ext(+n: Nat,+t: Nat,w: Word(n)) -> Word(padded(n,t)):
-  Word.xor(padded(n,t),I.Int.ext(padded(n,t),n,False{},w),I.Int.min(padded(n,t),True{}))
-
-def compare(n: Nat,+t: Nat,+a: Word(n),+b: Word(n)) ->
-  {Word.cmp(padded(n,t),signed.ext(n,t,a),signed.ext(n,t,b)) == Word.cmp(n,a,b) : Cmp}:
-  match n:
-    case 0n:
-      match a b:
-        case WNil{} WNil{}: cmp.self(padded(0n,t),signed.ext(0n,t,WNil{}))
-    case 1n+ +p:
-      match a b:
-        case WCon{+x,+xs} WCon{+y,+ys}:
-          +l = Word.cmp(padded(p,t),signed.ext(p,t,xs),signed.ext(p,t,ys))
-          +r = Word.cmp(p,xs,ys)
-          %Equal.sym(Bool,Bool.xor(x,False{}),x,xor.false(x)) : {Word.cmp.fin(_,Bool.xor(y,False{}),l) == Word.cmp.fin(x,y,r) : Cmp}
-          %Equal.sym(Bool,Bool.xor(y,False{}),y,xor.false(y)) : {Word.cmp.fin(x,_,l) == Word.cmp.fin(x,y,r) : Cmp}
-          Equal.cong(Cmp,Cmp,u => Word.cmp.fin(x,y,u),l,r,compare(p,t,xs,ys))
+          %Equal.sym(Bool,Bool.xor(h,False{}),h,xor.false(h)) : {WCon{_,Word.xor(p,t,Word.zero(p))} == WCon{h,t} : Word(1n+p)}
+          Equal.cong(Word(p),Word(1n+p),v => WCon{h,v},Word.xor(p,t,Word.zero(p)),t,xor.zero(p,t))
 
 def widened(+a: U32,+b: U32) -> {I.I64.cmp(T.i64(a),T.i64(b)) == U32.cmp(a,b) : Cmp}:
-  U32{x} = a
-  U32{y} = b
-  compare(32n,31n,x,y)
+  U32{+x} = a
+  U32{+y} = b
+  %Equal.sym(Word(32n),Word.xor(32n,x,Word.zero(32n)),x,xor.zero(32n,x)) : {Word.cmp(32n,_,Word.xor(32n,y,Word.zero(32n))) == Word.cmp(32n,x,y) : Cmp}
+  %Equal.sym(Word(32n),Word.xor(32n,y,Word.zero(32n)),y,xor.zero(32n,y)) : {Word.cmp(32n,x,_) == Word.cmp(32n,x,y) : Cmp}
+  {==}
 
 def bridge(+d: T.Date,+z: U32,+out: T.Date,e: {T.Date.to_z(d) == z : U32},
   lo: {I.I64.is_ge(T.i64(z),T.i64(146037)) == True{} : Bool},hi: {I.I64.is_le(T.i64(z),T.i64(3798461)) == True{} : Bool},

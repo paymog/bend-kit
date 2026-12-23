@@ -3,7 +3,8 @@ import ./pure.bend as T
 import ./duration-proof.bend as D
 import ./duration-carry-proof.bend as C
 import ./duration-seconds-proof.bend as S
-import bend-kit-int@0.2.0.0/int.bend as I
+import bend-kit-int@0.3.0.0/int.bend as I
+import ./word64-proof.bend as B64
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
@@ -24,9 +25,9 @@ def word.zero(+n: Nat,+x: Word(n)) -> {Word.add(n,x,Word.zero(n)) == x : Word(n)
   L.adc_zero(n,x,False{})
 
 def add.zero(+s: I.I64) -> {I.I64.add(s,tick(0n)) == s : I.I64}:
-  match s:
-    case I.I64{+x}:
-      Equal.cong(Word(64n),I.I64,v => I.I64{v},Word.add(64n,x,Word.zero(64n)),x,word.zero(64n,x))
+  +v = s
+  B64.by_bits(I.I64.add(v,tick(0n)),v,
+    Equal.trans(Word(64n),B64.bits(I.I64.add(v,tick(0n))),Word.add(64n,B64.bits(v),Word.zero(64n)),B64.bits(v),B64.add(v,tick(0n)),word.zero(64n,B64.bits(v))))
 
 def carry.seconds(c: Bool,+s: I.I64,n: U32) -> {sec(T.Duration.carry(c,s,n)) == I.I64.add(s,tick(C.bit(c))) : I.I64}:
   match c:

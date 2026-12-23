@@ -1,8 +1,8 @@
 import Base
-import bend-kit-int@0.2.0.0/int.bend as I
+import ../int/word-model.bend as M
 
 def bias(+n: Nat,w: Word(n)) -> Word(n):
-  Word.xor(n,w,I.Int.min(n,True{}))
+  Word.xor(n,w,M.Int.min(n,True{}))
 
 def tail(+p: Nat,+x: Word(1n+p),+y: Word(1n+p),+bit: Bool,+carry: Bool,
   e: {bias(1n+p,Word.adc(1n+p,x,y,False{},carry)) == Word.adc(1n+p,bias(1n+p,x),y,False{},carry) : Word(1n+p)}) ->
