@@ -2,6 +2,7 @@ import Base
 import ./pure.bend as W
 import ./int-bridge-proof.bend as Bridge
 import ../int/int.bend as Local
+import ../int/word-model.bend as M
 import ../int/PROOF.bend as CheckedInt
 import ../int/radixw-proof.bend as Radix
 import ../int/div-core-proof.bend as Div
@@ -15,12 +16,12 @@ def radix_room(+f: Nat, fits: N.le(4n,1n+f)) -> N.lt(10n,L.pow2(1n+f)):
 def readback(+w: Word(64n)) ->
     {Int.I64.read(Int.I64.show(Int.I64{w})) == Some{Int.I64{w}} : Maybe<&2,Int.I64>}:
   +s = Int.I64.show(Int.I64{w})
-  %Equal.sym(Maybe<&2,Word(64n)>,Int.Int.read(64n,True{},10,s),Local.Int.read(64n,True{},10,s),Bridge.decimal_read(s)) :
+  %Equal.sym(Maybe<&2,Word(64n)>,Int.Int.read(64n,True{},10,s),M.Int.read(64n,True{},10,s),Bridge.decimal_read(s)) :
     {Int.I64.some(_) == Some{Int.I64{w}} : Maybe<&2,Int.I64>}
-  %Equal.sym(String,s,Local.I64.show(Local.I64{w}),Bridge.decimal_show(w)) :
-    {Int.I64.some(Local.Int.read(64n,True{},10,_)) == Some{Int.I64{w}} : Maybe<&2,Int.I64>}
+  %Equal.sym(String,s,M.Int.show(64n,True{},10,w),Bridge.decimal_show(w)) :
+    {Int.I64.some(M.Int.read(64n,True{},10,_)) == Some{Int.I64{w}} : Maybe<&2,Int.I64>}
   Equal.cong(Maybe<&2,Word(64n)>,Maybe<&2,Int.I64>,Int.I64.some,
-    Local.Int.read(64n,True{},10,Local.I64.show(Local.I64{w})),Some{w},
+    M.Int.read(64n,True{},10,M.Int.show(64n,True{},10,w)),Some{w},
     Radix.sread(63n,10,w,{==},{==},radix_room(63n,{==})))
 
 def Syntax(+s: String, +max: Nat) -> Type:
@@ -81,12 +82,12 @@ def false_true(ab: {False{} == True{} : Bool}) -> Empty:
   Unit{}
 
 def zero_impossible(+n: Nat, +w: Word(n), le: N.lt(Word.to_nat(n,w),1n),
-    z: {Local.Int.is_zero(n,w) == False{} : Bool}) -> Empty:
+    z: {M.Int.is_zero(n,w) == False{} : Bool}) -> Empty:
   +zero = Radix.zero_fuel(n,w,le)
   +far : {False{} == True{} : Bool} = (
     %z : {_ == True{} : Bool}
-    %Equal.sym(Word(n),w,Word.zero(n),zero) : {Local.Int.is_zero(n,_) == True{} : Bool}
-    %Equal.sym(Bool,Local.Int.is_zero(n,Word.zero(n)),Nat.is_eq(Word.to_nat(n,Word.zero(n)),0n),Div.word_zero_test(n,Word.zero(n))) : {_ == True{} : Bool}
+    %Equal.sym(Word(n),w,Word.zero(n),zero) : {M.Int.is_zero(n,_) == True{} : Bool}
+    %Equal.sym(Bool,M.Int.is_zero(n,Word.zero(n)),Nat.is_eq(Word.to_nat(n,Word.zero(n)),0n),Div.word_zero_test(n,Word.zero(n))) : {_ == True{} : Bool}
     %Equal.sym(Nat,Word.to_nat(n,Word.zero(n)),0n,L.word_zero_nat(n)) : {Nat.is_eq(_,0n) == True{} : Bool}
     {==})
   false_true(far)
@@ -96,13 +97,13 @@ def singleton(c: Char, valid: {W.digits(SCon{c,SNil{}}) == True{} : Bool}) -> Sy
 
 def remaining(f: Nat, z: Bool, +budget: Nat, +n: Nat, +b: Word(n), +w: Word(n), +acc: String, +count: Nat,
     qr: Word(n) & Word(n), +base: {Word.to_nat(n,b) == 10n : Nat}, +positive: N.lt(0n,Word.to_nat(n,b)),
-    spec: Div.div_spec(n,n,w,b,qr), +ready: {Local.Int.is_zero(n,w) == z : Bool}, room: N.lt(Word.to_nat(n,w),Nat.pow(10n,budget)),
-    syntax: Syntax(acc,count)) -> Syntax(Local.Int.show.go(f,n,b,acc,z,qr),Nat.add(budget,count)):
+    spec: Div.div_spec(n,n,w,b,qr), +ready: {M.Int.is_zero(n,w) == z : Bool}, room: N.lt(Word.to_nat(n,w),Nat.pow(10n,budget)),
+    syntax: Syntax(acc,count)) -> Syntax(M.Int.show.go(f,n,b,acc,z,qr),Nat.add(budget,count)):
   match f z budget:
     case 0n _ _: enlarge(acc,count,Nat.add(budget,count),N.le_add_left(count,budget),syntax)
     case 1n+p True{} _: enlarge(acc,count,Nat.add(budget,count),N.le_add_left(count,budget),syntax)
     case 1n+p False{} 0n:
-      Empty.absurd(Syntax(Local.Int.show.go(1n+p,n,b,acc,False{},qr),count),zero_impossible(n,w,room,ready))
+      Empty.absurd(Syntax(M.Int.show.go(1n+p,n,b,acc,False{},qr),count),zero_impossible(n,w,room,ready))
     case 1n+ +p False{} 1n+ +k:
       (+q,+r) = qr
       (decomp,rem) = spec
@@ -110,17 +111,17 @@ def remaining(f: Nat, z: Bool, +budget: Nat, +n: Nat, +b: Word(n), +w: Word(n), 
       +rn = Word.to_nat(n,r)
       +c = Local.Radix.digit(U32.from_nat(rn))
       +next : String = SCon{c,acc}
-      +next_z = Local.Int.is_zero(n,q)
+      +next_z = M.Int.is_zero(n,q)
       +digit = valid_digit(rn,(%base : N.lt(rn,_); rem))
       +bound = quotient_bound(qn,Word.to_nat(n,b),rn,Word.to_nat(n,w),Nat.pow(10n,k),base,decomp,room)
-      %N.add_succ(k,count) : Syntax(Local.Int.show.go(p,n,b,next,next_z,Local.Int.udivmod.go(n,q,n,b)),_)
-      remaining(p,next_z,k,n,b,q,next,1n+count,Local.Int.udivmod.go(n,q,n,b),base,positive,
+      %N.add_succ(k,count) : Syntax(M.Int.show.go(p,n,b,next,next_z,M.Int.udivmod.go(n,q,n,b)),_)
+      remaining(p,next_z,k,n,b,q,next,1n+count,M.Int.udivmod.go(n,q,n,b),base,positive,
         Div.div_word(n,n,q,b,positive),{==},bound,add_digit(acc,count,c,digit,syntax))
 
 def first(+f: Nat, +k: Nat, +n: Nat, +b: Word(n), +w: Word(n), qr: Word(n) & Word(n),
     +base: {Word.to_nat(n,b) == 10n : Nat}, +positive: N.lt(0n,Word.to_nat(n,b)),
     spec: Div.div_spec(n,n,w,b,qr), room: N.lt(Word.to_nat(n,w),Nat.pow(10n,1n+k))) ->
-    Syntax(Local.Int.show.go(1n+f,n,b,SNil{},False{},qr),1n+k):
+    Syntax(M.Int.show.go(1n+f,n,b,SNil{},False{},qr),1n+k):
   (+q,+r) = qr
   (decomp,rem) = spec
   +qn = Word.to_nat(n,q)
@@ -130,32 +131,32 @@ def first(+f: Nat, +k: Nat, +n: Nat, +b: Word(n), +w: Word(n), qr: Word(n) & Wor
   +digit = valid_digit(rn,(%base : N.lt(rn,_); rem))
   +bound = quotient_bound(qn,Word.to_nat(n,b),rn,Word.to_nat(n,w),Nat.pow(10n,k),base,decomp,room)
   +same = Equal.trans(Nat,Nat.add(k,1n),1n+Nat.add(k,0n),1n+k,N.add_succ(k,0n),Equal.cong(Nat,Nat,x => 1n+x,Nat.add(k,0n),k,N.add_zero(k)))
-  %same : Syntax(Local.Int.show.go(f,n,b,next,Local.Int.is_zero(n,q),Local.Int.udivmod.go(n,q,n,b)),_)
-  remaining(f,Local.Int.is_zero(n,q),k,n,b,q,next,1n,Local.Int.udivmod.go(n,q,n,b),base,positive,
+  %same : Syntax(M.Int.show.go(f,n,b,next,M.Int.is_zero(n,q),M.Int.udivmod.go(n,q,n,b)),_)
+  remaining(f,M.Int.is_zero(n,q),k,n,b,q,next,1n,M.Int.udivmod.go(n,q,n,b),base,positive,
     Div.div_word(n,n,q,b,positive),{==},bound,singleton(c,digit))
 
 def unsigned_syntax(+f: Nat, +k: Nat, +w: Word(1n+f), +room: N.lt(Word.to_nat(1n+f,w),Nat.pow(10n,1n+k)),
     +radix: N.lt(10n,L.pow2(1n+f))) ->
-    Syntax(Local.Int.show.u(1n+f,Local.Int.bits(1n+f,10n),w),1n+k):
+    Syntax(M.Int.show.u(1n+f,M.Int.bits(1n+f,10n),w),1n+k):
   +n : Nat = 1n+f
-  +b = Local.Int.bits(n,10n)
+  +b = M.Int.bits(n,10n)
   +base = Radix.bits_small(n,10n,radix)
   +positive : N.lt(0n,Word.to_nat(n,b)) = (%Equal.sym(Nat,Word.to_nat(n,b),10n,base) : N.lt(0n,_); {==})
-  first(f,k,n,b,w,Local.Int.udivmod.go(n,w,n,b),base,positive,Div.div_word(n,n,w,b,positive),room)
+  first(f,k,n,b,w,M.Int.udivmod.go(n,w,n,b),base,positive,Div.div_word(n,n,w,b,positive),room)
 
-def local_syntax(+k: Nat, +w: Word(64n), +nonnegative: {Local.Int.msb(64n,w) == False{} : Bool},
+def local_syntax(+k: Nat, +w: Word(64n), +nonnegative: {M.Int.msb(64n,w) == False{} : Bool},
     room: N.lt(Word.to_nat(64n,w),Nat.pow(10n,1n+k))) ->
-    Syntax(Local.I64.show(Local.I64{w}),1n+k):
-  %Equal.sym(Bool,Local.Int.msb(64n,w),False{},nonnegative) :
-    Syntax(Local.Int.show.if(_,64n,Local.Int.bits(64n,10n),w),1n+k)
+    Syntax(M.Int.show(64n,True{},10,w),1n+k):
+  %Equal.sym(Bool,M.Int.msb(64n,w),False{},nonnegative) :
+    Syntax(M.Int.show.if(_,64n,M.Int.bits(64n,10n),w),1n+k)
   unsigned_syntax(63n,k,w,room,radix_room(63n,{==}))
 
 def shown_syntax(+k: Nat, +w: Word(64n), +nonnegative: {Int.I64.is_neg(Int.I64{w}) == False{} : Bool},
     room: N.lt(Word.to_nat(64n,w),Nat.pow(10n,1n+k))) ->
     Syntax(Int.I64.show(Int.I64{w}),1n+k):
-  %Equal.sym(String,Int.I64.show(Int.I64{w}),Local.I64.show(Local.I64{w}),Bridge.decimal_show(w)) : Syntax(_,1n+k)
+  %Equal.sym(String,Int.I64.show(Int.I64{w}),M.Int.show(64n,True{},10,w),Bridge.decimal_show(w)) : Syntax(_,1n+k)
   local_syntax(k,w,
-    Equal.trans(Bool,Local.Int.msb(64n,w),Int.Int.msb(64n,w),False{},Equal.sym(Bool,Int.Int.msb(64n,w),Local.Int.msb(64n,w),Bridge.msb_go(64n,False{},w)),nonnegative),room)
+    Equal.trans(Bool,M.Int.msb(64n,w),Int.Int.msb(64n,w),False{},Equal.sym(Bool,Int.Int.msb(64n,w),M.Int.msb(64n,w),Bridge.msb_go(64n,False{},w)),nonnegative),room)
 
 def parsed(+w: Word(64n), ok: Syntax(Int.I64.show(Int.I64{w}),18n)) ->
     {W.ts.read(Int.I64.show(Int.I64{w})) == Done{Int.I64{w}} : Result<&1,&1,W.Err,Int.I64>}:

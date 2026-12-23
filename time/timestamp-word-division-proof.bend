@@ -1,5 +1,5 @@
 import Base
-import ../int/int.bend as Source
+import ../int/word-model.bend as Source
 import ../int/div-core-proof.bend as D
 import bend-kit-int@0.2.0.0/int.bend as I
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
