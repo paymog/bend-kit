@@ -1,9 +1,10 @@
 import Base
 import ./window.bend as W
 import ./int-bridge-proof.bend as Bridge
-import ../int/int.bend as Local
+import ../int/word-model.bend as M
 import ./LAWS.bend as Laws
 import ../int/PROOF.bend as IntProof
+import ../int/word-proof.bend as WordProof
 import ../lemmas/lemmas.bend as L
 import bend-kit-int@0.2.0.0/int.bend as Int
 import bend-mathlib@0.8.0.0/nat.bend as N
@@ -13,22 +14,22 @@ def distance(+a: Nat, +b: Nat) -> Nat:
 
 def rank_word(t: Int.I64) -> {Word.to_nat(64n,W.ordered(t)) == Laws.rank(t) : Nat}:
   match t:
-    case Int.I64{w}: IntProof.xor_sign(63n,w)
+    case Int.I64{w}: WordProof.xor_sign(63n,w)
 
-def ext_nil(m: Nat) -> {Word.to_nat(m,Local.Int.ext(m,0n,False{},WNil{})) == 0n : Nat}:
+def ext_nil(m: Nat) -> {Word.to_nat(m,M.Int.ext(m,0n,False{},WNil{})) == 0n : Nat}:
   match m:
     case 0n: {==}
     case 1n+ +p:
-      +tail = Local.Int.ext(p,0n,False{},WNil{})
+      +tail = M.Int.ext(p,0n,False{},WNil{})
       Equal.trans(Nat,Word.to_nat(1n+p,WCon{False{},tail}),L.bit(False{},Word.to_nat(p,tail)),0n,
         L.to_nat_con(p,False{},tail),Equal.cong(Nat,Nat,x => L.bit(False{},x),Word.to_nat(p,tail),0n,ext_nil(p)))
 
 def ext_nat(+m: Nat, +n: Nat, w: Word(n)) ->
-    {Word.to_nat(Nat.add(n,m),Local.Int.ext(Nat.add(n,m),n,False{},w)) == Word.to_nat(n,w) : Nat}:
+    {Word.to_nat(Nat.add(n,m),M.Int.ext(Nat.add(n,m),n,False{},w)) == Word.to_nat(n,w) : Nat}:
   match n w:
     case 0n WNil{}: ext_nil(m)
     case 1n+ +k WCon{+h,+t}:
-      +r = Local.Int.ext(Nat.add(k,m),k,False{},t)
+      +r = M.Int.ext(Nat.add(k,m),k,False{},t)
       Equal.trans(Nat,Word.to_nat(1n+Nat.add(k,m),WCon{h,r}),L.bit(h,Word.to_nat(Nat.add(k,m),r)),Word.to_nat(1n+k,WCon{h,t}),
         Equal.sym(Nat,L.bit(h,Word.to_nat(Nat.add(k,m),r)),Word.to_nat(1n+Nat.add(k,m),WCon{h,r}),L.to_nat_con(Nat.add(k,m),h,r)),
         Equal.trans(Nat,L.bit(h,Word.to_nat(Nat.add(k,m),r)),L.bit(h,Word.to_nat(k,t)),Word.to_nat(1n+k,WCon{h,t}),
@@ -116,7 +117,7 @@ def compare_math(+a: Word(64n), +b: Word(64n), +tol: Word(64n)) ->
 def tol_nat(+tol: U32) -> {Word.to_nat(64n,W.tolerance(tol)) == U32.to_nat(tol) : Nat}:
   match tol:
     case U32{+w}:
-      %Equal.sym(Word(64n),Int.Int.ext(64n,32n,False{},w),Local.Int.ext(64n,32n,False{},w),Bridge.ext(64n,32n,False{},w)) :
+      %Equal.sym(Word(64n),Int.Int.ext(64n,32n,False{},w),M.Int.ext(64n,32n,False{},w),Bridge.ext(64n,32n,False{},w)) :
         {Word.to_nat(64n,_) == Word.to_nat(32n,w) : Nat}
       ext_nat(32n,32n,w)
 
