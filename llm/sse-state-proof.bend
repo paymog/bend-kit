@@ -8,7 +8,7 @@ import ./sse-field-proof.bend as Field
 import ../bytes/append-proof.bend as Packed
 import ../bytes/bytes.bend as Local
 import ../bits/array-proof.bend as Bound
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import ./sse-buffer-proof.bend as Buffer
 import ./sse-offset-proof.bend as Offset

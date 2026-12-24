@@ -1,13 +1,13 @@
 import Base
 import ./public_app.bend as A
 import ./public_main.bend as M
-import bend-kit-camber@0.20.0.0/camber.bend as C
-import bend-kit-http@0.46.0.0/http.bend as Http
-import bend-kit-http@0.46.0.0/pure.bend as Pure
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
-import bend-kit-time@0.4.0.0/pure.bend as Time
+import bend-kit-camber@0.21.0.0/camber.bend as C
+import bend-kit-http@0.47.0.0/http.bend as Http
+import bend-kit-http@0.47.0.0/pure.bend as Pure
+import bend-kit-bytes@0.4.0.0/bytes.bend as B
+import bend-kit-time@0.5.0.0/pure.bend as Time
 import bend-kit-int@0.3.0.0/int.bend as Int
-import bend-kit-files@0.4.0.3/files.bend as F
+import bend-kit-files@0.6.0.0/files.bend as F
 
 def payload(label: String) -> Pure.Body:
   match label:

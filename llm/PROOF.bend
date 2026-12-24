@@ -3,7 +3,7 @@ import ./LAWS.bend as Laws
 import ./sse.bend as Sse
 import ./sse-scan-proof.bend as Scan
 import ./sse-buffer-proof.bend as Buffer
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import ./sse-packed-proof.bend as Packed
 import ./sse-feed-proof.bend as Feed
 import ./sse-offset-proof.bend as Offset

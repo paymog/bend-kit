@@ -2,13 +2,13 @@ import Base
 import ./sse.bend as Sse
 import ./llm.bend as Llm
 import ./fixtures.bend as Fx
-import bend-kit-hairpin@0.20.0.0/hairpin.bend as Hairpin
-import bend-kit-http@0.46.0.0/http.bend as Http
-import bend-kit-http@0.46.0.0/pure.bend as HttpPure
-import bend-kit-http@0.46.0.0/admission.bend as Admission
-import bend-kit-http@0.46.0.0/completion.bend as Completion
-import bend-kit-json@0.7.3.2/json.bend as Json
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-hairpin@0.21.0.0/hairpin.bend as Hairpin
+import bend-kit-http@0.47.0.0/http.bend as Http
+import bend-kit-http@0.47.0.0/pure.bend as HttpPure
+import bend-kit-http@0.47.0.0/admission.bend as Admission
+import bend-kit-http@0.47.0.0/completion.bend as Completion
+import bend-kit-json@0.8.0.0/json.bend as Json
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-kit-wire@0.4.9.0/wire.bend as Wire
 
 # This runs the parser on the runtime at sizes the checker would not reach, then the fixtures.

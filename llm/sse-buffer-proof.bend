@@ -1,7 +1,7 @@
 import Base
 import ./sse.bend as Sse
 import ./sse-scan-proof.bend as Scan
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import ../lemmas/array.bend as ArrayProof
 
 def index(r: Array<U32> & U32) -> U32:

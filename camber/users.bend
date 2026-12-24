@@ -1,13 +1,13 @@
 # Four-route users demo over published Camber; one affine in-memory store, no persistence claim.
 import Base
-import bend-kit-camber@0.20.0.0/camber.bend as C
-import bend-kit-camber@0.20.0.0/input.bend as Input
-import bend-kit-camber@0.20.0.0/notices.bend as N
-import bend-kit-http@0.46.0.0/http.bend as Http
-import bend-kit-http@0.46.0.0/pure.bend as Pure
-import bend-kit-json@0.7.3.2/json.bend as J
-import bend-kit-router@0.2.0.0/target.bend as Target
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-camber@0.21.0.0/camber.bend as C
+import bend-kit-camber@0.21.0.0/input.bend as Input
+import bend-kit-camber@0.21.0.0/notices.bend as N
+import bend-kit-http@0.47.0.0/http.bend as Http
+import bend-kit-http@0.47.0.0/pure.bend as Pure
+import bend-kit-json@0.8.0.0/json.bend as J
+import bend-kit-router@0.2.1.0/target.bend as Target
+import bend-kit-bytes@0.4.0.0/bytes.bend as B
 
 def port(~K: Data, observed: Http.Server<K> & U32) -> IO(Http.Server<K>):
   (server, bound_port) = observed

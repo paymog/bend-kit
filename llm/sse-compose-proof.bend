@@ -5,7 +5,7 @@ import ./sse-next-proof.bend as Next
 import ./sse-budget-proof.bend as Budget
 import ./sse-drain-proof.bend as Drain
 import ./sse-offset-proof.bend as Offset
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import ../lemmas/array.bend as Tree
 import ./sse-boundary-proof.bend as Boundary
