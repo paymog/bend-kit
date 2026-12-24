@@ -1,7 +1,7 @@
 # Pure terminal text: ANSI SGR styling and Unicode 17 display width.
 import Base
-import bend-kit-unicode@0.1.0.0/unicode.bend as Unicode
-import bend-kit-unicode@0.1.0.0/tables.bend as Tables
+import bend-kit-unicode@0.1.1.0/unicode.bend as Unicode
+import bend-kit-unicode@0.1.1.0/tables.bend as Tables
 import ./width.bend as W
 
 # Wrap text in one numeric SGR code and a reset when enabled; otherwise return it unchanged.

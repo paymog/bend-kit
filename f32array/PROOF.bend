@@ -13,7 +13,7 @@ import ./map-proof.bend as Map
 import ./fold-proof.bend as Fold
 import ./slice-proof.bend as Slice
 import ./concat-proof.bend as Concat
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import ../lemmas/lemmas.bend as L
 
 def Laws.list_roundtrip(xs,limit,word_limit,h):

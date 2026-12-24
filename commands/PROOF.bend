@@ -4,7 +4,7 @@ import ./LAWS.bend as Laws
 import ./history.bend as H
 import ./history-proof.bend as History
 import ./bytes-proof.bend as BytesProof
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import ./transaction-trace.bend as Tx
 
 # retry_replays for any decision d, not only decide(s, p).

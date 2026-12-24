@@ -1,9 +1,9 @@
 import Base
 import ./pure.bend as P
 import ./LAWS.bend as Laws
-import bend-kit-collections@0.1.6.0/omap.bend as OMap
-import bend-kit-collections@0.1.6.0/LAWS.bend as Col
-import bend-kit-collections@0.1.6.0/PROOF.bend as ColProof
+import bend-kit-collections@0.3.0.0/omap.bend as OMap
+import bend-kit-collections@0.3.0.0/LAWS.bend as Col
+import bend-kit-collections@0.3.0.0/PROOF.bend as ColProof
 
 # Bool
 # ----
@@ -4336,7 +4336,7 @@ def idx_tree(~K: Data, ~cmp: K -> K -> Cmp, ~crefl: CRefl(~K, ~cmp), ~ceq: CEq(~
 ) -> {ST(~K, ~Unit, ~cmp, P.idx(~K, ~cmp, xs)) == True{} : Bool}:
   match xs:
     case Nil{}:
-      Col.omap_new_searchtree(~K, ~Unit, ~cmp)
+      {==}
     case Con{+x, +t}:
       Col.omap_put_searchtree(~K, ~Unit, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, P.idx(~K, ~cmp, t),
         idx_tree(~K, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, t), x, Unit{})
@@ -4346,7 +4346,7 @@ def gidx_tree(~K: Data, ~cmp: K -> K -> Cmp, ~crefl: CRefl(~K, ~cmp), ~ceq: CEq(
 ) -> {ST(~K, ~List<&2, K>, ~cmp, P.gidx(~K, ~cmp, g)) == True{} : Bool}:
   match g:
     case Nil{}:
-      Col.omap_new_searchtree(~K, ~List<&2, K>, ~cmp)
+      {==}
     case Con{P.Node{+id, +ds}, +t}:
       Col.omap_put_searchtree(~K, ~List<&2, K>, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, P.gidx(~K, ~cmp, t),
         gidx_tree(~K, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, t), id, ds)
@@ -4640,7 +4640,7 @@ def sidx_tree(~K: Data, ~cmp: K -> K -> Cmp, ~crefl: CRefl(~K, ~cmp), ~ceq: CEq(
 ) -> {ST(~K, ~P.Status, ~cmp, P.sidx(~K, ~cmp, st)) == True{} : Bool}:
   match st:
     case Nil{}:
-      Col.omap_new_searchtree(~K, ~P.Status, ~cmp)
+      {==}
     case Con{P.Entry{+x, +s}, +t}:
       Col.omap_put_searchtree(~K, ~P.Status, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, P.sidx(~K, ~cmp, t),
         sidx_tree(~K, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, t), x, s)

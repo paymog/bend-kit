@@ -15,7 +15,7 @@ import ./byte-position-proof.bend as Pos
 import ../encoding/encoding.bend as E
 import ../encoding/utf8-roundtrip-proof.bend as Round
 import ../bytes/bytes.bend as Local
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 # Four possible places within an encoded scalar. Later bytes are irrelevant.
 type Back is Data:

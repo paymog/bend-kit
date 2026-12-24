@@ -3,7 +3,7 @@ import ../encoding/utf8-spec.bend as UTF8
 import ./json-line-model.bend as M
 import ../json/json.bend as Json
 import ../json/writer-proof.bend as Writer
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def point3(small: Bool, +c: U32, +a: String, +b: String) ->
     {UTF8.point.three(small, c, a ++ b) == UTF8.point.three(small, c, a) ++ b : String}:

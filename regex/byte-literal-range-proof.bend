@@ -17,7 +17,7 @@ import ../bytes/append-proof.bend as Packed
 import ../bytes/bytes.bend as Local
 import ../encoding/encoding.bend as E
 import ../encoding/utf8-spec.bend as S
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def head.inside(l: Lit.Literal(), +t: T.Tree<U32>, +len: U32, +p: U32,

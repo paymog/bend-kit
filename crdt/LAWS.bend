@@ -1,5 +1,5 @@
 import Base
-import bend-kit-cbor@0.3.0.3/cbor.bend as Cbor
+import bend-kit-cbor@0.5.0.0/cbor.bend as Cbor
 import ./crdt.bend as Crdt
 import ../lemmas/lemmas.bend as Lemmas
 

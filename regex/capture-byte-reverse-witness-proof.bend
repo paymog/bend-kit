@@ -26,7 +26,7 @@ import ../bytes/append-proof.bend as Pack
 import ../bytes/bytes.bend as Local
 import ../encoding/utf8-spec.bend as Utf8
 import ../lemmas/array.bend as T
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def reads(+whole: String, +pre: String, +lead: String, +rest: String, +c: U32, +limit: Nat, +top: Read.Capacity<limit>,

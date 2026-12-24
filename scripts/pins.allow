@@ -1,9 +1,6 @@
 # Imports that scripts/pins.sh lets through: a target per line, then why.
 # Remove a line when the issue named on it lands.
 bend-kit-bytes@0.3.3.3  # #1470 re-pins direct users after bytes 0.3.3.5 publishes.
-bend-kit-process@0.5.2.4  # #1394 re-pins planner after process 0.6.0.0 publishes.
-bend-kit-sqlite@0.1.0.1  # #1339 re-pin commands after sqlite 0.1.0.2 publishes.
-bend-kit-cbor@0.3.0.3  # #1464 re-pins crdt after cbor 0.4.0.0 publishes.
 bend-kit-scheduler@0.4.4.0  # #1742 re-pins runner after scheduler 0.5.0.0 publishes.
 bend-kit-json@0.7.3.2  # #1481 re-pins json importers after json 0.7.3.3 publishes.
 bend-kit-zlib@0.7.0.5  # #1503 re-pins http and archive after zlib 0.7.0.10 publishes.
@@ -18,8 +15,11 @@ bend-kit-tty@0.1.0.2  # #1838 re-pins Text after tty 0.2.0.0 publishes.
 bend-kit-files@0.4.0.3  # #1836 re-pins direct users after files 0.5.0.0 publishes.
 bend-kit-files@0.4.0.4  # #1836 re-pins storage after files 0.5.0.0 publishes.
 bend-kit-f64@0.1.4.0  # #1885 re-pins JSON, protobuf, and stats after F64 0.1.4.2 publishes.
-bend-kit-bits@0.4.0.2  # #1955 re-pins importers to bend-kit-bits@0.5.0.0 in a later wave.
 bend-kit-encoding@0.5.0.3  # #1955 re-pins importers to bend-kit-encoding@0.6.0.0 in a later wave.
 bend-kit-hash@0.3.2.4  # #1955 re-pins importers to bend-kit-hash@0.4.0.0 in a later wave.
-bend-kit-json@0.7.3.3  # #1955 re-pins importers to bend-kit-json@0.8.0.0 in a later wave.
 bend-kit-time@0.4.0.0  # #1955 re-pins importers to bend-kit-time@0.5.0.0 in a later wave.
+bend-kit-cache@0.3.2.0  # #1955 re-pins importers to bend-kit-cache@0.4.0.0 in a later wave.
+bend-kit-journal@0.4.0.3  # #1955 re-pins importers to bend-kit-journal@0.5.0.0 in a later wave.
+bend-kit-notch@0.6.0.0  # #1955 re-pins importers to bend-kit-notch@0.7.0.0 in a later wave.
+bend-kit-protobuf@0.2.2.2  # #1955 re-pins importers to bend-kit-protobuf@0.3.0.0 in a later wave.
+bend-kit-json@0.7.3.3  # #1955 re-pins migrate and parse in the last wave.

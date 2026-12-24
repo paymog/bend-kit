@@ -1,6 +1,6 @@
 import Base
 import ./notch.bend as Notch
-import bend-kit-time@0.4.0.0/time.bend as Time
+import bend-kit-time@0.5.0.0/time.bend as Time
 
 def stamp(lg: Notch.Logger, lvl: Notch.Level, msg: String, fs: List<&2, Notch.Field>) -> IO(String):
   do IO<String>:

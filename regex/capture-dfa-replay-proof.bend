@@ -14,7 +14,7 @@ import ./dfa-byte-start-proof.bend as Start
 import ./dfa-byte-advance-proof.bend as Cursor
 import ./dfa-byte-read-proof.bend as Byte
 import ./dfa-byte-idle-round-proof.bend as Shift
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import ./capture-proof.bend as Cap
 import ../encoding/utf8-spec.bend as S
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L

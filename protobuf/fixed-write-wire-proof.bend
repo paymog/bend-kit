@@ -17,7 +17,7 @@ import ../bytes/copy-model.bend as Copy
 import ../bytes/PROOF.bend as BytesProof
 import ./varint-wire-write-proof.bend as W
 import ./fixed-wire-proof.bend as Read
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-bytes@0.4.0.0/bytes.bend as B
 import ./field-write-proof.bend as Field
 import ./protobuf.bend as P
 import ./varint-encode-proof.bend as V

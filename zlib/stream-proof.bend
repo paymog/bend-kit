@@ -15,7 +15,7 @@ import ./block-proof.bend as BP
 import ./zlib.bend as Z
 import ./encode.bend as Encode
 import ../lemmas/array.bend as Tree
-import bend-kit-bits@0.4.0.2/bits.bend as Bits
+import bend-kit-bits@0.5.0.0/bits.bend as Bits
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 

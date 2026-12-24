@@ -3,7 +3,7 @@ import ./crc-linear-proof.bend as GF
 import ./crc-table-proof.bend as Tbl
 import ../bits/field-proof.bend as Field
 import ../bytes/hub-proof.bend as Hub
-import bend-kit-hash@0.3.2.4/hash.bend as Hash
+import bend-kit-hash@0.4.0.0/hash.bend as Hash
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def octet(+v: U32) -> U32:

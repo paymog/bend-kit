@@ -8,6 +8,20 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `cache` 0.4.0.0: re-pin `bend-kit-collections` to 0.3.0.0, `bend-kit-time` to 0.5.0.0.
+- `commands` 0.8.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-json` to 0.8.0.0, `bend-kit-sqlite` to 0.1.0.2.
+- `crdt` 0.3.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-cbor` to 0.5.0.0.
+- `f32array` 0.3.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-files` to 0.6.0.0.
+- `journal` 0.5.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-files` to 0.6.0.0, `bend-kit-hash` to 0.4.0.0.
+- `markdown` 0.3.12.0: re-pin `bend-kit-unicode` to 0.1.1.0.
+- `notch` 0.7.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-time` to 0.5.0.0.
+- `planner` 0.7.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-collections` to 0.3.0.0, `bend-kit-files` to 0.6.0.0, `bend-kit-hash` to 0.4.0.0, `bend-kit-process` to 0.7.0.0.
+- `protobuf` 0.3.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-f64` to 0.1.4.3, `bend-kit-time` to 0.5.0.0.
+- `regex` 0.12.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-unicode` to 0.1.1.0.
+- `scheduler` 0.7.0.0: re-pin `bend-kit-collections` to 0.3.0.0, `bend-kit-time` to 0.5.0.0.
+- `template` 0.5.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-encoding` to 0.6.0.0.
+- `tty` 0.2.1.0: re-pin `bend-kit-unicode` to 0.1.1.0.
+- `zlib` 0.8.0.0: re-pin `bend-kit-bits` to 0.5.0.0, `bend-kit-bytes` to 0.4.0.0, `bend-kit-hash` to 0.4.0.0.
 - `base58` 0.2.0.0: re-pin `bend-kit-bytes` to 0.4.0.0.
 - `bits` 0.5.0.0: re-pin `bend-kit-bytes` to 0.4.0.0.
 - `cbor` 0.5.0.0: re-pin `bend-kit-bytes` to 0.4.0.0.

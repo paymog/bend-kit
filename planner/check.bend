@@ -2,9 +2,9 @@
 import Base
 import ./planner.bend as P
 import ./pure.bend as Pure
-import bend-kit-files@0.4.0.3/files.bend as Files
-import bend-kit-process@0.5.2.4/process.bend as Proc
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-files@0.6.0.0/files.bend as Files
+import bend-kit-process@0.7.0.0/process.bend as Proc
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import ./fixtures.bend as Fx
 
 # A diamond whose middle tasks each sleep for a second, logging when they start (+) and end (-).
