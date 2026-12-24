@@ -1,7 +1,7 @@
 import Base
 import ./hpack.bend as Hp
 import ./hpack-block-proof.bend as Block
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 # Each transition is on the same input block, at the cursor produced by the
 # previous transition. The empty suffix ends exactly at the block boundary.

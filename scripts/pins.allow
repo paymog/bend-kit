@@ -18,4 +18,8 @@ bend-kit-tty@0.1.0.2  # #1838 re-pins Text after tty 0.2.0.0 publishes.
 bend-kit-files@0.4.0.3  # #1836 re-pins direct users after files 0.5.0.0 publishes.
 bend-kit-files@0.4.0.4  # #1836 re-pins storage after files 0.5.0.0 publishes.
 bend-kit-f64@0.1.4.0  # #1885 re-pins JSON, protobuf, and stats after F64 0.1.4.2 publishes.
-bend-kit-bytes@0.3.3.5  # #1955 re-pins importers to bend-kit-bytes@0.4.0.0 in a later wave.
+bend-kit-bits@0.4.0.2  # #1955 re-pins importers to bend-kit-bits@0.5.0.0 in a later wave.
+bend-kit-encoding@0.5.0.3  # #1955 re-pins importers to bend-kit-encoding@0.6.0.0 in a later wave.
+bend-kit-hash@0.3.2.4  # #1955 re-pins importers to bend-kit-hash@0.4.0.0 in a later wave.
+bend-kit-json@0.7.3.3  # #1955 re-pins importers to bend-kit-json@0.8.0.0 in a later wave.
+bend-kit-time@0.4.0.0  # #1955 re-pins importers to bend-kit-time@0.5.0.0 in a later wave.

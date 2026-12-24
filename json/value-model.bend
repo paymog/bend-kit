@@ -2,7 +2,7 @@ import Base
 import ./json.bend as Json
 import ./list-proof.bend as Wire
 import ./structure-proof.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 
 def byte.text(xs: List<&2, U32>) -> String:

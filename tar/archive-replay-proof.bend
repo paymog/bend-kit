@@ -3,7 +3,7 @@ import ./tar.bend as Tar
 import ./cursor-source-proof.bend as C
 import ./terminator-proof.bend as End
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def Replay(+count: Nat, +n: U32, +t: Tree.Tree<U32>, +p: U32, -pax: Tar.Pax, -acc: List<&1, Tar.Entry>, -out: List<&1, Tar.Entry>) -> Type:
   match count:

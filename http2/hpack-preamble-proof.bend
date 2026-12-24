@@ -1,6 +1,6 @@
 import Base
 import ./hpack.bend as Hp
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 # The receiver's minimum applies to the first size only. The final update
 # is checked against its allowed limit after the first update clears it.

@@ -1,7 +1,7 @@
 # An empty field list round-trips for either string encoding.
 import Base
 import ./hpack.bend as Hp
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def unwrap(m: Maybe<&1, Hp.State & Bytes.Bytes>) -> Bytes.Bytes:
   match m:

@@ -3,7 +3,7 @@ import ./tar.bend as Tar
 import ../bytes/append-proof.bend as Packed
 import ../bytes/hub-proof.bend as Hub
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def HeaderRead(+n: U32, +t: Tree.Tree<U32>, +s: U32, +sz: U32, +kind: U32, -r: Bytes.Bytes & Maybe<&2, Tar.Hdr>) -> Type:
   {r == (Bytes.Bytes{n, Tree.reify(U32, t)}, Some{Tar.Hdr{s, True{}, sz, True{}, kind}}) : Bytes.Bytes & Maybe<&2, Tar.Hdr>}

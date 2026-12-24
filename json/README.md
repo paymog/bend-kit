@@ -4,10 +4,10 @@ JSON values follow RFC 8259. The package stores and parses them as UTF-8 `Bytes`
 
 ```bend
 import bend-kit-json@0.7.3.2/json.bend as Json
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 ```
 
-`json.bend` imports `bend-kit-bytes@0.3.3.3` and `bend-kit-f64@0.1.4.0`. Use this bytes version with `Json.Val`. A caller that imports an older json version can have different types.
+`json.bend` imports `bend-kit-bytes@0.4.0.0` and `bend-kit-f64@0.1.4.3`. Use this bytes version with `Json.Val`. A caller that imports an older json version can have different types.
 
 ```bend
 def show(m: Maybe<&1, Json.Val>) -> IO(Unit):

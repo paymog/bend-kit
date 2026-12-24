@@ -8,6 +8,21 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `base58` 0.2.0.0: re-pin `bend-kit-bytes` to 0.4.0.0.
+- `bits` 0.5.0.0: re-pin `bend-kit-bytes` to 0.4.0.0.
+- `cbor` 0.5.0.0: re-pin `bend-kit-bytes` to 0.4.0.0.
+- `csv` 0.4.0.0: re-pin `bend-kit-bytes` to 0.4.0.0.
+- `dns` 0.9.0.0: re-pin `bend-kit-bytes` to 0.4.0.0.
+- `encoding` 0.6.0.0: re-pin `bend-kit-bytes` to 0.4.0.0.
+- `files` 0.6.0.0: re-pin `bend-kit-bytes` to 0.4.0.0.
+- `hash` 0.4.0.0: re-pin `bend-kit-bytes` to 0.4.0.0.
+- `http2` 0.7.0.0: re-pin `bend-kit-bytes` to 0.4.0.0.
+- `json` 0.8.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-f64` to 0.1.4.3.
+- `multipart` 0.5.0.0: re-pin `bend-kit-bytes` to 0.4.0.0.
+- `process` 0.7.0.0: re-pin `bend-kit-bytes` to 0.4.0.0.
+- `property` 0.5.0.0: re-pin `bend-kit-bytes` to 0.4.0.0.
+- `tar` 0.4.0.0: re-pin `bend-kit-bytes` to 0.4.0.0.
+- `time` 0.5.0.0: re-pin `bend-kit-bytes` to 0.4.0.0.
 - `bytes` 0.4.0.0: re-pin `bend-kit-int` to 0.3.0.0 and build `U64` values from their two `U32` halves. A 64-bit read and write took about 29 µs and now takes less than 0.01 µs. `get.u64be`, `get.u64le`, `set.u64be`, `set.u64le`, and the `Cursor` forms use the new `U64` type.
 - `router` 0.2.1.0: re-pin `bend-kit-url` to 0.4.2.0.
 - `stats` 0.1.8.3: re-pin `bend-kit-f64` to 0.1.4.3.

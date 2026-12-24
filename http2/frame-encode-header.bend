@@ -4,7 +4,7 @@ import ./frame-buf.bend as Buf
 import ./frame-buf-eq.bend as Trees
 import ./frame-encode-flags.bend as Write
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 
 def header(+len: U32, +kind: U32, +flags: U32, +id: U32, room: MNat.le(9n, U32.to_nat(U32.add(len, 9)))) ->

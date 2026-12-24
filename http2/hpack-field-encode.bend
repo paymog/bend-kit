@@ -1,6 +1,6 @@
 import Base
 import ./hpack.bend as Hp
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def name.hit(+i: U32, +huff: Bool, +name: String, nonzero: {U32.is_eq(i, 0) == False{} : Bool}) ->
     {Hp.name.parts(i, huff, name) == Some{Nil{}} : Maybe<&1, List<&1, Bytes.Bytes>>}:

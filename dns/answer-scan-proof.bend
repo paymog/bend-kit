@@ -3,7 +3,7 @@ import ./pure.bend as D
 import ./answer-header-proof.bend as H
 import ./answer-record-proof.bend as R
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def AtTTL(+ty: U32,+cl: U32,r: Bytes.Cursor & Bool) -> Data:
   (c,ok) = r

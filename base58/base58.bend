@@ -1,6 +1,6 @@
 # Base58 with the Bitcoin alphabet, for addresses, WIF keys, and extended keys, with proven round trips. Source: https://github.com/paymog/bend-kit/tree/main/base58
 import Base
-import bend-kit-bytes@0.3.3.5/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 # Digit lists are little-endian: val(b, [d0, d1, d2]) = d0 + b * (d1 + b * d2).
 def val(+b: Nat, ds: List<&2, Nat>) -> Nat:

@@ -3,7 +3,7 @@ import ./archive-bounds-proof.bend as B
 import ./tar.bend as Tar
 import ./terminator-proof.bend as End
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def bsum(+f: Nat, +t: Tree.Tree<U32>, +p: U32, e: {f == 128n : Nat}, z: End.ZeroWords(f, t, p)) ->

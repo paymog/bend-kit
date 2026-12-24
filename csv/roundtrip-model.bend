@@ -1,6 +1,6 @@
 import Base
 import ./needs-proof.bend as Needs
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def push(+c: U32, chunks: List<&2, String>) -> List<&2, String>:
   match chunks:

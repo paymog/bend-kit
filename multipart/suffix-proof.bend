@@ -2,7 +2,7 @@ import Base
 import ./multipart.bend as Mp
 import bend-mathlib@0.8.0.0/bool.bend as BoolProof
 import bend-mathlib@0.8.0.0/nat.bend as N
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-bytes@0.4.0.0/bytes.bend as B
 import ../bytes/canonical-model.bend as Model
 import ../bytes/slice-proof.bend as Slice
 import ../bytes/append-proof.bend as Packed

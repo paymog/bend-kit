@@ -4,7 +4,7 @@ import ./header-proof.bend as Header
 import ../bytes/hub-proof.bend as Hub
 import ../bytes/append-proof.bend as Packed
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def Read(-T: Data, +n: U32, +t: Tree.Tree<U32>, -r: Bytes.Bytes & Maybe<&2, T>) -> Type:
   &m: Maybe<&2, T> -> {r == (Bytes.Bytes{n, Tree.reify(U32, t)}, m) : Bytes.Bytes & Maybe<&2, T>}

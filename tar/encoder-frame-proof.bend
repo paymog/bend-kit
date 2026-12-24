@@ -5,7 +5,7 @@ import ./pax-record-write-proof.bend as P
 import ../bytes/append-proof.bend as Packed
 import ../bytes/hub-proof.bend as Hub
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def next(+n: U32, +m: U32) -> U32:
   Tar.pad(U32.add(U32.add(n, 512), m))

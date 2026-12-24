@@ -1,6 +1,6 @@
 import Base
 import ./base58.bend as B58
-import bend-kit-bytes@0.3.3.5/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def ok(ok: Bool, +name: String, +got: String) -> IO(Unit):
   match ok:

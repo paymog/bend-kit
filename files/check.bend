@@ -1,7 +1,7 @@
 import Base
 import ./files.bend as Fs
 import ./pure.bend as Path
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import ./fixtures.bend as Fx
 
 def require(ok: Bool, message: String) -> IO(Unit):

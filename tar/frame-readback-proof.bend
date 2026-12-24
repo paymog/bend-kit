@@ -3,7 +3,7 @@ import ./tar.bend as Tar
 import ./cursor-source-proof.bend as Cur
 import ./header-roundtrip-proof.bend as Header
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def close(+len: U32, +t: Tree.Tree<U32>, +p: U32, +body: U32, +outer: U32, +lo: U32, +hi: U32, +after: U32, +pad: U32, -st: Tar.St,
     skip: {Bytes.Cursor.fits(len, body, p, outer, pad) == True{} : Bool}) ->

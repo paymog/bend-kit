@@ -1,6 +1,6 @@
 # multipart/form-data (RFC 7578): encode and stream-decode over Bytes. Source: https://github.com/paymog/bend-kit/tree/main/multipart
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 # Names, filenames, and header values are byte strings, one Char per octet, as in Http.
 # Bodies are Bytes and pass through untouched, so binary payloads keep every octet.

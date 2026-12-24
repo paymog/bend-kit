@@ -1,7 +1,7 @@
 import Base
 import ./pure.bend as D
 import ./answer-header-proof.bend as H
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import ../bytes/append-proof.bend as U32Equal
 
 def InBounds(c: Bytes.Cursor, +n: U32) -> Data:

@@ -1,7 +1,7 @@
 # The nine header bytes as a word tree. Same writes as the bytes model, so a proof can name this tree.
 import Base
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def set.go(t: Tree.Tree<U32>, +n: U32, +i: U32, +v: U32, z: Bool) -> Tree.Tree<U32>:
   match t z:

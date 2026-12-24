@@ -1,6 +1,6 @@
 import Base
 import bend-kit-random@0.2.0.0/random.bend as Rand
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import ./property.bend as Prop
 import ./generate.bend as Gen
 import ./shrink.bend as Shrink

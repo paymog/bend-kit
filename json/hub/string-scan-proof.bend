@@ -12,7 +12,7 @@ import ../number-scan-proof.bend as NumScan
 import ../scan-proof.bend as Scan
 import ./writer-proof.bend as Writer
 import ./scan-proof.bend as Scan2
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import ./string-proof.bend as Text
 import ./number-scan-proof.bend as NumScan2
 import bend-mathlib@0.8.0.0/list.bend as MList

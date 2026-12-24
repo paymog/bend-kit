@@ -1,7 +1,7 @@
 import Base
 import ./tar.bend as Tar
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 type Entry is Data:
   File{nl: U32, nt: Tree.Tree<U32>, dl: U32, dt: Tree.Tree<U32>}

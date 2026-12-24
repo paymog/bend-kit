@@ -16,7 +16,7 @@ import ../bytes/LAWS.bend as ByteLaws
 import ../bytes/append-proof.bend as Packed
 import ../bytes/buffer-proof.bend as Buffer
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 
 type NamePiece is Data:

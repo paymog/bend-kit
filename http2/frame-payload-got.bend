@@ -1,6 +1,6 @@
 # A parsed payload whose check succeeds is the frame, and the unread slice is the remainder.
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import ./http2.bend as H
 import ./frame-consume-proof.bend as Use
 import ./frame-header-proof.bend as Head

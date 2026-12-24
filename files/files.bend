@@ -1,6 +1,6 @@
 # POSIX paths plus directory and metadata effects. Source: https://github.com/paymog/bend-kit/tree/main/files
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import ./pure.bend as Path
 
 # The effects are thin OS calls; each failure is (errno, text).

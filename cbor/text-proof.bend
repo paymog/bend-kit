@@ -7,7 +7,7 @@ import ./utf8-proof.bend as U8
 import ../bytes/bytes.bend as LocalBytes
 import ../bytes/append-proof.bend as Packed
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 # text.check of a packed payload hands the payload back with its verdict.
 def text.pair(+xs: List<&2, U32>) -> {Cbor.text.check(Model.pack(xs)) == (Model.pack(xs), V.snd(Cbor.text.check(Model.pack(xs)))) : Bytes.Bytes & Bool}:

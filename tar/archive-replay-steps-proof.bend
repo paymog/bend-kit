@@ -4,7 +4,7 @@ import ./archive-replay-proof.bend as Replay
 import ./cursor-source-proof.bend as C
 import ./tar.bend as Tar
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def blank() -> Tar.Pax:
   Tar.Pax{None{}, None{}}

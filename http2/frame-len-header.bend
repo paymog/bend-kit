@@ -6,7 +6,7 @@ import ../lemmas/array.bend as Tree
 import ./frame-header-proof.bend as Head
 import ./frame-len-ugo.bend as Ugo
 import ./frame-len-read.bend as Read
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def header_len(+t: Tree.Tree<U32>, +len: U32,
     e0: {Packed.peek(t, 0) == Bytes.b8(U32.shrn(len, 16n)) : U32},
