@@ -46,9 +46,8 @@ This section comes from entry-file imports and package versions. Run `scripts/re
 
 | Dependency pin | Consumers |
 |---|---|
-| `bend-kit-http@0.46.0.0` | `jwt@0.19.0.0`, `llm@0.20.0.0`, `oauth2@0.19.0.0`, `sigv4@0.18.0.0`, `webhooks@0.18.0.0` |
-| `bend-kit-http@0.47.0.0` | `camber@0.21.0.0`, `hairpin@0.21.0.0` |
-| `bend-kit-hairpin@0.20.0.0` | `jwt@0.19.0.0`, `llm@0.20.0.0`, `oauth2@0.19.0.0`, `sigv4@0.18.0.0`, `webhooks@0.18.0.0` |
+| `bend-kit-http@0.47.0.0` | `camber@0.21.0.0`, `hairpin@0.21.0.0`, `jwt@0.20.0.0`, `llm@0.21.0.0`, `oauth2@0.20.0.0`, `sigv4@0.19.0.0`, `webhooks@0.19.0.0` |
+| `bend-kit-hairpin@0.21.0.0` | `jwt@0.20.0.0`, `llm@0.21.0.0`, `oauth2@0.20.0.0`, `sigv4@0.19.0.0`, `webhooks@0.19.0.0` |
 
 ## Native libraries
 
@@ -107,7 +106,7 @@ Each package README has the import, one example, and the limits that change the 
 | [`f32array`](f32array) | `bend-kit-f32array@0.3.0.0/f32array.bend` | Packed `F32` arrays: get, set, slice, map, fold, zip, pairwise and compensated dot and sum, max, and little- or big-endian `Bytes` and files. |
 | [`bignum`](bignum) | `bend-kit-bignum@0.1.0.1/bigint.bend` | Exact integers, decimals, and rationals. Import `decimal.bend` or `rational.bend` for those types. |
 | [`stats`](stats) | `bend-kit-stats@0.1.8.3/stats.bend` | Mean, variance, standard deviation, quantiles, a histogram, and linear regression over `F64` lists, plus `U32` gcd, lcm, and integer square root. |
-| [`json`](json) | `bend-kit-json@0.7.3.2/json.bend` | JSON values as RFC 8259, over `Bytes`. |
+| [`json`](json) | `bend-kit-json@0.8.0.0/json.bend` | JSON values as RFC 8259, over `Bytes`. |
 | [`csv`](csv) | `bend-kit-csv@0.4.0.0/csv.bend` | RFC 4180 records over `Bytes`. |
 | [`cbor`](cbor) | `bend-kit-cbor@0.5.0.0/cbor.bend` | RFC 8949 encode and decode over `Bytes`. |
 | [`protobuf`](protobuf) | `bend-kit-protobuf@0.3.0.0/protobuf.bend` | Pure bounded proto3 messages over `Bytes`, with typed `protoc` code generation. |
@@ -138,11 +137,11 @@ Each package README has the import, one example, and the limits that change the 
 |---|---|---|
 | [`crypto`](crypto) | `bend-kit-crypto@0.2.3.0/crypto.bend` | Digests (including RIPEMD-160 and HASH160), HMAC, HKDF, AEAD, scrypt, RSA, and P-256 through OpenSSL 3. |
 | [`secp256k1`](secp256k1) | `bend-kit-secp256k1@0.1.0.1/secp256k1.bend` | ECDSA, BIP340 Schnorr, and BIP32/BIP341 key tweaks on secp256k1 through libsecp256k1. |
-| [`oauth2`](oauth2) | `bend-kit-oauth2@0.19.0.0/oauth2.bend` | Client credentials, refresh, and authorization code with PKCE. |
+| [`oauth2`](oauth2) | `bend-kit-oauth2@0.20.0.0/oauth2.bend` | Client credentials, refresh, and authorization code with PKCE. |
 | [`authz`](authz) | `bend-kit-authz@0.1.0.0/authz.bend` | Pure authorization policies: deny-overrides, default deny, intersection, and fail-closed missing context. |
-| [`jwt`](jwt) | `bend-kit-jwt@0.19.0.0/jwt.bend` | HS256/384/512, RS256, and ES256, plus JWKS lookup. |
-| [`sigv4`](sigv4) | `bend-kit-sigv4@0.18.0.0/sigv4.bend` | AWS Signature V4 and S3 over `hairpin`. |
-| [`webhooks`](webhooks) | `bend-kit-webhooks@0.18.0.0/webhooks.bend` | Standard Webhooks, Stripe, and GitHub signature checks. |
+| [`jwt`](jwt) | `bend-kit-jwt@0.20.0.0/jwt.bend` | HS256/384/512, RS256, and ES256, plus JWKS lookup. |
+| [`sigv4`](sigv4) | `bend-kit-sigv4@0.19.0.0/sigv4.bend` | AWS Signature V4 and S3 over `hairpin`. |
+| [`webhooks`](webhooks) | `bend-kit-webhooks@0.19.0.0/webhooks.bend` | Standard Webhooks, Stripe, and GitHub signature checks. |
 
 ### Programs
 
@@ -176,7 +175,7 @@ Each package README has the import, one example, and the limits that change the 
 | [`sqlite`](sqlite) | `bend-kit-sqlite@0.1.0.2/sqlite.bend` | Prepared statements through libsqlite3. |
 | [`postgres`](postgres) | `bend-kit-postgres@0.5.0.0/postgres.bend` | Postgres protocol 3.0, SCRAM-SHA-256, and a pool. |
 | [`redis`](redis) | `bend-kit-redis@0.6.0.0/redis.bend` | Redis and Valkey over RESP3, with pipelining and a pool. |
-| [`llm`](llm) | `bend-kit-llm@0.20.0.0/llm.bend` | Anthropic, OpenAI, and DeepSeek, including SSE. |
+| [`llm`](llm) | `bend-kit-llm@0.21.0.0/llm.bend` | Anthropic, OpenAI, and DeepSeek, including SSE. |
 
 ### Applications
 

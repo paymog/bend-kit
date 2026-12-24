@@ -1,6 +1,6 @@
 import Base
-import bend-kit-url@0.4.1.0/url.bend as Url
-import bend-kit-collections@0.1.6.0/order.bend as Order
+import bend-kit-url@0.4.2.0/url.bend as Url
+import bend-kit-collections@0.3.0.0/order.bend as Order
 
 # Code points to UTF-8 octets, one Char per octet. acc is reversed.
 def utf8.c3(three: Bool, +c: U32, acc: String) -> String:

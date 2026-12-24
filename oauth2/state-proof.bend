@@ -1,7 +1,7 @@
 import Base
 import ./pure.bend as O
 import ./LAWS.bend as Laws
-import bend-kit-url@0.4.1.0/url.bend as Url
+import bend-kit-url@0.4.2.0/url.bend as Url
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 import bend-mathlib@0.8.0.0/u32.bend as MU32
 

@@ -1,7 +1,7 @@
 # Fixed inputs with reference outputs, run as compiled assertions by check.bend.
 import Base
 import ./pure.bend as W
-import bend-kit-time@0.4.0.0/pure.bend as Time
+import bend-kit-time@0.5.0.0/pure.bend as Time
 import bend-kit-int@0.3.0.0/int.bend as Int
 
 def fx.if(same: Bool, name: String, got: String, want: String) -> IO(Unit):

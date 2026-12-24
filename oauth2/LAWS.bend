@@ -1,10 +1,10 @@
 import Base
 import ./pure.bend as O
-import bend-kit-time@0.4.0.0/pure.bend as Time
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-url@0.4.1.0/url.bend as Url
-import bend-kit-json@0.7.3.2/json.bend as Json
-import bend-kit-encoding@0.5.0.3/encoding.bend as Enc
+import bend-kit-time@0.5.0.0/pure.bend as Time
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
+import bend-kit-url@0.4.2.0/url.bend as Url
+import bend-kit-json@0.8.0.0/json.bend as Json
+import bend-kit-encoding@0.6.0.0/encoding.bend as Enc
 import ../bytes/bytes.bend as LB
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas

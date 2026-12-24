@@ -1,6 +1,6 @@
 import Base
 import ./sse.bend as Sse
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def clean(c: U32) -> Data:
   match c:

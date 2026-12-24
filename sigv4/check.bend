@@ -1,7 +1,7 @@
 import Base
 import ./sigv4.bend as Sigv4
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-http@0.46.0.0/pure.bend as Http
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
+import bend-kit-http@0.47.0.0/pure.bend as Http
 import ./fixtures.bend as Fx
 
 # Signatures need HMAC-SHA256 through libcrypto, so they run here, not in LAWS.bend.
