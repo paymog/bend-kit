@@ -12,7 +12,7 @@ import ./es-proof.bend as Es
 import ./match-proof.bend as P
 import ./bw-proof.bend as BW
 import ../bits/field-proof.bend as Field
-import bend-kit-bits@0.4.0.2/bits.bend as Bits
+import bend-kit-bits@0.5.0.0/bits.bend as Bits
 import ./zlib.bend as Z
 import ./encode.bend as Encode
 import ../lemmas/array.bend as Tree

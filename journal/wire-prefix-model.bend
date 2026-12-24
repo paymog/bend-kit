@@ -2,7 +2,7 @@ import Base
 import ./pure.bend as J
 import ./wire-model.bend as W
 import ./wire-proof.bend as Wire
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as N
 import ../bytes/bytes.bend as Local
 

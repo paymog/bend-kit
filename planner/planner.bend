@@ -1,11 +1,12 @@
 # Dependency plans with proved order and closure, incremental invalidation, and a build runner.
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-hash@0.3.2.4/hash.bend as Hash
-import bend-kit-files@0.4.0.3/files.bend as Files
-import bend-kit-process@0.5.2.4/process.bend as Proc
-import bend-kit-collections@0.1.6.0/omap.bend as OMap
-import bend-kit-collections@0.1.6.0/order.bend as Order
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
+import bend-kit-hash@0.4.0.0/hash.bend as Hash
+import bend-kit-files@0.6.0.0/files.bend as Files
+import bend-kit-files@0.6.0.0/pure.bend as Path
+import bend-kit-process@0.7.0.0/process.bend as Proc
+import bend-kit-collections@0.3.0.0/omap.bend as OMap
+import bend-kit-collections@0.3.0.0/order.bend as Order
 import ./pure.bend as Pure
 
 # Builds
@@ -178,7 +179,7 @@ def inputs.stamp(xs: List<&2, String>, +dir: String, acc: String) -> IO(String):
     case Nil{}:
       IO.pure(String, acc)
     case Con{+x, t}:
-      IO.bind(String, String, file.stamp(Files.path.join(dir, x)), s => inputs.stamp(t, dir, acc ++ text(x) ++ ":" ++ s ++ ";"))
+      IO.bind(String, String, file.stamp(Path.path.join(dir, x)), s => inputs.stamp(t, dir, acc ++ text(x) ++ ":" ++ s ++ ";"))
 
 # The hash of the command, the prerequisites, and every input file.
 def Task.stamp(t: Task, +dir: String) -> IO(String):

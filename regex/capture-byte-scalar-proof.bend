@@ -29,7 +29,7 @@ import ./byte-pike-run-proof.bend as Input
 import ./pike-closure-mask-run-proof.bend as Run
 import ../encoding/encoding.bend as E
 import ../encoding/utf8-spec.bend as Utf8
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def rooted(+n: R.Node, +groups: U32, +s: String, +p: U32, +prev: Maybe<&2, Char>) -> A.Answer():
   Replay.rooted(s, Plain.insts(n), p, prev, Text.init(R.build(n, groups)))

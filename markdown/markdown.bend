@@ -1,6 +1,6 @@
 # CommonMark 0.31.2: Markdown to HTML.
 import Base
-import bend-kit-unicode@0.1.0.0/unicode.bend as U
+import bend-kit-unicode@0.1.1.0/unicode.bend as U
 import ./entities.bend as E
 
 # Bool.pick evaluates both branches; when evaluates only the chosen one.

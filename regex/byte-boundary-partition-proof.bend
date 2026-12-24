@@ -12,7 +12,7 @@ import ../encoding/utf8-arithmetic-proof.bend as A
 import ../bytes/bytes.bend as Local
 import ../lemmas/array.bend as T
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def width(c: U32) -> Nat:
   String.length(S.encode(SCon{Chr{c}, SNil{}}))

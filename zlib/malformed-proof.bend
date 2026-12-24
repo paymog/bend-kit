@@ -1,7 +1,7 @@
 import Base
 import ./zlib.bend as Z
-import bend-kit-bits@0.4.0.2/bits.bend as Bits
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bits@0.5.0.0/bits.bend as Bits
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import ./bit-proof.bend as B
 import ../bytes/canonical-model.bend as BM
 import ../bits/position-proof.bend as P

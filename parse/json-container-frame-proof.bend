@@ -3,8 +3,8 @@ import ./json.bend as J
 import ./json-reference.bend as Project
 import ./json-container-projection-proof.bend as Container
 import ../encoding/encoding.bend as E
-import bend-kit-json@0.7.3.3/json.bend as Ref
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-json@0.8.0.0/json.bend as Ref
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def array_add(-r: Ref.Val,-seen: List<&1,Ref.Val>,+v: J.Val,+xs: List<&2,J.Val>,
     item: {Project.value(r) == v : J.Val},rest: {Container.items(seen) == xs : List<&2,J.Val>}) ->

@@ -12,7 +12,7 @@ import ../encoding/utf8-spec.bend as Utf8
 import ../json/hub/number-scan-proof.bend as Hub
 import ../json/number-scan-proof.bend as Config
 import ../json/scan-proof.bend as Scan
-import bend-kit-json@0.7.3.3/json.bend as Ref
+import bend-kit-json@0.8.0.0/json.bend as Ref
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def step(+c: U32,+t: List<&2,U32>,+st: U32,+next: U32,+r: List<&2,U32>,eq: {Ref.num.trans(st,c) == next : U32},

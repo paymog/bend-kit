@@ -11,7 +11,7 @@ import ../bytes/hub-proof.bend as Hub
 import ../lemmas/array.bend as T
 import ../encoding/utf8-arithmetic-proof.bend as Word
 import bend-mathlib@0.8.0.0/nat.bend as N
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 # Every recorded hit was produced by reading an in-range ASCII byte.
 def Origin(m: Maybe<&2, U32>, +t: T.Tree<U32>, +len: U32) -> Data:

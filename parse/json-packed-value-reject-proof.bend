@@ -13,7 +13,7 @@ import ../json/number-scan-proof.bend as Config
 import ../json/value-model.bend as Model
 import ../json/scan-proof.bend as Scan
 import ../lemmas/array.bend as Tree
-import bend-kit-json@0.7.3.3/json.bend as Ref
+import bend-kit-json@0.8.0.0/json.bend as Ref
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def unknown(+c: U32,minus: {U32.is_eq(c,45) == False{} : Bool},+digit: {Ref.digit(c) == False{} : Bool}) -> {Ref.num.trans(0,c) == 99 : U32}:

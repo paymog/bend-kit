@@ -1,6 +1,6 @@
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
-import bend-kit-time@0.4.0.0/time.bend as Time
+import bend-kit-bytes@0.4.0.0/bytes.bend as B
+import bend-kit-time@0.5.0.0/time.bend as Time
 import ../protobuf.bend as P
 import ./out/schema.bend as S
 import ./out/fixture.bend as Input

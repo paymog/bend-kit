@@ -2,7 +2,7 @@ import Base
 import ./model.bend as C
 import ./history.bend as H
 import ./transaction-trace.bend as Tx
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 # ---- a retry after the first commit
 

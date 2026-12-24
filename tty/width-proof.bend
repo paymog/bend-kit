@@ -2,7 +2,7 @@ import Base
 import ./tty.bend as Tty
 import ./text.bend as T
 import ./grapheme-proof.bend as G
-import bend-kit-unicode@0.1.0.0/unicode.bend as U
+import bend-kit-unicode@0.1.1.0/unicode.bend as U
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 

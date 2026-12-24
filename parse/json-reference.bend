@@ -1,7 +1,7 @@
 import Base
 import ./json.bend as J
-import bend-kit-json@0.7.3.3/json.bend as Json
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-json@0.8.0.0/json.bend as Json
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import ../encoding/encoding.bend as E
 import ./json-valid.bend as Domain
 import ./json-payload-proof.bend as Payload

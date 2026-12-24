@@ -4,7 +4,7 @@ import ./cursor-proof.bend as C
 import ./crc-proof.bend as CRC
 import ./next-proof.bend as Next
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def state(+len: U32, +pos: U32, s: Next.Scan) -> Type:

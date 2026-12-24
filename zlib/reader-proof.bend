@@ -4,7 +4,7 @@ import ./bit-proof.bend as B
 import ./tree-proof.bend as TB
 import ./zlib.bend as Z
 import ../lemmas/array.bend as Tree
-import bend-kit-bits@0.4.0.2/bits.bend as Bits
+import bend-kit-bits@0.5.0.0/bits.bend as Bits
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 import ../bits/capacity-proof.bend as Cap

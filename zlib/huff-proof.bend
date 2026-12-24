@@ -9,7 +9,7 @@ import ../bytes/lane-proof.bend as Lane
 import ../bytes/canonical-model.bend as BM
 import ../bits/field-proof.bend as Field
 import ../bits/capacity-proof.bend as Cap
-import bend-kit-bits@0.4.0.2/bits.bend as Bits
+import bend-kit-bits@0.5.0.0/bits.bend as Bits
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 

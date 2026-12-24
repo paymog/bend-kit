@@ -10,7 +10,7 @@ import ../bytes/lane-proof.bend as Lane
 import ../bytes/ops-proof.bend as Ops
 import ../bits/field-proof.bend as Field
 import ../lemmas/array.bend as Tree
-import bend-kit-hash@0.3.2.4/hash.bend as Hash
+import bend-kit-hash@0.4.0.0/hash.bend as Hash
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 

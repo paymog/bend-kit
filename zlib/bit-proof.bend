@@ -1,7 +1,7 @@
 # Bit lists: the bits of a word, lowest first, and the word a bit list spells.
 import Base
 import bend-mathlib@0.8.0.0/nat.bend as MNat
-import bend-kit-bits@0.4.0.2/bits.bend as Bits
+import bend-kit-bits@0.5.0.0/bits.bend as Bits
 import ../bits/bits.bend as LocalBits
 import ../bits/field-proof.bend as Field
 

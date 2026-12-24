@@ -1,7 +1,7 @@
 # Fixed inputs with reference outputs, run as compiled assertions by check.bend.
 import Base
 import ./regex.bend as R
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def fx.if(same: Bool, name: String, got: String, want: String) -> IO(Unit):
   match same:

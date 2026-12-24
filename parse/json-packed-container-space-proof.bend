@@ -5,8 +5,8 @@ import ../json/scan-proof.bend as Scan
 import ../json/hub/scan-proof.bend as Read
 import ../json/string-scan-proof.bend as Span
 import ../lemmas/array.bend as Tree
-import bend-kit-json@0.7.3.3/json.bend as Ref
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-json@0.8.0.0/json.bend as Ref
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def after(+p: List<&2,U32>,+i: U32) -> U32:

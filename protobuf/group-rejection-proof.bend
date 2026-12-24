@@ -1,5 +1,5 @@
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-bytes@0.4.0.0/bytes.bend as B
 import ./protobuf.bend as P
 import ./state-view-proof.bend as V
 import ./decode-depth-proof.bend as D

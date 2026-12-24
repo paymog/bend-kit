@@ -13,7 +13,7 @@ import ./json-quote-packed-lookahead-proof.bend as Wire
 import ../encoding/encoding.bend as E
 import ../json/scan-proof.bend as Scan
 import ../lemmas/array.bend as Tree
-import bend-kit-json@0.7.3.3/json.bend as Ref
+import bend-kit-json@0.8.0.0/json.bend as Ref
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
