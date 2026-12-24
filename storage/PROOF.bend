@@ -1,10 +1,10 @@
 import Base
 import ./pure.bend as S
 import ./LAWS.bend as Laws
-import bend-kit-collections@0.1.6.0/omap.bend as OMap
-import bend-kit-collections@0.1.6.0/LAWS.bend as Col
-import bend-kit-collections@0.1.6.0/PROOF.bend as ColProof
-import bend-kit-collections@0.1.6.0/order.bend as Order
+import bend-kit-collections@0.3.0.0/omap.bend as OMap
+import bend-kit-collections@0.3.0.0/LAWS.bend as Col
+import bend-kit-collections@0.3.0.0/PROOF.bend as ColProof
+import bend-kit-collections@0.3.0.0/order.bend as Order
 
 def true_ne_false(e: {True{} == False{} : Bool}) -> Empty:
   %e : Bool.pick(Type, _, Unit, Empty)
@@ -1315,7 +1315,7 @@ def ig.xs(
   +xs: S.Store<D, B>, +d: D
 ) -> {IG(~D, ~B, ~cmp, IOf(~D, ~B, ~cmp, xs), d) == G(~D, ~B, ~eq, xs, d) : Maybe<&2, S.Obj<D, B>>}:
   iapply_miss(~D, ~B, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, xs, S.Index.new(D, B),
-    Col.omap_new_searchtree(~D, ~S.Obj<D, B>, ~cmp), d, {==})
+    {==}, d, {==})
 
 def ig(
   ~D: Data, ~B: Data, ~cmp: D -> D -> Cmp, ~eq: D -> D -> Bool, ~crefl: CRefl(~D, ~cmp), ~ceq: CEq(~D, ~cmp), ~cflip: CFlip(~D, ~cmp), ~ctrans: CTrans(~D, ~cmp), ~agree: Agree(~D, ~cmp, ~eq),

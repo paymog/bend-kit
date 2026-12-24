@@ -2,7 +2,8 @@
 import Base
 import ./camber.bend as Camber
 import ./ledger.bend as Book
-import bend-kit-files@0.4.0.3/files.bend as Files
+import bend-kit-files@0.6.0.0/files.bend as Files
+import bend-kit-files@0.6.0.0/pure.bend as FilePath
 import ./dispatch_check.bend as Dispatch
 import ./response_check.bend as Response
 import ./scoped_check.bend as Scoped
@@ -359,7 +360,7 @@ def journal.remove(+dir: String, names: List<&2, String>) -> IO(Unit):
       IO.try(Unit, Files.remove(dir))
     case Con{name, rest}:
       do IO<Unit>:
-        IO.try(Unit, Files.remove(Files.path.join(dir, name)))
+        IO.try(Unit, Files.remove(FilePath.path.join(dir, name)))
         journal.remove(dir, rest)
 
 def main() -> IO(Unit):
@@ -367,7 +368,7 @@ def main() -> IO(Unit):
     seed : U32 <- IO.try(U32, IO.random_u32())
     ledger.check()
     +dir : String <- IO.try(String, Files.temp_dir())
-    +path : String = Files.path.join(dir, "camber-owner-" ++ U32.show(seed))
+    +path : String = FilePath.path.join(dir, "camber-owner-" ++ U32.show(seed))
     scenario(path)
     journal.check(path)
     names : List<&2, String> <- IO.try(List<&2, String>, Files.list_dir(dir))

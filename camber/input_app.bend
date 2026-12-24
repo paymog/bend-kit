@@ -2,10 +2,10 @@
 import Base
 import ./camber.bend as C
 import ./input.bend as Input
-import bend-kit-http@0.46.0.0/pure.bend as Pure
-import bend-kit-router@0.2.0.0/target.bend as Target
-import bend-kit-json@0.7.3.2/json.bend as J
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-http@0.47.0.0/pure.bend as Pure
+import bend-kit-router@0.2.1.0/target.bend as Target
+import bend-kit-json@0.8.0.0/json.bend as J
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 type Config is Data:
   Config{journal: String, depth: U32}

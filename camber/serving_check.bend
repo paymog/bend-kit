@@ -2,11 +2,11 @@
 import Base
 import ./camber.bend as C
 import ./input.bend as Input
-import bend-kit-http@0.46.0.0/http.bend as H
-import bend-kit-http@0.46.0.0/pure.bend as Pure
-import bend-kit-http@0.46.0.0/completion.bend as T
-import bend-kit-json@0.7.3.2/json.bend as J
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-http@0.47.0.0/http.bend as H
+import bend-kit-http@0.47.0.0/pure.bend as Pure
+import bend-kit-http@0.47.0.0/completion.bend as T
+import bend-kit-json@0.8.0.0/json.bend as J
+import bend-kit-bytes@0.4.0.0/bytes.bend as B
 
 def port(~K: Data, observed: H.Server<K> & U32) -> IO(H.Server<K>):
   (server, bound_port) = observed
