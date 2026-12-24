@@ -1,6 +1,6 @@
 import Base
 import ./bytes.bend as Bytes
-import bend-kit-int@0.2.0.0/int.bend as Int
+import bend-kit-int@0.3.0.0/int.bend as Int
 import ./fixtures.bend as Fx
 
 # The laws run in the checker, where Array is a tree of defs. This runs the same

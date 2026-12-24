@@ -8,6 +8,9 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `bytes` 0.4.0.0: re-pin `bend-kit-int` to 0.3.0.0 and build `U64` values from their two `U32` halves. A 64-bit read and write took about 29 µs and now takes less than 0.01 µs. `get.u64be`, `get.u64le`, `set.u64be`, `set.u64le`, and the `Cursor` forms use the new `U64` type.
+- `router` 0.2.1.0: re-pin `bend-kit-url` to 0.4.2.0.
+- `stats` 0.1.8.3: re-pin `bend-kit-f64` to 0.1.4.3.
 - `authz`, `camber`, and `gateway` checks and examples: adopt Camber 0.20.0.0 with matching HTTP, Hairpin, and Time types (#1955).
 - `camber` 0.20.0.0, `storage` 0.13.0.0, `jwt` 0.19.0.0, and `llm` 0.20.0.0: re-pin `bend-kit-http` to 0.46.0.0. `jwt` and `llm` also move to `bend-kit-hairpin` 0.20.0.0, and `camber` moves to `bend-kit-time` 0.4.0.0, `bend-kit-int` 0.3.0.0, and `bend-kit-notch` 0.6.0.0. A caller must import those versions (#1955).
 - `notch` 0.6.0.0, `scheduler` 0.6.0.0, and `runner` 0.23.0.0: re-pin `bend-kit-time` to 0.4.0.0, whose 64-bit seconds are two `U32` halves, so the timestamp on each log line costs far less (#1955).

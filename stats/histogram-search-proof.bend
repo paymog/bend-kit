@@ -1,7 +1,7 @@
 import Base
 import ./stats.bend as S
 import ./histogram-mass-proof.bend as M
-import bend-kit-f64@0.1.4.0/f64.bend as F
+import bend-kit-f64@0.1.4.3/f64.bend as F
 import bend-mathlib@0.8.0.0/nat.bend as N
 import ../lemmas/lemmas.bend as L
 import ../lemmas/array.bend as A
