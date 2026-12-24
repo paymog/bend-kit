@@ -8,6 +8,9 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `camber` 0.21.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-encoding` to 0.6.0.0, `bend-kit-files` to 0.6.0.0, `bend-kit-http` to 0.47.0.0, `bend-kit-json` to 0.8.0.0, `bend-kit-notch` to 0.7.0.0, `bend-kit-resources` to 0.1.0.1, `bend-kit-router` to 0.2.1.0, `bend-kit-time` to 0.5.0.0, `bend-kit-url` to 0.4.2.0.
+- `hairpin` 0.21.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-http` to 0.47.0.0, `bend-kit-json` to 0.8.0.0, `bend-kit-time` to 0.5.0.0, `bend-kit-url` to 0.4.2.0.
+- `storage` 0.14.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-collections` to 0.3.0.0, `bend-kit-files` to 0.6.0.0, `bend-kit-http` to 0.47.0.0, `bend-kit-time` to 0.5.0.0.
 - `archive` 0.9.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-hash` to 0.4.0.0, `bend-kit-zlib` to 0.8.0.0.
 - `http` 0.47.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-dns` to 0.9.0.0, `bend-kit-encoding` to 0.6.0.0, `bend-kit-http2` to 0.7.0.0, `bend-kit-json` to 0.8.0.0, `bend-kit-resources` to 0.1.0.1, `bend-kit-time` to 0.5.0.0, `bend-kit-url` to 0.4.2.0, `bend-kit-zlib` to 0.8.0.0.
 - `postgres` 0.5.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-dns` to 0.9.0.0.

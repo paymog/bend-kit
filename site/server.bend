@@ -3,10 +3,10 @@ import Base
 import ./app.bend as Web
 import ./build.bend as Build
 import ../camber/camber.bend as C
-import bend-kit-http@0.46.0.0/pure.bend as Pure
-import bend-kit-http@0.46.0.0/completion.bend as Completion
-import bend-kit-files@0.5.0.0/files.bend as Fs
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-http@0.47.0.0/pure.bend as Pure
+import bend-kit-http@0.47.0.0/completion.bend as Completion
+import ../files/files.bend as Fs
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 type Action is Data:
   Page{page: Web.Page}

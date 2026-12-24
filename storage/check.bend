@@ -1,6 +1,6 @@
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-files@0.4.0.4/files.bend as Files
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
+import bend-kit-files@0.6.0.0/files.bend as Files
 import ./storage.bend as S
 import ./pure.bend as P
 import ./http_check.bend as HttpCheck

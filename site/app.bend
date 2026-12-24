@@ -1,10 +1,10 @@
 # The bend-kit website as a Camber application: one route per page, rendered from package files.
 import Base
 import ../camber/camber.bend as C
-import bend-kit-http@0.46.0.0/pure.bend as Pure
-import bend-kit-template@0.4.0.3/template.bend as T
+import bend-kit-http@0.47.0.0/pure.bend as Pure
+import ../template/template.bend as T
 import ../markdown/markdown.bend as M
-import bend-kit-encoding@0.5.0.3/encoding.bend as Enc
+import ../encoding/encoding.bend as Enc
 
 type Law is Data:
   Law{name: String, doc: String, statement: String}

@@ -1,7 +1,7 @@
 import Base
-import bend-kit-http@0.46.0.0/pure.bend as Pure
-import bend-kit-time@0.4.0.0/pure.bend as Time
-import bend-kit-url@0.4.1.0/url.bend as Url
+import bend-kit-http@0.47.0.0/pure.bend as Pure
+import bend-kit-time@0.5.0.0/pure.bend as Time
+import bend-kit-url@0.4.2.0/url.bend as Url
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
 
 def target.pick(none: Bool, b: String, ref: String) -> Maybe<&2, String>:

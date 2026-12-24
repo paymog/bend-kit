@@ -1,8 +1,8 @@
 # Pure storage model, digest ordering, and canonical encoding.
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-collections@0.1.6.0/omap.bend as OMap
-import bend-kit-collections@0.1.6.0/order.bend as Order
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
+import bend-kit-collections@0.3.0.0/omap.bend as OMap
+import bend-kit-collections@0.3.0.0/order.bend as Order
 
 # The content: a file, or a directory as a chain of named entries that ends in End.
 type Tree<-B: Data> is Data:

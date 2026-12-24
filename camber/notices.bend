@@ -1,10 +1,10 @@
 # Application-only or actual transport completion, with a closed safe access projection.
 import Base
-import bend-kit-time@0.4.0.0/pure.bend as Time
+import bend-kit-time@0.5.0.0/pure.bend as Time
 import bend-kit-int@0.3.0.0/int.bend as Int
-import bend-kit-http@0.46.0.0/completion.bend as Transport
-import bend-kit-notch@0.6.0.0/notch.bend as Notch
-import bend-kit-notch@0.6.0.0/io.bend as Output
+import bend-kit-http@0.47.0.0/completion.bend as Transport
+import bend-kit-notch@0.7.0.0/notch.bend as Notch
+import bend-kit-notch@0.7.0.0/io.bend as Output
 
 type Outcome is Data:
   ApplicationOnly{}

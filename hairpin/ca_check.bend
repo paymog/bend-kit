@@ -1,10 +1,10 @@
 import Base
 import ./hairpin.bend as Hairpin
 import ./pure.bend as Policy
-import bend-kit-http@0.46.0.0/http.bend as Http
-import bend-kit-http@0.46.0.0/pure.bend as Pure
+import bend-kit-http@0.47.0.0/http.bend as Http
+import bend-kit-http@0.47.0.0/pure.bend as Pure
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def die(+why: String) -> IO(Unit):
   IO.die(Unit, 1, why)

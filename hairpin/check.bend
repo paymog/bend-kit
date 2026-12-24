@@ -2,14 +2,14 @@ import Base
 import ./hairpin.bend as Hairpin
 import ./pure.bend as Policy
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
-import bend-kit-http@0.46.0.0/http.bend as Http
-import bend-kit-http@0.46.0.0/pure.bend as Pure
-import bend-kit-http@0.46.0.0/admission.bend as Admission
-import bend-kit-http@0.46.0.0/completion.bend as Completion
-import bend-kit-time@0.4.0.0/pure.bend as Time
-import bend-kit-time@0.4.0.0/time.bend as Clock
-import bend-kit-json@0.7.3.2/json.bend as Json
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-http@0.47.0.0/http.bend as Http
+import bend-kit-http@0.47.0.0/pure.bend as Pure
+import bend-kit-http@0.47.0.0/admission.bend as Admission
+import bend-kit-http@0.47.0.0/completion.bend as Completion
+import bend-kit-time@0.5.0.0/pure.bend as Time
+import bend-kit-time@0.5.0.0/time.bend as Clock
+import bend-kit-json@0.8.0.0/json.bend as Json
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-kit-wire@0.4.9.0/wire.bend as Wire
 import ./fixtures.bend as Fx
 
