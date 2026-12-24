@@ -47,7 +47,7 @@ This section comes from entry-file imports and package versions. Run `scripts/re
 | Dependency pin | Consumers |
 |---|---|
 | `bend-kit-http@0.45.1.2` | `camber@0.19.2.3`, `jwt@0.18.1.0`, `llm@0.19.2.0`, `oauth2@0.18.1.0`, `sigv4@0.17.2.0`, `webhooks@0.17.2.0` |
-| `bend-kit-http@0.45.1.6` | `hairpin@0.19.1.2` |
+| `bend-kit-http@0.46.0.0` | `hairpin@0.20.0.0` |
 | `bend-kit-hairpin@0.19.1.1` | `jwt@0.18.1.0`, `llm@0.19.2.0`, `oauth2@0.18.1.0`, `sigv4@0.17.2.0`, `webhooks@0.17.2.0` |
 
 ## Native libraries
@@ -96,7 +96,7 @@ Each package README has the import, one example, and the limits that change the 
 | [`text`](text) | `bend-kit-text@0.2.2.6/text.bend` | Myers diff with unified output, Levenshtein distance, and word wrap by display width. |
 | [`template`](template) | `bend-kit-template@0.4.0.3/template.bend` | Mustache templates: variables, sections, inverted sections, comments, partials, and set delimiters, HTML-escaped by default. |
 | [`markdown`](markdown) | `bend-kit-markdown@0.3.11.1/markdown.bend` | CommonMark 0.31.2 to HTML, with opt-in GitHub extensions. All 652 spec examples pass. |
-| [`int`](int) | `bend-kit-int@0.2.0.0/int.bend` | `U8`, `U16`, `U64`, `I32`, and `I64`. `U64` and `I64` are slow. |
+| [`int`](int) | `bend-kit-int@0.3.0.0/int.bend` | `U8`, `U16`, `U64`, `I32`, and `I64`. `U64` and `I64` are two `U32` halves. |
 | [`hash`](hash) | `bend-kit-hash@0.3.2.4/hash.bend` | FNV-1a, xxHash, SipHash-1-3 and SipHash-2-4, CRC-32, and Adler-32. Not cryptographic. |
 
 ### Numbers and data
@@ -127,7 +127,7 @@ Each package README has the import, one example, and the limits that change the 
 | [`wire`](wire) | `bend-kit-wire@0.4.9.0/wire.bend` | TCP, UDP, and TLS sockets. |
 | [`http`](http) | `bend-kit-http@0.46.0.0/http.bend` | HTTP/1.1 and HTTP/2 client, and an HTTP/1.1 server. |
 | [`http2`](http2) | `bend-kit-http2@0.6.0.5/http2.bend` | RFC 9113 frames and an incremental HTTP/2 client. HPACK is `hpack.bend`. |
-| [`hairpin`](hairpin) | `bend-kit-hairpin@0.19.1.2/hairpin.bend` | An HTTP client: base URL, headers, pool, cookies, redirects, streams, and proven retries with a shared budget, deadlines, and a circuit breaker. |
+| [`hairpin`](hairpin) | `bend-kit-hairpin@0.20.0.0/hairpin.bend` | An HTTP client: base URL, headers, pool, cookies, redirects, streams, and proven retries with a shared budget, deadlines, and a circuit breaker. |
 | [`retry`](retry) | `bend-kit-retry@0.3.0.0/retry.bend` | A pure retry policy: a shared attempt budget, a deadline, bounded backoff with jitter, and a circuit breaker, with proofs. |
 | [`websocket`](websocket) | `bend-kit-websocket@0.5.1.0/websocket.bend` | RFC 6455 client handshake and frames. |
 | [`multipart`](multipart) | `bend-kit-multipart@0.4.1.0/multipart.bend` | RFC 7578 form-data encode and decode. |
@@ -153,7 +153,7 @@ Each package README has the import, one example, and the limits that change the 
 | [`stream`](stream) | `bend-kit-stream@0.5.1.0/stream.bend` | Bounded copies between files and TCP/TLS sockets. |
 | [`process`](process) | `bend-kit-process@0.6.0.0/process.bend` | Commands with a child working directory and byte-exact stdin, stdout, and stderr. |
 | [`collections`](collections) | `bend-kit-collections@0.3.0.0/omap.bend` | Ordered maps, a hash map, a vector, a deque, a heap, and comparators. Import the file you need. |
-| [`time`](time) | `bend-kit-time@0.3.0.6/time.bend` | Clocks, dates, RFC 3339, HTTP-date, and TZif zones. |
+| [`time`](time) | `bend-kit-time@0.4.0.0/time.bend` | Clocks, dates, RFC 3339, HTTP-date, and TZif zones. |
 | [`random`](random) | `bend-kit-random@0.2.0.0/random.bend` | Seeded xoshiro128**. Not for cryptography. |
 | [`concurrency`](concurrency) | `bend-kit-concurrency@0.2.0.0/concurrency.bend` | Parallel map and reduce, a worker pool, `select`, and `timeout`. |
 | [`scheduler`](scheduler) | `bend-kit-scheduler@0.5.0.0/queue.bend` | Pure deadline queues with proved due selection and ticket accounting, cancellation tokens, and bounded recurrence planning. |
