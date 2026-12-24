@@ -2,8 +2,8 @@ import Base
 import ./json.bend as J
 import ./json-reference.bend as Project
 import ../encoding/encoding.bend as E
-import bend-kit-json@0.8.0.0/json.bend as Ref
-import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
+import bend-kit-json@0.7.3.3/json.bend as Ref
+import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 
 def items(xs: List<&1,Ref.Val>) -> List<&2,J.Val>:
   match xs:

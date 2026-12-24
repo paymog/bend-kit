@@ -14,7 +14,6 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 - `f32array` 0.3.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-files` to 0.6.0.0.
 - `journal` 0.5.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-files` to 0.6.0.0, `bend-kit-hash` to 0.4.0.0.
 - `markdown` 0.3.12.0: re-pin `bend-kit-unicode` to 0.1.1.0.
-- `migrate` 0.5.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-encoding` to 0.6.0.0, `bend-kit-json` to 0.8.0.0.
 - `notch` 0.7.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-time` to 0.5.0.0.
 - `planner` 0.7.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-collections` to 0.3.0.0, `bend-kit-files` to 0.6.0.0, `bend-kit-hash` to 0.4.0.0, `bend-kit-process` to 0.7.0.0.
 - `protobuf` 0.3.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-f64` to 0.1.4.3, `bend-kit-time` to 0.5.0.0.

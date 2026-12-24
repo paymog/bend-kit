@@ -10,8 +10,8 @@ import ./json-whitespace-proof.bend as Space
 import ./json-quote-packed-lookahead-proof.bend as Wire
 import ../encoding/utf8-spec.bend as Utf8
 import ../json/scan-proof.bend as Scan
-import bend-kit-json@0.8.0.0/json.bend as Ref
-import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
+import bend-kit-json@0.7.3.3/json.bend as Ref
+import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import ../lemmas/array.bend as Tree
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N

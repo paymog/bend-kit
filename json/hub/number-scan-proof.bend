@@ -2,7 +2,7 @@
 import Base
 import ../number-scan-proof.bend as Shared
 import ../../lemmas/array.bend as Tree
-import bend-kit-json@0.8.0.0/json.bend as Json
+import bend-kit-json@0.7.3.3/json.bend as Json
 import ../../bytes/append-proof.bend as Packed
 import ../number-proof.bend as Num
 import ./number-proof.bend as Num2

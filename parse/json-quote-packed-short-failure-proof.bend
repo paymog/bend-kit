@@ -2,7 +2,7 @@ import Base
 import ./json.bend as J
 import ./json-hex-agreement-proof.bend as Hex
 import ../lemmas/array.bend as Tree
-import bend-kit-json@0.8.0.0/json.bend as Ref
+import bend-kit-json@0.7.3.3/json.bend as Ref
 
 def non_simple_at(b: Bool,+h: U32,e: {U32.is_eq(Ref.esc.simple(h),99) == b : Bool},bad: {Bool.not(b) == False{} : Bool}) ->
     {U32.is_eq(Ref.esc.simple(h),99) == True{} : Bool}:

@@ -19,7 +19,7 @@ START = JSON / 'bridge-proof.bend'
 HUB = JSON / 'hub'
 ENTRY = JSON / 'hub-proof.bend'
 # Keep the consumer's published pin until its re-pin wave; VERSION may be unpublished.
-RELEASE = 'bend-kit-json@0.8.0.0/json.bend'
+RELEASE = 'bend-kit-json@0.7.3.3/json.bend'
 ITEM = re.compile(r'^(type|def|law) ([\w.]+)\b', re.M)
 IMPORT = re.compile(r'^import (\S+) as (\w+)', re.M)
 TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|#[^\n]*|(?<![\w.])([A-Za-z][\w.]*)')

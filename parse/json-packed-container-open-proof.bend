@@ -8,7 +8,7 @@ import ./json-packed-container-route-proof.bend as Route
 import ../json/value-model.bend as Model
 import ../json/scan-proof.bend as Scan
 import ../lemmas/array.bend as Tree
-import bend-kit-json@0.8.0.0/json.bend as Ref
+import bend-kit-json@0.7.3.3/json.bend as Ref
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def refocus(f: Nat,+p: List<&2,U32>,+xs: List<&2,U32>,+g: Nat,+t: Tree.Tree<U32>,+n: U32,+i: U32,+d: U32,-up: List<&1,Ref.Open>,

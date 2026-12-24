@@ -15,7 +15,7 @@ import ../json/value-scan-proof.bend as Model
 import ../json/scan-proof.bend as Scan
 import ../bytes/append-proof.bend as Offset
 import ../lemmas/array.bend as Tree
-import bend-kit-json@0.8.0.0/json.bend as Ref
+import bend-kit-json@0.7.3.3/json.bend as Ref
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def finish(lit: K.Literal,+s: String) -> {Nat.sub(String.length(K.literal.text(lit) ++ s),String.length(K.literal.text(lit))) == String.length(s) : Nat}:

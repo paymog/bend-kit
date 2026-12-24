@@ -3,7 +3,7 @@ import ./parse.bend as P
 import ./json.bend as J
 import ./json-reference.bend as Project
 import ./json-string-container-driver-proof.bend as StringDriver
-import bend-kit-json@0.8.0.0/json.bend as Ref
+import bend-kit-json@0.7.3.3/json.bend as Ref
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def finish(r: P.Res<J.Val>) -> Maybe<&2,J.Val>:

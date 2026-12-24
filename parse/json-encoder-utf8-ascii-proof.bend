@@ -6,7 +6,7 @@ import ../encoding/utf8-scalar-proof.bend as Scalar
 import ../bits/field-proof.bend as Field
 import ../json/hub/string-proof.bend as Quote
 import ../json/hub/string-scan-proof.bend as Control
-import bend-kit-json@0.8.0.0/json.bend as Json
+import bend-kit-json@0.7.3.3/json.bend as Json
 
 def put(+c: U32,+xs: List<&2,U32>,+small: {U32.is_lt(c,128) == True{} : Bool},im: Image.Utf8Image<xs>) -> Image.Utf8Image<c <> xs>:
   Image.ascii(c,xs,small,Scalar.small(c,A.le.trans(c,128,55295,A.lt.le(c,128,small),{==})),im)

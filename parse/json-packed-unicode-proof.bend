@@ -7,7 +7,7 @@ import ../json/scan-proof.bend as Scan
 import ../json/hub/scan-proof.bend as Reads
 import ../json/hub/string-scan-proof.bend as RefScan
 import ../lemmas/array.bend as Tree
-import bend-kit-json@0.8.0.0/json.bend as Ref
+import bend-kit-json@0.7.3.3/json.bend as Ref
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 
 def plain_class(+v: U32,valid: {U32.is_eq(v,65536) == False{} : Bool},hi: {J.is_hi(v) == False{} : Bool},lo: {J.is_lo(v) == False{} : Bool}) ->

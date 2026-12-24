@@ -1,8 +1,8 @@
 import Base
 import ./json-packed-string-trace-proof.bend as Trace
 import ../json/value-model.bend as Model
-import bend-kit-json@0.8.0.0/json.bend as Ref
-import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
+import bend-kit-json@0.7.3.3/json.bend as Ref
+import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 
 type Name is Data:
   Name{runs: List<&2,Trace.Run>,plain: List<&2,U32>}

@@ -2,7 +2,7 @@ import Base
 import ./json-byte-dispatch-proof.bend as Word
 import ./json-packed-key-dispatch-proof.bend as Key
 import ../lemmas/array.bend as Tree
-import bend-kit-json@0.8.0.0/json.bend as Ref
+import bend-kit-json@0.7.3.3/json.bend as Ref
 
 # Split only the bounded prefix needed to rule out literal switch arms.
 

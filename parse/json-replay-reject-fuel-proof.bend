@@ -1,7 +1,7 @@
 import Base
 import ./json-whitespace-proof.bend as Space
 import ../lemmas/array.bend as Tree
-import bend-kit-json@0.8.0.0/json.bend as Ref
+import bend-kit-json@0.7.3.3/json.bend as Ref
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def prefix(+f: Nat,+extra: Nat,+g: Nat,r: Array<U32> & Ref.Sb & U32,+n: U32,+strict: Bool,+cap: U32,

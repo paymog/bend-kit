@@ -22,3 +22,4 @@ bend-kit-cache@0.3.2.0  # #1955 re-pins importers to bend-kit-cache@0.4.0.0 in a
 bend-kit-journal@0.4.0.3  # #1955 re-pins importers to bend-kit-journal@0.5.0.0 in a later wave.
 bend-kit-notch@0.6.0.0  # #1955 re-pins importers to bend-kit-notch@0.7.0.0 in a later wave.
 bend-kit-protobuf@0.2.2.2  # #1955 re-pins importers to bend-kit-protobuf@0.3.0.0 in a later wave.
+bend-kit-json@0.7.3.3  # #1955 re-pins migrate and parse in the last wave.

@@ -1,5 +1,5 @@
 import Base
-import bend-kit-json@0.8.0.0/json.bend as Json
+import bend-kit-json@0.7.3.3/json.bend as Json
 import ../json/hub-proof.bend as Hub
 import ../json/hub/validity.bend as Validity
 import ../json/number-scan-proof.bend as Modes

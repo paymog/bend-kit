@@ -1,6 +1,6 @@
 # Generated from json/number-proof.bend by python3 scripts/gen-hub-proof.py.
 import Base
-import bend-kit-json@0.8.0.0/json.bend as Json
+import bend-kit-json@0.7.3.3/json.bend as Json
 import ../number-proof.bend as Shared
 
 def next(xs: List<&2, U32>, +st: U32) -> U32:

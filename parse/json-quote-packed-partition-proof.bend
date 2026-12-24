@@ -12,7 +12,7 @@ import ./json-packed-escape-grammar-proof.bend as Packed
 import ./json-packed-raw-proof.bend as Raw
 import ./json-packed-string-trace-proof.bend as Trace
 import ../encoding/utf8-spec.bend as Utf8
-import bend-kit-json@0.8.0.0/json.bend as Ref
+import bend-kit-json@0.7.3.3/json.bend as Ref
 
 type Partition<-ps: List<&2,Text.ScalarPiece>,-tail: String> is Type:
   Partition{runs: List<&2,Packed.EscapeRun>,plain: List<&2,U32>,

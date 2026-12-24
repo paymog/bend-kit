@@ -1,6 +1,6 @@
 # Generated from json/string-proof.bend by python3 scripts/gen-hub-proof.py.
 import Base
-import bend-kit-json@0.8.0.0/json.bend as Json
+import bend-kit-json@0.7.3.3/json.bend as Json
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 import ../string-proof.bend as Shared
 

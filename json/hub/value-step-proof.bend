@@ -1,7 +1,7 @@
 # Generated from json/value-step-proof.bend by python3 scripts/gen-hub-proof.py.
 import Base
 import ./string-proof.bend as Text
-import bend-kit-json@0.8.0.0/json.bend as Json
+import bend-kit-json@0.7.3.3/json.bend as Json
 import ../structure-proof.bend as Tr
 import ./list-proof.bend as Wire
 import bend-mathlib@0.8.0.0/list.bend as MList

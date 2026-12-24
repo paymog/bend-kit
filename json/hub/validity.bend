@@ -5,7 +5,7 @@ import ../value-model.bend as Model
 import ./value-model.bend as Model2
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 import ./number-proof.bend as Num
-import bend-kit-json@0.8.0.0/json.bend as Json
+import bend-kit-json@0.7.3.3/json.bend as Json
 
 def Text(b: Bytes.Bytes, +limit: Nat) -> Type:
   &xs: List<&2, U32> -> {Model.pack(xs) == b : Bytes.Bytes} & Model2.Text.valid(xs) & MNat.lt(Nat.add(List.length(&2, U32, xs), 3n), limit)

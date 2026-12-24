@@ -18,7 +18,7 @@ import ../json/scan-proof.bend as Scan
 import ../json/hub/string-scan-proof.bend as RefScan
 import ../json/hub/writer-proof.bend as Writer
 import ../lemmas/array.bend as Tree
-import bend-kit-json@0.8.0.0/json.bend as Ref
+import bend-kit-json@0.7.3.3/json.bend as Ref
 import bend-mathlib@0.8.0.0/list.bend as Lists
 import bend-mathlib@0.8.0.0/nat.bend as N
 

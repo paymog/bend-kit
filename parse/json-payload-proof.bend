@@ -1,6 +1,6 @@
 import Base
 import ../encoding/utf8-spec.bend as Utf8
-import bend-kit-json@0.8.0.0/json.bend as Json
+import bend-kit-json@0.7.3.3/json.bend as Json
 import ./json-valid.bend as Domain
 import ../json/value-model.bend as Model
 import ../json/hub/grow-proof.bend as Grow
@@ -10,7 +10,7 @@ import ../encoding/utf8-decode-proof.bend as Decode
 import ../encoding/utf8-roundtrip-proof.bend as Round
 import ../encoding/utf8-read-proof.bend as Read
 import ../bytes/append-proof.bend as Packed
-import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
+import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as N
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 
