@@ -1,9 +1,10 @@
 # Application-only or actual transport completion, with a closed safe access projection.
 import Base
-import bend-kit-time@0.3.0.6/pure.bend as Time
-import bend-kit-int@0.2.0.0/int.bend as Int
-import bend-kit-http@0.45.1.2/completion.bend as Transport
-import bend-kit-notch@0.4.0.6/notch.bend as Notch
+import bend-kit-time@0.4.0.0/pure.bend as Time
+import bend-kit-int@0.3.0.0/int.bend as Int
+import bend-kit-http@0.46.0.0/completion.bend as Transport
+import bend-kit-notch@0.6.0.0/notch.bend as Notch
+import bend-kit-notch@0.6.0.0/io.bend as Output
 
 type Outcome is Data:
   ApplicationOnly{}
@@ -29,6 +30,6 @@ def access(config: Access, notice: Notice) -> IO(Unit):
     case Disabled{}: IO.pure(Unit, Unit{})
     case Enabled{format}:
       Notice{status, duration, mapped, stopped, outcome} = notice
-      Notch.info(Notch.Logger{Notch.Info{}, format, Nil{}}, "access",
+      Output.info(Notch.Logger{Notch.Info{}, format, Nil{}}, "access",
         [Notch.num("status", status), Notch.str("duration_ms", Int.I64.show(Time.Duration.to_ms(duration))),
          Notch.flag("mapped", mapped), Notch.flag("stopped", stopped), Notch.str("outcome", outcome.name(outcome))])
