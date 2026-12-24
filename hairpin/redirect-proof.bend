@@ -1,5 +1,5 @@
 import Base
-import bend-kit-http@0.45.1.6/pure.bend as Http
+import bend-kit-http@0.46.0.0/pure.bend as Http
 import bend-kit-url@0.4.1.0/url.bend as Url
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 

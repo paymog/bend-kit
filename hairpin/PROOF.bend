@@ -2,8 +2,8 @@ import Base
 import ./LAWS.bend as Laws
 import ./pure.bend as H
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
-import bend-kit-http@0.45.1.6/pure.bend as Pure
-import bend-kit-time@0.3.0.6/pure.bend as Time
+import bend-kit-http@0.46.0.0/pure.bend as Pure
+import bend-kit-time@0.4.0.0/pure.bend as Time
 import ./redirect-proof.bend as Redirect
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 

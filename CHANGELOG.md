@@ -8,6 +8,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `hairpin` 0.20.0.0: re-pin `bend-kit-http` to 0.46.0.0 and `bend-kit-time` to 0.4.0.0, whose 64-bit seconds are two `U32` halves (#1954).
 - `http` 0.46.0.0: re-pin `bend-kit-time` to 0.4.0.0 and `bend-kit-int` to 0.3.0.0, whose 64-bit values are two `U32` halves. `Http.clock.now` and `Http.clock.mono` return the new `Time` types (#1954).
 - `time` 0.4.0.0: `Instant` and `Duration` use the two-half `I64` of `int` 0.3.0.0. An RFC 3339 format and parse takes about 1 µs instead of 255 µs. Every law still holds. A caller must import `int` 0.3.0.0 to build or read the seconds (#1953).
 - `int` 0.3.0.0: `U64` and `I64` hold two `U32` halves, `W64{hi, lo}`, instead of a list of 64 bits. A multiply and add takes at most 6 ns instead of 64 µs, and a remainder about 0.2 µs instead of 59 µs. Every law still holds. Code that built or matched `Int.U64{Word(64n)}` or called the `Int.Int.*` helpers must change. `I64.from_i32` is new (#1952).
