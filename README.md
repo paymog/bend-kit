@@ -46,10 +46,10 @@ This section comes from entry-file imports and package versions. Run `scripts/re
 
 | Dependency pin | Consumers |
 |---|---|
-| `bend-kit-http@0.45.1.2` | `camber@0.19.2.3`, `jwt@0.18.1.0`, `llm@0.19.2.0`, `oauth2@0.18.1.0`, `sigv4@0.17.2.0` |
-| `bend-kit-http@0.46.0.0` | `hairpin@0.20.0.0`, `webhooks@0.18.0.0` |
-| `bend-kit-hairpin@0.19.1.1` | `jwt@0.18.1.0`, `llm@0.19.2.0`, `oauth2@0.18.1.0`, `sigv4@0.17.2.0` |
-| `bend-kit-hairpin@0.20.0.0` | `webhooks@0.18.0.0` |
+| `bend-kit-http@0.45.1.2` | `camber@0.19.2.3`, `jwt@0.18.1.0`, `llm@0.19.2.0` |
+| `bend-kit-http@0.46.0.0` | `hairpin@0.20.0.0`, `oauth2@0.19.0.0`, `sigv4@0.18.0.0`, `webhooks@0.18.0.0` |
+| `bend-kit-hairpin@0.19.1.1` | `jwt@0.18.1.0`, `llm@0.19.2.0` |
+| `bend-kit-hairpin@0.20.0.0` | `oauth2@0.19.0.0`, `sigv4@0.18.0.0`, `webhooks@0.18.0.0` |
 
 ## Native libraries
 
@@ -139,10 +139,10 @@ Each package README has the import, one example, and the limits that change the 
 |---|---|---|
 | [`crypto`](crypto) | `bend-kit-crypto@0.2.3.0/crypto.bend` | Digests (including RIPEMD-160 and HASH160), HMAC, HKDF, AEAD, scrypt, RSA, and P-256 through OpenSSL 3. |
 | [`secp256k1`](secp256k1) | `bend-kit-secp256k1@0.1.0.1/secp256k1.bend` | ECDSA, BIP340 Schnorr, and BIP32/BIP341 key tweaks on secp256k1 through libsecp256k1. |
-| [`oauth2`](oauth2) | `bend-kit-oauth2@0.18.1.0/oauth2.bend` | Client credentials, refresh, and authorization code with PKCE. |
+| [`oauth2`](oauth2) | `bend-kit-oauth2@0.19.0.0/oauth2.bend` | Client credentials, refresh, and authorization code with PKCE. |
 | [`authz`](authz) | `bend-kit-authz@0.1.0.0/authz.bend` | Pure authorization policies: deny-overrides, default deny, intersection, and fail-closed missing context. |
 | [`jwt`](jwt) | `bend-kit-jwt@0.18.1.0/jwt.bend` | HS256/384/512, RS256, and ES256, plus JWKS lookup. |
-| [`sigv4`](sigv4) | `bend-kit-sigv4@0.17.2.0/sigv4.bend` | AWS Signature V4 and S3 over `hairpin`. |
+| [`sigv4`](sigv4) | `bend-kit-sigv4@0.18.0.0/sigv4.bend` | AWS Signature V4 and S3 over `hairpin`. |
 | [`webhooks`](webhooks) | `bend-kit-webhooks@0.18.0.0/webhooks.bend` | Standard Webhooks, Stripe, and GitHub signature checks. |
 
 ### Programs
@@ -157,14 +157,14 @@ Each package README has the import, one example, and the limits that change the 
 | [`time`](time) | `bend-kit-time@0.4.0.0/time.bend` | Clocks, dates, RFC 3339, HTTP-date, and TZif zones. |
 | [`random`](random) | `bend-kit-random@0.2.0.0/random.bend` | Seeded xoshiro128**. Not for cryptography. |
 | [`concurrency`](concurrency) | `bend-kit-concurrency@0.2.0.0/concurrency.bend` | Parallel map and reduce, a worker pool, `select`, and `timeout`. |
-| [`scheduler`](scheduler) | `bend-kit-scheduler@0.5.0.0/queue.bend` | Pure deadline queues with proved due selection and ticket accounting, cancellation tokens, and bounded recurrence planning. |
+| [`scheduler`](scheduler) | `bend-kit-scheduler@0.6.0.0/queue.bend` | Pure deadline queues with proved due selection and ticket accounting, cancellation tokens, and bounded recurrence planning. |
 | [`resources`](resources) | `bend-kit-resources@0.1.0.1/resources.bend` | Bounded capacity pools with affine reservations and proved accounting across operation traces. |
 | [`journal`](journal) | `bend-kit-journal@0.4.0.3/journal.bend` | An append-only journal: checksummed frames, fsync'd appends, and proven crash recovery of the committed prefix. |
-| [`runner`](runner) | `bend-kit-runner@0.22.0.16/runner.bend` | A durable job runner: a journaled queue, a bounded pool, retry with dead tickets, a breaker per target, and an inbox for other fibers, with proven replay and journal compaction. Successful replay of arbitrary mixed snapshot and operation bytes preserves both trie invariants before and after recovery resets probes, without a payload round-trip assumption. A failed decode cannot yield a successful recovered state. Accepted snapshots have ordered pending heaps with exact cached sizes, unique queue ids, disjoint live/dead identities, matching dead lookup keys, a fresh next id, and valid retry maps with exactly one entry per live ticket. Orphan recovery preserves freshness and establishes the accounting proof's id conditions. |
+| [`runner`](runner) | `bend-kit-runner@0.23.0.0/runner.bend` | A durable job runner: a journaled queue, a bounded pool, retry with dead tickets, a breaker per target, and an inbox for other fibers, with proven replay and journal compaction. Successful replay of arbitrary mixed snapshot and operation bytes preserves both trie invariants before and after recovery resets probes, without a payload round-trip assumption. A failed decode cannot yield a successful recovered state. Accepted snapshots have ordered pending heaps with exact cached sizes, unique queue ids, disjoint live/dead identities, matching dead lookup keys, a fresh next id, and valid retry maps with exactly one entry per live ticket. Orphan recovery preserves freshness and establishes the accounting proof's id conditions. |
 | [`planner`](planner) | `bend-kit-planner@0.6.0.1/pure.bend` | Dependency plans with proved order, closure, completeness, true errors, minimal invalidation, and safe reuse. Import `planner.bend` for the parallel build runner. |
 | [`commands`](commands) | `bend-kit-commands@0.7.0.0/commands.bend` | Retry-safe commands: deduplication by id, recorded replies, and keyed rows, record, and outbox committed in one SQLite transaction, with proofs. |
 | [`cache`](cache) | `bend-kit-cache@0.3.2.0/cache.bend` | Cache validity: expiry, negative results, invalidation, and generation-safe fetch completion. |
-| [`notch`](notch) | `bend-kit-notch@0.5.0.0/notch.bend` | Leveled logfmt or JSON-lines logging. |
+| [`notch`](notch) | `bend-kit-notch@0.6.0.0/notch.bend` | Leveled logfmt or JSON-lines logging. |
 | [`tty`](tty) | `bend-kit-tty@0.2.0.0/tty.bend` | Terminal display width and ANSI styling. Terminal detection and size are in `os.bend`. |
 | [`router`](router) | `bend-kit-router@0.2.0.1/router.bend` | Prepared HTTP routes. Target parsing is `target.bend`. |
 | [`property`](property) | `bend-kit-property@0.4.0.4/property.bend` | Seeded generators, shrinking, and a property runner. |

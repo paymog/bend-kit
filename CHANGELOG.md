@@ -8,6 +8,8 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `notch` 0.6.0.0, `scheduler` 0.6.0.0, and `runner` 0.23.0.0: re-pin `bend-kit-time` to 0.4.0.0, whose 64-bit seconds are two `U32` halves, so the timestamp on each log line costs far less (#1955).
+- `oauth2` 0.19.0.0 and `sigv4` 0.18.0.0: re-pin `bend-kit-time` to 0.4.0.0, `bend-kit-http` to 0.46.0.0, and `bend-kit-hairpin` to 0.20.0.0. A caller must import those versions (#1955).
 - `webhooks` 0.18.0.0: re-pin `bend-kit-http` to 0.46.0.0, `bend-kit-hairpin` to 0.20.0.0, and `bend-kit-time` to 0.4.0.0, whose 64-bit seconds are two `U32` halves. A verify takes about 8.4 µs instead of 1,565 µs. The timestamp window law now covers every time and tolerance. A caller must import those versions (#1954).
 - `hairpin` 0.20.0.0: re-pin `bend-kit-http` to 0.46.0.0 and `bend-kit-time` to 0.4.0.0, whose 64-bit seconds are two `U32` halves (#1954).
 - `http` 0.46.0.0: re-pin `bend-kit-time` to 0.4.0.0 and `bend-kit-int` to 0.3.0.0, whose 64-bit values are two `U32` halves. `Http.clock.now` and `Http.clock.mono` return the new `Time` types (#1954).
