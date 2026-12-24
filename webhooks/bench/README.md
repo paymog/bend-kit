@@ -9,7 +9,7 @@ python3 run.py      # 3 runs per variant, median
 python3 run.py 5    # 5 runs
 ```
 
-You need `bend` (2.0.35, the version CI pins), `clang` with OpenSSL 3 (`brew install openssl@3`; set `OPENSSL_PREFIX` if it is not `/opt/homebrew/opt/openssl@3`), `cargo`, `npm`, `bun`, `node`, and `uv`. On the first run, Cargo fetches `standardwebhooks`, `npm` installs `standardwebhooks` into `out/js`, and `uv` fetches `standardwebhooks`. Binaries go to `out/`, which git ignores. The runner exits non-zero if a build or a run fails, or if any run prints a checksum other than `10000 msg_p5jXN8AQM9LWM0D4loKWxJek`. It prints the tool versions and a results table.
+You need `bend` (2.0.40, the version CI pins), `clang` with OpenSSL 3 (`brew install openssl@3`; set `OPENSSL_PREFIX` if it is not `/opt/homebrew/opt/openssl@3`), `cargo`, `npm`, `bun`, `node`, and `uv`. On the first run, Cargo fetches `standardwebhooks`, `npm` installs `standardwebhooks` into `out/js`, and `uv` fetches `standardwebhooks`. Binaries go to `out/`, which git ignores. The runner exits non-zero if a build or a run fails, or if any run prints a checksum other than `10000 msg_p5jXN8AQM9LWM0D4loKWxJek`. It prints the tool versions and a results table.
 
 ## Input
 
@@ -37,15 +37,15 @@ Bend takes the secrets on each call, so its `verify` decodes the secret every ti
 
 ## Results
 
-M4 Pro, macOS 26.6.2, Bend 2.0.32, Apple clang 17.0.0, OpenSSL 3.6.4, rustc 1.91.0, Bun 1.3.14, Node 24.0.1, Python 3.14.6. Median of three runs on 10,000 verifications. All checksums: `10000 msg_p5jXN8AQM9LWM0D4loKWxJek`.
+M4 Pro, macOS 27.2.1, Bend 2.0.40, Apple clang 21.0.0, OpenSSL 3.6.5, rustc 1.100.1, Bun 1.4.4, Node 24.22.1, Python 3.15.2. Median of five runs on 10,000 verifications. All checksums: `10000 msg_p5jXN8AQM9LWM0D4loKWxJek`.
 
 | variant | ms | µs/verify | vs fastest |
 |---|---:|---:|---:|
-| C / OpenSSL | 9.3 | 0.93 | 1.0× |
-| Rust / standardwebhooks | 10.6 | 1.06 | 1.1× |
-| Bun / standardwebhooks | 55.2 | 5.52 | 5.9× |
-| Node / standardwebhooks | 39.0 | 3.90 | 4.2× |
-| Python / standardwebhooks | 34.6 | 3.46 | 3.7× |
-| Bend / webhooks | 15,649.6 | 1,564.96 | 1686.0× |
+| C / OpenSSL | 8.7 | 0.87 | 1.0× |
+| Rust / standardwebhooks | 9.5 | 0.95 | 1.1× |
+| Bun / standardwebhooks | 33.2 | 3.32 | 3.8× |
+| Node / standardwebhooks | 39.7 | 3.97 | 4.6× |
+| Python / standardwebhooks | 33.1 | 3.31 | 3.8× |
+| Bend / webhooks | 84.1 | 8.41 | 9.7× |
 
 Bend verifies the raw body and decodes each supplied secret on every call; the other libraries use a verifier initialized before the timed loop. This measures the public verification API, not just OpenSSL's HMAC. It is not an apples-to-apples crypto throughput comparison.

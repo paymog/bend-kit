@@ -1,10 +1,10 @@
 import Base
 import ./LAWS.bend as Laws
 import ./pure.bend as W
-import bend-kit-int@0.2.0.0/int.bend as Int
+import bend-kit-int@0.3.0.0/int.bend as Int
 import bend-mathlib@0.8.0.0/nat.bend as N
 import ../bytes/canonical-model.bend as B
-import bend-kit-time@0.3.0.6/pure.bend as Time
+import bend-kit-time@0.4.0.0/pure.bend as Time
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import ./decimal-proof.bend as Decimal
 import ./window.bend as Window
@@ -115,5 +115,14 @@ def Laws.timestamp_syntax(s,t,accepted):
   +n = String.length(s)
   syntax(s,accepted_syntax(Bool.and(Bool.and(Nat.is_lt(0n,n),Nat.is_le(n,18n)),W.digits(s)),Int.I64.read(s),t,accepted))
 
-def Laws.window_extremes_keep_direction():
-  ({==},{==})
+def pick_verdict(old: Bool, ahead: Bool) -> {W.window.pick(old,ahead) == Laws.verdict(old,ahead) : Result<&1,&1,W.Err,Unit>}:
+  match old ahead:
+    case True{} _: {==}
+    case False{} True{}: {==}
+    case False{} False{}: {==}
+
+def Laws.window_direction(tol,now,ns,t):
+  +c = Window.check(tol,now,t)
+  %WindowProof.old(tol,now,t) : {W.window(tol,Time.Instant{now,ns},t) == Laws.verdict(_,Nat.is_gt(Nat.sub(Laws.rank(t),Laws.rank(now)),U32.to_nat(tol))) : Result<&1,&1,W.Err,Unit>}
+  %WindowProof.new(tol,now,t) : {W.window(tol,Time.Instant{now,ns},t) == Laws.verdict(Cmp.is_gt(c),_) : Result<&1,&1,W.Err,Unit>}
+  pick_verdict(Cmp.is_gt(c),Cmp.is_lt(c))

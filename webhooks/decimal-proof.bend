@@ -1,28 +1,45 @@
 import Base
 import ./pure.bend as W
-import ./int-bridge-proof.bend as Bridge
 import ../int/int.bend as Local
-import ../int/word-model.bend as M
 import ../int/PROOF.bend as CheckedInt
 import ../int/radixw-proof.bend as Radix
+import ../int/word-model.bend as M
+import ../int/hub/halves-proof.bend as H
+import ../int/hub/halves-shift-proof.bend as Shift
+import ../int/hub/halves-ops-proof.bend as O
+import ../int/hub/halves-text-proof.bend as Text
 import ../int/div-core-proof.bend as Div
 import ../lemmas/lemmas.bend as L
-import bend-kit-int@0.2.0.0/int.bend as Int
+import bend-kit-int@0.3.0.0/int.bend as Int
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def radix_room(+f: Nat, fits: N.le(4n,1n+f)) -> N.lt(10n,L.pow2(1n+f)):
   Radix.lift_f(f,4n,10n,{==},fits)
 
-def readback(+w: Word(64n)) ->
+def halves_maybe(m: Maybe<&2,Word(64n)>) -> Maybe<&2,Int.I64>:
+  match m:
+    case None{}: None{}
+    case Some{+w}: Some{Int.I64{H.halves(w)}}
+
+def halves_back(m: Maybe<&2,Int.W64>) -> {Int.I64.some(m) == halves_maybe(O.bits_maybe(m)) : Maybe<&2,Int.I64>}:
+  match m:
+    case None{}: {==}
+    case Some{+w}:
+      Equal.cong(Int.W64,Maybe<&2,Int.I64>,v => Some{Int.I64{v}},w,H.halves(H.word(w)),Equal.sym(Int.W64,H.halves(H.word(w)),w,H.halves_word(w)))
+
+def readback(+w: Int.W64) ->
     {Int.I64.read(Int.I64.show(Int.I64{w})) == Some{Int.I64{w}} : Maybe<&2,Int.I64>}:
   +s = Int.I64.show(Int.I64{w})
-  %Equal.sym(Maybe<&2,Word(64n)>,Int.Int.read(64n,True{},10,s),M.Int.read(64n,True{},10,s),Bridge.decimal_read(s)) :
-    {Int.I64.some(_) == Some{Int.I64{w}} : Maybe<&2,Int.I64>}
-  %Equal.sym(String,s,M.Int.show(64n,True{},10,w),Bridge.decimal_show(w)) :
-    {Int.I64.some(M.Int.read(64n,True{},10,_)) == Some{Int.I64{w}} : Maybe<&2,Int.I64>}
-  Equal.cong(Maybe<&2,Word(64n)>,Maybe<&2,Int.I64>,Int.I64.some,
-    M.Int.read(64n,True{},10,M.Int.show(64n,True{},10,w)),Some{w},
-    Radix.sread(63n,10,w,{==},{==},radix_room(63n,{==})))
+  +goal : Maybe<&2,Int.I64> = Some{Int.I64{w}}
+  %Equal.sym(Maybe<&2,Int.I64>,Int.I64.read(s),halves_maybe(O.bits_maybe(Int.W64.read(True{},10,s))),halves_back(Int.W64.read(True{},10,s))) :
+    {_ == goal : Maybe<&2,Int.I64>}
+  %Equal.sym(Maybe<&2,Word(64n)>,O.bits_maybe(Int.W64.read(True{},10,s)),M.Int.read(64n,True{},10,s),Text.ref_read(True{},10,s)) :
+    {halves_maybe(_) == goal : Maybe<&2,Int.I64>}
+  %Equal.sym(String,s,M.Int.show(64n,True{},10,H.word(w)),Text.ref_show(True{},10,w)) :
+    {halves_maybe(M.Int.read(64n,True{},10,_)) == goal : Maybe<&2,Int.I64>}
+  %Equal.sym(Maybe<&2,Word(64n)>,M.Int.read(64n,True{},10,M.Int.show(64n,True{},10,H.word(w))),Some{H.word(w)},
+    Radix.sread(63n,10,H.word(w),{==},{==},radix_room(63n,{==}))) : {halves_maybe(_) == goal : Maybe<&2,Int.I64>}
+  Equal.cong(Int.W64,Maybe<&2,Int.I64>,v => Some{Int.I64{v}},H.halves(H.word(w)),w,H.halves_word(w))
 
 def Syntax(+s: String, +max: Nat) -> Type:
   N.lt(0n,String.length(s)) & N.le(String.length(s),max) & {W.digits(s) == True{} : Bool}
@@ -151,14 +168,15 @@ def local_syntax(+k: Nat, +w: Word(64n), +nonnegative: {M.Int.msb(64n,w) == Fals
     Syntax(M.Int.show.if(_,64n,M.Int.bits(64n,10n),w),1n+k)
   unsigned_syntax(63n,k,w,room,radix_room(63n,{==}))
 
-def shown_syntax(+k: Nat, +w: Word(64n), +nonnegative: {Int.I64.is_neg(Int.I64{w}) == False{} : Bool},
-    room: N.lt(Word.to_nat(64n,w),Nat.pow(10n,1n+k))) ->
+def shown_syntax(+k: Nat, +w: Int.W64, +nonnegative: {Int.I64.is_neg(Int.I64{w}) == False{} : Bool},
+    room: N.lt(Int.W64.to_nat(w),Nat.pow(10n,1n+k))) ->
     Syntax(Int.I64.show(Int.I64{w}),1n+k):
-  %Equal.sym(String,Int.I64.show(Int.I64{w}),M.Int.show(64n,True{},10,w),Bridge.decimal_show(w)) : Syntax(_,1n+k)
-  local_syntax(k,w,
-    Equal.trans(Bool,M.Int.msb(64n,w),Int.Int.msb(64n,w),False{},Equal.sym(Bool,Int.Int.msb(64n,w),M.Int.msb(64n,w),Bridge.msb_go(64n,False{},w)),nonnegative),room)
+  %Equal.sym(String,Int.I64.show(Int.I64{w}),M.Int.show(64n,True{},10,H.word(w)),Text.ref_show(True{},10,w)) : Syntax(_,1n+k)
+  local_syntax(k,H.word(w),
+    Equal.trans(Bool,M.Int.msb(64n,H.word(w)),Int.W64.msb(w),False{},Equal.sym(Bool,Int.W64.msb(w),M.Int.msb(64n,H.word(w)),Shift.ref_msb(w)),nonnegative),
+    (%Shift.ref_to_nat(w) : N.lt(_,Nat.pow(10n,1n+k)); room))
 
-def parsed(+w: Word(64n), ok: Syntax(Int.I64.show(Int.I64{w}),18n)) ->
+def parsed(+w: Int.W64, ok: Syntax(Int.I64.show(Int.I64{w}),18n)) ->
     {W.ts.read(Int.I64.show(Int.I64{w})) == Done{Int.I64{w}} : Result<&1,&1,W.Err,Int.I64>}:
   (nonempty,width,digits) = ok
   +s = Int.I64.show(Int.I64{w})
@@ -173,7 +191,7 @@ def parsed(+w: Word(64n), ok: Syntax(Int.I64.show(Int.I64{w}),18n)) ->
     {W.ts.some(True{},_) == Done{Int.I64{w}} : Result<&1,&1,W.Err,Int.I64>}
   {==}
 
-def timestamp(+w: Word(64n), +nonnegative: {Int.I64.is_neg(Int.I64{w}) == False{} : Bool},
-    room: N.lt(Word.to_nat(64n,w),Nat.pow(10n,18n))) ->
+def timestamp(+w: Int.W64, +nonnegative: {Int.I64.is_neg(Int.I64{w}) == False{} : Bool},
+    room: N.lt(Int.W64.to_nat(w),Nat.pow(10n,18n))) ->
     {W.ts.read(Int.I64.show(Int.I64{w})) == Done{Int.I64{w}} : Result<&1,&1,W.Err,Int.I64>}:
   parsed(w,shown_syntax(17n,w,nonnegative,room))

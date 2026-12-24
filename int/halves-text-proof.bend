@@ -1,5 +1,6 @@
 import Base
 import ./int.bend as New
+import ./int.bend as Own
 import ./word-model.bend as M
 import ./halves-proof.bend as H
 import ./halves-shift-proof.bend as Shift
@@ -8,6 +9,57 @@ import ./halves-ops-proof.bend as O
 import ./radixw-proof.bend as Radix
 import ../lemmas/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
+
+# The model takes its digits from the local int.bend, and New can be the published one.
+def digit_if(b: Bool, d: U32) -> {New.Radix.digit.if(b, d) == Own.Radix.digit.if(b, d) : Char}:
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def digit(+d: U32) -> {New.Radix.digit(d) == Own.Radix.digit(d) : Char}:
+  digit_if(U32.is_lt(d, 10), d)
+
+def value_lower(b: Bool, c: U32) -> {New.Radix.value.lower(b, c) == Own.Radix.value.lower(b, c) : U32}:
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def value_upper(b: Bool, +c: U32) -> {New.Radix.value.upper(b, c) == Own.Radix.value.upper(b, c) : U32}:
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      value_lower(New.Radix.in(c, 97, 122), c)
+
+def value_if(b: Bool, +c: U32) -> {New.Radix.value.if(b, c) == Own.Radix.value.if(b, c) : U32}:
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      value_upper(New.Radix.in(c, 65, 90), c)
+
+def value(+c: U32) -> {New.Radix.value(c) == Own.Radix.value(c) : U32}:
+  value_if(New.Radix.in(c, 48, 57), c)
+
+def sign_if(neg: Bool, pos: Bool, c: Char, t: String) -> {New.Radix.sign.if(neg, pos, c, t) == Own.Radix.sign.if(neg, pos, c, t) : Bool & String}:
+  match neg pos:
+    case True{} _:
+      {==}
+    case False{} True{}:
+      {==}
+    case False{} False{}:
+      {==}
+
+def sign(s: String) -> {New.Radix.sign(s) == Own.Radix.sign(s) : Bool & String}:
+  match s:
+    case SNil{}:
+      {==}
+    case SCon{Chr{+x}, t}:
+      sign_if(U32.is_eq(x, 45), U32.is_eq(x, 43), Chr{x}, t)
 
 # Text in radix r: both sides print and parse the same digits.
 def small_value(+r: U32) -> {Word.to_nat(64n, H.word(New.W64{0, r})) == U32.to_nat(r) : Nat}:
@@ -31,8 +83,9 @@ def show_go(f: Nat, +b: New.W64, +acc: String, z: Bool, qr: New.W64 & New.W64) -
       (+q, +r) = qr
       +acc2 = {SCon{New.Radix.digit(U32.from_nat(New.W64.to_nat(r))), acc} : String}
       +l = New.W64.show.go(g, b, acc2, New.W64.is_zero(q), New.W64.udivmod(64n, q, b))
-      %Shift.ref_to_nat(r) : {l == M.Int.show.go(g, 64n, H.word(b), SCon{New.Radix.digit(U32.from_nat(_)), acc},
+      %Shift.ref_to_nat(r) : {l == M.Int.show.go(g, 64n, H.word(b), SCon{Own.Radix.digit(U32.from_nat(_)), acc},
         M.Int.is_zero(64n, H.word(q)), M.Int.udivmod.go(64n, H.word(q), 64n, H.word(b))) : String}
+      %digit(U32.from_nat(New.W64.to_nat(r))) : {l == M.Int.show.go(g, 64n, H.word(b), SCon{_, acc}, M.Int.is_zero(64n, H.word(q)), M.Int.udivmod.go(64n, H.word(q), 64n, H.word(b))) : String}
       %O.ref_is_zero(q) : {l == M.Int.show.go(g, 64n, H.word(b), acc2, _, M.Int.udivmod.go(64n, H.word(q), 64n, H.word(b))) : String}
       %D.ref_udivmod(q, b) : {l == M.Int.show.go(g, 64n, H.word(b), acc2, New.W64.is_zero(q), _) : String}
       show_go(g, b, acc2, New.W64.is_zero(q), New.W64.udivmod(64n, q, b))
@@ -88,6 +141,7 @@ def read_step(+b: New.W64, +r: U32, st: Maybe<&2, New.W64>, +x: U32) ->
     case None{}:
       {==}
     case Some{+acc}:
+      %value(x) : {O.bits_maybe(New.W64.read.step(b, r, Some{acc}, x)) == M.Int.read.dig(U32.is_lt(_, r), 64n, H.word(b), H.word(acc), _) : Maybe<&2, Word(64n)>}
       read_dig(U32.is_lt(New.Radix.value(x), r), b, acc, New.Radix.value(x))
 
 def read_go(s: String, +b: New.W64, +r: U32, +st: Maybe<&2, New.W64>) ->
@@ -153,6 +207,7 @@ def read_split(+s: Bool, +r: U32, p: Bool & String) -> {O.bits_maybe(New.W64.rea
 def read_if(ok: Bool, +s: Bool, +r: U32, +t: String) -> {O.bits_maybe(New.W64.read.if(ok, s, r, t)) == M.Int.read.if(ok, 64n, s, r, t) : Maybe<&2, Word(64n)>}:
   match ok:
     case True{}:
+      %sign(t) : {O.bits_maybe(New.W64.read.if(True{}, s, r, t)) == M.Int.read.split(s, 64n, r, _) : Maybe<&2, Word(64n)>}
       read_split(s, r, New.Radix.sign(t))
     case False{}:
       {==}
