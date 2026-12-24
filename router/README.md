@@ -3,8 +3,8 @@
 Prepared HTTP routes. Registration is checked. Resolution picks the most specific path, then the method.
 
 ```bend
-import bend-kit-router@0.2.0.1/router.bend as Router
-import bend-kit-router@0.2.0.1/target.bend as Target
+import bend-kit-router@0.2.1.0/router.bend as Router
+import bend-kit-router@0.2.1.0/target.bend as Target
 ```
 
 `target.bend` is a separate import. `router.bend` uses it and does not re-export it.

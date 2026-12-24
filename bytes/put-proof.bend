@@ -7,7 +7,7 @@ import ./canonical-proof.bend as Canonical
 import ./reverse-proof.bend as Reverse
 import ./roundtrip-proof.bend as Roundtrip
 import ../lemmas/array.bend as Tree
-import bend-kit-int@0.2.0.0/int.bend as Int
+import bend-kit-int@0.3.0.0/int.bend as Int
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 import bend-mathlib@0.8.0.0/bool.bend as MBool
@@ -168,8 +168,7 @@ def put64_canon(ok: Bool, +len: U32, +t: Tree.Tree<U32>, +i: U32, +be: Bool, +x:
       h
 
 def canonical_put64.tree(+len: U32, +t: Tree.Tree<U32>, +i: U32, +be: Bool, +v: Int.U64, +h: Canon(len, t), +limit: Nat, +hn: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {Bytes.canonical(Bytes.put64(Bytes.Bytes{len, Tree.reify(U32, t)}, i, be, v)) == True{} : Bool}:
-  +hi = Int.U64.to_u32(Int.U64.shr(v, 32n))
-  +lo = Int.U64.to_u32(v)
+  Int.U64{Int.W64{+hi, +lo}} = v
   put64_canon(Bytes.fits(len, i, 8), len, t, i, be, Bool.pick(U32, be, hi, lo), Bool.pick(U32, be, lo, hi), h, limit, hn, hu)
 
 def canonical_put.snapshot(+len: U32, -a: Array<U32>, +i: U32, +n: U32, +be: Bool, +v: U32, +h: {Bytes.canonical(Bytes.Bytes{len, a}) == True{} : Bool}, +limit: Nat, +hn: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n)), snap: Tree.Snapshot(U32, a)) -> {Bytes.canonical(Bytes.put(Bytes.Bytes{len, a}, i, n, be, v)) == True{} : Bool}:

@@ -4,7 +4,7 @@ import ./histogram-mass-proof.bend as M
 import ../lemmas/perfect.bend as P
 import ../lemmas/lemmas.bend as L
 import ../f32array/codec-model.bend as Frame
-import bend-kit-f64@0.1.4.0/f64.bend as F
+import bend-kit-f64@0.1.4.3/f64.bend as F
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def zero() -> F.F64: F.F64.zero()

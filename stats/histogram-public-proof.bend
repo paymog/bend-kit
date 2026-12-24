@@ -9,7 +9,7 @@ import ../lemmas/array.bend as A
 import ../lemmas/perfect.bend as P
 import ../lemmas/lemmas.bend as L
 import ../f32array/allocation-proof.bend as Alloc
-import bend-kit-f64@0.1.4.0/f64.bend as F
+import bend-kit-f64@0.1.4.3/f64.bend as F
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def zero_prefix(+k: Nat,+n: Nat) -> {M.prefix(k,Alloc.replicate(U32,0,n)) == 0n : Nat}:

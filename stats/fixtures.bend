@@ -1,6 +1,6 @@
 # Fixed inputs with reference outputs, run as compiled assertions by check.bend.
 import Base
-import bend-kit-f64@0.1.4.0/f64.bend as F
+import bend-kit-f64@0.1.4.3/f64.bend as F
 import ./stats.bend as S
 
 def fx.if(same: Bool, name: String, got: String, want: String) -> IO(Unit):

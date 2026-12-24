@@ -1,6 +1,6 @@
 # Byte buffers packed four bytes to a U32, with bounds-checked access. Source: https://github.com/paymog/bend-kit/tree/main/bytes
 import Base
-import bend-kit-int@0.2.0.0/int.bend as Int
+import bend-kit-int@0.3.0.0/int.bend as Int
 
 # Bytes{len, buf}: byte i is bits 8*(i%4) of buf[i/4]. buf has the fewest 2^d words
 # that hold len bytes. Every byte at or past len is 0, so equal buffers have equal words.
@@ -255,9 +255,9 @@ def set.u32le(b: Bytes, +i: U32, +v: U32) -> Bytes:
 def u64.of(be: Bool, +x: U32, +y: U32) -> Int.U64:
   match be:
     case True{}:
-      Int.U64.or(Int.U64.shl(Int.U64.from_u32(x), 32n), Int.U64.from_u32(y))
+      Int.U64{Int.W64{x, y}}
     case False{}:
-      Int.U64.or(Int.U64.shl(Int.U64.from_u32(y), 32n), Int.U64.from_u32(x))
+      Int.U64{Int.W64{y, x}}
 
 def u64.join(+be: Bool, x: Maybe<&2, U32>, y: Maybe<&2, U32>) -> Maybe<&2, Int.U64>:
   match x y:
@@ -292,10 +292,9 @@ def put64.if(ok: Bool, +len: U32, buf: Array<U32>, +i: U32, +be: Bool, +x: U32, 
     case False{}:
       Bytes{len, buf}
 
-def put64(b: Bytes, +i: U32, +be: Bool, +v: Int.U64) -> Bytes:
+def put64(b: Bytes, +i: U32, +be: Bool, v: Int.U64) -> Bytes:
   Bytes{+len, buf} = b
-  +hi = Int.U64.to_u32(Int.U64.shr(v, 32n))
-  +lo = Int.U64.to_u32(v)
+  Int.U64{Int.W64{+hi, +lo}} = v
   put64.if(fits(len, i, 8), len, buf, i, be, Bool.pick(U32, be, hi, lo), Bool.pick(U32, be, lo, hi))
 
 # v at byte i. Nothing changes when its 8 bytes would run past len.

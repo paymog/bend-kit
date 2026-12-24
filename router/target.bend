@@ -1,5 +1,5 @@
 import Base
-import bend-kit-url@0.4.1.0/url.bend as Url
+import bend-kit-url@0.4.2.0/url.bend as Url
 
 type Query is Data:
   Query{key: String, value: String}

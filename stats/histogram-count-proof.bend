@@ -5,7 +5,7 @@ import ./histogram-mass-proof.bend as M
 import ../lemmas/array.bend as A
 import ../lemmas/perfect.bend as P
 import ../lemmas/lemmas.bend as L
-import bend-kit-f64@0.1.4.0/f64.bend as F
+import bend-kit-f64@0.1.4.3/f64.bend as F
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def n(+x: U32) -> Nat: U32.to_nat(x)

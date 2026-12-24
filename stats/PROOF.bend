@@ -4,7 +4,7 @@ import ./stats.bend as S
 import bend-mathlib@0.8.0.0/nat.bend as N
 import bend-mathlib@0.8.0.0/u32.bend as U
 import ../lemmas/lemmas.bend as L
-import bend-kit-f64@0.1.4.0/f64.bend as F
+import bend-kit-f64@0.1.4.3/f64.bend as F
 import ./histogram-public-proof.bend as Hist
 import ./histogram-mass-proof.bend as HistMass
 import ./histogram-count-proof.bend as HistCount
