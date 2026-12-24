@@ -7,7 +7,7 @@ import ../bytes/append-proof.bend as P
 import ../bytes/lane-proof.bend as Lane
 import ../bytes/bytes.bend as Local
 import ../lemmas/array.bend as T
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-bytes@0.4.0.0/bytes.bend as B
 
 def Octets(+s: String) -> Data:
   match s:

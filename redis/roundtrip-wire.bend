@@ -2,7 +2,7 @@ import Base
 import ./pure.bend as R
 import ./encode-view.bend as V
 import ./trace-buffer-proof.bend as B
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def reply(buf: Bytes.Bytes,v: R.Val) -> Bytes.Bytes & R.Step:

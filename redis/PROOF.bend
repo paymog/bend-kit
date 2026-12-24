@@ -4,7 +4,7 @@ import ./encode-admission-proof.bend as Admission
 import ./decoder-entry-proof.bend as Entry
 import ../lemmas/array.bend as Tree
 import ./pure.bend as R
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 import ./head-phase-proof.bend as Head
 import ./blob-prefix-proof.bend as Blob

@@ -1,6 +1,6 @@
 import Base
 import ./pure.bend as R
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def line_ok(r: Bytes.Bytes & Bool) -> Bool:
   (b,ok) = r

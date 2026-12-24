@@ -7,7 +7,7 @@ import ./uint-proof.bend as Uint
 import ./feed-proof.bend as F
 import ./window-proof.bend as W
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 type Layout<-la: U32,-a: Tree.Tree<U32>,-lb: U32,-b: Tree.Tree<U32>,-lim: Nat> is Data:

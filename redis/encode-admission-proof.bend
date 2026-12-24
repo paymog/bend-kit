@@ -2,7 +2,7 @@ import Base
 import ./pure.bend as R
 import ./encode-domain.bend as M
 import ./encode-view.bend as V
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def info(st: R.E) -> M.Flags:
   R.E{o,ok,n} = st

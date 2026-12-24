@@ -9,7 +9,7 @@ import ./decode-wire-path-proof.bend as P
 import ./decode-wire-split-proof.bend as Split
 import ../bytes/append-proof.bend as Text
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def value(v: V.V) -> R.Val:
   match v:

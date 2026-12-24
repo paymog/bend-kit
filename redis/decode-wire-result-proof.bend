@@ -10,7 +10,7 @@ import ./decode-wire-path-proof.bend as Path
 import ./decode-wire-forest-proof.bend as Walk
 import ../bytes/append-proof.bend as P
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 

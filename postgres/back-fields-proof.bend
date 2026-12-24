@@ -5,7 +5,7 @@ import ./cursor-pair-proof.bend as P
 import ./cursor-compose-proof.bend as J
 import ./names-pair-proof.bend as Names
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def ready_flag(valid: Bool,+la: U32,+a: Tree.Tree<U32>,+i: U32,+ae: U32,+lb: U32,+b: Tree.Tree<U32>,+j: U32,+be: U32,+ok: Bool,+s: String,+code: U32,
   views: P.Windows<la,a,i,ae,lb,b,j,be,s>) ->

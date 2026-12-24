@@ -1,5 +1,5 @@
 import Base
-import bend-kit-hash@0.3.2.4/hash.bend as H
+import bend-kit-hash@0.4.0.0/hash.bend as H
 import ./crc-reference.bend as Ref
 import ./crc-linear-proof.bend as Lin
 import ./crc-word-proof.bend as WordP

@@ -3,7 +3,7 @@ import ./uint-proof.bend as U
 import ./encode-lanes-proof.bend as E
 import ../bits/field-proof.bend as F
 import ../bytes/append-proof.bend as P
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-bytes@0.4.0.0/bytes.bend as B
 
 def one(+v: U32) -> String: SCon{Chr{B.b8(v)},SNil{}}
 def push(+acc: U32,+v: U32) -> U32: U32.or(U32.shln(acc,8n),B.b8(v))

@@ -6,7 +6,7 @@ import ./frame-header-proof.bend as H
 import ./frame-body-proof.bend as B
 import ./frame-span-proof.bend as S
 import ../lemmas/array.bend as T
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def reader(+len: U32,+t: T.Tree<U32>,+i: U32) -> C.Reader: C.Reader{K.bytes(len,t),i}
 def edge(+i: U32,+size: U32) -> U32: U32.add(U32.add(i,1),size)

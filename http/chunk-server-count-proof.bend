@@ -5,7 +5,7 @@ import ./chunk-acc-proof.bend as Acc
 import ./chunk-body-proof.bend as PartsBody
 import ./chunk-parts-proof.bend as Parts
 import ./chunk-view-proof.bend as View
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 

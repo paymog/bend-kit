@@ -13,7 +13,7 @@ import ./window-proof.bend as W
 import ./window-rest-proof.bend as R
 import ../bytes/append-proof.bend as P
 import ../lemmas/array.bend as T
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-bytes@0.4.0.0/bytes.bend as B
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 type Read<-A: Type,-len: U32,-t: T.Tree<U32>,-edge: U32,-ok: Bool,-out: C.Cur & A,-value: A,-tail: String> is Type:

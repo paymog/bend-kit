@@ -6,7 +6,7 @@ import ./chunk-view-proof.bend as View
 import ./body-concat-proof.bend as Body
 import ./packed-input-proof.bend as Input
 import ./response-proof.bend as Response
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 

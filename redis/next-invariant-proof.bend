@@ -10,7 +10,7 @@ import ./transition-rebase-proof.bend as Step
 import ./head-invariant-proof.bend as Head
 import ./state-view-proof.bend as View
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 type Observation<-r: Bytes.Bytes & R.St,-len: U32,-a: Tree.Tree<U32>,-cut: U32> is Type:

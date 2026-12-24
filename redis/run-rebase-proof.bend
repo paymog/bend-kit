@@ -12,7 +12,7 @@ import ./head-step-rebase-proof.bend as Head
 import ./line-step-rebase-proof.bend as Line
 import ./item-prefix-proof.bend as Item
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def shape(+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32>,+prior: String,+limit: Nat,

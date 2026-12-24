@@ -1,7 +1,7 @@
 # Fixed inputs with reference outputs, run as compiled assertions by check.bend.
 import Base
 import ./text.bend as T
-import bend-kit-tty@0.1.0.2/text.bend as Tty
+import bend-kit-tty@0.2.1.0/text.bend as Tty
 
 def fx.if(same: Bool, name: String, got: String, want: String) -> IO(Unit):
   match same:

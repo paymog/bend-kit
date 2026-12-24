@@ -1,7 +1,7 @@
 import Base
 import ./pure.bend as Http
 import ./head-proof.bend as Head
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def done(+xs: List<&2, String>, closed: Bool, +head: Bool, -res: Http.Res, -rest: Maybe<&1, Bytes.Bytes>) ->
     {Http.rv.go(xs, closed, head, Http.RtDone{res, rest}) == Http.RtDone{res, rest} : Http.Rt}:

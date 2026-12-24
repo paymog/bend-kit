@@ -6,7 +6,7 @@ import ../bytes/append-proof.bend as P
 import ../bytes/hub-proof.bend as H
 import ../lemmas/array.bend as T
 import ../lemmas/perfect.bend as Z
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-bytes@0.4.0.0/bytes.bend as B
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def trace(n: Nat,+t: T.Tree<U32>,+i: U32,+acc: String,+v: U32) -> String:

@@ -11,7 +11,7 @@ import ./blob-invariant-proof.bend as BInv
 import ./item-prefix-proof.bend as Item
 import ./run-fuel-proof.bend as Fuel
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as N
 import ./nonpark-proof.bend as Stop
 

@@ -4,7 +4,7 @@ import ./cursor-proof.bend as K
 import ./cursor-pair-proof.bend as P
 import ./cursor-compose-proof.bend as Join
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def some(+la: U32,+a: Tree.Tree<U32>,+ae: U32,+lb: U32,+b: Tree.Tree<U32>,+be: U32,
   -ra: C.Cur & Bytes.Bytes,-rb: C.Cur & Bytes.Bytes,r: P.Related<Bytes.Bytes,la,a,ae,lb,b,be,ra,rb>) ->

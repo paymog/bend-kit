@@ -2,7 +2,7 @@ import Base
 import ./pure.bend as R
 import ./item-prefix-proof.bend as Item
 import ./line-prefix-proof.bend as Line
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def active(s: R.St) -> Type:
   match s:

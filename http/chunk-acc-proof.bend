@@ -5,7 +5,7 @@ import ./chunk-body-proof.bend as PartsBody
 import ./body-concat-proof.bend as Body
 import ./head-resume-proof.bend as Head
 import ../bytes/append-proof.bend as Packed
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def extend(o: Http.Dco, tail: String) -> Http.Dco:
   Http.Dco{st, acc, rest} = o

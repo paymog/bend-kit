@@ -14,7 +14,7 @@ import ./head-invariant-proof.bend as Head
 import ./nonpark-proof.bend as Stop
 import ./state-view-proof.bend as View
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def enough(+f: Nat,+cap: Nat,r: Bytes.Bytes & R.St,room: N.le(f,cap),halt: {Fuel.halted(f,r) == True{} : Bool}) ->

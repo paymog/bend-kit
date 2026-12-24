@@ -13,7 +13,7 @@ import ../bytes/append-proof.bend as P
 import ./encode-image-proof.bend as I
 import ./frame-next-proof.bend as Next
 import ../lemmas/array.bend as T
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-bytes@0.4.0.0/bytes.bend as B
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 type Rebuilt<-tag: U32,-len: U32,-t: T.Tree<U32>,-i: U32,-end: U32,-pos: U32,-p: String,-lim: Nat> is Type:

@@ -1,6 +1,6 @@
 import Base
 import ./redis.bend as R
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import ./pure.bend as Pure
 import ./fixtures.bend as Fx
 

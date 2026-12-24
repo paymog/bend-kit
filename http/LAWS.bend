@@ -1,7 +1,7 @@
 import Base
 import ./pure.bend as Http
-import bend-kit-url@0.4.1.0/url.bend as Url
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-url@0.4.2.0/url.bend as Url
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import ./request-proof.bend as Request
 import ./head-proof.bend as Head
 import ./chunk-proof.bend as Chunk

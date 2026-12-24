@@ -7,7 +7,7 @@ import ./take-proof.bend as Take
 import ../bytes/hub-proof.bend as Hub
 import ../bytes/slice-proof.bend as S
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def count(+len: U32,+i: U32,+n: U32) -> U32: S.slice_count(i,n,len)

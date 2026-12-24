@@ -3,7 +3,7 @@ import ./archive.bend as Z
 import ./header-array-proof.bend as A
 import ./header-entry-proof.bend as E
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-bytes@0.4.0.0/bytes.bend as B
 
 def window(+t: Tree.Tree<U32>, +len: U32, +p: U32) -> Bool:
   +x = E.at(t, p, 22)

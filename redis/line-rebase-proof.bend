@@ -13,7 +13,7 @@ import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import ./payload-prefix-proof.bend as Payload
 import ./line-prefix-proof.bend as Line
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def text(+tag: U32,+old: U32,+a: Tree.Tree<U32>,+len: U32,+b: Tree.Tree<U32>,
     +s: U32,+e: U32,+i: U32,+j: U32,+x: U32,+y: U32,+cut: U32,-stack: List<&1,R.Frame>,

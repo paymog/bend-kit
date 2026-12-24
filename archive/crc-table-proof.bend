@@ -2,7 +2,7 @@ import Base
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/bool.bend as MB
 import bend-mathlib@0.8.0.0/nat.bend as N
-import bend-kit-hash@0.3.2.4/hash.bend as H
+import bend-kit-hash@0.4.0.0/hash.bend as H
 import ./crc-reference.bend as Ref
 
 def cat(n: Nat, +a: Word(n), +b: Word(24n)) -> Word(Nat.add(n, 24n)):

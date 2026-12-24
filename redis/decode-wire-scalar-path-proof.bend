@@ -9,7 +9,7 @@ import ./decode-wire-leaf-proof.bend as Leaf
 import ./decode-wire-forest-proof.bend as Walk
 import ../bytes/append-proof.bend as P
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def scalar(+k: Path.Scalar,+prefix: String,+tail: String,+len: U32,+a: Tree.Tree<U32>,+n: U32,+b: Tree.Tree<U32>,+limit: Nat,+env: C.Buffer<len,a,limit>,
     data: B.Valid<n,b,limit>,+stk: Walk.Saved,clean: Line.NoCR(B.Text(n,b)),

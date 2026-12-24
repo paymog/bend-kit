@@ -1,7 +1,7 @@
 import Base
 import ./codec.bend as C
 import ./cursor-fault-proof.bend as F
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-bytes@0.4.0.0/bytes.bend as B
 
 def stop(f: Nat,buf: B.Bytes,+i: U32,+e: U32,acc: List<&1,C.Notice>) ->
   F.Fault<List<&1,C.Notice>,C.notices(f,C.Stop{F.stopped(buf,i,e),acc})>:
