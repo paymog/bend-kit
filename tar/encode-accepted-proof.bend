@@ -4,7 +4,7 @@ import ./frame-write-proof.bend as Frame
 import ../bytes/canonical-model.bend as M
 import ../bytes/decimal-proof.bend as D
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def none_gives_none(xs: List<&1, Tar.Entry>) -> {Tar.enc.go(xs, None{}) == None{} : Maybe<&1, Bytes.Bytes>}:
   match xs:

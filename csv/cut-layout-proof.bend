@@ -3,7 +3,7 @@ import ./roundtrip-model.bend as M
 import ./split-pieces-proof.bend as P
 import ./field-window-proof.bend as W
 import ../bytes/append-proof.bend as Packed
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def Layout(+txt: String, +m: U32, +last: U32, cuts: List<&2, U32>, reversed: List<&2, String>) -> Data:
   match cuts reversed:

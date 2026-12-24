@@ -10,7 +10,7 @@ import ./frame-bytes-proof.bend as Wire
 import ./frame-header-proof.bend as Head
 import ../bytes/canonical-model.bend as Model
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 
 # The observable buffer prefix followed by all pending bits.

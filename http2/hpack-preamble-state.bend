@@ -9,7 +9,7 @@ import ./hpack-dynamic-index.bend as Index
 import ./hpack-table-length.bend as Length
 import ./hpack-table-modes.bend as Modes
 import ./hpack-budgets.bend as Budget
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 
 def updated(+n: U32, st: Hp.State) -> Hp.State:

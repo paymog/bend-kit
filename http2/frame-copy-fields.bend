@@ -14,7 +14,7 @@ import ./frame-id-ugo.bend as Ugo
 import ./frame-octet-proof.bend as Octet
 import ./frame-round-proof.bend as Round
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 
 def tree(+m: U32, +n: U32, +len: U32, +kind: U32, +flags: U32, +id: U32, +src: Tree.Tree<U32>) -> Tree.Tree<U32>:

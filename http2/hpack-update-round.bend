@@ -3,7 +3,7 @@ import ./hpack.bend as Hp
 import ./hpack-integer-span.bend as Int
 import ./hpack-representation-wire.bend as Wire
 import ./hpack-step-round.bend as Step
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 # An update consumes bytes and fuel without marking a field as seen.
 def traverse.next(+fuel: Nat, +next: Hp.State, -b: Bytes.Bytes, +at: U32, +len: U32) ->

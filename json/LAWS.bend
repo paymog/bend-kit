@@ -1,6 +1,6 @@
 import Base
 import ./json.bend as Json
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import ./last-field.bend as Lookup
 import ./value-model.bend as Model
 import ./number-proof.bend as Num

@@ -6,7 +6,7 @@ import ../bytes/hub-proof.bend as Hub
 import ../bytes/append-proof.bend as Packed
 import ../bytes/slice-proof.bend as Slice
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def byte(+len: U32, +t: Tree.Tree<U32>, +p: U32) -> H.Read(Tar.DByte, len, t, Tar.dec.byte(Bytes.Bytes{len, Tree.reify(U32, t)}, p)):
   %Equal.sym(Array<U32> & U32, Bytes.peek(Tree.reify(U32, t), p), (Tree.reify(U32, t), Packed.peek(t, p)), Hub.peek(t, p)) :

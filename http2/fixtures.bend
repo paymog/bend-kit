@@ -1,6 +1,6 @@
 # Fixed inputs with reference outputs, run as compiled assertions by check.bend.
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import ./http2.bend as H
 import ./huffman.bend as Huff
 import ./hpack.bend as Hp

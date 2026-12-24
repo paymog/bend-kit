@@ -1,7 +1,7 @@
 # Generated from json/value-model.bend by python3 scripts/gen-hub-proof.py.
 import Base
 import bend-kit-json@0.7.3.3/json.bend as Json
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import ../structure-proof.bend as Tree
 import ../value-model.bend as Shared
 

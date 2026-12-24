@@ -6,7 +6,7 @@ import ./string-scan-proof.bend as StrScan
 import ../value-scan-proof.bend as Shared
 import ../number-scan-proof.bend as NumScan2
 import bend-kit-json@0.7.3.3/json.bend as Json
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import ../../lemmas/array.bend as AT
 import ./value-model.bend as Model
 import ./value-lead-proof.bend as Step

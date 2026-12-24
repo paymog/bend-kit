@@ -4,7 +4,7 @@ import ../bits/field-proof.bend as Field
 import ../runner/codec-proof.bend as Codec
 import ./frame-id-ugo.bend as Ugo
 import ./frame-len-read.bend as Read
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def wrap(+x: U32, +a: U32, +b: U32, +c: U32, +d: U32) -> U32:
   U32.or(U32.shln(U32.or(U32.shln(U32.or(U32.shln(U32.or(x, a), 8n), b), 8n), c), 8n), d)

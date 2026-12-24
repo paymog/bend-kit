@@ -1,5 +1,5 @@
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 # WHATWG Encoding §8.1.1, in replacement mode. This is the UTF-8
 # decoder itself, so an encoded U+FEFF is retained as a scalar.

@@ -2,7 +2,7 @@ import Base
 import ./pure.bend as D
 import ./answer-header-proof.bend as H
 import ./answer-scan-proof.bend as S
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def AfterQuestions(+an: U32,r: Bytes.Cursor & Bool) -> Data:
   (c,ok) = r

@@ -1,8 +1,8 @@
 # Fixed inputs with reference outputs, run as compiled assertions by check.bend.
 import Base
 import ./json.bend as Json
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-f64@0.1.4.0/f64.bend as F64
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
+import bend-kit-f64@0.1.4.3/f64.bend as F64
 
 def fx.if(same: Bool, name: String, got: String, want: String) -> IO(Unit):
   match same:

@@ -1,6 +1,6 @@
 import Base
 import ./hpack.bend as Hp
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def decode.end(+fuel: Nat, -c: Hp.Cursor, +st: Hp.State, +acc: List<&2, Hp.Field>, +seen: Bool) ->
     {Hp.decode.go(fuel, True{}, c, st, acc, seen) == Some{(st, List.reverse(&2, Hp.Field, acc))} : Maybe<&1, Hp.State & List<&2, Hp.Field>>}:

@@ -3,8 +3,8 @@
 A DNS codec and host lookup. `pure.bend` contains the codec and model helpers. `dns.bend` contains lookup IO.
 
 ```bend
-import bend-kit-dns@0.8.2.0/pure.bend as Pure
-import bend-kit-dns@0.8.2.0/dns.bend as Dns
+import bend-kit-dns@0.9.0.0/pure.bend as Pure
+import bend-kit-dns@0.9.0.0/dns.bend as Dns
 ```
 
 `query(id, name)` builds a standard A query, or `None` for an empty label, a label longer than 63 bytes, a non-ASCII label, or a name longer than 255 bytes in wire form (RFC 1035 §2.3.4). A final dot is accepted. `answer(id, msg)` returns the first A record for that id, skipping CNAMEs before it.
@@ -17,7 +17,7 @@ Use `Pure.query`, `Pure.answer`, `Pure.nameserver`, `Pure.nameservers`, `Pure.ho
 
 `resolve.pure` and `resolve.all.pure` check `/etc/hosts`, then the first three nameservers in `/etc/resolv.conf`. `resolve.at(host, ns)` asks one server. A silent server is two attempts of 5 seconds, then the next server. The UDP path still asks for A records only.
 
-This package imports `bend-kit-wire@0.4.9.0` and `bend-kit-bytes@0.3.3.3`.
+This package imports `bend-kit-wire@0.4.9.0` and `bend-kit-bytes@0.4.0.0`.
 
 The pure codec laws cover query admission, query and response round trips, response header validation, and bounded cursor reads. They do not cover the resolver IO in `effs/dns.c` or `effs/dns.js`.
 

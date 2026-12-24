@@ -4,7 +4,7 @@ import ./hpack-integer-wire.bend as Int
 import ./hpack-representation-wire.bend as Tag
 import ./hpack-packed-literal.bend as Pack
 import ./frame-bytes-proof.bend as Wire
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 
 def tail(+n: Nat, +v: U32, +active: Bool) -> MNat.le(String.length(Hp.integer.tail(n, v, active)), n):

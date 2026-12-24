@@ -8,7 +8,7 @@ import ./frame-header-proof.bend as Head
 import ./frame-bytes-proof.bend as Wire
 import ../bytes/append-proof.bend as Packed
 import ../bytes/buffer-proof.bend as Buffer
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def reverse(a, -T: Kind(a), xs: List<a, T>, -acc: List<a, T>, -out: List<a, T>) ->
     {List.reverse.go(a, T, List.reverse.go(a, T, xs, acc), out) == List.reverse.go(a, T, acc, List.append(a, T, xs, out)) : List<a, T>}:

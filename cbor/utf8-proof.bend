@@ -4,7 +4,7 @@ import ./cursor-proof.bend as Cur
 import ./writer-proof.bend as Writer
 import ../lemmas/array.bend as Tree
 import ../bytes/append-proof.bend as Packed
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 # The UTF-8 check reads its buffer and hands the same buffer back.
 def st.i(r: Array<U32> & U32 & Bool) -> U32:

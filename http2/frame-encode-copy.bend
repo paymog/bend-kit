@@ -3,7 +3,7 @@ import ./http2.bend as H
 import ./frame-copy-bridge.bend as Bridge
 import ../bytes/append-proof.bend as Packed
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def result(+len: U32, +src: Tree.Tree<U32>, +dst: Tree.Tree<U32>) -> Result<&1, &1, H.Error, Bytes.Bytes>:
   Done{Bytes.Bytes{U32.add(len, 9), Tree.reify(U32, Packed.copy(len, src, dst, 0, 9))}}

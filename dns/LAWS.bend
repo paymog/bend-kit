@@ -1,5 +1,5 @@
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import ./pure.bend as Dns
 import ./answer-header-proof.bend as Header
 import ./answer-record-proof.bend as Record

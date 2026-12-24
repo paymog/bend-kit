@@ -3,7 +3,7 @@ import ./tar.bend as Tar
 import ./header-roundtrip-proof.bend as R
 import ../bytes/append-proof.bend as Packed
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def read(+n: U32, +r: Tree.Tree<U32>, +i: U32, +ck: U32, +s: U32, +sz: U32, +kind: U32,
     good: {U32.is_eq(ck, R.Revised(s, r, i)) == True{} : Bool}, nz: {U32.is_eq(s, 0) == False{} : Bool},

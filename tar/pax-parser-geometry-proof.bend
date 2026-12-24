@@ -8,7 +8,7 @@ import ../bytes/append-proof.bend as Packed
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 def two_steps(+q: Nat, at_least: N.le(1n, q)) -> {Nat.add(q, 2n) == 3n+Nat.sub(q, 1n) : Nat}:
   +r = Nat.sub(q, 1n)
   %N.add_sub_of_le(1n, q, at_least) : {Nat.add(_, 2n) == 3n+r : Nat}

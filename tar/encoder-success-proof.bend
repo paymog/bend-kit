@@ -3,7 +3,7 @@ import ./encoder-frame-proof.bend as Frame
 import ./frame-write-proof.bend as F
 import ./tar.bend as Tar
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def result(+long: Bool, +ol: U32, +dl: U32, +nl: U32, +ob: Tree.Tree<U32>, +nb: Tree.Tree<U32>, +db: Tree.Tree<U32>, +tag: U32, +mode: U32) -> Bytes.Bytes:
   match long:

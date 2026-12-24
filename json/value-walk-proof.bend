@@ -12,7 +12,7 @@ import ./value-step-proof.bend as Seg
 import ./value-lead-proof.bend as Step
 import ./value-scan-proof.bend as V
 import ../lemmas/array.bend as AT
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 

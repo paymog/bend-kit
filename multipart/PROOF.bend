@@ -3,7 +3,7 @@ import ./chunk-shipped-proof.bend as Shipped
 import ./LAWS.bend as Laws
 import ./reject-proof.bend as Reject
 import ./multipart.bend as Mp
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 import ./roundtrip-proof.bend as Roundtrip
 import ./encode-frame-proof.bend as Enc

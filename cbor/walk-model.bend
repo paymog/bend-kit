@@ -5,7 +5,7 @@ import ./head-model.bend as H
 import ./value-model.bend as V
 import ./plan-proof.bend as P
 import ./encode-model-proof.bend as EM
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 # The octets the decoder reads for m, then tail.
 def ehead(hd: Bool, +major: U32, +k: Nat, +body: List<&2, U32>) -> List<&2, U32>:

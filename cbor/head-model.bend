@@ -1,6 +1,6 @@
 import Base
 import ./cbor.bend as Cbor
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 # The octets the encoder writes for heads, before the writer keeps their low 8 bits.
 def lead(+major: U32, +ai: U32) -> U32:

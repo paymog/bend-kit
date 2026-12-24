@@ -7,7 +7,7 @@ import ./frame-size-step.bend as Size
 import ./frame-suffix-zero.bend as End
 import ./frame-window-proof.bend as Window
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 
 def got(+max: U32, +len: U32, +kind: U32, +flags: U32, +id: U32, +t: Tree.Tree<U32>, b: Bytes.Bytes,

@@ -5,7 +5,7 @@ import ./header-write-proof.bend as W
 import ../bytes/append-proof.bend as Packed
 import ../bytes/hub-proof.bend as Hub
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def packed(+len: U32, +t: Tree.Tree<U32>) -> Bytes.Bytes:
   Bytes.Bytes{len, Tree.reify(U32, t)}

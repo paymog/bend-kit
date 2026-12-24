@@ -4,7 +4,7 @@ import ./parse-bounds-proof.bend as B
 import ./scan-bounds-proof.bend as S
 import ./scan-progress-proof.bend as P
 import ../lemmas/array.bend as T
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as N
 import bend-mathlib@0.8.0.0/bool.bend as BoolP
 

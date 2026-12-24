@@ -3,7 +3,7 @@ import Base
 import ./frame-buf.bend as Buf
 import ../bytes/append-proof.bend as Packed
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import ../bytes/bytes.bend as Local
 
 def depth_go_eq(f: Nat, more: Bool, +w: U32, +d: Nat, +cap: U32) ->

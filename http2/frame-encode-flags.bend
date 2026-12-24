@@ -6,7 +6,7 @@ import ../bytes/append-proof.bend as Packed
 import ../bytes/hub-proof.bend as Hub
 import ../bytes/put-proof.bend as Put
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 
 def put(+n: U32, +t: Tree.Tree<U32>, +i: U32, +w: U32, +v: U32, room: MNat.le(Nat.add(U32.to_nat(i), U32.to_nat(w)), U32.to_nat(n))) ->

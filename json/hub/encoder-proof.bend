@@ -1,7 +1,7 @@
 # Generated from json/encoder-proof.bend by python3 scripts/gen-hub-proof.py.
 import Base
 import bend-kit-json@0.7.3.3/json.bend as Json
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import ./value-model.bend as Model
 import ../structure-proof.bend as Tree
 import ../value-model.bend as Model2

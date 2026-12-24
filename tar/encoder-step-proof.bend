@@ -6,7 +6,7 @@ import ./tar.bend as Tar
 import ../bytes/append-proof.bend as Packed
 import ../bytes/hub-proof.bend as Hub
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def found(+nl: U32, +nt: Tree.Tree<U32>) -> Maybe<&2, U32>:
   Hub.find_from_tree(nl, nt, "\u{0}", 0)

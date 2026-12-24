@@ -1,7 +1,7 @@
 # A length that is not above the peer maximum skips the size error.
 import Base
 import ./http2.bend as H
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def sized(+max: U32, +len: U32, +kind: U32, +flags: U32, +stream: U32, b: Bytes.Bytes,
     small: {U32.is_gt(len, max) == False{} : Bool}) ->

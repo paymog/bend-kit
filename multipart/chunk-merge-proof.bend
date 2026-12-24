@@ -12,7 +12,7 @@ import ./header-parameters-proof.bend as Head
 import ./decode-all-proof.bend as Lead
 import ./frame-fuel-proof.bend as Frame
 import ./delimiter-width-proof.bend as Width
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-bytes@0.4.0.0/bytes.bend as B
 import ./chunk-first-proof.bend as First
 
 def prove(caps: Head.Caps, +b: String, +bound: Nat, +wide: N.le(bound, L.pow2(32n)), +nf: N.lt(String.length(Wire.delimiter(b)), bound), +a: Bytes.View, +x: Bytes.View,

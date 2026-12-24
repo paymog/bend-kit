@@ -1,7 +1,7 @@
 import Base
 import ./cbor.bend as C
 import ./LAWS.bend as Laws
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def M() -> Type:
   Maybe<&1, C.Plan>

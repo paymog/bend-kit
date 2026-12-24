@@ -5,7 +5,7 @@ import ./pax-decimal-proof.bend as Dec
 import ../bytes/append-proof.bend as Packed
 import ../bytes/hub-proof.bend as Hub
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def prefix(+len: U32, +d: U32) -> Tree.Tree<U32>:
   Dec.put(U32.to_nat(d), Packed.alloc(len), U32.sub(d, 1), len)

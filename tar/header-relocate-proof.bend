@@ -4,7 +4,7 @@ import ./header-proof.bend as H
 import ./header-roundtrip-proof.bend as R
 import ./header-checked-read-proof.bend as Read
 import ./header-emitted-proof.bend as Emitted
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import ../lemmas/array.bend as Tree
 import ../bytes/append-proof.bend as Packed
 import bend-mathlib@0.8.0.0/nat.bend as N

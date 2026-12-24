@@ -1,6 +1,6 @@
 import Base
 import ./cbor.bend as Cbor
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import ./fixtures.bend as Fx
 
 def got(m: Maybe<&1, Bytes.Bytes>) -> Bytes.Bytes:

@@ -9,7 +9,7 @@ import ../bits/array-proof.bend as Bound
 import ../bytes/append-proof.bend as Packed
 import ../bytes/hub-proof.bend as Hub
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def ids(+t: Tree.Tree<U32>, +mode: U32) -> Tree.Tree<U32>:
   H.oct(7n, H.oct(7n, H.oct(7n, t, 106, mode), 114, 0), 122, 0)
