@@ -8,6 +8,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `webhooks` 0.18.0.0: re-pin `bend-kit-http` to 0.46.0.0, `bend-kit-hairpin` to 0.20.0.0, and `bend-kit-time` to 0.4.0.0, whose 64-bit seconds are two `U32` halves. A verify takes about 8.4 µs instead of 1,565 µs. The timestamp window law now covers every time and tolerance. A caller must import those versions (#1954).
 - `hairpin` 0.20.0.0: re-pin `bend-kit-http` to 0.46.0.0 and `bend-kit-time` to 0.4.0.0, whose 64-bit seconds are two `U32` halves (#1954).
 - `http` 0.46.0.0: re-pin `bend-kit-time` to 0.4.0.0 and `bend-kit-int` to 0.3.0.0, whose 64-bit values are two `U32` halves. `Http.clock.now` and `Http.clock.mono` return the new `Time` types (#1954).
 - `time` 0.4.0.0: `Instant` and `Duration` use the two-half `I64` of `int` 0.3.0.0. An RFC 3339 format and parse takes about 1 µs instead of 255 µs. Every law still holds. A caller must import `int` 0.3.0.0 to build or read the seconds (#1953).

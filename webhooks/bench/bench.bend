@@ -1,9 +1,9 @@
 # Webhook verify benchmark: one fixed Standard Webhooks message, 10,000 verifies (see README.md).
 import Base
-import ../../time/time.bend as Clock
+import bend-kit-time@0.4.0.0/time.bend as Clock
 import ../webhooks.bend as Webhooks
-import bend-kit-time@0.3.0.6/pure.bend as Time
-import bend-kit-int@0.2.0.0/int.bend as Int
+import bend-kit-time@0.4.0.0/pure.bend as Time
+import bend-kit-int@0.3.0.0/int.bend as Int
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 
 # run.py signs the message at its start and passes the timestamp and signature in the environment.

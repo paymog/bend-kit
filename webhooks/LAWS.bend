@@ -1,14 +1,14 @@
 import Base
 import ./pure.bend as W
-import bend-kit-time@0.3.0.6/pure.bend as Time
-import bend-kit-int@0.2.0.0/int.bend as Int
+import bend-kit-time@0.4.0.0/pure.bend as Time
+import bend-kit-int@0.3.0.0/int.bend as Int
 import bend-mathlib@0.8.0.0/nat.bend as N
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 import ../int/LAWS.bend as IntModel
 
 def rank(t: Int.I64) -> Nat:
   match t:
-    case Int.I64{w}: IntModel.signed_rank(63n,w)
+    case Int.I64{Int.W64{U32{hi},lo}}: Nat.add(U32.to_nat(lo),Int.W64.scale(32n,IntModel.signed_rank(31n,hi)))
 
 def distance(+a: Nat, +b: Nat) -> Nat:
   Nat.add(Nat.sub(a,b),Nat.sub(b,a))
@@ -28,9 +28,9 @@ law window_exact:
 
 # The signing reader and writer agree throughout the admitted Unix-second range.
 law timestamp_decimal_roundtrip:
-  for +w: Word(64n)
+  for +w: Int.W64
   for nonnegative: {Int.I64.is_neg(Int.I64{w}) == False{} : Bool}
-  for representable: N.lt(Word.to_nat(64n,w),Nat.pow(10n,18n))
+  for representable: N.lt(Int.W64.to_nat(w),Nat.pow(10n,18n))
   {W.ts.read(Int.I64.show(Int.I64{w})) == Done{Int.I64{w}} : Result<&1,&1,W.Err,Int.I64>}
 
 def verified_frame(r: Result<&1,&1,W.Err,String & String & List<&2,String>>, body: Bytes.Bytes) -> Result<&1,&1,W.Err,Bytes.Bytes>:
@@ -72,6 +72,17 @@ law timestamp_syntax:
   for accepted: {W.ts.read(s) == Done{t} : Result<&1,&1,W.Err,Int.I64>}
   N.lt(0n,String.length(s)) & N.le(String.length(s),18n) & AsciiDigits(s)
 
-law window_extremes_keep_direction:
-  {W.window(1,Time.Instant{Int.I64.MAX(),0},Int.I64.MIN()) == Fail{W.TooOld{}} : Result<&1,&1,W.Err,Unit>} &
-  {W.window(1,Time.Instant{Int.I64.MIN(),0},Int.I64.MAX()) == Fail{W.TooNew{}} : Result<&1,&1,W.Err,Unit>}
+def verdict(old: Bool, ahead: Bool) -> Result<&1,&1,W.Err,Unit>:
+  match old ahead:
+    case True{} _: Fail{W.TooOld{}}
+    case False{} True{}: Fail{W.TooNew{}}
+    case False{} False{}: Done{Unit{}}
+
+# TooOld exactly when now - t > tol, and TooNew exactly when t - now > tol.
+law window_direction:
+  for +tol: U32
+  for +now: Int.I64
+  for +ns: U32
+  for +t: Int.I64
+  {W.window(tol,Time.Instant{now,ns},t) ==
+    verdict(Nat.is_gt(Nat.sub(rank(now),rank(t)),U32.to_nat(tol)),Nat.is_gt(Nat.sub(rank(t),rank(now)),U32.to_nat(tol))) : Result<&1,&1,W.Err,Unit>}

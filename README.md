@@ -46,9 +46,10 @@ This section comes from entry-file imports and package versions. Run `scripts/re
 
 | Dependency pin | Consumers |
 |---|---|
-| `bend-kit-http@0.45.1.2` | `camber@0.19.2.3`, `jwt@0.18.1.0`, `llm@0.19.2.0`, `oauth2@0.18.1.0`, `sigv4@0.17.2.0`, `webhooks@0.17.2.0` |
-| `bend-kit-http@0.46.0.0` | `hairpin@0.20.0.0` |
-| `bend-kit-hairpin@0.19.1.1` | `jwt@0.18.1.0`, `llm@0.19.2.0`, `oauth2@0.18.1.0`, `sigv4@0.17.2.0`, `webhooks@0.17.2.0` |
+| `bend-kit-http@0.45.1.2` | `camber@0.19.2.3`, `jwt@0.18.1.0`, `llm@0.19.2.0`, `oauth2@0.18.1.0`, `sigv4@0.17.2.0` |
+| `bend-kit-http@0.46.0.0` | `hairpin@0.20.0.0`, `webhooks@0.18.0.0` |
+| `bend-kit-hairpin@0.19.1.1` | `jwt@0.18.1.0`, `llm@0.19.2.0`, `oauth2@0.18.1.0`, `sigv4@0.17.2.0` |
+| `bend-kit-hairpin@0.20.0.0` | `webhooks@0.18.0.0` |
 
 ## Native libraries
 
@@ -142,7 +143,7 @@ Each package README has the import, one example, and the limits that change the 
 | [`authz`](authz) | `bend-kit-authz@0.1.0.0/authz.bend` | Pure authorization policies: deny-overrides, default deny, intersection, and fail-closed missing context. |
 | [`jwt`](jwt) | `bend-kit-jwt@0.18.1.0/jwt.bend` | HS256/384/512, RS256, and ES256, plus JWKS lookup. |
 | [`sigv4`](sigv4) | `bend-kit-sigv4@0.17.2.0/sigv4.bend` | AWS Signature V4 and S3 over `hairpin`. |
-| [`webhooks`](webhooks) | `bend-kit-webhooks@0.17.2.0/webhooks.bend` | Standard Webhooks, Stripe, and GitHub signature checks. |
+| [`webhooks`](webhooks) | `bend-kit-webhooks@0.18.0.0/webhooks.bend` | Standard Webhooks, Stripe, and GitHub signature checks. |
 
 ### Programs
 
