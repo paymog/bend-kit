@@ -2,8 +2,8 @@
 import Base
 import ../../time/time.bend as Time
 import ../oauth2.bend as O
-import bend-kit-time@0.3.0.6/pure.bend as HT
-import bend-kit-int@0.2.0.0/int.bend as Int
+import bend-kit-time@0.4.0.0/pure.bend as HT
+import bend-kit-int@0.3.0.0/int.bend as Int
 import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
 
 def got(r: Result<&1, &1, O.Err, String>) -> String:
