@@ -2,7 +2,7 @@ import Base
 import ./archive.bend as Z
 import ./header-array-proof.bend as A
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-bytes@0.4.0.0/bytes.bend as B
 
 def Headers() -> Data:
   List<&2, Z.Header>

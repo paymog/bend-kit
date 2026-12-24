@@ -12,7 +12,7 @@ import ./nul-model-proof.bend as Model
 import ./nul-proof.bend as Z
 import ../bytes/append-proof.bend as P
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def field_limit(+p: String,+q: String) -> N.le(String.length(p),String.length((p ++ C.nul()) ++ q)):

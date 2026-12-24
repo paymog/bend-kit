@@ -11,7 +11,7 @@ import ./counted-columns-proof.bend as Col
 import ./encode-lanes-proof.bend as E
 import ./decode-frame-proof.bend as Frame
 import ./frame-header-proof.bend as H
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-bytes@0.4.0.0/bytes.bend as B
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 type AuthForm is Data:

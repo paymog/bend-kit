@@ -4,7 +4,7 @@ import ./encode-lanes-proof.bend as E
 import ./uint-proof.bend as U
 import ../bits/field-proof.bend as F
 import ../bytes/lane-proof.bend as Lane
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-bytes@0.4.0.0/bytes.bend as B
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def Low(+bits: Nat,+v: U32) -> Data: {F.low(32n,bits,F.word(v)) == F.word(v) : Word(32n)}

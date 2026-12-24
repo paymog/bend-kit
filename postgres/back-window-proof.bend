@@ -10,7 +10,7 @@ import ./list16-pair-proof.bend as List16
 import ./notice-pair-proof.bend as Notice
 import ./back-fields-proof.bend as Scalar
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 
 def body(form: C.BackForm,+tag: U32,+la: U32,+a: Tree.Tree<U32>,+i: U32,+ae: U32,+lb: U32,+b: Tree.Tree<U32>,+j: U32,+be: U32,+ok: Bool,+s: String,+lim: Nat,

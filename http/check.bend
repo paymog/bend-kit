@@ -3,12 +3,12 @@ import ./http.bend as Http
 import ./pure.bend as Pure
 import ./admission.bend as Admission
 import ./completion.bend as Completion
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-json@0.7.3.2/json.bend as Json
-import bend-kit-http2@0.6.0.2/hpack.bend as Hpack
-import bend-kit-http2@0.6.0.2/http2.bend as H2
-import bend-kit-bytes@0.3.3.3/bytes.bend as HBytes
-import bend-kit-time@0.4.0.0/pure.bend as Time
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
+import bend-kit-json@0.8.0.0/json.bend as Json
+import bend-kit-http2@0.7.0.0/hpack.bend as Hpack
+import bend-kit-http2@0.7.0.0/http2.bend as H2
+import bend-kit-bytes@0.4.0.0/bytes.bend as HBytes
+import bend-kit-time@0.5.0.0/pure.bend as Time
 import bend-kit-wire@0.4.9.0/wire.bend as Wire
 import ./fixtures.bend as Fx
 

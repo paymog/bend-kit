@@ -6,7 +6,7 @@ import ./state-view-proof.bend as View
 import ../bytes/hub-proof.bend as Hub
 import ../bytes/append-proof.bend as Packed
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def appended(+n: U32,+t: Tree.Tree<U32>,+m: U32,+chunk: Tree.Tree<U32>) -> Bytes.Bytes:
   D.Buf(U32.add(n,m),Packed.append(n,t,m,chunk))

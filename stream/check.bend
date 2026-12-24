@@ -1,7 +1,8 @@
 import Base
 import ./stream.bend as Stream
-import bend-kit-files@0.4.0.3/files.bend as Files
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-files@0.6.0.0/files.bend as Files
+import bend-kit-files@0.6.0.0/pure.bend as FilePath
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def require(ok: Bool, why: String) -> IO(Unit):
   match ok:
@@ -67,8 +68,8 @@ def copy(+src: String, +dest: String, mode: String, chunk: U32, cap: U32, kind: 
 def main() -> IO(Unit):
   do IO<Unit>:
     +dir : String <- IO.try(String, Files.temp_dir())
-    +src : String = Files.path.join(dir, "source")
-    +dst : String = Files.path.join(dir, "destination")
+    +src : String = FilePath.path.join(dir, "source")
+    +dst : String = FilePath.path.join(dir, "destination")
     f : File <- IO.try(File, File.open(src, "w"))
     p : File & Result<&1, &1, U32 & String, Unit> <- Files.write_bytes(f, fixture(Bytes.from_hex("00ff010203040506fe")))
     wrote(p)

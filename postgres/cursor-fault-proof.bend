@@ -1,6 +1,6 @@
 import Base
 import ./codec.bend as C
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-bytes@0.4.0.0/bytes.bend as B
 
 def stopped(buf: B.Bytes,+i: U32,+e: U32) -> C.Cur: C.Cur{buf,i,e,False{}}
 

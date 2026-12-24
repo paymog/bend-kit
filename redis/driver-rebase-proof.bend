@@ -11,7 +11,7 @@ import ./rebase-search-proof.bend as Search
 import ./pause-proof.bend as Pause
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 # Unlike feed's shift, a driver simulation also relates transient and terminal states.
 def shifted(s: R.St,+cut: U32) -> R.St:

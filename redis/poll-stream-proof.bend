@@ -13,7 +13,7 @@ import ./depth-bound-proof.bend as Depth
 import ./transition-rebase-proof.bend as Step
 import ./feed-entry-proof.bend as Feed
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 # A poll either parks without emitting an event or agrees with the run on all bytes.

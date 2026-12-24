@@ -1,5 +1,5 @@
 import Base
-import bend-kit-hash@0.3.2.4/hash.bend as H
+import bend-kit-hash@0.4.0.0/hash.bend as H
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import ../lemmas/array.bend as A
 import ./crc-block-proof.bend as Block

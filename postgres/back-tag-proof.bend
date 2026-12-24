@@ -1,7 +1,7 @@
 import Base
 import ./codec.bend as C
 import ../bits/field-proof.bend as F
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-bytes@0.4.0.0/bytes.bend as B
 
 type Tag<-k: U32> is Data:
   AuthTag{eq: {k == 82 : U32}}

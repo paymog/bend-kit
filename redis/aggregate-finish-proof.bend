@@ -1,6 +1,6 @@
 import Base
 import ./pure.bend as R
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 # The prepend accumulator is reversed once, when the last child arrives.
 def reverse_append(xs: List<&1,R.Val>,-a: List<&1,R.Val>,-b: List<&1,R.Val>) ->

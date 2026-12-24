@@ -8,7 +8,7 @@ import ./nul-proof.bend as Nul
 import ./encode-lanes-proof.bend as E
 import ../bytes/append-proof.bend as P
 import ../lemmas/array.bend as T
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-bytes@0.4.0.0/bytes.bend as B
 
 def front_closed(-A: Type,+l: U32,+t: T.Tree<U32>,+e: U32,-r: C.Cur & A,-x: A,-f: A -> C.Front,
   read: D.Read<A,l,t,e,True{},r,x,SNil{}>) -> D.Read<C.Front,l,t,e,True{},C.one.f(A,f,r),f(x),SNil{}>:

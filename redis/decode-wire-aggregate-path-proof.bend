@@ -16,7 +16,7 @@ import ./decimal-negate-proof.bend as Word
 import ./decimal-parse-proof.bend as Parse
 import ../bytes/append-proof.bend as P
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def header_text(+kind: Agg.Shape,+items: List<&2,V.V>) -> String:

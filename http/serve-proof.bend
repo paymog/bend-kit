@@ -3,7 +3,7 @@ import ./pure.bend as Http
 import ./head-proof.bend as Head
 import ./chunk-proof.bend as Chunk
 import ../bytes/append-proof.bend as Packed
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def Answer() -> Type:
   Maybe<&1, String & String>

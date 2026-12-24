@@ -1,7 +1,7 @@
 # ZIP archives read over Bytes: stored and DEFLATE entries, checked against their CRC-32 and sizes. Source: https://github.com/paymog/bend-kit/tree/main/archive
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-hash@0.3.2.4/hash.bend as Hash
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
+import bend-kit-hash@0.4.0.0/hash.bend as Hash
 
 # A checked central directory entry. name and data are byte offsets into the input;
 # packed is the stored or compressed length, size the length after decoding.

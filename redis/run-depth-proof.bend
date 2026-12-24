@@ -10,7 +10,7 @@ import ./head-invariant-proof.bend as Head
 import ./blob-invariant-proof.bend as Blob
 import ./item-prefix-proof.bend as Item
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def Bound(r: Bytes.Bytes & R.St,+cut: U32) -> Type:

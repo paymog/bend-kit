@@ -7,7 +7,7 @@ import ./head-invariant-proof.bend as Head
 import ./blob-invariant-proof.bend as Blob
 import ./item-prefix-proof.bend as Item
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def descend(+f: Nat,-r: Bytes.Bytes & R.St,+len: U32,+a: Tree.Tree<U32>,+cut: U32,w: Inv.Follows(r,len,a,cut),
     rest: @s: R.St -> Step.Ready(s,len,cut) -> Inv.Follows(R.run.state(f,(D.Buf(len,a),s)),len,a,cut)) ->

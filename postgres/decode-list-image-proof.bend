@@ -4,7 +4,7 @@ import ./cursor-fault-proof.bend as Fault
 import ./decode-fields-proof.bend as D
 import ./encode-image-proof.bend as I
 import ../lemmas/array.bend as T
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-bytes@0.4.0.0/bytes.bend as B
 
 type Scan<-A: Type,-enc: List<&1,A> -> List<&1,B.Bytes>,-l: U32,-t: T.Tree<U32>,-e: U32,-s: String,-lim: Nat,-acc: List<&1,A>,-out: C.Cur & List<&1,A>> is Type:
   Broken{fault: Fault.Fault<List<&1,A>,out>}

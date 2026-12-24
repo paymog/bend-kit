@@ -3,7 +3,7 @@ import ./pure.bend as R
 import ./delimiter-proof.bend as D
 import ./transition-rebase-proof.bend as Step
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def Follows(-r: Bytes.Bytes & R.St,+len: U32,+tree: Tree.Tree<U32>,+cut: U32) -> Type:
