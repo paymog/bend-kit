@@ -14,3 +14,5 @@ bend-kit-camber@0.20.0.0  # #1955 re-pins importers to bend-kit-camber@0.21.0.0 
 bend-kit-hairpin@0.20.0.0  # #1955 re-pins importers to bend-kit-hairpin@0.21.0.0 in a later wave.
 bend-kit-webhooks@0.18.0.0  # #1955 re-pins importers to bend-kit-webhooks@0.19.0.0 in a later wave.
 bend-kit-json@0.7.3.3  # #1955 re-pins migrate and parse in the last wave.
+bend-kit-json@0.7.3.2  # #1955 re-pins migrate and parse in the last wave.
+bend-kit-router@0.2.0.0  # #1955 re-pins migrate and parse in the last wave.
