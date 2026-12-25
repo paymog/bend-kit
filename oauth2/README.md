@@ -3,14 +3,14 @@
 OAuth 2.0 client credentials, refresh, and authorization code with PKCE, over `hairpin`. RFC 6749 and RFC 7636.
 
 ```bend
-import bend-kit-oauth2@0.20.0.0/oauth2.bend as OAuth
-import bend-kit-hairpin@0.21.0.0/hairpin.bend as Hairpin
-import bend-kit-http@0.47.0.0/http.bend as Http
-import bend-kit-http@0.47.0.0/pure.bend as HttpPure
+import bend-kit-oauth2@0.21.0.0/oauth2.bend as OAuth
+import bend-kit-hairpin@0.22.0.0/hairpin.bend as Hairpin
+import bend-kit-http@0.48.0.0/http.bend as Http
+import bend-kit-http@0.48.0.0/pure.bend as HttpPure
 import bend-kit-time@0.5.0.0/pure.bend as Time
 ```
 
-Import that HTTP version. `oauth2.bend` uses `HttpPure.Res` from its `pure.bend` model module and `Http.clock.now` from its runtime module. It also imports `bend-kit-crypto@0.2.3.0` and `bend-kit-time@0.5.0.0/pure.bend`, plus the named url, json, encoding, and bytes packages in the entry file.
+Import that HTTP version. `oauth2.bend` uses `HttpPure.Res` from its `pure.bend` model module and `Http.clock.now` from its runtime module. It also imports `bend-kit-crypto@0.2.4.0` and `bend-kit-time@0.5.0.0/pure.bend`, plus the named url, json, encoding, and bytes packages in the entry file.
 
 `Config` is `Config{token, id, secret}`. `token` is the token endpoint URL. An empty `secret` is a public client: `client_id` goes in the body. A non-empty secret uses HTTP Basic.
 

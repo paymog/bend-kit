@@ -1,8 +1,8 @@
 # JSON Web Tokens: HS256/384/512, RS256, and ES256 compact JWS sign and verify, claim checks, and JWKS keys over Hairpin. Source: https://github.com/paymog/bend-kit/tree/main/jwt
 import Base
-import bend-kit-crypto@0.2.3.0/crypto.bend as Crypto
-import bend-kit-hairpin@0.21.0.0/hairpin.bend as Hairpin
-import bend-kit-http@0.47.0.0/pure.bend as HttpPure
+import bend-kit-crypto@0.2.4.0/crypto.bend as Crypto
+import bend-kit-hairpin@0.22.0.0/hairpin.bend as Hairpin
+import bend-kit-http@0.48.0.0/pure.bend as HttpPure
 import bend-kit-json@0.8.0.0/json.bend as Json
 import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import ./pure.bend as Pure
