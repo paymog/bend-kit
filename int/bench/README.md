@@ -30,7 +30,7 @@ All arithmetic wraps. The `rem` dividends are `hi << 32 | lo`, where `hi` and `l
 
 | language | 64-bit | 32-bit and narrower |
 |---|---|---|
-| Bend | `Int.U64` (`Word(64n)`) | `Int.I32`, `Int.U16`, `Int.U8` (a `U32` inside) |
+| Bend | `Int.U64` (two `U32` halves) | `Int.I32`, `Int.U16`, `Int.U8` (a `U32` inside) |
 | C | `uint64_t` | `int32_t`, `uint16_t`, `uint8_t` |
 | Rust | `u64`, wrapping | `i32`, `u16`, `u8`, wrapping |
 | Python | `int`, masked | `int`, masked |
