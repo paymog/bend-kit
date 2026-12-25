@@ -512,3 +512,219 @@ law i64_mul_overflow_int:
     saturated(Int.I64, mul_out(i64_rank(a), i64_rank(b), Lemmas.pow2(63n)),
       Bool.xor(Nat.is_lt(i64_rank(a), Lemmas.pow2(63n)), Nat.is_lt(i64_rank(b), Lemmas.pow2(63n))),
       Int.I64.MIN(), Int.I64.MAX(), Int.I64.mul(a, b)) : Int.I64}
+
+# Bit i of a value, counted from the lowest.
+def bit_at(i: Nat, v: Nat) -> Bool:
+  match i:
+    case 0n:
+      Nat.is_eq(Nat.mod(v, 2n), 1n)
+    case 1n+j:
+      bit_at(j, Nat.div(v, 2n))
+
+# Every bit of a & b, a | b and a ^ b comes from the same bit of a and of b.
+def bitwise(+i: Nat, +a: Nat, +b: Nat, both: Nat, either: Nat, differ: Nat) -> Type:
+  {bit_at(i, both) == Bool.and(bit_at(i, a), bit_at(i, b)) : Bool} &
+  {bit_at(i, either) == Bool.or(bit_at(i, a), bit_at(i, b)) : Bool} &
+  {bit_at(i, differ) == Bool.xor(bit_at(i, a), bit_at(i, b)) : Bool}
+
+law u8_bits:
+  for +a: Int.U8
+  for +b: Int.U8
+  for +i: Nat
+  bitwise(i, Int.U8.to_nat(a), Int.U8.to_nat(b),
+    Int.U8.to_nat(Int.U8.and(a, b)), Int.U8.to_nat(Int.U8.or(a, b)), Int.U8.to_nat(Int.U8.xor(a, b)))
+
+law u16_bits:
+  for +a: Int.U16
+  for +b: Int.U16
+  for +i: Nat
+  bitwise(i, Int.U16.to_nat(a), Int.U16.to_nat(b),
+    Int.U16.to_nat(Int.U16.and(a, b)), Int.U16.to_nat(Int.U16.or(a, b)), Int.U16.to_nat(Int.U16.xor(a, b)))
+
+law u64_bits:
+  for +a: Int.U64
+  for +b: Int.U64
+  for +i: Nat
+  bitwise(i, Int.U64.to_nat(a), Int.U64.to_nat(b),
+    Int.U64.to_nat(Int.U64.and(a, b)), Int.U64.to_nat(Int.U64.or(a, b)), Int.U64.to_nat(Int.U64.xor(a, b)))
+
+law i32_bits:
+  for +a: Int.I32
+  for +b: Int.I32
+  for +i: Nat
+  bitwise(i, i32_residue(a), i32_residue(b),
+    i32_residue(Int.I32.and(a, b)), i32_residue(Int.I32.or(a, b)), i32_residue(Int.I32.xor(a, b)))
+
+law i64_bits:
+  for +a: Int.I64
+  for +b: Int.I64
+  for +i: Nat
+  bitwise(i, i64_residue(a), i64_residue(b),
+    i64_residue(Int.I64.and(a, b)), i64_residue(Int.I64.or(a, b)), i64_residue(Int.I64.xor(a, b)))
+
+# a and not a add up to the largest value, 2^width - 1.
+law u8_not_nat:
+  for +a: Int.U8
+  for va: u8_valid(a)
+  {1n+Nat.add(Int.U8.to_nat(Int.U8.not(a)), Int.U8.to_nat(a)) == Lemmas.pow2(8n) : Nat}
+
+law u16_not_nat:
+  for +a: Int.U16
+  for va: u16_valid(a)
+  {1n+Nat.add(Int.U16.to_nat(Int.U16.not(a)), Int.U16.to_nat(a)) == Lemmas.pow2(16n) : Nat}
+
+law u64_not_nat:
+  for +a: Int.U64
+  {1n+Nat.add(Int.U64.to_nat(Int.U64.not(a)), Int.U64.to_nat(a)) == Lemmas.pow2(64n) : Nat}
+
+law i32_not_nat:
+  for +a: Int.I32
+  {1n+Nat.add(i32_residue(Int.I32.not(a)), i32_residue(a)) == Lemmas.pow2(32n) : Nat}
+
+law i64_not_nat:
+  for +a: Int.I64
+  {1n+Nat.add(i64_residue(Int.I64.not(a)), i64_residue(a)) == Lemmas.pow2(64n) : Nat}
+
+# A left shift multiplies by 2^k and keeps the residue, for every k.
+law u8_shl_nat:
+  for +a: Int.U8
+  for +k: Nat
+  {Int.U8.to_nat(Int.U8.shl(a, k)) == Nat.mod(Nat.mul(Int.U8.to_nat(a), Lemmas.pow2(k)), Lemmas.pow2(8n)) : Nat}
+
+law u16_shl_nat:
+  for +a: Int.U16
+  for +k: Nat
+  {Int.U16.to_nat(Int.U16.shl(a, k)) == Nat.mod(Nat.mul(Int.U16.to_nat(a), Lemmas.pow2(k)), Lemmas.pow2(16n)) : Nat}
+
+law u64_shl_nat:
+  for +a: Int.U64
+  for +k: Nat
+  {Int.U64.to_nat(Int.U64.shl(a, k)) == Nat.mod(Nat.mul(Int.U64.to_nat(a), Lemmas.pow2(k)), Lemmas.pow2(64n)) : Nat}
+
+law i32_shl_nat:
+  for +a: Int.I32
+  for +k: Nat
+  {i32_residue(Int.I32.shl(a, k)) == Nat.mod(Nat.mul(i32_residue(a), Lemmas.pow2(k)), Lemmas.pow2(32n)) : Nat}
+
+law i64_shl_nat:
+  for +a: Int.I64
+  for +k: Nat
+  {i64_residue(Int.I64.shl(a, k)) == Nat.mod(Nat.mul(i64_residue(a), Lemmas.pow2(k)), Lemmas.pow2(64n)) : Nat}
+
+# An unsigned right shift divides by 2^k, for every k.
+law u8_shr_nat:
+  for +a: Int.U8
+  for +k: Nat
+  {Int.U8.to_nat(Int.U8.shr(a, k)) == Nat.div(Int.U8.to_nat(a), Lemmas.pow2(k)) : Nat}
+
+law u16_shr_nat:
+  for +a: Int.U16
+  for +k: Nat
+  {Int.U16.to_nat(Int.U16.shr(a, k)) == Nat.div(Int.U16.to_nat(a), Lemmas.pow2(k)) : Nat}
+
+law u64_shr_nat:
+  for +a: Int.U64
+  for +k: Nat
+  {Int.U64.to_nat(Int.U64.shr(a, k)) == Nat.div(Int.U64.to_nat(a), Lemmas.pow2(k)) : Nat}
+
+# A signed right shift divides by 2^k and rounds down. A rank r stands for r - h,
+# and floor((r - h) / d) + h is (r + h * (d - 1)) / d.
+def floor_rank(+r: Nat, +h: Nat, +d: Nat) -> Nat:
+  Nat.div(Nat.add(r, Nat.mul(h, Nat.sub(d, 1n))), d)
+
+law i32_shr_int:
+  for +a: Int.I32
+  for +k: Nat
+  {i32_rank(Int.I32.shr(a, k)) == floor_rank(i32_rank(a), Lemmas.pow2(31n), Lemmas.pow2(k)) : Nat}
+
+law i64_shr_int:
+  for +a: Int.I64
+  for +k: Nat
+  {i64_rank(Int.I64.shr(a, k)) == floor_rank(i64_rank(a), Lemmas.pow2(63n), Lemmas.pow2(k)) : Nat}
+
+# -a has rank 2h - r and |a| has rank h + |r - h|. Both wrap only for MIN.
+law i32_neg_int:
+  for +a: Int.I32
+  {i32_rank(Int.I32.neg(a)) ==
+    Nat.mod(Nat.sub(Lemmas.pow2(32n), i32_rank(a)), Lemmas.pow2(32n)) : Nat}
+
+law i32_abs_int:
+  for +a: Int.I32
+  {i32_rank(Int.I32.abs(a)) ==
+    Nat.mod(Nat.add(Lemmas.pow2(31n), mag(i32_rank(a), Lemmas.pow2(31n))), Lemmas.pow2(32n)) : Nat}
+
+law i64_neg_int:
+  for +a: Int.I64
+  {i64_rank(Int.I64.neg(a)) ==
+    Nat.mod(Nat.sub(Lemmas.pow2(64n), i64_rank(a)), Lemmas.pow2(64n)) : Nat}
+
+law i64_abs_int:
+  for +a: Int.I64
+  {i64_rank(Int.I64.abs(a)) ==
+    Nat.mod(Nat.add(Lemmas.pow2(63n), mag(i64_rank(a), Lemmas.pow2(63n))), Lemmas.pow2(64n)) : Nat}
+
+# Narrowing keeps the residue. Widening an unsigned value keeps the value.
+law u8_from_u32_nat:
+  for +x: U32
+  {Int.U8.to_nat(Int.U8.from_u32(x)) == Nat.mod(U32.to_nat(x), Lemmas.pow2(8n)) : Nat}
+
+law u8_from_nat_mod:
+  for +n: Nat
+  {Int.U8.to_nat(Int.U8.from_nat(n)) == Nat.mod(n, Lemmas.pow2(8n)) : Nat}
+
+law u16_from_u32_nat:
+  for +x: U32
+  {Int.U16.to_nat(Int.U16.from_u32(x)) == Nat.mod(U32.to_nat(x), Lemmas.pow2(16n)) : Nat}
+
+law u16_from_nat_mod:
+  for +n: Nat
+  {Int.U16.to_nat(Int.U16.from_nat(n)) == Nat.mod(n, Lemmas.pow2(16n)) : Nat}
+
+law u64_from_u32_nat:
+  for +x: U32
+  {Int.U64.to_nat(Int.U64.from_u32(x)) == U32.to_nat(x) : Nat}
+
+law u64_from_nat_mod:
+  for +n: Nat
+  {Int.U64.to_nat(Int.U64.from_nat(n)) == Nat.mod(n, Lemmas.pow2(64n)) : Nat}
+
+law u64_to_u32_mod:
+  for +a: Int.U64
+  {U32.to_nat(Int.U64.to_u32(a)) == Nat.mod(Int.U64.to_nat(a), Lemmas.pow2(32n)) : Nat}
+
+law i32_from_u32_nat:
+  for +x: U32
+  {i32_residue(Int.I32.from_u32(x)) == U32.to_nat(x) : Nat}
+
+law i32_from_nat_mod:
+  for +n: Nat
+  {i32_residue(Int.I32.from_nat(n)) == Nat.mod(n, Lemmas.pow2(32n)) : Nat}
+
+law i64_from_u32_nat:
+  for +x: U32
+  {i64_residue(Int.I64.from_u32(x)) == U32.to_nat(x) : Nat}
+
+law i64_from_nat_mod:
+  for +n: Nat
+  {i64_residue(Int.I64.from_nat(n)) == Nat.mod(n, Lemmas.pow2(64n)) : Nat}
+
+law i64_to_u32_mod:
+  for +a: Int.I64
+  {U32.to_nat(Int.I64.to_u32(a)) == Nat.mod(i64_residue(a), Lemmas.pow2(32n)) : Nat}
+
+# A signed value converts to Nat exactly when it is not negative.
+law i32_to_nat_int:
+  for +a: Int.I32
+  {Int.I32.to_nat(a) ==
+    checked_result(Nat.is_lt(i32_rank(a), Lemmas.pow2(31n)), Nat.sub(i32_rank(a), Lemmas.pow2(31n))) : Maybe<&2, Nat>}
+
+law i64_to_nat_int:
+  for +a: Int.I64
+  {Int.I64.to_nat(a) ==
+    checked_result(Nat.is_lt(i64_rank(a), Lemmas.pow2(63n)), Nat.sub(i64_rank(a), Lemmas.pow2(63n))) : Maybe<&2, Nat>}
+
+# Sign extension keeps the value: both sides are a + 2^31 + 2^63.
+law i64_from_i32_int:
+  for +a: Int.I32
+  {Nat.add(i64_rank(Int.I64.from_i32(a)), Lemmas.pow2(31n)) ==
+    Nat.add(i32_rank(a), Lemmas.pow2(63n)) : Nat}

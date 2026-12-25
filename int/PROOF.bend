@@ -12,6 +12,9 @@ import ./divs-proof.bend as DivSProof
 import ./muls-proof.bend as MulSProof
 import ./radixw-proof.bend as RadixWProof
 import ./halves-laws-proof.bend as HalvesProof
+import ./bits-proof.bend as BitsProof
+import ./shifts-proof.bend as ShiftsProof
+import ./convert-proof.bend as ConvertProof
 
 def Laws.i32_add_residue(a, b):
   match a b:
