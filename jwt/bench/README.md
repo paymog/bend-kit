@@ -32,16 +32,16 @@ Each program prints, per op, the u32 sum of the verified `iat` claims. A failed 
 
 ## Results
 
-Apple arm64, three runs per variant (median), 10,000 verifies per algorithm; checksum **519442432** for each.
+Apple M4 Pro, macOS arm64, 2026-12-25, three runs per variant (median), 10,000 verifies per algorithm; checksum **519442432** for each. Bend is jwt 0.20.1.0 with crypto 0.2.3.0.
 
 | variant | hs256 ms | µs/verify | vs fastest | rs256 ms | µs/verify | vs fastest |
 |---:|---:|---:|---:|---:|---:|---:|
-| C | 29.2 | 2.92 | 1.9x | 119.9 | 11.99 | 1.0x |
-| Rust | 15.7 | 1.57 | 1.0x | 888.4 | 88.84 | 7.4x |
-| Bun | 151.0 | 15.10 | 9.6x | 201.5 | 20.15 | 1.7x |
-| Node | 206.2 | 20.62 | 13.1x | 273.7 | 27.37 | 2.3x |
-| Python | 185.6 | 18.56 | 11.8x | 445.0 | 44.50 | 3.7x |
-| Bend | 241.0 | 24.10 | 15.3x | 777.8 | 77.78 | 6.5x |
+| C | 26.0 | 2.60 | 1.8x | 115.6 | 11.56 | 1.0x |
+| Rust | 14.8 | 1.48 | 1.0x | 893.5 | 89.35 | 7.7x |
+| Bun | 125.4 | 12.54 | 8.5x | 193.0 | 19.30 | 1.7x |
+| Node | 176.8 | 17.68 | 12.0x | 267.7 | 26.77 | 2.3x |
+| Python | 166.3 | 16.63 | 11.2x | 299.0 | 29.90 | 2.6x |
+| Bend | 123.3 | 12.33 | 8.3x | 490.9 | 49.09 | 4.2x |
 
 ## Caveats
 
@@ -49,4 +49,4 @@ Apple arm64, three runs per variant (median), 10,000 verifies per algorithm; che
 - Bend rebuilds and re-parses its key every call; the others parse the key once.
 - jose is async; each verify is awaited in turn.
 
-Versions: libjwt 3.6.1 (jansson 2.15.1, OpenSSL 4.0.2), Apple clang 17.0.0, Rust 1.91.0 (`jsonwebtoken` 10.4.0, `rsa` 0.9.10), jose 6.2.12 on Bun 1.3.14 and Node 24.0.1, Python 3.14.6 (PyJWT 2.15.1, `cryptography` 50.0.1), Bend 2.0.32.
+Versions: libjwt 3.6.1 (jansson 2.15.1, OpenSSL 4.0.2), Apple clang 17.0.0, Rust 1.91.0 (`jsonwebtoken` 10.4.0, `rsa` 0.9.10), jose 6.2.12 on Bun 1.4.4 and Node 24.22.1, Python 3.15.2 (PyJWT 2.15.1, `cryptography` 50.0.1), Bend 2.0.40.

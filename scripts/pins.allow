@@ -3,3 +3,5 @@
 bend-kit-json@0.7.3.2  # #1971 corrects the json README in its next release.
 bend-kit-router@0.2.0.0  # #1971 corrects the router README in its next release.
 bend-kit-collections@0.1.6.0  # #1971 corrects the scheduler README in its next release.
+bend-kit-http@0.47.0.0  # #1977 re-pins the importers of http.
+bend-kit-crypto@0.2.3.0  # #1977 re-pins the importers of crypto.

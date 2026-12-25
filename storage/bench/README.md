@@ -142,6 +142,14 @@ Versions: Bend 2.0.38, Apple clang 21.0.0 with OpenSSL 3.6.5, rustc 1.91.0 with 
 
 Every program prints root `29cc4de74d186c77f13fdfc2781365c186a6823091cdf974614aebe811a53202` and `4194304` octets.
 
+### Eight words per list node
+
+Apple M4 Pro, macOS arm64, 2026-12-25. Three runs at K = 32, median, in ms. Bend 2.0.40. A Blob holds eight words per list node since storage 0.15.0.0. Storage 0.14.0.0 took 28.5 ms on the same machine and day. Every program still prints the root and octet count above.
+
+| op | C | Rust | Bun | Node | Python | Bend |
+|---|---:|---:|---:|---:|---:|---:|
+| prepare, commit, and load | 4.6 | 8.3 | 3.5 | 4.8 | 2.4 | 17.2 |
+
 ### Packed file digest cache
 
 Apple M4 Pro, macOS 26.7.2 arm64, 2026-11-21. Three runs at K = 32, median, in ms. Bend 2.0.40; the other versions are unchanged. Every program still prints the root and octet count above.
@@ -183,7 +191,7 @@ A Blob now caches the SHA-256 of `"file <len>\n"` and its octets. A native effec
 | `S.Index.load` of the root | 8 | 8 | 4 |
 | `S.encode` of every object, alone | 12 | 6 | 6 |
 
-  In 0.2.0.1, `encode` began to write a file's words once, shifted by the header length, in place of a copy into `Bytes` and an append one octet at a time. In 0.3.0.0, the index keys are packed digests: a comparison reads at most eight words, and copying a key copies eight words, not 64 `Char`s. What is left of `encode` is the walk of the `Blob` word list.
+  In 0.2.0.1, `encode` began to write a file's words once, shifted by the header length, in place of a copy into `Bytes` and an append one octet at a time. In 0.3.0.0, the index keys are packed digests: a comparison reads at most eight words, and copying a key copies eight words, not 64 `Char`s. What is left of `encode` is the walk of the `Blob` word list, which holds eight words per node since 0.15.0.0.
 - Python is fastest here because `hashlib` and `dict` run in C, and each object costs one call to each.
 
 ## Checkout of a small root

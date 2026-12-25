@@ -82,6 +82,21 @@ def loop.parse_req(n: Nat, +raw: String, acc: U32) -> U32:
     case 1n+p:
       loop.parse_req(p, raw, (acc + score.req(Pure.parse(raw)) : U32))
 
+# The server's own path: a socket piece in, a request out.
+def score.turn(t: Pure.Turn) -> U32:
+  match t:
+    case Pure.TurnReq{req, rest, v11}:
+      score.req(Some{req})
+    case _:
+      0
+
+def loop.serve_req(n: Nat, +raw: String, acc: U32) -> U32:
+  match n:
+    case 0n:
+      acc
+    case 1n+p:
+      loop.serve_req(p, raw, (acc + score.turn(Pure.sv.step(False{}, 1048576n, 65536, Pure.sv.none(), Bytes.from_string(raw))) : U32))
+
 def loop.parse_res(n: Nat, +raw: String, acc: U32) -> U32:
   match n:
     case 0n:
@@ -134,5 +149,11 @@ def op.parse_req(+raw: String) -> IO(Unit):
     stop("parse_req", t0, loop.parse_req(iters(), raw, 0), 0)
     op.parse_res(res_raw())
 
+def op.serve_req(+raw: String) -> IO(Unit):
+  do IO<Unit>:
+    t0 : Time.Duration <- Time.mono()
+    stop("serve_req", t0, loop.serve_req(iters(), raw, 0), 0)
+    op.parse_req(raw)
+
 def main() -> IO(Unit):
-  op.parse_req(req_raw())
+  op.serve_req(req_raw())

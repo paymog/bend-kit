@@ -1,7 +1,7 @@
 # Cryptography
 
 ```bend
-import bend-kit-crypto@0.2.3.0/crypto.bend as Crypto
+import bend-kit-crypto@0.2.4.0/crypto.bend as Crypto
 ```
 
 Set `BEND_LIBCRYPTO` when `libcrypto.3` is not on the default path. `random.words` uses the OS generator and does not load libcrypto.
@@ -25,6 +25,8 @@ Every def is a host effect, one of four digest aliases, or `hash160.words`, whic
 **Never reuse a key and nonce pair for encryption.** Choose a unique nonce for every seal under a key. Generate keys with `random.words` or derive them securely; do not substitute a password directly for a key. The caller is responsible for storing and transmitting the nonce alongside the ciphertext and for supplying exactly the same AAD on open. These effects do not generate or persist nonces.
 
 `aead_check.bend` checks NIST AES-256-GCM and [RFC 8439 §2.8.2](https://www.rfc-editor.org/rfc/rfc8439#section-2.8.2) ChaCha20-Poly1305 vectors in both effects, including ciphertext, tag, nonce and AAD tampering. Run `../scripts/check.sh crypto`, then `bend aead_check.bend -o /tmp/aead-check && /tmp/aead-check` and `bend aead_check.bend -o /tmp/aead-check.js && bun /tmp/aead-check.js`. The cross-language throughput bench is in `bench/aead/`.
+
+Public-key verification keeps the last key that parsed, so repeated checks with one key do not parse it again. The key must match octet for octet. Private keys are never kept.
 
 ## Password key derivation
 

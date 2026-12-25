@@ -112,7 +112,7 @@ def request_hit(+s: String, +xs: Serve.Pieces(), +i: U32, +max: Nat, +cap: U32, 
   +suffix = Tail(s, i)
   +budget = tail_bound(s, tail, i, limit, size, fits)
   +v11 = Http.req.v11(txt)
-  -got = Http.parse.got(txt)
+  -got = Http.parse.whole(txt)
   -app = Bytes.append(Input.pack(s), Input.pack(tail))
   -first = Http.sv.head.at(max, cap, 0, Input.pack(s))
   -parsed = Http.sv.parsed(max, v11, Bytes.from_string(suffix), got)
@@ -125,4 +125,4 @@ def request_hit(+s: String, +xs: Serve.Pieces(), +i: U32, +max: Nat, +cap: U32, 
       append_pack(s, tail, limit, size, fits),
       Cut.request_append(a, x, b, y, i, max, cap, limit, ca, cb, Input.sum_words(s, tail, limit, size, fits), fits, room, small, hit),
       visible_suffix(suffix, tail, limit, budget, fits)),
-    Body.parsed(Http.parse.got(txt), suffix, xs, max, cap, v11, limit, fits, budget))
+    Body.parsed(Http.parse.whole(txt), suffix, xs, max, cap, v11, limit, fits, budget))

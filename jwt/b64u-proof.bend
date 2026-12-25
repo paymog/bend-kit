@@ -63,6 +63,77 @@ def clone.back(a: Array<U32>) -> &r: Array<U32> -> CloneOf(a, r):
     case ANode{xs, ys}:
       node.back(xs, ys, clone.back(xs), clone.back(ys))
 
+# ---- the direct comparison equals String.eq on the url text
+
+def Same(+u: String, +s: String) -> Data:
+  {Jwt.unb64u.eq.go(u, (s, True{})) == String.eq(Jwt.b64u.go(u), s) : Bool}
+
+def same.stop(+u: String, +s: String) -> {Jwt.unb64u.eq.go(u, (s, False{})) == False{} : Bool}:
+  match u:
+    case SNil{}:
+      {==}
+    case SCon{Chr{c}, t}:
+      {==}
+
+def order.lt(+a: String, +b: String) -> {String.order.go(a, b, LT{}) == LT{} : Cmp}:
+  match a b:
+    case SNil{} SNil{}:
+      {==}
+    case SNil{} SCon{y, t}:
+      {==}
+    case SCon{x, s} SNil{}:
+      {==}
+    case SCon{Chr{x}, s} SCon{Chr{y}, t}:
+      {==}
+
+def order.gt(+a: String, +b: String) -> {String.order.go(a, b, GT{}) == GT{} : Cmp}:
+  match a b:
+    case SNil{} SNil{}:
+      {==}
+    case SNil{} SCon{y, t}:
+      {==}
+    case SCon{x, s} SNil{}:
+      {==}
+    case SCon{Chr{x}, s} SCon{Chr{y}, t}:
+      {==}
+
+def same.next(k: Cmp, +t: String, +r: String, ih: @z: String -> Same(t, z)) ->
+    {Jwt.unb64u.eq.go(t, (r, Cmp.is_eq(k))) == Cmp.is_eq(String.order.go(Jwt.b64u.go(t), r, k)) : Bool}:
+  match k:
+    case LT{}:
+      %Equal.sym(Cmp, String.order.go(Jwt.b64u.go(t), r, LT{}), LT{}, order.lt(Jwt.b64u.go(t), r)) :
+        {Jwt.unb64u.eq.go(t, (r, False{})) == Cmp.is_eq(_) : Bool}
+      same.stop(t, r)
+    case EQ{}:
+      ih(r)
+    case GT{}:
+      %Equal.sym(Cmp, String.order.go(Jwt.b64u.go(t), r, GT{}), GT{}, order.gt(Jwt.b64u.go(t), r)) :
+        {Jwt.unb64u.eq.go(t, (r, False{})) == Cmp.is_eq(_) : Bool}
+      same.stop(t, r)
+
+def same.char(pad: Bool, +c: U32, +t: String, +s: String, ih: @z: String -> Same(t, z)) ->
+    {Jwt.unb64u.eq.go(t, Jwt.unb64u.eq.ch(pad, c, s)) == String.eq(Jwt.b64u.ch(pad, c, Jwt.b64u.go(t)), s) : Bool}:
+  match pad:
+    case True{}:
+      ih(s)
+    case False{}:
+      match s:
+        case SNil{}:
+          same.stop(t, SNil{})
+        case SCon{Chr{+d}, +r}:
+          same.next(U32.cmp(Jwt.b64u.code(c), d), t, r, ih)
+
+def same.eq(+u: String, +s: String) -> Same(u, s):
+  match u:
+    case SNil{}:
+      match s:
+        case SNil{}:
+          {==}
+        case SCon{d, r}:
+          {==}
+    case SCon{Chr{+c}, +t}:
+      same.char(U32.is_eq(c, 61), c, t, s, z => same.eq(t, z))
+
 # ---- a decoded buffer re-encodes to the text it came from
 
 def sel(q: Bool, +s: String, +u: String, -c: Bytes.Bytes, -b: Bytes.Bytes, eu: {Jwt.b64u(c) == u : String}, eq: {String.eq(u, s) == q : Bool},
@@ -75,14 +146,16 @@ def sel(q: Bool, +s: String, +u: String, -c: Bytes.Bytes, -b: Bytes.Bytes, eu: {
         {Jwt.b64u(_) == s : String}
       Equal.trans(String, Jwt.b64u(c), u, s, eu, MStr.eq_of_eq_true(u, s, eq))
 
-def sel.at(+s: String, +u: String, -c: Bytes.Bytes, -b: Bytes.Bytes, +eu: {Jwt.b64u(c) == u : String},
-    h: {Bool.pick(Maybe<&1, Bytes.Bytes>, String.eq(Jwt.b64u(c), s), Some{c}, None{}) == Some{b} : Maybe<&1, Bytes.Bytes>}) ->
+def sel.at(+s: String, +w: String, -c: Bytes.Bytes, -b: Bytes.Bytes, +ew: {Bytes.to_base64(c) == w : String},
+    h: {Bool.pick(Maybe<&1, Bytes.Bytes>, Jwt.unb64u.eq.go(Bytes.to_base64(c), (s, True{})), Some{c}, None{}) == Some{b} : Maybe<&1, Bytes.Bytes>}) ->
     {Jwt.b64u(b) == s : String}:
-  sel(String.eq(u, s), s, u, c, b, eu, {==},
-    Equal.trans(Maybe<&1, Bytes.Bytes>, Bool.pick(Maybe<&1, Bytes.Bytes>, String.eq(u, s), Some{c}, None{}),
-      Bool.pick(Maybe<&1, Bytes.Bytes>, String.eq(Jwt.b64u(c), s), Some{c}, None{}), Some{b},
-      Equal.cong(String, Maybe<&1, Bytes.Bytes>, x => Bool.pick(Maybe<&1, Bytes.Bytes>, String.eq(x, s), Some{c}, None{}),
-        u, Jwt.b64u(c), Equal.sym(String, Jwt.b64u(c), u, eu)),
+  sel(String.eq(Jwt.b64u.go(w), s), s, Jwt.b64u.go(w), c, b, Equal.cong(String, String, Jwt.b64u.go, Bytes.to_base64(c), w, ew), {==},
+    Equal.trans(Maybe<&1, Bytes.Bytes>, Bool.pick(Maybe<&1, Bytes.Bytes>, String.eq(Jwt.b64u.go(w), s), Some{c}, None{}),
+      Bool.pick(Maybe<&1, Bytes.Bytes>, Jwt.unb64u.eq.go(Bytes.to_base64(c), (s, True{})), Some{c}, None{}), Some{b},
+      Equal.cong(Bool, Maybe<&1, Bytes.Bytes>, x => Bool.pick(Maybe<&1, Bytes.Bytes>, x, Some{c}, None{}), String.eq(Jwt.b64u.go(w), s), Jwt.unb64u.eq.go(Bytes.to_base64(c), (s, True{})),
+        Equal.trans(Bool, String.eq(Jwt.b64u.go(w), s), Jwt.unb64u.eq.go(w, (s, True{})), Jwt.unb64u.eq.go(Bytes.to_base64(c), (s, True{})),
+          Equal.sym(Bool, Jwt.unb64u.eq.go(w, (s, True{})), String.eq(Jwt.b64u.go(w), s), same.eq(w, s)),
+          Equal.cong(String, Bool, x => Jwt.unb64u.eq.go(x, (s, True{})), w, Bytes.to_base64(c), Equal.sym(String, Bytes.to_base64(c), w, ew)))),
       h))
 
 def canon.back(+s: String, +len: U32, -a: Array<U32>, -b: Bytes.Bytes,
@@ -90,8 +163,8 @@ def canon.back(+s: String, +len: U32, -a: Array<U32>, -b: Bytes.Bytes,
     p: &r: Array<U32> -> CloneOf(a, r)) -> {Jwt.b64u(b) == s : String}:
   (r, q) = p
   (er, ec) = q
-  sel.at(s, Jwt.b64u(Bytes.Bytes{len, r}), Bytes.Bytes{len, a}, b,
-    Equal.cong(Array<U32>, String, x => Jwt.b64u(Bytes.Bytes{len, x}), a, r, Equal.sym(Array<U32>, r, a, er)),
+  sel.at(s, Bytes.to_base64(Bytes.Bytes{len, r}), Bytes.Bytes{len, a}, b,
+    Equal.cong(Array<U32>, String, x => Bytes.to_base64(Bytes.Bytes{len, x}), a, r, Equal.sym(Array<U32>, r, a, er)),
     Equal.trans(Maybe<&1, Bytes.Bytes>, Jwt.unb64u.same(s, Bytes.clone.of(len, (a, a))),
       Jwt.unb64u.same(s, Bytes.clone.of(len, Array.clone(U32, a))), Some{b},
       Equal.cong(Array<U32> & Array<U32>, Maybe<&1, Bytes.Bytes>, y => Jwt.unb64u.same(s, Bytes.clone.of(len, y)),
@@ -322,6 +395,9 @@ def same.refl(+len: U32, +t: Tree.Tree<U32>, p: &r: Array<U32> -> CloneOf(Tree.r
   +s = Jwt.b64u(Bytes.Bytes{len, Tree.reify(U32, t)})
   %Equal.sym(Array<U32> & Array<U32>, Array.clone(U32, Tree.reify(U32, t)), (Tree.reify(U32, t), Tree.reify(U32, t)), ec) :
     {Jwt.unb64u.same(s, Bytes.clone.of(len, _)) == Some{Bytes.Bytes{len, Tree.reify(U32, t)}} : Maybe<&1, Bytes.Bytes>}
+  +w = Bytes.to_base64(Bytes.Bytes{len, Tree.reify(U32, t)})
+  %Equal.sym(Bool, Jwt.unb64u.eq.go(w, (s, True{})), String.eq(s, s), same.eq(w, s)) :
+    {Bool.pick(Maybe<&1, Bytes.Bytes>, _, Some{Bytes.Bytes{len, Tree.reify(U32, t)}}, None{}) == Some{Bytes.Bytes{len, Tree.reify(U32, t)}} : Maybe<&1, Bytes.Bytes>}
   %Equal.sym(Bool, String.eq(s, s), True{}, MStr.eq_refl(s)) :
     {Bool.pick(Maybe<&1, Bytes.Bytes>, _, Some{Bytes.Bytes{len, Tree.reify(U32, t)}}, None{}) == Some{Bytes.Bytes{len, Tree.reify(U32, t)}} : Maybe<&1, Bytes.Bytes>}
   {==}

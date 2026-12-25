@@ -6,7 +6,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "out"
 RUNS = int(sys.argv[1]) if len(sys.argv) > 1 else 3
-OPS = ["parse_req", "parse_res", "encode_req", "encode_res"]
+OPS = ["serve_req", "parse_req", "parse_res", "encode_req", "encode_res"]
 ENV = {**os.environ, "BEND_NO_TELEMETRY": "1", "NODE_NO_WARNINGS": "1"}
 LLHTTP = subprocess.run(["brew", "--prefix", "llhttp"], capture_output=True, text=True, check=True).stdout.strip()
 
