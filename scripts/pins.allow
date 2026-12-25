@@ -1,9 +1,5 @@
 # Imports that scripts/pins.sh lets through: a target per line, then why.
 # Remove a line when the issue named on it lands.
-bend-kit-http@0.47.0.0  # #1977 re-pins the importers of http.
-bend-kit-camber@0.21.0.0  # #1977 re-pins importers to bend-kit-camber@0.22.0.0 in a later wave
-bend-kit-hairpin@0.21.0.0  # #1977 re-pins importers to bend-kit-hairpin@0.22.0.0 in a later wave
-bend-kit-webhooks@0.19.0.0  # #1977 re-pins importers to bend-kit-webhooks@0.20.0.0 in a later wave
 bend-kit-json@0.7.3.2  # #1971 corrects the json README in its next release.
 bend-kit-router@0.2.0.0  # #1971 corrects the router README in its next release.
 bend-kit-collections@0.1.6.0  # #1971 corrects the scheduler README in its next release.
