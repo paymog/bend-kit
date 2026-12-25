@@ -8,6 +8,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `gateway` 0.6.0.0, `migrate` 0.5.0.0, and `runner` 0.24.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, and every sibling to its current release.
 - `jwt` 0.20.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-hairpin` to 0.21.0.0, `bend-kit-http` to 0.47.0.0, `bend-kit-json` to 0.8.0.0.
 - `llm` 0.21.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-encoding` to 0.6.0.0, `bend-kit-hairpin` to 0.21.0.0, `bend-kit-http` to 0.47.0.0, `bend-kit-json` to 0.8.0.0.
 - `oauth2` 0.20.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-encoding` to 0.6.0.0, `bend-kit-hairpin` to 0.21.0.0, `bend-kit-http` to 0.47.0.0, `bend-kit-json` to 0.8.0.0, `bend-kit-time` to 0.5.0.0, `bend-kit-url` to 0.4.2.0.

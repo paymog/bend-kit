@@ -6,7 +6,7 @@ import ../bytes/append-proof.bend as Packed
 import ../bytes/buffer-model.bend as Buffer
 import ../bytes/PROOF.bend as BytesProof
 import ../bytes/hub-proof.bend as Hub
-import bend-kit-bytes@0.3.3.3/bytes.bend as H
+import bend-kit-bytes@0.4.0.0/bytes.bend as H
 import ../bytes/canonical-model.bend as Model
 import ../bytes/reverse-proof.bend as Reverse
 import ../bytes/slice-proof.bend as Slice

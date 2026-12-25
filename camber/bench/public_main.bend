@@ -1,10 +1,10 @@
 import Base
 import ./public_app.bend as A
-import bend-kit-camber@0.20.0.0/camber.bend as C
-import bend-kit-http@0.46.0.0/http.bend as Http
-import bend-kit-http@0.46.0.0/pure.bend as Pure
-import bend-kit-http@0.46.0.0/completion.bend as T
-import bend-kit-router@0.2.0.0/router.bend as R
+import bend-kit-camber@0.21.0.0/camber.bend as C
+import bend-kit-http@0.47.0.0/http.bend as Http
+import bend-kit-http@0.47.0.0/pure.bend as Pure
+import bend-kit-http@0.47.0.0/completion.bend as T
+import bend-kit-router@0.2.1.0/router.bend as R
 import bend-kit-int@0.3.0.0/int.bend as Int
 
 type RawTarget is Data:

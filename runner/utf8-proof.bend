@@ -3,8 +3,8 @@ import ../encoding/encoding.bend as E
 import ../encoding/utf8-roundtrip-proof.bend as Round
 import ../encoding/utf8-encode-proof.bend as Encode
 import ../encoding/utf8-spec.bend as Spec
-import bend-kit-encoding@0.5.0.3/encoding.bend as H
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-encoding@0.6.0.0/encoding.bend as H
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 

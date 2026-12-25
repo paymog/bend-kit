@@ -1,22 +1,23 @@
 import Base
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 import bend-mathlib@0.8.0.0/bool.bend as MBool
-import bend-kit-collections@0.1.6.0/hmap.bend as M
-import bend-kit-scheduler@0.4.4.0/queue.bend as Q
-import bend-kit-scheduler@0.4.4.0/queue_laws.bend as QL
-import bend-kit-scheduler@0.4.4.0/queue_proof.bend as QP
-import bend-kit-collections@0.1.6.0/heap.bend as H
-import bend-kit-collections@0.1.6.0/LAWS.bend as CL
-import bend-kit-collections@0.1.6.0/PROOF.bend as CP
-import bend-kit-resources@0.1.0.0/resources.bend as Res
+import bend-kit-collections@0.3.0.0/hmap.bend as M
+import bend-kit-scheduler@0.7.0.0/queue.bend as Q
+import bend-kit-scheduler@0.7.0.0/queue_laws.bend as QL
+import bend-kit-scheduler@0.7.0.0/queue_proof.bend as QP
+import bend-kit-scheduler@0.7.0.0/queue-inventory-proof.bend as QueueInventory
+import bend-kit-collections@0.3.0.0/heap.bend as H
+import bend-kit-collections@0.3.0.0/LAWS.bend as CL
+import bend-kit-collections@0.3.0.0/PROOF.bend as CP
+import bend-kit-resources@0.1.0.1/resources.bend as Res
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
 import ./model.bend as R
 import ./LAWS.bend as Laws
 import ./codec-proof.bend as Codec
 import ./payload-proof.bend as Payload
-import bend-kit-collections@0.1.6.0/order.bend as Order
-import bend-kit-collections@0.1.6.0/omap.bend as O
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-collections@0.3.0.0/order.bend as Order
+import bend-kit-collections@0.3.0.0/omap.bend as O
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import ./enqueue-proof.bend as Enqueue
 import ./break-round-proof.bend as Break
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
@@ -26,7 +27,7 @@ import ../journal/pure.bend as J
 import ../journal/LAWS.bend as JL
 import ../journal/PROOF.bend as JP
 import ../journal/hub-proof.bend as JHub
-import bend-kit-journal@0.4.0.3/pure.bend as Journal
+import bend-kit-journal@0.5.0.0/pure.bend as Journal
 import ../journal/wire-prefix-model.bend as Prefix
 import ../journal/wire-prefix-replay-proof.bend as PrefixReplay
 import ../journal/wire-replay-proof.bend as Obs
@@ -3204,15 +3205,19 @@ def snapshot.recovery.fresh(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, b: Byt
     {R.fresh(A, Laws.live(~A, recovery.ops(A, Q.running(A, R.queue(A, s)), now), R.calm(A, s))) == True{} : Bool}:
   recovery.checked(~A, s, now, snapshot.checked(~A, ~pdec, b, s, e))
 
+def enqueue.assigned(-A: Data, r: Q.State<A> & Nat) -> Nat:
+  (s, i) = r
+  i
+
 def enqueue.next(~A: Data, +s: R.State<A>, d: Nat, x: A) ->
-    {QL.assigned(A, Q.enqueue(~A, d, x, R.queue(A, s))) == Q.next_id(A, R.queue(A, s)) : Nat}:
+    {enqueue.assigned(A, Q.enqueue(~A, d, x, R.queue(A, s))) == Q.next_id(A, R.queue(A, s)) : Nat}:
   match s:
     case R.State{Q.State{n, h, run}, ts, ds, bs}:
       {==}
 
 def snapshot.enqueue.fresh(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, b: Bytes.Bytes, +s: R.State<A>, d: Nat, x: A,
     e: {R.decode.rec(~A, ~pdec, b) == Some{R.Snap{s}} : Maybe<&2, R.Rec<A>>}) ->
-    QL.Both<{QL.assigned(A, Q.enqueue(~A, d, x, R.queue(A, s))) == Q.next_id(A, R.queue(A, s)) : Nat},
+    QL.Both<{enqueue.assigned(A, Q.enqueue(~A, d, x, R.queue(A, s))) == Q.next_id(A, R.queue(A, s)) : Nat},
       {R.fresh(A, s) == True{} : Bool}>:
   QL.Both{enqueue.next(~A, s, d, x), snapshot.fresh(~A, ~pdec, b, s, e)}
 
