@@ -1,10 +1,10 @@
 import Base
 import ./oauth2.bend as O
-import bend-kit-hairpin@0.21.0.0/hairpin.bend as Hairpin
-import bend-kit-http@0.47.0.0/http.bend as Http
-import bend-kit-http@0.47.0.0/pure.bend as HttpPure
-import bend-kit-http@0.47.0.0/admission.bend as Admission
-import bend-kit-http@0.47.0.0/completion.bend as Completion
+import bend-kit-hairpin@0.22.0.0/hairpin.bend as Hairpin
+import bend-kit-http@0.48.0.0/http.bend as Http
+import bend-kit-http@0.48.0.0/pure.bend as HttpPure
+import bend-kit-http@0.48.0.0/admission.bend as Admission
+import bend-kit-http@0.48.0.0/completion.bend as Completion
 import bend-kit-time@0.5.0.0/pure.bend as Time
 import bend-kit-url@0.4.2.0/url.bend as Url
 import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes

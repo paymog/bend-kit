@@ -22,7 +22,7 @@ Both tokens carry the same claims, `{"sub":"bend-kit","name":"Bench User","admin
 
 | variant | call | key setup before the timer |
 |---|---|---|
-| Bend | `Jwt.verify(Jwt.policy(alg), key, token, 1700000000)` | none: `Key` is not copyable, so each call builds `Jwt.Hmac` or `Jwt.Pem` from the fixed text, and the RS256 path parses the PEM in OpenSSL each call |
+| Bend | `Jwt.verify(Jwt.policy(alg), key, token, 1700000000)` | none: `Key` is not copyable, so each call builds `Jwt.Hmac` or `Jwt.Pem` from the fixed text, and `crypto` reuses the OpenSSL key it parsed when the PEM text is the same |
 | C | libjwt `jwt_checker_verify`, `iat` read with `jwt_claim_get` | `jwks_create_fromkey` (PEM, or raw HMAC octets), `jwt_checker_setkey` |
 | Rust | `jsonwebtoken::decode::<Claims>` with `Validation::new(alg)` | `DecodingKey::from_secret`, `DecodingKey::from_rsa_pem` |
 | Bun, Node | jose `jwtVerify(token, key, { algorithms: [alg] })` | `importSPKI` |
@@ -32,21 +32,21 @@ Each program prints, per op, the u32 sum of the verified `iat` claims. A failed 
 
 ## Results
 
-Apple M4 Pro, macOS arm64, 2026-12-25, three runs per variant (median), 10,000 verifies per algorithm; checksum **519442432** for each. Bend is jwt 0.20.1.0 with crypto 0.2.3.0.
+Apple M4 Pro, macOS arm64, 2026-12-25, three runs per variant (median), 10,000 verifies per algorithm; checksum **519442432** for each. Bend is jwt 0.21.0.0 with crypto 0.2.4.0. Before crypto 0.2.4.0 kept the parsed public key, a Bend rs256 verify took 49.09 µs.
 
 | variant | hs256 ms | µs/verify | vs fastest | rs256 ms | µs/verify | vs fastest |
 |---:|---:|---:|---:|---:|---:|---:|
-| C | 26.0 | 2.60 | 1.8x | 115.6 | 11.56 | 1.0x |
-| Rust | 14.8 | 1.48 | 1.0x | 893.5 | 89.35 | 7.7x |
-| Bun | 125.4 | 12.54 | 8.5x | 193.0 | 19.30 | 1.7x |
-| Node | 176.8 | 17.68 | 12.0x | 267.7 | 26.77 | 2.3x |
-| Python | 166.3 | 16.63 | 11.2x | 299.0 | 29.90 | 2.6x |
-| Bend | 123.3 | 12.33 | 8.3x | 490.9 | 49.09 | 4.2x |
+| C | 25.8 | 2.58 | 1.7x | 116.4 | 11.64 | 1.0x |
+| Rust | 15.1 | 1.51 | 1.0x | 896.8 | 89.68 | 7.7x |
+| Bun | 121.7 | 12.17 | 8.1x | 192.7 | 19.27 | 1.7x |
+| Node | 172.5 | 17.25 | 11.4x | 259.3 | 25.93 | 2.2x |
+| Python | 166.9 | 16.69 | 11.0x | 300.9 | 30.09 | 2.6x |
+| Bend | 123.3 | 12.33 | 8.2x | 339.9 | 33.99 | 2.9x |
 
 ## Caveats
 
 - Rust uses `jsonwebtoken`'s `rust_crypto` backend: RSA from the pure-Rust `rsa` crate, HMAC from `hmac`/`sha2`. C (libjwt), Bun, Node, Python (`cryptography`), and Bend all verify through OpenSSL or BoringSSL-class native code, so Rust's rs256 is slower for that reason, not because of its JWT layer.
-- Bend rebuilds and re-parses its key every call; the others parse the key once.
+- Bend builds its key value from the fixed text on every call, and `crypto` compares the PEM with the one it parsed last; the others parse the key once, before the timer.
 - jose is async; each verify is awaited in turn.
 
 Versions: libjwt 3.6.1 (jansson 2.15.1, OpenSSL 4.0.2), Apple clang 17.0.0, Rust 1.91.0 (`jsonwebtoken` 10.4.0, `rsa` 0.9.10), jose 6.2.12 on Bun 1.4.4 and Node 24.22.1, Python 3.15.2 (PyJWT 2.15.1, `cryptography` 50.0.1), Bend 2.0.40.

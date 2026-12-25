@@ -8,6 +8,11 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `jwt` 0.21.0.0: re-pin `bend-kit-crypto` to 0.2.4.0, `bend-kit-hairpin` to 0.22.0.0, `bend-kit-http` to 0.48.0.0 (#1977).
+- `llm` 0.22.0.0: re-pin `bend-kit-hairpin` to 0.22.0.0, `bend-kit-http` to 0.48.0.0 (#1977).
+- `oauth2` 0.21.0.0: re-pin `bend-kit-crypto` to 0.2.4.0, `bend-kit-hairpin` to 0.22.0.0, `bend-kit-http` to 0.48.0.0 (#1977).
+- `sigv4` 0.20.0.0: re-pin `bend-kit-crypto` to 0.2.4.0, `bend-kit-hairpin` to 0.22.0.0, `bend-kit-http` to 0.48.0.0 (#1977).
+- `webhooks` 0.20.0.0: re-pin `bend-kit-crypto` to 0.2.4.0, `bend-kit-hairpin` to 0.22.0.0, `bend-kit-http` to 0.48.0.0 (#1977).
 - `camber` 0.22.0.0: re-pin `bend-kit-http` to 0.48.0.0 (#1977).
 - `hairpin` 0.22.0.0: re-pin `bend-kit-http` to 0.48.0.0 (#1977).
 - `multipart` 0.5.1.0: re-pin `bend-kit-crypto` to 0.2.4.0 (#1977).

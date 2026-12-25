@@ -1,15 +1,15 @@
 # Webhook signatures: Standard Webhooks sign and verify, Stripe and GitHub verify, over the raw body. Source: https://github.com/paymog/bend-kit/tree/main/webhooks
 import Base
-import bend-kit-crypto@0.2.3.0/crypto.bend as Crypto
+import bend-kit-crypto@0.2.4.0/crypto.bend as Crypto
 import bend-kit-time@0.5.0.0/pure.bend as Time
 import bend-kit-int@0.3.0.0/int.bend as Int
 import bend-kit-encoding@0.6.0.0/encoding.bend as Enc
 import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
-import bend-kit-hairpin@0.21.0.0/hairpin.bend as Hairpin
-import bend-kit-hairpin@0.21.0.0/pure.bend as HairpinPure
+import bend-kit-hairpin@0.22.0.0/hairpin.bend as Hairpin
+import bend-kit-hairpin@0.22.0.0/pure.bend as HairpinPure
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
-import bend-kit-http@0.47.0.0/http.bend as Http
-import bend-kit-http@0.47.0.0/pure.bend as HttpPure
+import bend-kit-http@0.48.0.0/http.bend as Http
+import bend-kit-http@0.48.0.0/pure.bend as HttpPure
 import ./pure.bend as Pure
 
 # Every MAC is HMAC-SHA256 over the body exactly as received, never a re-encoding of parsed JSON.
