@@ -2,9 +2,9 @@
 import Base
 import ./camber.bend as C
 import ./input.bend as Input
-import bend-kit-http@0.47.0.0/http.bend as H
-import bend-kit-http@0.47.0.0/pure.bend as Pure
-import bend-kit-http@0.47.0.0/completion.bend as T
+import bend-kit-http@0.48.0.0/http.bend as H
+import bend-kit-http@0.48.0.0/pure.bend as Pure
+import bend-kit-http@0.48.0.0/completion.bend as T
 import bend-kit-json@0.8.0.0/json.bend as J
 import bend-kit-bytes@0.4.0.0/bytes.bend as B
 

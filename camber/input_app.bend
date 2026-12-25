@@ -2,7 +2,7 @@
 import Base
 import ./camber.bend as C
 import ./input.bend as Input
-import bend-kit-http@0.47.0.0/pure.bend as Pure
+import bend-kit-http@0.48.0.0/pure.bend as Pure
 import bend-kit-router@0.2.1.0/target.bend as Target
 import bend-kit-json@0.8.0.0/json.bend as J
 import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes

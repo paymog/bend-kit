@@ -2,7 +2,7 @@
 import Base
 import ./camber.bend as Example
 import ./dispatch_check.bend as Registry
-import bend-kit-http@0.47.0.0/pure.bend as Pure
+import bend-kit-http@0.48.0.0/pure.bend as Pure
 import bend-kit-json@0.8.0.0/json.bend as Json
 
 type Domain is Data:

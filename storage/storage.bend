@@ -2,7 +2,7 @@
 import Base
 import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-kit-files@0.6.0.0/files.bend as Files
-import bend-kit-crypto@0.2.3.0/crypto.bend as Crypto
+import bend-kit-crypto@0.2.4.0/crypto.bend as Crypto
 import bend-kit-collections@0.3.0.0/omap.bend as OMap
 import ./pure.bend as P
 

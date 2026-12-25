@@ -3,8 +3,8 @@ import Base
 import ./app.bend as Web
 import ./build.bend as Build
 import ../camber/camber.bend as C
-import bend-kit-http@0.47.0.0/pure.bend as Pure
-import bend-kit-http@0.47.0.0/completion.bend as Completion
+import bend-kit-http@0.48.0.0/pure.bend as Pure
+import bend-kit-http@0.48.0.0/completion.bend as Completion
 import ../files/files.bend as Fs
 import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
