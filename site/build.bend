@@ -2,7 +2,7 @@
 import Base
 import ./app.bend as App
 import ../camber/camber.bend as C
-import bend-kit-http@0.47.0.0/pure.bend as Pure
+import bend-kit-http@0.48.0.0/pure.bend as Pure
 import ../template/template.bend as T
 import ../files/files.bend as Fs
 import ../files/pure.bend as Path

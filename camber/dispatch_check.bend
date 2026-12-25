@@ -1,7 +1,7 @@
 # Compiled public application consumer; no listener and no transport simulation.
 import Base
 import ./camber.bend as C
-import bend-kit-http@0.47.0.0/pure.bend as Pure
+import bend-kit-http@0.48.0.0/pure.bend as Pure
 import bend-kit-router@0.2.1.0/router.bend as R
 import bend-kit-bytes@0.4.0.0/bytes.bend as B
 

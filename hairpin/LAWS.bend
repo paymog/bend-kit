@@ -3,7 +3,7 @@ import ./pure.bend as Hairpin
 import ./redirect-proof.bend as Redirect
 import bend-kit-url@0.4.2.0/url.bend as Url
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
-import bend-kit-http@0.47.0.0/pure.bend as Pure
+import bend-kit-http@0.48.0.0/pure.bend as Pure
 import bend-kit-time@0.5.0.0/pure.bend as Time
 import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
