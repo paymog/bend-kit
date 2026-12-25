@@ -3,8 +3,8 @@
 An immutable content-addressed object store for artifact trees, such as a build output directory. Each object is named by the SHA-256 of its canonical encoding. Two stores exchange only the objects one of them lacks, every object is checked against its digest when it enters a store, and collection keeps every object that a retained root reaches. `LAWS.bend` states these properties for every store, and `PROOF.bend` proves them.
 
 ```bend
-import bend-kit-storage@0.14.0.0/storage.bend as S
-import bend-kit-storage@0.14.0.0/pure.bend as P
+import bend-kit-storage@0.15.0.0/storage.bend as S
+import bend-kit-storage@0.15.0.0/pure.bend as P
 ```
 
 `pure.bend` owns the model, digest types and ordering, and encoding and decoding helpers. It imports no foreign effects. `LAWS.bend` and `PROOF.bend` import only this module. `storage.bend` owns hashing and disk IO. Import both modules for disk operations; pure types and constructors use `P`, and effects use `S`.
@@ -17,8 +17,8 @@ Snapshot a build directory into store `a`, send it to store `b`, and restore it 
 
 ```bend
 import Base
-import bend-kit-storage@0.14.0.0/storage.bend as S
-import bend-kit-storage@0.14.0.0/pure.bend as P
+import bend-kit-storage@0.15.0.0/storage.bend as S
+import bend-kit-storage@0.15.0.0/pure.bend as P
 
 def ship(+root: P.Digest) -> S.Run(Unit):
   do S.Run<Unit>:
@@ -58,7 +58,7 @@ A store is valid when every key equals the hash of its object. `put` adds an obj
 
 The disk layer fixes `D` to `Digest`, `B` to `Blob`, the octets of a file packed four to a `U32`, and `cmp` to `Digest.cmp`. A `Digest` holds the 32 octets of a SHA-256 packed into eight `U32`s. Files and roots on disk name a digest by its 64 lowercase hex characters: `Digest.hex(d)` writes them and `Digest.read(s)` reads them back.
 
-`Blob.of(bytes)` and `Blob.string(text)` return `Run(Blob)`. They hash the packed bytes before building the reusable word list. A Blob carries the SHA-256 of its canonical file encoding. `commit` reuses this digest without encoding the file or walking its word list. `Tree` and `Obj` stay `Data`. Construct Blobs through these functions, `snapshot`, or `decode`; a manually forged Blob can carry a digest that does not match its contents.
+`Blob.of(bytes)` and `Blob.string(text)` return `Run(Blob)`. They hash the packed bytes before building the reusable word list, which holds eight words per node. A Blob carries the SHA-256 of its canonical file encoding. `commit` reuses this digest without encoding the file or walking its word list. `Tree` and `Obj` stay `Data`. Construct Blobs through these functions, `snapshot`, or `decode`; a manually forged Blob can carry a digest that does not match its contents.
 
 ## Encoding
 
@@ -126,7 +126,7 @@ Use `Disk.collect_named` to retain the current named roots. Separate `Disk.roots
 
 ## HTTP synchronization
 
-Import `bend-kit-storage@0.14.0.0/http.bend` as `Transport`. This module adds `bend-kit-http@0.47.0.0`; the pure storage core does not import HTTP.
+Import `bend-kit-storage@0.15.0.0/http.bend` as `Transport`. This module adds `bend-kit-http@0.47.0.0`; the pure storage core does not import HTTP.
 
 Import HTTP models and state functions from `pure.bend` as `Pure`, and client/server handles and effects from `http.bend` as `Http`:
 
@@ -143,9 +143,9 @@ The client is:
 
 ```bend
 import Base
-import bend-kit-storage@0.14.0.0/storage.bend as S
-import bend-kit-storage@0.14.0.0/pure.bend as P
-import bend-kit-storage@0.14.0.0/http.bend as Transport
+import bend-kit-storage@0.15.0.0/storage.bend as S
+import bend-kit-storage@0.15.0.0/pure.bend as P
+import bend-kit-storage@0.15.0.0/http.bend as Transport
 
 def pull(+root: P.Digest) -> S.Run(U32):
   Transport.sync("https://artifacts.example", "b", root)

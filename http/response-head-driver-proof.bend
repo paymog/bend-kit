@@ -17,7 +17,7 @@ def fresh(+head: Bool, +k: U32, +s: String) -> Http.Hs:
   Http.HsSeek{Input.pack(s), 0, k}
 
 def parse(+s: String, +i: U32) -> Http.Frame:
-  Http.parse.res.of(Http.split_at_blank(Read.Text(s, i)), False{}, True{})
+  Http.parse.res.whole(Read.Text(s, i))
 
 def accepted(+head: Bool, +k: U32, +tail: String, frame: Http.Frame) -> Http.Hs:
   Http.hs.parsed(head, k, Bytes.from_string(tail), frame)

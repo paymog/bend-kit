@@ -19,12 +19,13 @@ Each op runs 20,000 times on one message:
 
 | op | message |
 |---|---|
+| `serve_req` | the `parse_req` message as one socket piece, through the server's stream parser `Pure.sv.step`; Bend only |
 | `parse_req` | a 451-byte `POST` with 9 browser-like headers and a 26-byte JSON body |
 | `parse_res` | a 252-byte `200` with 6 headers and a 34-byte JSON body |
 | `encode_req` | a `POST` with 3 caller headers and the 26-byte body, 222 bytes out |
 | `encode_res` | a `200` with 4 caller headers and the 34-byte body, 200 bytes out |
 
-The parse checksum sums, over every message, the method and target lengths (for a request) or the status code (for a response), plus name length + value length + 1 per header, plus the body length. Bend's encoders add `host`, `connection`, and `content-length`, and write headers in sorted order, so the other encoders get the same headers. h11 moves `host` first, so the encode checksum sums a hash per line (`h = h*31 + c`, u32) and does not depend on line order. It adds the total output length. The checksums are `8200000`, `8300000`, `954665139`, and `4171655946`, in table order.
+The parse checksum sums, over every message, the method and target lengths (for a request) or the status code (for a response), plus name length + value length + 1 per header, plus the body length. Bend's encoders add `host`, `connection`, and `content-length`, and write headers in sorted order, so the other encoders get the same headers. h11 moves `host` first, so the encode checksum sums a hash per line (`h = h*31 + c`, u32) and does not depend on line order. It adds the total output length. The checksums are `8200000`, `8200000`, `8300000`, `954665139`, and `4171655946`, in table order.
 
 ### Results
 
@@ -38,6 +39,20 @@ M4 Pro, macOS 26.6.2, 2026-09-27. Median of three runs. Times are in ms for 20,0
 | encode_res | n/a | n/a | n/a | n/a | 277.4 (2.1x) | 132.6 (1.0x) |
 
 Versions: Bend 2.0.31, Apple clang 17.0.0 with llhttp 9.4.2, rustc 1.91.0 with httparse 1.10.1, Bun 1.3.14, Node 24.0.1, Python 3.14.6 with h11 0.16.0.
+
+### HTTP 0.48.0.0
+
+M4 Pro, macOS arm64, 2026-12-25, Bend 2.0.40. Median of three runs, in ms for 20,000 messages. The last column is http 0.47.0.0 on the same machine and day.
+
+| op | C | Rust | Bun | Node | Python | Bend | Bend, 0.47.0.0 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| serve_req | n/a | n/a | n/a | n/a | n/a | 415.5 | 861.6 |
+| parse_req | 3.8 | 2.4 | 12.6 | 20.6 | 402.6 | 366.0 | 390.5 |
+| parse_res | 2.3 | 2.0 | 8.5 | 15.2 | 287.8 | 328.7 | 339.6 |
+| encode_req | n/a | n/a | n/a | n/a | 276.5 | 175.6 | 173.2 |
+| encode_res | n/a | n/a | n/a | n/a | 236.3 | 133.6 | 130.8 |
+
+The stream parser cut the head at its blank line, and then the codec looked for that blank line again. It also split every header line to read the version. Both extra passes are gone. Most of the remaining time builds the header map.
 
 ### HTTP 0.42.0.0 verification
 

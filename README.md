@@ -42,12 +42,12 @@ Import the version the callee imports when you pass it a value. The newest folde
 
 This section comes from entry-file imports and package versions. Run `scripts/repin.py --guidance` to update it without hub access.
 
-`http@0.47.0.0` imports: `bytes@0.4.0.0`, `concurrency@0.2.0.0`, `dns@0.9.0.0`, `http2@0.7.0.0`, `json@0.8.0.0`, `time@0.5.0.0`, `url@0.4.2.0`, `wire@0.4.9.0`, `zlib@0.8.0.0`.
+`http@0.48.0.0` imports: `bytes@0.4.0.0`, `concurrency@0.2.0.0`, `dns@0.9.0.0`, `http2@0.7.0.0`, `json@0.8.0.0`, `time@0.5.0.0`, `url@0.4.2.0`, `wire@0.4.9.0`, `zlib@0.8.0.0`.
 
 | Dependency pin | Consumers |
 |---|---|
-| `bend-kit-http@0.47.0.0` | `camber@0.21.0.0`, `hairpin@0.21.0.0`, `jwt@0.20.0.0`, `llm@0.21.0.0`, `oauth2@0.20.0.0`, `sigv4@0.19.0.0`, `webhooks@0.19.0.0` |
-| `bend-kit-hairpin@0.21.0.0` | `jwt@0.20.0.0`, `llm@0.21.0.0`, `oauth2@0.20.0.0`, `sigv4@0.19.0.0`, `webhooks@0.19.0.0` |
+| `bend-kit-http@0.48.0.0` | `camber@0.21.0.0`, `hairpin@0.21.0.0`, `jwt@0.20.1.0`, `llm@0.21.0.0`, `oauth2@0.20.0.0`, `sigv4@0.19.0.0`, `webhooks@0.19.0.0` |
+| `bend-kit-hairpin@0.21.0.0` | `jwt@0.20.1.0`, `llm@0.21.0.0`, `oauth2@0.20.0.0`, `sigv4@0.19.0.0`, `webhooks@0.19.0.0` |
 
 ## Native libraries
 
@@ -124,7 +124,7 @@ Each package README has the import, one example, and the limits that change the 
 | [`netip`](netip) | `bend-kit-netip@0.1.0.0/netip.bend` | IPv4, IPv6, and CIDR values. No DNS. |
 | [`dns`](dns) | `bend-kit-dns@0.9.0.0/dns.bend` | DNS codec and host lookup. |
 | [`wire`](wire) | `bend-kit-wire@0.4.9.0/wire.bend` | TCP, UDP, and TLS sockets. |
-| [`http`](http) | `bend-kit-http@0.47.0.0/http.bend` | HTTP/1.1 and HTTP/2 client, and an HTTP/1.1 server. |
+| [`http`](http) | `bend-kit-http@0.48.0.0/http.bend` | HTTP/1.1 and HTTP/2 client, and an HTTP/1.1 server. |
 | [`http2`](http2) | `bend-kit-http2@0.7.0.0/http2.bend` | RFC 9113 frames and an incremental HTTP/2 client. HPACK is `hpack.bend`. |
 | [`hairpin`](hairpin) | `bend-kit-hairpin@0.21.0.0/hairpin.bend` | An HTTP client: base URL, headers, pool, cookies, redirects, streams, and proven retries with a shared budget, deadlines, and a circuit breaker. |
 | [`retry`](retry) | `bend-kit-retry@0.3.0.0/retry.bend` | A pure retry policy: a shared attempt budget, a deadline, bounded backoff with jitter, and a circuit breaker, with proofs. |
@@ -135,11 +135,11 @@ Each package README has the import, one example, and the limits that change the 
 
 | Package | Import | What it does |
 |---|---|---|
-| [`crypto`](crypto) | `bend-kit-crypto@0.2.3.0/crypto.bend` | Digests (including RIPEMD-160 and HASH160), HMAC, HKDF, AEAD, scrypt, RSA, and P-256 through OpenSSL 3. |
+| [`crypto`](crypto) | `bend-kit-crypto@0.2.4.0/crypto.bend` | Digests (including RIPEMD-160 and HASH160), HMAC, HKDF, AEAD, scrypt, RSA, and P-256 through OpenSSL 3. |
 | [`secp256k1`](secp256k1) | `bend-kit-secp256k1@0.1.0.1/secp256k1.bend` | ECDSA, BIP340 Schnorr, and BIP32/BIP341 key tweaks on secp256k1 through libsecp256k1. |
 | [`oauth2`](oauth2) | `bend-kit-oauth2@0.20.0.0/oauth2.bend` | Client credentials, refresh, and authorization code with PKCE. |
 | [`authz`](authz) | `bend-kit-authz@0.1.0.0/authz.bend` | Pure authorization policies: deny-overrides, default deny, intersection, and fail-closed missing context. |
-| [`jwt`](jwt) | `bend-kit-jwt@0.20.0.0/jwt.bend` | HS256/384/512, RS256, and ES256, plus JWKS lookup. |
+| [`jwt`](jwt) | `bend-kit-jwt@0.20.1.0/jwt.bend` | HS256/384/512, RS256, and ES256, plus JWKS lookup. |
 | [`sigv4`](sigv4) | `bend-kit-sigv4@0.19.0.0/sigv4.bend` | AWS Signature V4 and S3 over `hairpin`. |
 | [`webhooks`](webhooks) | `bend-kit-webhooks@0.19.0.0/webhooks.bend` | Standard Webhooks, Stripe, and GitHub signature checks. |
 
@@ -148,7 +148,7 @@ Each package README has the import, one example, and the limits that change the 
 | Package | Import | What it does |
 |---|---|---|
 | [`files`](files) | `bend-kit-files@0.6.0.0/files.bend` | POSIX path helpers in `pure.bend`, plus directory and packed file IO in `files.bend`. |
-| [`storage`](storage) | `bend-kit-storage@0.14.0.0/storage.bend` | A SHA-256 content-addressed store for artifact trees, with proved sync plans, HTTP sync, ingress checks, and reachability collection. |
+| [`storage`](storage) | `bend-kit-storage@0.15.0.0/storage.bend` | A SHA-256 content-addressed store for artifact trees, with proved sync plans, HTTP sync, ingress checks, and reachability collection. |
 | [`stream`](stream) | `bend-kit-stream@0.6.0.0/stream.bend` | Bounded copies between files and TCP/TLS sockets. |
 | [`process`](process) | `bend-kit-process@0.7.0.0/process.bend` | Commands with a child working directory and byte-exact stdin, stdout, and stderr. |
 | [`collections`](collections) | `bend-kit-collections@0.3.0.0/omap.bend` | Ordered maps, a hash map, a vector, a deque, a heap, and comparators. Import the file you need. |

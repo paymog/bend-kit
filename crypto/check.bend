@@ -128,6 +128,9 @@ def pem.rsa.priv.pkcs1() -> Bytes.Bytes:
 def pem.rsa.pub() -> Bytes.Bytes:
   txt("-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAofgWCuLjybRlzo0tZWJj\nNiuSfb4p4fAkd/wWJcyQoTbji9k0l8W26mPddxHmfHQp+Vaw+4qPCJrcS2mJPMEz\nP1Pt0Bm4d4QlL+yRT+SFd2lZS+pCgNMsD1W/YpRPEwOWvG6b32690r2jZ47soMZo\n9wGzjb/7OMg0LOL+bSf63kpaSHSXndS5z5rexMdbBYUsLA9e+KXBdQOS+UTo7WTB\nEMa2R2CapHg665xsmtdVMTBQY4uDZlxvb3qCo5ZwKh9kG4LT6/I5IhlJH7aGhyxX\nFvUK+DWNmoudF8NAco9/h9iaGNj8q2ethFkMLs91kzk2PAcDTW9gb54h4FRWyuXp\noQIDAQAB\n-----END PUBLIC KEY-----\n")
 
+def pem.rsa.other.pub() -> Bytes.Bytes:
+  txt("-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2RnuzlbGsG7pQQK82lOw\n+XkbXr4yJG2en88zUt9C9h5ucd+oMX5wqLany/R5PV6UKYtnsYiYxBBoy71Zs7Ho\nNTtZ+U2SR7LY5HBLljIG/3M4cVBbhZJR/Jnx2u2j6o1R90ljSJO/K/iBLtULb5hu\nG41S0/HXuIJKuD0QoBmMwcFFn7RnE50MI6GkoaZy1HDbgz1skEJvmWDLt2n1Vu5V\n1dTgoU6CuNDbacHbpFP0dRiDiTqv25DmIEZtqVONCnGUQT9H9WJ8Dofhfz4ye/X4\nt0LnUzRh8uiKTzu20sWHHXIoFdE5LOP0gF+nLQNTUyp2nvrifDwUX/8AkcymG8lm\nRQIDAQAB\n-----END PUBLIC KEY-----\n")
+
 def pem.ec.priv() -> Bytes.Bytes:
   txt("-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgjpsQnnGQmL+YBIff\nH1136cspYG6+0iY7X1fCE9+E9LKhRANCAAR/zc4ncPbEXUGDy+5v20t7WAczNXvp\n7xO6z248e9FURcfxRM0bvZt+hyzf7bnuufSzaV1uqQskrYpGIyiFiOWt\n-----END PRIVATE KEY-----\n")
 
@@ -259,6 +262,13 @@ def sigs() -> IO(Unit):
     got("rs256 sign pkcs1", Bytes.to_hex(vec.rs.sig()), b)
     c : Result<&1, &1, U32 & String, Bool> <- ver.run(True{}, "SHA256", pem.rsa.pub(), rs.in(), vec.rs.sig())
     verify.is("rs256 verify", True{}, c)
+    # verify keeps the last public key: a new key, a bad key, and the first key again must each count.
+    c2 : Result<&1, &1, U32 & String, Bool> <- ver.run(True{}, "SHA256", pem.rsa.other.pub(), rs.in(), vec.rs.sig())
+    verify.is("rs256 other key of the same length", False{}, c2)
+    c3 : Result<&1, &1, U32 & String, Bool> <- ver.run(True{}, "SHA256", txt("not a key"), rs.in(), vec.rs.sig())
+    rejects("rsa verify with junk key", c3)
+    c4 : Result<&1, &1, U32 & String, Bool> <- ver.run(True{}, "SHA256", pem.rsa.pub(), rs.in(), vec.rs.sig())
+    verify.is("rs256 first key again", True{}, c4)
     d : Result<&1, &1, U32 & String, Bool> <- jwk.run(True{}, "SHA256", vec.n(), vec.e(), rs.in(), vec.rs.sig())
     verify.is("rs256 verify jwk", True{}, d)
     e : Result<&1, &1, U32 & String, Bool> <- ver.run(True{}, "SHA256", pem.rsa.pub(), es.in(), vec.rs.sig())

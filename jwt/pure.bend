@@ -124,9 +124,40 @@ def unb64u.go(s: String) -> String:
     case SNil{}:
       SNil{}
 
+def unb64u.eq.end(s: String) -> Bool:
+  match s:
+    case SNil{}:
+      True{}
+    case SCon{d, r}:
+      False{}
+
+def unb64u.eq.pop(+c: U32, s: String) -> String & Bool:
+  match s:
+    case SNil{}:
+      (SNil{}, False{})
+    case SCon{Chr{d}, r}:
+      (r, U32.is_eq(b64u.code(c), d))
+
+def unb64u.eq.ch(pad: Bool, +c: U32, s: String) -> String & Bool:
+  match pad:
+    case True{}:
+      (s, True{})
+    case False{}:
+      unb64u.eq.pop(c, s)
+
+# String.eq(b64u.go(u), s), without building b64u.go(u). The flag is False once a char differs.
+def unb64u.eq.go(u: String, r: String & Bool) -> Bool:
+  match u r:
+    case SNil{} Tuple{s, True{}}:
+      unb64u.eq.end(s)
+    case SCon{Chr{+c}, t} Tuple{s, True{}}:
+      unb64u.eq.go(t, unb64u.eq.ch(U32.is_eq(c, 61), c, s))
+    case _ Tuple{s, False{}}:
+      False{}
+
 def unb64u.same(+s: String, r: Bytes.Bytes & Bytes.Bytes) -> Maybe<&1, Bytes.Bytes>:
   (b, c) = r
-  Bool.pick(Maybe<&1, Bytes.Bytes>, String.eq(b64u(c), s), Some{b}, None{})
+  Bool.pick(Maybe<&1, Bytes.Bytes>, unb64u.eq.go(Bytes.to_base64(c), (s, True{})), Some{b}, None{})
 
 def unb64u.canon(+s: String, m: Maybe<&1, Bytes.Bytes>) -> Maybe<&1, Bytes.Bytes>:
   match m:

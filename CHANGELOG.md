@@ -8,6 +8,10 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `http` 0.48.0.0: the server and client stream parsers scan each head once, not twice, and copy fewer header strings. The `serve_req` bench falls from 862 ms to 416 ms. Breaking: `Pure.req.v11` takes the head text and reads only its first line, `Pure.req.v11.lines`, `.pick`, and `.of` are gone, and `Pure.fields_put.dup`, `.tracked`, and `.key` take different arguments.
+- `crypto` 0.2.4.0: RSA and ECDSA verification keeps the last parsed public key, so repeated checks with one key do not parse it again.
+- `jwt` 0.20.1.0: the canonical base64url check compares in place and does not build a second string. HS256 verification takes 12.3 µs, down from 14.1 µs.
+- `storage` 0.15.0.0: a Blob holds eight words per list node. Commit and load of a 4 MiB tree takes 17.2 ms, down from 28.5 ms. Breaking: `Blob.words` is a `Words`, not a `List<&2, U32>`.
 - `gateway` 0.6.0.0, `migrate` 0.5.0.0, and `runner` 0.24.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, and every sibling to its current release.
 - `jwt` 0.20.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-hairpin` to 0.21.0.0, `bend-kit-http` to 0.47.0.0, `bend-kit-json` to 0.8.0.0.
 - `llm` 0.21.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-encoding` to 0.6.0.0, `bend-kit-hairpin` to 0.21.0.0, `bend-kit-http` to 0.47.0.0, `bend-kit-json` to 0.8.0.0.

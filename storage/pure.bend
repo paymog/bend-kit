@@ -401,9 +401,15 @@ def Index.admit(~D: Data, ~B: Data, ~cmp: D -> D -> Cmp, +s: Index(D, B), +claim
 
 # ---- SHA-256 content addressing on disk
 
+# Words in order. Eight share a node, because one node per word costs more than the hash.
+type Words is Data:
+  WsNil{}
+  WsOne{word: U32, rest: Words}
+  WsEight{a: U32, b: U32, c: U32, d: U32, e: U32, f: U32, g: U32, h: U32, rest: Words}
+
 # File octets and the SHA-256 of their canonical file encoding.
 type Blob is Data:
-  Blob{len: U32, words: List<&2, U32>, digest: Digest}
+  Blob{len: U32, words: Words, digest: Digest}
 
 # r is the array beside the word read at i - 1.
 def Blob.read(n: Nat, r: Array<U32> & U32, +i: U32, acc: List<&2, U32>) -> List<&2, U32>:
@@ -414,9 +420,38 @@ def Blob.read(n: Nat, r: Array<U32> & U32, +i: U32, acc: List<&2, U32>) -> List<
       (a, w) = r
       Blob.read(p, Array.get(U32, a, i), (i + 1 : U32), Con{w, acc})
 
+# The words before index i, last first; r is the array beside the word at i - 1.
+def Words.ones(n: Nat, r: Array<U32> & U32, +i: U32, acc: Words) -> (Array<U32> & U32) & Words:
+  match n:
+    case 0n:
+      (r, acc)
+    case 1n+p:
+      (a, w) = r
+      Words.ones(p, Array.get(U32, a, (i - 2 : U32)), (i - 1 : U32), WsOne{w, acc})
+
+# k words before index i into one group; each word read moves the others up one place.
+def Words.eight(k: Nat, r: Array<U32> & U32, +i: U32, a: U32, b: U32, c: U32, d: U32, e: U32, f: U32, g: U32, h: U32, acc: Words) -> (Array<U32> & U32) & Words:
+  match k:
+    case 0n:
+      (r, WsEight{a, b, c, d, e, f, g, h, acc})
+    case 1n+p:
+      (x, w) = r
+      Words.eight(p, Array.get(U32, x, (i - 2 : U32)), (i - 1 : U32), w, a, b, c, d, e, f, g, acc)
+
+# The n groups of eight words before index i; r is the array beside the word at i - 1.
+def Words.eights(n: Nat, +i: U32, s: (Array<U32> & U32) & Words) -> Words:
+  match n:
+    case 0n:
+      (r, acc) = s
+      acc
+    case 1n+p:
+      (r, acc) = s
+      Words.eights(p, (i - 8 : U32), Words.eight(8n, r, i, 0, 0, 0, 0, 0, 0, 0, 0, acc))
+
 def Blob.pack(d: Digest, b: Bytes.Bytes) -> Blob:
   Bytes.Bytes{+len, buf} = b
-  Blob{len, Blob.read(U32.to_nat(((len + 3) / 4 : U32)), Array.get(U32, buf, 0), 1, Nil{}), d}
+  +n = ((len + 3) / 4 : U32)
+  Blob{len, Words.eights(U32.to_nat((n >> 3n : U32)), (n - (n .&. 7 : U32) : U32), Words.ones(U32.to_nat((n .&. 7 : U32)), Array.get(U32, buf, (n - 1 : U32)), n, WsNil{})), d}
 
 def Blob.write(ws: List<&2, U32>, a: Array<U32>, +i: U32) -> Array<U32>:
   match ws:
@@ -425,9 +460,26 @@ def Blob.write(ws: List<&2, U32>, a: Array<U32>, +i: U32) -> Array<U32>:
     case Con{w, t}:
       Blob.write(t, Array.set(U32, a, i, w), (i + 1 : U32))
 
+def Words.write(ws: Words, a: Array<U32>, +i: U32) -> Array<U32>:
+  match ws:
+    case WsNil{}:
+      a
+    case WsOne{w, t}:
+      Words.write(t, Array.set(U32, a, i, w), (i + 1 : U32))
+    case WsEight{w0, w1, w2, w3, w4, w5, w6, w7, t}:
+      a1 = Array.set(U32, a, (i + 0 : U32), w0)
+      a2 = Array.set(U32, a1, (i + 1 : U32), w1)
+      a3 = Array.set(U32, a2, (i + 2 : U32), w2)
+      a4 = Array.set(U32, a3, (i + 3 : U32), w3)
+      a5 = Array.set(U32, a4, (i + 4 : U32), w4)
+      a6 = Array.set(U32, a5, (i + 5 : U32), w5)
+      a7 = Array.set(U32, a6, (i + 6 : U32), w6)
+      a8 = Array.set(U32, a7, (i + 7 : U32), w7)
+      Words.write(t, a8, (i + 8 : U32))
+
 def Blob.bytes(x: Blob) -> Bytes.Bytes:
   Blob{+len, ws, d} = x
-  Bytes.Bytes{len, Blob.write(ws, Bytes.alloc(len), 0)}
+  Bytes.Bytes{len, Words.write(ws, Bytes.alloc(len), 0)}
 
 # A zero last carry may lie past the array, where a write would wrap to word 0.
 def Blob.write.last(zero: Bool, a: Array<U32>, +j: U32, +carry: U32) -> Array<U32>:
@@ -438,12 +490,22 @@ def Blob.write.last(zero: Bool, a: Array<U32>, +j: U32, +carry: U32) -> Array<U3
       Array.set(U32, a, j, carry)
 
 # Writes ws from octet 4 * j + lo / 8 on; carry holds the octets of word j below lo.
-def Blob.write.shift(ws: List<&2, U32>, a: Array<U32>, +j: U32, +lo: Nat, +hi: Nat, +carry: U32) -> Array<U32>:
+def Words.write.shift(ws: Words, a: Array<U32>, +j: U32, +lo: Nat, +hi: Nat, +carry: U32) -> Array<U32>:
   match ws:
-    case Nil{}:
+    case WsNil{}:
       Blob.write.last(U32.is_eq(carry, 0), a, j, carry)
-    case Con{+w, t}:
-      Blob.write.shift(t, Array.set(U32, a, j, (carry .|. U32.shln(w, lo) : U32)), (j + 1 : U32), lo, hi, U32.shrn(w, hi))
+    case WsOne{+w, t}:
+      Words.write.shift(t, Array.set(U32, a, j, (carry .|. U32.shln(w, lo) : U32)), (j + 1 : U32), lo, hi, U32.shrn(w, hi))
+    case WsEight{+w0, +w1, +w2, +w3, +w4, +w5, +w6, +w7, t}:
+      a1 = Array.set(U32, a, (j + 0 : U32), (carry .|. U32.shln(w0, lo) : U32))
+      a2 = Array.set(U32, a1, (j + 1 : U32), (U32.shrn(w0, hi) .|. U32.shln(w1, lo) : U32))
+      a3 = Array.set(U32, a2, (j + 2 : U32), (U32.shrn(w1, hi) .|. U32.shln(w2, lo) : U32))
+      a4 = Array.set(U32, a3, (j + 3 : U32), (U32.shrn(w2, hi) .|. U32.shln(w3, lo) : U32))
+      a5 = Array.set(U32, a4, (j + 4 : U32), (U32.shrn(w3, hi) .|. U32.shln(w4, lo) : U32))
+      a6 = Array.set(U32, a5, (j + 5 : U32), (U32.shrn(w4, hi) .|. U32.shln(w5, lo) : U32))
+      a7 = Array.set(U32, a6, (j + 6 : U32), (U32.shrn(w5, hi) .|. U32.shln(w6, lo) : U32))
+      a8 = Array.set(U32, a7, (j + 7 : U32), (U32.shrn(w6, hi) .|. U32.shln(w7, lo) : U32))
+      Words.write.shift(t, a8, (j + 8 : U32), lo, hi, U32.shrn(w7, hi))
 
 
 # Loads and collections give up past this many levels. Each directory entry is one level.
@@ -533,20 +595,20 @@ def Digest.read.if(ok: Bool, s: String) -> Maybe<&2, Digest>:
 def Digest.read(+s: String) -> Maybe<&2, Digest>:
   Digest.read.if(digest.ok(s), s)
 
-def encode.file.at(+len: U32, ws: List<&2, U32>, +hl: U32, r: Array<U32> & U32) -> Bytes.Bytes:
+def encode.file.at(+len: U32, ws: Words, +hl: U32, r: Array<U32> & U32) -> Bytes.Bytes:
   (a, c) = r
   +lo = ((hl .&. 3 : U32) * 8 : U32)
-  Bytes.Bytes{(hl + len : U32), Blob.write.shift(ws, a, (hl >> 2n : U32), U32.to_nat(lo), U32.to_nat((32 - lo : U32)), c)}
+  Bytes.Bytes{(hl + len : U32), Words.write.shift(ws, a, (hl >> 2n : U32), U32.to_nat(lo), U32.to_nat((32 - lo : U32)), c)}
 
-def encode.file.pick(aligned: Bool, +len: U32, ws: List<&2, U32>, +hl: U32, a: Array<U32>) -> Bytes.Bytes:
+def encode.file.pick(aligned: Bool, +len: U32, ws: Words, +hl: U32, a: Array<U32>) -> Bytes.Bytes:
   match aligned:
     case True{}:
-      Bytes.Bytes{(hl + len : U32), Blob.write(ws, a, (hl >> 2n : U32))}
+      Bytes.Bytes{(hl + len : U32), Words.write(ws, a, (hl >> 2n : U32))}
     case False{}:
       encode.file.at(len, ws, hl, Array.get(U32, a, (hl >> 2n : U32)))
 
 # The header h, then the words of a Blob of len octets, written once without a byte loop.
-def encode.file(+len: U32, ws: List<&2, U32>, h: Bytes.Bytes) -> Bytes.Bytes:
+def encode.file(+len: U32, ws: Words, h: Bytes.Bytes) -> Bytes.Bytes:
   Bytes.Bytes{+hl, hb} = h
   encode.file.pick(U32.is_eq((hl .&. 3 : U32), 0), len, ws, hl, Bytes.grow(hl, hb, (hl + len : U32)))
 

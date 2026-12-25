@@ -583,6 +583,44 @@ static void* crypto_jwk(int kind, const unsigned char* a, u64 an, const unsigned
   return crypto_lib.d2i_pub(NULL, &p, (long)n);
 }
 
+// The last public key that parsed, with its input octets. OpenSSL takes longer to parse a key than to verify with it.
+// Only the loop thread uses it.
+static struct {
+  void*          key;
+  unsigned char* id;
+  u64            an;
+  u64            bn;
+  int            kind;
+  bool           jwk;
+} crypto_pub;
+
+// The key of a PEM, or of JWK parts a and b, if it is of this kind; else NULL. The cache owns it.
+static void* crypto_pub_key(int kind, bool jwk, const unsigned char* a, u64 an, const unsigned char* b, u64 bn) {
+  if (crypto_pub.key != NULL && crypto_pub.kind == kind && crypto_pub.jwk == jwk && crypto_pub.an == an && crypto_pub.bn == bn
+      && memcmp(crypto_pub.id, a, an) == 0 && (bn == 0 || memcmp(crypto_pub.id + an, b, bn) == 0)) {
+    return crypto_pub.key;
+  }
+  void* k = jwk ? crypto_jwk(kind, a, an, b, bn) : crypto_pem(a, an, false);
+  if (!crypto_pk_kind(k, kind)) {
+    crypto_lib.pkey_free(k);
+    return NULL;
+  }
+  unsigned char* id = io_mem(malloc(an + bn + 1));
+  memcpy(id, a, an);
+  if (bn > 0) {
+    memcpy(id + an, b, bn);
+  }
+  crypto_lib.pkey_free(crypto_pub.key);
+  free(crypto_pub.id);
+  crypto_pub.key  = k;
+  crypto_pub.id   = id;
+  crypto_pub.an   = an;
+  crypto_pub.bn   = bn;
+  crypto_pub.kind = kind;
+  crypto_pub.jwk  = jwk;
+  return k;
+}
+
 // PKCS#1 v1.5 for RSA; ECDSA gives DER, turned into raw r || s. *o is always malloc'd; the caller frees it.
 static bool crypto_sign(void* k, int kind, const char* alg, const unsigned char* d, u64 dn, unsigned char** o, size_t* on) {
   void*  ctx  = crypto_lib.md_ctx_new();
@@ -686,8 +724,8 @@ static Term crypto_verify_run(Env e, Term* f, int kind, bool jwk) {
   } else if (!crypto_load()) {
     t = io_fail(e, ENOENT, CRYPTO_MISSING);
   } else {
-    void* k = jwk ? crypto_jwk(kind, a, an, b, bn) : crypto_pem(a, an, false);
-    int   r = crypto_pk_kind(k, kind) ? crypto_verify(k, kind, alg, d, dn, s, sn) : -2;
+    void* k = crypto_pub_key(kind, jwk, a, an, b, bn);
+    int   r = k != NULL ? crypto_verify(k, kind, alg, d, dn, s, sn) : -2;
     if (r == -2) {
       t = io_fail(e, EINVAL, jwk ? (kind == CRYPTO_RSA ? "jwk must give an RSA n of at least 2048 bits and an odd e >= 3"
                                                        : "jwk must give 32-octet x and y of a P-256 point")
@@ -698,7 +736,6 @@ static Term crypto_verify_run(Env e, Term* f, int kind, bool jwk) {
     } else {
       t = io_done(e, term_pak(r ? CID(True) : CID(False), 0));
     }
-    crypto_lib.pkey_free(k);
     crypto_lib.err_clear();
   }
   free(alg);

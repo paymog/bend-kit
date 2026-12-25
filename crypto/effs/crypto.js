@@ -442,6 +442,31 @@ function crypto_sign_run(kind, alg, kn, kw, dn, dw) {
   return r;
 }
 
+// The last public key that parsed, with its input octets. OpenSSL takes longer to parse a key than to verify with it.
+let crypto_pub = null;
+
+function crypto_same(a, b) {
+  return a.length === b.length && a.every((x, i) => x === b[i]);
+}
+
+// The key of a PEM, or of JWK parts a and b, if it is of this kind; else null. The cache owns it.
+function crypto_pub_key(c, kind, jwk, a, b) {
+  const p = crypto_pub;
+  if (p !== null && p.kind === kind && p.jwk === jwk && crypto_same(p.a, a) && crypto_same(p.b, b)) {
+    return p.key;
+  }
+  const key = jwk ? crypto_jwk(c, kind, a, b) : crypto_pem(c, a, false);
+  if (!crypto_pk_kind(c, key, kind)) {
+    c.s.EVP_PKEY_free(key);
+    return null;
+  }
+  if (p !== null) {
+    c.s.EVP_PKEY_free(p.key);
+  }
+  crypto_pub = { key, kind, jwk, a, b };
+  return key;
+}
+
 // parts is [len, words] of the PEM key, or of both JWK parts.
 function crypto_verify_run(kind, jwk, alg, parts, dn, dw, sn, sw) {
   const a = crypto_words_octets(parts[0], parts[1]);
@@ -458,9 +483,9 @@ function crypto_verify_run(kind, jwk, alg, parts, dn, dw, sn, sw) {
   if (c === null) {
     return crypto_fail(2, CRYPTO_MISSING);
   }
-  const k = jwk ? crypto_jwk(c, kind, a, b) : crypto_pem(c, a, false);
+  const k = crypto_pub_key(c, kind, jwk, a, b);
   let r;
-  if (!crypto_pk_kind(c, k, kind)) {
+  if (k === null) {
     r = crypto_fail(22, jwk ? (kind === CRYPTO_RSA ? "jwk must give an RSA n of at least 2048 bits and an odd e >= 3"
       : "jwk must give 32-octet x and y of a P-256 point")
       : (kind === CRYPTO_RSA ? "key must be a PEM RSA public key of at least 2048 bits"
@@ -469,7 +494,6 @@ function crypto_verify_run(kind, jwk, alg, parts, dn, dw, sn, sw) {
     const v = crypto_verify(c, k, kind, alg, data, sig);
     r = v < 0 ? crypto_fail(22, "verify failed to start") : io_done(v === 1);
   }
-  c.s.EVP_PKEY_free(k);
   c.s.ERR_clear_error();
   return r;
 }

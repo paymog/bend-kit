@@ -15,15 +15,16 @@ def ok(good: Bool, +name: String) -> IO(Unit):
     case False{}:
       IO.die(Unit, 1, "bad " ++ name)
 
-def words.eq(a: List<&2, U32>, b: List<&2, U32>) -> Bool:
+def words.eq(a: P.Words, b: P.Words) -> Bool:
   match a b:
-    case Nil{} Nil{}:
+    case P.WsNil{} P.WsNil{}:
       True{}
-    case Con{x, xs} Con{y, ys}:
+    case P.WsOne{x, xs} P.WsOne{y, ys}:
       Bool.and(U32.is_eq(x, y), words.eq(xs, ys))
-    case Nil{} Con{y, ys}:
-      False{}
-    case Con{x, xs} Nil{}:
+    case P.WsEight{a0, a1, a2, a3, a4, a5, a6, a7, xs} P.WsEight{b0, b1, b2, b3, b4, b5, b6, b7, ys}:
+      Bool.and(U32.is_eq(a0, b0), Bool.and(U32.is_eq(a1, b1), Bool.and(U32.is_eq(a2, b2), Bool.and(U32.is_eq(a3, b3),
+        Bool.and(U32.is_eq(a4, b4), Bool.and(U32.is_eq(a5, b5), Bool.and(U32.is_eq(a6, b6), Bool.and(U32.is_eq(a7, b7), words.eq(xs, ys)))))))))
+    case _ _:
       False{}
 
 def blob.eq(a: P.Blob, b: P.Blob) -> Bool:

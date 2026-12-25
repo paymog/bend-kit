@@ -103,8 +103,13 @@ def snoc(xs: List<&2, String>, v: String) -> List<&2, String>:
 def set(m: Map<&2, List<&2, String>>, k: String, v: String) -> Map<&2, List<&2, String>>:
   Map.set(&2, List<&2, String>, m, k, [v])
 
-def add(+m: Map<&2, List<&2, String>>, +k: String, v: String) -> Map<&2, List<&2, String>>:
-  Map.set(&2, List<&2, String>, m, k, snoc(fields(m, k), v))
+# Map.get gives the map back, so the caller's map is never shared and copied.
+def add.got(k: String, v: String, r: Map<&2, List<&2, String>> & List<&2, String>) -> Map<&2, List<&2, String>>:
+  (m, xs) = r
+  Map.set(&2, List<&2, String>, m, k, snoc(xs, v))
+
+def add(m: Map<&2, List<&2, String>>, +k: String, v: String) -> Map<&2, List<&2, String>>:
+  add.got(k, v, Map.get(List<&2, String>, Nil{}, m, k))
 
 def sanitize.cons(ch: Char, rest: String, drop: Bool) -> String:
   match drop:
@@ -277,21 +282,22 @@ def folded(+line: String) -> Bool:
 def tracked(+k: String) -> Bool:
   Bool.or(String.eq(k, "host"), String.eq(k, "content-length"))
 
-def fields_put.dup(m: Map<&2, List<&2, String>>, k: String, v: String, bad: Bool) -> Fields:
+def fields_put.dup(k: String, v: String, r: Map<&2, List<&2, String>> & Bool) -> Fields:
+  (m, bad) = r
   match bad:
     case True{}:
       FieldsBad{}
     case False{}:
       FieldsOk{add(m, k, v)}
 
-def fields_put.tracked(+m: Map<&2, List<&2, String>>, +k: String, v: String, t: Bool) -> Fields:
+def fields_put.tracked(m: Map<&2, List<&2, String>>, +k: String, v: String, t: Bool) -> Fields:
   match t:
     case True{}:
-      fields_put.dup(m, k, v, has_header(m, k))
+      fields_put.dup(k, v, Map.has(&2, List<&2, String>, m, k))
     case False{}:
       FieldsOk{add(m, k, v)}
 
-def fields_put.key(+m: Map<&2, List<&2, String>>, +k: String, v: String) -> Fields:
+def fields_put.key(m: Map<&2, List<&2, String>>, +k: String, v: String) -> Fields:
   fields_put.tracked(m, k, v, tracked(k))
 
 def fields_put.kv(m: Map<&2, List<&2, String>>, kv: String & String) -> Fields:
@@ -849,6 +855,10 @@ def parse.of(hb: String & String & Bool) -> Got:
   (head, rest, whole) = hb
   parse.head(head, rest, whole)
 
+# parse.got for a head that ends at its first blank line, with no body octets after it.
+def parse.whole(head: String) -> Got:
+  parse.lines(parse.first(head, SNil{}), SNil{})
+
 # serve reads until this is not GotMore.
 def parse.got(+raw: String) -> Got:
   parse.of(split_at_blank.flag.go(raw, raw, 0n, 0, False{}))
@@ -988,6 +998,10 @@ def parse.res.blank(hd: String, rest: String, +closed: Bool, head: Bool, ok: Boo
       frame.cut(closed)
     case True{}:
       parse.res.lines(parse.first(hd, SNil{}), rest, closed, head)
+
+# parse.res.of for a head that ends at its first blank line, answering a HEAD request.
+def parse.res.whole(head: String) -> Frame:
+  parse.res.lines(parse.first(head, SNil{}), SNil{}, False{}, True{})
 
 def parse.res.of(hb: String & String, closed: Bool, head: Bool) -> Frame:
   (+hd, rest) = hb
@@ -1264,7 +1278,7 @@ def hs.parsed(+head: Bool, +k: U32, rest: Bytes.Bytes, f: Frame) -> Hs:
 
 def hs.split(+head: Bool, +k: U32, +hlen: U32, +len: U32, r: Bytes.Bytes & Bytes.Bytes) -> Hs:
   (buf, hb) = r
-  hs.parsed(head, k, bytes.snd(Bytes.slice(buf, hlen, (len - hlen : U32))), parse.res.of(split_at_blank(Bytes.to_string(hb)), False{}, True{}))
+  hs.parsed(head, k, bytes.snd(Bytes.slice(buf, hlen, (len - hlen : U32))), parse.res.whole(Bytes.to_string(hb)))
 
 def hs.hit(+head: Bool, +k: U32, +len: U32, buf: Bytes.Bytes, at: Maybe<&2, U32>) -> Hs:
   match at:
@@ -1500,29 +1514,12 @@ def req.v11.ver(mpv: String & String & String) -> Bool:
   (+method, path, v) = mpv
   String.eq(v, "HTTP/1.1")
 
-def req.v11.line(+line: String) -> Bool:
+def req.v11.line(lr: String & String) -> Bool:
+  (line, headers) = lr
   req.v11.ver(start_line(line))
 
-def req.v11.lines(xs: List<&2, String>) -> Bool:
-  match xs:
-    case Nil{}:
-      False{}
-    case Con{line, headers}:
-      req.v11.line(line)
-
-def req.v11.pick(+head: String, ok: Bool) -> Bool:
-  match ok:
-    case False{}:
-      False{}
-    case True{}:
-      req.v11.lines(String.lines(head))
-
-def req.v11.of(hb: String & String) -> Bool:
-  (+head, rest) = hb
-  req.v11.pick(head, blank_end(head))
-
-def req.v11(+raw: String) -> Bool:
-  req.v11.of(split_at_blank(raw))
+def req.v11(head: String) -> Bool:
+  req.v11.line(parse.first(head, SNil{}))
 
 def req.conn_close(+headers: Map<&2, List<&2, String>>) -> Bool:
   String.eq(String.to_lower(header(headers, "connection")), "close")
@@ -3658,7 +3655,7 @@ def sv.parsed(+max: Nat, +v11: Bool, rest: Bytes.Bytes, g: Got) -> Turn:
 def sv.split(+max: Nat, +hlen: U32, +len: U32, r: Bytes.Bytes & Bytes.Bytes) -> Turn:
   (buf, hb) = r
   +head = Bytes.to_string(hb)
-  sv.parsed(max, req.v11(head), bytes.snd(Bytes.slice(buf, hlen, (len - hlen : U32))), parse.got(head))
+  sv.parsed(max, req.v11(head), bytes.snd(Bytes.slice(buf, hlen, (len - hlen : U32))), parse.whole(head))
 
 def sv.hit.none(big: Bool, buf: Bytes.Bytes) -> Turn:
   match big:
