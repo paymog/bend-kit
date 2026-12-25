@@ -10,7 +10,7 @@ import ./json-number-grammar-proof.bend as Grammar
 import ../json/value-model.bend as Model
 import ../json/number-scan-proof.bend as Shared
 import ../json/scan-proof.bend as Scan
-import bend-kit-json@0.7.3.3/json.bend as Ref
+import bend-kit-json@0.8.0.0/json.bend as Ref
 import ../bytes/append-proof.bend as Word
 import bend-mathlib@0.8.0.0/nat.bend as N
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L

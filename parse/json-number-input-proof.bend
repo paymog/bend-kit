@@ -5,7 +5,7 @@ import ./json-token-proof.bend as Token
 import ./json-number-grammar-proof.bend as Grammar
 import ../json/scan-proof.bend as Scan
 import ../json/value-model.bend as Model
-import bend-kit-json@0.7.3.3/json.bend as Ref
+import bend-kit-json@0.8.0.0/json.bend as Ref
 import bend-mathlib@0.8.0.0/list.bend as ListProof
 import ../bytes/append-proof.bend as Word
 

@@ -1,16 +1,16 @@
 # Durable webhook delivery: a runner job signs a Standard Webhooks POST and sends it through hairpin.
 # A receiver on 127.0.0.1 answers 503, then 200: the runner requeues the first delivery and then completes both.
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-webhooks@0.18.0.0/webhooks.bend as W
-import bend-kit-hairpin@0.20.0.0/hairpin.bend as Hairpin
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
+import bend-kit-webhooks@0.19.0.0/webhooks.bend as W
+import bend-kit-hairpin@0.21.0.0/hairpin.bend as Hairpin
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
-import bend-kit-http@0.46.0.0/http.bend as Http
-import bend-kit-http@0.46.0.0/pure.bend as Pure
-import bend-kit-http@0.46.0.0/admission.bend as Admission
-import bend-kit-http@0.46.0.0/completion.bend as Completion
-import bend-kit-time@0.4.0.0/pure.bend as Time
-import bend-kit-files@0.4.0.3/files.bend as Files
+import bend-kit-http@0.47.0.0/http.bend as Http
+import bend-kit-http@0.47.0.0/pure.bend as Pure
+import bend-kit-http@0.47.0.0/admission.bend as Admission
+import bend-kit-http@0.47.0.0/completion.bend as Completion
+import bend-kit-time@0.5.0.0/pure.bend as Time
+import bend-kit-files@0.6.0.0/files.bend as Files
 import bend-kit-wire@0.4.9.0/wire.bend as Wire
 import ./runner.bend as R
 

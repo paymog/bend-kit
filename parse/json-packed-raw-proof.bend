@@ -1,5 +1,5 @@
 import Base
-import bend-kit-json@0.7.3.3/json.bend as Ref
+import bend-kit-json@0.8.0.0/json.bend as Ref
 import ./json-string-spans-proof.bend as Spans
 import ./json-valid.bend as Text
 import ./json-packed-point-proof.bend as Point

@@ -2,7 +2,7 @@
 # Fail when a package imports a sibling at a version other than the sibling's
 # VERSION at REF, or imports a sibling by hash. scripts/pins.allow lists the
 # exceptions, one import target (bend-kit-<pkg>@<version> or 0x<hash>) per line;
-# a line that no import in the kit uses fails too. Root and package README.md
+# a line that no import or README in the kit uses fails too. Root and package README.md
 # pins must name the package's VERSION in the working tree, unless allowed.
 # The protobuf generator and benchmark templates are checked with Bend imports.
 # When a VERSION differs from REF, print the importers of the old version: they
@@ -45,27 +45,28 @@ for target in $(targets <<<"$hits"); do
   grep -F "$target/" <<<"$hits" | cut -d: -f1,2 | sed "s|\$|: imports $target $why|" >&2
   bad=1
 done
-used=$(targets <<<"$every")
-for target in $allow; do
-  grep -qxF "$target" <<<"$used" && continue
-  echo "scripts/pins.allow: no import uses $target; remove the line" >&2
-  bad=1
-done
 readmes=(README.md)
 for d in $all; do
   [ ! -f "$d/README.md" ] || readmes+=("$d/README.md")
 done
+names=$(grep -HnoE '[a-z0-9-]+@[0-9]+(\.[0-9]+)*' "${readmes[@]}" || true)
+used=$({ targets <<<"$every"; cut -d: -f3 <<<"$names" | sed '/^$/d; /^bend-kit-/!s/^/bend-kit-/'; } | sort -u)
+for target in $allow; do
+  grep -qxF "$target" <<<"$used" && continue
+  echo "scripts/pins.allow: no import or README uses $target; remove the line" >&2
+  bad=1
+done
 while IFS=: read -r file line target; do
   name=${target%@*}
   name=${name#bend-kit-}
-  grep -qxF "$name" <<<"$all" || continue
+  [ -n "$name" ] && grep -qxF "$name" <<<"$all" || continue
   ver=${target#*@}
   grep -qxF "bend-kit-$name@$ver" <<<"$allow" && continue
   want=$(<"$name/VERSION")
   [ "$ver" = "$want" ] && continue
   echo "$file:$line: names $target but $name/VERSION is $want" >&2
   bad=1
-done < <(grep -HnoE '[a-z0-9-]+@[0-9]+(\.[0-9]+)*' "${readmes[@]}" || true)
+done <<<"$names"
 for d in $all; do
   old=$(git show "$ref:$d/VERSION" 2>/dev/null) || continue
   new=$(<"$d/VERSION")

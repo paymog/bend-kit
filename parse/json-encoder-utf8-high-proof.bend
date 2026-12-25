@@ -4,7 +4,7 @@ import ./json-quote-packed-lookahead-proof.bend as Wire
 import ../encoding/utf8-spec.bend as Utf8
 import ../encoding/utf8-arithmetic-proof.bend as A
 import ../json/hub/string-proof.bend as Quote
-import bend-kit-json@0.7.3.3/json.bend as Json
+import bend-kit-json@0.8.0.0/json.bend as Json
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 

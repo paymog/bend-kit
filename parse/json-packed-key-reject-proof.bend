@@ -16,8 +16,8 @@ import ../json/value-model.bend as Model
 import ../json/scan-proof.bend as Scan
 import ../lemmas/array.bend as Tree
 import ../encoding/utf8-spec.bend as Utf8
-import bend-kit-json@0.7.3.3/json.bend as Ref
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-json@0.8.0.0/json.bend as Ref
+import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def bad_string(+p: List<&2,U32>,+s: String,+f: Nat,+g: Nat,+t: Tree.Tree<U32>,+n: U32,+i: U32,+d: U32,-stack: List<&1,Ref.Open>,

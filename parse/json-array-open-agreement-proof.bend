@@ -18,7 +18,7 @@ import ./json-packed-container-open-proof.bend as Packed
 import ../encoding/utf8-spec.bend as Utf8
 import ../json/scan-proof.bend as Scan
 import ../lemmas/array.bend as Tree
-import bend-kit-json@0.7.3.3/json.bend as Ref
+import bend-kit-json@0.8.0.0/json.bend as Ref
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def array_body(+s: String,+o: U32,+n: Nat,fail: Fail.Failure<U32,J.tok(93,P.Cur{s,U32.add(o,1),P.dec(n)})>) ->

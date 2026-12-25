@@ -12,7 +12,7 @@ import ../json/hub/scan-proof.bend as Read
 import ../json/hub/string-scan-proof.bend as RefScan
 import ../lemmas/array.bend as Tree
 import ../bytes/append-proof.bend as Packed
-import bend-kit-json@0.7.3.3/json.bend as Ref
+import bend-kit-json@0.8.0.0/json.bend as Ref
 
 def decode_bad(d: Bool,l: Bool,u: Bool,+c: U32,bad: {Bool.or(d,Bool.or(l,u)) == False{} : Bool}) ->
     {Bool.pick(U32,d,U32.sub(c,48),Bool.pick(U32,l,U32.sub(c,87),Bool.pick(U32,u,U32.sub(c,55),99))) == 99 : U32}:

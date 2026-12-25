@@ -3,10 +3,10 @@
 A guarded read-through gateway. One `Gate` authorizes a request with `authz`, takes one unit from a `resources` pool, and reads a `cache`. A hit gives the unit back at once. A miss keeps the unit and starts a fetch; `finish` stores what the fetch found and gives the unit back.
 
 ```bend
-import bend-kit-gateway@0.5.0.0/gateway.bend as G
+import bend-kit-gateway@0.6.0.0/gateway.bend as G
 ```
 
-It imports `bend-kit-authz@0.1.0.0`, `bend-kit-resources@0.1.0.0`, and `bend-kit-cache@0.3.2.0`. Import those versions to build an `Az.Policy`, an `Az.Request`, or a `C.Policy`. Cached values are `String`.
+It imports `bend-kit-authz@0.1.0.0`, `bend-kit-resources@0.1.0.1`, and `bend-kit-cache@0.4.0.0`. Import those versions to build an `Az.Policy`, an `Az.Request`, or a `C.Policy`. Cached values are `String`.
 
 ```
 authz.granted --> resources.reserve --> Cache.read
@@ -19,8 +19,8 @@ authz.granted --> resources.reserve --> Cache.read
 ```bend
 import Base
 import bend-kit-authz@0.1.0.0/authz.bend as Az
-import bend-kit-cache@0.3.2.0/cache.bend as C
-import bend-kit-gateway@0.5.0.0/gateway.bend as G
+import bend-kit-cache@0.4.0.0/cache.bend as C
+import bend-kit-gateway@0.6.0.0/gateway.bend as G
 
 def readers() -> Az.Policy:
   Az.Permit{Az.Role{"reader"}}
@@ -97,7 +97,7 @@ The gate keeps one grant that joins every unit it lent, as `http` admission does
 
 `app.bend` is a Camber application with one route, `GET /items/:id`. `check.bend`, `demo.bend`, and `upstream.bend` use it. They are repository examples, not published modules; compile them from this checkout.
 
-The examples use `bend-kit-camber@0.20.0.0`, `bend-kit-hairpin@0.20.0.0`, and `bend-kit-http@0.46.0.0`. HTTP models and configuration come from `pure.bend`; server effects and handles come from `http.bend`.
+The examples use `bend-kit-camber@0.21.0.0`, `bend-kit-hairpin@0.21.0.0`, and `bend-kit-http@0.47.0.0`. HTTP models and configuration come from `pure.bend`; server effects and handles come from `http.bend`.
 
 - One `Gate` lives in a Camber dependency owner (`C.start`, one bundle). Each request calls it twice: `OpBegin`, then `OpFinish` after a miss. The owner runs one operation at a time and answers `Exhausted` to the others, so `call` tries again every millisecond. A finish has to land, or its unit would stay lent.
 - The handler reads `Time.mono.ms()` once. That value is the cache clock and the start of the retry budget (`Retry.Budget.new(attempts, now, Some{deadline})`).

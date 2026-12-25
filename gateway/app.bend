@@ -2,14 +2,14 @@
 import Base
 import ./gateway.bend as G
 import bend-kit-authz@0.1.0.0/authz.bend as Az
-import bend-kit-resources@0.1.0.0/resources.bend as Res
-import bend-kit-cache@0.3.2.0/cache.bend as Cache
-import bend-kit-camber@0.20.0.0/camber.bend as C
-import bend-kit-http@0.46.0.0/pure.bend as H
-import bend-kit-hairpin@0.20.0.0/hairpin.bend as Hairpin
+import bend-kit-resources@0.1.0.1/resources.bend as Res
+import bend-kit-cache@0.4.0.0/cache.bend as Cache
+import bend-kit-camber@0.21.0.0/camber.bend as C
+import bend-kit-http@0.47.0.0/pure.bend as H
+import bend-kit-hairpin@0.21.0.0/hairpin.bend as Hairpin
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
-import bend-kit-time@0.4.0.0/time.bend as Time
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-time@0.5.0.0/time.bend as Time
+import bend-kit-bytes@0.4.0.0/bytes.bend as B
 
 # One operation on the shared gate. OpPeek reports the units lent.
 type Op is Data:

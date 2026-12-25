@@ -1,5 +1,5 @@
 import Base
-import bend-kit-json@0.7.3.3/json.bend as Ref
+import bend-kit-json@0.8.0.0/json.bend as Ref
 import ./json-utf8-point-proof.bend as Point
 import ../regex/utf8-proof.bend as Decode
 import ../encoding/utf8-spec.bend as Utf8
