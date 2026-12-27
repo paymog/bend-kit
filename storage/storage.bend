@@ -103,33 +103,50 @@ def decode.two(bb: Bytes.Bytes & Bytes.Bytes) -> Run(Maybe<&2, P.Obj<P.Digest, P
 def decode(b: Bytes.Bytes) -> Run(Maybe<&2, P.Obj<P.Digest, P.Blob>>):
   decode.two(Bytes.clone(b))
 
-def commit.done(+d: P.Digest, o: P.Obj<P.Digest, P.Blob>, xs: P.Store<P.Digest, P.Blob>) -> Run(P.Digest & P.Store<P.Digest, P.Blob>):
-  Run.pure(P.Digest & P.Store<P.Digest, P.Blob>, (d, P.Store.cat(P.Digest, P.Blob, xs, P.StCon{d, o, P.StNil{}})))
+# The last object's digest, and every object so far, last first.
+type Commit is Data:
+  Commit{root: P.Digest, objects: P.Store<P.Digest, P.Blob>}
 
-def commit.node(+o: P.Obj<P.Digest, P.Blob>, xs: P.Store<P.Digest, P.Blob>) -> Run(P.Digest & P.Store<P.Digest, P.Blob>):
-  do Run<P.Digest & P.Store<P.Digest, P.Blob>>:
-    d : P.Digest <- object.digest(o)
-    commit.done(d, o, xs)
+def Commit.root(x: Commit) -> P.Digest:
+  Commit{d, xs} = x
+  d
 
-def commit.item(+n: String, c: P.Digest & P.Store<P.Digest, P.Blob>, r: P.Digest & P.Store<P.Digest, P.Blob>) -> Run(P.Digest & P.Store<P.Digest, P.Blob>):
-  (+dc, xs) = c
-  (+dr, ys) = r
-  do Run<P.Digest & P.Store<P.Digest, P.Blob>>:
+def Commit.objects(x: Commit) -> P.Store<P.Digest, P.Blob>:
+  Commit{d, xs} = x
+  xs
+
+def commit.node(+o: P.Obj<P.Digest, P.Blob>, xs: P.Store<P.Digest, P.Blob>) -> Run(Commit):
+  do Run<Commit>:
+    +d : P.Digest <- object.digest(o)
+    return Commit{d, P.StCon{d, o, xs}}
+
+def commit.item(+n: String, dc: P.Digest, r: Commit) -> Run(Commit):
+  Commit{dr, xs} = r
+  do Run<Commit>:
     Run.check(P.name.ok(n), "invalid name " ++ n)
-    commit.node(P.OItem{n, dc, dr}, P.Store.cat(P.Digest, P.Blob, xs, ys))
+    commit.node(P.OItem{n, dc, dr}, xs)
+
+def commit.go(t: P.Tree<P.Blob>, xs: P.Store<P.Digest, P.Blob>) -> Run(Commit):
+  match t:
+    case P.TFile{b}:
+      commit.node(P.OFile{b}, xs)
+    case P.TEnd{}:
+      commit.node(P.OEnd{}, xs)
+    case P.TItem{n, c, r}:
+      do Run<Commit>:
+        +x : Commit <- commit.go(c, xs)
+        y : Commit <- commit.go(r, Commit.objects(x))
+        commit.item(n, Commit.root(x), y)
+
+def commit.ordered(r: Commit) -> P.Digest & P.Store<P.Digest, P.Blob>:
+  Commit{d, xs} = r
+  (d, P.Store.onto(P.Digest, P.Blob, xs, P.StNil{}))
 
 # hash and objects with H = SHA-256 of encode: the root digest and the objects, children first.
 def commit(t: P.Tree<P.Blob>) -> Run(P.Digest & P.Store<P.Digest, P.Blob>):
-  match t:
-    case P.TFile{b}:
-      commit.node(P.OFile{b}, P.StNil{})
-    case P.TEnd{}:
-      commit.node(P.OEnd{}, P.StNil{})
-    case P.TItem{+n, c, r}:
-      do Run<P.Digest & P.Store<P.Digest, P.Blob>>:
-        x : P.Digest & P.Store<P.Digest, P.Blob> <- commit(c)
-        y : P.Digest & P.Store<P.Digest, P.Blob> <- commit(r)
-        commit.item(n, x, y)
+  do Run<P.Digest & P.Store<P.Digest, P.Blob>>:
+    r : Commit <- commit.go(t, P.StNil{})
+    return commit.ordered(r)
 
 def receive.two(+s: P.Index(P.Digest, P.Blob), +claimed: P.Digest, bb: Bytes.Bytes & Bytes.Bytes) -> Run(P.Index(P.Digest, P.Blob)):
   (b1, b2) = bb
