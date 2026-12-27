@@ -12,7 +12,7 @@ import ./json-packed-quoted-proof.bend as PackedQuoted
 import ./json-packed-string-trace-proof.bend as Trace
 import ./json-packed-raw-proof.bend as Raw
 import ../regex/utf8-input-proof.bend as Utf8Input
-import bend-kit-json@0.8.0.0/json.bend as Ref
+import bend-kit-json@0.9.0.0/json.bend as Ref
 import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import ../json/scan-proof.bend as Scan
 import ../json/hub/writer-proof.bend as Writer

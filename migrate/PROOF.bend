@@ -1,6 +1,6 @@
 import Base
 import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
-import bend-kit-json@0.8.0.0/json.bend as Json
+import bend-kit-json@0.9.0.0/json.bend as Json
 import ./migrate.bend as M
 import ./LAWS.bend as Laws
 import bend-kit-bytes@0.4.0.0/roundtrip-proof.bend as DecimalProof

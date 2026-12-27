@@ -16,7 +16,7 @@ import ./json.bend as J
 import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import ../encoding/utf8-spec.bend as Utf8
 import ../bytes/append-proof.bend as Word
-import bend-kit-json@0.8.0.0/json.bend as Ref
+import bend-kit-json@0.9.0.0/json.bend as Ref
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
