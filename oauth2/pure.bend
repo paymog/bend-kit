@@ -122,7 +122,7 @@ def token.pick(ok: Bool, +status: U32, +old: String, now: Time.Instant, b: Bytes
   match ok:
     case True{}:
       Got{a, t, +r, s, e, er, d} = g
-      Done{Token{a, t, Bool.pick(String, String.is_empty(r), old, r), s, expiry(now, Json.u32.num(e))}}
+      Done{Token{a, t, Bool.pick(String, String.is_empty(r), old, r), s, expiry(now, Json.u32.num(Bytes.from_string(e)))}}
     case False{}:
       Got{a, t, r, s, e, +er, d} = g
       Fail{Bool.pick(Err, String.is_empty(er), ErrReply{status, Enc.utf8.decode(b)}, ErrOAuth{status, er, d})}

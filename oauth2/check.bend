@@ -43,7 +43,7 @@ def REDIRECT(+port: U32) -> String:
 
 # ---- the server. Each reply closes its connection, so each request is one accept.
 
-def res(+status: U32, h: Map<&2, List<&2, String>>, body: String) -> IO(HttpPure.Res):
+def res(+status: U32, h: HttpPure.Headers, body: String) -> IO(HttpPure.Res):
   IO.pure(HttpPure.Res, HttpPure.Res{status, HttpPure.set(h, "connection", "close"), Bytes.from_string(body)})
 
 def json(+status: U32, body: String) -> IO(HttpPure.Res):

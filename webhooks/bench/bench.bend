@@ -1,5 +1,6 @@
 # Webhook verify benchmark: one fixed Standard Webhooks message, 10,000 verifies (see README.md).
 import Base
+import bend-kit-http@0.48.0.0/pure.bend as HttpPure
 import bend-kit-time@0.5.0.0/time.bend as Clock
 import ../webhooks.bend as Webhooks
 import bend-kit-time@0.5.0.0/pure.bend as Time
@@ -7,10 +8,8 @@ import bend-kit-int@0.3.0.0/int.bend as Int
 import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 # run.py signs the message at its start and passes the timestamp and signature in the environment.
-def headers(ts: String, sig: String) -> Map<&2, List<&2, String>>:
-  +h = Map.set(&2, List<&2, String>, Map.new(&2, List<&2, String>), "webhook-id", ["msg_p5jXN8AQM9LWM0D4loKWxJek"])
-  +h2 = Map.set(&2, List<&2, String>, h, "webhook-timestamp", [ts])
-  Map.set(&2, List<&2, String>, h2, "webhook-signature", [sig])
+def headers(ts: String, sig: String) -> HttpPure.Headers:
+  HttpPure.set(HttpPure.set(HttpPure.set(HttpPure.empty(), "webhook-id", "msg_p5jXN8AQM9LWM0D4loKWxJek"), "webhook-timestamp", ts), "webhook-signature", sig)
 
 # The verified count and the last verified webhook-id.
 def tally(r: Result<&1, &1, Webhooks.Err, String>, acc: U32 & String) -> U32 & String:
@@ -25,7 +24,7 @@ def fold(r: Bytes.Bytes & Result<&1, &1, Webhooks.Err, String>, acc: U32 & Strin
   (b, res) = r
   (b, tally(res, acc))
 
-def loop(n: Nat, +now: Time.Instant, +h: Map<&2, List<&2, String>>, st: Bytes.Bytes & (U32 & String)) -> IO(U32 & String):
+def loop(n: Nat, +now: Time.Instant, +h: HttpPure.Headers, st: Bytes.Bytes & (U32 & String)) -> IO(U32 & String):
   match n:
     case 0n:
       (b, acc) = st

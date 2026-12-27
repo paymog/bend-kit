@@ -143,7 +143,7 @@ def roles(value: String) -> Maybe<&2, List<&2, String>>:
       Some{split(other, "")}
 
 # x-subject and x-roles stand for a verified identity; verify it first (for example with jwt).
-def request(method: String, target: String, +headers: Map<&2, List<&2, String>>) -> Az.Request:
+def request(method: String, target: String, +headers: H.Headers) -> Az.Request:
   Az.Request{present(H.header(headers, "x-subject")), roles(H.header(headers, "x-roles")), None{}, method, target}
 
 # Readers may read. A suspended role always denies.
