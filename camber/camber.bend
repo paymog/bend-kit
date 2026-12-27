@@ -1,15 +1,15 @@
 # Fixed prepared HTTP applications and bounded affine dependency bundles.
 import Base
-import bend-kit-http@0.48.0.0/http.bend as Http
-import bend-kit-http@0.48.0.0/pure.bend as Pure
+import bend-kit-http@0.50.0.0/http.bend as Http
+import bend-kit-http@0.50.0.0/pure.bend as Pure
 import bend-kit-router@0.2.1.0/router.bend as Router
 import bend-kit-router@0.2.1.0/target.bend as Target
-import bend-kit-json@0.8.0.0/json.bend as Json
+import bend-kit-json@0.9.0.0/json.bend as Json
 import ./response.bend as Response
 import ./input.bend as Input
-import bend-kit-http@0.48.0.0/completion.bend as TransportCompletion
+import bend-kit-http@0.50.0.0/completion.bend as TransportCompletion
 import ./notices.bend as Notices
-import bend-kit-time@0.5.0.0/pure.bend as Time
+import bend-kit-time@0.6.0.0/pure.bend as Time
 import ./ledger.bend as Book
 import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
@@ -578,7 +578,7 @@ def policy(~H: Data, id: U32, before: List<&2, H>, transforms: List<&2, H>) -> P
   Policy{id, before, List.reverse(&2, H, transforms)}
 
 type Metadata is Data:
-  Metadata{method: String, target: String, headers: Map<&2, List<&2, String>>}
+  Metadata{method: String, target: String, headers: Pure.Headers}
 
 type Error<-E: Data> is Data:
   ApplicationError{error: E}
@@ -620,7 +620,7 @@ type Completion<-S: Type, -H: Data> is Type:
 def minimal() -> Pure.Res:
   empty(500)
 
-def problem.allow(add: Bool, headers: Map<&2, List<&2, String>>, allow: String) -> Map<&2, List<&2, String>>:
+def problem.allow(add: Bool, headers: Pure.Headers, allow: String) -> Pure.Headers:
   match add:
     case True{}: Pure.set(headers, "allow", allow)
     case False{}: headers

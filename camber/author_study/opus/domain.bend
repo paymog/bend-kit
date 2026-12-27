@@ -1,7 +1,7 @@
 # Pure publishing domain. Imports stay free of IO and @unsafe defs, since the laws depend on this file.
 import Base
 import ../contract.bend as Contract
-import bend-kit-json@0.8.0.0/json.bend as Json
+import bend-kit-json@0.9.0.0/json.bend as Json
 import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def publish(record: Contract.Record) -> Contract.Record:

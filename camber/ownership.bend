@@ -2,7 +2,7 @@
 import Base
 import ../http/http.bend as Http
 import ../http/pure.bend as Pure
-import bend-kit-json@0.8.0.0/json.bend as Json
+import bend-kit-json@0.9.0.0/json.bend as Json
 import bend-kit-encoding@0.6.0.0/encoding.bend as Enc
 import ../router/router.bend as Router
 import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
@@ -222,7 +222,7 @@ def me(principal: Principal, store: Store) -> IO(Store & Pure.Res):
   Principal{+uid} = principal
   endpoint.decoded(~U32, ~lookup, store, Principal{uid}, Some{uid}, 200)
 
-def route(path: Path, store: Store, principal: Principal, method: String, headers: Map<&2, List<&2, String>>, body: Pure.Body) -> IO(Store & Pure.Res):
+def route(path: Path, store: Store, principal: Principal, method: String, headers: Pure.Headers, body: Pure.Body) -> IO(Store & Pure.Res):
   match path method:
     case Me{} "GET":
       me(principal, store)
@@ -233,14 +233,14 @@ def route(path: Path, store: Store, principal: Principal, method: String, header
     case _ _:
       IO.pure(Store & Pure.Res, (store, Pure.Res{405, Pure.set(Pure.empty(), "allow", "GET, HEAD, OPTIONS"), Pure.from_string("")}))
 
-def authenticated(authenticated: Maybe<&2, Principal>, path: Path, store: Store, method: String, headers: Map<&2, List<&2, String>>, body: Pure.Body) -> IO(Store & Pure.Res):
+def authenticated(authenticated: Maybe<&2, Principal>, path: Path, store: Store, method: String, headers: Pure.Headers, body: Pure.Body) -> IO(Store & Pure.Res):
   match authenticated:
     case None{}:
       IO.pure(Store & Pure.Res, (store, error(Unauthorized{})))
     case Some{principal}:
       route(path, store, principal, method, headers, body)
 
-def dispatch.path(path: Path, store: Store, method: String, +headers: Map<&2, List<&2, String>>, body: Pure.Body) -> IO(Store & Pure.Res):
+def dispatch.path(path: Path, store: Store, method: String, +headers: Pure.Headers, body: Pure.Body) -> IO(Store & Pure.Res):
   match path:
     case Health{}:
       IO.pure(Store & Pure.Res, (store, json(200, Json.Obj{[(Json.utf8("ok"), Json.Flag{True{}})]})))

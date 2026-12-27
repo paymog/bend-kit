@@ -3,8 +3,8 @@
 import Base
 import ../hairpin.bend as Hairpin
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
-import bend-kit-http@0.48.0.0/pure.bend as Pure
-import bend-kit-time@0.5.0.0/time.bend as Time
+import bend-kit-http@0.50.0.0/pure.bend as Pure
+import bend-kit-time@0.6.0.0/time.bend as Time
 import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 # A failed request scores 0, so it changes the checksum.

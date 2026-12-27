@@ -8,6 +8,10 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `storage` 0.17.0.0: a directory entry decodes from packed words in 5x fewer CPU cycles. Breaking: re-pin `bend-kit-http` to 0.50.0.0, so `http.bend` takes `Pure.Headers`; the text helpers `hex.ok`, `digest.ok`, `unhex`, and `pack` are gone (#1988).
+- `camber` 0.23.0.0: breaking: requests and responses hold `Pure.Headers` from `bend-kit-http` 0.50.0.0, not a header map. `number.u32` reads a JSON number from its bytes. Re-pin `bend-kit-json` to 0.9.0.0, `bend-kit-notch` to 0.8.0.0, `bend-kit-time` to 0.6.0.0 (#1988).
+- `hairpin` 0.23.0.0: breaking: client and request headers are `Pure.Headers` from `bend-kit-http` 0.50.0.0, not a header map. Re-pin `bend-kit-json` to 0.9.0.0, `bend-kit-time` to 0.6.0.0 (#1988).
+- `planner` 0.8.0.0: re-pin `bend-kit-process` to 0.8.0.0 (#1991).
 - `http` 0.50.0.0: re-pin `bend-kit-json` to 0.9.0.0, `bend-kit-time` to 0.6.0.0 (#1988).
 - `migrate` 0.6.0.0: re-pin `bend-kit-json` to 0.9.0.0 (#1988).
 - `notch` 0.8.0.0: re-pin `bend-kit-time` to 0.6.0.0 (#1988).

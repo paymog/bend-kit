@@ -7,7 +7,7 @@ import ../router/router.bend as Router
 import ../router/target.bend as Target
 
 type Metadata is Data:
-  Metadata{method: String, target: String, headers: Map<&2, List<&2, String>>}
+  Metadata{method: String, target: String, headers: Pure.Headers}
 
 type Plan<-R: Data, -C: Data> is Data:
   Plan{table: Router.Table<R>, config: C}

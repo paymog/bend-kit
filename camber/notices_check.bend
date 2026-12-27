@@ -4,12 +4,12 @@ import ./camber.bend as C
 import ./notices.bend as N
 import ./serving_check.bend as Existing
 import ./input.bend as Input
-import bend-kit-json@0.8.0.0/json.bend as J
-import bend-kit-http@0.48.0.0/http.bend as H
-import bend-kit-http@0.48.0.0/pure.bend as Pure
-import bend-kit-http@0.48.0.0/completion.bend as T
-import bend-kit-notch@0.7.0.0/notch.bend as Notch
-import bend-kit-time@0.5.0.0/pure.bend as Time
+import bend-kit-json@0.9.0.0/json.bend as J
+import bend-kit-http@0.50.0.0/http.bend as H
+import bend-kit-http@0.50.0.0/pure.bend as Pure
+import bend-kit-http@0.50.0.0/completion.bend as T
+import bend-kit-notch@0.8.0.0/notch.bend as Notch
+import bend-kit-time@0.6.0.0/pure.bend as Time
 import bend-kit-int@0.3.0.0/int.bend as Int
 import bend-kit-bytes@0.4.0.0/bytes.bend as B
 
