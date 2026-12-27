@@ -9,6 +9,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 ## Unreleased
 
 - `int` 0.3.1.0: unsigned 64-bit multiply checks overflow from the high halves, not with a division. `I64.read` and `U64.read` take about 35x fewer CPU cycles, and `U64.checked_mul` and `U64.saturating_mul` about 10x (#2007).
+- `protobuf` 0.5.0.0: generated codecs decode packed fields in 3.8x and encode them in 2.4x fewer CPU cycles on the benchmark message. Breaking: `unpack_varint`, `unpack_fixed32`, `unpack_fixed64`, and `pack` replace `packed_decode` and `packed_encode`. Generate your codecs again (#1975).
 - `base58` 0.3.0.0: decode takes 8.9x and encode 3.6x fewer CPU cycles. Breaking: the internal digit-list helpers are gone (#1709).
 - `bech32` 0.2.0.0: decode takes 17x and encode 22x fewer CPU cycles. Breaking: the internal defs `charset`, `at`, `index`, `gen`, and `state` are gone, and `cut` returns `Tail` (#1709).
 - `json` 0.9.1.0: `f64` reads up to 19 significant digits and an exponent from the bytes. Long decimals take 6 to 9 times fewer cycles.
