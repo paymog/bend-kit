@@ -2,4 +2,5 @@
 # Remove a line when the issue named on it lands.
 bend-kit-router@0.2.0.0  # #1971 corrects the router README in its next release.
 bend-kit-collections@0.1.6.0  # #1971 corrects the scheduler README in its next release.
+bend-kit-json@0.9.0.0  # #1987 moves its importers to 0.9.1.0.
 bend-kit-encoding@0.6.0.0  # #1987 moves its importers to 0.6.1.0.
