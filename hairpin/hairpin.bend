@@ -1,12 +1,12 @@
 # Hairpin: an HTTP client with a base URL, default headers, a pool, cookies, mTLS, redirects, and proven retries. Source: https://github.com/paymog/bend-kit/tree/main/hairpin
 import Base
 import ./pure.bend as Policy
-import bend-kit-http@0.49.0.0/http.bend as Http
-import bend-kit-http@0.49.0.0/pure.bend as Pure
-import bend-kit-time@0.5.0.0/pure.bend as Time
-import bend-kit-time@0.5.0.0/time.bend as Clock
+import bend-kit-http@0.50.0.0/http.bend as Http
+import bend-kit-http@0.50.0.0/pure.bend as Pure
+import bend-kit-time@0.6.0.0/pure.bend as Time
+import bend-kit-time@0.6.0.0/time.bend as Clock
 import bend-kit-url@0.4.2.0/url.bend as Url
-import bend-kit-json@0.8.0.0/json.bend as Json
+import bend-kit-json@0.9.0.0/json.bend as Json
 import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
 

@@ -2,8 +2,8 @@
 import Base
 import ./pure.bend as Hairpin
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
-import bend-kit-http@0.49.0.0/pure.bend as Pure
-import bend-kit-time@0.5.0.0/pure.bend as Time
+import bend-kit-http@0.50.0.0/pure.bend as Pure
+import bend-kit-time@0.6.0.0/pure.bend as Time
 import bend-kit-int@0.3.0.0/int.bend as Int
 import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 

@@ -1,8 +1,8 @@
 # Checked typed inputs; bodies are consumed once, without caching or decompression.
 import Base
-import bend-kit-http@0.49.0.0/pure.bend as Pure
+import bend-kit-http@0.50.0.0/pure.bend as Pure
 import bend-kit-router@0.2.1.0/target.bend as Target
-import bend-kit-json@0.8.0.0/json.bend as Json
+import bend-kit-json@0.9.0.0/json.bend as Json
 import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-kit-url@0.4.2.0/url.bend as Url
 import ./response.bend as Response
