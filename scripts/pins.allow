@@ -1,6 +1,6 @@
 # Imports that scripts/pins.sh lets through: a target per line, then why.
 # Remove a line when the issue named on it lands.
-bend-kit-json@0.7.3.2  # #1971 corrects the json README in its next release.
 bend-kit-router@0.2.0.0  # #1971 corrects the router README in its next release.
 bend-kit-collections@0.1.6.0  # #1971 corrects the scheduler README in its next release.
 bend-kit-http@0.48.0.0  # #1988 moves its importers to 0.49.0.0.
+bend-kit-json@0.8.0.0  # #1988 moves its importers to 0.9.0.0.
