@@ -37,6 +37,16 @@ M4 Pro, macOS 26.6, 2026-09-28, `encoding` 0.3.0.0. Median of five runs (`python
 
 `encoding` 0.2.1.0 kept octets as a `String`, one list cell per byte, and built each output reversed. On the same machine its Bend times were 68, 47, 135, and 83 ms. The move to `Bytes` made UTF-8 encode 2.4x faster and decode 1.5x faster. Hex encode is 2.5x faster because `Bytes.to_hex` reads a packed buffer. Hex decode did not change, because hex digits are still a `String` on the way in.
 
+`encoding` 0.6.1.0 decodes faster because the finished list has one owner. Before, the last step used the list twice, so each cell became shared and cost more to read. This table gives CPU cycles for one call: build the bytes, decode them, and count the result.
+
+| input | 0.6.0.0 | 0.6.1.0 |
+|---|---:|---:|
+| 256 ASCII characters | 12,031 | 6,820 |
+| 256 characters of one to three octets | 13,036 | 8,003 |
+| 128 CJK characters | 7,936 | 4,791 |
+
+A loop that reads four octets at a time gave no more speed on ASCII, and was slower on other text.
+
 Versions: Bend 2.0.32, Apple clang 17.0.0, libsodium 1.0.22, rustc 1.91.0, hex crate 0.4.3, Bun 1.3.14, Node 24.0.1, Python 3.14.6.
 
 ## The calls
