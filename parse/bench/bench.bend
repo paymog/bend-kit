@@ -2,7 +2,7 @@
 import Base
 import ../../time/time.bend as Time
 import ../json.bend as J
-import bend-kit-json@0.8.0.0/json.bend as Json
+import bend-kit-json@0.9.0.0/json.bend as Json
 import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 # Checksum: h = h*31 + c, u32, then add the length.

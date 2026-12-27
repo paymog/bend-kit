@@ -12,7 +12,7 @@ import ../bytes/append-proof.bend as Byte
 import ../json/value-model.bend as Model
 import ../json/value-step-proof.bend as Segment
 import ../json/scan-proof.bend as Scan
-import bend-kit-json@0.8.0.0/json.bend as Json
+import bend-kit-json@0.9.0.0/json.bend as Json
 import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N

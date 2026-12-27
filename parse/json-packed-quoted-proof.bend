@@ -1,5 +1,5 @@
 import Base
-import bend-kit-json@0.8.0.0/json.bend as Ref
+import bend-kit-json@0.9.0.0/json.bend as Ref
 import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import ./json-packed-string-proof.bend as Packed
 import ./json-packed-string-trace-proof.bend as Trace

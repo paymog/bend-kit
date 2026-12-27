@@ -3,25 +3,25 @@
 An HTTP/1.1 and HTTP/2 client, and an HTTP/1.1 server. Bodies are packed `Bytes`.
 
 ```bend
-import bend-kit-http@0.49.0.0/http.bend as Http
-import bend-kit-http@0.49.0.0/pure.bend as Pure
-import bend-kit-http@0.49.0.0/completion.bend as Completion
+import bend-kit-http@0.50.0.0/http.bend as Http
+import bend-kit-http@0.50.0.0/pure.bend as Pure
+import bend-kit-http@0.50.0.0/completion.bend as Completion
 ```
 
-`Pure.Body` uses `bend-kit-bytes@0.4.0.0`. JSON values for `post.json` use `bend-kit-json@0.8.0.0`. DNS lookup uses `bend-kit-dns@0.9.0.0`. TLS uses `bend-kit-wire@0.4.9.0`.
+`Pure.Body` uses `bend-kit-bytes@0.4.0.0`. JSON values for `post.json` use `bend-kit-json@0.9.0.0`. DNS lookup uses `bend-kit-dns@0.9.0.0`. TLS uses `bend-kit-wire@0.4.9.0`.
 
 Compression uses `bend-kit-zlib@0.8.0.0`: `zlib.bend` for pure decoding and `native.bend` for runtime decoding.
 
 HTTPS needs OpenSSL 3. On macOS, `brew install openssl@3`. Set `BEND_LIBSSL` if `libssl` is not on the default path. A body over about 30 KB overflows `bend file.bend`. Build with `bend file.bend -o app`.
 
-`pure.bend` owns the request and response types, codecs, framing, redirect policy, retries, and cookies. `http.bend` owns client and server IO. Import both for runtime use. Pure clock arguments use `bend-kit-time@0.5.0.0/pure.bend`. `Http.clock.now` and `Http.clock.mono` return those clock types.
+`pure.bend` owns the request and response types, codecs, framing, redirect policy, retries, and cookies. `http.bend` owns client and server IO. Import both for runtime use. Pure clock arguments use `bend-kit-time@0.6.0.0/pure.bend`. `Http.clock.now` and `Http.clock.mono` return those clock types.
 
 ## Fetch
 
 ```bend
 import Base
-import bend-kit-http@0.49.0.0/http.bend as Http
-import bend-kit-http@0.49.0.0/pure.bend as Pure
+import bend-kit-http@0.50.0.0/http.bend as Http
+import bend-kit-http@0.50.0.0/pure.bend as Pure
 
 def show(got: Result<&1, &1, Pure.Err, Pure.Res>) -> IO(Unit):
   match got:
@@ -95,9 +95,9 @@ A convenience handler returns `IO(Reply)`. `Reply` is the `Res` plus a completio
 
 ```bend
 import Base
-import bend-kit-http@0.49.0.0/http.bend as Http
-import bend-kit-http@0.49.0.0/pure.bend as Pure
-import bend-kit-http@0.49.0.0/completion.bend as Completion
+import bend-kit-http@0.50.0.0/http.bend as Http
+import bend-kit-http@0.50.0.0/pure.bend as Pure
+import bend-kit-http@0.50.0.0/completion.bend as Completion
 
 def hello(req: Pure.Req) -> IO(Http.Reply):
   Pure.Req{method, path, headers, body} = req

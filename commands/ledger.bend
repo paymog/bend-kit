@@ -2,7 +2,7 @@
 import Base
 import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import ./model.bend as M
-import bend-kit-json@0.8.0.0/json.bend as Json
+import bend-kit-json@0.9.0.0/json.bend as Json
 import ./commands.bend as C
 
 # ---- state: one row per account, the key the account name and the value its balance in decimal

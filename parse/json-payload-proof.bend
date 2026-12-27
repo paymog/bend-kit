@@ -1,6 +1,6 @@
 import Base
 import ../encoding/utf8-spec.bend as Utf8
-import bend-kit-json@0.8.0.0/json.bend as Json
+import bend-kit-json@0.9.0.0/json.bend as Json
 import ./json-valid.bend as Domain
 import ../json/value-model.bend as Model
 import ../json/hub/grow-proof.bend as Grow

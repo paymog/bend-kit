@@ -8,6 +8,10 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `http` 0.50.0.0: re-pin `bend-kit-json` to 0.9.0.0, `bend-kit-time` to 0.6.0.0 (#1988).
+- `migrate` 0.6.0.0: re-pin `bend-kit-json` to 0.9.0.0 (#1988).
+- `notch` 0.8.0.0: re-pin `bend-kit-time` to 0.6.0.0 (#1988).
+- `cache` 0.4.0.1, `scheduler` 0.7.0.1: re-pin `bend-kit-time` to 0.6.0.0 (#1988).
 - `protobuf` 0.4.0.0: `from_string` takes 3.7x fewer CPU cycles and `to_string` takes 2.7x fewer on 256 ASCII characters. Breaking: the UTF-8 encoder helpers `utf8.encode`, `utf8.push`, and `utf8.width` are gone. Use `bend-kit-encoding`.
 - `time` 0.6.0.0: `tzif.parse` reads the packed octets and takes 6x fewer CPU cycles. A false count in a TZif header now gives `None`; before, it could crash the program. Breaking: the `String` helpers `be`, `be32`, `u8`, and `tzif.*` other than `tzif.parse` are gone.
 - `http` 0.49.0.0: a parsed head keeps its fields as slices of packed bytes, and no header map is built. The server parser takes 2.9x fewer CPU cycles, the client parser 2.5x, and the two encoders 2.6x and 2.2x. Breaking: headers are `Pure.Headers`, not `Map<String, List<String>>`. Read them with `header`, `fields`, `has_header`, and `list`, and build them with `empty`, `set`, `add`, and `del`. Encoders write `host` and `connection` first and then the caller's order, not sorted order. The parser entry points `Pure.req.v11`, `Pure.parse.whole`, and `Pure.parse.res.whole` take a `Head`.

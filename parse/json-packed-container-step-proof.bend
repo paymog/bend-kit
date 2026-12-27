@@ -4,7 +4,7 @@ import ../json/hub/value-lead-proof.bend as Lead
 import ../json/number-scan-proof.bend as Config
 import ../json/scan-proof.bend as Scan
 import ../lemmas/array.bend as Tree
-import bend-kit-json@0.8.0.0/json.bend as Ref
+import bend-kit-json@0.9.0.0/json.bend as Ref
 import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def array(+rest: List<&2,U32>,+f: Nat,+g: Nat,+t: Tree.Tree<U32>,+n: U32,+i: U32,+d: U32,-up: List<&1,Ref.Open>,
