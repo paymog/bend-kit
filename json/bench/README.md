@@ -44,7 +44,22 @@ M4 Pro, macOS arm64, Bend 2.0.40. CPU cycles for one call from `/usr/bin/time -l
 | `f64` | `1234567` | 1766 | 111 | 15.9x |
 | `f64` | `1234.5678` | 2198 | 1114 | 2.0x |
 
-Before 0.9.0.0, each call copied the number into a `String`. Now `u32` reads the bytes, and `f32` converts a sign and at most nine digits directly. `f64` also takes one decimal point: the digits and the power of ten are exact doubles, so one division rounds correctly. A longer number, or one with an exponent, still goes through `F64.read`. The two versions gave the same result for 160,000 generated numbers and 41 edge cases.
+Before 0.9.0.0, each call copied the number into a `String`. Now `u32` reads the bytes, and `f32` converts a sign and at most nine digits directly. `f64` also takes one decimal point: the digits and the power of ten are exact doubles, so one division rounds correctly. In that version, a longer number, or one with an exponent, still went through `F64.read`. The two versions gave the same result for 160,000 generated numbers and 41 edge cases.
+
+### Long decimals (2026-12-27)
+
+The same machine and method. The loop also makes the number with `Bytes.from_string` (75 to 270 cycles).
+
+| `f64` of | json 0.9.0.0 | json 0.9.1.0 | gain |
+|---|---:|---:|---:|
+| `1234.5678` | 1196 | 424 | 2.8x |
+| `40.7127760000` | 3308 | 493 | 6.7x |
+| `1614265330.123456` | 4392 | 595 | 7.4x |
+| `-73.98765432109876` | 4136 | 646 | 6.4x |
+| `6.02214076e23` | 3223 | 364 | 8.9x |
+| `1234567890123456789` | 4759 | 627 | 7.6x |
+
+`F64.read` spent about 220 cycles on the rounding and the rest on its text scan, which makes a new list of digits for each character. `f64` now reads up to 19 significant digits, the point, and the exponent from the bytes into two `U32` words, then calls the same rounding (`F64.Rd.value`). Longer text still goes through `F64.read`. The result was equal to `F64.read` for 136,573 inputs, and to Python `float` for the 123,105 of them that are numbers. The inputs include random decimals, exponents, exact halfway points, and text that is not a number.
 
 ## Packed-word read experiment (2026-09-29)
 

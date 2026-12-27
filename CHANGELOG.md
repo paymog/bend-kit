@@ -9,6 +9,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 ## Unreleased
 
 - `int` 0.3.1.0: unsigned 64-bit multiply checks overflow from the high halves, not with a division. `I64.read` and `U64.read` take about 35x fewer CPU cycles, and `U64.checked_mul` and `U64.saturating_mul` about 10x (#2007).
+- `json` 0.9.1.0: `f64` reads up to 19 significant digits and an exponent from the bytes. Long decimals take 6 to 9 times fewer cycles.
 - `encoding` 0.6.1.0: `utf8.decode` takes 1.6x to 1.8x fewer CPU cycles, because the decoded text has one owner (#1997).
 - `runner` 0.25.0.0: breaking: headers are `Pure.Headers` from `bend-kit-http` 0.50.0.0. Re-pin `bend-kit-hairpin` to 0.23.0.0, `bend-kit-webhooks` to 0.21.0.0, `bend-kit-scheduler` to 0.7.0.1, `bend-kit-time` to 0.6.0.0 (#1988).
 - `gateway` 0.6.0.2: re-pin `bend-kit-http` to 0.50.0.0, `bend-kit-camber` and `bend-kit-hairpin` to 0.23.0.0, `bend-kit-cache` to 0.4.0.1, `bend-kit-time` to 0.6.0.0 (#1988).
