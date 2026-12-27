@@ -40,6 +40,17 @@ M4 Pro, macOS, 2026-12-23. Bend 2.0.40, Apple clang 21.0.0 (`-O2`), rustc 1.100.
 
 Every program prints the checksum 1872943518.
 
+## TZif parse (2026-12-27)
+
+CPU cycles for one `tzif.parse` of the 3,552-octet America/New_York file, from `/usr/bin/time -l`, best of five runs. The cost to build the input (78,000 cycles) is taken off.
+
+| version | cycles | gain |
+|---|---:|---:|
+| time 0.5.0.0, over a `String` copy | 632,522 | 1.0x |
+| time 0.6.0.0, over `Bytes` | 104,810 | 6.0x |
+
+The two versions agree on 2,329 cut or corrupted copies of six zone files. Version 0.5.0.0 crashed on 71 more, each with a false header count. Version 0.6.0.0 gives `None` for these.
+
 ## Reading it
 
 - The calendar math runs on `U32`. The seconds are an `Int.I64`, two `U32` halves. With the bit-list `I64` of `int` 0.2.0.0, a trip took 254.69 us.
