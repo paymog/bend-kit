@@ -41,6 +41,21 @@ M4 Pro, macOS 26.6.2, 2026-09-27. Median of three runs. Times are in ms for 20,0
 
 Versions: Bend 2.0.31, Apple clang 17.0.0 with llhttp 9.4.2, rustc 1.91.0 with httparse 1.10.1, Bun 1.3.14, Node 24.0.1, Python 3.14.6 with h11 0.16.0.
 
+### HTTP 0.50.1.0
+
+M4 Pro, macOS arm64, 2026-12-27, Bend 2.0.40. CPU cycles for one message, from `/usr/bin/time -l`, best of five runs. The cost of making the input `Bytes` is subtracted, and no checksum is taken, so these figures are lower than the ones below.
+
+| op | http 0.50.0.0 | http 0.50.1.0 | gain |
+|---|---:|---:|---:|
+| serve_req | 17,476 | 14,900 | 1.17x |
+| fetch_res | 8,228 | 6,918 | 1.19x |
+| parse_req | 29,951 | 29,007 | 1.03x |
+| parse_res | 42,140 | 41,291 | 1.02x |
+
+A lookup such as `header` or `has_header` opened each field twice, and one request does about eight lookups on a shared list. A lookup now opens each field once.
+
+The scan that finds the fields is not the slow part. It takes 2,564 cycles for 451 octets of `serve_req`, or 5.7 cycles for each octet. A scan of one word at a time could save about 8% at most, so the scan stays as it is. The rest is spread over many small steps: freeing memory, copying the head, and building the three start-line strings.
+
 ### HTTP 0.49.0.0
 
 M4 Pro, macOS arm64, 2026-12-27, Bend 2.0.40. The machine was under heavy load, so this table counts CPU cycles from `/usr/bin/time -l`, not time. Each figure is the best of three runs, in thousands of cycles for one message. Both columns ran on the same machine and day.
