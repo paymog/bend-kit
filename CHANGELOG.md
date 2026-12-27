@@ -8,6 +8,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `multipart` 0.5.2.0: a form of short fields decodes in half the time, 57.8 to 28.0 ms for 1,000 forms of eight fields (#1998).
 - `protobuf` 0.5.0.0: generated codecs decode packed fields in 3.8x and encode them in 2.4x fewer CPU cycles on the benchmark message. Breaking: `unpack_varint`, `unpack_fixed32`, `unpack_fixed64`, and `pack` replace `packed_decode` and `packed_encode`. Generate your codecs again (#1975).
 - `base58` 0.3.0.0: decode takes 8.9x and encode 3.6x fewer CPU cycles. Breaking: the internal digit-list helpers are gone (#1709).
 - `bech32` 0.2.0.0: decode takes 17x and encode 22x fewer CPU cycles. Breaking: the internal defs `charset`, `at`, `index`, `gen`, and `state` are gone, and `cut` returns `Tail` (#1709).

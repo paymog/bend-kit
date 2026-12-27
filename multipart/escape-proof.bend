@@ -16,11 +16,9 @@ def Unambiguous(s: String, +a: String) -> Type:
 
 def keep(+s: String, h: Literal(s)) -> {Mp.unesc.fix(s) == s : String}:
   (quote, (cr, lf)) = h
-  %Equal.sym(Bool, String.starts_with(s, "22%"), False{}, quote) :
-    {Bool.pick(String, _, SCon{Chr{34}, String.drop(s, 3n)}, Bool.pick(String, String.starts_with(s, "D0%"), SCon{Chr{13}, String.drop(s, 3n)}, Bool.pick(String, String.starts_with(s, "A0%"), SCon{Chr{10}, String.drop(s, 3n)}, s))) == s : String}
-  %Equal.sym(Bool, String.starts_with(s, "D0%"), False{}, cr) :
-    {Bool.pick(String, _, SCon{Chr{13}, String.drop(s, 3n)}, Bool.pick(String, String.starts_with(s, "A0%"), SCon{Chr{10}, String.drop(s, 3n)}, s)) == s : String}
-  %Equal.sym(Bool, String.starts_with(s, "A0%"), False{}, lf) : {Bool.pick(String, _, SCon{Chr{10}, String.drop(s, 3n)}, s) == s : String}
+  %Equal.sym(Bool, String.starts_with(s, "22%"), False{}, quote) : {Mp.unesc.fix.if(_, s) == s : String}
+  %Equal.sym(Bool, String.starts_with(s, "D0%"), False{}, cr) : {Mp.unesc.cr(_, s) == s : String}
+  %Equal.sym(Bool, String.starts_with(s, "A0%"), False{}, lf) : {Mp.unesc.lf(_, s) == s : String}
   {==}
 
 def drop_zero(s: String) -> {String.drop(s, 0n) == s : String}:

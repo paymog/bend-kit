@@ -28,6 +28,9 @@ def trimmed(f: Maybe<&2, String>, +s: String) -> {String.trim_end(value(s, f)) =
     case None{}: right_quote("form-data; name=\"", Mp.esc(s))
     case Some{+f}: trim_filename("form-data; name=\"", Mp.esc(s), Mp.esc(f))
 
+def trimmed_fast(+s: String, +f: Maybe<&2, String>) -> {Mp.trim_end(value(s, f)) == value(s, f) : String}:
+  Equal.trans(String, Mp.trim_end(value(s, f)), String.trim_end(value(s, f)), value(s, f), Text.trim_end_same(value(s, f)), trimmed(f, s))
+
 def disp_line_lf(f: Maybe<&2, String>, +n: String) -> Text.NoByte("Content-Disposition: " ++ value(n, f), 10):
   match f:
     case None{}:
@@ -59,7 +62,7 @@ def bare(+n: String, +f: Maybe<&2, String>, h: Disp.NameSafe(n), hf: Disp.FileSa
   +s = block(n, f, None{})
   %Equal.sym(List<&2, String>, String.split(s, Chr{10}), Con{s, Nil{}}, Text.unsplit(s, 10, disp_line_lf(f, n))) :
     {Mp.head.meta(Mp.meta.go(_, (None{}, None{}))) == Done{Mp.Head{n, f, None{}}} : Result<&1, &1, String, Mp.Item>}
-  %Equal.sym(String, String.trim_end(value(n, f)), value(n, f), trimmed(f, n)) :
+  %Equal.sym(String, Mp.trim_end(value(n, f)), value(n, f), trimmed_fast(n, f)) :
     {Mp.head.meta((Some{_}, None{})) == Done{Mp.Head{n, f, None{}}} : Result<&1, &1, String, Mp.Item>}
   CD(n, f, None{}, h, hf)
 
@@ -82,11 +85,11 @@ def typed(+n: String, +f: Maybe<&2, String>, +ctype: String, h: Disp.NameSafe(n)
     {Mp.head.meta(Mp.meta.go(_, (None{}, None{}))) == Done{Mp.Head{n, f, Some{ctype}}} : Result<&1, &1, String, Mp.Item>}
   %Equal.sym(List<&2, String>, String.split(ct, Chr{10}), Con{ct, Nil{}}, Text.unsplit(ct, 10, Text.no_byte_append(type_prefix, ctype, 10, Text.no_byte_lit(type_prefix, 10, {==}), lf))) :
     {Mp.head.meta(Mp.meta.go(Con{cd, _}, (None{}, None{}))) == Done{Mp.Head{n, f, Some{ctype}}} : Result<&1, &1, String, Mp.Item>}
-  %Equal.sym(String, String.trim_end(v ++ "\r"), String.trim_end(v), Text.trim_end_cr(v)) :
-    {Mp.head.meta((Some{_}, Some{String.trim(ctype)})) == Done{Mp.Head{n, f, Some{ctype}}} : Result<&1, &1, String, Mp.Item>}
+  %Equal.sym(String, Mp.trim_end(v ++ "\r"), String.trim_end(v), Equal.trans(String, Mp.trim_end(v ++ "\r"), String.trim_end(v ++ "\r"), String.trim_end(v), Text.trim_end_same(v ++ "\r"), Text.trim_end_cr(v))) :
+    {Mp.head.meta((Some{_}, Some{Mp.trim(ctype)})) == Done{Mp.Head{n, f, Some{ctype}}} : Result<&1, &1, String, Mp.Item>}
   %Equal.sym(String, String.trim_end(v), v, trimmed(f, n)) :
-    {Mp.head.meta((Some{_}, Some{String.trim(ctype)})) == Done{Mp.Head{n, f, Some{ctype}}} : Result<&1, &1, String, Mp.Item>}
-  %Equal.sym(String, String.trim(ctype), ctype, trim) :
+    {Mp.head.meta((Some{_}, Some{Mp.trim(ctype)})) == Done{Mp.Head{n, f, Some{ctype}}} : Result<&1, &1, String, Mp.Item>}
+  %Equal.sym(String, Mp.trim(ctype), ctype, Equal.trans(String, Mp.trim(ctype), String.trim(ctype), ctype, Text.trim_end_same(String.trim_start(ctype)), trim)) :
     {Mp.head.meta((Some{v}, Some{_})) == Done{Mp.Head{n, f, Some{ctype}}} : Result<&1, &1, String, Mp.Item>}
   CD(n, f, Some{ctype}, h, hf)
 

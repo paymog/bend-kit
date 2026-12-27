@@ -64,6 +64,52 @@ def reverse_append(s: String, +t: String, +acc: String) ->
     case SNil{}: {==}
     case SCon{c, tail}: reverse_append(tail, t, SCon{c, acc})
 
+def snoc(+s: String, +h: Char) -> String:
+  s ++ SCon{h, SNil{}}
+
+def reverse_snoc(s: String, +acc: String, +h: Char) -> {String.reverse.go(s, snoc(acc, h)) == snoc(String.reverse.go(s, acc), h) : String}:
+  match s:
+    case SNil{}: {==}
+    case SCon{+c, t}: reverse_snoc(t, SCon{c, acc}, h)
+
+def kept(s: String, +x: Char, +acc: String, +h: Char, +space: Bool) ->
+    {Mp.trim_end.cons(h, String.reverse.go(s, SCon{x, acc}), space) == SCon{h, String.reverse.go(s, SCon{x, acc})} : String}:
+  match s:
+    case SNil{}: {==}
+    case SCon{+c, t}: kept(t, c, SCon{x, acc}, h, space)
+
+def trim_start_nil(space: Bool, +h: Char) ->
+    {String.reverse(String.trim_start.if(SNil{}, h, space)) == Mp.trim_end.cons(h, SNil{}, space) : String}:
+  match space:
+    case True{}: {==}
+    case False{}: {==}
+
+def trim_start_more(space: Bool, +x: Char, +q: String, +h: Char,
+    rec: {String.reverse(String.trim_start(snoc(q, h))) == Mp.trim_end.cons(h, String.reverse(String.trim_start(q)), Char.is_space(h)) : String}) ->
+    {String.reverse(String.trim_start.if(snoc(q, h), x, space)) == Mp.trim_end.cons(h, String.reverse(String.trim_start.if(q, x, space)), Char.is_space(h)) : String}:
+  match space:
+    case True{}: rec
+    case False{}:
+      %Equal.sym(String, Mp.trim_end.cons(h, String.reverse.go(q, SCon{x, SNil{}}), Char.is_space(h)), SCon{h, String.reverse.go(q, SCon{x, SNil{}})}, kept(q, x, SNil{}, h, Char.is_space(h))) :
+        {String.reverse.go(snoc(q, h), SCon{x, SNil{}}) == _ : String}
+      reverse_append(q, SCon{h, SNil{}}, SCon{x, SNil{}})
+
+def trim_start_snoc(r: String, +h: Char) ->
+    {String.reverse(String.trim_start(snoc(r, h))) == Mp.trim_end.cons(h, String.reverse(String.trim_start(r)), Char.is_space(h)) : String}:
+  match r:
+    case SNil{}: trim_start_nil(Char.is_space(h), h)
+    case SCon{+x, +q}: trim_start_more(Char.is_space(x), x, q, h, trim_start_snoc(q, h))
+
+def trim_end_same(s: String) -> {Mp.trim_end(s) == String.trim_end(s) : String}:
+  match s:
+    case SNil{}: {==}
+    case SCon{+h, +t}:
+      %Equal.sym(String, String.reverse.go(t, SCon{h, SNil{}}), snoc(String.reverse(t), h), reverse_snoc(t, SNil{}, h)) :
+        {Mp.trim_end.cons(h, Mp.trim_end(t), Char.is_space(h)) == String.reverse(String.trim_start(_)) : String}
+      %Equal.sym(String, Mp.trim_end(t), String.trim_end(t), trim_end_same(t)) :
+        {Mp.trim_end.cons(h, _, Char.is_space(h)) == String.reverse(String.trim_start(snoc(String.reverse(t), h))) : String}
+      Equal.sym(String, String.reverse(String.trim_start(snoc(String.reverse(t), h))), Mp.trim_end.cons(h, String.trim_end(t), Char.is_space(h)), trim_start_snoc(String.reverse(t), h))
+
 def trim_end_byte(+s: String, +c: U32, h: {Char.is_space(Chr{c}) == False{} : Bool}) ->
     {String.trim_end(s ++ SCon{Chr{c}, SNil{}}) == s ++ SCon{Chr{c}, SNil{}} : String}:
   +t : String = SCon{Chr{c}, SNil{}}
