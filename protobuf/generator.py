@@ -6,10 +6,14 @@ import re
 from google.protobuf.compiler import plugin_pb2
 from google.protobuf.descriptor_pb2 import FieldDescriptorProto as D
 
-RUNTIME = "bend-kit-protobuf@0.4.0.0/protobuf.bend"
+RUNTIME = "bend-kit-protobuf@0.5.0.0/protobuf.bend"
 KINDS = {1: "double", 2: "float", 3: "int64", 4: "uint64", 5: "int32", 6: "fixed64", 7: "fixed32", 8: "bool", 9: "string", 12: "bytes", 13: "uint32", 15: "sfixed32", 16: "sfixed64", 17: "sint32", 18: "sint64", 14: "enum"}
 TYPES = {1: "F.F64", 2: "F32", 3: "P.Word64", 4: "P.Word64", 5: "U32", 6: "P.Word64", 7: "U32", 8: "Bool", 9: "String", 12: "B.Bytes", 13: "U32", 15: "U32", 16: "P.Word64", 17: "U32", 18: "P.Word64"}
 WIRE = {1: "Fixed64", 2: "Fixed32", 3: "Varint", 4: "Varint", 5: "Varint", 6: "Fixed64", 7: "Fixed32", 8: "Varint", 9: "Blob", 11: "Blob", 12: "Blob", 13: "Varint", 14: "Varint", 15: "Fixed32", 16: "Fixed64", 17: "Varint", 18: "Varint"}
+
+LOW = ("P.Word64", ["  P.Word64{h, l} = w", "  l"])
+# How a packed element is read: its wire type and the body of the conversion from w.
+OF = {1: ("P.Word64", ["  P.double_of_bits(w)"]), 2: ("U32", ["  P.float_of_bits(w)"]), 3: ("P.Word64", ["  w"]), 4: ("P.Word64", ["  w"]), 5: LOW, 6: ("P.Word64", ["  w"]), 7: ("U32", ["  w"]), 8: ("P.Word64", ["  Bool.not(P.Word64.is_zero(w))"]), 13: LOW, 14: LOW, 15: ("U32", ["  w"]), 16: ("P.Word64", ["  w"]), 17: ("P.Word64", ["  P.Word64{h, l} = w", "  P.unzigzag32(l)"]), 18: ("P.Word64", ["  P.Word64.unzigzag(w)"])}
 
 
 def name(s):
@@ -181,12 +185,17 @@ class Emitter:
             self.add(f"read_{kind}(value: P.Value) -> {self.result(t, q)}", ["  " + read])
             cv = "P.from_string(x)" if k == D.TYPE_STRING else f"Done{{P.from_{KINDS[k]}(x)}}"
             body = ["  " + cv]
+            value = f"P.from_{KINDS[k]}(x)"
             if k == D.TYPE_ENUM:
-                body = [f"  {t}{{n}} = x", "  Done{P.from_int32(n)}"]
+                self.add(f"bits_{kind}(x: {t}) -> P.Value", [f"  {t}{{n}} = x", "  P.from_int32(n)"])
+                value = f"bits_{kind}(x)"
+                body = [f"  Done{{{value}}}"]
             self.add(f"value_{kind}(x: {t}) -> {self.result('P.Value')}", body)
-            self.add(f"read_list_{kind}(xs: List<&1, P.Value>) -> {self.result(f'List<{q}, {t}>', q)}", ["  match xs:", "    case Nil{}: Done{Nil{}}", "    case Con{h, t}:", f"      do Result<&2, {q}, P.Error, List<{q}, {t}>>:", f"        x : {t} <- read_{kind}(h)", f"        tail : List<{q}, {t}> <- read_list_{kind}(t)", "        return Con{x, tail}"])
-            self.add(f"value_list_{kind}(xs: List<{q}, {t}>) -> {self.result('List<&1, P.Value>')}", ["  match xs:", "    case Nil{}: Done{Nil{}}", "    case Con{h, t}:", "      do Result<&2, &1, P.Error, List<&1, P.Value>>:", f"        x : P.Value <- value_{kind}(h)", f"        tail : List<&1, P.Value> <- value_list_{kind}(t)", "        return Con{x, tail}"])
-            self.add(f"packed_list_{kind}(r: {self.result('List<&1, P.Value>')}, number: U32, size: U32) -> {self.result('List<&1, Job>')}", ["  match r:", "    case Fail{e}: Fail{e}", "    case Done{values}: packed_value(P.packed_encode(values, size), number)"])
+            if WIRE[k] != "Blob":
+                source, of = OF[k]
+                body = ["  P.Word64{h, l} = w", f"  {t}{{l}}"] if k == D.TYPE_ENUM else of
+                self.add(f"of_{kind}(w: {source}) -> {t}", body)
+                self.add(f"put_{kind}(x: {t}, out: B.Bytes, size: U32) -> {self.result('B.Bytes')}", [f"  P.write_value({value}, out, size)"])
             self.add(f"unpacked_list_{kind}(xs: List<{q}, {t}>, +number: U32) -> {self.result('List<&1, Job>')}", ["  match xs:", "    case Nil{}: Done{Nil{}}", "    case Con{h, t}:", "      do Result<&2, &1, P.Error, List<&1, Job>>:", f"        value : P.Value <- value_{kind}(h)", f"        tail : List<&1, Job> <- unpacked_list_{kind}(t, number)", "        return Con{Plain{P.Field{number, value}}, tail}"])
 
     def kind(self, f):
@@ -293,6 +302,7 @@ class Emitter:
         numeric = f.type not in (D.TYPE_MESSAGE, D.TYPE_BYTES, D.TYPE_STRING)
         if f.label == D.LABEL_REPEATED and numeric:
             accepted.add("Blob")
+        others = [s for s, _, _ in self.m.slots(self.m.messages[key]) if s != slot] + ["unknown"]
         body = ["  match value:"]
         for variant in ("Varint", "Fixed32", "Fixed64", "Blob", "Group"):
             body += [f"    case P.{variant}{{x}}:"]
@@ -302,8 +312,7 @@ class Emitter:
             elif f.type == D.TYPE_MESSAGE:
                 body += [f"      down_{key}_{f.number}(x, cur)"]
             elif f.label == D.LABEL_REPEATED and variant == "Blob" and numeric:
-                wire = {"Varint": 0, "Fixed64": 1, "Fixed32": 5}[known]
-                body += [f"      packed_{key}_{f.number}(P.packed_decode({wire}, x, size), cur)"]
+                body += ["      " + self.opened(key), f"      packed_{key}_{f.number}(P.unpack_{known.lower()}(~{self.m.bare(f)}, ~of_{self.kind(f)}, x, size, {slot}), {', '.join(others)})"]
             else:
                 body += [f"      got_{key}_{f.number}(read_{self.kind(f)}({val}), cur)"]
         self.add(f"use_{key}_{f.number}(value: P.Value, cur: {key}, size: U32) -> Act", body)
@@ -348,8 +357,8 @@ class Emitter:
             value = "Some{x}"
         self.add(f"got_{key}_{f.number}(r: {self.result(t, q)}, cur: {key}) -> Act", ["  match r:", "    case Fail{e}: Bad{e}", "    case Done{x}:", "      " + self.opened(key), "      Stay{" + self.boxed(key, self.record(key, {slot: value})) + "}"])
         if f.label == D.LABEL_REPEATED and numeric:
-            self.add(f"packed_{key}_{f.number}(r: {self.result('List<&1, P.Value>')}, cur: {key}) -> Act", ["  match r:", "    case Fail{e}: Bad{e}", f"    case Done{{xs}}: packed_got_{key}_{f.number}(read_list_{kind}(xs), cur)"])
-            self.add(f"packed_got_{key}_{f.number}(r: {self.result(f'List<{q}, {t}>', q)}, cur: {key}) -> Act", ["  match r:", "    case Fail{e}: Bad{e}", "    case Done{xs}:", "      " + self.opened(key), "      Stay{" + self.boxed(key, self.record(key, {slot: f"List.reverse.go({q}, {t}, xs, {slot})"})) + "}"])
+            args = "".join(f"{s}: {self.m.field_type(key, sf, sg)}, " for s, sf, sg in self.m.slots(self.m.messages[key]) if s != slot)
+            self.add(f"packed_{key}_{f.number}(r: {self.result(f'List<{q}, {t}>', q)}, {args}unknown: List<&1, P.Field>) -> Act", ["  match r:", "    case Fail{e}: Bad{e}", f"    case Done{{{slot}}}: Stay{{" + self.boxed(key, self.record(key)) + "}"])
 
     def resume_body(self, key, target, slot, value):
         return ["  match box:", f"    case Box_{target}{{child}}: Done{{" + self.boxed(key, self.record(key, {slot: value})) + "}", *[f"    case Box_{other}{{child}}: Fail{{P.Malformed{{}}}}" for other in self.m.messages if other != target]]
@@ -380,7 +389,7 @@ class Emitter:
             else:
                 packed = WIRE[f.type] in ("Varint", "Fixed32", "Fixed64") and (not f.options.HasField("packed") or f.options.packed)
                 if packed:
-                    body = ["  match x:", "    case Nil{}: Done{Nil{}}", f"    case Con{{h, t}}: packed_list_{self.kind(f)}(value_list_{self.kind(f)}(Con{{h, t}}), {f.number}, size)"]
+                    body = ["  match x:", "    case Nil{}: Done{Nil{}}", f"    case Con{{h, t}}: packed_value(P.pack(~{self.m.bare(f)}, ~put_{self.kind(f)}, Con{{h, t}}, size), {f.number})"]
                 else:
                     body = [f"  unpacked_list_{self.kind(f)}(x, {f.number})"]
         elif f.type == D.TYPE_MESSAGE or f.proto3_optional:
@@ -441,8 +450,8 @@ class Emitter:
         self.dispatch()
         # Callback bodies keep every recursive call in its one dispatcher definition.
         names = set(self.defs)
-        calls = re.compile(r"(?<![A-Za-z0-9_.])(" + "|".join(map(re.escape, names)) + r")\(")
-        dependencies = {k: set(calls.findall("\n".join(v[1:]))) - {k} for k, v in self.defs.items()}
+        calls = re.compile(r"(?<![A-Za-z0-9_.])([A-Za-z0-9_.]+)\(|~([A-Za-z0-9_.]+),")
+        dependencies = {k: {a or b for a, b in calls.findall("\n".join(v[1:]))} & names - {k} for k, v in self.defs.items()}
         roots = {f"{key}.empty" for key in self.m.messages}
         roots |= {f"{verb}_{key}" for key in self.m.messages for verb in ("encode", "decode")}
         roots |= {f"{key}.{name(v.name)}" for key, e in self.m.enums.items() for v in e.value}
