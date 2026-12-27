@@ -32,16 +32,29 @@ Each program prints, per op, the u32 sum of the verified `iat` claims. A failed 
 
 ## Results
 
-Apple M4 Pro, macOS arm64, 2026-12-25, three runs per variant (median), 10,000 verifies per algorithm; checksum **519442432** for each. Bend is jwt 0.21.0.0 with crypto 0.2.4.0. Before crypto 0.2.4.0 kept the parsed public key, a Bend rs256 verify took 49.09 µs.
+Apple M4 Pro, macOS arm64, 2026-12-27, five runs per variant (median), 10,000 verifies per algorithm; checksum **519442432** for each. Bend is jwt 0.23.0.0 with crypto 0.2.4.0. On the same day, jwt 0.22.0.0 took 12.48 µs for hs256 and 34.29 µs for rs256. Before crypto 0.2.4.0 kept the parsed public key, a Bend rs256 verify took 49.09 µs.
 
 | variant | hs256 ms | µs/verify | vs fastest | rs256 ms | µs/verify | vs fastest |
 |---:|---:|---:|---:|---:|---:|---:|
-| C | 25.8 | 2.58 | 1.7x | 116.4 | 11.64 | 1.0x |
-| Rust | 15.1 | 1.51 | 1.0x | 896.8 | 89.68 | 7.7x |
-| Bun | 121.7 | 12.17 | 8.1x | 192.7 | 19.27 | 1.7x |
-| Node | 172.5 | 17.25 | 11.4x | 259.3 | 25.93 | 2.2x |
-| Python | 166.9 | 16.69 | 11.0x | 300.9 | 30.09 | 2.6x |
-| Bend | 123.3 | 12.33 | 8.2x | 339.9 | 33.99 | 2.9x |
+| C | 27.2 | 2.72 | 1.8x | 117.3 | 11.73 | 1.0x |
+| Rust | 15.2 | 1.52 | 1.0x | 890.3 | 89.03 | 7.6x |
+| Bun | 115.4 | 11.54 | 7.6x | 178.4 | 17.84 | 1.5x |
+| Node | 161.4 | 16.14 | 10.6x | 253.6 | 25.36 | 2.2x |
+| Python | 165.4 | 16.55 | 10.9x | 298.7 | 29.87 | 2.5x |
+| Bend | 67.0 | 6.70 | 4.4x | 209.4 | 20.94 | 1.8x |
+
+### Stages of `parse`
+
+CPU cycles for the hs256 token (195 chars), from `/usr/bin/time -l`, best of five runs. A stage that starts from text includes the cost of making its input.
+
+| stage | 0.22.0.0 | 0.23.0.0 |
+|---|---:|---:|
+| `parse`, whole | 35,418 | 11,628 |
+| split at the dots | 6,215 | in `parse` |
+| base64url decode and canonical check, claims segment (114 chars) | 8,758 | 2,084 |
+| of which: claims text to `Bytes` | none | 1,227 |
+
+`parse` packs the token into `Bytes` once and decodes each segment in place. It then encodes the octets again, one group at a time, and compares them with the segment. Most of the rest is the token to `Bytes` step (2,295 cycles) and the JSON of the header and the claims.
 
 ## Caveats
 

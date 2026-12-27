@@ -170,6 +170,137 @@ def unb64u.canon(+s: String, m: Maybe<&1, Bytes.Bytes>) -> Maybe<&1, Bytes.Bytes
 def unb64u(+s: String) -> Maybe<&1, Bytes.Bytes>:
   unb64u.canon(s, Bytes.from_base64(unb64u.go(s)))
 
+# ---- the same decode of one segment of a packed token
+
+def seg.val.pick(lower: Bool, upper: Bool, digit: Bool, +c: U32) -> U32:
+  match lower upper digit:
+    case True{} _ _:
+      (c - 71 : U32)
+    case False{} True{} _:
+      Bool.pick(U32, U32.is_eq(c, 95), 63, (c - 65 : U32))
+    case False{} False{} True{}:
+      (c + 4 : U32)
+    case False{} False{} False{}:
+      62
+
+# The six bits of a url char. Any other octet gives a value that seg.same refuses.
+def seg.val(+c: U32) -> U32:
+  seg.val.pick(U32.is_lt(96, c), U32.is_lt(64, c), U32.is_lt(47, c), c)
+
+# v gains six bits per char from k on.
+def seg.bits(n: Nat, r: Array<U32> & U32, +k: U32, +v: U32) -> Array<U32> & U32:
+  match n:
+    case 0n:
+      (a, c) = r
+      (a, v)
+    case 1n+p:
+      (a, +c) = r
+      seg.bits(p, Bytes.peek(a, (k + 1 : U32)), (k + 1 : U32), ((v << 6n) .|. seg.val(c) : U32))
+
+def seg.groups(n: Nat, r: Array<U32> & U32, d: Array<U32>, +k: U32, +o: U32) -> Array<U32> & Array<U32>:
+  match n:
+    case 0n:
+      (a, v) = r
+      (a, d)
+    case 1n+p:
+      (a, +v) = r
+      seg.groups(p, seg.bits(4n, Bytes.peek(a, k), k, 0), Bytes.put.go(3n, d, (o + 2 : U32), False{}, v), (k + 4 : U32), (o + 3 : U32))
+
+def seg.end(two: Bool, three: Bool, r: Array<U32> & U32, d: Array<U32>, +o: U32) -> Array<U32> & Array<U32>:
+  match two three r:
+    case True{} _ Tuple{a, +v}:
+      (a, Bytes.poke(d, o, (v >> 4n : U32)))
+    case False{} True{} Tuple{a, +v}:
+      (a, Bytes.put.go(2n, d, (o + 1 : U32), False{}, (v >> 2n : U32)))
+    case False{} False{} Tuple{a, v}:
+      (a, d)
+
+def seg.tail(r: Array<U32> & Array<U32>, +rem: U32, +k: U32, +o: U32) -> Array<U32> & Array<U32>:
+  (a, d) = r
+  seg.end(U32.is_eq(rem, 2), U32.is_eq(rem, 3), seg.bits(U32.to_nat(rem), Bytes.peek(a, k), k, 0), d, o)
+
+# The m chars that end at k are the url chars of v, last first.
+def seg.same.chars(m: Nat, r: Array<U32> & U32, ok: Bool, +k: U32, +v: U32) -> (Array<U32> & U32) & Bool:
+  match m:
+    case 0n:
+      (r, ok)
+    case 1n+p:
+      (a, +c) = r
+      seg.same.chars(p, Bytes.peek(a, (k - 1 : U32)), Bool.and(ok, U32.is_eq(b64u.code(Bytes.b64.char((v .&. 63 : U32))), c)), (k - 1 : U32), U32.shrn(v, 6n))
+
+# Bytes.b64.go, against the text that ends at k.
+def seg.same.go(n: Nat, s: (Array<U32> & U32) & Bool, r: Array<U32> & U32, +k: U32, +i: U32) -> Array<U32> & (Array<U32> & Bool):
+  match n:
+    case 0n:
+      (q, ok) = s
+      (a, c) = q
+      (d, v) = r
+      (a, (d, ok))
+    case 1n+p:
+      (q, ok) = s
+      (d, +v) = r
+      +j = (i - 3 : U32)
+      seg.same.go(p, seg.same.chars(4n, q, ok, k, v), Bytes.uint.go(3n, Bytes.peek(d, j), j, True{}, 0), (k - 1 - 1 - 1 - 1 : U32), j)
+
+# The chars of a last group of no octets, one, or two.
+def seg.extra(zero: Bool, one: Bool) -> Nat:
+  match zero one:
+    case True{} _:
+      0n
+    case False{} True{}:
+      2n
+    case False{} False{}:
+      3n
+
+def seg.back(zero: Bool, one: Bool, +k: U32) -> U32:
+  match zero one:
+    case True{} _:
+      k
+    case False{} True{}:
+      (k - 1 - 1 : U32)
+    case False{} False{}:
+      (k - 1 - 1 - 1 : U32)
+
+def seg.same.end(zero: Bool, one: Bool, r: Array<U32> & U32, +k: U32, +v: U32) -> (Array<U32> & U32) & Bool:
+  match zero one:
+    case True{} _:
+      (r, True{})
+    case False{} True{}:
+      seg.same.chars(2n, r, True{}, k, U32.shrn(v, 12n))
+    case False{} False{}:
+      seg.same.chars(3n, r, True{}, k, U32.shrn(v, 6n))
+
+# Bytes.b64.tail, against the text that ends at k.
+def seg.same.tail(+rem: U32, +t: U32, +q: U32, r: Array<U32> & U32, s: Array<U32> & U32, +k: U32) -> Array<U32> & (Array<U32> & Bool):
+  (d, +v0) = r
+  +j = (t - 3 : U32)
+  +zero = U32.is_eq(rem, 0)
+  +one = U32.is_eq(rem, 1)
+  seg.same.go(U32.to_nat(q), seg.same.end(zero, one, s, k, U32.shln(v0, U32.to_nat(((3 - rem) * 8 : U32)))),
+    Bytes.uint.go(3n, Bytes.peek(d, j), j, True{}, 0), seg.back(zero, one, k), j)
+
+def seg.fin(r: Array<U32> & (Array<U32> & Bool), size: Bool, +m: U32) -> Array<U32> & Maybe<&1, Bytes.Bytes>:
+  (a, q) = r
+  (d, ok) = q
+  (a, Bool.pick(Maybe<&1, Bytes.Bytes>, Bool.and(size, ok), Some{Bytes.Bytes{m, d}}, None{}))
+
+# Only the text that b64u writes for the m octets passes, whatever seg.groups decoded.
+def seg.check(r: Array<U32> & Array<U32>, +n: U32, +k: U32, +m: U32) -> Array<U32> & Maybe<&1, Bytes.Bytes>:
+  (a, d) = r
+  +q = (m / 3 : U32)
+  +t = (q * 3 : U32)
+  +rem = (m - t : U32)
+  seg.fin(seg.same.tail(rem, t, q, Bytes.uint.go(U32.to_nat(rem), Bytes.peek(d, t), t, True{}, 0), Bytes.peek(a, k), k),
+    Nat.is_eq(U32.to_nat(n), Nat.add(seg.extra(U32.is_eq(rem, 0), U32.is_eq(rem, 1)), Nat.mul(U32.to_nat(q), 4n))), m)
+
+# unb64u of the n octets of a from start on.
+def seg.decode(a: Array<U32>, +start: U32, +n: U32) -> Array<U32> & Maybe<&1, Bytes.Bytes>:
+  +q = (n >> 2n : U32)
+  +rem = (n .&. 3 : U32)
+  +m = (q * 3 + (rem * 3 >> 2n) : U32)
+  seg.check(seg.tail(seg.groups(U32.to_nat(q), seg.bits(4n, Bytes.peek(a, start), start, 0), Bytes.alloc(m), (start + 4 : U32), 0),
+    rem, (start + (q << 2n) : U32), (q * 3 : U32)), n, (start + n - 1 : U32), m)
+
 # ---- JSON members as copyable facts
 
 # A NumericDate (RFC 7519 §2) rounded up to whole seconds and capped at the U32 top, or None when it is
@@ -294,16 +425,66 @@ def parse.segs(h: Maybe<&1, Bytes.Bytes>, c: Maybe<&1, Bytes.Bytes>, s: Maybe<&1
     case _ _ _:
       Fail{Malformed{}}
 
-def parse.split(xs: List<&2, String>) -> Result<&1, &1, Err, Parts>:
-  match xs:
-    case Con{+h, Con{+c, Con{+s, Nil{}}}}:
-      parse.segs(unb64u(h), unb64u(c), unb64u(s), Bytes.from_string(h ++ "." ++ c))
-    case _:
+def parse.input(h: Maybe<&1, Bytes.Bytes>, c: Maybe<&1, Bytes.Bytes>, s: Maybe<&1, Bytes.Bytes>, r: Bytes.Bytes & Bytes.Bytes) -> Result<&1, &1, Err, Parts>:
+  (token, input) = r
+  parse.segs(h, c, s, input)
+
+def parse.sig(r: Array<U32> & Maybe<&1, Bytes.Bytes>, h: Maybe<&1, Bytes.Bytes>, c: Maybe<&1, Bytes.Bytes>, +len: U32, +sig: U32) ->
+    Result<&1, &1, Err, Parts>:
+  (a, s) = r
+  parse.input(h, c, s, Bytes.slice(Bytes.Bytes{len, a}, 0, (sig - 1 : U32)))
+
+def parse.body(r: Array<U32> & Maybe<&1, Bytes.Bytes>, h: Maybe<&1, Bytes.Bytes>, +len: U32, +sig: U32) -> Result<&1, &1, Err, Parts>:
+  (a, c) = r
+  parse.sig(seg.decode(a, sig, (len - sig : U32)), h, c, len, sig)
+
+def parse.head(r: Array<U32> & Maybe<&1, Bytes.Bytes>, +len: U32, +body: U32, +sig: U32) -> Result<&1, &1, Err, Parts>:
+  (a, h) = r
+  parse.body(seg.decode(a, body, (sig - body - 1 : U32)), h, len, sig)
+
+# The index after the next '.', or one past the end and more when there is none. dot: the octet before i is '.'.
+def after_dot(n: Nat, dot: Bool, r: Array<U32> & U32, +i: U32) -> Array<U32> & U32:
+  match n dot r:
+    case _ True{} Tuple{a, c}:
+      (a, i)
+    case 0n False{} Tuple{a, c}:
+      (a, (i + 1 : U32))
+    case 1n+p False{} Tuple{a, +c}:
+      after_dot(p, U32.is_eq(c, 46), Bytes.peek(a, (i + 1 : U32)), (i + 1 : U32))
+
+def parse.cut(cut: Bool, a: Array<U32>, +len: U32, +body: U32, +sig: U32) -> Result<&1, &1, Err, Parts>:
+  match cut:
+    case True{}:
+      parse.head(seg.decode(a, 0, (body - 1 : U32)), len, body, sig)
+    case False{}:
       Fail{Malformed{}}
 
-# Three strict base64url segments, the first two JSON objects with no repeated names.
-def parse(token: String) -> Result<&1, &1, Err, Parts>:
-  parse.split(String.split(token, '.'))
+def parse.second(r: Array<U32> & U32, +len: U32, +body: U32) -> Result<&1, &1, Err, Parts>:
+  (a, +sig) = r
+  parse.cut(U32.is_le(sig, len), a, len, body, sig)
+
+def parse.first(r: Array<U32> & U32, +len: U32) -> Result<&1, &1, Err, Parts>:
+  (a, +body) = r
+  parse.second(after_dot(Nat.sub(U32.to_nat(len), U32.to_nat(body)), False{}, Bytes.peek(a, body), body), len, body)
+
+def parse.octets(ascii: Bool, token: Bytes.Bytes) -> Result<&1, &1, Err, Parts>:
+  match ascii token:
+    case True{} Bytes.Bytes{+len, a}:
+      parse.first(after_dot(U32.to_nat(len), False{}, Bytes.peek(a, 0), 0), len)
+    case False{} _:
+      Fail{Malformed{}}
+
+def ascii(s: String, +seen: U32) -> Bool:
+  match s:
+    case SNil{}:
+      U32.is_lt(seen, 128)
+    case SCon{Chr{c}, t}:
+      ascii(t, (seen .|. c : U32))
+
+# Three strict base64url segments, the first two JSON objects with no repeated names. from_string keeps the
+# low octet of a char, so a wider one must fail first.
+def parse(+token: String) -> Result<&1, &1, Err, Parts>:
+  parse.octets(ascii(token, 0), Bytes.from_string(token))
 
 # ---- checks
 

@@ -46,8 +46,8 @@ This section comes from entry-file imports and package versions. Run `scripts/re
 
 | Dependency pin | Consumers |
 |---|---|
-| `bend-kit-http@0.50.1.0` | `camber@0.23.0.0`, `hairpin@0.23.0.0`, `jwt@0.22.0.0`, `llm@0.23.0.0`, `oauth2@0.22.0.0`, `sigv4@0.21.0.0`, `webhooks@0.21.0.0` |
-| `bend-kit-hairpin@0.23.0.0` | `jwt@0.22.0.0`, `llm@0.23.0.0`, `oauth2@0.22.0.0`, `sigv4@0.21.0.0`, `webhooks@0.21.0.0` |
+| `bend-kit-http@0.50.1.0` | `camber@0.23.0.0`, `hairpin@0.23.0.0`, `jwt@0.23.0.0`, `llm@0.23.0.0`, `oauth2@0.22.0.0`, `sigv4@0.21.0.0`, `webhooks@0.21.0.0` |
+| `bend-kit-hairpin@0.23.0.0` | `jwt@0.23.0.0`, `llm@0.23.0.0`, `oauth2@0.22.0.0`, `sigv4@0.21.0.0`, `webhooks@0.21.0.0` |
 
 ## Native libraries
 
@@ -139,7 +139,7 @@ Each package README has the import, one example, and the limits that change the 
 | [`secp256k1`](secp256k1) | `bend-kit-secp256k1@0.1.0.1/secp256k1.bend` | ECDSA, BIP340 Schnorr, and BIP32/BIP341 key tweaks on secp256k1 through libsecp256k1. |
 | [`oauth2`](oauth2) | `bend-kit-oauth2@0.22.0.0/oauth2.bend` | Client credentials, refresh, and authorization code with PKCE. |
 | [`authz`](authz) | `bend-kit-authz@0.1.0.0/authz.bend` | Pure authorization policies: deny-overrides, default deny, intersection, and fail-closed missing context. |
-| [`jwt`](jwt) | `bend-kit-jwt@0.22.0.0/jwt.bend` | HS256/384/512, RS256, and ES256, plus JWKS lookup. |
+| [`jwt`](jwt) | `bend-kit-jwt@0.23.0.0/jwt.bend` | HS256/384/512, RS256, and ES256, plus JWKS lookup. |
 | [`sigv4`](sigv4) | `bend-kit-sigv4@0.21.0.0/sigv4.bend` | AWS Signature V4 and S3 over `hairpin`. |
 | [`webhooks`](webhooks) | `bend-kit-webhooks@0.21.0.0/webhooks.bend` | Standard Webhooks, Stripe, and GitHub signature checks. |
 
