@@ -25,16 +25,30 @@ The encoded body is 1,048,985 bytes. The blob holds every octet, including CR, L
 
 Each program builds its input before its timer starts and times only the op. `encode` turns the three parts into the body; its checksum is `h = h*31 + byte` over the body, in wrapping u32, plus its length: `142527152`. `decode` turns the body back into parts, whole; its checksum runs the same hash over each part's name and then its body, plus their total length: `3916597363`.
 
+`small` decodes a form of eight fields, `field0` to `field7` with bodies `value 0` to `value 7`, 1,000 times. Its time includes the checksum of each round, and it prints their sum: `1112706624`.
+
 ## Results
 
-M4 Pro, macOS 26.6.2, 2026-09-27, `multipart` 0.1.0.0. Median of three runs. Times are in ms; `Nx` is the multiple of the fastest variant for that op.
+M4 Pro, macOS arm64, 2026-12-27, `multipart` 0.5.2.0. Median of five runs (`run.py 5`). Times are in ms; `Nx` is the multiple of the fastest variant for that op.
 
 | op | Go | Bun | Node | Python | Bend |
 |---|---:|---:|---:|---:|---:|
-| encode | 0.1 (1.0x) | n/a | n/a | n/a | 4.4 (38.3x) |
-| decode | 0.5 (1.2x) | 0.4 (1.0x) | 10.0 (24.0x) | 18.3 (44.0x) | 7.4 (17.8x) |
+| encode | 0.1 (1.0x) | n/a | n/a | n/a | 2.7 (20.1x) |
+| decode | 0.5 (1.3x) | 0.4 (1.0x) | 11.9 (33.5x) | 15.8 (44.4x) | 4.6 (13.0x) |
+| small | 5.5 (1.4x) | 3.9 (1.0x) | 29.0 (7.4x) | 536.0 (137.4x) | 28.0 (7.2x) |
 
-Versions: Bend 2.0.32, Go 1.27.1, Bun 1.3.14, Node 24.0.1, Python 3.14.6.
+Versions: Bend 2.0.40, Go 1.27.4, Bun 1.4.4, Node 24.22.1, Python 3.15.2.
+
+### Part headers (0.5.2.0)
+
+On the same machine and day, `small` took 57.8 ms with `multipart` 0.5.1.0. CPU cycles from `/usr/bin/time -l`, best of five runs, with a 17-character boundary:
+
+| call | 0.5.1.0 | 0.5.2.0 | gain |
+|---|---:|---:|---:|
+| decode of eight short fields, 655 octets | 191,820 | 100,233 | 1.9x |
+| parse of one 45-character header line | 16,493 | 6,384 | 2.6x |
+
+`Bool.pick` evaluates both branches. `unesc` dropped three characters three times for each character, and the check after a delimiter walked its whole 64-octet window. Both now run one branch. `trim` no longer builds two reversed copies. Most of the rest is building and freeing `String` cells for each header block.
 
 ## The calls
 

@@ -16,46 +16,37 @@ def Decided(+k: U32) -> Data:
 def impossible(-A: Type, h: Decided(2)) -> A:
   Empty.absurd(A, BoolProof.true_ne_false()(h))
 
-def dash(s: String, +more: String, h: Decided(Mp.suffix.dash(s))) ->
-    {Mp.suffix.dash(s ++ more) == Mp.suffix.dash(s) : U32}:
-  match s:
-    case SNil{}: impossible({Mp.suffix.dash(more) == 2 : U32}, h)
-    case SCon{Chr{c}, tail}: {==}
+def stage(dash: Bool, ws: Bool, cr: Bool) -> Mp.Sfx:
+  Bool.pick(Mp.Sfx, dash, Mp.SDash{}, Bool.pick(Mp.Sfx, ws, Mp.SPad{}, Bool.pick(Mp.Sfx, cr, Mp.SLf{}, Mp.SData{})))
 
-def lf(s: String, +more: String, h: Decided(Mp.suffix.lf(s))) ->
-    {Mp.suffix.lf(s ++ more) == Mp.suffix.lf(s) : U32}:
-  match s:
-    case SNil{}: impossible({Mp.suffix.lf(more) == 2 : U32}, h)
-    case SCon{Chr{c}, tail}: {==}
+def at_data(more: String) -> {Mp.suffix.go(more, Mp.SData{}) == 1 : U32}:
+  match more:
+    case SNil{}: {==}
+    case SCon{Chr{c}, t}: {==}
 
-def choose(dash: Bool, ws: Bool, cr: Bool, +s: String) -> U32:
-  Bool.pick(U32, dash, Mp.suffix.dash(s), Bool.pick(U32, ws, Mp.suffix(s, False{}), Bool.pick(U32, cr, Mp.suffix.lf(s), 1)))
-
-def choose_stable(d: Bool, w: Bool, c: Bool, +s: String, +more: String, h: Decided(choose(d, w, c, s)),
-    rec: Decided(Mp.suffix(s, False{})) -> {Mp.suffix(s ++ more, False{}) == Mp.suffix(s, False{}) : U32}) ->
-    {choose(d, w, c, s ++ more) == choose(d, w, c, s) : U32}:
-  match d w c:
-    case True{} _ _: dash(s, more, h)
-    case False{} True{} _: rec(h)
-    case False{} False{} True{}: lf(s, more, h)
-    case False{} False{} False{}: {==}
+def stable(s: String, +more: String, st: Mp.Sfx, h: Decided(Mp.suffix.go(s, st))) ->
+    {Mp.suffix.go(s ++ more, st) == Mp.suffix.go(s, st) : U32}:
+  match s st:
+    case SNil{} Mp.SData{}: at_data(more)
+    case SNil{} Mp.SFirst{}: impossible({Mp.suffix.go(more, Mp.SFirst{}) == 2 : U32}, h)
+    case SNil{} Mp.SPad{}: impossible({Mp.suffix.go(more, Mp.SPad{}) == 2 : U32}, h)
+    case SNil{} Mp.SDash{}: impossible({Mp.suffix.go(more, Mp.SDash{}) == 2 : U32}, h)
+    case SNil{} Mp.SLf{}: impossible({Mp.suffix.go(more, Mp.SLf{}) == 2 : U32}, h)
+    case SCon{Chr{+c}, t} Mp.SData{}: {==}
+    case SCon{Chr{+c}, t} Mp.SFirst{}: stable(t, more, Bool.pick(Mp.Sfx, U32.is_eq(c, 45), Mp.SDash{}, Mp.suffix.next(c)), h)
+    case SCon{Chr{+c}, t} Mp.SPad{}: stable(t, more, Mp.suffix.next(c), h)
+    case SCon{Chr{+c}, t} Mp.SDash{}: {==}
+    case SCon{Chr{+c}, t} Mp.SLf{}: {==}
 
 # The suffix scanner asks for more bytes only while its current prefix can
 # still become CRLF (after padding) or a closing double dash.
 def decisive(s: String, +more: String, +first: Bool, h: Decided(Mp.suffix(s, first))) ->
     {Mp.suffix(s ++ more, first) == Mp.suffix(s, first) : U32}:
-  match s:
-    case SNil{}: impossible({Mp.suffix(more, first) == 2 : U32}, h)
-    case SCon{Chr{+c}, +t}:
-      +d = Bool.and(first, U32.is_eq(c, 45))
-      +w = Bool.or(U32.is_eq(c, 32), U32.is_eq(c, 9))
-      +r = U32.is_eq(c, 13)
-      choose_stable(d, w, r, t, more, h, h2 => decisive(t, more, False{}, h2))
+  stable(s, more, Bool.pick(Mp.Sfx, first, Mp.SFirst{}, Mp.SPad{}), h)
 
 def window_of_decided(+s: String, h: Decided(Mp.suffix(s, True{}))) -> {Mp.suffix.win(s) == Mp.suffix(s, True{}) : U32}:
   +k = Mp.suffix(s, True{})
-  %Equal.sym(Bool, U32.is_eq(k, 2), False{}, h) :
-    {Bool.pick(U32, Bool.and(_, U32.is_eq(B.count(s, 0), 64)), 1, k) == k : U32}
+  %Equal.sym(Bool, U32.is_eq(k, 2), False{}, h) : {Mp.suffix.full(_, k, s) == k : U32}
   {==}
 
 def take_more(+k: Nat, +s: String, +more: String, fits: N.le(String.length(s), k)) ->
@@ -131,10 +122,13 @@ def lt_ne_flag(flag: Bool, +x: Nat, +y: Nat, h: N.lt(x, y), e: {Nat.is_eq(x, y) 
         %N.eq_of_is_eq(x, y, e) : N.lt(_, y)
         h))
 
-def and_false(flag: Bool) -> {Bool.and(flag, False{}) == False{} : Bool}:
-  match flag:
-    case True{}: {==}
+def not_full(short: Bool, +k: U32, +s: String, ne: {U32.is_eq(B.count(s, 0), 64) == False{} : Bool}) ->
+    {Mp.suffix.full(short, k, s) == k : U32}:
+  match short:
     case False{}: {==}
+    case True{}:
+      %Equal.sym(Bool, U32.is_eq(B.count(s, 0), 64), False{}, ne) : {Bool.pick(U32, _, 1, k) == k : U32}
+      {==}
 
 def short_window(+s: String, +len: {U32.to_nat(B.count(s, 0)) == String.length(s) : Nat}, small: N.lt(String.length(s), 64n)) ->
     {Mp.suffix.win(s) == Mp.suffix(s, True{}) : U32}:
@@ -144,9 +138,7 @@ def short_window(+s: String, +len: {U32.to_nat(B.count(s, 0)) == String.length(s
     %Equal.sym(Bool, U32.is_eq(count, 64), Nat.is_eq(U32.to_nat(count), 64n), L.u32_is_eq_nat(count, 64)) : {_ == False{} : Bool}
     %Equal.sym(Nat, U32.to_nat(count), String.length(s), len) : {Nat.is_eq(_, 64n) == False{} : Bool}
     lt_ne_flag(Nat.is_eq(String.length(s), 64n), String.length(s), 64n, small, {==}))
-  %Equal.sym(Bool, U32.is_eq(count, 64), False{}, ne) : {Bool.pick(U32, Bool.and(U32.is_eq(k, 2), _), 1, k) == k : U32}
-  %Equal.sym(Bool, Bool.and(U32.is_eq(k, 2), False{}), False{}, and_false(U32.is_eq(k, 2))) : {Bool.pick(U32, _, 1, k) == k : U32}
-  {==}
+  not_full(U32.is_eq(k, 2), k, s, ne)
 
 def short_ext(+s: String, +more: String, +small: N.lt(String.length(s), 64n),
     len: {U32.to_nat(B.count(s, 0)) == String.length(s) : Nat}, decided: Decided(Mp.suffix.win(String.take(s, 64n)))) ->
