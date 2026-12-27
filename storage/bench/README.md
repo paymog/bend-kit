@@ -150,6 +150,37 @@ Apple M4 Pro, macOS arm64, 2026-12-25. Three runs at K = 32, median, in ms. Bend
 |---|---:|---:|---:|---:|---:|---:|
 | prepare, commit, and load | 4.6 | 8.3 | 3.5 | 4.8 | 2.4 | 17.2 |
 
+### Commit in one pass
+
+Apple M4 Pro, macOS arm64, 2026-12-27. Bend 2.0.40. Five runs at K = 32, median, in ms. On the same day, storage 0.17 took 16.0 ms. Every program still prints the root and octet count above.
+
+| op | C | Rust | Bun | Node | Python | Bend |
+|---|---:|---:|---:|---:|---:|---:|
+| prepare, commit, and load | 4.7 | 8.4 | 3.5 | 4.8 | 2.5 | 11.2 |
+
+`split.bend 32`, best of five, in ms:
+
+| stage | storage 0.17 | storage 0.18 |
+|---|---:|---:|
+| Blob preparation, including file SHA-256 | 5.53 | 4.33 |
+| `S.commit` | 3.40 | 0.95 |
+| `S.Index.of` | 2.98 | 2.19 |
+| `S.Index.load` | 2.06 | 1.50 |
+| `S.encode` alone | 3.59 | 1.28 |
+| SHA-256 of pre-encoded objects | 2.66 | 2.67 |
+
+`S.commit` of one directory of empty directories, one run, in ms:
+
+| entries | storage 0.17 | storage 0.18 |
+|---:|---:|---:|
+| 1,000 | 10.1 | 3.6 |
+| 4,000 | 77.3 | 5.5 |
+| 16,000 | 1,126.6 | 19.0 |
+
+Commit now adds each object to the front of one list and reverses it once; it used to walk the whole list for each entry. A directory entry goes straight into packed words. `Digest.cmp` stops at the first word that differs; it used to read all eight. Fifteen words share a Blob node. The hash effect copies whole words.
+
+The rest of the time is SHA-256, one tree node for each 60 octets of a file, and two walks of the index for each new object.
+
 ### Directory entries read from packed words
 
 Apple M4 Pro, macOS arm64, 2026-12-27. Bend 2.0.40. CPU cycles from `/usr/bin/time -l`, best of five runs of 20,000 calls. The entry has a 15-octet name. `decode` is the cost of encode and decode minus the cost of encode.
@@ -202,7 +233,7 @@ A Blob now caches the SHA-256 of `"file <len>\n"` and its octets. A native effec
 | `S.Index.load` of the root | 8 | 8 | 4 |
 | `S.encode` of every object, alone | 12 | 6 | 6 |
 
-  In 0.2.0.1, `encode` began to write a file's words once, shifted by the header length, in place of a copy into `Bytes` and an append one octet at a time. In 0.3.0.0, the index keys are packed digests: a comparison reads at most eight words, and copying a key copies eight words, not 64 `Char`s. What is left of `encode` is the walk of the `Blob` word list, which holds eight words per node since 0.15.0.0.
+  In 0.2.0.1, `encode` began to write a file's words once, shifted by the header length, in place of a copy into `Bytes` and an append one octet at a time. In 0.3.0.0, the index keys are packed digests: a comparison reads at most eight words, and since 0.18.0.0 it stops at the first that differs, and copying a key copies eight words, not 64 `Char`s. What is left of `encode` is the walk of the `Blob` word list, which holds 15 words per node since 0.18.0.0.
 - Python is fastest here because `hashlib` and `dict` run in C, and each object costs one call to each.
 
 ## Checkout of a small root

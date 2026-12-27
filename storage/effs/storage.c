@@ -42,12 +42,16 @@ static Term blob_hash_words_run(Env e, Term* f, IoWork* w) {
   unsigned char* bytes = io_mem(malloc(hl + n));
   memcpy(bytes, header, hl);
   u64 loc = blk_loc(e.mem, raw);
-  for (u64 i = 0; i < (n + 3) / 4; ++i) {
+  unsigned char* p = bytes + hl;
+  for (u64 i = 0; i < n / 4; ++i, p += 4) {
     u32 word = (u32)blk_read(e.mem, false, loc, (u32)i);
-    for (u64 j = 0; j < 4 && 4 * i + j < n; ++j) {
-      bytes[hl + 4 * i + j] = (unsigned char)(word >> (8 * j));
-    }
+    p[0] = (unsigned char)word;
+    p[1] = (unsigned char)(word >> 8);
+    p[2] = (unsigned char)(word >> 16);
+    p[3] = (unsigned char)(word >> 24);
   }
+  u32 last = n % 4 ? (u32)blk_read(e.mem, false, loc, (u32)(n / 4)) : 0;
+  for (u64 j = 0; j < n % 4; ++j) p[j] = (unsigned char)(last >> (8 * j));
   unsigned char digest[64];
   size_t size = 0;
   int ok = storage_sha256(NULL, "SHA256", NULL, bytes, hl + n, digest, &size);

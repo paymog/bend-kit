@@ -1587,7 +1587,34 @@ def Laws.gc_has(D, B, eq, sound, s, ls, d, hd):
 # ---- Digest.cmp is a total order, as Order.string is, over U32 words.
 
 def DO(a: List<&2, U32>, b: List<&2, U32>) -> Cmp:
-  S.Digest.order(a, b)
+  match a b:
+    case Nil{} Nil{}:
+      EQ{}
+    case Nil{} Con{y, t}:
+      LT{}
+    case Con{x, s} Nil{}:
+      GT{}
+    case Con{+x, s} Con{+y, t}:
+      Order.string.fin(U32.cmp(x, y), DO(s, t))
+
+# The shipped order stops at the first difference; DO reads every word.
+def dord_go(a: List<&2, U32>, b: List<&2, U32>, c: Cmp) -> {S.Digest.order.go(a, b, c) == Order.string.fin(c, DO(a, b)) : Cmp}:
+  match a b c:
+    case _ _ LT{}:
+      {==}
+    case _ _ GT{}:
+      {==}
+    case Nil{} Nil{} EQ{}:
+      {==}
+    case Nil{} Con{y, t} EQ{}:
+      {==}
+    case Con{x, s} Nil{} EQ{}:
+      {==}
+    case Con{+x, s} Con{+y, t} EQ{}:
+      dord_go(s, t, U32.cmp(x, y))
+
+def dord(a: List<&2, U32>, b: List<&2, U32>) -> {S.Digest.order(a, b) == DO(a, b) : Cmp}:
+  dord_go(a, b, EQ{})
 
 def dord_refl(x: List<&2, U32>) -> {DO(x, x) == EQ{} : Cmp}:
   match x:
@@ -1691,21 +1718,27 @@ def dord_trans(
 
 def Laws.digest_cmp_refl(x):
   match x:
-    case S.Digest{ws}:
+    case S.Digest{+ws}:
+      %Equal.sym(Cmp, S.Digest.order(ws, ws), DO(ws, ws), dord(ws, ws)) : {_ == EQ{} : Cmp}
       dord_refl(ws)
 
 def Laws.digest_cmp_eq(x, y, e):
   match x y:
     case S.Digest{+a} S.Digest{+b}:
-      %dord_eq(a, b, e) : {S.Digest{a} == S.Digest{_} : S.Digest}
+      %dord_eq(a, b, Equal.trans(Cmp, DO(a, b), S.Digest.order(a, b), EQ{}, Equal.sym(Cmp, S.Digest.order(a, b), DO(a, b), dord(a, b)), e)) : {S.Digest{a} == S.Digest{_} : S.Digest}
       {==}
 
 def Laws.digest_cmp_flip(x, y):
   match x y:
-    case S.Digest{a} S.Digest{b}:
+    case S.Digest{+a} S.Digest{+b}:
+      %Equal.sym(Cmp, S.Digest.order(b, a), DO(b, a), dord(b, a)) : {_ == Col.flip(S.Digest.order(a, b)) : Cmp}
+      %Equal.sym(Cmp, S.Digest.order(a, b), DO(a, b), dord(a, b)) : {DO(b, a) == Col.flip(_) : Cmp}
       dord_flip(a, b)
 
 def Laws.digest_cmp_trans(x, y, z, e1, e2):
   match x y z:
-    case S.Digest{a} S.Digest{b} S.Digest{c}:
-      dord_trans(a, b, c, e1, e2)
+    case S.Digest{+a} S.Digest{+b} S.Digest{+c}:
+      %Equal.sym(Cmp, S.Digest.order(a, c), DO(a, c), dord(a, c)) : {_ == LT{} : Cmp}
+      dord_trans(a, b, c,
+        Equal.trans(Cmp, DO(a, b), S.Digest.order(a, b), LT{}, Equal.sym(Cmp, S.Digest.order(a, b), DO(a, b), dord(a, b)), e1),
+        Equal.trans(Cmp, DO(b, c), S.Digest.order(b, c), LT{}, Equal.sym(Cmp, S.Digest.order(b, c), DO(b, c), dord(b, c)), e2))
