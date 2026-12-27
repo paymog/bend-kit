@@ -1,6 +1,7 @@
 # Pure bounded protobuf wire codec over Bytes. https://github.com/paymog/bend-kit/tree/main/protobuf
 import Base
 import bend-kit-bytes@0.4.0.0/bytes.bend as B
+import bend-kit-encoding@0.6.0.0/encoding.bend as Encoding
 import bend-kit-f64@0.1.4.3/f64.bend as F
 
 # Signed integers use two's-complement bits, not host numeric conversions.
@@ -750,63 +751,57 @@ def utf8.decode(b: B.Bytes) -> Result<&2, &2, Error, String>:
   B.Bytes{+n, buf} = b
   utf8.decode.go(U32.to_nat(n), B.Cursor.u8(B.Cursor.new(B.Bytes{n, buf})), Utf8{0, 128, 191, 0, SNil{}})
 
-def utf8.width(+c: U32) -> U32:
-  Bool.pick(U32, U32.is_lt(c, 128), 1, Bool.pick(U32, U32.is_lt(c, 2048), 2, Bool.pick(U32, U32.is_lt(c, 65536), 3, 4)))
+def utf8.valid(s: String, ok: Bool) -> Bool:
+  match s ok:
+    case SNil{} _:
+      ok
+    case SCon{c, t} False{}:
+      False{}
+    case SCon{Chr{+c}, t} True{}:
+      utf8.valid(t, Bool.and(U32.is_le(c, 1114111), Bool.not(Bool.and(U32.is_ge(c, 55296), U32.is_le(c, 57343)))))
 
-def utf8.scalar(+c: U32) -> Bool:
-  U32.is_le(c, 1114111) && Bool.not(U32.is_ge(c, 55296) && U32.is_le(c, 57343))
-
-def require(ok: Bool, e: Error) -> Result<&2, &1, Error, Unit>:
+def from_string.if(ok: Bool, s: String) -> Result<&2, &1, Error, Value>:
   match ok:
     case False{}:
-      Fail{e}
+      Fail{InvalidUtf8{}}
     case True{}:
-      Done{Unit{}}
+      Done{Blob{Encoding.utf8.encode(s)}}
 
-def utf8.cont_byte(c: U32, shift: Nat) -> U32:
-  (128 .|. ((c >> shift) .&. 63) : U32)
+def from_string(+s: String) -> Result<&2, &1, Error, Value>:
+  from_string.if(utf8.valid(s, True{}), s)
 
-def utf8.push(width: U32, +c: U32, out: B.Bytes) -> Result<&2, &1, Error, B.Bytes>:
-  match width:
-    case 1:
-      byte(out, c, 2147483647)
-    case 2:
-      do Result<&2, &1, Error, B.Bytes>:
-        a : B.Bytes <- byte(out, (192 .|. (c >> 6n) : U32), 2147483647)
-        byte(a, utf8.cont_byte(c, 0n), 2147483647)
-    case 3:
-      do Result<&2, &1, Error, B.Bytes>:
-        a : B.Bytes <- byte(out, (224 .|. (c >> 12n) : U32), 2147483647)
-        b : B.Bytes <- byte(a, utf8.cont_byte(c, 6n), 2147483647)
-        byte(b, utf8.cont_byte(c, 0n), 2147483647)
-    case _:
-      do Result<&2, &1, Error, B.Bytes>:
-        a : B.Bytes <- byte(out, (240 .|. (c >> 18n) : U32), 2147483647)
-        b : B.Bytes <- byte(a, utf8.cont_byte(c, 12n), 2147483647)
-        d : B.Bytes <- byte(b, utf8.cont_byte(c, 6n), 2147483647)
-        byte(d, utf8.cont_byte(c, 0n), 2147483647)
+def ascii.of(len: U32, a: Array<U32>, hi: U32) -> B.Bytes & Bool:
+  (B.Bytes{len, a}, U32.is_zero((hi .&. 2155905152 : U32)))
 
-def utf8.encode.go(s: String, out: B.Bytes) -> Result<&2, &1, Error, B.Bytes>:
-  match s:
-    case SNil{}:
-      Done{out}
-    case SCon{Chr{+c}, tail}:
-      do Result<&2, &1, Error, B.Bytes>:
-        ok : Unit <- require(utf8.scalar(c), InvalidUtf8{})
-        next : B.Bytes <- utf8.push(utf8.width(c), c, out)
-        utf8.encode.go(tail, next)
+# n words from i. hi is the OR of the words before, so bit 7 of an octet stays set.
+def ascii.go(n: Nat, len: U32, r: Array<U32> & U32, +i: U32, hi: U32) -> B.Bytes & Bool:
+  match n:
+    case 0n:
+      (a, w) = r
+      ascii.of(len, a, hi)
+    case 1n+p:
+      (a, w) = r
+      ascii.go(p, len, Array.get(U32, a, (i + 1 : U32)), (i + 1 : U32), (hi .|. w : U32))
 
-def utf8.encode(s: String) -> Result<&2, &1, Error, B.Bytes>:
-  utf8.encode.go(s, B.new(0))
+# Whether every octet is below 128, four octets per step.
+def ascii(b: B.Bytes) -> B.Bytes & Bool:
+  B.Bytes{+len, a} = b
+  ascii.go(U32.to_nat(((len + 3 : U32) >> 2n : U32)), len, Array.get(U32, a, 0), 0, 0)
 
-def from_string(s: String) -> Result<&2, &1, Error, Value>:
-  do Result<&2, &1, Error, Value>:
-    bytes : B.Bytes <- utf8.encode(s)
-    return Blob{bytes}
+def text.if(ok: Bool, b: B.Bytes) -> Result<&2, &2, Error, String>:
+  match ok:
+    case True{}:
+      Done{B.to_string(b)}
+    case False{}:
+      utf8.decode(b)
+
+def text(r: B.Bytes & Bool) -> Result<&2, &2, Error, String>:
+  (b, ok) = r
+  text.if(ok, b)
 
 def to_string(v: Value) -> Result<&2, &2, Error, String>:
   match v:
     case Blob{bytes}:
-      utf8.decode(bytes)
+      text(ascii(bytes))
     case _:
       Fail{Malformed{}}
