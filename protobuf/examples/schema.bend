@@ -197,11 +197,23 @@ def read_double(value: P.Value) -> Result<&2, &2, P.Error, F.F64>:
 def value_double(x: F.F64) -> Result<&2, &1, P.Error, P.Value>:
   Done{P.from_double(x)}
 
+def of_double(w: P.Word64) -> F.F64:
+  P.double_of_bits(w)
+
+def put_double(x: F.F64, out: B.Bytes, size: U32) -> Result<&2, &1, P.Error, B.Bytes>:
+  P.write_value(P.from_double(x), out, size)
+
 def read_float(value: P.Value) -> Result<&2, &2, P.Error, F32>:
   P.to_float(value)
 
 def value_float(x: F32) -> Result<&2, &1, P.Error, P.Value>:
   Done{P.from_float(x)}
+
+def of_float(w: U32) -> F32:
+  P.float_of_bits(w)
+
+def put_float(x: F32, out: B.Bytes, size: U32) -> Result<&2, &1, P.Error, B.Bytes>:
+  P.write_value(P.from_float(x), out, size)
 
 def read_int64(value: P.Value) -> Result<&2, &2, P.Error, P.Word64>:
   P.to_int64(value)
@@ -257,6 +269,13 @@ def read_uint32(value: P.Value) -> Result<&2, &2, P.Error, U32>:
 def value_uint32(x: U32) -> Result<&2, &1, P.Error, P.Value>:
   Done{P.from_uint32(x)}
 
+def of_uint32(w: P.Word64) -> U32:
+  P.Word64{h, l} = w
+  l
+
+def put_uint32(x: U32, out: B.Bytes, size: U32) -> Result<&2, &1, P.Error, B.Bytes>:
+  P.write_value(P.from_uint32(x), out, size)
+
 def read_sfixed32(value: P.Value) -> Result<&2, &2, P.Error, U32>:
   P.to_sfixed32(value)
 
@@ -281,14 +300,21 @@ def read_sint64(value: P.Value) -> Result<&2, &2, P.Error, P.Word64>:
 def value_sint64(x: P.Word64) -> Result<&2, &1, P.Error, P.Value>:
   Done{P.from_sint64(x)}
 
+def of_sint64(w: P.Word64) -> P.Word64:
+  P.Word64.unzigzag(w)
+
 def enum_read_PB_kit_common_Status(r: Result<&2, &2, P.Error, U32>) -> Result<&2, &2, P.Error, PB_kit_common_Status>:
   match r:
     case Fail{e}: Fail{e}
     case Done{v}: Done{PB_kit_common_Status{v}}
 
-def value_PB_kit_common_Status(x: PB_kit_common_Status) -> Result<&2, &1, P.Error, P.Value>:
+def bits_PB_kit_common_Status(x: PB_kit_common_Status) -> P.Value:
   PB_kit_common_Status{n} = x
-  Done{P.from_int32(n)}
+  P.from_int32(n)
+
+def of_PB_kit_common_Status(w: P.Word64) -> PB_kit_common_Status:
+  P.Word64{h, l} = w
+  PB_kit_common_Status{l}
 
 def cast_PB_kit_common_Child(box: Msg) -> Result<&2, &1, P.Error, PB_kit_common_Child>:
   match box:
@@ -422,12 +448,10 @@ def got_PB_kit_fixture_Fixture_38(r: Result<&2, &2, P.Error, PB_kit_common_Statu
       PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown} = cur
       Stay{Box_PB_kit_fixture_Fixture{PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, Con{x, f_statuses}, f_entries, f_peer, unknown}}}
 
-def packed_got_PB_kit_fixture_Fixture_38(r: Result<&2, &2, P.Error, List<&2, PB_kit_common_Status>>, cur: PB_kit_fixture_Fixture) -> Act:
+def packed_PB_kit_fixture_Fixture_38(r: Result<&2, &2, P.Error, List<&2, PB_kit_common_Status>>, f_count: U32, f_wide: P.Word64, f_signed_0count: U32, f_signed_0wide: P.Word64, f_zigzag: U32, f_zigzag_0wide: P.Word64, f_word: U32, f_long_0word: P.Word64, f_signed_0word: U32, f_signed_0long_0word: P.Word64, f_enabled: Bool, f_single: F32, f_precise: F.F64, f_title: String, f_payload: B.Bytes, f_child: Maybe<&1, PB_kit_common_Child>, f_samples: List<&2, U32>, f_deltas: List<&2, P.Word64>, f_labels: Map<&1, PB_kit_fixture_Fixture_LabelsEntry>, f_status: PB_kit_common_Status, o_choice: Maybe<&1, PB_kit_fixture_Fixture_Choice_0>, f_present: Maybe<&2, U32>, f_children: List<&1, PB_kit_common_Child>, f_names: List<&2, String>, f_detail: Maybe<&1, PB_kit_fixture_Fixture_Detail>, f_indexed: Map<&1, PB_kit_fixture_Fixture_IndexedEntry>, f_weights: List<&2, F32>, f_measures: List<&2, F.F64>, f_switches: Map<&1, PB_kit_fixture_Fixture_SwitchesEntry>, f_buffers: Map<&1, PB_kit_fixture_Fixture_BuffersEntry>, f_optional_0payload: Maybe<&1, B.Bytes>, f_optional_0title: Maybe<&2, String>, f_optional_0enabled: Maybe<&2, Bool>, f_optional_0status: Maybe<&2, PB_kit_common_Status>, f_chunks: List<&1, B.Bytes>, f_entries: List<&1, PB_kit_fixture_Fixture_Entry>, f_peer: Maybe<&1, PB_kit_fixture_Peer>, unknown: List<&1, P.Field>) -> Act:
   match r:
     case Fail{e}: Bad{e}
-    case Done{xs}:
-      PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown} = cur
-      Stay{Box_PB_kit_fixture_Fixture{PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, List.reverse.go(&2, PB_kit_common_Status, xs, f_statuses), f_entries, f_peer, unknown}}}
+    case Done{f_statuses}: Stay{Box_PB_kit_fixture_Fixture{PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown}}}
 
 def got_PB_kit_fixture_Fixture_37(r: Result<&2, &1, P.Error, B.Bytes>, cur: PB_kit_fixture_Fixture) -> Act:
   match r:
@@ -487,12 +511,10 @@ def got_PB_kit_fixture_Fixture_30(r: Result<&2, &2, P.Error, F.F64>, cur: PB_kit
       PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown} = cur
       Stay{Box_PB_kit_fixture_Fixture{PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, Con{x, f_measures}, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown}}}
 
-def packed_got_PB_kit_fixture_Fixture_30(r: Result<&2, &2, P.Error, List<&2, F.F64>>, cur: PB_kit_fixture_Fixture) -> Act:
+def packed_PB_kit_fixture_Fixture_30(r: Result<&2, &2, P.Error, List<&2, F.F64>>, f_count: U32, f_wide: P.Word64, f_signed_0count: U32, f_signed_0wide: P.Word64, f_zigzag: U32, f_zigzag_0wide: P.Word64, f_word: U32, f_long_0word: P.Word64, f_signed_0word: U32, f_signed_0long_0word: P.Word64, f_enabled: Bool, f_single: F32, f_precise: F.F64, f_title: String, f_payload: B.Bytes, f_child: Maybe<&1, PB_kit_common_Child>, f_samples: List<&2, U32>, f_deltas: List<&2, P.Word64>, f_labels: Map<&1, PB_kit_fixture_Fixture_LabelsEntry>, f_status: PB_kit_common_Status, o_choice: Maybe<&1, PB_kit_fixture_Fixture_Choice_0>, f_present: Maybe<&2, U32>, f_children: List<&1, PB_kit_common_Child>, f_names: List<&2, String>, f_detail: Maybe<&1, PB_kit_fixture_Fixture_Detail>, f_indexed: Map<&1, PB_kit_fixture_Fixture_IndexedEntry>, f_weights: List<&2, F32>, f_switches: Map<&1, PB_kit_fixture_Fixture_SwitchesEntry>, f_buffers: Map<&1, PB_kit_fixture_Fixture_BuffersEntry>, f_optional_0payload: Maybe<&1, B.Bytes>, f_optional_0title: Maybe<&2, String>, f_optional_0enabled: Maybe<&2, Bool>, f_optional_0status: Maybe<&2, PB_kit_common_Status>, f_chunks: List<&1, B.Bytes>, f_statuses: List<&2, PB_kit_common_Status>, f_entries: List<&1, PB_kit_fixture_Fixture_Entry>, f_peer: Maybe<&1, PB_kit_fixture_Peer>, unknown: List<&1, P.Field>) -> Act:
   match r:
     case Fail{e}: Bad{e}
-    case Done{xs}:
-      PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown} = cur
-      Stay{Box_PB_kit_fixture_Fixture{PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, List.reverse.go(&2, F.F64, xs, f_measures), f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown}}}
+    case Done{f_measures}: Stay{Box_PB_kit_fixture_Fixture{PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown}}}
 
 def got_PB_kit_fixture_Fixture_29(r: Result<&2, &2, P.Error, F32>, cur: PB_kit_fixture_Fixture) -> Act:
   match r:
@@ -501,12 +523,10 @@ def got_PB_kit_fixture_Fixture_29(r: Result<&2, &2, P.Error, F32>, cur: PB_kit_f
       PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown} = cur
       Stay{Box_PB_kit_fixture_Fixture{PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, Con{x, f_weights}, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown}}}
 
-def packed_got_PB_kit_fixture_Fixture_29(r: Result<&2, &2, P.Error, List<&2, F32>>, cur: PB_kit_fixture_Fixture) -> Act:
+def packed_PB_kit_fixture_Fixture_29(r: Result<&2, &2, P.Error, List<&2, F32>>, f_count: U32, f_wide: P.Word64, f_signed_0count: U32, f_signed_0wide: P.Word64, f_zigzag: U32, f_zigzag_0wide: P.Word64, f_word: U32, f_long_0word: P.Word64, f_signed_0word: U32, f_signed_0long_0word: P.Word64, f_enabled: Bool, f_single: F32, f_precise: F.F64, f_title: String, f_payload: B.Bytes, f_child: Maybe<&1, PB_kit_common_Child>, f_samples: List<&2, U32>, f_deltas: List<&2, P.Word64>, f_labels: Map<&1, PB_kit_fixture_Fixture_LabelsEntry>, f_status: PB_kit_common_Status, o_choice: Maybe<&1, PB_kit_fixture_Fixture_Choice_0>, f_present: Maybe<&2, U32>, f_children: List<&1, PB_kit_common_Child>, f_names: List<&2, String>, f_detail: Maybe<&1, PB_kit_fixture_Fixture_Detail>, f_indexed: Map<&1, PB_kit_fixture_Fixture_IndexedEntry>, f_measures: List<&2, F.F64>, f_switches: Map<&1, PB_kit_fixture_Fixture_SwitchesEntry>, f_buffers: Map<&1, PB_kit_fixture_Fixture_BuffersEntry>, f_optional_0payload: Maybe<&1, B.Bytes>, f_optional_0title: Maybe<&2, String>, f_optional_0enabled: Maybe<&2, Bool>, f_optional_0status: Maybe<&2, PB_kit_common_Status>, f_chunks: List<&1, B.Bytes>, f_statuses: List<&2, PB_kit_common_Status>, f_entries: List<&1, PB_kit_fixture_Fixture_Entry>, f_peer: Maybe<&1, PB_kit_fixture_Peer>, unknown: List<&1, P.Field>) -> Act:
   match r:
     case Fail{e}: Bad{e}
-    case Done{xs}:
-      PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown} = cur
-      Stay{Box_PB_kit_fixture_Fixture{PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, List.reverse.go(&2, F32, xs, f_weights), f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown}}}
+    case Done{f_weights}: Stay{Box_PB_kit_fixture_Fixture{PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown}}}
 
 def emit_map_list_PB_kit_fixture_Fixture_28(x: List<&1, PB_kit_fixture_Fixture_IndexedEntry>, +size: U32) -> Result<&2, &1, P.Error, List<&1, Job>>:
   match x:
@@ -630,12 +650,10 @@ def got_PB_kit_fixture_Fixture_18(r: Result<&2, &2, P.Error, P.Word64>, cur: PB_
       PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown} = cur
       Stay{Box_PB_kit_fixture_Fixture{PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, Con{x, f_deltas}, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown}}}
 
-def packed_got_PB_kit_fixture_Fixture_18(r: Result<&2, &2, P.Error, List<&2, P.Word64>>, cur: PB_kit_fixture_Fixture) -> Act:
+def packed_PB_kit_fixture_Fixture_18(r: Result<&2, &2, P.Error, List<&2, P.Word64>>, f_count: U32, f_wide: P.Word64, f_signed_0count: U32, f_signed_0wide: P.Word64, f_zigzag: U32, f_zigzag_0wide: P.Word64, f_word: U32, f_long_0word: P.Word64, f_signed_0word: U32, f_signed_0long_0word: P.Word64, f_enabled: Bool, f_single: F32, f_precise: F.F64, f_title: String, f_payload: B.Bytes, f_child: Maybe<&1, PB_kit_common_Child>, f_samples: List<&2, U32>, f_labels: Map<&1, PB_kit_fixture_Fixture_LabelsEntry>, f_status: PB_kit_common_Status, o_choice: Maybe<&1, PB_kit_fixture_Fixture_Choice_0>, f_present: Maybe<&2, U32>, f_children: List<&1, PB_kit_common_Child>, f_names: List<&2, String>, f_detail: Maybe<&1, PB_kit_fixture_Fixture_Detail>, f_indexed: Map<&1, PB_kit_fixture_Fixture_IndexedEntry>, f_weights: List<&2, F32>, f_measures: List<&2, F.F64>, f_switches: Map<&1, PB_kit_fixture_Fixture_SwitchesEntry>, f_buffers: Map<&1, PB_kit_fixture_Fixture_BuffersEntry>, f_optional_0payload: Maybe<&1, B.Bytes>, f_optional_0title: Maybe<&2, String>, f_optional_0enabled: Maybe<&2, Bool>, f_optional_0status: Maybe<&2, PB_kit_common_Status>, f_chunks: List<&1, B.Bytes>, f_statuses: List<&2, PB_kit_common_Status>, f_entries: List<&1, PB_kit_fixture_Fixture_Entry>, f_peer: Maybe<&1, PB_kit_fixture_Peer>, unknown: List<&1, P.Field>) -> Act:
   match r:
     case Fail{e}: Bad{e}
-    case Done{xs}:
-      PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown} = cur
-      Stay{Box_PB_kit_fixture_Fixture{PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, List.reverse.go(&2, P.Word64, xs, f_deltas), f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown}}}
+    case Done{f_deltas}: Stay{Box_PB_kit_fixture_Fixture{PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown}}}
 
 def got_PB_kit_fixture_Fixture_17(r: Result<&2, &2, P.Error, U32>, cur: PB_kit_fixture_Fixture) -> Act:
   match r:
@@ -644,12 +662,10 @@ def got_PB_kit_fixture_Fixture_17(r: Result<&2, &2, P.Error, U32>, cur: PB_kit_f
       PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown} = cur
       Stay{Box_PB_kit_fixture_Fixture{PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, Con{x, f_samples}, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown}}}
 
-def packed_got_PB_kit_fixture_Fixture_17(r: Result<&2, &2, P.Error, List<&2, U32>>, cur: PB_kit_fixture_Fixture) -> Act:
+def packed_PB_kit_fixture_Fixture_17(r: Result<&2, &2, P.Error, List<&2, U32>>, f_count: U32, f_wide: P.Word64, f_signed_0count: U32, f_signed_0wide: P.Word64, f_zigzag: U32, f_zigzag_0wide: P.Word64, f_word: U32, f_long_0word: P.Word64, f_signed_0word: U32, f_signed_0long_0word: P.Word64, f_enabled: Bool, f_single: F32, f_precise: F.F64, f_title: String, f_payload: B.Bytes, f_child: Maybe<&1, PB_kit_common_Child>, f_deltas: List<&2, P.Word64>, f_labels: Map<&1, PB_kit_fixture_Fixture_LabelsEntry>, f_status: PB_kit_common_Status, o_choice: Maybe<&1, PB_kit_fixture_Fixture_Choice_0>, f_present: Maybe<&2, U32>, f_children: List<&1, PB_kit_common_Child>, f_names: List<&2, String>, f_detail: Maybe<&1, PB_kit_fixture_Fixture_Detail>, f_indexed: Map<&1, PB_kit_fixture_Fixture_IndexedEntry>, f_weights: List<&2, F32>, f_measures: List<&2, F.F64>, f_switches: Map<&1, PB_kit_fixture_Fixture_SwitchesEntry>, f_buffers: Map<&1, PB_kit_fixture_Fixture_BuffersEntry>, f_optional_0payload: Maybe<&1, B.Bytes>, f_optional_0title: Maybe<&2, String>, f_optional_0enabled: Maybe<&2, Bool>, f_optional_0status: Maybe<&2, PB_kit_common_Status>, f_chunks: List<&1, B.Bytes>, f_statuses: List<&2, PB_kit_common_Status>, f_entries: List<&1, PB_kit_fixture_Fixture_Entry>, f_peer: Maybe<&1, PB_kit_fixture_Peer>, unknown: List<&1, P.Field>) -> Act:
   match r:
     case Fail{e}: Bad{e}
-    case Done{xs}:
-      PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown} = cur
-      Stay{Box_PB_kit_fixture_Fixture{PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, List.reverse.go(&2, U32, xs, f_samples), f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown}}}
+    case Done{f_samples}: Stay{Box_PB_kit_fixture_Fixture{PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown}}}
 
 def resume_PB_kit_fixture_Fixture_16(box: Msg, f_count: U32, f_wide: P.Word64, f_signed_0count: U32, f_signed_0wide: P.Word64, f_zigzag: U32, f_zigzag_0wide: P.Word64, f_word: U32, f_long_0word: P.Word64, f_signed_0word: U32, f_signed_0long_0word: P.Word64, f_enabled: Bool, f_single: F32, f_precise: F.F64, f_title: String, f_payload: B.Bytes, f_samples: List<&2, U32>, f_deltas: List<&2, P.Word64>, f_labels: Map<&1, PB_kit_fixture_Fixture_LabelsEntry>, f_status: PB_kit_common_Status, o_choice: Maybe<&1, PB_kit_fixture_Fixture_Choice_0>, f_present: Maybe<&2, U32>, f_children: List<&1, PB_kit_common_Child>, f_names: List<&2, String>, f_detail: Maybe<&1, PB_kit_fixture_Fixture_Detail>, f_indexed: Map<&1, PB_kit_fixture_Fixture_IndexedEntry>, f_weights: List<&2, F32>, f_measures: List<&2, F.F64>, f_switches: Map<&1, PB_kit_fixture_Fixture_SwitchesEntry>, f_buffers: Map<&1, PB_kit_fixture_Fixture_BuffersEntry>, f_optional_0payload: Maybe<&1, B.Bytes>, f_optional_0title: Maybe<&2, String>, f_optional_0enabled: Maybe<&2, Bool>, f_optional_0status: Maybe<&2, PB_kit_common_Status>, f_chunks: List<&1, B.Bytes>, f_statuses: List<&2, PB_kit_common_Status>, f_entries: List<&1, PB_kit_fixture_Fixture_Entry>, f_peer: Maybe<&1, PB_kit_fixture_Peer>, unknown: List<&1, P.Field>) -> Result<&2, &1, P.Error, Msg>:
   match box:
@@ -1310,52 +1326,6 @@ def encode_child(r: Result<&2, &1, P.Error, List<&1, P.Field>>, size: U32, depth
     case Fail{e}: Fail{e}
     case Done{fields}: encoded_child(P.encode(fields, size, depth), next)
 
-def read_list_double(xs: List<&1, P.Value>) -> Result<&2, &2, P.Error, List<&2, F.F64>>:
-  match xs:
-    case Nil{}: Done{Nil{}}
-    case Con{h, t}:
-      do Result<&2, &2, P.Error, List<&2, F.F64>>:
-        x : F.F64 <- read_double(h)
-        tail : List<&2, F.F64> <- read_list_double(t)
-        return Con{x, tail}
-
-def value_list_double(xs: List<&2, F.F64>) -> Result<&2, &1, P.Error, List<&1, P.Value>>:
-  match xs:
-    case Nil{}: Done{Nil{}}
-    case Con{h, t}:
-      do Result<&2, &1, P.Error, List<&1, P.Value>>:
-        x : P.Value <- value_double(h)
-        tail : List<&1, P.Value> <- value_list_double(t)
-        return Con{x, tail}
-
-def packed_list_double(r: Result<&2, &1, P.Error, List<&1, P.Value>>, number: U32, size: U32) -> Result<&2, &1, P.Error, List<&1, Job>>:
-  match r:
-    case Fail{e}: Fail{e}
-    case Done{values}: packed_value(P.packed_encode(values, size), number)
-
-def read_list_float(xs: List<&1, P.Value>) -> Result<&2, &2, P.Error, List<&2, F32>>:
-  match xs:
-    case Nil{}: Done{Nil{}}
-    case Con{h, t}:
-      do Result<&2, &2, P.Error, List<&2, F32>>:
-        x : F32 <- read_float(h)
-        tail : List<&2, F32> <- read_list_float(t)
-        return Con{x, tail}
-
-def value_list_float(xs: List<&2, F32>) -> Result<&2, &1, P.Error, List<&1, P.Value>>:
-  match xs:
-    case Nil{}: Done{Nil{}}
-    case Con{h, t}:
-      do Result<&2, &1, P.Error, List<&1, P.Value>>:
-        x : P.Value <- value_float(h)
-        tail : List<&1, P.Value> <- value_list_float(t)
-        return Con{x, tail}
-
-def packed_list_float(r: Result<&2, &1, P.Error, List<&1, P.Value>>, number: U32, size: U32) -> Result<&2, &1, P.Error, List<&1, Job>>:
-  match r:
-    case Fail{e}: Fail{e}
-    case Done{values}: packed_value(P.packed_encode(values, size), number)
-
 def unpacked_list_string(xs: List<&2, String>, +number: U32) -> Result<&2, &1, P.Error, List<&1, Job>>:
   match xs:
     case Nil{}: Done{Nil{}}
@@ -1374,38 +1344,6 @@ def unpacked_list_bytes(xs: List<&1, B.Bytes>, +number: U32) -> Result<&2, &1, P
         tail : List<&1, Job> <- unpacked_list_bytes(t, number)
         return Con{Plain{P.Field{number, value}}, tail}
 
-def read_list_uint32(xs: List<&1, P.Value>) -> Result<&2, &2, P.Error, List<&2, U32>>:
-  match xs:
-    case Nil{}: Done{Nil{}}
-    case Con{h, t}:
-      do Result<&2, &2, P.Error, List<&2, U32>>:
-        x : U32 <- read_uint32(h)
-        tail : List<&2, U32> <- read_list_uint32(t)
-        return Con{x, tail}
-
-def value_list_uint32(xs: List<&2, U32>) -> Result<&2, &1, P.Error, List<&1, P.Value>>:
-  match xs:
-    case Nil{}: Done{Nil{}}
-    case Con{h, t}:
-      do Result<&2, &1, P.Error, List<&1, P.Value>>:
-        x : P.Value <- value_uint32(h)
-        tail : List<&1, P.Value> <- value_list_uint32(t)
-        return Con{x, tail}
-
-def packed_list_uint32(r: Result<&2, &1, P.Error, List<&1, P.Value>>, number: U32, size: U32) -> Result<&2, &1, P.Error, List<&1, Job>>:
-  match r:
-    case Fail{e}: Fail{e}
-    case Done{values}: packed_value(P.packed_encode(values, size), number)
-
-def read_list_sint64(xs: List<&1, P.Value>) -> Result<&2, &2, P.Error, List<&2, P.Word64>>:
-  match xs:
-    case Nil{}: Done{Nil{}}
-    case Con{h, t}:
-      do Result<&2, &2, P.Error, List<&2, P.Word64>>:
-        x : P.Word64 <- read_sint64(h)
-        tail : List<&2, P.Word64> <- read_list_sint64(t)
-        return Con{x, tail}
-
 def unpacked_list_sint64(xs: List<&2, P.Word64>, +number: U32) -> Result<&2, &1, P.Error, List<&1, Job>>:
   match xs:
     case Nil{}: Done{Nil{}}
@@ -1418,19 +1356,11 @@ def unpacked_list_sint64(xs: List<&2, P.Word64>, +number: U32) -> Result<&2, &1,
 def read_PB_kit_common_Status(value: P.Value) -> Result<&2, &2, P.Error, PB_kit_common_Status>:
   enum_read_PB_kit_common_Status(P.to_int32(value))
 
-def value_list_PB_kit_common_Status(xs: List<&2, PB_kit_common_Status>) -> Result<&2, &1, P.Error, List<&1, P.Value>>:
-  match xs:
-    case Nil{}: Done{Nil{}}
-    case Con{h, t}:
-      do Result<&2, &1, P.Error, List<&1, P.Value>>:
-        x : P.Value <- value_PB_kit_common_Status(h)
-        tail : List<&1, P.Value> <- value_list_PB_kit_common_Status(t)
-        return Con{x, tail}
+def value_PB_kit_common_Status(x: PB_kit_common_Status) -> Result<&2, &1, P.Error, P.Value>:
+  Done{bits_PB_kit_common_Status(x)}
 
-def packed_list_PB_kit_common_Status(r: Result<&2, &1, P.Error, List<&1, P.Value>>, number: U32, size: U32) -> Result<&2, &1, P.Error, List<&1, Job>>:
-  match r:
-    case Fail{e}: Fail{e}
-    case Done{values}: packed_value(P.packed_encode(values, size), number)
+def put_PB_kit_common_Status(x: PB_kit_common_Status, out: B.Bytes, size: U32) -> Result<&2, &1, P.Error, B.Bytes>:
+  P.write_value(bits_PB_kit_common_Status(x), out, size)
 
 def finish_optional_PB_kit_common_Child(x: Maybe<&1, PB_kit_common_Child>, next: Maybe<&1, PB_kit_common_Child> -> Final) -> Final:
   match x:
@@ -1519,11 +1449,6 @@ def use_PB_kit_fixture_Fixture_37(value: P.Value, cur: PB_kit_fixture_Fixture, s
     case P.Group{x}:
       keep_PB_kit_fixture_Fixture(37, P.Group{x}, cur)
 
-def emit_PB_kit_fixture_Fixture_36(x: Maybe<&2, PB_kit_common_Status>, +size: U32) -> Result<&2, &1, P.Error, List<&1, Job>>:
-  match x:
-    case None{}: Done{Nil{}}
-    case Some{v}: plain_value(value_PB_kit_common_Status(v), 36)
-
 def use_PB_kit_fixture_Fixture_35(value: P.Value, cur: PB_kit_fixture_Fixture, size: U32) -> Act:
   match value:
     case P.Varint{x}:
@@ -1583,6 +1508,44 @@ def emit_PB_kit_fixture_Fixture_32(x: Map<&1, PB_kit_fixture_Fixture_BuffersEntr
 
 def emit_PB_kit_fixture_Fixture_31(x: Map<&1, PB_kit_fixture_Fixture_SwitchesEntry>, +size: U32) -> Result<&2, &1, P.Error, List<&1, Job>>:
   emit_map_list_PB_kit_fixture_Fixture_31(Map.values(&1, PB_kit_fixture_Fixture_SwitchesEntry, x), size)
+
+def use_PB_kit_fixture_Fixture_30(value: P.Value, cur: PB_kit_fixture_Fixture, size: U32) -> Act:
+  match value:
+    case P.Varint{x}:
+      keep_PB_kit_fixture_Fixture(30, P.Varint{x}, cur)
+    case P.Fixed32{x}:
+      keep_PB_kit_fixture_Fixture(30, P.Fixed32{x}, cur)
+    case P.Fixed64{x}:
+      got_PB_kit_fixture_Fixture_30(read_double(P.Fixed64{x}), cur)
+    case P.Blob{x}:
+      PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown} = cur
+      packed_PB_kit_fixture_Fixture_30(P.unpack_fixed64(~F.F64, ~of_double, x, size, f_measures), f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown)
+    case P.Group{x}:
+      keep_PB_kit_fixture_Fixture(30, P.Group{x}, cur)
+
+def emit_PB_kit_fixture_Fixture_30(x: List<&2, F.F64>, +size: U32) -> Result<&2, &1, P.Error, List<&1, Job>>:
+  match x:
+    case Nil{}: Done{Nil{}}
+    case Con{h, t}: packed_value(P.pack(~F.F64, ~put_double, Con{h, t}, size), 30)
+
+def use_PB_kit_fixture_Fixture_29(value: P.Value, cur: PB_kit_fixture_Fixture, size: U32) -> Act:
+  match value:
+    case P.Varint{x}:
+      keep_PB_kit_fixture_Fixture(29, P.Varint{x}, cur)
+    case P.Fixed32{x}:
+      got_PB_kit_fixture_Fixture_29(read_float(P.Fixed32{x}), cur)
+    case P.Fixed64{x}:
+      keep_PB_kit_fixture_Fixture(29, P.Fixed64{x}, cur)
+    case P.Blob{x}:
+      PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown} = cur
+      packed_PB_kit_fixture_Fixture_29(P.unpack_fixed32(~F32, ~of_float, x, size, f_weights), f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown)
+    case P.Group{x}:
+      keep_PB_kit_fixture_Fixture(29, P.Group{x}, cur)
+
+def emit_PB_kit_fixture_Fixture_29(x: List<&2, F32>, +size: U32) -> Result<&2, &1, P.Error, List<&1, Job>>:
+  match x:
+    case Nil{}: Done{Nil{}}
+    case Con{h, t}: packed_value(P.pack(~F32, ~put_float, Con{h, t}, size), 29)
 
 def emit_PB_kit_fixture_Fixture_28(x: Map<&1, PB_kit_fixture_Fixture_IndexedEntry>, +size: U32) -> Result<&2, &1, P.Error, List<&1, Job>>:
   emit_map_list_PB_kit_fixture_Fixture_28(Map.values(&1, PB_kit_fixture_Fixture_IndexedEntry, x), size)
@@ -1671,13 +1634,41 @@ def emit_PB_kit_fixture_Fixture_21(x: Maybe<&1, PB_kit_fixture_Fixture_Choice_0>
         case Case_PB_kit_fixture_Fixture_22{v}: Done{[Child{22, Box_PB_kit_common_Child{v}}]}
         case Case_PB_kit_fixture_Fixture_23{v}: plain_value(value_uint32(v), 23)
 
-def emit_nonzero_PB_kit_fixture_Fixture_20(empty: Bool, x: PB_kit_common_Status) -> Result<&2, &1, P.Error, List<&1, Job>>:
-  match empty:
-    case True{}: Done{Nil{}}
-    case False{}: plain_value(value_PB_kit_common_Status(x), 20)
-
 def emit_PB_kit_fixture_Fixture_19(x: Map<&1, PB_kit_fixture_Fixture_LabelsEntry>, +size: U32) -> Result<&2, &1, P.Error, List<&1, Job>>:
   emit_map_list_PB_kit_fixture_Fixture_19(Map.values(&1, PB_kit_fixture_Fixture_LabelsEntry, x), size)
+
+def use_PB_kit_fixture_Fixture_18(value: P.Value, cur: PB_kit_fixture_Fixture, size: U32) -> Act:
+  match value:
+    case P.Varint{x}:
+      got_PB_kit_fixture_Fixture_18(read_sint64(P.Varint{x}), cur)
+    case P.Fixed32{x}:
+      keep_PB_kit_fixture_Fixture(18, P.Fixed32{x}, cur)
+    case P.Fixed64{x}:
+      keep_PB_kit_fixture_Fixture(18, P.Fixed64{x}, cur)
+    case P.Blob{x}:
+      PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown} = cur
+      packed_PB_kit_fixture_Fixture_18(P.unpack_varint(~P.Word64, ~of_sint64, x, size, f_deltas), f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown)
+    case P.Group{x}:
+      keep_PB_kit_fixture_Fixture(18, P.Group{x}, cur)
+
+def use_PB_kit_fixture_Fixture_17(value: P.Value, cur: PB_kit_fixture_Fixture, size: U32) -> Act:
+  match value:
+    case P.Varint{x}:
+      got_PB_kit_fixture_Fixture_17(read_uint32(P.Varint{x}), cur)
+    case P.Fixed32{x}:
+      keep_PB_kit_fixture_Fixture(17, P.Fixed32{x}, cur)
+    case P.Fixed64{x}:
+      keep_PB_kit_fixture_Fixture(17, P.Fixed64{x}, cur)
+    case P.Blob{x}:
+      PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown} = cur
+      packed_PB_kit_fixture_Fixture_17(P.unpack_varint(~U32, ~of_uint32, x, size, f_samples), f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown)
+    case P.Group{x}:
+      keep_PB_kit_fixture_Fixture(17, P.Group{x}, cur)
+
+def emit_PB_kit_fixture_Fixture_17(x: List<&2, U32>, +size: U32) -> Result<&2, &1, P.Error, List<&1, Job>>:
+  match x:
+    case Nil{}: Done{Nil{}}
+    case Con{h, t}: packed_value(P.pack(~U32, ~put_uint32, Con{h, t}, size), 17)
 
 def seed_down_PB_kit_fixture_Fixture_16(old: Maybe<&1, PB_kit_common_Child>, b: B.Bytes, f_count: U32, f_wide: P.Word64, f_signed_0count: U32, f_signed_0wide: P.Word64, f_zigzag: U32, f_zigzag_0wide: P.Word64, f_word: U32, f_long_0word: P.Word64, f_signed_0word: U32, f_signed_0long_0word: P.Word64, f_enabled: Bool, f_single: F32, f_precise: F.F64, f_title: String, f_payload: B.Bytes, f_samples: List<&2, U32>, f_deltas: List<&2, P.Word64>, f_labels: Map<&1, PB_kit_fixture_Fixture_LabelsEntry>, f_status: PB_kit_common_Status, o_choice: Maybe<&1, PB_kit_fixture_Fixture_Choice_0>, f_present: Maybe<&2, U32>, f_children: List<&1, PB_kit_common_Child>, f_names: List<&2, String>, f_detail: Maybe<&1, PB_kit_fixture_Fixture_Detail>, f_indexed: Map<&1, PB_kit_fixture_Fixture_IndexedEntry>, f_weights: List<&2, F32>, f_measures: List<&2, F.F64>, f_switches: Map<&1, PB_kit_fixture_Fixture_SwitchesEntry>, f_buffers: Map<&1, PB_kit_fixture_Fixture_BuffersEntry>, f_optional_0payload: Maybe<&1, B.Bytes>, f_optional_0title: Maybe<&2, String>, f_optional_0enabled: Maybe<&2, Bool>, f_optional_0status: Maybe<&2, PB_kit_common_Status>, f_chunks: List<&1, B.Bytes>, f_statuses: List<&2, PB_kit_common_Status>, f_entries: List<&1, PB_kit_fixture_Fixture_Entry>, f_peer: Maybe<&1, PB_kit_fixture_Peer>, unknown: List<&1, P.Field>) -> Act:
   match old:
@@ -2404,15 +2395,6 @@ def run_blob(r: Result<&2, &1, P.Error, List<&1, P.Field>>, seed: Msg, resume: M
     case Fail{e}: Fail{nested(e)}
     case Done{fields}: run_child(descend(fields, seed), resume, next)
 
-def read_list_PB_kit_common_Status(xs: List<&1, P.Value>) -> Result<&2, &2, P.Error, List<&2, PB_kit_common_Status>>:
-  match xs:
-    case Nil{}: Done{Nil{}}
-    case Con{h, t}:
-      do Result<&2, &2, P.Error, List<&2, PB_kit_common_Status>>:
-        x : PB_kit_common_Status <- read_PB_kit_common_Status(h)
-        tail : List<&2, PB_kit_common_Status> <- read_list_PB_kit_common_Status(t)
-        return Con{x, tail}
-
 def finish_PB_kit_common_Child(cur: PB_kit_common_Child) -> Final:
   PB_kit_common_Child{f_id, f_label, f_next, unknown} = cur
   finish_optional_PB_kit_common_Child(f_next, f_next_final => Complete{Box_PB_kit_common_Child{PB_kit_common_Child{f_id, f_label, f_next_final, List.reverse(&1, P.Field, unknown)}}})
@@ -2448,10 +2430,24 @@ def use_PB_kit_fixture_Fixture_39(value: P.Value, cur: PB_kit_fixture_Fixture, s
     case P.Group{x}:
       keep_PB_kit_fixture_Fixture(39, P.Group{x}, cur)
 
+def use_PB_kit_fixture_Fixture_38(value: P.Value, cur: PB_kit_fixture_Fixture, size: U32) -> Act:
+  match value:
+    case P.Varint{x}:
+      got_PB_kit_fixture_Fixture_38(read_PB_kit_common_Status(P.Varint{x}), cur)
+    case P.Fixed32{x}:
+      keep_PB_kit_fixture_Fixture(38, P.Fixed32{x}, cur)
+    case P.Fixed64{x}:
+      keep_PB_kit_fixture_Fixture(38, P.Fixed64{x}, cur)
+    case P.Blob{x}:
+      PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown} = cur
+      packed_PB_kit_fixture_Fixture_38(P.unpack_varint(~PB_kit_common_Status, ~of_PB_kit_common_Status, x, size, f_statuses), f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_entries, f_peer, unknown)
+    case P.Group{x}:
+      keep_PB_kit_fixture_Fixture(38, P.Group{x}, cur)
+
 def emit_PB_kit_fixture_Fixture_38(x: List<&2, PB_kit_common_Status>, +size: U32) -> Result<&2, &1, P.Error, List<&1, Job>>:
   match x:
     case Nil{}: Done{Nil{}}
-    case Con{h, t}: packed_list_PB_kit_common_Status(value_list_PB_kit_common_Status(Con{h, t}), 38, size)
+    case Con{h, t}: packed_value(P.pack(~PB_kit_common_Status, ~put_PB_kit_common_Status, Con{h, t}, size), 38)
 
 def emit_PB_kit_fixture_Fixture_37(x: List<&1, B.Bytes>, +size: U32) -> Result<&2, &1, P.Error, List<&1, Job>>:
   unpacked_list_bytes(x, 37)
@@ -2468,6 +2464,11 @@ def use_PB_kit_fixture_Fixture_36(value: P.Value, cur: PB_kit_fixture_Fixture, s
       keep_PB_kit_fixture_Fixture(36, P.Blob{x}, cur)
     case P.Group{x}:
       keep_PB_kit_fixture_Fixture(36, P.Group{x}, cur)
+
+def emit_PB_kit_fixture_Fixture_36(x: Maybe<&2, PB_kit_common_Status>, +size: U32) -> Result<&2, &1, P.Error, List<&1, Job>>:
+  match x:
+    case None{}: Done{Nil{}}
+    case Some{v}: plain_value(value_PB_kit_common_Status(v), 36)
 
 def resume_PB_kit_fixture_Fixture_32(box: Msg, f_count: U32, f_wide: P.Word64, f_signed_0count: U32, f_signed_0wide: P.Word64, f_zigzag: U32, f_zigzag_0wide: P.Word64, f_word: U32, f_long_0word: P.Word64, f_signed_0word: U32, f_signed_0long_0word: P.Word64, f_enabled: Bool, f_single: F32, f_precise: F.F64, f_title: String, f_payload: B.Bytes, f_child: Maybe<&1, PB_kit_common_Child>, f_samples: List<&2, U32>, f_deltas: List<&2, P.Word64>, f_labels: Map<&1, PB_kit_fixture_Fixture_LabelsEntry>, f_status: PB_kit_common_Status, o_choice: Maybe<&1, PB_kit_fixture_Fixture_Choice_0>, f_present: Maybe<&2, U32>, f_children: List<&1, PB_kit_common_Child>, f_names: List<&2, String>, f_detail: Maybe<&1, PB_kit_fixture_Fixture_Detail>, f_indexed: Map<&1, PB_kit_fixture_Fixture_IndexedEntry>, f_weights: List<&2, F32>, f_measures: List<&2, F.F64>, f_switches: Map<&1, PB_kit_fixture_Fixture_SwitchesEntry>, f_buffers: Map<&1, PB_kit_fixture_Fixture_BuffersEntry>, f_optional_0payload: Maybe<&1, B.Bytes>, f_optional_0title: Maybe<&2, String>, f_optional_0enabled: Maybe<&2, Bool>, f_optional_0status: Maybe<&2, PB_kit_common_Status>, f_chunks: List<&1, B.Bytes>, f_statuses: List<&2, PB_kit_common_Status>, f_entries: List<&1, PB_kit_fixture_Fixture_Entry>, f_peer: Maybe<&1, PB_kit_fixture_Peer>, unknown: List<&1, P.Field>) -> Result<&2, &1, P.Error, Msg>:
   match box:
@@ -2502,26 +2503,6 @@ def resume_PB_kit_fixture_Fixture_31(box: Msg, f_count: U32, f_wide: P.Word64, f
     case Box_PB_kit_fixture_A_0_B{child}: Fail{P.Malformed{}}
     case Box_PB_kit_fixture_A{child}: Fail{P.Malformed{}}
     case Box_PB_kit_fixture_A__0B{child}: Fail{P.Malformed{}}
-
-def packed_PB_kit_fixture_Fixture_30(r: Result<&2, &1, P.Error, List<&1, P.Value>>, cur: PB_kit_fixture_Fixture) -> Act:
-  match r:
-    case Fail{e}: Bad{e}
-    case Done{xs}: packed_got_PB_kit_fixture_Fixture_30(read_list_double(xs), cur)
-
-def emit_PB_kit_fixture_Fixture_30(x: List<&2, F.F64>, +size: U32) -> Result<&2, &1, P.Error, List<&1, Job>>:
-  match x:
-    case Nil{}: Done{Nil{}}
-    case Con{h, t}: packed_list_double(value_list_double(Con{h, t}), 30, size)
-
-def packed_PB_kit_fixture_Fixture_29(r: Result<&2, &1, P.Error, List<&1, P.Value>>, cur: PB_kit_fixture_Fixture) -> Act:
-  match r:
-    case Fail{e}: Bad{e}
-    case Done{xs}: packed_got_PB_kit_fixture_Fixture_29(read_list_float(xs), cur)
-
-def emit_PB_kit_fixture_Fixture_29(x: List<&2, F32>, +size: U32) -> Result<&2, &1, P.Error, List<&1, Job>>:
-  match x:
-    case Nil{}: Done{Nil{}}
-    case Con{h, t}: packed_list_float(value_list_float(Con{h, t}), 29, size)
 
 def resume_PB_kit_fixture_Fixture_28(box: Msg, f_count: U32, f_wide: P.Word64, f_signed_0count: U32, f_signed_0wide: P.Word64, f_zigzag: U32, f_zigzag_0wide: P.Word64, f_word: U32, f_long_0word: P.Word64, f_signed_0word: U32, f_signed_0long_0word: P.Word64, f_enabled: Bool, f_single: F32, f_precise: F.F64, f_title: String, f_payload: B.Bytes, f_child: Maybe<&1, PB_kit_common_Child>, f_samples: List<&2, U32>, f_deltas: List<&2, P.Word64>, f_labels: Map<&1, PB_kit_fixture_Fixture_LabelsEntry>, f_status: PB_kit_common_Status, o_choice: Maybe<&1, PB_kit_fixture_Fixture_Choice_0>, f_present: Maybe<&2, U32>, f_children: List<&1, PB_kit_common_Child>, f_names: List<&2, String>, f_detail: Maybe<&1, PB_kit_fixture_Fixture_Detail>, f_indexed: Map<&1, PB_kit_fixture_Fixture_IndexedEntry>, f_weights: List<&2, F32>, f_measures: List<&2, F.F64>, f_switches: Map<&1, PB_kit_fixture_Fixture_SwitchesEntry>, f_buffers: Map<&1, PB_kit_fixture_Fixture_BuffersEntry>, f_optional_0payload: Maybe<&1, B.Bytes>, f_optional_0title: Maybe<&2, String>, f_optional_0enabled: Maybe<&2, Bool>, f_optional_0status: Maybe<&2, PB_kit_common_Status>, f_chunks: List<&1, B.Bytes>, f_statuses: List<&2, PB_kit_common_Status>, f_entries: List<&1, PB_kit_fixture_Fixture_Entry>, f_peer: Maybe<&1, PB_kit_fixture_Peer>, unknown: List<&1, P.Field>) -> Result<&2, &1, P.Error, Msg>:
   match box:
@@ -2577,8 +2558,10 @@ def use_PB_kit_fixture_Fixture_20(value: P.Value, cur: PB_kit_fixture_Fixture, s
     case P.Group{x}:
       keep_PB_kit_fixture_Fixture(20, P.Group{x}, cur)
 
-def emit_PB_kit_fixture_Fixture_20(+x: PB_kit_common_Status, +size: U32) -> Result<&2, &1, P.Error, List<&1, Job>>:
-  emit_nonzero_PB_kit_fixture_Fixture_20(enum_zero_PB_kit_common_Status(x), x)
+def emit_nonzero_PB_kit_fixture_Fixture_20(empty: Bool, x: PB_kit_common_Status) -> Result<&2, &1, P.Error, List<&1, Job>>:
+  match empty:
+    case True{}: Done{Nil{}}
+    case False{}: plain_value(value_PB_kit_common_Status(x), 20)
 
 def resume_PB_kit_fixture_Fixture_19(box: Msg, f_count: U32, f_wide: P.Word64, f_signed_0count: U32, f_signed_0wide: P.Word64, f_zigzag: U32, f_zigzag_0wide: P.Word64, f_word: U32, f_long_0word: P.Word64, f_signed_0word: U32, f_signed_0long_0word: P.Word64, f_enabled: Bool, f_single: F32, f_precise: F.F64, f_title: String, f_payload: B.Bytes, f_child: Maybe<&1, PB_kit_common_Child>, f_samples: List<&2, U32>, f_deltas: List<&2, P.Word64>, f_labels: Map<&1, PB_kit_fixture_Fixture_LabelsEntry>, f_status: PB_kit_common_Status, o_choice: Maybe<&1, PB_kit_fixture_Fixture_Choice_0>, f_present: Maybe<&2, U32>, f_children: List<&1, PB_kit_common_Child>, f_names: List<&2, String>, f_detail: Maybe<&1, PB_kit_fixture_Fixture_Detail>, f_indexed: Map<&1, PB_kit_fixture_Fixture_IndexedEntry>, f_weights: List<&2, F32>, f_measures: List<&2, F.F64>, f_switches: Map<&1, PB_kit_fixture_Fixture_SwitchesEntry>, f_buffers: Map<&1, PB_kit_fixture_Fixture_BuffersEntry>, f_optional_0payload: Maybe<&1, B.Bytes>, f_optional_0title: Maybe<&2, String>, f_optional_0enabled: Maybe<&2, Bool>, f_optional_0status: Maybe<&2, PB_kit_common_Status>, f_chunks: List<&1, B.Bytes>, f_statuses: List<&2, PB_kit_common_Status>, f_entries: List<&1, PB_kit_fixture_Fixture_Entry>, f_peer: Maybe<&1, PB_kit_fixture_Peer>, unknown: List<&1, P.Field>) -> Result<&2, &1, P.Error, Msg>:
   match box:
@@ -2597,23 +2580,8 @@ def resume_PB_kit_fixture_Fixture_19(box: Msg, f_count: U32, f_wide: P.Word64, f
     case Box_PB_kit_fixture_A{child}: Fail{P.Malformed{}}
     case Box_PB_kit_fixture_A__0B{child}: Fail{P.Malformed{}}
 
-def packed_PB_kit_fixture_Fixture_18(r: Result<&2, &1, P.Error, List<&1, P.Value>>, cur: PB_kit_fixture_Fixture) -> Act:
-  match r:
-    case Fail{e}: Bad{e}
-    case Done{xs}: packed_got_PB_kit_fixture_Fixture_18(read_list_sint64(xs), cur)
-
 def emit_PB_kit_fixture_Fixture_18(x: List<&2, P.Word64>, +size: U32) -> Result<&2, &1, P.Error, List<&1, Job>>:
   unpacked_list_sint64(x, 18)
-
-def packed_PB_kit_fixture_Fixture_17(r: Result<&2, &1, P.Error, List<&1, P.Value>>, cur: PB_kit_fixture_Fixture) -> Act:
-  match r:
-    case Fail{e}: Bad{e}
-    case Done{xs}: packed_got_PB_kit_fixture_Fixture_17(read_list_uint32(xs), cur)
-
-def emit_PB_kit_fixture_Fixture_17(x: List<&2, U32>, +size: U32) -> Result<&2, &1, P.Error, List<&1, Job>>:
-  match x:
-    case Nil{}: Done{Nil{}}
-    case Con{h, t}: packed_list_uint32(value_list_uint32(Con{h, t}), 17, size)
 
 def down_PB_kit_fixture_Fixture_16(b: B.Bytes, cur: PB_kit_fixture_Fixture) -> Act:
   PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown} = cur
@@ -2834,11 +2802,6 @@ def use_PB_kit_fixture_Fixture_40(value: P.Value, cur: PB_kit_fixture_Fixture, s
     case P.Group{x}:
       keep_PB_kit_fixture_Fixture(40, P.Group{x}, cur)
 
-def packed_PB_kit_fixture_Fixture_38(r: Result<&2, &1, P.Error, List<&1, P.Value>>, cur: PB_kit_fixture_Fixture) -> Act:
-  match r:
-    case Fail{e}: Bad{e}
-    case Done{xs}: packed_got_PB_kit_fixture_Fixture_38(read_list_PB_kit_common_Status(xs), cur)
-
 def down_PB_kit_fixture_Fixture_32(b: B.Bytes, cur: PB_kit_fixture_Fixture) -> Act:
   PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown} = cur
   Down{b, Box_PB_kit_fixture_Fixture_BuffersEntry{PB_kit_fixture_Fixture_BuffersEntry.empty()}, box => resume_PB_kit_fixture_Fixture_32(box, f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown)}
@@ -2846,32 +2809,6 @@ def down_PB_kit_fixture_Fixture_32(b: B.Bytes, cur: PB_kit_fixture_Fixture) -> A
 def down_PB_kit_fixture_Fixture_31(b: B.Bytes, cur: PB_kit_fixture_Fixture) -> Act:
   PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown} = cur
   Down{b, Box_PB_kit_fixture_Fixture_SwitchesEntry{PB_kit_fixture_Fixture_SwitchesEntry.empty()}, box => resume_PB_kit_fixture_Fixture_31(box, f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown)}
-
-def use_PB_kit_fixture_Fixture_30(value: P.Value, cur: PB_kit_fixture_Fixture, size: U32) -> Act:
-  match value:
-    case P.Varint{x}:
-      keep_PB_kit_fixture_Fixture(30, P.Varint{x}, cur)
-    case P.Fixed32{x}:
-      keep_PB_kit_fixture_Fixture(30, P.Fixed32{x}, cur)
-    case P.Fixed64{x}:
-      got_PB_kit_fixture_Fixture_30(read_double(P.Fixed64{x}), cur)
-    case P.Blob{x}:
-      packed_PB_kit_fixture_Fixture_30(P.packed_decode(1, x, size), cur)
-    case P.Group{x}:
-      keep_PB_kit_fixture_Fixture(30, P.Group{x}, cur)
-
-def use_PB_kit_fixture_Fixture_29(value: P.Value, cur: PB_kit_fixture_Fixture, size: U32) -> Act:
-  match value:
-    case P.Varint{x}:
-      keep_PB_kit_fixture_Fixture(29, P.Varint{x}, cur)
-    case P.Fixed32{x}:
-      got_PB_kit_fixture_Fixture_29(read_float(P.Fixed32{x}), cur)
-    case P.Fixed64{x}:
-      keep_PB_kit_fixture_Fixture(29, P.Fixed64{x}, cur)
-    case P.Blob{x}:
-      packed_PB_kit_fixture_Fixture_29(P.packed_decode(5, x, size), cur)
-    case P.Group{x}:
-      keep_PB_kit_fixture_Fixture(29, P.Group{x}, cur)
 
 def down_PB_kit_fixture_Fixture_28(b: B.Bytes, cur: PB_kit_fixture_Fixture) -> Act:
   PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown} = cur
@@ -2903,35 +2840,12 @@ def use_PB_kit_fixture_Fixture_22(value: P.Value, cur: PB_kit_fixture_Fixture, s
     case P.Group{x}:
       keep_PB_kit_fixture_Fixture(22, P.Group{x}, cur)
 
+def emit_PB_kit_fixture_Fixture_20(+x: PB_kit_common_Status, +size: U32) -> Result<&2, &1, P.Error, List<&1, Job>>:
+  emit_nonzero_PB_kit_fixture_Fixture_20(enum_zero_PB_kit_common_Status(x), x)
+
 def down_PB_kit_fixture_Fixture_19(b: B.Bytes, cur: PB_kit_fixture_Fixture) -> Act:
   PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown} = cur
   Down{b, Box_PB_kit_fixture_Fixture_LabelsEntry{PB_kit_fixture_Fixture_LabelsEntry.empty()}, box => resume_PB_kit_fixture_Fixture_19(box, f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown)}
-
-def use_PB_kit_fixture_Fixture_18(value: P.Value, cur: PB_kit_fixture_Fixture, size: U32) -> Act:
-  match value:
-    case P.Varint{x}:
-      got_PB_kit_fixture_Fixture_18(read_sint64(P.Varint{x}), cur)
-    case P.Fixed32{x}:
-      keep_PB_kit_fixture_Fixture(18, P.Fixed32{x}, cur)
-    case P.Fixed64{x}:
-      keep_PB_kit_fixture_Fixture(18, P.Fixed64{x}, cur)
-    case P.Blob{x}:
-      packed_PB_kit_fixture_Fixture_18(P.packed_decode(0, x, size), cur)
-    case P.Group{x}:
-      keep_PB_kit_fixture_Fixture(18, P.Group{x}, cur)
-
-def use_PB_kit_fixture_Fixture_17(value: P.Value, cur: PB_kit_fixture_Fixture, size: U32) -> Act:
-  match value:
-    case P.Varint{x}:
-      got_PB_kit_fixture_Fixture_17(read_uint32(P.Varint{x}), cur)
-    case P.Fixed32{x}:
-      keep_PB_kit_fixture_Fixture(17, P.Fixed32{x}, cur)
-    case P.Fixed64{x}:
-      keep_PB_kit_fixture_Fixture(17, P.Fixed64{x}, cur)
-    case P.Blob{x}:
-      packed_PB_kit_fixture_Fixture_17(P.packed_decode(0, x, size), cur)
-    case P.Group{x}:
-      keep_PB_kit_fixture_Fixture(17, P.Group{x}, cur)
 
 def use_PB_kit_fixture_Fixture_16(value: P.Value, cur: PB_kit_fixture_Fixture, size: U32) -> Act:
   match value:
@@ -2945,49 +2859,6 @@ def use_PB_kit_fixture_Fixture_16(value: P.Value, cur: PB_kit_fixture_Fixture, s
       down_PB_kit_fixture_Fixture_16(x, cur)
     case P.Group{x}:
       keep_PB_kit_fixture_Fixture(16, P.Group{x}, cur)
-
-def jobs_PB_kit_fixture_Fixture(cur: PB_kit_fixture_Fixture, +size: U32) -> Result<&2, &1, P.Error, List<&1, Job>>:
-  PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown} = cur
-  do Result<&2, &1, P.Error, List<&1, Job>>:
-    j0 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_1(f_count, size)
-    j1 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_2(f_wide, size)
-    j2 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_3(f_signed_0count, size)
-    j3 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_4(f_signed_0wide, size)
-    j4 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_5(f_zigzag, size)
-    j5 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_6(f_zigzag_0wide, size)
-    j6 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_7(f_word, size)
-    j7 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_8(f_long_0word, size)
-    j8 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_9(f_signed_0word, size)
-    j9 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_10(f_signed_0long_0word, size)
-    j10 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_11(f_enabled, size)
-    j11 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_12(f_single, size)
-    j12 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_13(f_precise, size)
-    j13 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_14(f_title, size)
-    j14 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_15(f_payload, size)
-    j15 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_16(f_child, size)
-    j16 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_17(f_samples, size)
-    j17 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_18(f_deltas, size)
-    j18 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_19(f_labels, size)
-    j19 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_20(f_status, size)
-    j20 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_21(o_choice, size)
-    j21 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_24(f_present, size)
-    j22 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_25(f_children, size)
-    j23 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_26(f_names, size)
-    j24 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_27(f_detail, size)
-    j25 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_28(f_indexed, size)
-    j26 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_29(f_weights, size)
-    j27 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_30(f_measures, size)
-    j28 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_31(f_switches, size)
-    j29 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_32(f_buffers, size)
-    j30 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_33(f_optional_0payload, size)
-    j31 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_34(f_optional_0title, size)
-    j32 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_35(f_optional_0enabled, size)
-    j33 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_36(f_optional_0status, size)
-    j34 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_37(f_chunks, size)
-    j35 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_38(f_statuses, size)
-    j36 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_39(f_entries, size)
-    j37 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_40(f_peer, size)
-    return List.append(&1, Job, j0, List.append(&1, Job, j1, List.append(&1, Job, j2, List.append(&1, Job, j3, List.append(&1, Job, j4, List.append(&1, Job, j5, List.append(&1, Job, j6, List.append(&1, Job, j7, List.append(&1, Job, j8, List.append(&1, Job, j9, List.append(&1, Job, j10, List.append(&1, Job, j11, List.append(&1, Job, j12, List.append(&1, Job, j13, List.append(&1, Job, j14, List.append(&1, Job, j15, List.append(&1, Job, j16, List.append(&1, Job, j17, List.append(&1, Job, j18, List.append(&1, Job, j19, List.append(&1, Job, j20, List.append(&1, Job, j21, List.append(&1, Job, j22, List.append(&1, Job, j23, List.append(&1, Job, j24, List.append(&1, Job, j25, List.append(&1, Job, j26, List.append(&1, Job, j27, List.append(&1, Job, j28, List.append(&1, Job, j29, List.append(&1, Job, j30, List.append(&1, Job, j31, List.append(&1, Job, j32, List.append(&1, Job, j33, List.append(&1, Job, j34, List.append(&1, Job, j35, List.append(&1, Job, j36, List.append(&1, Job, j37, unknown_jobs(unknown)))))))))))))))))))))))))))))))))))))))
 
 def choose_PB_kit_fixture_Fixture_LabelsEntry_1(same: Bool, +number: U32, value: P.Value, cur: PB_kit_fixture_Fixture_LabelsEntry, size: U32) -> Act:
   match same:
@@ -3176,19 +3047,6 @@ def choose_PB_kit_fixture_Fixture_40(same: Bool, +number: U32, value: P.Value, c
     case False{}: keep_PB_kit_fixture_Fixture(number, value, cur)
     case True{}: use_PB_kit_fixture_Fixture_40(value, cur, size)
 
-def use_PB_kit_fixture_Fixture_38(value: P.Value, cur: PB_kit_fixture_Fixture, size: U32) -> Act:
-  match value:
-    case P.Varint{x}:
-      got_PB_kit_fixture_Fixture_38(read_PB_kit_common_Status(P.Varint{x}), cur)
-    case P.Fixed32{x}:
-      keep_PB_kit_fixture_Fixture(38, P.Fixed32{x}, cur)
-    case P.Fixed64{x}:
-      keep_PB_kit_fixture_Fixture(38, P.Fixed64{x}, cur)
-    case P.Blob{x}:
-      packed_PB_kit_fixture_Fixture_38(P.packed_decode(0, x, size), cur)
-    case P.Group{x}:
-      keep_PB_kit_fixture_Fixture(38, P.Group{x}, cur)
-
 def use_PB_kit_fixture_Fixture_32(value: P.Value, cur: PB_kit_fixture_Fixture, size: U32) -> Act:
   match value:
     case P.Varint{x}:
@@ -3241,6 +3099,49 @@ def use_PB_kit_fixture_Fixture_19(value: P.Value, cur: PB_kit_fixture_Fixture, s
     case P.Group{x}:
       keep_PB_kit_fixture_Fixture(19, P.Group{x}, cur)
 
+def jobs_PB_kit_fixture_Fixture(cur: PB_kit_fixture_Fixture, +size: U32) -> Result<&2, &1, P.Error, List<&1, Job>>:
+  PB_kit_fixture_Fixture{f_count, f_wide, f_signed_0count, f_signed_0wide, f_zigzag, f_zigzag_0wide, f_word, f_long_0word, f_signed_0word, f_signed_0long_0word, f_enabled, f_single, f_precise, f_title, f_payload, f_child, f_samples, f_deltas, f_labels, f_status, o_choice, f_present, f_children, f_names, f_detail, f_indexed, f_weights, f_measures, f_switches, f_buffers, f_optional_0payload, f_optional_0title, f_optional_0enabled, f_optional_0status, f_chunks, f_statuses, f_entries, f_peer, unknown} = cur
+  do Result<&2, &1, P.Error, List<&1, Job>>:
+    j0 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_1(f_count, size)
+    j1 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_2(f_wide, size)
+    j2 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_3(f_signed_0count, size)
+    j3 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_4(f_signed_0wide, size)
+    j4 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_5(f_zigzag, size)
+    j5 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_6(f_zigzag_0wide, size)
+    j6 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_7(f_word, size)
+    j7 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_8(f_long_0word, size)
+    j8 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_9(f_signed_0word, size)
+    j9 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_10(f_signed_0long_0word, size)
+    j10 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_11(f_enabled, size)
+    j11 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_12(f_single, size)
+    j12 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_13(f_precise, size)
+    j13 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_14(f_title, size)
+    j14 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_15(f_payload, size)
+    j15 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_16(f_child, size)
+    j16 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_17(f_samples, size)
+    j17 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_18(f_deltas, size)
+    j18 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_19(f_labels, size)
+    j19 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_20(f_status, size)
+    j20 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_21(o_choice, size)
+    j21 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_24(f_present, size)
+    j22 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_25(f_children, size)
+    j23 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_26(f_names, size)
+    j24 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_27(f_detail, size)
+    j25 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_28(f_indexed, size)
+    j26 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_29(f_weights, size)
+    j27 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_30(f_measures, size)
+    j28 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_31(f_switches, size)
+    j29 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_32(f_buffers, size)
+    j30 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_33(f_optional_0payload, size)
+    j31 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_34(f_optional_0title, size)
+    j32 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_35(f_optional_0enabled, size)
+    j33 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_36(f_optional_0status, size)
+    j34 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_37(f_chunks, size)
+    j35 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_38(f_statuses, size)
+    j36 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_39(f_entries, size)
+    j37 : List<&1, Job> <- emit_PB_kit_fixture_Fixture_40(f_peer, size)
+    return List.append(&1, Job, j0, List.append(&1, Job, j1, List.append(&1, Job, j2, List.append(&1, Job, j3, List.append(&1, Job, j4, List.append(&1, Job, j5, List.append(&1, Job, j6, List.append(&1, Job, j7, List.append(&1, Job, j8, List.append(&1, Job, j9, List.append(&1, Job, j10, List.append(&1, Job, j11, List.append(&1, Job, j12, List.append(&1, Job, j13, List.append(&1, Job, j14, List.append(&1, Job, j15, List.append(&1, Job, j16, List.append(&1, Job, j17, List.append(&1, Job, j18, List.append(&1, Job, j19, List.append(&1, Job, j20, List.append(&1, Job, j21, List.append(&1, Job, j22, List.append(&1, Job, j23, List.append(&1, Job, j24, List.append(&1, Job, j25, List.append(&1, Job, j26, List.append(&1, Job, j27, List.append(&1, Job, j28, List.append(&1, Job, j29, List.append(&1, Job, j30, List.append(&1, Job, j31, List.append(&1, Job, j32, List.append(&1, Job, j33, List.append(&1, Job, j34, List.append(&1, Job, j35, List.append(&1, Job, j36, List.append(&1, Job, j37, unknown_jobs(unknown)))))))))))))))))))))))))))))))))))))))
+
 def choose_PB_kit_fixture_Fixture_LabelsEntry(field: P.Field, cur: PB_kit_fixture_Fixture_LabelsEntry, size: U32) -> Act:
   P.Field{+number, value} = field
   choose_PB_kit_fixture_Fixture_LabelsEntry_1(U32.is_eq(number, 1), number, value, cur, size)
@@ -3291,23 +3192,6 @@ def finish_go(fuel: Nat, step: Final, stack: List<&1, Msg -> Final>) -> Result<&
         case Visit{v, resume}: finish_go(p, finish_msg(v), Con{resume, stack})
         case Complete{v}: finish_complete(stack, v, next => rest => finish_go(p, next, rest))
 
-def jobs_msg(box: Msg, size: U32) -> Result<&2, &1, P.Error, List<&1, Job>>:
-  match box:
-    case Box_PB_kit_common_Child{v}: jobs_PB_kit_common_Child(v, size)
-    case Box_PB_kit_fixture_Fixture{v}: jobs_PB_kit_fixture_Fixture(v, size)
-    case Box_PB_kit_fixture_Fixture_LabelsEntry{v}: jobs_PB_kit_fixture_Fixture_LabelsEntry(v, size)
-    case Box_PB_kit_fixture_Fixture_Detail{v}: jobs_PB_kit_fixture_Fixture_Detail(v, size)
-    case Box_PB_kit_fixture_Fixture_IndexedEntry{v}: jobs_PB_kit_fixture_Fixture_IndexedEntry(v, size)
-    case Box_PB_kit_fixture_Fixture_SwitchesEntry{v}: jobs_PB_kit_fixture_Fixture_SwitchesEntry(v, size)
-    case Box_PB_kit_fixture_Fixture_BuffersEntry{v}: jobs_PB_kit_fixture_Fixture_BuffersEntry(v, size)
-    case Box_PB_kit_fixture_Fixture_Entry{v}: jobs_PB_kit_fixture_Fixture_Entry(v, size)
-    case Box_PB_kit_fixture_Peer{v}: jobs_PB_kit_fixture_Peer(v, size)
-    case Box_PB_kit_fixture_Scalars{v}: jobs_PB_kit_fixture_Scalars(v, size)
-    case Box_PB_kit_fixture_A_0{v}: jobs_PB_kit_fixture_A_0(v, size)
-    case Box_PB_kit_fixture_A_0_B{v}: jobs_PB_kit_fixture_A_0_B(v, size)
-    case Box_PB_kit_fixture_A{v}: jobs_PB_kit_fixture_A(v, size)
-    case Box_PB_kit_fixture_A__0B{v}: jobs_PB_kit_fixture_A__0B(v, size)
-
 def choose_PB_kit_common_Child_2(same: Bool, +number: U32, value: P.Value, cur: PB_kit_common_Child, size: U32) -> Act:
   match same:
     case False{}: choose_PB_kit_common_Child_3(U32.is_eq(number, 3), number, value, cur, size)
@@ -3340,6 +3224,42 @@ def choose_PB_kit_fixture_A(field: P.Field, cur: PB_kit_fixture_A, size: U32) ->
   P.Field{+number, value} = field
   choose_PB_kit_fixture_A_1(U32.is_eq(number, 1), number, value, cur, size)
 
+def jobs_msg(box: Msg, size: U32) -> Result<&2, &1, P.Error, List<&1, Job>>:
+  match box:
+    case Box_PB_kit_common_Child{v}: jobs_PB_kit_common_Child(v, size)
+    case Box_PB_kit_fixture_Fixture{v}: jobs_PB_kit_fixture_Fixture(v, size)
+    case Box_PB_kit_fixture_Fixture_LabelsEntry{v}: jobs_PB_kit_fixture_Fixture_LabelsEntry(v, size)
+    case Box_PB_kit_fixture_Fixture_Detail{v}: jobs_PB_kit_fixture_Fixture_Detail(v, size)
+    case Box_PB_kit_fixture_Fixture_IndexedEntry{v}: jobs_PB_kit_fixture_Fixture_IndexedEntry(v, size)
+    case Box_PB_kit_fixture_Fixture_SwitchesEntry{v}: jobs_PB_kit_fixture_Fixture_SwitchesEntry(v, size)
+    case Box_PB_kit_fixture_Fixture_BuffersEntry{v}: jobs_PB_kit_fixture_Fixture_BuffersEntry(v, size)
+    case Box_PB_kit_fixture_Fixture_Entry{v}: jobs_PB_kit_fixture_Fixture_Entry(v, size)
+    case Box_PB_kit_fixture_Peer{v}: jobs_PB_kit_fixture_Peer(v, size)
+    case Box_PB_kit_fixture_Scalars{v}: jobs_PB_kit_fixture_Scalars(v, size)
+    case Box_PB_kit_fixture_A_0{v}: jobs_PB_kit_fixture_A_0(v, size)
+    case Box_PB_kit_fixture_A_0_B{v}: jobs_PB_kit_fixture_A_0_B(v, size)
+    case Box_PB_kit_fixture_A{v}: jobs_PB_kit_fixture_A(v, size)
+    case Box_PB_kit_fixture_A__0B{v}: jobs_PB_kit_fixture_A__0B(v, size)
+
+def choose_PB_kit_common_Child_1(same: Bool, +number: U32, value: P.Value, cur: PB_kit_common_Child, size: U32) -> Act:
+  match same:
+    case False{}: choose_PB_kit_common_Child_2(U32.is_eq(number, 2), number, value, cur, size)
+    case True{}: use_PB_kit_common_Child_1(value, cur, size)
+
+def choose_PB_kit_fixture_Fixture_38(same: Bool, +number: U32, value: P.Value, cur: PB_kit_fixture_Fixture, size: U32) -> Act:
+  match same:
+    case False{}: choose_PB_kit_fixture_Fixture_39(U32.is_eq(number, 39), number, value, cur, size)
+    case True{}: use_PB_kit_fixture_Fixture_38(value, cur, size)
+
+def choose_PB_kit_fixture_Fixture_IndexedEntry(field: P.Field, cur: PB_kit_fixture_Fixture_IndexedEntry, size: U32) -> Act:
+  P.Field{+number, value} = field
+  choose_PB_kit_fixture_Fixture_IndexedEntry_1(U32.is_eq(number, 1), number, value, cur, size)
+
+def choose_PB_kit_fixture_Scalars_3(same: Bool, +number: U32, value: P.Value, cur: PB_kit_fixture_Scalars, size: U32) -> Act:
+  match same:
+    case False{}: choose_PB_kit_fixture_Scalars_4(U32.is_eq(number, 4), number, value, cur, size)
+    case True{}: use_PB_kit_fixture_Scalars_3(value, cur, size)
+
 def encode_go(+depth: Nat, +size: U32, jobs: List<&1, Job>, acc: List<&1, P.Field>) -> Result<&2, &1, P.Error, List<&1, P.Field>>:
   match depth:
     case 0n:
@@ -3357,18 +3277,17 @@ def encode_go(+depth: Nat, +size: U32, jobs: List<&1, Job>, acc: List<&1, P.Fiel
             case Plain{field}: encode_go(1n+p, size, t, Con{field, acc})
             case Child{number, v}: start_jobs(jobs_msg(v, size), child_jobs => encode_child(encode_go(p, size, child_jobs, Nil{}), size, p, b => encode_go(1n+p, size, t, Con{P.Field{number, P.Blob{b}}, acc})))
 
-def choose_PB_kit_common_Child_1(same: Bool, +number: U32, value: P.Value, cur: PB_kit_common_Child, size: U32) -> Act:
-  match same:
-    case False{}: choose_PB_kit_common_Child_2(U32.is_eq(number, 2), number, value, cur, size)
-    case True{}: use_PB_kit_common_Child_1(value, cur, size)
+def choose_PB_kit_common_Child(field: P.Field, cur: PB_kit_common_Child, size: U32) -> Act:
+  P.Field{+number, value} = field
+  choose_PB_kit_common_Child_1(U32.is_eq(number, 1), number, value, cur, size)
 
 def encode_PB_kit_common_Child(cur: PB_kit_common_Child, +size: U32, +depth: Nat) -> Result<&2, &1, P.Error, B.Bytes>:
   encode_result(start_jobs(jobs_PB_kit_common_Child(cur, size), jobs => encode_go(depth, size, jobs, Nil{})), size, depth)
 
-def choose_PB_kit_fixture_Fixture_38(same: Bool, +number: U32, value: P.Value, cur: PB_kit_fixture_Fixture, size: U32) -> Act:
+def choose_PB_kit_fixture_Fixture_37(same: Bool, +number: U32, value: P.Value, cur: PB_kit_fixture_Fixture, size: U32) -> Act:
   match same:
-    case False{}: choose_PB_kit_fixture_Fixture_39(U32.is_eq(number, 39), number, value, cur, size)
-    case True{}: use_PB_kit_fixture_Fixture_38(value, cur, size)
+    case False{}: choose_PB_kit_fixture_Fixture_38(U32.is_eq(number, 38), number, value, cur, size)
+    case True{}: use_PB_kit_fixture_Fixture_37(value, cur, size)
 
 def encode_PB_kit_fixture_Fixture(cur: PB_kit_fixture_Fixture, +size: U32, +depth: Nat) -> Result<&2, &1, P.Error, B.Bytes>:
   encode_result(start_jobs(jobs_PB_kit_fixture_Fixture(cur, size), jobs => encode_go(depth, size, jobs, Nil{})), size, depth)
@@ -3378,10 +3297,6 @@ def encode_PB_kit_fixture_Fixture_LabelsEntry(cur: PB_kit_fixture_Fixture_Labels
 
 def encode_PB_kit_fixture_Fixture_Detail(cur: PB_kit_fixture_Fixture_Detail, +size: U32, +depth: Nat) -> Result<&2, &1, P.Error, B.Bytes>:
   encode_result(start_jobs(jobs_PB_kit_fixture_Fixture_Detail(cur, size), jobs => encode_go(depth, size, jobs, Nil{})), size, depth)
-
-def choose_PB_kit_fixture_Fixture_IndexedEntry(field: P.Field, cur: PB_kit_fixture_Fixture_IndexedEntry, size: U32) -> Act:
-  P.Field{+number, value} = field
-  choose_PB_kit_fixture_Fixture_IndexedEntry_1(U32.is_eq(number, 1), number, value, cur, size)
 
 def encode_PB_kit_fixture_Fixture_IndexedEntry(cur: PB_kit_fixture_Fixture_IndexedEntry, +size: U32, +depth: Nat) -> Result<&2, &1, P.Error, B.Bytes>:
   encode_result(start_jobs(jobs_PB_kit_fixture_Fixture_IndexedEntry(cur, size), jobs => encode_go(depth, size, jobs, Nil{})), size, depth)
@@ -3398,10 +3313,10 @@ def encode_PB_kit_fixture_Fixture_Entry(cur: PB_kit_fixture_Fixture_Entry, +size
 def encode_PB_kit_fixture_Peer(cur: PB_kit_fixture_Peer, +size: U32, +depth: Nat) -> Result<&2, &1, P.Error, B.Bytes>:
   encode_result(start_jobs(jobs_PB_kit_fixture_Peer(cur, size), jobs => encode_go(depth, size, jobs, Nil{})), size, depth)
 
-def choose_PB_kit_fixture_Scalars_3(same: Bool, +number: U32, value: P.Value, cur: PB_kit_fixture_Scalars, size: U32) -> Act:
+def choose_PB_kit_fixture_Scalars_2(same: Bool, +number: U32, value: P.Value, cur: PB_kit_fixture_Scalars, size: U32) -> Act:
   match same:
-    case False{}: choose_PB_kit_fixture_Scalars_4(U32.is_eq(number, 4), number, value, cur, size)
-    case True{}: use_PB_kit_fixture_Scalars_3(value, cur, size)
+    case False{}: choose_PB_kit_fixture_Scalars_3(U32.is_eq(number, 3), number, value, cur, size)
+    case True{}: use_PB_kit_fixture_Scalars_2(value, cur, size)
 
 def encode_PB_kit_fixture_Scalars(cur: PB_kit_fixture_Scalars, +size: U32, +depth: Nat) -> Result<&2, &1, P.Error, B.Bytes>:
   encode_result(start_jobs(jobs_PB_kit_fixture_Scalars(cur, size), jobs => encode_go(depth, size, jobs, Nil{})), size, depth)
@@ -3417,20 +3332,6 @@ def encode_PB_kit_fixture_A(cur: PB_kit_fixture_A, +size: U32, +depth: Nat) -> R
 
 def encode_PB_kit_fixture_A__0B(cur: PB_kit_fixture_A__0B, +size: U32, +depth: Nat) -> Result<&2, &1, P.Error, B.Bytes>:
   encode_result(start_jobs(jobs_PB_kit_fixture_A__0B(cur, size), jobs => encode_go(depth, size, jobs, Nil{})), size, depth)
-
-def choose_PB_kit_common_Child(field: P.Field, cur: PB_kit_common_Child, size: U32) -> Act:
-  P.Field{+number, value} = field
-  choose_PB_kit_common_Child_1(U32.is_eq(number, 1), number, value, cur, size)
-
-def choose_PB_kit_fixture_Fixture_37(same: Bool, +number: U32, value: P.Value, cur: PB_kit_fixture_Fixture, size: U32) -> Act:
-  match same:
-    case False{}: choose_PB_kit_fixture_Fixture_38(U32.is_eq(number, 38), number, value, cur, size)
-    case True{}: use_PB_kit_fixture_Fixture_37(value, cur, size)
-
-def choose_PB_kit_fixture_Scalars_2(same: Bool, +number: U32, value: P.Value, cur: PB_kit_fixture_Scalars, size: U32) -> Act:
-  match same:
-    case False{}: choose_PB_kit_fixture_Scalars_3(U32.is_eq(number, 3), number, value, cur, size)
-    case True{}: use_PB_kit_fixture_Scalars_2(value, cur, size)
 
 def choose_PB_kit_fixture_Fixture_36(same: Bool, +number: U32, value: P.Value, cur: PB_kit_fixture_Fixture, size: U32) -> Act:
   match same:

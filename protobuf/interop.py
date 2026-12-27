@@ -146,6 +146,9 @@ def main():
     roundtrip(varint(17 * 8) + b"\x01" + field(17, b"\x02\x03") + varint(17 * 8) + b"\x04",
               "mixed packed/unpacked append order")
     roundtrip(field(18, b"\x01\x02") + varint(18 * 8) + b"\x03", "unpacked declaration accepts packed")
+    wide = [0, 127, 128, 2**14, 2**28, 2**32 - 1, 2**35, 2**63, 2**64 - 1]
+    for number in (17, 18, 38):
+        roundtrip(field(number, b"".join(map(varint, wide))), "packed varints of every length")
     roundtrip(varint(20 * 8) + varint(1234), "open enum value")
     roundtrip(varint(24 * 8) + b"\x00", "optional zero presence")
     roundtrip(field(1, b"unknown wrong wire"), "known number with unknown wire type")
@@ -209,6 +212,8 @@ def main():
         "unfinished group": (b"\x0b", "incomplete"),
         "malformed complete child": (field(16, b"\x08\x80"), "malformed"),
         "partial packed value": (field(17, b"\x80"), "malformed"),
+        "overflowing packed varint": (field(17, b"\xff" * 9 + b"\x02"), "malformed"),
+        "eleven-byte packed varint": (field(17, b"\x80" * 10 + b"\x00"), "malformed"),
         "partial packed fixed32": (field(29, b"\x00"), "malformed"),
         "partial packed fixed64": (field(30, b"\x00"), "malformed"),
         "invalid utf8": (field(14, b"\xc0\xaf"), "utf8"),
