@@ -23,15 +23,26 @@ The address is `bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0` 
 
 ## Results
 
-M4 Pro, macOS 27.2.1, arm64, 2026-12-10. Median of three runs (`python3 run.py`).
+M4 Pro, macOS 27.2.1, arm64, 2026-12-27. Median of five runs (`python3 run.py 5`).
 
 | variant | ms | µs/round | vs fastest |
 |---:|---:|---:|---:|
-| Rust | 7.6 | 0.76 | 1.0x |
-| Bun | 12.7 | 1.27 | 1.7x |
-| Python | 436.4 | 43.64 | 57.6x |
-| Bend | 391.5 | 39.15 | 51.7x |
+| Rust | 7.5 | 0.75 | 1.0x |
+| Bun | 12.8 | 1.28 | 1.7x |
+| Python | 434.2 | 43.42 | 58.2x |
+| Bend | 17.3 | 1.73 | 2.3x |
 
-Bend keeps the checksum state as six `Nat` symbols and computes XOR with `Nat` division by two, so each step costs many small operations. Rust and Bun use 32-bit integer XOR.
+Bend keeps the checksum state in one `U32`, as Rust and Bun do. It still builds a list of the 5-bit values and a `String` for the text.
+
+## Before and after 0.2.0.0
+
+Version 0.1.0.2 kept the state as six `Nat` symbols, computed XOR by division, and searched the charset string for each character. CPU cycles for each call on the same address, best of five.
+
+| call | 0.1.0.2 | 0.2.0.0 | faster |
+|---|---:|---:|---:|
+| decode | 84,191 | 4,896 | 17.2x |
+| encode, with its input list | 86,926 | 3,966 | 21.9x |
+
+The benchmark round went from 39.15 to 1.73 µs.
 
 Versions: Bend 2.0.40, Rust 1.100.1, Bun 1.4.4, Python 3.15.2.

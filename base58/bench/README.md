@@ -23,15 +23,26 @@ The payload is `00eb15231dfceb60925886b67d065299925915aeb172c06647`, a version o
 
 ## Results
 
-M4 Pro, macOS 27.2.1, arm64, 2026-12-10. Median of three runs (`python3 run.py`).
+M4 Pro, macOS 27.2.1, arm64, 2026-12-27. Median of five runs (`python3 run.py 5`).
 
 | variant | ms | µs/round | vs fastest |
 |---:|---:|---:|---:|
 | Rust | 8.6 | 0.86 | 1.0x |
-| Bun | 22.5 | 2.25 | 2.6x |
-| Python | 64.9 | 6.49 | 7.5x |
-| Bend | 104.8 | 10.48 | 12.2x |
+| Bun | 23.3 | 2.33 | 2.7x |
+| Python | 66.2 | 6.62 | 7.7x |
+| Bend | 15.0 | 1.50 | 1.8x |
 
-Bend does the base conversion on `Nat` digit lists, one list cell per digit, and builds a `String` for the text. Rust works on byte arrays.
+Bend groups several digits in one `Nat` limb for the base conversion, and finds each character with a `match`. Rust works on byte arrays.
+
+## Before and after 0.3.0.0
+
+Version 0.2.0.0 searched the alphabet string for each character and converted one digit at a time. CPU cycles for each call, best of five. Each figure includes 420 to 750 cycles that make the input.
+
+| call | 0.2.0.0 | 0.3.0.0 | faster |
+|---|---:|---:|---:|
+| decode | 16,822 | 1,888 | 8.9x |
+| encode | 10,830 | 3,024 | 3.6x |
+
+The benchmark round went from 10.48 to 1.50 µs.
 
 Versions: Bend 2.0.40, Rust 1.100.1 (`bs58` 0.5.1), Bun 1.4.4, Python 3.15.2.
