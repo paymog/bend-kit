@@ -8,6 +8,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `gateway` 0.6.0.2: re-pin `bend-kit-http` to 0.50.0.0, `bend-kit-camber` and `bend-kit-hairpin` to 0.23.0.0, `bend-kit-cache` to 0.4.0.1, `bend-kit-time` to 0.6.0.0 (#1988).
 - `webhooks` 0.21.0.0: breaking: headers are `Pure.Headers` from `bend-kit-http` 0.50.0.0, not a header map. The helpers `put` and `field.of` are gone (#1988).
 - `llm` 0.23.0.0: an OpenAI stream event decodes from its bytes in 1.6x fewer CPU cycles. Breaking: `ev.openai` takes `Bytes`, and headers are `Pure.Headers` (#1988).
 - `oauth2` 0.22.0.0, `jwt` 0.22.0.0, `sigv4` 0.21.0.0: breaking: headers are `Pure.Headers` from `bend-kit-http` 0.50.0.0. Re-pin `bend-kit-hairpin` to 0.23.0.0 (#1988).

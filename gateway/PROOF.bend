@@ -6,7 +6,7 @@ import bend-kit-collections@0.3.0.0/order.bend as Order
 import bend-kit-collections@0.3.0.0/LAWS.bend as CL
 import bend-kit-collections@0.3.0.0/PROOF.bend as CP
 import bend-kit-resources@0.1.0.1/resources.bend as Res
-import bend-kit-cache@0.4.0.0/cache.bend as C
+import bend-kit-cache@0.4.0.1/cache.bend as C
 import ./gateway.bend as G
 import ./LAWS.bend as Laws
 
