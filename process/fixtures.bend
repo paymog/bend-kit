@@ -21,6 +21,13 @@ def show.t2(p: U32 & String) -> String:
   (a, b) = p
   "(" ++ U32.show(a) ++ ", " ++ show.str(b) ++ ")"
 
+def packed.of(b: Bytes.Bytes) -> U32 & Array<U32>:
+  Bytes.Bytes{n, words} = b
+  (n, words)
+
+def packed(s: String) -> U32 & Array<U32>:
+  packed.of(Bytes.from_string(s))
+
 def show.t5(v: Bytes.Bytes) -> String:
   Bytes.to_hex(v)
 
@@ -54,7 +61,7 @@ def show.t7(p: Bool & Bool & Bool & Bool) -> String:
 def run.part0() -> IO(Unit):
   do IO<Unit>:
     fx("run.failure", show.t1(Process.run.result(Fail{(2, "missing")})), show.t1(Fail{(2, "missing")}))
-    fx("run.output", show.t1(Process.run.result(Done{(7, "ok", "bad")})), show.t1(Done{(7, Bytes.from_string("ok"), Bytes.from_string("bad"))}))
+    fx("run.output", show.t1(Process.run.result(Done{(7, packed("ok"), packed("bad"))})), show.t1(Done{(7, Bytes.from_string("ok"), Bytes.from_string("bad"))}))
     # A deadline miss is the host's ETIMEDOUT, passed as timeout: 110 on Linux,
     # 60 on macOS.
     fx("timed_out.host", show.t6((Process.timed_out(110, 110), Process.timed_out(60, 60))), show.t6((True{}, True{})))

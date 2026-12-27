@@ -11,22 +11,28 @@ function process_einval() {
   return 22;
 }
 
-function process_wire_text(b, n) {
-  let s = "";
-  for (let i = 0; i < n; i += 8192) {
-    s += String.fromCharCode.apply(null, b.subarray(i, Math.min(i + 8192, n)));
+function process_words(b, n) {
+  const w = Math.ceil(n / 4);
+  let size = 1;
+  while (size < w) {
+    size *= 2;
   }
-  return s;
+  const a = Array(size).fill(0);
+  for (let i = 0; i < n; i += 1) {
+    a[i >> 2] = (a[i >> 2] | (b[i] << (8 * (i & 3)))) >>> 0;
+  }
+  return io_tup(n, a);
 }
 
-function process_octets(data) {
-  const b = new Uint8Array(data.length);
-  for (let i = 0; i < data.length; i += 1) {
-    const c = data.charCodeAt(i);
-    if (c > 255) {
-      return null;
-    }
-    b[i] = c;
+// null when n runs past the words.
+function process_words_octets(n, a) {
+  n = Number(n);
+  if (n > 4 * a.length) {
+    return null;
+  }
+  const b = new Uint8Array(n);
+  for (let i = 0; i < n; i += 1) {
+    b[i] = (a[i >> 2] >>> (8 * (i & 3))) & 255;
   }
   return b;
 }
@@ -291,7 +297,7 @@ function process_posix_spawn(c, argv, environment, cwd, opts) {
 
 // Non-blocking cooperative three-pipe pump, leader-exit wait, and WNOHANG reap
 // driven through io_park_on so sibling Bend fibers stay responsive.
-function process_run_async(cmd, args, env, cwd, stdin, ms, max_out, bounded, k) {
+function process_run_async(cmd, args, env, cwd, len, stdin, ms, max_out, bounded, k) {
   const argv = process_argv(cmd, args);
   if (argv === null || process_has_nul(cwd)) {
     return io_fail(process_einval());
@@ -300,7 +306,7 @@ function process_run_async(cmd, args, env, cwd, stdin, ms, max_out, bounded, k) 
   if (environment === null) {
     return io_fail(process_einval());
   }
-  const inb = process_octets(stdin);
+  const inb = process_words_octets(len, stdin);
   if (inb === null) {
     return io_fail(process_einval());
   }
@@ -502,8 +508,8 @@ function process_run_async(cmd, args, env, cwd, stdin, ms, max_out, bounded, k) 
         const err = Buffer.concat(chunks.err);
         return io_done(process_result(
           process_exit_status(status[0]),
-          process_wire_text(out, out.length),
-          process_wire_text(err, err.length),
+          process_words(out, out.length),
+          process_words(err, err.length),
         ));
       }
       if (r === 0) {
@@ -525,14 +531,14 @@ function process_run_async(cmd, args, env, cwd, stdin, ms, max_out, bounded, k) 
   return step();
 }
 
-function run_raw(cmd, args, env, cwd, stdin, k) {
-  return process_run_async(cmd, args, env, cwd, stdin, 0, 0, false, k);
+function run_raw(cmd, args, env, cwd, len, stdin, k) {
+  return process_run_async(cmd, args, env, cwd, len, stdin, 0, 0, false, k);
 }
 
 // Like run_raw, in a new process group, with a deadline and a per-stream
 // output cap. This call owns the group leader through cleanup and final reap.
-function run_bounded_raw(cmd, args, env, cwd, stdin, ms, max_out, k) {
-  return process_run_async(cmd, args, env, cwd, stdin, ms, max_out, true, k);
+function run_bounded_raw(cmd, args, env, cwd, len, stdin, ms, max_out, k) {
+  return process_run_async(cmd, args, env, cwd, len, stdin, ms, max_out, true, k);
 }
 
 function process_errno_named(name) {
@@ -640,7 +646,7 @@ function read_stdin(max, k) {
   const len = Math.min(Number(max), 2147483647);
   const b = new Uint8Array(Math.max(len, 1));
   if (len === 0) {
-    return io_done("");
+    return io_done(process_words(b, 0));
   }
   const go = () => {
     const n = Number(sys.read(0, sys.ptr(b), len));
@@ -652,7 +658,7 @@ function read_stdin(max, k) {
       }
       return io_fail(code);
     }
-    return io_done(process_wire_text(b, n));
+    return io_done(process_words(b, n));
   };
   io_park_on(0, false, k, go);
   return undefined;
