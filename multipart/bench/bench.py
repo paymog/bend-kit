@@ -27,17 +27,34 @@ def chk(h: int, xs: bytes) -> int:
     return h
 
 
-def main():
-    msg = b"Content-Type: multipart/form-data; boundary=" + B + b"\r\n\r\n" + body()
-    t0 = time.perf_counter()
+def decode(raw: bytes) -> list[tuple[bytes, bytes]]:
+    msg = b"Content-Type: multipart/form-data; boundary=" + B + b"\r\n\r\n" + raw
     m = email.parser.BytesParser(policy=email.policy.HTTP).parsebytes(msg)
-    parts = [(p.get_param("name", header="content-disposition").encode(), p.get_payload(decode=True)) for p in m.iter_parts()]
-    ms = (time.perf_counter() - t0) * 1000
+    return [(p.get_param("name", header="content-disposition").encode(), p.get_payload(decode=True)) for p in m.iter_parts()]
+
+
+def total(parts: list[tuple[bytes, bytes]]) -> int:
     h, n = 0, 0
     for name, b in parts:
         h = chk(chk(h, name), b)
         n += len(name) + len(b)
-    print(f"decode\t{ms:.3f}\t{(h + n) & 0xFFFFFFFF}")
+    return (h + n) & 0xFFFFFFFF
+
+
+def main():
+    raw = body()
+    t0 = time.perf_counter()
+    parts = decode(raw)
+    ms = (time.perf_counter() - t0) * 1000
+    print(f"decode\t{ms:.3f}\t{total(parts)}")
+
+    small = b"".join(b"--%s\r\nContent-Disposition: form-data; name=\"field%d\"\r\n\r\nvalue %d\r\n" % (B, i, i) for i in range(8))
+    small += b"--" + B + b"--\r\n"
+    acc = 0
+    t0 = time.perf_counter()
+    for _ in range(1000):
+        acc += total(decode(small))
+    print(f"small\t{(time.perf_counter() - t0) * 1000:.3f}\t{acc & 0xFFFFFFFF}")
 
 
 main()
