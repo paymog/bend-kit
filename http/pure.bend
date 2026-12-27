@@ -195,76 +195,67 @@ def headers.hit(h: Headers, t: U32, k: String) -> Bool:
     case HRaw{tag, src, at, n, val, vlen, rest}:
       name.hit.raw(U32.is_eq(tag, t), src, at, n, k)
 
-# The fields from the first one named k.
-def headers.seek(h: Headers, hit: Bool, +t: U32, +k: String) -> Headers:
-  match h hit:
-    case HEnd{} _:
-      HEnd{}
-    case HOwn{tag, name, value, rest} True{}:
-      HOwn{tag, name, value, rest}
-    case HRaw{tag, src, at, n, val, vlen, rest} True{}:
-      HRaw{tag, src, at, n, val, vlen, rest}
-    case HOwn{tag, name, value, +rest} False{}:
-      headers.seek(rest, headers.hit(rest, t, k), t, k)
-    case HRaw{tag, src, at, n, val, vlen, +rest} False{}:
-      headers.seek(rest, headers.hit(rest, t, k), t, k)
-
-def headers.find(+h: Headers, +t: U32, +k: String) -> Headers:
-  headers.seek(h, headers.hit(h, t, k), t, k)
-
-def headers.value(h: Headers) -> String:
+# How many fields are named k, plus acc?
+def headers.count(h: Headers, +t: U32, +k: String, acc: U32) -> U32:
   match h:
     case HEnd{}:
-      ""
+      acc
     case HOwn{tag, name, value, rest}:
-      value
+      headers.count(rest, t, k, (Bool.to_u32(name.hit(U32.is_eq(tag, t), name, k)) + acc : U32))
     case HRaw{tag, src, at, n, val, vlen, rest}:
-      block.text(src, val, vlen)
-
-def headers.some(h: Headers) -> Bool:
-  match h:
-    case HEnd{}:
-      False{}
-    case HOwn{tag, name, value, rest}:
-      True{}
-    case HRaw{tag, src, at, n, val, vlen, rest}:
-      True{}
-
-def headers.rest(h: Headers) -> Headers:
-  match h:
-    case HEnd{}:
-      HEnd{}
-    case HOwn{tag, name, value, rest}:
-      rest
-    case HRaw{tag, src, at, n, val, vlen, rest}:
-      rest
+      headers.count(rest, t, k, (Bool.to_u32(name.hit.raw(U32.is_eq(tag, t), src, at, n, k)) + acc : U32))
 
 # Names compare without case. Set-Cookie is never joined. Encode writes one line per value.
 def empty() -> Headers:
   HEnd{}
 
-def fields.go(h: Headers, hit: Bool, +t: U32, +k: String) -> List<&2, String>:
-  match h hit:
-    case HEnd{} _:
-      Nil{}
-    case HOwn{tag, name, value, +rest} True{}:
-      Con{value, fields.go(rest, headers.hit(rest, t, k), t, k)}
-    case HRaw{tag, src, at, n, val, vlen, +rest} True{}:
-      Con{block.text(src, val, vlen), fields.go(rest, headers.hit(rest, t, k), t, k)}
-    case HOwn{tag, name, value, +rest} False{}:
-      fields.go(rest, headers.hit(rest, t, k), t, k)
-    case HRaw{tag, src, at, n, val, vlen, +rest} False{}:
-      fields.go(rest, headers.hit(rest, t, k), t, k)
+def field.own(hit: Bool, value: String) -> Maybe<&2, String>:
+  match hit:
+    case False{}:
+      None{}
+    case True{}:
+      Some{value}
 
-def fields.of(+h: Headers, +t: U32, +k: String) -> List<&2, String>:
-  fields.go(h, headers.hit(h, t, k), t, k)
+def field.raw(hit: Bool, src: Block, val: U32, vlen: U32) -> Maybe<&2, String>:
+  match hit:
+    case False{}:
+      None{}
+    case True{}:
+      Some{block.text(src, val, vlen)}
+
+def header.go(h: Headers, +t: U32, +k: String, v: Maybe<&2, String>) -> String:
+  match h v:
+    case _ Some{x}:
+      x
+    case HEnd{} None{}:
+      ""
+    case HOwn{tag, +name, value, rest} None{}:
+      header.go(rest, t, k, field.own(name.hit(U32.is_eq(tag, t), name, k), value))
+    case HRaw{tag, +src, at, n, val, vlen, rest} None{}:
+      header.go(rest, t, k, field.raw(name.hit.raw(U32.is_eq(tag, t), src, at, n, k), src, val, vlen))
+
+def fields.cons(v: Maybe<&2, String>, xs: List<&2, String>) -> List<&2, String>:
+  match v:
+    case None{}:
+      xs
+    case Some{x}:
+      Con{x, xs}
+
+def fields.go(h: Headers, +t: U32, +k: String) -> List<&2, String>:
+  match h:
+    case HEnd{}:
+      Nil{}
+    case HOwn{tag, +name, value, rest}:
+      fields.cons(field.own(name.hit(U32.is_eq(tag, t), name, k), value), fields.go(rest, t, k))
+    case HRaw{tag, +src, at, n, val, vlen, rest}:
+      fields.cons(field.raw(name.hit.raw(U32.is_eq(tag, t), src, at, n, k), src, val, vlen), fields.go(rest, t, k))
 
 # Every value of k, in arrival order. header() is the first value.
 def fields(h: Headers, +k: String) -> List<&2, String>:
-  fields.of(h, tag(k), k)
+  fields.go(h, tag(k), k)
 
 def header(h: Headers, +k: String) -> String:
-  headers.value(headers.find(h, tag(k), k))
+  header.go(h, tag(k), k, None{})
 
 def field.last(xs: List<&2, String>) -> String:
   match xs:
@@ -280,14 +271,11 @@ def header.last(h: Headers, k: String) -> String:
   field.last(fields(h, k))
 
 def has_header(h: Headers, +k: String) -> Bool:
-  headers.some(headers.find(h, tag(k), k))
-
-def headers.many.of(h: Headers, +t: U32, +k: String) -> Bool:
-  headers.some(headers.find(headers.rest(headers.find(h, t, k)), t, k))
+  U32.is_lt(0, headers.count(h, tag(k), k, 0))
 
 # Is k present more than once?
 def headers.many(h: Headers, +k: String) -> Bool:
-  headers.many.of(h, tag(k), k)
+  U32.is_lt(1, headers.count(h, tag(k), k, 0))
 
 def headers.snoc(h: Headers, x: Headers) -> Headers:
   match h:
