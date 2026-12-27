@@ -905,9 +905,33 @@ def W64.sub_ov.go(s: Bool, +a: W64, b: W64, +r: W64) -> Bool & W64:
 def W64.sub_ov(s: Bool, +a: W64, +b: W64) -> Bool & W64:
   W64.sub_ov.go(s, a, b, W64.sub(a, b))
 
-def W64.mul_ov.go(+s: Bool, +a: W64, +b: W64, +r: W64) -> Bool & W64:
-  (Bool.or(Bool.and(Bool.not(W64.is_zero(b)), Bool.not(W64.is_eq(W64.div(s, r, b), a))),
-    W64.min_neg1(s, a, b)), r)
+# Does x * y + h reach 2^32?
+def W64.mul_ov.part(+x: U32, +y: U32, +h: U32) -> Bool:
+  Bool.or(Bool.not(U32.is_eq(W64.mulhi(x, y), 0)), U32.is_lt(U32.add(h, U32.mul(x, y)), h))
+
+def W64.mul_ov.high(az: Bool, bz: Bool, +ah: U32, +al: U32, +bh: U32, +bl: U32) -> Bool:
+  match az bz:
+    case True{} True{}:
+      False{}
+    case True{} False{}:
+      W64.mul_ov.part(al, bh, W64.mulhi(al, bl))
+    case False{} True{}:
+      W64.mul_ov.part(ah, bl, W64.mulhi(al, bl))
+    case False{} False{}:
+      True{}
+
+def W64.mul_ov.u(a: W64, b: W64) -> Bool:
+  match a b:
+    case W64{+ah, +al} W64{+bh, +bl}:
+      W64.mul_ov.high(U32.is_eq(ah, 0), U32.is_eq(bh, 0), ah, al, bh, bl)
+
+def W64.mul_ov.go(s: Bool, +a: W64, +b: W64, +r: W64) -> Bool & W64:
+  match s:
+    case True{}:
+      (Bool.or(Bool.and(Bool.not(W64.is_zero(b)), Bool.not(W64.is_eq(W64.div(True{}, r, b), a))),
+        W64.min_neg1(True{}, a, b)), r)
+    case False{}:
+      (W64.mul_ov.u(a, b), r)
 
 def W64.mul_ov(s: Bool, +a: W64, +b: W64) -> Bool & W64:
   W64.mul_ov.go(s, a, b, W64.mul(a, b))

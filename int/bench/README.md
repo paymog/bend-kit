@@ -65,6 +65,18 @@ Every program prints the same checksum:
 - `lcg` is mostly fixed cost: 17 steps take as long as 16,384, because the timed region includes the checksum text. One step costs at most 6 ns.
 - `rem` divides one bit at a time, 64 steps per remainder, so one costs about 0.2 µs.
 
+## Overflow checks and decimal text
+
+`W64.mul_ov` tested for unsigned overflow with a 64-step division. Since 0.3.1.0 it uses the high halves. This is the best of five runs of 20,000 calls, minus an empty loop, in CPU cycles per call.
+
+| call | 0.3.0.0 | 0.3.1.0 |
+|---|---:|---:|
+| `W64.mul_ov(False{}, a, 10)` | 878 | 85 |
+| `I64.read` of 10 digits | 8,763 | 259 |
+| `I64.read` of 19 digits | 16,501 | 457 |
+
+Signed `I64.checked_mul` and `I64.saturating_mul` still divide.
+
 ## Caveats
 
 - Bend times itself with `Time.mono`, a nanosecond clock.

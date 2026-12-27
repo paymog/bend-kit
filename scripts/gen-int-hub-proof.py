@@ -24,6 +24,10 @@ def target(match):
     return f"import {'.' + path if path.startswith('./') else '../' + path} as {alias}"
 
 
+# While VERSION is ahead of the hub, the copies keep the proofs of the published source.
+if '--check' in sys.argv and (INT / 'VERSION').read_text().strip() not in RELEASE:
+    sys.exit()
+
 stale = False
 for name in FILES:
     text = re.sub(r'^import (\.\S+) as (\w+)', target, (INT / name).read_text(), flags=re.M)

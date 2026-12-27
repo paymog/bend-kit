@@ -6,7 +6,7 @@ import ./word-laws.bend as WL
 import ./LAWS.bend as Laws
 import ./add-proof.bend as Add
 import ./div-core-proof.bend as Div
-import ./mul-proof.bend as Mul
+import ./mul-core-proof.bend as Mul
 import ./narrow-proof.bend as Nar
 import ./radix-proof.bend as RP
 import ./sign-proof.bend as S
