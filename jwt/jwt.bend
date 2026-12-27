@@ -375,9 +375,6 @@ def parse.claims(hb: Bytes.Bytes, r: Bytes.Bytes & Bytes.Bytes, input: Bytes.Byt
 def parse.segs(h: Maybe<&1, Bytes.Bytes>, c: Maybe<&1, Bytes.Bytes>, s: Maybe<&1, Bytes.Bytes>, input: Bytes.Bytes) -> Result<&1, &1, Err, Parts>:
   result.err.parts.from.pure(Pure.parse.segs(h, c, s, input))
 
-def parse.split(xs: List<&2, String>) -> Result<&1, &1, Err, Parts>:
-  result.err.parts.from.pure(Pure.parse.split(xs))
-
 # Three strict base64url segments, the first two JSON objects with no repeated names.
 def parse(token: String) -> Result<&1, &1, Err, Parts>:
   result.err.parts.from.pure(Pure.parse(token))
