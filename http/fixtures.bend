@@ -56,8 +56,15 @@ def cookie_now() -> Time.Instant:
 def cookie_later(secs: U32) -> Time.Instant:
   Time.Instant.of_unix(Int.I64.from_u32((784111777 + secs : U32)))
 
+def cookie_res.go(lines: List<&2, String>, h: Http.Headers) -> Http.Headers:
+  match lines:
+    case Nil{}:
+      h
+    case Con{v, t}:
+      cookie_res.go(t, Http.add(h, "set-cookie", v))
+
 def cookie_res(lines: List<&2, String>) -> Http.Res:
-  Http.Res{200, Map.set(&2, List<&2, String>, Http.empty(), "set-cookie", lines), Bytes.new(0)}
+  Http.Res{200, cookie_res.go(lines, Http.empty()), Bytes.new(0)}
 
 def cookie_jar.of(r: Http.Jar & Http.Res) -> Http.Jar:
   (j, res) = r
@@ -93,17 +100,15 @@ def show.t5.go(xs: List<&2, String>) -> String:
 def show.t5(xs: List<&2, String>) -> String:
   "[" ++ show.t5.go(xs)
 
-def show.t4.go(xs: List<&2, Sigma<&2, &2, String, _ => List<&2, String>>>) -> String:
+def show.t4.go(xs: List<&2, Http.Field>) -> String:
   match xs:
     case Nil{}:
       "}"
-    case Con{h, t}:
-      match h:
-        case Tuple{k, x}:
-          k ++ "=" ++ show.t5(x) ++ " " ++ show.t4.go(t)
+    case Con{Http.Field{k, v}, t}:
+      k ++ "=" ++ v ++ " " ++ show.t4.go(t)
 
-def show.t4(m: Map<&2, List<&2, String>>) -> String:
-  "{" ++ show.t4.go(Map.to_list(&2, List<&2, String>, m))
+def show.t4(m: Http.Headers) -> String:
+  "{" ++ show.t4.go(Http.list(m))
 
 def show.t3(v: Http.Req) -> String:
   match v:
@@ -379,7 +384,7 @@ def run.part1() -> IO(Unit):
   do IO<Unit>:
     fx("frame_interim_eight", show.t9(body_of(Http.frame(hints(8n) ++ "HTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\nZ", False{}, False{}))), show.t9(Some{Bytes.from_string("Z")}))
     # Content-Length counts octets; caller CL/TE never reach the wire; field values cannot inject lines.
-    fx("req_post_guarded", show.t1(Http.encode_req("POST", "/", "h:8080", Http.set(Http.set(Http.set(Http.empty(), "Content-Length", "99"), "Transfer-Encoding", "chunked"), "X-A", "1\r\nEvil: 1"), Bytes.from_string(SCon{Chr{195}, SCon{Chr{169}, SNil{}}}))), show.t1(Bytes.from_string("POST / HTTP/1.1\r\nconnection: close\r\ncontent-length: 2\r\nhost: h:8080\r\nx-a: 1Evil: 1\r\n\r\n" ++ SCon{Chr{195}, SCon{Chr{169}, SNil{}}})))
+    fx("req_post_guarded", show.t1(Http.encode_req("POST", "/", "h:8080", Http.set(Http.set(Http.set(Http.empty(), "Content-Length", "99"), "Transfer-Encoding", "chunked"), "X-A", "1\r\nEvil: 1"), Bytes.from_string(SCon{Chr{195}, SCon{Chr{169}, SNil{}}}))), show.t1(Bytes.from_string("POST / HTTP/1.1\r\nhost: h:8080\r\nconnection: close\r\nx-a: 1Evil: 1\r\ncontent-length: 2\r\n\r\n" ++ SCon{Chr{195}, SCon{Chr{169}, SNil{}}})))
     # RFC 9110 §15.4.2 note: user agents change POST to GET on 301 and 302; body headers go with the body.
     fx("redirect_301_post_to_get", show.t13(Http.redirect(301, Http.set(Http.empty(), "location", "z"), Http.Hop{"POST", Url.Abs{"https", "a.com", 443, "/x/y"}, Http.set(Http.set(Http.empty(), "content-type", "text/plain"), "x-a", "1"), Bytes.from_string("b")})), show.t13(Some{Http.Hop{"GET", Url.Abs{"https", "a.com", 443, "/x/z"}, Http.set(Http.empty(), "x-a", "1"), Bytes.new(0)}}))
     fx("redirect_302_get_kept", show.t13(Http.redirect(302, Http.set(Http.empty(), "location", "/q?1"), Http.Hop{"GET", Url.Abs{"https", "a.com", 443, "/x/y"}, Http.set(Http.empty(), "x-a", "1"), Bytes.new(0)})), show.t13(Some{Http.Hop{"GET", Url.Abs{"https", "a.com", 443, "/q?1"}, Http.set(Http.empty(), "x-a", "1"), Bytes.new(0)}}))
@@ -502,7 +507,7 @@ def run.part2() -> IO(Unit):
     fx("proxy_no_list", Bool.show(Http.proxy.no_match("api.example.com", 443, " localhost , .example.com:443 ")), Bool.show(True{}))
     fx("proxy_no_wildcard", Bool.show(Http.proxy.no_match("example.com", 443, "*")), Bool.show(True{}))
     fx("proxy_no_ipv6", Bool.show(Http.proxy.no_match("::1", 443, "[::1]:443")), Bool.show(True{}))
-    fx("proxy_absolute_request", show.t1(Http.encode_req("GET", Http.proxy.absolute("http", "example.com:8080", "/x?q=1"), "example.com:8080", Http.empty(), Bytes.new(0))), show.t1(Bytes.from_string("GET http://example.com:8080/x?q=1 HTTP/1.1\r\nconnection: close\r\nhost: example.com:8080\r\n\r\n")))
+    fx("proxy_absolute_request", show.t1(Http.encode_req("GET", Http.proxy.absolute("http", "example.com:8080", "/x?q=1"), "example.com:8080", Http.empty(), Bytes.new(0))), show.t1(Bytes.from_string("GET http://example.com:8080/x?q=1 HTTP/1.1\r\nhost: example.com:8080\r\nconnection: close\r\n\r\n")))
     # LAW: §5.1.3: a host domain-matches itself and a parent domain on a label boundary; an IP address matches only itself.
     fx("cookie_domain_match", show.t29([Http.cookie.domain_match("www.site.example", "site.example"), Http.cookie.domain_match("site.example", "site.example"), Http.cookie.domain_match("badsite.example", "site.example"), Http.cookie.domain_match("site.example", "www.site.example"), Http.cookie.domain_match("10.0.0.1", "0.0.1"), Http.cookie.domain_match("10.0.0.1", "10.0.0.1")]), show.t29([True{}, True{}, False{}, False{}, False{}, True{}]))
     # LAW: §5.7: no Domain is host-only; Domain widens to subdomains, never to another site or a public suffix; ports do not matter.

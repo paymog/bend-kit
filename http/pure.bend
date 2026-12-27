@@ -9,10 +9,10 @@ import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-kit-zlib@0.8.0.0/zlib.bend as Zlib
 
 type Req is Type:
-  Req{method: String, path: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes}
+  Req{method: String, path: String, headers: Headers, body: Bytes.Bytes}
 
 type Res is Type:
-  Res{status: U32, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes}
+  Res{status: U32, headers: Headers, body: Bytes.Bytes}
 
 # A typed Data payload can be captured in receipt; the response remains affine.
 def Body() -> Type:
@@ -54,31 +54,217 @@ def err.pick(e: Err, late: Bool) -> Err:
 def err.or_late(code: U32, e: Err) -> Err:
   err.pick(e, err.late(code))
 
-type Fields is Data:
-  FieldsBad{}
-  FieldsOk{m: Map<&2, List<&2, String>>}
+# Thirty-two octets a block, first octet lowest. Every parsed field shares one copy of the head.
+type Block is Data:
+  BlockEnd{}
+  Block{a: U32, b: U32, c: U32, d: U32, e: U32, f: U32, g: U32, h: U32, t: Block}
 
-# One list per field name, in arrival order. header() is the first value.
-# Set-Cookie is never joined. Encode writes one line per value.
-def empty() -> Map<&2, List<&2, String>>:
-  Map.new(&2, List<&2, String>)
+# Fields in arrival order. Own: a field the caller built. Raw: a slice of a parsed head.
+# tag is a fast check: fields with different tags have different names.
+type Headers is Data:
+  HEnd{}
+  HOwn{tag: U32, name: String, value: String, t: Headers}
+  HRaw{tag: U32, src: Block, at: U32, klen: U32, val: U32, vlen: U32, t: Headers}
 
-def fields.of(r: Map<&2, List<&2, String>> & List<&2, String>) -> List<&2, String>:
-  (h, xs) = r
-  xs
+type Field is Data:
+  Field{name: String, value: String}
 
-def fields(+h: Map<&2, List<&2, String>>, k: String) -> List<&2, String>:
-  fields.of(Map.get(List<&2, String>, Nil{}, h, k))
+def block.word(ws: Block, i: U32) -> U32:
+  match ws i:
+    case BlockEnd{} _:
+      0
+    case Block{a, b, c, d, e, f, g, h, t} 0:
+      a
+    case Block{a, b, c, d, e, f, g, h, t} 1:
+      b
+    case Block{a, b, c, d, e, f, g, h, t} 2:
+      c
+    case Block{a, b, c, d, e, f, g, h, t} 3:
+      d
+    case Block{a, b, c, d, e, f, g, h, t} 4:
+      e
+    case Block{a, b, c, d, e, f, g, h, t} 5:
+      f
+    case Block{a, b, c, d, e, f, g, h, t} 6:
+      g
+    case Block{a, b, c, d, e, f, g, h, t} _:
+      h
 
-def header.first(xs: List<&2, String>) -> String:
-  match xs:
-    case Nil{}:
+def block.next(ws: Block) -> Block:
+  match ws:
+    case BlockEnd{}:
+      BlockEnd{}
+    case Block{a, b, c, d, e, f, g, h, t}:
+      t
+
+def block.if(step: Bool, +ws: Block) -> Block:
+  match step:
+    case False{}:
+      ws
+    case True{}:
+      block.next(ws)
+
+def block.drop(n: Nat, ws: Block) -> Block:
+  match n:
+    case 0n:
+      ws
+    case 1n+p:
+      block.drop(p, block.next(ws))
+
+# n octets from octet i of the first block; w holds octet i lowest, with the rest of its word above it.
+def block.text.go(n: Nat, w: U32, +i: U32, fresh: Bool, +ws: Block) -> String:
+  match n fresh:
+    case 0n _:
+      SNil{}
+    case 1n+p True{}:
+      +v = block.word(ws, (i >> 2n : U32))
+      +j = (i + 1 : U32)
+      SCon{Chr{(v .&. 255 : U32)}, block.text.go(p, (v >> 8n : U32), (j .&. 31 : U32), U32.is_eq((j .&. 3 : U32), 0), block.if(U32.is_eq(j, 32), ws))}
+    case 1n+p False{}:
+      +v = w
+      +j = (i + 1 : U32)
+      SCon{Chr{(v .&. 255 : U32)}, block.text.go(p, (v >> 8n : U32), (j .&. 31 : U32), U32.is_eq((j .&. 3 : U32), 0), block.if(U32.is_eq(j, 32), ws))}
+
+def block.text.at(+i: U32, +n: U32, +ws: Block) -> String:
+  block.text.go(U32.to_nat(n), (block.word(ws, (i >> 2n : U32)) >> U32.to_nat(((i .&. 3) * 8 : U32)) : U32), i, False{}, ws)
+
+# n octets of ws from offset at.
+def block.text(ws: Block, +at: U32, +n: U32) -> String:
+  block.text.at((at .&. 31 : U32), n, block.drop(U32.to_nat((at >> 5n : U32)), ws))
+
+def tag.mask(w: U32, n: U32) -> U32:
+  match n:
+    case 0:
+      0
+    case 1:
+      ((w .|. 32) .&. 255 : U32)
+    case 2:
+      ((w .|. 8224) .&. 65535 : U32)
+    case _:
+      ((w .|. 2105376) .&. 16777215 : U32)
+
+# The first three octets of a name, with the case bit set, mixed with its length.
+def tag.of(w: U32, +n: U32) -> U32:
+  (tag.mask(w, n) .^. (n * 2654435761 : U32) : U32)
+
+def tag.go(s: String, +w: U32, +n: U32) -> U32:
+  match s:
+    case SNil{}:
+      tag.of(w, n)
+    case SCon{Chr{c}, t}:
+      tag.go(t, Bool.pick(U32, U32.is_lt(n, 3), (w .|. (c << U32.to_nat((n * 8 : U32)) : U32) : U32), w), (n + 1 : U32))
+
+def tag(s: String) -> U32:
+  tag.go(s, 0, 0)
+
+def name.low(+c: U32) -> U32:
+  Bool.pick(U32, U32.is_lt((c - 65 : U32), 26), (c + 32 : U32), c)
+
+def name.eq.go(a: String, b: String, ok: Bool) -> Bool:
+  match a b ok:
+    case _ _ False{}:
+      False{}
+    case SNil{} SNil{} True{}:
+      True{}
+    case SCon{Chr{x}, s} SCon{Chr{y}, t} True{}:
+      name.eq.go(s, t, U32.is_eq(name.low(x), name.low(y)))
+    case _ _ _:
+      False{}
+
+def name.hit(same: Bool, name: String, k: String) -> Bool:
+  match same:
+    case False{}:
+      False{}
+    case True{}:
+      name.eq.go(name, k, True{})
+
+def name.hit.raw(same: Bool, src: Block, at: U32, n: U32, k: String) -> Bool:
+  match same:
+    case False{}:
+      False{}
+    case True{}:
+      name.eq.go(block.text(src, at, n), k, True{})
+
+# Is the first field named k?
+def headers.hit(h: Headers, t: U32, k: String) -> Bool:
+  match h:
+    case HEnd{}:
+      False{}
+    case HOwn{tag, name, value, rest}:
+      name.hit(U32.is_eq(tag, t), name, k)
+    case HRaw{tag, src, at, n, val, vlen, rest}:
+      name.hit.raw(U32.is_eq(tag, t), src, at, n, k)
+
+# The fields from the first one named k.
+def headers.seek(h: Headers, hit: Bool, +t: U32, +k: String) -> Headers:
+  match h hit:
+    case HEnd{} _:
+      HEnd{}
+    case HOwn{tag, name, value, rest} True{}:
+      HOwn{tag, name, value, rest}
+    case HRaw{tag, src, at, n, val, vlen, rest} True{}:
+      HRaw{tag, src, at, n, val, vlen, rest}
+    case HOwn{tag, name, value, +rest} False{}:
+      headers.seek(rest, headers.hit(rest, t, k), t, k)
+    case HRaw{tag, src, at, n, val, vlen, +rest} False{}:
+      headers.seek(rest, headers.hit(rest, t, k), t, k)
+
+def headers.find(+h: Headers, +t: U32, +k: String) -> Headers:
+  headers.seek(h, headers.hit(h, t, k), t, k)
+
+def headers.value(h: Headers) -> String:
+  match h:
+    case HEnd{}:
       ""
-    case Con{v, t}:
-      v
+    case HOwn{tag, name, value, rest}:
+      value
+    case HRaw{tag, src, at, n, val, vlen, rest}:
+      block.text(src, val, vlen)
 
-def header(+h: Map<&2, List<&2, String>>, k: String) -> String:
-  header.first(fields(h, k))
+def headers.some(h: Headers) -> Bool:
+  match h:
+    case HEnd{}:
+      False{}
+    case HOwn{tag, name, value, rest}:
+      True{}
+    case HRaw{tag, src, at, n, val, vlen, rest}:
+      True{}
+
+def headers.rest(h: Headers) -> Headers:
+  match h:
+    case HEnd{}:
+      HEnd{}
+    case HOwn{tag, name, value, rest}:
+      rest
+    case HRaw{tag, src, at, n, val, vlen, rest}:
+      rest
+
+# Names compare without case. Set-Cookie is never joined. Encode writes one line per value.
+def empty() -> Headers:
+  HEnd{}
+
+def fields.go(h: Headers, hit: Bool, +t: U32, +k: String) -> List<&2, String>:
+  match h hit:
+    case HEnd{} _:
+      Nil{}
+    case HOwn{tag, name, value, +rest} True{}:
+      Con{value, fields.go(rest, headers.hit(rest, t, k), t, k)}
+    case HRaw{tag, src, at, n, val, vlen, +rest} True{}:
+      Con{block.text(src, val, vlen), fields.go(rest, headers.hit(rest, t, k), t, k)}
+    case HOwn{tag, name, value, +rest} False{}:
+      fields.go(rest, headers.hit(rest, t, k), t, k)
+    case HRaw{tag, src, at, n, val, vlen, +rest} False{}:
+      fields.go(rest, headers.hit(rest, t, k), t, k)
+
+def fields.of(+h: Headers, +t: U32, +k: String) -> List<&2, String>:
+  fields.go(h, headers.hit(h, t, k), t, k)
+
+# Every value of k, in arrival order. header() is the first value.
+def fields(h: Headers, +k: String) -> List<&2, String>:
+  fields.of(h, tag(k), k)
+
+def header(h: Headers, +k: String) -> String:
+  headers.value(headers.find(h, tag(k), k))
 
 def field.last(xs: List<&2, String>) -> String:
   match xs:
@@ -90,26 +276,69 @@ def field.last(xs: List<&2, String>) -> String:
       field.last(t)
 
 # Transfer-Encoding is a list; chunked, when present, is the last coding.
-def header.last(+h: Map<&2, List<&2, String>>, k: String) -> String:
+def header.last(h: Headers, k: String) -> String:
   field.last(fields(h, k))
 
-def snoc(xs: List<&2, String>, v: String) -> List<&2, String>:
-  match xs:
-    case Nil{}:
-      [v]
-    case Con{h, t}:
-      Con{h, snoc(t, v)}
+def has_header(h: Headers, +k: String) -> Bool:
+  headers.some(headers.find(h, tag(k), k))
 
-def set(m: Map<&2, List<&2, String>>, k: String, v: String) -> Map<&2, List<&2, String>>:
-  Map.set(&2, List<&2, String>, m, k, [v])
+def headers.many.of(h: Headers, +t: U32, +k: String) -> Bool:
+  headers.some(headers.find(headers.rest(headers.find(h, t, k)), t, k))
 
-# Map.get gives the map back, so the caller's map is never shared and copied.
-def add.got(k: String, v: String, r: Map<&2, List<&2, String>> & List<&2, String>) -> Map<&2, List<&2, String>>:
-  (m, xs) = r
-  Map.set(&2, List<&2, String>, m, k, snoc(xs, v))
+# Is k present more than once?
+def headers.many(h: Headers, +k: String) -> Bool:
+  headers.many.of(h, tag(k), k)
 
-def add(m: Map<&2, List<&2, String>>, +k: String, v: String) -> Map<&2, List<&2, String>>:
-  add.got(k, v, Map.get(List<&2, String>, Nil{}, m, k))
+def headers.snoc(h: Headers, x: Headers) -> Headers:
+  match h:
+    case HEnd{}:
+      x
+    case HOwn{tag, name, value, t}:
+      HOwn{tag, name, value, headers.snoc(t, x)}
+    case HRaw{tag, src, at, n, val, vlen, t}:
+      HRaw{tag, src, at, n, val, vlen, headers.snoc(t, x)}
+
+def del.go(h: Headers, hit: Bool, +t: U32, +k: String) -> Headers:
+  match h hit:
+    case HEnd{} _:
+      HEnd{}
+    case HOwn{tag, name, value, +rest} True{}:
+      del.go(rest, headers.hit(rest, t, k), t, k)
+    case HRaw{tag, src, at, n, val, vlen, +rest} True{}:
+      del.go(rest, headers.hit(rest, t, k), t, k)
+    case HOwn{tag, name, value, +rest} False{}:
+      HOwn{tag, name, value, del.go(rest, headers.hit(rest, t, k), t, k)}
+    case HRaw{tag, src, at, n, val, vlen, +rest} False{}:
+      HRaw{tag, src, at, n, val, vlen, del.go(rest, headers.hit(rest, t, k), t, k)}
+
+def del.of(+h: Headers, +t: U32, +k: String) -> Headers:
+  del.go(h, headers.hit(h, t, k), t, k)
+
+def del(h: Headers, +k: String) -> Headers:
+  del.of(h, tag(k), k)
+
+# A field in front of h.
+def own(+name: String, value: String, h: Headers) -> Headers:
+  HOwn{tag(name), name, value, h}
+
+def set.of(h: Headers, +t: U32, +k: String, v: String) -> Headers:
+  headers.snoc(del.of(h, t, k), HOwn{t, k, v, HEnd{}})
+
+def set(h: Headers, +k: String, v: String) -> Headers:
+  set.of(h, tag(k), k, v)
+
+def add(h: Headers, +k: String, v: String) -> Headers:
+  headers.snoc(h, own(k, v, HEnd{}))
+
+# Every field in arrival order, with its name in lowercase.
+def list(h: Headers) -> List<&2, Field>:
+  match h:
+    case HEnd{}:
+      Nil{}
+    case HOwn{tag, name, value, t}:
+      Con{Field{String.to_lower(name), value}, list(t)}
+    case HRaw{tag, +src, at, n, val, vlen, t}:
+      Con{Field{String.to_lower(block.text(src, at, n)), block.text(src, val, vlen)}, list(t)}
 
 def sanitize.cons(ch: Char, rest: String, drop: Bool) -> String:
   match drop:
@@ -251,118 +480,174 @@ def split_at_blank.pair(r: String & String & Bool) -> String & String:
 def split_at_blank(+s: String) -> String & String:
   split_at_blank.pair(split_at_blank.flag.go(s, s, 0n, 0, False{}))
 
-def split_colon.go(s: String, acc: String, hit: Bool) -> String & String:
-  match s:
-    case SNil{}:
-      match hit:
-        case True{}:
-          take.cut(acc, SNil{})
-        case False{}:
-          (String.reverse(acc), SNil{})
-    case SCon{Chr{+c}, t}:
-      match hit:
-        case True{}:
-          take.cut(acc, SCon{Chr{c}, t})
-        case False{}:
-          split_colon.go(t, SCon{Char.to_lower(Chr{c}), acc}, U32.is_eq(c, 58))
+def block.pack0(r: Array<U32> & U32, +j: U32, +w1: U32, +w2: U32, +w3: U32, +w4: U32, +w5: U32, +w6: U32, +w7: U32, ws: Block) -> Array<U32> & Block:
+  (a, +w0) = r
+  (a, Block{w0, w1, w2, w3, w4, w5, w6, w7, ws})
 
-def split_colon(+s: String) -> String & String:
-  split_colon.go(s, SNil{}, False{})
+def block.pack1(r: Array<U32> & U32, +j: U32, +w2: U32, +w3: U32, +w4: U32, +w5: U32, +w6: U32, +w7: U32, ws: Block) -> Array<U32> & Block:
+  (a, +w1) = r
+  block.pack0(Array.get(U32, a, (j + 0 : U32)), j, w1, w2, w3, w4, w5, w6, w7, ws)
 
-def has_header.of(r: Map<&2, List<&2, String>> & Bool) -> Bool:
-  (h, b) = r
-  b
+def block.pack2(r: Array<U32> & U32, +j: U32, +w3: U32, +w4: U32, +w5: U32, +w6: U32, +w7: U32, ws: Block) -> Array<U32> & Block:
+  (a, +w2) = r
+  block.pack1(Array.get(U32, a, (j + 1 : U32)), j, w2, w3, w4, w5, w6, w7, ws)
 
-def has_header(+h: Map<&2, List<&2, String>>, k: String) -> Bool:
-  has_header.of(Map.has(&2, List<&2, String>, h, k))
+def block.pack3(r: Array<U32> & U32, +j: U32, +w4: U32, +w5: U32, +w6: U32, +w7: U32, ws: Block) -> Array<U32> & Block:
+  (a, +w3) = r
+  block.pack2(Array.get(U32, a, (j + 2 : U32)), j, w3, w4, w5, w6, w7, ws)
 
-def folded(+line: String) -> Bool:
-  Bool.or(String.starts_with(line, " "), String.starts_with(line, "\t"))
+def block.pack4(r: Array<U32> & U32, +j: U32, +w5: U32, +w6: U32, +w7: U32, ws: Block) -> Array<U32> & Block:
+  (a, +w4) = r
+  block.pack3(Array.get(U32, a, (j + 3 : U32)), j, w4, w5, w6, w7, ws)
 
-def tracked(+k: String) -> Bool:
-  Bool.or(String.eq(k, "host"), String.eq(k, "content-length"))
+def block.pack5(r: Array<U32> & U32, +j: U32, +w6: U32, +w7: U32, ws: Block) -> Array<U32> & Block:
+  (a, +w5) = r
+  block.pack4(Array.get(U32, a, (j + 4 : U32)), j, w5, w6, w7, ws)
 
-def fields_put.dup(k: String, v: String, r: Map<&2, List<&2, String>> & Bool) -> Fields:
-  (m, bad) = r
-  match bad:
+def block.pack6(r: Array<U32> & U32, +j: U32, +w7: U32, ws: Block) -> Array<U32> & Block:
+  (a, +w6) = r
+  block.pack5(Array.get(U32, a, (j + 5 : U32)), j, w6, w7, ws)
+
+def block.pack7(r: Array<U32> & U32, +j: U32, ws: Block) -> Array<U32> & Block:
+  (a, +w7) = r
+  block.pack6(Array.get(U32, a, (j + 6 : U32)), j, w7, ws)
+
+def block.all(n: Nat, r: Array<U32> & Block, +j: U32) -> Array<U32> & Block:
+  match n:
+    case 0n:
+      r
+    case 1n+p:
+      (a, ws) = r
+      block.all(p, block.pack7(Array.get(U32, a, (j + 7 : U32)), j, ws), (j - 8 : U32))
+
+# A head: its three start-line words and its fields.
+type Head is Data:
+  HeadBad{}
+  Head{a: String, b: String, c: String, headers: Headers}
+
+def is_sp(+c: U32) -> Bool:
+  Bool.or(U32.is_eq(c, 32), U32.is_lt((c - 9 : U32), 5))
+
+# end: where the start line ends. bad: a line was folded. h: the fields at their offsets in the head.
+type Scan is Type:
+  Scan{a: Array<U32>, end: U32, bad: Bool, h: Headers}
+
+def scan.push(empty: Bool, +w: U32, +s: U32, +col: U32, +vs: U32, +ve: U32, h: Headers) -> Headers:
+  match empty:
     case True{}:
-      FieldsBad{}
+      h
     case False{}:
-      FieldsOk{add(m, k, v)}
+      +n = (col - s : U32)
+      HRaw{tag.of((w >> 8n : U32), n), BlockEnd{}, s, n, vs, (ve - vs : U32), h}
 
-def fields_put.tracked(m: Map<&2, List<&2, String>>, +k: String, v: String, t: Bool) -> Fields:
-  match t:
+def scan.folded(empty: Bool, w: U32) -> Bool:
+  +c = ((w >> 8n) .&. 255 : U32)
+  Bool.and(Bool.not(empty), Bool.or(U32.is_eq(c, 32), U32.is_eq(c, 9)))
+
+# One pass from the last octet to the first. lf: octet i + 1 ended a line, so the line after it is whole.
+# w: the octets after i, the next one lowest. e: the line end. col: its first colon. vs, ve: its trimmed value.
+# ns: the last octet read that is not a space. ne: the end of the trimmed line, or 0.
+def scan(n: Nat, lf: Bool, r: Array<U32> & U32, +i: U32, +w: U32, +e: U32, +col: U32, +vs: U32, +ve: U32, +ns: U32, +ne: U32, bad: Bool, h: Headers) -> Scan:
+  match n lf:
+    case 0n _:
+      (a, c) = r
+      Scan{a, e, bad, h}
+    case 1n+p True{}:
+      (a, +c) = r
+      +j = (i + 1 : U32)
+      +e2 = Bool.pick(U32, U32.is_eq(c, 13), i, j)
+      +cl = U32.is_eq(c, 58)
+      +em = U32.is_eq(e, (i + 2 : U32))
+      scan(p, U32.is_eq(c, 10), Bytes.peek(a, (U32.max(i, 1) - 1 : U32)), (i - 1 : U32), ((w << 8n) .|. c : U32), e2,
+        Bool.pick(U32, cl, i, e2), Bool.pick(U32, cl, j, 0), Bool.pick(U32, cl, j, 0), i, Bool.pick(U32, is_sp(c), 0, j),
+        Bool.or(bad, scan.folded(em, w)), scan.push(em, w, (i + 2 : U32), col, vs, ve, h))
+    case 1n+p False{}:
+      (a, +c) = r
+      +j = (i + 1 : U32)
+      +cl = U32.is_eq(c, 58)
+      +sp = is_sp(c)
+      +no = U32.is_eq(ne, 0)
+      scan(p, U32.is_eq(c, 10), Bytes.peek(a, (U32.max(i, 1) - 1 : U32)), (i - 1 : U32), ((w << 8n) .|. c : U32), e,
+        Bool.pick(U32, cl, i, col), Bool.pick(U32, cl, Bool.pick(U32, no, j, ns), vs), Bool.pick(U32, cl, Bool.pick(U32, no, j, ne), ve),
+        Bool.pick(U32, sp, ns, i), Bool.pick(U32, Bool.and(no, Bool.not(sp)), j, ne), bad, h)
+
+# Point each field at the block that holds it, so a read never walks the whole head.
+def scan.place(h: Headers, +ws: Block, +base: U32) -> Headers:
+  match h:
+    case HEnd{}:
+      HEnd{}
+    case HOwn{tag, name, value, t}:
+      HOwn{tag, name, value, scan.place(t, ws, base)}
+    case HRaw{tag, src, +at, n, val, vlen, t}:
+      +b = (at >> 5n : U32)
+      +w = block.drop(U32.to_nat((b - base : U32)), ws)
+      +o = (b << 5n : U32)
+      HRaw{tag, w, (at - o : U32), n, (val - o : U32), vlen, scan.place(t, w, b)}
+
+# The offset after the next space, or 0 when none of the next n octets is one.
+def head.space(n: Nat, hit: Bool, r: Array<U32> & U32, +i: U32) -> Array<U32> & U32:
+  match n hit:
+    case _ True{}:
+      (a, c) = r
+      (a, i)
+    case 0n False{}:
+      (a, c) = r
+      (a, 0)
+    case 1n+p False{}:
+      (a, +c) = r
+      head.space(p, U32.is_eq(c, 32), Bytes.peek(a, (i + 1 : U32)), (i + 1 : U32))
+
+def head.words(ok: Bool, +ws: Block, +x: U32, +y: U32, +e: U32, h: Headers) -> Head:
+  match ok:
+    case False{}:
+      HeadBad{}
     case True{}:
-      fields_put.dup(k, v, Map.has(&2, List<&2, String>, m, k))
-    case False{}:
-      FieldsOk{add(m, k, v)}
+      Head{block.text(ws, 0, (x - 1 : U32)), block.text(ws, x, ((y - x : U32) - 1 : U32)), block.text(ws, y, (e - y : U32)), scan.place(h, ws, 0)}
 
-def fields_put.key(m: Map<&2, List<&2, String>>, +k: String, v: String) -> Fields:
-  fields_put.tracked(m, k, v, tracked(k))
+def head.second(ok: Bool, ws: Block, +x: U32, e: U32, h: Headers, r: Array<U32> & U32) -> Head:
+  (a, +y) = r
+  head.words(Bool.and(ok, Bool.and(U32.is_lt(0, x), U32.is_lt(0, y))), ws, x, y, e, h)
 
-def fields_put.kv(m: Map<&2, List<&2, String>>, kv: String & String) -> Fields:
-  (k, v) = kv
-  fields_put.key(m, k, trim(v))
+def head.first(ok: Bool, ws: Block, +e: U32, h: Headers, r: Array<U32> & U32) -> Head:
+  (a, +x) = r
+  head.second(ok, ws, x, e, h, head.space(U32.to_nat((e - x : U32)), False{}, Bytes.peek(a, x), x))
 
-def fields_put.fold(m: Map<&2, List<&2, String>>, line: String, fold: Bool) -> Fields:
-  match fold:
+def head.scanned(ws: Block, s: Scan) -> Head:
+  Scan{a, +e, bad, h} = s
+  head.first(Bool.not(bad), ws, e, h, head.space(U32.to_nat(e), False{}, Bytes.peek(a, 0), 0))
+
+def head.checked(dup: Bool, h: Head) -> Head:
+  match dup:
     case True{}:
-      FieldsBad{}
+      HeadBad{}
     case False{}:
-      fields_put.kv(m, split_colon(line))
+      h
 
-def fields_put.empty(m: Map<&2, List<&2, String>>, +line: String, e: Bool) -> Fields:
-  match e:
+# RFC 9112 §3.2 and §6.3: a second Host or Content-Length makes the head invalid.
+def head.unique(h: Head) -> Head:
+  match h:
+    case HeadBad{}:
+      HeadBad{}
+    case Head{a, b, c, +hs}:
+      head.checked(Bool.or(headers.many(hs, "host"), headers.many(hs, "content-length")), Head{a, b, c, hs})
+
+def head.packed(+n: U32, r: Array<U32> & Block) -> Head:
+  (a, ws) = r
+  +i = (n - 1 : U32)
+  head.unique(head.scanned(ws, scan(U32.to_nat(n), False{}, Bytes.peek(a, i), i, 0, n, n, 0, 0, 0, 0, False{}, HEnd{})))
+
+def head.some(+n: U32, a: Array<U32>, some: Bool) -> Head:
+  match some:
+    case False{}:
+      HeadBad{}
     case True{}:
-      FieldsOk{m}
-    case False{}:
-      fields_put.fold(m, line, folded(line))
+      +k = ((n + 31 : U32) >> 5n : U32)
+      head.packed(n, block.all(U32.to_nat(k), (a, BlockEnd{}), ((k - 1 : U32) << 3n : U32)))
 
-def fields_put.ok(m: Map<&2, List<&2, String>>, +line: String) -> Fields:
-  fields_put.empty(m, line, String.is_empty(line))
-
-def fields_put(acc: Fields, line: String) -> Fields:
-  match acc:
-    case FieldsBad{}:
-      FieldsBad{}
-    case FieldsOk{m}:
-      fields_put.ok(m, line)
-
-def parse.headers.done(acc: Fields) -> Maybe<&2, Map<&2, List<&2, String>>>:
-  match acc:
-    case FieldsBad{}:
-      None{}
-    case FieldsOk{m}:
-      Some{m}
-
-
-def parse.headers.scan.line(acc: String, fields: Fields) -> Fields:
-  match acc:
-    case SCon{Chr{13}, t}:
-      fields_put(fields, String.reverse(t))
-    case other:
-      fields_put(fields, String.reverse(other))
-
-def parse.headers.scan(s: String, acc: String, fields: Fields) -> Fields:
-  match s:
-    case SNil{}:
-      parse.headers.scan.line(acc, fields)
-    case SCon{Chr{10}, t}:
-      parse.headers.scan(t, SNil{}, parse.headers.scan.line(acc, fields))
-    case SCon{c, t}:
-      parse.headers.scan(t, SCon{c, acc}, fields)
-
-def parse.headers.raw(s: String) -> Maybe<&2, Map<&2, List<&2, String>>>:
-  parse.headers.done(parse.headers.scan(s, SNil{}, FieldsOk{empty()}))
-
-def parse.first(s: String, acc: String) -> String & String:
-  match s:
-    case SNil{}:
-      (String.reverse(acc), SNil{})
-    case SCon{Chr{10}, t}:
-      (String.reverse(acc), t)
-    case SCon{c, t}:
-      parse.first(t, SCon{c, acc})
+# The head in b. Names keep their case, values are trimmed, and a folded line is refused (RFC 9112 §5.2).
+def head.read(b: Bytes.Bytes) -> Head:
+  Bytes.Bytes{+n, a} = b
+  head.some(n, a, U32.is_lt(0, n))
 
 def parse_u32.digit(+c: U32) -> Bool:
   Bool.and(U32.is_le(48, c), U32.is_le(c, 57))
@@ -742,7 +1027,7 @@ def parse.res.cl.n(rest: String, n: Maybe<&2, U32>) -> Hold:
     case Some{k}:
       parse.res.cl.k(rest, U32.to_nat(k))
 
-def parse.body.cl(+h: Map<&2, List<&2, String>>, rest: String, hascl: Bool) -> Hold:
+def parse.body.cl(+h: Headers, rest: String, hascl: Bool) -> Hold:
   match hascl:
     case False{}:
       HoldBody{""}
@@ -760,21 +1045,21 @@ def parse.body.chunked.eq(rest: String, ok: Bool) -> Hold:
 def parse.body.chunked.val(te: String, rest: String) -> Hold:
   parse.body.chunked.eq(rest, String.eq(String.to_lower(te), "chunked"))
 
-def parse.body.chunked(+h: Map<&2, List<&2, String>>, rest: String, hascl: Bool) -> Hold:
+def parse.body.chunked(+h: Headers, rest: String, hascl: Bool) -> Hold:
   match hascl:
     case True{}:
       HoldBad{}
     case False{}:
       parse.body.chunked.val(header.last(h, "transfer-encoding"), rest)
 
-def parse.body.te(+h: Map<&2, List<&2, String>>, rest: String, te: Bool) -> Hold:
+def parse.body.te(+h: Headers, rest: String, te: Bool) -> Hold:
   match te:
     case True{}:
       parse.body.chunked(h, rest, has_header(h, "content-length"))
     case False{}:
       parse.body.cl(h, rest, has_header(h, "content-length"))
 
-def parse.body(+h: Map<&2, List<&2, String>>, rest: String) -> Hold:
+def parse.body(+h: Headers, rest: String) -> Hold:
   parse.body.te(h, rest, has_header(h, "transfer-encoding"))
 
 # Bad: never a request. More: the head is not whole; read on. Head: the head is whole
@@ -785,7 +1070,7 @@ type Got is Type:
   GotHead{req: Req}
   GotReq{req: Req}
 
-def parse.finish(method: String, path: String, h: Map<&2, List<&2, String>>, body: Hold) -> Got:
+def parse.finish(method: String, path: String, h: Headers, body: Hold) -> Got:
   match body:
     case HoldBad{}:
       GotBad{}
@@ -796,7 +1081,7 @@ def parse.finish(method: String, path: String, h: Map<&2, List<&2, String>>, bod
     case HoldBody{b}:
       GotReq{Req{method, path, h, Bytes.from_string(b)}}
 
-def parse.host(method: String, path: String, +h: Map<&2, List<&2, String>>, rest: String, has: Bool) -> Got:
+def parse.host(method: String, path: String, +h: Headers, rest: String, has: Bool) -> Got:
   match has:
     case False{}:
       GotBad{}
@@ -804,60 +1089,54 @@ def parse.host(method: String, path: String, +h: Map<&2, List<&2, String>>, rest
       parse.finish(method, path, h, parse.body(h, rest))
 
 # RFC 9112 §3.2: only HTTP/1.1 requires Host.
-def parse.fields(method: String, path: String, rest: String, v11: Bool, fs: Maybe<&2, Map<&2, List<&2, String>>>) -> Got:
-  match fs:
-    case None{}:
-      GotBad{}
-    case Some{+h}:
-      parse.host(method, path, h, rest, Bool.or(Bool.not(v11), has_header(h, "host")))
+def parse.fields(method: String, path: String, rest: String, v11: Bool, +h: Headers) -> Got:
+  parse.host(method, path, h, rest, Bool.or(Bool.not(v11), has_header(h, "host")))
 
 def target_ok(+p: String) -> Bool:
   Bool.or(String.starts_with(p, "/"), Bool.or(String.eq(p, "*"), String.starts_with(p, "http://")))
 
-def parse.target(method: String, +path: String, headers: String, rest: String, v11: Bool, ok: Bool) -> Got:
+def parse.target(method: String, +path: String, headers: Headers, rest: String, v11: Bool, ok: Bool) -> Got:
   match ok:
     case False{}:
       GotBad{}
     case True{}:
-      parse.fields(method, path, rest, v11, parse.headers.raw(headers))
+      parse.fields(method, path, rest, v11, headers)
 
-def parse.ver(method: String, +path: String, +v: String, headers: String, rest: String, ok: Bool) -> Got:
+def parse.ver(method: String, +path: String, +v: String, headers: Headers, rest: String, ok: Bool) -> Got:
   match ok:
     case False{}:
       GotBad{}
     case True{}:
       parse.target(method, path, headers, rest, String.eq(v, "HTTP/1.1"), target_ok(path))
 
-def parse.empty_method(method: String, path: String, +v: String, headers: String, rest: String, empty: Bool) -> Got:
+def parse.empty_method(method: String, path: String, +v: String, headers: Headers, rest: String, empty: Bool) -> Got:
   match empty:
     case True{}:
       GotBad{}
     case False{}:
       parse.ver(method, path, v, headers, rest, Bool.or(String.eq(v, "HTTP/1.1"), String.eq(v, "HTTP/1.0")))
 
-def parse.start3(mpv: String & String & String, headers: String, rest: String) -> Got:
-  (+method, path, v) = mpv
-  parse.empty_method(method, path, v, headers, rest, String.is_empty(method))
+def parse.lines(h: Head, rest: String) -> Got:
+  match h:
+    case HeadBad{}:
+      GotBad{}
+    case Head{+method, path, v, headers}:
+      parse.empty_method(method, path, v, headers, rest, String.is_empty(method))
 
-def parse.lines(lr: String & String, rest: String) -> Got:
-  (line, headers) = lr
-  parse.start3(start_line(line), headers, rest)
-
-
-def parse.head(+head: String, rest: String, whole: Bool) -> Got:
+def parse.head(head: String, rest: String, whole: Bool) -> Got:
   match whole:
     case False{}:
       GotMore{}
     case True{}:
-      parse.lines(parse.first(head, SNil{}), rest)
+      parse.lines(head.read(Bytes.from_string(head)), rest)
 
 def parse.of(hb: String & String & Bool) -> Got:
   (head, rest, whole) = hb
   parse.head(head, rest, whole)
 
-# parse.got for a head that ends at its first blank line, with no body octets after it.
-def parse.whole(head: String) -> Got:
-  parse.lines(parse.first(head, SNil{}), SNil{})
+# parse.got for a head with no body octets after it.
+def parse.whole(h: Head) -> Got:
+  parse.lines(h, SNil{})
 
 # serve reads until this is not GotMore.
 def parse.got(+raw: String) -> Got:
@@ -878,7 +1157,7 @@ def parse.req(g: Got) -> Maybe<&1, Req>:
 def parse(raw: String) -> Maybe<&1, Req>:
   parse.req(parse.got(raw))
 
-def parse.res.cl(+h: Map<&2, List<&2, String>>, rest: String, hascl: Bool) -> Hold:
+def parse.res.cl(+h: Headers, rest: String, hascl: Bool) -> Hold:
   match hascl:
     case False{}:
       HoldBody{rest}
@@ -895,21 +1174,21 @@ def parse.res.chunked.eq(rest: String, ok: Bool) -> Hold:
 def parse.res.chunked.val(te: String, rest: String) -> Hold:
   parse.res.chunked.eq(rest, String.eq(String.to_lower(te), "chunked"))
 
-def parse.res.chunked(+h: Map<&2, List<&2, String>>, rest: String, hascl: Bool) -> Hold:
+def parse.res.chunked(+h: Headers, rest: String, hascl: Bool) -> Hold:
   match hascl:
     case True{}:
       HoldBad{}
     case False{}:
       parse.res.chunked.val(header.last(h, "transfer-encoding"), rest)
 
-def parse.res.te(+h: Map<&2, List<&2, String>>, rest: String, te: Bool) -> Hold:
+def parse.res.te(+h: Headers, rest: String, te: Bool) -> Hold:
   match te:
     case True{}:
       parse.res.chunked(h, rest, has_header(h, "content-length"))
     case False{}:
       parse.res.cl(h, rest, has_header(h, "content-length"))
 
-def parse.res.body(+h: Map<&2, List<&2, String>>, rest: String) -> Hold:
+def parse.res.body(+h: Headers, rest: String) -> Hold:
   parse.res.te(h, rest, has_header(h, "transfer-encoding"))
 
 # Bad: never a message. More: a valid prefix; read on. Done: a whole response.
@@ -933,7 +1212,7 @@ def frame.wait(res: Res, wait: Bool) -> Frame:
     case False{}:
       FrameDone{res}
 
-def frame.done(status: U32, h: Map<&2, List<&2, String>>, body: Hold, +closed: Bool, open: Bool) -> Frame:
+def frame.done(status: U32, h: Headers, body: Hold, +closed: Bool, open: Bool) -> Frame:
   match body:
     case HoldBad{}:
       FrameBad{}
@@ -945,7 +1224,7 @@ def frame.done(status: U32, h: Map<&2, List<&2, String>>, body: Hold, +closed: B
       frame.wait(Res{status, h, Bytes.from_string(b)}, Bool.and(open, Bool.not(closed)))
 
 # RFC 9112 §6.3 (8): no TE and no CL ⇒ the body runs until the server closes.
-def frame.open(+h: Map<&2, List<&2, String>>) -> Bool:
+def frame.open(+h: Headers) -> Bool:
   Bool.not(Bool.or(has_header(h, "transfer-encoding"), has_header(h, "content-length")))
 
 # RFC 9112 §6.3 (1): HEAD, 1xx, 204 and 304 responses end at the blank line.
@@ -956,52 +1235,47 @@ def frame.nobody(+status: U32, head: Bool) -> Bool:
 def frame.interim(+status: U32) -> Bool:
   Bool.and(U32.is_lt(status, 200), Bool.not(U32.is_eq(status, 101)))
 
-def frame.status(status: U32, +h: Map<&2, List<&2, String>>, rest: String, closed: Bool, nobody: Bool) -> Frame:
+def frame.status(status: U32, +h: Headers, rest: String, closed: Bool, nobody: Bool) -> Frame:
   match nobody:
     case True{}:
       FrameDone{Res{status, h, Bytes.new(0)}}
     case False{}:
       frame.done(status, h, parse.res.body(h, rest), closed, frame.open(h))
 
-def parse.res.fields(+status: U32, rest: String, fs: Maybe<&2, Map<&2, List<&2, String>>>, closed: Bool, head: Bool) -> Frame:
-  match fs:
-    case None{}:
-      FrameBad{}
-    case Some{h}:
-      frame.status(status, h, rest, closed, frame.nobody(status, head))
+def parse.res.fields(+status: U32, rest: String, h: Headers, closed: Bool, head: Bool) -> Frame:
+  frame.status(status, h, rest, closed, frame.nobody(status, head))
 
-def parse.res.num(code: Maybe<&2, U32>, headers: String, rest: String, closed: Bool, head: Bool) -> Frame:
+def parse.res.num(code: Maybe<&2, U32>, headers: Headers, rest: String, closed: Bool, head: Bool) -> Frame:
   match code:
     case None{}:
       FrameBad{}
     case Some{n}:
-      parse.res.fields(n, rest, parse.headers.raw(headers), closed, head)
+      parse.res.fields(n, rest, headers, closed, head)
 
-def parse.res.ver(code: String, headers: String, rest: String, closed: Bool, head: Bool, ok: Bool) -> Frame:
+def parse.res.ver(code: String, headers: Headers, rest: String, closed: Bool, head: Bool, ok: Bool) -> Frame:
   match ok:
     case False{}:
       FrameBad{}
     case True{}:
       parse.res.num(parse_u32(code), headers, rest, closed, head)
 
-def parse.res.start3(mpv: String & String & String, headers: String, rest: String, closed: Bool, head: Bool) -> Frame:
-  (+ver, code, reason) = mpv
-  parse.res.ver(code, headers, rest, closed, head, Bool.or(String.eq(ver, "HTTP/1.1"), String.eq(ver, "HTTP/1.0")))
-
-def parse.res.lines(lr: String & String, rest: String, closed: Bool, head: Bool) -> Frame:
-  (line, headers) = lr
-  parse.res.start3(start_line(line), headers, rest, closed, head)
+def parse.res.lines(h: Head, rest: String, closed: Bool, head: Bool) -> Frame:
+  match h:
+    case HeadBad{}:
+      FrameBad{}
+    case Head{+ver, code, reason, headers}:
+      parse.res.ver(code, headers, rest, closed, head, Bool.or(String.eq(ver, "HTTP/1.1"), String.eq(ver, "HTTP/1.0")))
 
 def parse.res.blank(hd: String, rest: String, +closed: Bool, head: Bool, ok: Bool) -> Frame:
   match ok:
     case False{}:
       frame.cut(closed)
     case True{}:
-      parse.res.lines(parse.first(hd, SNil{}), rest, closed, head)
+      parse.res.lines(head.read(Bytes.from_string(hd)), rest, closed, head)
 
-# parse.res.of for a head that ends at its first blank line, answering a HEAD request.
-def parse.res.whole(head: String) -> Frame:
-  parse.res.lines(parse.first(head, SNil{}), SNil{}, False{}, True{})
+# parse.res.of for a head with no body octets after it, answering a HEAD request.
+def parse.res.whole(h: Head) -> Frame:
+  parse.res.lines(h, SNil{}, False{}, True{})
 
 def parse.res.of(hb: String & String, closed: Bool, head: Bool) -> Frame:
   (+hd, rest) = hb
@@ -1142,14 +1416,14 @@ def rb.cl(n: Maybe<&2, U32>) -> Maybe<&2, Rb>:
     case Some{+k}:
       Some{Bool.pick(Rb, U32.is_zero(k), RbDone{}, RbLen{k})}
 
-def rb.te(+h: Map<&2, List<&2, String>>, cl: Bool) -> Maybe<&2, Rb>:
+def rb.te(+h: Headers, cl: Bool) -> Maybe<&2, Rb>:
   match cl:
     case True{}:
       None{}
     case False{}:
       Some{Bool.pick(Rb, String.eq(String.to_lower(header.last(h, "transfer-encoding")), "chunked"), RbChunk{dc.start()}, RbClose{})}
 
-def rb.len(+h: Map<&2, List<&2, String>>, te: Bool) -> Maybe<&2, Rb>:
+def rb.len(+h: Headers, te: Bool) -> Maybe<&2, Rb>:
   match te:
     case True{}:
       rb.te(h, has_header(h, "content-length"))
@@ -1157,7 +1431,7 @@ def rb.len(+h: Map<&2, List<&2, String>>, te: Bool) -> Maybe<&2, Rb>:
       Bool.pick(Maybe<&2, Rb>, has_header(h, "content-length"), rb.cl(parse_u32(header(h, "content-length"))), Some{RbClose{}})
 
 # RFC 9112 §6.3: how the body of this response ends. None: it cannot be framed.
-def rb.of(+h: Map<&2, List<&2, String>>, nobody: Bool) -> Maybe<&2, Rb>:
+def rb.of(+h: Headers, nobody: Bool) -> Maybe<&2, Rb>:
   match nobody:
     case True{}:
       Some{RbDone{}}
@@ -1241,7 +1515,7 @@ type Hs is Type:
   HsBad{}
   HsRes{res: Res, rb: Rb, rest: Bytes.Bytes}
 
-def hs.final(+status: U32, +h: Map<&2, List<&2, String>>, rest: Bytes.Bytes, m: Maybe<&2, Rb>) -> Hs:
+def hs.final(+status: U32, +h: Headers, rest: Bytes.Bytes, m: Maybe<&2, Rb>) -> Hs:
   match m:
     case None{}:
       HsBad{}
@@ -1255,7 +1529,7 @@ def hs.skip(more: Bool, +k: U32, rest: Bytes.Bytes) -> Hs:
     case False{}:
       HsBad{}
 
-def hs.pick(interim: Bool, +head: Bool, +k: U32, +status: U32, +h: Map<&2, List<&2, String>>, rest: Bytes.Bytes) -> Hs:
+def hs.pick(interim: Bool, +head: Bool, +k: U32, +status: U32, +h: Headers, rest: Bytes.Bytes) -> Hs:
   match interim:
     case True{}:
       hs.skip(U32.is_lt(k, 8), k, rest)
@@ -1278,7 +1552,7 @@ def hs.parsed(+head: Bool, +k: U32, rest: Bytes.Bytes, f: Frame) -> Hs:
 
 def hs.split(+head: Bool, +k: U32, +hlen: U32, +len: U32, r: Bytes.Bytes & Bytes.Bytes) -> Hs:
   (buf, hb) = r
-  hs.parsed(head, k, bytes.snd(Bytes.slice(buf, hlen, (len - hlen : U32))), parse.res.whole(Bytes.to_string(hb)))
+  hs.parsed(head, k, bytes.snd(Bytes.slice(buf, hlen, (len - hlen : U32))), parse.res.whole(head.read(hb)))
 
 def hs.hit(+head: Bool, +k: U32, +len: U32, buf: Bytes.Bytes, at: Maybe<&2, U32>) -> Hs:
   match at:
@@ -1510,21 +1784,17 @@ def after.of(m: Maybe<&1, Bytes.Bytes>) -> Maybe<&2, String>:
 def after(+raw: String, +head: Bool) -> Maybe<&2, String>:
   after.of(rt.rest(rv.go([raw], False{}, head, RtMore{rv.start()})))
 
-def req.v11.ver(mpv: String & String & String) -> Bool:
-  (+method, path, v) = mpv
-  String.eq(v, "HTTP/1.1")
+def req.v11(h: Head) -> Bool:
+  match h:
+    case HeadBad{}:
+      False{}
+    case Head{method, path, v, headers}:
+      String.eq(v, "HTTP/1.1")
 
-def req.v11.line(lr: String & String) -> Bool:
-  (line, headers) = lr
-  req.v11.ver(start_line(line))
-
-def req.v11(head: String) -> Bool:
-  req.v11.line(parse.first(head, SNil{}))
-
-def req.conn_close(+headers: Map<&2, List<&2, String>>) -> Bool:
+def req.conn_close(+headers: Headers) -> Bool:
   String.eq(String.to_lower(header(headers, "connection")), "close")
 
-def res.conn_close(+headers: Map<&2, List<&2, String>>) -> Bool:
+def res.conn_close(+headers: Headers) -> Bool:
   String.eq(String.to_lower(header(headers, "connection")), "close")
 
 def serve.fail_close(+status: U32) -> Bool:
@@ -1548,7 +1818,7 @@ def serve.keep.v11(v11: Bool, +req_close: Bool, +status: U32, res_close: Bool) -
         case False{}:
           serve.keep.ok(serve.fail_close(status), res_close)
 
-def serve.keep(+headers: Map<&2, List<&2, String>>, v11: Bool, +status: U32, +res: Map<&2, List<&2, String>>) -> Bool:
+def serve.keep(+headers: Headers, v11: Bool, +status: U32, +res: Headers) -> Bool:
   serve.keep.v11(v11, req.conn_close(headers), status, res.conn_close(res))
 
 
@@ -1568,7 +1838,7 @@ def again.rest(close: Bool, rest: Maybe<&1, Bytes.Bytes>) -> Maybe<&1, Bytes.Byt
 
 # The bytes past the response when the socket can take another request: the request did not
 # ask to close, the response is self-delimited, and the peer did not say close.
-def again(close: Bool, +h: Map<&2, List<&2, String>>, rest: Maybe<&1, Bytes.Bytes>) -> Maybe<&1, Bytes.Bytes>:
+def again(close: Bool, +h: Headers, rest: Maybe<&1, Bytes.Bytes>) -> Maybe<&1, Bytes.Bytes>:
   match close:
     case True{}:
       None{}
@@ -1611,46 +1881,129 @@ def body.of(hb: String & String) -> String:
 def body(s: String) -> String:
   body.of(split_at_blank.go(s, False{}, 0, SNil{}))
 
-def headers_lines(+k: String, vs: List<&2, String>, acc: String) -> String:
-  match vs:
-    case Nil{}:
-      acc
-    case Con{v, t}:
-      headers_lines(k, t, acc ++ ("\r\n" ++ sanitize(k) ++ ": " ++ sanitize(v)))
+# sanitize(s) ++ tail, in one pass.
+def clean(s: String, tail: String) -> String:
+  match s:
+    case SNil{}:
+      tail
+    case SCon{Chr{+c}, t}:
+      sanitize.cons(Chr{c}, clean(t, tail), Bool.or(U32.is_eq(c, 13), U32.is_eq(c, 10)))
 
-def headers_block.go(xs: List<&2, Sigma<&2, &2, String, _ => List<&2, String>>>, acc: String) -> String:
-  match xs:
-    case Nil{}:
-      acc
-    case (k, vs) <> t:
-      headers_block.go(t, headers_lines(k, vs, acc))
+def header_line(name: String, value: String, tail: String) -> String:
+  "\r\n" ++ clean(name, ": " ++ clean(value, tail))
 
-def headers_block(h: Map<&2, List<&2, String>>) -> String:
-  headers_block.go(Map.to_list(&2, List<&2, String>, h), "")
+# One line per field, then tail.
+def headers_block(h: Headers, tail: String) -> String:
+  match h:
+    case HEnd{}:
+      tail
+    case HOwn{tag, name, value, t}:
+      header_line(name, value, headers_block(t, tail))
+    case HRaw{tag, +src, at, n, val, vlen, t}:
+      header_line(block.text(src, at, n), block.text(src, val, vlen), headers_block(t, tail))
 
 # RFC 9110 §15. An unknown code gets an empty reason, which RFC 9112 §4 allows.
-type Reason is Data:
-  Reason{code: U32, text: String}
-
-def reasons() -> List<&2, Reason>:
-  [Reason{100, "Continue"}, Reason{101, "Switching Protocols"}, Reason{103, "Early Hints"},
-   Reason{200, "OK"}, Reason{201, "Created"}, Reason{202, "Accepted"}, Reason{203, "Non-Authoritative Information"}, Reason{204, "No Content"}, Reason{205, "Reset Content"}, Reason{206, "Partial Content"},
-   Reason{300, "Multiple Choices"}, Reason{301, "Moved Permanently"}, Reason{302, "Found"}, Reason{303, "See Other"}, Reason{304, "Not Modified"}, Reason{307, "Temporary Redirect"}, Reason{308, "Permanent Redirect"},
-   Reason{400, "Bad Request"}, Reason{401, "Unauthorized"}, Reason{402, "Payment Required"}, Reason{403, "Forbidden"}, Reason{404, "Not Found"}, Reason{405, "Method Not Allowed"}, Reason{406, "Not Acceptable"}, Reason{407, "Proxy Authentication Required"}, Reason{408, "Request Timeout"}, Reason{409, "Conflict"}, Reason{410, "Gone"}, Reason{411, "Length Required"}, Reason{412, "Precondition Failed"}, Reason{413, "Content Too Large"}, Reason{414, "URI Too Long"}, Reason{415, "Unsupported Media Type"}, Reason{416, "Range Not Satisfiable"}, Reason{417, "Expectation Failed"}, Reason{421, "Misdirected Request"}, Reason{422, "Unprocessable Content"}, Reason{426, "Upgrade Required"}, Reason{428, "Precondition Required"}, Reason{429, "Too Many Requests"}, Reason{431, "Request Header Fields Too Large"},
-   Reason{500, "Internal Server Error"}, Reason{501, "Not Implemented"}, Reason{502, "Bad Gateway"}, Reason{503, "Service Unavailable"}, Reason{504, "Gateway Timeout"}, Reason{505, "HTTP Version Not Supported"}]
-
-def reason.go(xs: List<&2, Reason>, +status: U32) -> String:
-  match xs:
-    case Nil{}:
+def reason(status: U32) -> String:
+  match status:
+    case 100:
+      "Continue"
+    case 101:
+      "Switching Protocols"
+    case 103:
+      "Early Hints"
+    case 200:
+      "OK"
+    case 201:
+      "Created"
+    case 202:
+      "Accepted"
+    case 203:
+      "Non-Authoritative Information"
+    case 204:
+      "No Content"
+    case 205:
+      "Reset Content"
+    case 206:
+      "Partial Content"
+    case 300:
+      "Multiple Choices"
+    case 301:
+      "Moved Permanently"
+    case 302:
+      "Found"
+    case 303:
+      "See Other"
+    case 304:
+      "Not Modified"
+    case 307:
+      "Temporary Redirect"
+    case 308:
+      "Permanent Redirect"
+    case 400:
+      "Bad Request"
+    case 401:
+      "Unauthorized"
+    case 402:
+      "Payment Required"
+    case 403:
+      "Forbidden"
+    case 404:
+      "Not Found"
+    case 405:
+      "Method Not Allowed"
+    case 406:
+      "Not Acceptable"
+    case 407:
+      "Proxy Authentication Required"
+    case 408:
+      "Request Timeout"
+    case 409:
+      "Conflict"
+    case 410:
+      "Gone"
+    case 411:
+      "Length Required"
+    case 412:
+      "Precondition Failed"
+    case 413:
+      "Content Too Large"
+    case 414:
+      "URI Too Long"
+    case 415:
+      "Unsupported Media Type"
+    case 416:
+      "Range Not Satisfiable"
+    case 417:
+      "Expectation Failed"
+    case 421:
+      "Misdirected Request"
+    case 422:
+      "Unprocessable Content"
+    case 426:
+      "Upgrade Required"
+    case 428:
+      "Precondition Required"
+    case 429:
+      "Too Many Requests"
+    case 431:
+      "Request Header Fields Too Large"
+    case 500:
+      "Internal Server Error"
+    case 501:
+      "Not Implemented"
+    case 502:
+      "Bad Gateway"
+    case 503:
+      "Service Unavailable"
+    case 504:
+      "Gateway Timeout"
+    case 505:
+      "HTTP Version Not Supported"
+    case other:
       ""
-    case Con{Reason{k, v}, t}:
-      Bool.pick(String, U32.is_eq(k, status), v, reason.go(t, status))
 
-def reason(+status: U32) -> String:
-  reason.go(reasons(), status)
-
-def response(+status: U32, headers: Map<&2, List<&2, String>>, body: String) -> String:
-  ("HTTP/1.1 " ++ U32.show(status) ++ " " ++ reason(status) ++ headers_block(headers)) ++ ("\r\n\r\n" ++ body)
+def response(+status: U32, headers: Headers, body: String) -> String:
+  "HTTP/1.1 " ++ (U32.show(status) ++ (" " ++ (reason(status) ++ headers_block(headers, "\r\n\r\n" ++ body))))
 
 def encode.body(head: Bool, top: Bytes.Bytes, body: Bytes.Bytes) -> Bytes.Bytes:
   match head:
@@ -1659,12 +2012,12 @@ def encode.body(head: Bool, top: Bytes.Bytes, body: Bytes.Bytes) -> Bytes.Bytes:
     case False{}:
       Bytes.append(top, body)
 
-def encode.len(+status: U32, headers: Map<&2, List<&2, String>>, head: Bool, body: Bytes.Bytes) -> Bytes.Bytes:
+def encode.len(+status: U32, headers: Headers, head: Bool, body: Bytes.Bytes) -> Bytes.Bytes:
   Bytes.Bytes{+len, buf} = body
   encode.body(head, Bytes.from_string(response(status, set(headers, "content-length", U32.show(len)), "")), Bytes.Bytes{len, buf})
 
 # RFC 9110 §6.4.1, §8.6: 1xx, 204 and 304 have no body; HEAD gets the length but no body.
-def encode.pick(+status: U32, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, head: Bool, nobody: Bool) -> Bytes.Bytes:
+def encode.pick(+status: U32, headers: Headers, body: Bytes.Bytes, head: Bool, nobody: Bool) -> Bytes.Bytes:
   match nobody:
     case True{}:
       Bytes.from_string(response(status, headers, ""))
@@ -1678,31 +2031,42 @@ def encode.on(r: Res, head: Bool) -> Bytes.Bytes:
 def encode(r: Res) -> Bytes.Bytes:
   encode.on(r, False{})
 
-def request(method: String, path: String, headers: Map<&2, List<&2, String>>, body: String) -> String:
-  (method ++ " " ++ path ++ " HTTP/1.1" ++ headers_block(headers)) ++ ("\r\n\r\n" ++ body)
+def request(method: String, path: String, headers: Headers, body: String) -> String:
+  method ++ (" " ++ (path ++ (" HTTP/1.1" ++ headers_block(headers, "\r\n\r\n" ++ body))))
 
 def req.reserved(+k: String) -> Bool:
   Bool.or(Bool.or(String.eq(k, "host"), String.eq(k, "connection")), Bool.or(String.eq(k, "content-length"), String.eq(k, "transfer-encoding")))
 
-def req.put.one(m: Map<&2, List<&2, String>>, +k: String, vs: List<&2, String>, skip: Bool) -> Map<&2, List<&2, String>>:
+def req.put.one(skip: Bool, name: String, value: String, t: Headers) -> Headers:
   match skip:
     case True{}:
-      m
+      t
     case False{}:
-      Map.set(&2, List<&2, String>, m, k, vs)
+      own(name, value, t)
 
-def req.put(xs: List<&2, Sigma<&2, &2, String, _ => List<&2, String>>>, m: Map<&2, List<&2, String>>) -> Map<&2, List<&2, String>>:
+def req.put.go(xs: List<&2, Field>) -> Headers:
+  match xs:
+    case Nil{}:
+      HEnd{}
+    case Con{Field{+name, value}, t}:
+      req.put.one(req.reserved(name), name, value, req.put.go(t))
+
+def without(xs: List<&2, Field>, m: Headers) -> Headers:
   match xs:
     case Nil{}:
       m
-    case (k, vs) <> t:
-      +lk = String.to_lower(k)
-      req.put(t, req.put.one(m, lk, vs, req.reserved(lk)))
+    case Con{Field{name, value}, t}:
+      without(t, del(m, name))
+
+# The caller's fields in h over the defaults in m. A name in h replaces every m field of that name.
+def req.put(h: Headers, m: Headers) -> Headers:
+  +xs = list(h)
+  headers.snoc(without(xs, m), req.put.go(xs))
 
 # RFC 9110 §8.6: no Content-Length on a bodiless request whose method gives a body no meaning.
-def req.cl(+m: Map<&2, List<&2, String>>, +method: String, +len: U32) -> Map<&2, List<&2, String>>:
+def req.cl(+m: Headers, +method: String, +len: U32) -> Headers:
   +bodied = Bool.or(Bool.not(U32.is_zero(len)), Bool.or(String.eq(method, "POST"), Bool.or(String.eq(method, "PUT"), String.eq(method, "PATCH"))))
-  Bool.pick(Map<&2, List<&2, String>>, bodied, set(m, "content-length", U32.show(len)), m)
+  Bool.pick(Headers, bodied, set(m, "content-length", U32.show(len)), m)
 
 # Caller headers are lowercased so they cannot duplicate ours; host, connection,
 # content-length and transfer-encoding are always ours (no smuggling through them).
@@ -1713,15 +2077,15 @@ def encode_req.word(close: Bool) -> String:
     case False{}:
       "keep-alive"
 
-def encode_req.head(+method: String, target: String, host: String, headers: Map<&2, List<&2, String>>, len: U32, close: Bool) -> String:
-  +h = set(set(req.put(Map.to_list(&2, List<&2, String>, headers), empty()), "host", host), "connection", encode_req.word(close))
+def encode_req.head(+method: String, target: String, host: String, headers: Headers, len: U32, close: Bool) -> String:
+  +h = own("host", host, own("connection", encode_req.word(close), req.put(headers, empty())))
   request(method, target, req.cl(h, method, len), "")
 
-def encode_req.on(+method: String, target: String, host: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, close: Bool) -> Bytes.Bytes:
+def encode_req.on(+method: String, target: String, host: String, headers: Headers, body: Bytes.Bytes, close: Bool) -> Bytes.Bytes:
   Bytes.Bytes{+len, buf} = body
   Bytes.append(Bytes.from_string(encode_req.head(method, target, host, headers, len, close)), Bytes.Bytes{len, buf})
 
-def encode_req(+method: String, target: String, host: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes) -> Bytes.Bytes:
+def encode_req(+method: String, target: String, host: String, headers: Headers, body: Bytes.Bytes) -> Bytes.Bytes:
   encode_req.on(method, target, host, headers, body, True{})
 
 # Redirects (RFC 9110 §15.4, as WHATWG fetch applies them)
@@ -1729,7 +2093,7 @@ def encode_req(+method: String, target: String, host: String, headers: Map<&2, L
 
 # One request to make: headers are already lowercased (see req.put).
 type Hop is Type:
-  Hop{method: String, url: Url.Abs, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes}
+  Hop{method: String, url: Url.Abs, headers: Headers, body: Bytes.Bytes}
 
 def redirect.code(+s: U32) -> Bool:
   Bool.or(Bool.or(U32.is_eq(s, 301), U32.is_eq(s, 302)), Bool.or(U32.is_eq(s, 303), Bool.or(U32.is_eq(s, 307), U32.is_eq(s, 308))))
@@ -1738,52 +2102,49 @@ def redirect.origin(a: Url.Abs) -> String:
   Url.Abs{scheme, host, port, target} = a
   scheme ++ "://" ++ host ++ ":" ++ U32.show(port)
 
-def redirect.del(ks: List<&2, String>, m: Map<&2, List<&2, String>>) -> Map<&2, List<&2, String>>:
+def redirect.del(ks: List<&2, String>, m: Headers) -> Headers:
   match ks:
     case Nil{}:
       m
     case Con{k, t}:
-      redirect.del(t, Map.del(&2, List<&2, String>, m, k))
+      redirect.del(t, del(m, k))
 
-def redirect.credential(k: String) -> Bool:
-  +lower = String.to_lower(k)
-  Bool.or(String.eq(lower, "authorization"), Bool.or(String.eq(lower, "cookie"), String.eq(lower, "proxy-authorization")))
+def redirect.credential(name: String) -> Bool:
+  +k = String.to_lower(name)
+  Bool.or(String.eq(k, "authorization"), Bool.or(String.eq(k, "cookie"), String.eq(k, "proxy-authorization")))
 
-def redirect.leaf(drop: Bool, k: String, vs: List<&2, String>) -> Map<&2, List<&2, String>>:
+def redirect.own(drop: Bool, tag: U32, name: String, value: String, t: Headers) -> Headers:
   match drop:
     case True{}:
-      MTip{}
+      t
     case False{}:
-      MLeaf{k, vs}
+      HOwn{tag, name, value, t}
 
-# Collapse empty branches to keep the Patricia map valid for future inserts.
-def redirect.join(lo: Map<&2, List<&2, String>>, hi: Map<&2, List<&2, String>>, pos: Nat) -> Map<&2, List<&2, String>>:
-  match lo hi:
-    case MTip{} _:
-      hi
-    case _ MTip{}:
-      lo
-    case _ _:
-      MNode{pos, lo, hi}
+def redirect.raw(drop: Bool, tag: U32, src: Block, at: U32, n: U32, val: U32, vlen: U32, t: Headers) -> Headers:
+  match drop:
+    case True{}:
+      t
+    case False{}:
+      HRaw{tag, src, at, n, val, vlen, t}
 
-def redirect.strip(h: Map<&2, List<&2, String>>) -> Map<&2, List<&2, String>>:
+def redirect.strip(h: Headers) -> Headers:
   match h:
-    case MTip{}:
-      MTip{}
-    case MLeaf{+k, vs}:
-      redirect.leaf(redirect.credential(k), k, vs)
-    case MNode{pos, lo, hi}:
-      redirect.join(redirect.strip(lo), redirect.strip(hi), pos)
+    case HEnd{}:
+      HEnd{}
+    case HOwn{tag, +name, value, t}:
+      redirect.own(redirect.credential(String.to_lower(name)), tag, name, value, redirect.strip(t))
+    case HRaw{tag, +src, +at, +n, val, vlen, t}:
+      redirect.raw(redirect.credential(String.to_lower(block.text(src, at, n))), tag, src, at, n, val, vlen, redirect.strip(t))
 
-def redirect.cross(cross: Bool, h: Map<&2, List<&2, String>>) -> Map<&2, List<&2, String>>:
+def redirect.cross(cross: Bool, h: Headers) -> Headers:
   match cross:
     case True{}:
       redirect.strip(h)
     case False{}:
       h
 
-def redirect.hdrs(+h: Map<&2, List<&2, String>>, drop: Bool, cross: Bool) -> Map<&2, List<&2, String>>:
-  redirect.cross(cross, Bool.pick(Map<&2, List<&2, String>>, drop, redirect.del(["content-type", "content-encoding", "content-language", "content-location"], h), h))
+def redirect.hdrs(+h: Headers, drop: Bool, cross: Bool) -> Headers:
+  redirect.cross(cross, Bool.pick(Headers, drop, redirect.del(["content-type", "content-encoding", "content-language", "content-location"], h), h))
 
 # 303 turns any method but HEAD into GET; 301 and 302 turn POST into GET;
 # 307 and 308 keep method and body. A GET carries no body or body headers.
@@ -1795,7 +2156,7 @@ def redirect.body(drop: Bool, body: Bytes.Bytes) -> Bytes.Bytes:
     case False{}:
       body
 
-def redirect.to(+status: U32, +method: String, +from: Url.Abs, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, next: Maybe<&2, Url.Abs>) -> Maybe<&1, Hop>:
+def redirect.to(+status: U32, +method: String, +from: Url.Abs, headers: Headers, body: Bytes.Bytes, next: Maybe<&2, Url.Abs>) -> Maybe<&1, Hop>:
   match next:
     case None{}:
       None{}
@@ -1815,7 +2176,7 @@ def redirect.if(status: U32, h: Hop, loc: String, ok: Bool) -> Maybe<&1, Hop>:
       redirect.hop(status, h, loc)
 
 # The next request after a response, or None when it is not a redirect we follow.
-def redirect(+status: U32, +headers: Map<&2, List<&2, String>>, h: Hop) -> Maybe<&1, Hop>:
+def redirect(+status: U32, +headers: Headers, h: Hop) -> Maybe<&1, Hop>:
   redirect.if(status, h, header(headers, "location"), Bool.and(redirect.code(status), has_header(headers, "location")))
 
 # Cookies (RFC 6265bis §5)
@@ -2394,10 +2755,10 @@ def jar.put.all(xs: List<&2, String>, j: Jar, +a: Url.Abs) -> Jar:
       jar.put.all(t, jar.put.one(j, a, x), a)
 
 # Every set-cookie field of h, in order, as received from a.
-def jar.store.abs(j: Jar, +a: Url.Abs, +h: Map<&2, List<&2, String>>) -> Jar:
+def jar.store.abs(j: Jar, +a: Url.Abs, +h: Headers) -> Jar:
   jar.put.all(fields(h, "set-cookie"), j, a)
 
-def jar.store.url(j: Jar, u: Maybe<&2, Url.Abs>, +h: Map<&2, List<&2, String>>) -> Jar:
+def jar.store.url(j: Jar, u: Maybe<&2, Url.Abs>, +h: Headers) -> Jar:
   match u:
     case None{}:
       j
@@ -2446,11 +2807,11 @@ def jar.string(j: Jar, a: Url.Abs) -> String:
   String.join(cookie.pairs(List.sort(~Cookie, ~cookie.longer, cookie.pick(cs, host, cookie.target_path(target), String.eq(scheme, "https")))), "; ")
 
 # One cookie field: the caller's own cookie values first, then the jar's.
-def jar.header(+h: Map<&2, List<&2, String>>, +s: String) -> Map<&2, List<&2, String>>:
+def jar.header(+h: Headers, +s: String) -> Headers:
   +old = String.join(fields(h, "cookie"), "; ")
-  Bool.pick(Map<&2, List<&2, String>>, String.is_empty(s), h, set(h, "cookie", Bool.pick(String, String.is_empty(old), s, old ++ "; " ++ s)))
+  Bool.pick(Headers, String.is_empty(s), h, set(h, "cookie", Bool.pick(String, String.is_empty(old), s, old ++ "; " ++ s)))
 
-def jar.apply.url(j: Jar, u: Maybe<&2, Url.Abs>, +h: Map<&2, List<&2, String>>) -> Map<&2, List<&2, String>>:
+def jar.apply.url(j: Jar, u: Maybe<&2, Url.Abs>, +h: Headers) -> Headers:
   match u:
     case None{}:
       h
@@ -2459,11 +2820,11 @@ def jar.apply.url(j: Jar, u: Maybe<&2, Url.Abs>, +h: Map<&2, List<&2, String>>) 
 
 # The headers with the jar's cookies for a request to url in their cookie field (lowercase, as fetch
 # sends names). An unparsable url adds nothing.
-def jar.apply(j: Jar, url: String, +h: Map<&2, List<&2, String>>) -> Map<&2, List<&2, String>>:
+def jar.apply(j: Jar, url: String, +h: Headers) -> Headers:
   jar.apply.url(j, Url.absolute(url), h)
 
 # The jar, if any, that a fetch threads through its hops.
-def jar.opt.apply(m: Maybe<&2, Jar>, a: Url.Abs, +h: Map<&2, List<&2, String>>) -> Map<&2, List<&2, String>>:
+def jar.opt.apply(m: Maybe<&2, Jar>, a: Url.Abs, +h: Headers) -> Headers:
   match m:
     case None{}:
       h
@@ -2560,7 +2921,7 @@ type Route is Data:
 
 type Send is Type:
   Send{method: String, target: String, authority: String,
-    headers: Map<&2, List<&2, String>>, body: Bytes.Bytes}
+    headers: Headers, body: Bytes.Bytes}
 
 type TunnelStep is Type:
   TunnelRead{s: Socket, raw: String}
@@ -2743,23 +3104,6 @@ def h2.header.tokens(vs: List<&2, String>) -> List<&2, String>:
     case Con{value, rest}:
       List.append(&2, String, String.split(value, ','), h2.header.tokens(rest))
 
-def h2.header.nominated.one(enabled: Bool, vs: List<&2, String>,
-    rest: List<&2, String>) -> List<&2, String>:
-  match enabled:
-    case True{}:
-      List.append(&2, String, h2.header.tokens(vs), rest)
-    case False{}:
-      rest
-
-def h2.header.nominated(xs: List<&2, Sigma<&2, &2, String, _ => List<&2, String>>>) ->
-    List<&2, String>:
-  match xs:
-    case Nil{}:
-      Nil{}
-    case (name, values) <> tail:
-      h2.header.nominated.one(String.eq(String.to_lower(name), "connection"),
-        values, h2.header.nominated(tail))
-
 def h2.header.has(xs: List<&2, String>, +key: String) -> Bool:
   match xs:
     case Nil{}:
@@ -2807,8 +3151,8 @@ def proxy.connect.header(+authority: String, authorization: String) -> String:
 def pool.retry(+none: Bool, +idem: Bool) -> Bool:
   Bool.and(none, idem)
 
-def proxy.http.headers(headers: Map<&2, List<&2, String>>,
-    authorization: String) -> Map<&2, List<&2, String>>:
+def proxy.http.headers(headers: Headers,
+    authorization: String) -> Headers:
   match authorization:
     case SNil{}:
       headers
@@ -2819,18 +3163,17 @@ def proxy.absolute(scheme: String, host_field: String, target: String) -> String
   scheme ++ "://" ++ host_field ++ target
 
 def proxy.request(secure: Bool, +scheme: String, method: String,
-    +target: String, +hf: String, headers: Map<&2, List<&2, String>>,
+    +target: String, +hf: String, headers: Headers,
     body: Bytes.Bytes, authorization: String) -> Send:
   match secure:
     case True{}:
-      Send{method, target, hf, Map.del(&2, List<&2, String>, headers,
-        "proxy-authorization"), body}
+      Send{method, target, hf, del(headers, "proxy-authorization"), body}
     case False{}:
       Send{method, proxy.absolute(scheme, hf, target), hf,
         proxy.http.headers(headers, authorization), body}
 
 # The pool key, the request as sent, and the route to one origin, direct or through a proxy.
-def origin.route(+method: String, headers: Map<&2, List<&2, String>>,
+def origin.route(+method: String, headers: Headers,
     body: Bytes.Bytes, +hf: String, +scheme: String, +host: String, +port: U32,
     +target: String, +cert: Maybe<&2, Cert>, +ca: String, proxy: Proxy) ->
     String & Send & Route:
@@ -2914,15 +3257,15 @@ def fetch.policy(mode: Mode, left: Nat, h: Hop, m: Result<&1, &1, Err, Res>) -> 
       fetch.error(h, m)
 
 # A caller's own Accept-Encoding wins; enc is the codings fetch can undo.
-def accept.enc(+h: Map<&2, List<&2, String>>, +enc: String) -> Map<&2, List<&2, String>>:
-  Bool.pick(Map<&2, List<&2, String>>, has_header(h, "accept-encoding"), h, set(h, "accept-encoding", enc))
+def accept.enc(+h: Headers, +enc: String) -> Headers:
+  Bool.pick(Headers, has_header(h, "accept-encoding"), h, set(h, "accept-encoding", enc))
 
-def fetch.start(method: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, u: Maybe<&2, Url.Abs>, +enc: String) -> Next:
+def fetch.start(method: String, headers: Headers, body: Bytes.Bytes, u: Maybe<&2, Url.Abs>, +enc: String) -> Next:
   match u:
     case None{}:
       NDone{Fail{ErrUrl{}}}
     case Some{a}:
-      NGo{20n, Hop{method, a, accept.enc(req.put(Map.to_list(&2, List<&2, String>, headers), empty()), enc), body}}
+      NGo{20n, Hop{method, a, accept.enc(req.put(headers, empty()), enc), body}}
 
 # The redirect loop's state: the pool, what to do next, the client identity, the jar, and the CA file.
 def pool.next.ca(same: Bool, +ca: String) -> String:
@@ -3026,7 +3369,7 @@ def ce.go(cs: List<&2, String>, d: Dec) -> Dec:
         case DecSkip{}:
           DecSkip{}
 
-def decoded.pick(d: Dec, +status: U32, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes) -> Result<&1, &1, Err, Res>:
+def decoded.pick(d: Dec, +status: U32, headers: Headers, body: Bytes.Bytes) -> Result<&1, &1, Err, Res>:
   match d:
     case DecOk{b}:
       Done{Res{status, headers, b}}
@@ -3036,18 +3379,18 @@ def decoded.pick(d: Dec, +status: U32, headers: Map<&2, List<&2, String>>, body:
       Done{Res{status, headers, body}}
 
 # One copy decodes; the other is the body as sent, for a coding we cannot decode.
-def decoded.both(+status: U32, +headers: Map<&2, List<&2, String>>, cs: List<&2, String>, r: Bytes.Bytes & Bytes.Bytes) -> Result<&1, &1, Err, Res>:
+def decoded.both(+status: U32, +headers: Headers, cs: List<&2, String>, r: Bytes.Bytes & Bytes.Bytes) -> Result<&1, &1, Err, Res>:
   (a, body) = r
   decoded.pick(ce.go(cs, DecOk{a}), status, headers, body)
 
-def decoded.cs(+status: U32, +headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, cs: List<&2, String>) -> Result<&1, &1, Err, Res>:
+def decoded.cs(+status: U32, +headers: Headers, body: Bytes.Bytes, cs: List<&2, String>) -> Result<&1, &1, Err, Res>:
   match cs:
     case Nil{}:
       Done{Res{status, headers, body}}
     case Con{c, t}:
       decoded.both(status, headers, Con{c, t}, Bytes.clone(body))
 
-def decoded.go(empty: Bool, +status: U32, +headers: Map<&2, List<&2, String>>, body: Bytes.Bytes) -> Result<&1, &1, Err, Res>:
+def decoded.go(empty: Bool, +status: U32, +headers: Headers, body: Bytes.Bytes) -> Result<&1, &1, Err, Res>:
   match empty:
     case True{}:
       Done{Res{status, headers, body}}
@@ -3102,7 +3445,7 @@ def ce.known(cs: List<&2, String>, +ok: List<&2, String>) -> Bool:
     case Con{c, t}:
       Bool.and(ce.has(ok, c), ce.known(t, ok))
 
-def decoded.io.pick(m: Maybe<&1, Bytes.Bytes>, +status: U32, headers: Map<&2, List<&2, String>>) -> Result<&1, &1, Err, Res>:
+def decoded.io.pick(m: Maybe<&1, Bytes.Bytes>, +status: U32, headers: Headers) -> Result<&1, &1, Err, Res>:
   match m:
     case Some{b}:
       Done{Res{status, headers, b}}
@@ -3121,7 +3464,7 @@ def codings.add(has: Bool, +enc: String, +c: String) -> String:
 
 # gzip and deflate, then br and zstd when their C library loads.
 type Fetch is Type:
-  Fetch{method: String, url: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes}
+  Fetch{method: String, url: String, headers: Headers, body: Bytes.Bytes}
 
 def resolve.show(a: Url.Abs) -> String:
   Url.Abs{+scheme, host, port, +target} = a
@@ -3384,7 +3727,7 @@ def sh.next(+head: Bool, buf: Bytes.Bytes, +k: U32, m: Socket & Result<&1, &1, U
     case Done{p}:
       (s, sh.piece(head, buf, k, p))
 
-def stream.back(back: Maybe<&2, String>, +rb: Rb, +headers: Map<&2, List<&2, String>>) -> Maybe<&2, String>:
+def stream.back(back: Maybe<&2, String>, +rb: Rb, +headers: Headers) -> Maybe<&2, String>:
   Bool.pick(Maybe<&2, String>, Bool.and(Bool.not(rb.eof(rb)), Bool.not(res.conn_close(headers))), back, None{})
 
 # Reads until the final head is in; the body bytes that came with it are the first piece.
@@ -3433,8 +3776,8 @@ def up.sent(+tls: Bool, +ms: U32, +head: Bool, m: Socket & Result<&1, &1, U32 & 
     case Done{u}:
       Up{tls, s, ms, head, None{}}
 
-def up.head(+method: String, +target: String, +hf: String, +headers: Map<&2, List<&2, String>>) -> String:
-  request(method, target, set(set(set(req.put(Map.to_list(&2, List<&2, String>, headers), empty()), "host", hf), "connection", "close"), "transfer-encoding", "chunked"), "")
+def up.head(+method: String, +target: String, +hf: String, +headers: Headers) -> String:
+  request(method, target, set(set(set(req.put(headers, empty()), "host", hf), "connection", "close"), "transfer-encoding", "chunked"), "")
 
 def up.wrote(+tls: Bool, +ms: U32, +head: Bool, m: Socket & Result<&1, &1, U32 & String, Unit>) -> Up & Result<&2, &2, Err, Unit>:
   (s, r) = m
@@ -3484,7 +3827,7 @@ def bounded.sent(m: Socket & (U32 & Result<&1, &1, U32 & String, Unit>)) -> Sock
 
 def reply.bytes(res: Res, head: Bool, close: Bool) -> Bytes.Bytes:
   Res{+status, +headers, body} = res
-  encode.on(Res{status, Bool.pick(Map<&2, List<&2, String>>, close, set(headers, "connection", "close"), headers), body}, head)
+  encode.on(Res{status, Bool.pick(Headers, close, set(headers, "connection", "close"), headers), body}, head)
 
 def reply.fail.bytes(+status: U32) -> Res:
   Res{status, set(empty(), "connection", "close"), Bytes.from_string(reason(status))}
@@ -3634,7 +3977,7 @@ def sv.frame(+max: Nat, req: Req, +v11: Bool, rest: Bytes.Bytes, te: Bool) -> Tu
     case False{}:
       sv.cl(max, Req{method, path, headers, body}, v11, rest, parse_u32(header(headers, "content-length")))
 
-def sv.expects(+v11: Bool, +headers: Map<&2, List<&2, String>>) -> Bool:
+def sv.expects(+v11: Bool, +headers: Headers) -> Bool:
   Bool.and(v11, String.eq(String.to_lower(header(headers, "expect")), "100-continue"))
 
 def sv.got.head(+max: Nat, +v11: Bool, rest: Bytes.Bytes, req: Req) -> Turn:
@@ -3654,7 +3997,7 @@ def sv.parsed(+max: Nat, +v11: Bool, rest: Bytes.Bytes, g: Got) -> Turn:
 
 def sv.split(+max: Nat, +hlen: U32, +len: U32, r: Bytes.Bytes & Bytes.Bytes) -> Turn:
   (buf, hb) = r
-  +head = Bytes.to_string(hb)
+  +head = head.read(hb)
   sv.parsed(max, req.v11(head), bytes.snd(Bytes.slice(buf, hlen, (len - hlen : U32))), parse.whole(head))
 
 def sv.hit.none(big: Bool, buf: Bytes.Bytes) -> Turn:
@@ -4053,30 +4396,17 @@ type WriterMode is Data:
   WriteChunk{}
   WriteNone{}
 
-def writer.header.one(m: Map<&2, List<&2, String>>, +key: String, vs: List<&2, String>, framing: Bool) -> Map<&2, List<&2, String>>:
-  match framing:
-    case True{}:
-      m
-    case False{}:
-      Map.set(&2, List<&2, String>, m, key, vs)
+def writer.headers(h: Headers) -> Headers:
+  del(del(h, "content-length"), "transfer-encoding")
 
-def writer.headers(xs: List<&2, Sigma<&2, &2, String, _ => List<&2, String>>>, m: Map<&2, List<&2, String>>) -> Map<&2, List<&2, String>>:
-  match xs:
-    case Nil{}:
-      m
-    case (k, vs) <> rest:
-      +key = String.to_lower(k)
-      +framing = Bool.or(String.eq(key, "content-length"), String.eq(key, "transfer-encoding"))
-      writer.headers(rest, writer.header.one(m, key, vs, framing))
-
-def writer.plan.body(headers: Map<&2, List<&2, String>>, length: Maybe<&2, U32>) -> WriterMode & Map<&2, List<&2, String>>:
+def writer.plan.body(headers: Headers, length: Maybe<&2, U32>) -> WriterMode & Headers:
   match length:
     case Some{+n}:
       (WriteKnown{n}, set(headers, "content-length", U32.show(n)))
     case None{}:
       (WriteChunk{}, set(headers, "transfer-encoding", "chunked"))
 
-def writer.plan(nobody: Bool, headers: Map<&2, List<&2, String>>, length: Maybe<&2, U32>) -> WriterMode & Map<&2, List<&2, String>>:
+def writer.plan(nobody: Bool, headers: Headers, length: Maybe<&2, U32>) -> WriterMode & Headers:
   match nobody:
     case True{}:
       (WriteNone{}, headers)
@@ -4090,7 +4420,7 @@ def serve.write.after(settings: Limits, keep: Bool, rest: Bytes.Bytes, socket: M
     case Some{s}:
       Some{talk.after.keep(keep, settings, rest, s)}
 
-def writer.connection(keep: Bool, headers: Map<&2, List<&2, String>>) -> Map<&2, List<&2, String>>:
+def writer.connection(keep: Bool, headers: Headers) -> Headers:
   match keep:
     case True{}:
       headers

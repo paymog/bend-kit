@@ -354,7 +354,7 @@ def observe_next(+s: String, +xs: List<&2, String>, +closed: Bool, +head: Bool, 
         Equal.sym(Http.Rt, Http.rv.go(xs, closed, head, Http.RtBad{}), Http.RtBad{}, Prefix.bad(xs, closed, head)))
 
 def observe_next_read(test: Bool, +s: String, +xs: List<&2, String>, +closed: Bool, +head: Bool,
-    +status: U32, +headers: Map<&2, List<&2, String>>, -old: Bytes.Bytes,
+    +status: U32, +headers: Http.Headers, -old: Bytes.Bytes,
     +total: U32, +left: U32, +dst: Tree.Tree<U32>, +n: U32, +t: Tree.Tree<U32>, e: {U32.is_lt(n, left) == test : Bool}) ->
     {observe(Con{s, xs}, closed, head, Http.rl.feed(Http.Res{status, headers, old}, left, Head.Buf(total, dst), Head.Buf(n, t))) ==
       observe(xs, closed, head, next(head, Http.rl.feed(Http.Res{status, headers, old}, left, Head.Buf(total, dst), Head.Buf(n, t)), Bytes.from_string(s))) : Http.Frame}:
@@ -412,7 +412,7 @@ def reads_pair(+a: String, +b: String, +xs: List<&2, String>, +closed: Bool, +he
     size, Input.sum_words(a, b, limit, sum, fits), fits, within)
 
 # Start with the bytes already behind the parsed head, including an empty tail.
-def reads_from(+xs: List<&2, String>, +a: String, +closed: Bool, +head: Bool, +status: U32, +headers: Map<&2, List<&2, String>>,
+def reads_from(+xs: List<&2, String>, +a: String, +closed: Bool, +head: Bool, +status: U32, +headers: Http.Headers,
     +total: U32, +left: U32, +dst: Tree.Tree<U32>, +limit: Nat,
     +canon: Head.Canon(total, dst), +size: Head.Bounded(total, limit), +fits: MNat.le(limit, Lemmas.pow2(32n)),
     +within: MNat.le(U32.to_nat(left), U32.to_nat(total)), +sum: Input.TextBound(a ++ Close.flatten(xs), limit)) ->

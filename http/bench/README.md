@@ -21,11 +21,12 @@ Each op runs 20,000 times on one message:
 |---|---|
 | `serve_req` | the `parse_req` message as one socket piece, through the server's stream parser `Pure.sv.step`; Bend only |
 | `parse_req` | a 451-byte `POST` with 9 browser-like headers and a 26-byte JSON body |
+| `fetch_res` | the `parse_res` message as one socket piece, through the client's stream parser `Pure.rv.step`; Bend only |
 | `parse_res` | a 252-byte `200` with 6 headers and a 34-byte JSON body |
 | `encode_req` | a `POST` with 3 caller headers and the 26-byte body, 222 bytes out |
 | `encode_res` | a `200` with 4 caller headers and the 34-byte body, 200 bytes out |
 
-The parse checksum sums, over every message, the method and target lengths (for a request) or the status code (for a response), plus name length + value length + 1 per header, plus the body length. Bend's encoders add `host`, `connection`, and `content-length`, and write headers in sorted order, so the other encoders get the same headers. h11 moves `host` first, so the encode checksum sums a hash per line (`h = h*31 + c`, u32) and does not depend on line order. It adds the total output length. The checksums are `8200000`, `8200000`, `8300000`, `954665139`, and `4171655946`, in table order.
+The parse checksum sums, over every message, the method and target lengths (for a request) or the status code (for a response), plus name length + value length + 1 per header, plus the body length. Bend's encoders add `host`, `connection`, and `content-length`, so the other encoders get the same headers. h11 moves `host` first, so the encode checksum sums a hash per line (`h = h*31 + c`, u32) and does not depend on line order. It adds the total output length. The checksums are `8200000`, `8200000`, `8300000`, `8300000`, `954665139`, and `4171655946`, in table order.
 
 ### Results
 
@@ -39,6 +40,23 @@ M4 Pro, macOS 26.6.2, 2026-09-27. Median of three runs. Times are in ms for 20,0
 | encode_res | n/a | n/a | n/a | n/a | 277.4 (2.1x) | 132.6 (1.0x) |
 
 Versions: Bend 2.0.31, Apple clang 17.0.0 with llhttp 9.4.2, rustc 1.91.0 with httparse 1.10.1, Bun 1.3.14, Node 24.0.1, Python 3.14.6 with h11 0.16.0.
+
+### HTTP 0.49.0.0
+
+M4 Pro, macOS arm64, 2026-12-27, Bend 2.0.40. The machine was under heavy load, so this table counts CPU cycles from `/usr/bin/time -l`, not time. Each figure is the best of three runs, in thousands of cycles for one message. Both columns ran on the same machine and day.
+
+| op | http 0.48.0.0 | http 0.49.0.0 | gain |
+|---|---:|---:|---:|
+| serve_req | 88.0 | 30.6 | 2.9x |
+| fetch_res | 41.1 | 16.7 | 2.5x |
+| parse_req | 77.5 | 43.2 | 1.8x |
+| parse_res | 68.5 | 51.6 | 1.3x |
+| encode_req | 29.1 | 11.3 | 2.6x |
+| encode_res | 20.4 | 9.2 | 2.2x |
+
+A parsed head is now a list of 32-octet blocks, and each header field is an offset and a length in its block. One backward pass over the byte array finds every field. No map is built, and no string is built until someone reads a value. The checksum reads every name and value as a `String`, which costs about 9 thousand cycles of `serve_req`. Making the input `Bytes` from a `String` costs another 5 thousand. Without both, `sv.step` takes about 17 thousand cycles.
+
+`parse_req` and `parse_res` start from a `String`. No client or server path does that. `serve_req` and `fetch_res` are the paths that the server and the client use.
 
 ### HTTP 0.48.0.0
 
@@ -189,35 +207,6 @@ C, Rust, and JavaScript have no HTTP/1.1 message encoder short of a client or se
 - Bend times itself with `Time.mono`, a nanosecond clock.
 - These are micro-benchmarks on one machine.
 
-
-### Parse phase breakdown (Bend native)
-
-`parse_phases.bend` times `Http.parse` stages in isolation on the same 20,000×451-byte request as the codec bench (one native run, ms for the whole loop):
-
-```sh
-cd http/bench && bend parse_phases.bend -o out/parse_phases && ./out/parse_phases
-```
-
-| phase | ms (2026-09-26) | what it measures |
-|---|---:|---|
-| full | 480 | `Http.parse` |
-| split | 64 | `split_at_blank` |
-| whole | 68 | split, then `blank_end` on the head |
-| lines | 184 | split, then `String.lines` |
-| start_line | 194 | lines, then the first line → method/path/version |
-| field_ops | 243 | lines, then per header line: `drop_cr`, `split_colon` (lower inline), `trim` |
-| map_build | 417 | lines, then `parse.headers` → `Map` |
-| head_got | 477 | `parse.got` through head (no body rules) |
-| body_len | 453 | `map_build`, then body length / hold |
-
-Each row after `split` includes the rows it builds on. The `Map` build (about 175 ms) and `String.lines` (about 120 ms) are now the largest costs. `String.ends_with`, `String.trim_end`, and the old `drop_cr` each made a reversed copy; the single-pass versions removed most of the time they took.
-
-The 2026-09-29 header scan consumes lines as it builds the map instead of making
-`String.lines`' intermediate list. On one M4 Pro phase run, `full` changed from
-554 ms to 508 ms for 20,000 requests. The codec benchmark (five-run median)
-measured 607 ms for `parse_req` and 476 ms for `parse_res`, with the same
-checksums as C, Rust, JavaScript, and Python. Phase times and codec times are
-separate runs; do not compare their absolute values.
 
 ## Network
 

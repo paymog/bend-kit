@@ -444,38 +444,26 @@ def proxy.select(+scheme: String, +host: String, +port: U32) ->
       Bool.pick(String, secure, "HTTPS_PROXY", "HTTP_PROXY"))
     return Pure.proxy.choose(Pure.proxy.no_match(host, port, bypass), value)
 
-def h2.header.values(+name: String, +mode: U32, vs: List<&2, String>) -> List<&2, Hpack.Field>:
-  match vs:
-    case Nil{}:
-      Nil{}
-    case Con{v, tail}:
-      Hpack.Field{name, Pure.sanitize(v), mode} <> h2.header.values(name, mode, tail)
-
-def h2.header.item(skip: Bool, +name: String, vs: List<&2, String>,
-    tail: List<&2, Hpack.Field>) -> List<&2, Hpack.Field>:
+def h2.header.item(skip: Bool, +name: String, value: String, tail: List<&2, Hpack.Field>) -> List<&2, Hpack.Field>:
   match skip:
     case True{}:
       tail
     case False{}:
-      List.append(&2, Hpack.Field, h2.header.values(name, Pure.h2.header.mode(name), vs), tail)
+      Hpack.Field{name, Pure.sanitize(value), Pure.h2.header.mode(name)} <> tail
 
-def h2.header.items(xs: List<&2, Sigma<&2, &2, String, _ => List<&2, String>>>,
-    +nominated: List<&2, String>) -> List<&2, Hpack.Field>:
+def h2.header.items(xs: List<&2, Pure.Field>, +nominated: List<&2, String>) -> List<&2, Hpack.Field>:
   match xs:
     case Nil{}:
       Nil{}
-    case (name, values) <> tail:
-      +key = String.to_lower(name)
+    case Con{Pure.Field{+key, value}, tail}:
       h2.header.item(Bool.or(Pure.h2.header.skip(key), Pure.h2.header.has(nominated, key)),
-        key, values, h2.header.items(tail, nominated))
+        key, value, h2.header.items(tail, nominated))
 
 def h2.request.fields(+method: String, target: String, authority: String,
-    headers: Map<&2, List<&2, String>>) -> List<&2, Hpack.Field>:
-  +xs = Map.to_list(&2, List<&2, String>, headers)
-  List.append(&2, Hpack.Field,
-    [Hpack.Field{":method", method, 0}, Hpack.Field{":scheme", "https", 0},
-      Hpack.Field{":authority", authority, 0}, Hpack.Field{":path", target, 0}],
-    h2.header.items(xs, Pure.h2.header.nominated(xs)))
+    +headers: Pure.Headers) -> List<&2, Hpack.Field>:
+  Hpack.Field{":method", method, 0} <> Hpack.Field{":scheme", "https", 0} <>
+    Hpack.Field{":authority", authority, 0} <> Hpack.Field{":path", target, 0} <>
+    h2.header.items(Pure.list(headers), Pure.h2.header.tokens(Pure.fields(headers, "connection")))
 
 def h2.response.status(xs: List<&2, Hpack.Field>) -> Maybe<&2, U32>:
   match xs:
@@ -488,8 +476,8 @@ def h2.response.status(xs: List<&2, Hpack.Field>) -> Maybe<&2, U32>:
         case other:
           h2.response.status(tail)
 
-def h2.response.headers(xs: List<&2, Hpack.Field>, acc: Map<&2, List<&2, String>>) ->
-    Map<&2, List<&2, String>>:
+def h2.response.headers(xs: List<&2, Hpack.Field>, acc: Pure.Headers) ->
+    Pure.Headers:
   match xs:
     case Nil{}:
       acc
@@ -1107,7 +1095,7 @@ def pool.reused(p: Pool, +key: String, +tls: Bool, +ms: U32, +idem: Bool,
 # Copy only the reused HTTP/1.1 request body, for a stale-socket retry.
 def pool.idle.h1.bodies(p: Pool, +key: String, +tls: Bool, +ms: U32, +idem: Bool,
     s: Socket, +method: String, +target: String, +authority: String,
-    +headers: Map<&2, List<&2, String>>, r: Bytes.Bytes & Bytes.Bytes,
+    +headers: Pure.Headers, r: Bytes.Bytes & Bytes.Bytes,
     route: Pure.Route) -> IO(Pool & Result<&1, &1, Pure.Err, Pure.Res>):
   (wire, spare) = r
   do IO<Pool & Result<&1, &1, Pure.Err, Pure.Res>>:
@@ -1149,7 +1137,7 @@ def pool.origin.route(p: Pool, +method: String, +ms: U32, r: String & Pure.Send 
     pool.idle(taken, key, ms, Pure.pool.idempotent(method), request, route)
 
 def pool.origin.choice(p: Pool, +method: String, ms: U32,
-    headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, hf: String,
+    headers: Pure.Headers, body: Bytes.Bytes, hf: String,
     scheme: String, host: String, port: U32, target: String,
     cert: Maybe<&2, Pure.Cert>, +ca: String, choice: Maybe<&2, Pure.Proxy>) ->
     IO(Pool & Result<&1, &1, Pure.Err, Pure.Res>):
@@ -1161,7 +1149,7 @@ def pool.origin.choice(p: Pool, +method: String, ms: U32,
         scheme, host, port, target, cert, ca, proxy))
 
 def pool.origin(p: Pool, method: String, ms: U32,
-    headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, hf: String,
+    headers: Pure.Headers, body: Bytes.Bytes, hf: String,
     a: Url.Abs, known: Bool, cert: Maybe<&2, Pure.Cert>, +ca: String,
     choice: Maybe<&2, Pure.Proxy>) ->
     IO(Pool & Result<&1, &1, Pure.Err, Pure.Res>):
@@ -1179,7 +1167,7 @@ def pool.one.back(h: Pure.Hop, pr: Pool & Result<&1, &1, Pure.Err, Pure.Res>) ->
 
 # sent is headers plus any jar cookies; the hop keeps headers, so cookies never pile up across hops.
 def pool.one.of(p: Pool, +method: String, +url: Url.Abs,
-    headers: Map<&2, List<&2, String>>, sent: Map<&2, List<&2, String>>,
+    headers: Pure.Headers, sent: Pure.Headers,
     +ms: U32, r: Bytes.Bytes & Bytes.Bytes, cert: Maybe<&2, Pure.Cert>, +ca: String) ->
     IO(Pool & Result<&1, &1, Pure.Err, Pure.Res> & Pure.Hop):
   Url.Abs{+scheme, +host, +port, target} = url
@@ -1285,7 +1273,7 @@ def ce.io.go(cs: List<&2, String>, m: Maybe<&1, Bytes.Bytes>) -> IO(Maybe<&1, By
             n : Maybe<&1, Bytes.Bytes> <- ce.io.gz(Bool.or(String.eq(c, "gzip"), String.eq(c, "x-gzip")), c, b)
             ce.io.go(t, n)
 
-def decoded.io.run(known: Bool, +status: U32, +headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, cs: List<&2, String>) -> IO(Result<&1, &1, Pure.Err, Pure.Res>):
+def decoded.io.run(known: Bool, +status: U32, +headers: Pure.Headers, body: Bytes.Bytes, cs: List<&2, String>) -> IO(Result<&1, &1, Pure.Err, Pure.Res>):
   match known:
     case True{}:
       do IO<Result<&1, &1, Pure.Err, Pure.Res>>:
@@ -1294,7 +1282,7 @@ def decoded.io.run(known: Bool, +status: U32, +headers: Map<&2, List<&2, String>
     case False{}:
       IO.pure(Result<&1, &1, Pure.Err, Pure.Res>, Done{Pure.Res{status, headers, body}})
 
-def decoded.io.go(empty: Bool, +enc: String, +status: U32, +headers: Map<&2, List<&2, String>>, body: Bytes.Bytes) -> IO(Result<&1, &1, Pure.Err, Pure.Res>):
+def decoded.io.go(empty: Bool, +enc: String, +status: U32, +headers: Pure.Headers, body: Bytes.Bytes) -> IO(Result<&1, &1, Pure.Err, Pure.Res>):
   match empty:
     case True{}:
       IO.pure(Result<&1, &1, Pure.Err, Pure.Res>, Done{Pure.Res{status, headers, body}})
@@ -1334,12 +1322,12 @@ def pool.final(+enc: String, pr: Pool & Result<&1, &1, Pure.Err, Pure.Res> & May
     d : Result<&1, &1, Pure.Err, Pure.Res> <- fetch.final(enc, r)
     return (p, d)
 
-def pool.how.enc(+enc: String, p: Pool, method: String, url: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, ms: U32, mode: Pure.Mode, cert: Maybe<&2, Pure.Cert>, +ca: String) -> IO(Pool & Result<&1, &1, Pure.Err, Pure.Res>):
+def pool.how.enc(+enc: String, p: Pool, method: String, url: String, headers: Pure.Headers, body: Bytes.Bytes, ms: U32, mode: Pure.Mode, cert: Maybe<&2, Pure.Cert>, +ca: String) -> IO(Pool & Result<&1, &1, Pure.Err, Pure.Res>):
   do IO<Pool & Result<&1, &1, Pure.Err, Pure.Res>>:
     pr : Pool & Result<&1, &1, Pure.Err, Pure.Res> & Maybe<&2, Pure.Jar> <- pool.hops(mode, ms, Hops{p, Pure.fetch.start(method, headers, body, Url.absolute(url), enc), cert, None{}, ca})
     pool.final(enc, pr)
 
-def pool.how.cert(p: Pool, method: String, url: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, ms: U32, mode: Pure.Mode, cert: Maybe<&2, Pure.Cert>) -> IO(Pool & Result<&1, &1, Pure.Err, Pure.Res>):
+def pool.how.cert(p: Pool, method: String, url: String, headers: Pure.Headers, body: Bytes.Bytes, ms: U32, mode: Pure.Mode, cert: Maybe<&2, Pure.Cert>) -> IO(Pool & Result<&1, &1, Pure.Err, Pure.Res>):
   do IO<Pool & Result<&1, &1, Pure.Err, Pure.Res>>:
     enc : String <- codings()
     pool.how.enc(enc, p, method, url, headers, body, ms, mode, cert, "")
@@ -1347,27 +1335,27 @@ def pool.how.cert(p: Pool, method: String, url: String, headers: Map<&2, List<&2
 # pool.how(p, "GET", "https://example.com/x?y=1", headers, body, ms, mode) follows redirects
 # on p's idle sockets. Fail is a bad URL, a failed lookup, connect, handshake, send, read,
 # a malformed response, more than 20 redirects, or a step past ms. Bodies are bytes.
-def pool.how(p: Pool, method: String, url: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, ms: U32, mode: Pure.Mode) -> IO(Pool & Result<&1, &1, Pure.Err, Pure.Res>):
+def pool.how(p: Pool, method: String, url: String, headers: Pure.Headers, body: Bytes.Bytes, ms: U32, mode: Pure.Mode) -> IO(Pool & Result<&1, &1, Pure.Err, Pure.Res>):
   pool.how.cert(p, method, url, headers, body, ms, mode, None{})
 
-def pool.fetch.with(p: Pool, method: String, url: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, ms: U32) -> IO(Pool & Result<&1, &1, Pure.Err, Pure.Res>):
+def pool.fetch.with(p: Pool, method: String, url: String, headers: Pure.Headers, body: Bytes.Bytes, ms: U32) -> IO(Pool & Result<&1, &1, Pure.Err, Pure.Res>):
   pool.how(p, method, url, headers, body, ms, Pure.ModeFollow{})
 
-def pool.fetch(p: Pool, method: String, url: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes) -> IO(Pool & Result<&1, &1, Pure.Err, Pure.Res>):
+def pool.fetch(p: Pool, method: String, url: String, headers: Pure.Headers, body: Bytes.Bytes) -> IO(Pool & Result<&1, &1, Pure.Err, Pure.Res>):
   pool.fetch.with(p, method, url, headers, body, 30000)
 
-def pool.fetch.cert.with(p: Pool, method: String, url: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, chain: String, key: String, ms: U32) -> IO(Pool & Result<&1, &1, Pure.Err, Pure.Res>):
+def pool.fetch.cert.with(p: Pool, method: String, url: String, headers: Pure.Headers, body: Bytes.Bytes, chain: String, key: String, ms: U32) -> IO(Pool & Result<&1, &1, Pure.Err, Pure.Res>):
   pool.how.cert(p, method, url, headers, body, ms, Pure.ModeFollow{}, Some{Pure.Cert{chain, key}})
 
-def pool.fetch.cert(p: Pool, method: String, url: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, chain: String, key: String) -> IO(Pool & Result<&1, &1, Pure.Err, Pure.Res>):
+def pool.fetch.cert(p: Pool, method: String, url: String, headers: Pure.Headers, body: Bytes.Bytes, chain: String, key: String) -> IO(Pool & Result<&1, &1, Pure.Err, Pure.Res>):
   pool.fetch.cert.with(p, method, url, headers, body, chain, key, 30000)
 
-def pool.fetch.ca.with(p: Pool, method: String, url: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, ca: String, ms: U32) -> IO(Pool & Result<&1, &1, Pure.Err, Pure.Res>):
+def pool.fetch.ca.with(p: Pool, method: String, url: String, headers: Pure.Headers, body: Bytes.Bytes, ca: String, ms: U32) -> IO(Pool & Result<&1, &1, Pure.Err, Pure.Res>):
   do IO<Pool & Result<&1, &1, Pure.Err, Pure.Res>>:
     enc : String <- codings()
     pool.how.enc(enc, p, method, url, headers, body, ms, Pure.ModeFollow{}, None{}, ca)
 
-def pool.fetch.ca(p: Pool, method: String, url: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, ca: String) -> IO(Pool & Result<&1, &1, Pure.Err, Pure.Res>):
+def pool.fetch.ca(p: Pool, method: String, url: String, headers: Pure.Headers, body: Bytes.Bytes, ca: String) -> IO(Pool & Result<&1, &1, Pure.Err, Pure.Res>):
   pool.fetch.ca.with(p, method, url, headers, body, ca, 30000)
 
 # One request for fetch.all: the arguments of fetch, as a record.
@@ -1426,7 +1414,7 @@ def pool.jar.final(+enc: String, j: Pure.Jar, pr: Pool & Result<&1, &1, Pure.Err
     d : Result<&1, &1, Pure.Err, Pure.Res> <- fetch.final(enc, r)
     return (p, Maybe.default(&2, Pure.Jar, jar, j), d)
 
-def pool.jar.enc(+enc: String, p: Pool, +j: Pure.Jar, method: String, url: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes) -> IO(Pool & Pure.Jar & Result<&1, &1, Pure.Err, Pure.Res>):
+def pool.jar.enc(+enc: String, p: Pool, +j: Pure.Jar, method: String, url: String, headers: Pure.Headers, body: Bytes.Bytes) -> IO(Pool & Pure.Jar & Result<&1, &1, Pure.Err, Pure.Res>):
   do IO<Pool & Pure.Jar & Result<&1, &1, Pure.Err, Pure.Res>>:
     pr : Pool & Result<&1, &1, Pure.Err, Pure.Res> & Maybe<&2, Pure.Jar> <- pool.hops(Pure.ModeFollow{}, 30000, Hops{p, Pure.fetch.start(method, headers, body, Url.absolute(url), enc), None{}, Some{j}, ""})
     pool.jar.final(enc, j, pr)
@@ -1434,7 +1422,7 @@ def pool.jar.enc(+enc: String, p: Pool, +j: Pure.Jar, method: String, url: Strin
 # pool.fetch with a cookie jar (RFC 6265bis). Before every hop, redirects included, the jar's
 # cookies for that URL join the request's cookie field; after every response, redirects included,
 # its Set-Cookie fields go into the jar. The jar's clock is the caller's: advance it with jar.at.
-def pool.fetch.jar(p: Pool, j: Pure.Jar, method: String, url: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes) -> IO(Pool & Pure.Jar & Result<&1, &1, Pure.Err, Pure.Res>):
+def pool.fetch.jar(p: Pool, j: Pure.Jar, method: String, url: String, headers: Pure.Headers, body: Bytes.Bytes) -> IO(Pool & Pure.Jar & Result<&1, &1, Pure.Err, Pure.Res>):
   do IO<Pool & Pure.Jar & Result<&1, &1, Pure.Err, Pure.Res>>:
     enc : String <- codings()
     pool.jar.enc(enc, p, j, method, url, headers, body)
@@ -1445,32 +1433,32 @@ def fetch.end(pr: Pool & Result<&1, &1, Pure.Err, Pure.Res>) -> IO(Result<&1, &1
     return r
 
 # fetch is pool.how on a fresh pool that closes afterwards.
-def fetch.how(method: String, url: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, ms: U32, mode: Pure.Mode) -> IO(Result<&1, &1, Pure.Err, Pure.Res>):
+def fetch.how(method: String, url: String, headers: Pure.Headers, body: Bytes.Bytes, ms: U32, mode: Pure.Mode) -> IO(Result<&1, &1, Pure.Err, Pure.Res>):
   do IO<Result<&1, &1, Pure.Err, Pure.Res>>:
     pr : Pool & Result<&1, &1, Pure.Err, Pure.Res> <- pool.how(pool.new(), method, url, headers, body, ms, mode)
     fetch.end(pr)
 
-def fetch.with(method: String, url: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, ms: U32) -> IO(Result<&1, &1, Pure.Err, Pure.Res>):
+def fetch.with(method: String, url: String, headers: Pure.Headers, body: Bytes.Bytes, ms: U32) -> IO(Result<&1, &1, Pure.Err, Pure.Res>):
   fetch.how(method, url, headers, body, ms, Pure.ModeFollow{})
 
-def fetch.cert.with(method: String, url: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, chain: String, key: String, ms: U32) -> IO(Result<&1, &1, Pure.Err, Pure.Res>):
+def fetch.cert.with(method: String, url: String, headers: Pure.Headers, body: Bytes.Bytes, chain: String, key: String, ms: U32) -> IO(Result<&1, &1, Pure.Err, Pure.Res>):
   do IO<Result<&1, &1, Pure.Err, Pure.Res>>:
     pr : Pool & Result<&1, &1, Pure.Err, Pure.Res> <- pool.fetch.cert.with(pool.new(), method, url, headers, body, chain, key, ms)
     fetch.end(pr)
 
-def fetch.cert(method: String, url: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, chain: String, key: String) -> IO(Result<&1, &1, Pure.Err, Pure.Res>):
+def fetch.cert(method: String, url: String, headers: Pure.Headers, body: Bytes.Bytes, chain: String, key: String) -> IO(Result<&1, &1, Pure.Err, Pure.Res>):
   fetch.cert.with(method, url, headers, body, chain, key, 30000)
 
-def fetch.ca.with(method: String, url: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, ca: String, ms: U32) -> IO(Result<&1, &1, Pure.Err, Pure.Res>):
+def fetch.ca.with(method: String, url: String, headers: Pure.Headers, body: Bytes.Bytes, ca: String, ms: U32) -> IO(Result<&1, &1, Pure.Err, Pure.Res>):
   do IO<Result<&1, &1, Pure.Err, Pure.Res>>:
     pr : Pool & Result<&1, &1, Pure.Err, Pure.Res> <- pool.fetch.ca.with(pool.new(), method, url, headers, body, ca, ms)
     fetch.end(pr)
 
-def fetch.ca(method: String, url: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, ca: String) -> IO(Result<&1, &1, Pure.Err, Pure.Res>):
+def fetch.ca(method: String, url: String, headers: Pure.Headers, body: Bytes.Bytes, ca: String) -> IO(Result<&1, &1, Pure.Err, Pure.Res>):
   fetch.ca.with(method, url, headers, body, ca, 30000)
 
 # fetch.with and a 30 s step timeout.
-def fetch(method: String, url: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes) -> IO(Result<&1, &1, Pure.Err, Pure.Res>):
+def fetch(method: String, url: String, headers: Pure.Headers, body: Bytes.Bytes) -> IO(Result<&1, &1, Pure.Err, Pure.Res>):
   fetch.with(method, url, headers, body, 30000)
 
 def get(url: String) -> IO(Result<&1, &1, Pure.Err, Pure.Res>):
@@ -1488,7 +1476,7 @@ def retry.sleep(+v: String, n: Nat) -> IO(Unit):
     rnd : Result<&1, &1, U32 & String, U32> <- IO.random_u32()
     IO.sleep(Pure.retry.delay(v, now, n, Pure.retry.jitter(rnd)))
 
-def retry.one(+idem: Bool, +method: String, +url: String, +headers: Map<&2, List<&2, String>>,
+def retry.one(+idem: Bool, +method: String, +url: String, +headers: Pure.Headers,
     r: Bytes.Bytes & Bytes.Bytes) -> IO(Bytes.Bytes & Result<&1, &1, Pure.Err, Pure.Res> & Maybe<&2, String>):
   (body, spare) = r
   do IO<Bytes.Bytes & Result<&1, &1, Pure.Err, Pure.Res> & Maybe<&2, String>>:
@@ -1497,7 +1485,7 @@ def retry.one(+idem: Bool, +method: String, +url: String, +headers: Map<&2, List
 
 # left: retries still allowed. n: the retry to wait for next, 0 first.
 def retry.go(left: Nat, +n: Nat, +idem: Bool, +method: String, +url: String,
-    +headers: Map<&2, List<&2, String>>,
+    +headers: Pure.Headers,
     t: Bytes.Bytes & Result<&1, &1, Pure.Err, Pure.Res> & Maybe<&2, String>) -> IO(Result<&1, &1, Pure.Err, Pure.Res>):
   match left:
     case 0n:
@@ -1521,7 +1509,7 @@ def retry.go(left: Nat, +n: Nat, +idem: Bool, +method: String, +url: String,
 # Retry-After (seconds or HTTP-date, at most 30 s) when given, else the backoff. When retries
 # run out, the last response or error comes back as it was.
 def retry.start(enabled: Bool, n: U32, +method: String, +url: String,
-    +headers: Map<&2, List<&2, String>>, body: Bytes.Bytes) ->
+    +headers: Pure.Headers, body: Bytes.Bytes) ->
     IO(Result<&1, &1, Pure.Err, Pure.Res>):
   match enabled:
     case False{}:
@@ -1533,7 +1521,7 @@ def retry.start(enabled: Bool, n: U32, +method: String, +url: String,
         retry.go(U32.to_nat(n), 0n, True{}, method, url, headers, first)
 
 def fetch.retry(+n: U32, +method: String, +url: String,
-    +headers: Map<&2, List<&2, String>>, body: Bytes.Bytes) ->
+    +headers: Pure.Headers, body: Bytes.Bytes) ->
     IO(Result<&1, &1, Pure.Err, Pure.Res>):
   retry.start(Bool.and(U32.is_ne(n, 0), Pure.pool.idempotent(method)),
     n, method, url, headers, body)
@@ -1915,7 +1903,7 @@ def stream.reused(p: Pool, +ms: U32, +head: Bool, +idem: Bool, +key: String, rou
       stream.stale(Pure.pool.retry(none, idem), p, ms, head, key, route, spare, e)
 
 def stream.idle.h1(p: Pool, +ms: U32, +head: Bool, +idem: Bool, +key: String, route: Pure.Route,
-    +method: String, +target: String, +authority: String, +headers: Map<&2, List<&2, String>>,
+    +method: String, +target: String, +authority: String, +headers: Pure.Headers,
     bodies: Bytes.Bytes & Bytes.Bytes, c: Conn) -> IO(Pool & Result<&1, &1, Pure.Err, Stream>):
   (body, spare) = bodies
   do IO<Pool & Result<&1, &1, Pure.Err, Stream>>:
@@ -1958,7 +1946,7 @@ def stream.route(p: Pool, +ms: U32, r: String & Pure.Send & Pure.Route) -> IO(Po
       Pure.Send{method, target, authority, headers, body})
 
 def stream.origin.choice(p: Pool, +method: String, +ms: U32,
-    headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, hf: String,
+    headers: Pure.Headers, body: Bytes.Bytes, hf: String,
     scheme: String, host: String, port: U32, target: String,
     cert: Maybe<&2, Pure.Cert>, +ca: String, choice: Maybe<&2, Pure.Proxy>) ->
     IO(Pool & Result<&1, &1, Pure.Err, Stream>):
@@ -1970,7 +1958,7 @@ def stream.origin.choice(p: Pool, +method: String, +ms: U32,
         port, target, cert, ca, proxy))
 
 # cert and ca: the client identity and trusted CA file for this origin.
-def stream.origin(p: Pool, +method: String, +ms: U32, headers: Map<&2, List<&2, String>>,
+def stream.origin(p: Pool, +method: String, +ms: U32, headers: Pure.Headers,
     body: Bytes.Bytes, hf: String, a: Url.Abs, known: Bool,
     cert: Maybe<&2, Pure.Cert>, +ca: String, choice: Maybe<&2, Pure.Proxy>) ->
     IO(Pool & Result<&1, &1, Pure.Err, Stream>):
@@ -1987,7 +1975,7 @@ def stream.one.back(h: Pure.Hop, pr: Pool & Result<&1, &1, Pure.Err, Stream>) ->
   (p, h, r)
 
 # sent is headers plus any jar cookies; the hop keeps headers, so cookies never pile up across hops.
-def stream.one.of(p: Pool, +method: String, +url: Url.Abs, headers: Map<&2, List<&2, String>>, sent: Map<&2, List<&2, String>>,
+def stream.one.of(p: Pool, +method: String, +url: Url.Abs, headers: Pure.Headers, sent: Pure.Headers,
     +ms: U32, r: Bytes.Bytes & Bytes.Bytes, cert: Maybe<&2, Pure.Cert>, +ca: String) -> IO(Pool & Pure.Hop & Result<&1, &1, Pure.Err, Stream>):
   Url.Abs{+scheme, +host, +port, target} = url
   (body, wire) = r
@@ -2185,12 +2173,12 @@ def stream.init.pool(+enc: String, x: Pool & Maybe<&2, Pure.Jar> & Result<&1, &1
     s : Result<&1, &1, Pure.Err, Stream> <- stream.init(enc, r)
     return (p, jar, s)
 
-def stream.start(method: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, u: Maybe<&2, Url.Abs>) -> Sn:
+def stream.start(method: String, headers: Pure.Headers, body: Bytes.Bytes, u: Maybe<&2, Url.Abs>) -> Sn:
   match u:
     case None{}:
       SnDone{Fail{Pure.ErrUrl{}}}
     case Some{a}:
-      SnGo{20n, Pure.Hop{method, a, Pure.req.put(Map.to_list(&2, List<&2, String>, headers), Pure.empty()), body}}
+      SnGo{20n, Pure.Hop{method, a, Pure.req.put(headers, Pure.empty()), body}}
 
 def stream.only(x: Maybe<&2, Pure.Jar> & Result<&1, &1, Pure.Err, Stream>) -> Result<&1, &1, Pure.Err, Stream>:
   (jar, r) = x
@@ -2209,29 +2197,29 @@ def stream.unpooled(x: Pool & Maybe<&2, Pure.Jar> & Result<&1, &1, Pure.Err, Str
 
 # open.raw.how on a pool: each hop takes an idle socket to its origin when the pool has one.
 def pool.open.raw.how(p: Pool, mode: Pure.Mode, cert: Maybe<&2, Pure.Cert>, ca: String, jar: Maybe<&2, Pure.Jar>, method: String, url: String,
-    headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, +ms: U32) -> IO(Pool & Maybe<&2, Pure.Jar> & Result<&1, &1, Pure.Err, Stream>):
+    headers: Pure.Headers, body: Bytes.Bytes, +ms: U32) -> IO(Pool & Maybe<&2, Pure.Jar> & Result<&1, &1, Pure.Err, Stream>):
   stream.hops(mode, ms, (p, StreamHops{stream.start(method, headers, body, Url.absolute(url)), cert, jar, ca}))
 
 # A raw stream with every choice of fetch: mode for redirects, cert and ca for the first origin and each
 # same-origin hop ("" trusts the default store), and a jar that gives cookies to every hop and takes them
 # from every response. The jar comes back beside the stream. Body bytes and headers remain as sent.
 def open.raw.how(mode: Pure.Mode, cert: Maybe<&2, Pure.Cert>, ca: String, jar: Maybe<&2, Pure.Jar>, method: String, url: String,
-    headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, +ms: U32) -> IO(Maybe<&2, Pure.Jar> & Result<&1, &1, Pure.Err, Stream>):
+    headers: Pure.Headers, body: Bytes.Bytes, +ms: U32) -> IO(Maybe<&2, Pure.Jar> & Result<&1, &1, Pure.Err, Stream>):
   do IO<Maybe<&2, Pure.Jar> & Result<&1, &1, Pure.Err, Stream>>:
     x : Pool & Maybe<&2, Pure.Jar> & Result<&1, &1, Pure.Err, Stream> <- pool.open.raw.how(pool.new(), mode, cert, ca, jar, method, url, headers, body, ms)
     stream.unpooled(x)
 
 # Open a raw stream. It follows redirects, with no client certificate and no jar.
-def open.raw.with(method: String, url: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, +ms: U32) -> IO(Result<&1, &1, Pure.Err, Stream>):
+def open.raw.with(method: String, url: String, headers: Pure.Headers, body: Bytes.Bytes, +ms: U32) -> IO(Result<&1, &1, Pure.Err, Stream>):
   do IO<Result<&1, &1, Pure.Err, Stream>>:
     x : Maybe<&2, Pure.Jar> & Result<&1, &1, Pure.Err, Stream> <- open.raw.how(Pure.ModeFollow{}, None{}, "", None{}, method, url, headers, body, ms)
     return stream.only(x)
 
-def open.raw(method: String, url: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes) -> IO(Result<&1, &1, Pure.Err, Stream>):
+def open.raw(method: String, url: String, headers: Pure.Headers, body: Bytes.Bytes) -> IO(Result<&1, &1, Pure.Err, Stream>):
   open.raw.with(method, url, headers, body, 30000)
 
 def pool.open.how.enc(+enc: String, p: Pool, mode: Pure.Mode, cert: Maybe<&2, Pure.Cert>, ca: String, jar: Maybe<&2, Pure.Jar>, method: String, url: String,
-    headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, +ms: U32) -> IO(Pool & Maybe<&2, Pure.Jar> & Result<&1, &1, Pure.Err, Stream>):
+    headers: Pure.Headers, body: Bytes.Bytes, +ms: U32) -> IO(Pool & Maybe<&2, Pure.Jar> & Result<&1, &1, Pure.Err, Stream>):
   do IO<Pool & Maybe<&2, Pure.Jar> & Result<&1, &1, Pure.Err, Stream>>:
     x : Pool & Maybe<&2, Pure.Jar> & Result<&1, &1, Pure.Err, Stream> <-
       stream.hops(mode, ms, (p, StreamHops{stream.start(method, Pure.accept.enc(headers, enc), body, Url.absolute(url)), cert, jar, ca}))
@@ -2239,40 +2227,40 @@ def pool.open.how.enc(+enc: String, p: Pool, mode: Pure.Mode, cert: Maybe<&2, Pu
 
 # open.how on a pool. Give a stream back with pool.stream.close.
 def pool.open.how(p: Pool, mode: Pure.Mode, cert: Maybe<&2, Pure.Cert>, ca: String, jar: Maybe<&2, Pure.Jar>, method: String, url: String,
-    headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, +ms: U32) -> IO(Pool & Maybe<&2, Pure.Jar> & Result<&1, &1, Pure.Err, Stream>):
+    headers: Pure.Headers, body: Bytes.Bytes, +ms: U32) -> IO(Pool & Maybe<&2, Pure.Jar> & Result<&1, &1, Pure.Err, Stream>):
   do IO<Pool & Maybe<&2, Pure.Jar> & Result<&1, &1, Pure.Err, Stream>>:
     enc : String <- codings()
     pool.open.how.enc(enc, p, mode, cert, ca, jar, method, url, headers, body, ms)
 
-def pool.open.with(p: Pool, method: String, url: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, +ms: U32) -> IO(Pool & Result<&1, &1, Pure.Err, Stream>):
+def pool.open.with(p: Pool, method: String, url: String, headers: Pure.Headers, body: Bytes.Bytes, +ms: U32) -> IO(Pool & Result<&1, &1, Pure.Err, Stream>):
   do IO<Pool & Result<&1, &1, Pure.Err, Stream>>:
     x : Pool & Maybe<&2, Pure.Jar> & Result<&1, &1, Pure.Err, Stream> <- pool.open.how(p, Pure.ModeFollow{}, None{}, "", None{}, method, url, headers, body, ms)
     return pool.stream.only(x)
 
 # open on a pool: an idle socket to the origin when the pool has one, else a new one.
-def pool.open(p: Pool, method: String, url: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes) -> IO(Pool & Result<&1, &1, Pure.Err, Stream>):
+def pool.open(p: Pool, method: String, url: String, headers: Pure.Headers, body: Bytes.Bytes) -> IO(Pool & Result<&1, &1, Pure.Err, Stream>):
   pool.open.with(p, method, url, headers, body, 30000)
 
 def open.how.enc(+enc: String, mode: Pure.Mode, cert: Maybe<&2, Pure.Cert>, ca: String, jar: Maybe<&2, Pure.Jar>, method: String, url: String,
-    headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, +ms: U32) -> IO(Maybe<&2, Pure.Jar> & Result<&1, &1, Pure.Err, Stream>):
+    headers: Pure.Headers, body: Bytes.Bytes, +ms: U32) -> IO(Maybe<&2, Pure.Jar> & Result<&1, &1, Pure.Err, Stream>):
   do IO<Maybe<&2, Pure.Jar> & Result<&1, &1, Pure.Err, Stream>>:
     x : Pool & Maybe<&2, Pure.Jar> & Result<&1, &1, Pure.Err, Stream> <- pool.open.how.enc(enc, pool.new(), mode, cert, ca, jar, method, url, headers, body, ms)
     stream.unpooled(x)
 
 # open.raw.how, then each body piece decoded by Content-Encoding (see codings). Unknown codings stay raw.
 def open.how(mode: Pure.Mode, cert: Maybe<&2, Pure.Cert>, ca: String, jar: Maybe<&2, Pure.Jar>, method: String, url: String,
-    headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, +ms: U32) -> IO(Maybe<&2, Pure.Jar> & Result<&1, &1, Pure.Err, Stream>):
+    headers: Pure.Headers, body: Bytes.Bytes, +ms: U32) -> IO(Maybe<&2, Pure.Jar> & Result<&1, &1, Pure.Err, Stream>):
   do IO<Maybe<&2, Pure.Jar> & Result<&1, &1, Pure.Err, Stream>>:
     enc : String <- codings()
     open.how.enc(enc, mode, cert, ca, jar, method, url, headers, body, ms)
 
 # Follow redirects, then decode each body piece by Content-Encoding. No client certificate and no jar.
-def open.with(method: String, url: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, +ms: U32) -> IO(Result<&1, &1, Pure.Err, Stream>):
+def open.with(method: String, url: String, headers: Pure.Headers, body: Bytes.Bytes, +ms: U32) -> IO(Result<&1, &1, Pure.Err, Stream>):
   do IO<Result<&1, &1, Pure.Err, Stream>>:
     x : Maybe<&2, Pure.Jar> & Result<&1, &1, Pure.Err, Stream> <- open.how(Pure.ModeFollow{}, None{}, "", None{}, method, url, headers, body, ms)
     return stream.only(x)
 
-def open(method: String, url: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes) -> IO(Result<&1, &1, Pure.Err, Stream>):
+def open(method: String, url: String, headers: Pure.Headers, body: Bytes.Bytes) -> IO(Result<&1, &1, Pure.Err, Stream>):
   open.with(method, url, headers, body, 30000)
 
 # Upload: the request body sent in chunks (RFC 9112 §7.1). err: the first failed write.
@@ -2299,7 +2287,7 @@ def up.route(+ms: U32, r: String & Pure.Send & Pure.Route) -> IO(Result<&1, &1, 
     up.conn(c, ms, String.eq(method, "HEAD"), Pure.up.head(method, target, authority, headers))
 
 def up.origin.choice(+method: String, +ms: U32,
-    headers: Map<&2, List<&2, String>>, hf: String,
+    headers: Pure.Headers, hf: String,
     scheme: String, host: String, port: U32, target: String,
     cert: Maybe<&2, Pure.Cert>, +ca: String, choice: Maybe<&2, Pure.Proxy>) ->
     IO(Result<&1, &1, Pure.Err, Pure.Up>):
@@ -2310,7 +2298,7 @@ def up.origin.choice(+method: String, +ms: U32,
       up.route(ms, Pure.origin.route(method, headers, Bytes.new(0), hf, scheme, host,
         port, target, cert, ca, proxy))
 
-def up.origin(+method: String, +ms: U32, headers: Map<&2, List<&2, String>>,
+def up.origin(+method: String, +ms: U32, headers: Pure.Headers,
     hf: String, a: Url.Abs, known: Bool, cert: Maybe<&2, Pure.Cert>, +ca: String) ->
     IO(Result<&1, &1, Pure.Err, Pure.Up>):
   Url.Abs{+scheme, +host, +port, target} = a
@@ -2323,7 +2311,7 @@ def up.origin(+method: String, +ms: U32, headers: Map<&2, List<&2, String>>,
         up.origin.choice(method, ms, headers, hf, scheme, host, port, target,
           cert, ca, choice)
 
-def up.url(+method: String, +ms: U32, headers: Map<&2, List<&2, String>>,
+def up.url(+method: String, +ms: U32, headers: Pure.Headers,
     u: Maybe<&2, Url.Abs>, cert: Maybe<&2, Pure.Cert>, +ca: String) ->
     IO(Result<&1, &1, Pure.Err, Pure.Up>):
   match u:
@@ -2334,13 +2322,13 @@ def up.url(+method: String, +ms: U32, headers: Map<&2, List<&2, String>>,
 
 # cert and ca as in open.how. A streamed body cannot be replayed, so redirects are not followed.
 def upload.how(cert: Maybe<&2, Pure.Cert>, +ca: String, +method: String, url: String,
-    headers: Map<&2, List<&2, String>>, +ms: U32) -> IO(Result<&1, &1, Pure.Err, Pure.Up>):
+    headers: Pure.Headers, +ms: U32) -> IO(Result<&1, &1, Pure.Err, Pure.Up>):
   up.url(method, ms, headers, Url.absolute(url), cert, ca)
 
-def upload.with(+method: String, url: String, headers: Map<&2, List<&2, String>>, +ms: U32) -> IO(Result<&1, &1, Pure.Err, Pure.Up>):
+def upload.with(+method: String, url: String, headers: Pure.Headers, +ms: U32) -> IO(Result<&1, &1, Pure.Err, Pure.Up>):
   upload.how(None{}, "", method, url, headers, ms)
 
-def upload(+method: String, url: String, headers: Map<&2, List<&2, String>>) -> IO(Result<&1, &1, Pure.Err, Pure.Up>):
+def upload(+method: String, url: String, headers: Pure.Headers) -> IO(Result<&1, &1, Pure.Err, Pure.Up>):
   upload.with(method, url, headers, 30000)
 
 def up.put(+tls: Bool, s: Socket, +ms: U32, +head: Bool, +len: U32, piece: Bytes.Bytes, skip: Bool) -> IO(Pure.Up & Result<&2, &2, Pure.Err, Unit>):
@@ -2467,7 +2455,7 @@ def talk.after(settings: Pure.Limits, keep: Bool, rest: Bytes.Bytes, m: Socket &
     case Done{u}:
       (Pure.talk.after.keep(keep, settings, rest, s), Completion.HostAccepted{})
 
-def talk.send(+settings: Pure.Limits, s: Socket, rest: Bytes.Bytes, +headers: Map<&2, List<&2, String>>, v11: Bool, +head: Bool, res: Pure.Res) -> IO((Socket & Pure.Turn) & Completion.Outcome):
+def talk.send(+settings: Pure.Limits, s: Socket, rest: Bytes.Bytes, +headers: Pure.Headers, v11: Bool, +head: Bool, res: Pure.Res) -> IO((Socket & Pure.Turn) & Completion.Outcome):
   Pure.Limits{max, cap, hm, bm, im, wm} = settings
   Pure.Res{+status, +rh, body} = res
   +keep = Pure.serve.keep(headers, v11, status, rh)
@@ -2504,7 +2492,7 @@ def talk.completed(observer: Completion.Receipt, receipt: Completion.Receipt, +s
     return remaining
 
 def talk.respond(observer: Completion.Receipt, +settings: Pure.Limits, s: Socket, rest: Bytes.Bytes,
-  headers: Map<&2, List<&2, String>>, v11: Bool, head: Bool, reply: Reply) -> IO(Maybe<&1, Socket & Pure.Turn>):
+  headers: Pure.Headers, v11: Bool, head: Bool, reply: Reply) -> IO(Maybe<&1, Socket & Pure.Turn>):
   Reply{Pure.Res{+status, rh, body}, receipt} = reply
   do IO<Maybe<&1, Socket & Pure.Turn>>:
     sent : (Socket & Pure.Turn) & Completion.Outcome <- talk.send(settings, s, rest, headers, v11, head, Pure.Res{status, rh, body})
@@ -2926,7 +2914,7 @@ def serve.stream.feed(~S: Type, ~start: Pure.Req -> IO(S), ~piece: S -> Bytes.By
     case Some{st}:
       serve.stream.parts(~S, ~piece, parts, st)
 
-def serve.stream.respond(~S: Type, ~finish: S -> IO(Reply), ~observe: U32 -> Completion.Outcome -> IO(Unit), +settings: Pure.Limits, s: Socket, rest: Bytes.Bytes, +headers: Map<&2, List<&2, String>>, v11: Bool, +method: String, st: S & Bool) -> IO(Maybe<&1, Socket & Pure.Turn>):
+def serve.stream.respond(~S: Type, ~finish: S -> IO(Reply), ~observe: U32 -> Completion.Outcome -> IO(Unit), +settings: Pure.Limits, s: Socket, rest: Bytes.Bytes, +headers: Pure.Headers, v11: Bool, +method: String, st: S & Bool) -> IO(Maybe<&1, Socket & Pure.Turn>):
   (state, dropped) = st
   do IO<Maybe<&1, Socket & Pure.Turn>>:
     res : Reply <- finish(state)
@@ -3074,7 +3062,7 @@ type Writer is Type:
   Writer{s: Maybe<&1, Socket>, mode: Pure.WriterMode, until: Time.Duration, outcome: Completion.Outcome}
 
 type WriteHead<-S: Type> is Type:
-  WriteHead{status: U32, headers: Map<&2, List<&2, String>>, length: Maybe<&2, U32>, state: S, receipt: Completion.Receipt}
+  WriteHead{status: U32, headers: Pure.Headers, length: Maybe<&2, U32>, state: S, receipt: Completion.Receipt}
 
 def writer.sent(+mode: Pure.WriterMode, +until: Time.Duration, m: Socket & Result<&1, &1, U32 & String, Unit>) -> IO(Writer):
   (s, r) = m
@@ -3222,7 +3210,7 @@ def serve.write.open(~S: Type, ~write: S -> Writer -> Completion.Receipt -> IO(W
 def serve.write.send.plan(
   ~S: Type, ~write: S -> Writer -> Completion.Receipt -> IO(Writer & Completion.Receipt), ~dispose: S -> IO(Unit),
   observer: Completion.Receipt, receipt: Completion.Receipt, +settings: Pure.Limits, s: Socket, rest: Bytes.Bytes,
-  +keep: Bool, +head: Bool, +status: U32, state: S, plan: Pure.WriterMode & Map<&2, List<&2, String>>
+  +keep: Bool, +head: Bool, +status: U32, state: S, plan: Pure.WriterMode & Pure.Headers
 ) -> IO(Maybe<&1, Socket & Pure.Turn>):
   Pure.Limits{max, cap, hm, bm, im, wm} = settings
   (mode, headers) = plan
@@ -3237,10 +3225,10 @@ def serve.write.send.plan(
 
 def serve.write.send(
   ~S: Type, ~write: S -> Writer -> Completion.Receipt -> IO(Writer & Completion.Receipt), ~dispose: S -> IO(Unit), observer: Completion.Receipt, settings: Pure.Limits, s: Socket, rest: Bytes.Bytes,
-  +headers: Map<&2, List<&2, String>>, v11: Bool, +head: Bool, out: WriteHead<S>
+  +headers: Pure.Headers, v11: Bool, +head: Bool, out: WriteHead<S>
 ) -> IO(Maybe<&1, Socket & Pure.Turn>):
   WriteHead{+status, rh, length, state, receipt} = out
-  +normalized = Pure.writer.headers(Map.to_list(&2, List<&2, String>, rh), Pure.empty())
+  +normalized = Pure.writer.headers(rh)
   +keep = Pure.serve.keep(headers, v11, status, normalized)
   serve.write.send.plan(~S, ~write, ~dispose, observer, receipt, settings, s, rest, keep, head, status, state,
     Pure.writer.plan(Pure.frame.nobody(status, False{}), normalized, length))
