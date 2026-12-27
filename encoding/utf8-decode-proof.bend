@@ -55,10 +55,18 @@ def step(+s: Spec.Decoder, +b: U32) ->
     case Spec.State{n, lo, hi, cp, out}:
       handle(U32.is_eq(n, 0), b, n, lo, hi, cp, out)
 
+def finish.if(idle: Bool, +out: String) ->
+    {Enc.utf8.finish.if(idle, out) == String.reverse(Bool.pick(String, idle, out, Spec.emit(65533, out))) : String}:
+  match idle:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
 def finish(+s: Spec.Decoder) -> {Enc.utf8.finish(state(s)) == Spec.finish(s) : String}:
   match s:
     case Spec.State{n, lo, hi, cp, out}:
-      {==}
+      finish.if(U32.is_eq(n, 0), out)
 
 def Total(+actual: String, +expected: String) -> Type:
   {actual == expected : String} & Spec.scalars(actual)

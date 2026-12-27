@@ -113,10 +113,18 @@ def step.same(+s: E.Utf8, +b: U32) -> {state(E.utf8.step.st(s, b)) == H.utf8.ste
     case E.Utf8{+n, lo, hi, cp, text}:
       step(U32.is_eq(n, 0), n, lo, hi, cp, b, text)
 
+def finish.if(idle: Bool, +text: String) ->
+    {E.utf8.finish.if(idle, text) == String.reverse(Bool.pick(String, idle, text, H.utf8.bad(text))) : String}:
+  match idle:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
 def finish.same(+s: E.Utf8) -> {E.utf8.finish(s) == H.utf8.finish(state(s)) : String}:
   match s:
     case E.Utf8{n, lo, hi, cp, text}:
-      {==}
+      finish.if(U32.is_eq(n, 0), text)
 
 def decode.go(k: Nat, r: Array<U32> & U32, +i: U32, +s: E.Utf8) ->
     {E.utf8.decode.go(k, r, i, s) == H.utf8.decode.go(k, r, i, state(s)) : String}:

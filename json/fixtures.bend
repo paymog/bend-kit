@@ -68,6 +68,9 @@ def run.part0() -> IO(Unit):
     fx("u32_overflow_none", show.t5(Json.u32(num("4294967296"))), show.t5(None{}))
     # -1.25 is 0xBFF40000_00000000.
     fx("f64_exponent", show.t6(Json.f64(num("-12.5e-1"))), show.t6(Some{F64.F64{3220439040, 0}}))
+    fx("f64_nineteen_digits", show.t6(Json.f64(num("-9999999999999999999"))), show.t6(Some{F64.F64{3286325476, 1620131072}}))
+    fx("f64_halfway_even", show.t6(Json.f64(num("9007199254740993"))), show.t6(Some{F64.F64{1128267776, 0}}))
+    fx("f64_twenty_digits", show.t6(Json.f64(num("18446744073709551617.5"))), show.t6(Some{F64.F64{1139802112, 0}}))
     # §2: one value per text.
     fx("trailing_junk", show.t1(pb("null x")), show.t1(None{}))
     # §2: insignificant whitespace around structural characters.
