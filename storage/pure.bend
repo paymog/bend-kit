@@ -84,6 +84,14 @@ def Store.cat(-D: Data, -B: Data, xs: Store<D, B>, ys: Store<D, B>) -> Store<D, 
       StCon{k, o, Store.cat(D, B, r, ys)}
 
 # Some only when both halves loaded.
+# xs in reverse, then ys.
+def Store.onto(-D: Data, -B: Data, xs: Store<D, B>, ys: Store<D, B>) -> Store<D, B>:
+  match xs:
+    case StNil{}:
+      ys
+    case StCon{k, o, r}:
+      Store.onto(D, B, r, StCon{k, o, ys})
+
 def Tree.item(-B: Data, n: String, c: Maybe<&2, Tree<B>>, r: Maybe<&2, Tree<B>>) -> Maybe<&2, Tree<B>>:
   match c r:
     case Some{x} Some{y}:
@@ -401,11 +409,11 @@ def Index.admit(~D: Data, ~B: Data, ~cmp: D -> D -> Cmp, +s: Index(D, B), +claim
 
 # ---- SHA-256 content addressing on disk
 
-# Words in order. Eight share a node, because one node per word costs more than the hash.
+# Words in order. Fifteen share a node: with the rest, they fill a 16-slot block.
 type Words is Data:
   WsNil{}
   WsOne{word: U32, rest: Words}
-  WsEight{a: U32, b: U32, c: U32, d: U32, e: U32, f: U32, g: U32, h: U32, rest: Words}
+  WsMany{w0: U32, w1: U32, w2: U32, w3: U32, w4: U32, w5: U32, w6: U32, w7: U32, w8: U32, w9: U32, w10: U32, w11: U32, w12: U32, w13: U32, w14: U32, rest: Words}
 
 # File octets and the SHA-256 of their canonical file encoding.
 type Blob is Data:
@@ -430,28 +438,30 @@ def Words.ones(n: Nat, r: Array<U32> & U32, +i: U32, acc: Words) -> (Array<U32> 
       Words.ones(p, Array.get(U32, a, (i - 2 : U32)), (i - 1 : U32), WsOne{w, acc})
 
 # k words before index i into one group; each word read moves the others up one place.
-def Words.eight(k: Nat, r: Array<U32> & U32, +i: U32, a: U32, b: U32, c: U32, d: U32, e: U32, f: U32, g: U32, h: U32, acc: Words) -> (Array<U32> & U32) & Words:
+def Words.many(k: Nat, r: Array<U32> & U32, +i: U32, w0: U32, w1: U32, w2: U32, w3: U32, w4: U32, w5: U32, w6: U32, w7: U32, w8: U32, w9: U32, w10: U32, w11: U32, w12: U32, w13: U32, w14: U32, acc: Words) -> (Array<U32> & U32) & Words:
   match k:
     case 0n:
-      (r, WsEight{a, b, c, d, e, f, g, h, acc})
+      (r, WsMany{w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w11, w12, w13, w14, acc})
     case 1n+p:
       (x, w) = r
-      Words.eight(p, Array.get(U32, x, (i - 2 : U32)), (i - 1 : U32), w, a, b, c, d, e, f, g, acc)
+      Words.many(p, Array.get(U32, x, (i - 2 : U32)), (i - 1 : U32), w, w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w11, w12, w13, acc)
 
-# The n groups of eight words before index i; r is the array beside the word at i - 1.
-def Words.eights(n: Nat, +i: U32, s: (Array<U32> & U32) & Words) -> Words:
+# The n groups of 15 words before index i; r is the array beside the word at i - 1.
+def Words.groups(n: Nat, +i: U32, s: (Array<U32> & U32) & Words) -> Words:
   match n:
     case 0n:
       (r, acc) = s
       acc
     case 1n+p:
       (r, acc) = s
-      Words.eights(p, (i - 8 : U32), Words.eight(8n, r, i, 0, 0, 0, 0, 0, 0, 0, 0, acc))
+      Words.groups(p, (i - 15 : U32), Words.many(15n, r, i, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, acc))
 
 def Blob.pack(d: Digest, b: Bytes.Bytes) -> Blob:
   Bytes.Bytes{+len, buf} = b
   +n = ((len + 3) / 4 : U32)
-  Blob{len, Words.eights(U32.to_nat((n >> 3n : U32)), (n - (n .&. 7 : U32) : U32), Words.ones(U32.to_nat((n .&. 7 : U32)), Array.get(U32, buf, (n - 1 : U32)), n, WsNil{})), d}
+  +q = (n / 15 : U32)
+  +full = (q * 15 : U32)
+  Blob{len, Words.groups(U32.to_nat(q), full, Words.ones(U32.to_nat((n - full : U32)), Array.get(U32, buf, (n - 1 : U32)), n, WsNil{})), d}
 
 def Blob.write(ws: List<&2, U32>, a: Array<U32>, +i: U32) -> Array<U32>:
   match ws:
@@ -466,7 +476,7 @@ def Words.write(ws: Words, a: Array<U32>, +i: U32) -> Array<U32>:
       a
     case WsOne{w, t}:
       Words.write(t, Array.set(U32, a, i, w), (i + 1 : U32))
-    case WsEight{w0, w1, w2, w3, w4, w5, w6, w7, t}:
+    case WsMany{w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w11, w12, w13, w14, t}:
       a1 = Array.set(U32, a, (i + 0 : U32), w0)
       a2 = Array.set(U32, a1, (i + 1 : U32), w1)
       a3 = Array.set(U32, a2, (i + 2 : U32), w2)
@@ -475,7 +485,14 @@ def Words.write(ws: Words, a: Array<U32>, +i: U32) -> Array<U32>:
       a6 = Array.set(U32, a5, (i + 5 : U32), w5)
       a7 = Array.set(U32, a6, (i + 6 : U32), w6)
       a8 = Array.set(U32, a7, (i + 7 : U32), w7)
-      Words.write(t, a8, (i + 8 : U32))
+      a9 = Array.set(U32, a8, (i + 8 : U32), w8)
+      a10 = Array.set(U32, a9, (i + 9 : U32), w9)
+      a11 = Array.set(U32, a10, (i + 10 : U32), w10)
+      a12 = Array.set(U32, a11, (i + 11 : U32), w11)
+      a13 = Array.set(U32, a12, (i + 12 : U32), w12)
+      a14 = Array.set(U32, a13, (i + 13 : U32), w13)
+      a15 = Array.set(U32, a14, (i + 14 : U32), w14)
+      Words.write(t, a15, (i + 15 : U32))
 
 def Blob.bytes(x: Blob) -> Bytes.Bytes:
   Blob{+len, ws, d} = x
@@ -496,7 +513,7 @@ def Words.write.shift(ws: Words, a: Array<U32>, +j: U32, +lo: Nat, +hi: Nat, +ca
       Blob.write.last(U32.is_eq(carry, 0), a, j, carry)
     case WsOne{+w, t}:
       Words.write.shift(t, Array.set(U32, a, j, (carry .|. U32.shln(w, lo) : U32)), (j + 1 : U32), lo, hi, U32.shrn(w, hi))
-    case WsEight{+w0, +w1, +w2, +w3, +w4, +w5, +w6, +w7, t}:
+    case WsMany{+w0, +w1, +w2, +w3, +w4, +w5, +w6, +w7, +w8, +w9, +w10, +w11, +w12, +w13, +w14, t}:
       a1 = Array.set(U32, a, (j + 0 : U32), (carry .|. U32.shln(w0, lo) : U32))
       a2 = Array.set(U32, a1, (j + 1 : U32), (U32.shrn(w0, hi) .|. U32.shln(w1, lo) : U32))
       a3 = Array.set(U32, a2, (j + 2 : U32), (U32.shrn(w1, hi) .|. U32.shln(w2, lo) : U32))
@@ -505,7 +522,14 @@ def Words.write.shift(ws: Words, a: Array<U32>, +j: U32, +lo: Nat, +hi: Nat, +ca
       a6 = Array.set(U32, a5, (j + 5 : U32), (U32.shrn(w4, hi) .|. U32.shln(w5, lo) : U32))
       a7 = Array.set(U32, a6, (j + 6 : U32), (U32.shrn(w5, hi) .|. U32.shln(w6, lo) : U32))
       a8 = Array.set(U32, a7, (j + 7 : U32), (U32.shrn(w6, hi) .|. U32.shln(w7, lo) : U32))
-      Words.write.shift(t, a8, (j + 8 : U32), lo, hi, U32.shrn(w7, hi))
+      a9 = Array.set(U32, a8, (j + 8 : U32), (U32.shrn(w7, hi) .|. U32.shln(w8, lo) : U32))
+      a10 = Array.set(U32, a9, (j + 9 : U32), (U32.shrn(w8, hi) .|. U32.shln(w9, lo) : U32))
+      a11 = Array.set(U32, a10, (j + 10 : U32), (U32.shrn(w9, hi) .|. U32.shln(w10, lo) : U32))
+      a12 = Array.set(U32, a11, (j + 11 : U32), (U32.shrn(w10, hi) .|. U32.shln(w11, lo) : U32))
+      a13 = Array.set(U32, a12, (j + 12 : U32), (U32.shrn(w11, hi) .|. U32.shln(w12, lo) : U32))
+      a14 = Array.set(U32, a13, (j + 13 : U32), (U32.shrn(w12, hi) .|. U32.shln(w13, lo) : U32))
+      a15 = Array.set(U32, a14, (j + 14 : U32), (U32.shrn(w13, hi) .|. U32.shln(w14, lo) : U32))
+      Words.write.shift(t, a15, (j + 15 : U32), lo, hi, U32.shrn(w14, hi))
 
 
 # Loads and collections give up past this many levels. Each directory entry is one level.
@@ -532,16 +556,24 @@ def name.ok(+n: String) -> Bool:
 type Digest is Data:
   Digest{words: List<&2, U32>}
 
-def Digest.order(a: List<&2, U32>, b: List<&2, U32>) -> Cmp:
-  match a b:
-    case Nil{} Nil{}:
-      EQ{}
-    case Nil{} Con{y, t}:
+# c is the order of the words before a and b; the first difference decides.
+def Digest.order.go(a: List<&2, U32>, b: List<&2, U32>, c: Cmp) -> Cmp:
+  match a b c:
+    case _ _ LT{}:
       LT{}
-    case Con{x, s} Nil{}:
+    case _ _ GT{}:
       GT{}
-    case Con{+x, s} Con{+y, t}:
-      Order.string.fin(U32.cmp(x, y), Digest.order(s, t))
+    case Nil{} Nil{} EQ{}:
+      EQ{}
+    case Nil{} Con{y, t} EQ{}:
+      LT{}
+    case Con{x, s} Nil{} EQ{}:
+      GT{}
+    case Con{+x, s} Con{+y, t} EQ{}:
+      Digest.order.go(s, t, U32.cmp(x, y))
+
+def Digest.order(a: List<&2, U32>, b: List<&2, U32>) -> Cmp:
+  Digest.order.go(a, b, EQ{})
 
 # A total order on digests (the digest_cmp_ laws). It is not hex order.
 def Digest.cmp(a: Digest, b: Digest) -> Cmp:
@@ -605,6 +637,50 @@ def encode.file(+len: U32, ws: Words, h: Bytes.Bytes) -> Bytes.Bytes:
   Bytes.Bytes{+hl, hb} = h
   encode.file.pick(U32.is_eq((hl .&. 3 : U32), 0), len, ws, hl, Bytes.grow(hl, hb, (hl + len : U32)))
 
+# The four lowercase hex digits of the low two octets of x, as a word.
+def hex.quad(+x: U32) -> U32:
+  +v = (((x >> 4n) .&. 15) .|. ((x .&. 15) << 8n) .|. (((x >> 12n) .&. 15) << 16n) .|. (((x >> 8n) .&. 15) << 24n) : U32)
+  (v + 808464432 + ((((v + 101058054) >> 4n) .&. 16843009) * 39) : U32)
+
+# Writes the hex of n words from octet 4 * j + lo / 8 on; carry holds the octets of word j below lo.
+def Digest.write(n: Nat, ws: List<&2, U32>, a: Array<U32>, +j: U32, +lo: Nat, +hi: Nat, +carry: U32) -> Array<U32> & U32:
+  match n ws:
+    case 0n _:
+      (a, carry)
+    case 1n+p Nil{}:
+      Digest.write(p, Nil{}, Array.set(U32, Array.set(U32, a, j, (carry .|. U32.shln(808464432, lo) : U32)), (j + 1 : U32),
+        (U32.shrn(808464432, hi) .|. U32.shln(808464432, lo) : U32)), (j + 2 : U32), lo, hi, U32.shrn(808464432, hi))
+    case 1n+p Con{+w, t}:
+      +x = hex.quad(w)
+      +y = hex.quad((w >> 16n : U32))
+      Digest.write(p, t, Array.set(U32, Array.set(U32, a, j, (carry .|. U32.shln(x, lo) : U32)), (j + 1 : U32),
+        (U32.shrn(x, hi) .|. U32.shln(y, lo) : U32)), (j + 2 : U32), lo, hi, U32.shrn(y, hi))
+
+# Writes n and a newline; word j has room for k octets after the next one, and acc holds its others on top.
+def encode.name(n: String, k: Nat, a: Array<U32>, +j: U32, +acc: U32) -> Array<U32>:
+  match n k:
+    case SNil{} +k:
+      Array.set(U32, a, j, U32.shrn(((acc >> 8n) .|. 167772160 : U32), Nat.mul(8n, k)))
+    case SCon{Chr{c}, t} 0n:
+      encode.name(t, 3n, Array.set(U32, a, j, ((acc >> 8n) .|. (c << 24n) : U32)), (j + 1 : U32), 0)
+    case SCon{Chr{c}, t} 1n+p:
+      encode.name(t, p, a, j, ((acc >> 8n) .|. (c << 24n) : U32))
+
+def encode.item.rest(+len: U32, n: String, x: Array<U32> & U32) -> Bytes.Bytes:
+  (a, c) = x
+  Bytes.Bytes{len, encode.name(n, 0n, a, 33, ((c .|. 2097152) << 8n : U32))}
+
+def encode.item.child(+len: U32, n: String, r: List<&2, U32>, x: Array<U32> & U32) -> Bytes.Bytes:
+  (a, c) = x
+  encode.item.rest(len, n, Digest.write(8n, r, a, 17, 16n, 16n, (c .|. 8192 : U32)))
+
+# "item <child> <rest> <name>\n" in words: child starts at octet 5, rest at 70, and name at 135.
+def encode.item(+n: String, c: Digest, r: Digest) -> Bytes.Bytes:
+  match c r:
+    case Digest{x} Digest{y}:
+      +len = (136 + U32.from_nat(String.length(n)) : U32)
+      encode.item.child(len, n, y, Digest.write(8n, x, Array.set(U32, Bytes.alloc(len), 0, 1835365481), 1, 8n, 24n, 32))
+
 # The canonical encoding: "file <len>\n" and the octets, "end\n", or "item <child> <rest> <name>\n".
 def encode(o: Obj<Digest, Blob>) -> Bytes.Bytes:
   match o:
@@ -614,7 +690,7 @@ def encode(o: Obj<Digest, Blob>) -> Bytes.Bytes:
     case OEnd{}:
       Bytes.from_string("end\n")
     case OItem{n, c, r}:
-      Bytes.from_string("item " ++ Digest.hex(c) ++ " " ++ Digest.hex(r) ++ " " ++ n ++ "\n")
+      encode.item(n, c, r)
 
 
 def digest.of(r: U32 & Array<U32>) -> Digest:
