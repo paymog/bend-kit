@@ -1,50 +1,43 @@
 // Process
 // ======
-// Byte-exact octet strings, like wire/effs/wire.c.
+// Byte-exact octets in packed words, like wire/effs/wire.c.
 
 #ifndef PROCESS_BYTES
 #define PROCESS_BYTES
 
-static Term process_bytes(Env e, const char* p, u64 n) {
-  Term s    = term_pak(CID(SNil), 0);
-  u64  hole = 0;
-  for (u64 i = 0; i < n; i += 1) {
-    u64  l = heap_alloc(e, 1);
-    Term t = term_ctr(CID(SCon), l);
-    e.mem[l] = (uint8_t)p[i];
-    if (hole == 0) {
-      s = t;
-    } else {
-      e.mem[hole] = io_seal(e, t, CID(SCon));
+// (n, words): n bytes packed four to a word, low byte first, in the fewest 2^d
+// words that hold n, zero past n. Leans on the runtime's BUF block (blk_new,
+// blk_loc, blk_read, blk_write); recheck on a Bend upgrade.
+static Term process_words(Env e, const char* p, u64 n) {
+  u64  w    = (n + 3) / 4;
+  u64  d    = 0;
+  Term zero = 0;
+  while ((1ull << d) < w) {
+    d += 1;
+  }
+  Term a = blk_new(e, false, d, 0, 1, &zero);
+  u64  l = blk_loc(e.mem, a);
+  for (u64 k = 0; k < w; k += 1) {
+    u32 x = 0;
+    for (u64 j = 0; j < 4 && 4 * k + j < n; j += 1) {
+      x |= (u32)(uint8_t)p[4 * k + j] << (8 * j);
     }
-    hole = l + 1;
+    blk_write(e.mem, false, l, (u32)k, x);
   }
-  if (hole != 0) {
-    e.mem[hole] = io_seal(e, term_pak(CID(SNil), 0), CID(SCon));
-  }
-  return s;
+  return io_tup(e, (Term)n, a);
 }
 
-static char* process_octets(Env e, Term s, u64* len, bool* bad) {
-  u64   cap = 64;
-  u64   n   = 0;
-  char* buf = io_mem(malloc(cap));
-  *bad = false;
-  while (term_aux(s) == CID(SCon)) {
-    Term fb[2];
-    spare_free(e, cls_fit(2), ctr_take(e, s, 2, fb));
-    if (n + 1 > cap) {
-      cap *= 2;
-      buf = io_mem(realloc(buf, cap));
-    }
-    *bad = *bad || (u64)fb[0] > 255;
-    buf[n++] = (char)(fb[0] & 0xFF);
-    s = fb[1];
+// The first n bytes of a U32 BUF; n past its end fails with EINVAL.
+static char* process_words_octets(Env e, Term a, u64 n, u64* len, bool* bad) {
+  u64* H = e.mem;
+  *bad     = term_tag(a) != TAG_BUF || n > (4ull << blk_cls(a));
+  *len     = *bad ? 0 : n;
+  char* buf = io_mem(malloc(*len + 1));
+  u64   l   = *bad ? 0 : blk_loc(H, a);
+  for (u64 i = 0; i < *len; i += 1) {
+    buf[i] = (char)(blk_read(H, false, l, (u32)(i / 4)) >> (8 * (i % 4)));
   }
-  if (term_aux(s) != CID(SNil)) {
-    *bad = true;
-  }
-  *len = n;
+  term_drop(e, a);
   return buf;
 }
 
@@ -613,7 +606,7 @@ static ProcessJob* process_run_job_build(Env e, Term* f, IoWork* w) {
   char*       cwd     = io_cstr(e, f[3], &cwd_len);
   u64         in_len  = 0;
   bool        in_bad  = false;
-  char*       in      = process_octets(e, f[4], &in_len, &in_bad);
+  char*       in      = process_words_octets(e, f[5], (u32)f[4], &in_len, &in_bad);
   bad                 = bad || in_bad || io_nul(cwd, cwd_len);
   ProcessJob* j       = io_mem(calloc(1, sizeof(ProcessJob)));
   j->cmd              = cmd;
@@ -642,7 +635,7 @@ static Term process_run_raw_pack(Env e, IoWork* w) {
   } else {
     u32 code = process_exit_status(j->status);
     Term triple = io_tup(e, (Term)code,
-      io_tup(e, process_bytes(e, j->out, j->out_len), process_bytes(e, j->err, j->err_len)));
+      io_tup(e, process_words(e, j->out, j->out_len), process_words(e, j->err, j->err_len)));
     r = io_done(e, triple);
   }
   free(j->out);
@@ -809,9 +802,9 @@ Term run_bounded_raw_run(Env e, Term* f, IoWork* w) {
   if (!j) {
     return process_run_raw_pack(e, w);
   }
-  u32 ms         = (u32)f[5];
+  u32 ms         = (u32)f[6];
   j->deadline_ns = ms ? process_now_ns() + (u64)ms * 1000000ull : 0;
-  j->max_out     = (u32)f[6];
+  j->max_out     = (u32)f[7];
   j->group       = true;
   return io_work(w, process_run_bounded_call, process_run_raw_pack);
 }
@@ -997,7 +990,7 @@ static void process_stdin_read_call(IoWork* w) {
 
 static Term process_stdin_read_pack(Env e, IoWork* w) {
   Term r = w->code ? io_fail(e, w->code, NULL)
-    : io_done(e, process_bytes(e, w->data, w->size));
+    : io_done(e, process_words(e, w->data, w->size));
   free(w->data);
   return r;
 }
