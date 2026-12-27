@@ -5,7 +5,7 @@ import ./word-laws.bend as WL
 import ./LAWS.bend as Laws
 import ./sub-proof.bend as Sub
 import ./div-core-proof.bend as Div
-import ./mul-proof.bend as Mul
+import ./mul-core-proof.bend as Mul
 import ./narrow-proof.bend as Nar
 import ./sign-proof.bend as S
 import ./sign-bit-proof.bend as Bits
