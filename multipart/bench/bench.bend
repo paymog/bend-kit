@@ -94,10 +94,41 @@ def stop.dec(+name: String, t0: Time.Duration, r: Result<&1, &1, String, List<&1
     t1 : Time.Duration <- Time.mono()
     IO.print(name ++ "\t" ++ Time.Duration.show_ms(Time.Duration.sub(t1, t0)) ++ "\t" ++ U32.show(dec.sum(r)))
 
+def small.go(n: Nat, +i: U32) -> List<&1, Mp.Part>:
+  match n:
+    case 0n:
+      Nil{}
+    case 1n+p:
+      Con{Mp.Part{"field" ++ U32.show(i), None{}, None{}, Bytes.from_string("value " ++ U32.show(i))}, small.go(p, (i + 1 : U32))}
+
+# Bytes is used once, so each round decodes a copy.
+def small.loop(n: Nat, +len: U32, r: Bytes.Bytes & Bytes.Bytes, acc: U32) -> U32:
+  match n:
+    case 0n:
+      acc
+    case 1n+p:
+      (b, one) = r
+      small.loop(p, len, Bytes.slice(b, 0, len), (dec.sum(Mp.decode(B(), one)) + acc : U32))
+
+def small.of(r: Bytes.Bytes & U32) -> U32:
+  (b, +n) = r
+  small.loop(1000n, n, Bytes.slice(b, 0, n), 0)
+
+def stop.small(t0: Time.Duration, +h: U32) -> IO(Unit):
+  do IO<Unit>:
+    t1 : Time.Duration <- Time.mono()
+    IO.print("small\t" ++ Time.Duration.show_ms(Time.Duration.sub(t1, t0)) ++ "\t" ++ U32.show(h))
+
+def op.small(r: Bytes.Bytes & U32) -> IO(Unit):
+  do IO<Unit>:
+    t0 : Time.Duration <- Time.mono()
+    stop.small(t0, small.of(r))
+
 def op.decode(b: Bytes.Bytes) -> IO(Unit):
   do IO<Unit>:
     t0 : Time.Duration <- Time.mono()
     stop.dec("decode", t0, Mp.decode(B(), b))
+    op.small(Bytes.length(body(Mp.encode(B(), small.go(8n, 0)))))
 
 def op.encode(parts: List<&1, Mp.Part>) -> IO(Unit):
   do IO<Unit>:

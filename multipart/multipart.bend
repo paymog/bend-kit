@@ -23,12 +23,46 @@ def split1.cons(+h: U32, r: String & String) -> String & String:
   (a, b) = r
   (SCon{Chr{h}, a}, b)
 
+# h is the character before s, and hit tells whether it is c.
+def split1.go(s: String, hit: Bool, +h: U32, +c: U32) -> String & String:
+  match s hit:
+    case SNil{} True{}:
+      (SNil{}, SNil{})
+    case SCon{x, t} True{}:
+      (SNil{}, SCon{x, t})
+    case SNil{} False{}:
+      (SCon{Chr{h}, SNil{}}, SNil{})
+    case SCon{Chr{+x}, t} False{}:
+      split1.cons(h, split1.go(t, U32.is_eq(x, c), x, c))
+
 def split1(s: String, +c: U32) -> String & String:
   match s:
     case SNil{}:
       (SNil{}, SNil{})
-    case SCon{Chr{+h}, +t}:
-      Bool.pick(String & String, U32.is_eq(h, c), (SNil{}, t), split1.cons(h, split1(t, c)))
+    case SCon{Chr{+h}, t}:
+      split1.go(t, U32.is_eq(h, c), h, c)
+
+def trim_end.cons(h: Char, r: String, space: Bool) -> String:
+  match r:
+    case SNil{}:
+      match space:
+        case True{}:
+          SNil{}
+        case False{}:
+          SCon{h, SNil{}}
+    case SCon{a, t}:
+      SCon{h, SCon{a, t}}
+
+# String.trim_end without the two reversed copies.
+def trim_end(s: String) -> String:
+  match s:
+    case SNil{}:
+      SNil{}
+    case SCon{+h, t}:
+      trim_end.cons(h, trim_end(t), Char.is_space(h))
+
+def trim(s: String) -> String:
+  trim_end(String.trim_start(s))
 
 # Header parameters (RFC 2045 §5.1, RFC 7578 §4.2): key=token or key="quoted", split on ';'.
 # Keys are lowercased; a backslash escapes the next char inside quotes. An unterminated quote drops its parameter.
@@ -148,8 +182,29 @@ def esc(s: String) -> String:
       esc.one(c) ++ esc(t)
 
 # acc is reversed, so "%22" shows as "22%".
+def unesc.lf(hit: Bool, a: String) -> String:
+  match hit:
+    case True{}:
+      SCon{Chr{10}, String.drop(a, 3n)}
+    case False{}:
+      a
+
+def unesc.cr(hit: Bool, +a: String) -> String:
+  match hit:
+    case True{}:
+      SCon{Chr{13}, String.drop(a, 3n)}
+    case False{}:
+      unesc.lf(String.starts_with(a, "A0%"), a)
+
+def unesc.fix.if(hit: Bool, +a: String) -> String:
+  match hit:
+    case True{}:
+      SCon{Chr{34}, String.drop(a, 3n)}
+    case False{}:
+      unesc.cr(String.starts_with(a, "D0%"), a)
+
 def unesc.fix(+a: String) -> String:
-  Bool.pick(String, String.starts_with(a, "22%"), SCon{Chr{34}, String.drop(a, 3n)}, Bool.pick(String, String.starts_with(a, "D0%"), SCon{Chr{13}, String.drop(a, 3n)}, Bool.pick(String, String.starts_with(a, "A0%"), SCon{Chr{10}, String.drop(a, 3n)}, a)))
+  unesc.fix.if(String.starts_with(a, "22%"), a)
 
 def unesc.go(s: String, acc: String) -> String:
   match s:
@@ -338,31 +393,47 @@ def wait.big(st: Stage, r: Bytes.Bytes & U32, out: List<&1, Item>) -> Step:
 
 # What follows a delimiter match (RFC 2046 §5.1.1): "--", or transport padding then CRLF, makes it a
 # delimiter (0). Anything else makes it data, as "--Bextra" is for boundary B (1). Too few bytes: 2.
-def suffix.dash(s: String) -> U32:
-  match s:
-    case SNil{}:
-      2
-    case SCon{Chr{+c}, t}:
-      Bool.pick(U32, U32.is_eq(c, 45), 0, 1)
+type Sfx is Data:
+  SFirst{}
+  SPad{}
+  SDash{}
+  SLf{}
+  SData{}
 
-def suffix.lf(s: String) -> U32:
-  match s:
-    case SNil{}:
+def suffix.next(+c: U32) -> Sfx:
+  Bool.pick(Sfx, Bool.or(U32.is_eq(c, 32), U32.is_eq(c, 9)), SPad{}, Bool.pick(Sfx, U32.is_eq(c, 13), SLf{}, SData{}))
+
+def suffix.go(s: String, st: Sfx) -> U32:
+  match s st:
+    case SNil{} SData{}:
+      1
+    case SCon{h, t} SData{}:
+      1
+    case SNil{} _:
       2
-    case SCon{Chr{+c}, t}:
+    case SCon{Chr{+c}, t} SFirst{}:
+      suffix.go(t, Bool.pick(Sfx, U32.is_eq(c, 45), SDash{}, suffix.next(c)))
+    case SCon{Chr{+c}, t} SPad{}:
+      suffix.go(t, suffix.next(c))
+    case SCon{Chr{+c}, t} SDash{}:
+      Bool.pick(U32, U32.is_eq(c, 45), 0, 1)
+    case SCon{Chr{+c}, t} SLf{}:
       Bool.pick(U32, U32.is_eq(c, 10), 0, 1)
 
-def suffix(s: String, +first: Bool) -> U32:
-  match s:
-    case SNil{}:
-      2
-    case SCon{Chr{+c}, +t}:
-      Bool.pick(U32, Bool.and(first, U32.is_eq(c, 45)), suffix.dash(t), Bool.pick(U32, Bool.or(U32.is_eq(c, 32), U32.is_eq(c, 9)), suffix(t, False{}), Bool.pick(U32, U32.is_eq(c, 13), suffix.lf(t), 1)))
+def suffix(s: String, first: Bool) -> U32:
+  suffix.go(s, Bool.pick(Sfx, first, SFirst{}, SPad{}))
+
+def suffix.full(short: Bool, +k: U32, s: String) -> U32:
+  match short:
+    case False{}:
+      k
+    case True{}:
+      Bool.pick(U32, U32.is_eq(Bytes.count(s, 0), 64), 1, k)
 
 # ponytail: looks at 64 bytes past the match; padding longer than that counts as data.
 def suffix.win(+s: String) -> U32:
   +k = suffix(s, True{})
-  Bool.pick(U32, Bool.and(U32.is_eq(k, 2), U32.is_eq(Bytes.count(s, 0), 64)), 1, k)
+  suffix.full(U32.is_eq(k, 2), k, s)
 
 def suffix.of(r: Bytes.Bytes & Bytes.Bytes) -> Bytes.Bytes & U32:
   (buf, w) = r
@@ -419,8 +490,8 @@ def after.dash(r: Bytes.Bytes & Bool, out: List<&1, Item>) -> Step:
 def meta.line(r: String & String, st: Maybe<&2, String> & Maybe<&2, String>) -> Maybe<&2, String> & Maybe<&2, String>:
   (n, v) = r
   (cd, ct) = st
-  +key = String.to_lower(String.trim(n))
-  +val = String.trim(v)
+  +key = String.to_lower(trim(n))
+  +val = trim(v)
   (Bool.pick(Maybe<&2, String>, String.eq(key, "content-disposition"), Some{val}, cd), Bool.pick(Maybe<&2, String>, String.eq(key, "content-type"), Some{val}, ct))
 
 def meta.go(lines: List<&2, String>, st: Maybe<&2, String> & Maybe<&2, String>) -> Maybe<&2, String> & Maybe<&2, String>:
@@ -446,7 +517,7 @@ def head.form(ok: Bool, +ps: List<&2, Param>, ct: Maybe<&2, String>) -> Result<&
 
 def head.disp(r: String & String, ct: Maybe<&2, String>) -> Result<&1, &1, String, Item>:
   (ty, rest) = r
-  head.form(String.eq(String.to_lower(String.trim(ty)), "form-data"), params(rest), ct)
+  head.form(String.eq(String.to_lower(trim(ty)), "form-data"), params(rest), ct)
 
 def head.meta(r: Maybe<&2, String> & Maybe<&2, String>) -> Result<&1, &1, String, Item>:
   (cd, ct) = r
