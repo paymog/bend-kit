@@ -1,7 +1,7 @@
 import Base
 import bend-mathlib@0.8.0.0/nat.bend as MNat
-import bend-kit-scheduler@0.7.0.0/queue.bend as Q
-import bend-kit-scheduler@0.7.0.0/queue_laws.bend as QL
+import bend-kit-scheduler@0.7.0.1/queue.bend as Q
+import bend-kit-scheduler@0.7.0.1/queue_laws.bend as QL
 import bend-kit-collections@0.3.0.0/heap.bend as H
 import bend-kit-collections@0.3.0.0/LAWS.bend as CL
 import bend-kit-resources@0.1.0.1/resources.bend as Res

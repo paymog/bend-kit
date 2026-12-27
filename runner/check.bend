@@ -2,7 +2,7 @@ import Base
 import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-kit-journal@0.5.0.0/journal.bend as J
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
-import bend-kit-scheduler@0.7.0.0/queue.bend as Q
+import bend-kit-scheduler@0.7.0.1/queue.bend as Q
 import bend-kit-files@0.6.0.0/files.bend as Files
 import bend-kit-collections@0.3.0.0/heap.bend as H
 import bend-kit-collections@0.3.0.0/omap.bend as O
