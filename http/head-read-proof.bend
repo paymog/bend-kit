@@ -15,7 +15,7 @@ import bend-mathlib@0.8.0.0/nat.bend as MNat
 def Tail(+s: String, +i: U32) -> String:
   Cut.tail_text(Local.count(s, 0), Packed.from_string(s), U32.add(i, 4))
 
-def Text(+s: String, +i: U32) -> String:
+def Text(+s: String, +i: U32) -> Http.Head:
   Cut.head_text(Local.count(s, 0), Packed.from_string(s), U32.add(i, 4))
 
 def Hit(+s: String, +i: U32) -> Data:

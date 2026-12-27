@@ -18,7 +18,7 @@ import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 
 def Fields() -> Data:
-  Map<&2, List<&2, String>>
+  Http.Headers
 
 def BodySplit(+reads: List<&2, String>, +s: String, +closed: Bool, +head: Bool, +status: U32, +fields: Fields(), +rb: Http.Rb, +m: Maybe<&2, U32>) -> Type:
   {Len.observe(reads, closed, head, Http.rv.body(m, Http.Res{status, fields, Bytes.new(0)}, rb, Bytes.from_string(s))) ==

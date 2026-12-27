@@ -53,7 +53,7 @@ def Laws.req_roundtrip(method, target, host, headers, body, limit, bound, fits, 
   Request.roundtrip(method, target, host, headers, body, limit, bound, fits, octets, boundary, valid)
 
 def Headers() -> Data:
-  Map<&2, List<&2, String>>
+  Http.Headers
 
 def strip_and(+a: Bool, +b: Bool, l: {a == True{} : Bool}, r: {b == True{} : Bool}) ->
     {Bool.and(a, b) == True{} : Bool}:
@@ -61,50 +61,37 @@ def strip_and(+a: Bool, +b: Bool, l: {a == True{} : Bool}, r: {b == True{} : Boo
   %Equal.sym(Bool, b, True{}, r) : {Bool.and(True{}, _) == True{} : Bool}
   {==}
 
-def strip_join(+lo: Headers, +hi: Headers, +pos: Nat,
-    l: {Laws.credential_free(lo) == True{} : Bool},
-    r: {Laws.credential_free(hi) == True{} : Bool}) ->
-    {Laws.credential_free(Http.redirect.join(lo, hi, pos)) == True{} : Bool}:
-  match lo hi:
-    case MTip{} MTip{}:
-      {==}
-    case MTip{} MLeaf{k, vs}:
-      r
-    case MTip{} MNode{p, a, b}:
-      r
-    case MLeaf{k, vs} MTip{}:
-      l
-    case MNode{p, a, b} MTip{}:
-      l
-    case MLeaf{k, vs} MLeaf{k2, vs2}:
-      strip_and(Laws.credential_free(lo), Laws.credential_free(hi), l, r)
-    case MLeaf{k, vs} MNode{p, a, b}:
-      strip_and(Laws.credential_free(lo), Laws.credential_free(hi), l, r)
-    case MNode{p, a, b} MLeaf{k, vs}:
-      strip_and(Laws.credential_free(lo), Laws.credential_free(hi), l, r)
-    case MNode{p, a, b} MNode{q, c, d}:
-      strip_and(Laws.credential_free(lo), Laws.credential_free(hi), l, r)
-
-def strip_leaf(d: Bool, +k: String, +vs: List<&2, String>, e: {d == Http.redirect.credential(k) : Bool}) ->
-    {Laws.credential_free(Http.redirect.leaf(d, k, vs)) == True{} : Bool}:
+def strip_own(d: Bool, +tag: U32, +name: String, +value: String, +t: Headers,
+    e: {d == Http.redirect.credential(String.to_lower(name)) : Bool}, ih: {Laws.credential_free(Http.list(t)) == True{} : Bool}) ->
+    {Laws.credential_free(Http.list(Http.redirect.own(d, tag, name, value, t))) == True{} : Bool}:
   match d:
     case True{}:
-      {==}
+      ih
     case False{}:
-      %e : {Bool.not(_) == True{} : Bool}
-      {==}
+      strip_and(Bool.not(Http.redirect.credential(String.to_lower(name))), Laws.credential_free(Http.list(t)),
+        (%e : {Bool.not(_) == True{} : Bool}; {==}), ih)
 
-def strip_safe(+h: Headers) -> {Laws.credential_free(Http.redirect.strip(h)) == True{} : Bool}:
+def strip_raw(d: Bool, +tag: U32, +src: Http.Block, +at: U32, +n: U32, +val: U32, +vlen: U32, +t: Headers,
+    e: {d == Http.redirect.credential(String.to_lower(Http.block.text(src, at, n))) : Bool}, ih: {Laws.credential_free(Http.list(t)) == True{} : Bool}) ->
+    {Laws.credential_free(Http.list(Http.redirect.raw(d, tag, src, at, n, val, vlen, t))) == True{} : Bool}:
+  match d:
+    case True{}:
+      ih
+    case False{}:
+      strip_and(Bool.not(Http.redirect.credential(String.to_lower(Http.block.text(src, at, n)))), Laws.credential_free(Http.list(t)),
+        (%e : {Bool.not(_) == True{} : Bool}; {==}), ih)
+
+def strip_safe(+h: Headers) -> {Laws.credential_free(Http.list(Http.redirect.strip(h))) == True{} : Bool}:
   match h:
-    case MTip{}:
+    case Http.HEnd{}:
       {==}
-    case MLeaf{k, vs}:
-      strip_leaf(Http.redirect.credential(k), k, vs, {==})
-    case MNode{pos, lo, hi}:
-      strip_join(Http.redirect.strip(lo), Http.redirect.strip(hi), pos, strip_safe(lo), strip_safe(hi))
+    case Http.HOwn{tag, +name, value, t}:
+      strip_own(Http.redirect.credential(String.to_lower(name)), tag, name, value, Http.redirect.strip(t), {==}, strip_safe(t))
+    case Http.HRaw{tag, +src, +at, +n, val, vlen, t}:
+      strip_raw(Http.redirect.credential(String.to_lower(Http.block.text(src, at, n))), tag, src, at, n, val, vlen, Http.redirect.strip(t), {==}, strip_safe(t))
 
 def redirect_origin(same: Bool, +h: Headers) ->
-    {Bool.or(same, Laws.credential_free(Http.redirect.cross(Bool.not(same), h))) == True{} : Bool}:
+    {Bool.or(same, Laws.credential_free(Http.list(Http.redirect.cross(Bool.not(same), h)))) == True{} : Bool}:
   match same:
     case True{}:
       {==}

@@ -3,9 +3,9 @@
 An HTTP/1.1 and HTTP/2 client, and an HTTP/1.1 server. Bodies are packed `Bytes`.
 
 ```bend
-import bend-kit-http@0.48.0.0/http.bend as Http
-import bend-kit-http@0.48.0.0/pure.bend as Pure
-import bend-kit-http@0.48.0.0/completion.bend as Completion
+import bend-kit-http@0.49.0.0/http.bend as Http
+import bend-kit-http@0.49.0.0/pure.bend as Pure
+import bend-kit-http@0.49.0.0/completion.bend as Completion
 ```
 
 `Pure.Body` uses `bend-kit-bytes@0.4.0.0`. JSON values for `post.json` use `bend-kit-json@0.8.0.0`. DNS lookup uses `bend-kit-dns@0.9.0.0`. TLS uses `bend-kit-wire@0.4.9.0`.
@@ -20,8 +20,8 @@ HTTPS needs OpenSSL 3. On macOS, `brew install openssl@3`. Set `BEND_LIBSSL` if 
 
 ```bend
 import Base
-import bend-kit-http@0.48.0.0/http.bend as Http
-import bend-kit-http@0.48.0.0/pure.bend as Pure
+import bend-kit-http@0.49.0.0/http.bend as Http
+import bend-kit-http@0.49.0.0/pure.bend as Pure
 
 def show(got: Result<&1, &1, Pure.Err, Pure.Res>) -> IO(Unit):
   match got:
@@ -65,7 +65,7 @@ HTTPS fetches and response streams offer `h2,http/1.1` through ALPN. An HTTP/2 r
 
 ## Headers and bodies
 
-A header map is `Map<String, List<String>>`. Names are lowercase after parse. `empty` is an empty map. `set` replaces one name. `add` appends. `header` is the first value, or `""`. `fields` is the list. Repeated `Set-Cookie` lines stay separate. A second `Host` or `Content-Length` is rejected.
+`Pure.Headers` holds the fields in arrival order. A parsed message keeps its head as packed bytes, and each field is a slice of it, so a value becomes a `String` only when you read it. Names compare without case. `empty` has no fields. `set` replaces one name. `add` appends. `del` removes one name. `header` is the first value, or `""`. `fields` is every value of one name. `has_header` tests for a name. `list` is every field as `Field{name, value}`, with lowercase names. Build headers with `set` and `add`, not with the constructors. Repeated `Set-Cookie` lines stay separate. A second `Host` or `Content-Length` is rejected.
 
 `from_string` and `to_string` convert a byte string, one `Char` per octet. `length` returns the body and its length. `text` decodes UTF-8 and replaces a bad byte with U+FFFD. `json` parses the body in place. `Url.form` builds an `application/x-www-form-urlencoded` body.
 
@@ -95,9 +95,9 @@ A convenience handler returns `IO(Reply)`. `Reply` is the `Res` plus a completio
 
 ```bend
 import Base
-import bend-kit-http@0.48.0.0/http.bend as Http
-import bend-kit-http@0.48.0.0/pure.bend as Pure
-import bend-kit-http@0.48.0.0/completion.bend as Completion
+import bend-kit-http@0.49.0.0/http.bend as Http
+import bend-kit-http@0.49.0.0/pure.bend as Pure
+import bend-kit-http@0.49.0.0/completion.bend as Completion
 
 def hello(req: Pure.Req) -> IO(Http.Reply):
   Pure.Req{method, path, headers, body} = req

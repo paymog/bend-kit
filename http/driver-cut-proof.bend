@@ -13,8 +13,8 @@ import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 
-def head_text(+n: U32, +t: Tree.Tree<U32>, +w: U32) -> String:
-  Bytes.to_string(Bulk.slice(n, t, 0, w))
+def head_text(+n: U32, +t: Tree.Tree<U32>, +w: U32) -> Http.Head:
+  Http.head.read(Bulk.slice(n, t, 0, w))
 
 def tail_text(+n: U32, +t: Tree.Tree<U32>, +w: U32) -> String:
   Lane.drop_s(U32.to_nat(w), Bytes.to_string(Head.Buf(n, t)))
@@ -118,7 +118,7 @@ def response_append_of(+a: U32, +x: Tree.Tree<U32>, +b: U32, +y: Tree.Tree<U32>,
       Http.hs.parsed(head, k, Bytes.from_string(r), Http.parse.res.whole(new)),
       response_hit(n, t, i, head, k, limit, canon, s2, fits, room, hit)) :
     {_ == Http.hs.parsed(head, k, Bytes.from_string(rr), Http.parse.res.whole(old)) : Http.Hs}
-  %Equal.sym(String, new, old, Cut.head_same(a, x, n, t, tail, w, limit, ca, canon, s1, s2, fits, in_old, text)) :
+  %Equal.sym(Http.Head, new, old, Cut.head_read_same(a, x, n, t, tail, w, limit, ca, canon, s1, s2, fits, in_old, text)) :
     {Http.hs.parsed(head, k, Bytes.from_string(r), Http.parse.res.whole(_)) ==
       Http.hs.parsed(head, k, Bytes.from_string(rr), Http.parse.res.whole(old)) : Http.Hs}
   Equal.cong(String, Http.Hs, s => Http.hs.parsed(head, k, Bytes.from_string(s), Http.parse.res.whole(old)),
@@ -169,7 +169,7 @@ def request_append_of(+a: U32, +x: Tree.Tree<U32>, +b: U32, +y: Tree.Tree<U32>, 
       Http.sv.parsed(max, Http.req.v11(new), Bytes.from_string(r), Http.parse.whole(new)),
       request_hit(n, t, i, max, cap, limit, canon, s2, fits, room, small, hit)) :
     {_ == Http.sv.parsed(max, Http.req.v11(old), Bytes.from_string(rr), Http.parse.whole(old)) : Http.Turn}
-  %Equal.sym(String, new, old, Cut.head_same(a, x, n, t, tail, w, limit, ca, canon, s1, s2, fits, in_old, text)) :
+  %Equal.sym(Http.Head, new, old, Cut.head_read_same(a, x, n, t, tail, w, limit, ca, canon, s1, s2, fits, in_old, text)) :
     {Http.sv.parsed(max, Http.req.v11(_), Bytes.from_string(r), Http.parse.whole(_)) ==
       Http.sv.parsed(max, Http.req.v11(old), Bytes.from_string(rr), Http.parse.whole(old)) : Http.Turn}
   Equal.cong(String, Http.Turn, s => Http.sv.parsed(max, Http.req.v11(old), Bytes.from_string(s), Http.parse.whole(old)),

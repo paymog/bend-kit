@@ -8,6 +8,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `http` 0.49.0.0: a parsed head keeps its fields as slices of packed bytes, and no header map is built. The server parser takes 2.9x fewer CPU cycles, the client parser 2.5x, and the two encoders 2.6x and 2.2x. Breaking: headers are `Pure.Headers`, not `Map<String, List<String>>`. Read them with `header`, `fields`, `has_header`, and `list`, and build them with `empty`, `set`, `add`, and `del`. Encoders write `host` and `connection` first and then the caller's order, not sorted order. The parser entry points `Pure.req.v11`, `Pure.parse.whole`, and `Pure.parse.res.whole` take a `Head`.
 - `gateway` 0.6.0.1: re-pin `bend-kit-camber` to 0.22.0.0, `bend-kit-hairpin` to 0.22.0.0, `bend-kit-http` to 0.48.0.0 (#1977).
 - `runner` 0.24.0.1: re-pin `bend-kit-hairpin` to 0.22.0.0, `bend-kit-http` to 0.48.0.0, `bend-kit-webhooks` to 0.20.0.0 (#1977).
 - `jwt` 0.21.0.0: re-pin `bend-kit-crypto` to 0.2.4.0, `bend-kit-hairpin` to 0.22.0.0, `bend-kit-http` to 0.48.0.0 (#1977).

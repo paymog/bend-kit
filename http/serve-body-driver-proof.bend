@@ -49,7 +49,7 @@ def tree_view(a: Array<U32>) -> TreeView<a>:
       node_view(l, r, tree_view(l), tree_view(r))
 
 def Fields() -> Data:
-  Map<&2, List<&2, String>>
+  Http.Headers
 
 def req(+method: String, +path: String, +headers: Fields(), +n: U32, +t: Tree.Tree<U32>) -> Http.Req:
   Http.Req{method, path, headers, Head.Buf(n, t)}

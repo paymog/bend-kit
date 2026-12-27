@@ -34,20 +34,13 @@ def blen(p: Bytes.Bytes & U32) -> U32:
   (b, n) = p
   n
 
-def vals(vs: List<&2, String>, +k: String, acc: U32) -> U32:
-  match vs:
-    case Nil{}:
-      acc
-    case Con{v, t}:
-      vals(t, k, (acc + len(k, 0) + len(v, 0) + 1 : U32))
-
 # Per field line: name length + value length + 1.
-def fields(xs: List<&2, Sigma<&2, &2, String, _ => List<&2, String>>>, acc: U32) -> U32:
+def fields(xs: List<&2, Pure.Field>, acc: U32) -> U32:
   match xs:
     case Nil{}:
       acc
-    case (k, vs) <> t:
-      fields(t, vals(vs, k, acc))
+    case Con{Pure.Field{name, value}, t}:
+      fields(t, (acc + len(name, 0) + len(value, 0) + 1 : U32))
 
 def score.req(m: Maybe<&1, Pure.Req>) -> U32:
   match m:
@@ -55,7 +48,7 @@ def score.req(m: Maybe<&1, Pure.Req>) -> U32:
       0
     case Some{r}:
       Pure.Req{method, path, headers, body} = r
-      (len(method, 0) + len(path, 0) + fields(Map.to_list(&2, List<&2, String>, headers), 0) + blen(Pure.length(body)) : U32)
+      (len(method, 0) + len(path, 0) + fields(Pure.list(headers), 0) + blen(Pure.length(body)) : U32)
 
 def score.res(m: Maybe<&1, Pure.Res>) -> U32:
   match m:
@@ -63,7 +56,7 @@ def score.res(m: Maybe<&1, Pure.Res>) -> U32:
       0
     case Some{r}:
       Pure.Res{status, headers, body} = r
-      (status + fields(Map.to_list(&2, List<&2, String>, headers), 0) + blen(Pure.length(body)) : U32)
+      (status + fields(Pure.list(headers), 0) + blen(Pure.length(body)) : U32)
 
 def enc.req() -> Bytes.Bytes:
   Pure.encode_req("POST", "/api/v1/items?page=2&sort=name", "example.com",
@@ -96,6 +89,21 @@ def loop.serve_req(n: Nat, +raw: String, acc: U32) -> U32:
       acc
     case 1n+p:
       loop.serve_req(p, raw, (acc + score.turn(Pure.sv.step(False{}, 1048576n, 65536, Pure.sv.none(), Bytes.from_string(raw))) : U32))
+
+# The client's own path: a socket piece in, a response out.
+def score.rt(t: Pure.Rt) -> U32:
+  match t:
+    case Pure.RtDone{res, rest}:
+      score.res(Some{res})
+    case _:
+      0
+
+def loop.fetch_res(n: Nat, +raw: String, acc: U32) -> U32:
+  match n:
+    case 0n:
+      acc
+    case 1n+p:
+      loop.fetch_res(p, raw, (acc + score.rt(Pure.rv.step(False{}, False{}, Pure.rv.start(), Bytes.from_string(raw))) : U32))
 
 def loop.parse_res(n: Nat, +raw: String, acc: U32) -> U32:
   match n:
@@ -143,11 +151,17 @@ def op.parse_res(+raw: String) -> IO(Unit):
     stop("parse_res", t0, loop.parse_res(iters(), raw, 0), 0)
     op.encode_req(hash(Pure.to_string(enc.req()), 0, 0))
 
+def op.fetch_res(+raw: String) -> IO(Unit):
+  do IO<Unit>:
+    t0 : Time.Duration <- Time.mono()
+    stop("fetch_res", t0, loop.fetch_res(iters(), raw, 0), 0)
+    op.parse_res(raw)
+
 def op.parse_req(+raw: String) -> IO(Unit):
   do IO<Unit>:
     t0 : Time.Duration <- Time.mono()
     stop("parse_req", t0, loop.parse_req(iters(), raw, 0), 0)
-    op.parse_res(res_raw())
+    op.fetch_res(res_raw())
 
 def op.serve_req(+raw: String) -> IO(Unit):
   do IO<Unit>:
