@@ -1,6 +1,6 @@
 import Base
 import ./sse.bend as Sse
-import bend-kit-json@0.8.0.0/json.bend as Json
+import bend-kit-json@0.9.0.0/json.bend as Json
 import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-kit-encoding@0.6.0.0/encoding.bend as Enc
 
@@ -161,7 +161,7 @@ def look(d: List<&2, Leaf>, +k: String) -> String:
       Bool.pick(String, String.eq(p, k), v, look(t, k))
 
 def count(s: String) -> U32:
-  Maybe.default(&2, U32, Json.u32.num(s), 0)
+  Maybe.default(&2, U32, Json.u32.num(Bytes.from_string(s)), 0)
 
 def dots(s: String, +n: U32) -> U32:
   match s:
@@ -232,11 +232,24 @@ def ev.anthropic(+name: String, data: Bytes.Bytes) -> Ev:
     Bool.pick(Ev, String.eq(name, "message_stop"), EEnd{},
       Bool.pick(Ev, String.eq(name, "error"), EFail{ErrApi{200, look(d, "error.message")}}, ESkip{})))
 
-def ev.openai(+s: String) -> Ev:
-  +d = ev.doc(doc(Bytes.from_string(s)))
+def ev.openai.doc(+d: List<&2, Leaf>) -> Ev:
   +why = look(d, "error.message")
-  Bool.pick(Ev, String.eq(s, "[DONE]"), EEnd{},
-    Bool.pick(Ev, String.is_empty(why), ev.text(look(d, "choices.0.delta.content")), EFail{ErrApi{200, why}}))
+  Bool.pick(Ev, String.is_empty(why), ev.text(look(d, "choices.0.delta.content")), EFail{ErrApi{200, why}})
+
+def ev.openai.when(done: Bool, data: Bytes.Bytes) -> Ev:
+  match done:
+    case True{}:
+      EEnd{}
+    case False{}:
+      ev.openai.doc(ev.doc(doc(data)))
+
+def ev.openai.done(r: Bytes.Bytes & Bool) -> Ev:
+  (b, done) = r
+  Bytes.Bytes{+len, a} = b
+  ev.openai.when(Bool.and(done, U32.is_eq(len, 6)), Bytes.Bytes{len, a})
+
+def ev.openai(data: Bytes.Bytes) -> Ev:
+  ev.openai.done(Bytes.starts_with(data, "[DONE]"))
 
 # What one SSE event of api means.
 def ev(api: Api, e: Sse.Message) -> Ev:
@@ -246,10 +259,10 @@ def ev(api: Api, e: Sse.Message) -> Ev:
       ev.anthropic(name, data)
     case OpenAI{}:
       Sse.Message{name, data, id} = e
-      ev.openai(Bytes.to_string(data))
+      ev.openai(data)
     case DeepSeek{}:
       Sse.Message{name, data, id} = e
-      ev.openai(Bytes.to_string(data))
+      ev.openai(data)
 
 # ---- requests
 

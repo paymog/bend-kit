@@ -1,12 +1,12 @@
 # OAuth 2.0 client credentials, refresh, and authorization code with PKCE over Hairpin. Source: https://github.com/paymog/bend-kit/tree/main/oauth2
 import Base
 import bend-kit-crypto@0.2.4.0/crypto.bend as Crypto
-import bend-kit-hairpin@0.22.0.0/hairpin.bend as Hairpin
-import bend-kit-http@0.48.0.0/http.bend as Http
-import bend-kit-http@0.48.0.0/pure.bend as HttpPure
-import bend-kit-time@0.5.0.0/pure.bend as Time
+import bend-kit-hairpin@0.23.0.0/hairpin.bend as Hairpin
+import bend-kit-http@0.50.0.0/http.bend as Http
+import bend-kit-http@0.50.0.0/pure.bend as HttpPure
+import bend-kit-time@0.6.0.0/pure.bend as Time
 import bend-kit-url@0.4.2.0/url.bend as Url
-import bend-kit-json@0.8.0.0/json.bend as Json
+import bend-kit-json@0.9.0.0/json.bend as Json
 import bend-kit-encoding@0.6.0.0/encoding.bend as Enc
 import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import ./pure.bend as Pure
@@ -125,9 +125,9 @@ def form(+k: String, +v: String) -> Map<&2, String>:
 def basic(+id: String, +secret: String) -> String:
   Pure.basic(id, secret)
 
-def auth.headers(+id: String, +secret: String) -> Map<&2, List<&2, String>>:
+def auth.headers(+id: String, +secret: String) -> HttpPure.Headers:
   +h = HttpPure.set(HttpPure.set(HttpPure.empty(), "content-type", "application/x-www-form-urlencoded"), "accept", "application/json")
-  Bool.pick(Map<&2, List<&2, String>>, String.is_empty(secret), h, HttpPure.set(h, "authorization", basic(id, secret)))
+  Bool.pick(HttpPure.Headers, String.is_empty(secret), h, HttpPure.set(h, "authorization", basic(id, secret)))
 
 def auth.body(+id: String, +secret: String, +m: Map<&2, String>) -> Map<&2, String>:
   Pure.auth.body(id, secret, m)
@@ -312,11 +312,11 @@ def callback(url: String, +state: String) -> Result<&1, &1, Err, String>:
 
 # ---- bearer requests (RFC 6750 §2.1)
 
-def bearer(tok: Token, h: Map<&2, List<&2, String>>) -> Map<&2, List<&2, String>>:
+def bearer(tok: Token, h: HttpPure.Headers) -> HttpPure.Headers:
   Token{a, k, r, s, e} = tok
   HttpPure.set(h, "authorization", "Bearer " ++ a)
 
 # Hairpin.request with Authorization: Bearer <access>, over any authorization header in headers.
-def request(c: Hairpin.Client, tok: Token, +method: String, url: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes) ->
+def request(c: Hairpin.Client, tok: Token, +method: String, url: String, headers: HttpPure.Headers, body: Bytes.Bytes) ->
     IO(Hairpin.Client & Result<&1, &1, Hairpin.Err, HttpPure.Res>):
   Hairpin.request(c, method, url, bearer(tok, headers), body)

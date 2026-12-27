@@ -4,10 +4,10 @@ import ../users.bend as U
 import ../users_demo.bend as Demo
 import ./signals.bend as S
 import ../probe_stdout.bend as Stdout
-import bend-kit-camber@0.22.0.0/camber.bend as C
-import bend-kit-http@0.48.0.0/http.bend as Http
-import bend-kit-http@0.48.0.0/pure.bend as Pure
-import bend-kit-http@0.48.0.0/completion.bend as T
+import bend-kit-camber@0.23.0.0/camber.bend as C
+import bend-kit-http@0.50.0.0/http.bend as Http
+import bend-kit-http@0.50.0.0/pure.bend as Pure
+import bend-kit-http@0.50.0.0/completion.bend as T
 
 # Acceptance-only non-yielding CPU fixture. No cancellation or proof claim.
 @unsafe
@@ -80,7 +80,7 @@ def run(action: U.Action, state: U.State, config: U.Config, selected: C.Match<C.
       U.Config{store, gate, fault} = config
       U.run(U.Plain{}, state, U.Config{store, gate, ""}, selected, req)
 
-def target.proof(mode: String, hook: String, target: String, headers: Map<&2, List<&2, String>>) -> IO(Unit):
+def target.proof(mode: String, hook: String, target: String, headers: Pure.Headers) -> IO(Unit):
   match mode hook:
     case "tls-proof" "root":
       do IO<Unit>:

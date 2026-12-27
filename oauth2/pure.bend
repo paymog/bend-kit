@@ -1,8 +1,8 @@
 # Pure OAuth 2.0 forms, token responses, authorization URLs, and callback state checks.
 import Base
-import bend-kit-time@0.5.0.0/pure.bend as Time
+import bend-kit-time@0.6.0.0/pure.bend as Time
 import bend-kit-url@0.4.2.0/url.bend as Url
-import bend-kit-json@0.8.0.0/json.bend as Json
+import bend-kit-json@0.9.0.0/json.bend as Json
 import bend-kit-encoding@0.6.0.0/encoding.bend as Enc
 import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
@@ -122,7 +122,7 @@ def token.pick(ok: Bool, +status: U32, +old: String, now: Time.Instant, b: Bytes
   match ok:
     case True{}:
       Got{a, t, +r, s, e, er, d} = g
-      Done{Token{a, t, Bool.pick(String, String.is_empty(r), old, r), s, expiry(now, Json.u32.num(e))}}
+      Done{Token{a, t, Bool.pick(String, String.is_empty(r), old, r), s, expiry(now, Json.u32.num(Bytes.from_string(e)))}}
     case False{}:
       Got{a, t, r, s, e, +er, d} = g
       Fail{Bool.pick(Err, String.is_empty(er), ErrReply{status, Enc.utf8.decode(b)}, ErrOAuth{status, er, d})}

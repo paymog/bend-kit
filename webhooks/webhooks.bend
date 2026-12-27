@@ -1,15 +1,15 @@
 # Webhook signatures: Standard Webhooks sign and verify, Stripe and GitHub verify, over the raw body. Source: https://github.com/paymog/bend-kit/tree/main/webhooks
 import Base
 import bend-kit-crypto@0.2.4.0/crypto.bend as Crypto
-import bend-kit-time@0.5.0.0/pure.bend as Time
+import bend-kit-time@0.6.0.0/pure.bend as Time
 import bend-kit-int@0.3.0.0/int.bend as Int
 import bend-kit-encoding@0.6.0.0/encoding.bend as Enc
 import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
-import bend-kit-hairpin@0.22.0.0/hairpin.bend as Hairpin
-import bend-kit-hairpin@0.22.0.0/pure.bend as HairpinPure
+import bend-kit-hairpin@0.23.0.0/hairpin.bend as Hairpin
+import bend-kit-hairpin@0.23.0.0/pure.bend as HairpinPure
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
-import bend-kit-http@0.48.0.0/http.bend as Http
-import bend-kit-http@0.48.0.0/pure.bend as HttpPure
+import bend-kit-http@0.50.0.0/http.bend as Http
+import bend-kit-http@0.50.0.0/pure.bend as HttpPure
 import ./pure.bend as Pure
 
 # Every MAC is HMAC-SHA256 over the body exactly as received, never a re-encoding of parsed JSON.
@@ -56,10 +56,7 @@ def result.from.pure(-A: Type, r: Result<&1, &1, Pure.Err, A>) -> Result<&1, &1,
 def field.head(xs: List<&2, String>) -> Maybe<&2, String>:
   Pure.field.head(xs)
 
-def field.of(r: Map<&2, List<&2, String>> & List<&2, String>) -> Maybe<&2, String>:
-  Pure.field.of(r)
-
-def field(+h: Map<&2, List<&2, String>>, k: String) -> Maybe<&2, String>:
+def field(+h: HttpPure.Headers, k: String) -> Maybe<&2, String>:
   Pure.field(h, k)
 
 def need(+name: String, m: Maybe<&2, String>) -> Result<&1, &1, Err, String>:
@@ -70,9 +67,6 @@ def strip(+p: String, +s: String) -> Maybe<&2, String>:
 
 def push(m: Maybe<&2, String>, rest: List<&2, String>) -> List<&2, String>:
   Pure.push(m, rest)
-
-def put(m: Map<&2, List<&2, String>>, k: String, v: String) -> Map<&2, List<&2, String>>:
-  Pure.put(m, k, v)
 
 def digits(s: String) -> Bool:
   Pure.digits(s)
@@ -262,24 +256,24 @@ def run(-A: Data, c: Result<&1, &1, Err, A & String & List<&2, String>>, +std: B
 def std.sigs(xs: List<&2, String>) -> List<&2, String>:
   Pure.std.sigs(xs)
 
-def std.check(+tol: U32, now: Time.Instant, +h: Map<&2, List<&2, String>>) -> Result<&1, &1, Err, String & String & List<&2, String>>:
+def std.check(+tol: U32, now: Time.Instant, +h: HttpPure.Headers) -> Result<&1, &1, Err, String & String & List<&2, String>>:
   result.from.pure(String & String & List<&2, String>, Pure.std.check(tol, now, h))
 
 # Done with the webhook-id when a v1 signature in webhook-signature signs id.timestamp.body under a secret,
 # and webhook-timestamp is within tol seconds of now.
-def verify.with(+tol: U32, secrets: List<&2, String>, now: Time.Instant, +headers: Map<&2, List<&2, String>>, body: Bytes.Bytes) ->
+def verify.with(+tol: U32, secrets: List<&2, String>, now: Time.Instant, +headers: HttpPure.Headers, body: Bytes.Bytes) ->
     IO(Bytes.Bytes & Result<&1, &1, Err, String>):
   run(String, std.check(tol, now, headers), True{}, False{}, secrets, Bytes.slice(body, 0, 4294967295))
 
 # verify.with a 300 s tolerance.
-def verify(secrets: List<&2, String>, now: Time.Instant, +headers: Map<&2, List<&2, String>>, body: Bytes.Bytes) ->
+def verify(secrets: List<&2, String>, now: Time.Instant, +headers: HttpPure.Headers, body: Bytes.Bytes) ->
     IO(Bytes.Bytes & Result<&1, &1, Err, String>):
   verify.with(300, secrets, now, headers, body)
 
 def sign.check(+id: String, +ts: Int.I64) -> Result<&1, &1, Err, String & String>:
   result.from.pure(String & String, Pure.sign.check(id, ts))
 
-def sign.headers(+id: String, +ts: String, m: Result<&1, &1, Err, Bytes.Bytes>) -> Result<&1, &1, Err, Map<&2, List<&2, String>>>:
+def sign.headers(+id: String, +ts: String, m: Result<&1, &1, Err, Bytes.Bytes>) -> Result<&1, &1, Err, HttpPure.Headers>:
   match m:
     case Fail{e}:
       Fail{e}
@@ -287,32 +281,32 @@ def sign.headers(+id: String, +ts: String, m: Result<&1, &1, Err, Bytes.Bytes>) 
       Done{Pure.sign.headers(id, ts, Bytes.to_base64(s))}
 
 def sign.mac(k: Bytes.Bytes, +id: String, +ts: String, r: Bytes.Bytes & Bytes.Bytes) ->
-    IO(Bytes.Bytes & Result<&1, &1, Err, Map<&2, List<&2, String>>>):
+    IO(Bytes.Bytes & Result<&1, &1, Err, HttpPure.Headers>):
   (keep, copy) = r
-  do IO<Bytes.Bytes & Result<&1, &1, Err, Map<&2, List<&2, String>>>>:
+  do IO<Bytes.Bytes & Result<&1, &1, Err, HttpPure.Headers>>:
     m : Result<&1, &1, Err, Bytes.Bytes> <- mac(k, Pure.sign.frame(id, ts, copy))
     return (keep, sign.headers(id, ts, m))
 
 def sign.key(k: Maybe<&1, Bytes.Bytes>, +id: String, +ts: String, r: Bytes.Bytes & Bytes.Bytes) ->
-    IO(Bytes.Bytes & Result<&1, &1, Err, Map<&2, List<&2, String>>>):
+    IO(Bytes.Bytes & Result<&1, &1, Err, HttpPure.Headers>):
   match k:
     case None{}:
-      back(Map<&2, List<&2, String>>, r, BadSecret{})
+      back(HttpPure.Headers, r, BadSecret{})
     case Some{b}:
       sign.mac(b, id, ts, r)
 
 def sign.go(c: Result<&1, &1, Err, String & String>, +secret: String, r: Bytes.Bytes & Bytes.Bytes) ->
-    IO(Bytes.Bytes & Result<&1, &1, Err, Map<&2, List<&2, String>>>):
+    IO(Bytes.Bytes & Result<&1, &1, Err, HttpPure.Headers>):
   match c:
     case Fail{e}:
-      back(Map<&2, List<&2, String>>, r, e)
+      back(HttpPure.Headers, r, e)
     case Done{(id, ts)}:
       sign.key(key.std(secret), id, ts, r)
 
 # The webhook-id, webhook-timestamp, and webhook-signature ("v1,<base64 MAC>") headers for body.
 # id: not empty, no '.'. ts: nonnegative Unix seconds, at most 18 digits. secret: whsec_<base64>.
 def sign(+id: String, +ts: Int.I64, body: Bytes.Bytes, +secret: String) ->
-    IO(Bytes.Bytes & Result<&1, &1, Err, Map<&2, List<&2, String>>>):
+    IO(Bytes.Bytes & Result<&1, &1, Err, HttpPure.Headers>):
   sign.go(sign.check(id, ts), secret, Bytes.slice(body, 0, 4294967295))
 
 # ---- Stripe (https://docs.stripe.com/webhooks#verify-manually)
@@ -341,27 +335,27 @@ def stripe.one(r: List<&2, String> & List<&2, String>) -> Result<&1, &1, Err, St
 def stripe.when(+tol: U32, now: Time.Instant, p: String & List<&2, String>) -> Result<&1, &1, Err, Unit & String & List<&2, String>>:
   result.from.pure(Unit & String & List<&2, String>, Pure.stripe.when(tol, now, p))
 
-def stripe.check(+tol: U32, now: Time.Instant, +h: Map<&2, List<&2, String>>) -> Result<&1, &1, Err, Unit & String & List<&2, String>>:
+def stripe.check(+tol: U32, now: Time.Instant, +h: HttpPure.Headers) -> Result<&1, &1, Err, Unit & String & List<&2, String>>:
   result.from.pure(Unit & String & List<&2, String>, Pure.stripe.check(tol, now, h))
 
 # Done when a v1 hex signature in stripe-signature signs t.body under a secret (the whsec_ text itself, as UTF-8),
 # and t is within tol seconds of now.
-def stripe.verify.with(+tol: U32, secrets: List<&2, String>, now: Time.Instant, +headers: Map<&2, List<&2, String>>, body: Bytes.Bytes) ->
+def stripe.verify.with(+tol: U32, secrets: List<&2, String>, now: Time.Instant, +headers: HttpPure.Headers, body: Bytes.Bytes) ->
     IO(Bytes.Bytes & Result<&1, &1, Err, Unit>):
   run(Unit, stripe.check(tol, now, headers), False{}, True{}, secrets, Bytes.slice(body, 0, 4294967295))
 
 # stripe.verify.with a 300 s tolerance, Stripe's default.
-def stripe.verify(secrets: List<&2, String>, now: Time.Instant, +headers: Map<&2, List<&2, String>>, body: Bytes.Bytes) ->
+def stripe.verify(secrets: List<&2, String>, now: Time.Instant, +headers: HttpPure.Headers, body: Bytes.Bytes) ->
     IO(Bytes.Bytes & Result<&1, &1, Err, Unit>):
   stripe.verify.with(300, secrets, now, headers, body)
 
 # ---- GitHub (https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries)
 
-def github.check(+h: Map<&2, List<&2, String>>) -> Result<&1, &1, Err, Unit & String & List<&2, String>>:
+def github.check(+h: HttpPure.Headers) -> Result<&1, &1, Err, Unit & String & List<&2, String>>:
   result.from.pure(Unit & String & List<&2, String>, Pure.github.check(h))
 
 # Done when x-hub-signature-256 is sha256=<hex> of the body under a secret's UTF-8. GitHub signs no timestamp.
-def github.verify(secrets: List<&2, String>, +headers: Map<&2, List<&2, String>>, body: Bytes.Bytes) ->
+def github.verify(secrets: List<&2, String>, +headers: HttpPure.Headers, body: Bytes.Bytes) ->
     IO(Bytes.Bytes & Result<&1, &1, Err, Unit>):
   run(Unit, github.check(headers), False{}, True{}, secrets, Bytes.slice(body, 0, 4294967295))
 
@@ -393,7 +387,7 @@ def send.judge(r: Result<&1, &1, HttpPure.Err, HttpPure.Res>) -> Result<&1, &1, 
   HairpinPure.judge.of(send.again(r))
 
 # Receivers deduplicate on the event ID, so the POST is safe to repeat.
-def send.signed(c: Hairpin.Client, b: Retry.Budget, +url: String, r: Bytes.Bytes & Result<&1, &1, Err, Map<&2, List<&2, String>>>) ->
+def send.signed(c: Hairpin.Client, b: Retry.Budget, +url: String, r: Bytes.Bytes & Result<&1, &1, Err, HttpPure.Headers>) ->
     IO(Hairpin.Client & Retry.Budget & Result<&1, &1, SendErr, HttpPure.Res>):
   (body, signed) = r
   match signed:
@@ -412,7 +406,7 @@ def send.at(c: Hairpin.Client, b: Retry.Budget, url: String, id: String, secret:
   match now:
     case Time.Instant{secs, nanos}:
       do IO<Hairpin.Client & Retry.Budget & Result<&1, &1, SendErr, HttpPure.Res>>:
-        signed : Bytes.Bytes & Result<&1, &1, Err, Map<&2, List<&2, String>>> <- sign(id, secs, body, secret)
+        signed : Bytes.Bytes & Result<&1, &1, Err, HttpPure.Headers> <- sign(id, secs, body, secret)
         send.signed(c, b, url, signed)
 
 # One event and one signature per delivery, inside a caller's retry layer. Every attempt takes from b and

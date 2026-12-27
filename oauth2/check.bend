@@ -1,11 +1,11 @@
 import Base
 import ./oauth2.bend as O
-import bend-kit-hairpin@0.22.0.0/hairpin.bend as Hairpin
-import bend-kit-http@0.48.0.0/http.bend as Http
-import bend-kit-http@0.48.0.0/pure.bend as HttpPure
-import bend-kit-http@0.48.0.0/admission.bend as Admission
-import bend-kit-http@0.48.0.0/completion.bend as Completion
-import bend-kit-time@0.5.0.0/pure.bend as Time
+import bend-kit-hairpin@0.23.0.0/hairpin.bend as Hairpin
+import bend-kit-http@0.50.0.0/http.bend as Http
+import bend-kit-http@0.50.0.0/pure.bend as HttpPure
+import bend-kit-http@0.50.0.0/admission.bend as Admission
+import bend-kit-http@0.50.0.0/completion.bend as Completion
+import bend-kit-time@0.6.0.0/pure.bend as Time
 import bend-kit-url@0.4.2.0/url.bend as Url
 import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-kit-wire@0.4.9.0/wire.bend as Wire
@@ -43,7 +43,7 @@ def REDIRECT(+port: U32) -> String:
 
 # ---- the server. Each reply closes its connection, so each request is one accept.
 
-def res(+status: U32, h: Map<&2, List<&2, String>>, body: String) -> IO(HttpPure.Res):
+def res(+status: U32, h: HttpPure.Headers, body: String) -> IO(HttpPure.Res):
   IO.pure(HttpPure.Res, HttpPure.Res{status, HttpPure.set(h, "connection", "close"), Bytes.from_string(body)})
 
 def json(+status: U32, body: String) -> IO(HttpPure.Res):

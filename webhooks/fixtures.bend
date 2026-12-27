@@ -1,7 +1,8 @@
 # Fixed inputs with reference outputs, run as compiled assertions by check.bend.
 import Base
+import bend-kit-http@0.50.0.0/pure.bend as HttpPure
 import ./pure.bend as W
-import bend-kit-time@0.5.0.0/pure.bend as Time
+import bend-kit-time@0.6.0.0/pure.bend as Time
 import bend-kit-int@0.3.0.0/int.bend as Int
 
 def fx.if(same: Bool, name: String, got: String, want: String) -> IO(Unit):
@@ -20,15 +21,15 @@ def fx(name: String, +got: String, +want: String) -> IO(Unit):
 def at(+s: U32) -> Time.Instant:
   Time.Instant.of_unix(Time.i64(s))
 
-def hs() -> Map<&2, List<&2, String>>:
-  Map.new(&2, List<&2, String>)
+def hs() -> HttpPure.Headers:
+  HttpPure.empty()
 
-def one(+k: String, +v: String) -> Map<&2, List<&2, String>>:
-  W.put(hs(), k, v)
+def one(+k: String, +v: String) -> HttpPure.Headers:
+  HttpPure.set(hs(), k, v)
 
 # The Standard Webhooks reference delivery's headers.
-def std.h(+ts: String) -> Map<&2, List<&2, String>>:
-  W.put(W.put(one("webhook-id", "msg_p5jXN8AQM9LWM0D4loKWxJek"), "webhook-timestamp", ts), "webhook-signature",
+def std.h(+ts: String) -> HttpPure.Headers:
+  HttpPure.set(HttpPure.set(one("webhook-id", "msg_p5jXN8AQM9LWM0D4loKWxJek"), "webhook-timestamp", ts), "webhook-signature",
     "v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE=")
 
 def show.str(s: String) -> String:
@@ -119,10 +120,10 @@ def run.part0() -> IO(Unit):
     # Only v1 entries are candidates; other versions are skipped, order kept.
     fx("std_sigs", show.t3(W.std.sigs(["v1,a", "v2,b", "v1a", "v1,c"])), show.t3(["a", "c"]))
     # A rotated sender sends several space-separated signatures.
-    fx("std_frame_rotated", show.t4(W.std.check(300, at(1614265330), W.put(W.put(one("webhook-id", "m"), "webhook-timestamp", "1614265330"), "webhook-signature", "v1,aa v2,bb v1,cc"))), show.t4(Done{("m", "m.1614265330.", ["aa", "cc"])}))
-    fx("std_missing_id", show.t4(W.std.check(300, at(1614265330), W.put(one("webhook-timestamp", "1614265330"), "webhook-signature", "v1,aa"))), show.t4(Fail{W.Missing{"webhook-id"}}))
-    fx("std_missing_signature", show.t4(W.std.check(300, at(1614265330), W.put(one("webhook-id", "m"), "webhook-timestamp", "1614265330"))), show.t4(Fail{W.Missing{"webhook-signature"}}))
-    fx("std_bad_id", show.t4(W.std.check(300, at(1614265330), W.put(W.put(one("webhook-id", "a.b"), "webhook-timestamp", "1614265330"), "webhook-signature", "v1,aa"))), show.t4(Fail{W.BadId{}}))
+    fx("std_frame_rotated", show.t4(W.std.check(300, at(1614265330), HttpPure.set(HttpPure.set(one("webhook-id", "m"), "webhook-timestamp", "1614265330"), "webhook-signature", "v1,aa v2,bb v1,cc"))), show.t4(Done{("m", "m.1614265330.", ["aa", "cc"])}))
+    fx("std_missing_id", show.t4(W.std.check(300, at(1614265330), HttpPure.set(one("webhook-timestamp", "1614265330"), "webhook-signature", "v1,aa"))), show.t4(Fail{W.Missing{"webhook-id"}}))
+    fx("std_missing_signature", show.t4(W.std.check(300, at(1614265330), HttpPure.set(one("webhook-id", "m"), "webhook-timestamp", "1614265330"))), show.t4(Fail{W.Missing{"webhook-signature"}}))
+    fx("std_bad_id", show.t4(W.std.check(300, at(1614265330), HttpPure.set(HttpPure.set(one("webhook-id", "a.b"), "webhook-timestamp", "1614265330"), "webhook-signature", "v1,aa"))), show.t4(Fail{W.BadId{}}))
     fx("std_bad_timestamp", show.t4(W.std.check(300, at(1614265330), std.h("1614265330.0"))), show.t4(Fail{W.BadTimestamp{}}))
     fx("std_too_old", show.t4(W.std.check(300, at(1614265631), std.h("1614265330"))), show.t4(Fail{W.TooOld{}}))
     fx("std_too_new", show.t4(W.std.check(300, at(1614265029), std.h("1614265330"))), show.t4(Fail{W.TooNew{}}))
