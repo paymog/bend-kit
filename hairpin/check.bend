@@ -2,10 +2,10 @@ import Base
 import ./hairpin.bend as Hairpin
 import ./pure.bend as Policy
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
-import bend-kit-http@0.48.0.0/http.bend as Http
-import bend-kit-http@0.48.0.0/pure.bend as Pure
-import bend-kit-http@0.48.0.0/admission.bend as Admission
-import bend-kit-http@0.48.0.0/completion.bend as Completion
+import bend-kit-http@0.49.0.0/http.bend as Http
+import bend-kit-http@0.49.0.0/pure.bend as Pure
+import bend-kit-http@0.49.0.0/admission.bend as Admission
+import bend-kit-http@0.49.0.0/completion.bend as Completion
 import bend-kit-time@0.5.0.0/pure.bend as Time
 import bend-kit-time@0.5.0.0/time.bend as Clock
 import bend-kit-json@0.8.0.0/json.bend as Json
@@ -20,7 +20,7 @@ def ok(b: Bool, +name: String) -> IO(Unit):
     case False{}:
       IO.die(Unit, 1, "FAIL " ++ name)
 
-def closing(+status: U32, h: Map<&2, List<&2, String>>, body: String) -> IO(Pure.Res):
+def closing(+status: U32, h: Pure.Headers, body: String) -> IO(Pure.Res):
   IO.pure(Pure.Res, Pure.Res{status, Pure.set(h, "connection", "close"), Bytes.from_string(body)})
 
 def echo(req: Pure.Req) -> String:

@@ -528,17 +528,6 @@ def name.ok(+n: String) -> Bool:
   Bool.and(Nat.is_lt(0n, k), Bool.and(Nat.is_le(k, 255n), Bool.and(Bool.not(String.eq(n, ".")),
     Bool.and(Bool.not(String.eq(n, "..")), chars.ok(n)))))
 
-def hex.ok(s: String) -> Bool:
-  match s:
-    case SNil{}:
-      True{}
-    case SCon{Chr{+c}, t}:
-      Bool.and(Bool.or(Bool.and(U32.is_le(48, c), U32.is_le(c, 57)), Bool.and(U32.is_le(97, c), U32.is_le(c, 102))), hex.ok(t))
-
-# 64 lowercase hex characters.
-def digest.ok(+d: String) -> Bool:
-  Bool.and(Nat.is_eq(String.length(d), 64n), hex.ok(d))
-
 # A SHA-256 digest: its 32 octets packed four to a U32, low octet first, as Bytes packs them.
 type Digest is Data:
   Digest{words: List<&2, U32>}
@@ -565,35 +554,39 @@ def Digest.hex(d: Digest) -> String:
     case Digest{ws}:
       Bytes.to_hex(Bytes.Bytes{32, Blob.write(ws, Bytes.alloc(32), 0)})
 
+# The value of a lowercase hex digit, or 16.
 def nibble(+c: U32) -> U32:
-  Bool.pick(U32, U32.is_lt(c, 97), (c - 48 : U32), (c - 87 : U32))
+  Bool.pick(U32, U32.is_lt((c - 48 : U32), 10), (c - 48 : U32), Bool.pick(U32, U32.is_lt((c - 97 : U32), 6), (c - 87 : U32), 16))
 
-# Two hex digits per octet.
-def unhex(s: String) -> List<&2, U32>:
-  match s:
-    case SCon{Chr{+h}, SCon{Chr{+l}, t}}:
-      Con{(nibble(h) * 16 + nibble(l) : U32), unhex(t)}
-    case _:
-      Nil{}
-
-# Four octets per word, low octet first.
-def pack(bs: List<&2, U32>) -> List<&2, U32>:
-  match bs:
-    case Con{+a, Con{+b, Con{+c, Con{+d, t}}}}:
-      Con{(a + b * 256 + c * 65536 + d * 16777216 : U32), pack(t)}
-    case _:
-      Nil{}
-
-def Digest.read.if(ok: Bool, s: String) -> Maybe<&2, Digest>:
+def Digest.when(ok: Bool, ws: List<&2, U32>) -> Maybe<&2, Digest>:
   match ok:
     case True{}:
-      Some{Digest{pack(unhex(s))}}
+      Some{Digest{List.reverse(&2, U32, ws)}}
     case False{}:
       None{}
 
+# Eight digits per word; bit 4 of bad is set once a digit is not lowercase hex.
+def Digest.read.go(n: Nat, s: String, +bad: U32, ws: List<&2, U32>) -> Maybe<&2, Digest>:
+  match n s:
+    case 0n SNil{}:
+      Digest.when(U32.is_lt(bad, 16), ws)
+    case 1n+p SCon{Chr{+c0}, SCon{Chr{+c1}, SCon{Chr{+c2}, SCon{Chr{+c3}, SCon{Chr{+c4}, SCon{Chr{+c5}, SCon{Chr{+c6}, SCon{Chr{+c7}, t}}}}}}}}:
+      +a = nibble(c0)
+      +b = nibble(c1)
+      +c = nibble(c2)
+      +d = nibble(c3)
+      +e = nibble(c4)
+      +f = nibble(c5)
+      +g = nibble(c6)
+      +h = nibble(c7)
+      Digest.read.go(p, t, (bad .|. a .|. b .|. c .|. d .|. e .|. f .|. g .|. h : U32),
+        Con{((a << 4n) .|. b .|. (c << 12n) .|. (d << 8n) .|. (e << 20n) .|. (f << 16n) .|. (g << 28n) .|. (h << 24n) : U32), ws})
+    case _ _:
+      None{}
+
 # The digest that 64 lowercase hex characters name, or None.
-def Digest.read(+s: String) -> Maybe<&2, Digest>:
-  Digest.read.if(digest.ok(s), s)
+def Digest.read(s: String) -> Maybe<&2, Digest>:
+  Digest.read.go(8n, s, 0, Nil{})
 
 def encode.file.at(+len: U32, ws: Words, +hl: U32, r: Array<U32> & U32) -> Bytes.Bytes:
   (a, c) = r
@@ -635,19 +628,83 @@ def decode.when(ok: Bool, o: Obj<Digest, Blob>) -> Maybe<&2, Obj<Digest, Blob>>:
     case False{}:
       None{}
 
-def decode.item.of(ok: Bool, n: String, c: Maybe<&2, Digest>, r: Maybe<&2, Digest>) -> Maybe<&2, Obj<Digest, Blob>>:
-  match ok c r:
-    case True{} Some{x} Some{y}:
-      Some{OItem{n, x, y}}
-    case _ _ _:
+type Digits is Data:
+  Digits{digest: List<&2, U32>, bad: U32, last: U32, rest: List<&2, U32>}
+
+# The values of four hex digits, one per octet. A letter has bit 6 set.
+def quad(+x: U32) -> U32:
+  ((x .&. 252645135) + ((x >> 6n) .&. 16843009) * 9 : U32)
+
+# Zero only when the four octets of x are lowercase hex digits with the values v.
+def quad.bad(+x: U32, +v: U32) -> U32:
+  ((v .&. 269488144) .|. (x .^. (v + 808464432 + (((v + 101058054 : U32) >> 4n) .&. 16843009) * 39 : U32)) : U32)
+
+# The two octets that four digit values spell.
+def quad.pair(+v: U32) -> U32:
+  +h = (((v .&. 983055) << 4n) .|. ((v >> 8n) .&. 983055) : U32)
+  ((h .&. 255) .|. ((h >> 8n) .&. 65280) : U32)
+
+# 8 digits per step from words that hold them l bits late; prev is the word before ws, and r is 32 - l.
+def digits(n: Nat, ws: List<&2, U32>, +prev: U32, +l: Nat, +r: Nat, +bad: U32, acc: List<&2, U32>) -> Digits:
+  match n ws:
+    case 1n+p Con{+x, Con{+y, t}}:
+      +a = (U32.shrn(prev, l) .|. U32.shln(x, r) : U32)
+      +b = (U32.shrn(x, l) .|. U32.shln(y, r) : U32)
+      +u = quad(a)
+      +v = quad(b)
+      digits(p, t, y, l, r, (bad .|. quad.bad(a, u) .|. quad.bad(b, v) : U32), Con{(quad.pair(u) .|. (quad.pair(v) << 16n) : U32), acc})
+    case _ rest:
+      Digits{List.reverse(&2, U32, acc), bad, prev, rest}
+
+def decode.item.of(ok: Bool, n: String, child: List<&2, U32>, rest: List<&2, U32>) -> Maybe<&2, Obj<Digest, Blob>>:
+  match ok:
+    case True{}:
+      Some{OItem{n, Digest{child}, Digest{rest}}}
+    case False{}:
       None{}
 
-# rest is "<child> <rest> <name>".
-def decode.item(+rest: String) -> Maybe<&2, Obj<Digest, Blob>>:
-  +n = String.drop(rest, 130n)
-  decode.item.of(Bool.and(name.ok(n),
-    Bool.and(String.eq(String.take(String.drop(rest, 64n), 1n), " "), String.eq(String.take(String.drop(rest, 129n), 1n), " "))),
-    n, Digest.read(String.take(rest, 64n)), Digest.read(String.take(String.drop(rest, 65n), 64n)))
+def octet.is(+w: U32, k: Nat, c: U32) -> Bool:
+  U32.is_eq((U32.shrn(w, k) .&. 255 : U32), c)
+
+def decode.item.rest(+n: String, child: List<&2, U32>, x: Digits) -> Maybe<&2, Obj<Digest, Blob>>:
+  Digits{rest, bad, last, t} = x
+  decode.item.of(Bool.and(U32.is_eq(bad, 0), Bool.and(octet.is(last, 16n, 32), name.ok(n))), n, child, rest)
+
+def decode.item.child(n: String, x: Digits) -> Maybe<&2, Obj<Digest, Blob>>:
+  Digits{child, bad, +last, t} = x
+  decode.item.rest(n, child, digits(8n, t, last, 16n, 16n, (bad .|. (((last >> 8n) .&. 255) .^. 32) : U32), Nil{}))
+
+def decode.item.words(n: String, ws: List<&2, U32>) -> Maybe<&2, Obj<Digest, Blob>>:
+  match ws:
+    case Con{+tag, Con{+w, t}}:
+      decode.item.child(n, digits(8n, t, w, 8n, 24n, ((tag .^. 1835365481) .|. ((w .&. 255) .^. 32) : U32), Nil{}))
+    case _:
+      None{}
+
+def decode.item.cut(r: Bytes.Bytes & Bytes.Bytes) -> Maybe<&2, Obj<Digest, Blob>>:
+  (b, n) = r
+  Bytes.Bytes{len, a} = b
+  decode.item.words(Bytes.to_string(n), Blob.read(34n, Array.get(U32, a, 0), 1, Nil{}))
+
+def decode.item.end(ok: Bool, +len: U32, a: Array<U32>) -> Maybe<&2, Obj<Digest, Blob>>:
+  match ok:
+    case True{}:
+      decode.item.cut(Bytes.slice(Bytes.Bytes{len, a}, 135, (len - 136 : U32)))
+    case False{}:
+      None{}
+
+def decode.item.last(r: Bytes.Bytes & Maybe<&2, U32>) -> Maybe<&2, Obj<Digest, Blob>>:
+  (b, c) = r
+  Bytes.Bytes{+len, a} = b
+  decode.item.end(U32.is_eq(Maybe.default(&2, U32, c, 0), 10), len, a)
+
+# "item <child> <rest> <name>\n": the name starts at octet 135 and has at most 255 octets.
+def decode.item(fits: Bool, +len: U32, a: Array<U32>) -> Maybe<&2, Obj<Digest, Blob>>:
+  match fits:
+    case True{}:
+      decode.item.last(Bytes.get(Bytes.Bytes{len, a}, (len - 1 : U32)))
+    case False{}:
+      None{}
 
 def decode.file(m: Maybe<&2, U32>, d: Digest, +digits: String, +at: U32, b: Bytes.Bytes) -> Maybe<&2, Obj<Digest, Blob>>:
   match m:
@@ -664,8 +721,7 @@ def decode.head(d: Digest, +head: String, +at: U32, b: Bytes.Bytes) -> Maybe<&2,
   Bool.pick(Maybe<&2, Obj<Digest, Blob>>, String.starts_with(head, "file "),
     decode.file(U32.read(String.drop(head, 5n)), d, String.drop(head, 5n), at, Bytes.Bytes{len, buf}),
   Bool.pick(Maybe<&2, Obj<Digest, Blob>>, Bool.and(whole, String.eq(head, "end")), Some{OEnd{}},
-  Bool.pick(Maybe<&2, Obj<Digest, Blob>>, Bool.and(whole, String.starts_with(head, "item ")), decode.item(String.drop(head, 5n)),
-    None{})))
+    None{}))
 
 def decode.cut(d: Digest, +at: U32, r: Bytes.Bytes & Bytes.Bytes) -> Maybe<&2, Obj<Digest, Blob>>:
   (b, head) = r
@@ -678,8 +734,20 @@ def decode.at(d: Digest, r: Bytes.Bytes & Maybe<&2, U32>) -> Maybe<&2, Obj<Diges
     case (b, Some{+i}):
       decode.cut(d, (i + 1 : U32), Bytes.slice(b, 0, i))
 
+def decode.kind(item: Bool, d: Digest, +len: U32, a: Array<U32>) -> Maybe<&2, Obj<Digest, Blob>>:
+  match item:
+    case True{}:
+      decode.item(Bool.and(U32.is_le(137, len), U32.is_le(len, 391)), len, a)
+    case False{}:
+      decode.at(d, Bytes.find(Bytes.Bytes{len, a}, "\n"))
+
+def decode.tagged(d: Digest, r: Bytes.Bytes & Maybe<&2, U32>) -> Maybe<&2, Obj<Digest, Blob>>:
+  (b, tag) = r
+  Bytes.Bytes{+len, a} = b
+  decode.kind(U32.is_eq(Maybe.default(&2, U32, tag, 0), 1835365481), d, len, a)
+
 def decode.hashed(d: Digest, b: Bytes.Bytes) -> Maybe<&2, Obj<Digest, Blob>>:
-  decode.at(d, Bytes.find(b, "\n"))
+  decode.tagged(d, Bytes.get.u32le(b, 0))
 
 def digests.add(m: Maybe<&2, Digest>, ds: List<&2, Digest>) -> List<&2, Digest>:
   match m:

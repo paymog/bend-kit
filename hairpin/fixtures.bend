@@ -2,7 +2,7 @@
 import Base
 import ./pure.bend as Hairpin
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
-import bend-kit-http@0.48.0.0/pure.bend as Pure
+import bend-kit-http@0.49.0.0/pure.bend as Pure
 import bend-kit-time@0.5.0.0/pure.bend as Time
 import bend-kit-int@0.3.0.0/int.bend as Int
 import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
@@ -22,7 +22,7 @@ def classified(x: Result<&1,&1,Pure.Err,Pure.Res> & Hairpin.Verdict) -> Hairpin.
   (result,verdict) = x
   verdict
 
-def hs(k: String, v: String) -> Map<&2, List<&2, String>>:
+def hs(k: String, v: String) -> Pure.Headers:
   Pure.set(Pure.empty(), k, v)
 
 # ---- Hairpin's outcome classification
@@ -36,7 +36,7 @@ def judged(+idem: Bool, r: Result<&1, &1, Pure.Err, Pure.Res>) -> Retry.Outcome:
 def counted(r: Result<&1, &1, Pure.Err, Pure.Res>) -> Bool:
   Retry.failed(judged(True{}, r))
 
-def res(+status: U32, h: Map<&2, List<&2, String>>) -> Result<&1, &1, Pure.Err, Pure.Res>:
+def res(+status: U32, h: Pure.Headers) -> Result<&1, &1, Pure.Err, Pure.Res>:
   Done{Pure.Res{status, h, Bytes.new(0)}}
 
 def show.str(s: String) -> String:

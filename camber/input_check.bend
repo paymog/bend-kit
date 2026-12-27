@@ -3,9 +3,9 @@ import Base
 import ./camber.bend as C
 import ./input_app.bend as App
 import ./input.bend as Input
-import bend-kit-http@0.48.0.0/http.bend as H
-import bend-kit-http@0.48.0.0/pure.bend as Pure
-import bend-kit-http@0.48.0.0/completion.bend as T
+import bend-kit-http@0.49.0.0/http.bend as H
+import bend-kit-http@0.49.0.0/pure.bend as Pure
+import bend-kit-http@0.49.0.0/completion.bend as T
 import bend-kit-bytes@0.4.0.0/bytes.bend as B
 import bend-kit-wire@0.4.9.0/wire.bend as Wire
 
@@ -24,12 +24,12 @@ def dispatch(config: App.Config, req: Pure.Req) -> IO(Pure.Res):
     completion : C.Completion<Unit, Unit> <- App.dispatch(app, req)
     return response(completion)
 
-def header(headers: Map<&2, List<&2, String>>, key: String, value: String) -> Map<&2, List<&2, String>>:
+def header(headers: Pure.Headers, key: String, value: String) -> Pure.Headers:
   match value:
     case "-": headers
     case _: Pure.set(headers, key, value)
 
-def direct.body(body: Maybe<&1, B.Bytes>, method: String, target: String, headers: Map<&2, List<&2, String>>, depth: U32, journal: String) -> IO(Unit):
+def direct.body(body: Maybe<&1, B.Bytes>, method: String, target: String, headers: Pure.Headers, depth: U32, journal: String) -> IO(Unit):
   match body:
     case None{}: IO.die(Unit, 1, "invalid fixture hex")
     case Some{body}:

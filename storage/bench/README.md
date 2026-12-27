@@ -150,6 +150,17 @@ Apple M4 Pro, macOS arm64, 2026-12-25. Three runs at K = 32, median, in ms. Bend
 |---|---:|---:|---:|---:|---:|---:|
 | prepare, commit, and load | 4.6 | 8.3 | 3.5 | 4.8 | 2.4 | 17.2 |
 
+### Directory entries read from packed words
+
+Apple M4 Pro, macOS arm64, 2026-12-27. Bend 2.0.40. CPU cycles from `/usr/bin/time -l`, best of five runs of 20,000 calls. The entry has a 15-octet name. `decode` is the cost of encode and decode minus the cost of encode.
+
+| call | storage 0.16 | storage 0.17 |
+|---|---:|---:|
+| `decode.hashed` of a directory entry | 34,388 | 6,908 |
+| `Digest.read` of 64 hex digits | 1,503 | 1,058 |
+
+Commit does not decode, so the table above does not change. `split.bend 32`, median of three, in ms: preparation 8.1, commit 4.6, index 4.1, load 2.8.
+
 ### Packed file digest cache
 
 Apple M4 Pro, macOS 26.7.2 arm64, 2026-11-21. Three runs at K = 32, median, in ms. Bend 2.0.40; the other versions are unchanged. Every program still prints the root and octet count above.

@@ -65,7 +65,7 @@ def decode.media(valid: Bool, body: Pure.Body) -> Pure.Res:
     case True{}:
       decoded(Inputs.name(body))
 
-def decode.verb(valid: Bool, headers: Map<&2, List<&2, String>>, body: Pure.Body) -> Pure.Res:
+def decode.verb(valid: Bool, headers: Pure.Headers, body: Pure.Body) -> Pure.Res:
   match valid:
     case False{}:
       Pure.Res{405, Pure.set(Pure.empty(), "allow", "POST"), Pure.from_string("")}
@@ -79,10 +79,10 @@ def hook.accept(valid: Bool, total: U32) -> Maybe<&2, U32>:
     case False{}:
       None{}
 
-def hook(headers: Map<&2, List<&2, String>>, total: U32) -> IO(Maybe<&2, U32>):
+def hook(headers: Pure.Headers, total: U32) -> IO(Maybe<&2, U32>):
   IO.pure(Maybe<&2, U32>, hook.accept(String.eq(Pure.header(headers, "authorization"), "Bearer alice"), total))
 
-def hooks(n: Nat, +headers: Map<&2, List<&2, String>>, result: Maybe<&2, U32>) -> IO(Pure.Res):
+def hooks(n: Nat, +headers: Pure.Headers, result: Maybe<&2, U32>) -> IO(Pure.Res):
   match n:
     case 0n:
       match result:
@@ -99,7 +99,7 @@ def hooks(n: Nat, +headers: Map<&2, List<&2, String>>, result: Maybe<&2, U32>) -
             next : Maybe<&2, U32> <- hook(headers, total)
             hooks(p, headers, next)
 
-def hooks.verb(valid: Bool, count: Nat, headers: Map<&2, List<&2, String>>) -> IO(Pure.Res):
+def hooks.verb(valid: Bool, count: Nat, headers: Pure.Headers) -> IO(Pure.Res):
   match valid:
     case False{}:
       IO.pure(Pure.Res, Pure.Res{405, Pure.set(Pure.empty(), "allow", "GET, HEAD"), Pure.from_string("")})

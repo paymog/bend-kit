@@ -6,7 +6,7 @@ import ../http/http.bend as Http
 import ../http/pure.bend as Pure
 import bend-kit-time@0.5.0.0/time.bend as Time
 
-def loops(~dispatch: U32 -> Pure.Req -> IO(Pure.Res), n: Nat, +work: Raw.Job, +fields: Map<&2, List<&2, String>>, total: U32) -> IO(U32):
+def loops(~dispatch: U32 -> Pure.Req -> IO(Pure.Res), n: Nat, +work: Raw.Job, +fields: Pure.Headers, total: U32) -> IO(U32):
   match n:
     case 0n:
       IO.pure(U32, total)
@@ -16,7 +16,7 @@ def loops(~dispatch: U32 -> Pure.Req -> IO(Pure.Res), n: Nat, +work: Raw.Job, +f
         response : Pure.Res <- dispatch(profile, Pure.Req{verb, target, fields, Raw.payload(input)})
         loops(~dispatch, p, work, fields, (total + Raw.response(response) : U32))
 
-def timed(~dispatch: U32 -> Pure.Req -> IO(Pure.Res), +label: String, n: U32, +work: Raw.Job, +fields: Map<&2, List<&2, String>>) -> IO(Unit):
+def timed(~dispatch: U32 -> Pure.Req -> IO(Pure.Res), +label: String, n: U32, +work: Raw.Job, +fields: Pure.Headers) -> IO(Unit):
   do IO<Unit>:
     warm : U32 <- loops(~dispatch, 100n, work, fields, 0)
     start : Time.Duration <- Time.mono()

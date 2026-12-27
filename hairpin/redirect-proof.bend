@@ -1,18 +1,20 @@
 import Base
-import bend-kit-http@0.48.0.0/pure.bend as Http
+import bend-kit-http@0.49.0.0/pure.bend as Http
 import bend-kit-url@0.4.2.0/url.bend as Url
 import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 
 def Headers() -> Data:
-  Map<&2,List<&2,String>>
+  Http.Headers
+
+def clean.fields(xs: List<&2,Http.Field>) -> Bool:
+  match xs:
+    case Nil{}: True{}
+    case Con{Http.Field{k,v},t}:
+      +lower = String.to_lower(k)
+      Bool.and(Bool.not(Bool.or(String.eq(lower,"authorization"),Bool.or(String.eq(lower,"cookie"),String.eq(lower,"proxy-authorization")))),clean.fields(t))
 
 def clean(h: Headers) -> Bool:
-  match h:
-    case MTip{}: True{}
-    case MLeaf{k,vs}:
-      +lower = String.to_lower(k)
-      Bool.not(Bool.or(String.eq(lower,"authorization"),Bool.or(String.eq(lower,"cookie"),String.eq(lower,"proxy-authorization"))))
-    case MNode{pos,lo,hi}: Bool.and(clean(lo),clean(hi))
+  clean.fields(Http.list(h))
 
 def and_true(+a: Bool, +b: Bool, l: {a == True{} : Bool}, r: {b == True{} : Bool}) ->
     {Bool.and(a,b) == True{} : Bool}:
@@ -20,33 +22,29 @@ def and_true(+a: Bool, +b: Bool, l: {a == True{} : Bool}, r: {b == True{} : Bool
   %Equal.sym(Bool,b,True{},r) : {Bool.and(True{},_) == True{} : Bool}
   {==}
 
-def join_clean(+lo: Headers, +hi: Headers, pos: Nat,
-    l: {clean(lo) == True{} : Bool}, r: {clean(hi) == True{} : Bool}) ->
-    {clean(Http.redirect.join(lo,hi,pos)) == True{} : Bool}:
-  match lo hi:
-    case MTip{} MTip{}: {==}
-    case MTip{} MLeaf{k,v}: r
-    case MTip{} MNode{p,a,b}: r
-    case MLeaf{k,v} MTip{}: l
-    case MNode{p,a,b} MTip{}: l
-    case MLeaf{k,v} MLeaf{j,w}: and_true(clean(lo),clean(hi),l,r)
-    case MLeaf{k,v} MNode{p,a,b}: and_true(clean(lo),clean(hi),l,r)
-    case MNode{p,a,b} MLeaf{k,v}: and_true(clean(lo),clean(hi),l,r)
-    case MNode{p,a,b} MNode{q,c,d}: and_true(clean(lo),clean(hi),l,r)
-
-def leaf_clean(drop: Bool, +k: String, +v: List<&2,String>, e: {drop == Http.redirect.credential(k) : Bool}) ->
-    {clean(Http.redirect.leaf(drop,k,v)) == True{} : Bool}:
-  match drop:
-    case True{}: {==}
+def own_clean(d: Bool, +tag: U32, +name: String, +value: String, +t: Headers,
+    e: {d == Http.redirect.credential(String.to_lower(name)) : Bool}, ih: {clean(t) == True{} : Bool}) ->
+    {clean(Http.redirect.own(d,tag,name,value,t)) == True{} : Bool}:
+  match d:
+    case True{}: ih
     case False{}:
-      %e : {Bool.not(_) == True{} : Bool}
-      {==}
+      and_true(Bool.not(Http.redirect.credential(String.to_lower(name))),clean(t),(%e : {Bool.not(_) == True{} : Bool}; {==}),ih)
+
+def raw_clean(d: Bool, +tag: U32, +src: Http.Block, +at: U32, +n: U32, +val: U32, +vlen: U32, +t: Headers,
+    e: {d == Http.redirect.credential(String.to_lower(Http.block.text(src,at,n))) : Bool}, ih: {clean(t) == True{} : Bool}) ->
+    {clean(Http.redirect.raw(d,tag,src,at,n,val,vlen,t)) == True{} : Bool}:
+  match d:
+    case True{}: ih
+    case False{}:
+      and_true(Bool.not(Http.redirect.credential(String.to_lower(Http.block.text(src,at,n)))),clean(t),(%e : {Bool.not(_) == True{} : Bool}; {==}),ih)
 
 def strip_clean(+h: Headers) -> {clean(Http.redirect.strip(h)) == True{} : Bool}:
   match h:
-    case MTip{}: {==}
-    case MLeaf{k,v}: leaf_clean(Http.redirect.credential(k),k,v,{==})
-    case MNode{p,l,r}: join_clean(Http.redirect.strip(l),Http.redirect.strip(r),p,strip_clean(l),strip_clean(r))
+    case Http.HEnd{}: {==}
+    case Http.HOwn{tag,+name,value,t}:
+      own_clean(Http.redirect.credential(String.to_lower(name)),tag,name,value,Http.redirect.strip(t),{==},strip_clean(t))
+    case Http.HRaw{tag,+src,+at,+n,val,vlen,t}:
+      raw_clean(Http.redirect.credential(String.to_lower(Http.block.text(src,at,n))),tag,src,at,n,val,vlen,Http.redirect.strip(t),{==},strip_clean(t))
 
 def cert_absent(c: Maybe<&2,Http.Cert>) -> Bool:
   match c:
