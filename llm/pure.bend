@@ -1,6 +1,6 @@
 import Base
 import ./sse.bend as Sse
-import bend-kit-json@0.8.0.0/json.bend as Json
+import bend-kit-json@0.9.0.0/json.bend as Json
 import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
 import bend-kit-encoding@0.6.0.0/encoding.bend as Enc
 
