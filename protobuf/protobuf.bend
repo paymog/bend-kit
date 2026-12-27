@@ -467,88 +467,143 @@ def encode.go(+depth: Nat, fields: List<&1, Field>, out: B.Bytes, +max_size: U32
 def encode(fields: List<&1, Field>, max_size: U32, depth: Nat) -> Result<&2, &1, Error, B.Bytes>:
   encode.go(depth, fields, B.new(0), max_size)
 
-type PackedState is Type:
-  PackedState{empty: Bool, cursor: B.Cursor, acc: List<&1, Value>}
+def packed.check(+j: U32, r: B.Bytes & Maybe<&2, U32>) -> B.Bytes & Maybe<&2, VarintByte>:
+  (b, m) = r
+  match m:
+    case None{}:
+      (b, None{})
+    case Some{+v}:
+      (b, Some{VarintByte{U32.is_eq(j, 9) && U32.is_gt(v, 1), U32.is_lt(v, 128), v}})
 
-def packed_decode.state(cursor: B.Cursor, acc: List<&1, Value>) -> PackedState:
-  B.Cursor{b, +pos, start, +end} = cursor
-  PackedState{U32.is_ge(pos, end), B.Cursor{b, pos, start, end}, acc}
-
-def packed_decode.step.value(acc: List<&1, Value>, r: B.Cursor & Value) -> Result<&2, &1, Error, PackedState>:
-  (c, v) = r
-  Done{packed_decode.state(c, Con{v, acc})}
-
-def packed_decode.step(kind: U32, c: B.Cursor, acc: List<&1, Value>) -> Result<&2, &1, Error, PackedState>:
-  do Result<&2, &1, Error, PackedState>:
-    r : B.Cursor & Value <- read_value(kind, c)
-    packed_decode.step.value(acc, r)
-
-def packed_decode.go(fuel: Nat, +kind: U32, state: PackedState) -> Result<&2, &1, Error, List<&1, Value>>:
-  match fuel:
-    case 0n:
-      Fail{Limit{}}
-    case 1n+p:
-      PackedState{empty, c, acc} = state
-      match empty:
-        case True{}:
-          Done{List.reverse(&1, Value, acc)}
-        case False{}:
-          do Result<&2, &1, Error, List<&1, Value>>:
-            next : PackedState <- packed_decode.step(kind, c, acc)
-            packed_decode.go(p, kind, next)
-
-def packed_decode.result(r: Result<&2, &1, Error, List<&1, Value>>) -> Result<&2, &1, Error, List<&1, Value>>:
-  match r:
-    case Done{values}:
-      Done{values}
-    case Fail{Incomplete{}}:
+def packed.end(whole: Bool, -A: Data, acc: List<&2, A>) -> Result<&2, &2, Error, List<&2, A>>:
+  match whole:
+    case True{}:
+      Done{acc}
+    case False{}:
       Fail{Malformed{}}
-    case Fail{e}:
-      Fail{e}
 
-def packed_decode.limit(fits: Bool, kind: U32, bytes: B.Bytes, n: U32) -> Result<&2, &1, Error, List<&1, Value>>:
+# i is the position of the octet in r, j its place in the varint, and w the value of the octets before it.
+def unpack_varint.go(~A: Data, ~of: Word64 -> A, n: Nat, r: B.Bytes & Maybe<&2, VarintByte>, +i: U32, +j: U32, w: Word64, acc: List<&2, A>) -> Result<&2, &2, Error, List<&2, A>>:
+  match n:
+    case 0n:
+      packed.end(U32.is_zero(j), A, acc)
+    case 1n+p:
+      (b, m) = r
+      match m:
+        case None{}:
+          packed.end(U32.is_zero(j), A, acc)
+        case Some{VarintByte{bad, done, v}}:
+          match bad:
+            case True{}:
+              Fail{Malformed{}}
+            case False{}:
+              match done:
+                case True{}:
+                  unpack_varint.go(~A, ~of, p, packed.check(0, B.get(b, (i + 1 : U32))), (i + 1 : U32), 0, Word64{0, 0}, Con{of(varint.add(j, v, w)), acc})
+                case False{}:
+                  unpack_varint.go(~A, ~of, p, packed.check((j + 1 : U32), B.get(b, (i + 1 : U32))), (i + 1 : U32), (j + 1 : U32), varint.add(j, (v .&. 127 : U32), w), acc)
+
+def unpack_fixed32.go(~A: Data, ~of: U32 -> A, n: Nat, r: B.Bytes & Maybe<&2, U32>, +i: U32, acc: List<&2, A>) -> Result<&2, &2, Error, List<&2, A>>:
+  match n:
+    case 0n:
+      Done{acc}
+    case 1n+p:
+      (b, m) = r
+      match m:
+        case None{}:
+          Fail{Malformed{}}
+        case Some{v}:
+          +k = (i + 4 : U32)
+          unpack_fixed32.go(~A, ~of, p, B.get.u32le(b, k), k, Con{of(v), acc})
+
+def packed.high(lo: Maybe<&2, U32>, r: B.Bytes & Maybe<&2, U32>) -> B.Bytes & Maybe<&2, Word64>:
+  match lo:
+    case None{}:
+      (b, hi) = r
+      (b, None{})
+    case Some{l}:
+      (b, hi) = r
+      match hi:
+        case None{}:
+          (b, None{})
+        case Some{h}:
+          (b, Some{Word64{h, l}})
+
+def packed.low(+i: U32, r: B.Bytes & Maybe<&2, U32>) -> B.Bytes & Maybe<&2, Word64>:
+  (b, lo) = r
+  packed.high(lo, B.get.u32le(b, (i + 4 : U32)))
+
+def packed.word(b: B.Bytes, +i: U32) -> B.Bytes & Maybe<&2, Word64>:
+  packed.low(i, B.get.u32le(b, i))
+
+def unpack_fixed64.go(~A: Data, ~of: Word64 -> A, n: Nat, r: B.Bytes & Maybe<&2, Word64>, +i: U32, acc: List<&2, A>) -> Result<&2, &2, Error, List<&2, A>>:
+  match n:
+    case 0n:
+      Done{acc}
+    case 1n+p:
+      (b, m) = r
+      match m:
+        case None{}:
+          Fail{Malformed{}}
+        case Some{v}:
+          +k = (i + 8 : U32)
+          unpack_fixed64.go(~A, ~of, p, packed.word(b, k), k, Con{of(v), acc})
+
+def unpack.fits(n: U32, max_size: U32) -> Bool:
+  U32.is_le(n, U32.min(max_size, 2147483647))
+
+def unpack_varint.if(~A: Data, ~of: Word64 -> A, fits: Bool, b: B.Bytes, n: U32, acc: List<&2, A>) -> Result<&2, &2, Error, List<&2, A>>:
   match fits:
     case False{}:
       Fail{Limit{}}
     case True{}:
-      packed_decode.result(packed_decode.go(1n+U32.to_nat(n), kind, packed_decode.state(B.Cursor.new(bytes), Nil{})))
+      unpack_varint.go(~A, ~of, 1n+U32.to_nat(n), packed.check(0, B.get(b, 0)), 0, 0, Word64{0, 0}, acc)
 
-def packed_decode.valid(valid: Bool, kind: U32, b: B.Bytes, max_size: U32) -> Result<&2, &1, Error, List<&1, Value>>:
-  match valid:
-    case False{}:
+# The values of a packed varint field, last first, in front of acc.
+def unpack_varint(~A: Data, ~of: Word64 -> A, b: B.Bytes, max_size: U32, acc: List<&2, A>) -> Result<&2, &2, Error, List<&2, A>>:
+  B.Bytes{+n, buf} = b
+  unpack_varint.if(~A, ~of, unpack.fits(n, max_size), B.Bytes{n, buf}, n, acc)
+
+def unpack_fixed32.if(~A: Data, ~of: U32 -> A, fits: Bool, whole: Bool, b: B.Bytes, n: U32, acc: List<&2, A>) -> Result<&2, &2, Error, List<&2, A>>:
+  match fits whole:
+    case False{} _:
+      Fail{Limit{}}
+    case True{} False{}:
       Fail{Malformed{}}
-    case True{}:
-      B.Bytes{+n, buf} = b
-      packed_decode.limit(U32.is_le(n, U32.min(max_size, 2147483647)), kind, B.Bytes{n, buf}, n)
+    case True{} True{}:
+      unpack_fixed32.go(~A, ~of, U32.to_nat((n >> 2n : U32)), B.get.u32le(b, 0), 0, acc)
 
-def packed_decode(+kind: U32, b: B.Bytes, max_size: U32) -> Result<&2, &1, Error, List<&1, Value>>:
-  packed_decode.valid(U32.is_eq(kind, 0) || U32.is_eq(kind, 1) || U32.is_eq(kind, 5), kind, b, max_size)
+# The values of a packed 4-octet field, last first, in front of acc.
+def unpack_fixed32(~A: Data, ~of: U32 -> A, b: B.Bytes, max_size: U32, acc: List<&2, A>) -> Result<&2, &2, Error, List<&2, A>>:
+  B.Bytes{+n, buf} = b
+  unpack_fixed32.if(~A, ~of, unpack.fits(n, max_size), U32.is_zero((n .&. 3 : U32)), B.Bytes{n, buf}, n, acc)
 
-def packed_encode.go(values: List<&1, Value>, out: B.Bytes, +max_size: U32) -> Result<&2, &1, Error, B.Bytes>:
-  match values:
-    case Nil{}:
+def unpack_fixed64.if(~A: Data, ~of: Word64 -> A, fits: Bool, whole: Bool, b: B.Bytes, n: U32, acc: List<&2, A>) -> Result<&2, &2, Error, List<&2, A>>:
+  match fits whole:
+    case False{} _:
+      Fail{Limit{}}
+    case True{} False{}:
+      Fail{Malformed{}}
+    case True{} True{}:
+      unpack_fixed64.go(~A, ~of, U32.to_nat((n >> 3n : U32)), packed.word(b, 0), 0, acc)
+
+# The values of a packed 8-octet field, last first, in front of acc.
+def unpack_fixed64(~A: Data, ~of: Word64 -> A, b: B.Bytes, max_size: U32, acc: List<&2, A>) -> Result<&2, &2, Error, List<&2, A>>:
+  B.Bytes{+n, buf} = b
+  unpack_fixed64.if(~A, ~of, unpack.fits(n, max_size), U32.is_zero((n .&. 7 : U32)), B.Bytes{n, buf}, n, acc)
+
+def pack.go(~A: Data, ~write: A -> B.Bytes -> U32 -> Result<&2, &1, Error, B.Bytes>, xs: List<&2, A>, r: Result<&2, &1, Error, B.Bytes>, +max_size: U32) -> Result<&2, &1, Error, B.Bytes>:
+  match xs r:
+    case _ Fail{e}:
+      Fail{e}
+    case Nil{} Done{out}:
       Done{out}
-    case Con{v, tail}:
-      match v:
-        case Varint{w}:
-          do Result<&2, &1, Error, B.Bytes>:
-            next : B.Bytes <- write_value(Varint{w}, out, max_size)
-            packed_encode.go(tail, next, max_size)
-        case Fixed32{w}:
-          do Result<&2, &1, Error, B.Bytes>:
-            next : B.Bytes <- write_value(Fixed32{w}, out, max_size)
-            packed_encode.go(tail, next, max_size)
-        case Fixed64{w}:
-          do Result<&2, &1, Error, B.Bytes>:
-            next : B.Bytes <- write_value(Fixed64{w}, out, max_size)
-            packed_encode.go(tail, next, max_size)
-        case Blob{b}:
-          Fail{Malformed{}}
-        case Group{fields}:
-          Fail{Malformed{}}
+    case Con{x, t} Done{out}:
+      pack.go(~A, ~write, t, write(x, out, max_size), max_size)
 
-def packed_encode(values: List<&1, Value>, max_size: U32) -> Result<&2, &1, Error, B.Bytes>:
-  packed_encode.go(values, B.new(0), max_size)
+# The payload of a packed field. write appends one value.
+def pack(~A: Data, ~write: A -> B.Bytes -> U32 -> Result<&2, &1, Error, B.Bytes>, xs: List<&2, A>, max_size: U32) -> Result<&2, &1, Error, B.Bytes>:
+  pack.go(~A, ~write, xs, Done{B.new(0)}, max_size)
 
 def from_uint32(v: U32) -> Value:
   Varint{Word64{0, v}}
