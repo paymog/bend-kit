@@ -17,7 +17,7 @@ def form(yes: Bool, +params: List<&2, Mp.Param>, +ct: Maybe<&2, String>) -> Pars
 
 def disposition(p: String & String, +ct: Maybe<&2, String>) -> Parsed<Mp.head.disp(p, ct)>:
   (ty, tail) = p
-  form(String.eq(String.to_lower(String.trim(ty)), "form-data"), Mp.params(tail), ct)
+  form(String.eq(String.to_lower(Mp.trim(ty)), "form-data"), Mp.params(tail), ct)
 
 def meta(p: Maybe<&2, String> & Maybe<&2, String>) -> Parsed<Mp.head.meta(p)>:
   match p:
