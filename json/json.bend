@@ -918,46 +918,107 @@ def at(v: Val, n: Nat) -> Maybe<&1, Val>:
     case Obj{kvs}:
       None{}
 
-def u32.over(+acc: U32, +c: U32) -> Bool:
-  Bool.or(U32.is_lt(429496729, acc), Bool.and(U32.is_eq(acc, 429496729), U32.is_lt(53, c)))
-
-def u32.dig(s: String, +acc: U32, bad: Bool) -> Maybe<&2, U32>:
-  match s:
-    case SNil{}:
-      match bad:
-        case True{}:
-          None{}
-        case False{}:
-          Some{acc}
-    case SCon{Chr{+c}, t}:
-      u32.dig(t, (acc * 10 + (c - 48 : U32) : U32), Bool.or(bad, Bool.or(Bool.not(digit(c)), u32.over(acc, c))))
-
-def u32.zero(t: String) -> Maybe<&2, U32>:
-  match t:
-    case SNil{}:
-      Some{0}
-    case SCon{d, u}:
-      None{}
-
-def u32.lead(+c: U32, t: String, zero: Bool) -> Maybe<&2, U32>:
+def u32.lead(zero: Bool, b: Bytes.Bytes) -> Maybe<&2, U32>:
   match zero:
     case True{}:
-      u32.zero(t)
-    case False{}:
-      u32.dig(t, (c - 48 : U32), Bool.or(Bool.not(digit(c)), u32.over(0, c)))
-
-def u32.num(s: String) -> Maybe<&2, U32>:
-  match s:
-    case SNil{}:
       None{}
-    case SCon{Chr{+c}, t}:
-      u32.lead(c, t, U32.is_eq(c, 48))
+    case False{}:
+      Bytes.u32.read(b)
+
+def u32.first(+len: U32, r: Array<U32> & U32) -> Maybe<&2, U32>:
+  (a, c) = r
+  u32.lead(Bool.and(U32.is_lt(1, len), U32.is_eq(c, 48)), Bytes.Bytes{len, a})
+
+def u32.num(b: Bytes.Bytes) -> Maybe<&2, U32>:
+  Bytes.Bytes{+len, a} = b
+  u32.first(len, Bytes.peek(a, 0))
+
+# A short number is n / 10^k with a sign.
+type Short is Type:
+  Short{neg: Bool, n: U32, k: U32}
+  Long{text: Bytes.Bytes}
+
+def short.of(ok: Bool, neg: Bool, +len: U32, a: Array<U32>, n: U32, k: U32) -> Short:
+  match ok:
+    case True{}:
+      Short{neg, n, k}
+    case False{}:
+      Long{Bytes.Bytes{len, a}}
+
+# n octets from i. digits and k count the digits so far, in all and after the point; dot is 1 once a point is no longer allowed.
+def short.go(n: Nat, ok: Bool, r: Array<U32> & U32, neg: Bool, +len: U32, +i: U32, +acc: U32, +digits: U32, +dot: U32, +k: U32, +point: U32) -> Short:
+  match n ok:
+    case _ False{}:
+      (a, c) = r
+      Long{Bytes.Bytes{len, a}}
+    case 0n True{}:
+      (a, c) = r
+      short.of(U32.is_lt(0, digits), neg, len, a, acc, k)
+    case 1n+p True{}:
+      (a, +c) = r
+      +is_dot = Bool.and(U32.is_eq(c, 46), U32.is_eq(dot, 0))
+      short.go(p, Bool.or(is_dot, digit(c)), Bytes.peek(a, (i + 1 : U32)), neg, len, (i + 1 : U32),
+        Bool.pick(U32, is_dot, acc, (acc * 10 + (c - 48 : U32) : U32)), Bool.pick(U32, is_dot, digits, (digits + 1 : U32)),
+        Bool.pick(U32, is_dot, 1, dot), (k + point : U32), Bool.pick(U32, is_dot, 1, point))
+
+def short.if(fits: Bool, +neg: Bool, +len: U32, a: Array<U32>, dot: U32, +i: U32) -> Short:
+  match fits:
+    case False{}:
+      Long{Bytes.Bytes{len, a}}
+    case True{}:
+      short.go(U32.to_nat((len - i : U32)), True{}, Bytes.peek(a, i), neg, len, i, 0, 0, dot, 0, 0)
+
+def short.sign(+neg: Bool, +len: U32, a: Array<U32>, dot: U32) -> Short:
+  +i = Bool.pick(U32, neg, 1, 0)
+  short.if(U32.is_le((len - i : U32), 9), neg, len, a, dot, i)
+
+def short.first(+len: U32, r: Array<U32> & U32, dot: U32) -> Short:
+  (a, c) = r
+  short.sign(Bool.and(U32.is_eq(c, 45), U32.is_lt(0, len)), len, a, dot)
+
+# A sign, then at most nine digits and one point, which fit a U32. Any other number needs a full decimal read.
+def short(b: Bytes.Bytes, dot: U32) -> Short:
+  Bytes.Bytes{+len, a} = b
+  short.first(len, Bytes.peek(a, 0), dot)
+
+def f32.of(w: Short) -> Maybe<&2, F32>:
+  match w:
+    case Short{True{}, n, k}:
+      Some{F32.neg(U32.to_f32(n))}
+    case Short{False{}, n, k}:
+      Some{U32.to_f32(n)}
+    case Long{b}:
+      F32.read(Bytes.to_string(b))
+
+def pow10(n: Nat, acc: U32) -> U32:
+  match n:
+    case 0n:
+      acc
+    case 1n+p:
+      pow10(p, (acc * 10 : U32))
+
+# n and 10^k are exact as F64, so one division rounds n / 10^k correctly.
+def f64.scale(whole: Bool, n: U32, k: U32) -> F64.F64:
+  match whole:
+    case True{}:
+      F64.F64.from_u32(n)
+    case False{}:
+      F64.F64.div(F64.F64.from_u32(n), F64.F64.from_u32(pow10(U32.to_nat(k), 1)))
+
+def f64.of(w: Short) -> Maybe<&2, F64.F64>:
+  match w:
+    case Short{True{}, n, +k}:
+      Some{F64.F64.neg(f64.scale(U32.is_eq(k, 0), n, k))}
+    case Short{False{}, n, +k}:
+      Some{f64.scale(U32.is_eq(k, 0), n, k)}
+    case Long{b}:
+      F64.F64.read(Bytes.to_string(b))
 
 # A number that is a whole U32, with no sign, fraction or exponent.
 def u32(v: Val) -> Maybe<&2, U32>:
   match v:
     case Num{s}:
-      u32.num(Bytes.to_string(s))
+      u32.num(s)
     case Null{}:
       None{}
     case Flag{on}:
@@ -973,7 +1034,7 @@ def u32(v: Val) -> Maybe<&2, U32>:
 def f32(v: Val) -> Maybe<&2, F32>:
   match v:
     case Num{s}:
-      F32.read(Bytes.to_string(s))
+      f32.of(short(s, 1))
     case Null{}:
       None{}
     case Flag{on}:
@@ -989,7 +1050,7 @@ def f32(v: Val) -> Maybe<&2, F32>:
 def f64(v: Val) -> Maybe<&2, F64.F64>:
   match v:
     case Num{s}:
-      F64.F64.read(Bytes.to_string(s))
+      f64.of(short(s, 0))
     case Null{}:
       None{}
     case Flag{on}:
