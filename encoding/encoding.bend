@@ -124,9 +124,17 @@ def utf8.step.st(st: Utf8, +b: U32) -> Utf8:
   Utf8{+need, +lo, +hi, cp, out} = st
   utf8.step.if(need, lo, hi, cp, b, out, U32.is_eq(need, 0))
 
+# A second use of out, as in Bool.pick, would make each cell of it slower to read.
+def utf8.finish.if(idle: Bool, out: String) -> String:
+  match idle:
+    case True{}:
+      String.reverse(out)
+    case False{}:
+      String.reverse(utf8.bad(out))
+
 def utf8.finish(st: Utf8) -> String:
-  Utf8{+need, lo, hi, cp, +out} = st
-  String.reverse(Bool.pick(String, U32.is_eq(need, 0), out, utf8.bad(out)))
+  Utf8{need, lo, hi, cp, out} = st
+  utf8.finish.if(U32.is_eq(need, 0), out)
 
 def utf8.decode.go(n: Nat, r: Array<U32> & U32, +i: U32, st: Utf8) -> String:
   match n:
