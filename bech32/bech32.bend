@@ -9,46 +9,174 @@ type Variant is Data:
 type Parsed is Data:
   Parsed{variant: Variant, hrp: String, data: List<&2, Nat>}
 
-# Where the last '1' splits a string.
-type Cut is Data:
-  Cut{hrp: String, rest: String}
+def letter.of(d: U32) -> U32:
+  match d:
+    case 0:
+      113
+    case 1:
+      112
+    case 2:
+      122
+    case 3:
+      114
+    case 4:
+      121
+    case 5:
+      57
+    case 6:
+      120
+    case 7:
+      56
+    case 8:
+      103
+    case 9:
+      102
+    case 10:
+      50
+    case 11:
+      116
+    case 12:
+      118
+    case 13:
+      100
+    case 14:
+      119
+    case 15:
+      48
+    case 16:
+      115
+    case 17:
+      51
+    case 18:
+      106
+    case 19:
+      110
+    case 20:
+      53
+    case 21:
+      52
+    case 22:
+      107
+    case 23:
+      104
+    case 24:
+      99
+    case 25:
+      101
+    case 26:
+      54
+    case 27:
+      109
+    case 28:
+      117
+    case 29:
+      97
+    case 30:
+      55
+    case 31:
+      108
+    case _:
+      0
 
-def charset() -> String:
-  "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
-
-# Character d of s, or NUL past its end.
-def at(s: String, d: Nat) -> Char:
-  match s d:
-    case SNil{} _:
+def letter.if(ok: Bool, d: Nat) -> Char:
+  match ok:
+    case True{}:
+      Chr{letter.of(U32.from_nat(d))}
+    case False{}:
       Chr{0}
-    case SCon{c, t} 0n:
-      c
-    case SCon{c, t} 1n+e:
-      at(t, e)
 
-def index.step(hit: Bool, rest: Maybe<&2, Nat>) -> Maybe<&2, Nat>:
-  match hit rest:
-    case True{} _:
-      Some{0n}
-    case False{} None{}:
-      None{}
-    case False{} Some{+i}:
-      Some{1n+i}
-
-# The first position of c in s.
-def index(s: String, +c: Char) -> Maybe<&2, Nat>:
-  match s:
-    case SNil{}:
-      None{}
-    case SCon{+h, t}:
-      index.step(Char.is_eq(h, c), index(t, c))
+# Character d of the charset, or NUL past its end.
+def letter(+d: Nat) -> Char:
+  letter.if(Nat.is_lt(d, 32n), d)
 
 def text(ds: List<&2, Nat>) -> String:
   match ds:
     case Nil{}:
       SNil{}
     case Con{+d, t}:
-      SCon{at(charset(), d), text(t)}
+      SCon{letter(d), text(t)}
+
+def digit.of(c: U32) -> Maybe<&2, Nat>:
+  match c:
+    case 113:
+      Some{0n}
+    case 112:
+      Some{1n}
+    case 122:
+      Some{2n}
+    case 114:
+      Some{3n}
+    case 121:
+      Some{4n}
+    case 57:
+      Some{5n}
+    case 120:
+      Some{6n}
+    case 56:
+      Some{7n}
+    case 103:
+      Some{8n}
+    case 102:
+      Some{9n}
+    case 50:
+      Some{10n}
+    case 116:
+      Some{11n}
+    case 118:
+      Some{12n}
+    case 100:
+      Some{13n}
+    case 119:
+      Some{14n}
+    case 48:
+      Some{15n}
+    case 115:
+      Some{16n}
+    case 51:
+      Some{17n}
+    case 106:
+      Some{18n}
+    case 110:
+      Some{19n}
+    case 53:
+      Some{20n}
+    case 52:
+      Some{21n}
+    case 107:
+      Some{22n}
+    case 104:
+      Some{23n}
+    case 99:
+      Some{24n}
+    case 101:
+      Some{25n}
+    case 54:
+      Some{26n}
+    case 109:
+      Some{27n}
+    case 117:
+      Some{28n}
+    case 97:
+      Some{29n}
+    case 55:
+      Some{30n}
+    case 108:
+      Some{31n}
+    case _:
+      None{}
+
+def digit.if(ascii: Bool, c: U32) -> Maybe<&2, Nat>:
+  match ascii:
+    case True{}:
+      digit.of(c)
+    case False{}:
+      None{}
+
+# The position of a character in the charset.
+def digit(c: Char) -> Maybe<&2, Nat>:
+  match c:
+    case Chr{+x}:
+      digit.if(U32.is_lt(x, 128), x)
 
 def digits.cons(d: Maybe<&2, Nat>, rest: Maybe<&2, List<&2, Nat>>) -> Maybe<&2, List<&2, Nat>>:
   match d rest:
@@ -62,19 +190,15 @@ def digits(s: String) -> Maybe<&2, List<&2, Nat>>:
   match s:
     case SNil{}:
       Some{Nil{}}
-    case SCon{+c, t}:
-      digits.cons(index(charset(), c), digits(t))
+    case SCon{c, t}:
+      digits.cons(digit(c), digits(t))
 
-# The low k bits of a XOR b.
-def xor.go(k: Nat, +a: Nat, +b: Nat) -> Nat:
-  match k:
-    case 0n:
-      0n
-    case 1n+j:
-      Nat.add(Nat.mod(Nat.add(Nat.mod(a, 2n), Nat.mod(b, 2n)), 2n), Nat.mul(2n, xor.go(j, Nat.div(a, 2n), Nat.div(b, 2n))))
+# The low five bits of v.
+def five(v: Nat) -> U32:
+  U32.from_nat(Nat.mod(v, 32n))
 
-def xor(+a: Nat, +b: Nat) -> Nat:
-  Nat.mod(xor.go(5n, a, b), 32n)
+def xor(a: Nat, b: Nat) -> Nat:
+  U32.to_nat(U32.xor(five(a), five(b)))
 
 def xors(xs: List<&2, Nat>, ys: List<&2, Nat>) -> List<&2, Nat>:
   match xs ys:
@@ -83,48 +207,30 @@ def xors(xs: List<&2, Nat>, ys: List<&2, Nat>) -> List<&2, Nat>:
     case _ _:
       Nil{}
 
-# The checksum state is six 5-bit symbols, the top symbol first; these are the BIP173 generator rows.
-def gen(i: Nat) -> List<&2, Nat>:
-  match i:
-    case 0n:
-      [29n, 22n, 20n, 21n, 29n, 18n]
-    case 1n:
-      [19n, 5n, 1n, 3n, 19n, 13n]
-    case 2n:
-      [15n, 10n, 2n, 6n, 15n, 26n]
-    case 3n:
-      [30n, 20n, 4n, 12n, 30n, 29n]
-    case _:
-      [21n, 1n, 8n, 24n, 21n, 19n]
+# The checksum state is six 5-bit symbols in the low 30 bits, the first symbol on top. The top two bits mean nothing.
+def symbol(c: U32, k: Nat) -> Nat:
+  U32.to_nat(U32.and(31, U32.shrn(c, k)))
 
-def mix(bit: Nat, +i: Nat, st: List<&2, Nat>) -> List<&2, Nat>:
-  match bit:
-    case 0n:
-      st
-    case _:
-      xors(st, gen(i))
+def symbols(+c: U32) -> List<&2, Nat>:
+  [symbol(c, 25n), symbol(c, 20n), symbol(c, 15n), symbol(c, 10n), symbol(c, 5n), symbol(c, 0n)]
 
-# Folds generator rows 0..4 into st, one for each set bit of b.
-def mix.all(+b: Nat, st: List<&2, Nat>) -> List<&2, Nat>:
-  +b1 = Nat.div(b, 2n)
-  +b2 = Nat.div(b1, 2n)
-  +b3 = Nat.div(b2, 2n)
-  +b4 = Nat.div(b3, 2n)
-  mix(Nat.mod(b4, 2n), 4n, mix(Nat.mod(b3, 2n), 3n, mix(Nat.mod(b2, 2n), 2n, mix(Nat.mod(b1, 2n), 1n, mix(Nat.mod(b, 2n), 0n, st)))))
+def is_set(c: U32, k: Nat) -> Bool:
+  U32.is_eq(U32.and(1, U32.shrn(c, k)), 1)
 
-def step(st: List<&2, Nat>, +v: Nat) -> List<&2, Nat>:
-  match st:
-    case Nil{}:
-      Nil{}
-    case Con{+b, rest}:
-      mix.all(b, List.append(&2, Nat, rest, [Nat.mod(v, 32n)]))
+# g is a BIP173 generator row.
+def mix(on: Bool, g: U32, +c: U32) -> U32:
+  Bool.pick(U32, on, U32.xor(c, g), c)
 
-def polymod(xs: List<&2, Nat>, st: List<&2, Nat>) -> List<&2, Nat>:
+def step(+c: U32, v: Nat) -> U32:
+  mix(is_set(c, 29n), 705979059, mix(is_set(c, 28n), 1027748829, mix(is_set(c, 27n), 513874426, mix(is_set(c, 26n), 642813549, mix(is_set(c, 25n), 996825010,
+    U32.xor(U32.shln(c, 5n), five(v)))))))
+
+def polymod(xs: List<&2, Nat>, c: U32) -> U32:
   match xs:
     case Nil{}:
-      st
-    case Con{+x, t}:
-      polymod(t, step(st, x))
+      c
+    case Con{x, t}:
+      polymod(t, step(c, x))
 
 def code(c: Char) -> Nat:
   match c:
@@ -145,10 +251,6 @@ def low(s: String) -> List<&2, Nat>:
     case SCon{+c, t}:
       Con{Nat.mod(code(c), 32n), low(t)}
 
-def state(+hrp: String, +data: List<&2, Nat>) -> List<&2, Nat>:
-  +pre = List.append(&2, Nat, high(hrp), Con{0n, low(hrp)})
-  polymod(List.append(&2, Nat, pre, List.append(&2, Nat, data, [0n, 0n, 0n, 0n, 0n, 0n])), [0n, 0n, 0n, 0n, 0n, 1n])
-
 def constant(v: Variant) -> List<&2, Nat>:
   match v:
     case Bech32{}:
@@ -156,12 +258,23 @@ def constant(v: Variant) -> List<&2, Nat>:
     case Bech32m{}:
       [21n, 28n, 16n, 12n, 5n, 3n]
 
-def checksum(+v: Variant, +hrp: String, +data: List<&2, Nat>) -> List<&2, Nat>:
-  xors(state(hrp, data), constant(v))
+# The checksum symbols for state c, which has every symbol before the checksum.
+def checksum(v: Variant, c: U32) -> List<&2, Nat>:
+  xors(symbols(polymod([0n, 0n, 0n, 0n, 0n, 0n], c)), constant(v))
+
+def prefix(+hrp: String) -> U32:
+  polymod(List.append(&2, Nat, high(hrp), Con{0n, low(hrp)}), 1)
+
+def body(data: List<&2, Nat>, v: Variant, c: U32) -> String:
+  match data:
+    case Nil{}:
+      text(checksum(v, c))
+    case Con{+x, t}:
+      SCon{letter(x), body(t, v, step(c, x))}
 
 # The Bech32 or Bech32m string of hrp and 5-bit values (each below 32). hrp must be lowercase.
-def encode(+v: Variant, +hrp: String, +data: List<&2, Nat>) -> String:
-  hrp ++ SCon{'1', text(List.append(&2, Nat, data, checksum(v, hrp, data)))}
+def encode(v: Variant, +hrp: String, data: List<&2, Nat>) -> String:
+  hrp ++ SCon{'1', body(data, v, prefix(hrp))}
 
 def len(s: String) -> Nat:
   match s:
@@ -205,20 +318,32 @@ def lower(s: String) -> String:
     case SCon{+c, t}:
       SCon{lower.char(is_upper(c), c), lower(t)}
 
-def cut.step(+c: Char, +t: String, r: Maybe<&2, Cut>) -> Maybe<&2, Cut>:
+# The part of a string after its last '1', and the part before it when there is one.
+type Tail is Data:
+  Whole{rest: String}
+  Split{hrp: String, rest: String}
+
+def cut.at(one: Bool, c: Char, rest: String) -> Tail:
+  match one:
+    case True{}:
+      Split{SNil{}, rest}
+    case False{}:
+      Whole{SCon{c, rest}}
+
+def cut.step(+c: Char, r: Tail) -> Tail:
   match r:
-    case Some{Cut{+h, +d}}:
-      Some{Cut{SCon{c, h}, d}}
-    case None{}:
-      Bool.pick(Maybe<&2, Cut>, Char.is_eq(c, '1'), Some{Cut{SNil{}, t}}, None{})
+    case Whole{rest}:
+      cut.at(Char.is_eq(c, '1'), c, rest)
+    case Split{h, rest}:
+      Split{SCon{c, h}, rest}
 
 # Splits s at its last '1'.
-def cut(s: String) -> Maybe<&2, Cut>:
+def cut(s: String) -> Tail:
   match s:
     case SNil{}:
-      None{}
-    case SCon{+c, +t}:
-      cut.step(c, t, cut(t))
+      Whole{SNil{}}
+    case SCon{+c, t}:
+      cut.step(c, cut(t))
 
 def hrp.char(+c: Char) -> Bool:
   Bool.and(U32.is_le(33, Char.to_u32(c)), U32.is_le(Char.to_u32(c), 126))
@@ -252,54 +377,105 @@ def match.variant(b: Bool, m: Bool, +hrp: String, +data: List<&2, Nat>) -> Maybe
     case False{} False{}:
       None{}
 
-# The checksum must equal checksum(v, hrp, data) for one variant v.
-def verify(+hrp: String, +data: List<&2, Nat>, +chk: List<&2, Nat>) -> Maybe<&2, Parsed>:
-  +r = xors(chk, state(hrp, data))
+def verify(+hrp: String, +data: List<&2, Nat>, chk: List<&2, Nat>, c: U32) -> Maybe<&2, Parsed>:
+  +r = xors(chk, symbols(polymod([0n, 0n, 0n, 0n, 0n, 0n], c)))
   match.variant(eqs(r, constant(Bech32{})), eqs(r, constant(Bech32m{})), hrp, data)
 
-def split6(ok: Bool, +hrp: String, +ds: List<&2, Nat>) -> Maybe<&2, Parsed>:
+# The first n values, the rest, and the state after the first n.
+type Halves is Data:
+  Halves{data: List<&2, Nat>, rest: List<&2, Nat>, c: U32}
+
+def halves.cons(x: Nat, r: Halves) -> Halves:
+  match r:
+    case Halves{data, rest, c}:
+      Halves{Con{x, data}, rest, c}
+
+def halves(n: Nat, ds: List<&2, Nat>, c: U32) -> Halves:
+  match n ds:
+    case 0n ds:
+      Halves{Nil{}, ds, c}
+    case 1n+p Nil{}:
+      Halves{Nil{}, Nil{}, c}
+    case 1n+p Con{+x, t}:
+      halves.cons(x, halves(p, t, step(c, x)))
+
+def verify.halves(hrp: String, r: Halves) -> Maybe<&2, Parsed>:
+  match r:
+    case Halves{data, rest, c}:
+      verify(hrp, data, rest, c)
+
+def split6(ok: Bool, +hrp: String, ds: List<&2, Nat>, n: Nat) -> Maybe<&2, Parsed>:
   match ok:
     case False{}:
       None{}
     case True{}:
-      +n = Nat.sub(List.length(&2, Nat, ds), 6n)
-      verify(hrp, List.take(&2, Nat, ds, n), List.drop(&2, Nat, ds, n))
+      verify.halves(hrp, halves(Nat.sub(n, 6n), ds, prefix(hrp)))
 
-def parts(+hrp: String, m: Maybe<&2, List<&2, Nat>>) -> Maybe<&2, Parsed>:
+# The values and their count.
+def sized.cons(x: Nat, r: List<&2, Nat> & Nat) -> List<&2, Nat> & Nat:
+  (ds, n) = r
+  (Con{x, ds}, 1n+n)
+
+def sized(ds: List<&2, Nat>) -> List<&2, Nat> & Nat:
+  match ds:
+    case Nil{}:
+      (Nil{}, 0n)
+    case Con{x, t}:
+      sized.cons(x, sized(t))
+
+def parts.of(hrp: String, r: List<&2, Nat> & Nat) -> Maybe<&2, Parsed>:
+  (ds, +n) = r
+  split6(Nat.is_le(6n, n), hrp, ds, n)
+
+def parts(hrp: String, m: Maybe<&2, List<&2, Nat>>) -> Maybe<&2, Parsed>:
   match m:
     case None{}:
       None{}
-    case Some{+ds}:
-      split6(Nat.is_le(6n, List.length(&2, Nat, ds)), hrp, ds)
+    case Some{ds}:
+      parts.of(hrp, sized(ds))
 
-def checked(ok: Bool, +hrp: String, +rest: String) -> Maybe<&2, Parsed>:
+def checked(ok: Bool, hrp: String, rest: String) -> Maybe<&2, Parsed>:
   match ok:
     case False{}:
       None{}
     case True{}:
       parts(hrp, digits(rest))
 
-def after.cut(m: Maybe<&2, Cut>) -> Maybe<&2, Parsed>:
-  match m:
-    case None{}:
+def after.cut(r: Tail) -> Maybe<&2, Parsed>:
+  match r:
+    case Whole{rest}:
       None{}
-    case Some{Cut{+h, +r}}:
-      checked(valid_hrp(h), h, r)
+    case Split{+h, rest}:
+      checked(valid_hrp(h), h, rest)
 
-def after.case(mixed: Bool, +s: String) -> Maybe<&2, Parsed>:
-  match mixed:
-    case True{}:
-      None{}
-    case False{}:
-      after.cut(cut(lower(s)))
+# The lowercase of a string, whether it has an uppercase and a lowercase letter, and its length.
+type Scan is Data:
+  Scan{low: String, upper: Bool, lower: Bool, n: Nat}
 
-def after.len(ok: Bool, +s: String) -> Maybe<&2, Parsed>:
+def scan.step(+c: Char, +up: Bool, r: Scan) -> Scan:
+  match r:
+    case Scan{s, u, l, n}:
+      Scan{SCon{lower.char(up, c), s}, Bool.or(up, u), Bool.or(is_lower(c), l), 1n+n}
+
+def scan(s: String) -> Scan:
+  match s:
+    case SNil{}:
+      Scan{SNil{}, False{}, False{}, 0n}
+    case SCon{+c, t}:
+      scan.step(c, is_upper(c), scan(t))
+
+def after.scan(ok: Bool, s: String) -> Maybe<&2, Parsed>:
   match ok:
     case False{}:
       None{}
     case True{}:
-      after.case(Bool.and(any.upper(s), any.lower(s)), s)
+      after.cut(cut(s))
+
+def decode.scan(r: Scan) -> Maybe<&2, Parsed>:
+  match r:
+    case Scan{s, u, l, n}:
+      after.scan(Bool.and(Nat.is_le(n, 90n), Bool.not(Bool.and(u, l))), s)
 
 # The variant, hrp, and data of a Bech32 or Bech32m string of at most 90 characters, all lowercase or all uppercase.
-def decode(+s: String) -> Maybe<&2, Parsed>:
-  after.len(Nat.is_le(len(s), 90n), s)
+def decode(s: String) -> Maybe<&2, Parsed>:
+  decode.scan(scan(s))
