@@ -8,6 +8,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `bytes` 0.4.1.0: imports `int` 0.3.1.0 (#1987).
 - `int` 0.3.1.0: unsigned 64-bit multiply checks overflow from the high halves, not with a division. `I64.read` and `U64.read` take about 35x fewer CPU cycles, and `U64.checked_mul` and `U64.saturating_mul` about 10x (#2007).
 - `http` 0.50.1.0: header lookups read each field once. The server parses a request head in 1.17x and the client parses a response head in 1.19x fewer CPU cycles (#2005).
 - `storage` 0.18.0.0: preparing, committing, and loading 1,024 files takes 11.2 ms, from 16.0 ms, and committing a directory of 16,000 entries takes 19 ms, from 1,127 ms. Breaking: `Words` holds 15 words per node, in `WsMany` (#1982).
