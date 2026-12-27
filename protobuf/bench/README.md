@@ -28,3 +28,13 @@ Versions: Bend 2.0.35; protoc 36.2; Apple clang 17.0.0 (`-O2`); rustc 1.91.0 wit
 
 These are small-fixture timings, not a claim about arbitrary message sizes or map workloads. The packed codec is pure Bend. Official native codecs remain faster on sequential byte work.
 
+## Text (2026-12-27)
+
+CPU cycles for one call on 256 ASCII characters, from `/usr/bin/time -l`, best of five runs. The loop also builds the input or counts the output, so the real gains are higher.
+
+| call | protobuf 0.3.0.0 | protobuf 0.4.0.0 | gain |
+|---|---:|---:|---:|
+| `from_string` | 15,939 | 4,317 | 3.7x |
+| `to_string` | 12,498 | 4,549 | 2.7x |
+
+The two versions gave the same result for 60,000 generated inputs, with surrogates, code points above U+10FFFF, and malformed octets among them.

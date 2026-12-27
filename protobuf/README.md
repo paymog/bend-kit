@@ -3,7 +3,7 @@
 Pure proto3 messages over packed `Bytes`. The runtime checks bounds before each read. The `protoc` plugin generates typed Bend codecs from official descriptors.
 
 ```bend
-import bend-kit-protobuf@0.3.0.0/protobuf.bend as P
+import bend-kit-protobuf@0.4.0.0/protobuf.bend as P
 import bend-kit-bytes@0.4.0.0/bytes.bend as B
 import bend-kit-f64@0.1.4.3/f64.bend as F
 ```
@@ -49,7 +49,7 @@ PATH=/tmp/protobuf-venv/bin:$PATH protoc -I proto \
 
 The plugin reads a standard `CodeGeneratorRequest` from stdin and writes a `CodeGeneratorResponse` to stdout. It accepts proto3, including `optional`. It emits one `schema.bend` with all messages and enums in the request's import closure. Pass cooperating root files in one invocation. Separate invocations create separate Bend types for shared imports.
 
-By default, generated code imports `bend-kit-protobuf@0.3.0.0/protobuf.bend`. To regenerate the checked-in examples against the local runtime:
+By default, generated code imports `bend-kit-protobuf@0.4.0.0/protobuf.bend`. To regenerate the checked-in examples against the local runtime:
 
 ```sh
 PATH=/tmp/protobuf-venv/bin:$PATH protoc -I protobuf/examples \
