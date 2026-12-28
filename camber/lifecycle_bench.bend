@@ -4,7 +4,7 @@ import ./raw_bench.bend as Raw
 import ./lifecycle_http.bend as Scoped
 import ../http/http.bend as Http
 import ../http/pure.bend as Pure
-import bend-kit-time@0.6.0.0/time.bend as Time
+import bend-kit-time@0.6.1.0/time.bend as Time
 
 def loops(~dispatch: U32 -> Pure.Req -> IO(Pure.Res), n: Nat, +work: Raw.Job, +fields: Pure.Headers, total: U32) -> IO(U32):
   match n:

@@ -3,9 +3,9 @@ import ./pure.bend as Hairpin
 import ./redirect-proof.bend as Redirect
 import bend-kit-url@0.4.2.0/url.bend as Url
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
-import bend-kit-http@0.50.0.0/pure.bend as Pure
-import bend-kit-time@0.6.0.0/pure.bend as Time
-import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
+import bend-kit-http@0.50.2.0/pure.bend as Pure
+import bend-kit-time@0.6.1.0/pure.bend as Time
+import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
 
 def transient(o: Retry.Outcome) -> Bool:
   match o:

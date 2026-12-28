@@ -1,6 +1,6 @@
 # Final application response safety; transport alone owns framing and suppression.
 import Base
-import bend-kit-http@0.50.0.0/pure.bend as Pure
+import bend-kit-http@0.50.2.0/pure.bend as Pure
 
 def token.extra(c: U32) -> Bool:
   match c:
