@@ -2,8 +2,9 @@ import Base
 import ./sse.bend as Sse
 import ./sse-buffer-proof.bend as Buffer
 import ../bytes/append-proof.bend as Packed
+import ../bytes/append-reads-proof.bend as AppendReads
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import ../bits/array-proof.bend as Bound
@@ -140,12 +141,21 @@ def copy_pick_bridge(aligned: Bool, +m: U32, +src: Tree.Tree<U32>, +dst: Tree.Tr
       copy_tail_bridge((m - k : U32), (s + k : U32), (d + k : U32), src,
         Packed.copy.shift.at(w, lo, (s >> 2n : U32), (d >> 2n : U32), src, dst))
 
+def copy_lead_bridge(short: Bool, +m: U32, +src: Tree.Tree<U32>, +dst: Tree.Tree<U32>, +s: U32, +d: U32) -> {Bytes.copy.lead(short, m, Tree.reify(U32, src), Tree.reify(U32, dst), s, d) == (Tree.reify(U32, src), Tree.reify(U32, Packed.copy.lead(short, m, src, dst, s, d))) : Array<U32> & Array<U32>}:
+  match short:
+    case True{}:
+      copy_bytes_bridge(m, src, dst, s, d)
+    case False{}:
+      +h = U32.sub(4, U32.and(d, 3))
+      %Equal.sym(Array<U32> & Array<U32>, Bytes.copy.bytes(h, Tree.reify(U32, src), Tree.reify(U32, dst), s, d), (Tree.reify(U32, src), Tree.reify(U32, Packed.copy.bytes(h, src, dst, s, d))), copy_bytes_bridge(h, src, dst, s, d)) : {Bytes.copy.rest(h, m, s, d, _) == (Tree.reify(U32, src), Tree.reify(U32, Packed.copy.lead(False{}, m, src, dst, s, d))) : Array<U32> & Array<U32>}
+      copy_pick_bridge(U32.is_eq(U32.and(U32.add(s, h), 3), 0), U32.sub(m, h), src, Packed.copy.bytes(h, src, dst, s, d), U32.add(s, h), U32.add(d, h))
+
 def copy_dst_bridge(aligned: Bool, +m: U32, +src: Tree.Tree<U32>, +dst: Tree.Tree<U32>, +s: U32, +d: U32) ->
   {Bytes.copy.dst(aligned, m, Tree.reify(U32, src), Tree.reify(U32, dst), s, d) ==
     (Tree.reify(U32, src), Tree.reify(U32, Packed.copy.dst(aligned, m, src, dst, s, d))) : Array<U32> & Array<U32>}:
   match aligned:
     case False{}:
-      copy_bytes_bridge(m, src, dst, s, d)
+      copy_lead_bridge(U32.is_lt(m, 8), m, src, dst, s, d)
     case True{}:
       copy_pick_bridge(U32.is_eq((s .&. 3 : U32), 0), m, src, dst, s, d)
 
@@ -222,7 +232,7 @@ def append_observed(+a: String, +b: String, +la: U32, +lb: U32, +left: Tree.Tree
     Bytes.Bytes{(la + lb : U32), Tree.reify(U32, Packed.append(la, left, lb, right))}, append_bridge(la, left, lb, right)) :
     {observe(String.length(a ++ b), _, 0) == a ++ b : String}
   reads_observed(a ++ b, Packed.append(la, left, lb, right), 0,
-    Packed.append.reads(a, b, la, lb, left, right, limit, shape, hd, ea, eb, hn, hu, ra, rb))
+    AppendReads.append.reads(a, b, la, lb, left, right, limit, shape, hd, ea, eb, hn, hu, ra, rb))
 
 def count_equal(s: String, +n: U32) -> {Bytes.count(s, n) == Local.count(s, n) : U32}:
   match s:

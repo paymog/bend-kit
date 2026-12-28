@@ -1,10 +1,10 @@
 # Published live-only acceptance consumer: same public users application and real transport/Store joins.
 import Base
 import ./users.bend as U
-import bend-kit-camber@0.23.1.0/camber.bend as C
-import bend-kit-http@0.50.2.0/http.bend as Http
-import bend-kit-http@0.50.2.0/pure.bend as Pure
-import bend-kit-http@0.50.2.0/completion.bend as T
+import bend-kit-camber@0.23.2.0/camber.bend as C
+import bend-kit-http@0.50.3.0/http.bend as Http
+import bend-kit-http@0.50.3.0/pure.bend as Pure
+import bend-kit-http@0.50.3.0/completion.bend as T
 
 def store.closed(result: C.OwnerClose<U.Store, U32, U.Operation, String, U.User>) -> IO(Unit):
   match result:
