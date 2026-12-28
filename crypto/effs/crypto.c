@@ -26,12 +26,15 @@ static Term crypto_words(Env e, const unsigned char* p, u64 n) {
   }
   Term a = blk_new(e, false, d, 0, 1, &zero);
   u64  l = blk_loc(e.mem, a);
-  for (u64 k = 0; k < w; k += 1) {
+  for (u64 k = 0; k < n / 4; k += 1, p += 4) {
+    blk_write(e.mem, false, l, (u32)k, (u32)p[0] | (u32)p[1] << 8 | (u32)p[2] << 16 | (u32)p[3] << 24);
+  }
+  if (n % 4) {
     u32 x = 0;
-    for (u64 j = 0; j < 4 && 4 * k + j < n; j += 1) {
-      x |= (u32)p[4 * k + j] << (8 * j);
+    for (u64 j = 0; j < n % 4; j += 1) {
+      x |= (u32)p[j] << (8 * j);
     }
-    blk_write(e.mem, false, l, (u32)k, x);
+    blk_write(e.mem, false, l, (u32)(n / 4), x);
   }
   return io_tup(e, (Term)n, a);
 }
@@ -43,8 +46,17 @@ static unsigned char* crypto_words_octets(Env e, Term a, u64 n, u64* len, bool* 
   *len   = b ? 0 : n;
   unsigned char* buf = io_mem(malloc(*len + 1));
   u64            l   = b ? 0 : blk_loc(H, a);
-  for (u64 i = 0; i < *len; i += 1) {
-    buf[i] = (unsigned char)(blk_read(H, false, l, (u32)(i / 4)) >> (8 * (i % 4)));
+  unsigned char* p   = buf;
+  for (u64 i = 0; i < *len / 4; i += 1, p += 4) {
+    u32 x = (u32)blk_read(H, false, l, (u32)i);
+    p[0]  = (unsigned char)x;
+    p[1]  = (unsigned char)(x >> 8);
+    p[2]  = (unsigned char)(x >> 16);
+    p[3]  = (unsigned char)(x >> 24);
+  }
+  u32 last = *len % 4 ? (u32)blk_read(H, false, l, (u32)(*len / 4)) : 0;
+  for (u64 j = 0; j < *len % 4; j += 1) {
+    p[j] = (unsigned char)(last >> (8 * j));
   }
   term_drop(e, a);
   return buf;
