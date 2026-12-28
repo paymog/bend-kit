@@ -2,9 +2,9 @@
 import Base
 import ../../time/time.bend as Time
 import ../oauth2.bend as O
-import bend-kit-time@0.6.0.0/pure.bend as HT
-import bend-kit-int@0.3.0.0/int.bend as Int
-import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
+import bend-kit-time@0.6.1.0/pure.bend as HT
+import bend-kit-int@0.3.1.0/int.bend as Int
+import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
 
 def got(r: Result<&1, &1, O.Err, String>) -> String:
   match r:

@@ -10,7 +10,7 @@ import ../int/hub/halves-ops-proof.bend as O
 import ../int/hub/halves-text-proof.bend as Text
 import ../int/div-core-proof.bend as Div
 import ../lemmas/lemmas.bend as L
-import bend-kit-int@0.3.0.0/int.bend as Int
+import bend-kit-int@0.3.1.0/int.bend as Int
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def radix_room(+f: Nat, fits: N.le(4n,1n+f)) -> N.lt(10n,L.pow2(1n+f)):

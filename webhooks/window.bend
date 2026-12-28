@@ -1,5 +1,5 @@
 import Base
-import bend-kit-int@0.3.0.0/int.bend as Int
+import bend-kit-int@0.3.1.0/int.bend as Int
 
 # Flipping the sign bit maps signed order to unsigned order without changing distances.
 def ordered(t: Int.I64) -> Int.W64:
