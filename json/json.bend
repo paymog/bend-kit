@@ -1,6 +1,6 @@
 # JSON values, parsed and encoded as RFC 8259. Source: https://github.com/paymog/bend-kit/tree/main/json
 import Base
-import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
 import bend-kit-f64@0.1.4.3/f64.bend as F64
 
 # JSON (RFC 8259) as UTF-8 in Bytes. Strings, numbers and object keys are

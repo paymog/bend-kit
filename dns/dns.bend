@@ -1,7 +1,7 @@
 # DNS host lookup. Source: https://github.com/paymog/bend-kit/tree/main/dns
 import Base
-import bend-kit-wire@0.4.9.0/wire.bend as Wire
-import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
+import bend-kit-wire@0.4.10.0/wire.bend as Wire
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
 import ./pure.bend as Pure
 
 # Resolve

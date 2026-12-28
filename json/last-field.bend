@@ -1,7 +1,7 @@
 import Base
 import ./json.bend as Json
 import ../lemmas/array.bend as ArrayModel
-import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
 
 def found(r: Bytes.Bytes & Bytes.Bytes & Bool) -> Bool:
   (a, b, same) = r

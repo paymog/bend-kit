@@ -1,7 +1,7 @@
 import Base
 import ./cbor.bend as Cbor
 import ./model.bend as Model
-import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
 
 # A copyable value: each byte or text string is the octet list it packs.
 type MV is Data:
