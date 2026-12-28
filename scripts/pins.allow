@@ -13,6 +13,7 @@ bend-kit-hash@0.4.1.0  # #2032 moves its importers to 0.4.2.0.
 bend-kit-json@0.9.2.0  # #2032 moves its importers to 0.9.3.0.
 bend-kit-time@0.6.1.0  # #2032 moves its importers to 0.6.2.0.
 bend-kit-cache@0.4.0.2  # #2032 moves its importers to 0.5.0.0.
-bend-kit-notch@0.8.1.0  # #2032 moves its importers to 0.8.2.0.
 bend-kit-scheduler@0.7.0.2  # #2032 moves its importers to 0.8.0.0.
 bend-kit-http@0.50.2.0  # #2032 moves its importers to 0.50.3.0.
+bend-kit-camber@0.23.1.0  # #2032 moves its importers to 0.23.2.0.
+bend-kit-hairpin@0.23.1.0  # #2032 moves its importers to 0.23.2.0.

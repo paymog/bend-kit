@@ -1,7 +1,7 @@
 import Base
-import bend-kit-http@0.50.2.0/pure.bend as Http
+import bend-kit-http@0.50.3.0/pure.bend as Http
 import bend-kit-url@0.4.2.0/url.bend as Url
-import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
 
 def Headers() -> Data:
   Http.Headers

@@ -1,6 +1,6 @@
 import Base
 import ../http_stream_check.bend as Check
-import bend-kit-files@0.6.1.0/files.bend as Files
+import bend-kit-files@0.6.3.0/files.bend as Files
 
 def main() -> IO(Unit):
   do IO<Unit>:

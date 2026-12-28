@@ -1,6 +1,6 @@
 # Pure storage model, digest ordering, and canonical encoding.
 import Base
-import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
 import bend-kit-collections@0.4.0.0/omap.bend as OMap
 import bend-kit-collections@0.4.0.0/order.bend as Order
 
