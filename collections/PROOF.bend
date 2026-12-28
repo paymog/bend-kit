@@ -4548,19 +4548,58 @@ def ucmp_trans(
   %ucmp_nat(x, z) : {_ == LT{} : Cmp}
   ncmp_trans(U32.to_nat(x), U32.to_nat(y), U32.to_nat(z), ucmp_lt(x, y, e1), ucmp_lt(y, z, e2))
 
-def Laws.order_string_refl(x):
+def sfin(c: Cmp, rest: Cmp) -> Cmp:
+  match c:
+    case LT{}:
+      LT{}
+    case EQ{}:
+      rest
+    case GT{}:
+      GT{}
+
+# The order as a fold over every character; the shipped order stops at the first difference.
+def sord(a: String, b: String) -> Cmp:
+  match a b:
+    case SNil{} SNil{}:
+      EQ{}
+    case SNil{} SCon{h, t}:
+      LT{}
+    case SCon{h, t} SNil{}:
+      GT{}
+    case SCon{Chr{+x}, s} SCon{Chr{+y}, t}:
+      sfin(U32.cmp(x, y), sord(s, t))
+
+def sord_go(a: String, b: String, c: Cmp) -> {Order.string.go(a, b, c) == sfin(c, sord(a, b)) : Cmp}:
+  match a b c:
+    case _ _ LT{}:
+      {==}
+    case _ _ GT{}:
+      {==}
+    case SNil{} SNil{} EQ{}:
+      {==}
+    case SNil{} SCon{h, t} EQ{}:
+      {==}
+    case SCon{h, t} SNil{} EQ{}:
+      {==}
+    case SCon{Chr{+x}, s} SCon{Chr{+y}, t} EQ{}:
+      sord_go(s, t, U32.cmp(x, y))
+
+def sord_same(a: String, b: String) -> {Order.string(a, b) == sord(a, b) : Cmp}:
+  sord_go(a, b, EQ{})
+
+def sord_refl(x: String) -> {sord(x, x) == EQ{} : Cmp}:
   match x:
     case SNil{}:
       {==}
     case SCon{Chr{+c}, t}:
-      %Equal.sym(Cmp, U32.cmp(c, c), EQ{}, ucmp_refl(c)) : {Order.string.fin(_, Order.string(t, t)) == EQ{} : Cmp}
-      Laws.order_string_refl(t)
+      %Equal.sym(Cmp, U32.cmp(c, c), EQ{}, ucmp_refl(c)) : {sfin(_, sord(t, t)) == EQ{} : Cmp}
+      sord_refl(t)
 
 # One step of eq on the heads a and b, with the tails' result as ih.
 def seq.step(
   +a: U32, +b: U32, +s: String, +t: String, c: Cmp, h: {U32.cmp(a, b) == c : Cmp},
-  e: {Order.string.fin(c, Order.string(s, t)) == EQ{} : Cmp},
-  ih: {Order.string(s, t) == EQ{} : Cmp} -> {s == t : String}
+  e: {sfin(c, sord(s, t)) == EQ{} : Cmp},
+  ih: {sord(s, t) == EQ{} : Cmp} -> {s == t : String}
 ) -> {SCon{Chr{a}, s} == SCon{Chr{b}, t} : String}:
   match c:
     case LT{}:
@@ -4574,7 +4613,7 @@ def seq.step(
     case GT{}:
       ne_absurd({SCon{Chr{a}, s} == SCon{Chr{b}, t} : String}, GT{}, {==}, e)
 
-def Laws.order_string_eq(x, y, e):
+def sord_eq(x: String, y: String, e: {sord(x, y) == EQ{} : Cmp}) -> {x == y : String}:
   match x y:
     case SNil{} SNil{}:
       {==}
@@ -4583,9 +4622,9 @@ def Laws.order_string_eq(x, y, e):
     case SCon{Chr{a}, s} SNil{}:
       ne_absurd({SCon{Chr{a}, s} == SNil{} : String}, GT{}, {==}, e)
     case SCon{Chr{+a}, +s} SCon{Chr{+b}, +t}:
-      seq.step(a, b, s, t, U32.cmp(a, b), {==}, e, p => Laws.order_string_eq(s, t, p))
+      seq.step(a, b, s, t, U32.cmp(a, b), {==}, e, p => sord_eq(s, t, p))
 
-def sfin_flip(c: Cmp, -r: Cmp) -> {Order.string.fin(Laws.flip(c), Laws.flip(r)) == Laws.flip(Order.string.fin(c, r)) : Cmp}:
+def sfin_flip(c: Cmp, -r: Cmp) -> {sfin(Laws.flip(c), Laws.flip(r)) == Laws.flip(sfin(c, r)) : Cmp}:
   match c:
     case LT{}:
       {==}
@@ -4594,7 +4633,7 @@ def sfin_flip(c: Cmp, -r: Cmp) -> {Order.string.fin(Laws.flip(c), Laws.flip(r)) 
     case GT{}:
       {==}
 
-def Laws.order_string_flip(x, y):
+def sord_flip(x: String, y: String) -> {sord(y, x) == Laws.flip(sord(x, y)) : Cmp}:
   match x y:
     case SNil{} SNil{}:
       {==}
@@ -4604,58 +4643,118 @@ def Laws.order_string_flip(x, y):
       {==}
     case SCon{Chr{+a}, +s} SCon{Chr{+b}, +t}:
       %Equal.sym(Cmp, U32.cmp(b, a), Laws.flip(U32.cmp(a, b)), ucmp_flip(a, b)) :
-        {Order.string.fin(_, Order.string(t, s)) == Laws.flip(Order.string.fin(U32.cmp(a, b), Order.string(s, t))) : Cmp}
-      %Equal.sym(Cmp, Order.string(t, s), Laws.flip(Order.string(s, t)), Laws.order_string_flip(s, t)) :
-        {Order.string.fin(Laws.flip(U32.cmp(a, b)), _) == Laws.flip(Order.string.fin(U32.cmp(a, b), Order.string(s, t))) : Cmp}
-      sfin_flip(U32.cmp(a, b), Order.string(s, t))
+        {sfin(_, sord(t, s)) == Laws.flip(sfin(U32.cmp(a, b), sord(s, t))) : Cmp}
+      %Equal.sym(Cmp, sord(t, s), Laws.flip(sord(s, t)), sord_flip(s, t)) :
+        {sfin(Laws.flip(U32.cmp(a, b)), _) == Laws.flip(sfin(U32.cmp(a, b), sord(s, t))) : Cmp}
+      sfin_flip(U32.cmp(a, b), sord(s, t))
 
 # One step of transitivity on the heads a < b < c, with the tails' result as ih.
 def strans.step(
   +a: U32, +b: U32, +c: U32, -s: String, -t: String, -u: String, c1: Cmp, c2: Cmp,
   h1: {U32.cmp(a, b) == c1 : Cmp}, h2: {U32.cmp(b, c) == c2 : Cmp},
-  e1: {Order.string.fin(c1, Order.string(s, t)) == LT{} : Cmp},
-  e2: {Order.string.fin(c2, Order.string(t, u)) == LT{} : Cmp},
-  ih: {Order.string(s, t) == LT{} : Cmp} -> {Order.string(t, u) == LT{} : Cmp} -> {Order.string(s, u) == LT{} : Cmp}
-) -> {Order.string.fin(U32.cmp(a, c), Order.string(s, u)) == LT{} : Cmp}:
+  e1: {sfin(c1, sord(s, t)) == LT{} : Cmp},
+  e2: {sfin(c2, sord(t, u)) == LT{} : Cmp},
+  ih: {sord(s, t) == LT{} : Cmp} -> {sord(t, u) == LT{} : Cmp} -> {sord(s, u) == LT{} : Cmp}
+) -> {sfin(U32.cmp(a, c), sord(s, u)) == LT{} : Cmp}:
   match c1 c2:
     case LT{} LT{}:
-      %Equal.sym(Cmp, U32.cmp(a, c), LT{}, ucmp_trans(a, b, c, h1, h2)) : {Order.string.fin(_, Order.string(s, u)) == LT{} : Cmp}
+      %Equal.sym(Cmp, U32.cmp(a, c), LT{}, ucmp_trans(a, b, c, h1, h2)) : {sfin(_, sord(s, u)) == LT{} : Cmp}
       {==}
     case LT{} EQ{}:
       +ebc = ucmp_eq(b, c, h2)
       +eac = rw(U32, w => {U32.cmp(a, w) == LT{} : Cmp}, c, b, Equal.sym(U32, b, c, ebc), h1)
-      %Equal.sym(Cmp, U32.cmp(a, c), LT{}, eac) : {Order.string.fin(_, Order.string(s, u)) == LT{} : Cmp}
+      %Equal.sym(Cmp, U32.cmp(a, c), LT{}, eac) : {sfin(_, sord(s, u)) == LT{} : Cmp}
       {==}
     case EQ{} LT{}:
       +eab = ucmp_eq(a, b, h1)
       +eac = rw(U32, w => {U32.cmp(w, c) == LT{} : Cmp}, a, b, eab, h2)
-      %Equal.sym(Cmp, U32.cmp(a, c), LT{}, eac) : {Order.string.fin(_, Order.string(s, u)) == LT{} : Cmp}
+      %Equal.sym(Cmp, U32.cmp(a, c), LT{}, eac) : {sfin(_, sord(s, u)) == LT{} : Cmp}
       {==}
     case EQ{} EQ{}:
       +eca = Equal.sym(U32, a, c, Equal.trans(U32, a, b, c, ucmp_eq(a, b, h1), ucmp_eq(b, c, h2)))
       +eac = rw(U32, w => {U32.cmp(a, w) == EQ{} : Cmp}, c, a, eca, ucmp_refl(a))
-      %Equal.sym(Cmp, U32.cmp(a, c), EQ{}, eac) : {Order.string.fin(_, Order.string(s, u)) == LT{} : Cmp}
+      %Equal.sym(Cmp, U32.cmp(a, c), EQ{}, eac) : {sfin(_, sord(s, u)) == LT{} : Cmp}
       ih(e1, e2)
     case GT{} _:
-      lt_absurd({Order.string.fin(U32.cmp(a, c), Order.string(s, u)) == LT{} : Cmp}, GT{}, {==}, e1)
+      lt_absurd({sfin(U32.cmp(a, c), sord(s, u)) == LT{} : Cmp}, GT{}, {==}, e1)
     case _ GT{}:
-      lt_absurd({Order.string.fin(U32.cmp(a, c), Order.string(s, u)) == LT{} : Cmp}, GT{}, {==}, e2)
+      lt_absurd({sfin(U32.cmp(a, c), sord(s, u)) == LT{} : Cmp}, GT{}, {==}, e2)
 
-def Laws.order_string_trans(x, y, z, e1, e2):
+def sord_trans(x: String, y: String, z: String, e1: {sord(x, y) == LT{} : Cmp}, e2: {sord(y, z) == LT{} : Cmp}) -> {sord(x, z) == LT{} : Cmp}:
   match x y z:
     case SNil{} SNil{} _:
-      lt_absurd({Order.string(SNil{}, z) == LT{} : Cmp}, EQ{}, {==}, e1)
+      lt_absurd({sord(SNil{}, z) == LT{} : Cmp}, EQ{}, {==}, e1)
     case SCon{Chr{a}, s} SNil{} _:
-      lt_absurd({Order.string(SCon{Chr{a}, s}, z) == LT{} : Cmp}, GT{}, {==}, e1)
+      lt_absurd({sord(SCon{Chr{a}, s}, z) == LT{} : Cmp}, GT{}, {==}, e1)
     case SNil{} SCon{Chr{b}, t} SNil{}:
-      lt_absurd({Order.string(SNil{}, SNil{}) == LT{} : Cmp}, GT{}, {==}, e2)
+      lt_absurd({sord(SNil{}, SNil{}) == LT{} : Cmp}, GT{}, {==}, e2)
     case SCon{Chr{a}, s} SCon{Chr{b}, t} SNil{}:
-      lt_absurd({Order.string(SCon{Chr{a}, s}, SNil{}) == LT{} : Cmp}, GT{}, {==}, e2)
+      lt_absurd({sord(SCon{Chr{a}, s}, SNil{}) == LT{} : Cmp}, GT{}, {==}, e2)
     case SNil{} SCon{Chr{b}, t} SCon{Chr{c}, u}:
       {==}
     case SCon{Chr{+a}, +s} SCon{Chr{+b}, +t} SCon{Chr{+c}, +u}:
       strans.step(a, b, c, s, t, u, U32.cmp(a, b), U32.cmp(b, c), {==}, {==}, e1, e2,
-        p => q => Laws.order_string_trans(s, t, u, p, q))
+        p => q => sord_trans(s, t, u, p, q))
+
+def Laws.order_string_refl(x):
+  +x = x
+  %Equal.sym(Cmp, Order.string(x, x), sord(x, x), sord_same(x, x)) : {_ == EQ{} : Cmp}
+  sord_refl(x)
+
+def Laws.order_string_eq(x, y, e):
+  +x = x
+  +y = y
+  sord_eq(x, y, (%sord_same(x, y) : {_ == EQ{} : Cmp} e))
+
+def Laws.order_string_flip(x, y):
+  +x = x
+  +y = y
+  %Equal.sym(Cmp, Order.string(y, x), sord(y, x), sord_same(y, x)) : {_ == Laws.flip(Order.string(x, y)) : Cmp}
+  %Equal.sym(Cmp, Order.string(x, y), sord(x, y), sord_same(x, y)) : {sord(y, x) == Laws.flip(_) : Cmp}
+  sord_flip(x, y)
+
+def Laws.order_string_trans(x, y, z, e1, e2):
+  +x = x
+  +y = y
+  +z = z
+  %Equal.sym(Cmp, Order.string(x, z), sord(x, z), sord_same(x, z)) : {_ == LT{} : Cmp}
+  sord_trans(x, y, z, (%sord_same(x, y) : {_ == LT{} : Cmp} e1), (%sord_same(y, z) : {_ == LT{} : Cmp} e2))
+
+# add on a key that is present is put with the value it holds, and is put otherwise.
+def omap_add_put.step(
+  ~K: Data, ~V: Data, ~cmp: K -> K -> Cmp, c: Cmp,
+  +s: U32, +key: K, +val: V, +lo: O.OMap<K, V>, +hi: O.OMap<K, V>, +k: K, +v: V,
+  il: {O.OMap.add(~K, ~V, ~cmp, lo, k, v) == O.OMap.put(~K, ~V, ~cmp, lo, k, Maybe.default(&2, V, O.OMap.get(~K, ~V, ~cmp, lo, k), v)) : O.OMap<K, V>},
+  ih: {O.OMap.add(~K, ~V, ~cmp, hi, k, v) == O.OMap.put(~K, ~V, ~cmp, hi, k, Maybe.default(&2, V, O.OMap.get(~K, ~V, ~cmp, hi, k), v)) : O.OMap<K, V>}
+) -> {
+  O.Cmp.case(O.OMap<K, V>, c,
+    u => O.OMap.balance(K, V, key, val, O.OMap.add(~K, ~V, ~cmp, lo, k, v), hi),
+    u => O.OBin{s, key, val, lo, hi},
+    u => O.OMap.balance(K, V, key, val, lo, O.OMap.add(~K, ~V, ~cmp, hi, k, v)))
+  == O.Cmp.case(O.OMap<K, V>, c,
+    u => O.OMap.balance(K, V, key, val, O.OMap.put(~K, ~V, ~cmp, lo, k, Maybe.default(&2, V, O.Cmp.case(Maybe<&2, V>, c, w => O.OMap.get(~K, ~V, ~cmp, lo, k), w => Some{val}, w => O.OMap.get(~K, ~V, ~cmp, hi, k)), v)), hi),
+    u => O.OBin{s, key, Maybe.default(&2, V, O.Cmp.case(Maybe<&2, V>, c, w => O.OMap.get(~K, ~V, ~cmp, lo, k), w => Some{val}, w => O.OMap.get(~K, ~V, ~cmp, hi, k)), v), lo, hi},
+    u => O.OMap.balance(K, V, key, val, lo, O.OMap.put(~K, ~V, ~cmp, hi, k, Maybe.default(&2, V, O.Cmp.case(Maybe<&2, V>, c, w => O.OMap.get(~K, ~V, ~cmp, lo, k), w => Some{val}, w => O.OMap.get(~K, ~V, ~cmp, hi, k)), v))))
+  : O.OMap<K, V>}:
+  match c:
+    case LT{}:
+      Equal.cong(O.OMap<K, V>, O.OMap<K, V>, t => O.OMap.balance(K, V, key, val, t, hi), O.OMap.add(~K, ~V, ~cmp, lo, k, v),
+        O.OMap.put(~K, ~V, ~cmp, lo, k, Maybe.default(&2, V, O.OMap.get(~K, ~V, ~cmp, lo, k), v)), il)
+    case EQ{}:
+      {==}
+    case GT{}:
+      Equal.cong(O.OMap<K, V>, O.OMap<K, V>, t => O.OMap.balance(K, V, key, val, lo, t), O.OMap.add(~K, ~V, ~cmp, hi, k, v),
+        O.OMap.put(~K, ~V, ~cmp, hi, k, Maybe.default(&2, V, O.OMap.get(~K, ~V, ~cmp, hi, k), v)), ih)
+
+def omap_add_put(
+  ~K: Data, ~V: Data, ~cmp: K -> K -> Cmp, m: O.OMap<K, V>, +k: K, +v: V
+) -> {O.OMap.add(~K, ~V, ~cmp, m, k, v) == O.OMap.put(~K, ~V, ~cmp, m, k, Maybe.default(&2, V, O.OMap.get(~K, ~V, ~cmp, m, k), v)) : O.OMap<K, V>}:
+  match m:
+    case O.OTip{}:
+      {==}
+    case O.OBin{+s, +key, +val, +lo, +hi}:
+      omap_add_put.step(~K, ~V, ~cmp, cmp(k, key), s, key, val, lo, hi, k, v,
+        omap_add_put(~K, ~V, ~cmp, lo, k, v), omap_add_put(~K, ~V, ~cmp, hi, k, v))
 
 def Laws.order_string_fixtures():
   {==}

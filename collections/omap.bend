@@ -139,6 +139,19 @@ def OMap.put(
         u => OBin{s, key, v, lo, hi},
         u => OMap.balance(K, V, key, val, lo, OMap.put(~K, ~V, ~cmp, hi, k, v)))
 
+# As put, but a key that is present keeps its value.
+def OMap.add(
+  ~K: Data, ~V: Data, ~cmp: K -> K -> Cmp, m: OMap<K, V>, +k: K, +v: V
+) -> OMap<K, V>:
+  match m:
+    case OTip{}:
+      OBin{1, k, v, OTip{}, OTip{}}
+    case OBin{+s, +key, +val, +lo, +hi}:
+      Cmp.case(OMap<K, V>, cmp(k, key),
+        u => OMap.balance(K, V, key, val, OMap.add(~K, ~V, ~cmp, lo, k, v), hi),
+        u => OBin{s, key, val, lo, hi},
+        u => OMap.balance(K, V, key, val, lo, OMap.add(~K, ~V, ~cmp, hi, k, v)))
+
 def OMap.get(
   ~K: Data, ~V: Data, ~cmp: K -> K -> Cmp, m: OMap<K, V>, +k: K
 ) -> Maybe<&2, V>:

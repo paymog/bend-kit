@@ -79,6 +79,17 @@ Every program that runs an op prints the same checksum:
 - `Vec` sits on `Array`, and `Deque` uses two lists with O(1) amortized ends.
 - `OMap` balances a tree at each insertion or deletion. `Heap` is a tree of nodes, not an array.
 
+## String keys
+
+`string.bend` puts and gets 65,536 `String` keys that share the prefix `object/`, ordered by `Order.string`. Only Bend runs it. Build it with `bend string.bend -o out/string`. Apple M4 Pro, Bend 2.0.40, 2026-12-28, median of three, in ms:
+
+| op | 0.3.0.0 | 0.4.0.0 |
+|---|---:|---:|
+| put | 180 | 137 |
+| get | 209 | 158 |
+
+`Order.string` now stops at the first character that differs. Before, it walked both strings to the end.
+
 ## Caveats
 
 - Bend times itself with `Time.mono`, a nanosecond clock.

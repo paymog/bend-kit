@@ -8,6 +8,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `collections` 0.4.0.0: `Order.string` stops at the first character that differs, so a map with 65,536 short `String` keys takes about 24% less time to fill and to read (#2019). New: `OMap.add` puts a key only when it is absent. Breaking: `Order.string.fin` is gone.
 - `gateway` 0.6.0.3, `migrate` 0.6.1.0, `runner` 0.25.1.0: import `bytes` 0.4.1.0 and its new siblings (#1987).
 - `jwt` 0.23.1.0, `llm` 0.23.1.0, `oauth2` 0.22.1.0, `sigv4` 0.21.1.0, `webhooks` 0.21.1.0: import `bytes` 0.4.1.0 and its new siblings (#1987).
 - `camber` 0.23.1.0, `hairpin` 0.23.1.0, `storage` 0.18.1.0: import `bytes` 0.4.1.0 and its new siblings (#1987).
