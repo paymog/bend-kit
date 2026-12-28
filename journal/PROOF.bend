@@ -14,7 +14,7 @@ import ./wire-proof.bend as Wire
 import ./wire-packed-proof.bend as PackedWire
 import ./wire-step-proof.bend as WireStep
 import ../bytes/bytes.bend as Local
-import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 
 def Laws.replay_bytes(A, step, max, len, buf, valid, limit, bound, fits, acc):

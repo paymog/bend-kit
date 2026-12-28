@@ -1,5 +1,5 @@
 import Base
-import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
 
 type Outcome<-R: Type> is Type:
   Accepted{result: R}

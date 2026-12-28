@@ -6,7 +6,7 @@ An append-only journal: checksummed frames, fsync'd appends, and crash recovery 
 import bend-kit-journal@0.5.2.0/journal.bend as J
 ```
 
-It imports `bend-kit-hash@0.4.1.0` and `bend-kit-bytes@0.4.1.0`. Payloads are that version's `Bytes`.
+It imports `bend-kit-hash@0.4.2.0` and `bend-kit-bytes@0.4.2.0`. Payloads are that version's `Bytes`.
 
 ## Example
 
@@ -14,7 +14,7 @@ A durable task list. Each record is `add <task>` or `done <task>`, and `open` fo
 
 ```bend
 import Base
-import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
 import bend-kit-journal@0.5.2.0/journal.bend as J
 
 def without(xs: List<&2, String>, +x: String) -> List<&2, String>:
