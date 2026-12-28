@@ -233,7 +233,7 @@ A Blob now caches the SHA-256 of `"file <len>\n"` and its octets. A native effec
 | `S.Index.load` of the root | 8 | 8 | 4 |
 | `S.encode` of every object, alone | 12 | 6 | 6 |
 
-  In 0.2.0.1, `encode` began to write a file's words once, shifted by the header length, in place of a copy into `Bytes` and an append one octet at a time. In 0.3.0.0, the index keys are packed digests: a comparison reads at most eight words, and since 0.18.0.0 it stops at the first that differs, and copying a key copies eight words, not 64 `Char`s. What is left of `encode` is the walk of the `Blob` word list, which holds 15 words per node since 0.18.0.0.
+  In 0.2.0.1, `encode` began to write a file's words once, shifted by the header length, in place of a copy into `Bytes` and an append one octet at a time. In 0.3.0.0, the index keys are packed digests: a comparison reads at most eight words, and since 0.18.0.0 it stops at the first that differs, and copying a key copies eight words, not 64 `Char`s. Since 0.19.0.0, `Index.put` walks the index once, not once to look and once to write: `S.Index.of` over the K = 32 store takes 1.70 ms, down from 2.29 ms (best of nine). What is left of `encode` is the walk of the `Blob` word list, which holds 15 words per node since 0.18.0.0.
 - Python is fastest here because `hashlib` and `dict` run in C, and each object costs one call to each.
 
 ## Checkout of a small root

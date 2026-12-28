@@ -1,10 +1,10 @@
 import Base
 import ./pure.bend as S
 import ./LAWS.bend as Laws
-import ../collections/omap.bend as OMap
-import ../collections/LAWS.bend as Col
-import ../collections/PROOF.bend as ColProof
-import ../collections/order.bend as Order
+import bend-kit-collections@0.4.0.0/omap.bend as OMap
+import bend-kit-collections@0.4.0.0/LAWS.bend as Col
+import bend-kit-collections@0.4.0.0/PROOF.bend as ColProof
+import bend-kit-collections@0.4.0.0/order.bend as Order
 
 def true_ne_false(e: {True{} == False{} : Bool}) -> Empty:
   %e : Bool.pick(Type, _, Unit, Empty)
