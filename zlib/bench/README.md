@@ -45,6 +45,8 @@ M4 Pro, macOS arm64, 2026-12-08. Median of seven runs on Bend 2.0.40.
 | Bend | 106.1 | 40 | 258.2 | 16 | 1,083,353 | 3.87x |
 | Bend (libz) | 3.8 | 1,093 | 116.5 | 36 | 1,050,286 | 3.99x |
 
+Since 0.8.2.0 the libz effects copy a word at a time. On 2026-12-28, median of five, `Bend (libz)` inflate took **3.0 ms**, from **3.8 ms** with 0.8.1.0. Its deflate did not change (**119 ms**).
+
 ### Dynamic table check
 
 Since 0.7.0.6 the encoder checks each dynamic block's tables with the decoder's own `Bits.Huff.from_lens` before it writes the block, and falls back to fixed codes when a code would not decode to its symbol. The round-trip proof (#1431) rests on this check, so it needs no proof of `from_lens`. No block in the corpus falls back: output stays **1,083,353 bytes** and both checksums stay **2339964736**. `python3 run.py 7` gave deflate **258.2 ms** against **255.9 ms** on 2026-11-27 (0.9% more). The same release grows inflate's output by wrapping the old buffer in zero subtrees instead of copying it; inflate took **106.1 ms** against **111.9 ms**.

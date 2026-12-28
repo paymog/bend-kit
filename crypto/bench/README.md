@@ -47,4 +47,6 @@ M4 Pro, macOS 26.6.2, arm64, 2026-09-27. Median of three runs (`python3 run.py`)
 
 C, Bun, Node, Python, and Bend all run OpenSSL's SHA-256 and PBKDF2, so they differ only in setup. Bend's extra sha256 time is the copy of 16 MiB from words to octets; the pbkdf2 inputs are small, so Bend matches C there. Rust's `sha2` and `pbkdf2` are their own implementations, not OpenSSL's.
 
+Since 0.2.5.0 the effects copy a word at a time, not an octet at a time. On 2026-12-28, Bend 2.0.40, median of seven, `python3 run.py 7` gave Bend **9.8 ms** and C **7.0 ms** for sha256. Run alone, the Bend program took **8.8 ms**, from **11.1 ms** with 0.2.4.0. The table above is older, so compare only within one day.
+
 Versions: Bend 2.0.32, OpenSSL 3.6.3, Apple clang 17.0.0, Rust 1.91.0 (`sha2` 0.10.9, `pbkdf2` 0.12.2), Bun 1.3.14, Node 24.0.1, Python 3.14.6.

@@ -1,7 +1,7 @@
 # secp256k1
 
 ```bend
-import bend-kit-secp256k1@0.1.0.1/secp256k1.bend as Secp
+import bend-kit-secp256k1@0.1.1.0/secp256k1.bend as Secp
 ```
 
 ECDSA, BIP340 Schnorr signatures, and key tweaks on the secp256k1 curve, the curve that Bitcoin uses. Every def calls [libsecp256k1](https://github.com/bitcoin-core/secp256k1), Bitcoin Core's constant-time library. The C and Bun effects load the same library: set `BEND_LIBSECP256K1` when it is not on the default path (`brew install secp256k1`, or build it from source on Linux). Version 0.2 or later has every module these defs need.

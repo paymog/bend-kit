@@ -443,8 +443,17 @@ Term stmt_bind_blob_run(Env e, Term* f, IoWork* w) {
   u64   len = bad ? 0 : n;
   char* buf = io_mem(malloc(len + 1));
   u64   l   = bad ? 0 : blk_loc(H, a);
-  for (u64 i = 0; i < len; i += 1) {
-    buf[i] = (char)(blk_read(H, false, l, (u32)(i / 4)) >> (8 * (i % 4)));
+  char* p   = buf;
+  for (u64 i = 0; i < len / 4; i += 1, p += 4) {
+    u32 x = (u32)blk_read(H, false, l, (u32)i);
+    p[0]  = (char)x;
+    p[1]  = (char)(x >> 8);
+    p[2]  = (char)(x >> 16);
+    p[3]  = (char)(x >> 24);
+  }
+  u32 last = len % 4 ? (u32)blk_read(H, false, l, (u32)(len / 4)) : 0;
+  for (u64 j = 0; j < len % 4; j += 1) {
+    p[j] = (char)(last >> (8 * j));
   }
   term_drop(e, a);
   Term      r = 0;
@@ -578,12 +587,15 @@ Term stmt_column_blob_run(Env e, Term* f, IoWork* w) {
   }
   Term a = blk_new(e, false, d, 0, 1, &zero);
   u64  l = blk_loc(e.mem, a);
-  for (u64 k = 0; k < wn; k += 1) {
+  for (u64 k = 0; k < n / 4; k += 1, p += 4) {
+    blk_write(e.mem, false, l, (u32)k, (u32)(uint8_t)p[0] | (u32)(uint8_t)p[1] << 8 | (u32)(uint8_t)p[2] << 16 | (u32)(uint8_t)p[3] << 24);
+  }
+  if (n % 4) {
     u32 x = 0;
-    for (u64 j = 0; j < 4 && 4 * k + j < n; j += 1) {
-      x |= (u32)(uint8_t)p[4 * k + j] << (8 * j);
+    for (u64 j = 0; j < n % 4; j += 1) {
+      x |= (u32)(uint8_t)p[j] << (8 * j);
     }
-    blk_write(e.mem, false, l, (u32)k, x);
+    blk_write(e.mem, false, l, (u32)(n / 4), x);
   }
   return io_done(e, io_tup(e, (Term)n, a));
 }

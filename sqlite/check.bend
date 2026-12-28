@@ -30,6 +30,22 @@ def blob_ok(blob: U32 & Array<U32>) -> Bool:
   (len, words) = blob
   blob_word(Array.get(U32, words, 0), len)
 
+def blob_long.at(pair: Array<U32> & U32, w: U32) -> Bool:
+  (words, got) = pair
+  U32.is_eq(got, w)
+
+def blob_long.next(pair: Array<U32> & U32) -> Bool:
+  (words, first) = pair
+  +a = U32.is_eq(first, 67305985)
+  +b = blob_long.at(Array.get(U32, words, 1), 460293)
+  a && b
+
+def blob_long(blob: U32 & Array<U32>) -> Bool:
+  (len, words) = blob
+  +a = U32.is_eq(len, 7)
+  +b = blob_long.next(Array.get(U32, words, 0))
+  a && b
+
 def churn(n: Nat) -> IO(Unit):
   match n:
     case 0n:
@@ -79,6 +95,14 @@ def main() -> IO(Unit):
     busy : Result<&1, &1, U32 & String, Unit> <- Sqlite.db.close(db)
     reject_unit(busy, "closed a database with a live statement")
     IO.try(Unit, Sqlite.stmt.finalize(query))
+    +long : U32 <- IO.try(U32, Sqlite.stmt.prepare(db, "SELECT hex(?1), ?1"))
+    IO.try(Unit, Sqlite.stmt.bind.blob(long, 1, 7, Array.set(U32, [67305985 : U32*2n], 1, 460293)))
+    held : Bool <- IO.try(Bool, Sqlite.stmt.step(long))
+    require(held, "SELECT missed the long blob")
+    hexed : String <- IO.try(String, Sqlite.stmt.column.text(long, 0))
+    back : U32 & Array<U32> <- IO.try(U32 & Array<U32>, Sqlite.stmt.column.blob(long, 1))
+    require(String.eq(hexed, "01020304050607") && blob_long(back), "a blob of seven octets differs")
+    IO.try(Unit, Sqlite.stmt.finalize(long))
     extra : Result<&1, &1, U32 & String, U32> <- Sqlite.stmt.prepare(db, "SELECT 1; SELECT 2")
     reject(extra, "multiple statements accepted")
     IO.try(Unit, Sqlite.db.close(db))
