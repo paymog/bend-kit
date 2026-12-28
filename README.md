@@ -83,7 +83,7 @@ Each package README has the import, one example, and the limits that change the 
 
 | Package | Import | What it does |
 |---|---|---|
-| [`bytes`](bytes) | `bend-kit-bytes@0.4.1.0/bytes.bend` | Packed byte buffers, cursors, endian integers, search, hex, base64, and decimal U32. |
+| [`bytes`](bytes) | `bend-kit-bytes@0.4.2.0/bytes.bend` | Packed byte buffers, cursors, endian integers, search, hex, base64, and decimal U32. |
 | [`bits`](bits) | `bend-kit-bits@0.5.1.0/bits.bend` | Bit readers and writers over `Bytes`, LSB-first or MSB-first, and canonical Huffman codes and decode tables. |
 | [`encoding`](encoding) | `bend-kit-encoding@0.6.2.0/encoding.bend` | UTF-8 between `String` and `Bytes`. |
 | [`bech32`](bech32) | `bend-kit-bech32@0.2.0.0/bech32.bend` | Bech32 and Bech32m strings, with proven round trip and canonical decode. |

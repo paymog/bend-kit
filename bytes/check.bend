@@ -83,6 +83,21 @@ def rep(n: Nat, acc: String) -> String:
 def big() -> String:
   rep(10000n, "\r\n\r\n")
 
+# Every target length below 6 and every piece length below n join as their strings do.
+def joins(n: Nat, +a: String, +b: String, ok: Bool) -> Bool:
+  match n:
+    case 0n:
+      ok
+    case 1n++p:
+      joins(p, a, SCon{Chr{U32.add(65, U32.from_nat(p))}, b}, Bool.and(ok, String.eq(Bytes.to_string(Bytes.append(Bytes.from_string(a), Bytes.from_string(b))), a ++ b)))
+
+def joins.targets(n: Nat, +a: String, ok: Bool) -> Bool:
+  match n:
+    case 0n:
+      ok
+    case 1n++p:
+      joins.targets(p, SCon{Chr{U32.add(97, U32.from_nat(p))}, a}, Bool.and(ok, joins(40n, a, "", True{})))
+
 # One byte at a time: with a new buffer per append this was O(n²).
 def build(n: Nat, acc: Bytes.Bytes) -> Bytes.Bytes:
   match n:
@@ -272,6 +287,7 @@ def main() -> IO(Unit):
     expect("eq after set", same(Bytes.eq(Bytes.set(of("abc"), 1, 98), of("abc"))))
     expect("slice 10 KB offset 1", String.eq(right(Bytes.slice(of(big()), 1, 10003)), String.drop(big(), 1n)))
     expect("slice 10 KB offset 3 eq", same(Bytes.eq(rightb(Bytes.slice(of(big()), 3, 10001)), of(String.drop(big(), 3n)))))
+    expect("append at every small length", joins.targets(6n, "", True{}))
     expect("append 10 KB aligned", String.eq(str(Bytes.append(of(big()), of("wxyz"))), big() ++ "wxyz"))
     expect("append 200 K one byte at a time", U32.is_eq(num(Bytes.length(build(200000n, Bytes.new(0)))), 200000))
     expect("u32be 1 MB", has(val(Bytes.get.u32be(Bytes.set.u32be(Bytes.new(1000003), 999999, 3735928559), 999999)), 3735928559))
