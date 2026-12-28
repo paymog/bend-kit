@@ -1,14 +1,14 @@
 import Base
 import ./webhooks.bend as W
-import bend-kit-hairpin@0.23.1.0/hairpin.bend as Hairpin
+import bend-kit-hairpin@0.23.2.0/hairpin.bend as Hairpin
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
-import bend-kit-http@0.50.2.0/http.bend as Http
-import bend-kit-http@0.50.2.0/pure.bend as HttpPure
-import bend-kit-http@0.50.2.0/admission.bend as Admission
-import bend-kit-http@0.50.2.0/completion.bend as Completion
-import bend-kit-time@0.6.1.0/pure.bend as Time
-import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
-import bend-kit-wire@0.4.9.0/wire.bend as Wire
+import bend-kit-http@0.50.3.0/http.bend as Http
+import bend-kit-http@0.50.3.0/pure.bend as HttpPure
+import bend-kit-http@0.50.3.0/admission.bend as Admission
+import bend-kit-http@0.50.3.0/completion.bend as Completion
+import bend-kit-time@0.6.2.0/pure.bend as Time
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-wire@0.4.10.0/wire.bend as Wire
 import ./fixtures.bend as Fx
 
 # HMAC and the constant-time compare need libcrypto, so actual sign and verify run here; LAWS.bend covers framing.

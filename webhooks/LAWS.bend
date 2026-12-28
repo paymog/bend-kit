@@ -1,9 +1,9 @@
 import Base
 import ./pure.bend as W
-import bend-kit-time@0.6.1.0/pure.bend as Time
+import bend-kit-time@0.6.2.0/pure.bend as Time
 import bend-kit-int@0.3.1.0/int.bend as Int
 import bend-mathlib@0.8.0.0/nat.bend as N
-import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
 import ../int/LAWS.bend as IntModel
 
 def rank(t: Int.I64) -> Nat:

@@ -1,10 +1,11 @@
 import Base
 import ./sse-packed-proof.bend as P
 import ../bytes/append-proof.bend as Packed
+import ../bytes/append-reads-proof.bend as AppendReads
 import ../lemmas/array.bend as Tree
 import ../bits/array-proof.bend as Bound
 import ../bytes/bytes.bend as Local
-import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import ./sse.bend as Sse
@@ -110,7 +111,7 @@ def append_model_observed(+text: String, +chunk: String, +m: U32, +lb: U32, +lef
     (text ++ chunk, 0, seen, cr, st) : String & U32 & U32 & Bool & Sse.St}:
   view_observed(String.length(text ++ chunk), Bytes.Bytes{(m + lb : U32), Tree.reify(U32, Packed.append(m, left, lb, right))}, text ++ chunk, 0, seen, cr, st,
     P.reads_observed(text ++ chunk, Packed.append(m, left, lb, right), 0,
-      Packed.append.reads(text, chunk, m, lb, left, right, limit, shape, hd, ea, eb, hn, hu, ra, rb)))
+      AppendReads.append.reads(text, chunk, m, lb, left, right, limit, shape, hd, ea, eb, hn, hu, ra, rb)))
 
 def compact_bounds(+len: U32, +pos: U32) ->
   MNat.le(U32.to_nat(P.compact_length(len, pos)), U32.to_nat(len)) &
@@ -252,7 +253,7 @@ def append_twice_of(+a: String, +b: String, +c: String, +la: U32, +lb: U32, +lc:
     Bytes.append(Bytes.Bytes{la, Tree.reify(U32, left)}, Bytes.Bytes{lb, Tree.reify(U32, middle)}), P.append_bridge(la, left, lb, middle),
     Capacity.append_shape(la, lb, left, middle, limit, ha, hle, hnew, hu), Packed.allocation_depth(n, Packed.alloc_capacity(n, limit, hnew, hu)),
     sum_length(a, b, la, lb, en, ea, eb), ec, hfinal, hu,
-    Packed.append.reads(a, b, la, lb, left, middle, limit, hb, olddepth, ea, eb, hfirst, hu, ra, rb), rc)
+    AppendReads.append.reads(a, b, la, lb, left, middle, limit, hb, olddepth, ea, eb, hfirst, hu, ra, rb), rc)
 
 def append_twice(+a: String, +b: String, +c: String, +la: U32, +lb: U32, +lc: U32,
   +left: Tree.Tree<U32>, +middle: Tree.Tree<U32>, +right: Tree.Tree<U32>, +limit: Nat,
