@@ -2,8 +2,8 @@
 import Base
 import ./camber.bend as Example
 import ./dispatch_check.bend as Registry
-import bend-kit-http@0.50.2.0/pure.bend as Pure
-import bend-kit-json@0.9.2.0/json.bend as Json
+import bend-kit-http@0.50.3.0/pure.bend as Pure
+import bend-kit-json@0.9.3.0/json.bend as Json
 
 type Domain is Data:
   Domain{name: String, secret: String, internal: U32}

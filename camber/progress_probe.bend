@@ -4,8 +4,8 @@ import ./risk_probe.bend as Risk
 import ../http/http.bend as Http
 import ../http/pure.bend as Pure
 import ../http/context_probe.bend as Transport
-import bend-kit-wire@0.4.9.0/wire.bend as Wire
-import bend-kit-time@0.6.1.0/time.bend as Time
+import bend-kit-wire@0.4.10.0/wire.bend as Wire
+import bend-kit-time@0.6.2.0/time.bend as Time
 import ./prerequisites.bend as Probe
 import ./probe_stdout.bend as Stdout
 

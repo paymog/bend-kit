@@ -4,14 +4,14 @@ import ./camber.bend as C
 import ./notices.bend as N
 import ./serving_check.bend as Existing
 import ./input.bend as Input
-import bend-kit-json@0.9.2.0/json.bend as J
-import bend-kit-http@0.50.2.0/http.bend as H
-import bend-kit-http@0.50.2.0/pure.bend as Pure
-import bend-kit-http@0.50.2.0/completion.bend as T
-import bend-kit-notch@0.8.1.0/notch.bend as Notch
-import bend-kit-time@0.6.1.0/pure.bend as Time
+import bend-kit-json@0.9.3.0/json.bend as J
+import bend-kit-http@0.50.3.0/http.bend as H
+import bend-kit-http@0.50.3.0/pure.bend as Pure
+import bend-kit-http@0.50.3.0/completion.bend as T
+import bend-kit-notch@0.8.2.0/notch.bend as Notch
+import bend-kit-time@0.6.2.0/pure.bend as Time
 import bend-kit-int@0.3.1.0/int.bend as Int
-import bend-kit-bytes@0.4.1.0/bytes.bend as B
+import bend-kit-bytes@0.4.2.0/bytes.bend as B
 
 type Config is Data:
   Config{mode: String, gate: Chan(Unit), stats: Chan(H.ServerStats)}

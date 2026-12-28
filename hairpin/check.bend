@@ -2,15 +2,15 @@ import Base
 import ./hairpin.bend as Hairpin
 import ./pure.bend as Policy
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
-import bend-kit-http@0.50.2.0/http.bend as Http
-import bend-kit-http@0.50.2.0/pure.bend as Pure
-import bend-kit-http@0.50.2.0/admission.bend as Admission
-import bend-kit-http@0.50.2.0/completion.bend as Completion
-import bend-kit-time@0.6.1.0/pure.bend as Time
-import bend-kit-time@0.6.1.0/time.bend as Clock
-import bend-kit-json@0.9.2.0/json.bend as Json
-import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
-import bend-kit-wire@0.4.9.0/wire.bend as Wire
+import bend-kit-http@0.50.3.0/http.bend as Http
+import bend-kit-http@0.50.3.0/pure.bend as Pure
+import bend-kit-http@0.50.3.0/admission.bend as Admission
+import bend-kit-http@0.50.3.0/completion.bend as Completion
+import bend-kit-time@0.6.2.0/pure.bend as Time
+import bend-kit-time@0.6.2.0/time.bend as Clock
+import bend-kit-json@0.9.3.0/json.bend as Json
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-wire@0.4.10.0/wire.bend as Wire
 import ./fixtures.bend as Fx
 
 def ok(b: Bool, +name: String) -> IO(Unit):

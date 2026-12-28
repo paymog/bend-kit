@@ -2,10 +2,10 @@
 import Base
 import ./camber.bend as C
 import ./dispatch_check.bend as Check
-import bend-kit-http@0.50.2.0/http.bend as H
-import bend-kit-http@0.50.2.0/pure.bend as Pure
-import bend-kit-http@0.50.2.0/completion.bend as T
-import bend-kit-wire@0.4.9.0/wire.bend as Wire
+import bend-kit-http@0.50.3.0/http.bend as H
+import bend-kit-http@0.50.3.0/pure.bend as Pure
+import bend-kit-http@0.50.3.0/completion.bend as T
+import bend-kit-wire@0.4.10.0/wire.bend as Wire
 
 type Case is Data:
   Case{status: U32, name: String, value: String}

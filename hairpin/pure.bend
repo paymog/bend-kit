@@ -1,6 +1,6 @@
 import Base
-import bend-kit-http@0.50.2.0/pure.bend as Pure
-import bend-kit-time@0.6.1.0/pure.bend as Time
+import bend-kit-http@0.50.3.0/pure.bend as Pure
+import bend-kit-time@0.6.2.0/pure.bend as Time
 import bend-kit-url@0.4.2.0/url.bend as Url
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
 

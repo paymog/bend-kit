@@ -2,10 +2,10 @@ import Base
 import ./LAWS.bend as Laws
 import ./pure.bend as H
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
-import bend-kit-http@0.50.2.0/pure.bend as Pure
-import bend-kit-time@0.6.1.0/pure.bend as Time
+import bend-kit-http@0.50.3.0/pure.bend as Pure
+import bend-kit-time@0.6.2.0/pure.bend as Time
 import ./redirect-proof.bend as Redirect
-import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
 
 def settled_status(idem: Bool, low: Bool, mid: Bool, now: Time.Instant) ->
     {Laws.transient(H.outcome(idem,Bool.pick(H.Verdict,low,H.VerdictOk{},Bool.pick(H.Verdict,mid,H.VerdictCaller{},H.VerdictTarget{})),now)) == False{} : Bool}:
