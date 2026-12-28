@@ -16,7 +16,7 @@ You need [Bend 2.0.38 or newer](https://bend-lang.com/install.sh) and [Bun 1.4.2
 
 ```bend
 import Base
-import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
 
 def show(r: Bytes.Bytes & U32) -> IO(Unit):
   (b, n) = r
@@ -46,7 +46,7 @@ This section comes from entry-file imports and package versions. Run `scripts/re
 
 | Dependency pin | Consumers |
 |---|---|
-| `bend-kit-http@0.50.1.0` | `camber@0.23.0.0`, `hairpin@0.23.0.0`, `jwt@0.23.0.0`, `llm@0.23.0.0`, `oauth2@0.22.0.0`, `sigv4@0.21.0.0`, `webhooks@0.21.0.0` |
+| `bend-kit-http@0.50.0.0` | `camber@0.23.0.0`, `hairpin@0.23.0.0`, `jwt@0.23.0.0`, `llm@0.23.0.0`, `oauth2@0.22.0.0`, `sigv4@0.21.0.0`, `webhooks@0.21.0.0` |
 | `bend-kit-hairpin@0.23.0.0` | `jwt@0.23.0.0`, `llm@0.23.0.0`, `oauth2@0.22.0.0`, `sigv4@0.21.0.0`, `webhooks@0.21.0.0` |
 
 ## Native libraries
@@ -83,7 +83,7 @@ Each package README has the import, one example, and the limits that change the 
 
 | Package | Import | What it does |
 |---|---|---|
-| [`bytes`](bytes) | `bend-kit-bytes@0.4.0.0/bytes.bend` | Packed byte buffers, cursors, endian integers, search, hex, base64, and decimal U32. |
+| [`bytes`](bytes) | `bend-kit-bytes@0.4.1.0/bytes.bend` | Packed byte buffers, cursors, endian integers, search, hex, base64, and decimal U32. |
 | [`bits`](bits) | `bend-kit-bits@0.5.0.0/bits.bend` | Bit readers and writers over `Bytes`, LSB-first or MSB-first, and canonical Huffman codes and decode tables. |
 | [`encoding`](encoding) | `bend-kit-encoding@0.6.0.0/encoding.bend` | UTF-8 between `String` and `Bytes`. |
 | [`bech32`](bech32) | `bend-kit-bech32@0.2.0.0/bech32.bend` | Bech32 and Bech32m strings, with proven round trip and canonical decode. |

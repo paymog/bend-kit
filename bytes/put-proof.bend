@@ -7,7 +7,7 @@ import ./canonical-proof.bend as Canonical
 import ./reverse-proof.bend as Reverse
 import ./roundtrip-proof.bend as Roundtrip
 import ../lemmas/array.bend as Tree
-import bend-kit-int@0.3.0.0/int.bend as Int
+import bend-kit-int@0.3.1.0/int.bend as Int
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 import bend-mathlib@0.8.0.0/bool.bend as MBool
