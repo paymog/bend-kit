@@ -8,6 +8,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `bytes` 0.4.2.0: an append to a buffer whose length is not a multiple of four fills the last word and then copies whole words. Appending 1 MiB takes 0.13 ms, down from 1.60 ms, and 64 octets take 21 ns, down from 121 ns.
 - `gateway` 0.6.0.3, `migrate` 0.6.1.0, `runner` 0.25.1.0: import `bytes` 0.4.1.0 and its new siblings (#1987).
 - `jwt` 0.23.1.0, `llm` 0.23.1.0, `oauth2` 0.22.1.0, `sigv4` 0.21.1.0, `webhooks` 0.21.1.0: import `bytes` 0.4.1.0 and its new siblings (#1987).
 - `camber` 0.23.1.0, `hairpin` 0.23.1.0, `storage` 0.18.1.0: import `bytes` 0.4.1.0 and its new siblings (#1987).

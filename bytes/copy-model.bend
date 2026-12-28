@@ -338,10 +338,26 @@ def shift_bound(+r: Nat, +skn: Nat, +wn: Nat, +sn: Nat, +kn: Nat, +mn: Nat, +c: 
   %ekn : MNat.le(Nat.add(sn, _), Nat.mul(c, 4n))
   h2
 
-# The bytes copied after the whole words land right after them.
-def tail_model(+m: U32, +k: U32, +ds: Nat, +dd: Nat, +src: Tree.Tree<U32>, +t1: Tree.Tree<U32>, +s: U32, +d: U32, hsrc: Model.Shape3(ds, src), ht1: Model.Shape3(dd, t1), +hds: MNat.lt(ds, 31n), +hdd: MNat.lt(dd, 31n), +hkm: MNat.le(U32.to_nat(k), U32.to_nat(m)), +cs: MNat.le(Nat.add(U32.to_nat(s), U32.to_nat(m)), Nat.mul(Lemmas.pow2(ds), 4n)), +cd: MNat.le(Nat.add(U32.to_nat(d), U32.to_nat(m)), Nat.mul(Lemmas.pow2(dd), 4n)), +limit: Nat, +hu: MNat.le(limit, Lemmas.pow2(32n)), +us: MNat.lt(Nat.add(U32.to_nat(s), U32.to_nat(m)), limit), +ud: MNat.lt(Nat.add(U32.to_nat(d), U32.to_nat(m)), limit), +bb: String, +hbb: MNat.le(U32.to_nat(d), String.length(bb)), +e1: {Model.bytes_of(t1) == over(bb, U32.to_nat(d), Model.take_s(U32.to_nat(k), Lane.drop_s(U32.to_nat(s), Model.bytes_of(src)))) : String}) -> {Model.bytes_of(Packed.copy.bytes(U32.sub(m, k), src, t1, U32.add(s, k), U32.add(d, k))) == over(bb, U32.to_nat(d), Model.take_s(U32.to_nat(m), Lane.drop_s(U32.to_nat(s), Model.bytes_of(src)))) : String}:
-  (sa, sr) = hsrc
-  (sb, sc) = sr
+# Where a copy resumes after its first k bytes, and where it still ends.
+def rest_end(+m: U32, +k: U32, +s: U32, +limit: Nat, +hu: MNat.le(limit, Lemmas.pow2(32n)), +hkm: MNat.le(U32.to_nat(k), U32.to_nat(m)), +us: MNat.lt(Nat.add(U32.to_nat(s), U32.to_nat(m)), limit)) -> {Nat.add(U32.to_nat(U32.add(s, k)), U32.to_nat(U32.sub(m, k))) == Nat.add(U32.to_nat(s), U32.to_nat(m)) : Nat}:
+  +sn = U32.to_nat(s)
+  +mn = U32.to_nat(m)
+  +kn = U32.to_nat(k)
+  +ksl = MNat.lt_of_le_of_lt(Nat.add(sn, kn), Nat.add(sn, mn), limit, MNat.add_le_add_left(kn, mn, sn, hkm), us)
+  %Equal.sym(Nat, U32.to_nat(U32.add(s, k)), Nat.add(sn, kn), Lemmas.u32_add_nat(s, k, MNat.lt_of_lt_of_le(Nat.add(sn, kn), limit, Lemmas.pow2(32n), ksl, hu))) : {Nat.add(_, U32.to_nat(U32.sub(m, k))) == Nat.add(sn, mn) : Nat}
+  %Equal.sym(Nat, U32.to_nat(U32.sub(m, k)), Nat.sub(mn, kn), Lemmas.u32_sub_nat(m, k, hkm)) : {Nat.add(Nat.add(sn, kn), _) == Nat.add(sn, mn) : Nat}
+  Equal.trans(Nat, Nat.add(Nat.add(sn, kn), Nat.sub(mn, kn)), Nat.add(sn, Nat.add(kn, Nat.sub(mn, kn))), Nat.add(sn, mn), MNat.add_assoc(sn, kn, Nat.sub(mn, kn)), Equal.cong(Nat, Nat, z => Nat.add(sn, z), Nat.add(kn, Nat.sub(mn, kn)), mn, MNat.add_sub_of_le(kn, mn, hkm)))
+
+def rest_fits(+m: U32, +k: U32, +s: U32, +cap: Nat, e: {Nat.add(U32.to_nat(U32.add(s, k)), U32.to_nat(U32.sub(m, k))) == Nat.add(U32.to_nat(s), U32.to_nat(m)) : Nat}, cs: MNat.le(Nat.add(U32.to_nat(s), U32.to_nat(m)), cap)) -> MNat.le(Nat.add(U32.to_nat(U32.add(s, k)), U32.to_nat(U32.sub(m, k))), cap):
+  %Equal.sym(Nat, Nat.add(U32.to_nat(U32.add(s, k)), U32.to_nat(U32.sub(m, k))), Nat.add(U32.to_nat(s), U32.to_nat(m)), e) : MNat.le(_, cap)
+  cs
+
+def rest_small(+m: U32, +k: U32, +s: U32, +cap: Nat, e: {Nat.add(U32.to_nat(U32.add(s, k)), U32.to_nat(U32.sub(m, k))) == Nat.add(U32.to_nat(s), U32.to_nat(m)) : Nat}, cs: MNat.lt(Nat.add(U32.to_nat(s), U32.to_nat(m)), cap)) -> MNat.lt(Nat.add(U32.to_nat(U32.add(s, k)), U32.to_nat(U32.sub(m, k))), cap):
+  %Equal.sym(Nat, Nat.add(U32.to_nat(U32.add(s, k)), U32.to_nat(U32.sub(m, k))), Nat.add(U32.to_nat(s), U32.to_nat(m)), e) : MNat.lt(_, cap)
+  cs
+
+# A rest written right after the first k bytes completes the copy.
+def join_model(+out: Tree.Tree<U32>, +m: U32, +k: U32, +ds: Nat, +dd: Nat, +src: Tree.Tree<U32>, +t1: Tree.Tree<U32>, +s: U32, +d: U32, hsrc: Bound.shape(ds, Packed.as_bits(src)), +hds: MNat.lt(ds, 31n), +hdd: MNat.lt(dd, 31n), +hkm: MNat.le(U32.to_nat(k), U32.to_nat(m)), +cs: MNat.le(Nat.add(U32.to_nat(s), U32.to_nat(m)), Nat.mul(Lemmas.pow2(ds), 4n)), +cd: MNat.le(Nat.add(U32.to_nat(d), U32.to_nat(m)), Nat.mul(Lemmas.pow2(dd), 4n)), +limit: Nat, +hu: MNat.le(limit, Lemmas.pow2(32n)), +us: MNat.lt(Nat.add(U32.to_nat(s), U32.to_nat(m)), limit), +ud: MNat.lt(Nat.add(U32.to_nat(d), U32.to_nat(m)), limit), +bb: String, +hbb: MNat.le(U32.to_nat(d), String.length(bb)), +e1: {Model.bytes_of(t1) == over(bb, U32.to_nat(d), Model.take_s(U32.to_nat(k), Lane.drop_s(U32.to_nat(s), Model.bytes_of(src)))) : String}, g: {Model.bytes_of(out) == over(Model.bytes_of(t1), U32.to_nat(U32.add(d, k)), Model.take_s(U32.to_nat(U32.sub(m, k)), Lane.drop_s(U32.to_nat(U32.add(s, k)), Model.bytes_of(src)))) : String}) -> {Model.bytes_of(out) == over(bb, U32.to_nat(d), Model.take_s(U32.to_nat(m), Lane.drop_s(U32.to_nat(s), Model.bytes_of(src)))) : String}:
   +ss = Model.bytes_of(src)
   +sn = U32.to_nat(s)
   +dn = U32.to_nat(d)
@@ -349,42 +365,18 @@ def tail_model(+m: U32, +k: U32, +ds: Nat, +dd: Nat, +src: Tree.Tree<U32>, +t1: 
   +kn = U32.to_nat(k)
   +dsrc = Lane.drop_s(sn, ss)
   +cap = Nat.mul(Lemmas.pow2(ds), 4n)
-  +capd = Nat.mul(Lemmas.pow2(dd), 4n)
   +ksl = MNat.lt_of_le_of_lt(Nat.add(sn, kn), Nat.add(sn, mn), limit, MNat.add_le_add_left(kn, mn, sn, hkm), us)
   +kdl = MNat.lt_of_le_of_lt(Nat.add(dn, kn), Nat.add(dn, mn), limit, MNat.add_le_add_left(kn, mn, dn, hkm), ud)
   +es : {U32.to_nat(U32.add(s, k)) == Nat.add(sn, kn) : Nat} = Lemmas.u32_add_nat(s, k, MNat.lt_of_lt_of_le(Nat.add(sn, kn), limit, Lemmas.pow2(32n), ksl, hu))
   +ed : {U32.to_nat(U32.add(d, k)) == Nat.add(dn, kn) : Nat} = Lemmas.u32_add_nat(d, k, MNat.lt_of_lt_of_le(Nat.add(dn, kn), limit, Lemmas.pow2(32n), kdl, hu))
   +em : {U32.to_nat(U32.sub(m, k)) == Nat.sub(mn, kn) : Nat} = Lemmas.u32_sub_nat(m, k, hkm)
   +ek : {Nat.add(kn, Nat.sub(mn, kn)) == mn : Nat} = MNat.add_sub_of_le(kn, mn, hkm)
-  +esum_s : {Nat.add(Nat.add(sn, kn), Nat.sub(mn, kn)) == Nat.add(sn, mn) : Nat} = Equal.trans(Nat, Nat.add(Nat.add(sn, kn), Nat.sub(mn, kn)), Nat.add(sn, Nat.add(kn, Nat.sub(mn, kn))), Nat.add(sn, mn), MNat.add_assoc(sn, kn, Nat.sub(mn, kn)), Equal.cong(Nat, Nat, z => Nat.add(sn, z), Nat.add(kn, Nat.sub(mn, kn)), mn, ek))
-  +esum_d : {Nat.add(Nat.add(dn, kn), Nat.sub(mn, kn)) == Nat.add(dn, mn) : Nat} = Equal.trans(Nat, Nat.add(Nat.add(dn, kn), Nat.sub(mn, kn)), Nat.add(dn, Nat.add(kn, Nat.sub(mn, kn))), Nat.add(dn, mn), MNat.add_assoc(dn, kn, Nat.sub(mn, kn)), Equal.cong(Nat, Nat, z => Nat.add(dn, z), Nat.add(kn, Nat.sub(mn, kn)), mn, ek))
-  +cs1 : MNat.le(Nat.add(U32.to_nat(U32.add(s, k)), U32.to_nat(U32.sub(m, k))), cap) = (
-    %Equal.sym(Nat, U32.to_nat(U32.add(s, k)), Nat.add(sn, kn), es) : MNat.le(Nat.add(_, U32.to_nat(U32.sub(m, k))), cap)
-    %Equal.sym(Nat, U32.to_nat(U32.sub(m, k)), Nat.sub(mn, kn), em) : MNat.le(Nat.add(Nat.add(sn, kn), _), cap)
-    %Equal.sym(Nat, Nat.add(Nat.add(sn, kn), Nat.sub(mn, kn)), Nat.add(sn, mn), esum_s) : MNat.le(_, cap)
-    cs)
-  +cd1 : MNat.le(Nat.add(U32.to_nat(U32.add(d, k)), U32.to_nat(U32.sub(m, k))), capd) = (
-    %Equal.sym(Nat, U32.to_nat(U32.add(d, k)), Nat.add(dn, kn), ed) : MNat.le(Nat.add(_, U32.to_nat(U32.sub(m, k))), capd)
-    %Equal.sym(Nat, U32.to_nat(U32.sub(m, k)), Nat.sub(mn, kn), em) : MNat.le(Nat.add(Nat.add(dn, kn), _), capd)
-    %Equal.sym(Nat, Nat.add(Nat.add(dn, kn), Nat.sub(mn, kn)), Nat.add(dn, mn), esum_d) : MNat.le(_, capd)
-    cd)
-  +us1 : MNat.lt(Nat.add(U32.to_nat(U32.add(s, k)), U32.to_nat(U32.sub(m, k))), limit) = (
-    %Equal.sym(Nat, U32.to_nat(U32.add(s, k)), Nat.add(sn, kn), es) : MNat.lt(Nat.add(_, U32.to_nat(U32.sub(m, k))), limit)
-    %Equal.sym(Nat, U32.to_nat(U32.sub(m, k)), Nat.sub(mn, kn), em) : MNat.lt(Nat.add(Nat.add(sn, kn), _), limit)
-    %Equal.sym(Nat, Nat.add(Nat.add(sn, kn), Nat.sub(mn, kn)), Nat.add(sn, mn), esum_s) : MNat.lt(_, limit)
-    us)
-  +ud1 : MNat.lt(Nat.add(U32.to_nat(U32.add(d, k)), U32.to_nat(U32.sub(m, k))), limit) = (
-    %Equal.sym(Nat, U32.to_nat(U32.add(d, k)), Nat.add(dn, kn), ed) : MNat.lt(Nat.add(_, U32.to_nat(U32.sub(m, k))), limit)
-    %Equal.sym(Nat, U32.to_nat(U32.sub(m, k)), Nat.sub(mn, kn), em) : MNat.lt(Nat.add(Nat.add(dn, kn), _), limit)
-    %Equal.sym(Nat, Nat.add(Nat.add(dn, kn), Nat.sub(mn, kn)), Nat.add(dn, mn), esum_d) : MNat.lt(_, limit)
-    ud)
-  +g = go_model(U32.to_nat(U32.sub(m, k)), ds, dd, src, t1, U32.add(s, k), U32.add(d, k), Model.triple(ds, src, sa), ht1, hds, hdd, cs1, cd1, limit, hu, us1, ud1)
   +x = Model.take_s(kn, dsrc)
   +y = Model.take_s(Nat.sub(mn, kn), Lane.drop_s(Nat.add(sn, kn), ss))
   +skc : MNat.le(Nat.add(sn, kn), cap) = MNat.le_trans(Nat.add(sn, kn), Nat.add(sn, mn), cap, MNat.add_le_add_left(kn, mn, sn, hkm), cs)
   +hx : MNat.le(kn, String.length(dsrc)) = (
     %Equal.sym(Nat, String.length(dsrc), Nat.sub(String.length(ss), sn), Model.length_drop(sn, ss)) : MNat.le(kn, _)
-    %Equal.sym(Nat, String.length(ss), cap, Model.len_bytes(ds, src, sb)) : MNat.le(kn, Nat.sub(_, sn))
+    %Equal.sym(Nat, String.length(ss), cap, Model.len_bytes(ds, src, hsrc)) : MNat.le(kn, Nat.sub(_, sn))
     le_sub_of_add_le(sn, kn, cap, skc))
   +lx : {String.length(x) == kn : Nat} = Model.length_take(kn, dsrc, hx)
   +x2 = x ++ Model.take_s(Nat.sub(mn, kn), Lane.drop_s(kn, dsrc))
@@ -393,7 +385,7 @@ def tail_model(+m: U32, +k: U32, +ds: Nat, +dd: Nat, +src: Tree.Tree<U32>, +t1: 
     Equal.trans(String, x2, Model.take_s(Nat.add(kn, Nat.sub(mn, kn)), dsrc), Model.take_s(mn, dsrc),
       Equal.sym(String, Model.take_s(Nat.add(kn, Nat.sub(mn, kn)), dsrc), x2, take_add(kn, Nat.sub(mn, kn), dsrc)),
       Equal.cong(Nat, String, z => Model.take_s(z, dsrc), Nat.add(kn, Nat.sub(mn, kn)), mn, ek)))
-  Equal.trans(String, Model.bytes_of(Packed.copy.bytes(U32.sub(m, k), src, t1, U32.add(s, k), U32.add(d, k))), over(Model.bytes_of(t1), U32.to_nat(U32.add(d, k)), Model.take_s(U32.to_nat(U32.sub(m, k)), Lane.drop_s(U32.to_nat(U32.add(s, k)), ss))), over(bb, dn, Model.take_s(mn, dsrc)), g,
+  Equal.trans(String, Model.bytes_of(out), over(Model.bytes_of(t1), U32.to_nat(U32.add(d, k)), Model.take_s(U32.to_nat(U32.sub(m, k)), Lane.drop_s(U32.to_nat(U32.add(s, k)), ss))), over(bb, dn, Model.take_s(mn, dsrc)), g,
     (%Equal.sym(Nat, U32.to_nat(U32.add(s, k)), Nat.add(sn, kn), es) : {over(Model.bytes_of(t1), U32.to_nat(U32.add(d, k)), Model.take_s(U32.to_nat(U32.sub(m, k)), Lane.drop_s(_, ss))) == over(bb, dn, Model.take_s(mn, dsrc)) : String}
      %Equal.sym(Nat, U32.to_nat(U32.sub(m, k)), Nat.sub(mn, kn), em) : {over(Model.bytes_of(t1), U32.to_nat(U32.add(d, k)), Model.take_s(_, Lane.drop_s(Nat.add(sn, kn), ss))) == over(bb, dn, Model.take_s(mn, dsrc)) : String}
      %Equal.sym(Nat, U32.to_nat(U32.add(d, k)), Nat.add(dn, kn), ed) : {over(Model.bytes_of(t1), _, y) == over(bb, dn, Model.take_s(mn, dsrc)) : String}
@@ -402,6 +394,15 @@ def tail_model(+m: U32, +k: U32, +ds: Nat, +dd: Nat, +src: Tree.Tree<U32>, +t1: 
        Equal.cong(Nat, String, z => over(over(bb, dn, x), Nat.add(dn, z), y), kn, String.length(x), Equal.sym(Nat, String.length(x), kn, lx)),
        Equal.trans(String, over(over(bb, dn, x), Nat.add(dn, String.length(x)), y), over(bb, dn, x ++ y), over(bb, dn, Model.take_s(mn, dsrc)), over_join(dn, bb, x, y, hbb),
          Equal.cong(String, String, z => over(bb, dn, z), x ++ y, Model.take_s(mn, dsrc), j3)))))
+
+# The bytes copied after the whole words land right after them.
+def tail_model(+m: U32, +k: U32, +ds: Nat, +dd: Nat, +src: Tree.Tree<U32>, +t1: Tree.Tree<U32>, +s: U32, +d: U32, hsrc: Model.Shape3(ds, src), ht1: Model.Shape3(dd, t1), +hds: MNat.lt(ds, 31n), +hdd: MNat.lt(dd, 31n), +hkm: MNat.le(U32.to_nat(k), U32.to_nat(m)), +cs: MNat.le(Nat.add(U32.to_nat(s), U32.to_nat(m)), Nat.mul(Lemmas.pow2(ds), 4n)), +cd: MNat.le(Nat.add(U32.to_nat(d), U32.to_nat(m)), Nat.mul(Lemmas.pow2(dd), 4n)), +limit: Nat, +hu: MNat.le(limit, Lemmas.pow2(32n)), +us: MNat.lt(Nat.add(U32.to_nat(s), U32.to_nat(m)), limit), +ud: MNat.lt(Nat.add(U32.to_nat(d), U32.to_nat(m)), limit), +bb: String, +hbb: MNat.le(U32.to_nat(d), String.length(bb)), +e1: {Model.bytes_of(t1) == over(bb, U32.to_nat(d), Model.take_s(U32.to_nat(k), Lane.drop_s(U32.to_nat(s), Model.bytes_of(src)))) : String}) -> {Model.bytes_of(Packed.copy.bytes(U32.sub(m, k), src, t1, U32.add(s, k), U32.add(d, k))) == over(bb, U32.to_nat(d), Model.take_s(U32.to_nat(m), Lane.drop_s(U32.to_nat(s), Model.bytes_of(src)))) : String}:
+  (sa, sr) = hsrc
+  (sb, sc) = sr
+  +es = rest_end(m, k, s, limit, hu, hkm, us)
+  +ed = rest_end(m, k, d, limit, hu, hkm, ud)
+  join_model(Packed.copy.bytes(U32.sub(m, k), src, t1, U32.add(s, k), U32.add(d, k)), m, k, ds, dd, src, t1, s, d, sb, hds, hdd, hkm, cs, cd, limit, hu, us, ud, bb, hbb, e1,
+    go_model(U32.to_nat(U32.sub(m, k)), ds, dd, src, t1, U32.add(s, k), U32.add(d, k), Model.triple(ds, src, sa), ht1, hds, hdd, rest_fits(m, k, s, Nat.mul(Lemmas.pow2(ds), 4n), es, cs), rest_fits(m, k, d, Nat.mul(Lemmas.pow2(dd), 4n), ed, cd), limit, hu, rest_small(m, k, s, limit, es, us), rest_small(m, k, d, limit, ed, ud)))
 
 def lane_lo.of(-s: U32, f: Packed.Lane(s)) -> {Nat.mul(U32.to_nat(U32.and(s, 3)), 8n) == Bytes.shift(s) : Nat}:
   (a, b) = f
@@ -508,11 +509,81 @@ def pick_model(sa: Bool, +m: U32, +ds: Nat, +dd: Nat, +src: Tree.Tree<U32>, +dst
       ht1 = Model.triple(dd, t1, Packed.copy.shift_shape(wn, dd, src, dst, U32.to_nat(lo), U32.to_nat(U32.sub(32, lo)), Tree.read(U32, src, k0), U32.add(k0, 1), kd0, Tree.read(U32, src, U32.add(k0, 1)), d3))
       tail_model(m, k, ds, dd, src, t1, s, d, Model.triple(ds, src, s2), ht1, hds, hdd, hkm, cs, cd, limit, hu, us, ud, bb, hbb, e1)
 
+# The first word boundary after d is 4 - d % 4 bytes on.
+def lead_nat(+d: U32) -> {Nat.add(U32.to_nat(U32.and(d, 3)), U32.to_nat(U32.sub(4, U32.and(d, 3)))) == 4n : Nat}:
+  +r = U32.to_nat(U32.and(d, 3))
+  +h = MNat.le_of_lt(r, 4n, lane_lt(d))
+  %Equal.sym(Nat, U32.to_nat(U32.sub(4, U32.and(d, 3))), Nat.sub(4n, r), Lemmas.u32_sub_nat(4, U32.and(d, 3), h)) : {Nat.add(r, _) == 4n : Nat}
+  MNat.add_sub_of_le(r, 4n, h)
+
+def lead_sum(+d: U32) -> {Nat.add(U32.to_nat(d), U32.to_nat(U32.sub(4, U32.and(d, 3)))) == Nat.add(Nat.mul(1n+U32.to_nat(U32.shrn(d, 2n)), 4n), 0n) : Nat}:
+  +q4 = Nat.mul(U32.to_nat(U32.shrn(d, 2n)), 4n)
+  +r = U32.to_nat(U32.and(d, 3))
+  +h = U32.to_nat(U32.sub(4, U32.and(d, 3)))
+  %Packed.index_nat(d) : {Nat.add(_, h) == Nat.add(Nat.mul(1n+U32.to_nat(U32.shrn(d, 2n)), 4n), 0n) : Nat}
+  Equal.trans(Nat, Nat.add(Nat.add(q4, r), h), Nat.add(q4, Nat.add(r, h)), Nat.add(Nat.mul(1n+U32.to_nat(U32.shrn(d, 2n)), 4n), 0n), MNat.add_assoc(q4, r, h),
+    (%Equal.sym(Nat, Nat.add(r, h), 4n, lead_nat(d)) : {Nat.add(q4, _) == Nat.add(Nat.mul(1n+U32.to_nat(U32.shrn(d, 2n)), 4n), 0n) : Nat}
+     %Equal.sym(Nat, Nat.add(Nat.mul(1n+U32.to_nat(U32.shrn(d, 2n)), 4n), 0n), Nat.mul(1n+U32.to_nat(U32.shrn(d, 2n)), 4n), MNat.add_zero(Nat.mul(1n+U32.to_nat(U32.shrn(d, 2n)), 4n))) : {Nat.add(q4, 4n) == _ : Nat}
+     MNat.add_comm(q4, 4n)))
+
+def blocks_aligned(+n: U32, +q: Nat, +e: {U32.to_nat(n) == Nat.add(Nat.mul(q, 4n), 0n) : Nat}) -> {U32.and(n, 3) == 0 : U32}:
+  Packed.index_lane_sum(n, 0, q,
+    Equal.trans(Nat, U32.to_nat(U32.shrn(n, 2n)), Nat.div(U32.to_nat(n), 4n), q, Field.shrn_nat(n, 2n),
+      (%Equal.sym(Nat, U32.to_nat(n), Nat.add(Nat.mul(q, 4n), 0n), e) : {Nat.div(_, 4n) == q : Nat}
+       Equal.trans(Nat, Nat.div(Nat.add(Nat.mul(q, 4n), 0n), 4n), Nat.add(q, 0n), q, Packed.div4_blocks(q, 0n), MNat.add_zero(q)))),
+    e)
+
+def lead_aligned.of(+d: U32, +k: U32, +q: Nat, e: {Nat.add(U32.to_nat(d), U32.to_nat(k)) == Nat.add(Nat.mul(q, 4n), 0n) : Nat}, h: MNat.lt(Nat.add(U32.to_nat(d), U32.to_nat(k)), Lemmas.pow2(32n))) -> {U32.and(U32.add(d, k), 3) == 0 : U32}:
+  blocks_aligned(U32.add(d, k), q, Equal.trans(Nat, U32.to_nat(U32.add(d, k)), Nat.add(U32.to_nat(d), U32.to_nat(k)), Nat.add(Nat.mul(q, 4n), 0n), Lemmas.u32_add_nat(d, k, h), e))
+
+def lead_aligned(+d: U32, h: MNat.lt(Nat.add(U32.to_nat(d), U32.to_nat(U32.sub(4, U32.and(d, 3)))), Lemmas.pow2(32n))) -> {U32.and(U32.add(d, U32.sub(4, U32.and(d, 3))), 3) == 0 : U32}:
+  lead_aligned.of(d, U32.sub(4, U32.and(d, 3)), 1n+U32.to_nat(U32.shrn(d, 2n)), lead_sum(d), h)
+
+def lead_le(+m: U32, +d: U32, h: {U32.is_lt(m, 8) == False{} : Bool}) -> MNat.le(U32.to_nat(U32.sub(4, U32.and(d, 3))), U32.to_nat(m)):
+  +k = U32.to_nat(U32.sub(4, U32.and(d, 3)))
+  +r = U32.to_nat(U32.and(d, 3))
+  +h8 : MNat.le(8n, U32.to_nat(m)) = MNat.le_of_not_lt(U32.to_nat(m), 8n, (%Lemmas.u32_is_lt_nat(m, 8) : {_ == False{} : Bool}; h))
+  +h4 : MNat.le(k, 4n) = (%lead_nat(d) : MNat.le(k, _); MNat.le_add_left(k, r))
+  MNat.le_trans(k, 4n, U32.to_nat(m), h4, MNat.le_trans(4n, 8n, U32.to_nat(m), {==}, h8))
+
+# An unaligned destination: the bytes up to its word boundary, then the rest from there.
+def lead_model(short: Bool, +m: U32, +ds: Nat, +dd: Nat, +src: Tree.Tree<U32>, +dst: Tree.Tree<U32>, +s: U32, +d: U32, hsrc: Model.Shape3(ds, src), hdst: Model.Shape3(dd, dst), +hds: MNat.lt(ds, 31n), +hdd: MNat.lt(dd, 31n), +ea: {U32.is_lt(m, 8) == short : Bool}, +cs: MNat.le(Nat.add(U32.to_nat(s), U32.to_nat(m)), Nat.mul(Lemmas.pow2(ds), 4n)), +cd: MNat.le(Nat.add(U32.to_nat(d), U32.to_nat(m)), Nat.mul(Lemmas.pow2(dd), 4n)), +limit: Nat, +hu: MNat.le(limit, Lemmas.pow2(32n)), +us: MNat.lt(Nat.add(U32.to_nat(s), U32.to_nat(m)), limit), +ud: MNat.lt(Nat.add(U32.to_nat(d), U32.to_nat(m)), limit)) -> {Model.bytes_of(Packed.copy.lead(short, m, src, dst, s, d)) == over(Model.bytes_of(dst), U32.to_nat(d), Model.take_s(U32.to_nat(m), Lane.drop_s(U32.to_nat(s), Model.bytes_of(src)))) : String}:
+  match short:
+    case True{}:
+      go_model(U32.to_nat(m), ds, dd, src, dst, s, d, hsrc, hdst, hds, hdd, cs, cd, limit, hu, us, ud)
+    case False{}:
+      (s1, sr) = hsrc
+      (s2, s3) = sr
+      (d1, dr) = hdst
+      (d2, d3) = dr
+      +k = U32.sub(4, U32.and(d, 3))
+      +t1 = Packed.copy.bytes(k, src, dst, s, d)
+      +sn = U32.to_nat(s)
+      +dn = U32.to_nat(d)
+      +mn = U32.to_nat(m)
+      +kn = U32.to_nat(k)
+      +cap = Nat.mul(Lemmas.pow2(ds), 4n)
+      +capd = Nat.mul(Lemmas.pow2(dd), 4n)
+      +hkm = lead_le(m, d, ea)
+      +hsk = MNat.add_le_add_left(kn, mn, sn, hkm)
+      +hdk = MNat.add_le_add_left(kn, mn, dn, hkm)
+      +ukd = MNat.lt_of_le_of_lt(Nat.add(dn, kn), Nat.add(dn, mn), limit, hdk, ud)
+      +e1 = go_model(kn, ds, dd, src, dst, s, d, Model.triple(ds, src, s1), Model.triple(dd, dst, d1), hds, hdd,
+        MNat.le_trans(Nat.add(sn, kn), Nat.add(sn, mn), cap, hsk, cs), MNat.le_trans(Nat.add(dn, kn), Nat.add(dn, mn), capd, hdk, cd),
+        limit, hu, MNat.lt_of_le_of_lt(Nat.add(sn, kn), Nat.add(sn, mn), limit, hsk, us), ukd)
+      +es = rest_end(m, k, s, limit, hu, hkm, us)
+      +ed = rest_end(m, k, d, limit, hu, hkm, ud)
+      join_model(Packed.copy.pick(U32.is_eq(U32.and(U32.add(s, k), 3), 0), U32.sub(m, k), src, t1, U32.add(s, k), U32.add(d, k)), m, k, ds, dd, src, t1, s, d, s2,
+        hds, hdd, hkm, cs, cd, limit, hu, us, ud, Model.bytes_of(dst), bytes_fit(dd, dst, d2, dn, mn, cd), e1,
+        pick_model(U32.is_eq(U32.and(U32.add(s, k), 3), 0), U32.sub(m, k), ds, dd, src, t1, U32.add(s, k), U32.add(d, k), Bound.shape_copy(ds, Packed.as_bits(src), s3),
+          Model.triple(dd, t1, Packed.copy.go_shape(kn, dd, src, dst, s, d, Packed.peek(src, s), d3)), hds, hdd, {==}, lead_aligned(d, MNat.lt_of_lt_of_le(Nat.add(dn, kn), limit, Lemmas.pow2(32n), ukd, hu)),
+          rest_fits(m, k, s, cap, es, cs), rest_fits(m, k, d, capd, ed, cd), limit, hu, rest_small(m, k, s, limit, es, us), rest_small(m, k, d, limit, ed, ud)))
+
 def dst_model(aligned: Bool, +m: U32, +ds: Nat, +dd: Nat, +src: Tree.Tree<U32>, +dst: Tree.Tree<U32>, +s: U32, +d: U32, hsrc: Bound.shape(ds, Packed.as_bits(src)) & Bound.shape(ds, Packed.as_bits(src)), hdst: Model.Shape3(dd, dst), +hds: MNat.lt(ds, 31n), +hdd: MNat.lt(dd, 31n), +ea: {U32.is_eq(U32.and(d, 3), 0) == aligned : Bool}, +cs: MNat.le(Nat.add(U32.to_nat(s), U32.to_nat(m)), Nat.mul(Lemmas.pow2(ds), 4n)), +cd: MNat.le(Nat.add(U32.to_nat(d), U32.to_nat(m)), Nat.mul(Lemmas.pow2(dd), 4n)), +limit: Nat, +hu: MNat.le(limit, Lemmas.pow2(32n)), +us: MNat.lt(Nat.add(U32.to_nat(s), U32.to_nat(m)), limit), +ud: MNat.lt(Nat.add(U32.to_nat(d), U32.to_nat(m)), limit)) -> {Model.bytes_of(Packed.copy.dst(aligned, m, src, dst, s, d)) == over(Model.bytes_of(dst), U32.to_nat(d), Model.take_s(U32.to_nat(m), Lane.drop_s(U32.to_nat(s), Model.bytes_of(src)))) : String}:
   match aligned:
     case False{}:
       (s1, s2) = hsrc
-      go_model(U32.to_nat(m), ds, dd, src, dst, s, d, Model.triple(ds, src, s1), hdst, hds, hdd, cs, cd, limit, hu, us, ud)
+      lead_model(U32.is_lt(m, 8), m, ds, dd, src, dst, s, d, Model.triple(ds, src, s1), hdst, hds, hdd, {==}, cs, cd, limit, hu, us, ud)
     case True{}:
       pick_model(U32.is_eq(U32.and(s, 3), 0), m, ds, dd, src, dst, s, d, hsrc, hdst, hds, hdd, {==}, Lane.is_eq_true(U32.and(d, 3), 0, ea), cs, cd, limit, hu, us, ud)
 

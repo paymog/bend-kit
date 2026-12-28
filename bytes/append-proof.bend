@@ -141,17 +141,34 @@ def copy.pick_bridge(aligned: Bool, +m: U32, +src: Tree.Tree<U32>, +dst: Tree.Tr
       %Equal.sym(Array<U32> & Array<U32>, Bytes.copy.shift.at(w, lo, U32.shrn(s, 2n), U32.shrn(d, 2n), Array.get(U32, Tree.reify(U32, src), U32.shrn(s, 2n)), Tree.reify(U32, dst)), (Tree.reify(U32, src), Tree.reify(U32, copy.shift.at(w, lo, U32.shrn(s, 2n), U32.shrn(d, 2n), src, dst))), copy.shift.at_bridge(w, lo, U32.shrn(s, 2n), U32.shrn(d, 2n), src, dst)) : {Bytes.copy.tail(U32.sub(m, k), U32.add(s, k), U32.add(d, k), _) == (Tree.reify(U32, src), Tree.reify(U32, copy.pick(False{}, m, src, dst, s, d))) : Array<U32> & Array<U32>}
       copy.bytes_bridge(U32.sub(m, k), src, copy.shift.at(w, lo, U32.shrn(s, 2n), U32.shrn(d, 2n), src, dst), U32.add(s, k), U32.add(d, k))
 
+def copy.lead(short: Bool, +m: U32, +src: Tree.Tree<U32>, dst: Tree.Tree<U32>, +s: U32, +d: U32) -> Tree.Tree<U32>:
+  match short:
+    case True{}:
+      copy.bytes(m, src, dst, s, d)
+    case False{}:
+      +h = U32.sub(4, U32.and(d, 3))
+      copy.pick(U32.is_eq(U32.and(U32.add(s, h), 3), 0), U32.sub(m, h), src, copy.bytes(h, src, dst, s, d), U32.add(s, h), U32.add(d, h))
+
+def copy.lead_bridge(short: Bool, +m: U32, +src: Tree.Tree<U32>, +dst: Tree.Tree<U32>, +s: U32, +d: U32) -> {Bytes.copy.lead(short, m, Tree.reify(U32, src), Tree.reify(U32, dst), s, d) == (Tree.reify(U32, src), Tree.reify(U32, copy.lead(short, m, src, dst, s, d))) : Array<U32> & Array<U32>}:
+  match short:
+    case True{}:
+      copy.bytes_bridge(m, src, dst, s, d)
+    case False{}:
+      +h = U32.sub(4, U32.and(d, 3))
+      %Equal.sym(Array<U32> & Array<U32>, Bytes.copy.bytes(h, Tree.reify(U32, src), Tree.reify(U32, dst), s, d), (Tree.reify(U32, src), Tree.reify(U32, copy.bytes(h, src, dst, s, d))), copy.bytes_bridge(h, src, dst, s, d)) : {Bytes.copy.rest(h, m, s, d, _) == (Tree.reify(U32, src), Tree.reify(U32, copy.lead(False{}, m, src, dst, s, d))) : Array<U32> & Array<U32>}
+      copy.pick_bridge(U32.is_eq(U32.and(U32.add(s, h), 3), 0), U32.sub(m, h), src, copy.bytes(h, src, dst, s, d), U32.add(s, h), U32.add(d, h))
+
 def copy.dst(aligned: Bool, +m: U32, +src: Tree.Tree<U32>, dst: Tree.Tree<U32>, +s: U32, +d: U32) -> Tree.Tree<U32>:
   match aligned:
     case False{}:
-      copy.bytes(m, src, dst, s, d)
+      copy.lead(U32.is_lt(m, 8), m, src, dst, s, d)
     case True{}:
       copy.pick(U32.is_eq(U32.and(s, 3), 0), m, src, dst, s, d)
 
 def copy.dst_bridge(aligned: Bool, +m: U32, +src: Tree.Tree<U32>, +dst: Tree.Tree<U32>, +s: U32, +d: U32) -> {Bytes.copy.dst(aligned, m, Tree.reify(U32, src), Tree.reify(U32, dst), s, d) == (Tree.reify(U32, src), Tree.reify(U32, copy.dst(aligned, m, src, dst, s, d))) : Array<U32> & Array<U32>}:
   match aligned:
     case False{}:
-      copy.bytes_bridge(m, src, dst, s, d)
+      copy.lead_bridge(U32.is_lt(m, 8), m, src, dst, s, d)
     case True{}:
       copy.pick_bridge(U32.is_eq(U32.and(s, 3), 0), m, src, dst, s, d)
 
@@ -675,11 +692,6 @@ def from_one_zero(+t: Tree.Tree<U32>, +w: U32, +c: U32) -> {peek(from.go(SCon{Ch
   +v = U32.shrn(U32.or(U32.shrn(w, 8n), U32.shln(Bytes.b8(c), 24n)), 24n)
   %Equal.sym(U32, Tree.read(U32, set(t, 0, v), 0), v, read_set(t, 0, v)) : {Bytes.b8(_) == Bytes.b8(c) : U32}
   pending_lane(w, c, 24n, 0n, {==})
-
-def append_unaligned_at(+la: U32, +a: Tree.Tree<U32>, +lb: U32, +b: Tree.Tree<U32>, +k: Nat, +n: Nat, hd: {U32.is_eq(U32.and(la, 3), 0) == False{} : Bool}, hm: {U32.to_nat(lb) == Nat.add(k, 1n+n) : Nat}, h: ByteOutside(n, grow(la, a, U32.add(la, lb)), advance(1n+k, la), advance(k, la))) -> {peek(append(la, a, lb, b), advance(k, la)) == peek(b, advance(k, 0)) : U32}:
-  %Equal.sym(Bool, U32.is_eq(U32.and(la, 3), 0), False{}, hd) : {peek(copy.dst(_, lb, b, grow(la, a, U32.add(la, lb)), 0, la), advance(k, la)) == peek(b, advance(k, 0)) : U32}
-  %Equal.sym(Nat, U32.to_nat(lb), Nat.add(k, 1n+n), hm) : {peek(copy.go(_, b, grow(la, a, U32.add(la, lb)), 0, la, peek(b, 0)), advance(k, la)) == peek(b, advance(k, 0)) : U32}
-  copy.bytes_at(k, n, b, grow(la, a, U32.add(la, lb)), 0, la, h)
 
 def from_one_end(+t: Tree.Tree<U32>, +i: U32, +j: U32, +r: U32, +q: U32, +w: U32, +c: U32) -> Tree.Tree<U32>:
   flush(U32.is_ne(q, 0), flush(U32.is_eq(r, 3), t, U32.shrn(i, 2n), U32.or(U32.shrn(w, 8n), U32.shln(Bytes.b8(c), 24n))), U32.shrn(j, 2n), U32.shrn(Bool.pick(U32, U32.is_eq(r, 3), 0, U32.or(U32.shrn(w, 8n), U32.shln(Bytes.b8(c), 24n))), U32.to_nat(U32.mul(U32.and(U32.sub(4, q), 3), 8))))
@@ -1497,13 +1509,6 @@ def copy.words_tail_value(+k: Nat, +n: Nat, +tail: U32, +depth: Nat, +src: Tree.
     copy.go_frame(U32.to_nat(tail), depth, src, words, st, dt, peek(src, st), advance(k, d), byte_limit, copy.words_shape(Nat.add(k, 1n+n), depth, src, dst, s, d, Tree.read(U32, src, s), ha), hd, hbl, hbu, hj, hb),
     copy.words_bounded(k, n, depth, src, dst, s, d, word_limit, hbshape, hd, hwl, hwu, hw))
 
-def copy.words_tail_frame(+n: Nat, +tail: U32, +depth: Nat, +src: Tree.Tree<U32>, +dst: Tree.Tree<U32>, +s: U32, +d: U32, +st: U32, +dt: U32, +j: U32, +word_limit: Nat, +byte_limit: Nat, hs: Bound.shape(depth, as_bits(dst)) & Bound.shape(depth, as_bits(dst)), +hd: MNat.lt(depth, 32n), hwl: MNat.le(word_limit, 1n+Lemmas.pow2(depth)), hwu: MNat.le(word_limit, Lemmas.pow2(32n)), hbl: MNat.le(byte_limit, 1n+Nat.mul(Lemmas.pow2(depth), 4n)), hbu: MNat.le(byte_limit, Lemmas.pow2(32n)), hw: MNat.lt(Nat.add(n, U32.to_nat(d)), word_limit), hb: MNat.lt(Nat.add(U32.to_nat(tail), U32.to_nat(dt)), byte_limit), hjw: MNat.lt(U32.to_nat(j), U32.to_nat(d)), hjb: MNat.lt(U32.to_nat(j), U32.to_nat(U32.shrn(dt, 2n)))) -> {Tree.read(U32, copy.bytes(tail, src, copy.words(n, src, dst, s, d, Tree.read(U32, src, s)), st, dt), j) == Tree.read(U32, dst, j) : U32}:
-  (ha, hbshape) = hs
-  +words = copy.words(n, src, dst, s, d, Tree.read(U32, src, s))
-  Equal.trans(U32, Tree.read(U32, copy.bytes(tail, src, words, st, dt), j), Tree.read(U32, words, j), Tree.read(U32, dst, j),
-    copy.go_frame(U32.to_nat(tail), depth, src, words, st, dt, peek(src, st), j, byte_limit, copy.words_shape(n, depth, src, dst, s, d, Tree.read(U32, src, s), ha), hd, hbl, hbu, hjb, hb),
-    copy.words_other(n, src, dst, s, d, Tree.read(U32, src, s), j, outside_numeric(n, depth, dst, d, j, word_limit, hbshape, hd, hwl, hwu, hjw, hw)))
-
 def sub_add_one.of(+i: U32, +j: U32, +one: U32, +e: {U32.to_nat(j) == 1n+U32.to_nat(i) : Nat}, +ho: {U32.to_nat(one) == 1n : Nat}) -> {U32.sub(j, one) == i : U32}:
   +positive : MNat.le(U32.to_nat(one), U32.to_nat(j)) = (
     %Equal.sym(Nat, U32.to_nat(j), 1n+U32.to_nat(i), e) : MNat.le(U32.to_nat(one), _)
@@ -1724,10 +1729,18 @@ def copy.pick_shape(aligned: Bool, +depth: Nat, +m: U32, +src: Tree.Tree<U32>, +
       +di = U32.shrn(d, 2n)
       copy.go_shape(U32.to_nat(U32.sub(m, k)), depth, src, copy.shift.at(w, lo, si, di, src, dst), U32.add(s, k), U32.add(d, k), peek(src, U32.add(s, k)), copy.shift_shape(U32.to_nat(w), depth, src, dst, U32.to_nat(lo), hi, Tree.read(U32, src, si), U32.add(si, 1), di, Tree.read(U32, src, U32.add(si, 1)), h))
 
+def copy.lead_shape(short: Bool, +depth: Nat, +m: U32, +src: Tree.Tree<U32>, +dst: Tree.Tree<U32>, +s: U32, +d: U32, h: Bound.shape(depth, as_bits(dst))) -> Bound.shape(depth, as_bits(copy.lead(short, m, src, dst, s, d))):
+  match short:
+    case True{}:
+      copy.go_shape(U32.to_nat(m), depth, src, dst, s, d, peek(src, s), h)
+    case False{}:
+      +k = U32.sub(4, U32.and(d, 3))
+      copy.pick_shape(U32.is_eq(U32.and(U32.add(s, k), 3), 0), depth, U32.sub(m, k), src, copy.bytes(k, src, dst, s, d), U32.add(s, k), U32.add(d, k), copy.go_shape(U32.to_nat(k), depth, src, dst, s, d, peek(src, s), h))
+
 def copy.dst_shape(aligned: Bool, +depth: Nat, +m: U32, +src: Tree.Tree<U32>, +dst: Tree.Tree<U32>, +s: U32, +d: U32, h: Bound.shape(depth, as_bits(dst))) -> Bound.shape(depth, as_bits(copy.dst(aligned, m, src, dst, s, d))):
   match aligned:
     case False{}:
-      copy.go_shape(U32.to_nat(m), depth, src, dst, s, d, peek(src, s), h)
+      copy.lead_shape(U32.is_lt(m, 8), depth, m, src, dst, s, d, h)
     case True{}:
       copy.pick_shape(U32.is_eq(U32.and(s, 3), 0), depth, m, src, dst, s, d, h)
 
@@ -1757,11 +1770,6 @@ def grow.if_shape(fits: Bool, +depth: Nat, +len: U32, +t: Tree.Tree<U32>, +n: U3
       h
     case False{}:
       copy_shape(Bytes.depth(Bytes.words(n)), len, t, alloc(n), 0, 0, fresh_shape(Bytes.depth(Bytes.words(n))))
-
-def append_unaligned_reads(+s: String, +la: U32, +a: Tree.Tree<U32>, +lb: U32, +b: Tree.Tree<U32>, +depth: Nat, +limit: Nat, halign: {U32.is_eq(U32.and(la, 3), 0) == False{} : Bool}, elen: {U32.to_nat(lb) == String.length(s) : Nat}, shape: Bound.shape(depth, as_bits(grow(la, a, U32.add(la, lb)))), hd: MNat.lt(depth, 32n), hl: MNat.le(limit, 1n+Nat.mul(Lemmas.pow2(depth), 4n)), hu: MNat.le(limit, Lemmas.pow2(32n)), end: MNat.lt(Nat.add(String.length(s), U32.to_nat(la)), limit), reads: Reads(s, b, 0)) -> Reads(s, append(la, a, lb, b), la):
-  %Equal.sym(Bool, U32.is_eq(U32.and(la, 3), 0), False{}, halign) : Reads(s, copy.dst(_, lb, b, grow(la, a, U32.add(la, lb)), 0, la), la)
-  %Equal.sym(Nat, U32.to_nat(lb), String.length(s), elen) : Reads(s, copy.go(_, b, grow(la, a, U32.add(la, lb)), 0, la, peek(b, 0)), la)
-  copy.bytes_reads(s, depth, b, grow(la, a, U32.add(la, lb)), 0, la, limit, shape, hd, hl, hu, end, reads)
 
 def div4_blocks(q: Nat, +r: Nat) -> {Nat.div(Nat.add(Nat.mul(q, 4n), r), 4n) == Nat.add(q, Nat.div(r, 4n)) : Nat}:
   match q:
@@ -1979,64 +1987,6 @@ def copy.aligned_tail_at(+q: Nat, +n: Nat, +depth: Nat, +m: U32, +src: Tree.Tree
   copy.bytes_bounded(q, n, depth, src, words, U32.add(0, k), U32.add(d, k), limit,
     copy.words_shape(U32.to_nat(w), depth, src, dst, 0, U32.shrn(d, 2n), Tree.read(U32, src, 0), shape), hd, hl, hu, bound)
 
-def copy.bytes_before(+m: U32, +depth: Nat, +src: Tree.Tree<U32>, +dst: Tree.Tree<U32>, +s: U32, +d: U32, +j: U32, +limit: Nat, shape: Bound.shape(depth, as_bits(dst)), hd: MNat.lt(depth, 32n), hl: MNat.le(limit, 1n+Nat.mul(Lemmas.pow2(depth), 4n)), hu: MNat.le(limit, Lemmas.pow2(32n)), hj: MNat.lt(U32.to_nat(j), U32.to_nat(d)), end: MNat.lt(Nat.add(U32.to_nat(m), U32.to_nat(d)), limit)) -> {peek(copy.bytes(m, src, dst, s, d), j) == peek(dst, j) : U32}:
-  copy.go_other(U32.to_nat(m), src, dst, s, d, peek(src, s), j, byte_outside_numeric(U32.to_nat(m), depth, dst, d, j, limit, shape, hd, hl, hu, hj, end))
-
-
-def copy.aligned_before(+m: U32, +depth: Nat, +src: Tree.Tree<U32>, +dst: Tree.Tree<U32>, +d: U32, +j: U32, +limit: Nat, hs: Bound.shape(depth, as_bits(dst)) & Bound.shape(depth, as_bits(dst)), +hd: MNat.lt(depth, 32n), +hl: MNat.le(limit, 1n+Nat.mul(Lemmas.pow2(depth), 4n)), +hu: MNat.le(limit, Lemmas.pow2(32n)), +align: {U32.and(d, 3) == 0 : U32}, hj: MNat.lt(U32.to_nat(j), U32.to_nat(d)), +end: MNat.lt(Nat.add(U32.to_nat(m), U32.to_nat(d)), limit)) -> {peek(copy.pick(True{}, m, src, dst, 0, d), j) == peek(dst, j) : U32}:
-  +w = U32.shrn(m, 2n)
-  +k = U32.mul(w, 4)
-  +dw = U32.shrn(d, 2n)
-  +jw = U32.shrn(j, 2n)
-  +hm = MNat.lt_of_le_of_lt(U32.to_nat(m), Nat.add(U32.to_nat(m), U32.to_nat(d)), limit, MNat.le_add_right(U32.to_nat(m), U32.to_nat(d)), end)
-  +ek = copied_block_nat(m, limit, hm, hu)
-  +hk : MNat.le(U32.to_nat(k), U32.to_nat(m)) = (
-    %Equal.sym(Nat, U32.to_nat(k), Nat.mul(U32.to_nat(w), 4n), ek) : MNat.le(_, U32.to_nat(m))
-    copied_words_cover(m))
-  +hdk : MNat.lt(Nat.add(U32.to_nat(d), U32.to_nat(k)), limit) = (
-    %MNat.add_comm(U32.to_nat(k), U32.to_nat(d)) : MNat.lt(_, limit)
-    MNat.lt_of_le_of_lt(Nat.add(U32.to_nat(k), U32.to_nat(d)), Nat.add(U32.to_nat(m), U32.to_nat(d)), limit, MNat.add_le_add_right(U32.to_nat(k), U32.to_nat(m), U32.to_nat(d), hk), end))
-  +hjw = div4_lt(j, U32.to_nat(dw),
-    (%aligned_nat(d, align) : MNat.lt(U32.to_nat(j), _)
-     hj))
-  +hjb : MNat.lt(U32.to_nat(jw), U32.to_nat(U32.shrn(U32.add(d, k), 2n))) = (
-    %Equal.sym(Nat, U32.to_nat(U32.shrn(U32.add(d, k), 2n)), Nat.add(U32.to_nat(dw), U32.to_nat(U32.shrn(k, 2n))), aligned_add_word_nat(d, k, limit, align, hdk, hu)) : MNat.lt(U32.to_nat(jw), _)
-    MNat.lt_of_lt_of_le(U32.to_nat(jw), U32.to_nat(dw), Nat.add(U32.to_nat(dw), U32.to_nat(U32.shrn(k, 2n))), hjw, MNat.le_add_right(U32.to_nat(dw), U32.to_nat(U32.shrn(k, 2n)))))
-  +hw = aligned_word_end(d, k, w, Lemmas.pow2(depth), limit, align, ek,
-    MNat.le_trans(Nat.add(U32.to_nat(d), U32.to_nat(k)), Nat.add(U32.to_nat(m), U32.to_nat(d)), Nat.mul(Lemmas.pow2(depth), 4n),
-      (%MNat.add_comm(U32.to_nat(k), U32.to_nat(d)) : MNat.le(_, Nat.add(U32.to_nat(m), U32.to_nat(d))); MNat.add_le_add_right(U32.to_nat(k), U32.to_nat(m), U32.to_nat(d), hk)),
-      MNat.le_of_lt_succ(Nat.add(U32.to_nat(m), U32.to_nat(d)), Nat.mul(Lemmas.pow2(depth), 4n), MNat.lt_of_lt_of_le(Nat.add(U32.to_nat(m), U32.to_nat(d)), limit, 1n+Nat.mul(Lemmas.pow2(depth), 4n), end, hl))), hdk, hu)
-  peek_word_equal(copy.pick(True{}, m, src, dst, 0, d), dst, j, j,
-    copy.words_tail_frame(U32.to_nat(w), U32.sub(m, k), depth, src, dst, 0, dw, U32.add(0, k), U32.add(d, k), jw, 1n+Lemmas.pow2(depth), limit, hs, hd,
-      MNat.le_refl(1n+Lemmas.pow2(depth)), MNat.succ_le_of_lt(Lemmas.pow2(depth), Lemmas.pow2(32n), Field.pow2_lt(depth, 32n, hd)), hl, hu, hw, copied_tail_end(m, d, limit, end, hu), hjw, hjb), {==})
-
-def copy.before.pick(aligned: Bool, +m: U32, +depth: Nat, +src: Tree.Tree<U32>, +dst: Tree.Tree<U32>, +d: U32, +j: U32, +limit: Nat, hs: Bound.shape(depth, as_bits(dst)) & Bound.shape(depth, as_bits(dst)), hd: MNat.lt(depth, 32n), hl: MNat.le(limit, 1n+Nat.mul(Lemmas.pow2(depth), 4n)), hu: MNat.le(limit, Lemmas.pow2(32n)), hj: MNat.lt(U32.to_nat(j), U32.to_nat(d)), end: MNat.lt(Nat.add(U32.to_nat(m), U32.to_nat(d)), limit), ea: {U32.is_eq(U32.and(d, 3), 0) == aligned : Bool}) -> {peek(copy.dst(aligned, m, src, dst, 0, d), j) == peek(dst, j) : U32}:
-  match aligned hs:
-    case False{} Tuple{ha, hb}:
-      copy.bytes_before(m, depth, src, dst, 0, d, j, limit, ha, hd, hl, hu, hj, end)
-    case True{} pair:
-      copy.aligned_before(m, depth, src, dst, d, j, limit, pair, hd, hl, hu, u32_eq_true(U32.and(d, 3), 0, ea), hj, end)
-
-def copy.before(+m: U32, +depth: Nat, +src: Tree.Tree<U32>, +dst: Tree.Tree<U32>, +d: U32, +j: U32, +limit: Nat, shape: Bound.shape(depth, as_bits(dst)), hd: MNat.lt(depth, 32n), hl: MNat.le(limit, 1n+Nat.mul(Lemmas.pow2(depth), 4n)), hu: MNat.le(limit, Lemmas.pow2(32n)), hj: MNat.lt(U32.to_nat(j), U32.to_nat(d)), end: MNat.lt(Nat.add(U32.to_nat(m), U32.to_nat(d)), limit)) -> {peek(copy(m, src, dst, 0, d), j) == peek(dst, j) : U32}:
-  copy.before.pick(U32.is_eq(U32.and(d, 3), 0), m, depth, src, dst, d, j, limit, Bound.shape_copy(depth, as_bits(dst), shape), hd, hl, hu, hj, end, {==})
-
-def copy.preserves(+prefix: String, +depth: Nat, +m: U32, +src: Tree.Tree<U32>, +dst: Tree.Tree<U32>, +d: U32, +j: U32, +limit: Nat, hs: Bound.shape(depth, as_bits(dst)) & Bound.shape(depth, as_bits(dst)), +hd: MNat.lt(depth, 32n), +hl: MNat.le(limit, 1n+Nat.mul(Lemmas.pow2(depth), 4n)), +hu: MNat.le(limit, Lemmas.pow2(32n)), +before: MNat.le(Nat.add(String.length(prefix), U32.to_nat(j)), U32.to_nat(d)), +end: MNat.lt(Nat.add(U32.to_nat(m), U32.to_nat(d)), limit), reads: Reads(prefix, dst, j)) -> Reads(prefix, copy(m, src, dst, 0, d), j):
-  match prefix hs:
-    case SNil{} _:
-      Unit{}
-    case SCon{Chr{+c}, +tail} Tuple{ha, hb}:
-      (head, rest) = reads
-      +hj = MNat.lt_of_lt_of_le(U32.to_nat(j), 1n+Nat.add(String.length(tail), U32.to_nat(j)), U32.to_nat(d), MNat.lt_succ_of_le(U32.to_nat(j), Nat.add(String.length(tail), U32.to_nat(j)), le_add_left(U32.to_nat(j), String.length(tail))), before)
-      +small = MNat.lt_of_le_of_lt(U32.to_nat(d), Nat.add(U32.to_nat(m), U32.to_nat(d)), limit, le_add_left(U32.to_nat(d), U32.to_nat(m)), end)
-      +inc = add_one_nat(j, MNat.lt_of_le_of_lt(1n+U32.to_nat(j), U32.to_nat(d), Lemmas.pow2(32n), MNat.succ_le_of_lt(U32.to_nat(j), U32.to_nat(d), hj), MNat.lt_of_lt_of_le(U32.to_nat(d), limit, Lemmas.pow2(32n), small, hu)))
-      +next : MNat.le(Nat.add(String.length(tail), U32.to_nat(U32.add(j, 1))), U32.to_nat(d)) = (
-        %Equal.sym(Nat, U32.to_nat(U32.add(j, 1)), 1n+U32.to_nat(j), inc) : MNat.le(Nat.add(String.length(tail), _), U32.to_nat(d))
-        %Equal.sym(Nat, Nat.add(String.length(tail), 1n+U32.to_nat(j)), 1n+Nat.add(String.length(tail), U32.to_nat(j)), MNat.add_succ(String.length(tail), U32.to_nat(j))) : MNat.le(_, U32.to_nat(d))
-        before)
-      reads_cons(tail, copy(m, src, dst, 0, d), j, c,
-        Equal.trans(U32, peek(copy(m, src, dst, 0, d), j), peek(dst, j), c, copy.before(m, depth, src, dst, d, j, limit, ha, hd, hl, hu, hj, end), head),
-        copy.preserves(tail, depth, m, src, dst, d, U32.add(j, 1), limit, Bound.shape_copy(depth, as_bits(dst), hb), hd, hl, hu, next, end, rest))
-
 def remaining_split(+q: Nat, +w: Nat, h: MNat.lt(q, w)) -> {w == Nat.add(q, 1n+Nat.sub(w, 1n+q)) : Nat}:
   +n = Nat.sub(w, 1n+q)
   Equal.trans(Nat, w, Nat.add(n, 1n+q), Nat.add(q, 1n+n),
@@ -2122,37 +2072,12 @@ def advance_index(+d: U32, +i: U32, +limit: Nat, +end: MNat.lt(Nat.add(U32.to_na
   +e = Equal.trans(Nat, U32.to_nat(U32.add(d, i)), Nat.add(U32.to_nat(d), U32.to_nat(i)), Nat.add(U32.to_nat(i), U32.to_nat(d)), Lemmas.u32_add_nat(d, i, hdi), MNat.add_comm(U32.to_nat(d), U32.to_nat(i)))
   Equal.sym(U32, U32.add(d, i), advance(U32.to_nat(i), d), advance_equal(U32.add(d, i), d, U32.to_nat(i), limit, e, end, hu))
 
-def copy.bytes_index(+depth: Nat, +m: U32, +src: Tree.Tree<U32>, +dst: Tree.Tree<U32>, +d: U32, +i: U32, +limit: Nat, shape: Bound.shape(depth, as_bits(dst)), hd: MNat.lt(depth, 32n), hl: MNat.le(limit, 1n+Nat.mul(Lemmas.pow2(depth), 4n)), +hu: MNat.le(limit, Lemmas.pow2(32n)), +hi: MNat.lt(U32.to_nat(i), U32.to_nat(m)), +end: MNat.lt(Nat.add(U32.to_nat(m), U32.to_nat(d)), limit)) -> {peek(copy.bytes(m, src, dst, 0, d), U32.add(d, i)) == peek(src, i) : U32}:
-  +q = U32.to_nat(i)
-  +n = Nat.sub(U32.to_nat(m), 1n+q)
-  +em = remaining_split(q, U32.to_nat(m), hi)
-  +ei = MNat.lt_trans(Nat.add(q, U32.to_nat(d)), Nat.add(U32.to_nat(m), U32.to_nat(d)), limit, MNat.add_lt_add_right(q, U32.to_nat(m), U32.to_nat(d), hi), end)
-  +small = MNat.lt_of_le_of_lt(q, Nat.add(q, U32.to_nat(d)), limit, MNat.le_add_right(q, U32.to_nat(d)), ei)
-  +bound : MNat.lt(Nat.add(n, 1n+Nat.add(q, U32.to_nat(d))), limit) = (
-    %Equal.sym(Nat, Nat.add(n, 1n+Nat.add(q, U32.to_nat(d))), Nat.add(Nat.add(q, 1n+n), U32.to_nat(d)), offset_end(n, q, U32.to_nat(d))) : MNat.lt(_, limit)
-    %em : MNat.lt(Nat.add(_, U32.to_nat(d)), limit)
-    end)
-  %advance_index(d, i, limit, ei, hu) : {peek(copy.bytes(m, src, dst, 0, d), _) == peek(src, i) : U32}
-  %advance_value(i, limit, small, hu) : {peek(copy.bytes(m, src, dst, 0, d), advance(q, d)) == peek(src, _) : U32}
-  %Equal.sym(Nat, U32.to_nat(m), Nat.add(q, 1n+n), em) : {peek(copy.go(_, src, dst, 0, d, peek(src, 0)), advance(q, d)) == peek(src, advance(q, 0)) : U32}
-  copy.bytes_bounded(q, n, depth, src, dst, 0, d, limit, shape, hd, hl, hu, bound)
-
-def copy.at.pick(aligned: Bool, +depth: Nat, +m: U32, +src: Tree.Tree<U32>, +dst: Tree.Tree<U32>, +d: U32, +i: U32, +limit: Nat, shape: Bound.shape(depth, as_bits(dst)), hd: MNat.lt(depth, 32n), hl: MNat.le(limit, 1n+Nat.mul(Lemmas.pow2(depth), 4n)), hu: MNat.le(limit, Lemmas.pow2(32n)), hi: MNat.lt(U32.to_nat(i), U32.to_nat(m)), end: MNat.lt(Nat.add(U32.to_nat(m), U32.to_nat(d)), limit), ea: {U32.is_eq(U32.and(d, 3), 0) == aligned : Bool}) -> {peek(copy.dst(aligned, m, src, dst, 0, d), U32.add(d, i)) == peek(src, i) : U32}:
-  match aligned:
-    case True{}:
-      copy.aligned_at(depth, m, src, dst, d, i, limit, shape, hd, hl, hu, u32_eq_true(U32.and(d, 3), 0, ea), hi, end)
-    case False{}:
-      copy.bytes_index(depth, m, src, dst, d, i, limit, shape, hd, hl, hu, hi, end)
-
-def copy.at(+depth: Nat, +m: U32, +src: Tree.Tree<U32>, +dst: Tree.Tree<U32>, +d: U32, +i: U32, +limit: Nat, shape: Bound.shape(depth, as_bits(dst)), hd: MNat.lt(depth, 32n), hl: MNat.le(limit, 1n+Nat.mul(Lemmas.pow2(depth), 4n)), hu: MNat.le(limit, Lemmas.pow2(32n)), hi: MNat.lt(U32.to_nat(i), U32.to_nat(m)), end: MNat.lt(Nat.add(U32.to_nat(m), U32.to_nat(d)), limit)) -> {peek(copy(m, src, dst, 0, d), U32.add(d, i)) == peek(src, i) : U32}:
-  copy.at.pick(U32.is_eq(U32.and(d, 3), 0), depth, m, src, dst, d, i, limit, shape, hd, hl, hu, hi, end, {==})
-
 def add_position(+d: U32, +j: U32, +k: U32, +limit: Nat, ep: {U32.to_nat(k) == Nat.add(U32.to_nat(j), U32.to_nat(d)) : Nat}, +end: MNat.lt(Nat.add(U32.to_nat(j), U32.to_nat(d)), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {U32.add(d, j) == k : U32}:
   Equal.trans(U32, U32.add(d, j), advance(U32.to_nat(j), d), k,
     Equal.sym(U32, advance(U32.to_nat(j), d), U32.add(d, j), advance_index(d, j, limit, end, hu)),
     Equal.sym(U32, k, advance(U32.to_nat(j), d), advance_equal(k, d, U32.to_nat(j), limit, ep, end, hu)))
 
-def copy.reads(+s: String, +depth: Nat, +m: U32, +src: Tree.Tree<U32>, +dst: Tree.Tree<U32>, +d: U32, +j: U32, +k: U32, +limit: Nat, hs: Bound.shape(depth, as_bits(dst)) & Bound.shape(depth, as_bits(dst)), +hd: MNat.lt(depth, 32n), +hl: MNat.le(limit, 1n+Nat.mul(Lemmas.pow2(depth), 4n)), +hu: MNat.le(limit, Lemmas.pow2(32n)), +before: MNat.le(Nat.add(String.length(s), U32.to_nat(j)), U32.to_nat(m)), +end: MNat.lt(Nat.add(U32.to_nat(m), U32.to_nat(d)), limit), +ep: {U32.to_nat(k) == Nat.add(U32.to_nat(j), U32.to_nat(d)) : Nat}, reads: Reads(s, src, j)) -> Reads(s, copy(m, src, dst, 0, d), k):
+def copy.reads(+s: String, +depth: Nat, +m: U32, +src: Tree.Tree<U32>, +dst: Tree.Tree<U32>, +j: U32, +k: U32, +limit: Nat, hs: Bound.shape(depth, as_bits(dst)) & Bound.shape(depth, as_bits(dst)), +hd: MNat.lt(depth, 32n), +hl: MNat.le(limit, 1n+Nat.mul(Lemmas.pow2(depth), 4n)), +hu: MNat.le(limit, Lemmas.pow2(32n)), +before: MNat.le(Nat.add(String.length(s), U32.to_nat(j)), U32.to_nat(m)), +end: MNat.lt(Nat.add(U32.to_nat(m), 0n), limit), +ep: {U32.to_nat(k) == Nat.add(U32.to_nat(j), 0n) : Nat}, reads: Reads(s, src, j)) -> Reads(s, copy(m, src, dst, 0, 0), k):
   match s hs:
     case SNil{} _:
       Unit{}
@@ -2160,26 +2085,26 @@ def copy.reads(+s: String, +depth: Nat, +m: U32, +src: Tree.Tree<U32>, +dst: Tre
       (head, rest) = reads
       +hj = MNat.lt_of_lt_of_le(U32.to_nat(j), 1n+Nat.add(String.length(tail), U32.to_nat(j)), U32.to_nat(m), MNat.lt_succ_of_le(U32.to_nat(j), Nat.add(String.length(tail), U32.to_nat(j)), le_add_left(U32.to_nat(j), String.length(tail))), before)
       +hjm = MNat.succ_le_of_lt(U32.to_nat(j), U32.to_nat(m), hj)
-      +hi = MNat.lt_trans(Nat.add(U32.to_nat(j), U32.to_nat(d)), Nat.add(U32.to_nat(m), U32.to_nat(d)), limit, MNat.add_lt_add_right(U32.to_nat(j), U32.to_nat(m), U32.to_nat(d), hj), end)
-      +hinc = MNat.lt_of_le_of_lt(1n+U32.to_nat(j), Nat.add(U32.to_nat(m), U32.to_nat(d)), limit, MNat.le_trans(1n+U32.to_nat(j), U32.to_nat(m), Nat.add(U32.to_nat(m), U32.to_nat(d)), hjm, MNat.le_add_right(U32.to_nat(m), U32.to_nat(d))), end)
+      +hi = MNat.lt_trans(Nat.add(U32.to_nat(j), 0n), Nat.add(U32.to_nat(m), 0n), limit, MNat.add_lt_add_right(U32.to_nat(j), U32.to_nat(m), 0n, hj), end)
+      +hinc = MNat.lt_of_le_of_lt(1n+U32.to_nat(j), Nat.add(U32.to_nat(m), 0n), limit, MNat.le_trans(1n+U32.to_nat(j), U32.to_nat(m), Nat.add(U32.to_nat(m), 0n), hjm, MNat.le_add_right(U32.to_nat(m), 0n)), end)
       +hkinc : MNat.lt(1n+U32.to_nat(k), limit) = (
-        %Equal.sym(Nat, U32.to_nat(k), Nat.add(U32.to_nat(j), U32.to_nat(d)), ep) : MNat.lt(1n+_, limit)
-        MNat.lt_of_le_of_lt(Nat.add(1n+U32.to_nat(j), U32.to_nat(d)), Nat.add(U32.to_nat(m), U32.to_nat(d)), limit, MNat.add_le_add_right(1n+U32.to_nat(j), U32.to_nat(m), U32.to_nat(d), hjm), end))
+        %Equal.sym(Nat, U32.to_nat(k), Nat.add(U32.to_nat(j), 0n), ep) : MNat.lt(1n+_, limit)
+        MNat.lt_of_le_of_lt(Nat.add(1n+U32.to_nat(j), 0n), Nat.add(U32.to_nat(m), 0n), limit, MNat.add_le_add_right(1n+U32.to_nat(j), U32.to_nat(m), 0n, hjm), end))
       +ej = add_one_nat(j, MNat.lt_of_lt_of_le(1n+U32.to_nat(j), limit, Lemmas.pow2(32n), hinc, hu))
       +ek = add_one_nat(k, MNat.lt_of_lt_of_le(1n+U32.to_nat(k), limit, Lemmas.pow2(32n), hkinc, hu))
       +next : MNat.le(Nat.add(String.length(tail), U32.to_nat(U32.add(j, 1))), U32.to_nat(m)) = (
         %Equal.sym(Nat, U32.to_nat(U32.add(j, 1)), 1n+U32.to_nat(j), ej) : MNat.le(Nat.add(String.length(tail), _), U32.to_nat(m))
         %Equal.sym(Nat, Nat.add(String.length(tail), 1n+U32.to_nat(j)), 1n+Nat.add(String.length(tail), U32.to_nat(j)), MNat.add_succ(String.length(tail), U32.to_nat(j))) : MNat.le(_, U32.to_nat(m))
         before)
-      +pos : {U32.to_nat(U32.add(k, 1)) == Nat.add(U32.to_nat(U32.add(j, 1)), U32.to_nat(d)) : Nat} = (
-        %Equal.sym(Nat, U32.to_nat(U32.add(k, 1)), 1n+U32.to_nat(k), ek) : {_ == Nat.add(U32.to_nat(U32.add(j, 1)), U32.to_nat(d)) : Nat}
-        %Equal.sym(Nat, U32.to_nat(U32.add(j, 1)), 1n+U32.to_nat(j), ej) : {1n+U32.to_nat(k) == Nat.add(_, U32.to_nat(d)) : Nat}
-        Equal.cong(Nat, Nat, x => 1n+x, U32.to_nat(k), Nat.add(U32.to_nat(j), U32.to_nat(d)), ep))
-      reads_cons(tail, copy(m, src, dst, 0, d), k, c,
-        Equal.trans(U32, peek(copy(m, src, dst, 0, d), k), peek(src, j), c,
-          (%add_position(d, j, k, limit, ep, hi, hu) : {peek(copy(m, src, dst, 0, d), _) == peek(src, j) : U32}
-           copy.at(depth, m, src, dst, d, j, limit, ha, hd, hl, hu, hj, end)), head),
-        copy.reads(tail, depth, m, src, dst, d, U32.add(j, 1), U32.add(k, 1), limit, Bound.shape_copy(depth, as_bits(dst), hb), hd, hl, hu, next, end, pos, rest))
+      +pos : {U32.to_nat(U32.add(k, 1)) == Nat.add(U32.to_nat(U32.add(j, 1)), 0n) : Nat} = (
+        %Equal.sym(Nat, U32.to_nat(U32.add(k, 1)), 1n+U32.to_nat(k), ek) : {_ == Nat.add(U32.to_nat(U32.add(j, 1)), 0n) : Nat}
+        %Equal.sym(Nat, U32.to_nat(U32.add(j, 1)), 1n+U32.to_nat(j), ej) : {1n+U32.to_nat(k) == Nat.add(_, 0n) : Nat}
+        Equal.cong(Nat, Nat, x => 1n+x, U32.to_nat(k), Nat.add(U32.to_nat(j), 0n), ep))
+      reads_cons(tail, copy(m, src, dst, 0, 0), k, c,
+        Equal.trans(U32, peek(copy(m, src, dst, 0, 0), k), peek(src, j), c,
+          (%add_position(0, j, k, limit, ep, hi, hu) : {peek(copy(m, src, dst, 0, 0), _) == peek(src, j) : U32}
+           copy.aligned_at(depth, m, src, dst, 0, j, limit, ha, hd, hl, hu, {==}, hj, end)), head),
+        copy.reads(tail, depth, m, src, dst, U32.add(j, 1), U32.add(k, 1), limit, Bound.shape_copy(depth, as_bits(dst), hb), hd, hl, hu, next, end, pos, rest))
 
 def room_capacity(+len: U32, +n: U32, +limit: Nat, hd: MNat.lt(Bytes.depth(Bytes.words(len)), 32n), +hn: MNat.lt(Nat.add(U32.to_nat(n), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n)), room: {Bytes.room(len, n) == True{} : Bool}) -> MNat.le(U32.to_nat(n), Nat.mul(Lemmas.pow2(Bytes.depth(Bytes.words(len))), 4n)):
   +d = Bytes.depth(Bytes.words(len))
@@ -2198,12 +2123,12 @@ def grow.capacity(fits: Bool, +len: U32, +n: U32, +limit: Nat, hn: MNat.lt(Nat.a
     case False{}:
       alloc_capacity(n, limit, hn, hu)
 
-def copy.reads_zero(+s: String, +depth: Nat, +m: U32, +src: Tree.Tree<U32>, +dst: Tree.Tree<U32>, +d: U32, +limit: Nat, shape: Bound.shape(depth, as_bits(dst)), hd: MNat.lt(depth, 32n), hl: MNat.le(limit, 1n+Nat.mul(Lemmas.pow2(depth), 4n)), hu: MNat.le(limit, Lemmas.pow2(32n)), elen: {U32.to_nat(m) == String.length(s) : Nat}, end: MNat.lt(Nat.add(U32.to_nat(m), U32.to_nat(d)), limit), reads: Reads(s, src, 0)) -> Reads(s, copy(m, src, dst, 0, d), d):
+def copy.reads_zero(+s: String, +depth: Nat, +m: U32, +src: Tree.Tree<U32>, +dst: Tree.Tree<U32>, +limit: Nat, shape: Bound.shape(depth, as_bits(dst)), hd: MNat.lt(depth, 32n), hl: MNat.le(limit, 1n+Nat.mul(Lemmas.pow2(depth), 4n)), hu: MNat.le(limit, Lemmas.pow2(32n)), elen: {U32.to_nat(m) == String.length(s) : Nat}, end: MNat.lt(Nat.add(U32.to_nat(m), 0n), limit), reads: Reads(s, src, 0)) -> Reads(s, copy(m, src, dst, 0, 0), 0):
   +before : MNat.le(Nat.add(String.length(s), 0n), U32.to_nat(m)) = (
     %Equal.sym(Nat, Nat.add(String.length(s), 0n), String.length(s), MNat.add_zero(String.length(s))) : MNat.le(_, U32.to_nat(m))
     %elen : MNat.le(_, U32.to_nat(m))
     MNat.le_refl(U32.to_nat(m)))
-  copy.reads(s, depth, m, src, dst, d, 0, d, limit, Bound.shape_copy(depth, as_bits(dst), shape), hd, hl, hu, before, end, {==}, reads)
+  copy.reads(s, depth, m, src, dst, 0, 0, limit, Bound.shape_copy(depth, as_bits(dst), shape), hd, hl, hu, before, end, {==}, reads)
 
 def grow.reads_alloc(+s: String, +len: U32, +t: Tree.Tree<U32>, +n: U32, +limit: Nat, +hn: MNat.lt(Nat.add(U32.to_nat(n), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n)), +hln: MNat.le(U32.to_nat(len), U32.to_nat(n)), elen: {U32.to_nat(len) == String.length(s) : Nat}, reads: Reads(s, t, 0), bounds: MNat.le(U32.to_nat(n), Nat.mul(Lemmas.pow2(Bytes.depth(Bytes.words(n))), 4n)) & MNat.le(Bytes.depth(Bytes.words(n)), 30n)) -> Reads(s, grow.if(False{}, len, t, n), 0):
   (cap, depth) = bounds
@@ -2211,7 +2136,7 @@ def grow.reads_alloc(+s: String, +len: U32, +t: Tree.Tree<U32>, +n: U32, +limit:
   +end : MNat.lt(Nat.add(U32.to_nat(len), 0n), 1n+U32.to_nat(n)) = (
     %Equal.sym(Nat, Nat.add(U32.to_nat(len), 0n), U32.to_nat(len), MNat.add_zero(U32.to_nat(len))) : MNat.lt(_, 1n+U32.to_nat(n))
     MNat.lt_succ_of_le(U32.to_nat(len), U32.to_nat(n), hln))
-  copy.reads_zero(s, Bytes.depth(Bytes.words(n)), len, t, alloc(n), 0, 1n+U32.to_nat(n), fresh_shape(Bytes.depth(Bytes.words(n))), MNat.lt_of_le_of_lt(Bytes.depth(Bytes.words(n)), 30n, 32n, depth, {==}), MNat.succ_le_succ(U32.to_nat(n), Nat.mul(Lemmas.pow2(Bytes.depth(Bytes.words(n))), 4n), cap), MNat.succ_le_of_lt(U32.to_nat(n), Lemmas.pow2(32n), small), elen, end, reads)
+  copy.reads_zero(s, Bytes.depth(Bytes.words(n)), len, t, alloc(n), 1n+U32.to_nat(n), fresh_shape(Bytes.depth(Bytes.words(n))), MNat.lt_of_le_of_lt(Bytes.depth(Bytes.words(n)), 30n, 32n, depth, {==}), MNat.succ_le_succ(U32.to_nat(n), Nat.mul(Lemmas.pow2(Bytes.depth(Bytes.words(n))), 4n), cap), MNat.succ_le_of_lt(U32.to_nat(n), Lemmas.pow2(32n), small), elen, end, reads)
 
 def grow.reads(fits: Bool, +s: String, +len: U32, +t: Tree.Tree<U32>, +n: U32, +limit: Nat, +hn: MNat.lt(Nat.add(U32.to_nat(n), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n)), +hln: MNat.le(U32.to_nat(len), U32.to_nat(n)), elen: {U32.to_nat(len) == String.length(s) : Nat}, reads: Reads(s, t, 0)) -> Reads(s, grow.if(fits, len, t, n), 0):
   match fits:
@@ -2219,59 +2144,6 @@ def grow.reads(fits: Bool, +s: String, +len: U32, +t: Tree.Tree<U32>, +n: U32, +
       reads
     case False{}:
       grow.reads_alloc(s, len, t, n, limit, hn, hu, hln, elen, reads, alloc_capacity(n, limit, hn, hu))
-
-def reads_index(+s: String, +t: Tree.Tree<U32>, +i: U32, +j: U32, e: {i == j : U32}, h: Reads(s, t, i)) -> Reads(s, t, j):
-  %e : Reads(s, t, _)
-  h
-
-def reads_join(+a: String, +b: String, +t: Tree.Tree<U32>, +i: U32, ra: Reads(a, t, i), rb: Reads(b, t, advance(String.length(a), i))) -> Reads(a ++ b, t, i):
-  match a:
-    case SNil{}:
-      rb
-    case SCon{Chr{+c}, +tail}:
-      (head, rest) = ra
-      reads_cons(tail ++ b, t, i, c, head, reads_join(tail, b, t, U32.add(i, 1), rest, rb))
-
-def copy.concat_reads(+a: String, +b: String, +la: U32, +lb: U32, +left: Tree.Tree<U32>, +right: Tree.Tree<U32>, +depth: Nat, +limit: Nat, hs: Bound.shape(depth, as_bits(left)) & Bound.shape(depth, as_bits(left)), +hd: MNat.lt(depth, 32n), +hl: MNat.le(limit, 1n+Nat.mul(Lemmas.pow2(depth), 4n)), +hu: MNat.le(limit, Lemmas.pow2(32n)), +ea: {U32.to_nat(la) == String.length(a) : Nat}, eb: {U32.to_nat(lb) == String.length(b) : Nat}, +end: MNat.lt(Nat.add(U32.to_nat(lb), U32.to_nat(la)), limit), ra: Reads(a, left, 0), rb: Reads(b, right, 0)) -> Reads(a ++ b, copy(lb, right, left, 0, la), 0):
-  (ha, hb) = hs
-  +out = copy(lb, right, left, 0, la)
-  +before : MNat.le(Nat.add(String.length(a), 0n), U32.to_nat(la)) = (
-    %Equal.sym(Nat, Nat.add(String.length(a), 0n), String.length(a), MNat.add_zero(String.length(a))) : MNat.le(_, U32.to_nat(la))
-    %ea : MNat.le(_, U32.to_nat(la))
-    MNat.le_refl(U32.to_nat(la)))
-  +ei : {la == advance(String.length(a), 0) : U32} = (
-    %ea : {la == advance(_, 0) : U32}
-    Equal.sym(U32, advance(U32.to_nat(la), 0), la, advance_value(la, limit, MNat.lt_of_le_of_lt(U32.to_nat(la), Nat.add(U32.to_nat(lb), U32.to_nat(la)), limit, le_add_left(U32.to_nat(la), U32.to_nat(lb)), end), hu)))
-  reads_join(a, b, out, 0,
-    copy.preserves(a, depth, lb, right, left, la, 0, limit, Bound.shape_copy(depth, as_bits(left), ha), hd, hl, hu, before, end, ra),
-    reads_index(b, out, la, advance(String.length(a), 0), ei, copy.reads_zero(b, depth, lb, right, left, la, limit, hb, hd, hl, hu, eb, end, rb)))
-
-def append.reads_capacity(+a: String, +b: String, +la: U32, +lb: U32, +left: Tree.Tree<U32>, +right: Tree.Tree<U32>, +depth: Nat, +limit: Nat, shape: Bound.shape(depth, as_bits(grow(la, left, U32.add(la, lb)))), +hn: MNat.lt(Nat.add(U32.to_nat(U32.add(la, lb)), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n)), +en: {U32.to_nat(U32.add(la, lb)) == Nat.add(U32.to_nat(la), U32.to_nat(lb)) : Nat}, ea: {U32.to_nat(la) == String.length(a) : Nat}, eb: {U32.to_nat(lb) == String.length(b) : Nat}, ra: Reads(a, grow(la, left, U32.add(la, lb)), 0), rb: Reads(b, right, 0), bounds: MNat.le(U32.to_nat(U32.add(la, lb)), Nat.mul(Lemmas.pow2(depth), 4n)) & MNat.le(depth, 30n)) -> Reads(a ++ b, append(la, left, lb, right), 0):
-  (cap, hd) = bounds
-  +n = U32.add(la, lb)
-  +small = MNat.lt_of_lt_of_le(U32.to_nat(n), limit, Lemmas.pow2(32n), MNat.lt_of_le_of_lt(U32.to_nat(n), Nat.add(U32.to_nat(n), 3n), limit, MNat.le_add_right(U32.to_nat(n), 3n), hn), hu)
-  +end : MNat.lt(Nat.add(U32.to_nat(lb), U32.to_nat(la)), 1n+U32.to_nat(n)) = (
-    %MNat.add_comm(U32.to_nat(la), U32.to_nat(lb)) : MNat.lt(_, 1n+U32.to_nat(n))
-    %en : MNat.lt(_, 1n+U32.to_nat(n))
-    MNat.lt_succ_self(U32.to_nat(n)))
-  copy.concat_reads(a, b, la, lb, grow(la, left, n), right, depth, 1n+U32.to_nat(n), Bound.shape_copy(depth, as_bits(grow(la, left, n)), shape), MNat.lt_of_le_of_lt(depth, 30n, 32n, hd, {==}), MNat.succ_le_succ(U32.to_nat(n), Nat.mul(Lemmas.pow2(depth), 4n), cap), MNat.succ_le_of_lt(U32.to_nat(n), Lemmas.pow2(32n), small), ea, eb, end, ra, rb)
-
-def append.reads(+a: String, +b: String, +la: U32, +lb: U32, +left: Tree.Tree<U32>, +right: Tree.Tree<U32>, +limit: Nat, shape: Bound.shape(Bytes.depth(Bytes.words(la)), as_bits(left)), hd: MNat.le(Bytes.depth(Bytes.words(la)), 30n), +ea: {U32.to_nat(la) == String.length(a) : Nat}, eb: {U32.to_nat(lb) == String.length(b) : Nat}, +hn: MNat.lt(Nat.add(Nat.add(U32.to_nat(la), U32.to_nat(lb)), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n)), ra: Reads(a, left, 0), rb: Reads(b, right, 0)) -> Reads(a ++ b, append(la, left, lb, right), 0):
-  +n = U32.add(la, lb)
-  +sum = Nat.add(U32.to_nat(la), U32.to_nat(lb))
-  +small = MNat.lt_of_lt_of_le(sum, limit, Lemmas.pow2(32n), MNat.lt_of_le_of_lt(sum, Nat.add(sum, 3n), limit, MNat.le_add_right(sum, 3n), hn), hu)
-  +en = Lemmas.u32_add_nat(la, lb, small)
-  +hnn : MNat.lt(Nat.add(U32.to_nat(n), 3n), limit) = (
-    %Equal.sym(Nat, U32.to_nat(n), sum, en) : MNat.lt(Nat.add(_, 3n), limit)
-    hn)
-  +hln : MNat.le(U32.to_nat(la), U32.to_nat(n)) = (
-    %Equal.sym(Nat, U32.to_nat(n), sum, en) : MNat.le(U32.to_nat(la), _)
-    MNat.le_add_right(U32.to_nat(la), U32.to_nat(lb)))
-  +fit = Bytes.room(la, n)
-  +depth = grow_depth(fit, Bytes.depth(Bytes.words(la)), n)
-  append.reads_capacity(a, b, la, lb, left, right, depth, limit, grow.if_shape(fit, Bytes.depth(Bytes.words(la)), la, left, n, shape), hnn, hu, en, ea, eb,
-    grow.reads(fit, a, la, left, n, limit, hnn, hu, hln, ea, ra), rb,
-    grow.capacity(fit, la, n, limit, hnn, hu, hd, {==}))
 
 def canonical_length(+s: String, +limit: Nat, hn: MNat.lt(Nat.add(String.length(s), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {U32.to_nat(Bytes.count(s, 0)) == String.length(s) : Nat}:
   +small = MNat.lt_of_le_of_lt(String.length(s), Nat.add(String.length(s), 3n), limit, MNat.le_add_right(String.length(s), 3n), hn)
@@ -2284,43 +2156,6 @@ def allocation_depth(+n: U32, bounds: MNat.le(U32.to_nat(n), Nat.mul(Lemmas.pow2
   (cap, depth) = bounds
   depth
 
-# Separate observation from construction: https://github.com/bendlang/bend/issues/1071.
-def append.to(+a: String, +b: String, +la: U32, +lb: U32, +left: Tree.Tree<U32>, +right: Tree.Tree<U32>, +limit: Nat, shape: Bound.shape(Bytes.depth(Bytes.words(la)), as_bits(left)), hd: MNat.le(Bytes.depth(Bytes.words(la)), 30n), +ea: {U32.to_nat(la) == String.length(a) : Nat}, +eb: {U32.to_nat(lb) == String.length(b) : Nat}, +hn: MNat.lt(Nat.add(Nat.add(U32.to_nat(la), U32.to_nat(lb)), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n)), ra: Reads(a, left, 0), rb: Reads(b, right, 0)) -> {to_string(U32.add(la, lb), append(la, left, lb, right)) == a ++ b : String}:
-  +n = U32.add(la, lb)
-  +sum = Nat.add(U32.to_nat(la), U32.to_nat(lb))
-  +small = MNat.lt_of_le_of_lt(sum, Nat.add(sum, 3n), limit, MNat.le_add_right(sum, 3n), hn)
-  +en = Lemmas.u32_add_nat(la, lb, MNat.lt_of_lt_of_le(sum, limit, Lemmas.pow2(32n), small, hu))
-  +elen : {U32.to_nat(n) == String.length(a ++ b) : Nat} = Equal.trans(Nat, U32.to_nat(n), sum, String.length(a ++ b), en,
-    (%Equal.sym(Nat, U32.to_nat(la), String.length(a), ea) : {Nat.add(_, U32.to_nat(lb)) == String.length(a ++ b) : Nat}
-     %Equal.sym(Nat, U32.to_nat(lb), String.length(b), eb) : {Nat.add(String.length(a), _) == String.length(a ++ b) : Nat}
-     Equal.sym(Nat, String.length(a ++ b), Nat.add(String.length(a), String.length(b)), length_append(a, b))))
-  +end : MNat.lt(Nat.add(String.length(a ++ b), 0n), limit) = (
-    %Equal.sym(Nat, Nat.add(String.length(a ++ b), 0n), String.length(a ++ b), MNat.add_zero(String.length(a ++ b))) : MNat.lt(_, limit)
-    %elen : MNat.lt(_, limit)
-    %Equal.sym(Nat, U32.to_nat(n), sum, en) : MNat.lt(_, limit)
-    small)
-  reads_to(a ++ b, append(la, left, lb, right), n, limit, elen, hu, end,
-    append.reads(a, b, la, lb, left, right, limit, shape, hd, ea, eb, hn, hu, ra, rb))
-
 def canonical_shape(+s: String) -> Bound.shape(Bytes.depth(Bytes.words(Bytes.count(s, 0))), as_bits(from_string(s))):
   from_shape(s, Bytes.depth(Bytes.words(Bytes.count(s, 0))), alloc(Bytes.count(s, 0)), 0, 0, fresh_shape(Bytes.depth(Bytes.words(Bytes.count(s, 0)))))
 
-def canonical_append(+a: String, +b: String, +limit: Nat, +hn: MNat.lt(Nat.add(Nat.add(String.length(a), String.length(b)), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {Bytes.to_string(Bytes.append(Bytes.from_string(a), Bytes.from_string(b))) == mask(a) ++ mask(b) : String}:
-  +la = Bytes.count(a, 0)
-  +lb = Bytes.count(b, 0)
-  +sum = Nat.add(String.length(a), String.length(b))
-  +ha = MNat.lt_of_le_of_lt(Nat.add(String.length(a), 3n), Nat.add(sum, 3n), limit, MNat.add_le_add_right(String.length(a), sum, 3n, MNat.le_add_right(String.length(a), String.length(b))), hn)
-  +hb = MNat.lt_of_le_of_lt(Nat.add(String.length(b), 3n), Nat.add(sum, 3n), limit, MNat.add_le_add_right(String.length(b), sum, 3n, le_add_left(String.length(b), String.length(a))), hn)
-  +ea = canonical_length(a, limit, ha, hu)
-  +eb = canonical_length(b, limit, hb, hu)
-  +ema = Equal.trans(Nat, U32.to_nat(la), String.length(a), String.length(mask(a)), ea, Equal.sym(Nat, String.length(mask(a)), String.length(a), mask_length(a)))
-  +emb = Equal.trans(Nat, U32.to_nat(lb), String.length(b), String.length(mask(b)), eb, Equal.sym(Nat, String.length(mask(b)), String.length(b), mask_length(b)))
-  +hcounts : MNat.lt(Nat.add(Nat.add(U32.to_nat(la), U32.to_nat(lb)), 3n), limit) = (
-    %Equal.sym(Nat, U32.to_nat(la), String.length(a), ea) : MNat.lt(Nat.add(Nat.add(_, U32.to_nat(lb)), 3n), limit)
-    %Equal.sym(Nat, U32.to_nat(lb), String.length(b), eb) : MNat.lt(Nat.add(Nat.add(String.length(a), _), 3n), limit)
-    hn)
-  +hla : MNat.lt(Nat.add(U32.to_nat(la), 3n), limit) = (
-    %Equal.sym(Nat, U32.to_nat(la), String.length(a), ea) : MNat.lt(Nat.add(_, 3n), limit)
-    ha)
-  Equal.trans(String, Bytes.to_string(Bytes.append(Bytes.from_string(a), Bytes.from_string(b))), to_string(U32.add(la, lb), append(la, from_string(a), lb, from_string(b))), mask(a) ++ mask(b), canonical_bridge(a, b),
-    append.to(mask(a), mask(b), la, lb, from_string(a), from_string(b), limit, canonical_shape(a), allocation_depth(la, alloc_capacity(la, limit, hla, hu)), ema, emb, hcounts, hu, canonical_reads(a, SNil{}, limit, ha, hu), canonical_reads(b, SNil{}, limit, hb, hu)))

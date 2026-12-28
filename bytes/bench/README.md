@@ -427,3 +427,15 @@ Keep in mind that parallelism borrows idle cores, while SIMD speeds up one core.
 - Bend `concat` and `find_swar` vary up to 2x between runs. Rerun before you trust a small change.
 - The byte-at-a-time `sum` beats the word-at-a-time one, even on `--threads 1`. The likely cause is clang optimizing the C that Bend emits for the byte loop better. That is not confirmed.
 - These are micro-benchmarks on one machine. They measure primitives, not an HTTP parser.
+
+## Append to an unaligned target
+
+`append.bend [octets]` appends a buffer to a 3-octet buffer, so the target offset is not word-aligned. Each step also slices the piece from its source. Run `BYTES_BENCH_COUNT=300 ./append 1048576`. Times are ns per step, the best of five, on an Apple M4 Pro with Bend 2.0.40. Both versions print the same checksums.
+
+| octets | 0.4.1.0 | 0.4.2.0 | ratio |
+|---:|---:|---:|---:|
+| 4 | 15.2 | 13.3 | 1.1x |
+| 16 | 27.3 | 17.0 | 1.6x |
+| 64 | 120.5 | 20.8 | 5.8x |
+| 1,024 | 1,567 | 147 | 10.7x |
+| 1,048,576 | 1,594,654 | 133,423 | 12.0x |
