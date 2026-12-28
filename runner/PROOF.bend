@@ -2,10 +2,10 @@ import Base
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 import bend-mathlib@0.8.0.0/bool.bend as MBool
 import bend-kit-collections@0.3.0.0/hmap.bend as M
-import bend-kit-scheduler@0.7.0.1/queue.bend as Q
-import bend-kit-scheduler@0.7.0.1/queue_laws.bend as QL
-import bend-kit-scheduler@0.7.0.1/queue_proof.bend as QP
-import bend-kit-scheduler@0.7.0.1/queue-inventory-proof.bend as QueueInventory
+import bend-kit-scheduler@0.7.0.2/queue.bend as Q
+import bend-kit-scheduler@0.7.0.2/queue_laws.bend as QL
+import bend-kit-scheduler@0.7.0.2/queue_proof.bend as QP
+import bend-kit-scheduler@0.7.0.2/queue-inventory-proof.bend as QueueInventory
 import bend-kit-collections@0.3.0.0/heap.bend as H
 import bend-kit-collections@0.3.0.0/LAWS.bend as CL
 import bend-kit-collections@0.3.0.0/PROOF.bend as CP
@@ -17,7 +17,7 @@ import ./codec-proof.bend as Codec
 import ./payload-proof.bend as Payload
 import bend-kit-collections@0.3.0.0/order.bend as Order
 import bend-kit-collections@0.3.0.0/omap.bend as O
-import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
 import ./enqueue-proof.bend as Enqueue
 import ./break-round-proof.bend as Break
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
@@ -27,7 +27,7 @@ import ../journal/pure.bend as J
 import ../journal/LAWS.bend as JL
 import ../journal/PROOF.bend as JP
 import ../journal/hub-proof.bend as JHub
-import bend-kit-journal@0.5.0.0/pure.bend as Journal
+import bend-kit-journal@0.5.1.0/pure.bend as Journal
 import ../journal/wire-prefix-model.bend as Prefix
 import ../journal/wire-prefix-replay-proof.bend as PrefixReplay
 import ../journal/wire-replay-proof.bend as Obs

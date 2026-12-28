@@ -1,8 +1,8 @@
 import Base
 import ./parse.bend as P
 import ./json.bend as J
-import bend-kit-json@0.9.0.0/json.bend as Json
-import bend-kit-encoding@0.6.0.0/encoding.bend as Enc
+import bend-kit-json@0.9.2.0/json.bend as Json
+import bend-kit-encoding@0.6.2.0/encoding.bend as Enc
 import ./fixtures.bend as Fx
 
 def show(r: P.Res<J.Val>) -> IO(Unit):
