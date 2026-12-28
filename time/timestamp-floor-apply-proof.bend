@@ -1,7 +1,7 @@
 import Base
 import ./pure.bend as T
 import ./timestamp-word-value-proof.bend as V
-import bend-kit-int@0.3.0.0/int.bend as I
+import bend-kit-int@0.3.1.0/int.bend as I
 import ../int/word-model.bend as M
 import ./word64-proof.bend as B64
 

@@ -1,11 +1,13 @@
 # Generated from int/halves-ops-proof.bend by python3 scripts/gen-int-hub-proof.py.
 import Base
-import bend-kit-int@0.3.0.0/int.bend as New
+import bend-kit-int@0.3.1.0/int.bend as New
 import ../word-model.bend as M
 import ./halves-proof.bend as H
 import ./halves-shift-proof.bend as Shift
 import ./halves-div-proof.bend as D
 import ./halves-mul-proof.bend as Mul
+import ../mul-core-proof.bend as Over
+import ../../lemmas/lemmas.bend as L
 
 # Each W64 operation has the definition of the bit-list operation of the same
 # name, so its refinement follows from the primitives by rewriting.
@@ -173,20 +175,36 @@ def ref_sub_ov(+s: Bool, +a: New.W64, +b: New.W64) -> {bits(New.W64.sub_ov(s, a,
   %H.ref_sub(a, b) : {bits(New.W64.sub_ov(s, a, b)) == M.Int.sub_ov.go(64n, s, H.word(a), H.word(b), _) : Bool & Word(64n)}
   ref_sub_go(s, a, b, New.W64.sub(a, b))
 
-def ref_mul_go(+s: Bool, +a: New.W64, +b: New.W64, +r: New.W64) ->
-  {bits(New.W64.mul_ov.go(s, a, b, r)) == M.Int.mul_ov.go(64n, s, H.word(a), H.word(b), H.word(r)) : Bool & Word(64n)}:
-  %ref_is_zero(b) : {bits(New.W64.mul_ov.go(s, a, b, r)) == (Bool.or(Bool.and(Bool.not(_), Bool.not(M.Int.is_eq(64n, M.Int.div(64n, s, H.word(r), H.word(b)), H.word(a)))),
-    M.Int.min_neg1(64n, s, H.word(a), H.word(b))), H.word(r)) : Bool & Word(64n)}
-  %ref_div(s, r, b) : {bits(New.W64.mul_ov.go(s, a, b, r)) == (Bool.or(Bool.and(Bool.not(New.W64.is_zero(b)), Bool.not(M.Int.is_eq(64n, _, H.word(a)))),
-    M.Int.min_neg1(64n, s, H.word(a), H.word(b))), H.word(r)) : Bool & Word(64n)}
-  %ref_is_eq(New.W64.div(s, r, b), a) : {bits(New.W64.mul_ov.go(s, a, b, r)) == (Bool.or(Bool.and(Bool.not(New.W64.is_zero(b)), Bool.not(_)),
-    M.Int.min_neg1(64n, s, H.word(a), H.word(b))), H.word(r)) : Bool & Word(64n)}
-  %ref_min_neg1(s, a, b) : {bits(New.W64.mul_ov.go(s, a, b, r)) == (Bool.or(Bool.and(Bool.not(New.W64.is_zero(b)), Bool.not(New.W64.is_eq(New.W64.div(s, r, b), a))), _), H.word(r)) : Bool & Word(64n)}
+def ref_mul_signed(+a: New.W64, +b: New.W64, +r: New.W64) ->
+  {bits(New.W64.mul_ov.go(True{}, a, b, r)) == M.Int.mul_ov.go(64n, True{}, H.word(a), H.word(b), H.word(r)) : Bool & Word(64n)}:
+  %ref_is_zero(b) : {bits(New.W64.mul_ov.go(True{}, a, b, r)) == (Bool.or(Bool.and(Bool.not(_), Bool.not(M.Int.is_eq(64n, M.Int.div(64n, True{}, H.word(r), H.word(b)), H.word(a)))),
+    M.Int.min_neg1(64n, True{}, H.word(a), H.word(b))), H.word(r)) : Bool & Word(64n)}
+  %ref_div(True{}, r, b) : {bits(New.W64.mul_ov.go(True{}, a, b, r)) == (Bool.or(Bool.and(Bool.not(New.W64.is_zero(b)), Bool.not(M.Int.is_eq(64n, _, H.word(a)))),
+    M.Int.min_neg1(64n, True{}, H.word(a), H.word(b))), H.word(r)) : Bool & Word(64n)}
+  %ref_is_eq(New.W64.div(True{}, r, b), a) : {bits(New.W64.mul_ov.go(True{}, a, b, r)) == (Bool.or(Bool.and(Bool.not(New.W64.is_zero(b)), Bool.not(_)),
+    M.Int.min_neg1(64n, True{}, H.word(a), H.word(b))), H.word(r)) : Bool & Word(64n)}
+  %ref_min_neg1(True{}, a, b) : {bits(New.W64.mul_ov.go(True{}, a, b, r)) == (Bool.or(Bool.and(Bool.not(New.W64.is_zero(b)), Bool.not(New.W64.is_eq(New.W64.div(True{}, r, b), a))), _), H.word(r)) : Bool & Word(64n)}
   {==}
 
-def ref_mul_ov(+s: Bool, +a: New.W64, +b: New.W64) -> {bits(New.W64.mul_ov(s, a, b)) == M.Int.mul_ov(64n, s, H.word(a), H.word(b)) : Bool & Word(64n)}:
-  %Mul.ref_mul(a, b) : {bits(New.W64.mul_ov(s, a, b)) == M.Int.mul_ov.go(64n, s, H.word(a), H.word(b), _) : Bool & Word(64n)}
-  ref_mul_go(s, a, b, New.W64.mul(a, b))
+def ref_mul_over(+a: New.W64, +b: New.W64) ->
+  {New.W64.mul_ov.u(a, b) == Bool.or(Bool.and(Bool.not(M.Int.is_zero(64n, H.word(b))),
+    Bool.not(M.Int.is_eq(64n, M.Int.div(64n, False{}, Word.mul(64n, H.word(a), H.word(b)), H.word(b)), H.word(a)))), False{}) : Bool}:
+  +x = H.word(a)
+  +y = H.word(b)
+  +old = Bool.or(Bool.and(Bool.not(M.Int.is_zero(64n, y)), Bool.not(M.Int.is_eq(64n, M.Int.div(64n, False{}, Word.mul(64n, x, y), y), x))), False{})
+  +n = Bool.not(Nat.is_lt(Nat.mul(Word.to_nat(64n, x), Word.to_nat(64n, y)), L.pow2(64n)))
+  Equal.trans(Bool, New.W64.mul_ov.u(a, b), n, old, Mul.over(a, b), Equal.sym(Bool, old, n, Over.mul_overflow(64n, x, y)))
+
+def ref_mul_ov(s: Bool, +a: New.W64, +b: New.W64) -> {bits(New.W64.mul_ov(s, a, b)) == M.Int.mul_ov(64n, s, H.word(a), H.word(b)) : Bool & Word(64n)}:
+  match s:
+    case True{}:
+      %Mul.ref_mul(a, b) : {bits(New.W64.mul_ov(True{}, a, b)) == M.Int.mul_ov.go(64n, True{}, H.word(a), H.word(b), _) : Bool & Word(64n)}
+      ref_mul_signed(a, b, New.W64.mul(a, b))
+    case False{}:
+      %Mul.ref_mul(a, b) : {bits(New.W64.mul_ov(False{}, a, b)) == M.Int.mul_ov.go(64n, False{}, H.word(a), H.word(b), _) : Bool & Word(64n)}
+      flagged(New.W64.mul_ov.u(a, b), Bool.or(Bool.and(Bool.not(M.Int.is_zero(64n, H.word(b))), Bool.not(M.Int.is_eq(64n, M.Int.div(64n, False{}, H.word(New.W64.mul(a, b)), H.word(b)), H.word(a)))), False{}), H.word(New.W64.mul(a, b)), 
+        (%Equal.sym(Word(64n), H.word(New.W64.mul(a, b)), Word.mul(64n, H.word(a), H.word(b)), Mul.ref_mul(a, b)) : {New.W64.mul_ov.u(a, b) == Bool.or(Bool.and(Bool.not(M.Int.is_zero(64n, H.word(b))), Bool.not(M.Int.is_eq(64n, M.Int.div(64n, False{}, _, H.word(b)), H.word(a)))), False{}) : Bool}
+          ref_mul_over(a, b)))
 
 def ref_checked(o: Bool & New.W64) -> {bits_maybe(New.W64.checked(o)) == M.Int.checked(64n, bits(o)) : Maybe<&2, Word(64n)>}:
   (ov, r) = o

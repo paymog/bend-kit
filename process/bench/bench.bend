@@ -1,7 +1,7 @@
 # Pipes 1 MiB through cat and back, 20 times, then prints a byte sum.
 import Base
 import ../process.bend as Proc
-import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
 
 def sum.go(n: Nat, r: Array<U32> & U32, +i: U32, acc: U32) -> U32:
   match n:

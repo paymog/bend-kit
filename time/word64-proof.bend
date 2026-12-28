@@ -4,7 +4,7 @@ import ../int/hub/halves-proof.bend as H
 import ../int/hub/halves-shift-proof.bend as Shift
 import ../int/hub/halves-mul-proof.bend as Mul
 import ../int/hub/halves-ops-proof.bend as O
-import bend-kit-int@0.3.0.0/int.bend as I
+import bend-kit-int@0.3.1.0/int.bend as I
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 # I64 values as 64-bit words. The timestamp proofs reason over Word(64n).

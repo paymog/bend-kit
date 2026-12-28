@@ -1,6 +1,6 @@
 import Base
 import ./pure.bend as T
-import bend-kit-int@0.3.0.0/int.bend as I
+import bend-kit-int@0.3.1.0/int.bend as I
 import ./word64-proof.bend as B64
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 

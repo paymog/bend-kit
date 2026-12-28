@@ -1,5 +1,5 @@
 import Base
-import bend-kit-bytes@0.4.0.0/bytes.bend as B
+import bend-kit-bytes@0.4.1.0/bytes.bend as B
 import ./multipart.bend as Mp
 import ./packed-append-proof.bend as Bytes
 import ./packed-slice-proof.bend as Slice

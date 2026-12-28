@@ -1,6 +1,6 @@
 import Base
 import ./process.bend as Proc
-import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
 import ./pure.bend as Pure
 import ./fixtures.bend as Fx
 

@@ -1,7 +1,7 @@
 import Base
 import ../lemmas/word-arithmetic-proof.bend as Ring
 import ./pure.bend as T
-import bend-kit-int@0.3.0.0/int.bend as I
+import bend-kit-int@0.3.1.0/int.bend as I
 import ./word64-proof.bend as B64
 import ./civil-word-proof.bend as W
 import bend-mathlib@0.8.0.0/nat.bend as N
