@@ -1,8 +1,8 @@
 # Pure runner state transitions, retry decisions, and journal codecs.
 import Base
-import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
-import bend-kit-encoding@0.6.0.0/encoding.bend as Encoding
-import bend-kit-scheduler@0.7.0.1/queue.bend as Q
+import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
+import bend-kit-encoding@0.6.2.0/encoding.bend as Encoding
+import bend-kit-scheduler@0.7.0.2/queue.bend as Q
 import bend-kit-resources@0.1.0.1/resources.bend as Res
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
 import bend-kit-collections@0.3.0.0/heap.bend as H
