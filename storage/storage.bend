@@ -1,7 +1,7 @@
 # Content-addressed object store: Merkle trees, sync plans, and reachability GC with proved laws. Source: https://github.com/paymog/bend-kit/tree/main/storage
 import Base
-import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
-import bend-kit-files@0.6.0.0/files.bend as Files
+import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
+import bend-kit-files@0.6.1.0/files.bend as Files
 import bend-kit-crypto@0.2.4.0/crypto.bend as Crypto
 import bend-kit-collections@0.3.0.0/omap.bend as OMap
 import ./pure.bend as P

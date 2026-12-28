@@ -2,12 +2,12 @@
 import Base
 import ./app.bend as App
 import ../camber/camber.bend as C
-import bend-kit-http@0.50.0.0/pure.bend as Pure
-import bend-kit-template@0.5.0.0/template.bend as T
-import bend-kit-files@0.6.0.0/files.bend as Fs
-import bend-kit-files@0.6.0.0/pure.bend as Path
-import bend-kit-encoding@0.6.0.0/encoding.bend as Enc
-import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
+import bend-kit-http@0.50.2.0/pure.bend as Pure
+import ../template/template.bend as T
+import ../files/files.bend as Fs
+import ../files/pure.bend as Path
+import ../encoding/encoding.bend as Enc
+import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
 
 def read.done(pair: File & Result<&1, &1, U32 & String, Bytes.Bytes>) -> IO(String):
   (file, result) = pair
