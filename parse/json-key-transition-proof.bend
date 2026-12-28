@@ -17,8 +17,8 @@ import ./json-suffix-agreement-proof.bend as Suffix
 import ../encoding/utf8-spec.bend as Utf8
 import ../json/scan-proof.bend as Scan
 import ../lemmas/array.bend as Tree
-import bend-kit-json@0.9.2.0/json.bend as Ref
-import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
+import bend-kit-json@0.9.3.0/json.bend as Ref
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 

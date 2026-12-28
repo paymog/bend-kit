@@ -1,6 +1,6 @@
 import Base
-import bend-kit-json@0.9.2.0/json.bend as Ref
-import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
+import bend-kit-json@0.9.3.0/json.bend as Ref
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
 import ./json-packed-string-proof.bend as Packed
 import ./json-packed-string-trace-proof.bend as Trace
 import ./json-packed-escape-grammar-proof.bend as Grammar

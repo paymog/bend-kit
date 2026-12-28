@@ -1,10 +1,10 @@
 import Base
 import ./model.bend as Model
-import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
-import bend-kit-encoding@0.6.2.0/encoding.bend as Encoding
-import bend-kit-journal@0.5.1.0/journal.bend as J
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-encoding@0.6.3.0/encoding.bend as Encoding
+import bend-kit-journal@0.5.2.0/journal.bend as J
 import ./inspect.bend as Inspect
-import bend-kit-journal@0.5.1.0/pure.bend as Pure
+import bend-kit-journal@0.5.2.0/pure.bend as Pure
 
 def decoded(reject: Bool, s: String) -> Maybe<&2, String>:
   match reject:
