@@ -25,8 +25,8 @@ The group kill is not containment. A descendant that leaves the group with `sets
 The JS target needs `bun:ffi`, `posix_spawn_file_actions_addchdir_np`, and child FD isolation (`posix_spawn_file_actions_addclosefrom_np` from glibc 2.34 or later on Linux, or `POSIX_SPAWN_CLOEXEC_DEFAULT` on macOS 10.15 or later). On macOS and Linux (glibc 2.34 or later), children inherit only stdin, stdout, and stderr; parent file descriptors `>= 3` are closed before exec on both targets (older or non-glibc native Linux builds fall back to closing only the six pipe FDs). It was tested with Bun 1.4.2 (in CI) and with Bun 1.4.4.
 
 ```bend
-import bend-kit-process@0.8.1.0/process.bend as Proc
-import bend-kit-process@0.8.1.0/pure.bend as Pure
+import bend-kit-process@0.8.2.0/process.bend as Proc
+import bend-kit-process@0.8.2.0/pure.bend as Pure
 import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
 ```
 
