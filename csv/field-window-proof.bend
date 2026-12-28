@@ -5,7 +5,7 @@ import ../bytes/slice-proof.bend as S
 import ../bytes/canonical-model.bend as M
 import ../bytes/lane-proof.bend as Lane
 import ../lemmas/array.bend as T
-import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 

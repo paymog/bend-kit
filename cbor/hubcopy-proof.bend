@@ -4,7 +4,7 @@ import ../bytes/slice-proof.bend as Slice
 import ../lemmas/array.bend as Tree
 import ../bytes/bytes.bend as L
 import ./writer-proof.bend as Writer
-import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
 
 # The bytes package bridges its copy loops to tree models against its checkout.
 # The same proofs, replayed against the hub import that Cbor.Val uses.
@@ -68,10 +68,19 @@ def copy.pick_bridge(aligned: Bool, +m: U32, +src: Tree.Tree<U32>, +dst: Tree.Tr
       %Equal.sym(Array<U32> & Array<U32>, Bytes.copy.shift.at(w, lo, U32.shrn(s, 2n), U32.shrn(d, 2n), Array.get(U32, Tree.reify(U32, src), U32.shrn(s, 2n)), Tree.reify(U32, dst)), (Tree.reify(U32, src), Tree.reify(U32, Packed.copy.shift.at(w, lo, U32.shrn(s, 2n), U32.shrn(d, 2n), src, dst))), copy.shift.at_bridge(w, lo, U32.shrn(s, 2n), U32.shrn(d, 2n), src, dst)) : {Bytes.copy.tail(U32.sub(m, k), U32.add(s, k), U32.add(d, k), _) == (Tree.reify(U32, src), Tree.reify(U32, Packed.copy.pick(False{}, m, src, dst, s, d))) : Array<U32> & Array<U32>}
       copy.bytes_bridge(U32.sub(m, k), src, Packed.copy.shift.at(w, lo, U32.shrn(s, 2n), U32.shrn(d, 2n), src, dst), U32.add(s, k), U32.add(d, k))
 
+def copy.lead_bridge(short: Bool, +m: U32, +src: Tree.Tree<U32>, +dst: Tree.Tree<U32>, +s: U32, +d: U32) -> {Bytes.copy.lead(short, m, Tree.reify(U32, src), Tree.reify(U32, dst), s, d) == (Tree.reify(U32, src), Tree.reify(U32, Packed.copy.lead(short, m, src, dst, s, d))) : Array<U32> & Array<U32>}:
+  match short:
+    case True{}:
+      copy.bytes_bridge(m, src, dst, s, d)
+    case False{}:
+      +h = U32.sub(4, U32.and(d, 3))
+      %Equal.sym(Array<U32> & Array<U32>, Bytes.copy.bytes(h, Tree.reify(U32, src), Tree.reify(U32, dst), s, d), (Tree.reify(U32, src), Tree.reify(U32, Packed.copy.bytes(h, src, dst, s, d))), copy.bytes_bridge(h, src, dst, s, d)) : {Bytes.copy.rest(h, m, s, d, _) == (Tree.reify(U32, src), Tree.reify(U32, Packed.copy.lead(False{}, m, src, dst, s, d))) : Array<U32> & Array<U32>}
+      copy.pick_bridge(U32.is_eq(U32.and(U32.add(s, h), 3), 0), U32.sub(m, h), src, Packed.copy.bytes(h, src, dst, s, d), U32.add(s, h), U32.add(d, h))
+
 def copy.dst_bridge(aligned: Bool, +m: U32, +src: Tree.Tree<U32>, +dst: Tree.Tree<U32>, +s: U32, +d: U32) -> {Bytes.copy.dst(aligned, m, Tree.reify(U32, src), Tree.reify(U32, dst), s, d) == (Tree.reify(U32, src), Tree.reify(U32, Packed.copy.dst(aligned, m, src, dst, s, d))) : Array<U32> & Array<U32>}:
   match aligned:
     case False{}:
-      copy.bytes_bridge(m, src, dst, s, d)
+      copy.lead_bridge(U32.is_lt(m, 8), m, src, dst, s, d)
     case True{}:
       copy.pick_bridge(U32.is_eq(U32.and(s, 3), 0), m, src, dst, s, d)
 

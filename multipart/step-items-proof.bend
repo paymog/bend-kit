@@ -1,5 +1,5 @@
 import Base
-import bend-kit-bytes@0.4.1.0/bytes.bend as B
+import bend-kit-bytes@0.4.2.0/bytes.bend as B
 import ./multipart.bend as Mp
 
 def append(step: Mp.Step, out: List<&1, Mp.Item>) -> Mp.Step:

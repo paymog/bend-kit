@@ -1,6 +1,6 @@
 # Pure DNS codec and host lookup model.
 import Base
-import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
 
 # Query
 # -----
