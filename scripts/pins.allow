@@ -5,3 +5,4 @@ bend-kit-collections@0.1.6.0  # #1971 corrects the scheduler README in its next 
 bend-kit-int@0.3.0.0  # #1971 corrects the int README in its next release.
 bend-kit-json@0.9.0.0  # #1971 corrects the json README in its next release.
 bend-kit-encoding@0.6.0.0  # #1971 corrects the encoding README in its next release.
+bend-kit-collections@0.3.0.0  # #2032 re-pins the importers.
