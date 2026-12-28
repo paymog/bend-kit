@@ -1,7 +1,7 @@
 import Base
 import ./archive-entry-canonical-proof.bend as Canon
 import ./tar.bend as Tar
-import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
 
 def length(b: Bytes.Bytes) -> U32:
   Bytes.Bytes{n, a} = b

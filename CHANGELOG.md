@@ -9,6 +9,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 ## Unreleased
 
 - `storage` 0.19.0.0: `Index.put` walks the index once for each object. Building the index of 1,313 objects takes 1.70 ms, down from 2.29 ms. Breaking: `Index.put.if` is gone.
+- `base58` 0.3.2.0, `bits` 0.5.2.0, `cbor` 0.5.2.0, `csv` 0.4.2.0, `dns` 0.9.2.0, `encoding` 0.6.3.0, `files` 0.6.3.0, `hash` 0.4.2.0, `http2` 0.7.2.0, `json` 0.9.3.0, `multipart` 0.5.4.0, `process` 0.8.3.0, `property` 0.5.2.0, `tar` 0.4.2.0, `time` 0.6.2.0: import `bytes` 0.4.2.0 and its new siblings (#2032).
 - `bytes` 0.4.2.0: an append to a buffer whose length is not a multiple of four fills the last word and then copies whole words. Appending 1 MiB takes 0.13 ms, down from 1.60 ms, and 64 octets take 21 ns, down from 121 ns.
 - `crypto` 0.2.5.0, `files` 0.6.2.0, `journal` 0.5.2.0, `process` 0.8.2.0, `secp256k1` 0.1.1.0, `sqlite` 0.1.1.0, `wire` 0.4.10.0, `zlib` 0.8.2.0: the C effects copy packed octets a word at a time. SHA-256 of 16 MiB takes 8.8 ms, from 11.1 ms, and a 4 MiB libz inflate takes 3.0 ms, from 3.8 ms (#2020).
 - `collections` 0.4.0.0: `Order.string` stops at the first character that differs, so a map with 65,536 short `String` keys takes about 24% less time to fill and to read (#2019). New: `OMap.add` puts a key only when it is absent. Breaking: `Order.string.fin` is gone.

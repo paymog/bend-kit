@@ -1,7 +1,7 @@
 import Base
 import ./csv.bend as C
 import ./roundtrip-model.bend as M
-import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
 
 def forward(xs: List<&2, String>, +tail: String) -> String:
   match xs:

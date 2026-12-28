@@ -3,8 +3,8 @@
 Parse and encode RFC 4180 records over `Bytes`. Fields are raw bytes. The package does not convert character encodings or remove spaces.
 
 ```bend
-import bend-kit-csv@0.4.1.0/csv.bend as Csv
-import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
+import bend-kit-csv@0.4.2.0/csv.bend as Csv
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
 ```
 
 ```bend

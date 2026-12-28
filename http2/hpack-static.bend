@@ -1,7 +1,7 @@
 # One static indexed field encodes and decodes to itself.
 import Base
 import ./hpack.bend as Hp
-import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
 
 def unwrap(m: Maybe<&1, Hp.State & Bytes.Bytes>) -> Bytes.Bytes:
   match m:

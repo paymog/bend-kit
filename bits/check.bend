@@ -1,6 +1,6 @@
 import Base
 import ./bits.bend as Bits
-import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
 import ./fixtures.bend as Fx
 
 # The laws run in the checker on short streams. This runs long ones on the native Array:
