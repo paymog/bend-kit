@@ -5,17 +5,14 @@ bend-kit-int@0.3.0.0  # #1971 corrects the int README in its next release.
 bend-kit-bytes@0.4.1.0  # #2032 re-pins the importers.
 bend-kit-crypto@0.2.4.0  # #2032 re-pins the importers.
 bend-kit-wire@0.4.9.0  # #2032 re-pins the importers.
-bend-kit-zlib@0.8.1.0  # #2032 re-pins the importers.
 bend-kit-files@0.6.1.0  # #2032 re-pins the importers.
 bend-kit-journal@0.5.1.0  # #2032 re-pins the importers.
 bend-kit-collections@0.3.0.0  # #2032 re-pins the importers.
-bend-kit-dns@0.9.1.0  # #2032 moves its importers to 0.9.2.0.
 bend-kit-encoding@0.6.2.0  # #2032 moves its importers to 0.6.3.0.
 bend-kit-hash@0.4.1.0  # #2032 moves its importers to 0.4.2.0.
-bend-kit-http2@0.7.1.0  # #2032 moves its importers to 0.7.2.0.
 bend-kit-json@0.9.2.0  # #2032 moves its importers to 0.9.3.0.
 bend-kit-time@0.6.1.0  # #2032 moves its importers to 0.6.2.0.
 bend-kit-cache@0.4.0.2  # #2032 moves its importers to 0.5.0.0.
 bend-kit-notch@0.8.1.0  # #2032 moves its importers to 0.8.2.0.
-bend-kit-protobuf@0.5.1.0  # #2032 moves its importers to 0.5.2.0.
 bend-kit-scheduler@0.7.0.2  # #2032 moves its importers to 0.8.0.0.
+bend-kit-http@0.50.2.0  # #2032 moves its importers to 0.50.3.0.

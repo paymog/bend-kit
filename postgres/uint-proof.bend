@@ -1,6 +1,6 @@
 import Base
 import ./codec.bend as C
-import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
 import ../bytes/append-proof.bend as Packed
 import ../bytes/b64rt-proof.bend as Model
 import ../bytes/hub-proof.bend as Hub

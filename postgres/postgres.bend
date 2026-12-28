@@ -1,8 +1,8 @@
 # Postgres client: protocol 3.0 over TCP or TLS, SCRAM-SHA-256, prepared queries, and a pool. Source: https://github.com/paymog/bend-kit/tree/main/postgres
 import Base
-import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
-import bend-kit-wire@0.4.9.0/wire.bend as Wire
-import bend-kit-dns@0.9.1.0/dns.bend as Dns
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-wire@0.4.10.0/wire.bend as Wire
+import bend-kit-dns@0.9.2.0/dns.bend as Dns
 import ./codec.bend as Codec
 import ./scram.bend as Scram
 

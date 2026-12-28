@@ -1,8 +1,8 @@
 # Redis and Valkey client: RESP3 over TCP or TLS, with pipelining and a pool. Source: https://github.com/paymog/bend-kit/tree/main/redis
 import Base
-import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
-import bend-kit-wire@0.4.9.0/wire.bend as Wire
-import bend-kit-dns@0.9.1.0/dns.bend as Dns
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-wire@0.4.10.0/wire.bend as Wire
+import bend-kit-dns@0.9.2.0/dns.bend as Dns
 import ./pure.bend as Pure
 
 type Val is Type:
