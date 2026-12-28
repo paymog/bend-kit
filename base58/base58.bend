@@ -1,6 +1,6 @@
 # Base58 with the Bitcoin alphabet, for addresses, WIF keys, and extended keys, with proven round trips. Source: https://github.com/paymog/bend-kit/tree/main/base58
 import Base
-import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
 
 # The base-b digits of c. f only bounds the recursion; c <= f is enough when b >= 2.
 def spill(f: Nat, +b: Nat, +c: Nat) -> List<&2, Nat>:

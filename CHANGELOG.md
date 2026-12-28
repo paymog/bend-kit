@@ -8,6 +8,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `base58` 0.3.1.0, `bits` 0.5.1.0, `cbor` 0.5.1.0, `csv` 0.4.1.0, `dns` 0.9.1.0, `encoding` 0.6.2.0, `files` 0.6.1.0, `hash` 0.4.1.0, `http2` 0.7.1.0, `json` 0.9.2.0, `multipart` 0.5.3.0, `process` 0.8.1.0, `property` 0.5.1.0, `tar` 0.4.1.0, `time` 0.6.1.0: import `bytes` 0.4.1.0 (#1987).
 - `bytes` 0.4.1.0: imports `int` 0.3.1.0 (#1987).
 - `int` 0.3.1.0: unsigned 64-bit multiply checks overflow from the high halves, not with a division. `I64.read` and `U64.read` take about 35x fewer CPU cycles, and `U64.checked_mul` and `U64.saturating_mul` about 10x (#2007).
 - `http` 0.50.1.0: header lookups read each field once. The server parses a request head in 1.17x and the client parses a response head in 1.19x fewer CPU cycles (#2005).

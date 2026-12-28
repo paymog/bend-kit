@@ -1,6 +1,6 @@
 # Generated from int/halves-proof.bend by python3 scripts/gen-int-hub-proof.py.
 import Base
-import bend-kit-int@0.3.0.0/int.bend as New
+import bend-kit-int@0.3.1.0/int.bend as New
 import ../word-model.bend as M
 import ./append-proof.bend as A
 import ../carry-proof.bend as Carry

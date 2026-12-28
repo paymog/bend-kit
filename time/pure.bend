@@ -1,8 +1,8 @@
 # Clocks, Duration and Instant, Gregorian dates, RFC 3339 and HTTP-date text, and TZif time zones. Source: https://github.com/paymog/bend-kit/tree/main/time
 import Base
-import bend-kit-int@0.3.0.0/int.bend as Int
+import bend-kit-int@0.3.1.0/int.bend as Int
 import bend-kit-fmt@0.1.0.0/fmt.bend as Fmt
-import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
 
 # secs + nanos / 10^9 seconds, with nanos below 10^9: -0.5 s is Duration{-1, 500000000}.
 type Duration is Data:
