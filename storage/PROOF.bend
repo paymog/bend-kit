@@ -1,10 +1,10 @@
 import Base
 import ./pure.bend as S
 import ./LAWS.bend as Laws
-import bend-kit-collections@0.3.0.0/omap.bend as OMap
-import bend-kit-collections@0.3.0.0/LAWS.bend as Col
-import bend-kit-collections@0.3.0.0/PROOF.bend as ColProof
-import bend-kit-collections@0.3.0.0/order.bend as Order
+import ../collections/omap.bend as OMap
+import ../collections/LAWS.bend as Col
+import ../collections/PROOF.bend as ColProof
+import ../collections/order.bend as Order
 
 def true_ne_false(e: {True{} == False{} : Bool}) -> Empty:
   %e : Bool.pick(Type, _, Unit, Empty)
@@ -1115,7 +1115,7 @@ def IG(~D: Data, ~B: Data, ~cmp: D -> D -> Cmp, m: S.Index(D, B), +d: D) -> Mayb
 def IHas(~D: Data, ~B: Data, ~cmp: D -> D -> Cmp, m: S.Index(D, B), +d: D) -> Bool:
   S.Index.has(~D, ~B, ~cmp, m, d)
 
-def IP(~D: Data, ~B: Data, ~cmp: D -> D -> Cmp, +m: S.Index(D, B), +d: D, o: S.Obj<D, B>) -> S.Index(D, B):
+def IP(~D: Data, ~B: Data, ~cmp: D -> D -> Cmp, m: S.Index(D, B), +d: D, +o: S.Obj<D, B>) -> S.Index(D, B):
   S.Index.put(~D, ~B, ~cmp, m, d, o)
 
 def OP(~D: Data, ~B: Data, ~cmp: D -> D -> Cmp, m: S.Index(D, B), +d: D, +o: S.Obj<D, B>) -> S.Index(D, B):
@@ -1127,88 +1127,62 @@ def IA(~D: Data, ~B: Data, ~cmp: D -> D -> Cmp, xs: S.Store<D, B>, +m: S.Index(D
 def ST(~D: Data, ~B: Data, ~cmp: D -> D -> Cmp, m: S.Index(D, B)) -> Bool:
   Col.searchtree(~D, ~S.Obj<D, B>, ~cmp, m)
 
-def ihas_some(
-  ~D: Data, ~B: Data, ~cmp: D -> D -> Cmp, +m: S.Index(D, B), +d: D, -x: S.Obj<D, B>,
-  h: {IG(~D, ~B, ~cmp, m, d) == Some{x} : Maybe<&2, S.Obj<D, B>>}
-) -> {IHas(~D, ~B, ~cmp, m, d) == True{} : Bool}:
-  %Equal.sym(Maybe<&2, S.Obj<D, B>>, IG(~D, ~B, ~cmp, m, d), Some{x}, h) : {Maybe.is_some(&2, S.Obj<D, B>, _) == True{} : Bool}
-  {==}
+# The object that d holds after o is put: the one it held, or o.
+def Kept(~D: Data, ~B: Data, ~cmp: D -> D -> Cmp, m: S.Index(D, B), +d: D, o: S.Obj<D, B>) -> S.Obj<D, B>:
+  Maybe.default(&2, S.Obj<D, B>, IG(~D, ~B, ~cmp, m, d), o)
 
-def ihas_none(
-  ~D: Data, ~B: Data, ~cmp: D -> D -> Cmp, +m: S.Index(D, B), +d: D,
-  h: {IG(~D, ~B, ~cmp, m, d) == None{} : Maybe<&2, S.Obj<D, B>>}
-) -> {IHas(~D, ~B, ~cmp, m, d) == False{} : Bool}:
-  %Equal.sym(Maybe<&2, S.Obj<D, B>>, IG(~D, ~B, ~cmp, m, d), None{}, h) : {Maybe.is_some(&2, S.Obj<D, B>, _) == False{} : Bool}
-  {==}
-
-def iput_has(
-  ~D: Data, ~B: Data, ~cmp: D -> D -> Cmp, +m: S.Index(D, B), +d: D, +o: S.Obj<D, B>,
-  h: {IHas(~D, ~B, ~cmp, m, d) == True{} : Bool}
-) -> {IP(~D, ~B, ~cmp, m, d, o) == m : S.Index(D, B)}:
-  %Equal.sym(Bool, IHas(~D, ~B, ~cmp, m, d), True{}, h) : {S.Index.put.if(~D, ~B, ~cmp, _, m, d, o) == m : S.Index(D, B)}
-  {==}
-
-def iput_new(
-  ~D: Data, ~B: Data, ~cmp: D -> D -> Cmp, +m: S.Index(D, B), +d: D, +o: S.Obj<D, B>,
-  h: {IHas(~D, ~B, ~cmp, m, d) == False{} : Bool}
-) -> {IP(~D, ~B, ~cmp, m, d, o) == OP(~D, ~B, ~cmp, m, d, o) : S.Index(D, B)}:
-  %Equal.sym(Bool, IHas(~D, ~B, ~cmp, m, d), False{}, h) : {S.Index.put.if(~D, ~B, ~cmp, _, m, d, o) == OP(~D, ~B, ~cmp, m, d, o) : S.Index(D, B)}
-  {==}
-
-def iput_tree.if(
-  ~D: Data, ~B: Data, ~cmp: D -> D -> Cmp, ~crefl: CRefl(~D, ~cmp), ~ceq: CEq(~D, ~cmp), ~cflip: CFlip(~D, ~cmp), ~ctrans: CTrans(~D, ~cmp),
-  c: Bool, +m: S.Index(D, B), tree: {ST(~D, ~B, ~cmp, m) == True{} : Bool}, +d: D, +o: S.Obj<D, B>,
-  +hc: {IHas(~D, ~B, ~cmp, m, d) == c : Bool}
-) -> {ST(~D, ~B, ~cmp, IP(~D, ~B, ~cmp, m, d, o)) == True{} : Bool}:
-  match c:
-    case True{}:
-      %Equal.sym(S.Index(D, B), IP(~D, ~B, ~cmp, m, d, o), m, iput_has(~D, ~B, ~cmp, m, d, o, hc)) : {ST(~D, ~B, ~cmp, _) == True{} : Bool}
-      tree
-    case False{}:
-      %Equal.sym(S.Index(D, B), IP(~D, ~B, ~cmp, m, d, o), OP(~D, ~B, ~cmp, m, d, o), iput_new(~D, ~B, ~cmp, m, d, o, hc)) : {ST(~D, ~B, ~cmp, _) == True{} : Bool}
-      Col.omap_put_searchtree(~D, ~S.Obj<D, B>, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, m, tree, d, o)
+def iput_kept(
+  ~D: Data, ~B: Data, ~cmp: D -> D -> Cmp, +m: S.Index(D, B), +d: D, +o: S.Obj<D, B>
+) -> {IP(~D, ~B, ~cmp, m, d, o) == OP(~D, ~B, ~cmp, m, d, Kept(~D, ~B, ~cmp, m, d, o)) : S.Index(D, B)}:
+  ColProof.omap_add_put(~D, ~S.Obj<D, B>, ~cmp, m, d, o)
 
 def iput_tree(
   ~D: Data, ~B: Data, ~cmp: D -> D -> Cmp, ~crefl: CRefl(~D, ~cmp), ~ceq: CEq(~D, ~cmp), ~cflip: CFlip(~D, ~cmp), ~ctrans: CTrans(~D, ~cmp),
   +m: S.Index(D, B), tree: {ST(~D, ~B, ~cmp, m) == True{} : Bool}, +d: D, +o: S.Obj<D, B>
 ) -> {ST(~D, ~B, ~cmp, IP(~D, ~B, ~cmp, m, d, o)) == True{} : Bool}:
-  iput_tree.if(~D, ~B, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, IHas(~D, ~B, ~cmp, m, d), m, tree, d, o, {==})
+  +v = Kept(~D, ~B, ~cmp, m, d, o)
+  %Equal.sym(S.Index(D, B), IP(~D, ~B, ~cmp, m, d, o), OP(~D, ~B, ~cmp, m, d, v), iput_kept(~D, ~B, ~cmp, m, d, o)) : {ST(~D, ~B, ~cmp, _) == True{} : Bool}
+  Col.omap_put_searchtree(~D, ~S.Obj<D, B>, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, m, tree, d, v)
 
-def iget_mono.miss(
+def iget_same(
+  ~D: Data, ~B: Data, ~cmp: D -> D -> Cmp, ~crefl: CRefl(~D, ~cmp), ~ceq: CEq(~D, ~cmp), ~cflip: CFlip(~D, ~cmp), ~ctrans: CTrans(~D, ~cmp),
+  +m: S.Index(D, B), tree: {ST(~D, ~B, ~cmp, m) == True{} : Bool}, +d: D, +o: S.Obj<D, B>
+) -> {IG(~D, ~B, ~cmp, IP(~D, ~B, ~cmp, m, d, o), d) == Some{Kept(~D, ~B, ~cmp, m, d, o)} : Maybe<&2, S.Obj<D, B>>}:
+  +v = Kept(~D, ~B, ~cmp, m, d, o)
+  %Equal.sym(S.Index(D, B), IP(~D, ~B, ~cmp, m, d, o), OP(~D, ~B, ~cmp, m, d, v), iput_kept(~D, ~B, ~cmp, m, d, o)) : {IG(~D, ~B, ~cmp, _, d) == Some{v} : Maybe<&2, S.Obj<D, B>>}
+  Col.omap_get_put_same(~D, ~S.Obj<D, B>, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, m, tree, d, v)
+
+def iget_other(
   ~D: Data, ~B: Data, ~cmp: D -> D -> Cmp, ~eq: D -> D -> Bool, ~crefl: CRefl(~D, ~cmp), ~ceq: CEq(~D, ~cmp), ~cflip: CFlip(~D, ~cmp), ~ctrans: CTrans(~D, ~cmp), ~agree: Agree(~D, ~cmp, ~eq),
-  c: Bool, +m: S.Index(D, B), tree: {ST(~D, ~B, ~cmp, m) == True{} : Bool}, +d: D, +o: S.Obj<D, B>, +e: D, -x: S.Obj<D, B>,
-  +hc: {eq(e, d) == c : Bool}, hn: {IHas(~D, ~B, ~cmp, m, d) == False{} : Bool},
-  h: {IG(~D, ~B, ~cmp, m, e) == Some{x} : Maybe<&2, S.Obj<D, B>>}
-) -> {IG(~D, ~B, ~cmp, OP(~D, ~B, ~cmp, m, d, o), e) == Some{x} : Maybe<&2, S.Obj<D, B>>}:
-  match c:
-    case True{}:
-      Empty.absurd({IG(~D, ~B, ~cmp, OP(~D, ~B, ~cmp, m, d, o), e) == Some{x} : Maybe<&2, S.Obj<D, B>>},
-        false_ne_true(Equal.trans(Bool, False{}, IHas(~D, ~B, ~cmp, m, d), True{},
-          Equal.sym(Bool, IHas(~D, ~B, ~cmp, m, d), False{}, hn),
-          (%sound_of(~D, ~cmp, ~eq, ~ceq, ~agree, e, d, hc) : {IHas(~D, ~B, ~cmp, m, _) == True{} : Bool}
-           ihas_some(~D, ~B, ~cmp, m, e, x, h)))))
-    case False{}:
-      %Equal.sym(Maybe<&2, S.Obj<D, B>>, IG(~D, ~B, ~cmp, OP(~D, ~B, ~cmp, m, d, o), e), IG(~D, ~B, ~cmp, m, e),
-        Col.omap_get_put_other_key(~D, ~S.Obj<D, B>, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, m, tree, d, e,
-          ne_of_false(~D, ~cmp, ~eq, ~cflip, ~agree, e, d, hc), o)) : {_ == Some{x} : Maybe<&2, S.Obj<D, B>>}
-      h
+  +m: S.Index(D, B), tree: {ST(~D, ~B, ~cmp, m) == True{} : Bool}, +d: D, +o: S.Obj<D, B>, +e: D, h: {eq(e, d) == False{} : Bool}
+) -> {IG(~D, ~B, ~cmp, IP(~D, ~B, ~cmp, m, d, o), e) == IG(~D, ~B, ~cmp, m, e) : Maybe<&2, S.Obj<D, B>>}:
+  +v = Kept(~D, ~B, ~cmp, m, d, o)
+  %Equal.sym(S.Index(D, B), IP(~D, ~B, ~cmp, m, d, o), OP(~D, ~B, ~cmp, m, d, v), iput_kept(~D, ~B, ~cmp, m, d, o)) : {IG(~D, ~B, ~cmp, _, e) == IG(~D, ~B, ~cmp, m, e) : Maybe<&2, S.Obj<D, B>>}
+  Col.omap_get_put_other_key(~D, ~S.Obj<D, B>, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, m, tree, d, e, ne_of_false(~D, ~cmp, ~eq, ~cflip, ~agree, e, d, h), v)
 
+# Put never changes a digest that is present.
 def iget_mono.if(
   ~D: Data, ~B: Data, ~cmp: D -> D -> Cmp, ~eq: D -> D -> Bool, ~crefl: CRefl(~D, ~cmp), ~ceq: CEq(~D, ~cmp), ~cflip: CFlip(~D, ~cmp), ~ctrans: CTrans(~D, ~cmp), ~agree: Agree(~D, ~cmp, ~eq),
-  c: Bool, +m: S.Index(D, B), tree: {ST(~D, ~B, ~cmp, m) == True{} : Bool}, +d: D, +o: S.Obj<D, B>, +e: D, -x: S.Obj<D, B>,
-  +hc: {IHas(~D, ~B, ~cmp, m, d) == c : Bool}, h: {IG(~D, ~B, ~cmp, m, e) == Some{x} : Maybe<&2, S.Obj<D, B>>}
+  c: Bool, +m: S.Index(D, B), tree: {ST(~D, ~B, ~cmp, m) == True{} : Bool}, +d: D, +o: S.Obj<D, B>, +e: D, +x: S.Obj<D, B>,
+  +hc: {eq(e, d) == c : Bool}, h: {IG(~D, ~B, ~cmp, m, e) == Some{x} : Maybe<&2, S.Obj<D, B>>}
 ) -> {IG(~D, ~B, ~cmp, IP(~D, ~B, ~cmp, m, d, o), e) == Some{x} : Maybe<&2, S.Obj<D, B>>}:
   match c:
     case True{}:
-      %Equal.sym(S.Index(D, B), IP(~D, ~B, ~cmp, m, d, o), m, iput_has(~D, ~B, ~cmp, m, d, o, hc)) : {IG(~D, ~B, ~cmp, _, e) == Some{x} : Maybe<&2, S.Obj<D, B>>}
-      h
+      %Equal.sym(D, e, d, sound_of(~D, ~cmp, ~eq, ~ceq, ~agree, e, d, hc)) : {IG(~D, ~B, ~cmp, IP(~D, ~B, ~cmp, m, d, o), _) == Some{x} : Maybe<&2, S.Obj<D, B>>}
+      %Equal.sym(Maybe<&2, S.Obj<D, B>>, IG(~D, ~B, ~cmp, IP(~D, ~B, ~cmp, m, d, o), d), Some{Kept(~D, ~B, ~cmp, m, d, o)},
+        iget_same(~D, ~B, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, m, tree, d, o)) : {_ == Some{x} : Maybe<&2, S.Obj<D, B>>}
+      %Equal.sym(Maybe<&2, S.Obj<D, B>>, IG(~D, ~B, ~cmp, m, d), Some{x},
+        (%sound_of(~D, ~cmp, ~eq, ~ceq, ~agree, e, d, hc) : {IG(~D, ~B, ~cmp, m, _) == Some{x} : Maybe<&2, S.Obj<D, B>>} h)) :
+        {Some{Maybe.default(&2, S.Obj<D, B>, _, o)} == Some{x} : Maybe<&2, S.Obj<D, B>>}
+      {==}
     case False{}:
-      %Equal.sym(S.Index(D, B), IP(~D, ~B, ~cmp, m, d, o), OP(~D, ~B, ~cmp, m, d, o), iput_new(~D, ~B, ~cmp, m, d, o, hc)) : {IG(~D, ~B, ~cmp, _, e) == Some{x} : Maybe<&2, S.Obj<D, B>>}
-      iget_mono.miss(~D, ~B, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, eq(e, d), m, tree, d, o, e, x, {==}, hc, h)
+      %Equal.sym(Maybe<&2, S.Obj<D, B>>, IG(~D, ~B, ~cmp, IP(~D, ~B, ~cmp, m, d, o), e), IG(~D, ~B, ~cmp, m, e),
+        iget_other(~D, ~B, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, m, tree, d, o, e, hc)) : {_ == Some{x} : Maybe<&2, S.Obj<D, B>>}
+      h
 
 def iapply_mono(
   ~D: Data, ~B: Data, ~cmp: D -> D -> Cmp, ~eq: D -> D -> Bool, ~crefl: CRefl(~D, ~cmp), ~ceq: CEq(~D, ~cmp), ~cflip: CFlip(~D, ~cmp), ~ctrans: CTrans(~D, ~cmp), ~agree: Agree(~D, ~cmp, ~eq),
-  xs: S.Store<D, B>, +m: S.Index(D, B), +tree: {ST(~D, ~B, ~cmp, m) == True{} : Bool}, +e: D, -x: S.Obj<D, B>,
+  xs: S.Store<D, B>, +m: S.Index(D, B), +tree: {ST(~D, ~B, ~cmp, m) == True{} : Bool}, +e: D, +x: S.Obj<D, B>,
   h: {IG(~D, ~B, ~cmp, m, e) == Some{x} : Maybe<&2, S.Obj<D, B>>}
 ) -> {IG(~D, ~B, ~cmp, IA(~D, ~B, ~cmp, xs, m), e) == Some{x} : Maybe<&2, S.Obj<D, B>>}:
   match xs:
@@ -1217,39 +1191,32 @@ def iapply_mono(
     case S.StCon{+d, +o, t}:
       iapply_mono(~D, ~B, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, t, IP(~D, ~B, ~cmp, m, d, o),
         iput_tree(~D, ~B, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, m, tree, d, o), e, x,
-        iget_mono.if(~D, ~B, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, IHas(~D, ~B, ~cmp, m, d), m, tree, d, o, e, x, {==}, h))
+        iget_mono.if(~D, ~B, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, eq(e, d), m, tree, d, o, e, x, {==}, h))
 
 # The entry of xs decides a digest that the start index lacks.
 def iapply_miss.step(
   ~D: Data, ~B: Data, ~cmp: D -> D -> Cmp, ~eq: D -> D -> Bool, ~crefl: CRefl(~D, ~cmp), ~ceq: CEq(~D, ~cmp), ~cflip: CFlip(~D, ~cmp), ~ctrans: CTrans(~D, ~cmp), ~agree: Agree(~D, ~cmp, ~eq),
-  ch: Bool, ce: Bool, +t: S.Store<D, B>, +m: S.Index(D, B), +tree: {ST(~D, ~B, ~cmp, m) == True{} : Bool}, +k: D, +o: S.Obj<D, B>, +e: D,
-  +hch: {IHas(~D, ~B, ~cmp, m, k) == ch : Bool}, +hce: {eq(e, k) == ce : Bool},
+  ce: Bool, +t: S.Store<D, B>, +m: S.Index(D, B), +tree: {ST(~D, ~B, ~cmp, m) == True{} : Bool}, +k: D, +o: S.Obj<D, B>, +e: D,
+  +hce: {eq(e, k) == ce : Bool},
   hn: {IG(~D, ~B, ~cmp, m, e) == None{} : Maybe<&2, S.Obj<D, B>>},
   ih: {IG(~D, ~B, ~cmp, IP(~D, ~B, ~cmp, m, k, o), e) == None{} : Maybe<&2, S.Obj<D, B>>} -> {IG(~D, ~B, ~cmp, IA(~D, ~B, ~cmp, t, IP(~D, ~B, ~cmp, m, k, o)), e) == G(~D, ~B, ~eq, t, e) : Maybe<&2, S.Obj<D, B>>}
 ) -> {IG(~D, ~B, ~cmp, IA(~D, ~B, ~cmp, t, IP(~D, ~B, ~cmp, m, k, o)), e) == G(~D, ~B, ~eq, S.StCon{k, o, t}, e) : Maybe<&2, S.Obj<D, B>>}:
-  match ch ce:
-    case True{} True{}:
-      Empty.absurd({IG(~D, ~B, ~cmp, IA(~D, ~B, ~cmp, t, IP(~D, ~B, ~cmp, m, k, o)), e) == G(~D, ~B, ~eq, S.StCon{k, o, t}, e) : Maybe<&2, S.Obj<D, B>>},
-        false_ne_true(Equal.trans(Bool, False{}, IHas(~D, ~B, ~cmp, m, k), True{},
-          Equal.sym(Bool, IHas(~D, ~B, ~cmp, m, k), False{}, ihas_none(~D, ~B, ~cmp, m, k,
-            (%sound_of(~D, ~cmp, ~eq, ~ceq, ~agree, e, k, hce) : {IG(~D, ~B, ~cmp, m, _) == None{} : Maybe<&2, S.Obj<D, B>>} hn))),
-          hch)))
-    case False{} True{}:
-      %Equal.sym(S.Index(D, B), IP(~D, ~B, ~cmp, m, k, o), OP(~D, ~B, ~cmp, m, k, o), iput_new(~D, ~B, ~cmp, m, k, o, hch)) : {IG(~D, ~B, ~cmp, IA(~D, ~B, ~cmp, t, _), e) == G(~D, ~B, ~eq, S.StCon{k, o, t}, e) : Maybe<&2, S.Obj<D, B>>}
-      %Equal.sym(Maybe<&2, S.Obj<D, B>>, G(~D, ~B, ~eq, S.StCon{k, o, t}, e), Some{o}, get_hit(~D, ~B, ~eq, k, o, t, e, hce)) : {IG(~D, ~B, ~cmp, IA(~D, ~B, ~cmp, t, OP(~D, ~B, ~cmp, m, k, o)), e) == _ : Maybe<&2, S.Obj<D, B>>}
-      iapply_mono(~D, ~B, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, t, OP(~D, ~B, ~cmp, m, k, o),
-        Col.omap_put_searchtree(~D, ~S.Obj<D, B>, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, m, tree, k, o), e, o,
-        (%Equal.sym(D, e, k, sound_of(~D, ~cmp, ~eq, ~ceq, ~agree, e, k, hce)) : {IG(~D, ~B, ~cmp, OP(~D, ~B, ~cmp, m, k, o), _) == Some{o} : Maybe<&2, S.Obj<D, B>>}
-         Col.omap_get_put_same(~D, ~S.Obj<D, B>, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, m, tree, k, o)))
-    case True{} False{}:
+  match ce:
+    case True{}:
+      %Equal.sym(Maybe<&2, S.Obj<D, B>>, G(~D, ~B, ~eq, S.StCon{k, o, t}, e), Some{o}, get_hit(~D, ~B, ~eq, k, o, t, e, hce)) : {IG(~D, ~B, ~cmp, IA(~D, ~B, ~cmp, t, IP(~D, ~B, ~cmp, m, k, o)), e) == _ : Maybe<&2, S.Obj<D, B>>}
+      iapply_mono(~D, ~B, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, t, IP(~D, ~B, ~cmp, m, k, o),
+        iput_tree(~D, ~B, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, m, tree, k, o), e, o,
+        (%Equal.sym(D, e, k, sound_of(~D, ~cmp, ~eq, ~ceq, ~agree, e, k, hce)) : {IG(~D, ~B, ~cmp, IP(~D, ~B, ~cmp, m, k, o), _) == Some{o} : Maybe<&2, S.Obj<D, B>>}
+         %Equal.sym(Maybe<&2, S.Obj<D, B>>, IG(~D, ~B, ~cmp, IP(~D, ~B, ~cmp, m, k, o), k), Some{Kept(~D, ~B, ~cmp, m, k, o)},
+           iget_same(~D, ~B, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, m, tree, k, o)) : {_ == Some{o} : Maybe<&2, S.Obj<D, B>>}
+         %Equal.sym(Maybe<&2, S.Obj<D, B>>, IG(~D, ~B, ~cmp, m, k), None{},
+           (%sound_of(~D, ~cmp, ~eq, ~ceq, ~agree, e, k, hce) : {IG(~D, ~B, ~cmp, m, _) == None{} : Maybe<&2, S.Obj<D, B>>} hn)) :
+           {Some{Maybe.default(&2, S.Obj<D, B>, _, o)} == Some{o} : Maybe<&2, S.Obj<D, B>>}
+         {==}))
+    case False{}:
       %Equal.sym(Maybe<&2, S.Obj<D, B>>, G(~D, ~B, ~eq, S.StCon{k, o, t}, e), G(~D, ~B, ~eq, t, e), get_miss(~D, ~B, ~eq, k, o, t, e, hce)) : {IG(~D, ~B, ~cmp, IA(~D, ~B, ~cmp, t, IP(~D, ~B, ~cmp, m, k, o)), e) == _ : Maybe<&2, S.Obj<D, B>>}
-      ih((%Equal.sym(S.Index(D, B), IP(~D, ~B, ~cmp, m, k, o), m, iput_has(~D, ~B, ~cmp, m, k, o, hch)) : {IG(~D, ~B, ~cmp, _, e) == None{} : Maybe<&2, S.Obj<D, B>>} hn))
-    case False{} False{}:
-      %Equal.sym(Maybe<&2, S.Obj<D, B>>, G(~D, ~B, ~eq, S.StCon{k, o, t}, e), G(~D, ~B, ~eq, t, e), get_miss(~D, ~B, ~eq, k, o, t, e, hce)) : {IG(~D, ~B, ~cmp, IA(~D, ~B, ~cmp, t, IP(~D, ~B, ~cmp, m, k, o)), e) == _ : Maybe<&2, S.Obj<D, B>>}
-      ih((%Equal.sym(S.Index(D, B), IP(~D, ~B, ~cmp, m, k, o), OP(~D, ~B, ~cmp, m, k, o), iput_new(~D, ~B, ~cmp, m, k, o, hch)) : {IG(~D, ~B, ~cmp, _, e) == None{} : Maybe<&2, S.Obj<D, B>>}
-        (%Equal.sym(Maybe<&2, S.Obj<D, B>>, IG(~D, ~B, ~cmp, OP(~D, ~B, ~cmp, m, k, o), e), IG(~D, ~B, ~cmp, m, e),
-          Col.omap_get_put_other_key(~D, ~S.Obj<D, B>, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, m, tree, k, e,
-            ne_of_false(~D, ~cmp, ~eq, ~cflip, ~agree, e, k, hce), o)) : {_ == None{} : Maybe<&2, S.Obj<D, B>>} hn)))
+      ih((%Equal.sym(Maybe<&2, S.Obj<D, B>>, IG(~D, ~B, ~cmp, IP(~D, ~B, ~cmp, m, k, o), e), IG(~D, ~B, ~cmp, m, e),
+        iget_other(~D, ~B, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, m, tree, k, o, e, hce)) : {_ == None{} : Maybe<&2, S.Obj<D, B>>} hn))
 
 # From an index that lacks e, apply finds e where xs first has it.
 def iapply_miss(
@@ -1261,7 +1228,7 @@ def iapply_miss(
     case S.StNil{}:
       hn
     case S.StCon{+k, +o, +t}:
-      iapply_miss.step(~D, ~B, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, IHas(~D, ~B, ~cmp, m, k), eq(e, k), t, m, tree, k, o, e, {==}, {==}, hn,
+      iapply_miss.step(~D, ~B, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, eq(e, k), t, m, tree, k, o, e, {==}, hn,
         hn2 => iapply_miss(~D, ~B, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, t, IP(~D, ~B, ~cmp, m, k, o),
           iput_tree(~D, ~B, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, m, tree, k, o), e, hn2))
 
@@ -1595,10 +1562,10 @@ def DO(a: List<&2, U32>, b: List<&2, U32>) -> Cmp:
     case Con{x, s} Nil{}:
       GT{}
     case Con{+x, s} Con{+y, t}:
-      Order.string.fin(U32.cmp(x, y), DO(s, t))
+      ColProof.sfin(U32.cmp(x, y), DO(s, t))
 
 # The shipped order stops at the first difference; DO reads every word.
-def dord_go(a: List<&2, U32>, b: List<&2, U32>, c: Cmp) -> {S.Digest.order.go(a, b, c) == Order.string.fin(c, DO(a, b)) : Cmp}:
+def dord_go(a: List<&2, U32>, b: List<&2, U32>, c: Cmp) -> {S.Digest.order.go(a, b, c) == ColProof.sfin(c, DO(a, b)) : Cmp}:
   match a b c:
     case _ _ LT{}:
       {==}
@@ -1621,12 +1588,12 @@ def dord_refl(x: List<&2, U32>) -> {DO(x, x) == EQ{} : Cmp}:
     case Nil{}:
       {==}
     case Con{+c, t}:
-      %Equal.sym(Cmp, U32.cmp(c, c), EQ{}, ColProof.ucmp_refl(c)) : {Order.string.fin(_, DO(t, t)) == EQ{} : Cmp}
+      %Equal.sym(Cmp, U32.cmp(c, c), EQ{}, ColProof.ucmp_refl(c)) : {ColProof.sfin(_, DO(t, t)) == EQ{} : Cmp}
       dord_refl(t)
 
 def dord_eq.step(
   +a: U32, +b: U32, +s: List<&2, U32>, +t: List<&2, U32>, c: Cmp, h: {U32.cmp(a, b) == c : Cmp},
-  e: {Order.string.fin(c, DO(s, t)) == EQ{} : Cmp},
+  e: {ColProof.sfin(c, DO(s, t)) == EQ{} : Cmp},
   ih: {DO(s, t) == EQ{} : Cmp} -> {s == t : List<&2, U32>}
 ) -> {Con{a, s} == Con{b, t} : List<&2, U32>}:
   match c:
@@ -1662,41 +1629,41 @@ def dord_flip(x: List<&2, U32>, y: List<&2, U32>) -> {DO(y, x) == Col.flip(DO(x,
       {==}
     case Con{+a, +s} Con{+b, +t}:
       %Equal.sym(Cmp, U32.cmp(b, a), Col.flip(U32.cmp(a, b)), ColProof.ucmp_flip(a, b)) :
-        {Order.string.fin(_, DO(t, s)) == Col.flip(Order.string.fin(U32.cmp(a, b), DO(s, t))) : Cmp}
+        {ColProof.sfin(_, DO(t, s)) == Col.flip(ColProof.sfin(U32.cmp(a, b), DO(s, t))) : Cmp}
       %Equal.sym(Cmp, DO(t, s), Col.flip(DO(s, t)), dord_flip(s, t)) :
-        {Order.string.fin(Col.flip(U32.cmp(a, b)), _) == Col.flip(Order.string.fin(U32.cmp(a, b), DO(s, t))) : Cmp}
+        {ColProof.sfin(Col.flip(U32.cmp(a, b)), _) == Col.flip(ColProof.sfin(U32.cmp(a, b), DO(s, t))) : Cmp}
       ColProof.sfin_flip(U32.cmp(a, b), DO(s, t))
 
 def dord_trans.step(
   +a: U32, +b: U32, +c: U32, -s: List<&2, U32>, -t: List<&2, U32>, -u: List<&2, U32>, c1: Cmp, c2: Cmp,
   h1: {U32.cmp(a, b) == c1 : Cmp}, h2: {U32.cmp(b, c) == c2 : Cmp},
-  e1: {Order.string.fin(c1, DO(s, t)) == LT{} : Cmp},
-  e2: {Order.string.fin(c2, DO(t, u)) == LT{} : Cmp},
+  e1: {ColProof.sfin(c1, DO(s, t)) == LT{} : Cmp},
+  e2: {ColProof.sfin(c2, DO(t, u)) == LT{} : Cmp},
   ih: {DO(s, t) == LT{} : Cmp} -> {DO(t, u) == LT{} : Cmp} -> {DO(s, u) == LT{} : Cmp}
-) -> {Order.string.fin(U32.cmp(a, c), DO(s, u)) == LT{} : Cmp}:
+) -> {ColProof.sfin(U32.cmp(a, c), DO(s, u)) == LT{} : Cmp}:
   match c1 c2:
     case LT{} LT{}:
-      %Equal.sym(Cmp, U32.cmp(a, c), LT{}, ColProof.ucmp_trans(a, b, c, h1, h2)) : {Order.string.fin(_, DO(s, u)) == LT{} : Cmp}
+      %Equal.sym(Cmp, U32.cmp(a, c), LT{}, ColProof.ucmp_trans(a, b, c, h1, h2)) : {ColProof.sfin(_, DO(s, u)) == LT{} : Cmp}
       {==}
     case LT{} EQ{}:
       +ebc = ColProof.ucmp_eq(b, c, h2)
       +eac = ColProof.rw(U32, w => {U32.cmp(a, w) == LT{} : Cmp}, c, b, Equal.sym(U32, b, c, ebc), h1)
-      %Equal.sym(Cmp, U32.cmp(a, c), LT{}, eac) : {Order.string.fin(_, DO(s, u)) == LT{} : Cmp}
+      %Equal.sym(Cmp, U32.cmp(a, c), LT{}, eac) : {ColProof.sfin(_, DO(s, u)) == LT{} : Cmp}
       {==}
     case EQ{} LT{}:
       +eab = ColProof.ucmp_eq(a, b, h1)
       +eac = ColProof.rw(U32, w => {U32.cmp(w, c) == LT{} : Cmp}, a, b, eab, h2)
-      %Equal.sym(Cmp, U32.cmp(a, c), LT{}, eac) : {Order.string.fin(_, DO(s, u)) == LT{} : Cmp}
+      %Equal.sym(Cmp, U32.cmp(a, c), LT{}, eac) : {ColProof.sfin(_, DO(s, u)) == LT{} : Cmp}
       {==}
     case EQ{} EQ{}:
       +eca = Equal.sym(U32, a, c, Equal.trans(U32, a, b, c, ColProof.ucmp_eq(a, b, h1), ColProof.ucmp_eq(b, c, h2)))
       +eac = ColProof.rw(U32, w => {U32.cmp(a, w) == EQ{} : Cmp}, c, a, eca, ColProof.ucmp_refl(a))
-      %Equal.sym(Cmp, U32.cmp(a, c), EQ{}, eac) : {Order.string.fin(_, DO(s, u)) == LT{} : Cmp}
+      %Equal.sym(Cmp, U32.cmp(a, c), EQ{}, eac) : {ColProof.sfin(_, DO(s, u)) == LT{} : Cmp}
       ih(e1, e2)
     case GT{} _:
-      ColProof.lt_absurd({Order.string.fin(U32.cmp(a, c), DO(s, u)) == LT{} : Cmp}, GT{}, {==}, e1)
+      ColProof.lt_absurd({ColProof.sfin(U32.cmp(a, c), DO(s, u)) == LT{} : Cmp}, GT{}, {==}, e1)
     case _ GT{}:
-      ColProof.lt_absurd({Order.string.fin(U32.cmp(a, c), DO(s, u)) == LT{} : Cmp}, GT{}, {==}, e2)
+      ColProof.lt_absurd({ColProof.sfin(U32.cmp(a, c), DO(s, u)) == LT{} : Cmp}, GT{}, {==}, e2)
 
 def dord_trans(
   x: List<&2, U32>, y: List<&2, U32>, z: List<&2, U32>, e1: {DO(x, y) == LT{} : Cmp}, e2: {DO(y, z) == LT{} : Cmp}

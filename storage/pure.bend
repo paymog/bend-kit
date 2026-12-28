@@ -1,8 +1,8 @@
 # Pure storage model, digest ordering, and canonical encoding.
 import Base
 import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
-import bend-kit-collections@0.3.0.0/omap.bend as OMap
-import bend-kit-collections@0.3.0.0/order.bend as Order
+import ../collections/omap.bend as OMap
+import ../collections/order.bend as Order
 
 # The content: a file, or a directory as a chain of named entries that ends in End.
 type Tree<-B: Data> is Data:
@@ -303,19 +303,12 @@ def Index.get(~D: Data, ~B: Data, ~cmp: D -> D -> Cmp, m: Index(D, B), +d: D) ->
 def Index.has(~D: Data, ~B: Data, ~cmp: D -> D -> Cmp, m: Index(D, B), +d: D) -> Bool:
   Maybe.is_some(&2, Obj<D, B>, Index.get(~D, ~B, ~cmp, m, d))
 
-def Index.put.if(~D: Data, ~B: Data, ~cmp: D -> D -> Cmp, found: Bool, m: Index(D, B), +d: D, o: Obj<D, B>) -> Index(D, B):
-  match found:
-    case True{}:
-      m
-    case False{}:
-      OMap.OMap.put(~D, ~Obj<D, B>, ~cmp, m, d, o)
-
 # Adds o under d unless d is present, as Store.put does.
-def Index.put(~D: Data, ~B: Data, ~cmp: D -> D -> Cmp, +m: Index(D, B), +d: D, o: Obj<D, B>) -> Index(D, B):
-  Index.put.if(~D, ~B, ~cmp, Index.has(~D, ~B, ~cmp, m, d), m, d, o)
+def Index.put(~D: Data, ~B: Data, ~cmp: D -> D -> Cmp, m: Index(D, B), +d: D, +o: Obj<D, B>) -> Index(D, B):
+  OMap.OMap.add(~D, ~Obj<D, B>, ~cmp, m, d, o)
 
 # Puts each (digest, object) in order.
-def Index.apply(~D: Data, ~B: Data, ~cmp: D -> D -> Cmp, xs: Store<D, B>, +m: Index(D, B)) -> Index(D, B):
+def Index.apply(~D: Data, ~B: Data, ~cmp: D -> D -> Cmp, xs: Store<D, B>, m: Index(D, B)) -> Index(D, B):
   match xs:
     case StNil{}:
       m
