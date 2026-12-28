@@ -2,7 +2,7 @@ import Base
 import ./pure.bend as Http
 import ./LAWS.bend as Laws
 import bend-kit-url@0.4.2.0/url.bend as Url
-import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
 import ./request-proof.bend as Request
 import ./chunk-proof.bend as Chunk
 import ./serve-proof.bend as Serve

@@ -8,6 +8,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `archive` 0.9.2.0, `http` 0.50.3.0, `postgres` 0.5.3.0, `redis` 0.6.2.0, `stream` 0.6.2.0, `websocket` 0.6.3.0: import `bytes` 0.4.2.0 and its new siblings (#2032).
 - `cache` 0.5.0.0, `commands` 0.8.2.0, `crdt` 0.3.2.0, `f32array` 0.3.2.0, `notch` 0.8.2.0, `planner` 0.9.0.0, `protobuf` 0.5.2.0, `regex` 0.12.2.0, `scheduler` 0.8.0.0, `template` 0.5.2.0, `text` 0.3.2.0, `zlib` 0.8.3.0: import `bytes` 0.4.2.0 and its new siblings (#2032).
 - `storage` 0.19.0.0: `Index.put` walks the index once for each object. Building the index of 1,313 objects takes 1.70 ms, down from 2.29 ms. Breaking: `Index.put.if` is gone.
 - `base58` 0.3.2.0, `bits` 0.5.2.0, `cbor` 0.5.2.0, `csv` 0.4.2.0, `dns` 0.9.2.0, `encoding` 0.6.3.0, `files` 0.6.3.0, `hash` 0.4.2.0, `http2` 0.7.2.0, `json` 0.9.3.0, `multipart` 0.5.4.0, `process` 0.8.3.0, `property` 0.5.2.0, `tar` 0.4.2.0, `time` 0.6.2.0: import `bytes` 0.4.2.0 and its new siblings (#2032).
