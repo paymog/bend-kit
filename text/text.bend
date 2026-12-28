@@ -2,7 +2,7 @@
 import Base
 import bend-kit-unicode@0.1.1.0/unicode.bend as Unicode
 import bend-kit-tty@0.2.1.0/text.bend as Tty
-import bend-kit-bytes@0.4.0.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
 
 # ---- edit scripts
 
