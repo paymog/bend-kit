@@ -3,8 +3,8 @@ import Base
 import ../../time/time.bend as Time
 import ../model.bend as M
 import ../commands.bend as C
-import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
-import bend-kit-sqlite@0.1.0.2/sqlite.bend as S
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-sqlite@0.1.1.0/sqlite.bend as S
 
 def lcg(+x: U32) -> U32:
   (x * 1664525 + 1013904223 : U32)

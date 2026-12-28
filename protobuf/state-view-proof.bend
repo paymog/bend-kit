@@ -1,5 +1,5 @@
 import Base
-import bend-kit-bytes@0.4.1.0/bytes.bend as B
+import bend-kit-bytes@0.4.2.0/bytes.bend as B
 import ../lemmas/array.bend as Tree
 import ./protobuf.bend as P
 import ./cursor-proof.bend as C

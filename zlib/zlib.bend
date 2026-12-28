@@ -1,9 +1,9 @@
 # DEFLATE, gzip, and zlib encoding and decoding (RFC 1951, 1952, 1950) over Bytes. Source: https://github.com/paymog/bend-kit/tree/main/zlib
 import Base
-import bend-kit-bytes@0.4.1.0/bytes.bend as Bytes
-import bend-kit-bits@0.5.1.0/bits.bend as Bits
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-bits@0.5.2.0/bits.bend as Bits
 import ./encode.bend as Encode
-import bend-kit-hash@0.4.1.0/hash.bend as Hash
+import bend-kit-hash@0.4.2.0/hash.bend as Hash
 
 def bits(+n: U32) -> Nat:
   U32.to_nat(n)

@@ -1,7 +1,7 @@
 # Pure bounded protobuf wire codec over Bytes. https://github.com/paymog/bend-kit/tree/main/protobuf
 import Base
-import bend-kit-bytes@0.4.1.0/bytes.bend as B
-import bend-kit-encoding@0.6.2.0/encoding.bend as Encoding
+import bend-kit-bytes@0.4.2.0/bytes.bend as B
+import bend-kit-encoding@0.6.3.0/encoding.bend as Encoding
 import bend-kit-f64@0.1.4.3/f64.bend as F
 
 # Signed integers use two's-complement bits, not host numeric conversions.
