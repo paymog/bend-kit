@@ -125,15 +125,27 @@ def copy.pick(aligned: Bool, +m: U32, src: Array<U32>, dst: Array<U32>, +s: U32,
       +k = (w * 4 : U32)
       copy.tail((m - k : U32), (s + k : U32), (d + k : U32), copy.shift.at(w, ((s .&. 3 : U32) * 8 : U32), (s >> 2n : U32), (d >> 2n : U32), Array.get(U32, src, (s >> 2n : U32)), dst))
 
+def copy.rest(+h: U32, +m: U32, +s: U32, +d: U32, r: Array<U32> & Array<U32>) -> Array<U32> & Array<U32>:
+  (a, b) = r
+  copy.pick(U32.is_eq(((s + h) .&. 3 : U32), 0), (m - h : U32), a, b, (s + h : U32), (d + h : U32))
+
+# m bytes to an unaligned d: the bytes that fill d's first word, then whole words.
+def copy.lead(short: Bool, +m: U32, src: Array<U32>, dst: Array<U32>, +s: U32, +d: U32) -> Array<U32> & Array<U32>:
+  match short:
+    case True{}:
+      copy.bytes(m, src, dst, s, d)
+    case False{}:
+      +h = (4 - (d .&. 3) : U32)
+      copy.rest(h, m, s, d, copy.bytes(h, src, dst, s, d))
+
 def copy.dst(daligned: Bool, +m: U32, src: Array<U32>, dst: Array<U32>, +s: U32, +d: U32) -> Array<U32> & Array<U32>:
   match daligned:
     case False{}:
-      copy.bytes(m, src, dst, s, d)
+      copy.lead(U32.is_lt(m, 8), m, src, dst, s, d)
     case True{}:
       copy.pick(U32.is_eq((s .&. 3 : U32), 0), m, src, dst, s, d)
 
-# m bytes from src[s..] to dst[d..]. Whole words when d is word-aligned, shifted when s is not.
-# ponytail: an unaligned d (append after an odd length) copies bytes; merge into d's first word if that gets hot.
+# m bytes from src[s..] to dst[d..], by whole words where it can.
 def copy(+m: U32, src: Array<U32>, dst: Array<U32>, +s: U32, +d: U32) -> Array<U32> & Array<U32>:
   copy.dst(U32.is_eq((d .&. 3 : U32), 0), m, src, dst, s, d)
 

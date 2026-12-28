@@ -315,15 +315,9 @@ def copy.pick_bridge(aligned: Bool, +m: U32, +src: Tree.Tree<U32>, +dst: Tree.Tr
       %Equal.sym(Array<U32> & Array<U32>, Bytes.copy.shift.at(w, lo, U32.shrn(s, 2n), U32.shrn(d, 2n), Array.get(U32, Tree.reify(U32, src), U32.shrn(s, 2n)), Tree.reify(U32, dst)), (Tree.reify(U32, src), Tree.reify(U32, Packed.copy.shift.at(w, lo, U32.shrn(s, 2n), U32.shrn(d, 2n), src, dst))), copy.shift.at_bridge(w, lo, U32.shrn(s, 2n), U32.shrn(d, 2n), src, dst)) : {Bytes.copy.tail(U32.sub(m, k), U32.add(s, k), U32.add(d, k), _) == (Tree.reify(U32, src), Tree.reify(U32, Packed.copy.pick(False{}, m, src, dst, s, d))) : Array<U32> & Array<U32>}
       copy.bytes_bridge(U32.sub(m, k), src, Packed.copy.shift.at(w, lo, U32.shrn(s, 2n), U32.shrn(d, 2n), src, dst), U32.add(s, k), U32.add(d, k))
 
-def copy.dst_bridge(aligned: Bool, +m: U32, +src: Tree.Tree<U32>, +dst: Tree.Tree<U32>, +s: U32, +d: U32) -> {Bytes.copy.dst(aligned, m, Tree.reify(U32, src), Tree.reify(U32, dst), s, d) == (Tree.reify(U32, src), Tree.reify(U32, Packed.copy.dst(aligned, m, src, dst, s, d))) : Array<U32> & Array<U32>}:
-  match aligned:
-    case False{}:
-      copy.bytes_bridge(m, src, dst, s, d)
-    case True{}:
-      copy.pick_bridge(U32.is_eq(U32.and(s, 3), 0), m, src, dst, s, d)
+def copy_bridge(+m: U32, +src: Tree.Tree<U32>, +dst: Tree.Tree<U32>, +s: U32) -> {Bytes.copy(m, Tree.reify(U32, src), Tree.reify(U32, dst), s, 0) == (Tree.reify(U32, src), Tree.reify(U32, Packed.copy(m, src, dst, s, 0))) : Array<U32> & Array<U32>}:
+  copy.pick_bridge(U32.is_eq(U32.and(s, 3), 0), m, src, dst, s, 0)
 
-def copy_bridge(+m: U32, +src: Tree.Tree<U32>, +dst: Tree.Tree<U32>, +s: U32, +d: U32) -> {Bytes.copy(m, Tree.reify(U32, src), Tree.reify(U32, dst), s, d) == (Tree.reify(U32, src), Tree.reify(U32, Packed.copy(m, src, dst, s, d))) : Array<U32> & Array<U32>}:
-  copy.dst_bridge(U32.is_eq(U32.and(d, 3), 0), m, src, dst, s, d)
 def alloc.model(+n: U32) -> {Tree.reify(U32, Packed.alloc(n)) == Bytes.alloc(n) : Array<U32>}:
   Equal.trans(Array<U32>, Tree.reify(U32, Packed.alloc(n)), L.alloc(n), Bytes.alloc(n), Packed.fresh_bridge(L.depth(L.words(n))), alloc(n))
 
@@ -338,23 +332,19 @@ def grow.if_bridge(fits: Bool, +len: U32, +t: Tree.Tree<U32>, +n: U32) -> {Bytes
       {==}
     case False{}:
       %alloc.model(n) : {Bytes.dst(Bytes.copy(len, Tree.reify(U32, t), _, 0, 0)) == Tree.reify(U32, Packed.grow.if(False{}, len, t, n)) : Array<U32>}
-      Equal.cong(Array<U32> & Array<U32>, Array<U32>, Bytes.dst, Bytes.copy(len, Tree.reify(U32, t), Tree.reify(U32, Packed.alloc(n)), 0, 0), (Tree.reify(U32, t), Tree.reify(U32, Packed.copy(len, t, Packed.alloc(n), 0, 0))), copy_bridge(len, t, Packed.alloc(n), 0, 0))
+      Equal.cong(Array<U32> & Array<U32>, Array<U32>, Bytes.dst, Bytes.copy(len, Tree.reify(U32, t), Tree.reify(U32, Packed.alloc(n)), 0, 0), (Tree.reify(U32, t), Tree.reify(U32, Packed.copy(len, t, Packed.alloc(n), 0, 0))), copy_bridge(len, t, Packed.alloc(n), 0))
 
 def grow_bridge(+len: U32, +t: Tree.Tree<U32>, +n: U32) -> {Bytes.grow(len, Tree.reify(U32, t), n) == Tree.reify(U32, Packed.grow(len, t, n)) : Array<U32>}:
   %Equal.sym(Bool, Bytes.room(len, n), L.room(len, n), room(len, n)) :
     {Bytes.grow.if(_, len, Tree.reify(U32, t), n) == Tree.reify(U32, Packed.grow(len, t, n)) : Array<U32>}
   grow.if_bridge(L.room(len, n), len, t, n)
 
-def append_bridge(+la: U32, +a: Tree.Tree<U32>, +lb: U32, +b: Tree.Tree<U32>) -> {Bytes.append(Bytes.Bytes{la, Tree.reify(U32, a)}, Bytes.Bytes{lb, Tree.reify(U32, b)}) == Bytes.Bytes{U32.add(la, lb), Tree.reify(U32, Packed.append(la, a, lb, b))} : Bytes.Bytes}:
-  %Equal.sym(Array<U32>, Bytes.grow(la, Tree.reify(U32, a), U32.add(la, lb)), Tree.reify(U32, Packed.grow(la, a, U32.add(la, lb))), grow_bridge(la, a, U32.add(la, lb))) : {Bytes.Bytes{U32.add(la, lb), Bytes.dst(Bytes.copy(lb, Tree.reify(U32, b), _, 0, la))} == Bytes.Bytes{U32.add(la, lb), Tree.reify(U32, Packed.append(la, a, lb, b))} : Bytes.Bytes}
-  Equal.cong(Array<U32> & Array<U32>, Bytes.Bytes, r => Bytes.Bytes{U32.add(la, lb), Bytes.dst(r)}, Bytes.copy(lb, Tree.reify(U32, b), Tree.reify(U32, Packed.grow(la, a, U32.add(la, lb))), 0, la), (Tree.reify(U32, b), Tree.reify(U32, Packed.append(la, a, lb, b))), copy_bridge(lb, b, Packed.grow(la, a, U32.add(la, lb)), 0, la))
-
 def slice_bridge(+len: U32, +t: Tree.Tree<U32>, +start: U32, +n: U32) -> {Bytes.slice(Bytes.Bytes{len, Tree.reify(U32, t)}, start, n) == (Bytes.Bytes{len, Tree.reify(U32, t)}, Bytes.Bytes{Slice.slice_count(start, n, len), Tree.reify(U32, Slice.slice_tree(start, n, len, t))}) : Bytes.Bytes & Bytes.Bytes}:
   +s1 = Slice.slice_start(start, len)
   +m = Slice.slice_count(start, n, len)
   +z = Packed.alloc(m)
   %alloc.model(m) : {Bytes.slice.fin(len, m, Bytes.copy(m, Tree.reify(U32, t), _, s1, 0)) == (Bytes.Bytes{len, Tree.reify(U32, t)}, Bytes.Bytes{m, Tree.reify(U32, Slice.slice_tree(start, n, len, t))}) : Bytes.Bytes & Bytes.Bytes}
-  %Equal.sym(Array<U32> & Array<U32>, Bytes.copy(m, Tree.reify(U32, t), Tree.reify(U32, z), s1, 0), (Tree.reify(U32, t), Tree.reify(U32, Packed.copy(m, t, z, s1, 0))), copy_bridge(m, t, z, s1, 0)) : {Bytes.slice.fin(len, m, _) == (Bytes.Bytes{len, Tree.reify(U32, t)}, Bytes.Bytes{m, Tree.reify(U32, Slice.slice_tree(start, n, len, t))}) : Bytes.Bytes & Bytes.Bytes}
+  %Equal.sym(Array<U32> & Array<U32>, Bytes.copy(m, Tree.reify(U32, t), Tree.reify(U32, z), s1, 0), (Tree.reify(U32, t), Tree.reify(U32, Packed.copy(m, t, z, s1, 0))), copy_bridge(m, t, z, s1)) : {Bytes.slice.fin(len, m, _) == (Bytes.Bytes{len, Tree.reify(U32, t)}, Bytes.Bytes{m, Tree.reify(U32, Slice.slice_tree(start, n, len, t))}) : Bytes.Bytes & Bytes.Bytes}
   {==}
 
 def to_hub(b: L.Bytes) -> Bytes.Bytes:
@@ -392,36 +382,6 @@ def to_string.tree(+len: U32, +t: Tree.Tree<U32>) -> {Bytes.to_string(Bytes.Byte
   to_string.go(U32.to_nat(len), t, i, SNil{}, Packed.peek(t, i))
 
 # Bridge the linked package's append back to the checked packed string model.
-def append.string_bridge(+a: String, +b: String) ->
-    {Bytes.to_string(Bytes.append(Bytes.from_string(a), Bytes.from_string(b))) ==
-      L.to_string(L.append(L.from_string(a), L.from_string(b))) : String}:
-  +la = L.count(a, 0)
-  +lb = L.count(b, 0)
-  +ta = Packed.from_string(a)
-  +tb = Packed.from_string(b)
-  +n = U32.add(la, lb)
-  +t = Packed.append(la, ta, lb, tb)
-  +model = Packed.to_string(n, t)
-  %Equal.sym(String, L.to_string(L.append(L.from_string(a), L.from_string(b))), model,
-      Packed.canonical_bridge(a, b)) :
-    {Bytes.to_string(Bytes.append(Bytes.from_string(a), Bytes.from_string(b))) == _ : String}
-  %Equal.sym(Bytes.Bytes, Bytes.from_string(a), Bytes.Bytes{la, Tree.reify(U32, ta)}, from_string.tree(a)) :
-    {Bytes.to_string(Bytes.append(_, Bytes.from_string(b))) == model : String}
-  %Equal.sym(Bytes.Bytes, Bytes.from_string(b), Bytes.Bytes{lb, Tree.reify(U32, tb)}, from_string.tree(b)) :
-    {Bytes.to_string(Bytes.append(Bytes.Bytes{la, Tree.reify(U32, ta)}, _)) == model : String}
-  %Equal.sym(Bytes.Bytes, Bytes.append(Bytes.Bytes{la, Tree.reify(U32, ta)}, Bytes.Bytes{lb, Tree.reify(U32, tb)}),
-      Bytes.Bytes{n, Tree.reify(U32, t)}, append_bridge(la, ta, lb, tb)) :
-    {Bytes.to_string(_) == model : String}
-  to_string.tree(n, t)
-
-def append.string(+a: String, +b: String, +limit: Nat,
-    hn: MNat.lt(Nat.add(Nat.add(String.length(a), String.length(b)), 3n), limit),
-    hu: MNat.le(limit, Lemmas.pow2(32n))) ->
-    {Bytes.to_string(Bytes.append(Bytes.from_string(a), Bytes.from_string(b))) == Packed.mask(a) ++ Packed.mask(b) : String}:
-  Equal.trans(String, Bytes.to_string(Bytes.append(Bytes.from_string(a), Bytes.from_string(b))),
-    L.to_string(L.append(L.from_string(a), L.from_string(b))), Packed.mask(a) ++ Packed.mask(b),
-    append.string_bridge(a, b), Packed.canonical_append(a, b, limit, hn, hu))
-
 def find_match(+needle: String, +t: Tree.Tree<U32>, +i: U32) -> Bool:
   match needle:
     case SNil{}:
