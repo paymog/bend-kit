@@ -8,6 +8,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `archive` 0.9.1.0, `http` 0.50.2.0, `postgres` 0.5.2.0, `redis` 0.6.1.0, `stream` 0.6.1.0, `websocket` 0.6.2.0: import `bytes` 0.4.1.0 and its new siblings (#1987).
 - `cache` 0.4.0.2, `commands` 0.8.1.0, `crdt` 0.3.1.0, `f32array` 0.3.1.0, `journal` 0.5.1.0, `notch` 0.8.1.0, `planner` 0.8.1.0, `protobuf` 0.5.1.0, `regex` 0.12.1.0, `scheduler` 0.7.0.2, `template` 0.5.1.0, `text` 0.3.1.0, `zlib` 0.8.1.0: import `bytes` 0.4.1.0 and its new siblings (#1987).
 - `base58` 0.3.1.0, `bits` 0.5.1.0, `cbor` 0.5.1.0, `csv` 0.4.1.0, `dns` 0.9.1.0, `encoding` 0.6.2.0, `files` 0.6.1.0, `hash` 0.4.1.0, `http2` 0.7.1.0, `json` 0.9.2.0, `multipart` 0.5.3.0, `process` 0.8.1.0, `property` 0.5.1.0, `tar` 0.4.1.0, `time` 0.6.1.0: import `bytes` 0.4.1.0 (#1987).
 - `bytes` 0.4.1.0: imports `int` 0.3.1.0 (#1987).

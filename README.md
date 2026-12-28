@@ -42,7 +42,7 @@ Import the version the callee imports when you pass it a value. The newest folde
 
 This section comes from entry-file imports and package versions. Run `scripts/repin.py --guidance` to update it without hub access.
 
-`http@0.50.1.0` imports: `bytes@0.4.0.0`, `concurrency@0.2.0.0`, `dns@0.9.0.0`, `http2@0.7.0.0`, `json@0.9.0.0`, `time@0.6.0.0`, `url@0.4.2.0`, `wire@0.4.9.0`, `zlib@0.8.0.0`.
+`http@0.50.2.0` imports: `bytes@0.4.1.0`, `concurrency@0.2.0.0`, `dns@0.9.1.0`, `http2@0.7.1.0`, `json@0.9.2.0`, `time@0.6.1.0`, `url@0.4.2.0`, `wire@0.4.9.0`, `zlib@0.8.1.0`.
 
 | Dependency pin | Consumers |
 |---|---|
@@ -112,7 +112,7 @@ Each package README has the import, one example, and the limits that change the 
 | [`protobuf`](protobuf) | `bend-kit-protobuf@0.5.1.0/protobuf.bend` | Pure bounded proto3 messages over `Bytes`, with typed `protoc` code generation. |
 | [`migrate`](migrate) | `bend-kit-migrate@0.6.0.0/migrate.bend` | Versioned subscription records over `Bytes`: validated JSON decode, proved migrations that keep their billing meaning, and a proved wire round trip for representable records. |
 | [`tar`](tar) | `bend-kit-tar@0.4.1.0/tar.bend` | POSIX ustar and PAX archives over `Bytes`. |
-| [`archive`](archive) | `bend-kit-archive@0.9.0.0/archive.bend`, `read.bend` | ZIP headers and CRC-32 checks. Read stored and DEFLATE entries. |
+| [`archive`](archive) | `bend-kit-archive@0.9.1.0/archive.bend`, `read.bend` | ZIP headers and CRC-32 checks. Read stored and DEFLATE entries. |
 | [`zlib`](zlib) | `bend-kit-zlib@0.8.1.0/zlib.bend` | Pure DEFLATE, gzip, and zlib over `Bytes`; `native.bend` provides native gzip, zstd, and brotli. |
 | [`crdt`](crdt) | `bend-kit-crdt@0.3.1.0/crdt.bend` | Grow-only counters with dense or sparse IDs, and a positive-negative counter. Proved merge, convergence, increment, and overflow laws. CBOR wire forms. |
 
@@ -124,11 +124,11 @@ Each package README has the import, one example, and the limits that change the 
 | [`netip`](netip) | `bend-kit-netip@0.1.0.0/netip.bend` | IPv4, IPv6, and CIDR values. No DNS. |
 | [`dns`](dns) | `bend-kit-dns@0.9.1.0/dns.bend` | DNS codec and host lookup. |
 | [`wire`](wire) | `bend-kit-wire@0.4.9.0/wire.bend` | TCP, UDP, and TLS sockets. |
-| [`http`](http) | `bend-kit-http@0.50.1.0/http.bend` | HTTP/1.1 and HTTP/2 client, and an HTTP/1.1 server. |
+| [`http`](http) | `bend-kit-http@0.50.2.0/http.bend` | HTTP/1.1 and HTTP/2 client, and an HTTP/1.1 server. |
 | [`http2`](http2) | `bend-kit-http2@0.7.1.0/http2.bend` | RFC 9113 frames and an incremental HTTP/2 client. HPACK is `hpack.bend`. |
 | [`hairpin`](hairpin) | `bend-kit-hairpin@0.23.0.0/hairpin.bend` | An HTTP client: base URL, headers, pool, cookies, redirects, streams, and proven retries with a shared budget, deadlines, and a circuit breaker. |
 | [`retry`](retry) | `bend-kit-retry@0.3.0.0/retry.bend` | A pure retry policy: a shared attempt budget, a deadline, bounded backoff with jitter, and a circuit breaker, with proofs. |
-| [`websocket`](websocket) | `bend-kit-websocket@0.6.1.0/websocket.bend` | RFC 6455 client handshake and frames. |
+| [`websocket`](websocket) | `bend-kit-websocket@0.6.2.0/websocket.bend` | RFC 6455 client handshake and frames. |
 | [`multipart`](multipart) | `bend-kit-multipart@0.5.3.0/multipart.bend` | RFC 7578 form-data encode and decode. |
 
 ### Identity
@@ -149,7 +149,7 @@ Each package README has the import, one example, and the limits that change the 
 |---|---|---|
 | [`files`](files) | `bend-kit-files@0.6.1.0/files.bend` | POSIX path helpers in `pure.bend`, plus directory and packed file IO in `files.bend`. |
 | [`storage`](storage) | `bend-kit-storage@0.18.0.0/storage.bend` | A SHA-256 content-addressed store for artifact trees, with proved sync plans, HTTP sync, ingress checks, and reachability collection. |
-| [`stream`](stream) | `bend-kit-stream@0.6.0.0/stream.bend` | Bounded copies between files and TCP/TLS sockets. |
+| [`stream`](stream) | `bend-kit-stream@0.6.1.0/stream.bend` | Bounded copies between files and TCP/TLS sockets. |
 | [`process`](process) | `bend-kit-process@0.8.1.0/process.bend` | Commands with a child working directory and byte-exact stdin, stdout, and stderr. |
 | [`collections`](collections) | `bend-kit-collections@0.3.0.0/omap.bend` | Ordered maps, a hash map, a vector, a deque, a heap, and comparators. Import the file you need. |
 | [`time`](time) | `bend-kit-time@0.6.1.0/time.bend` | Clocks, dates, RFC 3339, HTTP-date, and TZif zones. |
@@ -173,8 +173,8 @@ Each package README has the import, one example, and the limits that change the 
 | Package | Import | What it does |
 |---|---|---|
 | [`sqlite`](sqlite) | `bend-kit-sqlite@0.1.0.2/sqlite.bend` | Prepared statements through libsqlite3. |
-| [`postgres`](postgres) | `bend-kit-postgres@0.5.1.0/postgres.bend` | Postgres protocol 3.0, SCRAM-SHA-256, and a pool. |
-| [`redis`](redis) | `bend-kit-redis@0.6.0.0/redis.bend` | Redis and Valkey over RESP3, with pipelining and a pool. |
+| [`postgres`](postgres) | `bend-kit-postgres@0.5.2.0/postgres.bend` | Postgres protocol 3.0, SCRAM-SHA-256, and a pool. |
+| [`redis`](redis) | `bend-kit-redis@0.6.1.0/redis.bend` | Redis and Valkey over RESP3, with pipelining and a pool. |
 | [`llm`](llm) | `bend-kit-llm@0.23.0.0/llm.bend` | Anthropic, OpenAI, and DeepSeek, including SSE. |
 
 ### Applications
