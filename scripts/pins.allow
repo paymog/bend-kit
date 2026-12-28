@@ -16,3 +16,4 @@ bend-kit-journal@0.5.0.0  # #1987 moves its importers to 0.5.1.0.
 bend-kit-scheduler@0.7.0.1  # #1987 moves its importers to 0.7.0.2.
 bend-kit-camber@0.23.0.0  # #1987 moves its importers to 0.23.1.0.
 bend-kit-hairpin@0.23.0.0  # #1987 moves its importers to 0.23.1.0.
+bend-kit-webhooks@0.21.0.0  # #1987 moves its importers to 0.21.1.0.

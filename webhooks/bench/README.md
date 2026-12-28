@@ -48,6 +48,6 @@ M4 Pro, macOS 27.2.1, Bend 2.0.40, Apple clang 21.0.0, OpenSSL 3.6.5, rustc 1.10
 | Python / standardwebhooks | 33.1 | 3.31 | 3.8× |
 | Bend / webhooks | 84.1 | 8.41 | 9.7× |
 
-The table is from `webhooks` 0.20.0.0. Version 0.21.0.0 reads its headers from a packed list. The best of seven runs of the Bend program, with its start-up, went from 33,778 to 28,834 CPU cycles per verification.
+The table is from `webhooks` 0.20.0.0. Version 0.21.0.0 reads its headers from a packed list. The best of seven runs of the Bend program, with its start-up, went from 33,778 to 28,834 CPU cycles per verification. Version 0.21.1.0 imports the faster `int` and `encoding`, and takes 19,815 cycles.
 
 Bend verifies the raw body and decodes each supplied secret on every call; the other libraries use a verifier initialized before the timed loop. This measures the public verification API, not just OpenSSL's HMAC. It is not an apples-to-apples crypto throughput comparison.
