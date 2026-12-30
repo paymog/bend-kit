@@ -172,13 +172,25 @@ def cidr.rounds(n: Nat, h: U32) -> U32:
 def lap(+name: String, t0: Time.Duration, t1: Time.Duration, chk: U32) -> IO(Unit):
   IO.print(name ++ "\t" ++ Time.Duration.show_ms(Time.Duration.sub(t1, t0)) ++ "\t" ++ U32.show(chk))
 
+def run(addr: Bool) -> U32:
+  match addr:
+    case True{}:
+      addr.rounds(rounds(), 0)
+    case False{}:
+      cidr.rounds(rounds(), 0)
+
+def bench(args: List<&1, String>) -> IO(Unit):
+  match args:
+    case program <> +op <> Nil{}:
+      do IO<Unit>:
+        t0 : Time.Duration <- Time.mono()
+        chk : U32 = run(String.eq(op, "addr"))
+        t1 : Time.Duration <- Time.mono()
+        lap(op, t0, t1, chk)
+    case _:
+      IO.print("usage: bench addr|cidr")
+
 def main() -> IO(Unit):
   do IO<Unit>:
-    t0 : Time.Duration <- Time.mono()
-    achk : U32 = addr.rounds(rounds(), 0)
-    t1 : Time.Duration <- Time.mono()
-    lap("addr", t0, t1, achk)
-    t0 : Time.Duration <- Time.mono()
-    cchk : U32 = cidr.rounds(rounds(), 0)
-    t1 : Time.Duration <- Time.mono()
-    lap("cidr", t0, t1, cchk)
+    args : List<&1, String> <- IO.args()
+    bench(args)

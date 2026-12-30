@@ -27,8 +27,8 @@ def last(+s: String, +g: U32, +w: Netip.Walk, e: {Netip.hextet(s) == Some{g} : M
       Empty.absurd({Netip.v6.last(Some{w}, SNil{}) == Some{Netip.walk.push(w, g)} : Maybe<&2, Netip.Walk>}, empty.no_word(g, e))
     case SCon{+c, +t}:
       +s : String = SCon{c, t}
-      %Equal.sym(Bool, String.contains(s, "."), False{}, S.contains.none(F.dot(), s, h)) :
-        {Netip.v6.last.kind(_, w, s) == Some{Netip.walk.push(w, g)} : Maybe<&2, Netip.Walk>}
+      %Equal.sym(List<&2, String>, String.split(s, '.'), [s], S.split.one(F.dot(), s, h)) :
+        {Netip.v6.last.parts(w, _) == Some{Netip.walk.push(w, g)} : Maybe<&2, Netip.Walk>}
       Equal.cong(Maybe<&2, U32>, Maybe<&2, Netip.Walk>, m => Netip.v6.hex(w, m), Netip.hextet(s), Some{g}, e)
 
 def scan(fs: List<&2, String>, w: Netip.Walk) -> Maybe<&2, Netip.Walk>:
