@@ -9,15 +9,12 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 ## Unreleased
 
 - `f64` 0.1.5.0: speed up decimal reading, shortest decimal printing, and square root.
-
 - `int` 0.3.2.0: speed up `U64` and `I64` division, remainder, and radix formatting.
-
 - `bytes` 0.4.3.0: add `push` for single octets and skip the rest of a search window when its first byte differs.
 - `bignum` 0.1.1.0: speed up integer multiplication and division by combining limb passes.
 - `fmt` 0.1.1.0: print shortest `F32` text faster with fixed-width arithmetic.
 - `collections` 0.4.1.0: speed up map lookups and updates and heap pushes and pops.
 - `hash` 0.4.3.0: speed up Adler-32 and 64-bit FNV-1a.
-
 - `url` 0.4.3.0: parse origin-form URLs in one pass and encode queries without copying each prefix.
 - `router` 0.3.0.0: resolve plain paths faster and skip unmatched prefixes. Breaking: `Table` now takes a segment index. Use `prepare` to build it.
 - `netip` 0.1.1.0: parse IP addresses and CIDR prefixes faster by reading octets and hextets without a separate length scan.
