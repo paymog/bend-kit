@@ -1,5 +1,5 @@
 import Base
-import bend-kit-bytes@0.4.3.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 import ./multipart.bend as Mp
 import ./reject-proof.bend as Reject
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L

@@ -1,7 +1,7 @@
 import Base
 import ./http2.bend as H
 import ./hpack.bend as Hp
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 
 def fields(xs: List<&2, Hp.Field>) -> String:
   match xs:

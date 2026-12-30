@@ -1,7 +1,7 @@
 # CSV benchmark: run one operation per process (see README.md).
 import Base
 import ../csv.bend as Csv
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 
 def hash(s: String, h: U32) -> U32:
   match s:

@@ -3,7 +3,7 @@ import ./pure.bend as T
 import ./duration-proof.bend as D
 import ./duration-carry-proof.bend as C
 import ./duration-seconds-proof.bend as S
-import bend-kit-int@0.3.1.0/int.bend as I
+import bend-kit-int@0.3.2.0/int.bend as I
 import ./word64-proof.bend as B64
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N

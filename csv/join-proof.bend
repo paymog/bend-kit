@@ -11,7 +11,7 @@ import ../bytes/buffer-proof.bend as B
 import ../bytes/hub-concat-proof.bend as H
 import ../bytes/hub-proof.bend as Hub
 import ../lemmas/array.bend as T
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 

@@ -1,5 +1,5 @@
 import Base
-import bend-kit-int@0.3.1.0/int.bend as Int
+import bend-kit-int@0.3.2.0/int.bend as Int
 import ./pure.bend as Time
 import ./duration-proof.bend as Duration
 import ./epoch-admission-proof.bend as Epoch
