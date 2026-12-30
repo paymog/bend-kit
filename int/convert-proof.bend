@@ -7,6 +7,7 @@ import ./sign-proof.bend as S
 import ./divs-proof.bend as D
 import ./narrow-proof.bend as Nar
 import ./shifts-proof.bend as Sh
+import ./school-proof.bend as School
 import ./halves-proof.bend as H
 import ./halves-mul-proof.bend as Mul
 import ./halves-ops-proof.bend as O
@@ -175,7 +176,7 @@ def digits(+n: Nat, +c: Nat, +hi: Nat, +lo: Nat, +p: Nat, +m: Nat, +hp: N.lt(0n,
   %Equal.sym(Nat, hi, Nat.mod(c, p), eh) : {Nat.add(Nat.mul(_, p), Nat.mod(n, p)) == Nat.mod(n, Nat.mul(p, p)) : Nat}
   %Equal.sym(Nat, c, d, ec) : {Nat.add(Nat.mul(Nat.mod(_, p), p), Nat.mod(n, p)) == Nat.mod(n, Nat.mul(p, p)) : Nat}
   L.mod_unique(Nat.div(d, p), Nat.add(Nat.mul(Nat.mod(d, p), p), Nat.mod(n, p)), n, Nat.mul(p, p),
-    Sh.digit_lt(Nat.mod(d, p), Nat.mod(n, p), p, p, Nar.mod_lt_pos(d, p, hp), Nar.mod_lt_pos(n, p, hp)), Sh.mul_split(n, p, p))
+    School.digit_lt(Nat.mod(d, p), Nat.mod(n, p), p, p, Nar.mod_lt_pos(d, p, hp), Nar.mod_lt_pos(n, p, hp)), Sh.mul_split(n, p, p))
 
 def w64_digits(+h: U32, +l: U32) -> {Nat.add(Nat.mul(U32.to_nat(h), L.pow2(32n)), U32.to_nat(l)) == Int.W64.to_nat(Int.W64{h, l}) : Nat}:
   Mul.value_at(32n, U32.to_nat(h), U32.to_nat(l), Int.W64.to_nat(Int.W64{h, l}), {==})

@@ -112,3 +112,9 @@ def quotient_small(+a: Nat, +m: Nat, h: N.lt(a, Nat.mul(m, m))) -> N.lt(Nat.div(
 def split(+a: Nat, +m: Nat) -> {Nat.add(Nat.mul(Nat.div(a, m), m), Nat.mod(a, m)) == a : Nat}:
   %N.mul_comm(m, Nat.div(a, m)) : {Nat.add(_, Nat.mod(a, m)) == a : Nat}
   N.div_add_mod(a, m)
+
+def digit_lt(+r: Nat, +s: Nat, +d: Nat, +m: Nat, hr: N.lt(r, d), hs: N.lt(s, m)) -> N.lt(Nat.add(Nat.mul(r, m), s), Nat.mul(d, m)):
+  N.lt_of_lt_of_le(Nat.add(Nat.mul(r, m), s), Nat.add(Nat.mul(r, m), m), Nat.mul(d, m),
+    N.add_lt_add_left(s, m, Nat.mul(r, m), hs),
+    (%N.add_comm(m, Nat.mul(r, m)) : N.le(_, Nat.mul(d, m))
+      N.mul_le_mul_right(1n+r, d, m, N.succ_le_of_lt(r, d, hr))))

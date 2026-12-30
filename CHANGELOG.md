@@ -10,6 +10,8 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 - `f64` 0.1.5.0: speed up decimal reading, shortest decimal printing, and square root.
 
+- `int` 0.3.2.0: speed up `U64` and `I64` division, remainder, and radix formatting.
+
 - `bytes` 0.4.3.0: add `push` for single octets and skip the rest of a search window when its first byte differs.
 - `bignum` 0.1.1.0: speed up integer multiplication and division by combining limb passes.
 - `fmt` 0.1.1.0: print shortest `F32` text faster with fixed-width arithmetic.

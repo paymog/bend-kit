@@ -7,9 +7,9 @@ This times arithmetic on each `int` type and compares it against native integers
 Run these commands from `int/bench/`.
 
 ```sh
-python3 run.py      # 3 runs per variant, median
+python3 run.py      # best of 3 runs per variant
 python3 run.py 5    # 5 runs
-python3 run.py 1 17 1003  # small checksum check for all five ops
+python3 run.py 1 17 1003  # small checksum check for all six ops
 ```
 
 You need `bend`, `cc`, `rustc`, `bun`, `node`, and `python3`. Binaries go to `out/`, which git ignores. The run takes about 30 seconds. It exits non-zero if a build fails, or if two programs disagree on a checksum.
@@ -22,6 +22,7 @@ The `U64` ops use N = 16384. The 32-bit and narrower ops use N2 = 10^7. `run.py 
 |---|---|---|
 | `lcg` | `U64`: `x = x * 6364136223846793005 + 1442695040888963407`, N times from x = 1 | the last x |
 | `rem` | `U64`: sum of `x mod 1000003` over N dividends | the sum |
+| `rem32` | `U64`: the same remainder sum using only the low 32 bits of each dividend | the sum |
 | `i32` | `I32`: `x = x * 1664525 + 1013904223` and `acc = acc + x / 1000` (truncating), N2 times from x = 1 | acc |
 | `u16` | `U16`: `x = x * 25173 + 13849`, N2 times from x = 1 | the last x |
 | `u8` | `U8`: `x = x * 77 + 13`, N2 times from x = 1 | the last x |
@@ -38,15 +39,16 @@ All arithmetic wraps. The `rem` dividends are `hi << 32 | lo`, where `hi` and `l
 
 ## Results
 
-M4 Pro, macOS 27.2.0, 2026-12-23. Bend 2.0.40, Apple clang 21.0.0 (`-O2`), rustc 1.100.1, Bun 1.4.4, Node 24.22.1, Python 3.15.2. Median of three runs (`python3 run.py 3`). Times are in ms.
+M4 Pro, macOS 27.2.0, 2026-12-30. Bend 2.0.40, Apple clang 21.0.0 (`-O2`), rustc 1.100.1, Bun 1.4.4, Node 24.22.1, Python 3.15.2. Best of three runs (`python3 run.py 3`), one process per operation. Times are in ms.
 
 | op | C | Rust | Bun | Node | Python | Bend |
 |---|---:|---:|---:|---:|---:|---:|
-| lcg | 0.016 | 0.016 | 0.702 | 1.329 | 1.976 | 0.097 |
-| rem | 0.008 | 0.008 | 0.502 | 0.850 | 1.499 | 3.608 |
-| i32 | 10.138 | 10.205 | 11.284 | 11.240 | 3,071.553 | 10.447 |
-| u16 | 10.289 | 10.100 | 13.556 | 13.377 | 626.881 | 12.200 |
-| u8 | 10.164 | 10.105 | 13.901 | 14.576 | 446.619 | 12.615 |
+| lcg | 0.016 | 0.015 | 0.662 | 1.196 | 1.840 | 0.030 |
+| rem | 0.008 | 0.009 | 0.489 | 0.763 | 1.463 | 0.125 |
+| rem32 | 0.008 | 0.008 | 0.498 | 0.515 | 1.378 | 0.075 |
+| i32 | 9.941 | 9.961 | 11.635 | 12.071 | 2,803.941 | 10.405 |
+| u16 | 9.882 | 9.756 | 12.397 | 12.623 | 603.695 | 12.210 |
+| u8 | 10.054 | 9.473 | 13.184 | 12.562 | 449.118 | 12.039 |
 
 Every program prints the same checksum:
 
@@ -54,6 +56,7 @@ Every program prints the same checksum:
 |---|---:|
 | lcg | 11190202161140744193 |
 | rem | 8184357799 |
+| rem32 | 8165924393 |
 | i32 | -1610362603 |
 | u16 | 59265 |
 | u8 | 129 |
@@ -62,8 +65,9 @@ Every program prints the same checksum:
 
 - `I32`, `U16`, and `U8` keep their value in a Base `U32`, which the compiler lowers to a machine integer. They run at about 1 ns per step, level with C and Rust. The first version kept them in `Word(n)`: at N2 = 10^5 it took 3,787 ms for `i32`, 541 ms for `u16`, and 201 ms for `u8`, with the same checksums.
 - `U64` holds two `U32` halves. The version before 0.3.0.0 held a list of 64 `Bool` cells: on the same machine it took 1,045 ms for `lcg` and 971 ms for `rem`, with the same checksums.
-- `lcg` is mostly fixed cost: 17 steps take as long as 16,384, because the timed region includes the checksum text. One step costs at most 6 ns.
-- `rem` divides one bit at a time, 64 steps per remainder, so one costs about 0.2 µs.
+- `lcg` takes about 2 ns per step. Bend computes the high half of a product from 16-bit pieces. C and Rust can multiply two 64-bit values directly.
+- With the same isolated harness, 0.3.1.0 took 3.486 ms for `rem` and 3.554 ms for `rem32`. In 0.3.2.0, `rem` divides the high half first, then brings down two 16-bit digits. `rem32` goes straight to `U32` division. Both include list traversal.
+- For divisors larger than 32 bits, the high half of any dividend is already smaller than the divisor. Starting with that remainder cuts binary division from 64 steps to 32. With `2^32 + 1000003` in place of `1000003`, `rem` fell from 3.580 to 1.780 ms.
 
 ## Overflow checks and decimal text
 
@@ -82,5 +86,5 @@ Signed `I64.checked_mul` and `I64.saturating_mul` still divide.
 - Bend times itself with `Time.mono`, a nanosecond clock.
 - Bend reads the stop time before it prints anything. Integer-to-string checksum formatting remains inside the timed region.
 - The small-type loops take their seed from the clock (`one(t)`), so the compiler cannot fold them at build time.
-- `rem` walks a prebuilt list, so the timed loop holds no generator state.
+- Each remainder test walks a prebuilt list, so the timed loop holds no generator state.
 - One machine, one thread.
