@@ -3,11 +3,11 @@
 Dependency plans for builds and task graphs. `plan` gives the dependency closure of the requested targets in an order where every prerequisite comes first, or says which node is missing or which cycle blocks the plan. `invalidate` finds what an input change makes stale, and `exec` decides which nodes run, which are reused, and which are skipped. `build` runs real commands on top of them. `LAWS.bend` states these properties for every graph, and `PROOF.bend` proves them.
 
 ```bend
-import bend-kit-planner@0.9.0.0/pure.bend as P
+import bend-kit-planner@0.9.1.0/pure.bend as P
 ```
 
-`pure.bend` contains the planning and scheduling models. It imports `bend-kit-collections@0.4.0.0`.
-`planner.bend` contains the build runner. It imports `pure.bend`, `bend-kit-bytes@0.4.2.0`, `bend-kit-hash@0.4.2.0`, `bend-kit-files@0.6.3.0`, `bend-kit-process@0.8.3.0`, and `bend-kit-collections@0.4.0.0`.
+`pure.bend` contains the planning and scheduling models. It imports `bend-kit-collections@0.4.1.0`.
+`planner.bend` contains the build runner. It imports `pure.bend`, `bend-kit-bytes@0.4.4.0`, `bend-kit-hash@0.4.4.0`, `bend-kit-files@0.6.4.0`, `bend-kit-process@0.8.4.0`, and `bend-kit-collections@0.4.1.0`.
 
 ## Example
 
@@ -15,7 +15,7 @@ Build `app` from `lib`. A second build reuses both; a change to `lib.c` rebuilds
 
 ```bend
 import Base
-import bend-kit-planner@0.9.0.0/planner.bend as P
+import bend-kit-planner@0.9.1.0/planner.bend as P
 
 def tasks() -> List<&2, P.Task>:
   [P.Task{"app", ["lib"], ["cc", "-o", "app", "main.c", "lib.o"], ["main.c"]},

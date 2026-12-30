@@ -1,8 +1,8 @@
 # A payment ledger fed by webhook events: each event id is a command id, so a redelivered event applies once.
 import Base
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 import ./model.bend as M
-import bend-kit-json@0.9.3.0/json.bend as Json
+import bend-kit-json@0.9.4.0/json.bend as Json
 import ./commands.bend as C
 
 # ---- state: one row per account, the key the account name and the value its balance in decimal

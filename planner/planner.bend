@@ -1,12 +1,12 @@
 # Dependency plans with proved order and closure, incremental invalidation, and a build runner.
 import Base
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
-import bend-kit-hash@0.4.2.0/hash.bend as Hash
-import bend-kit-files@0.6.3.0/files.bend as Files
-import bend-kit-files@0.6.3.0/pure.bend as Path
-import bend-kit-process@0.8.3.0/process.bend as Proc
-import bend-kit-collections@0.4.0.0/omap.bend as OMap
-import bend-kit-collections@0.4.0.0/order.bend as Order
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-hash@0.4.4.0/hash.bend as Hash
+import bend-kit-files@0.6.4.0/files.bend as Files
+import bend-kit-files@0.6.4.0/pure.bend as Path
+import bend-kit-process@0.8.4.0/process.bend as Proc
+import bend-kit-collections@0.4.1.0/omap.bend as OMap
+import bend-kit-collections@0.4.1.0/order.bend as Order
 import ./pure.bend as Pure
 
 # Builds

@@ -55,7 +55,7 @@ def parts(ps):
 
 HEAD = """import Base
 import ../template.bend as T
-import bend-kit-encoding@0.6.3.0/encoding.bend as E
+import bend-kit-encoding@0.6.4.0/encoding.bend as E
 
 def same(+text: String, +packed: String) -> String:
   T.when(String, String.eq(text, packed), u => text, u => "PACKED MISMATCH " ++ packed)

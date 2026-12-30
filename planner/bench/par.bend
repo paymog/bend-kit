@@ -2,7 +2,7 @@
 import Base
 import ../../time/time.bend as Time
 import ../pure.bend as P
-import bend-kit-collections@0.4.0.0/order.bend as Order
+import bend-kit-collections@0.4.1.0/order.bend as Order
 
 def id(+i: U32) -> String:
   "n" ++ U32.show(i)

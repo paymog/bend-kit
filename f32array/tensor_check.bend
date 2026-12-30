@@ -1,6 +1,6 @@
 import Base
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
-import bend-kit-files@0.6.3.0/files.bend as Files
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-files@0.6.4.0/files.bend as Files
 import ./f32array.bend as A
 import ./io.bend as F
 

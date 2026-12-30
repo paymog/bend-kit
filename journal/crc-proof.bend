@@ -1,6 +1,6 @@
 import Base
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
-import bend-kit-hash@0.4.2.0/hash.bend as Hash
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-hash@0.4.4.0/hash.bend as Hash
 import ../lemmas/array.bend as Tree
 
 # Model the read-only array traversals without normalizing the CRC tables.

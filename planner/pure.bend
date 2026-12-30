@@ -1,7 +1,7 @@
 # Pure dependency planning, invalidation, and scheduling.
 import Base
-import bend-kit-collections@0.4.0.0/omap.bend as OMap
-import bend-kit-collections@0.4.0.0/order.bend as Order
+import bend-kit-collections@0.4.1.0/omap.bend as OMap
+import bend-kit-collections@0.4.1.0/order.bend as Order
 
 # A node and the nodes it requires. Its prerequisites must succeed before it runs.
 type Node<-K: Data> is Data:

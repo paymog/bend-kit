@@ -2,10 +2,10 @@ import Base
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 import bend-mathlib@0.8.0.0/bool.bend as MBool
 import ./cache.bend as C
-import bend-kit-collections@0.4.0.0/omap.bend as OMap
-import bend-kit-collections@0.4.0.0/order.bend as Order
-import bend-kit-collections@0.4.0.0/LAWS.bend as CL
-import bend-kit-collections@0.4.0.0/PROOF.bend as CP
+import bend-kit-collections@0.4.1.0/omap.bend as OMap
+import bend-kit-collections@0.4.1.0/order.bend as Order
+import bend-kit-collections@0.4.1.0/LAWS.bend as CL
+import bend-kit-collections@0.4.1.0/PROOF.bend as CP
 import ./LAWS.bend as Laws
 import ./trace-proof.bend as Trace
 
@@ -242,14 +242,9 @@ def model(~V: Data, +m: OMap.OMap<String, C.Slot<V>>, +k: String, +w: C.Write<V>
   (Pair.fst(Nat, C.Slot<V>, C.change(V, w, C.Cache.slot(~V, m, k))), OMap.OMap.put(~String, ~C.Slot<V>, ~Order.string, m, k, Pair.snd(Nat, C.Slot<V>, C.change(V, w, C.Cache.slot(~V, m, k)))))
 
 def node(~V: Data, +c: Cmp, +n: U32, +key: String, +s: C.Slot<V>, +lo: OMap.OMap<String, C.Slot<V>>, +hi: OMap.OMap<String, C.Slot<V>>, +k: String, +w: C.Write<V>) -> Nat & OMap.OMap<String, C.Slot<V>>:
-  +old = Maybe.default(&2, C.Slot<V>, OMap.Cmp.case(Maybe<&2, C.Slot<V>>, c,
-    u => OMap.OMap.get(~String, ~C.Slot<V>, ~Order.string, lo, k), u => Some{s},
-    u => OMap.OMap.get(~String, ~C.Slot<V>, ~Order.string, hi, k)), C.Slot.new(V))
-  +v = Pair.snd(Nat, C.Slot<V>, C.change(V, w, old))
-  (Pair.fst(Nat, C.Slot<V>, C.change(V, w, old)), OMap.Cmp.case(OMap.OMap<String, C.Slot<V>>, c,
-    u => OMap.OMap.balance(String, C.Slot<V>, key, s, OMap.OMap.put(~String, ~C.Slot<V>, ~Order.string, lo, k, v), hi),
-    u => OMap.OBin{n, key, v, lo, hi},
-    u => OMap.OMap.balance(String, C.Slot<V>, key, s, lo, OMap.OMap.put(~String, ~C.Slot<V>, ~Order.string, hi, k, v))))
+  +old = Maybe.default(&2, C.Slot<V>, OMap.OMap.get.go(~String, ~C.Slot<V>, ~Order.string, OMap.OBin{n, key, s, lo, hi}, c, k), C.Slot.new(V))
+  (Pair.fst(Nat, C.Slot<V>, C.change(V, w, old)), OMap.OMap.insert(~String, ~C.Slot<V>, ~Order.string,
+    OMap.OBin{n, key, s, lo, hi}, c, k, Pair.snd(Nat, C.Slot<V>, C.change(V, w, old)), True{}))
 
 def update_model(~V: Data, +m: OMap.OMap<String, C.Slot<V>>, +k: String, +w: C.Write<V>) ->
     {C.update(V, m, C.compare(V, m, k), k, w) == model(~V, m, k, w) : Nat & OMap.OMap<String, C.Slot<V>>}:

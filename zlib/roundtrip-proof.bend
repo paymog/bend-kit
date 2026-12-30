@@ -22,8 +22,8 @@ import ../bytes/append-proof.bend as Packed
 import ../bytes/lane-proof.bend as Lane
 import ../bytes/canonical-model.bend as BM
 import ../bytes/reverse-proof.bend as Rev
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
-import bend-kit-bits@0.5.2.0/bits.bend as Bits
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-bits@0.5.3.0/bits.bend as Bits
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 
