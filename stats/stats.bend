@@ -1,6 +1,6 @@
 # Descriptive statistics over F64 lists, and U32 gcd, lcm, and integer square root. Source: https://github.com/paymog/bend-kit/tree/main/stats
 import Base
-import bend-kit-f64@0.1.4.3/f64.bend as F
+import bend-kit-f64@0.1.5.0/f64.bend as F
 
 def Stats.length(xs: List<&2, F.F64>, n: U32) -> U32:
   match xs:
