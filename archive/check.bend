@@ -1,6 +1,6 @@
 import Base
 import ./read.bend as Archive
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 import ./fixtures.bend as Fx
 
 def octets(xs: List<&2, U32>) -> String:

@@ -1,12 +1,12 @@
 # Pure HTTP codecs, framing, redirect, retry, and cookie rules.
 import Base
-import bend-kit-time@0.6.2.0/pure.bend as Time
-import bend-kit-int@0.3.1.0/int.bend as Int
-import bend-kit-url@0.4.2.0/url.bend as Url
-import bend-kit-encoding@0.6.3.0/encoding.bend as Enc
-import bend-kit-json@0.9.3.0/json.bend as Json
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
-import bend-kit-zlib@0.8.3.0/zlib.bend as Zlib
+import bend-kit-time@0.6.3.0/pure.bend as Time
+import bend-kit-int@0.3.2.0/int.bend as Int
+import bend-kit-url@0.4.3.0/url.bend as Url
+import bend-kit-encoding@0.6.4.0/encoding.bend as Enc
+import bend-kit-json@0.9.4.0/json.bend as Json
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-zlib@0.8.4.0/zlib.bend as Zlib
 
 type Req is Type:
   Req{method: String, path: String, headers: Headers, body: Bytes.Bytes}
@@ -342,43 +342,6 @@ def sanitize(s: String) -> String:
     case SCon{Chr{+c}, t}:
       sanitize.cons(Chr{c}, sanitize(t), Bool.or(U32.is_eq(c, 13), U32.is_eq(c, 10)))
 
-def drop_cr.last.if(cr: Bool, c: U32) -> String:
-  match cr:
-    case True{}:
-      SNil{}
-    case False{}:
-      SCon{Chr{c}, SNil{}}
-
-def drop_cr.last(+c: U32) -> String:
-  drop_cr.last.if(U32.is_eq(c, 13), c)
-
-# prev is the char before s; it is kept unless it is a final CR.
-def drop_cr.go(s: String, prev: U32) -> String:
-  match s:
-    case SNil{}:
-      drop_cr.last(prev)
-    case SCon{Chr{c}, t}:
-      SCon{Chr{prev}, drop_cr.go(t, c)}
-
-def drop_cr(s: String) -> String:
-  match s:
-    case SNil{}:
-      SNil{}
-    case SCon{Chr{c}, t}:
-      drop_cr.go(t, c)
-
-# w holds the last four octets; a char past 255 clears it.
-def blank_end.go(s: String, w: U32) -> Bool:
-  match s:
-    case SNil{}:
-      U32.is_eq(w, 218762506)
-    case SCon{Chr{+c}, t}:
-      blank_end.go(t, Bool.pick(U32, U32.is_lt(c, 256), (w * 256 + c : U32), 0))
-
-# String.ends_with(s, "\r\n\r\n") in one pass, with no reversed copy.
-def blank_end(s: String) -> Bool:
-  blank_end.go(s, 0)
-
 def trim_end.cons(h: Char, r: String, space: Bool) -> String:
   match r:
     case SNil{}:
@@ -405,36 +368,6 @@ def trim(s: String) -> String:
 def take.cut(acc: String, rest: String) -> String & String:
   (String.reverse(String.drop(acc, 1n)), rest)
 
-# hit: the last char pushed onto acc was the stop char.
-def take_sp.go(s: String, acc: String, hit: Bool) -> String & String:
-  match s:
-    case SNil{}:
-      match hit:
-        case True{}:
-          take.cut(acc, SNil{})
-        case False{}:
-          (String.reverse(acc), SNil{})
-    case SCon{Chr{+c}, t}:
-      match hit:
-        case True{}:
-          take.cut(acc, SCon{Chr{c}, t})
-        case False{}:
-          take_sp.go(t, SCon{Chr{c}, acc}, U32.is_eq(c, 32))
-
-def take_sp(s: String) -> String & String:
-  take_sp.go(s, SNil{}, False{})
-
-def start_line.ver(m: String, pv: String & String) -> String & String & String:
-  (p, v) = pv
-  (m, p, drop_cr(v))
-
-def start_line.rest(mr: String & String) -> String & String & String:
-  (m, r) = mr
-  start_line.ver(m, take_sp(r))
-
-def start_line(s: String) -> String & String & String:
-  start_line.rest(take_sp(s))
-
 def split_at_blank.go(s: String, e: Bool, w: U32, acc: String) -> String & String:
   match s:
     case SNil{}:
@@ -447,26 +380,37 @@ def split_at_blank.go(s: String, e: Bool, w: U32, acc: String) -> String & Strin
           +w2 = (w * 256 + a : U32)
           split_at_blank.go(t, U32.is_eq(w2, 218762506), w2, SCon{Chr{a}, acc})
 
-# split_at_blank, plus whether the head ends in the blank line.
-def split_at_blank.flag.go(+raw: String, s: String, off: Nat, w: U32, e: Bool) -> String & String & Bool:
-  match s:
-    case SNil{}:
-      (String.take(raw, off), SNil{}, e)
-    case SCon{Chr{+a}, t}:
-      match e:
-        case True{}:
-          (String.take(raw, off), SCon{Chr{a}, t}, True{})
-        case False{}:
-          +w2 = (w * 256 + a : U32)
-          +off1 = (1n + off : Nat)
-          split_at_blank.flag.go(raw, t, off1, w2, U32.is_eq(w2, 218762506))
+# Find the first blank line without taking a copy of the prefix. The response
+# parser also requires four actual octets, not a carry from a character > 255.
+def cut.head(s: String, done: Bool, n: U32, w: U32, clean: U32, strict: Bool) -> U32 & String & Bool:
+  match s done:
+    case SNil{} True{}:
+      (n, SNil{}, Bool.pick(Bool, strict, U32.is_eq(clean, 218762506), True{}))
+    case SCon{h, t} True{}:
+      (n, SCon{h, t}, Bool.pick(Bool, strict, U32.is_eq(clean, 218762506), True{}))
+    case SNil{} False{}:
+      (n, SNil{}, False{})
+    case SCon{Chr{+c}, t} False{}:
+      +next = (w * 256 + c : U32)
+      cut.head(t, U32.is_eq(next, 218762506), (n + 1 : U32), next,
+        Bool.pick(U32, U32.is_lt(c, 256), (clean * 256 + c : U32), 0), strict)
 
-def split_at_blank.pair(r: String & String & Bool) -> String & String:
-  (head, rest, whole) = r
-  (head, rest)
+# Bytes.from.go, stopping at the blank line. Never pack or copy the body here.
+def pack.head(s: String, done: Bool, a: Array<U32>, +i: U32, +word: U32, w: U32) -> Array<U32>:
+  match s done:
+    case SCon{h, t} True{}:
+      Bytes.from.go(SNil{}, a, i, word)
+    case SNil{} _:
+      Bytes.from.go(SNil{}, a, i, word)
+    case SCon{Chr{+c}, t} False{}:
+      +next = (w * 256 + c : U32)
+      +word2 = ((word >> 8n) .|. (Bytes.b8(c) << 24n) : U32)
+      +full = U32.is_eq((i .&. 3 : U32), 3)
+      pack.head(t, U32.is_eq(next, 218762506), Bytes.flush(full, a, (i >> 2n : U32), word2),
+        (i + 1 : U32), Bool.pick(U32, full, 0, word2), next)
 
-def split_at_blank(+s: String) -> String & String:
-  split_at_blank.pair(split_at_blank.flag.go(s, s, 0n, 0, False{}))
+def packed.head(raw: String, +n: U32) -> Bytes.Bytes:
+  Bytes.Bytes{n, pack.head(raw, False{}, Bytes.alloc(n), 0, 0, 0)}
 
 def block.pack0(r: Array<U32> & U32, +j: U32, +w1: U32, +w2: U32, +w3: U32, +w4: U32, +w5: U32, +w6: U32, +w7: U32, ws: Block) -> Array<U32> & Block:
   (a, +w0) = r
@@ -1111,16 +1055,16 @@ def parse.lines(h: Head, rest: String) -> Got:
     case Head{+method, path, v, headers}:
       parse.empty_method(method, path, v, headers, rest, String.is_empty(method))
 
-def parse.head(head: String, rest: String, whole: Bool) -> Got:
+def parse.head(raw: String, n: U32, rest: String, whole: Bool) -> Got:
   match whole:
     case False{}:
       GotMore{}
     case True{}:
-      parse.lines(head.read(Bytes.from_string(head)), rest)
+      parse.lines(head.read(packed.head(raw, n)), rest)
 
-def parse.of(hb: String & String & Bool) -> Got:
-  (head, rest, whole) = hb
-  parse.head(head, rest, whole)
+def parse.of(raw: String, hb: U32 & String & Bool) -> Got:
+  (n, rest, whole) = hb
+  parse.head(raw, n, rest, whole)
 
 # parse.got for a head with no body octets after it.
 def parse.whole(h: Head) -> Got:
@@ -1128,7 +1072,7 @@ def parse.whole(h: Head) -> Got:
 
 # serve reads until this is not GotMore.
 def parse.got(+raw: String) -> Got:
-  parse.of(split_at_blank.flag.go(raw, raw, 0n, 0, False{}))
+  parse.of(raw, cut.head(raw, False{}, 0, 0, 0, False{}))
 
 
 def parse.req(g: Got) -> Maybe<&1, Req>:
@@ -1254,116 +1198,74 @@ def parse.res.lines(h: Head, rest: String, closed: Bool, head: Bool) -> Frame:
     case Head{+ver, code, reason, headers}:
       parse.res.ver(code, headers, rest, closed, head, Bool.or(String.eq(ver, "HTTP/1.1"), String.eq(ver, "HTTP/1.0")))
 
-def parse.res.blank(hd: String, rest: String, +closed: Bool, head: Bool, ok: Bool) -> Frame:
-  match ok:
-    case False{}:
-      frame.cut(closed)
-    case True{}:
-      parse.res.lines(head.read(Bytes.from_string(hd)), rest, closed, head)
-
-# parse.res.of for a head with no body octets after it, answering a HEAD request.
+# The head alone, framed as a HEAD response so it stops at the blank line.
 def parse.res.whole(h: Head) -> Frame:
   parse.res.lines(h, SNil{}, False{}, True{})
 
-def parse.res.of(hb: String & String, closed: Bool, head: Bool) -> Frame:
-  (+hd, rest) = hb
-  parse.res.blank(hd, rest, closed, head, blank_end(hd))
-
 type Lead is Data:
   LeadCut{}
-  LeadFinal{}
-  LeadSkip{+rest: String}
+  LeadFinal{h: Head, rest: String}
+  LeadSkip{rest: String}
 
-def frame.lead.if(rest: String, interim: Bool) -> Lead:
+# Interim responses are skipped by status alone. Stop at LF even on a malformed line.
+def frame.code(s: String, code: Bool) -> String:
+  match s code:
+    case SNil{} _:
+      SNil{}
+    case SCon{Chr{10}, t} _:
+      SNil{}
+    case SCon{Chr{32}, t} False{}:
+      frame.code(t, True{})
+    case SCon{Chr{32}, t} True{}:
+      SNil{}
+    case SCon{Chr{c}, t} False{}:
+      frame.code(t, False{})
+    case SCon{Chr{c}, t} True{}:
+      SCon{Chr{c}, frame.code(t, True{})}
+
+def frame.interim.code(code: Maybe<&2, U32>) -> Bool:
+  match code:
+    case None{}:
+      False{}
+    case Some{s}:
+      frame.interim(s)
+
+
+def frame.lead.if(raw: String, n: U32, rest: String, interim: Bool) -> Lead:
   match interim:
     case True{}:
       LeadSkip{rest}
     case False{}:
-      LeadFinal{}
+      LeadFinal{head.read(packed.head(raw, n)), rest}
 
-def frame.lead.num(n: Maybe<&2, U32>, rest: String) -> Lead:
-  match n:
-    case None{}:
-      LeadFinal{}
-    case Some{s}:
-      frame.lead.if(rest, frame.interim(s))
-
-def frame.lead.code(mpv: String & String & String, rest: String) -> Lead:
-  (ver, code, reason) = mpv
-  frame.lead.num(parse_u32(code), rest)
-
-def frame.lead.lines(xs: List<&2, String>, rest: String) -> Lead:
-  match xs:
-    case Nil{}:
-      LeadFinal{}
-    case Con{line, headers}:
-      frame.lead.code(start_line(line), rest)
-
-def frame.lead.blank(+hd: String, rest: String, ok: Bool) -> Lead:
+def frame.lead.blank(+raw: String, n: U32, rest: String, ok: Bool) -> Lead:
   match ok:
     case False{}:
       LeadCut{}
     case True{}:
-      frame.lead.lines(String.lines(hd), rest)
+      frame.lead.if(raw, n, rest, frame.interim.code(parse_u32(frame.code(raw, False{}))))
 
-def frame.lead(hb: String & String) -> Lead:
-  (+hd, rest) = hb
-  frame.lead.blank(hd, rest, blank_end(hd))
+def frame.lead.of(raw: String, hb: U32 & String & Bool) -> Lead:
+  (n, rest, whole) = hb
+  frame.lead.blank(raw, n, rest, whole)
 
-def frame.at.cont(+raw: String, lead: Lead) -> String:
-  match lead:
-    case LeadCut{}:
-      raw
-    case LeadFinal{}:
-      raw
-    case LeadSkip{rest}:
-      rest
+def frame.lead(+raw: String) -> Lead:
+  frame.lead.of(raw, cut.head(raw, False{}, 0, 0, 0, True{}))
 
-def frame.at.zero.go(+raw: String, closed: Bool, head: Bool, lead: Lead) -> Frame:
-  match lead:
-    case LeadCut{}:
+def frame.at(fuel: Nat, lead: Lead, closed: Bool, head: Bool) -> Frame:
+  match fuel lead:
+    case _ LeadCut{}:
       frame.cut(closed)
-    case LeadFinal{}:
-      parse.res.of(split_at_blank(raw), closed, head)
-    case LeadSkip{rest}:
+    case _ LeadFinal{h, rest}:
+      parse.res.lines(h, rest, closed, head)
+    case 0n LeadSkip{rest}:
       FrameBad{}
-
-def frame.at.zero.of(+raw: String, closed: Bool, head: Bool) -> Frame:
-  frame.at.zero.go(raw, closed, head, frame.lead(split_at_blank(raw)))
-
-def frame.at.pos.do(f: Nat, +raw: String, closed: Bool, head: Bool, hb: String & String, lead: Lead) -> Frame:
-  match f:
-    case 0n:
-      match lead:
-        case LeadCut{}:
-          frame.cut(closed)
-        case LeadFinal{}:
-          parse.res.of(hb, closed, head)
-        case LeadSkip{+rest}:
-          frame.at.zero.of(rest, closed, head)
-    case 1n+g:
-      match lead:
-        case LeadCut{}:
-          frame.cut(closed)
-        case LeadFinal{}:
-          parse.res.of(hb, closed, head)
-        case LeadSkip{+rest}:
-          frame.at.pos.do(g, rest, closed, head, split_at_blank(rest), frame.lead(split_at_blank(rest)))
-
-def frame.at.zero(+raw: String, closed: Bool, head: Bool) -> Frame:
-  frame.at.zero.of(raw, closed, head)
-
-# ponytail: 8 interim responses; raise the fuel if a server sends more
-def frame.at(fuel: Nat, +raw: String, closed: Bool, head: Bool) -> Frame:
-  match fuel:
-    case 0n:
-      frame.at.zero(raw, closed, head)
-    case 1n+f:
-      frame.at.pos.do(f, raw, closed, head, split_at_blank(raw), frame.lead(split_at_blank(raw)))
+    case 1n+p LeadSkip{rest}:
+      frame.at(p, frame.lead(rest), closed, head)
 
 # frame(bytes so far, server closed?, request was HEAD?)
 def frame(raw: String, closed: Bool, head: Bool) -> Frame:
-  frame.at(8n, raw, closed, head)
+  frame.at(8n, frame.lead(raw), closed, head)
 
 def frame.res(f: Frame) -> Maybe<&1, Res>:
   match f:
@@ -1993,6 +1895,89 @@ def reason(status: U32) -> String:
 def response(+status: U32, headers: Headers, body: String) -> String:
   "HTTP/1.1 " ++ (U32.show(status) ++ (" " ++ (reason(status) ++ headers_block(headers, "\r\n\r\n" ++ body))))
 
+# Write head fragments into a single packed buffer. Only field text needs CR/LF filtering.
+type Parts is Data:
+  EndParts{}
+  Part{text: String, field: Bool, more: Parts}
+
+def part.drop(field: Bool, +c: U32) -> Bool:
+  Bool.and(field, Bool.or(U32.is_eq(c, 13), U32.is_eq(c, 10)))
+
+def part.text(s: String, +field: Bool, tail: String) -> String:
+  match s:
+    case SNil{}:
+      tail
+    case SCon{Chr{+c}, t}:
+      sanitize.cons(Chr{c}, part.text(t, field, tail), part.drop(field, c))
+
+def parts.text(xs: Parts) -> String:
+  match xs:
+    case EndParts{}:
+      ""
+    case Part{s, field, t}:
+      part.text(s, field, parts.text(t))
+
+def part.count(s: String, +field: Bool, +n: U32) -> U32:
+  match s:
+    case SNil{}:
+      n
+    case SCon{Chr{c}, t}:
+      part.count(t, field, Bool.pick(U32, part.drop(field, c), n, (n + 1 : U32)))
+
+def parts.count(xs: Parts, n: U32) -> U32:
+  match xs:
+    case EndParts{}:
+      n
+    case Part{s, field, t}:
+      parts.count(t, part.count(s, field, n))
+
+type Packer is Type:
+  Packer{buf: Array<U32>, pos: U32, word: U32}
+
+def part.step(drop: Bool, r: Packer, c: U32) -> Packer:
+  match drop:
+    case True{}:
+      r
+    case False{}:
+      Packer{a, +i, w} = r
+      +v = ((w >> 8n) .|. (Bytes.b8(c) << 24n) : U32)
+      +full = U32.is_eq((i .&. 3 : U32), 3)
+      Packer{Bytes.flush(full, a, (i >> 2n : U32), v), (i + 1 : U32), Bool.pick(U32, full, 0, v)}
+
+def part.write(s: String, +field: Bool, r: Packer) -> Packer:
+  match s:
+    case SNil{}:
+      r
+    case SCon{Chr{+c}, t}:
+      part.write(t, field, part.step(part.drop(field, c), r, c))
+
+def parts.write(xs: Parts, r: Packer) -> Array<U32>:
+  match xs:
+    case EndParts{}:
+      Packer{a, i, w} = r
+      Bytes.from.go("", a, i, w)
+    case Part{s, field, t}:
+      parts.write(t, part.write(s, field, r))
+
+def parts.bytes(+xs: Parts) -> Bytes.Bytes:
+  +n = parts.count(xs, 0)
+  Bytes.Bytes{n, parts.write(xs, Packer{Bytes.alloc(n), 0, 0})}
+
+def parts.line(k: String, v: String, tail: Parts) -> Parts:
+  Part{"\r\n", False{}, Part{k, True{}, Part{": ", False{}, Part{v, True{}, tail}}}}
+
+def parts.headers(h: Headers) -> Parts:
+  match h:
+    case HEnd{}:
+      Part{"\r\n\r\n", False{}, EndParts{}}
+    case HOwn{tag, name, value, t}:
+      parts.line(name, value, parts.headers(t))
+    case HRaw{tag, +src, at, n, val, vlen, t}:
+      parts.line(block.text(src, at, n), block.text(src, val, vlen), parts.headers(t))
+
+def response.head(+status: U32, h: Headers) -> Bytes.Bytes:
+  parts.bytes(Part{"HTTP/1.1 " ++ (U32.show(status) ++ (" " ++ reason(status))), False{}, parts.headers(h)})
+
 def encode.body(head: Bool, top: Bytes.Bytes, body: Bytes.Bytes) -> Bytes.Bytes:
   match head:
     case True{}:
@@ -2002,13 +1987,13 @@ def encode.body(head: Bool, top: Bytes.Bytes, body: Bytes.Bytes) -> Bytes.Bytes:
 
 def encode.len(+status: U32, headers: Headers, head: Bool, body: Bytes.Bytes) -> Bytes.Bytes:
   Bytes.Bytes{+len, buf} = body
-  encode.body(head, Bytes.from_string(response(status, set(headers, "content-length", U32.show(len)), "")), Bytes.Bytes{len, buf})
+  encode.body(head, response.head(status, set(headers, "content-length", U32.show(len))), Bytes.Bytes{len, buf})
 
 # RFC 9110 §6.4.1, §8.6: 1xx, 204 and 304 have no body; HEAD gets the length but no body.
 def encode.pick(+status: U32, headers: Headers, body: Bytes.Bytes, head: Bool, nobody: Bool) -> Bytes.Bytes:
   match nobody:
     case True{}:
-      Bytes.from_string(response(status, headers, ""))
+      response.head(status, headers)
     case False{}:
       encode.len(status, headers, head, body)
 
@@ -2052,9 +2037,27 @@ def req.put(h: Headers, m: Headers) -> Headers:
   headers.snoc(without(xs, m), req.put.go(xs))
 
 # RFC 9110 §8.6: no Content-Length on a bodiless request whose method gives a body no meaning.
-def req.cl(+m: Headers, +method: String, +len: U32) -> Headers:
-  +bodied = Bool.or(Bool.not(U32.is_zero(len)), Bool.or(String.eq(method, "POST"), Bool.or(String.eq(method, "PUT"), String.eq(method, "PATCH"))))
-  Bool.pick(Headers, bodied, set(m, "content-length", U32.show(len)), m)
+def req.cl(bodied: Bool, len: U32) -> Parts:
+  match bodied:
+    case True{}:
+      Part{"\r\ncontent-length: " ++ (U32.show(len) ++ "\r\n\r\n"), False{}, EndParts{}}
+    case False{}:
+      Part{"\r\n\r\n", False{}, EndParts{}}
+
+# Emit caller fields directly, without building and editing a second Headers list.
+def req.line(skip: Bool, name: String, value: String, tail: Parts) -> Parts:
+  match skip:
+    case True{}:
+      tail
+    case False{}:
+      parts.line(name, value, tail)
+
+def req.lines(xs: List<&2, Field>, tail: Parts) -> Parts:
+  match xs:
+    case Nil{}:
+      tail
+    case Con{Field{+name, value}, t}:
+      req.line(req.reserved(name), name, value, req.lines(t, tail))
 
 # Caller headers are lowercased so they cannot duplicate ours; host, connection,
 # content-length and transfer-encoding are always ours (no smuggling through them).
@@ -2065,13 +2068,18 @@ def encode_req.word(close: Bool) -> String:
     case False{}:
       "keep-alive"
 
-def encode_req.head(+method: String, target: String, host: String, headers: Headers, len: U32, close: Bool) -> String:
-  +h = own("host", host, own("connection", encode_req.word(close), req.put(headers, empty())))
-  request(method, target, req.cl(h, method, len), "")
+def encode_req.parts(+method: String, target: String, host: String, headers: Headers, +len: U32, close: Bool) -> Parts:
+  bodied = Bool.or(Bool.not(U32.is_zero(len)), Bool.or(String.eq(method, "POST"), Bool.or(String.eq(method, "PUT"), String.eq(method, "PATCH"))))
+  tail = req.lines(list(headers), req.cl(bodied, len))
+  Part{method, False{}, Part{" ", False{}, Part{target, False{}, Part{" HTTP/1.1\r\nhost: ", False{},
+    Part{host, True{}, Part{"\r\nconnection: " ++ encode_req.word(close), False{}, tail}}}}}}
+
+def encode_req.head(method: String, target: String, host: String, headers: Headers, len: U32, close: Bool) -> String:
+  parts.text(encode_req.parts(method, target, host, headers, len, close))
 
 def encode_req.on(+method: String, target: String, host: String, headers: Headers, body: Bytes.Bytes, close: Bool) -> Bytes.Bytes:
   Bytes.Bytes{+len, buf} = body
-  Bytes.append(Bytes.from_string(encode_req.head(method, target, host, headers, len, close)), Bytes.Bytes{len, buf})
+  Bytes.append(parts.bytes(encode_req.parts(method, target, host, headers, len, close)), Bytes.Bytes{len, buf})
 
 def encode_req(+method: String, target: String, host: String, headers: Headers, body: Bytes.Bytes) -> Bytes.Bytes:
   encode_req.on(method, target, host, headers, body, True{})

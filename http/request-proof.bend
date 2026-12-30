@@ -4,7 +4,7 @@ import ./head-proof.bend as Head
 import ../bytes/append-proof.bend as Packed
 import ../bytes/hub-proof.bend as Hub
 import ../bytes/bytes.bend as LocalBytes
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 
@@ -152,15 +152,90 @@ def exact.lines(h: Http.Head, +s: String, +n: U32,
 
 def exact.wire(+head: String, +s: String, +n: U32,
     len: {U32.to_nat(n) == String.length(s) : Nat},
-    boundary: {Head.ends(head, 0, False{}) == True{} : Bool}, ok: header_ok(head, n)) ->
+    +boundary: {Head.ends(head, 0, False{}) == True{} : Bool}, ok: header_ok(head, n)) ->
     {body_of(Http.parse(head ++ s)) == Some{Bytes.from_string(s)} : Maybe<&1, Bytes.Bytes>}:
-  %Equal.sym(String & String & Bool, Http.split_at_blank.flag.go(head ++ s, head ++ s, 0n, 0, False{}),
-      (head, s, True{}), Head.split(head, s, boundary)) :
-    {parsed_body(Http.parse.of(_)) == Some{Bytes.from_string(s)} : Maybe<&1, Bytes.Bytes>}
+  +size = Bytes.count(head, 0)
+  %Equal.sym(U32 & String & Bool, Http.cut.head(head ++ s, False{}, 0, 0, 0, False{}),
+      (size, s, True{}), Head.split(head, s, boundary)) :
+    {parsed_body(Http.parse.of(head ++ s, _)) == Some{Bytes.from_string(s)} : Maybe<&1, Bytes.Bytes>}
+  %Equal.sym(Bytes.Bytes, Http.packed.head(head ++ s, size), Bytes.from_string(head), Head.pack(head, s, boundary)) :
+    {parsed_body(Http.parse.lines(Http.head.read(_), s)) == Some{Bytes.from_string(s)} : Maybe<&1, Bytes.Bytes>}
   exact.lines(Http.head.read(Bytes.from_string(head)), s, n, len, ok)
 
 def wire_head(method: String, target: String, host: String, headers: Headers, body: String) -> String:
   Http.encode_req.head(method, target, host, headers, Bytes.count(body, 0), True{})
+
+# Counting and writing fragments agree with packing their sanitized text.
+def count.step(+drop: Bool, +c: U32, +s: String, +n: U32) ->
+    {Bytes.count(s, Bool.pick(U32, drop, n, (n + 1 : U32))) == Bytes.count(Http.sanitize.cons(Chr{c}, s, drop), n) : U32}:
+  match drop:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def count.part(+s: String, +field: Bool, +tail: String, +n: U32) ->
+    {Bytes.count(tail, Http.part.count(s, field, n)) == Bytes.count(Http.part.text(s, field, tail), n) : U32}:
+  match s:
+    case SNil{}:
+      {==}
+    case SCon{Chr{+c}, +t}:
+      +d = Http.part.drop(field, c)
+      +next = Bool.pick(U32, d, n, (n + 1 : U32))
+      Equal.trans(U32, Bytes.count(tail, Http.part.count(t, field, next)), Bytes.count(Http.part.text(t, field, tail), next),
+        Bytes.count(Http.part.text(s, field, tail), n), count.part(t, field, tail, next), count.step(d, c, Http.part.text(t, field, tail), n))
+
+def count.parts(+xs: Http.Parts, +n: U32) ->
+    {Http.parts.count(xs, n) == Bytes.count(Http.parts.text(xs), n) : U32}:
+  match xs:
+    case Http.EndParts{}:
+      {==}
+    case Http.Part{+s, +field, +t}:
+      +next = Http.part.count(s, field, n)
+      Equal.trans(U32, Http.parts.count(t, next), Bytes.count(Http.parts.text(t), next), Bytes.count(Http.parts.text(xs), n),
+        count.parts(t, next), count.part(s, field, Http.parts.text(t), n))
+
+def finish(r: Http.Packer, s: String) -> Array<U32>:
+  Http.Packer{a, i, w} = r
+  Bytes.from.go(s, a, i, w)
+
+def write.step(+drop: Bool, -a: Array<U32>, +i: U32, +w: U32, +c: U32, +s: String) ->
+    {finish(Http.part.step(drop, Http.Packer{a, i, w}, c), s) == finish(Http.Packer{a, i, w}, Http.sanitize.cons(Chr{c}, s, drop)) : Array<U32>}:
+  match drop:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+# Pass the tail proof forward so only one step consumes the affine buffer.
+def write.part(+s: String, +field: Bool, +xs: Http.Parts, r: Http.Packer,
+    ih: @q:Http.Packer -> {Http.parts.write(xs, q) == finish(q, Http.parts.text(xs)) : Array<U32>}) ->
+    {Http.parts.write(xs, Http.part.write(s, field, r)) == finish(r, Http.part.text(s, field, Http.parts.text(xs))) : Array<U32>}:
+  match s:
+    case SNil{}:
+      ih(r)
+    case SCon{Chr{+c}, +t}:
+      Http.Packer{a, +i, +w} = r
+      +d = Http.part.drop(field, c)
+      +tail = Http.parts.text(xs)
+      Equal.trans(Array<U32>, Http.parts.write(xs, Http.part.write(s, field, Http.Packer{a, i, w})),
+        finish(Http.part.step(d, Http.Packer{a, i, w}, c), Http.part.text(t, field, tail)), finish(Http.Packer{a, i, w}, Http.part.text(s, field, tail)),
+        write.part(t, field, xs, Http.part.step(d, Http.Packer{a, i, w}, c), ih), write.step(d, a, i, w, c, Http.part.text(t, field, tail)))
+
+def write.parts(+xs: Http.Parts, r: Http.Packer) ->
+    {Http.parts.write(xs, r) == finish(r, Http.parts.text(xs)) : Array<U32>}:
+  match xs:
+    case Http.EndParts{}:
+      Http.Packer{a, i, w} = r
+      {==}
+    case Http.Part{s, field, +t}:
+      write.part(s, field, t, r, q => write.parts(t, q))
+
+def write.bytes(+xs: Http.Parts) -> {Http.parts.bytes(xs) == Bytes.from_string(Http.parts.text(xs)) : Bytes.Bytes}:
+  +n = Http.parts.count(xs, 0)
+  %count.parts(xs, 0) : {Http.parts.bytes(xs) == Bytes.Bytes{_, Bytes.from.go(Http.parts.text(xs), Bytes.alloc(_), 0, 0)} : Bytes.Bytes}
+  Equal.cong(Array<U32>, Bytes.Bytes, a => Bytes.Bytes{n, a}, Http.parts.write(xs, Http.Packer{Bytes.alloc(n), 0, 0}),
+    Bytes.from.go(Http.parts.text(xs), Bytes.alloc(n), 0, 0), write.parts(xs, Http.Packer{Bytes.alloc(n), 0, 0}))
 
 def roundtrip(+m: String, +p: String, +host: String, +hs: Headers, +s: String, +limit: Nat,
     +bound: MNat.lt(Nat.add(Nat.add(String.length(wire_head(m, p, host, hs, s)), String.length(s)), 3n), limit),
@@ -171,6 +246,9 @@ def roundtrip(+m: String, +p: String, +host: String, +hs: Headers, +s: String, +
     {body_of(Http.parse(Bytes.to_string(Http.encode_req(m, p, host, hs, Bytes.from_string(s))))) ==
       Some{Bytes.from_string(s)} : Maybe<&1, Bytes.Bytes>}:
   +hd = wire_head(m, p, host, hs, s)
+  +parts = Http.encode_req.parts(m, p, host, hs, Bytes.count(s, 0), True{})
+  %Equal.sym(Bytes.Bytes, Http.parts.bytes(parts), Bytes.from_string(hd), write.bytes(parts)) :
+    {body_of(Http.parse(Bytes.to_string(Bytes.append(_, Bytes.from_string(s))))) == Some{Bytes.from_string(s)} : Maybe<&1, Bytes.Bytes>}
   +size = String.length(s)
   +sum = Nat.add(String.length(hd), size)
   +bb = MNat.lt_of_le_of_lt(Nat.add(size, 3n), Nat.add(sum, 3n), limit,

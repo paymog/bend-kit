@@ -1,11 +1,11 @@
 # Fixed inputs with reference outputs, run as compiled assertions by check.bend.
 import Base
 import ./pure.bend as Http
-import bend-kit-url@0.4.2.0/url.bend as Url
-import bend-kit-json@0.9.3.0/json.bend as Json
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
-import bend-kit-time@0.6.2.0/pure.bend as Time
-import bend-kit-int@0.3.1.0/int.bend as Int
+import bend-kit-url@0.4.3.0/url.bend as Url
+import bend-kit-json@0.9.4.0/json.bend as Json
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-time@0.6.3.0/pure.bend as Time
+import bend-kit-int@0.3.2.0/int.bend as Int
 
 def fx.if(same: Bool, name: String, got: String, want: String) -> IO(Unit):
   match same:
@@ -345,6 +345,8 @@ def run.part0() -> IO(Unit):
     # Header block not finished: read on while open; a cut after close is not a message.
     fx("frame_head_more", show.t7(Http.frame("HTTP/1.1 200 OK\r\nContent-", False{}, False{})), show.t7(Http.FrameMore{}))
     fx("frame_head_cut_bad", show.t7(Http.frame("HTTP/1.1 200 OK\r\nContent-", True{}, False{})), show.t7(Http.FrameBad{}))
+    # A non-octet can carry into the preceding byte of a rolling delimiter.
+    fx("frame_false_blank", show.t7(Http.frame("HTTP/1.1 204 No Content\r\n" ++ SCon{Chr{12}, SCon{Chr{266}, SNil{}}}, False{}, False{})), show.t7(Http.FrameMore{}))
     # RFC 9112 §6.3 (6) and §8: short Content-Length body.
     fx("frame_cl_more", show.t7(Http.frame("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhi", False{}, False{})), show.t7(Http.FrameMore{}))
     fx("frame_cl_cut_bad", show.t7(Http.frame("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhi", True{}, False{})), show.t7(Http.FrameBad{}))
@@ -425,6 +427,7 @@ def run.part1() -> IO(Unit):
     fx("encode_204_nobody", show.t1(Http.encode(Http.Res{204, Http.empty(), Bytes.from_string("x")})), show.t1(Bytes.from_string("HTTP/1.1 204 No Content\r\n\r\n")))
     # RFC 9110 §9.3.2: HEAD gets the length but not the body.
     fx("encode_head", show.t1(Http.encode.on(Http.Res{200, Http.empty(), Bytes.from_string("hi")}, True{})), show.t1(Bytes.from_string("HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\n")))
+    fx("encode_filtered_fields", show.t1(Http.encode(Http.Res{200, Http.add(Http.empty(), "X-\rA", "ab\ncd"), Bytes.from_string("xyz")})), show.t1(Bytes.from_string("HTTP/1.1 200 OK\r\nX-A: abcd\r\ncontent-length: 3\r\n\r\nxyz")))
     # A complete Content-Length request leaves the next request untouched.
     fx("req_after_content_length", show.t17(Http.serve.frame(["POST / HTTP/1.1\r\nHost: x\r\nContent-Length: 2\r\n\r\nhiGET / HTTP/1.1\r\nHost: x\r\n\r\n"])), show.t17(Some{("hi", "GET / HTTP/1.1\r\nHost: x\r\n\r\n")}))
     # A complete chunked request leaves the next request untouched.

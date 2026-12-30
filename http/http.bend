@@ -3,18 +3,18 @@ import Base
 import ./admission.bend as Admission
 import ./completion.bend as Completion
 import bend-kit-wire@0.4.10.0/wire.bend as Wire
-import bend-kit-http2@0.7.2.0/http2.bend as H2
-import bend-kit-http2@0.7.2.0/hpack.bend as Hpack
-import bend-kit-bytes@0.4.2.0/bytes.bend as HBytes
-import bend-kit-time@0.6.2.0/pure.bend as Time
-import bend-kit-time@0.6.2.0/time.bend as Clock
+import bend-kit-http2@0.7.3.0/http2.bend as H2
+import bend-kit-http2@0.7.3.0/hpack.bend as Hpack
+import bend-kit-bytes@0.4.4.0/bytes.bend as HBytes
+import bend-kit-time@0.6.3.0/pure.bend as Time
+import bend-kit-time@0.6.3.0/time.bend as Clock
 import ./pure.bend as Pure
 import bend-kit-concurrency@0.2.0.0/concurrency.bend as Conc
-import bend-kit-url@0.4.2.0/url.bend as Url
-import bend-kit-json@0.9.3.0/json.bend as Json
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
-import bend-kit-dns@0.9.2.0/dns.bend as Dns
-import bend-kit-zlib@0.8.3.0/native.bend as ZNative
+import bend-kit-url@0.4.3.0/url.bend as Url
+import bend-kit-json@0.9.4.0/json.bend as Json
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-dns@0.9.3.0/dns.bend as Dns
+import bend-kit-zlib@0.8.4.0/native.bend as ZNative
 
 
 def clock.instant(v: Clock.Instant) -> Time.Instant:
@@ -2455,14 +2455,37 @@ def talk.after(settings: Pure.Limits, keep: Bool, rest: Bytes.Bytes, m: Socket &
     case Done{u}:
       (Pure.talk.after.keep(keep, settings, rest, s), Completion.HostAccepted{})
 
+def talk.body(sent: Socket & Result<&1, &1, U32 & String, Unit>, body: Bytes.Bytes, until: Time.Duration) ->
+  IO(Socket & Result<&1, &1, U32 & String, Unit>):
+  (s, r) = sent
+  match r:
+    case Fail{err}:
+      IO.pure(Socket & Result<&1, &1, U32 & String, Unit>, (s, Fail{err}))
+    case Done{u}:
+      bounded.send(s, body, until)
+
+# Keep small responses in one write. From one receive buffer (64 KiB) up,
+# avoid copying the body behind the head. Both writes share one deadline.
+def talk.write(split: Bool, s: Socket, status: U32, headers: Pure.Headers, head: Bool,
+  +len: U32, buf: Array<U32>, +until: Time.Duration) -> IO(Socket & Result<&1, &1, U32 & String, Unit>):
+  match split:
+    case False{}:
+      bounded.send(s, Pure.encode.on(Pure.Res{status, headers, Bytes.Bytes{len, buf}}, head), until)
+    case True{}:
+      top = Pure.response.head(status, Pure.set(headers, "content-length", U32.show(len)))
+      do IO<Socket & Result<&1, &1, U32 & String, Unit>>:
+        sent : Socket & Result<&1, &1, U32 & String, Unit> <- bounded.send(s, top, until)
+        talk.body(sent, Bytes.Bytes{len, buf}, until)
+
 def talk.send(+settings: Pure.Limits, s: Socket, rest: Bytes.Bytes, +headers: Pure.Headers, v11: Bool, +head: Bool, res: Pure.Res) -> IO((Socket & Pure.Turn) & Completion.Outcome):
   Pure.Limits{max, cap, hm, bm, im, wm} = settings
-  Pure.Res{+status, +rh, body} = res
+  Pure.Res{+status, +rh, Bytes.Bytes{+len, buf}} = res
   +keep = Pure.serve.keep(headers, v11, status, rh)
   do IO<(Socket & Pure.Turn) & Completion.Outcome>:
     now : Time.Duration <- clock.mono()
     sent : Socket & Result<&1, &1, U32 & String, Unit> <-
-      bounded.send(s, Pure.reply.bytes(Pure.Res{status, rh, body}, head, Bool.not(keep)), Time.Duration.add(now, Time.Duration.of_ms(wm)))
+      talk.write(U32.is_ge(len, 65536) && Bool.not(Pure.frame.nobody(status, head)), s, status,
+        Pure.writer.connection(keep, rh), head, len, buf, Time.Duration.add(now, Time.Duration.of_ms(wm)))
     return talk.after(settings, keep, rest, sent)
 
 def talk.completed.connection(outcome: Completion.Outcome, next: Socket & Pure.Turn) -> IO(Maybe<&1, Socket & Pure.Turn>):
@@ -3219,7 +3242,7 @@ def serve.write.send.plan(
     now : Time.Duration <- clock.mono()
     +until : Time.Duration = Time.Duration.add(now, Time.Duration.of_ms(wm))
     sent : Socket & Result<&1, &1, U32 & String, Unit> <-
-      bounded.send(s, Bytes.from_string(Pure.response(status, sent_headers, "")), until)
+      bounded.send(s, Pure.response.head(status, sent_headers), until)
     serve.write.open(~S, ~write, ~dispose, observer, receipt, status, settings, keep, rest, state, mode,
       Pure.frame.nobody(status, head), until, sent)
 

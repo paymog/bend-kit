@@ -1,8 +1,8 @@
 import Base
 import ./stream.bend as Stream
-import bend-kit-files@0.6.3.0/files.bend as Files
-import bend-kit-files@0.6.3.0/pure.bend as FilePath
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-files@0.6.4.0/files.bend as Files
+import bend-kit-files@0.6.4.0/pure.bend as FilePath
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 
 def require(ok: Bool, why: String) -> IO(Unit):
   match ok:

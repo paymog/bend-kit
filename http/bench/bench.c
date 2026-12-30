@@ -48,8 +48,10 @@ static void run(const char *name, llhttp_type_t type, const char *msg, size_t le
   printf("%s\t%.1f\t%u\n", name, now_ms() - t0, sum);
 }
 
-int main(void) {
-  run("parse_req", HTTP_REQUEST, REQ, sizeof REQ - 1);
-  run("parse_res", HTTP_RESPONSE, RES, sizeof RES - 1);
+int main(int argc, char **argv) {
+  if (argc != 2) return 1;
+  if (!strcmp(argv[1], "parse_req")) run("parse_req", HTTP_REQUEST, REQ, sizeof REQ - 1);
+  else if (!strcmp(argv[1], "parse_res")) run("parse_res", HTTP_RESPONSE, RES, sizeof RES - 1);
+  else return 1;
   return 0;
 }

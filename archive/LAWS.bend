@@ -1,6 +1,6 @@
 import Base
 import ./archive.bend as Archive
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 import ./crc-packed-proof.bend as CRC
 import ./header-proof.bend as Headers
 

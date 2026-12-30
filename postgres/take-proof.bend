@@ -1,6 +1,6 @@
 import Base
 import ./codec.bend as C
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 import ../bytes/bytes.bend as Local
 import ../bytes/hub-proof.bend as Hub
 import ../bytes/slice-proof.bend as Slice

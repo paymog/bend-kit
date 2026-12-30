@@ -1,7 +1,7 @@
 import Base
 import ./pure.bend as R
 import ../lemmas/array.bend as A
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 
 type Buf is Data:
   Buf{len: U32, tree: A.Tree<U32>}
