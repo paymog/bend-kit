@@ -3,7 +3,7 @@ import ./hpack.bend as Hp
 import ../bytes/append-proof.bend as Packed
 import ../bytes/hub-proof.bend as Hub
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 
 def take(+t: Tree.Tree<U32>, +i: U32, +len: U32,
     within: {U32.is_lt(i, len) == True{} : Bool}) ->
@@ -36,10 +36,8 @@ def literal.read(+first: U32, +count: U32, +text: String, -c: Hp.Cursor, -start:
     body: {Hp.literal.bytes(U32.is_ne(U32.and(first, 128), 0), payload, count) == Some{(next, text)} : Maybe<&1, Hp.Cursor & String>}) ->
     {Hp.literal(c) == Some{(next, text)} : Maybe<&1, Hp.Cursor & String>}:
   %Equal.sym(Maybe<&1, Hp.Cursor & U32>, Hp.take(c), Some{(start, first)}, header) :
-    {Hp.with_taken(Hp.Cursor & String, _, cursor => +byte =>
-        Hp.with_taken(Hp.Cursor & String, Hp.integer.after(byte, 127, cursor), cursor => size =>
-          Hp.literal.bytes(U32.is_ne(U32.and(byte, 128), 0), cursor, size))) == Some{(next, text)} : Maybe<&1, Hp.Cursor & String>}
+    {Hp.literal.first(_) == Some{(next, text)} : Maybe<&1, Hp.Cursor & String>}
   %Equal.sym(Maybe<&1, Hp.Cursor & U32>, Hp.integer.after(first, 127, start), Some{(payload, count)}, int) :
-    {Hp.with_taken(Hp.Cursor & String, _, cursor => size => Hp.literal.bytes(U32.is_ne(U32.and(first, 128), 0), cursor, size)) ==
+    {Hp.literal.length(_, U32.is_ne(U32.and(first, 128), 0)) ==
       Some{(next, text)} : Maybe<&1, Hp.Cursor & String>}
   body

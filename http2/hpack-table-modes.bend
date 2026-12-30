@@ -44,19 +44,43 @@ def resize(+n: U32, +st: Hp.State, modes: Index.Modes(Index.entries(st))) -> Ind
   Hp.State{+xs, used, capacity, allowed, pending, minimum} = st
   trimmed(Hp.table.trim(xs, n), n, allowed, pending, minimum, trim(xs, True{}, Nil{}, n, 0, modes, Unit{}))
 
+def keep(fits: Bool, +field: Hp.Field, +xs: List<&2, Hp.Field>, +used: U32,
+    mode: {Match.mode(field) == 0 : U32}, modes: Index.Modes(xs)) -> Index.Modes(items(Hp.table.keep(fits, field, xs, used))):
+  match fits:
+    case True{}: (mode, modes)
+    case False{}: Unit{}
+
+def restore(+field: Hp.Field, +room: U32, r: List<&2, Hp.Field> & U32,
+    mode: {Match.mode(field) == 0 : U32}, modes: Index.Modes(items(r))) -> Index.Modes(items(Hp.table.restore(field, room, r))):
+  (+xs, +used) = r
+  keep(U32.is_le(used, room), field, xs, used, mode, modes)
+
+def evict(+xs: List<&2, Hp.Field>, +used: U32, +room: U32, modes: Index.Modes(xs)) -> Index.Modes(items(Hp.table.evict(xs, used, room))):
+  match xs:
+    case Nil{}: Unit{}
+    case Con{+f, +tail}:
+      (mode, rest) = modes
+      restore(f, room, Hp.table.evict(tail, used, room), mode, evict(tail, used, room, rest))
+
+def prepend(+field: Hp.Field, +cost: U32, r: List<&2, Hp.Field> & U32,
+    mode: {Match.mode(field) == 0 : U32}, modes: Index.Modes(items(r))) -> Index.Modes(items(Hp.table.prepend(field, cost, r))):
+  (xs, used) = r
+  (mode, modes)
+
 def add(room: Bool, +f: Hp.Field, +xs: List<&2, Hp.Field>, +used: U32, +capacity: U32, +allowed: U32,
     +pending: Maybe<&2, U32>, +minimum: Maybe<&2, U32>, mode: {Match.mode(f) == 0 : U32}, modes: Index.Modes(xs)) ->
-    Index.Modes(Index.entries(Hp.table.add(room, f, xs, used, capacity, allowed, pending, minimum))):
+    Index.Modes(Index.entries(Hp.table.add(room, f, Hp.field.size(f), xs, used, capacity, allowed, pending, minimum))):
   match room:
     case True{}: (mode, modes)
     case False{}:
-      +all : List<&2, Hp.Field> = Con{f, xs}
-      trimmed(Hp.table.trim(all, capacity), capacity, allowed, pending, minimum,
-        trim(all, True{}, Nil{}, capacity, 0, (mode, modes), Unit{}))
+      +cost = Hp.field.size(f)
+      +left = U32.sub(capacity, cost)
+      trimmed(Hp.table.prepend(f, cost, Hp.table.evict(xs, used, left)), capacity, allowed, pending, minimum,
+        prepend(f, cost, Hp.table.evict(xs, used, left), mode, evict(xs, used, left, modes)))
 
 def oversize(big: Bool, +f: Hp.Field, +xs: List<&2, Hp.Field>, +used: U32, +capacity: U32, +allowed: U32,
     +pending: Maybe<&2, U32>, +minimum: Maybe<&2, U32>, mode: {Match.mode(f) == 0 : U32}, modes: Index.Modes(xs)) ->
-    Index.Modes(Index.entries(Hp.table.oversize(big, f, xs, used, capacity, allowed, pending, minimum))):
+    Index.Modes(Index.entries(Hp.table.oversize(big, f, Hp.field.size(f), xs, used, capacity, allowed, pending, minimum))):
   match big:
     case True{}: Unit{}
     case False{}:

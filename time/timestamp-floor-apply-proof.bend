@@ -1,7 +1,7 @@
 import Base
 import ./pure.bend as T
 import ./timestamp-word-value-proof.bend as V
-import bend-kit-int@0.3.1.0/int.bend as I
+import bend-kit-int@0.3.2.0/int.bend as I
 import ../int/word-model.bend as M
 import ./word64-proof.bend as B64
 
@@ -62,6 +62,16 @@ def negative(+a: Word(64n),+q: Word(64n),+r: Word(64n),+d: Word(64n),+s: U32,+n:
      Equal.cong(U32,Maybe<&2,T.DateTime>,v => T.DateTime.at(T.Date.of_days(B64.of(d)),v,n),U32.add(I.I64.to_u32(B64.of(r)),86400),s,rest(r,s,rs))))
 
 # of_instant divides the seconds of an instant by the seconds of a day.
+def projections(qr: I.W64 & I.W64,+n: U32) ->
+  {T.DateTime.split(qr,n) == T.DateTime.floor(I.I64.is_neg(I.I64{I.W64.snd(qr)}),I.I64{I.W64.fst(qr)},I.I64{I.W64.snd(qr)},n) : Maybe<&2,T.DateTime>}:
+  (q,r) = qr
+  {==}
+
+def split(+v: I.I64,+n: U32) ->
+  {T.DateTime.of_instant(T.Instant{v,n}) == T.DateTime.floor(I.I64.is_neg(I.I64.mod(v,T.i64(86400))),I.I64.div(v,T.i64(86400)),I.I64.mod(v,T.i64(86400)),n) : Maybe<&2,T.DateTime>}:
+  match v:
+    case I.I64{x}: projections(I.W64.divmod(True{},x,I.W64{0,86400}),n)
+
 def instant(+v: I.I64,+n: U32) -> {T.DateTime.of_instant(T.Instant{v,n}) == run(V.bits(v),day_word(),n) : Maybe<&2,T.DateTime>}:
   +p = T.i64(86400)
   +q = I.I64.div(v,p)
@@ -70,4 +80,4 @@ def instant(+v: I.I64,+n: U32) -> {T.DateTime.of_instant(T.Instant{v,n}) == run(
     {T.DateTime.of_instant(T.Instant{v,n}) == T.DateTime.floor(I.I64.is_neg(B64.of(M.Int.mod(64n,True{},V.bits(v),day_word()))),_,B64.of(M.Int.mod(64n,True{},V.bits(v),day_word())),n) : Maybe<&2,T.DateTime>}
   %B64.result(r,M.Int.mod(64n,True{},V.bits(v),day_word()),B64.mod(v,p)) :
     {T.DateTime.of_instant(T.Instant{v,n}) == T.DateTime.floor(I.I64.is_neg(_),q,_,n) : Maybe<&2,T.DateTime>}
-  {==}
+  split(v,n)

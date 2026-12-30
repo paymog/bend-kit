@@ -2,7 +2,7 @@
 import Base
 import bend-kit-json@0.9.3.0/json.bend as Json
 import ../number-scan-proof.bend as NumScan
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 import ../structure-proof.bend as Tr
 import ./list-proof.bend as Wire
 import ./value-model.bend as Model

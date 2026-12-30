@@ -83,17 +83,17 @@ def show_go(f: Nat, +b: New.W64, +acc: String, z: Bool, qr: New.W64 & New.W64) -
     case 1n+ +g False{}:
       (+q, +r) = qr
       +acc2 = {SCon{New.Radix.digit(U32.from_nat(New.W64.to_nat(r))), acc} : String}
-      +l = New.W64.show.go(g, b, acc2, New.W64.is_zero(q), New.W64.udivmod(64n, q, b))
+      +l = New.W64.show.go(g, b, acc2, New.W64.is_zero(q), New.W64.quotrem(q, b))
       %Shift.ref_to_nat(r) : {l == M.Int.show.go(g, 64n, H.word(b), SCon{Own.Radix.digit(U32.from_nat(_)), acc},
         M.Int.is_zero(64n, H.word(q)), M.Int.udivmod.go(64n, H.word(q), 64n, H.word(b))) : String}
       %digit(U32.from_nat(New.W64.to_nat(r))) : {l == M.Int.show.go(g, 64n, H.word(b), SCon{_, acc}, M.Int.is_zero(64n, H.word(q)), M.Int.udivmod.go(64n, H.word(q), 64n, H.word(b))) : String}
       %O.ref_is_zero(q) : {l == M.Int.show.go(g, 64n, H.word(b), acc2, _, M.Int.udivmod.go(64n, H.word(q), 64n, H.word(b))) : String}
-      %D.ref_udivmod(q, b) : {l == M.Int.show.go(g, 64n, H.word(b), acc2, New.W64.is_zero(q), _) : String}
-      show_go(g, b, acc2, New.W64.is_zero(q), New.W64.udivmod(64n, q, b))
+      %D.ref_quotrem(q, b) : {l == M.Int.show.go(g, 64n, H.word(b), acc2, New.W64.is_zero(q), _) : String}
+      show_go(g, b, acc2, New.W64.is_zero(q), New.W64.quotrem(q, b))
 
 def show_u(+b: New.W64, +w: New.W64) -> {New.W64.show.u(b, w) == M.Int.show.u(64n, H.word(b), H.word(w)) : String}:
-  %D.ref_udivmod(w, b) : {New.W64.show.u(b, w) == M.Int.show.go(64n, 64n, H.word(b), SNil{}, False{}, _) : String}
-  show_go(64n, b, SNil{}, False{}, New.W64.udivmod(64n, w, b))
+  %D.ref_quotrem(w, b) : {New.W64.show.u(b, w) == M.Int.show.go(64n, 64n, H.word(b), SNil{}, False{}, _) : String}
+  show_go(64n, b, SNil{}, False{}, New.W64.quotrem(w, b))
 
 def show_if(neg: Bool, +b: New.W64, +w: New.W64) -> {New.W64.show.if(neg, b, w) == M.Int.show.if(neg, 64n, H.word(b), H.word(w)) : String}:
   match neg:

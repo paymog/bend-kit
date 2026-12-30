@@ -1,8 +1,8 @@
 # Clocks, Duration and Instant, Gregorian dates, RFC 3339 and HTTP-date text, and TZif time zones. Source: https://github.com/paymog/bend-kit/tree/main/time
 import Base
-import bend-kit-int@0.3.1.0/int.bend as Int
-import bend-kit-fmt@0.1.0.0/fmt.bend as Fmt
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-int@0.3.2.0/int.bend as Int
+import bend-kit-fmt@0.1.1.0/fmt.bend as Fmt
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 
 # secs + nanos / 10^9 seconds, with nanos below 10^9: -0.5 s is Duration{-1, 500000000}.
 type Duration is Data:
@@ -253,12 +253,15 @@ def DateTime.floor(neg: Bool, q: Int.I64, r: Int.I64, n: U32) -> Maybe<&2, DateT
     case False{}:
       DateTime.at(Date.of_days(q), Int.I64.to_u32(r), n)
 
+def DateTime.split(qr: Int.W64 & Int.W64, n: U32) -> Maybe<&2, DateTime>:
+  (q, +r) = qr
+  DateTime.floor(Int.I64.is_neg(Int.I64{r}), Int.I64{q}, Int.I64{r}, n)
+
 # The UTC date and time of i, or None outside years 0 to 9999.
 def DateTime.of_instant(i: Instant) -> Maybe<&2, DateTime>:
   match i:
-    case Instant{+s, n}:
-      +r = Int.I64.mod(s, i64(86400))
-      DateTime.floor(Int.I64.is_neg(r), Int.I64.div(s, i64(86400)), r, n)
+    case Instant{Int.I64{s}, n}:
+      DateTime.split(Int.W64.divmod(True{}, s, Int.W64{0, 86400}), n)
 
 # Text
 # ----
@@ -297,14 +300,29 @@ def frac.go(f: Nat, z: Bool, +n: U32, +w: Nat) -> String:
         case False{}:
           pad(n, w)
 
+def frac.if(zero: Bool, +n: U32) -> String:
+  match zero:
+    case True{}: ""
+    case False{}: SCon{'.', frac.go(8n, U32.is_eq((n % 10 : U32), 0), n, 9n)}
+
 def frac(+n: U32) -> String:
-  Bool.pick(String, U32.is_eq(n, 0), "", SCon{'.', frac.go(8n, U32.is_eq((n % 10 : U32), 0), n, 9n)})
+  frac.if(U32.is_eq(n, 0), n)
+
+# Prepend at least w digits. Keep any higher digits for unchecked DateTime values.
+def field(w: Nat, +x: U32, tail: String) -> String:
+  match w:
+    case 0n: U32.show.go(10n, x, tail)
+    case 1n+k: field(k, (x / 10 : U32), SCon{Chr{(48 + x % 10 : U32)}, tail})
 
 def DateTime.rfc3339(t: DateTime) -> String:
   match t:
     case DateTime{Date{y, mo, d}, h, mi, s, n}:
-      String.concat([pad(y, 4n), "-", pad(mo, 2n), "-", pad(d, 2n), "T", pad(h, 2n), ":",
-        pad(mi, 2n), ":", pad(s, 2n), frac(n), "Z"])
+      seconds = field(2n, s, frac(n) ++ "Z")
+      minutes = field(2n, mi, SCon{':', seconds})
+      hours = field(2n, h, SCon{':', minutes})
+      day = field(2n, d, SCon{'T', hours})
+      month = field(2n, mo, SCon{'-', day})
+      field(4n, y, SCon{'-', month})
 
 def fmt.map(~f: DateTime -> String, m: Maybe<&2, DateTime>) -> Maybe<&2, String>:
   match m:
@@ -503,31 +521,65 @@ def rfc3339.shift(m: Maybe<&2, Instant>, +west: U32, +hh: U32, +mm: U32) -> Mayb
       Bool.pick(Maybe<&2, Instant>, Bool.and(U32.is_le(hh, 23), U32.is_le(mm, 59)),
         Some{Instant.add(i, Bool.pick(Duration, U32.is_eq(west, 1), off, Duration.neg(off)))}, None{})
 
+# mk already validated the nanoseconds. A zero offset needs no normalization.
+def rfc3339.offset(utc: Bool, m: Maybe<&2, Instant>, west: U32, hh: U32, mm: U32) -> Maybe<&2, Instant>:
+  match utc:
+    case True{}: m
+    case False{}: rfc3339.shift(m, west, hh, mm)
+
 def rfc3339.fin(p: P) -> Maybe<&2, Instant>:
   match p:
-    case P{Con{mm, Con{hh, Con{west, Con{n, Con{s, Con{mi, Con{h, Con{d, Con{mo, Con{y, Nil{}}}}}}}}}}}, SNil{}}:
-      rfc3339.shift(mk(DateTime{Date{y, mo, d}, h, mi, s, n}), west, hh, mm)
+    case P{Con{+mm, Con{+hh, Con{west, Con{n, Con{s, Con{mi, Con{h, Con{d, Con{mo, Con{y, Nil{}}}}}}}}}}}, SNil{}}:
+      rfc3339.offset(Bool.and(U32.is_zero(hh), U32.is_zero(mm)),
+        mk(DateTime{Date{y, mo, d}, h, mi, s, n}), west, hh, mm)
     case _:
       None{}
+
+def next(~f: P -> Maybe<&2, Instant>, m: Maybe<&2, P>) -> Maybe<&2, Instant>:
+  match m:
+    case None{}: None{}
+    case Some{p}: f(p)
+
+def rfc3339.zone(p: P) -> Maybe<&2, Instant>:
+  next(~rfc3339.fin, zone(p))
+
+def rfc3339.fraction(p: P) -> Maybe<&2, Instant>:
+  next(~rfc3339.zone, secfrac(p))
+
+def rfc3339.seconds(p: P) -> Maybe<&2, Instant>:
+  next(~rfc3339.fraction, num(2n, p))
+
+def rfc3339.before_seconds(p: P) -> Maybe<&2, Instant>:
+  next(~rfc3339.seconds, lit(58, p))
+
+def rfc3339.minutes(p: P) -> Maybe<&2, Instant>:
+  next(~rfc3339.before_seconds, num(2n, p))
+
+def rfc3339.before_minutes(p: P) -> Maybe<&2, Instant>:
+  next(~rfc3339.minutes, lit(58, p))
+
+def rfc3339.clock(p: P) -> Maybe<&2, Instant>:
+  next(~rfc3339.before_minutes, num(2n, p))
+
+def rfc3339.before_clock(p: P) -> Maybe<&2, Instant>:
+  next(~rfc3339.clock, lit2(84, 116, p))
+
+def rfc3339.day(p: P) -> Maybe<&2, Instant>:
+  next(~rfc3339.before_clock, num(2n, p))
+
+def rfc3339.before_day(p: P) -> Maybe<&2, Instant>:
+  next(~rfc3339.day, lit(45, p))
+
+def rfc3339.month(p: P) -> Maybe<&2, Instant>:
+  next(~rfc3339.before_day, num(2n, p))
+
+def rfc3339.before_month(p: P) -> Maybe<&2, Instant>:
+  next(~rfc3339.month, lit(45, p))
 
 # An RFC 3339 date-time (§5.6), such as 1985-04-12T23:20:50.52Z or 1996-12-19T16:39:57-08:00.
 # T and Z may be lowercase. A leap second (:60) is refused, as Instant has none.
 def rfc3339.parse(s: String) -> Maybe<&2, Instant>:
-  do Maybe<&2, Instant>:
-    a : P <- num(4n, P{Nil{}, s})
-    b : P <- lit(45, a)
-    c : P <- num(2n, b)
-    d : P <- lit(45, c)
-    e : P <- num(2n, d)
-    f : P <- lit2(84, 116, e)
-    g : P <- num(2n, f)
-    h : P <- lit(58, g)
-    i : P <- num(2n, h)
-    j : P <- lit(58, i)
-    k : P <- num(2n, j)
-    l : P <- secfrac(k)
-    m : P <- zone(l)
-    rfc3339.fin(m)
+  next(~rfc3339.before_month, num(4n, P{Nil{}, s}))
 
 def http_date.fin(p: P) -> Maybe<&2, Instant>:
   match p:

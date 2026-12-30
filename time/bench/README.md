@@ -1,11 +1,11 @@
 # Time benchmark
 
-This times an RFC 3339 round trip: format an instant as UTC text, then parse the text back to Unix seconds.
+This times RFC 3339 formatting and parsing in separate processes. Each parser gets its input before the timer starts.
 
 ## Run
 
 ```sh
-python3 run.py      # 3 runs per variant, median
+python3 run.py      # 3 runs per operation and variant, best time
 python3 run.py 5    # 5 runs
 ```
 
@@ -13,7 +13,7 @@ You need `bend`, `cc`, `cargo`, `bun`, `node`, and `python3`. Binaries go to `ou
 
 ## The input
 
-N = 4096 instants, whole seconds, from t = -2208988800 (1900-01-01T00:00:00Z) in steps of 3155761 s, so they span 1900 to 2309 and include instants before the epoch. Each program formats t as `YYYY-MM-DDTHH:MM:SSZ`, parses that text back, and adds the text's byte values and the parsed seconds (as a wrapping `u32`) to the checksum.
+N = 4096 instants, whole seconds, from t = -2208988800 (1900-01-01T00:00:00Z) in steps of 3155761 s, so they span 1900 to 2309 and include instants before the epoch. The format run writes `YYYY-MM-DDTHH:MM:SSZ` and sums the text's byte values. The parse run sums the Unix seconds as a wrapping `u32`.
 
 | language | format | parse |
 |---|---|---|
@@ -27,18 +27,18 @@ Rust's standard library has no calendar, so the Rust side uses chrono.
 
 ## Results
 
-M4 Pro, macOS, 2026-12-23. Bend 2.0.40, Apple clang 21.0.0 (`-O2`), rustc 1.100.1, Bun 1.4.4, Node 24.22.1, Python 3.15.2. Median of five runs.
+M4 Pro, macOS, 2026-12-30. Bend 2.0.40, Apple clang 21.0.0 (`-O2`), rustc 1.100.1, Bun 1.4.4, Node 24.22.1, Python 3.15.2. Best of five runs.
 
-| variant | trip ms | us per trip | vs fastest |
-|---:|---:|---:|---:|
-| C | 13.7 | 3.35 | 79.3x |
-| Rust | 0.2 | 0.04 | 1.0x |
-| Bun | 1.5 | 0.37 | 8.8x |
-| Node | 4.6 | 1.13 | 26.7x |
-| Python | 8.2 | 2.01 | 47.6x |
-| Bend | 4.1 | 1.00 | 23.7x |
+| variant | format ms | parse ms |
+|---:|---:|---:|
+| C | 1.987 | 11.718 |
+| Rust | 0.138 | 0.089 |
+| Bun | 1.199 | 0.489 |
+| Node | 5.473 | 0.543 |
+| Python | 6.422 | 0.759 |
+| Bend | 1.355 | 0.588 |
 
-Every program prints the checksum 1872943518.
+Every program prints 4481438 for format and 1868462080 for parse.
 
 ## TZif parse (2026-12-27)
 
@@ -54,7 +54,8 @@ The two versions agree on 2,329 cut or corrupted copies of six zone files. Versi
 ## Reading it
 
 - The calendar math runs on `U32`. The seconds are an `Int.I64`, two `U32` halves. With the bit-list `I64` of `int` 0.2.0.0, a trip took 254.69 us.
-- C is slower than Bun and Python here. Its time is in macOS libc (`gmtime_r`, `strftime`, `strptime`, `timegm`); it was not profiled.
+- Formatting splits seconds into days and a remainder with one signed 64-bit division. Parsing uses multiplication instead.
+- C parsing uses macOS libc (`strptime`, `timegm`); it was not profiled.
 
 ## Caveats
 

@@ -1,6 +1,6 @@
 # Subprocesses and process-level OS access, with byte-exact input and output.
 import Base
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 import ./pure.bend as Pure
 
 # Environment entries are KEY=VALUE; they override inherited variables.

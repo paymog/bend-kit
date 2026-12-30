@@ -2,9 +2,9 @@
 import Base
 import ../camber/camber.bend as C
 import bend-kit-http@0.50.3.0/pure.bend as Pure
-import ../template/template.bend as T
+import bend-kit-template@0.5.2.0/template.bend as T
 import ../markdown/markdown.bend as M
-import ../encoding/encoding.bend as Enc
+import bend-kit-encoding@0.6.3.0/encoding.bend as Enc
 
 type Law is Data:
   Law{name: String, doc: String, statement: String}

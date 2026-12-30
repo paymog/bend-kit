@@ -1,6 +1,6 @@
 import Base
 import ../bytes/bytes.bend as Local
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 
 def canonical(b: Bytes.Bytes) -> Bool:
   match b:

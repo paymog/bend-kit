@@ -66,20 +66,25 @@ def check_rows(name, result):
 
 
 def execute(name, run, count, order=CONTROLS):
-    r = subprocess.run([*run, str(count)], cwd=HERE, env=ENV, capture_output=True, text=True)
-    if r.returncode != 0:
-        sys.exit(f"{name} failed:\n{r.stdout}\n{r.stderr}")
-    result = parse(r.stdout)
+    ops = OPS + (BEND_LIST if name == "Bend" else [])
     if name in ("Bun", "Node"):
-        for mode in order:
-            r = subprocess.run([*run, str(count), mode], cwd=HERE, env=ENV, capture_output=True, text=True)
-            if r.returncode != 0:
-                sys.exit(f"{name} {mode} failed:\n{r.stdout}\n{r.stderr}")
-            control = parse(r.stdout)
-            expected = {f"{mode}_{op}" for op in ["identity", "gcd", "lcm", "isqrt"]}
-            if set(control) != expected:
-                sys.exit(f"missing or extra control rows: {name}: {mode}")
-            result.update(control)
+        ops += WARM_PACKED + [f"{mode}_{op}" for mode in order
+                              for op in ("identity", "gcd", "lcm", "isqrt")]
+    result = {}
+    for index, op in enumerate(ops):
+        args = [op]
+        if name == "Bend":
+            args = [str(index)]
+        elif op in CONTROL_OPS:
+            mode, kernel = op.rsplit("_", 1)
+            args = [kernel, mode]
+        r = subprocess.run([*run, str(count), *args], cwd=HERE, env=ENV, capture_output=True, text=True)
+        if r.returncode != 0:
+            sys.exit(f"{name} {op} failed:\n{r.stdout}\n{r.stderr}")
+        row = parse(r.stdout)
+        if set(row) != {op}:
+            sys.exit(f"expected only {name} {op}, got {row}")
+        result.update(row)
     return result
 
 
@@ -106,7 +111,8 @@ def main():
             order = CONTROL_ORDERS[index % len(CONTROL_ORDERS)]
             if name in ("Bun", "Node"):
                 print(f"{name} run {index + 1} mode order: {' -> '.join(order)}", file=sys.stderr)
-            runs.append(execute(name, run, 2097152, order))
+            count = int(sys.argv[2]) if len(sys.argv) > 2 else 2097152
+            runs.append(execute(name, run, count, order))
         measured = OPS + (BEND_LIST if name == "Bend" else [])
         if name in ("Bun", "Node"):
             measured += WARM_PACKED + CONTROL_OPS
@@ -133,6 +139,12 @@ def main():
             sys.exit(f"checksum mismatch in {op}: {seen}")
 
     names = list(table)
+    print("Best times (ms):")
+    print("| op | " + " | ".join(names) + " |")
+    print("|---|" + "---:|" * len(names))
+    for op in OPS:
+        print(f"| {op} | " + " | ".join(f"{min(row[op][0] for row in all_runs[n]):,.3f}" for n in names) + " |")
+    print("\nMedian times (ms):")
     print("| op | " + " | ".join(names) + " |")
     print("|---|" + "---:|" * len(names))
     for op in OPS:

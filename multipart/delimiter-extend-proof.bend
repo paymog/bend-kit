@@ -1,8 +1,9 @@
 import Base
-import bend-kit-bytes@0.4.2.0/bytes.bend as B
+import bend-kit-bytes@0.4.4.0/bytes.bend as B
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 import ./multipart.bend as Mp
+import ./scan-proof.bend as Scan
 import ./packed-append-proof.bend as Bytes
 import ./packed-slice-proof.bend as Slice
 import ./parser-step-proof.bend as Step
@@ -122,8 +123,12 @@ def kind_case(before: Bool, raw: B.Bytes & U32, +i: U32, +dlen: U32, out: List<&
 def step_link(before: Bool, +a: Bytes.View, +d: String, +dlen: U32, -out: List<&1, Mp.Item>) ->
     {Mp.step(prefix_case(before), d, dlen, Bytes.wire(a), out) == classify(before, B.find(Bytes.wire(a), d), dlen, out) : Mp.Step}:
   match before:
-    case True{}: {==}
-    case False{}: {==}
+    case True{}:
+      %Scan.find(d, Bytes.wire(a)) : {Mp.step(Mp.Pre{}, d, dlen, Bytes.wire(a), out) == Mp.pre.hit(dlen, _, out) : Mp.Step}
+      {==}
+    case False{}:
+      %Scan.find(d, Bytes.wire(a)) : {Mp.step(Mp.Content{}, d, dlen, Bytes.wire(a), out) == Mp.text.hit(dlen, _, out) : Mp.Step}
+      {==}
 
 def kind_link(before: Bool, +a: Bytes.View, +i: U32, +dlen: U32, -out: List<&1, Mp.Item>) ->
     {classify(before, (Bytes.wire(a), Some{i}), dlen, out) == kind_case(before, Mp.suffix.at(Bytes.wire(a), i, dlen), i, dlen, out) : Mp.Step}:

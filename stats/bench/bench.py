@@ -35,10 +35,13 @@ def histogram(v):
     return float(sum((i + 1) * n for i, n in enumerate(counts)))
 
 for op, f in [("mean", statistics.fmean), ("variance", variance), ("median", statistics.median), ("histogram", histogram)]:
+    if op != sys.argv[2]:
+        continue
     t0 = time.perf_counter()
     r = f(v)
     ms = (time.perf_counter() - t0) * 1e3
     print(f"{op}\t{ms:.3f}\t{mix(r)}")
+    sys.exit()
 
 def integer_inputs(n):
     pairs = [(0, 0), (0, 0xFFFFFFFF), (0xFFFFFFFF, 0),
@@ -62,6 +65,8 @@ def checked_lcm(a, b):
 pairs = integer_inputs(int(sys.argv[1]) if len(sys.argv) > 1 else 2097152)
 for op, f in [("gcd", math.gcd), ("lcm", checked_lcm),
               ("isqrt", lambda a, b: math.isqrt(a))]:
+    if op != sys.argv[2]:
+        continue
     t0 = time.perf_counter()
     checksum = 0
     for a, b in pairs:
@@ -69,10 +74,14 @@ for op, f in [("gcd", math.gcd), ("lcm", checked_lcm),
     ms = (time.perf_counter() - t0) * 1e3
     print(f"{op}\t{ms:.3f}\t{checksum}")
 
+if not sys.argv[2].startswith("packed_"):
+    sys.exit()
 packed = array.array("I", (word for pair in pairs for word in pair))
 assert packed.itemsize == 4
 for op, f in [("packed_identity", lambda a, b: a), ("packed_gcd", math.gcd),
               ("packed_lcm", checked_lcm), ("packed_isqrt", lambda a, b: math.isqrt(a))]:
+    if op != sys.argv[2]:
+        continue
     t0 = time.perf_counter()
     checksum = 0
     for i in range(0, len(packed), 2):

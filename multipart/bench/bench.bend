@@ -1,7 +1,7 @@
 # Multipart benchmark: encode and decode one fixed form (see README.md).
 import Base
 import ../../time/time.bend as Time
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 import ../multipart.bend as Mp
 
 def B() -> String:
@@ -128,13 +128,38 @@ def op.decode(b: Bytes.Bytes) -> IO(Unit):
   do IO<Unit>:
     t0 : Time.Duration <- Time.mono()
     stop.dec("decode", t0, Mp.decode(B(), b))
-    op.small(Bytes.length(body(Mp.encode(B(), small.go(8n, 0)))))
 
 def op.encode(parts: List<&1, Mp.Part>) -> IO(Unit):
   do IO<Unit>:
     t0 : Time.Duration <- Time.mono()
     stop.enc("encode", t0, Mp.encode(B(), parts))
-    op.decode(body(Mp.encode(B(), form())))
+
+def chunks(n: Nat, +i: U32, r: Bytes.Bytes & Bytes.Bytes) -> List<&1, Bytes.Bytes>:
+  match n:
+    case 0n:
+      (b, chunk) = r
+      [chunk]
+    case 1n+p:
+      (b, chunk) = r
+      Con{chunk, chunks(p, (i + 16384 : U32), Bytes.slice(b, i, 16384))}
+
+def op.stream(cs: List<&1, Bytes.Bytes>) -> IO(Unit):
+  do IO<Unit>:
+    t0 : Time.Duration <- Time.mono()
+    stop.dec("stream", t0, Mp.decode.chunks(B(), cs))
+
+def run(args: List<&1, String>) -> IO(Unit):
+  match args:
+    case Con{_, Con{"encode", _}}:
+      op.encode(form())
+    case Con{_, Con{"decode", _}}:
+      op.decode(body(Mp.encode(B(), form())))
+    case Con{_, Con{"stream", _}}:
+      op.stream(chunks(64n, 16384, Bytes.slice(body(Mp.encode(B(), form())), 0, 16384)))
+    case _:
+      op.small(Bytes.length(body(Mp.encode(B(), small.go(8n, 0)))))
 
 def main() -> IO(Unit):
-  op.encode(form())
+  do IO<Unit>:
+    args : List<&1, String> <- IO.args()
+    run(args)

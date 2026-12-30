@@ -1,6 +1,7 @@
 """Multipart benchmark: Python (see README.md). The stdlib has no form-data encoder, so encode is left out."""
 import email.parser
 import email.policy
+import sys
 import time
 
 B = b"bend-kit-0123456789abcdef0123456789abcdef"
@@ -42,11 +43,13 @@ def total(parts: list[tuple[bytes, bytes]]) -> int:
 
 
 def main():
-    raw = body()
-    t0 = time.perf_counter()
-    parts = decode(raw)
-    ms = (time.perf_counter() - t0) * 1000
-    print(f"decode\t{ms:.3f}\t{total(parts)}")
+    if sys.argv[1] == "decode":
+        raw = body()
+        t0 = time.perf_counter()
+        parts = decode(raw)
+        ms = (time.perf_counter() - t0) * 1000
+        print(f"decode\t{ms:.3f}\t{total(parts)}")
+        return
 
     small = b"".join(b"--%s\r\nContent-Disposition: form-data; name=\"field%d\"\r\n\r\nvalue %d\r\n" % (B, i, i) for i in range(8))
     small += b"--" + B + b"--\r\n"

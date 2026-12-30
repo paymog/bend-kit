@@ -1,6 +1,6 @@
 # multipart/form-data (RFC 7578): encode and stream-decode over Bytes. Source: https://github.com/paymog/bend-kit/tree/main/multipart
 import Base
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 
 # Names, filenames, and header values are byte strings, one Char per octet, as in Http.
 # Bodies are Bytes and pass through untouched, so binary payloads keep every octet.
@@ -256,6 +256,55 @@ def boundary.get(ct: String) -> Maybe<&2, String>:
 
 # ---- encoder
 
+# Keep the first two delimiter octets in registers. Only read the second
+# after a first-byte match, then resume the usual Bytes.at comparison.
+def scan.second(r: Array<U32> & U32, d: U32, t: String, +j: U32) -> Array<U32> & Bool:
+  (a, v) = r
+  Bytes.at.go(t, U32.is_eq(v, d), Bytes.peek(a, (j + 1 : U32)), (j + 1 : U32))
+
+def scan.tail(ok: Bool, a: Array<U32>, +d: U32, t: String, +j: U32) -> Array<U32> & Bool:
+  match ok:
+    case False{}:
+      (a, False{})
+    case True{}:
+      scan.second(Bytes.peek(a, j), d, t, j)
+
+def scan.head(r: Array<U32> & U32, +c: U32, +d: U32, t: String, +j: U32) -> Array<U32> & Bool:
+  (a, v) = r
+  scan.tail(U32.is_eq(v, c), a, d, t, j)
+
+def scan(f: Nat, r: Array<U32> & Bool, +c: U32, +d: U32, +t: String, +i: U32) -> Array<U32> & Maybe<&2, U32>:
+  match f:
+    case 0n:
+      (a, hit) = r
+      (a, Bool.pick(Maybe<&2, U32>, hit, Some{i}, None{}))
+    case 1n+p:
+      (a, hit) = r
+      match hit:
+        case True{}:
+          (a, Some{i})
+        case False{}:
+          +j = (i + 1 : U32)
+          scan(p, scan.head(Bytes.peek(a, j), c, d, t, (j + 1 : U32)), c, d, t, j)
+
+def search.at(none: Bool, +len: U32, buf: Array<U32>, +c: U32, +d: U32, +t: String, +f: U32) -> Bytes.Bytes & Maybe<&2, U32>:
+  match none:
+    case True{}:
+      (Bytes.Bytes{len, buf}, None{})
+    case False{}:
+      Bytes.find.fin(len, scan(U32.to_nat(f), Bytes.at(buf, SCon{Chr{c}, SCon{Chr{d}, t}}, 0), c, d, t, 0))
+
+def search(needle: String, b: Bytes.Bytes) -> Bytes.Bytes & Maybe<&2, U32>:
+  match needle:
+    case SCon{Chr{+c}, SCon{Chr{+d}, +t}}:
+      Bytes.Bytes{+len, buf} = b
+      +m = Bytes.count(SCon{Chr{c}, SCon{Chr{d}, t}}, 0)
+      search.at(Bool.or(U32.is_lt(len, m), U32.is_lt((len - m : U32), 0)), len, buf, c, d, t, (len - m - 0 : U32))
+    case SNil{}:
+      Bytes.find(b, SNil{})
+    case SCon{c, SNil{}}:
+      Bytes.find(b, SCon{c, SNil{}})
+
 def enc.fname(m: Maybe<&2, String>) -> String:
   match m:
     case None{}:
@@ -304,7 +353,7 @@ def enc.part(acc: Result<&1, &1, String, List<&1, Bytes.Bytes>>, p: Part, +b: St
       Fail{e}
     case Done{xs}:
       Part{name, fname, +ct, body} = p
-      enc.body(enc.ctype.ok(ct), Bytes.find(body, delim), enc.head(b, name, fname, ct), xs)
+      enc.body(enc.ctype.ok(ct), search(delim, body), enc.head(b, name, fname, ct), xs)
 
 def enc.fin(+b: String, acc: Result<&1, &1, String, List<&1, Bytes.Bytes>>) -> Result<&1, &1, String, Bytes.Bytes>:
   match acc:
@@ -612,13 +661,13 @@ def text.hit(+dlen: U32, r: Bytes.Bytes & Maybe<&2, U32>, out: List<&1, Item>) -
 def step(st: Stage, +delim: String, +dlen: U32, buf: Bytes.Bytes, out: List<&1, Item>) -> Step:
   match st:
     case Pre{}:
-      pre.hit(dlen, Bytes.find(buf, delim), out)
+      pre.hit(dlen, search(delim, buf), out)
     case After{}:
       after.dash(Bytes.starts_with(buf, "--"), out)
     case Heads{}:
       heads.found(Bytes.find(buf, "\r\n\r\n"), out)
     case Content{}:
-      text.hit(dlen, Bytes.find(buf, delim), out)
+      text.hit(dlen, search(delim, buf), out)
     case End{}:
       Pause{End{}, Bytes.new(0), out}
 

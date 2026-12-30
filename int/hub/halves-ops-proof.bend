@@ -78,9 +78,9 @@ def ref_sdivmod(+a: New.W64, +b: New.W64) ->
     M.Int.sdivmod.fix(64n, New.W64.msb(a), New.W64.msb(b), M.Int.udivmod.go(64n, _, 64n, M.Int.abs(64n, H.word(b)))) : Word(64n) & Word(64n)}
   %ref_abs(b) : {D.pair(New.W64.divmod.if(False{}, True{}, a, b)) ==
     M.Int.sdivmod.fix(64n, New.W64.msb(a), New.W64.msb(b), M.Int.udivmod.go(64n, H.word(New.W64.abs(a)), 64n, _)) : Word(64n) & Word(64n)}
-  %D.ref_udivmod(New.W64.abs(a), New.W64.abs(b)) : {D.pair(New.W64.divmod.if(False{}, True{}, a, b)) ==
+  %D.ref_quotrem(New.W64.abs(a), New.W64.abs(b)) : {D.pair(New.W64.divmod.if(False{}, True{}, a, b)) ==
     M.Int.sdivmod.fix(64n, New.W64.msb(a), New.W64.msb(b), _) : Word(64n) & Word(64n)}
-  ref_fix(New.W64.msb(a), New.W64.msb(b), New.W64.udivmod(64n, New.W64.abs(a), New.W64.abs(b)))
+  ref_fix(New.W64.msb(a), New.W64.msb(b), New.W64.quotrem(New.W64.abs(a), New.W64.abs(b)))
 
 def ref_divmod_if(z: Bool, s: Bool, +a: New.W64, +b: New.W64) ->
   {D.pair(New.W64.divmod.if(z, s, a, b)) == M.Int.divmod.if(z, s, 64n, H.word(a), H.word(b)) : Word(64n) & Word(64n)}:
@@ -90,7 +90,7 @@ def ref_divmod_if(z: Bool, s: Bool, +a: New.W64, +b: New.W64) ->
     case False{} True{}:
       ref_sdivmod(a, b)
     case False{} False{}:
-      D.ref_udivmod(a, b)
+      D.ref_quotrem(a, b)
 
 def ref_divmod(+s: Bool, +a: New.W64, +b: New.W64) ->
   {D.pair(New.W64.divmod(s, a, b)) == M.Int.divmod(64n, s, H.word(a), H.word(b)) : Word(64n) & Word(64n)}:

@@ -1,3 +1,4 @@
+import sys
 import time
 
 REPS = 1 << 18
@@ -21,7 +22,11 @@ def lap(name, f, x, codes):
     print(f"{name}\t{ms:.3f}\t{chk(codes(y))}")
 
 
-lap("utf8_encode", str.encode, TEXT, iter)
-lap("utf8_decode", lambda b: b.decode("utf-8", "replace"), OCTETS, lambda s: map(ord, s))
-lap("hex_encode", bytes.hex, OCTETS, lambda s: map(ord, s))
-lap("hex_decode", bytes.fromhex, HEX, iter)
+if sys.argv[1] == "utf8_encode":
+    lap("utf8_encode", str.encode, TEXT, iter)
+if sys.argv[1] == "utf8_decode":
+    lap("utf8_decode", lambda b: b.decode("utf-8", "replace"), OCTETS, lambda s: map(ord, s))
+if sys.argv[1] == "hex_encode":
+    lap("hex_encode", bytes.hex, OCTETS, lambda s: map(ord, s))
+if sys.argv[1] == "hex_decode":
+    lap("hex_decode", bytes.fromhex, HEX, iter)

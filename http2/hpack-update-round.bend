@@ -3,14 +3,11 @@ import ./hpack.bend as Hp
 import ./hpack-integer-span.bend as Int
 import ./hpack-representation-wire.bend as Wire
 import ./hpack-step-round.bend as Step
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 
 # An update consumes bytes and fuel without marking a field as seen.
 def traverse.next(+fuel: Nat, +next: Hp.State, -b: Bytes.Bytes, +at: U32, +len: U32) ->
-    {Hp.with_step(Maybe<&1, Hp.State & List<&2, Hp.Field>>, Hp.Step{next, Hp.Cursor{b, at, len}, None{}}, state => cursor => field =>
-       Hp.with_end(Maybe<&1, Hp.State & List<&2, Hp.Field>>, cursor, cursor => ended =>
-         Hp.with_fields(Maybe<&1, Hp.State & List<&2, Hp.Field>>, Hp.decode.add(field, Nil{}, False{}), fields => seen =>
-           Hp.decode.go(fuel, ended, cursor, state, fields, seen)))) ==
+    {Hp.decode.loop(1n+fuel, Hp.BlockRead{Some{Hp.Step{next, Hp.Cursor{b, at, len}, None{}}}}, Nil{}, False{}) ==
       Hp.decode.go(fuel, U32.is_eq(at, len), Hp.Cursor{b, at, len}, next, Nil{}, False{}) : Maybe<&1, Hp.State & List<&2, Hp.Field>>}:
   {==}
 
@@ -19,11 +16,7 @@ def traverse(+fuel: Nat, -start: Hp.Cursor, +st: Hp.State, +next: Hp.State, -b: 
     {Hp.decode.go(1n+fuel, False{}, start, st, Nil{}, False{}) ==
       Hp.decode.go(fuel, U32.is_eq(at, len), Hp.Cursor{b, at, len}, next, Nil{}, False{}) : Maybe<&1, Hp.State & List<&2, Hp.Field>>}:
   %Equal.sym(Maybe<&1, Hp.Step>, Hp.decode.one(start, st, False{}), Some{Hp.Step{next, Hp.Cursor{b, at, len}, None{}}}, step) :
-    {Maybe.bind(&1, Hp.Step, Hp.State & List<&2, Hp.Field>, _, s =>
-       Hp.with_step(Maybe<&1, Hp.State & List<&2, Hp.Field>>, s, state => cursor => field =>
-         Hp.with_end(Maybe<&1, Hp.State & List<&2, Hp.Field>>, cursor, cursor => ended =>
-           Hp.with_fields(Maybe<&1, Hp.State & List<&2, Hp.Field>>, Hp.decode.add(field, Nil{}, False{}), fields => seen =>
-             Hp.decode.go(fuel, ended, cursor, state, fields, seen))))) ==
+    {Hp.decode.loop(1n+fuel, Hp.BlockRead{_}, Nil{}, False{}) ==
       Hp.decode.go(fuel, U32.is_eq(at, len), Hp.Cursor{b, at, len}, next, Nil{}, False{}) : Maybe<&1, Hp.State & List<&2, Hp.Field>>}
   traverse.next(fuel, next, b, at, len)
 

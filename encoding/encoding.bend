@@ -1,6 +1,6 @@
 # UTF-8 encoding and decoding between text and Bytes. Source: https://github.com/paymog/bend-kit/tree/main/encoding
 import Base
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 
 # UTF-8 (RFC 3629). Text is a String of code points; octets are Bytes.
 # Hex lives in Bytes: Bytes.to_hex and Bytes.from_hex.
@@ -69,21 +69,62 @@ def utf8.encode.go(s: String, o: Out) -> Out:
 def utf8.encode(+s: String) -> Bytes.Bytes:
   done(utf8.encode.go(s, Out{Bytes.alloc(utf8.size(s, 0)), 0, 0}))
 
-# Decoder state: continuation bytes still needed, the allowed range of the
-# next one, the code point so far, and the output reversed.
-type Utf8 is Data:
-  Utf8{need: U32, lo: U32, hi: U32, cp: U32, out: String}
+# Store decoded code points in chunks of 256. Newest chunks come first;
+# walking them backwards builds the output list once, in reading order.
+type Points is Type:
+  Points{buf: Array<U32>, count: Nat, chunks: List<&1, Array<U32>>}
 
-def utf8.bad(out: String) -> String:
-  SCon{Chr{65533}, out}
+def add.if(full: Bool, a: Array<U32>, +n: Nat, chunks: List<&1, Array<U32>>, c: U32) -> Points:
+  match full:
+    case True{}:
+      Points{Array.set(U32, Array.new(U32, 8n, 0), 0, c), 1n, Con{a, chunks}}
+    case False{}:
+      Points{Array.set(U32, a, U32.from_nat(n), c), 1n+n, chunks}
 
-def utf8.lead.multi(+b: U32, out: String) -> Utf8:
+def add(p: Points, c: U32) -> Points:
+  Points{a, +n, chunks} = p
+  add.if(Nat.is_eq(n, 256n), a, n, chunks, c)
+
+def last_index(n: Nat) -> U32:
+  match n:
+    case 0n:
+      0
+    case 1n+p:
+      U32.from_nat(p)
+
+def gather(n: Nat, r: Array<U32> & U32, acc: String) -> String:
+  match n:
+    case 0n:
+      acc
+    case 1n+ +p:
+      (a, c) = r
+      gather(p, Array.get(U32, a, last_index(p)), SCon{Chr{c}, acc})
+
+def finish.go(chunks: List<&1, Array<U32>>, acc: String) -> String:
+  match chunks:
+    case Nil{}:
+      acc
+    case Con{a, rest}:
+      finish.go(rest, gather(256n, Array.get(U32, a, 255), acc))
+
+def finish(p: Points) -> String:
+  Points{a, +n, chunks} = p
+  finish.go(chunks, gather(n, Array.get(U32, a, last_index(n)), SNil{}))
+
+# Continuations needed, next-byte range, partial code point, and output.
+type Utf8 is Type:
+  Utf8{need: U32, lo: U32, hi: U32, cp: U32, out: Points}
+
+def utf8.bad(out: Points) -> Points:
+  add(out, 65533)
+
+def utf8.lead.multi(+b: U32, out: Points) -> Utf8:
   +need = Bool.pick(U32, U32.is_lt(b, 224), 1, Bool.pick(U32, U32.is_lt(b, 240), 2, 3))
   +lo = Bool.pick(U32, U32.is_eq(b, 224), 160, Bool.pick(U32, U32.is_eq(b, 240), 144, 128))
   +hi = Bool.pick(U32, U32.is_eq(b, 237), 159, Bool.pick(U32, U32.is_eq(b, 244), 143, 191))
   Utf8{need, lo, hi, U32.and(b, U32.shrn(63, U32.to_nat(need))), out}
 
-def utf8.lead.high(+b: U32, out: String, bad: Bool) -> Utf8:
+def utf8.lead.high(+b: U32, out: Points, bad: Bool) -> Utf8:
   match bad:
     case True{}:
       Utf8{0, 128, 191, 0, utf8.bad(out)}
@@ -91,29 +132,29 @@ def utf8.lead.high(+b: U32, out: String, bad: Bool) -> Utf8:
       utf8.lead.multi(b, out)
 
 # WHATWG: a byte that cannot start a sequence decodes to U+FFFD.
-def utf8.lead(+b: U32, out: String, ascii: Bool) -> Utf8:
+def utf8.lead(+b: U32, out: Points, ascii: Bool) -> Utf8:
   match ascii:
     case True{}:
-      Utf8{0, 128, 191, 0, SCon{Chr{b}, out}}
+      Utf8{0, 128, 191, 0, add(out, b)}
     case False{}:
       utf8.lead.high(b, out, Bool.or(U32.is_lt(b, 194), U32.is_lt(244, b)))
 
-def utf8.more(+need: U32, cp: U32, out: String, done: Bool) -> Utf8:
+def utf8.more(+need: U32, cp: U32, out: Points, done: Bool) -> Utf8:
   match done:
     case True{}:
-      Utf8{0, 128, 191, 0, SCon{Chr{cp}, out}}
+      Utf8{0, 128, 191, 0, add(out, cp)}
     case False{}:
       Utf8{need, 128, 191, cp, out}
 
 # WHATWG: a byte that breaks a sequence yields U+FFFD and is read again as a lead.
-def utf8.cont.in(+need: U32, cp: U32, +b: U32, out: String, ok: Bool) -> Utf8:
+def utf8.cont.in(+need: U32, cp: U32, +b: U32, out: Points, ok: Bool) -> Utf8:
   match ok:
     case True{}:
       utf8.more((need - 1 : U32), (cp * 64 + U32.and(b, 63) : U32), out, U32.is_eq(need, 1))
     case False{}:
       utf8.lead(b, utf8.bad(out), U32.is_lt(b, 128))
 
-def utf8.step.if(+need: U32, +lo: U32, +hi: U32, cp: U32, +b: U32, out: String, idle: Bool) -> Utf8:
+def utf8.step.if(+need: U32, +lo: U32, +hi: U32, cp: U32, +b: U32, out: Points, idle: Bool) -> Utf8:
   match idle:
     case True{}:
       utf8.lead(b, out, U32.is_lt(b, 128))
@@ -124,13 +165,12 @@ def utf8.step.st(st: Utf8, +b: U32) -> Utf8:
   Utf8{+need, +lo, +hi, cp, out} = st
   utf8.step.if(need, lo, hi, cp, b, out, U32.is_eq(need, 0))
 
-# A second use of out, as in Bool.pick, would make each cell of it slower to read.
-def utf8.finish.if(idle: Bool, out: String) -> String:
+def utf8.finish.if(idle: Bool, out: Points) -> String:
   match idle:
     case True{}:
-      String.reverse(out)
+      finish(out)
     case False{}:
-      String.reverse(utf8.bad(out))
+      finish(utf8.bad(out))
 
 def utf8.finish(st: Utf8) -> String:
   Utf8{need, lo, hi, cp, out} = st
@@ -148,4 +188,4 @@ def utf8.decode.go(n: Nat, r: Array<U32> & U32, +i: U32, st: Utf8) -> String:
 # Octets to text, as WHATWG decodes UTF-8: malformed input becomes U+FFFD.
 def utf8.decode(b: Bytes.Bytes) -> String:
   Bytes.Bytes{+len, buf} = b
-  utf8.decode.go(U32.to_nat(len), Bytes.peek(buf, 0), 0, Utf8{0, 128, 191, 0, SNil{}})
+  utf8.decode.go(U32.to_nat(len), Bytes.peek(buf, 0), 0, Utf8{0, 128, 191, 0, Points{Array.new(U32, 8n, 0), 0n, Nil{}}})

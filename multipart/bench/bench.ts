@@ -53,17 +53,20 @@ function sum(parts: [Uint8Array, Uint8Array][]): number {
   return (h + n) >>> 0;
 }
 
-const input = body();
-let t0 = performance.now();
-const parts = await decode(input);
-let ms = performance.now() - t0;
-console.log(`decode\t${ms.toFixed(3)}\t${sum(parts)}`);
+if (process.argv[2] === "decode") {
+  const input = body();
+  const t0 = performance.now();
+  const parts = await decode(input);
+  const ms = performance.now() - t0;
+  console.log(`decode\t${ms.toFixed(3)}\t${sum(parts)}`);
+  process.exit(0);
+}
 
 let text = "";
 for (let i = 0; i < 8; i++) text += `--${B}\r\nContent-Disposition: form-data; name="field${i}"\r\n\r\nvalue ${i}\r\n`;
 const small = enc.encode(`${text}--${B}--\r\n`);
 let acc = 0;
-t0 = performance.now();
+const t0 = performance.now();
 for (let i = 0; i < 1000; i++) acc = (acc + sum(await decode(small))) >>> 0;
-ms = performance.now() - t0;
+const ms = performance.now() - t0;
 console.log(`small\t${ms.toFixed(3)}\t${acc}`);

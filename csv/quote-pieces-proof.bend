@@ -1,7 +1,7 @@
 import Base
 import ./csv.bend as C
 import ./roundtrip-model.bend as M
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 
 def forward(xs: List<&2, String>, +tail: String) -> String:
   match xs:
@@ -35,19 +35,24 @@ def put(xs: List<&2, String>, +acc: List<&2, String>) -> List<&2, String>:
     case Nil{}: acc
     case Con{h, t}: "\"" <> put.rest(t, h <> "\"" <> acc)
 
+def pieces(xs: List<&2, String>) -> C.Pieces:
+  match xs:
+    case Nil{}: C.Stop{}
+    case Con{h, t}: C.enc.add(Bytes.from_string(h), pieces(t))
+
 def put.rest.bridge(+xs: List<&2, String>, +acc: List<&2, String>) ->
-  {C.enc.rest(M.bytes.row(xs), M.bytes.row(acc)) == M.bytes.row(put.rest(xs, acc)) : List<&1, Bytes.Bytes>}:
+  {C.enc.rest(M.bytes.row(xs), pieces(acc)) == pieces(put.rest(xs, acc)) : C.Pieces}:
   match xs:
     case Nil{}: {==}
     case Con{h, +t}: put.rest.bridge(t, h <> "\"\"" <> acc)
 
 def put.bridge(+xs: List<&2, String>, +acc: List<&2, String>) ->
-  {C.enc.parts(M.bytes.row(xs), M.bytes.row(acc)) == M.bytes.row(put(xs, acc)) : List<&1, Bytes.Bytes>}:
+  {C.enc.parts(M.bytes.row(xs), pieces(acc)) == pieces(put(xs, acc)) : C.Pieces}:
   match xs:
     case Nil{}: {==}
     case Con{+h, +t}:
-      Equal.cong(List<&1, Bytes.Bytes>, List<&1, Bytes.Bytes>, r => C.q() <> r,
-        C.enc.rest(M.bytes.row(t), M.bytes.row(h <> "\"" <> acc)), M.bytes.row(put.rest(t, h <> "\"" <> acc)), put.rest.bridge(t, h <> "\"" <> acc))
+      Equal.cong(C.Pieces, C.Pieces, r => C.enc.add(C.q(), r),
+        C.enc.rest(M.bytes.row(t), pieces(h <> "\"" <> acc)), pieces(put.rest(t, h <> "\"" <> acc)), put.rest.bridge(t, h <> "\"" <> acc))
 
 def put.rest.text(+xs: List<&2, String>, +acc: List<&2, String>, +tail: String) ->
   {render(put.rest(xs, acc), tail) == render(acc, M.join.rest("\"\"", xs, tail)) : String}:
