@@ -743,6 +743,20 @@ def abandon_inv(~A: Data, +i: Nat, -P: R.Graves(A) -> Data, tk: Q.Taken<A>, +n: 
     case Q.Taken{rest, found}:
       QL.Both{lt, QL.Both{eh, QL.Both{erem, ed}}}
 
+def heap.push.all(~A: Data, -P: Q.Ticket<A> -> Data, +t: Q.Ticket<A>, +h: H.Heap<Q.Ticket<A>>,
+    +et: P(t), +eh: QL.all.heap(A, P, h)) -> QL.all.heap(A, P, H.Heap.push(~Q.Ticket<A>, ~(a => b => Q.le(A, a, b)), t, h)):
+  match h:
+    case H.HLeaf{}:
+      QL.Both{et, QL.Both{Unit{}, Unit{}}}
+    case H.HNode{+n, +y, +l, +r}:
+      QL.Both{+ey, QL.Both{+el, +er}} = eh
+      split(c => QL.all.heap(A, P, H.Heap.push.node(~Q.Ticket<A>, ~(a => b => Q.le(A, a, b)), n,
+        Bool.pick(Q.Ticket<A>, c, t, y), Bool.pick(Q.Ticket<A>, c, y, t), l, r)), Q.le(A, t, y),
+        e => QL.Both{et, QL.Both{QP.merge_all(~A, P, n, r, H.HNode{1n, y, H.HLeaf{}, H.HLeaf{}}, er,
+          QL.Both{ey, QL.Both{Unit{}, Unit{}}}), el}},
+        e => QL.Both{ey, QL.Both{QP.merge_all(~A, P, n, r, H.HNode{1n, t, H.HLeaf{}, H.HLeaf{}}, er,
+          QL.Both{et, QL.Both{Unit{}, Unit{}}}), el}})
+
 def requeue_inv(~A: Data, +i: Nat, -P: R.Graves(A) -> Data, tk: Q.Taken<A>, +n: Nat, +h: H.Heap<Q.Ticket<A>>, +d: Nat, ts: R.Tries(), ds: R.Graves(A), bs: R.Breakers(),
     lt: MNat.lt(i, n), eh: QL.absent.heap(A, h, i), etk: taken.ok(A, tk, i), ed: P(ds)) ->
     inv(A, i, P, R.step.requeued(A, Q.requeue.completed(~A, Q.complete.taken(A, tk, n, h), d), ts, ds, bs)):
@@ -752,7 +766,7 @@ def requeue_inv(~A: Data, +i: Nat, -P: R.Graves(A) -> Data, tk: Q.Taken<A>, +n: 
       QL.Both{lt, QL.Both{eh, QL.Both{erest, ed}}}
     case Q.Taken{rest, Some{Q.Ticket{j, old, x}}}:
       QL.Both{erest, ej} = etk
-      QL.Both{lt, QL.Both{QP.merge_all.full(~A, QL.absent.ticket(A, i), H.HNode{1n, Q.Ticket{j, d, x}, H.HLeaf{}, H.HLeaf{}}, h, QL.Both{ej, QL.Both{Unit{}, Unit{}}}, eh), QL.Both{erest, ed}}}
+      QL.Both{lt, QL.Both{heap.push.all(~A, QL.absent.ticket(A, i), Q.Ticket{j, d, x}, h, ej, eh), QL.Both{erest, ed}}}
 
 def select_inv(~A: Data, +i: Nat, -P: R.Graves(A) -> Data, +now: Nat, +n: Nat, h: H.Heap<Q.Ticket<A>>, r: List<&2, Q.Ticket<A>>, ts: R.Tries(), ds: R.Graves(A), bs: R.Breakers(),
     +lt: MNat.lt(i, n), +eh: QL.absent.heap(A, h, i), +er: QL.absent.list(A, r, i), +ed: P(ds)) ->
@@ -781,7 +795,7 @@ def revive_inv(~A: Data, +i: Nat, -P: R.Graves(A) -> Data, m: Maybe<&2, R.Dead<A
     case None{}:
       QL.Both{lt, QL.Both{eh, QL.Both{er, ed}}}
     case Some{R.Dead{Q.Ticket{k, old, x}, w, at}}:
-      QL.Both{lt, QL.Both{QP.merge_all.full(~A, QL.absent.ticket(A, i), H.HNode{1n, Q.Ticket{j, d, x}, H.HLeaf{}, H.HLeaf{}}, h, QL.Both{em, QL.Both{Unit{}, Unit{}}}, eh), QL.Both{er, dropped}}}
+      QL.Both{lt, QL.Both{heap.push.all(~A, QL.absent.ticket(A, i), Q.Ticket{j, d, x}, h, em, eh), QL.Both{er, dropped}}}
 
 # ---- dead tickets
 
@@ -872,7 +886,7 @@ def step_gone(~A: Data, +i: Nat, s: R.State<A>, op: R.Op<A>, g: gone(~A, i, s)) 
   match s op:
     case R.State{Q.State{+n, h, r}, ts, ds, bs} R.Enqueue{d, x}:
       QL.Both{+lt, QL.Both{eh, QL.Both{er, ed}}} = g
-      QL.Both{MNat.lt_trans(i, n, 1n+n, lt, MNat.lt_succ_self(n)), QL.Both{QP.merge_all.full(~A, QL.absent.ticket(A, i), H.HNode{1n, Q.Ticket{n, d, x}, H.HLeaf{}, H.HLeaf{}}, h, QL.Both{lt_ne(i, n, lt), QL.Both{Unit{}, Unit{}}}, eh), QL.Both{er, ed}}}
+      QL.Both{MNat.lt_trans(i, n, 1n+n, lt, MNat.lt_succ_self(n)), QL.Both{heap.push.all(~A, QL.absent.ticket(A, i), Q.Ticket{n, d, x}, h, lt_ne(i, n, lt), eh), QL.Both{er, ed}}}
     case R.State{Q.State{n, h, r}, ts, ds, bs} R.Select{now}:
       QL.Both{lt, QL.Both{eh, QL.Both{er, ed}}} = g
       select_inv(~A, i, P.gone(~A, i), now, n, h, r, ts, ds, bs, lt, eh, er, ed)
@@ -919,7 +933,7 @@ def step_buried(~A: Data, +i: Nat, s: R.State<A>, op: R.Op<A>, g: inv(A, i, anyt
   match s op:
     case R.State{Q.State{+n, h, r}, ts, ds, bs} R.Enqueue{d, x}:
       QL.Both{+lt, QL.Both{eh, QL.Both{er, ed}}} = g
-      QL.Both{MNat.lt_trans(i, n, 1n+n, lt, MNat.lt_succ_self(n)), QL.Both{QP.merge_all.full(~A, QL.absent.ticket(A, i), H.HNode{1n, Q.Ticket{n, d, x}, H.HLeaf{}, H.HLeaf{}}, h, QL.Both{lt_ne(i, n, lt), QL.Both{Unit{}, Unit{}}}, eh), QL.Both{er, Unit{}}}}
+      QL.Both{MNat.lt_trans(i, n, 1n+n, lt, MNat.lt_succ_self(n)), QL.Both{heap.push.all(~A, QL.absent.ticket(A, i), Q.Ticket{n, d, x}, h, lt_ne(i, n, lt), eh), QL.Both{er, Unit{}}}}
     case R.State{Q.State{n, h, r}, ts, ds, bs} R.Select{now}:
       QL.Both{lt, QL.Both{eh, QL.Both{er, ed}}} = g
       select_inv(~A, i, anything(A), now, n, h, r, ts, ds, bs, lt, eh, er, Unit{})
@@ -2441,10 +2455,8 @@ def heap.merge.unique(~A: Data, +fuel: Nat, +a: H.Heap<Q.Ticket<A>>, +b: H.Heap<
           QL.Both{+ya, QL.Both{+bla, +bra}} = ba
           +aa = {H.HNode{na, x, al, ar} : H.Heap<Q.Ticket<A>>}
           +bb = {H.HNode{nb, y, bl, br} : H.Heap<Q.Ticket<A>>}
-          split(c => heap.unique(A, H.HNode{Nat.add(na, nb), Bool.pick(Q.Ticket<A>, c, x, y),
-            H.Heap.merge.go(~Q.Ticket<A>, ~(p => q => Q.le(A, p, q)), f,
-              Bool.pick(H.Heap<Q.Ticket<A>>, c, ar, br), Bool.pick(H.Heap<Q.Ticket<A>>, c, bb, aa)),
-            Bool.pick(H.Heap<Q.Ticket<A>>, c, al, bl)}), Q.le(A, x, y),
+          split(c => heap.unique(A, H.Heap.merge.step(~Q.Ticket<A>, ~(p => q => Q.le(A, p, q)), 1n+f,
+            H.Heap.order.roots(Q.Ticket<A>, c, na, x, al, ar, nb, y, bl, br))), Q.le(A, x, y),
             e => QL.Both{QP.merge_all(~A, QL.absent.ticket(A, Q.id(A, x)), f, ar, bb, xar, xb),
               QL.Both{xal, QL.Both{heap.merge.unique(~A, f, ar, bb, uar, ub, arb, heap.cross.sym(A, ar, bb, arb)),
                 QL.Both{ual, QP.merge_all(~A, t => QL.absent.heap(A, al, Q.id(A, t)), f, ar, bb,
@@ -2488,12 +2500,35 @@ def heap.remove.unique(~A: Data, +h: H.Heap<Q.Ticket<A>>, +i: Nat, u: heap.uniqu
           QL.Both{QP.remove_all(~A, QL.absent.ticket(A, Q.id(A, t)), r, i, er),
             QL.Both{ul2, QL.Both{ur2, lr2}}}})
 
+def heap.push.node.unique(~A: Data, +n: Nat, +x: Q.Ticket<A>, +y: Q.Ticket<A>,
+    +l: H.Heap<Q.Ticket<A>>, +r: H.Heap<Q.Ticket<A>>, xy: QL.absent.ticket(A, Q.id(A, x), y),
+    xl: QL.absent.heap(A, l, Q.id(A, x)), xr: QL.absent.heap(A, r, Q.id(A, x)),
+    yl: QL.absent.heap(A, l, Q.id(A, y)), yr: QL.absent.heap(A, r, Q.id(A, y)),
+    ul: heap.unique(A, l), ur: heap.unique(A, r), lr: heap.cross(A, l, r)) ->
+    heap.unique(A, H.Heap.push.node(~Q.Ticket<A>, ~(a => b => Q.le(A, a, b)), n, x, y, l, r)):
+  +one = {H.HNode{1n, y, H.HLeaf{}, H.HLeaf{}} : H.Heap<Q.Ticket<A>>}
+  +apart = {QL.Both{yr, QL.Both{Unit{}, Unit{}}} : heap.cross(A, one, r)}
+  QL.Both{QP.merge_all(~A, QL.absent.ticket(A, Q.id(A, x)), n, r, one, xr, QL.Both{xy, QL.Both{Unit{}, Unit{}}}),
+    QL.Both{xl, QL.Both{heap.merge.unique(~A, n, r, one, ur,
+      QL.Both{Unit{}, QL.Both{Unit{}, QL.Both{Unit{}, QL.Both{Unit{}, Unit{}}}}}, heap.cross.sym(A, one, r, apart), apart),
+      QL.Both{ul, QP.merge_all(~A, t => QL.absent.heap(A, l, Q.id(A, t)), n, r, one,
+        heap.cross.sym(A, l, r, lr), QL.Both{yl, QL.Both{Unit{}, Unit{}}})}}}}
+
 def heap.push.unique(~A: Data, +t: Q.Ticket<A>, +h: H.Heap<Q.Ticket<A>>,
     u: heap.unique(A, h), absent: QL.absent.heap(A, h, Q.id(A, t))) ->
     heap.unique(A, H.Heap.push(~Q.Ticket<A>, ~(x => y => Q.le(A, x, y)), t, h)):
-  heap.merge.unique.full(~A, H.HNode{1n, t, H.HLeaf{}, H.HLeaf{}}, h,
-    QL.Both{Unit{}, QL.Both{Unit{}, QL.Both{Unit{}, QL.Both{Unit{}, Unit{}}}}}, u,
-    QL.Both{absent, QL.Both{Unit{}, Unit{}}})
+  match h:
+    case H.HLeaf{}:
+      QL.Both{Unit{}, QL.Both{Unit{}, QL.Both{Unit{}, QL.Both{Unit{}, Unit{}}}}}
+    case H.HNode{+n, +y, +l, +r}:
+      QL.Both{+yl, QL.Both{+yr, QL.Both{+ul, QL.Both{+ur, +lr}}}} = u
+      QL.Both{+ty, QL.Both{+tl, +tr}} = absent
+      split(c => heap.unique(A, H.Heap.push.node(~Q.Ticket<A>, ~(a => b => Q.le(A, a, b)), n,
+        Bool.pick(Q.Ticket<A>, c, t, y), Bool.pick(Q.Ticket<A>, c, y, t), l, r)), Q.le(A, t, y),
+        e => heap.push.node.unique(~A, n, t, y, l, r, ty, tl, tr, yl, yr, ul, ur, lr),
+        e => heap.push.node.unique(~A, n, y, t, l, r,
+          Equal.trans(Bool, Nat.is_eq(Q.id(A, t), Q.id(A, y)), Nat.is_eq(Q.id(A, y), Q.id(A, t)), False{},
+            MNat.is_eq_comm(Q.id(A, t), Q.id(A, y)), ty), yl, yr, tl, tr, ul, ur, lr))
 
 def flights.apart(-A: Data, fs: List<&2, Q.Ticket<A>>, +h: H.Heap<Q.Ticket<A>>) -> Data:
   match fs:
@@ -2609,10 +2644,8 @@ def flights.apart.push(~A: Data, fs: List<&2, Q.Ticket<A>>, +h: H.Heap<Q.Ticket<
     case Con{+t, rest}:
       QL.Both{root, tail} = e
       QL.Both{ne, more} = absent
-      QL.Both{QP.merge_all.full(~A, QL.absent.ticket(A, Q.id(A, t)),
-        H.HNode{1n, Q.Ticket{i, d, x}, H.HLeaf{}, H.HLeaf{}}, h,
-        QL.Both{Equal.trans(Bool, Nat.is_eq(i, Q.id(A, t)), Nat.is_eq(Q.id(A, t), i), False{}, MNat.is_eq_comm(i, Q.id(A, t)), ne),
-          QL.Both{Unit{}, Unit{}}}, root),
+      QL.Both{heap.push.all(~A, QL.absent.ticket(A, Q.id(A, t)), Q.Ticket{i, d, x}, h,
+        Equal.trans(Bool, Nat.is_eq(i, Q.id(A, t)), Nat.is_eq(Q.id(A, t), i), False{}, MNat.is_eq_comm(i, Q.id(A, t)), ne), root),
         flights.apart.push(~A, rest, h, i, d, x, tail, more)}
 
 def loop.ids(-A: Data, +s: R.Loop<A>) -> Data:
@@ -3521,8 +3554,7 @@ def fresh.push(~A: Data, +h: H.Heap<Q.Ticket<A>>, +n: Nat, +t: Q.Ticket<A>,
     head: fresh.ticket(A, n, t), tail: {R.fresh.heap(A, h, n) == True{} : Bool}) ->
     {R.fresh.heap(A, H.Heap.push(~Q.Ticket<A>, ~(a => b => Q.le(A, a, b)), t, h), n) == True{} : Bool}:
   fresh.heap.bool(A, H.Heap.push(~Q.Ticket<A>, ~(a => b => Q.le(A, a, b)), t, h), n,
-    QP.merge_all.full(~A, fresh.ticket(A, n), H.HNode{1n, t, H.HLeaf{}, H.HLeaf{}}, h,
-      QL.Both{head, QL.Both{Unit{}, Unit{}}}, fresh.heap(A, h, n, tail)))
+    heap.push.all(~A, fresh.ticket(A, n), t, h, head, fresh.heap(A, h, n, tail)))
 
 def recovery.fresh(~A: Data, +run: List<&2, Q.Ticket<A>>, +now: Nat, +n: Nat,
     +h: H.Heap<Q.Ticket<A>>, +ts: R.Tries(), +ds: R.Graves(A), +bs: R.Breakers(),
@@ -3617,8 +3649,8 @@ def registry.entries(~A: Data, +es: List<&2, M.Entry<Nat, R.Dead<A>>>, +h: H.Hea
         R.queue.absent.heap(A, h, k) && (R.queue.absent.list(A, run, k) && R.registry.entries(A, rest, h, run)), e)
       +more = MBool.eq_true_of_and_right(R.queue.absent.heap(A, h, k),
         R.queue.absent.list(A, run, k) && R.registry.entries(A, rest, h, run), tail)
-      split(b => registry.hit(A, h, run, i, M.HMap.bool(Maybe<&2, R.Dead<A>>, b,
-        u => Some{R.Dead{t, w, at}}, u => M.HMap.entries.get(~Nat, ~R.Dead<A>, ~Nat.is_eq, rest, i))),
+      split(b => registry.hit(A, h, run, i, M.HMap.entries.get.go(~Nat, ~R.Dead<A>, ~Nat.is_eq,
+        M.Entry{k, R.Dead{t, w, at}} <> rest, b, i)),
         Nat.is_eq(i, k),
         same => registry.head(A, h, run, i, k, t, w, at, same,
           MBool.eq_true_of_and_left(Nat.is_eq(k, Q.id(A, t)), R.queue.absent.heap(A, h, k) &&
@@ -3645,13 +3677,11 @@ def registry.get(~A: Data, +n: Nat, +mask: U32, +ds: R.Graves(A), +hash: U32, +h
         case M.HNil{}:
           Unit{}
         case M.HLeaf{+oldhash, +es}:
-          split(b => registry.hit(A, h, run, i, M.HMap.bool(Maybe<&2, R.Dead<A>>, b,
-            u => M.HMap.entries.get(~Nat, ~R.Dead<A>, ~Nat.is_eq, es, i), u => None{})),
+          split(b => registry.hit(A, h, run, i, M.HMap.get.leaf(~Nat, ~R.Dead<A>, ~Nat.is_eq, b, es, i)),
             U32.is_eq(oldhash, hash), same => registry.entries(~A, es, h, run, i, e), different => Unit{})
         case M.HBranch{+lo, +hi}:
-          split(b => registry.hit(A, h, run, i, M.HMap.bool(Maybe<&2, R.Dead<A>>, b,
-            u => M.HMap.get.go(~Nat, ~R.Dead<A>, ~Nat.is_eq, p, (mask << 1n : U32), lo, hash, i),
-            u => M.HMap.get.go(~Nat, ~R.Dead<A>, ~Nat.is_eq, p, (mask << 1n : U32), hi, hash, i))),
+          split(b => registry.hit(A, h, run, i, M.HMap.get.step(~Nat, ~R.Dead<A>, ~Nat.is_eq,
+            1n+p, mask, M.HBranch{lo, hi}, b, hash, i)),
             U32.is_eq((hash .&. mask : U32), 0),
             left => registry.get(~A, p, (mask << 1n : U32), lo, hash, h, run, i,
               MBool.eq_true_of_and_left(R.registry.graves(A, lo, h, run), R.registry.graves(A, hi, h, run), e)),
@@ -3805,7 +3835,7 @@ def snapshot.tries.lookup(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, b: Bytes
   tries.searchtree(A, s, snapshot.tries(~A, ~pdec, b, s, e))
 
 def tries.get.node(n: U32, k: Nat, +v: R.Try, +l: R.Tries(), +r: R.Tries(), +i: Nat, c: Cmp) -> Maybe<&2, R.Try>:
-  O.Cmp.case(Maybe<&2, R.Try>, c, u => R.tries.get(l, i), u => Some{v}, u => R.tries.get(r, i))
+  O.OMap.get.go(~Nat, ~R.Try, ~Nat.cmp, O.OBin{n, k, v, l, r}, c, i)
 
 def tries.bumped(v: Maybe<&2, R.Try>) -> Maybe<&2, R.Try>:
   match v:

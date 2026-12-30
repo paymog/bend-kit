@@ -1,12 +1,12 @@
 import Base
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 import bend-kit-authz@0.1.0.0/authz.bend as Az
-import bend-kit-collections@0.4.0.0/omap.bend as OMap
-import bend-kit-collections@0.4.0.0/order.bend as Order
-import bend-kit-collections@0.4.0.0/LAWS.bend as CL
-import bend-kit-collections@0.4.0.0/PROOF.bend as CP
+import bend-kit-collections@0.4.1.0/omap.bend as OMap
+import bend-kit-collections@0.4.1.0/order.bend as Order
+import bend-kit-collections@0.4.1.0/LAWS.bend as CL
+import bend-kit-collections@0.4.1.0/PROOF.bend as CP
 import bend-kit-resources@0.1.0.1/resources.bend as Res
-import bend-kit-cache@0.5.0.0/cache.bend as C
+import bend-kit-cache@0.5.1.0/cache.bend as C
 import ./gateway.bend as G
 import ./LAWS.bend as Laws
 
@@ -108,31 +108,18 @@ def Laws.every_path_releases(pol, req, o, c, h, cache, k, now, u):
 def key_refl(+k: String) -> {EQ{} == Order.string(k, k) : Cmp}:
   Equal.sym(Cmp, Order.string(k, k), EQ{}, CL.order_string_refl(k))
 
-def get1(+k: String, +s: C.Slot<String>)
-    -> {Some{s} == OMap.OMap.get(~String, ~C.Slot<String>, ~Order.string, OMap.OBin{1, k, s, OMap.OTip{}, OMap.OTip{}}, k) : Maybe<&2, C.Slot<String>>}:
-  %key_refl(k) : {Some{s} == OMap.Cmp.case(Maybe<&2, C.Slot<String>>, _, u => None{}, u => Some{s}, u => None{}) : Maybe<&2, C.Slot<String>>}
-  {==}
-
-def put1(+k: String, +s: C.Slot<String>, +v: C.Slot<String>)
-    -> {OMap.OBin{1, k, v, OMap.OTip{}, OMap.OTip{}} == OMap.OMap.put(~String, ~C.Slot<String>, ~Order.string, OMap.OBin{1, k, s, OMap.OTip{}, OMap.OTip{}}, k, v) : OMap.OMap<String, C.Slot<String>>}:
-  %key_refl(k) : {OMap.OBin{1, k, v, OMap.OTip{}, OMap.OTip{}} == OMap.Cmp.case(OMap.OMap<String, C.Slot<String>>, _,
-    u => OMap.OMap.balance(String, C.Slot<String>, k, s, OMap.OMap.put(~String, ~C.Slot<String>, ~Order.string, OMap.OTip{}, k, v), OMap.OTip{}),
-    u => OMap.OBin{1, k, v, OMap.OTip{}, OMap.OTip{}},
-    u => OMap.OMap.balance(String, C.Slot<String>, k, s, OMap.OTip{}, OMap.OMap.put(~String, ~C.Slot<String>, ~Order.string, OMap.OTip{}, k, v))) : OMap.OMap<String, C.Slot<String>>}
-  {==}
-
 # A fetch on a one-key cache takes the slot's next generation.
 def start1(+pol: C.Policy, +k: String, +n: Nat, +f: Nat, +m: Maybe<&2, C.Entry<String>>, +at: Nat)
     -> {(G.Pending{k, n, at}, Laws.one(pol, k, C.Slot{1n+n, f, m})) == G.start(Laws.one(pol, k, C.Slot{n, f, m}), k, at) : G.Pending & C.Cache<String>}:
-  %get1(k, C.Slot{n, f, m}) : {(G.Pending{k, n, at}, Laws.one(pol, k, C.Slot{1n+n, f, m})) == G.start.ticket(C.Cache.start.fin(~String, pol, OMap.OBin{1, k, C.Slot{n, f, m}, OMap.OTip{}, OMap.OTip{}}, k, at, C.Slot.start(String, Maybe.default(&2, C.Slot<String>, _, C.Slot.new(String))))) : G.Pending & C.Cache<String>}
-  %put1(k, C.Slot{n, f, m}, C.Slot{1n+n, f, m}) : {(G.Pending{k, n, at}, Laws.one(pol, k, C.Slot{1n+n, f, m})) == G.start.ticket((C.Ticket{k, n, at}, C.Cache{pol, _})) : G.Pending & C.Cache<String>}
+  %key_refl(k) : {(G.Pending{k, n, at}, Laws.one(pol, k, C.Slot{1n+n, f, m})) == G.start.ticket(C.issue(String, pol, k, at,
+    C.update(String, OMap.OBin{1, k, C.Slot{n, f, m}, OMap.OTip{}, OMap.OTip{}}, _, k, C.Start{}))) : G.Pending & C.Cache<String>}
   {==}
 
 # A found result on a one-key cache completes the slot.
 def settle1(+pol: C.Policy, +k: String, +s: C.Slot<String>, +g: Nat, +at: Nat, +r: C.Found<String>)
     -> {Laws.one(pol, k, C.Slot.complete(String, pol, s, g, at, r)) == G.settle(Laws.one(pol, k, s), G.Pending{k, g, at}, G.Fetched{r}) : C.Cache<String>}:
-  %get1(k, s) : {Laws.one(pol, k, C.Slot.complete(String, pol, s, g, at, r)) == C.Cache.put(~String, pol, OMap.OBin{1, k, s, OMap.OTip{}, OMap.OTip{}}, k, C.Slot.complete(String, pol, Maybe.default(&2, C.Slot<String>, _, C.Slot.new(String)), g, at, r)) : C.Cache<String>}
-  %put1(k, s, C.Slot.complete(String, pol, s, g, at, r)) : {Laws.one(pol, k, C.Slot.complete(String, pol, s, g, at, r)) == C.Cache{pol, _} : C.Cache<String>}
+  %key_refl(k) : {Laws.one(pol, k, C.Slot.complete(String, pol, s, g, at, r)) == C.Cache{pol, Pair.snd(Nat, OMap.OMap<String, C.Slot<String>>,
+    C.update(String, OMap.OBin{1, k, s, OMap.OTip{}, OMap.OTip{}}, _, k, C.Complete{pol, g, at, r}))} : C.Cache<String>}
   {==}
 
 def le_ss_false(n: Nat) -> {False{} == Nat.is_le(1n+1n+n, n) : Bool}:
