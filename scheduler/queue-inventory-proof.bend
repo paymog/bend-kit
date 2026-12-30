@@ -15,11 +15,41 @@ def forget_size(~A: Data, ~w: Q.Ticket<A> -> Nat, +h: H.Heap<Q.Ticket<A>>, size:
     case L.Both{s, L.Both{n, e}}:
       L.Both{s, e}
 
+def add_swap(+a: Nat, +b: Nat, +c: Nat) -> {Nat.add(a, Nat.add(b, c)) == Nat.add(b, Nat.add(a, c)) : Nat}:
+  %N.add_assoc(a, b, c) : {_ == Nat.add(b, Nat.add(a, c)) : Nat}
+  %Equal.sym(Nat, Nat.add(a, b), Nat.add(b, a), N.add_comm(a, b)) : {Nat.add(_, c) == Nat.add(b, Nat.add(a, c)) : Nat}
+  N.add_assoc(b, a, c)
+
+# A push merges the losing ticket into the right subtree with the original
+# node size as fuel. The cached size leaves room for that singleton.
+def push_node(~A: Data, ~w: Q.Ticket<A> -> Nat, +n: Nat, +x: Q.Ticket<A>, +y: Q.Ticket<A>,
+    +l: H.Heap<Q.Ticket<A>>, +r: H.Heap<Q.Ticket<A>>, +e: {n == 1n+Nat.add(L.hs(A, l), L.hs(A, r)) : Nat},
+    sl: L.sized(A, l), sr: L.sized(A, r)) ->
+    HeapInv(~A, ~w, H.Heap.push.node(~Q.Ticket<A>, ~(a => b => Q.le(A, a, b)), n, x, y, l, r),
+      Nat.add(w(y), L.mass.heap(~A, ~w, H.HNode{n, x, l, r}))):
+  +one: H.Heap<Q.Ticket<A>> = H.HNode{1n, y, H.HLeaf{}, H.HLeaf{}}
+  +out = H.Heap.push.node(~Q.Ticket<A>, ~(a => b => Q.le(A, a, b)), n, x, y, l, r)
+  +m = L.mass.heap(~A, ~w, H.HNode{n, x, l, r})
+  %N.add_comm(m, w(y)) : HeapInv(~A, ~w, out, _)
+  %N.add_zero(w(y)) : HeapInv(~A, ~w, out, Nat.add(m, _))
+  forget_size(~A, ~w, out, Nat.add(n, 1n), Nat.add(m, Nat.add(w(y), 0n)),
+    Heap.winner(~A, ~w, n, 1n+n, x, l, r, one, H.Heap.merge.go(~Q.Ticket<A>, ~(a => b => Q.le(A, a, b)), n, r, one),
+      e, N.add_comm(1n, n), sl, Heap.merge_go(~A, ~w, n, r, one, sr, L.Both{{==}, L.Both{Unit{}, Unit{}}},
+        Heap.child_right(L.hs(A, l), L.hs(A, r), 1n, n, n, e, N.le_refl(1n+n)))))
+
 def push(~A: Data, ~w: Q.Ticket<A> -> Nat, +t: Q.Ticket<A>, +h: H.Heap<Q.Ticket<A>>, e: L.sized(A, h)) ->
     HeapInv(~A, ~w, H.Heap.push(~Q.Ticket<A>, ~(a => b => Q.le(A, a, b)), t, h), Nat.add(w(t), L.mass.heap(~A, ~w, h))):
-  %N.add_zero(w(t)) : HeapInv(~A, ~w, H.Heap.push(~Q.Ticket<A>, ~(a => b => Q.le(A, a, b)), t, h), Nat.add(_, L.mass.heap(~A, ~w, h)))
-  forget_size(~A, ~w, H.Heap.push(~Q.Ticket<A>, ~(a => b => Q.le(A, a, b)), t, h), 1n+L.hs(A, h), Nat.add(Nat.add(w(t), 0n), L.mass.heap(~A, ~w, h)),
-    Heap.merge(~A, ~w, H.HNode{1n, t, H.HLeaf{}, H.HLeaf{}}, h, L.Both{{==}, L.Both{Unit{}, Unit{}}}, e))
+  match h:
+    case H.HLeaf{}:
+      L.Both{L.Both{{==}, L.Both{Unit{}, Unit{}}}, {==}}
+    case H.HNode{+n, +y, +l, +r}:
+      L.Both{+size, L.Both{+sl, +sr}} = e
+      +children = Nat.add(L.mass.heap(~A, ~w, l), L.mass.heap(~A, ~w, r))
+      Heap.branch(Q.le(A, t, y), +c => HeapInv(~A, ~w, H.Heap.push.node(~Q.Ticket<A>, ~(a => b => Q.le(A, a, b)), n,
+        Bool.pick(Q.Ticket<A>, c, t, y), Bool.pick(Q.Ticket<A>, c, y, t), l, r), Nat.add(w(t), Nat.add(w(y), children))),
+        (%add_swap(w(y), w(t), children) : HeapInv(~A, ~w, H.Heap.push.node(~Q.Ticket<A>, ~(a => b => Q.le(A, a, b)), n, t, y, l, r), _);
+          push_node(~A, ~w, n, t, y, l, r, size, sl, sr)),
+        push_node(~A, ~w, n, y, t, l, r, size, sl, sr))
 
 def inventory_eq(+p: Nat, +q: Nat, +r: Nat, +s: Nat, e: {p == q : Nat}, f: {r == s : Nat}) -> {L.Inventory{p, r} == L.Inventory{q, s} : L.Inventory}:
   %e : {L.Inventory{p, r} == L.Inventory{_, s} : L.Inventory}
@@ -157,11 +187,6 @@ def no_hits(~A: Data, ~w: Q.Ticket<A> -> Nat, xs: List<&2, Q.Ticket<A>>, +i: Nat
     case Con{+t, +r}:
       no_hits_node(~A, ~w, Nat.is_eq(Q.id(A, t), i), t, r, Q.remove.list(A, r, i), L.mass.list(~A, ~L.occurrence(A, i), r), room,
         h => no_hits(~A, ~w, r, i, h))
-
-def add_swap(+a: Nat, +b: Nat, +c: Nat) -> {Nat.add(a, Nat.add(b, c)) == Nat.add(b, Nat.add(a, c)) : Nat}:
-  %N.add_assoc(a, b, c) : {_ == Nat.add(b, Nat.add(a, c)) : Nat}
-  %Equal.sym(Nat, Nat.add(a, b), Nat.add(b, a), N.add_comm(a, b)) : {Nat.add(_, c) == Nat.add(b, Nat.add(a, c)) : Nat}
-  N.add_assoc(b, a, c)
 
 def split_mass_node(~A: Data, ~w: Q.Ticket<A> -> Nat, b: Bool, +t: Q.Ticket<A>, +r: List<&2, Q.Ticket<A>>, +i: Nat,
     room: N.le(Nat.add(Bool.pick(Nat, b, 1n, 0n), L.mass.list(~A, ~L.occurrence(A, i), r)), 1n),
