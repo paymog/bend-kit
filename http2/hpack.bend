@@ -262,14 +262,28 @@ def literal.bytes(huff: Bool, c: Cursor, +count: U32) -> Maybe<&1, Cursor & Stri
   Cursor{b, +at, +length} = c
   literal.fits(Bytes.fits(length, at, count), huff, b, at, count, length)
 
+def literal.length(r: Maybe<&1, Cursor & U32>, huff: Bool) -> Maybe<&1, Cursor & String>:
+  match r:
+    case None{}: None{}
+    case Some{(cursor, count)}: literal.bytes(huff, cursor, count)
+
+def literal.first(r: Maybe<&1, Cursor & U32>) -> Maybe<&1, Cursor & String>:
+  match r:
+    case None{}: None{}
+    case Some{(cursor, +first)}:
+      literal.length(integer.after(first, 127, cursor), U32.is_ne((first .&. 128 : U32), 0))
+
 def literal(c: Cursor) -> Maybe<&1, Cursor & String>:
-  with_taken(Cursor & String, take(c), cursor => +first =>
-    with_taken(Cursor & String, integer.after(first, 127, cursor), cursor => count =>
-      literal.bytes(U32.is_ne((first .&. 128 : U32), 0), cursor, count)))
+  literal.first(take(c))
+
+def field.count(s: String, +size: U32) -> U32:
+  match s:
+    case SNil{}: size
+    case SCon{c, tail}: field.count(tail, (size + 1 : U32))
 
 def field.size(f: Field) -> U32:
-  Field{+name, +value, mode} = f
-  (U32.from_nat(String.length(name)) + U32.from_nat(String.length(value)) + 32 : U32)
+  Field{name, value, mode} = f
+  field.count(value, field.count(name, 32))
 
 def table.trim.go(xs: List<&2, Field>, +room: U32, keep: Bool, +acc: List<&2, Field>, +used: U32) -> List<&2, Field> & U32:
   match xs keep:
@@ -291,23 +305,44 @@ def table.trimmed(r: List<&2, Field> & U32, +capacity: U32, +allowed: U32, pendi
   (entries, size) = r
   State{entries, size, capacity, allowed, pending, minimum}
 
-def table.add(room: Bool, +field: Field, xs: List<&2, Field>, +used: U32, +capacity: U32, +allowed: U32, pending: Maybe<&2, U32>, minimum: Maybe<&2, U32>) -> State:
+def table.keep(fits: Bool, field: Field, xs: List<&2, Field>, used: U32) -> List<&2, Field> & U32:
+  match fits:
+    case True{}: (Con{field, xs}, used)
+    case False{}: (Nil{}, (used - field.size(field) : U32))
+
+def table.restore(field: Field, room: U32, r: List<&2, Field> & U32) -> List<&2, Field> & U32:
+  (xs, +used) = r
+  table.keep(U32.is_le(used, room), field, xs, used)
+
+# Entries are newest first. Walk back from the oldest, measuring only
+# the fields we drop. The running size already includes the newer fields.
+def table.evict(xs: List<&2, Field>, used: U32, +room: U32) -> List<&2, Field> & U32:
+  match xs:
+    case Nil{}: (Nil{}, used)
+    case Con{field, tail}: table.restore(field, room, table.evict(tail, used, room))
+
+def table.prepend(field: Field, cost: U32, r: List<&2, Field> & U32) -> List<&2, Field> & U32:
+  (xs, used) = r
+  (Con{field, xs}, (used + cost : U32))
+
+def table.add(room: Bool, field: Field, +cost: U32, xs: List<&2, Field>, used: U32, +capacity: U32, allowed: U32, pending: Maybe<&2, U32>, minimum: Maybe<&2, U32>) -> State:
   match room:
     case True{}:
-      State{Con{field, xs}, (used + field.size(field) : U32), capacity, allowed, pending, minimum}
+      State{Con{field, xs}, (used + cost : U32), capacity, allowed, pending, minimum}
     case False{}:
-      table.trimmed(table.trim(Con{field, xs}, capacity), capacity, allowed, pending, minimum)
+      table.trimmed(table.prepend(field, cost,
+        table.evict(xs, used, (capacity - cost : U32))), capacity, allowed, pending, minimum)
 
-def table.oversize(too_big: Bool, +field: Field, xs: List<&2, Field>, +used: U32, +capacity: U32, +allowed: U32, pending: Maybe<&2, U32>, minimum: Maybe<&2, U32>) -> State:
+def table.oversize(too_big: Bool, field: Field, +cost: U32, xs: List<&2, Field>, +used: U32, +capacity: U32, +allowed: U32, pending: Maybe<&2, U32>, minimum: Maybe<&2, U32>) -> State:
   match too_big:
     case True{}:
       State{Nil{}, 0, capacity, allowed, pending, minimum}
     case False{}:
-      table.add(U32.is_le(used, (capacity - field.size(field) : U32)), field, xs, used, capacity, allowed, pending, minimum)
+      table.add(U32.is_le(used, (capacity - cost : U32)), field, cost, xs, used, capacity, allowed, pending, minimum)
 def table.insert(+field: Field, st: State) -> State:
   State{xs, +used, +capacity, +allowed, pending, minimum} = st
   +cost = field.size(field)
-  table.oversize(U32.is_gt(cost, capacity), field, xs, used, capacity, allowed, pending, minimum)
+  table.oversize(U32.is_gt(cost, capacity), field, cost, xs, used, capacity, allowed, pending, minimum)
 
 def text.matches(exact: Bool, +n: String, +v: String, +name: String, +value: String) -> Bool:
   match exact:
@@ -372,17 +407,6 @@ def table.resize(+n: U32, st: State) -> State:
 type Step is Type:
   Step{state: State, cursor: Cursor, field: Maybe<&2, Field>}
 
-def with_text.pair(-R: Type, r: Cursor & String, k: Cursor -> String -> R) -> R:
-  (cursor, text) = r
-  k(cursor, text)
-
-def with_text(-R: Type, m: Maybe<&1, Cursor & String>, k: Cursor -> String -> Maybe<&1, R>) -> Maybe<&1, R>:
-  match m:
-    case None{}:
-      None{}
-    case Some{pair}:
-      with_text.pair(Maybe<&1, R>, pair, k)
-
 def name.indexed(m: Maybe<&2, Field>, c: Cursor) -> Maybe<&1, Cursor & String>:
   match m:
     case None{}:
@@ -407,9 +431,13 @@ def decode.indexed.field(m: Maybe<&2, Field>, st: State, c: Cursor) -> Maybe<&1,
     case Some{field}:
       Some{Step{st, c, Some{field}}}
 
-def decode.indexed(+first: U32, +st: State, c: Cursor) -> Maybe<&1, Step>:
-  with_taken(Step, integer.after(first, 127, c), cursor => index =>
-    decode.indexed.field(indexed(index, st), st, cursor))
+def decode.indexed.read(r: Maybe<&1, Cursor & U32>, +st: State) -> Maybe<&1, Step>:
+  match r:
+    case None{}: None{}
+    case Some{(cursor, index)}: decode.indexed.field(indexed(index, st), st, cursor)
+
+def decode.indexed(first: U32, st: State, c: Cursor) -> Maybe<&1, Step>:
+  decode.indexed.read(integer.after(first, 127, c), st)
 
 def decode.literal.finish(insert: Bool, +field: Field, st: State, c: Cursor) -> Maybe<&1, Step>:
   match insert:
@@ -418,11 +446,24 @@ def decode.literal.finish(insert: Bool, +field: Field, st: State, c: Cursor) -> 
     case False{}:
       Some{Step{st, c, Some{field}}}
 
-def decode.literal(+first: U32, +mask: U32, +mode: U32, +st: State, c: Cursor) -> Maybe<&1, Step>:
-  with_taken(Step, integer.after(first, mask, c), cursor => index =>
-    with_text(Step, name.read(index, st, cursor), cursor => +name =>
-      with_text(Step, literal(cursor), cursor => value =>
-        decode.literal.finish(U32.is_eq(mode, 0), Field{name, value, mode}, st, cursor))))
+def decode.literal.value(r: Maybe<&1, Cursor & String>, name: String, +mode: U32, st: State) -> Maybe<&1, Step>:
+  match r:
+    case None{}: None{}
+    case Some{(cursor, value)}:
+      decode.literal.finish(U32.is_eq(mode, 0), Field{name, value, mode}, st, cursor)
+
+def decode.literal.name(r: Maybe<&1, Cursor & String>, mode: U32, st: State) -> Maybe<&1, Step>:
+  match r:
+    case None{}: None{}
+    case Some{(cursor, name)}: decode.literal.value(literal(cursor), name, mode, st)
+
+def decode.literal.index(r: Maybe<&1, Cursor & U32>, mode: U32, +st: State) -> Maybe<&1, Step>:
+  match r:
+    case None{}: None{}
+    case Some{(cursor, index)}: decode.literal.name(name.read(index, st, cursor), mode, st)
+
+def decode.literal(first: U32, mask: U32, mode: U32, st: State, c: Cursor) -> Maybe<&1, Step>:
+  decode.literal.index(integer.after(first, mask, c), mode, st)
 
 def decode.min(m: Maybe<&2, U32>, +n: U32) -> Bool:
   match m:
@@ -465,60 +506,57 @@ def decode.kind(+first: U32) -> U32:
     Bool.pick(U32, U32.is_ne((first .&. 64 : U32), 0), 1,
       Bool.pick(U32, U32.is_ne((first .&. 32 : U32), 0), 2, 3)))
 
+def decode.indexed.ready(ready: Bool, first: U32, st: State, c: Cursor) -> Maybe<&1, Step>:
+  match ready:
+    case False{}: None{}
+    case True{}: decode.indexed(first, st, c)
+
+def decode.literal.ready(ready: Bool, first: U32, mask: U32, mode: U32, st: State, c: Cursor) -> Maybe<&1, Step>:
+  match ready:
+    case False{}: None{}
+    case True{}: decode.literal(first, mask, mode, st, c)
+
 def decode.representation(kind: U32, +first: U32, c: Cursor, +st: State, seen: Bool) -> Maybe<&1, Step>:
   match kind:
-    case 0:
-      do Maybe<&1, Step>:
-        unused: Unit <- within(decode.ready(st))
-        decode.indexed(first, st, c)
-    case 1:
-      do Maybe<&1, Step>:
-        unused: Unit <- within(decode.ready(st))
-        decode.literal(first, 63, 0, st, c)
-    case 2:
-      decode.update(first, st, c, seen)
+    case 0: decode.indexed.ready(decode.ready(st), first, st, c)
+    case 1: decode.literal.ready(decode.ready(st), first, 63, 0, st, c)
+    case 2: decode.update(first, st, c, seen)
     case _:
-      do Maybe<&1, Step>:
-        unused: Unit <- within(decode.ready(st))
-        decode.literal(first, 15, Bool.pick(U32, U32.is_ne((first .&. 16 : U32), 0), 2, 1), st, c)
+      decode.literal.ready(decode.ready(st), first, 15, Bool.pick(U32, U32.is_ne((first .&. 16 : U32), 0), 2, 1), st, c)
 
-def decode.one(c: Cursor, +st: State, seen: Bool) -> Maybe<&1, Step>:
-  with_taken(Step, take(c), cursor => +first =>
-    decode.representation(decode.kind(first), first, cursor, st, seen))
+def decode.first(r: Maybe<&1, Cursor & U32>, st: State, seen: Bool) -> Maybe<&1, Step>:
+  match r:
+    case None{}: None{}
+    case Some{(cursor, +first)}: decode.representation(decode.kind(first), first, cursor, st, seen)
 
-def decode.add(m: Maybe<&2, Field>, acc: List<&2, Field>, seen: Bool) -> List<&2, Field> & Bool:
-  match m:
-    case None{}:
-      (acc, seen)
-    case Some{field}:
-      (Con{field, acc}, True{})
+def decode.one(c: Cursor, st: State, seen: Bool) -> Maybe<&1, Step>:
+  decode.first(take(c), st, seen)
 
-def with_step(-R: Type, step: Step, k: State -> Cursor -> Maybe<&2, Field> -> R) -> R:
-  Step{state, cursor, field} = step
-  k(state, cursor, field)
+type BlockStep is Type:
+  BlockEnd{state: State}
+  BlockRead{step: Maybe<&1, Step>}
 
-def with_end(-R: Type, c: Cursor, k: Cursor -> Bool -> R) -> R:
-  Cursor{bytes, +at, +length} = c
-  k(Cursor{bytes, at, length}, U32.is_eq(at, length))
+def decode.next(ended: Bool, c: Cursor, st: State, seen: Bool) -> BlockStep:
+  match ended:
+    case True{}: BlockEnd{st}
+    case False{}: BlockRead{decode.one(c, st, seen)}
 
-def with_fields(-R: Type, r: List<&2, Field> & Bool, k: List<&2, Field> -> Bool -> R) -> R:
-  (fields, seen) = r
-  k(fields, seen)
+def decode.loop(fuel: Nat, step: BlockStep, acc: List<&2, Field>, seen: Bool) -> Maybe<&1, State & List<&2, Field>>:
+  match fuel step:
+    case _ BlockEnd{st}:
+      Some{(st, List.reverse(&2, Field, acc))}
+    case 0n BlockRead{r}:
+      None{}
+    case 1n+p BlockRead{None{}}:
+      None{}
+    case 1n+p BlockRead{Some{Step{st, Cursor{bytes, +at, +len}, None{}}}}:
+      +seen = seen
+      decode.loop(p, decode.next(U32.is_eq(at, len), Cursor{bytes, at, len}, st, seen), acc, seen)
+    case 1n+p BlockRead{Some{Step{st, Cursor{bytes, +at, +len}, Some{field}}}}:
+      decode.loop(p, decode.next(U32.is_eq(at, len), Cursor{bytes, at, len}, st, True{}), Con{field, acc}, True{})
 
 def decode.go(fuel: Nat, ended: Bool, c: Cursor, st: State, acc: List<&2, Field>, +seen: Bool) -> Maybe<&1, State & List<&2, Field>>:
-  match fuel ended:
-    case 0n False{}:
-      None{}
-    case 0n True{}:
-      Some{(st, List.reverse(&2, Field, acc))}
-    case 1n+p True{}:
-      Some{(st, List.reverse(&2, Field, acc))}
-    case 1n+p False{}:
-      Maybe.bind(&1, Step, State & List<&2, Field>, decode.one(c, st, seen), step =>
-        with_step(Maybe<&1, State & List<&2, Field>>, step, state => cursor => field =>
-          with_end(Maybe<&1, State & List<&2, Field>>, cursor, cursor => ended =>
-            with_fields(Maybe<&1, State & List<&2, Field>>, decode.add(field, acc, seen), fields => was_field =>
-              decode.go(p, ended, cursor, state, fields, was_field)))))
+  decode.loop(fuel, decode.next(ended, c, st, seen), acc, seen)
 
 def decode(block: Bytes.Bytes, st: State) -> Maybe<&1, State & List<&2, Field>>:
   Bytes.Bytes{+length, buf} = block

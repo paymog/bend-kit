@@ -151,6 +151,6 @@ def one(+tag: Tag, +value: U32, +st: Hp.State, -start: Hp.Cursor, -next: Hp.Curs
     result: {Hp.decode.representation(kind(tag), byte(tag, value), next, st, seen) == out : Maybe<&1, Hp.Step>}) ->
     {Hp.decode.one(start, st, seen) == out : Maybe<&1, Hp.Step>}:
   %Equal.sym(Maybe<&1, Hp.Cursor & U32>, Hp.take(start), Some{(next, byte(tag, value))}, got) :
-    {Hp.with_taken(Hp.Step, _, cursor => +b => Hp.decode.representation(Hp.decode.kind(b), b, cursor, st, seen)) == out : Maybe<&1, Hp.Step>}
+    {Hp.decode.first(_, st, seen) == out : Maybe<&1, Hp.Step>}
   %Equal.sym(U32, Hp.decode.kind(byte(tag, value)), kind(tag), which) : {Hp.decode.representation(_, byte(tag, value), next, st, seen) == out : Maybe<&1, Hp.Step>}
   result

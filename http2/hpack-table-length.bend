@@ -61,16 +61,42 @@ def resize(+n: U32, +st: Hp.State) -> MNat.le(count(Index.entries(Hp.table.resiz
   Hp.State{+xs, used, cap, allowed, pending, minimum} = st
   trimmed(Hp.table.trim(xs, n), n, allowed, pending, minimum, count(xs), bound(xs, n))
 
+def keep(fits: Bool, +field: Hp.Field, +xs: List<&2, Hp.Field>, +used: U32, +n: Nat, bound: MNat.le(count(xs), n)) ->
+    MNat.le(count(Modes.items(Hp.table.keep(fits, field, xs, used))), 1n+n):
+  match fits:
+    case True{}: MNat.succ_le_succ(count(xs), n, bound)
+    case False{}: MNat.zero_le(1n+n)
+
+def restore(+field: Hp.Field, +room: U32, r: List<&2, Hp.Field> & U32, +n: Nat, bound: MNat.le(count(Modes.items(r)), n)) ->
+    MNat.le(count(Modes.items(Hp.table.restore(field, room, r))), 1n+n):
+  (+xs, +used) = r
+  keep(U32.is_le(used, room), field, xs, used, n, bound)
+
+def evict(+xs: List<&2, Hp.Field>, +used: U32, +room: U32) -> MNat.le(count(Modes.items(Hp.table.evict(xs, used, room))), count(xs)):
+  match xs:
+    case Nil{}: MNat.le_refl(0n)
+    case Con{+f, +tail}:
+      restore(f, room, Hp.table.evict(tail, used, room), count(tail), evict(tail, used, room))
+
+def prepend(+field: Hp.Field, +cost: U32, r: List<&2, Hp.Field> & U32, +n: Nat, bound: MNat.le(count(Modes.items(r)), n)) ->
+    MNat.le(count(Modes.items(Hp.table.prepend(field, cost, r))), 1n+n):
+  (+xs, used) = r
+  MNat.succ_le_succ(count(xs), n, bound)
+
 def add(room: Bool, +f: Hp.Field, +xs: List<&2, Hp.Field>, +used: U32, +cap: U32, +allowed: U32,
     +p: Maybe<&2, U32>, +m: Maybe<&2, U32>) ->
-    MNat.le(count(Index.entries(Hp.table.add(room, f, xs, used, cap, allowed, p, m))), 1n+count(xs)):
+    MNat.le(count(Index.entries(Hp.table.add(room, f, Hp.field.size(f), xs, used, cap, allowed, p, m))), 1n+count(xs)):
   match room:
     case True{}: MNat.le_refl(1n+count(xs))
-    case False{}: trimmed(Hp.table.trim(Con{f, xs}, cap), cap, allowed, p, m, 1n+count(xs), bound(Con{f, xs}, cap))
+    case False{}:
+      +cost = Hp.field.size(f)
+      +left = U32.sub(cap, cost)
+      trimmed(Hp.table.prepend(f, cost, Hp.table.evict(xs, used, left)), cap, allowed, p, m, 1n+count(xs),
+        prepend(f, cost, Hp.table.evict(xs, used, left), count(xs), evict(xs, used, left)))
 
 def oversize(big: Bool, +f: Hp.Field, +xs: List<&2, Hp.Field>, +used: U32, +cap: U32, +allowed: U32,
     +p: Maybe<&2, U32>, +m: Maybe<&2, U32>) ->
-    MNat.le(count(Index.entries(Hp.table.oversize(big, f, xs, used, cap, allowed, p, m))), 1n+count(xs)):
+    MNat.le(count(Index.entries(Hp.table.oversize(big, f, Hp.field.size(f), xs, used, cap, allowed, p, m))), 1n+count(xs)):
   match big:
     case True{}: {==}
     case False{}: add(U32.is_le(used, U32.sub(cap, Hp.field.size(f))), f, xs, used, cap, allowed, p, m)

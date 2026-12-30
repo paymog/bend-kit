@@ -88,9 +88,9 @@ def finish_bridge(c: H.Checked, +n: U32, +t: Tree.Tree<U32>, +len: U32, h: MNat.
     case H.Valid{f}:
       +i = U32.add(len, 9)
       %Equal.sym(U32, U32.sub(U32.sub(n, len), 9), U32.sub(n, i), remaining(n, len, h)) :
-        {H.with_slice(H.Decode, Bytes.slice(Head.buf(n, t), i, _), _unused => tail => H.Got{f, tail}) == H.Got{f, Window.suffix(n, t, i)} : H.Decode}
+        {H.Got{f, Bytes.snd(Bytes.slice(Head.buf(n, t), i, _))} == H.Got{f, Window.suffix(n, t, i)} : H.Decode}
       %Equal.sym(Bytes.Bytes & Bytes.Bytes, Bytes.slice(Head.buf(n, t), i, U32.sub(n, i)), (Head.buf(n, t), Window.suffix(n, t, i)), Window.suffix_bridge(n, t, i)) :
-        {H.with_slice(H.Decode, _, _unused => tail => H.Got{f, tail}) == H.Got{f, Window.suffix(n, t, i)} : H.Decode}
+        {H.Got{f, Bytes.snd(_)} == H.Got{f, Window.suffix(n, t, i)} : H.Decode}
       {==}
 
 def consume(+max: U32, +len: U32, +kind: U32, +flags: U32, +stream: U32, +n: U32, +t: Tree.Tree<U32>, h: MNat.le(9n+U32.to_nat(len), U32.to_nat(n))) ->
@@ -98,7 +98,7 @@ def consume(+max: U32, +len: U32, +kind: U32, +flags: U32, +stream: U32, +n: U32
   -b = Head.buf(n, t)
   -p = Window.part(n, t, 9, len)
   %Equal.sym(Bytes.Bytes & Bytes.Bytes, Bytes.slice(b, 9, len), (b, p), Hub.slice_bridge(n, t, 9, len)) :
-    {H.with_slice(H.Decode, _, b => payload => H.parse.result(H.inspect(max, kind, flags, stream, payload), b, len)) ==
+    {H.parse.sliced(max, len, kind, flags, stream, _) ==
       finish(H.inspect(max, kind, flags, stream, p), Window.suffix(n, t, U32.add(len, 9))) : H.Decode}
   finish_bridge(H.inspect(max, kind, flags, stream, Window.part(n, t, 9, len)), n, t, len, h)
 
