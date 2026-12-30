@@ -128,8 +128,13 @@ def Mag.mul1(a: List<&2, U32>, +m: U32, +c: U32) -> List<&2, U32>:
       +t = (x * m + c : U32)
       Con{(t % 10000 : U32), Mag.mul1(xs, m, (t / 10000 : U32))}
 
-def Mag.scale(+a: List<&2, U32>, +m: U32) -> List<&2, U32>:
-  Mag.if(List<&2, U32>, U32.is_zero(m), u => Nil{}, u => Mag.mul1(a, m, 0))
+def Mag.scale.go(z: Bool, a: List<&2, U32>, m: U32) -> List<&2, U32>:
+  match z:
+    case True{}: Nil{}
+    case False{}: Mag.mul1(a, m, 0)
+
+def Mag.scale(a: List<&2, U32>, +m: U32) -> List<&2, U32>:
+  Mag.scale.go(U32.is_zero(m), a, m)
 
 def Mag.school.put(p: List<&2, U32>, r: List<&2, U32>) -> List<&2, U32>:
   match p:
@@ -138,12 +143,33 @@ def Mag.school.put(p: List<&2, U32>, r: List<&2, U32>) -> List<&2, U32>:
     case Con{h, t}:
       Mag.cons(h, Mag.add(t, r, 0))
 
+# Fuse add(mul1(a,m,c), b, w) without materializing the scaled row.
+# Separate carries keep both steps identical to their standalone versions.
+def Mag.row(a: List<&2, U32>, b: List<&2, U32>, +m: U32, +c: U32, +w: U32) -> List<&2, U32>:
+  match a b:
+    case Nil{} s:
+      Mag.add(Mag.lone(U32.is_zero(c), c), s, w)
+    case Con{x, xs} Nil{}:
+      Mag.add(Mag.mul1(Con{x, xs}, m, c), Nil{}, w)
+    case Con{x, xs} Con{y, ys}:
+      +p = (x * m + c : U32)
+      +s = (p % 10000 + y + w : U32)
+      Con{(s % 10000 : U32), Mag.row(xs, ys, m, (p / 10000 : U32), (s / 10000 : U32))}
+
+def Mag.row.put(z: Bool, b: List<&2, U32>, +m: U32, r: List<&2, U32>) -> List<&2, U32>:
+  match z b:
+    case True{} s: Mag.cons(0, r)
+    case False{} Nil{}: Mag.school.put(Mag.mul1(Nil{}, m, 0), r)
+    case False{} Con{x, xs}:
+      +p = (x * m + 0 : U32)
+      Mag.cons((p % 10000 : U32), Mag.row(xs, r, m, (p / 10000 : U32), 0))
+
 def Mag.school(a: List<&2, U32>, +b: List<&2, U32>) -> List<&2, U32>:
   match a:
     case Nil{}:
       Nil{}
-    case Con{x, t}:
-      Mag.school.put(Mag.scale(b, x), Mag.school(t, b))
+    case Con{+x, t}:
+      Mag.row.put(U32.is_zero(x), b, x, Mag.school(t, b))
 
 def Mag.zeros(n: Nat, xs: List<&2, U32>) -> List<&2, U32>:
   match n:
@@ -178,11 +204,11 @@ def Mag.kmul.go(+f: Nat, +k: Nat, +a: List<&2, U32>, +b: List<&2, U32>) -> List<
     case 0n:
       Mag.school(a, b)
     case 1n+p:
-      +a0 = Mag.lo(a, k)
-      +a1 = List.drop(&2, U32, a, k)
-      +b0 = Mag.lo(b, k)
-      +b1 = List.drop(&2, U32, b, k)
       Mag.if(List<&2, U32>, Nat.is_lt(k, 16n), u => Mag.school(a, b), u =>
+        +a0 = Mag.lo(a, k)
+        +a1 = List.drop(&2, U32, a, k)
+        +b0 = Mag.lo(b, k)
+        +b1 = List.drop(&2, U32, b, k)
         +aa = Mag.add(a0, a1, 0)
         +bb = Mag.add(b0, b1, 0)
         Mag.kara(k, Mag.kmul.go(p, Mag.kmul.cut(a0, b0), a0, b0),
@@ -210,17 +236,39 @@ def Mag.dsmall(xs: List<&2, U32>, +d: U32, +rem: U32, acc: List<&2, U32>) ->
 def Mag.half(+xs: List<&2, U32>) -> List<&2, U32>:
   Mag.norm(Mag.dsmall(List.reverse(&2, U32, xs), 2, 0, Nil{}))
 
+# Subtract and strip leading zeroes as the recursion returns.
+def Mag.diff(a: List<&2, U32>, b: List<&2, U32>, +w: U32) -> List<&2, U32>:
+  match a b:
+    case Con{x, xs} Con{y, ys}:
+      +t = (x + 10000 - y - w : U32)
+      Mag.cons((t % 10000 : U32), Mag.diff(xs, ys, (1 - t / 10000 : U32)))
+    case s Nil{}: Mag.norm(Mag.dec(s, U32.is_zero(w), w))
+    case Nil{} s: Nil{}
+
 # Knuth's Algorithm D step D6: the estimate d is at most 2 over the true
 # quotient digit, so f = 3 steps of p - bn always settle it.
-def Mag.fix(+f: Nat, +d: U32, +p: List<&2, U32>, +r: List<&2, U32>,
-  +bn: List<&2, U32>, +q: List<&2, U32>) -> List<&2, U32> & List<&2, U32>:
-  match f:
-    case 0n:
-      (Con{d, q}, Mag.norm(Mag.sub(r, p, 0)))
-    case 1n+g:
-      Mag.if(List<&2, U32> & List<&2, U32>, Cmp.is_gt(Mag.cmp(p, r)),
-        u => Mag.fix(g, (d - 1 : U32), Mag.norm(Mag.sub(p, bn, 0)), r, bn, q),
-        u => (Con{d, q}, Mag.norm(Mag.sub(r, p, 0))))
+def Mag.fix.go(f: Nat, over: Bool, d: U32, p: List<&2, U32>, +r: List<&2, U32>,
+  +bn: List<&2, U32>, q: List<&2, U32>) -> List<&2, U32> & List<&2, U32>:
+  match f over:
+    case 0n _:
+      (Con{d, q}, Mag.diff(r, p, 0))
+    case 1n+g False{}:
+      (Con{d, q}, Mag.diff(r, p, 0))
+    case 1n+g True{}:
+      +next = Mag.norm(Mag.sub(p, bn, 0))
+      Mag.fix.go(g, Cmp.is_gt(Mag.cmp(next, r)), (d - 1 : U32), next, r, bn, q)
+
+def Mag.fix(f: Nat, d: U32, +p: List<&2, U32>, +r: List<&2, U32>,
+  bn: List<&2, U32>, q: List<&2, U32>) -> List<&2, U32> & List<&2, U32>:
+  Mag.fix.go(f, Cmp.is_gt(Mag.cmp(p, r)), d, p, r, bn, q)
+
+# Walk the common prefix once for the two limbs of the numerator.
+def Mag.window(xs: List<&2, U32>, hi: Nat, lo: Nat) -> U32:
+  match xs hi lo:
+    case Nil{} _ _: (0 * 10000 + 0 : U32)
+    case Con{+x, t} 0n k: (x * 10000 + Mag.at(Con{x, t}, k) : U32)
+    case Con{x, t} 1n+i 0n: (Mag.at(t, i) * 10000 + x : U32)
+    case Con{x, t} 1n+i 1n+j: Mag.window(t, i, j)
 
 # One quotient digit: bring limb x down into r, estimate from r's top two
 # limbs over bn's top limb vt, and correct.
@@ -228,7 +276,7 @@ def Mag.step(x: U32, +bn: List<&2, U32>, +n: Nat, +n1: Nat, +vt: U32,
   qr: List<&2, U32> & List<&2, U32>) -> List<&2, U32> & List<&2, U32>:
   (q, r) = qr
   +r2 = Mag.cons(x, r)
-  +d = U32.min(((Mag.at(r2, n) * 10000 + Mag.at(r2, n1)) / vt : U32), 9999)
+  +d = U32.min((Mag.window(r2, n, n1) / vt : U32), 9999)
   Mag.fix(3n, d, Mag.scale(bn, d), r2, bn, q)
 
 # Long division over the dividend's limbs, most significant first. Quotient
