@@ -119,224 +119,116 @@ def Fmt.format.go(f: Nat, p: Tok & String, args: List<&2, String>) -> String:
 def Fmt.format(+tpl: String, args: List<&2, String>) -> String:
   Fmt.format.go(String.length(tpl), Fmt.next(tpl), args)
 
-# A Big is a fixed 14 limbs of 16 bits, least significant first: 224 bits.
-def Big.zeros(n: Nat) -> List<&2, U32>:
-  match n:
-    case 0n:
-      Nil{}
-    case 1n+p:
-      Con{0, Big.zeros(p)}
+# Schubfach: scale the two rounding boundaries and the value into an
+# interval at least one and less than ten decimal units wide.
+# For i = k + 45, l = floor(log2(10^-k)), store ceil(10^-k * 2^(74-l))
+# in five 15-bit words, low first, and 150-l. Here -45 <= k <= 31.
+type Scale is Data:
+  Scale{a: U32, b: U32, c: U32, d: U32, e: U32}
 
-def Big.of(+x: U32) -> List<&2, U32>:
-  Con{U32.and(x, 65535), Con{U32.shrn(x, 16n), Big.zeros(12n)}}
+def Short.scale(i: U32) -> Scale & U32:
+  match i:
+    case 0: (Scale{24301, 20280, 17244, 28640, 22958}, 1)
+    case 1: (Scale{32548, 9670, 20349, 3251, 18367}, 4)
+    case 2: (Scale{19308, 15473, 6344, 11756, 29387}, 8)
+    case 3: (Scale{28554, 12378, 24736, 29065, 23509}, 11)
+    case 4: (Scale{29397, 29563, 6681, 29806, 18807}, 14)
+    case 5: (Scale{27374, 21087, 17244, 21475, 30092}, 18)
+    case 6: (Scale{2238, 3763, 7242, 4073, 24074}, 21)
+    case 7: (Scale{8344, 22671, 5793, 9812, 19259}, 24)
+    case 8: (Scale{244, 3506, 22377, 28806, 30814}, 28)
+    case 9: (Scale{6748, 29019, 31008, 29598, 24651}, 31)
+    case 10: (Scale{25059, 16661, 18253, 17125, 19721}, 34)
+    case 11: (Scale{13881, 444, 22652, 14293, 31554}, 38)
+    case 12: (Scale{11105, 20016, 18121, 17988, 25243}, 41)
+    case 13: (Scale{28545, 2905, 1390, 27498, 20194}, 44)
+    case 14: (Scale{12904, 4649, 2224, 24336, 32311}, 48)
+    case 15: (Scale{29984, 29933, 8332, 12915, 25849}, 51)
+    case 16: (Scale{10880, 4286, 26327, 16885, 20679}, 54)
+    case 17: (Scale{8704, 16536, 7954, 20062, 16543}, 57)
+    case 18: (Scale{20480, 243, 32388, 25545, 26469}, 61)
+    case 19: (Scale{16384, 6748, 12803, 26990, 21175}, 64)
+    case 20: (Scale{0, 18506, 10242, 21592, 16940}, 67)
+    case 21: (Scale{0, 23056, 22941, 1779, 27105}, 71)
+    case 22: (Scale{0, 31552, 24906, 1423, 21684}, 74)
+    case 23: (Scale{0, 18688, 19925, 7692, 17347}, 77)
+    case 24: (Scale{0, 10240, 25327, 18861, 27755}, 81)
+    case 25: (Scale{0, 8192, 13708, 15089, 22204}, 84)
+    case 26: (Scale{0, 0, 4413, 18625, 17763}, 87)
+    case 27: (Scale{0, 0, 20168, 23246, 28421}, 91)
+    case 28: (Scale{0, 0, 22688, 12043, 22737}, 94)
+    case 29: (Scale{0, 0, 24704, 29295, 18189}, 97)
+    case 30: (Scale{0, 0, 13312, 27212, 29103}, 101)
+    case 31: (Scale{0, 0, 4096, 2109, 23283}, 104)
+    case 32: (Scale{0, 0, 16384, 14794, 18626}, 107)
+    case 33: (Scale{0, 0, 0, 10564, 29802}, 111)
+    case 34: (Scale{0, 0, 0, 28112, 23841}, 114)
+    case 35: (Scale{0, 0, 0, 15936, 19073}, 117)
+    case 36: (Scale{0, 0, 0, 18944, 30517}, 121)
+    case 37: (Scale{0, 0, 0, 2048, 24414}, 124)
+    case 38: (Scale{0, 0, 0, 8192, 19531}, 127)
+    case 39: (Scale{0, 0, 0, 0, 31250}, 131)
+    case 40: (Scale{0, 0, 0, 0, 25000}, 134)
+    case 41: (Scale{0, 0, 0, 0, 20000}, 137)
+    case 42: (Scale{0, 0, 0, 0, 32000}, 141)
+    case 43: (Scale{0, 0, 0, 0, 25600}, 144)
+    case 44: (Scale{0, 0, 0, 0, 20480}, 147)
+    case 45: (Scale{0, 0, 0, 0, 16384}, 150)
+    case 46: (Scale{26215, 19660, 6553, 13107, 26214}, 154)
+    case 47: (Scale{20972, 15728, 11796, 17039, 20971}, 157)
+    case 48: (Scale{23331, 32243, 29097, 7077, 16777}, 160)
+    case 49: (Scale{24223, 5714, 7235, 17878, 26843}, 164)
+    case 50: (Scale{6271, 30786, 25448, 27409, 21474}, 167)
+    case 51: (Scale{11570, 18075, 13805, 28481, 17179}, 170)
+    case 52: (Scale{25066, 9259, 15535, 25909, 27487}, 174)
+    case 53: (Scale{26607, 7407, 12428, 7620, 21990}, 177)
+    case 54: (Scale{14732, 19033, 9942, 6096, 17592}, 180)
+    case 55: (Scale{30124, 23899, 22461, 16307, 28147}, 184)
+    case 56: (Scale{30653, 19119, 31076, 32706, 22517}, 187)
+    case 57: (Scale{24522, 2188, 11754, 13058, 18014}, 190)
+    case 58: (Scale{6468, 16609, 18806, 1232, 28823}, 194)
+    case 59: (Scale{31389, 19840, 8491, 14093, 23058}, 197)
+    case 60: (Scale{18557, 2765, 26454, 24381, 18446}, 200)
+    case 61: (Scale{23138, 24085, 22665, 25903, 29514}, 204)
+    case 62: (Scale{18510, 19268, 18132, 27276, 23611}, 207)
+    case 63: (Scale{14808, 21968, 21059, 15267, 18889}, 210)
+    case 64: (Scale{10586, 22042, 14034, 4767, 30223}, 214)
+    case 65: (Scale{21576, 4526, 4674, 16921, 24178}, 217)
+    case 66: (Scale{30368, 10174, 3739, 26644, 19342}, 220)
+    case 67: (Scale{2714, 29387, 5982, 16416, 30948}, 224)
+    case 68: (Scale{15278, 10402, 4786, 26240, 24758}, 227)
+    case 69: (Scale{5669, 21429, 10382, 1331, 19807}, 230)
+    case 70: (Scale{2517, 27733, 23165, 8683, 31691}, 234)
+    case 71: (Scale{21674, 2525, 11979, 393, 25353}, 237)
+    case 72: (Scale{17339, 2020, 29244, 13421, 20282}, 240)
+    case 73: (Scale{27743, 3232, 20576, 28028, 32451}, 244)
+    case 74: (Scale{28748, 9139, 9907, 15869, 25961}, 247)
+    case 75: (Scale{3338, 20419, 27586, 6141, 20769}, 250)
+    case _: (Scale{9224, 16335, 2408, 11467, 16615}, 253)
 
-# m and c stay below 2^16, so a limb product fits a U32.
-def Big.mul(a: List<&2, U32>, +m: U32, c: U32) -> List<&2, U32>:
-  match a:
-    case Nil{}:
-      Nil{}
-    case Con{x, xs}:
-      +t = {U32.add(U32.mul(x, m), c) : U32}
-      Con{U32.and(t, 65535), Big.mul(xs, m, U32.shrn(t, 16n))}
-
-def Big.add(a: List<&2, U32>, b: List<&2, U32>, c: U32) -> List<&2, U32>:
-  match a b:
-    case Con{x, xs} Con{y, ys}:
-      +t = {U32.add(U32.add(x, y), c) : U32}
-      Con{U32.and(t, 65535), Big.add(xs, ys, U32.shrn(t, 16n))}
-    case _ _:
-      Nil{}
-
-# a - b for a >= b; w is the borrow.
-def Big.sub(a: List<&2, U32>, b: List<&2, U32>, w: U32) -> List<&2, U32>:
-  match a b:
-    case Con{x, xs} Con{y, ys}:
-      +t = {U32.sub(U32.sub(U32.add(x, 65536), y), w) : U32}
-      Con{U32.and(t, 65535), Big.sub(xs, ys, U32.sub(1, U32.shrn(t, 16n)))}
-    case _ _:
-      Nil{}
-
-def Big.cmp.then(hi: Cmp, lo: Cmp) -> Cmp:
-  match hi:
-    case EQ{}:
-      lo
-    case LT{}:
-      LT{}
-    case GT{}:
-      GT{}
-
-def Big.cmp(a: List<&2, U32>, b: List<&2, U32>) -> Cmp:
-  match a b:
-    case Con{x, xs} Con{y, ys}:
-      Big.cmp.then(Big.cmp(xs, ys), U32.cmp(x, y))
-    case _ _:
-      EQ{}
-
-def Big.shl(k: Nat, a: List<&2, U32>) -> List<&2, U32>:
-  match k:
-    case 0n:
-      a
-    case 1n+j:
-      Big.shl(j, Big.mul(a, 2, 0))
-
-# (q + t / s, t % s) for t < 10 s, by repeated subtraction.
-def Big.divsmall(f: Nat, ge: Bool, +q: U32, +t: List<&2, U32>,
-  +s: List<&2, U32>) -> U32 & List<&2, U32>:
-  match f:
-    case 0n:
-      (q, t)
-    case 1n+g:
-      match ge:
-        case False{}:
-          (q, t)
-        case True{}:
-          +t2 = {Big.sub(t, s, 0) : List<&2, U32>}
-          Big.divsmall(g, Cmp.is_ge(Big.cmp(t2, s)), U32.add(q, 1), t2, s)
-
-# Burger and Dybvig's free-format digits: v = r / s, and the neighbours of
-# v sit at (r - mm) / s and (r + mp) / s.
-type St is Data:
-  St{r: List<&2, U32>, s: List<&2, U32>, mp: List<&2, U32>,
-    mm: List<&2, U32>}
-
-type Dig is Data:
-  More{d: U32, st: St}
-  Last{d: U32}
-
-# An even mantissa reads back from either bound, so the bounds count.
-def Short.high(even: Bool, r: List<&2, U32>, mp: List<&2, U32>,
-  s: List<&2, U32>) -> Bool:
-  match even:
-    case True{}:
-      Cmp.is_ge(Big.cmp(Big.add(r, mp, 0), s))
-    case False{}:
-      Cmp.is_gt(Big.cmp(Big.add(r, mp, 0), s))
-
-def Short.low(even: Bool, r: List<&2, U32>, mm: List<&2, U32>) -> Bool:
-  match even:
-    case True{}:
-      Cmp.is_le(Big.cmp(r, mm))
-    case False{}:
-      Cmp.is_lt(Big.cmp(r, mm))
-
-# A tie rounds to the even digit.
-def Short.near(c: Cmp, +d: U32) -> U32:
-  match c:
-    case LT{}:
-      d
-    case GT{}:
-      U32.add(d, 1)
-    case EQ{}:
-      U32.add(d, U32.and(d, 1))
-
-def Short.pick(tc1: Bool, tc2: Bool, +d: U32, +r: List<&2, U32>,
-  +s: List<&2, U32>, mp: List<&2, U32>, mm: List<&2, U32>) -> Dig:
-  match tc1:
-    case False{}:
-      match tc2:
-        case False{}:
-          More{d, St{r, s, mp, mm}}
-        case True{}:
-          Last{U32.add(d, 1)}
-    case True{}:
-      match tc2:
-        case False{}:
-          Last{d}
-        case True{}:
-          Last{Short.near(Big.cmp(Big.mul(r, 2, 0), s), d)}
-
-def Short.digit.fin(+even: Bool, qr: U32 & List<&2, U32>, +s: List<&2, U32>,
-  +mp: List<&2, U32>, +mm: List<&2, U32>) -> Dig:
-  (d, r) = qr
-  +r1 = {r : List<&2, U32>}
-  Short.pick(Short.low(even, r1, mm), Short.high(even, r1, mp, s), d, r1, s,
-    mp, mm)
-
-def Short.digit(+even: Bool, st: St) -> Dig:
-  match st:
-    case St{r, s, mp, mm}:
-      +s1 = {s : List<&2, U32>}
-      +r10 = {Big.mul(r, 10, 0) : List<&2, U32>}
-      Short.digit.fin(even,
-        Big.divsmall(10n, Cmp.is_ge(Big.cmp(r10, s1)), 0, r10, s1), s1,
-        Big.mul(mp, 10, 0), Big.mul(mm, 10, 0))
-
-def Short.gen(f: Nat, +even: Bool, o: Dig) -> List<&2, U32>:
-  match f:
-    case 0n:
-      Nil{}
-    case 1n+g:
-      match o:
-        case Last{d}:
-          Con{d, Nil{}}
-        case More{d, st}:
-          Con{d, Short.gen(g, even, Short.digit(even, st))}
-
-# k is the decimal exponent plus 64: v = 0.d1d2... * 10^(k - 64).
-def Short.up(f: Nat, +even: Bool, big: Bool, st: St, +k: U32) -> St & U32:
-  match f:
-    case 0n:
-      (st, k)
-    case 1n+g:
-      match big:
-        case False{}:
-          (st, k)
-        case True{}:
-          match st:
-            case St{r, s, mp, mm}:
-              +r1 = {r : List<&2, U32>}
-              +mp1 = {mp : List<&2, U32>}
-              +s10 = {Big.mul(s, 10, 0) : List<&2, U32>}
-              Short.up(g, even, Short.high(even, r1, mp1, s10),
-                St{r1, s10, mp1, mm}, U32.add(k, 1))
-
-def Short.down(f: Nat, +even: Bool, small: Bool, st: St, +k: U32) ->
-  St & U32:
-  match f:
-    case 0n:
-      (st, k)
-    case 1n+g:
-      match small:
-        case False{}:
-          (st, k)
-        case True{}:
-          match st:
-            case St{r, s, mp, mm}:
-              +r10 = {Big.mul(r, 10, 0) : List<&2, U32>}
-              +mp10 = {Big.mul(mp, 10, 0) : List<&2, U32>}
-              +s1 = {s : List<&2, U32>}
-              Short.down(g, even,
-                Bool.not(Short.high(even, Big.mul(r10, 10, 0),
-                  Big.mul(mp10, 10, 0), s1)),
-                St{r10, s1, mp10, Big.mul(mm, 10, 0)}, U32.sub(k, 1))
-
-def Short.fix.down(+even: Bool, sk: St & U32) -> St & U32:
-  (st, k) = sk
-  match st:
-    case St{r, s, mp, mm}:
-      +r1 = {r : List<&2, U32>}
-      +s1 = {s : List<&2, U32>}
-      +mp1 = {mp : List<&2, U32>}
-      Short.down(64n, even,
-        Bool.not(Short.high(even, Big.mul(r1, 10, 0), Big.mul(mp1, 10, 0), s1)),
-        St{r1, s1, mp1, mm}, k)
-
-def Short.fix(+even: Bool, st: St) -> St & U32:
-  match st:
-    case St{r, s, mp, mm}:
-      +r1 = {r : List<&2, U32>}
-      +s1 = {s : List<&2, U32>}
-      +mp1 = {mp : List<&2, U32>}
-      Short.fix.down(even,
-        Short.up(64n, even, Short.high(even, r1, mp1, s1), St{r1, s1, mp1, mm},
-          64))
-
-def Short.chars(ds: List<&2, U32>) -> String:
-  match ds:
-    case Nil{}:
-      SNil{}
-    case Con{d, t}:
-      SCon{Chr{U32.add(48, d)}, Short.chars(t)}
+# Multiply the shifted quarter-ulp count m (< 2^29) by the cached power.
+# Two 15-bit products plus carry fit in U32. Keep the top bits above
+# bit 73, rounding to odd: only an exact even integer may stay even.
+# The cached power adds less than 2^29 to the product. Dropping its low
+# 30 bits hides that error at exact integers. For inexact products the
+# remaining fraction is nonzero (checked for the binary32 exponent range).
+def Short.odd(+m: U32, p: Scale) -> U32:
+  match p:
+    case Scale{a, b, c, d, e}:
+      +x = U32.and(m, 32767)
+      +y = U32.shrn(m, 15n)
+      +aa = {a : U32}
+      +bb = {b : U32}
+      +cc = {c : U32}
+      +dd = {d : U32}
+      +ee = {e : U32}
+      t = (x * bb + y * aa + U32.shrn(U32.mul(x, aa), 15n) : U32)
+      +u = (x * cc + y * bb + U32.shrn(t, 15n) : U32)
+      +v = (x * dd + y * cc + U32.shrn(u, 15n) : U32)
+      +w = (x * ee + y * dd + U32.shrn(v, 15n) : U32)
+      n = (2 * y * ee + U32.shrn(w, 14n) : U32)
+      frac = U32.or(U32.and(U32.or(u, v), 32767), U32.and(w, 16383))
+      U32.or(n, Bool.pick(U32, U32.is_zero(frac), 0, 1))
 
 def Short.exp.if(small: Bool, +e: U32) -> String:
   match small:
@@ -393,36 +285,60 @@ def Short.show.if(sci: Bool, +ds: String, +k: U32) -> String:
 def Short.show(ds: String, +k: U32) -> String:
   Short.show.if(Bool.or(U32.is_lt(k, 61), U32.is_ge(k, 81)), ds, k)
 
-def Short.digits(+even: Bool, st: St) -> String:
-  Short.chars(Short.gen(12n, even, Short.digit(even, st)))
+# Prefer a multiple of ten in the interval. Otherwise take the nearest
+# integer (ties to even), constrained to the interval. An odd significand
+# excludes both endpoints. All three inputs are in quarter units.
+def Short.choose(left: U32, +mid: U32, right: U32, +odd: U32) -> U32:
+  +lo = U32.shrn((left + 3 + odd : U32), 2n)
+  +hi = U32.shrn(U32.sub(right, odd), 2n)
+  near = U32.shrn((mid + 1 + U32.and(U32.shrn(mid, 2n), 1) : U32), 2n)
+  +ten = U32.mul(U32.div(hi, 10), 10)
+  Bool.pick(U32, U32.is_ge(ten, lo), ten, U32.max(lo, U32.min(near, hi)))
 
-def Short.finite.fin(+even: Bool, sk: St & U32) -> String:
-  (st, k) = sk
-  Short.show(Short.digits(even, st), k)
-
-# v = f * 2^(be - 150); a power-of-two f above the least exponent has a
-# nearer lower neighbour, so t = 1 there. A and B are the positive and
-# negative parts of the binary exponent.
-def Short.finite.go(+f: U32, +be: U32, t: Nat) -> String:
-  +tt = {t : Nat}
-  +a = {Nat.sub(U32.to_nat(be), 150n) : Nat}
-  +b = {Nat.sub(150n, U32.to_nat(be)) : Nat}
-  +even = {U32.is_zero(U32.and(f, 1)) : Bool}
-  Short.finite.fin(even, Short.fix(even,
-    St{Big.shl(Nat.add(Nat.add(a, 1n), tt), Big.of(f)),
-      Big.shl(Nat.add(Nat.add(b, 1n), tt), Big.of(1)),
-      Big.shl(Nat.add(a, tt), Big.of(1)), Big.shl(a, Big.of(1))}))
-
-def Short.edge(e: Bool) -> Nat:
-  match e:
+# Drop trailing zeros while building the digits from right to left.
+# k starts at the decimal exponent plus 64 and ends at the point position.
+def Short.push(zero: Bool, d: U32, ds: String) -> String:
+  match zero:
     case True{}:
-      1n
+      match ds:
+        case SNil{}:
+          SNil{}
+        case SCon{h, t}:
+          SCon{'0', SCon{h, t}}
     case False{}:
-      0n
+      SCon{Chr{U32.add(48, d)}, ds}
 
+def Short.digits(fuel: Nat, done: Bool, +n: U32, k: U32, ds: String) -> String:
+  match fuel done:
+    case 0n _:
+      Short.show(ds, k)
+    case 1n+g True{}:
+      Short.show(ds, k)
+    case 1n+g False{}:
+      +q = U32.div(n, 10)
+      +d = (n - q * 10 : U32)
+      Short.digits(g, U32.is_zero(q), q, U32.inc(k), Short.push(U32.is_zero(d), d, ds))
+
+def Short.interval(+f: U32, be: U32, edge: U32, k: U32, p: Scale & U32) -> String:
+  (s, bias) = p
+  +power = {s : Scale}
+  +step = U32.shln(1, U32.to_nat(U32.sub(be, bias)))
+  +m = (4 * f * step : U32)
+  left = Short.odd((m - (2 - edge) * step : U32), power)
+  mid = Short.odd(m, power)
+  right = Short.odd((m + 2 * step : U32), power)
+  n = Short.choose(left, mid, right, U32.and(f, 1))
+  Short.digits(9n, False{}, n, k, SNil{})
+
+# v = f * 2^(be-150). At a power of two above the smallest normal the
+# lower gap halves, so the rounding interval is only 3/4 as wide.
+# k = 64 + floor((be-150) log10(2) + edge log10(3/4)).
 def Short.finite(+ex: U32, +mant: U32) -> String:
-  Short.finite.go(U32.or(mant, U32.shln(U32.min(ex, 1), 23n)), U32.max(ex, 1),
-    Short.edge(Bool.and(U32.is_zero(mant), U32.is_gt(ex, 1))))
+  +be = U32.max(ex, 1)
+  f = U32.or(mant, U32.shln(U32.min(ex, 1), 23n))
+  +edge = Bool.pick(U32, Bool.and(U32.is_zero(mant), U32.is_gt(ex, 1)), 1, 0)
+  +k = U32.shrn((be * 78913 + 4940266 - edge * 32752 : U32), 18n)
+  Short.interval(f, be, edge, k, Short.scale(U32.sub(k, 19)))
 
 def Short.sign(neg: Bool, s: String) -> String:
   match neg:

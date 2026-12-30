@@ -13,7 +13,7 @@ You need `bend`, `cc`, `rustc`, `bun`, `node`, `python3`, and numpy. Binaries go
 
 ## The work
 
-N = 50000 words from the u32 LCG `s = s*1664525 + 1013904223`, seeded with 1. Each word is read as the bits of an `F32`, so the input has every exponent, subnormals, infinities, and NaNs. Every program builds the words before it starts the clock.
+N = 50000 words from the u32 LCG `s = s*1664525 + 1013904223`, seeded with 1. Each word is read as the bits of an `F32`. Every program builds the words before it starts the clock.
 
 Each word prints in Python `repr` style: plain from 1e-4 up to 1e16, scientific outside, `.0` on whole numbers, `nan`, `inf`, and `-0.0`. The checksum is 32-bit FNV-1a over every string, each followed by `\n`.
 
@@ -21,7 +21,7 @@ When two shortest decimals are equally near the value, every program takes the o
 
 | language | shortest digits |
 |---|---|
-| Bend | `Fmt.F32.shortest`: Burger and Dybvig's free-format algorithm over 224-bit integers |
+| Bend | `Fmt.F32.shortest`: Schubfach with cached powers of ten and `U32` products |
 | C | `snprintf("%.*e")` for 1 to 9 digits until `strtof` reads the value back |
 | Rust | `format!("{:.*e}")` for 1 to 9 digits until `parse::<f32>` reads the value back. `{:e}` gives the shortest digits in one call, but it breaks exact ties upward. |
 | Python | numpy `format_float_scientific(unique=True)`. Python has no `float32`. |
@@ -31,11 +31,11 @@ Each baseline reshapes its digits and exponent into `repr` style. That glue is t
 
 ## Results
 
-M4 Pro, macOS, 2026-09-27. Bend 2.0.31, Apple clang 17.0.0 (`-O2`), rustc 1.91.0, Bun 1.3.14, Node 24.0.1, Python 3.14.6 with numpy 2.4.2. Median of three runs. Times are in ms.
+M4 Pro, macOS, 2026-12-30. Bend 2.0.40, Apple clang 21.0.0 (`-O2`), rustc 1.100.1, Bun 1.4.4, Node 24.22.1. Median of three runs in ms. This run omitted Python because numpy was unavailable.
 
-| op | C | Rust | Bun | Node | Python | Bend |
-|---|---:|---:|---:|---:|---:|---:|
-| short | 45.423 | 45.572 | 104.202 | 98.444 | 138.353 | 1,950.576 |
+| op | C | Rust | Bun | Node | Bend |
+|---|---:|---:|---:|---:|---:|
+| short | 43.228 | 41.489 | 88.277 | 96.747 | 7.560 |
 
 | op | checksum |
 |---|---:|
@@ -43,7 +43,7 @@ M4 Pro, macOS, 2026-09-27. Bend 2.0.31, Apple clang 17.0.0 (`-O2`), rustc 1.91.0
 
 ## Reading it
 
-- Bend takes about 39 µs per value, 43 times C. The digits come from exact integer arithmetic on 14 limbs of 16 bits: up to about 45 scalings by 10, then one subtraction loop per digit. Ryu would take a few 64-bit multiplies instead, but Base has no `U64` (bendlang/bend#1027).
+- Bend takes about 151 ns per value, down from 28.5 µs. The old printer shifted 14 limbs one bit at a time and divided by repeated subtraction. The new printer scales the value and its two rounding boundaries once, then picks the shortest decimal inside the interval.
 - The C and Rust loops format up to nine times per value, so they are not the fastest possible printers either.
 
 ## Caveats
