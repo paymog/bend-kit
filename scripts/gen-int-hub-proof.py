@@ -11,7 +11,7 @@ import sys
 
 INT = Path(__file__).resolve().parent.parent / 'int'
 # Keep the consumers' published pin until their re-pin wave; VERSION may be unpublished.
-RELEASE = 'bend-kit-int@0.3.1.0/int.bend'
+RELEASE = 'bend-kit-int@0.3.2.0/int.bend'
 FILES = [f'{name}-proof.bend' for name in ('append', 'halves', 'halves-shift', 'halves-div', 'halves-mul', 'halves-ops', 'halves-text')]
 
 
