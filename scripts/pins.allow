@@ -9,3 +9,4 @@ bend-kit-bytes@0.4.2.0  # #2052 re-pins the siblings.
 bend-kit-bignum@0.1.0.1  # #2052 re-pins the siblings.
 bend-kit-fmt@0.1.0.0  # #2052 re-pins the siblings.
 bend-kit-collections@0.4.0.0  # #2052 re-pins the siblings.
+bend-kit-url@0.4.2.0  # #2060 re-pins the siblings.

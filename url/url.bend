@@ -28,25 +28,21 @@ def pct.enc.push(+c: U32, acc: String, keep: Bool) -> String:
     case False{}:
       SCon{Chr{hexn(hexlo(c))}, SCon{Chr{hexn(hexhi(c))}, SCon{Chr{37}, acc}}}
 
-def pct.enc.path(s: String, acc: String) -> String:
+def pct.enc.rev(~keep: @+c:U32 -> Bool, s: String, acc: String) -> String:
   match s:
     case SNil{}:
-      String.reverse(acc)
+      acc
     case SCon{Chr{+c}, t}:
-      pct.enc.path(t, pct.enc.push(c, acc, path_ok(c)))
+      pct.enc.rev(keep, t, pct.enc.push(c, acc, keep(c)))
 
-def pct.enc.query(s: String, acc: String) -> String:
-  match s:
-    case SNil{}:
-      String.reverse(acc)
-    case SCon{Chr{+c}, t}:
-      pct.enc.query(t, pct.enc.push(c, acc, unreserved(c)))
+def pct.enc.path(s: String, acc: String) -> String:
+  String.reverse(pct.enc.rev(path_ok, s, acc))
 
 def pct.encode_path(s: String) -> String:
   pct.enc.path(s, SNil{})
 
 def pct.encode_q(s: String) -> String:
-  pct.enc.query(s, SNil{})
+  String.reverse(pct.enc.rev(unreserved, s, SNil{}))
 
 def unhex.H(c: U32, hex: Bool) -> Maybe<&2, U32>:
   match hex:
@@ -168,9 +164,6 @@ def take_to.go(s: String, +stop: U32, acc: String, hit: Bool) -> String & String
 def take_to(s: String, stop: U32) -> String & String:
   take_to.go(s, stop, SNil{}, False{})
 
-def pair(kv: String) -> String & String:
-  take_to(kv, 61)
-
 def qput.decv(m: Map<&2, String>, key: String, v: Maybe<&2, String>) -> Map<&2, String>:
   match v:
     case None{}:
@@ -185,85 +178,95 @@ def qput.dec(m: Map<&2, String>, k: Maybe<&2, String>, v: Maybe<&2, String>) -> 
     case Some{key}:
       qput.decv(m, key, v)
 
-def qput.kv(m: Map<&2, String>, kv: String & String) -> Map<&2, String>:
-  (k, v) = kv
-  qput.dec(m, pct.decode(k), pct.decode(v))
+# Until the first '=', the decoder holds the key. A bare key has an empty value.
+def qput(m: Map<&2, String>, key: Maybe<&1, Pd & String>, field: Pd & String) -> Map<&2, String>:
+  match key:
+    case None{}:
+      qput.dec(m, pct.end.of(field), Some{""})
+    case Some{k}:
+      qput.dec(m, pct.end.of(k), pct.end.of(field))
 
-def qput(m: Map<&2, String>, kv: String) -> Map<&2, String>:
-  qput.kv(m, pair(kv))
+# Split on raw delimiters only. A bad escape discards this pair, not the next.
+def parse.query(s: String, m: Map<&2, String>, key: Maybe<&1, Pd & String>, field: Pd & String) -> Map<&2, String>:
+  match s:
+    case SNil{}:
+      qput(m, key, field)
+    case SCon{'&', t}:
+      parse.query(t, qput(m, key, field), None{}, (PdLit{}, ""))
+    case SCon{'=', t}:
+      match key:
+        case None{}:
+          parse.query(t, m, Some{field}, (PdLit{}, ""))
+        case Some{k}:
+          parse.query(t, m, Some{k}, pct.step.of(field, 61))
+    case SCon{Chr{c}, t}:
+      parse.query(t, m, key, pct.step.of(field, c))
 
-def qfold(xs: List<&2, String>, m: Map<&2, String>) -> Map<&2, String>:
-  match xs:
-    case Nil{}:
-      m
-    case Con{h, t}:
-      qfold(t, qput(m, h))
-
-def parse.q(path: String, rest: String, hasq: Bool) -> Maybe<&2, Url>:
-  match hasq:
-    case False{}:
-      Some{Url{path, Map.new(&2, String)}}
-    case True{}:
-      Some{Url{path, qfold(String.split(rest, '&'), Map.new(&2, String))}}
-
-def parse.path(path: Maybe<&2, String>, +rest: String) -> Maybe<&2, Url>:
+def parse.path(path: Maybe<&2, String>, rest: String) -> Maybe<&2, Url>:
   match path:
     case None{}:
       None{}
     case Some{p}:
-      parse.q(p, rest, Bool.not(String.is_empty(rest)))
+      match rest:
+        case SNil{}:
+          Some{Url{p, Map.new(&2, String)}}
+        case SCon{h, t}:
+          Some{Url{p, parse.query(SCon{h, t}, Map.new(&2, String), None{}, (PdLit{}, ""))}}
 
-def parse.split(pr: String & String) -> Maybe<&2, Url>:
-  (path, +rest) = pr
-  parse.path(pct.decode(path), rest)
+def parse.go(s: String, path: Pd & String) -> Maybe<&2, Url>:
+  match s:
+    case SNil{}:
+      parse.path(pct.end.of(path), "")
+    case SCon{'?', t}:
+      parse.path(pct.end.of(path), t)
+    case SCon{Chr{c}, t}:
+      parse.go(t, pct.step.of(path, c))
 
-def parse.ok(+s: String, ok: Bool) -> Maybe<&2, Url>:
-  match ok:
-    case False{}:
+def parse(s: String) -> Maybe<&2, Url>:
+  match s:
+    case SCon{'/', t}:
+      parse.go(t, (PdLit{}, "/"))
+    case _:
       None{}
-    case True{}:
-      parse.split(take_to(s, 63))
 
-def parse(+s: String) -> Maybe<&2, Url>:
-  parse.ok(s, String.starts_with(s, "/"))
-
-def enc.pairs.go(xs: List<&2, Sigma<&2, &2, String, _ => String>>, acc: String) -> String:
+# Build one reversed string, including separators, rather than copying each prefix.
+def enc.pairs.go(xs: List<&2, Sigma<&2, &2, String, _ => String>>, sep: Char, acc: String) -> String:
   match xs:
     case Nil{}:
-      acc
+      String.reverse(acc)
     case (k, v) <> t:
-      enc.pairs.go(t, acc ++ ("&" ++ pct.encode_q(k) ++ "=" ++ pct.encode_q(v)))
+      key = pct.enc.rev(unreserved, k, SCon{sep, acc})
+      enc.pairs.go(t, '&', pct.enc.rev(unreserved, v, SCon{'=', key}))
 
-def enc.pairs(m: Map<&2, String>) -> String:
-  enc.pairs.go(Map.to_list(&2, String, m), "")
+# Without a query, an unescaped path is already the complete output.
+def enc.clean(s: String, ok: Bool) -> Bool:
+  match s:
+    case SNil{}: ok
+    case SCon{Chr{c}, t}:
+      match ok:
+        case False{}: False{}
+        case True{}: enc.clean(t, path_ok(c))
 
-def encode.q(path: String, q: String, empty: Bool) -> String:
-  match empty:
-    case True{}:
-      path
-    case False{}:
-      path ++ "?" ++ String.drop(q, 1n)
+def enc.path(path: String, clean: Bool) -> String:
+  match clean:
+    case True{}: path
+    case False{}: pct.encode_path(path)
 
-def encode.go(path: String, +q: String) -> String:
-  encode.q(path, q, String.is_empty(q))
+def encode.go(path: String, xs: List<&2, Sigma<&2, &2, String, _ => String>>) -> String:
+  match xs:
+    case Nil{}:
+      +p = path
+      enc.path(p, enc.clean(p, True{}))
+    case Con{h, t}:
+      enc.pairs.go(Con{h, t}, '?', pct.enc.rev(path_ok, path, ""))
 
 def encode(u: Url) -> String:
   Url{path, query} = u
-  encode.go(pct.encode_path(path), enc.pairs(query))
-
-def form.drop(q: String, empty: Bool) -> String:
-  match empty:
-    case True{}:
-      ""
-    case False{}:
-      String.drop(q, 1n)
-
-def form.go(+q: String) -> String:
-  form.drop(q, String.is_empty(q))
+  encode.go(path, Map.to_list(&2, String, query))
 
 # application/x-www-form-urlencoded. Space is %20.
 def form(m: Map<&2, String>) -> String:
-  form.go(enc.pairs(m))
+  String.drop(enc.pairs.go(Map.to_list(&2, String, m), '&', ""), 1n)
 
 # Absolute http(s) URLs (RFC 3986 §3) for clients.
 # ---------------------------------------------

@@ -3,7 +3,7 @@
 RFC 3986 paths, queries, absolute `http` and `https` URLs, and percent-encoding.
 
 ```bend
-import bend-kit-url@0.4.2.0/url.bend as Url
+import bend-kit-url@0.4.3.0/url.bend as Url
 ```
 
 `parse` reads an origin-form target, such as `/x?a=1&b=2`, into `Url{path, query}`. It does not read an absolute URL. `encode` writes that value back. `form` writes `application/x-www-form-urlencoded` text. Space is `%20`.

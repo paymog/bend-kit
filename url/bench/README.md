@@ -7,7 +7,7 @@ This times `Url.parse` and `Url.encode` on one fixed origin-form path list, in B
 Run from `url/bench`.
 
 ```sh
-python3 run.py      # 3 runs per variant, median
+python3 run.py      # best of 3 runs per operation and variant
 python3 run.py 5    # 5 runs
 ```
 
@@ -16,6 +16,8 @@ You need `bend`, `cargo`, `bun`, `node`, and `python3`. Cargo fetches `url` and 
 ## Input
 
 The list has 16 strings (15 valid paths plus `nope`, which does not start with `/`). Each op runs 10,000 rounds over the full list: 160,000 parses, and 150,000 encodes (one encode per successful parse per round).
+
+Each operation runs in a fresh process. Each encoder parses its samples once before timing starts.
 
 | # | path |
 |---|---|
@@ -42,14 +44,14 @@ Query parsing does not treat `+` as space (RFC 3986 query, not form-urlencoded).
 
 ## Results
 
-M4 Pro, macOS 26.6.2, 2026-09-27. Median of three runs. Times are in ms for 10,000 rounds; `Nx` is the multiple of the fastest variant for that op.
+M4 Pro, macOS 27.2.1, 2026-12-30. Best of five runs. Times are in ms for 10,000 rounds; `Nx` is the multiple of the fastest variant for that op.
 
 | op | Rust | Bun | Node | Python | Bend |
 |---|---:|---:|---:|---:|---:|
-| parse | 40.6 (1.3x) | 31.7 (1.0x) | 32.3 (1.0x) | 128.6 (4.1x) | 55.0 (1.7x) |
-| encode | 10.8 (1.0x) | 53.5 (5.0x) | 70.3 (6.5x) | 289.1 (26.9x) | 90.8 (8.4x) |
+| parse | 34.3 (1.6x) | 21.4 (1.0x) | 29.3 (1.4x) | 110.4 (5.2x) | 24.6 (1.1x) |
+| encode | 10.4 (1.0x) | 38.7 (3.7x) | 65.3 (6.3x) | 266.6 (25.6x) | 30.9 (3.0x) |
 
-Versions: Bend 2.0.31, rustc 1.91.0 with url 2.5.8 and percent-encoding 2.3.2, Bun 1.3.14, Node 24.0.1, Python 3.14.6.
+Versions: Bend 2.0.40, rustc 1.100.1 with url 2.5.8 and percent-encoding 2.3.2, Bun 1.4.4, Node 24.22.1, Python 3.15.2.
 
 ## The calls
 
