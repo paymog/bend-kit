@@ -265,7 +265,7 @@ def apply(moves, ver, pkgs):
                 prefix = r"\b" if (ROOT / f).suffix == ".py" else r"^\s*import\s+"
                 sub(ROOT / f, rf"(?m)({prefix}bend-kit-{q}@){re.escape(old)}/", rf"\g<1>{v}/")
                 if readme.exists():
-                    sub(readme, rf"bend-kit-{q}@{re.escape(old)}(?![0-9])", f"bend-kit-{q}@{v}")
+                    sub(readme, rf"(?<![\w-])((?:bend-kit-)?{q}@){re.escape(old)}(?![0-9])", rf"\g<1>{v}")
         if new:
             (ROOT / p / "VERSION").write_text(new + "\n")
             after[p] = new
