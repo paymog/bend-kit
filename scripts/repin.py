@@ -9,8 +9,8 @@ siblings raised. A VERSION that already holds an unpublished raise keeps it
 unless the wave needs a raise at a higher place. Files that import their own
 package from the hub wait until the package's other files are re-pinned and
 published.
-Files under an evidence/ folder keep their pins. The protobuf generator and
-benchmark import templates take part in the same waves as Bend sources.
+Files under an evidence/ folder keep their pins. The Python files in
+TEMPLATES hold imports too, and take part in the same waves as Bend sources.
 Published README changes also need a release. README-only changes raise the
 fourth version number. Prose such as HTTP0.44.0.2, HTTP 0.44.0.2, and Package
 version is flagged for manual review, not replaced. Historical evidence and
@@ -36,13 +36,17 @@ ROOT = Path(__file__).resolve().parent.parent
 HUB = os.environ.get("BEND_HUB", "https://hub.bend-lang.com")
 IMPORT = re.compile(r"^\s*import\s+bend-kit-([a-z0-9-]+)@([0-9.]+)/", re.M)
 TARGET = re.compile(r"^\s*import\s+(bend-kit-[a-z0-9-]+@[0-9.]+|0x[0-9a-f]+)/", re.M)
-TEMPLATES = ("protobuf/generator.py", "protobuf/bench/run.py")
+TEMPLATES = {
+    "protobuf/generator.py": "protobuf", "protobuf/bench/run.py": "protobuf",
+    "template/conformance.py": "template",
+    "scripts/gen-hub-proof.py": "json", "scripts/gen-int-hub-proof.py": "int",
+}
 
 
 def source_files(pkg):
     return sorted(
         [f for f in (ROOT / pkg).rglob("*.bend") if "evidence" not in f.parts]
-        + [ROOT / f for f in TEMPLATES if f.startswith(pkg + "/") and (ROOT / f).is_file()]
+        + [ROOT / f for f, p in TEMPLATES.items() if p == pkg and (ROOT / f).is_file()]
     )
 
 
@@ -267,7 +271,7 @@ def apply(moves, ver, pkgs):
             after[p] = new
             sub(ROOT / "README.md", rf"bend-kit-{p}@{re.escape(ver[p])}/", f"bend-kit-{p}@{new}/")
             if readme.exists():
-                sub(readme, rf"bend-kit-{p}@{re.escape(ver[p])}(?![0-9])", f"bend-kit-{p}@{new}")
+                sub(readme, rf"bend-kit-{p}@[0-9]+(?:\.[0-9]+)*", f"bend-kit-{p}@{new}")
     allow(after, pkgs)
     same_type(after, pkgs)
     guidance(after, pkgs, {p for p, _, _ in moves}
