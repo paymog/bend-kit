@@ -4,6 +4,28 @@ This compares native Bend's existing raw/scoped controls with axum, Fastify, and
 
 The complete public-application harness, frozen criteria, and source-bound results are documented in [PUBLIC.md](PUBLIC.md). Its live/direct, overload, and overlap matrices are complete, but the aggregate verdict is **FAIL/INCONCLUSIVE**: paired and historical performance gates, bounded retention, and scheduler/timeout criteria do not all pass. The results below remain historical experimental controls and are not relabeled as public Camber evidence.
 
+## Focused scoped-server run (2026-12-30)
+
+These are two `bend-scoped` controls, not a rerun of the public campaign or of the historical matrix below. Best requests/s of five one-second closed-loop trials per cell on an Apple M4 Pro, macOS 27.2.1 arm64. Bend 2.0.40 used one worker with GPU off; Hyper 1.11.1 (Rust 1.100.1) used current-thread Tokio. oha 1.17.0 used two workers and 16 HTTP/1.1 keep-alive connections on loopback.
+
+| Workload | Hyper | Bend, old pins | Bend, local before | Bend, local after | Local speedup |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| GET `/text` | 117,442 | 71,686 | 74,518 | 78,117 | 1.05× |
+| POST `/echo`, 4 MiB | 1,111 | 556 | 546 | 663 | 1.21× |
+
+The old-pins and local baselines use `de4590ccbb`. The paired server already imports HTTP and router by path. For both local columns, all transitive kit imports used that checkout, including bytes 0.4.4.0, encoding 0.6.4.0, json 0.9.4.0, http2 0.7.3.0, wire 0.4.10.0, router 0.3.1.0 and zlib 0.8.3.0. Only the HTTP 0.50.3.0 buffered write path changed between those columns. The GET range after the change was 20,848–78,117/s; the small best-case difference is not evidence of a GET speedup.
+
+To repeat, use `frameworks/run.py`'s `generate`, `commands` and `load` helpers for profile 0, rows `text` and `echo-4m`. Launch each binary once before measuring, then start a fresh server per workload. Run `exact` before and after, warm for 0.5 s, and use `load` with duration 1, connections 16 and workers 2. All trials passed the status, transport and aggregate byte checks.
+
+Separate two-second macOS `sample` runs at 1 ms intervals gave these counts before the change. Each sample goes to one category. Kernel-library leaves take precedence over their Wire callers. HTTP parsing includes the request body join. Shared header helpers and HTTP control flow are separate from identifiable parse and encode frames. Runtime includes work that the compiled dispatch loop could not attribute to a package.
+
+| Workload | Samples | Kernel | Wire | HTTP parse | HTTP encode | Other HTTP | Router | Camber | Runtime/other |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| text | 1,468 | 822 | 21 | 122 | 42 | 182 | 0 | 23 | 256 |
+| echo-4m | 1,216 | 557 | 119 | 306 | 204 | 9 | 0 | 1 | 20 |
+
+Both paths match literals before the router. For the echo, HTTP joined the incoming pieces once, then copied the body again to append it to the response head. Sending the head and large body separately under one deadline reduced encode samples to 1 of 1,233. Request assembly and socket calls remain the largest costs.
+
 ## Run
 
 Install the native [oha](https://github.com/hatoo/oha) load generator at the measured version, then run:

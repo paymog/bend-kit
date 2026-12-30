@@ -1,10 +1,10 @@
 # Checked typed inputs; bodies are consumed once, without caching or decompression.
 import Base
-import bend-kit-http@0.50.3.0/pure.bend as Pure
-import bend-kit-router@0.2.1.0/target.bend as Target
-import bend-kit-json@0.9.3.0/json.bend as Json
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
-import bend-kit-url@0.4.2.0/url.bend as Url
+import bend-kit-http@0.50.4.0/pure.bend as Pure
+import bend-kit-router@0.3.1.0/target.bend as Target
+import bend-kit-json@0.9.4.0/json.bend as Json
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-url@0.4.3.0/url.bend as Url
 import ./response.bend as Response
 
 # Expected HTTP status, not an exception; the dispatch executor maps it once.

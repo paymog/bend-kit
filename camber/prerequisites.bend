@@ -3,8 +3,8 @@ import Base
 import ../router/router.bend as Router
 import ../json/json.bend as Json
 import ../concurrency/concurrency.bend as Conc
-import bend-kit-time@0.6.2.0/time.bend as Time
-import bend-kit-int@0.3.1.0/int.bend as Int
+import bend-kit-time@0.6.3.0/time.bend as Time
+import bend-kit-int@0.3.2.0/int.bend as Int
 
 def truth(flag: Bool) -> String:
   match flag:

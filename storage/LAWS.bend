@@ -1,6 +1,6 @@
 import Base
 import ./pure.bend as S
-import bend-kit-collections@0.4.0.0/LAWS.bend as Col
+import bend-kit-collections@0.4.1.0/LAWS.bend as Col
 
 # eq(d, x) for some root x.
 def member(~D: Data, ~eq: D -> D -> Bool, xs: List<&2, D>, +d: D) -> Bool:

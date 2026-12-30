@@ -2,8 +2,8 @@
 import Base
 import ./camber.bend as C
 import ./dispatch_check.bend as Check
-import bend-kit-bytes@0.4.2.0/bytes.bend as B
-import bend-kit-http@0.50.3.0/pure.bend as Pure
+import bend-kit-bytes@0.4.4.0/bytes.bend as B
+import bend-kit-http@0.50.4.0/pure.bend as Pure
 
 type Principal is Data:
   Principal{subject: String}
