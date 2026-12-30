@@ -42,31 +42,31 @@ def split(+s: String, +lim: Nat, +fit: N.le(lim, L.pow2(32n)), +bound: N.lt(Nat.
 
 def picked(quote: Bool, +s: String, +acc: List<&2, String>, +len: U32, +t: T.Tree<U32>,
     +packed: {Bytes.from_string(s) == Bytes.Bytes{len, T.reify(U32, t)} : Bytes.Bytes}, split_eq: {Bytes.split(Bytes.from_string(s), "\"") == M.bytes.row(M.chunks(s)) : List<&1, Bytes.Bytes>}) ->
-    {C.enc.pick(len, (T.reify(U32, t), quote), M.bytes.row(acc)) == M.bytes.row(encoded(quote, s, acc)) : List<&1, Bytes.Bytes>}:
+    {C.enc.pick(len, (T.reify(U32, t), quote), Q.pieces(acc)) == Q.pieces(encoded(quote, s, acc)) : C.Pieces}:
   match quote:
     case False{}:
-      Equal.cong(Bytes.Bytes, List<&1, Bytes.Bytes>, b => b <> M.bytes.row(acc), Bytes.Bytes{len, T.reify(U32, t)}, Bytes.from_string(s),
+      Equal.cong(Bytes.Bytes, C.Pieces, b => C.enc.add(b, Q.pieces(acc)), Bytes.Bytes{len, T.reify(U32, t)}, Bytes.from_string(s),
         Equal.sym(Bytes.Bytes, Bytes.from_string(s), Bytes.Bytes{len, T.reify(U32, t)}, packed))
     case True{}:
-      %packed : {C.enc.parts(Bytes.split(_, "\""), M.bytes.row(acc)) == M.bytes.row(Q.put(M.chunks(s), acc)) : List<&1, Bytes.Bytes>}
+      %packed : {C.enc.parts(Bytes.split(_, "\""), Q.pieces(acc)) == Q.pieces(Q.put(M.chunks(s), acc)) : C.Pieces}
       %Equal.sym(List<&1, Bytes.Bytes>, Bytes.split(Bytes.from_string(s), "\""), M.bytes.row(M.chunks(s)), split_eq) :
-        {C.enc.parts(_, M.bytes.row(acc)) == M.bytes.row(Q.put(M.chunks(s), acc)) : List<&1, Bytes.Bytes>}
+        {C.enc.parts(_, Q.pieces(acc)) == Q.pieces(Q.put(M.chunks(s), acc)) : C.Pieces}
       Q.put.bridge(M.chunks(s), acc)
 
 def field(+s: String, +acc: List<&2, String>, +lim: Nat, +fit: N.le(lim, L.pow2(32n)), +bound: N.lt(Nat.add(String.length(s), 3n), lim), +hs: Oct.Octets(s)) ->
-    {C.enc.field(Bytes.from_string(s), M.bytes.row(acc)) == M.bytes.row(encoded(Needs.needs(s), s, acc)) : List<&1, Bytes.Bytes>}:
+    {C.enc.field(Bytes.from_string(s), Q.pieces(acc)) == Q.pieces(encoded(Needs.needs(s), s, acc)) : C.Pieces}:
   +len = Local.count(s, 0)
   +t = Packed.from_string(s)
   -a = T.reify(U32, t)
   +n = U32.to_nat(len)
   +q = Needs.needs(s)
   -r = C.pk.kind(Bytes.peek(a, 0))
-  -out = M.bytes.row(encoded(q, s, acc))
+  -out = Q.pieces(encoded(q, s, acc))
   +p = Hub.from_string.tree(s)
-  %Equal.sym(Bytes.Bytes, Bytes.from_string(s), Bytes.Bytes{len, a}, p) : {C.enc.field(_, M.bytes.row(acc)) == out : List<&1, Bytes.Bytes>}
+  %Equal.sym(Bytes.Bytes, Bytes.from_string(s), Bytes.Bytes{len, a}, p) : {C.enc.field(_, Q.pieces(acc)) == out : C.Pieces}
   %Equal.sym(Array<U32> & Bool, C.needs.go(n, r, 0), (a, q),
     (%Equal.sym(Nat, n, String.length(s), Count.count(s, lim, fit, bound)) : {C.needs.go(_, r, 0) == (a, q) : Array<U32> & Bool};
-      Needs.bridge(s, t, 0, Source.source.reads(s, lim, bound, fit, hs)))) : {C.enc.pick(len, _, M.bytes.row(acc)) == out : List<&1, Bytes.Bytes>}
+      Needs.bridge(s, t, 0, Source.source.reads(s, lim, bound, fit, hs)))) : {C.enc.pick(len, _, Q.pieces(acc)) == out : C.Pieces}
   picked(q, s, acc, len, t, p, split(s, lim, fit, bound, hs))
 
 def quoted.text(+xs: List<&2, String>, +acc: List<&2, String>, +tail: String, h: Chunks.Nonempty(xs)) ->
