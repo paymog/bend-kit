@@ -76,7 +76,7 @@ def main() -> IO(Unit):
     done(y)
 ```
 
-[example.bend](example.bend) is a full webhook outbox: each job signs a Standard Webhooks POST with `bend-kit-webhooks@0.21.3.0` and sends it through `bend-kit-hairpin@0.23.3.0`. It uses HTTP 0.47.0.0 models from `pure.bend` and effects from `http.bend`. Its receiver reads pure Time 0.5.0.0 with `Http.clock.now()`, answers 503 once, and the runner requeues that delivery and completes it on the next attempt.
+[example.bend](example.bend) is a full webhook outbox: each job signs a Standard Webhooks POST with `bend-kit-webhooks@0.21.3.0` and sends it through `bend-kit-hairpin@0.23.3.0`. It uses `http` models from `pure.bend` and effects from `http.bend`. Its receiver reads the time with `Http.clock.now()`, answers 503 once, and the runner requeues that delivery and completes it on the next attempt.
 
 ## API
 
