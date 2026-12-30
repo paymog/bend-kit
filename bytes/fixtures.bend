@@ -149,6 +149,9 @@ def run.part0() -> IO(Unit):
     fx("eq_empty", Bool.show(same(Bytes.eq(of(""), of("")))), Bool.show(True{}))
     # A buffer that was written to equals a fresh one with the same bytes.
     fx("eq_after_set", Bool.show(same(Bytes.eq(Bytes.set(of("abc"), 1, 98), of("abc")))), Bool.show(True{}))
+    fx("push_grow_and_mask", Bytes.to_string(Bytes.push(Bytes.push(of("abc"), 100), 357)), "abcde")
+    fx("push_empty", Bytes.to_string(Bytes.push(Bytes.new(0), 97)), "a")
+    fx("push_next_growth", Bytes.to_string(Bytes.push(of("abcdefgh"), 105)), "abcdefghi")
     fx("eq_after_append", Bool.show(same(Bytes.eq(Bytes.append(of("ab"), of("cde")), of("abcde")))), Bool.show(True{}))
     # Word copies leave the bytes past len at 0, so eq still compares whole words.
     fx("eq_after_slice", Bool.show(same(Bytes.eq(rightb(Bytes.slice(of("xhello, world"), 1, 12)), of("hello, world")))), Bool.show(True{}))
