@@ -51,9 +51,13 @@ def prepend.present(b: Binding,m: Maybe<&2,Bindings>) -> {Present(Bindings,prepe
 
 def matches.gate(ok: Bool,+pat: List<&2,R.Segment>,+path: List<&2,String>,+m: Maybe<&2,Bindings>,
   e: {R.matches(pat,path) == Present(Bindings,m) : Bool}) ->
-  {R.continue(ok,u => R.matches(pat,path)) == Present(Bindings,gate(ok,m)) : Bool}:
+  {R.matches.go(pat,ok,path) == Present(Bindings,gate(ok,m)) : Bool}:
   match ok:
-    case False{}: {==}
+    case False{}:
+      match pat:
+        case Nil{}: {==}
+        case R.Literal{x} <> t: {==}
+        case R.Parameter{x} <> t: {==}
     case True{}: e
 
 def matches.param(+pat: List<&2,R.Segment>,+path: List<&2,String>,+name: String,+got: String,

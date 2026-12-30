@@ -1,6 +1,7 @@
 import Base
 import ./int.bend as Int
 import ./word-model.bend as M
+import ./school-proof.bend as School
 import ./LAWS.bend as Laws
 import ./append-proof.bend as A
 import ./sign-bit-proof.bend as Bits
@@ -39,11 +40,7 @@ def mul_split(+a: Nat, +m: Nat, +d: Nat) ->
   %N.mul_comm(m, c) : {Nat.add(_, s) == a : Nat}
   N.div_add_mod(a, m)
 
-def digit_lt(+r: Nat, +s: Nat, +d: Nat, +m: Nat, hr: N.lt(r, d), hs: N.lt(s, m)) -> N.lt(Nat.add(Nat.mul(r, m), s), Nat.mul(d, m)):
-  N.lt_of_lt_of_le(Nat.add(Nat.mul(r, m), s), Nat.add(Nat.mul(r, m), m), Nat.mul(d, m),
-    N.add_lt_add_left(s, m, Nat.mul(r, m), hs),
-    (%N.add_comm(m, Nat.mul(r, m)) : N.le(_, Nat.mul(d, m))
-      N.mul_le_mul_right(1n+r, d, m, N.succ_le_of_lt(r, d, hr))))
+
 
 # (a / m) / d = a / (d * m)
 def div_div(+a: Nat, +m: Nat, +d: Nat, +hm: N.lt(0n, m), +hd: N.lt(0n, d)) ->
@@ -51,7 +48,7 @@ def div_div(+a: Nat, +m: Nat, +d: Nat, +hm: N.lt(0n, m), +hd: N.lt(0n, d)) ->
   +c = Nat.div(a, m)
   L.div_unique(Nat.mul(d, m), Nat.div(c, d), Nat.add(Nat.mul(Nat.mod(c, d), m), Nat.mod(a, m)), a,
     mul_pos(d, m, hd, hm),
-    digit_lt(Nat.mod(c, d), Nat.mod(a, m), d, m, Nar.mod_lt_pos(c, d, hd), Nar.mod_lt_pos(a, m, hm)),
+    School.digit_lt(Nat.mod(c, d), Nat.mod(a, m), d, m, Nar.mod_lt_pos(c, d, hd), Nar.mod_lt_pos(a, m, hm)),
     mul_split(a, m, d))
 
 def mul_two(+x: Nat) -> {Nat.mul(x, 2n) == Nat.double(x) : Nat}:

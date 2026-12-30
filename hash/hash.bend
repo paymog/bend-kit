@@ -4,7 +4,7 @@ import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
 
 # Each hash hands the buffer back beside its value. A buffer's bytes at or past len are 0.
 # Each hash also has a .str form over a byte string (one Char per octet), copied to Bytes first.
-#   import bend-kit-hash@0.3.2.0/hash.bend as Hash
+#   import bend-kit-hash@0.4.3.0/hash.bend as Hash
 
 # A 64-bit value as two halves. Base has no native U64, and int's U64 is a bit list.
 type W64 is Data:
@@ -150,8 +150,11 @@ def fnv1a32(b: Bytes.Bytes) -> Bytes.Bytes & U32:
 
 def fnv64.byte(h: W64, +c: U32) -> W64:
   match h:
-    case W64{hi, lo}:
-      W64.mul(W64{hi, (lo .^. c : U32)}, W64{256, 435})
+    # The FNV prime is 2^40 + 435. Only the low product needs a carry.
+    case W64{+hi, lo}:
+      +x = (lo .^. c : U32)
+      +carry = ((((x >> 16n) * 435) + (((x .&. 65535) * 435) >> 16n)) >> 16n : U32)
+      W64{(hi * 435 + (x << 8n) + carry : U32), (x * 435 : U32)}
 
 def fnv64.word(h: W64, +w: U32) -> W64:
   fnv64.byte(fnv64.byte(fnv64.byte(fnv64.byte(h, (w .&. 255 : U32)), ((w >> 8n) .&. 255 : U32)), ((w >> 16n) .&. 255 : U32)), (w >> 24n : U32))
@@ -4374,8 +4377,7 @@ def crc32(b: Bytes.Bytes) -> Bytes.Bytes & U32:
   Bytes.Bytes{+len, buf} = b
   crc.choose(U32.is_lt(len, 32), len, buf)
 
-# Adler-32 (RFC 1950 §9). The state is the checksum itself: s2 << 16 | s1.
-# A word takes mod 65521 once, after four bytes; no sum reaches 2^32 first.
+# Adler-32 (RFC 1950 §9). The single-step helpers use packed checksums.
 def adler.of(+s1: U32, +s2: U32) -> U32:
   (((s2 % 65521) << 16n) .|. (s1 % 65521) : U32)
 
@@ -4392,8 +4394,40 @@ def adler.word(h0: U32, +w: U32) -> U32:
   +a3 = (a2 + (w >> 24n) : U32)
   adler.of(a3, ((h >> 16n) + a0 + a1 + a2 + a3 : U32))
 
+# Reduce after 1388 words (5552 bytes), before either U32 can wrap.
+# For n bytes, b <= (n+1)*65520 + 255*n*(n+1)/2. The tail adds
+# at most three bytes to a partial block of at most 1387 words.
+type Adler is Data:
+  Adler{a: U32, b: U32, left: U32}
+
+def adler.step(s: Adler, +c: U32) -> Adler:
+  Adler{a, b, left} = s
+  +next = (a + c : U32)
+  Adler{next, (b + next : U32), left}
+
+def adler.block(left: U32, a: U32, b: U32) -> Adler:
+  match left:
+    case 1: Adler{(a % 65521 : U32), (b % 65521 : U32), 1388}
+    case _: Adler{a, b, (left - 1 : U32)}
+
+def adler.add(s: Adler, +w: U32) -> Adler:
+  Adler{+a, b, left} = s
+  +x = (w .&. 255 : U32)
+  +y = ((w >> 8n) .&. 255 : U32)
+  +z = ((w >> 16n) .&. 255 : U32)
+  +t = (w >> 24n : U32)
+  adler.block(left, (a + x + y + z + t : U32), (b + 4 * a + 4 * x + 3 * y + 2 * z + t : U32))
+
+def adler.pack(s: Adler) -> U32:
+  Adler{+a, +b, left} = s
+  adler.of(a, b)
+
+def adler.fin(r: Bytes.Bytes & Adler) -> Bytes.Bytes & U32:
+  (buf, s) = r
+  (buf, adler.pack(s))
+
 def adler32(b: Bytes.Bytes) -> Bytes.Bytes & U32:
-  bytewise(~U32, ~adler.byte, ~adler.word, b, 1)
+  adler.fin(bytewise(~Adler, ~adler.step, ~adler.add, b, Adler{1, 0, 1388}))
 
 # xxHash32 (XXH32, xxHash spec 0.1.1).
 type V4 is Data:

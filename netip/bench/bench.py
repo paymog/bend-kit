@@ -1,5 +1,6 @@
 """IP address benchmark in Python with ipaddress (see README.md)."""
 import ipaddress
+import sys
 import time
 
 ROUNDS = 10000
@@ -130,7 +131,7 @@ def cidr_rounds():
     return h
 
 
-for op, f in (("addr", addr_rounds), ("cidr", cidr_rounds)):
-    t0 = time.perf_counter()
-    h = f()
-    print(f"{op}\t{(time.perf_counter() - t0) * 1000:.3f}\t{h}")
+op = sys.argv[1]
+t0 = time.perf_counter()
+h = {"addr": addr_rounds, "cidr": cidr_rounds}[op]()
+print(f"{op}\t{(time.perf_counter() - t0) * 1000:.3f}\t{h}")

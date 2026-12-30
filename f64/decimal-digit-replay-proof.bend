@@ -144,16 +144,19 @@ def scientific_tail(neg: Bool,+s: String,+sign: U32,+a: F.Dec,+n: U32,scan: {F.R
         {F.Rd.eend(sign,a,False{},_) == F.Rd.done(sign,a,False{},n) : Maybe<&2,F.F64>}
       {==}
 
-def body_numeric(+sign: U32,+s: String,
+def body_numeric(special: Bool,+sign: U32,+s: String,
     inf: {Bool.or(String.eq(F.Rd.lower(s),"inf"),String.eq(F.Rd.lower(s),"infinity")) == False{} : Bool},
     nan: {String.eq(F.Rd.lower(s),"nan") == False{} : Bool}) ->
-    {F.Rd.body(sign,s) == F.Rd.dot(sign,F.Rd.digits(s,False{},F.Dec{Nil{},0,0,0})) : Maybe<&2,F.F64>}:
-  -scan = F.Rd.dot(sign,F.Rd.digits(s,False{},F.Dec{Nil{},0,0,0}))
-  %Equal.sym(Bool,Bool.or(String.eq(F.Rd.lower(s),"inf"),String.eq(F.Rd.lower(s),"infinity")),False{},inf) :
-    {F.Txt.if(Maybe<&2,F.F64>,_,u => Some{F.F64.inf.sign(sign)},u => F.Txt.if(Maybe<&2,F.F64>,String.eq(F.Rd.lower(s),"nan"),v => Some{F.F64.nan()},v => scan)) == scan : Maybe<&2,F.F64>}
-  %Equal.sym(Bool,String.eq(F.Rd.lower(s),"nan"),False{},nan) :
-    {F.Txt.if(Maybe<&2,F.F64>,_,u => Some{F.F64.nan()},u => scan) == scan : Maybe<&2,F.F64>}
-  {==}
+    {F.Rd.body.if(special,sign,s) == F.Rd.dot(sign,F.Rd.digits(s,False{},F.Dec{Nil{},0,0,0})) : Maybe<&2,F.F64>}:
+  match special:
+    case False{}: {==}
+    case True{}:
+      -scan = F.Rd.dot(sign,F.Rd.digits(s,False{},F.Dec{Nil{},0,0,0}))
+      %Equal.sym(Bool,Bool.or(String.eq(F.Rd.lower(s),"inf"),String.eq(F.Rd.lower(s),"infinity")),False{},inf) :
+        {F.Txt.if(Maybe<&2,F.F64>,_,u => Some{F.F64.inf.sign(sign)},u => F.Txt.if(Maybe<&2,F.F64>,String.eq(F.Rd.lower(s),"nan"),v => Some{F.F64.nan()},v => scan)) == scan : Maybe<&2,F.F64>}
+      %Equal.sym(Bool,String.eq(F.Rd.lower(s),"nan"),False{},nan) :
+        {F.Txt.if(Maybe<&2,F.F64>,_,u => Some{F.F64.nan()},u => scan) == scan : Maybe<&2,F.F64>}
+      {==}
 
 def signed_body(neg: Bool,+c: U32,+tail: String,minus: {U32.is_eq(c,45) == False{} : Bool},plus: {U32.is_eq(c,43) == False{} : Bool}) ->
     {F.F64.read(F.Sh.sign(neg,SCon{Chr{c},tail})) == F.Rd.body(F.u01(neg),SCon{Chr{c},tail}) : Maybe<&2,F.F64>}:
@@ -179,7 +182,7 @@ def numeric_head(+neg: Bool,+c: U32,+tail: String,
   +s : String = SCon{Chr{c},tail}
   Equal.trans(Maybe<&2,F.F64>,F.F64.read(F.Sh.sign(neg,s)),F.Rd.body(F.u01(neg),s),
     F.Rd.dot(F.u01(neg),F.Rd.digits(s,False{},F.Dec{Nil{},0,0,0})),
-    signed_body(neg,c,tail,minus,plus),body_numeric(F.u01(neg),s,inf,nan))
+    signed_body(neg,c,tail,minus,plus),body_numeric(F.Rd.special(s),F.u01(neg),s,inf,nan))
 
 def unequal_tail(a: String,b: String) -> {Cmp.is_eq(String.order.go(a,b,LT{})) == False{} : Bool}:
   match a b:

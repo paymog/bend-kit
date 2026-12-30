@@ -125,12 +125,14 @@ def query(xs: List<&2, String>, acc: List<&2, Query>) -> Maybe<&2, List<&2, Quer
         pair : Query <- query.field(h)
         query(t, pair <> acc)
 
-def raw.valid(s: String) -> Bool:
+# Plain origin paths need only a split. Check the raw alphabet on both paths.
+def raw.scan(s: String, valid: Bool, plain: Bool) -> Bool & Bool:
   match s:
     case SNil{}:
-      True{}
+      (valid, plain)
     case SCon{Chr{+c}, t}:
-      Bool.and(Bool.and(between(c, 33, 126), U32.is_ne(c, 35)), raw.valid(t))
+      raw.scan(t, Bool.and(valid, Bool.and(between(c, 33, 126), U32.is_ne(c, 35))),
+        Bool.and(plain, Bool.and(U32.is_ne(c, 37), U32.is_ne(c, 63))))
 
 def origin(path: String, q: String, authority: Maybe<&2, String>) -> Maybe<&2, Target>:
   do Maybe<&2, Target>:
@@ -199,23 +201,30 @@ def absolute.split(pair: String & String) -> Maybe<&2, Target>:
   (+protocol, rest) = pair
   absolute.scheme(scheme(protocol), rest)
 
-def parse.form(target: String, method: String) -> Maybe<&2, Target>:
+def parse.origin(plain: Bool, path: String) -> Maybe<&2, Target>:
+  match plain:
+    case True{}:
+      Some{Target{split.path(path), Nil{}, None{}, False{}}}
+    case False{}:
+      origin.split(Url.take_to(path, 63), None{})
+
+def parse.form(target: String, method: String, plain: Bool) -> Maybe<&2, Target>:
   match target:
     case "*":
       Bool.pick(Maybe<&2, Target>, String.eq(method, "OPTIONS"), Some{Target{Nil{}, Nil{}, None{}, True{}}}, None{})
     case SCon{Chr{47}, t}:
-      origin.split(Url.take_to(SCon{Chr{47}, t}, 63), None{})
+      parse.origin(plain, SCon{Chr{47}, t})
     case SNil{}:
       None{}
     case SCon{h, t}:
       absolute.split(Url.take_to(SCon{h, t}, 58))
 
-def parse.valid(ok: Bool, target: String, method: String) -> Maybe<&2, Target>:
-  match ok:
-    case False{}:
+def parse.valid(scan: Bool & Bool, target: String, method: String) -> Maybe<&2, Target>:
+  match scan:
+    case (False{}, plain):
       None{}
-    case True{}:
-      parse.form(target, method)
+    case (True{}, plain):
+      parse.form(target, method, plain)
 
 def parse(+target: String, method: String) -> Maybe<&2, Target>:
-  parse.valid(raw.valid(target), target, method)
+  parse.valid(raw.scan(target, True{}, True{}), target, method)

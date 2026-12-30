@@ -19,23 +19,22 @@ def hex.step(+d: U32, acc: Maybe<&2, U32>) -> Maybe<&2, U32>:
     case Some{v}:
       Bool.pick(Maybe<&2, U32>, U32.is_lt(d, 16), Some{(v * 16 + d : U32)}, None{})
 
-def hex.go(s: String, acc: Maybe<&2, U32>) -> Maybe<&2, U32>:
-  match s:
-    case SNil{}:
+def hex.read(s: String, left: Nat, acc: Maybe<&2, U32>) -> Maybe<&2, U32>:
+  match s left:
+    case SNil{} _:
       acc
-    case SCon{Chr{c}, t}:
-      hex.go(t, hex.step(hexval(c), acc))
-
-def hextet.ok(ok: Bool, s: String) -> Maybe<&2, U32>:
-  match ok:
-    case True{}:
-      hex.go(s, Some{0})
-    case False{}:
+    case SCon{Chr{c}, t} 1n+p:
+      hex.read(t, p, hex.step(hexval(c), acc))
+    case _ _:
       None{}
 
 # One IPv6 group: 1 to 4 hex digits, either case.
-def hextet(+s: String) -> Maybe<&2, U32>:
-  hextet.ok(Bool.and(Bool.not(String.is_empty(s)), Nat.is_le(String.length(s), 4n)), s)
+def hextet(s: String) -> Maybe<&2, U32>:
+  match s:
+    case SNil{}:
+      None{}
+    case SCon{h, t}:
+      hex.read(SCon{h, t}, 4n, Some{0})
 
 # A non-digit wraps past 9 in (c - 48), so it fails the digit test.
 def dec.step(+d: U32, acc: Maybe<&2, U32>) -> Maybe<&2, U32>:
@@ -45,21 +44,6 @@ def dec.step(+d: U32, acc: Maybe<&2, U32>) -> Maybe<&2, U32>:
     case Some{v}:
       Bool.pick(Maybe<&2, U32>, U32.is_lt(d, 10), Some{(v * 10 + d : U32)}, None{})
 
-def dec.go(s: String, acc: Maybe<&2, U32>) -> Maybe<&2, U32>:
-  match s:
-    case SNil{}:
-      acc
-    case SCon{Chr{c}, t}:
-      dec.go(t, dec.step((c - 48 : U32), acc))
-
-# 1 to 3 characters, and no leading zero unless the octet is "0".
-def octet.lead(s: String) -> Bool:
-  match s:
-    case SNil{}:
-      False{}
-    case SCon{Chr{c}, +t}:
-      Bool.and(Nat.is_le(String.length(t), 2n), Bool.or(Bool.not(U32.is_eq(c, 48)), String.is_empty(t)))
-
 def octet.max(m: Maybe<&2, U32>) -> Maybe<&2, U32>:
   match m:
     case None{}:
@@ -67,15 +51,24 @@ def octet.max(m: Maybe<&2, U32>) -> Maybe<&2, U32>:
     case Some{+v}:
       Bool.pick(Maybe<&2, U32>, U32.is_le(v, 255), Some{v}, None{})
 
-def octet.ok(ok: Bool, s: String) -> Maybe<&2, U32>:
+def octet.ok(ok: Bool, x: Maybe<&2, U32>) -> Maybe<&2, U32>:
   match ok:
     case True{}:
-      octet.max(dec.go(s, Some{0}))
+      octet.max(x)
     case False{}:
       None{}
 
-def octet(+s: String) -> Maybe<&2, U32>:
-  octet.ok(octet.lead(s), s)
+# Match the width while reading the digits. Only "0" may start with zero.
+def octet(s: String) -> Maybe<&2, U32>:
+  match s:
+    case SCon{Chr{a}, SNil{}}:
+      octet.max(dec.step((a - 48 : U32), Some{0}))
+    case SCon{Chr{+a}, SCon{Chr{b}, SNil{}}}:
+      octet.ok(Bool.not(U32.is_eq(a, 48)), dec.step((b - 48 : U32), dec.step((a - 48 : U32), Some{0})))
+    case SCon{Chr{+a}, SCon{Chr{b}, SCon{Chr{c}, SNil{}}}}:
+      octet.ok(Bool.not(U32.is_eq(a, 48)), dec.step((c - 48 : U32), dec.step((b - 48 : U32), dec.step((a - 48 : U32), Some{0}))))
+    case _:
+      None{}
 
 def v4.parts(ps: List<&2, String>) -> Maybe<&2, U32>:
   match ps:
@@ -160,22 +153,21 @@ def v6.dot(w: Walk, m: Maybe<&2, U32>) -> Maybe<&2, Walk>:
     case Some{+x}:
       Some{walk.push(walk.push(w, (x / 65536 : U32)), (x % 65536 : U32))}
 
-def v6.last.kind(dot: Bool, w: Walk, s: String) -> Maybe<&2, Walk>:
-  match dot:
-    case True{}:
-      v6.dot(w, v4.word(s))
-    case False{}:
+def v6.last.parts(w: Walk, xs: List<&2, String>) -> Maybe<&2, Walk>:
+  match xs:
+    case Con{s, Nil{}}:
       v6.hex(w, hextet(s))
-
-def v6.last.text(w: Walk, +s: String) -> Maybe<&2, Walk>:
-  v6.last.kind(String.contains(s, "."), w, s)
+    case Con{s, Con{h, t}}:
+      v6.dot(w, v4.parts(s <> h <> t))
+    case Nil{}:
+      None{}
 
 def v6.last.seg(h: String, w: Walk) -> Maybe<&2, Walk>:
   match h:
     case SNil{}:
       v6.trail(w)
     case SCon{c, t}:
-      v6.last.text(w, SCon{c, t})
+      v6.last.parts(w, String.split(SCon{c, t}, '.'))
 
 def v6.last(st: Maybe<&2, Walk>, h: String) -> Maybe<&2, Walk>:
   match st:
@@ -234,30 +226,36 @@ def v6(ps: List<&2, String>) -> Maybe<&2, Addr>:
     case Nil{}:
       None{}
 
-def parse.fam(colon: Bool, s: String) -> Maybe<&2, Addr>:
-  match colon:
-    case True{}:
-      v6(String.split(s, ':'))
-    case False{}:
+# Only an address without a colon has a single field.
+def parse.parts(ps: List<&2, String>) -> Maybe<&2, Addr>:
+  match ps:
+    case Con{s, Nil{}}:
       v4(s)
+    case Con{s, Con{h, t}}:
+      v6(s <> h <> t)
+    case Nil{}:
+      None{}
 
 # Strict address text: 4 dotted-decimal octets, or RFC 4291 IPv6 with at most one "::" and an optional
 # trailing dotted IPv4. No brackets, zones, ports, or surrounding space.
-def parse(+s: String) -> Maybe<&2, Addr>:
-  parse.fam(String.contains(s, ":"), s)
+def parse(s: String) -> Maybe<&2, Addr>:
+  parse.parts(String.split(s, ':'))
 
 # Hex fields contain no leading zeros.
-def hex.char(+n: U32) -> String:
-  SCon{Chr{Bool.pick(U32, U32.is_lt(n, 10), (n + 48 : U32), (n + 87 : U32))}, SNil{}}
+def hex.cons(+n: U32, t: String) -> String:
+  SCon{Chr{Bool.pick(U32, U32.is_lt(n, 10), (n + 48 : U32), (n + 87 : U32))}, t}
+
+def hex.char(n: U32) -> String:
+  hex.cons(n, SNil{})
 
 def hex.two(+n: U32) -> String:
-  hex.char((n >> 4n : U32)) ++ hex.char((n .&. 15 : U32))
+  hex.cons((n >> 4n : U32), hex.char((n .&. 15 : U32)))
 
 def hex.three(+n: U32) -> String:
-  hex.char((n >> 8n : U32)) ++ hex.two((n .&. 255 : U32))
+  hex.cons((n >> 8n : U32), hex.two((n .&. 255 : U32)))
 
 def hex.four(+n: U32) -> String:
-  hex.char((n >> 12n : U32)) ++ hex.three((n .&. 4095 : U32))
+  hex.cons((n >> 12n : U32), hex.three((n .&. 4095 : U32)))
 
 def hex.many(n: U32, small: Bool) -> String:
   match small:
@@ -381,7 +379,7 @@ def prefix.number(addr: Addr, +text: String, parsed: Maybe<&2, U32>) -> Maybe<&2
     case Some{+bits}:
       prefix.valid(addr, bits, Bool.and(prefix.digits(text), String.eq(U32.show(bits), text)))
 
-def prefix.addr(text: String, +suffix: String, parsed: Maybe<&2, Addr>) -> Maybe<&2, Prefix>:
+def prefix.addr(+suffix: String, parsed: Maybe<&2, Addr>) -> Maybe<&2, Prefix>:
   match parsed:
     case None{}:
       None{}
@@ -390,8 +388,8 @@ def prefix.addr(text: String, +suffix: String, parsed: Maybe<&2, Addr>) -> Maybe
 
 def prefix.parts(parts: List<&2, String>) -> Maybe<&2, Prefix>:
   match parts:
-    case Con{+addr, Con{suffix, Nil{}}}:
-      prefix.addr(addr, suffix, parse(addr))
+    case Con{addr, Con{suffix, Nil{}}}:
+      prefix.addr(suffix, parse(addr))
     case _:
       None{}
 

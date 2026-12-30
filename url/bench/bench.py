@@ -1,6 +1,7 @@
 """URL benchmark in Python with urllib.parse (see README.md)."""
+import sys
 import time
-from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit
+from urllib.parse import quote, unquote, urlencode, urlsplit
 
 ROUNDS = 10000
 URLS = [
@@ -96,11 +97,9 @@ def encode_round(samples):
     return acc
 
 
+op = sys.argv[1]
+if op == "encode":
+    samples = parsed_samples()
 t0 = time.perf_counter()
-pchk = parse_round()
-print(f"parse\t{(time.perf_counter() - t0) * 1000:.3f}\t{pchk}")
-
-samples = parsed_samples()
-t0 = time.perf_counter()
-echk = encode_round(samples)
-print(f"encode\t{(time.perf_counter() - t0) * 1000:.3f}\t{echk}")
+checksum = parse_round() if op == "parse" else encode_round(samples)
+print(f"{op}\t{(time.perf_counter() - t0) * 1000:.3f}\t{checksum}")

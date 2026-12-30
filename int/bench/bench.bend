@@ -57,14 +57,14 @@ def join(hi: U32, lo: U32) -> Int.U64:
   Int.U64.or(Int.U64.shl(Int.U64.from_u32(hi), 32n), Int.U64.from_u32(lo))
 
 # The dividends come from a U32 LCG.
-def gen(n: Nat, +s: U32, l: List<Int.U64>) -> List<Int.U64>:
+def gen(n: Nat, +small: Bool, +s: U32, l: List<Int.U64>) -> List<Int.U64>:
   match n:
     case 0n:
       l
     case 1n+p:
       +hi = lcg32(s)
       +lo = lcg32(hi)
-      gen(p, lo, join(hi, lo) <> l)
+      gen(p, small, lo, join(Bool.pick(U32, small, 0, hi), lo) <> l)
 
 # Sum of x mod m over the list, wrapping.
 def rem(l: List<Int.U64>, +m: Int.U64, acc: Int.U64) -> Int.U64:
@@ -89,44 +89,46 @@ def op.u16(n: Nat, +t: Time.Duration) -> IO(Unit):
 def op.u8(n: Nat, +t: Time.Duration) -> IO(Unit):
   lap.s("u8", t, Int.U8.show(u8(n, Int.U8.from_u32(one(t)))))
 
-def op.small(+n: Nat) -> IO(Unit):
+def op.rem(name: String, l: List<Int.U64>) -> IO(Unit):
   do IO<Unit>:
     t0 : Time.Duration <- Time.mono()
-    op.i32(n, t0)
-    t1 : Time.Duration <- Time.mono()
-    op.u16(n, t1)
-    t2 : Time.Duration <- Time.mono()
-    op.u8(n, t2)
+    lap(name, t0, rem(l, Int.U64.from_u32(1000003), Int.U64.MIN()))
 
-def op.rem(n2: Nat, l: List<Int.U64>) -> IO(Unit):
+def run.lcg(n: Nat, a: Int.U64, c: Int.U64) -> IO(Unit):
   do IO<Unit>:
     t0 : Time.Duration <- Time.mono()
-    lap("rem", t0, rem(l, Int.U64.from_u32(1000003), Int.U64.MIN()))
-    op.small(n2)
+    lap("lcg", t0, lcg(n, a, c, Int.U64.from_u32(1)))
 
-def run.lcg(n: Nat, n2: Nat, f: Unit -> Int.U64) -> IO(Unit):
-  do IO<Unit>:
-    t0 : Time.Duration <- Time.mono()
-    lap("lcg", t0, f(Unit{}))
-    op.rem(n2, gen(n, 1, []))
-
-# A closure holds a and c.
-def run(+n: Nat, n2: Nat, +a: Int.U64, +c: Int.U64) -> IO(Unit):
-  run.lcg(n, n2, u => lcg(n, a, c, Int.U64.from_u32(1)))
-
-def counts(args: List<&1, String>) -> Nat & Nat:
-  match args:
-    case program <> n <> n2 <> Nil{}:
-      (U32.to_nat(Maybe.default(&2, U32, U32.read(n), 16384)),
-       U32.to_nat(Maybe.default(&2, U32, U32.read(n2), 10000000)))
+def run(op: String, n: Nat, n2: Nat) -> IO(Unit):
+  match op:
+    case "lcg":
+      run.lcg(n, num("6364136223846793005"), num("1442695040888963407"))
+    case "rem":
+      op.rem("rem", gen(n, False{}, 1, []))
+    case "rem32":
+      op.rem("rem32", gen(n, True{}, 1, []))
+    case "i32":
+      do IO<Unit>:
+        t : Time.Duration <- Time.mono()
+        op.i32(n2, t)
+    case "u16":
+      do IO<Unit>:
+        t : Time.Duration <- Time.mono()
+        op.u16(n2, t)
     case _:
-      (16384n, 10000000n)
+      do IO<Unit>:
+        t : Time.Duration <- Time.mono()
+        op.u8(n2, t)
 
-def start(ns: Nat & Nat) -> IO(Unit):
-  (n, n2) = ns
-  run(n, n2, num("6364136223846793005"), num("1442695040888963407"))
+def start(args: List<&1, String>) -> IO(Unit):
+  match args:
+    case program <> n <> n2 <> op <> Nil{}:
+      run(op, U32.to_nat(Maybe.default(&2, U32, U32.read(n), 16384)),
+        U32.to_nat(Maybe.default(&2, U32, U32.read(n2), 10000000)))
+    case _:
+      IO.print("usage: bench N N2 op")
 
 def main() -> IO(Unit):
   do IO<Unit>:
     args : List<&1, String> <- IO.args()
-    start(counts(args))
+    start(args)

@@ -4,6 +4,9 @@ import ./word-model.bend as M
 import ./append-proof.bend as A
 import ./halves-proof.bend as H
 import ./halves-shift-proof.bend as Shift
+import ./halves-mul-proof.bend as Mul
+import ./school-proof.bend as S
+import ./div-core-proof.bend as Core
 import ../lemmas/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
@@ -145,3 +148,211 @@ def ref_udivmod(+a: New.W64, +b: New.W64) ->
   {pair(New.W64.udivmod(64n, a, b)) == M.Int.udivmod.go(64n, H.word(a), 64n, H.word(b)) : Word(64n) & Word(64n)}:
   join(New.W64.udivmod(64n, a, b), M.Int.udivmod.go(64n, H.word(a), 64n, H.word(b)),
     udivmod(64n, a, H.word(a), b, {==}, Equal.sym(Word(64n), ext(64n, 64n, H.word(a)), H.word(a), ext_self(64n, H.word(a)))))
+
+# Two base-m digits form the low half. Each quotient digit fits because
+# the previous remainder is below the divisor.
+def below(+r: Nat, +s: Nat, +d: Nat, +m: Nat, hr: N.lt(r, d), hs: N.lt(s, m)) ->
+  N.lt(Nat.div(Nat.add(Nat.mul(r, m), s), d), m):
+  +x = Nat.add(Nat.mul(r, m), s)
+  N.lt_of_mul_lt_mul_right(Nat.div(x, d), m, d,
+    N.lt_of_le_of_lt(Nat.mul(Nat.div(x, d), d), x, Nat.mul(m, d), N.div_mul_le_self(x, d),
+      Mul.lt_to(x, Nat.mul(d, m), Nat.mul(m, d), N.mul_comm(d, m), S.digit_lt(r, s, d, m, hr, hs))))
+
+# Append a block to a prefix, combining the two division equations.
+def combine(+q: Nat, +r: Nat, +d: Nat, +a: Nat, +m: Nat, +l: Nat, +u: Nat, +v: Nat,
+  top: {Nat.add(Nat.mul(q, d), r) == a : Nat}, low: {Nat.add(Nat.mul(u, d), v) == Nat.add(Nat.mul(r, m), l) : Nat}) ->
+  {Nat.add(Nat.mul(Nat.add(Nat.mul(q, m), u), d), v) == Nat.add(Nat.mul(a, m), l) : Nat}:
+  +x = Nat.mul(Nat.mul(q, d), m)
+  +end = Nat.add(Nat.mul(a, m), l)
+  %N.add_mul_sym(Nat.mul(q, m), u, d) : {Nat.add(_, v) == end : Nat}
+  %N.mul_right_comm(q, d, m) : {Nat.add(Nat.add(_, Nat.mul(u, d)), v) == end : Nat}
+  %N.add_assoc_sym(x, Nat.mul(u, d), v) : {_ == end : Nat}
+  %Equal.sym(Nat, Nat.add(Nat.mul(u, d), v), Nat.add(Nat.mul(r, m), l), low) : {Nat.add(x, _) == end : Nat}
+  %N.add_assoc(x, Nat.mul(r, m), l) : {_ == end : Nat}
+  %N.add_mul(Nat.mul(q, d), r, m) : {Nat.add(_, l) == end : Nat}
+  %top : {Nat.add(Nat.mul(Nat.add(Nat.mul(q, d), r), m), l) == Nat.add(Nat.mul(_, m), l) : Nat}
+  {==}
+
+def two(+r: Nat, +m: Nat, +s: Nat, +t: Nat, +l: Nat, +p: Nat,
+  base: {Nat.mul(m, m) == p : Nat}, split: {Nat.add(Nat.mul(s, m), t) == l : Nat}) ->
+  {Nat.add(Nat.mul(Nat.add(Nat.mul(r, m), s), m), t) == Nat.add(Nat.mul(r, p), l) : Nat}:
+  +lhs = Nat.add(Nat.mul(Nat.add(Nat.mul(r, m), s), m), t)
+  %base : {lhs == Nat.add(Nat.mul(r, _), l) : Nat}
+  %split : {lhs == Nat.add(Nat.mul(r, Nat.mul(m, m)), _) : Nat}
+  %N.mul_assoc(r, m, m) : {lhs == Nat.add(_, Nat.add(Nat.mul(s, m), t)) : Nat}
+  %N.add_assoc(Nat.mul(Nat.mul(r, m), m), Nat.mul(s, m), t) : {lhs == _ : Nat}
+  Equal.cong(Nat, Nat, z => Nat.add(z, t), Nat.mul(Nat.add(Nat.mul(r, m), s), m), Nat.add(Nat.mul(Nat.mul(r, m), m), Nat.mul(s, m)), N.add_mul(Nat.mul(r, m), s, m))
+
+def narrow(+x: U32) -> {U32.to_nat(x) == Word.to_nat(64n, H.word(New.W64{0, x})) : Nat}:
+  Mul.value(0, x)
+
+def spec(+a: New.W64, +b: New.W64, qr: New.W64 & New.W64) -> Type:
+  Core.div_spec(64n, 64n, H.word(a), H.word(b), pair(qr))
+
+def digits(+h: U32, +l: U32, +d: U32, +m: U32, +hd: N.lt(0n, U32.to_nat(d)),
+  +hm: N.lt(0n, U32.to_nat(m)), +base: {Nat.mul(U32.to_nat(m), U32.to_nat(m)) == L.pow2(32n) : Nat}) ->
+  spec(New.W64{h, l}, New.W64{0, d}, New.W64.digits(h, l, d, m)):
+  +k = U32.to_nat(m)
+  +b = U32.to_nat(d)
+  +p = L.pow2(32n)
+  +q = U32.div(h, d)
+  +r = U32.to_nat(U32.mod(h, d))
+  +s = U32.to_nat(U32.div(l, m))
+  +t = U32.to_nat(U32.mod(l, m))
+  +x = Nat.add(Nat.mul(r, k), s)
+  +y = Nat.add(Nat.mul(Nat.mod(x, b), k), t)
+  +u = Nat.add(Nat.mul(Nat.div(x, b), k), Nat.div(y, b))
+  +v = Nat.mod(y, b)
+  +hu = Mul.lt_to(u, Nat.mul(k, k), p, base,
+    S.digit_lt(Nat.div(x, b), Nat.div(y, b), k, k,
+      below(r, s, b, k, Mul.digit_mod(h, d, hd), Mul.digit_div(l, m, hm, base)),
+      below(Nat.mod(x, b), t, b, k, S.mod_small(x, b, hd), Mul.digit_mod(l, m, hm))))
+  +hv = S.mod_small(y, b, hd)
+  +lo = Equal.trans(Nat, Nat.add(Nat.mul(u, b), v), Nat.add(Nat.mul(x, k), t), Nat.add(Nat.mul(r, p), U32.to_nat(l)),
+    combine(Nat.div(x, b), Nat.mod(x, b), b, x, k, t, Nat.div(y, b), v, S.split(x, b), S.split(y, b)),
+    two(r, k, s, t, U32.to_nat(l), p, base, Mul.parts(l, m, hm)))
+  +qn = Word.to_nat(64n, H.word(New.W64{q, U32.from_nat(u)}))
+  +rn = Word.to_nat(64n, H.word(New.W64{0, U32.from_nat(v)}))
+  +an = Word.to_nat(64n, H.word(New.W64{h, l}))
+  %narrow(d) : {Nat.add(Nat.mul(qn, _), rn) == an : Nat} & N.lt(rn, _)
+  %narrow(U32.from_nat(v)) : {Nat.add(Nat.mul(qn, b), _) == an : Nat} & N.lt(_, b)
+  %Equal.sym(Nat, U32.to_nat(U32.from_nat(v)), v, L.u32_to_from_nat(v, N.lt_of_lt_of_le(v, b, p, hv, N.le_of_lt(b, p, L.u32_to_nat_lt(d))))) :
+    {Nat.add(Nat.mul(qn, b), _) == an : Nat} & N.lt(_, b)
+  %Mul.value(q, U32.from_nat(u)) : {Nat.add(Nat.mul(_, b), v) == an : Nat} & N.lt(v, b)
+  %Equal.sym(Nat, U32.to_nat(U32.from_nat(u)), u, L.u32_to_from_nat(u, hu)) :
+    {Nat.add(Nat.mul(Nat.add(Nat.mul(U32.to_nat(q), p), _), b), v) == an : Nat} & N.lt(v, b)
+  %Mul.value(h, l) : {Nat.add(Nat.mul(Nat.add(Nat.mul(U32.to_nat(q), p), u), b), v) == _ : Nat} & N.lt(v, b)
+  (combine(U32.to_nat(q), r, b, U32.to_nat(h), p, U32.to_nat(l), u, v, Mul.parts(h, d, hd), lo), hv)
+
+def small(+m: U32, +l: U32, +d: U32, +hd: N.lt(0n, U32.to_nat(d))) ->
+  spec(New.W64{0, l}, New.W64{0, d}, New.W64.short(True{}, m, 0, l, d)):
+  +q = U32.div(l, d)
+  +r = U32.mod(l, d)
+  +rn = Word.to_nat(64n, H.word(New.W64{0, r}))
+  +an = Word.to_nat(64n, H.word(New.W64{0, l}))
+  +b = U32.to_nat(d)
+  %narrow(d) : {Nat.add(Nat.mul(Word.to_nat(64n, H.word(New.W64{0, q})), _), rn) == an : Nat} & N.lt(rn, _)
+  %narrow(q) : {Nat.add(Nat.mul(_, b), rn) == an : Nat} & N.lt(rn, b)
+  %narrow(r) : {Nat.add(Nat.mul(U32.to_nat(q), b), _) == an : Nat} & N.lt(_, b)
+  %narrow(l) : {Nat.add(Nat.mul(U32.to_nat(q), b), U32.to_nat(r)) == _ : Nat} & N.lt(U32.to_nat(r), b)
+  (Mul.parts(l, d, hd), Mul.digit_mod(l, d, hd))
+
+# Both pairs satisfy q*d+r=a, r<d, so both components agree.
+def unique(+n: Nat, +a: Word(n), +b: Word(64n), x: Word(n) & Word(64n), y: Word(n) & Word(64n),
+  +hb: N.lt(0n, Word.to_nat(64n, b)), hx: Core.div_spec(n, 64n, a, b, x), hy: Core.div_spec(n, 64n, a, b, y)) ->
+  {x == y : Word(n) & Word(64n)}:
+  (+q, +r) = x
+  (+u, +v) = y
+  (+ex, +rx) = hx
+  (+ey, +ry) = hy
+  +an = Word.to_nat(n, a)
+  +bn = Word.to_nat(64n, b)
+  +qn = Word.to_nat(n, q)
+  +rn = Word.to_nat(64n, r)
+  +un = Word.to_nat(n, u)
+  +vn = Word.to_nat(64n, v)
+  +eq = L.div_unique(bn, qn, rn, an, hb, rx, ex)
+  +er = L.mod_unique(qn, rn, an, bn, rx, ex)
+  +eu = L.div_unique(bn, un, vn, an, hb, ry, ey)
+  +ev = L.mod_unique(un, vn, an, bn, ry, ey)
+  %L.word_to_nat_inj(n, q, u, Equal.trans(Nat, Word.to_nat(n, q), Nat.div(an, bn), Word.to_nat(n, u), eq,
+    Equal.sym(Nat, Word.to_nat(n, u), Nat.div(an, bn), eu))) : {(q, r) == (_, v) : Word(n) & Word(64n)}
+  %L.word_to_nat_inj(64n, r, v, Equal.trans(Nat, Word.to_nat(64n, r), Nat.mod(an, bn), Word.to_nat(64n, v), er,
+    Equal.sym(Nat, Word.to_nat(64n, v), Nat.mod(an, bn), ev))) : {(q, r) == (q, _) : Word(n) & Word(64n)}
+  {==}
+
+def zero(+x: U32, h: {U32.is_eq(x, 0) == True{} : Bool}) -> {0 == x : U32}:
+  Equal.sym(U32, x, 0, L.u32_to_nat_inj(x, 0, N.eq_of_is_eq(U32.to_nat(x), 0n,
+    (%Mul.is_zero_nat(x) : {_ == True{} : Bool}
+      h))))
+
+def short(z: Bool, +m: U32, +base: {U32{Mul.single(32n, 16n)} == m : U32}, +h: U32, +l: U32, +d: U32, +hd: N.lt(0n, U32.to_nat(d)), e: {U32.is_eq(h, 0) == z : Bool}) ->
+  spec(New.W64{h, l}, New.W64{0, d}, New.W64.short(z, m, h, l, d)):
+  match z:
+    case True{}:
+      %zero(h, e) : spec(New.W64{_, l}, New.W64{0, d}, New.W64.short(True{}, m, _, l, d))
+      small(m, l, d, hd)
+    case False{}:
+      digits(h, l, d, m, hd, Mul.base_pos(m, base), Mul.base_square(m, base))
+
+def short_ref(+m: U32, +base: {U32{Mul.single(32n, 16n)} == m : U32}, +h: U32, +l: U32, +d: U32, +hd: N.lt(0n, U32.to_nat(d))) ->
+  {pair(New.W64.short(U32.is_eq(h, 0), m, h, l, d)) == M.Int.udivmod.go(64n, H.word(New.W64{h, l}), 64n, H.word(New.W64{0, d})) : Word(64n) & Word(64n)}:
+  +a = H.word(New.W64{h, l})
+  +b = H.word(New.W64{0, d})
+  +hb = Mul.lt_to(0n, U32.to_nat(d), Word.to_nat(64n, b), narrow(d), hd)
+  unique(64n, a, b, pair(New.W64.short(U32.is_eq(h, 0), m, h, l, d)), M.Int.udivmod.go(64n, a, 64n, b), hb,
+    short(U32.is_eq(h, 0), m, base, h, l, d, hd, {==}), Core.div_word(64n, 64n, a, b, hb))
+
+# The model divides the top 32 bits too. With a wide divisor these
+# bits are all remainder, so the low-half loop can start there.
+def extend_nat(k: Nat, w: Word(k)) ->
+  {Word.to_nat(Nat.add(k, 32n), ext(Nat.add(k, 32n), k, w)) == Word.to_nat(k, w) : Nat}:
+  match k w:
+    case 0n WNil{}:
+      {==}
+    case 1n+ +j WCon{+b, +t}:
+      %L.to_nat_con(Nat.add(j, 32n), b, ext(Nat.add(j, 32n), j, t)) : {_ == Word.to_nat(1n+j, WCon{b, t}) : Nat}
+      %L.to_nat_con(j, b, t) : {L.bit(b, Word.to_nat(Nat.add(j, 32n), ext(Nat.add(j, 32n), j, t))) == _ : Nat}
+      Equal.cong(Nat, Nat, n => L.bit(b, n), Word.to_nat(Nat.add(j, 32n), ext(Nat.add(j, 32n), j, t)), Word.to_nat(j, t), extend_nat(j, t))
+
+def large_nat(+h: Nat, +l: Nat, +m: Nat, +v: Nat, hh: N.lt(0n, h), e: {Nat.add(Nat.mul(h, m), l) == v : Nat}) -> N.le(m, v):
+  %e : N.le(m, _)
+  N.le_trans(m, Nat.mul(h, m), Nat.add(Nat.mul(h, m), l),
+    (%N.one_mul(m) : N.le(_, Nat.mul(h, m))
+      N.mul_le_mul_right(1n, h, m, N.succ_le_of_lt(0n, h, hh))), N.le_add_right(Nat.mul(h, m), l))
+
+def large(+h: U32, +l: U32, hh: N.lt(0n, U32.to_nat(h))) -> N.le(L.pow2(32n), Word.to_nat(64n, H.word(New.W64{h, l}))):
+  large_nat(U32.to_nat(h), U32.to_nat(l), L.pow2(32n), Word.to_nat(64n, H.word(New.W64{h, l})), hh, Mul.value(h, l))
+
+def start(+w: Word(32n), +b: Word(64n), +hb: N.le(L.pow2(32n), Word.to_nat(64n, b))) ->
+  {(Word.zero(32n), ext(64n, 32n, w)) == M.Int.udivmod.go(32n, w, 64n, b) : Word(32n) & Word(64n)}:
+  +r = ext(64n, 32n, w)
+  +x = Word.to_nat(32n, w)
+  +y = Word.to_nat(64n, b)
+  +lt = N.lt_of_lt_of_le(x, L.pow2(32n), y, L.word_to_nat_lt(32n, w), hb)
+  +pos = N.lt_of_le_of_lt(0n, x, y, N.zero_le(x), lt)
+  unique(32n, w, b, (Word.zero(32n), r), M.Int.udivmod.go(32n, w, 64n, b), pos,
+    (extend_nat(32n, w), L.lt_rw(Word.to_nat(64n, r), x, y, extend_nat(32n, w), lt)), Core.div_word(32n, 64n, w, b, pos))
+
+def wide(k: Nat, +a: New.W64, aw: Word(Nat.add(k, 32n)), +b: New.W64, +hb: N.le(L.pow2(32n), Word.to_nat(64n, H.word(b))),
+  +h: N.le(Nat.add(k, 32n), 64n), +e: {H.word(a) == ext(64n, Nat.add(k, 32n), aw) : Word(64n)}) ->
+  Same(Nat.add(k, 32n), New.W64.bits(k, True{}, a, b), M.Int.udivmod.go(Nat.add(k, 32n), aw, 64n, H.word(b))):
+  match k:
+    case 0n:
+      %start(aw, H.word(b), hb) : Same(32n, New.W64.bits(0n, True{}, a, b), _)
+      ({==}, e)
+    case 1n+ +j:
+      match aw:
+        case WCon{+d, +t}:
+          +p = Nat.add(j, 32n)
+          +a2 = New.W64.shr.put(False{}, a)
+          %low_digit(a, p, d, t, e) :
+            Same(1n+p, New.W64.divmod.rec(_, b, New.W64.bits(j, True{}, a2, b)), M.Int.udivmod.rec(p, d, 64n, H.word(b), M.Int.udivmod.go(p, t, 64n, H.word(b))))
+          step(p, d, b, New.W64.bits(j, True{}, a2, b), M.Int.udivmod.go(p, t, 64n, H.word(b)),
+            wide(j, a2, t, b, hb, N.le_trans(p, 1n+p, 64n, N.le_succ(p), h), rest(a, p, d, t, N.le_of_succ_le_succ(p, 63n, h), e)))
+
+def wide_ref(+a: New.W64, +b: New.W64, hb: N.le(L.pow2(32n), Word.to_nat(64n, H.word(b)))) ->
+  {pair(New.W64.bits(32n, True{}, a, b)) == M.Int.udivmod.go(64n, H.word(a), 64n, H.word(b)) : Word(64n) & Word(64n)}:
+  join(New.W64.bits(32n, True{}, a, b), M.Int.udivmod.go(64n, H.word(a), 64n, H.word(b)),
+    wide(32n, a, H.word(a), b, hb, {==}, Equal.sym(Word(64n), ext(64n, 64n, H.word(a)), H.word(a), ext_self(64n, H.word(a)))))
+
+def route(z: Bool, t: Bool, +m: U32, +base: {U32{Mul.single(32n, 16n)} == m : U32}, +h: U32, +l: U32, +bh: U32, +d: U32,
+  ez: {U32.is_eq(bh, 0) == z : Bool}, et: {U32.is_eq(d, 0) == t : Bool}) ->
+  {pair(New.W64.route(z, t, m, h, l, bh, d)) == M.Int.udivmod.go(64n, H.word(New.W64{h, l}), 64n, H.word(New.W64{bh, d})) : Word(64n) & Word(64n)}:
+  match z t:
+    case True{} False{}:
+      %zero(bh, ez) : {pair(New.W64.route(True{}, False{}, m, h, l, _, d)) == M.Int.udivmod.go(64n, H.word(New.W64{h, l}), 64n, H.word(New.W64{_, d})) : Word(64n) & Word(64n)}
+      short_ref(m, base, h, l, d, Core.nonzero(U32.to_nat(d), (%Mul.is_zero_nat(d) : {_ == False{} : Bool}
+        et)))
+    case True{} True{}:
+      ref_udivmod(New.W64{h, l}, New.W64{bh, d})
+    case False{} _:
+      wide_ref(New.W64{h, l}, New.W64{bh, d}, large(bh, d, Core.nonzero(U32.to_nat(bh),
+        (%Mul.is_zero_nat(bh) : {_ == False{} : Bool}
+          ez))))
+
+def ref_quotrem(a: New.W64, b: New.W64) ->
+  {pair(New.W64.quotrem(a, b)) == M.Int.udivmod.go(64n, H.word(a), 64n, H.word(b)) : Word(64n) & Word(64n)}:
+  match a b:
+    case New.W64{h, l} New.W64{+bh, +d}:
+      route(U32.is_eq(bh, 0), U32.is_eq(d, 0), 65536, {==}, h, l, bh, d, {==}, {==})

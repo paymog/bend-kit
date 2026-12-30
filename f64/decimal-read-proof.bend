@@ -116,20 +116,30 @@ def fence(s: String) -> Type:
     case SNil{}: Unit
     case SCon{Chr{c},t}: {F.Rd.is_digit(c) == False{} : Bool}
 
+def delimiter(+t: String,+c: U32,+frac: Bool,+acc: F.Dec) ->
+    {F.Rd.digits.go(t,False{},c,frac,acc) == (SCon{Chr{c},t},acc) : String & F.Dec}:
+  match t:
+    case SNil{}: {==}
+    case SCon{Chr{h},rest}: {==}
+
 def stop(s: String,+frac: Bool,+acc: F.Dec,end: fence(s)) -> {F.Rd.digits(s,frac,acc) == (s,acc) : String & F.Dec}:
   match s:
     case SNil{}: {==}
     case SCon{Chr{+c},+t}:
-      %Equal.sym(Bool,F.Rd.is_digit(c),False{},end) : {F.Txt.if(String & F.Dec,_,
-        u => F.Rd.digits(t,frac,F.Dec.push(frac,U32.sub(c,48),acc)),u => (SCon{Chr{c},t},acc)) == (SCon{Chr{c},t},acc) : String & F.Dec}
-      {==}
+      %Equal.sym(Bool,F.Rd.is_digit(c),False{},end) : {F.Rd.digits.go(t,_,c,frac,acc) == (SCon{Chr{c},t},acc) : String & F.Dec}
+      delimiter(t,c,frac,acc)
+
+def consume(+c: U32,+s: String,+frac: Bool,+acc: F.Dec) ->
+    {F.Rd.digits.go(s,True{},c,frac,acc) == F.Rd.digits(s,frac,F.Dec.push(frac,U32.sub(c,48),acc)) : String & F.Dec}:
+  match s:
+    case SNil{}: {==}
+    case SCon{Chr{d},tail}: {==}
 
 def step(+c: U32,+s: String,+frac: Bool,+acc: F.Dec,ok: {F.Rd.is_digit(c) == True{} : Bool}) ->
     {F.Rd.digits(SCon{Chr{c},s},frac,acc) == F.Rd.digits(s,frac,F.Dec.push(frac,U32.sub(c,48),acc)) : String & F.Dec}:
-  %Equal.sym(Bool,F.Rd.is_digit(c),True{},ok) : {F.Txt.if(String & F.Dec,_,
-    u => F.Rd.digits(s,frac,F.Dec.push(frac,U32.sub(c,48),acc)),u => (SCon{Chr{c},s},acc)) ==
+  %Equal.sym(Bool,F.Rd.is_digit(c),True{},ok) : {F.Rd.digits.go(s,_,c,frac,acc) ==
       F.Rd.digits(s,frac,F.Dec.push(frac,U32.sub(c,48),acc)) : String & F.Dec}
-  {==}
+  consume(c,s,frac,acc)
 
 def magnitude_out(+base: Nat,p: String & F.Dec) -> Nat:
   (s,acc) = p

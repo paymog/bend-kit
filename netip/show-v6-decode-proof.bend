@@ -106,19 +106,18 @@ def parse.gap(+pre: List<&2, U32>, +post: List<&2, U32>, +p: Nat, +r: F.Ready(pr
   +s = F.gap(pre, post)
   +dst = Netip.v6.words(expanded(pre, 1n+p, post))
   +a = F.clean.colon(pre, r)
-  %Equal.sym(Bool, String.contains(s, ":"), True{}, F.colon.gap(pre, post, a)) : {Netip.parse.fam(_, s) == dst : Maybe<&2, Netip.Addr>}
-  %Equal.sym(List<&2, String>, String.split(s, ':'), F.gap.parts(pre, post), F.split.gap(pre, post, a, F.clean.colon(post, h))) : {Netip.v6(_) == dst : Maybe<&2, Netip.Addr>}
+  %Equal.sym(List<&2, String>, String.split(s, ':'), F.gap.parts(pre, post), F.split.gap(pre, post, a, F.clean.colon(post, h))) : {Netip.parse.parts(_) == dst : Maybe<&2, Netip.Addr>}
+  +ps = F.gap.parts(pre, post)
+  %Equal.sym(Maybe<&2, Netip.Addr>, Netip.parse.parts(ps), Netip.v6(ps), F.gap.family(pre, post)) : {_ == dst : Maybe<&2, Netip.Addr>}
   %Equal.sym(Maybe<&2, Netip.Addr>, Netip.v6(F.gap.parts(pre, post)), Netip.v6.fill(Netip.Gap{P.acc(pre, Nil{}), P.acc(post, Nil{})}), P.with_gap(pre, post, r, h)) :
     {_ == dst : Maybe<&2, Netip.Addr>}
   fill.gap(pre, post, p, total)
 
 def parse.plain.with(+x: U32, +y: U32, +t: List<&2, U32>, +r: F.Ready(x <> y <> t), +c: F.Kids(F.colon(), x <> y <> t)) ->
   {Netip.parse(F.plain(x <> y <> t)) == Netip.v6.words(x <> y <> t) : Maybe<&2, Netip.Addr>}:
-  (head, rest) = c
   +gs : List<&2, U32> = x <> y <> t
   +s = F.plain(gs)
-  %Equal.sym(Bool, String.contains(s, ":"), True{}, F.colon.plain(x, y, t, head)) : {Netip.parse.fam(_, s) == Netip.v6.words(gs) : Maybe<&2, Netip.Addr>}
-  %Equal.sym(List<&2, String>, String.split(s, ':'), F.fields(gs), F.split.plain(gs, c)) : {Netip.v6(_) == Netip.v6.words(gs) : Maybe<&2, Netip.Addr>}
+  %Equal.sym(List<&2, String>, String.split(s, ':'), F.fields(gs), F.split.plain(gs, c)) : {Netip.parse.parts(_) == Netip.v6.words(gs) : Maybe<&2, Netip.Addr>}
   %Equal.sym(Maybe<&2, Netip.Addr>, Netip.v6(F.fields(gs)), Netip.v6.fill(Netip.NoGap{P.acc(gs, Nil{})}), P.no_gap(x, y <> t, r)) : {_ == Netip.v6.words(gs) : Maybe<&2, Netip.Addr>}
   fill.plain(gs)
 

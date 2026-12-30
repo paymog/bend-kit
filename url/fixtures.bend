@@ -35,8 +35,22 @@ def show.t2(m: Maybe<&2, Url.Abs>) -> String:
     case Some{x}:
       "Some{" ++ show.t3(x) ++ "}"
 
+def show.origin(m: Maybe<&2, Url.Url>) -> String:
+  match m:
+    case None{}: "None"
+    case Some{u}: Url.encode(u)
+
+def origin(s: String) -> String:
+  show.origin(Url.parse(s))
+
 def run.part0() -> IO(Unit):
   do IO<Unit>:
+    fx("escaped_delimiters", origin("/a%3Fb?z=x=y&a%26b=%3D"), "/a%3Fb?a%26b=%3D&z=x%3Dy")
+    fx("bad_path_escape", origin("/a%2?b=c"), "None")
+    fx("bad_pair_escape", origin("/?a=1&bad=%&b&%G=x&a=2"), "/?a=2&b=")
+    fx("path_without_query", origin("/%25a%20b"), "/%25a%20b")
+    fx("empty_query", origin("/?"), "/")
+    fx("empty_field", origin("/?&"), "/?=")
     fx("form_space", Url.form(Map.set(&2, String, Map.new(&2, String), "q", "a b")), "q=a%20b")
     fx("pct_space", show.t1(Url.pct.decode("%20")), show.t1(Some{" "}))
     # RFC 9112 §3.2.1: an empty path is sent as "/"; http's default port is 80.
@@ -101,4 +115,4 @@ def run() -> IO(Unit):
   do IO<Unit>:
     run.part0()
     run.part1()
-    IO.print("PASS 50 fixtures")
+    IO.print("PASS 56 fixtures")

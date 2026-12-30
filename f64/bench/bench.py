@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import math, struct, time
+import math, operator, struct, sys, time
 
 VALS = [
     (1072693248, 0),
@@ -51,25 +51,34 @@ def checksum(text):
         h ^= mix(float(s))
     return h
 
-t0 = time.perf_counter()
-h = fold()
-ms = (time.perf_counter() - t0) * 1e3
-print(f"fold\t{ms:.3f}\t{h}")
+op = sys.argv[1]
+if op == "fold":
+    t0 = time.perf_counter()
+    h = fold()
+    ms = (time.perf_counter() - t0) * 1e3
+    print(f"fold\t{ms:.3f}\t{h}")
+    sys.exit()
 
 nums = gen()
-t0 = time.perf_counter()
-text = [repr(x) for x in nums]
+if op in ("show", "read"):
+    t0 = time.perf_counter()
+    text = [repr(x) for x in nums]
+    ms = (time.perf_counter() - t0) * 1e3
+    if op == "show":
+        print(f"show\t{ms:.3f}\t{checksum(text)}")
+        sys.exit()
+    t0 = time.perf_counter()
+    h = checksum(text)
+elif op == "sqrt":
+    t0 = time.perf_counter()
+    h = 0
+    for x in nums:
+        h ^= mix(math.sqrt(abs(x)))
+else:
+    fn = {"add": operator.add, "mul": operator.mul, "div": operator.truediv}[op]
+    t0 = time.perf_counter()
+    h = 0
+    for i in range(1, len(nums), 2):
+        h ^= mix(fn(nums[i-1], nums[i]))
 ms = (time.perf_counter() - t0) * 1e3
-print(f"show\t{ms:.3f}\t{checksum(text)}")
-
-t0 = time.perf_counter()
-h = checksum(text)
-ms = (time.perf_counter() - t0) * 1e3
-print(f"read\t{ms:.3f}\t{h}")
-
-t0 = time.perf_counter()
-h = 0
-for x in nums:
-    h ^= mix(math.sqrt(abs(x)))
-ms = (time.perf_counter() - t0) * 1e3
-print(f"sqrt\t{ms:.3f}\t{h}")
+print(f"{op}\t{ms:.3f}\t{h}")

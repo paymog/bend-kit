@@ -1,7 +1,13 @@
 # Imports that scripts/pins.sh lets through: a target per line, then why.
 # Remove a line when the issue named on it lands.
-bend-kit-router@0.2.0.0  # #1971 corrects the router README in its next release.
-bend-kit-int@0.3.0.0  # #1971 corrects the int README in its next release.
+bend-kit-hash@0.4.2.0  # #2052 re-pins the siblings.
+bend-kit-int@0.3.1.0  # #2052 re-pins the siblings.
+bend-kit-router@0.2.1.0  # #2060 re-pins the siblings.
+bend-kit-f64@0.1.4.3  # #2052 re-pins the siblings.
 bend-kit-bytes@0.4.2.0  # #2052 re-pins the siblings.
 bend-kit-bignum@0.1.0.1  # #2052 re-pins the siblings.
 bend-kit-fmt@0.1.0.0  # #2052 re-pins the siblings.
+bend-kit-collections@0.4.0.0  # #2052 re-pins the siblings.
+bend-kit-url@0.4.2.0  # #2060 re-pins the siblings.
+bend-kit-netip@0.1.0.0  # #2060 re-pins the siblings.
+bend-kit-markdown@0.3.12.0  # #2060 re-pins the siblings.

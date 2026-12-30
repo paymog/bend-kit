@@ -107,6 +107,6 @@ def word(+w: U32) -> {Netip.v4.word(Netip.v4.show(w)) == Some{w} : Maybe<&2, U32
 
 def parse(+w: U32) -> {Netip.parse(Netip.show(Netip.V4{w})) == Some{Netip.V4{w}} : Maybe<&2, Netip.Addr>}:
   +s = Netip.v4.show(w)
-  %Equal.sym(Bool, String.contains(s, ":"), False{}, S.contains.none(Chr{58}, s, colon(w))) :
-    {Netip.parse.fam(_, s) == Some{Netip.V4{w}} : Maybe<&2, Netip.Addr>}
+  %Equal.sym(List<&2, String>, String.split(s, ':'), [s], S.split.one(Chr{58}, s, colon(w))) :
+    {Netip.parse.parts(_) == Some{Netip.V4{w}} : Maybe<&2, Netip.Addr>}
   Equal.cong(Maybe<&2, U32>, Maybe<&2, Netip.Addr>, u => Netip.v4.wrap(u), Netip.v4.word(s), Some{w}, word(w))
