@@ -1,4 +1,5 @@
 """HTTP codec benchmark in Python with h11 (see README.md)."""
+import sys
 import time
 
 import h11
@@ -113,15 +114,21 @@ def run(name, f, *args):
     return name, ms, s
 
 
-def main():
-    res_conns, req_conns = clients(), servers()
-    rows = [run("parse_req", parse_req), run("parse_res", parse_res, res_conns)]
-    name, ms, last = run("encode_req", lambda: [encode_req() for _ in range(N)])
-    rows.append((name, ms, sum(map(len, last)) + hash32(last[-1])))
-    name, ms, last = run("encode_res", lambda: [encode_res(c) for c in req_conns])
-    rows.append((name, ms, sum(map(len, last)) + hash32(last[-1])))
-    for name, ms, s in rows:
-        print(f"{name}\t{ms:.1f}\t{s & 0xFFFFFFFF}")
+def main(op):
+    if op == "parse_req":
+        name, ms, s = run(op, parse_req)
+    elif op == "parse_res":
+        name, ms, s = run(op, parse_res, clients())
+    else:
+        if op == "encode_req":
+            name, ms, last = run(op, lambda: [encode_req() for _ in range(N)])
+        elif op == "encode_res":
+            req_conns = servers()
+            name, ms, last = run(op, lambda: [encode_res(c) for c in req_conns])
+        else:
+            sys.exit("unknown operation")
+        s = sum(map(len, last)) + hash32(last[-1])
+    print(f"{name}\t{ms:.1f}\t{s & 0xFFFFFFFF}")
 
 
-main()
+main(sys.argv[1])

@@ -143,31 +143,52 @@ def op.encode_req(extra: U32) -> IO(Unit):
   do IO<Unit>:
     t0 : Time.Duration <- Time.mono()
     stop("encode_req", t0, loop.encode_req(iters(), 0), extra)
-    op.encode_res(hash(Pure.to_string(enc.res()), 0, 0))
 
 def op.parse_res(+raw: String) -> IO(Unit):
   do IO<Unit>:
     t0 : Time.Duration <- Time.mono()
     stop("parse_res", t0, loop.parse_res(iters(), raw, 0), 0)
-    op.encode_req(hash(Pure.to_string(enc.req()), 0, 0))
 
 def op.fetch_res(+raw: String) -> IO(Unit):
   do IO<Unit>:
     t0 : Time.Duration <- Time.mono()
     stop("fetch_res", t0, loop.fetch_res(iters(), raw, 0), 0)
-    op.parse_res(raw)
 
 def op.parse_req(+raw: String) -> IO(Unit):
   do IO<Unit>:
     t0 : Time.Duration <- Time.mono()
     stop("parse_req", t0, loop.parse_req(iters(), raw, 0), 0)
-    op.fetch_res(res_raw())
 
 def op.serve_req(+raw: String) -> IO(Unit):
   do IO<Unit>:
     t0 : Time.Duration <- Time.mono()
     stop("serve_req", t0, loop.serve_req(iters(), raw, 0), 0)
-    op.parse_req(raw)
+
+def timed(serve_req: Bool, parse_req: Bool, fetch_res: Bool, parse_res: Bool, encode_req: Bool, encode_res: Bool) -> IO(Unit):
+  match serve_req parse_req fetch_res parse_res encode_req encode_res:
+    case True{} _ _ _ _ _:
+      op.serve_req(req_raw())
+    case False{} True{} _ _ _ _:
+      op.parse_req(req_raw())
+    case False{} False{} True{} _ _ _:
+      op.fetch_res(res_raw())
+    case False{} False{} False{} True{} _ _:
+      op.parse_res(res_raw())
+    case False{} False{} False{} False{} True{} _:
+      op.encode_req(hash(Pure.to_string(enc.req()), 0, 0))
+    case False{} False{} False{} False{} False{} True{}:
+      op.encode_res(hash(Pure.to_string(enc.res()), 0, 0))
+    case False{} False{} False{} False{} False{} False{}:
+      IO.print("unknown operation")
+
+def select(args: List<&1, String>) -> IO(Unit):
+  match args:
+    case Nil{}:
+      IO.print("expected operation")
+    case Con{+op, rest}:
+      timed(String.eq(op, "serve_req"), String.eq(op, "parse_req"), String.eq(op, "fetch_res"), String.eq(op, "parse_res"), String.eq(op, "encode_req"), String.eq(op, "encode_res"))
 
 def main() -> IO(Unit):
-  op.serve_req(req_raw())
+  do IO<Unit>:
+    args : List<&1, String> <- IO.args()
+    select(List.tail(&1, String, args))

@@ -42,5 +42,6 @@ function parse(kind: number, msg: Buffer): number {
   return s;
 }
 
-parse(HTTPParser.REQUEST, REQ);
-parse(HTTPParser.RESPONSE, RES);
+if (process.argv[2] === "parse_req") parse(HTTPParser.REQUEST, REQ);
+else if (process.argv[2] === "parse_res") parse(HTTPParser.RESPONSE, RES);
+else throw new Error("expected parse_req or parse_res");

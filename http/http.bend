@@ -3219,7 +3219,7 @@ def serve.write.send.plan(
     now : Time.Duration <- clock.mono()
     +until : Time.Duration = Time.Duration.add(now, Time.Duration.of_ms(wm))
     sent : Socket & Result<&1, &1, U32 & String, Unit> <-
-      bounded.send(s, Bytes.from_string(Pure.response(status, sent_headers, "")), until)
+      bounded.send(s, Pure.response.head(status, sent_headers), until)
     serve.write.open(~S, ~write, ~dispose, observer, receipt, status, settings, keep, rest, state, mode,
       Pure.frame.nobody(status, head), until, sent)
 

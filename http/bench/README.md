@@ -7,8 +7,8 @@
 ### Run
 
 ```sh
-python3 run.py      # 3 runs per variant, median
-python3 run.py 5    # 5 runs
+python3 run.py      # best of 3 runs per operation and variant
+python3 run.py 5    # best of 5, as in the table below
 ```
 
 You need `bend`, `clang`, `llhttp` (`brew install llhttp`), `cargo`, `bun`, `node`, and `uv`. Cargo fetches `httparse` and `uv` fetches `h11` on the first run. Binaries go to `out/`, which git ignores. The run takes about 30 seconds. It exits non-zero if a build fails, or if two languages print different checksums for one op.
@@ -30,16 +30,22 @@ The parse checksum sums, over every message, the method and target lengths (for 
 
 ### Results
 
-M4 Pro, macOS 26.6.2, 2026-09-27. Median of three runs. Times are in ms for 20,000 messages; `Nx` is the multiple of the fastest variant for that op.
+M4 Pro, macOS 27.2.1, 2026-12-30. Best of five runs, in ms for 20,000 messages. Each operation starts in a fresh process in every language. `Nx` compares with the fastest variant for that operation.
 
 | op | C | Rust | Bun | Node | Python | Bend |
 |---|---:|---:|---:|---:|---:|---:|
-| parse_req | 3.7 (2.2x) | 1.7 (1.0x) | 17.3 (10.2x) | 21.0 (12.4x) | 460.7 (271.0x) | 493.9 (290.5x) |
-| parse_res | 2.3 (1.6x) | 1.4 (1.0x) | 12.6 (9.0x) | 15.8 (11.3x) | 324.4 (231.7x) | 423.9 (302.8x) |
-| encode_req | n/a | n/a | n/a | n/a | 371.7 (1.9x) | 190.8 (1.0x) |
-| encode_res | n/a | n/a | n/a | n/a | 277.4 (2.1x) | 132.6 (1.0x) |
+| serve_req | n/a | n/a | n/a | n/a | n/a | 140.6 (1.0x) |
+| parse_req | 3.9 (1.5x) | 2.6 (1.0x) | 12.4 (4.8x) | 21.0 (8.1x) | 405.0 (155.8x) | 125.8 (48.4x) |
+| fetch_res | n/a | n/a | n/a | n/a | n/a | 74.0 (1.0x) |
+| parse_res | 2.3 (1.1x) | 2.0 (1.0x) | 9.3 (4.7x) | 16.6 (8.3x) | 287.0 (143.5x) | 81.6 (40.8x) |
+| encode_req | n/a | n/a | n/a | n/a | 275.8 (14.8x) | 18.6 (1.0x) |
+| encode_res | n/a | n/a | n/a | n/a | 238.2 (15.7x) | 15.2 (1.0x) |
 
-Versions: Bend 2.0.31, Apple clang 17.0.0 with llhttp 9.4.2, rustc 1.91.0 with httparse 1.10.1, Bun 1.3.14, Node 24.0.1, Python 3.14.6 with h11 0.16.0.
+Versions: Bend 2.0.40, Apple clang 21.0.0 with llhttp 9.4.4, rustc 1.100.1 with httparse 1.10.1, Bun 1.4.4, Node 24.22.1, Python 3.15.2 with h11 0.16.0.
+
+The String parsers pack the head directly from the input, leaving the body in place. The response parser checks the status token for interim responses without splitting every header line. The encoders count sanitized fragments and write them into one packed head buffer. In the same isolated harness, the previous Bend codec took 281.5 and 276.0 ms to parse and 90.8 and 69.9 ms to encode (request, response).
+
+`serve_req` and `fetch_res` already parsed packed input. Their times barely changed (previously 142.4 and 75.4 ms). These two measurements include making the input `Bytes` from a `String`. All four parse checksums materialize every header name and value, even though a handler can read a single field without decoding the others.
 
 ### HTTP 0.50.1.0
 
@@ -205,7 +211,7 @@ Historical performance and failed lifecycle evidence remain unchanged.
 
 | language | parse | encode |
 |---|---|---|
-| Bend | `Http.parse`, `Http.parse_res` | `Http.encode_req`, `Http.encode` |
+| Bend | `Pure.parse`, `Pure.parse_res`, `Pure.sv.step`, `Pure.rv.step` | `Pure.encode_req`, `Pure.encode` |
 | C | `llhttp_execute` with span callbacks | left out |
 | Rust | `httparse::Request::parse`, `httparse::Response::parse`, then the `Content-Length` body slice | left out |
 | JavaScript | `HTTPParser.execute` from Node's `_http_common` | left out |
