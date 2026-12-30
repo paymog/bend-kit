@@ -1,6 +1,6 @@
 # Generated from json/writer-proof.bend by python3 scripts/gen-hub-proof.py.
 import Base
-import bend-kit-json@0.9.3.0/json.bend as Json
+import bend-kit-json@0.9.4.0/json.bend as Json
 import ../../lemmas/array.bend as ArrayModel
 import ../../bytes/append-proof.bend as Packed
 import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes

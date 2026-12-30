@@ -3,11 +3,11 @@ import Base
 import ./gateway.bend as G
 import ./app.bend as Gw
 import ./upstream.bend as Up
-import bend-kit-camber@0.23.2.0/camber.bend as C
-import bend-kit-http@0.50.3.0/http.bend as H
-import bend-kit-http@0.50.3.0/pure.bend as Pure
-import bend-kit-cache@0.5.0.0/cache.bend as Cache
-import bend-kit-hairpin@0.23.2.0/hairpin.bend as Hairpin
+import bend-kit-camber@0.24.0.0/camber.bend as C
+import bend-kit-http@0.50.4.0/http.bend as H
+import bend-kit-http@0.50.4.0/pure.bend as Pure
+import bend-kit-cache@0.5.1.0/cache.bend as Cache
+import bend-kit-hairpin@0.23.3.0/hairpin.bend as Hairpin
 
 def PORT() -> U32:
   18461

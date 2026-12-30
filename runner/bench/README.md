@@ -7,11 +7,11 @@ It replays the bench log three ways: as written, as `compact` leaves it (one fra
 ## Run
 
 ```sh
-python3 run.py        # 3 runs per variant, median, 2^16 jobs
-python3 run.py 5 14   # 5 runs, 2^14 jobs
+flock /tmp/bend-kit-bend.lock python3 run.py        # best of 3, 2^16 jobs
+flock /tmp/bend-kit-bend.lock python3 run.py 5 14   # best of 5, 2^14 jobs
 ```
 
-You need `bend` (2.0.38), `cargo`, and `python3`. Cargo fetches `crc32fast` 1.5.0. Binaries go to `out/`, which git ignores. It exits non-zero if a build fails, a program prints no result, or two programs disagree on a row's checksum or counts.
+You need `bend` (2.0.40), `cargo`, and `python3`. Cargo fetches `crc32fast` 1.5.0. Binaries go to `out/`, which git ignores. It exits non-zero if a build fails, a program prints no result, or two programs disagree on a row's checksum or counts.
 
 ## Input
 
@@ -42,43 +42,32 @@ C and JavaScript are left out: neither standard library has a priority queue, an
 
 ## Results
 
-Apple M4 Pro, macOS 26.6.2 arm64, 2026-10-24. Three runs (`python3 run.py`), median, in ms. `Nx` is the multiple of the fastest variant.
+macOS 27.2.1 arm64, 2026-12-30. Best of three, in ms. Each operation ran in its own process. Multiples are relative to the fastest cell. Bend 2.0.40 used 12 workers (the native default); Rust 1.100.1 with crc32fast 1.5.0 and Python 3.15.2 ran single-threaded.
 
-Versions: Bend 2.0.38, rustc 1.91.0, crc32fast 1.5.0, Python 3.14.6.
+These figures use local sibling sources at `0e61af759a`, not the older hub pins: collections 0.4.1.0, scheduler 0.8.0.0 built with that heap, journal 0.5.2.0, bytes and hash 0.4.4.0, encoding 0.6.4.0, time 0.6.3.0, int 0.3.2.0, retry 0.3.0.0, resources 0.1.0.1, fmt 0.1.1.0 and lemmas 0.1.5.1. `run.py` uses the checkout's imports. For this run, the benchmark and its dependencies used relative imports of those sibling files throughout.
 
 | op | Rust | Python | Bend |
 |---|---:|---:|---:|
-| replay | 10.7 (1.0x) | 202.1 (18.8x) | 438.2 (40.8x) |
-| dead | 15.5 (1.4x) | 268.1 (25.0x) | 662.9 (61.8x) |
-| compacted | - | - | 121.8 (11.3x) |
+| replay | 9.1 (1.0x) | 126.1 (13.8x) | 96.7 (10.6x) |
+| dead | 13.0 (1.4x) | 164.0 (17.9x) | 149.2 (16.3x) |
+| compacted | - | - | 94.3 (10.3x) |
 
-Every program prints checksum `607518720` and `32768/65536` (pending tickets / next id) for `replay` and `compacted`, and checksum `674627584` and `32768/65536` for `dead`.
+All checksums agreed: `607518720` for `replay` and `compacted`, `674627584` for `dead`. Both logs end at `32768/65536` (pending tickets / next id).
 
-UTF-8 codec smoke, 2026-11-20, macOS arm64, Bend 2.0.38: `python3 run.py 1 10` (one run, 1,024 jobs). Replay took 0.1 ms in Rust, 1.9 ms in Python, and 2.7 ms in Bend. Dead-ticket replay took 0.2, 2.4, and 3.7 ms. Bend's compacted replay took 1.7 ms. Checksums agreed: replay `9623552`, dead `10672128`, both `512/1024`. This fixture has no breaker targets; the codec checks cover their UTF-8 bytes and round trips.
+### Snapshot scaling
 
-Next-id validation smoke, 2026-11-27, macOS arm64, Bend 2.0.40: `python3 run.py 1 10`. Replay took 0.1 ms in Rust, 1.8 ms in Python, and 2.6 ms in Bend. Dead-ticket replay took 0.2, 2.4, and 3.7 ms. Bend's compacted replay took 3.6 ms. Checksums agreed: replay `9623552`, dead `10672128`, both `512/1024`. This is a small correctness smoke, not a performance comparison.
+Run `out/bend <log2(jobs)> compacted` once per sample after building. The snapshot holds half as many pending tickets as jobs, one retry entry per ticket and no dead tickets.
 
-Registry-identity validation smoke, 2026-11-28, macOS arm64, Bend 2.0.40: `python3 run.py 1 10`. Replay took 0.1 ms in Rust, 1.8 ms in Python, and 2.5 ms in Bend. Dead-ticket replay took 0.2, 2.4, and 3.7 ms. Bend's compacted replay took 3.7 ms. Checksums agreed: replay `9623552`, dead `10672128`, both `512/1024`. This fixture's compacted state has no dead tickets; it does not measure mixed live/dead validation cost.
+| jobs | compacted ms |
+|---:|---:|
+| 2,048 | 2.24 |
+| 4,096 | 4.77 |
+| 8,192 | 9.96 |
+| 16,384 | 20.44 |
 
-Heap-validation smoke, 2026-11-28, macOS arm64, Bend 2.0.40: `python3 run.py 1 10`. Replay took 0.1 ms in Rust, 1.8 ms in Python, and 2.5 ms in Bend. Dead-ticket replay took 0.2, 2.4, and 3.7 ms. Bend's compacted replay took 3.6 ms. Checksums agreed: replay `9623552`, dead `10672128`, both `512/1024`. This is a small correctness smoke, not a performance comparison.
+With the same sibling sources and isolated processes, the old runner took 119.5 ms for replay, 178.0 ms for dead and 37,154.5 ms for compacted at 65,536 jobs. The old snapshot checks compared every pair of live ids and scanned the queue again for each retry key. Restore now builds one ordered set of live ids and reuses it for those checks and for dead-ticket lookups. The set costs O(n) extra space and O(n log(n + 1)) time to build for n live tickets.
 
-Retry-map validation smoke, 2026-11-28, macOS arm64, Bend 2.0.40: `python3 run.py 1 10`. Replay took 0.1 ms in Rust, 1.8 ms in Python, and 2.6 ms in Bend. Dead-ticket replay took 0.2, 2.4, and 3.9 ms. Bend's compacted replay took 7.8 ms. Checksums agreed: replay `9623552`, dead `10672128`, both `512/1024`. This is a small correctness smoke, not a performance comparison.
-
-Counter-exhaustion smoke, 2026-11-28, macOS arm64, Bend 2.0.40: `python3 run.py 1 10`. Replay took 0.1 ms in Rust, 1.8 ms in Python, and 2.5 ms in Bend. Dead-ticket replay took 0.2, 3.4, and 3.8 ms. Bend's compacted replay took 8.1 ms. Checksums agreed: replay `9623552`, dead `10672128`, both `512/1024`. This is a small correctness smoke, not a performance comparison.
-
-## Reading it
-
-Compaction cuts open's replay by 3.6x here. The log holds 196,608 records, and the compacted journal holds one: the 32,768 pending tickets and their tries. Replay time then follows the live state, not the history. Half of the jobs here are still pending; a runner whose jobs finish gains more.
-
-Replay is O(n log n) in Bend: the queue is a heap, the tries are an ordered map, and the dead tickets are a hash trie keyed by id. Native Bend took 19 ms at 2^12 jobs, 83 ms at 2^14, and 431 ms at 2^16 on Bend 2.0.36. The `dead` row took 23 ms at 2^12, 107 ms at 2^14, and 581 ms at 2^16 on Bend 2.0.38: each `Cancel` and `Revive` costs about the same at every size. A snapshot rebuilds the same trees without the heap and map work. Its decoder sorts each dead-ticket bucket, so a bucket of k colliding ids costs O(k log k).
-
-`journal`'s bench shows that its frame scan alone takes about 300 ms for 2^20 records, because `Hash.crc32` rebuilds its table per record. Here the scan is a part of the total, and the heap and map work is the rest. This bench does not split them.
-
-## Caveats
-
-- Bend times itself with `Time.mono`. It reads the size from argv, so the replay cannot run before the clock starts. Building the log is outside the timer.
-- One machine, one size, one thread.
-- The Rust and Python loops are the obvious replay over a standard-library heap. They keep payloads and tries in hash maps, as the runner keeps them in its state. They are not a second runner: they have no retry, breaker, or pool.
+On this workload restoring a snapshot takes about as long as replaying the log. Replay updates a heap and an ordered retry map. `dead` also updates a hash trie. Neither workload includes a live worker pool or fsync. Bend uses `Time.mono` and reads the size and operation from argv. Log construction is outside the timer.
 
 ## Hostile snapshot buckets
 

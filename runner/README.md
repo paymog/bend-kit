@@ -3,10 +3,10 @@
 A durable job runner (an outbox). It keeps a scheduler queue in a journal, bounds the attempts that run at once with a resources pool, and retries failed jobs with retry's policy and a breaker per target.
 
 ```bend
-import bend-kit-runner@0.26.0.0/runner.bend as R
+import bend-kit-runner@0.26.1.0/runner.bend as R
 ```
 
-It imports `bend-kit-journal@0.5.2.0/journal.bend` for runtime IO and `bend-kit-journal@0.5.2.0/pure.bend` for read-only inspection and replay benchmarks, `bend-kit-scheduler@0.8.0.0`, `bend-kit-resources@0.1.0.1`, `bend-kit-retry@0.3.0.0`, `bend-kit-time@0.6.2.0`, `bend-kit-collections@0.4.0.0`, `bend-kit-files@0.6.3.0`, `bend-kit-encoding@0.6.3.0`, and `bend-kit-bytes@0.4.2.0`. Payload codecs take and give that version's `Bytes`. Policies, budgets, and outcomes are `bend-kit-retry@0.3.0.0` types; tickets are `bend-kit-scheduler@0.8.0.0` types.
+It imports `bend-kit-journal@0.5.3.0/journal.bend` for runtime IO and `bend-kit-journal@0.5.3.0/pure.bend` for read-only inspection and replay benchmarks, `bend-kit-scheduler@0.8.1.0`, `bend-kit-resources@0.1.0.1`, `bend-kit-retry@0.3.0.0`, `bend-kit-time@0.6.3.0`, `bend-kit-collections@0.4.1.0`, `bend-kit-files@0.6.4.0`, `bend-kit-encoding@0.6.4.0`, and `bend-kit-bytes@0.4.4.0`. Payload codecs take and give that version's `Bytes`. Policies, budgets, and outcomes are `bend-kit-retry@0.3.0.0` types; tickets are `bend-kit-scheduler@0.8.1.0` types.
 
 ```mermaid
 flowchart LR
@@ -30,9 +30,9 @@ A job is a `String`. `work` prints it and succeeds. The journal file keeps the j
 
 ```bend
 import Base
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
-import bend-kit-runner@0.26.0.0/runner.bend as R
+import bend-kit-runner@0.26.1.0/runner.bend as R
 
 def penc(s: String) -> Bytes.Bytes:
   Bytes.from_string(s)
@@ -76,11 +76,11 @@ def main() -> IO(Unit):
     done(y)
 ```
 
-[example.bend](example.bend) is a full webhook outbox: each job signs a Standard Webhooks POST with `bend-kit-webhooks@0.21.2.0` and sends it through `bend-kit-hairpin@0.23.2.0`. It uses HTTP 0.47.0.0 models from `pure.bend` and effects from `http.bend`. Its receiver reads pure Time 0.5.0.0 with `Http.clock.now()`, answers 503 once, and the runner requeues that delivery and completes it on the next attempt.
+[example.bend](example.bend) is a full webhook outbox: each job signs a Standard Webhooks POST with `bend-kit-webhooks@0.21.3.0` and sends it through `bend-kit-hairpin@0.23.3.0`. It uses `http` models from `pure.bend` and effects from `http.bend`. Its receiver reads the time with `Http.clock.now()`, answers 503 once, and the runner requeues that delivery and completes it on the next attempt.
 
 ## API
 
-`runner.bend` keeps the runtime entry points. Import `bend-kit-runner@0.26.0.0/model.bend` for pure types and operations, including `State`, `Op`, `step`, `pick`, and the record codecs. These names no longer live in `runner.bend`. The runtime uses the same model implementation as the proofs.
+`runner.bend` keeps the runtime entry points. Import `bend-kit-runner@0.26.1.0/model.bend` for pure types and operations, including `State`, `Op`, `step`, `pick`, and the record codecs. These names no longer live in `runner.bend`. The runtime uses the same model implementation as the proofs.
 
 `Breakers()` is a `collections.HMap<String, Retry.State>`. The breaker proofs use its checked lookup, insert, and delete laws. The hash folds code points with FNV-1a; equal hashes still compare full target strings.
 
@@ -154,9 +154,9 @@ Run `python3 runner/migrate-test.py` for conversion, CRC, codec, interruption, a
 
 `R.inspect(~A, ~pdec, path, max, limit)` opens an existing file with read-only mode `r`. It never creates, truncates, appends, or runs recovery. Stop writers first so the rehearsal reads a stable file. `max` caps each record, including snapshots; `limit` caps all file bytes.
 
-Import `bend-kit-runner@0.26.0.0/inspect.bend` for `Inspection` and `bytes(~A, ~pdec, max, buffer)`. Both entry points return `Result<&1, &1, U32 & String, Inspection<A>>`. `Inspection{state, tail, end}` holds the exact `model.replay.step` state before recovery and the committed prefix length in octets. Read `model.queue`, `model.tries`, `model.dead`, and `model.breakers` from that state.
+Import `bend-kit-runner@0.26.1.0/inspect.bend` for `Inspection` and `bytes(~A, ~pdec, max, buffer)`. Both entry points return `Result<&1, &1, U32 & String, Inspection<A>>`. `Inspection{state, tail, end}` holds the exact `model.replay.step` state before recovery and the committed prefix length in octets. Read `model.queue`, `model.tries`, `model.dead`, and `model.breakers` from that state.
 
-The tail is `Clean{}` or `Torn{}` from `bend-kit-journal@0.5.2.0/pure.bend`. `Torn{}` explicitly reports an incomplete suffix and returns only the committed prefix state. Do not approve cutover with a torn suffix. Corrupt framing returns `Fail` with its offset and reason. A record or application payload that cannot decode returns `Fail` with `undecodable record at offset <offset>, index <index>`. The offset is the first rejected frame's header position in octets from the file start. The index is zero-based and counts all committed records, including snapshots. A later snapshot cannot hide a rejected record. A torn suffix adds `before torn suffix`; corrupt framing still takes precedence. Diagnostics contain no payload bytes. No partial state is returned for those errors. File errors and a file over `limit` also return `Fail`. Every result leaves the source bytes unchanged.
+The tail is `Clean{}` or `Torn{}` from `bend-kit-journal@0.5.3.0/pure.bend`. `Torn{}` explicitly reports an incomplete suffix and returns only the committed prefix state. Do not approve cutover with a torn suffix. Corrupt framing returns `Fail` with its offset and reason. A record or application payload that cannot decode returns `Fail` with `undecodable record at offset <offset>, index <index>`. The offset is the first rejected frame's header position in octets from the file start. The index is zero-based and counts all committed records, including snapshots. A later snapshot cannot hide a rejected record. A torn suffix adds `before torn suffix`; corrupt framing still takes precedence. Diagnostics contain no payload bytes. No partial state is returned for those errors. File errors and a file over `limit` also return `Fail`. Every result leaves the source bytes unchanged.
 
 `migration-check.bend` shows a caller-supplied UTF-8 payload decoder. It compares inspection with normal journal replay before recovery. Its fixtures include all ticket states, retry counts, all breaker states, and non-ASCII targets. `python3 runner/migrate-test.py` checks native and Bun inspection diagnostics, exact rejected-record positions, and unchanged valid, torn, corrupt, and undecodable files.
 
@@ -171,11 +171,11 @@ A `Snap` record is tag 14 and the next id, then the pending heap, the running li
 
 The decoder sorts each bucket by id and checks adjacent ids for strict order. For k entries in one bucket, this costs O(k log k), not O(k²). Unsorted buckets still decode in the current format. Tickets and values do not change, but re-encoding a decoded snapshot puts each bucket's entries in id order. `PROOF.bend` proves that the fast check implies `hmap_wf`.
 
-Snapshot decoding also rejects duplicate ticket ids within the pending heap, within the running list, or across both registries. The queue check visits the actual nodes, not their cached sizes. It preserves the heap shape, running order, payloads, and deadlines. It uses pairwise id comparisons: O(n²) time in the worst case for n pending and running tickets, with no extra id index. The record and journal caps bound the input bytes, not the validation time. Keep these caps within the application's recovery budget.
+Snapshot decoding also rejects duplicate ticket ids within the pending heap, within the running list, or across both registries. The queue check visits the actual nodes, not their cached sizes. It preserves the heap shape, running order, payloads, and deadlines. It builds one ordered id set in O(n log(n + 1)) time and O(n) extra space for n live tickets. The record and journal caps bound the input bytes, not the validation time. Keep these caps within the application’s recovery budget.
 
 The next id must be strictly greater than every pending id, running id, dead ticket id, and dead lookup key. Equal or lower counters fail decoding. This extra pass visits actual nodes in O(p + r + d) time. Traversal space is bounded by the longest tree or list path, with no id index. It does not rebuild the heap or change payloads or deadlines. Empty snapshots may start at zero.
 
-Each dead lookup key must equal its stored ticket id and must be absent from both pending and running. This check costs O(d × (p + r + 1)) time for d dead, p pending, and r running tickets. It walks actual nodes without an id index and keeps the heap shape, running order, payloads, and deadlines. Combined identity validation costs O((p + r)² + d × (p + r + 1)), in addition to bucket sorting.
+Each dead lookup key must equal its stored ticket id and must be absent from both pending and running. Checking d dead tickets against the same set takes O(d log(n + 2)) time, in addition to bucket sorting.
 
 Snapshot decoding also checks every heap node's cached size against one plus its two children's cached sizes. It compares each parent and child with the scheduler's deadline-then-id order. The recursive check rejects invalid sizes and order at any depth, without rebuilding the heap. It takes O(p) time and O(h) traversal space for p pending tickets and tree height h, with no extra index. Journal sizes are bounded u64 values. `snapshot.heap` in `PROOF.bend` proves that every accepted snapshot satisfies the scheduler's full-subtree `ordered` hypothesis and the recursive `heap.sized` invariant. `heap.size.count` proves that these cached sizes equal actual node counts. Valid snapshots keep their shape, payloads, deadlines, and running order.
 
@@ -183,7 +183,7 @@ Retry metadata has exactly one entry for each pending or running ticket. Complet
 
 `Enqueue` starts at zero failures with the initial deadline. `Select` and `Defer` keep both fields. `Requeue` adds one failure and keeps the original start. `Complete`, `Cancel`, and `Abandon` remove the entry. `Revive` creates a zero-failure entry with its new deadline. These rules describe valid runner histories: completion and abandonment act on running tickets. A start need not equal, or precede, the current ticket deadline. Snapshot validation cannot verify a count or start against discarded history or an application policy; both remain arbitrary u64 values.
 
-For t retry entries and n live tickets, retry validation costs O(t + n × t) comparisons in the worst case and O(n log(t + 1) + n × t + t) for a valid balanced map. It walks actual nodes and uses only traversal space, bounded by the longest heap, list, or map path. The existing record caps do not bound recovery time. `snapshot.tries` proves the full validation predicate for arbitrary accepted bytes. `snapshot.tries.lookup` establishes the ordered-map lookup hypothesis. `snapshot.tries.covered` supplies a successful lookup witness for every live ticket. `snapshot.tries.bump` proves that a budget update increments the stored failure count and retains its start. `tries.budget` states how those fields determine the remaining attempts and deadline.
+For t retry entries and n live tickets, the reverse check looks up each retry key in the live set in O(t log(n + 2)) time. The forward check still looks up each live ticket in the decoded retry map: O(n log(t + 2)) for a valid map, O(n(t + 1)) for a malformed tree. `snapshot.tries` proves the full validation predicate for arbitrary accepted bytes. `snapshot.tries.lookup` establishes the ordered-map lookup hypothesis. `snapshot.tries.covered` supplies a successful lookup witness for every live ticket. `snapshot.tries.bump` proves that a budget update increments the stored failure count and retains its start. `tries.budget` states how those fields determine the remaining attempts and deadline.
 
 The pure queue uses `Nat` ids. Journal fields stay u64le, but Bend 2.0.40 limits runtime Nat arithmetic to 2^48 − 1. The runner uses 2^48 − 2 (`281474976710654`) as its exhausted next counter, one below that ceiling. The last allocatable id is 2^48 − 3. `enqueue`, including inbox asks, fails with `(75, "runner: ticket counter exhausted")` before appending or incrementing at exhaustion. Other operations and compaction remain available at the exhausted counter. Every commit and compaction refuses a counter above it with the same error, without changing the state or journal. Freshness covers retained tickets, not ids of completed or purged tickets absent from the snapshot.
 

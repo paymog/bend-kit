@@ -2,7 +2,7 @@
 import Base
 import bend-kit-authz@0.1.0.0/authz.bend as Az
 import bend-kit-resources@0.1.0.1/resources.bend as Res
-import bend-kit-cache@0.5.0.0/cache.bend as C
+import bend-kit-cache@0.5.1.0/cache.bend as C
 
 # The shared state of one gateway. `held` joins every unit that the pool lent
 # and that no finish has given back yet.
@@ -56,7 +56,7 @@ def start.ticket(r: C.Ticket & C.Cache<String>) -> Pending & C.Cache<String>:
   C.Ticket{key, gen, at} = t
   (Pending{key, gen, at}, cache)
 
-def start(cache: C.Cache<String>, +key: String, at: Nat) -> Pending & C.Cache<String>:
+def start(cache: C.Cache<String>, key: String, at: Nat) -> Pending & C.Cache<String>:
   start.ticket(C.Cache.start(~String, cache, key, at))
 
 # Stores what a fetch found. A failed fetch stores nothing.
@@ -87,7 +87,7 @@ def begin.fresh(f: Finish, e: C.Entry<String>) -> Begin:
     case Unheld{gate}:
       Busy{gate}
 
-def begin.read(m: Maybe<&2, C.Entry<String>>, pool: Res.Pool, held: Res.Grant, cache: C.Cache<String>, +key: String, +now: Nat) -> Begin:
+def begin.read(m: Maybe<&2, C.Entry<String>>, pool: Res.Pool, held: Res.Grant, cache: C.Cache<String>, key: String, now: Nat) -> Begin:
   match m:
     case Some{e}:
       begin.fresh(give(pool, held, cache), e)
@@ -101,14 +101,14 @@ def begin.joined(j: Res.Combine, pool: Res.Pool, +cache: C.Cache<String>, +key: 
     case Res.Apart{held, one}:
       begin.refund(Res.release(pool, one), held, cache)
 
-def begin.took(r: Res.Reserve, held: Res.Grant, cache: C.Cache<String>, +key: String, +now: Nat) -> Begin:
+def begin.took(r: Res.Reserve, held: Res.Grant, cache: C.Cache<String>, key: String, now: Nat) -> Begin:
   match r:
     case Res.Took{pool, one}:
       begin.joined(Res.combine(held, one), pool, cache, key, now)
     case Res.Refused{pool}:
       Busy{Gate{pool, held, cache}}
 
-def begin.granted(ok: Bool, gate: Gate, +key: String, +now: Nat) -> Begin:
+def begin.granted(ok: Bool, gate: Gate, key: String, now: Nat) -> Begin:
   match ok:
     case True{}:
       Gate{pool, held, cache} = gate
@@ -118,7 +118,7 @@ def begin.granted(ok: Bool, gate: Gate, +key: String, +now: Nat) -> Begin:
 
 # Authorizes req, takes one unit, and reads key at `now`. Fresh has given its
 # unit back; Fetch keeps it until finish.
-def begin(policy: Az.Policy, req: Az.Request, gate: Gate, +key: String, +now: Nat) -> Begin:
+def begin(policy: Az.Policy, req: Az.Request, gate: Gate, key: String, now: Nat) -> Begin:
   begin.granted(Az.granted(policy, req), gate, key, now)
 
 # Stores what the fetch did and gives its unit back.

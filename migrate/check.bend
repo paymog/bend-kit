@@ -1,8 +1,8 @@
 # Old subscription records, read through the real decode and migration chain by a billing consumer.
 import Base
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
-import bend-kit-json@0.9.3.0/json.bend as Json
-import bend-kit-encoding@0.6.3.0/encoding.bend as Encoding
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-json@0.9.4.0/json.bend as Json
+import bend-kit-encoding@0.6.4.0/encoding.bend as Encoding
 import ./migrate.bend as M
 
 def ok(good: Bool, +name: String) -> IO(Unit):
