@@ -3804,21 +3804,46 @@ def snapshot.tries.lookup(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, b: Bytes
     {CL.searchtree(~Nat, ~R.Try, ~Nat.cmp, R.tries(A, s)) == True{} : Bool}:
   tries.searchtree(A, s, snapshot.tries(~A, ~pdec, b, s, e))
 
+def tries.get.node(n: U32, k: Nat, +v: R.Try, +l: R.Tries(), +r: R.Tries(), +i: Nat, c: Cmp) -> Maybe<&2, R.Try>:
+  O.Cmp.case(Maybe<&2, R.Try>, c, u => R.tries.get(l, i), u => Some{v}, u => R.tries.get(r, i))
+
+def tries.bumped(v: Maybe<&2, R.Try>) -> Maybe<&2, R.Try>:
+  match v:
+    case None{}:
+      None{}
+    case Some{x}:
+      Some{R.tries.increment(x)}
+
+def tries.bump.path(+ts: R.Tries(), +c: Cmp, +i: Nat, e: {R.tries.compare(ts, i) == c : Cmp}) ->
+    {R.tries.get(R.tries.bump.at(ts, c, i), i) == tries.bumped(R.tries.get(ts, i)) : Maybe<&2, R.Try>}:
+  match ts c:
+    case O.OTip{} _:
+      {==}
+    case O.OBin{+n, +k, +v, +l, +r} LT{}:
+      %Equal.sym(Cmp, Nat.cmp(i, k), LT{}, e) :
+        {tries.get.node(n, k, v, R.tries.bump(l, i), r, i, _) == tries.bumped(tries.get.node(n, k, v, l, r, i, _)) : Maybe<&2, R.Try>}
+      tries.bump.path(l, R.tries.compare(l, i), i, {==})
+    case O.OBin{+n, +k, +v, +l, +r} EQ{}:
+      %Equal.sym(Cmp, Nat.cmp(i, k), EQ{}, e) :
+        {tries.get.node(n, k, R.tries.increment(v), l, r, i, _) == tries.bumped(tries.get.node(n, k, v, l, r, i, _)) : Maybe<&2, R.Try>}
+      {==}
+    case O.OBin{+n, +k, +v, +l, +r} GT{}:
+      %Equal.sym(Cmp, Nat.cmp(i, k), GT{}, e) :
+        {tries.get.node(n, k, v, l, R.tries.bump(r, i), i, _) == tries.bumped(tries.get.node(n, k, v, l, r, i, _)) : Maybe<&2, R.Try>}
+      tries.bump.path(r, R.tries.compare(r, i), i, {==})
+
 def tries.bump.lookup(+ts: R.Tries(), +i: Nat, +f: Nat, +st: Nat,
-    tree: {CL.searchtree(~Nat, ~R.Try, ~Nat.cmp, ts) == True{} : Bool},
     found: {R.tries.get(ts, i) == Some{R.Try{f, st}} : Maybe<&2, R.Try>}) ->
     {R.tries.get(R.tries.bump(ts, i), i) == Some{R.Try{1n+f, st}} : Maybe<&2, R.Try>}:
-  %Equal.sym(Maybe<&2, R.Try>, R.tries.get(ts, i), Some{R.Try{f, st}}, found) :
-    {R.tries.get(R.tries.bump.got(_, ts, i), i) == Some{R.Try{1n+f, st}} : Maybe<&2, R.Try>}
-  CL.omap_get_put_same(~Nat, ~R.Try, ~Nat.cmp, ~CP.ncmp_refl, ~CP.ncmp_eq, ~CP.ncmp_flip, ~CP.ncmp_trans,
-    ts, tree, i, R.Try{1n+f, st})
+  %found : {R.tries.get(R.tries.bump(ts, i), i) == tries.bumped(_) : Maybe<&2, R.Try>}
+  tries.bump.path(ts, R.tries.compare(ts, i), i, {==})
 
 def snapshot.tries.bump(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, b: Bytes.Bytes, +s: R.State<A>,
     +i: Nat, +f: Nat, +st: Nat,
     accepted: {R.decode.rec(~A, ~pdec, b) == Some{R.Snap{s}} : Maybe<&2, R.Rec<A>>},
     found: {R.tries.get(R.tries(A, s), i) == Some{R.Try{f, st}} : Maybe<&2, R.Try>}) ->
     {R.tries.get(R.tries.bump(R.tries(A, s), i), i) == Some{R.Try{1n+f, st}} : Maybe<&2, R.Try>}:
-  tries.bump.lookup(R.tries(A, s), i, f, st, snapshot.tries.lookup(~A, ~pdec, b, s, accepted), found)
+  tries.bump.lookup(R.tries(A, s), i, f, st, found)
 
 def tries.budget(+attempts: Nat, +f: Nat, +st: Nat, +ms: Nat) ->
     {R.budget.of(attempts, Some{R.Try{f, st}}, Some{ms}) ==

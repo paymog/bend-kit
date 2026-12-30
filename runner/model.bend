@@ -156,15 +156,31 @@ def tries.drop(ts: Tries(), +i: Nat) -> Tries():
 def tries.get(ts: Tries(), +i: Nat) -> Maybe<&2, Try>:
   O.OMap.get(~Nat, ~Try, ~Nat.cmp, ts, i)
 
-def tries.bump.got(m: Maybe<&2, Try>, ts: Tries(), +i: Nat) -> Tries():
-  match m:
-    case None{}:
-      ts
-    case Some{Try{f, st}}:
-      O.OMap.put(~Nat, ~Try, ~Nat.cmp, ts, i, Try{1n+f, st})
+# Only the value changes. Keep the shape and cached sizes, and visit the search path once.
+def tries.compare(ts: Tries(), i: Nat) -> Cmp:
+  match ts:
+    case O.OTip{}:
+      EQ{}
+    case O.OBin{n, k, v, l, r}:
+      Nat.cmp(i, k)
+
+def tries.increment(v: Try) -> Try:
+  Try{f, st} = v
+  Try{1n+f, st}
+
+def tries.bump.at(ts: Tries(), cmp: Cmp, +i: Nat) -> Tries():
+  match ts cmp:
+    case O.OTip{} _:
+      O.OTip{}
+    case O.OBin{n, k, v, +l, r} LT{}:
+      O.OBin{n, k, v, tries.bump.at(l, tries.compare(l, i), i), r}
+    case O.OBin{n, k, v, l, r} EQ{}:
+      O.OBin{n, k, tries.increment(v), l, r}
+    case O.OBin{n, k, v, l, +r} GT{}:
+      O.OBin{n, k, v, l, tries.bump.at(r, tries.compare(r, i), i)}
 
 def tries.bump(+ts: Tries(), +i: Nat) -> Tries():
-  tries.bump.got(tries.get(ts, i), ts, i)
+  tries.bump.at(ts, tries.compare(ts, i), i)
 
 # ---- breakers
 
@@ -812,8 +828,14 @@ def rd.cut.at(+n: U32, r: Rd) -> Maybe<&1, Rd & Bytes.Bytes>:
 def rd.cut(+n: U32) -> Dec(Bytes.Bytes):
   r => rd.cut.at(n, r)
 
-def rd.flag.of(+m: U32) -> Dec(Bool):
-  Bool.pick(Dec(Bool), U32.is_eq(m, 0), Dec.pure(Bool, False{}), Bool.pick(Dec(Bool), U32.is_eq(m, 1), Dec.pure(Bool, True{}), Dec.fail(Bool)))
+def rd.flag.of(m: U32) -> Dec(Bool):
+  match m:
+    case 0:
+      Dec.pure(Bool, False{})
+    case 1:
+      Dec.pure(Bool, True{})
+    case _:
+      Dec.fail(Bool)
 
 # A u32 flag: 1 is True, 0 is False, and any other value fails.
 def rd.flag() -> Dec(Bool):
@@ -882,11 +904,18 @@ def rd.tries(+fuel: Nat, node: Bool) -> Dec(O.OMap<Nat, Try>):
         hi : O.OMap<Nat, Try> <- rd.tries(f, hf)
         return O.OBin{n, k, Try{fails, st}, lo, hi}
 
-def rd.why(+c: U32) -> Dec(Why):
-  Bool.pick(Dec(Why), U32.is_eq(c, 0), Dec.pure(Why, WhySpent{}),
-  Bool.pick(Dec(Why), U32.is_eq(c, 1), Dec.pure(Why, WhyLate{}),
-  Bool.pick(Dec(Why), U32.is_eq(c, 2), Dec.pure(Why, WhyUnsafe{}),
-  Bool.pick(Dec(Why), U32.is_eq(c, 3), Dec.pure(Why, WhyFailed{}), Dec.fail(Why)))))
+def rd.why(c: U32) -> Dec(Why):
+  match c:
+    case 0:
+      Dec.pure(Why, WhySpent{})
+    case 1:
+      Dec.pure(Why, WhyLate{})
+    case 2:
+      Dec.pure(Why, WhyUnsafe{})
+    case 3:
+      Dec.pure(Why, WhyFailed{})
+    case _:
+      Dec.fail(Why)
 
 def rd.entries(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, +fuel: Nat, more: Bool) -> Dec(List<&2, M.Entry<Nat, Dead<A>>>):
   match fuel more:
@@ -1004,10 +1033,16 @@ def rd.closed(+fuel: Nat) -> Dec(Retry.State):
     fs : List<&2, Nat> <- rd.nats(fuel, U32.is_eq(n, 0), n)
     return Retry.CircuitClosed{fs}
 
-def rd.brk.of(+fuel: Nat, +kind: U32) -> Dec(Retry.State):
-  Bool.pick(Dec(Retry.State), U32.is_eq(kind, 0), rd.closed(fuel),
-  Bool.pick(Dec(Retry.State), U32.is_eq(kind, 1), Dec.bind(Nat, Retry.State, rd.u64(), u => Dec.pure(Retry.State, Retry.CircuitOpen{u})),
-  Bool.pick(Dec(Retry.State), U32.is_eq(kind, 2), Dec.bind(Nat, Retry.State, rd.u64(), k => Dec.pure(Retry.State, Retry.CircuitHalf{k})), Dec.fail(Retry.State))))
+def rd.brk.of(fuel: Nat, kind: U32) -> Dec(Retry.State):
+  match kind:
+    case 0:
+      rd.closed(fuel)
+    case 1:
+      Dec.bind(Nat, Retry.State, rd.u64(), u => Dec.pure(Retry.State, Retry.CircuitOpen{u}))
+    case 2:
+      Dec.bind(Nat, Retry.State, rd.u64(), k => Dec.pure(Retry.State, Retry.CircuitHalf{k}))
+    case _:
+      Dec.fail(Retry.State)
 
 def rd.brk(+fuel: Nat) -> Dec(Retry.State):
   Dec.bind(U32, Retry.State, rd.u32(), k => rd.brk.of(fuel, k))
@@ -1056,25 +1091,41 @@ def rd.done(-T: Data, +len: U32, m: Maybe<&1, Rd & T>) -> Maybe<&2, T>:
       Bool.pick(Maybe<&2, T>, U32.is_eq(at, len), Some{x}, None{})
 
 # The Abandon of ticket a at e whose why.code is c, or None for any other code.
-def decode.abandon(-A: Data, +a: Nat, +c: Nat, +e: Nat) -> Maybe<&2, Op<A>>:
-  Bool.pick(Maybe<&2, Op<A>>, Nat.is_eq(c, 0n), Some{Abandon{a, WhySpent{}, e}},
-  Bool.pick(Maybe<&2, Op<A>>, Nat.is_eq(c, 1n), Some{Abandon{a, WhyLate{}, e}},
-  Bool.pick(Maybe<&2, Op<A>>, Nat.is_eq(c, 2n), Some{Abandon{a, WhyUnsafe{}, e}},
-  Bool.pick(Maybe<&2, Op<A>>, Nat.is_eq(c, 3n), Some{Abandon{a, WhyFailed{}, e}}, None{}))))
-
-def decode.small(-A: Data, ok: Bool, +tag: U32, +a: Nat, +c: Nat) -> Maybe<&2, Op<A>>:
-  match ok:
-    case False{}:
+def decode.abandon(-A: Data, a: Nat, c: Nat, e: Nat) -> Maybe<&2, Op<A>>:
+  match c:
+    case 0n:
+      Some{Abandon{a, WhySpent{}, e}}
+    case 1n:
+      Some{Abandon{a, WhyLate{}, e}}
+    case 2n:
+      Some{Abandon{a, WhyUnsafe{}, e}}
+    case 3n:
+      Some{Abandon{a, WhyFailed{}, e}}
+    case _:
       None{}
-    case True{}:
-      Bool.pick(Maybe<&2, Op<A>>, U32.is_eq(tag, 2), Some{Select{a}},
-      Bool.pick(Maybe<&2, Op<A>>, U32.is_eq(tag, 3), Some{Complete{a}},
-      Bool.pick(Maybe<&2, Op<A>>, U32.is_eq(tag, 4), Some{Cancel{a}},
-      Bool.pick(Maybe<&2, Op<A>>, U32.is_eq(tag, 5), Some{Requeue{a, c}},
-      Bool.pick(Maybe<&2, Op<A>>, U32.is_eq(tag, 6), Some{Defer{a, c}},
-      Bool.pick(Maybe<&2, Op<A>>, U32.is_eq(tag, 9), Some{Revive{a, c}},
-      Bool.pick(Maybe<&2, Op<A>>, U32.is_eq(tag, 11), Some{Purge{a}},
-      Bool.pick(Maybe<&2, Op<A>>, U32.is_eq(tag, 12), Some{PurgeAll{}}, None{}))))))))
+
+def decode.small(-A: Data, ok: Bool, tag: U32, a: Nat, c: Nat) -> Maybe<&2, Op<A>>:
+  match ok tag:
+    case False{} _:
+      None{}
+    case True{} 2:
+      Some{Select{a}}
+    case True{} 3:
+      Some{Complete{a}}
+    case True{} 4:
+      Some{Cancel{a}}
+    case True{} 5:
+      Some{Requeue{a, c}}
+    case True{} 6:
+      Some{Defer{a, c}}
+    case True{} 9:
+      Some{Revive{a, c}}
+    case True{} 11:
+      Some{Purge{a}}
+    case True{} 12:
+      Some{PurgeAll{}}
+    case True{} _:
+      None{}
 
 def decode.long(-A: Data, ok: Bool, +a: Nat, +c: Nat, r: Bytes.Bytes & Nat) -> Maybe<&2, Op<A>>:
   match ok:
