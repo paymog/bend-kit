@@ -162,14 +162,12 @@ def split.gap(+pre: List<&2, U32>, +post: List<&2, U32>, h: Kids(colon(), pre), 
       +end = Equal.cong(List<&2, String>, List<&2, String>, t => SNil{} <> t, String.split(plain(post), colon()), parts(post), split.plain(post, p))
       split.before(x <> t, SCon{colon(), plain(post)}, SNil{} <> parts(post), h, end)
 
-def colon.gap(+pre: List<&2, U32>, +post: List<&2, U32>, h: Kids(colon(), pre)) -> {String.contains(gap(pre, post), ":") == True{} : Bool}:
+def gap.family(+pre: List<&2, U32>, +post: List<&2, U32>) ->
+  {Netip.parse.parts(gap.parts(pre, post)) == Netip.v6(gap.parts(pre, post)) : Maybe<&2, Netip.Addr>}:
   match pre:
     case Nil{}:
       {==}
-    case Con{+x, +t}:
-      (head, tail) = h
-      S.contains.delimited(colon(), Netip.hex.group(x), before(t, SCon{colon(), plain(post)}), head, {==})
-
-def colon.plain(+x: U32, +y: U32, +t: List<&2, U32>, h: S.Clean(colon(), Netip.hex.group(x))) ->
-  {String.contains(plain(x <> y <> t), ":") == True{} : Bool}:
-  S.contains.delimited(colon(), Netip.hex.group(x), plain(y <> t), h, {==})
+    case Con{x, Nil{}}:
+      {==}
+    case Con{x, Con{y, t}}:
+      {==}

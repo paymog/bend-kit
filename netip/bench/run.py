@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build and run the IP address benchmark serially; print a markdown table. See README.md."""
-import os, statistics, subprocess, sys
+import os, subprocess, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -26,17 +26,20 @@ def main():
             b = subprocess.run(build, cwd=HERE, env=ENV, capture_output=True, text=True)
             if b.returncode != 0:
                 sys.exit(f"build failed: {name}\n{b.stderr or b.stdout}")
-        runs = []
-        for _ in range(RUNS):
-            r = subprocess.run(run, cwd=HERE, env=ENV, capture_output=True, text=True)
-            if r.returncode != 0:
-                sys.exit(f"{name} failed:\n{r.stderr or r.stdout}")
-            got = {f[0]: (float(f[1]), f[2]) for f in (l.split("\t") for l in r.stdout.splitlines()) if len(f) == 3}
-            if set(got) != set(OPS):
-                sys.exit(f"{name} printed ops {sorted(got)}, want {OPS}:\n{r.stdout}")
-            runs.append(got)
-        table[name] = {op: statistics.median(x[op][0] for x in runs) for op in OPS}
-        checks[name] = {op: {x[op][1] for x in runs} for op in OPS}
+        table[name], checks[name] = {}, {}
+        for op in OPS:
+            times = []
+            checks[name][op] = set()
+            for _ in range(RUNS):
+                r = subprocess.run([*run, op], cwd=HERE, env=ENV, capture_output=True, text=True)
+                if r.returncode != 0:
+                    sys.exit(f"{name} failed:\n{r.stderr or r.stdout}")
+                fields = r.stdout.strip().split("\t")
+                if len(fields) != 3 or fields[0] != op:
+                    sys.exit(f"{name} expected {op}, got:\n{r.stdout}")
+                times.append(float(fields[1]))
+                checks[name][op].add(fields[2])
+            table[name][op] = min(times)
         print(f"ran {name}", file=sys.stderr)
 
     for op in OPS:

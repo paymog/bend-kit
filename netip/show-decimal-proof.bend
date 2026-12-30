@@ -4,6 +4,13 @@ import ../bytes/decimal-proof.bend as D
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
+def dec.go(s: String, acc: Maybe<&2, U32>) -> Maybe<&2, U32>:
+  match s:
+    case SNil{}:
+      acc
+    case SCon{Chr{c}, t}:
+      dec.go(t, Netip.dec.step((c - 48 : U32), acc))
+
 def char.code(+d: U32) -> U32:
   U32.add(48, d)
 
@@ -71,21 +78,21 @@ def read.step(+n: U32, +tail: String) -> {U32.read.go(text.cons(n, tail), U32.di
   {==}
 
 def octet.step(+n: U32, +tail: String) ->
-  {Netip.dec.go(text.cons(n, tail), Some{U32.div(n, 10)}) == Netip.dec.go(tail, Some{n}) : Maybe<&2, U32>}:
+  {dec.go(text.cons(n, tail), Some{U32.div(n, 10)}) == dec.go(tail, Some{n}) : Maybe<&2, U32>}:
   +d = U32.mod(n, 10)
   +q = U32.div(n, 10)
   +hd = Equal.trans(Bool, U32.is_lt(d, 10), Nat.is_lt(U32.to_nat(d), 10n), True{}, L.u32_is_lt_nat(d, 10), digit.lt(n))
   %Equal.sym(U32, U32.sub(char.code(d), 48), d, char.sub(d, digit.lt(n))) :
-    {Netip.dec.go(tail, Netip.dec.step(_, Some{q})) == Netip.dec.go(tail, Some{n}) : Maybe<&2, U32>}
+    {dec.go(tail, Netip.dec.step(_, Some{q})) == dec.go(tail, Some{n}) : Maybe<&2, U32>}
   %Equal.sym(Bool, U32.is_lt(d, 10), True{}, hd) :
-    {Netip.dec.go(tail, Bool.pick(Maybe<&2, U32>, _, Some{U32.add(U32.mul(q, 10), d)}, None{})) == Netip.dec.go(tail, Some{n}) : Maybe<&2, U32>}
-  Equal.cong(U32, Maybe<&2, U32>, x => Netip.dec.go(tail, Some{x}), U32.add(U32.mul(q, 10), d), n, L.u32_div_mul_add_mod(n, 10, {==}))
+    {dec.go(tail, Bool.pick(Maybe<&2, U32>, _, Some{U32.add(U32.mul(q, 10), d)}, None{})) == dec.go(tail, Some{n}) : Maybe<&2, U32>}
+  Equal.cong(U32, Maybe<&2, U32>, x => dec.go(tail, Some{x}), U32.add(U32.mul(q, 10), d), n, L.u32_div_mul_add_mod(n, 10, {==}))
 
 def base.read(s: String, n: U32) -> Maybe<&2, U32>:
   U32.read.go(s, n)
 
 def octet.read(text: String, acc: U32) -> Maybe<&2, U32>:
-  Netip.dec.go(text, Some{acc})
+  dec.go(text, Some{acc})
 
 def Prints(~reader: String -> U32 -> Maybe<&2, U32>, +n: U32, +s: String) -> Type:
   {reader(s, 0) == Some{n} : Maybe<&2, U32>}

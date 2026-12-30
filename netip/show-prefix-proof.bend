@@ -62,7 +62,7 @@ def parse(+a: Netip.Addr, +n: U32, good: {valid(Netip.Prefix{a, n}) == True{} : 
   %Equal.sym(List<&2, String>, String.split(s ++ "/" ++ t, '/'), [s, t], fields) :
     {Netip.prefix.parts(_) == Some{Netip.Prefix{a, n}} : Maybe<&2, Netip.Prefix>}
   %Equal.sym(Maybe<&2, Netip.Addr>, Netip.parse(s), Some{a}, addr) :
-    {Netip.prefix.addr(s, t, _) == Some{Netip.Prefix{a, n}} : Maybe<&2, Netip.Prefix>}
+    {Netip.prefix.addr(t, _) == Some{Netip.Prefix{a, n}} : Maybe<&2, Netip.Prefix>}
   parse.number(a, n, good)
 
 def parse.address(+a: Netip.Addr, +n: U32, width: {valid(Netip.Prefix{a, n}) == True{} : Bool}, q: V6.AddressText(a, Netip.show(a))) ->
