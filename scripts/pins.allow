@@ -5,9 +5,6 @@ bend-kit-int@0.3.1.0  # #2052 re-pins the siblings.
 bend-kit-router@0.2.1.0  # #2060 re-pins the siblings.
 bend-kit-f64@0.1.4.3  # #2052 re-pins the siblings.
 bend-kit-bytes@0.4.2.0  # #2052 re-pins the siblings.
-bend-kit-bignum@0.1.0.1  # #2052 re-pins the siblings.
 bend-kit-fmt@0.1.0.0  # #2052 re-pins the siblings.
 bend-kit-collections@0.4.0.0  # #2052 re-pins the siblings.
 bend-kit-url@0.4.2.0  # #2060 re-pins the siblings.
-bend-kit-netip@0.1.0.0  # #2060 re-pins the siblings.
-bend-kit-markdown@0.3.12.0  # #2060 re-pins the siblings.
