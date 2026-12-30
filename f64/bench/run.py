@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Build and run the soft-float benchmark. See README.md."""
-import os, statistics, subprocess, sys
+import os, subprocess, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "out"
 RUNS = int(sys.argv[1]) if len(sys.argv) > 1 else 3
-OPS = ["fold", "show", "read", "sqrt"]
+OPS = ["fold", "add", "mul", "div", "show", "read", "sqrt"]
 ENV = {**os.environ, "BEND_NO_TELEMETRY": "1"}
 
 VARIANTS = {
@@ -44,20 +44,20 @@ def main():
             r = subprocess.run(build, cwd=HERE, env=ENV, capture_output=True, text=True)
             if r.returncode != 0:
                 sys.exit(f"build failed: {name}\n{r.stderr}")
-        runs = []
-        for _ in range(RUNS):
-            r = subprocess.run(run, cwd=HERE, env=ENV, capture_output=True, text=True)
-            if r.returncode != 0:
-                sys.exit(f"{name} failed:\n{r.stdout}\n{r.stderr}")
-            runs.append(parse(r.stdout))
-            result = runs[-1]
-            missing = [op for op in OPS if op not in result or any(value is None for value in result[op])]
-            if not result or missing:
-                sys.exit(f"{name} repetition {len(runs)}: missing timing or checksum for {missing or 'all operations'}: {result}")
-            if {op: value[1:] for op, value in result.items()} != {op: value[1:] for op, value in runs[0].items()}:
-                sys.exit(f"{name} repetition {len(runs)}: checksum mismatch: {result} != {runs[0]}")
-        table[name] = {op: statistics.median(x[op][0] for x in runs) for op in OPS}
-        checks[name] = {op: runs[0][op][1] for op in OPS}
+        table[name], checks[name] = {}, {}
+        for op in OPS:
+            times = []
+            for _ in range(RUNS):
+                r = subprocess.run([*run, op], cwd=HERE, env=ENV, capture_output=True, text=True)
+                if r.returncode != 0:
+                    sys.exit(f"{name} {op} failed:\n{r.stdout}\n{r.stderr}")
+                t, chk = parse(r.stdout).get(op, (None, None))
+                if t is None or chk is None:
+                    sys.exit(f"{name} {op}: missing timing or checksum: {r.stdout}")
+                if checks[name].setdefault(op, chk) != chk:
+                    sys.exit(f"{name} {op}: checksum changed between runs")
+                times.append(t)
+            table[name][op] = min(times)
         print(f"ran {name}", file=sys.stderr)
 
     for op in OPS:
@@ -69,7 +69,7 @@ def main():
     print("| op | " + " | ".join(names) + " |")
     print("|---|" + "---:|" * len(names))
     for op in OPS:
-        print(f"| {op} | " + " | ".join(f"{table[n][op]:,.3f}" for n in names) + " |")
+        print(f"| {op} | " + " | ".join(f"{table[n][op]:.6g}" for n in names) + " |")
     print()
     print("| op | checksum |")
     print("|---|---:|")

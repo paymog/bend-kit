@@ -944,12 +944,14 @@ type SqrtStep is Data:
   SqrtStep{rem: W2, root: W2}
 
 # Restoring square root consumes 54 bit pairs: 53 significand bits and one guard bit.
-def sqrt.step(ge: Bool, rem: W2, root: W2, trial: W2) -> SqrtStep:
+# Pass both candidates as words so native code can select without branching on each bit.
+def sqrt.choose(ge: Bool, rem: W2, root: W2, diff: W2, inc: W2) -> SqrtStep:
   match ge:
-    case True{}:
-      SqrtStep{W2.sub(rem, trial), W2.inc(root)}
-    case False{}:
-      SqrtStep{rem, root}
+    case True{}: SqrtStep{diff, inc}
+    case False{}: SqrtStep{rem, root}
+
+def sqrt.step(ge: Bool, +rem: W2, +root: W2, trial: W2) -> SqrtStep:
+  sqrt.choose(ge, rem, root, W2.sub(rem, trial), W2.inc(root))
 
 def sqrt.trial(+rem: W2, +root: W2, +trial: W2) -> SqrtStep:
   sqrt.step(W2.ge(rem, trial), rem, root, trial)
@@ -1450,14 +1452,20 @@ def Dec.push(infrac: Bool, +v: U32, acc: Dec) -> Dec:
     case Dec{d, +nd, frac, seen}:
       Dec{Big.mul1(d, 10, v), (nd + u01(Bool.not(Bool.and(U32.is_zero(nd), U32.is_zero(v)))) : U32), (frac + u01(infrac) : U32), (seen + 1 : U32)}
 
-def Rd.digits(s: String, +infrac: Bool, +acc: Dec) -> String & Dec:
+# Carry the decision for c into the loop. Only a delimiter needs its cell back.
+def Rd.digits.go(s: String, digit: Bool, c: U32, +infrac: Bool, acc: Dec) -> String & Dec:
+  match s digit:
+    case rest False{}:
+      (SCon{Chr{c}, rest}, acc)
+    case SNil{} True{}:
+      (SNil{}, Dec.push(infrac, (c - 48 : U32), acc))
+    case SCon{Chr{+next}, t} True{}:
+      Rd.digits.go(t, Rd.is_digit(next), next, infrac, Dec.push(infrac, (c - 48 : U32), acc))
+
+def Rd.digits(s: String, infrac: Bool, acc: Dec) -> String & Dec:
   match s:
-    case SNil{}:
-      (SNil{}, acc)
-    case SCon{Chr{+c}, +t}:
-      Txt.if(String & Dec, Rd.is_digit(c),
-        u => Rd.digits(t, infrac, Dec.push(infrac, (c - 48 : U32), acc)),
-        u => (SCon{Chr{c}, t}, acc))
+    case SNil{}: (SNil{}, acc)
+    case SCon{Chr{+c}, t}: Rd.digits.go(t, Rd.is_digit(c), c, infrac, acc)
 
 # The exponent saturates at 999999, far past any finite double.
 def Rd.expo(s: String, +n: U32, +any: Bool) -> Ex:
@@ -1635,14 +1643,18 @@ def Rd.eend(sign: U32, a: Dec, neg: Bool, ex: Ex) -> Maybe<&2, F64>:
     case Ex{rest, n, any}:
       Txt.if(Maybe<&2, F64>, Bool.and(any, Rd.empty(rest)), u => Rd.done(sign, a, neg, n), u => None{})
 
-def Rd.esign(+sign: U32, +a: Dec, s: String) -> Maybe<&2, F64>:
+def Rd.esign.rest(signed: Bool, c: U32, t: String) -> String:
+  match signed:
+    case True{}: t
+    case False{}: SCon{Chr{c}, t}
+
+def Rd.esign(sign: U32, a: Dec, s: String) -> Maybe<&2, F64>:
   match s:
-    case SNil{}:
-      None{}
-    case SCon{Chr{+c}, +t}:
-      Txt.if(Maybe<&2, F64>, U32.is_eq(c, 45), u => Rd.eend(sign, a, True{}, Rd.expo(t, 0, False{})),
-        u => Txt.if(Maybe<&2, F64>, U32.is_eq(c, 43), u => Rd.eend(sign, a, False{}, Rd.expo(t, 0, False{})),
-          u => Rd.eend(sign, a, False{}, Rd.expo(SCon{Chr{c}, t}, 0, False{}))))
+    case SNil{}: None{}
+    case SCon{Chr{+c}, t}:
+      +neg = U32.is_eq(c, 45)
+      rest = Rd.esign.rest(Bool.or(neg, U32.is_eq(c, 43)), c, t)
+      Rd.eend(sign, a, neg, Rd.expo(rest, 0, False{}))
 
 def Rd.exp(sign: U32, r: String, a: Dec) -> Maybe<&2, F64>:
   match r:
@@ -1664,11 +1676,25 @@ def Rd.dot(+sign: U32, p: String & Dec) -> Maybe<&2, F64>:
       Txt.if(Maybe<&2, F64>, U32.is_eq(c, 46), u => Rd.frac(sign, Rd.digits(t, True{}, a)),
         u => Rd.exp(sign, SCon{Chr{c}, t}, a))
 
-def Rd.body(+sign: U32, +s: String) -> Maybe<&2, F64>:
-  +w = Rd.lower(s)
-  Txt.if(Maybe<&2, F64>, Bool.or(String.eq(w, "inf"), String.eq(w, "infinity")), u => Some{F64.inf.sign(sign)},
-    u => Txt.if(Maybe<&2, F64>, String.eq(w, "nan"), u => Some{F64.nan()},
-      u => Rd.dot(sign, Rd.digits(s, False{}, Dec{Nil{}, 0, 0, 0}))))
+# Only words starting with i or n need case folding.
+def Rd.special(s: String) -> Bool:
+  match s:
+    case SNil{}: False{}
+    case SCon{Chr{c}, t}:
+      +first = (c .|. 32 : U32)
+      Bool.or(U32.is_eq(first, 105), U32.is_eq(first, 110))
+
+def Rd.body.if(special: Bool, +sign: U32, +s: String) -> Maybe<&2, F64>:
+  match special:
+    case False{}: Rd.dot(sign, Rd.digits(s, False{}, Dec{Nil{}, 0, 0, 0}))
+    case True{}:
+      +w = Rd.lower(s)
+      Txt.if(Maybe<&2, F64>, Bool.or(String.eq(w, "inf"), String.eq(w, "infinity")), u => Some{F64.inf.sign(sign)},
+        u => Txt.if(Maybe<&2, F64>, String.eq(w, "nan"), u => Some{F64.nan()},
+          u => Rd.dot(sign, Rd.digits(s, False{}, Dec{Nil{}, 0, 0, 0}))))
+
+def Rd.body(sign: U32, +s: String) -> Maybe<&2, F64>:
+  Rd.body.if(Rd.special(s), sign, s)
 
 # Decimal text to the nearest double, ties to even: [+-]digits[.digits][(e|E)[+-]digits],
 # with digits on at least one side of the point, or inf, infinity, or nan in any case.
@@ -1918,15 +1944,16 @@ def Fast.odd(w: W2) -> Bool:
     case W2{hi, lo}:
       Bool.not(U32.is_zero((lo .&. 1 : U32)))
 
-def Fast.digits(fuel: Nat, qr: W2 & U32, +ds: List<&2, U32>) -> List<&2, U32>:
-  match fuel:
-    case 0n:
-      ds
-    case 1n+g:
-      (q, +d) = qr
-      +qq = {q : W2}
-      Txt.if(List<&2, U32>, W2.nz(qq), u => Fast.digits(g, Fast.div10(qq), Con{d, ds}), u => Con{d, ds})
+def Fast.digits.go(fuel: Nat, more: Bool, qr: W2 & U32, ds: List<&2, U32>) -> List<&2, U32>:
+  match fuel more:
+    case n False{}: ds
+    case 0n True{}: ds
+    case 1n+g True{}:
+      (+q, d) = qr
+      Fast.digits.go(g, W2.nz(q), Fast.div10(q), Con{d, ds})
 
+def Fast.digits(fuel: Nat, qr: W2 & U32, ds: List<&2, U32>) -> List<&2, U32>:
+  Fast.digits.go(fuel, True{}, qr, ds)
 def Fast.format(w: W2, index: U32) -> String:
   +ds = Fast.digits(20n, Fast.div10(w), Nil{})
   +k = (U32.from_nat(List.length(&2, U32, ds)) + 750 - index : U32)

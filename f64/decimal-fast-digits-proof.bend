@@ -85,12 +85,14 @@ def route(nz: Bool,+g: Nat,+cap: Nat,+v: Nat,+q: F.W2,+d: U32,+acc: List<&2,U32>
     width: {F.W2.nz(q) == nz : Bool},balance: {Div.push(10n,W.rank(cap,q),U32.to_nat(d)) == v : Nat},
     valid: Replay.digits(d <> acc),
     next: Replay.digits(d <> acc) -> Digits<Nat.add(g,len(d <> acc)),goal(W.rank(cap,q),d <> acc),F.Fast.digits(g,F.Fast.div10(q),d <> acc)>) ->
-    Digits<Nat.add(1n+g,len(acc)),goal(v,acc),F.Txt.if(List<&2,U32>,nz,u => F.Fast.digits(g,F.Fast.div10(q),d <> acc),u => d <> acc)>:
-  match nz:
-    case True{}:
-      bound_at(g,cap,v,q,d,acc,F.Fast.digits(g,F.Fast.div10(q),d <> acc),balance,next(valid))
-    case False{}:
-      bound_at(g,cap,v,q,d,acc,d <> acc,balance,finish(g,W.rank(cap,q),d <> acc,rank_zero(cap,q,width),valid))
+    Digits<Nat.add(1n+g,len(acc)),goal(v,acc),F.Fast.digits.go(g,nz,F.Fast.div10(q),d <> acc)>:
+  match nz g:
+    case True{} +n:
+      bound_at(n,cap,v,q,d,acc,F.Fast.digits(n,F.Fast.div10(q),d <> acc),balance,next(valid))
+    case False{} 0n:
+      bound_at(0n,cap,v,q,d,acc,d <> acc,balance,finish(0n,W.rank(cap,q),d <> acc,rank_zero(cap,q,width),valid))
+    case False{} 1n+ +n:
+      bound_at(1n+n,cap,v,q,d,acc,d <> acc,balance,finish(1n+n,W.rank(cap,q),d <> acc,rank_zero(cap,q,width),valid))
 
 def next_digit(+g: Nat,+cap: Nat,+w: F.W2,pair: F.W2 & U32,+acc: List<&2,U32>,
     valid: Replay.digits(acc),fit: N.lt(W.rank(cap,w),Nat.pow(10n,1n+g)),proof: Div.Exact(cap,w,pair),
