@@ -67,9 +67,20 @@ def report(~render: List<&2, T.Node> -> Map<&2, T.Value> -> Map<&2, List<&2, T.N
     IO.print("len\t" ++ label ++ "\t" ++ Nat.show(total))
     IO.print("ms\t" ++ label ++ "\t" ++ Time.Duration.show_ms(Time.Duration.sub(t1, t0)))
 
+def bench(args: List<&1, String>) -> IO(Unit):
+  match args:
+    case program <> "large-packed" <> Nil{}:
+      report(~packed, "large-packed", 16n, lines(128n))
+    case program <> "large-text" <> Nil{}:
+      report(~text, "large-text", 16n, lines(128n))
+    case program <> "nested-packed" <> Nil{}:
+      report(~packed, "nested-packed", 200n, "猫\n{{v}}\n\n  {{>q}}\n")
+    case program <> "nested-text" <> Nil{}:
+      report(~text, "nested-text", 200n, "猫\n{{v}}\n\n  {{>q}}\n")
+    case _:
+      IO.print("expected {large,nested}-{packed,text}")
+
 def main() -> IO(Unit):
   do IO<Unit>:
-    report(~packed, "large-packed", 16n, lines(128n))
-    report(~text, "large-text", 16n, lines(128n))
-    report(~packed, "nested-packed", 200n, "猫\n{{v}}\n\n  {{>q}}\n")
-    report(~text, "nested-text", 200n, "猫\n{{v}}\n\n  {{>q}}\n")
+    args : List<&1, String> <- IO.args()
+    bench(args)
