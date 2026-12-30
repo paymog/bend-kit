@@ -1,9 +1,9 @@
 # Fixed inputs with reference outputs, run as compiled assertions by check.bend.
 import Base
-import bend-kit-http@0.50.3.0/pure.bend as HttpPure
+import bend-kit-http@0.50.4.0/pure.bend as HttpPure
 import ./pure.bend as W
-import bend-kit-time@0.6.2.0/pure.bend as Time
-import bend-kit-int@0.3.1.0/int.bend as Int
+import bend-kit-time@0.6.3.0/pure.bend as Time
+import bend-kit-int@0.3.2.0/int.bend as Int
 
 def fx.if(same: Bool, name: String, got: String, want: String) -> IO(Unit):
   match same:

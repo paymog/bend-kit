@@ -8,7 +8,7 @@ import ../int/word-proof.bend as IntProof
 import ../int/hub/halves-proof.bend as H
 import ../int/hub/halves-shift-proof.bend as Shift
 import ../lemmas/lemmas.bend as L
-import bend-kit-int@0.3.1.0/int.bend as Int
+import bend-kit-int@0.3.2.0/int.bend as Int
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def distance(+a: Nat, +b: Nat) -> Nat:

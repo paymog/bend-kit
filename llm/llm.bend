@@ -1,14 +1,14 @@
 # LLM client for Anthropic, OpenAI, and DeepSeek, with SSE streaming. Source: https://github.com/paymog/bend-kit/tree/main/llm
 import Base
 import ./sse.bend as Sse
-import bend-kit-hairpin@0.23.2.0/hairpin.bend as Hairpin
-import bend-kit-hairpin@0.23.2.0/pure.bend as HairpinPure
+import bend-kit-hairpin@0.23.3.0/hairpin.bend as Hairpin
+import bend-kit-hairpin@0.23.3.0/pure.bend as HairpinPure
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
-import bend-kit-http@0.50.3.0/http.bend as Http
-import bend-kit-http@0.50.3.0/pure.bend as HttpPure
-import bend-kit-json@0.9.3.0/json.bend as Json
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
-import bend-kit-encoding@0.6.3.0/encoding.bend as Enc
+import bend-kit-http@0.50.4.0/http.bend as Http
+import bend-kit-http@0.50.4.0/pure.bend as HttpPure
+import bend-kit-json@0.9.4.0/json.bend as Json
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-encoding@0.6.4.0/encoding.bend as Enc
 import ./pure.bend as Pure
 
 # Anthropic: POST {base}/v1/messages. OpenAI: POST {base}/chat/completions, which many other providers serve too.
