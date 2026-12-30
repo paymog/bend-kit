@@ -26,19 +26,19 @@ def main():
     results = {}
     expected = {"large": ("3491016133", "9830400"), "nested": ("715866821", "1160000")}
     for variant, cmd in variants.items():
-        for repetition in range(runs):
-            result = subprocess.run(cmd, cwd=HERE, env=ENV, capture_output=True, text=True, check=True)
-            fields = {}
-            for line in result.stdout.splitlines():
-                key, label, value = line.split("\t")
-                fields.setdefault(label, {})[key] = value
-            labels = {"large-packed", "large-text", "nested-packed", "nested-text"} if variant == "Bend" else {"large", "nested"}
-            assert set(fields) == labels, (variant, fields)
-            for label, values in fields.items():
+        labels = ["large-packed", "large-text", "nested-packed", "nested-text"] if variant == "Bend" else expected
+        for label in labels:
+            workload = label.split("-")[0]
+            for _ in range(runs):
+                result = subprocess.run([*cmd, label], cwd=HERE, env=ENV, capture_output=True, text=True, check=True)
+                values = {}
+                for line in result.stdout.splitlines():
+                    key, actual, value = line.split("\t")
+                    assert actual == label, (variant, label, actual)
+                    values[key] = value
                 assert set(values) == {"chk", "len", "ms"}, values
-                workload = label.split("-")[0]
                 check = (values["chk"], values["len"])
-                assert expected.setdefault(workload, check) == check, (variant, label, check, expected)
+                assert expected[workload] == check, (variant, label, check, expected)
                 results.setdefault(f"{variant}/{label}", []).append(float(values["ms"]))
     record = {"runs": results, "medians_ms": {k: statistics.median(v) for k, v in results.items()}, "checksums_and_total_utf8_bytes": expected}
     print(json.dumps(record, indent=2))

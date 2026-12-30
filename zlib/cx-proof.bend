@@ -18,7 +18,7 @@ import bend-mathlib@0.8.0.0/nat.bend as MNat
 # ---- lengths 3 to 258
 
 def checks(+ls: U32, +le: U32, field: Bool, sum: Bool) -> List<&2, Bool>:
-  [Bool.not(U32.is_lt(ls, 256)), Bool.not(U32.is_eq(ls, 256)), U32.is_le(ls, 285), Nat.is_lt(U32.to_nat(ls), 286n), U32.is_eq(Z.nth(Z.len.extra(), (ls - 257 : U32)), le), Nat.is_le(U32.to_nat(le), 32n), field, sum]
+  [Bool.not(U32.is_lt(ls, 256)), Bool.not(U32.is_eq(ls, 256)), U32.is_le(ls, 285), Nat.is_lt(U32.to_nat(ls), 286n), U32.is_eq(Z.len.extra.at((ls - 257 : U32)), le), Nat.is_le(U32.to_nat(le), 32n), field, sum]
 
 def length(+v: U32, +c: Z.Cx) -> List<&2, Bool>:
   +ls = (D.ci(c) + 257 : U32)
@@ -32,12 +32,12 @@ def llist(+v: U32) -> List<&2, Bool>:
 def lchk(+v: U32) -> Bool:
   D.andl(llist(v))
 
-# Check the two tables once per code, independently of the low bits.
+# Check the base and extra-bit count once per code, independently of the low bits.
 def row(+e: Nat, +t: U32) -> Bool:
   +u = U32.from_nat(e)
   +ls = (4 * u + t + 257 : U32)
   +b = (3 + U32.shln(t, e) : U32)
-  Bool.and(U32.is_eq(Z.nth(Z.len.base(), (ls - 257 : U32)), b), D.andl(checks(ls, u, True{}, True{})))
+  Bool.and(U32.is_eq(Z.len.base.at((ls - 257 : U32)), b), D.andl(checks(ls, u, True{}, True{})))
 
 def range(~f: @+e: Nat -> @+v: U32 -> Bool, k: Nat, +e: Nat, +v: U32) -> Bool:
   match k:
@@ -102,13 +102,13 @@ def u32eq(+x: U32, +y: U32, +e: {U32.is_eq(x, y) == True{} : Bool}) -> {x == y :
   Lemmas.u32_to_nat_inj(x, y, MNat.eq_of_is_eq(U32.to_nat(x), U32.to_nat(y), e2))
 
 def combine(+v: U32, +i: U32, +b: U32, +u: U32,
-    +ok: {Bool.and(U32.is_eq(Z.nth(Z.len.base(), ((i + 257) - 257 : U32)), b), D.andl(checks((i + 257 : U32), u, True{}, True{}))) == True{} : Bool},
+    +ok: {Bool.and(U32.is_eq(Z.len.base.at(((i + 257) - 257 : U32)), b), D.andl(checks((i + 257 : U32), u, True{}, True{}))) == True{} : Bool},
     facts: L.And({U32.is_eq(B.u32of(T.field(u, (v - b : U32))), (v - b : U32)) == True{} : Bool}, {U32.is_eq((b + (v - b) : U32), v) == True{} : Bool})) ->
     {D.andl(length(v, Z.Cx{i, b, u})) == True{} : Bool}:
   (ef, es) = facts
   +ls = (i + 257 : U32)
   +lv = (v - b : U32)
-  +base = Z.nth(Z.len.base(), (ls - 257 : U32))
+  +base = Z.len.base.at((ls - 257 : U32))
   +rest = D.andl(checks(ls, u, True{}, True{}))
   +eq = u32eq(base, b, BM.and_left(U32.is_eq(base, b), rest, ok))
   +sum : {U32.is_eq(L.LEN(ls, lv), v) == True{} : Bool} = (%Equal.sym(U32, base, b, eq) : {U32.is_eq((_ + lv : U32), v) == True{} : Bool}; es)
@@ -213,7 +213,7 @@ def not_true(b: Bool, +e: {Bool.not(b) == True{} : Bool}) -> {b == False{} : Boo
 
 # What inflate needs of a copy token's fields, whatever the code tables.
 def CopyS(+ls: U32, +le: U32, +lv: U32, +ds: U32, +de: U32, +dv: U32) -> Data:
-  L.And(L.And({U32.is_lt(ls, 256) == False{} : Bool}, L.And({U32.is_eq(ls, 256) == False{} : Bool}, L.And({U32.is_le(ls, 285) == True{} : Bool}, MNat.lt(U32.to_nat(ls), 286n)))), L.And(L.And({Z.nth(Z.len.extra(), (ls - 257 : U32)) == le : U32}, L.And(MNat.le(U32.to_nat(le), 32n), {B.u32of(T.field(le, lv)) == lv : U32})), L.And(L.And({U32.is_lt(ds, 30) == True{} : Bool}, MNat.lt(U32.to_nat(ds), 30n)), L.And({Z.nth(Z.dist.extra(), ds) == de : U32}, L.And(MNat.le(U32.to_nat(de), 32n), {B.u32of(T.field(de, dv)) == dv : U32})))))
+  L.And(L.And({U32.is_lt(ls, 256) == False{} : Bool}, L.And({U32.is_eq(ls, 256) == False{} : Bool}, L.And({U32.is_le(ls, 285) == True{} : Bool}, MNat.lt(U32.to_nat(ls), 286n)))), L.And(L.And({Z.len.extra.at((ls - 257 : U32)) == le : U32}, L.And(MNat.le(U32.to_nat(le), 32n), {B.u32of(T.field(le, lv)) == lv : U32})), L.And(L.And({U32.is_lt(ds, 30) == True{} : Bool}, MNat.lt(U32.to_nat(ds), 30n)), L.And({Z.dist.extra.at(ds) == de : U32}, L.And(MNat.le(U32.to_nat(de), 32n), {B.u32of(T.field(de, dv)) == dv : U32})))))
 
 def lsym(+v: U32) -> U32:
   (D.ci(Z.cx.length(v)) + 257 : U32)
@@ -233,9 +233,9 @@ def dext(+d: U32) -> U32:
 def dval(+d: U32) -> U32:
   (d - D.cb(Z.cx.distance(d)) : U32)
 
-def copy_go(+len: U32, +d: U32, +la: D.AllT(llist(len)), +da: D.AllT(D.dlist(d)), +ta: D.AllT(D.tlist(dsym(d)))) -> L.And(CopyS(lsym(len), lext(len), lval(len), dsym(d), dext(d), dval(d)), L.And({L.LEN(lsym(len), lval(len)) == len : U32}, {L.DIST(dsym(d), dval(d)) == d : U32})):
-  match la da ta:
-    case Tuple{+c1, Tuple{+c2, Tuple{+c3, Tuple{+c4, Tuple{+c5, Tuple{+c6, Tuple{+c7, Tuple{+c8, u}}}}}}}} Tuple{+g1, Tuple{+g2, Tuple{+g3, Tuple{+g4, Tuple{+g5, Tuple{+g6, Tuple{+g7, w}}}}}}} Tuple{+t1, Tuple{+t2, z}}:
+def copy_go(+len: U32, +d: U32, +la: D.AllT(llist(len)), +da: D.AllT(D.dlist(d))) -> L.And(CopyS(lsym(len), lext(len), lval(len), dsym(d), dext(d), dval(d)), L.And({L.LEN(lsym(len), lval(len)) == len : U32}, {L.DIST(dsym(d), dval(d)) == d : U32})):
+  match la da:
+    case Tuple{+c1, Tuple{+c2, Tuple{+c3, Tuple{+c4, Tuple{+c5, Tuple{+c6, Tuple{+c7, Tuple{+c8, u}}}}}}}} Tuple{+g1, Tuple{+g2, Tuple{+g3, Tuple{+g4, Tuple{+g5, Tuple{+g6, Tuple{+g7, w}}}}}}}:
       +ls = lsym(len)
       +le = lext(len)
       +lv = lval(len)
@@ -243,14 +243,13 @@ def copy_go(+len: U32, +d: U32, +la: D.AllT(llist(len)), +da: D.AllT(D.dlist(d))
       +de = dext(d)
       +dv = dval(d)
       +db = D.cb(Z.cx.distance(d))
-      +ebase : {Z.nth(Z.dist.base(), ds) == db : U32} = Equal.trans(U32, Z.nth(Z.dist.base(), ds), D.tb(ds), db, u32eq(Z.nth(Z.dist.base(), ds), D.tb(ds), t1), Equal.sym(U32, db, D.tb(ds), u32eq(db, D.tb(ds), g3)))
-      +eext : {Z.nth(Z.dist.extra(), ds) == de : U32} = Equal.trans(U32, Z.nth(Z.dist.extra(), ds), D.te(ds), de, u32eq(Z.nth(Z.dist.extra(), ds), D.te(ds), t2), Equal.sym(U32, de, D.te(ds), u32eq(de, D.te(ds), g4)))
-      +edist : {L.DIST(ds, dv) == d : U32} = (%Equal.sym(U32, Z.nth(Z.dist.base(), ds), db, ebase) : {(_ + dv : U32) == d : U32}; u32eq((db + dv : U32), d, g7))
-      (((not_true(U32.is_lt(ls, 256), c1), (not_true(U32.is_eq(ls, 256), c2), (c3, c4))), ((u32eq(Z.nth(Z.len.extra(), (ls - 257 : U32)), le, c5), (c6, u32eq(B.u32of(T.field(le, lv)), lv, c7))), ((g1, g2), (eext, (g5, u32eq(B.u32of(T.field(de, dv)), dv, g6)))))), (u32eq(L.LEN(ls, lv), len, c8), edist))
+      +ebase : {Z.dist.base.at(ds) == db : U32} = Equal.sym(U32, db, D.tb(ds), u32eq(db, D.tb(ds), g3))
+      +eext : {Z.dist.extra.at(ds) == de : U32} = Equal.sym(U32, de, D.te(ds), u32eq(de, D.te(ds), g4))
+      +edist : {L.DIST(ds, dv) == d : U32} = (%Equal.sym(U32, Z.dist.base.at(ds), db, ebase) : {(_ + dv : U32) == d : U32}; u32eq((db + dv : U32), d, g7))
+      (((not_true(U32.is_lt(ls, 256), c1), (not_true(U32.is_eq(ls, 256), c2), (c3, c4))), ((u32eq(Z.len.extra.at((ls - 257 : U32)), le, c5), (c6, u32eq(B.u32of(T.field(le, lv)), lv, c7))), ((g1, g2), (eext, (g5, u32eq(B.u32of(T.field(de, dv)), dv, g6)))))), (u32eq(L.LEN(ls, lv), len, c8), edist))
 
-# es.copy's token for a length of 3 to 258 and a distance of 1 to 32768: inflate's tables give back the
+# es.copy's token for a length of 3 to 258 and a distance of 1 to 32768: inflate gives back the
 # length and the distance.
 def copy_s(+len: U32, +d: U32, +h3: MNat.le(U32.to_nat(3), U32.to_nat(len)), +h258: MNat.le(U32.to_nat(len), U32.to_nat(258)), +hd0: MNat.lt(0n, U32.to_nat(d)), +hd32: MNat.le(U32.to_nat(d), U32.to_nat(32768))) -> L.And(CopyS(lsym(len), lext(len), lval(len), dsym(d), dext(d), dval(d)), L.And({L.LEN(lsym(len), lval(len)) == len : U32}, {L.DIST(dsym(d), dval(d)) == d : U32})):
   +ed = D.d_ok(d, hd0, hd32)
-  +g2 = BM.and_left(Nat.is_lt(U32.to_nat(dsym(d)), 30n), D.andl([U32.is_eq(D.cb(Z.cx.distance(d)), D.tb(dsym(d))), U32.is_eq(dext(d), D.te(dsym(d))), Nat.is_le(U32.to_nat(dext(d)), 32n), U32.is_eq(B.u32of(T.field(dext(d), dval(d))), dval(d)), U32.is_eq((D.cb(Z.cx.distance(d)) + dval(d) : U32), d)]), BM.and_right(U32.is_lt(dsym(d), 30), D.andl([Nat.is_lt(U32.to_nat(dsym(d)), 30n), U32.is_eq(D.cb(Z.cx.distance(d)), D.tb(dsym(d))), U32.is_eq(dext(d), D.te(dsym(d))), Nat.is_le(U32.to_nat(dext(d)), 32n), U32.is_eq(B.u32of(T.field(dext(d), dval(d))), dval(d)), U32.is_eq((D.cb(Z.cx.distance(d)) + dval(d) : U32), d)]), ed))
-  copy_go(len, d, D.all_of(llist(len), l_at(len, h3, h258)), D.all_of(D.dlist(d), ed), D.all_of(D.tlist(dsym(d)), D.t_at(dsym(d), g2)))
+  copy_go(len, d, D.all_of(llist(len), l_at(len, h3, h258)), D.all_of(D.dlist(d), ed))

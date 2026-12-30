@@ -1,27 +1,30 @@
 # Hashing reads the buffer without changing it.
 import Base
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
-import bend-kit-hash@0.4.2.0/hash.bend as H
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-hash@0.4.4.0/hash.bend as H
 
-type Preservation<-A: Type, -a: A, -r: A & U32> is Type:
-  Preserved{value: U32, eq: {r == (a, value) : A & U32}}
+type Preservation<-A: Type, -S: Data, -a: A, -r: A & S> is Type:
+  Preserved{value: S, eq: {r == (a, value) : A & S}}
+
+def Kept(-A: Type, -S: Data, -a: A, -r: A & S) -> Type:
+  Preservation<A, S, a, r>
 
 def Preserved(-A: Type, -a: A, -r: A & U32) -> Type:
-  Preservation<A, a, r>
+  Preservation<A, U32, a, r>
 
-def words(~step: U32 -> @+c: U32 -> U32, n: Nat, +t: Tree.Tree<U32>, +i: U32, +w: U32, +h: U32) -> Preserved(Array<U32>, Tree.reify(U32, t), H.wfold(~U32, ~step, n, (Tree.reify(U32, t), w), i, h)):
+def words(~S: Data, ~step: S -> @+c: U32 -> S, n: Nat, +t: Tree.Tree<U32>, +i: U32, +w: U32, +h: S) -> Kept(Array<U32>, S, Tree.reify(U32, t), H.wfold(~S, ~step, n, (Tree.reify(U32, t), w), i, h)):
   match n:
     case 0n:
       Preserved{h, {==}}
     case 1n+p:
       +j = (i + 1 : U32)
-      %Tree.tree_get(U32, t, j) : Preserved(Array<U32>, Tree.reify(U32, t), H.wfold(~U32, ~step, p, _, j, step(h, w)))
-      words(~step, p, t, j, Tree.read(U32, t, j), step(h, w))
+      %Tree.tree_get(U32, t, j) : Kept(Array<U32>, S, Tree.reify(U32, t), H.wfold(~S, ~step, p, _, j, step(h, w)))
+      words(~S, ~step, p, t, j, Tree.read(U32, t, j), step(h, w))
 
-def wfrom(~step: U32 -> @+c: U32 -> U32, +n: Nat, +t: Tree.Tree<U32>, +i: U32, +h: U32) -> Preserved(Array<U32>, Tree.reify(U32, t), H.wfrom(~U32, ~step, n, Tree.reify(U32, t), i, h)):
-  %Tree.tree_get(U32, t, i) : Preserved(Array<U32>, Tree.reify(U32, t), H.wfold(~U32, ~step, n, _, i, h))
-  words(~step, n, t, i, Tree.read(U32, t, i), h)
+def wfrom(~S: Data, ~step: S -> @+c: U32 -> S, +n: Nat, +t: Tree.Tree<U32>, +i: U32, +h: S) -> Kept(Array<U32>, S, Tree.reify(U32, t), H.wfrom(~S, ~step, n, Tree.reify(U32, t), i, h)):
+  %Tree.tree_get(U32, t, i) : Kept(Array<U32>, S, Tree.reify(U32, t), H.wfold(~S, ~step, n, _, i, h))
+  words(~S, ~step, n, t, i, Tree.read(U32, t, i), h)
 
 def lane(+t: Tree.Tree<U32>, +i: U32) -> {H.get2(Tree.reify(U32, t), i) == (Tree.reify(U32, t), H.W64{Tree.read(U32, t, (i + 1 : U32)), Tree.read(U32, t, i)}) : Array<U32> & H.W64}:
   %Tree.tree_get(U32, t, i) : {H.get2.lo(i, _) == (Tree.reify(U32, t), H.W64{Tree.read(U32, t, (i + 1 : U32)), Tree.read(U32, t, i)}) : Array<U32> & H.W64}
@@ -41,18 +44,26 @@ def dfrom(+n: Nat, +t: Tree.Tree<U32>, +i: U32, +h: U32) -> Preserved(Array<U32>
   %Equal.sym(Array<U32> & H.W64, H.get2(Tree.reify(U32, t), i), (Tree.reify(U32, t), H.W64{Tree.read(U32, t, (i + 1 : U32)), Tree.read(U32, t, i)}), lane(t, i)) : Preserved(Array<U32>, Tree.reify(U32, t), H.dfold(~U32, ~H.crc.lane, n, _, i, h))
   lanes(n, t, i, H.W64{Tree.read(U32, t, (i + 1 : U32)), Tree.read(U32, t, i)}, h)
 
-def rest(~byte: U32 -> @+c: U32 -> U32, +len: U32, +t: Tree.Tree<U32>, -r: Array<U32> & U32, w: Preserved(Array<U32>, Tree.reify(U32, t), r)) -> Preserved(Bytes.Bytes, Bytes.Bytes{len, Tree.reify(U32, t)}, H.bytewise.rest(~U32, ~byte, len, r)):
+def rest(~S: Data, ~byte: S -> @+c: U32 -> S, +len: U32, +t: Tree.Tree<U32>, -r: Array<U32> & S, w: Kept(Array<U32>, S, Tree.reify(U32, t), r)) -> Kept(Bytes.Bytes, S, Bytes.Bytes{len, Tree.reify(U32, t)}, H.bytewise.rest(~S, ~byte, len, r)):
   match w:
     case Preserved{+h, e}:
-      %Equal.sym(Array<U32> & U32, r, (Tree.reify(U32, t), h), e) : Preserved(Bytes.Bytes, Bytes.Bytes{len, Tree.reify(U32, t)}, H.bytewise.rest(~U32, ~byte, len, _))
-      %Tree.tree_get(U32, t, (len >> 2n : U32)) : Preserved(Bytes.Bytes, Bytes.Bytes{len, Tree.reify(U32, t)}, H.bytewise.last(~U32, ~byte, len, h, _))
-      Preserved{H.tail(~U32, ~byte, U32.to_nat((len .&. 3 : U32)), Tree.read(U32, t, (len >> 2n : U32)), h), {==}}
+      %Equal.sym(Array<U32> & S, r, (Tree.reify(U32, t), h), e) : Kept(Bytes.Bytes, S, Bytes.Bytes{len, Tree.reify(U32, t)}, H.bytewise.rest(~S, ~byte, len, _))
+      %Tree.tree_get(U32, t, (len >> 2n : U32)) : Kept(Bytes.Bytes, S, Bytes.Bytes{len, Tree.reify(U32, t)}, H.bytewise.last(~S, ~byte, len, h, _))
+      Preserved{H.tail(~S, ~byte, U32.to_nat((len .&. 3 : U32)), Tree.read(U32, t, (len >> 2n : U32)), h), {==}}
 
-def bytewise(~byte: U32 -> @+c: U32 -> U32, ~word: U32 -> @+c: U32 -> U32, +len: U32, +t: Tree.Tree<U32>, +h: U32) -> Preserved(Bytes.Bytes, Bytes.Bytes{len, Tree.reify(U32, t)}, H.bytewise(~U32, ~byte, ~word, Bytes.Bytes{len, Tree.reify(U32, t)}, h)):
-  rest(~byte, len, t, H.wfrom(~U32, ~word, U32.to_nat((len >> 2n : U32)), Tree.reify(U32, t), 0, h), wfrom(~word, U32.to_nat((len >> 2n : U32)), t, 0, h))
+def bytewise(~S: Data, ~byte: S -> @+c: U32 -> S, ~word: S -> @+c: U32 -> S, +len: U32, +t: Tree.Tree<U32>, +h: S) -> Kept(Bytes.Bytes, S, Bytes.Bytes{len, Tree.reify(U32, t)}, H.bytewise(~S, ~byte, ~word, Bytes.Bytes{len, Tree.reify(U32, t)}, h)):
+  rest(~S, ~byte, len, t, H.wfrom(~S, ~word, U32.to_nat((len >> 2n : U32)), Tree.reify(U32, t), 0, h), wfrom(~S, ~word, U32.to_nat((len >> 2n : U32)), t, 0, h))
+
+def adler_fin(-b: Bytes.Bytes, -r: Bytes.Bytes & H.Adler, p: Kept(Bytes.Bytes, H.Adler, b, r)) -> Preserved(Bytes.Bytes, b, H.adler.fin(r)):
+  match p:
+    case Preserved{+h, e}:
+      %Equal.sym(Bytes.Bytes & H.Adler, r, (b, h), e) : Preserved(Bytes.Bytes, b, H.adler.fin(_))
+      Preserved{H.adler.pack(h), {==}}
 
 def adler32(+len: U32, +t: Tree.Tree<U32>) -> Preserved(Bytes.Bytes, Bytes.Bytes{len, Tree.reify(U32, t)}, H.adler32(Bytes.Bytes{len, Tree.reify(U32, t)})):
-  bytewise(~H.adler.byte, ~H.adler.word, len, t, 1)
+  +start = {H.Adler{1, 0, 1388} : H.Adler}
+  -b : Bytes.Bytes = Bytes.Bytes{len, Tree.reify(U32, t)}
+  adler_fin(b, H.bytewise(~H.Adler, ~H.adler.step, ~H.adler.add, b, start), bytewise(~H.Adler, ~H.adler.step, ~H.adler.add, len, t, start))
 
 def crc16(n: Nat, +t: Tree.Tree<U32>, +i: U32, +h: U32) -> Preserved(Array<U32>, Tree.reify(U32, t), H.crc.fold16(n, (Tree.reify(U32, t), h), i)):
   match n:
@@ -72,7 +83,7 @@ def crc_rest(+len: U32, +t: Tree.Tree<U32>, -r: Array<U32> & U32, p: Preserved(A
       +n = U32.to_nat(((len >> 2n) .&. 1 : U32))
       +i = ((len >> 3n) << 1n : U32)
       %Equal.sym(Array<U32> & U32, r, (Tree.reify(U32, t), h), e) : Preserved(Bytes.Bytes, Bytes.Bytes{len, Tree.reify(U32, t)}, H.crc.rest(len, _))
-      rest(~H.crc.byte, len, t, H.wfrom(~U32, ~H.crc.word, n, Tree.reify(U32, t), i, h), wfrom(~H.crc.word, n, t, i, h))
+      rest(~U32, ~H.crc.byte, len, t, H.wfrom(~U32, ~H.crc.word, n, Tree.reify(U32, t), i, h), wfrom(~U32, ~H.crc.word, n, t, i, h))
 
 def crc_rest16(+len: U32, +t: Tree.Tree<U32>, -r: Array<U32> & U32, p: Preserved(Array<U32>, Tree.reify(U32, t), r)) -> Preserved(Bytes.Bytes, Bytes.Bytes{len, Tree.reify(U32, t)}, H.crc.rest16(len, r)):
   match p:
@@ -92,7 +103,7 @@ def crc_choose(short: Bool, +len: U32, +t: Tree.Tree<U32>) -> Preserved(Bytes.By
   match short:
     case True{}:
       -b : Bytes.Bytes = Bytes.Bytes{len, Tree.reify(U32, t)}
-      crc_fin(b, H.bytewise(~U32, ~H.crc.byte, ~H.crc.word, b, 4294967295), bytewise(~H.crc.byte, ~H.crc.word, len, t, 4294967295))
+      crc_fin(b, H.bytewise(~U32, ~H.crc.byte, ~H.crc.word, b, 4294967295), bytewise(~U32, ~H.crc.byte, ~H.crc.word, len, t, 4294967295))
     case False{}:
       +n = U32.to_nat((len >> 4n : U32))
       -r = H.crc.fold16(n, (Tree.reify(U32, t), 4294967295), 0)

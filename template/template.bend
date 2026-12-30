@@ -1,7 +1,7 @@
 # Mustache templates: variables, sections, inverted sections, comments, partials, and set delimiters, with HTML escaping on by default.
 import Base
-import bend-kit-encoding@0.6.3.0/encoding.bend as Encoding
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-encoding@0.6.4.0/encoding.bend as Encoding
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 
 # Bool.pick evaluates both branches; when evaluates only the chosen one.
 def when(-A: Type, c: Bool, t: Unit -> A, e: Unit -> A) -> A:
@@ -414,39 +414,30 @@ def parse.tree(r: Result<&2, &2, String, List<&2, Tok>>) -> Result<&2, &2, Strin
 def parse(+src: String) -> Result<&2, &2, String, List<&2, Node>>:
   parse.tree(toks.go(1n+String.length(src), lex("{{", "}}", src), Nil{}, TDelim{"{{", "}}"}))
 
-def find.got(r: Map<&2, Value> & Value) -> Maybe<&2, Value>:
-  (m, v) = r
-  Some{v}
+def find.got(r: Map<&2, Value> & Maybe<&2, Value>) -> Maybe<&2, Value>:
+  (rest, found) = r
+  found
 
-def find.if(r: Map<&2, Value> & Bool, +k: String) -> Maybe<&2, Value>:
-  (m, b) = r
-  match b:
-    case False{}:
-      None{}
-    case True{}:
-      find.got(Map.get(Value, VBool{False{}}, m, k))
-
-def probe(v: Value, +k: String) -> Maybe<&2, Value>:
+# The map is consumed here. pop returns the optional value in one traversal.
+def probe(v: Value, k: String) -> Maybe<&2, Value>:
   match v:
     case VMap{m}:
-      find.if(Map.has(&2, Value, m, k), k)
+      find.got(Map.pop(&2, Value, m, k))
     case _:
       None{}
 
-def first(a: Maybe<&2, Value>, b: Unit -> Maybe<&2, Value>) -> Maybe<&2, Value>:
-  match a:
-    case Some{v}:
-      Some{v}
-    case None{}:
-      b(Unit{})
+def resolve.go(stack: List<&2, Value>, found: Maybe<&2, Value>, +k: String) -> Maybe<&2, Value>:
+  match stack found:
+    case rest Some{x}:
+      Some{x}
+    case Nil{} None{}:
+      None{}
+    case Con{v, rest} None{}:
+      resolve.go(rest, probe(v, k), k)
 
 # The first value on the stack, innermost first, that is a map with key k.
-def resolve(stack: List<&2, Value>, +k: String) -> Maybe<&2, Value>:
-  match stack:
-    case Nil{}:
-      None{}
-    case Con{v, rest}:
-      first(probe(v, k), u => resolve(rest, k))
+def resolve(stack: List<&2, Value>, k: String) -> Maybe<&2, Value>:
+  resolve.go(stack, None{}, k)
 
 def sub(mv: Maybe<&2, Value>, +k: String) -> Maybe<&2, Value>:
   match mv:
@@ -477,10 +468,17 @@ def lookup(path: List<&2, String>, +stack: List<&2, Value>) -> Maybe<&2, Value>:
     case Con{k, ks}:
       dig(ks, resolve(stack, k))
 
+def show.string(raw: Bool, s: String) -> String:
+  match raw:
+    case True{}:
+      s
+    case False{}:
+      escape(s)
+
 def show(raw: Bool, v: Maybe<&2, Value>) -> String:
   match v:
-    case Some{VStr{+s}}:
-      when(String, raw, u => s, u => escape(s))
+    case Some{VStr{s}}:
+      show.string(raw, s)
     case Some{VBool{b}}:
       Bool.pick(String, b, "true", "false")
     case _:
@@ -510,13 +508,20 @@ def items.of(v: Maybe<&2, Value>) -> List<&2, Value>:
     case Some{VMap{m}}:
       [VMap{m}]
 
+def sec.inverted(visible: Bool) -> List<&2, Value>:
+  match visible:
+    case True{}:
+      Nil{}
+    case False{}:
+      [VMap{Map.new(&2, Value)}]
+
 # The values a section's body renders once each against.
 def sec.items(inv: Bool, +v: Maybe<&2, Value>) -> List<&2, Value>:
   match inv:
     case False{}:
       items.of(v)
     case True{}:
-      when(List<&2, Value>, truthy(v), u => Nil{}, u => [VMap{Map.new(&2, Value)}])
+      sec.inverted(truthy(v))
 
 def part.got(r: Map<&2, List<&2, Node>> & List<&2, Node>) -> List<&2, Node>:
   (m, v) = r
@@ -567,31 +572,48 @@ def render_text.of(r: Result<&2, &2, String, List<&2, Node>>, ctx: Map<&2, Value
 def render_text(+src: String, ctx: Map<&2, Value>) -> Result<&2, &2, String, String>:
   render_text.of(parse(src), ctx)
 
-def packed.reserve(+s: String, o: Encoding.Out, +factor: U32) -> Encoding.Out:
-  Encoding.Out{buf, +n, w} = o
-  Encoding.Out{Bytes.grow(n, buf, (n + Bytes.count(s, 0) * factor : U32)), n, w}
+# One scalar needs at most four bytes, or six for &quot;. Check actual
+# capacity so a short fragment never needs a separate length pass.
+def packed.fit(r: Array<U32> & U32, +n: U32, w: U32) -> Encoding.Out:
+  (a, size) = r
+  +need = (n + 6 : U32)
+  Encoding.Out{Bytes.grow.if(U32.is_le(Bytes.words(need), size), n, a, need), n, w}
 
-def packed.text(+s: String, o: Encoding.Out) -> Encoding.Out:
-  Encoding.utf8.encode.go(s, packed.reserve(s, o, 4))
+def packed.room(o: Encoding.Out) -> Encoding.Out:
+  Encoding.Out{buf, n, w} = o
+  packed.fit(Array.size(U32, buf), n, w)
 
-def packed.escaped(s: String, o: Encoding.Out) -> Encoding.Out:
+# Stream clean runs straight into the UTF-8 accumulator. Only the five
+# special characters interrupt the run to write an entity.
+def packed.char(+c: U32, raw: Bool, o: Encoding.Out) -> Encoding.Out:
+  match c raw:
+    case 38 False{}:
+      Encoding.utf8.encode.go("&amp;", o)
+    case 60 False{}:
+      Encoding.utf8.encode.go("&lt;", o)
+    case 62 False{}:
+      Encoding.utf8.encode.go("&gt;", o)
+    case 34 False{}:
+      Encoding.utf8.encode.go("&quot;", o)
+    case 39 False{}:
+      Encoding.utf8.encode.go("&#39;", o)
+    case +x r:
+      Encoding.utf8.push(x, o, U32.is_lt(x, 128))
+
+def packed.write(s: String, +raw: Bool, o: Encoding.Out) -> Encoding.Out:
   match s:
     case SNil{}:
       o
-    case SCon{Chr{+c}, t}:
-      packed.escaped(t, Encoding.utf8.encode.go(escape.pick(U32.is_eq(c, 38), U32.is_eq(c, 60), U32.is_eq(c, 62), U32.is_eq(c, 34), U32.is_eq(c, 39), Chr{c}, ""), o))
+    case SCon{Chr{c}, t}:
+      packed.write(t, raw, packed.char(c, raw, packed.room(o)))
 
-def packed.string(raw: Bool, +s: String, o: Encoding.Out) -> Encoding.Out:
-  match raw:
-    case True{}:
-      packed.text(s, o)
-    case False{}:
-      packed.escaped(s, packed.reserve(s, o, 6))
+def packed.text(s: String, o: Encoding.Out) -> Encoding.Out:
+  packed.write(s, True{}, o)
 
 def packed.value(raw: Bool, v: Maybe<&2, Value>, o: Encoding.Out) -> Encoding.Out:
   match v:
-    case Some{VStr{+s}}:
-      packed.string(raw, s, o)
+    case Some{VStr{s}}:
+      packed.write(s, raw, o)
     case Some{VBool{b}}:
       packed.text(Bool.pick(String, b, "true", "false"), o)
     case _:

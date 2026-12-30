@@ -2,10 +2,10 @@ import Base
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 import bend-mathlib@0.8.0.0/bool.bend as MBool
 import ./cache.bend as C
-import bend-kit-collections@0.4.0.0/omap.bend as OMap
-import bend-kit-collections@0.4.0.0/order.bend as Order
-import bend-kit-collections@0.4.0.0/LAWS.bend as CL
-import bend-kit-collections@0.4.0.0/PROOF.bend as CP
+import bend-kit-collections@0.4.1.0/omap.bend as OMap
+import bend-kit-collections@0.4.1.0/order.bend as Order
+import bend-kit-collections@0.4.1.0/LAWS.bend as CL
+import bend-kit-collections@0.4.1.0/PROOF.bend as CP
 import ./LAWS.bend as Laws
 import ./trace-proof.bend as Trace
 
@@ -232,24 +232,55 @@ def next(~V: Data, o: Laws.Op<V>, p: C.Policy, slots: OMap.OMap<String, C.Slot<V
     case Laws.Evict{}:
       C.Slot.evict(V, C.Cache.slot(~V, slots, key))
 
-def start_put(~V: Data, +p: C.Policy, +slots: OMap.OMap<String, C.Slot<V>>, +key: String, r: Nat & C.Slot<V>)
-  -> {Pair.snd(C.Ticket, C.Cache<V>, C.Cache.start.fin(~V, p, slots, key, 0n, r)) == C.Cache.put(~V, p, slots, key, Pair.snd(Nat, C.Slot<V>, r)) : C.Cache<V>}:
+# A fused update returns the generation and the same tree as a lookup and put.
+def replaced(-V: Data, +n: U32, +key: String, r: Nat & C.Slot<V>, +lo: OMap.OMap<String, C.Slot<V>>, +hi: OMap.OMap<String, C.Slot<V>>) ->
+    {C.replace(V, n, key, r, lo, hi) == (Pair.fst(Nat, C.Slot<V>, r), OMap.OBin{n, key, Pair.snd(Nat, C.Slot<V>, r), lo, hi}) : Nat & OMap.OMap<String, C.Slot<V>>}:
   match r:
-    case (g, s):
-      {==}
+    case (g, v): {==}
+
+def model(~V: Data, +m: OMap.OMap<String, C.Slot<V>>, +k: String, +w: C.Write<V>) -> Nat & OMap.OMap<String, C.Slot<V>>:
+  (Pair.fst(Nat, C.Slot<V>, C.change(V, w, C.Cache.slot(~V, m, k))), OMap.OMap.put(~String, ~C.Slot<V>, ~Order.string, m, k, Pair.snd(Nat, C.Slot<V>, C.change(V, w, C.Cache.slot(~V, m, k)))))
+
+def node(~V: Data, +c: Cmp, +n: U32, +key: String, +s: C.Slot<V>, +lo: OMap.OMap<String, C.Slot<V>>, +hi: OMap.OMap<String, C.Slot<V>>, +k: String, +w: C.Write<V>) -> Nat & OMap.OMap<String, C.Slot<V>>:
+  +old = Maybe.default(&2, C.Slot<V>, OMap.OMap.get.go(~String, ~C.Slot<V>, ~Order.string, OMap.OBin{n, key, s, lo, hi}, c, k), C.Slot.new(V))
+  (Pair.fst(Nat, C.Slot<V>, C.change(V, w, old)), OMap.OMap.insert(~String, ~C.Slot<V>, ~Order.string,
+    OMap.OBin{n, key, s, lo, hi}, c, k, Pair.snd(Nat, C.Slot<V>, C.change(V, w, old)), True{}))
+
+def update_model(~V: Data, +m: OMap.OMap<String, C.Slot<V>>, +k: String, +w: C.Write<V>) ->
+    {C.update(V, m, C.compare(V, m, k), k, w) == model(~V, m, k, w) : Nat & OMap.OMap<String, C.Slot<V>>}:
+  match m:
+    case OMap.OTip{}:
+      replaced(V, 1, k, C.change(V, w, C.Slot.new(V)), OMap.OTip{}, OMap.OTip{})
+    case OMap.OBin{+n, +key, +s, +lo, +hi}:
+      CP.split(c => {C.update(V, OMap.OBin{n, key, s, lo, hi}, c, k, w) == node(~V, c, n, key, s, lo, hi, k, w) : Nat & OMap.OMap<String, C.Slot<V>>}, Order.string(k, key),
+        e => Equal.cong(Nat & OMap.OMap<String, C.Slot<V>>, Nat & OMap.OMap<String, C.Slot<V>>, r => C.left(V, key, s, r, hi),
+          C.update(V, lo, C.compare(V, lo, k), k, w), model(~V, lo, k, w), update_model(~V, lo, k, w)),
+        e => replaced(V, n, key, C.change(V, w, s), lo, hi),
+        e => Equal.cong(Nat & OMap.OMap<String, C.Slot<V>>, Nat & OMap.OMap<String, C.Slot<V>>, r => C.right(V, key, s, lo, r),
+          C.update(V, hi, C.compare(V, hi, k), k, w), model(~V, hi, k, w), update_model(~V, hi, k, w)))
+
+def start_put(~V: Data, +p: C.Policy, +slots: OMap.OMap<String, C.Slot<V>>, +key: String) ->
+    {Pair.snd(C.Ticket, C.Cache<V>, C.Cache.start(~V, C.Cache{p, slots}, key, 0n)) == C.Cache.put(~V, p, slots, key, next(~V, Laws.Start{}, p, slots, key)) : C.Cache<V>}:
+  Equal.cong(Nat & OMap.OMap<String, C.Slot<V>>, C.Cache<V>, r => Pair.snd(C.Ticket, C.Cache<V>, C.issue(V, p, key, 0n, r)),
+    C.update(V, slots, C.compare(V, slots, key), key, C.Start{}), model(~V, slots, key, C.Start{}), update_model(~V, slots, key, C.Start{}))
+
+def write_put(~V: Data, +p: C.Policy, +slots: OMap.OMap<String, C.Slot<V>>, +key: String, +w: C.Write<V>) ->
+    {C.write(V, p, slots, key, w) == C.Cache.put(~V, p, slots, key, Pair.snd(Nat, C.Slot<V>, C.change(V, w, C.Cache.slot(~V, slots, key)))) : C.Cache<V>}:
+  Equal.cong(Nat & OMap.OMap<String, C.Slot<V>>, C.Cache<V>, r => C.Cache{p, Pair.snd(Nat, OMap.OMap<String, C.Slot<V>>, r)},
+    C.update(V, slots, C.compare(V, slots, key), key, w), model(~V, slots, key, w), update_model(~V, slots, key, w))
 
 # Every operation on key reads key's slot and stores one slot back at key.
 def apply_put(~V: Data, o: Laws.Op<V>, +p: C.Policy, +slots: OMap.OMap<String, C.Slot<V>>, +key: String)
   -> {Laws.apply(~V, o, C.Cache{p, slots}, key) == C.Cache.put(~V, p, slots, key, next(~V, o, p, slots, key)) : C.Cache<V>}:
   match o:
     case Laws.Start{}:
-      start_put(~V, p, slots, key, C.Slot.start(V, C.Cache.slot(~V, slots, key)))
+      start_put(~V, p, slots, key)
     case Laws.Complete{g, at, r}:
-      {==}
+      write_put(~V, p, slots, key, C.Complete{p, g, at, r})
     case Laws.Invalidate{}:
-      {==}
+      write_put(~V, p, slots, key, C.Invalidate{})
     case Laws.Evict{}:
-      {==}
+      write_put(~V, p, slots, key, C.Evict{})
 
 def ne_cmp(+key: String, +other: String, ne: {key != other : String}) -> {Order.string(key, other) != EQ{} : Cmp}:
   e => ne(CL.order_string_eq(key, other, e))

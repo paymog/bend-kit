@@ -1,7 +1,7 @@
 import Base
 import ./f32array.bend as A
 import ./io.bend as F
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 
 def expect(ok: Bool) -> IO(Unit):
   match ok:

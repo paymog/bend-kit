@@ -14,18 +14,18 @@ import ../lemmas/array.bend as Tree
 import ../bytes/lane-proof.bend as Lane
 import ../bytes/canonical-model.bend as BM
 import ../bytes/append-proof.bend as Packed
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
-import bend-kit-bits@0.5.2.0/bits.bend as Bits
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-bits@0.5.3.0/bits.bend as Bits
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 
 # ---- tokens
 
 def LEN(+ls: U32, +lv: U32) -> U32:
-  (Z.nth(Z.len.base(), (ls - 257 : U32)) + lv : U32)
+  (Z.len.base.at((ls - 257 : U32)) + lv : U32)
 
 def DIST(+ds: U32, +dv: U32) -> U32:
-  (Z.nth(Z.dist.base(), ds) + dv : U32)
+  (Z.dist.base.at(ds) + dv : U32)
 
 def cl(+ta: Tree.Tree<U32>, +s: U32) -> Nat:
   U32.to_nat(H.code_l(Tree.read(U32, ta, s)))
@@ -87,7 +87,7 @@ def TokOk(t: Encode.Token, +olen: Nat, +taL: Tree.Tree<U32>, +taD: Tree.Tree<U32
     case Encode.Lit{+s}:
       And({U32.is_lt(s, 256) == True{} : Bool}, And(MNat.lt(U32.to_nat(s), 286n), {U32.is_ne(H.code_l(Tree.read(U32, taL, s)), 0) == True{} : Bool}))
     case Encode.Copy{+ls, +le, +lv, +ds, +de, +dv}:
-      And(And({U32.is_lt(ls, 256) == False{} : Bool}, And({U32.is_eq(ls, 256) == False{} : Bool}, And({U32.is_le(ls, 285) == True{} : Bool}, And(MNat.lt(U32.to_nat(ls), 286n), {U32.is_ne(H.code_l(Tree.read(U32, taL, ls)), 0) == True{} : Bool})))), And(And({Z.nth(Z.len.extra(), (ls - 257 : U32)) == le : U32}, And(MNat.le(U32.to_nat(le), 32n), {B.u32of(T.field(le, lv)) == lv : U32})), And(And({U32.is_lt(ds, 30) == True{} : Bool}, And(MNat.lt(U32.to_nat(ds), 30n), {U32.is_ne(H.code_l(Tree.read(U32, taD, ds)), 0) == True{} : Bool})), And(And({Z.nth(Z.dist.extra(), ds) == de : U32}, And(MNat.le(U32.to_nat(de), 32n), {B.u32of(T.field(de, dv)) == dv : U32})), And(MNat.lt(0n, U32.to_nat(DIST(ds, dv))), MNat.le(U32.to_nat(DIST(ds, dv)), olen))))))
+      And(And({U32.is_lt(ls, 256) == False{} : Bool}, And({U32.is_eq(ls, 256) == False{} : Bool}, And({U32.is_le(ls, 285) == True{} : Bool}, And(MNat.lt(U32.to_nat(ls), 286n), {U32.is_ne(H.code_l(Tree.read(U32, taL, ls)), 0) == True{} : Bool})))), And(And({Z.len.extra.at((ls - 257 : U32)) == le : U32}, And(MNat.le(U32.to_nat(le), 32n), {B.u32of(T.field(le, lv)) == lv : U32})), And(And({U32.is_lt(ds, 30) == True{} : Bool}, And(MNat.lt(U32.to_nat(ds), 30n), {U32.is_ne(H.code_l(Tree.read(U32, taD, ds)), 0) == True{} : Bool})), And(And({Z.dist.extra.at(ds) == de : U32}, And(MNat.le(U32.to_nat(de), 32n), {B.u32of(T.field(de, dv)) == dv : U32})), And(MNat.lt(0n, U32.to_nat(DIST(ds, dv))), MNat.le(U32.to_nat(DIST(ds, dv)), olen))))))
 
 def ToksOk(xs: List<&2, Encode.Token>, +olen: Nat, +taL: Tree.Tree<U32>, +taD: Tree.Tree<U32>) -> Data:
   match xs:

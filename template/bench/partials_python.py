@@ -1,4 +1,5 @@
 """Pystache baseline for the fixed Unicode partial workloads."""
+import sys
 import time
 import pystache
 
@@ -7,6 +8,8 @@ for name, n, p in [
     ("large", 16, "猫😀 {{v}}\n\n{{{v}}}\n" * 128),
     ("nested", 200, "猫\n{{v}}\n\n  {{>q}}\n"),
 ]:
+    if name != sys.argv[1]:
+        continue
     ctx = {"v": "é猫😀 & <", "items": [{"x": True} for _ in range(n)]}
     renderer = pystache.Renderer(partials={"p": p, "q": "😀\n\n{{{v}}}\n"})
     parsed = pystache.parse(src)

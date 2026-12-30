@@ -1,8 +1,8 @@
 # Native byte conversions and file reads, kept outside the pure proof imports.
 import Base
 import ./f32array.bend as A
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
-import bend-kit-files@0.6.3.0/files.bend as Files
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-files@0.6.4.0/files.bend as Files
 
 def from_bytes.raw(+n: U32, a: Array<U32>, +big: U32) -> IO(Array<A.Cell>):
   import "./effs/convert.c"

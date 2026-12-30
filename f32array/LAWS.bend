@@ -1,5 +1,5 @@
 import Base
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 import ./f32array.bend as A
 import ../lemmas/perfect.bend as P
 import ../lemmas/lemmas.bend as L

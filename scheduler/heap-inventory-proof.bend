@@ -1,7 +1,7 @@
 import Base
 import bend-mathlib@0.8.0.0/nat.bend as N
 import bend-mathlib@0.8.0.0/bool.bend as B
-import bend-kit-collections@0.4.0.0/heap.bend as H
+import bend-kit-collections@0.4.1.0/heap.bend as H
 import ./queue.bend as Q
 import ./queue_laws.bend as L
 
@@ -98,8 +98,8 @@ def merge_go(~A: Data, ~w: Q.Ticket<A> -> Nat, fuel: Nat, +a: H.Heap<Q.Ticket<A>
       +ma = L.mass.heap(~A, ~w, a0)
       +mb = L.mass.heap(~A, ~w, b0)
       branch(Q.le(A, x, y), +c => result(~A, ~w,
-        H.HNode{Nat.add(n, m), Bool.pick(Q.Ticket<A>, c, x, y), H.Heap.merge.go(~Q.Ticket<A>, ~(u => v => Q.le(A, u, v)), f,
-          Bool.pick(H.Heap<Q.Ticket<A>>, c, ar, br), Bool.pick(H.Heap<Q.Ticket<A>>, c, b0, a0)), Bool.pick(H.Heap<Q.Ticket<A>>, c, al, bl)}, Nat.add(n, m), Nat.add(ma, mb)),
+        H.Heap.merge.step(~Q.Ticket<A>, ~(u => v => Q.le(A, u, v)), 1n+f,
+          H.Heap.order.roots(Q.Ticket<A>, c, n, x, al, ar, m, y, bl, br)), Nat.add(n, m), Nat.add(ma, mb)),
         winner(~A, ~w, n, Nat.add(n, m), x, al, ar, b0, H.Heap.merge.go(~Q.Ticket<A>, ~(u => v => Q.le(A, u, v)), f, ar, b0), es, {==}, asl,
           merge_go(~A, ~w, f, ar, b0, asr, L.Both{ds, L.Both{bsl, bsr}}, child_left(L.hs(A, al), L.hs(A, ar), m, n, f, es, room))),
         result_swap(~A, ~w, H.HNode{Nat.add(n, m), y, H.Heap.merge.go(~Q.Ticket<A>, ~(u => v => Q.le(A, u, v)), f, br, a0), bl}, n, m, ma, mb,

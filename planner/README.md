@@ -3,11 +3,11 @@
 Dependency plans for builds and task graphs. `plan` gives the dependency closure of the requested targets in an order where every prerequisite comes first, or says which node is missing or which cycle blocks the plan. `invalidate` finds what an input change makes stale, and `exec` decides which nodes run, which are reused, and which are skipped. `build` runs real commands on top of them. `LAWS.bend` states these properties for every graph, and `PROOF.bend` proves them.
 
 ```bend
-import bend-kit-planner@0.9.0.0/pure.bend as P
+import bend-kit-planner@0.9.1.0/pure.bend as P
 ```
 
-`pure.bend` contains the planning and scheduling models. It imports `bend-kit-collections@0.4.0.0`.
-`planner.bend` contains the build runner. It imports `pure.bend`, `bend-kit-bytes@0.4.2.0`, `bend-kit-hash@0.4.2.0`, `bend-kit-files@0.6.3.0`, `bend-kit-process@0.8.3.0`, and `bend-kit-collections@0.4.0.0`.
+`pure.bend` contains the planning and scheduling models. It imports `bend-kit-collections@0.4.1.0`.
+`planner.bend` contains the build runner. It imports `pure.bend`, `bend-kit-bytes@0.4.4.0`, `bend-kit-hash@0.4.4.0`, `bend-kit-files@0.6.4.0`, `bend-kit-process@0.8.4.0`, and `bend-kit-collections@0.4.1.0`.
 
 ## Example
 
@@ -15,7 +15,7 @@ Build `app` from `lib`. A second build reuses both; a change to `lib.c` rebuilds
 
 ```bend
 import Base
-import bend-kit-planner@0.9.0.0/planner.bend as P
+import bend-kit-planner@0.9.1.0/planner.bend as P
 
 def tasks() -> List<&2, P.Task>:
   [P.Task{"app", ["lib"], ["cc", "-o", "app", "main.c", "lib.o"], ["main.c"]},
@@ -149,8 +149,8 @@ The laws and proofs import `pure.bend`, not `planner.bend`. They do not cover ha
 
 ## Limits
 
-- `plan.fast` and `invalidate.fast` take O(n log n) comparisons, and `build` uses them. A plan of 1,000 nodes takes about 7 ms. See [bench/README.md](bench/README.md).
-- `build` runs through `par.fast` and looks up tasks, stamps, and command output in ordered maps, so a build of n tasks takes O(n log n) comparisons outside the commands. The run model on 1,000 nodes takes about 10 ms.
+- `plan.fast` and `invalidate.fast` take O(n log n) comparisons. A plan of 1,000 nodes takes about 1.5 ms. See [bench/README.md](bench/README.md).
+- `build` shares one graph index across planning, invalidation and scheduling. It looks up tasks, stamps, and command output in ordered maps, so a build of n tasks takes O(n log n) comparisons outside the commands. Planning and running the parallel model on 1,000 nodes takes about 3.1 ms.
 - `plan`, `invalidate`, `exec`, and `par` are the list models that the laws speak about. They take O(n²) comparisons. `exec` has no indexed version, because `build` does not use it.
 - A task id is printable ASCII and not empty, because the stamps file holds one id per line.
 
