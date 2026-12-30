@@ -99,23 +99,38 @@ def parsed.go(xs: List<&2, String>, acc: List<&2, Url.Url>) -> List<&2, Url.Url>
 def parsed() -> List<&2, Url.Url>:
   parsed.go(urls(), [])
 
-def enc.rounds(n: Nat, acc: U32) -> U32:
+def enc.rounds(n: Nat, +xs: List<&2, Url.Url>, acc: U32) -> U32:
   match n:
     case 0n:
       acc
     case 1n+p:
-      enc.rounds(p, enc.each(parsed(), acc))
+      enc.rounds(p, xs, enc.each(xs, acc))
 
 def lap(+name: String, t0: Time.Duration, t1: Time.Duration, chk: U32) -> IO(Unit):
   IO.print(name ++ "\t" ++ Time.Duration.show_ms(Time.Duration.sub(t1, t0)) ++ "\t" ++ U32.show(chk))
 
+def run(parse: Bool) -> IO(Unit):
+  match parse:
+    case True{}:
+      do IO<Unit>:
+        t0 : Time.Duration <- Time.mono()
+        pchk : U32 = parse.rounds(rounds(), 0)
+        t1 : Time.Duration <- Time.mono()
+        lap("parse", t0, t1, pchk)
+    case False{}:
+      do IO<Unit>:
+        xs : List<&2, Url.Url> = parsed()
+        t0 : Time.Duration <- Time.mono()
+        echk : U32 = enc.rounds(rounds(), xs, 0)
+        t1 : Time.Duration <- Time.mono()
+        lap("encode", t0, t1, echk)
+
+def select(args: List<&1, String>) -> IO(Unit):
+  match args:
+    case program <> op <> Nil{}: run(String.eq(op, "parse"))
+    case _: IO.print("expected parse or encode")
+
 def main() -> IO(Unit):
   do IO<Unit>:
-    t0 : Time.Duration <- Time.mono()
-    pchk : U32 = parse.rounds(rounds(), 0)
-    t1 : Time.Duration <- Time.mono()
-    lap("parse", t0, t1, pchk)
-    t0 : Time.Duration <- Time.mono()
-    echk : U32 = enc.rounds(rounds(), 0)
-    t1 : Time.Duration <- Time.mono()
-    lap("encode", t0, t1, echk)
+    args : List<&1, String> <- IO.args()
+    select(args)
