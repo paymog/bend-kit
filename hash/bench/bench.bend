@@ -88,29 +88,47 @@ def matrix.lengths(ns: List<U32>, +pattern: U32, +name: String) -> IO(Unit):
 def matrix(+pattern: U32, name: String) -> IO(Unit):
   matrix.lengths([0, 1, 3, 4, 7, 8, 15, 16, 17, 31, 32, 33], pattern, name)
 
+# Operation numbers follow OPS in run.py. Keep the CRC matrix in its own batch.
+def timed(op: U32, b: Bytes.Bytes, t: Time.Duration) -> IO(Bytes.Bytes):
+  match op:
+    case 0: stop("crc32", t, Hash.crc32(b))
+    case 1: stop("crc32_short", t, short(100000n, (b, 0)))
+    case 2: stop("adler32", t, Hash.adler32(b))
+    case 3: stop("fnv1a32", t, Hash.fnv1a32(b))
+    case 4: stop64("fnv1a64", t, Hash.fnv1a64(b))
+    case 5: stop("xxh32", t, Hash.xxh32(b, 0))
+    case 6: stop64("xxh64", t, Hash.xxh64(b, Hash.W64{0, 0}))
+    case 7: stop64("siphash13", t, Hash.siphash13(b, Hash.W64{0, 0}, Hash.W64{0, 0}))
+    case 8: stop64("siphash24", t, Hash.siphash24(b, Hash.W64.of(0, 0), Hash.W64.of(0, 0)))
+    case _: IO.die(Bytes.Bytes, 1, "unknown operation")
+
+def buffer(op: U32) -> Bytes.Bytes:
+  match op:
+    case 1: fill(16n, Bytes.new(16), 0)
+    case _: input()
+
+def run(+op: U32) -> IO(Unit):
+  match op:
+    case 9:
+      do IO<Unit>:
+        matrix(0, "zero")
+        matrix(1, "incrementing")
+        matrix(2, "mixed")
+        return Unit{}
+    case _:
+      do IO<Unit>:
+        b : Bytes.Bytes = buffer(op)
+        t : Time.Duration <- Time.mono()
+        done : Bytes.Bytes <- timed(op, b, t)
+        return Unit{}
+
+def select(args: List<&1, String>) -> IO(Unit):
+  match args:
+    case program <> n <> Nil{}:
+      run(Maybe.default(&2, U32, U32.read(n), 10))
+    case _: IO.die(Unit, 1, "expected an operation number")
+
 def main() -> IO(Unit):
   do IO<Unit>:
-    b0 : Bytes.Bytes = input()
-    t0 : Time.Duration <- Time.mono()
-    b1 : Bytes.Bytes <- stop("crc32", t0, Hash.crc32(b0))
-    t1 : Time.Duration <- Time.mono()
-    b2 : Bytes.Bytes <- stop("adler32", t1, Hash.adler32(b1))
-    t2 : Time.Duration <- Time.mono()
-    b3 : Bytes.Bytes <- stop("fnv1a32", t2, Hash.fnv1a32(b2))
-    t3 : Time.Duration <- Time.mono()
-    b4 : Bytes.Bytes <- stop64("fnv1a64", t3, Hash.fnv1a64(b3))
-    t4 : Time.Duration <- Time.mono()
-    b5 : Bytes.Bytes <- stop("xxh32", t4, Hash.xxh32(b4, 0))
-    t5 : Time.Duration <- Time.mono()
-    b6 : Bytes.Bytes <- stop64("xxh64", t5, Hash.xxh64(b5, Hash.W64{0, 0}))
-    t6 : Time.Duration <- Time.mono()
-    b7 : Bytes.Bytes <- stop64("siphash13", t6, Hash.siphash13(b6, Hash.W64{0, 0}, Hash.W64{0, 0}))
-    t24 : Time.Duration <- Time.mono()
-    b8 : Bytes.Bytes <- stop64("siphash24", t24, Hash.siphash24(b7, Hash.W64.of(0, 0), Hash.W64.of(0, 0)))
-    s0 : Bytes.Bytes = fill(16n, Bytes.new(16), 0)
-    t7 : Time.Duration <- Time.mono()
-    s1 : Bytes.Bytes <- stop("crc32_short", t7, short(100000n, (s0, 0)))
-    matrix(0, "zero")
-    matrix(1, "incrementing")
-    matrix(2, "mixed")
-    return Unit{}
+    args : List<&1, String> <- IO.args()
+    select(args)

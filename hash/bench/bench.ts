@@ -13,6 +13,7 @@ const loop = (f: () => number) => {
 
 const hex = (x: number | bigint, w: number) => x.toString(16).padStart(w, "0");
 const run = (name: string, w: number, f: () => number | bigint) => {
+  if (process.argv[2] !== name) return;
   const t0 = performance.now();
   const h = f();
   const t1 = performance.now();
