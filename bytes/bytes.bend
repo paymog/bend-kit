@@ -703,7 +703,9 @@ def in(+lo: U32, +c: U32, +hi: U32) -> Bool:
 
 # A hex digit's value, or 16.
 def unnibble(+c: U32) -> U32:
-  Bool.pick(U32, in(48, c, 57), (c - 48 : U32), Bool.pick(U32, in(97, c, 102), (c - 87 : U32), Bool.pick(U32, in(65, c, 70), (c - 55 : U32), 16)))
+  +d = (c - 48 : U32)
+  +l = ((c .|. 32) - 97 : U32)
+  Bool.pick(U32, U32.is_lt(d, 10), d, Bool.pick(U32, U32.is_lt(l, 6), (l + 10 : U32), 16))
 
 def poke.when(write: Bool, a: Array<U32>, +i: U32, +v: U32) -> Array<U32>:
   match write:
@@ -711,15 +713,6 @@ def poke.when(write: Bool, a: Array<U32>, +i: U32, +v: U32) -> Array<U32>:
       poke(a, i, v)
     case False{}:
       a
-
-# hi is the previous digit; an odd i completes a byte.
-def unhex.go(s: String, a: Array<U32>, +i: U32, +hi: U32, +ok: Bool) -> Array<U32> & Bool:
-  match s:
-    case SNil{}:
-      (a, ok)
-    case SCon{Chr{+c}, t}:
-      +d = unnibble(c)
-      unhex.go(t, poke.when(U32.is_eq((i .&. 1 : U32), 1), a, (i >> 1n : U32), ((hi << 4n) .|. d : U32)), (i + 1 : U32), d, Bool.and(ok, U32.is_lt(d, 16)))
 
 def decoded(+n: U32, r: Array<U32> & Bool) -> Maybe<&1, Bytes>:
   (a, ok) = r
@@ -729,17 +722,30 @@ def decoded(+n: U32, r: Array<U32> & Bool) -> Maybe<&1, Bytes>:
     case False{}:
       None{}
 
-def unhex.if(even: Bool, +s: String, +n: U32) -> Maybe<&1, Bytes>:
-  match even:
+# Cache the word capacity so each pair needs no depth walk.
+def unhex.cap(fits: Bool, cap: U32, +n: U32) -> U32:
+  match fits:
     case True{}:
-      decoded((n >> 1n : U32), unhex.go(s, alloc((n >> 1n : U32)), 0, 0, True{}))
+      cap
     case False{}:
+      U32.shln(1, depth(words(n)))
+
+def unhex.go(s: String, a: Array<U32>, +i: U32, +cap: U32, +ok: Bool) -> Maybe<&1, Bytes>:
+  match s:
+    case SNil{}:
+      decoded(i, (a, ok))
+    case SCon{Chr{c}, SNil{}}:
       None{}
+    case SCon{Chr{c}, SCon{Chr{d}, t}}:
+      +h = unnibble(c)
+      +l = unnibble(d)
+      +n = (i + 1 : U32)
+      +fits = U32.is_le(words(n), cap)
+      unhex.go(t, poke(grow.if(fits, i, a, n), i, b8(((h << 4n) .|. l : U32))), n, unhex.cap(fits, cap, n), Bool.and(Bool.and(ok, U32.is_lt(h, 16)), U32.is_lt(l, 16)))
 
 # Hex digits, either case, to bytes. None for an odd count or a non-hex char.
-def from_hex(+s: String) -> Maybe<&1, Bytes>:
-  +n = count(s, 0)
-  unhex.if(U32.is_eq((n .&. 1 : U32), 0), s, n)
+def from_hex(s: String) -> Maybe<&1, Bytes>:
+  unhex.go(s, alloc(0), 0, 1, True{})
 
 # RFC 4648 §4: the standard alphabet, padded with '='.
 def b64.char(+i: U32) -> U32:
@@ -814,12 +820,21 @@ def unb64.if(ok: Bool, +s: String, +n: U32, +pads: U32) -> Maybe<&1, Bytes>:
     case False{}:
       None{}
 
+def b64.size(s: String, +n: U32, +run: U32) -> U32 & U32:
+  match s:
+    case SNil{}:
+      (n, run)
+    case SCon{Chr{+c}, t}:
+      b64.size(t, (n + 1 : U32), Bool.pick(U32, U32.is_eq(c, 61), (run + 1 : U32), 0))
+
+def b64.sized(+s: String, r: U32 & U32) -> Maybe<&1, Bytes>:
+  (+n, +pads) = r
+  unb64.if(Bool.and(U32.is_eq((n .&. 3 : U32), 0), U32.is_le(pads, 2)), s, n, pads)
+
 # Padded base64 (RFC 4648 §4) to bytes. None for a length that is not a multiple of 4,
 # more than two '=', '=' before the end, or a char outside the alphabet.
 def from_base64(+s: String) -> Maybe<&1, Bytes>:
-  +n = count(s, 0)
-  +pads = b64.pads(s, 0)
-  unb64.if(Bool.and(U32.is_eq((n .&. 3 : U32), 0), U32.is_le(pads, 2)), s, n, pads)
+  b64.sized(s, b64.size(s, 0, 0))
 
 # For a digit d, n * 10 + d overflows exactly when (n * 10 + d) / 10 != n in wrapping U32.
 def u32.read.go(n: Nat, r: Array<U32> & U32, +i: U32, +acc: U32, +ok: Bool) -> Maybe<&2, U32>:

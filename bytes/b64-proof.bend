@@ -181,6 +181,15 @@ def b64_canon(ok: Bool, +s: String, +limit: Nat, +hn: MNat.lt(Nat.add(String.len
       %Equal.sym(Array<U32> & Bool, Bytes.unb64.go(s, Tree.reify(U32, Packed.alloc(len)), 0, 0, True{}, len, body), (Tree.reify(U32, unb64_t(s, Packed.alloc(len), 0, 0, len)), unb64_ok(s, 0, True{}, body)), unb64_bridge(s, Packed.alloc(len), 0, 0, True{}, len, body)) : {Hex.dc(Bytes.decoded(len, _)) == True{} : Bool}
       Hex.decoded_canon(unb64_ok(s, 0, True{}, body), len, unb64_t(s, Packed.alloc(len), 0, 0, len), unb64_canon(s, len, Packed.alloc(len), 0, 0, q, Put.alloc_canon(len, limit, hnl, hu), hk0, hq, hw, limit, hnl, hu))
 
+# The combined scan agrees with the length and trailing-padding models.
+def size(+s: String, +n: U32, +run: U32) -> {Bytes.b64.size(s, n, run) == (Bytes.count(s, n), Bytes.b64.pads(s, run)) : U32 & U32}:
+  match s:
+    case SNil{}:
+      {==}
+    case SCon{Chr{+c}, +t}:
+      size(t, (n + 1 : U32), Bool.pick(U32, U32.is_eq(c, 61), (run + 1 : U32), 0))
+
 # from_base64 answers None or a canonical buffer.
 def canonical_from_base64(+s: String, +limit: Nat, +hn: MNat.lt(Nat.add(String.length(s), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {Hex.dc(Bytes.from_base64(s)) == True{} : Bool}:
+  %Equal.sym(U32 & U32, Bytes.b64.size(s, 0, 0), (Bytes.count(s, 0), Bytes.b64.pads(s, 0)), size(s, 0, 0)) : {Hex.dc(Bytes.b64.sized(s, _)) == True{} : Bool}
   b64_canon(Bool.and(U32.is_eq((Bytes.count(s, 0) .&. 3 : U32), 0), U32.is_le(Bytes.b64.pads(s, 0), 2)), s, limit, hn, hu, {==})

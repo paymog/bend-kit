@@ -74,6 +74,19 @@ Versions: Bend 2.0.40, Apple clang 21.0.0, rustc 1.100.1, Go 1.27.4, Bun 1.4.4, 
 
 `String` has no random reads or incremental builds. Its geomean covers the other six operations.
 
+## Hex and base64
+
+Bend 2.0.40 on Apple M4 Pro, 2026-12-30. Best of three fresh processes in ms, using the 6,553,600 UTF-8 bytes from the [encoding bench](../../encoding/bench/README.md). Decode takes their lowercase hex or padded base64 text. The input and output checksums are outside the timer.
+
+| op | before | after | output checksum |
+|---|---:|---:|---:|
+| hex encode | 37.0 | 37.3 | 4003201024 |
+| hex decode | 78.4 | 41.7 | 2586050560 |
+| base64 encode | 24.5 | 24.7 | 1058392095 |
+| base64 decode | 84.2 | 61.5 | 2586050560 |
+
+Hex decode takes two digits per step and grows the buffer as needed, avoiding a length pass over the input list. Base64 decode counts characters and trailing padding in one pass. Reading a whole word per step did not speed up hex encode: the result still needs eight list cells per word.
+
 ## Reading it
 
 - `push` took 2.1 and 8.1 ms. The old build loop allocated a one-byte buffer and checked the array depth on every append (8.3 and 34.6 ms). `push` grows at powers of two starting at four bytes.

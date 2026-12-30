@@ -192,8 +192,9 @@ def unb64if(ok: Bool, +s: String, +n: U32, +pads: U32) -> {hub(L.unb64.if(ok, s,
       decoded(len, L.unb64.go(s, Tree.reify(U32, t0), 0, 0, True{}, len, body))
 
 def from_base64(+s: String) -> {hub(L.from_base64(s)) == Bytes.from_base64(s) : Maybe<&1, Bytes.Bytes>}:
-  %count(s, 0) : {hub(L.from_base64(s)) == Bytes.unb64.if(Bool.and(U32.is_eq((_ .&. 3 : U32), 0), U32.is_le(Bytes.b64.pads(s, 0), 2)), s, _, Bytes.b64.pads(s, 0)) : Maybe<&1, Bytes.Bytes>}
-  %pads(s, 0) : {hub(L.from_base64(s)) == Bytes.unb64.if(Bool.and(U32.is_eq((L.count(s, 0) .&. 3 : U32), 0), U32.is_le(_, 2)), s, L.count(s, 0), _) : Maybe<&1, Bytes.Bytes>}
+  %Equal.sym(U32 & U32, L.b64.size(s, 0, 0), (L.count(s, 0), L.b64.pads(s, 0)), B64p.size(s, 0, 0)) : {hub(L.b64.sized(s, _)) == Bytes.from_base64(s) : Maybe<&1, Bytes.Bytes>}
+  %count(s, 0) : {hub(L.b64.sized(s, (L.count(s, 0), L.b64.pads(s, 0)))) == Bytes.unb64.if(Bool.and(U32.is_eq((_ .&. 3 : U32), 0), U32.is_le(Bytes.b64.pads(s, 0), 2)), s, _, Bytes.b64.pads(s, 0)) : Maybe<&1, Bytes.Bytes>}
+  %pads(s, 0) : {hub(L.b64.sized(s, (L.count(s, 0), L.b64.pads(s, 0)))) == Bytes.unb64.if(Bool.and(U32.is_eq((L.count(s, 0) .&. 3 : U32), 0), U32.is_le(_, 2)), s, L.count(s, 0), _) : Maybe<&1, Bytes.Bytes>}
   unb64if(Bool.and(U32.is_eq((L.count(s, 0) .&. 3 : U32), 0), U32.is_le(L.b64.pads(s, 0), 2)), s, L.count(s, 0), L.b64.pads(s, 0))
 
 # from_base64(to_base64(b)) == Some{b} on the hub import, from the checkout's proof.
