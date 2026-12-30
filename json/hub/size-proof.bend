@@ -5,7 +5,7 @@ import ../value-model.bend as Model
 import ./string-proof.bend as Text
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-kit-json@0.9.3.0/json.bend as Json
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 import ../string-scan-proof.bend as StrScan
 import ./string-scan-proof.bend as StrScan2
 import ../structure-proof.bend as Tr
