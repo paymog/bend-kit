@@ -277,11 +277,42 @@ def verifier() -> IO(Result<&1, &1, Err, String>):
 def state() -> IO(Result<&1, &1, Err, String>):
   random(16)
 
+# SHA-256 gives ten full triples and two bytes. Emit URL characters directly,
+# working backwards so the digest needs neither padding nor a second text pass.
+def digest.char(+v: U32, +shift: Nat) -> Char:
+  Chr{Pure.b64url.code(Bytes.b64.char((U32.shrn(v, shift) .&. 63 : U32)))}
+
+def digest.group(+v: U32, acc: String) -> String:
+  SCon{digest.char(v, 18n), SCon{digest.char(v, 12n), SCon{digest.char(v, 6n), SCon{digest.char(v, 0n), acc}}}}
+
+def digest.groups(n: Nat, +i: U32, r: Array<U32> & U32, acc: String) -> String:
+  match n:
+    case 0n:
+      (a, v) = r
+      digest.group(v, acc)
+    case 1n+k:
+      (a, v) = r
+      +j = (i - 3 : U32)
+      digest.groups(k, j, Bytes.uint.go(3n, Bytes.peek(a, j), j, True{}, 0), digest.group(v, acc))
+
+def digest.tail(r: Array<U32> & U32) -> String:
+  (a, +w) = r
+  +v = (w << 8n : U32)
+  digest.groups(9n, 27, Bytes.uint.go(3n, Bytes.peek(a, 27), 27, True{}, 0),
+    SCon{digest.char(v, 18n), SCon{digest.char(v, 12n), SCon{digest.char(v, 6n), ""}}})
+
+def digest.of(r: Result<&1, &1, U32 & String, U32 & Array<U32>>) -> Result<&1, &1, Err, String>:
+  match r:
+    case Fail{(c, why)}:
+      Fail{ErrCrypto{c, why}}
+    case Done{(len, buf)}:
+      Done{digest.tail(Bytes.uint.go(2n, Bytes.peek(buf, 30), 30, True{}, 0))}
+
 def challenge.words(b: Bytes.Bytes) -> IO(Result<&1, &1, Err, String>):
   Bytes.Bytes{+len, buf} = b
   do IO<Result<&1, &1, Err, String>>:
     r : Result<&1, &1, U32 & String, U32 & Array<U32>> <- Crypto.sha256.words(len, buf)
-    return random.of(r)
+    return digest.of(r)
 
 # §4.2 S256: BASE64URL(SHA256(ASCII(verifier))).
 def challenge(+verifier: String) -> IO(Result<&1, &1, Err, String>):

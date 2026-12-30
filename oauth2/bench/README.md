@@ -5,8 +5,8 @@ This times the two per-request pieces of `oauth2` that run in the client: the PK
 ## Run
 
 ```sh
-python3 run.py      # 3 runs per variant, median
-python3 run.py 5    # 5 runs
+python3 run.py      # best of 5 runs after one warm-up
+python3 run.py 10   # best of 10
 ```
 
 You need `bend`, `clang`, `cargo`, `bun`, `node`, `python3`, and OpenSSL 3. `run.py` builds C against `/opt/homebrew/opt/openssl@3`; set `OPENSSL_PREFIX` for another install. The binaries go to `out/`, which git ignores. It exits non-zero if a build fails or if two languages print different checksums.
@@ -17,7 +17,7 @@ You need `bend`, `clang`, `cargo`, `bun`, `node`, `python3`, and OpenSSL 3. `run
 
 **parse**: **N = 10,000** parses of one token response: a 1,024-char `access_token`, `token_type`, `expires_in` 3600, a `refresh_token`, and a `scope`, about 1.1 KB.
 
-- **Bend**: `O.challenge` (`Crypto.sha256.words` into libcrypto, then `O.b64url`) and `O.parse`, which is `Json.parse.bytes` plus the token fields.
+- **Bend**: `O.challenge` calls libcrypto through `Crypto.sha256.words` and emits unpadded base64url directly from the digest. `O.parse` uses `Json.parse.bytes` and extracts the token fields.
 - **C**: `EVP_Digest` and `EVP_EncodeBlock` in OpenSSL 3 libcrypto. C has no standard JSON parser, so C has no parse time.
 - **Rust**: `Sha256::digest` from `sha2`, `URL_SAFE_NO_PAD` from `base64`, and `serde_json::from_slice` into a `Value`.
 - **Bun and Node**: `createHash("sha256").digest("base64url")` from `node:crypto`, and `JSON.parse` of the decoded body.
@@ -30,17 +30,17 @@ Each program prints the last challenge, and for parse the good count and the las
 
 ## Results
 
-M4 Pro, macOS, arm64, 2026-09-28. Median of three runs (`python3 run.py`). Times are in ms.
+M4 Pro, macOS, arm64, 2026-12-30. Best of five runs after one warm-up (`python3 run.py`), in ms. Each operation runs in a fresh process. Bend used 12 workers (the default) and local siblings from `de4590ccbb`, including bytes 0.4.4.0, encoding 0.6.4.0, json 0.9.4.0 and crypto 0.2.5.0.
 
 | variant | pkce ms | per s | vs fastest | parse ms | per s | vs fastest |
 |---:|---:|---:|---:|---:|---:|---:|
-| C | 4.2 | 2,403,846 | 1.9x | — | — | — |
-| Rust | 2.2 | 4,494,382 | 1.0x | 6.5 | 1,527,417 | 1.3x |
-| Bun | 4.0 | 2,495,633 | 1.8x | 5.1 | 1,945,147 | 1.0x |
-| Node | 6.1 | 1,635,590 | 2.7x | 6.8 | 1,469,076 | 1.3x |
-| Python | 4.3 | 2,318,034 | 1.9x | 17.9 | 560,099 | 3.5x |
-| Bend | 13.3 | 752,375 | 6.0x | 273.3 | 36,591 | 53.2x |
+| C | 2.7 | 3,765,060 | 1.7x | — | — | — |
+| Rust | 1.6 | 6,381,621 | 1.0x | 4.6 | 2,186,270 | 1.3x |
+| Bun | 2.2 | 4,636,069 | 1.4x | 3.4 | 2,923,122 | 1.0x |
+| Node | 5.6 | 1,776,514 | 3.6x | 7.1 | 1,405,086 | 2.1x |
+| Python | 3.4 | 2,948,113 | 2.2x | 17.3 | 579,072 | 5.0x |
+| Bend | 8.2 | 1,217,458 | 5.2x | 190.9 | 52,376 | 55.8x |
 
-Bend's pkce time is one libcrypto call per challenge plus base64url over a 44-char `String`. Its parse time is pure-Bend JSON over `Bytes` and the token fields as `String`s: 28 µs per reply, far below one network round trip to a token endpoint.
+In separate Bend runs, JSON decoding and counting the five fields took 33 ms. Decoding their values into `String`s raised that to 175 ms. Most of the response is the 1,024-character access token, which needs one list cell per character.
 
-Versions: Bend 2.0.32, Apple clang, Rust (`sha2` 0.10, `base64` 0.22, `serde_json` 1), Bun, Node 24.0.1, Python 3.
+Versions: Bend 2.0.40, Apple clang 21.0.0, Rust 1.100.1 (`sha2` 0.10, `base64` 0.22, `serde_json` 1), Bun 1.4.4, Node 24.22.1, Python 3.15.2.

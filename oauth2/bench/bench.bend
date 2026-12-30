@@ -68,14 +68,31 @@ def body() -> String:
 def lap(+op: String, t0: Time.Duration, t1: Time.Duration, +out: String) -> IO(Unit):
   IO.print(op ++ "\t" ++ Time.Duration.show_ms(Time.Duration.sub(t1, t0)) ++ "\t" ++ out)
 
-def main() -> IO(Unit):
-  +b = body()
+def pkce() -> IO(Unit):
   do IO<Unit>:
     t0 : Time.Duration <- Time.mono()
     v : String <- chain(10000n, "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
     t1 : Time.Duration <- Time.mono()
     lap("pkce", t0, t1, v)
+
+def parse() -> IO(Unit):
+  +b = body()
+  do IO<Unit>:
     t2 : Time.Duration <- Time.mono()
     r : U32 & Maybe<&2, O.Token> <- IO.pure(U32 & Maybe<&2, O.Token>, parses(10000n, (0, None{}), Bytes.slice(Bytes.from_string(b), 0, 4294967295)))
     t3 : Time.Duration <- Time.mono()
     lap("parse", t2, t3, sum(r))
+
+def run(args: List<&1, String>) -> IO(Unit):
+  match args:
+    case program <> "pkce" <> Nil{}:
+      pkce()
+    case program <> "parse" <> Nil{}:
+      parse()
+    case _:
+      IO.die(Unit, 1, "expected pkce or parse")
+
+def main() -> IO(Unit):
+  do IO<Unit>:
+    args : List<&1, String> <- IO.args()
+    run(args)
