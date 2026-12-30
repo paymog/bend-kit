@@ -12,6 +12,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 - `int` 0.3.2.0: speed up `U64` and `I64` division, remainder, and radix formatting.
 - `bytes` 0.4.3.0: add `push` for single octets and skip the rest of a search window when its first byte differs.
 - `bignum` 0.1.1.0: speed up integer multiplication and division by combining limb passes.
+- `markdown` 0.3.13.0: render CommonMark and GitHub Flavored Markdown faster by skipping unrelated block and link scans.
 - `fmt` 0.1.1.0: print shortest `F32` text faster with fixed-width arithmetic.
 - `collections` 0.4.1.0: speed up map lookups and updates and heap pushes and pops.
 - `hash` 0.4.3.0: speed up Adler-32 and 64-bit FNV-1a.
