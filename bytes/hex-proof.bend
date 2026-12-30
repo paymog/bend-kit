@@ -1,12 +1,12 @@
 # from_hex makes canonical buffers, and from_hex(to_hex(b)) == Some{b} for canonical b.
 import Base
+import ./buffer-model.bend as Buffer
 import ./bytes.bend as Bytes
 import ./append-proof.bend as Packed
 import ./put-proof.bend as Put
 import ./canonical-model.bend as Model
 import ./ops-proof.bend as Ops
 import ./reverse-proof.bend as Reverse
-import ../bits/array-proof.bend as Bound
 import ../lemmas/array.bend as Tree
 import ../bits/field-proof.bend as Field
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
@@ -21,79 +21,6 @@ def dc(m: Maybe<&1, Bytes.Bytes>) -> Bool:
     case Some{b}:
       Bytes.canonical(b)
 
-def poke_when(write: Bool, +t: Tree.Tree<U32>, +i: U32, +v: U32) -> Tree.Tree<U32>:
-  match write:
-    case True{}:
-      Packed.poke(t, i, v)
-    case False{}:
-      t
-
-def poke_when_bridge(write: Bool, +t: Tree.Tree<U32>, +i: U32, +v: U32) -> {Bytes.poke.when(write, Tree.reify(U32, t), i, v) == Tree.reify(U32, poke_when(write, t, i, v)) : Array<U32>}:
-  match write:
-    case True{}:
-      Packed.poke_bridge(t, i, v)
-    case False{}:
-      {==}
-
-# unhex.go on the tree model, and its flag apart.
-def unhex_t(s: String, +t: Tree.Tree<U32>, +i: U32, +hi: U32) -> Tree.Tree<U32>:
-  match s:
-    case SNil{}:
-      t
-    case SCon{Chr{+c}, rest}:
-      +d = Bytes.unnibble(c)
-      unhex_t(rest, poke_when(U32.is_eq((i .&. 1 : U32), 1), t, (i >> 1n : U32), ((hi << 4n) .|. d : U32)), (i + 1 : U32), d)
-
-def unhex_ok(s: String, +ok: Bool) -> Bool:
-  match s:
-    case SNil{}:
-      ok
-    case SCon{Chr{+c}, rest}:
-      unhex_ok(rest, Bool.and(ok, U32.is_lt(Bytes.unnibble(c), 16)))
-
-def unhex_bridge(+s: String, +t: Tree.Tree<U32>, +i: U32, +hi: U32, +ok: Bool) -> {Bytes.unhex.go(s, Tree.reify(U32, t), i, hi, ok) == (Tree.reify(U32, unhex_t(s, t, i, hi)), unhex_ok(s, ok)) : Array<U32> & Bool}:
-  match s:
-    case SNil{}:
-      {==}
-    case SCon{Chr{+c}, +rest}:
-      +d = Bytes.unnibble(c)
-      +w = U32.is_eq((i .&. 1 : U32), 1)
-      +k = (i >> 1n : U32)
-      +v = ((hi << 4n) .|. d : U32)
-      %Equal.sym(Array<U32>, Bytes.poke.when(w, Tree.reify(U32, t), k, v), Tree.reify(U32, poke_when(w, t, k, v)), poke_when_bridge(w, t, k, v)) : {Bytes.unhex.go(rest, _, (i + 1 : U32), d, Bool.and(ok, U32.is_lt(d, 16))) == (Tree.reify(U32, unhex_t(s, t, i, hi)), unhex_ok(s, ok)) : Array<U32> & Bool}
-      unhex_bridge(rest, poke_when(w, t, k, v), (i + 1 : U32), d, Bool.and(ok, U32.is_lt(d, 16)))
-
-def when_canon(w: Bool, +len: U32, +t: Tree.Tree<U32>, +k: U32, +v: U32, +h: Put.Canon(len, t), +ek: {U32.is_lt(k, len) == True{} : Bool}, +limit: Nat, +hn: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> Put.Canon(len, poke_when(w, t, k, v)):
-  match w:
-    case True{}:
-      Put.poke_canon(len, t, k, v, h, ek, limit, hn, hu)
-    case False{}:
-      h
-
-def div2_lt(+i: U32, +cap: Nat, h: MNat.lt(U32.to_nat(i), Nat.mul(cap, 2n))) -> MNat.lt(U32.to_nat(U32.shrn(i, 1n)), cap):
-  %Equal.sym(Nat, U32.to_nat(U32.shrn(i, 1n)), Nat.div(U32.to_nat(i), 2n), Field.shrn_nat(i, 1n)) : MNat.lt(_, cap)
-  MNat.lt_of_not_le(cap, Nat.div(U32.to_nat(i), 2n),
-    Equal.trans(Bool, Nat.is_le(cap, Nat.div(U32.to_nat(i), 2n)), Nat.is_le(Nat.mul(cap, 2n), U32.to_nat(i)), False{}, MNat.le_div_iff_mul_le(cap, U32.to_nat(i), 1n), MNat.not_le_of_lt(U32.to_nat(i), Nat.mul(cap, 2n), h)))
-
-# Every write of unhex.go lands at i/2 < len while i + |s| <= 2 len.
-def unhex_canon(s: String, +len: U32, +t: Tree.Tree<U32>, +i: U32, +hi: U32, +h: Put.Canon(len, t), +hb: MNat.le(Nat.add(U32.to_nat(i), String.length(s)), Nat.mul(U32.to_nat(len), 2n)), +hw: MNat.lt(Nat.mul(U32.to_nat(len), 2n), Lemmas.pow2(32n)), +limit: Nat, +hn: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> Put.Canon(len, unhex_t(s, t, i, hi)):
-  match s:
-    case SNil{}:
-      h
-    case SCon{Chr{+c}, +rest}:
-      +xi = U32.to_nat(i)
-      +l2 = Nat.mul(U32.to_nat(len), 2n)
-      +hb1 : MNat.le(1n+Nat.add(xi, String.length(rest)), l2) = (%MNat.add_succ(xi, String.length(rest)) : MNat.le(_, l2); hb)
-      +h1 : MNat.le(1n+xi, l2) = MNat.le_trans(1n+xi, 1n+Nat.add(xi, String.length(rest)), l2, MNat.succ_le_succ(xi, Nat.add(xi, String.length(rest)), MNat.le_add_right(xi, String.length(rest))), hb1)
-      +ek = Put.is_lt_of((i >> 1n : U32), len, U32.to_nat((i >> 1n : U32)), {==}, div2_lt(i, U32.to_nat(len), MNat.lt_of_succ_le(xi, l2, h1)))
-      +e1 = Packed.add_one_nat(i, MNat.lt_of_le_of_lt(1n+xi, l2, Lemmas.pow2(32n), h1, hw))
-      +hb2 : MNat.le(Nat.add(U32.to_nat((i + 1 : U32)), String.length(rest)), l2) = (%Equal.sym(Nat, U32.to_nat((i + 1 : U32)), 1n+xi, e1) : MNat.le(Nat.add(_, String.length(rest)), l2); hb1)
-      +d = Bytes.unnibble(c)
-      +w = U32.is_eq((i .&. 1 : U32), 1)
-      +k = (i >> 1n : U32)
-      +v = ((hi << 4n) .|. d : U32)
-      unhex_canon(rest, len, poke_when(w, t, k, v), (i + 1 : U32), d, when_canon(w, len, t, k, v, h, ek, limit, hn, hu), hb2, hw, limit, hn, hu)
-
 def decoded_canon(ok: Bool, +len: U32, +t: Tree.Tree<U32>, +h: Put.Canon(len, t)) -> {dc(Bytes.decoded(len, (Tree.reify(U32, t), ok))) == True{} : Bool}:
   match ok:
     case True{}:
@@ -101,40 +28,121 @@ def decoded_canon(ok: Bool, +len: U32, +t: Tree.Tree<U32>, +h: Put.Canon(len, t)
     case False{}:
       {==}
 
-# An even n is twice n >> 1.
-def half_even(+n: U32, ee: {U32.is_eq((n .&. 1 : U32), 0) == True{} : Bool}) -> {Nat.mul(U32.to_nat((n >> 1n : U32)), 2n) == U32.to_nat(n) : Nat}:
-  +x = U32.to_nat(n)
-  +q = Nat.div(x, 2n)
-  +e0 : {U32.to_nat((n .&. 1 : U32)) == 0n : Nat} = Equal.cong(U32, Nat, y => U32.to_nat(y), (n .&. 1 : U32), 0, Packed.u32_eq_true((n .&. 1 : U32), 0, ee))
-  +em : {Nat.mod(x, 2n) == 0n : Nat} = Equal.trans(Nat, Nat.mod(x, 2n), U32.to_nat((n .&. 1 : U32)), 0n, Equal.sym(Nat, U32.to_nat((n .&. 1 : U32)), Nat.mod(x, 2n), Field.mask_mod(n, 1, {==})), e0)
-  %Equal.sym(Nat, U32.to_nat((n >> 1n : U32)), q, Field.shrn_nat(n, 1n)) : {Nat.mul(_, 2n) == x : Nat}
-  %MNat.add_zero(Nat.mul(q, 2n)) : {_ == x : Nat}
-  %em : {Nat.add(Nat.mul(q, 2n), _) == x : Nat}
-  MNat.div_mod_eq(x, 1n)
+def to_pow(+x: Nat, +p: Nat, +hp: {p == Lemmas.pow2(32n) : Nat}, h: MNat.lt(x, p)) -> MNat.lt(x, Lemmas.pow2(32n)):
+  %hp : MNat.lt(x, _)
+  h
 
-def hex_canon(even: Bool, +s: String, +limit: Nat, +hn: MNat.lt(Nat.add(String.length(s), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n)), +ee: {U32.is_eq((Bytes.count(s, 0) .&. 1 : U32), 0) == even : Bool}) -> {dc(Bytes.unhex.if(even, s, Bytes.count(s, 0))) == True{} : Bool}:
-  match even:
+def lt_rw(+a: Nat, +b: Nat, +c: Nat, e: {a == b : Nat}, h: MNat.lt(a, c)) -> MNat.lt(b, c):
+  %e : MNat.lt(_, c)
+  h
+
+# Each pair is an append of a singleton. The runtime writes it directly.
+def one(+v: U32) -> Tree.Tree<U32>:
+  Packed.poke(Packed.alloc(1), 0, v)
+
+def next(+i: U32, +a: Tree.Tree<U32>, +v: U32) -> Tree.Tree<U32>:
+  Packed.append(i, a, 1, one(v))
+
+def add_zero.of(+i: U32, +j: U32, +e: {Nat.add(U32.to_nat(i), U32.to_nat(j)) == U32.to_nat(i) : Nat}) -> {(i + j : U32) == i : U32}:
+  +x = U32.to_nat(i)
+  +y = Nat.add(x, U32.to_nat(j))
+  +h = lt_rw(x, y, Lemmas.pow2(32n), Equal.sym(Nat, y, x, e), Lemmas.u32_to_nat_lt(i))
+  Lemmas.u32_to_nat_inj((i + j : U32), i, Equal.trans(Nat, U32.to_nat((i + j : U32)), y, x, Lemmas.u32_add_nat(i, j, h), e))
+
+def add_zero(+i: U32) -> {(i + 0 : U32) == i : U32}:
+  add_zero.of(i, 0, MNat.add_zero(U32.to_nat(i)))
+
+def copy_one(aligned: Bool, +i: U32, +a: Tree.Tree<U32>, +v: U32) -> {Packed.copy.dst(aligned, 1, one(v), a, 0, i) == Packed.poke(a, i, Bytes.b8(v)) : Tree.Tree<U32>}:
+  match aligned:
+    case False{}:
+      Equal.cong(U32, Tree.Tree<U32>, x => Packed.poke(a, i, x), Packed.peek(one(v), 0), Bytes.b8(v), Packed.poke_same(Packed.alloc(1), 0, v))
+    case True{}:
+      %add_zero(i) : {Packed.poke(a, (i + 0 : U32), Packed.peek(one(v), 0)) == Packed.poke(a, _, Bytes.b8(v)) : Tree.Tree<U32>}
+      Equal.cong(U32, Tree.Tree<U32>, x => Packed.poke(a, (i + 0 : U32), x), Packed.peek(one(v), 0), Bytes.b8(v), Packed.poke_same(Packed.alloc(1), 0, v))
+
+def cap(+i: U32) -> U32:
+  U32.shln(1, Bytes.depth(Bytes.words(i)))
+
+def cap_step(fits: Bool, +i: U32, +n: U32, +limit: Nat, +hi: MNat.lt(Nat.add(U32.to_nat(i), 3n), limit), +hn: MNat.lt(Nat.add(U32.to_nat(n), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n)), +hle: MNat.le(U32.to_nat(i), U32.to_nat(n)), +e: {Bytes.room(i, n) == fits : Bool}) -> {Bytes.unhex.cap(fits, cap(i), n) == cap(n) : U32}:
+  match fits:
+    case True{}:
+      %Buffer.depth_room(i, n, limit, hi, hn, hu, hle, e) : {U32.shln(1, _) == cap(n) : U32}
+      {==}
     case False{}:
       {==}
-    case True{}:
-      +n = Bytes.count(s, 0)
-      +l = (n >> 1n : U32)
-      +x = U32.to_nat(n)
-      +ln = U32.to_nat(l)
-      +en : {x == String.length(s) : Nat} = Packed.canonical_length(s, limit, hn, hu)
-      +el : {Nat.mul(ln, 2n) == x : Nat} = half_even(n, ee)
-      +els : {Nat.mul(ln, 2n) == String.length(s) : Nat} = Equal.trans(Nat, Nat.mul(ln, 2n), x, String.length(s), el, en)
-      +hle : MNat.le(ln, String.length(s)) = (%els : MNat.le(ln, _); %Equal.sym(Nat, Nat.mul(ln, 2n), Nat.add(ln, ln), MNat.mul_two(ln)) : MNat.le(ln, _); MNat.le_add_right(ln, ln))
-      +hnl : MNat.lt(Nat.add(ln, 3n), limit) = MNat.lt_of_le_of_lt(Nat.add(ln, 3n), Nat.add(String.length(s), 3n), limit, MNat.add_le_add_right(ln, String.length(s), 3n, hle), hn)
-      +hb : MNat.le(Nat.add(U32.to_nat(0), String.length(s)), Nat.mul(ln, 2n)) = (%Equal.sym(Nat, Nat.mul(ln, 2n), String.length(s), els) : MNat.le(String.length(s), _); MNat.le_refl(String.length(s)))
-      +hw : MNat.lt(Nat.mul(ln, 2n), Lemmas.pow2(32n)) = (%Equal.sym(Nat, Nat.mul(ln, 2n), x, el) : MNat.lt(_, Lemmas.pow2(32n)); Lemmas.u32_to_nat_lt(n))
-      %Packed.fresh_bridge(Bytes.depth(Bytes.words(l))) : {dc(Bytes.decoded(l, Bytes.unhex.go(s, _, 0, 0, True{}))) == True{} : Bool}
-      %Equal.sym(Array<U32> & Bool, Bytes.unhex.go(s, Tree.reify(U32, Packed.alloc(l)), 0, 0, True{}), (Tree.reify(U32, unhex_t(s, Packed.alloc(l), 0, 0)), unhex_ok(s, True{})), unhex_bridge(s, Packed.alloc(l), 0, 0, True{})) : {dc(Bytes.decoded(l, _)) == True{} : Bool}
-      decoded_canon(unhex_ok(s, True{}), l, unhex_t(s, Packed.alloc(l), 0, 0), unhex_canon(s, l, Packed.alloc(l), 0, 0, Put.alloc_canon(l, limit, hnl, hu), hb, hw, limit, hnl, hu))
+
+def run(+s: String, +i: U32, +a: Tree.Tree<U32>, +ok: Bool) -> Maybe<&1, Bytes.Bytes>:
+  Bytes.unhex.go(s, Tree.reify(U32, a), i, cap(i), ok)
+
+def val(+c: U32, +d: U32) -> U32:
+  ((Bytes.unnibble(c) << 4n) .|. Bytes.unnibble(d) : U32)
+
+def valid(+c: U32, +d: U32, +ok: Bool) -> Bool:
+  Bool.and(Bool.and(ok, U32.is_lt(Bytes.unnibble(c), 16)), U32.is_lt(Bytes.unnibble(d), 16))
+
+def room1(+i: U32, +limit: Nat) -> Data:
+  MNat.lt(1n+Nat.add(U32.to_nat(i), 3n), limit)
+
+def inc(+i: U32, +limit: Nat, +h: room1(i, limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {U32.to_nat((i + 1 : U32)) == 1n+U32.to_nat(i) : Nat}:
+  +x = U32.to_nat(i)
+  Packed.add_one_nat(i, MNat.lt_of_lt_of_le(1n+x, limit, Lemmas.pow2(32n), MNat.lt_of_le_of_lt(1n+x, 1n+Nat.add(x, 3n), limit, MNat.succ_le_succ(x, Nat.add(x, 3n), MNat.le_add_right(x, 3n)), h), hu))
+
+def step(+s: String, +c: U32, +d: U32, +i: U32, +a: Tree.Tree<U32>, +ok: Bool, +limit: Nat, +h: room1(i, limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {run(SCon{Chr{c}, SCon{Chr{d}, s}}, i, a, ok) == run(s, (i + 1 : U32), next(i, a, val(c, d)), valid(c, d, ok)) : Maybe<&1, Bytes.Bytes>}:
+  +n = (i + 1 : U32)
+  +x = U32.to_nat(i)
+  +v = val(c, d)
+  +o = valid(c, d, ok)
+  +en = inc(i, limit, h, hu)
+  +le : MNat.le(x, U32.to_nat(n)) = (%Equal.sym(Nat, U32.to_nat(n), 1n+x, en) : MNat.le(x, _); MNat.le_of_lt(x, 1n+x, MNat.lt_succ_self(x)))
+  +hn : MNat.lt(Nat.add(U32.to_nat(n), 3n), limit) = (%Equal.sym(Nat, U32.to_nat(n), 1n+x, en) : MNat.lt(Nat.add(_, 3n), limit); h)
+  +hi = MNat.lt_of_le_of_lt(Nat.add(x, 3n), Nat.add(U32.to_nat(n), 3n), limit, MNat.add_le_add_right(x, U32.to_nat(n), 3n, le), hn)
+  +g = Packed.grow(i, a, n)
+  %cap_step(Bytes.room(i, n), i, n, limit, hi, hn, hu, le, {==}) : {Bytes.unhex.go(s, Bytes.poke(Bytes.grow(i, Tree.reify(U32, a), n), i, Bytes.b8(v)), n, Bytes.unhex.cap(Bytes.room(i, n), cap(i), n), o) == Bytes.unhex.go(s, Tree.reify(U32, next(i, a, v)), n, _, o) : Maybe<&1, Bytes.Bytes>}
+  %Equal.sym(Tree.Tree<U32>, next(i, a, v), Packed.poke(g, i, Bytes.b8(v)), copy_one(U32.is_eq((i .&. 3 : U32), 0), i, g, v)) : {Bytes.unhex.go(s, Bytes.poke(Bytes.grow(i, Tree.reify(U32, a), n), i, Bytes.b8(v)), n, Bytes.unhex.cap(Bytes.room(i, n), cap(i), n), o) == Bytes.unhex.go(s, Tree.reify(U32, _), n, Bytes.unhex.cap(Bytes.room(i, n), cap(i), n), o) : Maybe<&1, Bytes.Bytes>}
+  %Equal.sym(Array<U32>, Bytes.grow(i, Tree.reify(U32, a), n), Tree.reify(U32, g), Packed.grow_bridge(i, a, n)) : {Bytes.unhex.go(s, Bytes.poke(_, i, Bytes.b8(v)), n, Bytes.unhex.cap(Bytes.room(i, n), cap(i), n), o) == Bytes.unhex.go(s, Tree.reify(U32, Packed.poke(g, i, Bytes.b8(v))), n, Bytes.unhex.cap(Bytes.room(i, n), cap(i), n), o) : Maybe<&1, Bytes.Bytes>}
+  Equal.cong(Array<U32>, Maybe<&1, Bytes.Bytes>, buf => Bytes.unhex.go(s, buf, n, Bytes.unhex.cap(Bytes.room(i, n), cap(i), n), o), Bytes.poke(Tree.reify(U32, g), i, Bytes.b8(v)), Tree.reify(U32, Packed.poke(g, i, Bytes.b8(v))), Packed.poke_bridge(g, i, Bytes.b8(v)))
+
+def text(+i: U32, +a: Tree.Tree<U32>) -> String:
+  Bytes.to_string(Bytes.Bytes{i, Tree.reify(U32, a)})
+
+def append_one(+i: U32, +a: Tree.Tree<U32>, +v: U32, +ha: Put.Canon(i, a), +limit: Nat, +h: room1(i, limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {text((i + 1 : U32), next(i, a, v)) == text(i, a) ++ text(1, one(v)) : String} & Put.Canon((i + 1 : U32), next(i, a, v)):
+  +x = U32.to_nat(i)
+  +h4 = MNat.lt_of_le_of_lt(4n, 1n+Nat.add(x, 3n), limit, MNat.succ_le_succ(3n, Nat.add(x, 3n), MNat.le_add_left(3n, x)), h)
+  +hb = Put.poke_canon(1, Packed.alloc(1), 0, v, Put.alloc_canon(1, limit, h4, hu), {==}, limit, h4, hu)
+  +hn : MNat.lt(Nat.add(Nat.add(x, 1n), 3n), limit) = (%MNat.add_comm(1n, x) : MNat.lt(Nat.add(_, 3n), limit); h)
+  Buffer.append_tree(i, a, 1, one(v), ha, hb, limit, hn, hu)
+
+def next_canon(+i: U32, +a: Tree.Tree<U32>, +v: U32, +ha: Put.Canon(i, a), +limit: Nat, +h: room1(i, limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> Put.Canon((i + 1 : U32), next(i, a, v)):
+  Ops.snd({text((i + 1 : U32), next(i, a, v)) == text(i, a) ++ text(1, one(v)) : String}, Put.Canon((i + 1 : U32), next(i, a, v)), append_one(i, a, v, ha, limit, h, hu))
+
+def tail_bound(+m: Nat, +i: U32, +limit: Nat, +h: room1(i, limit), +hu: MNat.le(limit, Lemmas.pow2(32n)), +end: MNat.lt(1n+Nat.add(m, Nat.add(U32.to_nat(i), 3n)), limit)) -> MNat.lt(Nat.add(m, Nat.add(U32.to_nat((i + 1 : U32)), 3n)), limit):
+  +x = U32.to_nat(i)
+  %Equal.sym(Nat, U32.to_nat((i + 1 : U32)), 1n+x, inc(i, limit, h, hu)) : MNat.lt(Nat.add(m, Nat.add(_, 3n)), limit)
+  %Equal.sym(Nat, Nat.add(m, 1n+Nat.add(x, 3n)), 1n+Nat.add(m, Nat.add(x, 3n)), MNat.add_succ(m, Nat.add(x, 3n))) : MNat.lt(_, limit)
+  end
+
+def room_at(+m: Nat, +i: U32, +limit: Nat, +end: MNat.lt(1n+Nat.add(m, Nat.add(U32.to_nat(i), 3n)), limit)) -> room1(i, limit):
+  +x = Nat.add(U32.to_nat(i), 3n)
+  MNat.lt_of_le_of_lt(1n+x, 1n+Nat.add(m, x), limit, MNat.succ_le_succ(x, Nat.add(m, x), MNat.le_add_left(x, m)), end)
+
+def unhex_canon(+s: String, +i: U32, +a: Tree.Tree<U32>, +ok: Bool, +ha: Put.Canon(i, a), +limit: Nat, +hn: MNat.lt(Nat.add(String.length(s), Nat.add(U32.to_nat(i), 3n)), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {dc(run(s, i, a, ok)) == True{} : Bool}:
+  match s:
+    case SNil{}:
+      decoded_canon(ok, i, a, ha)
+    case SCon{Chr{c}, SNil{}}:
+      {==}
+    case SCon{Chr{+c}, SCon{Chr{+d}, +t}}:
+      +m = String.length(t)
+      +x = Nat.add(m, Nat.add(U32.to_nat(i), 3n))
+      +end = MNat.lt_of_le_of_lt(1n+x, 2n+x, limit, MNat.le_of_lt(1n+x, 2n+x, MNat.lt_succ_self(1n+x)), hn)
+      +h = room_at(m, i, limit, end)
+      %Equal.sym(Maybe<&1, Bytes.Bytes>, run(s, i, a, ok), run(t, (i + 1 : U32), next(i, a, val(c, d)), valid(c, d, ok)), step(t, c, d, i, a, ok, limit, h, hu)) : {dc(_) == True{} : Bool}
+      unhex_canon(t, (i + 1 : U32), next(i, a, val(c, d)), valid(c, d, ok), next_canon(i, a, val(c, d), ha, limit, h, hu), limit, tail_bound(m, i, limit, h, hu, end), hu)
 
 # from_hex answers None or a canonical buffer.
 def canonical_from_hex(+s: String, +limit: Nat, +hn: MNat.lt(Nat.add(String.length(s), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {dc(Bytes.from_hex(s)) == True{} : Bool}:
-  hex_canon(U32.is_eq((Bytes.count(s, 0) .&. 1 : U32), 0), s, limit, hn, hu, {==})
+  +h = MNat.lt_of_le_of_lt(3n, Nat.add(String.length(s), 3n), limit, MNat.le_add_left(3n, String.length(s)), hn)
+  unhex_canon(s, 0, Packed.alloc(0), True{}, Put.alloc_canon(0, limit, h, hu), limit, hn, hu)
 
 # The hex digits of each byte, two per byte, as to_hex writes them.
 def hexs(s: String) -> String:
@@ -143,13 +151,6 @@ def hexs(s: String) -> String:
       SNil{}
     case SCon{Chr{+c}, tail}:
       SCon{Bytes.nibble(U32.shrn(c, 4n)), SCon{Bytes.nibble((c .&. 15 : U32)), hexs(tail)}}
-
-def len_hexs(+s: String) -> {String.length(hexs(s)) == Nat.double(String.length(s)) : Nat}:
-  match s:
-    case SNil{}:
-      {==}
-    case SCon{Chr{+c}, +tail}:
-      Equal.cong(Nat, Nat, x => 2n+x, String.length(hexs(tail)), Nat.double(String.length(tail)), len_hexs(tail))
 
 def hex_go_model(n: Nat, +t: Tree.Tree<U32>, +i: U32, +acc: String, +v: U32) -> {Bytes.hex.go(n, (Tree.reify(U32, t), v), i, hexs(acc)) == hexs(Packed.to.go(n, t, i, acc, v)) : String}:
   match n:
@@ -709,51 +710,6 @@ def facts(+s: String) -> Facts(s):
     case SCon{Chr{+c}, +tail}:
       (byte_of(c), facts(tail))
 
-# Every digit of hexs(mask(s)) is a hex digit.
-def hex_ok(s: String, f: Facts(s)) -> {unhex_ok(hexs(Packed.mask(s)), True{}) == True{} : Bool}:
-  match s:
-    case SNil{}:
-      {==}
-    case SCon{Chr{+c}, +tail}:
-      (bf, ft) = f
-      (l1, rest) = bf
-      (l2, ev) = rest
-      +v = Bytes.b8(c)
-      %Equal.sym(Bool, U32.is_lt(Bytes.unnibble(nib(U32.shrn(v, 4n))), 16), True{}, l1) : {unhex_ok(hexs(Packed.mask(tail)), Bool.and(Bool.and(True{}, _), U32.is_lt(Bytes.unnibble(nib((v .&. 15 : U32))), 16))) == True{} : Bool}
-      %Equal.sym(Bool, U32.is_lt(Bytes.unnibble(nib((v .&. 15 : U32))), 16), True{}, l2) : {unhex_ok(hexs(Packed.mask(tail)), Bool.and(Bool.and(True{}, True{}), _)) == True{} : Bool}
-      hex_ok(tail, ft)
-
-# Moves a bound across an equality; c stays folded.
-def lt_rw(+a: Nat, +b: Nat, +c: Nat, e: {a == b : Nat}, h: MNat.lt(a, c)) -> MNat.lt(b, c):
-  %e : MNat.lt(_, c)
-  h
-
-# A bound p known to be 2^32, kept folded behind a variable.
-def to_pow(+x: Nat, +p: Nat, +hp: {p == Lemmas.pow2(32n) : Nat}, h: MNat.lt(x, p)) -> MNat.lt(x, Lemmas.pow2(32n)):
-  %hp : MNat.lt(x, _)
-  h
-
-# Parity of an index i whose value is known.
-def bit_eq(+i: U32, +k: U32, +b: Nat, +e: {Nat.mod(U32.to_nat(i), 2n) == b : Nat}) -> {U32.is_eq((i .&. 1 : U32), k) == Nat.is_eq(b, U32.to_nat(k)) : Bool}:
-  Equal.trans(Bool, U32.is_eq((i .&. 1 : U32), k), Nat.is_eq(U32.to_nat((i .&. 1 : U32)), U32.to_nat(k)), Nat.is_eq(b, U32.to_nat(k)), Lemmas.u32_is_eq_nat((i .&. 1 : U32), k),
-    Equal.cong(Nat, Bool, x => Nat.is_eq(x, U32.to_nat(k)), U32.to_nat((i .&. 1 : U32)), b, Equal.trans(Nat, U32.to_nat((i .&. 1 : U32)), Nat.mod(U32.to_nat(i), 2n), b, Field.mask_mod(i, 1, {==}), e)))
-
-def mod_double(+j: Nat) -> {Nat.mod(Nat.double(j), 2n) == 0n : Nat}:
-  %Equal.sym(Nat, Nat.double(j), Nat.mul(2n, j), MNat.double_eq_two_mul(j)) : {Nat.mod(_, 2n) == 0n : Nat}
-  MNat.mul_mod_right(2n, j)
-
-def mod_odd(+j: Nat) -> {Nat.mod(1n+Nat.double(j), 2n) == 1n : Nat}:
-  %Equal.sym(Nat, Nat.double(j), Nat.mul(2n, j), MNat.double_eq_two_mul(j)) : {Nat.mod(1n+_, 2n) == 1n : Nat}
-  MNat.add_mul_mod_self_left(1n, 2n, j)
-
-def div_odd(+j: Nat) -> {Nat.div(1n+Nat.double(j), 2n) == j : Nat}:
-  %Equal.sym(Nat, Nat.double(j), Nat.mul(2n, j), MNat.double_eq_two_mul(j)) : {Nat.div(1n+_, 2n) == j : Nat}
-  MNat.add_mul_div_left(1n, j, 1n)
-
-def div_double(+j: Nat) -> {Nat.div(Nat.double(j), 2n) == j : Nat}:
-  %Equal.sym(Nat, Nat.double(j), Nat.mul(2n, j), MNat.double_eq_two_mul(j)) : {Nat.div(_, 2n) == j : Nat}
-  MNat.mul_div_cancel_left(j, 1n)
-
 # The byte string after writing y from index j.
 def write_s(y: String, s: String, +j: Nat) -> String:
   match y:
@@ -805,59 +761,44 @@ def take_write(y: String, +s: String, +j: Nat, +h: MNat.le(Nat.add(j, String.len
           Equal.cong(String, String, x => x ++ r, Model.take_s(1n+j, u), Model.take_s(j, s) ++ SCon{c, SNil{}}, take_upd_last(j, s, c, hj)),
           Packed.append_assoc(Model.take_s(j, s), SCon{c, SNil{}}, r)))
 
-# One byte: the even digit writes nothing, the odd one writes the byte.
-def hex_step(w0: Bool, w1: Bool, +rest: String, +t: Tree.Tree<U32>, +k0: U32, +v0: U32, +k: U32, +w: U32, +i2: U32, +d2: U32, +rhs: String, e0: {w0 == False{} : Bool}, e1: {w1 == True{} : Bool}, h: {Model.bytes_of(unhex_t(rest, Packed.poke(t, k, w), i2, d2)) == rhs : String}) -> {Model.bytes_of(unhex_t(rest, poke_when(w1, poke_when(w0, t, k0, v0), k, w), i2, d2)) == rhs : String}:
-  match w0:
-    case True{}:
-      Empty.absurd({Model.bytes_of(unhex_t(rest, poke_when(w1, poke_when(True{}, t, k0, v0), k, w), i2, d2)) == rhs : String}, MBool.false_ne_true()(Equal.sym(Bool, True{}, False{}, e0)))
-    case False{}:
-      match w1:
-        case True{}:
-          h
-        case False{}:
-          Empty.absurd({Model.bytes_of(unhex_t(rest, poke_when(False{}, poke_when(False{}, t, k0, v0), k, w), i2, d2)) == rhs : String}, MBool.false_ne_true()(e1))
+# Writing the recovered byte extends the decoded prefix by exactly that byte.
+def one_text(+v: U32) -> {text(1, one(v)) == SCon{Chr{Bytes.b8(v)}, SNil{}} : String}:
+  %Equal.sym(String, text(1, one(v)), Packed.to_string(1, one(v)), Packed.to_bridge(1, one(v))) : {_ == SCon{Chr{Bytes.b8(v)}, SNil{}} : String}
+  Equal.cong(U32, String, x => SCon{Chr{x}, SNil{}}, Packed.peek(one(v), 0), Bytes.b8(v), Packed.poke_same(Packed.alloc(1), 0, v))
 
-# unhex.go over hexs(mask(y)) from i = 2j writes mask(y) from byte j.
-def hex_walk(y: String, +d: Nat, +t: Tree.Tree<U32>, +i: U32, +j: Nat, +hi: U32, f: Facts(y), +eij: {U32.to_nat(i) == Nat.double(j) : Nat}, hs: Bound.shape(d, Packed.as_bits(t)) & Bound.shape(d, Packed.as_bits(t)), +hd: MNat.lt(d, 31n), +hc: MNat.le(Nat.add(j, String.length(y)), Nat.mul(Lemmas.pow2(d), 4n)), +p: Nat, +hp: {p == Lemmas.pow2(32n) : Nat}, +hw: MNat.lt(Nat.double(Nat.add(j, String.length(y))), p)) -> {Model.bytes_of(unhex_t(hexs(Packed.mask(y)), t, i, hi)) == write_s(Packed.mask(y), Model.bytes_of(t), j) : String}:
-  match y:
+def extend(+i: U32, +a: Tree.Tree<U32>, +v: U32, +ha: Put.Canon(i, a), +limit: Nat, +h: room1(i, limit), +hu: MNat.le(limit, Lemmas.pow2(32n)), +b: U32, +e: {Bytes.b8(v) == b : U32}, +s: String) -> {text((i + 1 : U32), next(i, a, v)) ++ s == text(i, a) ++ SCon{Chr{b}, s} : String}:
+  +x = text(i, a)
+  +y = text(1, one(v))
+  +z = text((i + 1 : U32), next(i, a, v))
+  +ez = Ops.fst({z == x ++ y : String}, Put.Canon((i + 1 : U32), next(i, a, v)), append_one(i, a, v, ha, limit, h, hu))
+  %Equal.sym(String, z, x ++ y, ez) : {_ ++ s == x ++ SCon{Chr{b}, s} : String}
+  %Equal.sym(String, y, SCon{Chr{Bytes.b8(v)}, SNil{}}, one_text(v)) : {(x ++ _) ++ s == x ++ SCon{Chr{b}, s} : String}
+  %e : {(x ++ SCon{Chr{Bytes.b8(v)}, SNil{}}) ++ s == x ++ SCon{Chr{_}, s} : String}
+  Packed.append_assoc(x, SCon{Chr{Bytes.b8(v)}, SNil{}}, s)
+
+def hex_walk(+s: String, f: Facts(s), +i: U32, +a: Tree.Tree<U32>, +ha: Put.Canon(i, a), +len: U32, +t: Tree.Tree<U32>, +ht: Put.Canon(len, t), +limit: Nat, +hn: MNat.lt(Nat.add(String.length(s), Nat.add(U32.to_nat(i), 3n)), limit), +hl: MNat.lt(Nat.add(U32.to_nat(len), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n)), +eq: {text(i, a) ++ Packed.mask(s) == text(len, t) : String}) -> {run(hexs(Packed.mask(s)), i, a, True{}) == Some{Bytes.Bytes{len, Tree.reify(U32, t)}} : Maybe<&1, Bytes.Bytes>}:
+  match s:
     case SNil{}:
-      {==}
-    case SCon{Chr{+c}, +r}:
-      (bf, fr) = f
+      +et = Equal.trans(String, text(i, a), text(i, a) ++ SNil{}, text(len, t), Equal.sym(String, text(i, a) ++ SNil{}, text(i, a), Packed.append_nil(text(i, a))), eq)
+      +ext = Reverse.bytes_ext(i, Tree.reify(U32, a), len, Tree.reify(U32, t), ha, ht, limit, hn, hl, hu, et)
+      Equal.cong(Bytes.Bytes, Maybe<&1, Bytes.Bytes>, b => Some{b}, Bytes.Bytes{i, Tree.reify(U32, a)}, Bytes.Bytes{len, Tree.reify(U32, t)}, ext)
+    case SCon{Chr{+c}, +tail}:
+      (bf, ft) = f
       (l1, rest) = bf
       (l2, ev) = rest
-      (sa, sb) = hs
-      +v = Bytes.b8(c)
-      +cap = Nat.mul(Lemmas.pow2(d), 4n)
-      +lr = String.length(r)
-      +d1 = Bytes.unnibble(nib(U32.shrn(v, 4n)))
-      +d2 = Bytes.unnibble(nib((v .&. 15 : U32)))
-      +i1 = (i + 1 : U32)
-      +i2 = (i1 + 1 : U32)
-      +k = (i1 >> 1n : U32)
-      +w = ((d1 << 4n) .|. d2 : U32)
-      +bt = Model.bytes_of(t)
-      +hjr : MNat.le(1n+Nat.add(j, lr), cap) = (%MNat.add_succ(j, lr) : MNat.le(_, cap); hc)
-      +hj : MNat.lt(j, cap) = MNat.lt_of_succ_le(j, cap, MNat.le_trans(1n+j, 1n+Nat.add(j, lr), cap, MNat.succ_le_succ(j, Nat.add(j, lr), MNat.le_add_right(j, lr)), hjr))
-      +hw2 : MNat.lt(Nat.double(Nat.add(1n+j, lr)), p) = lt_rw(Nat.double(Nat.add(j, 1n+lr)), Nat.double(Nat.add(1n+j, lr)), p, Equal.cong(Nat, Nat, x => Nat.double(x), Nat.add(j, 1n+lr), 1n+Nat.add(j, lr), MNat.add_succ(j, lr)), hw)
-      +hw1 : MNat.lt(Nat.double(1n+j), p) = MNat.lt_of_le_of_lt(Nat.double(1n+j), Nat.double(Nat.add(1n+j, lr)), p, MNat.double_le_double(1n+j, Nat.add(1n+j, lr), MNat.le_add_right(1n+j, lr)), hw2)
-      +h1 : MNat.lt(1n+U32.to_nat(i), Lemmas.pow2(32n)) = to_pow(1n+U32.to_nat(i), p, hp, lt_rw(1n+Nat.double(j), 1n+U32.to_nat(i), p, Equal.cong(Nat, Nat, x => 1n+x, Nat.double(j), U32.to_nat(i), Equal.sym(Nat, U32.to_nat(i), Nat.double(j), eij)), MNat.lt_trans(1n+Nat.double(j), Nat.double(1n+j), p, MNat.lt_succ_self(1n+Nat.double(j)), hw1)))
-      +e1 : {U32.to_nat(i1) == 1n+Nat.double(j) : Nat} = Equal.trans(Nat, U32.to_nat(i1), 1n+U32.to_nat(i), 1n+Nat.double(j), Packed.add_one_nat(i, h1), Equal.cong(Nat, Nat, x => 1n+x, U32.to_nat(i), Nat.double(j), eij))
-      +h2 : MNat.lt(1n+U32.to_nat(i1), Lemmas.pow2(32n)) = to_pow(1n+U32.to_nat(i1), p, hp, lt_rw(Nat.double(1n+j), 1n+U32.to_nat(i1), p, Equal.cong(Nat, Nat, x => 1n+x, 1n+Nat.double(j), U32.to_nat(i1), Equal.sym(Nat, U32.to_nat(i1), 1n+Nat.double(j), e1)), hw1))
-      +e2 : {U32.to_nat(i2) == Nat.double(1n+j) : Nat} = Equal.trans(Nat, U32.to_nat(i2), 1n+U32.to_nat(i1), Nat.double(1n+j), Packed.add_one_nat(i1, h2), Equal.cong(Nat, Nat, x => 1n+x, U32.to_nat(i1), 1n+Nat.double(j), e1))
-      +p0 = bit_eq(i, 1, 0n, Equal.trans(Nat, Nat.mod(U32.to_nat(i), 2n), Nat.mod(Nat.double(j), 2n), 0n, Equal.cong(Nat, Nat, x => Nat.mod(x, 2n), U32.to_nat(i), Nat.double(j), eij), mod_double(j)))
-      +p1 = bit_eq(i1, 1, 1n, Equal.trans(Nat, Nat.mod(U32.to_nat(i1), 2n), Nat.mod(1n+Nat.double(j), 2n), 1n, Equal.cong(Nat, Nat, x => Nat.mod(x, 2n), U32.to_nat(i1), 1n+Nat.double(j), e1), mod_odd(j)))
-      +ek : {U32.to_nat(k) == j : Nat} = Equal.trans(Nat, U32.to_nat(k), Nat.div(U32.to_nat(i1), 2n), j, Field.shrn_nat(i1, 1n), Equal.trans(Nat, Nat.div(U32.to_nat(i1), 2n), Nat.div(1n+Nat.double(j), 2n), j, Equal.cong(Nat, Nat, x => Nat.div(x, 2n), U32.to_nat(i1), 1n+Nat.double(j), e1), div_odd(j)))
-      +hk : MNat.lt(U32.to_nat(k), cap) = (%Equal.sym(Nat, U32.to_nat(k), j, ek) : MNat.lt(_, cap); hj)
-      +pb = Ops.poke_bytes(d, t, k, w, Model.triple(d, t, sa), hd, hk)
-      +eu : {Ops.upd_s(bt, U32.to_nat(k), Chr{Bytes.b8(w)}) == Ops.upd_s(bt, j, Chr{v}) : String} = (
-        %Equal.sym(Nat, U32.to_nat(k), j, ek) : {Ops.upd_s(bt, _, Chr{Bytes.b8(w)}) == Ops.upd_s(bt, j, Chr{v}) : String}
-        %Equal.sym(U32, Bytes.b8(w), v, ev) : {Ops.upd_s(bt, j, Chr{_}) == Ops.upd_s(bt, j, Chr{v}) : String}
-        {==})
-      +ih = hex_walk(r, d, Packed.poke(t, k, w), i2, 1n+j, d2, fr, e2, Bound.shape_copy(d, Packed.as_bits(Packed.poke(t, k, w)), Ops.set_shape(True{}, d, t, k, w, sb)), hd, hjr, p, hp, hw2)
-      +tail : {Model.bytes_of(unhex_t(hexs(Packed.mask(r)), Packed.poke(t, k, w), i2, d2)) == write_s(Packed.mask(r), Ops.upd_s(bt, j, Chr{v}), 1n+j) : String} = Equal.trans(String, Model.bytes_of(unhex_t(hexs(Packed.mask(r)), Packed.poke(t, k, w), i2, d2)), write_s(Packed.mask(r), Model.bytes_of(Packed.poke(t, k, w)), 1n+j), write_s(Packed.mask(r), Ops.upd_s(bt, j, Chr{v}), 1n+j), ih,
-        Equal.cong(String, String, x => write_s(Packed.mask(r), x, 1n+j), Model.bytes_of(Packed.poke(t, k, w)), Ops.upd_s(bt, j, Chr{v}), Equal.trans(String, Model.bytes_of(Packed.poke(t, k, w)), Ops.upd_s(bt, U32.to_nat(k), Chr{Bytes.b8(w)}), Ops.upd_s(bt, j, Chr{v}), pb, eu)))
-      hex_step(U32.is_eq((i .&. 1 : U32), 1), U32.is_eq((i1 .&. 1 : U32), 1), hexs(Packed.mask(r)), t, (i >> 1n : U32), ((hi << 4n) .|. d1 : U32), k, w, i2, d2, write_s(Packed.mask(r), Ops.upd_s(bt, j, Chr{v}), 1n+j), p0, p1, tail)
+      +b = Bytes.b8(c)
+      +u = nib(U32.shrn(b, 4n))
+      +w = nib((b .&. 15 : U32))
+      +v = val(u, w)
+      +h = room_at(String.length(tail), i, limit, hn)
+      +a2 = next(i, a, v)
+      +j = (i + 1 : U32)
+      +xs = Packed.mask(tail)
+      +eh = Equal.trans(String, text(j, a2) ++ xs, text(i, a) ++ SCon{Chr{b}, xs}, text(len, t), extend(i, a, v, ha, limit, h, hu, b, ev, xs), eq)
+      %Equal.sym(Maybe<&1, Bytes.Bytes>, run(hexs(Packed.mask(s)), i, a, True{}), run(hexs(xs), j, a2, valid(u, w, True{})), step(hexs(xs), u, w, i, a, True{}, limit, h, hu)) : {_ == Some{Bytes.Bytes{len, Tree.reify(U32, t)}} : Maybe<&1, Bytes.Bytes>}
+      %Equal.sym(Bool, U32.is_lt(Bytes.unnibble(u), 16), True{}, l1) : {run(hexs(xs), j, a2, Bool.and(Bool.and(True{}, _), U32.is_lt(Bytes.unnibble(w), 16))) == Some{Bytes.Bytes{len, Tree.reify(U32, t)}} : Maybe<&1, Bytes.Bytes>}
+      %Equal.sym(Bool, U32.is_lt(Bytes.unnibble(w), 16), True{}, l2) : {run(hexs(xs), j, a2, Bool.and(True{}, _)) == Some{Bytes.Bytes{len, Tree.reify(U32, t)}} : Maybe<&1, Bytes.Bytes>}
+      hex_walk(tail, ft, j, a2, next_canon(i, a, v, ha, limit, h, hu), len, t, ht, limit, tail_bound(String.length(tail), i, limit, h, hu, hn), hl, hu, eh)
 
 def roundtrip.tree(+len: U32, +t: Tree.Tree<U32>, +h: Put.Canon(len, t), +limit: Nat, +hn2: MNat.lt(Nat.add(Nat.mul(U32.to_nat(len), 2n), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {Bytes.from_hex(Bytes.to_hex(Bytes.Bytes{len, Tree.reify(U32, t)})) == Some{Bytes.Bytes{len, Tree.reify(U32, t)}} : Maybe<&1, Bytes.Bytes>}:
   +ln = U32.to_nat(len)
@@ -878,43 +819,12 @@ def roundtrip.tree(+len: U32, +t: Tree.Tree<U32>, +h: Put.Canon(len, t), +limit:
   +exl : {String.length(x) == ln : Nat} = Equal.trans(Nat, String.length(x), String.length(Model.take_s(ln, bt)), ln, Equal.cong(String, Nat, z => String.length(z), x, Model.take_s(ln, bt), ex), Model.length_take(ln, bt, hlen))
   +exm : {Packed.mask(x) == x : String} = Equal.trans(String, Packed.mask(x), Packed.mask(Model.take_s(ln, bt)), x, Equal.cong(String, String, z => Packed.mask(z), x, Model.take_s(ln, bt), ex),
     Equal.trans(String, Packed.mask(Model.take_s(ln, bt)), Model.take_s(ln, bt), x, Reverse.masked_prefix(ln, t), Equal.sym(String, x, Model.take_s(ln, bt), ex)))
-  +lm : {String.length(Packed.mask(x)) == ln : Nat} = Equal.trans(Nat, String.length(Packed.mask(x)), String.length(x), ln, Packed.mask_length(x), exl)
-  +s = hexs(Packed.mask(x))
-  +es : {String.length(s) == Nat.double(ln) : Nat} = Equal.trans(Nat, String.length(s), Nat.double(String.length(Packed.mask(x))), Nat.double(ln), len_hexs(Packed.mask(x)), Equal.cong(Nat, Nat, z => Nat.double(z), String.length(Packed.mask(x)), ln, lm))
-  +esm : {String.length(s) == Nat.mul(ln, 2n) : Nat} = Equal.trans(Nat, String.length(s), Nat.double(ln), Nat.mul(ln, 2n), es, Equal.sym(Nat, Nat.mul(ln, 2n), Nat.double(ln), e2))
-  +hns : MNat.lt(Nat.add(String.length(s), 3n), limit) = (%Equal.sym(Nat, String.length(s), Nat.mul(ln, 2n), esm) : MNat.lt(Nat.add(_, 3n), limit); hn2)
-  +n = Bytes.count(s, 0)
-  +en : {U32.to_nat(n) == Nat.double(ln) : Nat} = Equal.trans(Nat, U32.to_nat(n), String.length(s), Nat.double(ln), Packed.canonical_length(s, limit, hns, hu), es)
-  +pe : {U32.is_eq((n .&. 1 : U32), 0) == True{} : Bool} = bit_eq(n, 0, 0n, Equal.trans(Nat, Nat.mod(U32.to_nat(n), 2n), Nat.mod(Nat.double(ln), 2n), 0n, Equal.cong(Nat, Nat, z => Nat.mod(z, 2n), U32.to_nat(n), Nat.double(ln), en), mod_double(ln)))
-  +ehalf : {(n >> 1n : U32) == len : U32} = Lemmas.u32_to_nat_inj((n >> 1n : U32), len, Equal.trans(Nat, U32.to_nat((n >> 1n : U32)), Nat.div(U32.to_nat(n), 2n), ln, Field.shrn_nat(n, 1n),
-    Equal.trans(Nat, Nat.div(U32.to_nat(n), 2n), Nat.div(Nat.double(ln), 2n), ln, Equal.cong(Nat, Nat, z => Nat.div(z, 2n), U32.to_nat(n), Nat.double(ln), en), div_double(ln))))
-  +t2 = unhex_t(s, Packed.alloc(len), 0, 0)
-  +hb : MNat.le(Nat.add(U32.to_nat(0), String.length(s)), Nat.mul(ln, 2n)) = (%esm : MNat.le(String.length(s), _); MNat.le_refl(String.length(s)))
-  +h2 : Put.Canon(len, t2) = unhex_canon(s, len, Packed.alloc(len), 0, 0, Put.alloc_canon(len, limit, hn, hu), hb, hw, limit, hn, hu)
-  +hc2 = Model.and_right(U32.is_le(len, 4294967292), Bytes.canonical.go(d, Tree.reify(U32, t2), len), h2)
-  +hcw : MNat.le(Nat.add(0n, String.length(x)), cap) = (%Equal.sym(Nat, String.length(x), ln, exl) : MNat.le(_, cap); hcap)
-  +hww : MNat.lt(Nat.double(Nat.add(0n, String.length(x))), Lemmas.pow2(32n)) = lt_rw(Nat.mul(ln, 2n), Nat.double(Nat.add(0n, String.length(x))), Lemmas.pow2(32n), Equal.trans(Nat, Nat.mul(ln, 2n), Nat.double(ln), Nat.double(Nat.add(0n, String.length(x))), e2, Equal.cong(Nat, Nat, z => Nat.double(z), ln, String.length(x), Equal.sym(Nat, String.length(x), ln, exl))), hw)
-  +walk : {Model.bytes_of(t2) == write_s(Packed.mask(x), Model.bytes_of(Packed.alloc(len)), 0n) : String} = hex_walk(x, d, Packed.alloc(len), 0, 0n, 0, facts(x), {==}, Bound.shape_copy(d, Packed.as_bits(Packed.alloc(len)), Packed.fresh_shape(d)), hd, hcw, Lemmas.pow2(32n), {==}, hww)
-  +ba = Model.bytes_of(Packed.alloc(len))
-  +hlw : MNat.le(Nat.add(0n, String.length(Packed.mask(x))), String.length(ba)) = (%Equal.sym(Nat, String.length(Packed.mask(x)), ln, lm) : MNat.le(_, String.length(ba)); %Equal.sym(Nat, String.length(ba), cap, Model.len_bytes(d, Packed.alloc(len), Packed.fresh_shape(d))) : MNat.le(ln, _); hcap)
-  +tw = take_write(Packed.mask(x), ba, 0n, hlw)
-  +estr : {Bytes.to_string(Bytes.Bytes{len, Tree.reify(U32, t2)}) == Bytes.to_string(Bytes.Bytes{len, Tree.reify(U32, t)}) : String} = Equal.trans(String, Bytes.to_string(Bytes.Bytes{len, Tree.reify(U32, t2)}), Model.take_s(ln, Model.bytes_of(t2)), Bytes.to_string(Bytes.Bytes{len, Tree.reify(U32, t)}),
-    Ops.str_tree(len, t2, Reverse.shape_of_canon(d, t2, len, hc2), limit, hn, hu),
-    Equal.trans(String, Model.take_s(ln, Model.bytes_of(t2)), Model.take_s(ln, write_s(Packed.mask(x), ba, 0n)), Bytes.to_string(Bytes.Bytes{len, Tree.reify(U32, t)}),
-      Equal.cong(String, String, z => Model.take_s(ln, z), Model.bytes_of(t2), write_s(Packed.mask(x), ba, 0n), walk),
-      Equal.trans(String, Model.take_s(ln, write_s(Packed.mask(x), ba, 0n)), Model.take_s(String.length(Packed.mask(x)), write_s(Packed.mask(x), ba, 0n)), Bytes.to_string(Bytes.Bytes{len, Tree.reify(U32, t)}),
-        Equal.cong(Nat, String, z => Model.take_s(z, write_s(Packed.mask(x), ba, 0n)), ln, String.length(Packed.mask(x)), Equal.sym(Nat, String.length(Packed.mask(x)), ln, lm)),
-        Equal.trans(String, Model.take_s(String.length(Packed.mask(x)), write_s(Packed.mask(x), ba, 0n)), Packed.mask(x), Bytes.to_string(Bytes.Bytes{len, Tree.reify(U32, t)}), tw,
-          Equal.trans(String, Packed.mask(x), x, Bytes.to_string(Bytes.Bytes{len, Tree.reify(U32, t)}), exm, Equal.sym(String, Bytes.to_string(Bytes.Bytes{len, Tree.reify(U32, t)}), x, Packed.to_bridge(len, t)))))))
-  +ext = Reverse.bytes_ext(len, Tree.reify(U32, t2), len, Tree.reify(U32, t), h2, h, limit, hn, hn, hu, estr)
+  +h0 = MNat.lt_of_le_of_lt(3n, Nat.add(ln, 3n), limit, MNat.le_add_left(3n, ln), hn)
+  +hx : MNat.lt(Nat.add(String.length(x), 3n), limit) = (%Equal.sym(Nat, String.length(x), ln, exl) : MNat.lt(Nat.add(_, 3n), limit); hn)
+  +eq = Equal.trans(String, Packed.mask(x), x, text(len, t), exm, Equal.sym(String, text(len, t), x, Packed.to_bridge(len, t)))
   %Equal.sym(String, Bytes.to_hex(Bytes.Bytes{len, Tree.reify(U32, t)}), hexs(x), to_hex_model(len, t)) : {Bytes.from_hex(_) == Some{Bytes.Bytes{len, Tree.reify(U32, t)}} : Maybe<&1, Bytes.Bytes>}
   %exm : {Bytes.from_hex(hexs(_)) == Some{Bytes.Bytes{len, Tree.reify(U32, t)}} : Maybe<&1, Bytes.Bytes>}
-  %Equal.sym(Bool, U32.is_eq((n .&. 1 : U32), 0), True{}, pe) : {Bytes.unhex.if(_, s, n) == Some{Bytes.Bytes{len, Tree.reify(U32, t)}} : Maybe<&1, Bytes.Bytes>}
-  %Equal.sym(U32, (n >> 1n : U32), len, ehalf) : {Bytes.decoded(_, Bytes.unhex.go(s, Bytes.alloc(_), 0, 0, True{})) == Some{Bytes.Bytes{len, Tree.reify(U32, t)}} : Maybe<&1, Bytes.Bytes>}
-  %Packed.fresh_bridge(d) : {Bytes.decoded(len, Bytes.unhex.go(s, _, 0, 0, True{})) == Some{Bytes.Bytes{len, Tree.reify(U32, t)}} : Maybe<&1, Bytes.Bytes>}
-  %Equal.sym(Array<U32> & Bool, Bytes.unhex.go(s, Tree.reify(U32, Packed.alloc(len)), 0, 0, True{}), (Tree.reify(U32, t2), unhex_ok(s, True{})), unhex_bridge(s, Packed.alloc(len), 0, 0, True{})) : {Bytes.decoded(len, _) == Some{Bytes.Bytes{len, Tree.reify(U32, t)}} : Maybe<&1, Bytes.Bytes>}
-  %Equal.sym(Bool, unhex_ok(s, True{}), True{}, hex_ok(x, facts(x))) : {Bytes.decoded(len, (Tree.reify(U32, t2), _)) == Some{Bytes.Bytes{len, Tree.reify(U32, t)}} : Maybe<&1, Bytes.Bytes>}
-  Equal.cong(Bytes.Bytes, Maybe<&1, Bytes.Bytes>, b => Some{b}, Bytes.Bytes{len, Tree.reify(U32, t2)}, Bytes.Bytes{len, Tree.reify(U32, t)}, ext)
+  hex_walk(x, facts(x), 0, Packed.alloc(0), Put.alloc_canon(0, limit, h0, hu), len, t, h, limit, hx, hn, hu, eq)
 
 def hex_roundtrip.snapshot(+len: U32, -a: Array<U32>, +h: {Bytes.canonical(Bytes.Bytes{len, a}) == True{} : Bool}, +limit: Nat, +hn: MNat.lt(Nat.add(Nat.mul(U32.to_nat(len), 2n), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n)), snap: Tree.Snapshot(U32, a)) -> {Bytes.from_hex(Bytes.to_hex(Bytes.Bytes{len, a})) == Some{Bytes.Bytes{len, a}} : Maybe<&1, Bytes.Bytes>}:
   match snap:

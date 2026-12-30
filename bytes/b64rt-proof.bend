@@ -1308,6 +1308,7 @@ def roundtrip.go(+len: U32, +t: Tree.Tree<U32>, +h: Put.Canon(len, t), +limit: N
   +ext = Reverse.bytes_ext(len, Tree.reify(U32, t2), len, Tree.reify(U32, t), h2, h, limit, hn, hn, hu2, estr)
   %Equal.sym(String, Bytes.to_base64(Bytes.Bytes{len, Tree.reify(U32, t)}), enc(x, 0n, 0, 0), enc_model(len, t, h, p, k32, ek, hp, hlp, limit, hn, hu)) : {Bytes.from_base64(_) == Some{Bytes.Bytes{len, Tree.reify(U32, t)}} : Maybe<&1, Bytes.Bytes>}
   %exm : {Bytes.from_base64(enc(_, 0n, 0, 0)) == Some{Bytes.Bytes{len, Tree.reify(U32, t)}} : Maybe<&1, Bytes.Bytes>}
+  %Equal.sym(U32 & U32, Bytes.b64.size(s, 0, 0), (Bytes.count(s, 0), Bytes.b64.pads(s, 0)), B64.size(s, 0, 0)) : {Bytes.b64.sized(s, _) == Some{Bytes.Bytes{len, Tree.reify(U32, t)}} : Maybe<&1, Bytes.Bytes>}
   %Equal.sym(Bool, Bool.and(U32.is_eq((n .&. 3 : U32), 0), U32.is_le(pads, 2)), True{}, eok) : {Bytes.unb64.if(_, s, n, pads) == Some{Bytes.Bytes{len, Tree.reify(U32, t)}} : Maybe<&1, Bytes.Bytes>}
   %Equal.sym(U32, len2, len, elen) : {Bytes.decoded(_, Bytes.unb64.go(s, Bytes.alloc(_), 0, 0, True{}, _, body)) == Some{Bytes.Bytes{len, Tree.reify(U32, t)}} : Maybe<&1, Bytes.Bytes>}
   %Packed.fresh_bridge(d) : {Bytes.decoded(len, Bytes.unb64.go(s, _, 0, 0, True{}, len, body)) == Some{Bytes.Bytes{len, Tree.reify(U32, t)}} : Maybe<&1, Bytes.Bytes>}
