@@ -144,91 +144,77 @@ def packed.finish(r: Array<U32> & U32) -> IO(Unit):
   (words, first) = r
   IO.print("# packed keepalive " ++ U32.show(first))
 
-def packed.run(+count: Nat, words: Array<U32>) -> IO(Unit):
-  do IO<Unit>:
-    words : Array<U32> <- packed.time(~integer.identity, "packed_identity", count, words)
-    words : Array<U32> <- packed.time(~(a => b => S.U32.gcd(a, b)), "packed_gcd", count, words)
-    words : Array<U32> <- packed.time(~integer.lcm, "packed_lcm", count, words)
-    words : Array<U32> <- packed.time(~integer.isqrt, "packed_isqrt", count, words)
-    packed.finish(words[0])
-
-def integer.diagnostic(+n: Nat) -> IO(Unit):
-  +pairs = integer.inputs(n)
+def packed.run(~f: U32 -> U32 -> U32, op: String, +n: Nat) -> IO(Unit):
   +count = Nat.add(n, 55n)
   depth = {1n+U32.log2(U32.from_nat(Nat.double(count))) : Nat}
-  words = packed.fill(pairs, 0, Array.new(U32, depth, 0))
+  words = packed.fill(integer.inputs(n), 0, Array.new(U32, depth, 0))
+  do IO<Unit>:
+    words : Array<U32> <- packed.time(~f, op, count, words)
+    packed.finish(words[0])
+
+def integer.run(~f: U32 -> U32 -> U32, op: String, pairs: List<&2, Inputs>) -> IO(Unit):
   do IO<Unit>:
     t0 : Time.Duration <- Time.mono()
-    a : U32 = integer.sum(~integer.identity, pairs, 0)
+    a : U32 = integer.sum(~f, pairs, 0)
     t1 : Time.Duration <- Time.mono()
-    integer.line("identity_shared", t0, t1, a)
-    t2 : Time.Duration <- Time.mono()
-    b : U32 = integer.sum(~(a => b => S.U32.gcd(a, b)), pairs, 0)
-    t3 : Time.Duration <- Time.mono()
-    integer.line("gcd_shared", t2, t3, b)
-    t4 : Time.Duration <- Time.mono()
-    c : U32 = integer.sum(~integer.lcm, pairs, 0)
-    t5 : Time.Duration <- Time.mono()
-    integer.line("lcm_shared", t4, t5, c)
-    t6 : Time.Duration <- Time.mono()
-    d : U32 = integer.sum(~integer.isqrt, pairs, 0)
-    t7 : Time.Duration <- Time.mono()
-    integer.line("isqrt_shared", t6, t7, d)
-    t8 : Time.Duration <- Time.mono()
-    e : U32 = integer.sum(~integer.identity, pairs, 0)
-    t9 : Time.Duration <- Time.mono()
-    integer.line("identity_release", t8, t9, e)
-    packed.run(count, words)
+    integer.line(op, t0, t1, a)
 
-def integer.run(+n: Nat) -> IO(Unit):
-  +pairs = integer.inputs(n)
+def shared(~f: U32 -> U32 -> U32, op: String, +pairs: List<&2, Inputs>) -> IO(Unit):
+  do IO<Unit>:
+    integer.run(~f, op, pairs)
+    IO.print("# list keepalive " ++ Nat.show(List.length(&2, Inputs, pairs)))
+
+def floats(~f: List<&2, F.F64> -> Maybe<&2, F.F64>, op: String, v: List<&2, F.F64>) -> IO(Unit):
   do IO<Unit>:
     t0 : Time.Duration <- Time.mono()
-    a : U32 = integer.sum(~(a => b => S.U32.gcd(a, b)), pairs, 0)
+    a : Maybe<&2, F.F64> = f(v)
     t1 : Time.Duration <- Time.mono()
-    integer.line("gcd", t0, t1, a)
-    t2 : Time.Duration <- Time.mono()
-    b : U32 = integer.sum(~integer.lcm, pairs, 0)
-    t3 : Time.Duration <- Time.mono()
-    integer.line("lcm", t2, t3, b)
-    t4 : Time.Duration <- Time.mono()
-    c : U32 = integer.sum(~integer.isqrt, pairs, 0)
-    t5 : Time.Duration <- Time.mono()
-    integer.line("isqrt", t4, t5, c)
-    integer.diagnostic(n)
+    line(op, t0, t1, a)
 
-def integer.count.value(n: Maybe<&2, U32>) -> Nat:
-  match n:
-    case None{}:
-      2097152n
-    case Some{x}:
-      U32.to_nat(x)
-
-def integer.count(args: List<&1, String>) -> Nat:
-  match args:
-    case Con{program, Con{n, rest}}:
-      integer.count.value(U32.read(n))
+# Indices follow OPS and BEND_LIST in run.py.
+def run(op: U32, n: Nat) -> IO(Unit):
+  match op:
+    case 0:
+      floats(~S.Stats.mean, "mean", gen(10000n, 44))
+    case 1:
+      floats(~S.Stats.variance, "variance", gen(10000n, 44))
+    case 2:
+      floats(~S.Stats.median, "median", gen(10000n, 44))
+    case 3:
+      floats(~(v => Some{histogram.chk(S.Stats.histogram(edges(101n, 0), v), 1, 0)}), "histogram", gen(10000n, 44))
+    case 4:
+      integer.run(~(a => b => S.U32.gcd(a, b)), "gcd", integer.inputs(n))
+    case 5:
+      integer.run(~integer.lcm, "lcm", integer.inputs(n))
+    case 6:
+      integer.run(~integer.isqrt, "isqrt", integer.inputs(n))
+    case 7:
+      packed.run(~integer.identity, "packed_identity", n)
+    case 8:
+      packed.run(~(a => b => S.U32.gcd(a, b)), "packed_gcd", n)
+    case 9:
+      packed.run(~integer.lcm, "packed_lcm", n)
+    case 10:
+      packed.run(~integer.isqrt, "packed_isqrt", n)
+    case 11:
+      shared(~integer.identity, "identity_shared", integer.inputs(n))
+    case 12:
+      shared(~(a => b => S.U32.gcd(a, b)), "gcd_shared", integer.inputs(n))
+    case 13:
+      shared(~integer.lcm, "lcm_shared", integer.inputs(n))
+    case 14:
+      shared(~integer.isqrt, "isqrt_shared", integer.inputs(n))
     case _:
-      2097152n
+      integer.run(~integer.identity, "identity_release", integer.inputs(n))
+
+def dispatch(args: List<&1, String>) -> IO(Unit):
+  match args:
+    case Con{program, Con{n, Con{op, rest}}}:
+      run(Maybe.default(&2, U32, U32.read(op), 0), U32.to_nat(Maybe.default(&2, U32, U32.read(n), 0)))
+    case _:
+      IO.print("expected count and operation index")
 
 def main() -> IO(Unit):
-  +v = gen(10000n, 44)
   do IO<Unit>:
-    t0 : Time.Duration <- Time.mono()
-    +a : Maybe<&2, F.F64> = S.Stats.mean(v)
-    t1 : Time.Duration <- Time.mono()
-    line("mean", t0, t1, a)
-    t2 : Time.Duration <- Time.mono()
-    +b : Maybe<&2, F.F64> = S.Stats.variance(v)
-    t3 : Time.Duration <- Time.mono()
-    line("variance", t2, t3, b)
-    t4 : Time.Duration <- Time.mono()
-    +c : Maybe<&2, F.F64> = S.Stats.median(v)
-    t5 : Time.Duration <- Time.mono()
-    line("median", t4, t5, c)
-    t6 : Time.Duration <- Time.mono()
-    +d : F.F64 = histogram.chk(S.Stats.histogram(edges(101n, 0), v), 1, 0)
-    t7 : Time.Duration <- Time.mono()
-    line("histogram", t6, t7, Some{d})
     args : List<&1, String> <- IO.args()
-    integer.run(integer.count(args))
+    dispatch(args)

@@ -1,5 +1,40 @@
 # Statistics benchmark
 
+## Isolated operations, 2026-12-30
+
+`python3 stats/bench/run.py 5 10000` runs each timed row in its own process.
+The optional second argument changes only the random integer pair count
+(default 2097152, plus 55 fixed pairs). The float input is always 10000
+doubles. Each Bend float operation consumes its own list. JavaScript warm
+rows warm only the measured operation. Older results below used shared
+processes and are historical, including the shared callback experiments.
+
+Best of five in ms, Apple silicon, macOS arm64. Bend 2.0.40 with local
+`f64` 0.1.5.0 and `time` 0.6.2.0, Apple clang 21.0.0 `-O2`, rustc 1.100.1
+`-C opt-level=3`, Bun 1.4.4, Node 24.22.1, Python 3.15.2. The measurement
+copy imports the local `f64` from both `stats.bend` and `bench.bend`.
+All six languages agreed on every checksum.
+
+| op | C | Rust | Bun | Node | Python | Bend | checksum |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| mean | 0.005 | 0.005 | 0.488 | 0.472 | 0.025 | 0.117 | 3422847917 |
+| variance | 0.011 | 0.011 | 0.767 | 0.835 | 0.206 | 0.675 | 1370401302 |
+| median | 0.570 | 0.121 | 0.083 | 0.468 | 0.702 | 0.144 | 1092607460 |
+| histogram | 0.095 | 0.036 | 1.187 | 1.074 | 1.084 | 0.332 | 1092535808 |
+| gcd | 0.582 | 0.552 | 6.160 | 4.275 | 1.496 | 0.658 | 52572 |
+| lcm | 0.588 | 0.579 | 6.391 | 4.500 | 2.403 | 0.634 | 3715999089 |
+| isqrt | 0.145 | 0.024 | 1.634 | 1.735 | 1.073 | 0.038 | 438785237 |
+| packed_identity | <0.001 | 0.001 | 0.301 | 0.369 | 1.461 | 0.006 | 316688376 |
+| packed_gcd | 0.581 | 0.562 | 6.038 | 4.022 | 1.980 | 0.532 | 52572 |
+| packed_lcm | 0.591 | 0.558 | 6.352 | 4.191 | 2.810 | 0.576 | 3715999089 |
+| packed_isqrt | 0.148 | 0.023 | 1.567 | 1.279 | 1.486 | 0.024 | 438785237 |
+
+With the same local dependencies the old mean took 0.166 ms and sample
+variance took 0.935 ms. Counting during the left-to-right sum avoids one
+list walk for mean and two for variance. Median took 0.914 ms with the old
+adjacent-rank selector and 2.920 ms with a full sort. Counting prefixes
+before selection cuts the number of values that need partitioning.
+
 ## Proved Newton integer square root
 
 Stats 0.1.8.1 removes the certificate and runtime search fallback. The seed, four Newton steps, and division-based correction are unchanged. The last three steps use a terminating countdown so the proof can induct on the remaining work without expanding four nested arithmetic terms.
