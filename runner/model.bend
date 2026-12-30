@@ -1137,6 +1137,7 @@ def decode(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, b: Bytes.Bytes) -> Mayb
   Bytes.Bytes{+len, buf} = b
   decode.len(~A, ~pdec, U32.is_ge(len, 12), len, Bytes.Bytes{len, buf})
 
+# Pairwise specification for the snapshot proofs. The decoder builds Seen once.
 def queue.absent.heap(-A: Data, h: H.Heap<Q.Ticket<A>>, +i: Nat) -> Bool:
   match h:
     case H.HLeaf{}:
@@ -1181,10 +1182,51 @@ def queue.apart(-A: Data, xs: List<&2, Q.Ticket<A>>, +h: H.Heap<Q.Ticket<A>>) ->
     case Con{t, rest}:
       queue.absent.heap(A, h, Q.id(A, t)) && queue.apart(A, rest, h)
 
-# ponytail: pairwise id checks cost O(n²); use a proved sorted-id check if recovery size requires it.
+# Keep indexing after a duplicate: membership remains exact even for invalid queues.
+type Seen is Data:
+  Seen{ids: O.OMap<Nat, Unit>, unique: Bool}
+
+def seen.unique(s: Seen) -> Bool:
+  Seen{ids, ok} = s
+  ok
+
+def seen.ids(s: Seen) -> O.OMap<Nat, Unit>:
+  Seen{ids, ok} = s
+  ids
+
+def seen.missing(m: Maybe<&2, Unit>) -> Bool:
+  match m:
+    case None{}:
+      True{}
+    case Some{x}:
+      False{}
+
+def seen.absent(s: Seen, i: Nat) -> Bool:
+  seen.missing(O.OMap.get(~Nat, ~Unit, ~Nat.cmp, seen.ids(s), i))
+
+def seen.add(+s: Seen, +i: Nat) -> Seen:
+  Seen{O.OMap.put(~Nat, ~Unit, ~Nat.cmp, seen.ids(s), i, Unit{}), seen.absent(s, i) && seen.unique(s)}
+
+def seen.heap(-A: Data, h: H.Heap<Q.Ticket<A>>, s: Seen) -> Seen:
+  match h:
+    case H.HLeaf{}:
+      s
+    case H.HNode{n, t, l, r}:
+      seen.add(seen.heap(A, l, seen.heap(A, r, s)), Q.id(A, t))
+
+def seen.list(-A: Data, xs: List<&2, Q.Ticket<A>>, s: Seen) -> Seen:
+  match xs:
+    case Nil{}:
+      s
+    case Con{t, rest}:
+      seen.add(seen.list(A, rest, s), Q.id(A, t))
+
+def queue.seen(-A: Data, s: State<A>) -> Seen:
+  State{Q.State{n, h, run}, ts, ds, bs} = s
+  seen.list(A, run, seen.heap(A, h, Seen{O.OTip{}, True{}}))
+
 def queue.unique(-A: Data, s: State<A>) -> Bool:
-  State{Q.State{n, +h, +run}, ts, ds, bs} = s
-  queue.unique.list(A, run) && (queue.unique.heap(A, h) && queue.apart(A, run, h))
+  seen.unique(queue.seen(A, s))
 
 def fresh.heap(-A: Data, h: H.Heap<Q.Ticket<A>>, +n: Nat) -> Bool:
   match h:
@@ -1237,9 +1279,25 @@ def registry.graves(-A: Data, ds: Graves(A), +h: H.Heap<Q.Ticket<A>>, +run: List
     case M.HBranch{lo, hi}:
       registry.graves(A, lo, h, run) && registry.graves(A, hi, h, run)
 
-def registry.valid(-A: Data, s: State<A>) -> Bool:
-  State{Q.State{n, h, run}, ts, ds, bs} = s
-  registry.graves(A, ds, h, run)
+def seen.entries(-A: Data, es: List<&2, M.Entry<Nat, Dead<A>>>, +ids: Seen) -> Bool:
+  match es:
+    case Nil{}:
+      True{}
+    case Con{M.Entry{+k, Dead{t, w, at}}, rest}:
+      Nat.is_eq(k, Q.id(A, t)) && (seen.absent(ids, k) && seen.entries(A, rest, ids))
+
+# The decoder already checks dead keys for duplicates within each hash bucket.
+def seen.graves(-A: Data, ds: Graves(A), +ids: Seen) -> Bool:
+  match ds:
+    case M.HNil{}:
+      True{}
+    case M.HLeaf{hash, es}:
+      seen.entries(A, es, ids)
+    case M.HBranch{lo, hi}:
+      seen.graves(A, lo, ids) && seen.graves(A, hi, ids)
+
+def registry.valid(-A: Data, +s: State<A>) -> Bool:
+  seen.graves(A, dead(A, s), queue.seen(A, s))
 
 def heap.root.le(-A: Data, +t: Q.Ticket<A>, h: H.Heap<Q.Ticket<A>>) -> Bool:
   match h:
@@ -1291,21 +1349,32 @@ def tries.list(-A: Data, run: List<&2, Q.Ticket<A>>, +ts: Tries()) -> Bool:
     case Con{t, rest}:
       tries.present(tries.get(ts, Q.id(A, t))) && tries.list(A, rest, ts)
 
-def tries.live(-A: Data, ts: Tries(), +h: H.Heap<Q.Ticket<A>>, +run: List<&2, Q.Ticket<A>>) -> Bool:
+# Pairwise specification of reverse coverage.
+def tries.live(-A: Data, ts: Tries(), +h: H.Heap<Q.Ticket<A>>, +xs: List<&2, Q.Ticket<A>>) -> Bool:
   match ts:
     case O.OTip{}:
       True{}
     case O.OBin{n, +k, t, lo, hi}:
-      Bool.not(queue.absent.heap(A, h, k) && queue.absent.list(A, run, k)) &&
-        (tries.live(A, lo, h, run) && tries.live(A, hi, h, run))
+      Bool.not(queue.absent.heap(A, h, k) && queue.absent.list(A, xs, k)) &&
+        (tries.live(A, lo, h, xs) && tries.live(A, hi, h, xs))
+def seen.live(ts: Tries(), +ids: Seen) -> Bool:
+  match ts:
+    case O.OTip{}:
+      True{}
+    case O.OBin{n, k, t, lo, hi}:
+      Bool.not(seen.absent(ids, k)) && (seen.live(lo, ids) && seen.live(hi, ids))
 
-def tries.valid(-A: Data, s: State<A>) -> Bool:
-  State{Q.State{n, +h, +run}, +ts, ds, bs} = s
+def seen.tries(-A: Data, s: State<A>, ids: Seen) -> Bool:
+  State{Q.State{n, h, run}, +ts, ds, bs} = s
   CL.searchtree(~Nat, ~Try, ~Nat.cmp, ts) && (tries.sized(ts) &&
-    (tries.heap(A, h, ts) && (tries.list(A, run, ts) && tries.live(A, ts, h, run))))
+    (tries.heap(A, h, ts) && (tries.list(A, run, ts) && seen.live(ts, ids))))
+
+def tries.valid(-A: Data, +s: State<A>) -> Bool:
+  seen.tries(A, s, queue.seen(A, s))
 
 def queue.valid(-A: Data, +s: State<A>) -> Bool:
-  (queue.unique(A, s) && (fresh(A, s) && (registry.valid(A, s) && queue.heap.valid(A, s)))) && tries.valid(A, s)
+  +ids = queue.seen(A, s)
+  (seen.unique(ids) && (fresh(A, s) && (seen.graves(A, dead(A, s), ids) && queue.heap.valid(A, s)))) && seen.tries(A, s, ids)
 
 def rd.queue.keep(-A: Data, ok: Bool, s: State<A>) -> Maybe<&2, State<A>>:
   match ok:

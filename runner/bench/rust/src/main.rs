@@ -151,8 +151,12 @@ fn main() {
         }
     }
 
-    for (name, buf) in [("replay", &full), ("dead", &dead)] {
-        let (ms, chk, pending, next) = replay(buf);
-        println!("{}\t{:.3}\t{}\t{}/{}", name, ms, chk, pending, next);
-    }
+    let name = std::env::args().nth(2).expect("replay or dead");
+    let buf = match name.as_str() {
+        "replay" => &full,
+        "dead" => &dead,
+        _ => panic!("expected replay or dead"),
+    };
+    let (ms, chk, pending, next) = replay(buf);
+    println!("{}\t{:.3}\t{}\t{}/{}", name, ms, chk, pending, next);
 }

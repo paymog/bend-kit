@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build and run the runner replay benchmark; print a markdown table. See README.md."""
-import os, statistics, subprocess, sys, time
+import os, subprocess, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -21,12 +21,6 @@ VARIANTS = {
 }
 
 
-def wait_bend():
-    # One bend process on this machine. A native compile grows without a bound.
-    while subprocess.run(["pgrep", "-x", "bend"], capture_output=True).returncode == 0:
-        time.sleep(5)
-
-
 def parse(text):
     """-> {op: (ms, checksum, pending/next)}. Baselines print `op ms chk n`; Bend prints chk, n, then ms per op."""
     got = {}
@@ -43,24 +37,24 @@ def main():
     OUT.mkdir(exist_ok=True)
     times, checks = {}, {}
     for name, (build, run) in VARIANTS.items():
-        if name == "Bend":
-            wait_bend()
         if build and subprocess.run(build, cwd=HERE, env=ENV).returncode != 0:
             sys.exit(f"build failed: {name}")
-        runs = []
-        for _ in range(RUNS):
-            r = subprocess.run(run, cwd=HERE, env=ENV, capture_output=True, text=True)
-            if r.returncode != 0:
-                sys.exit(f"{name} failed:\n{r.stderr or r.stdout}")
-            got = parse(r.stdout)
-            if not got or any(None in v for v in got.values()):
-                sys.exit(f"{name} printed no result:\n{r.stdout}")
-            runs.append(got)
-        for op in runs[0]:
-            if len({(g[op][1], g[op][2]) for g in runs}) != 1:
-                sys.exit(f"{name} {op} checksum changed between runs: {runs}")
-            times[(op, name)] = statistics.median(g[op][0] for g in runs)
-            checks.setdefault("replay" if op == "compacted" else op, set()).add(runs[0][op][1:])
+        ops = ["replay", "dead"]
+        if name == "Bend":
+            ops.append("compacted")
+        for op in ops:
+            runs = []
+            for _ in range(RUNS):
+                r = subprocess.run([*run, op], cwd=HERE, env=ENV, capture_output=True, text=True)
+                if r.returncode != 0:
+                    sys.exit(f"{name} failed:\n{r.stderr or r.stdout}")
+                got = parse(r.stdout)
+                if set(got) != {op} or None in got[op]:
+                    sys.exit(f"{name} printed no result for {op}:\n{r.stdout}")
+                ms, chk, count = got[op]
+                runs.append(ms)
+                checks.setdefault("replay" if op == "compacted" else op, set()).add((chk, count))
+            times[(op, name)] = min(runs)
         print(f"ran {name}", file=sys.stderr)
 
     if any(len(c) != 1 for c in checks.values()):

@@ -137,31 +137,38 @@ def at(+op: String, t0: Time.Duration, r: J.Replay<Maybe<&2, R.State<U32>>, J.Cu
   J.Replay{acc, t, rest} = r
   shown(op, acc, t0)
 
-def lg(args: List<&1, String>) -> Nat:
-  match args:
-    case program <> k <> Nil{}:
-      U32.to_nat(Maybe.default(&2, U32, U32.read(k), 15))
-    case _:
-      15n
-
 # open's fold over b. A snapshot is one record, so max is the 1 GiB cap of the input, as open reads with limit.
 def replay(b: Bytes.Bytes) -> J.Replay<Maybe<&2, R.State<U32>>, J.Cur>:
   J.replay.bytes(~Maybe<&2, R.State<U32>>, ~(a => p => R.replay.step(~U32, ~pdec, a, p)), 1073741824, b, Some{R.new(U32)})
 
-def timed(x: Bytes.Bytes & Bytes.Bytes, dead: Bytes.Bytes) -> IO(Unit):
-  (full, small) = x
+def timed(op: String, log: Bytes.Bytes) -> IO(Unit):
   do IO<Unit>:
     t0 : Time.Duration <- Time.mono()
-    at("replay", t0, replay(full))
-    t1 : Time.Duration <- Time.mono()
-    at("compacted", t1, replay(small))
-    t2 : Time.Duration <- Time.mono()
-    at("dead", t2, replay(dead))
+    at(op, t0, replay(log))
 
-def sized(+n: Nat) -> IO(Unit):
-  timed(build(n), build.dead(n))
+def normal(logs: Bytes.Bytes & Bytes.Bytes, compact: Bool) -> IO(Unit):
+  (full, small) = logs
+  match compact:
+    case True{}:
+      timed("compacted", small)
+    case False{}:
+      timed("replay", full)
+
+def sized(dead: Bool, compact: Bool, n: Nat) -> IO(Unit):
+  match dead:
+    case True{}:
+      timed("dead", build.dead(n))
+    case False{}:
+      normal(build(n), compact)
+
+def run(args: List<&1, String>) -> IO(Unit):
+  match args:
+    case program <> k <> +op <> Nil{}:
+      sized(String.eq(op, "dead"), String.eq(op, "compacted"), Nat.pow(2n, U32.to_nat(Maybe.default(&2, U32, U32.read(k), 16))))
+    case _:
+      IO.die(Unit, 1, "expected log2(jobs) and replay, compacted or dead")
 
 def main() -> IO(Unit):
   do IO<Unit>:
     args : List<&1, String> <- IO.args()
-    sized(Nat.pow(2n, lg(args)))
+    run(args)
