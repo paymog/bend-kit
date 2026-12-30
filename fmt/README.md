@@ -3,7 +3,7 @@
 A string builder, `{}` formatting, padding, and the shortest `F32` text that reads back to the same value.
 
 ```bend
-import bend-kit-fmt@0.1.0.0/fmt.bend as Fmt
+import bend-kit-fmt@0.1.1.0/fmt.bend as Fmt
 ```
 
 ```bend
