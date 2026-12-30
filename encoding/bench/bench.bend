@@ -68,19 +68,31 @@ def op.hex_encode(b: Bytes.Bytes) -> IO(Unit):
   do IO<Unit>:
     t0 : Time.Duration <- Time.mono()
     stop("hex_encode", t0, Bytes.to_hex(b))
-    op.hex_decode(hex())
 
 def op.utf8_decode(b: Bytes.Bytes) -> IO(Unit):
   do IO<Unit>:
     t0 : Time.Duration <- Time.mono()
     stop("utf8_decode", t0, Enc.utf8.decode(b))
-    op.hex_encode(Bytes.from_string(octets()))
 
 def op.utf8_encode(+s: String) -> IO(Unit):
   do IO<Unit>:
     t0 : Time.Duration <- Time.mono()
     stop.b("utf8_encode", t0, Enc.utf8.encode(s))
-    op.utf8_decode(Bytes.from_string(octets()))
+
+def run(args: List<&1, String>) -> IO(Unit):
+  match args:
+    case program <> "utf8_encode" <> Nil{}:
+      op.utf8_encode(text())
+    case program <> "utf8_decode" <> Nil{}:
+      op.utf8_decode(Bytes.from_string(octets()))
+    case program <> "hex_encode" <> Nil{}:
+      op.hex_encode(Bytes.from_string(octets()))
+    case program <> "hex_decode" <> Nil{}:
+      op.hex_decode(hex())
+    case _:
+      IO.print("expected a codec operation")
 
 def main() -> IO(Unit):
-  op.utf8_encode(text())
+  do IO<Unit>:
+    args : List<&1, String> <- IO.args()
+    run(args)

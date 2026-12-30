@@ -8,11 +8,12 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `encoding` 0.6.4.0: decode UTF-8 faster, and import `bytes` 0.4.4.0.
 - `csv` 0.4.3.0, `multipart` 0.5.5.0: encode faster, and import `bytes` 0.4.4.0.
 - `time` 0.6.3.0: format and parse RFC 3339 timestamps faster, and import `bytes` 0.4.4.0 and `int` 0.3.2.0.
 - `stats` 0.1.9.0: fuse the mean and variance folds, select a median without a full sort, and import `f64` 0.1.5.0.
 - `http2` 0.7.3.0: split headers and process client frames faster, and import `bytes` 0.4.4.0.
-- `base58` 0.3.3.0, `bits` 0.5.3.0, `cbor` 0.5.3.0, `dns` 0.9.3.0, `encoding` 0.6.4.0, `files` 0.6.4.0, `hash` 0.4.4.0, `json` 0.9.4.0, `process` 0.8.4.0, `property` 0.5.3.0, `tar` 0.4.3.0: import `bytes` 0.4.4.0.
+- `base58` 0.3.3.0, `bits` 0.5.3.0, `cbor` 0.5.3.0, `dns` 0.9.3.0, `files` 0.6.4.0, `hash` 0.4.4.0, `json` 0.9.4.0, `process` 0.8.4.0, `property` 0.5.3.0, `tar` 0.4.3.0: import `bytes` 0.4.4.0.
 - `bytes` 0.4.4.0: decode hex and base64 faster, and import `int` 0.3.2.0.
 - `router` 0.3.1.0: import `url` 0.4.3.0.
 - `f64` 0.1.5.0: speed up decimal reading, shortest decimal printing, and square root.

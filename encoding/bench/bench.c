@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
 #include <wchar.h>
 
@@ -29,7 +30,8 @@ static uint32_t chk_b(const unsigned char *s, size_t n) {
   return h + (uint32_t)n;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+  if (argc != 2) return 1;
   if (!setlocale(LC_CTYPE, "C.UTF-8") && !setlocale(LC_CTYPE, "en_US.UTF-8")) return 1;
   if (sodium_init() < 0) return 1;
   size_t seed = wcslen(SEED), cps = seed * REPS;
@@ -44,23 +46,33 @@ int main(void) {
   size_t nb = wcsrtombs(octets, &src, cps * 4 + 1, &st);
   double ms = now_ms() - t0;
   if (nb == (size_t)-1) return 1;
-  printf("utf8_encode\t%.3f\t%u\n", ms, chk_b((unsigned char *)octets, nb));
+  if (!strcmp(argv[1], "utf8_encode")) {
+    printf("utf8_encode\t%.3f\t%u\n", ms, chk_b((unsigned char *)octets, nb));
+    return 0;
+  }
 
-  wchar_t *back = malloc((cps + 1) * sizeof *back);
-  const char *bsrc = octets;
-  st = (mbstate_t){0};
-  t0 = now_ms();
-  size_t nw = mbsrtowcs(back, &bsrc, cps + 1, &st);
-  ms = now_ms() - t0;
-  if (nw == (size_t)-1) return 1;
-  printf("utf8_decode\t%.3f\t%u\n", ms, chk_w(back, nw));
+  if (!strcmp(argv[1], "utf8_decode")) {
+    wchar_t *back = malloc((cps + 1) * sizeof *back);
+    const char *bsrc = octets;
+    st = (mbstate_t){0};
+    t0 = now_ms();
+    size_t nw = mbsrtowcs(back, &bsrc, cps + 1, &st);
+    ms = now_ms() - t0;
+    if (nw == (size_t)-1) return 1;
+    printf("utf8_decode\t%.3f\t%u\n", ms, chk_w(back, nw));
+    return 0;
+  }
 
   char *hex = malloc(nb * 2 + 1);
   t0 = now_ms();
   sodium_bin2hex(hex, nb * 2 + 1, (unsigned char *)octets, nb);
   ms = now_ms() - t0;
-  printf("hex_encode\t%.3f\t%u\n", ms, chk_b((unsigned char *)hex, nb * 2));
+  if (!strcmp(argv[1], "hex_encode")) {
+    printf("hex_encode\t%.3f\t%u\n", ms, chk_b((unsigned char *)hex, nb * 2));
+    return 0;
+  }
 
+  if (strcmp(argv[1], "hex_decode")) return 1;
   unsigned char *bin = malloc(nb);
   size_t nbin;
   t0 = now_ms();
