@@ -500,12 +500,13 @@ def build(+tasks: List<&2, Task>, +targets: List<&2, String>, +dir: String, +pat
   +limit = U32.to_nat(U32.max(jobs, 1))
   do Run<List<&2, Outcome>>:
     build.ids(ids.bad(tasks))
-    +p : List<&2, String> <- build.plan(Pure.plan.fast(~String, ~String.same, ~Order.string, g, targets))
+    +gi : Pure.GraphIndex(String) = Pure.gidx(~String, ~Order.string, g)
+    +p : List<&2, String> <- build.plan(Pure.plan.indexed(~String, ~String.same, ~Order.string, List.length(&2, Pure.Node<String>, g), gi, targets))
     +old : List<&2, Stamp> <- Run.lift(List<&2, Stamp>, stamps.read(path))
     now : List<&2, Stamp> <- Run.lift(List<&2, Stamp>, stamps.now(p, ti, dir, Nil{}))
     +ni : OMap.OMap<String, String> = stamps.idx(now)
-    +stale : List<&2, String> = Pure.invalidate.fast(~String, ~Order.string, p, g, changed(p, stamps.idx(old), ni))
+    +stale : List<&2, String> = Pure.invalidate.indexed(~String, ~Order.string, p, gi, changed(p, stamps.idx(old), ni))
     +chan : Chan(Msg) <- Run.lift(Chan(Msg), Chan.new(Msg, U32.max(jobs, 1)))
-    l : Ledger <- Run.lift(Ledger, run.par(1n+List.length(&2, String, p), p, ti, Pure.gidx(~String, ~Order.string, g), Pure.idx(~String, ~Order.string, stale), limit,
+    l : Ledger <- Run.lift(Ledger, run.par(1n+List.length(&2, String, p), p, ti, gi, Pure.idx(~String, ~Order.string, stale), limit,
       Pure.FPool{Pure.Pool{Nil{}, Nil{}, Nil{}}, OMap.OMap.new(String, Pure.Status)}, Nil{}, dir, chan))
     build.done(path, p, ni, old, l)
