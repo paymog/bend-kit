@@ -1,8 +1,8 @@
 import Base
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
-import bend-kit-collections@0.4.0.0/hmap.bend as M
-import bend-kit-scheduler@0.8.0.0/queue.bend as Q
-import bend-kit-time@0.6.2.0/time.bend as Time
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-collections@0.4.1.0/hmap.bend as M
+import bend-kit-scheduler@0.8.1.0/queue.bend as Q
+import bend-kit-time@0.6.3.0/time.bend as Time
 import ../model.bend as R
 
 def penc(x: U32) -> Bytes.Bytes:

@@ -1,9 +1,9 @@
 # Read-only current-format journal replay, before crash recovery.
 import Base
 import ./model.bend as Model
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
-import bend-kit-files@0.6.3.0/files.bend as Files
-import bend-kit-journal@0.5.2.0/pure.bend as J
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-files@0.6.4.0/files.bend as Files
+import bend-kit-journal@0.5.3.0/pure.bend as J
 
 type Inspection<-A: Data> is Data:
   Inspection{state: Model.State<A>, tail: J.Tail, end: U32}
