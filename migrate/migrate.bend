@@ -1,7 +1,7 @@
 # Versioned subscription records: validated JSON decode, proved migrations, and encode. Source: https://github.com/paymog/bend-kit/tree/main/migrate
 import Base
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
-import bend-kit-json@0.9.4.0/json.bend as Json
+import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-json@0.9.3.0/json.bend as Json
 
 type Period is Data:
   Monthly{}
