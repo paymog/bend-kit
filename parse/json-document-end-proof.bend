@@ -9,9 +9,9 @@ import ../json/scan-proof.bend as Scan
 import ../json/number-scan-proof.bend as Shared
 import ../json/hub/scan-proof.bend as Hub
 import ../bits/field-proof.bend as Field
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 import ../lemmas/array.bend as Tree
-import bend-kit-json@0.9.3.0/json.bend as Ref
+import bend-kit-json@0.9.4.0/json.bend as Ref
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def at_eof(s: String,+v: J.Val) -> Maybe<&2,J.Val>:

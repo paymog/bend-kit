@@ -2,8 +2,8 @@ import Base
 import ./json-byte-dispatch-proof.bend as Word
 import ./json-hex-agreement-proof.bend as Hex
 import ../lemmas/array.bend as Tree
-import bend-kit-json@0.9.3.0/json.bend as Ref
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-json@0.9.4.0/json.bend as Ref
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 
 def impossible(-A: Type,h: {True{} == False{} : Bool}) -> A:
   Empty.absurd(A,Hex.false_true(Equal.sym(Bool,True{},False{},h)))
