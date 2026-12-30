@@ -7,6 +7,7 @@ const count = Math.max(1, Number(process.env.BYTES_BENCH_COUNT ?? 1));
 const warmup = Number(process.env.BYTES_BENCH_WARMUP ?? 0);
 
 function measure(name: string, operation: () => number) {
+  if (process.env.BYTES_BENCH_OP && process.env.BYTES_BENCH_OP !== name) return;
   for (let i = 0; i < warmup; i++) operation();
   let last = 0, total = 0;
   const t0 = performance.now();

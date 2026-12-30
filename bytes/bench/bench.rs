@@ -2,6 +2,7 @@ use std::hint::black_box;
 use std::time::Instant;
 
 fn measure(name: &str, mut operation: impl FnMut() -> u32) {
+    if std::env::var("BYTES_BENCH_OP").is_ok_and(|op| op != name) { return; }
     let count: u32 = std::env::var("BYTES_BENCH_COUNT").map_or(1, |s| s.parse().unwrap());
     let warmup: u32 = std::env::var("BYTES_BENCH_WARMUP").map_or(0, |s| s.parse().unwrap());
     for _ in 0..warmup { black_box(operation()); }

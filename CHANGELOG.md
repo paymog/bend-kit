@@ -8,6 +8,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `bytes` 0.4.3.0: add `push` for single octets and skip the rest of a search window when its first byte differs.
 - `bignum` 0.1.1.0: speed up integer multiplication and division by combining limb passes.
 - `fmt` 0.1.1.0: print shortest `F32` text faster with fixed-width arithmetic.
 - `gateway` 0.7.0.0, `migrate` 0.6.2.0, `runner` 0.26.0.0: import `bytes` 0.4.2.0 and its new siblings (#2032).
