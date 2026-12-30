@@ -14,7 +14,7 @@ def eval.cast(+r: Nat,+xs: M.Limbs,+a: Nat,+b: Nat,e: {a == b : Nat},h: P.Eval<r
 def scale.case(+r: Nat,+top: Nat,+er: {U32.to_nat(10000) == r : Nat},cap: {top == L.pow2(32n) : Nat},
   fit: N.le(Nat.mul(r,r),top),+pos: N.lt(0n,U32.to_nat(10000)),+xs: M.Limbs,z: Bool,+m: U32,
   zero: {U32.is_zero(m) == z : Bool},hm: N.lt(U32.to_nat(m),r),dx: M.digits(10000,xs)) ->
-  P.Eval<r,B.Mag.if(M.Limbs,z,u => Nil{},u => B.Mag.mul1(xs,m,0)),Nat.mul(M.value(r,xs),U32.to_nat(m))>:
+  P.Eval<r,B.Mag.scale.go(z,xs,m),Nat.mul(M.value(r,xs),U32.to_nat(m))>:
   match z:
     case True{}:
       %Equal.sym(Nat,U32.to_nat(m),0n,M.zero.eq(m,zero)) : P.Eval<r,Nil{},Nat.mul(M.value(r,xs),_)>
@@ -66,6 +66,32 @@ def school.form(+r: Nat,+h: Nat,+a: Nat,+b: Nat) ->
   %Equal.sym(Nat,Nat.mul(Nat.add(h,base),b),Nat.add(p,Nat.mul(base,b)),N.add_mul(h,base,b)) : {Nat.add(p,q) == _ : Nat}
   Equal.cong(Nat,Nat,n => Nat.add(p,n),q,Nat.mul(base,b),Equal.sym(Nat,Nat.mul(base,b),q,N.mul_assoc(r,a,b)))
 
+def row(+a: M.Limbs,+b: M.Limbs,+m: U32,+c: U32,+w: U32) ->
+  {B.Mag.row(a,b,m,c,w) == B.Mag.add(B.Mag.mul1(a,m,c),b,w) : M.Limbs}:
+  match a b:
+    case Nil{} s: {==}
+    case x <> xs Nil{}: {==}
+    case +x <> +xs +y <> +ys:
+      +p = (x * m + c : U32)
+      +s = (p % 10000 + y + w : U32)
+      +q = (p / 10000 : U32)
+      +v = (s / 10000 : U32)
+      Equal.cong(M.Limbs,M.Limbs,t => (s % 10000 : U32) <> t,
+        B.Mag.row(xs,ys,m,q,v),B.Mag.add(B.Mag.mul1(xs,m,q),ys,v),row(xs,ys,m,q,v))
+
+def row.put(z: Bool,+b: M.Limbs,+m: U32,+r: M.Limbs) ->
+  {B.Mag.school.put(B.Mag.scale.go(z,b,m),r) == B.Mag.row.put(z,b,m,r) : M.Limbs}:
+  match z b:
+    case True{} s: {==}
+    case False{} Nil{}: {==}
+    case False{} +x <> +xs:
+      +p = (x * m + 0 : U32)
+      +q = (p / 10000 : U32)
+      +a = B.Mag.add(B.Mag.mul1(xs,m,q),r,0)
+      +v = B.Mag.row(xs,r,m,q,0)
+      Equal.cong(M.Limbs,M.Limbs,t => B.Mag.cons((p % 10000 : U32),t),a,v,
+        Equal.sym(M.Limbs,v,a,row(xs,r,m,q,0)))
+
 def school.join(+r: Nat,+top: Nat,er: {U32.to_nat(10000) == r : Nat},cap: {top == L.pow2(32n) : Nat},
   fit: N.le(Nat.mul(2n,r),top),pos: N.lt(0n,U32.to_nat(10000)),two: N.le(2n,r),+h: U32,+xs: M.Limbs,+ys: M.Limbs,
   low: P.Eval<r,B.Mag.scale(ys,h),Nat.mul(M.value(r,ys),U32.to_nat(h))>,
@@ -86,6 +112,7 @@ def school.join(+r: Nat,+top: Nat,er: {U32.to_nat(10000) == r : Nat},cap: {top =
       Equal.cong(Nat,Nat,u => Nat.add(u,Nat.mul(r,M.value(r,q))),M.value(r,p),Nat.mul(b,U32.to_nat(h)),el),
       Equal.cong(Nat,Nat,v => Nat.add(Nat.mul(b,U32.to_nat(h)),Nat.mul(r,v)),M.value(r,q),Nat.mul(a,b),eh)),
     school.form(r,U32.to_nat(h),a,b))
+  %row.put(U32.is_zero(h),ys,h,q) : P.Eval<r,_,target>
   eval.cast(r,B.Mag.school.put(p,q),init,target,ee,put(r,top,er,cap,fit,pos,two,p,q,dl,dh))
 
 def school(+r: Nat,+top: Nat,+er: {U32.to_nat(10000) == r : Nat},+cap: {top == L.pow2(32n) : Nat},

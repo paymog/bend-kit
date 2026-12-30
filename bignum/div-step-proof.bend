@@ -57,6 +57,13 @@ def radix(+r: Nat,+cap: Nat,env: K.Settings<r,cap>) -> {U32.to_nat(10000) == r :
   K.Settings{e,_,_,_,_,_} = env
   e
 
+def window(+xs: M.Limbs,+k: Nat) ->
+  {U32.add(U32.mul(B.Mag.at(xs,1n+k),10000),B.Mag.at(xs,k)) == B.Mag.window(xs,1n+k,k) : U32}:
+  match xs k:
+    case Nil{} _: {==}
+    case x <> t 0n: {==}
+    case x <> t 1n+j: window(t,j)
+
 def step(+r: Nat,+cap: Nat,+limit: Nat,+env: K.Settings<r,cap>,el: {U32.to_nat(9999) == limit : Nat},+er: {r == 1n+limit : Nat},
   +dr: N.lt(0n,r),+k: Nat,+bn: M.Limbs,divisor: Divisor<r,k,bn>,+x: U32,+qs: M.Limbs,+xs: M.Limbs,
   +dx: N.lt(U32.to_nat(x),U32.to_nat(10000)),ds: M.digits(10000,xs),ts: M.top.ok(xs),hs: N.lt(M.value(r,xs),M.value(r,bn))) ->
@@ -68,5 +75,8 @@ def step(+r: Nat,+cap: Nat,+limit: Nat,+env: K.Settings<r,cap>,el: {U32.to_nat(9
   +b = M.value(r,bn)
   +digits = D.cons(10000,x,xs,dx,ds)
   +bound = brought.bound(r,x,xs,b,Order.digit(10000,r,x,radix(r,cap,env),dx),hs)
+  +vt = B.Mag.top(bn)
+  %window(row,k) : S.Settled<r,v,b,Nat.div(v,b),qs,
+    B.Mag.fix(3n,U32.min(U32.div(_,vt),9999),B.Mag.scale(bn,U32.min(U32.div(_,vt),9999)),row,bn,qs)>
   correct(r,cap,limit,env,k,bn,row,qs,dr,er,db,digits,tb,T.cons(x,xs,ts),W.from.div(b,v,bp),
     E.known(r,cap,limit,env,k,bn,row,ea,el,er,dr,dv,dt,half,db,digits,bp,bound))
