@@ -15,6 +15,7 @@ func envCount(name string, fallback int) int {
 }
 
 func measure(name string, operation func() uint32) {
+    if op := os.Getenv("BYTES_BENCH_OP"); op != "" && op != name { return }
     count := max(1, envCount("BYTES_BENCH_COUNT", 1))
     warmup := envCount("BYTES_BENCH_WARMUP", 0)
     for i := 0; i < warmup; i++ { runtime.KeepAlive(operation()) }

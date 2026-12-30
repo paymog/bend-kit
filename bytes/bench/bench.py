@@ -12,6 +12,8 @@ WARMUP = int(os.getenv("BYTES_BENCH_WARMUP", "0"))
 
 
 def measure(name, operation):
+    if os.getenv("BYTES_BENCH_OP", name) != name:
+        return
     for _ in range(WARMUP):
         operation()
     total = 0
@@ -32,7 +34,9 @@ def fill_buf(n):
 
 
 measure("fill", lambda: fill_buf(N)[1])
-b, _ = fill_buf(N)
+# Untimed setup: the pattern repeats every 256 bytes.
+b = bytearray((i * 31 + 7) & 255 for i in range(256)) * (N // 256)
+b[-4:] = b"\r\n\r\n"
 
 
 def sum_bytes():

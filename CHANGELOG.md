@@ -10,6 +10,9 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 - `f64` 0.1.5.0: speed up decimal reading, shortest decimal printing, and square root.
 
+- `bytes` 0.4.3.0: add `push` for single octets and skip the rest of a search window when its first byte differs.
+- `bignum` 0.1.1.0: speed up integer multiplication and division by combining limb passes.
+- `fmt` 0.1.1.0: print shortest `F32` text faster with fixed-width arithmetic.
 - `gateway` 0.7.0.0, `migrate` 0.6.2.0, `runner` 0.26.0.0: import `bytes` 0.4.2.0 and its new siblings (#2032).
 - `jwt` 0.23.2.0, `llm` 0.23.2.0, `oauth2` 0.22.2.0, `sigv4` 0.22.0.0, `webhooks` 0.21.2.0: import `bytes` 0.4.2.0 and its new siblings (#2032).
 - `camber` 0.23.2.0, `hairpin` 0.23.2.0, `storage` 0.19.1.0: import `bytes` 0.4.2.0 and its new siblings (#2032).

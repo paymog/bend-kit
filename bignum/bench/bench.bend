@@ -1,58 +1,85 @@
-# BigInt benchmark: the Bend side (see README.md).
 import Base
 import ../../time/time.bend as Time
 import ../bigint.bend as Big
 
-def N() -> Nat:
-  64n
+def low(x: Big.BigInt) -> U32:
+  match x:
+    case Big.BigInt{s, Nil{}}:
+      0
+    case Big.BigInt{s, Con{h, t}}:
+      h
 
-def stamp(t0: Time.Duration) -> IO(Unit):
-  do IO<Unit>:
-    t1 : Time.Duration <- Time.mono()
-    IO.print("ms\tmodsq\t" ++ Time.Duration.show_ms(Time.Duration.sub(t1, t0)))
-
-# The remainder of a divmod; d if the divisor was zero.
-def rem(qr: Maybe<&1, Big.BigInt & Big.BigInt>, d: Big.BigInt) -> Big.BigInt:
+def both(qr: Maybe<&1, Big.BigInt & Big.BigInt>) -> U32:
   match qr:
-    case None{}:
-      d
     case Some{(q, r)}:
-      r
+      (low(q) + low(r) : U32)
+    case None{}:
+      0
 
-# (x*x + a) mod m.
-def step(+m: Big.BigInt, a: Big.BigInt, +x: Big.BigInt) -> Big.BigInt:
-  rem(Big.BigInt.divmod(Big.BigInt.add(Big.BigInt.mul(x, x), a), m), m)
+def first(s: String) -> U32:
+  match s:
+    case SCon{Chr{c}, t}:
+      c
+    case SNil{}:
+      0
 
-# x = (x*x + a) mod m, N times; returns acc plus every new x.
-def loop(n: Nat, +m: Big.BigInt, +a: Big.BigInt, x: Big.BigInt, acc: Big.BigInt) -> Big.BigInt:
+def parse(s: String) -> Big.BigInt:
+  Maybe.default(&2, Big.BigInt, Big.BigInt.read(s), Big.BigInt.zero())
+
+def mul(n: Nat, +x: Big.BigInt, +y: Big.BigInt, acc: U32) -> U32:
   match n:
     case 0n:
       acc
     case 1n+p:
-      +y = step(m, a, x)
-      loop(p, m, a, y, Big.BigInt.add(acc, y))
+      mul(p, x, y, (acc + low(Big.BigInt.mul(x, y)) : U32))
 
-# acc starts at x_0, so the checksum is x_0 + x_1 + ... + x_N.
-def run(t0: Time.Duration, m: Maybe<&2, Big.BigInt>, x: Maybe<&2, Big.BigInt>, a: Maybe<&2, Big.BigInt>) -> IO(Unit):
-  match m:
-    case None{}:
-      IO.print("modsq\t0\tbad input")
-    case Some{+mv}:
-      match x:
-        case None{}:
-          IO.print("modsq\t0\tbad input")
-        case Some{+xv}:
-          match a:
-            case None{}:
-              IO.print("modsq\t0\tbad input")
-            case Some{+av}:
-              do IO<Unit>:
-                IO.print("chk\tmodsq\t" ++ Big.BigInt.show(loop(N(), mv, av, xv, xv)))
-                stamp(t0)
+def divide(n: Nat, +x: Big.BigInt, +y: Big.BigInt, acc: U32) -> U32:
+  match n:
+    case 0n:
+      acc
+    case 1n+p:
+      divide(p, x, y, (acc + both(Big.BigInt.divmod(x, y)) : U32))
+
+def read_text(n: Nat, +s: String, acc: U32) -> U32:
+  match n:
+    case 0n:
+      acc
+    case 1n+p:
+      read_text(p, s, (acc + low(parse(s)) : U32))
+
+def show_text(n: Nat, +x: Big.BigInt, acc: U32) -> U32:
+  match n:
+    case 0n:
+      acc
+    case 1n+p:
+      show_text(p, x, (acc + first(Big.BigInt.show(x)) : U32))
+
+def run(op: String, n: Nat, +s: String, +x: Big.BigInt, +y: Big.BigInt) -> U32:
+  match op:
+    case "mul":
+      mul(n, x, y, 0)
+    case "div":
+      divide(n, x, y, 0)
+    case "read":
+      read_text(n, s, 0)
+    case _:
+      show_text(n, x, 0)
+
+def bench(args: List<&1, String>) -> IO(Unit):
+  match args:
+    case prog <> +op <> count <> +s <> t <> Nil{}:
+      do IO<Unit>:
+        n : Nat = U32.to_nat(Maybe.default(&2, U32, U32.read(count), 0))
+        x : Big.BigInt = parse(s)
+        y : Big.BigInt = parse(t)
+        t0 : Time.Duration <- Time.mono()
+        chk : U32 = run(op, n, s, x, y)
+        t1 : Time.Duration <- Time.mono()
+        IO.print(op ++ "\t" ++ Time.Duration.show_ms(Time.Duration.sub(t1, t0)) ++ "\t" ++ U32.show(chk))
+    case _:
+      IO.print("expected op count x y")
 
 def main() -> IO(Unit):
   do IO<Unit>:
-    t0 : Time.Duration <- Time.mono()
-    run(t0, Big.BigInt.read("170141183460469231731687303715884105727"),
-      Big.BigInt.read("123456789012345678901234567890123456789"),
-      Big.BigInt.read("98765432109876543210987654321098765432"))
+    args : List<&1, String> <- IO.args()
+    bench(args)

@@ -2,7 +2,7 @@
 
 Import `bigint.bend`, `decimal.bend`, or `rational.bend` directly. The entry
 file includes them in the package; Bend does not re-export imports. For a
-published package, use `import bend-kit-bignum@0.1.0.1/bigint.bend as Big`.
+published package, use `import bend-kit-bignum@0.1.1.0/bigint.bend as Big`.
 All arithmetic is pure. `BigInt` stores a signed magnitude as base-10^4 limbs
 in `U32` cells. Its decimal `read`
 and `show` do not impose a fixed integer width. Division returns `None` on a

@@ -401,6 +401,14 @@ def grow.if(fits: Bool, +len: U32, buf: Array<U32>, +n: U32) -> Array<U32>:
 def grow(+len: U32, buf: Array<U32>, +n: U32) -> Array<U32>:
   grow.if(room(len, n), len, buf, n)
 
+# Append the low octet without constructing a one-byte buffer. Capacity starts at
+# four bytes and doubles, so only a power-of-two length >= 4 needs another word.
+def push(b: Bytes, +v: U32) -> Bytes:
+  Bytes{+len, buf} = b
+  +n = (len + 1 : U32)
+  +full = Bool.and(U32.is_ge(len, 4), U32.is_eq((len .&. (len - 1) : U32), 0))
+  Bytes{n, poke(grow.if(Bool.not(full), len, buf, n), len, v)}
+
 # a then b. b is written into a's buffer while it has room, and the buffer at least
 # doubles when it runs out, so building a buffer one piece at a time is O(total).
 def append(a: Bytes, b: Bytes) -> Bytes:
@@ -455,7 +463,26 @@ def at.go(needle: String, ok: Bool, r: Array<U32> & U32, +j: U32) -> Array<U32> 
 def at(a: Array<U32>, +needle: String, +j: U32) -> Array<U32> & Bool:
   at.go(needle, True{}, peek(a, j), j)
 
-# ponytail: naive search; a mismatch costs one byte read per position, but a repetitive needle is O(len * needle). Add a SWAR scan or two-way search if find gets hot.
+# Reject a different first byte before entering at.go, which reads one byte ahead.
+def find.tail(same: Bool, a: Array<U32>, tail: String, j: U32) -> Array<U32> & Bool:
+  match same:
+    case False{}:
+      (a, False{})
+    case True{}:
+      at(a, tail, j)
+
+def find.head(r: Array<U32> & U32, c: U32, tail: String, j: U32) -> Array<U32> & Bool:
+  (a, v) = r
+  find.tail(U32.is_eq(v, c), a, tail, j)
+
+def find.check(a: Array<U32>, needle: String, +j: U32) -> Array<U32> & Bool:
+  match needle:
+    case SNil{}:
+      (a, True{})
+    case SCon{Chr{c}, t}:
+      find.head(peek(a, j), c, t, (j + 1 : U32))
+
+# Repetitive needles still cost O(len * needle).
 # f counts the positions left after i.
 def find.go(f: Nat, r: Array<U32> & Bool, +needle: String, +i: U32, +up: Bool) -> Array<U32> & Maybe<&2, U32>:
   match f:
@@ -468,7 +495,8 @@ def find.go(f: Nat, r: Array<U32> & Bool, +needle: String, +i: U32, +up: Bool) -
         case True{}:
           (a, Some{i})
         case False{}:
-          find.go(p, at(a, needle, step(up, i)), needle, step(up, i), up)
+          +next = step(up, i)
+          find.go(p, find.check(a, needle, next), needle, next, up)
 
 def find.fin(+len: U32, r: Array<U32> & Maybe<&2, U32>) -> Bytes & Maybe<&2, U32>:
   (a, x) = r
