@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"mime/multipart"
+	"os"
 	"time"
 )
 
@@ -59,6 +60,10 @@ func sum(names, bodies [][]byte) uint32 {
 }
 
 func main() {
+	if os.Args[1] == "small" {
+		smallForm()
+		return
+	}
 	data := blob()
 
 	t0 := time.Now()
@@ -77,21 +82,26 @@ func main() {
 	must(w.Close())
 	t := ms(t0)
 	out := buf.Bytes()
-	fmt.Printf("encode\t%.3f\t%d\n", t, chk(0, out)+uint32(len(out)))
+	if os.Args[1] == "encode" {
+		fmt.Printf("encode\t%.3f\t%d\n", t, chk(0, out)+uint32(len(out)))
+		return
+	}
 
 	t0 = time.Now()
 	names, bodies := decode(out)
 	t = ms(t0)
 	fmt.Printf("decode\t%.3f\t%d\n", t, sum(names, bodies))
+}
 
+func smallForm() {
 	var small bytes.Buffer
-	w = multipart.NewWriter(&small)
+	w := multipart.NewWriter(&small)
 	must(w.SetBoundary(B))
 	for i := range 8 {
 		must(w.WriteField(fmt.Sprintf("field%d", i), fmt.Sprintf("value %d", i)))
 	}
 	must(w.Close())
-	t0 = time.Now()
+	t0 := time.Now()
 	acc := uint32(0)
 	for range 1000 {
 		acc += sum(decode(small.Bytes()))
