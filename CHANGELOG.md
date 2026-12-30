@@ -8,6 +8,8 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `bytes` 0.4.4.0: decode hex and base64 faster, and import `int` 0.3.2.0.
+- `router` 0.3.1.0: import `url` 0.4.3.0.
 - `f64` 0.1.5.0: speed up decimal reading, shortest decimal printing, and square root.
 - `int` 0.3.2.0: speed up `U64` and `I64` division, remainder, and radix formatting.
 - `bytes` 0.4.3.0: add `push` for single octets and skip the rest of a search window when its first byte differs.
