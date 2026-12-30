@@ -8,6 +8,11 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `template` 0.5.3.0: escape into packed output faster, and import `bytes` 0.4.4.0 and `encoding` 0.6.4.0.
+- `zlib` 0.8.4.0: inflate 5 times faster and deflate 1.5 times faster in pure Bend, and import `bytes` 0.4.4.0, `bits` 0.5.3.0, and `hash` 0.4.4.0.
+- `planner` 0.9.1.0: skip repeated map lookups and share the graph index, and import `collections` 0.4.1.0.
+- `cache` 0.5.1.0: start and complete a fetch with one tree search each, and import `collections` 0.4.1.0.
+- `commands` 0.8.3.0, `crdt` 0.3.3.0, `f32array` 0.3.3.0, `journal` 0.5.3.0, `migrate` 0.6.3.0, `notch` 0.8.3.0, `protobuf` 0.5.3.0, `regex` 0.12.3.0, `scheduler` 0.8.1.0, `text` 0.3.3.0: import `bytes` 0.4.4.0, `collections` 0.4.1.0, and the other current packages.
 - `encoding` 0.6.4.0: decode UTF-8 faster, and import `bytes` 0.4.4.0.
 - `csv` 0.4.3.0, `multipart` 0.5.5.0: encode faster, and import `bytes` 0.4.4.0.
 - `time` 0.6.3.0: format and parse RFC 3339 timestamps faster, and import `bytes` 0.4.4.0 and `int` 0.3.2.0.
