@@ -149,93 +149,131 @@ def hpop(n: Nat, r: Maybe<&1, U32 & H.Heap<U32>>, +acc: U32) -> U32:
       (x, h) = p
       hpop(q, H.Heap.pop(~U32, ~U32.is_le, h), mix(acc, x))
 
-# The ops run in sequence. A push op stops its clock first, then prints the size,
-# so a size walk (Deque.length) is not timed.
-def op.heap.popped(t0: Time.Duration, +acc: U32) -> IO(Unit):
-  lap("heap_pop", t0, acc)
+# A get or pop builds its input before starting the clock. A put or push
+# stops the clock before reading the size (Deque.length walks both lists).
+def op.omap.put(build: Bool, t0: Time.Duration, m: O.OMap<U32, U32>) -> IO(Unit):
+  match build:
+    case True{}:
+      do IO<Unit>:
+        stamp("omap_put", t0)
+        chk("omap_put", O.OMap.size(U32, U32, m))
+    case False{}:
+      do IO<Unit>:
+        t1 : Time.Duration <- Time.mono()
+        lap("omap_get", t1, mget(N(), m, 1, 0))
 
-def op.heap.pushed(t0: Time.Duration, +h: H.Heap<U32>) -> IO(Unit):
-  do IO<Unit>:
-    stamp("heap_push", t0)
-    chk("heap_push", U32.from_nat(H.Heap.size(U32, h)))
-    t1 : Time.Duration <- Time.mono()
-    op.heap.popped(t1, hpop(N1(), H.Heap.pop(~U32, ~U32.is_le, h), 0))
-
-def op.heap() -> IO(Unit):
+def op.omap(build: Bool) -> IO(Unit):
   do IO<Unit>:
     t0 : Time.Duration <- Time.mono()
-    op.heap.pushed(t0, hpush(N(), H.Heap.new(U32), 1))
+    op.omap.put(build, t0, mput(N(), O.OMap.new(U32, U32), 1, 0))
+
+def op.hmap.put(build: Bool, t0: Time.Duration, m: HM.HMap<U32, U32>) -> IO(Unit):
+  match build:
+    case True{}:
+      do IO<Unit>:
+        stamp("hmap_put", t0)
+        chk("hmap_put", U32.from_nat(HM.HMap.size(U32, U32, m)))
+    case False{}:
+      do IO<Unit>:
+        t1 : Time.Duration <- Time.mono()
+        lap("hmap_get", t1, hget(N(), m, 1, 0))
+
+def op.hmap(build: Bool) -> IO(Unit):
+  do IO<Unit>:
+    t0 : Time.Duration <- Time.mono()
+    op.hmap.put(build, t0, hput(N(), HM.HMap.new(U32, U32), 1, 0))
+
+def op.vec.pushed(build: Bool, t0: Time.Duration, r: V.Vec<U32> & U32) -> IO(Unit):
+  match build:
+    case True{}:
+      (v, n) = r
+      do IO<Unit>:
+        stamp("vec_push", t0)
+        chk("vec_push", n)
+    case False{}:
+      (v, n) = r
+      do IO<Unit>:
+        t1 : Time.Duration <- Time.mono()
+        lap("vec_get", t1, vget(N(), (v, None{}), 1, 0))
+
+def op.vec(build: Bool) -> IO(Unit):
+  do IO<Unit>:
+    t0 : Time.Duration <- Time.mono()
+    op.vec.pushed(build, t0, V.Vec.len(~U32, vpush(N(), V.Vec.new(~U32), 0)))
 
 def op.deque.popped(t0: Time.Duration, r: U32 & D.Deque<&2, U32>) -> IO(Unit):
   (acc, d) = r
-  do IO<Unit>:
-    lap("deque_pop", t0, acc)
-    op.heap()
+  lap("deque_pop", t0, acc)
 
 def op.deque.half(t0: Time.Duration, r: U32 & D.Deque<&2, U32>) -> IO(Unit):
   (acc, d) = r
   op.deque.popped(t0, dback(HALF1(), D.Deque.pop_back(&2, U32, d), acc))
 
-def op.deque.pushed(t0: Time.Duration, +d: D.Deque<&2, U32>) -> IO(Unit):
-  do IO<Unit>:
-    stamp("deque_push", t0)
-    chk("deque_push", U32.from_nat(D.Deque.length(&2, U32, d)))
-    t1 : Time.Duration <- Time.mono()
-    op.deque.half(t1, dfront(HALF1(), D.Deque.pop_front(&2, U32, d), 0))
+def op.deque.pushed(build: Bool, t0: Time.Duration, d: D.Deque<&2, U32>) -> IO(Unit):
+  match build:
+    case True{}:
+      do IO<Unit>:
+        stamp("deque_push", t0)
+        chk("deque_push", U32.from_nat(D.Deque.length(&2, U32, d)))
+    case False{}:
+      do IO<Unit>:
+        t1 : Time.Duration <- Time.mono()
+        op.deque.half(t1, dfront(HALF1(), D.Deque.pop_front(&2, U32, d), 0))
 
-def op.deque() -> IO(Unit):
+def op.deque(build: Bool) -> IO(Unit):
   do IO<Unit>:
     t0 : Time.Duration <- Time.mono()
-    op.deque.pushed(t0, dpush(N(), D.Deque.new(&2, U32), 0))
+    op.deque.pushed(build, t0, dpush(N(), D.Deque.new(&2, U32), 0))
 
-def op.vec.got(t0: Time.Duration, +acc: U32) -> IO(Unit):
-  do IO<Unit>:
-    lap("vec_get", t0, acc)
-    op.deque()
+def op.heap.pushed(build: Bool, t0: Time.Duration, h: H.Heap<U32>) -> IO(Unit):
+  match build:
+    case True{}:
+      do IO<Unit>:
+        stamp("heap_push", t0)
+        chk("heap_push", U32.from_nat(H.Heap.size(U32, h)))
+    case False{}:
+      do IO<Unit>:
+        t1 : Time.Duration <- Time.mono()
+        lap("heap_pop", t1, hpop(N1(), H.Heap.pop(~U32, ~U32.is_le, h), 0))
 
-def op.vec.pushed(t0: Time.Duration, r: V.Vec<U32> & U32) -> IO(Unit):
-  (v, n) = r
-  do IO<Unit>:
-    stamp("vec_push", t0)
-    chk("vec_push", n)
-    t1 : Time.Duration <- Time.mono()
-    op.vec.got(t1, vget(N(), (v, None{}), 1, 0))
-
-def op.vec() -> IO(Unit):
+def op.heap(build: Bool) -> IO(Unit):
   do IO<Unit>:
     t0 : Time.Duration <- Time.mono()
-    op.vec.pushed(t0, V.Vec.len(~U32, vpush(N(), V.Vec.new(~U32), 0)))
+    op.heap.pushed(build, t0, hpush(N(), H.Heap.new(U32), 1))
 
-def op.omap.got(t0: Time.Duration, +acc: U32) -> IO(Unit):
-  do IO<Unit>:
-    lap("omap_get", t0, acc)
-    op.vec()
+def run(op: U32) -> IO(Unit):
+  match op:
+    case 0:
+      op.omap(True{})
+    case 1:
+      op.omap(False{})
+    case 2:
+      op.hmap(True{})
+    case 3:
+      op.hmap(False{})
+    case 4:
+      op.vec(True{})
+    case 5:
+      op.vec(False{})
+    case 6:
+      op.deque(True{})
+    case 7:
+      op.deque(False{})
+    case 8:
+      op.heap(True{})
+    case 9:
+      op.heap(False{})
+    case _:
+      IO.print("expected operation 0..9")
 
-def op.omap.put(t0: Time.Duration, +m: O.OMap<U32, U32>) -> IO(Unit):
-  do IO<Unit>:
-    stamp("omap_put", t0)
-    chk("omap_put", O.OMap.size(U32, U32, m))
-    t1 : Time.Duration <- Time.mono()
-    op.omap.got(t1, mget(N(), m, 1, 0))
-
-def op.omap() -> IO(Unit):
-  do IO<Unit>:
-    t0 : Time.Duration <- Time.mono()
-    op.omap.put(t0, mput(N(), O.OMap.new(U32, U32), 1, 0))
-
-def op.hmap.got(t0: Time.Duration, +acc: U32) -> IO(Unit):
-  do IO<Unit>:
-    lap("hmap_get", t0, acc)
-    op.omap()
-
-def op.hmap.put(t0: Time.Duration, +m: HM.HMap<U32, U32>) -> IO(Unit):
-  do IO<Unit>:
-    stamp("hmap_put", t0)
-    chk("hmap_put", U32.from_nat(HM.HMap.size(U32, U32, m)))
-    t1 : Time.Duration <- Time.mono()
-    op.hmap.got(t1, hget(N(), m, 1, 0))
+def select(args: List<&1, String>) -> IO(Unit):
+  match args:
+    case program <> op <> Nil{}:
+      run(Maybe.default(&2, U32, U32.read(op), 10))
+    case _:
+      IO.print("expected operation 0..9")
 
 def main() -> IO(Unit):
   do IO<Unit>:
-    t0 : Time.Duration <- Time.mono()
-    op.hmap.put(t0, hput(N(), HM.HMap.new(U32, U32), 1, 0))
+    args : List<&1, String> <- IO.args()
+    select(args)

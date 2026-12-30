@@ -113,8 +113,7 @@ def merge_go(~A: Data, ~le: A -> A -> Bool, ~w: A -> Nat, fuel: Nat, +a: H.Heap<
       +ma = mass(~A, ~w, a0)
       +mb = mass(~A, ~w, b0)
       branch(le(x, y), +c => result(~A, ~w,
-        H.HNode{Nat.add(n, m), Bool.pick(A, c, x, y), H.Heap.merge.go(~A, ~le, f,
-          Bool.pick(H.Heap<A>, c, ar, br), Bool.pick(H.Heap<A>, c, b0, a0)), Bool.pick(H.Heap<A>, c, al, bl)}, Nat.add(n, m), Nat.add(ma, mb)),
+        H.Heap.merge.step(~A, ~le, 1n+f, H.Heap.order.roots(A, c, n, x, al, ar, m, y, bl, br)), Nat.add(n, m), Nat.add(ma, mb)),
         winner(~A, ~w, n, Nat.add(n, m), x, al, ar, b0, H.Heap.merge.go(~A, ~le, f, ar, b0), es, {==}, asl,
           merge_go(~A, ~le, ~w, f, ar, b0, asr, Both{ds, Both{bsl, bsr}}, child_left(H.Heap.size(A, al), H.Heap.size(A, ar), m, n, f, es, room))),
         result_swap(~A, ~w, H.HNode{Nat.add(n, m), y, H.Heap.merge.go(~A, ~le, f, br, a0), bl}, n, m, ma, mb,
