@@ -15,8 +15,13 @@ type Handler<-A: Data> is Data:
 type Path<-A: Data> is Data:
   Path{segments: List<&2, Segment>, handlers: List<&2, Handler<A>>, groups: List<&2, U32>, allow: String}
 
+type Index<-A: Data> is Data:
+  Empty{}
+  End{path: Path<A>, rest: Index<A>}
+  Fork{segment: Segment, children: Index<A>, rest: Index<A>}
+
 type Table<-A: Data> is Data:
-  Table{paths: List<&2, Path<A>>, allow: String}
+  Table{paths: List<&2, Path<A>>, index: Index<A>, allow: String}
 
 type Error is Data:
   InvalidPattern{pattern: String}
@@ -138,16 +143,22 @@ def continue(ok: Bool, later: Unit -> Bool) -> Bool:
     case True{}:
       later(Unit{})
 
-def matches(pat: List<&2, Segment>, got: List<&2, String>) -> Bool:
-  match pat got:
-    case Nil{} Nil{}:
+def accepts(segment: Segment, value: String) -> Bool:
+  match segment:
+    case Literal{text}: String.eq(text, value)
+    case Parameter{name}: Bool.not(String.is_empty(value))
+
+def matches.go(pat: List<&2, Segment>, ok: Bool, got: List<&2, String>) -> Bool:
+  match pat ok got:
+    case Nil{} True{} Nil{}:
       True{}
-    case Literal{p} <> pt g <> gt:
-      continue(String.eq(p, g), u => matches(pt, gt))
-    case Parameter{name} <> pt +g <> gt:
-      continue(Bool.not(String.is_empty(g)), u => matches(pt, gt))
-    case _ _:
+    case p <> pt True{} g <> gt:
+      matches.go(pt, accepts(p, g), gt)
+    case _ _ _:
       False{}
+
+def matches(pat: List<&2, Segment>, got: List<&2, String>) -> Bool:
+  matches.go(pat, True{}, got)
 
 def capture(pat: List<&2, Segment>, got: List<&2, String>, acc: Map<&2, String>) -> Map<&2, String>:
   match pat got:
@@ -284,18 +295,65 @@ def prepare.entry(~A: Data, valid: Bool, entry: Entry<A>, paths: List<&2, Path<A
       Entry{method, +p, action, groups} = entry
       prepare.pattern(~A, pattern(p), method, p, action, groups, paths)
 
-def prepare.go(~A: Data, entries: List<&2, Entry<A>>, paths: List<&2, Path<A>>) -> Result<&2, &2, Error, Table<A>>:
+def edge.same(a: Segment, b: Segment) -> Bool:
+  match a b:
+    case Literal{x} Literal{y}: String.eq(x, y)
+    case Parameter{x} Parameter{y}: True{}
+    case _ _: False{}
+
+# Share adjacent prefixes only: the leaves stay in registration order even
+# when literal and parameter routes interleave. Keep names on the handlers.
+type Split<-A: Data> is Data:
+  Split{kids: Index<A>, rest: Index<A>}
+
+def index.branch(~A: Data, same: Bool, x: Segment, kids: Index<A>, rest: Index<A>) -> Split<A>:
+  match same:
+    case True{}: Split{kids, rest}
+    case False{}: Split{Empty{}, Fork{x, kids, rest}}
+
+def index.split(~A: Data, tree: Index<A>, s: Segment) -> Split<A>:
+  match tree:
+    case Empty{}: Split{Empty{}, Empty{}}
+    case End{p, rest}: Split{Empty{}, End{p, rest}}
+    case Fork{+x, kids, rest}: index.branch(~A, edge.same(s, x), x, kids, rest)
+
+def kids(~A: Data, parts: Split<A>) -> Index<A>:
+  Split{children, rest} = parts
+  children
+
+def siblings(~A: Data, parts: Split<A>) -> Index<A>:
+  Split{children, rest} = parts
+  rest
+
+def index.add(~A: Data, ss: List<&2, Segment>, tree: Index<A>, path: Path<A>) -> Index<A>:
+  match ss:
+    case Nil{}: End{path, tree}
+    case +s <> t:
+      +parts = index.split(~A, tree, s)
+      Fork{s, index.add(~A, t, kids(~A, parts), path), siblings(~A, parts)}
+
+def index(~A: Data, paths: List<&2, Path<A>>) -> Index<A>:
+  match paths:
+    case Nil{}: Empty{}
+    case Path{+ss, hs, gs, allowed} <> t:
+      index.add(~A, ss, index(~A, t), Path{ss, hs, gs, allowed})
+
+def prepare.paths(~A: Data, entries: List<&2, Entry<A>>, paths: List<&2, Path<A>>) -> Result<&2, &2, Error, List<&2, Path<A>>>:
   match entries:
     case Nil{}:
-      +prepared = finish.paths(~A, paths)
-      Done{Table{prepared, allow(all.methods(~A, prepared))}}
+      Done{finish.paths(~A, paths)}
     case Entry{+method, p, action, groups} <> t:
-      do Result<&2, &2, Error, Table<A>>:
+      do Result<&2, &2, Error, List<&2, Path<A>>>:
         next : List<&2, Path<A>> <- prepare.entry(~A, method.valid(method), Entry{method, p, action, groups}, paths)
-        prepare.go(~A, t, next)
+        prepare.paths(~A, t, next)
+
+def prepare.table(~A: Data, result: Result<&2, &2, Error, List<&2, Path<A>>>) -> Result<&2, &2, Error, Table<A>>:
+  match result:
+    case Fail{error}: Fail{error}
+    case Done{+paths}: Done{Table{paths, index(~A, paths), allow(all.methods(~A, paths))}}
 
 def prepare(~A: Data, entries: List<&2, Entry<A>>) -> Result<&2, &2, Error, Table<A>>:
-  prepare.go(~A, entries, Nil{})
+  prepare.table(~A, prepare.paths(~A, entries, Nil{}))
 
 def best.compare(~A: Data, candidate: Path<A>, old: Path<A>) -> Maybe<&2, Path<A>>:
   Path{+cs, +ch, +cg, +ca} = candidate
@@ -309,34 +367,30 @@ def best.pick(~A: Data, best: Maybe<&2, Path<A>>, candidate: Path<A>) -> Maybe<&
     case Some{old}:
       best.compare(~A, candidate, old)
 
-def best.step(~A: Data, matched: Bool, candidate: Path<A>, best: Maybe<&2, Path<A>>) -> Maybe<&2, Path<A>>:
-  match matched:
-    case False{}:
-      best
-    case True{}:
-      best.pick(~A, best, candidate)
-
-# ponytail: lookup scans prepared paths in O(routes × segments); use a trie if measured dispatch cost warrants it.
-def best(~A: Data, paths: List<&2, Path<A>>, +segments: List<&2, String>, acc: Maybe<&2, Path<A>>) -> Maybe<&2, Path<A>>:
-  match paths:
-    case Nil{}:
+def lookup(~A: Data, tree: Index<A>, ok: Bool, got: List<&2, String>, acc: Maybe<&2, Path<A>>) -> Maybe<&2, Path<A>>:
+  match tree ok got:
+    case End{p, rest} True{} Nil{}:
+      lookup(~A, rest, True{}, Nil{}, best.pick(~A, acc, p))
+    case End{p, rest} True{} h <> t:
+      lookup(~A, rest, True{}, h <> t, acc)
+    case Fork{s, kids, rest} True{} Nil{}:
+      lookup(~A, rest, True{}, Nil{}, acc)
+    case Fork{s, kids, rest} True{} +h <> +t:
+      lookup(~A, rest, True{}, h <> t, lookup(~A, kids, accepts(s, h), t, acc))
+    case _ _ _:
       acc
-    case Path{+ss, handlers, groups, allowed} <> t:
-      best(~A, t, segments, best.step(~A, matches(ss, segments), Path{ss, handlers, groups, allowed}, acc))
 
-def handler.next(~A: Data, same: Bool, here: Handler<A>, later: Unit -> Maybe<&2, Handler<A>>) -> Maybe<&2, Handler<A>>:
-  match same:
-    case True{}:
-      Some{here}
-    case False{}:
-      later(Unit{})
+def handler.go(~A: Data, xs: List<&2, Handler<A>>, hit: Maybe<&2, Handler<A>>, +method: String) -> Maybe<&2, Handler<A>>:
+  match xs hit:
+    case Nil{} h:
+      h
+    case h <> t Some{found}:
+      Some{found}
+    case Handler{+want, pattern, ss, action} <> t None{}:
+      handler.go(~A, t, Bool.pick(Maybe<&2, Handler<A>>, String.eq(want, method), Some{Handler{want, pattern, ss, action}}, None{}), method)
 
-def handler(~A: Data, xs: List<&2, Handler<A>>, +method: String) -> Maybe<&2, Handler<A>>:
-  match xs:
-    case Nil{}:
-      None{}
-    case Handler{+want, pattern, ss, action} <> t:
-      handler.next(~A, String.eq(want, method), Handler{want, pattern, ss, action}, u => handler(~A, t, method))
+def handler(~A: Data, xs: List<&2, Handler<A>>, method: String) -> Maybe<&2, Handler<A>>:
+  handler.go(~A, xs, None{}, method)
 
 def chosen(~A: Data, hit: Maybe<&2, Handler<A>>, segments: List<&2, String>, +groups: List<&2, U32>, +allowed: String, options: Bool) -> Choice<A>:
   match hit:
@@ -366,20 +420,20 @@ def choose.path(~A: Data, path: Maybe<&2, Path<A>>, +method: String, segments: L
     case Some{Path{ss, +handlers, groups, allowed}}:
       choose.method(~A, handler(~A, handlers, method), handlers, method, segments, groups, allowed)
 
-def resolve.star(~A: Data, star: Bool, paths: List<&2, Path<A>>, allowed: String, target: Target.Target, method: String, +segments: List<&2, String>) -> Resolved<A>:
+def resolve.star(~A: Data, star: Bool, tree: Index<A>, allowed: String, target: Target.Target, method: String, +segments: List<&2, String>) -> Resolved<A>:
   match star:
     case True{}:
       Resolved{target, Options{Nil{}, allowed}}
     case False{}:
-      Resolved{target, choose.path(~A, best(~A, paths, segments, None{}), method, segments)}
+      Resolved{target, choose.path(~A, lookup(~A, tree, True{}, segments, None{}), method, segments)}
 
 def resolve.target(~A: Data, parsed: Maybe<&2, Target.Target>, table: Table<A>, method: String) -> Result<&2, &2, Error, Resolved<A>>:
   match parsed:
     case None{}:
       Fail{BadTarget{}}
     case Some{Target.Target{+segments, +query, +authority, +star}}:
-      Table{paths, allowed} = table
-      Done{resolve.star(~A, star, paths, allowed, Target.Target{segments, query, authority, star}, method, segments)}
+      Table{paths, tree, allowed} = table
+      Done{resolve.star(~A, star, tree, allowed, Target.Target{segments, query, authority, star}, method, segments)}
 
 def resolve(~A: Data, table: Table<A>, +method: String, target: String) -> Result<&2, &2, Error, Resolved<A>>:
   resolve.target(~A, Target.parse(target, method), table, method)
@@ -495,5 +549,5 @@ def description.paths(~A: Data, paths: List<&2, Path<A>>, +all: List<&2, Path<A>
       List.append(&2, Description, description.handlers(~A, handlers, groups, hidden.scan(~A, all, segments, method.names(~A, handlers))), description.paths(~A, t, all))
 
 def describe(~A: Data, table: Table<A>) -> List<&2, Description>:
-  Table{+paths, allowed} = table
+  Table{+paths, tree, allowed} = table
   description.paths(~A, paths, paths)

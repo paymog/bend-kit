@@ -3,6 +3,7 @@
 bend-kit-hash@0.4.2.0  # #2052 re-pins the siblings.
 bend-kit-router@0.2.0.0  # #1971 corrects the router README in its next release.
 bend-kit-int@0.3.1.0  # #2052 re-pins the siblings.
+bend-kit-router@0.2.1.0  # #2060 re-pins the siblings.
 bend-kit-int@0.3.0.0  # #1971 corrects the int README in its next release.
 bend-kit-f64@0.1.4.3  # #2052 re-pins the siblings.
 bend-kit-bytes@0.4.2.0  # #2052 re-pins the siblings.
