@@ -2455,14 +2455,37 @@ def talk.after(settings: Pure.Limits, keep: Bool, rest: Bytes.Bytes, m: Socket &
     case Done{u}:
       (Pure.talk.after.keep(keep, settings, rest, s), Completion.HostAccepted{})
 
+def talk.body(sent: Socket & Result<&1, &1, U32 & String, Unit>, body: Bytes.Bytes, until: Time.Duration) ->
+  IO(Socket & Result<&1, &1, U32 & String, Unit>):
+  (s, r) = sent
+  match r:
+    case Fail{err}:
+      IO.pure(Socket & Result<&1, &1, U32 & String, Unit>, (s, Fail{err}))
+    case Done{u}:
+      bounded.send(s, body, until)
+
+# Keep small responses in one write. From one receive buffer (64 KiB) up,
+# avoid copying the body behind the head. Both writes share one deadline.
+def talk.write(split: Bool, s: Socket, status: U32, headers: Pure.Headers, head: Bool,
+  +len: U32, buf: Array<U32>, +until: Time.Duration) -> IO(Socket & Result<&1, &1, U32 & String, Unit>):
+  match split:
+    case False{}:
+      bounded.send(s, Pure.encode.on(Pure.Res{status, headers, Bytes.Bytes{len, buf}}, head), until)
+    case True{}:
+      top = Pure.response.head(status, Pure.set(headers, "content-length", U32.show(len)))
+      do IO<Socket & Result<&1, &1, U32 & String, Unit>>:
+        sent : Socket & Result<&1, &1, U32 & String, Unit> <- bounded.send(s, top, until)
+        talk.body(sent, Bytes.Bytes{len, buf}, until)
+
 def talk.send(+settings: Pure.Limits, s: Socket, rest: Bytes.Bytes, +headers: Pure.Headers, v11: Bool, +head: Bool, res: Pure.Res) -> IO((Socket & Pure.Turn) & Completion.Outcome):
   Pure.Limits{max, cap, hm, bm, im, wm} = settings
-  Pure.Res{+status, +rh, body} = res
+  Pure.Res{+status, +rh, Bytes.Bytes{+len, buf}} = res
   +keep = Pure.serve.keep(headers, v11, status, rh)
   do IO<(Socket & Pure.Turn) & Completion.Outcome>:
     now : Time.Duration <- clock.mono()
     sent : Socket & Result<&1, &1, U32 & String, Unit> <-
-      bounded.send(s, Pure.reply.bytes(Pure.Res{status, rh, body}, head, Bool.not(keep)), Time.Duration.add(now, Time.Duration.of_ms(wm)))
+      talk.write(U32.is_ge(len, 65536) && Bool.not(Pure.frame.nobody(status, head)), s, status,
+        Pure.writer.connection(keep, rh), head, len, buf, Time.Duration.add(now, Time.Duration.of_ms(wm)))
     return talk.after(settings, keep, rest, sent)
 
 def talk.completed.connection(outcome: Completion.Outcome, next: Socket & Pure.Turn) -> IO(Maybe<&1, Socket & Pure.Turn>):
