@@ -5,7 +5,7 @@ This times insert and lookup on `OMap` and `HMap`, push and index on `Vec`, push
 ## Run
 
 ```sh
-python3 run.py      # 3 runs per variant, median; Python runs once
+python3 run.py      # best of 3 for each operation and language
 python3 run.py 5    # 5 runs
 ```
 
@@ -13,7 +13,7 @@ You need `bend`, `rustc`, `bun`, `node`, `npm`, `uv`, and `python3`. `run.py` in
 
 ## The ops
 
-Every op uses N = 2^20 elements. `bench.rs`, `bench.py`, and `bench.ts` take log2(N) as their first argument. `bench.bend` has N built in. Keys come from the LCG `x = x*1664525 + 1013904223` (mod 2^32), seeded with 1. Its first N outputs are distinct. Checksum math is u32 and wraps. `mix(acc, x)` is `acc*31 + x`.
+Every op uses N = 2^20 elements. `bench.rs`, `bench.py`, and `bench.ts` take log2(N) as their first argument and the operation name as their second. `bench.bend` has N built in and takes the zero-based operation index from the table below. Keys come from the LCG `x = x*1664525 + 1013904223` (mod 2^32), seeded with 1. Its first N outputs are distinct. Checksum math is u32 and wraps. `mix(acc, x)` is `acc*31 + x`.
 
 | op | work | checksum |
 |---|---|---|
@@ -37,26 +37,28 @@ Every op uses N = 2^20 elements. `bench.rs`, `bench.py`, and `bench.ts` take log
 
 C is left out: its standard library has no containers, and no single commonly used C library covers the same set of containers. Python's standard library has no sorted map, so omap uses `sortedcontainers.SortedDict`. `SortedDict` is a `dict` plus a sorted key list: `omap_put` pays for the sorted insert, but `omap_get` is a hash lookup, not a tree search. JavaScript uses `js-sdsl` for the ordered map, deque, and min-heap; its standard library has no equivalent.
 
-A push op stops its clock before it reads the size, so the checksum does not add time. That matters for `Deque.length`, which walks the lists.
+Each operation starts in a fresh process. A get or pop builds its own input before starting the clock. A previous workload can leave scattered free memory that makes the next operation look slow. For example, the old runner charged `deque_pop` for that effect even though the deque code did not change.
+
+Bend stops the clock before reading the size after a push or put. That matters for `Deque.length`, which walks the lists.
 
 ## Results
 
-M4 Pro, macOS 26.6, 2026-09-28. Five runs (`python3 run.py 5`), in ms; Python runs once. Other runs can vary.
+Apple M4 Pro, macOS 27.2.1, 2026-12-30. Best of three runs (`python3 run.py 3`), in ms.
 
-Versions: Bend 2.0.32, rustc 1.91.0, Bun 1.3.14, Node 24.0.1, js-sdsl 4.4.2, Python 3.14.6, sortedcontainers 2.4.0.
+Versions: Bend 2.0.40, rustc 1.100.1, Bun 1.4.4, Node 24.22.1, js-sdsl 4.4.2, Python 3.15.2, sortedcontainers 2.4.0.
 
 | op | Rust | Bun | Node | Python | Bend |
 |---|---:|---:|---:|---:|---:|
-| omap_put | 128.7 | 531.7 | 550.7 | 1,352.0 | 3,027.9 |
-| omap_get | 122.8 | 386.7 | 603.6 | 243.7 | 2,852.0 |
-| hmap_put | 22.9 | 53.8 | 117.7 | 159.4 | 882.2 |
-| hmap_get | 14.5 | 32.7 | 58.0 | 257.4 | 1,816.8 |
-| vec_push | 0.6 | 6.5 | 4.4 | 32.1 | 2.1 |
-| vec_get | 1.2 | 19.1 | 6.5 | 376.5 | 1.3 |
-| deque_push | 0.8 | 6.1 | 7.6 | 34.2 | 129.9 |
-| deque_pop | 0.8 | 19.5 | 11.1 | 117.1 | 909.3 |
-| heap_push | 8.3 | 22.9 | 20.7 | 164.3 | 536.6 |
-| heap_pop | 44.6 | 152.4 | 119.8 | 1,194.1 | 1,748.9 |
+| omap_put | 106.7 | 407.8 | 539.5 | 1,263.4 | 591.7 |
+| omap_get | 105.6 | 294.2 | 584.7 | 241.7 | 492.9 |
+| hmap_put | 22.6 | 37.0 | 100.0 | 150.0 | 128.9 |
+| hmap_get | 8.5 | 29.0 | 65.9 | 221.4 | 347.1 |
+| vec_push | 0.6 | 4.8 | 9.3 | 34.3 | 1.2 |
+| vec_get | 1.1 | 8.7 | 6.3 | 371.2 | 1.2 |
+| deque_push | 0.6 | 5.8 | 7.1 | 36.5 | 2.4 |
+| deque_pop | 0.8 | 9.6 | 10.9 | 119.9 | 8.7 |
+| heap_push | 8.2 | 19.1 | 22.1 | 163.8 | 146.7 |
+| heap_pop | 42.3 | 130.7 | 115.2 | 923.3 | 521.3 |
 
 Every program that runs an op prints the same checksum:
 
@@ -75,20 +77,18 @@ Every program that runs an op prints the same checksum:
 
 ## Reading it
 
-- `HMap` inserts in about 0.9 µs and looks up in about 1.7 µs per key on this run. Its trie path is bounded by 32 bits, but collision buckets require a linear scan.
+- `HMap` follows one hash bit at a time. Its trie path is bounded by 32 bits, but collision buckets require a linear scan.
 - `Vec` sits on `Array`, and `Deque` uses two lists with O(1) amortized ends.
 - `OMap` balances a tree at each insertion or deletion. `Heap` is a tree of nodes, not an array.
 
 ## String keys
 
-`string.bend` puts and gets 65,536 `String` keys that share the prefix `object/`, ordered by `Order.string`. Only Bend runs it. Build it with `bend string.bend -o out/string`. Apple M4 Pro, Bend 2.0.40, 2026-12-28, median of three, in ms:
+`string.bend` uses 65,536 `String` keys that share the prefix `object/`, ordered by `Order.string`. Only Bend runs it. Build it with `bend string.bend -o out/string`. Run `out/string put` and `out/string get` separately. The size is 65,536 and the lookup sum is 2,147,450,880. Best of three on the same machine, in ms:
 
-| op | 0.3.0.0 | 0.4.0.0 |
+| op | 0.4.0.0 | 0.4.1.0 |
 |---|---:|---:|
-| put | 180 | 137 |
-| get | 209 | 158 |
-
-`Order.string` now stops at the first character that differs. Before, it walked both strings to the end.
+| put | 167.9 | 103.0 |
+| get | 145.6 | 92.1 |
 
 ## Caveats
 

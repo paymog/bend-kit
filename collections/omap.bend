@@ -20,8 +20,7 @@ def OMap.size(-K: Data, -V: Data, m: OMap<K, V>) -> U32:
     case OBin{s, k, v, lo, hi}:
       s
 
-# The recursion on cmp's result: a match cannot scrutinize cmp(k, key), and
-# a template cannot call a law filled below it, so each branch is a closure.
+# Case eliminator used by the balance model and its proofs.
 def Cmp.case(
   -A: Type, c: Cmp, lt: Unit -> A, eq: Unit -> A, gt: Unit -> A
 ) -> A:
@@ -127,42 +126,56 @@ def OMap.balance(
   OMap.balance.if(K, V, U32.is_gt(wh, (3 * wl : U32)),
     U32.is_gt(wl, (3 * wh : U32)), k, v, lo, hi)
 
-def OMap.put(
-  ~K: Data, ~V: Data, ~cmp: K -> K -> Cmp, m: OMap<K, V>, +k: K, +v: V
-) -> OMap<K, V>:
+# Compare before descending so the recursive match needs no branch closures.
+# A tip ignores the result.
+def OMap.compare_root(~K: Data, ~V: Data, ~cmp: K -> K -> Cmp, m: OMap<K, V>, k: K) -> Cmp:
   match m:
     case OTip{}:
+      EQ{}
+    case OBin{s, key, val, lo, hi}:
+      cmp(k, key)
+
+def OMap.insert(
+  ~K: Data, ~V: Data, ~cmp: K -> K -> Cmp, m: OMap<K, V>, c: Cmp, +k: K, v: V, replace: Bool
+) -> OMap<K, V>:
+  match m c:
+    case OTip{} _:
       OBin{1, k, v, OTip{}, OTip{}}
-    case OBin{+s, +key, +val, +lo, +hi}:
-      Cmp.case(OMap<K, V>, cmp(k, key),
-        u => OMap.balance(K, V, key, val, OMap.put(~K, ~V, ~cmp, lo, k, v), hi),
-        u => OBin{s, key, v, lo, hi},
-        u => OMap.balance(K, V, key, val, lo, OMap.put(~K, ~V, ~cmp, hi, k, v)))
+    case OBin{s, key, val, +lo, hi} LT{}:
+      OMap.balance(K, V, key, val, OMap.insert(~K, ~V, ~cmp, lo, OMap.compare_root(~K, ~V, ~cmp, lo, k), k, v, replace), hi)
+    case OBin{s, key, val, lo, hi} EQ{}:
+      OBin{s, key, Bool.pick(V, replace, v, val), lo, hi}
+    case OBin{s, key, val, lo, +hi} GT{}:
+      OMap.balance(K, V, key, val, lo, OMap.insert(~K, ~V, ~cmp, hi, OMap.compare_root(~K, ~V, ~cmp, hi, k), k, v, replace))
+
+def OMap.put(
+  ~K: Data, ~V: Data, ~cmp: K -> K -> Cmp, +m: OMap<K, V>, +k: K, v: V
+) -> OMap<K, V>:
+  OMap.insert(~K, ~V, ~cmp, m, OMap.compare_root(~K, ~V, ~cmp, m, k), k, v, True{})
 
 # As put, but a key that is present keeps its value.
 def OMap.add(
-  ~K: Data, ~V: Data, ~cmp: K -> K -> Cmp, m: OMap<K, V>, +k: K, +v: V
+  ~K: Data, ~V: Data, ~cmp: K -> K -> Cmp, +m: OMap<K, V>, +k: K, v: V
 ) -> OMap<K, V>:
-  match m:
-    case OTip{}:
-      OBin{1, k, v, OTip{}, OTip{}}
-    case OBin{+s, +key, +val, +lo, +hi}:
-      Cmp.case(OMap<K, V>, cmp(k, key),
-        u => OMap.balance(K, V, key, val, OMap.add(~K, ~V, ~cmp, lo, k, v), hi),
-        u => OBin{s, key, val, lo, hi},
-        u => OMap.balance(K, V, key, val, lo, OMap.add(~K, ~V, ~cmp, hi, k, v)))
+  OMap.insert(~K, ~V, ~cmp, m, OMap.compare_root(~K, ~V, ~cmp, m, k), k, v, False{})
+
+def OMap.get.go(
+  ~K: Data, ~V: Data, ~cmp: K -> K -> Cmp, m: OMap<K, V>, c: Cmp, +k: K
+) -> Maybe<&2, V>:
+  match m c:
+    case OTip{} _:
+      None{}
+    case OBin{s, key, val, +lo, hi} LT{}:
+      OMap.get.go(~K, ~V, ~cmp, lo, OMap.compare_root(~K, ~V, ~cmp, lo, k), k)
+    case OBin{s, key, val, lo, hi} EQ{}:
+      Some{val}
+    case OBin{s, key, val, lo, +hi} GT{}:
+      OMap.get.go(~K, ~V, ~cmp, hi, OMap.compare_root(~K, ~V, ~cmp, hi, k), k)
 
 def OMap.get(
-  ~K: Data, ~V: Data, ~cmp: K -> K -> Cmp, m: OMap<K, V>, +k: K
+  ~K: Data, ~V: Data, ~cmp: K -> K -> Cmp, +m: OMap<K, V>, +k: K
 ) -> Maybe<&2, V>:
-  match m:
-    case OTip{}:
-      None{}
-    case OBin{s, +key, +val, +lo, +hi}:
-      Cmp.case(Maybe<&2, V>, cmp(k, key),
-        u => OMap.get(~K, ~V, ~cmp, lo, k),
-        u => Some{val},
-        u => OMap.get(~K, ~V, ~cmp, hi, k))
+  OMap.get.go(~K, ~V, ~cmp, m, OMap.compare_root(~K, ~V, ~cmp, m, k), k)
 
 def OMap.has(
   ~K: Data, ~V: Data, ~cmp: K -> K -> Cmp, m: OMap<K, V>, +k: K
@@ -200,17 +213,23 @@ def OMap.glue(-K: Data, -V: Data, lo: OMap<K, V>, hi: OMap<K, V>) -> OMap<K, V>:
     case OBin{s, k, v, hl, hh}:
       OMap.glue.fin(K, V, lo, OMap.pop_min(K, V, hl, k, v, hh))
 
-def OMap.del(
-  ~K: Data, ~V: Data, ~cmp: K -> K -> Cmp, m: OMap<K, V>, +k: K
+def OMap.del.go(
+  ~K: Data, ~V: Data, ~cmp: K -> K -> Cmp, m: OMap<K, V>, c: Cmp, +k: K
 ) -> OMap<K, V>:
-  match m:
-    case OTip{}:
+  match m c:
+    case OTip{} _:
       OTip{}
-    case OBin{s, +key, +val, +lo, +hi}:
-      Cmp.case(OMap<K, V>, cmp(k, key),
-        u => OMap.balance(K, V, key, val, OMap.del(~K, ~V, ~cmp, lo, k), hi),
-        u => OMap.glue(K, V, lo, hi),
-        u => OMap.balance(K, V, key, val, lo, OMap.del(~K, ~V, ~cmp, hi, k)))
+    case OBin{s, key, val, +lo, hi} LT{}:
+      OMap.balance(K, V, key, val, OMap.del.go(~K, ~V, ~cmp, lo, OMap.compare_root(~K, ~V, ~cmp, lo, k), k), hi)
+    case OBin{s, key, val, lo, hi} EQ{}:
+      OMap.glue(K, V, lo, hi)
+    case OBin{s, key, val, lo, +hi} GT{}:
+      OMap.balance(K, V, key, val, lo, OMap.del.go(~K, ~V, ~cmp, hi, OMap.compare_root(~K, ~V, ~cmp, hi, k), k))
+
+def OMap.del(
+  ~K: Data, ~V: Data, ~cmp: K -> K -> Cmp, +m: OMap<K, V>, +k: K
+) -> OMap<K, V>:
+  OMap.del.go(~K, ~V, ~cmp, m, OMap.compare_root(~K, ~V, ~cmp, m, k), k)
 
 def OMap.keys.go(
   -K: Data, -V: Data, m: OMap<K, V>, acc: List<&2, K>

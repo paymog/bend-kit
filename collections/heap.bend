@@ -30,40 +30,68 @@ def Heap.peek(-A: Data, h: Heap<A>) -> Maybe<&2, A>:
     case HNode{n, x, l, r}:
       Some{x}
 
+# Put the winning root first and cache the total before swapping. The
+# recursive call consumes both heaps without sharing either subtree.
+def Heap.order.roots(-A: Data, c: Bool, +na: Nat, x: A, al: Heap<A>, ar: Heap<A>,
+  +nb: Nat, y: A, bl: Heap<A>, br: Heap<A>) -> Heap<A> & Heap<A>:
+  match c:
+    case True{}:
+      (HNode{Nat.add(na, nb), x, al, ar}, HNode{nb, y, bl, br})
+    case False{}:
+      (HNode{Nat.add(na, nb), y, bl, br}, HNode{na, x, al, ar})
+
+def Heap.order(~A: Data, ~le: A -> A -> Bool, fuel: Nat, a: Heap<A>, b: Heap<A>) -> Heap<A> & Heap<A>:
+  match fuel a b:
+    case 0n _ _:
+      (a, b)
+    case 1n+f HLeaf{} _:
+      (b, HLeaf{})
+    case 1n+f HNode{na, x, al, ar} HLeaf{}:
+      (HNode{na, x, al, ar}, HLeaf{})
+    case 1n+f HNode{na, +x, al, ar} HNode{nb, +y, bl, br}:
+      Heap.order.roots(A, le(x, y), na, x, al, ar, nb, y, bl, br)
+
 # The smaller root wins: its right child merges with the other heap and
 # becomes the left, and its old left becomes the right (a skew heap's
 # swap, which keeps merges short on average). The fuel is the size of both
 # heaps: every step takes a root out, so it never runs short.
-def Heap.merge.go(
-  ~A: Data, ~le: A -> A -> Bool, fuel: Nat, a: Heap<A>, b: Heap<A>
-) -> Heap<A>:
+def Heap.merge.step(~A: Data, ~le: A -> A -> Bool, fuel: Nat, p: Heap<A> & Heap<A>) -> Heap<A>:
   match fuel:
     case 0n:
+      (a, b) = p
       a
-    case 1n+f:
+    case 1n+ +f:
+      (a, b) = p
       match a b:
-        case HLeaf{} HLeaf{}:
+        case HLeaf{} _:
           HLeaf{}
-        case HLeaf{} HNode{nb, y, bl, br}:
-          HNode{nb, y, bl, br}
-        case HNode{na, x, al, ar} HLeaf{}:
-          HNode{na, x, al, ar}
-        case HNode{+na, +x, +al, +ar} HNode{+nb, +y, +bl, +br}:
-          +c = le(x, y)
-          HNode{Nat.add(na, nb), Bool.pick(A, c, x, y),
-            Heap.merge.go(~A, ~le, f,
-              Bool.pick(Heap<A>, c, ar, br),
-              Bool.pick(Heap<A>, c, HNode{nb, y, bl, br},
-                HNode{na, x, al, ar})),
-            Bool.pick(Heap<A>, c, al, bl)}
+        case HNode{n, x, l, r} HLeaf{}:
+          HNode{n, x, l, r}
+        case HNode{n, x, l, r} HNode{m, y, bl, br}:
+          HNode{n, x, Heap.merge.step(~A, ~le, f, Heap.order(~A, ~le, f, r, HNode{m, y, bl, br})), l}
+
+def Heap.merge.go(~A: Data, ~le: A -> A -> Bool, +fuel: Nat, a: Heap<A>, b: Heap<A>) -> Heap<A>:
+  Heap.merge.step(~A, ~le, fuel, Heap.order(~A, ~le, fuel, a, b))
 
 def Heap.merge(
   ~A: Data, ~le: A -> A -> Bool, +a: Heap<A>, +b: Heap<A>
 ) -> Heap<A>:
   Heap.merge.go(~A, ~le, Nat.add(Heap.size(A, a), Heap.size(A, b)), a, b)
 
-def Heap.push(~A: Data, ~le: A -> A -> Bool, x: A, h: Heap<A>) -> Heap<A>:
-  Heap.merge(~A, ~le, HNode{1n, x, HLeaf{}, HLeaf{}}, h)
+# Insert down the right spine, exchanging the new key with the root
+# if it is smaller. Swap children on the way back, just as in merge.
+def Heap.push.node(
+  ~A: Data, ~le: A -> A -> Bool, +n: Nat, root: A, other: A, l: Heap<A>, r: Heap<A>
+) -> Heap<A>:
+  HNode{1n+n, root, Heap.merge.go(~A, ~le, n, r, HNode{1n, other, HLeaf{}, HLeaf{}}), l}
+
+def Heap.push(~A: Data, ~le: A -> A -> Bool, +x: A, h: Heap<A>) -> Heap<A>:
+  match h:
+    case HLeaf{}:
+      HNode{1n, x, HLeaf{}, HLeaf{}}
+    case HNode{n, +y, l, r}:
+      +left = le(x, y)
+      Heap.push.node(~A, ~le, n, Bool.pick(A, left, x, y), Bool.pick(A, left, y, x), l, r)
 
 # the top, and the heap without it; None on an empty heap
 def Heap.pop(
