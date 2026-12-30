@@ -8,6 +8,8 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `http` 0.50.4.0: encode heads 4 to 5 times faster, parse whole messages 2 to 3 times faster, send a large body without a second copy, and import the current `bytes`, `http2`, `json`, and `url`.
+- `archive` 0.9.3.0, `postgres` 0.5.4.0, `redis` 0.6.3.0, `stream` 0.6.3.0, `websocket` 0.6.4.0: import `bytes` 0.4.4.0 and the other current packages.
 - `template` 0.5.3.0: escape into packed output faster, and import `bytes` 0.4.4.0 and `encoding` 0.6.4.0.
 - `zlib` 0.8.4.0: inflate 5 times faster and deflate 1.5 times faster in pure Bend, and import `bytes` 0.4.4.0, `bits` 0.5.3.0, and `hash` 0.4.4.0.
 - `planner` 0.9.1.0: skip repeated map lookups and share the graph index, and import `collections` 0.4.1.0.

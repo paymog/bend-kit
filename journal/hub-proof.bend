@@ -1,8 +1,8 @@
 import Base
 import ./pure.bend as J
-import bend-kit-journal@0.5.2.0/pure.bend as Hub
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
-import bend-kit-hash@0.4.2.0/hash.bend as Hash
+import bend-kit-journal@0.5.3.0/pure.bend as Hub
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-hash@0.4.4.0/hash.bend as Hash
 import bend-mathlib@0.8.0.0/nat.bend as N
 import ../lemmas/array.bend as Tree
 import ./cursor-proof.bend as C

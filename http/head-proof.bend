@@ -1,6 +1,6 @@
 import Base
 import ./pure.bend as Http
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 
 # The first wire blank line is exactly at the end of this header block.
 def ends(+s: String, +w: U32, complete: Bool) -> Bool:

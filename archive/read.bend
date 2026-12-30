@@ -1,6 +1,6 @@
 import Base
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
-import bend-kit-zlib@0.8.3.0/native.bend as Zlib
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-zlib@0.8.4.0/native.bend as Zlib
 import ./archive.bend as Archive
 
 # One member: its name and contents as raw bytes, its method (0 stored, 8 DEFLATE), and its CRC-32.

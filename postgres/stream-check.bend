@@ -1,6 +1,6 @@
 import Base
 import ./codec.bend as C
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 
 def unhex(m: Maybe<&1, Bytes.Bytes>) -> Bytes.Bytes:
   match m:
