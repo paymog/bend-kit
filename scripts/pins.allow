@@ -11,6 +11,7 @@ bend-kit-json@0.9.3.0  # #2052 re-pins the siblings.
 bend-kit-time@0.6.2.0  # #2052 re-pins the siblings.
 bend-kit-cache@0.5.0.0  # #2052 re-pins the siblings.
 bend-kit-journal@0.5.2.0  # #2052 re-pins the siblings.
-bend-kit-notch@0.8.2.0  # #2052 re-pins the siblings.
 bend-kit-scheduler@0.8.0.0  # #2052 re-pins the siblings.
 bend-kit-http@0.50.3.0  # #2052 re-pins the siblings.
+bend-kit-camber@0.23.2.0  # #2052 re-pins the siblings.
+bend-kit-hairpin@0.23.2.0  # #2052 re-pins the siblings.

@@ -1,17 +1,17 @@
 # Fixed prepared HTTP applications and bounded affine dependency bundles.
 import Base
-import bend-kit-http@0.50.3.0/http.bend as Http
-import bend-kit-http@0.50.3.0/pure.bend as Pure
-import bend-kit-router@0.2.1.0/router.bend as Router
-import bend-kit-router@0.2.1.0/target.bend as Target
-import bend-kit-json@0.9.3.0/json.bend as Json
+import bend-kit-http@0.50.4.0/http.bend as Http
+import bend-kit-http@0.50.4.0/pure.bend as Pure
+import bend-kit-router@0.3.1.0/router.bend as Router
+import bend-kit-router@0.3.1.0/target.bend as Target
+import bend-kit-json@0.9.4.0/json.bend as Json
 import ./response.bend as Response
 import ./input.bend as Input
-import bend-kit-http@0.50.3.0/completion.bend as TransportCompletion
+import bend-kit-http@0.50.4.0/completion.bend as TransportCompletion
 import ./notices.bend as Notices
-import bend-kit-time@0.6.2.0/pure.bend as Time
+import bend-kit-time@0.6.3.0/pure.bend as Time
 import ./ledger.bend as Book
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 
 type ResponseError is Data:
   InvalidResponse{}

@@ -2,13 +2,13 @@ import Base
 import ./storage.bend as S
 import ./pure.bend as P
 import ./http.bend as Transport
-import bend-kit-http@0.50.3.0/http.bend as Http
-import bend-kit-http@0.50.3.0/pure.bend as Pure
-import bend-kit-http@0.50.3.0/completion.bend as Completion
+import bend-kit-http@0.50.4.0/http.bend as Http
+import bend-kit-http@0.50.4.0/pure.bend as Pure
+import bend-kit-http@0.50.4.0/completion.bend as Completion
 import bend-kit-wire@0.4.10.0/wire.bend as Wire
-import bend-kit-files@0.6.3.0/files.bend as Files
-import bend-kit-http@0.50.3.0/admission.bend as Admission
-import bend-kit-time@0.6.2.0/pure.bend as Time
+import bend-kit-files@0.6.4.0/files.bend as Files
+import bend-kit-http@0.50.4.0/admission.bend as Admission
+import bend-kit-time@0.6.3.0/pure.bend as Time
 import ./http_stream_check.bend as StreamCheck
 
 type Context is Data:

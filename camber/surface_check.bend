@@ -1,9 +1,9 @@
 import Base
 import ../http/http.bend as Http
 import ../http/pure.bend as Pure
-import bend-kit-json@0.9.3.0/json.bend as Json
+import bend-kit-json@0.9.4.0/json.bend as Json
 import ./surface_app.bend as Example
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 
 def error_kind(error: Example.Err) -> String:
   match error:

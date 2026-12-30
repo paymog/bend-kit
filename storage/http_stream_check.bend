@@ -2,8 +2,8 @@ import Base
 import ./storage.bend as S
 import ./pure.bend as P
 import ./http.bend as Transport
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
-import bend-kit-files@0.6.3.0/files.bend as Files
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-files@0.6.4.0/files.bend as Files
 import bend-kit-wire@0.4.10.0/wire.bend as Wire
 
 # SHA-256 of "file 17825792\n" followed by 17 MiB of zero octets.
