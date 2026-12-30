@@ -2,3 +2,4 @@
 # Remove a line when the issue named on it lands.
 bend-kit-router@0.2.0.0  # #1971 corrects the router README in its next release.
 bend-kit-int@0.3.0.0  # #1971 corrects the int README in its next release.
+bend-kit-bignum@0.1.0.1  # #2052 re-pins the siblings.

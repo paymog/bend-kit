@@ -22,11 +22,24 @@ def product.le(+b: Nat,+x: Nat,+d: Nat,+q: Nat,e: {d == q : Nat},h: N.le(Nat.mul
   A.le.rewrite(Nat.mul(q,b),Nat.mul(d,b),x,
     Equal.cong(Nat,Nat,n => Nat.mul(n,b),q,d,Equal.sym(Nat,d,q,e)),h)
 
+def diff(+a: M.Limbs,+b: M.Limbs,+w: U32) ->
+  {B.Mag.norm(B.Mag.sub(a,b,w)) == B.Mag.diff(a,b,w) : M.Limbs}:
+  match a b:
+    case +x <> +xs +y <> +ys:
+      +t = (x + 10000 - y - w : U32)
+      +v = (1 - t / 10000 : U32)
+      Equal.cong(M.Limbs,M.Limbs,s => B.Mag.cons((t % 10000 : U32),s),
+        B.Mag.norm(B.Mag.sub(xs,ys,v)),B.Mag.diff(xs,ys,v),diff(xs,ys,v))
+    case Nil{} Nil{}: {==}
+    case x <> xs Nil{}: {==}
+    case Nil{} y <> ys: {==}
+
 def settle(+r: Nat,+cap: Nat,env: K.Settings<r,cap>,+b: Nat,+x: Nat,+q: Nat,+d: Nat,+word: U32,
   +p: M.Limbs,+xs: M.Limbs,+qs: M.Limbs,trial: P.Eval<r,p,Nat.mul(d,b)>,hx: P.Eval<r,xs,x>,
   wd: {U32.to_nat(word) == d : Nat},+exact: {d == q : Nat},+window: W.Quotient<b,x,q>) ->
-  Settled<r,x,b,q,qs,(word <> qs,B.Mag.norm(B.Mag.sub(xs,p,0)))>:
+  Settled<r,x,b,q,qs,(word <> qs,B.Mag.diff(xs,p,0))>:
   W.Quotient{lo,hi} = window
+  %diff(xs,p,0) : Settled<r,x,b,q,qs,(word <> qs,_)>
   +n = Nat.mul(r,M.value(r,qs))
   +rr = B.Mag.norm(B.Mag.sub(xs,p,0))
   +wq = Equal.trans(Nat,U32.to_nat(word),d,q,wd,exact)

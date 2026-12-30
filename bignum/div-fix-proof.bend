@@ -40,8 +40,7 @@ def trial.prev(+r: Nat,+cap: Nat,env: K.Settings<r,cap>,+b: Nat,+d: Nat,+p: M.Li
   K.sub(r,cap,env,p,bn,Nat.mul(1n+d,b),b,hp,hb,lower.product(b,d))
 
 def select(c: Cmp,+f: Nat,+w: U32,+p: M.Limbs,+xs: M.Limbs,+bn: M.Limbs,+qs: M.Limbs) -> M.Limbs & M.Limbs:
-  B.Mag.if(M.Limbs & M.Limbs,Cmp.is_gt(c),u => B.Mag.fix(f,U32.sub(w,1),B.Mag.norm(B.Mag.sub(p,bn,0)),xs,bn,qs),
-    u => (w <> qs,B.Mag.norm(B.Mag.sub(xs,p,0))))
+  B.Mag.fix.go(1n+f,Cmp.is_gt(c),w,p,xs,bn,qs)
 
 def align(+c: Cmp,+f: Nat,+w: U32,+p: M.Limbs,+xs: M.Limbs,+bn: M.Limbs,+qs: M.Limbs,
   e: {B.Mag.cmp(p,xs) == c : Cmp}) ->
