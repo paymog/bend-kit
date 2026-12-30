@@ -42,11 +42,23 @@ def report(+name: String, t0: Time.Duration, value: U32) -> IO(Unit):
     t1 : Time.Duration <- Time.mono()
     IO.print(name ++ "\t" ++ Time.Duration.show_ms(Time.Duration.sub(t1, t0)) ++ "\t" ++ U32.show(value))
 
+def run(mapped_op: Bool, construct_op: Bool, legacy_op: Bool, t: Time.Duration) -> IO(Unit):
+  match mapped_op construct_op legacy_op:
+    case True{} _ _: report("mapped", t, loop(~mapped, 1048576n, 0, 0))
+    case _ True{} _: report("construct", t, loop(~construct, 1048576n, 0, 0))
+    case _ _ True{}: report("legacy", t, loop(~legacy, 1048576n, 0, 0))
+    case _ _ _: IO.die(Unit, 1, "unknown operation")
+
+def dispatch(args: List<&1, String>) -> IO(Unit):
+  match args:
+    case program <> +op <> Nil{}:
+      do IO<Unit>:
+        t : Time.Duration <- Time.mono()
+        run(String.eq(op, "mapped"), String.eq(op, "construct"), String.eq(op, "legacy"), t)
+    case _:
+      IO.die(Unit, 1, "expected mapped, construct or legacy")
+
 def main() -> IO(Unit):
   do IO<Unit>:
-    t0 : Time.Duration <- Time.mono()
-    report("mapped", t0, loop(~mapped, 1048576n, 0, 0))
-    t1 : Time.Duration <- Time.mono()
-    report("construct", t1, loop(~construct, 1048576n, 0, 0))
-    t2 : Time.Duration <- Time.mono()
-    report("legacy", t2, loop(~legacy, 1048576n, 0, 0))
+    args : List<&1, String> <- IO.args()
+    dispatch(args)

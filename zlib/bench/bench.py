@@ -1,5 +1,6 @@
 """Zlib benchmark in Python with gzip (see README.md)."""
 import gzip
+import sys
 import time
 from pathlib import Path
 
@@ -14,13 +15,14 @@ def chk(b: bytes) -> int:
     return h
 
 
-t0 = time.perf_counter()
-out = gzip.decompress(GZ)
-ms = (time.perf_counter() - t0) * 1000
-print(f"inflate\t{ms:.3f}\t{chk(out)}")
-
-t0 = time.perf_counter()
-packed = gzip.compress(PLAIN, compresslevel=6, mtime=0)
-ms = (time.perf_counter() - t0) * 1000
-print(f"deflate\t{ms:.3f}\t{chk(gzip.decompress(packed))}")
-print(f"size\t0\t{len(packed)}")
+if sys.argv[1] == "inflate":
+    t0 = time.perf_counter()
+    out = gzip.decompress(GZ)
+    ms = (time.perf_counter() - t0) * 1000
+    print(f"inflate\t{ms:.3f}\t{chk(out)}")
+else:
+    t0 = time.perf_counter()
+    packed = gzip.compress(PLAIN, compresslevel=6, mtime=0)
+    ms = (time.perf_counter() - t0) * 1000
+    print(f"deflate\t{ms:.3f}\t{chk(gzip.decompress(packed))}")
+    print(f"size\t0\t{len(packed)}")
