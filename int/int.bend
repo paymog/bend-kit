@@ -833,13 +833,49 @@ def W64.low(w: W64) -> Bool:
     case W64{hi, lo}:
       W64.odd(lo)
 
-# Long division of the low k bits of a, one bit per step from the top.
-def W64.udivmod(k: Nat, +a: W64, +b: W64) -> W64 & W64:
+# The wide-divisor path starts with the high half as its remainder:
+# it is already below any divisor with a nonzero high half.
+def W64.bits(k: Nat, +wide: Bool, +a: W64, +b: W64) -> W64 & W64:
   match k:
     case 0n:
-      (W64{0, 0}, W64{0, 0})
+      (W64{0, 0}, Bool.pick(W64, wide, a, W64{0, 0}))
     case 1n+p:
-      W64.divmod.rec(W64.low(a), b, W64.udivmod(p, W64.shr.put(False{}, a), b))
+      W64.divmod.rec(W64.low(a), b, W64.bits(p, wide, W64.shr.put(False{}, a), b))
+
+# Long division of the low k bits of a, one bit per step from the top.
+def W64.udivmod(k: Nat, a: W64, b: W64) -> W64 & W64:
+  W64.bits(k, False{}, a, b)
+
+# Divide by a nonzero 32-bit word. Bring down the low half in two
+# base-65536 digits: (remainder * base + digit) fits in a native 48-bit Nat.
+def W64.digits(+h: U32, +l: U32, +d: U32, +m: U32) -> W64 & W64:
+  +b = U32.to_nat(d)
+  +k = U32.to_nat(m)
+  +x = Nat.add(Nat.mul(U32.to_nat(U32.mod(h, d)), k), U32.to_nat(U32.div(l, m)))
+  +y = Nat.add(Nat.mul(Nat.mod(x, b), k), U32.to_nat(U32.mod(l, m)))
+  (W64{U32.div(h, d), U32.from_nat(Nat.add(Nat.mul(Nat.div(x, b), k), Nat.div(y, b)))},
+   W64{0, U32.from_nat(Nat.mod(y, b))})
+
+def W64.short(small: Bool, m: U32, h: U32, +l: U32, +d: U32) -> W64 & W64:
+  match small:
+    case True{}:
+      (W64{0, U32.div(l, d)}, W64{0, U32.mod(l, d)})
+    case False{}:
+      W64.digits(h, l, d, m)
+
+def W64.route(short: Bool, zero: Bool, m: U32, +h: U32, l: U32, bh: U32, d: U32) -> W64 & W64:
+  match short zero:
+    case True{} False{}:
+      W64.short(U32.is_eq(h, 0), m, h, l, d)
+    case False{} _:
+      W64.bits(32n, True{}, W64{h, l}, W64{bh, d})
+    case True{} True{}:
+      W64.udivmod(64n, W64{h, l}, W64{bh, d})
+
+def W64.quotrem(a: W64, b: W64) -> W64 & W64:
+  match a b:
+    case W64{h, l} W64{+bh, +d}:
+      W64.route(U32.is_eq(bh, 0), U32.is_eq(d, 0), 65536, h, l, bh, d)
 
 def W64.sdivmod.fix(+na: Bool, nb: Bool, qr: W64 & W64) -> W64 & W64:
   (q, r) = qr
@@ -853,9 +889,9 @@ def W64.divmod.if(z: Bool, s: Bool, +a: W64, +b: W64) -> W64 & W64:
     case False{}:
       match s:
         case True{}:
-          W64.sdivmod.fix(W64.msb(a), W64.msb(b), W64.udivmod(64n, W64.abs(a), W64.abs(b)))
+          W64.sdivmod.fix(W64.msb(a), W64.msb(b), W64.quotrem(W64.abs(a), W64.abs(b)))
         case False{}:
-          W64.udivmod(64n, a, b)
+          W64.quotrem(a, b)
 
 def W64.divmod(s: Bool, a: W64, +b: W64) -> W64 & W64:
   W64.divmod.if(W64.is_zero(b), s, a, b)
@@ -1022,10 +1058,10 @@ def W64.show.go(f: Nat, +b: W64, acc: String, z: Bool, qr: W64 & W64) -> String:
         case False{}:
           (+q, r) = qr
           W64.show.go(g, b, SCon{Radix.digit(U32.from_nat(W64.to_nat(r))), acc},
-            W64.is_zero(q), W64.udivmod(64n, q, b))
+            W64.is_zero(q), W64.quotrem(q, b))
 
 def W64.show.u(+b: W64, w: W64) -> String:
-  W64.show.go(64n, b, SNil{}, False{}, W64.udivmod(64n, w, b))
+  W64.show.go(64n, b, SNil{}, False{}, W64.quotrem(w, b))
 
 def W64.show.if(neg: Bool, +b: W64, w: W64) -> String:
   match neg:
