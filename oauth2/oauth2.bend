@@ -1,14 +1,14 @@
 # OAuth 2.0 client credentials, refresh, and authorization code with PKCE over Hairpin. Source: https://github.com/paymog/bend-kit/tree/main/oauth2
 import Base
 import bend-kit-crypto@0.2.5.0/crypto.bend as Crypto
-import bend-kit-hairpin@0.23.2.0/hairpin.bend as Hairpin
-import bend-kit-http@0.50.3.0/http.bend as Http
-import bend-kit-http@0.50.3.0/pure.bend as HttpPure
-import bend-kit-time@0.6.2.0/pure.bend as Time
-import bend-kit-url@0.4.2.0/url.bend as Url
-import bend-kit-json@0.9.3.0/json.bend as Json
-import bend-kit-encoding@0.6.3.0/encoding.bend as Enc
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-hairpin@0.23.3.0/hairpin.bend as Hairpin
+import bend-kit-http@0.50.4.0/http.bend as Http
+import bend-kit-http@0.50.4.0/pure.bend as HttpPure
+import bend-kit-time@0.6.3.0/pure.bend as Time
+import bend-kit-url@0.4.3.0/url.bend as Url
+import bend-kit-json@0.9.4.0/json.bend as Json
+import bend-kit-encoding@0.6.4.0/encoding.bend as Enc
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 import ./pure.bend as Pure
 
 # RFC 6749 and RFC 7636. Text is a String of code points; form values go out as UTF-8.
@@ -277,11 +277,42 @@ def verifier() -> IO(Result<&1, &1, Err, String>):
 def state() -> IO(Result<&1, &1, Err, String>):
   random(16)
 
+# SHA-256 gives ten full triples and two bytes. Emit URL characters directly,
+# working backwards so the digest needs neither padding nor a second text pass.
+def digest.char(+v: U32, +shift: Nat) -> Char:
+  Chr{Pure.b64url.code(Bytes.b64.char((U32.shrn(v, shift) .&. 63 : U32)))}
+
+def digest.group(+v: U32, acc: String) -> String:
+  SCon{digest.char(v, 18n), SCon{digest.char(v, 12n), SCon{digest.char(v, 6n), SCon{digest.char(v, 0n), acc}}}}
+
+def digest.groups(n: Nat, +i: U32, r: Array<U32> & U32, acc: String) -> String:
+  match n:
+    case 0n:
+      (a, v) = r
+      digest.group(v, acc)
+    case 1n+k:
+      (a, v) = r
+      +j = (i - 3 : U32)
+      digest.groups(k, j, Bytes.uint.go(3n, Bytes.peek(a, j), j, True{}, 0), digest.group(v, acc))
+
+def digest.tail(r: Array<U32> & U32) -> String:
+  (a, +w) = r
+  +v = (w << 8n : U32)
+  digest.groups(9n, 27, Bytes.uint.go(3n, Bytes.peek(a, 27), 27, True{}, 0),
+    SCon{digest.char(v, 18n), SCon{digest.char(v, 12n), SCon{digest.char(v, 6n), ""}}})
+
+def digest.of(r: Result<&1, &1, U32 & String, U32 & Array<U32>>) -> Result<&1, &1, Err, String>:
+  match r:
+    case Fail{(c, why)}:
+      Fail{ErrCrypto{c, why}}
+    case Done{(len, buf)}:
+      Done{digest.tail(Bytes.uint.go(2n, Bytes.peek(buf, 30), 30, True{}, 0))}
+
 def challenge.words(b: Bytes.Bytes) -> IO(Result<&1, &1, Err, String>):
   Bytes.Bytes{+len, buf} = b
   do IO<Result<&1, &1, Err, String>>:
     r : Result<&1, &1, U32 & String, U32 & Array<U32>> <- Crypto.sha256.words(len, buf)
-    return random.of(r)
+    return digest.of(r)
 
 # §4.2 S256: BASE64URL(SHA256(ASCII(verifier))).
 def challenge(+verifier: String) -> IO(Result<&1, &1, Err, String>):

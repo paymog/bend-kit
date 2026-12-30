@@ -4,7 +4,7 @@ import ./LAWS.bend as Laws
 import ./state-proof.bend as State
 import ../bytes/hub-proof.bend as Hub
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
-import bend-kit-bytes@0.4.2.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 
 def and.right(a: Bool, b: Bool, e: {Bool.and(a, b) == True{} : Bool}) -> {b == True{} : Bool}:
   match a:

@@ -8,6 +8,8 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `oauth2` 0.22.3.0: make a PKCE challenge 1.3 times faster, and import `hairpin` 0.23.3.0 and `http` 0.50.4.0.
+- `jwt` 0.23.3.0, `llm` 0.23.3.0, `sigv4` 0.22.1.0, `webhooks` 0.21.3.0: import `hairpin` 0.23.3.0, `http` 0.50.4.0, and the other current packages.
 - `camber` 0.24.0.0: import `router` 0.3.1.0, which finds a route 2.5 times faster, and the current `http`, `bytes`, and `json`.
 - `hairpin` 0.23.3.0, `storage` 0.19.2.0: import `http` 0.50.4.0, `bytes` 0.4.4.0, and the other current packages.
 - `http` 0.50.4.0: encode heads 4 to 5 times faster, parse whole messages 2 to 3 times faster, send a large body without a second copy, and import the current `bytes`, `http2`, `json`, and `url`.

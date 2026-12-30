@@ -5,12 +5,15 @@ use std::time::Instant;
 
 fn main() {
     const N: usize = 10_000;
-    let mut v = String::from("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk");
-    let t0 = Instant::now();
-    for _ in 0..N {
-        v = URL_SAFE_NO_PAD.encode(Sha256::digest(v.as_bytes()));
+    if std::env::args().nth(1).as_deref() == Some("pkce") {
+        let mut v = String::from("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk");
+        let t0 = Instant::now();
+        for _ in 0..N {
+            v = URL_SAFE_NO_PAD.encode(Sha256::digest(v.as_bytes()));
+        }
+        println!("pkce\t{:.3}\t{}", t0.elapsed().as_secs_f64() * 1e3, v);
+        return;
     }
-    println!("pkce\t{:.3}\t{}", t0.elapsed().as_secs_f64() * 1e3, v);
 
     let body = format!(
         "{{\"access_token\":\"{}\",\"token_type\":\"Bearer\",\"expires_in\":3600,\"refresh_token\":\"tGzv3JOkF0XG5Qx2TlKWIA\",\"scope\":\"openid profile email\"}}",
