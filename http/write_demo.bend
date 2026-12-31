@@ -2,7 +2,7 @@ import Base
 import ./http.bend as Http
 import ./pure.bend as Pure
 import ./completion.bend as Completion
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
 type Download is Type:
   Download{path: String}

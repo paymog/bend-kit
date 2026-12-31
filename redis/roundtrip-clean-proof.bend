@@ -5,11 +5,12 @@ import ./trace-buffer-proof.bend as B
 import ./blob-prefix-proof.bend as Blob
 import ./decode-wire-line-proof.bend as Line
 import ./rebase-search-proof.bend as Rebase
+import ../bytes/find-proof.bend as Block
 import ../bytes/search-proof.bend as Search
 import ../bytes/search-prefix-proof.bend as Range
 import ../bytes/search-hit-proof.bend as Hit
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as N
 import bend-mathlib@0.8.0.0/bool.bend as BoolProof
 
@@ -76,6 +77,7 @@ def field(+n: U32,+a: Tree.Tree<U32>,+limit: Nat,valid: B.Valid<n,a,limit>,+cap:
     ok: {M.no_eol(D.Buf(n,a)) == True{} : Bool}) -> Line.NoCR(B.Text(n,a)):
   B.Valid{canon,size} = valid
   +s = B.Text(n,a)
-  +raw : {Search.result(Bytes.find.from(D.Buf(n,a),"\r",0)) == Search.seek(s,"\r",0n) : Maybe<&2,Nat>} =
-    Search.seek_linked_tree(n,a,"\r",0,Blob.shape(n,a,canon),limit,size,Line.capacity(limit,cap),width)
+  +raw : {Search.result(Bytes.find(D.Buf(n,a),"\r")) == Search.seek(s,"\r",0n) : Maybe<&2,Nat>} =
+    (%Block.from_zero(n,a,"\r") : {Search.result(_) == Search.seek(s,"\r",0n) : Maybe<&2,Nat>};
+      Search.seek_linked_tree(n,a,"\r",0,Blob.shape(n,a,canon),limit,size,Line.capacity(limit,cap),width))
   clean(s,(%raw : {_ == None{} : Maybe<&2,Nat>}; no_cr(Bytes.find(D.Buf(n,a),"\r"),ok)))

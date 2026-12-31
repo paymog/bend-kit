@@ -4,7 +4,7 @@ import ./pure.bend as Http
 import ./facts-proof.bend as Facts
 import ./head-model.bend as Rules
 import ./serve-head-proof.bend as ServeHead
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
 def ends(nobody: Bool, coded: Bool, sized: Bool, +h: Http.Headers,
     te: {Http.has_header(h, "transfer-encoding") == coded : Bool}, cl: {Http.has_header(h, "content-length") == sized : Bool}) ->

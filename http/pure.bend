@@ -1,12 +1,12 @@
 # Pure HTTP codecs, framing, redirect, retry, and cookie rules.
 import Base
-import bend-kit-time@0.6.3.0/pure.bend as Time
-import bend-kit-int@0.3.2.0/int.bend as Int
+import bend-kit-time@0.6.4.0/pure.bend as Time
+import bend-kit-int@0.3.3.0/int.bend as Int
 import bend-kit-url@0.4.3.0/url.bend as Url
-import bend-kit-encoding@0.6.4.0/encoding.bend as Enc
-import bend-kit-json@0.9.4.0/json.bend as Json
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
-import bend-kit-zlib@0.8.4.0/zlib.bend as Zlib
+import bend-kit-encoding@0.6.5.0/encoding.bend as Enc
+import bend-kit-json@0.9.5.0/json.bend as Json
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
+import bend-kit-zlib@0.8.5.0/zlib.bend as Zlib
 
 type Req is Type:
   Req{method: String, path: String, headers: Headers, body: Bytes.Bytes}

@@ -3,7 +3,7 @@ import Base
 import ./pure.bend as Http
 import ./facts-proof.bend as Facts
 import ./head-model.bend as Model
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
 def last(xs: List<&2, String>) -> {Http.facts.last(xs, "") == Http.field.last(xs) : String}:
   match xs:

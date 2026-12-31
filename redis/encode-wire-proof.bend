@@ -6,9 +6,10 @@ import ./trace-buffer-proof.bend as B
 import ./encode-admission-proof.bend as Admission
 import ./encode-count-proof.bend as Count
 import ../bytes/hub-proof.bend as Hub
+import ../bytes/find-proof.bend as Block
 import ../bytes/append-proof.bend as Text
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
@@ -62,11 +63,11 @@ def clean_flag(+n: U32,+t: Tree.Tree<U32>) -> Bool:
   Bool.and(R.none(Hub.find_from_tree(n,t,"\r",0)),R.none(Hub.find_from_tree(n,t,"\n",0)))
 
 def clean_body(+n: U32,+t: Tree.Tree<U32>) -> {R.clean(D.Buf(n,t)) == (D.Buf(n,t),clean_flag(n,t)) : Bytes.Bytes & Bool}:
-  %Equal.sym(Bytes.Bytes & Maybe<&2,U32>,Bytes.find.from(D.Buf(n,t),"\r",0),
-    (D.Buf(n,t),Hub.find_from_tree(n,t,"\r",0)),Hub.find_from_bridge(n,t,"\r",0)) :
+  %Equal.sym(Bytes.Bytes & Maybe<&2,U32>,Bytes.find(D.Buf(n,t),"\r"),
+    (D.Buf(n,t),Hub.find_from_tree(n,t,"\r",0)),Block.find_bridge(n,t,"\r")) :
     {R.clean.cr(_) == (D.Buf(n,t),clean_flag(n,t)) : Bytes.Bytes & Bool}
-  %Equal.sym(Bytes.Bytes & Maybe<&2,U32>,Bytes.find.from(D.Buf(n,t),"\n",0),
-    (D.Buf(n,t),Hub.find_from_tree(n,t,"\n",0)),Hub.find_from_bridge(n,t,"\n",0)) :
+  %Equal.sym(Bytes.Bytes & Maybe<&2,U32>,Bytes.find(D.Buf(n,t),"\n"),
+    (D.Buf(n,t),Hub.find_from_tree(n,t,"\n",0)),Block.find_bridge(n,t,"\n")) :
     {R.clean.lf(R.none(Hub.find_from_tree(n,t,"\r",0)),_) == (D.Buf(n,t),clean_flag(n,t)) : Bytes.Bytes & Bool}
   {==}
 
