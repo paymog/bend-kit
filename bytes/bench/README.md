@@ -54,23 +54,23 @@ The packed benchmark calls `Bytes.find`, `Bytes.slice`, and `Bytes.concat` direc
 
 ## Results
 
-Apple M4 Pro, macOS 27.2.1 arm64, 2026-12-30, `python3 run.py 3`. Best of three independent runs, except Python and Bend String (one run). The 256 MiB checksums agreed. `python3 run.py 1 --small` also checked String. Times are in ms; `Nx` is the multiple of the fastest variant for that op.
+Apple M4 Pro, macOS 27.2.1 arm64, 2026-12-31, `python3 run.py 3`. Best of three independent runs, except Python and Bend String (one run). The 256 MiB checksums agreed. `python3 run.py 1 --small` also checked String. Times are in ms; `Nx` is the multiple of the fastest variant for that op.
 
 Versions: Bend 2.0.40, Apple clang 21.0.0, rustc 1.100.1, Go 1.27.4, Bun 1.4.4, Node 24.22.1, Python 3.15.2.
 
 | op | C | Rust | Go | Bun | Node | Python | Bend Array | Bend String |
 |---|---|---|---|---|---|---|---|---|
-| fill | 15.1 (1.0x) | 14.9 (1.0x) | 88.7 (6.0x) | 106.1 (7.1x) | 155.9 (10.5x) | 11,362.3 (764.7x) | 38.0 (2.6x) | 2,409.8 (162.2x) |
-| sum | 4.0 (1.1x) | 3.7 (1.0x) | 69.9 (18.8x) | 1,229.6 (330.4x) | 1,225.6 (329.3x) | 7,148.6 (1920.7x) | 18.2 (4.9x) | 1,814.0 (487.4x) |
-| find | 148.7 (22.8x) | 68.8 (10.5x) | 12.5 (1.9x) | 6.5 (1.0x) | 21.0 (3.2x) | 142.4 (21.8x) | 145.2 (22.2x) | 1,842.3 (282.1x) |
-| slice | 7.9 (1.0x) | 7.6 (1.0x) | 9.1 (1.2x) | 8.8 (1.2x) | 11.7 (1.5x) | 20.5 (2.7x) | 21.8 (2.9x) | 3,257.0 (429.3x) |
-| concat | 14.3 (1.0x) | 14.0 (1.0x) | 159.1 (11.3x) | 31.7 (2.3x) | 41.8 (3.0x) | 20.3 (1.4x) | 78.8 (5.6x) | 4,868.9 (346.9x) |
-| random | 57.7 (1.0x) | 57.2 (1.0x) | 64.8 (1.1x) | 70.3 (1.2x) | 105.8 (1.9x) | 3,828.4 (67.0x) | 57.8 (1.0x) | n/a |
-| equal | 5.1 (1.0x) | 5.0 (1.0x) | 10.7 (2.1x) | 10.8 (2.2x) | 10.7 (2.1x) | 10.3 (2.0x) | 28.1 (5.6x) | 1,920.7 (382.0x) |
-| build_1000000 | 0.4 (1.0x) | 0.4 (1.0x) | 0.7 (1.9x) | 2.1 (5.9x) | 2.5 (6.9x) | 18.1 (50.3x) | 2.1 (5.7x) | n/a |
-| build_4000000 | 1.5 (1.0x) | 1.5 (1.0x) | 2.6 (1.7x) | 4.2 (2.8x) | 6.7 (4.5x) | 72.4 (48.4x) | 8.1 (5.4x) | n/a |
-| build (4M / 1M) | 4.1x | 4.2x | 3.8x | 2.0x | 2.7x | 4.0x | 3.9x | n/a |
-| geomean vs fastest | 1.5x | 1.3x | 3.1x | 4.0x | 5.7x | 32.6x | 4.5x | 329.0x |
+| fill | 16.8 (1.0x) | 16.2 (1.0x) | 98.7 (6.1x) | 107.1 (6.6x) | 155.9 (9.6x) | 12,307.3 (759.7x) | 33.4 (2.1x) | 1,924.4 (118.8x) |
+| sum | 8.6 (1.0x) | 9.2 (1.1x) | 81.5 (9.5x) | 1,222.6 (142.0x) | 1,223.4 (142.1x) | 7,376.1 (856.9x) | 18.3 (2.1x) | 1,806.1 (209.8x) |
+| find | 163.3 (17.2x) | 78.2 (8.2x) | 19.2 (2.0x) | 10.3 (1.1x) | 9.5 (1.0x) | 138.7 (14.6x) | 30.1 (3.2x) | 1,803.9 (190.2x) |
+| slice | 11.3 (1.4x) | 11.5 (1.4x) | 12.7 (1.6x) | 12.1 (1.5x) | 8.0 (1.0x) | 15.8 (2.0x) | 19.3 (2.4x) | 4,019.2 (501.1x) |
+| concat | 15.8 (1.0x) | 15.4 (1.0x) | 183.6 (12.0x) | 37.7 (2.5x) | 35.5 (2.3x) | 18.9 (1.2x) | 55.3 (3.6x) | 6,432.0 (418.9x) |
+| random | 63.5 (1.1x) | 62.7 (1.0x) | 72.5 (1.2x) | 72.2 (1.2x) | 95.9 (1.6x) | 3,939.0 (65.8x) | 59.9 (1.0x) | n/a |
+| equal | 12.0 (2.3x) | 11.5 (2.2x) | 11.2 (2.2x) | 5.2 (1.0x) | 5.2 (1.0x) | 6.8 (1.3x) | 27.4 (5.3x) | 1,876.7 (361.9x) |
+| build_1000000 | 0.4 (1.0x) | 0.4 (1.0x) | 0.8 (2.0x) | 2.1 (5.5x) | 2.5 (6.6x) | 19.0 (49.1x) | 2.1 (5.4x) | n/a |
+| build_4000000 | 1.6 (1.0x) | 1.7 (1.0x) | 2.7 (1.7x) | 4.2 (2.6x) | 6.7 (4.1x) | 73.4 (44.6x) | 8.0 (4.9x) | n/a |
+| build (4M / 1M) | 4.2x | 4.5x | 3.6x | 2.0x | 2.6x | 3.9x | 3.8x | n/a |
+| geomean vs fastest | 1.6x | 1.5x | 3.0x | 3.4x | 3.7x | 25.3x | 2.9x | 266.7x |
 
 `String` has no random reads or incremental builds. Its geomean covers the other six operations.
 
@@ -89,8 +89,8 @@ Hex decode takes two digits per step and grows the buffer as needed, avoiding a 
 
 ## Reading it
 
-- `push` took 2.1 and 8.1 ms. The old build loop allocated a one-byte buffer and checked the array depth on every append (8.3 and 34.6 ms). `push` grows at powers of two starting at four bytes.
-- `Bytes.find` took 361.5 ms before the first-byte check. The old benchmark timed a separate rolling window (186.5 ms), not the package. Search still checks one position at a time.
+- `push` took 2.1 and 8.0 ms. The old build loop allocated a one-byte buffer and checked the array depth on every append (8.3 and 34.6 ms). `push` grows at powers of two starting at four bytes.
+- `Bytes.find` took 152.6 ms scanning one position at a time and 30.1 ms testing four words per step. It checks candidate blocks in byte order. At 64 KiB the same change took the search from 36.8 to 7.8 µs.
 - The old bytewise sum took 66.4 ms and the old word loop took 68.5 ms. Adding four words before folding the lanes cuts the number of loop iterations by four. There is no public sum operation.
 - Slice and concat still initialize the output before copying into it. The generated C masks each array index and copies one word at a time. Allocation timings vary across runs.
 

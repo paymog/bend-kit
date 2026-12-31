@@ -516,9 +516,68 @@ def find.from(b: Bytes, +needle: String, +start: U32) -> Bytes & Maybe<&2, U32>:
   +m = count(needle, 0)
   find.at(Bool.or(U32.is_lt(len, m), U32.is_lt((len - m : U32), start)), len, buf, needle, start, (len - m - start : U32), True{})
 
+# A borrow can mark extra lanes, so verify candidate blocks in byte order.
+def find.mask(+x: U32) -> U32:
+  (((x - 16843009) .&. U32.not(x)) .&. 2155905152 : U32)
+
+def find.merge(r: Array<U32> & U32, mask: U32, pattern: U32) -> Array<U32> & U32:
+  (a, w) = r
+  (a, U32.or(mask, find.mask(U32.xor(w, pattern))))
+
+def find.add(r: Array<U32> & U32, k: U32, pattern: U32) -> Array<U32> & U32:
+  (a, mask) = r
+  find.merge(Array.get(U32, a, k), mask, pattern)
+
+def find.try(hit: Bool, a: Array<U32>, +i: U32, +needle: String) -> Array<U32> & Maybe<&2, U32>:
+  match hit:
+    case False{}:
+      (a, None{})
+    case True{}:
+      find.go(15n, find.check(a, needle, i), needle, i, True{})
+
+def find.probe(r: Array<U32> & U32, i: U32, needle: String) -> Array<U32> & Maybe<&2, U32>:
+  (a, mask) = r
+  find.try(U32.is_ne(mask, 0), a, i, needle)
+
+# Leave the last one to sixteen legal starts to the bounded byte scan.
+def find.scan(f: Nat, r: Array<U32> & Maybe<&2, U32>, +i: U32, +last: U32, +needle: String, +pattern: U32) -> Array<U32> & Maybe<&2, U32>:
+  match f:
+    case 0n:
+      (a, hit) = r
+      match hit:
+        case Some{j}:
+          (a, Some{j})
+        case None{}:
+          find.go(U32.to_nat((last - i : U32)), find.check(a, needle, i), needle, i, True{})
+    case 1n+p:
+      (a, hit) = r
+      match hit:
+        case Some{j}:
+          (a, Some{j})
+        case None{}:
+          +k = (i >> 2n : U32)
+          r0 = find.add((a, 0), k, pattern)
+          r1 = find.add(r0, (k + 1 : U32), pattern)
+          r2 = find.add(r1, (k + 2 : U32), pattern)
+          r3 = find.add(r2, (k + 3 : U32), pattern)
+          find.scan(p, find.probe(r3, i, needle), (i + 16 : U32), last, needle, pattern)
+
+def find.start(short: Bool, len: U32, buf: Array<U32>, needle: String, +last: U32, pattern: U32) -> Bytes & Maybe<&2, U32>:
+  match short:
+    case True{}:
+      (Bytes{len, buf}, None{})
+    case False{}:
+      find.fin(len, find.scan(U32.to_nat((last >> 4n : U32)), (buf, None{}), 0, last, needle, pattern))
+
 # Index of the first match of needle (a byte string), or None. An empty needle matches at 0.
-def find(b: Bytes, +needle: String) -> Bytes & Maybe<&2, U32>:
-  find.from(b, needle, 0)
+def find(b: Bytes, needle: String) -> Bytes & Maybe<&2, U32>:
+  Bytes{+len, buf} = b
+  match needle:
+    case SNil{}:
+      (Bytes{len, buf}, Some{0})
+    case SCon{Chr{+c}, +t}:
+      +m = count(t, 1)
+      find.start(U32.is_lt(len, m), len, buf, SCon{Chr{c}, t}, (len - m : U32), (c * 16843009 : U32))
 
 # Index of the last match of needle, or None. An empty needle matches at len.
 def rfind(b: Bytes, +needle: String) -> Bytes & Maybe<&2, U32>:

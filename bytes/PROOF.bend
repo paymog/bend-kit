@@ -18,6 +18,29 @@ import ./b64-proof.bend as B64
 import ./b64rt-proof.bend as B64rt
 import ./search-proof.bend as Search
 import ./search-prefix-proof.bend as SearchPrefix
+import ../regex/byte-mask-proof.bend as Mask
+import ../regex/lead-bit-proof.bend as Bit
+
+# A matching octet marks its lane even if a lower lane borrowed.
+def find_mark(+l: Mask.Lane, +w: U32, +c: U32,
+    hit: {Bytes.b8(U32.shrn(w, Mask.lane.shift(l))) == c : U32}) ->
+    Mask.Marked(l, Bytes.find.mask(U32.xor(w, U32.mul(c, 16843009)))):
+  +v = Mask.octet(l, Bit.word(w))
+  %hit : Mask.Marked(l, Bytes.find.mask(U32.xor(w, U32.mul(_, 16843009))))
+  %Equal.sym(U32, Bytes.b8(U32.shrn(w, Mask.lane.shift(l))), Mask.byte.word(v), Mask.read.lane(l, w)) :
+    Mask.Marked(l, Bytes.find.mask(U32.xor(w, U32.mul(_, 16843009))))
+  Mask.marked(l, U32.xor(w, U32.mul(Mask.byte.word(v), 16843009)), Mask.equal.lane(l, v, w, {==}))
+
+def merged(r: Array<U32> & U32) -> U32:
+  (a, mask) = r
+  mask
+
+def find_probe(+l: Mask.Lane, +w: U32, +c: U32, +prior: U32, +later: U32, -a: Array<U32>,
+    hit: {Bytes.b8(U32.shrn(w, Mask.lane.shift(l))) == c : U32}) ->
+    {U32.is_ne(U32.or(merged(Bytes.find.merge((a, w), prior, U32.mul(c, 16843009))), later), 0) == True{} : Bool}:
+  +mark = Bytes.find.mask(U32.xor(w, U32.mul(c, 16843009)))
+  Mask.nonzero(l, U32.or(U32.or(prior, mark), later),
+    Mask.or.left(l, U32.or(prior, mark), later, Mask.or.right(l, prior, mark, find_mark(l, w, c, hit))))
 
 def Laws.string_roundtrip_reverse(len, buf, valid, limit, bound, fits):
   Reverse.reverse(len, buf, valid, limit, bound, fits)
