@@ -4,7 +4,7 @@ import ./sse-buffer-proof.bend as Buffer
 import ../bytes/append-proof.bend as Packed
 import ../bytes/append-reads-proof.bend as AppendReads
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import ../bits/array-proof.bend as Bound

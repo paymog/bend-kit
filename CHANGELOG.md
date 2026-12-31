@@ -8,6 +8,11 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `jwt` 0.23.4.0: import `bytes` 0.4.6.0, `hairpin` 0.23.4.0, `http` 0.50.7.0 and `json` 0.9.5.0.
+- `llm` 0.23.4.0: import `bytes` 0.4.6.0, `encoding` 0.6.5.0, `hairpin` 0.23.4.0, `http` 0.50.7.0 and `json` 0.9.5.0.
+- `oauth2` 0.23.1.0: import `bytes` 0.4.6.0, `encoding` 0.6.5.0, `hairpin` 0.23.4.0, `http` 0.50.7.0, `int` 0.3.3.0, `json` 0.9.5.0 and `time` 0.6.4.0.
+- `sigv4` 0.22.2.0: import `bytes` 0.4.6.0, `collections` 0.4.2.0, `encoding` 0.6.5.0, `hairpin` 0.23.4.0, `http` 0.50.7.0 and `time` 0.6.4.0.
+- `webhooks` 0.21.4.0: import `bytes` 0.4.6.0, `encoding` 0.6.5.0, `hairpin` 0.23.4.0, `http` 0.50.7.0, `int` 0.3.3.0 and `time` 0.6.4.0.
 - `camber` 0.24.1.0: import `bytes` 0.4.6.0, `encoding` 0.6.5.0, `files` 0.6.5.0, `http` 0.50.7.0, `int` 0.3.3.0, `json` 0.9.5.0, `notch` 0.8.4.0, `router` 0.3.2.0 and `time` 0.6.4.0.
 - `hairpin` 0.23.4.0: import `bytes` 0.4.6.0, `http` 0.50.7.0, `int` 0.3.3.0, `json` 0.9.5.0 and `time` 0.6.4.0.
 - `storage` 0.19.3.0: import `bytes` 0.4.6.0, `collections` 0.4.2.0, `files` 0.6.5.0, `http` 0.50.7.0 and `time` 0.6.4.0.

@@ -1,10 +1,10 @@
 # Pure OAuth 2.0 forms, token responses, authorization URLs, and callback state checks.
 import Base
-import bend-kit-time@0.6.3.0/pure.bend as Time
+import bend-kit-time@0.6.4.0/pure.bend as Time
 import bend-kit-url@0.4.3.0/url.bend as Url
-import bend-kit-json@0.9.4.0/json.bend as Json
-import bend-kit-encoding@0.6.4.0/encoding.bend as Enc
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-json@0.9.5.0/json.bend as Json
+import bend-kit-encoding@0.6.5.0/encoding.bend as Enc
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
 type Config is Data:
   Config{token: String, id: String, secret: String}

@@ -3,9 +3,9 @@
 Compact JWS tokens. HS256, HS384, HS512, RS256, and ES256. Claim checks, and JWKS lookup over `hairpin`.
 
 ```bend
-import bend-kit-jwt@0.23.3.0/jwt.bend as Jwt
-import bend-kit-hairpin@0.23.3.0/hairpin.bend as Hairpin
-import bend-kit-http@0.50.4.0/pure.bend as HttpPure
+import bend-kit-jwt@0.23.4.0/jwt.bend as Jwt
+import bend-kit-hairpin@0.23.4.0/hairpin.bend as Hairpin
+import bend-kit-http@0.50.7.0/pure.bend as HttpPure
 ```
 
 `jwt.bend` imports that HTTP model module and `bend-kit-crypto@0.2.5.0`. JWKS response boundaries use `HttpPure.Res`. JSON and bytes use the named versions in the entry file. Times in claims are Unix seconds as `U32`, through 2106.

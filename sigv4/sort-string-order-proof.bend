@@ -3,7 +3,7 @@ import ../collections/order.bend as Order
 import ../collections/LAWS.bend as Col
 import ../collections/PROOF.bend as ColProof
 import ./ordered-merge-proof.bend as O
-import bend-kit-collections@0.4.1.0/order.bend as Hub
+import bend-kit-collections@0.4.2.0/order.bend as Hub
 
 def go_eq(a: String, b: String, c: Cmp) -> {String.order.go(a,b,c) == Order.string.go(a,b,c) : Cmp}:
   match a b c:

@@ -1,12 +1,12 @@
 # Published direct acceptance consumer: one reusable application/state and one actual Store Owner.
 import Base
 import ./users.bend as U
-import bend-kit-camber@0.24.0.0/camber.bend as C
-import bend-kit-camber@0.24.0.0/notices.bend as N
-import bend-kit-http@0.50.4.0/pure.bend as Pure
-import bend-kit-json@0.9.4.0/json.bend as J
-import bend-kit-router@0.3.1.0/router.bend as R
-import bend-kit-bytes@0.4.4.0/bytes.bend as B
+import bend-kit-camber@0.24.1.0/camber.bend as C
+import bend-kit-camber@0.24.1.0/notices.bend as N
+import bend-kit-http@0.50.7.0/pure.bend as Pure
+import bend-kit-json@0.9.5.0/json.bend as J
+import bend-kit-router@0.3.2.0/router.bend as R
+import bend-kit-bytes@0.4.6.0/bytes.bend as B
 
 def digit(c: U32) -> U32:
   match c:

@@ -3,9 +3,9 @@
 # S3_VIRTUAL_HOSTED=1 for virtual-hosted addressing. The bucket must exist.
 import Base
 import ./sigv4.bend as S3
-import bend-kit-hairpin@0.23.3.0/hairpin.bend as Hairpin
-import bend-kit-http@0.50.4.0/pure.bend as Http
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-hairpin@0.23.4.0/hairpin.bend as Hairpin
+import bend-kit-http@0.50.7.0/pure.bend as Http
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
 def net(e: Http.Err) -> String:
   match e:

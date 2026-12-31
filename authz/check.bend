@@ -1,9 +1,9 @@
 # One Camber route guarded by an authz policy: allow, deny overrides, missing context, and restriction.
 import Base
 import ./authz.bend as Az
-import bend-kit-camber@0.24.0.0/camber.bend as C
-import bend-kit-http@0.50.4.0/pure.bend as Pure
-import bend-kit-bytes@0.4.4.0/bytes.bend as B
+import bend-kit-camber@0.24.1.0/camber.bend as C
+import bend-kit-http@0.50.7.0/pure.bend as Pure
+import bend-kit-bytes@0.4.6.0/bytes.bend as B
 
 # The protected effects that ran, oldest first.
 type State is Data:

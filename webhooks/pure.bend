@@ -1,9 +1,9 @@
 # Pure webhook headers, timestamps, and signature framing.
 import Base
-import bend-kit-time@0.6.3.0/pure.bend as Time
-import bend-kit-int@0.3.2.0/int.bend as Int
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
-import bend-kit-http@0.50.4.0/pure.bend as HttpPure
+import bend-kit-time@0.6.4.0/pure.bend as Time
+import bend-kit-int@0.3.3.0/int.bend as Int
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
+import bend-kit-http@0.50.7.0/pure.bend as HttpPure
 import ./window.bend as Window
 
 type Err is Data:
