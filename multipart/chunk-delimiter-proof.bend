@@ -1,8 +1,9 @@
 import Base
-import bend-kit-bytes@0.4.4.0/bytes.bend as B
+import bend-kit-bytes@0.4.6.0/bytes.bend as B
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 import ../bytes/hub-proof.bend as Hub
+import ../bytes/find-proof.bend as Block
 import ./multipart.bend as Mp
 import ./packed-append-proof.bend as Bytes
 import ./packed-suffix-extend-proof.bend as Suffix
@@ -91,4 +92,4 @@ def progress(+cfg: Sim.Config, +f: Nat, +g: Nat, +before: Bool, v: Bytes.View, +
   Bytes.View{+n, +t} = v
   +d = Sim.delimiter(cfg)
   locate(Hub.find_from_tree(n, t, d, 0), cfg, f, g, before, Bytes.View{n, t}, x, ps, cv, cx, cb, wide, room, fuel, clean, fit, fl, gl,
-    two, credit, positive, needle, width, longer, Hub.find_from_bridge(n, t, d, 0), rec)
+    two, credit, positive, needle, width, longer, Block.find_bridge(n, t, d), rec)

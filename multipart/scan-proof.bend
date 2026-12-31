@@ -1,7 +1,8 @@
 import Base
-import bend-kit-bytes@0.4.4.0/bytes.bend as B
+import bend-kit-bytes@0.4.6.0/bytes.bend as B
 import ./multipart.bend as Mp
 import ../lemmas/array.bend as Tree
+import ../bytes/find-proof.bend as Block
 
 def second(r: Array<U32> & U32, +d: U32, +t: String, +j: U32) ->
     {Mp.scan.second(r, d, t, j) == B.at.go(SCon{Chr{d}, t}, True{}, r, j) : Array<U32> & Bool}:
@@ -51,11 +52,19 @@ def start(none: Bool, +len: U32, a: Array<U32>, +c: U32, +d: U32, +t: String, +f
       Equal.cong(Array<U32> & Maybe<&2, U32>, B.Bytes & Maybe<&2, U32>, x => B.find.fin(len, x),
         Mp.scan(U32.to_nat(f), r, c, d, t, 0), B.find.go(U32.to_nat(f), r, needle, 0, True{}), scan(U32.to_nat(f), B.at(a, needle, 0), c, d, t, 0))
 
+def find_at(+c: U32, +d: U32, +t: String, +len: U32, -a: Array<U32>, snap: Tree.Snapshot(U32, a)) ->
+    {Mp.search(SCon{Chr{c}, SCon{Chr{d}, t}}, B.Bytes{len, a}) == B.find(B.Bytes{len, a}, SCon{Chr{c}, SCon{Chr{d}, t}}) : B.Bytes & Maybe<&2, U32>}:
+  (+tree, +eq, u) = snap
+  +needle : String = SCon{Chr{c}, SCon{Chr{d}, t}}
+  +m = B.count(needle, 0)
+  %eq : {Mp.search(needle, B.Bytes{len, _}) == B.find(B.Bytes{len, _}, needle) : B.Bytes & Maybe<&2, U32>}
+  %Block.from_zero(len, tree, needle) : {Mp.search(needle, B.Bytes{len, Tree.reify(U32, tree)}) == _ : B.Bytes & Maybe<&2, U32>}
+  start(Bool.or(U32.is_lt(len, m), U32.is_lt((len - m : U32), 0)), len, Tree.reify(U32, tree), c, d, t, (len - m - 0 : U32))
+
 def find(+needle: String, b: B.Bytes) ->
     {Mp.search(needle, b) == B.find(b, needle) : B.Bytes & Maybe<&2, U32>}:
   match needle b:
     case SNil{} _: {==}
     case SCon{c, SNil{}} _: {==}
     case SCon{Chr{+c}, SCon{Chr{+d}, +t}} B.Bytes{+len, a}:
-      +m = B.count(SCon{Chr{c}, SCon{Chr{d}, t}}, 0)
-      start(Bool.or(U32.is_lt(len, m), U32.is_lt((len - m : U32), 0)), len, a, c, d, t, (len - m - 0 : U32))
+      find_at(c, d, t, len, a, Tree.snapshot(U32, a))

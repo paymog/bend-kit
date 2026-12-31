@@ -12,8 +12,9 @@ import ../bytes/append-proof.bend as Packed
 import ../bytes/canonical-model.bend as M
 import ../bytes/decimal-proof.bend as D
 import ../bytes/hub-proof.bend as Hub
+import ../bytes/find-proof.bend as Block
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
@@ -49,7 +50,7 @@ def no_nul(+n: U32, +t: Tree.Tree<U32>, nz: {U32.is_ne(n, 0) == True{} : Bool}, 
   -source : Bytes.Bytes = Bytes.Bytes{n, Tree.reify(U32, t)}
   +h = positive(k, (%L.u32_is_eq_nat(n, 0) : {_ == False{} : Bool}; negate(U32.is_eq(n, 0), nz)))
   Name.find_miss(n, t, h,
-    (%Equal.sym(Bytes.Bytes & Maybe<&2, U32>, Bytes.find(source, "\u{0}"), (source, Step.found(n, t)), Hub.find_from_bridge(n, t, "\u{0}", 0)) :
+    (%Equal.sym(Bytes.Bytes & Maybe<&2, U32>, Bytes.find(source, "\u{0}"), (source, Step.found(n, t)), Block.find_bridge(n, t, "\u{0}")) :
       {_ == (source, None{}) : Bytes.Bytes & Maybe<&2, U32>};
      %Equal.sym(Maybe<&2, U32>, Step.found(n, t), None{}, miss) : {(source, _) == (source, None{}) : Bytes.Bytes & Maybe<&2, U32>}; {==}))
 

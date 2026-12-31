@@ -3,9 +3,9 @@
 This package encodes and decodes `multipart/form-data` from RFC 7578 over `Bytes`.
 
 ```bend
-import bend-kit-multipart@0.5.5.0/multipart.bend as Mp
-import bend-kit-multipart@0.5.5.0/form.bend as Form
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-multipart@0.5.6.0/multipart.bend as Mp
+import bend-kit-multipart@0.5.6.0/form.bend as Form
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 ```
 
 `multipart.bend` is pure. Import `form.bend` if you need secure random boundaries; that module depends on `bend-kit-crypto`.

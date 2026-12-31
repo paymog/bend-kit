@@ -5,8 +5,9 @@ import ./frame-write-proof.bend as F
 import ./tar.bend as Tar
 import ../bytes/append-proof.bend as Packed
 import ../bytes/hub-proof.bend as Hub
+import ../bytes/find-proof.bend as Block
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
 def found(+nl: U32, +nt: Tree.Tree<U32>) -> Maybe<&2, U32>:
   Hub.find_from_tree(nl, nt, "\u{0}", 0)
@@ -31,7 +32,7 @@ def choose(ok: Bool, +ol: U32, +dl: U32, +nl: U32, +ob: Tree.Tree<U32>, +nb: Tre
 def write(+ol: U32, +dl: U32, +nl: U32, +ob: Tree.Tree<U32>, +nb: Tree.Tree<U32>, +db: Tree.Tree<U32>, +tag: U32, +mode: U32) ->
     {Tar.enc.check(tag, mode, dl, Tree.reify(U32, db), F.packed(ol, ob), Bytes.find(F.packed(nl, nb), "\u{0}")) ==
       yield_write(good(ol, dl, nl, nb), Success.wanted(ol, dl, nl, ob, nb, db, tag, mode)) : Maybe<&1, Bytes.Bytes>}:
-  %Equal.sym(Bytes.Bytes & Maybe<&2, U32>, Bytes.find(F.packed(nl, nb), "\u{0}"), (F.packed(nl, nb), found(nl, nb)), Hub.find_from_bridge(nl, nb, "\u{0}", 0)) :
+  %Equal.sym(Bytes.Bytes & Maybe<&2, U32>, Bytes.find(F.packed(nl, nb), "\u{0}"), (F.packed(nl, nb), found(nl, nb)), Block.find_bridge(nl, nb, "\u{0}")) :
     {Tar.enc.check(tag, mode, dl, Tree.reify(U32, db), F.packed(ol, ob), _) == yield_write(good(ol, dl, nl, nb), Success.wanted(ol, dl, nl, ob, nb, db, tag, mode)) : Maybe<&1, Bytes.Bytes>}
   choose(good(ol, dl, nl, nb), ol, dl, nl, ob, nb, db, tag, mode)
 

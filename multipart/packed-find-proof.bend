@@ -1,10 +1,11 @@
 import Base
-import bend-kit-bytes@0.4.4.0/bytes.bend as B
+import bend-kit-bytes@0.4.6.0/bytes.bend as B
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 import ../lemmas/array.bend as Tree
 import ../bytes/bytes.bend as Local
 import ../bytes/hub-proof.bend as Hub
+import ../bytes/find-proof.bend as Block
 import ../bytes/search-proof.bend as Search
 
 def from_found(r: Maybe<&2, Nat>) -> Maybe<&2, U32>:
@@ -36,6 +37,6 @@ def find(+n: U32, +t: Tree.Tree<U32>, +needle: String, +bound: Nat,
   +linked = Search.seek_linked_tree(n, t, needle, 0, canonical, bound, room, wide, nf)
   +pos : {Search.position(m) == Search.seek(B.to_string(buf), needle, 0n) : Maybe<&2, Nat>} =
     (%e : {Search.result(_) == Search.seek(B.to_string(buf), needle, 0n) : Maybe<&2, Nat>}; linked)
-  %Equal.sym(B.Bytes & Maybe<&2, U32>, B.find(buf, needle), (buf, m), e) :
+  %Equal.sym(B.Bytes & Maybe<&2, U32>, B.find(buf, needle), (buf, m), Block.find_bridge(n, t, needle)) :
     {_ == (buf, from_found(Search.seek(B.to_string(buf), needle, 0n))) : B.Bytes & Maybe<&2, U32>}
   keep_result(n, t, m, needle, pos)

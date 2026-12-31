@@ -8,6 +8,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- - `tar` 0.4.4.0 and `multipart` 0.5.6.0: import `bytes` 0.4.6.0.
 - `base58` 0.3.4.0: import `bytes` 0.4.6.0.
 - `bits` 0.5.4.0: import `bytes` 0.4.6.0.
 - `cbor` 0.5.4.0: import `bytes` 0.4.6.0.
