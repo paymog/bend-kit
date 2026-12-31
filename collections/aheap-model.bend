@@ -52,12 +52,3 @@ def Popped(~T: Data, ~le: T -> T -> Bool, ~w: T -> Nat, r: A.AHeap<T> & Maybe<&2
     case Some{+x}:
       I.Both<N.lt(0n, n), I.Both<Lower(~T, ~le, lo, x), I.Both<{m == Nat.add(w(x), Nat.sub(m, w(x))) : Nat},
         State(~T, ~le, ~w, h, Nat.sub(n, 1n), Nat.sub(m, w(x)), Some{x})>>>
-
-def Push(~T: Data, ~le: T -> T -> Bool, ~w: T -> Nat) -> Type:
-  @-h: A.AHeap<T> -> @+n: Nat -> @+m: Nat -> @+lo: Maybe<&2, T> -> @+x: T ->
-  State(~T, ~le, ~w, h, n, m, lo) -> N.lt(1n+n, L.pow2(31n)) ->
-  State(~T, ~le, ~w, A.push(~T, ~le, h, x), 1n+n, Nat.add(w(x), m), None{})
-
-def Pop(~T: Data, ~le: T -> T -> Bool, ~w: T -> Nat) -> Type:
-  @-h: A.AHeap<T> -> @+n: Nat -> @+m: Nat -> @+lo: Maybe<&2, T> -> State(~T, ~le, ~w, h, n, m, lo) ->
-  Popped(~T, ~le, ~w, A.pop(~T, ~le, h), n, m, lo)

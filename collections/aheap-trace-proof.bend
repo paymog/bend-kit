@@ -40,19 +40,19 @@ def popped(~T: Data, ~le: T -> T -> Bool, ~w: T -> Nat, r: A.AHeap<T> & Maybe<&2
       I.Both{pos,I.Both{low,I.Both{eq,st}}} = p
       E.Account{Nat.sub(m,w(x)),forget(~T,~le,~w,h,Nat.sub(n,1n),Nat.sub(m,w(x)),Some{x},st),take(out,m,total,w(x),eq,sum)}
 
-def drop(~T: Data, ~le: T -> T -> Bool, ~w: T -> Nat, ~pop: H.Pop(~T,~le,~w),
+def drop(~T: Data, ~le: T -> T -> Bool, ~trans: O.Trans(~T,~le), ~total: O.Total(~T,~le), ~w: T -> Nat,
     r: A.AHeap<T> & Nat, +n: Nat, +a: Nat, inv: E.Invariant(~T,~le,~w,r,n,a)) ->
     E.Invariant(~T,~le,~w,E.step(~T,~le,~w,None{},r),Nat.sub(n,1n),a):
   (h,+out) = r
   E.Account{+m,st,sum} = inv
-  popped(~T,~le,~w,A.pop(~T,~le,h),n,m,out,a,sum,pop(h,n,m,None{},st))
+  popped(~T,~le,~w,A.pop(~T,~le,h),n,m,out,a,sum,Remove.pop(~T,~le,~trans,~total,~w,h,n,m,None{},st))
 
-def add(~T: Data, ~le: T -> T -> Bool, ~w: T -> Nat, ~push: H.Push(~T,~le,~w),
+def add(~T: Data, ~le: T -> T -> Bool, ~trans: O.Trans(~T,~le), ~total: O.Total(~T,~le), ~w: T -> Nat,
     r: A.AHeap<T> & Nat, +n: Nat, +a: Nat, +x: T, ok: N.lt(1n+n,L.pow2(31n)), inv: E.Invariant(~T,~le,~w,r,n,a)) ->
     E.Invariant(~T,~le,~w,E.step(~T,~le,~w,Some{x},r),1n+n,Nat.add(w(x),a)):
   (h,+out) = r
   E.Account{+m,st,sum} = inv
-  E.Account{Nat.add(w(x),m),push(h,n,m,None{},x,st,ok),
+  E.Account{Nat.add(w(x),m),Insert.push(~T,~le,~trans,~total,~w,h,n,m,None{},x,st,ok),
     (%sum : {Nat.add(out,Nat.add(w(x),m)) == Nat.add(w(x),_) : Nat}; W.swap(out,w(x),m))}
 
 def trace(~T: Data, ~le: T -> T -> Bool, ~trans: O.Trans(~T,~le), ~total: O.Total(~T,~le), ~w: T -> Nat,
@@ -61,7 +61,7 @@ def trace(~T: Data, ~le: T -> T -> Bool, ~trans: O.Trans(~T,~le), ~total: O.Tota
     case Nil{}:
       E.Account{0n,H.Blank{{==},{==},{==}},{==}}
     case Con{None{},+t}:
-      drop(~T,~le,~w,~Remove.pop(~T,~le,~trans,~total,~w),E.run(~T,~le,~w,t),E.count(T,t),E.pushed(~T,~w,t),trace(~T,~le,~trans,~total,~w,t,fits))
+      drop(~T,~le,~trans,~total,~w,E.run(~T,~le,~w,t),E.count(T,t),E.pushed(~T,~w,t),trace(~T,~le,~trans,~total,~w,t,fits))
     case Con{Some{x},+t}:
       I.Both{ok,rest} = fits
-      add(~T,~le,~w,~Insert.push(~T,~le,~trans,~total,~w),E.run(~T,~le,~w,t),E.count(T,t),E.pushed(~T,~w,t),x,ok,trace(~T,~le,~trans,~total,~w,t,rest))
+      add(~T,~le,~trans,~total,~w,E.run(~T,~le,~w,t),E.count(T,t),E.pushed(~T,~w,t),x,ok,trace(~T,~le,~trans,~total,~w,t,rest))
