@@ -1,13 +1,13 @@
 import Base
 import ./LAWS.bend as Laws
 import ./pure.bend as O
-import bend-kit-time@0.6.3.0/pure.bend as Time
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-time@0.6.4.0/pure.bend as Time
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import bend-kit-url@0.4.3.0/url.bend as Url
-import bend-kit-json@0.9.4.0/json.bend as Json
+import bend-kit-json@0.9.5.0/json.bend as Json
 import ./state-proof.bend as State
 import ./empty-proof.bend as Text
-import bend-kit-encoding@0.6.4.0/encoding.bend as Enc
+import bend-kit-encoding@0.6.5.0/encoding.bend as Enc
 import ./base64-proof.bend as B64
 import ./hub-proof.bend as Hub
 import ../lemmas/array.bend as Tree

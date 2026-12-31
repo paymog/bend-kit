@@ -3,12 +3,12 @@
 A client for Anthropic Messages, OpenAI Chat Completions, and a downstream DeepSeek endpoint. Streaming uses an incremental SSE parser in `sse.bend`.
 
 ```bend
-import bend-kit-llm@0.23.3.0/llm.bend as Llm
-import bend-kit-llm@0.23.3.0/sse.bend as Sse
-import bend-kit-hairpin@0.23.3.0/hairpin.bend as Hairpin
-import bend-kit-hairpin@0.23.3.0/pure.bend as HairpinPure
-import bend-kit-http@0.50.4.0/http.bend as Http
-import bend-kit-http@0.50.4.0/pure.bend as HttpPure
+import bend-kit-llm@0.23.4.0/llm.bend as Llm
+import bend-kit-llm@0.23.4.0/sse.bend as Sse
+import bend-kit-hairpin@0.23.4.0/hairpin.bend as Hairpin
+import bend-kit-hairpin@0.23.4.0/pure.bend as HairpinPure
+import bend-kit-http@0.50.7.0/http.bend as Http
+import bend-kit-http@0.50.7.0/pure.bend as HttpPure
 ```
 
 `llm.bend` imports HTTP model types and header helpers from `pure.bend`, runtime streams and effects from `http.bend`, and the client from `hairpin.bend`. Retry verdicts and judges come from Hairpin's `pure.bend`. `sse.bend` is part of this package. Import it when you drive the parser yourself.

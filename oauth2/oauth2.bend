@@ -1,14 +1,14 @@
 # OAuth 2.0 client credentials, refresh, and authorization code with PKCE over Hairpin. Source: https://github.com/paymog/bend-kit/tree/main/oauth2
 import Base
 import bend-kit-crypto@0.2.5.0/crypto.bend as Crypto
-import bend-kit-hairpin@0.23.3.0/hairpin.bend as Hairpin
-import bend-kit-http@0.50.4.0/http.bend as Http
-import bend-kit-http@0.50.4.0/pure.bend as HttpPure
-import bend-kit-time@0.6.3.0/pure.bend as Time
+import bend-kit-hairpin@0.23.4.0/hairpin.bend as Hairpin
+import bend-kit-http@0.50.7.0/http.bend as Http
+import bend-kit-http@0.50.7.0/pure.bend as HttpPure
+import bend-kit-time@0.6.4.0/pure.bend as Time
 import bend-kit-url@0.4.3.0/url.bend as Url
 
-import bend-kit-encoding@0.6.4.0/encoding.bend as Enc
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-encoding@0.6.5.0/encoding.bend as Enc
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import ./pure.bend as Pure
 
 # RFC 6749 and RFC 7636. Text is a String of code points; form values go out as UTF-8.
