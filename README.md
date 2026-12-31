@@ -18,7 +18,7 @@ You need [Bend 2.0.38 or newer](https://bend-lang.com/install.sh) and [Bun 1.4.2
 
 ```bend
 import Base
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
 def show(r: Bytes.Bytes & U32) -> IO(Unit):
   (b, n) = r
@@ -48,9 +48,8 @@ This section comes from entry-file imports and package versions. Run `scripts/re
 
 | Dependency pin | Consumers |
 |---|---|
-| `bend-kit-http@0.50.4.0` | `jwt@0.23.3.0`, `llm@0.23.3.0`, `oauth2@0.23.0.0`, `sigv4@0.22.1.0`, `webhooks@0.21.3.0` |
-| `bend-kit-http@0.50.7.0` | `camber@0.24.1.0`, `hairpin@0.23.4.0` |
-| `bend-kit-hairpin@0.23.3.0` | `jwt@0.23.3.0`, `llm@0.23.3.0`, `oauth2@0.23.0.0`, `sigv4@0.22.1.0`, `webhooks@0.21.3.0` |
+| `bend-kit-http@0.50.7.0` | `camber@0.24.1.0`, `hairpin@0.23.4.0`, `jwt@0.23.4.0`, `llm@0.23.4.0`, `oauth2@0.23.1.0`, `sigv4@0.22.2.0`, `webhooks@0.21.4.0` |
+| `bend-kit-hairpin@0.23.4.0` | `jwt@0.23.4.0`, `llm@0.23.4.0`, `oauth2@0.23.1.0`, `sigv4@0.22.2.0`, `webhooks@0.21.4.0` |
 
 ## Native libraries
 
@@ -113,7 +112,7 @@ Each package README has the import, one example, and the limits that change the 
 | [`csv`](csv) | `bend-kit-csv@0.4.4.0/csv.bend` | RFC 4180 records over `Bytes`. |
 | [`cbor`](cbor) | `bend-kit-cbor@0.5.4.0/cbor.bend` | RFC 8949 encode and decode over `Bytes`. |
 | [`protobuf`](protobuf) | `bend-kit-protobuf@0.5.4.0/protobuf.bend` | Pure bounded proto3 messages over `Bytes`, with typed `protoc` code generation. |
-| [`migrate`](migrate) | `bend-kit-migrate@0.6.3.0/migrate.bend` | Versioned subscription records over `Bytes`: validated JSON decode, proved migrations that keep their billing meaning, and a proved wire round trip for representable records. |
+| [`migrate`](migrate) | `bend-kit-migrate@0.6.4.0/migrate.bend` | Versioned subscription records over `Bytes`: validated JSON decode, proved migrations that keep their billing meaning, and a proved wire round trip for representable records. |
 | [`tar`](tar) | `bend-kit-tar@0.4.4.0/tar.bend` | POSIX ustar and PAX archives over `Bytes`. |
 | [`archive`](archive) | `bend-kit-archive@0.9.4.0/archive.bend`, `read.bend` | ZIP headers and CRC-32 checks. Read stored and DEFLATE entries. |
 | [`zlib`](zlib) | `bend-kit-zlib@0.8.5.0/zlib.bend` | Pure DEFLATE, gzip, and zlib over `Bytes`; `native.bend` provides native gzip, zstd, and brotli. |
@@ -140,11 +139,11 @@ Each package README has the import, one example, and the limits that change the 
 |---|---|---|
 | [`crypto`](crypto) | `bend-kit-crypto@0.2.5.0/crypto.bend` | Digests (including RIPEMD-160 and HASH160), HMAC, HKDF, AEAD, scrypt, RSA, and P-256 through OpenSSL 3. |
 | [`secp256k1`](secp256k1) | `bend-kit-secp256k1@0.1.1.0/secp256k1.bend` | ECDSA, BIP340 Schnorr, and BIP32/BIP341 key tweaks on secp256k1 through libsecp256k1. |
-| [`oauth2`](oauth2) | `bend-kit-oauth2@0.23.0.0/oauth2.bend` | Client credentials, refresh, and authorization code with PKCE. |
+| [`oauth2`](oauth2) | `bend-kit-oauth2@0.23.1.0/oauth2.bend` | Client credentials, refresh, and authorization code with PKCE. |
 | [`authz`](authz) | `bend-kit-authz@0.1.0.0/authz.bend` | Pure authorization policies: deny-overrides, default deny, intersection, and fail-closed missing context. |
-| [`jwt`](jwt) | `bend-kit-jwt@0.23.3.0/jwt.bend` | HS256/384/512, RS256, and ES256, plus JWKS lookup. |
-| [`sigv4`](sigv4) | `bend-kit-sigv4@0.22.1.0/sigv4.bend` | AWS Signature V4 and S3 over `hairpin`. |
-| [`webhooks`](webhooks) | `bend-kit-webhooks@0.21.3.0/webhooks.bend` | Standard Webhooks, Stripe, and GitHub signature checks. |
+| [`jwt`](jwt) | `bend-kit-jwt@0.23.4.0/jwt.bend` | HS256/384/512, RS256, and ES256, plus JWKS lookup. |
+| [`sigv4`](sigv4) | `bend-kit-sigv4@0.22.2.0/sigv4.bend` | AWS Signature V4 and S3 over `hairpin`. |
+| [`webhooks`](webhooks) | `bend-kit-webhooks@0.21.4.0/webhooks.bend` | Standard Webhooks, Stripe, and GitHub signature checks. |
 
 ### Programs
 
@@ -161,7 +160,7 @@ Each package README has the import, one example, and the limits that change the 
 | [`scheduler`](scheduler) | `bend-kit-scheduler@0.8.2.0/queue.bend` | Pure deadline queues with proved due selection and ticket accounting, cancellation tokens, and bounded recurrence planning. |
 | [`resources`](resources) | `bend-kit-resources@0.1.0.1/resources.bend` | Bounded capacity pools with affine reservations and proved accounting across operation traces. |
 | [`journal`](journal) | `bend-kit-journal@0.5.4.0/journal.bend` | An append-only journal: checksummed frames, fsync'd appends, and proven crash recovery of the committed prefix. |
-| [`runner`](runner) | `bend-kit-runner@0.26.1.0/runner.bend` | A durable job runner: a journaled queue, a bounded pool, retry with dead tickets, a breaker per target, and an inbox for other fibers, with proven replay and journal compaction. Successful replay of arbitrary mixed snapshot and operation bytes preserves both trie invariants before and after recovery resets probes, without a payload round-trip assumption. A failed decode cannot yield a successful recovered state. Accepted snapshots have ordered pending heaps with exact cached sizes, unique queue ids, disjoint live/dead identities, matching dead lookup keys, a fresh next id, and valid retry maps with exactly one entry per live ticket. Orphan recovery preserves freshness and establishes the accounting proof's id conditions. |
+| [`runner`](runner) | `bend-kit-runner@0.26.2.0/runner.bend` | A durable job runner: a journaled queue, a bounded pool, retry with dead tickets, a breaker per target, and an inbox for other fibers, with proven replay and journal compaction. Successful replay of arbitrary mixed snapshot and operation bytes preserves both trie invariants before and after recovery resets probes, without a payload round-trip assumption. A failed decode cannot yield a successful recovered state. Accepted snapshots have ordered pending heaps with exact cached sizes, unique queue ids, disjoint live/dead identities, matching dead lookup keys, a fresh next id, and valid retry maps with exactly one entry per live ticket. Orphan recovery preserves freshness and establishes the accounting proof's id conditions. |
 | [`planner`](planner) | `bend-kit-planner@0.9.3.0/pure.bend` | Dependency plans with proved order, closure, completeness, true errors, minimal invalidation, and safe reuse. Import `planner.bend` for the parallel build runner. |
 | [`commands`](commands) | `bend-kit-commands@0.8.4.0/commands.bend` | Retry-safe commands: deduplication by id, recorded replies, and keyed rows, record, and outbox committed in one SQLite transaction, with proofs. |
 | [`cache`](cache) | `bend-kit-cache@0.5.2.0/cache.bend` | Cache validity: expiry, negative results, invalidation, and generation-safe fetch completion. |
@@ -178,14 +177,14 @@ Each package README has the import, one example, and the limits that change the 
 | [`sqlite`](sqlite) | `bend-kit-sqlite@0.1.2.0/sqlite.bend` | Prepared statements through libsqlite3. |
 | [`postgres`](postgres) | `bend-kit-postgres@0.5.5.0/postgres.bend` | Postgres protocol 3.0, SCRAM-SHA-256, and a pool. |
 | [`redis`](redis) | `bend-kit-redis@0.6.4.0/redis.bend` | Redis and Valkey over RESP3, with pipelining and a pool. |
-| [`llm`](llm) | `bend-kit-llm@0.23.3.0/llm.bend` | Anthropic, OpenAI, and DeepSeek, including SSE. |
+| [`llm`](llm) | `bend-kit-llm@0.23.4.0/llm.bend` | Anthropic, OpenAI, and DeepSeek, including SSE. |
 
 ### Applications
 
 | Package | Import | What it does |
 |---|---|---|
 | [`camber`](camber) | `bend-kit-camber@0.24.1.0/camber.bend` | Prepared HTTP applications, typed inputs, and bounded dependency owners. |
-| [`gateway`](gateway) | `bend-kit-gateway@0.7.1.0/gateway.bend` | A guarded read-through gateway: authorize, admit, serve from cache, and fetch on a miss, with proofs that every path gives its unit back. `app.bend` is the Camber app. |
+| [`gateway`](gateway) | `bend-kit-gateway@0.7.2.0/gateway.bend` | A guarded read-through gateway: authorize, admit, serve from cache, and fetch on a miss, with proofs that every path gives its unit back. `app.bend` is the Camber app. |
 
 For TOML 1.0, use [Emerging-Patterns/eztoml](https://github.com/Emerging-Patterns/eztoml) (`0xd79254973edee82bcf56616220876efe/main.bend`, v0.5.0). For CLI arguments, use [shake](https://github.com/Emerging-Patterns/shake).
 

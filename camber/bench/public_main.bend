@@ -1,11 +1,11 @@
 import Base
 import ./public_app.bend as A
-import bend-kit-camber@0.24.0.0/camber.bend as C
-import bend-kit-http@0.50.4.0/http.bend as Http
-import bend-kit-http@0.50.4.0/pure.bend as Pure
-import bend-kit-http@0.50.4.0/completion.bend as T
-import bend-kit-router@0.3.1.0/router.bend as R
-import bend-kit-int@0.3.2.0/int.bend as Int
+import bend-kit-camber@0.24.1.0/camber.bend as C
+import bend-kit-http@0.50.7.0/http.bend as Http
+import bend-kit-http@0.50.7.0/pure.bend as Pure
+import bend-kit-http@0.50.7.0/completion.bend as T
+import bend-kit-router@0.3.2.0/router.bend as R
+import bend-kit-int@0.3.3.0/int.bend as Int
 
 type RawTarget is Data:
   RawTarget{action: A.Action, policy: C.Policy<U32>}

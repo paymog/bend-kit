@@ -2,8 +2,8 @@
 import Base
 import ./pure.bend as Llm
 import ./sse.bend as Sse
-import bend-kit-json@0.9.4.0/json.bend as Json
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-json@0.9.5.0/json.bend as Json
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
 def fx.if(same: Bool, name: String, got: String, want: String) -> IO(Unit):
   match same:
