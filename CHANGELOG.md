@@ -11,6 +11,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 - `camber` 0.24.1.0: import `bytes` 0.4.6.0, `encoding` 0.6.5.0, `files` 0.6.5.0, `http` 0.50.7.0, `int` 0.3.3.0, `json` 0.9.5.0, `notch` 0.8.4.0, `router` 0.3.2.0 and `time` 0.6.4.0.
 - `hairpin` 0.23.4.0: import `bytes` 0.4.6.0, `http` 0.50.7.0, `int` 0.3.3.0, `json` 0.9.5.0 and `time` 0.6.4.0.
 - `storage` 0.19.3.0: import `bytes` 0.4.6.0, `collections` 0.4.2.0, `files` 0.6.5.0, `http` 0.50.7.0 and `time` 0.6.4.0.
+- `sqlite` 0.1.2.0: add `stmt.step.off`, which steps a statement on a helper thread on native targets, so the program's other IO goes on during a slow query. `stmt.step` is unchanged.
 - `archive` 0.9.4.0: import `bytes` 0.4.6.0, `hash` 0.4.6.0 and `zlib` 0.8.5.0.
 - `http` 0.50.7.0: import `bytes` 0.4.6.0, `dns` 0.9.4.0, `encoding` 0.6.5.0, `http2` 0.7.4.0, `int` 0.3.3.0, `json` 0.9.5.0, `time` 0.6.4.0 and `zlib` 0.8.5.0.
 - `postgres` 0.5.5.0: import `bytes` 0.4.6.0 and `dns` 0.9.4.0.

@@ -1,6 +1,7 @@
 // SQLite
 // ======
-// JS twin of sqlite.c, through bun:ffi on the same libsqlite3.
+// JS twin of sqlite.c, through bun:ffi on the same libsqlite3. stmt.step.off steps on the loop here, as
+// stmt.step does: a bun:ffi call is synchronous.
 
 // Copies of wire_words and wire_words_octets in wire/effs/wire.js; keep them in step.
 function sqlite_words(b, n) {
@@ -402,6 +403,7 @@ io_eff(CID(stmt.bind.text), sqlite_bind_text);
 io_eff(CID(stmt.bind.null), sqlite_bind_null);
 io_eff(CID(stmt.bind.blob), sqlite_bind_blob);
 io_eff(CID(stmt.step), sqlite_step);
+io_eff(CID(stmt.step.off), sqlite_step);
 io_eff(CID(stmt.reset), sqlite_reset);
 io_eff(CID(stmt.column.kind), sqlite_column_kind);
 io_eff(CID(stmt.column.int), sqlite_column_int);

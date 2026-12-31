@@ -14,3 +14,4 @@ bend-kit-journal@0.5.3.0  # #2112 re-pins the siblings.
 bend-kit-scheduler@0.8.1.0  # #2112 re-pins the siblings.
 bend-kit-camber@0.24.0.0  # #2112 re-pins the siblings.
 bend-kit-hairpin@0.23.3.0  # #2112 re-pins the siblings.
+bend-kit-sqlite@0.1.1.1  # #2112 re-pins the siblings.
