@@ -1,8 +1,8 @@
 import Base
 import ./json-valid.bend as Domain
 import ./json-payload-proof.bend as Payload
-import bend-kit-json@0.9.4.0/json.bend as Ref
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-json@0.9.5.0/json.bend as Ref
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import ../bytes/bytes.bend as Local
 import ../bytes/append-proof.bend as Packed
 import ../encoding/utf8-spec.bend as Utf8

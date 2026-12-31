@@ -1,6 +1,6 @@
 import Base
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
-import bend-kit-json@0.9.4.0/json.bend as Json
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
+import bend-kit-json@0.9.5.0/json.bend as Json
 import ./migrate.bend as M
 import ../json/hub-proof.bend as Wire
 import ../json/hub/validity.bend as JSON

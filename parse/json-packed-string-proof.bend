@@ -1,5 +1,5 @@
 import Base
-import bend-kit-json@0.9.4.0/json.bend as Ref
+import bend-kit-json@0.9.5.0/json.bend as Ref
 import ../json/scan-proof.bend as Scan
 import ../json/number-scan-proof.bend as Config
 import ../json/hub/string-scan-proof.bend as StringScan

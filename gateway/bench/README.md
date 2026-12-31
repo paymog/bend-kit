@@ -29,13 +29,13 @@ C has no standard hash map, and no single library is the obvious choice, so C is
 
 ## Results
 
-M4 Pro, 2026-12-30. Best of three runs (`python3 run.py`), in ms. Bend used the default 12 workers.
+M4 Pro, 2026-12-31. Best of three runs (`python3 run.py`), in ms. Bend used the default 12 workers.
 
-Bend 2.0.40, rustc 1.100.1, Bun 1.4.4, Node 24.22.1, Python 3.15.2. The measured copy uses authz 0.1.0.0, resources 0.1.0.1, cache at `31bf68c503` with collections 0.4.1.0, and time 0.6.3.0 (int 0.3.2.0, bytes 0.4.4.0).
+Bend 2.0.40, rustc 1.100.1, Bun 1.4.4, Node 24.22.1, Python 3.15.2. The measured copy uses authz 0.1.0.0, resources 0.1.0.1, cache 0.5.2.0, collections 0.4.2.0, time 0.6.4.0, int 0.3.3.0, and bytes 0.4.6.0.
 
 | op | Rust | Bun | Node | Python | Bend |
 |---|---:|---:|---:|---:|---:|
-| guarded hit | 5.4 | 4.8 | 7.5 | 52.1 | 75.9 |
+| guarded hit | 5.8 | 4.8 | 7.3 | 52.1 | 75.9 |
 
 Every program prints the checksum 1490944.
 
@@ -47,6 +47,7 @@ A separate probe added the app’s `request` and `entry.res` to this loop, with 
 
 - The work differs. The baselines check a role and move a counter. `gateway` evaluates an `authz` policy tree, keeps the lent units in an affine joined grant, and reads a `cache` slot with generations. Those are what the laws are about.
 - Keys are Bend `String`s, which are lists of characters. A cache read walks an `OMap` and compares keys character by character; the baselines hash the key once.
+- The tree walk is the main cost: with a constant in place of the lookup, the same loop takes 5.0 ms. Each level opens a node that the cache still owns, which costs about ten atomic count changes. A hash trie in place of the tree saved only 4 ms.
 - The Bend loop passes clock 0, because the pure core takes the clock as an argument. The baselines compare against a constant too.
 
 ## Caveats

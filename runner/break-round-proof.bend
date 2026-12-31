@@ -11,8 +11,8 @@ import ../bytes/lane-proof.bend as Lane
 import ../bytes/hub-proof.bend as Hub
 import ../bits/array-proof.bend as ArrayProof
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
-import bend-kit-encoding@0.6.4.0/encoding.bend as Encoding
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
+import bend-kit-encoding@0.6.5.0/encoding.bend as Encoding
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
