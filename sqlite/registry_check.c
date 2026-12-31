@@ -1,7 +1,7 @@
 // Standalone regression check for sqlite/effs/sqlite.c's open-addressing handle registry.
 // Verifies floor-bounded sequential churn, concurrent growth and shrink,
-// backward-shift deletion across collision and wraparound clusters, and ids
-// that start over after UINT32_MAX.
+// backward-shift deletion across collision and wraparound clusters, ids that
+// start over after UINT32_MAX, and hidden ids.
 
 #include <assert.h>
 #include <stdint.h>
@@ -183,6 +183,19 @@ static void check_ids_start_over(void) {
   free(r.at);
 }
 
+static void check_hidden_ids_stay_taken(void) {
+  SqliteReg r = { 0 };
+  void* running = (void*)(uintptr_t)0x01;
+  assert(sqlite_put(&r, running) == 1);
+  sqlite_set(&r, 1, NULL);
+  assert(sqlite_get(&r, 1) == NULL);
+  r.next = 0;
+  assert(sqlite_put(&r, (void*)(uintptr_t)0x02) == 2);
+  sqlite_set(&r, 1, running);
+  assert(sqlite_get(&r, 1) == running);
+  free(r.at);
+}
+
 int main(void) {
   (void)sqlite_dbs;
   (void)sqlite_sts;
@@ -190,6 +203,7 @@ int main(void) {
   check_grow_and_shrink();
   check_wraparound_collision_delete();
   check_ids_start_over();
+  check_hidden_ids_stay_taken();
   printf("sqlite registry check ok\n");
   return 0;
 }

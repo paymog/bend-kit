@@ -4,13 +4,16 @@
 // 2^32 - 1 the count starts over and skips the ids in use, so an id that was closed or finalized comes
 // back when the count reaches it again.
 // Every failure is a SQLite result code with a message, as sqlite/effs/sqlite.js answers.
+// stmt.step.off runs on a helper thread of Bend's runtime, so the program's other IO goes on meanwhile.
+// What that rests on is at stmt.step.off below.
 
 #ifndef SQLITE_EFFS
 #define SQLITE_EFFS
 
 #if defined(CID(db.open)) || defined(CID(db.close)) || defined(CID(stmt.prepare)) || defined(CID(stmt.finalize)) \
   || defined(CID(stmt.bind.text)) || defined(CID(stmt.bind.int)) || defined(CID(stmt.bind.null))                 \
-  || defined(CID(stmt.bind.blob)) || defined(CID(stmt.step)) || defined(CID(stmt.reset))                          \
+  || defined(CID(stmt.bind.blob)) || defined(CID(stmt.step)) || defined(CID(stmt.step.off))                       \
+  || defined(CID(stmt.reset))                                                                                     \
   || defined(CID(stmt.column.kind)) || defined(CID(stmt.column.text)) || defined(CID(stmt.column.int))            \
   || defined(CID(stmt.column.blob))
 #include <dlfcn.h>
@@ -46,6 +49,9 @@ static struct {
   const void* (*column_blob)(void*, int);
   int         (*column_bytes)(void*, int);
   int64_t     (*column_int)(void*, int);
+  void*       (*db_mutex)(void*);
+  void        (*mutex_enter)(void*);
+  void        (*mutex_leave)(void*);
 } sqlite_lib;
 
 static bool sqlite_load(void) {
@@ -82,11 +88,14 @@ static bool sqlite_load(void) {
   sqlite_lib.column_blob  = dlsym(h, "sqlite3_column_blob");
   sqlite_lib.column_bytes = dlsym(h, "sqlite3_column_bytes");
   sqlite_lib.column_int   = dlsym(h, "sqlite3_column_int64");
+  sqlite_lib.db_mutex     = dlsym(h, "sqlite3_db_mutex");
+  sqlite_lib.mutex_enter  = dlsym(h, "sqlite3_mutex_enter");
+  sqlite_lib.mutex_leave  = dlsym(h, "sqlite3_mutex_leave");
   bool ok = sqlite_lib.open && sqlite_lib.close && sqlite_lib.errmsg && sqlite_lib.errstr && sqlite_lib.prepare
     && sqlite_lib.finalize && sqlite_lib.reset && sqlite_lib.step && sqlite_lib.bind_text && sqlite_lib.bind_int
     && sqlite_lib.bind_null && sqlite_lib.bind_blob && sqlite_lib.bind_count && sqlite_lib.column_count
     && sqlite_lib.column_type && sqlite_lib.column_text && sqlite_lib.column_blob && sqlite_lib.column_bytes
-    && sqlite_lib.column_int;
+    && sqlite_lib.column_int && sqlite_lib.db_mutex && sqlite_lib.mutex_enter && sqlite_lib.mutex_leave;
   sqlite_lib.state = ok ? 1 : -1;
   return ok;
 }
@@ -127,7 +136,8 @@ static void sqlite_rehash(SqliteReg* r, u32 cap) {
   r->cap = cap;
 }
 
-static void* sqlite_get(SqliteReg* r, u32 id) {
+// The slot of an id in use, or NULL.
+static SqliteSlot* sqlite_find(SqliteReg* r, u32 id) {
   if (id == 0 || r->cap == 0) {
     return NULL;
   }
@@ -135,11 +145,17 @@ static void* sqlite_get(SqliteReg* r, u32 id) {
   u32 i    = sqlite_hash(id, mask);
   while (r->at[i].id != 0) {
     if (r->at[i].id == id) {
-      return r->at[i].ptr;
+      return &r->at[i];
     }
     i = (i + 1) & mask;
   }
   return NULL;
+}
+
+// NULL for an id that is not in use, and for one that is hidden (sqlite_set).
+static void* sqlite_get(SqliteReg* r, u32 id) {
+  SqliteSlot* s = sqlite_find(r, id);
+  return s == NULL ? NULL : s->ptr;
 }
 
 // Stores p under the next id in turn that is not in use. 0 when every id is in use.
@@ -152,7 +168,7 @@ static u32 sqlite_put(SqliteReg* r, void* p) {
     sqlite_rehash(r, ncap);
   }
   u32 id = r->next;
-  while (id == 0 || sqlite_get(r, id) != NULL) {
+  while (id == 0 || sqlite_find(r, id) != NULL) {
     id += 1;  // UINT32_MAX + 1 is 0, which is no id
   }
   r->next  = id + 1;
@@ -164,6 +180,11 @@ static u32 sqlite_put(SqliteReg* r, void* p) {
   r->at[i] = (SqliteSlot){ id, p };
   r->len  += 1;
   return id;
+}
+
+// Puts p under an id in use. NULL hides it: get answers NULL, and the id stays taken.
+static void sqlite_set(SqliteReg* r, u32 id, void* p) {
+  sqlite_find(r, id)->ptr = p;
 }
 
 static void sqlite_del(SqliteReg* r, u32 id) {
@@ -210,9 +231,32 @@ static Term sqlite_range(Env e) {
   return io_fail(e, SQLITE_RANGE, "index out of range");
 }
 
-// The SQLite failure rc with the database's message.
+// The connection's mutex, which FULLMUTEX gives every database. A step on a helper thread holds it.
+// It is recursive, and NULL, for which both calls do nothing, in a SQLite built without threads.
+static void sqlite_hold(void* db) {
+  sqlite_lib.mutex_enter(sqlite_lib.db_mutex(db));
+}
+
+static void sqlite_release(void* db) {
+  sqlite_lib.mutex_leave(sqlite_lib.db_mutex(db));
+}
+
+// The SQLite failure rc with the database's message, read under the mutex so that no helper frees
+// the text meanwhile. A caller whose own call failed holds the mutex from that call on.
 static Term sqlite_err(Env e, void* db, int rc) {
-  return io_fail(e, (u32)rc, sqlite_lib.errmsg(db));
+  sqlite_hold(db);
+  Term r = io_fail(e, (u32)rc, sqlite_lib.errmsg(db));
+  sqlite_release(db);
+  return r;
+}
+
+// What a step's rc answers. says: its error text, if it is read already.
+static Term sqlite_stepped(Env e, SqliteSt* s, int rc, const char* says) {
+  s->row = rc == SQLITE_ROW;
+  return rc == SQLITE_ROW ? io_done(e, term_pak(CID(True), 0))
+    : rc == SQLITE_DONE   ? io_done(e, term_pak(CID(False), 0))
+    : says != NULL        ? io_fail(e, (u32)rc, says)
+                          : sqlite_err(e, s->db->db, rc);
 }
 
 static Term sqlite_bound(Env e, SqliteSt* s, int rc) {
@@ -270,7 +314,8 @@ Term db_open_run(Env e, Term* f, IoWork* w) {
     return sqlite_nul(e);
   }
   void* db = NULL;
-  int   rc = sqlite_lib.open(path, &db, 0x2 | 0x4, NULL);  // SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE
+  // SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX
+  int   rc = sqlite_lib.open(path, &db, 0x2 | 0x4 | 0x10000, NULL);
   free(path);
   if (rc != 0) {
     Term r = db != NULL ? sqlite_err(e, db, rc) : io_fail(e, (u32)rc, sqlite_lib.errstr(rc));
@@ -333,10 +378,13 @@ Term stmt_prepare_run(Env e, Term* f, IoWork* w) {
   }
   void*       st   = NULL;
   const char* tail = NULL;
-  int         rc   = sqlite_lib.prepare(d->db, sql, -1, &st, &tail);
+  sqlite_hold(d->db);
+  int  rc  = sqlite_lib.prepare(d->db, sql, -1, &st, &tail);
+  Term bad = rc != 0 ? sqlite_err(e, d->db, rc) : 0;
+  sqlite_release(d->db);
   if (rc != 0) {
     free(sql);
-    return sqlite_err(e, d->db, rc);
+    return bad;
   }
   while (st != NULL && tail != NULL && *tail != 0 && strchr(" \t\n\r\f", *tail) != NULL) {
     tail += 1;
@@ -395,8 +443,10 @@ Term stmt_bind_text_run(Env e, Term* f, IoWork* w) {
   Term      r    = 0;
   SqliteSt* s    = sqlite_bind_at(e, (u32)f[0], (u32)f[1], &r);
   if (s != NULL) {
+    sqlite_hold(s->db->db);
     r = io_nul(text, n) ? sqlite_nul(e)
       : sqlite_bound(e, s, sqlite_lib.bind_text(s->st, (int)(u32)f[1], text, n, SQLITE_COPY, 1));  // SQLITE_UTF8
+    sqlite_release(s->db->db);
   }
   free(text);
   return r;
@@ -413,7 +463,12 @@ static void __attribute__((constructor)) stmt_bind_text_use(void) {
 Term stmt_bind_int_run(Env e, Term* f, IoWork* w) {
   Term      r = 0;
   SqliteSt* s = sqlite_bind_at(e, (u32)f[0], (u32)f[1], &r);
-  return s == NULL ? r : sqlite_bound(e, s, sqlite_lib.bind_int(s->st, (int)(u32)f[1], (int64_t)(u32)f[2]));
+  if (s != NULL) {
+    sqlite_hold(s->db->db);
+    r = sqlite_bound(e, s, sqlite_lib.bind_int(s->st, (int)(u32)f[1], (int64_t)(u32)f[2]));
+    sqlite_release(s->db->db);
+  }
+  return r;
 }
 
 static void __attribute__((constructor)) stmt_bind_int_use(void) {
@@ -427,7 +482,12 @@ static void __attribute__((constructor)) stmt_bind_int_use(void) {
 Term stmt_bind_null_run(Env e, Term* f, IoWork* w) {
   Term      r = 0;
   SqliteSt* s = sqlite_bind_at(e, (u32)f[0], (u32)f[1], &r);
-  return s == NULL ? r : sqlite_bound(e, s, sqlite_lib.bind_null(s->st, (int)(u32)f[1]));
+  if (s != NULL) {
+    sqlite_hold(s->db->db);
+    r = sqlite_bound(e, s, sqlite_lib.bind_null(s->st, (int)(u32)f[1]));
+    sqlite_release(s->db->db);
+  }
+  return r;
 }
 
 static void __attribute__((constructor)) stmt_bind_null_use(void) {
@@ -464,8 +524,10 @@ Term stmt_bind_blob_run(Env e, Term* f, IoWork* w) {
   Term      r = 0;
   SqliteSt* s = sqlite_bind_at(e, (u32)f[0], (u32)f[1], &r);
   if (s != NULL) {
+    sqlite_hold(s->db->db);
     r = bad ? io_fail(e, SQLITE_MISUSE, "blob length exceeds words")
       : sqlite_bound(e, s, sqlite_lib.bind_blob(s->st, (int)(u32)f[1], buf, len, SQLITE_COPY));
+    sqlite_release(s->db->db);
   }
   free(buf);
   return r;
@@ -485,15 +547,75 @@ Term stmt_step_run(Env e, Term* f, IoWork* w) {
   if (s == NULL) {
     return sqlite_bad(e);
   }
-  int rc = sqlite_lib.step(s->st);
-  s->row = rc == SQLITE_ROW;
-  return rc == SQLITE_ROW ? io_done(e, term_pak(CID(True), 0))
-    : rc == SQLITE_DONE   ? io_done(e, term_pak(CID(False), 0))
-                          : sqlite_err(e, s->db->db, rc);
+  sqlite_hold(s->db->db);
+  int  rc = sqlite_lib.step(s->st);
+  Term r  = sqlite_stepped(e, s, rc, NULL);
+  sqlite_release(s->db->db);
+  return r;
 }
 
 static void __attribute__((constructor)) stmt_step_use(void) {
   io_eff(CID(stmt.step), stmt_step_run);
+}
+
+#endif
+
+#ifdef CID(stmt.step.off)
+
+// A step off the loop
+// -------------------
+// Trusted:
+// - io_work, which Bend's guide documents for effects (call runs once on a helper thread, then pack
+//   on the loop) but whose C names a release may change. The assert below fails such a build.
+// - A helper touches nothing of Bend's: only the statement, SQLite and libc.
+// - While a step runs, its statement is hidden from the registry: no effect can finalize, reset,
+//   bind, read or step it, and its database can't close, as the statement still counts as open. A
+//   program that ends meanwhile cuts the step off as a kill would, which SQLite's journal is for.
+// - The step and the reading of its error text hold the connection's mutex. Whoever else uses that
+//   connection waits for it, on the loop too: one connection is one query at a time.
+_Static_assert(_Generic(&io_work, Term (*)(IoWork*, void (*)(IoWork*), Term (*)(Env, IoWork*)): 1, default: 0),
+  "sqlite.c needs io_work as in bend 2.0.40");
+
+// On a helper thread. data: the statement; then code: rc, text: the error text or NULL.
+static void sqlite_step_call(IoWork* w) {
+  SqliteSt* s = (SqliteSt*)w->data;
+  sqlite_hold(s->db->db);
+  int rc  = sqlite_lib.step(s->st);
+  w->code = (u32)rc;
+  w->text = rc == SQLITE_ROW || rc == SQLITE_DONE ? NULL : strdup(sqlite_lib.errmsg(s->db->db));
+  sqlite_release(s->db->db);
+}
+
+// Back on the loop. hand: the statement's id.
+static Term sqlite_step_pack(Env e, IoWork* w) {
+  SqliteSt* s    = (SqliteSt*)w->data;
+  char*     says = w->text;
+  sqlite_set(&sqlite_sts, (u32)w->hand, s);
+  w->data = NULL;
+  w->text = NULL;
+  Term r = sqlite_stepped(e, s, (int)w->code, says);
+  free(says);
+  return r;
+}
+
+// Answers as stmt.step. Without a mutex, in a SQLite built without threads, it steps on the loop.
+Term stmt_step_off_run(Env e, Term* f, IoWork* w) {
+  u32       id = (u32)f[0];
+  SqliteSt* s  = sqlite_get(&sqlite_sts, id);
+  if (s == NULL) {
+    return sqlite_bad(e);
+  }
+  if (sqlite_lib.db_mutex(s->db->db) == NULL) {
+    return sqlite_stepped(e, s, sqlite_lib.step(s->st), NULL);
+  }
+  sqlite_set(&sqlite_sts, id, NULL);
+  w->data = (char*)s;
+  w->hand = (intptr_t)id;
+  return io_work(w, sqlite_step_call, sqlite_step_pack);
+}
+
+static void __attribute__((constructor)) stmt_step_off_use(void) {
+  io_eff(CID(stmt.step.off), stmt_step_off_run);
 }
 
 #endif
@@ -542,7 +664,7 @@ Term stmt_column_text_run(Env e, Term* f, IoWork* w) {
   }
   const char* p = sqlite_lib.column_text(s->st, i);  // before column_bytes, as SQLite asks
   u64         n = (u64)sqlite_lib.column_bytes(s->st, i);
-  return p == NULL ? io_fail(e, SQLITE_NOMEM, sqlite_lib.errmsg(s->db->db)) : io_done(e, io_str(e, p, n));
+  return p == NULL ? sqlite_err(e, s->db->db, SQLITE_NOMEM) : io_done(e, io_str(e, p, n));
 }
 
 static void __attribute__((constructor)) stmt_column_text_use(void) {
@@ -585,7 +707,7 @@ Term stmt_column_blob_run(Env e, Term* f, IoWork* w) {
   u64         d    = 0;
   Term        zero = 0;
   if (p == NULL && n != 0) {
-    return io_fail(e, SQLITE_NOMEM, sqlite_lib.errmsg(s->db->db));
+    return sqlite_err(e, s->db->db, SQLITE_NOMEM);
   }
   while ((1ull << d) < wn) {
     d += 1;

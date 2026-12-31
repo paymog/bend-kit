@@ -174,7 +174,7 @@ Each package README has the import, one example, and the limits that change the 
 
 | Package | Import | What it does |
 |---|---|---|
-| [`sqlite`](sqlite) | `bend-kit-sqlite@0.1.1.1/sqlite.bend` | Prepared statements through libsqlite3. |
+| [`sqlite`](sqlite) | `bend-kit-sqlite@0.1.2.0/sqlite.bend` | Prepared statements through libsqlite3. |
 | [`postgres`](postgres) | `bend-kit-postgres@0.5.5.0/postgres.bend` | Postgres protocol 3.0, SCRAM-SHA-256, and a pool. |
 | [`redis`](redis) | `bend-kit-redis@0.6.4.0/redis.bend` | Redis and Valkey over RESP3, with pipelining and a pool. |
 | [`llm`](llm) | `bend-kit-llm@0.23.4.0/llm.bend` | Anthropic, OpenAI, and DeepSeek, including SSE. |

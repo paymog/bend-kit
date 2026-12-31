@@ -44,6 +44,13 @@ def stmt.step(stmt: U32) -> IO(Result<&1, &1, U32 & String, Bool>):
   import "./effs/sqlite.c"
   import "./effs/sqlite.js"
 
+# stmt.step on a helper thread, for a query that may be slow: timers, sockets, and other fibers go on
+# meanwhile. Until it answers, every other effect on the statement is refused as a bad handle, and a
+# transaction on the connection is not protected: use a connection of its own. On Bun it is stmt.step.
+def stmt.step.off(stmt: U32) -> IO(Result<&1, &1, U32 & String, Bool>):
+  import "./effs/sqlite.c"
+  import "./effs/sqlite.js"
+
 def stmt.reset(stmt: U32) -> IO(Result<&1, &1, U32 & String, Unit>):
   import "./effs/sqlite.c"
   import "./effs/sqlite.js"

@@ -62,6 +62,43 @@ def churn(n: Nat) -> IO(Unit):
         reject(stale, "churn closed database accepted a statement")
         churn(p)
 
+# Runs a statement that returns no row.
+def run(db: U32, sql: String) -> IO(Unit):
+  do IO<Unit>:
+    +st : U32 <- IO.try(U32, Sqlite.stmt.prepare(db, sql))
+    held : Bool <- IO.try(Bool, Sqlite.stmt.step(st))
+    require(Bool.not(held), "the statement returned a row")
+    IO.try(Unit, Sqlite.stmt.finalize(st))
+
+def transactions(n: Nat, +db: U32) -> IO(Unit):
+  match n:
+    case 0n:
+      IO.pure(Unit, Unit{})
+    case 1n+p:
+      do IO<Unit>:
+        run(db, "BEGIN IMMEDIATE")
+        run(db, "UPDATE moves SET x = x + 1")
+        run(db, "COMMIT")
+        transactions(p, db)
+
+def ended(r: Maybe<&1, Unit>) -> IO(Unit):
+  match r:
+    case Some{u}:
+      IO.pure(Unit, Unit{})
+    case None{}:
+      IO.die(Unit, 1, "a fiber ended early")
+
+# stmt.step lets no other fiber run, so two fibers can each run whole transactions on one connection.
+def whole_transactions(+db: U32) -> IO(Unit):
+  do IO<Unit>:
+    run(db, "CREATE TABLE moves (x INTEGER)")
+    +a : Chan(Unit) <- IO.fork(Unit, transactions(3n, db))
+    +b : Chan(Unit) <- IO.fork(Unit, transactions(3n, db))
+    first : Maybe<&1, Unit> <- Chan.recv(Unit, a)
+    ended(first)
+    second : Maybe<&1, Unit> <- Chan.recv(Unit, b)
+    ended(second)
+
 def main() -> IO(Unit):
   do IO<Unit>:
     +db : U32 <- IO.try(U32, Sqlite.db.open(":memory:"))
@@ -103,6 +140,15 @@ def main() -> IO(Unit):
     back : U32 & Array<U32> <- IO.try(U32 & Array<U32>, Sqlite.stmt.column.blob(long, 1))
     require(String.eq(hexed, "01020304050607") && blob_long(back), "a blob of seven octets differs")
     IO.try(Unit, Sqlite.stmt.finalize(long))
+    +off : U32 <- IO.try(U32, Sqlite.stmt.prepare(db, "SELECT id FROM items"))
+    found : Bool <- IO.try(Bool, Sqlite.stmt.step.off(off))
+    require(found, "stmt.step.off missed the row")
+    same : U32 <- IO.try(U32, Sqlite.stmt.column.int(off, 0))
+    require(U32.is_eq(same, 42), "stmt.step.off read another row")
+    more : Bool <- IO.try(Bool, Sqlite.stmt.step.off(off))
+    require(Bool.not(more), "stmt.step.off returned extra rows")
+    IO.try(Unit, Sqlite.stmt.finalize(off))
+    whole_transactions(db)
     extra : Result<&1, &1, U32 & String, U32> <- Sqlite.stmt.prepare(db, "SELECT 1; SELECT 2")
     reject(extra, "multiple statements accepted")
     IO.try(Unit, Sqlite.db.close(db))
