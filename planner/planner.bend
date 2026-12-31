@@ -430,7 +430,7 @@ def par.case(-R: Type, a: Pure.Step, wait: Unit -> R, start: Unit -> R, other: U
 
 # par, with each finish from a running job. Each wait finishes a node started earlier, so n = 1 + |p| is enough.
 def run.par(
-  n: Nat, p: List<&2, String>, +ti: OMap.OMap<String, Task>, +gi: OMap.OMap<String, List<&2, String>>, +stale: OMap.OSet(String), +limit: Nat,
+  n: Nat, p: List<&2, String>, +ti: OMap.OMap<String, Task>, +gi: Pure.GraphIndex(String), +stale: OMap.OSet(String), +limit: Nat,
   +pool: Pure.FPool<String>, +logs: List<&2, Log>, +dir: String, +chan: Chan(Msg)
 ) -> IO(Ledger):
   match n:
