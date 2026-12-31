@@ -6,6 +6,8 @@ import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 import bend-kit-url@0.4.3.0/url.bend as Url
 import bend-kit-json@0.9.4.0/json.bend as Json
 import ./state-proof.bend as State
+import ./empty-proof.bend as Text
+import bend-kit-encoding@0.6.4.0/encoding.bend as Enc
 import ./base64-proof.bend as B64
 import ./hub-proof.bend as Hub
 import ../lemmas/array.bend as Tree
@@ -60,45 +62,71 @@ def Laws.callback_state(url, expected, code, accepted):
 def Laws.b64url_uses_url_alphabet(body):
   B64.alphabet(body)
 
-def parse.accepts.pick(ok: Bool, +status: U32, +old: String, now: Time.Instant, body: Bytes.Bytes, g: O.Got) ->
-    {Laws.parse.ok(O.token.pick(ok, status, old, now, body, g)) == ok : Bool}:
-  match ok g:
-    case True{} O.Got{a, k, r, s, e, er, d}:
+def parse.accepts.pick(ok: Bool, +status: U32, +old: String, now: Time.Instant, body: Bytes.Bytes, -a: Bytes.Bytes, kind: String, extra: O.Extra) ->
+    {Laws.parse.ok(O.token.pick(ok, status, old, now, body, O.Got{a, kind, extra})) == ok : Bool}:
+  match ok extra:
+    case True{} O.Extra{r, s, e, er, d}:
       {==}
-    case False{} O.Got{a, k, r, s, e, er, d}:
+    case False{} O.Extra{r, s, e, er, d}:
       {==}
 
 def fields.of(g: O.Got) -> Laws.ReplyFields:
-  O.Got{a, k, r, s, e, er, d} = g
-  Laws.ReplyFields{a, k}
+  O.Got{a, k, rest} = g
+  Laws.ReplyFields{Enc.utf8.decode(a), k}
 
-def fields.update(g: O.Got, +key: String, +value: String) ->
-    {fields.of(O.got.put(g, key, value)) == Laws.fields.put(fields.of(g), key, value) : Laws.ReplyFields}:
-  O.Got{a, k, r, s, e, er, d} = g
-  {==}
+def fields.distinct(+key: String, r: {key == "access_token" : String} & {True{} == True{} : Bool},
+    ek: {String.eq(key, "token_type") == True{} : Bool}) -> {False{} == True{} : Bool}:
+  (eq, unused) = r
+  %eq : {String.eq(_, "token_type") == True{} : Bool}
+  ek
 
-def parse.accepts.fields(entries: List<&1, Bytes.Bytes & Json.Val>, +g: O.Got,
+def fields.case(access: Bool, kind: Bool, +key: String, -v: Json.Val, -a: Bytes.Bytes, -t: String, -rest: O.Extra,
+    ea: {String.eq(key, "access_token") == access : Bool}, ek: {String.eq(key, "token_type") == kind : Bool}) ->
+    {fields.of(O.got.field(access, kind, O.Got{a, t, rest}, key, v)) ==
+     Laws.ReplyFields{Bool.pick(String, access, O.got.text(v), Enc.utf8.decode(a)), Bool.pick(String, kind, O.got.text(v), t)} : Laws.ReplyFields}:
+  match access kind:
+    case True{} True{}:
+      +bad = fields.distinct(key, State.order.eq(key, "access_token", EQ{}, ea), ek)
+      State.false_elim({Laws.ReplyFields{O.got.text(v), t} == Laws.ReplyFields{O.got.text(v), O.got.text(v)} : Laws.ReplyFields}, bad)
+    case True{} False{}:
+      {==}
+    case False{} True{}:
+      {==}
+    case False{} False{}:
+      {==}
+
+def fields.update(-a: Bytes.Bytes, -t: String, -rest: O.Extra, +key: String, -v: Json.Val) ->
+    {fields.of(O.got.put(O.Got{a, t, rest}, key, v)) == Laws.fields.put(fields.of(O.Got{a, t, rest}), key, O.got.text(v)) : Laws.ReplyFields}:
+  fields.case(String.eq(key, "access_token"), String.eq(key, "token_type"), key, v, a, t, rest, {==}, {==})
+
+def parse.accepts.last(+n: U32, a: Array<U32>, +k: String, +rest: O.Extra, +status: U32, +old: String, now: Time.Instant, body: Bytes.Bytes) ->
+    {Laws.parse.ok(O.token.of(status, old, now, body, Some{O.Got{Bytes.Bytes{n, a}, k, rest}})) ==
+     Laws.parse.want(status, Some{fields.of(O.Got{Bytes.Bytes{n, a}, k, rest})}) : Bool}:
+  %Equal.sym(Bool, String.is_empty(Enc.utf8.decode(Bytes.Bytes{n, a})), U32.is_eq(n, 0), Text.empty(n, a)) :
+    {Laws.parse.ok(O.token.of(status, old, now, body, Some{O.Got{Bytes.Bytes{n, a}, k, rest}})) ==
+     Bool.and(Bool.and(U32.is_le(200, status), U32.is_lt(status, 300)), Bool.and(Bool.not(_), String.eq(String.to_lower(k), "bearer"))) : Bool}
+  parse.accepts.pick(O.good(status, n, k), status, old, now, body, Bytes.Bytes{n, a}, k, rest)
+
+def parse.accepts.fields(entries: List<&1, Bytes.Bytes & Json.Val>, g: O.Got,
     +status: U32, +old: String, now: Time.Instant, body: Bytes.Bytes) ->
     {Laws.parse.ok(O.token.of(status, old, now, body, Some{O.got.go(entries, g)})) ==
       Laws.parse.want(status, Some{Laws.fields.scan(entries, fields.of(g))}) : Bool}:
   match entries g:
-    case Nil{} O.Got{+a, +k, +r, +s, +e, +er, +d}:
-      +current : O.Got = O.Got{a, k, r, s, e, er, d}
-      parse.accepts.pick(O.good(status, current), status, old, now, body, current)
-    case Con{(k, v), tail} +current:
+    case Nil{} O.Got{Bytes.Bytes{n, a}, k, rest}:
+      parse.accepts.last(n, a, k, rest, status, old, now, body)
+    case Con{(k, v), tail} O.Got{a, t, rest}:
       +key = Bytes.to_string(k)
-      +value = O.got.text(v)
-      %fields.update(current, key, value) :
-        {Laws.parse.ok(O.token.of(status, old, now, body, Some{O.got.go(tail, O.got.put(current, key, value))})) ==
+      %fields.update(a, t, rest, key, v) :
+        {Laws.parse.ok(O.token.of(status, old, now, body, Some{O.got.go(tail, O.got.put(O.Got{a, t, rest}, key, v))})) ==
          Laws.parse.want(status, Some{Laws.fields.scan(tail, _)}) : Bool}
-      parse.accepts.fields(tail, O.got.put(current, key, value), status, old, now, body)
+      parse.accepts.fields(tail, O.got.put(O.Got{a, t, rest}, key, v), status, old, now, body)
 
 def parse.accepts.obj(v: Json.Val, +status: U32, +old: String, now: Time.Instant, body: Bytes.Bytes) ->
     {Laws.parse.ok(O.token.of(status, old, now, body, O.got.obj(v))) ==
       Laws.parse.want(status, Laws.fields.object(v)) : Bool}:
   match v:
     case Json.Obj{entries}:
-      parse.accepts.fields(entries, O.Got{"", "", "", "", "", "", ""}, status, old, now, body)
+      parse.accepts.fields(entries, O.got.empty(), status, old, now, body)
     case Json.Null{}:
       {==}
     case Json.Flag{on}:

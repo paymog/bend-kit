@@ -6,7 +6,7 @@ import bend-kit-http@0.50.4.0/http.bend as Http
 import bend-kit-http@0.50.4.0/pure.bend as HttpPure
 import bend-kit-time@0.6.3.0/pure.bend as Time
 import bend-kit-url@0.4.3.0/url.bend as Url
-import bend-kit-json@0.9.4.0/json.bend as Json
+
 import bend-kit-encoding@0.6.4.0/encoding.bend as Enc
 import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
 import ./pure.bend as Pure
@@ -19,8 +19,8 @@ type Config is Data:
 
 # kind: token_type, as "Bearer". refresh: "" for none. scope: "" when the server did not say.
 # expires: when the access token lapses, counted from just before the request; None without expires_in.
-type Token is Data:
-  Token{access: String, kind: String, refresh: String, scope: String, expires: Maybe<&2, Time.Instant>}
+type Token is Type:
+  Token{access: Bytes.Bytes, kind: String, refresh: String, scope: String, expires: Maybe<&2, Time.Instant>}
 
 # ErrNet: the request did not complete. ErrOAuth: an RFC 6749 §5.2 error with its status, or a §4.1.2.1
 # error in a callback, status 0. ErrReply: not a Bearer token response, with its status and text. ErrState: the
@@ -34,8 +34,7 @@ type Err is Data:
   ErrCrypto{code: U32, why: String}
   ErrExpired{}
 
-type Got is Data:
-  Got{access: String, kind: String, refresh: String, scope: String, expires: String, error: String, desc: String}
+
 
 def config.to.pure(v: Config) -> Pure.Config:
   Config{t, i, s} = v
@@ -72,27 +71,7 @@ def result.string.from.pure(v: Result<&1, &1, Pure.Err, String>) -> Result<&1, &
     case Done{t}:
       Done{t}
 
-def got.to.pure(v: Got) -> Pure.Got:
-  Got{a, k, r, s, e, er, d} = v
-  Pure.Got{a, k, r, s, e, er, d}
 
-def maybe.got.to.pure(v: Maybe<&2, Got>) -> Maybe<&2, Pure.Got>:
-  match v:
-    case None{}:
-      None{}
-    case Some{x}:
-      Some{got.to.pure(x)}
-
-def got.from.pure(v: Pure.Got) -> Got:
-  Pure.Got{a, k, r, s, e, er, d} = v
-  Got{a, k, r, s, e, er, d}
-
-def maybe.got.from.pure(v: Maybe<&2, Pure.Got>) -> Maybe<&2, Got>:
-  match v:
-    case None{}:
-      None{}
-    case Some{x}:
-      Some{got.from.pure(x)}
 
 
 # ---- base64url
@@ -139,38 +118,7 @@ def body(+id: String, +secret: String, m: Map<&2, String>) -> String:
 # ---- token responses (RFC 6749 §5)
 
 
-def got.put(g: Got, +k: String, +v: String) -> Got:
-  got.from.pure(Pure.got.put(got.to.pure(g), k, v))
 
-# A string's text, or a number's, as some servers send expires_in as "3600".
-def got.text(v: Json.Val) -> String:
-  Pure.got.text(v)
-
-def got.go(kvs: List<&1, Bytes.Bytes & Json.Val>, g: Got) -> Got:
-  got.from.pure(Pure.got.go(kvs, got.to.pure(g)))
-
-def got.obj(v: Json.Val) -> Maybe<&2, Got>:
-  maybe.got.from.pure(Pure.got.obj(v))
-
-def got(m: Maybe<&1, Json.Val>) -> Maybe<&2, Got>:
-  maybe.got.from.pure(Pure.got(m))
-
-def expiry(now: Time.Instant, m: Maybe<&2, U32>) -> Maybe<&2, Time.Instant>:
-  Pure.expiry(now, m)
-
-# A 2xx with an access token of type Bearer (RFC 6750 §4, case-insensitive), the only kind request sends.
-def good(+status: U32, g: Got) -> Bool:
-  Pure.good(status, got.to.pure(g))
-
-# §6: a refresh reply without refresh_token keeps the old one. b: the body, decoded only for an error.
-def token.pick(ok: Bool, +status: U32, +old: String, now: Time.Instant, b: Bytes.Bytes, g: Got) -> Result<&1, &1, Err, Token>:
-  result.token.from.pure(Pure.token.pick(ok, status, old, now, b, got.to.pure(g)))
-
-def token.of(+status: U32, +old: String, now: Time.Instant, b: Bytes.Bytes, m: Maybe<&2, Got>) -> Result<&1, &1, Err, Token>:
-  result.token.from.pure(Pure.token.of(status, old, now, b, maybe.got.to.pure(m)))
-
-def parse.copy(+status: U32, +old: String, now: Time.Instant, r: Bytes.Bytes & Bytes.Bytes) -> Result<&1, &1, Err, Token>:
-  result.token.from.pure(Pure.parse.copy(status, old, now, r))
 
 # A token endpoint's reply at status, requested at now. old: the refresh token to keep when none comes back.
 def parse(+status: U32, +old: String, now: Time.Instant, b: Bytes.Bytes) -> Result<&1, &1, Err, Token>:
@@ -228,7 +176,7 @@ def expiring.at(e: Maybe<&2, Time.Instant>, now: Time.Instant, +skew: U32) -> Bo
 def expiring(tok: Token, now: Time.Instant, +skew: U32) -> Bool:
   Pure.expiring(token.to.pure(tok), now, skew)
 
-def fresh.go(due: Bool, h: Hairpin.Client, cfg: Config, +tok: Token) -> IO(Hairpin.Client & Result<&1, &1, Err, Token>):
+def fresh.go(due: Bool, h: Hairpin.Client, cfg: Config, tok: Token) -> IO(Hairpin.Client & Result<&1, &1, Err, Token>):
   match due:
     case True{}:
       refresh(h, cfg, tok, "")
@@ -236,12 +184,13 @@ def fresh.go(due: Bool, h: Hairpin.Client, cfg: Config, +tok: Token) -> IO(Hairp
       IO.pure(Hairpin.Client & Result<&1, &1, Err, Token>, (h, Done{tok}))
 
 # tok, or a refreshed one when it lapses within skew seconds.
-def fresh(h: Hairpin.Client, cfg: Config, +tok: Token, +skew: U32) -> IO(Hairpin.Client & Result<&1, &1, Err, Token>):
+def fresh(h: Hairpin.Client, cfg: Config, tok: Token, +skew: U32) -> IO(Hairpin.Client & Result<&1, &1, Err, Token>):
+  Token{a, k, r, s, +e} = tok
   do IO<Hairpin.Client & Result<&1, &1, Err, Token>>:
     now : Time.Instant <- Http.clock.now()
-    fresh.go(expiring(tok, now, skew), h, cfg, tok)
+    fresh.go(expiring.at(e, now, skew), h, cfg, Token{a, k, r, s, e})
 
-def fresh.cc.go(due: Bool, h: Hairpin.Client, cfg: Config, +scope: String, +tok: Token) -> IO(Hairpin.Client & Result<&1, &1, Err, Token>):
+def fresh.cc.go(due: Bool, h: Hairpin.Client, cfg: Config, +scope: String, tok: Token) -> IO(Hairpin.Client & Result<&1, &1, Err, Token>):
   match due:
     case True{}:
       client_credentials(h, cfg, scope)
@@ -249,10 +198,11 @@ def fresh.cc.go(due: Bool, h: Hairpin.Client, cfg: Config, +scope: String, +tok:
       IO.pure(Hairpin.Client & Result<&1, &1, Err, Token>, (h, Done{tok}))
 
 # tok, or a new client-credentials token when it lapses within skew seconds (§4.4.3: no refresh token).
-def fresh.cc(h: Hairpin.Client, cfg: Config, +scope: String, +tok: Token, +skew: U32) -> IO(Hairpin.Client & Result<&1, &1, Err, Token>):
+def fresh.cc(h: Hairpin.Client, cfg: Config, +scope: String, tok: Token, +skew: U32) -> IO(Hairpin.Client & Result<&1, &1, Err, Token>):
+  Token{a, k, r, s, +e} = tok
   do IO<Hairpin.Client & Result<&1, &1, Err, Token>>:
     now : Time.Instant <- Http.clock.now()
-    fresh.cc.go(expiring(tok, now, skew), h, cfg, scope, tok)
+    fresh.cc.go(expiring.at(e, now, skew), h, cfg, scope, Token{a, k, r, s, e})
 
 # ---- authorization code with PKCE (RFC 7636)
 
@@ -345,7 +295,7 @@ def callback(url: String, +state: String) -> Result<&1, &1, Err, String>:
 
 def bearer(tok: Token, h: HttpPure.Headers) -> HttpPure.Headers:
   Token{a, k, r, s, e} = tok
-  HttpPure.set(h, "authorization", "Bearer " ++ a)
+  HttpPure.set(h, "authorization", "Bearer " ++ Enc.utf8.decode(a))
 
 # Hairpin.request with Authorization: Bearer <access>, over any authorization header in headers.
 def request(c: Hairpin.Client, tok: Token, +method: String, url: String, headers: HttpPure.Headers, body: Bytes.Bytes) ->
