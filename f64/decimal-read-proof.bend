@@ -81,13 +81,22 @@ def link_push(+base: Nat,+frac: Bool,+v: U32,+acc: F.Dec,+d: List<&2,U32>,
     ({Big.value(base,_) == Nat.add(Nat.mul(Big.value(base,d),10n),U32.to_nat(v)) : Nat} & Big.limbs(_,base))
   computation
 
+def append(ds: List<&2,U32>,v: U32) -> {F.Dec.append(ds,v) == F.Big.mul1(ds,10,v) : List<&2,U32>}:
+  match ds:
+    case Nil{}: {==}
+    case a <> Nil{}: {==}
+    case a <> b <> Nil{}: {==}
+    case a <> b <> c <> Nil{}: {==}
+    case a <> b <> c <> d <> Nil{}: {==}
+    case a <> b <> c <> d <> e <> rest: {==}
+
 def push_at(+base: Nat,+frac: Bool,+v: U32,acc: F.Dec,radix: {L.pow2(16n) == base : Nat},
     square: {L.pow2(32n) == Nat.mul(base,base) : Nat},room: N.lt(10n,base),
     valid: Big.limbs(coefficient(acc),base),small: N.lt(U32.to_nat(v),10n)) ->
     {Big.value(base,coefficient(F.Dec.push(frac,v,acc))) == Nat.add(Nat.mul(Big.value(base,coefficient(acc)),10n),U32.to_nat(v)) : Nat} &
       Big.limbs(coefficient(F.Dec.push(frac,v,acc)),base):
   F.Dec{+d,+nd,+fs,+seen} = acc
-  link_push(base,frac,v,F.Dec{d,nd,fs,seen},d,{==},{==},push_case(base,d,v,10n,{==},radix,square,valid,small,room))
+  link_push(base,frac,v,F.Dec{d,nd,fs,seen},d,{==},append(d,v),push_case(base,d,v,10n,{==},radix,square,valid,small,room))
 
 type Radix<-base: Nat> is Data:
   Radix{width: {L.pow2(16n) == base : Nat}, square: {L.pow2(32n) == Nat.mul(base,base) : Nat}, room: N.lt(10n,base)}
