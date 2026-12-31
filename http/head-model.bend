@@ -1,7 +1,7 @@
 # The head rules read one lookup at a time. Http.sv.split agrees with parsed, and Http.hs.split with res.parsed.
 import Base
 import ./pure.bend as Http
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
 def frame(+max: Nat, req: Http.Req, +v11: Bool, rest: Bytes.Bytes, te: Bool) -> Http.Turn:
   Http.Req{method, path, +headers, body} = req

@@ -1,12 +1,12 @@
 # stream
 
 Bounded, byte-exact transfers using the packed `U32 & Array<U32>` effects from
-`bend-kit-files@0.6.4.0` and `bend-kit-wire@0.4.10.0`. No per-byte String/list
+`bend-kit-files@0.6.5.0` and `bend-kit-wire@0.4.10.0`. No per-byte String/list
 conversion, whole-input buffering, reader/writer hierarchy, or new host effect.
 
 ```bend
 import Base
-import bend-kit-stream@0.6.3.0/stream.bend as Stream
+import bend-kit-stream@0.6.4.0/stream.bend as Stream
 
 # Handles are already open; the caller owns their lifetime.
 def copy(source: File, destination: File) -> IO(File & File & Stream.Outcome):

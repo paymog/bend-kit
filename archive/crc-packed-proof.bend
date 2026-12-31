@@ -1,9 +1,10 @@
 import Base
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
-import bend-kit-hash@0.4.4.0/hash.bend as H
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
+import bend-kit-hash@0.4.6.0/hash.bend as H
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 import ../lemmas/array.bend as A
+import ../journal/crc-proof.bend as CRC
 import ./archive.bend as Archive
 import ./crc-walk-proof.bend as W
 import ./crc-layout-proof.bend as Layout
@@ -64,6 +65,7 @@ def long_crc(+len: U32, +t: A.Tree<U32>, +lim: Nat, +eq: {L.pow2(32n) == lim : N
   +h8 = W.walk(Nat.double(a), t, i, h)
   +h4 = W.walk(b, t, j, h8)
   +full = W.walk(U32.to_nat(q), t, 0, 4294967295)
+  %CRC.braid.long(len, t) : {Archive.crc.value(_) == ref(len, t) : U32}
   %Equal.sym(Array<U32> & U32, H.crc.fold16(n, (W.array(t), 4294967295), 0), (W.array(t), h), W.fold16(n, t, 0, 4294967295, lim, eq)) :
     {digest(H.crc.rest16(len, _)) == ref(len, t) : U32}
   %Equal.sym(Array<U32> & U32, H.dfrom(~U32, ~H.crc.lane, a, W.array(t), i, h), (W.array(t), h8), Tail.rest8(a, t, i, h, Layout.bit_count(U32.shrn(len, 3n)))) :

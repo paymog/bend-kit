@@ -1,8 +1,8 @@
 import Base
 import ./stream.bend as Stream
-import bend-kit-files@0.6.4.0/files.bend as Files
+import bend-kit-files@0.6.5.0/files.bend as Files
 import bend-kit-wire@0.4.10.0/wire.bend as Wire
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
 def outcome(o: Stream.Outcome) -> IO(Unit):
   match o:
