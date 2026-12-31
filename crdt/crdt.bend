@@ -5,8 +5,8 @@
 # al. (2011). Each replica must increment only its own entry. A KCounter is the
 # same counter keyed by sparse replica IDs of any Data type.
 import Base
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
-import bend-kit-cbor@0.5.3.0/cbor.bend as Cbor
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
+import bend-kit-cbor@0.5.4.0/cbor.bend as Cbor
 
 # The counter with no increments.
 def GCounter.new() -> List<&2, U32>:

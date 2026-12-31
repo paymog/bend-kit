@@ -8,7 +8,7 @@ import ./wire-proof.bend as Wire
 import ./wire-prefix-model.bend as Prefix
 import ./wire-prefix-replay-proof.bend as PrefixReplay
 import ./wire-prefix-bytes-proof.bend as PrefixBytes
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import ../bytes/bytes.bend as Local
 

@@ -3,9 +3,9 @@ import ../lemmas/array.bend as A
 import ./slots-proof.bend as S
 import ./pure.bend as P
 import ./LAWS.bend as Laws
-import bend-kit-collections@0.4.1.0/omap.bend as OMap
-import bend-kit-collections@0.4.1.0/LAWS.bend as Col
-import bend-kit-collections@0.4.1.0/PROOF.bend as ColProof
+import bend-kit-collections@0.4.2.0/omap.bend as OMap
+import bend-kit-collections@0.4.2.0/LAWS.bend as Col
+import bend-kit-collections@0.4.2.0/PROOF.bend as ColProof
 
 # Bool
 # ----

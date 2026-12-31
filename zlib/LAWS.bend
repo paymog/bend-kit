@@ -1,8 +1,8 @@
 import Base
 import ./zlib.bend as Z
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
-import bend-kit-bits@0.5.3.0/bits.bend as Bits
-import bend-kit-hash@0.4.4.0/hash.bend as Hash
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
+import bend-kit-bits@0.5.4.0/bits.bend as Bits
+import bend-kit-hash@0.4.6.0/hash.bend as Hash
 import ../bytes/bytes.bend as LB
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat

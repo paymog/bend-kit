@@ -91,12 +91,12 @@ Each package README has the import, one example, and the limits that change the 
 | [`bech32`](bech32) | `bend-kit-bech32@0.2.0.0/bech32.bend` | Bech32 and Bech32m strings, with proven round trip and canonical decode. |
 | [`base58`](base58) | `bend-kit-base58@0.3.4.0/base58.bend` | Base58 with the Bitcoin alphabet, with proven round trip and canonical decode. |
 | [`unicode`](unicode) | `bend-kit-unicode@0.1.1.0/unicode.bend` | Unicode 17.0 category, NFC/NFD/NFKD, case folding, and grapheme clusters. |
-| [`regex`](regex) | `bend-kit-regex@0.12.4.0/regex.bend` | Linear-time RE2 matching, with capture groups and `(?i)`. |
+| [`regex`](regex) | `bend-kit-regex@0.12.5.0/regex.bend` | Linear-time RE2 matching, with capture groups and `(?i)`. |
 | [`parse`](parse) | `bend-kit-parse@0.2.1.0/parse.bend` | Parser combinators over text. `parse/json.bend` is a JSON grammar on them, not the `json` package. |
 | [`fmt`](fmt) | `bend-kit-fmt@0.1.1.0/fmt.bend` | A string builder, `{}` formatting, padding, and shortest `F32` text. |
-| [`text`](text) | `bend-kit-text@0.3.3.0/text.bend` | Myers diff with unified output, Levenshtein distance, and word wrap by display width. |
-| [`template`](template) | `bend-kit-template@0.5.3.0/template.bend` | Mustache templates: variables, sections, inverted sections, comments, partials, and set delimiters, HTML-escaped by default. |
-| [`markdown`](markdown) | `bend-kit-markdown@0.3.14.0/markdown.bend` | CommonMark 0.31.2 to HTML, with opt-in GitHub extensions. All 652 spec examples pass. |
+| [`text`](text) | `bend-kit-text@0.3.4.0/text.bend` | Myers diff with unified output, Levenshtein distance, and word wrap by display width. |
+| [`template`](template) | `bend-kit-template@0.5.4.0/template.bend` | Mustache templates: variables, sections, inverted sections, comments, partials, and set delimiters, HTML-escaped by default. |
+| [`markdown`](markdown) | `bend-kit-markdown@0.3.15.0/markdown.bend` | CommonMark 0.31.2 to HTML, with opt-in GitHub extensions. All 652 spec examples pass. |
 | [`int`](int) | `bend-kit-int@0.3.3.0/int.bend` | `U8`, `U16`, `U64`, `I32`, and `I64`. `U64` and `I64` are two `U32` halves. |
 | [`hash`](hash) | `bend-kit-hash@0.4.6.0/hash.bend` | FNV-1a, xxHash, SipHash-1-3 and SipHash-2-4, CRC-32, and Adler-32. Not cryptographic. |
 
@@ -105,18 +105,18 @@ Each package README has the import, one example, and the limits that change the 
 | Package | Import | What it does |
 |---|---|---|
 | [`f64`](f64) | `bend-kit-f64@0.1.6.0/f64.bend` | IEEE 754 binary64 arithmetic, square root, integer conversion, and shortest decimal text. Soft-float on two `U32` halves. |
-| [`f32array`](f32array) | `bend-kit-f32array@0.3.3.0/f32array.bend` | Packed `F32` arrays: get, set, slice, map, fold, zip, pairwise and compensated dot and sum, max, and little- or big-endian `Bytes` and files. |
+| [`f32array`](f32array) | `bend-kit-f32array@0.3.4.0/f32array.bend` | Packed `F32` arrays: get, set, slice, map, fold, zip, pairwise and compensated dot and sum, max, and little- or big-endian `Bytes` and files. |
 | [`bignum`](bignum) | `bend-kit-bignum@0.1.2.0/bigint.bend` | Exact integers, decimals, and rationals. Import `decimal.bend` or `rational.bend` for those types. |
 | [`stats`](stats) | `bend-kit-stats@0.1.10.0/stats.bend` | Mean, variance, standard deviation, quantiles, a histogram, and linear regression over `F64` lists, plus `U32` gcd, lcm, and integer square root. |
 | [`json`](json) | `bend-kit-json@0.9.5.0/json.bend` | JSON values as RFC 8259, over `Bytes`. |
 | [`csv`](csv) | `bend-kit-csv@0.4.4.0/csv.bend` | RFC 4180 records over `Bytes`. |
 | [`cbor`](cbor) | `bend-kit-cbor@0.5.4.0/cbor.bend` | RFC 8949 encode and decode over `Bytes`. |
-| [`protobuf`](protobuf) | `bend-kit-protobuf@0.5.3.0/protobuf.bend` | Pure bounded proto3 messages over `Bytes`, with typed `protoc` code generation. |
+| [`protobuf`](protobuf) | `bend-kit-protobuf@0.5.4.0/protobuf.bend` | Pure bounded proto3 messages over `Bytes`, with typed `protoc` code generation. |
 | [`migrate`](migrate) | `bend-kit-migrate@0.6.3.0/migrate.bend` | Versioned subscription records over `Bytes`: validated JSON decode, proved migrations that keep their billing meaning, and a proved wire round trip for representable records. |
 | [`tar`](tar) | `bend-kit-tar@0.4.4.0/tar.bend` | POSIX ustar and PAX archives over `Bytes`. |
 | [`archive`](archive) | `bend-kit-archive@0.9.3.0/archive.bend`, `read.bend` | ZIP headers and CRC-32 checks. Read stored and DEFLATE entries. |
-| [`zlib`](zlib) | `bend-kit-zlib@0.8.4.0/zlib.bend` | Pure DEFLATE, gzip, and zlib over `Bytes`; `native.bend` provides native gzip, zstd, and brotli. |
-| [`crdt`](crdt) | `bend-kit-crdt@0.3.3.0/crdt.bend` | Grow-only counters with dense or sparse IDs, and a positive-negative counter. Proved merge, convergence, increment, and overflow laws. CBOR wire forms. |
+| [`zlib`](zlib) | `bend-kit-zlib@0.8.5.0/zlib.bend` | Pure DEFLATE, gzip, and zlib over `Bytes`; `native.bend` provides native gzip, zstd, and brotli. |
+| [`crdt`](crdt) | `bend-kit-crdt@0.3.4.0/crdt.bend` | Grow-only counters with dense or sparse IDs, and a positive-negative counter. Proved merge, convergence, increment, and overflow laws. CBOR wire forms. |
 
 ### Network
 
@@ -157,14 +157,14 @@ Each package README has the import, one example, and the limits that change the 
 | [`time`](time) | `bend-kit-time@0.6.4.0/time.bend` | Clocks, dates, RFC 3339, HTTP-date, and TZif zones. |
 | [`random`](random) | `bend-kit-random@0.2.0.0/random.bend` | Seeded xoshiro128**. Not for cryptography. |
 | [`concurrency`](concurrency) | `bend-kit-concurrency@0.2.0.0/concurrency.bend` | Parallel map and reduce, a worker pool, `select`, and `timeout`. |
-| [`scheduler`](scheduler) | `bend-kit-scheduler@0.8.1.0/queue.bend` | Pure deadline queues with proved due selection and ticket accounting, cancellation tokens, and bounded recurrence planning. |
+| [`scheduler`](scheduler) | `bend-kit-scheduler@0.8.2.0/queue.bend` | Pure deadline queues with proved due selection and ticket accounting, cancellation tokens, and bounded recurrence planning. |
 | [`resources`](resources) | `bend-kit-resources@0.1.0.1/resources.bend` | Bounded capacity pools with affine reservations and proved accounting across operation traces. |
-| [`journal`](journal) | `bend-kit-journal@0.5.3.0/journal.bend` | An append-only journal: checksummed frames, fsync'd appends, and proven crash recovery of the committed prefix. |
+| [`journal`](journal) | `bend-kit-journal@0.5.4.0/journal.bend` | An append-only journal: checksummed frames, fsync'd appends, and proven crash recovery of the committed prefix. |
 | [`runner`](runner) | `bend-kit-runner@0.26.1.0/runner.bend` | A durable job runner: a journaled queue, a bounded pool, retry with dead tickets, a breaker per target, and an inbox for other fibers, with proven replay and journal compaction. Successful replay of arbitrary mixed snapshot and operation bytes preserves both trie invariants before and after recovery resets probes, without a payload round-trip assumption. A failed decode cannot yield a successful recovered state. Accepted snapshots have ordered pending heaps with exact cached sizes, unique queue ids, disjoint live/dead identities, matching dead lookup keys, a fresh next id, and valid retry maps with exactly one entry per live ticket. Orphan recovery preserves freshness and establishes the accounting proof's id conditions. |
-| [`planner`](planner) | `bend-kit-planner@0.9.2.0/pure.bend` | Dependency plans with proved order, closure, completeness, true errors, minimal invalidation, and safe reuse. Import `planner.bend` for the parallel build runner. |
-| [`commands`](commands) | `bend-kit-commands@0.8.3.0/commands.bend` | Retry-safe commands: deduplication by id, recorded replies, and keyed rows, record, and outbox committed in one SQLite transaction, with proofs. |
-| [`cache`](cache) | `bend-kit-cache@0.5.1.0/cache.bend` | Cache validity: expiry, negative results, invalidation, and generation-safe fetch completion. |
-| [`notch`](notch) | `bend-kit-notch@0.8.3.0/notch.bend` | Leveled logfmt or JSON-lines logging. |
+| [`planner`](planner) | `bend-kit-planner@0.9.3.0/pure.bend` | Dependency plans with proved order, closure, completeness, true errors, minimal invalidation, and safe reuse. Import `planner.bend` for the parallel build runner. |
+| [`commands`](commands) | `bend-kit-commands@0.8.4.0/commands.bend` | Retry-safe commands: deduplication by id, recorded replies, and keyed rows, record, and outbox committed in one SQLite transaction, with proofs. |
+| [`cache`](cache) | `bend-kit-cache@0.5.2.0/cache.bend` | Cache validity: expiry, negative results, invalidation, and generation-safe fetch completion. |
+| [`notch`](notch) | `bend-kit-notch@0.8.4.0/notch.bend` | Leveled logfmt or JSON-lines logging. |
 | [`tty`](tty) | `bend-kit-tty@0.2.1.0/tty.bend` | Terminal display width and ANSI styling. Terminal detection and size are in `os.bend`. |
 | [`router`](router) | `bend-kit-router@0.3.2.0/router.bend` | Prepared HTTP routes. Target parsing is `target.bend`. |
 | [`property`](property) | `bend-kit-property@0.5.4.0/property.bend` | Seeded generators, shrinking, and a property runner. |

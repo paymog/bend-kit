@@ -1,6 +1,6 @@
 # Fixed inputs with reference outputs, run as compiled assertions by check.bend.
 import Base
-import bend-kit-cbor@0.5.3.0/cbor.bend as Cbor
+import bend-kit-cbor@0.5.4.0/cbor.bend as Cbor
 import ./crdt.bend as Crdt
 
 def fx.if(same: Bool, name: String, got: String, want: String) -> IO(Unit):
