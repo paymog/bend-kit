@@ -14,6 +14,9 @@ import ./omap-balance-bridge.bend as Bridge
 import ./deque-pop-proof.bend as DequePop
 import ./heap-sort-proof.bend as HeapSort
 import ./vec-refinement-proof.bend as VecProof
+import ./aheap-history.bend as History
+import ./aheap-trace-proof.bend as Trace
+import ./aheap-drain-proof.bend as Drain
 
 def Laws.oset_to_list():
   {==}
@@ -4856,3 +4859,10 @@ def omap_add_put(
 
 def Laws.order_string_fixtures():
   {==}
+
+def Laws.aheap_trace(T, le, trans, total, w, ops, fits):
+  Trace.trace(~T, ~le, ~trans, ~total, ~w, ops, fits)
+
+def Laws.aheap_drain(T, le, trans, total, w, ops, fits):
+  Drain.finish(~T, ~le, ~trans, ~total, ~w, History.run(~T, ~le, ~w, ops), History.count(T, ops),
+    History.pushed(~T, ~w, ops), Trace.trace(~T, ~le, ~trans, ~total, ~w, ops, fits))

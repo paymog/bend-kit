@@ -9,6 +9,7 @@ import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import ./heap-order-proof.bend as HeapOrder
 import ./heap-inventory-proof.bend as HeapInv
 import ./vec-list-model.bend as VecList
+import ./aheap-history.bend as History
 import bend-mathlib@0.8.0.0/nat.bend as NatProof
 
 law oset_to_list:
@@ -745,3 +746,29 @@ law hmap_collision_size:
   {M.HMap.size(K, V,
      M.HMap.put(~K, ~V, ~hash, ~eq, M.HMap.put(~K, ~V, ~hash, ~eq, m, k1, v1), k2, v2))
    == 2n+M.HMap.size(K, V, m) : Nat}
+
+# A trace lists its newest operation first. Some pushes and None pops.
+law aheap_trace:
+  for ~T: Data
+  for ~le: T -> T -> Bool
+  for ~trans: HeapOrder.Trans(~T, ~le)
+  for ~total: HeapOrder.Total(~T, ~le)
+  for ~w: T -> Nat
+  for +ops: List<&2, Maybe<&2, T>>
+  for fits: History.Fits(T, ops)
+  History.Invariant(~T, ~le, ~w, History.run(~T, ~le, ~w, ops), History.count(T, ops), History.pushed(~T, ~w, ops))
+
+def aheap_output(~T: Data, ~le: T -> T -> Bool, ~w: T -> Nat, r: List<&2, T> & Nat, input: Nat) -> Data:
+  (+xs, out) = r
+  HeapInv.Both<HeapOrder.sorted(~T, ~le, xs), {Nat.add(out, list_mass(~T, ~w, xs)) == input : Nat}>
+
+# The drain is sorted. Its weight plus the earlier pops equals the weight of all pushes.
+law aheap_drain:
+  for ~T: Data
+  for ~le: T -> T -> Bool
+  for ~trans: HeapOrder.Trans(~T, ~le)
+  for ~total: HeapOrder.Total(~T, ~le)
+  for ~w: T -> Nat
+  for +ops: List<&2, Maybe<&2, T>>
+  for fits: History.Fits(T, ops)
+  aheap_output(~T, ~le, ~w, History.finish(~T, ~le, History.run(~T, ~le, ~w, ops)), History.pushed(~T, ~w, ops))

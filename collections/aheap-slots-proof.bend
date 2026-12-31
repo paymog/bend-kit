@@ -1,6 +1,5 @@
 import Base
 import bend-mathlib@0.8.0.0/nat.bend as N
-import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import ./heap-inventory-proof.bend as I
 import ./heap-order-proof.bend as O
 import ./vec-list-model.bend as M
