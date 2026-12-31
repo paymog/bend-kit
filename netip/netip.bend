@@ -19,23 +19,6 @@ def hex.step(+d: U32, acc: Maybe<&2, U32>) -> Maybe<&2, U32>:
     case Some{v}:
       Bool.pick(Maybe<&2, U32>, U32.is_lt(d, 16), Some{(v * 16 + d : U32)}, None{})
 
-def hex.read(s: String, left: Nat, acc: Maybe<&2, U32>) -> Maybe<&2, U32>:
-  match s left:
-    case SNil{} _:
-      acc
-    case SCon{Chr{c}, t} 1n+p:
-      hex.read(t, p, hex.step(hexval(c), acc))
-    case _ _:
-      None{}
-
-# One IPv6 group: 1 to 4 hex digits, either case.
-def hextet(s: String) -> Maybe<&2, U32>:
-  match s:
-    case SNil{}:
-      None{}
-    case SCon{h, t}:
-      hex.read(SCon{h, t}, 4n, Some{0})
-
 # A non-digit wraps past 9 in (c - 48), so it fails the digit test.
 def dec.step(+d: U32, acc: Maybe<&2, U32>) -> Maybe<&2, U32>:
   match acc:
@@ -58,188 +41,249 @@ def octet.ok(ok: Bool, x: Maybe<&2, U32>) -> Maybe<&2, U32>:
     case False{}:
       None{}
 
-# Match the width while reading the digits. Only "0" may start with zero.
-def octet(s: String) -> Maybe<&2, U32>:
-  match s:
-    case SCon{Chr{a}, SNil{}}:
+# A dot or colon decides the radix of the preceding field.
+type Field is Data:
+  Blank{}
+  One{a: U32}
+  Two{a: U32, b: U32}
+  Three{a: U32, b: U32, c: U32}
+  Four{a: U32, b: U32, c: U32, d: U32}
+  Long{}
+
+def digit(f: Field, x: U32) -> Field:
+  match f:
+    case Blank{}:
+      One{x}
+    case One{a}:
+      Two{a, x}
+    case Two{a, b}:
+      Three{a, b, x}
+    case Three{a, b, c}:
+      Four{a, b, c, x}
+    case _:
+      Long{}
+
+def decimal(f: Field) -> Maybe<&2, U32>:
+  match f:
+    case One{a}:
       octet.max(dec.step((a - 48 : U32), Some{0}))
-    case SCon{Chr{+a}, SCon{Chr{b}, SNil{}}}:
+    case Two{+a, b}:
       octet.ok(Bool.not(U32.is_eq(a, 48)), dec.step((b - 48 : U32), dec.step((a - 48 : U32), Some{0})))
-    case SCon{Chr{+a}, SCon{Chr{b}, SCon{Chr{c}, SNil{}}}}:
+    case Three{+a, b, c}:
       octet.ok(Bool.not(U32.is_eq(a, 48)), dec.step((c - 48 : U32), dec.step((b - 48 : U32), dec.step((a - 48 : U32), Some{0}))))
     case _:
       None{}
 
-def v4.parts(ps: List<&2, String>) -> Maybe<&2, U32>:
-  match ps:
-    case Con{a, Con{b, Con{c, Con{d, Nil{}}}}}:
-      do Maybe<&2, U32>:
-        w : U32 <- octet(a)
-        x : U32 <- octet(b)
-        y : U32 <- octet(c)
-        z : U32 <- octet(d)
-        return (w * 16777216 + x * 65536 + y * 256 + z : U32)
+def hex(f: Field) -> Maybe<&2, U32>:
+  match f:
+    case One{a}:
+      hex.step(hexval(a), Some{0})
+    case Two{a, b}:
+      hex.step(hexval(b), hex.step(hexval(a), Some{0}))
+    case Three{a, b, c}:
+      hex.step(hexval(c), hex.step(hexval(b), hex.step(hexval(a), Some{0})))
+    case Four{a, b, c, d}:
+      hex.step(hexval(d), hex.step(hexval(c), hex.step(hexval(b), hex.step(hexval(a), Some{0}))))
     case _:
       None{}
 
-# Dotted-decimal IPv4 as its big-endian word.
-def v4.word(s: String) -> Maybe<&2, U32>:
-  v4.parts(String.split(s, '.'))
+# The newest group is first. A gap records how many groups follow it.
+type Slots is Data:
+  Slots{a: U32, b: U32, c: U32, d: U32, e: U32, f: U32, g: U32, h: U32}
 
-def v4.wrap(m: Maybe<&2, U32>) -> Maybe<&2, Addr>:
-  match m:
-    case None{}:
-      None{}
-    case Some{w}:
-      Some{V4{w}}
+def push(s: Slots, x: U32) -> Slots:
+  Slots{a, b, c, d, e, f, g, h} = s
+  Slots{x, a, b, c, d, e, f, g}
 
-def v4(s: String) -> Maybe<&2, Addr>:
-  v4.wrap(v4.word(s))
+def zeros(n: Nat, s: Slots) -> Slots:
+  match n:
+    case 0n:
+      s
+    case 1n+p:
+      zeros(p, push(s, 0))
 
-# Groups read so far, each list newest first. Gap: "::" was seen; post holds the groups after it.
+def pad(n: Nat, k: Nat, s: Slots) -> Slots:
+  match n s:
+    case 0n x:
+      zeros(k, x)
+    case 1n+p Slots{a, b, c, d, e, f, g, h}:
+      push(pad(p, k, Slots{b, c, d, e, f, g, h, 0}), a)
+
+def pack(s: Slots) -> Maybe<&2, Addr>:
+  Slots{h, g, f, e, d, c, b, a} = s
+  Some{V6{(a * 65536 + b : U32), (c * 65536 + d : U32), (e * 65536 + f : U32), (g * 65536 + h : U32)}}
+
 type Walk is Data:
-  NoGap{pre: List<&2, U32>}
-  Gap{pre: List<&2, U32>, post: List<&2, U32>}
+  Walk{count: Nat, gap: Maybe<&2, Nat>, slots: Slots}
 
-def walk.push(st: Walk, +g: U32) -> Walk:
-  match st:
-    case NoGap{pre}:
-      NoGap{g <> pre}
-    case Gap{pre, post}:
-      Gap{pre, g <> post}
+def start() -> Walk:
+  Walk{0n, None{}, Slots{0, 0, 0, 0, 0, 0, 0, 0}}
 
-def v6.hex(w: Walk, m: Maybe<&2, U32>) -> Maybe<&2, Walk>:
-  match m:
+def advance(gap: Maybe<&2, Nat>) -> Maybe<&2, Nat>:
+  match gap:
     case None{}:
       None{}
-    case Some{g}:
-      Some{walk.push(w, g)}
+    case Some{n}:
+      Some{1n+n}
 
-# An empty inner segment is the one "::".
-def v6.gap(w: Walk) -> Maybe<&2, Walk>:
-  match w:
-    case NoGap{pre}:
-      Some{Gap{pre, Nil{}}}
-    case Gap{pre, post}:
-      None{}
+def add(w: Walk, x: U32) -> Walk:
+  Walk{n, g, s} = w
+  Walk{1n+n, advance(g), push(s, x)}
 
-def v6.mid.seg(h: String, w: Walk) -> Maybe<&2, Walk>:
-  match h:
-    case SNil{}:
-      v6.gap(w)
-    case SCon{c, t}:
-      v6.hex(w, hextet(SCon{c, t}))
-
-def v6.mid(st: Maybe<&2, Walk>, h: String) -> Maybe<&2, Walk>:
-  match st:
-    case None{}:
-      None{}
-    case Some{w}:
-      v6.mid.seg(h, w)
-
-# An empty last segment is the second colon of a trailing "::".
-def v6.trail(w: Walk) -> Maybe<&2, Walk>:
-  match w:
-    case Gap{pre, Nil{}}:
-      Some{Gap{pre, Nil{}}}
-    case _:
-      None{}
-
-# Embedded dotted IPv4 fills the last two groups.
-def v6.dot(w: Walk, m: Maybe<&2, U32>) -> Maybe<&2, Walk>:
-  match m:
-    case None{}:
-      None{}
-    case Some{+x}:
-      Some{walk.push(walk.push(w, (x / 65536 : U32)), (x % 65536 : U32))}
-
-def v6.last.parts(w: Walk, xs: List<&2, String>) -> Maybe<&2, Walk>:
-  match xs:
-    case Con{s, Nil{}}:
-      v6.hex(w, hextet(s))
-    case Con{s, Con{h, t}}:
-      v6.dot(w, v4.parts(s <> h <> t))
-    case Nil{}:
-      None{}
-
-def v6.last.seg(h: String, w: Walk) -> Maybe<&2, Walk>:
-  match h:
-    case SNil{}:
-      v6.trail(w)
-    case SCon{c, t}:
-      v6.last.parts(w, String.split(SCon{c, t}, '.'))
-
-def v6.last(st: Maybe<&2, Walk>, h: String) -> Maybe<&2, Walk>:
-  match st:
-    case None{}:
-      None{}
-    case Some{w}:
-      v6.last.seg(h, w)
-
-# h: the current segment; t: the segments after it.
-def v6.go(t: List<&2, String>, h: String, st: Maybe<&2, Walk>) -> Maybe<&2, Walk>:
-  match t:
-    case Nil{}:
-      v6.last(st, h)
-    case Con{h2, t2}:
-      v6.go(t2, h2, v6.mid(st, h))
-
-def v6.words(gs: List<&2, U32>) -> Maybe<&2, Addr>:
-  match gs:
-    case Con{a, Con{b, Con{c, Con{d, Con{e, Con{f, Con{g, Con{h, Nil{}}}}}}}}}:
-      Some{V6{(a * 65536 + b : U32), (c * 65536 + d : U32), (e * 65536 + f : U32), (g * 65536 + h : U32)}}
-    case _:
-      None{}
-
-# "::" stands for at least one zero group.
-def v6.pad(ok: Bool, pre: List<&2, U32>, post: List<&2, U32>, n: Nat) -> Maybe<&2, Addr>:
+def compress(ok: Bool, p: Nat, k: Nat, s: Slots) -> Maybe<&2, Addr>:
   match ok:
     case True{}:
-      v6.words(List.append(&2, U32, List.reverse(&2, U32, pre), List.append(&2, U32, List.replicate(U32, Nat.sub(8n, n), 0), List.reverse(&2, U32, post))))
+      pack(pad(p, k, s))
     case False{}:
       None{}
 
-def v6.fill(w: Walk) -> Maybe<&2, Addr>:
+def fill(w: Walk) -> Maybe<&2, Addr>:
   match w:
-    case NoGap{pre}:
-      v6.words(List.reverse(&2, U32, pre))
-    case Gap{+pre, +post}:
-      +n = (List.length(&2, U32, pre) + List.length(&2, U32, post) : Nat)
-      v6.pad(Nat.is_le(n, 7n), pre, post, n)
+    case Walk{+n, Some{p}, s}:
+      compress(Nat.is_le(n, 7n), p, Nat.sub(8n, n), s)
+    case Walk{n, None{}, s}:
+      Bool.pick(Maybe<&2, Addr>, Nat.is_eq(n, 8n), pack(s), None{})
 
-def v6.fin(m: Maybe<&2, Walk>) -> Maybe<&2, Addr>:
+type State is Data:
+  Groups{w: Walk}
+  Leading{}
+  Dots{w: Walk, n: Nat, a: U32, b: U32, c: U32}
+  Width{addr: State, end: Field}
+  Bad{}
+
+def group(w: Walk, m: Maybe<&2, U32>) -> State:
+  match m:
+    case None{}:
+      Bad{}
+    case Some{x}:
+      Groups{add(w, x)}
+
+def gap(st: State) -> State:
+  match st:
+    case Leading{}:
+      Groups{Walk{0n, Some{0n}, Slots{0, 0, 0, 0, 0, 0, 0, 0}}}
+    case Groups{Walk{0n, None{}, s}}:
+      Leading{}
+    case Groups{Walk{1n+n, None{}, s}}:
+      Groups{Walk{1n+n, Some{0n}, s}}
+    case _:
+      Bad{}
+
+def colon(f: Field, st: State) -> State:
+  match f st:
+    case Blank{} s:
+      gap(s)
+    case x Groups{w}:
+      group(w, hex(x))
+    case _ _:
+      Bad{}
+
+def dot(st: State, m: Maybe<&2, U32>) -> State:
+  match st m:
+    case Groups{w} Some{x}:
+      Dots{w, 1n, 0, 0, x}
+    case Dots{w, n, a, b, c} Some{x}:
+      Dots{w, 1n+n, b, c, x}
+    case _ _:
+      Bad{}
+
+def dotted(w: Walk, +x: U32) -> Maybe<&2, Addr>:
+  match w:
+    case Walk{0n, None{}, s}:
+      Some{V4{x}}
+    case other:
+      fill(add(add(other, (x / 65536 : U32)), (x % 65536 : U32)))
+
+def last(w: Walk, a: U32, b: U32, c: U32, m: Maybe<&2, U32>) -> Maybe<&2, Addr>:
   match m:
     case None{}:
       None{}
-    case Some{w}:
-      v6.fill(w)
+    case Some{d}:
+      dotted(w, (a * 16777216 + b * 65536 + c * 256 + d : U32))
 
-# The ":"-split segments. Only a leading "::" may start with an empty segment.
-def v6(ps: List<&2, String>) -> Maybe<&2, Addr>:
-  match ps:
-    case Con{SNil{}, Con{SNil{}, Con{h, t}}}:
-      v6.fin(v6.go(t, h, Some{Gap{Nil{}, Nil{}}}))
-    case Con{SNil{}, t}:
+def finish.group(w: Walk, m: Maybe<&2, U32>) -> Maybe<&2, Addr>:
+  match m:
+    case None{}:
       None{}
-    case Con{h, t}:
-      v6.fin(v6.go(t, h, Some{NoGap{Nil{}}}))
-    case Nil{}:
-      None{}
+    case Some{x}:
+      fill(add(w, x))
 
-# Only an address without a colon has a single field.
-def parse.parts(ps: List<&2, String>) -> Maybe<&2, Addr>:
-  match ps:
-    case Con{s, Nil{}}:
-      v4(s)
-    case Con{s, Con{h, t}}:
-      v6(s <> h <> t)
-    case Nil{}:
+def trail(w: Walk) -> Maybe<&2, Addr>:
+  match w:
+    case Walk{n, Some{0n}, s}:
+      fill(Walk{n, Some{0n}, s})
+    case _:
       None{}
 
-# Strict address text: 4 dotted-decimal octets, or RFC 4291 IPv6 with at most one "::" and an optional
-# trailing dotted IPv4. No brackets, zones, ports, or surrounding space.
+def finish.hex(f: Field, w: Walk) -> Maybe<&2, Addr>:
+  match f:
+    case Blank{}:
+      trail(w)
+    case x:
+      finish.group(w, hex(x))
+
+def finish(st: State, f: Field) -> Maybe<&2, Addr>:
+  match st:
+    case Groups{w}:
+      finish.hex(f, w)
+    case Dots{w, 3n, a, b, c}:
+      last(w, a, b, c, decimal(f))
+    case _:
+      None{}
+
+def slash(st: State, f: Field) -> State:
+  match st:
+    case Width{prev, last}:
+      Bad{}
+    case Bad{}:
+      Bad{}
+    case x:
+      Width{x, f}
+
+def Cursor() -> Data:
+  +Sigma<State, _ => Field>
+
+def step(st: State, f: Field, c: U32, is_dot: Bool, is_slash: Bool, is_colon: Bool) -> Cursor():
+  match is_dot is_slash is_colon:
+    case True{} _ _:
+      (dot(st, decimal(f)), Blank{})
+    case _ True{} _:
+      (slash(st, f), Blank{})
+    case _ _ True{}:
+      (colon(f, st), Blank{})
+    case _ _ _:
+      (st, digit(f, c))
+
+def next(cursor: Cursor(), +c: U32) -> Cursor():
+  (st, f) = cursor
+  step(st, f, c, U32.is_eq(c, 46), U32.is_eq(c, 47), U32.is_eq(c, 58))
+
+def scan(s: String, cursor: Cursor()) -> Cursor():
+  match s:
+    case SNil{}:
+      cursor
+    case SCon{Chr{c}, t}:
+      scan(t, next(cursor, c))
+
+def read(s: String) -> Cursor():
+  scan(s, (Groups{start()}, Blank{}))
+
+def address(cursor: Cursor()) -> Maybe<&2, Addr>:
+  (st, f) = cursor
+  finish(st, f)
+
 def parse(s: String) -> Maybe<&2, Addr>:
-  parse.parts(String.split(s, ':'))
+  address(read(s))
+
+def only.v4(m: Maybe<&2, Addr>) -> Maybe<&2, Addr>:
+  match m:
+    case Some{V4{x}}:
+      Some{V4{x}}
+    case _:
+      None{}
+
+def v4(s: String) -> Maybe<&2, Addr>:
+  only.v4(parse(s))
 
 # Hex fields contain no leading zeros.
 def hex.cons(+n: U32, t: String) -> String:
@@ -351,13 +395,6 @@ def eq(x: Addr, y: Addr) -> Bool:
 type Prefix is Data:
   Prefix{addr: Addr, bits: U32}
 
-def prefix.digits(s: String) -> Bool:
-  match s:
-    case SNil{}:
-      True{}
-    case SCon{Chr{+c}, t}:
-      Bool.and(Bool.and(U32.is_le(48, c), U32.is_le(c, 57)), prefix.digits(t))
-
 def prefix.limit(addr: Addr, +bits: U32) -> Maybe<&2, Prefix>:
   match addr:
     case V4{w}:
@@ -365,36 +402,29 @@ def prefix.limit(addr: Addr, +bits: U32) -> Maybe<&2, Prefix>:
     case V6{a, b, c, d}:
       Bool.pick(Maybe<&2, Prefix>, U32.is_le(bits, 128), Some{Prefix{V6{a, b, c, d}, bits}}, None{})
 
-def prefix.valid(addr: Addr, bits: U32, valid: Bool) -> Maybe<&2, Prefix>:
-  match valid:
-    case True{}:
-      prefix.limit(addr, bits)
-    case False{}:
-      None{}
-
-def prefix.number(addr: Addr, +text: String, parsed: Maybe<&2, U32>) -> Maybe<&2, Prefix>:
-  match parsed:
+def prefix.number(addr: Addr, m: Maybe<&2, U32>) -> Maybe<&2, Prefix>:
+  match m:
     case None{}:
       None{}
-    case Some{+bits}:
-      prefix.valid(addr, bits, Bool.and(prefix.digits(text), String.eq(U32.show(bits), text)))
+    case Some{bits}:
+      prefix.limit(addr, bits)
 
-def prefix.addr(+suffix: String, parsed: Maybe<&2, Addr>) -> Maybe<&2, Prefix>:
-  match parsed:
+def prefix.addr(m: Maybe<&2, Addr>, f: Field) -> Maybe<&2, Prefix>:
+  match m:
     case None{}:
       None{}
     case Some{addr}:
-      prefix.number(addr, suffix, U32.read(suffix))
+      prefix.number(addr, decimal(f))
 
-def prefix.parts(parts: List<&2, String>) -> Maybe<&2, Prefix>:
-  match parts:
-    case Con{addr, Con{suffix, Nil{}}}:
-      prefix.addr(suffix, parse(addr))
+def prefix.finish(cursor: Cursor()) -> Maybe<&2, Prefix>:
+  match cursor:
+    case (Width{st, end}, f):
+      prefix.addr(finish(st, end), f)
     case _:
       None{}
 
 def prefix.parse(s: String) -> Maybe<&2, Prefix>:
-  prefix.parts(String.split(s, '/'))
+  prefix.finish(read(s))
 
 def prefix.show(p: Prefix) -> String:
   Prefix{addr, bits} = p

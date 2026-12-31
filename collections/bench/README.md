@@ -27,10 +27,11 @@ Every op uses N = 2^20 elements. `bench.rs`, `bench.py`, and `bench.ts` take log
 | `deque_pop` | pop N/2 from the front, then N/2 from the back | `mix` over the popped values |
 | `heap_push` | push `x_i` onto a min-heap, for i < N | size |
 | `heap_pop` | pop every element | `mix` over the popped values, in ascending order |
+| `aheap_push`, `aheap_pop` | same workloads with Bend's single-owner array heap | same checksums as `heap_push`, `heap_pop` |
 
 | language | omap | hmap | vec | deque | heap |
 |---|---|---|---|---|---|
-| Bend | `OMap` | `HMap` | `Vec` | `Deque` | `Heap` |
+| Bend | `OMap` | `HMap` | `Vec` | `Deque` | `Heap`, `AHeap` |
 | Rust | `BTreeMap` | `HashMap` | `Vec` | `VecDeque` | `BinaryHeap<Reverse<u32>>` |
 | Python | `sortedcontainers.SortedDict` | `dict` | `list` | `collections.deque` | `heapq` |
 | JavaScript | `js-sdsl.OrderedMap` | `Map` | `Array` | `js-sdsl.Deque` | `js-sdsl.PriorityQueue` |
@@ -51,14 +52,20 @@ Versions: Bend 2.0.40, rustc 1.100.1, Bun 1.4.4, Node 24.22.1, js-sdsl 4.4.2, Py
 |---|---:|---:|---:|---:|---:|
 | omap_put | 106.7 | 407.8 | 539.5 | 1,263.4 | 591.7 |
 | omap_get | 105.6 | 294.2 | 584.7 | 241.7 | 492.9 |
-| hmap_put | 22.6 | 37.0 | 100.0 | 150.0 | 128.9 |
-| hmap_get | 8.5 | 29.0 | 65.9 | 221.4 | 347.1 |
+| hmap_put | 23.9 | 39.9 | 103.0 | 167.5 | 134.9 |
+| hmap_get | 12.2 | 32.5 | 68.6 | 246.0 | 26.1 |
 | vec_push | 0.6 | 4.8 | 9.3 | 34.3 | 1.2 |
 | vec_get | 1.1 | 8.7 | 6.3 | 371.2 | 1.2 |
 | deque_push | 0.6 | 5.8 | 7.1 | 36.5 | 2.4 |
 | deque_pop | 0.8 | 9.6 | 10.9 | 119.9 | 8.7 |
-| heap_push | 8.2 | 19.1 | 22.1 | 163.8 | 146.7 |
-| heap_pop | 42.3 | 130.7 | 115.2 | 923.3 | 521.3 |
+| heap_push | 9.8 | 26.6 | 23.6 | 185.7 | 166.9 |
+| aheap_push | 9.8 | 26.6 | 23.6 | 185.7 | 11.3 |
+| heap_pop | 51.9 | 184.9 | 119.0 | 1,482.5 | 750.6 |
+| aheap_pop | 51.9 | 184.9 | 119.0 | 1,482.5 | 59.2 |
+
+The heap rows were measured together on 2026-12-31. Only the Bend implementation changes between the two rows for each operation.
+
+The hash map rows were measured together on 2026-12-31. The Bend map stays alive until after the lookup timer stops, when the bench checks its size. The old `hmap_get` also timed freeing the trie and took 363.6 ms on the same machine. The trie itself has not changed.
 
 Every program that runs an op prints the same checksum:
 

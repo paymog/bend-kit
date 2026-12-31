@@ -125,7 +125,7 @@ def state(+fix: Loop.Fixed, snap: Cache.Snapshot, +ix: R.Trie<List<&2, R.Ix>>, +
   {==}
 
 def step(+f: Nat, +fix: Loop.Fixed, +snap: Cache.Snapshot, +hist: Cache.History, +ix: R.Trie<List<&2, R.Ix>>, +row: U32,
-    +c: U32, +p: U32, +i: U32, +w: U32, +dc: R.Dc, +s: String, +xs: List<&2, R.Th>, +best: Maybe<&2, List<&2, Maybe<&2, U32>>>, +spin: Bool,
+    +c: U32, +p: U32, +i: U32, +w: U32, +dc: R.Dc, +s: String, +xs: List<&2, R.Th>, +best: Maybe<&2, List<&2, Maybe<&2, U32>>>,
     +old: T.Tree<R.Th>, +spare: T.Tree<R.Th>, +used: U32, +d: Nat, +lim: Nat,
     +dep: N.lt(Live.Depth(fix), 32n), +cap: N.le(U32.to_nat(Live.CacheCap(fix)), L.pow2(Live.Depth(fix))),
     max: {U32.is_le(Live.CacheCap(fix), R.seed.id()) == True{} : Bool},
@@ -142,8 +142,7 @@ def step(+f: Nat, +fix: Loop.Fixed, +snap: Cache.Snapshot, +hist: Cache.History,
     vm: {R.ar.vm(Warm.existing(fix, old, spare, used, d, R.Vm{xs, best})) ==
       (Warm.existing(fix, old, spare, used, d, R.Vm{xs, best}), Resume.mapped(fix, R.Vm{xs, best})) : R.Ar & R.Vm},
     pike: Input.Goal(f, Loop.source(fix), Loop.runner(fix)), below: Induct.Goal(f, fix)) ->
-    {Loop.iterate(1n+f, fix, Live.live(fix, Snap.table(snap), ix, Snap.count(snap), row, i, R.Dc{c, w},
-      Warm.existing(fix, old, spare, used, d, R.Vm{xs, best}), spin)) == Loop.model(fix, SCon{Chr{c}, s}, p, R.Vm{xs, best}) : Input.Answer()}:
+    {Live.once(f, fix, Snap.table(snap), ix, Snap.count(snap), row, (i + w : U32), c, Warm.existing(fix, old, spare, used, d, R.Vm{xs, best})) == Loop.model(fix, SCon{Chr{c}, s}, p, R.Vm{xs, best}) : Input.Answer()}:
   +st = {R.Vm{xs, best} : R.Vm}
   +j = (i + w : U32)
   +q = (p + 1 : U32)
@@ -154,7 +153,7 @@ def step(+f: Nat, +fix: Loop.Fixed, +snap: Cache.Snapshot, +hist: Cache.History,
   -known = qa(use, fix, snap, ix, j, dc, out, ar)
   -want = Loop.model(fix, s, q, out)
   +live = Ar.filled(Cap.threads(Cap.Utf8Offsets{Loop.whole(fix)}, xs), old, 0)
-  Real.step(f, fix, snap, ix, row, c, i, w, dc, p, s, st, st, spin, ar, Real.scalar(fix, s, c, dc, p, st, st, head, seed, {==}),
+  Real.step(f, fix, snap, ix, row, c, i, w, dc, p, s, st, st, ar, Real.scalar(fix, s, c, dc, p, st, st, head, seed, {==}),
     read, offCache, off, vm,
     Equal.trans(Input.Answer(), Loop.iterate(f, fix, got), Loop.iterate(f, fix, known), want,
       Equal.cong(R.Qa, Input.Answer(), x => Loop.iterate(f, fix, x), got, known,

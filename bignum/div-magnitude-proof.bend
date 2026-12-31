@@ -8,6 +8,7 @@ import ./div-step-proof.bend as Step
 import ./div-factor-word-proof.bend as Factor
 import ./div-normalize-proof.bend as Normal
 import ./div-long-proof.bend as Long
+import ./div-array-proof.bend as ArrayDiv
 import ./div-short-proof.bend as Short
 import ./div-fold-proof.bend as Fold
 import ./div-unscale-proof.bend as U
@@ -50,10 +51,10 @@ def loop.out(+rev: M.Limbs,+bn: M.Limbs,+k: Nat) -> M.Limbs & M.Limbs:
   B.Mag.long(rev,bn,1n+k,k,B.Mag.top(bn),(Nil{},Nil{}))
 
 def normalized(+r: Nat,+cap: Nat,+limit: Nat,+env: K.Settings<r,cap>,el: {U32.to_nat(9999) == limit : Nat},er: {r == 1n+limit : Nat},
-  dr: N.lt(0n,r),+a: Nat,+b: Nat,+f: U32,+pf: N.lt(0n,U32.to_nat(f)),hf: N.lt(U32.to_nat(f),r),
+  +dr: N.lt(0n,r),+a: Nat,+b: Nat,+f: U32,+pf: N.lt(0n,U32.to_nat(f)),hf: N.lt(U32.to_nat(f),r),
   +k: Nat,+as: M.Limbs,+bn: M.Limbs,+divisor: Step.Divisor<r,k,bn>,
   ha: P.Eval<r,as,Nat.mul(a,U32.to_nat(f))>,hb: {M.value(r,bn) == Nat.mul(b,U32.to_nat(f)) : Nat}) ->
-  result(r,a,b,B.Mag.divmod.fin(f,B.Mag.long(List.reverse(&2,U32,as),bn,1n+k,k,B.Mag.top(bn),(Nil{},Nil{})))):
+  result(r,a,b,B.Mag.divmod.fin(f,B.Mag.solve(as,bn,1n+k,k,B.Mag.top(bn)))):
   P.Eval{ad,ae} = ha
   +fa = Nat.mul(a,U32.to_nat(f))
   +fb = Nat.mul(b,U32.to_nat(f))
@@ -62,19 +63,22 @@ def normalized(+r: Nat,+cap: Nat,+limit: Nat,+env: K.Settings<r,cap>,el: {U32.to
   +rev = List.reverse(&2,U32,as)
   +total = Fold.run(r,rev,0n)
   +to = Equal.trans(Nat,total,n,fa,Fold.reversed(r,as),ae)
-  finish(r,cap,env,a,b,f,pf,hf,loop.out(rev,bn,k),transport.state(r,total,m,fa,fb,loop.out(rev,bn,k),hb,to,
-    Long.long(rev,r,cap,limit,env,el,er,dr,k,bn,divisor,0n,(Nil{},Nil{}),Fold.reverse.digits(10000,as,ad),Long.initial(r,m,Long.div.pos(r,k,bn,divisor)))))
+  +ref = Long.long(rev,r,cap,limit,env,el,er,dr,k,bn,divisor,0n,(Nil{},Nil{}),Fold.reverse.digits(10000,as,ad),Long.initial(r,m,Long.div.pos(r,k,bn,divisor)))
+  +ready : Long.State<r,m,n,loop.out(rev,bn,k)> = (%Fold.reversed(r,as) : Long.State<r,m,_,loop.out(rev,bn,k)>; ref)
+  +eq = ArrayDiv.solve(B.Mag.fits(B.Mag.len(as),1n+k),r,cap,env,k,f,as,bn,dr,divisor,ready)
+  %Equal.sym(M.Limbs & M.Limbs,B.Mag.divmod.fin(f,B.Mag.solve(as,bn,1n+k,k,B.Mag.top(bn))),B.Mag.divmod.fin(f,loop.out(rev,bn,k)),eq) : result(r,a,b,_)
+  finish(r,cap,env,a,b,f,pf,hf,loop.out(rev,bn,k),transport.state(r,total,m,fa,fb,loop.out(rev,bn,k),hb,to,ref))
 
 def index(+f: U32,+as: M.Limbs,+bn: M.Limbs,+k: Nat,e: {B.Mag.len(bn) == 1n+k : Nat}) ->
-  {B.Mag.divmod.fin(f,B.Mag.long(as,bn,B.Mag.len(bn),Nat.sub(B.Mag.len(bn),1n),B.Mag.top(bn),(Nil{},Nil{}))) ==
-    B.Mag.divmod.fin(f,B.Mag.long(as,bn,1n+k,k,B.Mag.top(bn),(Nil{},Nil{}))) : M.Limbs & M.Limbs}:
+  {B.Mag.divmod.fin(f,B.Mag.solve(as,bn,B.Mag.len(bn),Nat.sub(B.Mag.len(bn),1n),B.Mag.top(bn))) ==
+    B.Mag.divmod.fin(f,B.Mag.solve(as,bn,1n+k,k,B.Mag.top(bn))) : M.Limbs & M.Limbs}:
   +size = B.Mag.len(bn)
   +top = B.Mag.top(bn)
-  out = B.Mag.divmod.fin(f,B.Mag.long(as,bn,1n+k,k,top,(Nil{},Nil{})))
-  mid = B.Mag.divmod.fin(f,B.Mag.long(as,bn,1n+k,Nat.sub(k,0n),top,(Nil{},Nil{})))
-  Equal.trans(M.Limbs & M.Limbs,B.Mag.divmod.fin(f,B.Mag.long(as,bn,size,Nat.sub(size,1n),top,(Nil{},Nil{}))),mid,out,
-    Equal.cong(Nat,M.Limbs & M.Limbs,n => B.Mag.divmod.fin(f,B.Mag.long(as,bn,n,Nat.sub(n,1n),top,(Nil{},Nil{}))),size,1n+k,e),
-    Equal.cong(Nat,M.Limbs & M.Limbs,n => B.Mag.divmod.fin(f,B.Mag.long(as,bn,1n+k,n,top,(Nil{},Nil{}))),Nat.sub(k,0n),k,N.sub_zero(k)))
+  out = B.Mag.divmod.fin(f,B.Mag.solve(as,bn,1n+k,k,top))
+  mid = B.Mag.divmod.fin(f,B.Mag.solve(as,bn,1n+k,Nat.sub(k,0n),top))
+  Equal.trans(M.Limbs & M.Limbs,B.Mag.divmod.fin(f,B.Mag.solve(as,bn,size,Nat.sub(size,1n),top)),mid,out,
+    Equal.cong(Nat,M.Limbs & M.Limbs,n => B.Mag.divmod.fin(f,B.Mag.solve(as,bn,n,Nat.sub(n,1n),top)),size,1n+k,e),
+    Equal.cong(Nat,M.Limbs & M.Limbs,n => B.Mag.divmod.fin(f,B.Mag.solve(as,bn,1n+k,n,top)),Nat.sub(k,0n),k,N.sub_zero(k)))
 
 def length(+r: Nat,+k: Nat,+b: M.Limbs,h: Step.Divisor<r,k,b>) -> {B.Mag.len(b) == 1n+k : Nat}:
   Step.Divisor{e,_,_,_,_,_,_} = h
@@ -96,11 +100,11 @@ def start(+r: Nat,+cap: Nat,+limit: Nat,+half: Nat,+env: K.Settings<r,cap>,el: {
   +b = M.value(r,bs)
   +an = B.Mag.mul1(as,f,0)
   +bn = B.Mag.mul1(bs,f,0)
-  +rev = List.reverse(&2,U32,an)
+
   +divisor : Step.Divisor<r,k,bn> = Normal.divisor(r,cap,half,env,bs,k,eq,even,dr,db,tb,info)
   old = B.Mag.divmod(as,bs)
-  new = B.Mag.divmod.fin(f,B.Mag.long(rev,bn,1n+k,k,B.Mag.top(bn),(Nil{},Nil{})))
-  transport.out(r,a,b,old,new,index(f,rev,bn,k,length(r,k,bn,divisor)),
+  new = B.Mag.divmod.fin(f,B.Mag.solve(an,bn,1n+k,k,B.Mag.top(bn)))
+  transport.out(r,a,b,old,new,index(f,an,bn,k,length(r,k,bn,divisor)),
     normalized(r,cap,limit,env,el,er,dr,a,b,f,pf,hf,k,an,bn,divisor,Normal.value(r,cap,env,as,f,dr,hf,da),
       K.value(r,bn,Nat.mul(b,fs),Normal.value(r,cap,env,bs,f,dr,hf,db))))
 

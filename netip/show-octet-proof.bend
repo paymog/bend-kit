@@ -1,4 +1,5 @@
 import Base
+import ./show-string-proof.bend as S
 import ./netip.bend as Netip
 import ./show-decimal-proof.bend as D
 import ../bytes/decimal-proof.bend as Dec
@@ -111,8 +112,11 @@ def len.bound(+f: Nat, +n: U32, +tail: String) -> N.le(String.length(U32.show.go
     case 1n+ +p:
       len.bound.fin(p, n, tail, U32.is_zero(n), len.bound(p, U32.div(n, 10), D.text.cons(n, tail)))
 
+def octet(s: String) -> Maybe<&2, U32>:
+  Netip.decimal(S.field(s))
+
 def lead.of.head(+s: String, hh: {head(s) == True{} : Bool}, hl: N.le(String.length(s), 3n)) ->
-  {Netip.octet(s) == Netip.octet.max(D.dec.go(s, Some{0})) : Maybe<&2, U32>}:
+  {octet(s) == Netip.octet.max(D.dec.go(s, Some{0})) : Maybe<&2, U32>}:
   match s:
     case SNil{}:
       Empty.absurd({None{} == Netip.octet.max(Some{0}) : Maybe<&2, U32>}, B.false_ne_true()(hh))
@@ -126,10 +130,10 @@ def lead.of.head(+s: String, hh: {head(s) == True{} : Bool}, hl: N.le(String.len
       Equal.cong(Bool, Maybe<&2, U32>, ok => Netip.octet.ok(ok, x), Bool.not(U32.is_eq(a, 48)), True{}, hh)
     case SCon{Chr{+a}, SCon{Chr{+b}, SCon{Chr{+c}, SCon{+d, +t}}}}:
       +x = D.dec.go(SCon{Chr{a}, SCon{Chr{b}, SCon{Chr{c}, SCon{d, t}}}}, Some{0})
-      Empty.absurd({None{} == Netip.octet.max(x) : Maybe<&2, U32>}, B.false_ne_true()(hl))
+      Empty.absurd({octet(SCon{Chr{a}, SCon{Chr{b}, SCon{Chr{c}, SCon{d, t}}}}) == Netip.octet.max(x) : Maybe<&2, U32>}, B.false_ne_true()(hl))
 
 def show.lead(+n: U32, +z: Bool, eq: {U32.is_zero(n) == z : Bool}, bound: {U32.is_le(n, 255) == True{} : Bool}) ->
-  {Netip.octet(U32.show.if(n, z)) == Netip.octet.max(D.dec.go(U32.show.if(n, z), Some{0})) : Maybe<&2, U32>}:
+  {octet(U32.show.if(n, z)) == Netip.octet.max(D.dec.go(U32.show.if(n, z), Some{0})) : Maybe<&2, U32>}:
   match z:
     case True{}:
       {==}
@@ -140,29 +144,10 @@ def show.lead(+n: U32, +z: Bool, eq: {U32.is_zero(n) == z : Bool}, bound: {U32.i
          len.bound(3n, n, SNil{}))
       lead.of.head(U32.show.go(10n, n, SNil{}), head.go(10n, n, SNil{}, Dec.zero_of_le(Dec.divide(10n, n), Dec.divide_zero(n)), eq), len)
 
-def parse(+n: U32, +bound: {U32.is_le(n, 255) == True{} : Bool}) -> {Netip.octet(U32.show(n)) == Some{n} : Maybe<&2, U32>}:
+def parse(+n: U32, +bound: {U32.is_le(n, 255) == True{} : Bool}) -> {octet(U32.show(n)) == Some{n} : Maybe<&2, U32>}:
   +x = D.dec.go(U32.show(n), Some{0})
-  %Equal.sym(Maybe<&2, U32>, Netip.octet(U32.show(n)), Netip.octet.max(x), show.lead(n, U32.is_zero(n), {==}, bound)) :
+  %Equal.sym(Maybe<&2, U32>, octet(U32.show(n)), Netip.octet.max(x), show.lead(n, U32.is_zero(n), {==}, bound)) :
     {_ == Some{n} : Maybe<&2, U32>}
   %Equal.sym(Maybe<&2, U32>, x, Some{n}, D.octet(n)) : {Netip.octet.max(_) == Some{n} : Maybe<&2, U32>}
   %Equal.sym(Bool, U32.is_le(n, 255), True{}, bound) : {Bool.pick(Maybe<&2, U32>, _, Some{n}, None{}) == Some{n} : Maybe<&2, U32>}
   {==}
-
-def read.head(+n: U32, +s: String, h: {head(s) == True{} : Bool}, read: {U32.read.go(s, 0) == Some{n} : Maybe<&2, U32>}) ->
-  {U32.read(s) == Some{n} : Maybe<&2, U32>}:
-  match s:
-    case SNil{}:
-      Empty.absurd({U32.read(SNil{}) == Some{n} : Maybe<&2, U32>}, B.false_ne_true()(h))
-    case SCon{c, t}:
-      read
-
-def read.show(+n: U32, z: Bool, e: {U32.is_zero(n) == z : Bool},
-  read: {U32.read.go(U32.show.if(n, z), 0) == Some{n} : Maybe<&2, U32>}) -> {U32.read(U32.show.if(n, z)) == Some{n} : Maybe<&2, U32>}:
-  match z:
-    case True{}:
-      read
-    case False{}:
-      read.head(n, U32.show.go(10n, n, SNil{}), head.go(10n, n, SNil{}, Dec.zero_of_le(Dec.divide(10n, n), Dec.divide_zero(n)), e), read)
-
-def number(+n: U32) -> {U32.read(U32.show(n)) == Some{n} : Maybe<&2, U32>}:
-  read.show(n, U32.is_zero(n), {==}, D.base(n))

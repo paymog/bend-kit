@@ -3,91 +3,89 @@ import ./f64.bend as F
 import ./decimal-nearest-proof.bend as W
 import ./decimal-quotient-word-proof.bend as Q
 import ./decimal-fast-order-proof.bend as Order
-import ./restoring-word-proof.bend as WordOps
+import ./decimal-reader-left-wide-proof.bend as Wide
+import ./decimal-wide-add-proof.bend as Add
+import ./decimal-add-proof.bend as Limbs
+import ./restoring-word-proof.bend as Word
+import ./div-estimate-proof.bend as Estimate
+import ./div-product-proof.bend as Product
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
-
-def rem(st: F.Step) -> F.W2:
-  match st:
-    case F.Step{r,q}: r
-
-def quo(st: F.Step) -> F.W4:
-  match st:
-    case F.Step{r,q}: q
 
 def State(+base: Nat,+divisor: Nat,+prefix: Nat,st: F.Step) -> Data:
   match st:
     case F.Step{+r,+q}:
       +Sigma<{Nat.add(Nat.mul(Q.rank(q,base),divisor),W.rank(base,r)) == prefix : Nat},_ => N.lt(W.rank(base,r),divisor)>
 
-def from_ranks(+base: Nat,+D: Nat,+goal: Nat,+nr: Nat,+nq: Nat,+r: F.W2,+q: F.W4,
-    qe: {Q.rank(q,base) == nq : Nat},+re: {W.rank(base,r) == nr : Nat},balance: {Nat.add(Nat.mul(nq,D),nr) == goal : Nat},bound: N.lt(nr,D)) ->
-    State(base,D,goal,F.Step{r,q}):
-  ((%Equal.sym(Nat,Q.rank(q,base),nq,qe) : {Nat.add(Nat.mul(_,D),W.rank(base,r)) == goal : Nat};
-    %Equal.sym(Nat,W.rank(base,r),nr,re) : {Nat.add(Nat.mul(nq,D),_) == goal : Nat}; balance),
-   (%Equal.sym(Nat,W.rank(base,r),nr,re) : N.lt(_,D); bound))
+def balance(+q: Nat,+d: Nat,+x: Nat,+k: Nat,+r: Nat,+n: Nat,
+    prev: {Nat.add(Nat.mul(q,d),x) == n : Nat},digit: {Nat.add(r,Nat.mul(k,d)) == x : Nat}) ->
+    {Nat.add(Nat.mul(Nat.add(q,k),d),r) == n : Nat}:
+  +p = Nat.mul(q,d)
+  +t = Nat.mul(k,d)
+  %Equal.sym(Nat,Nat.mul(Nat.add(q,k),d),Nat.add(p,t),N.add_mul(q,k,d)) : {Nat.add(_,r) == n : Nat}
+  %Equal.sym(Nat,Nat.add(Nat.add(p,t),r),Nat.add(p,Nat.add(t,r)),N.add_assoc(p,t,r)) : {_ == n : Nat}
+  %Equal.sym(Nat,Nat.add(t,r),x,Equal.trans(Nat,Nat.add(t,r),Nat.add(r,t),x,N.add_comm(t,r),digit)) : {Nat.add(p,_) == n : Nat}
+  prev
 
-def prefix_step(+b: Bool,+c: Bool,+q: Nat,+d: Nat,+r: Nat,+s: Nat,+prefix: Nat,
-    ledger: {Nat.add(Nat.mul(q,d),r) == prefix : Nat},rem_eq: {Nat.add(L.scale(b,d),s) == L.bit(c,r) : Nat}) ->
-    {Nat.add(Nat.mul(L.bit(b,q),d),s) == L.bit(c,prefix) : Nat}:
-  +p = Nat.add(Nat.mul(q,d),r)
-  Equal.trans(Nat,Nat.add(Nat.mul(L.bit(b,q),d),s),L.bit(c,p),L.bit(c,prefix),L.divmod_step_eq(b,c,q,d,r,s,rem_eq),
-    Equal.cong(Nat,Nat,z => L.bit(c,z),p,prefix,ledger))
+def room(+cap: Nat,+q: Nat,+d: Nat,+x: Nat,+n: Nat,eq: {Nat.add(Nat.mul(q,d),x) == n : Nat},fit: N.lt(n,Nat.mul(cap,d))) -> N.lt(q,cap):
+  +p = Nat.mul(q,d)
+  N.lt_of_mul_lt_mul_right(q,cap,d,N.lt_of_le_of_lt(p,n,Nat.mul(cap,d),(%eq : N.le(p,_); N.le_add_right(p,x)),fit))
 
-def emitted(flag: Bool,+base: Nat,+half: Nat,+r: F.W2,+q: F.W4,+d: F.W2,+inbit: Bool,+n: Nat,
-    +width: {L.pow2(32n) == base : Nat},+halfword: {L.pow2(31n) == half : Nat},
-    clear: {Q.top_u32(Q.high_word(q)) == False{} : Bool},+room: N.lt(W.rank(base,r),Nat.mul(half,base)),
-    +test: {Nat.is_le(W.rank(base,d),W.rank(base,F.W2.shl1(r,F.u01(inbit)))) == flag : Bool},
-    +ledger: {Nat.add(Nat.mul(Q.rank(q,base),W.rank(base,d)),W.rank(base,r)) == n : Nat},small: N.lt(W.rank(base,r),W.rank(base,d))) ->
-    State(base,W.rank(base,d),L.bit(inbit,n),F.div.ge(flag,F.W2.shl1(r,F.u01(inbit)),F.W4.shl1(q),d)):
-  match flag:
-    case False{}:
-      +R = W.rank(base,r)
-      +A = Q.rank(q,base)
-      +D = W.rank(base,d)
-      +r1 = F.W2.shl1(r,F.u01(inbit))
-      +v = W.rank(base,r1)
-      +v1 = L.bit(inbit,R)
-      +re = WordOps.shift(r,inbit,base,half,width,halfword,room)
-      +s0 : {Nat.add(L.scale(False{},D),v1) == L.bit(inbit,R) : Nat} = {==}
-      +balance = prefix_step(False{},inbit,A,D,R,v1,n,ledger,s0)
-      +bound : N.lt(v1,D) = (%re : N.lt(_,D); N.lt_of_not_le(D,v,test))
-      from_ranks(base,D,L.bit(inbit,n),v1,L.bit(False{},A),r1,F.W4.shl1(q),Q.append_exact(q,False{},base,width,clear),re,balance,bound)
+def emit(+b: Nat,+d: Nat,+x: Nat,+n: Nat,+q: F.W4,+r: F.W2,+k: U32,word: {L.pow2(32n) == b : Nat},
+    fit: N.lt(n,Nat.mul(Wide.capacity(b),d)),prev: {Nat.add(Nat.mul(Q.rank(q,b),d),x) == n : Nat},
+    digit: {Nat.add(W.rank(b,r),Nat.mul(U32.to_nat(k),d)) == x : Nat},small: N.lt(W.rank(b,r),d)) ->
+    State(b,d,n,F.Step{r,F.W4.add(q,F.W4{0,0,0,k})}):
+  +s = Nat.add(Q.rank(q,b),U32.to_nat(k))
+  +eq = balance(Q.rank(q,b),d,x,U32.to_nat(k),W.rank(b,r),n,prev,digit)
+  +rank = Add.exact(b,q,F.W4{0,0,0,k},word,room(Wide.capacity(b),s,d,W.rank(b,r),n,eq,fit))
+  ((%Equal.sym(Nat,Q.rank(F.W4.add(q,F.W4{0,0,0,k}),b),s,rank) : {Nat.add(Nat.mul(_,d),W.rank(b,r)) == n : Nat}; eq),small)
+
+def bumped(+r: Nat,+s: Nat,+d: Nat,+q: Nat,+x: Nat,rem: {Nat.add(s,d) == r : Nat},eq: {Nat.add(r,Nat.mul(q,d)) == x : Nat}) ->
+    {Nat.add(s,Nat.mul(1n+q,d)) == x : Nat}:
+  +p = Nat.mul(q,d)
+  +e = Equal.trans(Nat,Nat.mul(1n+q,d),Nat.add(p,d),Nat.add(d,p),N.succ_mul(q,d),N.add_comm(p,d))
+  %Equal.sym(Nat,Nat.mul(1n+q,d),Nat.add(d,p),e) : {Nat.add(s,_) == x : Nat}
+  %N.add_assoc(s,d,p) : {_ == x : Nat}
+  %Equal.sym(Nat,Nat.add(s,d),r,rem) : {Nat.add(_,p) == x : Nat}
+  eq
+
+def corrected(+r: Nat,+q: Nat,+d: Nat,+x: Nat,eq: {Nat.add(r,Nat.mul(q,d)) == x : Nat},hi: N.lt(x,Nat.mul(1n+q,d))) -> N.lt(r,d):
+  +p = Nat.mul(q,d)
+  +e = Equal.trans(Nat,Nat.mul(1n+q,d),Nat.add(p,d),Nat.add(d,p),N.succ_mul(q,d),N.add_comm(p,d))
+  N.lt_of_add_lt_add_right(r,d,p,(%Equal.sym(Nat,Nat.add(r,p),x,eq) : N.lt(_,Nat.add(d,p)); %e : N.lt(x,_); hi))
+
+def choose(ge: Bool,+b: Nat,+d: F.W2,+x: Nat,+n: Nat,+q: F.W4,+r: F.W2,+k: U32,+word: {L.pow2(32n) == b : Nat},
+    fit: N.lt(n,Nat.mul(Wide.capacity(b),W.rank(b,d))),prev: {Nat.add(Nat.mul(Q.rank(q,b),W.rank(b,d)),x) == n : Nat},
+    eq: {Nat.add(W.rank(b,r),Nat.mul(U32.to_nat(k),W.rank(b,d))) == x : Nat},hi: N.lt(x,Nat.mul(2n+U32.to_nat(k),W.rank(b,d))),
+    room: N.lt(1n+U32.to_nat(k),b),test: {Nat.is_le(W.rank(b,d),W.rank(b,r)) == ge : Bool}) ->
+    State(b,W.rank(b,d),n,F.div.correct(ge,r,d,q,k)):
+  match ge:
+    case False{}: emit(b,W.rank(b,d),x,n,q,r,k,word,fit,prev,eq,N.lt_of_not_le(W.rank(b,d),W.rank(b,r),test))
     case True{}:
-      +R = W.rank(base,r)
-      +A = Q.rank(q,base)
-      +D = W.rank(base,d)
-      +r1 = F.W2.shl1(r,F.u01(inbit))
-      +r2 = F.W2.sub(r1,d)
-      +v = W.rank(base,r1)
-      +v2 = W.rank(base,r2)
-      +v1 = L.bit(inbit,R)
-      +re = WordOps.shift(r,inbit,base,half,width,halfword,room)
-      +s0 : {Nat.add(D,v2) == v1 : Nat} =
-        Equal.trans(Nat,Nat.add(D,v2),Nat.add(v2,D),v1,N.add_comm(D,v2),
-          Equal.trans(Nat,Nat.add(v2,D),v,v1,WordOps.subtract(base,r1,d,width,test),re))
-      +balance = prefix_step(True{},inbit,A,D,R,v2,n,ledger,s0)
-      from_ranks(base,D,L.bit(inbit,n),v2,L.bit(True{},A),r2,F.W4.set0(F.W4.shl1(q)),Q.append_exact(q,True{},base,width,clear),{==},balance,
-        L.remainder_lt(D,v2,inbit,R,s0,small))
+      +s = F.W2.sub(r,d)
+      +v = U32.to_nat(k)
+      +z = W.rank(b,d)
+      +e = bumped(W.rank(b,r),W.rank(b,s),z,v,x,Word.subtract(b,r,d,word,test),eq)
+      +j = U32.add(k,1)
+      emit(b,z,x,n,q,s,j,word,fit,prev,(%Equal.sym(Nat,U32.to_nat(j),1n+v,Estimate.inc(b,k,word,room)) : {Nat.add(W.rank(b,s),Nat.mul(_,z)) == x : Nat}; e),
+        corrected(W.rank(b,s),1n+v,z,x,e,hi))
 
-def advance_at(+base: Nat,+half: Nat,+r: F.W2,+q: F.W4,+d: F.W2,+inbit: Bool,+n: Nat,
-    +width: {L.pow2(32n) == base : Nat},+halfword: {L.pow2(31n) == half : Nat},
-    clear: {Q.top_u32(Q.high_word(q)) == False{} : Bool},room: N.lt(W.rank(base,r),Nat.mul(half,base)),
-    ledger: {Nat.add(Nat.mul(Q.rank(q,base),W.rank(base,d)),W.rank(base,r)) == n : Nat},small: N.lt(W.rank(base,r),W.rank(base,d))) ->
-    State(base,W.rank(base,d),L.bit(inbit,n),F.div.rem(F.W2.shl1(r,F.u01(inbit)),F.W4.shl1(q),d)):
-  +r1 = F.W2.shl1(r,F.u01(inbit))
-  +test = Equal.sym(Bool,F.W2.ge(r1,d),Nat.is_le(W.rank(base,d),W.rank(base,r1)),Order.ge(base,r1,d,width))
-  emitted(F.W2.ge(r1,d),base,half,r,q,d,inbit,n,width,halfword,clear,room,test,ledger,small)
+def trial(+b: Nat,+d: F.W2,+x: F.W2,+n: Nat,+q: F.W4,+k: U32,+p: F.W2,+word: {L.pow2(32n) == b : Nat},
+    fit: N.lt(n,Nat.mul(Wide.capacity(b),W.rank(b,d))),prev: {Nat.add(Nat.mul(Q.rank(q,b),W.rank(b,d)),W.rank(b,x)) == n : Nat},
+    lo: N.le(Nat.mul(U32.to_nat(k),W.rank(b,d)),W.rank(b,x)),hi: N.lt(W.rank(b,x),Nat.mul(2n+U32.to_nat(k),W.rank(b,d))),
+    room: N.lt(1n+U32.to_nat(k),b),+rank: {W.rank(b,p) == Nat.mul(U32.to_nat(k),W.rank(b,d)) : Nat}) ->
+    State(b,W.rank(b,d),n,F.div.trial(F.W2.sub(x,p),d,q,k)):
+  +r = F.W2.sub(x,p)
+  +t = Nat.mul(U32.to_nat(k),W.rank(b,d))
+  +le : N.le(W.rank(b,p),W.rank(b,x)) = (%Equal.sym(Nat,W.rank(b,p),t,rank) : N.le(_,W.rank(b,x)); lo)
+  choose(F.W2.ge(r,d),b,d,W.rank(b,x),n,q,r,k,word,fit,prev,
+    (%rank : {Nat.add(W.rank(b,r),_) == W.rank(b,x) : Nat}; Word.subtract(b,x,p,word,le)),hi,room,
+    Equal.sym(Bool,F.W2.ge(r,d),Nat.is_le(W.rank(b,d),W.rank(b,r)),Order.ge(b,r,d,word)))
 
-def step(+base: Nat,+half: Nat,st: F.Step,+d: F.W2,+ma: F.W2,+p: Nat,+inbit: Bool,+n: Nat,
-    +width: {L.pow2(32n) == base : Nat},+halfword: {L.pow2(31n) == half : Nat},
-    bit: {F.div.bit(p,ma) == F.u01(inbit) : U32},clear: {Q.top_u32(Q.high_word(quo(st))) == False{} : Bool},
-    +small_d: N.le(W.rank(base,d),Nat.mul(half,base)),valid: State(base,W.rank(base,d),n,st)) ->
-    State(base,W.rank(base,d),L.bit(inbit,n),F.div.advance(p,st,d,ma)):
-  match st:
-    case F.Step{+r,+q}:
-      (+balance,+small) = valid
-      +room = N.lt_of_lt_of_le(W.rank(base,r),W.rank(base,d),Nat.mul(half,base),small,small_d)
-      %Equal.sym(U32,F.div.bit(p,ma),F.u01(inbit),bit) :
-        State(base,W.rank(base,d),L.bit(inbit,n),F.div.rem(F.W2.shl1(r,_),F.W4.shl1(q),d))
-      advance_at(base,half,r,q,d,inbit,n,width,halfword,clear,room,balance,small)
+def digit(+b: Nat,+radix: Nat,+d: F.W2,+x: F.W2,+n: Nat,+q: F.W4,+k: U32,+word: {L.pow2(32n) == b : Nat},limbs: Limbs.Radix<radix,b>,
+    fit: N.lt(n,Nat.mul(Wide.capacity(b),W.rank(b,d))),prev: {Nat.add(Nat.mul(Q.rank(q,b),W.rank(b,d)),W.rank(b,x)) == n : Nat},
+    small: N.lt(W.rank(b,x),Nat.mul(b,b)),bounds: Estimate.Bounds(b,W.rank(b,x),W.rank(b,d),U32.to_nat(k))) ->
+    State(b,W.rank(b,d),n,F.div.digit(x,d,q,k)):
+  (+lo,hi,room) = bounds
+  trial(b,d,x,n,q,k,F.div.times(k,d),word,fit,prev,lo,hi,room,
+    Product.exact(b,radix,k,d,word,limbs,N.lt_of_le_of_lt(Nat.mul(U32.to_nat(k),W.rank(b,d)),W.rank(b,x),Nat.mul(b,b),lo,small)))

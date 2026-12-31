@@ -1,5 +1,6 @@
 import Base
 import ./pure.bend as Http
+import ./head-model.bend as Rules
 import ./driver-cut-proof.bend as Cut
 import ./packed-input-proof.bend as Input
 import ./serve-body-driver-proof.bend as Body
@@ -85,11 +86,11 @@ def request_result(+xs: Serve.Pieces(), +max: Nat, +cap: U32, -a: Http.Turn, -b:
 def request_append_result(+max: Nat, +cap: U32, +v11: Bool, -g: Http.Got, -src: Bytes.Bytes, -app: Bytes.Bytes,
     -orig: Bytes.Bytes, -rest: Bytes.Bytes,
     a: {app == src : Bytes.Bytes},
-    cut: {Http.sv.head.at(max, cap, 0, app) == Http.sv.parsed(max, v11, orig, g) : Http.Turn},
+    cut: {Http.sv.head.at(max, cap, 0, app) == Rules.parsed(max, v11, orig, g) : Http.Turn},
     b: {orig == rest : Bytes.Bytes}) ->
-    {Http.sv.head.at(max, cap, 0, src) == Http.sv.parsed(max, v11, rest, g) : Http.Turn}:
-  %a : {Http.sv.head.at(max, cap, 0, _) == Http.sv.parsed(max, v11, rest, g) : Http.Turn}
-  %b : {Http.sv.head.at(max, cap, 0, app) == Http.sv.parsed(max, v11, _, g) : Http.Turn}
+    {Http.sv.head.at(max, cap, 0, src) == Rules.parsed(max, v11, rest, g) : Http.Turn}:
+  %a : {Http.sv.head.at(max, cap, 0, _) == Rules.parsed(max, v11, rest, g) : Http.Turn}
+  %b : {Http.sv.head.at(max, cap, 0, app) == Rules.parsed(max, v11, _, g) : Http.Turn}
   cut
 
 
@@ -115,9 +116,9 @@ def request_hit(+s: String, +xs: Serve.Pieces(), +i: U32, +max: Nat, +cap: U32, 
   -got = Http.parse.whole(txt)
   -app = Bytes.append(Input.pack(s), Input.pack(tail))
   -first = Http.sv.head.at(max, cap, 0, Input.pack(s))
-  -parsed = Http.sv.parsed(max, v11, Bytes.from_string(suffix), got)
+  -parsed = Rules.parsed(max, v11, Bytes.from_string(suffix), got)
   -full = Http.sv.head.at(max, cap, 0, Input.pack(Body.Join(s, xs)))
-  -final = Http.sv.parsed(max, v11, Bytes.from_string(suffix ++ tail), got)
+  -final = Rules.parsed(max, v11, Bytes.from_string(suffix ++ tail), got)
   request_result(xs, max, cap, first, parsed, full, final,
     Cut.request_hit(a, x, i, max, cap, limit, ca, Input.from_bounded(s, limit, sa, fits), fits, room, small, hit),
     request_append_result(max, cap, v11, got, Input.pack(Body.Join(s, xs)), app,

@@ -47,6 +47,12 @@ def append(f: Nat,+x: U32,+s: String,+suffix: String) ->
     case 0n: {==}
     case 1n+ +g: go.step(U32.is_zero(x),g,x,s,suffix,append(g,U32.div(x,10),SCon{B.Mag.dig(U32.mod(x,10)),s},suffix))
 
+def render(z: Bool,+x: U32,+s: String) ->
+  {U32.show.if(x,z) ++ s == B.Mag.top.show(z,x,s) : String}:
+  match z:
+    case True{}: {==}
+    case False{}: append(10n,x,SNil{},s)
+
 def zero.eq(+v: U32,e: {U32.is_zero(v) == True{} : Bool}) -> {v == 0 : U32}:
   L.u32_to_nat_inj(v,0,M.zero.eq(v,e))
 

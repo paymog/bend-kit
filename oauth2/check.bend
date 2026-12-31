@@ -174,13 +174,17 @@ def expires(e: Maybe<&2, Time.Instant>) -> Bool:
     case Some{t}:
       True{}
 
-def want(+name: String, +access: String, +refresh: String, +scope: String, y: Hairpin.Client & O.Token) -> IO(Hairpin.Client & O.Token):
-  (c, +t) = y
-  O.Token{+a, k, +r, +s, e} = t
+def want.token(name: String, refresh: String, scope: String, c: Hairpin.Client, k: String, +r: String, +s: String,
+    +e: Maybe<&2, Time.Instant>, checked: Bytes.Bytes & Bytes.Bytes & Bool) -> IO(Hairpin.Client & O.Token):
+  (a, unused, same) = checked
   do IO<Hairpin.Client & O.Token>:
-    ok(Bool.and(Bool.and(String.eq(a, access), String.eq(r, refresh)), Bool.and(String.eq(s, scope), expires(e))),
-      name ++ " (" ++ a ++ " refresh " ++ r ++ " scope " ++ s ++ ")")
-    return (c, t)
+    ok(Bool.and(Bool.and(same, String.eq(r, refresh)), Bool.and(String.eq(s, scope), expires(e))), name)
+    return (c, O.Token{a, k, r, s, e})
+
+def want(name: String, access: String, refresh: String, scope: String, y: Hairpin.Client & O.Token) -> IO(Hairpin.Client & O.Token):
+  (c, t) = y
+  O.Token{buf, k, r, s, e} = t
+  want.token(name, refresh, scope, c, k, r, s, e, Bytes.eq(buf, Bytes.from_string(access)))
 
 def res.body(+name: String, +status: U32, +body: String, x: Hairpin.Client & Result<&1, &1, Hairpin.Err, HttpPure.Res>) -> IO(Hairpin.Client & String):
   (c, r) = x

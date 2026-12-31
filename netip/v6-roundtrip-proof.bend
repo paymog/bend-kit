@@ -148,7 +148,7 @@ def ready.right(+pre: List<&2, U32>, +post: List<&2, U32>, r: F.Ready(D.app(pre,
       ready.right(t, post, tail)
 
 def Decoded(+gs: List<&2, U32>, +s: String) -> Data:
-  +Sigma<{Netip.parse(s) == Netip.v6.words(gs) : Maybe<&2, Netip.Addr>}, _ => S.Clean(F.slash(), s)>
+  +Sigma<{Netip.parse(s) == D.words(gs) : Maybe<&2, Netip.Addr>}, _ => S.Clean(F.slash(), s)>
 
 def decode.expanded(+pre: List<&2, U32>, +post: List<&2, U32>, +p: Nat,
   +r: F.Ready(D.expanded(pre, 1n+p, post)), size: {D.len(D.expanded(pre, 1n+p, post)) == 8n : Nat}) ->
@@ -163,11 +163,7 @@ def decode.plain(+gs: List<&2, U32>, +r: F.Ready(gs), size: {D.len(gs) == 8n : N
     case Nil{}:
       Empty.absurd(Decoded(Nil{}, F.plain(Nil{})), N.zero_ne_succ(7n)(size))
     case Con{+x, +t}:
-      match t:
-        case Nil{}:
-          Empty.absurd(Decoded([x], F.plain([x])), N.zero_ne_succ(6n)(Equal.cong(Nat, Nat, n => Nat.sub(n, 1n), 1n, 8n, size)))
-        case Con{+y, +t}:
-          (D.parse.plain(x, y, t, r), F.clean.plain(x <> y <> t, F.clean.slash(x <> y <> t, r)))
+      (D.parse.plain(x, t, r, size), F.clean.plain(x <> t, F.clean.slash(x <> t, r)))
 
 def choose.decode(+gs: List<&2, U32>, +s: Nat, k: Nat, +size: {D.len(gs) == 8n : Nat}, +r: F.Ready(gs), w: W.window.len(gs, 0n, s, k)) ->
   Decoded(gs, W.text.len(gs, s, k)):
@@ -199,7 +195,7 @@ def AddressText(+a: Netip.Addr, +s: String) -> Data:
 def decode.words(+a: U32, +b: U32, +c: U32, +d: U32, h: Decoded(Netip.groups(a, b, c, d), spec(a, b, c, d))) ->
   AddressText(Netip.V6{a, b, c, d}, spec(a, b, c, d)):
   (rd, clean) = h
-  (Equal.trans(Maybe<&2, Netip.Addr>, Netip.parse(spec(a, b, c, d)), Netip.v6.words(Netip.groups(a, b, c, d)), Some{Netip.V6{a, b, c, d}}, rd, D.groups.join(a, b, c, d)), clean)
+  (Equal.trans(Maybe<&2, Netip.Addr>, Netip.parse(spec(a, b, c, d)), D.words(Netip.groups(a, b, c, d)), Some{Netip.V6{a, b, c, d}}, rd, D.groups.join(a, b, c, d)), clean)
 
 def decode(+a: U32, +b: U32, +c: U32, +d: U32) -> AddressText(Netip.V6{a, b, c, d}, spec(a, b, c, d)):
   +gs = Netip.groups(a, b, c, d)

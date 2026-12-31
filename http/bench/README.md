@@ -19,9 +19,9 @@ Each op runs 20,000 times on one message:
 
 | op | message |
 |---|---|
-| `serve_req` | the `parse_req` message as one socket piece, through the server's stream parser `Pure.sv.step`; Bend only |
+| `serve_req` | the `parse_req` message as one packed socket piece, through the server's stream parser `Pure.sv.step` |
 | `parse_req` | a 451-byte `POST` with 9 browser-like headers and a 26-byte JSON body |
-| `fetch_res` | the `parse_res` message as one socket piece, through the client's stream parser `Pure.rv.step`; Bend only |
+| `fetch_res` | the `parse_res` message as one packed socket piece, through the client's stream parser `Pure.rv.step` |
 | `parse_res` | a 252-byte `200` with 6 headers and a 34-byte JSON body |
 | `encode_req` | a `POST` with 3 caller headers and the 26-byte body, 222 bytes out |
 | `encode_res` | a `200` with 4 caller headers and the 34-byte body, 200 bytes out |
@@ -30,22 +30,39 @@ The parse checksum sums, over every message, the method and target lengths (for 
 
 ### Results
 
-M4 Pro, macOS 27.2.1, 2026-12-30. Best of five runs, in ms for 20,000 messages. Each operation starts in a fresh process in every language. `Nx` compares with the fastest variant for that operation.
+M4 Pro, macOS 27.2.1, 2026-12-31, HTTP 0.50.6.0. Best of seven runs, in ms for 20,000 messages. Each operation starts in a fresh process in every language. `Nx` compares with the fastest variant for that operation. The other parsers have one row of times, shown on both request rows and on both response rows.
 
 | op | C | Rust | Bun | Node | Python | Bend |
 |---|---:|---:|---:|---:|---:|---:|
-| serve_req | n/a | n/a | n/a | n/a | n/a | 140.6 (1.0x) |
-| parse_req | 3.9 (1.5x) | 2.6 (1.0x) | 12.4 (4.8x) | 21.0 (8.1x) | 405.0 (155.8x) | 125.8 (48.4x) |
-| fetch_res | n/a | n/a | n/a | n/a | n/a | 74.0 (1.0x) |
-| parse_res | 2.3 (1.1x) | 2.0 (1.0x) | 9.3 (4.7x) | 16.6 (8.3x) | 287.0 (143.5x) | 81.6 (40.8x) |
-| encode_req | n/a | n/a | n/a | n/a | 275.8 (14.8x) | 18.6 (1.0x) |
-| encode_res | n/a | n/a | n/a | n/a | 238.2 (15.7x) | 15.2 (1.0x) |
+| serve_req | 3.7 (1.4x) | 2.6 (1.0x) | 13.6 (5.2x) | 21.9 (8.4x) | 421.6 (162.2x) | 35.6 (13.7x) |
+| parse_req | 3.7 (1.4x) | 2.6 (1.0x) | 13.6 (5.2x) | 21.9 (8.4x) | 421.6 (162.2x) | 110.6 (42.6x) |
+| fetch_res | 2.3 (1.1x) | 2.1 (1.0x) | 10.4 (5.0x) | 17.7 (8.4x) | 298.0 (141.9x) | 19.3 (9.2x) |
+| parse_res | 2.3 (1.1x) | 2.1 (1.0x) | 10.4 (5.0x) | 17.7 (8.4x) | 298.0 (141.9x) | 67.8 (32.3x) |
+| encode_req | n/a | n/a | n/a | n/a | 288.8 (15.3x) | 18.9 (1.0x) |
+| encode_res | n/a | n/a | n/a | n/a | 241.3 (15.1x) | 16.0 (1.0x) |
 
 Versions: Bend 2.0.40, Apple clang 21.0.0 with llhttp 9.4.4, rustc 1.100.1 with httparse 1.10.1, Bun 1.4.4, Node 24.22.1, Python 3.15.2 with h11 0.16.0.
 
 The String parsers pack the head directly from the input, leaving the body in place. The response parser checks the status token for interim responses without splitting every header line. The encoders count sanitized fragments and write them into one packed head buffer. In the same isolated harness, the previous Bend codec took 281.5 and 276.0 ms to parse and 90.8 and 69.9 ms to encode (request, response).
 
-`serve_req` and `fetch_res` already parsed packed input. Their times barely changed (previously 142.4 and 75.4 ms). These two measurements include making the input `Bytes` from a `String`. All four parse checksums materialize every header name and value, even though a handler can read a single field without decoding the others.
+`serve_req` and `fetch_res` read a packed buffer and count the packed field lengths, as the other parsers do. `parse_req` and `parse_res` start from a `String`, one cell per octet, and build every header name and value. No client or server path does that.
+
+### HTTP 0.50.6.0
+
+One pass over the parsed fields now counts and reads the ones that the framing rules use: `host`, `content-length`, `transfer-encoding`, and `expect`. Before, each rule searched the whole list, about eight times for one request. A lookup compares a name inside its block and builds no `String`.
+
+| op, ms, packed input | http 0.50.4.0 | http 0.50.5.0 | http 0.50.6.0 |
+|---|---:|---:|---:|
+| serve_req | 72.6 | 64.5 | 35.6 |
+| fetch_res | not measured | not measured | 19.3 |
+
+`fetch_res` took 29.1 ms with the shared name compare alone, 22.7 ms with the one pass, and 19.3 ms with the word scan too.
+
+In a profile of `serve_req`, 25% of the samples are in the field scan and the head copy, 30% free the parsed request, and 12% look for the blank line.
+
+### HTTP 0.50.5.0
+
+With the input packed before timing, `serve_req` fell from 72.55 to 64.46 ms for 20,000 requests (best of five, checksum 8200000). The scanner reads a whole word when the end of the value is known, no line break or colon intervenes, and the first byte is not whitespace. Otherwise it reads one byte.
 
 ### HTTP 0.50.1.0
 
@@ -60,7 +77,7 @@ M4 Pro, macOS arm64, 2026-12-27, Bend 2.0.40. CPU cycles for one message, from `
 
 A lookup such as `header` or `has_header` opened each field twice, and one request does about eight lookups on a shared list. A lookup now opens each field once.
 
-The scan that finds the fields is not the slow part. It takes 2,564 cycles for 451 octets of `serve_req`, or 5.7 cycles for each octet. A scan of one word at a time could save about 8% at most, so the scan stays as it is. The rest is spread over many small steps: freeing memory, copying the head, and building the three start-line strings.
+The byte-at-a-time field scan took 2,564 cycles for 451 octets of `serve_req`, or 5.7 cycles per octet. The rest was spread over many small steps: freeing memory, copying the head, and building the three start-line strings.
 
 ### HTTP 0.49.0.0
 

@@ -3,7 +3,8 @@
 OAuth 2.0 client credentials, refresh, and authorization code with PKCE, over `hairpin`. RFC 6749 and RFC 7636.
 
 ```bend
-import bend-kit-oauth2@0.22.3.0/oauth2.bend as OAuth
+import bend-kit-oauth2@0.23.0.0/oauth2.bend as OAuth
+import bend-kit-encoding@0.6.4.0/encoding.bend as Enc
 import bend-kit-hairpin@0.23.3.0/hairpin.bend as Hairpin
 import bend-kit-http@0.50.4.0/http.bend as Http
 import bend-kit-http@0.50.4.0/pure.bend as HttpPure
@@ -16,7 +17,9 @@ Import that HTTP version. `oauth2.bend` uses `HttpPure.Res` from its `pure.bend`
 
 Every call returns the `Hairpin.Client` beside the result. Pass that client on, and `Hairpin.close` it at the end.
 
-`client_credentials`, `refresh`, and `code` return a `Token{access, kind, refresh, scope, expires}`. `fresh` refreshes when the token expires within `skew` seconds. `bearer` sets the `Authorization` header. `request` sends one bearer request and refreshes when the token is due.
+`client_credentials`, `refresh`, and `code` return a `Token{access, kind, refresh, scope, expires}`. `fresh` refreshes when the token expires within `skew` seconds. `bearer` sets the `Authorization` header. `request` sends one bearer request.
+
+Since 0.23.0.0, `access` holds the UTF-8 bytes of the unescaped access token. `Token` is affine: pass it on rather than copying it with `+`. Use `Maybe<&1, OAuth.Token>` for an optional token. `bearer` and `request` decode the access token for you. To read it yourself, use `Enc.utf8.decode(access)`. The kind, refresh token and scope are still strings.
 
 `verifier` and `challenge` build the PKCE pair. `authorize.url` builds the authorization request. `callback` checks `state` and returns the code. A crypto failure is `ErrCrypto`. Secure random and SHA-256 come from the pinned `crypto`, which needs OpenSSL 3 (`BEND_LIBCRYPTO`).
 

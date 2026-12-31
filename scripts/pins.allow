@@ -1,4 +1,18 @@
 # Imports that scripts/pins.sh lets through: a target per line, then why.
 # Remove a line when the issue named on it lands.
+bend-kit-bytes@0.4.4.0  # #2112 re-pins the siblings.
+bend-kit-http@0.50.4.0  # #2112 re-pins the siblings.
 bend-kit-collections@0.4.0.0  # #1971 corrects the scheduler README with its next release.
-bend-kit-sqlite@0.1.1.0  # commands keeps it until the new sqlite is on the hub; re-pin and remove.
+bend-kit-hash@0.4.4.0  # #2112 re-pins the siblings.
+bend-kit-int@0.3.2.0  # #2112 re-pins the siblings.
+bend-kit-collections@0.4.1.0  # #2112 re-pins the siblings.
+bend-kit-netip@0.1.1.0  # #2112 re-pins the root README.
+bend-kit-markdown@0.3.13.0  # #2112 re-pins the siblings.
+bend-kit-f64@0.1.5.0  # #2112 re-pins the siblings.
+bend-kit-regex@0.12.3.0  # #2112 re-pins the siblings.
+bend-kit-bignum@0.1.1.0  # #2112 re-pins the siblings.
+bend-kit-planner@0.9.1.0  # #2112 re-pins the siblings.
+bend-kit-oauth2@0.22.3.0  # #2112 re-pins the root README.
+bend-kit-parse@0.2.0.1  # #2112 re-pins the root README.
+bend-kit-router@0.3.1.0  # #2112 re-pins the siblings.
+bend-kit-sqlite@0.1.1.0  # #2112 re-pins commands.

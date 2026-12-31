@@ -22,15 +22,15 @@ Each program reads the file before the timer starts, and times the parse of the 
 
 ## Results
 
-M4 Pro, macOS 26.6.2, 2026-09-27. Median of three runs. Times are in ms; `Nx` is the multiple of the fastest. Bend's peak RSS was 68 MB.
+M4 Pro, macOS 27.2.1, 2026-12-31. Median of five runs. Times are in ms; `Nx` is the multiple of the fastest.
 
 | op | Rust | Bun | Python | Bend |
 |---|---:|---:|---:|---:|
-| parse | 10.4 (1.0x) | 123.0 (11.8x) | 1,529.5 (146.4x) | 162.9 (15.6x) |
+| parse | 8.9 (1.0x) | 107.5 (12.0x) | 1,244.0 (139.0x) | 75.7 (8.5x) |
 
-The hand-written state machine in `json/json.bend` takes 4.4 ms on the same document, from `Bytes` (`json/bench`, Bend 2.0.31).
+Bend now keeps the input alive through the stop time, like the other programs. In a separate comparison (best of five), the previous parser took 113.2 ms when it consumed the input and 100.4 ms with the input retained. Testing for a backslash before trying escape parsers brought the latter to 76.0 ms.
 
-Versions: Bend 2.0.31, Rust 1.91.0 with nom 7.1.3, Bun 1.3.14 with Parsimmon 1.18.1, Python 3.14.6 with pyparsing 3.3.2.
+Versions: Bend 2.0.40, Rust 1.100.1 with nom 7.1.3, Bun 1.4.4 with Parsimmon 1.18.1, Python 3.15.2 with pyparsing 3.3.2.
 
 ## The libraries
 

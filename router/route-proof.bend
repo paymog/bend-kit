@@ -1,7 +1,28 @@
 import Base
 import ./router.bend as R
 import ./target.bend as T
-import ../netip/show-prefix-proof.bend as Text
+import ../bytes/decimal-proof.bend as D
+import bend-mathlib@0.8.0.0/bool.bend as B
+
+def order.eq(c: Cmp, h: {Cmp.is_eq(c) == True{} : Bool}) -> {c == EQ{} : Cmp}:
+  match c:
+    case LT{}:
+      Empty.absurd({LT{} == EQ{} : Cmp}, B.false_ne_true()(h))
+    case EQ{}:
+      {==}
+    case GT{}:
+      Empty.absurd({GT{} == EQ{} : Cmp}, B.false_ne_true()(h))
+
+def order.refl(+s: String) -> {String.order(s, s) == EQ{} : Cmp}:
+  match s:
+    case SNil{}:
+      {==}
+    case SCon{Chr{+c}, +t}:
+      %Equal.sym(Cmp, U32.cmp(c, c), EQ{}, order.eq(U32.cmp(c, c), D.eq_refl(c))) : {String.order.go(t, t, _) == EQ{} : Cmp}
+      order.refl(t)
+
+def text.refl(+s: String) -> {String.eq(s, s) == True{} : Bool}:
+  Equal.cong(Cmp, Bool, c => Cmp.is_eq(c), String.order(s, s), EQ{}, order.refl(s))
 
 type Binding is Data:
   Binding{name: String, value: String}
@@ -183,7 +204,7 @@ def literal.bindings(+xs: List<&2,String>) -> {bindings(literals(xs),xs) == Some
   match xs:
     case Nil{}: {==}
     case +h <> +t:
-      %Equal.sym(Bool,String.eq(h,h),True{},Text.eq.refl(h)) : {gate(_,bindings(literals(t),t)) == Some{Nil{}} : Maybe<&2,Bindings>}
+      %Equal.sym(Bool,String.eq(h,h),True{},text.refl(h)) : {gate(_,bindings(literals(t),t)) == Some{Nil{}} : Maybe<&2,Bindings>}
       literal.bindings(t)
 
 def literal.route(+method: String,+pattern_text: String,+path: String,+xs: List<&2,String>,+query: List<&2,T.Query>,+authority: Maybe<&2,String>,
@@ -192,7 +213,7 @@ def literal.route(+method: String,+pattern_text: String,+path: String,+xs: List<
   {R.route(method,method,pattern_text,path) == Some{Map.new(&2,String)} : Maybe<&2,Captures>}:
   +m = expected(method,method,pattern_text,path)
   %Equal.sym(Maybe<&2,Captures>,R.route(method,method,pattern_text,path),result(m),route(method,method,pattern_text,path)) : {_ == Some{Map.new(&2,String)} : Maybe<&2,Captures>}
-  %Equal.sym(Bool,String.eq(method,method),True{},Text.eq.refl(method)) : {result(expected.if(_,method,pattern_text,path)) == Some{Map.new(&2,String)} : Maybe<&2,Captures>}
+  %Equal.sym(Bool,String.eq(method,method),True{},text.refl(method)) : {result(expected.if(_,method,pattern_text,path)) == Some{Map.new(&2,String)} : Maybe<&2,Captures>}
   %Equal.sym(Maybe<&2,List<&2,R.Segment>>,R.pattern(pattern_text),Some{literals(xs)},p) : {result(expected.pattern(_,T.parse(path,method))) == Some{Map.new(&2,String)} : Maybe<&2,Captures>}
   %Equal.sym(Maybe<&2,T.Target>,T.parse(path,method),Some{T.Target{xs,query,authority,False{}}},t) : {result(expected.target(_,literals(xs))) == Some{Map.new(&2,String)} : Maybe<&2,Captures>}
   Equal.cong(Maybe<&2,Bindings>,Maybe<&2,Captures>,result,bindings(literals(xs),xs),Some{Nil{}},literal.bindings(xs))

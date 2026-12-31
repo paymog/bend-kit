@@ -1,6 +1,6 @@
 # Statistics benchmark
 
-## Isolated operations, 2026-12-30
+## Isolated operations, 2026-12-31
 
 `python3 stats/bench/run.py 5 10000` runs each timed row in its own process.
 The optional second argument changes only the random integer pair count
@@ -10,26 +10,29 @@ rows warm only the measured operation. Older results below used shared
 processes and are historical, including the shared callback experiments.
 
 Best of five in ms, Apple silicon, macOS arm64. Bend 2.0.40 with local
-`f64` 0.1.5.0 and `time` 0.6.2.0, Apple clang 21.0.0 `-O2`, rustc 1.100.1
-`-C opt-level=3`, Bun 1.4.4, Node 24.22.1, Python 3.15.2. The measurement
-copy imports the local `f64` from both `stats.bend` and `bench.bend`.
+`time` 0.6.2.0 and `f64` 0.1.6.0 from the hub, Apple clang 21.0.0 `-O2`, rustc 1.100.1
+`-C opt-level=3`, Bun 1.4.4, Node 24.22.1, Python 3.15.2.
 All six languages agreed on every checksum.
 
 | op | C | Rust | Bun | Node | Python | Bend | checksum |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| mean | 0.005 | 0.005 | 0.488 | 0.472 | 0.025 | 0.117 | 3422847917 |
-| variance | 0.011 | 0.011 | 0.767 | 0.835 | 0.206 | 0.675 | 1370401302 |
-| median | 0.570 | 0.121 | 0.083 | 0.468 | 0.702 | 0.144 | 1092607460 |
-| histogram | 0.095 | 0.036 | 1.187 | 1.074 | 1.084 | 0.332 | 1092535808 |
-| gcd | 0.582 | 0.552 | 6.160 | 4.275 | 1.496 | 0.658 | 52572 |
-| lcm | 0.588 | 0.579 | 6.391 | 4.500 | 2.403 | 0.634 | 3715999089 |
-| isqrt | 0.145 | 0.024 | 1.634 | 1.735 | 1.073 | 0.038 | 438785237 |
-| packed_identity | <0.001 | 0.001 | 0.301 | 0.369 | 1.461 | 0.006 | 316688376 |
-| packed_gcd | 0.581 | 0.562 | 6.038 | 4.022 | 1.980 | 0.532 | 52572 |
-| packed_lcm | 0.591 | 0.558 | 6.352 | 4.191 | 2.810 | 0.576 | 3715999089 |
-| packed_isqrt | 0.148 | 0.023 | 1.567 | 1.279 | 1.486 | 0.024 | 438785237 |
+| mean | 0.005 | 0.005 | 0.536 | 0.513 | 0.028 | 0.066 | 3422847917 |
+| variance | 0.011 | 0.011 | 0.842 | 0.946 | 0.212 | 0.598 | 1370401302 |
+| median | 0.587 | 0.129 | 0.095 | 0.476 | 0.724 | 0.150 | 1092607460 |
+| histogram | 0.100 | 0.038 | 1.293 | 1.207 | 1.118 | 0.340 | 1092535808 |
+| gcd | 0.591 | 0.596 | 6.540 | 4.414 | 1.599 | 0.668 | 52572 |
+| lcm | 0.593 | 0.593 | 6.714 | 4.522 | 2.471 | 0.669 | 3715999089 |
+| isqrt | 0.152 | 0.026 | 1.693 | 1.794 | 1.085 | 0.039 | 438785237 |
+| packed_identity | <0.001 | 0.001 | 0.340 | 0.389 | 1.489 | 0.005 | 316688376 |
+| packed_gcd | 0.600 | 0.594 | 6.357 | 4.300 | 1.966 | 0.575 | 52572 |
+| packed_lcm | 0.595 | 0.593 | 6.577 | 5.297 | 2.864 | 0.579 | 3715999089 |
+| packed_isqrt | 0.151 | 0.026 | 1.648 | 1.297 | 1.529 | 0.025 | 438785237 |
 
-With the same local dependencies the old mean took 0.166 ms and sample
+The sums now stay unpacked between additions. Mean fell from 0.120 to 0.066 ms and variance from 0.693 to 0.598 ms.
+Bend has no hardware binary64, so each addition and multiplication here is integer code. A walk over the 10000 cells
+with no arithmetic takes 0.034 ms, seven times the whole C loop. Squaring the unpacked difference did not make variance faster.
+
+Before that, with the same local dependencies the old mean took 0.166 ms and sample
 variance took 0.935 ms. Counting during the left-to-right sum avoids one
 list walk for mean and two for variance. Median took 0.914 ms with the old
 adjacent-rank selector and 2.920 ms with a full sort. Counting prefixes

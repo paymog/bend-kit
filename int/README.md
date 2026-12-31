@@ -3,7 +3,7 @@
 Fixed-width integers: `U8`, `U16`, `U64`, `I32`, and `I64`. Each has wrapping, checked, and saturating arithmetic, and text in radix 2 to 36.
 
 ```bend
-import bend-kit-int@0.3.2.0/int.bend as Int
+import bend-kit-int@0.3.3.0/int.bend as Int
 ```
 
 `U8`, `U16`, and `I32` are wrappers over Base `U32` and run at native speed. `U64` and `I64` hold two `U32` halves, `W64{hi, lo}`, with the value `hi * 2^32 + lo`. Build one from its halves with `Int.U64{Int.W64{hi, lo}}`. Division uses native arithmetic for divisors that fit in 32 bits and 32 binary steps for larger divisors.

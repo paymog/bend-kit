@@ -26,12 +26,12 @@ Checksums are wrapping u32. **addr**: per string, `h = h*31 + 1` on a failed par
 
 ## Results
 
-Apple M4 Pro (arm64), macOS 27.2.1, 2026-12-30. Best of five serial runs with `python3 run.py 5`. Times are ms for 10,000 rounds; `Nx` is the multiple of the fastest variant for that op.
+Apple M4 Pro (arm64), macOS 27.2.1, 2026-12-31. Best of five serial runs with `python3 run.py 5`. Times are ms for 10,000 rounds; `Nx` is the multiple of the fastest variant for that op.
 
 | op | C | Rust | Python | Bend |
 |---|---:|---:|---:|---:|
-| addr | 50.9 (2.4x) | 21.6 (1.0x) | 1,168.7 (54.2x) | 86.8 (4.0x) |
-| cidr | 14.4 (2.6x) | 5.5 (1.0x) | 763.0 (138.9x) | 59.5 (10.8x) |
+| addr | 53.0 (2.4x) | 22.3 (1.0x) | 1,193.2 (53.4x) | 45.4 (2.0x) |
+| cidr | 15.2 (2.6x) | 5.9 (1.0x) | 771.0 (130.6x) | 14.5 (2.5x) |
 
 Versions: Bend 2.0.40, Apple clang 21.0.0, rustc 1.100.1, Python 3.15.2.
 

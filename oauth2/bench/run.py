@@ -7,7 +7,7 @@ HERE = Path(__file__).resolve().parent
 OUT = HERE / "out"
 RUNS = int(sys.argv[1]) if len(sys.argv) > 1 else 5
 N = 10_000
-OPS = ("pkce", "parse")
+OPS = ("pkce", "parse", "token")
 ENV = {**os.environ, "BEND_NO_TELEMETRY": "1", "NODE_NO_WARNINGS": "1"}
 SSL = os.environ.get("OPENSSL_PREFIX", "/opt/homebrew/opt/openssl@3")
 
@@ -35,7 +35,7 @@ def main():
             sys.exit(f"build failed: {name}")
         table[name] = {}
         for op in OPS:
-            if name == "C" and op == "parse":
+            if name == "C" and op != "pkce":
                 continue
             times = []
             for i in range(RUNS + 1):
@@ -55,10 +55,10 @@ def main():
 
     best = {op: min(t[op] for t in table.values() if op in t) or 0.001 for op in OPS}
     cell = lambda t, op: f"{t[op]:,.1f} | {N / (t[op] / 1000):,.0f} | {t[op] / best[op]:.1f}x" if op in t else "— | — | —"
-    print("| variant | pkce ms | per s | vs fastest | parse ms | per s | vs fastest |")
-    print("|---:|---:|---:|---:|---:|---:|---:|")
+    print("| variant | pkce ms | per s | vs fastest | parse ms | per s | vs fastest | token ms | per s | vs fastest |")
+    print("|---:" * 10 + "|")
     for n, t in table.items():
-        print(f"| {n} | {cell(t, 'pkce')} | {cell(t, 'parse')} |")
+        print(f"| {n} | {cell(t, 'pkce')} | {cell(t, 'parse')} | {cell(t, 'token')} |")
 
 
 if __name__ == "__main__":

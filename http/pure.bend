@@ -178,12 +178,38 @@ def name.hit(same: Bool, name: String, k: String) -> Bool:
     case True{}:
       name.eq.go(name, k, True{})
 
+# name.eq.go on block.text.go, with no String between them.
+def block.eq.go(n: Nat, w: U32, +i: U32, fresh: Bool, +ws: Block, k: String, ok: Bool) -> Bool:
+  match n fresh k ok:
+    case _ _ _ False{}:
+      False{}
+    case 0n _ SNil{} True{}:
+      True{}
+    case 0n _ SCon{x, t} True{}:
+      False{}
+    case 1n+p _ SNil{} True{}:
+      False{}
+    case 1n+p True{} SCon{Chr{y}, t} True{}:
+      +v = block.word(ws, (i >> 2n : U32))
+      +j = (i + 1 : U32)
+      block.eq.go(p, (v >> 8n : U32), (j .&. 31 : U32), U32.is_eq((j .&. 3 : U32), 0), block.if(U32.is_eq(j, 32), ws), t, U32.is_eq(name.low((v .&. 255 : U32)), name.low(y)))
+    case 1n+p False{} SCon{Chr{y}, t} True{}:
+      +v = w
+      +j = (i + 1 : U32)
+      block.eq.go(p, (v >> 8n : U32), (j .&. 31 : U32), U32.is_eq((j .&. 3 : U32), 0), block.if(U32.is_eq(j, 32), ws), t, U32.is_eq(name.low((v .&. 255 : U32)), name.low(y)))
+
+def block.eq.at(+i: U32, +n: U32, +ws: Block, k: String) -> Bool:
+  block.eq.go(U32.to_nat(n), (block.word(ws, (i >> 2n : U32)) >> U32.to_nat(((i .&. 3) * 8 : U32)) : U32), i, False{}, ws, k, True{})
+
+def block.eq(ws: Block, +at: U32, +n: U32, k: String) -> Bool:
+  block.eq.at((at .&. 31 : U32), n, block.drop(U32.to_nat((at >> 5n : U32)), ws), k)
+
 def name.hit.raw(same: Bool, src: Block, at: U32, n: U32, k: String) -> Bool:
   match same:
     case False{}:
       False{}
     case True{}:
-      name.eq.go(block.text(src, at, n), k, True{})
+      block.eq(src, at, n, k)
 
 # Is the first field named k?
 def headers.hit(h: Headers, t: U32, k: String) -> Bool:
@@ -476,32 +502,58 @@ def scan.folded(empty: Bool, w: U32) -> Bool:
   +c = ((w >> 8n) .&. 255 : U32)
   Bool.and(Bool.not(empty), Bool.or(U32.is_eq(c, 32), U32.is_eq(c, 9)))
 
+def scan.text(+c: U32) -> Bool:
+  Bool.and(Bool.not(U32.is_eq(c, 10)), Bool.not(U32.is_eq(c, 58)))
+
+# The low byte must set ns. The other three can be spaces once ne is known.
+def scan.plain(+v: U32) -> Bool:
+  +c = Bytes.b8(v)
+  Bool.and(Bool.not(is_sp(c)), Bool.and(scan.text(c), Bool.and(scan.text(Bytes.b8((v >> 8n : U32))),
+    Bool.and(scan.text(Bytes.b8((v >> 16n : U32))), scan.text(Bytes.b8((v >> 24n : U32)))))))
+
+def scan.next(+i: U32, lf: Bool, +ne: U32, r: Array<U32> & U32) -> Bool & (Array<U32> & U32):
+  (a, +cur) = r
+  +ok = Bool.and(U32.is_eq((i .&. 3 : U32), 3), Bool.and(Bool.not(lf), Bool.not(U32.is_eq(ne, 0))))
+  (Bool.and(ok, scan.plain(cur)), (a, cur))
+
 # One pass from the last octet to the first. lf: octet i + 1 ended a line, so the line after it is whole.
 # w: the octets after i, the next one lowest. e: the line end. col: its first colon. vs, ve: its trimmed value.
 # ns: the last octet read that is not a space. ne: the end of the trimmed line, or 0.
-def scan(n: Nat, lf: Bool, r: Array<U32> & U32, +i: U32, +w: U32, +e: U32, +col: U32, +vs: U32, +ve: U32, +ns: U32, +ne: U32, bad: Bool, h: Headers) -> Scan:
-  match n lf:
-    case 0n _:
-      (a, c) = r
+def scanw(n: Nat, r: Bool & (Array<U32> & U32), lf: Bool, +i: U32, +w: U32, +e: U32, +col: U32, +vs: U32, +ve: U32, +ns: U32, +ne: U32, bad: Bool, h: Headers) -> Scan:
+  match n r lf:
+    case 0n Tuple{_, Tuple{a, _}} _:
       Scan{a, e, bad, h}
-    case 1n+p True{}:
-      (a, +c) = r
+    case 4n+p Tuple{True{}, Tuple{a, cur}} _:
+      +j = (i - 3 : U32)
+      +k = (j - 1 : U32)
+      scanw(p, scan.next(k, False{}, ne, Array.get(U32, a, ((U32.max(j, 1) - 1) >> 2n : U32))), False{}, k, cur, e, col, vs, ve, j, ne, bad, h)
+    case 1n+p Tuple{_, Tuple{a, cur}} True{}:
+      +c = Bytes.b8(U32.shrn(cur, Bytes.shift(i)))
       +j = (i + 1 : U32)
       +e2 = Bool.pick(U32, U32.is_eq(c, 13), i, j)
       +cl = U32.is_eq(c, 58)
       +em = U32.is_eq(e, (i + 2 : U32))
-      scan(p, U32.is_eq(c, 10), Bytes.peek(a, (U32.max(i, 1) - 1 : U32)), (i - 1 : U32), ((w << 8n) .|. c : U32), e2,
-        Bool.pick(U32, cl, i, e2), Bool.pick(U32, cl, j, 0), Bool.pick(U32, cl, j, 0), i, Bool.pick(U32, is_sp(c), 0, j),
+      +k = (i - 1 : U32)
+      +l = U32.is_eq(c, 10)
+      +end = Bool.pick(U32, is_sp(c), 0, j)
+      scanw(p, scan.next(k, l, end, Array.get(U32, a, ((U32.max(i, 1) - 1) >> 2n : U32))), l, k, ((w << 8n) .|. c : U32), e2,
+        Bool.pick(U32, cl, i, e2), Bool.pick(U32, cl, j, 0), Bool.pick(U32, cl, j, 0), i, end,
         Bool.or(bad, scan.folded(em, w)), scan.push(em, w, (i + 2 : U32), col, vs, ve, h))
-    case 1n+p False{}:
-      (a, +c) = r
+    case 1n+p Tuple{_, Tuple{a, cur}} False{}:
+      +c = Bytes.b8(U32.shrn(cur, Bytes.shift(i)))
       +j = (i + 1 : U32)
       +cl = U32.is_eq(c, 58)
       +sp = is_sp(c)
       +no = U32.is_eq(ne, 0)
-      scan(p, U32.is_eq(c, 10), Bytes.peek(a, (U32.max(i, 1) - 1 : U32)), (i - 1 : U32), ((w << 8n) .|. c : U32), e,
+      +k = (i - 1 : U32)
+      +l = U32.is_eq(c, 10)
+      +end = Bool.pick(U32, Bool.and(no, Bool.not(sp)), j, ne)
+      scanw(p, scan.next(k, l, end, Array.get(U32, a, ((U32.max(i, 1) - 1) >> 2n : U32))), l, k, ((w << 8n) .|. c : U32), e,
         Bool.pick(U32, cl, i, col), Bool.pick(U32, cl, Bool.pick(U32, no, j, ns), vs), Bool.pick(U32, cl, Bool.pick(U32, no, j, ne), ve),
-        Bool.pick(U32, sp, ns, i), Bool.pick(U32, Bool.and(no, Bool.not(sp)), j, ne), bad, h)
+        Bool.pick(U32, sp, ns, i), end, bad, h)
+
+def scanw.from(+n: U32, +i: U32, r: Array<U32> & U32) -> Scan:
+  scanw(U32.to_nat(n), scan.next(i, False{}, 0, r), False{}, i, 0, n, n, 0, 0, 0, 0, False{}, HEnd{})
 
 # Point each field at the block that holds it, so a read never walks the whole head.
 def scan.place(h: Headers, +ws: Block, +base: U32) -> Headers:
@@ -566,7 +618,7 @@ def head.unique(h: Head) -> Head:
 def head.packed(+n: U32, r: Array<U32> & Block) -> Head:
   (a, ws) = r
   +i = (n - 1 : U32)
-  head.unique(head.scanned(ws, scan(U32.to_nat(n), False{}, Bytes.peek(a, i), i, 0, n, n, 0, 0, 0, 0, False{}, HEnd{})))
+  head.scanned(ws, scanw.from(n, i, Array.get(U32, a, (i >> 2n : U32))))
 
 def head.some(+n: U32, a: Array<U32>, some: Bool) -> Head:
   match some:
@@ -577,9 +629,95 @@ def head.some(+n: U32, a: Array<U32>, some: Bool) -> Head:
       head.packed(n, block.all(U32.to_nat(k), (a, BlockEnd{}), ((k - 1 : U32) << 3n : U32)))
 
 # The head in b. Names keep their case, values are trimmed, and a folded line is refused (RFC 9112 §5.2).
-def head.read(b: Bytes.Bytes) -> Head:
+def head.raw(b: Bytes.Bytes) -> Head:
   Bytes.Bytes{+n, a} = b
   head.some(n, a, U32.is_lt(0, n))
+
+def head.read(b: Bytes.Bytes) -> Head:
+  head.unique(head.raw(b))
+
+# What the framing rules ask of the fields: how many of each, and the value that counts.
+type Facts is Data:
+  Facts{hosts: U32, lengths: U32, codings: U32, length: Maybe<&2, String>, coding: String, expect: Maybe<&2, String>}
+
+def facts.first(old: Maybe<&2, String>, src: Block, val: U32, vlen: U32) -> Maybe<&2, String>:
+  match old:
+    case Some{x}:
+      Some{x}
+    case None{}:
+      Some{block.text(src, val, vlen)}
+
+def facts.host(hit: Bool, f: Facts) -> Facts:
+  match hit f:
+    case False{} f:
+      f
+    case True{} Facts{hosts, lengths, codings, length, coding, expect}:
+      Facts{(1 + hosts : U32), lengths, codings, length, coding, expect}
+
+def facts.length(hit: Bool, src: Block, val: U32, vlen: U32, f: Facts) -> Facts:
+  match hit f:
+    case False{} f:
+      f
+    case True{} Facts{hosts, lengths, codings, length, coding, expect}:
+      Facts{hosts, (1 + lengths : U32), codings, facts.first(length, src, val, vlen), coding, expect}
+
+def facts.coding(hit: Bool, src: Block, val: U32, vlen: U32, f: Facts) -> Facts:
+  match hit f:
+    case False{} f:
+      f
+    case True{} Facts{hosts, lengths, codings, length, coding, expect}:
+      Facts{hosts, lengths, (1 + codings : U32), length, block.text(src, val, vlen), expect}
+
+def facts.expect(hit: Bool, src: Block, val: U32, vlen: U32, f: Facts) -> Facts:
+  match hit f:
+    case False{} f:
+      f
+    case True{} Facts{hosts, lengths, codings, length, coding, expect}:
+      Facts{hosts, lengths, codings, length, coding, facts.first(expect, src, val, vlen)}
+
+def facts.raw(host: Bool, sized: Bool, coded: Bool, expects: Bool, +w: Block, at: U32, n: U32, val: U32, vlen: U32, f: Facts) -> Facts:
+  match host sized coded expects:
+    case True{} _ _ _:
+      facts.host(block.eq(w, at, n, "host"), f)
+    case False{} True{} _ _:
+      facts.length(block.eq(w, at, n, "content-length"), w, val, vlen, f)
+    case False{} False{} True{} _:
+      facts.coding(block.eq(w, at, n, "transfer-encoding"), w, val, vlen, f)
+    case False{} False{} False{} True{}:
+      facts.expect(block.eq(w, at, n, "expect"), w, val, vlen, f)
+    case False{} False{} False{} False{}:
+      f
+
+def facts.last(xs: List<&2, String>, old: String) -> String:
+  match xs:
+    case Nil{}:
+      old
+    case Con{v, t}:
+      facts.last(t, v)
+
+# The facts of h after f, one lookup at a time.
+def facts.slow(+h: Headers, f: Facts) -> Facts:
+  Facts{hosts, lengths, codings, length, coding, expect} = f
+  Facts{headers.count(h, 2024704428, "host", hosts), headers.count(h, 2808531149, "content-length", lengths), headers.count(h, 2177787573, "transfer-encoding", codings),
+    Some{header.go(h, 2808531149, "content-length", length)}, facts.last(fields.go(h, 2177787573, "transfer-encoding"), coding), Some{header.go(h, 3040649795, "expect", expect)}}
+
+def facts.cons(tag: U32, src: Block, at: U32, n: U32, val: U32, vlen: U32, r: Headers & Facts) -> Headers & Facts:
+  (t, f) = r
+  (HRaw{tag, src, at, n, val, vlen, t}, f)
+
+# The fields back, and their facts. The numbers are tag("host") and so on.
+def facts.go(h: Headers, f: Facts) -> Headers & Facts:
+  match h:
+    case HEnd{}:
+      (HEnd{}, facts.slow(HEnd{}, f))
+    case HOwn{+tag, +name, +value, +t}:
+      (HOwn{tag, name, value, t}, facts.slow(HOwn{tag, name, value, t}, f))
+    case HRaw{+tag, +src, +at, +n, +val, +vlen, t}:
+      facts.cons(tag, src, at, n, val, vlen,
+        facts.go(t, facts.raw(U32.is_eq(tag, 2024704428), U32.is_eq(tag, 2808531149), U32.is_eq(tag, 2177787573), U32.is_eq(tag, 3040649795), src, at, n, val, vlen, f)))
+
+def facts(h: Headers) -> Headers & Facts:
+  facts.go(h, Facts{0, 0, 0, None{}, "", None{}})
 
 def parse_u32.digit(+c: U32) -> Bool:
   Bool.and(U32.is_le(48, c), U32.is_le(c, 57))
@@ -1198,10 +1336,6 @@ def parse.res.lines(h: Head, rest: String, closed: Bool, head: Bool) -> Frame:
     case Head{+ver, code, reason, headers}:
       parse.res.ver(code, headers, rest, closed, head, Bool.or(String.eq(ver, "HTTP/1.1"), String.eq(ver, "HTTP/1.0")))
 
-# The head alone, framed as a HEAD response so it stops at the blank line.
-def parse.res.whole(h: Head) -> Frame:
-  parse.res.lines(h, SNil{}, False{}, True{})
-
 type Lead is Data:
   LeadCut{}
   LeadFinal{h: Head, rest: String}
@@ -1306,28 +1440,6 @@ def rb.cl(n: Maybe<&2, U32>) -> Maybe<&2, Rb>:
     case Some{+k}:
       Some{Bool.pick(Rb, U32.is_zero(k), RbDone{}, RbLen{k})}
 
-def rb.te(+h: Headers, cl: Bool) -> Maybe<&2, Rb>:
-  match cl:
-    case True{}:
-      None{}
-    case False{}:
-      Some{Bool.pick(Rb, String.eq(String.to_lower(header.last(h, "transfer-encoding")), "chunked"), RbChunk{dc.start()}, RbClose{})}
-
-def rb.len(+h: Headers, te: Bool) -> Maybe<&2, Rb>:
-  match te:
-    case True{}:
-      rb.te(h, has_header(h, "content-length"))
-    case False{}:
-      Bool.pick(Maybe<&2, Rb>, has_header(h, "content-length"), rb.cl(parse_u32(header(h, "content-length"))), Some{RbClose{}})
-
-# RFC 9112 §6.3: how the body of this response ends. None: it cannot be framed.
-def rb.of(+h: Headers, nobody: Bool) -> Maybe<&2, Rb>:
-  match nobody:
-    case True{}:
-      Some{RbDone{}}
-    case False{}:
-      rb.len(h, has_header(h, "transfer-encoding"))
-
 # rb: how the body goes on. parts: body bytes so far, newest first. rest: bytes past a Done body.
 type Bf is Type:
   Bf{rb: Rb, parts: List<&1, Bytes.Bytes>, rest: Bytes.Bytes}
@@ -1419,30 +1531,57 @@ def hs.skip(more: Bool, +k: U32, rest: Bytes.Bytes) -> Hs:
     case False{}:
       HsBad{}
 
-def hs.pick(interim: Bool, +head: Bool, +k: U32, +status: U32, +h: Headers, rest: Bytes.Bytes) -> Hs:
+# RFC 9112 §6.3: how the body of this response ends. None: it cannot be framed.
+def hs.rb(nobody: Bool, coded: Bool, sized: Bool, length: Maybe<&2, String>, coding: String) -> Maybe<&2, Rb>:
+  match nobody coded sized:
+    case True{} _ _:
+      Some{RbDone{}}
+    case False{} True{} True{}:
+      None{}
+    case False{} True{} False{}:
+      Some{Bool.pick(Rb, String.eq(String.to_lower(coding), "chunked"), RbChunk{dc.start()}, RbClose{})}
+    case False{} False{} True{}:
+      rb.cl(parse_u32(Maybe.default(&2, String, length, "")))
+    case False{} False{} False{}:
+      Some{RbClose{}}
+
+def hs.final.of(interim: Bool, +head: Bool, +k: U32, +status: U32, +h: Headers, rest: Bytes.Bytes, coded: Bool, sized: Bool, length: Maybe<&2, String>, coding: String) -> Hs:
   match interim:
     case True{}:
       hs.skip(U32.is_lt(k, 8), k, rest)
     case False{}:
-      hs.final(status, h, rest, rb.of(h, frame.nobody(status, head)))
+      hs.final(status, h, rest, hs.rb(frame.nobody(status, head), coded, sized, length, coding))
 
-def hs.res(+head: Bool, +k: U32, rest: Bytes.Bytes, res: Res) -> Hs:
-  Res{+status, +h, body} = res
-  hs.pick(frame.interim(status), head, k, status, h, rest)
+def hs.code(code: Maybe<&2, U32>, +head: Bool, +k: U32, +h: Headers, rest: Bytes.Bytes, coded: Bool, sized: Bool, length: Maybe<&2, String>, coding: String) -> Hs:
+  match code:
+    case None{}:
+      HsBad{}
+    case Some{+status}:
+      hs.final.of(frame.interim(status), head, k, status, h, rest, coded, sized, length, coding)
 
-# The head alone, framed as a HEAD response so it stops at the blank line.
-def hs.parsed(+head: Bool, +k: U32, rest: Bytes.Bytes, f: Frame) -> Hs:
-  match f:
-    case FrameDone{res}:
-      hs.res(head, k, rest, res)
-    case FrameBad{}:
+def hs.valid(ok: Bool, code: String, +head: Bool, +k: U32, +h: Headers, rest: Bytes.Bytes, coded: Bool, sized: Bool, length: Maybe<&2, String>, coding: String) -> Hs:
+  match ok:
+    case False{}:
       HsBad{}
-    case FrameMore{}:
+    case True{}:
+      hs.code(parse_u32(code), head, k, h, rest, coded, sized, length, coding)
+
+def hs.facts(+head: Bool, +k: U32, rest: Bytes.Bytes, +v: String, code: String, r: Headers & Facts) -> Hs:
+  (h, f) = r
+  Facts{hosts, +lengths, codings, length, coding, expect} = f
+  hs.valid(Bool.and(Bool.not(Bool.or(U32.is_lt(1, hosts), U32.is_lt(1, lengths))), Bool.or(String.eq(v, "HTTP/1.1"), String.eq(v, "HTTP/1.0"))),
+    code, head, k, h, rest, U32.is_lt(0, codings), U32.is_lt(0, lengths), length, coding)
+
+def hs.head.of(+head: Bool, +k: U32, rest: Bytes.Bytes, h: Head) -> Hs:
+  match h:
+    case HeadBad{}:
       HsBad{}
+    case Head{v, code, reason, headers}:
+      hs.facts(head, k, rest, v, code, facts(headers))
 
 def hs.split(+head: Bool, +k: U32, +hlen: U32, +len: U32, r: Bytes.Bytes & Bytes.Bytes) -> Hs:
   (buf, hb) = r
-  hs.parsed(head, k, bytes.snd(Bytes.slice(buf, hlen, (len - hlen : U32))), parse.res.whole(head.read(hb)))
+  hs.head.of(head, k, bytes.snd(Bytes.slice(buf, hlen, (len - hlen : U32))), head.raw(hb))
 
 def hs.hit(+head: Bool, +k: U32, +len: U32, buf: Bytes.Bytes, at: Maybe<&2, U32>) -> Hs:
   match at:
@@ -3965,36 +4104,67 @@ def sv.cl(+max: Nat, req: Req, +v11: Bool, rest: Bytes.Bytes, n: Maybe<&2, U32>)
     case Some{+k}:
       sv.cl.k(Nat.is_lt(max, U32.to_nat(k)), req, v11, k, rest)
 
-def sv.frame(+max: Nat, req: Req, +v11: Bool, rest: Bytes.Bytes, te: Bool) -> Turn:
-  Req{method, path, +headers, body} = req
-  match te:
-    case True{}:
-      sv.chunk(max, Req{method, path, headers, body}, v11, 0, dc.start(), Nil{}, rest)
+def sv.expects(+v11: Bool, expect: Maybe<&2, String>) -> Bool:
+  Bool.and(v11, String.eq(String.to_lower(Maybe.default(&2, String, expect, "")), "100-continue"))
+
+def sv.sized(more: Bool, +max: Nat, +v11: Bool, rest: Bytes.Bytes, req: Req, +k: U32, expect: Maybe<&2, String>) -> Turn:
+  match more:
     case False{}:
-      sv.cl(max, Req{method, path, headers, body}, v11, rest, parse_u32(header(headers, "content-length")))
-
-def sv.expects(+v11: Bool, +headers: Headers) -> Bool:
-  Bool.and(v11, String.eq(String.to_lower(header(headers, "expect")), "100-continue"))
-
-def sv.got.head(+max: Nat, +v11: Bool, rest: Bytes.Bytes, req: Req) -> Turn:
-  Req{method, path, +headers, body} = req
-  sv.cont(sv.expects(v11, headers), sv.frame(max, Req{method, path, headers, body}, v11, rest, has_header(headers, "transfer-encoding")))
-
-def sv.parsed(+max: Nat, +v11: Bool, rest: Bytes.Bytes, g: Got) -> Turn:
-  match g:
-    case GotBad{}:
-      TurnFail{400}
-    case GotMore{}:
-      TurnFail{400}
-    case GotReq{req}:
       TurnReq{req, rest, v11}
-    case GotHead{req}:
-      sv.got.head(max, v11, rest, req)
+    case True{}:
+      sv.cont(sv.expects(v11, expect), sv.cl.k(Nat.is_lt(max, U32.to_nat(k)), req, v11, k, rest))
+
+def sv.length(n: Maybe<&2, U32>, +max: Nat, +v11: Bool, rest: Bytes.Bytes, req: Req, expect: Maybe<&2, String>) -> Turn:
+  match n:
+    case None{}:
+      TurnFail{400}
+    case Some{+k}:
+      sv.sized(Nat.is_lt(0n, U32.to_nat(k)), max, v11, rest, req, k, expect)
+
+def sv.chunked(ok: Bool, +max: Nat, +v11: Bool, rest: Bytes.Bytes, req: Req, expect: Maybe<&2, String>) -> Turn:
+  match ok:
+    case False{}:
+      TurnFail{400}
+    case True{}:
+      sv.cont(sv.expects(v11, expect), sv.chunk(max, req, v11, 0, dc.start(), Nil{}, rest))
+
+# RFC 9112 §6.3: a body has a chunked coding or a length, never both.
+def sv.body.of(coded: Bool, sized: Bool, +max: Nat, +v11: Bool, rest: Bytes.Bytes, req: Req, length: Maybe<&2, String>, coding: String, expect: Maybe<&2, String>) -> Turn:
+  match coded sized:
+    case True{} True{}:
+      TurnFail{400}
+    case True{} False{}:
+      sv.chunked(String.eq(String.to_lower(coding), "chunked"), max, v11, rest, req, expect)
+    case False{} True{}:
+      sv.length(parse_u32(Maybe.default(&2, String, length, "")), max, v11, rest, req, expect)
+    case False{} False{}:
+      TurnReq{req, rest, v11}
+
+def sv.valid(ok: Bool, coded: Bool, sized: Bool, +max: Nat, +v11: Bool, rest: Bytes.Bytes, req: Req, length: Maybe<&2, String>, coding: String, expect: Maybe<&2, String>) -> Turn:
+  match ok:
+    case False{}:
+      TurnFail{400}
+    case True{}:
+      sv.body.of(coded, sized, max, v11, rest, req, length, coding, expect)
+
+def sv.facts(+max: Nat, rest: Bytes.Bytes, +method: String, +path: String, +v: String, r: Headers & Facts) -> Turn:
+  (h, f) = r
+  Facts{+hosts, +lengths, codings, length, coding, expect} = f
+  +v11 = String.eq(v, "HTTP/1.1")
+  sv.valid(Bool.and(Bool.not(Bool.or(U32.is_lt(1, hosts), U32.is_lt(1, lengths))), Bool.and(Bool.not(String.is_empty(method)), Bool.and(Bool.or(v11, String.eq(v, "HTTP/1.0")),
+      Bool.and(target_ok(path), Bool.or(Bool.not(v11), U32.is_lt(0, hosts)))))),
+    U32.is_lt(0, codings), U32.is_lt(0, lengths), max, v11, rest, Req{method, path, h, Bytes.from_string("")}, length, coding, expect)
+
+def sv.head.of(+max: Nat, rest: Bytes.Bytes, h: Head) -> Turn:
+  match h:
+    case HeadBad{}:
+      TurnFail{400}
+    case Head{method, path, v, headers}:
+      sv.facts(max, rest, method, path, v, facts(headers))
 
 def sv.split(+max: Nat, +hlen: U32, +len: U32, r: Bytes.Bytes & Bytes.Bytes) -> Turn:
   (buf, hb) = r
-  +head = head.read(hb)
-  sv.parsed(max, req.v11(head), bytes.snd(Bytes.slice(buf, hlen, (len - hlen : U32))), parse.whole(head))
+  sv.head.of(max, bytes.snd(Bytes.slice(buf, hlen, (len - hlen : U32))), head.raw(hb))
 
 def sv.hit.none(big: Bool, buf: Bytes.Bytes) -> Turn:
   match big:

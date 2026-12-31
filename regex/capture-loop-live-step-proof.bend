@@ -1,4 +1,6 @@
 import Base
+import ./capture-burst-proof.bend as Burst
+import ./capture-burst-drive-proof.bend as Drive
 import ./regex.bend as R
 import ./byte-pike-run-proof.bend as Input
 import ./capture-cache-round-proof.bend as Round
@@ -35,7 +37,7 @@ type Bounds<-fix: Loop.Fixed, -lim: Nat, -last: U32> is Data:
 def seed(fix: Loop.Fixed, +p: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>,
     first: Idle.FirstSet(Warm.start(fix), Warm.program(fix), Buffer.fuel(Live.Engine(fix)))) -> Pike.SeedOK(Loop.runner(fix), p, prev, next):
   Loop.Fixed{_, Cache.Machine{+prog, +fuel, _, +any}, +init, +start, _, _, _, _} = fix
-  First.seed.close(start, prog, fuel, p, prev, next, any, init, Cached.cover(start, prog, fuel, next, first))
+  First.seed.close(start, prog, fuel, p, prev, next, any, init, Burst.cover(start, prog, fuel, next, first))
 
 def Answer(+f: Nat, +fix: Loop.Fixed, +snap: Cache.Snapshot, +ix: R.Trie<List<&2, R.Ix>>, +row: U32,
     +i: U32, +c: U32, +w: U32, +p: U32, +s: String, +st: R.Vm, -q: R.Qst, +flag: Bool) -> Type:
@@ -48,7 +50,7 @@ def plain(+f: Nat, fix: Loop.Fixed, snap: Cache.Snapshot, +hist: Cache.History, 
     cfg: Bounds<fix, lim, last>, ready: Round.Ready(snap, hist, Live.Depth(fix), Live.CacheCap(fix), ix, Live.Engine(fix)),
     frame: Frame.Ready(fix, hist, h, xs, best, ar, q, last),
     offset: {(i + w : U32) == Cap.offset(Loop.whole(fix), (p + 1 : U32)) : U32},
-    head: {R.Dc.char(dc) == String.get(s, 0n) : Maybe<&2, Char>}, off: {Pick.test(c, row, Live.CacheCap(fix), dc) == False{} : Bool},
+    head: {R.Dc.char(dc) == String.get(s, 0n) : Maybe<&2, Char>}, +off: {Pick.test(c, row, Live.CacheCap(fix), dc) == False{} : Bool},
     cursor: Induct.Cursor(f, Loop.source(fix), s, (p + 1 : U32), (i + w : U32), dc),
     pike: Input.Goal(f, Loop.source(fix), Loop.runner(fix)), goal: Induct.Goal(f, fix)) ->
     Answer(f, fix, snap, ix, row, i, c, w, p, s, R.Vm{h <> xs, best}, q, flag):
@@ -64,7 +66,10 @@ def plain(+f: Nat, fix: Loop.Fixed, snap: Cache.Snapshot, +hist: Cache.History, 
   upper : {U32.is_le(capacity, R.seed.id()) == True{} : Bool} = (%lastEq : {U32.is_le(capacity, _) == True{} : Bool}; max)
   %Equal.sym(R.Qst, q, R.QLive{ar}, eqQ) : Answer(f, k, before, ix, row, i, c, w, p, s, st, _, flag)
   %Equal.sym(R.Ar, ar, physical, eqAr) : Answer(f, k, before, ix, row, i, c, w, p, s, st, R.QLive{_}, flag)
-  Real.step(f, k, before, hist, ix, row, c, p, i, w, dc, s, h <> xs, best, flag, a, b, used, d, lim,
+  %Equal.sym(Input.Answer(), Loop.iterate(1n+f, k, Live.live(k, tab, ix, n, row, i, R.Dc{c, w}, physical, flag)),
+    Live.once(f, k, tab, ix, n, row, (i + w : U32), c, physical), Drive.plain(f, k, tab, ix, n, row, c, i, w, dc, physical, flag, read, off)) :
+    {_ == Loop.model(k, SCon{Chr{c}, s}, p, st) : Input.Answer()}
+  Real.step(f, k, before, hist, ix, row, c, p, i, w, dc, s, h <> xs, best, a, b, used, d, lim,
     N.lt_of_le_of_lt(cd, Nat.add(cd, 7n), 32n, N.le_add_right(cd, 7n), dep), cap,
     upper, ready, hd, filled, ss, limEq, fuel, offset, off, head,
     seed(k, (p + 1 : U32), Some{Chr{c}}, String.get(s, 0n), first), read,

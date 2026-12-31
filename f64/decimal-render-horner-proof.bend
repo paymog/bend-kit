@@ -49,7 +49,10 @@ def unfolded(+base: Nat,+frac: Bool,+d: U32,+ds: List<&2,U32>,+xs: List<&2,U32>,
   (rank,canon) = proof
   +acc : F.Dec = F.Dec{xs,nd,part,seen}
   +next = F.Dec.push(frac,d,acc)
-  use_step(base,acc,frac,d,ds,next,{==},rank,prove(next,canon))
+  +eq = Equal.sym(List<&2,U32>,F.Dec.append(xs,d),F.Big.mul1(xs,10,d),Read.append(xs,d))
+  use_step(base,acc,frac,d,ds,next,{==},
+    (%eq : {Read.magnitude(base,F.Dec{_,nd,part,seen}) == Nat.add(Nat.mul(Read.magnitude(base,acc),10n),U32.to_nat(d)) : Nat}; rank),
+    prove(next,(%eq : Canon.canonical(_,base); canon)))
 
 def continue_at(+base: Nat,+frac: Bool,+d: U32,+ds: List<&2,U32>,acc: F.Dec,
     +ten: N.le(10n,base),canon: Canon.canonical(Read.coefficient(acc),base),digit: N.lt(U32.to_nat(d),10n),

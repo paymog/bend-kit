@@ -9,13 +9,31 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 ## Unreleased
 
 - `sqlite` 0.1.1.1: database and statement ids no longer run out. After 2^32 - 1 the count starts over and skips the ids in use, so a closed id can be given out again. Before, every later `db.open` or `stmt.prepare` failed with `out of handles`.
+- - `stats` 0.1.10.0: mean is 1.8 times faster and variance 1.15 times: sums stay unpacked between additions. Import `f64` 0.1.6.0.
+- `planner` 0.9.2.0: `plan.fast` numbers nodes once and tracks open and finished nodes in arrays.
+
+- `oauth2` 0.23.0.0: parse token replies about four times faster. `Token` now owns its access token as UTF-8 bytes and is no longer copyable.
+- `http` 0.50.6.0: read a request head 1.8 times faster: one pass finds every field that the framing rules use.
+- `http` 0.50.5.0: scan four header bytes at a time when they cannot change the field boundaries.
+- `parse` 0.2.1.0: avoid trying escape parsers on ordinary JSON text and closing quotes.
+- `hash` 0.4.5.0: process alternating 16-byte blocks in two chains for CRC-32 on inputs of 128 bytes or more.
+- `int` 0.3.3.0: speed up 64-bit remainders by keeping pending division bits in one word.
+- `collections` 0.4.2.0: add `AHeap`, an array heap with a single owner. It drains in order and preserves every occurrence.
+- `bytes` 0.4.5.0: `find` skips 16 bytes at a time when none can start a match.
+- `netip` 0.1.2.0: parse IPv4, IPv6, and CIDR text in one pass.
+- `markdown` 0.3.14.0: render HTML faster by scanning runs of text and writing escaped output directly into packed words.
+- `f64` 0.1.6.0: divide and read decimal text faster. Use `Parts.add` for running sums that round after each addition.
+- `regex` 0.12.4.0: speed up capture searches over runs of the same ASCII character.
+
+- `bignum` 0.1.2.0: speed up integer multiplication, division and decimal parsing.
+
+- `router` 0.3.2.0: index wide groups of literal routes by segment hash and reuse the last segment of plain paths.
 - `runner` 0.26.1.0: restore a compacted snapshot in linear time, replay a journal 1.2 times faster, and import the current packages.
 - `gateway` 0.7.1.0: answer a guarded HTTP hit 1.5 times faster, and import `cache` 0.5.1.0, `camber` 0.24.0.0, and the other current packages.
 - `oauth2` 0.22.3.0: make a PKCE challenge 1.3 times faster, and import `hairpin` 0.23.3.0 and `http` 0.50.4.0.
 - `jwt` 0.23.3.0, `llm` 0.23.3.0, `sigv4` 0.22.1.0, `webhooks` 0.21.3.0: import `hairpin` 0.23.3.0, `http` 0.50.4.0, and the other current packages.
 - `camber` 0.24.0.0: import `router` 0.3.1.0, which finds a route 2.5 times faster, and the current `http`, `bytes`, and `json`.
 - `hairpin` 0.23.3.0, `storage` 0.19.2.0: import `http` 0.50.4.0, `bytes` 0.4.4.0, and the other current packages.
-||||||| parent of 0efd7f46 (Re-pin the json hub proofs, parse, and migrate)
 - `migrate` 0.6.3.0: import `bytes` 0.4.4.0, `json` 0.9.4.0, and `encoding` 0.6.4.0.
 - `http` 0.50.4.0: encode heads 4 to 5 times faster, parse whole messages 2 to 3 times faster, send a large body without a second copy, and import the current `bytes`, `http2`, `json`, and `url`.
 - `archive` 0.9.3.0, `postgres` 0.5.4.0, `redis` 0.6.3.0, `stream` 0.6.3.0, `websocket` 0.6.4.0: import `bytes` 0.4.4.0 and the other current packages.

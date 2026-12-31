@@ -268,9 +268,36 @@ def run.part2() -> IO(Unit):
     fx("u32_show_ten", str(Bytes.u32.show(10)), "10")
     fx("u32_show_max", str(Bytes.u32.show(4294967295)), "4294967295")
 
+def search.case(+s: String, +needle: String) -> IO(Unit):
+  fx("find " ++ needle ++ " in " ++ s, show.t1(val(Bytes.find(of(s), needle))), show.t1(val(Bytes.find.from(of(s), needle, 0))))
+
+def search.lengths(n: Nat, +prefix: String, +needle: String) -> IO(Unit):
+  match n:
+    case 0n:
+      IO.pure(Unit, Unit{})
+    case 1n+p:
+      do IO<Unit>:
+        search.case(prefix ++ needle, needle)
+        search.case(prefix ++ needle ++ "aaaaaaaaaaaaaaaa", needle)
+        search.case(prefix, needle)
+        search.lengths(p, prefix, SCon{'b', needle})
+
+def search.offsets(n: Nat, +prefix: String) -> IO(Unit):
+  match n:
+    case 0n:
+      IO.pure(Unit, Unit{})
+    case 1n+p:
+      do IO<Unit>:
+        search.lengths(10n, prefix, "")
+        search.offsets(p, SCon{'a', prefix})
+
 def run() -> IO(Unit):
   do IO<Unit>:
     run.part0()
     run.part1()
     run.part2()
-    IO.print("PASS 119 fixtures")
+    search.offsets(32n, "")
+    search.case("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaa", "aab")
+    search.case("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "aaab")
+    search.case("aaaaaaaaaaaaaaaaxaaaaaaaaaaaaaaaa", bytes([376]))
+    IO.print("PASS 1082 fixtures")

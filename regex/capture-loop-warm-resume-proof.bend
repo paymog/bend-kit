@@ -70,7 +70,7 @@ def below(+f: Nat, +fix: Loop.Fixed, +rows: T.Tree<R.Sk>, +tab: T.Tree<R.Tr>, +n
 
 def round(+f: Nat, +fix: Loop.Fixed, +rows: T.Tree<R.Sk>, +tab: T.Tree<R.Tr>, +ix: R.Trie<List<&2, R.Ix>>, +n: U32, +row: U32, +c: U32,
     +actual: U32, +hit: U32, +ops: List<&2, R.Op>, +fresh: Bool, +i: U32, +w: U32, +d: U32, +dw: U32, +p: U32, +tail: String,
-    +xs: List<&2, R.Th>, +best: Maybe<&2, List<&2, Maybe<&2, U32>>>, +spin: Bool,
+    +xs: List<&2, R.Th>, +best: Maybe<&2, List<&2, Maybe<&2, U32>>>,
     +base: T.Tree<R.Th>, +spare: T.Tree<R.Th>, +count: U32, +depth: Nat, +hist: Cache.History,
     size: {U32.to_nat(count) == Same.count(Cap.threads(Cap.Utf8Offsets{Loop.whole(fix)}, xs)) : Nat}, hd: N.lt(depth, 32n),
     os: A.Shape(R.Th, depth, base), ss: A.Shape(R.Th, depth, spare),
@@ -87,12 +87,12 @@ def round(+f: Nat, +fix: Loop.Fixed, +rows: T.Tree<R.Sk>, +tab: T.Tree<R.Tr>, +i
     ready: Round.Ready(Cache.Snapshot{rows, tab, n}, hist, Live.Depth(fix), Live.CacheCap(fix), ix, Live.Engine(fix)),
     cursor: Induct.Cursor(f, Loop.source(fix), SCon{Chr{d}, tail}, (p + 1 : U32), (i + w : U32), R.Dc{d, dw}),
     first: State.FirstRoom(Warm.start(fix), L.pow2(depth)), history: Capacity.Reserves(hist, Live.Engine(fix), L.pow2(depth)), goal: Induct.Goal(f, fix)) ->
-    {Loop.iterate(1n+f, fix, Live.live(fix, tab, ix, n, row, i, R.Dc{c, w}, Warm.existing(fix, base, spare, count, depth, R.Vm{xs, best}), spin)) ==
+    {Live.once(f, fix, tab, ix, n, row, (i + w : U32), c, Warm.existing(fix, base, spare, count, depth, R.Vm{xs, best})) ==
       Loop.model(fix, SCon{Chr{c}, SCon{Chr{d}, tail}}, p, R.Vm{xs, best}) : Input.Answer()}:
   +st = {R.Vm{xs, best} : R.Vm}
   +key = R.vm.key(st)
   +projected = R.vm.key(Resume.mapped(fix, st))
-  Warm.round(f, fix, rows, tab, ix, n, row, c, actual, hit, ops, fresh, i, w, d, dw, p, tail, xs, best, st, spin, base, spare,
+  Warm.round(f, fix, rows, tab, ix, n, row, c, actual, hit, ops, fresh, i, w, d, dw, p, tail, xs, best, st, base, spare,
     count, depth, size, hd, os, ss, room, last, lastEq, fit, code, tags, cover, seed, {==},
     Equal.trans(R.Sk, projected, key, T.read(R.Sk, rows, row), Offset.key(Loop.whole(fix), st), named), pos, dec, on, rd, known, reserve,
     below(f, fix, rows, tab, n, hist, ix, row, c, (i + w : U32), d, dw, (p + 1 : U32), SCon{Chr{d}, tail}, st, last, L.pow2(depth),

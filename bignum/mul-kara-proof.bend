@@ -8,6 +8,10 @@ import ./sub-model-proof.bend as Sub
 import ./digit-proof.bend as D
 import ./mul-limb-proof.bend as P
 import ./mul-school-proof.bend as School
+import ./mul-array-model.bend as Model
+import ./mul-array-proof.bend as Arr
+import ./mul-array-value-proof.bend as V
+import ./norm-top-proof.bend as Disjoint
 import ./mul-split-proof.bend as Split
 import ./mul-kara-model.bend as K
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
@@ -92,6 +96,42 @@ def no_wrap(+r: Nat,+top: Nat,env: Settings<r,top>,+xs: M.Limbs,+ys: M.Limbs,dx:
   Settings{er,cap,a,m,pos,two} = env
   School.school(r,top,er,cap,m,a,pos,two,xs,ys,dx,dy)
 
+def packed(+r: Nat,+top: Nat,env: Settings<r,top>,+xs: M.Limbs,+ys: M.Limbs,dx: M.digits(10000,xs),dy: M.digits(10000,ys)) ->
+  P.Eval<r,B.Mag.norm(Model.product(xs,ys)),Nat.mul(M.value(r,xs),M.value(r,ys))>:
+  Settings{er,cap,a,m,pos,two} = env
+  +rec = V.product(r,top,er,cap,m,pos,xs,ys,dx,dy)
+  +p = Model.product(xs,ys)
+  +n = Nat.mul(M.value(r,xs),M.value(r,ys))
+  +ds = digits(r,p,n,rec)
+  +e = value(r,p,n,rec)
+  P.Eval{D.norm(10000,p,ds),Equal.trans(Nat,M.value(r,B.Mag.norm(p)),M.value(r,p),Nat.mul(M.value(r,xs),M.value(r,ys)),M.norm(r,p),e)}
+
+def fits(small: Bool,+n: Nat,e: {Bool.and(small,Nat.is_lt(n,256n)) == True{} : Bool}) -> N.lt(n,256n):
+  match small:
+    case True{}: e
+    case False{}: Empty.absurd(N.lt(n,256n),Disjoint.contradiction(Equal.sym(Bool,False{},True{},e)))
+
+def leaf.fit(fit: Bool,+r: Nat,+top: Nat,env: Settings<r,top>,+xs: M.Limbs,+ys: M.Limbs,
+  dx: M.digits(10000,xs),dy: M.digits(10000,ys),
+  e: {Bool.and(Nat.is_lt(4n,Nat.add(B.Mag.len(xs),B.Mag.len(ys))),Nat.is_lt(Nat.add(B.Mag.len(xs),B.Mag.len(ys)),256n)) == fit : Bool}) ->
+  P.Eval<r,B.Mag.leaf.go(fit,B.Mag.len(xs),B.Mag.len(ys),xs,ys),Nat.mul(M.value(r,xs),M.value(r,ys))>:
+  match fit:
+    case False{}: no_wrap(r,top,env,xs,ys,dx,dy)
+    case True{}:
+      +n = B.Mag.len(xs)
+      +k = B.Mag.len(ys)
+      +l = Nat.add(n,k)
+      +lim = N.le_of_lt(U32.to_nat(256),L.pow2(32n),L.u32_to_nat_lt(256))
+      +eq = Arr.product(8n,xs,ys,({==},lim),fits(Nat.is_lt(4n,l),l,e))
+      %Equal.sym(M.Limbs,B.Mag.product(8n,n,k,xs,ys),B.Mag.norm(Model.product(xs,ys)),eq) :
+        P.Eval<r,_,Nat.mul(M.value(r,xs),M.value(r,ys))>
+      packed(r,top,env,xs,ys,dx,dy)
+
+def leaf(+r: Nat,+top: Nat,env: Settings<r,top>,+xs: M.Limbs,+ys: M.Limbs,dx: M.digits(10000,xs),dy: M.digits(10000,ys)) ->
+  P.Eval<r,B.Mag.leaf(xs,ys),Nat.mul(M.value(r,xs),M.value(r,ys))>:
+  +l = Nat.add(B.Mag.len(xs),B.Mag.len(ys))
+  leaf.fit(Bool.and(Nat.is_lt(4n,l),Nat.is_lt(l,256n)),r,top,env,xs,ys,dx,dy,{==})
+
 def select(+r: Nat,q: Bool,+n: Nat,t: Unit -> M.Limbs,f: Unit -> M.Limbs,
   et: @u:Unit -> P.Eval<r,t(u),n>,ef: @u:Unit -> P.Eval<r,f(u),n>) ->
   P.Eval<r,B.Mag.if(M.Limbs,q,t,f),n>:
@@ -122,7 +162,7 @@ def recombine(+r: Nat,+top: Nat,env: Settings<r,top>,pos: N.lt(0n,U32.to_nat(100
 def kmul(+r: Nat,+top: Nat,+env: Settings<r,top>,f: Nat,+xs: M.Limbs,+ys: M.Limbs,+dx: M.digits(10000,xs),+dy: M.digits(10000,ys)) ->
   P.Eval<r,B.Mag.kmul(f,xs,ys),Nat.mul(M.value(r,xs),M.value(r,ys))>:
   match f:
-    case 0n: no_wrap(r,top,env,xs,ys,dx,dy)
+    case 0n: leaf(r,top,env,xs,ys,dx,dy)
     case 1n+ +p:
       +pos = positive(r,top,env)
       +k = Nat.div(Nat.min(B.Mag.len(xs),B.Mag.len(ys)),2n)
@@ -148,9 +188,9 @@ def kmul(+r: Nat,+top: Nat,+env: Settings<r,top>,f: Nat,+xs: M.Limbs,+ys: M.Limb
       +dxa = digits(r,aa,Nat.add(a,b),ha)
       +dyb = digits(r,bb,Nat.add(c,d),hb)
       +relabel = product.cast(M.value(r,aa),M.value(r,bb),Nat.add(a,b),Nat.add(c,d),value(r,aa,Nat.add(a,b),ha),value(r,bb,Nat.add(c,d),hb))
-      select(r,Nat.is_lt(k,16n),Nat.mul(M.value(r,xs),M.value(r,ys)),
-        u => B.Mag.school(xs,ys),u => B.Mag.kara(k,s0,s2,ss),
-        u => no_wrap(r,top,env,xs,ys,dx,dy),
+      select(r,Nat.is_lt(k,56n),Nat.mul(M.value(r,xs),M.value(r,ys)),
+        u => B.Mag.leaf(xs,ys),u => B.Mag.kara(k,s0,s2,ss),
+        u => leaf(r,top,env,xs,ys,dx,dy),
         u => recombine(r,top,env,pos,k,xs,ys,s0,s2,ss,a,b,c,d,Split.split.lo(r,k,xs),Split.split.lo(r,k,ys),
           kmul(r,top,env,p,a0,b0,da0,db0),kmul(r,top,env,p,a1,b1,da1,db1),
           School.eval.cast(r,ss,Nat.mul(M.value(r,aa),M.value(r,bb)),Nat.mul(Nat.add(a,b),Nat.add(c,d)),relabel,

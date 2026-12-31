@@ -60,7 +60,8 @@ def main():
     print("|---|" + "---:|" * len(names))
     for op in OPS:
         best = min(t[op] for t in table.values())
-        cells = [f"{t[op]:,.1f} ({t[op] / best:.1f}x)" if best else f"{t[op]:,.3f}" for t in table.values()]
+        digits = 3 if best < 1 else 1
+        cells = [f"{t[op]:,.{digits}f} ({t[op] / best:.1f}x)" if best else f"{t[op]:,.3f}" for t in table.values()]
         print(f"| {op} | " + " | ".join(cells) + " |")
 
 

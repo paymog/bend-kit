@@ -85,6 +85,7 @@ def mag(+tail: M.Limbs,+x: U32,+s: String,d: M.digits(10000,x <> tail),top: M.to
   match tail:
     case Nil{}:
       (hd,_) = d
+      %Top.render(U32.is_zero(x),x,s) : First(_)
       prefix(U32.show(x),s,u32(x,hd,top))
     case +y <> +t:
       (_,ds) = d

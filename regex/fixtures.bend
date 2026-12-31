@@ -188,6 +188,8 @@ def run.part1() -> IO(Unit):
     # The lazy DFA runs find.bytes on patterns without word boundaries. A text repeats a match
     # so that later chars replay learned transitions; the String Pike VM is the reference.
     fx("dfa_captures_replay", show.caps(mb("(a+)(b+)", "xaabbbyaabb")), show.caps(Some{[sp(1, 6), sp(1, 3), sp(3, 6)]}))
+    fx("dfa_capture_run_end", show.caps(mb("(a+)(b+)", "xaaaaaaaaabbbbbbbbb")), show.caps(Some{[sp(1, 19), sp(1, 10), sp(10, 19)]}))
+    fx("dfa_capture_run_utf8", show.caps(mb("(a+)\u{e9}", "xaaaaaaaaa\u{c3}\u{a9}")), show.caps(Some{[sp(1, 12), sp(1, 10)]}))
     fx("dfa_capture_alternatives", show.caps(mb("(a|ab)(c|bcd)(d*)", "xxabcdxx")), show.caps(Some{[sp(2, 6), sp(2, 3), sp(3, 6), sp(6, 6)]}))
     fx("dfa_capture_last_iteration", show.caps(mb("(a|b)+", "xxababab")), show.caps(Some{[sp(2, 8), sp(7, 8)]}))
     fx("dfa_capture_unset", show.caps(mb("x(a)|x(b)", "xxxb")), show.caps(Some{[sp(2, 4), None{}, sp(3, 4)]}))
@@ -289,4 +291,4 @@ def run() -> IO(Unit):
     run.part1()
     run.part2()
     run.part3()
-    IO.print("PASS 136 fixtures")
+    IO.print("PASS 138 fixtures")

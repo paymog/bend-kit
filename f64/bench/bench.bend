@@ -100,8 +100,34 @@ def timed(~op: List<&2, F.F64> -> U32 -> U32, name: String, nums: List<&2, F.F64
     t1 : Time.Duration <- Time.mono()
     report(name, h, t0, t1)
 
+# Same distribution and count as stats.mean.
+def samples(n: Nat, x: U32) -> List<&2, F.F64>:
+  match n:
+    case 0n: Nil{}
+    case 1n+p:
+      +y = xs(x)
+      F.F64.from_u32((y >> 12n : U32)) <> samples(p, y)
+
+def packed(xs: List<&2, F.F64>, acc: F.F64) -> U32:
+  match xs:
+    case Nil{}: word(Some{acc})
+    case x <> t: packed(t, F.F64.add(acc, x))
+
+def unpacked(xs: List<&2, F.F64>, acc: F.Parts) -> U32:
+  match xs:
+    case Nil{}: word(Some{F.Parts.finish(acc)})
+    case x <> t: unpacked(t, F.Parts.add(acc, x))
+
+def traverse(xs: List<&2, F.F64>, h: U32) -> U32:
+  match xs:
+    case Nil{}: h
+    case x <> t: traverse(t, (h .^. word(Some{x}) : U32))
+
 def run(name: String) -> IO(Unit):
   match name:
+    case "packed": timed(xs => h => packed(xs, F.F64.zero()), "packed", samples(10000n, 44))
+    case "unpacked": timed(xs => h => unpacked(xs, F.F64.parts(F.F64.zero())), "unpacked", samples(10000n, 44))
+    case "traverse": timed(traverse, "traverse", samples(10000n, 44))
     case "fold":
       +v = vals()
       do IO<Unit>:

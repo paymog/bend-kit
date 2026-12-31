@@ -34,15 +34,23 @@ The checksum is `h = h*31 + x` in wrapping u32. For each request, `x` is the 1-b
 
 ## Results
 
-Apple M4 Pro, macOS 27.2.1, 2026-12-30. Best of three fresh processes per variant, milliseconds for 160,000 requests. Multiples are relative to the fastest variant.
+Apple M4 Pro, macOS 27.2.1, 2026-12-31. Best of three fresh processes per variant, milliseconds for 160,000 requests. Multiples are relative to the fastest variant.
 
 | op | C | Rust | Bun | Node | Python | Bend |
 |---|---:|---:|---:|---:|---:|---:|
-| route | 28.0 (6.4x) | 4.4 (1.0x) | 309.8 (70.4x) | 679.2 (154.4x) | 414.9 (94.3x) | 101.6 (23.1x) |
+| route | 27.9 (6.5x) | 4.3 (1.0x) | 311.9 (72.5x) | 695.9 (161.8x) | 423.6 (98.5x) | 86.1 (20.0x) |
 
 Versions: Bend 2.0.40, Apple clang 21.0.0, r3 1.3.3, rustc 1.100.1, matchit 0.9.2, Bun 1.4.4, Node 24.22.1, Python 3.15.2, Starlette 1.7.0.
 
-On the same machine the linear scan took 253.2 ms. Removing match and handler closures alone gave 249.4 ms. The parser already split each path once, but it also decoded every plain segment. Splitting validated origin paths without escapes or queries directly brought the scan to 139.3 ms. The trie brought that to 101.6 ms. Every trial produced `3019866368`.
+A separate comparison alternated the old and new binaries under the same load. Best of seven fresh processes, in ms:
+
+| table | requests | before | after | checksum |
+|---|---:|---:|---:|---:|
+| first five registrations | 160,000 | 68.4 | 52.7 | 2021072640 |
+| all eight registrations | 160,000 | 102.8 | 85.3 | 3019866368 |
+| 128 literal siblings | 16,000 | 57.3 | 5.6 | 3909578240 |
+
+The five-route run used the same requests. The wide run registered `GET /r0` through `GET /r127` with actions 1 through 128 and no captures. Each of 1,000 rounds requested `/r0`, `/r9`, …, `/r135`. The ordinary table has only three root edges, so it benefits from reusing the last segment of plain paths, not from the wide index. Rust took 4.2 ms in the paired run. Bend still exceeded 10 times Rust.
 
 ## The calls
 
@@ -79,6 +87,6 @@ On the same machine the linear scan took 253.2 ms. Removing match and handler cl
 - `describe(~A, table)` returns method, pattern, ancestry, and method-specific patterns hidden by more-specific overlapping routes, without serving.
 - `route(want, method, pattern, target)` remains a pairwise operation using the same validation and capture implementation. It has no generated-method or table-precedence behavior, and `*` does not match a path pattern.
 
-Use `prepare` to construct tables. Preparation still merges shapes in O(routes²). The index shares adjacent prefixes and skips their descendants on a mismatch. Siblings are scanned in order, so a wide or interleaved table can still take linear time in the number of routes.
+Use `prepare` to construct tables. Preparation still merges shapes in O(routes²). The index shares adjacent prefixes. Nodes with at least eight literal siblings split on up to eight hash bits. Each bucket preserves registration order, including parameter fallbacks. Collisions still require a linear scan within the bucket.
 
 `index-proof.bend` proves that `prepare` followed by `resolve` agrees with a linear scan for every registration list, method, and raw target. Both sides use the same target parser and method selection. `check.bend` exercises those rules, including reverse registration order and path-first method hiding.

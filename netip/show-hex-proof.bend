@@ -8,18 +8,32 @@ import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 import bend-mathlib@0.8.0.0/bool.bend as B
 
-def hex.go(+s: String, acc: Maybe<&2, U32>) -> Maybe<&2, U32>:
-  Netip.hex.read(s, String.length(s), acc)
+def hex.go(s: String, acc: Maybe<&2, U32>) -> Maybe<&2, U32>:
+  match s:
+    case SNil{}:
+      acc
+    case SCon{Chr{c}, t}:
+      hex.go(t, Netip.hex.step(Netip.hexval(c), acc))
 
-def read.fits(+s: String, +k: Nat, +acc: Maybe<&2, U32>, h: N.le(String.length(s), k)) ->
-  {Netip.hex.read(s, k, acc) == hex.go(s, acc) : Maybe<&2, U32>}:
-  match s k:
-    case SNil{} _:
+def hextet(s: String) -> Maybe<&2, U32>:
+  Netip.hex(S.field(s))
+
+def read.fits(+s: String, h: N.le(String.length(s), 4n), +p: Nat, e: {String.length(s) == 1n+p : Nat}) ->
+  {hextet(s) == hex.go(s, Some{0}) : Maybe<&2, U32>}:
+  match s:
+    case SNil{}:
+      Empty.absurd({None{} == Some{0} : Maybe<&2, U32>}, N.zero_ne_succ(p)(e))
+    case SCon{Chr{a}, SNil{}}:
       {==}
-    case SCon{Chr{+c}, +t} 0n:
-      Empty.absurd({None{} == hex.go(SCon{Chr{c}, t}, acc) : Maybe<&2, U32>}, B.false_ne_true()(h))
-    case SCon{Chr{+c}, +t} 1n+p:
-      read.fits(t, p, Netip.hex.step(Netip.hexval(c), acc), N.le_of_succ_le_succ(String.length(t), p, h))
+    case SCon{Chr{a}, SCon{Chr{b}, SNil{}}}:
+      {==}
+    case SCon{Chr{a}, SCon{Chr{b}, SCon{Chr{c}, SNil{}}}}:
+      {==}
+    case SCon{Chr{a}, SCon{Chr{b}, SCon{Chr{c}, SCon{Chr{d}, SNil{}}}}}:
+      {==}
+    case SCon{+a, SCon{+b, SCon{+c, SCon{+d, SCon{+x, +t}}}}}:
+      +s : String = SCon{a, SCon{b, SCon{c, SCon{d, SCon{x, t}}}}}
+      Empty.absurd({hextet(s) == hex.go(s, Some{0}) : Maybe<&2, U32>}, B.false_ne_true()(h))
 
 def code(+d: U32) -> U32:
   Bool.pick(U32, U32.is_lt(d, 10), U32.add(d, 48), U32.add(d, 87))
@@ -221,25 +235,18 @@ def clean.fixed(+f: Nat, +n: U32, +s: String, c: Clean3(s)) -> Clean3(fixed(n, f
       +d = W.lo(n, 4)
       clean.fixed(p, W.hi(n, 4), cons(d, s), clean.cons(d, s, glyph(d, F.mask_lt(n, 4)), c))
 
-def size.ok(+s: String, +p: Nat, e: {String.length(s) == 1n+p : Nat}, h: N.le(1n+p, 4n)) ->
-  {Netip.hextet(s) == hex.go(s, Some{0}) : Maybe<&2, U32>}:
-  match s:
-    case SNil{}:
-      Empty.absurd({None{} == Some{0} : Maybe<&2, U32>}, N.zero_ne_succ(p)(e))
-    case SCon{+c, +t}:
-      +s : String = SCon{c, t}
-      read.fits(s, 4n, Some{0}, (%Equal.sym(Nat, String.length(s), 1n+p, e) : N.le(_, 4n); h))
+
 
 def Text(+n: U32, +s: String) -> Data:
-  +Sigma<{Netip.hextet(s) == Some{n} : Maybe<&2, U32>}, _ => Clean3(s)>
+  +Sigma<{hextet(s) == Some{n} : Maybe<&2, U32>}, _ => Clean3(s)>
 
 def text.fixed(+n: U32, +p: Nat, hf: N.le(1n+p, 4n), h: N.lt(U32.to_nat(n), L.pow2(Nat.mul(1n+p, 4n)))) ->
   Text(n, fixed(n, 1n+p, SNil{})):
   +s = fixed(n, 1n+p, SNil{})
   +sz : {String.length(s) == 1n+p : Nat} =
     (%N.add_zero(p) : {String.length(s) == 1n+_ : Nat}; fixed.len(1n+p, n, SNil{}))
-  +ok = size.ok(s, p, sz, hf)
-  +r = Equal.trans(Maybe<&2, U32>, Netip.hextet(s), hex.go(s, Some{0}), Some{n}, ok, round.fit(n, 1n+p, h))
+  +ok = read.fits(s, (%Equal.sym(Nat, String.length(s), 1n+p, sz) : N.le(_, 4n); hf), p, sz)
+  +r = Equal.trans(Maybe<&2, U32>, hextet(s), hex.go(s, Some{0}), Some{n}, ok, round.fit(n, 1n+p, h))
   (r, clean.fixed(1n+p, n, SNil{}, (Unit{}, Unit{}, Unit{})))
 
 def text.format(+n: U32, +p: Nat, +s: String, hf: N.le(1n+p, 4n), h: N.lt(U32.to_nat(n), L.pow2(Nat.mul(1n+p, 4n))),

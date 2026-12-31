@@ -27,11 +27,15 @@ Each program prints FNV-1a over one output and the summed length. The checksum i
 
 ## Results
 
-M4 Pro, macOS 27.2.1, 2026-12-30. Bend 2.0.40, Apple clang 21.0.0, rustc 1.100.1, Bun 1.4.4, Node 24.22.1, Python 3.15.2. Median of three runs. Times are in ms for 10 renders; `Nx` is the multiple of the fastest variant.
+M4 Pro, macOS 27.2.1, 2026-12-31. Bend 2.0.40, Apple clang 21.0.0, rustc 1.100.1, Bun 1.4.4, Node 24.22.1, Python 3.15.2. Median of three runs. Times are in ms for 10 renders; `Nx` is the multiple of the fastest variant.
 
 | op | C | Rust | Bun | Node | Python | Bend |
 |---|---:|---:|---:|---:|---:|---:|
-| render | 6.3 (2.2x) | 2.9 (1.0x) | 19.4 (6.7x) | 22.9 (7.9x) | 202.0 (69.9x) | 66.4 (23.0x) |
+| render | 5.5 (2.4x) | 2.3 (1.0x) | 23.1 (10.0x) | 25.0 (10.8x) | 211.1 (91.6x) | 54.7 (23.7x) |
+
+In five alternating runs, the best time fell from 68.4 ms in 0.3.13.0 to 56.1 ms in 0.3.14.0. On one section instead of 100, ten renders fell from 0.572 to 0.469 ms. The parser reads source pages by word offset and scans ordinary text in runs. The writer packs four byte-sized characters per word and stores wider characters separately. It builds the result `String` once.
+
+To estimate the cost of each stage, I timed separate builds that stopped after block parsing (26.0 ms), counted inline nodes instead of rendering them (50.0 ms total), or wrote the text without escaping it (54.9 ms total). That puts about 24 ms in inline parsing, 5 ms in output and 1 ms in escaping. These are differences, not exact timings: the node count includes block tags, and the shorter outputs cost less to traverse. Block parsing alone exceeds ten times the Rust render. The block and inline parsers still process linked strings and lists.
 
 On the same machine, `markdown` 0.3.12.0 took 134.3 ms. Version 0.3.13.0 splits lines while parsing and checks the first non-space character before trying a block. Ordinary text no longer pays for trimming and reversing a possible heading or fence. With GFM on, the scanner only tries a URL at a possible first letter and skips email parsing in text without `@`.
 

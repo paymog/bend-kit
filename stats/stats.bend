@@ -1,6 +1,6 @@
 # Descriptive statistics over F64 lists, and U32 gcd, lcm, and integer square root. Source: https://github.com/paymog/bend-kit/tree/main/stats
 import Base
-import bend-kit-f64@0.1.5.0/f64.bend as F
+import bend-kit-f64@0.1.6.0/f64.bend as F
 
 def Stats.length(xs: List<&2, F.F64>, n: U32) -> U32:
   match xs:
@@ -11,22 +11,22 @@ def Stats.length(xs: List<&2, F.F64>, n: U32) -> U32:
 
 # Specialize the fold so mean can release each cell as it goes, while
 # variance borrows the list for its second pass.
-def Stats.sum.go(~T: Type, ~finish: F.F64 -> U32 -> T, xs: List<&2, F.F64>, acc: F.F64, n: U32) -> T:
+def Stats.sum.go(~T: Type, ~finish: F.F64 -> U32 -> T, xs: List<&2, F.F64>, acc: F.Parts, n: U32) -> T:
   match xs:
     case Nil{}:
-      finish(acc, n)
+      finish(F.Parts.finish(acc), n)
     case Con{x, rest}:
-      Stats.sum.go(~T, ~finish, rest, F.F64.add(acc, x), (n + 1 : U32))
+      Stats.sum.go(~T, ~finish, rest, F.Parts.add(acc, x), (n + 1 : U32))
 
-# Left to right, with no compensation.
+# Left to right, with no compensation. Parts rounds after each addition, as F64.add does.
 def Stats.sum(xs: List<&2, F.F64>) -> F.F64:
-  Stats.sum.go(~F.F64, ~(s => n => s), xs, F.F64.zero(), 0)
+  Stats.sum.go(~F.F64, ~(s => n => s), xs, F.F64.parts(F.F64.zero()), 0)
 
 def Stats.avg.of(s: F.F64, n: U32) -> F.F64:
   F.F64.div(s, F.F64.from_u32(n))
 
 def Stats.avg(xs: List<&2, F.F64>) -> F.F64:
-  Stats.sum.go(~F.F64, ~Stats.avg.of, xs, F.F64.zero(), 0)
+  Stats.sum.go(~F.F64, ~Stats.avg.of, xs, F.F64.parts(F.F64.zero()), 0)
 
 def Stats.mean(xs: List<&2, F.F64>) -> Maybe<&2, F.F64>:
   match xs:
@@ -36,21 +36,21 @@ def Stats.mean(xs: List<&2, F.F64>) -> Maybe<&2, F.F64>:
       Some{Stats.avg(Con{h, t})}
 
 # The sum of (x - m)^2.
-def Stats.ss.go(xs: List<&2, F.F64>, +m: F.F64, acc: F.F64) -> F.F64:
+def Stats.ss.go(xs: List<&2, F.F64>, +m: F.F64, acc: F.Parts) -> F.F64:
   match xs:
     case Nil{}:
-      acc
+      F.Parts.finish(acc)
     case Con{x, t}:
       +d = F.F64.sub(x, m)
-      Stats.ss.go(t, m, F.F64.add(acc, F.F64.mul(d, d)))
+      Stats.ss.go(t, m, F.Parts.add(acc, F.F64.mul(d, d)))
 
 def Stats.variance.finish(xs: List<&2, F.F64>, correction: U32, r: F.F64 & U32) -> F.F64:
   (s, +n) = r
   m = Stats.avg.of(s, n)
-  F.F64.div(Stats.ss.go(xs, m, F.F64.zero()), F.F64.from_u32((n - correction : U32)))
+  F.F64.div(Stats.ss.go(xs, m, F.F64.parts(F.F64.zero())), F.F64.from_u32((n - correction : U32)))
 
 def Stats.variance.of(+xs: List<&2, F.F64>, correction: U32) -> F.F64:
-  Stats.variance.finish(xs, correction, Stats.sum.go(~(F.F64 & U32), ~(s => n => (s, n)), xs, F.F64.zero(), 0))
+  Stats.variance.finish(xs, correction, Stats.sum.go(~(F.F64 & U32), ~(s => n => (s, n)), xs, F.F64.parts(F.F64.zero()), 0))
 
 def Stats.pvariance(xs: List<&2, F.F64>) -> Maybe<&2, F.F64>:
   match xs:
@@ -369,14 +369,14 @@ def Stats.histogram(+edges: List<&2, F.F64>, xs: List<&2, F.F64>) -> List<&2, U3
 type Fit is Data:
   Fit{slope: F.F64, intercept: F.F64}
 
-def Stats.sxy.go(xs: List<&2, F.F64>, ys: List<&2, F.F64>, +mx: F.F64, +my: F.F64, acc: F.F64) -> F.F64:
+def Stats.sxy.go(xs: List<&2, F.F64>, ys: List<&2, F.F64>, +mx: F.F64, +my: F.F64, acc: F.Parts) -> F.F64:
   match xs ys:
     case Con{x, xt} Con{y, yt}:
-      Stats.sxy.go(xt, yt, mx, my, F.F64.add(acc, F.F64.mul(F.F64.sub(x, mx), F.F64.sub(y, my))))
+      Stats.sxy.go(xt, yt, mx, my, F.Parts.add(acc, F.F64.mul(F.F64.sub(x, mx), F.F64.sub(y, my))))
     case Con{x, xt} Nil{}:
-      acc
+      F.Parts.finish(acc)
     case Nil{} _:
-      acc
+      F.Parts.finish(acc)
 
 def Stats.fit(flat: Bool, +sxx: F.F64, sxy: F.F64, +mx: F.F64, +my: F.F64) -> Maybe<&2, Fit>:
   match flat:
@@ -387,8 +387,8 @@ def Stats.fit(flat: Bool, +sxx: F.F64, sxy: F.F64, +mx: F.F64, +my: F.F64) -> Ma
       Some{Fit{slope, F.F64.sub(my, F.F64.mul(slope, mx))}}
 
 def Stats.fit.of(+xs: List<&2, F.F64>, ys: List<&2, F.F64>, +mx: F.F64, +my: F.F64) -> Maybe<&2, Fit>:
-  +sxx = Stats.ss.go(xs, mx, F.F64.zero())
-  Stats.fit(F.F64.is_zero(sxx), sxx, Stats.sxy.go(xs, ys, mx, my, F.F64.zero()), mx, my)
+  +sxx = Stats.ss.go(xs, mx, F.F64.parts(F.F64.zero()))
+  Stats.fit(F.F64.is_zero(sxx), sxx, Stats.sxy.go(xs, ys, mx, my, F.F64.parts(F.F64.zero())), mx, my)
 
 def Stats.regress.if(ok: Bool, +xs: List<&2, F.F64>, +ys: List<&2, F.F64>) -> Maybe<&2, Fit>:
   match ok:

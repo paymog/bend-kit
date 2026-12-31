@@ -84,7 +84,7 @@ def driven(+f: Nat, fix: Loop.Fixed, snap: Cache.Snapshot, +ix: R.Trie<List<&2, 
       Cap.vm.state(Cap.Utf8Offsets{whole}, st), ar, Cap.offsets(whole, init), cap, f, len))
 
 def step(+f: Nat, fix: Loop.Fixed, snap: Cache.Snapshot, +ix: R.Trie<List<&2, R.Ix>>, +row: U32, +c: U32,
-    +i: U32, +w: U32, +dc: R.Dc, +p: U32, +s: String, +st: R.Vm, +ref: R.Vm, +flag: Bool, -ar: R.Ar,
+    +i: U32, +w: U32, +dc: R.Dc, +p: U32, +s: String, +st: R.Vm, +ref: R.Vm, -ar: R.Ar,
     scalar: {Pike.ref(SCon{Chr{c}, s}, Loop.runner(fix), p, ref) ==
       Pike.ref(s, Loop.runner(fix), (p + 1 : U32), Intern.next(st, Live.Engine(fix), c, (p + 1 : U32), dc, Live.Init(fix), Warm.start(fix))) : Warm.LiveAnswer()},
     dec: Input.Read(Loop.source(fix), (i + w : U32), dc),
@@ -93,7 +93,7 @@ def step(+f: Nat, fix: Loop.Fixed, snap: Cache.Snapshot, +ix: R.Trie<List<&2, R.
     below: {Loop.iterate(f, fix, state(fix, snap, ix, (i + w : U32), dc,
       Intern.next(st, Live.Engine(fix), c, (p + 1 : U32), dc, Live.Init(fix), Warm.start(fix)), ar)) ==
         Loop.model(fix, s, (p + 1 : U32), Intern.next(st, Live.Engine(fix), c, (p + 1 : U32), dc, Live.Init(fix), Warm.start(fix))) : Input.Answer()}) ->
-    {Loop.iterate(1n+f, fix, Live.live(fix, Cold.table(snap), ix, Cold.count(snap), row, i, R.Dc{c, w}, ar, flag)) ==
+    {Live.once(f, fix, Cold.table(snap), ix, Cold.count(snap), row, (i + w : U32), c, ar) ==
       Loop.model(fix, SCon{Chr{c}, s}, p, ref) : Input.Answer()}:
   Loop.Fixed{+src, +env, +init, +start, +lead, +asc, +cap, +depth} = fix
   Cache.Snapshot{+rows, +tab, +n} = snap
@@ -103,20 +103,18 @@ def step(+f: Nat, fix: Loop.Fixed, snap: Cache.Snapshot, +ix: R.Trie<List<&2, R.
   +j = (i + w : U32)
   +q = (p + 1 : U32)
   +out = Intern.next(st, env, c, q, dc, init, start)
-  -from = Loop.iterate(1n+f, k, Live.live(k, tab, ix, n, row, i, R.Dc{c, w}, ar, flag))
   -next = Live.advance(k, tab, ix, n, row, j, ar, c)
   -known = state(k, cache, ix, j, dc, out, ar)
   -goal = Loop.model(k, SCon{Chr{c}, s}, p, ref)
   -via = Loop.iterate(f, k, known)
-  Equal.trans(Input.Answer(), from, Live.spin(f, k, next), goal, Live.drive(f, k, tab, ix, n, row, i, c, w, ar, flag),
-    Equal.trans(Input.Answer(), Live.spin(f, k, next), via, goal,
-      Equal.trans(Input.Answer(), Live.spin(f, k, next), Live.spin(f, k, known), via,
-        Equal.cong(R.Qa, Input.Answer(), qa => Live.spin(f, k, qa), next, known,
-          advance(k, tab, ix, n, row, j, c, dc, ar, st, q, dec, off, at, vm)),
-        driven(f, k, cache, ix, j, dc, out, ar)),
-      (%Equal.sym(Warm.LiveAnswer(), Pike.ref(SCon{Chr{c}, s}, Loop.runner(k), p, ref), Pike.ref(s, Loop.runner(k), q, out), scalar) :
-        {via == Input.output(whole, _) : Input.Answer()};
-        below)))
+  Equal.trans(Input.Answer(), Live.spin(f, k, next), via, goal,
+    Equal.trans(Input.Answer(), Live.spin(f, k, next), Live.spin(f, k, known), via,
+      Equal.cong(R.Qa, Input.Answer(), qa => Live.spin(f, k, qa), next, known,
+        advance(k, tab, ix, n, row, j, c, dc, ar, st, q, dec, off, at, vm)),
+      driven(f, k, cache, ix, j, dc, out, ar)),
+    (%Equal.sym(Warm.LiveAnswer(), Pike.ref(SCon{Chr{c}, s}, Loop.runner(k), p, ref), Pike.ref(s, Loop.runner(k), q, out), scalar) :
+      {via == Input.output(whole, _) : Input.Answer()};
+      below))
 
 def scalar(fix: Loop.Fixed, +s: String, +c: U32, +dc: R.Dc, +p: U32, +st: R.Vm, +ref: R.Vm,
     head: {R.Dc.char(dc) == String.get(s, 0n) : Maybe<&2, Char>},
