@@ -1,4 +1,5 @@
 import Base
+import ./netip.bend as Netip
 
 def Clean(+sep: Char, text: String) -> Data:
   match text:
@@ -15,32 +16,51 @@ def append.clean(+sep: Char, +x: String, +y: String, cx: Clean(sep, x), cy: Clea
       (ok, rest) = cx
       (ok, append.clean(sep, t, y, rest, cy))
 
-def split.push.clean(+h: Char, +sep: Char, +t: String, +fields: List<&2, String>,
-  hcut: {Char.is_eq(h, sep) == False{} : Bool}, e: {String.split(t, sep) == fields : List<&2, String>}) ->
-  {String.split(SCon{h, t}, sep) == String.split.push(h, fields) : List<&2, String>}:
-  %Equal.sym(Bool, Char.is_eq(h, sep), False{}, hcut) :
-    {String.split.fin(h, String.split(t, sep), _) == String.split.push(h, fields) : List<&2, String>}
-  Equal.cong(List<&2, String>, List<&2, String>, ps => String.split.push(h, ps), String.split(t, sep), fields, e)
+def digits(s: String, f: Netip.Field) -> Netip.Field:
+  match s:
+    case SNil{}:
+      f
+    case SCon{Chr{c}, t}:
+      digits(t, Netip.digit(f, c))
 
-def split.one(+sep: Char, +x: String, cx: Clean(sep, x)) -> {String.split(x, sep) == [x] : List<&2, String>}:
-  match x:
+def field(s: String) -> Netip.Field:
+  digits(s, Netip.Blank{})
+
+def next(+st: Netip.State, +f: Netip.Field, +c: U32, a: {U32.is_eq(c, 46) == False{} : Bool},
+  b: {U32.is_eq(c, 47) == False{} : Bool}, d: {U32.is_eq(c, 58) == False{} : Bool}) ->
+  {Netip.next((st, f), c) == (st, Netip.digit(f, c)) : Netip.Cursor()}:
+  %Equal.sym(Bool, U32.is_eq(c, 46), False{}, a) : {Netip.step(st, f, c, _, U32.is_eq(c, 47), U32.is_eq(c, 58)) == (st, Netip.digit(f, c)) : Netip.Cursor()}
+  %Equal.sym(Bool, U32.is_eq(c, 47), False{}, b) : {Netip.step(st, f, c, False{}, _, U32.is_eq(c, 58)) == (st, Netip.digit(f, c)) : Netip.Cursor()}
+  %Equal.sym(Bool, U32.is_eq(c, 58), False{}, d) : {Netip.step(st, f, c, False{}, False{}, _) == (st, Netip.digit(f, c)) : Netip.Cursor()}
+  {==}
+
+def scan(+s: String, +st: Netip.State, +f: Netip.Field, a: Clean(Chr{46}, s), b: Clean(Chr{47}, s), d: Clean(Chr{58}, s)) ->
+  {Netip.scan(s, (st, f)) == (st, digits(s, f)) : Netip.Cursor()}:
+  match s:
     case SNil{}:
       {==}
-    case SCon{+h, +t}:
-      (ok, rest) = cx
-      split.push.clean(h, sep, t, [t], ok, split.one(sep, t, rest))
+    case SCon{Chr{+c}, +t}:
+      (ha, ta) = a
+      (hb, tb) = b
+      (hd, td) = d
+      %Equal.sym(Netip.Cursor(), Netip.next((st, f), c), (st, Netip.digit(f, c)), next(st, f, c, ha, hb, hd)) :
+        {Netip.scan(t, _) == (st, digits(t, Netip.digit(f, c))) : Netip.Cursor()}
+      scan(t, st, Netip.digit(f, c), ta, tb, td)
 
-def split.field(+sep: Char, +x: String, +y: String, +fields: List<&2, String>, cx: Clean(sep, x),
-  cut: {Char.is_eq(sep, sep) == True{} : Bool}, e: {String.split(y, sep) == fields : List<&2, String>}) ->
-  {String.split(String.append(x, SCon{sep, y}), sep) == x <> fields : List<&2, String>}:
-  match x:
+def append.scan(+s: String, +t: String, +u: Netip.Cursor()) ->
+  {Netip.scan(s ++ t, u) == Netip.scan(t, Netip.scan(s, u)) : Netip.Cursor()}:
+  match s:
     case SNil{}:
-      %Equal.sym(Bool, Char.is_eq(sep, sep), True{}, cut) :
-        {String.split.fin(sep, String.split(y, sep), _) == SNil{} <> fields : List<&2, String>}
-      Equal.cong(List<&2, String>, List<&2, String>, ps => SNil{} <> ps, String.split(y, sep), fields, e)
-    case SCon{+h, +t}:
-      (ok, rest) = cx
-      split.push.clean(h, sep, String.append(t, SCon{sep, y}), t <> fields, ok, split.field(sep, t, y, fields, rest, cut, e))
+      {==}
+    case SCon{Chr{+c}, +xs}:
+      append.scan(xs, t, Netip.next(u, c))
+
+def followed(+s: String, +t: String, +u: Netip.Cursor(), +v: Netip.Cursor(),
+  e: {Netip.scan(s, u) == v : Netip.Cursor()}) ->
+  {Netip.scan(s ++ t, u) == Netip.scan(t, v) : Netip.Cursor()}:
+  %Equal.sym(Netip.Cursor(), Netip.scan(s ++ t, u), Netip.scan(t, Netip.scan(s, u)), append.scan(s, t, u)) :
+    {_ == Netip.scan(t, v) : Netip.Cursor()}
+  Equal.cong(Netip.Cursor(), Netip.Cursor(), x => Netip.scan(t, x), Netip.scan(s, u), v, e)
 
 def append.assoc(+a: String, +b: String, +c: String) -> {String.append(String.append(a, b), c) == String.append(a, String.append(b, c)) : String}:
   match a:
@@ -56,41 +76,4 @@ def append.nil(+a: String) -> {String.append(a, SNil{}) == a : String}:
     case SCon{+h, +t}:
       Equal.cong(String, String, s => SCon{h, s}, String.append(t, SNil{}), t, append.nil(t))
 
-def starts.char(+sep: Char, +h: Char, +t: String, eq: Bool, e: {Char.is_eq(h, sep) == eq : Bool}) ->
-  {String.starts_with(SCon{h, t}, SCon{sep, SNil{}}) == eq : Bool}:
-  match eq:
-    case True{}:
-      Equal.cong(Bool, Bool, b => String.starts_with.go.if(SNil{}, t, b), Char.is_eq(h, sep), True{}, e)
-    case False{}:
-      Equal.cong(Bool, Bool, b => String.starts_with.go.if(SNil{}, t, b), Char.is_eq(h, sep), False{}, e)
 
-def contains.head(+sep: Char, +h: Char, +t: String, e: {Char.is_eq(h, sep) == True{} : Bool}) ->
-  {String.contains(SCon{h, t}, SCon{sep, SNil{}}) == True{} : Bool}:
-  Equal.cong(Bool, Bool, b => String.contains.if(t, SCon{sep, SNil{}}, b),
-    String.starts_with(SCon{h, t}, SCon{sep, SNil{}}), True{}, starts.char(sep, h, t, True{}, e))
-
-def contains.skip(+sep: Char, +h: Char, +t: String, e: {Char.is_eq(h, sep) == False{} : Bool}) ->
-  {String.contains(SCon{h, t}, SCon{sep, SNil{}}) == String.contains(t, SCon{sep, SNil{}}) : Bool}:
-  Equal.cong(Bool, Bool, b => String.contains.if(t, SCon{sep, SNil{}}, b),
-    String.starts_with(SCon{h, t}, SCon{sep, SNil{}}), False{}, starts.char(sep, h, t, False{}, e))
-
-def contains.none(+sep: Char, +s: String, h: Clean(sep, s)) -> {String.contains(s, SCon{sep, SNil{}}) == False{} : Bool}:
-  match s:
-    case SNil{}:
-      {==}
-    case SCon{+c, +t}:
-      (hc, tail) = h
-      +p : String = SCon{sep, SNil{}}
-      Equal.trans(Bool, String.contains(SCon{c, t}, p), String.contains(t, p), False{}, contains.skip(sep, c, t, hc), contains.none(sep, t, tail))
-
-def contains.delimited(+sep: Char, +x: String, +y: String, h: Clean(sep, x), eq: {Char.is_eq(sep, sep) == True{} : Bool}) ->
-  {String.contains(String.append(x, SCon{sep, y}), SCon{sep, SNil{}}) == True{} : Bool}:
-  match x:
-    case SNil{}:
-      contains.head(sep, sep, y, eq)
-    case SCon{+c, +t}:
-      (hc, tail) = h
-      +p : String = SCon{sep, SNil{}}
-      +rest = String.append(t, SCon{sep, y})
-      Equal.trans(Bool, String.contains(SCon{c, rest}, p), String.contains(rest, p), True{},
-        contains.skip(sep, c, rest, hc), contains.delimited(sep, t, y, tail, eq))
