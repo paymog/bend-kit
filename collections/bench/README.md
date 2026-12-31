@@ -51,14 +51,16 @@ Versions: Bend 2.0.40, rustc 1.100.1, Bun 1.4.4, Node 24.22.1, js-sdsl 4.4.2, Py
 |---|---:|---:|---:|---:|---:|
 | omap_put | 106.7 | 407.8 | 539.5 | 1,263.4 | 591.7 |
 | omap_get | 105.6 | 294.2 | 584.7 | 241.7 | 492.9 |
-| hmap_put | 22.6 | 37.0 | 100.0 | 150.0 | 128.9 |
-| hmap_get | 8.5 | 29.0 | 65.9 | 221.4 | 347.1 |
+| hmap_put | 23.9 | 39.9 | 103.0 | 167.5 | 134.9 |
+| hmap_get | 12.2 | 32.5 | 68.6 | 246.0 | 26.1 |
 | vec_push | 0.6 | 4.8 | 9.3 | 34.3 | 1.2 |
 | vec_get | 1.1 | 8.7 | 6.3 | 371.2 | 1.2 |
 | deque_push | 0.6 | 5.8 | 7.1 | 36.5 | 2.4 |
 | deque_pop | 0.8 | 9.6 | 10.9 | 119.9 | 8.7 |
 | heap_push | 8.2 | 19.1 | 22.1 | 163.8 | 146.7 |
 | heap_pop | 42.3 | 130.7 | 115.2 | 923.3 | 521.3 |
+
+The hash map rows were measured together on 2026-12-31. The Bend map stays alive until after the lookup timer stops, when the bench checks its size. The old `hmap_get` also timed freeing the trie and took 363.6 ms on the same machine. The trie itself has not changed.
 
 Every program that runs an op prints the same checksum:
 
