@@ -52,6 +52,10 @@ def main():
             sys.exit(f"checksum mismatch in {op}: {[(n, checks[n].get(op)) for n in checks]}")
         print(f"{op} checksum {seen.pop()}", file=sys.stderr)
 
+    # The other parsers read a flat buffer and count lengths, as these two rows do.
+    for n in table:
+        table[n].setdefault("serve_req", table[n]["parse_req"])
+        table[n].setdefault("fetch_res", table[n]["parse_res"])
     names = list(table)
     print("| op | " + " | ".join(names) + " |")
     print("|---|" + "---:|" * len(names))
