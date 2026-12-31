@@ -14,6 +14,8 @@ Licensed under Apache-2.0. See [LICENSE](LICENSE). [Contributing](CONTRIBUTING.m
 
 You need [Bend 2.0.38 or newer](https://bend-lang.com/install.sh) and [Bun 1.4.2](https://bun.sh/docs/installation). macOS or Linux, including WSL. Windows is not supported.
 
+`lemmas` and `runner` need Bend 2.0.40 or older. They import `bend-mathlib`, which does not check with Bend 2.0.41 ([bendlang/bend#2427](https://github.com/bendlang/bend/pull/2427) is the fix).
+
 ```bend
 import Base
 import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
