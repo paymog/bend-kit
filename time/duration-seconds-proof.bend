@@ -1,6 +1,6 @@
 import Base
 import ../lemmas/word-arithmetic-proof.bend as Ring
-import bend-kit-int@0.3.2.0/int.bend as I
+import bend-kit-int@0.3.3.0/int.bend as I
 import ./word64-proof.bend as B64
 
 def assoc(+a: I.I64,+b: I.I64,+c: I.I64) -> {I.I64.add(I.I64.add(a,b),c) == I.I64.add(a,I.I64.add(b,c)) : I.I64}:

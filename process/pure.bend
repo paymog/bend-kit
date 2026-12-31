@@ -1,6 +1,6 @@
 # Pure result conversion and error classification for subprocesses.
 import Base
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
 def run.result(r: Result<&1, &1, U32 & String, U32 & (U32 & Array<U32>) & (U32 & Array<U32>)>) ->
   Result<&1, &1, U32 & String, U32 & Bytes.Bytes & Bytes.Bytes>:

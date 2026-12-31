@@ -1,6 +1,6 @@
 import Base
 import ./utf8-chunks-proof.bend as Chunks
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import ./encoding.bend as Enc
 import ./utf8-spec.bend as Spec
 import ./utf8-scalar-proof.bend as Scalar

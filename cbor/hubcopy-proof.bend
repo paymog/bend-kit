@@ -4,7 +4,7 @@ import ../bytes/slice-proof.bend as Slice
 import ../lemmas/array.bend as Tree
 import ../bytes/bytes.bend as L
 import ./writer-proof.bend as Writer
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
 # The bytes package bridges its copy loops to tree models against its checkout.
 # The same proofs, replayed against the hub import that Cbor.Val uses.

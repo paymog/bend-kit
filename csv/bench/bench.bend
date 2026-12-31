@@ -2,7 +2,7 @@
 import Base
 import ../../time/time.bend as Time
 import ../csv.bend as Csv
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
 def hash(s: String, h: U32) -> U32:
   match s:

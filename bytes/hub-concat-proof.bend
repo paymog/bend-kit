@@ -4,7 +4,7 @@ import ./buffer-proof.bend as B
 import ./append-proof.bend as P
 import ./hub-proof.bend as H
 import ../lemmas/array.bend as T
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
 def Piece() -> Data:
   +Sigma<U32, _ => T.Tree<U32>>

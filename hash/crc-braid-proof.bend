@@ -1,6 +1,6 @@
 import Base
 import ./hash.bend as H
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import ./prefix-crc-block-proof.bend as C
 import ./fold-proof.bend as W
 import ../lemmas/array.bend as A
