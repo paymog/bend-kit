@@ -1,6 +1,6 @@
 import Base
-import bend-kit-bytes@0.4.4.0/bytes.bend as B
-import bend-kit-f64@0.1.5.0/f64.bend as F
+import bend-kit-bytes@0.4.6.0/bytes.bend as B
+import bend-kit-f64@0.1.6.0/f64.bend as F
 import ../protobuf.bend as P
 import ./schema.bend as S
 

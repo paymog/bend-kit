@@ -1,8 +1,9 @@
 # Hashing reads the buffer without changing it.
 import Base
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
-import bend-kit-hash@0.4.4.0/hash.bend as H
+import ../journal/crc-proof.bend as CRC
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
+import bend-kit-hash@0.4.6.0/hash.bend as H
 
 type Preservation<-A: Type, -S: Data, -a: A, -r: A & S> is Type:
   Preserved{value: S, eq: {r == (a, value) : A & S}}
@@ -107,6 +108,7 @@ def crc_choose(short: Bool, +len: U32, +t: Tree.Tree<U32>) -> Preserved(Bytes.By
     case False{}:
       +n = U32.to_nat((len >> 4n : U32))
       -r = H.crc.fold16(n, (Tree.reify(U32, t), 4294967295), 0)
+      %CRC.braid.long(len, t) : Preserved(Bytes.Bytes, Bytes.Bytes{len, Tree.reify(U32, t)}, _)
       crc_fin(Bytes.Bytes{len, Tree.reify(U32, t)}, H.crc.rest16(len, r), crc_rest16(len, t, r, crc16(n, t, 0, 4294967295)))
 
 def crc32(+len: U32, +t: Tree.Tree<U32>) -> Preserved(Bytes.Bytes, Bytes.Bytes{len, Tree.reify(U32, t)}, H.crc32(Bytes.Bytes{len, Tree.reify(U32, t)})):

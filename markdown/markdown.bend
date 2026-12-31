@@ -3,7 +3,7 @@ import Base
 import bend-kit-unicode@0.1.1.0/unicode.bend as U
 import ./entities.bend as E
 import ./output.bend as O
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
 # Bool.pick evaluates both branches; when evaluates only the chosen one.
 def when(-A: Type, c: Bool, t: Unit -> A, e: Unit -> A) -> A:

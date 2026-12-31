@@ -1,9 +1,9 @@
 import Base
 import ./zlib.bend as Z
 import ./native.bend as Native
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import ./encode.bend as Encode
-import bend-kit-bits@0.5.3.0/bits.bend as Bits
+import bend-kit-bits@0.5.4.0/bits.bend as Bits
 import ./fixtures.bend as Fx
 
 def show(m: Maybe<&1, Bytes.Bytes>) -> IO(Unit):

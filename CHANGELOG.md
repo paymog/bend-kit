@@ -8,7 +8,21 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
-- - `tar` 0.4.4.0 and `multipart` 0.5.6.0: import `bytes` 0.4.6.0.
+- `cache` 0.5.2.0: import `collections` 0.4.2.0 and `time` 0.6.4.0.
+- `commands` 0.8.4.0: import `bytes` 0.4.6.0, `json` 0.9.5.0 and `sqlite` 0.1.1.1.
+- `crdt` 0.3.4.0: import `bytes` 0.4.6.0 and `cbor` 0.5.4.0.
+- `f32array` 0.3.4.0: import `bytes` 0.4.6.0 and `files` 0.6.5.0.
+- `journal` 0.5.4.0: import `bytes` 0.4.6.0, `files` 0.6.5.0 and `hash` 0.4.6.0.
+- `markdown` 0.3.15.0: import `bytes` 0.4.6.0.
+- `notch` 0.8.4.0: import `bytes` 0.4.6.0 and `time` 0.6.4.0.
+- `planner` 0.9.3.0: import `bytes` 0.4.6.0, `collections` 0.4.2.0, `files` 0.6.5.0, `hash` 0.4.6.0 and `process` 0.8.5.0.
+- `protobuf` 0.5.4.0: import `bytes` 0.4.6.0, `encoding` 0.6.5.0, `f64` 0.1.6.0 and `time` 0.6.4.0.
+- `regex` 0.12.5.0: import `bytes` 0.4.6.0.
+- `scheduler` 0.8.2.0: import `collections` 0.4.2.0 and `time` 0.6.4.0.
+- `template` 0.5.4.0: import `bytes` 0.4.6.0 and `encoding` 0.6.5.0.
+- `text` 0.3.4.0: import `bytes` 0.4.6.0.
+- `zlib` 0.8.5.0: import `bits` 0.5.4.0, `bytes` 0.4.6.0 and `hash` 0.4.6.0.
+- `tar` 0.4.4.0 and `multipart` 0.5.6.0: import `bytes` 0.4.6.0.
 - `base58` 0.3.4.0: import `bytes` 0.4.6.0.
 - `bits` 0.5.4.0: import `bytes` 0.4.6.0.
 - `cbor` 0.5.4.0: import `bytes` 0.4.6.0.
