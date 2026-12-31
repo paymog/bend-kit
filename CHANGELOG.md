@@ -8,6 +8,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `commands` 0.8.5.0: import `sqlite` 0.1.2.0.
 - `gateway` 0.7.2.0: import `bytes` 0.4.6.0, `cache` 0.5.2.0, `camber` 0.24.1.0, `collections` 0.4.2.0, `hairpin` 0.23.4.0, `http` 0.50.7.0 and `time` 0.6.4.0.
 - `migrate` 0.6.4.0: import `bytes` 0.4.6.0, `encoding` 0.6.5.0 and `json` 0.9.5.0.
 - `runner` 0.26.2.0: import `bytes` 0.4.6.0, `collections` 0.4.2.0, `encoding` 0.6.5.0, `files` 0.6.5.0, `hairpin` 0.23.4.0, `http` 0.50.7.0, `journal` 0.5.4.0, `scheduler` 0.8.2.0, `time` 0.6.4.0 and `webhooks` 0.21.4.0.
