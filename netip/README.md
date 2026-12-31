@@ -1,7 +1,7 @@
 # IP addresses and prefixes
 
 ```bend
-import bend-kit-netip@0.1.1.0/netip.bend as Netip
+import bend-kit-netip@0.1.2.0/netip.bend as Netip
 ```
 
 
