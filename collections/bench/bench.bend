@@ -53,10 +53,10 @@ def hput(n: Nat, m: HM.HMap<U32, U32>, +x: U32, +i: U32) -> HM.HMap<U32, U32>:
       +k = lcg(x)
       hput(p, HM.HMap.put(~U32, ~U32, ~identity_hash, ~U32.is_eq, m, k, i), k, (i + 1 : U32))
 
-def hget(n: Nat, +m: HM.HMap<U32, U32>, +x: U32, +acc: U32) -> U32:
+def hget(n: Nat, +m: HM.HMap<U32, U32>, +x: U32, +acc: U32) -> HM.HMap<U32, U32> & U32:
   match n:
     case 0n:
-      acc
+      (m, acc)
     case 1n+p:
       +k = lcg(x)
       hget(p, m, k, (acc + Maybe.default(&2, U32, HM.HMap.get(~U32, ~U32, ~identity_hash, ~U32.is_eq, m, k), 0) : U32))
@@ -167,6 +167,20 @@ def op.omap(build: Bool) -> IO(Unit):
     t0 : Time.Duration <- Time.mono()
     op.omap.put(build, t0, mput(N(), O.OMap.new(U32, U32), 1, 0))
 
+# Keep the map alive until the clock stops. Dropping a trie can dwarf the reads.
+def check_size(ok: Bool) -> IO(Unit):
+  match ok:
+    case True{}:
+      IO.pure(Unit, Unit{})
+    case False{}:
+      IO.die(Unit, 1, "lookup changed map size")
+
+def op.hmap.got(t0: Time.Duration, r: HM.HMap<U32, U32> & U32) -> IO(Unit):
+  (m, answer) = r
+  do IO<Unit>:
+    lap("hmap_get", t0, answer)
+    check_size(Nat.is_eq(HM.HMap.size(U32, U32, m), N()))
+
 def op.hmap.put(build: Bool, t0: Time.Duration, m: HM.HMap<U32, U32>) -> IO(Unit):
   match build:
     case True{}:
@@ -176,7 +190,7 @@ def op.hmap.put(build: Bool, t0: Time.Duration, m: HM.HMap<U32, U32>) -> IO(Unit
     case False{}:
       do IO<Unit>:
         t1 : Time.Duration <- Time.mono()
-        lap("hmap_get", t1, hget(N(), m, 1, 0))
+        op.hmap.got(t1, hget(N(), m, 1, 0))
 
 def op.hmap(build: Bool) -> IO(Unit):
   do IO<Unit>:
