@@ -10,3 +10,4 @@ bend-kit-regex@0.12.3.0  # #2112 re-pins the siblings.
 bend-kit-bignum@0.1.1.0  # #2112 re-pins the siblings.
 bend-kit-planner@0.9.1.0  # #2112 re-pins the siblings.
 bend-kit-oauth2@0.22.3.0  # #2112 re-pins the root README.
+bend-kit-parse@0.2.0.1  # #2112 re-pins the root README.

@@ -8,7 +8,7 @@ import bend-mathlib@0.8.0.0/list.bend as ListFacts
 def plain_char(+c: U32, +tail: String, +o: U32, +n: Nat, p: {J.is_plain(c) == True{} : Bool}) ->
     {J.str.char(P.Cur{SCon{Chr{c},tail},o,n}) == P.Ok{c,P.Cur{tail,U32.add(o,1),P.dec(n)}} : P.Res<U32>}:
   %Equal.sym(Bool,J.is_plain(c),True{},p) :
-    {P.alt.r(~U32,~(d => P.alt(~U32,~J.uchar,~J.esc.one,d)),P.Cur{SCon{Chr{c},tail},o,n},P.satisfy.if(_,c,tail,o,n,"char")) ==
+    {J.str.read(_,U32.is_eq(c,92),c,tail,o,n) ==
       P.Ok{c,P.Cur{tail,U32.add(o,1),P.dec(n)}} : P.Res<U32>}
   {==}
 
@@ -43,29 +43,8 @@ def merge_errors(+o: U32, +a: String, +b: String) ->
     {P.alt.pick(U32,_,o,a,o,b) == P.Err{o,P.alt.join(String.eq(a,b),a,b)} : P.Res<U32>}
   {==}
 
-def quote_u(+tail: String, +o: U32, +n: Nat) ->
-    {J.uchar(P.Cur{SCon{Chr{34},tail},o,n}) == P.Err{o,P.quote("\\u")} : P.Res<U32>}:
-  +w = P.quote("\\u")
-  +same : {P.alt.e(U32,o,w,P.Err{o,w}) == P.Err{o,w} : P.Res<U32>} = merge_errors(o,w,w)
-  %Equal.sym(P.Res<U32>,P.alt.e(U32,o,w,P.Err{o,w}),P.Err{o,w},same) :
-    {P.alt.e(U32,o,w,P.alt.e(U32,o,w,_)) == P.Err{o,w} : P.Res<U32>}
-  %Equal.sym(P.Res<U32>,P.alt.e(U32,o,w,P.Err{o,w}),P.Err{o,w},same) :
-    {P.alt.e(U32,o,w,_) == P.Err{o,w} : P.Res<U32>}
-  same
-
 def quote_fence(+tail: String, +o: U32, +n: Nat) -> Fence(P.Cur{SCon{Chr{34},tail},o,n}):
-  +u = P.quote("\\u")
-  +a = P.quote("\\")
-  +w = P.alt.join(String.eq(u,a),u,a)
-  +why = P.alt.join(String.eq("char",w),"char",w)
-  (o,why,
-    %Equal.sym(P.Res<U32>,J.uchar(P.Cur{SCon{Chr{34},tail},o,n}),P.Err{o,u},quote_u(tail,o,n)) :
-      {P.progress(U32,o,P.alt.e(U32,o,"char",P.alt.r(~U32,~J.esc.one,P.Cur{SCon{Chr{34},tail},o,n},_))) == P.Err{o,why} : P.Res<U32>}
-    %Equal.sym(P.Res<U32>,P.alt.e(U32,o,u,P.Err{o,a}),P.Err{o,w},merge_errors(o,u,a)) :
-      {P.progress(U32,o,P.alt.e(U32,o,"char",_)) == P.Err{o,why} : P.Res<U32>}
-    %Equal.sym(P.Res<U32>,P.alt.e(U32,o,"char",P.Err{o,w}),P.Err{o,why},merge_errors(o,"char",w)) :
-      {P.progress(U32,o,_) == P.Err{o,why} : P.Res<U32>}
-    {==})
+  (o,J.str.expected(),{==})
 
 def steps(s: String, +off: U32) -> Type:
   match s:
