@@ -15,6 +15,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 - `parse` 0.2.1.0: avoid trying escape parsers on ordinary JSON text and closing quotes.
 - `hash` 0.4.5.0: process alternating 16-byte blocks in two chains for CRC-32 on inputs of 128 bytes or more.
 - `int` 0.3.3.0: speed up 64-bit remainders by keeping pending division bits in one word.
+- `collections` 0.4.2.0: add `AHeap`, an array heap with a single owner. It drains in order and preserves every occurrence.
 - `bytes` 0.4.5.0: `find` skips 16 bytes at a time when none can start a match.
 - `netip` 0.1.2.0: parse IPv4, IPv6, and CIDR text in one pass.
 - `markdown` 0.3.14.0: render HTML faster by scanning runs of text and writing escaped output directly into packed words.

@@ -6,6 +6,7 @@ import ../omap.bend as O
 import ../vec.bend as V
 import ../deque.bend as D
 import ../heap.bend as H
+import ../aheap.bend as A
 
 # N = 2^20 elements. vec_get takes its index from the top 20 bits of the LCG.
 def N() -> Nat:
@@ -255,6 +256,42 @@ def op.heap(build: Bool) -> IO(Unit):
     t0 : Time.Duration <- Time.mono()
     op.heap.pushed(build, t0, hpush(N(), H.Heap.new(U32), 1))
 
+def apush(n: Nat, h: A.AHeap<U32>, +x: U32) -> A.AHeap<U32>:
+  match n:
+    case 0n:
+      h
+    case 1n+p:
+      +k = lcg(x)
+      apush(p, A.push(~U32, ~U32.is_le, h, k), k)
+
+def apop(n: Nat, r: A.AHeap<U32> & Maybe<&2, U32>, +acc: U32) -> U32:
+  match n:
+    case 0n:
+      acc
+    case 1n+p:
+      (h, m) = r
+      match m:
+        case None{}:
+          acc
+        case Some{x}:
+          apop(p, A.pop(~U32, ~U32.is_le, h), mix(acc, x))
+
+def op.aheap.pushed(build: Bool, t0: Time.Duration, h: A.AHeap<U32>) -> IO(Unit):
+  match build:
+    case True{}:
+      do IO<Unit>:
+        stamp("aheap_push", t0)
+        chk("aheap_push", U32.from_nat(Pair.snd(A.AHeap<U32>, Nat, A.size(~U32, h))))
+    case False{}:
+      do IO<Unit>:
+        t1 : Time.Duration <- Time.mono()
+        lap("aheap_pop", t1, apop(N(), A.pop(~U32, ~U32.is_le, h), 0))
+
+def op.aheap(build: Bool) -> IO(Unit):
+  do IO<Unit>:
+    t0 : Time.Duration <- Time.mono()
+    op.aheap.pushed(build, t0, apush(N(), A.new(~U32), 1))
+
 def run(op: U32) -> IO(Unit):
   match op:
     case 0:
@@ -277,15 +314,19 @@ def run(op: U32) -> IO(Unit):
       op.heap(True{})
     case 9:
       op.heap(False{})
+    case 10:
+      op.aheap(True{})
+    case 11:
+      op.aheap(False{})
     case _:
-      IO.print("expected operation 0..9")
+      IO.print("expected operation 0..11")
 
 def select(args: List<&1, String>) -> IO(Unit):
   match args:
     case program <> op <> Nil{}:
-      run(Maybe.default(&2, U32, U32.read(op), 10))
+      run(Maybe.default(&2, U32, U32.read(op), 12))
     case _:
-      IO.print("expected operation 0..9")
+      IO.print("expected operation 0..11")
 
 def main() -> IO(Unit):
   do IO<Unit>:

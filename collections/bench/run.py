@@ -44,7 +44,8 @@ def main():
         if build and subprocess.run(build, cwd=HERE, env=ENV).returncode != 0:
             sys.exit(f"build failed: {name}")
         table[name], checks[name] = {}, {}
-        for index, op in enumerate(OPS):
+        ops = OPS + ["aheap_push", "aheap_pop"] if name == "Bend" else OPS
+        for index, op in enumerate(ops):
             times = []
             selector = str(index) if name == "Bend" else op
             for _ in range(RUNS):
@@ -63,6 +64,8 @@ def main():
 
     for op in OPS:
         seen = {n: c[op] for n, c in checks.items()}
+        if op.startswith("heap_"):
+            seen["AHeap"] = checks["Bend"]["a" + op]
         if len(set(seen.values())) > 1:
             sys.exit(f"checksum mismatch in {op}: {seen}")
 
@@ -71,6 +74,8 @@ def main():
     print("|---|" + "---:|" * len(names))
     for op in OPS:
         print(f"| {op} | " + " | ".join(f"{table[n][op]:,.1f}" for n in names) + " |")
+        if op.startswith("heap_"):
+            print(f"| a{op} | " + " | ".join(f"{table[n]['a' + op if n == 'Bend' else op]:,.1f}" for n in names) + " |")
     print()
     print("| op | checksum |")
     print("|---|---:|")

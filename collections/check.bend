@@ -3,6 +3,7 @@ import ./omap.bend as O
 import ./hmap.bend as M
 import ./vec.bend as V
 import ./hmap_check.bend as HCheck
+import ./aheap.bend as A
 
 def scmp.fin(r: (String & String) & Cmp) -> Cmp:
   (ab, c) = r
@@ -39,6 +40,13 @@ def vec_check() -> IO(Unit):
       HCheck.same(Pair.snd(V.Vec<U32>, Maybe<&2, U32>, V.Vec.pop(~U32, V.Vec.new(~U32))), None{}))
     vec_pop_check(V.Vec.pop(~U32, V.Vec.set(~U32, V.Vec.from_list(~U32, [1, 2, 3, 4, 5]), 1, 9)))
 
+def heap_check(r: A.AHeap<U32> & Maybe<&2, U32>) -> IO(Unit):
+  (h, top) = r
+  do IO<Unit>:
+    HCheck.ok("pop removes only the minimum", HCheck.same(top, Some{1}))
+    HCheck.ok("interleaved push preserves duplicates and order",
+      same_list(A.to_list(~U32, ~U32.is_le, A.push(~U32, ~U32.is_le, h, 0)), [0, 2, 2, 3, 4, 5, 6, 9]))
+
 def main() -> IO(Unit):
   +m = O.OMap.put(~String, ~U32, ~scmp,
     O.OMap.put(~String, ~U32, ~scmp, O.OMap.new(String, U32), "b", 2), "a", 1)
@@ -51,4 +59,7 @@ def main() -> IO(Unit):
           M.HMap.put(~U32, ~U32, ~identity, ~U32.is_eq, M.HMap.new(U32, U32), 0, 10),
           2147483648, 20), 0)))
     vec_check()
+    heap_check(A.pop(~U32, ~U32.is_le, A.from_list(~U32, ~U32.is_le, [9, 6, 4, 2, 5, 1, 3, 2])))
+    HCheck.ok("heap sort follows the supplied order", same_list(A.sort(~U32, ~U32.is_ge, [2, 4, 1, 3]), [4, 3, 2, 1]))
+    HCheck.ok("peek on an empty heap", HCheck.same(Pair.snd(A.AHeap<U32>, Maybe<&2, U32>, A.peek(~U32, A.new(~U32))), None{}))
     HCheck.run()
