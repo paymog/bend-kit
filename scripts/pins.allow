@@ -1,3 +1,4 @@
 # Imports that scripts/pins.sh lets through: a target per line, then why.
 # Remove a line when the issue named on it lands.
 bend-kit-collections@0.4.0.0  # #1971 corrects the scheduler README with its next release.
+bend-kit-sqlite@0.1.1.0  # commands keeps it until the new sqlite is on the hub; re-pin and remove.

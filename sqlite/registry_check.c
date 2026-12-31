@@ -1,6 +1,7 @@
 // Standalone regression check for sqlite/effs/sqlite.c's open-addressing handle registry.
-// Verifies floor-bounded sequential churn, concurrent growth and shrink, and
-// backward-shift deletion across collision and wraparound clusters.
+// Verifies floor-bounded sequential churn, concurrent growth and shrink,
+// backward-shift deletion across collision and wraparound clusters, and ids
+// that start over after UINT32_MAX.
 
 #include <assert.h>
 #include <stdint.h>
@@ -153,12 +154,42 @@ static void check_wraparound_collision_delete(void) {
   free(r.at);
 }
 
+static void check_ids_start_over(void) {
+  SqliteReg r = { 0 };
+  void* old  = (void*)(uintptr_t)0x01;
+  void* gone = (void*)(uintptr_t)0x02;
+  void* p    = (void*)(uintptr_t)0x03;
+  assert(sqlite_put(&r, old) == 1);
+  assert(sqlite_put(&r, gone) == 2);
+  sqlite_del(&r, 2);
+
+  // As if every id up to UINT32_MAX - 2 had been given out.
+  r.next = UINT32_MAX - 1;
+  assert(sqlite_put(&r, p) == UINT32_MAX - 1);
+  assert(sqlite_put(&r, p) == UINT32_MAX);
+  assert(sqlite_get(&r, 2) == NULL);
+
+  // 0 is no id and 1 is in use, so the next is 2, which was given out before.
+  assert(sqlite_put(&r, p) == 2);
+  assert(sqlite_get(&r, 1) == old);
+  assert(sqlite_get(&r, 2) == p);
+  assert(sqlite_get(&r, UINT32_MAX) == p);
+  assert(r.len == 4);
+
+  // The same from a count that ended on 0.
+  r.next = 0;
+  assert(sqlite_put(&r, gone) == 3);
+  assert(r.len == 5);
+  free(r.at);
+}
+
 int main(void) {
   (void)sqlite_dbs;
   (void)sqlite_sts;
   check_sequential_churn_floor();
   check_grow_and_shrink();
   check_wraparound_collision_delete();
+  check_ids_start_over();
   printf("sqlite registry check ok\n");
   return 0;
 }

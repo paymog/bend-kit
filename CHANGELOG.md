@@ -8,6 +8,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `sqlite` 0.1.1.1: database and statement ids no longer run out. After 2^32 - 1 the count starts over and skips the ids in use, so a closed id can be given out again. Before, every later `db.open` or `stmt.prepare` failed with `out of handles`.
 - `runner` 0.26.1.0: restore a compacted snapshot in linear time, replay a journal 1.2 times faster, and import the current packages.
 - `gateway` 0.7.1.0: answer a guarded HTTP hit 1.5 times faster, and import `cache` 0.5.1.0, `camber` 0.24.0.0, and the other current packages.
 - `oauth2` 0.22.3.0: make a PKCE challenge 1.3 times faster, and import `hairpin` 0.23.3.0 and `http` 0.50.4.0.

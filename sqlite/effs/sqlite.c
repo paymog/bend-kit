@@ -1,6 +1,8 @@
 // SQLite
 // ======
-// libsqlite3 loaded with dlopen. Databases and statements cross as ids that are never reused.
+// libsqlite3 loaded with dlopen. Databases and statements cross as ids, given out in turn from 1. After
+// 2^32 - 1 the count starts over and skips the ids in use, so an id that was closed or finalized comes
+// back when the count reaches it again.
 // Every failure is a SQLite result code with a message, as sqlite/effs/sqlite.js answers.
 
 #ifndef SQLITE_EFFS
@@ -95,7 +97,7 @@ static bool sqlite_load(void) {
 typedef struct { void* db; u32 live; } SqliteDb;
 typedef struct { void* st; SqliteDb* db; bool row; } SqliteSt;
 
-// Open-addressing hash table keyed by monotonic u32 id (never reused; id 0 is empty).
+// Open-addressing hash table keyed by u32 id (id 0 is empty).
 // Backward-shift deletion avoids tombstones; capacity scales with live handles (floor 64).
 typedef struct { u32 id; void* ptr; } SqliteSlot;
 typedef struct { SqliteSlot* at; u32 next; u32 len; u32 cap; } SqliteReg;
@@ -125,27 +127,6 @@ static void sqlite_rehash(SqliteReg* r, u32 cap) {
   r->cap = cap;
 }
 
-// 0 when the ids have run out.
-static u32 sqlite_put(SqliteReg* r, void* p) {
-  r->next = r->next == 0 ? 1 : r->next;
-  if (r->next == UINT32_MAX) {
-    return 0;
-  }
-  if (r->cap == 0 || (r->len + 1) * 2 > r->cap) {
-    u32 ncap = r->cap == 0 ? 64 : r->cap * 2;
-    sqlite_rehash(r, ncap);
-  }
-  u32 id   = r->next++;
-  u32 mask = r->cap - 1;
-  u32 i    = sqlite_hash(id, mask);
-  while (r->at[i].id != 0) {
-    i = (i + 1) & mask;
-  }
-  r->at[i] = (SqliteSlot){ id, p };
-  r->len  += 1;
-  return id;
-}
-
 static void* sqlite_get(SqliteReg* r, u32 id) {
   if (id == 0 || r->cap == 0) {
     return NULL;
@@ -159,6 +140,30 @@ static void* sqlite_get(SqliteReg* r, u32 id) {
     i = (i + 1) & mask;
   }
   return NULL;
+}
+
+// Stores p under the next id in turn that is not in use. 0 when every id is in use.
+static u32 sqlite_put(SqliteReg* r, void* p) {
+  if (r->len == UINT32_MAX) {
+    return 0;
+  }
+  if (r->cap == 0 || (r->len + 1) * 2 > r->cap) {
+    u32 ncap = r->cap == 0 ? 64 : r->cap * 2;
+    sqlite_rehash(r, ncap);
+  }
+  u32 id = r->next;
+  while (id == 0 || sqlite_get(r, id) != NULL) {
+    id += 1;  // UINT32_MAX + 1 is 0, which is no id
+  }
+  r->next  = id + 1;
+  u32 mask = r->cap - 1;
+  u32 i    = sqlite_hash(id, mask);
+  while (r->at[i].id != 0) {
+    i = (i + 1) & mask;
+  }
+  r->at[i] = (SqliteSlot){ id, p };
+  r->len  += 1;
+  return id;
 }
 
 static void sqlite_del(SqliteReg* r, u32 id) {

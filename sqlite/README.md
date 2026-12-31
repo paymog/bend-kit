@@ -4,7 +4,7 @@ Prepared statements over the system `libsqlite3` on native and Bun targets. The 
 
 ```bend
 import Base
-import bend-kit-sqlite@0.1.1.0/sqlite.bend as Sqlite
+import bend-kit-sqlite@0.1.1.1/sqlite.bend as Sqlite
 
 def main() -> IO(Unit):
   do IO<Unit>:
@@ -20,7 +20,7 @@ def main() -> IO(Unit):
 
 `db.open` opens or creates a file; `":memory:"` creates an in-memory database. Prepare accepts exactly one SQL statement. Bind values with `stmt.bind.int`, `.text`, `.blob`, or `.null`; bind indexes start at 1. `stmt.step` returns `True` for a row and `False` when done. Read columns only on a row; column indexes start at 0. `stmt.column.kind` returns SQLite's kind codes: 1 integer, 2 float, 3 text, 4 blob, 5 null. Integer methods accept unsigned 32-bit values; read a wider or negative integer as text. Blob arguments and results use `(byte count, Array<U32>)`, four octets per word in little-endian order. `stmt.reset` retains bindings.
 
-Database and statement IDs are opaque. Finalize every statement before closing its database; closing with live statements returns `SQLITE_BUSY`. Every effect returns `Result` with a SQLite error code and message. Handles and SQLite's filesystem, transaction, and SQL semantics are foreign trust assumptions: Bend proofs cannot verify them. The smoke check covers parameter binding, a table insert and select, reset, column reads, invalid handles, and multiple-statement rejection.
+Database and statement IDs are opaque. They are given out in turn, and after 2^32 - 1 of them the count starts over, skipping the IDs still open. A closed or finalized ID is answered `bad handle` until the count reaches it again and gives it to a new handle, so do not keep one. An ID that was held for a long time can come back soon after it is closed. Finalize every statement before closing its database; closing with live statements returns `SQLITE_BUSY`. Every effect returns `Result` with a SQLite error code and message. Handles and SQLite's filesystem, transaction, and SQL semantics are foreign trust assumptions: Bend proofs cannot verify them. The smoke check covers parameter binding, a table insert and select, reset, column reads, invalid handles, and multiple-statement rejection.
 
 | def | result |
 |---|---|
