@@ -24,13 +24,23 @@ Bend uses `BigInt` from `../bigint.bend`, C uses OpenSSL `BIGNUM`, Rust uses `nu
 
 ## Results
 
-Apple M4 Pro, macOS, 2026-12-30. Bend 2.0.40, Apple clang 21.0.0 with OpenSSL 3.6.5, rustc 1.100.1, Bun 1.4.4, Node 24.22.1, Python 3.15.2. Best elapsed time in milliseconds for each complete loop, three samples each.
+Apple M4 Pro, macOS, 2026-12-31. Bend 2.0.40, Apple clang 21.0.0 with OpenSSL 3.6.5, rustc 1.100.1, Bun 1.4.4, Node 24.22.1, Python 3.15.2. Best elapsed time in milliseconds for each complete loop, three samples each.
 
 | variant | mul ms | div ms | read ms | show ms |
 |---|---:|---:|---:|---:|
-| C | 0.525 | 0.392 | 8.745 | 66.788 |
-| Rust | 0.646 | 0.501 | 7.743 | 15.865 |
-| Bun | 1.156 | 0.501 | 6.513 | 24.834 |
-| Node | 1.824 | 1.336 | 7.382 | 16.858 |
-| Python | 2.982 | 1.156 | 10.727 | 24.367 |
-| Bend | 45.769 | 24.201 | 62.149 | 107.061 |
+| C | 0.518 | 0.383 | 8.584 | 66.569 |
+| Rust | 0.724 | 0.493 | 7.310 | 15.776 |
+| Bun | 1.166 | 0.502 | 6.586 | 24.863 |
+| Node | 1.932 | 1.326 | 7.329 | 16.708 |
+| Python | 2.964 | 1.146 | 10.887 | 23.250 |
+| Bend | 14.068 | 10.905 | 50.960 | 108.799 |
+
+The previous Bend version took 46.599, 24.088, 62.093 and 108.311 ms respectively.
+The array division trial alone took 7.021 ms. The shipped code also checks the
+quotient and remainder by multiplication and falls back to list division on a
+failed check. No law proves that the trial never falls back.
+
+For 16 decimal digits divided by 8, division took 1.932 ms (previously 1.951).
+Multiplication took 2.546 ms (previously 3.671). Showing the 16-digit number took
+21.591 ms instead of 23.675. For the full input, constructing the output string
+still requires one list cell per character.
