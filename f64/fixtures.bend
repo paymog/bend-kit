@@ -62,6 +62,16 @@ def run.part0() -> IO(Unit):
     fx("to_u32_subnormal", show.t3(F.F64.to_u32(bits(2147483648, 1))), show.t3(Some{0}))
 
 def run() -> IO(Unit):
+  +half = bits(1017118720, 0)
+  +tiny = bits(0, 1)
+  +max = bits(2146435071, 4294967295)
+  +neg = bits(2147483648, 0)
   do IO<Unit>:
     run.part0()
-    IO.print("PASS 19 fixtures")
+    fx("round_each_add", show.t2(F.Parts.finish(F.Parts.add(F.Parts.add(F.F64.parts(one()), half), half))), show.t2(one()))
+    fx("odd_tie", show.t2(F.Parts.finish(F.Parts.add(F.F64.parts(one()), bits(1072693248, 3)))), show.t2(bits(1073741824, 2)))
+    fx("subnormal_carry", show.t2(F.Parts.finish(F.Parts.add(F.F64.parts(bits(1048575, 4294967295)), tiny))), show.t2(bits(1048576, 0)))
+    fx("negative_zero", show.t2(F.Parts.finish(F.Parts.add(F.F64.parts(neg), neg))), show.t2(neg))
+    fx("overflow", show.t2(F.Parts.finish(F.Parts.add(F.F64.parts(max), max))), show.t2(F.F64.inf()))
+    fx("opposite_infinities", show.t2(F.Parts.finish(F.Parts.add(F.F64.parts(F.F64.inf()), F.F64.neg(F.F64.inf())))), show.t2(F.F64.nan()))
+    IO.print("PASS 25 fixtures")
