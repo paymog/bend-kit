@@ -3,9 +3,9 @@
 import Base
 import ../hairpin.bend as Hairpin
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
-import bend-kit-http@0.50.4.0/pure.bend as Pure
-import bend-kit-time@0.6.3.0/time.bend as Time
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-http@0.50.7.0/pure.bend as Pure
+import bend-kit-time@0.6.4.0/time.bend as Time
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
 # A failed request scores 0, so it changes the checksum.
 def score(r: Result<&1, &1, Hairpin.Err, Pure.Res>) -> U32:

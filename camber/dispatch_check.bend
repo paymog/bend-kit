@@ -1,9 +1,9 @@
 # Compiled public application consumer; no listener and no transport simulation.
 import Base
 import ./camber.bend as C
-import bend-kit-http@0.50.4.0/pure.bend as Pure
-import bend-kit-router@0.3.1.0/router.bend as R
-import bend-kit-bytes@0.4.4.0/bytes.bend as B
+import bend-kit-http@0.50.7.0/pure.bend as Pure
+import bend-kit-router@0.3.2.0/router.bend as R
+import bend-kit-bytes@0.4.6.0/bytes.bend as B
 
 def require(ok: Bool, label: String) -> IO(Unit):
   match ok:

@@ -2,8 +2,8 @@
 import Base
 import ./camber.bend as Camber
 import ./ledger.bend as Book
-import bend-kit-files@0.6.4.0/files.bend as Files
-import bend-kit-files@0.6.4.0/pure.bend as FilePath
+import bend-kit-files@0.6.5.0/files.bend as Files
+import bend-kit-files@0.6.5.0/pure.bend as FilePath
 import ./dispatch_check.bend as Dispatch
 import ./response_check.bend as Response
 import ./scoped_check.bend as Scoped
