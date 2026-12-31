@@ -34,12 +34,9 @@ def spin(+fuel: Nat, fix: Loop.Fixed, next: R.Qa) -> Input.Answer():
   Loop.Fixed{+src, +env, +init, +start, +lead, +asc, +cap, +depth} = fix
   Loop.iterate(fuel, Loop.Fixed{src, env, init, start, lead, asc, cap, depth}, R.qa.spin(next, fuel, Input.source.len(src), cap))
 
-def drive(+f: Nat, fix: Loop.Fixed, +tab: T.Tree<R.Tr>, +ix: R.Trie<List<&2, R.Ix>>, +n: U32, +row: U32,
-    +i: U32, +c: U32, +w: U32, -ar: R.Ar, +flag: Bool) ->
-    {Loop.iterate(1n+f, fix, live(fix, tab, ix, n, row, i, R.Dc{c, w}, ar, flag)) ==
-      spin(f, fix, advance(fix, tab, ix, n, row, (i + w : U32), ar, c)) : Input.Answer()}:
-  Loop.Fixed{_, Cache.Machine{_, _, _, _}, _, _, _, _, _, _} = fix
-  {==}
+def once(+f: Nat, +fix: Loop.Fixed, +tab: T.Tree<R.Tr>, +ix: R.Trie<List<&2, R.Ix>>, +n: U32, +row: U32,
+    +j: U32, +c: U32, ar: R.Ar) -> Input.Answer():
+  spin(f, fix, advance(fix, tab, ix, n, row, j, ar, c))
 
 def CacheCap(fix: Loop.Fixed) -> U32:
   Loop.Fixed{_, _, _, _, _, _, cap, _} = fix
@@ -149,25 +146,22 @@ def resumed(+fuel: Nat, fix: Loop.Fixed, +tab: T.Tree<R.Tr>, +ix: R.Trie<List<&2
     Input.drop.scalars(walked, s, valid), place, rd, cursor)
 
 def step(+fuel: Nat, +fix: Loop.Fixed, +tab: T.Tree<R.Tr>, +ix: R.Trie<List<&2, R.Ix>>, +n: U32, +row: U32,
-    +i: U32, +w: U32, +c: U32, +dc: R.Dc, -ar: R.Ar, +flag: Bool, +s: String, +p: U32, +st: R.Vm, +ref: R.Vm,
+    +i: U32, +w: U32, +c: U32, +dc: R.Dc, -ar: R.Ar, +s: String, +p: U32, +st: R.Vm, +ref: R.Vm,
     moved: {advance(fix, tab, ix, n, row, (i + w : U32), ar, c) == live(fix, tab, ix, n, row, (i + w : U32), dc, ar, True{}) : R.Qa},
     scalar: {Pike.ref(SCon{Chr{c}, s}, Loop.runner(fix), p, ref) == Pike.ref(s, Loop.runner(fix), (p + 1 : U32), st) : Answer.Answer()},
     enough: N.le(1n+String.length(s), fuel), valid: S.scalars(s), below: Below(fuel, fix, tab, ix, n, row, ar, st),
     spun: Spin.After(fuel, Loop.source(fix), s, (p + 1 : U32), (i + w : U32), tab, ix, n, row, CacheCap(fix), R.QLive{ar},
       spin.state(fuel, fix, tab, ix, n, row, (i + w : U32), dc, ar), Engine(fix), Init(fix), st)) ->
-    {Loop.iterate(1n+fuel, fix, live(fix, tab, ix, n, row, i, R.Dc{c, w}, ar, flag)) == Loop.model(fix, SCon{Chr{c}, s}, p, ref) : Input.Answer()}:
+    {once(fuel, fix, tab, ix, n, row, (i + w : U32), c, ar) == Loop.model(fix, SCon{Chr{c}, s}, p, ref) : Input.Answer()}:
   +j = (i + w : U32)
   +q = (p + 1 : U32)
-  -call = Loop.iterate(1n+fuel, fix, live(fix, tab, ix, n, row, i, R.Dc{c, w}, ar, flag))
   -raw = advance(fix, tab, ix, n, row, j, ar, c)
   -after = live(fix, tab, ix, n, row, j, dc, ar, True{})
-  -mid = spin(fuel, fix, raw)
   -want = Loop.model(fix, SCon{Chr{c}, s}, p, ref)
-  Equal.trans(Input.Answer(), call, mid, want, drive(fuel, fix, tab, ix, n, row, i, c, w, ar, flag),
-    (%Equal.sym(R.Qa, raw, after, moved) : {spin(fuel, fix, _) == want : Input.Answer()};
-      %Equal.sym(Answer.Answer(), Pike.ref(SCon{Chr{c}, s}, Loop.runner(fix), p, ref), Pike.ref(s, Loop.runner(fix), q, st), scalar) :
-        {spin(fuel, fix, after) == Input.output(Loop.whole(fix), _) : Input.Answer()};
-      resumed(fuel, fix, tab, ix, n, row, ar, s, q, j, dc, st, enough, valid, below, spun)))
+  (%Equal.sym(R.Qa, raw, after, moved) : {spin(fuel, fix, _) == want : Input.Answer()};
+    %Equal.sym(Answer.Answer(), Pike.ref(SCon{Chr{c}, s}, Loop.runner(fix), p, ref), Pike.ref(s, Loop.runner(fix), q, st), scalar) :
+      {spin(fuel, fix, after) == Input.output(Loop.whole(fix), _) : Input.Answer()};
+    resumed(fuel, fix, tab, ix, n, row, ar, s, q, j, dc, st, enough, valid, below, spun))
 
 def eligible(+c: U32, +row: U32, +cap: U32, +d: U32, +w: U32,
     ascii: {U32.is_lt(c, 128) == True{} : Bool}, inside: {U32.is_lt(row, cap) == True{} : Bool}) ->
@@ -187,7 +181,7 @@ def affine.read(+tab: T.Tree<R.Tr>, +row: U32, +c: U32, same: {T.read(R.Tr, tab,
 # The warm identity branch changes only the cursor, first by its affine hit
 # and then by the certified ASCII run. The capture arrays and row stay live.
 def round(+fuel: Nat, fix: Loop.Fixed, +rows: T.Tree<R.Sk>, +tab: T.Tree<R.Tr>, +ix: R.Trie<List<&2, R.Ix>>,
-    +n: U32, +row: U32, +hist: Cache.History, +i: U32, +w: U32, +c: U32, +d: U32, +dw: U32, -ar: R.Ar, +flag: Bool, +tail: String, +p: U32,
+    +n: U32, +row: U32, +hist: Cache.History, +i: U32, +w: U32, +c: U32, +d: U32, +dw: U32, -ar: R.Ar, +tail: String, +p: U32,
     +xs: List<&2, R.Th>, +best: Maybe<&2, List<&2, Maybe<&2, U32>>>, +ref: R.Vm, +last: U32,
     +lastEq: {last == R.seed.id() : U32}, +fit: N.le(Same.count(xs), U32.to_nat(last)),
     +named: {R.vm.key(R.Vm{xs, best}) == T.read(R.Sk, rows, row) : R.Sk}, +code: Refine.Code(Engine(fix)), +tags: Refine.Tags(Engine(fix)),
@@ -200,7 +194,7 @@ def round(+fuel: Nat, fix: Loop.Fixed, +rows: T.Tree<R.Sk>, +tab: T.Tree<R.Tr>, 
     +read: Input.Read(Loop.source(fix), (i + w : U32), R.Dc{d, dw}),
     cursor: Input.Aligned(Loop.source(fix), SCon{Chr{d}, tail}, (p + 1 : U32), (i + w : U32), R.Dc{d, dw}),
     below: Below(fuel, fix, tab, ix, n, row, ar, R.Vm{xs, best})) ->
-    {Loop.iterate(1n+fuel, fix, live(fix, tab, ix, n, row, i, R.Dc{c, w}, ar, flag)) ==
+    {once(fuel, fix, tab, ix, n, row, (i + w : U32), c, ar) ==
       Loop.model(fix, SCon{Chr{c}, SCon{Chr{d}, tail}}, p, ref) : Input.Answer()}:
   Loop.Fixed{+src, +env, +init, +start, +lead, +asc, +cap, +depth} = fix
   (+ascii, (+inside, +stored)) = hit
@@ -210,7 +204,7 @@ def round(+fuel: Nat, fix: Loop.Fixed, +rows: T.Tree<R.Sk>, +tab: T.Tree<R.Tr>, 
   +q = (p + 1 : U32)
   +j = (i + w : U32)
   +rowFit = N.lt_of_lt_of_le(U32.to_nat(row), U32.to_nat(cap), L.pow2(depth), Word.lt.nat(row, cap, inside), capFit)
-  step(fuel, k, tab, ix, n, row, i, w, c, dc, ar, flag, s, p, R.Vm{xs, best}, ref,
+  step(fuel, k, tab, ix, n, row, i, w, c, dc, ar, s, p, R.Vm{xs, best}, ref,
     physical(k, tab, ix, n, row, j, c, dc, ar, read, eligible(c, row, cap, d, dw, ascii, inside),
       affine.read(tab, row, c, stored), Hit.row(row, c, depth, dep, rowFit, Word.lt.nat(c, 128, ascii)), status),
     scalar(k, tail, p, c, d, xs, best, ref, rows, n, row, last, lastEq, fit, named, code, tags,
