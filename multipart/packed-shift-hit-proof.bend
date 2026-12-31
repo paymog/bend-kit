@@ -1,8 +1,9 @@
 import Base
-import bend-kit-bytes@0.4.4.0/bytes.bend as B
+import bend-kit-bytes@0.4.6.0/bytes.bend as B
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 import ../bytes/hub-proof.bend as Hub
+import ../bytes/find-proof.bend as Block
 import ../bytes/search-proof.bend as Search
 import ../bytes/search-hit-proof.bend as Hit
 import ./packed-append-proof.bend as Bytes
@@ -54,4 +55,4 @@ def bridge(+v: Bytes.View, r: Bytes.View, +p: U32, +d: String, +bound: Nat, cv: 
     aligned: {Search.seek(Bytes.observe(v), d, 0n) == Shift.shifted(U32.to_nat(p), Search.seek(Bytes.observe(r), d, 0n)) : Maybe<&2, Nat>}) ->
     Shifted<v, r, p, d>:
   Bytes.View{+n, +t} = r
-  picked(Hub.find_from_tree(n, t, d, 0), v, Bytes.View{n, t}, p, d, bound, cv, cr, fv, fr, wide, nf, Hub.find_from_bridge(n, t, d, 0), aligned)
+  picked(Hub.find_from_tree(n, t, d, 0), v, Bytes.View{n, t}, p, d, bound, cv, cr, fv, fr, wide, nf, Block.find_bridge(n, t, d), aligned)

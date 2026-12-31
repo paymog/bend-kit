@@ -1,5 +1,5 @@
 import Base
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import ./multipart.bend as Mp
 import ./form.bend as Form
 import ./fixtures.bend as Fx

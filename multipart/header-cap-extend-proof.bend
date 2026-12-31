@@ -1,5 +1,5 @@
 import Base
-import bend-kit-bytes@0.4.4.0/bytes.bend as B
+import bend-kit-bytes@0.4.6.0/bytes.bend as B
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 import ../bytes/search-proof.bend as Search
@@ -7,6 +7,7 @@ import ../bytes/copy-model.bend as Copy
 import ../bytes/search-resume-proof.bend as Resume
 import ./search-index-proof.bend as Index
 import ../bytes/hub-proof.bend as Hub
+import ../bytes/find-proof.bend as Block
 import ./multipart.bend as Mp
 import ./packed-append-proof.bend as Bytes
 import ./packed-search-extend-proof.bend as Find
@@ -63,7 +64,7 @@ def packed(+v: Bytes.View, +d: String, +dlen: U32, +cap: U32, +pending_cap: U32,
   +p : Bytes.View = Bytes.View{n, t}
   +needle : String = "\r\n\r\n"
   +r = Hub.find_from_tree(n, t, needle, 0)
-  +e = Hub.find_from_bridge(n, t, needle, 0)
+  +e = Block.find_bridge(n, t, needle)
   -f = B.find(Bytes.wire(p), needle)
   +r_eq = Equal.cong(B.Bytes & Maybe<&2, U32>, Maybe<&2, Nat>, Search.result, f, (Bytes.wire(p), r), e)
   +see = Find.seek(p, needle, bound, valid, room, wide, nf)

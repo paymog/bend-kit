@@ -7,7 +7,7 @@ import ../bytes/append-proof.bend as Packed
 import ../bytes/ascii-proof.bend as ASCII
 import ../bytes/hub-proof.bend as Hub
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import ../bytes/bytes.bend as Local
 import ../bytes/decimal-proof.bend as D
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
