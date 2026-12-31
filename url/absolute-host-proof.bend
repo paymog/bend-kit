@@ -3,7 +3,10 @@ import ./url.bend as U
 import ./take-proof.bend as Take
 import ./authority-proof.bend as Auth
 import ../netip/show-string-proof.bend as S
+import ./split-proof.bend as Split
 import ../netip/show-octet-proof.bend as Port
+import ../text/patch-decimal-proof.bend as Patch
+import ../bytes/decimal-proof.bend as Dec
 import bend-mathlib@0.8.0.0/bool.bend as B
 
 # Ordinary registered hosts have no colon; bracketed literals use the
@@ -45,10 +48,30 @@ def present(+p: U32, s: String, e: {U32.read(s) == Some{p} : Maybe<&2, U32>}) ->
       Empty.absurd({True{} == False{} : Bool}, B.false_ne_true(
         Equal.cong(Maybe<&2, U32>, Bool, m => some(m), None{}, Some{p}, e)))
     case SCon{c,t}: {==}
+
+def read.head(+n: U32, +s: String, h: {Port.head(s) == True{} : Bool}, read: {U32.read.go(s, 0) == Some{n} : Maybe<&2, U32>}) ->
+  {U32.read(s) == Some{n} : Maybe<&2, U32>}:
+  match s:
+    case SNil{}:
+      Empty.absurd({U32.read(SNil{}) == Some{n} : Maybe<&2, U32>}, B.false_ne_true()(h))
+    case SCon{c, t}:
+      read
+
+def read.show(+n: U32, z: Bool, e: {U32.is_zero(n) == z : Bool},
+  read: {U32.read.go(U32.show.if(n, z), 0) == Some{n} : Maybe<&2, U32>}) -> {U32.read(U32.show.if(n, z)) == Some{n} : Maybe<&2, U32>}:
+  match z:
+    case True{}:
+      read
+    case False{}:
+      read.head(n, U32.show.go(10n, n, SNil{}), Port.head.go(10n, n, SNil{}, Dec.zero_of_le(Dec.divide(10n, n), Dec.divide_zero(n)), e), read)
+
+def number(+n: U32) -> {U32.read(U32.show(n)) == Some{n} : Maybe<&2, U32>}:
+  read.show(n, U32.is_zero(n), {==}, Patch.shown(n))
+
 def port(+p: U32, +d: Maybe<&2, U32>, h: {U32.is_le(p, 65535) == True{} : Bool}) ->
   {U.abs.port(U32.show(p), d) == Some{p} : Maybe<&2, U32>}:
   +ps = U32.show(p)
-  +read = Port.number(p)
+  +read = number(p)
   %Equal.sym(Bool, String.is_empty(ps), False{}, present(p, ps, read)) : {Bool.pick(Maybe<&2, U32>, _, d, U.abs.port.num(U32.read(ps))) == Some{p} : Maybe<&2, U32>}
   %Equal.sym(Maybe<&2, U32>, U32.read(ps), Some{p}, read) : {U.abs.port.num(_) == Some{p} : Maybe<&2, U32>}
   %Equal.sym(Bool, U32.is_le(p, 65535), True{}, h) : {Bool.pick(Maybe<&2, U32>, _, Some{p}, None{}) == Some{p} : Maybe<&2, U32>}
@@ -107,7 +130,7 @@ def plain.head(+c: U32, +tail: String, m: Bool, +e: {U32.is_eq(c, 91) == m : Boo
   {U32.is_eq(c, 91) == False{} : Bool}:
   Equal.trans(Bool, U32.is_eq(c, 91), m, False{}, e,
     Equal.trans(Bool, m, String.starts_with(SCon{Chr{c}, tail}, "["), False{},
-      Equal.sym(Bool, String.starts_with(SCon{Chr{c}, tail}, "["), m, S.starts.char('[', Chr{c}, tail, m, e)), no))
+      Equal.sym(Bool, String.starts_with(SCon{Chr{c}, tail}, "["), m, Split.starts.char('[', Chr{c}, tail, m, e)), no))
 
 def plain.addr(+h: String, +p: U32, +scheme: String, +t: String, cl: S.Clean(':', h), ne: {String.is_empty(h) == False{} : Bool},
   +no: {String.starts_with(h, "[") == False{} : Bool}, lower: {String.to_lower(h) == h : String},
