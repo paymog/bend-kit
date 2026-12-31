@@ -59,16 +59,16 @@ def bad_short(+e: U32,+s: String,+o: U32,+n: Nat,not_u: {U32.is_eq(e,117) == Fal
   +t : String = SCon{Chr{e},s}
   +p : String = SCon{Chr{92},t}
   +c : P.Cur = P.Cur{p,o,n}
-  Fail.char_fail(c,Fail.raw_plain(92,t,o,n,{==}),Fail.syntax_u(c,Fail.prefix_miss(p,o,n,short_prefix(e,s,not_u))),short_miss(e,s,o,n,bad))
+  Fail.char_fail(t,o,n,Fail.syntax_u(c,Fail.prefix_miss(p,o,n,short_prefix(e,s,not_u))),short_miss(e,s,o,n,bad))
 
 def no_escape(+o: U32,+n: Nat) -> Fail.Failure<U32,J.str.char(P.Cur{"\\",o,n})>:
   +c : P.Cur = P.Cur{"\\",o,n}
-  Fail.char_fail(c,Fail.raw_plain(92,SNil{},o,n,{==}),Fail.syntax_u(c,Fail.prefix_miss("\\",o,n,{==})),Fail.Failed{U32.add(o,1),"escape",{==}})
+  Fail.char_fail(SNil{},o,n,Fail.syntax_u(c,Fail.prefix_miss("\\",o,n,{==})),Fail.Failed{U32.add(o,1),"escape",{==}})
 
 def bad_unit(+s: String,+o: U32,+n: Nat,bad: Look.BadHex<s>) -> Fail.Failure<U32,J.str.char(P.Cur{"\\u" ++ s,o,n})>:
   +t : String = SCon{Chr{117},s}
   +c : P.Cur = P.Cur{"\\u" ++ s,o,n}
-  Fail.char_fail(c,Fail.raw_plain(92,t,o,n,{==}),Fail.syntax_u(c,HexBad.unit(s,o,n,bad)),short_miss(117,s,o,n,{==}))
+  Fail.char_fail(t,o,n,Fail.syntax_u(c,HexBad.unit(s,o,n,bad)),short_miss(117,s,o,n,{==}))
 
 def no_quote_bit(b: Bool,+c: U32,test: {U32.is_eq(c,34) == b : Bool},yes: {Bool.not(b) == True{} : Bool}) -> {U32.is_eq(c,34) == False{} : Bool}:
   match b:

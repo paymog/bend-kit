@@ -22,12 +22,12 @@ After each timer stops, the program computes `h = h*31 + c` from zero in wrappin
 
 ## Results
 
-M4 Pro, macOS 27.2.1, 2026-12-30. Best of five runs. Times are in ms; `Nx` is the multiple of the fastest variant for that op.
+M4 Pro, macOS 27.2.1, 2026-12-31. Best of five runs. Times are in ms; `Nx` is the multiple of the fastest variant for that op.
 
 | op | Rust | Python | Bend |
 |---|---:|---:|---:|
-| parse | 1.6 (1.0x) | 7.0 (4.4x) | 4.0 (2.5x) |
-| encode | 0.6 (1.0x) | 5.8 (9.7x) | 4.0 (6.7x) |
+| parse | 1.5 (1.0x) | 7.4 (4.8x) | 4.4 (2.9x) |
+| encode | 0.548 (1.0x) | 6.005 (11.0x) | 4.647 (8.5x) |
 
 Versions: Bend 2.0.40, Rust 1.100.1 with `csv` 1.4.0, Python 3.15.2.
 
@@ -44,5 +44,5 @@ C and JavaScript are left out. Their standard libraries have no CSV codec.
 ## Caveats
 
 - `Csv.encode` copies each run into one output buffer. Short runs at unaligned offsets still use byte copies.
-- Bend's `IO.now` counts in whole ms. The other languages use sub-ms clocks.
+- Bend uses `Time.mono` rather than rounding the clock to whole milliseconds. `Csv.encode` consumes its input rows as it builds the output. There is no separate row-list release before the timer stops. A split timing measured 2.8 ms to build the pieces and 2.0 ms to emit them.
 - These are micro-benchmarks on one machine.

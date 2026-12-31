@@ -12,6 +12,7 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 - `oauth2` 0.23.0.0: parse token replies about four times faster. `Token` now owns its access token as UTF-8 bytes and is no longer copyable.
 - `http` 0.50.5.0: scan four header bytes at a time when they cannot change the field boundaries.
+- `parse` 0.2.1.0: avoid trying escape parsers on ordinary JSON text and closing quotes.
 - `bytes` 0.4.5.0: `find` skips 16 bytes at a time when none can start a match.
 - `netip` 0.1.2.0: parse IPv4, IPv6, and CIDR text in one pass.
 - `markdown` 0.3.14.0: render HTML faster by scanning runs of text and writing escaped output directly into packed words.
