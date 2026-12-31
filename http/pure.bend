@@ -476,32 +476,58 @@ def scan.folded(empty: Bool, w: U32) -> Bool:
   +c = ((w >> 8n) .&. 255 : U32)
   Bool.and(Bool.not(empty), Bool.or(U32.is_eq(c, 32), U32.is_eq(c, 9)))
 
+def scan.text(+c: U32) -> Bool:
+  Bool.and(Bool.not(U32.is_eq(c, 10)), Bool.not(U32.is_eq(c, 58)))
+
+# The low byte must set ns. The other three can be spaces once ne is known.
+def scan.plain(+v: U32) -> Bool:
+  +c = Bytes.b8(v)
+  Bool.and(Bool.not(is_sp(c)), Bool.and(scan.text(c), Bool.and(scan.text(Bytes.b8((v >> 8n : U32))),
+    Bool.and(scan.text(Bytes.b8((v >> 16n : U32))), scan.text(Bytes.b8((v >> 24n : U32)))))))
+
+def scan.next(+i: U32, lf: Bool, +ne: U32, r: Array<U32> & U32) -> Bool & (Array<U32> & U32):
+  (a, +cur) = r
+  +ok = Bool.and(U32.is_eq((i .&. 3 : U32), 3), Bool.and(Bool.not(lf), Bool.not(U32.is_eq(ne, 0))))
+  (Bool.and(ok, scan.plain(cur)), (a, cur))
+
 # One pass from the last octet to the first. lf: octet i + 1 ended a line, so the line after it is whole.
 # w: the octets after i, the next one lowest. e: the line end. col: its first colon. vs, ve: its trimmed value.
 # ns: the last octet read that is not a space. ne: the end of the trimmed line, or 0.
-def scan(n: Nat, lf: Bool, r: Array<U32> & U32, +i: U32, +w: U32, +e: U32, +col: U32, +vs: U32, +ve: U32, +ns: U32, +ne: U32, bad: Bool, h: Headers) -> Scan:
-  match n lf:
-    case 0n _:
-      (a, c) = r
+def scanw(n: Nat, r: Bool & (Array<U32> & U32), lf: Bool, +i: U32, +w: U32, +e: U32, +col: U32, +vs: U32, +ve: U32, +ns: U32, +ne: U32, bad: Bool, h: Headers) -> Scan:
+  match n r lf:
+    case 0n Tuple{_, Tuple{a, _}} _:
       Scan{a, e, bad, h}
-    case 1n+p True{}:
-      (a, +c) = r
+    case 4n+p Tuple{True{}, Tuple{a, cur}} _:
+      +j = (i - 3 : U32)
+      +k = (j - 1 : U32)
+      scanw(p, scan.next(k, False{}, ne, Array.get(U32, a, ((U32.max(j, 1) - 1) >> 2n : U32))), False{}, k, cur, e, col, vs, ve, j, ne, bad, h)
+    case 1n+p Tuple{_, Tuple{a, cur}} True{}:
+      +c = Bytes.b8(U32.shrn(cur, Bytes.shift(i)))
       +j = (i + 1 : U32)
       +e2 = Bool.pick(U32, U32.is_eq(c, 13), i, j)
       +cl = U32.is_eq(c, 58)
       +em = U32.is_eq(e, (i + 2 : U32))
-      scan(p, U32.is_eq(c, 10), Bytes.peek(a, (U32.max(i, 1) - 1 : U32)), (i - 1 : U32), ((w << 8n) .|. c : U32), e2,
-        Bool.pick(U32, cl, i, e2), Bool.pick(U32, cl, j, 0), Bool.pick(U32, cl, j, 0), i, Bool.pick(U32, is_sp(c), 0, j),
+      +k = (i - 1 : U32)
+      +l = U32.is_eq(c, 10)
+      +end = Bool.pick(U32, is_sp(c), 0, j)
+      scanw(p, scan.next(k, l, end, Array.get(U32, a, ((U32.max(i, 1) - 1) >> 2n : U32))), l, k, ((w << 8n) .|. c : U32), e2,
+        Bool.pick(U32, cl, i, e2), Bool.pick(U32, cl, j, 0), Bool.pick(U32, cl, j, 0), i, end,
         Bool.or(bad, scan.folded(em, w)), scan.push(em, w, (i + 2 : U32), col, vs, ve, h))
-    case 1n+p False{}:
-      (a, +c) = r
+    case 1n+p Tuple{_, Tuple{a, cur}} False{}:
+      +c = Bytes.b8(U32.shrn(cur, Bytes.shift(i)))
       +j = (i + 1 : U32)
       +cl = U32.is_eq(c, 58)
       +sp = is_sp(c)
       +no = U32.is_eq(ne, 0)
-      scan(p, U32.is_eq(c, 10), Bytes.peek(a, (U32.max(i, 1) - 1 : U32)), (i - 1 : U32), ((w << 8n) .|. c : U32), e,
+      +k = (i - 1 : U32)
+      +l = U32.is_eq(c, 10)
+      +end = Bool.pick(U32, Bool.and(no, Bool.not(sp)), j, ne)
+      scanw(p, scan.next(k, l, end, Array.get(U32, a, ((U32.max(i, 1) - 1) >> 2n : U32))), l, k, ((w << 8n) .|. c : U32), e,
         Bool.pick(U32, cl, i, col), Bool.pick(U32, cl, Bool.pick(U32, no, j, ns), vs), Bool.pick(U32, cl, Bool.pick(U32, no, j, ne), ve),
-        Bool.pick(U32, sp, ns, i), Bool.pick(U32, Bool.and(no, Bool.not(sp)), j, ne), bad, h)
+        Bool.pick(U32, sp, ns, i), end, bad, h)
+
+def scanw.from(+n: U32, +i: U32, r: Array<U32> & U32) -> Scan:
+  scanw(U32.to_nat(n), scan.next(i, False{}, 0, r), False{}, i, 0, n, n, 0, 0, 0, 0, False{}, HEnd{})
 
 # Point each field at the block that holds it, so a read never walks the whole head.
 def scan.place(h: Headers, +ws: Block, +base: U32) -> Headers:
@@ -566,7 +592,7 @@ def head.unique(h: Head) -> Head:
 def head.packed(+n: U32, r: Array<U32> & Block) -> Head:
   (a, ws) = r
   +i = (n - 1 : U32)
-  head.unique(head.scanned(ws, scan(U32.to_nat(n), False{}, Bytes.peek(a, i), i, 0, n, n, 0, 0, 0, 0, False{}, HEnd{})))
+  head.unique(head.scanned(ws, scanw.from(n, i, Array.get(U32, a, (i >> 2n : U32)))))
 
 def head.some(+n: U32, a: Array<U32>, some: Bool) -> Head:
   match some:
