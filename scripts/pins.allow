@@ -3,6 +3,8 @@
 bend-kit-bytes@0.4.4.0  # #2112 re-pins the siblings.
 bend-kit-http@0.50.4.0  # #2112 re-pins the siblings.
 bend-kit-collections@0.4.0.0  # #1971 corrects the scheduler README with its next release.
+bend-kit-hash@0.4.4.0  # #2112 re-pins the siblings.
+bend-kit-int@0.3.2.0  # #2112 re-pins the siblings.
 bend-kit-netip@0.1.1.0  # #2112 re-pins the root README.
 bend-kit-markdown@0.3.13.0  # #2112 re-pins the siblings.
 bend-kit-f64@0.1.5.0  # #2112 re-pins the siblings.

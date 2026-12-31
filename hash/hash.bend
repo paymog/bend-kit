@@ -4333,15 +4333,20 @@ def crc.tab15(i: U32) -> U32:
     case 254: 2736367686
     case _: 225524183
 
-def crc.block(h: U32, +m: W64, +n: W64) -> U32:
-  W64{+hi, +lo} = m
-  W64{+nh, +nl} = n
-  +x = (h .^. lo : U32)
-  +p = (((crc.tab15((x .&. 255 : U32)) .^. crc.tab14(((x >> 8n) .&. 255 : U32))) .^. crc.tab13(((x >> 16n) .&. 255 : U32))) .^. crc.tab12((x >> 24n : U32)) : U32)
+def crc.move(+x: U32) -> U32:
+  (((crc.tab15((x .&. 255 : U32)) .^. crc.tab14(((x >> 8n) .&. 255 : U32))) .^. crc.tab13(((x >> 16n) .&. 255 : U32))) .^. crc.tab12((x >> 24n : U32)) : U32)
+
+def crc.mix(p: U32, +hi: U32, +nl: U32, +nh: U32) -> U32:
   +q = (((crc.tab11((hi .&. 255 : U32)) .^. crc.tab10(((hi >> 8n) .&. 255 : U32))) .^. crc.tab9(((hi >> 16n) .&. 255 : U32))) .^. crc.tab8((hi >> 24n : U32)) : U32)
   +r = (((crc.tab7((nl .&. 255 : U32)) .^. crc.tab6(((nl >> 8n) .&. 255 : U32))) .^. crc.tab5(((nl >> 16n) .&. 255 : U32))) .^. crc.tab4((nl >> 24n : U32)) : U32)
   +s = (((crc.tab3((nh .&. 255 : U32)) .^. crc.tab2(((nh >> 8n) .&. 255 : U32))) .^. crc.tab1(((nh >> 16n) .&. 255 : U32))) .^. crc.tab((nh >> 24n : U32)) : U32)
   ((p .^. q) .^. (r .^. s) : U32)
+
+def crc.block(h: U32, +m: W64, +n: W64) -> U32:
+  W64{+hi, +lo} = m
+  W64{+nh, +nl} = n
+  +x = (h .^. lo : U32)
+  crc.mix(crc.move(x), hi, nl, nh)
 
 def crc.read16.hi(h: U32, +m: W64, r: Array<U32> & W64) -> Array<U32> & U32:
   (a, +v) = r
@@ -4362,6 +4367,200 @@ def crc.fold16(n: Nat, r: Array<U32> & U32, +i: U32) -> Array<U32> & U32:
     case 1n+p:
       crc.fold16(p, crc.read16(i, r), (i + 4 : U32))
 
+# Each table advances one nibble of the state by 32 zero bytes under 0xEDB88320.
+def crc.shift0(i: U32) -> U32:
+  match i:
+    case 0: 0
+    case 1: 4057597354
+    case 2: 952438037
+    case 3: 3374254271
+    case 4: 1904876074
+    case 5: 2152734592
+    case 6: 1229920063
+    case 7: 3096777365
+    case 8: 3809752148
+    case 9: 315503102
+    case 10: 3687921985
+    case 11: 705379563
+    case 12: 2459840126
+    case 13: 1665412052
+    case 14: 2858099563
+    case _: 1535190721
+
+def crc.shift1(i: U32) -> U32:
+  match i:
+    case 0: 0
+    case 1: 492400361
+    case 2: 984800722
+    case 3: 669758267
+    case 4: 1969601444
+    case 5: 1748817229
+    case 6: 1339516534
+    case 7: 1385040031
+    case 8: 3939202888
+    case 9: 4153547169
+    case 10: 3497634458
+    case 11: 3441476723
+    case 12: 2679033068
+    case 13: 2197266949
+    case 14: 2770080062
+    case _: 3091562455
+
+def crc.shift2(i: U32) -> U32:
+  match i:
+    case 0: 0
+    case 1: 250079441
+    case 2: 500158882
+    case 3: 321403251
+    case 4: 1000317764
+    case 5: 897076117
+    case 6: 642806502
+    case 7: 683121207
+    case 8: 2000635528
+    case 9: 2044243545
+    case 10: 1794152234
+    case 11: 1679261691
+    case 12: 1285613004
+    case 13: 1111952669
+    case 14: 1366242414
+    case _: 1602804927
+
+def crc.shift3(i: U32) -> U32:
+  match i:
+    case 0: 0
+    case 1: 4001271056
+    case 2: 126622817
+    case 3: 3924988273
+    case 4: 253245634
+    case 5: 3781604818
+    case 6: 143926435
+    case 7: 3874138547
+    case 8: 506491268
+    case 9: 4031708308
+    case 10: 431779301
+    case 11: 4156743925
+    case 12: 287852870
+    case 13: 4283876438
+    case 14: 379868455
+    case _: 4175091767
+
+def crc.shift4(i: U32) -> U32:
+  match i:
+    case 0: 0
+    case 1: 1012982536
+    case 2: 2025965072
+    case 3: 1151411480
+    case 4: 4051930144
+    case 5: 3454234408
+    case 6: 2302822960
+    case 7: 3038947640
+    case 8: 947265025
+    case 9: 68615433
+    case 10: 1085790225
+    case 11: 2094480153
+    case 12: 3388314145
+    case 13: 4120211753
+    case 14: 2972996657
+    case _: 2371139385
+
+def crc.shift5(i: U32) -> U32:
+  match i:
+    case 0: 0
+    case 1: 1894530050
+    case 2: 3789060100
+    case 3: 2436121606
+    case 4: 415364681
+    case 5: 1747831371
+    case 6: 4179201613
+    case 7: 2314580559
+    case 8: 830729362
+    case 9: 1097846928
+    case 10: 3495662742
+    case 11: 2696390804
+    case 12: 692198107
+    case 13: 1504585433
+    case 14: 3365561055
+    case _: 3094765277
+
+def crc.shift6(i: U32) -> U32:
+  match i:
+    case 0: 0
+    case 1: 1661458724
+    case 2: 3322917448
+    case 3: 2768792428
+    case 4: 1466852049
+    case 5: 879344629
+    case 6: 2439106713
+    case 7: 4066773437
+    case 8: 2933704098
+    case 9: 3453688966
+    case 10: 1758689258
+    case 11: 198487758
+    case 12: 4189235059
+    case 13: 2595585623
+    case 14: 1069356347
+    case _: 1555745823
+
+def crc.shift7(i: U32) -> U32:
+  match i:
+    case 0: 0
+    case 1: 2261290245
+    case 2: 3605011531
+    case 3: 1344835918
+    case 4: 1991327447
+    case 5: 4034507730
+    case 6: 2689671836
+    case 7: 647606169
+    case 8: 3982654894
+    case 9: 1806364843
+    case 10: 998400485
+    case 11: 3175804128
+    case 12: 2614313849
+    case 13: 488361596
+    case 14: 1295212338
+    case _: 3422278199
+
+def crc.double0(+x: U32) -> U32:
+  (crc.shift0((x .&. 15 : U32)) .^. crc.shift1((x >> 4n : U32)) : U32)
+
+def crc.double1(+x: U32) -> U32:
+  (crc.shift2((x .&. 15 : U32)) .^. crc.shift3((x >> 4n : U32)) : U32)
+
+def crc.double2(+x: U32) -> U32:
+  (crc.shift4((x .&. 15 : U32)) .^. crc.shift5((x >> 4n : U32)) : U32)
+
+def crc.double3(+x: U32) -> U32:
+  (crc.shift6((x .&. 15 : U32)) .^. crc.shift7((x >> 4n : U32)) : U32)
+
+def crc.shift(+x: U32) -> U32:
+  +a = crc.double0((x .&. 255 : U32))
+  +b = crc.double1(((x >> 8n) .&. 255 : U32))
+  +c = crc.double2(((x >> 16n) .&. 255 : U32))
+  +d = crc.double3((x >> 24n : U32))
+  (((a .^. b) .^. c) .^. d : U32)
+
+# The combined CRC is older advanced by 16 zero bytes, XOR newer.
+def crc.merge(older: U32, newer: U32) -> U32:
+  (crc.move(older) .^. newer : U32)
+
+def crc.inject(older: U32, r: Array<U32> & U32) -> Array<U32> & U32:
+  (a, v) = r
+  (a, (crc.shift(older) .^. v : U32))
+
+def crc.braid(n: Nat, +i: U32, older: U32, r: Array<U32> & U32) -> Array<U32> & U32:
+  match n:
+    case 0n:
+      (a, newer) = r
+      (a, crc.merge(older, newer))
+    case 1n+p:
+      (a, newer) = r
+      crc.braid(p, (i + 4 : U32), newer, crc.inject(older, crc.read16(i, (a, 0))))
+
+def crc.blocks(single: Bool, n: Nat, buf: Array<U32>) -> Array<U32> & U32:
+  match single:
+    case True{}: crc.fold16(n, (buf, 4294967295), 0)
+    case False{}: crc.braid(n, 0, 0, (buf, 4294967295))
+
 def crc.rest16(+len: U32, r: Array<U32> & U32) -> Bytes.Bytes & U32:
   (a, h) = r
   crc.rest(len, dfrom(~U32, ~crc.lane, U32.to_nat(((len >> 3n) .&. 1 : U32)), a, ((len >> 4n) << 2n : U32), h))
@@ -4371,7 +4570,7 @@ def crc.choose(short: Bool, +len: U32, buf: Array<U32>) -> Bytes.Bytes & U32:
     case True{}:
       crc.fin(bytewise(~U32, ~crc.byte, ~crc.word, Bytes.Bytes{len, buf}, 4294967295))
     case False{}:
-      crc.fin(crc.rest16(len, crc.fold16(U32.to_nat((len >> 4n : U32)), (buf, 4294967295), 0)))
+      crc.fin(crc.rest16(len, crc.blocks(U32.is_lt(len, 128), U32.to_nat((len >> 4n : U32)), buf)))
 
 def crc32(b: Bytes.Bytes) -> Bytes.Bytes & U32:
   Bytes.Bytes{+len, buf} = b
