@@ -139,7 +139,7 @@ def identity(+env: Cache.Machine, +whole: String, +xs: List<&2, R.Th>, +best: Ma
 
 def step(+f: Nat, fix: Loop.Fixed, snap: Cache.Snapshot, +hist: Cache.History, +ix: R.Trie<List<&2, R.Ix>>, +row: U32, +c: U32,
     +i: U32, +w: U32, +dc: R.Dc, +p: U32, +s: String, +xs: List<&2, R.Th>, +best: Maybe<&2, List<&2, Maybe<&2, U32>>>,
-    +ref: R.Vm, +flag: Bool, +base: T.Tree<R.Th>, +spare: T.Tree<R.Th>, +used: U32, +d: Nat,
+    +ref: R.Vm, +base: T.Tree<R.Th>, +spare: T.Tree<R.Th>, +used: U32, +d: Nat,
     +last: U32, lastEq: {last == R.seed.id() : U32}, fit: N.le(Same.count(xs), U32.to_nat(last)),
     rowEq: {(Col.offset(row, c) / 128 : U32) == row : U32},
     scalar: {Pike.ref(SCon{Chr{c}, s}, Loop.runner(fix), p, ref) ==
@@ -154,8 +154,7 @@ def step(+f: Nat, fix: Loop.Fixed, snap: Cache.Snapshot, +hist: Cache.History, +
     below: Below(f, fix, snap, hist, row, c, (i + w : U32), dc, (p + 1 : U32), s,
       Warm.next(Live.Engine(fix), R.Vm{xs, best}, c, (p + 1 : U32), Live.Init(fix), Warm.start(fix), dc),
       R.Vm{xs, best}, T.reify(U32, Packed.tree(Loop.whole(fix))), Warm.existing(fix, base, spare, used, d, R.Vm{xs, best}), L.pow2(d))) ->
-    {Loop.iterate(1n+f, fix, Live.live(fix, table(snap), ix, count(snap), row, i, R.Dc{c, w},
-      Warm.existing(fix, base, spare, used, d, R.Vm{xs, best}), flag)) == Loop.model(fix, SCon{Chr{c}, s}, p, ref) : Input.Answer()}:
+    {Live.once(f, fix, table(snap), ix, count(snap), row, (i + w : U32), c, Warm.existing(fix, base, spare, used, d, R.Vm{xs, best})) == Loop.model(fix, SCon{Chr{c}, s}, p, ref) : Input.Answer()}:
   Loop.Fixed{+src, +env, +init, +start, +lead, +asc, +cap, +depth} = fix
   Cache.Snapshot{+rows, +tab, +n} = snap
   (frame, continuation) = facts
@@ -169,15 +168,13 @@ def step(+f: Nat, fix: Loop.Fixed, snap: Cache.Snapshot, +hist: Cache.History, +
   -a = T.reify(U32, Packed.tree(whole))
   -ar = Warm.existing(k, base, spare, used, d, st)
   -r = Cold.learner(env, Cap.vm.state(Cap.Utf8Offsets{whole}, st), a, T.reify(R.Tr, tab), ix, n, cap, Col.offset(row, c), j, dc, c, bi, start)
-  -from = Loop.iterate(1n+f, k, Live.live(k, tab, ix, n, row, i, R.Dc{c, w}, ar, flag))
   -next = Live.advance(k, tab, ix, n, row, j, ar, c)
   -via = Live.spin(f, k, R.qa.from(r, ar, bi, cap))
   -goal = Loop.model(k, SCon{Chr{c}, s}, p, ref)
-  Equal.trans(Input.Answer(), from, Live.spin(f, k, next), goal, Live.drive(f, k, tab, ix, n, row, i, c, w, ar, flag),
-    Equal.trans(Input.Answer(), Live.spin(f, k, next), via, goal,
-      Equal.cong(R.Qa, Input.Answer(), state => Live.spin(f, k, state), next, R.qa.from(r, ar, bi, cap),
-        advance(k, tab, ix, n, row, j, c, dc, ar, st, dec, on, rd, vm)),
-      (%Equal.sym(Warm.LiveAnswer(), Pike.ref(SCon{Chr{c}, s}, Loop.runner(k), p, ref), Pike.ref(s, Loop.runner(k), q, out), scalar) :
-        {via == Input.output(whole, _) : Input.Answer()};
-        resume(f, k, Cache.Snapshot{rows, tab, n}, hist, row, c, r, a, j, dc, ar, L.pow2(d), q, s, out, st, frame, continuation,
-          identity(env, whole, xs, best, a, T.reify(R.Tr, tab), ix, n, cap, row, c, j, dc, q, init, start, last, lastEq, fit, rowEq), below))))
+  Equal.trans(Input.Answer(), Live.spin(f, k, next), via, goal,
+    Equal.cong(R.Qa, Input.Answer(), state => Live.spin(f, k, state), next, R.qa.from(r, ar, bi, cap),
+      advance(k, tab, ix, n, row, j, c, dc, ar, st, dec, on, rd, vm)),
+    (%Equal.sym(Warm.LiveAnswer(), Pike.ref(SCon{Chr{c}, s}, Loop.runner(k), p, ref), Pike.ref(s, Loop.runner(k), q, out), scalar) :
+      {via == Input.output(whole, _) : Input.Answer()};
+      resume(f, k, Cache.Snapshot{rows, tab, n}, hist, row, c, r, a, j, dc, ar, L.pow2(d), q, s, out, st, frame, continuation,
+        identity(env, whole, xs, best, a, T.reify(R.Tr, tab), ix, n, cap, row, c, j, dc, q, init, start, last, lastEq, fit, rowEq), below)))

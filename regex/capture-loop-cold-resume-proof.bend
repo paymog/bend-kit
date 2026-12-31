@@ -227,7 +227,7 @@ def mapped.count(+proj: Cap.Projection, xs: List<&2, R.Th>) ->
 
 def round(+f: Nat, fix: Loop.Fixed, snap: Cache.Snapshot, +hist: Cache.History, +ix: R.Trie<List<&2, R.Ix>>, +row: U32, +c: U32,
     +i: U32, +w: U32, +d: U32, +dw: U32, +p: U32, +tail: String, +h: R.Th, +xs: List<&2, R.Th>,
-    +best: Maybe<&2, List<&2, Maybe<&2, U32>>>, +flag: Bool, +base: T.Tree<R.Th>, +spare: T.Tree<R.Th>, +used: U32, +depth: Nat,
+    +best: Maybe<&2, List<&2, Maybe<&2, U32>>>, +base: T.Tree<R.Th>, +spare: T.Tree<R.Th>, +used: U32, +depth: Nat,
     +lim: Nat, eq: {lim == L.pow2(31n) : Nat}, fuelFit: N.lt(Buffer.fuel(Live.Engine(fix)), lim),
     +last: U32, +lastEq: {last == R.seed.id() : U32}, +fit: N.le(Same.count(h <> xs), U32.to_nat(last)),
     +dep: N.lt(Nat.add(Live.Depth(fix), 7n), 32n), +capFit: N.le(U32.to_nat(Live.CacheCap(fix)), L.pow2(Live.Depth(fix))),
@@ -248,8 +248,7 @@ def round(+f: Nat, fix: Loop.Fixed, snap: Cache.Snapshot, +hist: Cache.History, 
       (Warm.existing(fix, base, spare, used, depth, R.Vm{h <> xs, best}), Resume.mapped(fix, R.Vm{h <> xs, best})) : R.Ar & R.Vm},
     cursor: Induct.Cursor(f, Loop.source(fix), SCon{Chr{d}, tail}, (p + 1 : U32), (i + w : U32), R.Dc{d, dw}),
     bounds: Input.Bound(Loop.source(fix)), pike: Input.Goal(f, Loop.source(fix), Loop.runner(fix)), goal: Induct.Goal(f, fix)) ->
-    {Loop.iterate(1n+f, fix, Live.live(fix, Cold.table(snap), ix, Cold.count(snap), row, i, R.Dc{c, w},
-      Warm.existing(fix, base, spare, used, depth, R.Vm{h <> xs, best}), flag)) ==
+    {Live.once(f, fix, Cold.table(snap), ix, Cold.count(snap), row, (i + w : U32), c, Warm.existing(fix, base, spare, used, depth, R.Vm{h <> xs, best})) ==
       Loop.model(fix, SCon{Chr{c}, SCon{Chr{d}, tail}}, p, R.Vm{h <> xs, best}) : Input.Answer()}:
   Loop.Fixed{+src, Cache.Machine{+prog, +fuel, +slots, +any}, +init, +start, +lead, +asc, +cap, +cd} = fix
   Cache.Snapshot{+rows, +tab, +n} = snap
@@ -280,7 +279,7 @@ def round(+f: Nat, fix: Loop.Fixed, snap: Cache.Snapshot, +hist: Cache.History, 
   scalar : {Pike.ref(SCon{Chr{c}, SCon{Chr{d}, tail}}, Loop.runner(k), p, st) ==
     Pike.ref(SCon{Chr{d}, tail}, Loop.runner(k), q, Warm.next(env, st, c, q, init, start, dc)) : Warm.LiveAnswer()} =
       Warm.scalar(k, tail, c, d, dw, p, h <> xs, best, st, last, lastEq, fit, code, tags, cover, seed, {==})
-  Cold.step(f, k, before, hist, ix, row, c, i, w, dc, p, SCon{Chr{d}, tail}, h <> xs, best, st, flag, base, spare, used, depth,
+  Cold.step(f, k, before, hist, ix, row, c, i, w, dc, p, SCon{Chr{d}, tail}, h <> xs, best, st, base, spare, used, depth,
     last, lastEq, fit, rowEq, scalar, dec, on, empty, vm, facts,
     below(f, k, before, hist, row, c, j, d, dw, q, SCon{Chr{d}, tail}, h, xs, best, Warm.existing(k, base, spare, used, depth, st),
       room, last, lastEq, fit, width, cursor, {==}, code, tags, bounds, dep, capFit, inside, max, named, pike, goal))

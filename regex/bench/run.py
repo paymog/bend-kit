@@ -15,6 +15,7 @@ ENV = {**os.environ, "BEND_NO_TELEMETRY": "1"}
 
 VARIANTS = {
     "C": (["clang", "-O2", "-o", OUT / "c", "bench.c"], lambda op: [OUT / "c"]),
+    "Rust": (["cargo", "build", "--release", "--locked", "--target-dir", OUT], lambda op: [OUT / "release" / "bench"]),
     "Python": (None, lambda op: ["python3", "bench.py"]),
     "Bun": (None, lambda op: ["bun", "bench.ts"]),
     "Node": (None, lambda op: ["node", "--no-warnings", "bench.ts"]),

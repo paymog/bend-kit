@@ -12,6 +12,8 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 - `netip` 0.1.2.0: parse IPv4, IPv6, and CIDR text in one pass.
 - `markdown` 0.3.14.0: render HTML faster by scanning runs of text and writing escaped output directly into packed words.
 - `f64` 0.1.6.0: divide and read decimal text faster. Use `Parts.add` for running sums that round after each addition.
+- `regex` 0.12.4.0: speed up capture searches over runs of the same ASCII character.
+
 - `runner` 0.26.1.0: restore a compacted snapshot in linear time, replay a journal 1.2 times faster, and import the current packages.
 - `gateway` 0.7.1.0: answer a guarded HTTP hit 1.5 times faster, and import `cache` 0.5.1.0, `camber` 0.24.0.0, and the other current packages.
 - `oauth2` 0.22.3.0: make a PKCE challenge 1.3 times faster, and import `hairpin` 0.23.3.0 and `http` 0.50.4.0.
