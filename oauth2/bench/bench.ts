@@ -13,7 +13,8 @@ if (process.argv[2] === "pkce") {
 }
 
 function parse() {
-  type Token = { access_token: string; refresh_token: string; scope: string; expires_in: number };
+  type Token = { access_token: string; token_type: string; refresh_token: string; scope: string; expires_in: number };
+  const op = process.argv[2];
 
   const body = new TextEncoder().encode(
     `{"access_token":"${"A".repeat(1024)}","token_type":"Bearer","expires_in":3600,` +
@@ -24,11 +25,23 @@ function parse() {
   let last: Token | null = null;
   const t0 = performance.now();
   for (let i = 0; i < N; i++) {
-    // The fixed input above has this shape; a real client would validate the reply.
     const t = JSON.parse(dec.decode(body)) as Token;
-    if (t.access_token) (good++, (last = t));
+    if (!t.access_token) continue;
+    if (op === "token") {
+      if (t.token_type.toLowerCase() !== "bearer") continue;
+      last = {
+        access_token: t.access_token,
+        token_type: t.token_type,
+        refresh_token: t.refresh_token || "",
+        scope: t.scope || "",
+        expires_in: Number(t.expires_in),
+      };
+    } else {
+      last = t;
+    }
+    good++;
   }
   const t1 = performance.now();
   if (!last) throw new Error("no token parsed");
-  console.log(`parse\t${(t1 - t0).toFixed(3)}\t${good} ${last.access_token.length} ${last.refresh_token} ${last.scope} ${last.expires_in}`);
+  console.log(`${op}\t${(t1 - t0).toFixed(3)}\t${good} ${last.access_token.length} ${last.refresh_token} ${last.scope} ${last.expires_in}`);
 }
