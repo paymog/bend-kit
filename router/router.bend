@@ -19,6 +19,7 @@ type Index<-A: Data> is Data:
   Empty{}
   End{path: Path<A>, rest: Index<A>}
   Fork{segment: Segment, children: Index<A>, rest: Index<A>}
+  Bin{mask: U32, left: Index<A>, right: Index<A>}
 
 type Table<-A: Data> is Data:
   Table{paths: List<&2, Path<A>>, index: Index<A>, allow: String}
@@ -314,6 +315,7 @@ def index.branch(~A: Data, same: Bool, x: Segment, kids: Index<A>, rest: Index<A
 def index.split(~A: Data, tree: Index<A>, s: Segment) -> Split<A>:
   match tree:
     case Empty{}: Split{Empty{}, Empty{}}
+    case Bin{m, l, r}: Split{Empty{}, Bin{m, l, r}}
     case End{p, rest}: Split{Empty{}, End{p, rest}}
     case Fork{+x, kids, rest}: index.branch(~A, edge.same(s, x), x, kids, rest)
 
@@ -338,6 +340,63 @@ def index(~A: Data, paths: List<&2, Path<A>>) -> Index<A>:
     case Path{+ss, hs, gs, allowed} <> t:
       index.add(~A, ss, index(~A, t), Path{ss, hs, gs, allowed})
 
+def hash.go(s: String, h: U32) -> U32:
+  match s:
+    case SNil{}: h
+    case SCon{Chr{c}, t}: hash.go(t, (h * 31 + c : U32))
+
+def bit(s: String, mask: U32) -> Bool:
+  U32.is_ne((hash.go(s, 0) .&. mask : U32), 0)
+
+def side(s: Segment, mask: U32, want: Bool) -> Bool:
+  match s:
+    case Parameter{name}: True{}
+    case Literal{text}:
+      +b = bit(text, mask)
+      Bool.pick(Bool, want, b, Bool.not(b))
+
+def keep(~A: Data, yes: Bool, s: Segment, kids: Index<A>, rest: Index<A>) -> Index<A>:
+  match yes:
+    case True{}: Fork{s, kids, rest}
+    case False{}: rest
+
+# Keep parameter edges in both buckets in their original order.
+def filter(~A: Data, tree: Index<A>, +mask: U32, +want: Bool) -> Index<A>:
+  match tree:
+    case Fork{+s, kids, rest}: keep(~A, side(s, mask, want), s, kids, filter(~A, rest, mask, want))
+    case End{p, rest}: End{p, filter(~A, rest, mask, want)}
+    case Empty{}: Empty{}
+    case Bin{m, l, r}: Bin{m, l, r}
+
+def wide(~A: Data, tree: Index<A>, n: Nat) -> Bool:
+  match tree n:
+    case Fork{Literal{x}, kids, rest} 0n: True{}
+    case Fork{Literal{x}, kids, rest} 1n+p: wide(~A, rest, p)
+    case Fork{Parameter{x}, kids, rest} _: wide(~A, rest, n)
+    case End{p, rest} _: wide(~A, rest, n)
+    case _ _: False{}
+
+def buckets(~A: Data, +depth: Nat, split: Bool, +tree: Index<A>, +mask: U32) -> Index<A>:
+  match depth split:
+    case 1n+n True{}:
+      +l = filter(~A, tree, mask, False{})
+      +r = filter(~A, tree, mask, True{})
+      Bin{mask, buckets(~A, n, wide(~A, l, 7n), l, (mask * 2 : U32)), buckets(~A, n, wide(~A, r, 7n), r, (mask * 2 : U32))}
+    case _ _: tree
+
+def pack(~A: Data, +tree: Index<A>) -> Index<A>:
+  buckets(~A, 8n, wide(~A, tree, 7n), tree, 1)
+
+def descend(~A: Data, tree: Index<A>) -> Index<A>:
+  match tree:
+    case Empty{}: Empty{}
+    case End{p, rest}: End{p, descend(~A, rest)}
+    case Fork{s, kids, rest}: Fork{s, pack(~A, descend(~A, kids)), descend(~A, rest)}
+    case Bin{m, l, r}: Bin{m, l, r}
+
+def prepared(~A: Data, paths: List<&2, Path<A>>) -> Index<A>:
+  pack(~A, descend(~A, index(~A, paths)))
+
 def prepare.paths(~A: Data, entries: List<&2, Entry<A>>, paths: List<&2, Path<A>>) -> Result<&2, &2, Error, List<&2, Path<A>>>:
   match entries:
     case Nil{}:
@@ -350,7 +409,7 @@ def prepare.paths(~A: Data, entries: List<&2, Entry<A>>, paths: List<&2, Path<A>
 def prepare.table(~A: Data, result: Result<&2, &2, Error, List<&2, Path<A>>>) -> Result<&2, &2, Error, Table<A>>:
   match result:
     case Fail{error}: Fail{error}
-    case Done{+paths}: Done{Table{paths, index(~A, paths), allow(all.methods(~A, paths))}}
+    case Done{+paths}: Done{Table{paths, prepared(~A, paths), allow(all.methods(~A, paths))}}
 
 def prepare(~A: Data, entries: List<&2, Entry<A>>) -> Result<&2, &2, Error, Table<A>>:
   prepare.table(~A, prepare.paths(~A, entries, Nil{}))
@@ -369,6 +428,11 @@ def best.pick(~A: Data, best: Maybe<&2, Path<A>>, candidate: Path<A>) -> Maybe<&
 
 def lookup(~A: Data, tree: Index<A>, ok: Bool, got: List<&2, String>, acc: Maybe<&2, Path<A>>) -> Maybe<&2, Path<A>>:
   match tree ok got:
+    case Bin{mask, l, r} True{} Nil{}:
+      lookup(~A, l, True{}, Nil{}, acc)
+    case Bin{mask, l, r} True{} +h <> +t:
+      +b = bit(h, mask)
+      lookup(~A, l, Bool.not(b), h <> t, lookup(~A, r, b, h <> t, acc))
     case End{p, rest} True{} Nil{}:
       lookup(~A, rest, True{}, Nil{}, best.pick(~A, acc, p))
     case End{p, rest} True{} h <> t:
