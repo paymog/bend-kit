@@ -95,18 +95,19 @@ function sqlite_lib() {
 const SQLITE_NUL = "string contains NUL";
 const SQLITE_MISSING = "sqlite needs libsqlite3; set BEND_LIBSQLITE to its path";
 
-// Open databases and statements by id; ids start at 1 and are never reused, so a stale id finds nothing.
+// Open databases and statements by id. A stale id finds nothing until the count of ids comes round to it.
 function sqlite_state() {
   return (globalThis.BEND_SQLITE ??= { lib: undefined, next_db: 1, next_stmt: 1, dbs: new Map(), stmts: new Map() });
 }
 
-// Databases and statements count separately; 0 when a count runs out.
-function sqlite_id(st, key) {
-  if (st[key] > 0xffffffff) {
-    return 0;
+// Databases and statements count separately: the next id in turn that is not in use, from 1 again after
+// 2^32 - 1. A Map holds far fewer entries than there are ids, so there is always one.
+function sqlite_id(st, key, used) {
+  let id = st[key];
+  while (id > 0xffffffff || used.has(id)) {
+    id = id > 0xffffffff ? 1 : id + 1;
   }
-  const id = st[key];
-  st[key] += 1;
+  st[key] = id + 1;
   return id;
 }
 
@@ -158,10 +159,7 @@ function sqlite_open(path) {
     return sqlite_fail(SQLITE_MISUSE, SQLITE_NUL);
   }
   const st = sqlite_state();
-  const id = sqlite_id(st, "next_db");
-  if (id === 0) {
-    return sqlite_fail(SQLITE_NOMEM, "out of handles");
-  }
+  const id = sqlite_id(st, "next_db", st.dbs);
   const out = new BigUint64Array(1);
   const c = sqlite_cstr(b);
   // SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE
@@ -240,11 +238,7 @@ function sqlite_prepare(dbid, sql) {
     l.s.sqlite3_finalize(stmt);
     return sqlite_fail(SQLITE_MISUSE, "SQL has more than one statement");
   }
-  const id = sqlite_id(st, "next_stmt");
-  if (id === 0) {
-    l.s.sqlite3_finalize(stmt);
-    return sqlite_fail(SQLITE_NOMEM, "out of handles");
-  }
+  const id = sqlite_id(st, "next_stmt", st.stmts);
   d.stmts += 1;
   st.stmts.set(id, { stmt, d, row: false });
   return io_done(id);
