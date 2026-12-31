@@ -1,6 +1,7 @@
 import Base
 import ./url.bend as Url
 import ../netip/show-string-proof.bend as S
+import ./split-proof.bend as Split
 
 def Segments(segs: List<&2, String>) -> Data:
   match segs:
@@ -52,7 +53,7 @@ def push(+seg: String, +xs: List<&2, String>, dot: Bool, up: Bool, d: {String.eq
 
 def add.field(+x: String, +after: String, +ys: List<&2, String>, +cx: S.Clean('/', x), d: {String.eq(x, ".") == False{} : Bool}, u: {String.eq(x, "..") == False{} : Bool},
   e: {String.split(after, '/') == ys : List<&2, String>}, clean: Good(ys)) -> Good(String.split(x ++ SCon{'/',after}, '/')):
-  %Equal.sym(List<&2, String>, String.split(x ++ SCon{'/',after}, '/'), x <> ys, S.split.field('/', x, after, ys, cx, {==}, e)) : Good(_)
+  %Equal.sym(List<&2, String>, String.split(x ++ SCon{'/',after}, '/'), x <> ys, Split.split.field('/', x, after, ys, cx, {==}, e)) : Good(_)
   (cx, d, u, clean)
 
 def empty.dot() -> Good([SNil{}]):
@@ -65,7 +66,7 @@ def whole.field(+x: String, +after: String, cx: S.Clean('/', x), d: {String.eq(x
 
 def last.field(+x: String, +clean: S.Clean('/', x), d: {String.eq(x, ".") == False{} : Bool}, u: {String.eq(x, "..") == False{} : Bool}) ->
   NoDots(SCon{'/', x}):
-  %Equal.sym(List<&2, String>, String.split(x, '/'), [x], S.split.one('/', x, clean)) : Good(SNil{} <> _)
+  %Equal.sym(List<&2, String>, String.split(x, '/'), [x], Split.split.one('/', x, clean)) : Good(SNil{} <> _)
   (Unit{}, {==}, {==}, clean, d, u, Unit{})
 
 def Joinable(acc: String) -> Data:
