@@ -8,7 +8,7 @@ import ./prefix-layout-proof.bend as X
 import ./prefix-crc-block-proof.bend as C
 import ./prefix-bytewise-proof.bend as B
 import ../lemmas/array.bend as A
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 

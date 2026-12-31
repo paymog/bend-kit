@@ -8,7 +8,7 @@ import ./timestamp-word-value-proof.bend as W
 import ./timestamp-clock-pack-proof.bend as P
 import ./timestamp-day-budget-proof.bend as B
 import ./timestamp-packed-division-proof.bend as Divide
-import bend-kit-int@0.3.2.0/int.bend as I
+import bend-kit-int@0.3.3.0/int.bend as I
 import ../int/word-model.bend as M
 import ./word64-proof.bend as B64
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L

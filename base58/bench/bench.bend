@@ -2,7 +2,7 @@
 import Base
 import ../../time/time.bend as Time
 import ../base58.bend as B58
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
 def start(m: Maybe<&1, Bytes.Bytes>) -> Bytes.Bytes:
   match m:

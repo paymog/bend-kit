@@ -1,6 +1,6 @@
 # Generated from int/halves-div-proof.bend by python3 scripts/gen-int-hub-proof.py.
 import Base
-import bend-kit-int@0.3.2.0/int.bend as New
+import bend-kit-int@0.3.3.0/int.bend as New
 import ../word-model.bend as M
 import ./append-proof.bend as A
 import ./halves-proof.bend as H
@@ -119,16 +119,51 @@ def rest(+a: New.W64, +p: Nat, +d: Bool, +t: Word(p), h: N.le(p, 63n), e: {H.wor
   %Equal.sym(Word(64n), H.word(a), ext(64n, 1n+p, WCon{d, t}), e) : {Shift.half(False{}, _) == ext(64n, p, t) : Word(64n)}
   pad_ext(63n, p, t, h)
 
+def original(k: Nat, +wide: Bool, +a: New.W64, +b: New.W64) -> New.W64 & New.W64:
+  match k:
+    case 0n:
+      (New.W64{0, 0}, Bool.pick(New.W64, wide, a, New.W64{0, 0}))
+    case 1n+p:
+      New.W64.divmod.rec(New.W64.low(a), b, original(p, wide, New.W64.shr.put(False{}, a), b))
+
+def pop(+n: Nat, +rev: New.W64, +w: Word(n), +d: Bool, +b: New.W64, qr: New.W64 & New.W64,
+    +h: N.le(n, 63n), +e: {H.word(rev) == ext(64n, n, w) : Word(64n)}) ->
+    {New.W64.consume(1n+n, New.W64.shl.put(d, rev), b, qr) == New.W64.consume(n, rev, b, New.W64.divmod.rec(d, b, qr)) : New.W64 & New.W64}:
+  +x = New.W64.shl.put(d, rev)
+  +ex = digit(n, d, rev, w, e)
+  +y = New.W64.shr.put(False{}, x)
+  +ey = Equal.trans(Word(64n), H.word(y), ext(64n, n, w), H.word(rev), rest(x, n, d, w, h, ex), Equal.sym(Word(64n), H.word(rev), ext(64n, n, w), e))
+  +same = Equal.trans(New.W64, y, H.halves(H.word(y)), rev, Equal.sym(New.W64, H.halves(H.word(y)), y, H.halves_word(y)),
+    Equal.trans(New.W64, H.halves(H.word(y)), H.halves(H.word(rev)), rev, Equal.cong(Word(64n), New.W64, t => H.halves(t), H.word(y), H.word(rev), ey), H.halves_word(rev)))
+  %low_digit(x, n, d, w, ex) : {New.W64.consume(n, y, b, New.W64.divmod.rec(_, b, qr)) == New.W64.consume(n, rev, b, New.W64.divmod.rec(d, b, qr)) : New.W64 & New.W64}
+  Equal.cong(New.W64, New.W64 & New.W64, t => New.W64.consume(n, t, b, New.W64.divmod.rec(d, b, qr)), y, rev, same)
+
+def collect(k: Nat, +wide: Bool, +a: New.W64, +b: New.W64, +rev: New.W64, +n: Nat, +w: Word(n),
+    +h: N.le(Nat.add(k, n), 64n), +e: {H.word(rev) == ext(64n, n, w) : Word(64n)}) ->
+    {New.W64.collect(k, wide, a, b, rev, n) == New.W64.consume(n, rev, b, original(k, wide, a, b)) : New.W64 & New.W64}:
+  match k:
+    case 0n: {==}
+    case 1n+ +p:
+      +d = New.W64.low(a)
+      +next = New.W64.shr.put(False{}, a)
+      +x = New.W64.shl.put(d, rev)
+      +room : N.le(Nat.add(p, 1n+n), 64n) = (%Equal.sym(Nat, Nat.add(p, 1n+n), 1n+Nat.add(p, n), N.add_succ(p, n)) : N.le(_, 64n); h)
+      +fit = N.le_trans(n, Nat.add(p, n), 63n, N.le_add_left(n, p), N.le_of_succ_le_succ(Nat.add(p, n), 63n, h))
+      Equal.trans(New.W64 & New.W64, New.W64.collect(p, wide, next, b, x, 1n+n), New.W64.consume(1n+n, x, b, original(p, wide, next, b)),
+        New.W64.consume(n, rev, b, original(1n+p, wide, a, b)),
+        collect(p, wide, next, b, x, 1n+n, WCon{d, w}, room, digit(n, d, rev, w, e)),
+        pop(n, rev, w, d, b, original(p, wide, next, b), fit, e))
+
 def udivmod(k: Nat, +a: New.W64, aw: Word(k), +b: New.W64, +h: N.le(k, 64n), +e: {H.word(a) == ext(64n, k, aw) : Word(64n)}) ->
-  Same(k, New.W64.udivmod(k, a, b), M.Int.udivmod.go(k, aw, 64n, H.word(b))):
+  Same(k, original(k, False{}, a, b), M.Int.udivmod.go(k, aw, 64n, H.word(b))):
   match k aw:
     case 0n WNil{}:
       ({==}, {==})
     case 1n+ +p WCon{+d, +t}:
       +a2 = New.W64.shr.put(False{}, a)
       %low_digit(a, p, d, t, e) :
-        Same(1n+p, New.W64.divmod.rec(_, b, New.W64.udivmod(p, a2, b)), M.Int.udivmod.rec(p, d, 64n, H.word(b), M.Int.udivmod.go(p, t, 64n, H.word(b))))
-      step(p, d, b, New.W64.udivmod(p, a2, b), M.Int.udivmod.go(p, t, 64n, H.word(b)),
+        Same(1n+p, New.W64.divmod.rec(_, b, original(p, False{}, a2, b)), M.Int.udivmod.rec(p, d, 64n, H.word(b), M.Int.udivmod.go(p, t, 64n, H.word(b))))
+      step(p, d, b, original(p, False{}, a2, b), M.Int.udivmod.go(p, t, 64n, H.word(b)),
         udivmod(p, a2, t, b, N.le_trans(p, 1n+p, 64n, N.le_succ(p), h), rest(a, p, d, t, N.le_of_succ_le_succ(p, 63n, h), e)))
 
 # The pair of results as words.
@@ -147,7 +182,10 @@ def join(new: New.W64 & New.W64, old: Word(64n) & Word(64n), h: Same(64n, new, o
 
 def ref_udivmod(+a: New.W64, +b: New.W64) ->
   {pair(New.W64.udivmod(64n, a, b)) == M.Int.udivmod.go(64n, H.word(a), 64n, H.word(b)) : Word(64n) & Word(64n)}:
-  join(New.W64.udivmod(64n, a, b), M.Int.udivmod.go(64n, H.word(a), 64n, H.word(b)),
+  %Equal.sym(New.W64 & New.W64, New.W64.udivmod(64n, a, b), original(64n, False{}, a, b),
+    collect(64n, False{}, a, b, New.W64{0, 0}, 0n, WNil{}, {==}, {==})) :
+    {pair(_) == M.Int.udivmod.go(64n, H.word(a), 64n, H.word(b)) : Word(64n) & Word(64n)}
+  join(original(64n, False{}, a, b), M.Int.udivmod.go(64n, H.word(a), 64n, H.word(b)),
     udivmod(64n, a, H.word(a), b, {==}, Equal.sym(Word(64n), ext(64n, 64n, H.word(a)), H.word(a), ext_self(64n, H.word(a)))))
 
 # Two base-m digits form the low half. Each quotient digit fits because
@@ -317,10 +355,10 @@ def start(+w: Word(32n), +b: Word(64n), +hb: N.le(L.pow2(32n), Word.to_nat(64n, 
 
 def wide(k: Nat, +a: New.W64, aw: Word(Nat.add(k, 32n)), +b: New.W64, +hb: N.le(L.pow2(32n), Word.to_nat(64n, H.word(b))),
   +h: N.le(Nat.add(k, 32n), 64n), +e: {H.word(a) == ext(64n, Nat.add(k, 32n), aw) : Word(64n)}) ->
-  Same(Nat.add(k, 32n), New.W64.bits(k, True{}, a, b), M.Int.udivmod.go(Nat.add(k, 32n), aw, 64n, H.word(b))):
+  Same(Nat.add(k, 32n), original(k, True{}, a, b), M.Int.udivmod.go(Nat.add(k, 32n), aw, 64n, H.word(b))):
   match k:
     case 0n:
-      %start(aw, H.word(b), hb) : Same(32n, New.W64.bits(0n, True{}, a, b), _)
+      %start(aw, H.word(b), hb) : Same(32n, original(0n, True{}, a, b), _)
       ({==}, e)
     case 1n+ +j:
       match aw:
@@ -328,13 +366,16 @@ def wide(k: Nat, +a: New.W64, aw: Word(Nat.add(k, 32n)), +b: New.W64, +hb: N.le(
           +p = Nat.add(j, 32n)
           +a2 = New.W64.shr.put(False{}, a)
           %low_digit(a, p, d, t, e) :
-            Same(1n+p, New.W64.divmod.rec(_, b, New.W64.bits(j, True{}, a2, b)), M.Int.udivmod.rec(p, d, 64n, H.word(b), M.Int.udivmod.go(p, t, 64n, H.word(b))))
-          step(p, d, b, New.W64.bits(j, True{}, a2, b), M.Int.udivmod.go(p, t, 64n, H.word(b)),
+            Same(1n+p, New.W64.divmod.rec(_, b, original(j, True{}, a2, b)), M.Int.udivmod.rec(p, d, 64n, H.word(b), M.Int.udivmod.go(p, t, 64n, H.word(b))))
+          step(p, d, b, original(j, True{}, a2, b), M.Int.udivmod.go(p, t, 64n, H.word(b)),
             wide(j, a2, t, b, hb, N.le_trans(p, 1n+p, 64n, N.le_succ(p), h), rest(a, p, d, t, N.le_of_succ_le_succ(p, 63n, h), e)))
 
 def wide_ref(+a: New.W64, +b: New.W64, hb: N.le(L.pow2(32n), Word.to_nat(64n, H.word(b)))) ->
   {pair(New.W64.bits(32n, True{}, a, b)) == M.Int.udivmod.go(64n, H.word(a), 64n, H.word(b)) : Word(64n) & Word(64n)}:
-  join(New.W64.bits(32n, True{}, a, b), M.Int.udivmod.go(64n, H.word(a), 64n, H.word(b)),
+  %Equal.sym(New.W64 & New.W64, New.W64.bits(32n, True{}, a, b), original(32n, True{}, a, b),
+    collect(32n, True{}, a, b, New.W64{0, 0}, 0n, WNil{}, {==}, {==})) :
+    {pair(_) == M.Int.udivmod.go(64n, H.word(a), 64n, H.word(b)) : Word(64n) & Word(64n)}
+  join(original(32n, True{}, a, b), M.Int.udivmod.go(64n, H.word(a), 64n, H.word(b)),
     wide(32n, a, H.word(a), b, hb, {==}, Equal.sym(Word(64n), ext(64n, 64n, H.word(a)), H.word(a), ext_self(64n, H.word(a)))))
 
 def route(z: Bool, t: Bool, +m: U32, +base: {U32{Mul.single(32n, 16n)} == m : U32}, +h: U32, +l: U32, +bh: U32, +d: U32,

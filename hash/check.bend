@@ -1,5 +1,5 @@
 import Base
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import ./hash.bend as Hash
 import ./fixtures.bend as Fx
 

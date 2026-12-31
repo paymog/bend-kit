@@ -1,6 +1,6 @@
 # Generated from int/halves-mul-proof.bend by python3 scripts/gen-int-hub-proof.py.
 import Base
-import bend-kit-int@0.3.2.0/int.bend as New
+import bend-kit-int@0.3.3.0/int.bend as New
 import ./halves-proof.bend as H
 import ./halves-shift-proof.bend as Shift
 import ../school-proof.bend as School

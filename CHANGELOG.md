@@ -8,6 +8,19 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `base58` 0.3.4.0: import `bytes` 0.4.6.0.
+- `bits` 0.5.4.0: import `bytes` 0.4.6.0.
+- `cbor` 0.5.4.0: import `bytes` 0.4.6.0.
+- `csv` 0.4.4.0: import `bytes` 0.4.6.0.
+- `dns` 0.9.4.0: import `bytes` 0.4.6.0.
+- `encoding` 0.6.5.0: import `bytes` 0.4.6.0.
+- `files` 0.6.5.0: import `bytes` 0.4.6.0.
+- `hash` 0.4.6.0: import `bytes` 0.4.6.0.
+- `http2` 0.7.4.0: import `bytes` 0.4.6.0.
+- `json` 0.9.5.0: import `bytes` 0.4.6.0 and `f64` 0.1.6.0.
+- `process` 0.8.5.0: import `bytes` 0.4.6.0.
+- `property` 0.5.4.0: import `bytes` 0.4.6.0.
+- `time` 0.6.4.0: import `bytes` 0.4.6.0 and `int` 0.3.3.0.
 - `sqlite` 0.1.1.1: database and statement ids no longer run out. After 2^32 - 1 the count starts over and skips the ids in use, so a closed id can be given out again. Before, every later `db.open` or `stmt.prepare` failed with `out of handles`.
 - `bytes` 0.4.6.0: import `int` 0.3.3.0.
 - `stats` 0.1.10.0: mean is 1.8 times faster and variance 1.15 times: sums stay unpacked between additions. Import `f64` 0.1.6.0.

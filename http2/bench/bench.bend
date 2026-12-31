@@ -1,6 +1,6 @@
 import Base
 import ../http2.bend as H
-import bend-kit-bytes@0.4.4.0/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
 def payload.low(high: U32, r: Bytes.Bytes & Maybe<&2, U32>) -> U32:
   (b, low) = r

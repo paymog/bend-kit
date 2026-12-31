@@ -1,6 +1,6 @@
 # Time benchmark: the Bend side (see README.md).
 import Base
-import bend-kit-int@0.3.2.0/int.bend as Int
+import bend-kit-int@0.3.3.0/int.bend as Int
 import ../time.bend as Time
 
 def N() -> Nat:
