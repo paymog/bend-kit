@@ -1,5 +1,6 @@
 import Base
 import ./pure.bend as Http
+import ./head-model.bend as Rules
 import ./close-driver-proof.bend as Close
 import ./chunk-response-run-proof.bend as Chunk
 import ./chunk-proof.bend as Text
@@ -143,21 +144,21 @@ def transfer_encoding(chunk: Bool) ->
     case True{}:
       {==}
 
-def transfer(cl: Bool, +fields: Fields()) -> classified(Http.rb.te(fields, cl)):
+def transfer(cl: Bool, +fields: Fields()) -> classified(Rules.rb.te(fields, cl)):
   match cl:
     case True{}:
       Unit{}
     case False{}:
       transfer_encoding(String.eq(String.to_lower(Http.header.last(fields, "transfer-encoding")), "chunked"))
 
-def framing(te: Bool, +fields: Fields()) -> classified(Http.rb.len(fields, te)):
+def framing(te: Bool, +fields: Fields()) -> classified(Rules.rb.len(fields, te)):
   match te:
     case True{}:
       transfer(Http.has_header(fields, "content-length"), fields)
     case False{}:
       content_length(Http.has_header(fields, "content-length"), Http.parse_u32(Http.header(fields, "content-length")))
 
-def from_head(nobody: Bool, +fields: Fields()) -> classified(Http.rb.of(fields, nobody)):
+def from_head(nobody: Bool, +fields: Fields()) -> classified(Rules.rb.of(fields, nobody)):
   match nobody:
     case True{}:
       Unit{}

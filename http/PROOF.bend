@@ -28,6 +28,7 @@ import ./fixed-server-proof.bend as FixedServer
 import ./serve-head-cap-proof.bend as ServeHeadCap
 import ../bytes/search-hit-proof.bend as SearchHit
 import ./serve-driver-proof.bend as ServeDriver
+import ./name-proof.bend as Name
 import ./response-driver-proof.bend as ResponseDriver
 import ./response-body-driver-proof.bend as ResponseBodyDriver
 import ../bits/field-proof.bend as Field
@@ -35,9 +36,9 @@ import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 
 def head_packed(+n: U32, a: Array<U32>, +ws: Http.Block, ok: {U32.is_lt(0, n) == True{} : Bool}) ->
-    {Http.head.packed(n, (a, ws)) == Http.head.unique(Http.head.scanned(ws,
-      Scalar.scan(U32.to_nat(n), False{}, Bytes.peek(a, U32.sub(n, 1)), U32.sub(n, 1), 0, n, n, 0, 0, 0, 0, False{}, Http.HEnd{}))) : Http.Head}:
-  %Scan.same(n, a, ok) : {Http.head.packed(n, (a, ws)) == Http.head.unique(Http.head.scanned(ws, _)) : Http.Head}
+    {Http.head.packed(n, (a, ws)) == Http.head.scanned(ws,
+      Scalar.scan(U32.to_nat(n), False{}, Bytes.peek(a, U32.sub(n, 1)), U32.sub(n, 1), 0, n, n, 0, 0, 0, 0, False{}, Http.HEnd{})) : Http.Head}:
+  %Scan.same(n, a, ok) : {Http.head.packed(n, (a, ws)) == Http.head.scanned(ws, _) : Http.Head}
   {==}
 
 def head_room(+k: Nat, h: MNat.lt(2n, k)) -> MNat.lt(String.length(Http.head.blank()), Lemmas.pow2(k)):
