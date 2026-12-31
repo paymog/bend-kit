@@ -6,14 +6,11 @@ import ../int.bend as Int
 def num(s: String) -> Int.U64:
   Maybe.default(&2, Int.U64, Int.U64.read(s), Int.U64.MIN())
 
-def lap.s(+name: String, t0: Time.Duration, +v: String) -> IO(Unit):
+def lap(~T: Type, ~show: T -> String, +name: String, t0: Time.Duration, v: T) -> IO(Unit):
   do IO<Unit>:
     t1 : Time.Duration <- Time.mono()
-    IO.print("chk\t" ++ name ++ "\t" ++ v)
+    IO.print("chk\t" ++ name ++ "\t" ++ show(v))
     IO.print("ms\t" ++ name ++ "\t" ++ Time.Duration.show_ms(Time.Duration.sub(t1, t0)))
-
-def lap(+name: String, t0: Time.Duration, +v: Int.U64) -> IO(Unit):
-  lap.s(name, t0, Int.U64.show(v))
 
 # x = x*1664525 + 1013904223 and acc = acc + x / 1000, in wrapping I32.
 def i32(n: Nat, x: Int.I32, acc: Int.I32) -> Int.I32:
@@ -81,32 +78,32 @@ def one(t: Time.Duration) -> U32:
       (n / 1000000000 + 1 : U32)
 
 def op.i32(n: Nat, +t: Time.Duration) -> IO(Unit):
-  lap.s("i32", t, Int.I32.show(i32(n, Int.I32.from_u32(one(t)), Int.I32.from_u32(0))))
+  lap(~Int.I32, ~Int.I32.show, "i32", t, i32(n, Int.I32.from_u32(one(t)), Int.I32.from_u32(0)))
 
 def op.u16(n: Nat, +t: Time.Duration) -> IO(Unit):
-  lap.s("u16", t, Int.U16.show(u16(n, Int.U16.from_u32(one(t)))))
+  lap(~Int.U16, ~Int.U16.show, "u16", t, u16(n, Int.U16.from_u32(one(t))))
 
 def op.u8(n: Nat, +t: Time.Duration) -> IO(Unit):
-  lap.s("u8", t, Int.U8.show(u8(n, Int.U8.from_u32(one(t)))))
+  lap(~Int.U8, ~Int.U8.show, "u8", t, u8(n, Int.U8.from_u32(one(t))))
 
-def op.rem(name: String, l: List<Int.U64>) -> IO(Unit):
+def op.rem(name: String, m: Int.U64, l: List<Int.U64>) -> IO(Unit):
   do IO<Unit>:
     t0 : Time.Duration <- Time.mono()
-    lap(name, t0, rem(l, Int.U64.from_u32(1000003), Int.U64.MIN()))
+    lap(~Int.U64, ~Int.U64.show, name, t0, rem(l, m, Int.U64.MIN()))
 
 def run.lcg(n: Nat, a: Int.U64, c: Int.U64) -> IO(Unit):
   do IO<Unit>:
     t0 : Time.Duration <- Time.mono()
-    lap("lcg", t0, lcg(n, a, c, Int.U64.from_u32(1)))
+    lap(~Int.U64, ~Int.U64.show, "lcg", t0, lcg(n, a, c, Int.U64.from_u32(1)))
 
 def run(op: String, n: Nat, n2: Nat) -> IO(Unit):
   match op:
     case "lcg":
       run.lcg(n, num("6364136223846793005"), num("1442695040888963407"))
     case "rem":
-      op.rem("rem", gen(n, False{}, 1, []))
+      op.rem("rem", num("1000003"), gen(n, False{}, 1, []))
     case "rem32":
-      op.rem("rem32", gen(n, True{}, 1, []))
+      op.rem("rem32", num("1000003"), gen(n, True{}, 1, []))
     case "i32":
       do IO<Unit>:
         t : Time.Duration <- Time.mono()

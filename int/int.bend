@@ -833,14 +833,21 @@ def W64.low(w: W64) -> Bool:
     case W64{hi, lo}:
       W64.odd(lo)
 
-# The wide-divisor path starts with the high half as its remainder:
-# it is already below any divisor with a nonzero high half.
-def W64.bits(k: Nat, +wide: Bool, +a: W64, +b: W64) -> W64 & W64:
+# Keep the pending bits in one reversed word instead of a call frame per bit.
+def W64.consume(n: Nat, +src: W64, +b: W64, qr: W64 & W64) -> W64 & W64:
+  match n:
+    case 0n: qr
+    case 1n+p: W64.consume(p, W64.shr.put(False{}, src), b, W64.divmod.rec(W64.low(src), b, qr))
+
+def W64.collect(k: Nat, +wide: Bool, +a: W64, +b: W64, rev: W64, n: Nat) -> W64 & W64:
   match k:
     case 0n:
-      (W64{0, 0}, Bool.pick(W64, wide, a, W64{0, 0}))
+      W64.consume(n, rev, b, (W64{0, 0}, Bool.pick(W64, wide, a, W64{0, 0})))
     case 1n+p:
-      W64.divmod.rec(W64.low(a), b, W64.bits(p, wide, W64.shr.put(False{}, a), b))
+      W64.collect(p, wide, W64.shr.put(False{}, a), b, W64.shl.put(W64.low(a), rev), 1n+n)
+
+def W64.bits(k: Nat, wide: Bool, a: W64, b: W64) -> W64 & W64:
+  W64.collect(Nat.min(k, 64n), wide, a, b, W64{0, 0}, 0n)
 
 # Long division of the low k bits of a, one bit per step from the top.
 def W64.udivmod(k: Nat, a: W64, b: W64) -> W64 & W64:
