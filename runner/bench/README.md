@@ -42,15 +42,15 @@ C and JavaScript are left out: neither standard library has a priority queue, an
 
 ## Results
 
-macOS 27.2.1 arm64, 2026-12-30. Best of three, in ms. Each operation ran in its own process. Multiples are relative to the fastest cell. Bend 2.0.40 used 12 workers (the native default); Rust 1.100.1 with crc32fast 1.5.0 and Python 3.15.2 ran single-threaded.
+macOS 27.2.0 arm64, 2026-12-31. Best of three, in ms. Each operation ran in its own process. Multiples are relative to the fastest cell. Bend 2.0.40 used 12 workers (the native default); Rust 1.100.1 with crc32fast 1.5.0 and Python 3.15.2 ran single-threaded.
 
-These figures use local sibling sources at `0e61af759a`, not the older hub pins: collections 0.4.1.0, scheduler 0.8.0.0 built with that heap, journal 0.5.2.0, bytes and hash 0.4.4.0, encoding 0.6.4.0, time 0.6.3.0, int 0.3.2.0, retry 0.3.0.0, resources 0.1.0.1, fmt 0.1.1.0 and lemmas 0.1.5.1. `run.py` uses the checkout's imports. For this run, the benchmark and its dependencies used relative imports of those sibling files throughout.
+These figures use the published siblings that runner 0.26.2.0 imports: collections 0.4.2.0, scheduler 0.8.2.0, journal 0.5.4.0, bytes 0.4.6.0, encoding 0.6.5.0, and time 0.6.4.0.
 
 | op | Rust | Python | Bend |
 |---|---:|---:|---:|
-| replay | 9.1 (1.0x) | 126.1 (13.8x) | 96.7 (10.6x) |
-| dead | 13.0 (1.4x) | 164.0 (17.9x) | 149.2 (16.3x) |
-| compacted | - | - | 94.3 (10.3x) |
+| replay | 9.8 (1.0x) | 126.6 (13.0x) | 99.3 (10.2x) |
+| dead | 14.1 (1.4x) | 162.8 (16.7x) | 145.9 (14.9x) |
+| compacted | - | - | 96.1 (9.8x) |
 
 All checksums agreed: `607518720` for `replay` and `compacted`, `674627584` for `dead`. Both logs end at `32768/65536` (pending tickets / next id).
 
@@ -65,7 +65,7 @@ Run `out/bend <log2(jobs)> compacted` once per sample after building. The snapsh
 | 8,192 | 9.96 |
 | 16,384 | 20.44 |
 
-With the same sibling sources and isolated processes, the old runner took 119.5 ms for replay, 178.0 ms for dead and 37,154.5 ms for compacted at 65,536 jobs. The old snapshot checks compared every pair of live ids and scanned the queue again for each retry key. Restore now builds one ordered set of live ids and reuses it for those checks and for dead-ticket lookups. The set costs O(n) extra space and O(n log(n + 1)) time to build for n live tickets.
+On 2026-12-30, in isolated processes, the old runner took 119.5 ms for replay, 178.0 ms for dead and 37,154.5 ms for compacted at 65,536 jobs. The old snapshot checks compared every pair of live ids and scanned the queue again for each retry key. Restore now builds one ordered set of live ids and reuses it for those checks and for dead-ticket lookups. The set costs O(n) extra space and O(n log(n + 1)) time to build for n live tickets.
 
 On this workload restoring a snapshot takes about as long as replaying the log. Replay updates a heap and an ordered retry map. `dead` also updates a hash trie. Neither workload includes a live worker pool or fsync. Bend uses `Time.mono` and reads the size and operation from argv. Log construction is outside the timer.
 
