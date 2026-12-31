@@ -20,6 +20,8 @@ def run.part0() -> IO(Unit):
   do IO<Unit>:
     # HTML escaping: text, code, attributes, and URLs.
     fx("escape_text", M.to_html("a < b & \"c\"\n"), "<p>a &lt; b &amp; &quot;c&quot;</p>\n")
+    +prefix : String = String.repeat("a", 255n)
+    fx("wide_page_crlf", M.to_html_safe(prefix ++ "界\r\n& *é*\n"), "<p>" ++ prefix ++ "界\n&amp; <em>é</em></p>\n")
     fx("escape_code_span", M.to_html("`<&>`\n"), "<p><code>&lt;&amp;&gt;</code></p>\n")
     fx("escape_code_block", M.to_html("    <a href=\"x\">&</a>\n"), "<pre><code>&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;\n</code></pre>\n")
     fx("escape_title_quote", M.to_html("[a](/u \"q\\\"x\")\n"), "<p><a href=\"/u\" title=\"q&quot;x\">a</a></p>\n")
