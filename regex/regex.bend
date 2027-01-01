@@ -1,7 +1,7 @@
 # Linear-time regular expressions: RE2 syntax, Pike VM, capture groups. Source: https://github.com/paymog/bend-kit/tree/main/regex
 import Base
-import bend-kit-unicode@0.1.0.0/unicode.bend as U
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-unicode@0.1.1.0/unicode.bend as U
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import ./fold.bend as F
 
 # Positions count code points of the String, not octets.
@@ -143,24 +143,39 @@ def prop.if(ok: Bool, neg: Bool, name: String, t: String) -> Esc:
 def prop.ok(neg: Bool, +name: String, t: String) -> Esc:
   prop.if(List.contains(~String, ~String.eq, cats(), name), neg, name, t)
 
-def prop.name(s: String, neg: Bool, acc: String) -> Esc:
+def head.is(+code: U32, s: String) -> Bool:
   match s:
     case SNil{}:
+      False{}
+    case SCon{Chr{c}, _}:
+      U32.is_eq(code, c)
+
+def prop.name.go(s: String, done: Bool, +neg: Bool, acc: String) -> Esc:
+  match s done:
+    case SNil{} _:
       EBad{}
-    case SCon{'}', t}:
+    case SCon{_, t} True{}:
       prop.ok(neg, String.reverse(acc), t)
-    case SCon{c, t}:
-      prop.name(t, neg, SCon{c, acc})
+    case SCon{c, +t} False{}:
+      prop.name.go(t, head.is(125, t), neg, SCon{c, acc})
+
+def prop.name(+s: String, neg: Bool, acc: String) -> Esc:
+  prop.name.go(s, head.is(125, s), neg, acc)
 
 # \pL or \p{Lu}; \P negates.
+def prop.form(braced: Bool, neg: Bool, c: Char, t: String) -> Esc:
+  match braced:
+    case True{}:
+      prop.name(t, neg, SNil{})
+    case False{}:
+      prop.ok(neg, SCon{c, SNil{}}, t)
+
 def prop(neg: Bool, s: String) -> Esc:
   match s:
     case SNil{}:
       EBad{}
-    case SCon{'{', t}:
-      prop.name(t, neg, SNil{})
-    case SCon{c, t}:
-      prop.ok(neg, SCon{c, SNil{}}, t)
+    case SCon{Chr{+c}, t}:
+      prop.form(U32.is_eq(123, c), neg, Chr{c}, t)
 
 # Under (?i), \p{X} is every code point equivalent to one in X, and \P{X} the rest.
 def prop.fold(fold: Bool, e: Esc) -> Esc:
@@ -201,47 +216,84 @@ def esc.other(alnum: Bool, +c: U32, t: String) -> Esc:
     case False{}:
       EPoint{c, t}
 
-# The text after a backslash; fold under (?i).
-def esc(+fold: Bool, s: String) -> Esc:
+# A single-character escape spelling, before looking at its suffix.
+type EscapeCode is Data:
+  Edigit{neg: Bool}
+  Eword{neg: Bool}
+  Espace{neg: Bool}
+  Eproperty{neg: Bool}
+  Eboundary{k: U32}
+  Econtrol{c: U32}
+  Eother{}
+
+def esc.code(c: U32) -> EscapeCode:
+  match c:
+    case 100: # d
+      Edigit{False{}}
+    case 68:  # D
+      Edigit{True{}}
+    case 119: # w
+      Eword{False{}}
+    case 87:  # W
+      Eword{True{}}
+    case 115: # s
+      Espace{False{}}
+    case 83:  # S
+      Espace{True{}}
+    case 112: # p
+      Eproperty{False{}}
+    case 80:  # P
+      Eproperty{True{}}
+    case 65:  # A
+      Eboundary{0}
+    case 122: # z
+      Eboundary{1}
+    case 98:  # b
+      Eboundary{2}
+    case 66:  # B
+      Eboundary{3}
+    case 110: # n
+      Econtrol{10}
+    case 116: # t
+      Econtrol{9}
+    case 114: # r
+      Econtrol{13}
+    case 102: # f
+      Econtrol{12}
+    case 118: # v
+      Econtrol{11}
+    case _:
+      Eother{}
+
+def esc.apply(code: EscapeCode, fold: Bool, +c: U32, t: String) -> Esc:
+  match code:
+    case Edigit{False{}}:
+      EItems{perl.d(), t}
+    case Edigit{True{}}:
+      EItems{perl.D(), t}
+    case Eword{False{}}:
+      EItems{perl.w.f(fold), t}
+    case Eword{True{}}:
+      EItems{perl.W.f(fold), t}
+    case Espace{False{}}:
+      EItems{perl.s(), t}
+    case Espace{True{}}:
+      EItems{perl.S(), t}
+    case Eproperty{neg}:
+      prop.fold(fold, prop(neg, t))
+    case Eboundary{k}:
+      EAssert{k, t}
+    case Econtrol{point}:
+      EPoint{point, t}
+    case Eother{}:
+      esc.other(is_alnum(c), c, t)
+
+def esc(fold: Bool, s: String) -> Esc:
   match s:
     case SNil{}:
       EBad{}
-    case SCon{'d', t}:
-      EItems{perl.d(), t}
-    case SCon{'D', t}:
-      EItems{perl.D(), t}
-    case SCon{'w', t}:
-      EItems{perl.w.f(fold), t}
-    case SCon{'W', t}:
-      EItems{perl.W.f(fold), t}
-    case SCon{'s', t}:
-      EItems{perl.s(), t}
-    case SCon{'S', t}:
-      EItems{perl.S(), t}
-    case SCon{'p', t}:
-      prop.fold(fold, prop(False{}, t))
-    case SCon{'P', t}:
-      prop.fold(fold, prop(True{}, t))
-    case SCon{'A', t}:
-      EAssert{0, t}
-    case SCon{'z', t}:
-      EAssert{1, t}
-    case SCon{'b', t}:
-      EAssert{2, t}
-    case SCon{'B', t}:
-      EAssert{3, t}
-    case SCon{'n', t}:
-      EPoint{10, t}
-    case SCon{'t', t}:
-      EPoint{9, t}
-    case SCon{'r', t}:
-      EPoint{13, t}
-    case SCon{'f', t}:
-      EPoint{12, t}
-    case SCon{'v', t}:
-      EPoint{11, t}
     case SCon{Chr{+c}, t}:
-      esc.other(is_alnum(c), c, t)
+      esc.apply(esc.code(c), fold, c, t)
 
 # Classes
 # -------
@@ -270,16 +322,24 @@ def class.hi(e: Esc, +c: U32, items: List<&2, Item>) -> Cs:
       CsFail{}
 
 # c is one member; a "-" and a code point after it make a range.
-def class.lo(+c: U32, t: String, items: List<&2, Item>) -> Cs:
-  match t:
-    case SCon{'-', SCon{']', u}}:
+def class.end(close: Bool, escape: Bool, +c: U32, +d: U32, u: String, items: List<&2, Item>) -> Cs:
+  match close escape:
+    case True{} _:
       CsDone{Rng{45, 45} <> Rng{c, c} <> items, u}
-    case SCon{'-', SCon{'\\', u}}:
+    case False{} True{}:
       class.hi(esc(False{}, u), c, items)
-    case SCon{'-', SCon{Chr{+d}, u}}:
+    case False{} False{}:
       class.range(U32.is_le(c, d), c, d, u, items)
-    case _:
+
+def class.dash(dash: Bool, +c: U32, t: String, items: List<&2, Item>) -> Cs:
+  match dash t:
+    case True{} SCon{_, SCon{Chr{+d}, u}}:
+      class.end(U32.is_eq(93, d), U32.is_eq(92, d), c, d, u, items)
+    case _ +t:
       CsGo{t, False{}, Rng{c, c} <> items}
+
+def class.lo(+c: U32, +t: String, items: List<&2, Item>) -> Cs:
+  class.dash(head.is(45, t), c, t, items)
 
 def class.esc(e: Esc, items: List<&2, Item>) -> Cs:
   match e:
@@ -292,21 +352,64 @@ def class.esc(e: Esc, items: List<&2, Item>) -> Cs:
     case EBad{}:
       CsFail{}
 
+# Reserve complete POSIX-style names, not an ordinary '[' followed by ':'.
+def class.posix.go(s: String, end: Bool, alpha: Bool) -> Bool:
+  match s end alpha:
+    case _ _ False{}:
+      False{}
+    case _ True{} True{}:
+      True{}
+    case SNil{} False{} True{}:
+      False{}
+    case SCon{Chr{+c}, +t} False{} True{}:
+      class.posix.go(t, String.starts_with(t, ":]"), U32.is_le(97, c) && U32.is_le(c, 122))
+
+def class.posix.name(+s: String, alpha: Bool) -> Bool:
+  class.posix.go(s, String.starts_with(s, ":]"), alpha)
+
+def class.posix.body(colon: Bool, neg: Bool, t: String) -> Bool:
+  match colon neg:
+    case False{} _:
+      False{}
+    case True{} True{}:
+      class.posix.name(String.drop(t, 1n), True{})
+    case True{} False{}:
+      class.posix.name(t, True{})
+
+def class.posix(s: String) -> Bool:
+  match s:
+    case SNil{}:
+      False{}
+    case SCon{Chr{c}, +t}:
+      class.posix.body(U32.is_eq(58, c), head.is(94, t), t)
+
+def class.open(posix: Bool, t: String, items: List<&2, Item>) -> Cs:
+  match posix:
+    case True{}:
+      CsFail{}
+    case False{}:
+      class.lo(91, t, items)
+
 # A "]" right after "[" or "[^" is a member.
-def class.step(+fold: Bool, s: String, first: Bool, items: List<&2, Item>) -> Cs:
+def class.member(close: Bool, escape: Bool, open: Bool, +fold: Bool, c: U32, +t: String, first: Bool, items: List<&2, Item>) -> Cs:
+  match close escape open first:
+    case True{} _ _ True{}:
+      class.lo(93, t, items)
+    case True{} _ _ False{}:
+      CsDone{items, t}
+    case False{} True{} _ _:
+      class.esc(esc(fold, t), items)
+    case False{} False{} True{} _:
+      class.open(class.posix(t), t, items)
+    case False{} False{} False{} _:
+      class.lo(c, t, items)
+
+def class.step(fold: Bool, s: String, first: Bool, items: List<&2, Item>) -> Cs:
   match s:
     case SNil{}:
       CsFail{}
-    case SCon{']', t}:
-      match first:
-        case True{}:
-          class.lo(93, t, items)
-        case False{}:
-          CsDone{items, t}
-    case SCon{'\\', t}:
-      class.esc(esc(fold, t), items)
     case SCon{Chr{+c}, t}:
-      class.lo(c, t, items)
+      class.member(U32.is_eq(93, c), U32.is_eq(92, c), U32.is_eq(91, c), fold, c, t, first, items)
 
 # fuel: every step eats at least one char.
 def class.run(fuel: Nat, +fold: Bool, st: Cs) -> Cs:
@@ -362,105 +465,206 @@ def num(s: String) -> Num:
     case SCon{Chr{+c}, t}:
       num.go(t, c, 0, 0, is_digit(c))
 
+# Lexical atoms cannot carry tree structure or introduce capture slots.
+type Lexeme is Data:
+  LexEnd{}
+  LexBad{}
+  LexPoint{fold: Bool, c: U32, rest: String}
+  LexSet{neg: Bool, items: List<&2, Item>, rest: String}
+  LexAssert{k: U32, rest: String}
+  LexOpen{cap: Bool, rest: String}
+  LexClose{rest: String}
+  LexBar{rest: String}
+  LexRep{min: U32, max: Maybe<&2, U32>, greedy: Bool, rest: String}
+
+def lex.push(x: Lexeme, toks: List<&2, Tok>) -> Lx:
+  match x:
+    case LexEnd{}:
+      LDone{toks}
+    case LexBad{}:
+      LFail{}
+    case LexPoint{fold, c, t}:
+      LGo{t, TAtom{lit.f(fold, c)} <> toks}
+    case LexSet{neg, items, t}:
+      LGo{t, TAtom{NSet{neg, items}} <> toks}
+    case LexAssert{k, t}:
+      LGo{t, TAtom{NAssert{k}} <> toks}
+    case LexOpen{cap, t}:
+      LGo{t, TOpen{cap} <> toks}
+    case LexClose{t}:
+      LGo{t, TClose{} <> toks}
+    case LexBar{t}:
+      LGo{t, TBar{} <> toks}
+    case LexRep{min, max, greedy, t}:
+      LGo{t, TRep{min, max, greedy} <> toks}
+
 # A trailing "?" makes a repetition lazy.
-def lex.rep(+min: U32, max: Maybe<&2, U32>, t: String, toks: List<&2, Tok>) -> Lx:
-  match t:
-    case SCon{'?', u}:
-      LGo{u, TRep{min, max, False{}} <> toks}
-    case _:
-      LGo{t, TRep{min, max, True{}} <> toks}
+def lex.repetition(lazy: Bool, min: U32, max: Maybe<&2, U32>, t: String) -> Lexeme:
+  match lazy:
+    case True{}:
+      LexRep{min, max, False{}, String.drop(t, 1n)}
+    case False{}:
+      LexRep{min, max, True{}, t}
+
+def lex.rep(min: U32, max: Maybe<&2, U32>, +t: String) -> Lexeme:
+  lex.repetition(head.is(63, t), min, max, t)
 
 def Num.n(m: Num) -> U32:
   Num{v, n, r} = m
   n
 
 # A "{" that does not start {n}, {n,} or {n,m} is a literal, as in RE2.
-def lex.brace.max(none: Bool, +min: U32, m: Num, orig: String, toks: List<&2, Tok>) -> Lx:
+def lex.brace.exact(close: Bool, min: U32, max: U32, t: String, orig: String) -> Lexeme:
+  match close:
+    case True{}:
+      lex.rep(min, Some{max}, String.drop(t, 1n))
+    case False{}:
+      LexPoint{False{}, 123, orig}
+
+def lex.brace.max(none: Bool, min: U32, m: Num, orig: String) -> Lexeme:
   match none:
     case True{}:
-      LGo{orig, TAtom{lit(123)} <> toks}
+      LexPoint{False{}, 123, orig}
     case False{}:
-      Num{+v, n, r} = m
-      match r:
-        case SCon{'}', u}:
-          lex.rep(min, Some{v}, u, toks)
-        case _:
-          LGo{orig, TAtom{lit(123)} <> toks}
+      Num{v, _, +r} = m
+      lex.brace.exact(head.is(125, r), min, v, r, orig)
 
-def lex.brace.min(none: Bool, m: Num, +orig: String, toks: List<&2, Tok>) -> Lx:
+def lex.brace.tail(close: Bool, +v: U32, +t: String, orig: String) -> Lexeme:
+  match close:
+    case True{}:
+      lex.rep(v, None{}, String.drop(t, 1n))
+    case False{}:
+      +m = num(t)
+      lex.brace.max(U32.is_eq(Num.n(m), 0), v, m, orig)
+
+def lex.brace.suffix(close: Bool, comma: Bool, +v: U32, +r: String, orig: String) -> Lexeme:
+  match close comma:
+    case True{} _:
+      lex.rep(v, Some{v}, String.drop(r, 1n))
+    case False{} True{}:
+      +t = String.drop(r, 1n)
+      lex.brace.tail(head.is(125, t), v, t, orig)
+    case False{} False{}:
+      LexPoint{False{}, 123, orig}
+
+def lex.brace.min(none: Bool, m: Num, orig: String) -> Lexeme:
   match none:
     case True{}:
-      LGo{orig, TAtom{lit(123)} <> toks}
+      LexPoint{False{}, 123, orig}
     case False{}:
-      Num{+v, n, r} = m
-      match r:
-        case SCon{'}', u}:
-          lex.rep(v, Some{v}, u, toks)
-        case SCon{',', SCon{'}', u}}:
-          lex.rep(v, None{}, u, toks)
-        case SCon{',', u}:
-          +m2 = num(u)
-          lex.brace.max(U32.is_eq(Num.n(m2), 0), v, m2, orig, toks)
-        case _:
-          LGo{orig, TAtom{lit(123)} <> toks}
+      Num{v, _, +r} = m
+      lex.brace.suffix(head.is(125, r), head.is(44, r), v, r, orig)
 
-def lex.class(fold: Bool, neg: Bool, r: Cs, toks: List<&2, Tok>) -> Lx:
+def lex.class(fold: Bool, neg: Bool, r: Cs) -> Lexeme:
   match r:
     case CsDone{items, rest}:
-      LGo{rest, TAtom{NSet{neg, fold.class(fold, items)}} <> toks}
+      LexSet{neg, fold.class(fold, items), rest}
     case CsGo{s, first, items}:
-      LFail{}
+      LexBad{}
     case CsFail{}:
-      LFail{}
+      LexBad{}
 
-def lex.esc(fold: Bool, e: Esc, toks: List<&2, Tok>) -> Lx:
+def lex.esc(fold: Bool, e: Esc) -> Lexeme:
   match e:
     case EPoint{c, t}:
-      LGo{t, TAtom{lit.f(fold, c)} <> toks}
+      LexPoint{fold, c, t}
     case EItems{xs, t}:
-      LGo{t, TAtom{NSet{False{}, xs}} <> toks}
+      LexSet{False{}, xs, t}
     case EAssert{k, t}:
-      LGo{t, TAtom{NAssert{k}} <> toks}
+      LexAssert{k, t}
     case EBad{}:
-      LFail{}
+      LexBad{}
 
-def lex.step(+fold: Bool, s: String, toks: List<&2, Tok>) -> Lx:
+type LexCode is Data:
+  LBackslash{}
+  LBracket{}
+  LParen{}
+  LRParen{}
+  LPipe{}
+  LRepeat{min: U32, max: Maybe<&2, U32>}
+  LBrace{}
+  LDot{}
+  LAnchor{k: U32}
+  LLiteral{}
+
+def lex.code(c: U32) -> LexCode:
+  match c:
+    case 92: # backslash
+      LBackslash{}
+    case 91: # [
+      LBracket{}
+    case 40: # (
+      LParen{}
+    case 41: # )
+      LRParen{}
+    case 124: # |
+      LPipe{}
+    case 42: # *
+      LRepeat{0, None{}}
+    case 43: # +
+      LRepeat{1, None{}}
+    case 63: # ?
+      LRepeat{0, Some{1}}
+    case 123: # {
+      LBrace{}
+    case 46: # .
+      LDot{}
+    case 94: # ^
+      LAnchor{0}
+    case 36: # $
+      LAnchor{1}
+    case _:
+      LLiteral{}
+
+def lex.bracket(neg: Bool, +fold: Bool, t: String) -> Lexeme:
+  match neg:
+    case True{}:
+      lex.class(fold, True{}, class(fold, String.drop(t, 1n), True{}))
+    case False{}:
+      lex.class(fold, False{}, class(fold, t, True{}))
+
+def lex.group(extended: Bool, noncap: Bool, t: String) -> Lexeme:
+  match extended noncap:
+    case True{} True{}:
+      LexOpen{False{}, String.drop(t, 2n)}
+    case True{} False{}:
+      LexBad{}
+    case False{} _:
+      LexOpen{True{}, t}
+
+def lex.apply(kind: LexCode, +fold: Bool, c: U32, +t: String) -> Lexeme:
+  match kind:
+    case LBackslash{}:
+      lex.esc(fold, esc(fold, t))
+    case LBracket{}:
+      lex.bracket(head.is(94, t), fold, t)
+    case LParen{}:
+      lex.group(head.is(63, t), String.starts_with(t, "?:"), t)
+    case LRParen{}:
+      LexClose{t}
+    case LPipe{}:
+      LexBar{t}
+    case LRepeat{min, max}:
+      lex.rep(min, max, t)
+    case LBrace{}:
+      +m = num(t)
+      lex.brace.min(U32.is_eq(Num.n(m), 0), m, t)
+    case LDot{}:
+      LexSet{True{}, [Rng{10, 10}], t}
+    case LAnchor{k}:
+      LexAssert{k, t}
+    case LLiteral{}:
+      LexPoint{fold, c, t}
+
+def lex.next(fold: Bool, s: String) -> Lexeme:
   match s:
     case SNil{}:
-      LDone{toks}
-    case SCon{'\\', t}:
-      lex.esc(fold, esc(fold, t), toks)
-    case SCon{'[', SCon{'^', t}}:
-      lex.class(fold, True{}, class(fold, t, True{}), toks)
-    case SCon{'[', t}:
-      lex.class(fold, False{}, class(fold, t, True{}), toks)
-    case SCon{'(', SCon{'?', SCon{':', t}}}:
-      LGo{t, TOpen{False{}} <> toks}
-    case SCon{'(', SCon{'?', t}}:
-      LFail{}
-    case SCon{'(', t}:
-      LGo{t, TOpen{True{}} <> toks}
-    case SCon{')', t}:
-      LGo{t, TClose{} <> toks}
-    case SCon{'|', t}:
-      LGo{t, TBar{} <> toks}
-    case SCon{'*', t}:
-      lex.rep(0, None{}, t, toks)
-    case SCon{'+', t}:
-      lex.rep(1, None{}, t, toks)
-    case SCon{'?', t}:
-      lex.rep(0, Some{1}, t, toks)
-    case SCon{'{', +t}:
-      +m = num(t)
-      lex.brace.min(U32.is_eq(Num.n(m), 0), m, t, toks)
-    case SCon{'.', t}:
-      LGo{t, TAtom{NSet{True{}, [Rng{10, 10}]}} <> toks}
-    case SCon{'^', t}:
-      LGo{t, TAtom{NAssert{0}} <> toks}
-    case SCon{'$', t}:
-      LGo{t, TAtom{NAssert{1}} <> toks}
+      LexEnd{}
     case SCon{Chr{+c}, t}:
-      LGo{t, TAtom{lit.f(fold, c)} <> toks}
+      lex.apply(lex.code(c), fold, c, t)
+
+def lex.step(+fold: Bool, s: String, toks: List<&2, Tok>) -> Lx:
+  lex.push(lex.next(fold, s), toks)
 
 # fuel: every step but the last eats at least one char.
 def lex(fuel: Nat, +fold: Bool, st: Lx) -> Maybe<&2, List<&2, Tok>>:
@@ -837,15 +1041,15 @@ def first.inst(thru: Bool, i: Maybe<&2, Inst>, +pc: U32, stack: List<&2, U32>, s
     case _:
       FsAny{}
 
-def first.seen(+thru: Bool, hit: Bool, +prog: List<&2, Inst>, +pc: U32, stack: List<&2, U32>, seen: List<&2, U32>, sets: List<&2, Inst>) -> Fs:
+def first.seen(+thru: Bool, hit: Bool, +prog: Trie<Inst>, +pc: U32, stack: List<&2, U32>, seen: List<&2, U32>, sets: List<&2, Inst>) -> Fs:
   match hit:
     case True{}:
       Fs{stack, seen, sets}
     case False{}:
-      first.inst(thru, List.get(&2, Inst, prog, U32.to_nat(pc)), pc, stack, pc <> seen, sets)
+      first.inst(thru, trie.at(Inst, prog, pc), pc, stack, pc <> seen, sets)
 
 # fuel: each pc expands once and pushes at most two pcs.
-def first(fuel: Nat, +thru: Bool, +prog: List<&2, Inst>, st: Fs) -> Maybe<&2, List<&2, Inst>>:
+def first(fuel: Nat, +thru: Bool, +prog: Trie<Inst>, st: Fs) -> Maybe<&2, List<&2, Inst>>:
   match fuel:
     case 0n:
       None{}
@@ -858,75 +1062,145 @@ def first(fuel: Nat, +thru: Bool, +prog: List<&2, Inst>, st: Fs) -> Maybe<&2, Li
         case Fs{Con{+pc, t}, +seen, sets}:
           first(f, thru, prog, first.seen(thru, List.contains(~U32, ~U32.is_eq, seen, pc), prog, pc, t, seen, sets))
 
-# Bit-parallel NFA for is_match: bit pc stands for the set at pc, waiting on the next char.
-# The epsilon walk from a pc: the sets it reaches and whether it reaches the match, where at0
-# says the position is the start of the text and at1 the end.
-type Ew is Data:
-  Ew{stack: List<&2, U32>, seen: List<&2, U32>, mask: U32, hit: Bool}
+def word(m: Maybe<&2, Char>) -> Bool:
+  match m:
+    case None{}:
+      False{}
+    case Some{Chr{+c}}:
+      is_word(c)
 
-def eps.ctx(k: U32, +at0: Bool, +at1: Bool) -> Bool:
+type Assertion is Data:
+  AssertBegin{}
+  AssertEnd{}
+  AssertBoundary{}
+  AssertNonBoundary{}
+
+def assert.kind(k: U32) -> Assertion:
   match k:
     case 0:
-      at0
+      AssertBegin{}
     case 1:
-      at1
+      AssertEnd{}
+    case 2:
+      AssertBoundary{}
     case _:
-      False{}
+      AssertNonBoundary{}
 
-def eps.assert(ok: Bool, +pc: U32, stack: List<&2, U32>, seen: List<&2, U32>, mask: U32, hit: Bool) -> Ew:
+def assert.test(k: Assertion, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>) -> Bool:
+  match k:
+    case AssertBegin{}:
+      Maybe.is_none(&2, Char, prev)
+    case AssertEnd{}:
+      Maybe.is_none(&2, Char, next)
+    case AssertBoundary{}:
+      Bool.xor(word(prev), word(next))
+    case AssertNonBoundary{}:
+      Bool.not(Bool.xor(word(prev), word(next)))
+
+def assert.ok(k: U32, prev: Maybe<&2, Char>, next: Maybe<&2, Char>) -> Bool:
+  assert.test(assert.kind(k), prev, next)
+
+# A thread: its pc and its capture slots.
+type Th is Data:
+  Th{pc: U32, caps: List<&2, Maybe<&2, U32>>}
+
+# The epsilon closure as a depth-first walk: stack is the work left, seen the pcs
+# visited at this position, out the threads that wait on a char or match (reversed).
+type Cl is Data:
+  Cl{stack: List<&2, Th>, seen: Trie<Unit>, out: List<&2, Th>}
+
+def close.assert(ok: Bool, +pc: U32, caps: List<&2, Maybe<&2, U32>>, stack: List<&2, Th>, seen: Trie<Unit>, out: List<&2, Th>) -> Cl:
   match ok:
     case True{}:
-      Ew{(pc + 1 : U32) <> stack, seen, mask, hit}
+      Cl{Th{(pc + 1 : U32), caps} <> stack, seen, out}
     case False{}:
-      Ew{stack, seen, mask, hit}
+      Cl{stack, seen, out}
 
-def eps.inst(i: Maybe<&2, Inst>, +pc: U32, +at0: Bool, +at1: Bool, stack: List<&2, U32>, seen: List<&2, U32>, +mask: U32, hit: Bool) -> Ew:
+def close.inst(i: Maybe<&2, Inst>, +pc: U32, +caps: List<&2, Maybe<&2, U32>>, stack: List<&2, Th>, seen: Trie<Unit>, out: List<&2, Th>, +pos: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>) -> Cl:
   match i:
-    case Some{IJmp{x}}:
-      Ew{x <> stack, seen, mask, hit}
-    case Some{ISplit{x, y}}:
-      Ew{x <> y <> stack, seen, mask, hit}
-    case Some{ISave{k}}:
-      Ew{(pc + 1 : U32) <> stack, seen, mask, hit}
-    case Some{IAssert{k}}:
-      eps.assert(eps.ctx(k, at0, at1), pc, stack, seen, mask, hit)
-    case Some{ISet{neg, items}}:
-      Ew{stack, seen, (mask .|. (1 << U32.to_nat(pc)) : U32), hit}
-    case Some{IMatch{}}:
-      Ew{stack, seen, mask, True{}}
     case None{}:
-      Ew{stack, seen, mask, hit}
+      Cl{stack, seen, out}
+    case Some{IJmp{x}}:
+      Cl{Th{x, caps} <> stack, seen, out}
+    case Some{ISplit{x, y}}:
+      Cl{Th{x, caps} <> Th{y, caps} <> stack, seen, out}
+    case Some{ISave{k}}:
+      Cl{Th{(pc + 1 : U32), List.set(&2, Maybe<&2, U32>, caps, U32.to_nat(k), Some{pos})} <> stack, seen, out}
+    case Some{IAssert{k}}:
+      close.assert(assert.ok(k, prev, next), pc, caps, stack, seen, out)
+    case Some{ISet{neg, items}}:
+      Cl{stack, seen, Th{pc, caps} <> out}
+    case Some{IMatch{}}:
+      Cl{stack, seen, Th{pc, caps} <> out}
 
-def eps.seen(hit: Bool, +prog: List<&2, Inst>, +pc: U32, +at0: Bool, +at1: Bool, w: Ew) -> Ew:
+# ponytail: trie lookup and membership cost O(log m) per thread step, so a char costs
+# O(m log m) for m instructions; a sparse set over an Array would make a step O(1).
+def close.seen(hit: Bool, +prog: Trie<Inst>, +pc: U32, caps: List<&2, Maybe<&2, U32>>, stack: List<&2, Th>, seen: Trie<Unit>, out: List<&2, Th>, +pos: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>) -> Cl:
   match hit:
     case True{}:
-      w
+      Cl{stack, seen, out}
     case False{}:
-      Ew{stack, seen, mask, h} = w
-      eps.inst(List.get(&2, Inst, prog, U32.to_nat(pc)), pc, at0, at1, stack, pc <> seen, mask, h)
+      close.inst(trie.at(Inst, prog, pc), pc, caps, stack, trie.set(Unit, seen, pc, Unit{}), out, pos, prev, next)
 
-# fuel: each pc expands once and pushes at most two pcs.
-def eps.go(fuel: Nat, +prog: List<&2, Inst>, +at0: Bool, +at1: Bool, w: Ew) -> Ew:
+def close.step(th: Th, stack: List<&2, Th>, +seen: Trie<Unit>, out: List<&2, Th>, +prog: Trie<Inst>, +pos: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>) -> Cl:
+  Th{+pc, caps} = th
+  close.seen(Maybe.is_some(&2, Unit, trie.at(Unit, seen, pc)), prog, pc, caps, stack, seen, out, pos, prev, next)
+
+# fuel: each pc expands once and pushes at most two threads.
+def close(fuel: Nat, +prog: Trie<Inst>, +pos: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>, st: Cl) -> List<&2, Th>:
   match fuel:
     case 0n:
-      w
+      Cl{stack, seen, out} = st
+      List.reverse(&2, Th, out)
     case 1n+f:
-      match w:
-        case Ew{Nil{}, seen, mask, hit}:
-          Ew{Nil{}, seen, mask, hit}
-        case Ew{Con{+pc, t}, +seen, mask, hit}:
-          eps.go(f, prog, at0, at1, eps.seen(List.contains(~U32, ~U32.is_eq, seen, pc), prog, pc, at0, at1, Ew{t, seen, mask, hit}))
+      match st:
+        case Cl{Nil{}, seen, out}:
+          List.reverse(&2, Th, out)
+        case Cl{Con{th, t}, seen, out}:
+          close(f, prog, pos, prev, next, close.step(th, t, seen, out, prog, pos, prev, next))
 
-def eps(+fuel: Nat, +prog: List<&2, Inst>, +pc: U32, +at0: Bool, +at1: Bool) -> Ew:
-  eps.go(fuel, prog, at0, at1, Ew{[pc], Nil{}, 0, False{}})
+# Pack the consuming PCs and the acceptance flag from the shared Pike closure.
+type Ew is Data:
+  Ew{mask: U32, hit: Bool}
+
+def eps.pack.inst(i: Maybe<&2, Inst>, +pc: U32, w: Ew) -> Ew:
+  match i:
+    case Some{ISet{_, _}}:
+      Ew{+mask, hit} = w
+      Ew{(mask .|. (1 << U32.to_nat(pc)) : U32), hit}
+    case Some{IMatch{}}:
+      Ew{mask, _} = w
+      Ew{mask, True{}}
+    case _:
+      w
+
+def eps.pack(xs: List<&2, Th>, +prog: Trie<Inst>, w: Ew) -> Ew:
+  match xs:
+    case Nil{}:
+      w
+    case Con{Th{+pc, _}, tail}:
+      eps.pack(tail, prog, eps.pack.inst(trie.at(Inst, prog, pc), pc, w))
+
+def eps.context(boundary: Bool) -> Maybe<&2, Char>:
+  match boundary:
+    case True{}:
+      None{}
+    case False{}:
+      Some{Chr{0}}
+
+# Bits is built only for programs that cannot inspect the adjacent character values.
+def eps(fuel: Nat, +prog: Trie<Inst>, pc: U32, at0: Bool, at1: Bool) -> Ew:
+  eps.pack(close(fuel, prog, 0, eps.context(at0), eps.context(at1), Cl{[Th{pc, Nil{}}], TTip{}, Nil{}}), prog, Ew{0, False{}})
 
 def Ew.mask(w: Ew) -> U32:
-  Ew{s, v, mask, hit} = w
+  Ew{mask, _} = w
   mask
 
 def Ew.hit(w: Ew) -> Bool:
-  Ew{s, v, mask, hit} = w
+  Ew{_, hit} = w
   hit
+
+# Bit-parallel NFA for is_match: bit pc stands for the set at pc, waiting on the next char.
 
 # The set at bit mask; follow: the sets live after it takes a char; fin, end: whether the match
 # is then reached inside the text, or at its end.
@@ -938,11 +1212,11 @@ type Bit is Data:
 type Bits is Data:
   Bits{sets: List<&2, Bit>, at0: U32, hit0: Bool, hit01: Bool, atn: U32, hit1: Bool}
 
-def bits.set(+fuel: Nat, +prog: List<&2, Inst>, +pc: U32, neg: Bool, items: List<&2, Item>) -> Bit:
+def bits.set(+fuel: Nat, +prog: Trie<Inst>, +pc: U32, neg: Bool, items: List<&2, Item>) -> Bit:
   +w = eps(fuel, prog, (pc + 1 : U32), False{}, False{})
   Bit{(1 << U32.to_nat(pc) : U32), neg, items, Ew.mask(w), Ew.hit(w), Ew.hit(eps(fuel, prog, (pc + 1 : U32), False{}, True{}))}
 
-def bits.sets(xs: List<&2, Inst>, +fuel: Nat, +prog: List<&2, Inst>, +pc: U32) -> List<&2, Bit>:
+def bits.sets(xs: List<&2, Inst>, +fuel: Nat, +prog: Trie<Inst>, +pc: U32) -> List<&2, Bit>:
   match xs:
     case Nil{}:
       Nil{}
@@ -961,17 +1235,18 @@ def bits.plain(xs: List<&2, Inst>) -> Bool:
     case Con{i, t}:
       bits.plain(t)
 
-def bits.if(ok: Bool, +fuel: Nat, +prog: List<&2, Inst>) -> Maybe<&2, Bits>:
+def bits.if(ok: Bool, +fuel: Nat, +insts: List<&2, Inst>, trie: Unit -> Trie<Inst>) -> Maybe<&2, Bits>:
   match ok:
     case False{}:
       None{}
     case True{}:
+      +prog = trie(Unit{})
       +w0 = eps(fuel, prog, 0, True{}, False{})
       +wn = eps(fuel, prog, 0, False{}, False{})
-      Some{Bits{bits.sets(prog, fuel, prog, 0), Ew.mask(w0), Ew.hit(w0), Ew.hit(eps(fuel, prog, 0, True{}, True{})), Ew.mask(wn), Ew.hit(eps(fuel, prog, 0, False{}, True{}))}}
+      Some{Bits{bits.sets(insts, fuel, prog, 0), Ew.mask(w0), Ew.hit(w0), Ew.hit(eps(fuel, prog, 0, True{}, True{})), Ew.mask(wn), Ew.hit(eps(fuel, prog, 0, False{}, True{}))}}
 
-def bits(+fuel: Nat, +prog: List<&2, Inst>) -> Maybe<&2, Bits>:
-  bits.if(Nat.is_le(List.length(&2, Inst, prog), 32n) && bits.plain(prog), fuel, prog)
+def bits(+fuel: Nat, +insts: List<&2, Inst>, trie: Unit -> Trie<Inst>) -> Maybe<&2, Bits>:
+  bits.if(Nat.is_le(List.length(&2, Inst, insts), 32n) && bits.plain(insts), fuel, insts, trie)
 
 # A Rng or Prop; a Fold never nests.
 def item.plain(i: Item, +c: U32) -> Bool:
@@ -1773,6 +2048,17 @@ def need.gate(m: Maybe<&2, Need>, +plain: Bool) -> Bool:
     case Some{Need{ls, far}}:
       need.zero(far) && plain
 
+# The packed interior seed omits its empty-match bit. Only restart a
+# bit-enabled search after offset zero when its start cannot match empty.
+def need.gate.bits(enabled: Bool, b: Maybe<&2, Bits>) -> Bool:
+  match enabled b:
+    case False{} _:
+      False{}
+    case True{} None{}:
+      True{}
+    case True{} Some{Bits{_, _, +hit, _, _, _}}:
+      Bool.not(hit)
+
 # prog: the instructions by pc; fuel: enough steps for one closure; slots: two per group, group 0 included;
 # start: the sets one of which the first char of a match is in, or None when a match may start anywhere;
 # bits: the bit-parallel form, for programs of at most 32 instructions without word boundaries;
@@ -1788,7 +2074,7 @@ def rev.build(m: Maybe<&2, Node>) -> Maybe<&2, Bits>:
     case Some{node}:
       +insts = emit(reverse.node(node), 0, [IMatch{}])
       +fuel = Nat.add(Nat.mul(3n, List.length(&2, Inst, insts)), 2n)
-      bits(fuel, insts)
+      bits(fuel, insts, _ => trie.from(Inst, insts, 0, TTip{}))
 
 def rev.if(ok: Bool, node: Node) -> Maybe<&2, Bits>:
   match ok:
@@ -1801,21 +2087,24 @@ type Regex is Data:
   Regex{prog: Trie<Inst>, fuel: Nat, slots: Nat, start: Maybe<&2, List<&2, Inst>>, lead: Maybe<&2, List<&2, Inst>>, bits: Maybe<&2, Bits>, asc: Maybe<&2, Asc>, plain: Bool, must: Maybe<&2, U32>, reverse: Maybe<&2, Bits>, need: Maybe<&2, Need>, needb: Maybe<&2, Need>, gate: Bool}
 
 # A walk that reaches start meets no assertion, so passing assertions changes nothing: lead is start.
-def lead.of(start: Maybe<&2, List<&2, Inst>>, fuel: Nat, +insts: List<&2, Inst>) -> Maybe<&2, List<&2, Inst>>:
+def lead.of(start: Maybe<&2, List<&2, Inst>>, fuel: Nat, +prog: Trie<Inst>) -> Maybe<&2, List<&2, Inst>>:
   match start:
     case Some{sets}:
       Some{sets}
     case None{}:
-      first(fuel, True{}, insts, Fs{[0], Nil{}, Nil{}})
+      first(fuel, True{}, prog, Fs{[0], Nil{}, Nil{}})
 
 def build(+node: Node, +n: U32) -> Regex:
   +insts = {ISave{0} <> emit(node, 1, [ISave{1}, IMatch{}]) : List<&2, Inst>}
-  +fuel = Nat.add(Nat.mul(3n, List.length(&2, Inst, insts)), 2n)
-  +start = first(fuel, False{}, insts, Fs{[0], Nil{}, Nil{}})
-  +lead = lead.of(start, fuel, insts)
+  +len = List.length(&2, Inst, insts)
+  +fuel = Nat.add(Nat.mul(3n, len), 2n)
+  +prog = trie.from(Inst, insts, 0, TTip{})
+  +start = first(fuel, False{}, prog, Fs{[0], Nil{}, Nil{}})
+  +lead = lead.of(start, fuel, prog)
   +plain = bits.plain(insts)
   +need = need.of(node, False{})
-  Regex{trie.from(Inst, insts, 0, TTip{}), fuel, U32.to_nat((2 * n : U32)), start, lead, bits(fuel, insts), asc(lead), plain, required(node), rev.if(reverse.ok(node), node), need, need.of(node, True{}), need.gate(need, plain)}
+  +b = bits.if(Nat.is_le(len, 32n) && plain, fuel, insts, _ => prog)
+  Regex{prog, fuel, U32.to_nat((2 * n : U32)), start, lead, b, asc(lead), plain, required(node), rev.if(reverse.ok(node), node), need, need.of(node, True{}), need.gate.bits(need.gate(need, plain), b)}
 
 def compile.fin(st: Ps) -> Maybe<&2, Regex>:
   match st:
@@ -1835,97 +2124,26 @@ def compile.parse(toks: Maybe<&2, List<&2, Tok>>) -> Maybe<&2, Regex>:
     case Some{ts}:
       compile.fin(parse(ts, Ps{1, False{}, Nil{}, Nil{}, Nil{}}))
 
-def compile.go(+fold: Bool, +pat: String) -> Maybe<&2, Regex>:
-  compile.parse(lex(Nat.add(String.length(pat), 2n), fold, LGo{pat, Nil{}}))
+def lex.pattern(+fold: Bool, +pat: String) -> Maybe<&2, List<&2, Tok>>:
+  lex(Nat.add(String.length(pat), 2n), fold, LGo{pat, Nil{}})
 
-# The pattern, or None for a syntax error. A leading (?i) folds case over the
-# whole pattern, by Unicode simple case folding as in RE2; no other flag is known.
-def compile(+pat: String) -> Maybe<&2, Regex>:
-  match pat:
-    case SCon{'(', SCon{'?', SCon{'i', SCon{')', t}}}}:
-      compile.go(True{}, t)
-    case _:
-      compile.go(False{}, pat)
+def lex.tokens.with(fold: Bool, pat: String) -> Maybe<&2, List<&2, Tok>>:
+  match fold:
+    case True{}:
+      lex.pattern(True{}, String.drop(pat, 4n))
+    case False{}:
+      lex.pattern(False{}, pat)
+
+def lex.tokens(+pat: String) -> Maybe<&2, List<&2, Tok>>:
+  # A leading (?i) folds the entire pattern using Unicode simple case folding.
+  lex.tokens.with(String.starts_with(pat, "(?i)"), pat)
+
+# The pattern, or None for a syntax error.
+def compile(pat: String) -> Maybe<&2, Regex>:
+  compile.parse(lex.tokens(pat))
 
 # Matcher
 # -------
-
-def word(m: Maybe<&2, Char>) -> Bool:
-  match m:
-    case None{}:
-      False{}
-    case Some{Chr{+c}}:
-      is_word(c)
-
-def assert.ok(k: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>) -> Bool:
-  match k:
-    case 0:
-      Maybe.is_none(&2, Char, prev)
-    case 1:
-      Maybe.is_none(&2, Char, next)
-    case 2:
-      Bool.xor(word(prev), word(next))
-    case _:
-      Bool.not(Bool.xor(word(prev), word(next)))
-
-# A thread: its pc and its capture slots.
-type Th is Data:
-  Th{pc: U32, caps: List<&2, Maybe<&2, U32>>}
-
-# The epsilon closure as a depth-first walk: stack is the work left, seen the pcs
-# visited at this position, out the threads that wait on a char or match (reversed).
-type Cl is Data:
-  Cl{stack: List<&2, Th>, seen: Trie<Unit>, out: List<&2, Th>}
-
-def close.assert(ok: Bool, +pc: U32, caps: List<&2, Maybe<&2, U32>>, stack: List<&2, Th>, seen: Trie<Unit>, out: List<&2, Th>) -> Cl:
-  match ok:
-    case True{}:
-      Cl{Th{(pc + 1 : U32), caps} <> stack, seen, out}
-    case False{}:
-      Cl{stack, seen, out}
-
-def close.inst(i: Maybe<&2, Inst>, +pc: U32, +caps: List<&2, Maybe<&2, U32>>, stack: List<&2, Th>, seen: Trie<Unit>, out: List<&2, Th>, +pos: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>) -> Cl:
-  match i:
-    case None{}:
-      Cl{stack, seen, out}
-    case Some{IJmp{x}}:
-      Cl{Th{x, caps} <> stack, seen, out}
-    case Some{ISplit{x, y}}:
-      Cl{Th{x, caps} <> Th{y, caps} <> stack, seen, out}
-    case Some{ISave{k}}:
-      Cl{Th{(pc + 1 : U32), List.set(&2, Maybe<&2, U32>, caps, U32.to_nat(k), Some{pos})} <> stack, seen, out}
-    case Some{IAssert{k}}:
-      close.assert(assert.ok(k, prev, next), pc, caps, stack, seen, out)
-    case Some{ISet{neg, items}}:
-      Cl{stack, seen, Th{pc, caps} <> out}
-    case Some{IMatch{}}:
-      Cl{stack, seen, Th{pc, caps} <> out}
-
-# ponytail: trie lookup and membership cost O(log m) per thread step, so a char costs
-# O(m log m) for m instructions; a sparse set over an Array would make a step O(1).
-def close.seen(hit: Bool, +prog: Trie<Inst>, +pc: U32, caps: List<&2, Maybe<&2, U32>>, stack: List<&2, Th>, seen: Trie<Unit>, out: List<&2, Th>, +pos: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>) -> Cl:
-  match hit:
-    case True{}:
-      Cl{stack, seen, out}
-    case False{}:
-      close.inst(trie.at(Inst, prog, pc), pc, caps, stack, trie.set(Unit, seen, pc, Unit{}), out, pos, prev, next)
-
-def close.step(th: Th, stack: List<&2, Th>, +seen: Trie<Unit>, out: List<&2, Th>, +prog: Trie<Inst>, +pos: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>) -> Cl:
-  Th{+pc, caps} = th
-  close.seen(Maybe.is_some(&2, Unit, trie.at(Unit, seen, pc)), prog, pc, caps, stack, seen, out, pos, prev, next)
-
-# fuel: each pc expands once and pushes at most two threads.
-def close(fuel: Nat, +prog: Trie<Inst>, +pos: U32, +prev: Maybe<&2, Char>, +next: Maybe<&2, Char>, st: Cl) -> List<&2, Th>:
-  match fuel:
-    case 0n:
-      Cl{stack, seen, out} = st
-      List.reverse(&2, Th, out)
-    case 1n+f:
-      match st:
-        case Cl{Nil{}, seen, out}:
-          List.reverse(&2, Th, out)
-        case Cl{Con{th, t}, seen, out}:
-          close(f, prog, pos, prev, next, close.step(th, t, seen, out, prog, pos, prev, next))
 
 # A scan of the threads at one char, in priority order: items are the threads that
 # step past it (reversed), best the latest match. A match drops every later thread.
@@ -3378,6 +3596,68 @@ def qa.end.status(st: Qst, a: Array<U32>, +prog: Trie<Inst>, +any: Bool) -> Arra
     case QPlain{st}:
       qa.end.vm(st, a, prog, any)
 
+# All outputs read the first thread and preserve it for the next step.
+def burst.sources(xs: List<&2, Op>) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{Op{src, pc, saves}, rest}:
+      U32.is_eq(src, 0) && burst.sources(rest)
+
+def burst.ok(tr: Tr, +row: U32) -> Bool:
+  match tr:
+    case Tr{next, hit, Con{Op{src, pc, Nil{}}, rest}, False{}}:
+      U32.is_eq(next, row) && U32.is_eq(hit, 0) && U32.is_eq(src, 0) && burst.sources(rest)
+    case _:
+      False{}
+
+def burst.scan(fuel: Nat, keep: Bool, r: Array<U32> & Dc, +prev: U32, +j: U32, +len: U32, +c: U32) -> Array<U32> & U32:
+  match fuel keep:
+    case 1n+f True{}:
+      (a, dc) = r
+      match dc:
+        case DEnd{}:
+          (a, prev)
+        case Dc{d, +w}:
+          +k = (j + w : U32)
+          burst.scan(f, U32.is_eq(d, c), dec(a, len, k), j, k, len, c)
+    case _ _:
+      (a, dc) = r
+      (a, prev)
+
+type Shift is Type:
+  Shift{tab: Array<Tr>, a: Array<U32>, j: U32}
+
+def burst.end(r: Array<U32> & U32, tab: Array<Tr>) -> Shift:
+  (a, j) = r
+  Shift{tab, a, j}
+
+def burst.run(ok: Bool, a: Array<U32>, +j: U32, +len: U32, +c: U32, +d: Dc, +fuel: Nat) -> Array<U32> & U32:
+  match ok:
+    case False{}:
+      (a, j)
+    case True{}:
+      burst.scan(1n+fuel, True{}, (a, d), j, j, len, c)
+
+def burst.read(r: Array<Tr> & Tr, a: Array<U32>, +row: U32, +j: U32, +len: U32, +c: U32, +d: Dc, +fuel: Nat) -> Shift:
+  (tab, tr) = r
+  burst.end(burst.run(burst.ok(tr, row), a, j, len, c, d, fuel), tab)
+
+def burst.if(yes: Bool, tab: Array<Tr>, a: Array<U32>, +row: U32, +j: U32, +len: U32, +c: U32, +d: Dc, +fuel: Nat) -> Shift:
+  match yes:
+    case False{}:
+      Shift{tab, a, j}
+    case True{}:
+      burst.read(Array.get(Tr, tab, ((row * 128) + c : U32)), a, row, j, len, c, d, fuel)
+
+def burst(r: Array<U32> & Dc, tab: Array<Tr>, +row: U32, +j: U32, +len: U32, +c: U32, +cap: U32, +fuel: Nat) -> Shift:
+  (a, +d) = r
+  burst.if(U32.is_lt(c, 128) && U32.is_lt(row, cap) && Maybe.is_some(&2, Char, Dc.char(d)), tab, a, row, j, len, c, d, fuel)
+
+def burst.step(r: Shift, +len: U32, +keys: Trie<List<&2, Ix>>, +n: U32, +id: U32, ar: Ar, +c: U32, +prog: Trie<Inst>, +cfuel: Nat, +init: List<&2, Maybe<&2, U32>>, +start: Maybe<&2, List<&2, Inst>>, +any: Bool, +slots: Nat, +cap: U32) -> Qa:
+  Shift{tab, a, +j} = r
+  qa.step(dec(a, len, j), j, tab, keys, n, id, ar, c, prog, cfuel, init, start, any, slots, cap)
+
 # Each step consumes a byte; after the cache fills, continue in the plain Pike VM.
 def runqa(+fuel: Nat, r: Qa, +len: U32, +prog: Trie<Inst>, +cfuel: Nat, +init: List<&2, Maybe<&2, U32>>, +start: Maybe<&2, List<&2, Inst>>, +asc: Maybe<&2, Asc>, +any: Bool, +slots: Nat, +cap: U32) -> Array<U32> & Maybe<&2, List<&2, Maybe<&2, U32>>>:
   match fuel:
@@ -3396,8 +3676,9 @@ def runqa(+fuel: Nat, r: Qa, +len: U32, +prog: Trie<Inst>, +cfuel: Nat, +init: L
             case QIdle{ar}:
               runqa(f, qa.from(rq.of(rb.idle(asc, a, len, (i + w : U32), c, prog, cfuel, init, start, any), tab, keys, n, cap), ar, init, cap), len, prog, cfuel, init, start, asc, any, slots, cap)
             case QLive{ar}:
-              +j = (i + w : U32)
-              runqa(f, qa.spin(qa.step(dec(a, len, j), j, tab, keys, n, id, ar, c, prog, cfuel, init, start, any, slots, cap), f, len, cap), len, prog, cfuel, init, start, asc, any, slots, cap)
+              +end = (i + w : U32)
+              r = burst(dec(a, len, end), tab, id, end, len, c, cap, f)
+              runqa(f, qa.spin(burst.step(r, len, keys, n, id, ar, c, prog, cfuel, init, start, any, slots, cap), f, len, cap), len, prog, cfuel, init, start, asc, any, slots, cap)
             case QPlain{st}:
               runb(Nat.add(f, 1n), Rb{a, i, Dc{c, w}, st}, len, prog, cfuel, init, start, asc, any)
 

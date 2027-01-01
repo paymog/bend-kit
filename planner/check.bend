@@ -1,9 +1,11 @@
 # A diamond build run with real commands: order, single runs, reuse, invalidation, cycles, missing nodes, and a failed command.
 import Base
 import ./planner.bend as P
-import bend-kit-files@0.4.0.3/files.bend as Files
-import bend-kit-process@0.5.2.4/process.bend as Proc
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import ./pure.bend as Pure
+import bend-kit-files@0.6.5.0/files.bend as Files
+import bend-kit-process@0.8.5.0/process.bend as Proc
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
+import ./fixtures.bend as Fx
 
 # A diamond whose middle tasks each sleep for a second, logging when they start (+) and end (-).
 def PT() -> List<&2, P.Task>:
@@ -61,11 +63,11 @@ def GEN() -> List<&2, String>:
   sh("gen", "cat base.out gen.txt > gen.out")
 
 # A failed command shows its exit code, stdout, and stderr.
-def ran(s: P.Status, r: Maybe<&2, P.Ran>) -> String:
+def ran(s: Pure.Status, r: Maybe<&2, P.Ran>) -> String:
   match s r:
-    case P.Failed{} Some{P.Exited{code, out, err}}:
+    case Pure.Failed{} Some{P.Exited{code, out, err}}:
       "[" ++ U32.show(code) ++ " out=" ++ out ++ " err=" ++ err ++ "]"
-    case P.Failed{} Some{P.Unstarted{e}}:
+    case Pure.Failed{} Some{P.Unstarted{e}}:
       "[unstarted]"
     case _ _:
       ""
@@ -154,3 +156,4 @@ def main() -> IO(Unit):
     p : Result<&1, &1, U32 & String, List<&2, P.Outcome>> <- P.build(PT(), ["app2"], dir, dir ++ "/stamps4", 2)
     +plog : String <- read(dir ++ "/plog")
     parallel(conc, String.join(String.lines(String.trim_end(plog)), " "))
+    Fx.run()

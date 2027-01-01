@@ -1,12 +1,10 @@
-# multipart/form-data (RFC 7578): an encoder with a secure random boundary and a streaming decoder over Bytes. Source: https://github.com/paymog/bend-kit/tree/main/multipart
+# multipart/form-data (RFC 7578): encode and stream-decode over Bytes. Source: https://github.com/paymog/bend-kit/tree/main/multipart
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-crypto@0.2.2.2/crypto.bend as Crypto
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
 # Names, filenames, and header values are byte strings, one Char per octet, as in Http.
 # Bodies are Bytes and pass through untouched, so binary payloads keep every octet.
 # Names and filenames are escaped as WHATWG does: '"' is %22, CR is %0D, LF is %0A.
-#   import bend-kit-multipart@0.2.0.1/multipart.bend as Mp
 
 # One form field. filename marks a file; ctype is its Content-Type (RFC 7578 §4.4 defaults to text/plain).
 type Part is Type:
@@ -25,12 +23,46 @@ def split1.cons(+h: U32, r: String & String) -> String & String:
   (a, b) = r
   (SCon{Chr{h}, a}, b)
 
+# h is the character before s, and hit tells whether it is c.
+def split1.go(s: String, hit: Bool, +h: U32, +c: U32) -> String & String:
+  match s hit:
+    case SNil{} True{}:
+      (SNil{}, SNil{})
+    case SCon{x, t} True{}:
+      (SNil{}, SCon{x, t})
+    case SNil{} False{}:
+      (SCon{Chr{h}, SNil{}}, SNil{})
+    case SCon{Chr{+x}, t} False{}:
+      split1.cons(h, split1.go(t, U32.is_eq(x, c), x, c))
+
 def split1(s: String, +c: U32) -> String & String:
   match s:
     case SNil{}:
       (SNil{}, SNil{})
-    case SCon{Chr{+h}, +t}:
-      Bool.pick(String & String, U32.is_eq(h, c), (SNil{}, t), split1.cons(h, split1(t, c)))
+    case SCon{Chr{+h}, t}:
+      split1.go(t, U32.is_eq(h, c), h, c)
+
+def trim_end.cons(h: Char, r: String, space: Bool) -> String:
+  match r:
+    case SNil{}:
+      match space:
+        case True{}:
+          SNil{}
+        case False{}:
+          SCon{h, SNil{}}
+    case SCon{a, t}:
+      SCon{h, SCon{a, t}}
+
+# String.trim_end without the two reversed copies.
+def trim_end(s: String) -> String:
+  match s:
+    case SNil{}:
+      SNil{}
+    case SCon{+h, t}:
+      trim_end.cons(h, trim_end(t), Char.is_space(h))
+
+def trim(s: String) -> String:
+  trim_end(String.trim_start(s))
 
 # Header parameters (RFC 2045 §5.1, RFC 7578 §4.2): key=token or key="quoted", split on ';'.
 # Keys are lowercased; a backslash escapes the next char inside quotes. An unterminated quote drops its parameter.
@@ -150,8 +182,29 @@ def esc(s: String) -> String:
       esc.one(c) ++ esc(t)
 
 # acc is reversed, so "%22" shows as "22%".
+def unesc.lf(hit: Bool, a: String) -> String:
+  match hit:
+    case True{}:
+      SCon{Chr{10}, String.drop(a, 3n)}
+    case False{}:
+      a
+
+def unesc.cr(hit: Bool, +a: String) -> String:
+  match hit:
+    case True{}:
+      SCon{Chr{13}, String.drop(a, 3n)}
+    case False{}:
+      unesc.lf(String.starts_with(a, "A0%"), a)
+
+def unesc.fix.if(hit: Bool, +a: String) -> String:
+  match hit:
+    case True{}:
+      SCon{Chr{34}, String.drop(a, 3n)}
+    case False{}:
+      unesc.cr(String.starts_with(a, "D0%"), a)
+
 def unesc.fix(+a: String) -> String:
-  Bool.pick(String, String.starts_with(a, "22%"), SCon{Chr{34}, String.drop(a, 3n)}, Bool.pick(String, String.starts_with(a, "D0%"), SCon{Chr{13}, String.drop(a, 3n)}, Bool.pick(String, String.starts_with(a, "A0%"), SCon{Chr{10}, String.drop(a, 3n)}, a)))
+  unesc.fix.if(String.starts_with(a, "22%"), a)
 
 def unesc.go(s: String, acc: String) -> String:
   match s:
@@ -189,19 +242,6 @@ def boundary.ok(+b: String) -> Bool:
   +n = Bytes.count(b, 0)
   Bool.and(Bool.and(U32.is_le(1, n), U32.is_le(n, 70)), Bool.and(bchars(b), Bool.not(String.ends_with(b, " "))))
 
-def boundary.words(r: Result<&1, &1, U32 & String, U32 & Array<U32>>) -> Result<&1, &1, U32 & String, String>:
-  match r:
-    case Fail{e}:
-      Fail{e}
-    case Done{(+n, w)}:
-      Done{"bend-kit-" ++ Bytes.to_hex(Bytes.Bytes{n, w})}
-
-# "bend-kit-" and 128 bits from the OS secure random source, as hex: 41 bchars.
-def boundary.new() -> IO(Result<&1, &1, U32 & String, String>):
-  do IO<Result<&1, &1, U32 & String, String>>:
-    r : Result<&1, &1, U32 & String, U32 & Array<U32>> <- Crypto.random.words(16)
-    return boundary.words(r)
-
 # The Content-Type header value for a body encoded with boundary b.
 def content_type(b: String) -> String:
   "multipart/form-data; boundary=" ++ b
@@ -215,6 +255,55 @@ def boundary.get(ct: String) -> Maybe<&2, String>:
   boundary.get.of(split1(ct, 59))
 
 # ---- encoder
+
+# Keep the first two delimiter octets in registers. Only read the second
+# after a first-byte match, then resume the usual Bytes.at comparison.
+def scan.second(r: Array<U32> & U32, d: U32, t: String, +j: U32) -> Array<U32> & Bool:
+  (a, v) = r
+  Bytes.at.go(t, U32.is_eq(v, d), Bytes.peek(a, (j + 1 : U32)), (j + 1 : U32))
+
+def scan.tail(ok: Bool, a: Array<U32>, +d: U32, t: String, +j: U32) -> Array<U32> & Bool:
+  match ok:
+    case False{}:
+      (a, False{})
+    case True{}:
+      scan.second(Bytes.peek(a, j), d, t, j)
+
+def scan.head(r: Array<U32> & U32, +c: U32, +d: U32, t: String, +j: U32) -> Array<U32> & Bool:
+  (a, v) = r
+  scan.tail(U32.is_eq(v, c), a, d, t, j)
+
+def scan(f: Nat, r: Array<U32> & Bool, +c: U32, +d: U32, +t: String, +i: U32) -> Array<U32> & Maybe<&2, U32>:
+  match f:
+    case 0n:
+      (a, hit) = r
+      (a, Bool.pick(Maybe<&2, U32>, hit, Some{i}, None{}))
+    case 1n+p:
+      (a, hit) = r
+      match hit:
+        case True{}:
+          (a, Some{i})
+        case False{}:
+          +j = (i + 1 : U32)
+          scan(p, scan.head(Bytes.peek(a, j), c, d, t, (j + 1 : U32)), c, d, t, j)
+
+def search.at(none: Bool, +len: U32, buf: Array<U32>, +c: U32, +d: U32, +t: String, +f: U32) -> Bytes.Bytes & Maybe<&2, U32>:
+  match none:
+    case True{}:
+      (Bytes.Bytes{len, buf}, None{})
+    case False{}:
+      Bytes.find.fin(len, scan(U32.to_nat(f), Bytes.at(buf, SCon{Chr{c}, SCon{Chr{d}, t}}, 0), c, d, t, 0))
+
+def search(needle: String, b: Bytes.Bytes) -> Bytes.Bytes & Maybe<&2, U32>:
+  match needle:
+    case SCon{Chr{+c}, SCon{Chr{+d}, +t}}:
+      Bytes.Bytes{+len, buf} = b
+      +m = Bytes.count(SCon{Chr{c}, SCon{Chr{d}, t}}, 0)
+      search.at(Bool.or(U32.is_lt(len, m), U32.is_lt((len - m : U32), 0)), len, buf, c, d, t, (len - m - 0 : U32))
+    case SNil{}:
+      Bytes.find(b, SNil{})
+    case SCon{c, SNil{}}:
+      Bytes.find(b, SCon{c, SNil{}})
 
 def enc.fname(m: Maybe<&2, String>) -> String:
   match m:
@@ -264,7 +353,7 @@ def enc.part(acc: Result<&1, &1, String, List<&1, Bytes.Bytes>>, p: Part, +b: St
       Fail{e}
     case Done{xs}:
       Part{name, fname, +ct, body} = p
-      enc.body(enc.ctype.ok(ct), Bytes.find(body, delim), enc.head(b, name, fname, ct), xs)
+      enc.body(enc.ctype.ok(ct), search(delim, body), enc.head(b, name, fname, ct), xs)
 
 def enc.fin(+b: String, acc: Result<&1, &1, String, List<&1, Bytes.Bytes>>) -> Result<&1, &1, String, Bytes.Bytes>:
   match acc:
@@ -291,27 +380,6 @@ def encode.if(ok: Bool, +b: String, parts: List<&1, Part>) -> Result<&1, &1, Str
 # b's delimiter occurs in a body, or a Content-Type holds CR or LF.
 def encode(+b: String, parts: List<&1, Part>) -> Result<&1, &1, String, Bytes.Bytes>:
   encode.if(boundary.ok(b), b, parts)
-
-def form.enc(+b: String, r: Result<&1, &1, String, Bytes.Bytes>) -> Result<&1, &1, U32 & String, String & Bytes.Bytes>:
-  match r:
-    case Fail{m}:
-      Fail{(22, m)}
-    case Done{body}:
-      Done{(content_type(b), body)}
-
-def form.of(r: Result<&1, &1, U32 & String, String>, parts: List<&1, Part>) -> Result<&1, &1, U32 & String, String & Bytes.Bytes>:
-  match r:
-    case Fail{e}:
-      Fail{e}
-    case Done{+b}:
-      form.enc(b, encode(b, parts))
-
-# The Content-Type value and body for parts, under a fresh random boundary.
-# Fails with the random source's error, or EINVAL (22) when encode fails.
-def form(parts: List<&1, Part>) -> IO(Result<&1, &1, U32 & String, String & Bytes.Bytes>):
-  do IO<Result<&1, &1, U32 & String, String & Bytes.Bytes>>:
-    r : Result<&1, &1, U32 & String, String> <- boundary.new()
-    return form.of(r, parts)
 
 # ---- streaming decoder
 
@@ -374,31 +442,47 @@ def wait.big(st: Stage, r: Bytes.Bytes & U32, out: List<&1, Item>) -> Step:
 
 # What follows a delimiter match (RFC 2046 §5.1.1): "--", or transport padding then CRLF, makes it a
 # delimiter (0). Anything else makes it data, as "--Bextra" is for boundary B (1). Too few bytes: 2.
-def suffix.dash(s: String) -> U32:
-  match s:
-    case SNil{}:
-      2
-    case SCon{Chr{+c}, t}:
-      Bool.pick(U32, U32.is_eq(c, 45), 0, 1)
+type Sfx is Data:
+  SFirst{}
+  SPad{}
+  SDash{}
+  SLf{}
+  SData{}
 
-def suffix.lf(s: String) -> U32:
-  match s:
-    case SNil{}:
+def suffix.next(+c: U32) -> Sfx:
+  Bool.pick(Sfx, Bool.or(U32.is_eq(c, 32), U32.is_eq(c, 9)), SPad{}, Bool.pick(Sfx, U32.is_eq(c, 13), SLf{}, SData{}))
+
+def suffix.go(s: String, st: Sfx) -> U32:
+  match s st:
+    case SNil{} SData{}:
+      1
+    case SCon{h, t} SData{}:
+      1
+    case SNil{} _:
       2
-    case SCon{Chr{+c}, t}:
+    case SCon{Chr{+c}, t} SFirst{}:
+      suffix.go(t, Bool.pick(Sfx, U32.is_eq(c, 45), SDash{}, suffix.next(c)))
+    case SCon{Chr{+c}, t} SPad{}:
+      suffix.go(t, suffix.next(c))
+    case SCon{Chr{+c}, t} SDash{}:
+      Bool.pick(U32, U32.is_eq(c, 45), 0, 1)
+    case SCon{Chr{+c}, t} SLf{}:
       Bool.pick(U32, U32.is_eq(c, 10), 0, 1)
 
-def suffix(s: String, +first: Bool) -> U32:
-  match s:
-    case SNil{}:
-      2
-    case SCon{Chr{+c}, +t}:
-      Bool.pick(U32, Bool.and(first, U32.is_eq(c, 45)), suffix.dash(t), Bool.pick(U32, Bool.or(U32.is_eq(c, 32), U32.is_eq(c, 9)), suffix(t, False{}), Bool.pick(U32, U32.is_eq(c, 13), suffix.lf(t), 1)))
+def suffix(s: String, first: Bool) -> U32:
+  suffix.go(s, Bool.pick(Sfx, first, SFirst{}, SPad{}))
+
+def suffix.full(short: Bool, +k: U32, s: String) -> U32:
+  match short:
+    case False{}:
+      k
+    case True{}:
+      Bool.pick(U32, U32.is_eq(Bytes.count(s, 0), 64), 1, k)
 
 # ponytail: looks at 64 bytes past the match; padding longer than that counts as data.
 def suffix.win(+s: String) -> U32:
   +k = suffix(s, True{})
-  Bool.pick(U32, Bool.and(U32.is_eq(k, 2), U32.is_eq(Bytes.count(s, 0), 64)), 1, k)
+  suffix.full(U32.is_eq(k, 2), k, s)
 
 def suffix.of(r: Bytes.Bytes & Bytes.Bytes) -> Bytes.Bytes & U32:
   (buf, w) = r
@@ -455,8 +539,8 @@ def after.dash(r: Bytes.Bytes & Bool, out: List<&1, Item>) -> Step:
 def meta.line(r: String & String, st: Maybe<&2, String> & Maybe<&2, String>) -> Maybe<&2, String> & Maybe<&2, String>:
   (n, v) = r
   (cd, ct) = st
-  +key = String.to_lower(String.trim(n))
-  +val = String.trim(v)
+  +key = String.to_lower(trim(n))
+  +val = trim(v)
   (Bool.pick(Maybe<&2, String>, String.eq(key, "content-disposition"), Some{val}, cd), Bool.pick(Maybe<&2, String>, String.eq(key, "content-type"), Some{val}, ct))
 
 def meta.go(lines: List<&2, String>, st: Maybe<&2, String> & Maybe<&2, String>) -> Maybe<&2, String> & Maybe<&2, String>:
@@ -482,7 +566,7 @@ def head.form(ok: Bool, +ps: List<&2, Param>, ct: Maybe<&2, String>) -> Result<&
 
 def head.disp(r: String & String, ct: Maybe<&2, String>) -> Result<&1, &1, String, Item>:
   (ty, rest) = r
-  head.form(String.eq(String.to_lower(String.trim(ty)), "form-data"), params(rest), ct)
+  head.form(String.eq(String.to_lower(trim(ty)), "form-data"), params(rest), ct)
 
 def head.meta(r: Maybe<&2, String> & Maybe<&2, String>) -> Result<&1, &1, String, Item>:
   (cd, ct) = r
@@ -507,14 +591,26 @@ def heads.cut(+j: U32, r: Bytes.Bytes & Bytes.Bytes, out: List<&1, Item>) -> Ste
   (buf, block) = r
   heads.item(head.parse(Bytes.to_string(block)), drop(buf, (j + 4 : U32)), out)
 
+def heads.checked(big: Bool, buf: Bytes.Bytes, +j: U32, out: List<&1, Item>) -> Step:
+  match big:
+    case True{}:
+      wait.if(True{}, Heads{}, buf, out)
+    case False{}:
+      heads.cut(j, Bytes.slice(buf, 2, (U32.max(j, 2) - 2 : U32)), out)
+
+def heads.wait(r: Bytes.Bytes & U32, out: List<&1, Item>) -> Step:
+  (buf, +n) = r
+  # A terminator starting at MAX_HEAD can still be split after its first three bytes.
+  wait.if(U32.is_lt((MAX_HEAD() + 3 : U32), n), Heads{}, buf, out)
+
 # buf starts with the CRLF that ended the boundary line, so a match at 0 is an empty block.
 def heads.found(r: Bytes.Bytes & Maybe<&2, U32>, out: List<&1, Item>) -> Step:
   (buf, hit) = r
   match hit:
     case Some{+j}:
-      heads.cut(j, Bytes.slice(buf, 2, (U32.max(j, 2) - 2 : U32)), out)
+      heads.checked(U32.is_lt(MAX_HEAD(), j), buf, j, out)
     case None{}:
-      wait.big(Heads{}, Bytes.length(buf), out)
+      heads.wait(Bytes.length(buf), out)
 
 # Content: bytes that cannot begin a delimiter go out as Body; the last dlen - 1 wait for the next chunk.
 def text.flush.len(r: Bytes.Bytes & U32, tail: Bytes.Bytes, out: List<&1, Item>) -> Step:
@@ -565,13 +661,13 @@ def text.hit(+dlen: U32, r: Bytes.Bytes & Maybe<&2, U32>, out: List<&1, Item>) -
 def step(st: Stage, +delim: String, +dlen: U32, buf: Bytes.Bytes, out: List<&1, Item>) -> Step:
   match st:
     case Pre{}:
-      pre.hit(dlen, Bytes.find(buf, delim), out)
+      pre.hit(dlen, search(delim, buf), out)
     case After{}:
       after.dash(Bytes.starts_with(buf, "--"), out)
     case Heads{}:
       heads.found(Bytes.find(buf, "\r\n\r\n"), out)
     case Content{}:
-      text.hit(dlen, Bytes.find(buf, delim), out)
+      text.hit(dlen, search(delim, buf), out)
     case End{}:
       Pause{End{}, Bytes.new(0), out}
 

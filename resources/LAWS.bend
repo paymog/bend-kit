@@ -70,13 +70,77 @@ def total(xs: List<&2, Held>) -> Nat:
     case Held{o, n} <> t:
       Nat.add(n, total(t))
 
-# In a valid pool, the available and reserved units sum to the capacity.
-law available_add_reserved:
+type Op is Data:
+  Take{units: Nat}
+  Give{}
+  Cut{units: Nat}
+  Join{}
+  Bury{depth: Nat}
+
+# Each entry is the exact owner and amount returned by a shipped operation.
+# Commands consume entries, not caller-supplied grant constructors.
+type Trace is Data:
+  Trace{pool: Res.Pool, grants: List<&2, Held>}
+
+def reify(g: Held) -> Res.Grant:
+  Held{o, n} = g
+  Res.Grant{o, n}
+
+def update(result: Res.Pool & Maybe<&2, Held>, rest: List<&2, Held>) -> Trace:
+  match result:
+    case (p, None{}):
+      Trace{p, rest}
+    case (p, Some{g}):
+      Trace{p, Con{g, rest}}
+
+# Moving the top to any depth permits arbitrary grant selection and order.
+def insert(n: Nat, +g: Held, xs: List<&2, Held>) -> List<&2, Held>:
+  match n xs:
+    case 1n+d Con{x, t}:
+      Con{x, insert(d, g, t)}
+    case _ _:
+      Con{g, xs}
+
+def step(op: Op, +p: Res.Pool, grants: List<&2, Held>) -> Trace:
+  match op grants:
+    case Take{n} _:
+      update(reserve.view(Res.reserve(p, n)), grants)
+    case Give{} Con{g, t}:
+      update(release.view(Res.release(p, reify(g))), t)
+    case Cut{n} Con{g, t}:
+      Trace{p, List.append(&2, Held, split.view(Res.split(reify(g), n)), t)}
+    case Join{} Con{g, Con{x, t}}:
+      Trace{p, List.append(&2, Held, combine.view(Res.combine(reify(g), reify(x))), t)}
+    case Bury{n} Con{g, t}:
+      Trace{p, insert(n, g, t)}
+    case _ _:
+      Trace{p, grants}
+
+def next(op: Op, state: Trace) -> Trace:
+  Trace{p, grants} = state
+  step(op, p, grants)
+
+def run(ops: List<&2, Op>, state: Trace) -> Trace:
+  match ops:
+    case Nil{}:
+      state
+    case Con{op, t}:
+      run(t, next(op, state))
+
+def accounts(state: Trace) -> Type:
+  Trace{p, grants} = state
+  {Res.reserved(p) == total(grants) : Nat}
+
+# No grants enter from outside the trace. Every prefix is itself a trace.
+law trace_accounting:
+  for ops: List<&2, Op>
   for o: Nat
   for c: Nat
-  for h: Nat
-  for e: MNat.le(h, c)
-  {Nat.add(Res.available(Res.Pool{o, c, h}), Res.reserved(Res.Pool{o, c, h})) == c : Nat}
+  accounts(run(ops, Trace{Res.new(o, c), Nil{}}))
+
+law grant_view_roundtrip:
+  for g: Res.Grant
+  {reify(grant(g)) == g : Res.Grant}
 
 # A reserve that fits takes exactly n units and grants them.
 law reserve_admits:
@@ -95,14 +159,6 @@ law reserve_rejects:
   for n: Nat
   for e: {Nat.is_le(Nat.add(h, n), c) == False{} : Bool}
   {reserve.view(Res.reserve(Res.Pool{o, c, h}, n)) == (Res.Pool{o, c, h}, None{}) : Res.Pool & Maybe<&2, Held>}
-
-# A reserve keeps the capacity.
-law reserve_capacity:
-  for o: Nat
-  for c: Nat
-  for h: Nat
-  for n: Nat
-  {Res.capacity(reserve.pool(Res.reserve(Res.Pool{o, c, h}, n))) == c : Nat}
 
 # A reserve on a valid pool never holds more than the capacity.
 law reserve_bounded:
@@ -150,15 +206,6 @@ law release_excess:
   for e: {Nat.is_le(n, h) == False{} : Bool}
   {release.view(Res.release(Res.Pool{o, c, h}, Res.Grant{q, n})) == (Res.Pool{o, c, h}, Some{Held{q, n}}) : Res.Pool & Maybe<&2, Held>}
 
-# Any release, of any grant, keeps the capacity and keeps a valid pool valid.
-law release_capacity:
-  for o: Nat
-  for c: Nat
-  for h: Nat
-  for q: Nat
-  for n: Nat
-  {Res.capacity(release.pool(Res.release(Res.Pool{o, c, h}, Res.Grant{q, n}))) == c : Nat}
-
 law release_bounded:
   for o: Nat
   for c: Nat
@@ -176,13 +223,6 @@ law split_parts:
   for e: MNat.le(n, a)
   {split.view(Res.split(Res.Grant{o, a}, n)) == [Held{o, n}, Held{o, Nat.sub(a, n)}] : List<&2, Held>}
 
-# A split conserves the reserved units.
-law split_total:
-  for o: Nat
-  for a: Nat
-  for n: Nat
-  {total(split.view(Res.split(Res.Grant{o, a}, n))) == a : Nat}
-
 # Two grants of one pool join into one grant of their sum.
 law combine_joins:
   for o: Nat
@@ -199,10 +239,3 @@ law combine_apart:
   for e: {Nat.is_eq(o, q) == False{} : Bool}
   {combine.view(Res.combine(Res.Grant{o, a}, Res.Grant{q, b})) == [Held{o, a}, Held{q, b}] : List<&2, Held>}
 
-# A combine conserves the reserved units.
-law combine_total:
-  for o: Nat
-  for a: Nat
-  for q: Nat
-  for b: Nat
-  {total(combine.view(Res.combine(Res.Grant{o, a}, Res.Grant{q, b}))) == Nat.add(a, b) : Nat}

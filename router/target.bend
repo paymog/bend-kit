@@ -1,5 +1,5 @@
 import Base
-import bend-kit-url@0.4.1.0/url.bend as Url
+import bend-kit-url@0.4.3.0/url.bend as Url
 
 type Query is Data:
   Query{key: String, value: String}
@@ -125,12 +125,16 @@ def query(xs: List<&2, String>, acc: List<&2, Query>) -> Maybe<&2, List<&2, Quer
         pair : Query <- query.field(h)
         query(t, pair <> acc)
 
-def raw.valid(s: String) -> Bool:
+# Count slashes during validation so the split can reuse the final segment.
+def raw.scan(s: String, valid: Bool, plain: Bool, cuts: Nat) -> Bool & Bool & Nat:
   match s:
     case SNil{}:
-      True{}
+      (valid, plain, cuts)
+    case SCon{Chr{47}, t}:
+      raw.scan(t, valid, plain, 1n+cuts)
     case SCon{Chr{+c}, t}:
-      Bool.and(Bool.and(between(c, 33, 126), U32.is_ne(c, 35)), raw.valid(t))
+      raw.scan(t, Bool.and(valid, Bool.and(between(c, 33, 126), U32.is_ne(c, 35))),
+        Bool.and(plain, Bool.and(U32.is_ne(c, 37), U32.is_ne(c, 63))), cuts)
 
 def origin(path: String, q: String, authority: Maybe<&2, String>) -> Maybe<&2, Target>:
   do Maybe<&2, Target>:
@@ -199,23 +203,41 @@ def absolute.split(pair: String & String) -> Maybe<&2, Target>:
   (+protocol, rest) = pair
   absolute.scheme(scheme(protocol), rest)
 
-def parse.form(target: String, method: String) -> Maybe<&2, Target>:
-  match target:
-    case "*":
-      Bool.pick(Maybe<&2, Target>, String.eq(method, "OPTIONS"), Some{Target{Nil{}, Nil{}, None{}, True{}}}, None{})
-    case SCon{Chr{47}, t}:
-      origin.split(Url.take_to(SCon{Chr{47}, t}, 63), None{})
-    case SNil{}:
+def parts.slash(xs: String & List<&2, String>) -> String & List<&2, String>:
+  (h, rest) = xs
+  ("", h <> rest)
+
+def parts.push(c: Char, xs: String & List<&2, String>) -> String & List<&2, String>:
+  (h, rest) = xs
+  (SCon{c, h}, rest)
+
+def parts(cuts: Nat, s: String) -> String & List<&2, String>:
+  match cuts s:
+    case 0n _: (s, Nil{})
+    case 1n+p SNil{}: ("", Nil{})
+    case 1n+p SCon{Chr{47}, t}: parts.slash(parts(p, t))
+    case 1n+p SCon{c, t}: parts.push(c, parts(1n+p, t))
+
+def plain(xs: String & List<&2, String>) -> Maybe<&2, Target>:
+  (h, rest) = xs
+  Some{Target{h <> rest, Nil{}, None{}, False{}}}
+
+def parse.valid(scan: Bool & Bool & Nat, target: String, method: String) -> Maybe<&2, Target>:
+  match scan target:
+    case (False{}, simple, n) _:
       None{}
-    case SCon{h, t}:
+    case (True{}, simple, n) "*":
+      Bool.pick(Maybe<&2, Target>, String.eq(method, "OPTIONS"), Some{Target{Nil{}, Nil{}, None{}, True{}}}, None{})
+    case (True{}, simple, n) "/":
+      Some{Target{Nil{}, Nil{}, None{}, False{}}}
+    case (True{}, True{}, 1n+p) SCon{Chr{47}, t}:
+      plain(parts(p, t))
+    case (True{}, simple, n) SCon{Chr{47}, t}:
+      origin.split(Url.take_to(SCon{Chr{47}, t}, 63), None{})
+    case (True{}, simple, n) SNil{}:
+      None{}
+    case (True{}, simple, n) SCon{h, t}:
       absolute.split(Url.take_to(SCon{h, t}, 58))
 
-def parse.valid(ok: Bool, target: String, method: String) -> Maybe<&2, Target>:
-  match ok:
-    case False{}:
-      None{}
-    case True{}:
-      parse.form(target, method)
-
 def parse(+target: String, method: String) -> Maybe<&2, Target>:
-  parse.valid(raw.valid(target), target, method)
+  parse.valid(raw.scan(target, True{}, True{}, 0n), target, method)

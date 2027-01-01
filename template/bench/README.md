@@ -38,17 +38,13 @@ C is left out. It has no standard or very popular Mustache library.
 
 ## Results
 
-M4 Pro, macOS, 2026-11-24. Bend 2.0.40, rustc 1.91.0, Bun 1.4.4, Node 24.0.1, Python 3.14.6. Each row is a median of five runs from `python3 template/bench/run.py 5`. Times are in ms for 100 renders.
+M4 Pro, macOS, 2026-12-30. Bend 2.0.40, rustc 1.100.1, Bun 1.4.4, Node 24.22.1, Python 3.15.2. Times are medians of five runs from `python3 template/bench/run.py 5`, in ms for 100 renders.
 
 | output | Rust | Bun | Node | Python | Bend |
 |---|---:|---:|---:|---:|---:|
-| Before: linked text | 4.1 | 8.2 | 10.0 | 92.3 | 68.2 |
-| After: packed UTF-8 | 4.0 | 8.5 | 10.1 | 93.3 | 40.9 |
-| After: repeated | 4.2 | 8.3 | 10.1 | 93.5 | 41.3 |
+| Packed UTF-8 | 4.6 | 8.2 | 10.1 | 83.5 | 26.1 |
 
-Packed output takes 40% less time than linked text. The repeat stays within 1% of the first packed result. All runs give checksum `2909106112` and summed length `1739100`. The checksum reads one rendered buffer outside the timer. Each timed render consumes its buffer and adds its byte length.
-
-The renderer writes UTF-8 into a growing buffer and uses the encoding package's word accumulator. Variables escape into that accumulator, rather than append an escaped fragment to a linked output string. The text API remains available and its pure proofs do not change.
+The previous packed renderer took 40.5 ms on this machine. The new renderer looks up each context key once and streams clean characters into the UTF-8 accumulator without counting the string first or building a string per character. All runs give checksum `2909106112` and summed length `1739100`. The checksum reads one rendered buffer outside the timer.
 
 ## Caveats
 
@@ -60,16 +56,7 @@ The renderer writes UTF-8 into a growing buffer and uses the encoding package's 
 
 ## Unicode partial workloads
 
-Run two independent five-run batches from this directory:
-
-```sh
-python3 partials.py 5 > out/partials-first.json
-python3 partials.py 5 > out/partials-repeat.json
-python3 run.py 5
-```
-
-Create `out/` first when you redirect there: `mkdir -p out`.
-The new runner prints every timing, five-run medians, FNV-1a checksums, and summed UTF-8 lengths as JSON. It rejects missing fields and output that differs from the fixed expected checksums and lengths.
+Run `python3 partials.py 5` from this directory. Each workload and output mode runs in a separate process. The runner prints every timing, five-run medians, FNV-1a checksums, and summed UTF-8 lengths as JSON. It rejects missing fields and output that differs from the fixed expected checksums and lengths.
 
 Both workloads render `{{#items}}\n  {{>p}}\n{{/items}}` 100 times. Each item has `x: true`. The outer context has `v: "é猫😀 & <"`.
 
@@ -83,20 +70,14 @@ These inputs cover blank lines, trailing LF, escaped and raw non-ASCII variables
 | Large | 98,304 | 9,830,400 | 3491016133 |
 | Nested | 11,600 | 1,160,000 | 715866821 |
 
-M4 Pro, macOS, 2026-11-26. Bend 2.0.40, Bun 1.4.4, Node 24.0.1, Python 3.14.6. JavaScript uses mustache.js 4.2.0. Python uses Pystache 0.6.8. Each cell is a five-run median in ms for 100 renders.
+Same machine and versions as above. JavaScript uses mustache.js 4.2.0. Python uses Pystache 0.6.8. Each cell is a five-run median in ms for 100 renders.
 
-| workload / batch | Bend packed | Bend text + UTF-8 | Bun | Node | Python |
+| workload | Bend packed | Bend text + UTF-8 | Bun | Node | Python |
 |---|---:|---:|---:|---:|---:|
-| Large / first | 156.37 | 234.77 | 54.96 | 72.98 | 759.59 |
-| Large / repeat | 155.35 | 234.62 | 55.80 | 72.36 | 748.40 |
-| Nested / first | 24.42 | 32.86 | 11.16 | 16.80 | 223.62 |
-| Nested / repeat | 24.10 | 32.38 | 11.17 | 16.77 | 224.15 |
+| Large | 97.07 | 177.85 | 54.03 | 75.32 | 637.00 |
+| Nested | 17.41 | 23.67 | 11.35 | 17.31 | 189.36 |
 
-All runs match the checksums and UTF-8 lengths above. Packed rendering takes 33–34% less time for large partials and 25–26% less for nested partials than text rendering followed by UTF-8 encoding. This is an API comparison, not evidence of a gain from a new optimization.
-
-The nested-indentation fix already removed linked-text indentation copies, per-partial packed buffers, and trailing-indentation slices. Both renderers now use parsed line markers. No renderer change is made here. The measurements do not justify adding another fused path.
-
-The original 200-item benchmark programs and input remain unchanged. Its new five-run medians are Rust 4.1, Bun 8.7, Node 10.3, Python 94.6, and Bend 42.2 ms. Its checksum remains `2909106112`, with `1739100` summed bytes.
+With the same isolated runner, the previous packed renderer took 142.71 ms for large partials and 22.39 ms for nested partials. All runs match the checksums and UTF-8 lengths above.
 
 ### Partial benchmark limits
 

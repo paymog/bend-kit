@@ -81,27 +81,86 @@ def roots(xs: List<&2, F.F64>, h: U32) -> U32:
       +r = F.F64.sqrt(F.F64.abs(x))
       roots(t, (h .^. F.F64.hi(r) .^. F.F64.lo(r) : U32))
 
-def main() -> IO(Unit):
-  +v = vals()
-  +nums = gen(1000n, 611)
+def pairs(~op: F.F64 -> F.F64 -> F.F64, xs: List<&2, F.F64>, h: U32) -> U32:
+  match xs:
+    case a <> b <> t:
+      pairs(op, t, (h .^. word(Some{op(a, b)}) : U32))
+    case _:
+      h
+
+def report(+name: String, h: U32, start: Time.Duration, stop: Time.Duration) -> IO(Unit):
+  do IO<Unit>:
+    IO.print("chk\t" ++ name ++ "\t" ++ U32.show(h))
+    IO.print("ms\t" ++ name ++ "\t" ++ Time.Duration.show_ms(Time.Duration.sub(stop, start)))
+
+def timed(~op: List<&2, F.F64> -> U32 -> U32, name: String, nums: List<&2, F.F64>) -> IO(Unit):
   do IO<Unit>:
     t0 : Time.Duration <- Time.mono()
-    h : U32 = outer(v, v, 0)
+    h : U32 = op(nums, 0)
     t1 : Time.Duration <- Time.mono()
-    IO.print("chk\tfold\t" ++ U32.show(h))
-    IO.print("ms\tfold\t" ++ Time.Duration.show_ms(Time.Duration.sub(t1, t0)))
-    t2 : Time.Duration <- Time.mono()
-    +ss : List<&2, String> = shows(nums)
-    t3 : Time.Duration <- Time.mono()
-    IO.print("chk\tshow\t" ++ U32.show(reads(ss, 0)))
-    IO.print("ms\tshow\t" ++ Time.Duration.show_ms(Time.Duration.sub(t3, t2)))
-    t4 : Time.Duration <- Time.mono()
-    r : U32 = reads(ss, 0)
-    t5 : Time.Duration <- Time.mono()
-    IO.print("chk\tread\t" ++ U32.show(r))
-    IO.print("ms\tread\t" ++ Time.Duration.show_ms(Time.Duration.sub(t5, t4)))
-    t6 : Time.Duration <- Time.mono()
-    h : U32 = roots(nums, 0)
-    t7 : Time.Duration <- Time.mono()
-    IO.print("chk\tsqrt\t" ++ U32.show(h))
-    IO.print("ms\tsqrt\t" ++ Time.Duration.show_ms(Time.Duration.sub(t7, t6)))
+    report(name, h, t0, t1)
+
+# Same distribution and count as stats.mean.
+def samples(n: Nat, x: U32) -> List<&2, F.F64>:
+  match n:
+    case 0n: Nil{}
+    case 1n+p:
+      +y = xs(x)
+      F.F64.from_u32((y >> 12n : U32)) <> samples(p, y)
+
+def packed(xs: List<&2, F.F64>, acc: F.F64) -> U32:
+  match xs:
+    case Nil{}: word(Some{acc})
+    case x <> t: packed(t, F.F64.add(acc, x))
+
+def unpacked(xs: List<&2, F.F64>, acc: F.Parts) -> U32:
+  match xs:
+    case Nil{}: word(Some{F.Parts.finish(acc)})
+    case x <> t: unpacked(t, F.Parts.add(acc, x))
+
+def traverse(xs: List<&2, F.F64>, h: U32) -> U32:
+  match xs:
+    case Nil{}: h
+    case x <> t: traverse(t, (h .^. word(Some{x}) : U32))
+
+def run(name: String) -> IO(Unit):
+  match name:
+    case "packed": timed(xs => h => packed(xs, F.F64.zero()), "packed", samples(10000n, 44))
+    case "unpacked": timed(xs => h => unpacked(xs, F.F64.parts(F.F64.zero())), "unpacked", samples(10000n, 44))
+    case "traverse": timed(traverse, "traverse", samples(10000n, 44))
+    case "fold":
+      +v = vals()
+      do IO<Unit>:
+        t0 : Time.Duration <- Time.mono()
+        h : U32 = outer(v, v, 0)
+        t1 : Time.Duration <- Time.mono()
+        report("fold", h, t0, t1)
+    case "show":
+      nums = gen(1000n, 611)
+      do IO<Unit>:
+        t0 : Time.Duration <- Time.mono()
+        ss : List<&2, String> = shows(nums)
+        t1 : Time.Duration <- Time.mono()
+        report("show", reads(ss, 0), t0, t1)
+    case "read":
+      ss = shows(gen(1000n, 611))
+      do IO<Unit>:
+        t0 : Time.Duration <- Time.mono()
+        h : U32 = reads(ss, 0)
+        t1 : Time.Duration <- Time.mono()
+        report("read", h, t0, t1)
+    case "sqrt": timed(roots, "sqrt", gen(1000n, 611))
+    case "add": timed(pairs(F.F64.add), "add", gen(1000n, 611))
+    case "mul": timed(pairs(F.F64.mul), "mul", gen(1000n, 611))
+    case "div": timed(pairs(F.F64.div), "div", gen(1000n, 611))
+    case _: IO.die(Unit, 1, "unknown operation")
+
+def dispatch(args: List<&1, String>) -> IO(Unit):
+  match args:
+    case program <> name <> Nil{}: run(name)
+    case _: IO.die(Unit, 1, "expected one operation")
+
+def main() -> IO(Unit):
+  do IO<Unit>:
+    args : List<&1, String> <- IO.args()
+    dispatch(args)

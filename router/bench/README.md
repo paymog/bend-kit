@@ -7,7 +7,7 @@ This times prepared route resolution on one fixed table and request list in Bend
 Run these commands from `router/bench/`.
 
 ```sh
-python3 run.py      # 3 runs per variant, median
+python3 run.py      # best of 3 runs per variant
 python3 run.py 5    # 5 runs
 ```
 
@@ -32,15 +32,25 @@ The 16 requests are in `requests()` in `bench.bend` and the same list in every o
 
 The checksum is `h = h*31 + x` in wrapping u32. For each request, `x` is the 1-based index of the matched route, or 0 for no match. Then each param value is folded in, one character at a time, in the route's param order. The checksum is `3019866368`.
 
-## Historical pairwise results
+## Results
 
-Apple M4 Pro, macOS 26.6, 2026-09-28. Median of five runs (`python3 run.py 5`). Times are in ms for 160,000 requests; `Nx` is the multiple of the fastest variant.
+Apple M4 Pro, macOS 27.2.1, 2026-12-31. Best of three fresh processes per variant, milliseconds for 160,000 requests. Multiples are relative to the fastest variant.
 
 | op | C | Rust | Bun | Node | Python | Bend |
 |---|---:|---:|---:|---:|---:|---:|
-| route | 34.1 (7.8x) | 4.4 (1.0x) | 498.8 (113.4x) | 1,151.7 (261.8x) | 431.4 (98.0x) | 977.9 (222.2x) |
+| route | 27.9 (6.5x) | 4.3 (1.0x) | 311.9 (72.5x) | 695.9 (161.8x) | 423.6 (98.5x) | 86.1 (20.0x) |
 
-Versions: Bend 2.0.32, Apple clang 17.0.0, r3 1.3.4, rustc 1.91.0, matchit 0.9.2, Bun 1.3.14, Node 24.0.1, Python 3.14.6, Starlette 1.7.0.
+Versions: Bend 2.0.40, Apple clang 21.0.0, r3 1.3.3, rustc 1.100.1, matchit 0.9.2, Bun 1.4.4, Node 24.22.1, Python 3.15.2, Starlette 1.7.0.
+
+A separate comparison alternated the old and new binaries under the same load. Best of seven fresh processes, in ms:
+
+| table | requests | before | after | checksum |
+|---|---:|---:|---:|---:|
+| first five registrations | 160,000 | 68.4 | 52.7 | 2021072640 |
+| all eight registrations | 160,000 | 102.8 | 85.3 | 3019866368 |
+| 128 literal siblings | 16,000 | 57.3 | 5.6 | 3909578240 |
+
+The five-route run used the same requests. The wide run registered `GET /r0` through `GET /r127` with actions 1 through 128 and no captures. Each of 1,000 rounds requested `/r0`, `/r9`, …, `/r135`. The ordinary table has only three root edges, so it benefits from reusing the last segment of plain paths, not from the wide index. Rust took 4.2 ms in the paired run. Bend still exceeded 10 times Rust.
 
 ## The calls
 
@@ -53,29 +63,16 @@ Versions: Bend 2.0.32, Apple clang 17.0.0, r3 1.3.4, rustc 1.91.0, matchit 0.9.2
 ## Caveats
 
 - Every variant builds its route patterns before timing. Bend validates and decodes each raw target inside the timer; the controls receive pathname inputs and do not implement the same strict target/query contract.
-- r3 and matchit are radix trees. Bend scans prepared paths; `URLPattern` and Starlette try routes one by one. No request here matches two path shapes, so all selection rules agree on this corpus.
+- r3 and matchit are radix trees. Bend uses an ordered segment trie. `URLPattern` and Starlette try routes one by one.
 - Starlette compiles each pattern to a regular expression. `bench.py` calls `Route.matches` directly, skipping Starlette's ASGI app and middleware.
 - r3 allocates a match entry and one string per captured param on every request.
 - `URLPattern` compiles each pattern to a regular expression and supports much more syntax than `:name` segments.
-- Current Bend preserves slash distinctions and validates percent escapes and UTF-8. The historical pairwise implementation collapsed empty segments. This corpus has no escapes, queries, or empty segments and does not benchmark those differences.
+- This corpus has no escapes, queries, or empty segments. It does not measure the UTF-8 and percent decoders.
 - Bend strings are lists, one cell per character. JavaScript strings are flat buffers.
 - Bend times itself with `Time.mono`, a nanosecond clock.
 - These are micro-benchmarks on one machine.
 
-## Prepared-router results
-
-Apple M4 Pro, macOS 26.6.2, 2026-10-02. Each run used three trials per variant. Times are median milliseconds for 160,000 requests. The final runner checks the fixed checksum on every trial.
-
-| Run | C | Rust | Bun | Node | Python | Bend |
-|---|---:|---:|---:|---:|---:|---:|
-| Initial cutover | 33.5 | 4.3 | 524.9 | 1,148.7 | 457.9 | 479.2 |
-| Final checksum-guarded run | 33.1 | 4.2 | 513.0 | 1,170.1 | 444.3 | 472.5 |
-
-Versions: Bend 2.0.34, Apple clang 17.0.0, r3 1.3.3, rustc 1.91.0, matchit 0.9.2, Bun 1.3.14, Node 24.0.1, Python 3.14.6, Starlette 1.7.0. The historical result used another Bend version; this is not an isolated attribution of speedup to preparation.
-
 ## Prepared routing contract
-
-The local `router` release is `0.2.0.0`. CI publishes it after merge; no manual publication is required. Existing hub hashes refer to the earlier pairwise API.
 
 - `Entry<A>{method, pattern, action, groups}` carries a copyable action and ordered group IDs, not a closure or resource handle.
 - `prepare(~A, entries)` returns `Result<Error, Table<A>>`. Construction rejects invalid patterns/method tokens, duplicate method/shape pairs, repeated parameter names, and conflicting group ancestry for one shape.
@@ -90,6 +87,6 @@ The local `router` release is `0.2.0.0`. CI publishes it after merge; no manual 
 - `describe(~A, table)` returns method, pattern, ancestry, and method-specific patterns hidden by more-specific overlapping routes, without serving.
 - `route(want, method, pattern, target)` remains a pairwise operation using the same validation and capture implementation. It has no generated-method or table-precedence behavior, and `*` does not match a path pattern.
 
-Use `prepare` to construct tables. Bend exposes data constructors, so the type is not an unforgeable validation certificate. Preparation merges shapes in O(routes²); resolution scans O(routes × segments). These are measured baseline choices, not an indexed-router claim.
+Use `prepare` to construct tables. Preparation still merges shapes in O(routes²). The index shares adjacent prefixes. Nodes with at least eight literal siblings split on up to eight hash bits. Each bucket preserves registration order, including parameter fallbacks. Collisions still require a linear scan within the bucket.
 
-`bend router/check.bend` exercises the new behavior, including reverse registration order and path-first method hiding. Native and JavaScript builds of that check also pass. The unchanged human-owned laws cover only their original concrete literal fixtures; they do not prove the new prepared-table or target-parser contract.
+`index-proof.bend` proves that `prepare` followed by `resolve` agrees with a linear scan for every registration list, method, and raw target. Both sides use the same target parser and method selection. `check.bend` exercises those rules, including reverse registration order and path-first method hiding.

@@ -1,7 +1,7 @@
 # Clocks, Duration and Instant, Gregorian dates, RFC 3339 and HTTP-date text, and TZif time zones. Source: https://github.com/paymog/bend-kit/tree/main/time
 import Base
-import bend-kit-int@0.2.0.0/int.bend as Int
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-int@0.3.3.0/int.bend as Int
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
 import ./pure.bend as Pure
 
@@ -656,45 +656,6 @@ def http_date.fin(p: P) -> Maybe<&2, Instant>:
 
 def http_date.parse(s: String) -> Maybe<&2, Instant>:
   instant.maybe.from.pure(Pure.http_date.parse(s))
-
-def be(n: Nat, s: String, +acc: U32) -> U32:
-  Pure.be(n, s, acc)
-
-def be32(+s: String, n: Nat) -> U32:
-  Pure.be32(s, n)
-
-def u8(+s: String, n: Nat) -> U32:
-  Pure.u8(s, n)
-
-def tzif.size(t8: Bool) -> Nat:
-  Pure.tzif.size(t8)
-
-def tzif.time(t8: Bool, +s: String) -> Int.I64:
-  Pure.tzif.time(t8, s)
-
-def tzif.trans(n: Nat, +t8: Bool, +ts: String, +ks: String) -> List<&2, Trans>:
-  trans.list.from.pure(Pure.tzif.trans(n, t8, ts, ks))
-
-def tzif.abbr(chars: String, +i: U32) -> String:
-  Pure.tzif.abbr(chars, i)
-
-def tzif.types(n: Nat, +s: String, +chars: String) -> List<&2, Ttype>:
-  ttype.list.from.pure(Pure.tzif.types(n, s, chars))
-
-def tzif.if(ok: Bool, z: Zone) -> Maybe<&2, Zone>:
-  zone.maybe.from.pure(Pure.tzif.if(ok, zone.to.pure(z)))
-
-def tzif.count(+h: String, i: Nat) -> Nat:
-  Pure.tzif.count(h, i)
-
-def tzif.bsize(+t8: Bool, +h: String) -> Nat:
-  Pure.tzif.bsize(t8, h)
-
-def tzif.block(+t8: Bool, +h: String) -> Maybe<&2, Zone>:
-  zone.maybe.from.pure(Pure.tzif.block(t8, h))
-
-def tzif.go(v2: Bool, +s: String) -> Maybe<&2, Zone>:
-  zone.maybe.from.pure(Pure.tzif.go(v2, s))
 
 def tzif.parse(b: Bytes.Bytes) -> Maybe<&2, Zone>:
   zone.maybe.from.pure(Pure.tzif.parse(b))

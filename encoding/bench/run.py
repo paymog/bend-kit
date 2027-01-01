@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build and run the encoding benchmark; print a markdown table. See README.md."""
-import os, statistics, subprocess, sys
+import os, subprocess, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -31,20 +31,20 @@ def main():
     for name, (build, run) in VARIANTS.items():
         if build and subprocess.run(build, cwd=HERE, env=ENV, capture_output=True).returncode != 0:
             sys.exit(f"build failed: {name}")
-        runs = []
-        for _ in range(RUNS):
-            r = subprocess.run(run, cwd=HERE, env=ENV, capture_output=True, text=True)
-            if r.returncode != 0:
-                sys.exit(f"{name} failed:\n{r.stderr}")
-            runs.append({op: (float(ms), c) for op, ms, c in (l.split("\t") for l in r.stdout.splitlines())})
-            result = runs[-1]
-            missing = [op for op in OPS if op not in result or any(value is None for value in result[op])]
-            if not result or missing:
-                sys.exit(f"{name} repetition {len(runs)}: missing timing or checksum for {missing or 'all operations'}: {result}")
-            if {op: value[1:] for op, value in result.items()} != {op: value[1:] for op, value in runs[0].items()}:
-                sys.exit(f"{name} repetition {len(runs)}: checksum mismatch: {result} != {runs[0]}")
-        table[name] = {op: statistics.median(x[op][0] for x in runs) for op in runs[0]}
-        checks[name] = {op: c for op, (_, c) in runs[0].items()}
+        table[name], checks[name] = {}, {}
+        for op in OPS:
+            times = []
+            for _ in range(RUNS):
+                r = subprocess.run([*run, op], cwd=HERE, env=ENV, capture_output=True, text=True)
+                if r.returncode:
+                    sys.exit(f"{name} {op} failed:\n{r.stderr}")
+                fields = r.stdout.strip().split("\t")
+                if len(fields) != 3 or fields[0] != op or not fields[2]:
+                    sys.exit(f"{name} {op}: unexpected result {r.stdout!r}")
+                if checks[name].setdefault(op, fields[2]) != fields[2]:
+                    sys.exit(f"{name} {op}: checksum changed between runs")
+                times.append(float(fields[1]))
+            table[name][op] = min(times)
         print(f"ran {name}", file=sys.stderr)
 
     for op in OPS:

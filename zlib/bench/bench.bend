@@ -2,7 +2,7 @@
 import Base
 import ../../time/time.bend as Time
 import ../zlib.bend as Z
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
 def from_bytes(xs: List<&2, U32>) -> String:
   match xs:
@@ -101,9 +101,25 @@ def opened(~op: Bytes.Bytes -> IO(Unit), r: Result<&1, &1, U32 & String, File>) 
         m : File & Result<&1, &1, U32 & String, List<&2, U32>> <- File.read_bytes(f, 16777216)
         read(~op, m)
 
+def run(inflate: Bool) -> IO(Unit):
+  match inflate:
+    case True{}:
+      do IO<Unit>:
+        g : Result<&1, &1, U32 & String, File> <- File.open("out/payload.gz", "r")
+        opened(~op.inflate, g)
+    case False{}:
+      do IO<Unit>:
+        p : Result<&1, &1, U32 & String, File> <- File.open("out/plain.bin", "r")
+        opened(~op.deflate, p)
+
+def dispatch(args: List<&1, String>) -> IO(Unit):
+  match args:
+    case program <> op <> Nil{}:
+      run(String.eq(op, "inflate"))
+    case _:
+      IO.print("expected inflate or deflate")
+
 def main() -> IO(Unit):
   do IO<Unit>:
-    g : Result<&1, &1, U32 & String, File> <- File.open("out/payload.gz", "r")
-    opened(~op.inflate, g)
-    p : Result<&1, &1, U32 & String, File> <- File.open("out/plain.bin", "r")
-    opened(~op.deflate, p)
+    args : List<&1, String> <- IO.args()
+    dispatch(args)

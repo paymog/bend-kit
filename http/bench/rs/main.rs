@@ -50,6 +50,9 @@ fn run(name: &str, f: fn(&[u8]) -> usize, msg: &[u8]) {
 }
 
 fn main() {
-    run("parse_req", parse_req, REQ);
-    run("parse_res", parse_res, RES);
+    match std::env::args().nth(1).as_deref() {
+        Some("parse_req") => run("parse_req", parse_req, REQ),
+        Some("parse_res") => run("parse_res", parse_res, RES),
+        _ => panic!("expected parse_req or parse_res"),
+    }
 }

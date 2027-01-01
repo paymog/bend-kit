@@ -1,7 +1,10 @@
 # Pure webhook headers, timestamps, and signature framing.
 import Base
-import bend-kit-time@0.3.0.6/pure.bend as Time
-import bend-kit-int@0.2.0.0/int.bend as Int
+import bend-kit-time@0.6.4.0/pure.bend as Time
+import bend-kit-int@0.3.3.0/int.bend as Int
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
+import bend-kit-http@0.50.7.0/pure.bend as HttpPure
+import ./window.bend as Window
 
 type Err is Data:
   Missing{name: String}
@@ -22,12 +25,8 @@ def field.head(xs: List<&2, String>) -> Maybe<&2, String>:
     case Con{v, t}:
       Some{v}
 
-def field.of(r: Map<&2, List<&2, String>> & List<&2, String>) -> Maybe<&2, String>:
-  (h, xs) = r
-  field.head(xs)
-
-def field(+h: Map<&2, List<&2, String>>, k: String) -> Maybe<&2, String>:
-  field.of(Map.get(List<&2, String>, Nil{}, h, k))
+def field(+h: HttpPure.Headers, k: String) -> Maybe<&2, String>:
+  field.head(HttpPure.fields(h, k))
 
 def need(+name: String, m: Maybe<&2, String>) -> Result<&1, &1, Err, String>:
   match m:
@@ -46,9 +45,6 @@ def push(m: Maybe<&2, String>, rest: List<&2, String>) -> List<&2, String>:
       rest
     case Some{s}:
       Con{s, rest}
-
-def put(m: Map<&2, List<&2, String>>, k: String, v: String) -> Map<&2, List<&2, String>>:
-  Map.set(&2, List<&2, String>, m, k, Con{v, Nil{}})
 
 def digits(s: String) -> Bool:
   match s:
@@ -81,12 +77,11 @@ def window.pick(old: Bool, ahead: Bool) -> Result<&1, &1, Err, Unit>:
       Bool.pick(Result<&1, &1, Err, Unit>, ahead, Fail{TooNew{}}, Done{Unit{}})
 
 # t within tol seconds of now, either way.
-def window(+tol: U32, now: Time.Instant, t: Int.I64) -> Result<&1, &1, Err, Unit>:
+def window(tol: U32, now: Time.Instant, t: Int.I64) -> Result<&1, &1, Err, Unit>:
   match now:
     case Time.Instant{n, ns}:
-      +d = Int.I64.sub(n, t)
-      +w = Int.I64.from_u32(tol)
-      window.pick(Int.I64.is_gt(d, w), Int.I64.is_lt(d, Int.I64.neg(w)))
+      +order = Window.check(tol,n,t)
+      window.pick(Cmp.is_gt(order),Cmp.is_lt(order))
 
 # A webhook id is not empty and has no '.', so id.timestamp.body reads one way.
 def id.check(+id: String) -> Result<&1, &1, Err, Unit>:
@@ -105,21 +100,40 @@ def std.sigs(xs: List<&2, String>) -> List<&2, String>:
     case Con{x, t}:
       push(strip("v1,", x), std.sigs(t))
 
-def std.check(+tol: U32, now: Time.Instant, +h: Map<&2, List<&2, String>>) -> Result<&1, &1, Err, String & String & List<&2, String>>:
+def std.checked(+tol: U32, now: Time.Instant, +id: String, +ts: String, sig: String) ->
+    Result<&1, &1, Err, String & String & List<&2, String>>:
   do Result<&1, &1, Err, String & String & List<&2, String>>:
-    +id : String <- need("webhook-id", field(h, "webhook-id"))
-    +ts : String <- need("webhook-timestamp", field(h, "webhook-timestamp"))
-    sig : String <- need("webhook-signature", field(h, "webhook-signature"))
     u : Unit <- id.check(id)
     t : Int.I64 <- ts.read(ts)
     w : Unit <- window(tol, now, t)
     return (id, id ++ "." ++ ts ++ ".", std.sigs(String.split(sig, ' ')))
 
+def std.check(+tol: U32, now: Time.Instant, +h: HttpPure.Headers) -> Result<&1, &1, Err, String & String & List<&2, String>>:
+  do Result<&1, &1, Err, String & String & List<&2, String>>:
+    +id : String <- need("webhook-id", field(h, "webhook-id"))
+    +ts : String <- need("webhook-timestamp", field(h, "webhook-timestamp"))
+    sig : String <- need("webhook-signature", field(h, "webhook-signature"))
+    std.checked(tol, now, id, ts, sig)
+
+def sign.timestamp(+id: String, +s: String, +negative: Bool) -> Result<&1, &1, Err, String & String>:
+  Bool.pick(Result<&1, &1, Err, String & String>,
+    Bool.or(negative, Nat.is_lt(18n, String.length(s))), Fail{BadTimestamp{}}, Done{(id, s)})
+
 def sign.check(+id: String, +ts: Int.I64) -> Result<&1, &1, Err, String & String>:
   do Result<&1, &1, Err, String & String>:
     u : Unit <- id.check(id)
-    w : Unit <- Bool.pick(Result<&1, &1, Err, Unit>, Int.I64.is_neg(ts), Fail{BadTimestamp{}}, Done{Unit{}})
-    return (id, Int.I64.show(ts))
+    sign.timestamp(id, Int.I64.show(ts), Int.I64.is_neg(ts))
+
+# The MAC inputs and the emitted header fields are pure, even though the MAC is not.
+def sign.headers(id: String, ts: String, sig: String) -> HttpPure.Headers:
+  HttpPure.set(HttpPure.set(HttpPure.set(HttpPure.empty(), "webhook-id", id), "webhook-timestamp", ts),
+    "webhook-signature", "v1," ++ sig)
+
+def verify.frame(pre: String, body: Bytes.Bytes) -> Bytes.Bytes:
+  Bytes.append(Bytes.from_string(pre), body)
+
+def sign.frame(id: String, ts: String, body: Bytes.Bytes) -> Bytes.Bytes:
+  Bytes.append(Bytes.from_string(id ++ "." ++ ts ++ "."), body)
 
 def stripe.t(s: String, r: List<&2, String> & List<&2, String>) -> List<&2, String> & List<&2, String>:
   (ts, vs) = r
@@ -173,13 +187,13 @@ def stripe.when(+tol: U32, now: Time.Instant, p: String & List<&2, String>) -> R
     w : Unit <- window(tol, now, t)
     return (Unit{}, ts ++ ".", vs)
 
-def stripe.check(+tol: U32, now: Time.Instant, +h: Map<&2, List<&2, String>>) -> Result<&1, &1, Err, Unit & String & List<&2, String>>:
+def stripe.check(+tol: U32, now: Time.Instant, +h: HttpPure.Headers) -> Result<&1, &1, Err, Unit & String & List<&2, String>>:
   do Result<&1, &1, Err, Unit & String & List<&2, String>>:
     sig : String <- need("stripe-signature", field(h, "stripe-signature"))
     p : String & List<&2, String> <- stripe.one(stripe.items(String.split(sig, ',')))
     stripe.when(tol, now, p)
 
-def github.check(+h: Map<&2, List<&2, String>>) -> Result<&1, &1, Err, Unit & String & List<&2, String>>:
+def github.check(+h: HttpPure.Headers) -> Result<&1, &1, Err, Unit & String & List<&2, String>>:
   do Result<&1, &1, Err, Unit & String & List<&2, String>>:
     sig : String <- need("x-hub-signature-256", field(h, "x-hub-signature-256"))
     return (Unit{}, "", push(strip("sha256=", sig), Nil{}))

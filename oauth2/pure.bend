@@ -1,32 +1,40 @@
 # Pure OAuth 2.0 forms, token responses, authorization URLs, and callback state checks.
 import Base
-import bend-kit-time@0.3.0.6/pure.bend as Time
-import bend-kit-url@0.4.1.0/url.bend as Url
-import bend-kit-json@0.7.3.2/json.bend as Json
-import bend-kit-encoding@0.5.0.3/encoding.bend as Enc
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-time@0.6.4.0/pure.bend as Time
+import bend-kit-url@0.4.3.0/url.bend as Url
+import bend-kit-json@0.9.5.0/json.bend as Json
+import bend-kit-encoding@0.6.5.0/encoding.bend as Enc
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
 type Config is Data:
   Config{token: String, id: String, secret: String}
 
-type Token is Data:
-  Token{access: String, kind: String, refresh: String, scope: String, expires: Maybe<&2, Time.Instant>}
+type Token is Type:
+  Token{access: Bytes.Bytes, kind: String, refresh: String, scope: String, expires: Maybe<&2, Time.Instant>}
 
 type Err is Data:
   ErrOAuth{status: U32, code: String, why: String}
   ErrReply{status: U32, body: String}
   ErrState{}
 
-def b64url.ch(+c: U32, t: String) -> String:
+def b64url.code(+c: U32) -> U32:
   match c:
     case 43:
-      SCon{Chr{45}, t}
+      45
     case 47:
-      SCon{Chr{95}, t}
-    case 61:
-      t
+      95
     case _:
-      SCon{Chr{c}, t}
+      c
+
+def b64url.push(pad: Bool, +c: U32, t: String) -> String:
+  match pad:
+    case True{}:
+      t
+    case False{}:
+      SCon{Chr{b64url.code(c)}, t}
+
+def b64url.ch(+c: U32, t: String) -> String:
+  b64url.push(U32.is_eq(c, 61), c, t)
 
 def b64url.go(s: String) -> String:
   match s:
@@ -59,40 +67,72 @@ def auth.body(+id: String, +secret: String, +m: Map<&2, String>) -> Map<&2, Stri
 def body(+id: String, +secret: String, m: Map<&2, String>) -> String:
   Url.form(auth.body(id, secret, m))
 
-type Got is Data:
-  Got{access: String, kind: String, refresh: String, scope: String, expires: String, error: String, desc: String}
+type Extra is Data:
+  Extra{refresh: String, scope: String, expires: String, error: String, desc: String}
 
-def got.put(g: Got, +k: String, +v: String) -> Got:
-  Got{a, t, r, s, e, er, d} = g
-  Got{Bool.pick(String, String.eq(k, "access_token"), v, a), Bool.pick(String, String.eq(k, "token_type"), v, t),
-    Bool.pick(String, String.eq(k, "refresh_token"), v, r), Bool.pick(String, String.eq(k, "scope"), v, s),
-    Bool.pick(String, String.eq(k, "expires_in"), v, e), Bool.pick(String, String.eq(k, "error"), v, er),
-    Bool.pick(String, String.eq(k, "error_description"), v, d)}
+type Got is Type:
+  Got{access: Bytes.Bytes, kind: String, extra: Extra}
 
-def got.text(v: Json.Val) -> String:
+def got.empty() -> Got:
+  Got{Bytes.new(0), "", Extra{"", "", "", "", ""}}
+
+def got.bytes(v: Json.Val) -> Bytes.Bytes:
   match v:
     case Json.Str{s}:
-      Enc.utf8.decode(s)
+      s
     case Json.Num{s}:
-      Bytes.to_string(s)
+      s
     case other:
-      ""
+      Bytes.new(0)
+
+def got.text(v: Json.Val) -> String:
+  Enc.utf8.decode(got.bytes(v))
+
+def got.extra(k: String, v: Json.Val, rest: Extra) -> Extra:
+  match k rest:
+    case "refresh_token" Extra{r, s, e, er, d}:
+      Extra{got.text(v), s, e, er, d}
+    case "scope" Extra{r, s, e, er, d}:
+      Extra{r, got.text(v), e, er, d}
+    case "expires_in" Extra{r, s, e, er, d}:
+      Extra{r, s, got.text(v), er, d}
+    case "error" Extra{r, s, e, er, d}:
+      Extra{r, s, e, got.text(v), d}
+    case "error_description" Extra{r, s, e, er, d}:
+      Extra{r, s, e, er, got.text(v)}
+    case _ x:
+      x
+
+def got.field(access: Bool, kind: Bool, g: Got, k: String, v: Json.Val) -> Got:
+  match access kind:
+    case True{} _:
+      Got{a, t, rest} = g
+      Got{got.bytes(v), t, rest}
+    case False{} True{}:
+      Got{a, t, rest} = g
+      Got{a, got.text(v), rest}
+    case False{} False{}:
+      Got{a, t, rest} = g
+      Got{a, t, got.extra(k, v, rest)}
+
+def got.put(g: Got, +k: String, v: Json.Val) -> Got:
+  got.field(String.eq(k, "access_token"), String.eq(k, "token_type"), g, k, v)
 
 def got.go(kvs: List<&1, Bytes.Bytes & Json.Val>, g: Got) -> Got:
   match kvs:
     case Nil{}:
       g
     case Con{(k, v), t}:
-      got.go(t, got.put(g, Bytes.to_string(k), got.text(v)))
+      got.go(t, got.put(g, Bytes.to_string(k), v))
 
-def got.obj(v: Json.Val) -> Maybe<&2, Got>:
+def got.obj(v: Json.Val) -> Maybe<&1, Got>:
   match v:
     case Json.Obj{kvs}:
-      Some{got.go(kvs, Got{"", "", "", "", "", "", ""})}
+      Some{got.go(kvs, got.empty())}
     case other:
       None{}
 
-def got(m: Maybe<&1, Json.Val>) -> Maybe<&2, Got>:
+def got(m: Maybe<&1, Json.Val>) -> Maybe<&1, Got>:
   match m:
     case None{}:
       None{}
@@ -106,25 +146,31 @@ def expiry(now: Time.Instant, m: Maybe<&2, U32>) -> Maybe<&2, Time.Instant>:
     case Some{n}:
       Some{Time.Instant.add(now, Time.Duration.of_secs(Time.i64(n)))}
 
-def good(+status: U32, g: Got) -> Bool:
-  Got{a, t, r, s, e, er, d} = g
-  Bool.and(Bool.and(U32.is_le(200, status), U32.is_lt(status, 300)), Bool.and(Bool.not(String.is_empty(a)), String.eq(String.to_lower(t), "bearer")))
+def good(+status: U32, len: U32, kind: String) -> Bool:
+  Bool.and(Bool.and(U32.is_le(200, status), U32.is_lt(status, 300)), Bool.and(Bool.not(U32.is_eq(len, 0)), String.eq(String.to_lower(kind), "bearer")))
+
+def reply.error(empty: Bool, status: U32, b: Bytes.Bytes, er: String, d: String) -> Err:
+  match empty:
+    case True{}:
+      ErrReply{status, Enc.utf8.decode(b)}
+    case False{}:
+      ErrOAuth{status, er, d}
 
 def token.pick(ok: Bool, +status: U32, +old: String, now: Time.Instant, b: Bytes.Bytes, g: Got) -> Result<&1, &1, Err, Token>:
   match ok:
     case True{}:
-      Got{a, t, +r, s, e, er, d} = g
-      Done{Token{a, t, Bool.pick(String, String.is_empty(r), old, r), s, expiry(now, Json.u32.num(e))}}
+      Got{a, t, Extra{+r, s, e, er, d}} = g
+      Done{Token{a, t, Bool.pick(String, String.is_empty(r), old, r), s, expiry(now, Json.u32.num(Bytes.from_string(e)))}}
     case False{}:
-      Got{a, t, r, s, e, +er, d} = g
-      Fail{Bool.pick(Err, String.is_empty(er), ErrReply{status, Enc.utf8.decode(b)}, ErrOAuth{status, er, d})}
+      Got{a, t, Extra{r, s, e, +er, d}} = g
+      Fail{reply.error(String.is_empty(er), status, b, er, d)}
 
-def token.of(+status: U32, +old: String, now: Time.Instant, b: Bytes.Bytes, m: Maybe<&2, Got>) -> Result<&1, &1, Err, Token>:
+def token.of(+status: U32, +old: String, now: Time.Instant, b: Bytes.Bytes, m: Maybe<&1, Got>) -> Result<&1, &1, Err, Token>:
   match m:
     case None{}:
       Fail{ErrReply{status, Enc.utf8.decode(b)}}
-    case Some{+g}:
-      token.pick(good(status, g), status, old, now, b, g)
+    case Some{Got{Bytes.Bytes{+n, buf}, +t, rest}}:
+      token.pick(good(status, n, t), status, old, now, b, Got{Bytes.Bytes{n, buf}, t, rest})
 
 def parse.copy(+status: U32, +old: String, now: Time.Instant, r: Bytes.Bytes & Bytes.Bytes) -> Result<&1, &1, Err, Token>:
   (b, c) = r
@@ -164,25 +210,45 @@ def param.of(r: Map<&2, String> & String) -> String:
 def param(+m: Map<&2, String>, k: String) -> String:
   param.of(Map.get(String, "", m, k))
 
-def callback.pick(+err: String, desc: String, +got: String, +code: String, +state: String) -> Result<&1, &1, Err, String>:
-  Bool.pick(Result<&1, &1, Err, String>, Bool.not(String.eq(got, state)), Fail{ErrState{}},
-    Bool.pick(Result<&1, &1, Err, String>, Bool.not(String.is_empty(err)), Fail{ErrOAuth{0, err, desc}},
-      Bool.pick(Result<&1, &1, Err, String>, String.is_empty(code), Fail{ErrReply{0, "no code"}}, Done{code})))
+def state.value(r: Map<&2, String> & Maybe<&2, String>) -> Maybe<&2, String>:
+  (q, v) = r
+  v
+
+def state.param(q: Map<&2, String>) -> Maybe<&2, String>:
+  state.value(Map.pop(&2, String, q, "state"))
+
+def state.matches(got: Maybe<&2, String>, +expected: String) -> Bool:
+  match got:
+    case None{}:
+      False{}
+    case Some{s}:
+      String.eq(s, expected)
+
+def callback.pick(ok: Bool, +err: String, desc: String, +code: String) -> Result<&1, &1, Err, String>:
+  match ok:
+    case False{}:
+      Fail{ErrState{}}
+    case True{}:
+      Bool.pick(Result<&1, &1, Err, String>, Bool.not(String.is_empty(err)), Fail{ErrOAuth{0, err, desc}},
+        Bool.pick(Result<&1, &1, Err, String>, String.is_empty(code), Fail{ErrReply{0, "no code"}}, Done{code}))
 
 def callback.m(+state: String, m: Maybe<&2, Url.Url>) -> Result<&1, &1, Err, String>:
   match m:
     case None{}:
       Fail{ErrReply{0, "bad callback query"}}
     case Some{Url.Url{p, +q}}:
-      callback.pick(param(q, "error"), param(q, "error_description"), param(q, "state"), param(q, "code"), state)
+      callback.pick(state.matches(state.param(q), state), param(q, "error"), param(q, "error_description"), param(q, "code"))
 
-def callback.frag(+state: String, r: String & String) -> Result<&1, &1, Err, String>:
-  (q, f) = r
-  callback.m(state, Url.parse("/?" ++ q))
+def callback.query.part(q: String & String) -> Maybe<&2, Url.Url>:
+  (path, query) = q
+  Url.parse("/?" ++ query)
 
-def callback.q(+state: String, r: String & String) -> Result<&1, &1, Err, String>:
-  (p, rest) = r
-  callback.frag(state, Url.take_to(rest, 35))
+def callback.query.unfragmented(r: String & String) -> Maybe<&2, Url.Url>:
+  (url, fragment) = r
+  callback.query.part(Url.take_to(url, 63))
+
+def callback.query(url: String) -> Maybe<&2, Url.Url>:
+  callback.query.unfragmented(Url.take_to(url, 35))
 
 def callback(url: String, +state: String) -> Result<&1, &1, Err, String>:
-  callback.q(state, Url.take_to(url, 63))
+  callback.m(state, callback.query(url))

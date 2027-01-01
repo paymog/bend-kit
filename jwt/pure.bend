@@ -1,6 +1,6 @@
 import Base
-import bend-kit-json@0.7.3.2/json.bend as Json
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-json@0.9.5.0/json.bend as Json
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
 # RFC 7519 JWTs as RFC 7515 compact JWS. A token is ASCII text; header and claims are JSON objects.
 # Times are unix seconds as U32 (to 2106). verify pins one alg: a header alg of "none", or of any other
@@ -66,26 +66,32 @@ def alg.name(a: Alg) -> String:
 
 # ---- base64url (RFC 4648 §5), unpadded, as RFC 7515 §2 requires
 
-def b64u.push(+c: U32, acc: String) -> String:
+def b64u.code(+c: U32) -> U32:
   match c:
-    case 61:
-      acc
     case 43:
-      SCon{'-', acc}
+      45
     case 47:
-      SCon{'_', acc}
+      95
     case _:
-      SCon{Chr{c}, acc}
+      c
 
-def b64u.go(s: String, acc: String) -> String:
+# One standard base64 char: '=' padding is dropped, '+' and '/' become '-' and '_'.
+def b64u.ch(pad: Bool, +c: U32, t: String) -> String:
+  match pad:
+    case True{}:
+      t
+    case False{}:
+      SCon{Chr{b64u.code(c)}, t}
+
+def b64u.go(s: String) -> String:
   match s:
     case SNil{}:
-      String.reverse(acc)
+      SNil{}
     case SCon{Chr{+c}, t}:
-      b64u.go(t, b64u.push(c, acc))
+      b64u.ch(U32.is_eq(c, 61), c, b64u.go(t))
 
 def b64u(b: Bytes.Bytes) -> String:
-  b64u.go(Bytes.to_base64(b), SNil{})
+  b64u.go(Bytes.to_base64(b))
 
 # The standard alphabet's char for c. '+', '/', '=' and NUL become NUL, which no decoder accepts.
 def unb64u.c(+c: U32) -> U32:
@@ -103,39 +109,197 @@ def unb64u.c(+c: U32) -> U32:
     case _:
       c
 
-# Padding for n mod 4 chars; 1 is never a whole group, so it gets a NUL.
-def unb64u.pad(+r: U32, acc: String) -> String:
-  match r:
-    case 2:
-      SCon{'=', SCon{'=', acc}}
-    case 3:
-      SCon{'=', acc}
-    case 1:
-      SCon{Chr{0}, acc}
-    case _:
-      acc
+# Standard base64 text: each group of four chars mapped back, and a last group of two or three padded with
+# '='. One char left over is never a whole group, so it becomes text no decoder accepts.
+def unb64u.go(s: String) -> String:
+  match s:
+    case SCon{Chr{+a}, SCon{Chr{+b}, SCon{Chr{+c}, SCon{Chr{+d}, t}}}}:
+      SCon{Chr{unb64u.c(a)}, SCon{Chr{unb64u.c(b)}, SCon{Chr{unb64u.c(c)}, SCon{Chr{unb64u.c(d)}, unb64u.go(t)}}}}
+    case SCon{Chr{+a}, SCon{Chr{+b}, SCon{Chr{+c}, SNil{}}}}:
+      SCon{Chr{unb64u.c(a)}, SCon{Chr{unb64u.c(b)}, SCon{Chr{unb64u.c(c)}, "="}}}
+    case SCon{Chr{+a}, SCon{Chr{+b}, SNil{}}}:
+      SCon{Chr{unb64u.c(a)}, SCon{Chr{unb64u.c(b)}, "=="}}
+    case SCon{x, SNil{}}:
+      "="
+    case SNil{}:
+      SNil{}
 
-def unb64u.go(s: String, acc: String, +n: U32) -> String:
+def unb64u.eq.end(s: String) -> Bool:
   match s:
     case SNil{}:
-      String.reverse(unb64u.pad((n .&. 3 : U32), acc))
-    case SCon{Chr{+c}, t}:
-      unb64u.go(t, SCon{Chr{unb64u.c(c)}, acc}, (n + 1 : U32))
+      True{}
+    case SCon{d, r}:
+      False{}
+
+def unb64u.eq.pop(+c: U32, s: String) -> String & Bool:
+  match s:
+    case SNil{}:
+      (SNil{}, False{})
+    case SCon{Chr{d}, r}:
+      (r, U32.is_eq(b64u.code(c), d))
+
+def unb64u.eq.ch(pad: Bool, +c: U32, s: String) -> String & Bool:
+  match pad:
+    case True{}:
+      (s, True{})
+    case False{}:
+      unb64u.eq.pop(c, s)
+
+# String.eq(b64u.go(u), s), without building b64u.go(u). The flag is False once a char differs.
+def unb64u.eq.go(u: String, r: String & Bool) -> Bool:
+  match u r:
+    case SNil{} Tuple{s, True{}}:
+      unb64u.eq.end(s)
+    case SCon{Chr{+c}, t} Tuple{s, True{}}:
+      unb64u.eq.go(t, unb64u.eq.ch(U32.is_eq(c, 61), c, s))
+    case _ Tuple{s, False{}}:
+      False{}
 
 def unb64u.same(+s: String, r: Bytes.Bytes & Bytes.Bytes) -> Maybe<&1, Bytes.Bytes>:
   (b, c) = r
-  Bool.pick(Maybe<&1, Bytes.Bytes>, String.eq(b64u(c), s), Some{b}, None{})
+  Bool.pick(Maybe<&1, Bytes.Bytes>, unb64u.eq.go(Bytes.to_base64(c), (s, True{})), Some{b}, None{})
 
 def unb64u.canon(+s: String, m: Maybe<&1, Bytes.Bytes>) -> Maybe<&1, Bytes.Bytes>:
   match m:
     case None{}:
       None{}
     case Some{b}:
-      unb64u.same(s, Bytes.slice(b, 0, 4294967295))
+      unb64u.same(s, Bytes.clone(b))
 
 # Strict: only the URL-safe alphabet, no '=', and only the canonical text of its octets, so pad bits are 0.
 def unb64u(+s: String) -> Maybe<&1, Bytes.Bytes>:
-  unb64u.canon(s, Bytes.from_base64(unb64u.go(s, SNil{}, 0)))
+  unb64u.canon(s, Bytes.from_base64(unb64u.go(s)))
+
+# ---- the same decode of one segment of a packed token
+
+def seg.val.pick(lower: Bool, upper: Bool, digit: Bool, +c: U32) -> U32:
+  match lower upper digit:
+    case True{} _ _:
+      (c - 71 : U32)
+    case False{} True{} _:
+      Bool.pick(U32, U32.is_eq(c, 95), 63, (c - 65 : U32))
+    case False{} False{} True{}:
+      (c + 4 : U32)
+    case False{} False{} False{}:
+      62
+
+# The six bits of a url char. Any other octet gives a value that seg.same refuses.
+def seg.val(+c: U32) -> U32:
+  seg.val.pick(U32.is_lt(96, c), U32.is_lt(64, c), U32.is_lt(47, c), c)
+
+# v gains six bits per char from k on.
+def seg.bits(n: Nat, r: Array<U32> & U32, +k: U32, +v: U32) -> Array<U32> & U32:
+  match n:
+    case 0n:
+      (a, c) = r
+      (a, v)
+    case 1n+p:
+      (a, +c) = r
+      seg.bits(p, Bytes.peek(a, (k + 1 : U32)), (k + 1 : U32), ((v << 6n) .|. seg.val(c) : U32))
+
+def seg.groups(n: Nat, r: Array<U32> & U32, d: Array<U32>, +k: U32, +o: U32) -> Array<U32> & Array<U32>:
+  match n:
+    case 0n:
+      (a, v) = r
+      (a, d)
+    case 1n+p:
+      (a, +v) = r
+      seg.groups(p, seg.bits(4n, Bytes.peek(a, k), k, 0), Bytes.put.go(3n, d, (o + 2 : U32), False{}, v), (k + 4 : U32), (o + 3 : U32))
+
+def seg.end(two: Bool, three: Bool, r: Array<U32> & U32, d: Array<U32>, +o: U32) -> Array<U32> & Array<U32>:
+  match two three r:
+    case True{} _ Tuple{a, +v}:
+      (a, Bytes.poke(d, o, (v >> 4n : U32)))
+    case False{} True{} Tuple{a, +v}:
+      (a, Bytes.put.go(2n, d, (o + 1 : U32), False{}, (v >> 2n : U32)))
+    case False{} False{} Tuple{a, v}:
+      (a, d)
+
+def seg.tail(r: Array<U32> & Array<U32>, +rem: U32, +k: U32, +o: U32) -> Array<U32> & Array<U32>:
+  (a, d) = r
+  seg.end(U32.is_eq(rem, 2), U32.is_eq(rem, 3), seg.bits(U32.to_nat(rem), Bytes.peek(a, k), k, 0), d, o)
+
+# The m chars that end at k are the url chars of v, last first.
+def seg.same.chars(m: Nat, r: Array<U32> & U32, ok: Bool, +k: U32, +v: U32) -> (Array<U32> & U32) & Bool:
+  match m:
+    case 0n:
+      (r, ok)
+    case 1n+p:
+      (a, +c) = r
+      seg.same.chars(p, Bytes.peek(a, (k - 1 : U32)), Bool.and(ok, U32.is_eq(b64u.code(Bytes.b64.char((v .&. 63 : U32))), c)), (k - 1 : U32), U32.shrn(v, 6n))
+
+# Bytes.b64.go, against the text that ends at k.
+def seg.same.go(n: Nat, s: (Array<U32> & U32) & Bool, r: Array<U32> & U32, +k: U32, +i: U32) -> Array<U32> & (Array<U32> & Bool):
+  match n:
+    case 0n:
+      (q, ok) = s
+      (a, c) = q
+      (d, v) = r
+      (a, (d, ok))
+    case 1n+p:
+      (q, ok) = s
+      (d, +v) = r
+      +j = (i - 3 : U32)
+      seg.same.go(p, seg.same.chars(4n, q, ok, k, v), Bytes.uint.go(3n, Bytes.peek(d, j), j, True{}, 0), (k - 1 - 1 - 1 - 1 : U32), j)
+
+# The chars of a last group of no octets, one, or two.
+def seg.extra(zero: Bool, one: Bool) -> Nat:
+  match zero one:
+    case True{} _:
+      0n
+    case False{} True{}:
+      2n
+    case False{} False{}:
+      3n
+
+def seg.back(zero: Bool, one: Bool, +k: U32) -> U32:
+  match zero one:
+    case True{} _:
+      k
+    case False{} True{}:
+      (k - 1 - 1 : U32)
+    case False{} False{}:
+      (k - 1 - 1 - 1 : U32)
+
+def seg.same.end(zero: Bool, one: Bool, r: Array<U32> & U32, +k: U32, +v: U32) -> (Array<U32> & U32) & Bool:
+  match zero one:
+    case True{} _:
+      (r, True{})
+    case False{} True{}:
+      seg.same.chars(2n, r, True{}, k, U32.shrn(v, 12n))
+    case False{} False{}:
+      seg.same.chars(3n, r, True{}, k, U32.shrn(v, 6n))
+
+# Bytes.b64.tail, against the text that ends at k.
+def seg.same.tail(+rem: U32, +t: U32, +q: U32, r: Array<U32> & U32, s: Array<U32> & U32, +k: U32) -> Array<U32> & (Array<U32> & Bool):
+  (d, +v0) = r
+  +j = (t - 3 : U32)
+  +zero = U32.is_eq(rem, 0)
+  +one = U32.is_eq(rem, 1)
+  seg.same.go(U32.to_nat(q), seg.same.end(zero, one, s, k, U32.shln(v0, U32.to_nat(((3 - rem) * 8 : U32)))),
+    Bytes.uint.go(3n, Bytes.peek(d, j), j, True{}, 0), seg.back(zero, one, k), j)
+
+def seg.fin(r: Array<U32> & (Array<U32> & Bool), size: Bool, +m: U32) -> Array<U32> & Maybe<&1, Bytes.Bytes>:
+  (a, q) = r
+  (d, ok) = q
+  (a, Bool.pick(Maybe<&1, Bytes.Bytes>, Bool.and(size, ok), Some{Bytes.Bytes{m, d}}, None{}))
+
+# Only the text that b64u writes for the m octets passes, whatever seg.groups decoded.
+def seg.check(r: Array<U32> & Array<U32>, +n: U32, +k: U32, +m: U32) -> Array<U32> & Maybe<&1, Bytes.Bytes>:
+  (a, d) = r
+  +q = (m / 3 : U32)
+  +t = (q * 3 : U32)
+  +rem = (m - t : U32)
+  seg.fin(seg.same.tail(rem, t, q, Bytes.uint.go(U32.to_nat(rem), Bytes.peek(d, t), t, True{}, 0), Bytes.peek(a, k), k),
+    Nat.is_eq(U32.to_nat(n), Nat.add(seg.extra(U32.is_eq(rem, 0), U32.is_eq(rem, 1)), Nat.mul(U32.to_nat(q), 4n))), m)
+
+# unb64u of the n octets of a from start on.
+def seg.decode(a: Array<U32>, +start: U32, +n: U32) -> Array<U32> & Maybe<&1, Bytes.Bytes>:
+  +q = (n >> 2n : U32)
+  +rem = (n .&. 3 : U32)
+  +m = (q * 3 + (rem * 3 >> 2n) : U32)
+  seg.check(seg.tail(seg.groups(U32.to_nat(q), seg.bits(4n, Bytes.peek(a, start), start, 0), Bytes.alloc(m), (start + 4 : U32), 0),
+    rem, (start + (q << 2n) : U32), (q * 3 : U32)), n, (start + n - 1 : U32), m)
 
 # ---- JSON members as copyable facts
 
@@ -261,16 +425,66 @@ def parse.segs(h: Maybe<&1, Bytes.Bytes>, c: Maybe<&1, Bytes.Bytes>, s: Maybe<&1
     case _ _ _:
       Fail{Malformed{}}
 
-def parse.split(xs: List<&2, String>) -> Result<&1, &1, Err, Parts>:
-  match xs:
-    case Con{+h, Con{+c, Con{+s, Nil{}}}}:
-      parse.segs(unb64u(h), unb64u(c), unb64u(s), Bytes.from_string(h ++ "." ++ c))
-    case _:
+def parse.input(h: Maybe<&1, Bytes.Bytes>, c: Maybe<&1, Bytes.Bytes>, s: Maybe<&1, Bytes.Bytes>, r: Bytes.Bytes & Bytes.Bytes) -> Result<&1, &1, Err, Parts>:
+  (token, input) = r
+  parse.segs(h, c, s, input)
+
+def parse.sig(r: Array<U32> & Maybe<&1, Bytes.Bytes>, h: Maybe<&1, Bytes.Bytes>, c: Maybe<&1, Bytes.Bytes>, +len: U32, +sig: U32) ->
+    Result<&1, &1, Err, Parts>:
+  (a, s) = r
+  parse.input(h, c, s, Bytes.slice(Bytes.Bytes{len, a}, 0, (sig - 1 : U32)))
+
+def parse.body(r: Array<U32> & Maybe<&1, Bytes.Bytes>, h: Maybe<&1, Bytes.Bytes>, +len: U32, +sig: U32) -> Result<&1, &1, Err, Parts>:
+  (a, c) = r
+  parse.sig(seg.decode(a, sig, (len - sig : U32)), h, c, len, sig)
+
+def parse.head(r: Array<U32> & Maybe<&1, Bytes.Bytes>, +len: U32, +body: U32, +sig: U32) -> Result<&1, &1, Err, Parts>:
+  (a, h) = r
+  parse.body(seg.decode(a, body, (sig - body - 1 : U32)), h, len, sig)
+
+# The index after the next '.', or one past the end and more when there is none. dot: the octet before i is '.'.
+def after_dot(n: Nat, dot: Bool, r: Array<U32> & U32, +i: U32) -> Array<U32> & U32:
+  match n dot r:
+    case _ True{} Tuple{a, c}:
+      (a, i)
+    case 0n False{} Tuple{a, c}:
+      (a, (i + 1 : U32))
+    case 1n+p False{} Tuple{a, +c}:
+      after_dot(p, U32.is_eq(c, 46), Bytes.peek(a, (i + 1 : U32)), (i + 1 : U32))
+
+def parse.cut(cut: Bool, a: Array<U32>, +len: U32, +body: U32, +sig: U32) -> Result<&1, &1, Err, Parts>:
+  match cut:
+    case True{}:
+      parse.head(seg.decode(a, 0, (body - 1 : U32)), len, body, sig)
+    case False{}:
       Fail{Malformed{}}
 
-# Three strict base64url segments, the first two JSON objects with no repeated names.
-def parse(token: String) -> Result<&1, &1, Err, Parts>:
-  parse.split(String.split(token, '.'))
+def parse.second(r: Array<U32> & U32, +len: U32, +body: U32) -> Result<&1, &1, Err, Parts>:
+  (a, +sig) = r
+  parse.cut(U32.is_le(sig, len), a, len, body, sig)
+
+def parse.first(r: Array<U32> & U32, +len: U32) -> Result<&1, &1, Err, Parts>:
+  (a, +body) = r
+  parse.second(after_dot(Nat.sub(U32.to_nat(len), U32.to_nat(body)), False{}, Bytes.peek(a, body), body), len, body)
+
+def parse.octets(ascii: Bool, token: Bytes.Bytes) -> Result<&1, &1, Err, Parts>:
+  match ascii token:
+    case True{} Bytes.Bytes{+len, a}:
+      parse.first(after_dot(U32.to_nat(len), False{}, Bytes.peek(a, 0), 0), len)
+    case False{} _:
+      Fail{Malformed{}}
+
+def ascii(s: String, +seen: U32) -> Bool:
+  match s:
+    case SNil{}:
+      U32.is_lt(seen, 128)
+    case SCon{Chr{c}, t}:
+      ascii(t, (seen .|. c : U32))
+
+# Three strict base64url segments, the first two JSON objects with no repeated names. from_string keeps the
+# low octet of a char, so a wider one must fail first.
+def parse(+token: String) -> Result<&1, &1, Err, Parts>:
+  parse.octets(ascii(token, 0), Bytes.from_string(token))
 
 # ---- checks
 
@@ -281,20 +495,19 @@ def fail.if(bad: Bool, +e: Err) -> Result<&1, &1, Err, Unit>:
     case False{}:
       Done{Unit{}}
 
-def head.alg(m: Maybe<&2, Lit>) -> Result<&1, &1, Err, String>:
+def head.got(+a: Alg, +h: List<&2, Field>, m: Maybe<&2, Lit>) -> Result<&1, &1, Err, Unit>:
   match m:
     case Some{LStr{s}}:
-      Done{s}
+      do Result<&1, &1, Err, Unit>:
+        u : Unit <- fail.if(Bool.not(String.eq(s, alg.name(a))), AlgMismatch{})
+        fail.if(Bool.or(has(h, "crit"), has(h, "b64")), Crit{})
     case _:
       Fail{Malformed{}}
 
 # The header's alg is exactly the pinned one, and it asks for no extension: crit (RFC 7515 §4.1.11) and
 # b64 (RFC 7797) change how the token must be read, and neither is implemented.
 def head.check(+a: Alg, +h: List<&2, Field>) -> Result<&1, &1, Err, Unit>:
-  do Result<&1, &1, Err, Unit>:
-    got : String <- head.alg(field(h, "alg"))
-    u : Unit <- fail.if(Bool.not(String.eq(got, alg.name(a))), AlgMismatch{})
-    fail.if(Bool.or(has(h, "crit"), has(h, "b64")), Crit{})
+  head.got(a, h, field(h, "alg"))
 
 def when(m: Maybe<&2, Lit>) -> Result<&1, &1, Err, Maybe<&2, U32>>:
   match m:
@@ -373,20 +586,45 @@ def aud.bad(want: Maybe<&2, String>, got: Maybe<&2, List<&2, String>>) -> Bool:
     case Some{w} Some{l}:
       Bool.not(aud.has(l, octets(w)))
 
+def claims.verdict(b1: Bool, b2: Bool, b3: Bool, b4: Bool, b5: Bool) -> Result<&1, &1, Err, Unit>:
+  do Result<&1, &1, Err, Unit>:
+    u1 : Unit <- fail.if(b1, Expired{})
+    u2 : Unit <- fail.if(b2, NotYet{})
+    u3 : Unit <- fail.if(b3, Future{})
+    u4 : Unit <- fail.if(b4, BadIss{})
+    fail.if(b5, BadAud{})
+
+# Every claim's type is checked before any claim's value, one member per step.
+def claims.aud(+now: U32, +lw: U32, +wi: Maybe<&2, String>, +wa: Maybe<&2, String>, exp: Maybe<&2, U32>, nbf: Maybe<&2, U32>,
+    iat: Maybe<&2, U32>, gi: Maybe<&2, String>, +c: List<&2, Field>) -> Result<&1, &1, Err, Unit>:
+  do Result<&1, &1, Err, Unit>:
+    ga : Maybe<&2, List<&2, String>> <- auds(field(c, "aud"))
+    claims.verdict(late(now, lw, exp), early(now, lw, nbf), early(now, lw, iat), iss.bad(wi, gi), aud.bad(wa, ga))
+
+def claims.iss(+now: U32, +lw: U32, +wi: Maybe<&2, String>, +wa: Maybe<&2, String>, exp: Maybe<&2, U32>, nbf: Maybe<&2, U32>,
+    iat: Maybe<&2, U32>, +c: List<&2, Field>) -> Result<&1, &1, Err, Unit>:
+  do Result<&1, &1, Err, Unit>:
+    gi : Maybe<&2, String> <- text(field(c, "iss"))
+    claims.aud(now, lw, wi, wa, exp, nbf, iat, gi, c)
+
+def claims.iat(+now: U32, +lw: U32, +wi: Maybe<&2, String>, +wa: Maybe<&2, String>, exp: Maybe<&2, U32>, nbf: Maybe<&2, U32>,
+    +c: List<&2, Field>) -> Result<&1, &1, Err, Unit>:
+  do Result<&1, &1, Err, Unit>:
+    iat : Maybe<&2, U32> <- when(field(c, "iat"))
+    claims.iss(now, lw, wi, wa, exp, nbf, iat, c)
+
+def claims.nbf(+now: U32, +lw: U32, +wi: Maybe<&2, String>, +wa: Maybe<&2, String>, exp: Maybe<&2, U32>, +c: List<&2, Field>) ->
+    Result<&1, &1, Err, Unit>:
+  do Result<&1, &1, Err, Unit>:
+    nbf : Maybe<&2, U32> <- when(field(c, "nbf"))
+    claims.iat(now, lw, wi, wa, exp, nbf, c)
+
 # The registered claims of c at unix time now.
 def claims.check(p: Policy, +now: U32, +c: List<&2, Field>) -> Result<&1, &1, Err, Unit>:
   Policy{a, +wi, +wa, +lw} = p
   do Result<&1, &1, Err, Unit>:
     exp : Maybe<&2, U32> <- when(field(c, "exp"))
-    nbf : Maybe<&2, U32> <- when(field(c, "nbf"))
-    iat : Maybe<&2, U32> <- when(field(c, "iat"))
-    gi : Maybe<&2, String> <- text(field(c, "iss"))
-    ga : Maybe<&2, List<&2, String>> <- auds(field(c, "aud"))
-    u1 : Unit <- fail.if(late(now, lw, exp), Expired{})
-    u2 : Unit <- fail.if(early(now, lw, nbf), NotYet{})
-    u3 : Unit <- fail.if(early(now, lw, iat), Future{})
-    u4 : Unit <- fail.if(iss.bad(wi, gi), BadIss{})
-    fail.if(aud.bad(wa, ga), BadAud{})
+    claims.nbf(now, lw, wi, wa, exp, c)
 
 def inspect.parts(+p: Policy, +now: U32, r: Result<&1, &1, Err, Parts>) -> Result<&1, &1, Err, Unit>:
   match r:

@@ -1,14 +1,16 @@
 # Subprocesses and process-level OS access, with byte-exact input and output.
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
+import ./pure.bend as Pure
 
 # Environment entries are KEY=VALUE; they override inherited variables.
 # The command is an executable name or path, never a shell expression.
+# stdin is len octets, four to a word, low byte first; len past the words is EINVAL.
 # Exit status is 0..255, or 128 + the terminating signal number.
 # cwd is the child's directory; relative paths start at the parent's directory.
 def run.raw(cmd: String, args: List<&2, String>, env: List<&2, String>,
-            cwd: String, stdin: String) ->
-  IO(Result<&1, &1, U32 & String, U32 & String & String>):
+            cwd: String, len: U32, stdin: Array<U32>) ->
+  IO(Result<&1, &1, U32 & String, U32 & (U32 & Array<U32>) & (U32 & Array<U32>)>):
   import "./effs/process.c"
   import "./effs/process.js"
 
@@ -28,8 +30,8 @@ def spawn(cmd: String, args: List<&2, String>, env: List<&2, String>, cwd: Strin
 # kill. If anything else reaps the child first, nothing is signaled and the
 # call fails with ECHILD; it also refuses (ECHILD) while SIGCHLD is ignored.
 def run.bounded.raw(cmd: String, args: List<&2, String>, env: List<&2, String>,
-                    cwd: String, stdin: String, ms: U32, max_out: U32) ->
-  IO(Result<&1, &1, U32 & String, U32 & String & String>):
+                    cwd: String, len: U32, stdin: Array<U32>, ms: U32, max_out: U32) ->
+  IO(Result<&1, &1, U32 & String, U32 & (U32 & Array<U32>) & (U32 & Array<U32>)>):
   import "./effs/process.c"
   import "./effs/process.js"
 
@@ -57,12 +59,14 @@ def etimedout() -> IO(U32):
   import "./effs/process.js"
 
 # Read up to max bytes from this program's standard input; empty at EOF.
-def read_stdin(max: U32) -> IO(Result<&1, &1, U32 & String, String>):
+def read_stdin(max: U32) -> IO(Result<&1, &1, U32 & String, U32 & Array<U32>>):
   import "./effs/process.c"
   import "./effs/process.js"
 
-def stdin.read(max: U32) -> IO(Result<&1, &1, U32 & String, String>):
-  read_stdin(max)
+def stdin.read(max: U32) -> IO(Result<&1, &1, U32 & String, Bytes.Bytes>):
+  do IO<Result<&1, &1, U32 & String, Bytes.Bytes>>:
+    result : Result<&1, &1, U32 & String, U32 & Array<U32>> <- read_stdin(max)
+    return Pure.stdin.result(result)
 
 # Terminates this program with the supplied status.
 def exit.raw(code: U32) -> IO(Unit):
@@ -93,36 +97,21 @@ def signal.poll() -> IO(U32):
   import "./effs/process.c"
   import "./effs/process.js"
 
-def run.result(r: Result<&1, &1, U32 & String, U32 & String & String>) ->
-  Result<&1, &1, U32 & String, U32 & Bytes.Bytes & Bytes.Bytes>:
-  match r:
-    case Fail{err}:
-      Fail{err}
-    case Done{(code, out, err)}:
-      Done{(code, Bytes.from_string(out), Bytes.from_string(err))}
-
 def run(cmd: String, args: List<&2, String>, env: List<&2, String>,
         cwd: String, stdin: Bytes.Bytes) ->
   IO(Result<&1, &1, U32 & String, U32 & Bytes.Bytes & Bytes.Bytes>):
+  Bytes.Bytes{n, words} = stdin
   do IO<Result<&1, &1, U32 & String, U32 & Bytes.Bytes & Bytes.Bytes>>:
-    result : Result<&1, &1, U32 & String, U32 & String & String> <-
-      run.raw(cmd, args, env, cwd, Bytes.to_string(stdin))
-    return run.result(result)
+    result : Result<&1, &1, U32 & String, U32 & (U32 & Array<U32>) & (U32 & Array<U32>)> <-
+      run.raw(cmd, args, env, cwd, n, words)
+    return Pure.run.result(result)
 
 # run with run.bounded.raw's deadline, output cap, and group kill.
 def run.bounded(cmd: String, args: List<&2, String>, env: List<&2, String>,
                 cwd: String, stdin: Bytes.Bytes, ms: U32, max_out: U32) ->
   IO(Result<&1, &1, U32 & String, U32 & Bytes.Bytes & Bytes.Bytes>):
+  Bytes.Bytes{n, words} = stdin
   do IO<Result<&1, &1, U32 & String, U32 & Bytes.Bytes & Bytes.Bytes>>:
-    result : Result<&1, &1, U32 & String, U32 & String & String> <-
-      run.bounded.raw(cmd, args, env, cwd, Bytes.to_string(stdin), ms, max_out)
-    return run.result(result)
-
-# A deadline miss: code is the host's ETIMEDOUT, passed as timeout (from
-# etimedout()), since ETIMEDOUT differs between systems.
-def timed_out(timeout: U32, code: U32) -> Bool:
-  U32.is_eq(code, timeout)
-
-# Output past max_out: EFBIG is 27 on Linux and macOS.
-def too_big(code: U32) -> Bool:
-  U32.is_eq(code, 27)
+    result : Result<&1, &1, U32 & String, U32 & (U32 & Array<U32>) & (U32 & Array<U32>)> <-
+      run.bounded.raw(cmd, args, env, cwd, n, words, ms, max_out)
+    return Pure.run.result(result)

@@ -17,16 +17,15 @@ assert Counter((a, b) for order in orders for a, b in zip(order, order[1:])) == 
 )
 for order in orders:
     def execute(command, **kwargs):
-        mode = command[-1]
-        text = "" if mode == "16" else "\n".join(
-            f"{mode}_{op}\t1.000\t42" for op in ["identity", "gcd", "lcm", "isqrt"]
-        )
+        op = command[3] if len(command) == 4 else f"{command[4]}_{command[3]}"
+        text = f"{op}\t1.000\t42"
         return type("Result", (), {"returncode": 0, "stdout": text})()
 
     with patch.object(run.subprocess, "run", side_effect=execute) as process:
         result = run.execute("Bun", ["bun", "bench.ts"], 16, order)
-        assert [call.args[0][-1] for call in process.call_args_list[1:]] == order
-        assert set(result) == set(run.CONTROL_OPS)
+        modes = [call.args[0][-1] for call in process.call_args_list if len(call.args[0]) == 5]
+        assert modes == [mode for mode in order for _ in range(4)]
+        assert set(result) == set(run.OPS + run.WARM_PACKED + run.CONTROL_OPS)
 assert Counter(blocks.BLOCKS) == {"fixed": 3, "balanced": 3}
 assert blocks.orders("fixed") == [run.CONTROLS] * 4
 assert blocks.orders("balanced") == orders

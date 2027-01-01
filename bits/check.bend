@@ -1,6 +1,7 @@
 import Base
 import ./bits.bend as Bits
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
+import ./fixtures.bend as Fx
 
 # The laws run in the checker on short streams. This runs long ones on the native Array:
 # many writer doublings, every width from 0 to 32 at every bit offset, and long Huffman runs.
@@ -313,10 +314,6 @@ def main() -> IO(Unit):
     expect("msb roundtrip, 20000 fields", roundtrip(True{}, 20000n, 777))
     expect("fixed deflate decode, 50000 symbols", fixed.run(Bits.Huff.from_lens(False{}, fixed.lens()), 50000n, 99))
     expect("16-bit msb codes decode", deep.run(Bits.Huff.from_lens(True{}, deep.lens())))
-    expect("writer small lsb", enc.run(False{}, Bits.codes([2, 1, 3, 3], 0)))
-    expect("writer small msb", enc.run(True{}, Bits.codes([2, 1, 3, 3], 0)))
-    expect("writer fixed lsb", enc.run(False{}, Bits.codes(fixed.lens(), 0)))
-    expect("writer fixed msb", enc.run(True{}, Bits.codes(fixed.lens(), 0)))
     expect("writer 16-bit codes", enc.run(False{}, Bits.codes(deep.lens(), 0)))
     expect("secondary tables lsb", enc.run(False{}, Bits.codes([0, 9, 10, 10, 15, 16, 16], 0)))
     expect("secondary tables msb", enc.run(True{}, Bits.codes([0, 9, 10, 10, 15, 16, 16], 0)))
@@ -340,4 +337,4 @@ def main() -> IO(Unit):
     expect("mixed peek aligns without moving", mixed.peek())
     expect("mixed Huffman reads align", mixed.decode.table(Bits.Huff.from_lens(True{}, [1, 1])))
     expect("failed Huffman switch keeps position and order", mixed.decode.reject(Bits.Huff.from_lens(True{}, [1])))
-
+    Fx.run()

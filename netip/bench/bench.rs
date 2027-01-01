@@ -147,9 +147,12 @@ fn cidr_rounds() -> u32 {
 }
 
 fn main() {
-    for (op, f) in [("addr", addr_rounds as fn() -> u32), ("cidr", cidr_rounds)] {
-        let t0 = Instant::now();
-        let h = f();
-        println!("{op}\t{:.3}\t{h}", t0.elapsed().as_secs_f64() * 1000.0);
-    }
+    let op = std::env::args().nth(1).unwrap();
+    let t0 = Instant::now();
+    let h = match op.as_str() {
+        "addr" => addr_rounds(),
+        "cidr" => cidr_rounds(),
+        _ => panic!("expected addr or cidr"),
+    };
+    println!("{op}\t{:.3}\t{h}", t0.elapsed().as_secs_f64() * 1000.0);
 }

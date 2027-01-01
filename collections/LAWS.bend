@@ -5,83 +5,12 @@ import ./vec.bend as V
 import ./deque.bend as D
 import ./heap.bend as H
 import ./order.bend as Order
-
-def scmp.fin(r: (String & String) & Cmp) -> Cmp:
-  (ab, c) = r
-  c
-
-def scmp(a: String, b: String) -> Cmp:
-  scmp.fin(String.cmp(a, b))
-
-def m3() -> O.OMap<U32, U32>:
-  m = O.OMap.put(~U32, ~U32, ~U32.cmp, O.OMap.new(U32, U32), 5, 50)
-  m = O.OMap.put(~U32, ~U32, ~U32.cmp, m, 1, 10)
-  O.OMap.put(~U32, ~U32, ~U32.cmp, m, 3, 30)
-
-def m7.go(n: Nat, +i: U32, m: O.OMap<U32, U32>) -> O.OMap<U32, U32>:
-  match n:
-    case 0n:
-      m
-    case 1n+p:
-      m7.go(p, (i + 1 : U32), O.OMap.put(~U32, ~U32, ~U32.cmp, m, i, (i * 10 : U32)))
-
-def m7() -> O.OMap<U32, U32>:
-  m7.go(7n, 1, O.OMap.new(U32, U32))
-
-law omap_keys_ascending_puts:
-  {O.OMap.keys(U32, U32, m7()) == [1, 2, 3, 4, 5, 6, 7] : List<&2, U32>}
-
-law omap_size_del:
-  {O.OMap.size(U32, U32, O.OMap.del(~U32, ~U32, ~U32.cmp, m7(), 4)) == 6 : U32}
-
-law omap_get_after_rotations:
-  {O.OMap.get(~U32, ~U32, ~U32.cmp, O.OMap.del(~U32, ~U32, ~U32.cmp, m7(), 4), 6)
-   == Some{60} : Maybe<&2, U32>}
-
-law omap_keys_del_root:
-  {O.OMap.keys(U32, U32, O.OMap.del(~U32, ~U32, ~U32.cmp, m7(), 4))
-   == [1, 2, 3, 5, 6, 7] : List<&2, U32>}
-
-law omap_get_put:
-  {O.OMap.get(~U32, ~U32, ~U32.cmp, O.OMap.put(~U32, ~U32, ~U32.cmp, m3(), 4, 40), 4)
-   == Some{40} : Maybe<&2, U32>}
-
-law omap_get_put_replace:
-  {O.OMap.get(~U32, ~U32, ~U32.cmp, O.OMap.put(~U32, ~U32, ~U32.cmp, m3(), 3, 33), 3)
-   == Some{33} : Maybe<&2, U32>}
-
-law omap_get_put_other:
-  {O.OMap.get(~U32, ~U32, ~U32.cmp, O.OMap.put(~U32, ~U32, ~U32.cmp, m3(), 4, 40), 3)
-   == O.OMap.get(~U32, ~U32, ~U32.cmp, m3(), 3) : Maybe<&2, U32>}
-
-law omap_get_missing:
-  {O.OMap.get(~U32, ~U32, ~U32.cmp, m3(), 2) == None{} : Maybe<&2, U32>}
-
-law omap_keys_sorted:
-  {O.OMap.keys(U32, U32, O.OMap.put(~U32, ~U32, ~U32.cmp, m3(), 4, 40))
-   == [1, 3, 4, 5] : List<&2, U32>}
-
-law omap_size_replace:
-  {O.OMap.size(U32, U32, O.OMap.put(~U32, ~U32, ~U32.cmp, m3(), 5, 55)) == 3 : U32}
-
-law omap_get_del:
-  {O.OMap.get(~U32, ~U32, ~U32.cmp, O.OMap.del(~U32, ~U32, ~U32.cmp, m3(), 3), 3)
-   == None{} : Maybe<&2, U32>}
-
-law omap_get_del_other:
-  {O.OMap.get(~U32, ~U32, ~U32.cmp, O.OMap.del(~U32, ~U32, ~U32.cmp, m3(), 3), 5)
-   == Some{50} : Maybe<&2, U32>}
-
-law omap_keys_del:
-  {O.OMap.keys(U32, U32, O.OMap.del(~U32, ~U32, ~U32.cmp, m3(), 5))
-   == [1, 3] : List<&2, U32>}
-
-law omap_string_keys:
-  {O.OMap.keys(String, U32,
-     O.OMap.put(~String, ~U32, ~scmp,
-       O.OMap.put(~String, ~U32, ~scmp, O.OMap.new(String, U32), "b", 2),
-       "a", 1))
-   == ["a", "b"] : List<&2, String>}
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
+import ./heap-order-proof.bend as HeapOrder
+import ./heap-inventory-proof.bend as HeapInv
+import ./vec-list-model.bend as VecList
+import ./aheap-history.bend as History
+import bend-mathlib@0.8.0.0/nat.bend as NatProof
 
 law oset_to_list:
   {O.OSet.to_list(U32,
@@ -148,12 +77,6 @@ def sorted(~K: Data, ~cmp: K -> K -> Cmp, xs: List<&2, K>) -> Bool:
       True{}
     case Con{+h, t}:
       sorted.go(~K, ~cmp, t, h)
-
-law omap_new_searchtree:
-  for ~K: Data
-  for ~V: Data
-  for ~cmp: K -> K -> Cmp
-  {searchtree(~K, ~V, ~cmp, O.OMap.new(K, V)) == True{} : Bool}
 
 law omap_put_searchtree:
   for ~K: Data
@@ -290,6 +213,18 @@ def omap_weight(-K: Data, -V: Data, m: O.OMap<K, V>) -> Nat:
     case O.OBin{s, k, v, lo, hi}:
       Nat.add(omap_weight(K, V, lo), omap_weight(K, V, hi))
 
+# A caller constructing OBin directly must supply real cache evidence.
+type OCacheParts<-Root: Data, -Lo: Data, -Hi: Data> is Data:
+  OCacheParts{root: Root, lo: Lo, hi: Hi}
+
+def omap_cached(-K: Data, -V: Data, m: O.OMap<K, V>) -> Data:
+  match m:
+    case O.OTip{}:
+      Unit
+    case O.OBin{s, k, v, +lo, +hi}:
+      OCacheParts<{1n+U32.to_nat(s) == Nat.add(omap_weight(K, V, lo), omap_weight(K, V, hi)) : Nat},
+        omap_cached(K, V, lo), omap_cached(K, V, hi)>
+
 def weight_ok(+wl: Nat, +wh: Nat) -> Bool:
   Nat.is_le(wh, Nat.mul(3n, wl)) && Nat.is_le(wl, Nat.mul(3n, wh))
 
@@ -301,11 +236,9 @@ def weight_balanced(-K: Data, -V: Data, m: O.OMap<K, V>) -> Bool:
       weight_ok(omap_weight(K, V, lo), omap_weight(K, V, hi))
         && weight_balanced(K, V, lo) && weight_balanced(K, V, hi)
 
-# The ghost map below has the shape of OMap: it builds nodes with the same
-# OMap.bin and rotations, but it compares Nat weights where OMap compares U32
-# sizes. While 3 * (size + 1) stays below 2^32, the U32 tests give the same
-# answers, so g_put and g_del give the same tree as put and del. The checker
-# cannot see into U32, so that link is an assumption, checked on fixtures below.
+# The ghost map builds the same nodes and rotations with Nat comparisons.
+# The bridge laws require accurate cached sizes and a bound that rules out
+# overflow in the largest intermediate weight comparison.
 def g_heavy_hi(-K: Data, -V: Data, +lo: O.OMap<K, V>, +hi: O.OMap<K, V>) -> Bool:
   Nat.is_gt(omap_weight(K, V, hi), Nat.mul(3n, omap_weight(K, V, lo)))
 
@@ -395,18 +328,63 @@ def g_del(
         u => g_glue(K, V, lo, hi),
         u => g_balance(K, V, key, val, lo, g_del(~K, ~V, ~cmp, hi, k)))
 
-law omap_new_weight_balanced:
-  for ~K: Data
-  for ~V: Data
-  {weight_balanced(K, V, O.OMap.new(K, V)) == True{} : Bool}
+def omap_growth(present: Bool, n: Nat) -> Nat:
+  Nat.add(Bool.pick(Nat, present, 0n, 1n), n)
 
 law omap_g_put_matches:
-  {g_put(~U32, ~U32, ~U32.cmp, m7(), 8, 80)
-   == O.OMap.put(~U32, ~U32, ~U32.cmp, m7(), 8, 80) : O.OMap<U32, U32>}
+  for ~K: Data
+  for ~V: Data
+  for ~cmp: K -> K -> Cmp
+  for +m: O.OMap<K, V>
+  for +k: K
+  for +v: V
+  for +limit: Nat
+  for +width: {Lemmas.pow2(32n) == limit : Nat}
+  for cache: omap_cached(K, V, m)
+  for fit: {Nat.is_lt(Nat.mul(3n, 1n+omap_weight(K, V, m)), limit) == True{} : Bool}
+  {O.OMap.put(~K, ~V, ~cmp, m, k, v) == g_put(~K, ~V, ~cmp, m, k, v) : O.OMap<K, V>}
+
+law omap_put_size:
+  for ~K: Data
+  for ~V: Data
+  for ~cmp: K -> K -> Cmp
+  for +m: O.OMap<K, V>
+  for +k: K
+  for +v: V
+  for +limit: Nat
+  for +width: {Lemmas.pow2(32n) == limit : Nat}
+  for +cache: omap_cached(K, V, m)
+  for fit: {Nat.is_lt(Nat.mul(3n, 1n+omap_weight(K, V, m)), limit) == True{} : Bool}
+  {U32.to_nat(O.OMap.size(K, V, O.OMap.put(~K, ~V, ~cmp, m, k, v)))
+    == omap_growth(O.OMap.has(~K, ~V, ~cmp, m, k), U32.to_nat(O.OMap.size(K, V, m))) : Nat}
+
+def omap_loss(present: Bool) -> Nat:
+  Bool.pick(Nat, present, 1n, 0n)
 
 law omap_g_del_matches:
-  {g_del(~U32, ~U32, ~U32.cmp, m7(), 4)
-   == O.OMap.del(~U32, ~U32, ~U32.cmp, m7(), 4) : O.OMap<U32, U32>}
+  for ~K: Data
+  for ~V: Data
+  for ~cmp: K -> K -> Cmp
+  for +m: O.OMap<K, V>
+  for +k: K
+  for +limit: Nat
+  for +width: {Lemmas.pow2(32n) == limit : Nat}
+  for cache: omap_cached(K, V, m)
+  for fit: {Nat.is_lt(Nat.mul(3n, omap_weight(K, V, m)), limit) == True{} : Bool}
+  {O.OMap.del(~K, ~V, ~cmp, m, k) == g_del(~K, ~V, ~cmp, m, k) : O.OMap<K, V>}
+
+law omap_del_size_exact:
+  for ~K: Data
+  for ~V: Data
+  for ~cmp: K -> K -> Cmp
+  for +m: O.OMap<K, V>
+  for +k: K
+  for +limit: Nat
+  for +width: {Lemmas.pow2(32n) == limit : Nat}
+  for +cache: omap_cached(K, V, m)
+  for fit: {Nat.is_lt(Nat.mul(3n, omap_weight(K, V, m)), limit) == True{} : Bool}
+  {Nat.add(omap_loss(O.OMap.has(~K, ~V, ~cmp, m, k)), U32.to_nat(O.OMap.size(K, V, O.OMap.del(~K, ~V, ~cmp, m, k))))
+    == U32.to_nat(O.OMap.size(K, V, m)) : Nat}
 
 law omap_put_weight_balanced:
   for ~K: Data
@@ -416,7 +394,11 @@ law omap_put_weight_balanced:
   for wb: {weight_balanced(K, V, m) == True{} : Bool}
   for +k: K
   for +v: V
-  {weight_balanced(K, V, g_put(~K, ~V, ~cmp, m, k, v)) == True{} : Bool}
+  for +limit: Nat
+  for +width: {Lemmas.pow2(32n) == limit : Nat}
+  for cache: omap_cached(K, V, m)
+  for fit: {Nat.is_lt(Nat.mul(3n, 1n+omap_weight(K, V, m)), limit) == True{} : Bool}
+  {weight_balanced(K, V, O.OMap.put(~K, ~V, ~cmp, m, k, v)) == True{} : Bool}
 
 law omap_del_weight_balanced:
   for ~K: Data
@@ -425,45 +407,78 @@ law omap_del_weight_balanced:
   for +m: O.OMap<K, V>
   for wb: {weight_balanced(K, V, m) == True{} : Bool}
   for +k: K
-  {weight_balanced(K, V, g_del(~K, ~V, ~cmp, m, k)) == True{} : Bool}
+  for +limit: Nat
+  for +width: {Lemmas.pow2(32n) == limit : Nat}
+  for cache: omap_cached(K, V, m)
+  for fit: {Nat.is_lt(Nat.mul(3n, omap_weight(K, V, m)), limit) == True{} : Bool}
+  {weight_balanced(K, V, O.OMap.del(~K, ~V, ~cmp, m, k)) == True{} : Bool}
 
 
-law vec_from_list:
-  {V.Vec.to_list(~U32, V.Vec.from_list(~U32, [1, 2, 3, 4, 5]))
-   == [1, 2, 3, 4, 5] : List<&2, U32>}
+def vec_model_set(-T: Data, n: Nat, seed: T, +xs: List<&2, T>, +i: Nat, v: T) -> List<&2, T>:
+  Bool.pick(List<&2, T>, Nat.is_lt(i, n), VecList.write(T, seed, i, xs, v), xs)
 
-law vec_get:
-  {Pair.snd(V.Vec<U32>, Maybe<&2, U32>, V.Vec.get(~U32, V.Vec.from_list(~U32, [1, 2, 3]), 2))
-   == Some{3} : Maybe<&2, U32>}
+def vec_model_get(-T: Data, n: Nat, seed: T, xs: List<&2, T>, +i: Nat) -> Maybe<&2, T>:
+  Bool.pick(Maybe<&2, T>, Nat.is_lt(i, n), Some{VecList.at(T, seed, xs, i)}, None{})
 
-law vec_get_past_len:
-  {Pair.snd(V.Vec<U32>, Maybe<&2, U32>, V.Vec.get(~U32, V.Vec.from_list(~U32, [1, 2, 3]), 3))
-   == None{} : Maybe<&2, U32>}
+# Backed vectors have a perfect array with a representable size. The same
+# model covers spare capacity, updates at any index, and reads past the end.
+law vec_get_after_set:
+  for ~T: Data
+  for +d: Nat
+  for +seed: T
+  for +xs: List<&2, T>
+  for +n: U32
+  for +i: U32
+  for +j: U32
+  for +v: T
+  for +depth: NatProof.lt(d, 32n)
+  for +len: NatProof.le(U32.to_nat(n), Lemmas.pow2(d))
+  {V.Vec.get(~T, V.Vec.set(~T, V.Vec{n, VecList.build(T, d, seed, xs)}, i, v), j)
+    == (V.Vec{n, VecList.build(T, d, seed, vec_model_set(T, U32.to_nat(n), seed, xs, U32.to_nat(i), v))},
+      vec_model_get(T, U32.to_nat(n), seed, vec_model_set(T, U32.to_nat(n), seed, xs, U32.to_nat(i), v), U32.to_nat(j)))
+    : V.Vec<T> & Maybe<&2, T>}
 
-law vec_set:
-  {V.Vec.to_list(~U32, V.Vec.set(~U32, V.Vec.from_list(~U32, [1, 2, 3]), 1, 9))
-   == [1, 9, 3] : List<&2, U32>}
+def deque_front(-A: Data, before: List<&2, A>, m: Maybe<&1, A & D.Deque<&2, A>>) -> Data:
+  match m:
+    case None{}:
+      {before == Nil{} : List<&2, A>}
+    case Some{(x, d)}:
+      {before == Con{x, D.Deque.to_list(&2, A, d)} : List<&2, A>}
 
-law vec_pop:
-  {Pair.snd(V.Vec<U32>, Maybe<&2, U32>, V.Vec.pop(~U32, V.Vec.from_list(~U32, [1, 2, 3])))
-   == Some{3} : Maybe<&2, U32>}
+def deque_back(-A: Data, before: List<&2, A>, m: Maybe<&1, A & D.Deque<&2, A>>) -> Data:
+  match m:
+    case None{}:
+      {before == Nil{} : List<&2, A>}
+    case Some{(x, d)}:
+      {before == List.append(&2, A, D.Deque.to_list(&2, A, d), [x]) : List<&2, A>}
 
-law vec_pop_empty:
-  {Pair.snd(V.Vec<U32>, Maybe<&2, U32>, V.Vec.pop(~U32, V.Vec.new(~U32)))
-   == None{} : Maybe<&2, U32>}
+law deque_pop_front_model:
+  for -A: Data
+  for +d: D.Deque<&2, A>
+  deque_front(A, D.Deque.to_list(&2, A, d), D.Deque.pop_front(&2, A, d))
 
-law vec_pop_to_list:
-  {V.Vec.to_list(~U32, Pair.fst(V.Vec<U32>, Maybe<&2, U32>,
-     V.Vec.pop(~U32, V.Vec.from_list(~U32, [1, 2, 3]))))
-   == [1, 2] : List<&2, U32>}
+law deque_pop_back_model:
+  for -A: Data
+  for +d: D.Deque<&2, A>
+  deque_back(A, D.Deque.to_list(&2, A, d), D.Deque.pop_back(&2, A, d))
 
-law deque_ends:
-  {D.Deque.to_list(&2, U32, D.Deque.push_front(&2, U32, 0,
-     D.Deque.push_back(&2, U32, 2, D.Deque.push_back(&2, U32, 1, D.Deque.new(&2, U32)))))
-   == [0, 1, 2] : List<&2, U32>}
+def list_mass(~A: Data, ~w: A -> Nat, xs: List<&2, A>) -> Nat:
+  match xs:
+    case Nil{}:
+      0n
+    case Con{x, t}:
+      Nat.add(w(x), list_mass(~A, ~w, t))
 
+# Arbitrary weights include the one-or-zero occurrence test for each value.
 law heap_sort:
-  {H.Heap.sort(~U32, ~U32.is_le, [3, 1, 4, 1, 5]) == [1, 1, 3, 4, 5] : List<&2, U32>}
+  for ~A: Data
+  for ~le: A -> A -> Bool
+  for ~trans: HeapOrder.Trans(~A, ~le)
+  for ~total: HeapOrder.Total(~A, ~le)
+  for ~w: A -> Nat
+  for +xs: List<&2, A>
+  HeapInv.Both<HeapOrder.sorted(~A, ~le, H.Heap.sort(~A, ~le, xs)),
+    {list_mass(~A, ~w, H.Heap.sort(~A, ~le, xs)) == list_mass(~A, ~w, xs) : Nat}>
 
 def hkey(k: U32) -> U32:
   (k .&. 1 : U32)
@@ -564,13 +579,6 @@ def hmap_wf.go(
 
 def hmap_wf(~K: Data, ~V: Data, ~hash: K -> U32, ~eq: K -> K -> Bool, m: M.HMap<K, V>) -> Bool:
   hmap_wf.go(~K, ~V, ~hash, ~eq, 32n, m)
-
-law hmap_new_wf:
-  for ~K: Data
-  for ~V: Data
-  for ~hash: K -> U32
-  for ~eq: K -> K -> Bool
-  {hmap_wf(~K, ~V, ~hash, ~eq, M.HMap.new(K, V)) == True{} : Bool}
 
 law hmap_put_wf:
   for ~K: Data
@@ -738,3 +746,29 @@ law hmap_collision_size:
   {M.HMap.size(K, V,
      M.HMap.put(~K, ~V, ~hash, ~eq, M.HMap.put(~K, ~V, ~hash, ~eq, m, k1, v1), k2, v2))
    == 2n+M.HMap.size(K, V, m) : Nat}
+
+# A trace lists its newest operation first. Some pushes and None pops.
+law aheap_trace:
+  for ~T: Data
+  for ~le: T -> T -> Bool
+  for ~trans: HeapOrder.Trans(~T, ~le)
+  for ~total: HeapOrder.Total(~T, ~le)
+  for ~w: T -> Nat
+  for +ops: List<&2, Maybe<&2, T>>
+  for fits: History.Fits(T, ops)
+  History.Invariant(~T, ~le, ~w, History.run(~T, ~le, ~w, ops), History.count(T, ops), History.pushed(~T, ~w, ops))
+
+def aheap_output(~T: Data, ~le: T -> T -> Bool, ~w: T -> Nat, r: List<&2, T> & Nat, input: Nat) -> Data:
+  (+xs, out) = r
+  HeapInv.Both<HeapOrder.sorted(~T, ~le, xs), {Nat.add(out, list_mass(~T, ~w, xs)) == input : Nat}>
+
+# The drain is sorted. Its weight plus the earlier pops equals the weight of all pushes.
+law aheap_drain:
+  for ~T: Data
+  for ~le: T -> T -> Bool
+  for ~trans: HeapOrder.Trans(~T, ~le)
+  for ~total: HeapOrder.Total(~T, ~le)
+  for ~w: T -> Nat
+  for +ops: List<&2, Maybe<&2, T>>
+  for fits: History.Fits(T, ops)
+  aheap_output(~T, ~le, ~w, History.finish(~T, ~le, History.run(~T, ~le, ~w, ops)), History.pushed(~T, ~w, ops))

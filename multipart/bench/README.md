@@ -5,7 +5,7 @@ This times `multipart/form-data` encode and decode on one fixed form, in Bend an
 ## Run
 
 ```sh
-python3 run.py      # 3 runs per variant, median
+python3 run.py      # best of 3 runs per operation, each in a fresh process
 python3 run.py 5    # 5 runs
 ```
 
@@ -25,16 +25,44 @@ The encoded body is 1,048,985 bytes. The blob holds every octet, including CR, L
 
 Each program builds its input before its timer starts and times only the op. `encode` turns the three parts into the body; its checksum is `h = h*31 + byte` over the body, in wrapping u32, plus its length: `142527152`. `decode` turns the body back into parts, whole; its checksum runs the same hash over each part's name and then its body, plus their total length: `3916597363`.
 
+`stream` times Bend's `Mp.decode.chunks` on the same body in 64 chunks of 16 KiB and a final 409 bytes. Splitting happens before timing. The runner checks its result against `decode`. The other programs do not expose this chunked input in the benchmark.
+
+`small` decodes a form of eight fields, `field0` to `field7` with bodies `value 0` to `value 7`, 1,000 times. Its time includes the checksum of each round, and it prints their sum: `1112706624`.
+
 ## Results
 
-M4 Pro, macOS 26.6.2, 2026-09-27, `multipart` 0.1.0.0. Median of three runs. Times are in ms; `Nx` is the multiple of the fastest variant for that op.
+M4 Pro, macOS arm64, 2026-12-30, with `bytes` 0.4.3.0. Best of five runs (`run.py 5`). Times are in ms; `Nx` is the multiple of the fastest variant for that op.
 
 | op | Go | Bun | Node | Python | Bend |
 |---|---:|---:|---:|---:|---:|
-| encode | 0.1 (1.0x) | n/a | n/a | n/a | 4.4 (38.3x) |
-| decode | 0.5 (1.2x) | 0.4 (1.0x) | 10.0 (24.0x) | 18.3 (44.0x) | 7.4 (17.8x) |
+| encode | 0.095 (1.0x) | n/a | n/a | n/a | 0.685 (7.2x) |
+| decode | 0.461 (1.2x) | 0.390 (1.0x) | 12.556 (32.2x) | 16.465 (42.2x) | 1.332 (3.4x) |
+| stream | n/a | n/a | n/a | n/a | 0.822 (1.0x) |
+| small | 5.531 (1.4x) | 4.067 (1.0x) | 40.558 (10.0x) | 548.831 (134.9x) | 27.659 (6.8x) |
 
-Versions: Bend 2.0.32, Go 1.27.1, Bun 1.3.14, Node 24.0.1, Python 3.14.6.
+Versions: Bend 2.0.40, Go 1.27.4, Bun 1.4.4, Node 24.22.1, Python 3.15.2.
+
+### Delimiter search
+
+The encoder already sizes the output once and copies each body once with `Bytes.concat`. With delimiter validation disabled in a profiling build, encode took 0.209 ms. The shipped code keeps validation and compares the first two delimiter octets without walking the delimiter string at every offset. The decoder uses the same search.
+
+| Bend, ms | bytes 0.4.2.0 | bytes 0.4.3.0 | 0.4.3.0 with the new scan |
+|---|---:|---:|---:|
+| encode | 1.618 | 1.359 | 0.685 |
+| decode | 2.215 | 2.011 | 1.332 |
+| stream | 1.677 | 1.285 | 0.822 |
+| small | 27.939 | 27.517 | 27.659 |
+
+### Part headers (0.5.2.0)
+
+On 2026-12-27, `small` took 57.8 ms with `multipart` 0.5.1.0. CPU cycles from `/usr/bin/time -l`, best of five runs, with a 17-character boundary:
+
+| call | 0.5.1.0 | 0.5.2.0 | gain |
+|---|---:|---:|---:|
+| decode of eight short fields, 655 octets | 191,820 | 100,233 | 1.9x |
+| parse of one 45-character header line | 16,493 | 6,384 | 2.6x |
+
+`Bool.pick` evaluates both branches. `unesc` dropped three characters three times for each character, and the check after a delimiter walked its whole 64-octet window. Both now run one branch. `trim` no longer builds two reversed copies. Most of the rest is building and freeing `String` cells for each header block.
 
 ## The calls
 
@@ -51,6 +79,6 @@ C and Rust have no multipart codec in their standard libraries, and neither has 
 
 - Go's `Writer` puts the same header lines in the same order as `Mp.encode`, which is why the encode checksums agree.
 - Bend's encode also scans each body for the delimiter, so a caller's boundary cannot break the body; Go's does not.
-- Bun's first run pays for warmup, about 5 ms; the median hides it.
+- A fresh process includes any first-call warmup in the timed operation.
 - Bend times itself with `Time.mono`, a nanosecond clock.
 - These are micro-benchmarks on one machine.

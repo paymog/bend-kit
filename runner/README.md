@@ -3,10 +3,10 @@
 A durable job runner (an outbox). It keeps a scheduler queue in a journal, bounds the attempts that run at once with a resources pool, and retries failed jobs with retry's policy and a breaker per target.
 
 ```bend
-import bend-kit-runner@0.22.0.14/runner.bend as R
+import bend-kit-runner@0.26.2.0/runner.bend as R
 ```
 
-It imports `bend-kit-journal@0.4.0.2/journal.bend` for runtime IO and `bend-kit-journal@0.4.0.2/pure.bend` for read-only inspection and replay benchmarks, `bend-kit-scheduler@0.4.4.0`, `bend-kit-resources@0.1.0.0`, `bend-kit-retry@0.3.0.0`, `bend-kit-time@0.3.0.6`, `bend-kit-collections@0.1.6.0`, `bend-kit-files@0.4.0.3`, `bend-kit-encoding@0.5.0.3`, and `bend-kit-bytes@0.3.3.3`. Payload codecs take and give that version's `Bytes`. Policies, budgets, and outcomes are `bend-kit-retry@0.3.0.0` types; tickets are `bend-kit-scheduler@0.4.4.0` types.
+It imports `bend-kit-journal@0.5.4.0/journal.bend` for runtime IO and `bend-kit-journal@0.5.4.0/pure.bend` for read-only inspection and replay benchmarks, `bend-kit-scheduler@0.8.2.0`, `bend-kit-resources@0.1.0.1`, `bend-kit-retry@0.3.0.0`, `bend-kit-time@0.6.4.0`, `bend-kit-collections@0.4.2.0`, `bend-kit-files@0.6.5.0`, `bend-kit-encoding@0.6.5.0`, and `bend-kit-bytes@0.4.6.0`. Payload codecs take and give that version's `Bytes`. Policies, budgets, and outcomes are `bend-kit-retry@0.3.0.0` types; tickets are `bend-kit-scheduler@0.8.2.0` types.
 
 ```mermaid
 flowchart LR
@@ -30,9 +30,9 @@ A job is a `String`. `work` prints it and succeeds. The journal file keeps the j
 
 ```bend
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
-import bend-kit-runner@0.22.0.14/runner.bend as R
+import bend-kit-runner@0.26.2.0/runner.bend as R
 
 def penc(s: String) -> Bytes.Bytes:
   Bytes.from_string(s)
@@ -76,11 +76,11 @@ def main() -> IO(Unit):
     done(y)
 ```
 
-[example.bend](example.bend) is a full webhook outbox: each job signs a Standard Webhooks POST with `bend-kit-webhooks@0.17.1.1` and sends it through `bend-kit-hairpin@0.19.1.1`. It uses HTTP 0.45.1.2 models from `pure.bend` and effects from `http.bend`. Its receiver reads pure Time 0.3.0.6 with `Http.clock.now()`, answers 503 once, and the runner requeues that delivery and completes it on the next attempt.
+[example.bend](example.bend) is a full webhook outbox: each job signs a Standard Webhooks POST with `bend-kit-webhooks@0.21.4.0` and sends it through `bend-kit-hairpin@0.23.4.0`. It uses `http` models from `pure.bend` and effects from `http.bend`. Its receiver reads the time with `Http.clock.now()`, answers 503 once, and the runner requeues that delivery and completes it on the next attempt.
 
 ## API
 
-`runner.bend` keeps the runtime entry points. Import `bend-kit-runner@0.22.0.14/model.bend` for pure types and operations, including `State`, `Op`, `step`, `pick`, and the record codecs. These names no longer live in `runner.bend`. The runtime uses the same model implementation as the proofs.
+`runner.bend` keeps the runtime entry points. Import `bend-kit-runner@0.26.2.0/model.bend` for pure types and operations, including `State`, `Op`, `step`, `pick`, and the record codecs. These names no longer live in `runner.bend`. The runtime uses the same model implementation as the proofs.
 
 `Breakers()` is a `collections.HMap<String, Retry.State>`. The breaker proofs use its checked lookup, insert, and delete laws. The hash folds code points with FNV-1a; equal hashes still compare full target strings.
 
@@ -154,9 +154,9 @@ Run `python3 runner/migrate-test.py` for conversion, CRC, codec, interruption, a
 
 `R.inspect(~A, ~pdec, path, max, limit)` opens an existing file with read-only mode `r`. It never creates, truncates, appends, or runs recovery. Stop writers first so the rehearsal reads a stable file. `max` caps each record, including snapshots; `limit` caps all file bytes.
 
-Import `bend-kit-runner@0.22.0.14/inspect.bend` for `Inspection` and `bytes(~A, ~pdec, max, buffer)`. Both entry points return `Result<&1, &1, U32 & String, Inspection<A>>`. `Inspection{state, tail, end}` holds the exact `model.replay.step` state before recovery and the committed prefix length in octets. Read `model.queue`, `model.tries`, `model.dead`, and `model.breakers` from that state.
+Import `bend-kit-runner@0.26.2.0/inspect.bend` for `Inspection` and `bytes(~A, ~pdec, max, buffer)`. Both entry points return `Result<&1, &1, U32 & String, Inspection<A>>`. `Inspection{state, tail, end}` holds the exact `model.replay.step` state before recovery and the committed prefix length in octets. Read `model.queue`, `model.tries`, `model.dead`, and `model.breakers` from that state.
 
-The tail is `Clean{}` or `Torn{}` from `bend-kit-journal@0.4.0.2/pure.bend`. `Torn{}` explicitly reports an incomplete suffix and returns only the committed prefix state. Do not approve cutover with a torn suffix. Corrupt framing returns `Fail` with its offset and reason. A record or application payload that cannot decode returns `Fail` with `undecodable record at offset <offset>, index <index>`. The offset is the first rejected frame's header position in octets from the file start. The index is zero-based and counts all committed records, including snapshots. A later snapshot cannot hide a rejected record. A torn suffix adds `before torn suffix`; corrupt framing still takes precedence. Diagnostics contain no payload bytes. No partial state is returned for those errors. File errors and a file over `limit` also return `Fail`. Every result leaves the source bytes unchanged.
+The tail is `Clean{}` or `Torn{}` from `bend-kit-journal@0.5.4.0/pure.bend`. `Torn{}` explicitly reports an incomplete suffix and returns only the committed prefix state. Do not approve cutover with a torn suffix. Corrupt framing returns `Fail` with its offset and reason. A record or application payload that cannot decode returns `Fail` with `undecodable record at offset <offset>, index <index>`. The offset is the first rejected frame's header position in octets from the file start. The index is zero-based and counts all committed records, including snapshots. A later snapshot cannot hide a rejected record. A torn suffix adds `before torn suffix`; corrupt framing still takes precedence. Diagnostics contain no payload bytes. No partial state is returned for those errors. File errors and a file over `limit` also return `Fail`. Every result leaves the source bytes unchanged.
 
 `migration-check.bend` shows a caller-supplied UTF-8 payload decoder. It compares inspection with normal journal replay before recovery. Its fixtures include all ticket states, retry counts, all breaker states, and non-ASCII targets. `python3 runner/migrate-test.py` checks native and Bun inspection diagnostics, exact rejected-record positions, and unchanged valid, torn, corrupt, and undecodable files.
 
@@ -171,11 +171,11 @@ A `Snap` record is tag 14 and the next id, then the pending heap, the running li
 
 The decoder sorts each bucket by id and checks adjacent ids for strict order. For k entries in one bucket, this costs O(k log k), not O(k²). Unsorted buckets still decode in the current format. Tickets and values do not change, but re-encoding a decoded snapshot puts each bucket's entries in id order. `PROOF.bend` proves that the fast check implies `hmap_wf`.
 
-Snapshot decoding also rejects duplicate ticket ids within the pending heap, within the running list, or across both registries. The queue check visits the actual nodes, not their cached sizes. It preserves the heap shape, running order, payloads, and deadlines. It uses pairwise id comparisons: O(n²) time in the worst case for n pending and running tickets, with no extra id index. The record and journal caps bound the input bytes, not the validation time. Keep these caps within the application's recovery budget.
+Snapshot decoding also rejects duplicate ticket ids within the pending heap, within the running list, or across both registries. The queue check visits the actual nodes, not their cached sizes. It preserves the heap shape, running order, payloads, and deadlines. It builds one ordered id set in O(n log(n + 1)) time and O(n) extra space for n live tickets. The record and journal caps bound the input bytes, not the validation time. Keep these caps within the application’s recovery budget.
 
 The next id must be strictly greater than every pending id, running id, dead ticket id, and dead lookup key. Equal or lower counters fail decoding. This extra pass visits actual nodes in O(p + r + d) time. Traversal space is bounded by the longest tree or list path, with no id index. It does not rebuild the heap or change payloads or deadlines. Empty snapshots may start at zero.
 
-Each dead lookup key must equal its stored ticket id and must be absent from both pending and running. This check costs O(d × (p + r + 1)) time for d dead, p pending, and r running tickets. It walks actual nodes without an id index and keeps the heap shape, running order, payloads, and deadlines. Combined identity validation costs O((p + r)² + d × (p + r + 1)), in addition to bucket sorting.
+Each dead lookup key must equal its stored ticket id and must be absent from both pending and running. Checking d dead tickets against the same set takes O(d log(n + 2)) time, in addition to bucket sorting.
 
 Snapshot decoding also checks every heap node's cached size against one plus its two children's cached sizes. It compares each parent and child with the scheduler's deadline-then-id order. The recursive check rejects invalid sizes and order at any depth, without rebuilding the heap. It takes O(p) time and O(h) traversal space for p pending tickets and tree height h, with no extra index. Journal sizes are bounded u64 values. `snapshot.heap` in `PROOF.bend` proves that every accepted snapshot satisfies the scheduler's full-subtree `ordered` hypothesis and the recursive `heap.sized` invariant. `heap.size.count` proves that these cached sizes equal actual node counts. Valid snapshots keep their shape, payloads, deadlines, and running order.
 
@@ -183,7 +183,7 @@ Retry metadata has exactly one entry for each pending or running ticket. Complet
 
 `Enqueue` starts at zero failures with the initial deadline. `Select` and `Defer` keep both fields. `Requeue` adds one failure and keeps the original start. `Complete`, `Cancel`, and `Abandon` remove the entry. `Revive` creates a zero-failure entry with its new deadline. These rules describe valid runner histories: completion and abandonment act on running tickets. A start need not equal, or precede, the current ticket deadline. Snapshot validation cannot verify a count or start against discarded history or an application policy; both remain arbitrary u64 values.
 
-For t retry entries and n live tickets, retry validation costs O(t + n × t) comparisons in the worst case and O(n log(t + 1) + n × t + t) for a valid balanced map. It walks actual nodes and uses only traversal space, bounded by the longest heap, list, or map path. The existing record caps do not bound recovery time. `snapshot.tries` proves the full validation predicate for arbitrary accepted bytes. `snapshot.tries.lookup` establishes the ordered-map lookup hypothesis. `snapshot.tries.covered` supplies a successful lookup witness for every live ticket. `snapshot.tries.bump` proves that a budget update increments the stored failure count and retains its start. `tries.budget` states how those fields determine the remaining attempts and deadline.
+For t retry entries and n live tickets, the reverse check looks up each retry key in the live set in O(t log(n + 2)) time. The forward check still looks up each live ticket in the decoded retry map: O(n log(t + 2)) for a valid map, O(n(t + 1)) for a malformed tree. `snapshot.tries` proves the full validation predicate for arbitrary accepted bytes. `snapshot.tries.lookup` establishes the ordered-map lookup hypothesis. `snapshot.tries.covered` supplies a successful lookup witness for every live ticket. `snapshot.tries.bump` proves that a budget update increments the stored failure count and retains its start. `tries.budget` states how those fields determine the remaining attempts and deadline.
 
 The pure queue uses `Nat` ids. Journal fields stay u64le, but Bend 2.0.40 limits runtime Nat arithmetic to 2^48 − 1. The runner uses 2^48 − 2 (`281474976710654`) as its exhausted next counter, one below that ceiling. The last allocatable id is 2^48 − 3. `enqueue`, including inbox asks, fails with `(75, "runner: ticket counter exhausted")` before appending or incrementing at exhaustion. Other operations and compaction remain available at the exhausted counter. Every commit and compaction refuses a counter above it with the same error, without changing the state or journal. Freshness covers retained tickets, not ids of completed or purged tickets absent from the snapshot.
 
@@ -198,32 +198,26 @@ Native and Bun regressions check the last allocatable id, the exhausted next cou
 | `counter_enqueue` | An admitted enqueue leaves its next counter at or below the persistence limit. The proof generalizes the limit to avoid expanding large constants in the checker. |
 | `replay_live` | When every record decodes to its op, replaying the records of any ops gives the state that applying them live gives. |
 | `replay_prefix` | The same for the first `k` ops: the committed prefix that recovery keeps after a crash. |
+| `replay_bytes_prefix` | Replaying any canonical byte prefix of an op-only journal with the shipped codec gives the state after applying exactly its complete ops. It also gives the committed byte offset and `Clean` or `Torn` status. |
 | `replay_snapshot` | When every record decodes to itself, replaying a snapshot of `live(ops, s)` and then the records of `more` gives `live(more, live(ops, s))`, from any start state. |
 | `replay_breaker` | After `Break{k, b}`, replay restores `k` to `b` through any later ops with no `Break` of `k`. It assumes a round-trip codec and a well-formed breaker trie. `new` and every live transition preserve that invariant. |
-| `calm_breaker` | Recovery keeps each open breaker's `until` and each closed breaker's failures. It resets each half-open breaker's probes to zero. This holds for every target, including an absent one. |
 | `complete_never_selected` | After `Complete{i}` and any ops, no `Select` takes ticket `i`. It assumes `i` was issued and was neither pending nor dead, as a running ticket is, and that the dead-ticket trie is well formed. |
 | `cancel_never_selected` | After `Cancel{i}` and any ops, no `Select` takes ticket `i`, when `i` was issued and the dead-ticket trie is well formed. |
 | `recovered_never_selected` | The `Complete` claim for the state that `open` replays from the journal. |
 | `dead_never_selected` | After `Abandon{i, why, at}` and any ops with no `Revive` of `i`, no `Select` takes ticket `i`. It assumes `i` was issued and was not pending. |
 | `revive_pending` | After abandoning a running ticket, reviving it pushes its original payload with the requested id and deadline into the pending heap, and removes its grave. The dead-ticket trie must be well formed. |
-| `revive_noop` | Reviving an id that is not dead leaves the entire state unchanged. |
 | `dead_wf` | Every op keeps the dead-ticket trie well formed, as `collections`' `hmap_wf` defines it. `new` starts with an empty trie, so every state that ops reach from it meets the hypothesis above. |
 | `pick_holds_one` | A picked attempt holds exactly one more pool unit; an idle pick holds none. |
 | `pick_bounded` | The units held after a pick never exceed the capacity. |
 | `pick_release` | Releasing a picked grant once gives back the pool as it was before the pick. |
 | `loop_capacity`, `loop_capacity_stable` | Every finite sequence of claims, cancellations, completion finishes, and retry settles keeps the units held within the initial capacity. Apply the laws to any prefix to cover each intermediate state. No settle order is assumed. |
 | `loop_flights` | The queue's running list stays a subsequence of live flights. From an initially equal list, only cancellation leaves a flight outside the running queue. |
-| `loop_cancel_retains`, `loop_cancel_finish_releases` | Cancellation keeps the pool and flights unchanged. A later matching finish releases exactly one unit, even though cancellation removed the queue entry. |
+| `loop_cancel_finish_releases` | A matching finish after cancellation releases exactly one unit. |
 | `loop_finish_releases`, `loop_finish_once` | A finish for a flight gives back one reserved unit. Finishing the same id again changes neither the pool, flights, nor queue, including after cancellation. |
 | `loop_retry_settles`, `loop_retry_pending`, `loop_retry_releases`, `loop_retry_absent` | A retry settle returns the running ticket to pending at its new deadline, releases exactly one reserved unit, and removes the old flight. Another attempt must obtain a new grant through a successful claim. |
 | `loop_retry_once`, `loop_retry_finish_once`, `loop_finish_retry_once` | A repeated settle, including mixed retry and completion settles, changes neither the pool, flights, nor pending queue until another successful claim. |
 | `loop_cancel_retry_queue` | A retry settle after cancellation leaves the cancelled queue unchanged. It cannot return the cancelled ticket to pending. The live flight still releases its unit. |
 | `requeue_wait` | When `retry.plan` waits `w`, the record is `Requeue{id, now + w}`. |
-| `settled_complete` | A `Settled` attempt gives `Complete{id}`. |
-| `unsafe_abandon` | An `Unsafe` attempt gives `Abandon{id, WhyUnsafe, now}`. |
-| `failed_abandon` | A `Failed` attempt gives `Abandon{id, WhyFailed, now}`, so the ticket is dead after one attempt. |
-| `rejected_abandon` | A `Rejected` attempt (a client error) gives `Abandon{id, WhyFailed, now}`, so the ticket is dead after one attempt. |
-| `rejected_spares_breaker`, `rejected_keeps_closed` | A `Rejected` attempt moves the target's breaker as a success does, so a run of client errors never opens it. |
 | `transient_abandon` | When `retry.plan` stops a `Transient` failure, the record is `Abandon{id, gave(b), now}`: `WhySpent` when no attempt is left, else `WhyLate`. |
 
 `PROOF.bend` also proves decoder and recovery invariants without new laws. `read.brks` preserves a well-formed breaker accumulator through every successful read. `snapshot.breaker.wf` proves that any bytes which `decode.rec` accepts as a snapshot contain a well-formed breaker trie. It makes no payload round-trip assumption. `calm.breaker.wf` preserves this invariant when recovery resets half-open probes. `snapshot.recovered.breaker.wf` combines both claims, so the recovered state meets `replay_breaker`'s initial-state hypothesis.
@@ -245,7 +239,7 @@ Native and Bun regressions check the last allocatable id, the exhausted next cou
 
 `loop.live_capacity` combines the accounting equality with `loop_capacity`. It bounds the live flight count by pool capacity when the initial reserved count is within capacity. Cancelled flights still count until completion or retry settlement. The proofs cover successful, capacity-refused, and not-yet-due claims, cancellation, either settle, and repeated or mixed settles. `loop.fixture.accounted` and `loop.fixture.empty` check one mixed sequence with all these cases. Journal IO and the runtime's affine grant ownership remain trust boundaries, as below.
 
-`journal`'s `replay` and `roundtrip` laws give the other half of `replay_prefix`: `open` folds exactly the committed records, in order. `scheduler`'s laws give the queue's own behavior, such as `requeue_token`.
+`replay_bytes_prefix` composes the shipped runner codec with Journal's `torn` proof. It assumes wire-representable ops, a round-tripping application payload codec, and canonical records and cut buffers within Journal's proved size bounds (at most 4,294,967,292 bytes for the cut). The law gives the state before `open` resets probes or requeues running jobs. It does not cover snapshot equivalence or filesystem durability. The scheduler's own laws cover queue behavior such as `requeue_token`.
 
 `Loop{pool, state, flights}` is the pure accounting view of the settle loop. `loop.fold` consumes `Claim{now}`, `CancelFlight{id}`, `Finish{id}`, and `RetrySettle{id, due}` events. A claim uses the runtime's `pick` and `Select` transition. Cancellation applies `Cancel` without changing the pool or flights. A completion or retry settle takes the flight by id, applies `Complete` or `Requeue`, and uses the same release transition as the runtime. It releases the unit even when the queue entry is already absent. Flights represent one-unit grants from that pool; the runtime retains the affine grants. As in the queue, live attempts have distinct ticket ids. The capacity laws also hold for malformed accounting views.
 

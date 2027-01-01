@@ -1,19 +1,19 @@
 # Hairpin: an HTTP client with a base URL, default headers, a pool, cookies, mTLS, redirects, and proven retries. Source: https://github.com/paymog/bend-kit/tree/main/hairpin
 import Base
 import ./pure.bend as Policy
-import bend-kit-http@0.45.1.2/http.bend as Http
-import bend-kit-http@0.45.1.2/pure.bend as Pure
-import bend-kit-time@0.3.0.6/pure.bend as Time
-import bend-kit-time@0.3.0.6/time.bend as Clock
-import bend-kit-url@0.4.1.0/url.bend as Url
-import bend-kit-json@0.7.3.2/json.bend as Json
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-http@0.50.7.0/http.bend as Http
+import bend-kit-http@0.50.7.0/pure.bend as Pure
+import bend-kit-time@0.6.4.0/pure.bend as Time
+import bend-kit-time@0.6.4.0/time.bend as Clock
+import bend-kit-url@0.4.3.0/url.bend as Url
+import bend-kit-json@0.9.5.0/json.bend as Json
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
 
 # base: "" for none. headers: lowercase names. ms: the step timeout. policy: attempts, backoff, and deadline of each request.
 # ca: a PEM CA file to trust; "" trusts the default store.
 type Opts is Data:
-  Opts{base: String, headers: Map<&2, List<&2, String>>, ms: U32, mode: Pure.Mode, policy: Retry.Policy, cert: Maybe<&2, Pure.Cert>, ca: String}
+  Opts{base: String, headers: Pure.Headers, ms: U32, mode: Pure.Mode, policy: Retry.Policy, cert: Maybe<&2, Pure.Cert>, ca: String}
 
 # breaker: the circuit breaker of every request on this client.
 type Client is Type:
@@ -122,7 +122,7 @@ def once.final(+enc: String, x: Http.Pool & Result<&1, &1, Pure.Err, Pure.Res> &
 
 # One try: the redirect loop on the pool, with the jar, the certificate, and the CA file, then the body decoded.
 def once(+ms: U32, +mode: Pure.Mode, +cert: Maybe<&2, Pure.Cert>, +ca: String, +enc: String, p: Http.Pool, j: Maybe<&2, Pure.Jar>,
-    +method: String, +u: Maybe<&2, Url.Abs>, +headers: Map<&2, List<&2, String>>, body: Bytes.Bytes) ->
+    +method: String, +u: Maybe<&2, Url.Abs>, +headers: Pure.Headers, body: Bytes.Bytes) ->
     IO(Http.Pool & Maybe<&2, Pure.Jar> & Result<&1, &1, Pure.Err, Pure.Res>):
   do IO<Http.Pool & Maybe<&2, Pure.Jar> & Result<&1, &1, Pure.Err, Pure.Res>>:
     now : Maybe<&2, Pure.Jar> <- jar.now(j)
@@ -233,7 +233,7 @@ def settle(~R: Type, ~judge: Result<&1, &1, Pure.Err, R> -> Result<&1, &1, Pure.
 
 # The inputs of one attempt. u: the target, None when it is not absolute. headers: the merged headers.
 type Call is Data:
-  Call{enc: String, method: String, u: Maybe<&2, Url.Abs>, headers: Map<&2, List<&2, String>>}
+  Call{enc: String, method: String, u: Maybe<&2, Url.Abs>, headers: Pure.Headers}
 
 # One attempt that reads a whole response: the redirect loop on the pool, with the jar and the certificate.
 def try.res(o: Opts, call: Call, pool: Http.Pool, jar: Maybe<&2, Pure.Jar>, body: Bytes.Bytes) ->
@@ -364,7 +364,7 @@ def run(~R: Type, ~judge: Result<&1, &1, Pure.Err, R> -> Result<&1, &1, Pure.Err
     ~try: Opts -> Call -> Http.Pool -> Maybe<&2, Pure.Jar> -> Bytes.Bytes -> IO(Http.Pool & Maybe<&2, Pure.Jar> & Result<&1, &1, Pure.Err, R>),
     ~close: R -> IO(Unit),
     c: Client, b: Retry.Budget, +idem: Bool, enc: String, method: String, url: String,
-    headers: Map<&2, List<&2, String>>, body: Bytes.Bytes) -> IO(Client & Retry.Budget & Result<&1, &1, Err, R>):
+    headers: Pure.Headers, body: Bytes.Bytes) -> IO(Client & Retry.Budget & Result<&1, &1, Err, R>):
   Client{+o, pool, jar, br} = c
   Opts{+base, +h, ms, mode, +p, cert, ca} = o
   +call = {Call{enc, method, Policy.target.abs(Policy.target(base, url)), Policy.merge(h, headers)} : Call}
@@ -380,7 +380,7 @@ def run(~R: Type, ~judge: Result<&1, &1, Pure.Err, R> -> Result<&1, &1, Pure.Err
 # Again is retried; else the breaker counts it and it never repeats. enc: the Accept-Encoding codings.
 def request.as(~judge: Result<&1, &1, Pure.Err, Pure.Res> -> Result<&1, &1, Pure.Err, Pure.Res> & Policy.Verdict,
     c: Client, b: Retry.Budget, +idem: Bool, +enc: String, +method: String, url: String,
-    headers: Map<&2, List<&2, String>>, body: Bytes.Bytes) -> IO(Client & Retry.Budget & Result<&1, &1, Err, Pure.Res>):
+    headers: Pure.Headers, body: Bytes.Bytes) -> IO(Client & Retry.Budget & Result<&1, &1, Err, Pure.Res>):
   run(~Pure.Res, ~judge, ~try.res, ~close.res, c, b, idem, enc, method, url, headers, body)
 
 # A streamed request under the same budget, deadline, backoff, and breaker as request.as. The stream opens on
@@ -390,11 +390,11 @@ def request.as(~judge: Result<&1, &1, Pure.Err, Pure.Res> -> Result<&1, &1, Pure
 # body. Close it with stream.close to give its connection back to the pool.
 def open.as(~judge: Result<&1, &1, Pure.Err, Http.Stream> -> Result<&1, &1, Pure.Err, Http.Stream> & Policy.Verdict,
     c: Client, b: Retry.Budget, +idem: Bool, +enc: String, +method: String, url: String,
-    headers: Map<&2, List<&2, String>>, body: Bytes.Bytes) -> IO(Client & Retry.Budget & Result<&1, &1, Err, Http.Stream>):
+    headers: Pure.Headers, body: Bytes.Bytes) -> IO(Client & Retry.Budget & Result<&1, &1, Err, Http.Stream>):
   run(~Http.Stream, ~judge, ~try.stream, ~Http.stream.close, c, b, idem, enc, method, url, headers, body)
 
 # request.as with judge, the idempotency of method, and every coding Http decodes.
-def request.in(c: Client, b: Retry.Budget, +method: String, url: String, headers: Map<&2, List<&2, String>>,
+def request.in(c: Client, b: Retry.Budget, +method: String, url: String, headers: Pure.Headers,
     body: Bytes.Bytes) -> IO(Client & Retry.Budget & Result<&1, &1, Err, Pure.Res>):
   do IO<Client & Retry.Budget & Result<&1, &1, Err, Pure.Res>>:
     enc : String <- Http.codings()
@@ -404,7 +404,7 @@ def request.drop(x: Client & Retry.Budget & Result<&1, &1, Err, Pure.Res>) -> Cl
   (c, b, r) = x
   (c, r)
 
-def request.budget(+method: String, url: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes,
+def request.budget(+method: String, url: String, headers: Pure.Headers, body: Bytes.Bytes,
     x: Client & Retry.Budget) -> IO(Client & Retry.Budget & Result<&1, &1, Err, Pure.Res>):
   (c, b) = x
   request.in(c, b, method, url, headers, body)
@@ -414,7 +414,7 @@ def request.budget(+method: String, url: String, headers: Map<&2, List<&2, Strin
 # budget, and the breaker must admit it. GET, HEAD, OPTIONS, TRACE, PUT, and DELETE try again after a connect
 # error, a timeout, or 408, 429, 500, 502, 503, or 504, as Pure.retry.judge says, on the same pool.
 # When the attempts run out, the last result comes back; when none started, ErrDenied says why.
-def request(c: Client, +method: String, url: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes) ->
+def request(c: Client, +method: String, url: String, headers: Pure.Headers, body: Bytes.Bytes) ->
     IO(Client & Result<&1, &1, Err, Pure.Res>):
   do IO<Client & Result<&1, &1, Err, Pure.Res>>:
     y : Client & Retry.Budget <- budget(c)

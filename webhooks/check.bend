@@ -1,14 +1,15 @@
 import Base
 import ./webhooks.bend as W
-import bend-kit-hairpin@0.19.1.1/hairpin.bend as Hairpin
+import bend-kit-hairpin@0.23.4.0/hairpin.bend as Hairpin
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
-import bend-kit-http@0.45.1.2/http.bend as Http
-import bend-kit-http@0.45.1.2/pure.bend as HttpPure
-import bend-kit-http@0.45.1.2/admission.bend as Admission
-import bend-kit-http@0.45.1.2/completion.bend as Completion
-import bend-kit-time@0.3.0.6/pure.bend as Time
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-wire@0.4.9.0/wire.bend as Wire
+import bend-kit-http@0.50.7.0/http.bend as Http
+import bend-kit-http@0.50.7.0/pure.bend as HttpPure
+import bend-kit-http@0.50.7.0/admission.bend as Admission
+import bend-kit-http@0.50.7.0/completion.bend as Completion
+import bend-kit-time@0.6.4.0/pure.bend as Time
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
+import bend-kit-wire@0.4.10.0/wire.bend as Wire
+import ./fixtures.bend as Fx
 
 # HMAC and the constant-time compare need libcrypto, so actual sign and verify run here; LAWS.bend covers framing.
 # Fixtures:
@@ -73,11 +74,11 @@ def expect.u(+label: String, +want: String, r: Bytes.Bytes & Result<&1, &1, W.Er
 def at(+s: U32) -> Time.Instant:
   Time.Instant.of_unix(Time.i64(s))
 
-def hs() -> Map<&2, List<&2, String>>:
-  Map.new(&2, List<&2, String>)
+def hs() -> HttpPure.Headers:
+  HttpPure.empty()
 
-def one(+k: String, +v: String) -> Map<&2, List<&2, String>>:
-  W.put(hs(), k, v)
+def one(+k: String, +v: String) -> HttpPure.Headers:
+  HttpPure.set(hs(), k, v)
 
 # ---- Standard Webhooks
 
@@ -100,15 +101,15 @@ def std.sig2() -> String:
 def std.body() -> Bytes.Bytes:
   Bytes.from_string("{\"test\": 2432232314}")
 
-def std.h(+sig: String) -> Map<&2, List<&2, String>>:
-  W.put(W.put(one("webhook-id", std.id()), "webhook-timestamp", "1614265330"), "webhook-signature", sig)
+def std.h(+sig: String) -> HttpPure.Headers:
+  HttpPure.set(HttpPure.set(one("webhook-id", std.id()), "webhook-timestamp", "1614265330"), "webhook-signature", sig)
 
 def std.at(+label: String, +want: String, +now: U32) -> IO(Unit):
   do IO<Unit>:
     r : Bytes.Bytes & Result<&1, &1, W.Err, String> <- W.verify([std.key()], at(now), std.h(std.sig()), std.body())
     expect(label, want, r)
 
-def signed.header(+label: String, +want: String, r: Bytes.Bytes & Result<&1, &1, W.Err, Map<&2, List<&2, String>>>) -> IO(Unit):
+def signed.header(+label: String, +want: String, r: Bytes.Bytes & Result<&1, &1, W.Err, HttpPure.Headers>) -> IO(Unit):
   (body, v) = r
   match v:
     case Fail{e}:
@@ -118,7 +119,7 @@ def signed.header(+label: String, +want: String, r: Bytes.Bytes & Result<&1, &1,
 
 # sign, then verify the headers sign wrote, over the body it handed back.
 def trip.go(+label: String, +want: String, secrets: List<&2, String>, now: Time.Instant,
-    r: Bytes.Bytes & Result<&1, &1, W.Err, Map<&2, List<&2, String>>>) -> IO(Unit):
+    r: Bytes.Bytes & Result<&1, &1, W.Err, HttpPure.Headers>) -> IO(Unit):
   (body, v) = r
   match v:
     case Fail{e}:
@@ -130,7 +131,7 @@ def trip.go(+label: String, +want: String, secrets: List<&2, String>, now: Time.
 
 def trip(+label: String, +want: String, +key: String, secrets: List<&2, String>, +now: U32) -> IO(Unit):
   do IO<Unit>:
-    r : Bytes.Bytes & Result<&1, &1, W.Err, Map<&2, List<&2, String>>> <-
+    r : Bytes.Bytes & Result<&1, &1, W.Err, HttpPure.Headers> <-
       W.sign("evt_2", Time.i64(1700000000), Bytes.from_string("{\"type\":\"invoice.paid\",\"n\":[1,2,3]}"), key)
     trip.go(label, want, secrets, at(now), r)
 
@@ -139,12 +140,12 @@ def trip(+label: String, +want: String, +key: String, secrets: List<&2, String>,
 def stripe.body() -> Bytes.Bytes:
   Bytes.from_string("{\n  \"id\": \"evt_test_webhook\",\n  \"object\": \"event\"\n}")
 
-def stripe.h() -> Map<&2, List<&2, String>>:
+def stripe.h() -> HttpPure.Headers:
   one("stripe-signature", "t=1614265330,v1=af4ead0627a34a8cca29808e8de9ada8e41a92e6237c63cef6eacf51d36cca34")
 
 # ---- GitHub
 
-def github.h() -> Map<&2, List<&2, String>>:
+def github.h() -> HttpPure.Headers:
   one("x-hub-signature-256", "sha256=757107ea0eb2509fc211221cce984b8a37570b6d7586c22c46f4379c8b043e17")
 
 # ---- delivery through Hairpin, against a local receiver that verifies every attempt
@@ -290,7 +291,7 @@ def signatures() -> IO(Unit):
   +done = "Done " ++ std.id()
   do IO<Unit>:
     # Standard Webhooks reference vector: sign writes the published signature, and verify accepts it.
-    g : Bytes.Bytes & Result<&1, &1, W.Err, Map<&2, List<&2, String>>> <- W.sign(std.id(), Time.i64(1614265330), std.body(), std.key())
+    g : Bytes.Bytes & Result<&1, &1, W.Err, HttpPure.Headers> <- W.sign(std.id(), Time.i64(1614265330), std.body(), std.key())
     signed.header("std sign reference vector", std.sig(), g)
     std.at("std verify reference vector", done, 1614265330)
     # Round trip, with the whsec_ prefix and without it.
@@ -363,3 +364,4 @@ def main() -> IO(Unit):
   do IO<Unit>:
     signatures()
     deliveries()
+    Fx.run()

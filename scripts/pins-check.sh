@@ -31,6 +31,16 @@ printf '\ndemo@9.9.9.9 and `bend-kit-demo@9.9.9.9`\n' >> "$fixture/README.md"
 bash "$fixture/scripts/pins.sh" > "$fixture/output" 2>&1
 printf '\nexternal-demo@9.9.9.9\n' >> "$fixture/demo/README.md"
 bash "$fixture/scripts/pins.sh" > "$fixture/output" 2>&1
+rm "$fixture/demo/demo.bend"
+bash "$fixture/scripts/pins.sh" > "$fixture/output" 2>&1
+printf 'bend-kit-demo@7.7.7.7\n' >> "$fixture/scripts/pins.allow"
+if bash "$fixture/scripts/pins.sh" > "$fixture/output" 2>&1; then
+  echo "accepted an unused allow line" >&2
+  exit 1
+fi
+grep -qF 'no import or README uses bend-kit-demo@7.7.7.7' "$fixture/output"
+printf 'bend-kit-demo@9.9.9.9\n' > "$fixture/scripts/pins.allow"
+printf 'import bend-kit-demo@9.9.9.9/demo.bend\n' > "$fixture/demo/demo.bend"
 mkdir -p "$fixture/protobuf/bench" "$fixture/protobuf/evidence"
 printf '#!/usr/bin/env bash\nprintf "demo\\nprotobuf\\n"\n' > "$fixture/scripts/packages.sh"
 printf '0.1.0.0\n' > "$fixture/protobuf/VERSION"

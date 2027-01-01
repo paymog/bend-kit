@@ -1,12 +1,12 @@
 # HTTP/2 client, frame codec, and HPACK
 
 ```bend
-import bend-kit-http2@0.6.0.2/http2.bend as H2
-import bend-kit-http2@0.6.0.2/hpack.bend as Hpack
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-http2@0.7.4.0/http2.bend as H2
+import bend-kit-http2@0.7.4.0/hpack.bend as Hpack
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 ```
 
-`http2.bend`, `hpack.bend`, and `huffman.bend` import `bend-kit-bytes@0.3.3.3`. `hpack.bend` is a separate file in this package. Use the same package version for both imports.
+`http2.bend`, `hpack.bend`, and `huffman.bend` import `bend-kit-bytes@0.4.6.0`. `hpack.bend` is a separate file in this package. Use the same package version for both imports.
 
 `http2.bend` encodes and parses the nine-octet frame header. It supports all ten frame types in RFC 9113 §6. A `Frame` carries the type, flags, stream ID, and packed payload bytes. The payload keeps padding and fixed fields in wire order. Callers can decode HPACK and other frame content without a `String` conversion.
 
@@ -42,4 +42,4 @@ Receiving DATA does not emit WINDOW_UPDATE. Outstanding counts reduce both recei
 
 `Reset`, `Shutdown`, and `Pong` report peer RST_STREAM, GOAWAY, and PING ACK. `client.ping.request(client, payload)` sends an eight-octet PING. Request DATA pauses when either flow-control window is empty. It resumes when the peer increases that window. GOAWAY prevents new requests but lets earlier streams finish.
 
-The laws prove the RFC 7541 Appendix C.2 to C.6 examples. They also exercise SETTINGS, fragmented headers, interleaved incremental events, cancellation, a flow-control stall, and GOAWAY. `scripts/check.sh http2` runs deterministic fixtures and a public `nghttp2.org` TLS/ALPN request. The public check needs network access. Frame, HPACK, and native client connection benchmarks are in `bench/`.
+`PROOF.bend` checks that splitting a canonical, representable input cannot change a completed frame or error. A successful parse appends the new input only to the unread remainder. The fixtures include the RFC 7541 Appendix C.2 to C.6 examples. `scripts/check.sh http2` runs deterministic client checks, including interleaved events and cancellation, and a public `nghttp2.org` TLS/ALPN request. The public check needs network access. Frame, HPACK, and native client connection benchmarks are in `bench/`.

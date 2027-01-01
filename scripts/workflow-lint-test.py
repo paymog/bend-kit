@@ -99,9 +99,16 @@ jobs:
         if not valid:
             assert "SC2086" in result.stdout + result.stderr, result
     script = textwrap.dedent(gate.split("        run: |\n", 1)[1])
-    for status in ["success", "skipped", "failure", "cancelled"]:
-        substituted = re.sub(r"\$\{\{ needs\.([\w-]+)\.result }}",
-                             lambda m: status if m[1] == "workflow-lint" else "success", script)
-        result = subprocess.run(["bash", "-e", "-c", substituted], capture_output=True, text=True)
-        assert (result.returncode == 0) == (status in ["success", "skipped"]), status
+    for event, job, allowed in [
+        ("pull_request", "workflow-lint", {"success", "skipped"}),
+        ("pull_request", "harness", {"success"}),
+        ("push", "harness", {"skipped"}),
+    ]:
+        for status in ["success", "skipped", "failure", "cancelled"]:
+            results = {"check": "skipped", job: status}
+            substituted = re.sub(r"\$\{\{ needs\.([\w-]+)\.result }}",
+                                 lambda m: results.get(m[1], "success"),
+                                 script.replace("${{ github.event_name }}", event))
+            result = subprocess.run(["bash", "-e", "-c", substituted], capture_output=True, text=True)
+            assert (result.returncode == 0) == (status in allowed), (event, job, status)
 print("PASS workflow lint: selection, archive integrity, SC2086 detection, and gate failure handling")

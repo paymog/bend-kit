@@ -1,8 +1,8 @@
 # Bounded packed-byte transfers between files and TCP/TLS sockets.
 import Base
 import ./pure.bend as Pure
-import bend-kit-files@0.4.0.3/files.bend as Files
-import bend-kit-wire@0.4.9.0/wire.bend as Wire
+import bend-kit-files@0.6.5.0/files.bend as Files
+import bend-kit-wire@0.4.10.0/wire.bend as Wire
 
 type Error is Data:
   BadChunk{}

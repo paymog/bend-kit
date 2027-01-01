@@ -26,7 +26,7 @@ function lap<A, B>(name: string, f: (a: A) => B, x: A, toCodes: (b: B) => Iterab
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
-lap("utf8_encode", (s: string) => enc.encode(s), TEXT, (b) => b);
-lap("utf8_decode", (b: Uint8Array) => dec.decode(b), OCTETS, codes);
-lap("hex_encode", (b: Uint8Array) => Buffer.from(b.buffer, b.byteOffset, b.length).toString("hex"), OCTETS, codes);
-lap("hex_decode", (s: string) => Buffer.from(s, "hex"), HEX, (b) => b);
+if (process.argv[2] === "utf8_encode") lap("utf8_encode", (s: string) => enc.encode(s), TEXT, (b) => b);
+if (process.argv[2] === "utf8_decode") lap("utf8_decode", (b: Uint8Array) => dec.decode(b), OCTETS, codes);
+if (process.argv[2] === "hex_encode") lap("hex_encode", (b: Uint8Array) => Buffer.from(b.buffer, b.byteOffset, b.length).toString("hex"), OCTETS, codes);
+if (process.argv[2] === "hex_decode") lap("hex_decode", (s: string) => Buffer.from(s, "hex"), HEX, (b) => b);

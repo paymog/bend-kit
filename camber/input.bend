@@ -1,10 +1,10 @@
 # Checked typed inputs; bodies are consumed once, without caching or decompression.
 import Base
-import bend-kit-http@0.45.1.2/pure.bend as Pure
-import bend-kit-router@0.2.0.0/target.bend as Target
-import bend-kit-json@0.7.3.2/json.bend as Json
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-url@0.4.1.0/url.bend as Url
+import bend-kit-http@0.50.7.0/pure.bend as Pure
+import bend-kit-router@0.3.2.0/target.bend as Target
+import bend-kit-json@0.9.5.0/json.bend as Json
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
+import bend-kit-url@0.4.3.0/url.bend as Url
 import ./response.bend as Response
 
 # Expected HTTP status, not an exception; the dispatch executor maps it once.
@@ -199,7 +199,7 @@ def media.headers(json: Bool, types: List<&2, String>, encodings: List<&2, Strin
     case value <> Nil{}: media.content(json, media.parts(value, (False{}, False{}, "", Nil{}))) && media.encoding(Pure.ce.split(encodings))
     case _: False{}
 
-def media(json: Bool, +headers: Map<&2, List<&2, String>>) -> Bool:
+def media(json: Bool, +headers: Pure.Headers) -> Bool:
   media.headers(json, Pure.fields(headers, "content-type"), Pure.fields(headers, "content-encoding"))
 
 def raw(body: Pure.Body) -> Result<&2, &1, U32, Pure.Body>:
@@ -210,7 +210,7 @@ def text.accepted(accepted: Bool, body: Pure.Body) -> Result<&2, &1, U32, String
     case False{}: Fail{415}
     case True{}: scalar.convert(~String, utf8(body))
 
-def text(headers: Map<&2, List<&2, String>>, body: Pure.Body) -> Result<&2, &1, U32, String>:
+def text(headers: Pure.Headers, body: Pure.Body) -> Result<&2, &1, U32, String>:
   text.accepted(media(False{}, headers), body)
 
 def json.accepted(accepted: Bool, cap: U32, body: Pure.Body) -> Result<&2, &1, U32, Json.Val>:
@@ -218,14 +218,12 @@ def json.accepted(accepted: Bool, cap: U32, body: Pure.Body) -> Result<&2, &1, U
     case False{}: Fail{415}
     case True{}: checked(~Json.Val, Json.parse.strict.unique.bytes(body, cap))
 
-def json.with_depth(headers: Map<&2, List<&2, String>>, body: Pure.Body, cap: U32) -> Result<&2, &1, U32, Json.Val>:
+def json.with_depth(headers: Pure.Headers, body: Pure.Body, cap: U32) -> Result<&2, &1, U32, Json.Val>:
   json.accepted(media(True{}, headers), cap, body)
 
-def json(headers: Map<&2, List<&2, String>>, body: Pure.Body) -> Result<&2, &1, U32, Json.Val>:
+def json(headers: Pure.Headers, body: Pure.Body) -> Result<&2, &1, U32, Json.Val>:
   json.with_depth(headers, body, 64)
 
 # Exact number text remains packed until this explicit checked conversion.
 def number.u32(value: Json.Val) -> Result<&2, &1, U32, U32>:
-  match value:
-    case Json.Num{bytes}: scalar.convert(~U32, u32(Bytes.to_string(bytes)))
-    case _: Fail{400}
+  scalar.convert(~U32, Json.u32(value))

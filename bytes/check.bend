@@ -1,6 +1,7 @@
 import Base
 import ./bytes.bend as Bytes
-import bend-kit-int@0.2.0.0/int.bend as Int
+import bend-kit-int@0.3.3.0/int.bend as Int
+import ./fixtures.bend as Fx
 
 # The laws run in the checker, where Array is a tree of defs. This runs the same
 # operations on the runtime's native Array, at sizes the checker would not reach.
@@ -81,6 +82,21 @@ def rep(n: Nat, acc: String) -> String:
 
 def big() -> String:
   rep(10000n, "\r\n\r\n")
+
+# Every target length below 6 and every piece length below n join as their strings do.
+def joins(n: Nat, +a: String, +b: String, ok: Bool) -> Bool:
+  match n:
+    case 0n:
+      ok
+    case 1n++p:
+      joins(p, a, SCon{Chr{U32.add(65, U32.from_nat(p))}, b}, Bool.and(ok, String.eq(Bytes.to_string(Bytes.append(Bytes.from_string(a), Bytes.from_string(b))), a ++ b)))
+
+def joins.targets(n: Nat, +a: String, ok: Bool) -> Bool:
+  match n:
+    case 0n:
+      ok
+    case 1n++p:
+      joins.targets(p, SCon{Chr{U32.add(97, U32.from_nat(p))}, a}, Bool.and(ok, joins(40n, a, "", True{})))
 
 # One byte at a time: with a new buffer per append this was O(n²).
 def build(n: Nat, acc: Bytes.Bytes) -> Bytes.Bytes:
@@ -248,6 +264,10 @@ def main() -> IO(Unit):
     expect("cursor region rejects crossing write", cursor.failed.read(2, Bytes.Cursor.u32be(Bytes.Cursor{of("aaaa"), 2, 1, 3})))
     expect("cursor seek rejects before region", cursor.seek.rejected(Bytes.Cursor.seek(Bytes.Cursor{of("aaaa"), 2, 1, 3}, 0)))
     expect("cursor nested regions restore bounds and skip unread bytes", cursor.nested(Bytes.Cursor.region(Bytes.Cursor{of("abcdefgh"), 1, 0, 8}, 5)))
+    expect("canonical packed buffer", Bytes.canonical(of("abcdefghi")))
+    expect("canonical rejects a nonzero byte past len", Bool.not(Bytes.canonical(Bytes.Bytes{1, ALeaf{256}})))
+    expect("canonical rejects a nonzero spare word", Bool.not(Bytes.canonical(Bytes.Bytes{9, ANode{ANode{ALeaf{0}, ALeaf{0}}, ANode{ALeaf{0}, ALeaf{1}}}})))
+    expect("canonical rejects wrong backing shape", Bool.not(Bytes.canonical(Bytes.Bytes{5, ALeaf{0}})))
     expect("roundtrip", String.eq(str(of("hello, world")), "hello, world"))
     expect("roundtrip octets", String.eq(str(of(bytes([0, 128, 255, 13, 10]))), bytes([0, 128, 255, 13, 10])))
     expect("roundtrip 10 KB", String.eq(str(of(big())), big()))
@@ -267,6 +287,7 @@ def main() -> IO(Unit):
     expect("eq after set", same(Bytes.eq(Bytes.set(of("abc"), 1, 98), of("abc"))))
     expect("slice 10 KB offset 1", String.eq(right(Bytes.slice(of(big()), 1, 10003)), String.drop(big(), 1n)))
     expect("slice 10 KB offset 3 eq", same(Bytes.eq(rightb(Bytes.slice(of(big()), 3, 10001)), of(String.drop(big(), 3n)))))
+    expect("append at every small length", joins.targets(6n, "", True{}))
     expect("append 10 KB aligned", String.eq(str(Bytes.append(of(big()), of("wxyz"))), big() ++ "wxyz"))
     expect("append 200 K one byte at a time", U32.is_eq(num(Bytes.length(build(200000n, Bytes.new(0)))), 200000))
     expect("u32be 1 MB", has(val(Bytes.get.u32be(Bytes.set.u32be(Bytes.new(1000003), 999999, 3735928559), 999999)), 3735928559))
@@ -283,3 +304,4 @@ def main() -> IO(Unit):
     expect("u32 decimal 2000 values", decimal(2000n, 0, True{}))
     expect("u32 read max", has(Bytes.u32.read(of("4294967295")), 4294967295))
     expect("u32 read overflow", none(Bytes.u32.read(of("4294967296"))))
+    Fx.run()

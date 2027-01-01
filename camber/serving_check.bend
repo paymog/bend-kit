@@ -2,11 +2,11 @@
 import Base
 import ./camber.bend as C
 import ./input.bend as Input
-import bend-kit-http@0.45.1.2/http.bend as H
-import bend-kit-http@0.45.1.2/pure.bend as Pure
-import bend-kit-http@0.45.1.2/completion.bend as T
-import bend-kit-json@0.7.3.2/json.bend as J
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-http@0.50.7.0/http.bend as H
+import bend-kit-http@0.50.7.0/pure.bend as Pure
+import bend-kit-http@0.50.7.0/completion.bend as T
+import bend-kit-json@0.9.5.0/json.bend as J
+import bend-kit-bytes@0.4.6.0/bytes.bend as B
 
 def port(~K: Data, observed: H.Server<K> & U32) -> IO(H.Server<K>):
   (server, bound_port) = observed
@@ -309,7 +309,7 @@ def start(+mode: String, port: U32, path: String, control_port: U32) -> IO(Unit)
         registration(String.eq(mode, "registration"), application_config), config(mode, port), [file])
     started(result, mode, application_config, control_port)
 
-def headers(names: List<&2, String>, +fields: Map<&2, List<&2, String>>) -> IO(Unit):
+def headers(names: List<&2, String>, +fields: Pure.Headers) -> IO(Unit):
   match names:
     case Nil{}: IO.pure(Unit, Unit{})
     case +name <> rest:

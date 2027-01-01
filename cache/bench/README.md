@@ -5,14 +5,14 @@ This times the hot path of a keyed cache: store a fetched value for a key, then 
 ## Run
 
 ```sh
-python3 run.py      # 3 runs per variant, median
+python3 run.py      # 3 runs per variant, best
 python3 run.py 5    # 5 runs
 python3 run.py 1 2  # 1 run at 4 rounds; check every supported op
 ```
 
 The second argument sets log2(rounds). It defaults to 12. Small runs use the same operations and checksum checks as the default run.
 
-You need `bend` (2.0.36, the CI pin), `cargo`, `bun`, `node`, `npm`, and `python3`. `run.py` installs `lru-cache@11.5.3` into `out/js` and `cachetools==7.2.1` into `out/py`, and cargo fetches `moka`. Binaries go to `out/`, which git ignores. It exits non-zero if a build or install fails, or if two programs disagree on the checksum.
+You need `bend` (2.0.40), `cargo`, `bun`, `node`, `npm`, and `python3`. `run.py` installs `lru-cache@11.5.3` into `out/js` and `cachetools==7.2.1` into `out/py`, and cargo fetches `moka`. Binaries go to `out/`, which git ignores. It exits non-zero if a build or install fails, or if two programs disagree on the checksum.
 
 ## The op
 
@@ -29,17 +29,19 @@ No standard library has a cache with expiry, so each baseline is the most used T
 
 ## Results
 
-M4 Pro, macOS 26.6.2, 2026-10-11. Five runs (`python3 run.py 5`), median, in ms. The load average was about 20 during the runs, from other work on the machine, so treat the numbers as rough.
+M4 Pro, 2026-12-30. Best of three runs (`python3 run.py`), in ms. Bend used the default 12 workers.
 
-Versions: Bend 2.0.36, rustc 1.91.0, moka 0.12.16, Bun 1.3.14, Node 24.0.1, lru-cache 11.5.3, Python 3.14.6, cachetools 7.2.1.
+Bend 2.0.40, rustc 1.100.1, moka 0.12.16, Bun 1.4.4, Node 24.22.1, lru-cache 11.5.3, Python 3.15.2, cachetools 7.2.1. The measured copy uses collections 0.4.1.0 and time 0.6.3.0 (int 0.3.2.0, bytes 0.4.4.0).
 
 | op | Rust | Bun | Node | Python | Bend |
 |---|---:|---:|---:|---:|---:|
-| fill + read | 225.7 | 68.7 | 50.7 | 3,371.6 | 2,057.8 |
+| fill + read | 167.3 | 39.3 | 37.0 | 1,414.9 | 71.0 |
 
 Every program prints the checksum 1048576.
 
 ## Reading it
+
+Before fusing writes, the same workload took 84.5 ms with collections 0.4.1.0. A read still searches once. Start and complete each used to search twice, once to look up the slot and once to put it back. Each now searches once. With just one read per store instead of eight, the time fell from 47.3 to 35.8 ms.
 
 - The work differs. `cache` also issues a generation for each fetch and checks it at completion; the baselines do not. The baselines read the clock on each operation; the Bend loop passes clock 0, because the pure core takes the clock as an argument.
 - Keys are Bend `String`s, which are lists of characters. A lookup walks an `OMap` and compares keys character by character. `lru-cache` and `moka` hash the key once. A cache keyed by a `U32` or by `Bytes` would be faster; this one keeps `String` keys because config keys and URLs are short text.

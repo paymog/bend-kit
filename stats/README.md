@@ -3,17 +3,17 @@
 Descriptive statistics over `F64` lists: sum, mean, variance, standard deviation, quantiles, a histogram, and least-squares linear regression. Also `U32` gcd, lcm, and integer square root.
 
 ```bend
-import bend-kit-stats@0.1.8.1/stats.bend as S
+import bend-kit-stats@0.1.10.0/stats.bend as S
 ```
 
-It imports `bend-kit-f64@0.1.4.0`. Pass it values of that `F64` type.
+It imports `bend-kit-f64@0.1.6.0`. Pass it values of that `F64` type.
 
 ## Example
 
 ```bend
 import Base
-import bend-kit-f64@0.1.4.0/f64.bend as F
-import bend-kit-stats@0.1.8.1/stats.bend as S
+import bend-kit-f64@0.1.6.0/f64.bend as F
+import bend-kit-stats@0.1.10.0/stats.bend as S
 
 def n(k: U32) -> F.F64:
   F.F64.from_u32(k)
@@ -59,6 +59,8 @@ Lists are `List<&2, F.F64>`. A result is `None{}` when the input has too few val
 
 `quantile` selects the two closest ranks, then interpolates: rank `h = (n - 1) * k / q`, and the result is `s[i] + t * (s[i + 1] - s[i])` with `i` the floor of `h` and `t` its fraction. This is R's type 7 and NumPy's default `linear` method. A percentile `p` is `quantile(xs, p, 100)`. `t` is the exact fraction `r / q` rounded to a double, so the call takes `k` and `q`, not a float. Stable three-way partitions keep equal values in input order, including signed zeros. After `2 * U32.log2(n) + 1` partitions, it sorts only the remaining bucket. This bounds worst-case time at O(n log n); balanced partitions take O(n).
 
+For more than 4096 values, `quantile` first counts bins by sign, exponent and the top three fraction bits. If both ranks fall in one bin, it selects from that bin alone. Signed zeros share a bin. If the ranks straddle a boundary, it selects from the full list.
+
 `histogram` takes `k + 1` ascending edges and gives `k` counts. Bin `i` is `[e(i), e(i+1))`, and the last bin is closed, `[e(k-1), e(k)]`, as in NumPy. A value outside every bin is not counted. It copies the edges into an array, then uses binary search for each value and an array of counts: O(k + n log k) time and O(k) space.
 
 `linear_regression` gives `slope = sxy / sxx` and `intercept = mean(ys) - slope * mean(xs)`. It is `None` when the lists differ in length, have fewer than 2 points, or every `x` is the same.
@@ -69,7 +71,7 @@ A `NaN` in the input gives a `NaN` mean and variance, and an unspecified quantil
 
 ## Laws
 
-`LAWS.bend` states fixtures with exact expected values, and `PROOF.bend` proves each by computation: every function on the data `5 2 9 4 7 4 5 4`, the empty and short cases that give `None`, the closed last histogram bin, a regression that matches Python's `statistics.linear_regression`, `gcd` on the consecutive Fibonacci numbers that need the most steps, `lcm` at and past 4294967295, and `isqrt(4294967295)`.
+`fixtures.bend` holds cases with exact expected values, and `check.bend` runs each as a compiled assertion: every function on the data `5 2 9 4 7 4 5 4`, the empty and short cases that give `None`, the closed last histogram bin, a regression that matches Python's `statistics.linear_regression`, `gcd` on the consecutive Fibonacci numbers that need the most steps, `lcm` at and past 4294967295, and `isqrt(4294967295)`.
 
 `gcd_symmetric` proves `gcd(a, b) = gcd(b, a)` for every `U32` pair. The implementation orders the arguments before Euclid's loop, so commutativity of `min` and `max` proves the law.
 

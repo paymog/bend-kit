@@ -1,5 +1,6 @@
 import Base
 import ./regex.bend as R
+import ./fixtures.bend as Fx
 
 def show(m: Maybe<&2, R.Regex>, s: String) -> IO(Unit):
   match m:
@@ -14,3 +15,4 @@ def main() -> IO(Unit):
     show(R.compile("(a*)*b"), String.repeat("a", 20000n))
     show(R.compile("(a*)*b"), String.repeat("a", 20000n) ++ "b")
     show(R.compile("(x+x+)+y"), String.repeat("x", 20000n))
+    Fx.run()

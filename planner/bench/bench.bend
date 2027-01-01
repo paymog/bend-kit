@@ -1,8 +1,8 @@
 # Planner benchmark: the Bend side (see README.md).
 import Base
 import ../../time/time.bend as Time
-import ../planner.bend as P
-import bend-kit-collections@0.1.6.0/order.bend as Order
+import ../pure.bend as P
+import bend-kit-collections@0.4.2.0/order.bend as Order
 
 def id(+i: U32) -> String:
   "n" ++ U32.show(i)

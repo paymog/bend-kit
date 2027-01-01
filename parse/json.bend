@@ -1,7 +1,7 @@
 import Base
 import ./parse.bend as P
-import bend-kit-json@0.7.3.2/json.bend as Json
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-json@0.9.5.0/json.bend as Json
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
 # RFC 8259 JSON on the combinators. P needs Data results, so Val is a copyable
 # twin of Val with String text and a Map for objects.
@@ -141,8 +141,20 @@ def esc.one(c: P.Cur) -> P.Res<U32>:
 def is_plain(+c: U32) -> Bool:
   Bool.and(U32.is_le(32, c), Bool.and(Bool.not(U32.is_eq(c, 34)), Bool.not(U32.is_eq(c, 92))))
 
+def str.expected() -> String:
+  "char or \"\\u\" or \"\\\""
+
+# Only a backslash can start either escape parser.
+def str.read(plain: Bool, slash: Bool, +h: U32, t: String, +o: U32, n: Nat) -> P.Res<U32>:
+  match plain slash:
+    case True{} _: P.Ok{h, P.Cur{t, (o + 1 : U32), P.dec(n)}}
+    case False{} True{}: P.alt.e(U32, o, "char", P.alt(~U32, ~uchar, ~esc.one, P.Cur{SCon{Chr{h}, t}, o, n}))
+    case False{} False{}: P.Err{o, str.expected()}
+
 def str.char(c: P.Cur) -> P.Res<U32>:
-  P.alt(~U32, ~(d => P.satisfy(~is_plain, "char", d)), ~(d => P.alt(~U32, ~uchar, ~esc.one, d)), c)
+  match c:
+    case P.Cur{SNil{}, o, n}: P.Err{o, str.expected()}
+    case P.Cur{SCon{Chr{+h}, t}, o, n}: str.read(is_plain(h), U32.is_eq(h, 92), h, t, o, n)
 
 def chars(xs: List<&2, U32>) -> String:
   match xs:

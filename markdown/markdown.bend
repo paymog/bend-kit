@@ -1,7 +1,9 @@
 # CommonMark 0.31.2: Markdown to HTML.
 import Base
-import bend-kit-unicode@0.1.0.0/unicode.bend as U
+import bend-kit-unicode@0.1.1.0/unicode.bend as U
 import ./entities.bend as E
+import ./output.bend as O
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
 # Bool.pick evaluates both branches; when evaluates only the chosen one.
 def when(-A: Type, c: Bool, t: Unit -> A, e: Unit -> A) -> A:
@@ -113,8 +115,19 @@ def span.go(~p: U32 -> Bool, s: String, ok: Bool) -> String & String:
 def span(~p: U32 -> Bool, +s: String) -> String & String:
   span.go(~p, s, p(hd(s)))
 
+def skip.go(~p: U32 -> Bool, s: String, take: Bool) -> String:
+  match s:
+    case SNil{}:
+      SNil{}
+    case SCon{c, +t}:
+      match take:
+        case True{}:
+          skip.go(~p, t, p(hd(t)))
+        case False{}:
+          SCon{c, t}
+
 def skip(~p: U32 -> Bool, +s: String) -> String:
-  snd(span(~p, s))
+  skip.go(~p, s, p(hd(s)))
 
 def count.go(+k: U32, s: String, ok: Bool) -> Nat:
   match s:
@@ -141,10 +154,21 @@ def lower_s(s: String) -> String:
     case SCon{Chr{y}, t}:
       SCon{Chr{lower(y)}, lower_s(t)}
 
+# s starts with p, ASCII case aside; p is lower case.
+def pre_ci(p: String, s: String) -> Bool:
+  match p:
+    case SNil{}:
+      True{}
+    case SCon{Chr{a}, pt}:
+      match s:
+        case SNil{}:
+          False{}
+        case SCon{Chr{b}, st}:
+          eq(lower(b), a) && pre_ci(pt, st)
+
 # p must be lower case; s matches it in any ASCII case.
 def lit_ci(+p: String, +s: String) -> Maybe<&2, String>:
-  +n = String.length(p)
-  Bool.pick(Maybe<&2, String>, String.eq(lower_s(String.take(s, n)), p) && Nat.is_eq(String.length(String.take(s, n)), n), Some{String.drop(s, n)}, None{})
+  Bool.pick(Maybe<&2, String>, pre_ci(p, s), Some{String.drop(s, String.length(p))}, None{})
 
 def is_blank(s: String) -> Bool:
   String.is_empty(skip(~(c => is_sp(c) || is_nl(c)), s))
@@ -156,37 +180,18 @@ def trim_sp(s: String) -> String:
 def has_ci(s: String, +p: String) -> Bool:
   String.contains(lower_s(s), p)
 
-# ---- HTML output
+# ---- URL output
 
-def esc.pick(amp: Bool, lt: Bool, gt: Bool, quot: Bool, c: Char, rest: String) -> String:
-  match amp:
-    case True{}:
-      "&amp;" ++ rest
-    case False{}:
-      match lt:
-        case True{}:
-          "&lt;" ++ rest
-        case False{}:
-          match gt:
-            case True{}:
-              "&gt;" ++ rest
-            case False{}:
-              match quot:
-                case True{}:
-                  "&quot;" ++ rest
-                case False{}:
-                  SCon{c, rest}
-
-def esc(s: String) -> String:
+def hexd.go(s: String, +n: U32, +i: U32) -> U32:
   match s:
     case SNil{}:
-      SNil{}
+      70
     case SCon{Chr{y}, t}:
-      +c = {y : U32}
-      esc.pick(eq(c, 38), eq(c, 60), eq(c, 62), eq(c, 34), Chr{c}, esc(t))
+      when(U32, eq(n, i), u => y, u => hexd.go(t, n, (i + 1 : U32)))
 
+# The hex digit for n, which is below 16.
 def hexd(+n: U32) -> U32:
-  Bool.pick(U32, U32.is_lt(n, 10), (n + 48 : U32), (n + 55 : U32))
+  hexd.go("0123456789ABCDEF", n, 0)
 
 def pct(+b: U32) -> String:
   SCon{'%', SCon{Chr{hexd((b >> 4n : U32))}, SCon{Chr{hexd((b .&. 15 : U32))}, SNil{}}}}
@@ -295,16 +300,14 @@ def unesc.ent(m: Maybe<&2, Got>, +y: U32, +t: String) -> Got:
     case Some{g}:
       g
 
-def unesc.amp(amp: Bool, +y: U32, +t: String) -> Got:
-  match amp:
-    case True{}:
-      unesc.ent(ent(t), y, t)
-    case False{}:
+def unesc.step(y: U32, +t: String) -> Got:
+  match y:
+    case 38:
+      unesc.ent(ent(t), 38, t)
+    case 92:
+      Bool.pick(Got, is_apunct(hd(t)), Got{one(hd(t)), String.drop(t, 1n)}, Got{"\\", t})
+    case _:
       Got{one(y), t}
-
-# One step: the text the code point y (with t after it) stands for, and the rest.
-def unesc.step(+y: U32, +t: String) -> Got:
-  Bool.pick(Got, eq(y, 92) && is_apunct(hd(t)), Got{one(hd(t)), String.drop(t, 1n)}, unesc.amp(eq(y, 38), y, t))
 
 def revapp(a: String, b: String) -> String:
   match a:
@@ -575,8 +578,19 @@ def wsp(+s: String) -> String:
   skip(~(c => is_wsn(c)), s)
 
 # The length of the longest prefix of s whose code points satisfy p.
+def run.go(~p: U32 -> Bool, s: String, take: Bool, n: Nat) -> Nat:
+  match s:
+    case SNil{}:
+      n
+    case SCon{c, +t}:
+      match take:
+        case False{}:
+          n
+        case True{}:
+          run.go(~p, t, p(hd(t)), 1n+n)
+
 def run(~p: U32 -> Bool, +s: String) -> Nat:
-  String.length(fst(span(~p, s)))
+  run.go(~p, s, p(hd(s)), 0n)
 
 def wsn(+s: String) -> Nat:
   run(~(c => is_wsn(c)), s)
@@ -857,8 +871,19 @@ def add_kid(stack: List<&2, Frame>, k: Kid) -> List<&2, Frame>:
     case Con{f, rest}:
       push_kid(f, k) <> rest
 
+def join.more(lines: List<&2, String>, acc: String) -> String:
+  match lines:
+    case Nil{}:
+      acc
+    case Con{s, rest}:
+      join.more(rest, s ++ SCon{'\n', acc})
+
 def join_rev(lines: List<&2, String>) -> String:
-  String.join(List.reverse(&2, String, lines), "\n")
+  match lines:
+    case Nil{}:
+      ""
+    case Con{s, rest}:
+      join.more(rest, s)
 
 def drop_blank_lines(lines: List<&2, String>) -> List<&2, String>:
   match lines:
@@ -880,11 +905,11 @@ def add_ref(+refs: List<&2, Ref>, r: Ref) -> List<&2, Ref>:
     case Ref{+l, d, t}:
       Bool.pick(List<&2, Ref>, has_ref(refs, l), refs, Ref{l, d, t} <> refs)
 
-def defs.go(f: Nat, m: Maybe<&2, RefGot>, +s: String, +refs: List<&2, Ref>) -> String & List<&2, Ref>:
+def defs.go(f: String, m: Maybe<&2, RefGot>, +s: String, refs: List<&2, Ref>) -> String & List<&2, Ref>:
   match f:
-    case 0n:
+    case SNil{}:
       (s, refs)
-    case 1n+g:
+    case SCon{h, g}:
       match m:
         case None{}:
           (s, refs)
@@ -893,11 +918,18 @@ def defs.go(f: Nat, m: Maybe<&2, RefGot>, +s: String, +refs: List<&2, Ref>) -> S
 
 # The link reference definitions at the start of a paragraph, and the text after them.
 def defs(+s: String, refs: List<&2, Ref>) -> String & List<&2, Ref>:
-  defs.go(String.length(s), refdef(s), s, refs)
+  defs.go(s, refdef(s), s, refs)
 
-def para.close(+llb: Bool, r: String & List<&2, Ref>, +stack: List<&2, Frame>, +line: U32) -> St:
+def para.kid(blank: Bool, llb: Bool, rest: String, stack: List<&2, Frame>) -> List<&2, Frame>:
+  match blank:
+    case True{}:
+      stack
+    case False{}:
+      add_kid(stack, Kid{llb, BPara{String.trim_end(rest)}})
+
+def para.close(llb: Bool, r: String & List<&2, Ref>, stack: List<&2, Frame>, line: U32) -> St:
   (+rest, refs) = r
-  St{when(List<&2, Frame>, is_blank(rest), u => stack, u => add_kid(stack, Kid{llb, BPara{String.trim_end(rest)}})), LNone{}, refs, line}
+  St{para.kid(is_blank(rest), llb, rest, stack), LNone{}, refs, line}
 
 def fence.body(+lines: List<&2, String>) -> String:
   Bool.pick(String, List.is_empty(&2, String, lines), "", join_rev(lines) ++ "\n")
@@ -1289,10 +1321,19 @@ def prep.go(p: P) -> St:
 def prep(p: P) -> St:
   prep.go(unmatched(p))
 
-def try.code(+p: P, c: Cx) -> Sr:
-  match c:
-    case Cx{+ln, at, +ind, +blank}:
-      when(Sr, U32.is_ge(ind, 4) && Bool.not(p_tipp(p)) && Bool.not(blank), u => SDone{set_leaf(prep(p), LCode{False{}, [ln_s(adv(ln, 4))]})}, u => SStop{p})
+def try.code(ok: Bool, p: P, ln: Ln) -> Sr:
+  match ok:
+    case True{}:
+      SDone{set_leaf(prep(p), LCode{False{}, [ln_s(adv(ln, 4))]})}
+    case False{}:
+      SStop{p}
+
+def item.start(ok: Bool, +p: P, f: Frame, ln: Ln) -> Sr:
+  match ok:
+    case True{}:
+      SCont{P{push_frame(prep(p), f), ln, 0n, LkNone{}, p_tipp(p)}}
+    case False{}:
+      SStop{p}
 
 def item.open(im: Im, +p: P, +c: Cx) -> Sr:
   match im:
@@ -1304,12 +1345,12 @@ def item.open(im: Im, +p: P, +c: Cx) -> Sr:
       +used = Bool.pick(U32, pb || U32.is_ge(cx_ind(pc), 5), 1, cx_ind(pc))
       +ok = Bool.not(p_cpara(p)) || (Bool.not(pb) && (Bool.not(is_ord(kind)) || eq(start, 1)))
       +f = {FItem{False{}, kind, start, (cx_ind(c) + w + used : U32), p_line(p), Nil{}} : Frame}
-      when(Sr, ok, u => SCont{P{push_frame(prep(p), f), Bool.pick(Ln, pb, cx_at(pc), adv(post, used)), 0n, LkNone{}, p_tipp(p)}}, u => try.code(p, c))
+      item.start(ok, p, f, Bool.pick(Ln, pb, cx_at(pc), adv(post, used)))
 
-def try.item(m: Maybe<&2, Im>, +p: P, +c: Cx) -> Sr:
+def try.item(m: Maybe<&2, Im>, p: P, c: Cx) -> Sr:
   match m:
     case None{}:
-      try.code(p, c)
+      SStop{p}
     case Some{im}:
       item.open(im, p, c)
 
@@ -1318,7 +1359,7 @@ def try.hr(ok: Bool, +p: P, +c: Cx) -> Sr:
     case True{}:
       SDone{add_kid_st(prep(p), Kid{False{}, BRule{}})}
     case False{}:
-      try.item(Bool.pick(Maybe<&2, Im>, U32.is_le(cx_ind(c), 3), item.scan(ln_s(cx_at(c))), None{}), p, c)
+      try.item(item.scan(ln_s(cx_at(c))), p, c)
 
 def setext.close(+lv: U32, r: String & List<&2, Ref>, +stack: List<&2, Frame>, +line: U32, +p: P) -> Sr:
   (+rest, +refs) = r
@@ -1338,47 +1379,84 @@ def try.setext(ok: Bool, +lv: U32, +p: P, +c: Cx) -> Sr:
     case True{}:
       setext.apply(lv, p)
     case False{}:
-      try.hr(U32.is_le(cx_ind(c), 3) && hr(ln_s(cx_at(c))), p, c)
+      try.hr(hr(ln_s(cx_at(c))), p, c)
 
 def html.open(+k: U32, +p: P, +c: Cx) -> Sr:
   +s = ln_s(cx_ln(c))
   +st = set_leaf(prep(p), LHtml{k, [s]})
   SDone{when(St, U32.is_le(k, 5) && html_end(k, s), u => close_leaf(st), u => st)}
 
-def try.html(+k: U32, +p: P, +c: Cx) -> Sr:
-  +lv = setext(ln_s(cx_at(c)))
-  when(Sr, U32.is_gt(k, 0), u => html.open(k, p, c), u => try.setext(U32.is_le(cx_ind(c), 3) && p_cpara(p) && U32.is_gt(lv, 0), lv, p, c))
+def try.html(k: U32, p: P, c: Cx) -> Sr:
+  match k:
+    case 0:
+      SStop{p}
+    case _:
+      html.open(k, p, c)
 
-def try.fence(m: Maybe<&2, Fg>, +p: P, +c: Cx) -> Sr:
+def try.fence(m: Maybe<&2, Fg>, p: P, c: Cx) -> Sr:
   match m:
     case Some{Fg{fc, fn, info}}:
       SDone{set_leaf(prep(p), LFence{fc, fn, cx_ind(c), info, Nil{}})}
     case None{}:
-      try.html(Bool.pick(U32, U32.is_le(cx_ind(c), 3), html_start(ln_s(cx_at(c)), p_cpara(p)), 0), p, c)
+      SStop{p}
 
-def try.atx(m: Maybe<&2, Hd>, +p: P, +c: Cx) -> Sr:
+def try.atx(m: Maybe<&2, Hd>, p: P, c: Cx) -> Sr:
   match m:
     case Some{Hd{lv, text}}:
       SDone{add_kid_st(prep(p), Kid{False{}, BHead{lv, text}})}
     case None{}:
-      try.fence(Bool.pick(Maybe<&2, Fg>, U32.is_le(cx_ind(c), 3), fence(ln_s(cx_at(c))), None{}), p, c)
+      SStop{p}
 
-def try.quote(ok: Bool, +p: P, +c: Cx) -> Sr:
-  match ok:
+def starts.item(possible: Bool, p: P, +c: Cx) -> Sr:
+  match possible:
     case True{}:
-      SCont{P{push_frame(prep(p), FQuote{False{}, Nil{}}), after_gt(cx_at(c)), 0n, LkNone{}, p_tipp(p)}}
+      try.item(item.scan(ln_s(cx_at(c))), p, c)
     case False{}:
-      try.atx(Bool.pick(Maybe<&2, Hd>, U32.is_le(cx_ind(c), 3), atx(ln_s(cx_at(c))), None{}), p, c)
+      SStop{p}
+
+# Only a few markers overlap. A dash can underline a heading, make a
+# thematic break or start a list, in that order. Ordinary text needs no scan.
+def starts.marker(+ch: U32, s: String, +p: P, +c: Cx) -> Sr:
+  match ch:
+    case 62:
+      SCont{P{push_frame(prep(p), FQuote{False{}, Nil{}}), after_gt(cx_at(c)), 0n, LkNone{}, p_tipp(p)}}
+    case 35:
+      try.atx(atx(s), p, c)
+    case 96:
+      try.fence(fence(s), p, c)
+    case 126:
+      try.fence(fence(s), p, c)
+    case 60:
+      try.html(html_start(s, p_cpara(p)), p, c)
+    case 61:
+      try.setext(p_cpara(p) && eq(setext(s), 1), 1, p, c)
+    case 45:
+      try.setext(p_cpara(p) && eq(setext(s), 2), 2, p, c)
+    case 42:
+      try.hr(hr(s), p, c)
+    case 95:
+      try.hr(hr(s), p, c)
+    case _:
+      starts.item(eq(ch, 43) || is_digit(ch), p, c)
+
+def starts.indented(deep: Bool, +p: P, +c: Cx) -> Sr:
+  match deep:
+    case True{}:
+      try.code(Bool.not(p_tipp(p)) && Bool.not(cx_blank(c)), p, cx_ln(c))
+    case False{}:
+      +s = ln_s(cx_at(c))
+      starts.marker(hd(s), s, p, c)
 
 def starts.try(+p: P) -> Sr:
   +c = cx(p_ln(p))
-  try.quote(U32.is_le(cx_ind(c), 3) && eq(hd(ln_s(cx_at(c))), 62), p, c)
+  starts.indented(U32.is_ge(cx_ind(c), 4), p, c)
 
-def starts.go(f: Nat, r: Sr) -> Sr:
+# Use the line itself as fuel instead of counting all its characters first.
+def starts.go(f: String, r: Sr) -> Sr:
   match f:
-    case 0n:
+    case SNil{}:
       r
-    case 1n+g:
+    case SCon{h, g}:
       match r:
         case SCont{p}:
           starts.go(g, starts.try(p))
@@ -1480,16 +1558,23 @@ def leaf_add(st: St, +s: String) -> St:
         case LNone{}:
           St{stack, LPara{False{}, [s]}, refs, line}
 
+def text.new(blank: Bool, st: St, c: Cx) -> St:
+  match blank:
+    case True{}:
+      head_blank(st)
+    case False{}:
+      reset_llb(leaf_add(st, ln_s(cx_at(c))))
+
 def text.put(p: P, +c: Cx) -> St:
   match p:
-    case P{+st, ln, pops, lk, tipp}:
+    case P{st, ln, pops, lk, tipp}:
       match lk:
         case LkPara{}:
           reset_llb(leaf_add(st, ln_s(cx_at(c))))
         case LkLeaf{}:
           leaf_llb(leaf_add(st, ln_s(ln)), cx_blank(c))
         case _:
-          when(St, cx_blank(c), u => head_blank(st), u => reset_llb(leaf_add(st, ln_s(cx_at(c)))))
+          text.new(cx_blank(c), st, c)
 
 def text.lazy(lazy: Bool, +p: P, +c: Cx) -> St:
   match lazy:
@@ -1518,8 +1603,8 @@ def line.fin(r: Sr) -> St:
     case SDone{st}:
       reset_llb(st)
 
-def line.run(p: P, +ln: Ln) -> St:
-  line.fin(starts.go(Nat.add(String.length(ln_s(ln)), 2n), SCont{p}))
+def line.run(+p: P) -> St:
+  line.fin(starts.go(SCon{' ', SCon{' ', ln_s(p_ln(p))}}, SCont{p}))
 
 # Pieces split at every |; a piece that ends in an odd run of \ joins the next one, its \ dropped.
 def tbl.join(xs: List<&2, String>, +cur: String, +acc: List<&2, String>) -> List<&2, String>:
@@ -1571,9 +1656,9 @@ def tbl.aligns(cs: List<&2, String>) -> List<&2, String>:
     case Con{c, rest}:
       tbl.align(c) <> tbl.aligns(rest)
 
-# A table in a paragraph: the lines before its header row, the header cells, the alignments, and the body rows.
+# A table in a paragraph: the lines before its header row, the header cells, the delimiter row's cells, and the body rows.
 type Tb is Data:
-  Tb{before: List<&2, String>, head: List<&2, String>, aligns: List<&2, String>, rows: List<&2, String>}
+  Tb{before: List<&2, String>, head: List<&2, String>, delims: List<&2, String>, rows: List<&2, String>}
 
 def tbl.find(ls: List<&2, String>, +before: List<&2, String>) -> Maybe<&2, Tb>:
   match ls:
@@ -1583,7 +1668,7 @@ def tbl.find(ls: List<&2, String>, +before: List<&2, String>) -> Maybe<&2, Tb>:
           +hc = tbl.cells(h)
           +dc = tbl.cells(d)
           +hit = String.contains(d, "-") && tbl.drow(dc) && Nat.is_eq(List.length(&2, String, hc), List.length(&2, String, dc))
-          when(Maybe<&2, Tb>, hit, u => Some{Tb{List.reverse(&2, String, before), hc, tbl.aligns(dc), rest}}, u => tbl.find(tl, h <> before))
+          when(Maybe<&2, Tb>, hit, u => Some{Tb{List.reverse(&2, String, before), hc, dc, rest}}, u => tbl.find(tl, h <> before))
         case Nil{}:
           None{}
     case Nil{}:
@@ -1596,28 +1681,45 @@ def tbl.has(m: Maybe<&2, Tb>) -> Bool:
     case Some{x}:
       True{}
 
-def tbl.leaf(leaf: Leaf) -> Bool:
-  match leaf:
-    case LPara{l, +ls}:
-      when(Bool, String.contains(join_rev(ls), "|"), u => tbl.has(tbl.find(List.reverse(&2, String, ls), Nil{})), u => False{})
-    case _:
+def tbl.leaf(check: Bool, leaf: Leaf) -> Bool:
+  match check:
+    case False{}:
       False{}
+    case True{}:
+      match leaf:
+        case LPara{l, +ls}:
+          when(Bool, String.contains(join_rev(ls), "|"), u => tbl.has(tbl.find(List.reverse(&2, String, ls), Nil{})), u => False{})
+        case _:
+          False{}
 
-def line.para(close: Bool, +st: St, +ln: Ln, +tipp: Bool) -> St:
+def line.table(keep: Bool, st: St, ln: Ln, s: String) -> St:
+  match keep:
+    case True{}:
+      reset_llb(leaf_add(st, s))
+    case False{}:
+      line.run(P{close_leaf(st), ln, 0n, LkNone{}, False{}})
+
+def line.para(close: Bool, st: St, +ln: Ln, tipp: Bool) -> St:
   match close:
     case True{}:
-      when(St, U32.is_le(cx_ind(cx(ln)), 3) && Bool.not(hr(ln_s(cx_at(cx(ln)))) || String.eq(String.trim(ln_s(cx_at(cx(ln)))), "-")),
-        u => reset_llb(leaf_add(st, ln_s(cx_at(cx(ln))))),
-        u => line.run(P{close_leaf(st), ln, 0n, LkNone{}, False{}}, ln))
+      +c = cx(ln)
+      +s = ln_s(cx_at(c))
+      line.table(U32.is_le(cx_ind(c), 3) && Bool.not(hr(s) || String.eq(String.trim(s), "-")), st, ln, s)
     case False{}:
-      line.run(P{st, ln, 0n, LkPara{}, tipp}, ln)
+      line.run(P{st, ln, 0n, LkPara{}, tipp})
 
 def line.lm(m: Lm, +st: St, +ln: Ln, +tipp: Bool, +gfm: Bool) -> St:
   match m:
     case LmNo{}:
-      line.run(P{st, ln, 0n, Bool.pick(Lk, leaf_none(st_leaf(st)), LkNone{}, LkUn{}), tipp}, ln)
+      line.run(P{st, ln, 0n, Bool.pick(Lk, leaf_none(st_leaf(st)), LkNone{}, LkUn{}), tipp})
     case LmPara{}:
-      line.para(when(Bool, gfm && (U32.is_gt(setext(ln_s(cx_at(cx(ln)))), 0) || U32.is_ge(cx_ind(cx(ln)), 4)), u => tbl.leaf(st_leaf(st)), u => False{}), st, ln, tipp)
+      match gfm:
+        case False{}:
+          line.run(P{st, ln, 0n, LkPara{}, tipp})
+        case True{}:
+          +c = cx(ln)
+          +check = U32.is_gt(setext(ln_s(cx_at(c))), 0) || U32.is_ge(cx_ind(c), 4)
+          line.para(tbl.leaf(check, st_leaf(st)), st, ln, tipp)
     case LmLeaf{l2}:
       text.add(P{st, l2, 0n, LkLeaf{}, tipp})
     case LmEnd{}:
@@ -1626,7 +1728,7 @@ def line.lm(m: Lm, +st: St, +ln: Ln, +tipp: Bool, +gfm: Bool) -> St:
 def line.pops(un: Bool, +pops: Nat, +st: St, +ln: Ln, +tipp: Bool, +gfm: Bool) -> St:
   match un:
     case True{}:
-      line.run(P{st, ln, pops, Bool.pick(Lk, leaf_none(st_leaf(st)), LkNone{}, LkUn{}), tipp}, ln)
+      line.run(P{st, ln, pops, Bool.pick(Lk, leaf_none(st_leaf(st)), LkNone{}, LkUn{}), tipp})
     case False{}:
       line.lm(leaf_cont(st_leaf(st), cx(ln)), st, ln, tipp, gfm)
 
@@ -1638,18 +1740,15 @@ def line.walked(w: W, +st: St, +depth: Nat, +tipp: Bool, +gfm: Bool) -> St:
 
 def line(st: St, raw: String, +gfm: Bool) -> St:
   match st:
+    case St{Con{FDoc{ks}, Nil{}}, +leaf, refs, n}:
+      +ln = {Ln{raw, 0} : Ln}
+      line.lm(leaf_cont(leaf, cx(ln)), St{[FDoc{ks}], leaf, refs, (n + 1 : U32)}, ln, leaf_para(leaf), gfm)
     case St{+stack, +leaf, refs, +n}:
       +frames = List.reverse(&2, Frame, stack)
       +ln = {Ln{raw, 0} : Ln}
       +none = leaf_none(leaf)
       line.walked(walk(frames, walk.head(frames, ln, none), ln, 0n, none), St{stack, leaf, refs, (n + 1 : U32)}, List.length(&2, Frame, stack), leaf_para(leaf), gfm)
 
-def doc.go(lines: List<&2, String>, st: St, +gfm: Bool) -> St:
-  match lines:
-    case Nil{}:
-      st
-    case Con{l, rest}:
-      doc.go(rest, line(st, l, gfm), gfm)
 
 def finish.doc(st: St) -> List<&2, Kid> & List<&2, Ref>:
   match st:
@@ -1665,36 +1764,92 @@ def finish(st: St) -> List<&2, Kid> & List<&2, Ref>:
     case St{+stack, leaf, refs, line}:
       finish.doc(pop(Nat.sub(List.length(&2, Frame, stack), 1n), close_leaf(St{stack, leaf, refs, line})))
 
-def clean(s: String) -> String:
+# A page stores one little-endian word per Char, including non-scalar values.
+def page.read(n: Nat, r: Array<U32> & U32, +i: U32, acc: String) -> Array<U32> & String:
+  match n:
+    case 0n:
+      match r:
+        case (a, c):
+          (a, SCon{Chr{c}, acc})
+    case 1n+p:
+      match r:
+        case (a, c):
+          page.read(p, Array.get(U32, a, i), (i - 1 : U32), SCon{Chr{c}, acc})
+
+def page.take(n: Nat, a: Array<U32>, acc: String) -> Array<U32> & String:
+  match n:
+    case 0n:
+      (a, acc)
+    case 1n++p:
+      +last = U32.from_nat(p)
+      page.read(p, Array.get(U32, a, last), (last - 1 : U32), acc)
+
+def page.join(full: List<&1, Bytes.Bytes>, r: Array<U32> & String) -> Array<U32> & String:
+  match full:
+    case Nil{}:
+      match r:
+        case (a, s):
+          (a, s)
+    case Con{Bytes.Bytes{n, b}, rest}:
+      match r:
+        case (a, s):
+          page.join(rest, page.take(U32.to_nat((n >> 2n : U32)), b, s))
+
+def page.line(st: St, r: Array<U32> & String, gfm: Bool) -> Array<U32> & St:
+  (a, s) = r
+  (a, line(st, s, gfm))
+
+def page.end(r: Array<U32> & St) -> St:
+  (a, st) = r
+  st
+
+# Read a line backward by offset, dropping CR before LF or EOF.
+def doc.go(s: String, r: Array<U32> & St, +used: U32, +prev: U32, full: List<&1, Bytes.Bytes>, +gfm: Bool) -> St:
   match s:
     case SNil{}:
-      SNil{}
+      match r:
+        case (a, st):
+          match used:
+            case 0:
+              st
+            case _:
+              +n = Bool.pick(U32, eq(prev, 13), (used - 1 : U32), used)
+              page.end(page.line(st, page.join(full, page.take(U32.to_nat(n), a, "")), gfm))
+    case SCon{Chr{10}, t}:
+      match r:
+        case (a, st):
+          +n = Bool.pick(U32, eq(prev, 13), (used - 1 : U32), used)
+          doc.go(t, page.line(st, page.join(full, page.take(U32.to_nat(n), a, "")), gfm), 0, 0, Nil{}, gfm)
     case SCon{Chr{+y}, t}:
-      SCon{Chr{Bool.pick(U32, eq(y, 0), 65533, y)}, clean(t)}
-
-def drop_cr(+l: String) -> String:
-  when(String, String.ends_with(l, "\r"), u => String.take(l, Nat.sub(String.length(l), 1n)), u => l)
-
-def lines.go(xs: List<&2, String>) -> List<&2, String>:
-  match xs:
-    case Nil{}:
-      Nil{}
-    case Con{+l, Nil{}}:
-      Bool.pick(List<&2, String>, String.is_empty(l), Nil{}, [drop_cr(l)])
-    case Con{l, rest}:
-      drop_cr(l) <> lines.go(rest)
+      match r:
+        case (a, st):
+          match used:
+            case 256:
+              doc.go(t, (Array.set(U32, Bytes.alloc(1024), 0, Bool.pick(U32, eq(y, 0), 65533, y)), st), 1, y, Bytes.Bytes{1024, a} <> full, gfm)
+            case _:
+              doc.go(t, (Array.set(U32, a, used, Bool.pick(U32, eq(y, 0), 65533, y)), st), (used + 1 : U32), y, full, gfm)
 
 # The block tree and the link reference definitions of a document.
 def blocks(s: String, +gfm: Bool) -> List<&2, Kid> & List<&2, Ref>:
-  finish(doc.go(lines.go(String.split(clean(s), '\n')), St{[FDoc{Nil{}}], LNone{}, Nil{}, 0}, gfm))
+  finish(doc.go(s, (Bytes.alloc(1024), St{[FDoc{Nil{}}], LNone{}, Nil{}, 0}), 0, 0, Nil{}, gfm))
 
 # ---- inlines
 
-# An inline in progress. IHtml is finished output and its plain text, for image alt text. IMark renders as nothing; no active link bracket lies below it.
+type Tag is Data:
+  TEm{}
+  TStrong{}
+  TDel{}
+
+# An inline in progress. The renderer writes every tag: ICode, IRaw, IBr, IAuto, IImg, and ILink are finished inlines, with the plain text that image alt text uses. IMark renders as nothing; no active link bracket lies below it.
 type Inl is Data:
   IText{s: String}
-  IHtml{html: String, plain: String}
-  IEmph{tag: String, kids: List<&2, Inl>}
+  ICode{text: String}
+  IRaw{raw: String}
+  IBr{hard: Bool}
+  IAuto{href: String, text: String}
+  IImg{dest: String, title: Maybe<&2, String>, plain: String}
+  ILink{dest: String, title: Maybe<&2, String>, kids: List<&2, Inl>, plain: String}
+  IEmph{tag: Tag, kids: List<&2, Inl>}
   IDelim{c: U32, n: U32, orig: U32, open: Bool, close: Bool}
   IBrack{img: Bool, active: Bool, after: String, ms: Ms}
   IMark{}
@@ -1702,34 +1857,24 @@ type Inl is Data:
 def rep(+c: U32, n: U32) -> String:
   String.repeat(one(c), U32.to_nat(n))
 
-def r.inl(xs: List<&2, Inl>, +gfm: Bool, +strong: Bool) -> String:
-  match xs:
-    case Nil{}:
-      SNil{}
-    case Con{IText{s}, rest}:
-      esc(s) ++ r.inl(rest, gfm, strong)
-    case Con{IHtml{h, p}, rest}:
-      h ++ r.inl(rest, gfm, strong)
-    case Con{IEmph{+tag, kids}, rest}:
-      +isstrong = String.eq(tag, "strong")
-      +body = r.inl(kids, gfm, isstrong)
-      +html = Bool.pick(String, gfm && strong && isstrong, body, "<" ++ tag ++ ">" ++ body ++ "</" ++ tag ++ ">")
-      html ++ r.inl(rest, gfm, strong)
-    case Con{IDelim{c, n, o, op, cl}, rest}:
-      rep(c, n) ++ r.inl(rest, gfm, strong)
-    case Con{IBrack{img, a, af, m}, rest}:
-      Bool.pick(String, img, "![", "[") ++ r.inl(rest, gfm, strong)
-    case Con{IMark{}, rest}:
-      r.inl(rest, gfm, strong)
-
 def p.inl(xs: List<&2, Inl>) -> String:
   match xs:
     case Nil{}:
       SNil{}
     case Con{IText{s}, rest}:
       s ++ p.inl(rest)
-    case Con{IHtml{h, p}, rest}:
-      p ++ p.inl(rest)
+    case Con{ICode{x}, rest}:
+      x ++ p.inl(rest)
+    case Con{IRaw{x}, rest}:
+      x ++ p.inl(rest)
+    case Con{IBr{h}, rest}:
+      " " ++ p.inl(rest)
+    case Con{IAuto{h, x}, rest}:
+      x ++ p.inl(rest)
+    case Con{IImg{d, t, x}, rest}:
+      x ++ p.inl(rest)
+    case Con{ILink{d, t, k, x}, rest}:
+      x ++ p.inl(rest)
     case Con{IEmph{tag, kids}, rest}:
       p.inl(kids) ++ p.inl(rest)
     case Con{IDelim{c, n, o, op, cl}, rest}:
@@ -1815,8 +1960,7 @@ def seek(more: Bool, +stack: List<&2, Inl>, +h: Nat, +bots: List<&2, Bot>, +c: U
       rs.of(find(stack, h, bot.get(bots, bot.key(c, copen, orig)), c, orig, copen, Nil{}))
 
 def wrap(+c: U32, +use: U32, +xs: List<&2, Inl>) -> Inl:
-  +tag = Bool.pick(String, eq(c, 126), "del", Bool.pick(String, eq(use, 2), "strong", "em"))
-  IEmph{tag, xs}
+  IEmph{Bool.pick(Tag, eq(c, 126), TDel{}, Bool.pick(Tag, eq(use, 2), TStrong{}, TEm{})), xs}
 
 def keep(+n: U32, +c: U32, +o: U32, +op: Bool, +cl: Bool, +below: List<&2, Inl>) -> List<&2, Inl>:
   Bool.pick(List<&2, Inl>, eq(n, 0), below, IDelim{c, n, o, op, cl} <> below)
@@ -1875,8 +2019,12 @@ def emph(xs: List<&2, Inl>) -> List<&2, Inl>:
 type Is is Data:
   Is{s: String, prev: U32, buf: String, out: List<&2, Inl>}
 
-def flush(+buf: String, +out: List<&2, Inl>) -> List<&2, Inl>:
-  Bool.pick(List<&2, Inl>, String.is_empty(buf), out, IText{String.reverse(buf)} <> out)
+def flush(buf: String, out: List<&2, Inl>) -> List<&2, Inl>:
+  match buf:
+    case SNil{}:
+      out
+    case SCon{c, t}:
+      IText{revapp(t, SCon{c, SNil{}})} <> out
 
 def tick.go(s: String, hit: Bool, +run: Nat, +n: Nat, acc: String) -> Maybe<&2, Got>:
   match s:
@@ -1912,7 +2060,7 @@ def code.got(m: Maybe<&2, Got>, +ticks: Nat, +after: String, +buf: String, out: 
       Is{after, 96, revapp(String.repeat("`", ticks), buf), out}
     case Some{Got{v, rest}}:
       +x = cnorm(cnl(v))
-      Is{rest, 96, SNil{}, IHtml{"<code>" ++ esc(x) ++ "</code>", x} <> flush(buf, out)}
+      Is{rest, 96, SNil{}, ICode{x} <> flush(buf, out)}
 
 def code(+s: String, +buf: String, out: List<&2, Inl>) -> Is:
   +n = count(96, s)
@@ -1925,13 +2073,25 @@ def scheme_ch(+c: U32) -> Bool:
 def uri_ch(+c: U32) -> Bool:
   U32.is_gt(c, 32) && Bool.not(eq(c, 60) || eq(c, 62) || eq(c, 127))
 
-def auto.uri(+t: String) -> Maybe<&2, Got>:
-  +sch = fst(span(~(c => scheme_ch(c)), t))
-  +k = String.length(sch)
-  +a = String.drop(t, k)
-  +body = fst(span(~(c => uri_ch(c)), String.drop(a, 1n)))
-  +rest = String.drop(a, Nat.add(1n, String.length(body)))
-  Bool.pick(Maybe<&2, Got>, is_alpha(hd(t)) && Nat.is_le(2n, k) && Nat.is_le(k, 32n) && eq(hd(a), 58) && eq(hd(rest), 62), Some{Got{sch ++ ":" ++ body, String.drop(rest, 1n)}}, None{})
+def auto.body(sch: String, r: String & String) -> Maybe<&2, Got>:
+  (body, rest) = r
+  match rest:
+    case SCon{Chr{62}, t}:
+      Some{Got{sch ++ ":" ++ body, t}}
+    case _:
+      None{}
+
+def auto.scheme(r: String & String) -> Maybe<&2, Got>:
+  (+sch, rest) = r
+  match rest:
+    case SCon{Chr{58}, t}:
+      +k = String.length(sch)
+      when(Maybe<&2, Got>, is_alpha(hd(sch)) && Nat.is_le(2n, k) && Nat.is_le(k, 32n), u => auto.body(sch, span(~(c => uri_ch(c)), t)), u => None{})
+    case _:
+      None{}
+
+def auto.uri(t: String) -> Maybe<&2, Got>:
+  auto.scheme(span(~(c => scheme_ch(c)), t))
 
 def email_ch(+c: U32) -> Bool:
   is_alnum(c) || eq(c, 46) || eq(c, 33) || within(c, 35, 39) || eq(c, 42) || eq(c, 43) || eq(c, 47) || eq(c, 61) || eq(c, 63) || within(c, 94, 96) || within(c, 123, 126) || eq(c, 45)
@@ -1951,35 +2111,40 @@ def dom_ok(+d: String) -> Bool:
   +parts = String.split(d, '.')
   Bool.not(String.is_empty(d)) && dom.parts(parts)
 
-def auto.email(+t: String) -> Maybe<&2, Got>:
-  +local = fst(span(~(c => email_ch(c)), t))
-  +a = String.drop(t, String.length(local))
-  +dom = fst(span(~(c => dom_ch(c)), String.drop(a, 1n)))
-  +rest = String.drop(a, Nat.add(1n, String.length(dom)))
-  Bool.pick(Maybe<&2, Got>, Bool.not(String.is_empty(local)) && eq(hd(a), 64) && dom_ok(dom) && eq(hd(rest), 62), Some{Got{local ++ "@" ++ dom, String.drop(rest, 1n)}}, None{})
+def auto.domain(+local: String, r: String & String) -> Maybe<&2, Got>:
+  (+dom, rest) = r
+  match rest:
+    case SCon{Chr{62}, t}:
+      Bool.pick(Maybe<&2, Got>, Bool.not(String.is_empty(local)) && dom_ok(dom), Some{Got{local ++ "@" ++ dom, t}}, None{})
+    case _:
+      None{}
 
-def url.has.of(m: Maybe<&2, String>) -> Bool:
-  match m:
-    case None{}:
-      False{}
-    case Some{r}:
-      True{}
+def auto.local(r: String & String) -> Maybe<&2, Got>:
+  (local, rest) = r
+  match rest:
+    case SCon{Chr{64}, t}:
+      auto.domain(local, span(~(c => dom_ch(c)), t))
+    case _:
+      None{}
 
-def url.has(+p: String, +s: String) -> Bool:
-  url.has.of(lit_ci(p, s))
+def auto.email(t: String) -> Maybe<&2, Got>:
+  auto.local(span(~(c => email_ch(c)), t))
 
 # cmark's unsafe schemes. A data: image in PNG, GIF, JPEG, or WebP is safe.
 def url.bad(+s: String) -> Bool:
-  +img = url.has("data:image/png", s) || url.has("data:image/gif", s) || url.has("data:image/jpeg", s) || url.has("data:image/webp", s)
-  Bool.not(img) && (url.has("javascript:", s) || url.has("vbscript:", s) || url.has("file:", s) || url.has("data:", s))
+  +img = pre_ci("data:image/png", s) || pre_ci("data:image/gif", s) || pre_ci("data:image/jpeg", s) || pre_ci("data:image/webp", s)
+  Bool.not(img) && (pre_ci("javascript:", s) || pre_ci("vbscript:", s) || pre_ci("file:", s) || pre_ci("data:", s))
 
-# An href or src value. In safe mode an unsafe URL becomes empty.
+def url.keep(+h: String) -> String:
+  Bool.pick(String, url.bad(h), SNil{}, h)
+
+# An href or src value. In safe mode an unsafe URL becomes empty; the check reads the encoded URL, which is what the page holds.
 def url(safe: Bool, +s: String) -> String:
   match safe:
     case False{}:
       href(s)
     case True{}:
-      href(Bool.pick(String, url.bad(s), SNil{}, s))
+      url.keep(href(s))
 
 # Render options. safe renders as cmark without --unsafe. gfm turns on the GitHub extensions.
 type Opts is Data:
@@ -2040,27 +2205,26 @@ def html_out(o: Opts, +raw: String) -> String:
             case False{}:
               raw
 
-def lt.html(m: Maybe<&2, Nat>, +s: String, +buf: String, out: List<&2, Inl>, +o: Opts) -> Is:
+def lt.html(m: Maybe<&2, Nat>, +s: String, +buf: String, out: List<&2, Inl>) -> Is:
   match m:
     case None{}:
       Is{String.drop(s, 1n), 60, SCon{'<', buf}, out}
     case Some{+n}:
-      +raw = String.take(s, n)
-      Is{String.drop(s, n), 62, SNil{}, IHtml{html_out(o, raw), raw} <> flush(buf, out)}
+      Is{String.drop(s, n), 62, SNil{}, IRaw{String.take(s, n)} <> flush(buf, out)}
 
-def lt.email(m: Maybe<&2, Got>, +ms: Ms, +s: String, +buf: String, out: List<&2, Inl>, +o: Opts) -> Is:
+def lt.email(m: Maybe<&2, Got>, +ms: Ms, +s: String, +buf: String, out: List<&2, Inl>) -> Is:
   match m:
     case Some{Got{+v, rest}}:
-      Is{rest, 62, SNil{}, IHtml{"<a href=\"mailto:" ++ href(v) ++ "\">" ++ esc(v) ++ "</a>", v} <> flush(buf, out)}
+      Is{rest, 62, SNil{}, IAuto{"mailto:" ++ v, v} <> flush(buf, out)}
     case None{}:
-      lt.html(raw_html(ms, s), s, buf, out, o)
+      lt.html(raw_html(ms, s), s, buf, out)
 
-def lt.uri(m: Maybe<&2, Got>, +ms: Ms, +s: String, +buf: String, out: List<&2, Inl>, +o: Opts) -> Is:
+def lt.uri(m: Maybe<&2, Got>, +ms: Ms, +s: String, +buf: String, out: List<&2, Inl>) -> Is:
   match m:
     case Some{Got{+v, rest}}:
-      Is{rest, 62, SNil{}, IHtml{"<a href=\"" ++ url(o.safe(o), v) ++ "\">" ++ esc(v) ++ "</a>", v} <> flush(buf, out)}
+      Is{rest, 62, SNil{}, IAuto{v, v} <> flush(buf, out)}
     case None{}:
-      lt.email(auto.email(String.drop(s, 1n)), ms, s, buf, out, o)
+      lt.email(auto.email(String.drop(s, 1n)), ms, s, buf, out)
 
 def amp.got(m: Maybe<&2, Got>, +t: String, buf: String, out: List<&2, Inl>) -> Is:
   match m:
@@ -2073,23 +2237,27 @@ def amp.got(m: Maybe<&2, Got>, +t: String, buf: String, out: List<&2, Inl>) -> I
 def nl(+t: String, +buf: String, out: List<&2, Inl>) -> Is:
   +k = count(32, buf)
   +b2 = String.drop(buf, k)
-  Is{skip(~(c => is_sp(c)), t), 10, SNil{}, IHtml{Bool.pick(String, Nat.is_ge(k, 2n), "<br />\n", "\n"), " "} <> flush(b2, out)}
+  Is{skip(~(c => is_sp(c)), t), 10, SNil{}, IBr{Nat.is_ge(k, 2n)} <> flush(b2, out)}
 
 def bs(+t: String, +buf: String, +out: List<&2, Inl>) -> Is:
   +x = hd(t)
   Bool.pick(Is, is_apunct(x), Is{String.drop(t, 1n), x, SCon{Chr{x}, buf}, out},
-    Bool.pick(Is, eq(x, 10), Is{skip(~(c => is_sp(c)), String.drop(t, 1n)), 10, SNil{}, IHtml{"<br />\n", " "} <> flush(buf, out)},
+    Bool.pick(Is, eq(x, 10), Is{skip(~(c => is_sp(c)), String.drop(t, 1n)), 10, SNil{}, IBr{True{}} <> flush(buf, out)},
       Is{t, 92, SCon{'\\', buf}, out}))
 
 def delim(+c: U32, +s: String, +prev: U32, +buf: String, +out: List<&2, Inl>) -> Is:
   +n = count(c, s)
   +rest = String.drop(s, n)
   +nx = hd(rest)
-  +left = Bool.not(is_uws(nx)) && (Bool.not(is_punct(nx)) || is_uws(prev) || is_punct(prev))
-  +right = Bool.not(is_uws(prev)) && (Bool.not(is_punct(prev)) || is_uws(nx) || is_punct(nx))
+  +pw = is_uws(prev)
+  +nw = is_uws(nx)
+  +pp = is_punct(prev)
+  +np = is_punct(nx)
+  +left = Bool.not(nw) && (Bool.not(np) || pw || pp)
+  +right = Bool.not(pw) && (Bool.not(pp) || nw || np)
   +star = eq(c, 42) || eq(c, 126)
-  +op = Bool.pick(Bool, star, left, left && (Bool.not(right) || is_punct(prev)))
-  +cl = Bool.pick(Bool, star, right, right && (Bool.not(left) || is_punct(nx)))
+  +op = Bool.pick(Bool, star, left, left && (Bool.not(right) || pp))
+  +cl = Bool.pick(Bool, star, right, right && (Bool.not(left) || np))
   +k = U32.from_nat(n)
   Bool.pick(Is, eq(c, 126) && U32.is_gt(k, 2), Is{rest, c, revapp(rep(c, k), buf), out}, Is{rest, c, SNil{}, IDelim{c, k, k, op, cl} <> flush(buf, out)})
 
@@ -2184,8 +2352,12 @@ def al.tail(+pre: String, +d: Nat, +s: String) -> Maybe<&2, Al>:
   +e = Nat.add(d, String.length(fst(span(~(c => Bool.not(al.space(c))), String.drop(s, d)))))
   Bool.pick(Maybe<&2, Al>, Nat.is_eq(d, 0n), None{}, al.link(pre, al.delim(String.take(s, e))))
 
-def al.www(+s: String) -> Maybe<&2, Al>:
-  Bool.pick(Maybe<&2, Al>, String.starts_with(s, "www."), al.tail("http://", al.dom(s, False{}), s), None{})
+def al.www(hit: Bool, +s: String) -> Maybe<&2, Al>:
+  match hit:
+    case True{}:
+      al.tail("http://", al.dom(s, False{}), s)
+    case False{}:
+      None{}
 
 def al.scheme.of(m: Maybe<&2, String>, +k: Nat, +s: String) -> Maybe<&2, Al>:
   match m:
@@ -2234,24 +2406,30 @@ def al.or(a: Maybe<&2, Al>, b: Maybe<&2, Al>) -> Maybe<&2, Al>:
       b
 
 # URL autolinks are scanned before emphasis; email autolinks use consolidated text below.
-def al(+prev: U32, +s: String, +urls: Bool) -> Maybe<&2, Al>:
-  when(Maybe<&2, Al>, urls, u =>
-    al.or(when(Maybe<&2, Al>, al.bound(prev), u => al.www(s), u => None{}),
-      when(Maybe<&2, Al>, Bool.not(is_alpha(prev)), u => al.or(al.scheme("http://", s), al.or(al.scheme("https://", s), al.scheme("ftp://", s))), u => None{})), u => None{})
+def al(c: U32, +prev: U32, +s: String) -> Maybe<&2, Al>:
+  match c:
+    case 119:
+      al.www(al.bound(prev) && String.starts_with(s, "www."), s)
+    case 104:
+      al.or(al.scheme("http://", s), al.scheme("https://", s))
+    case 102:
+      al.scheme("ftp://", s)
+    case _:
+      None{}
 
-def other.al(m: Maybe<&2, Al>, +y: U32, +t: String, +buf: String, out: List<&2, Inl>, +safe: Bool) -> Is:
+def other.al(m: Maybe<&2, Al>, +y: U32, t: String, buf: String, out: List<&2, Inl>) -> Is:
   match m:
     case None{}:
       Is{t, y, SCon{Chr{y}, buf}, out}
     case Some{Al{h, +x}}:
-      Is{String.drop(SCon{Chr{y}, t}, String.length(x)), hd(String.reverse(x)), SNil{}, IHtml{"<a href=\"" ++ url(safe, h) ++ "\">" ++ esc(x) ++ "</a>", x} <> flush(buf, out)}
+      Is{String.drop(SCon{Chr{y}, t}, String.length(x)), hd(String.reverse(x)), SNil{}, IAuto{h, x} <> flush(buf, out)}
 
-def other(try: Bool, +urls: Bool, +prev: U32, +y: U32, +t: String, +buf: String, +out: List<&2, Inl>, +o: Opts) -> Is:
+def other.gfm(try: Bool, +prev: U32, +y: U32, +t: String, buf: String, out: List<&2, Inl>) -> Is:
   match try:
     case False{}:
       Is{t, y, SCon{Chr{y}, buf}, out}
     case True{}:
-      other.al(al(prev, SCon{Chr{y}, t}, urls), y, t, buf, out, o.safe(o))
+      other.al(al(lower(y), prev, SCon{Chr{y}, t}), y, t, buf, out)
 
 # ---- links
 
@@ -2355,30 +2533,22 @@ def inl.open(+b: String) -> Maybe<&2, Lt>:
 def inl.tail(+t: String) -> Maybe<&2, Lt>:
   Bool.pick(Maybe<&2, Lt>, eq(hd(t), 40), inl.open(wsp(String.drop(t, 1n))), None{})
 
-def title_attr(m: Maybe<&2, String>) -> String:
-  match m:
-    case None{}:
-      ""
-    case Some{t}:
-      " title=\"" ++ esc(t) ++ "\""
-
-def link.make(lt: Lt, xs: List<&2, Inl>, +img: Bool, +below: List<&2, Inl>, +o: Opts) -> Is:
+def link.make(lt: Lt, xs: List<&2, Inl>, +img: Bool, +below: List<&2, Inl>) -> Is:
   match lt:
-    case Lt{d, +t, +rest}:
+    case Lt{+d, +t, +rest}:
       +ys = emph(xs)
       +plain = p.inl(ys)
-      +u = url(o.safe(o), d)
       when(Is, img,
-        z => Is{rest, 93, SNil{}, IHtml{"<img src=\"" ++ u ++ "\" alt=\"" ++ esc(plain) ++ "\"" ++ title_attr(t) ++ " />", plain} <> below},
-        z => Is{rest, 93, SNil{}, IHtml{"<a href=\"" ++ u ++ "\"" ++ title_attr(t) ++ ">" ++ r.inl(ys, o.gfm(o), False{}) ++ "</a>", plain} <> IMark{} <> deact(below)})
+        z => Is{rest, 93, SNil{}, IImg{d, t, plain} <> below},
+        z => Is{rest, 93, SNil{}, ILink{d, t, ys, plain} <> IMark{} <> deact(below)})
 
 def link.fail(above: List<&2, Inl>, +img: Bool, below: List<&2, Inl>, +t: String) -> Is:
   Is{t, 93, SCon{']', SNil{}}, List.append(&2, Inl, List.reverse(&2, Inl, above), IText{Bool.pick(String, img, "![", "[")} <> below)}
 
-def link.try(m: Maybe<&2, Lt>, above: List<&2, Inl>, +img: Bool, below: List<&2, Inl>, +t: String, +o: Opts) -> Is:
+def link.try(m: Maybe<&2, Lt>, above: List<&2, Inl>, img: Bool, below: List<&2, Inl>, t: String) -> Is:
   match m:
     case Some{lt}:
-      link.make(lt, above, img, below, o)
+      link.make(lt, above, img, below)
     case None{}:
       link.fail(above, img, below, t)
 
@@ -2432,14 +2602,14 @@ def lab.take(m: Maybe<&2, Nat>, +after: String) -> Maybe<&2, String>:
       Some{String.take(after, n)}
 
 # An inline link, else a reference link.
-def link.inl(m: Maybe<&2, Lt>, +above: List<&2, Inl>, +img: Bool, below: List<&2, Inl>, +t: String, +after: String, +ms: Ms, +refs: List<&2, Ref>, +o: Opts) -> Is:
+def link.inl(m: Maybe<&2, Lt>, +above: List<&2, Inl>, +img: Bool, below: List<&2, Inl>, +t: String, +after: String, +ms: Ms, +refs: List<&2, Ref>) -> Is:
   match m:
     case Some{lt}:
-      link.make(lt, above, img, below, o)
+      link.make(lt, above, img, below)
     case None{}:
-      link.try(ref.tail(t, lab.take(lab.go(1000n, after, 0n, ms), after), refs), above, img, below, t, o)
+      link.try(ref.tail(t, lab.take(lab.go(1000n, after, 0n, ms), after), refs), above, img, below, t)
 
-def close.br(m: Maybe<&2, Bk>, +t: String, +out: List<&2, Inl>, +refs: List<&2, Ref>, +o: Opts) -> Is:
+def close.br(m: Maybe<&2, Bk>, +t: String, +out: List<&2, Inl>, +refs: List<&2, Ref>) -> Is:
   match m:
     case None{}:
       Is{t, 93, SCon{']', SNil{}}, out}
@@ -2448,7 +2618,7 @@ def close.br(m: Maybe<&2, Bk>, +t: String, +out: List<&2, Inl>, +refs: List<&2, 
         case False{}:
           link.fail(above, img, below, t)
         case True{}:
-          link.inl(inl.tail(t), above, img, below, t, after, ms, refs, o)
+          link.inl(inl.tail(t), above, img, below, t, after, ms, refs)
 
 # ---- the scanner loop
 
@@ -2464,16 +2634,51 @@ type Ic is Data:
   IcNl{}
   IcOther{}
 
-def ic(+c: U32, +nx: U32, +gfm: Bool) -> Ic:
-  Bool.pick(Ic, eq(c, 92), IcBs{},
-    Bool.pick(Ic, eq(c, 96), IcTick{},
-      Bool.pick(Ic, eq(c, 42) || eq(c, 95) || (gfm && eq(c, 126)), IcStar{},
-        Bool.pick(Ic, eq(c, 91), IcOpen{},
-          Bool.pick(Ic, eq(c, 33) && eq(nx, 91), IcBang{},
-            Bool.pick(Ic, eq(c, 93), IcClose{},
-              Bool.pick(Ic, eq(c, 60), IcLt{},
-                Bool.pick(Ic, eq(c, 38), IcAmp{},
-                  Bool.pick(Ic, eq(c, 10), IcNl{}, IcOther{})))))))))
+def ic(c: U32, image: Bool, gfm: Bool) -> Ic:
+  match c:
+    case 92:
+      IcBs{}
+    case 96:
+      IcTick{}
+    case 42:
+      IcStar{}
+    case 95:
+      IcStar{}
+    case 126:
+      Bool.pick(Ic, gfm, IcStar{}, IcOther{})
+    case 91:
+      IcOpen{}
+    case 33:
+      Bool.pick(Ic, image, IcBang{}, IcOther{})
+    case 93:
+      IcClose{}
+    case 60:
+      IcLt{}
+    case 38:
+      IcAmp{}
+    case 10:
+      IcNl{}
+    case _:
+      IcOther{}
+
+# Stop before ! as well: the next scanner step checks for an image.
+def plain(s: String, k: Ic, prev: U32, buf: String, out: List<&2, Inl>) -> Is:
+  match s:
+    case SNil{}:
+      Is{SNil{}, prev, buf, out}
+    case SCon{Chr{+y}, +t}:
+      match k:
+        case IcOther{}:
+          plain(t, ic(hd(t), True{}, False{}), y, SCon{Chr{y}, buf}, out)
+        case _:
+          Is{SCon{Chr{y}, t}, prev, buf, out}
+
+def other(gfm: Bool, open: Nat, +prev: U32, +y: U32, +t: String, buf: String, out: List<&2, Inl>) -> Is:
+  match gfm:
+    case False{}:
+      plain(t, ic(hd(t), True{}, False{}), y, SCon{Chr{y}, buf}, out)
+    case True{}:
+      other.gfm(Nat.is_eq(open, 0n) && Bool.not(is_alpha(prev)), prev, y, t, buf, out)
 
 # How many brackets are open after a step of kind k.
 def opens(k: Ic, +n: Nat) -> Nat:
@@ -2488,52 +2693,55 @@ def opens(k: Ic, +n: Nat) -> Nat:
       n
 
 # A < step that ends with prev still < was not inline HTML or an autolink.
-def misses(k: Ic, +t: String, st: Is, +ms: Ms) -> Ms:
-  match k:
-    case IcLt{}:
-      match st:
-        case Is{s, prev, buf, out}:
-          when(Ms, eq(prev, 60), u => ms.add(t, ms), u => ms)
-    case _:
-      ms
+def misses(t: String, st: Is, +ms: Ms) -> Ms:
+  match st:
+    case Is{s, prev, buf, out}:
+      when(Ms, eq(prev, 60), u => ms.add(t, ms), u => ms)
 
-def istep(k: Ic, +open: Nat, +ms: Ms, +y: U32, +t: String, +prev: U32, +buf: String, +out: List<&2, Inl>, +refs: List<&2, Ref>, +o: Opts) -> Is:
+def bracket.close(empty: Bool, t: String, +out: List<&2, Inl>, refs: List<&2, Ref>) -> Is:
+  match empty:
+    case True{}:
+      Is{t, 93, SCon{']', SNil{}}, out}
+    case False{}:
+      close.br(brk(out, Nil{}), t, out, refs)
+
+def istep(k: Ic, +open: Nat, +ms: Ms, +y: U32, +t: String, +prev: U32, buf: String, out: List<&2, Inl>, refs: List<&2, Ref>, +gfm: Bool) -> Is & Ms:
   match k:
     case IcOther{}:
-      other(o.gfm(o), Nat.is_eq(open, 0n), prev, y, t, buf, out, o)
+      (other(gfm, open, prev, y, t, buf, out), ms)
     case IcBs{}:
-      bs(t, buf, out)
+      (bs(t, buf, out), ms)
     case IcTick{}:
-      code(SCon{Chr{y}, t}, buf, out)
+      (code(SCon{Chr{y}, t}, buf, out), ms)
     case IcStar{}:
-      delim(y, SCon{Chr{y}, t}, prev, buf, out)
+      (delim(y, SCon{Chr{y}, t}, prev, buf, out), ms)
     case IcOpen{}:
-      Is{t, 91, SNil{}, IBrack{False{}, True{}, t, ms} <> flush(buf, out)}
+      (Is{t, 91, SNil{}, IBrack{False{}, True{}, t, ms} <> flush(buf, out)}, ms)
     case IcBang{}:
-      Is{String.drop(t, 1n), 91, SNil{}, IBrack{True{}, True{}, String.drop(t, 1n), ms} <> flush(buf, out)}
+      (Is{String.drop(t, 1n), 91, SNil{}, IBrack{True{}, True{}, String.drop(t, 1n), ms} <> flush(buf, out)}, ms)
     case IcClose{}:
-      when(Is, Nat.is_eq(open, 0n), u => Is{t, 93, SCon{']', SNil{}}, flush(buf, out)}, u => close.br(brk(flush(buf, out), Nil{}), t, flush(buf, out), refs, o))
+      (bracket.close(Nat.is_eq(open, 0n), t, flush(buf, out), refs), ms)
     case IcLt{}:
-      lt.uri(auto.uri(t), ms, SCon{Chr{y}, t}, buf, out, o)
+      +st = lt.uri(auto.uri(t), ms, SCon{Chr{y}, t}, buf, out)
+      (st, misses(t, st, ms))
     case IcAmp{}:
-      amp.got(ent(t), t, buf, out)
+      (amp.got(ent(t), t, buf, out), ms)
     case IcNl{}:
-      nl(t, buf, out)
+      (nl(t, buf, out), ms)
 
-def inl.go(f: Nat, st: Is, +open: Nat, +ms: Ms, +refs: List<&2, Ref>, +o: Opts) -> List<&2, Inl>:
+def inl.go(f: Nat, step: Is & Ms, +open: Nat, +refs: List<&2, Ref>, +gfm: Bool) -> List<&2, Inl>:
   match f:
     case 0n:
       Nil{}
     case 1n+g:
-      match st:
-        case Is{s, prev, buf, out}:
+      match step:
+        case (Is{s, prev, buf, out}, ms):
           match s:
             case SNil{}:
               List.reverse(&2, Inl, flush(buf, out))
             case SCon{Chr{+y}, +t}:
-              +k = ic(y, hd(t), o.gfm(o))
-              +st2 = istep(k, open, ms, y, t, prev, buf, out, refs, o)
-              inl.go(g, st2, opens(k, open), misses(k, t, st2, ms), refs, o)
+              +k = ic(y, eq(hd(t), 91), gfm)
+              inl.go(g, istep(k, open, ms, y, t, prev, buf, out, refs, gfm), opens(k, open), refs, gfm)
 
 def mail.proto(m: Maybe<&2, Al>, +pre: String) -> Maybe<&2, Al>:
   match m:
@@ -2542,11 +2750,34 @@ def mail.proto(m: Maybe<&2, Al>, +pre: String) -> Maybe<&2, Al>:
     case Some{Al{h, +x}}:
       Some{Al{pre ++ x, pre ++ x}}
 
-def mail.find(+s: String, +prev: U32) -> Maybe<&2, Al>:
-  +proto = when(Maybe<&2, Al>, Bool.not(is_alnum(prev)), u =>
-    when(Maybe<&2, Al>, String.starts_with(s, "mailto:"), u => mail.proto(al.mail(String.drop(s, 7n), False{}), "mailto:"), u =>
-      when(Maybe<&2, Al>, String.starts_with(s, "xmpp:"), u => mail.proto(al.mail(String.drop(s, 5n), True{}), "xmpp:"), u => None{})), u => None{})
-  al.or(proto, when(Maybe<&2, Al>, Bool.not(al.mail_ch(prev)), u => al.mail(s, False{}), u => None{}))
+def mail.prefix(mailto: Bool, xmpp: Bool, s: String) -> Maybe<&2, Al>:
+  match mailto:
+    case True{}:
+      mail.proto(al.mail(String.drop(s, 7n), False{}), "mailto:")
+    case False{}:
+      match xmpp:
+        case True{}:
+          mail.proto(al.mail(String.drop(s, 5n), True{}), "xmpp:")
+        case False{}:
+          None{}
+
+def mail.fallback(plain: Bool, proto: Maybe<&2, Al>, s: String) -> Maybe<&2, Al>:
+  match plain:
+    case False{}:
+      proto
+    case True{}:
+      al.or(proto, al.mail(s, False{}))
+
+def mail.find.go(prefix: Bool, plain: Bool, +s: String) -> Maybe<&2, Al>:
+  match prefix:
+    case False{}:
+      None{}
+    case True{}:
+      +proto = mail.prefix(String.starts_with(s, "mailto:"), String.starts_with(s, "xmpp:"), s)
+      mail.fallback(plain, proto, s)
+
+def mail.find(s: String, +prev: U32) -> Maybe<&2, Al>:
+  mail.find.go(Bool.not(is_alnum(prev)), Bool.not(al.mail_ch(prev)), s)
 
 def mail.scan(f: Nat, m: Maybe<&2, Al>, +s: String, +buf: String, +out: List<&2, Inl>) -> List<&2, Inl>:
   match f:
@@ -2556,7 +2787,7 @@ def mail.scan(f: Nat, m: Maybe<&2, Al>, +s: String, +buf: String, +out: List<&2,
       match m:
         case Some{Al{h, +x}}:
           +rest = String.drop(s, String.length(x))
-          mail.scan(g, mail.find(rest, hd(String.reverse(x))), rest, SNil{}, IHtml{"<a href=\"" ++ href(h) ++ "\">" ++ esc(x) ++ "</a>", x} <> flush(buf, out))
+          mail.scan(g, mail.find(rest, hd(String.reverse(x))), rest, SNil{}, IAuto{h, x} <> flush(buf, out))
         case None{}:
           match s:
             case SNil{}:
@@ -2564,9 +2795,16 @@ def mail.scan(f: Nat, m: Maybe<&2, Al>, +s: String, +buf: String, +out: List<&2,
             case SCon{Chr{+y}, +t}:
               mail.scan(g, mail.find(t, y), t, SCon{Chr{y}, buf}, out)
 
+def mail.text.go(hit: Bool, +buf: String) -> List<&2, Inl>:
+  match hit:
+    case False{}:
+      flush(buf, Nil{})
+    case True{}:
+      +s = String.reverse(buf)
+      mail.scan(1n+String.length(s), mail.find(s, 0), s, SNil{}, Nil{})
+
 def mail.text(+buf: String) -> List<&2, Inl>:
-  +s = String.reverse(buf)
-  mail.scan(1n+String.length(s), mail.find(s, 0), s, SNil{}, Nil{})
+  mail.text.go(String.contains(buf, "@"), buf)
 
 def mail.nodes(xs: List<&2, Inl>, +buf: String) -> List<&2, Inl>:
   match xs:
@@ -2582,67 +2820,221 @@ def mail.nodes(xs: List<&2, Inl>, +buf: String) -> List<&2, Inl>:
       mail.nodes(rest, buf)
     case Con{IEmph{tag, kids}, rest}:
       List.append(&2, Inl, mail.text(buf), IEmph{tag, mail.nodes(kids, SNil{})} <> mail.nodes(rest, SNil{}))
-    case Con{IHtml{h, p}, rest}:
-      List.append(&2, Inl, mail.text(buf), IHtml{h, p} <> mail.nodes(rest, SNil{}))
+    case Con{x, rest}:
+      List.append(&2, Inl, mail.text(buf), x <> mail.nodes(rest, SNil{}))
+
+def tag.strong(t: Tag) -> Bool:
+  match t:
+    case TStrong{}:
+      True{}
+    case _:
+      False{}
+
+def escaped.pick(amp: Bool, lt: Bool, gt: Bool, quot: Bool, c: U32, out: O.Out) -> O.Out:
+  match amp lt gt quot:
+    case True{} _ _ _:
+      O.put("&amp;", out)
+    case False{} True{} _ _:
+      O.put("&lt;", out)
+    case False{} False{} True{} _:
+      O.put("&gt;", out)
+    case False{} False{} False{} True{}:
+      O.put("&quot;", out)
+    case False{} False{} False{} False{}:
+      O.push(c, out)
+
+def escaped(s: String, out: O.Out) -> O.Out:
+  match s:
+    case SNil{}:
+      out
+    case SCon{Chr{+c}, t}:
+      escaped(t, escaped.pick(eq(c, 38), eq(c, 60), eq(c, 62), eq(c, 34), c, out))
+
+def title.put(t: Maybe<&2, String>, out: O.Out) -> O.Out:
+  match t:
+    case None{}:
+      out
+    case Some{x}:
+      O.push(34, escaped(x, O.put(" title=\"", out)))
+
+def tag.open(skip: Bool, tag: Tag, out: O.Out) -> O.Out:
+  match skip tag:
+    case True{} _:
+      out
+    case False{} TEm{}:
+      O.put("<em>", out)
+    case False{} TStrong{}:
+      O.put("<strong>", out)
+    case False{} TDel{}:
+      O.put("<del>", out)
+
+def tag.close(skip: Bool, tag: Tag, out: O.Out) -> O.Out:
+  match skip tag:
+    case True{} _:
+      out
+    case False{} TEm{}:
+      O.put("</em>", out)
+    case False{} TStrong{}:
+      O.put("</strong>", out)
+    case False{} TDel{}:
+      O.put("</del>", out)
+
+def r.inl(xs: List<&2, Inl>, +o: Opts, +strong: Bool, out: O.Out) -> O.Out:
+  match xs:
+    case Nil{}:
+      out
+    case Con{IText{s}, rest}:
+      r.inl(rest, o, strong, escaped(s, out))
+    case Con{ICode{x}, rest}:
+      r.inl(rest, o, strong, O.put("</code>", escaped(x, O.put("<code>", out))))
+    case Con{IRaw{x}, rest}:
+      r.inl(rest, o, strong, O.put(html_out(o, x), out))
+    case Con{IBr{h}, rest}:
+      r.inl(rest, o, strong, O.put(Bool.pick(String, h, "<br />\n", "\n"), out))
+    case Con{IAuto{h, x}, rest}:
+      a = O.put(url(o.safe(o), h), O.put("<a href=\"", out))
+      r.inl(rest, o, strong, O.put("</a>", escaped(x, O.put("\">", a))))
+    case Con{IImg{d, t, x}, rest}:
+      a = O.put(url(o.safe(o), d), O.put("<img src=\"", out))
+      b = O.push(34, escaped(x, O.put("\" alt=\"", a)))
+      r.inl(rest, o, strong, O.put(" />", title.put(t, b)))
+    case Con{ILink{d, t, kids, x}, rest}:
+      a = O.put(url(o.safe(o), d), O.put("<a href=\"", out))
+      b = O.push(62, title.put(t, O.push(34, a)))
+      r.inl(rest, o, strong, O.put("</a>", r.inl(kids, o, False{}, b)))
+    case Con{IEmph{+tag, kids}, rest}:
+      +isstrong = tag.strong(tag)
+      +skip = o.gfm(o) && strong && isstrong
+      body = r.inl(kids, o, isstrong, tag.open(skip, tag, out))
+      r.inl(rest, o, strong, tag.close(skip, tag, body))
+    case Con{IDelim{c, n, og, op, cl}, rest}:
+      r.inl(rest, o, strong, escaped(rep(c, n), out))
+    case Con{IBrack{img, a, af, m}, rest}:
+      r.inl(rest, o, strong, O.put(Bool.pick(String, img, "![", "["), out))
+    case Con{IMark{}, rest}:
+      r.inl(rest, o, strong, out)
+
+def inl.mail(gfm: Bool, xs: List<&2, Inl>) -> List<&2, Inl>:
+  match gfm:
+    case True{}:
+      mail.nodes(xs, SNil{})
+    case False{}:
+      xs
+
+# A paragraph or heading's text as inlines.
+def inl.nodes(+s: String, refs: List<&2, Ref>, +gfm: Bool) -> List<&2, Inl>:
+  inl.mail(gfm, emph(inl.go(Nat.add(String.length(s), 2n), (Is{s, 10, SNil{}, Nil{}}, Ms{False{}, False{}, False{}, False{}}), 0n, refs, gfm)))
 
 # A paragraph or heading's text as HTML.
-def inline(+s: String, +refs: List<&2, Ref>, +o: Opts) -> String:
-  +xs = emph(inl.go(Nat.add(String.length(s), 2n), Is{s, 10, SNil{}, Nil{}}, 0n, Ms{False{}, False{}, False{}, False{}}, refs, o))
-  r.inl(when(List<&2, Inl>, o.gfm(o), u => mail.nodes(xs, SNil{}), u => xs), o.gfm(o), False{})
+def inline(s: String, refs: List<&2, Ref>, +o: Opts, out: O.Out) -> O.Out:
+  r.inl(inl.nodes(s, refs, o.gfm(o)), o, False{}, out)
 
 # ---- HTML
 
-def cr(+out: String) -> String:
-  Bool.pick(String, String.is_empty(out) || eq(hd(out), 10), out, SCon{'\n', out})
+# A fenced code block's language: its info string up to the first space.
+def code_lang(+info: String) -> String:
+  fst(span(~(c => Bool.not(is_sp(c) || eq(c, 0))), info))
 
-def put(s: String, out: String) -> String:
-  revapp(s, out)
+def code_open(empty: Bool, info: String, out: O.Out) -> O.Out:
+  match empty:
+    case True{}:
+      O.put("<pre><code>", out)
+    case False{}:
+      O.put("\">", escaped(code_lang(info), O.put("<pre><code class=\"language-", out)))
 
-def code_open(+info: String) -> String:
-  +lang = fst(span(~(c => Bool.not(is_sp(c) || eq(c, 0))), info))
-  Bool.pick(String, String.is_empty(info), "<pre><code>", "<pre><code class=\"language-" ++ esc(lang) ++ "\">")
+def list_open(ord: Bool, first: Bool, start: U32, out: O.Out) -> O.Out:
+  match ord first:
+    case False{} _:
+      O.put("<ul>\n", out)
+    case True{} True{}:
+      O.put("<ol>\n", out)
+    case True{} False{}:
+      O.put("\">\n", escaped(U32.show(start), O.put("<ol start=\"", out)))
 
-def list_open(+ord: Bool, +start: U32) -> String:
-  Bool.pick(String, ord, Bool.pick(String, eq(start, 1), "<ol>\n", "<ol start=\"" ++ U32.show(start) ++ "\">\n"), "<ul>\n")
+def h.open(b1: Bool, b2: Bool, b3: Bool, b4: Bool, b5: Bool) -> String:
+  match b1 b2 b3 b4 b5:
+    case True{} _ _ _ _:
+      "<h1>"
+    case False{} True{} _ _ _:
+      "<h2>"
+    case False{} False{} True{} _ _:
+      "<h3>"
+    case False{} False{} False{} True{} _:
+      "<h4>"
+    case False{} False{} False{} False{} True{}:
+      "<h5>"
+    case False{} False{} False{} False{} False{}:
+      "<h6>"
+
+def h.close(b1: Bool, b2: Bool, b3: Bool, b4: Bool, b5: Bool) -> String:
+  match b1 b2 b3 b4 b5:
+    case True{} _ _ _ _:
+      "</h1>\n"
+    case False{} True{} _ _ _:
+      "</h2>\n"
+    case False{} False{} True{} _ _:
+      "</h3>\n"
+    case False{} False{} False{} True{} _:
+      "</h4>\n"
+    case False{} False{} False{} False{} True{}:
+      "</h5>\n"
+    case False{} False{} False{} False{} False{}:
+      "</h6>\n"
 
 # ---- GFM tables
 
+def tbl.open(th: Bool, align: String, out: O.Out) -> O.Out:
+  O.push(62, O.put(align, O.put(Bool.pick(String, th, "<th", "<td"), out)))
 
-# One row's cells, cut or padded with empty cells to the header's width.
-def tbl.row(aligns: List<&2, String>, cs: List<&2, String>, +tag: String, +refs: List<&2, Ref>, +o: Opts) -> String:
+def tbl.close(th: Bool, out: O.Out) -> O.Out:
+  O.put(Bool.pick(String, th, "</th>\n", "</td>\n"), out)
+
+# One row's cells, cut or padded with empty cells to the header's width. th: header cells.
+def tbl.row(aligns: List<&2, String>, cs: List<&2, String>, +th: Bool, +refs: List<&2, Ref>, +o: Opts, out: O.Out) -> O.Out:
   match aligns cs:
     case Nil{} _:
-      ""
-    case Con{+a, ar} Nil{}:
-      "<" ++ tag ++ a ++ "></" ++ tag ++ ">\n" ++ tbl.row(ar, Nil{}, tag, refs, o)
-    case Con{+a, ar} Con{c, cr}:
-      "<" ++ tag ++ a ++ ">" ++ inline(c, refs, o) ++ "</" ++ tag ++ ">\n" ++ tbl.row(ar, cr, tag, refs, o)
+      out
+    case Con{a, ar} Nil{}:
+      tbl.row(ar, Nil{}, th, refs, o, tbl.close(th, tbl.open(th, a, out)))
+    case Con{a, ar} Con{c, cr}:
+      tbl.row(ar, cr, th, refs, o, tbl.close(th, inline(c, refs, o, tbl.open(th, a, out))))
 
-def tbl.rows(rows: List<&2, String>, +aligns: List<&2, String>, +refs: List<&2, Ref>, +o: Opts) -> String:
+def tbl.rows(rows: List<&2, String>, +aligns: List<&2, String>, +refs: List<&2, Ref>, +o: Opts, out: O.Out) -> O.Out:
   match rows:
     case Nil{}:
-      ""
+      O.put("</tbody>\n", out)
     case Con{r, rest}:
-      "<tr>\n" ++ tbl.row(aligns, tbl.cells(r), "td", refs, o) ++ "</tr>\n" ++ tbl.rows(rest, aligns, refs, o)
+      cells = tbl.row(aligns, tbl.cells(r), False{}, refs, o, O.put("<tr>\n", out))
+      tbl.rows(rest, aligns, refs, o, O.put("</tr>\n", cells))
 
-def tbl.html(+head: List<&2, String>, +aligns: List<&2, String>, +rows: List<&2, String>, +refs: List<&2, Ref>, +o: Opts) -> String:
-  +body = Bool.pick(String, List.is_empty(&2, String, rows), "", "<tbody>\n" ++ tbl.rows(rows, aligns, refs, o) ++ "</tbody>\n")
-  "<table>\n<thead>\n<tr>\n" ++ tbl.row(aligns, head, "th", refs, o) ++ "</tr>\n</thead>\n" ++ body ++ "</table>\n"
+def tbl.body(rows: List<&2, String>, aligns: List<&2, String>, refs: List<&2, Ref>, o: Opts, out: O.Out) -> O.Out:
+  match rows:
+    case Nil{}:
+      out
+    case Con{r, rest}:
+      tbl.rows(r <> rest, aligns, refs, o, O.put("<tbody>\n", out))
+
+def tbl.html(head: List<&2, String>, +aligns: List<&2, String>, rows: List<&2, String>, +refs: List<&2, Ref>, +o: Opts, out: O.Out) -> O.Out:
+  cells = tbl.row(aligns, head, True{}, refs, o, O.put("<table>\n<thead>\n<tr>\n", out))
+  O.put("</table>\n", tbl.body(rows, aligns, refs, o, O.put("</tr>\n</thead>\n", cells)))
 
 # A paragraph's text, after pre, in <p> unless tight.
-def r.text(+t: String, +tight: Bool, +refs: List<&2, Ref>, +o: Opts, +pre: String, +out: String) -> String:
-  +h = pre ++ inline(t, refs, o)
-  when(String, tight, u => put(h, out), u => put("</p>\n", put(h, put("<p>", cr(out)))))
+def r.text(t: String, tight: Bool, refs: List<&2, Ref>, o: Opts, pre: String, out: O.Out) -> O.Out:
+  match tight:
+    case True{}:
+      inline(t, refs, o, O.put(pre, out))
+    case False{}:
+      O.put("</p>\n", inline(t, refs, o, O.put(pre, O.put("<p>", O.cr(out)))))
 
-def r.tbl(m: Maybe<&2, Tb>, +t: String, +tight: Bool, +refs: List<&2, Ref>, +o: Opts, +out: String) -> String:
+def r.tbl(m: Maybe<&2, Tb>, t: String, tight: Bool, +refs: List<&2, Ref>, +o: Opts, +out: O.Out) -> O.Out:
   match m:
     case None{}:
       r.text(t, tight, refs, o, "", out)
-    case Some{Tb{+before, head, aligns, rows}}:
-      +o1 = when(String, List.is_empty(&2, String, before), u => out, u => r.text(String.join(before, "\n"), tight, refs, o, "", out))
-      put(tbl.html(head, aligns, rows, refs, o), cr(o1))
+    case Some{Tb{+before, head, delims, rows}}:
+      +o1 = when(O.Out, List.is_empty(&2, String, before), u => out, u => r.text(String.join(before, "\n"), tight, refs, o, "", out))
+      tbl.html(head, tbl.aligns(delims), rows, refs, o, O.cr(o1))
 
-def r.para(gfm: Bool, +t: String, +tight: Bool, +refs: List<&2, Ref>, +o: Opts, +out: String) -> String:
+def r.para(gfm: Bool, +t: String, +tight: Bool, +refs: List<&2, Ref>, +o: Opts, out: O.Out) -> O.Out:
   match gfm:
     case False{}:
       r.text(t, tight, refs, o, "", out)
@@ -2655,42 +3047,42 @@ def task.kind(+gfm: Bool, +t: String) -> U32:
   +box = Bool.pick(U32, String.starts_with(t, "[ ]"), 1, Bool.pick(U32, String.starts_with(t, "[x]") || String.starts_with(t, "[X]"), 2, 0))
   Bool.pick(U32, gfm && ws, box, 0)
 
-def r.first(task: Bool, +k: U32, +t: String, +tight: Bool, +refs: List<&2, Ref>, +o: Opts, +out: String) -> String:
+def r.first(task: Bool, k: U32, t: String, tight: Bool, refs: List<&2, Ref>, +o: Opts, out: O.Out) -> O.Out:
   match task:
     case False{}:
       r.para(o.gfm(o), t, tight, refs, o, out)
     case True{}:
       r.text(" " ++ wsp(String.drop(t, 3n)), tight, refs, o, Bool.pick(String, eq(k, 2), "<input checked=\"\" disabled=\"\" type=\"checkbox\">", "<input disabled=\"\" type=\"checkbox\">"), out)
 
-# out is reversed. tight: these kids are the children of an item in a tight list.
-def r.go(ks: List<&2, Kid>, +tight: Bool, +refs: List<&2, Ref>, +o: Opts, +out: String) -> String:
+# tight: these kids are the children of an item in a tight list.
+def r.go(ks: List<&2, Kid>, +tight: Bool, +refs: List<&2, Ref>, +o: Opts, out: O.Out) -> O.Out:
   match ks:
     case Nil{}:
       out
     case Con{Kid{l, BPara{t}}, rest}:
       r.go(rest, tight, refs, o, r.para(o.gfm(o), t, tight, refs, o, out))
     case Con{Kid{l, BHead{+lv, t}}, rest}:
-      r.go(rest, tight, refs, o, put(">\n", put(U32.show(lv), put("</h", put(inline(t, refs, o), put(">", put(U32.show(lv), put("<h", cr(out)))))))))
-    case Con{Kid{l, BCode{info, t}}, rest}:
-      r.go(rest, tight, refs, o, put("</code></pre>\n", put(esc(t), put(code_open(info), cr(out)))))
+      r.go(rest, tight, refs, o, O.put(h.close(eq(lv, 1), eq(lv, 2), eq(lv, 3), eq(lv, 4), eq(lv, 5)), inline(t, refs, o, O.put(h.open(eq(lv, 1), eq(lv, 2), eq(lv, 3), eq(lv, 4), eq(lv, 5)), O.cr(out)))))
+    case Con{Kid{l, BCode{+info, t}}, rest}:
+      r.go(rest, tight, refs, o, O.put("</code></pre>\n", escaped(t, code_open(String.is_empty(info), info, O.cr(out)))))
     case Con{Kid{l, BHtml{t}}, rest}:
-      r.go(rest, tight, refs, o, cr(put(html_out(o, t), cr(out))))
+      r.go(rest, tight, refs, o, O.cr(O.put(html_out(o, t), O.cr(out))))
     case Con{Kid{l, BRule{}}, rest}:
-      r.go(rest, tight, refs, o, put("<hr />\n", cr(out)))
+      r.go(rest, tight, refs, o, O.put("<hr />\n", O.cr(out)))
     case Con{Kid{l, BQuote{inner}}, rest}:
-      r.go(rest, tight, refs, o, put("</blockquote>\n", cr(r.go(inner, False{}, refs, o, put("<blockquote>\n", cr(out))))))
-    case Con{Kid{l, BList{+ord, start, lt, items}}, rest}:
-      r.go(rest, tight, refs, o, put(Bool.pick(String, ord, "</ol>\n", "</ul>\n"), r.go(items, lt, refs, o, put(list_open(ord, start), cr(out)))))
+      r.go(rest, tight, refs, o, O.put("</blockquote>\n", O.cr(r.go(inner, False{}, refs, o, O.put("<blockquote>\n", O.cr(out))))))
+    case Con{Kid{l, BList{+ord, +start, lt, items}}, rest}:
+      r.go(rest, tight, refs, o, O.put(Bool.pick(String, ord, "</ol>\n", "</ul>\n"), r.go(items, lt, refs, o, list_open(ord, eq(start, 1), start, O.cr(out)))))
     case Con{Kid{l, BItem{k, s, Con{Kid{l2, BPara{+t}}, more}}}, rest}:
       +tk = task.kind(o.gfm(o), t)
-      +first = r.first(Bool.not(eq(tk, 0)), tk, t, tight, refs, o, put("<li>", cr(out)))
-      r.go(rest, tight, refs, o, put("</li>\n", r.go(more, tight, refs, o, first)))
+      first = r.first(Bool.not(eq(tk, 0)), tk, t, tight, refs, o, O.put("<li>", O.cr(out)))
+      r.go(rest, tight, refs, o, O.put("</li>\n", r.go(more, tight, refs, o, first)))
     case Con{Kid{l, BItem{k, s, inner}}, rest}:
-      r.go(rest, tight, refs, o, put("</li>\n", r.go(inner, tight, refs, o, put("<li>", cr(out)))))
+      r.go(rest, tight, refs, o, O.put("</li>\n", r.go(inner, tight, refs, o, O.put("<li>", O.cr(out)))))
 
 def render(+o: Opts, r: List<&2, Kid> & List<&2, Ref>) -> String:
   (ks, refs) = r
-  String.reverse(r.go(ks, False{}, refs, o, SNil{}))
+  O.finish(r.go(ks, False{}, refs, o, O.Empty{}))
 
 # Markdown to HTML with options: o.safe for untrusted input, o.gfm for GitHub tables, task lists, strikethrough, extended autolinks, and the tag filter.
 def to_html_with(+o: Opts, s: String) -> String:

@@ -1,6 +1,6 @@
 import Base
-import ./planner.bend as P
-import bend-kit-collections@0.1.6.0/LAWS.bend as Col
+import ./pure.bend as P
+import bend-kit-collections@0.4.2.0/LAWS.bend as Col
 
 # Every member of s has all its prerequisites in s.
 def closed(~K: Data, ~eq: K -> K -> Bool, xs: List<&2, K>, +g: List<&2, P.Node<K>>, +s: List<&2, K>) -> Bool:
@@ -400,6 +400,26 @@ law exec_fresh:
   for hx: {P.status(~K, ~eq, run(~K, ~eq, p, g, stale, rs), x) == Some{P.Fresh{}} : Maybe<&2, P.Status>}
   {P.member(~K, ~eq, stale, x) == False{} : Bool}
 
+# A non-stale node with successful prerequisites is reused, including when
+# every prerequisite is Fresh. Later work cannot replace its status.
+law exec_reuse:
+  for ~K: Data
+  for ~eq: K -> K -> Bool
+  for ~sound: @x: K -> @y: K -> {eq(x, y) == True{} : Bool} -> {x == y : K}
+  for ~refl: @x: K -> {eq(x, x) == True{} : Bool}
+  for x: K
+  for t: List<&2, K>
+  for g: List<&2, P.Node<K>>
+  for stale: List<&2, K>
+  for st: List<&2, P.Entry<K>>
+  for rs: List<&2, Bool>
+  for ds: List<&2, K>
+  for hn: {P.status(~K, ~eq, st, x) == None{} : Maybe<&2, P.Status>}
+  for hd: {P.deps(~K, ~eq, g, x) == Some{ds} : Maybe<&2, List<&2, K>>}
+  for hs: {P.member(~K, ~eq, stale, x) == False{} : Bool}
+  for hr: {P.ready(~K, ~eq, ds, st) == True{} : Bool}
+  {P.status(~K, ~eq, P.exec(~K, ~eq, x <> t, g, stale, st, rs), x) == Some{P.Fresh{}} : Maybe<&2, P.Status>}
+
 # Parallel execution
 # ------------------
 # These hold for every node list p, stale set, limit, and order of finishes es.
@@ -567,49 +587,91 @@ law par_index:
   {P.par.fast(~K, ~eq, ~cmp, es, p, P.gidx(~K, ~cmp, g), P.idx(~K, ~cmp, stale), limit, P.lift(~K, ~cmp, pool))
    == P.lift(~K, ~cmp, P.par(~K, ~eq, es, p, g, stale, limit, pool)) : P.FPool<K>}
 
-# The diamond with room for two: base runs alone, lib and gen run together, then app.
-law fixture_par:
-  {prun(~String, ~String.eq, [P.Fin{"base", True{}}, P.Fin{"gen", True{}}, P.Fin{"lib", True{}}, P.Fin{"app", True{}}],
-     ["base", "lib", "gen", "app"], [P.Node{"app", ["lib", "gen"]}, P.Node{"lib", ["base"]}, P.Node{"gen", ["base"]}, P.Node{"base", []}],
-     ["base", "lib", "gen", "app"], 2n)
-   == P.Pool{[P.Entry{"app", P.Built{}}, P.Entry{"lib", P.Built{}}, P.Entry{"gen", P.Built{}}, P.Entry{"base", P.Built{}}], Nil{}, ["app", "gen", "lib", "base"]}
-   : P.Pool<String>}
+# A finish must still be in the stream when its command starts. Extra
+# finishes are allowed, including finishes ignored before a command starts.
+def finish_keys(-K: Data, es: List<&2, P.Fin<K>>) -> List<&2, K>:
+  match es:
+    case Nil{}: Nil{}
+    case Con{P.Fin{x, _}, t}: x <> finish_keys(K, t)
 
-# Fixtures
-# --------
-# A diamond: app requires lib and gen, and both require base.
+def covers_at(step: P.Step, has_finish: Bool, wait: Unit -> Bool, advance: Unit -> Bool) -> Bool:
+  match step:
+    case P.PWait{}: wait(Unit{})
+    case P.PStart{}: Bool.and(has_finish, advance(Unit{}))
+    case _: advance(Unit{})
 
-def diamond() -> List<&2, P.Node<String>>:
-  [P.Node{"app", ["lib", "gen"]}, P.Node{"lib", ["base"]}, P.Node{"gen", ["base"]}, P.Node{"base", []},
-   P.Node{"a", ["b"]}, P.Node{"b", ["c"]}, P.Node{"c", ["a"]}, P.Node{"bad", ["nope"]}]
+def covers_starts(
+  ~K: Data, ~eq: K -> K -> Bool, es: List<&2, P.Fin<K>>, p: List<&2, K>,
+  +g: List<&2, P.Node<K>>, +stale: List<&2, K>, +limit: Nat, +pool: P.Pool<K>
+) -> Bool:
+  match es:
+    case Nil{}:
+      match p:
+        case Nil{}: True{}
+        case Con{+x, +t}:
+          +step = P.decide.par(~K, ~eq, g, stale, limit, pool, x)
+          covers_at(step, False{}, u => True{},
+            u => covers_starts(~K, ~eq, Nil{}, t, g, stale, limit, P.apply(K, step, pool, x)))
+    case Con{+e, +r}:
+      match p:
+        case Nil{}: covers_starts(~K, ~eq, r, Nil{}, g, stale, limit, P.finish(~K, ~eq, pool, e))
+        case Con{+x, +t}:
+          +step = P.decide.par(~K, ~eq, g, stale, limit, pool, x)
+          covers_at(step, P.member(~K, ~eq, finish_keys(K, e <> r), x),
+            u => covers_starts(~K, ~eq, r, x <> t, g, stale, limit, P.finish(~K, ~eq, pool, e)),
+            u => covers_starts(~K, ~eq, e <> r, t, g, stale, limit, P.apply(K, step, pool, x)))
 
-def order() -> List<&2, String>:
-  ["base", "lib", "gen", "app"]
+law par_drains:
+  for ~K: Data
+  for ~eq: K -> K -> Bool
+  for ~sound: @x: K -> @y: K -> {eq(x, y) == True{} : Bool} -> {x == y : K}
+  for ~refl: @x: K -> {eq(x, x) == True{} : Bool}
+  for es: List<&2, P.Fin<K>>
+  for p: List<&2, K>
+  for g: List<&2, P.Node<K>>
+  for stale: List<&2, K>
+  for limit: Nat
+  for hs: {covers_starts(~K, ~eq, es, p, g, stale, limit, P.Pool{Nil{}, Nil{}, Nil{}}) == True{} : Bool}
+  {running(K, prun(~K, ~eq, es, p, g, stale, limit)) == Nil{} : List<&2, K>}
 
-law fixture_plan:
-  {P.plan(~String, ~String.eq, diamond(), ["app"]) == Done{order()} : Result<&2, &2, P.Error<String>, List<&2, String>>}
+# Feed the sequential executor the same command outcomes, by key, in the
+# order it executes those commands (not in parallel finish order).
+def command_result(a: P.Action, result: Bool, rest: List<&2, Bool>) -> List<&2, Bool>:
+  match a:
+    case P.Run{}: result <> rest
+    case _: rest
 
-# A target that another target requires comes once.
-law fixture_plan_shared:
-  {P.plan(~String, ~String.eq, diamond(), ["lib", "app", "base"]) == Done{order()} : Result<&2, &2, P.Error<String>, List<&2, String>>}
+def keyed_inputs(
+  ~K: Data, ~eq: K -> K -> Bool, ~ok: K -> Bool, p: List<&2, K>,
+  +g: List<&2, P.Node<K>>, +stale: List<&2, K>, +st: List<&2, P.Entry<K>>
+) -> List<&2, Bool>:
+  match p:
+    case Nil{}: Nil{}
+    case Con{+x, t}:
+      +a = P.decide(~K, ~eq, g, stale, st, x)
+      +b = ok(x)
+      command_result(a, b, keyed_inputs(~K, ~eq, ~ok, t, g, stale, P.step(K, a, st, x, b <> Nil{})))
 
-law fixture_cycle:
-  {P.plan(~String, ~String.eq, diamond(), ["app", "b"]) == Fail{P.Cycle{["b", "c", "a", "b"]}} : Result<&2, &2, P.Error<String>, List<&2, String>>}
+def finishes_agree(~K: Data, ~ok: K -> Bool, es: List<&2, P.Fin<K>>) -> Type:
+  match es:
+    case Nil{}: Unit
+    case Con{P.Fin{x, got}, t}: {got == ok(x) : Bool} & finishes_agree(~K, ~ok, t)
 
-law fixture_missing:
-  {P.plan(~String, ~String.eq, diamond(), ["bad"]) == Fail{P.Missing{"nope", ["bad"]}} : Result<&2, &2, P.Error<String>, List<&2, String>>}
-
-# A change to gen makes gen and app stale, not lib or base.
-law fixture_stale:
-  {P.invalidate(~String, ~String.eq, order(), diamond(), ["gen"]) == ["app", "gen"] : List<&2, String>}
-
-law fixture_reuse:
-  {run(~String, ~String.eq, order(), diamond(), ["app", "gen"], [True{}, True{}])
-   == [P.Entry{"app", P.Built{}}, P.Entry{"gen", P.Built{}}, P.Entry{"lib", P.Fresh{}}, P.Entry{"base", P.Fresh{}}]
-   : List<&2, P.Entry<String>>}
-
-# gen fails, so app does not run.
-law fixture_failure:
-  {run(~String, ~String.eq, order(), diamond(), order(), [True{}, True{}, False{}, True{}])
-   == [P.Entry{"app", P.Skipped{}}, P.Entry{"gen", P.Failed{}}, P.Entry{"lib", P.Built{}}, P.Entry{"base", P.Built{}}]
-   : List<&2, P.Entry<String>>}
+# Parallel status order records finish chronology; equality is by key.
+law par_sequential:
+  for ~K: Data
+  for ~eq: K -> K -> Bool
+  for ~sound: @x: K -> @y: K -> {eq(x, y) == True{} : Bool} -> {x == y : K}
+  for ~refl: @x: K -> {eq(x, x) == True{} : Bool}
+  for ~ok: K -> Bool
+  for es: List<&2, P.Fin<K>>
+  for p: List<&2, K>
+  for g: List<&2, P.Node<K>>
+  for stale: List<&2, K>
+  for limit: Nat
+  for x: K
+  for hl: {P.le(1n, limit) == True{} : Bool}
+  for hc: {covers_starts(~K, ~eq, es, p, g, stale, limit, P.Pool{Nil{}, Nil{}, Nil{}}) == True{} : Bool}
+  for he: finishes_agree(~K, ~ok, es)
+  {P.status(~K, ~eq, run(~K, ~eq, p, g, stale, keyed_inputs(~K, ~eq, ~ok, p, g, stale, Nil{})), x) ==
+    P.status(~K, ~eq, statuses(K, prun(~K, ~eq, es, p, g, stale, limit)), x) : Maybe<&2, P.Status>}

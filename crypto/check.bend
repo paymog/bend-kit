@@ -128,6 +128,9 @@ def pem.rsa.priv.pkcs1() -> Bytes.Bytes:
 def pem.rsa.pub() -> Bytes.Bytes:
   txt("-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAofgWCuLjybRlzo0tZWJj\nNiuSfb4p4fAkd/wWJcyQoTbji9k0l8W26mPddxHmfHQp+Vaw+4qPCJrcS2mJPMEz\nP1Pt0Bm4d4QlL+yRT+SFd2lZS+pCgNMsD1W/YpRPEwOWvG6b32690r2jZ47soMZo\n9wGzjb/7OMg0LOL+bSf63kpaSHSXndS5z5rexMdbBYUsLA9e+KXBdQOS+UTo7WTB\nEMa2R2CapHg665xsmtdVMTBQY4uDZlxvb3qCo5ZwKh9kG4LT6/I5IhlJH7aGhyxX\nFvUK+DWNmoudF8NAco9/h9iaGNj8q2ethFkMLs91kzk2PAcDTW9gb54h4FRWyuXp\noQIDAQAB\n-----END PUBLIC KEY-----\n")
 
+def pem.rsa.other.pub() -> Bytes.Bytes:
+  txt("-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2RnuzlbGsG7pQQK82lOw\n+XkbXr4yJG2en88zUt9C9h5ucd+oMX5wqLany/R5PV6UKYtnsYiYxBBoy71Zs7Ho\nNTtZ+U2SR7LY5HBLljIG/3M4cVBbhZJR/Jnx2u2j6o1R90ljSJO/K/iBLtULb5hu\nG41S0/HXuIJKuD0QoBmMwcFFn7RnE50MI6GkoaZy1HDbgz1skEJvmWDLt2n1Vu5V\n1dTgoU6CuNDbacHbpFP0dRiDiTqv25DmIEZtqVONCnGUQT9H9WJ8Dofhfz4ye/X4\nt0LnUzRh8uiKTzu20sWHHXIoFdE5LOP0gF+nLQNTUyp2nvrifDwUX/8AkcymG8lm\nRQIDAQAB\n-----END PUBLIC KEY-----\n")
+
 def pem.ec.priv() -> Bytes.Bytes:
   txt("-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgjpsQnnGQmL+YBIff\nH1136cspYG6+0iY7X1fCE9+E9LKhRANCAAR/zc4ncPbEXUGDy+5v20t7WAczNXvp\n7xO6z248e9FURcfxRM0bvZt+hyzf7bnuufSzaV1uqQskrYpGIyiFiOWt\n-----END PRIVATE KEY-----\n")
 
@@ -259,6 +262,13 @@ def sigs() -> IO(Unit):
     got("rs256 sign pkcs1", Bytes.to_hex(vec.rs.sig()), b)
     c : Result<&1, &1, U32 & String, Bool> <- ver.run(True{}, "SHA256", pem.rsa.pub(), rs.in(), vec.rs.sig())
     verify.is("rs256 verify", True{}, c)
+    # verify keeps the last public key: a new key, a bad key, and the first key again must each count.
+    c2 : Result<&1, &1, U32 & String, Bool> <- ver.run(True{}, "SHA256", pem.rsa.other.pub(), rs.in(), vec.rs.sig())
+    verify.is("rs256 other key of the same length", False{}, c2)
+    c3 : Result<&1, &1, U32 & String, Bool> <- ver.run(True{}, "SHA256", txt("not a key"), rs.in(), vec.rs.sig())
+    rejects("rsa verify with junk key", c3)
+    c4 : Result<&1, &1, U32 & String, Bool> <- ver.run(True{}, "SHA256", pem.rsa.pub(), rs.in(), vec.rs.sig())
+    verify.is("rs256 first key again", True{}, c4)
     d : Result<&1, &1, U32 & String, Bool> <- jwk.run(True{}, "SHA256", vec.n(), vec.e(), rs.in(), vec.rs.sig())
     verify.is("rs256 verify jwk", True{}, d)
     e : Result<&1, &1, U32 & String, Bool> <- ver.run(True{}, "SHA256", pem.rsa.pub(), es.in(), vec.rs.sig())
@@ -314,11 +324,23 @@ def main() -> IO(Unit):
     dg(~C.sha1.words, "sha1 empty", "da39a3ee5e6b4b0d3255bfef95601890afd80709", txt(""))
     dg(~C.sha1.words, "sha1 448", "84983e441c3bd26ebaae4aa1f95129e5e54670f1", txt("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"))
     dg(~C.sha256.words, "sha256 abc", "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", txt("abc"))
+    dg(~C.sha256.words, "sha256 abcd", "88d4266fd4e6338d13b845fcf289579d209c897823b9217da3e161936f031589", txt("abcd"))
+    dg(~C.sha256.words, "sha256 abcde", "36bbe50ed96841d10443bcb670d6554f0a34b761be67ec9c4a8ad2c0c44ca42c", txt("abcde"))
+    dg(~C.sha256.words, "sha256 abcdef", "bef57ec7f53a6d40beb640a780a639c83bc29ac8a9816f1fc6c5c6dcd93c4721", txt("abcdef"))
+    pbkdf2("SHA256", "pbkdf2 n = 4", "55ac046e", txt("passwd"), txt("salt"), 1, 4)
+    pbkdf2("SHA256", "pbkdf2 n = 5", "55ac046e56", txt("passwd"), txt("salt"), 1, 5)
+    pbkdf2("SHA256", "pbkdf2 n = 6", "55ac046e56e3", txt("passwd"), txt("salt"), 1, 6)
+    pbkdf2("SHA256", "pbkdf2 n = 7", "55ac046e56e308", txt("passwd"), txt("salt"), 1, 7)
     dg(~C.sha256.words, "sha256 empty", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", txt(""))
     dg(~C.sha256.words, "sha256 448", "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1", txt("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"))
     dg(~C.sha512.words, "sha512 abc", "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f", txt("abc"))
     dg(~C.sha512.words, "sha512 empty", "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e", txt(""))
     dg(~C.sha512.words, "sha512 896", "8e959b75dae313da8cf4f72814fc143f8f7779c6eb9f7fa17299aeadb6889018501d289e4900f7e4331b99dec4b5433ac7d329eeb6dd26545e96e55b874be909", txt("abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjklmnopqklmnopqrlmnopqrsmnopqrstnopqrstu"))
+    # RIPEMD-160 paper (Dobbertin, Bosselaers, Preneel) vectors; HASH160 of the BIP32 vector 1 master public key.
+    dg(~C.ripemd160.words, "ripemd160 empty", "9c1185a5c5e9fc54612808977ee8f548b2258d31", txt(""))
+    dg(~C.ripemd160.words, "ripemd160 abc", "8eb208f7e05d987a9b044a8e98c6b087f15a0bfc", txt("abc"))
+    dg(~C.ripemd160.words, "ripemd160 448", "12a053384a9c0c88e405a06c27dcf49ada62eb2b", txt("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"))
+    dg(~C.hash160.words, "hash160 bip32 m", "3442193e1bb70916e914552172cd4e2dbc9df811", hex("0339a36013301597daef41fbe593a02cc513d0b55527ec2df1050e2e8ff49c85c2"))
     # RFC 4231 §4.2-4.8; case 5 truncates the output, so it is left out.
     mac("SHA256", "hmac256 case 1", "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7", hex(String.repeat("0b", 20n)), txt("Hi There"))
     mac("SHA512", "hmac512 case 1", "87aa7cdea5ef619d4ff0b4241a1d6cb02379f4e2ce4ec2787ad0b30545e17cdedaa833b7d6b8a702038b274eaea3f4e4be9d914eeb61f1702e696c203a126854", hex(String.repeat("0b", 20n)), txt("Hi There"))

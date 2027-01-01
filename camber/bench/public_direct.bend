@@ -1,13 +1,13 @@
 import Base
 import ./public_app.bend as A
 import ./public_main.bend as M
-import bend-kit-camber@0.19.2.3/camber.bend as C
-import bend-kit-http@0.45.1.2/http.bend as Http
-import bend-kit-http@0.45.1.2/pure.bend as Pure
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
-import bend-kit-time@0.3.0.6/pure.bend as Time
-import bend-kit-int@0.2.0.0/int.bend as Int
-import bend-kit-files@0.4.0.3/files.bend as F
+import bend-kit-camber@0.24.1.0/camber.bend as C
+import bend-kit-http@0.50.7.0/http.bend as Http
+import bend-kit-http@0.50.7.0/pure.bend as Pure
+import bend-kit-bytes@0.4.6.0/bytes.bend as B
+import bend-kit-time@0.6.4.0/pure.bend as Time
+import bend-kit-int@0.3.3.0/int.bend as Int
+import bend-kit-files@0.6.5.0/files.bend as F
 
 def payload(label: String) -> Pure.Body:
   match label:
@@ -24,14 +24,14 @@ def response(res: Pure.Res) -> U32:
 def dispatched(completion: C.Completion<U32, U32>) -> U32:
   C.Completed{state, res, entered, mapped, stopped} = completion
   response(res)
-def camber(n: Nat, +app: C.Application<A.Action, A.Config, C.Policy<U32>>, +settings: A.Config, +label: String, +verb: String, +path: String, +headers: Map<&2, List<&2, String>>, total: U32) -> IO(U32):
+def camber(n: Nat, +app: C.Application<A.Action, A.Config, C.Policy<U32>>, +settings: A.Config, +label: String, +verb: String, +path: String, +headers: Pure.Headers, total: U32) -> IO(U32):
   match n:
     case 0n: IO.pure(U32, total)
     case 1n+p:
       do IO<U32>:
         completion : C.Completion<U32, U32> <- C.dispatch(~A.Action, ~U32, ~A.Config, ~String, ~U32, ~A.Config, ~A.before, ~A.after, ~A.run, ~A.mapper, ~A.notify, ~A.report, settings, C.access.disabled(~A.Config, settings), app, 0, Pure.Req{verb, path, headers, payload(label)})
         camber(p, app, settings, label, verb, path, headers, (total + dispatched(completion) : U32))
-def raw(n: Nat, +context: M.Raw, +label: String, +verb: String, +path: String, +headers: Map<&2, List<&2, String>>, total: U32) -> IO(U32):
+def raw(n: Nat, +context: M.Raw, +label: String, +verb: String, +path: String, +headers: Pure.Headers, total: U32) -> IO(U32):
   match n:
     case 0n: IO.pure(U32, total)
     case 1n+p:
@@ -41,7 +41,7 @@ def raw(n: Nat, +context: M.Raw, +label: String, +verb: String, +path: String, +
 def report(elapsed: Time.Duration, sum: U32) -> IO(Unit):
   Time.Duration{seconds, nanos} = elapsed
   IO.print("DIRECT\t" ++ Int.I64.show(seconds) ++ "\t" ++ U32.show(nanos) ++ "\t" ++ U32.show(sum))
-def registered(result: Result<&2, &2, C.RegistrationError, C.Application<A.Action, A.Config, C.Policy<U32>>>, +settings: A.Config, +label: String, +verb: String, +path: String, +headers: Map<&2, List<&2, String>>, count: U32) -> IO(Unit):
+def registered(result: Result<&2, &2, C.RegistrationError, C.Application<A.Action, A.Config, C.Policy<U32>>>, +settings: A.Config, +label: String, +verb: String, +path: String, +headers: Pure.Headers, count: U32) -> IO(Unit):
   match result:
     case Fail{error}: IO.die(Unit, 1, "construction failed")
     case Done{+app}:
@@ -51,13 +51,13 @@ def registered(result: Result<&2, &2, C.RegistrationError, C.Application<A.Actio
         sum : U32 <- camber(U32.to_nat(count), app, settings, label, verb, path, headers, 0)
         finish : Time.Duration <- Http.clock.mono()
         report(Time.Duration.sub(finish, start), sum)
-def headers() -> Map<&2, List<&2, String>>:
+def headers() -> Pure.Headers:
   Pure.set(Pure.set(Pure.empty(), "authorization", "Bearer alice"), "content-type", "application/json")
 def timed(mode: String, count: U32, profile: U32, +label: String, +verb: String, +path: String, +settings: A.Config) -> IO(Unit):
   match mode:
     case "raw":
       do IO<Unit>:
-        +fields : Map<&2, List<&2, String>> = headers()
+        +fields : Pure.Headers = headers()
         +context : M.Raw <- M.raw(profile, settings)
         warm : U32 <- raw(10n, context, label, verb, path, fields, 0)
         start : Time.Duration <- Http.clock.mono()
@@ -76,7 +76,7 @@ def write(file: File, body: Pure.Body) -> IO(Unit):
   do IO<Unit>:
     result : File & Result<&1, &1, (U32 & String), Unit> <- F.write.words(file, length, words)
     written(result)
-def emit.sized(status: U32, +fields: Map<&2, List<&2, String>>, output: String, pair: Pure.Body & U32) -> IO(Unit):
+def emit.sized(status: U32, +fields: Pure.Headers, output: String, pair: Pure.Body & U32) -> IO(Unit):
   (body, length) = pair
   do IO<Unit>:
     IO.print("PARITY\t" ++ U32.show(status) ++ "\t" ++ U32.show(length))

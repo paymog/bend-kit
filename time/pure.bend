@@ -1,8 +1,8 @@
 # Clocks, Duration and Instant, Gregorian dates, RFC 3339 and HTTP-date text, and TZif time zones. Source: https://github.com/paymog/bend-kit/tree/main/time
 import Base
-import bend-kit-int@0.2.0.0/int.bend as Int
-import bend-kit-fmt@0.1.0.0/fmt.bend as Fmt
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-int@0.3.3.0/int.bend as Int
+import bend-kit-fmt@0.1.1.0/fmt.bend as Fmt
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
 # secs + nanos / 10^9 seconds, with nanos below 10^9: -0.5 s is Duration{-1, 500000000}.
 type Duration is Data:
@@ -24,13 +24,11 @@ def i64(x: U32) -> Int.I64:
 
 # The signed 32-bit value of x, widened.
 def i64s(x: U32) -> Int.I64:
-  match x:
-    case U32{w}:
-      Int.I64{Int.Int.sext(64n, 32n, w)}
+  Int.I64.from_i32(Int.I32.from_u32(x))
 
 # hi * 2^32 + lo, as the bits of an I64.
 def i64.of(hi: U32, lo: U32) -> Int.I64:
-  Int.I64.or(Int.I64.shl(i64(hi), 32n), i64(lo))
+  Int.I64{Int.W64{hi, lo}}
 
 # Duration
 # --------
@@ -255,12 +253,15 @@ def DateTime.floor(neg: Bool, q: Int.I64, r: Int.I64, n: U32) -> Maybe<&2, DateT
     case False{}:
       DateTime.at(Date.of_days(q), Int.I64.to_u32(r), n)
 
+def DateTime.split(qr: Int.W64 & Int.W64, n: U32) -> Maybe<&2, DateTime>:
+  (q, +r) = qr
+  DateTime.floor(Int.I64.is_neg(Int.I64{r}), Int.I64{q}, Int.I64{r}, n)
+
 # The UTC date and time of i, or None outside years 0 to 9999.
 def DateTime.of_instant(i: Instant) -> Maybe<&2, DateTime>:
   match i:
-    case Instant{+s, n}:
-      +r = Int.I64.mod(s, i64(86400))
-      DateTime.floor(Int.I64.is_neg(r), Int.I64.div(s, i64(86400)), r, n)
+    case Instant{Int.I64{s}, n}:
+      DateTime.split(Int.W64.divmod(True{}, s, Int.W64{0, 86400}), n)
 
 # Text
 # ----
@@ -299,14 +300,29 @@ def frac.go(f: Nat, z: Bool, +n: U32, +w: Nat) -> String:
         case False{}:
           pad(n, w)
 
+def frac.if(zero: Bool, +n: U32) -> String:
+  match zero:
+    case True{}: ""
+    case False{}: SCon{'.', frac.go(8n, U32.is_eq((n % 10 : U32), 0), n, 9n)}
+
 def frac(+n: U32) -> String:
-  Bool.pick(String, U32.is_eq(n, 0), "", SCon{'.', frac.go(8n, U32.is_eq((n % 10 : U32), 0), n, 9n)})
+  frac.if(U32.is_eq(n, 0), n)
+
+# Prepend at least w digits. Keep any higher digits for unchecked DateTime values.
+def field(w: Nat, +x: U32, tail: String) -> String:
+  match w:
+    case 0n: U32.show.go(10n, x, tail)
+    case 1n+k: field(k, (x / 10 : U32), SCon{Chr{(48 + x % 10 : U32)}, tail})
 
 def DateTime.rfc3339(t: DateTime) -> String:
   match t:
     case DateTime{Date{y, mo, d}, h, mi, s, n}:
-      String.concat([pad(y, 4n), "-", pad(mo, 2n), "-", pad(d, 2n), "T", pad(h, 2n), ":",
-        pad(mi, 2n), ":", pad(s, 2n), frac(n), "Z"])
+      seconds = field(2n, s, frac(n) ++ "Z")
+      minutes = field(2n, mi, SCon{':', seconds})
+      hours = field(2n, h, SCon{':', minutes})
+      day = field(2n, d, SCon{'T', hours})
+      month = field(2n, mo, SCon{'-', day})
+      field(4n, y, SCon{'-', month})
 
 def fmt.map(~f: DateTime -> String, m: Maybe<&2, DateTime>) -> Maybe<&2, String>:
   match m:
@@ -505,31 +521,65 @@ def rfc3339.shift(m: Maybe<&2, Instant>, +west: U32, +hh: U32, +mm: U32) -> Mayb
       Bool.pick(Maybe<&2, Instant>, Bool.and(U32.is_le(hh, 23), U32.is_le(mm, 59)),
         Some{Instant.add(i, Bool.pick(Duration, U32.is_eq(west, 1), off, Duration.neg(off)))}, None{})
 
+# mk already validated the nanoseconds. A zero offset needs no normalization.
+def rfc3339.offset(utc: Bool, m: Maybe<&2, Instant>, west: U32, hh: U32, mm: U32) -> Maybe<&2, Instant>:
+  match utc:
+    case True{}: m
+    case False{}: rfc3339.shift(m, west, hh, mm)
+
 def rfc3339.fin(p: P) -> Maybe<&2, Instant>:
   match p:
-    case P{Con{mm, Con{hh, Con{west, Con{n, Con{s, Con{mi, Con{h, Con{d, Con{mo, Con{y, Nil{}}}}}}}}}}}, SNil{}}:
-      rfc3339.shift(mk(DateTime{Date{y, mo, d}, h, mi, s, n}), west, hh, mm)
+    case P{Con{+mm, Con{+hh, Con{west, Con{n, Con{s, Con{mi, Con{h, Con{d, Con{mo, Con{y, Nil{}}}}}}}}}}}, SNil{}}:
+      rfc3339.offset(Bool.and(U32.is_zero(hh), U32.is_zero(mm)),
+        mk(DateTime{Date{y, mo, d}, h, mi, s, n}), west, hh, mm)
     case _:
       None{}
+
+def next(~f: P -> Maybe<&2, Instant>, m: Maybe<&2, P>) -> Maybe<&2, Instant>:
+  match m:
+    case None{}: None{}
+    case Some{p}: f(p)
+
+def rfc3339.zone(p: P) -> Maybe<&2, Instant>:
+  next(~rfc3339.fin, zone(p))
+
+def rfc3339.fraction(p: P) -> Maybe<&2, Instant>:
+  next(~rfc3339.zone, secfrac(p))
+
+def rfc3339.seconds(p: P) -> Maybe<&2, Instant>:
+  next(~rfc3339.fraction, num(2n, p))
+
+def rfc3339.before_seconds(p: P) -> Maybe<&2, Instant>:
+  next(~rfc3339.seconds, lit(58, p))
+
+def rfc3339.minutes(p: P) -> Maybe<&2, Instant>:
+  next(~rfc3339.before_seconds, num(2n, p))
+
+def rfc3339.before_minutes(p: P) -> Maybe<&2, Instant>:
+  next(~rfc3339.minutes, lit(58, p))
+
+def rfc3339.clock(p: P) -> Maybe<&2, Instant>:
+  next(~rfc3339.before_minutes, num(2n, p))
+
+def rfc3339.before_clock(p: P) -> Maybe<&2, Instant>:
+  next(~rfc3339.clock, lit2(84, 116, p))
+
+def rfc3339.day(p: P) -> Maybe<&2, Instant>:
+  next(~rfc3339.before_clock, num(2n, p))
+
+def rfc3339.before_day(p: P) -> Maybe<&2, Instant>:
+  next(~rfc3339.day, lit(45, p))
+
+def rfc3339.month(p: P) -> Maybe<&2, Instant>:
+  next(~rfc3339.before_day, num(2n, p))
+
+def rfc3339.before_month(p: P) -> Maybe<&2, Instant>:
+  next(~rfc3339.month, lit(45, p))
 
 # An RFC 3339 date-time (§5.6), such as 1985-04-12T23:20:50.52Z or 1996-12-19T16:39:57-08:00.
 # T and Z may be lowercase. A leap second (:60) is refused, as Instant has none.
 def rfc3339.parse(s: String) -> Maybe<&2, Instant>:
-  do Maybe<&2, Instant>:
-    a : P <- num(4n, P{Nil{}, s})
-    b : P <- lit(45, a)
-    c : P <- num(2n, b)
-    d : P <- lit(45, c)
-    e : P <- num(2n, d)
-    f : P <- lit2(84, 116, e)
-    g : P <- num(2n, f)
-    h : P <- lit(58, g)
-    i : P <- num(2n, h)
-    j : P <- lit(58, i)
-    k : P <- num(2n, j)
-    l : P <- secfrac(k)
-    m : P <- zone(l)
-    rfc3339.fin(m)
+  next(~rfc3339.before_month, num(4n, P{Nil{}, s}))
 
 def http_date.fin(p: P) -> Maybe<&2, Instant>:
   match p:
@@ -573,101 +623,204 @@ type Trans is Data:
 type Zone is Data:
   Zone{trans: List<&2, Trans>, types: List<&2, Ttype>, tz: String}
 
-# n bytes of a byte string, big-endian.
-def be(n: Nat, s: String, +acc: U32) -> U32:
-  match n:
-    case 0n:
-      acc
-    case 1n+k:
-      match s:
-        case SNil{}:
-          acc
-        case SCon{Chr{c}, t}:
-          be(k, t, ((acc << 8n) .|. c : U32))
+# An octet or a big-endian word at i, or 0 past the end.
+def tzif.or0(r: Bytes.Bytes & Maybe<&2, U32>) -> Bytes.Bytes & U32:
+  (b, m) = r
+  (b, Maybe.default(&2, U32, m, 0))
 
-def be32(+s: String, n: Nat) -> U32:
-  be(4n, String.drop(s, n), 0)
+def tzif.u8(b: Bytes.Bytes, +i: U32) -> Bytes.Bytes & U32:
+  tzif.or0(Bytes.get(b, i))
 
-def u8(+s: String, n: Nat) -> U32:
-  be(1n, String.drop(s, n), 0)
+def tzif.be32(b: Bytes.Bytes, +i: U32) -> Bytes.Bytes & U32:
+  tzif.or0(Bytes.get.u32be(b, i))
 
-def tzif.size(t8: Bool) -> Nat:
+def tzif.size(t8: Bool) -> U32:
   match t8:
     case True{}:
-      8n
+      8
     case False{}:
-      4n
+      4
 
-def tzif.time(t8: Bool, +s: String) -> Int.I64:
+def tzif.time.lo(hi: U32, r: Bytes.Bytes & U32) -> Bytes.Bytes & Int.I64:
+  (b, lo) = r
+  (b, i64.of(hi, lo))
+
+def tzif.time.hi(t8: Bool, i: U32, r: Bytes.Bytes & U32) -> Bytes.Bytes & Int.I64:
   match t8:
     case True{}:
-      i64.of(be32(s, 0n), be32(s, 4n))
+      (b, hi) = r
+      tzif.time.lo(hi, tzif.be32(b, (i + 4 : U32)))
     case False{}:
-      i64s(be32(s, 0n))
+      (b, hi) = r
+      (b, i64s(hi))
 
-# ts holds the transition times and ks their type indexes.
-def tzif.trans(n: Nat, +t8: Bool, +ts: String, +ks: String) -> List<&2, Trans>:
+def tzif.time(t8: Bool, b: Bytes.Bytes, +i: U32) -> Bytes.Bytes & Int.I64:
+  tzif.time.hi(t8, i, tzif.be32(b, i))
+
+def tzif.trans.idx(at: Int.I64, r: Bytes.Bytes & U32) -> Bytes.Bytes & Trans:
+  (b, k) = r
+  (b, Trans{at, k})
+
+def tzif.trans.at(ks: U32, r: Bytes.Bytes & Int.I64) -> Bytes.Bytes & Trans:
+  (b, at) = r
+  tzif.trans.idx(at, tzif.u8(b, ks))
+
+def tzif.trans.go(n: Nat, +t8: Bool, +ts: U32, +ks: U32, r: Bytes.Bytes & Trans, acc: List<&2, Trans>) -> Bytes.Bytes & List<&2, Trans>:
   match n:
     case 0n:
-      Nil{}
-    case 1n+k:
-      Con{Trans{tzif.time(t8, ts), u8(ks, 0n)},
-        tzif.trans(k, t8, String.drop(ts, tzif.size(t8)), String.drop(ks, 1n))}
+      (b, x) = r
+      (b, Con{x, acc})
+    case 1n++p:
+      (b, x) = r
+      +i = U32.from_nat(p)
+      tzif.trans.go(p, t8, ts, ks, tzif.trans.at((ks + i : U32), tzif.time(t8, b, (ts + i * tzif.size(t8) : U32))), Con{x, acc})
 
-# The NUL-terminated abbreviation at byte i of chars.
+# n transitions, last to first. ts is where their times start, and ks their type indexes.
+def tzif.trans(n: Nat, +t8: Bool, +ts: U32, +ks: U32, b: Bytes.Bytes) -> Bytes.Bytes & List<&2, Trans>:
+  match n:
+    case 0n:
+      (b, Nil{})
+    case 1n++p:
+      +i = U32.from_nat(p)
+      tzif.trans.go(p, t8, ts, ks, tzif.trans.at((ks + i : U32), tzif.time(t8, b, (ts + i * tzif.size(t8) : U32))), Nil{})
+
+# The NUL-terminated abbreviation at character i of chars.
 def tzif.abbr(chars: String, +i: U32) -> String:
   name(String.split(String.drop(chars, U32.to_nat(i)), Chr{0}), 0)
 
-def tzif.types(n: Nat, +s: String, +chars: String) -> List<&2, Ttype>:
+def tzif.types.abbr(off: U32, dst: U32, chars: String, r: Bytes.Bytes & U32) -> Bytes.Bytes & Ttype:
+  (b, i) = r
+  (b, Ttype{i64s(off), U32.is_ne(dst, 0), tzif.abbr(chars, i)})
+
+def tzif.types.dst(off: U32, chars: String, i: U32, r: Bytes.Bytes & U32) -> Bytes.Bytes & Ttype:
+  (b, dst) = r
+  tzif.types.abbr(off, dst, chars, tzif.u8(b, (i + 1 : U32)))
+
+def tzif.types.off(chars: String, +i: U32, r: Bytes.Bytes & U32) -> Bytes.Bytes & Ttype:
+  (b, off) = r
+  tzif.types.dst(off, chars, (i + 4 : U32), tzif.u8(b, (i + 4 : U32)))
+
+def tzif.types.push(r: Bytes.Bytes & Ttype, acc: List<&2, Ttype>) -> Bytes.Bytes & List<&2, Ttype>:
+  (b, x) = r
+  (b, Con{x, acc})
+
+# n local time types, last to first; i is where they start.
+def tzif.types(n: Nat, +i: U32, +chars: String, r: Bytes.Bytes & List<&2, Ttype>) -> Bytes.Bytes & List<&2, Ttype>:
   match n:
     case 0n:
-      Nil{}
-    case 1n+k:
-      Con{Ttype{i64s(be32(s, 0n)), U32.is_ne(u8(s, 4n), 0), tzif.abbr(chars, u8(s, 5n))},
-        tzif.types(k, String.drop(s, 6n), chars)}
-
-def tzif.if(ok: Bool, z: Zone) -> Maybe<&2, Zone>:
-  match ok:
-    case True{}:
-      Some{z}
-    case False{}:
-      None{}
+      r
+    case 1n++p:
+      (b, acc) = r
+      +at = (i + U32.from_nat(p) * 6 : U32)
+      tzif.types(p, i, chars, tzif.types.push(tzif.types.off(chars, at, tzif.be32(b, at)), acc))
 
 # Header counts, in RFC 8536 order: isut, isstd, leap, time, type, char.
-def tzif.count(+h: String, i: Nat) -> Nat:
-  U32.to_nat(be32(h, (20n + 4n * i : Nat)))
+type Counts is Data:
+  Counts{ut: U32, std: U32, leap: U32, time: U32, kind: U32, char: U32}
 
-# The data block's size in bytes, for header h.
-def tzif.bsize(+t8: Bool, +h: String) -> Nat:
-  +tc = tzif.count(h, 3n)
-  (tc * tzif.size(t8) + tc + tzif.count(h, 4n) * 6n + tzif.count(h, 5n) +
-    tzif.count(h, 2n) * (tzif.size(t8) + 4n) + tzif.count(h, 1n) + tzif.count(h, 0n) : Nat)
+def tzif.counts.of(b: Bytes.Bytes, xs: List<&2, U32>) -> Bytes.Bytes & Counts:
+  match xs:
+    case Con{a, Con{c, Con{d, Con{e, Con{f, Con{g, Nil{}}}}}}}:
+      (b, Counts{g, f, e, d, c, a})
+    case _:
+      (b, Counts{0, 0, 0, 0, 0, 0})
 
-# h starts at a header; its data block follows it. Version 2+ blocks have 8-byte times and a footer.
-def tzif.block(+t8: Bool, +h: String) -> Maybe<&2, Zone>:
-  +d = String.drop(h, 44n)
-  +tc = tzif.count(h, 3n)
-  +ty = tzif.count(h, 4n)
-  +at = (tc * tzif.size(t8) + tc : Nat)
-  +foot = String.drop(d, tzif.bsize(t8, h))
-  tzif.if(Bool.and(String.starts_with(h, "TZif"), Bool.and(Nat.is_gt(ty, 0n),
-      Nat.is_le((44n + tzif.bsize(t8, h) : Nat), String.length(h)))),
-    Zone{tzif.trans(tc, t8, d, String.drop(d, (tc * tzif.size(t8) : Nat))),
-      tzif.types(ty, String.drop(d, at), String.take(String.drop(d, (at + ty * 6n : Nat)), tzif.count(h, 5n))),
-      Bool.pick(String, t8, name(String.split(foot, '\n'), 1), "")})
+def tzif.counts.go(n: Nat, +i: U32, r: Bytes.Bytes & U32, acc: List<&2, U32>) -> Bytes.Bytes & Counts:
+  match n:
+    case 0n:
+      (b, x) = r
+      tzif.counts.of(b, acc)
+    case 1n+p:
+      (b, x) = r
+      tzif.counts.go(p, (i + 4 : U32), tzif.be32(b, (i + 4 : U32)), Con{x, acc})
 
-def tzif.go(v2: Bool, +s: String) -> Maybe<&2, Zone>:
+# The counts of the header at i.
+def tzif.counts(b: Bytes.Bytes, +i: U32) -> Bytes.Bytes & Counts:
+  tzif.counts.go(6n, (i + 20 : U32), tzif.be32(b, (i + 20 : U32)), Nil{})
+
+# The data block's size in bytes. It is a Nat, so a hostile count cannot wrap it.
+def tzif.bsize(t8: Bool, c: Counts) -> Nat:
+  match c:
+    case Counts{ut, std, leap, +time, kind, char}:
+      +w = U32.to_nat(tzif.size(t8))
+      (U32.to_nat(time) * w + U32.to_nat(time) + U32.to_nat(kind) * 6n + U32.to_nat(char) +
+        U32.to_nat(leap) * (w + 4n) + U32.to_nat(std) + U32.to_nat(ut) : Nat)
+
+def tzif.tail(t8: Bool, r: Bytes.Bytes & Bytes.Bytes) -> String:
+  match t8:
+    case True{}:
+      (b, tail) = r
+      name(String.split(Bytes.to_string(tail), '\n'), 1)
+    case False{}:
+      ""
+
+def tzif.foot(+t8: Bool, foot: U32, trans: List<&2, Trans>, r: Bytes.Bytes & List<&2, Ttype>) -> Maybe<&2, Zone>:
+  (b, types) = r
+  Some{Zone{trans, types, tzif.tail(t8, Bytes.slice(b, foot, 4294967295))}}
+
+def tzif.kinds(t8: Bool, foot: U32, kind: U32, i: U32, r: Bytes.Bytes & Bytes.Bytes, trans: List<&2, Trans>) -> Maybe<&2, Zone>:
+  (b, chars) = r
+  tzif.foot(t8, foot, trans, tzif.types(U32.to_nat(kind), i, Bytes.to_string(chars), (b, Nil{})))
+
+def tzif.body.of(t8: Bool, foot: U32, +kind: U32, char: U32, +i: U32, r: Bytes.Bytes & List<&2, Trans>) -> Maybe<&2, Zone>:
+  (b, trans) = r
+  tzif.kinds(t8, foot, kind, i, Bytes.slice(b, (i + kind * 6 : U32), char), trans)
+
+def tzif.body(ok: Bool, +t8: Bool, +d: U32, foot: U32, c: Counts, b: Bytes.Bytes) -> Maybe<&2, Zone>:
+  match ok:
+    case False{}:
+      None{}
+    case True{}:
+      Counts{ut, std, leap, +time, kind, char} = c
+      +ks = (d + time * tzif.size(t8) : U32)
+      tzif.body.of(t8, foot, kind, char, (ks + time : U32), tzif.trans(U32.to_nat(time), t8, d, ks, b))
+
+def tzif.kind(c: Counts) -> U32:
+  match c:
+    case Counts{ut, std, leap, time, kind, char}:
+      kind
+
+def tzif.magic(+t8: Bool, +c: Counts, +h: Nat, r: Bytes.Bytes & U32) -> Maybe<&2, Zone>:
+  (b, magic) = r
+  Bytes.Bytes{+len, a} = b
+  +end = (h + 44n + tzif.bsize(t8, c) : Nat)
+  tzif.body(Bool.and(U32.is_eq(magic, 1415211366), Bool.and(U32.is_ne(tzif.kind(c), 0), Nat.is_le(end, U32.to_nat(len)))),
+    t8, U32.from_nat((h + 44n : Nat)), U32.from_nat(end), c, Bytes.Bytes{len, a})
+
+def tzif.block.of(t8: Bool, +h: Nat, r: Bytes.Bytes & Counts) -> Maybe<&2, Zone>:
+  (b, c) = r
+  tzif.magic(t8, c, h, tzif.be32(b, U32.from_nat(h)))
+
+def tzif.block.if(ok: Bool, t8: Bool, +h: Nat, b: Bytes.Bytes) -> Maybe<&2, Zone>:
+  match ok:
+    case False{}:
+      None{}
+    case True{}:
+      tzif.block.of(t8, h, tzif.counts(b, U32.from_nat(h)))
+
+# A header at octet h; its data block follows it. Version 2+ blocks have 8-byte times and a footer.
+def tzif.block(t8: Bool, +h: Nat, b: Bytes.Bytes) -> Maybe<&2, Zone>:
+  Bytes.Bytes{+len, a} = b
+  tzif.block.if(Nat.is_le((h + 44n : Nat), U32.to_nat(len)), t8, h, Bytes.Bytes{len, a})
+
+def tzif.second(r: Bytes.Bytes & Counts) -> Maybe<&2, Zone>:
+  (b, c) = r
+  tzif.block(True{}, (44n + tzif.bsize(False{}, c) : Nat), b)
+
+def tzif.go(v2: Bool, b: Bytes.Bytes) -> Maybe<&2, Zone>:
   match v2:
     case True{}:
-      tzif.block(True{}, String.drop(s, (44n + tzif.bsize(False{}, s) : Nat)))
+      tzif.second(tzif.counts(b, 0))
     case False{}:
-      tzif.block(False{}, s)
+      tzif.block(False{}, 0n, b)
+
+def tzif.version(r: Bytes.Bytes & U32) -> Maybe<&2, Zone>:
+  (b, v) = r
+  tzif.go(U32.is_ge(v, 50), b)
 
 # A TZif file, such as one from /usr/share/zoneinfo. Versions 2 and up use their 64-bit block.
-# ponytail: reads the bytes as a byte String; walk Bytes directly if zone files get big.
 def tzif.parse(b: Bytes.Bytes) -> Maybe<&2, Zone>:
-  +s = Bytes.to_string(b)
-  tzif.go(U32.is_ge(u8(s, 4n), 50), s)
+  tzif.version(tzif.u8(b, 4))
 
 # POSIX TZ offsets are seconds west of UTC; transition times are seconds from local midnight.
 type TzField is Data:

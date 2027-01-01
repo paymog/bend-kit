@@ -1,7 +1,7 @@
 import Base
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 import bend-mathlib@0.8.0.0/bool.bend as MBool
-import bend-kit-collections@0.1.6.0/heap.bend as H
+import bend-kit-collections@0.4.2.0/heap.bend as H
 import ./queue.bend as Q
 import ./queue_laws.bend as L
 
@@ -116,7 +116,8 @@ def merge_all(~A: Data, -P: Q.Ticket<A> -> Data, +fuel: Nat, +a: H.Heap<Q.Ticket
         case H.HNode{na, x, al, ar} H.HNode{nb, y, bl, br}:
           L.Both{ex, L.Both{eal, ear}} = ea
           L.Both{ey, L.Both{ebl, ebr}} = eb
-          split(c => L.all.heap(A, P, H.HNode{Nat.add(na, nb), Bool.pick(Q.Ticket<A>, c, x, y), H.Heap.merge.go(~Q.Ticket<A>, ~(x => y => Q.le(A, x, y)), f, Bool.pick(H.Heap<Q.Ticket<A>>, c, ar, br), Bool.pick(H.Heap<Q.Ticket<A>>, c, H.HNode{nb, y, bl, br}, H.HNode{na, x, al, ar})), Bool.pick(H.Heap<Q.Ticket<A>>, c, al, bl)}), Q.le(A, x, y),
+          split(c => L.all.heap(A, P, H.Heap.merge.step(~Q.Ticket<A>, ~(u => v => Q.le(A, u, v)), 1n+f,
+            H.Heap.order.roots(Q.Ticket<A>, c, na, x, al, ar, nb, y, bl, br))), Q.le(A, x, y),
             e => L.Both{ex, L.Both{merge_all(~A, P, f, ar, H.HNode{nb, y, bl, br}, ear, L.Both{ey, L.Both{ebl, ebr}}), eal}},
             e => L.Both{ey, L.Both{merge_all(~A, P, f, br, H.HNode{na, x, al, ar}, ebr, L.Both{ex, L.Both{eal, ear}}), ebl}})
 
@@ -147,7 +148,8 @@ def merge_ordered(~A: Data, +fuel: Nat, +a: H.Heap<Q.Ticket<A>>, +b: H.Heap<Q.Ti
         case H.HNode{na, x, al, ar} H.HNode{nb, y, bl, br}:
           L.Both{L.Both{xal, xar}, L.Both{oal, oar}} = ea
           L.Both{L.Both{ybl, ybr}, L.Both{obl, obr}} = eb
-          split(c => L.ordered(A, H.HNode{Nat.add(na, nb), Bool.pick(Q.Ticket<A>, c, x, y), H.Heap.merge.go(~Q.Ticket<A>, ~(x => y => Q.le(A, x, y)), f, Bool.pick(H.Heap<Q.Ticket<A>>, c, ar, br), Bool.pick(H.Heap<Q.Ticket<A>>, c, H.HNode{nb, y, bl, br}, H.HNode{na, x, al, ar})), Bool.pick(H.Heap<Q.Ticket<A>>, c, al, bl)}), Q.le(A, x, y),
+          split(c => L.ordered(A, H.Heap.merge.step(~Q.Ticket<A>, ~(u => v => Q.le(A, u, v)), 1n+f,
+            H.Heap.order.roots(Q.Ticket<A>, c, na, x, al, ar, nb, y, bl, br))), Q.le(A, x, y),
             +e => L.Both{L.Both{merge_all(~A, L.bound.ticket(A, x), f, ar, H.HNode{nb, y, bl, br}, xar, L.Both{e, L.Both{below_trans(A, bl, x, y, e, ybl), below_trans(A, br, x, y, e, ybr)}}), xal}, L.Both{merge_ordered(~A, f, ar, H.HNode{nb, y, bl, br}, oar, L.Both{L.Both{ybl, ybr}, L.Both{obl, obr}}), oal}},
             e => (
               +e = le_flip(A, x, y, e)
@@ -220,16 +222,6 @@ def L.absent_find(A, xs, i, e):
 def L.new_ordered(A):
   Unit{}
 
-def L.equal_deadline_fifo(A, i, j, d, x, y):
-  +d = d
-  %Equal.sym(Bool, Nat.is_eq(d, d), True{}, MNat.is_eq_refl(d)) : {Q.le.same(_, i, j, d, d) == Nat.is_le(i, j) : Bool}
-  {==}
-
-def L.enqueue_id(A, d, x, s):
-  match s:
-    case Q.State{n, h, r}:
-      {==}
-
 def L.cancel_pending_absent(A, i, s):
   match s:
     case Q.State{n, h, r}:
@@ -294,6 +286,22 @@ def L.select_minimum(A, now, s, e):
         e => L.Both{le_refl(A, t), L.Both{el, eq}},
         e => Unit{})
 
+def ready_at(~A: Data, b: Bool, i: Nat, n: Nat, +t: Q.Ticket<A>, l: H.Heap<Q.Ticket<A>>, q: H.Heap<Q.Ticket<A>>, r: List<&2, Q.Ticket<A>>) ->
+    {L.selected(A, Q.select.due(~A, b, i, H.HNode{n, t, l, q}, r, t, l, q)) ==
+      Bool.pick(Maybe<&2, Q.Ticket<A>>, b, Some{t}, None{}) : Maybe<&2, Q.Ticket<A>>}:
+  match b:
+    case False{}:
+      {==}
+    case True{}:
+      {==}
+
+def L.select_ready(A, now, s):
+  match s:
+    case Q.State{i, H.HLeaf{}, r}:
+      {==}
+    case Q.State{i, H.HNode{n, +t, +l, +q}, r}:
+      ready_at(~A, Nat.is_le(Q.deadline(A, t), now), i, n, t, l, q, r)
+
 def L.select_absent(A, now, i, s, eh, er):
   match s:
     case Q.State{n, H.HLeaf{}, r}:
@@ -326,8 +334,24 @@ def L.absent_selected(A, now, i, s, eh, t, e):
   %e : selected_absent(A, i, _)
   select_selected_absent(~A, now, i, s, eh)
 
-def push_ordered(~A: Data, t: Q.Ticket<A>, h: H.Heap<Q.Ticket<A>>, e: L.ordered(A, h)) -> L.ordered(A, H.Heap.push(~Q.Ticket<A>, ~(x => y => Q.le(A, x, y)), t, h)):
-  merge_ordered.full(~A, H.HNode{1n, t, H.HLeaf{}, H.HLeaf{}}, h, L.Both{L.Both{Unit{}, Unit{}}, L.Both{Unit{}, Unit{}}}, e)
+def push_node_ordered(~A: Data, +n: Nat, +x: Q.Ticket<A>, +y: Q.Ticket<A>, +l: H.Heap<Q.Ticket<A>>, +r: H.Heap<Q.Ticket<A>>,
+    xy: {Q.le(A, x, y) == True{} : Bool}, xl: L.below(A, l, x), xr: L.below(A, r, x), ol: L.ordered(A, l), orr: L.ordered(A, r)) ->
+    L.ordered(A, H.Heap.push.node(~Q.Ticket<A>, ~(a => b => Q.le(A, a, b)), n, x, y, l, r)):
+  +one: H.Heap<Q.Ticket<A>> = H.HNode{1n, y, H.HLeaf{}, H.HLeaf{}}
+  L.Both{L.Both{merge_all(~A, L.bound.ticket(A, x), n, r, one, xr, L.Both{xy, L.Both{Unit{}, Unit{}}}), xl},
+    L.Both{merge_ordered(~A, n, r, one, orr, L.Both{L.Both{Unit{}, Unit{}}, L.Both{Unit{}, Unit{}}}), ol}}
+
+def push_ordered(~A: Data, +t: Q.Ticket<A>, +h: H.Heap<Q.Ticket<A>>, e: L.ordered(A, h)) ->
+    L.ordered(A, H.Heap.push(~Q.Ticket<A>, ~(x => y => Q.le(A, x, y)), t, h)):
+  match h:
+    case H.HLeaf{}:
+      L.Both{L.Both{Unit{}, Unit{}}, L.Both{Unit{}, Unit{}}}
+    case H.HNode{+n, +y, +l, +r}:
+      L.Both{L.Both{+yl, +yr}, L.Both{+ol, +orr}} = e
+      split(c => L.ordered(A, H.Heap.push.node(~Q.Ticket<A>, ~(a => b => Q.le(A, a, b)), n,
+        Bool.pick(Q.Ticket<A>, c, t, y), Bool.pick(Q.Ticket<A>, c, y, t), l, r)), Q.le(A, t, y),
+        +ty => push_node_ordered(~A, n, t, y, l, r, ty, below_trans(A, l, t, y, ty, yl), below_trans(A, r, t, y, ty, yr), ol, orr),
+        ty => push_node_ordered(~A, n, y, t, l, r, le_flip(A, t, y, ty), yl, yr, ol, orr))
 
 def L.enqueue_ordered(A, d, x, s, e):
   match s:
@@ -370,47 +394,6 @@ def L.complete_ordered(A, i, s, e):
     case Q.State{n, h, r}:
       %Equal.sym(Q.State<A> & Maybe<&2, Q.Ticket<A>>, Q.complete(A, i, Q.State{n, h, r}), L.complete.reference(A, i, Q.State{n, h, r}), L.complete_equivalent(A, i, Q.State{n, h, r})) : L.ordered(A, Q.pending(A, L.state(A, _)))
       e
-
-def L.enqueue_assigned_id(A, d, x, s):
-  match s:
-    case Q.State{n, h, r}:
-      {==}
-
-def L.cancel_keeps_counter(A, i, s):
-  match s:
-    case Q.State{n, h, r}:
-      {==}
-
-def L.complete_keeps_counter(A, i, s):
-  match s:
-    case Q.State{n, h, r}:
-      %Equal.sym(Q.State<A> & Maybe<&2, Q.Ticket<A>>, Q.complete(A, i, Q.State{n, h, r}), L.complete.reference(A, i, Q.State{n, h, r}), L.complete_equivalent(A, i, Q.State{n, h, r})) : {Q.next_id(A, L.state(A, _)) == n : Nat}
-      {==}
-
-def L.select_keeps_counter(A, now, s):
-  match s:
-    case Q.State{i, H.HLeaf{}, r}:
-      {==}
-    case Q.State{i, H.HNode{n, t, l, q}, r}:
-      split(c => {Q.next_id(A, L.state(A, Q.select.due(~A, c, i, H.HNode{n, t, l, q}, r, t, l, q))) == i : Nat}, Nat.is_le(Q.deadline(A, t), now),
-        e => {==}, e => {==})
-
-def requeue_counter.found(~A: Data, found: Maybe<&2, Q.Ticket<A>>, d: Nat, +s: Q.State<A>) -> {Q.next_id(A, L.requeue.state(A, Q.requeue.found(~A, found, d, s))) == Q.next_id(A, s) : Nat}:
-  match found:
-    case None{}:
-      {==}
-    case Some{Q.Ticket{i, old, x}}:
-      match s:
-        case Q.State{n, h, r}:
-          {==}
-
-def L.requeue_keeps_counter(A, i, d, s):
-  match s:
-    case Q.State{n, h, r}:
-      +i = i
-      +d = d
-      %Equal.sym(Q.State<A> & Bool, Q.requeue(~A, i, d, Q.State{n, h, r}), L.requeue.reference(~A, i, d, Q.State{n, h, r}), L.requeue_equivalent(~A, i, d, Q.State{n, h, r})) : {Q.next_id(A, L.requeue.state(A, _)) == n : Nat}
-      requeue_counter.found(~A, Q.find.list(A, r, i), d, Q.State{n, h, Q.remove.list(A, r, i)})
 
 def L.requeue_token(A, i, d, old, x, n, h, r):
   +x = x

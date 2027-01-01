@@ -5,7 +5,7 @@ This times each hash in `hash` on one fixed input, in Bend and in C, Rust, JavaS
 ## Run
 
 ```sh
-python3 run.py      # 3 runs per variant, median
+python3 run.py      # best of 3 per operation; median for the short matrix
 python3 run.py 5    # 5 runs
 ```
 
@@ -29,54 +29,52 @@ You need `bend`, `clang` with zlib, `pkg-config` with libsodium, `rustc`, `bun`,
 
 ## Short-input matrix
 
-Run `python3 run.py 5` from this directory. The runner prints compiler versions, checks all 36 Bend checksums against Python's standard `zlib.crc32`, and reports median batch times and Bend nanoseconds per call. Missing rows or changed checksums fail the run.
+Run `python3 run.py 3` from this directory. The runner prints compiler versions, checks all 36 Bend checksums against Python's standard `zlib.crc32`, and reports median batch times and Bend nanoseconds per call. Missing rows or changed checksums fail the run.
 
 Each sample hashes one buffer 100,000 times. Input construction runs before the timer. The timed loop retains the buffer and returns the last CRC. Times include loop overhead; Python uses a scalar loop, not a list of results. Patterns are zero bytes, incrementing bytes (`byte[i] = i`), and deterministic mixed bytes (`byte[i] = ((i * 73 + 19) ^ (i * i * 11)) & 255`). Each length starts at byte index zero.
 
-M4 Pro, macOS, 2026-11-25, `hash` 0.3.2.2 at `fb528db`. Median of five fresh processes per language. Bend 2.0.40, Apple clang 21.0.0, rustc 1.91.0, Bun 1.4.4, Node 24.0.1, Python 3.14.6. Only one process runs at a time. The unchanged 16 MB benchmark also ran; all nine existing checksums above still agree.
+M4 Pro, macOS, 2026-12-31, `hash` 0.4.5.0. Median of three matrix processes per language. Each matrix runs separately from the main operations.
 
 | pattern | bytes | checksum | Bend ms | Python zlib ms | Bend ns/call |
 |---|---:|---|---:|---:|---:|
-| zero | 0 | `00000000` | 0.258917 | 2.364000 | 2.589 |
-| zero | 1 | `d202ef8d` | 0.247875 | 3.149000 | 2.479 |
-| zero | 3 | `ff41d912` | 0.252459 | 3.192000 | 2.525 |
-| zero | 4 | `2144df1c` | 0.247833 | 2.875000 | 2.478 |
-| zero | 7 | `9d6cdf7e` | 0.278666 | 3.275000 | 2.787 |
-| zero | 8 | `6522df69` | 0.268083 | 3.258000 | 2.681 |
-| zero | 15 | `d7d303e7` | 0.360000 | 3.483000 | 3.600 |
-| zero | 16 | `ecbb4b55` | 0.370959 | 4.093000 | 3.710 |
-| zero | 17 | `c9eff1bd` | 0.410750 | 4.358000 | 4.107 |
-| zero | 31 | `6909acb0` | 0.770333 | 6.834000 | 7.703 |
-| zero | 32 | `190a55ad` | 1.076541 | 2.955000 | 10.765 |
-| zero | 33 | `7a7c3a8d` | 0.853083 | 3.236000 | 8.531 |
-| incrementing | 0 | `00000000` | 0.259333 | 2.291000 | 2.593 |
-| incrementing | 1 | `d202ef8d` | 0.262583 | 3.080000 | 2.626 |
-| incrementing | 3 | `0854897f` | 0.246291 | 2.881000 | 2.463 |
-| incrementing | 4 | `8bb98613` | 0.250375 | 3.281000 | 2.504 |
-| incrementing | 7 | `ad5809f9` | 0.281000 | 3.436000 | 2.810 |
-| incrementing | 8 | `88aa689f` | 0.264375 | 3.245000 | 2.644 |
-| incrementing | 15 | `a06c675e` | 0.359083 | 3.526000 | 3.591 |
-| incrementing | 16 | `cecee288` | 0.361000 | 4.117000 | 3.610 |
-| incrementing | 17 | `2c183a19` | 0.400333 | 3.561000 | 4.003 |
-| incrementing | 31 | `4d786d77` | 0.716917 | 7.082000 | 7.169 |
-| incrementing | 32 | `91267e8a` | 0.682500 | 3.151000 | 6.825 |
-| incrementing | 33 | `e4908305` | 0.657500 | 3.262000 | 6.575 |
-| mixed | 0 | `00000000` | 0.245792 | 2.480000 | 2.458 |
-| mixed | 1 | `56bcae53` | 0.237792 | 3.150000 | 2.378 |
-| mixed | 3 | `80bf342c` | 0.242000 | 3.207000 | 2.420 |
-| mixed | 4 | `7353c3c7` | 0.235084 | 3.276000 | 2.351 |
-| mixed | 7 | `c1b4bca4` | 0.271375 | 3.284000 | 2.714 |
-| mixed | 8 | `7aa48464` | 0.268792 | 3.280000 | 2.688 |
-| mixed | 15 | `1faad43c` | 0.366583 | 3.224000 | 3.666 |
-| mixed | 16 | `37c8fb54` | 0.373083 | 3.579000 | 3.731 |
-| mixed | 17 | `f1ec40c9` | 0.387292 | 4.455000 | 3.873 |
-| mixed | 31 | `90b6db35` | 0.711542 | 7.133000 | 7.115 |
-| mixed | 32 | `25f00e0b` | 0.590625 | 2.928000 | 5.906 |
-| mixed | 33 | `fa25a71d` | 0.638458 | 3.282000 | 6.385 |
+| zero | 0 | `00000000` | 0.251500 | 2.487000 | 2.515 |
+| zero | 1 | `d202ef8d` | 0.287084 | 3.437000 | 2.871 |
+| zero | 3 | `ff41d912` | 0.411542 | 4.394000 | 4.115 |
+| zero | 4 | `2144df1c` | 0.491709 | 3.083000 | 4.917 |
+| zero | 7 | `9d6cdf7e` | 0.404000 | 3.720000 | 4.040 |
+| zero | 8 | `6522df69` | 0.455292 | 3.634000 | 4.553 |
+| zero | 15 | `d7d303e7` | 0.479084 | 4.412000 | 4.791 |
+| zero | 16 | `ecbb4b55` | 0.438167 | 5.167000 | 4.382 |
+| zero | 17 | `c9eff1bd` | 0.476916 | 5.355000 | 4.769 |
+| zero | 31 | `6909acb0` | 0.903625 | 8.799000 | 9.036 |
+| zero | 32 | `190a55ad` | 1.233250 | 3.125000 | 12.332 |
+| zero | 33 | `7a7c3a8d` | 1.086791 | 3.565000 | 10.868 |
+| incrementing | 0 | `00000000` | 0.253750 | 2.473000 | 2.537 |
+| incrementing | 1 | `d202ef8d` | 0.268708 | 3.439000 | 2.687 |
+| incrementing | 3 | `0854897f` | 0.260709 | 3.039000 | 2.607 |
+| incrementing | 4 | `8bb98613` | 0.264292 | 3.505000 | 2.643 |
+| incrementing | 7 | `ad5809f9` | 0.307250 | 3.698000 | 3.072 |
+| incrementing | 8 | `88aa689f` | 0.279250 | 3.642000 | 2.792 |
+| incrementing | 15 | `a06c675e` | 0.396583 | 4.443000 | 3.966 |
+| incrementing | 16 | `cecee288` | 0.381583 | 5.462000 | 3.816 |
+| incrementing | 17 | `2c183a19` | 0.407583 | 5.059000 | 4.076 |
+| incrementing | 31 | `4d786d77` | 1.144833 | 10.178000 | 11.448 |
+| incrementing | 32 | `91267e8a` | 0.741791 | 3.585000 | 7.418 |
+| incrementing | 33 | `e4908305` | 0.766292 | 3.601000 | 7.663 |
+| mixed | 0 | `00000000` | 0.267833 | 2.458000 | 2.678 |
+| mixed | 1 | `56bcae53` | 0.268250 | 3.393000 | 2.683 |
+| mixed | 3 | `80bf342c` | 0.263834 | 3.431000 | 2.638 |
+| mixed | 4 | `7353c3c7` | 0.263375 | 3.553000 | 2.634 |
+| mixed | 7 | `c1b4bca4` | 0.307125 | 3.926000 | 3.071 |
+| mixed | 8 | `7aa48464` | 0.276792 | 4.625000 | 2.768 |
+| mixed | 15 | `1faad43c` | 0.399042 | 5.394000 | 3.990 |
+| mixed | 16 | `37c8fb54` | 0.443750 | 5.619000 | 4.438 |
+| mixed | 17 | `f1ec40c9` | 0.474416 | 5.823000 | 4.744 |
+| mixed | 31 | `90b6db35` | 0.845375 | 10.495000 | 8.454 |
+| mixed | 32 | `25f00e0b` | 0.670709 | 3.379000 | 6.707 |
+| mixed | 33 | `fa25a71d` | 0.693541 | 3.649000 | 6.935 |
 
-The 16-byte incrementing input does not represent all callers. These samples span about 2.35 to 10.77 ns per call. Lengths around the 32-byte path boundary and different byte patterns need separate measurements. Fixed pattern order and machine noise can affect these medians; the zero-byte 32-byte row alone does not prove a pattern-specific bottleneck.
-
-This is a baseline measurement, not an optimization comparison. No production CRC code changes. A future candidate must run alternating baseline/candidate pairs (AB, BA) for every matrix row before claiming a gain. Keep the long-input checksum and timing in that comparison.
+The 16-byte incrementing input does not represent all callers.
 
 ## Rotated 32-byte boundary
 
@@ -173,21 +171,35 @@ check is not a performance comparison.
 
 ## Results
 
-M4 Pro, macOS, 2026-11-20, `hash` 0.3.2.0. Median of three runs. Times are in ms; `Nx` is the multiple of the fastest variant for that op.
+M4 Pro, macOS, 2026-12-31, `hash` 0.4.5.0. Best of three runs in ms. Each operation runs in a fresh process in every language. `Nx` is the multiple of the fastest variant for that op.
 
 | op | C | Rust | Bun | Node | Python | Bend |
 |---|---:|---:|---:|---:|---:|---:|
-| crc32 | 0.4 (1.0x) | n/a | 1.6 (3.9x) | 0.5 (1.4x) | 0.4 (1.0x) | 6.5 (16.2x) |
-| crc32_short | 0.7 (1.7x) | n/a | 0.9 (2.0x) | 2.9 (6.7x) | 4.3 (10.2x) | 0.4 (1.0x) |
-| adler32 | 0.8 (1.0x) | n/a | 4.4 (5.5x) | n/a | 0.8 (1.0x) | 15.8 (20.0x) |
-| fnv1a32 | n/a | n/a | n/a | n/a | n/a | 16.8 (1.0x) |
-| fnv1a64 | n/a | n/a | n/a | n/a | n/a | 33.9 (1.0x) |
-| xxh32 | n/a | n/a | 2.8 (1.6x) | n/a | n/a | 1.8 (1.0x) |
-| xxh64 | n/a | n/a | 0.7 (1.0x) | n/a | n/a | 4.7 (6.5x) |
-| siphash13 | n/a | 3.0 (1.0x) | n/a | n/a | 3.1 (1.0x) | 4.5 (1.5x) |
-| siphash24 | 5.6 (1.0x) | n/a | n/a | n/a | n/a | 8.6 (1.5x) |
+| crc32 | 0.565 (1.0x) | n/a | 2.191 (3.9x) | 0.870 (1.5x) | 0.884 (1.6x) | 3.476 (6.2x) |
+| crc32_short | 0.877 (1.9x) | n/a | 1.171 (2.6x) | 5.648 (12.4x) | 5.559 (12.3x) | 0.454 (1.0x) |
+| adler32 | 1.091 (1.0x) | n/a | 6.102 (5.6x) | n/a | 1.581 (1.4x) | 6.086 (5.6x) |
+| fnv1a32 | n/a | n/a | n/a | n/a | n/a | 25.566 (1.0x) |
+| fnv1a64 | n/a | n/a | n/a | n/a | n/a | 23.383 (1.0x) |
+| xxh32 | n/a | n/a | 3.962 (1.9x) | n/a | n/a | 2.141 (1.0x) |
+| xxh64 | n/a | n/a | 1.183 (1.0x) | n/a | n/a | 5.546 (4.7x) |
+| siphash13 | n/a | 4.057 (1.0x) | n/a | n/a | 4.837 (1.2x) | 5.404 (1.3x) |
+| siphash24 | 7.619 (1.0x) | n/a | n/a | n/a | n/a | 11.596 (1.5x) |
 
-Versions: Bend 2.0.40, Apple clang 21.0.0, rustc 1.91.0, Bun 1.4.4, Node 24.0.1, Python 3.14.6, libsodium 1.0.22.
+Versions: Bend 2.0.40, Apple clang 21.0.0, rustc 1.100.1, Bun 1.4.4, Node 24.22.1, Python 3.15.2, libsodium 1.0.22.
+
+### CRC-32 on long inputs
+
+Starting at 128 bytes, two accumulators take alternate 16-byte blocks. Each advances by 32 bytes before its next block, so one need not wait for the other. Eight 16-entry tables advance the older state. The final merge restores the single CRC before the tail. Shorter messages keep the previous paths.
+
+In a separate comparison alternating the two builds, the best of five long runs fell from 4.800 to 3.282 ms. The 16-byte batch took 0.417 and 0.423 ms. Four 256-entry tables instead of eight nibble tables took 2.463 ms versus 2.882 in the prototype, but compiling the importing benchmark took 5.53 s instead of 4.59 s (4.52 s before).
+
+### Adler-32 and FNV-1a 64 improvements
+
+With the same isolated harness on 0.4.2.0, CRC-32 took 4.176 ms, Adler-32 16.177 ms and FNV-1a 64 34.283 ms. Slicing-by-32 cut CRC-32 from 4.176 to 2.251 ms, but the 16 extra tables raised the native build time of an importing program from 4.5 to 10 s and the check of `hash.bend` from 1.9 to 3.3 s. We kept slicing-by-16 so other programs do not pay that cost.
+
+Adler-32 now reduces the sums every 5,552 bytes instead of every word. FNV-1a 64 uses the prime's sparse high half. For xxHash64, combining the carries in two stages instead of separately took 4.228 ms versus 4.691 ms. That fell short of a 1.3x gain, so the general multiply stays unchanged.
+
+### Earlier results
 
 The `hash` 0.3.1.0 helper release was checked on 2026-11-20 with Bend 2.0.40 and one run per variant (`python3 run.py 1`). All eight checksums matched. Bend times in ms were CRC-32 6.6, short CRC-32 0.4, Adler-32 16.0, FNV-1a 32 17.0, FNV-1a 64 34.0, xxHash32 1.8, xxHash64 4.7, and SipHash-1-3 4.5.
 
@@ -294,8 +306,8 @@ SipHash-2-4 uses libsodium in C. The other standard libraries here do not expose
 
 ## Caveats
 
-- Adler-32 and FNV-1a take one byte per step, and a Bend step costs more than a C one. CRC-32 takes sixteen bytes per step and uses sixteen table lookups, each a `match`. xxHash and SipHash take a word or a 64-bit lane per step, so Bend is within a small multiple there.
-- 64-bit hashes run on two `U32` halves, as `Hash.W64`. A 64-bit multiply is four 16-bit products.
+- Adler-32 uses scalar word updates. CRC-32 reads a table per byte plus eight nibble lookups per braided block. The native zlib calls remain faster on long inputs.
+- Bend has no native 64-bit word. The general multiply for xxHash64 uses four 16-bit products and two cross products.
 - Python's `hash` and Rust's `DefaultHasher` fix the key at zero here. They are not APIs for a chosen key.
 - Bend times itself with `Time.mono`, a nanosecond clock.
 - These are micro-benchmarks on one machine.

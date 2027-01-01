@@ -1,15 +1,15 @@
 # Complete consumer of the published dispatcher/server, with a shared raw prepared-router control.
 import Base
-import bend-kit-camber@0.19.2.3/camber.bend as C
-import bend-kit-camber@0.19.2.3/input.bend as I
-import bend-kit-camber@0.19.2.3/notices.bend as N
-import bend-kit-http@0.45.1.2/http.bend as Http
-import bend-kit-http@0.45.1.2/pure.bend as Pure
-import bend-kit-http@0.45.1.2/completion.bend as T
-import bend-kit-router@0.2.0.0/router.bend as R
-import bend-kit-json@0.7.3.2/json.bend as J
-import bend-kit-time@0.3.0.6/pure.bend as Time
-import bend-kit-int@0.2.0.0/int.bend as Int
+import bend-kit-camber@0.24.1.0/camber.bend as C
+import bend-kit-camber@0.24.1.0/input.bend as I
+import bend-kit-camber@0.24.1.0/notices.bend as N
+import bend-kit-http@0.50.7.0/http.bend as Http
+import bend-kit-http@0.50.7.0/pure.bend as Pure
+import bend-kit-http@0.50.7.0/completion.bend as T
+import bend-kit-router@0.3.2.0/router.bend as R
+import bend-kit-json@0.9.5.0/json.bend as J
+import bend-kit-time@0.6.4.0/pure.bend as Time
+import bend-kit-int@0.3.3.0/int.bend as Int
 
 type Action is Data:
   Plain{}
@@ -79,17 +79,17 @@ def decoded(result: Result<&2, &1, U32, String>) -> Pure.Res:
   match result:
     case Fail{status}: C.text(status, "invalid name")
     case Done{value}: C.json(~String, ~(v => J.Obj{[(J.utf8("name"), J.Str{J.utf8(v)})]}), 200, value)
-def decode.capped(ok: Bool, headers: Map<&2, List<&2, String>>, body: Pure.Body) -> Pure.Res:
+def decode.capped(ok: Bool, headers: Pure.Headers, body: Pure.Body) -> Pure.Res:
   match ok:
     case False{}: C.empty(413)
     case True{}:
       decoded(do Result<&2, &1, U32, String>:
         value : J.Val <- I.json(headers, body)
         name(value))
-def decode.sized(headers: Map<&2, List<&2, String>>, pair: Pure.Body & U32) -> Pure.Res:
+def decode.sized(headers: Pure.Headers, pair: Pure.Body & U32) -> Pure.Res:
   (body, length) = pair
   decode.capped(U32.is_le(length, 1048576), headers, body)
-def decode(headers: Map<&2, List<&2, String>>, body: Pure.Body) -> Pure.Res:
+def decode(headers: Pure.Headers, body: Pure.Body) -> Pure.Res:
   decode.sized(headers, Pure.length(body))
 def param.id(value: Maybe<&2, U32>) -> Pure.Res:
   match value:

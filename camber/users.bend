@@ -1,13 +1,13 @@
 # Four-route users demo over published Camber; one affine in-memory store, no persistence claim.
 import Base
-import bend-kit-camber@0.19.2.3/camber.bend as C
-import bend-kit-camber@0.19.2.3/input.bend as Input
-import bend-kit-camber@0.19.2.3/notices.bend as N
-import bend-kit-http@0.45.1.2/http.bend as Http
-import bend-kit-http@0.45.1.2/pure.bend as Pure
-import bend-kit-json@0.7.3.2/json.bend as J
-import bend-kit-router@0.2.0.0/target.bend as Target
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-camber@0.24.1.0/camber.bend as C
+import bend-kit-camber@0.24.1.0/input.bend as Input
+import bend-kit-camber@0.24.1.0/notices.bend as N
+import bend-kit-http@0.50.7.0/http.bend as Http
+import bend-kit-http@0.50.7.0/pure.bend as Pure
+import bend-kit-json@0.9.5.0/json.bend as J
+import bend-kit-router@0.3.2.0/target.bend as Target
+import bend-kit-bytes@0.4.6.0/bytes.bend as B
 
 def port(~K: Data, observed: Http.Server<K> & U32) -> IO(Http.Server<K>):
   (server, bound_port) = observed
@@ -211,14 +211,14 @@ def trace(config: Config, action: Unit -> IO(Unit)) -> IO(Unit):
     case "": IO.pure(Unit, Unit{})
     case _: action(Unit{})
 
-def before.root(state: State, config: Config, +headers: Map<&2, List<&2, String>>) -> IO(C.Step<State, String>):
+def before.root(state: State, config: Config, +headers: Pure.Headers) -> IO(C.Step<State, String>):
   State{principal, label, fail, hold} = state
   Config{store, gate, +fault} = config
   do IO<C.Step<State, String>>:
     require(clean(principal), "request began with stale principal")
     return C.Continue{State{None{}, Pure.header(headers, "x-case"), String.eq(fault, "testing") && String.eq(Pure.header(headers, "x-store-fail"), "yes"), String.eq(fault, "testing") && String.eq(Pure.header(headers, "x-hold"), "yes")}}
 
-def before.selected(hook: String, state: State, config: Config, +headers: Map<&2, List<&2, String>>) -> IO(C.Step<State, String>):
+def before.selected(hook: String, state: State, config: Config, +headers: Pure.Headers) -> IO(C.Step<State, String>):
   match hook:
     case "root": before.root(state, config, headers)
     case "group": authenticated(state, credential(Pure.header(headers, "authorization")))
@@ -396,7 +396,7 @@ def query.values(values: List<&2, String>) -> IO(Unit):
         IO.print("QUERY tag=" ++ value)
         query.values(rest)
 
-def observe(selected: C.Match<C.Policy<String>>, headers: Map<&2, List<&2, String>>) -> IO(Unit):
+def observe(selected: C.Match<C.Policy<String>>, headers: Pure.Headers) -> IO(Unit):
   C.Match{Target.Target{segments, query, authority, star}, params, groups, method, pattern, policies} = selected
   do IO<Unit>:
     IO.print("HOST " ++ Pure.header(headers, "host"))

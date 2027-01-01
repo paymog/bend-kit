@@ -23,8 +23,8 @@ assert "run: scripts/install-bend.sh" in job
 assert "T.render_with(n, ctx, ps)" in harness.HEAD
 assert "E.utf8.decode(T.render_bytes_with(n, ctx, ps))" in harness.HEAD
 assert '"PACKED MISMATCH "' in harness.HEAD
-encoding_version = (root / "encoding/VERSION").read_text().strip()
-assert f"bend-kit-encoding@{encoding_version}/encoding.bend" in harness.HEAD
+encoding_import = next(l for l in (root / "template/template.bend").read_text().splitlines() if "bend-kit-encoding@" in l).split()[1]
+assert encoding_import in harness.HEAD
 
 spec = json.dumps({"tests": [
     {"name": "variable", "template": "{{v}}", "data": {"v": "ok"}, "expected": "ok"},

@@ -14,6 +14,19 @@ const expandedSource = rawSource.replace(/CID\(([^)]+)\)/g, (_, name) =>
   JSON.stringify(name === "Unit" ? "Unit" : "process:" + name),
 );
 
+function packed(text) {
+  const a = Array(Math.max(1, 2 ** Math.ceil(Math.log2(Math.max(1, text.length / 4))))).fill(0);
+  for (let i = 0; i < text.length; i += 1) {
+    a[i >> 2] = (a[i >> 2] | (text.charCodeAt(i) << (8 * (i & 3)))) >>> 0;
+  }
+  return [text.length, a];
+}
+
+function packedTuple(text) {
+  const [fst, snd] = packed(text);
+  return { $: "Tuple", fst, snd };
+}
+
 function loadEffects({ platform, dlopenImpl, sysImpl, parkImpl }) {
   const registered = Object.create(null);
   const fakeProcess = {
@@ -102,13 +115,13 @@ function checkFfiDescriptors() {
     });
     assert.strictEqual(
       loaded.run_bounded_raw.length,
-      8,
-      "run_bounded_raw must take 8 parameters including continuation k",
+      9,
+      "run_bounded_raw must take 9 parameters including continuation k",
     );
     assert.strictEqual(
       loaded.registered["process:run.raw"].length,
-      6,
-      "run_raw must take 6 parameters including continuation k",
+      7,
+      "run_raw must take 7 parameters including continuation k",
     );
     loaded.process_bounded_libc();
     assert.strictEqual(seenLib, wantLib, `${platform}: unexpected libc soname`);
@@ -371,7 +384,7 @@ function runScenario(platform, scenario) {
         bendList([]),
         bendList([]),
         ".",
-        scenario.stdin ?? "",
+        ...packed(scenario.stdin ?? ""),
         () => {},
       )
     : loaded.registered["process:run.bounded.raw"](
@@ -379,7 +392,7 @@ function runScenario(platform, scenario) {
         bendList([]),
         bendList([]),
         ".",
-        scenario.stdin ?? "",
+        ...packed(scenario.stdin ?? ""),
         scenario.ms ?? 5000,
         scenario.maxOut ?? 0,
         () => {},
@@ -490,7 +503,7 @@ function checkPlatformMatrix(platform) {
       result,
       {
         $: "Done",
-        value: { $: "Tuple", fst: 0, snd: { $: "Tuple", fst: "ok", snd: "" } },
+        value: { $: "Tuple", fst: 0, snd: { $: "Tuple", fst: packedTuple("ok"), snd: packedTuple("") } },
       },
       `${platform}: held leader must keep exit status 0 rather than early SIGKILL 137`,
     );
@@ -534,7 +547,7 @@ function checkPlatformMatrix(platform) {
       result,
       {
         $: "Done",
-        value: { $: "Tuple", fst: 3, snd: { $: "Tuple", fst: "hello", snd: "err" } },
+        value: { $: "Tuple", fst: 3, snd: { $: "Tuple", fst: packedTuple("hello"), snd: packedTuple("err") } },
       },
       `${platform}: cooperative pump must preserve stdout, stderr, and exit code`,
     );
@@ -574,7 +587,7 @@ function checkPlatformMatrix(platform) {
       result,
       {
         $: "Done",
-        value: { $: "Tuple", fst: 5, snd: { $: "Tuple", fst: "hi", snd: "" } },
+        value: { $: "Tuple", fst: 5, snd: { $: "Tuple", fst: packedTuple("hi"), snd: packedTuple("") } },
       },
       `${platform}: run.raw must return stdout and exit status`,
     );

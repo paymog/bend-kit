@@ -1,6 +1,7 @@
 # Random benchmark
 
 This times 2^24 xoshiro128** draws (`Rand.next`) from one fixed state, in Bend and in Rust.
+The Bend benchmark uses `random.bend`. It does not use `os.bend` to seed the generator.
 
 ## Run
 

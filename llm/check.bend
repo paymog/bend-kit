@@ -1,16 +1,17 @@
 import Base
 import ./sse.bend as Sse
 import ./llm.bend as Llm
-import bend-kit-hairpin@0.19.1.1/hairpin.bend as Hairpin
-import bend-kit-http@0.45.1.2/http.bend as Http
-import bend-kit-http@0.45.1.2/pure.bend as HttpPure
-import bend-kit-http@0.45.1.2/admission.bend as Admission
-import bend-kit-http@0.45.1.2/completion.bend as Completion
-import bend-kit-json@0.7.3.2/json.bend as Json
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-wire@0.4.9.0/wire.bend as Wire
+import ./fixtures.bend as Fx
+import bend-kit-hairpin@0.23.4.0/hairpin.bend as Hairpin
+import bend-kit-http@0.50.7.0/http.bend as Http
+import bend-kit-http@0.50.7.0/pure.bend as HttpPure
+import bend-kit-http@0.50.7.0/admission.bend as Admission
+import bend-kit-http@0.50.7.0/completion.bend as Completion
+import bend-kit-json@0.9.5.0/json.bend as Json
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
+import bend-kit-wire@0.4.10.0/wire.bend as Wire
 
-# The laws run in the checker. This runs the parser on the runtime at sizes the checker would not reach.
+# This runs the parser on the runtime at sizes the checker would not reach, then the fixtures.
 
 # n events, each "data: <i>\n\n" on CRLF ends.
 def events(n: Nat, +i: U32, acc: List<&1, Bytes.Bytes>) -> List<&1, Bytes.Bytes>:
@@ -585,3 +586,4 @@ def main() -> IO(Unit):
     refused.pool()
     refused.drop(False{})
     refused.drop(True{})
+    Fx.run()

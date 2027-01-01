@@ -1,6 +1,6 @@
 # CBOR (RFC 8949) values encoded and decoded over Bytes. Source: https://github.com/paymog/bend-kit/tree/main/cbor
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
 # Raw words preserve CBOR integer and floating-point bit patterns.
 type W64 is Data:
@@ -29,64 +29,71 @@ type Val is Type:
   Sim{value: Simple}
   Flt{value: Float}
 
+# Octets being written: the buffer, its depth and size in words, the count so
+# far, and the word being filled. Bytes enter at the top of w and fill the same
+# words as Bytes.from_string.
 type W is Type:
-  W{buf: Array<U32>, cap: U32, n: U32, word: U32}
-def grow.if(grow: Bool, buf: Array<U32>, +k: U32) -> Array<U32>:
+  W{buf: Array<U32>, d: Nat, cap: U32, n: U32, w: U32}
+
+# The buffer doubles when word k does not fit: its cap words are copied into a
+# fresh 2^(d+1) words, so reads stay one level per depth.
+def w.room(grow: Bool, buf: Array<U32>, +d: Nat, +cap: U32) -> Array<U32>:
   match grow:
     case True{}:
-      Bytes.grow((k * 4 : U32), buf, (k * 8 : U32))
+      Bytes.dst(Bytes.copy((cap * 4 : U32), buf, Array.new(U32, 1n+d, 0), 0, 0))
     case False{}:
       buf
 
-
-def put(full: Bool, buf: Array<U32>, +cap: U32, +n: U32, +word: U32) -> W:
+def w.store(full: Bool, buf: Array<U32>, +d: Nat, +cap: U32, +n: U32, +w: U32) -> W:
   match full:
     case True{}:
       +k = (n >> 2n : U32)
-      +grow = U32.is_eq(k, cap)
-      +cap2 = Bool.pick(U32, grow, (cap * 2 : U32), cap)
-      W{Array.set(U32, grow.if(grow, buf, k), k, word), cap2, (n + 1 : U32), 0}
+      +g = U32.is_eq(k, cap)
+      W{Array.set(U32, w.room(g, buf, d, cap), k, w), Bool.pick(Nat, g, 1n+d, d), Bool.pick(U32, g, U32.shl(cap), cap), (n + 1 : U32), 0}
     case False{}:
-      W{buf, cap, (n + 1 : U32), word}
-def finish.buf(full: Bool, cap: U32, buf: Array<U32>, +k: U32, +r: U32, +word: U32) -> Array<U32>:
-  match full:
-    case True{}:
-      +grow = U32.is_eq(k, cap)
-      Bytes.flush(True{}, grow.if(grow, buf, k), k, U32.shrn(word, U32.to_nat(((4 - r) * 8 : U32))))
-    case False{}:
+      W{buf, d, cap, (n + 1 : U32), w}
+
+def w.put(o: W, +b: U32) -> W:
+  W{buf, +d, +cap, +n, +w} = o
+  w.store(U32.is_eq((n .&. 3 : U32), 3), buf, d, cap, n, ((w >> 8n) .|. (b << 24n) : U32))
+
+# Zeros after buf until it has m more levels.
+def w.pad(m: Nat, buf: Array<U32>, +d: Nat) -> Array<U32>:
+  match m:
+    case 0n:
       buf
+    case 1n+p:
+      w.pad(p, ANode{buf, Array.new(U32, d, 0)}, 1n+d)
 
-
-def byte(o: W, +b: U32) -> W:
-  W{buf, +cap, +n, +word} = o
-  +w = ((word >> 8n) .|. (b << 24n) : U32)
-  put(U32.is_eq((n .&. 3 : U32), 3), buf, cap, n, w)
-
-def finish(o: W) -> Bytes.Bytes:
-  W{buf, cap, +n, +word} = o
+# Stores the last partial word, in the fewest 2^d words, as Bytes requires.
+def w.done(o: W) -> Bytes.Bytes:
+  W{buf, +d, +cap, +n, +w} = o
   +r = (n .&. 3 : U32)
   +k = (n >> 2n : U32)
-  +full = U32.is_ne(r, 0)
-  Bytes.Bytes{n, finish.buf(full, cap, buf, k, r, word)}
-def empty() -> W:
-  W{Bytes.alloc(0), 1, 0, 0}
+  +g = U32.is_ne(r, 0) && U32.is_eq(k, cap)
+  +top = Bool.pick(Nat, g, 1n+d, d)
+  out = Bytes.flush(U32.is_ne(r, 0), w.room(g, buf, d, cap), k, U32.shrn(w, U32.to_nat((((4 - r) .&. 3) * 8 : U32))))
+  Bytes.Bytes{n, w.pad(Nat.sub(Bytes.depth(Bytes.words(n)), top), out, top)}
+
+def w.new() -> W:
+  W{Array.new(U32, 0n, 0), 0n, 1, 0, 0}
 
 def head.small(+major: U32, +v: U32, o: W) -> W:
-  byte(o, ((major << 5n) .|. v : U32))
+  w.put(o, ((major << 5n) .|. v : U32))
 
 def head.u32.sixteen(fits: Bool, +major: U32, +v: U32, o: W) -> W:
   match fits:
     case True{}:
-      byte(byte(byte(o, ((major << 5n) .|. 25 : U32)), (v >> 8n : U32)), v)
+      w.put(w.put(w.put(o, ((major << 5n) .|. 25 : U32)), (v >> 8n : U32)), v)
     case False{}:
-      byte(byte(byte(byte(byte(o, ((major << 5n) .|. 26 : U32)), (v >> 24n : U32)), (v >> 16n : U32)), (v >> 8n : U32)), v)
+      w.put(w.put(w.put(w.put(w.put(o, ((major << 5n) .|. 26 : U32)), (v >> 24n : U32)), (v >> 16n : U32)), (v >> 8n : U32)), v)
 
 def head.u32.eight(fits: Bool, +major: U32, +v: U32, o: W) -> W:
   match fits:
     case True{}:
-      byte(byte(o, ((major << 5n) .|. 24 : U32)), v)
+      w.put(w.put(o, ((major << 5n) .|. 24 : U32)), v)
     case False{}:
-      head.u32.sixteen(U32.is_le(v, 65535), major, v, o)
+      head.u32.sixteen(U32.is_eq((v >> 16n : U32), 0), major, v, o)
 
 def head.u32.small(small: Bool, +major: U32, +v: U32, o: W) -> W:
   match small:
@@ -98,14 +105,14 @@ def head.u32(+major: U32, +v: U32, o: W) -> W:
   head.u32.small(U32.is_lt(v, 24), major, v, o)
 
 def raw.u32(o: W, +v: U32) -> W:
-  byte(byte(byte(byte(o, (v >> 24n : U32)), (v >> 16n : U32)), (v >> 8n : U32)), v)
+  w.put(w.put(w.put(w.put(o, (v >> 24n : U32)), (v >> 16n : U32)), (v >> 8n : U32)), v)
 
 def uint.bytes.small(small: Bool, +major: U32, +hi: U32, +lo: U32, o: W) -> W:
   match small:
     case True{}:
       head.u32(major, lo, o)
     case False{}:
-      raw.u32(raw.u32(byte(o, ((major << 5n) .|. 27 : U32)), hi), lo)
+      raw.u32(raw.u32(w.put(o, ((major << 5n) .|. 27 : U32)), hi), lo)
 
 def uint.bytes(+major: U32, v: W64, o: W) -> W:
   W64{+hi, +lo} = v
@@ -117,7 +124,7 @@ def raw.bytes.go(n: Nat, r: Array<U32> & U32, +i: U32, o: W) -> W:
       o
     case 1n+p:
       (a, +b) = r
-      raw.bytes.go(p, Bytes.peek(a, (i + 1 : U32)), (i + 1 : U32), byte(o, b))
+      raw.bytes.go(p, Bytes.peek(a, (i + 1 : U32)), (i + 1 : U32), w.put(o, b))
 
 def raw.bytes(b: Bytes.Bytes, o: W) -> W:
   Bytes.Bytes{+len, buf} = b
@@ -221,189 +228,161 @@ def text.check(b: Bytes.Bytes) -> Bytes.Bytes & Bool:
 def simple.ok(+v: U32) -> Bool:
   U32.is_lt(v, 20) || (U32.is_le(32, v) && U32.is_le(v, 255))
 
-# IGuard aborts the encoding when a value has no CBOR form; IText carries a text string and its UTF-8 check.
-type Item is Type:
-  IVal{value: Val}
-  IArr{items: List<&1, Val>}
-  IMap{items: List<&1, Val & Val>}
-  IArrLen{value: List<&1, Val> & Nat}
-  IMapLen{value: List<&1, Val & Val> & Nat}
-  IGuard{ok: Bool}
-  IText{value: Bytes.Bytes & Bool}
-def vals.length.put(h: Val, r: List<&1, Val> & Nat) -> List<&1, Val> & Nat:
-  (rest, n) = r
-  (Con{h, rest}, (1n + n : Nat))
+def write.str(+major: U32, b: Bytes.Bytes, o: W) -> W:
+  Bytes.Bytes{+len, buf} = b
+  raw.bytes(Bytes.Bytes{len, buf}, head.u32(major, len, o))
 
-def pairs.length.put(h: Val & Val, r: List<&1, Val & Val> & Nat) -> List<&1, Val & Val> & Nat:
-  (rest, n) = r
-  (Con{h, rest}, (1n + n : Nat))
+def write.simple(s: Simple, o: W) -> W:
+  match s:
+    case SFalse{}:
+      w.put(o, 244)
+    case STrue{}:
+      w.put(o, 245)
+    case SNull{}:
+      w.put(o, 246)
+    case SUndefined{}:
+      w.put(o, 247)
+    case Other{value}:
+      head.u32(7, value, o)
 
-def vals.length(xs: List<&1, Val>) -> List<&1, Val> & Nat:
-  match xs:
-    case Nil{}:
-      (Nil{}, 0n)
-    case Con{h, t}:
-      vals.length.put(h, vals.length(t))
+def write.float(f: Float, o: W) -> W:
+  match f:
+    case Half{+bits}:
+      w.put(w.put(w.put(o, 249), (bits >> 8n : U32)), bits)
+    case Single{bits}:
+      raw.u32(w.put(o, 250), bits)
+    case Double{W64{hi, lo}}:
+      raw.u32(raw.u32(w.put(o, 251), hi), lo)
 
-def pairs.length(xs: List<&1, Val & Val>) -> List<&1, Val & Val> & Nat:
-  match xs:
-    case Nil{}:
-      (Nil{}, 0n)
-    case Con{h, t}:
-      pairs.length.put(h, pairs.length(t))
+# A checked writing plan: no bytes are written until every value passes its guard.
+type Plan is Type:
+  PHead{major: U32, value: W64}
+  PString{major: U32, value: Bytes.Bytes}
+  PSimple{value: Simple}
+  PFloat{value: Float}
+  PSeq{first: Plan, rest: Plan}
+  PEnd{}
 
-def size.arr(h: Val, r: Val & Nat) -> Val & Nat:
-  (t, n) = r
-  match t:
-    case Arr{items}:
-      (Arr{Con{h, items}}, n)
+def plan.when(ok: Bool, p: Plan) -> Maybe<&1, Plan>:
+  match ok:
+    case True{}:
+      Some{p}
+    case False{}:
+      None{}
+
+def plan.simple(s: Simple) -> Maybe<&1, Plan>:
+  match s:
+    case Other{+value}:
+      plan.when(simple.ok(value), PSimple{Other{value}})
     case _:
-      (Arr{Nil{}}, n)
+      Some{PSimple{s}}
 
-def size.obj(k: Val, v: Val, r: Val & Nat) -> Val & Nat:
-  (t, n) = r
-  match t:
-    case Obj{items}:
-      (Obj{Con{(k, v), items}}, n)
+def plan.float(f: Float) -> Maybe<&1, Plan>:
+  match f:
+    case Half{+bits}:
+      plan.when(U32.is_eq((bits >> 16n : U32), 0), PFloat{Half{bits}})
     case _:
-      (Obj{Nil{}}, n)
+      Some{PFloat{f}}
 
-def size.cons(hr: Val & Nat, r: Val & Nat) -> Val & Nat:
-  (h, a) = hr
-  (t, b) = r
-  size.arr(h, (t, (1n + a + b : Nat)))
+def plan.text(r: Bytes.Bytes & Bool) -> Maybe<&1, Plan>:
+  (b, ok) = r
+  plan.when(ok, PString{3, b})
 
-def size.pair(kr: Val & Nat, vr: Val & Nat, r: Val & Nat) -> Val & Nat:
-  (k, a) = kr
-  (v, b) = vr
-  (t, c) = r
-  size.obj(k, v, (t, (2n + a + b + c : Nat)))
+def plan.seq(a: Maybe<&1, Plan>, b: Maybe<&1, Plan>) -> Maybe<&1, Plan>:
+  match a:
+    case None{}:
+      None{}
+    case Some{x}:
+      match b:
+        case None{}:
+          None{}
+        case Some{y}:
+          Some{PSeq{x, y}}
 
-def size.tag(+number: W64, r: Val & Nat) -> Val & Nat:
-  (v, n) = r
-  (Tag{number, v}, (4n + n : Nat))
+def plan.head(+major: U32, n: Nat, p: Maybe<&1, Plan>) -> Maybe<&1, Plan>:
+  plan.seq(Some{PHead{major, W64{0, U32.from_nat(n)}}}, p)
 
-# v, and at least the number of encode.go steps it takes.
-def size(v: Val) -> Val & Nat:
+def plan.count(+major: U32, hd: Bool, n: Nat, p: Maybe<&1, Plan>) -> Nat & Maybe<&1, Plan>:
+  match hd:
+    case True{}:
+      (0n, plan.head(major, n, p))
+    case False{}:
+      (n, p)
+
+def plan.cons(+major: U32, hd: Bool, first: Nat & Maybe<&1, Plan>, rest: Nat & Maybe<&1, Plan>) -> Nat & Maybe<&1, Plan>:
+  (_, a) = first
+  (n, b) = rest
+  plan.count(major, hd, 1n+n, plan.seq(a, b))
+
+def plan.entry(k: Nat & Maybe<&1, Plan>, v: Nat & Maybe<&1, Plan>) -> Nat & Maybe<&1, Plan>:
+  (_, a) = k
+  (_, b) = v
+  (0n, plan.seq(a, b))
+
+def plan.tag(number: W64, r: Nat & Maybe<&1, Plan>) -> Nat & Maybe<&1, Plan>:
+  (_, p) = r
+  (0n, plan.seq(Some{PHead{6, number}}, p))
+
+# When walking a container's tail, return its count and body without a head.
+def plan(v: Val, hd: Bool) -> Nat & Maybe<&1, Plan>:
   match v:
     case Arr{items}:
       match items:
         case Nil{}:
-          (Arr{Nil{}}, 3n)
+          plan.count(4, hd, 0n, Some{PEnd{}})
         case Con{h, t}:
-          size.cons(size(h), size(Arr{t}))
+          plan.cons(4, hd, plan(h, True{}), plan(Arr{t}, False{}))
     case Obj{items}:
       match items:
         case Nil{}:
-          (Obj{Nil{}}, 3n)
-        case Con{(k, x), t}:
-          size.pair(size(k), size(x), size(Obj{t}))
+          plan.count(5, hd, 0n, Some{PEnd{}})
+        case Con{(k, v), t}:
+          plan.cons(5, hd, plan.entry(plan(k, True{}), plan(v, True{})), plan(Obj{t}, False{}))
     case Tag{number, value}:
-      size.tag(number, size(value))
+      plan.tag(number, plan(value, True{}))
     case UInt{value}:
-      (UInt{value}, 3n)
+      (0n, Some{PHead{0, value}})
     case NInt{value}:
-      (NInt{value}, 3n)
+      (0n, Some{PHead{1, value}})
     case BStr{value}:
-      (BStr{value}, 3n)
+      (0n, Some{PString{2, value}})
     case TStr{value}:
-      (TStr{value}, 3n)
+      (0n, plan.text(text.check(value)))
     case Sim{value}:
-      (Sim{value}, 3n)
+      (0n, plan.simple(value))
     case Flt{value}:
-      (Flt{value}, 3n)
+      (0n, plan.float(value))
 
-# fuel bounds the steps; size(v) gives enough, so the 0n arm is never reached.
-def encode.go(fuel: Nat, items: List<&1, Item>, o: W) -> Maybe<&1, W>:
-  match fuel:
-    case 0n:
-      None{}
-    case 1n+fuel:
-      match items:
-        case Nil{}:
-          Some{o}
-        case Con{IGuard{ok}, rest}:
-          match ok:
-            case True{}:
-              encode.go(fuel, rest, o)
-            case False{}:
-              None{}
-        case Con{IText{value}, rest}:
-          (b, ok) = value
-          Bytes.Bytes{+len, buf} = b
-          encode.go(fuel, Con{IGuard{ok}, rest}, raw.bytes(Bytes.Bytes{len, buf}, head.u32(3, len, o)))
-        case Con{IArrLen{value}, rest}:
-          (xs, n) = value
-          encode.go(fuel, Con{IArr{xs}, rest}, head.u32(4, U32.from_nat(n), o))
-        case Con{IMapLen{value}, rest}:
-          (kvs, n) = value
-          encode.go(fuel, Con{IMap{kvs}, rest}, head.u32(5, U32.from_nat(n), o))
-        case Con{IArr{xs}, rest}:
-          match xs:
-            case Nil{}:
-              encode.go(fuel, rest, o)
-            case Con{h, t}:
-              encode.go(fuel, Con{IVal{h}, Con{IArr{t}, rest}}, o)
-        case Con{IMap{kvs}, rest}:
-          match kvs:
-            case Nil{}:
-              encode.go(fuel, rest, o)
-            case Con{(k, v), t}:
-              encode.go(fuel, Con{IVal{k}, Con{IVal{v}, Con{IMap{t}, rest}}}, o)
-        case Con{IVal{value}, rest}:
-          match value:
-            case UInt{value}:
-              encode.go(fuel, rest, uint.bytes(0, value, o))
-            case NInt{value}:
-              encode.go(fuel, rest, uint.bytes(1, value, o))
-            case BStr{value}:
-              Bytes.Bytes{+len, buf} = value
-              encode.go(fuel, rest, raw.bytes.go(U32.to_nat(len), Bytes.peek(buf, 0), 0, head.u32(2, len, o)))
-            case TStr{value}:
-              encode.go(fuel, Con{IText{text.check(value)}, rest}, o)
-            case Arr{items}:
-              encode.go(fuel, Con{IArrLen{vals.length(items)}, rest}, o)
-            case Obj{items}:
-              encode.go(fuel, Con{IMapLen{pairs.length(items)}, rest}, o)
-            case Tag{number, value}:
-              encode.go(fuel, Con{IVal{value}, rest}, uint.bytes(6, number, o))
-            case Sim{value}:
-              match value:
-                case SFalse{}:
-                  encode.go(fuel, rest, byte(o, 244))
-                case STrue{}:
-                  encode.go(fuel, rest, byte(o, 245))
-                case SNull{}:
-                  encode.go(fuel, rest, byte(o, 246))
-                case SUndefined{}:
-                  encode.go(fuel, rest, byte(o, 247))
-                case Other{+value}:
-                  encode.go(fuel, Con{IGuard{simple.ok(value)}, rest}, head.u32(7, value, o))
-            case Flt{value}:
-              match value:
-                case Half{+bits}:
-                  encode.go(fuel, Con{IGuard{U32.is_lt(bits, 65536)}, rest}, byte(byte(byte(o, 249), (bits >> 8n : U32)), bits))
-                case Single{+bits}:
-                  encode.go(fuel, rest, raw.u32(byte(o, 250), bits))
-                case Double{+bits}:
-                  W64{+hi, +lo} = bits
-                  encode.go(fuel, rest, raw.u32(raw.u32(byte(o, 251), hi), lo))
+def planned(r: Nat & Maybe<&1, Plan>) -> Maybe<&1, Plan>:
+  (_, p) = r
+  p
 
-def encode.done(r: Maybe<&1, W>) -> Maybe<&1, Bytes.Bytes>:
-  match r:
-    case Some{o}:
-      Some{finish(o)}
+def write.plan(p: Plan, o: W) -> W:
+  match p:
+    case PEnd{}:
+      o
+    case PSeq{first, rest}:
+      write.plan(rest, write.plan(first, o))
+    case PHead{major, value}:
+      uint.bytes(major, value, o)
+    case PString{major, value}:
+      write.str(major, value, o)
+    case PSimple{value}:
+      write.simple(value, o)
+    case PFloat{value}:
+      write.float(value, o)
+
+def encode.checked(m: Maybe<&1, Plan>) -> Maybe<&1, Bytes.Bytes>:
+  match m:
     case None{}:
       None{}
-
-def encode.sized(r: Val & Nat) -> Maybe<&1, Bytes.Bytes>:
-  (v, n) = r
-  encode.done(encode.go((1n + n : Nat), Con{IVal{v}, Nil{}}, empty()))
+    case Some{p}:
+      Some{w.done(write.plan(p, w.new()))}
 
 # Definite lengths and the shortest head for every length, integer, and tag; floats keep their width.
 # None when a TStr is not UTF-8, a Half has more than 16 bits, or Other is not a simple value 0..19 or 32..255.
 def encode(v: Val) -> Maybe<&1, Bytes.Bytes>:
-  encode.sized(size(v))
+  encode.checked(planned(plan(v, True{})))
 
 def decode.other(ok: Bool, +value: U32) -> Maybe<&1, Val>:
   match ok:
@@ -412,7 +391,7 @@ def decode.other(ok: Bool, +value: U32) -> Maybe<&1, Val>:
     case False{}:
       None{}
 
-def decode.simple(+ai: U32) -> Maybe<&1, Val>:
+def decode.simple.hi(+ai: U32) -> Maybe<&1, Val>:
   match ai:
     case 20:
       Some{Sim{SFalse{}}}
@@ -423,7 +402,18 @@ def decode.simple(+ai: U32) -> Maybe<&1, Val>:
     case 23:
       Some{Sim{SUndefined{}}}
     case _:
-      decode.other(U32.is_lt(ai, 20), ai)
+      None{}
+
+def decode.simple.of(low: Bool, +ai: U32) -> Maybe<&1, Val>:
+  match low:
+    case True{}:
+      Some{Sim{Other{ai}}}
+    case False{}:
+      decode.simple.hi(ai)
+
+# ai is below 24: 0..19 are Other, 20..23 have their own constructors.
+def decode.simple(+ai: U32) -> Maybe<&1, Val>:
+  decode.simple.of(U32.is_lt(ai, 20), ai)
 
 def decode.major7.arg(+ai: U32, +arg: W64) -> Maybe<&1, Val>:
   match ai:
@@ -470,7 +460,7 @@ def hd.wide(ok: Bool, n: Nat, a: Array<U32>, +i: U32, +major: U32, +ai: U32) -> 
       (a, None{})
 
 # ai 24..27 take 1, 2, 4 or 8 more bytes; 28..30 are reserved; 31 is indefinite or break.
-def hd.arg(+ai: U32, a: Array<U32>, +len: U32, +i: U32, +major: U32) -> Array<U32> & Maybe<&2, Hd>:
+def hd.long(+ai: U32, a: Array<U32>, +len: U32, +i: U32, +major: U32) -> Array<U32> & Maybe<&2, Hd>:
   match ai:
     case 24:
       hd.wide(Bytes.fits(len, (i + 1 : U32), 1), 1n, a, i, major, 24)
@@ -489,9 +479,18 @@ def hd.arg(+ai: U32, a: Array<U32>, +len: U32, +i: U32, +major: U32) -> Array<U3
     case _:
       (a, Some{Hd{major, ai, W64{0, ai}, (i + 1 : U32)}})
 
+# ai below 24 is the argument itself.
+def hd.arg(small: Bool, +ai: U32, a: Array<U32>, +len: U32, +i: U32, +major: U32) -> Array<U32> & Maybe<&2, Hd>:
+  match small:
+    case True{}:
+      (a, Some{Hd{major, ai, W64{0, ai}, (i + 1 : U32)}})
+    case False{}:
+      hd.long(ai, a, len, i, major)
+
 def hd.of(+len: U32, +i: U32, r: Array<U32> & U32) -> Array<U32> & Maybe<&2, Hd>:
   (a, +b) = r
-  hd.arg((b .&. 31 : U32), a, len, i, (b >> 5n : U32))
+  +ai = (b .&. 31 : U32)
+  hd.arg(U32.is_lt(ai, 24), ai, a, len, i, (b >> 5n : U32))
 
 def hd.read(ok: Bool, a: Array<U32>, +len: U32, +i: U32) -> Array<U32> & Maybe<&2, Hd>:
   match ok:
@@ -500,36 +499,39 @@ def hd.read(ok: Bool, a: Array<U32>, +len: U32, +i: U32) -> Array<U32> & Maybe<&
     case False{}:
       (a, None{})
 
-def bstr.some(+n: U32, r: Array<U32> & Array<U32>) -> Array<U32> & Maybe<&1, Bytes.Bytes>:
-  (a, out) = r
-  (a, Some{Bytes.Bytes{n, out}})
-
-def bstr.copy(+n: U32, +i: U32, r: Array<U32> & Bool) -> Array<U32> & Maybe<&1, Bytes.Bytes>:
-  (a, ok) = r
+def bstr.text(r: Bytes.Bytes & Bool) -> Maybe<&1, Bytes.Bytes>:
+  (b, ok) = r
   match ok:
     case True{}:
-      bstr.some(n, Bytes.copy(n, a, Bytes.alloc(n), i, 0))
+      Some{b}
     case False{}:
-      (a, None{})
+      None{}
 
-def bstr.valid(text: Bool, a: Array<U32>, +i: U32, +end: U32) -> Array<U32> & Bool:
+# Text must be UTF-8, checked as the encoder checks it.
+def bstr.check(text: Bool, b: Bytes.Bytes) -> Maybe<&1, Bytes.Bytes>:
   match text:
     case True{}:
-      utf8.check(a, i, end)
+      bstr.text(text.check(b))
     case False{}:
-      (a, True{})
+      Some{b}
 
-def bstr.fit(ok: Bool, +text: Bool, a: Array<U32>, +n: U32, +i: U32) -> Array<U32> & Maybe<&1, Bytes.Bytes>:
+def bstr.cut(+text: Bool, r: Bytes.Bytes & Bytes.Bytes) -> Array<U32> & Maybe<&1, Bytes.Bytes>:
+  (src, out) = r
+  Bytes.Bytes{len, buf} = src
+  (buf, bstr.check(text, out))
+
+# A copy of the n bytes from i, in a new buffer.
+def bstr.fit(ok: Bool, +text: Bool, a: Array<U32>, +len: U32, +n: U32, +i: U32) -> Array<U32> & Maybe<&1, Bytes.Bytes>:
   match ok:
     case True{}:
-      bstr.copy(n, i, bstr.valid(text, a, i, (i + n : U32)))
+      bstr.cut(text, Bytes.slice(Bytes.Bytes{len, a}, i, n))
     case False{}:
       (a, None{})
 
 # A definite string of arg bytes from i. None when it runs past len, or when text is not UTF-8.
 def bstr.read(+text: Bool, +arg: W64, a: Array<U32>, +len: U32, +i: U32) -> Array<U32> & Maybe<&1, Bytes.Bytes>:
   W64{+hi, +lo} = arg
-  bstr.fit(U32.is_eq(hi, 0) && Bytes.fits(len, i, lo), text, a, lo, i)
+  bstr.fit(U32.is_eq(hi, 0) && Bytes.fits(len, i, lo), text, a, len, lo, i)
 
 def wrap(text: Bool, b: Bytes.Bytes) -> Val:
   match text:

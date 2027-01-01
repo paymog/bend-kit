@@ -1,6 +1,6 @@
 # Byte buffers packed four bytes to a U32, with bounds-checked access. Source: https://github.com/paymog/bend-kit/tree/main/bytes
 import Base
-import bend-kit-int@0.2.0.0/int.bend as Int
+import bend-kit-int@0.3.3.0/int.bend as Int
 
 # Bytes{len, buf}: byte i is bits 8*(i%4) of buf[i/4]. buf has the fewest 2^d words
 # that hold len bytes. Every byte at or past len is 0, so equal buffers have equal words.
@@ -36,6 +36,25 @@ def depth(+w: U32) -> Nat:
 
 def alloc(+n: U32) -> Array<U32>:
   Array.new(U32, depth(words(n)), 0)
+
+# Check the exact backing tree shape and the unused high bits of each leaf.
+# n counts live bytes from the start of this subtree.
+def canonical.go(d: Nat, a: Array<U32>, +n: U32) -> Bool:
+  match d a:
+    case 0n ALeaf{w}:
+      U32.is_eq(U32.shrn(w, U32.to_nat((U32.min(n, 4) * 8 : U32))), 0)
+    case 1n++p ANode{xs, ys}:
+      +half = U32.shln(4, p)
+      +lo = U32.min(n, half)
+      Bool.and(canonical.go(p, xs, lo), canonical.go(p, ys, (n - lo : U32)))
+    case _ _:
+      False{}
+
+# The buffer has the expected backing shape and all bytes past len are zero.
+# Lengths whose allocation word count overflows are not valid buffers.
+def canonical(b: Bytes) -> Bool:
+  Bytes{+len, buf} = b
+  Bool.and(U32.is_le(len, 4294967292), canonical.go(depth(words(len)), buf, len))
 
 # Unchecked byte read and write. Callers keep i below len.
 def peek.of(+sh: Nat, r: Array<U32> & U32) -> Array<U32> & U32:
@@ -106,15 +125,27 @@ def copy.pick(aligned: Bool, +m: U32, src: Array<U32>, dst: Array<U32>, +s: U32,
       +k = (w * 4 : U32)
       copy.tail((m - k : U32), (s + k : U32), (d + k : U32), copy.shift.at(w, ((s .&. 3 : U32) * 8 : U32), (s >> 2n : U32), (d >> 2n : U32), Array.get(U32, src, (s >> 2n : U32)), dst))
 
+def copy.rest(+h: U32, +m: U32, +s: U32, +d: U32, r: Array<U32> & Array<U32>) -> Array<U32> & Array<U32>:
+  (a, b) = r
+  copy.pick(U32.is_eq(((s + h) .&. 3 : U32), 0), (m - h : U32), a, b, (s + h : U32), (d + h : U32))
+
+# m bytes to an unaligned d: the bytes that fill d's first word, then whole words.
+def copy.lead(short: Bool, +m: U32, src: Array<U32>, dst: Array<U32>, +s: U32, +d: U32) -> Array<U32> & Array<U32>:
+  match short:
+    case True{}:
+      copy.bytes(m, src, dst, s, d)
+    case False{}:
+      +h = (4 - (d .&. 3) : U32)
+      copy.rest(h, m, s, d, copy.bytes(h, src, dst, s, d))
+
 def copy.dst(daligned: Bool, +m: U32, src: Array<U32>, dst: Array<U32>, +s: U32, +d: U32) -> Array<U32> & Array<U32>:
   match daligned:
     case False{}:
-      copy.bytes(m, src, dst, s, d)
+      copy.lead(U32.is_lt(m, 8), m, src, dst, s, d)
     case True{}:
       copy.pick(U32.is_eq((s .&. 3 : U32), 0), m, src, dst, s, d)
 
-# m bytes from src[s..] to dst[d..]. Whole words when d is word-aligned, shifted when s is not.
-# ponytail: an unaligned d (append after an odd length) copies bytes; merge into d's first word if that gets hot.
+# m bytes from src[s..] to dst[d..], by whole words where it can.
 def copy(+m: U32, src: Array<U32>, dst: Array<U32>, +s: U32, +d: U32) -> Array<U32> & Array<U32>:
   copy.dst(U32.is_eq((d .&. 3 : U32), 0), m, src, dst, s, d)
 
@@ -236,9 +267,9 @@ def set.u32le(b: Bytes, +i: U32, +v: U32) -> Bytes:
 def u64.of(be: Bool, +x: U32, +y: U32) -> Int.U64:
   match be:
     case True{}:
-      Int.U64.or(Int.U64.shl(Int.U64.from_u32(x), 32n), Int.U64.from_u32(y))
+      Int.U64{Int.W64{x, y}}
     case False{}:
-      Int.U64.or(Int.U64.shl(Int.U64.from_u32(y), 32n), Int.U64.from_u32(x))
+      Int.U64{Int.W64{y, x}}
 
 def u64.join(+be: Bool, x: Maybe<&2, U32>, y: Maybe<&2, U32>) -> Maybe<&2, Int.U64>:
   match x y:
@@ -273,10 +304,9 @@ def put64.if(ok: Bool, +len: U32, buf: Array<U32>, +i: U32, +be: Bool, +x: U32, 
     case False{}:
       Bytes{len, buf}
 
-def put64(b: Bytes, +i: U32, +be: Bool, +v: Int.U64) -> Bytes:
+def put64(b: Bytes, +i: U32, +be: Bool, v: Int.U64) -> Bytes:
   Bytes{+len, buf} = b
-  +hi = Int.U64.to_u32(Int.U64.shr(v, 32n))
-  +lo = Int.U64.to_u32(v)
+  Int.U64{Int.W64{+hi, +lo}} = v
   put64.if(fits(len, i, 8), len, buf, i, be, Bool.pick(U32, be, hi, lo), Bool.pick(U32, be, lo, hi))
 
 # v at byte i. Nothing changes when its 8 bytes would run past len.
@@ -371,6 +401,14 @@ def grow.if(fits: Bool, +len: U32, buf: Array<U32>, +n: U32) -> Array<U32>:
 def grow(+len: U32, buf: Array<U32>, +n: U32) -> Array<U32>:
   grow.if(room(len, n), len, buf, n)
 
+# Append the low octet without constructing a one-byte buffer. Capacity starts at
+# four bytes and doubles, so only a power-of-two length >= 4 needs another word.
+def push(b: Bytes, +v: U32) -> Bytes:
+  Bytes{+len, buf} = b
+  +n = (len + 1 : U32)
+  +full = Bool.and(U32.is_ge(len, 4), U32.is_eq((len .&. (len - 1) : U32), 0))
+  Bytes{n, poke(grow.if(Bool.not(full), len, buf, n), len, v)}
+
 # a then b. b is written into a's buffer while it has room, and the buffer at least
 # doubles when it runs out, so building a buffer one piece at a time is O(total).
 def append(a: Bytes, b: Bytes) -> Bytes:
@@ -425,7 +463,26 @@ def at.go(needle: String, ok: Bool, r: Array<U32> & U32, +j: U32) -> Array<U32> 
 def at(a: Array<U32>, +needle: String, +j: U32) -> Array<U32> & Bool:
   at.go(needle, True{}, peek(a, j), j)
 
-# ponytail: naive search; a mismatch costs one byte read per position, but a repetitive needle is O(len * needle). Add a SWAR scan or two-way search if find gets hot.
+# Reject a different first byte before entering at.go, which reads one byte ahead.
+def find.tail(same: Bool, a: Array<U32>, tail: String, j: U32) -> Array<U32> & Bool:
+  match same:
+    case False{}:
+      (a, False{})
+    case True{}:
+      at(a, tail, j)
+
+def find.head(r: Array<U32> & U32, c: U32, tail: String, j: U32) -> Array<U32> & Bool:
+  (a, v) = r
+  find.tail(U32.is_eq(v, c), a, tail, j)
+
+def find.check(a: Array<U32>, needle: String, +j: U32) -> Array<U32> & Bool:
+  match needle:
+    case SNil{}:
+      (a, True{})
+    case SCon{Chr{c}, t}:
+      find.head(peek(a, j), c, t, (j + 1 : U32))
+
+# Repetitive needles still cost O(len * needle).
 # f counts the positions left after i.
 def find.go(f: Nat, r: Array<U32> & Bool, +needle: String, +i: U32, +up: Bool) -> Array<U32> & Maybe<&2, U32>:
   match f:
@@ -438,7 +495,8 @@ def find.go(f: Nat, r: Array<U32> & Bool, +needle: String, +i: U32, +up: Bool) -
         case True{}:
           (a, Some{i})
         case False{}:
-          find.go(p, at(a, needle, step(up, i)), needle, step(up, i), up)
+          +next = step(up, i)
+          find.go(p, find.check(a, needle, next), needle, next, up)
 
 def find.fin(+len: U32, r: Array<U32> & Maybe<&2, U32>) -> Bytes & Maybe<&2, U32>:
   (a, x) = r
@@ -458,9 +516,68 @@ def find.from(b: Bytes, +needle: String, +start: U32) -> Bytes & Maybe<&2, U32>:
   +m = count(needle, 0)
   find.at(Bool.or(U32.is_lt(len, m), U32.is_lt((len - m : U32), start)), len, buf, needle, start, (len - m - start : U32), True{})
 
+# A borrow can mark extra lanes, so verify candidate blocks in byte order.
+def find.mask(+x: U32) -> U32:
+  (((x - 16843009) .&. U32.not(x)) .&. 2155905152 : U32)
+
+def find.merge(r: Array<U32> & U32, mask: U32, pattern: U32) -> Array<U32> & U32:
+  (a, w) = r
+  (a, U32.or(mask, find.mask(U32.xor(w, pattern))))
+
+def find.add(r: Array<U32> & U32, k: U32, pattern: U32) -> Array<U32> & U32:
+  (a, mask) = r
+  find.merge(Array.get(U32, a, k), mask, pattern)
+
+def find.try(hit: Bool, a: Array<U32>, +i: U32, +needle: String) -> Array<U32> & Maybe<&2, U32>:
+  match hit:
+    case False{}:
+      (a, None{})
+    case True{}:
+      find.go(15n, find.check(a, needle, i), needle, i, True{})
+
+def find.probe(r: Array<U32> & U32, i: U32, needle: String) -> Array<U32> & Maybe<&2, U32>:
+  (a, mask) = r
+  find.try(U32.is_ne(mask, 0), a, i, needle)
+
+# Leave the last one to sixteen legal starts to the bounded byte scan.
+def find.scan(f: Nat, r: Array<U32> & Maybe<&2, U32>, +i: U32, +last: U32, +needle: String, +pattern: U32) -> Array<U32> & Maybe<&2, U32>:
+  match f:
+    case 0n:
+      (a, hit) = r
+      match hit:
+        case Some{j}:
+          (a, Some{j})
+        case None{}:
+          find.go(U32.to_nat((last - i : U32)), find.check(a, needle, i), needle, i, True{})
+    case 1n+p:
+      (a, hit) = r
+      match hit:
+        case Some{j}:
+          (a, Some{j})
+        case None{}:
+          +k = (i >> 2n : U32)
+          r0 = find.add((a, 0), k, pattern)
+          r1 = find.add(r0, (k + 1 : U32), pattern)
+          r2 = find.add(r1, (k + 2 : U32), pattern)
+          r3 = find.add(r2, (k + 3 : U32), pattern)
+          find.scan(p, find.probe(r3, i, needle), (i + 16 : U32), last, needle, pattern)
+
+def find.start(short: Bool, len: U32, buf: Array<U32>, needle: String, +last: U32, pattern: U32) -> Bytes & Maybe<&2, U32>:
+  match short:
+    case True{}:
+      (Bytes{len, buf}, None{})
+    case False{}:
+      find.fin(len, find.scan(U32.to_nat((last >> 4n : U32)), (buf, None{}), 0, last, needle, pattern))
+
 # Index of the first match of needle (a byte string), or None. An empty needle matches at 0.
-def find(b: Bytes, +needle: String) -> Bytes & Maybe<&2, U32>:
-  find.from(b, needle, 0)
+def find(b: Bytes, needle: String) -> Bytes & Maybe<&2, U32>:
+  Bytes{+len, buf} = b
+  match needle:
+    case SNil{}:
+      (Bytes{len, buf}, Some{0})
+    case SCon{Chr{+c}, +t}:
+      +m = count(t, 1)
+      find.start(U32.is_lt(len, m), len, buf, SCon{Chr{c}, t}, (len - m : U32), (c * 16843009 : U32))
 
 # Index of the last match of needle, or None. An empty needle matches at len.
 def rfind(b: Bytes, +needle: String) -> Bytes & Maybe<&2, U32>:
@@ -645,7 +762,9 @@ def in(+lo: U32, +c: U32, +hi: U32) -> Bool:
 
 # A hex digit's value, or 16.
 def unnibble(+c: U32) -> U32:
-  Bool.pick(U32, in(48, c, 57), (c - 48 : U32), Bool.pick(U32, in(97, c, 102), (c - 87 : U32), Bool.pick(U32, in(65, c, 70), (c - 55 : U32), 16)))
+  +d = (c - 48 : U32)
+  +l = ((c .|. 32) - 97 : U32)
+  Bool.pick(U32, U32.is_lt(d, 10), d, Bool.pick(U32, U32.is_lt(l, 6), (l + 10 : U32), 16))
 
 def poke.when(write: Bool, a: Array<U32>, +i: U32, +v: U32) -> Array<U32>:
   match write:
@@ -653,15 +772,6 @@ def poke.when(write: Bool, a: Array<U32>, +i: U32, +v: U32) -> Array<U32>:
       poke(a, i, v)
     case False{}:
       a
-
-# hi is the previous digit; an odd i completes a byte.
-def unhex.go(s: String, a: Array<U32>, +i: U32, +hi: U32, +ok: Bool) -> Array<U32> & Bool:
-  match s:
-    case SNil{}:
-      (a, ok)
-    case SCon{Chr{+c}, t}:
-      +d = unnibble(c)
-      unhex.go(t, poke.when(U32.is_eq((i .&. 1 : U32), 1), a, (i >> 1n : U32), ((hi << 4n) .|. d : U32)), (i + 1 : U32), d, Bool.and(ok, U32.is_lt(d, 16)))
 
 def decoded(+n: U32, r: Array<U32> & Bool) -> Maybe<&1, Bytes>:
   (a, ok) = r
@@ -671,17 +781,30 @@ def decoded(+n: U32, r: Array<U32> & Bool) -> Maybe<&1, Bytes>:
     case False{}:
       None{}
 
-def unhex.if(even: Bool, +s: String, +n: U32) -> Maybe<&1, Bytes>:
-  match even:
+# Cache the word capacity so each pair needs no depth walk.
+def unhex.cap(fits: Bool, cap: U32, +n: U32) -> U32:
+  match fits:
     case True{}:
-      decoded((n >> 1n : U32), unhex.go(s, alloc((n >> 1n : U32)), 0, 0, True{}))
+      cap
     case False{}:
+      U32.shln(1, depth(words(n)))
+
+def unhex.go(s: String, a: Array<U32>, +i: U32, +cap: U32, +ok: Bool) -> Maybe<&1, Bytes>:
+  match s:
+    case SNil{}:
+      decoded(i, (a, ok))
+    case SCon{Chr{c}, SNil{}}:
       None{}
+    case SCon{Chr{c}, SCon{Chr{d}, t}}:
+      +h = unnibble(c)
+      +l = unnibble(d)
+      +n = (i + 1 : U32)
+      +fits = U32.is_le(words(n), cap)
+      unhex.go(t, poke(grow.if(fits, i, a, n), i, b8(((h << 4n) .|. l : U32))), n, unhex.cap(fits, cap, n), Bool.and(Bool.and(ok, U32.is_lt(h, 16)), U32.is_lt(l, 16)))
 
 # Hex digits, either case, to bytes. None for an odd count or a non-hex char.
-def from_hex(+s: String) -> Maybe<&1, Bytes>:
-  +n = count(s, 0)
-  unhex.if(U32.is_eq((n .&. 1 : U32), 0), s, n)
+def from_hex(s: String) -> Maybe<&1, Bytes>:
+  unhex.go(s, alloc(0), 0, 1, True{})
 
 # RFC 4648 §4: the standard alphabet, padded with '='.
 def b64.char(+i: U32) -> U32:
@@ -756,12 +879,21 @@ def unb64.if(ok: Bool, +s: String, +n: U32, +pads: U32) -> Maybe<&1, Bytes>:
     case False{}:
       None{}
 
+def b64.size(s: String, +n: U32, +run: U32) -> U32 & U32:
+  match s:
+    case SNil{}:
+      (n, run)
+    case SCon{Chr{+c}, t}:
+      b64.size(t, (n + 1 : U32), Bool.pick(U32, U32.is_eq(c, 61), (run + 1 : U32), 0))
+
+def b64.sized(+s: String, r: U32 & U32) -> Maybe<&1, Bytes>:
+  (+n, +pads) = r
+  unb64.if(Bool.and(U32.is_eq((n .&. 3 : U32), 0), U32.is_le(pads, 2)), s, n, pads)
+
 # Padded base64 (RFC 4648 §4) to bytes. None for a length that is not a multiple of 4,
 # more than two '=', '=' before the end, or a char outside the alphabet.
 def from_base64(+s: String) -> Maybe<&1, Bytes>:
-  +n = count(s, 0)
-  +pads = b64.pads(s, 0)
-  unb64.if(Bool.and(U32.is_eq((n .&. 3 : U32), 0), U32.is_le(pads, 2)), s, n, pads)
+  b64.sized(s, b64.size(s, 0, 0))
 
 # For a digit d, n * 10 + d overflows exactly when (n * 10 + d) / 10 != n in wrapping U32.
 def u32.read.go(n: Nat, r: Array<U32> & U32, +i: U32, +acc: U32, +ok: Bool) -> Maybe<&2, U32>:

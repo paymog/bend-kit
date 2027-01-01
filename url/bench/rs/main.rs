@@ -168,12 +168,9 @@ fn encode_round(samples: &[Sample]) -> u32 {
 }
 
 fn main() {
+    let op = std::env::args().nth(1).expect("expected parse or encode");
+    let samples = (op == "encode").then(parsed_samples);
     let t0 = Instant::now();
-    let pchk = parse_round();
-    println!("parse\t{:.3}\t{pchk}", t0.elapsed().as_secs_f64() * 1000.0);
-
-    let samples = parsed_samples();
-    let t0 = Instant::now();
-    let echk = encode_round(&samples);
-    println!("encode\t{:.3}\t{echk}", t0.elapsed().as_secs_f64() * 1000.0);
+    let checksum = samples.as_deref().map_or_else(parse_round, encode_round);
+    println!("{op}\t{:.3}\t{checksum}", t0.elapsed().as_secs_f64() * 1000.0);
 }

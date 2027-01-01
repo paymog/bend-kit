@@ -2,9 +2,10 @@
 # reordering, and a stale copy. All three converge to the same state. The
 # dense GCounter runs replicas 0, 1, and 2; the KCounter runs sparse IDs.
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-cbor@0.3.0.3/cbor.bend as Cbor
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
+import bend-kit-cbor@0.5.4.0/cbor.bend as Cbor
 import ./crdt.bend as Crdt
+import ./fixtures.bend as Fx
 
 def A() -> Nat:
   0n
@@ -387,3 +388,4 @@ def main() -> IO(Unit):
     ok(String.eq(show(decode.hex("83030005")), "[3, 0, 5]"), "the wire accepts a gap")
     ksparse()
     pn.check()
+    Fx.run()

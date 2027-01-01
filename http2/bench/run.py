@@ -10,6 +10,10 @@ HPACK_CHECKSUM = 5167000
 
 
 def run(command, expected):
+    return min(trial(command, expected) for _ in range(7))
+
+
+def trial(command, expected):
     start = time.perf_counter()
     result = subprocess.run(command, check=True, capture_output=True, text=True)
     elapsed = time.perf_counter() - start
@@ -42,21 +46,21 @@ def main():
         for label, command in (
             ("nghttp2 C session", [str(c)]),
             ("Python h2/hyperframe", [sys.executable, str(HERE / "bench.py")]),
-            ("Bend frame codec", [str(bend)]),
+            ("Bend frame codec", [str(bend), "+RTS", "--threads", "1"]),
         ):
             print(f"{label}: {run(command, FRAME_CHECKSUM):.4f}s; checksum {FRAME_CHECKSUM}")
         print("input: 1,000 RFC 7541 C.3.1 request blocks on one HPACK connection; checksum:", HPACK_CHECKSUM)
         for label, command in (
             ("nghttp2 C HPACK decoder", [str(hc)]),
             ("Python hpack decoder", [sys.executable, str(HERE / "decode_hpack.py")]),
-            ("Bend HPACK decoder", [str(hb)]),
+            ("Bend HPACK decoder", [str(hb), "+RTS", "--threads", "1"]),
         ):
             print(f"{label}: {run(command, HPACK_CHECKSUM):.4f}s; checksum {HPACK_CHECKSUM}")
         print("input: server SETTINGS then 10,000 PING ACK frames on one client connection; checksum:", FRAME_CHECKSUM)
         for label, command in (
             ("nghttp2 C session", [str(c)]),
             ("Python h2 connection", [sys.executable, str(HERE / "session.py")]),
-            ("Bend client connection", [str(session)]),
+            ("Bend client connection", [str(session), "+RTS", "--threads", "1"]),
         ):
             print(f"{label}: {run(command, FRAME_CHECKSUM):.4f}s; checksum {FRAME_CHECKSUM}")
 

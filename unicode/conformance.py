@@ -60,7 +60,8 @@ def bad(-A: Data, +x: A, +ok: Bool, +acc: List<&2, A>) -> List<&2, A>:
 def n(+l: U32, +c1: String, +c2: String, +c3: String, +c4: String, +c5: String, acc: List<&2, U32>) -> List<&2, U32>:
   +c = String.eq(c2, U.nfc(c1)) && String.eq(c2, U.nfc(c2)) && String.eq(c2, U.nfc(c3)) && String.eq(c4, U.nfc(c4)) && String.eq(c4, U.nfc(c5))
   +d = String.eq(c3, U.nfd(c1)) && String.eq(c3, U.nfd(c2)) && String.eq(c3, U.nfd(c3)) && String.eq(c5, U.nfd(c4)) && String.eq(c5, U.nfd(c5))
-  bad(U32, l, c && d, acc)
+  +k = String.eq(c5, U.nfkd(c1)) && String.eq(c5, U.nfkd(c2)) && String.eq(c5, U.nfkd(c3)) && String.eq(c5, U.nfkd(c4)) && String.eq(c5, U.nfkd(c5))
+  bad(U32, l, c && d && k, acc)
 
 def inv(k: Nat, +c: U32, acc: List<&2, U32>) -> List<&2, U32>:
   match k:
@@ -68,7 +69,7 @@ def inv(k: Nat, +c: U32, acc: List<&2, U32>) -> List<&2, U32>:
       acc
     case 1n+p:
       +x = {SCon{Chr{c}, SNil{}} : String}
-      inv(p, (c + 1 : U32), bad(U32, c, String.eq(x, U.nfc(x)) && String.eq(x, U.nfd(x)), acc))
+      inv(p, (c + 1 : U32), bad(U32, c, String.eq(x, U.nfc(x)) && String.eq(x, U.nfd(x)) && String.eq(x, U.nfkd(x)), acc))
 
 def same(xs: List<&2, String>, ys: List<&2, String>) -> Bool:
   match xs ys:

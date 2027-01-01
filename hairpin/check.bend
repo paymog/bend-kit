@@ -2,15 +2,16 @@ import Base
 import ./hairpin.bend as Hairpin
 import ./pure.bend as Policy
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
-import bend-kit-http@0.45.1.2/http.bend as Http
-import bend-kit-http@0.45.1.2/pure.bend as Pure
-import bend-kit-http@0.45.1.2/admission.bend as Admission
-import bend-kit-http@0.45.1.2/completion.bend as Completion
-import bend-kit-time@0.3.0.6/pure.bend as Time
-import bend-kit-time@0.3.0.6/time.bend as Clock
-import bend-kit-json@0.7.3.2/json.bend as Json
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-wire@0.4.9.0/wire.bend as Wire
+import bend-kit-http@0.50.7.0/http.bend as Http
+import bend-kit-http@0.50.7.0/pure.bend as Pure
+import bend-kit-http@0.50.7.0/admission.bend as Admission
+import bend-kit-http@0.50.7.0/completion.bend as Completion
+import bend-kit-time@0.6.4.0/pure.bend as Time
+import bend-kit-time@0.6.4.0/time.bend as Clock
+import bend-kit-json@0.9.5.0/json.bend as Json
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
+import bend-kit-wire@0.4.10.0/wire.bend as Wire
+import ./fixtures.bend as Fx
 
 def ok(b: Bool, +name: String) -> IO(Unit):
   match b:
@@ -19,7 +20,7 @@ def ok(b: Bool, +name: String) -> IO(Unit):
     case False{}:
       IO.die(Unit, 1, "FAIL " ++ name)
 
-def closing(+status: U32, h: Map<&2, List<&2, String>>, body: String) -> IO(Pure.Res):
+def closing(+status: U32, h: Pure.Headers, body: String) -> IO(Pure.Res):
   IO.pure(Pure.Res, Pure.Res{status, Pure.set(h, "connection", "close"), Bytes.from_string(body)})
 
 def echo(req: Pure.Req) -> String:
@@ -454,3 +455,4 @@ def main() -> IO(Unit):
     opened(g)
     h : U32 & Chan(Unit) <- server([login(), echoed()])
     jarred.test(h)
+    Fx.run()

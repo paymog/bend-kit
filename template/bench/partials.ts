@@ -8,6 +8,7 @@ for (const [name, n, p] of [
   ["large", 16, "猫😀 {{v}}\n\n{{{v}}}\n".repeat(128)],
   ["nested", 200, "猫\n{{v}}\n\n  {{>q}}\n"],
 ] as const) {
+  if (name !== process.argv[2]) continue;
   const ctx = { v: "é猫😀 & <", items: Array.from({ length: n }, () => ({ x: true })) };
   const ps = { p, q: "😀\n\n{{{v}}}\n" };
   Mustache.parse(src);

@@ -2,8 +2,9 @@ import Base
 import ./sse-packed-proof.bend as P
 import ./sse-buffer-proof.bend as Buffer
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import ../bytes/append-proof.bend as Packed
+import ../bytes/append-reads-proof.bend as AppendReads
 import ./sse.bend as Sse
 import ./sse-feed-proof.bend as Feed
 import ./sse-offset-proof.bend as Offset
@@ -404,11 +405,11 @@ def data_valid_of(+old: String, +value: String, +la: U32, +left: Tree.Tree<U32>,
       Reader.appended_shape(la, lb, left, right, limit, ha, hpair, hu), hm, hu),
     Feed.sum_length(old ++ value, "\n", n, 1, last, Feed.sum_length(old, value, la, lb, en, ea, eb), {==}),
     (%Equal.sym(Nat, U32.to_nat((n + 1 : U32)), Nat.add(U32.to_nat(n), 1n), last) : MNat.lt(Nat.add(_, 3n), limit); hm),
-    Packed.append.reads(old ++ value, "\n", n, 1, Packed.append(la, left, lb, right), Packed.from_string("\n"), limit,
+    AppendReads.append.reads(old ++ value, "\n", n, 1, Packed.append(la, left, lb, right), Packed.from_string("\n"), limit,
       Reader.appended_shape(la, lb, left, right, limit, hb, hpair, hu),
       Packed.allocation_depth(n, Packed.alloc_capacity(n, limit, Feed.left_bound(n, 1, limit, hm), hu)),
       Feed.sum_length(old, value, la, lb, en, ea, eb), {==}, hm, hu,
-      Packed.append.reads(old, value, la, lb, left, right, limit,
+      AppendReads.append.reads(old, value, la, lb, left, right, limit,
         hc,
         Packed.allocation_depth(la, Packed.alloc_capacity(la, limit, hfirst, hu)), ea, eb, hpair, hu, ra, rb),
       Packed.canonical_reads("\n", "", limit, Feed.lf_bound(sum, limit, hn), hu)))

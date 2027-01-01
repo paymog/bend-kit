@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Write the inputs, build and run the zlib benchmark; print a markdown table. See README.md."""
-import gzip, os, statistics, subprocess, sys, zlib
+import gzip, os, subprocess, sys, zlib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -163,18 +163,22 @@ def main():
             sys.exit(f"build failed: {name}\n{err.stderr}")
         runs = []
         for _ in range(RUNS):
-            r = subprocess.run(run, cwd=HERE, env=ENV, capture_output=True, text=True)
-            if r.returncode != 0:
-                sys.exit(f"{name} failed:\n{r.stderr or r.stdout}")
-            lines = [l for l in r.stdout.splitlines() if len(l.split("\t")) == 3]
-            runs.append({op: (float(ms), c) for op, ms, c in (l.split("\t") for l in lines)})
-            result = runs[-1]
+            result = {}
+            for op in OPS:
+                r = subprocess.run([*run, op], cwd=HERE, env=ENV, capture_output=True, text=True)
+                if r.returncode != 0:
+                    sys.exit(f"{name} {op} failed:\n{r.stderr or r.stdout}")
+                for line in r.stdout.splitlines():
+                    if line.count("\t") == 2:
+                        key, ms, checksum = line.split("\t")
+                        result[key] = (float(ms), checksum)
+            runs.append(result)
             missing = [op for op in OPS if op not in result or any(value is None for value in result[op])]
             if not result or missing:
                 sys.exit(f"{name} repetition {len(runs)}: missing timing or checksum for {missing or 'all operations'}: {result}")
             if {op: value[1:] for op, value in result.items()} != {op: value[1:] for op, value in runs[0].items()}:
                 sys.exit(f"{name} repetition {len(runs)}: checksum mismatch: {result} != {runs[0]}")
-        table[name] = {op: statistics.median(x[op][0] for x in runs) for op in OPS}
+        table[name] = {op: min(x[op][0] for x in runs) for op in OPS}
         checks[name] = {op: runs[0][op][1] for op in OPS}
         sizes[name] = int(runs[0]["size"][1])
         print(f"ran {name}", file=sys.stderr)

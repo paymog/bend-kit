@@ -1,10 +1,10 @@
 # JSON Web Tokens: HS256/384/512, RS256, and ES256 compact JWS sign and verify, claim checks, and JWKS keys over Hairpin. Source: https://github.com/paymog/bend-kit/tree/main/jwt
 import Base
-import bend-kit-crypto@0.2.2.2/crypto.bend as Crypto
-import bend-kit-hairpin@0.19.1.1/hairpin.bend as Hairpin
-import bend-kit-http@0.45.1.2/pure.bend as HttpPure
-import bend-kit-json@0.7.3.2/json.bend as Json
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-crypto@0.2.5.0/crypto.bend as Crypto
+import bend-kit-hairpin@0.23.4.0/hairpin.bend as Hairpin
+import bend-kit-http@0.50.7.0/pure.bend as HttpPure
+import bend-kit-json@0.9.5.0/json.bend as Json
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import ./pure.bend as Pure
 
 # RFC 7519 JWTs as RFC 7515 compact JWS. A token is ASCII text; header and claims are JSON objects.
@@ -173,13 +173,6 @@ def err.from.pure(v: Pure.Err) -> Err:
     case Pure.Crypto{x0, x1}:
       Crypto{x0, x1}
 
-def result.err.string.from.pure(v: Result<&1, &1, Pure.Err, String>) -> Result<&1, &1, Err, String>:
-  match v:
-    case Fail{e}:
-      Fail{err.from.pure(e)}
-    case Done{x}:
-      Done{x}
-
 def result.err.unit.from.pure(v: Result<&1, &1, Pure.Err, Unit>) -> Result<&1, &1, Err, Unit>:
   match v:
     case Fail{e}:
@@ -309,11 +302,11 @@ def alg.name(a: Alg) -> String:
 
 # ---- base64url (RFC 4648 §5), unpadded, as RFC 7515 §2 requires
 
-def b64u.push(+c: U32, acc: String) -> String:
-  Pure.b64u.push(c, acc)
+def b64u.code(+c: U32) -> U32:
+  Pure.b64u.code(c)
 
-def b64u.go(s: String, acc: String) -> String:
-  Pure.b64u.go(s, acc)
+def b64u.go(s: String) -> String:
+  Pure.b64u.go(s)
 
 def b64u(b: Bytes.Bytes) -> String:
   Pure.b64u(b)
@@ -322,18 +315,8 @@ def b64u(b: Bytes.Bytes) -> String:
 def unb64u.c(+c: U32) -> U32:
   Pure.unb64u.c(c)
 
-# Padding for n mod 4 chars; 1 is never a whole group, so it gets a NUL.
-def unb64u.pad(+r: U32, acc: String) -> String:
-  Pure.unb64u.pad(r, acc)
-
-def unb64u.go(s: String, acc: String, +n: U32) -> String:
-  Pure.unb64u.go(s, acc, n)
-
-def unb64u.same(+s: String, r: Bytes.Bytes & Bytes.Bytes) -> Maybe<&1, Bytes.Bytes>:
-  Pure.unb64u.same(s, r)
-
-def unb64u.canon(+s: String, m: Maybe<&1, Bytes.Bytes>) -> Maybe<&1, Bytes.Bytes>:
-  Pure.unb64u.canon(s, m)
+def unb64u.go(s: String) -> String:
+  Pure.unb64u.go(s)
 
 # Strict: only the URL-safe alphabet, no '=', and only the canonical text of its octets, so pad bits are 0.
 def unb64u(+s: String) -> Maybe<&1, Bytes.Bytes>:
@@ -392,9 +375,6 @@ def parse.claims(hb: Bytes.Bytes, r: Bytes.Bytes & Bytes.Bytes, input: Bytes.Byt
 def parse.segs(h: Maybe<&1, Bytes.Bytes>, c: Maybe<&1, Bytes.Bytes>, s: Maybe<&1, Bytes.Bytes>, input: Bytes.Bytes) -> Result<&1, &1, Err, Parts>:
   result.err.parts.from.pure(Pure.parse.segs(h, c, s, input))
 
-def parse.split(xs: List<&2, String>) -> Result<&1, &1, Err, Parts>:
-  result.err.parts.from.pure(Pure.parse.split(xs))
-
 # Three strict base64url segments, the first two JSON objects with no repeated names.
 def parse(token: String) -> Result<&1, &1, Err, Parts>:
   result.err.parts.from.pure(Pure.parse(token))
@@ -407,9 +387,6 @@ def fail.if(bad: Bool, +e: Err) -> Result<&1, &1, Err, Unit>:
       Fail{e}
     case False{}:
       Done{Unit{}}
-
-def head.alg(m: Maybe<&2, Lit>) -> Result<&1, &1, Err, String>:
-  result.err.string.from.pure(Pure.head.alg(maybe.lit.to.pure(m)))
 
 # The header's alg is exactly the pinned one, and it asks for no extension: crit (RFC 7515 §4.1.11) and
 # b64 (RFC 7797) change how the token must be read, and neither is implemented.

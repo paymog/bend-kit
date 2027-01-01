@@ -49,9 +49,8 @@ def parse(text):
         if op in got:
             sys.exit(f"duplicate operation: {op}")
         got[op] = (ms / count, last, count, ms)
-    for extra, reference in (("sum_bytewise", "sum"), ("sum_again", "sum"), ("find_swar", "find")):
-        if extra in got and got[extra][1] != got.get(reference, (None, None))[1]:
-            sys.exit(f"checksum mismatch in {extra}: {got[extra]} != {got.get(reference)}")
+    if "sum_bytewise" in got and got["sum_bytewise"][1] != got.get("sum", (None, None))[1]:
+        sys.exit(f"checksum mismatch: {got['sum_bytewise']} != {got.get('sum')}")
     return got
 
 
@@ -63,14 +62,18 @@ def main():
             sys.exit(f"build failed: {name}")
         expected = OPS if name != "Bend String" else OPS[:5] + ["equal"]
         if name == "Bend Array":
-            expected = expected + ["sum_bytewise", "sum_again", "find_swar"]
+            expected = expected + ["sum_bytewise"]
 
         def sample(count):
             env = {**ENV, "BYTES_BENCH_COUNT": str(count), "BYTES_BENCH_WARMUP": "32" if args.batch else "0"}
-            r = subprocess.run(run, cwd=HERE, env=env, capture_output=True, text=True)
-            if r.returncode != 0:
-                sys.exit(f"{name} failed:\n{r.stderr}")
-            result = parse(r.stdout)
+            outputs = []
+            for op in expected:
+                env["BYTES_BENCH_OP"] = op
+                r = subprocess.run(run, cwd=HERE, env=env, capture_output=True, text=True)
+                if r.returncode != 0:
+                    sys.exit(f"{name} {op} failed:\n{r.stderr}")
+                outputs.append(r.stdout)
+            result = parse("\n".join(outputs))
             if set(result) != set(expected) or any(v[2] != count for v in result.values()):
                 sys.exit(f"{name}: missing or unexpected operation/count: {result}")
             return result
@@ -91,10 +94,9 @@ def main():
                 sys.exit(f"{name}: checksum mismatch between repetitions")
             runs.append(result)
         batches[name] = runs
-        reported = [dict(x, sum=x["sum_bytewise"]) if "sum_bytewise" in x else x for x in runs]
-        table[name] = {op: statistics.median(x[op][0] for x in reported) * scale for op in OPS if op in reported[0]}
+        table[name] = {op: min(x[op][0] for x in runs) * scale for op in OPS if op in runs[0]}
         if scale == 1:
-            checks[name] = {op: reported[0][op][1] for op in OPS if op in reported[0]}
+            checks[name] = {op: runs[0][op][1] for op in OPS if op in runs[0]}
         print(f"ran {name}: {count} operations per batch, {len(runs)} runs", file=sys.stderr)
 
     ref = next(iter(checks.values()))

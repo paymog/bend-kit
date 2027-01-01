@@ -1,6 +1,6 @@
 # RFC 7541 HPACK header blocks with a bounded dynamic table.
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import ./huffman.bend as Huff
 
 # mode: 0 permits indexing, 1 is without indexing, 2 is never indexed.
@@ -14,132 +14,139 @@ def new(+max: U32) -> State:
   State{Nil{}, 0, max, max, None{}, None{}}
 
 # RFC 7541 Appendix A, indexed from 1 to 61.
-def static(+index: U32) -> Field:
+def static.entry(+index: U32) -> String & String:
   match index:
     case 1:
-      Field{":authority", "", 0}
+      (":authority", "")
     case 2:
-      Field{":method", "GET", 0}
+      (":method", "GET")
     case 3:
-      Field{":method", "POST", 0}
+      (":method", "POST")
     case 4:
-      Field{":path", "/", 0}
+      (":path", "/")
     case 5:
-      Field{":path", "/index.html", 0}
+      (":path", "/index.html")
     case 6:
-      Field{":scheme", "http", 0}
+      (":scheme", "http")
     case 7:
-      Field{":scheme", "https", 0}
+      (":scheme", "https")
     case 8:
-      Field{":status", "200", 0}
+      (":status", "200")
     case 9:
-      Field{":status", "204", 0}
+      (":status", "204")
     case 10:
-      Field{":status", "206", 0}
+      (":status", "206")
     case 11:
-      Field{":status", "304", 0}
+      (":status", "304")
     case 12:
-      Field{":status", "400", 0}
+      (":status", "400")
     case 13:
-      Field{":status", "404", 0}
+      (":status", "404")
     case 14:
-      Field{":status", "500", 0}
+      (":status", "500")
     case 15:
-      Field{"accept-charset", "", 0}
+      ("accept-charset", "")
     case 16:
-      Field{"accept-encoding", "gzip, deflate", 0}
+      ("accept-encoding", "gzip, deflate")
     case 17:
-      Field{"accept-language", "", 0}
+      ("accept-language", "")
     case 18:
-      Field{"accept-ranges", "", 0}
+      ("accept-ranges", "")
     case 19:
-      Field{"accept", "", 0}
+      ("accept", "")
     case 20:
-      Field{"access-control-allow-origin", "", 0}
+      ("access-control-allow-origin", "")
     case 21:
-      Field{"age", "", 0}
+      ("age", "")
     case 22:
-      Field{"allow", "", 0}
+      ("allow", "")
     case 23:
-      Field{"authorization", "", 0}
+      ("authorization", "")
     case 24:
-      Field{"cache-control", "", 0}
+      ("cache-control", "")
     case 25:
-      Field{"content-disposition", "", 0}
+      ("content-disposition", "")
     case 26:
-      Field{"content-encoding", "", 0}
+      ("content-encoding", "")
     case 27:
-      Field{"content-language", "", 0}
+      ("content-language", "")
     case 28:
-      Field{"content-length", "", 0}
+      ("content-length", "")
     case 29:
-      Field{"content-location", "", 0}
+      ("content-location", "")
     case 30:
-      Field{"content-range", "", 0}
+      ("content-range", "")
     case 31:
-      Field{"content-type", "", 0}
+      ("content-type", "")
     case 32:
-      Field{"cookie", "", 0}
+      ("cookie", "")
     case 33:
-      Field{"date", "", 0}
+      ("date", "")
     case 34:
-      Field{"etag", "", 0}
+      ("etag", "")
     case 35:
-      Field{"expect", "", 0}
+      ("expect", "")
     case 36:
-      Field{"expires", "", 0}
+      ("expires", "")
     case 37:
-      Field{"from", "", 0}
+      ("from", "")
     case 38:
-      Field{"host", "", 0}
+      ("host", "")
     case 39:
-      Field{"if-match", "", 0}
+      ("if-match", "")
     case 40:
-      Field{"if-modified-since", "", 0}
+      ("if-modified-since", "")
     case 41:
-      Field{"if-none-match", "", 0}
+      ("if-none-match", "")
     case 42:
-      Field{"if-range", "", 0}
+      ("if-range", "")
     case 43:
-      Field{"if-unmodified-since", "", 0}
+      ("if-unmodified-since", "")
     case 44:
-      Field{"last-modified", "", 0}
+      ("last-modified", "")
     case 45:
-      Field{"link", "", 0}
+      ("link", "")
     case 46:
-      Field{"location", "", 0}
+      ("location", "")
     case 47:
-      Field{"max-forwards", "", 0}
+      ("max-forwards", "")
     case 48:
-      Field{"proxy-authenticate", "", 0}
+      ("proxy-authenticate", "")
     case 49:
-      Field{"proxy-authorization", "", 0}
+      ("proxy-authorization", "")
     case 50:
-      Field{"range", "", 0}
+      ("range", "")
     case 51:
-      Field{"referer", "", 0}
+      ("referer", "")
     case 52:
-      Field{"refresh", "", 0}
+      ("refresh", "")
     case 53:
-      Field{"retry-after", "", 0}
+      ("retry-after", "")
     case 54:
-      Field{"server", "", 0}
+      ("server", "")
     case 55:
-      Field{"set-cookie", "", 0}
+      ("set-cookie", "")
     case 56:
-      Field{"strict-transport-security", "", 0}
+      ("strict-transport-security", "")
     case 57:
-      Field{"transfer-encoding", "", 0}
+      ("transfer-encoding", "")
     case 58:
-      Field{"user-agent", "", 0}
+      ("user-agent", "")
     case 59:
-      Field{"vary", "", 0}
+      ("vary", "")
     case 60:
-      Field{"via", "", 0}
+      ("via", "")
     case 61:
-      Field{"www-authenticate", "", 0}
+      ("www-authenticate", "")
     case _:
-      Field{"", "", 0}
+      ("", "")
+
+def static.field(entry: String & String) -> Field:
+  (name, value) = entry
+  Field{name, value, 0}
+
+def static(index: U32) -> Field:
+  static.field(static.entry(index))
 
 type Cursor is Type:
   Cursor{bytes: Bytes.Bytes, at: U32, length: U32}
@@ -255,14 +262,28 @@ def literal.bytes(huff: Bool, c: Cursor, +count: U32) -> Maybe<&1, Cursor & Stri
   Cursor{b, +at, +length} = c
   literal.fits(Bytes.fits(length, at, count), huff, b, at, count, length)
 
+def literal.length(r: Maybe<&1, Cursor & U32>, huff: Bool) -> Maybe<&1, Cursor & String>:
+  match r:
+    case None{}: None{}
+    case Some{(cursor, count)}: literal.bytes(huff, cursor, count)
+
+def literal.first(r: Maybe<&1, Cursor & U32>) -> Maybe<&1, Cursor & String>:
+  match r:
+    case None{}: None{}
+    case Some{(cursor, +first)}:
+      literal.length(integer.after(first, 127, cursor), U32.is_ne((first .&. 128 : U32), 0))
+
 def literal(c: Cursor) -> Maybe<&1, Cursor & String>:
-  with_taken(Cursor & String, take(c), cursor => +first =>
-    with_taken(Cursor & String, integer.after(first, 127, cursor), cursor => count =>
-      literal.bytes(U32.is_ne((first .&. 128 : U32), 0), cursor, count)))
+  literal.first(take(c))
+
+def field.count(s: String, +size: U32) -> U32:
+  match s:
+    case SNil{}: size
+    case SCon{c, tail}: field.count(tail, (size + 1 : U32))
 
 def field.size(f: Field) -> U32:
-  Field{+name, +value, mode} = f
-  (U32.from_nat(String.length(name)) + U32.from_nat(String.length(value)) + 32 : U32)
+  Field{name, value, mode} = f
+  field.count(value, field.count(name, 32))
 
 def table.trim.go(xs: List<&2, Field>, +room: U32, keep: Bool, +acc: List<&2, Field>, +used: U32) -> List<&2, Field> & U32:
   match xs keep:
@@ -284,59 +305,89 @@ def table.trimmed(r: List<&2, Field> & U32, +capacity: U32, +allowed: U32, pendi
   (entries, size) = r
   State{entries, size, capacity, allowed, pending, minimum}
 
-def table.add(room: Bool, +field: Field, xs: List<&2, Field>, +used: U32, +capacity: U32, +allowed: U32, pending: Maybe<&2, U32>, minimum: Maybe<&2, U32>) -> State:
+def table.keep(fits: Bool, field: Field, xs: List<&2, Field>, used: U32) -> List<&2, Field> & U32:
+  match fits:
+    case True{}: (Con{field, xs}, used)
+    case False{}: (Nil{}, (used - field.size(field) : U32))
+
+def table.restore(field: Field, room: U32, r: List<&2, Field> & U32) -> List<&2, Field> & U32:
+  (xs, +used) = r
+  table.keep(U32.is_le(used, room), field, xs, used)
+
+# Entries are newest first. Walk back from the oldest, measuring only
+# the fields we drop. The running size already includes the newer fields.
+def table.evict(xs: List<&2, Field>, used: U32, +room: U32) -> List<&2, Field> & U32:
+  match xs:
+    case Nil{}: (Nil{}, used)
+    case Con{field, tail}: table.restore(field, room, table.evict(tail, used, room))
+
+def table.prepend(field: Field, cost: U32, r: List<&2, Field> & U32) -> List<&2, Field> & U32:
+  (xs, used) = r
+  (Con{field, xs}, (used + cost : U32))
+
+def table.add(room: Bool, field: Field, +cost: U32, xs: List<&2, Field>, used: U32, +capacity: U32, allowed: U32, pending: Maybe<&2, U32>, minimum: Maybe<&2, U32>) -> State:
   match room:
     case True{}:
-      State{Con{field, xs}, (used + field.size(field) : U32), capacity, allowed, pending, minimum}
+      State{Con{field, xs}, (used + cost : U32), capacity, allowed, pending, minimum}
     case False{}:
-      table.trimmed(table.trim(Con{field, xs}, capacity), capacity, allowed, pending, minimum)
+      table.trimmed(table.prepend(field, cost,
+        table.evict(xs, used, (capacity - cost : U32))), capacity, allowed, pending, minimum)
 
-def table.oversize(too_big: Bool, +field: Field, xs: List<&2, Field>, +used: U32, +capacity: U32, +allowed: U32, pending: Maybe<&2, U32>, minimum: Maybe<&2, U32>) -> State:
+def table.oversize(too_big: Bool, field: Field, +cost: U32, xs: List<&2, Field>, +used: U32, +capacity: U32, +allowed: U32, pending: Maybe<&2, U32>, minimum: Maybe<&2, U32>) -> State:
   match too_big:
     case True{}:
       State{Nil{}, 0, capacity, allowed, pending, minimum}
     case False{}:
-      table.add(U32.is_le(used, (capacity - field.size(field) : U32)), field, xs, used, capacity, allowed, pending, minimum)
+      table.add(U32.is_le(used, (capacity - cost : U32)), field, cost, xs, used, capacity, allowed, pending, minimum)
 def table.insert(+field: Field, st: State) -> State:
   State{xs, +used, +capacity, +allowed, pending, minimum} = st
   +cost = field.size(field)
-  table.oversize(U32.is_gt(cost, capacity), field, xs, used, capacity, allowed, pending, minimum)
+  table.oversize(U32.is_gt(cost, capacity), field, cost, xs, used, capacity, allowed, pending, minimum)
 
-def field.matches(exact: Bool, f: Field, +name: String, +value: String) -> Bool:
+def text.matches(exact: Bool, +n: String, +v: String, +name: String, +value: String) -> Bool:
   match exact:
     case True{}:
-      Field{n, v, mode} = f
       Bool.and(String.eq(n, name), String.eq(v, value))
     case False{}:
-      Field{n, v, mode} = f
       String.eq(n, name)
 
-def find.static(+exact: Bool, n: Nat, +i: U32, +name: String, +value: String, found: U32) -> U32:
-  match n found:
-    case 0n result:
-      result
-    case 1n+p 0:
-      find.static(exact, p, (i + 1 : U32), name, value,
-        Bool.pick(U32, field.matches(exact, static(i), name, value), i, 0))
-    case 1n+p result:
-      result
+def field.matches(exact: Bool, f: Field, name: String, value: String) -> Bool:
+  Field{n, v, mode} = f
+  text.matches(exact, n, v, name, value)
 
-def find.dynamic(+exact: Bool, xs: List<&2, Field>, +i: U32, +name: String, +value: String, found: U32) -> U32:
-  match xs found:
-    case Nil{} result:
-      result
-    case Con{+field, tail} 0:
-      find.dynamic(exact, tail, (i + 1 : U32), name, value,
-        Bool.pick(U32, field.matches(exact, field, name, value), i, 0))
-    case Con{field, tail} result:
-      result
+def static.matches(exact: Bool, entry: String & String, name: String, value: String) -> Bool:
+  (n, v) = entry
+  text.matches(exact, n, v, name, value)
 
-def find.in_dynamic(exact: Bool, st: State, +name: String, +value: String, found: U32) -> U32:
-  State{entries, size, capacity, allowed, pending, minimum} = st
-  find.dynamic(exact, entries, 62, name, value, found)
+def find.static(n: Nat, hit: Bool, +exact: Bool, +i: U32, +name: String, +value: String, found: U32) -> U32:
+  match n hit:
+    case _ True{}:
+      found
+    case 0n False{}:
+      0
+    case 1n+p False{}:
+      find.static(p, static.matches(exact, static.entry(i), name, value), exact, (i + 1 : U32), name, value, i)
+
+def find.dynamic(xs: List<&2, Field>, hit: Bool, +exact: Bool, +i: U32, +name: String, +value: String, found: U32) -> U32:
+  match xs hit:
+    case _ True{}:
+      found
+    case Nil{} False{}:
+      0
+    case Con{field, tail} False{}:
+      find.dynamic(tail, Bool.and(U32.is_ne(i, 0), field.matches(exact, field, name, value)), exact, (i + 1 : U32), name, value, i)
+
+def find.in_dynamic(hit: Bool, exact: Bool, st: State, name: String, value: String, found: U32) -> U32:
+  match hit:
+    case True{}:
+      found
+    case False{}:
+      State{entries, size, capacity, allowed, pending, minimum} = st
+      find.dynamic(entries, False{}, exact, 62, name, value, 0)
 
 def find.index(+exact: Bool, st: State, +name: String, +value: String) -> U32:
-  find.in_dynamic(exact, st, name, value, find.static(exact, 61n, 1, name, value, 0))
+  +found = find.static(61n, False{}, exact, 1, name, value, 0)
+  find.in_dynamic(U32.is_ne(found, 0), exact, st, name, value, found)
 
 def limit.min(m: Maybe<&2, U32>, +n: U32) -> U32:
   match m:
@@ -356,17 +407,6 @@ def table.resize(+n: U32, st: State) -> State:
 type Step is Type:
   Step{state: State, cursor: Cursor, field: Maybe<&2, Field>}
 
-def with_text.pair(-R: Type, r: Cursor & String, k: Cursor -> String -> R) -> R:
-  (cursor, text) = r
-  k(cursor, text)
-
-def with_text(-R: Type, m: Maybe<&1, Cursor & String>, k: Cursor -> String -> Maybe<&1, R>) -> Maybe<&1, R>:
-  match m:
-    case None{}:
-      None{}
-    case Some{pair}:
-      with_text.pair(Maybe<&1, R>, pair, k)
-
 def name.indexed(m: Maybe<&2, Field>, c: Cursor) -> Maybe<&1, Cursor & String>:
   match m:
     case None{}:
@@ -374,12 +414,15 @@ def name.indexed(m: Maybe<&2, Field>, c: Cursor) -> Maybe<&1, Cursor & String>:
     case Some{Field{name, value, mode}}:
       Some{(c, name)}
 
-def name.read(+i: U32, st: State, c: Cursor) -> Maybe<&1, Cursor & String>:
-  match i:
-    case 0:
+def name.read.if(literal_name: Bool, +i: U32, st: State, c: Cursor) -> Maybe<&1, Cursor & String>:
+  match literal_name:
+    case True{}:
       literal(c)
-    case _:
+    case False{}:
       name.indexed(indexed(i, st), c)
+
+def name.read(+i: U32, st: State, c: Cursor) -> Maybe<&1, Cursor & String>:
+  name.read.if(U32.is_eq(i, 0), i, st, c)
 
 def decode.indexed.field(m: Maybe<&2, Field>, st: State, c: Cursor) -> Maybe<&1, Step>:
   match m:
@@ -388,9 +431,13 @@ def decode.indexed.field(m: Maybe<&2, Field>, st: State, c: Cursor) -> Maybe<&1,
     case Some{field}:
       Some{Step{st, c, Some{field}}}
 
-def decode.indexed(+first: U32, +st: State, c: Cursor) -> Maybe<&1, Step>:
-  with_taken(Step, integer.after(first, 127, c), cursor => index =>
-    decode.indexed.field(indexed(index, st), st, cursor))
+def decode.indexed.read(r: Maybe<&1, Cursor & U32>, +st: State) -> Maybe<&1, Step>:
+  match r:
+    case None{}: None{}
+    case Some{(cursor, index)}: decode.indexed.field(indexed(index, st), st, cursor)
+
+def decode.indexed(first: U32, st: State, c: Cursor) -> Maybe<&1, Step>:
+  decode.indexed.read(integer.after(first, 127, c), st)
 
 def decode.literal.finish(insert: Bool, +field: Field, st: State, c: Cursor) -> Maybe<&1, Step>:
   match insert:
@@ -399,11 +446,24 @@ def decode.literal.finish(insert: Bool, +field: Field, st: State, c: Cursor) -> 
     case False{}:
       Some{Step{st, c, Some{field}}}
 
-def decode.literal(+first: U32, +mask: U32, +mode: U32, +st: State, c: Cursor) -> Maybe<&1, Step>:
-  with_taken(Step, integer.after(first, mask, c), cursor => index =>
-    with_text(Step, name.read(index, st, cursor), cursor => +name =>
-      with_text(Step, literal(cursor), cursor => value =>
-        decode.literal.finish(U32.is_eq(mode, 0), Field{name, value, mode}, st, cursor))))
+def decode.literal.value(r: Maybe<&1, Cursor & String>, name: String, +mode: U32, st: State) -> Maybe<&1, Step>:
+  match r:
+    case None{}: None{}
+    case Some{(cursor, value)}:
+      decode.literal.finish(U32.is_eq(mode, 0), Field{name, value, mode}, st, cursor)
+
+def decode.literal.name(r: Maybe<&1, Cursor & String>, mode: U32, st: State) -> Maybe<&1, Step>:
+  match r:
+    case None{}: None{}
+    case Some{(cursor, name)}: decode.literal.value(literal(cursor), name, mode, st)
+
+def decode.literal.index(r: Maybe<&1, Cursor & U32>, mode: U32, +st: State) -> Maybe<&1, Step>:
+  match r:
+    case None{}: None{}
+    case Some{(cursor, index)}: decode.literal.name(name.read(index, st, cursor), mode, st)
+
+def decode.literal(first: U32, mask: U32, mode: U32, st: State, c: Cursor) -> Maybe<&1, Step>:
+  decode.literal.index(integer.after(first, mask, c), mode, st)
 
 def decode.min(m: Maybe<&2, U32>, +n: U32) -> Bool:
   match m:
@@ -446,60 +506,57 @@ def decode.kind(+first: U32) -> U32:
     Bool.pick(U32, U32.is_ne((first .&. 64 : U32), 0), 1,
       Bool.pick(U32, U32.is_ne((first .&. 32 : U32), 0), 2, 3)))
 
+def decode.indexed.ready(ready: Bool, first: U32, st: State, c: Cursor) -> Maybe<&1, Step>:
+  match ready:
+    case False{}: None{}
+    case True{}: decode.indexed(first, st, c)
+
+def decode.literal.ready(ready: Bool, first: U32, mask: U32, mode: U32, st: State, c: Cursor) -> Maybe<&1, Step>:
+  match ready:
+    case False{}: None{}
+    case True{}: decode.literal(first, mask, mode, st, c)
+
 def decode.representation(kind: U32, +first: U32, c: Cursor, +st: State, seen: Bool) -> Maybe<&1, Step>:
   match kind:
-    case 0:
-      do Maybe<&1, Step>:
-        unused: Unit <- within(decode.ready(st))
-        decode.indexed(first, st, c)
-    case 1:
-      do Maybe<&1, Step>:
-        unused: Unit <- within(decode.ready(st))
-        decode.literal(first, 63, 0, st, c)
-    case 2:
-      decode.update(first, st, c, seen)
+    case 0: decode.indexed.ready(decode.ready(st), first, st, c)
+    case 1: decode.literal.ready(decode.ready(st), first, 63, 0, st, c)
+    case 2: decode.update(first, st, c, seen)
     case _:
-      do Maybe<&1, Step>:
-        unused: Unit <- within(decode.ready(st))
-        decode.literal(first, 15, Bool.pick(U32, U32.is_ne((first .&. 16 : U32), 0), 2, 1), st, c)
+      decode.literal.ready(decode.ready(st), first, 15, Bool.pick(U32, U32.is_ne((first .&. 16 : U32), 0), 2, 1), st, c)
 
-def decode.one(c: Cursor, +st: State, seen: Bool) -> Maybe<&1, Step>:
-  with_taken(Step, take(c), cursor => +first =>
-    decode.representation(decode.kind(first), first, cursor, st, seen))
+def decode.first(r: Maybe<&1, Cursor & U32>, st: State, seen: Bool) -> Maybe<&1, Step>:
+  match r:
+    case None{}: None{}
+    case Some{(cursor, +first)}: decode.representation(decode.kind(first), first, cursor, st, seen)
 
-def decode.add(m: Maybe<&2, Field>, acc: List<&2, Field>, seen: Bool) -> List<&2, Field> & Bool:
-  match m:
-    case None{}:
-      (acc, seen)
-    case Some{field}:
-      (Con{field, acc}, True{})
+def decode.one(c: Cursor, st: State, seen: Bool) -> Maybe<&1, Step>:
+  decode.first(take(c), st, seen)
 
-def with_step(-R: Type, step: Step, k: State -> Cursor -> Maybe<&2, Field> -> R) -> R:
-  Step{state, cursor, field} = step
-  k(state, cursor, field)
+type BlockStep is Type:
+  BlockEnd{state: State}
+  BlockRead{step: Maybe<&1, Step>}
 
-def with_end(-R: Type, c: Cursor, k: Cursor -> Bool -> R) -> R:
-  Cursor{bytes, +at, +length} = c
-  k(Cursor{bytes, at, length}, U32.is_eq(at, length))
+def decode.next(ended: Bool, c: Cursor, st: State, seen: Bool) -> BlockStep:
+  match ended:
+    case True{}: BlockEnd{st}
+    case False{}: BlockRead{decode.one(c, st, seen)}
 
-def with_fields(-R: Type, r: List<&2, Field> & Bool, k: List<&2, Field> -> Bool -> R) -> R:
-  (fields, seen) = r
-  k(fields, seen)
+def decode.loop(fuel: Nat, step: BlockStep, acc: List<&2, Field>, seen: Bool) -> Maybe<&1, State & List<&2, Field>>:
+  match fuel step:
+    case _ BlockEnd{st}:
+      Some{(st, List.reverse(&2, Field, acc))}
+    case 0n BlockRead{r}:
+      None{}
+    case 1n+p BlockRead{None{}}:
+      None{}
+    case 1n+p BlockRead{Some{Step{st, Cursor{bytes, +at, +len}, None{}}}}:
+      +seen = seen
+      decode.loop(p, decode.next(U32.is_eq(at, len), Cursor{bytes, at, len}, st, seen), acc, seen)
+    case 1n+p BlockRead{Some{Step{st, Cursor{bytes, +at, +len}, Some{field}}}}:
+      decode.loop(p, decode.next(U32.is_eq(at, len), Cursor{bytes, at, len}, st, True{}), Con{field, acc}, True{})
 
 def decode.go(fuel: Nat, ended: Bool, c: Cursor, st: State, acc: List<&2, Field>, +seen: Bool) -> Maybe<&1, State & List<&2, Field>>:
-  match fuel ended:
-    case 0n False{}:
-      None{}
-    case 0n True{}:
-      Some{(st, List.reverse(&2, Field, acc))}
-    case 1n+p True{}:
-      Some{(st, List.reverse(&2, Field, acc))}
-    case 1n+p False{}:
-      Maybe.bind(&1, Step, State & List<&2, Field>, decode.one(c, st, seen), step =>
-        with_step(Maybe<&1, State & List<&2, Field>>, step, state => cursor => field =>
-          with_end(Maybe<&1, State & List<&2, Field>>, cursor, cursor => ended =>
-            with_fields(Maybe<&1, State & List<&2, Field>>, decode.add(field, acc, seen), fields => was_field =>
-              decode.go(p, ended, cursor, state, fields, was_field)))))
+  decode.loop(fuel, decode.next(ended, c, st, seen), acc, seen)
 
 def decode(block: Bytes.Bytes, st: State) -> Maybe<&1, State & List<&2, Field>>:
   Bytes.Bytes{+length, buf} = block
@@ -550,12 +607,15 @@ def literal.encode(huff: Bool, s: String) -> Maybe<&1, Bytes.Bytes>:
     case False{}:
       Maybe.map(&1, Bytes.Bytes, Bytes.Bytes, b => literal.pack(b, False{}), literal.raw(s))
 
-def name.parts(+index: U32, huff: Bool, name: String) -> Maybe<&1, List<&1, Bytes.Bytes>>:
-  match index:
-    case 0:
+def name.parts.if(literal_name: Bool, huff: Bool, name: String) -> Maybe<&1, List<&1, Bytes.Bytes>>:
+  match literal_name:
+    case True{}:
       Maybe.map(&1, Bytes.Bytes, List<&1, Bytes.Bytes>, b => [b], literal.encode(huff, name))
-    case _:
+    case False{}:
       Some{Nil{}}
+
+def name.parts(+index: U32, huff: Bool, name: String) -> Maybe<&1, List<&1, Bytes.Bytes>>:
+  name.parts.if(U32.is_eq(index, 0), huff, name)
 
 def encode.literal.bytes(+index: U32, +prefix: U32, +mask: U32, +huff: Bool, name: String, value: String) -> Maybe<&1, Bytes.Bytes>:
   do Maybe<&1, Bytes.Bytes>:

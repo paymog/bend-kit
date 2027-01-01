@@ -110,6 +110,6 @@ def replay(buf):
     return (t1 - t0) * 1e3, chk, f"{len(pending)}/{next_id}"
 
 
-for name, buf in (("replay", full), ("dead", dead_log)):
-    ms, chk, cnt = replay(buf)
-    print(f"{name}\t{ms:.3f}\t{chk}\t{cnt}")
+name = sys.argv[2]
+ms, chk, cnt = replay({"replay": full, "dead": dead_log}[name])
+print(f"{name}\t{ms:.3f}\t{chk}\t{cnt}")

@@ -193,6 +193,16 @@ def main() -> IO(Unit):
     check(methods, "get", "/lower", "hit:5::get:/lower")
     +cross : R.Table<U32> <- ready(R.prepare(~U32, [R.Entry{"GET", "/x/:first/fixed", 6, []}, R.Entry{"POST", "/x/static/:second", 7, []}]))
     check(cross, "GET", "/x/static/fixed", "405::OPTIONS, POST")
+    +wide : R.Table<U32> <- ready(R.prepare(~U32, [
+      R.Entry{"GET", "/x", 1, []}, R.Entry{"GET", "/x/Aa", 2, []}, R.Entry{"GET", "/x/BB", 3, []},
+      R.Entry{"GET", "/x/:id/end", 4, []}, R.Entry{"GET", "/x/c/end", 5, []}, R.Entry{"GET", "/x/d", 6, []},
+      R.Entry{"GET", "/x/e", 7, []}, R.Entry{"GET", "/x/f", 8, []}, R.Entry{"GET", "/x/g", 9, []},
+      R.Entry{"GET", "/x/h", 10, []}]))
+    check(wide, "GET", "/x", "hit:1::GET:/x")
+    check(wide, "GET", "/x/Aa", "hit:2::GET:/x/Aa")
+    check(wide, "GET", "/x/BB", "hit:3::GET:/x/BB")
+    check(wide, "GET", "/x/c/end", "hit:5::GET:/x/c/end")
+    require(String.eq(captured(R.resolve(~U32, wide, "GET", "/x/h/end"), "id"), "h"), "lost parameter fallback")
     a : R.Table<U32> <- ready(R.prepare(~U32, fixture()))
     b : R.Table<U32> <- ready(R.prepare(~U32, List.reverse(&2, R.Entry<U32>, fixture())))
     +table : R.Table<U32> = a

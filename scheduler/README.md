@@ -1,10 +1,10 @@
 # scheduler
 
-Pure deadline queues and recurrence planning. Import `bend-kit-scheduler@0.4.4.0/queue.bend` as `Queue` and `bend-kit-scheduler@0.4.4.0/recurrence.bend` as `Recurrence`.
+Pure deadline queues and recurrence planning. Import `bend-kit-scheduler@0.8.2.0/queue.bend` as `Queue` and `bend-kit-scheduler@0.8.2.0/recurrence.bend` as `Recurrence`.
 
 ## Queue transitions
 
-`State<A>` stores copyable payloads in the `collections@0.1.6.0` skew heap. Thread the returned state through every transition; do not fork state snapshots into independent runners.
+`State<A>` stores copyable payloads in the `collections@0.4.2.0` skew heap. Thread the returned state through every transition; do not fork state snapshots into independent runners.
 
 | Operation | Result | Meaning |
 |---|---|---|
@@ -36,15 +36,17 @@ For a positive period, next is the first anchored deadline strictly after comple
 
 The core never reads a clock. `now` and deadlines must share epoch, units, and clock domain. Use a monotonic clock for elapsed-time scheduling: wall clocks may jump. Decreasing supplied time still cannot select a ticket before its supplied deadline, but elapsed-time meaning requires nondecreasing input.
 
-Every `now` and deadline in `live.bend` is monotonic milliseconds from `Time.mono.ms()` in `bend-kit-time@0.3.0.6`; the benchmark times itself with `Time.mono.us()`. Pass the same `Time.mono.ms()` reading to this queue and to other pure cores, such as Hairpin's retry policy, so their times share one unit. OS monotonic-clock correctness and effect code are trusted, not proved. No exact punctuality, fairness, eventual execution, crash durability, or distributed-scheduler claim is made.
+Every `now` and deadline in `live.bend` is monotonic milliseconds from `Time.mono.ms()` in `bend-kit-time@0.6.4.0`; the benchmark times itself with `Time.mono.us()`. Pass the same `Time.mono.ms()` reading to this queue and to other pure cores, such as Hairpin's retry policy, so their times share one unit. OS monotonic-clock correctness and effect code are trusted, not proved. No exact punctuality, fairness, eventual execution, crash durability, or distributed-scheduler claim is made.
 
 The proof model is exact mathematical Nat, with no modular arithmetic. **Bend 2.0.36 native Nat is checked and limited to `2^48 - 1`.** Unrepresentable inputs/intermediate arithmetic terminate with an explicit `bend: a Nat past the largest immediate 2^48-1` error; they do not wrap into an earlier deadline. This is a fatal runtime overflow report, not a recoverable Maybe result. Keep all intermediate values representable. Milliseconds reach that limit after about 8900 years of uptime, microseconds after about 8.9 years. Select a smaller origin/unit for longer-lived clock domains. Resource exhaustion is not covered by arithmetic proofs.
 
 ## Proofs and checks
 
-`LAWS.bend` imports quantified queue and recurrence claims; `PROOF.bend` supplies constructive proofs. Queue claims use semantic predicates over every heap element and an ordered-heap predicate, rather than equality of internal heap shapes. Queue operations preserve that ordering predicate. Accurate cached heap sizes and element conservation rely on valid API construction and the pinned heap implementation; they are not additional quantified scheduler invariants. Nat comparison and arithmetic lemmas come from `bend-mathlib@0.8.0.0`. Payload equality is not needed for scheduling order; cancellation is by exact Nat ID.
+`LAWS.bend` and `PROOF.bend` prove that selection returns the due minimum, and returns `None` only for an empty queue or a future minimum. The queue laws count tickets independently of heap shape. Enqueue adds exactly one ticket, select transfers exactly one returned ticket, and cancel and complete remove only matching IDs from their respective registries. Requeue preserves the ID and payload inventory while changing the deadline. Where merges are involved, the laws require and preserve correct cached sizes. Requeue's conservation law also requires at most one matching running ticket; a hand-built state with duplicate IDs does not have that guarantee.
 
-`scheduler.bend` imports `PROOF.bend`, so the laws and proofs publish with the package. A dependent package can cite a queue lemma in its own proofs: import `bend-kit-scheduler@0.4.4.0/queue_laws.bend` for the predicates and claims, and `bend-kit-scheduler@0.4.4.0/queue_proof.bend` for the lemmas, such as `merge_all.full`, `remove_all`, `remove_absent.heap`, `remove_absent.list`, and `select_selected_absent`. The lemmas hold for the `queue.bend` of the same version only.
+The recurrence proof shows that the returned fixed-rate deadline is anchored, strictly after completion, and has no earlier future tick after the anchor. Both skip and bounded catch-up use this deadline.
+
+`scheduler.bend` imports `PROOF.bend`, so the laws and proofs publish with the package. A dependent package can cite a queue lemma in its own proofs: import `bend-kit-scheduler@0.8.2.0/queue_laws.bend` for the predicates and claims, and `bend-kit-scheduler@0.8.2.0/queue_proof.bend` for the lemmas, such as `merge_all.full`, `remove_all`, `remove_absent.heap`, `remove_absent.list`, and `select_selected_absent`. The lemmas hold for the `queue.bend` of the same version only.
 
 ```sh
 scripts/check.sh scheduler

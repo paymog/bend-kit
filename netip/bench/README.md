@@ -7,11 +7,11 @@ This times `Netip.parse` + `Netip.show` and `Netip.prefix.parse` + `Netip.contai
 Run these commands from `netip/bench/`.
 
 ```sh
-python3 run.py      # 3 runs per variant, median
+python3 run.py      # 3 runs per op and variant, best time
 python3 run.py 5    # 5 runs
 ```
 
-You need `bend`, `cc`, `rustc`, and `python3`. Variants build and run one after another. Binaries go to `out/`, which git ignores. `run.py` exits non-zero if a build fails, a variant exits non-zero or misses an op, or any two runs print different checksums for one op.
+You need `bend`, `cc`, `rustc`, and `python3`. Variants build and run one after another. Each op starts in a fresh process so the previous op cannot affect allocator state. Binaries go to `out/`, which git ignores. `run.py` exits non-zero if a build fails, a variant exits non-zero or misses an op, or any two runs print different checksums for one op.
 
 ## Input
 
@@ -26,14 +26,14 @@ Checksums are wrapping u32. **addr**: per string, `h = h*31 + 1` on a failed par
 
 ## Results
 
-Apple M4 Pro (arm64), macOS 26.6.2, 2026-09-28 CDT. Median of three serial runs with `python3 run.py`. Times are ms for 10,000 rounds; `Nx` is the multiple of the fastest variant for that op.
+Apple M4 Pro (arm64), macOS 27.2.1, 2026-12-31. Best of five serial runs with `python3 run.py 5`. Times are ms for 10,000 rounds; `Nx` is the multiple of the fastest variant for that op.
 
 | op | C | Rust | Python | Bend |
 |---|---:|---:|---:|---:|
-| addr | 53.6 (2.1x) | 25.3 (1.0x) | 1,294.5 (51.2x) | 146.5 (5.8x) |
-| cidr | 15.5 (2.2x) | 7.1 (1.0x) | 839.5 (119.0x) | 126.4 (17.9x) |
+| addr | 53.0 (2.4x) | 22.3 (1.0x) | 1,193.2 (53.4x) | 45.4 (2.0x) |
+| cidr | 15.2 (2.6x) | 5.9 (1.0x) | 771.0 (130.6x) | 14.5 (2.5x) |
 
-Versions: Bend 2.0.32, Apple clang 17.0.0, rustc 1.91.0, Python 3.14.6.
+Versions: Bend 2.0.40, Apple clang 21.0.0, rustc 1.100.1, Python 3.15.2.
 
 ## The calls
 

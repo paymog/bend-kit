@@ -14,6 +14,11 @@ on:
   schedule:
     - cron: '23 7 * * 1'
 
+# A newer push supersedes a queued run. Main keeps its running run, since publishing is idempotent and the next run publishes the rest.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -89,6 +94,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       packages: ${{ steps.list.outputs.packages }}
+      preview: ${{ steps.list.outputs.preview }}
       http: ${{ steps.list.outputs.http }}
       hairpin: ${{ steps.list.outputs.hairpin }}
       wire: ${{ steps.list.outputs.wire }}
@@ -141,8 +147,20 @@ jobs:
           else
             pkgs=$(scripts/packages.sh)
           fi
+          echo "packages=$(jq -Rnc '[inputs | select(length > 0)]' <<<"$pkgs")" >> "$GITHUB_OUTPUT"
+          echo "preview=$(jq -Rnc '[inputs | select(. == "zlib" or . == "tar" or . == "f64")]' <<<"$pkgs")" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            changed=$(git diff --name-only "origin/${{ github.base_ref }}"...HEAD)
+          elif [ "${{ github.event.before }}" != 0000000000000000000000000000000000000000 ]; then
+            changed=$(git diff --name-only "${{ github.event.before }}" HEAD)
+          else
+            changed=
+          fi
+          if [ -n "$changed" ] && ! grep -vxF scripts/pins.allow <<<"$changed" | grep -qE '^(\.github|scripts)/'; then
+            mapfile -t names <<<"$pkgs"
+            pkgs=$(scripts/runtime-packages.sh "${names[@]}" <<<"$changed")
+          fi
           {
-            echo "packages=$(jq -Rnc '[inputs | select(length > 0)]' <<<"$pkgs")"
             echo "http=$(grep -qx http <<<"$pkgs" && echo true || echo false)"
             echo "hairpin=$(grep -qx hairpin <<<"$pkgs" && echo true || echo false)"
             echo "wire=$(grep -qx wire <<<"$pkgs" && echo true || echo false)"
@@ -185,12 +203,52 @@ jobs:
         run: python3 -B scripts/rss-check-test.py
       - name: Check Bend download recovery
         run: python3 -B scripts/install-bend-test.py
-      - name: Check HTTP local smoke failure paths
-        run: python3 -B http/local-smoke-test.py
-      - name: Check loopback runner failure paths
-        run: python3 -B wire/loopback-run-test.py
-      - name: Check Hairpin CA harness failure paths
-        run: python3 -B hairpin/ca-check-test.py
+      - name: Check failure paths before publishing
+        if: github.event_name == 'push'
+        run: &failure-paths |
+          python3 -B http/local-smoke-test.py
+          python3 -B wire/loopback-run-test.py
+          python3 -B hairpin/ca-check-test.py
+
+  harness:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check HTTP, loopback and Hairpin failure paths
+        run: *failure-paths
+
+  proof-preview:
+    name: Advisory proof check (${{ matrix.package }})
+    needs: changes
+    if: needs.changes.outputs.preview != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJSON(needs.changes.outputs.preview) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/cache@v5
+        with:
+          path: ~/.cache/bend-kit/traces/${{ matrix.package }}/PROOF.bend.json
+          key: proof-${{ matrix.package }}-${{ hashFiles('scripts/check-cached.sh') }}-${{ github.sha }}
+          restore-keys: |
+            proof-${{ matrix.package }}-${{ hashFiles('scripts/check-cached.sh') }}-
+      - name: Preview proofs without changing the uncached gate
+        env:
+          BEND_CACHE_ADVISORY: '1'
+        run: scripts/check-cached.sh "${{ matrix.package }}/PROOF.bend"
+      - if: failure()
+        run: echo "::warning::Proof preview failed for ${{ matrix.package }}. Check the uncached package result."
 
   workflow-lint:
     needs: changes
@@ -284,6 +342,15 @@ jobs:
         uses: oven-sh/setup-bun@v2
         with:
           bun-version: ${{ env.BUN_VERSION }}
+      - name: Install libsecp256k1
+        if: matrix.package == 'secp256k1'
+        run: |
+          git clone --depth 1 --branch v0.7.0 https://github.com/bitcoin-core/secp256k1.git "$RUNNER_TEMP/secp256k1"
+          cmake -S "$RUNNER_TEMP/secp256k1" -B "$RUNNER_TEMP/secp256k1/build" -DSECP256K1_BUILD_TESTS=OFF \
+            -DSECP256K1_BUILD_EXHAUSTIVE_TESTS=OFF -DSECP256K1_BUILD_BENCHMARK=OFF
+          cmake --build "$RUNNER_TEMP/secp256k1/build" --parallel 2
+          sudo cmake --install "$RUNNER_TEMP/secp256k1/build"
+          sudo ldconfig
       - name: Check ${{ matrix.package }}
         run: |
           export PATH="$HOME/.bend/bin:$PATH"
@@ -434,11 +501,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.native != '[]'
     runs-on: macos-15
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        package: ${{ fromJSON(needs.changes.outputs.native) }}
+    # One job for all packages: each macOS job can wait an hour for a runner.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with:
@@ -453,36 +517,16 @@ jobs:
           printf 'tested=%s expected=%s\n' "$actual" "$EXPECTED_HEAD_SHA"
           test "$actual" = "$EXPECTED_HEAD_SHA"
       - uses: oven-sh/setup-bun@v2
-        if: matrix.package == 'dns' || matrix.package == 'process' || matrix.package == 'websocket'
         with:
           bun-version: ${{ env.BUN_VERSION }}
       - name: Install Bend
         run: |
           scripts/install-bend.sh
           echo "$HOME/.bend/bin" >> "$GITHUB_PATH"
-      - name: Check native ${{ matrix.package }}
-        run: |
-          if [ "${{ matrix.package }}" = websocket ]; then
-            python3 -B websocket/occupied-run.py scripts/native-check.sh websocket
-          else
-            scripts/native-check.sh ${{ matrix.package }}
-          fi
-      - name: Check WebSocket JavaScript with former ports occupied
-        if: matrix.package == 'websocket'
-        run: |
-          bend websocket/check.bend -o "$RUNNER_TEMP/websocket-check.js"
-          python3 -B websocket/occupied-run.py bun "$RUNNER_TEMP/websocket-check.js"
-      - name: Check DNS JavaScript backend
-        if: matrix.package == 'dns'
-        run: |
-          bend dns/check.bend -o "$RUNNER_TEMP/dns-check.js"
-          bun "$RUNNER_TEMP/dns-check.js"
-      - name: Check process JavaScript and ownership
-        if: matrix.package == 'process'
-        run: |
-          bend process/check.bend -o "$RUNNER_TEMP/process-check.js"
-          bun "$RUNNER_TEMP/process-check.js"
-          process/ownership-check.sh
+      - name: Check native packages
+        env:
+          PACKAGES: ${{ needs.changes.outputs.native }}
+        run: jq -r '.[]' <<<"$PACKAGES" | xargs scripts/native-macos.sh
 
   http-macos:
     needs: changes
@@ -670,7 +714,7 @@ jobs:
 
   gate:
     name: gate
-    needs: [changes, workflow-lint, bytes-kernel, check, native-macos, stream-live, http-macos, http-tls-macos, wire-tls-macos, hairpin-ca-macos, smoke]
+    needs: [changes, harness, workflow-lint, bytes-kernel, check, native-macos, stream-live, http-macos, http-tls-macos, wire-tls-macos, hairpin-ca-macos, smoke]
     if: always() && (github.event_name == 'push' || github.event_name == 'pull_request')
     runs-on: ubuntu-latest
     steps:
@@ -679,6 +723,10 @@ jobs:
           case "${{ needs.changes.result }}" in
             success) ;;
             *) echo "changes is ${{ needs.changes.result }}"; exit 1 ;;
+          esac
+          case "${{ github.event_name }}:${{ needs.harness.result }}" in
+            push:skipped|pull_request:success) ;;
+            *) echo "harness is ${{ needs.harness.result }}"; exit 1 ;;
           esac
           case "${{ needs.workflow-lint.result }}" in
             success|skipped) ;;

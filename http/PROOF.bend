@@ -1,13 +1,135 @@
 import Base
 import ./pure.bend as Http
 import ./LAWS.bend as Laws
+import bend-kit-url@0.4.3.0/url.bend as Url
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
+import ./request-proof.bend as Request
+import ./chunk-proof.bend as Chunk
+import ./serve-proof.bend as Serve
+import ./response-proof.bend as Response
+import ./chunk-refinement-proof.bend as ChunkRefinement
+import ./chunk-compose-proof.bend as ChunkCompose
+import ./scan-proof.bend as Scan
+import ./scan-word-proof.bend as Scalar
+import ./head-append-proof.bend as HeadAppend
+import ./head-driver-proof.bend as HeadDriver
+import ./head-cut-proof.bend as HeadCut
+import ./driver-cut-proof.bend as DriverCut
+import ./packed-input-proof.bend as PackedInput
+import ./body-concat-proof.bend as BodyConcat
+import ./close-driver-proof.bend as CloseDriver
+import ./body-copy-proof.bend as BodyCopy
+import ./fixed-copy-compose-proof.bend as FixedCopyCompose
+import ./response-len-proof.bend as ResponseLen
+import ./fixed-feed-proof.bend as FixedFeed
+import ./chunk-response-run-proof.bend as ChunkResponseRun
+import ./chunk-server-run-proof.bend as ChunkServerRun
+import ./fixed-server-proof.bend as FixedServer
+import ./serve-head-cap-proof.bend as ServeHeadCap
+import ../bytes/search-hit-proof.bend as SearchHit
+import ./serve-driver-proof.bend as ServeDriver
+import ./name-proof.bend as Name
+import ./response-driver-proof.bend as ResponseDriver
+import ./response-body-driver-proof.bend as ResponseBodyDriver
+import ../bits/field-proof.bend as Field
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
+import bend-mathlib@0.8.0.0/nat.bend as MNat
 
-def Laws.body_after_blank(b):
-  match b:
-    case SNil{}:
+def head_packed(+n: U32, a: Array<U32>, +ws: Http.Block, ok: {U32.is_lt(0, n) == True{} : Bool}) ->
+    {Http.head.packed(n, (a, ws)) == Http.head.scanned(ws,
+      Scalar.scan(U32.to_nat(n), False{}, Bytes.peek(a, U32.sub(n, 1)), U32.sub(n, 1), 0, n, n, 0, 0, 0, 0, False{}, Http.HEnd{})) : Http.Head}:
+  %Scan.same(n, a, ok) : {Http.head.packed(n, (a, ws)) == Http.head.scanned(ws, _) : Http.Head}
+  {==}
+
+def head_room(+k: Nat, h: MNat.lt(2n, k)) -> MNat.lt(String.length(Http.head.blank()), Lemmas.pow2(k)):
+  Field.pow2_lt(2n, k, h)
+
+def Laws.res_frame_split(xs, closed, head, bound):
+  ResponseDriver.collapse(xs, closed, head, Lemmas.pow2(32n), bound,
+    MNat.le_refl(Lemmas.pow2(32n)), head_room(32n, {==}), ResponseBodyDriver.cap_room())
+
+def Laws.serve_frame_with_split(xs, max, cap, bound):
+  ServeDriver.collapse(xs, max, cap, Lemmas.pow2(32n), bound,
+    MNat.le_refl(Lemmas.pow2(32n)), head_room(32n, {==}))
+
+def Laws.response_completed_prefix(prefix, tail, closed, head, res, done):
+  Response.stable(prefix, tail, closed, head, res, done)
+
+def Laws.serve_tail_remainder(prefix, tail, max, cap, body, rest, done):
+  Serve.tail_remainder(prefix, tail, max, cap, body, rest, done)
+
+def Laws.req_roundtrip(method, target, host, headers, body, limit, bound, fits, octets, boundary, valid):
+  Request.roundtrip(method, target, host, headers, body, limit, bound, fits, octets, boundary, valid)
+
+def Headers() -> Data:
+  Http.Headers
+
+def strip_and(+a: Bool, +b: Bool, l: {a == True{} : Bool}, r: {b == True{} : Bool}) ->
+    {Bool.and(a, b) == True{} : Bool}:
+  %Equal.sym(Bool, a, True{}, l) : {Bool.and(_, b) == True{} : Bool}
+  %Equal.sym(Bool, b, True{}, r) : {Bool.and(True{}, _) == True{} : Bool}
+  {==}
+
+def strip_own(d: Bool, +tag: U32, +name: String, +value: String, +t: Headers,
+    e: {d == Http.redirect.credential(String.to_lower(name)) : Bool}, ih: {Laws.credential_free(Http.list(t)) == True{} : Bool}) ->
+    {Laws.credential_free(Http.list(Http.redirect.own(d, tag, name, value, t))) == True{} : Bool}:
+  match d:
+    case True{}:
+      ih
+    case False{}:
+      strip_and(Bool.not(Http.redirect.credential(String.to_lower(name))), Laws.credential_free(Http.list(t)),
+        (%e : {Bool.not(_) == True{} : Bool}; {==}), ih)
+
+def strip_raw(d: Bool, +tag: U32, +src: Http.Block, +at: U32, +n: U32, +val: U32, +vlen: U32, +t: Headers,
+    e: {d == Http.redirect.credential(String.to_lower(Http.block.text(src, at, n))) : Bool}, ih: {Laws.credential_free(Http.list(t)) == True{} : Bool}) ->
+    {Laws.credential_free(Http.list(Http.redirect.raw(d, tag, src, at, n, val, vlen, t))) == True{} : Bool}:
+  match d:
+    case True{}:
+      ih
+    case False{}:
+      strip_and(Bool.not(Http.redirect.credential(String.to_lower(Http.block.text(src, at, n)))), Laws.credential_free(Http.list(t)),
+        (%e : {Bool.not(_) == True{} : Bool}; {==}), ih)
+
+def strip_safe(+h: Headers) -> {Laws.credential_free(Http.list(Http.redirect.strip(h))) == True{} : Bool}:
+  match h:
+    case Http.HEnd{}:
       {==}
-    case SCon{Chr{a}, t}:
+    case Http.HOwn{tag, +name, value, t}:
+      strip_own(Http.redirect.credential(String.to_lower(name)), tag, name, value, Http.redirect.strip(t), {==}, strip_safe(t))
+    case Http.HRaw{tag, +src, +at, +n, val, vlen, t}:
+      strip_raw(Http.redirect.credential(String.to_lower(Http.block.text(src, at, n))), tag, src, at, n, val, vlen, Http.redirect.strip(t), {==}, strip_safe(t))
+
+def redirect_origin(same: Bool, +h: Headers) ->
+    {Bool.or(same, Laws.credential_free(Http.list(Http.redirect.cross(Bool.not(same), h)))) == True{} : Bool}:
+  match same:
+    case True{}:
       {==}
+    case False{}:
+      strip_safe(h)
+
+def redirect_to(+next: Maybe<&2, Url.Abs>, +status: U32, +method: String, +from: Url.Abs, +h: Headers, body: Bytes.Bytes) ->
+    {Laws.redirect_safe(from, Http.redirect.to(status, method, from, h, body, next)) == True{} : Bool}:
+  match next:
+    case None{}:
+      {==}
+    case Some{to}:
+      drop = Bool.or(Bool.and(U32.is_eq(status, 303), Bool.not(String.eq(method, "HEAD"))), Bool.and(Bool.or(U32.is_eq(status, 301), U32.is_eq(status, 302)), String.eq(method, "POST")))
+      redirect_origin(String.eq(Http.redirect.origin(from), Http.redirect.origin(to)), Bool.pick(Headers, drop, Http.redirect.del(["content-type", "content-encoding", "content-language", "content-location"], h), h))
+
+def redirect_if(ok: Bool, status: U32, loc: String, method: String, +from: Url.Abs, h: Headers, body: Bytes.Bytes) ->
+    {Laws.redirect_safe(from, Http.redirect.if(status, Http.Hop{method, from, h, body}, loc, ok)) == True{} : Bool}:
+  match ok:
+    case False{}:
+      {==}
+    case True{}:
+      redirect_to(Url.resolve(from, loc), status, method, from, h, body)
+
+def Laws.redirect_cross_origin_drops_creds(status, response, method, from, headers, body):
+  redirect_if(Bool.and(Http.redirect.code(status), Http.has_header(response, "location")), status,
+    Http.header(response, "location"), method, from, headers, body)
+
+def Laws.chunk_decoder_feed_split(prefix, tail, state, acc):
+  Chunk.split_feed(prefix, tail, state, acc)
 
 def suffix_step(
   a: U32, -t: String, -e: Bool, -w: U32, -acc: String,
@@ -32,145 +154,6 @@ def suffix_go(s: String, e: Bool, w: U32, acc: String) ->
 def Laws.body_suffix(s):
   suffix_go(s, False{}, 0, SNil{})
 
-def Laws.page_after_blank(status, headers, page):
-  ("HTTP/1.1 " ++ U32.show(status) ++ " " ++ Http.reason(status) ++ Http.headers_block(headers), {==})
-
-def drop(n: Nat, s: String) -> String:
-  match n:
-    case 0n:
-      s
-    case 1n+p:
-      match s:
-        case SNil{}:
-          SNil{}
-        case SCon{h, t}:
-          drop(p, t)
-
-def Laws.response_inj(a, b, e):
-  Equal.cong(String, String, s => drop(19n, s), Http.response(200, Http.empty(), a), Http.response(200, Http.empty(), b), e)
-
-def Laws.sanitize_drop_cr(s):
-  {==}
-
-def Laws.sanitize_drop_lf(s):
-  {==}
-
-def Laws.http11_needs_host(b):
-  match b:
-    case SNil{}:
-      {==}
-    case SCon{Chr{a}, t}:
-      {==}
-
-def Laws.parse_zero_body(b):
-  match b:
-    case SNil{}:
-      {==}
-    case SCon{Chr{a}, t}:
-      {==}
-
-def Laws.cl_te_rejects(b):
-  match b:
-    case SNil{}:
-      {==}
-    case SCon{Chr{a}, t}:
-      {==}
-
-def Laws.parse_res_body():
-  {==}
-
-def Laws.cl_short_rejects():
-  {==}
-
-def Laws.chunk_last_ends(b):
-  match b:
-    case SNil{}:
-      {==}
-    case SCon{Chr{a}, t}:
-      {==}
-
-def Laws.chunk_data_opaque(c):
-  {==}
-
-def Laws.chunk_needs_size(b):
-  match b:
-    case SNil{}:
-      {==}
-    case SCon{h, t}:
-      {==}
-
-def Laws.chunk_hello():
-  {==}
-
-def Laws.chunk_many():
-  {==}
-
-def Laws.chunk_hex_case():
-  {==}
-
-def Laws.chunk_ext_ignored():
-  {==}
-
-def Laws.chunk_trailer():
-  {==}
-
-def Laws.chunk_short_rejects():
-  {==}
-
-def Laws.chunk_no_crlf_after_data_rejects():
-  {==}
-
-def Laws.chunk_unterminated_rejects():
-  {==}
-
-def Laws.chunk_bare_lf_rejects():
-  {==}
-
-def Laws.chunk_overflow_rejects():
-  {==}
-
-def Laws.parse_chunked_req():
-  {==}
-
-def Laws.frame_head_more():
-  {==}
-
-def Laws.frame_head_cut_bad():
-  {==}
-
-def Laws.frame_cl_more():
-  {==}
-
-def Laws.frame_cl_cut_bad():
-  {==}
-
-def Laws.frame_cl_done(b):
-  match b:
-    case SNil{}:
-      {==}
-    case SCon{Chr{a}, t}:
-      {==}
-
-def Laws.frame_open_more(b):
-  match b:
-    case SNil{}:
-      {==}
-    case SCon{Chr{a}, t}:
-      {==}
-
-def Laws.frame_open_close(b):
-  match b:
-    case SNil{}:
-      {==}
-    case SCon{Chr{a}, t}:
-      {==}
-
-def Laws.frame_chunked_more():
-  {==}
-
-def Laws.frame_chunked_done():
-  {==}
-
 def Laws.frame_head_request(b):
   match b:
     case SNil{}:
@@ -178,524 +161,18 @@ def Laws.frame_head_request(b):
     case SCon{Chr{a}, t}:
       {==}
 
-def Laws.frame_204():
-  {==}
-
-def Laws.frame_304():
-  {==}
-
-def Laws.frame_bad_status():
-  {==}
-
-def Laws.frame_chunk_bad_size():
-  {==}
-
-def Laws.frame_chunk_bad_data():
-  {==}
-
-def Laws.frame_chunk_bare_lf():
-  {==}
-
-def Laws.frame_chunk_size_more():
-  {==}
-
-def Laws.frame_cl_and_te():
-  {==}
-
-def Laws.frame_bad_length():
-  {==}
-
-def Laws.frame_te_gzip_more():
-  {==}
-
-def Laws.frame_te_gzip_close():
-  {==}
-
-def Laws.text_utf8():
-  {==}
-
-def Laws.json_flag():
-  {==}
-
-def Laws.json_utf8():
-  {==}
-
-def Laws.json_bad_utf8_none():
-  {==}
-
-def Laws.frame_100_waits():
-  {==}
-
-def Laws.frame_100_cut():
-  {==}
-
-def Laws.frame_100_then_ok():
-  {==}
-
-def Laws.frame_103_then_ok():
-  {==}
-
-def Laws.frame_101_final():
-  {==}
-
-def Laws.frame_interim_cap():
-  {==}
-
-def Laws.frame_interim_eight():
-  {==}
-
-
-def Laws.after_cl():
-  {==}
-
-def Laws.after_chunk():
-  {==}
-
-def Laws.after_close_none():
-  {==}
-
-def Laws.after_204():
-  {==}
-def Laws.req_get():
-  {==}
-
-def Laws.req_keep():
-  {==}
-def Laws.again_keep():
-  {==}
-
-def Laws.again_asked_close():
-  {==}
-
-def Laws.again_peer_close():
-  {==}
-
-def Laws.again_until_close():
-  {==}
-
-def Laws.req_post_guarded():
-  {==}
-
-def Laws.policy_manual():
-  {==}
-
-def Laws.policy_error():
-  {==}
-
-def Laws.policy_error_ok():
-  {==}
-
-def Laws.req_roundtrip():
-  {==}
-
-def Laws.redirect_301_post_to_get():
-  {==}
-
-def Laws.redirect_302_get_kept():
-  {==}
-
-def Laws.redirect_303_put_to_get():
-  {==}
-
-def Laws.redirect_303_head_kept():
-  {==}
-
-def Laws.redirect_307_keeps_post():
-  {==}
-
-def Laws.redirect_308_keeps_put():
-  {==}
-
-def Laws.redirect_cross_origin_drops_creds():
-  {==}
-
-def Laws.redirect_same_origin_keeps_creds():
-  {==}
-
-def Laws.redirect_downgrade_is_cross_origin():
-  {==}
-
-def Laws.redirect_200_none():
-  {==}
-
-def Laws.redirect_no_location_none():
-  {==}
-
-def Laws.redirect_other_scheme_none():
-  {==}
-
-def Laws.err_timeout_mac():
-  {==}
-
-def Laws.err_timeout_linux():
-  {==}
-
-def Laws.err_tls_keeps_why():
-  {==}
-
-def Laws.err_connect_keeps_code():
-  {==}
-
-def Laws.set_cookie_kept():
-  {==}
-
-def Laws.set_cookie_not_joined():
-  {==}
-
-def Laws.vary_kept():
-  {==}
-
-def Laws.set_cookie_lines():
-  {==}
-
-def Laws.req_head_more():
-  {==}
-
-def Laws.req_cl_more():
-  {==}
-
-def Laws.req_chunk_more():
-  {==}
-
-def Laws.req_chunk_bad():
-  {==}
-
-def Laws.req_te_other_bad():
-  {==}
-
-def Laws.req_http2_bad():
-  {==}
-
-def Laws.req_http10_no_host():
-  {==}
-
-def Laws.reason_404():
-  {==}
-
-def Laws.reason_unknown():
-  {==}
-
-def Laws.encode_204_nobody():
-  {==}
-
-def Laws.encode_head():
-  {==}
-
-
-def Laws.serve_keep_v11():
-  {==}
-
-def Laws.serve_keep_close():
-  {==}
-
-def Laws.serve_keep_http10():
-  {==}
-
-def Laws.req_after_content_length():
-  {==}
-
-def Laws.req_after_chunked():
-  {==}
-
-def Laws.req_hint_complete():
-  {==}
-
-def Laws.chunk_feed_split():
-  {==}
-
-def Laws.chunk_feed_split_size():
-  {==}
-
-def Laws.chunk_suffix_pipelined():
-  {==}
-
-def Laws.pool_key_origin():
-  {==}
-
-def Laws.pool_retry_get_stale():
-  {==}
-
-def Laws.pool_no_retry_post():
-  {==}
-
-def Laws.pool_no_retry_partial():
-  {==}
-
-def Laws.decoded_gzip():
-  {==}
-
-def Laws.decoded_order():
-  {==}
-
-def Laws.decoded_unknown():
-  {==}
-
-def Laws.decoded_corrupt():
-  {==}
-
-def Laws.decoded_empty():
-  {==}
-
-def Laws.accept_enc_default():
-  {==}
-
-def Laws.accept_enc_caller():
-  {==}
-
-def Laws.hex_chunk_size():
-  {==}
-
-def Laws.hex_zero():
-  {==}
-
-def Laws.serve_head_split():
-  {==}
-
-def Laws.serve_cl_pieces():
-  {==}
-
-def Laws.serve_chunk_run():
-  {==}
-
-def Laws.serve_cl_short():
-  {==}
-
-def Laws.loop_head_more_whole():
-  {==}
-
-def Laws.loop_head_cut_bad_whole():
-  {==}
-
-def Laws.loop_head_cut_bad_bytes():
-  {==}
-
-def Laws.loop_cl_more_whole():
-  {==}
-
-def Laws.loop_cl_more_bytes():
-  {==}
-
-def Laws.loop_cl_cut_bad_whole():
-  {==}
-
-def Laws.loop_cl_done_whole():
-  {==}
-
-def Laws.loop_cl_done_bytes():
-  {==}
-
-def Laws.loop_open_more_whole():
-  {==}
-
-def Laws.loop_open_close_whole():
-  {==}
-
-def Laws.loop_open_close_bytes():
-  {==}
-
-def Laws.loop_chunked_more_whole():
-  {==}
-
-def Laws.loop_chunked_more_bytes():
-  {==}
-
-def Laws.loop_chunked_done_whole():
-  {==}
-
-def Laws.loop_chunked_done_bytes():
-  {==}
-
-def Laws.loop_head_request_whole():
-  {==}
-
-def Laws.loop_head_request_bytes():
-  {==}
-
-def Laws.loop_304_whole():
-  {==}
-
-def Laws.loop_bad_status_whole():
-  {==}
-
-def Laws.loop_chunk_bad_size_whole():
-  {==}
-
-def Laws.loop_chunk_bad_data_whole():
-  {==}
-
-def Laws.loop_chunk_bad_data_bytes():
-  {==}
-
-def Laws.loop_chunk_cut_whole():
-  {==}
-
-def Laws.loop_chunk_cut_bytes():
-  {==}
-
-def Laws.loop_cl_and_te_whole():
-  {==}
-
-def Laws.loop_bad_length_whole():
-  {==}
-
-def Laws.loop_te_gzip_close_whole():
-  {==}
-
-def Laws.loop_te_gzip_close_bytes():
-  {==}
-
-def Laws.loop_100_then_ok_whole():
-  {==}
-
-def Laws.loop_100_then_ok_bytes():
-  {==}
-
-def Laws.loop_100_cut_whole():
-  {==}
-
-def Laws.loop_101_final_whole():
-  {==}
-
-def Laws.loop_interim_cap_whole():
-  {==}
-
-def Laws.loop_interim_eight_whole():
-  {==}
-
-def Laws.loop_cookies_whole():
-  {==}
-
-def Laws.loop_cookies_bytes():
-  {==}
-
-def Laws.loop_close_rest():
-  {==}
-
-def Laws.loop_cl_rest():
-  {==}
-
-def Laws.stream_cl():
-  {==}
-
-def Laws.stream_chunked():
-  {==}
-
-def Laws.stream_cl_te():
-  {==}
-
-def Laws.stream_close():
-  {==}
-
-def Laws.stream_nobody():
-  {==}
-
-def Laws.stream_len_split():
-  {==}
-
-def Laws.stream_len_more():
-  {==}
-
-def Laws.stream_chunk_piece():
-  {==}
-
-def Laws.stream_chunk_end():
-  {==}
-
-def Laws.stream_len_cut():
-  {==}
-
-def Laws.decoded_plain():
-  {==}
-
-def Laws.retry_statuses():
-  {==}
-
-def Laws.retry_idempotent():
-  {==}
-
-def Laws.retry_connect():
-  {==}
-
-def Laws.retry_timeout():
-  {==}
-
-def Laws.retry_dns_stops():
-  {==}
-
-def Laws.retry_503():
-  {==}
-
-def Laws.retry_429_backoff():
-  {==}
-
-def Laws.retry_200_stops():
-  {==}
-
-def Laws.retry_post_stops():
-  {==}
-
-def Laws.retry_post_connect_stops():
-  {==}
-
-def Laws.retry_base():
-  {==}
-
-def Laws.retry_backoff():
-  {==}
-
-def Laws.retry_after_secs():
-  {==}
-
-def Laws.retry_after_date():
-  {==}
-
-def Laws.retry_after_bad():
-  {==}
-
-def Laws.retry_delay():
-  {==}
-
-def Laws.proxy_no_exact():
-  {==}
-
-def Laws.proxy_no_subdomain():
-  {==}
-
-def Laws.proxy_no_boundary():
-  {==}
-
-def Laws.proxy_no_port():
-  {==}
-
-def Laws.proxy_no_list():
-  {==}
-
-def Laws.proxy_no_wildcard():
-  {==}
-
-def Laws.proxy_no_ipv6():
-  {==}
-
-def Laws.proxy_absolute_request():
-  {==}
-
-def Laws.cookie_domain_match():
-  {==}
-
-def Laws.cookie_domain_scope():
-  {==}
-
-def Laws.cookie_path_match():
-  {==}
-
-def Laws.cookie_default_path():
-  {==}
-
-def Laws.cookie_path_scope():
-  {==}
-
-def Laws.cookie_date():
-  {==}
-
-def Laws.cookie_expiry():
-  {==}
+def Laws.chunk_roundtrip(body, length, header):
+  match body:
+    case SNil{}:
+      {==}
+    case SCon{h, t}:
+      +k = Bytes.count(body, 0)
+      +head = Http.chunk.head(k)
+      +tail = body ++ ("\r\n" ++ Http.chunk.end())
+      +lead = Http.dc.feed(head, Http.dc.start(), "")
+      %Equal.sym(Http.Dco, Http.dc.feed(head ++ tail, Http.dc.start(), ""), Chunk.resume(lead, tail),
+          Laws.chunk_decoder_feed_split(head, tail, Http.dc.start(), "")) :
+        {Http.chunk.decode.hold(Http.chunk.hold(_)) == Some{body} : Maybe<&2, String>}
+      %Equal.sym(Http.Dco, lead, Http.Dco{Http.DcData{k}, "", ""}, header) :
+        {Http.chunk.decode.hold(Http.chunk.hold(Chunk.resume(_, tail))) == Some{body} : Maybe<&2, String>}
+      Chunk.exact_last(body, k, length)

@@ -20,6 +20,24 @@ def sha512.words(len: U32, words: Array<U32>) -> IO(Result<&1, &1, U32 & String,
 def sha1.words(len: U32, words: Array<U32>) -> IO(Result<&1, &1, U32 & String, U32 & Array<U32>>):
   digest.words("SHA1", len, words)
 
+# RIPEMD-160, for Bitcoin HASH160. Needs OpenSSL 3.0.7 or later, which has it in the default provider.
+def ripemd160.words(len: U32, words: Array<U32>) -> IO(Result<&1, &1, U32 & String, U32 & Array<U32>>):
+  digest.words("RIPEMD160", len, words)
+
+def hash160.then(r: Result<&1, &1, U32 & String, U32 & Array<U32>>) -> IO(Result<&1, &1, U32 & String, U32 & Array<U32>>):
+  match r:
+    case Fail{e}:
+      do IO<Result<&1, &1, U32 & String, U32 & Array<U32>>>:
+        return Fail{e}
+    case Done{(+n, a)}:
+      ripemd160.words(n, a)
+
+# Bitcoin HASH160: RIPEMD-160 of SHA-256.
+def hash160.words(len: U32, words: Array<U32>) -> IO(Result<&1, &1, U32 & String, U32 & Array<U32>>):
+  do IO<Result<&1, &1, U32 & String, U32 & Array<U32>>>:
+    r : Result<&1, &1, U32 & String, U32 & Array<U32>> <- sha256.words(len, words)
+    hash160.then(r)
+
 # HMAC (RFC 2104) of data under key, with the digest alg.
 def hmac.words(alg: String, klen: U32, key: Array<U32>, dlen: U32, data: Array<U32>) ->
   IO(Result<&1, &1, U32 & String, U32 & Array<U32>>):

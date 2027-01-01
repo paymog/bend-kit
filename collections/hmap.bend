@@ -13,6 +13,7 @@ type HMap<-K: Data, -V: Data> is Data:
 def HMap.new(-K: Data, -V: Data) -> HMap<K, V>:
   HNil{}
 
+# Case eliminator used by the trie proofs.
 def HMap.bool(-A: Type, b: Bool, yes: Unit -> A, no: Unit -> A) -> A:
   match b:
     case True{}:
@@ -20,41 +21,69 @@ def HMap.bool(-A: Type, b: Bool, yes: Unit -> A, no: Unit -> A) -> A:
     case False{}:
       no(Unit{})
 
-def HMap.entries.put(
+def HMap.entries.head_eq(
   ~K: Data, ~V: Data, ~eq: K -> K -> Bool,
-  xs: List<&2, Entry<K, V>>, +k: K, +v: V
-) -> List<&2, Entry<K, V>>:
+  xs: List<&2, Entry<K, V>>, k: K
+) -> Bool:
   match xs:
     case Nil{}:
-      [Entry{k, v}]
-    case Con{Entry{+key, +val}, +rest}:
-      HMap.bool(List<&2, Entry<K, V>>, eq(k, key),
-        u => Entry{key, v} <> rest,
-        u => Entry{key, val} <> HMap.entries.put(~K, ~V, ~eq, rest, k, v))
+      False{}
+    case Con{Entry{key, val}, rest}:
+      eq(k, key)
+
+def HMap.entries.get.go(
+  ~K: Data, ~V: Data, ~eq: K -> K -> Bool,
+  xs: List<&2, Entry<K, V>>, hit: Bool, +k: K
+) -> Maybe<&2, V>:
+  match xs hit:
+    case Nil{} _:
+      None{}
+    case Con{Entry{key, val}, rest} True{}:
+      Some{val}
+    case Con{Entry{key, val}, +rest} False{}:
+      HMap.entries.get.go(~K, ~V, ~eq, rest, HMap.entries.head_eq(~K, ~V, ~eq, rest, k), k)
 
 def HMap.entries.get(
   ~K: Data, ~V: Data, ~eq: K -> K -> Bool,
-  xs: List<&2, Entry<K, V>>, +k: K
+  +xs: List<&2, Entry<K, V>>, +k: K
 ) -> Maybe<&2, V>:
-  match xs:
-    case Nil{}:
-      None{}
-    case Con{Entry{+key, +val}, +rest}:
-      HMap.bool(Maybe<&2, V>, eq(k, key),
-        u => Some{val},
-        u => HMap.entries.get(~K, ~V, ~eq, rest, k))
+  HMap.entries.get.go(~K, ~V, ~eq, xs, HMap.entries.head_eq(~K, ~V, ~eq, xs, k), k)
+
+def HMap.entries.put.go(
+  ~K: Data, ~V: Data, ~eq: K -> K -> Bool,
+  xs: List<&2, Entry<K, V>>, hit: Bool, +k: K, v: V
+) -> List<&2, Entry<K, V>>:
+  match xs hit:
+    case Nil{} _:
+      [Entry{k, v}]
+    case Con{Entry{key, val}, rest} True{}:
+      Entry{key, v} <> rest
+    case Con{Entry{key, val}, +rest} False{}:
+      Entry{key, val} <> HMap.entries.put.go(~K, ~V, ~eq, rest, HMap.entries.head_eq(~K, ~V, ~eq, rest, k), k, v)
+
+def HMap.entries.put(
+  ~K: Data, ~V: Data, ~eq: K -> K -> Bool,
+  +xs: List<&2, Entry<K, V>>, +k: K, v: V
+) -> List<&2, Entry<K, V>>:
+  HMap.entries.put.go(~K, ~V, ~eq, xs, HMap.entries.head_eq(~K, ~V, ~eq, xs, k), k, v)
+
+def HMap.entries.del.go(
+  ~K: Data, ~V: Data, ~eq: K -> K -> Bool,
+  xs: List<&2, Entry<K, V>>, hit: Bool, +k: K
+) -> List<&2, Entry<K, V>>:
+  match xs hit:
+    case Nil{} _:
+      Nil{}
+    case Con{Entry{key, val}, rest} True{}:
+      rest
+    case Con{Entry{key, val}, +rest} False{}:
+      Entry{key, val} <> HMap.entries.del.go(~K, ~V, ~eq, rest, HMap.entries.head_eq(~K, ~V, ~eq, rest, k), k)
 
 def HMap.entries.del(
   ~K: Data, ~V: Data, ~eq: K -> K -> Bool,
-  xs: List<&2, Entry<K, V>>, +k: K
+  +xs: List<&2, Entry<K, V>>, +k: K
 ) -> List<&2, Entry<K, V>>:
-  match xs:
-    case Nil{}:
-      Nil{}
-    case Con{Entry{+key, +val}, +rest}:
-      HMap.bool(List<&2, Entry<K, V>>, eq(k, key),
-        u => rest,
-        u => Entry{key, val} <> HMap.entries.del(~K, ~V, ~eq, rest, k))
+  HMap.entries.del.go(~K, ~V, ~eq, xs, HMap.entries.head_eq(~K, ~V, ~eq, xs, k), k)
 
 def HMap.split.side(
   -K: Data, -V: Data, left: Bool, old: HMap<K, V>, fresh: HMap<K, V>
@@ -65,25 +94,48 @@ def HMap.split.side(
     case False{}:
       HBranch{fresh, old}
 
+def HMap.low(hash: U32, mask: U32) -> Bool:
+  U32.is_eq((hash .&. mask : U32), 0)
+
+def HMap.same_bit(oldhash: U32, hash: U32, +mask: U32) -> Bool:
+  U32.is_eq((oldhash .&. mask : U32), (hash .&. mask : U32))
+
+def HMap.split.step(
+  ~K: Data, ~V: Data, ~eq: K -> K -> Bool,
+  n: Nat, same: Bool, low: Bool, mask: U32, +oldhash: U32, entries: List<&2, Entry<K, V>>,
+  +hash: U32, k: K, v: V
+) -> HMap<K, V>:
+  match n same:
+    case 0n _:
+      HLeaf{oldhash, HMap.entries.put(~K, ~V, ~eq, entries, k, v)}
+    case 1n+p True{}:
+      +next = (mask << 1n : U32)
+      child = HMap.split.step(~K, ~V, ~eq, p, HMap.same_bit(oldhash, hash, next),
+        HMap.low(oldhash, next), next, oldhash, entries, hash, k, v)
+      HMap.split.side(K, V, low, child, HNil{})
+    case 1n+p False{}:
+      HMap.split.side(K, V, low, HLeaf{oldhash, entries}, HLeaf{hash, [Entry{k, v}]})
+
 def HMap.split(
   ~K: Data, ~V: Data, ~eq: K -> K -> Bool,
-  +n: Nat, +mask: U32, +oldhash: U32, +entries: List<&2, Entry<K, V>>,
-  +hash: U32, +k: K, +v: V
+  n: Nat, +mask: U32, +oldhash: U32, entries: List<&2, Entry<K, V>>, +hash: U32, k: K, v: V
 ) -> HMap<K, V>:
-  match n:
-    case 0n:
-      HLeaf{oldhash, HMap.entries.put(~K, ~V, ~eq, entries, k, v)}
-    case 1n+p:
-      HMap.bool(HMap<K, V>, U32.is_eq((oldhash .&. mask : U32), (hash .&. mask : U32)),
-        u => HMap.bool(HMap<K, V>, U32.is_eq((oldhash .&. mask : U32), 0),
-          x => HBranch{HMap.split(~K, ~V, ~eq, p, (mask << 1n : U32), oldhash, entries, hash, k, v), HNil{}},
-          x => HBranch{HNil{}, HMap.split(~K, ~V, ~eq, p, (mask << 1n : U32), oldhash, entries, hash, k, v)}),
-        u => HMap.split.side(K, V, U32.is_eq((oldhash .&. mask : U32), 0),
-          HLeaf{oldhash, entries}, HLeaf{hash, [Entry{k, v}]}))
+  HMap.split.step(~K, ~V, ~eq, n, HMap.same_bit(oldhash, hash, mask),
+    HMap.low(oldhash, mask), mask, oldhash, entries, hash, k, v)
 
-def HMap.put.go(
+def HMap.put.leaf(
+  ~K: Data, ~V: Data, ~eq: K -> K -> Bool, same: Bool,
+  n: Nat, mask: U32, oldhash: U32, entries: List<&2, Entry<K, V>>, hash: U32, k: K, v: V
+) -> HMap<K, V>:
+  match same:
+    case True{}:
+      HLeaf{oldhash, HMap.entries.put(~K, ~V, ~eq, entries, k, v)}
+    case False{}:
+      HMap.split(~K, ~V, ~eq, n, mask, oldhash, entries, hash, k, v)
+
+def HMap.put.step(
   ~K: Data, ~V: Data, ~eq: K -> K -> Bool,
-  +n: Nat, +mask: U32, m: HMap<K, V>, +hash: U32, +k: K, +v: V
+  n: Nat, +mask: U32, m: HMap<K, V>, low: Bool, +hash: U32, k: K, v: V
 ) -> HMap<K, V>:
   match n:
     case 0n:
@@ -95,17 +147,23 @@ def HMap.put.go(
         case HBranch{lo, hi}:
           HBranch{lo, hi}
     case 1n+p:
-      match m:
-        case HNil{}:
+      match m low:
+        case HNil{} _:
           HLeaf{hash, [Entry{k, v}]}
-        case HLeaf{+oldhash, +entries}:
-          HMap.bool(HMap<K, V>, U32.is_eq(oldhash, hash),
-            u => HLeaf{oldhash, HMap.entries.put(~K, ~V, ~eq, entries, k, v)},
-            u => HMap.split(~K, ~V, ~eq, n, mask, oldhash, entries, hash, k, v))
-        case HBranch{+lo, +hi}:
-          HMap.bool(HMap<K, V>, U32.is_eq((hash .&. mask : U32), 0),
-            u => HBranch{HMap.put.go(~K, ~V, ~eq, p, (mask << 1n : U32), lo, hash, k, v), hi},
-            u => HBranch{lo, HMap.put.go(~K, ~V, ~eq, p, (mask << 1n : U32), hi, hash, k, v)})
+        case HLeaf{+oldhash, entries} _:
+          HMap.put.leaf(~K, ~V, ~eq, U32.is_eq(oldhash, hash), 1n+p, mask, oldhash, entries, hash, k, v)
+        case HBranch{lo, hi} True{}:
+          +next = (mask << 1n : U32)
+          HBranch{HMap.put.step(~K, ~V, ~eq, p, next, lo, HMap.low(hash, next), hash, k, v), hi}
+        case HBranch{lo, hi} False{}:
+          +next = (mask << 1n : U32)
+          HBranch{lo, HMap.put.step(~K, ~V, ~eq, p, next, hi, HMap.low(hash, next), hash, k, v)}
+
+def HMap.put.go(
+  ~K: Data, ~V: Data, ~eq: K -> K -> Bool,
+  n: Nat, +mask: U32, m: HMap<K, V>, +hash: U32, k: K, v: V
+) -> HMap<K, V>:
+  HMap.put.step(~K, ~V, ~eq, n, mask, m, HMap.low(hash, mask), hash, k, v)
 
 def HMap.put(
   ~K: Data, ~V: Data, ~hash: K -> U32, ~eq: K -> K -> Bool,
@@ -113,9 +171,19 @@ def HMap.put(
 ) -> HMap<K, V>:
   HMap.put.go(~K, ~V, ~eq, 32n, 1, m, hash(k), k, v)
 
-def HMap.get.go(
+def HMap.get.leaf(
   ~K: Data, ~V: Data, ~eq: K -> K -> Bool,
-  +n: Nat, +mask: U32, m: HMap<K, V>, +hash: U32, +k: K
+  same: Bool, entries: List<&2, Entry<K, V>>, k: K
+) -> Maybe<&2, V>:
+  match same:
+    case True{}:
+      HMap.entries.get(~K, ~V, ~eq, entries, k)
+    case False{}:
+      None{}
+
+def HMap.get.step(
+  ~K: Data, ~V: Data, ~eq: K -> K -> Bool,
+  n: Nat, +mask: U32, m: HMap<K, V>, low: Bool, +hash: U32, k: K
 ) -> Maybe<&2, V>:
   match n:
     case 0n:
@@ -127,17 +195,23 @@ def HMap.get.go(
         case HBranch{lo, hi}:
           None{}
     case 1n+p:
-      match m:
-        case HNil{}:
+      match m low:
+        case HNil{} _:
           None{}
-        case HLeaf{oldhash, entries}:
-          HMap.bool(Maybe<&2, V>, U32.is_eq(oldhash, hash),
-            u => HMap.entries.get(~K, ~V, ~eq, entries, k),
-            u => None{})
-        case HBranch{+lo, +hi}:
-          HMap.bool(Maybe<&2, V>, U32.is_eq((hash .&. mask : U32), 0),
-            u => HMap.get.go(~K, ~V, ~eq, p, (mask << 1n : U32), lo, hash, k),
-            u => HMap.get.go(~K, ~V, ~eq, p, (mask << 1n : U32), hi, hash, k))
+        case HLeaf{oldhash, entries} _:
+          HMap.get.leaf(~K, ~V, ~eq, U32.is_eq(oldhash, hash), entries, k)
+        case HBranch{lo, hi} True{}:
+          +next = (mask << 1n : U32)
+          HMap.get.step(~K, ~V, ~eq, p, next, lo, HMap.low(hash, next), hash, k)
+        case HBranch{lo, hi} False{}:
+          +next = (mask << 1n : U32)
+          HMap.get.step(~K, ~V, ~eq, p, next, hi, HMap.low(hash, next), hash, k)
+
+def HMap.get.go(
+  ~K: Data, ~V: Data, ~eq: K -> K -> Bool,
+  n: Nat, +mask: U32, m: HMap<K, V>, +hash: U32, k: K
+) -> Maybe<&2, V>:
+  HMap.get.step(~K, ~V, ~eq, n, mask, m, HMap.low(hash, mask), hash, k)
 
 def HMap.get(
   ~K: Data, ~V: Data, ~hash: K -> U32, ~eq: K -> K -> Bool,
@@ -169,9 +243,19 @@ def HMap.join(-K: Data, -V: Data, lo: HMap<K, V>, hi: HMap<K, V>) -> HMap<K, V>:
     case HBranch{a, b}:
       HBranch{HBranch{a, b}, hi}
 
-def HMap.del.go(
+def HMap.del.leaf(
+  ~K: Data, ~V: Data, ~eq: K -> K -> Bool, same: Bool,
+  oldhash: U32, entries: List<&2, Entry<K, V>>, k: K
+) -> HMap<K, V>:
+  match same:
+    case True{}:
+      HMap.leaf(K, V, oldhash, HMap.entries.del(~K, ~V, ~eq, entries, k))
+    case False{}:
+      HLeaf{oldhash, entries}
+
+def HMap.del.step(
   ~K: Data, ~V: Data, ~eq: K -> K -> Bool,
-  +n: Nat, +mask: U32, m: HMap<K, V>, +hash: U32, +k: K
+  n: Nat, +mask: U32, m: HMap<K, V>, low: Bool, +hash: U32, k: K
 ) -> HMap<K, V>:
   match n:
     case 0n:
@@ -183,17 +267,23 @@ def HMap.del.go(
         case HBranch{lo, hi}:
           HBranch{lo, hi}
     case 1n+p:
-      match m:
-        case HNil{}:
+      match m low:
+        case HNil{} _:
           HNil{}
-        case HLeaf{+oldhash, +entries}:
-          HMap.bool(HMap<K, V>, U32.is_eq(oldhash, hash),
-            u => HMap.leaf(K, V, oldhash, HMap.entries.del(~K, ~V, ~eq, entries, k)),
-            u => HLeaf{oldhash, entries})
-        case HBranch{+lo, +hi}:
-          HMap.bool(HMap<K, V>, U32.is_eq((hash .&. mask : U32), 0),
-            u => HMap.join(K, V, HMap.del.go(~K, ~V, ~eq, p, (mask << 1n : U32), lo, hash, k), hi),
-            u => HMap.join(K, V, lo, HMap.del.go(~K, ~V, ~eq, p, (mask << 1n : U32), hi, hash, k)))
+        case HLeaf{+oldhash, entries} _:
+          HMap.del.leaf(~K, ~V, ~eq, U32.is_eq(oldhash, hash), oldhash, entries, k)
+        case HBranch{lo, hi} True{}:
+          +next = (mask << 1n : U32)
+          HMap.join(K, V, HMap.del.step(~K, ~V, ~eq, p, next, lo, HMap.low(hash, next), hash, k), hi)
+        case HBranch{lo, hi} False{}:
+          +next = (mask << 1n : U32)
+          HMap.join(K, V, lo, HMap.del.step(~K, ~V, ~eq, p, next, hi, HMap.low(hash, next), hash, k))
+
+def HMap.del.go(
+  ~K: Data, ~V: Data, ~eq: K -> K -> Bool,
+  n: Nat, +mask: U32, m: HMap<K, V>, +hash: U32, k: K
+) -> HMap<K, V>:
+  HMap.del.step(~K, ~V, ~eq, n, mask, m, HMap.low(hash, mask), hash, k)
 
 def HMap.del(
   ~K: Data, ~V: Data, ~hash: K -> U32, ~eq: K -> K -> Bool,

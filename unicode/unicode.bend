@@ -1,4 +1,4 @@
-# Unicode 17.0 general category, NFC/NFD, full case folding, and grapheme clusters. Source: https://github.com/paymog/bend-kit/tree/main/unicode
+# Unicode 17.0 general category, NFC/NFD/NFKD, full case folding, and grapheme clusters. Source: https://github.com/paymog/bend-kit/tree/main/unicode
 import Base
 import ./tables.bend as T
 
@@ -77,6 +77,29 @@ def nfd.go(s: String, acc: String) -> String:
 # Normalization Form D (UAX #15): full canonical decomposition, then canonical order.
 def nfd(s: String) -> String:
   nfd.go(s, SNil{})
+
+def kdecomp.if(hangul: Bool, +s: U32, +c: U32) -> String:
+  match hangul:
+    case True{}:
+      hangul.dec(s)
+    case False{}:
+      T.kdec(c)
+
+# The full compatibility decomposition of c; c itself when it has none.
+def kdecomp(+c: U32) -> String:
+  +s = (c - 44032 : U32)
+  kdecomp.if(U32.is_lt(s, 11172), s, c)
+
+def nfkd.go(s: String, acc: String) -> String:
+  match s:
+    case SNil{}:
+      String.reverse(acc)
+    case SCon{Chr{+c}, t}:
+      nfkd.go(t, nfd.push(kdecomp(c), acc))
+
+# Normalization Form KD (UAX #15): full compatibility decomposition, then canonical order. BIP39 needs it.
+def nfkd(s: String) -> String:
+  nfkd.go(s, SNil{})
 
 def hangul.lvt(ok: Bool, +a: U32, +t: U32) -> Maybe<&2, U32>:
   match ok:

@@ -104,11 +104,8 @@ function encodeRound(samples: Sample[]): number {
   return acc;
 }
 
-let t0 = performance.now();
-const pchk = parseRound();
-console.log(`parse\t${(performance.now() - t0).toFixed(3)}\t${pchk}`);
-
-const samples = parsedSamples();
-t0 = performance.now();
-const echk = encodeRound(samples);
-console.log(`encode\t${(performance.now() - t0).toFixed(3)}\t${echk}`);
+const op = process.argv[2];
+const samples = op === "encode" ? parsedSamples() : [];
+const t0 = performance.now();
+const checksum = op === "parse" ? parseRound() : encodeRound(samples);
+console.log(`${op}\t${(performance.now() - t0).toFixed(3)}\t${checksum}`);

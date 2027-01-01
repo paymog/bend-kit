@@ -1,15 +1,15 @@
 # AWS Signature V4 signing and S3 object storage over Hairpin. Source: https://github.com/paymog/bend-kit/tree/main/sigv4
 import Base
-import bend-kit-crypto@0.2.2.2/crypto.bend as Crypto
-import bend-kit-hairpin@0.19.1.1/hairpin.bend as Hairpin
-import bend-kit-hairpin@0.19.1.1/pure.bend as HairpinPure
+import bend-kit-crypto@0.2.5.0/crypto.bend as Crypto
+import bend-kit-hairpin@0.23.4.0/hairpin.bend as Hairpin
+import bend-kit-hairpin@0.23.4.0/pure.bend as HairpinPure
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
-import bend-kit-http@0.45.1.2/http.bend as Http
-import bend-kit-http@0.45.1.2/pure.bend as HttpPure
-import bend-kit-time@0.3.0.6/pure.bend as Time
-import bend-kit-url@0.4.1.0/url.bend as Url
-import bend-kit-encoding@0.5.0.3/encoding.bend as Enc
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-http@0.50.7.0/http.bend as Http
+import bend-kit-http@0.50.7.0/pure.bend as HttpPure
+import bend-kit-time@0.6.4.0/pure.bend as Time
+import bend-kit-url@0.4.3.0/url.bend as Url
+import bend-kit-encoding@0.6.5.0/encoding.bend as Enc
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import ./pure.bend as Pure
 import ./xml.bend as Xml
 
@@ -409,7 +409,7 @@ def fault(+status: U32, m: Maybe<&2, List<&2, Xml.Leaf>>) -> Err:
 def ok(+s: U32) -> Bool:
   Bool.and(U32.is_le(200, s), U32.is_lt(s, 300))
 
-def judge.res(good: Bool, +status: U32, h: Map<&2, List<&2, String>>, b: Bytes.Bytes) -> Result<&1, &1, Err, HttpPure.Res>:
+def judge.res(good: Bool, +status: U32, h: HttpPure.Headers, b: Bytes.Bytes) -> Result<&1, &1, Err, HttpPure.Res>:
   match good:
     case True{}:
       Done{HttpPure.Res{status, h, b}}
@@ -469,11 +469,11 @@ def token(c: Credentials) -> String:
   Credentials{a, s, t} = c
   t
 
-def with.token(+token: String, +h: Map<&2, List<&2, String>>) -> Map<&2, List<&2, String>>:
-  Bool.pick(Map<&2, List<&2, String>>, String.is_empty(token), h, HttpPure.set(h, "x-amz-security-token", token))
+def with.token(+token: String, +h: HttpPure.Headers) -> HttpPure.Headers:
+  Bool.pick(HttpPure.Headers, String.is_empty(token), h, HttpPure.set(h, "x-amz-security-token", token))
 
 # extra, and the headers the signature covers. Host is Http's own, from the same URL.
-def request.signed(extra: Map<&2, List<&2, String>>, date: String, +token: String, got: String & String) -> Map<&2, List<&2, String>>:
+def request.signed(extra: HttpPure.Headers, date: String, +token: String, got: String & String) -> HttpPure.Headers:
   (auth, hash) = got
   with.token(token, HttpPure.set(HttpPure.set(HttpPure.set(HttpPure.set(extra, "x-amz-date", date), "x-amz-content-sha256", hash), "authorization", auth), "accept-encoding", "identity"))
 
@@ -486,12 +486,12 @@ def call.done(cfg: Config, x: Hairpin.Client & Result<&1, &1, Hairpin.Err, HttpP
 
 # Hairpin's request with the codings "identity": Http then leaves a stored Content-Encoding (gzip, br, ..) as sent,
 # so GET returns the object's bytes and HEAD's size matches. ponytail: Http still undoes x-gzip, which S3 rarely stores.
-def send.budget(+method: String, url: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes,
+def send.budget(+method: String, url: String, headers: HttpPure.Headers, body: Bytes.Bytes,
     y: Hairpin.Client & Retry.Budget) -> IO(Hairpin.Client & Retry.Budget & Result<&1, &1, Hairpin.Err, HttpPure.Res>):
   (h, b) = y
   Hairpin.request.as(~HairpinPure.judge, h, b, HttpPure.pool.idempotent(method), "identity", method, url, headers, body)
 
-def send(c: Hairpin.Client, +method: String, url: String, headers: Map<&2, List<&2, String>>, body: Bytes.Bytes) ->
+def send(c: Hairpin.Client, +method: String, url: String, headers: HttpPure.Headers, body: Bytes.Bytes) ->
     IO(Hairpin.Client & Result<&1, &1, Hairpin.Err, HttpPure.Res>):
   do IO<Hairpin.Client & Result<&1, &1, Hairpin.Err, HttpPure.Res>>:
     y : Hairpin.Client & Retry.Budget <- Hairpin.budget(c)
@@ -499,7 +499,7 @@ def send(c: Hairpin.Client, +method: String, url: String, headers: Map<&2, List<
     return Hairpin.request.drop(x)
 
 def call.send(s: Result<&1, &1, U32 & String, String & String>, cfg: Config, http: Hairpin.Client, +method: String, url: String,
-    extra: Map<&2, List<&2, String>>, date: String, token: String, body: Bytes.Bytes) -> IO(Client & Result<&1, &1, Err, HttpPure.Res>):
+    extra: HttpPure.Headers, date: String, token: String, body: Bytes.Bytes) -> IO(Client & Result<&1, &1, Err, HttpPure.Res>):
   match s:
     case Fail{e}:
       (code, why) = e
@@ -511,7 +511,7 @@ def call.send(s: Result<&1, &1, U32 & String, String & String>, cfg: Config, htt
 
 # The signer hashes one copy of the body; the other goes on the wire.
 def call.sign(got: Where, +endpoint: String, +region: String, +style: Style, +creds: Credentials,
-    http: Hairpin.Client, +method: String, +query: String, extra: Map<&2, List<&2, String>>, +date: String,
+    http: Hairpin.Client, +method: String, +query: String, extra: HttpPure.Headers, +date: String,
     b: Bytes.Bytes & Bytes.Bytes) -> IO(Client & Result<&1, &1, Err, HttpPure.Res>):
   Where{origin, host, +path} = got
   (keep, copy) = b
@@ -520,7 +520,7 @@ def call.sign(got: Where, +endpoint: String, +region: String, +style: Style, +cr
     call.send(s, Config{endpoint, region, style, creds}, http, method, url(origin, path, query), extra, date, token(creds), keep)
 
 def call.at(w: Maybe<&2, Where>, +endpoint: String, +region: String, +style: Style, +creds: Credentials,
-    http: Hairpin.Client, +method: String, +query: String, extra: Map<&2, List<&2, String>>, +date: String, body: Bytes.Bytes) ->
+    http: Hairpin.Client, +method: String, +query: String, extra: HttpPure.Headers, +date: String, body: Bytes.Bytes) ->
     IO(Client & Result<&1, &1, Err, HttpPure.Res>):
   match w:
     case None{}:
@@ -530,7 +530,7 @@ def call.at(w: Maybe<&2, Where>, +endpoint: String, +region: String, +style: Sty
 
 # Object calls require a bucket and a key. ListObjectsV2 targets the bucket with list-type=2.
 # The absolute URL bypasses base resolution, so '.' and '..' in object keys survive.
-def call.run(c: Client, +method: String, +bucket: String, +key: String, +query: String, extra: Map<&2, List<&2, String>>,
+def call.run(c: Client, +method: String, +bucket: String, +key: String, +query: String, extra: HttpPure.Headers,
     body: Bytes.Bytes) -> IO(Client & Result<&1, &1, Err, HttpPure.Res>):
   Client{cfg, http} = c
   Config{+endpoint, +region, +style, +creds} = cfg
@@ -539,14 +539,14 @@ def call.run(c: Client, +method: String, +bucket: String, +key: String, +query: 
     call.at(loc(style, bucket, key, Url.absolute(endpoint)), endpoint, region, style, creds, http, method, query, extra, date, body)
 
 def call.guard(bad: Bool, c: Client, +method: String, +bucket: String, +key: String, +query: String,
-    extra: Map<&2, List<&2, String>>, body: Bytes.Bytes) -> IO(Client & Result<&1, &1, Err, HttpPure.Res>):
+    extra: HttpPure.Headers, body: Bytes.Bytes) -> IO(Client & Result<&1, &1, Err, HttpPure.Res>):
   match bad:
     case True{}:
       IO.pure(Client & Result<&1, &1, Err, HttpPure.Res>, (c, Fail{ErrConfig{"bucket and object key must not be empty"}}))
     case False{}:
       call.run(c, method, bucket, key, query, extra, body)
 
-def call(c: Client, +method: String, +bucket: String, +key: String, +query: String, extra: Map<&2, List<&2, String>>,
+def call(c: Client, +method: String, +bucket: String, +key: String, +query: String, extra: HttpPure.Headers,
     body: Bytes.Bytes) -> IO(Client & Result<&1, &1, Err, HttpPure.Res>):
   call.guard(Bool.or(String.is_empty(bucket), Bool.and(String.is_empty(key), String.is_empty(query))),
     c, method, bucket, key, query, extra, body)
@@ -567,7 +567,7 @@ def put.done(x: Client & Result<&1, &1, Err, HttpPure.Res>) -> Client & Result<&
 
 # PutObject. mime: Content-Type, "" for none. The ETag comes back.
 def put(c: Client, bucket: String, key: String, +mime: String, body: Bytes.Bytes) -> IO(Client & Result<&1, &1, Err, String>):
-  +h = Bool.pick(Map<&2, List<&2, String>>, String.is_empty(mime), HttpPure.empty(), HttpPure.set(HttpPure.empty(), "content-type", mime))
+  +h = Bool.pick(HttpPure.Headers, String.is_empty(mime), HttpPure.empty(), HttpPure.set(HttpPure.empty(), "content-type", mime))
   do IO<Client & Result<&1, &1, Err, String>>:
     x : Client & Result<&1, &1, Err, HttpPure.Res> <- call(c, "PUT", bucket, key, "", h, body)
     return put.done(x)

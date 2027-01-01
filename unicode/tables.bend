@@ -49416,6 +49416,26784 @@ def dec.n2309(lt: Bool, +c: U32) -> String:
 def dec(+c: U32) -> String:
   dec.n2309(U32.is_lt(c, 12467), c)
 
+def kdec.n0(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{20}"
+    case False{}:
+      dec(c)
+
+def kdec.n1(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      kdec.n0(U32.is_lt(c, 161), c)
+
+def kdec.n2(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{20}\u{308}"
+    case False{}:
+      dec(c)
+
+def kdec.n3(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{61}"
+    case False{}:
+      dec(c)
+
+def kdec.n4(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2(U32.is_lt(c, 169), c)
+    case False{}:
+      kdec.n3(U32.is_lt(c, 171), c)
+
+def kdec.n5(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1(U32.is_lt(c, 160), c)
+    case False{}:
+      kdec.n4(U32.is_lt(c, 170), c)
+
+def kdec.n6(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{32}"
+
+def kdec.n7(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{20}\u{304}"
+    case False{}:
+      kdec.n6(U32.is_lt(c, 178), c)
+
+def kdec.n8(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{33}"
+    case False{}:
+      "\u{20}\u{301}"
+
+def kdec.n9(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3BC}"
+    case False{}:
+      dec(c)
+
+def kdec.n10(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n8(U32.is_lt(c, 180), c)
+    case False{}:
+      kdec.n9(U32.is_lt(c, 182), c)
+
+def kdec.n11(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n7(U32.is_lt(c, 176), c)
+    case False{}:
+      kdec.n10(U32.is_lt(c, 181), c)
+
+def kdec.n12(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n5(U32.is_lt(c, 168), c)
+    case False{}:
+      kdec.n11(U32.is_lt(c, 179), c)
+
+def kdec.n13(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}"
+    case False{}:
+      "\u{6F}"
+
+def kdec.n14(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{20}\u{327}"
+    case False{}:
+      kdec.n13(U32.is_lt(c, 186), c)
+
+def kdec.n15(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{31}\u{2044}\u{34}"
+
+def kdec.n16(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}\u{2044}\u{32}"
+    case False{}:
+      "\u{33}\u{2044}\u{34}"
+
+def kdec.n17(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n15(U32.is_lt(c, 188), c)
+    case False{}:
+      kdec.n16(U32.is_lt(c, 190), c)
+
+def kdec.n18(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n14(U32.is_lt(c, 185), c)
+    case False{}:
+      kdec.n17(U32.is_lt(c, 189), c)
+
+def kdec.n19(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{49}\u{4A}"
+
+def kdec.n20(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{69}\u{6A}"
+    case False{}:
+      dec(c)
+
+def kdec.n21(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n19(U32.is_lt(c, 306), c)
+    case False{}:
+      kdec.n20(U32.is_lt(c, 308), c)
+
+def kdec.n22(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4C}\u{B7}"
+    case False{}:
+      "\u{6C}\u{B7}"
+
+def kdec.n23(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{2BC}\u{6E}"
+
+def kdec.n24(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n22(U32.is_lt(c, 320), c)
+    case False{}:
+      kdec.n23(U32.is_lt(c, 329), c)
+
+def kdec.n25(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n21(U32.is_lt(c, 307), c)
+    case False{}:
+      kdec.n24(U32.is_lt(c, 321), c)
+
+def kdec.n26(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n18(U32.is_lt(c, 187), c)
+    case False{}:
+      kdec.n25(U32.is_lt(c, 319), c)
+
+def kdec.n27(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n12(U32.is_lt(c, 175), c)
+    case False{}:
+      kdec.n26(U32.is_lt(c, 191), c)
+
+def kdec.n28(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{73}"
+    case False{}:
+      dec(c)
+
+def kdec.n29(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      kdec.n28(U32.is_lt(c, 384), c)
+
+def kdec.n30(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{44}\u{5A}\u{30C}"
+    case False{}:
+      "\u{44}\u{7A}\u{30C}"
+
+def kdec.n31(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64}\u{7A}\u{30C}"
+    case False{}:
+      "\u{4C}\u{4A}"
+
+def kdec.n32(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n30(U32.is_lt(c, 453), c)
+    case False{}:
+      kdec.n31(U32.is_lt(c, 455), c)
+
+def kdec.n33(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n29(U32.is_lt(c, 383), c)
+    case False{}:
+      kdec.n32(U32.is_lt(c, 454), c)
+
+def kdec.n34(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4C}\u{6A}"
+    case False{}:
+      "\u{6C}\u{6A}"
+
+def kdec.n35(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4E}\u{4A}"
+    case False{}:
+      "\u{4E}\u{6A}"
+
+def kdec.n36(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n34(U32.is_lt(c, 457), c)
+    case False{}:
+      kdec.n35(U32.is_lt(c, 459), c)
+
+def kdec.n37(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6E}\u{6A}"
+    case False{}:
+      dec(c)
+
+def kdec.n38(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{44}\u{5A}"
+    case False{}:
+      "\u{44}\u{7A}"
+
+def kdec.n39(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n37(U32.is_lt(c, 461), c)
+    case False{}:
+      kdec.n38(U32.is_lt(c, 498), c)
+
+def kdec.n40(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n36(U32.is_lt(c, 458), c)
+    case False{}:
+      kdec.n39(U32.is_lt(c, 497), c)
+
+def kdec.n41(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n33(U32.is_lt(c, 452), c)
+    case False{}:
+      kdec.n40(U32.is_lt(c, 460), c)
+
+def kdec.n42(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{68}"
+
+def kdec.n43(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64}\u{7A}"
+    case False{}:
+      kdec.n42(U32.is_lt(c, 688), c)
+
+def kdec.n44(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{266}"
+    case False{}:
+      "\u{6A}"
+
+def kdec.n45(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{72}"
+    case False{}:
+      "\u{279}"
+
+def kdec.n46(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n44(U32.is_lt(c, 690), c)
+    case False{}:
+      kdec.n45(U32.is_lt(c, 692), c)
+
+def kdec.n47(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n43(U32.is_lt(c, 500), c)
+    case False{}:
+      kdec.n46(U32.is_lt(c, 691), c)
+
+def kdec.n48(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{27B}"
+    case False{}:
+      "\u{281}"
+
+def kdec.n49(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{77}"
+    case False{}:
+      "\u{79}"
+
+def kdec.n50(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n48(U32.is_lt(c, 694), c)
+    case False{}:
+      kdec.n49(U32.is_lt(c, 696), c)
+
+def kdec.n51(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{20}\u{306}"
+
+def kdec.n52(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{20}\u{307}"
+    case False{}:
+      "\u{20}\u{30A}"
+
+def kdec.n53(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n51(U32.is_lt(c, 728), c)
+    case False{}:
+      kdec.n52(U32.is_lt(c, 730), c)
+
+def kdec.n54(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n50(U32.is_lt(c, 695), c)
+    case False{}:
+      kdec.n53(U32.is_lt(c, 729), c)
+
+def kdec.n55(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n47(U32.is_lt(c, 689), c)
+    case False{}:
+      kdec.n54(U32.is_lt(c, 697), c)
+
+def kdec.n56(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n41(U32.is_lt(c, 456), c)
+    case False{}:
+      kdec.n55(U32.is_lt(c, 693), c)
+
+def kdec.n57(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n27(U32.is_lt(c, 184), c)
+    case False{}:
+      kdec.n56(U32.is_lt(c, 499), c)
+
+def kdec.n58(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{20}\u{303}"
+    case False{}:
+      "\u{20}\u{30B}"
+
+def kdec.n59(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{20}\u{328}"
+    case False{}:
+      kdec.n58(U32.is_lt(c, 733), c)
+
+def kdec.n60(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{263}"
+
+def kdec.n61(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6C}"
+    case False{}:
+      "\u{73}"
+
+def kdec.n62(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n60(U32.is_lt(c, 736), c)
+    case False{}:
+      kdec.n61(U32.is_lt(c, 738), c)
+
+def kdec.n63(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n59(U32.is_lt(c, 732), c)
+    case False{}:
+      kdec.n62(U32.is_lt(c, 737), c)
+
+def kdec.n64(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{78}"
+    case False{}:
+      "\u{295}"
+
+def kdec.n65(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{20}\u{345}"
+
+def kdec.n66(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n64(U32.is_lt(c, 740), c)
+    case False{}:
+      kdec.n65(U32.is_lt(c, 890), c)
+
+def kdec.n67(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{20}\u{301}"
+
+def kdec.n68(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{20}\u{308}\u{301}"
+    case False{}:
+      dec(c)
+
+def kdec.n69(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n67(U32.is_lt(c, 900), c)
+    case False{}:
+      kdec.n68(U32.is_lt(c, 902), c)
+
+def kdec.n70(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n66(U32.is_lt(c, 741), c)
+    case False{}:
+      kdec.n69(U32.is_lt(c, 901), c)
+
+def kdec.n71(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n63(U32.is_lt(c, 734), c)
+    case False{}:
+      kdec.n70(U32.is_lt(c, 891), c)
+
+def kdec.n72(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B8}"
+    case False{}:
+      "\u{3A5}"
+
+def kdec.n73(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B2}"
+    case False{}:
+      kdec.n72(U32.is_lt(c, 978), c)
+
+def kdec.n74(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3A5}\u{301}"
+    case False{}:
+      "\u{3A5}\u{308}"
+
+def kdec.n75(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C6}"
+    case False{}:
+      "\u{3C0}"
+
+def kdec.n76(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n74(U32.is_lt(c, 980), c)
+    case False{}:
+      kdec.n75(U32.is_lt(c, 982), c)
+
+def kdec.n77(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n73(U32.is_lt(c, 977), c)
+    case False{}:
+      kdec.n76(U32.is_lt(c, 981), c)
+
+def kdec.n78(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{3BA}"
+
+def kdec.n79(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C1}"
+    case False{}:
+      "\u{3C2}"
+
+def kdec.n80(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n78(U32.is_lt(c, 1008), c)
+    case False{}:
+      kdec.n79(U32.is_lt(c, 1010), c)
+
+def kdec.n81(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{398}"
+
+def kdec.n82(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B5}"
+    case False{}:
+      dec(c)
+
+def kdec.n83(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n81(U32.is_lt(c, 1012), c)
+    case False{}:
+      kdec.n82(U32.is_lt(c, 1014), c)
+
+def kdec.n84(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n80(U32.is_lt(c, 1009), c)
+    case False{}:
+      kdec.n83(U32.is_lt(c, 1013), c)
+
+def kdec.n85(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n77(U32.is_lt(c, 979), c)
+    case False{}:
+      kdec.n84(U32.is_lt(c, 1011), c)
+
+def kdec.n86(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n71(U32.is_lt(c, 739), c)
+    case False{}:
+      kdec.n85(U32.is_lt(c, 983), c)
+
+def kdec.n87(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{565}\u{582}"
+
+def kdec.n88(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3A3}"
+    case False{}:
+      kdec.n87(U32.is_lt(c, 1415), c)
+
+def kdec.n89(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{627}\u{674}"
+
+def kdec.n90(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{648}\u{674}"
+    case False{}:
+      "\u{6C7}\u{674}"
+
+def kdec.n91(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n89(U32.is_lt(c, 1653), c)
+    case False{}:
+      kdec.n90(U32.is_lt(c, 1655), c)
+
+def kdec.n92(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n88(U32.is_lt(c, 1018), c)
+    case False{}:
+      kdec.n91(U32.is_lt(c, 1654), c)
+
+def kdec.n93(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64A}\u{674}"
+    case False{}:
+      dec(c)
+
+def kdec.n94(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{E4D}\u{E32}"
+    case False{}:
+      dec(c)
+
+def kdec.n95(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n93(U32.is_lt(c, 1657), c)
+    case False{}:
+      kdec.n94(U32.is_lt(c, 3636), c)
+
+def kdec.n96(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{ECD}\u{EB2}"
+    case False{}:
+      dec(c)
+
+def kdec.n97(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{EAB}\u{E99}"
+    case False{}:
+      "\u{EAB}\u{EA1}"
+
+def kdec.n98(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n96(U32.is_lt(c, 3764), c)
+    case False{}:
+      kdec.n97(U32.is_lt(c, 3805), c)
+
+def kdec.n99(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n95(U32.is_lt(c, 3635), c)
+    case False{}:
+      kdec.n98(U32.is_lt(c, 3804), c)
+
+def kdec.n100(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n92(U32.is_lt(c, 1416), c)
+    case False{}:
+      kdec.n99(U32.is_lt(c, 3763), c)
+
+def kdec.n101(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{F0B}"
+    case False{}:
+      dec(c)
+
+def kdec.n102(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      kdec.n101(U32.is_lt(c, 3853), c)
+
+def kdec.n103(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{FB2}\u{F71}\u{F80}"
+    case False{}:
+      dec(c)
+
+def kdec.n104(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{FB3}\u{F71}\u{F80}"
+    case False{}:
+      dec(c)
+
+def kdec.n105(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n103(U32.is_lt(c, 3960), c)
+    case False{}:
+      kdec.n104(U32.is_lt(c, 3962), c)
+
+def kdec.n106(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n102(U32.is_lt(c, 3852), c)
+    case False{}:
+      kdec.n105(U32.is_lt(c, 3961), c)
+
+def kdec.n107(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{10DC}"
+    case False{}:
+      dec(c)
+
+def kdec.n108(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{41}"
+    case False{}:
+      "\u{C6}"
+
+def kdec.n109(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n107(U32.is_lt(c, 4349), c)
+    case False{}:
+      kdec.n108(U32.is_lt(c, 7469), c)
+
+def kdec.n110(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{42}"
+    case False{}:
+      dec(c)
+
+def kdec.n111(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{44}"
+    case False{}:
+      "\u{45}"
+
+def kdec.n112(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n110(U32.is_lt(c, 7471), c)
+    case False{}:
+      kdec.n111(U32.is_lt(c, 7473), c)
+
+def kdec.n113(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n109(U32.is_lt(c, 7468), c)
+    case False{}:
+      kdec.n112(U32.is_lt(c, 7472), c)
+
+def kdec.n114(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n106(U32.is_lt(c, 3959), c)
+    case False{}:
+      kdec.n113(U32.is_lt(c, 7470), c)
+
+def kdec.n115(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n100(U32.is_lt(c, 1656), c)
+    case False{}:
+      kdec.n114(U32.is_lt(c, 4348), c)
+
+def kdec.n116(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n86(U32.is_lt(c, 976), c)
+    case False{}:
+      kdec.n115(U32.is_lt(c, 3806), c)
+
+def kdec.n117(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n57(U32.is_lt(c, 330), c)
+    case False{}:
+      kdec.n116(U32.is_lt(c, 1017), c)
+
+def kdec.n118(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{47}"
+    case False{}:
+      "\u{48}"
+
+def kdec.n119(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{18E}"
+    case False{}:
+      kdec.n118(U32.is_lt(c, 7476), c)
+
+def kdec.n120(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{49}"
+    case False{}:
+      "\u{4A}"
+
+def kdec.n121(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4B}"
+    case False{}:
+      "\u{4C}"
+
+def kdec.n122(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n120(U32.is_lt(c, 7478), c)
+    case False{}:
+      kdec.n121(U32.is_lt(c, 7480), c)
+
+def kdec.n123(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n119(U32.is_lt(c, 7475), c)
+    case False{}:
+      kdec.n122(U32.is_lt(c, 7479), c)
+
+def kdec.n124(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4D}"
+    case False{}:
+      "\u{4E}"
+
+def kdec.n125(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{4F}"
+
+def kdec.n126(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n124(U32.is_lt(c, 7482), c)
+    case False{}:
+      kdec.n125(U32.is_lt(c, 7484), c)
+
+def kdec.n127(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{222}"
+    case False{}:
+      "\u{50}"
+
+def kdec.n128(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{52}"
+    case False{}:
+      "\u{54}"
+
+def kdec.n129(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n127(U32.is_lt(c, 7486), c)
+    case False{}:
+      kdec.n128(U32.is_lt(c, 7488), c)
+
+def kdec.n130(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n126(U32.is_lt(c, 7483), c)
+    case False{}:
+      kdec.n129(U32.is_lt(c, 7487), c)
+
+def kdec.n131(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n123(U32.is_lt(c, 7477), c)
+    case False{}:
+      kdec.n130(U32.is_lt(c, 7485), c)
+
+def kdec.n132(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{57}"
+    case False{}:
+      "\u{61}"
+
+def kdec.n133(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{55}"
+    case False{}:
+      kdec.n132(U32.is_lt(c, 7491), c)
+
+def kdec.n134(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{250}"
+    case False{}:
+      "\u{251}"
+
+def kdec.n135(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1D02}"
+    case False{}:
+      "\u{62}"
+
+def kdec.n136(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n134(U32.is_lt(c, 7493), c)
+    case False{}:
+      kdec.n135(U32.is_lt(c, 7495), c)
+
+def kdec.n137(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n133(U32.is_lt(c, 7490), c)
+    case False{}:
+      kdec.n136(U32.is_lt(c, 7494), c)
+
+def kdec.n138(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64}"
+    case False{}:
+      "\u{65}"
+
+def kdec.n139(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{259}"
+    case False{}:
+      "\u{25B}"
+
+def kdec.n140(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n138(U32.is_lt(c, 7497), c)
+    case False{}:
+      kdec.n139(U32.is_lt(c, 7499), c)
+
+def kdec.n141(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{25C}"
+    case False{}:
+      "\u{67}"
+
+def kdec.n142(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{6B}"
+
+def kdec.n143(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n141(U32.is_lt(c, 7501), c)
+    case False{}:
+      kdec.n142(U32.is_lt(c, 7503), c)
+
+def kdec.n144(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n140(U32.is_lt(c, 7498), c)
+    case False{}:
+      kdec.n143(U32.is_lt(c, 7502), c)
+
+def kdec.n145(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n137(U32.is_lt(c, 7492), c)
+    case False{}:
+      kdec.n144(U32.is_lt(c, 7500), c)
+
+def kdec.n146(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n131(U32.is_lt(c, 7481), c)
+    case False{}:
+      kdec.n145(U32.is_lt(c, 7496), c)
+
+def kdec.n147(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{14B}"
+    case False{}:
+      "\u{6F}"
+
+def kdec.n148(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6D}"
+    case False{}:
+      kdec.n147(U32.is_lt(c, 7506), c)
+
+def kdec.n149(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{254}"
+    case False{}:
+      "\u{1D16}"
+
+def kdec.n150(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1D17}"
+    case False{}:
+      "\u{70}"
+
+def kdec.n151(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n149(U32.is_lt(c, 7508), c)
+    case False{}:
+      kdec.n150(U32.is_lt(c, 7510), c)
+
+def kdec.n152(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n148(U32.is_lt(c, 7505), c)
+    case False{}:
+      kdec.n151(U32.is_lt(c, 7509), c)
+
+def kdec.n153(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{74}"
+    case False{}:
+      "\u{75}"
+
+def kdec.n154(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1D1D}"
+    case False{}:
+      "\u{26F}"
+
+def kdec.n155(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n153(U32.is_lt(c, 7512), c)
+    case False{}:
+      kdec.n154(U32.is_lt(c, 7514), c)
+
+def kdec.n156(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{76}"
+    case False{}:
+      "\u{1D25}"
+
+def kdec.n157(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B2}"
+    case False{}:
+      "\u{3B3}"
+
+def kdec.n158(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n156(U32.is_lt(c, 7516), c)
+    case False{}:
+      kdec.n157(U32.is_lt(c, 7518), c)
+
+def kdec.n159(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n155(U32.is_lt(c, 7513), c)
+    case False{}:
+      kdec.n158(U32.is_lt(c, 7517), c)
+
+def kdec.n160(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n152(U32.is_lt(c, 7507), c)
+    case False{}:
+      kdec.n159(U32.is_lt(c, 7515), c)
+
+def kdec.n161(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C6}"
+    case False{}:
+      "\u{3C7}"
+
+def kdec.n162(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B4}"
+    case False{}:
+      kdec.n161(U32.is_lt(c, 7521), c)
+
+def kdec.n163(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{69}"
+    case False{}:
+      "\u{72}"
+
+def kdec.n164(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{75}"
+    case False{}:
+      "\u{76}"
+
+def kdec.n165(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n163(U32.is_lt(c, 7523), c)
+    case False{}:
+      kdec.n164(U32.is_lt(c, 7525), c)
+
+def kdec.n166(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n162(U32.is_lt(c, 7520), c)
+    case False{}:
+      kdec.n165(U32.is_lt(c, 7524), c)
+
+def kdec.n167(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B2}"
+    case False{}:
+      "\u{3B3}"
+
+def kdec.n168(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C1}"
+    case False{}:
+      "\u{3C6}"
+
+def kdec.n169(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n167(U32.is_lt(c, 7527), c)
+    case False{}:
+      kdec.n168(U32.is_lt(c, 7529), c)
+
+def kdec.n170(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C7}"
+    case False{}:
+      dec(c)
+
+def kdec.n171(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{43D}"
+    case False{}:
+      dec(c)
+
+def kdec.n172(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n170(U32.is_lt(c, 7531), c)
+    case False{}:
+      kdec.n171(U32.is_lt(c, 7545), c)
+
+def kdec.n173(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n169(U32.is_lt(c, 7528), c)
+    case False{}:
+      kdec.n172(U32.is_lt(c, 7544), c)
+
+def kdec.n174(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n166(U32.is_lt(c, 7522), c)
+    case False{}:
+      kdec.n173(U32.is_lt(c, 7530), c)
+
+def kdec.n175(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n160(U32.is_lt(c, 7511), c)
+    case False{}:
+      kdec.n174(U32.is_lt(c, 7526), c)
+
+def kdec.n176(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n146(U32.is_lt(c, 7489), c)
+    case False{}:
+      kdec.n175(U32.is_lt(c, 7519), c)
+
+def kdec.n177(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{63}"
+    case False{}:
+      "\u{255}"
+
+def kdec.n178(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{252}"
+    case False{}:
+      kdec.n177(U32.is_lt(c, 7581), c)
+
+def kdec.n179(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{F0}"
+    case False{}:
+      "\u{25C}"
+
+def kdec.n180(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{66}"
+    case False{}:
+      "\u{25F}"
+
+def kdec.n181(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n179(U32.is_lt(c, 7583), c)
+    case False{}:
+      kdec.n180(U32.is_lt(c, 7585), c)
+
+def kdec.n182(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n178(U32.is_lt(c, 7580), c)
+    case False{}:
+      kdec.n181(U32.is_lt(c, 7584), c)
+
+def kdec.n183(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{261}"
+    case False{}:
+      "\u{265}"
+
+def kdec.n184(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{268}"
+    case False{}:
+      "\u{269}"
+
+def kdec.n185(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n183(U32.is_lt(c, 7587), c)
+    case False{}:
+      kdec.n184(U32.is_lt(c, 7589), c)
+
+def kdec.n186(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{26A}"
+    case False{}:
+      "\u{1D7B}"
+
+def kdec.n187(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{29D}"
+    case False{}:
+      "\u{26D}"
+
+def kdec.n188(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n186(U32.is_lt(c, 7591), c)
+    case False{}:
+      kdec.n187(U32.is_lt(c, 7593), c)
+
+def kdec.n189(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n185(U32.is_lt(c, 7588), c)
+    case False{}:
+      kdec.n188(U32.is_lt(c, 7592), c)
+
+def kdec.n190(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n182(U32.is_lt(c, 7582), c)
+    case False{}:
+      kdec.n189(U32.is_lt(c, 7590), c)
+
+def kdec.n191(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{29F}"
+    case False{}:
+      "\u{271}"
+
+def kdec.n192(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1D85}"
+    case False{}:
+      kdec.n191(U32.is_lt(c, 7596), c)
+
+def kdec.n193(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{270}"
+    case False{}:
+      "\u{272}"
+
+def kdec.n194(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{273}"
+    case False{}:
+      "\u{274}"
+
+def kdec.n195(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n193(U32.is_lt(c, 7598), c)
+    case False{}:
+      kdec.n194(U32.is_lt(c, 7600), c)
+
+def kdec.n196(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n192(U32.is_lt(c, 7595), c)
+    case False{}:
+      kdec.n195(U32.is_lt(c, 7599), c)
+
+def kdec.n197(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{275}"
+    case False{}:
+      "\u{278}"
+
+def kdec.n198(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{282}"
+    case False{}:
+      "\u{283}"
+
+def kdec.n199(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n197(U32.is_lt(c, 7602), c)
+    case False{}:
+      kdec.n198(U32.is_lt(c, 7604), c)
+
+def kdec.n200(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1AB}"
+    case False{}:
+      "\u{289}"
+
+def kdec.n201(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28A}"
+    case False{}:
+      "\u{1D1C}"
+
+def kdec.n202(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n200(U32.is_lt(c, 7606), c)
+    case False{}:
+      kdec.n201(U32.is_lt(c, 7608), c)
+
+def kdec.n203(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n199(U32.is_lt(c, 7603), c)
+    case False{}:
+      kdec.n202(U32.is_lt(c, 7607), c)
+
+def kdec.n204(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n196(U32.is_lt(c, 7597), c)
+    case False{}:
+      kdec.n203(U32.is_lt(c, 7605), c)
+
+def kdec.n205(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n190(U32.is_lt(c, 7586), c)
+    case False{}:
+      kdec.n204(U32.is_lt(c, 7601), c)
+
+def kdec.n206(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28C}"
+    case False{}:
+      "\u{7A}"
+
+def kdec.n207(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28B}"
+    case False{}:
+      kdec.n206(U32.is_lt(c, 7611), c)
+
+def kdec.n208(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{290}"
+    case False{}:
+      "\u{291}"
+
+def kdec.n209(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{292}"
+    case False{}:
+      "\u{3B8}"
+
+def kdec.n210(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n208(U32.is_lt(c, 7613), c)
+    case False{}:
+      kdec.n209(U32.is_lt(c, 7615), c)
+
+def kdec.n211(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n207(U32.is_lt(c, 7610), c)
+    case False{}:
+      kdec.n210(U32.is_lt(c, 7614), c)
+
+def kdec.n212(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{61}\u{2BE}"
+
+def kdec.n213(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{73}\u{307}"
+    case False{}:
+      dec(c)
+
+def kdec.n214(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n212(U32.is_lt(c, 7834), c)
+    case False{}:
+      kdec.n213(U32.is_lt(c, 7836), c)
+
+def kdec.n215(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{20}\u{313}"
+    case False{}:
+      dec(c)
+
+def kdec.n216(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{20}\u{313}"
+    case False{}:
+      "\u{20}\u{342}"
+
+def kdec.n217(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n215(U32.is_lt(c, 8126), c)
+    case False{}:
+      kdec.n216(U32.is_lt(c, 8128), c)
+
+def kdec.n218(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n214(U32.is_lt(c, 7835), c)
+    case False{}:
+      kdec.n217(U32.is_lt(c, 8127), c)
+
+def kdec.n219(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n211(U32.is_lt(c, 7612), c)
+    case False{}:
+      kdec.n218(U32.is_lt(c, 8125), c)
+
+def kdec.n220(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{20}\u{313}\u{300}"
+
+def kdec.n221(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{20}\u{308}\u{342}"
+    case False{}:
+      kdec.n220(U32.is_lt(c, 8141), c)
+
+def kdec.n222(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{20}\u{313}\u{301}"
+    case False{}:
+      "\u{20}\u{313}\u{342}"
+
+def kdec.n223(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{20}\u{314}\u{300}"
+
+def kdec.n224(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n222(U32.is_lt(c, 8143), c)
+    case False{}:
+      kdec.n223(U32.is_lt(c, 8157), c)
+
+def kdec.n225(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n221(U32.is_lt(c, 8130), c)
+    case False{}:
+      kdec.n224(U32.is_lt(c, 8144), c)
+
+def kdec.n226(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{20}\u{314}\u{301}"
+    case False{}:
+      "\u{20}\u{314}\u{342}"
+
+def kdec.n227(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{20}\u{308}\u{300}"
+
+def kdec.n228(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n226(U32.is_lt(c, 8159), c)
+    case False{}:
+      kdec.n227(U32.is_lt(c, 8173), c)
+
+def kdec.n229(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{20}\u{308}\u{301}"
+    case False{}:
+      dec(c)
+
+def kdec.n230(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{20}\u{301}"
+    case False{}:
+      "\u{20}\u{314}"
+
+def kdec.n231(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n229(U32.is_lt(c, 8175), c)
+    case False{}:
+      kdec.n230(U32.is_lt(c, 8190), c)
+
+def kdec.n232(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n228(U32.is_lt(c, 8160), c)
+    case False{}:
+      kdec.n231(U32.is_lt(c, 8189), c)
+
+def kdec.n233(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n225(U32.is_lt(c, 8142), c)
+    case False{}:
+      kdec.n232(U32.is_lt(c, 8174), c)
+
+def kdec.n234(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n219(U32.is_lt(c, 7616), c)
+    case False{}:
+      kdec.n233(U32.is_lt(c, 8158), c)
+
+def kdec.n235(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n205(U32.is_lt(c, 7594), c)
+    case False{}:
+      kdec.n234(U32.is_lt(c, 8129), c)
+
+def kdec.n236(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n176(U32.is_lt(c, 7504), c)
+    case False{}:
+      kdec.n235(U32.is_lt(c, 7609), c)
+
+def kdec.n237(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n117(U32.is_lt(c, 731), c)
+    case False{}:
+      kdec.n236(U32.is_lt(c, 7579), c)
+
+def kdec.n238(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{20}"
+    case False{}:
+      dec(c)
+
+def kdec.n239(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      kdec.n238(U32.is_lt(c, 8203), c)
+
+def kdec.n240(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2010}"
+    case False{}:
+      dec(c)
+
+def kdec.n241(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{20}\u{333}"
+    case False{}:
+      dec(c)
+
+def kdec.n242(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n240(U32.is_lt(c, 8210), c)
+    case False{}:
+      kdec.n241(U32.is_lt(c, 8216), c)
+
+def kdec.n243(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n239(U32.is_lt(c, 8192), c)
+    case False{}:
+      kdec.n242(U32.is_lt(c, 8215), c)
+
+def kdec.n244(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2E}\u{2E}"
+    case False{}:
+      "\u{2E}\u{2E}\u{2E}"
+
+def kdec.n245(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2E}"
+    case False{}:
+      kdec.n244(U32.is_lt(c, 8230), c)
+
+def kdec.n246(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{20}"
+
+def kdec.n247(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{2032}\u{2032}"
+
+def kdec.n248(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n246(U32.is_lt(c, 8239), c)
+    case False{}:
+      kdec.n247(U32.is_lt(c, 8243), c)
+
+def kdec.n249(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n245(U32.is_lt(c, 8229), c)
+    case False{}:
+      kdec.n248(U32.is_lt(c, 8240), c)
+
+def kdec.n250(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n243(U32.is_lt(c, 8209), c)
+    case False{}:
+      kdec.n249(U32.is_lt(c, 8231), c)
+
+def kdec.n251(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{2035}\u{2035}"
+
+def kdec.n252(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2032}\u{2032}\u{2032}"
+    case False{}:
+      kdec.n251(U32.is_lt(c, 8246), c)
+
+def kdec.n253(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2035}\u{2035}\u{2035}"
+    case False{}:
+      dec(c)
+
+def kdec.n254(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{21}\u{21}"
+    case False{}:
+      dec(c)
+
+def kdec.n255(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n253(U32.is_lt(c, 8248), c)
+    case False{}:
+      kdec.n254(U32.is_lt(c, 8253), c)
+
+def kdec.n256(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n252(U32.is_lt(c, 8245), c)
+    case False{}:
+      kdec.n255(U32.is_lt(c, 8252), c)
+
+def kdec.n257(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{20}\u{305}"
+    case False{}:
+      dec(c)
+
+def kdec.n258(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3F}\u{3F}"
+    case False{}:
+      "\u{3F}\u{21}"
+
+def kdec.n259(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n257(U32.is_lt(c, 8255), c)
+    case False{}:
+      kdec.n258(U32.is_lt(c, 8264), c)
+
+def kdec.n260(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{21}\u{3F}"
+    case False{}:
+      dec(c)
+
+def kdec.n261(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2032}\u{2032}\u{2032}\u{2032}"
+    case False{}:
+      dec(c)
+
+def kdec.n262(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n260(U32.is_lt(c, 8266), c)
+    case False{}:
+      kdec.n261(U32.is_lt(c, 8280), c)
+
+def kdec.n263(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n259(U32.is_lt(c, 8263), c)
+    case False{}:
+      kdec.n262(U32.is_lt(c, 8279), c)
+
+def kdec.n264(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n256(U32.is_lt(c, 8247), c)
+    case False{}:
+      kdec.n263(U32.is_lt(c, 8265), c)
+
+def kdec.n265(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n250(U32.is_lt(c, 8228), c)
+    case False{}:
+      kdec.n264(U32.is_lt(c, 8254), c)
+
+def kdec.n266(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{30}"
+
+def kdec.n267(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{20}"
+    case False{}:
+      kdec.n266(U32.is_lt(c, 8304), c)
+
+def kdec.n268(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{69}"
+    case False{}:
+      dec(c)
+
+def kdec.n269(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{34}"
+    case False{}:
+      "\u{35}"
+
+def kdec.n270(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n268(U32.is_lt(c, 8306), c)
+    case False{}:
+      kdec.n269(U32.is_lt(c, 8309), c)
+
+def kdec.n271(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n267(U32.is_lt(c, 8288), c)
+    case False{}:
+      kdec.n270(U32.is_lt(c, 8308), c)
+
+def kdec.n272(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{36}"
+    case False{}:
+      "\u{37}"
+
+def kdec.n273(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{38}"
+    case False{}:
+      "\u{39}"
+
+def kdec.n274(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n272(U32.is_lt(c, 8311), c)
+    case False{}:
+      kdec.n273(U32.is_lt(c, 8313), c)
+
+def kdec.n275(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2B}"
+    case False{}:
+      "\u{2212}"
+
+def kdec.n276(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3D}"
+    case False{}:
+      "\u{28}"
+
+def kdec.n277(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n275(U32.is_lt(c, 8315), c)
+    case False{}:
+      kdec.n276(U32.is_lt(c, 8317), c)
+
+def kdec.n278(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n274(U32.is_lt(c, 8312), c)
+    case False{}:
+      kdec.n277(U32.is_lt(c, 8316), c)
+
+def kdec.n279(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n271(U32.is_lt(c, 8305), c)
+    case False{}:
+      kdec.n278(U32.is_lt(c, 8314), c)
+
+def kdec.n280(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6E}"
+    case False{}:
+      "\u{30}"
+
+def kdec.n281(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{29}"
+    case False{}:
+      kdec.n280(U32.is_lt(c, 8320), c)
+
+def kdec.n282(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}"
+    case False{}:
+      "\u{32}"
+
+def kdec.n283(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{33}"
+    case False{}:
+      "\u{34}"
+
+def kdec.n284(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n282(U32.is_lt(c, 8322), c)
+    case False{}:
+      kdec.n283(U32.is_lt(c, 8324), c)
+
+def kdec.n285(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n281(U32.is_lt(c, 8319), c)
+    case False{}:
+      kdec.n284(U32.is_lt(c, 8323), c)
+
+def kdec.n286(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{35}"
+    case False{}:
+      "\u{36}"
+
+def kdec.n287(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{37}"
+    case False{}:
+      "\u{38}"
+
+def kdec.n288(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n286(U32.is_lt(c, 8326), c)
+    case False{}:
+      kdec.n287(U32.is_lt(c, 8328), c)
+
+def kdec.n289(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{39}"
+    case False{}:
+      "\u{2B}"
+
+def kdec.n290(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2212}"
+    case False{}:
+      "\u{3D}"
+
+def kdec.n291(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n289(U32.is_lt(c, 8330), c)
+    case False{}:
+      kdec.n290(U32.is_lt(c, 8332), c)
+
+def kdec.n292(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n288(U32.is_lt(c, 8327), c)
+    case False{}:
+      kdec.n291(U32.is_lt(c, 8331), c)
+
+def kdec.n293(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n285(U32.is_lt(c, 8321), c)
+    case False{}:
+      kdec.n292(U32.is_lt(c, 8329), c)
+
+def kdec.n294(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n279(U32.is_lt(c, 8310), c)
+    case False{}:
+      kdec.n293(U32.is_lt(c, 8325), c)
+
+def kdec.n295(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n265(U32.is_lt(c, 8244), c)
+    case False{}:
+      kdec.n294(U32.is_lt(c, 8318), c)
+
+def kdec.n296(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{29}"
+    case False{}:
+      dec(c)
+
+def kdec.n297(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}"
+    case False{}:
+      kdec.n296(U32.is_lt(c, 8335), c)
+
+def kdec.n298(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{61}"
+    case False{}:
+      "\u{65}"
+
+def kdec.n299(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6F}"
+    case False{}:
+      "\u{78}"
+
+def kdec.n300(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n298(U32.is_lt(c, 8337), c)
+    case False{}:
+      kdec.n299(U32.is_lt(c, 8339), c)
+
+def kdec.n301(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n297(U32.is_lt(c, 8334), c)
+    case False{}:
+      kdec.n300(U32.is_lt(c, 8338), c)
+
+def kdec.n302(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{259}"
+    case False{}:
+      "\u{68}"
+
+def kdec.n303(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6B}"
+    case False{}:
+      "\u{6C}"
+
+def kdec.n304(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n302(U32.is_lt(c, 8341), c)
+    case False{}:
+      kdec.n303(U32.is_lt(c, 8343), c)
+
+def kdec.n305(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6D}"
+    case False{}:
+      "\u{6E}"
+
+def kdec.n306(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{70}"
+    case False{}:
+      "\u{73}"
+
+def kdec.n307(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n305(U32.is_lt(c, 8345), c)
+    case False{}:
+      kdec.n306(U32.is_lt(c, 8347), c)
+
+def kdec.n308(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n304(U32.is_lt(c, 8342), c)
+    case False{}:
+      kdec.n307(U32.is_lt(c, 8346), c)
+
+def kdec.n309(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n301(U32.is_lt(c, 8336), c)
+    case False{}:
+      kdec.n308(U32.is_lt(c, 8344), c)
+
+def kdec.n310(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{52}\u{73}"
+
+def kdec.n311(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{74}"
+    case False{}:
+      kdec.n310(U32.is_lt(c, 8360), c)
+
+def kdec.n312(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{61}\u{2F}\u{63}"
+
+def kdec.n313(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{61}\u{2F}\u{73}"
+    case False{}:
+      "\u{43}"
+
+def kdec.n314(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n312(U32.is_lt(c, 8448), c)
+    case False{}:
+      kdec.n313(U32.is_lt(c, 8450), c)
+
+def kdec.n315(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n311(U32.is_lt(c, 8349), c)
+    case False{}:
+      kdec.n314(U32.is_lt(c, 8449), c)
+
+def kdec.n316(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{B0}\u{43}"
+    case False{}:
+      dec(c)
+
+def kdec.n317(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{63}\u{2F}\u{6F}"
+    case False{}:
+      "\u{63}\u{2F}\u{75}"
+
+def kdec.n318(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n316(U32.is_lt(c, 8452), c)
+    case False{}:
+      kdec.n317(U32.is_lt(c, 8454), c)
+
+def kdec.n319(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{190}"
+    case False{}:
+      dec(c)
+
+def kdec.n320(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{B0}\u{46}"
+    case False{}:
+      "\u{67}"
+
+def kdec.n321(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n319(U32.is_lt(c, 8456), c)
+    case False{}:
+      kdec.n320(U32.is_lt(c, 8458), c)
+
+def kdec.n322(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n318(U32.is_lt(c, 8453), c)
+    case False{}:
+      kdec.n321(U32.is_lt(c, 8457), c)
+
+def kdec.n323(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n315(U32.is_lt(c, 8361), c)
+    case False{}:
+      kdec.n322(U32.is_lt(c, 8455), c)
+
+def kdec.n324(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n309(U32.is_lt(c, 8340), c)
+    case False{}:
+      kdec.n323(U32.is_lt(c, 8451), c)
+
+def kdec.n325(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{68}"
+    case False{}:
+      "\u{127}"
+
+def kdec.n326(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{48}"
+    case False{}:
+      kdec.n325(U32.is_lt(c, 8463), c)
+
+def kdec.n327(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{49}"
+    case False{}:
+      "\u{4C}"
+
+def kdec.n328(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6C}"
+    case False{}:
+      dec(c)
+
+def kdec.n329(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n327(U32.is_lt(c, 8466), c)
+    case False{}:
+      kdec.n328(U32.is_lt(c, 8468), c)
+
+def kdec.n330(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n326(U32.is_lt(c, 8462), c)
+    case False{}:
+      kdec.n329(U32.is_lt(c, 8467), c)
+
+def kdec.n331(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4E}"
+    case False{}:
+      "\u{4E}\u{6F}"
+
+def kdec.n332(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{50}"
+
+def kdec.n333(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n331(U32.is_lt(c, 8470), c)
+    case False{}:
+      kdec.n332(U32.is_lt(c, 8473), c)
+
+def kdec.n334(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{51}"
+    case False{}:
+      "\u{52}"
+
+def kdec.n335(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{53}\u{4D}"
+
+def kdec.n336(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n334(U32.is_lt(c, 8475), c)
+    case False{}:
+      kdec.n335(U32.is_lt(c, 8480), c)
+
+def kdec.n337(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n333(U32.is_lt(c, 8471), c)
+    case False{}:
+      kdec.n336(U32.is_lt(c, 8478), c)
+
+def kdec.n338(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n330(U32.is_lt(c, 8464), c)
+    case False{}:
+      kdec.n337(U32.is_lt(c, 8474), c)
+
+def kdec.n339(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{54}\u{4D}"
+    case False{}:
+      dec(c)
+
+def kdec.n340(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{54}\u{45}\u{4C}"
+    case False{}:
+      kdec.n339(U32.is_lt(c, 8483), c)
+
+def kdec.n341(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5A}"
+    case False{}:
+      dec(c)
+
+def kdec.n342(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5A}"
+    case False{}:
+      dec(c)
+
+def kdec.n343(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n341(U32.is_lt(c, 8485), c)
+    case False{}:
+      kdec.n342(U32.is_lt(c, 8489), c)
+
+def kdec.n344(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n340(U32.is_lt(c, 8482), c)
+    case False{}:
+      kdec.n343(U32.is_lt(c, 8488), c)
+
+def kdec.n345(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{42}"
+    case False{}:
+      "\u{43}"
+
+def kdec.n346(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{65}"
+
+def kdec.n347(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n345(U32.is_lt(c, 8493), c)
+    case False{}:
+      kdec.n346(U32.is_lt(c, 8495), c)
+
+def kdec.n348(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{45}"
+    case False{}:
+      "\u{46}"
+
+def kdec.n349(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{4D}"
+
+def kdec.n350(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n348(U32.is_lt(c, 8497), c)
+    case False{}:
+      kdec.n349(U32.is_lt(c, 8499), c)
+
+def kdec.n351(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n347(U32.is_lt(c, 8494), c)
+    case False{}:
+      kdec.n350(U32.is_lt(c, 8498), c)
+
+def kdec.n352(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n344(U32.is_lt(c, 8484), c)
+    case False{}:
+      kdec.n351(U32.is_lt(c, 8496), c)
+
+def kdec.n353(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n338(U32.is_lt(c, 8469), c)
+    case False{}:
+      kdec.n352(U32.is_lt(c, 8492), c)
+
+def kdec.n354(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n324(U32.is_lt(c, 8348), c)
+    case False{}:
+      kdec.n353(U32.is_lt(c, 8481), c)
+
+def kdec.n355(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n295(U32.is_lt(c, 8287), c)
+    case False{}:
+      kdec.n354(U32.is_lt(c, 8459), c)
+
+def kdec.n356(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5D0}"
+    case False{}:
+      "\u{5D1}"
+
+def kdec.n357(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6F}"
+    case False{}:
+      kdec.n356(U32.is_lt(c, 8502), c)
+
+def kdec.n358(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5D2}"
+    case False{}:
+      "\u{5D3}"
+
+def kdec.n359(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{69}"
+    case False{}:
+      dec(c)
+
+def kdec.n360(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n358(U32.is_lt(c, 8504), c)
+    case False{}:
+      kdec.n359(U32.is_lt(c, 8506), c)
+
+def kdec.n361(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n357(U32.is_lt(c, 8501), c)
+    case False{}:
+      kdec.n360(U32.is_lt(c, 8505), c)
+
+def kdec.n362(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{46}\u{41}\u{58}"
+    case False{}:
+      "\u{3C0}"
+
+def kdec.n363(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B3}"
+    case False{}:
+      "\u{393}"
+
+def kdec.n364(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n362(U32.is_lt(c, 8508), c)
+    case False{}:
+      kdec.n363(U32.is_lt(c, 8510), c)
+
+def kdec.n365(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3A0}"
+    case False{}:
+      "\u{2211}"
+
+def kdec.n366(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{44}"
+
+def kdec.n367(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n365(U32.is_lt(c, 8512), c)
+    case False{}:
+      kdec.n366(U32.is_lt(c, 8517), c)
+
+def kdec.n368(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n364(U32.is_lt(c, 8509), c)
+    case False{}:
+      kdec.n367(U32.is_lt(c, 8513), c)
+
+def kdec.n369(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n361(U32.is_lt(c, 8503), c)
+    case False{}:
+      kdec.n368(U32.is_lt(c, 8511), c)
+
+def kdec.n370(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{65}"
+    case False{}:
+      "\u{69}"
+
+def kdec.n371(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64}"
+    case False{}:
+      kdec.n370(U32.is_lt(c, 8520), c)
+
+def kdec.n372(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6A}"
+    case False{}:
+      dec(c)
+
+def kdec.n373(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}\u{2044}\u{37}"
+    case False{}:
+      "\u{31}\u{2044}\u{39}"
+
+def kdec.n374(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n372(U32.is_lt(c, 8522), c)
+    case False{}:
+      kdec.n373(U32.is_lt(c, 8529), c)
+
+def kdec.n375(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n371(U32.is_lt(c, 8519), c)
+    case False{}:
+      kdec.n374(U32.is_lt(c, 8528), c)
+
+def kdec.n376(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}\u{2044}\u{31}\u{30}"
+    case False{}:
+      "\u{31}\u{2044}\u{33}"
+
+def kdec.n377(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{32}\u{2044}\u{33}"
+    case False{}:
+      "\u{31}\u{2044}\u{35}"
+
+def kdec.n378(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n376(U32.is_lt(c, 8531), c)
+    case False{}:
+      kdec.n377(U32.is_lt(c, 8533), c)
+
+def kdec.n379(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{32}\u{2044}\u{35}"
+    case False{}:
+      "\u{33}\u{2044}\u{35}"
+
+def kdec.n380(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{34}\u{2044}\u{35}"
+    case False{}:
+      "\u{31}\u{2044}\u{36}"
+
+def kdec.n381(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n379(U32.is_lt(c, 8535), c)
+    case False{}:
+      kdec.n380(U32.is_lt(c, 8537), c)
+
+def kdec.n382(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n378(U32.is_lt(c, 8532), c)
+    case False{}:
+      kdec.n381(U32.is_lt(c, 8536), c)
+
+def kdec.n383(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n375(U32.is_lt(c, 8521), c)
+    case False{}:
+      kdec.n382(U32.is_lt(c, 8534), c)
+
+def kdec.n384(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n369(U32.is_lt(c, 8507), c)
+    case False{}:
+      kdec.n383(U32.is_lt(c, 8530), c)
+
+def kdec.n385(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}\u{2044}\u{38}"
+    case False{}:
+      "\u{33}\u{2044}\u{38}"
+
+def kdec.n386(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{35}\u{2044}\u{36}"
+    case False{}:
+      kdec.n385(U32.is_lt(c, 8540), c)
+
+def kdec.n387(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{35}\u{2044}\u{38}"
+    case False{}:
+      "\u{37}\u{2044}\u{38}"
+
+def kdec.n388(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}\u{2044}"
+    case False{}:
+      "\u{49}"
+
+def kdec.n389(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n387(U32.is_lt(c, 8542), c)
+    case False{}:
+      kdec.n388(U32.is_lt(c, 8544), c)
+
+def kdec.n390(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n386(U32.is_lt(c, 8539), c)
+    case False{}:
+      kdec.n389(U32.is_lt(c, 8543), c)
+
+def kdec.n391(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{49}\u{49}"
+    case False{}:
+      "\u{49}\u{49}\u{49}"
+
+def kdec.n392(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{49}\u{56}"
+    case False{}:
+      "\u{56}"
+
+def kdec.n393(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n391(U32.is_lt(c, 8546), c)
+    case False{}:
+      kdec.n392(U32.is_lt(c, 8548), c)
+
+def kdec.n394(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{56}\u{49}"
+    case False{}:
+      "\u{56}\u{49}\u{49}"
+
+def kdec.n395(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{56}\u{49}\u{49}\u{49}"
+    case False{}:
+      "\u{49}\u{58}"
+
+def kdec.n396(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n394(U32.is_lt(c, 8550), c)
+    case False{}:
+      kdec.n395(U32.is_lt(c, 8552), c)
+
+def kdec.n397(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n393(U32.is_lt(c, 8547), c)
+    case False{}:
+      kdec.n396(U32.is_lt(c, 8551), c)
+
+def kdec.n398(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n390(U32.is_lt(c, 8541), c)
+    case False{}:
+      kdec.n397(U32.is_lt(c, 8549), c)
+
+def kdec.n399(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{58}\u{49}"
+    case False{}:
+      "\u{58}\u{49}\u{49}"
+
+def kdec.n400(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{58}"
+    case False{}:
+      kdec.n399(U32.is_lt(c, 8555), c)
+
+def kdec.n401(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4C}"
+    case False{}:
+      "\u{43}"
+
+def kdec.n402(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{44}"
+    case False{}:
+      "\u{4D}"
+
+def kdec.n403(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n401(U32.is_lt(c, 8557), c)
+    case False{}:
+      kdec.n402(U32.is_lt(c, 8559), c)
+
+def kdec.n404(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n400(U32.is_lt(c, 8554), c)
+    case False{}:
+      kdec.n403(U32.is_lt(c, 8558), c)
+
+def kdec.n405(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{69}"
+    case False{}:
+      "\u{69}\u{69}"
+
+def kdec.n406(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{69}\u{69}\u{69}"
+    case False{}:
+      "\u{69}\u{76}"
+
+def kdec.n407(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n405(U32.is_lt(c, 8561), c)
+    case False{}:
+      kdec.n406(U32.is_lt(c, 8563), c)
+
+def kdec.n408(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{76}"
+    case False{}:
+      "\u{76}\u{69}"
+
+def kdec.n409(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{76}\u{69}\u{69}"
+    case False{}:
+      "\u{76}\u{69}\u{69}\u{69}"
+
+def kdec.n410(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n408(U32.is_lt(c, 8565), c)
+    case False{}:
+      kdec.n409(U32.is_lt(c, 8567), c)
+
+def kdec.n411(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n407(U32.is_lt(c, 8562), c)
+    case False{}:
+      kdec.n410(U32.is_lt(c, 8566), c)
+
+def kdec.n412(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n404(U32.is_lt(c, 8556), c)
+    case False{}:
+      kdec.n411(U32.is_lt(c, 8564), c)
+
+def kdec.n413(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n398(U32.is_lt(c, 8545), c)
+    case False{}:
+      kdec.n412(U32.is_lt(c, 8560), c)
+
+def kdec.n414(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n384(U32.is_lt(c, 8518), c)
+    case False{}:
+      kdec.n413(U32.is_lt(c, 8553), c)
+
+def kdec.n415(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{78}"
+    case False{}:
+      "\u{78}\u{69}"
+
+def kdec.n416(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{69}\u{78}"
+    case False{}:
+      kdec.n415(U32.is_lt(c, 8570), c)
+
+def kdec.n417(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{78}\u{69}\u{69}"
+    case False{}:
+      "\u{6C}"
+
+def kdec.n418(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{63}"
+    case False{}:
+      "\u{64}"
+
+def kdec.n419(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n417(U32.is_lt(c, 8572), c)
+    case False{}:
+      kdec.n418(U32.is_lt(c, 8574), c)
+
+def kdec.n420(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n416(U32.is_lt(c, 8569), c)
+    case False{}:
+      kdec.n419(U32.is_lt(c, 8573), c)
+
+def kdec.n421(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6D}"
+    case False{}:
+      dec(c)
+
+def kdec.n422(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30}\u{2044}\u{33}"
+    case False{}:
+      dec(c)
+
+def kdec.n423(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n421(U32.is_lt(c, 8576), c)
+    case False{}:
+      kdec.n422(U32.is_lt(c, 8586), c)
+
+def kdec.n424(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{222B}\u{222B}"
+    case False{}:
+      "\u{222B}\u{222B}\u{222B}"
+
+def kdec.n425(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{222E}\u{222E}"
+
+def kdec.n426(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n424(U32.is_lt(c, 8749), c)
+    case False{}:
+      kdec.n425(U32.is_lt(c, 8751), c)
+
+def kdec.n427(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n423(U32.is_lt(c, 8585), c)
+    case False{}:
+      kdec.n426(U32.is_lt(c, 8750), c)
+
+def kdec.n428(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n420(U32.is_lt(c, 8571), c)
+    case False{}:
+      kdec.n427(U32.is_lt(c, 8748), c)
+
+def kdec.n429(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{31}"
+
+def kdec.n430(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{222E}\u{222E}\u{222E}"
+    case False{}:
+      kdec.n429(U32.is_lt(c, 9312), c)
+
+def kdec.n431(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{32}"
+    case False{}:
+      "\u{33}"
+
+def kdec.n432(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{34}"
+    case False{}:
+      "\u{35}"
+
+def kdec.n433(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n431(U32.is_lt(c, 9314), c)
+    case False{}:
+      kdec.n432(U32.is_lt(c, 9316), c)
+
+def kdec.n434(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n430(U32.is_lt(c, 8753), c)
+    case False{}:
+      kdec.n433(U32.is_lt(c, 9315), c)
+
+def kdec.n435(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{36}"
+    case False{}:
+      "\u{37}"
+
+def kdec.n436(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{38}"
+    case False{}:
+      "\u{39}"
+
+def kdec.n437(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n435(U32.is_lt(c, 9318), c)
+    case False{}:
+      kdec.n436(U32.is_lt(c, 9320), c)
+
+def kdec.n438(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}\u{30}"
+    case False{}:
+      "\u{31}\u{31}"
+
+def kdec.n439(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}\u{32}"
+    case False{}:
+      "\u{31}\u{33}"
+
+def kdec.n440(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n438(U32.is_lt(c, 9322), c)
+    case False{}:
+      kdec.n439(U32.is_lt(c, 9324), c)
+
+def kdec.n441(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n437(U32.is_lt(c, 9319), c)
+    case False{}:
+      kdec.n440(U32.is_lt(c, 9323), c)
+
+def kdec.n442(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n434(U32.is_lt(c, 9313), c)
+    case False{}:
+      kdec.n441(U32.is_lt(c, 9321), c)
+
+def kdec.n443(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n428(U32.is_lt(c, 8575), c)
+    case False{}:
+      kdec.n442(U32.is_lt(c, 9317), c)
+
+def kdec.n444(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}\u{35}"
+    case False{}:
+      "\u{31}\u{36}"
+
+def kdec.n445(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}\u{34}"
+    case False{}:
+      kdec.n444(U32.is_lt(c, 9327), c)
+
+def kdec.n446(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}\u{37}"
+    case False{}:
+      "\u{31}\u{38}"
+
+def kdec.n447(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}\u{39}"
+    case False{}:
+      "\u{32}\u{30}"
+
+def kdec.n448(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n446(U32.is_lt(c, 9329), c)
+    case False{}:
+      kdec.n447(U32.is_lt(c, 9331), c)
+
+def kdec.n449(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n445(U32.is_lt(c, 9326), c)
+    case False{}:
+      kdec.n448(U32.is_lt(c, 9330), c)
+
+def kdec.n450(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{31}\u{29}"
+    case False{}:
+      "\u{28}\u{32}\u{29}"
+
+def kdec.n451(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{33}\u{29}"
+    case False{}:
+      "\u{28}\u{34}\u{29}"
+
+def kdec.n452(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n450(U32.is_lt(c, 9333), c)
+    case False{}:
+      kdec.n451(U32.is_lt(c, 9335), c)
+
+def kdec.n453(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{35}\u{29}"
+    case False{}:
+      "\u{28}\u{36}\u{29}"
+
+def kdec.n454(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{37}\u{29}"
+    case False{}:
+      "\u{28}\u{38}\u{29}"
+
+def kdec.n455(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n453(U32.is_lt(c, 9337), c)
+    case False{}:
+      kdec.n454(U32.is_lt(c, 9339), c)
+
+def kdec.n456(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n452(U32.is_lt(c, 9334), c)
+    case False{}:
+      kdec.n455(U32.is_lt(c, 9338), c)
+
+def kdec.n457(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n449(U32.is_lt(c, 9328), c)
+    case False{}:
+      kdec.n456(U32.is_lt(c, 9336), c)
+
+def kdec.n458(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{31}\u{30}\u{29}"
+    case False{}:
+      "\u{28}\u{31}\u{31}\u{29}"
+
+def kdec.n459(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{39}\u{29}"
+    case False{}:
+      kdec.n458(U32.is_lt(c, 9342), c)
+
+def kdec.n460(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{31}\u{32}\u{29}"
+    case False{}:
+      "\u{28}\u{31}\u{33}\u{29}"
+
+def kdec.n461(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{31}\u{34}\u{29}"
+    case False{}:
+      "\u{28}\u{31}\u{35}\u{29}"
+
+def kdec.n462(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n460(U32.is_lt(c, 9344), c)
+    case False{}:
+      kdec.n461(U32.is_lt(c, 9346), c)
+
+def kdec.n463(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n459(U32.is_lt(c, 9341), c)
+    case False{}:
+      kdec.n462(U32.is_lt(c, 9345), c)
+
+def kdec.n464(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{31}\u{36}\u{29}"
+    case False{}:
+      "\u{28}\u{31}\u{37}\u{29}"
+
+def kdec.n465(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{31}\u{38}\u{29}"
+    case False{}:
+      "\u{28}\u{31}\u{39}\u{29}"
+
+def kdec.n466(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n464(U32.is_lt(c, 9348), c)
+    case False{}:
+      kdec.n465(U32.is_lt(c, 9350), c)
+
+def kdec.n467(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{32}\u{30}\u{29}"
+    case False{}:
+      "\u{31}\u{2E}"
+
+def kdec.n468(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{32}\u{2E}"
+    case False{}:
+      "\u{33}\u{2E}"
+
+def kdec.n469(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n467(U32.is_lt(c, 9352), c)
+    case False{}:
+      kdec.n468(U32.is_lt(c, 9354), c)
+
+def kdec.n470(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n466(U32.is_lt(c, 9349), c)
+    case False{}:
+      kdec.n469(U32.is_lt(c, 9353), c)
+
+def kdec.n471(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n463(U32.is_lt(c, 9343), c)
+    case False{}:
+      kdec.n470(U32.is_lt(c, 9351), c)
+
+def kdec.n472(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n457(U32.is_lt(c, 9332), c)
+    case False{}:
+      kdec.n471(U32.is_lt(c, 9347), c)
+
+def kdec.n473(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n443(U32.is_lt(c, 8752), c)
+    case False{}:
+      kdec.n472(U32.is_lt(c, 9340), c)
+
+def kdec.n474(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n414(U32.is_lt(c, 8538), c)
+    case False{}:
+      kdec.n473(U32.is_lt(c, 9325), c)
+
+def kdec.n475(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n355(U32.is_lt(c, 8333), c)
+    case False{}:
+      kdec.n474(U32.is_lt(c, 8568), c)
+
+def kdec.n476(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n237(U32.is_lt(c, 7474), c)
+    case False{}:
+      kdec.n475(U32.is_lt(c, 8500), c)
+
+def kdec.n477(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{35}\u{2E}"
+    case False{}:
+      "\u{36}\u{2E}"
+
+def kdec.n478(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{34}\u{2E}"
+    case False{}:
+      kdec.n477(U32.is_lt(c, 9357), c)
+
+def kdec.n479(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{37}\u{2E}"
+    case False{}:
+      "\u{38}\u{2E}"
+
+def kdec.n480(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{39}\u{2E}"
+    case False{}:
+      "\u{31}\u{30}\u{2E}"
+
+def kdec.n481(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n479(U32.is_lt(c, 9359), c)
+    case False{}:
+      kdec.n480(U32.is_lt(c, 9361), c)
+
+def kdec.n482(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n478(U32.is_lt(c, 9356), c)
+    case False{}:
+      kdec.n481(U32.is_lt(c, 9360), c)
+
+def kdec.n483(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}\u{32}\u{2E}"
+    case False{}:
+      "\u{31}\u{33}\u{2E}"
+
+def kdec.n484(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}\u{31}\u{2E}"
+    case False{}:
+      kdec.n483(U32.is_lt(c, 9364), c)
+
+def kdec.n485(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}\u{34}\u{2E}"
+    case False{}:
+      "\u{31}\u{35}\u{2E}"
+
+def kdec.n486(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}\u{36}\u{2E}"
+    case False{}:
+      "\u{31}\u{37}\u{2E}"
+
+def kdec.n487(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n485(U32.is_lt(c, 9366), c)
+    case False{}:
+      kdec.n486(U32.is_lt(c, 9368), c)
+
+def kdec.n488(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n484(U32.is_lt(c, 9363), c)
+    case False{}:
+      kdec.n487(U32.is_lt(c, 9367), c)
+
+def kdec.n489(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n482(U32.is_lt(c, 9358), c)
+    case False{}:
+      kdec.n488(U32.is_lt(c, 9365), c)
+
+def kdec.n490(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}\u{39}\u{2E}"
+    case False{}:
+      "\u{32}\u{30}\u{2E}"
+
+def kdec.n491(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}\u{38}\u{2E}"
+    case False{}:
+      kdec.n490(U32.is_lt(c, 9371), c)
+
+def kdec.n492(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{61}\u{29}"
+    case False{}:
+      "\u{28}\u{62}\u{29}"
+
+def kdec.n493(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{63}\u{29}"
+    case False{}:
+      "\u{28}\u{64}\u{29}"
+
+def kdec.n494(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n492(U32.is_lt(c, 9373), c)
+    case False{}:
+      kdec.n493(U32.is_lt(c, 9375), c)
+
+def kdec.n495(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n491(U32.is_lt(c, 9370), c)
+    case False{}:
+      kdec.n494(U32.is_lt(c, 9374), c)
+
+def kdec.n496(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{65}\u{29}"
+    case False{}:
+      "\u{28}\u{66}\u{29}"
+
+def kdec.n497(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{67}\u{29}"
+    case False{}:
+      "\u{28}\u{68}\u{29}"
+
+def kdec.n498(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n496(U32.is_lt(c, 9377), c)
+    case False{}:
+      kdec.n497(U32.is_lt(c, 9379), c)
+
+def kdec.n499(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{69}\u{29}"
+    case False{}:
+      "\u{28}\u{6A}\u{29}"
+
+def kdec.n500(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{6B}\u{29}"
+    case False{}:
+      "\u{28}\u{6C}\u{29}"
+
+def kdec.n501(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n499(U32.is_lt(c, 9381), c)
+    case False{}:
+      kdec.n500(U32.is_lt(c, 9383), c)
+
+def kdec.n502(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n498(U32.is_lt(c, 9378), c)
+    case False{}:
+      kdec.n501(U32.is_lt(c, 9382), c)
+
+def kdec.n503(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n495(U32.is_lt(c, 9372), c)
+    case False{}:
+      kdec.n502(U32.is_lt(c, 9380), c)
+
+def kdec.n504(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n489(U32.is_lt(c, 9362), c)
+    case False{}:
+      kdec.n503(U32.is_lt(c, 9376), c)
+
+def kdec.n505(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{6E}\u{29}"
+    case False{}:
+      "\u{28}\u{6F}\u{29}"
+
+def kdec.n506(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{6D}\u{29}"
+    case False{}:
+      kdec.n505(U32.is_lt(c, 9386), c)
+
+def kdec.n507(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{70}\u{29}"
+    case False{}:
+      "\u{28}\u{71}\u{29}"
+
+def kdec.n508(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{72}\u{29}"
+    case False{}:
+      "\u{28}\u{73}\u{29}"
+
+def kdec.n509(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n507(U32.is_lt(c, 9388), c)
+    case False{}:
+      kdec.n508(U32.is_lt(c, 9390), c)
+
+def kdec.n510(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n506(U32.is_lt(c, 9385), c)
+    case False{}:
+      kdec.n509(U32.is_lt(c, 9389), c)
+
+def kdec.n511(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{74}\u{29}"
+    case False{}:
+      "\u{28}\u{75}\u{29}"
+
+def kdec.n512(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{76}\u{29}"
+    case False{}:
+      "\u{28}\u{77}\u{29}"
+
+def kdec.n513(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n511(U32.is_lt(c, 9392), c)
+    case False{}:
+      kdec.n512(U32.is_lt(c, 9394), c)
+
+def kdec.n514(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{78}\u{29}"
+    case False{}:
+      "\u{28}\u{79}\u{29}"
+
+def kdec.n515(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{7A}\u{29}"
+    case False{}:
+      "\u{41}"
+
+def kdec.n516(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n514(U32.is_lt(c, 9396), c)
+    case False{}:
+      kdec.n515(U32.is_lt(c, 9398), c)
+
+def kdec.n517(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n513(U32.is_lt(c, 9393), c)
+    case False{}:
+      kdec.n516(U32.is_lt(c, 9397), c)
+
+def kdec.n518(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n510(U32.is_lt(c, 9387), c)
+    case False{}:
+      kdec.n517(U32.is_lt(c, 9395), c)
+
+def kdec.n519(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{43}"
+    case False{}:
+      "\u{44}"
+
+def kdec.n520(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{42}"
+    case False{}:
+      kdec.n519(U32.is_lt(c, 9401), c)
+
+def kdec.n521(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{45}"
+    case False{}:
+      "\u{46}"
+
+def kdec.n522(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{47}"
+    case False{}:
+      "\u{48}"
+
+def kdec.n523(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n521(U32.is_lt(c, 9403), c)
+    case False{}:
+      kdec.n522(U32.is_lt(c, 9405), c)
+
+def kdec.n524(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n520(U32.is_lt(c, 9400), c)
+    case False{}:
+      kdec.n523(U32.is_lt(c, 9404), c)
+
+def kdec.n525(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{49}"
+    case False{}:
+      "\u{4A}"
+
+def kdec.n526(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4B}"
+    case False{}:
+      "\u{4C}"
+
+def kdec.n527(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n525(U32.is_lt(c, 9407), c)
+    case False{}:
+      kdec.n526(U32.is_lt(c, 9409), c)
+
+def kdec.n528(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4D}"
+    case False{}:
+      "\u{4E}"
+
+def kdec.n529(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4F}"
+    case False{}:
+      "\u{50}"
+
+def kdec.n530(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n528(U32.is_lt(c, 9411), c)
+    case False{}:
+      kdec.n529(U32.is_lt(c, 9413), c)
+
+def kdec.n531(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n527(U32.is_lt(c, 9408), c)
+    case False{}:
+      kdec.n530(U32.is_lt(c, 9412), c)
+
+def kdec.n532(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n524(U32.is_lt(c, 9402), c)
+    case False{}:
+      kdec.n531(U32.is_lt(c, 9410), c)
+
+def kdec.n533(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n518(U32.is_lt(c, 9391), c)
+    case False{}:
+      kdec.n532(U32.is_lt(c, 9406), c)
+
+def kdec.n534(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n504(U32.is_lt(c, 9369), c)
+    case False{}:
+      kdec.n533(U32.is_lt(c, 9399), c)
+
+def kdec.n535(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{52}"
+    case False{}:
+      "\u{53}"
+
+def kdec.n536(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{51}"
+    case False{}:
+      kdec.n535(U32.is_lt(c, 9416), c)
+
+def kdec.n537(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{54}"
+    case False{}:
+      "\u{55}"
+
+def kdec.n538(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{56}"
+    case False{}:
+      "\u{57}"
+
+def kdec.n539(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n537(U32.is_lt(c, 9418), c)
+    case False{}:
+      kdec.n538(U32.is_lt(c, 9420), c)
+
+def kdec.n540(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n536(U32.is_lt(c, 9415), c)
+    case False{}:
+      kdec.n539(U32.is_lt(c, 9419), c)
+
+def kdec.n541(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{58}"
+    case False{}:
+      "\u{59}"
+
+def kdec.n542(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5A}"
+    case False{}:
+      "\u{61}"
+
+def kdec.n543(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n541(U32.is_lt(c, 9422), c)
+    case False{}:
+      kdec.n542(U32.is_lt(c, 9424), c)
+
+def kdec.n544(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62}"
+    case False{}:
+      "\u{63}"
+
+def kdec.n545(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64}"
+    case False{}:
+      "\u{65}"
+
+def kdec.n546(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n544(U32.is_lt(c, 9426), c)
+    case False{}:
+      kdec.n545(U32.is_lt(c, 9428), c)
+
+def kdec.n547(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n543(U32.is_lt(c, 9423), c)
+    case False{}:
+      kdec.n546(U32.is_lt(c, 9427), c)
+
+def kdec.n548(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n540(U32.is_lt(c, 9417), c)
+    case False{}:
+      kdec.n547(U32.is_lt(c, 9425), c)
+
+def kdec.n549(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{67}"
+    case False{}:
+      "\u{68}"
+
+def kdec.n550(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{66}"
+    case False{}:
+      kdec.n549(U32.is_lt(c, 9431), c)
+
+def kdec.n551(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{69}"
+    case False{}:
+      "\u{6A}"
+
+def kdec.n552(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6B}"
+    case False{}:
+      "\u{6C}"
+
+def kdec.n553(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n551(U32.is_lt(c, 9433), c)
+    case False{}:
+      kdec.n552(U32.is_lt(c, 9435), c)
+
+def kdec.n554(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n550(U32.is_lt(c, 9430), c)
+    case False{}:
+      kdec.n553(U32.is_lt(c, 9434), c)
+
+def kdec.n555(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6D}"
+    case False{}:
+      "\u{6E}"
+
+def kdec.n556(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6F}"
+    case False{}:
+      "\u{70}"
+
+def kdec.n557(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n555(U32.is_lt(c, 9437), c)
+    case False{}:
+      kdec.n556(U32.is_lt(c, 9439), c)
+
+def kdec.n558(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{71}"
+    case False{}:
+      "\u{72}"
+
+def kdec.n559(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{73}"
+    case False{}:
+      "\u{74}"
+
+def kdec.n560(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n558(U32.is_lt(c, 9441), c)
+    case False{}:
+      kdec.n559(U32.is_lt(c, 9443), c)
+
+def kdec.n561(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n557(U32.is_lt(c, 9438), c)
+    case False{}:
+      kdec.n560(U32.is_lt(c, 9442), c)
+
+def kdec.n562(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n554(U32.is_lt(c, 9432), c)
+    case False{}:
+      kdec.n561(U32.is_lt(c, 9440), c)
+
+def kdec.n563(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n548(U32.is_lt(c, 9421), c)
+    case False{}:
+      kdec.n562(U32.is_lt(c, 9436), c)
+
+def kdec.n564(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{76}"
+    case False{}:
+      "\u{77}"
+
+def kdec.n565(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{75}"
+    case False{}:
+      kdec.n564(U32.is_lt(c, 9446), c)
+
+def kdec.n566(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{78}"
+    case False{}:
+      "\u{79}"
+
+def kdec.n567(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{7A}"
+    case False{}:
+      "\u{30}"
+
+def kdec.n568(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n566(U32.is_lt(c, 9448), c)
+    case False{}:
+      kdec.n567(U32.is_lt(c, 9450), c)
+
+def kdec.n569(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n565(U32.is_lt(c, 9445), c)
+    case False{}:
+      kdec.n568(U32.is_lt(c, 9449), c)
+
+def kdec.n570(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{222B}\u{222B}\u{222B}\u{222B}"
+
+def kdec.n571(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{3A}\u{3A}\u{3D}"
+
+def kdec.n572(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n570(U32.is_lt(c, 10764), c)
+    case False{}:
+      kdec.n571(U32.is_lt(c, 10868), c)
+
+def kdec.n573(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3D}\u{3D}"
+    case False{}:
+      "\u{3D}\u{3D}\u{3D}"
+
+def kdec.n574(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{6A}"
+
+def kdec.n575(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n573(U32.is_lt(c, 10870), c)
+    case False{}:
+      kdec.n574(U32.is_lt(c, 11388), c)
+
+def kdec.n576(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n572(U32.is_lt(c, 10765), c)
+    case False{}:
+      kdec.n575(U32.is_lt(c, 10871), c)
+
+def kdec.n577(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n569(U32.is_lt(c, 9447), c)
+    case False{}:
+      kdec.n576(U32.is_lt(c, 10869), c)
+
+def kdec.n578(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{2D61}"
+
+def kdec.n579(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{56}"
+    case False{}:
+      kdec.n578(U32.is_lt(c, 11631), c)
+
+def kdec.n580(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{6BCD}"
+
+def kdec.n581(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{9F9F}"
+
+def kdec.n582(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n580(U32.is_lt(c, 11935), c)
+    case False{}:
+      kdec.n581(U32.is_lt(c, 12019), c)
+
+def kdec.n583(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n579(U32.is_lt(c, 11390), c)
+    case False{}:
+      kdec.n582(U32.is_lt(c, 11936), c)
+
+def kdec.n584(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{4E00}"
+
+def kdec.n585(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4E28}"
+    case False{}:
+      "\u{4E36}"
+
+def kdec.n586(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n584(U32.is_lt(c, 12032), c)
+    case False{}:
+      kdec.n585(U32.is_lt(c, 12034), c)
+
+def kdec.n587(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4E3F}"
+    case False{}:
+      "\u{4E59}"
+
+def kdec.n588(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4E85}"
+    case False{}:
+      "\u{4E8C}"
+
+def kdec.n589(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n587(U32.is_lt(c, 12036), c)
+    case False{}:
+      kdec.n588(U32.is_lt(c, 12038), c)
+
+def kdec.n590(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n586(U32.is_lt(c, 12033), c)
+    case False{}:
+      kdec.n589(U32.is_lt(c, 12037), c)
+
+def kdec.n591(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n583(U32.is_lt(c, 11632), c)
+    case False{}:
+      kdec.n590(U32.is_lt(c, 12035), c)
+
+def kdec.n592(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n577(U32.is_lt(c, 9451), c)
+    case False{}:
+      kdec.n591(U32.is_lt(c, 12020), c)
+
+def kdec.n593(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n563(U32.is_lt(c, 9429), c)
+    case False{}:
+      kdec.n592(U32.is_lt(c, 11389), c)
+
+def kdec.n594(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n534(U32.is_lt(c, 9384), c)
+    case False{}:
+      kdec.n593(U32.is_lt(c, 9444), c)
+
+def kdec.n595(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4EBA}"
+    case False{}:
+      "\u{513F}"
+
+def kdec.n596(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4EA0}"
+    case False{}:
+      kdec.n595(U32.is_lt(c, 12041), c)
+
+def kdec.n597(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5165}"
+    case False{}:
+      "\u{516B}"
+
+def kdec.n598(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5182}"
+    case False{}:
+      "\u{5196}"
+
+def kdec.n599(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n597(U32.is_lt(c, 12043), c)
+    case False{}:
+      kdec.n598(U32.is_lt(c, 12045), c)
+
+def kdec.n600(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n596(U32.is_lt(c, 12040), c)
+    case False{}:
+      kdec.n599(U32.is_lt(c, 12044), c)
+
+def kdec.n601(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{51AB}"
+    case False{}:
+      "\u{51E0}"
+
+def kdec.n602(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{51F5}"
+    case False{}:
+      "\u{5200}"
+
+def kdec.n603(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n601(U32.is_lt(c, 12047), c)
+    case False{}:
+      kdec.n602(U32.is_lt(c, 12049), c)
+
+def kdec.n604(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{529B}"
+    case False{}:
+      "\u{52F9}"
+
+def kdec.n605(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5315}"
+    case False{}:
+      "\u{531A}"
+
+def kdec.n606(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n604(U32.is_lt(c, 12051), c)
+    case False{}:
+      kdec.n605(U32.is_lt(c, 12053), c)
+
+def kdec.n607(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n603(U32.is_lt(c, 12048), c)
+    case False{}:
+      kdec.n606(U32.is_lt(c, 12052), c)
+
+def kdec.n608(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n600(U32.is_lt(c, 12042), c)
+    case False{}:
+      kdec.n607(U32.is_lt(c, 12050), c)
+
+def kdec.n609(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5341}"
+    case False{}:
+      "\u{535C}"
+
+def kdec.n610(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5338}"
+    case False{}:
+      kdec.n609(U32.is_lt(c, 12056), c)
+
+def kdec.n611(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5369}"
+    case False{}:
+      "\u{5382}"
+
+def kdec.n612(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{53B6}"
+    case False{}:
+      "\u{53C8}"
+
+def kdec.n613(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n611(U32.is_lt(c, 12058), c)
+    case False{}:
+      kdec.n612(U32.is_lt(c, 12060), c)
+
+def kdec.n614(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n610(U32.is_lt(c, 12055), c)
+    case False{}:
+      kdec.n613(U32.is_lt(c, 12059), c)
+
+def kdec.n615(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{53E3}"
+    case False{}:
+      "\u{56D7}"
+
+def kdec.n616(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{571F}"
+    case False{}:
+      "\u{58EB}"
+
+def kdec.n617(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n615(U32.is_lt(c, 12062), c)
+    case False{}:
+      kdec.n616(U32.is_lt(c, 12064), c)
+
+def kdec.n618(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5902}"
+    case False{}:
+      "\u{590A}"
+
+def kdec.n619(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5915}"
+    case False{}:
+      "\u{5927}"
+
+def kdec.n620(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n618(U32.is_lt(c, 12066), c)
+    case False{}:
+      kdec.n619(U32.is_lt(c, 12068), c)
+
+def kdec.n621(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n617(U32.is_lt(c, 12063), c)
+    case False{}:
+      kdec.n620(U32.is_lt(c, 12067), c)
+
+def kdec.n622(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n614(U32.is_lt(c, 12057), c)
+    case False{}:
+      kdec.n621(U32.is_lt(c, 12065), c)
+
+def kdec.n623(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n608(U32.is_lt(c, 12046), c)
+    case False{}:
+      kdec.n622(U32.is_lt(c, 12061), c)
+
+def kdec.n624(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5B50}"
+    case False{}:
+      "\u{5B80}"
+
+def kdec.n625(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5973}"
+    case False{}:
+      kdec.n624(U32.is_lt(c, 12071), c)
+
+def kdec.n626(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5BF8}"
+    case False{}:
+      "\u{5C0F}"
+
+def kdec.n627(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5C22}"
+    case False{}:
+      "\u{5C38}"
+
+def kdec.n628(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n626(U32.is_lt(c, 12073), c)
+    case False{}:
+      kdec.n627(U32.is_lt(c, 12075), c)
+
+def kdec.n629(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n625(U32.is_lt(c, 12070), c)
+    case False{}:
+      kdec.n628(U32.is_lt(c, 12074), c)
+
+def kdec.n630(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5C6E}"
+    case False{}:
+      "\u{5C71}"
+
+def kdec.n631(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5DDB}"
+    case False{}:
+      "\u{5DE5}"
+
+def kdec.n632(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n630(U32.is_lt(c, 12077), c)
+    case False{}:
+      kdec.n631(U32.is_lt(c, 12079), c)
+
+def kdec.n633(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5DF1}"
+    case False{}:
+      "\u{5DFE}"
+
+def kdec.n634(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5E72}"
+    case False{}:
+      "\u{5E7A}"
+
+def kdec.n635(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n633(U32.is_lt(c, 12081), c)
+    case False{}:
+      kdec.n634(U32.is_lt(c, 12083), c)
+
+def kdec.n636(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n632(U32.is_lt(c, 12078), c)
+    case False{}:
+      kdec.n635(U32.is_lt(c, 12082), c)
+
+def kdec.n637(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n629(U32.is_lt(c, 12072), c)
+    case False{}:
+      kdec.n636(U32.is_lt(c, 12080), c)
+
+def kdec.n638(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5EF4}"
+    case False{}:
+      "\u{5EFE}"
+
+def kdec.n639(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5E7F}"
+    case False{}:
+      kdec.n638(U32.is_lt(c, 12086), c)
+
+def kdec.n640(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5F0B}"
+    case False{}:
+      "\u{5F13}"
+
+def kdec.n641(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5F50}"
+    case False{}:
+      "\u{5F61}"
+
+def kdec.n642(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n640(U32.is_lt(c, 12088), c)
+    case False{}:
+      kdec.n641(U32.is_lt(c, 12090), c)
+
+def kdec.n643(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n639(U32.is_lt(c, 12085), c)
+    case False{}:
+      kdec.n642(U32.is_lt(c, 12089), c)
+
+def kdec.n644(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5F73}"
+    case False{}:
+      "\u{5FC3}"
+
+def kdec.n645(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6208}"
+    case False{}:
+      "\u{6236}"
+
+def kdec.n646(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n644(U32.is_lt(c, 12092), c)
+    case False{}:
+      kdec.n645(U32.is_lt(c, 12094), c)
+
+def kdec.n647(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{624B}"
+    case False{}:
+      "\u{652F}"
+
+def kdec.n648(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6534}"
+    case False{}:
+      "\u{6587}"
+
+def kdec.n649(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n647(U32.is_lt(c, 12096), c)
+    case False{}:
+      kdec.n648(U32.is_lt(c, 12098), c)
+
+def kdec.n650(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n646(U32.is_lt(c, 12093), c)
+    case False{}:
+      kdec.n649(U32.is_lt(c, 12097), c)
+
+def kdec.n651(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n643(U32.is_lt(c, 12087), c)
+    case False{}:
+      kdec.n650(U32.is_lt(c, 12095), c)
+
+def kdec.n652(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n637(U32.is_lt(c, 12076), c)
+    case False{}:
+      kdec.n651(U32.is_lt(c, 12091), c)
+
+def kdec.n653(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n623(U32.is_lt(c, 12054), c)
+    case False{}:
+      kdec.n652(U32.is_lt(c, 12084), c)
+
+def kdec.n654(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{65A4}"
+    case False{}:
+      "\u{65B9}"
+
+def kdec.n655(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6597}"
+    case False{}:
+      kdec.n654(U32.is_lt(c, 12101), c)
+
+def kdec.n656(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{65E0}"
+    case False{}:
+      "\u{65E5}"
+
+def kdec.n657(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{66F0}"
+    case False{}:
+      "\u{6708}"
+
+def kdec.n658(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n656(U32.is_lt(c, 12103), c)
+    case False{}:
+      kdec.n657(U32.is_lt(c, 12105), c)
+
+def kdec.n659(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n655(U32.is_lt(c, 12100), c)
+    case False{}:
+      kdec.n658(U32.is_lt(c, 12104), c)
+
+def kdec.n660(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6728}"
+    case False{}:
+      "\u{6B20}"
+
+def kdec.n661(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6B62}"
+    case False{}:
+      "\u{6B79}"
+
+def kdec.n662(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n660(U32.is_lt(c, 12107), c)
+    case False{}:
+      kdec.n661(U32.is_lt(c, 12109), c)
+
+def kdec.n663(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6BB3}"
+    case False{}:
+      "\u{6BCB}"
+
+def kdec.n664(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6BD4}"
+    case False{}:
+      "\u{6BDB}"
+
+def kdec.n665(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n663(U32.is_lt(c, 12111), c)
+    case False{}:
+      kdec.n664(U32.is_lt(c, 12113), c)
+
+def kdec.n666(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n662(U32.is_lt(c, 12108), c)
+    case False{}:
+      kdec.n665(U32.is_lt(c, 12112), c)
+
+def kdec.n667(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n659(U32.is_lt(c, 12102), c)
+    case False{}:
+      kdec.n666(U32.is_lt(c, 12110), c)
+
+def kdec.n668(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6C14}"
+    case False{}:
+      "\u{6C34}"
+
+def kdec.n669(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6C0F}"
+    case False{}:
+      kdec.n668(U32.is_lt(c, 12116), c)
+
+def kdec.n670(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{706B}"
+    case False{}:
+      "\u{722A}"
+
+def kdec.n671(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{7236}"
+    case False{}:
+      "\u{723B}"
+
+def kdec.n672(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n670(U32.is_lt(c, 12118), c)
+    case False{}:
+      kdec.n671(U32.is_lt(c, 12120), c)
+
+def kdec.n673(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n669(U32.is_lt(c, 12115), c)
+    case False{}:
+      kdec.n672(U32.is_lt(c, 12119), c)
+
+def kdec.n674(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{723F}"
+    case False{}:
+      "\u{7247}"
+
+def kdec.n675(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{7259}"
+    case False{}:
+      "\u{725B}"
+
+def kdec.n676(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n674(U32.is_lt(c, 12122), c)
+    case False{}:
+      kdec.n675(U32.is_lt(c, 12124), c)
+
+def kdec.n677(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{72AC}"
+    case False{}:
+      "\u{7384}"
+
+def kdec.n678(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{7389}"
+    case False{}:
+      "\u{74DC}"
+
+def kdec.n679(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n677(U32.is_lt(c, 12126), c)
+    case False{}:
+      kdec.n678(U32.is_lt(c, 12128), c)
+
+def kdec.n680(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n676(U32.is_lt(c, 12123), c)
+    case False{}:
+      kdec.n679(U32.is_lt(c, 12127), c)
+
+def kdec.n681(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n673(U32.is_lt(c, 12117), c)
+    case False{}:
+      kdec.n680(U32.is_lt(c, 12125), c)
+
+def kdec.n682(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n667(U32.is_lt(c, 12106), c)
+    case False{}:
+      kdec.n681(U32.is_lt(c, 12121), c)
+
+def kdec.n683(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{7518}"
+    case False{}:
+      "\u{751F}"
+
+def kdec.n684(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{74E6}"
+    case False{}:
+      kdec.n683(U32.is_lt(c, 12131), c)
+
+def kdec.n685(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{7528}"
+    case False{}:
+      "\u{7530}"
+
+def kdec.n686(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{758B}"
+    case False{}:
+      "\u{7592}"
+
+def kdec.n687(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n685(U32.is_lt(c, 12133), c)
+    case False{}:
+      kdec.n686(U32.is_lt(c, 12135), c)
+
+def kdec.n688(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n684(U32.is_lt(c, 12130), c)
+    case False{}:
+      kdec.n687(U32.is_lt(c, 12134), c)
+
+def kdec.n689(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{7676}"
+    case False{}:
+      "\u{767D}"
+
+def kdec.n690(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{76AE}"
+    case False{}:
+      "\u{76BF}"
+
+def kdec.n691(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n689(U32.is_lt(c, 12137), c)
+    case False{}:
+      kdec.n690(U32.is_lt(c, 12139), c)
+
+def kdec.n692(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{76EE}"
+    case False{}:
+      "\u{77DB}"
+
+def kdec.n693(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{77E2}"
+    case False{}:
+      "\u{77F3}"
+
+def kdec.n694(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n692(U32.is_lt(c, 12141), c)
+    case False{}:
+      kdec.n693(U32.is_lt(c, 12143), c)
+
+def kdec.n695(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n691(U32.is_lt(c, 12138), c)
+    case False{}:
+      kdec.n694(U32.is_lt(c, 12142), c)
+
+def kdec.n696(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n688(U32.is_lt(c, 12132), c)
+    case False{}:
+      kdec.n695(U32.is_lt(c, 12140), c)
+
+def kdec.n697(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{79B8}"
+    case False{}:
+      "\u{79BE}"
+
+def kdec.n698(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{793A}"
+    case False{}:
+      kdec.n697(U32.is_lt(c, 12146), c)
+
+def kdec.n699(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{7A74}"
+    case False{}:
+      "\u{7ACB}"
+
+def kdec.n700(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{7AF9}"
+    case False{}:
+      "\u{7C73}"
+
+def kdec.n701(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n699(U32.is_lt(c, 12148), c)
+    case False{}:
+      kdec.n700(U32.is_lt(c, 12150), c)
+
+def kdec.n702(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n698(U32.is_lt(c, 12145), c)
+    case False{}:
+      kdec.n701(U32.is_lt(c, 12149), c)
+
+def kdec.n703(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{7CF8}"
+    case False{}:
+      "\u{7F36}"
+
+def kdec.n704(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{7F51}"
+    case False{}:
+      "\u{7F8A}"
+
+def kdec.n705(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n703(U32.is_lt(c, 12152), c)
+    case False{}:
+      kdec.n704(U32.is_lt(c, 12154), c)
+
+def kdec.n706(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{7FBD}"
+    case False{}:
+      "\u{8001}"
+
+def kdec.n707(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{800C}"
+    case False{}:
+      "\u{8012}"
+
+def kdec.n708(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n706(U32.is_lt(c, 12156), c)
+    case False{}:
+      kdec.n707(U32.is_lt(c, 12158), c)
+
+def kdec.n709(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n705(U32.is_lt(c, 12153), c)
+    case False{}:
+      kdec.n708(U32.is_lt(c, 12157), c)
+
+def kdec.n710(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n702(U32.is_lt(c, 12147), c)
+    case False{}:
+      kdec.n709(U32.is_lt(c, 12155), c)
+
+def kdec.n711(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n696(U32.is_lt(c, 12136), c)
+    case False{}:
+      kdec.n710(U32.is_lt(c, 12151), c)
+
+def kdec.n712(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n682(U32.is_lt(c, 12114), c)
+    case False{}:
+      kdec.n711(U32.is_lt(c, 12144), c)
+
+def kdec.n713(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n653(U32.is_lt(c, 12069), c)
+    case False{}:
+      kdec.n712(U32.is_lt(c, 12129), c)
+
+def kdec.n714(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n594(U32.is_lt(c, 9414), c)
+    case False{}:
+      kdec.n713(U32.is_lt(c, 12099), c)
+
+def kdec.n715(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{807F}"
+    case False{}:
+      "\u{8089}"
+
+def kdec.n716(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{8033}"
+    case False{}:
+      kdec.n715(U32.is_lt(c, 12161), c)
+
+def kdec.n717(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{81E3}"
+    case False{}:
+      "\u{81EA}"
+
+def kdec.n718(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{81F3}"
+    case False{}:
+      "\u{81FC}"
+
+def kdec.n719(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n717(U32.is_lt(c, 12163), c)
+    case False{}:
+      kdec.n718(U32.is_lt(c, 12165), c)
+
+def kdec.n720(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n716(U32.is_lt(c, 12160), c)
+    case False{}:
+      kdec.n719(U32.is_lt(c, 12164), c)
+
+def kdec.n721(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{821B}"
+    case False{}:
+      "\u{821F}"
+
+def kdec.n722(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{820C}"
+    case False{}:
+      kdec.n721(U32.is_lt(c, 12168), c)
+
+def kdec.n723(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{826E}"
+    case False{}:
+      "\u{8272}"
+
+def kdec.n724(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{8278}"
+    case False{}:
+      "\u{864D}"
+
+def kdec.n725(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n723(U32.is_lt(c, 12170), c)
+    case False{}:
+      kdec.n724(U32.is_lt(c, 12172), c)
+
+def kdec.n726(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n722(U32.is_lt(c, 12167), c)
+    case False{}:
+      kdec.n725(U32.is_lt(c, 12171), c)
+
+def kdec.n727(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n720(U32.is_lt(c, 12162), c)
+    case False{}:
+      kdec.n726(U32.is_lt(c, 12169), c)
+
+def kdec.n728(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{8840}"
+    case False{}:
+      "\u{884C}"
+
+def kdec.n729(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{866B}"
+    case False{}:
+      kdec.n728(U32.is_lt(c, 12175), c)
+
+def kdec.n730(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{8863}"
+    case False{}:
+      "\u{897E}"
+
+def kdec.n731(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{898B}"
+    case False{}:
+      "\u{89D2}"
+
+def kdec.n732(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n730(U32.is_lt(c, 12177), c)
+    case False{}:
+      kdec.n731(U32.is_lt(c, 12179), c)
+
+def kdec.n733(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n729(U32.is_lt(c, 12174), c)
+    case False{}:
+      kdec.n732(U32.is_lt(c, 12178), c)
+
+def kdec.n734(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{8A00}"
+    case False{}:
+      "\u{8C37}"
+
+def kdec.n735(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{8C46}"
+    case False{}:
+      "\u{8C55}"
+
+def kdec.n736(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n734(U32.is_lt(c, 12181), c)
+    case False{}:
+      kdec.n735(U32.is_lt(c, 12183), c)
+
+def kdec.n737(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{8C78}"
+    case False{}:
+      "\u{8C9D}"
+
+def kdec.n738(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{8D64}"
+    case False{}:
+      "\u{8D70}"
+
+def kdec.n739(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n737(U32.is_lt(c, 12185), c)
+    case False{}:
+      kdec.n738(U32.is_lt(c, 12187), c)
+
+def kdec.n740(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n736(U32.is_lt(c, 12182), c)
+    case False{}:
+      kdec.n739(U32.is_lt(c, 12186), c)
+
+def kdec.n741(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n733(U32.is_lt(c, 12176), c)
+    case False{}:
+      kdec.n740(U32.is_lt(c, 12184), c)
+
+def kdec.n742(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n727(U32.is_lt(c, 12166), c)
+    case False{}:
+      kdec.n741(U32.is_lt(c, 12180), c)
+
+def kdec.n743(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{8EAB}"
+    case False{}:
+      "\u{8ECA}"
+
+def kdec.n744(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{8DB3}"
+    case False{}:
+      kdec.n743(U32.is_lt(c, 12190), c)
+
+def kdec.n745(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{8F9B}"
+    case False{}:
+      "\u{8FB0}"
+
+def kdec.n746(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{8FB5}"
+    case False{}:
+      "\u{9091}"
+
+def kdec.n747(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n745(U32.is_lt(c, 12192), c)
+    case False{}:
+      kdec.n746(U32.is_lt(c, 12194), c)
+
+def kdec.n748(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n744(U32.is_lt(c, 12189), c)
+    case False{}:
+      kdec.n747(U32.is_lt(c, 12193), c)
+
+def kdec.n749(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{9149}"
+    case False{}:
+      "\u{91C6}"
+
+def kdec.n750(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{91CC}"
+    case False{}:
+      "\u{91D1}"
+
+def kdec.n751(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n749(U32.is_lt(c, 12196), c)
+    case False{}:
+      kdec.n750(U32.is_lt(c, 12198), c)
+
+def kdec.n752(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{9577}"
+    case False{}:
+      "\u{9580}"
+
+def kdec.n753(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{961C}"
+    case False{}:
+      "\u{96B6}"
+
+def kdec.n754(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n752(U32.is_lt(c, 12200), c)
+    case False{}:
+      kdec.n753(U32.is_lt(c, 12202), c)
+
+def kdec.n755(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n751(U32.is_lt(c, 12197), c)
+    case False{}:
+      kdec.n754(U32.is_lt(c, 12201), c)
+
+def kdec.n756(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n748(U32.is_lt(c, 12191), c)
+    case False{}:
+      kdec.n755(U32.is_lt(c, 12199), c)
+
+def kdec.n757(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{96E8}"
+    case False{}:
+      "\u{9751}"
+
+def kdec.n758(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{96B9}"
+    case False{}:
+      kdec.n757(U32.is_lt(c, 12205), c)
+
+def kdec.n759(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{975E}"
+    case False{}:
+      "\u{9762}"
+
+def kdec.n760(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{9769}"
+    case False{}:
+      "\u{97CB}"
+
+def kdec.n761(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n759(U32.is_lt(c, 12207), c)
+    case False{}:
+      kdec.n760(U32.is_lt(c, 12209), c)
+
+def kdec.n762(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n758(U32.is_lt(c, 12204), c)
+    case False{}:
+      kdec.n761(U32.is_lt(c, 12208), c)
+
+def kdec.n763(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{97ED}"
+    case False{}:
+      "\u{97F3}"
+
+def kdec.n764(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{9801}"
+    case False{}:
+      "\u{98A8}"
+
+def kdec.n765(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n763(U32.is_lt(c, 12211), c)
+    case False{}:
+      kdec.n764(U32.is_lt(c, 12213), c)
+
+def kdec.n766(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{98DB}"
+    case False{}:
+      "\u{98DF}"
+
+def kdec.n767(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{9996}"
+    case False{}:
+      "\u{9999}"
+
+def kdec.n768(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n766(U32.is_lt(c, 12215), c)
+    case False{}:
+      kdec.n767(U32.is_lt(c, 12217), c)
+
+def kdec.n769(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n765(U32.is_lt(c, 12212), c)
+    case False{}:
+      kdec.n768(U32.is_lt(c, 12216), c)
+
+def kdec.n770(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n762(U32.is_lt(c, 12206), c)
+    case False{}:
+      kdec.n769(U32.is_lt(c, 12214), c)
+
+def kdec.n771(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n756(U32.is_lt(c, 12195), c)
+    case False{}:
+      kdec.n770(U32.is_lt(c, 12210), c)
+
+def kdec.n772(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n742(U32.is_lt(c, 12173), c)
+    case False{}:
+      kdec.n771(U32.is_lt(c, 12203), c)
+
+def kdec.n773(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{9AA8}"
+    case False{}:
+      "\u{9AD8}"
+
+def kdec.n774(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{99AC}"
+    case False{}:
+      kdec.n773(U32.is_lt(c, 12220), c)
+
+def kdec.n775(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{9ADF}"
+    case False{}:
+      "\u{9B25}"
+
+def kdec.n776(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{9B2F}"
+    case False{}:
+      "\u{9B32}"
+
+def kdec.n777(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n775(U32.is_lt(c, 12222), c)
+    case False{}:
+      kdec.n776(U32.is_lt(c, 12224), c)
+
+def kdec.n778(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n774(U32.is_lt(c, 12219), c)
+    case False{}:
+      kdec.n777(U32.is_lt(c, 12223), c)
+
+def kdec.n779(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{9B3C}"
+    case False{}:
+      "\u{9B5A}"
+
+def kdec.n780(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{9CE5}"
+    case False{}:
+      "\u{9E75}"
+
+def kdec.n781(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n779(U32.is_lt(c, 12226), c)
+    case False{}:
+      kdec.n780(U32.is_lt(c, 12228), c)
+
+def kdec.n782(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{9E7F}"
+    case False{}:
+      "\u{9EA5}"
+
+def kdec.n783(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{9EBB}"
+    case False{}:
+      "\u{9EC3}"
+
+def kdec.n784(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n782(U32.is_lt(c, 12230), c)
+    case False{}:
+      kdec.n783(U32.is_lt(c, 12232), c)
+
+def kdec.n785(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n781(U32.is_lt(c, 12227), c)
+    case False{}:
+      kdec.n784(U32.is_lt(c, 12231), c)
+
+def kdec.n786(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n778(U32.is_lt(c, 12221), c)
+    case False{}:
+      kdec.n785(U32.is_lt(c, 12229), c)
+
+def kdec.n787(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{9ED1}"
+    case False{}:
+      "\u{9EF9}"
+
+def kdec.n788(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{9ECD}"
+    case False{}:
+      kdec.n787(U32.is_lt(c, 12235), c)
+
+def kdec.n789(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{9EFD}"
+    case False{}:
+      "\u{9F0E}"
+
+def kdec.n790(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{9F13}"
+    case False{}:
+      "\u{9F20}"
+
+def kdec.n791(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n789(U32.is_lt(c, 12237), c)
+    case False{}:
+      kdec.n790(U32.is_lt(c, 12239), c)
+
+def kdec.n792(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n788(U32.is_lt(c, 12234), c)
+    case False{}:
+      kdec.n791(U32.is_lt(c, 12238), c)
+
+def kdec.n793(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{9F3B}"
+    case False{}:
+      "\u{9F4A}"
+
+def kdec.n794(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{9F52}"
+    case False{}:
+      "\u{9F8D}"
+
+def kdec.n795(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n793(U32.is_lt(c, 12241), c)
+    case False{}:
+      kdec.n794(U32.is_lt(c, 12243), c)
+
+def kdec.n796(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{9F9C}"
+    case False{}:
+      "\u{9FA0}"
+
+def kdec.n797(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{20}"
+
+def kdec.n798(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n796(U32.is_lt(c, 12245), c)
+    case False{}:
+      kdec.n797(U32.is_lt(c, 12288), c)
+
+def kdec.n799(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n795(U32.is_lt(c, 12242), c)
+    case False{}:
+      kdec.n798(U32.is_lt(c, 12246), c)
+
+def kdec.n800(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n792(U32.is_lt(c, 12236), c)
+    case False{}:
+      kdec.n799(U32.is_lt(c, 12244), c)
+
+def kdec.n801(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n786(U32.is_lt(c, 12225), c)
+    case False{}:
+      kdec.n800(U32.is_lt(c, 12240), c)
+
+def kdec.n802(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3012}"
+    case False{}:
+      dec(c)
+
+def kdec.n803(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      kdec.n802(U32.is_lt(c, 12343), c)
+
+def kdec.n804(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5341}"
+    case False{}:
+      "\u{5344}"
+
+def kdec.n805(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5345}"
+    case False{}:
+      dec(c)
+
+def kdec.n806(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n804(U32.is_lt(c, 12345), c)
+    case False{}:
+      kdec.n805(U32.is_lt(c, 12347), c)
+
+def kdec.n807(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n803(U32.is_lt(c, 12342), c)
+    case False{}:
+      kdec.n806(U32.is_lt(c, 12346), c)
+
+def kdec.n808(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{20}\u{3099}"
+    case False{}:
+      "\u{20}\u{309A}"
+
+def kdec.n809(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{3088}\u{308A}"
+
+def kdec.n810(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n808(U32.is_lt(c, 12444), c)
+    case False{}:
+      kdec.n809(U32.is_lt(c, 12447), c)
+
+def kdec.n811(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{30B3}\u{30C8}"
+
+def kdec.n812(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{1100}"
+
+def kdec.n813(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n811(U32.is_lt(c, 12543), c)
+    case False{}:
+      kdec.n812(U32.is_lt(c, 12593), c)
+
+def kdec.n814(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n810(U32.is_lt(c, 12445), c)
+    case False{}:
+      kdec.n813(U32.is_lt(c, 12544), c)
+
+def kdec.n815(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n807(U32.is_lt(c, 12344), c)
+    case False{}:
+      kdec.n814(U32.is_lt(c, 12448), c)
+
+def kdec.n816(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{11AA}"
+    case False{}:
+      "\u{1102}"
+
+def kdec.n817(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1101}"
+    case False{}:
+      kdec.n816(U32.is_lt(c, 12596), c)
+
+def kdec.n818(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{11AC}"
+    case False{}:
+      "\u{11AD}"
+
+def kdec.n819(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1103}"
+    case False{}:
+      "\u{1104}"
+
+def kdec.n820(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n818(U32.is_lt(c, 12598), c)
+    case False{}:
+      kdec.n819(U32.is_lt(c, 12600), c)
+
+def kdec.n821(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n817(U32.is_lt(c, 12595), c)
+    case False{}:
+      kdec.n820(U32.is_lt(c, 12599), c)
+
+def kdec.n822(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1105}"
+    case False{}:
+      "\u{11B0}"
+
+def kdec.n823(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{11B1}"
+    case False{}:
+      "\u{11B2}"
+
+def kdec.n824(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n822(U32.is_lt(c, 12602), c)
+    case False{}:
+      kdec.n823(U32.is_lt(c, 12604), c)
+
+def kdec.n825(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{11B3}"
+    case False{}:
+      "\u{11B4}"
+
+def kdec.n826(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{11B5}"
+    case False{}:
+      "\u{111A}"
+
+def kdec.n827(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n825(U32.is_lt(c, 12606), c)
+    case False{}:
+      kdec.n826(U32.is_lt(c, 12608), c)
+
+def kdec.n828(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n824(U32.is_lt(c, 12603), c)
+    case False{}:
+      kdec.n827(U32.is_lt(c, 12607), c)
+
+def kdec.n829(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n821(U32.is_lt(c, 12597), c)
+    case False{}:
+      kdec.n828(U32.is_lt(c, 12605), c)
+
+def kdec.n830(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n815(U32.is_lt(c, 12443), c)
+    case False{}:
+      kdec.n829(U32.is_lt(c, 12601), c)
+
+def kdec.n831(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n801(U32.is_lt(c, 12233), c)
+    case False{}:
+      kdec.n830(U32.is_lt(c, 12594), c)
+
+def kdec.n832(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n772(U32.is_lt(c, 12188), c)
+    case False{}:
+      kdec.n831(U32.is_lt(c, 12289), c)
+
+def kdec.n833(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1107}"
+    case False{}:
+      "\u{1108}"
+
+def kdec.n834(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1106}"
+    case False{}:
+      kdec.n833(U32.is_lt(c, 12611), c)
+
+def kdec.n835(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1121}"
+    case False{}:
+      "\u{1109}"
+
+def kdec.n836(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{110A}"
+    case False{}:
+      "\u{110B}"
+
+def kdec.n837(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n835(U32.is_lt(c, 12613), c)
+    case False{}:
+      kdec.n836(U32.is_lt(c, 12615), c)
+
+def kdec.n838(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n834(U32.is_lt(c, 12610), c)
+    case False{}:
+      kdec.n837(U32.is_lt(c, 12614), c)
+
+def kdec.n839(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{110C}"
+    case False{}:
+      "\u{110D}"
+
+def kdec.n840(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{110E}"
+    case False{}:
+      "\u{110F}"
+
+def kdec.n841(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n839(U32.is_lt(c, 12617), c)
+    case False{}:
+      kdec.n840(U32.is_lt(c, 12619), c)
+
+def kdec.n842(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1110}"
+    case False{}:
+      "\u{1111}"
+
+def kdec.n843(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1112}"
+    case False{}:
+      "\u{1161}"
+
+def kdec.n844(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n842(U32.is_lt(c, 12621), c)
+    case False{}:
+      kdec.n843(U32.is_lt(c, 12623), c)
+
+def kdec.n845(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n841(U32.is_lt(c, 12618), c)
+    case False{}:
+      kdec.n844(U32.is_lt(c, 12622), c)
+
+def kdec.n846(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n838(U32.is_lt(c, 12612), c)
+    case False{}:
+      kdec.n845(U32.is_lt(c, 12620), c)
+
+def kdec.n847(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1163}"
+    case False{}:
+      "\u{1164}"
+
+def kdec.n848(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1162}"
+    case False{}:
+      kdec.n847(U32.is_lt(c, 12626), c)
+
+def kdec.n849(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1165}"
+    case False{}:
+      "\u{1166}"
+
+def kdec.n850(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1167}"
+    case False{}:
+      "\u{1168}"
+
+def kdec.n851(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n849(U32.is_lt(c, 12628), c)
+    case False{}:
+      kdec.n850(U32.is_lt(c, 12630), c)
+
+def kdec.n852(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n848(U32.is_lt(c, 12625), c)
+    case False{}:
+      kdec.n851(U32.is_lt(c, 12629), c)
+
+def kdec.n853(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1169}"
+    case False{}:
+      "\u{116A}"
+
+def kdec.n854(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{116B}"
+    case False{}:
+      "\u{116C}"
+
+def kdec.n855(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n853(U32.is_lt(c, 12632), c)
+    case False{}:
+      kdec.n854(U32.is_lt(c, 12634), c)
+
+def kdec.n856(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{116D}"
+    case False{}:
+      "\u{116E}"
+
+def kdec.n857(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{116F}"
+    case False{}:
+      "\u{1170}"
+
+def kdec.n858(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n856(U32.is_lt(c, 12636), c)
+    case False{}:
+      kdec.n857(U32.is_lt(c, 12638), c)
+
+def kdec.n859(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n855(U32.is_lt(c, 12633), c)
+    case False{}:
+      kdec.n858(U32.is_lt(c, 12637), c)
+
+def kdec.n860(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n852(U32.is_lt(c, 12627), c)
+    case False{}:
+      kdec.n859(U32.is_lt(c, 12635), c)
+
+def kdec.n861(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n846(U32.is_lt(c, 12616), c)
+    case False{}:
+      kdec.n860(U32.is_lt(c, 12631), c)
+
+def kdec.n862(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1172}"
+    case False{}:
+      "\u{1173}"
+
+def kdec.n863(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1171}"
+    case False{}:
+      kdec.n862(U32.is_lt(c, 12641), c)
+
+def kdec.n864(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1174}"
+    case False{}:
+      "\u{1175}"
+
+def kdec.n865(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1160}"
+    case False{}:
+      "\u{1114}"
+
+def kdec.n866(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n864(U32.is_lt(c, 12643), c)
+    case False{}:
+      kdec.n865(U32.is_lt(c, 12645), c)
+
+def kdec.n867(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n863(U32.is_lt(c, 12640), c)
+    case False{}:
+      kdec.n866(U32.is_lt(c, 12644), c)
+
+def kdec.n868(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1115}"
+    case False{}:
+      "\u{11C7}"
+
+def kdec.n869(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{11C8}"
+    case False{}:
+      "\u{11CC}"
+
+def kdec.n870(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n868(U32.is_lt(c, 12647), c)
+    case False{}:
+      kdec.n869(U32.is_lt(c, 12649), c)
+
+def kdec.n871(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{11CE}"
+    case False{}:
+      "\u{11D3}"
+
+def kdec.n872(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{11D7}"
+    case False{}:
+      "\u{11D9}"
+
+def kdec.n873(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n871(U32.is_lt(c, 12651), c)
+    case False{}:
+      kdec.n872(U32.is_lt(c, 12653), c)
+
+def kdec.n874(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n870(U32.is_lt(c, 12648), c)
+    case False{}:
+      kdec.n873(U32.is_lt(c, 12652), c)
+
+def kdec.n875(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n867(U32.is_lt(c, 12642), c)
+    case False{}:
+      kdec.n874(U32.is_lt(c, 12650), c)
+
+def kdec.n876(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{11DD}"
+    case False{}:
+      "\u{11DF}"
+
+def kdec.n877(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{111C}"
+    case False{}:
+      kdec.n876(U32.is_lt(c, 12656), c)
+
+def kdec.n878(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{111D}"
+    case False{}:
+      "\u{111E}"
+
+def kdec.n879(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1120}"
+    case False{}:
+      "\u{1122}"
+
+def kdec.n880(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n878(U32.is_lt(c, 12658), c)
+    case False{}:
+      kdec.n879(U32.is_lt(c, 12660), c)
+
+def kdec.n881(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n877(U32.is_lt(c, 12655), c)
+    case False{}:
+      kdec.n880(U32.is_lt(c, 12659), c)
+
+def kdec.n882(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1123}"
+    case False{}:
+      "\u{1127}"
+
+def kdec.n883(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1129}"
+    case False{}:
+      "\u{112B}"
+
+def kdec.n884(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n882(U32.is_lt(c, 12662), c)
+    case False{}:
+      kdec.n883(U32.is_lt(c, 12664), c)
+
+def kdec.n885(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{112C}"
+    case False{}:
+      "\u{112D}"
+
+def kdec.n886(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{112E}"
+    case False{}:
+      "\u{112F}"
+
+def kdec.n887(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n885(U32.is_lt(c, 12666), c)
+    case False{}:
+      kdec.n886(U32.is_lt(c, 12668), c)
+
+def kdec.n888(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n884(U32.is_lt(c, 12663), c)
+    case False{}:
+      kdec.n887(U32.is_lt(c, 12667), c)
+
+def kdec.n889(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n881(U32.is_lt(c, 12657), c)
+    case False{}:
+      kdec.n888(U32.is_lt(c, 12665), c)
+
+def kdec.n890(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n875(U32.is_lt(c, 12646), c)
+    case False{}:
+      kdec.n889(U32.is_lt(c, 12661), c)
+
+def kdec.n891(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n861(U32.is_lt(c, 12624), c)
+    case False{}:
+      kdec.n890(U32.is_lt(c, 12654), c)
+
+def kdec.n892(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1136}"
+    case False{}:
+      "\u{1140}"
+
+def kdec.n893(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1132}"
+    case False{}:
+      kdec.n892(U32.is_lt(c, 12671), c)
+
+def kdec.n894(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1147}"
+    case False{}:
+      "\u{114C}"
+
+def kdec.n895(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{11F1}"
+    case False{}:
+      "\u{11F2}"
+
+def kdec.n896(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n894(U32.is_lt(c, 12673), c)
+    case False{}:
+      kdec.n895(U32.is_lt(c, 12675), c)
+
+def kdec.n897(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n893(U32.is_lt(c, 12670), c)
+    case False{}:
+      kdec.n896(U32.is_lt(c, 12674), c)
+
+def kdec.n898(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1157}"
+    case False{}:
+      "\u{1158}"
+
+def kdec.n899(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1159}"
+    case False{}:
+      "\u{1184}"
+
+def kdec.n900(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n898(U32.is_lt(c, 12677), c)
+    case False{}:
+      kdec.n899(U32.is_lt(c, 12679), c)
+
+def kdec.n901(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1185}"
+    case False{}:
+      "\u{1188}"
+
+def kdec.n902(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1191}"
+    case False{}:
+      "\u{1192}"
+
+def kdec.n903(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n901(U32.is_lt(c, 12681), c)
+    case False{}:
+      kdec.n902(U32.is_lt(c, 12683), c)
+
+def kdec.n904(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n900(U32.is_lt(c, 12678), c)
+    case False{}:
+      kdec.n903(U32.is_lt(c, 12682), c)
+
+def kdec.n905(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n897(U32.is_lt(c, 12672), c)
+    case False{}:
+      kdec.n904(U32.is_lt(c, 12680), c)
+
+def kdec.n906(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{119E}"
+    case False{}:
+      "\u{11A1}"
+
+def kdec.n907(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1194}"
+    case False{}:
+      kdec.n906(U32.is_lt(c, 12686), c)
+
+def kdec.n908(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{4E00}"
+
+def kdec.n909(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4E8C}"
+    case False{}:
+      "\u{4E09}"
+
+def kdec.n910(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n908(U32.is_lt(c, 12690), c)
+    case False{}:
+      kdec.n909(U32.is_lt(c, 12692), c)
+
+def kdec.n911(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n907(U32.is_lt(c, 12685), c)
+    case False{}:
+      kdec.n910(U32.is_lt(c, 12691), c)
+
+def kdec.n912(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{56DB}"
+    case False{}:
+      "\u{4E0A}"
+
+def kdec.n913(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4E2D}"
+    case False{}:
+      "\u{4E0B}"
+
+def kdec.n914(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n912(U32.is_lt(c, 12694), c)
+    case False{}:
+      kdec.n913(U32.is_lt(c, 12696), c)
+
+def kdec.n915(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{7532}"
+    case False{}:
+      "\u{4E59}"
+
+def kdec.n916(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4E19}"
+    case False{}:
+      "\u{4E01}"
+
+def kdec.n917(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n915(U32.is_lt(c, 12698), c)
+    case False{}:
+      kdec.n916(U32.is_lt(c, 12700), c)
+
+def kdec.n918(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n914(U32.is_lt(c, 12695), c)
+    case False{}:
+      kdec.n917(U32.is_lt(c, 12699), c)
+
+def kdec.n919(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n911(U32.is_lt(c, 12687), c)
+    case False{}:
+      kdec.n918(U32.is_lt(c, 12697), c)
+
+def kdec.n920(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n905(U32.is_lt(c, 12676), c)
+    case False{}:
+      kdec.n919(U32.is_lt(c, 12693), c)
+
+def kdec.n921(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5730}"
+    case False{}:
+      "\u{4EBA}"
+
+def kdec.n922(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5929}"
+    case False{}:
+      kdec.n921(U32.is_lt(c, 12703), c)
+
+def kdec.n923(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{28}\u{1100}\u{29}"
+
+def kdec.n924(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{1102}\u{29}"
+    case False{}:
+      "\u{28}\u{1103}\u{29}"
+
+def kdec.n925(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n923(U32.is_lt(c, 12800), c)
+    case False{}:
+      kdec.n924(U32.is_lt(c, 12802), c)
+
+def kdec.n926(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n922(U32.is_lt(c, 12702), c)
+    case False{}:
+      kdec.n925(U32.is_lt(c, 12801), c)
+
+def kdec.n927(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{1105}\u{29}"
+    case False{}:
+      "\u{28}\u{1106}\u{29}"
+
+def kdec.n928(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{1107}\u{29}"
+    case False{}:
+      "\u{28}\u{1109}\u{29}"
+
+def kdec.n929(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n927(U32.is_lt(c, 12804), c)
+    case False{}:
+      kdec.n928(U32.is_lt(c, 12806), c)
+
+def kdec.n930(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{110B}\u{29}"
+    case False{}:
+      "\u{28}\u{110C}\u{29}"
+
+def kdec.n931(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{110E}\u{29}"
+    case False{}:
+      "\u{28}\u{110F}\u{29}"
+
+def kdec.n932(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n930(U32.is_lt(c, 12808), c)
+    case False{}:
+      kdec.n931(U32.is_lt(c, 12810), c)
+
+def kdec.n933(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n929(U32.is_lt(c, 12805), c)
+    case False{}:
+      kdec.n932(U32.is_lt(c, 12809), c)
+
+def kdec.n934(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n926(U32.is_lt(c, 12704), c)
+    case False{}:
+      kdec.n933(U32.is_lt(c, 12807), c)
+
+def kdec.n935(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{1111}\u{29}"
+    case False{}:
+      "\u{28}\u{1112}\u{29}"
+
+def kdec.n936(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{1110}\u{29}"
+    case False{}:
+      kdec.n935(U32.is_lt(c, 12813), c)
+
+def kdec.n937(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{1100}\u{1161}\u{29}"
+    case False{}:
+      "\u{28}\u{1102}\u{1161}\u{29}"
+
+def kdec.n938(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{1103}\u{1161}\u{29}"
+    case False{}:
+      "\u{28}\u{1105}\u{1161}\u{29}"
+
+def kdec.n939(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n937(U32.is_lt(c, 12815), c)
+    case False{}:
+      kdec.n938(U32.is_lt(c, 12817), c)
+
+def kdec.n940(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n936(U32.is_lt(c, 12812), c)
+    case False{}:
+      kdec.n939(U32.is_lt(c, 12816), c)
+
+def kdec.n941(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{1106}\u{1161}\u{29}"
+    case False{}:
+      "\u{28}\u{1107}\u{1161}\u{29}"
+
+def kdec.n942(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{1109}\u{1161}\u{29}"
+    case False{}:
+      "\u{28}\u{110B}\u{1161}\u{29}"
+
+def kdec.n943(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n941(U32.is_lt(c, 12819), c)
+    case False{}:
+      kdec.n942(U32.is_lt(c, 12821), c)
+
+def kdec.n944(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{110C}\u{1161}\u{29}"
+    case False{}:
+      "\u{28}\u{110E}\u{1161}\u{29}"
+
+def kdec.n945(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{110F}\u{1161}\u{29}"
+    case False{}:
+      "\u{28}\u{1110}\u{1161}\u{29}"
+
+def kdec.n946(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n944(U32.is_lt(c, 12823), c)
+    case False{}:
+      kdec.n945(U32.is_lt(c, 12825), c)
+
+def kdec.n947(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n943(U32.is_lt(c, 12820), c)
+    case False{}:
+      kdec.n946(U32.is_lt(c, 12824), c)
+
+def kdec.n948(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n940(U32.is_lt(c, 12814), c)
+    case False{}:
+      kdec.n947(U32.is_lt(c, 12822), c)
+
+def kdec.n949(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n934(U32.is_lt(c, 12803), c)
+    case False{}:
+      kdec.n948(U32.is_lt(c, 12818), c)
+
+def kdec.n950(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n920(U32.is_lt(c, 12684), c)
+    case False{}:
+      kdec.n949(U32.is_lt(c, 12811), c)
+
+def kdec.n951(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n891(U32.is_lt(c, 12639), c)
+    case False{}:
+      kdec.n950(U32.is_lt(c, 12701), c)
+
+def kdec.n952(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n832(U32.is_lt(c, 12218), c)
+    case False{}:
+      kdec.n951(U32.is_lt(c, 12669), c)
+
+def kdec.n953(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n714(U32.is_lt(c, 12039), c)
+    case False{}:
+      kdec.n952(U32.is_lt(c, 12609), c)
+
+def kdec.n954(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n476(U32.is_lt(c, 8191), c)
+    case False{}:
+      kdec.n953(U32.is_lt(c, 12159), c)
+
+def kdec.n955(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{1112}\u{1161}\u{29}"
+    case False{}:
+      "\u{28}\u{110C}\u{116E}\u{29}"
+
+def kdec.n956(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{1111}\u{1161}\u{29}"
+    case False{}:
+      kdec.n955(U32.is_lt(c, 12828), c)
+
+def kdec.n957(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{110B}\u{1169}\u{110C}\u{1165}\u{11AB}\u{29}"
+    case False{}:
+      "\u{28}\u{110B}\u{1169}\u{1112}\u{116E}\u{29}"
+
+def kdec.n958(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{28}\u{4E00}\u{29}"
+
+def kdec.n959(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n957(U32.is_lt(c, 12830), c)
+    case False{}:
+      kdec.n958(U32.is_lt(c, 12832), c)
+
+def kdec.n960(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n956(U32.is_lt(c, 12827), c)
+    case False{}:
+      kdec.n959(U32.is_lt(c, 12831), c)
+
+def kdec.n961(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{4E09}\u{29}"
+    case False{}:
+      "\u{28}\u{56DB}\u{29}"
+
+def kdec.n962(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{4E8C}\u{29}"
+    case False{}:
+      kdec.n961(U32.is_lt(c, 12835), c)
+
+def kdec.n963(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{4E94}\u{29}"
+    case False{}:
+      "\u{28}\u{516D}\u{29}"
+
+def kdec.n964(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{4E03}\u{29}"
+    case False{}:
+      "\u{28}\u{516B}\u{29}"
+
+def kdec.n965(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n963(U32.is_lt(c, 12837), c)
+    case False{}:
+      kdec.n964(U32.is_lt(c, 12839), c)
+
+def kdec.n966(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n962(U32.is_lt(c, 12834), c)
+    case False{}:
+      kdec.n965(U32.is_lt(c, 12838), c)
+
+def kdec.n967(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n960(U32.is_lt(c, 12829), c)
+    case False{}:
+      kdec.n966(U32.is_lt(c, 12836), c)
+
+def kdec.n968(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{5341}\u{29}"
+    case False{}:
+      "\u{28}\u{6708}\u{29}"
+
+def kdec.n969(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{4E5D}\u{29}"
+    case False{}:
+      kdec.n968(U32.is_lt(c, 12842), c)
+
+def kdec.n970(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{706B}\u{29}"
+    case False{}:
+      "\u{28}\u{6C34}\u{29}"
+
+def kdec.n971(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{6728}\u{29}"
+    case False{}:
+      "\u{28}\u{91D1}\u{29}"
+
+def kdec.n972(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n970(U32.is_lt(c, 12844), c)
+    case False{}:
+      kdec.n971(U32.is_lt(c, 12846), c)
+
+def kdec.n973(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n969(U32.is_lt(c, 12841), c)
+    case False{}:
+      kdec.n972(U32.is_lt(c, 12845), c)
+
+def kdec.n974(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{571F}\u{29}"
+    case False{}:
+      "\u{28}\u{65E5}\u{29}"
+
+def kdec.n975(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{682A}\u{29}"
+    case False{}:
+      "\u{28}\u{6709}\u{29}"
+
+def kdec.n976(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n974(U32.is_lt(c, 12848), c)
+    case False{}:
+      kdec.n975(U32.is_lt(c, 12850), c)
+
+def kdec.n977(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{793E}\u{29}"
+    case False{}:
+      "\u{28}\u{540D}\u{29}"
+
+def kdec.n978(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{7279}\u{29}"
+    case False{}:
+      "\u{28}\u{8CA1}\u{29}"
+
+def kdec.n979(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n977(U32.is_lt(c, 12852), c)
+    case False{}:
+      kdec.n978(U32.is_lt(c, 12854), c)
+
+def kdec.n980(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n976(U32.is_lt(c, 12849), c)
+    case False{}:
+      kdec.n979(U32.is_lt(c, 12853), c)
+
+def kdec.n981(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n973(U32.is_lt(c, 12843), c)
+    case False{}:
+      kdec.n980(U32.is_lt(c, 12851), c)
+
+def kdec.n982(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n967(U32.is_lt(c, 12833), c)
+    case False{}:
+      kdec.n981(U32.is_lt(c, 12847), c)
+
+def kdec.n983(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{52B4}\u{29}"
+    case False{}:
+      "\u{28}\u{4EE3}\u{29}"
+
+def kdec.n984(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{795D}\u{29}"
+    case False{}:
+      kdec.n983(U32.is_lt(c, 12857), c)
+
+def kdec.n985(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{547C}\u{29}"
+    case False{}:
+      "\u{28}\u{5B66}\u{29}"
+
+def kdec.n986(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{76E3}\u{29}"
+    case False{}:
+      "\u{28}\u{4F01}\u{29}"
+
+def kdec.n987(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n985(U32.is_lt(c, 12859), c)
+    case False{}:
+      kdec.n986(U32.is_lt(c, 12861), c)
+
+def kdec.n988(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n984(U32.is_lt(c, 12856), c)
+    case False{}:
+      kdec.n987(U32.is_lt(c, 12860), c)
+
+def kdec.n989(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{8CC7}\u{29}"
+    case False{}:
+      "\u{28}\u{5354}\u{29}"
+
+def kdec.n990(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{796D}\u{29}"
+    case False{}:
+      "\u{28}\u{4F11}\u{29}"
+
+def kdec.n991(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n989(U32.is_lt(c, 12863), c)
+    case False{}:
+      kdec.n990(U32.is_lt(c, 12865), c)
+
+def kdec.n992(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{81EA}\u{29}"
+    case False{}:
+      "\u{28}\u{81F3}\u{29}"
+
+def kdec.n993(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{554F}"
+    case False{}:
+      "\u{5E7C}"
+
+def kdec.n994(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n992(U32.is_lt(c, 12867), c)
+    case False{}:
+      kdec.n993(U32.is_lt(c, 12869), c)
+
+def kdec.n995(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n991(U32.is_lt(c, 12864), c)
+    case False{}:
+      kdec.n994(U32.is_lt(c, 12868), c)
+
+def kdec.n996(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n988(U32.is_lt(c, 12858), c)
+    case False{}:
+      kdec.n995(U32.is_lt(c, 12866), c)
+
+def kdec.n997(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{7B8F}"
+    case False{}:
+      dec(c)
+
+def kdec.n998(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6587}"
+    case False{}:
+      kdec.n997(U32.is_lt(c, 12872), c)
+
+def kdec.n999(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{50}\u{54}\u{45}"
+    case False{}:
+      "\u{32}\u{31}"
+
+def kdec.n1000(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{32}\u{32}"
+    case False{}:
+      "\u{32}\u{33}"
+
+def kdec.n1001(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n999(U32.is_lt(c, 12881), c)
+    case False{}:
+      kdec.n1000(U32.is_lt(c, 12883), c)
+
+def kdec.n1002(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n998(U32.is_lt(c, 12871), c)
+    case False{}:
+      kdec.n1001(U32.is_lt(c, 12882), c)
+
+def kdec.n1003(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{32}\u{34}"
+    case False{}:
+      "\u{32}\u{35}"
+
+def kdec.n1004(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{32}\u{36}"
+    case False{}:
+      "\u{32}\u{37}"
+
+def kdec.n1005(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1003(U32.is_lt(c, 12885), c)
+    case False{}:
+      kdec.n1004(U32.is_lt(c, 12887), c)
+
+def kdec.n1006(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{32}\u{38}"
+    case False{}:
+      "\u{32}\u{39}"
+
+def kdec.n1007(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{33}\u{30}"
+    case False{}:
+      "\u{33}\u{31}"
+
+def kdec.n1008(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1006(U32.is_lt(c, 12889), c)
+    case False{}:
+      kdec.n1007(U32.is_lt(c, 12891), c)
+
+def kdec.n1009(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1005(U32.is_lt(c, 12886), c)
+    case False{}:
+      kdec.n1008(U32.is_lt(c, 12890), c)
+
+def kdec.n1010(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1002(U32.is_lt(c, 12880), c)
+    case False{}:
+      kdec.n1009(U32.is_lt(c, 12888), c)
+
+def kdec.n1011(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n996(U32.is_lt(c, 12862), c)
+    case False{}:
+      kdec.n1010(U32.is_lt(c, 12884), c)
+
+def kdec.n1012(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n982(U32.is_lt(c, 12840), c)
+    case False{}:
+      kdec.n1011(U32.is_lt(c, 12870), c)
+
+def kdec.n1013(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{33}\u{33}"
+    case False{}:
+      "\u{33}\u{34}"
+
+def kdec.n1014(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{33}\u{32}"
+    case False{}:
+      kdec.n1013(U32.is_lt(c, 12894), c)
+
+def kdec.n1015(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{33}\u{35}"
+    case False{}:
+      "\u{1100}"
+
+def kdec.n1016(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1102}"
+    case False{}:
+      "\u{1103}"
+
+def kdec.n1017(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1015(U32.is_lt(c, 12896), c)
+    case False{}:
+      kdec.n1016(U32.is_lt(c, 12898), c)
+
+def kdec.n1018(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1014(U32.is_lt(c, 12893), c)
+    case False{}:
+      kdec.n1017(U32.is_lt(c, 12897), c)
+
+def kdec.n1019(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1105}"
+    case False{}:
+      "\u{1106}"
+
+def kdec.n1020(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1107}"
+    case False{}:
+      "\u{1109}"
+
+def kdec.n1021(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1019(U32.is_lt(c, 12900), c)
+    case False{}:
+      kdec.n1020(U32.is_lt(c, 12902), c)
+
+def kdec.n1022(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{110B}"
+    case False{}:
+      "\u{110C}"
+
+def kdec.n1023(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{110E}"
+    case False{}:
+      "\u{110F}"
+
+def kdec.n1024(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1022(U32.is_lt(c, 12904), c)
+    case False{}:
+      kdec.n1023(U32.is_lt(c, 12906), c)
+
+def kdec.n1025(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1021(U32.is_lt(c, 12901), c)
+    case False{}:
+      kdec.n1024(U32.is_lt(c, 12905), c)
+
+def kdec.n1026(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1018(U32.is_lt(c, 12895), c)
+    case False{}:
+      kdec.n1025(U32.is_lt(c, 12903), c)
+
+def kdec.n1027(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1111}"
+    case False{}:
+      "\u{1112}"
+
+def kdec.n1028(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1110}"
+    case False{}:
+      kdec.n1027(U32.is_lt(c, 12909), c)
+
+def kdec.n1029(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1100}\u{1161}"
+    case False{}:
+      "\u{1102}\u{1161}"
+
+def kdec.n1030(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1103}\u{1161}"
+    case False{}:
+      "\u{1105}\u{1161}"
+
+def kdec.n1031(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1029(U32.is_lt(c, 12911), c)
+    case False{}:
+      kdec.n1030(U32.is_lt(c, 12913), c)
+
+def kdec.n1032(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1028(U32.is_lt(c, 12908), c)
+    case False{}:
+      kdec.n1031(U32.is_lt(c, 12912), c)
+
+def kdec.n1033(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1106}\u{1161}"
+    case False{}:
+      "\u{1107}\u{1161}"
+
+def kdec.n1034(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1109}\u{1161}"
+    case False{}:
+      "\u{110B}\u{1161}"
+
+def kdec.n1035(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1033(U32.is_lt(c, 12915), c)
+    case False{}:
+      kdec.n1034(U32.is_lt(c, 12917), c)
+
+def kdec.n1036(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{110C}\u{1161}"
+    case False{}:
+      "\u{110E}\u{1161}"
+
+def kdec.n1037(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{110F}\u{1161}"
+    case False{}:
+      "\u{1110}\u{1161}"
+
+def kdec.n1038(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1036(U32.is_lt(c, 12919), c)
+    case False{}:
+      kdec.n1037(U32.is_lt(c, 12921), c)
+
+def kdec.n1039(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1035(U32.is_lt(c, 12916), c)
+    case False{}:
+      kdec.n1038(U32.is_lt(c, 12920), c)
+
+def kdec.n1040(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1032(U32.is_lt(c, 12910), c)
+    case False{}:
+      kdec.n1039(U32.is_lt(c, 12918), c)
+
+def kdec.n1041(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1026(U32.is_lt(c, 12899), c)
+    case False{}:
+      kdec.n1040(U32.is_lt(c, 12914), c)
+
+def kdec.n1042(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1112}\u{1161}"
+    case False{}:
+      "\u{110E}\u{1161}\u{11B7}\u{1100}\u{1169}"
+
+def kdec.n1043(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1111}\u{1161}"
+    case False{}:
+      kdec.n1042(U32.is_lt(c, 12924), c)
+
+def kdec.n1044(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{110C}\u{116E}\u{110B}\u{1174}"
+    case False{}:
+      "\u{110B}\u{116E}"
+
+def kdec.n1045(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{4E00}"
+
+def kdec.n1046(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1044(U32.is_lt(c, 12926), c)
+    case False{}:
+      kdec.n1045(U32.is_lt(c, 12928), c)
+
+def kdec.n1047(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1043(U32.is_lt(c, 12923), c)
+    case False{}:
+      kdec.n1046(U32.is_lt(c, 12927), c)
+
+def kdec.n1048(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4E8C}"
+    case False{}:
+      "\u{4E09}"
+
+def kdec.n1049(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{56DB}"
+    case False{}:
+      "\u{4E94}"
+
+def kdec.n1050(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1048(U32.is_lt(c, 12930), c)
+    case False{}:
+      kdec.n1049(U32.is_lt(c, 12932), c)
+
+def kdec.n1051(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{516D}"
+    case False{}:
+      "\u{4E03}"
+
+def kdec.n1052(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{516B}"
+    case False{}:
+      "\u{4E5D}"
+
+def kdec.n1053(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1051(U32.is_lt(c, 12934), c)
+    case False{}:
+      kdec.n1052(U32.is_lt(c, 12936), c)
+
+def kdec.n1054(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1050(U32.is_lt(c, 12931), c)
+    case False{}:
+      kdec.n1053(U32.is_lt(c, 12935), c)
+
+def kdec.n1055(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1047(U32.is_lt(c, 12925), c)
+    case False{}:
+      kdec.n1054(U32.is_lt(c, 12933), c)
+
+def kdec.n1056(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6708}"
+    case False{}:
+      "\u{706B}"
+
+def kdec.n1057(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5341}"
+    case False{}:
+      kdec.n1056(U32.is_lt(c, 12939), c)
+
+def kdec.n1058(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6C34}"
+    case False{}:
+      "\u{6728}"
+
+def kdec.n1059(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{91D1}"
+    case False{}:
+      "\u{571F}"
+
+def kdec.n1060(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1058(U32.is_lt(c, 12941), c)
+    case False{}:
+      kdec.n1059(U32.is_lt(c, 12943), c)
+
+def kdec.n1061(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1057(U32.is_lt(c, 12938), c)
+    case False{}:
+      kdec.n1060(U32.is_lt(c, 12942), c)
+
+def kdec.n1062(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{65E5}"
+    case False{}:
+      "\u{682A}"
+
+def kdec.n1063(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6709}"
+    case False{}:
+      "\u{793E}"
+
+def kdec.n1064(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1062(U32.is_lt(c, 12945), c)
+    case False{}:
+      kdec.n1063(U32.is_lt(c, 12947), c)
+
+def kdec.n1065(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{540D}"
+    case False{}:
+      "\u{7279}"
+
+def kdec.n1066(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{8CA1}"
+    case False{}:
+      "\u{795D}"
+
+def kdec.n1067(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1065(U32.is_lt(c, 12949), c)
+    case False{}:
+      kdec.n1066(U32.is_lt(c, 12951), c)
+
+def kdec.n1068(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1064(U32.is_lt(c, 12946), c)
+    case False{}:
+      kdec.n1067(U32.is_lt(c, 12950), c)
+
+def kdec.n1069(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1061(U32.is_lt(c, 12940), c)
+    case False{}:
+      kdec.n1068(U32.is_lt(c, 12948), c)
+
+def kdec.n1070(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1055(U32.is_lt(c, 12929), c)
+    case False{}:
+      kdec.n1069(U32.is_lt(c, 12944), c)
+
+def kdec.n1071(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1041(U32.is_lt(c, 12907), c)
+    case False{}:
+      kdec.n1070(U32.is_lt(c, 12937), c)
+
+def kdec.n1072(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1012(U32.is_lt(c, 12855), c)
+    case False{}:
+      kdec.n1071(U32.is_lt(c, 12922), c)
+
+def kdec.n1073(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{79D8}"
+    case False{}:
+      "\u{7537}"
+
+def kdec.n1074(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{52B4}"
+    case False{}:
+      kdec.n1073(U32.is_lt(c, 12954), c)
+
+def kdec.n1075(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5973}"
+    case False{}:
+      "\u{9069}"
+
+def kdec.n1076(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{512A}"
+    case False{}:
+      "\u{5370}"
+
+def kdec.n1077(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1075(U32.is_lt(c, 12956), c)
+    case False{}:
+      kdec.n1076(U32.is_lt(c, 12958), c)
+
+def kdec.n1078(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1074(U32.is_lt(c, 12953), c)
+    case False{}:
+      kdec.n1077(U32.is_lt(c, 12957), c)
+
+def kdec.n1079(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6CE8}"
+    case False{}:
+      "\u{9805}"
+
+def kdec.n1080(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4F11}"
+    case False{}:
+      "\u{5199}"
+
+def kdec.n1081(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1079(U32.is_lt(c, 12960), c)
+    case False{}:
+      kdec.n1080(U32.is_lt(c, 12962), c)
+
+def kdec.n1082(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6B63}"
+    case False{}:
+      "\u{4E0A}"
+
+def kdec.n1083(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4E2D}"
+    case False{}:
+      "\u{4E0B}"
+
+def kdec.n1084(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1082(U32.is_lt(c, 12964), c)
+    case False{}:
+      kdec.n1083(U32.is_lt(c, 12966), c)
+
+def kdec.n1085(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1081(U32.is_lt(c, 12961), c)
+    case False{}:
+      kdec.n1084(U32.is_lt(c, 12965), c)
+
+def kdec.n1086(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1078(U32.is_lt(c, 12955), c)
+    case False{}:
+      kdec.n1085(U32.is_lt(c, 12963), c)
+
+def kdec.n1087(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{53F3}"
+    case False{}:
+      "\u{533B}"
+
+def kdec.n1088(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5DE6}"
+    case False{}:
+      kdec.n1087(U32.is_lt(c, 12969), c)
+
+def kdec.n1089(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5B97}"
+    case False{}:
+      "\u{5B66}"
+
+def kdec.n1090(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{76E3}"
+    case False{}:
+      "\u{4F01}"
+
+def kdec.n1091(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1089(U32.is_lt(c, 12971), c)
+    case False{}:
+      kdec.n1090(U32.is_lt(c, 12973), c)
+
+def kdec.n1092(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1088(U32.is_lt(c, 12968), c)
+    case False{}:
+      kdec.n1091(U32.is_lt(c, 12972), c)
+
+def kdec.n1093(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{8CC7}"
+    case False{}:
+      "\u{5354}"
+
+def kdec.n1094(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{591C}"
+    case False{}:
+      "\u{33}\u{36}"
+
+def kdec.n1095(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1093(U32.is_lt(c, 12975), c)
+    case False{}:
+      kdec.n1094(U32.is_lt(c, 12977), c)
+
+def kdec.n1096(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{33}\u{37}"
+    case False{}:
+      "\u{33}\u{38}"
+
+def kdec.n1097(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{33}\u{39}"
+    case False{}:
+      "\u{34}\u{30}"
+
+def kdec.n1098(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1096(U32.is_lt(c, 12979), c)
+    case False{}:
+      kdec.n1097(U32.is_lt(c, 12981), c)
+
+def kdec.n1099(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1095(U32.is_lt(c, 12976), c)
+    case False{}:
+      kdec.n1098(U32.is_lt(c, 12980), c)
+
+def kdec.n1100(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1092(U32.is_lt(c, 12970), c)
+    case False{}:
+      kdec.n1099(U32.is_lt(c, 12978), c)
+
+def kdec.n1101(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1086(U32.is_lt(c, 12959), c)
+    case False{}:
+      kdec.n1100(U32.is_lt(c, 12974), c)
+
+def kdec.n1102(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{34}\u{32}"
+    case False{}:
+      "\u{34}\u{33}"
+
+def kdec.n1103(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{34}\u{31}"
+    case False{}:
+      kdec.n1102(U32.is_lt(c, 12984), c)
+
+def kdec.n1104(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{34}\u{34}"
+    case False{}:
+      "\u{34}\u{35}"
+
+def kdec.n1105(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{34}\u{36}"
+    case False{}:
+      "\u{34}\u{37}"
+
+def kdec.n1106(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1104(U32.is_lt(c, 12986), c)
+    case False{}:
+      kdec.n1105(U32.is_lt(c, 12988), c)
+
+def kdec.n1107(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1103(U32.is_lt(c, 12983), c)
+    case False{}:
+      kdec.n1106(U32.is_lt(c, 12987), c)
+
+def kdec.n1108(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{34}\u{38}"
+    case False{}:
+      "\u{34}\u{39}"
+
+def kdec.n1109(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{35}\u{30}"
+    case False{}:
+      "\u{31}\u{6708}"
+
+def kdec.n1110(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1108(U32.is_lt(c, 12990), c)
+    case False{}:
+      kdec.n1109(U32.is_lt(c, 12992), c)
+
+def kdec.n1111(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{32}\u{6708}"
+    case False{}:
+      "\u{33}\u{6708}"
+
+def kdec.n1112(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{34}\u{6708}"
+    case False{}:
+      "\u{35}\u{6708}"
+
+def kdec.n1113(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1111(U32.is_lt(c, 12994), c)
+    case False{}:
+      kdec.n1112(U32.is_lt(c, 12996), c)
+
+def kdec.n1114(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1110(U32.is_lt(c, 12991), c)
+    case False{}:
+      kdec.n1113(U32.is_lt(c, 12995), c)
+
+def kdec.n1115(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1107(U32.is_lt(c, 12985), c)
+    case False{}:
+      kdec.n1114(U32.is_lt(c, 12993), c)
+
+def kdec.n1116(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{37}\u{6708}"
+    case False{}:
+      "\u{38}\u{6708}"
+
+def kdec.n1117(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{36}\u{6708}"
+    case False{}:
+      kdec.n1116(U32.is_lt(c, 12999), c)
+
+def kdec.n1118(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{39}\u{6708}"
+    case False{}:
+      "\u{31}\u{30}\u{6708}"
+
+def kdec.n1119(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}\u{31}\u{6708}"
+    case False{}:
+      "\u{31}\u{32}\u{6708}"
+
+def kdec.n1120(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1118(U32.is_lt(c, 13001), c)
+    case False{}:
+      kdec.n1119(U32.is_lt(c, 13003), c)
+
+def kdec.n1121(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1117(U32.is_lt(c, 12998), c)
+    case False{}:
+      kdec.n1120(U32.is_lt(c, 13002), c)
+
+def kdec.n1122(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{48}\u{67}"
+    case False{}:
+      "\u{65}\u{72}\u{67}"
+
+def kdec.n1123(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{65}\u{56}"
+    case False{}:
+      "\u{4C}\u{54}\u{44}"
+
+def kdec.n1124(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1122(U32.is_lt(c, 13005), c)
+    case False{}:
+      kdec.n1123(U32.is_lt(c, 13007), c)
+
+def kdec.n1125(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30A2}"
+    case False{}:
+      "\u{30A4}"
+
+def kdec.n1126(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30A6}"
+    case False{}:
+      "\u{30A8}"
+
+def kdec.n1127(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1125(U32.is_lt(c, 13009), c)
+    case False{}:
+      kdec.n1126(U32.is_lt(c, 13011), c)
+
+def kdec.n1128(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1124(U32.is_lt(c, 13006), c)
+    case False{}:
+      kdec.n1127(U32.is_lt(c, 13010), c)
+
+def kdec.n1129(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1121(U32.is_lt(c, 13000), c)
+    case False{}:
+      kdec.n1128(U32.is_lt(c, 13008), c)
+
+def kdec.n1130(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1115(U32.is_lt(c, 12989), c)
+    case False{}:
+      kdec.n1129(U32.is_lt(c, 13004), c)
+
+def kdec.n1131(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1101(U32.is_lt(c, 12967), c)
+    case False{}:
+      kdec.n1130(U32.is_lt(c, 12997), c)
+
+def kdec.n1132(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30AB}"
+    case False{}:
+      "\u{30AD}"
+
+def kdec.n1133(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30AA}"
+    case False{}:
+      kdec.n1132(U32.is_lt(c, 13014), c)
+
+def kdec.n1134(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30AF}"
+    case False{}:
+      "\u{30B1}"
+
+def kdec.n1135(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30B3}"
+    case False{}:
+      "\u{30B5}"
+
+def kdec.n1136(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1134(U32.is_lt(c, 13016), c)
+    case False{}:
+      kdec.n1135(U32.is_lt(c, 13018), c)
+
+def kdec.n1137(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1133(U32.is_lt(c, 13013), c)
+    case False{}:
+      kdec.n1136(U32.is_lt(c, 13017), c)
+
+def kdec.n1138(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30B7}"
+    case False{}:
+      "\u{30B9}"
+
+def kdec.n1139(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30BB}"
+    case False{}:
+      "\u{30BD}"
+
+def kdec.n1140(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1138(U32.is_lt(c, 13020), c)
+    case False{}:
+      kdec.n1139(U32.is_lt(c, 13022), c)
+
+def kdec.n1141(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30BF}"
+    case False{}:
+      "\u{30C1}"
+
+def kdec.n1142(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30C4}"
+    case False{}:
+      "\u{30C6}"
+
+def kdec.n1143(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1141(U32.is_lt(c, 13024), c)
+    case False{}:
+      kdec.n1142(U32.is_lt(c, 13026), c)
+
+def kdec.n1144(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1140(U32.is_lt(c, 13021), c)
+    case False{}:
+      kdec.n1143(U32.is_lt(c, 13025), c)
+
+def kdec.n1145(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1137(U32.is_lt(c, 13015), c)
+    case False{}:
+      kdec.n1144(U32.is_lt(c, 13023), c)
+
+def kdec.n1146(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30CA}"
+    case False{}:
+      "\u{30CB}"
+
+def kdec.n1147(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30C8}"
+    case False{}:
+      kdec.n1146(U32.is_lt(c, 13029), c)
+
+def kdec.n1148(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30CC}"
+    case False{}:
+      "\u{30CD}"
+
+def kdec.n1149(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30CE}"
+    case False{}:
+      "\u{30CF}"
+
+def kdec.n1150(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1148(U32.is_lt(c, 13031), c)
+    case False{}:
+      kdec.n1149(U32.is_lt(c, 13033), c)
+
+def kdec.n1151(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1147(U32.is_lt(c, 13028), c)
+    case False{}:
+      kdec.n1150(U32.is_lt(c, 13032), c)
+
+def kdec.n1152(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30D2}"
+    case False{}:
+      "\u{30D5}"
+
+def kdec.n1153(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30D8}"
+    case False{}:
+      "\u{30DB}"
+
+def kdec.n1154(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1152(U32.is_lt(c, 13035), c)
+    case False{}:
+      kdec.n1153(U32.is_lt(c, 13037), c)
+
+def kdec.n1155(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30DE}"
+    case False{}:
+      "\u{30DF}"
+
+def kdec.n1156(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30E0}"
+    case False{}:
+      "\u{30E1}"
+
+def kdec.n1157(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1155(U32.is_lt(c, 13039), c)
+    case False{}:
+      kdec.n1156(U32.is_lt(c, 13041), c)
+
+def kdec.n1158(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1154(U32.is_lt(c, 13036), c)
+    case False{}:
+      kdec.n1157(U32.is_lt(c, 13040), c)
+
+def kdec.n1159(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1151(U32.is_lt(c, 13030), c)
+    case False{}:
+      kdec.n1158(U32.is_lt(c, 13038), c)
+
+def kdec.n1160(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1145(U32.is_lt(c, 13019), c)
+    case False{}:
+      kdec.n1159(U32.is_lt(c, 13034), c)
+
+def kdec.n1161(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30E4}"
+    case False{}:
+      "\u{30E6}"
+
+def kdec.n1162(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30E2}"
+    case False{}:
+      kdec.n1161(U32.is_lt(c, 13044), c)
+
+def kdec.n1163(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30E8}"
+    case False{}:
+      "\u{30E9}"
+
+def kdec.n1164(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30EA}"
+    case False{}:
+      "\u{30EB}"
+
+def kdec.n1165(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1163(U32.is_lt(c, 13046), c)
+    case False{}:
+      kdec.n1164(U32.is_lt(c, 13048), c)
+
+def kdec.n1166(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1162(U32.is_lt(c, 13043), c)
+    case False{}:
+      kdec.n1165(U32.is_lt(c, 13047), c)
+
+def kdec.n1167(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30EC}"
+    case False{}:
+      "\u{30ED}"
+
+def kdec.n1168(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30EF}"
+    case False{}:
+      "\u{30F0}"
+
+def kdec.n1169(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1167(U32.is_lt(c, 13050), c)
+    case False{}:
+      kdec.n1168(U32.is_lt(c, 13052), c)
+
+def kdec.n1170(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30F1}"
+    case False{}:
+      "\u{30F2}"
+
+def kdec.n1171(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4EE4}\u{548C}"
+    case False{}:
+      "\u{30A2}\u{30CF}\u{309A}\u{30FC}\u{30C8}"
+
+def kdec.n1172(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1170(U32.is_lt(c, 13054), c)
+    case False{}:
+      kdec.n1171(U32.is_lt(c, 13056), c)
+
+def kdec.n1173(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1169(U32.is_lt(c, 13051), c)
+    case False{}:
+      kdec.n1172(U32.is_lt(c, 13055), c)
+
+def kdec.n1174(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1166(U32.is_lt(c, 13045), c)
+    case False{}:
+      kdec.n1173(U32.is_lt(c, 13053), c)
+
+def kdec.n1175(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30A2}\u{30F3}\u{30D8}\u{309A}\u{30A2}"
+    case False{}:
+      "\u{30A2}\u{30FC}\u{30EB}"
+
+def kdec.n1176(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30A2}\u{30EB}\u{30D5}\u{30A1}"
+    case False{}:
+      kdec.n1175(U32.is_lt(c, 13059), c)
+
+def kdec.n1177(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30A4}\u{30CB}\u{30F3}\u{30AF}\u{3099}"
+    case False{}:
+      "\u{30A4}\u{30F3}\u{30C1}"
+
+def kdec.n1178(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30A6}\u{30A9}\u{30F3}"
+    case False{}:
+      "\u{30A8}\u{30B9}\u{30AF}\u{30FC}\u{30C8}\u{3099}"
+
+def kdec.n1179(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1177(U32.is_lt(c, 13061), c)
+    case False{}:
+      kdec.n1178(U32.is_lt(c, 13063), c)
+
+def kdec.n1180(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1176(U32.is_lt(c, 13058), c)
+    case False{}:
+      kdec.n1179(U32.is_lt(c, 13062), c)
+
+def kdec.n1181(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30A8}\u{30FC}\u{30AB}\u{30FC}"
+    case False{}:
+      "\u{30AA}\u{30F3}\u{30B9}"
+
+def kdec.n1182(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30AA}\u{30FC}\u{30E0}"
+    case False{}:
+      "\u{30AB}\u{30A4}\u{30EA}"
+
+def kdec.n1183(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1181(U32.is_lt(c, 13065), c)
+    case False{}:
+      kdec.n1182(U32.is_lt(c, 13067), c)
+
+def kdec.n1184(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30AB}\u{30E9}\u{30C3}\u{30C8}"
+    case False{}:
+      "\u{30AB}\u{30ED}\u{30EA}\u{30FC}"
+
+def kdec.n1185(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30AB}\u{3099}\u{30ED}\u{30F3}"
+    case False{}:
+      "\u{30AB}\u{3099}\u{30F3}\u{30DE}"
+
+def kdec.n1186(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1184(U32.is_lt(c, 13069), c)
+    case False{}:
+      kdec.n1185(U32.is_lt(c, 13071), c)
+
+def kdec.n1187(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1183(U32.is_lt(c, 13066), c)
+    case False{}:
+      kdec.n1186(U32.is_lt(c, 13070), c)
+
+def kdec.n1188(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1180(U32.is_lt(c, 13060), c)
+    case False{}:
+      kdec.n1187(U32.is_lt(c, 13068), c)
+
+def kdec.n1189(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1174(U32.is_lt(c, 13049), c)
+    case False{}:
+      kdec.n1188(U32.is_lt(c, 13064), c)
+
+def kdec.n1190(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1160(U32.is_lt(c, 13027), c)
+    case False{}:
+      kdec.n1189(U32.is_lt(c, 13057), c)
+
+def kdec.n1191(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1131(U32.is_lt(c, 12982), c)
+    case False{}:
+      kdec.n1190(U32.is_lt(c, 13042), c)
+
+def kdec.n1192(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1072(U32.is_lt(c, 12892), c)
+    case False{}:
+      kdec.n1191(U32.is_lt(c, 13012), c)
+
+def kdec.n1193(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30AD}\u{3099}\u{30CB}\u{30FC}"
+    case False{}:
+      "\u{30AD}\u{30E5}\u{30EA}\u{30FC}"
+
+def kdec.n1194(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30AD}\u{3099}\u{30AB}\u{3099}"
+    case False{}:
+      kdec.n1193(U32.is_lt(c, 13074), c)
+
+def kdec.n1195(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30AD}\u{3099}\u{30EB}\u{30BF}\u{3099}\u{30FC}"
+    case False{}:
+      "\u{30AD}\u{30ED}"
+
+def kdec.n1196(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30AD}\u{30ED}\u{30AF}\u{3099}\u{30E9}\u{30E0}"
+    case False{}:
+      "\u{30AD}\u{30ED}\u{30E1}\u{30FC}\u{30C8}\u{30EB}"
+
+def kdec.n1197(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1195(U32.is_lt(c, 13076), c)
+    case False{}:
+      kdec.n1196(U32.is_lt(c, 13078), c)
+
+def kdec.n1198(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1194(U32.is_lt(c, 13073), c)
+    case False{}:
+      kdec.n1197(U32.is_lt(c, 13077), c)
+
+def kdec.n1199(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30AF}\u{3099}\u{30E9}\u{30E0}"
+    case False{}:
+      "\u{30AF}\u{3099}\u{30E9}\u{30E0}\u{30C8}\u{30F3}"
+
+def kdec.n1200(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30AD}\u{30ED}\u{30EF}\u{30C3}\u{30C8}"
+    case False{}:
+      kdec.n1199(U32.is_lt(c, 13081), c)
+
+def kdec.n1201(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30AF}\u{30EB}\u{30BB}\u{3099}\u{30A4}\u{30ED}"
+    case False{}:
+      "\u{30AF}\u{30ED}\u{30FC}\u{30CD}"
+
+def kdec.n1202(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30B1}\u{30FC}\u{30B9}"
+    case False{}:
+      "\u{30B3}\u{30EB}\u{30CA}"
+
+def kdec.n1203(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1201(U32.is_lt(c, 13083), c)
+    case False{}:
+      kdec.n1202(U32.is_lt(c, 13085), c)
+
+def kdec.n1204(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1200(U32.is_lt(c, 13080), c)
+    case False{}:
+      kdec.n1203(U32.is_lt(c, 13084), c)
+
+def kdec.n1205(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1198(U32.is_lt(c, 13075), c)
+    case False{}:
+      kdec.n1204(U32.is_lt(c, 13082), c)
+
+def kdec.n1206(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30B5}\u{30A4}\u{30AF}\u{30EB}"
+    case False{}:
+      "\u{30B5}\u{30F3}\u{30C1}\u{30FC}\u{30E0}"
+
+def kdec.n1207(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30B3}\u{30FC}\u{30DB}\u{309A}"
+    case False{}:
+      kdec.n1206(U32.is_lt(c, 13088), c)
+
+def kdec.n1208(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30B7}\u{30EA}\u{30F3}\u{30AF}\u{3099}"
+    case False{}:
+      "\u{30BB}\u{30F3}\u{30C1}"
+
+def kdec.n1209(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30BB}\u{30F3}\u{30C8}"
+    case False{}:
+      "\u{30BF}\u{3099}\u{30FC}\u{30B9}"
+
+def kdec.n1210(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1208(U32.is_lt(c, 13090), c)
+    case False{}:
+      kdec.n1209(U32.is_lt(c, 13092), c)
+
+def kdec.n1211(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1207(U32.is_lt(c, 13087), c)
+    case False{}:
+      kdec.n1210(U32.is_lt(c, 13091), c)
+
+def kdec.n1212(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30C6}\u{3099}\u{30B7}"
+    case False{}:
+      "\u{30C8}\u{3099}\u{30EB}"
+
+def kdec.n1213(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30C8}\u{30F3}"
+    case False{}:
+      "\u{30CA}\u{30CE}"
+
+def kdec.n1214(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1212(U32.is_lt(c, 13094), c)
+    case False{}:
+      kdec.n1213(U32.is_lt(c, 13096), c)
+
+def kdec.n1215(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30CE}\u{30C3}\u{30C8}"
+    case False{}:
+      "\u{30CF}\u{30A4}\u{30C4}"
+
+def kdec.n1216(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30CF}\u{309A}\u{30FC}\u{30BB}\u{30F3}\u{30C8}"
+    case False{}:
+      "\u{30CF}\u{309A}\u{30FC}\u{30C4}"
+
+def kdec.n1217(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1215(U32.is_lt(c, 13098), c)
+    case False{}:
+      kdec.n1216(U32.is_lt(c, 13100), c)
+
+def kdec.n1218(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1214(U32.is_lt(c, 13095), c)
+    case False{}:
+      kdec.n1217(U32.is_lt(c, 13099), c)
+
+def kdec.n1219(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1211(U32.is_lt(c, 13089), c)
+    case False{}:
+      kdec.n1218(U32.is_lt(c, 13097), c)
+
+def kdec.n1220(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1205(U32.is_lt(c, 13079), c)
+    case False{}:
+      kdec.n1219(U32.is_lt(c, 13093), c)
+
+def kdec.n1221(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30D2}\u{309A}\u{30A2}\u{30B9}\u{30C8}\u{30EB}"
+    case False{}:
+      "\u{30D2}\u{309A}\u{30AF}\u{30EB}"
+
+def kdec.n1222(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30CF}\u{3099}\u{30FC}\u{30EC}\u{30EB}"
+    case False{}:
+      kdec.n1221(U32.is_lt(c, 13103), c)
+
+def kdec.n1223(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30D2}\u{309A}\u{30B3}"
+    case False{}:
+      "\u{30D2}\u{3099}\u{30EB}"
+
+def kdec.n1224(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30D5}\u{30A1}\u{30E9}\u{30C3}\u{30C8}\u{3099}"
+    case False{}:
+      "\u{30D5}\u{30A3}\u{30FC}\u{30C8}"
+
+def kdec.n1225(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1223(U32.is_lt(c, 13105), c)
+    case False{}:
+      kdec.n1224(U32.is_lt(c, 13107), c)
+
+def kdec.n1226(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1222(U32.is_lt(c, 13102), c)
+    case False{}:
+      kdec.n1225(U32.is_lt(c, 13106), c)
+
+def kdec.n1227(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30D5}\u{3099}\u{30C3}\u{30B7}\u{30A7}\u{30EB}"
+    case False{}:
+      "\u{30D5}\u{30E9}\u{30F3}"
+
+def kdec.n1228(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30D8}\u{30AF}\u{30BF}\u{30FC}\u{30EB}"
+    case False{}:
+      "\u{30D8}\u{309A}\u{30BD}"
+
+def kdec.n1229(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1227(U32.is_lt(c, 13109), c)
+    case False{}:
+      kdec.n1228(U32.is_lt(c, 13111), c)
+
+def kdec.n1230(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30D8}\u{309A}\u{30CB}\u{30D2}"
+    case False{}:
+      "\u{30D8}\u{30EB}\u{30C4}"
+
+def kdec.n1231(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30D8}\u{309A}\u{30F3}\u{30B9}"
+    case False{}:
+      "\u{30D8}\u{309A}\u{30FC}\u{30B7}\u{3099}"
+
+def kdec.n1232(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1230(U32.is_lt(c, 13113), c)
+    case False{}:
+      kdec.n1231(U32.is_lt(c, 13115), c)
+
+def kdec.n1233(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1229(U32.is_lt(c, 13110), c)
+    case False{}:
+      kdec.n1232(U32.is_lt(c, 13114), c)
+
+def kdec.n1234(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1226(U32.is_lt(c, 13104), c)
+    case False{}:
+      kdec.n1233(U32.is_lt(c, 13112), c)
+
+def kdec.n1235(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30DB}\u{309A}\u{30A4}\u{30F3}\u{30C8}"
+    case False{}:
+      "\u{30DB}\u{3099}\u{30EB}\u{30C8}"
+
+def kdec.n1236(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30D8}\u{3099}\u{30FC}\u{30BF}"
+    case False{}:
+      kdec.n1235(U32.is_lt(c, 13118), c)
+
+def kdec.n1237(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30DB}\u{30F3}"
+    case False{}:
+      "\u{30DB}\u{309A}\u{30F3}\u{30C8}\u{3099}"
+
+def kdec.n1238(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30DB}\u{30FC}\u{30EB}"
+    case False{}:
+      "\u{30DB}\u{30FC}\u{30F3}"
+
+def kdec.n1239(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1237(U32.is_lt(c, 13120), c)
+    case False{}:
+      kdec.n1238(U32.is_lt(c, 13122), c)
+
+def kdec.n1240(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1236(U32.is_lt(c, 13117), c)
+    case False{}:
+      kdec.n1239(U32.is_lt(c, 13121), c)
+
+def kdec.n1241(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30DE}\u{30A4}\u{30AF}\u{30ED}"
+    case False{}:
+      "\u{30DE}\u{30A4}\u{30EB}"
+
+def kdec.n1242(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30DE}\u{30C3}\u{30CF}"
+    case False{}:
+      "\u{30DE}\u{30EB}\u{30AF}"
+
+def kdec.n1243(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1241(U32.is_lt(c, 13124), c)
+    case False{}:
+      kdec.n1242(U32.is_lt(c, 13126), c)
+
+def kdec.n1244(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30DE}\u{30F3}\u{30B7}\u{30E7}\u{30F3}"
+    case False{}:
+      "\u{30DF}\u{30AF}\u{30ED}\u{30F3}"
+
+def kdec.n1245(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30DF}\u{30EA}"
+    case False{}:
+      "\u{30DF}\u{30EA}\u{30CF}\u{3099}\u{30FC}\u{30EB}"
+
+def kdec.n1246(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1244(U32.is_lt(c, 13128), c)
+    case False{}:
+      kdec.n1245(U32.is_lt(c, 13130), c)
+
+def kdec.n1247(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1243(U32.is_lt(c, 13125), c)
+    case False{}:
+      kdec.n1246(U32.is_lt(c, 13129), c)
+
+def kdec.n1248(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1240(U32.is_lt(c, 13119), c)
+    case False{}:
+      kdec.n1247(U32.is_lt(c, 13127), c)
+
+def kdec.n1249(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1234(U32.is_lt(c, 13108), c)
+    case False{}:
+      kdec.n1248(U32.is_lt(c, 13123), c)
+
+def kdec.n1250(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1220(U32.is_lt(c, 13086), c)
+    case False{}:
+      kdec.n1249(U32.is_lt(c, 13116), c)
+
+def kdec.n1251(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30E1}\u{30AB}\u{3099}\u{30C8}\u{30F3}"
+    case False{}:
+      "\u{30E1}\u{30FC}\u{30C8}\u{30EB}"
+
+def kdec.n1252(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30E1}\u{30AB}\u{3099}"
+    case False{}:
+      kdec.n1251(U32.is_lt(c, 13133), c)
+
+def kdec.n1253(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30E4}\u{30FC}\u{30C8}\u{3099}"
+    case False{}:
+      "\u{30E4}\u{30FC}\u{30EB}"
+
+def kdec.n1254(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30E6}\u{30A2}\u{30F3}"
+    case False{}:
+      "\u{30EA}\u{30C3}\u{30C8}\u{30EB}"
+
+def kdec.n1255(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1253(U32.is_lt(c, 13135), c)
+    case False{}:
+      kdec.n1254(U32.is_lt(c, 13137), c)
+
+def kdec.n1256(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1252(U32.is_lt(c, 13132), c)
+    case False{}:
+      kdec.n1255(U32.is_lt(c, 13136), c)
+
+def kdec.n1257(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30EA}\u{30E9}"
+    case False{}:
+      "\u{30EB}\u{30D2}\u{309A}\u{30FC}"
+
+def kdec.n1258(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30EB}\u{30FC}\u{30D5}\u{3099}\u{30EB}"
+    case False{}:
+      "\u{30EC}\u{30E0}"
+
+def kdec.n1259(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1257(U32.is_lt(c, 13139), c)
+    case False{}:
+      kdec.n1258(U32.is_lt(c, 13141), c)
+
+def kdec.n1260(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30EC}\u{30F3}\u{30C8}\u{30B1}\u{3099}\u{30F3}"
+    case False{}:
+      "\u{30EF}\u{30C3}\u{30C8}"
+
+def kdec.n1261(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30}\u{70B9}"
+    case False{}:
+      "\u{31}\u{70B9}"
+
+def kdec.n1262(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1260(U32.is_lt(c, 13143), c)
+    case False{}:
+      kdec.n1261(U32.is_lt(c, 13145), c)
+
+def kdec.n1263(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1259(U32.is_lt(c, 13140), c)
+    case False{}:
+      kdec.n1262(U32.is_lt(c, 13144), c)
+
+def kdec.n1264(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1256(U32.is_lt(c, 13134), c)
+    case False{}:
+      kdec.n1263(U32.is_lt(c, 13142), c)
+
+def kdec.n1265(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{33}\u{70B9}"
+    case False{}:
+      "\u{34}\u{70B9}"
+
+def kdec.n1266(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{32}\u{70B9}"
+    case False{}:
+      kdec.n1265(U32.is_lt(c, 13148), c)
+
+def kdec.n1267(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{35}\u{70B9}"
+    case False{}:
+      "\u{36}\u{70B9}"
+
+def kdec.n1268(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{37}\u{70B9}"
+    case False{}:
+      "\u{38}\u{70B9}"
+
+def kdec.n1269(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1267(U32.is_lt(c, 13150), c)
+    case False{}:
+      kdec.n1268(U32.is_lt(c, 13152), c)
+
+def kdec.n1270(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1266(U32.is_lt(c, 13147), c)
+    case False{}:
+      kdec.n1269(U32.is_lt(c, 13151), c)
+
+def kdec.n1271(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{39}\u{70B9}"
+    case False{}:
+      "\u{31}\u{30}\u{70B9}"
+
+def kdec.n1272(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}\u{31}\u{70B9}"
+    case False{}:
+      "\u{31}\u{32}\u{70B9}"
+
+def kdec.n1273(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1271(U32.is_lt(c, 13154), c)
+    case False{}:
+      kdec.n1272(U32.is_lt(c, 13156), c)
+
+def kdec.n1274(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}\u{33}\u{70B9}"
+    case False{}:
+      "\u{31}\u{34}\u{70B9}"
+
+def kdec.n1275(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}\u{35}\u{70B9}"
+    case False{}:
+      "\u{31}\u{36}\u{70B9}"
+
+def kdec.n1276(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1274(U32.is_lt(c, 13158), c)
+    case False{}:
+      kdec.n1275(U32.is_lt(c, 13160), c)
+
+def kdec.n1277(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1273(U32.is_lt(c, 13155), c)
+    case False{}:
+      kdec.n1276(U32.is_lt(c, 13159), c)
+
+def kdec.n1278(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1270(U32.is_lt(c, 13149), c)
+    case False{}:
+      kdec.n1277(U32.is_lt(c, 13157), c)
+
+def kdec.n1279(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1264(U32.is_lt(c, 13138), c)
+    case False{}:
+      kdec.n1278(U32.is_lt(c, 13153), c)
+
+def kdec.n1280(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}\u{38}\u{70B9}"
+    case False{}:
+      "\u{31}\u{39}\u{70B9}"
+
+def kdec.n1281(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}\u{37}\u{70B9}"
+    case False{}:
+      kdec.n1280(U32.is_lt(c, 13163), c)
+
+def kdec.n1282(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{32}\u{30}\u{70B9}"
+    case False{}:
+      "\u{32}\u{31}\u{70B9}"
+
+def kdec.n1283(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{32}\u{32}\u{70B9}"
+    case False{}:
+      "\u{32}\u{33}\u{70B9}"
+
+def kdec.n1284(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1282(U32.is_lt(c, 13165), c)
+    case False{}:
+      kdec.n1283(U32.is_lt(c, 13167), c)
+
+def kdec.n1285(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1281(U32.is_lt(c, 13162), c)
+    case False{}:
+      kdec.n1284(U32.is_lt(c, 13166), c)
+
+def kdec.n1286(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{32}\u{34}\u{70B9}"
+    case False{}:
+      "\u{68}\u{50}\u{61}"
+
+def kdec.n1287(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64}\u{61}"
+    case False{}:
+      "\u{41}\u{55}"
+
+def kdec.n1288(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1286(U32.is_lt(c, 13169), c)
+    case False{}:
+      kdec.n1287(U32.is_lt(c, 13171), c)
+
+def kdec.n1289(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62}\u{61}\u{72}"
+    case False{}:
+      "\u{6F}\u{56}"
+
+def kdec.n1290(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{70}\u{63}"
+    case False{}:
+      "\u{64}\u{6D}"
+
+def kdec.n1291(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1289(U32.is_lt(c, 13173), c)
+    case False{}:
+      kdec.n1290(U32.is_lt(c, 13175), c)
+
+def kdec.n1292(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1288(U32.is_lt(c, 13170), c)
+    case False{}:
+      kdec.n1291(U32.is_lt(c, 13174), c)
+
+def kdec.n1293(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1285(U32.is_lt(c, 13164), c)
+    case False{}:
+      kdec.n1292(U32.is_lt(c, 13172), c)
+
+def kdec.n1294(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64}\u{6D}\u{33}"
+    case False{}:
+      "\u{49}\u{55}"
+
+def kdec.n1295(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64}\u{6D}\u{32}"
+    case False{}:
+      kdec.n1294(U32.is_lt(c, 13178), c)
+
+def kdec.n1296(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5E73}\u{6210}"
+    case False{}:
+      "\u{662D}\u{548C}"
+
+def kdec.n1297(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5927}\u{6B63}"
+    case False{}:
+      "\u{660E}\u{6CBB}"
+
+def kdec.n1298(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1296(U32.is_lt(c, 13180), c)
+    case False{}:
+      kdec.n1297(U32.is_lt(c, 13182), c)
+
+def kdec.n1299(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1295(U32.is_lt(c, 13177), c)
+    case False{}:
+      kdec.n1298(U32.is_lt(c, 13181), c)
+
+def kdec.n1300(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{682A}\u{5F0F}\u{4F1A}\u{793E}"
+    case False{}:
+      "\u{70}\u{41}"
+
+def kdec.n1301(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6E}\u{41}"
+    case False{}:
+      "\u{3BC}\u{41}"
+
+def kdec.n1302(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1300(U32.is_lt(c, 13184), c)
+    case False{}:
+      kdec.n1301(U32.is_lt(c, 13186), c)
+
+def kdec.n1303(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6D}\u{41}"
+    case False{}:
+      "\u{6B}\u{41}"
+
+def kdec.n1304(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4B}\u{42}"
+    case False{}:
+      "\u{4D}\u{42}"
+
+def kdec.n1305(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1303(U32.is_lt(c, 13188), c)
+    case False{}:
+      kdec.n1304(U32.is_lt(c, 13190), c)
+
+def kdec.n1306(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1302(U32.is_lt(c, 13185), c)
+    case False{}:
+      kdec.n1305(U32.is_lt(c, 13189), c)
+
+def kdec.n1307(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1299(U32.is_lt(c, 13179), c)
+    case False{}:
+      kdec.n1306(U32.is_lt(c, 13187), c)
+
+def kdec.n1308(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1293(U32.is_lt(c, 13168), c)
+    case False{}:
+      kdec.n1307(U32.is_lt(c, 13183), c)
+
+def kdec.n1309(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1279(U32.is_lt(c, 13146), c)
+    case False{}:
+      kdec.n1308(U32.is_lt(c, 13176), c)
+
+def kdec.n1310(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1250(U32.is_lt(c, 13101), c)
+    case False{}:
+      kdec.n1309(U32.is_lt(c, 13161), c)
+
+def kdec.n1311(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{63}\u{61}\u{6C}"
+    case False{}:
+      "\u{6B}\u{63}\u{61}\u{6C}"
+
+def kdec.n1312(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{47}\u{42}"
+    case False{}:
+      kdec.n1311(U32.is_lt(c, 13193), c)
+
+def kdec.n1313(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{70}\u{46}"
+    case False{}:
+      "\u{6E}\u{46}"
+
+def kdec.n1314(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3BC}\u{46}"
+    case False{}:
+      "\u{3BC}\u{67}"
+
+def kdec.n1315(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1313(U32.is_lt(c, 13195), c)
+    case False{}:
+      kdec.n1314(U32.is_lt(c, 13197), c)
+
+def kdec.n1316(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1312(U32.is_lt(c, 13192), c)
+    case False{}:
+      kdec.n1315(U32.is_lt(c, 13196), c)
+
+def kdec.n1317(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6D}\u{67}"
+    case False{}:
+      "\u{6B}\u{67}"
+
+def kdec.n1318(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{48}\u{7A}"
+    case False{}:
+      "\u{6B}\u{48}\u{7A}"
+
+def kdec.n1319(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1317(U32.is_lt(c, 13199), c)
+    case False{}:
+      kdec.n1318(U32.is_lt(c, 13201), c)
+
+def kdec.n1320(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4D}\u{48}\u{7A}"
+    case False{}:
+      "\u{47}\u{48}\u{7A}"
+
+def kdec.n1321(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{54}\u{48}\u{7A}"
+    case False{}:
+      "\u{3BC}\u{6C}"
+
+def kdec.n1322(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1320(U32.is_lt(c, 13203), c)
+    case False{}:
+      kdec.n1321(U32.is_lt(c, 13205), c)
+
+def kdec.n1323(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1319(U32.is_lt(c, 13200), c)
+    case False{}:
+      kdec.n1322(U32.is_lt(c, 13204), c)
+
+def kdec.n1324(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1316(U32.is_lt(c, 13194), c)
+    case False{}:
+      kdec.n1323(U32.is_lt(c, 13202), c)
+
+def kdec.n1325(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64}\u{6C}"
+    case False{}:
+      "\u{6B}\u{6C}"
+
+def kdec.n1326(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6D}\u{6C}"
+    case False{}:
+      kdec.n1325(U32.is_lt(c, 13208), c)
+
+def kdec.n1327(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{66}\u{6D}"
+    case False{}:
+      "\u{6E}\u{6D}"
+
+def kdec.n1328(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3BC}\u{6D}"
+    case False{}:
+      "\u{6D}\u{6D}"
+
+def kdec.n1329(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1327(U32.is_lt(c, 13210), c)
+    case False{}:
+      kdec.n1328(U32.is_lt(c, 13212), c)
+
+def kdec.n1330(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1326(U32.is_lt(c, 13207), c)
+    case False{}:
+      kdec.n1329(U32.is_lt(c, 13211), c)
+
+def kdec.n1331(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{63}\u{6D}"
+    case False{}:
+      "\u{6B}\u{6D}"
+
+def kdec.n1332(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6D}\u{6D}\u{32}"
+    case False{}:
+      "\u{63}\u{6D}\u{32}"
+
+def kdec.n1333(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1331(U32.is_lt(c, 13214), c)
+    case False{}:
+      kdec.n1332(U32.is_lt(c, 13216), c)
+
+def kdec.n1334(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6D}\u{32}"
+    case False{}:
+      "\u{6B}\u{6D}\u{32}"
+
+def kdec.n1335(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6D}\u{6D}\u{33}"
+    case False{}:
+      "\u{63}\u{6D}\u{33}"
+
+def kdec.n1336(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1334(U32.is_lt(c, 13218), c)
+    case False{}:
+      kdec.n1335(U32.is_lt(c, 13220), c)
+
+def kdec.n1337(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1333(U32.is_lt(c, 13215), c)
+    case False{}:
+      kdec.n1336(U32.is_lt(c, 13219), c)
+
+def kdec.n1338(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1330(U32.is_lt(c, 13209), c)
+    case False{}:
+      kdec.n1337(U32.is_lt(c, 13217), c)
+
+def kdec.n1339(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1324(U32.is_lt(c, 13198), c)
+    case False{}:
+      kdec.n1338(U32.is_lt(c, 13213), c)
+
+def kdec.n1340(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6B}\u{6D}\u{33}"
+    case False{}:
+      "\u{6D}\u{2215}\u{73}"
+
+def kdec.n1341(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6D}\u{33}"
+    case False{}:
+      kdec.n1340(U32.is_lt(c, 13223), c)
+
+def kdec.n1342(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6D}\u{2215}\u{73}\u{32}"
+    case False{}:
+      "\u{50}\u{61}"
+
+def kdec.n1343(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6B}\u{50}\u{61}"
+    case False{}:
+      "\u{4D}\u{50}\u{61}"
+
+def kdec.n1344(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1342(U32.is_lt(c, 13225), c)
+    case False{}:
+      kdec.n1343(U32.is_lt(c, 13227), c)
+
+def kdec.n1345(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1341(U32.is_lt(c, 13222), c)
+    case False{}:
+      kdec.n1344(U32.is_lt(c, 13226), c)
+
+def kdec.n1346(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{47}\u{50}\u{61}"
+    case False{}:
+      "\u{72}\u{61}\u{64}"
+
+def kdec.n1347(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{72}\u{61}\u{64}\u{2215}\u{73}"
+    case False{}:
+      "\u{72}\u{61}\u{64}\u{2215}\u{73}\u{32}"
+
+def kdec.n1348(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1346(U32.is_lt(c, 13229), c)
+    case False{}:
+      kdec.n1347(U32.is_lt(c, 13231), c)
+
+def kdec.n1349(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{70}\u{73}"
+    case False{}:
+      "\u{6E}\u{73}"
+
+def kdec.n1350(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3BC}\u{73}"
+    case False{}:
+      "\u{6D}\u{73}"
+
+def kdec.n1351(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1349(U32.is_lt(c, 13233), c)
+    case False{}:
+      kdec.n1350(U32.is_lt(c, 13235), c)
+
+def kdec.n1352(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1348(U32.is_lt(c, 13230), c)
+    case False{}:
+      kdec.n1351(U32.is_lt(c, 13234), c)
+
+def kdec.n1353(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1345(U32.is_lt(c, 13224), c)
+    case False{}:
+      kdec.n1352(U32.is_lt(c, 13232), c)
+
+def kdec.n1354(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6E}\u{56}"
+    case False{}:
+      "\u{3BC}\u{56}"
+
+def kdec.n1355(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{70}\u{56}"
+    case False{}:
+      kdec.n1354(U32.is_lt(c, 13238), c)
+
+def kdec.n1356(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6D}\u{56}"
+    case False{}:
+      "\u{6B}\u{56}"
+
+def kdec.n1357(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4D}\u{56}"
+    case False{}:
+      "\u{70}\u{57}"
+
+def kdec.n1358(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1356(U32.is_lt(c, 13240), c)
+    case False{}:
+      kdec.n1357(U32.is_lt(c, 13242), c)
+
+def kdec.n1359(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1355(U32.is_lt(c, 13237), c)
+    case False{}:
+      kdec.n1358(U32.is_lt(c, 13241), c)
+
+def kdec.n1360(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6E}\u{57}"
+    case False{}:
+      "\u{3BC}\u{57}"
+
+def kdec.n1361(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6D}\u{57}"
+    case False{}:
+      "\u{6B}\u{57}"
+
+def kdec.n1362(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1360(U32.is_lt(c, 13244), c)
+    case False{}:
+      kdec.n1361(U32.is_lt(c, 13246), c)
+
+def kdec.n1363(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4D}\u{57}"
+    case False{}:
+      "\u{6B}\u{3A9}"
+
+def kdec.n1364(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4D}\u{3A9}"
+    case False{}:
+      "\u{61}\u{2E}\u{6D}\u{2E}"
+
+def kdec.n1365(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1363(U32.is_lt(c, 13248), c)
+    case False{}:
+      kdec.n1364(U32.is_lt(c, 13250), c)
+
+def kdec.n1366(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1362(U32.is_lt(c, 13245), c)
+    case False{}:
+      kdec.n1365(U32.is_lt(c, 13249), c)
+
+def kdec.n1367(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1359(U32.is_lt(c, 13239), c)
+    case False{}:
+      kdec.n1366(U32.is_lt(c, 13247), c)
+
+def kdec.n1368(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1353(U32.is_lt(c, 13228), c)
+    case False{}:
+      kdec.n1367(U32.is_lt(c, 13243), c)
+
+def kdec.n1369(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1339(U32.is_lt(c, 13206), c)
+    case False{}:
+      kdec.n1368(U32.is_lt(c, 13236), c)
+
+def kdec.n1370(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{63}\u{63}"
+    case False{}:
+      "\u{63}\u{64}"
+
+def kdec.n1371(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{42}\u{71}"
+    case False{}:
+      kdec.n1370(U32.is_lt(c, 13253), c)
+
+def kdec.n1372(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{43}\u{2215}\u{6B}\u{67}"
+    case False{}:
+      "\u{43}\u{6F}\u{2E}"
+
+def kdec.n1373(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64}\u{42}"
+    case False{}:
+      "\u{47}\u{79}"
+
+def kdec.n1374(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1372(U32.is_lt(c, 13255), c)
+    case False{}:
+      kdec.n1373(U32.is_lt(c, 13257), c)
+
+def kdec.n1375(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1371(U32.is_lt(c, 13252), c)
+    case False{}:
+      kdec.n1374(U32.is_lt(c, 13256), c)
+
+def kdec.n1376(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{68}\u{61}"
+    case False{}:
+      "\u{48}\u{50}"
+
+def kdec.n1377(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{69}\u{6E}"
+    case False{}:
+      "\u{4B}\u{4B}"
+
+def kdec.n1378(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1376(U32.is_lt(c, 13259), c)
+    case False{}:
+      kdec.n1377(U32.is_lt(c, 13261), c)
+
+def kdec.n1379(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4B}\u{4D}"
+    case False{}:
+      "\u{6B}\u{74}"
+
+def kdec.n1380(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6C}\u{6D}"
+    case False{}:
+      "\u{6C}\u{6E}"
+
+def kdec.n1381(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1379(U32.is_lt(c, 13263), c)
+    case False{}:
+      kdec.n1380(U32.is_lt(c, 13265), c)
+
+def kdec.n1382(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1378(U32.is_lt(c, 13260), c)
+    case False{}:
+      kdec.n1381(U32.is_lt(c, 13264), c)
+
+def kdec.n1383(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1375(U32.is_lt(c, 13254), c)
+    case False{}:
+      kdec.n1382(U32.is_lt(c, 13262), c)
+
+def kdec.n1384(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6C}\u{78}"
+    case False{}:
+      "\u{6D}\u{62}"
+
+def kdec.n1385(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6C}\u{6F}\u{67}"
+    case False{}:
+      kdec.n1384(U32.is_lt(c, 13268), c)
+
+def kdec.n1386(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6D}\u{69}\u{6C}"
+    case False{}:
+      "\u{6D}\u{6F}\u{6C}"
+
+def kdec.n1387(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{50}\u{48}"
+    case False{}:
+      "\u{70}\u{2E}\u{6D}\u{2E}"
+
+def kdec.n1388(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1386(U32.is_lt(c, 13270), c)
+    case False{}:
+      kdec.n1387(U32.is_lt(c, 13272), c)
+
+def kdec.n1389(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1385(U32.is_lt(c, 13267), c)
+    case False{}:
+      kdec.n1388(U32.is_lt(c, 13271), c)
+
+def kdec.n1390(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{50}\u{50}\u{4D}"
+    case False{}:
+      "\u{50}\u{52}"
+
+def kdec.n1391(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{73}\u{72}"
+    case False{}:
+      "\u{53}\u{76}"
+
+def kdec.n1392(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1390(U32.is_lt(c, 13274), c)
+    case False{}:
+      kdec.n1391(U32.is_lt(c, 13276), c)
+
+def kdec.n1393(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{57}\u{62}"
+    case False{}:
+      "\u{56}\u{2215}\u{6D}"
+
+def kdec.n1394(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{41}\u{2215}\u{6D}"
+    case False{}:
+      "\u{31}\u{65E5}"
+
+def kdec.n1395(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1393(U32.is_lt(c, 13278), c)
+    case False{}:
+      kdec.n1394(U32.is_lt(c, 13280), c)
+
+def kdec.n1396(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1392(U32.is_lt(c, 13275), c)
+    case False{}:
+      kdec.n1395(U32.is_lt(c, 13279), c)
+
+def kdec.n1397(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1389(U32.is_lt(c, 13269), c)
+    case False{}:
+      kdec.n1396(U32.is_lt(c, 13277), c)
+
+def kdec.n1398(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1383(U32.is_lt(c, 13258), c)
+    case False{}:
+      kdec.n1397(U32.is_lt(c, 13273), c)
+
+def kdec.n1399(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{33}\u{65E5}"
+    case False{}:
+      "\u{34}\u{65E5}"
+
+def kdec.n1400(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{32}\u{65E5}"
+    case False{}:
+      kdec.n1399(U32.is_lt(c, 13283), c)
+
+def kdec.n1401(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{35}\u{65E5}"
+    case False{}:
+      "\u{36}\u{65E5}"
+
+def kdec.n1402(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{37}\u{65E5}"
+    case False{}:
+      "\u{38}\u{65E5}"
+
+def kdec.n1403(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1401(U32.is_lt(c, 13285), c)
+    case False{}:
+      kdec.n1402(U32.is_lt(c, 13287), c)
+
+def kdec.n1404(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1400(U32.is_lt(c, 13282), c)
+    case False{}:
+      kdec.n1403(U32.is_lt(c, 13286), c)
+
+def kdec.n1405(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{39}\u{65E5}"
+    case False{}:
+      "\u{31}\u{30}\u{65E5}"
+
+def kdec.n1406(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}\u{31}\u{65E5}"
+    case False{}:
+      "\u{31}\u{32}\u{65E5}"
+
+def kdec.n1407(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1405(U32.is_lt(c, 13289), c)
+    case False{}:
+      kdec.n1406(U32.is_lt(c, 13291), c)
+
+def kdec.n1408(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}\u{33}\u{65E5}"
+    case False{}:
+      "\u{31}\u{34}\u{65E5}"
+
+def kdec.n1409(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}\u{35}\u{65E5}"
+    case False{}:
+      "\u{31}\u{36}\u{65E5}"
+
+def kdec.n1410(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1408(U32.is_lt(c, 13293), c)
+    case False{}:
+      kdec.n1409(U32.is_lt(c, 13295), c)
+
+def kdec.n1411(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1407(U32.is_lt(c, 13290), c)
+    case False{}:
+      kdec.n1410(U32.is_lt(c, 13294), c)
+
+def kdec.n1412(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1404(U32.is_lt(c, 13284), c)
+    case False{}:
+      kdec.n1411(U32.is_lt(c, 13292), c)
+
+def kdec.n1413(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}\u{38}\u{65E5}"
+    case False{}:
+      "\u{31}\u{39}\u{65E5}"
+
+def kdec.n1414(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}\u{37}\u{65E5}"
+    case False{}:
+      kdec.n1413(U32.is_lt(c, 13298), c)
+
+def kdec.n1415(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{32}\u{30}\u{65E5}"
+    case False{}:
+      "\u{32}\u{31}\u{65E5}"
+
+def kdec.n1416(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{32}\u{32}\u{65E5}"
+    case False{}:
+      "\u{32}\u{33}\u{65E5}"
+
+def kdec.n1417(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1415(U32.is_lt(c, 13300), c)
+    case False{}:
+      kdec.n1416(U32.is_lt(c, 13302), c)
+
+def kdec.n1418(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1414(U32.is_lt(c, 13297), c)
+    case False{}:
+      kdec.n1417(U32.is_lt(c, 13301), c)
+
+def kdec.n1419(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{32}\u{34}\u{65E5}"
+    case False{}:
+      "\u{32}\u{35}\u{65E5}"
+
+def kdec.n1420(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{32}\u{36}\u{65E5}"
+    case False{}:
+      "\u{32}\u{37}\u{65E5}"
+
+def kdec.n1421(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1419(U32.is_lt(c, 13304), c)
+    case False{}:
+      kdec.n1420(U32.is_lt(c, 13306), c)
+
+def kdec.n1422(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{32}\u{38}\u{65E5}"
+    case False{}:
+      "\u{32}\u{39}\u{65E5}"
+
+def kdec.n1423(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{33}\u{30}\u{65E5}"
+    case False{}:
+      "\u{33}\u{31}\u{65E5}"
+
+def kdec.n1424(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1422(U32.is_lt(c, 13308), c)
+    case False{}:
+      kdec.n1423(U32.is_lt(c, 13310), c)
+
+def kdec.n1425(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1421(U32.is_lt(c, 13305), c)
+    case False{}:
+      kdec.n1424(U32.is_lt(c, 13309), c)
+
+def kdec.n1426(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1418(U32.is_lt(c, 13299), c)
+    case False{}:
+      kdec.n1425(U32.is_lt(c, 13307), c)
+
+def kdec.n1427(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1412(U32.is_lt(c, 13288), c)
+    case False{}:
+      kdec.n1426(U32.is_lt(c, 13303), c)
+
+def kdec.n1428(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1398(U32.is_lt(c, 13266), c)
+    case False{}:
+      kdec.n1427(U32.is_lt(c, 13296), c)
+
+def kdec.n1429(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1369(U32.is_lt(c, 13221), c)
+    case False{}:
+      kdec.n1428(U32.is_lt(c, 13281), c)
+
+def kdec.n1430(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1310(U32.is_lt(c, 13131), c)
+    case False{}:
+      kdec.n1429(U32.is_lt(c, 13251), c)
+
+def kdec.n1431(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1192(U32.is_lt(c, 12952), c)
+    case False{}:
+      kdec.n1430(U32.is_lt(c, 13191), c)
+
+def kdec.n1432(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{44A}"
+
+def kdec.n1433(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{67}\u{61}\u{6C}"
+    case False{}:
+      kdec.n1432(U32.is_lt(c, 42652), c)
+
+def kdec.n1434(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{44C}"
+    case False{}:
+      dec(c)
+
+def kdec.n1435(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{A76F}"
+    case False{}:
+      dec(c)
+
+def kdec.n1436(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1434(U32.is_lt(c, 42654), c)
+    case False{}:
+      kdec.n1435(U32.is_lt(c, 42865), c)
+
+def kdec.n1437(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1433(U32.is_lt(c, 13312), c)
+    case False{}:
+      kdec.n1436(U32.is_lt(c, 42864), c)
+
+def kdec.n1438(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{43}"
+    case False{}:
+      "\u{46}"
+
+def kdec.n1439(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{53}"
+    case False{}:
+      kdec.n1438(U32.is_lt(c, 42995), c)
+
+def kdec.n1440(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{51}"
+    case False{}:
+      dec(c)
+
+def kdec.n1441(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{126}"
+    case False{}:
+      "\u{153}"
+
+def kdec.n1442(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1440(U32.is_lt(c, 42997), c)
+    case False{}:
+      kdec.n1441(U32.is_lt(c, 43001), c)
+
+def kdec.n1443(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1439(U32.is_lt(c, 42994), c)
+    case False{}:
+      kdec.n1442(U32.is_lt(c, 43000), c)
+
+def kdec.n1444(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1437(U32.is_lt(c, 42653), c)
+    case False{}:
+      kdec.n1443(U32.is_lt(c, 42996), c)
+
+def kdec.n1445(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{A727}"
+    case False{}:
+      "\u{AB37}"
+
+def kdec.n1446(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      kdec.n1445(U32.is_lt(c, 43869), c)
+
+def kdec.n1447(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{26B}"
+    case False{}:
+      "\u{AB52}"
+
+def kdec.n1448(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{28D}"
+
+def kdec.n1449(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1447(U32.is_lt(c, 43871), c)
+    case False{}:
+      kdec.n1448(U32.is_lt(c, 43881), c)
+
+def kdec.n1450(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1446(U32.is_lt(c, 43868), c)
+    case False{}:
+      kdec.n1449(U32.is_lt(c, 43872), c)
+
+def kdec.n1451(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{66}\u{66}"
+
+def kdec.n1452(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{66}\u{69}"
+    case False{}:
+      "\u{66}\u{6C}"
+
+def kdec.n1453(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1451(U32.is_lt(c, 64256), c)
+    case False{}:
+      kdec.n1452(U32.is_lt(c, 64258), c)
+
+def kdec.n1454(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{66}\u{66}\u{69}"
+    case False{}:
+      "\u{66}\u{66}\u{6C}"
+
+def kdec.n1455(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{73}\u{74}"
+    case False{}:
+      dec(c)
+
+def kdec.n1456(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1454(U32.is_lt(c, 64260), c)
+    case False{}:
+      kdec.n1455(U32.is_lt(c, 64263), c)
+
+def kdec.n1457(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1453(U32.is_lt(c, 64257), c)
+    case False{}:
+      kdec.n1456(U32.is_lt(c, 64261), c)
+
+def kdec.n1458(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1450(U32.is_lt(c, 43870), c)
+    case False{}:
+      kdec.n1457(U32.is_lt(c, 64259), c)
+
+def kdec.n1459(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1444(U32.is_lt(c, 42993), c)
+    case False{}:
+      kdec.n1458(U32.is_lt(c, 43882), c)
+
+def kdec.n1460(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{574}\u{565}"
+    case False{}:
+      "\u{574}\u{56B}"
+
+def kdec.n1461(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{574}\u{576}"
+    case False{}:
+      kdec.n1460(U32.is_lt(c, 64277), c)
+
+def kdec.n1462(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{57E}\u{576}"
+    case False{}:
+      "\u{574}\u{56D}"
+
+def kdec.n1463(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{5E2}"
+
+def kdec.n1464(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1462(U32.is_lt(c, 64279), c)
+    case False{}:
+      kdec.n1463(U32.is_lt(c, 64288), c)
+
+def kdec.n1465(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1461(U32.is_lt(c, 64276), c)
+    case False{}:
+      kdec.n1464(U32.is_lt(c, 64280), c)
+
+def kdec.n1466(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5D0}"
+    case False{}:
+      "\u{5D3}"
+
+def kdec.n1467(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5D4}"
+    case False{}:
+      "\u{5DB}"
+
+def kdec.n1468(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1466(U32.is_lt(c, 64290), c)
+    case False{}:
+      kdec.n1467(U32.is_lt(c, 64292), c)
+
+def kdec.n1469(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5DC}"
+    case False{}:
+      "\u{5DD}"
+
+def kdec.n1470(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5E8}"
+    case False{}:
+      "\u{5EA}"
+
+def kdec.n1471(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1469(U32.is_lt(c, 64294), c)
+    case False{}:
+      kdec.n1470(U32.is_lt(c, 64296), c)
+
+def kdec.n1472(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1468(U32.is_lt(c, 64291), c)
+    case False{}:
+      kdec.n1471(U32.is_lt(c, 64295), c)
+
+def kdec.n1473(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1465(U32.is_lt(c, 64278), c)
+    case False{}:
+      kdec.n1472(U32.is_lt(c, 64293), c)
+
+def kdec.n1474(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{5D0}\u{5DC}"
+
+def kdec.n1475(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2B}"
+    case False{}:
+      kdec.n1474(U32.is_lt(c, 64335), c)
+
+def kdec.n1476(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{671}"
+    case False{}:
+      "\u{67B}"
+
+def kdec.n1477(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{67E}"
+    case False{}:
+      "\u{680}"
+
+def kdec.n1478(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1476(U32.is_lt(c, 64338), c)
+    case False{}:
+      kdec.n1477(U32.is_lt(c, 64346), c)
+
+def kdec.n1479(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1475(U32.is_lt(c, 64298), c)
+    case False{}:
+      kdec.n1478(U32.is_lt(c, 64342), c)
+
+def kdec.n1480(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{67A}"
+    case False{}:
+      "\u{67F}"
+
+def kdec.n1481(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{679}"
+    case False{}:
+      "\u{6A4}"
+
+def kdec.n1482(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1480(U32.is_lt(c, 64354), c)
+    case False{}:
+      kdec.n1481(U32.is_lt(c, 64362), c)
+
+def kdec.n1483(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6A6}"
+    case False{}:
+      "\u{684}"
+
+def kdec.n1484(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{683}"
+    case False{}:
+      "\u{686}"
+
+def kdec.n1485(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1483(U32.is_lt(c, 64370), c)
+    case False{}:
+      kdec.n1484(U32.is_lt(c, 64378), c)
+
+def kdec.n1486(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1482(U32.is_lt(c, 64358), c)
+    case False{}:
+      kdec.n1485(U32.is_lt(c, 64374), c)
+
+def kdec.n1487(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1479(U32.is_lt(c, 64336), c)
+    case False{}:
+      kdec.n1486(U32.is_lt(c, 64366), c)
+
+def kdec.n1488(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1473(U32.is_lt(c, 64289), c)
+    case False{}:
+      kdec.n1487(U32.is_lt(c, 64350), c)
+
+def kdec.n1489(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1459(U32.is_lt(c, 43002), c)
+    case False{}:
+      kdec.n1488(U32.is_lt(c, 64297), c)
+
+def kdec.n1490(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{68D}"
+    case False{}:
+      "\u{68C}"
+
+def kdec.n1491(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{687}"
+    case False{}:
+      kdec.n1490(U32.is_lt(c, 64388), c)
+
+def kdec.n1492(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{68E}"
+    case False{}:
+      "\u{688}"
+
+def kdec.n1493(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{698}"
+    case False{}:
+      "\u{691}"
+
+def kdec.n1494(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1492(U32.is_lt(c, 64392), c)
+    case False{}:
+      kdec.n1493(U32.is_lt(c, 64396), c)
+
+def kdec.n1495(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1491(U32.is_lt(c, 64386), c)
+    case False{}:
+      kdec.n1494(U32.is_lt(c, 64394), c)
+
+def kdec.n1496(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6A9}"
+    case False{}:
+      "\u{6AF}"
+
+def kdec.n1497(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6B3}"
+    case False{}:
+      "\u{6B1}"
+
+def kdec.n1498(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1496(U32.is_lt(c, 64402), c)
+    case False{}:
+      kdec.n1497(U32.is_lt(c, 64410), c)
+
+def kdec.n1499(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6BA}"
+    case False{}:
+      "\u{6BB}"
+
+def kdec.n1500(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6D5}\u{654}"
+    case False{}:
+      "\u{6C1}"
+
+def kdec.n1501(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1499(U32.is_lt(c, 64416), c)
+    case False{}:
+      kdec.n1500(U32.is_lt(c, 64422), c)
+
+def kdec.n1502(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1498(U32.is_lt(c, 64406), c)
+    case False{}:
+      kdec.n1501(U32.is_lt(c, 64420), c)
+
+def kdec.n1503(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1495(U32.is_lt(c, 64390), c)
+    case False{}:
+      kdec.n1502(U32.is_lt(c, 64414), c)
+
+def kdec.n1504(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6D2}"
+    case False{}:
+      "\u{6D2}\u{654}"
+
+def kdec.n1505(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6BE}"
+    case False{}:
+      kdec.n1504(U32.is_lt(c, 64432), c)
+
+def kdec.n1506(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{6AD}"
+
+def kdec.n1507(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6C7}"
+    case False{}:
+      "\u{6C6}"
+
+def kdec.n1508(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1506(U32.is_lt(c, 64467), c)
+    case False{}:
+      kdec.n1507(U32.is_lt(c, 64473), c)
+
+def kdec.n1509(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1505(U32.is_lt(c, 64430), c)
+    case False{}:
+      kdec.n1508(U32.is_lt(c, 64471), c)
+
+def kdec.n1510(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6C8}"
+    case False{}:
+      "\u{6C7}\u{674}"
+
+def kdec.n1511(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6CB}"
+    case False{}:
+      "\u{6C5}"
+
+def kdec.n1512(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1510(U32.is_lt(c, 64477), c)
+    case False{}:
+      kdec.n1511(U32.is_lt(c, 64480), c)
+
+def kdec.n1513(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6C9}"
+    case False{}:
+      "\u{6D0}"
+
+def kdec.n1514(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{649}"
+    case False{}:
+      "\u{64A}\u{654}\u{627}"
+
+def kdec.n1515(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1513(U32.is_lt(c, 64484), c)
+    case False{}:
+      kdec.n1514(U32.is_lt(c, 64490), c)
+
+def kdec.n1516(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1512(U32.is_lt(c, 64478), c)
+    case False{}:
+      kdec.n1515(U32.is_lt(c, 64488), c)
+
+def kdec.n1517(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1509(U32.is_lt(c, 64434), c)
+    case False{}:
+      kdec.n1516(U32.is_lt(c, 64482), c)
+
+def kdec.n1518(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1503(U32.is_lt(c, 64398), c)
+    case False{}:
+      kdec.n1517(U32.is_lt(c, 64475), c)
+
+def kdec.n1519(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64A}\u{654}\u{648}"
+    case False{}:
+      "\u{64A}\u{654}\u{6C7}"
+
+def kdec.n1520(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64A}\u{654}\u{6D5}"
+    case False{}:
+      kdec.n1519(U32.is_lt(c, 64496), c)
+
+def kdec.n1521(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64A}\u{654}\u{6C6}"
+    case False{}:
+      "\u{64A}\u{654}\u{6C8}"
+
+def kdec.n1522(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64A}\u{654}\u{6D0}"
+    case False{}:
+      "\u{64A}\u{654}\u{649}"
+
+def kdec.n1523(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1521(U32.is_lt(c, 64500), c)
+    case False{}:
+      kdec.n1522(U32.is_lt(c, 64505), c)
+
+def kdec.n1524(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1520(U32.is_lt(c, 64494), c)
+    case False{}:
+      kdec.n1523(U32.is_lt(c, 64502), c)
+
+def kdec.n1525(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6CC}"
+    case False{}:
+      "\u{64A}\u{654}\u{62C}"
+
+def kdec.n1526(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64A}\u{654}\u{62D}"
+    case False{}:
+      "\u{64A}\u{654}\u{645}"
+
+def kdec.n1527(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1525(U32.is_lt(c, 64512), c)
+    case False{}:
+      kdec.n1526(U32.is_lt(c, 64514), c)
+
+def kdec.n1528(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64A}\u{654}\u{649}"
+    case False{}:
+      "\u{64A}\u{654}\u{64A}"
+
+def kdec.n1529(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{628}\u{62C}"
+    case False{}:
+      "\u{628}\u{62D}"
+
+def kdec.n1530(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1528(U32.is_lt(c, 64516), c)
+    case False{}:
+      kdec.n1529(U32.is_lt(c, 64518), c)
+
+def kdec.n1531(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1527(U32.is_lt(c, 64513), c)
+    case False{}:
+      kdec.n1530(U32.is_lt(c, 64517), c)
+
+def kdec.n1532(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1524(U32.is_lt(c, 64498), c)
+    case False{}:
+      kdec.n1531(U32.is_lt(c, 64515), c)
+
+def kdec.n1533(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{628}\u{645}"
+    case False{}:
+      "\u{628}\u{649}"
+
+def kdec.n1534(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{628}\u{62E}"
+    case False{}:
+      kdec.n1533(U32.is_lt(c, 64521), c)
+
+def kdec.n1535(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{628}\u{64A}"
+    case False{}:
+      "\u{62A}\u{62C}"
+
+def kdec.n1536(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62A}\u{62D}"
+    case False{}:
+      "\u{62A}\u{62E}"
+
+def kdec.n1537(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1535(U32.is_lt(c, 64523), c)
+    case False{}:
+      kdec.n1536(U32.is_lt(c, 64525), c)
+
+def kdec.n1538(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1534(U32.is_lt(c, 64520), c)
+    case False{}:
+      kdec.n1537(U32.is_lt(c, 64524), c)
+
+def kdec.n1539(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62A}\u{645}"
+    case False{}:
+      "\u{62A}\u{649}"
+
+def kdec.n1540(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62A}\u{64A}"
+    case False{}:
+      "\u{62B}\u{62C}"
+
+def kdec.n1541(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1539(U32.is_lt(c, 64527), c)
+    case False{}:
+      kdec.n1540(U32.is_lt(c, 64529), c)
+
+def kdec.n1542(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62B}\u{645}"
+    case False{}:
+      "\u{62B}\u{649}"
+
+def kdec.n1543(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62B}\u{64A}"
+    case False{}:
+      "\u{62C}\u{62D}"
+
+def kdec.n1544(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1542(U32.is_lt(c, 64531), c)
+    case False{}:
+      kdec.n1543(U32.is_lt(c, 64533), c)
+
+def kdec.n1545(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1541(U32.is_lt(c, 64528), c)
+    case False{}:
+      kdec.n1544(U32.is_lt(c, 64532), c)
+
+def kdec.n1546(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1538(U32.is_lt(c, 64522), c)
+    case False{}:
+      kdec.n1545(U32.is_lt(c, 64530), c)
+
+def kdec.n1547(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1532(U32.is_lt(c, 64508), c)
+    case False{}:
+      kdec.n1546(U32.is_lt(c, 64526), c)
+
+def kdec.n1548(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1518(U32.is_lt(c, 64426), c)
+    case False{}:
+      kdec.n1547(U32.is_lt(c, 64519), c)
+
+def kdec.n1549(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1489(U32.is_lt(c, 64275), c)
+    case False{}:
+      kdec.n1548(U32.is_lt(c, 64492), c)
+
+def kdec.n1550(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62D}\u{62C}"
+    case False{}:
+      "\u{62D}\u{645}"
+
+def kdec.n1551(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62C}\u{645}"
+    case False{}:
+      kdec.n1550(U32.is_lt(c, 64536), c)
+
+def kdec.n1552(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62E}\u{62C}"
+    case False{}:
+      "\u{62E}\u{62D}"
+
+def kdec.n1553(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62E}\u{645}"
+    case False{}:
+      "\u{633}\u{62C}"
+
+def kdec.n1554(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1552(U32.is_lt(c, 64538), c)
+    case False{}:
+      kdec.n1553(U32.is_lt(c, 64540), c)
+
+def kdec.n1555(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1551(U32.is_lt(c, 64535), c)
+    case False{}:
+      kdec.n1554(U32.is_lt(c, 64539), c)
+
+def kdec.n1556(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{633}\u{62D}"
+    case False{}:
+      "\u{633}\u{62E}"
+
+def kdec.n1557(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{633}\u{645}"
+    case False{}:
+      "\u{635}\u{62D}"
+
+def kdec.n1558(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1556(U32.is_lt(c, 64542), c)
+    case False{}:
+      kdec.n1557(U32.is_lt(c, 64544), c)
+
+def kdec.n1559(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{635}\u{645}"
+    case False{}:
+      "\u{636}\u{62C}"
+
+def kdec.n1560(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{636}\u{62D}"
+    case False{}:
+      "\u{636}\u{62E}"
+
+def kdec.n1561(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1559(U32.is_lt(c, 64546), c)
+    case False{}:
+      kdec.n1560(U32.is_lt(c, 64548), c)
+
+def kdec.n1562(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1558(U32.is_lt(c, 64543), c)
+    case False{}:
+      kdec.n1561(U32.is_lt(c, 64547), c)
+
+def kdec.n1563(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1555(U32.is_lt(c, 64537), c)
+    case False{}:
+      kdec.n1562(U32.is_lt(c, 64545), c)
+
+def kdec.n1564(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{637}\u{62D}"
+    case False{}:
+      "\u{637}\u{645}"
+
+def kdec.n1565(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{636}\u{645}"
+    case False{}:
+      kdec.n1564(U32.is_lt(c, 64551), c)
+
+def kdec.n1566(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{638}\u{645}"
+    case False{}:
+      "\u{639}\u{62C}"
+
+def kdec.n1567(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{639}\u{645}"
+    case False{}:
+      "\u{63A}\u{62C}"
+
+def kdec.n1568(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1566(U32.is_lt(c, 64553), c)
+    case False{}:
+      kdec.n1567(U32.is_lt(c, 64555), c)
+
+def kdec.n1569(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1565(U32.is_lt(c, 64550), c)
+    case False{}:
+      kdec.n1568(U32.is_lt(c, 64554), c)
+
+def kdec.n1570(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{63A}\u{645}"
+    case False{}:
+      "\u{641}\u{62C}"
+
+def kdec.n1571(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{641}\u{62D}"
+    case False{}:
+      "\u{641}\u{62E}"
+
+def kdec.n1572(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1570(U32.is_lt(c, 64557), c)
+    case False{}:
+      kdec.n1571(U32.is_lt(c, 64559), c)
+
+def kdec.n1573(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{641}\u{645}"
+    case False{}:
+      "\u{641}\u{649}"
+
+def kdec.n1574(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{641}\u{64A}"
+    case False{}:
+      "\u{642}\u{62D}"
+
+def kdec.n1575(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1573(U32.is_lt(c, 64561), c)
+    case False{}:
+      kdec.n1574(U32.is_lt(c, 64563), c)
+
+def kdec.n1576(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1572(U32.is_lt(c, 64558), c)
+    case False{}:
+      kdec.n1575(U32.is_lt(c, 64562), c)
+
+def kdec.n1577(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1569(U32.is_lt(c, 64552), c)
+    case False{}:
+      kdec.n1576(U32.is_lt(c, 64560), c)
+
+def kdec.n1578(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1563(U32.is_lt(c, 64541), c)
+    case False{}:
+      kdec.n1577(U32.is_lt(c, 64556), c)
+
+def kdec.n1579(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{642}\u{649}"
+    case False{}:
+      "\u{642}\u{64A}"
+
+def kdec.n1580(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{642}\u{645}"
+    case False{}:
+      kdec.n1579(U32.is_lt(c, 64566), c)
+
+def kdec.n1581(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{643}\u{627}"
+    case False{}:
+      "\u{643}\u{62C}"
+
+def kdec.n1582(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{643}\u{62D}"
+    case False{}:
+      "\u{643}\u{62E}"
+
+def kdec.n1583(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1581(U32.is_lt(c, 64568), c)
+    case False{}:
+      kdec.n1582(U32.is_lt(c, 64570), c)
+
+def kdec.n1584(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1580(U32.is_lt(c, 64565), c)
+    case False{}:
+      kdec.n1583(U32.is_lt(c, 64569), c)
+
+def kdec.n1585(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{643}\u{644}"
+    case False{}:
+      "\u{643}\u{645}"
+
+def kdec.n1586(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{643}\u{649}"
+    case False{}:
+      "\u{643}\u{64A}"
+
+def kdec.n1587(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1585(U32.is_lt(c, 64572), c)
+    case False{}:
+      kdec.n1586(U32.is_lt(c, 64574), c)
+
+def kdec.n1588(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{644}\u{62C}"
+    case False{}:
+      "\u{644}\u{62D}"
+
+def kdec.n1589(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{644}\u{62E}"
+    case False{}:
+      "\u{644}\u{645}"
+
+def kdec.n1590(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1588(U32.is_lt(c, 64576), c)
+    case False{}:
+      kdec.n1589(U32.is_lt(c, 64578), c)
+
+def kdec.n1591(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1587(U32.is_lt(c, 64573), c)
+    case False{}:
+      kdec.n1590(U32.is_lt(c, 64577), c)
+
+def kdec.n1592(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1584(U32.is_lt(c, 64567), c)
+    case False{}:
+      kdec.n1591(U32.is_lt(c, 64575), c)
+
+def kdec.n1593(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{644}\u{64A}"
+    case False{}:
+      "\u{645}\u{62C}"
+
+def kdec.n1594(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{644}\u{649}"
+    case False{}:
+      kdec.n1593(U32.is_lt(c, 64581), c)
+
+def kdec.n1595(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{645}\u{62D}"
+    case False{}:
+      "\u{645}\u{62E}"
+
+def kdec.n1596(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{645}\u{645}"
+    case False{}:
+      "\u{645}\u{649}"
+
+def kdec.n1597(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1595(U32.is_lt(c, 64583), c)
+    case False{}:
+      kdec.n1596(U32.is_lt(c, 64585), c)
+
+def kdec.n1598(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1594(U32.is_lt(c, 64580), c)
+    case False{}:
+      kdec.n1597(U32.is_lt(c, 64584), c)
+
+def kdec.n1599(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{645}\u{64A}"
+    case False{}:
+      "\u{646}\u{62C}"
+
+def kdec.n1600(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{646}\u{62D}"
+    case False{}:
+      "\u{646}\u{62E}"
+
+def kdec.n1601(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1599(U32.is_lt(c, 64587), c)
+    case False{}:
+      kdec.n1600(U32.is_lt(c, 64589), c)
+
+def kdec.n1602(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{646}\u{645}"
+    case False{}:
+      "\u{646}\u{649}"
+
+def kdec.n1603(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{646}\u{64A}"
+    case False{}:
+      "\u{647}\u{62C}"
+
+def kdec.n1604(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1602(U32.is_lt(c, 64591), c)
+    case False{}:
+      kdec.n1603(U32.is_lt(c, 64593), c)
+
+def kdec.n1605(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1601(U32.is_lt(c, 64588), c)
+    case False{}:
+      kdec.n1604(U32.is_lt(c, 64592), c)
+
+def kdec.n1606(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1598(U32.is_lt(c, 64582), c)
+    case False{}:
+      kdec.n1605(U32.is_lt(c, 64590), c)
+
+def kdec.n1607(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1592(U32.is_lt(c, 64571), c)
+    case False{}:
+      kdec.n1606(U32.is_lt(c, 64586), c)
+
+def kdec.n1608(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1578(U32.is_lt(c, 64549), c)
+    case False{}:
+      kdec.n1607(U32.is_lt(c, 64579), c)
+
+def kdec.n1609(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{647}\u{649}"
+    case False{}:
+      "\u{647}\u{64A}"
+
+def kdec.n1610(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{647}\u{645}"
+    case False{}:
+      kdec.n1609(U32.is_lt(c, 64596), c)
+
+def kdec.n1611(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64A}\u{62C}"
+    case False{}:
+      "\u{64A}\u{62D}"
+
+def kdec.n1612(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64A}\u{62E}"
+    case False{}:
+      "\u{64A}\u{645}"
+
+def kdec.n1613(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1611(U32.is_lt(c, 64598), c)
+    case False{}:
+      kdec.n1612(U32.is_lt(c, 64600), c)
+
+def kdec.n1614(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1610(U32.is_lt(c, 64595), c)
+    case False{}:
+      kdec.n1613(U32.is_lt(c, 64599), c)
+
+def kdec.n1615(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64A}\u{649}"
+    case False{}:
+      "\u{64A}\u{64A}"
+
+def kdec.n1616(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{630}\u{670}"
+    case False{}:
+      "\u{631}\u{670}"
+
+def kdec.n1617(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1615(U32.is_lt(c, 64602), c)
+    case False{}:
+      kdec.n1616(U32.is_lt(c, 64604), c)
+
+def kdec.n1618(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{649}\u{670}"
+    case False{}:
+      "\u{20}\u{64C}\u{651}"
+
+def kdec.n1619(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{20}\u{64D}\u{651}"
+    case False{}:
+      "\u{20}\u{64E}\u{651}"
+
+def kdec.n1620(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1618(U32.is_lt(c, 64606), c)
+    case False{}:
+      kdec.n1619(U32.is_lt(c, 64608), c)
+
+def kdec.n1621(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1617(U32.is_lt(c, 64603), c)
+    case False{}:
+      kdec.n1620(U32.is_lt(c, 64607), c)
+
+def kdec.n1622(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1614(U32.is_lt(c, 64597), c)
+    case False{}:
+      kdec.n1621(U32.is_lt(c, 64605), c)
+
+def kdec.n1623(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{20}\u{650}\u{651}"
+    case False{}:
+      "\u{20}\u{651}\u{670}"
+
+def kdec.n1624(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{20}\u{64F}\u{651}"
+    case False{}:
+      kdec.n1623(U32.is_lt(c, 64611), c)
+
+def kdec.n1625(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64A}\u{654}\u{631}"
+    case False{}:
+      "\u{64A}\u{654}\u{632}"
+
+def kdec.n1626(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64A}\u{654}\u{645}"
+    case False{}:
+      "\u{64A}\u{654}\u{646}"
+
+def kdec.n1627(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1625(U32.is_lt(c, 64613), c)
+    case False{}:
+      kdec.n1626(U32.is_lt(c, 64615), c)
+
+def kdec.n1628(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1624(U32.is_lt(c, 64610), c)
+    case False{}:
+      kdec.n1627(U32.is_lt(c, 64614), c)
+
+def kdec.n1629(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64A}\u{654}\u{649}"
+    case False{}:
+      "\u{64A}\u{654}\u{64A}"
+
+def kdec.n1630(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{628}\u{631}"
+    case False{}:
+      "\u{628}\u{632}"
+
+def kdec.n1631(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1629(U32.is_lt(c, 64617), c)
+    case False{}:
+      kdec.n1630(U32.is_lt(c, 64619), c)
+
+def kdec.n1632(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{628}\u{645}"
+    case False{}:
+      "\u{628}\u{646}"
+
+def kdec.n1633(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{628}\u{649}"
+    case False{}:
+      "\u{628}\u{64A}"
+
+def kdec.n1634(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1632(U32.is_lt(c, 64621), c)
+    case False{}:
+      kdec.n1633(U32.is_lt(c, 64623), c)
+
+def kdec.n1635(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1631(U32.is_lt(c, 64618), c)
+    case False{}:
+      kdec.n1634(U32.is_lt(c, 64622), c)
+
+def kdec.n1636(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1628(U32.is_lt(c, 64612), c)
+    case False{}:
+      kdec.n1635(U32.is_lt(c, 64620), c)
+
+def kdec.n1637(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1622(U32.is_lt(c, 64601), c)
+    case False{}:
+      kdec.n1636(U32.is_lt(c, 64616), c)
+
+def kdec.n1638(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62A}\u{632}"
+    case False{}:
+      "\u{62A}\u{645}"
+
+def kdec.n1639(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62A}\u{631}"
+    case False{}:
+      kdec.n1638(U32.is_lt(c, 64626), c)
+
+def kdec.n1640(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62A}\u{646}"
+    case False{}:
+      "\u{62A}\u{649}"
+
+def kdec.n1641(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62A}\u{64A}"
+    case False{}:
+      "\u{62B}\u{631}"
+
+def kdec.n1642(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1640(U32.is_lt(c, 64628), c)
+    case False{}:
+      kdec.n1641(U32.is_lt(c, 64630), c)
+
+def kdec.n1643(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1639(U32.is_lt(c, 64625), c)
+    case False{}:
+      kdec.n1642(U32.is_lt(c, 64629), c)
+
+def kdec.n1644(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62B}\u{632}"
+    case False{}:
+      "\u{62B}\u{645}"
+
+def kdec.n1645(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62B}\u{646}"
+    case False{}:
+      "\u{62B}\u{649}"
+
+def kdec.n1646(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1644(U32.is_lt(c, 64632), c)
+    case False{}:
+      kdec.n1645(U32.is_lt(c, 64634), c)
+
+def kdec.n1647(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62B}\u{64A}"
+    case False{}:
+      "\u{641}\u{649}"
+
+def kdec.n1648(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{641}\u{64A}"
+    case False{}:
+      "\u{642}\u{649}"
+
+def kdec.n1649(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1647(U32.is_lt(c, 64636), c)
+    case False{}:
+      kdec.n1648(U32.is_lt(c, 64638), c)
+
+def kdec.n1650(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1646(U32.is_lt(c, 64633), c)
+    case False{}:
+      kdec.n1649(U32.is_lt(c, 64637), c)
+
+def kdec.n1651(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1643(U32.is_lt(c, 64627), c)
+    case False{}:
+      kdec.n1650(U32.is_lt(c, 64635), c)
+
+def kdec.n1652(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{643}\u{627}"
+    case False{}:
+      "\u{643}\u{644}"
+
+def kdec.n1653(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{642}\u{64A}"
+    case False{}:
+      kdec.n1652(U32.is_lt(c, 64641), c)
+
+def kdec.n1654(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{643}\u{645}"
+    case False{}:
+      "\u{643}\u{649}"
+
+def kdec.n1655(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{643}\u{64A}"
+    case False{}:
+      "\u{644}\u{645}"
+
+def kdec.n1656(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1654(U32.is_lt(c, 64643), c)
+    case False{}:
+      kdec.n1655(U32.is_lt(c, 64645), c)
+
+def kdec.n1657(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1653(U32.is_lt(c, 64640), c)
+    case False{}:
+      kdec.n1656(U32.is_lt(c, 64644), c)
+
+def kdec.n1658(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{644}\u{649}"
+    case False{}:
+      "\u{644}\u{64A}"
+
+def kdec.n1659(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{645}\u{627}"
+    case False{}:
+      "\u{645}\u{645}"
+
+def kdec.n1660(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1658(U32.is_lt(c, 64647), c)
+    case False{}:
+      kdec.n1659(U32.is_lt(c, 64649), c)
+
+def kdec.n1661(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{646}\u{631}"
+    case False{}:
+      "\u{646}\u{632}"
+
+def kdec.n1662(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{646}\u{645}"
+    case False{}:
+      "\u{646}\u{646}"
+
+def kdec.n1663(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1661(U32.is_lt(c, 64651), c)
+    case False{}:
+      kdec.n1662(U32.is_lt(c, 64653), c)
+
+def kdec.n1664(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1660(U32.is_lt(c, 64648), c)
+    case False{}:
+      kdec.n1663(U32.is_lt(c, 64652), c)
+
+def kdec.n1665(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1657(U32.is_lt(c, 64642), c)
+    case False{}:
+      kdec.n1664(U32.is_lt(c, 64650), c)
+
+def kdec.n1666(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1651(U32.is_lt(c, 64631), c)
+    case False{}:
+      kdec.n1665(U32.is_lt(c, 64646), c)
+
+def kdec.n1667(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1637(U32.is_lt(c, 64609), c)
+    case False{}:
+      kdec.n1666(U32.is_lt(c, 64639), c)
+
+def kdec.n1668(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1608(U32.is_lt(c, 64564), c)
+    case False{}:
+      kdec.n1667(U32.is_lt(c, 64624), c)
+
+def kdec.n1669(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1549(U32.is_lt(c, 64382), c)
+    case False{}:
+      kdec.n1668(U32.is_lt(c, 64594), c)
+
+def kdec.n1670(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{646}\u{64A}"
+    case False{}:
+      "\u{649}\u{670}"
+
+def kdec.n1671(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{646}\u{649}"
+    case False{}:
+      kdec.n1670(U32.is_lt(c, 64656), c)
+
+def kdec.n1672(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64A}\u{631}"
+    case False{}:
+      "\u{64A}\u{632}"
+
+def kdec.n1673(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64A}\u{645}"
+    case False{}:
+      "\u{64A}\u{646}"
+
+def kdec.n1674(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1672(U32.is_lt(c, 64658), c)
+    case False{}:
+      kdec.n1673(U32.is_lt(c, 64660), c)
+
+def kdec.n1675(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1671(U32.is_lt(c, 64655), c)
+    case False{}:
+      kdec.n1674(U32.is_lt(c, 64659), c)
+
+def kdec.n1676(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64A}\u{649}"
+    case False{}:
+      "\u{64A}\u{64A}"
+
+def kdec.n1677(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64A}\u{654}\u{62C}"
+    case False{}:
+      "\u{64A}\u{654}\u{62D}"
+
+def kdec.n1678(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1676(U32.is_lt(c, 64662), c)
+    case False{}:
+      kdec.n1677(U32.is_lt(c, 64664), c)
+
+def kdec.n1679(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64A}\u{654}\u{62E}"
+    case False{}:
+      "\u{64A}\u{654}\u{645}"
+
+def kdec.n1680(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64A}\u{654}\u{647}"
+    case False{}:
+      "\u{628}\u{62C}"
+
+def kdec.n1681(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1679(U32.is_lt(c, 64666), c)
+    case False{}:
+      kdec.n1680(U32.is_lt(c, 64668), c)
+
+def kdec.n1682(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1678(U32.is_lt(c, 64663), c)
+    case False{}:
+      kdec.n1681(U32.is_lt(c, 64667), c)
+
+def kdec.n1683(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1675(U32.is_lt(c, 64657), c)
+    case False{}:
+      kdec.n1682(U32.is_lt(c, 64665), c)
+
+def kdec.n1684(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{628}\u{62E}"
+    case False{}:
+      "\u{628}\u{645}"
+
+def kdec.n1685(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{628}\u{62D}"
+    case False{}:
+      kdec.n1684(U32.is_lt(c, 64671), c)
+
+def kdec.n1686(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{628}\u{647}"
+    case False{}:
+      "\u{62A}\u{62C}"
+
+def kdec.n1687(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62A}\u{62D}"
+    case False{}:
+      "\u{62A}\u{62E}"
+
+def kdec.n1688(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1686(U32.is_lt(c, 64673), c)
+    case False{}:
+      kdec.n1687(U32.is_lt(c, 64675), c)
+
+def kdec.n1689(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1685(U32.is_lt(c, 64670), c)
+    case False{}:
+      kdec.n1688(U32.is_lt(c, 64674), c)
+
+def kdec.n1690(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62A}\u{645}"
+    case False{}:
+      "\u{62A}\u{647}"
+
+def kdec.n1691(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62B}\u{645}"
+    case False{}:
+      "\u{62C}\u{62D}"
+
+def kdec.n1692(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1690(U32.is_lt(c, 64677), c)
+    case False{}:
+      kdec.n1691(U32.is_lt(c, 64679), c)
+
+def kdec.n1693(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62C}\u{645}"
+    case False{}:
+      "\u{62D}\u{62C}"
+
+def kdec.n1694(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62D}\u{645}"
+    case False{}:
+      "\u{62E}\u{62C}"
+
+def kdec.n1695(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1693(U32.is_lt(c, 64681), c)
+    case False{}:
+      kdec.n1694(U32.is_lt(c, 64683), c)
+
+def kdec.n1696(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1692(U32.is_lt(c, 64678), c)
+    case False{}:
+      kdec.n1695(U32.is_lt(c, 64682), c)
+
+def kdec.n1697(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1689(U32.is_lt(c, 64672), c)
+    case False{}:
+      kdec.n1696(U32.is_lt(c, 64680), c)
+
+def kdec.n1698(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1683(U32.is_lt(c, 64661), c)
+    case False{}:
+      kdec.n1697(U32.is_lt(c, 64676), c)
+
+def kdec.n1699(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{633}\u{62C}"
+    case False{}:
+      "\u{633}\u{62D}"
+
+def kdec.n1700(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62E}\u{645}"
+    case False{}:
+      kdec.n1699(U32.is_lt(c, 64686), c)
+
+def kdec.n1701(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{633}\u{62E}"
+    case False{}:
+      "\u{633}\u{645}"
+
+def kdec.n1702(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{635}\u{62D}"
+    case False{}:
+      "\u{635}\u{62E}"
+
+def kdec.n1703(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1701(U32.is_lt(c, 64688), c)
+    case False{}:
+      kdec.n1702(U32.is_lt(c, 64690), c)
+
+def kdec.n1704(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1700(U32.is_lt(c, 64685), c)
+    case False{}:
+      kdec.n1703(U32.is_lt(c, 64689), c)
+
+def kdec.n1705(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{635}\u{645}"
+    case False{}:
+      "\u{636}\u{62C}"
+
+def kdec.n1706(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{636}\u{62D}"
+    case False{}:
+      "\u{636}\u{62E}"
+
+def kdec.n1707(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1705(U32.is_lt(c, 64692), c)
+    case False{}:
+      kdec.n1706(U32.is_lt(c, 64694), c)
+
+def kdec.n1708(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{636}\u{645}"
+    case False{}:
+      "\u{637}\u{62D}"
+
+def kdec.n1709(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{638}\u{645}"
+    case False{}:
+      "\u{639}\u{62C}"
+
+def kdec.n1710(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1708(U32.is_lt(c, 64696), c)
+    case False{}:
+      kdec.n1709(U32.is_lt(c, 64698), c)
+
+def kdec.n1711(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1707(U32.is_lt(c, 64693), c)
+    case False{}:
+      kdec.n1710(U32.is_lt(c, 64697), c)
+
+def kdec.n1712(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1704(U32.is_lt(c, 64687), c)
+    case False{}:
+      kdec.n1711(U32.is_lt(c, 64695), c)
+
+def kdec.n1713(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{63A}\u{62C}"
+    case False{}:
+      "\u{63A}\u{645}"
+
+def kdec.n1714(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{639}\u{645}"
+    case False{}:
+      kdec.n1713(U32.is_lt(c, 64701), c)
+
+def kdec.n1715(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{641}\u{62C}"
+    case False{}:
+      "\u{641}\u{62D}"
+
+def kdec.n1716(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{641}\u{62E}"
+    case False{}:
+      "\u{641}\u{645}"
+
+def kdec.n1717(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1715(U32.is_lt(c, 64703), c)
+    case False{}:
+      kdec.n1716(U32.is_lt(c, 64705), c)
+
+def kdec.n1718(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1714(U32.is_lt(c, 64700), c)
+    case False{}:
+      kdec.n1717(U32.is_lt(c, 64704), c)
+
+def kdec.n1719(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{642}\u{62D}"
+    case False{}:
+      "\u{642}\u{645}"
+
+def kdec.n1720(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{643}\u{62C}"
+    case False{}:
+      "\u{643}\u{62D}"
+
+def kdec.n1721(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1719(U32.is_lt(c, 64707), c)
+    case False{}:
+      kdec.n1720(U32.is_lt(c, 64709), c)
+
+def kdec.n1722(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{643}\u{62E}"
+    case False{}:
+      "\u{643}\u{644}"
+
+def kdec.n1723(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{643}\u{645}"
+    case False{}:
+      "\u{644}\u{62C}"
+
+def kdec.n1724(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1722(U32.is_lt(c, 64711), c)
+    case False{}:
+      kdec.n1723(U32.is_lt(c, 64713), c)
+
+def kdec.n1725(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1721(U32.is_lt(c, 64708), c)
+    case False{}:
+      kdec.n1724(U32.is_lt(c, 64712), c)
+
+def kdec.n1726(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1718(U32.is_lt(c, 64702), c)
+    case False{}:
+      kdec.n1725(U32.is_lt(c, 64710), c)
+
+def kdec.n1727(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1712(U32.is_lt(c, 64691), c)
+    case False{}:
+      kdec.n1726(U32.is_lt(c, 64706), c)
+
+def kdec.n1728(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1698(U32.is_lt(c, 64669), c)
+    case False{}:
+      kdec.n1727(U32.is_lt(c, 64699), c)
+
+def kdec.n1729(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{644}\u{62E}"
+    case False{}:
+      "\u{644}\u{645}"
+
+def kdec.n1730(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{644}\u{62D}"
+    case False{}:
+      kdec.n1729(U32.is_lt(c, 64716), c)
+
+def kdec.n1731(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{644}\u{647}"
+    case False{}:
+      "\u{645}\u{62C}"
+
+def kdec.n1732(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{645}\u{62D}"
+    case False{}:
+      "\u{645}\u{62E}"
+
+def kdec.n1733(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1731(U32.is_lt(c, 64718), c)
+    case False{}:
+      kdec.n1732(U32.is_lt(c, 64720), c)
+
+def kdec.n1734(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1730(U32.is_lt(c, 64715), c)
+    case False{}:
+      kdec.n1733(U32.is_lt(c, 64719), c)
+
+def kdec.n1735(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{645}\u{645}"
+    case False{}:
+      "\u{646}\u{62C}"
+
+def kdec.n1736(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{646}\u{62D}"
+    case False{}:
+      "\u{646}\u{62E}"
+
+def kdec.n1737(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1735(U32.is_lt(c, 64722), c)
+    case False{}:
+      kdec.n1736(U32.is_lt(c, 64724), c)
+
+def kdec.n1738(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{646}\u{645}"
+    case False{}:
+      "\u{646}\u{647}"
+
+def kdec.n1739(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{647}\u{62C}"
+    case False{}:
+      "\u{647}\u{645}"
+
+def kdec.n1740(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1738(U32.is_lt(c, 64726), c)
+    case False{}:
+      kdec.n1739(U32.is_lt(c, 64728), c)
+
+def kdec.n1741(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1737(U32.is_lt(c, 64723), c)
+    case False{}:
+      kdec.n1740(U32.is_lt(c, 64727), c)
+
+def kdec.n1742(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1734(U32.is_lt(c, 64717), c)
+    case False{}:
+      kdec.n1741(U32.is_lt(c, 64725), c)
+
+def kdec.n1743(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64A}\u{62C}"
+    case False{}:
+      "\u{64A}\u{62D}"
+
+def kdec.n1744(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{647}\u{670}"
+    case False{}:
+      kdec.n1743(U32.is_lt(c, 64731), c)
+
+def kdec.n1745(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64A}\u{62E}"
+    case False{}:
+      "\u{64A}\u{645}"
+
+def kdec.n1746(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64A}\u{647}"
+    case False{}:
+      "\u{64A}\u{654}\u{645}"
+
+def kdec.n1747(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1745(U32.is_lt(c, 64733), c)
+    case False{}:
+      kdec.n1746(U32.is_lt(c, 64735), c)
+
+def kdec.n1748(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1744(U32.is_lt(c, 64730), c)
+    case False{}:
+      kdec.n1747(U32.is_lt(c, 64734), c)
+
+def kdec.n1749(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64A}\u{654}\u{647}"
+    case False{}:
+      "\u{628}\u{645}"
+
+def kdec.n1750(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{628}\u{647}"
+    case False{}:
+      "\u{62A}\u{645}"
+
+def kdec.n1751(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1749(U32.is_lt(c, 64737), c)
+    case False{}:
+      kdec.n1750(U32.is_lt(c, 64739), c)
+
+def kdec.n1752(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62A}\u{647}"
+    case False{}:
+      "\u{62B}\u{645}"
+
+def kdec.n1753(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62B}\u{647}"
+    case False{}:
+      "\u{633}\u{645}"
+
+def kdec.n1754(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1752(U32.is_lt(c, 64741), c)
+    case False{}:
+      kdec.n1753(U32.is_lt(c, 64743), c)
+
+def kdec.n1755(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1751(U32.is_lt(c, 64738), c)
+    case False{}:
+      kdec.n1754(U32.is_lt(c, 64742), c)
+
+def kdec.n1756(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1748(U32.is_lt(c, 64732), c)
+    case False{}:
+      kdec.n1755(U32.is_lt(c, 64740), c)
+
+def kdec.n1757(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1742(U32.is_lt(c, 64721), c)
+    case False{}:
+      kdec.n1756(U32.is_lt(c, 64736), c)
+
+def kdec.n1758(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{634}\u{645}"
+    case False{}:
+      "\u{634}\u{647}"
+
+def kdec.n1759(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{633}\u{647}"
+    case False{}:
+      kdec.n1758(U32.is_lt(c, 64746), c)
+
+def kdec.n1760(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{643}\u{644}"
+    case False{}:
+      "\u{643}\u{645}"
+
+def kdec.n1761(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{644}\u{645}"
+    case False{}:
+      "\u{646}\u{645}"
+
+def kdec.n1762(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1760(U32.is_lt(c, 64748), c)
+    case False{}:
+      kdec.n1761(U32.is_lt(c, 64750), c)
+
+def kdec.n1763(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1759(U32.is_lt(c, 64745), c)
+    case False{}:
+      kdec.n1762(U32.is_lt(c, 64749), c)
+
+def kdec.n1764(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{646}\u{647}"
+    case False{}:
+      "\u{64A}\u{645}"
+
+def kdec.n1765(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64A}\u{647}"
+    case False{}:
+      "\u{640}\u{64E}\u{651}"
+
+def kdec.n1766(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1764(U32.is_lt(c, 64752), c)
+    case False{}:
+      kdec.n1765(U32.is_lt(c, 64754), c)
+
+def kdec.n1767(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{640}\u{64F}\u{651}"
+    case False{}:
+      "\u{640}\u{650}\u{651}"
+
+def kdec.n1768(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{637}\u{649}"
+    case False{}:
+      "\u{637}\u{64A}"
+
+def kdec.n1769(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1767(U32.is_lt(c, 64756), c)
+    case False{}:
+      kdec.n1768(U32.is_lt(c, 64758), c)
+
+def kdec.n1770(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1766(U32.is_lt(c, 64753), c)
+    case False{}:
+      kdec.n1769(U32.is_lt(c, 64757), c)
+
+def kdec.n1771(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1763(U32.is_lt(c, 64747), c)
+    case False{}:
+      kdec.n1770(U32.is_lt(c, 64755), c)
+
+def kdec.n1772(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{639}\u{64A}"
+    case False{}:
+      "\u{63A}\u{649}"
+
+def kdec.n1773(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{639}\u{649}"
+    case False{}:
+      kdec.n1772(U32.is_lt(c, 64761), c)
+
+def kdec.n1774(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{63A}\u{64A}"
+    case False{}:
+      "\u{633}\u{649}"
+
+def kdec.n1775(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{633}\u{64A}"
+    case False{}:
+      "\u{634}\u{649}"
+
+def kdec.n1776(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1774(U32.is_lt(c, 64763), c)
+    case False{}:
+      kdec.n1775(U32.is_lt(c, 64765), c)
+
+def kdec.n1777(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1773(U32.is_lt(c, 64760), c)
+    case False{}:
+      kdec.n1776(U32.is_lt(c, 64764), c)
+
+def kdec.n1778(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{634}\u{64A}"
+    case False{}:
+      "\u{62D}\u{649}"
+
+def kdec.n1779(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62D}\u{64A}"
+    case False{}:
+      "\u{62C}\u{649}"
+
+def kdec.n1780(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1778(U32.is_lt(c, 64767), c)
+    case False{}:
+      kdec.n1779(U32.is_lt(c, 64769), c)
+
+def kdec.n1781(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62C}\u{64A}"
+    case False{}:
+      "\u{62E}\u{649}"
+
+def kdec.n1782(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62E}\u{64A}"
+    case False{}:
+      "\u{635}\u{649}"
+
+def kdec.n1783(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1781(U32.is_lt(c, 64771), c)
+    case False{}:
+      kdec.n1782(U32.is_lt(c, 64773), c)
+
+def kdec.n1784(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1780(U32.is_lt(c, 64768), c)
+    case False{}:
+      kdec.n1783(U32.is_lt(c, 64772), c)
+
+def kdec.n1785(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1777(U32.is_lt(c, 64762), c)
+    case False{}:
+      kdec.n1784(U32.is_lt(c, 64770), c)
+
+def kdec.n1786(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1771(U32.is_lt(c, 64751), c)
+    case False{}:
+      kdec.n1785(U32.is_lt(c, 64766), c)
+
+def kdec.n1787(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1757(U32.is_lt(c, 64729), c)
+    case False{}:
+      kdec.n1786(U32.is_lt(c, 64759), c)
+
+def kdec.n1788(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1728(U32.is_lt(c, 64684), c)
+    case False{}:
+      kdec.n1787(U32.is_lt(c, 64744), c)
+
+def kdec.n1789(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{636}\u{649}"
+    case False{}:
+      "\u{636}\u{64A}"
+
+def kdec.n1790(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{635}\u{64A}"
+    case False{}:
+      kdec.n1789(U32.is_lt(c, 64776), c)
+
+def kdec.n1791(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{634}\u{62C}"
+    case False{}:
+      "\u{634}\u{62D}"
+
+def kdec.n1792(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{634}\u{62E}"
+    case False{}:
+      "\u{634}\u{645}"
+
+def kdec.n1793(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1791(U32.is_lt(c, 64778), c)
+    case False{}:
+      kdec.n1792(U32.is_lt(c, 64780), c)
+
+def kdec.n1794(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1790(U32.is_lt(c, 64775), c)
+    case False{}:
+      kdec.n1793(U32.is_lt(c, 64779), c)
+
+def kdec.n1795(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{634}\u{631}"
+    case False{}:
+      "\u{633}\u{631}"
+
+def kdec.n1796(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{635}\u{631}"
+    case False{}:
+      "\u{636}\u{631}"
+
+def kdec.n1797(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1795(U32.is_lt(c, 64782), c)
+    case False{}:
+      kdec.n1796(U32.is_lt(c, 64784), c)
+
+def kdec.n1798(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{637}\u{649}"
+    case False{}:
+      "\u{637}\u{64A}"
+
+def kdec.n1799(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{639}\u{649}"
+    case False{}:
+      "\u{639}\u{64A}"
+
+def kdec.n1800(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1798(U32.is_lt(c, 64786), c)
+    case False{}:
+      kdec.n1799(U32.is_lt(c, 64788), c)
+
+def kdec.n1801(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1797(U32.is_lt(c, 64783), c)
+    case False{}:
+      kdec.n1800(U32.is_lt(c, 64787), c)
+
+def kdec.n1802(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1794(U32.is_lt(c, 64777), c)
+    case False{}:
+      kdec.n1801(U32.is_lt(c, 64785), c)
+
+def kdec.n1803(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{63A}\u{64A}"
+    case False{}:
+      "\u{633}\u{649}"
+
+def kdec.n1804(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{63A}\u{649}"
+    case False{}:
+      kdec.n1803(U32.is_lt(c, 64791), c)
+
+def kdec.n1805(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{633}\u{64A}"
+    case False{}:
+      "\u{634}\u{649}"
+
+def kdec.n1806(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{634}\u{64A}"
+    case False{}:
+      "\u{62D}\u{649}"
+
+def kdec.n1807(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1805(U32.is_lt(c, 64793), c)
+    case False{}:
+      kdec.n1806(U32.is_lt(c, 64795), c)
+
+def kdec.n1808(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1804(U32.is_lt(c, 64790), c)
+    case False{}:
+      kdec.n1807(U32.is_lt(c, 64794), c)
+
+def kdec.n1809(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62D}\u{64A}"
+    case False{}:
+      "\u{62C}\u{649}"
+
+def kdec.n1810(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62C}\u{64A}"
+    case False{}:
+      "\u{62E}\u{649}"
+
+def kdec.n1811(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1809(U32.is_lt(c, 64797), c)
+    case False{}:
+      kdec.n1810(U32.is_lt(c, 64799), c)
+
+def kdec.n1812(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62E}\u{64A}"
+    case False{}:
+      "\u{635}\u{649}"
+
+def kdec.n1813(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{635}\u{64A}"
+    case False{}:
+      "\u{636}\u{649}"
+
+def kdec.n1814(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1812(U32.is_lt(c, 64801), c)
+    case False{}:
+      kdec.n1813(U32.is_lt(c, 64803), c)
+
+def kdec.n1815(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1811(U32.is_lt(c, 64798), c)
+    case False{}:
+      kdec.n1814(U32.is_lt(c, 64802), c)
+
+def kdec.n1816(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1808(U32.is_lt(c, 64792), c)
+    case False{}:
+      kdec.n1815(U32.is_lt(c, 64800), c)
+
+def kdec.n1817(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1802(U32.is_lt(c, 64781), c)
+    case False{}:
+      kdec.n1816(U32.is_lt(c, 64796), c)
+
+def kdec.n1818(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{634}\u{62C}"
+    case False{}:
+      "\u{634}\u{62D}"
+
+def kdec.n1819(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{636}\u{64A}"
+    case False{}:
+      kdec.n1818(U32.is_lt(c, 64806), c)
+
+def kdec.n1820(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{634}\u{62E}"
+    case False{}:
+      "\u{634}\u{645}"
+
+def kdec.n1821(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{634}\u{631}"
+    case False{}:
+      "\u{633}\u{631}"
+
+def kdec.n1822(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1820(U32.is_lt(c, 64808), c)
+    case False{}:
+      kdec.n1821(U32.is_lt(c, 64810), c)
+
+def kdec.n1823(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1819(U32.is_lt(c, 64805), c)
+    case False{}:
+      kdec.n1822(U32.is_lt(c, 64809), c)
+
+def kdec.n1824(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{635}\u{631}"
+    case False{}:
+      "\u{636}\u{631}"
+
+def kdec.n1825(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{634}\u{62C}"
+    case False{}:
+      "\u{634}\u{62D}"
+
+def kdec.n1826(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1824(U32.is_lt(c, 64812), c)
+    case False{}:
+      kdec.n1825(U32.is_lt(c, 64814), c)
+
+def kdec.n1827(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{634}\u{62E}"
+    case False{}:
+      "\u{634}\u{645}"
+
+def kdec.n1828(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{633}\u{647}"
+    case False{}:
+      "\u{634}\u{647}"
+
+def kdec.n1829(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1827(U32.is_lt(c, 64816), c)
+    case False{}:
+      kdec.n1828(U32.is_lt(c, 64818), c)
+
+def kdec.n1830(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1826(U32.is_lt(c, 64813), c)
+    case False{}:
+      kdec.n1829(U32.is_lt(c, 64817), c)
+
+def kdec.n1831(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1823(U32.is_lt(c, 64807), c)
+    case False{}:
+      kdec.n1830(U32.is_lt(c, 64815), c)
+
+def kdec.n1832(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{633}\u{62C}"
+    case False{}:
+      "\u{633}\u{62D}"
+
+def kdec.n1833(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{637}\u{645}"
+    case False{}:
+      kdec.n1832(U32.is_lt(c, 64821), c)
+
+def kdec.n1834(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{633}\u{62E}"
+    case False{}:
+      "\u{634}\u{62C}"
+
+def kdec.n1835(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{634}\u{62D}"
+    case False{}:
+      "\u{634}\u{62E}"
+
+def kdec.n1836(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1834(U32.is_lt(c, 64823), c)
+    case False{}:
+      kdec.n1835(U32.is_lt(c, 64825), c)
+
+def kdec.n1837(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1833(U32.is_lt(c, 64820), c)
+    case False{}:
+      kdec.n1836(U32.is_lt(c, 64824), c)
+
+def kdec.n1838(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{637}\u{645}"
+    case False{}:
+      "\u{638}\u{645}"
+
+def kdec.n1839(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{627}\u{64B}"
+    case False{}:
+      dec(c)
+
+def kdec.n1840(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1838(U32.is_lt(c, 64827), c)
+    case False{}:
+      kdec.n1839(U32.is_lt(c, 64830), c)
+
+def kdec.n1841(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62A}\u{62C}\u{645}"
+    case False{}:
+      "\u{62A}\u{62D}\u{62C}"
+
+def kdec.n1842(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62A}\u{62D}\u{645}"
+    case False{}:
+      "\u{62A}\u{62E}\u{645}"
+
+def kdec.n1843(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1841(U32.is_lt(c, 64849), c)
+    case False{}:
+      kdec.n1842(U32.is_lt(c, 64852), c)
+
+def kdec.n1844(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1840(U32.is_lt(c, 64828), c)
+    case False{}:
+      kdec.n1843(U32.is_lt(c, 64851), c)
+
+def kdec.n1845(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1837(U32.is_lt(c, 64822), c)
+    case False{}:
+      kdec.n1844(U32.is_lt(c, 64848), c)
+
+def kdec.n1846(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1831(U32.is_lt(c, 64811), c)
+    case False{}:
+      kdec.n1845(U32.is_lt(c, 64826), c)
+
+def kdec.n1847(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1817(U32.is_lt(c, 64789), c)
+    case False{}:
+      kdec.n1846(U32.is_lt(c, 64819), c)
+
+def kdec.n1848(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62A}\u{645}\u{62D}"
+    case False{}:
+      "\u{62A}\u{645}\u{62E}"
+
+def kdec.n1849(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62A}\u{645}\u{62C}"
+    case False{}:
+      kdec.n1848(U32.is_lt(c, 64855), c)
+
+def kdec.n1850(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62C}\u{645}\u{62D}"
+    case False{}:
+      "\u{62D}\u{645}\u{64A}"
+
+def kdec.n1851(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62D}\u{645}\u{649}"
+    case False{}:
+      "\u{633}\u{62D}\u{62C}"
+
+def kdec.n1852(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1850(U32.is_lt(c, 64858), c)
+    case False{}:
+      kdec.n1851(U32.is_lt(c, 64860), c)
+
+def kdec.n1853(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1849(U32.is_lt(c, 64854), c)
+    case False{}:
+      kdec.n1852(U32.is_lt(c, 64859), c)
+
+def kdec.n1854(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{633}\u{62C}\u{62D}"
+    case False{}:
+      "\u{633}\u{62C}\u{649}"
+
+def kdec.n1855(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{633}\u{645}\u{62D}"
+    case False{}:
+      "\u{633}\u{645}\u{62C}"
+
+def kdec.n1856(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1854(U32.is_lt(c, 64862), c)
+    case False{}:
+      kdec.n1855(U32.is_lt(c, 64865), c)
+
+def kdec.n1857(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{633}\u{645}\u{645}"
+    case False{}:
+      "\u{635}\u{62D}\u{62D}"
+
+def kdec.n1858(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{635}\u{645}\u{645}"
+    case False{}:
+      "\u{634}\u{62D}\u{645}"
+
+def kdec.n1859(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1857(U32.is_lt(c, 64868), c)
+    case False{}:
+      kdec.n1858(U32.is_lt(c, 64871), c)
+
+def kdec.n1860(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1856(U32.is_lt(c, 64863), c)
+    case False{}:
+      kdec.n1859(U32.is_lt(c, 64870), c)
+
+def kdec.n1861(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1853(U32.is_lt(c, 64856), c)
+    case False{}:
+      kdec.n1860(U32.is_lt(c, 64866), c)
+
+def kdec.n1862(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{634}\u{645}\u{62E}"
+    case False{}:
+      "\u{634}\u{645}\u{645}"
+
+def kdec.n1863(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{634}\u{62C}\u{64A}"
+    case False{}:
+      kdec.n1862(U32.is_lt(c, 64876), c)
+
+def kdec.n1864(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{636}\u{62D}\u{649}"
+    case False{}:
+      "\u{636}\u{62E}\u{645}"
+
+def kdec.n1865(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{637}\u{645}\u{62D}"
+    case False{}:
+      "\u{637}\u{645}\u{645}"
+
+def kdec.n1866(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1864(U32.is_lt(c, 64879), c)
+    case False{}:
+      kdec.n1865(U32.is_lt(c, 64883), c)
+
+def kdec.n1867(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1863(U32.is_lt(c, 64874), c)
+    case False{}:
+      kdec.n1866(U32.is_lt(c, 64881), c)
+
+def kdec.n1868(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{637}\u{645}\u{64A}"
+    case False{}:
+      "\u{639}\u{62C}\u{645}"
+
+def kdec.n1869(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{639}\u{645}\u{645}"
+    case False{}:
+      "\u{639}\u{645}\u{649}"
+
+def kdec.n1870(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1868(U32.is_lt(c, 64885), c)
+    case False{}:
+      kdec.n1869(U32.is_lt(c, 64888), c)
+
+def kdec.n1871(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{63A}\u{645}\u{645}"
+    case False{}:
+      "\u{63A}\u{645}\u{64A}"
+
+def kdec.n1872(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{63A}\u{645}\u{649}"
+    case False{}:
+      "\u{641}\u{62E}\u{645}"
+
+def kdec.n1873(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1871(U32.is_lt(c, 64890), c)
+    case False{}:
+      kdec.n1872(U32.is_lt(c, 64892), c)
+
+def kdec.n1874(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1870(U32.is_lt(c, 64886), c)
+    case False{}:
+      kdec.n1873(U32.is_lt(c, 64891), c)
+
+def kdec.n1875(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1867(U32.is_lt(c, 64878), c)
+    case False{}:
+      kdec.n1874(U32.is_lt(c, 64889), c)
+
+def kdec.n1876(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1861(U32.is_lt(c, 64861), c)
+    case False{}:
+      kdec.n1875(U32.is_lt(c, 64884), c)
+
+def kdec.n1877(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{642}\u{645}\u{645}"
+    case False{}:
+      "\u{644}\u{62D}\u{645}"
+
+def kdec.n1878(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{642}\u{645}\u{62D}"
+    case False{}:
+      kdec.n1877(U32.is_lt(c, 64896), c)
+
+def kdec.n1879(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{644}\u{62D}\u{64A}"
+    case False{}:
+      "\u{644}\u{62D}\u{649}"
+
+def kdec.n1880(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{644}\u{62C}\u{62C}"
+    case False{}:
+      "\u{644}\u{62E}\u{645}"
+
+def kdec.n1881(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1879(U32.is_lt(c, 64898), c)
+    case False{}:
+      kdec.n1880(U32.is_lt(c, 64901), c)
+
+def kdec.n1882(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1878(U32.is_lt(c, 64895), c)
+    case False{}:
+      kdec.n1881(U32.is_lt(c, 64899), c)
+
+def kdec.n1883(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{644}\u{645}\u{62D}"
+    case False{}:
+      "\u{645}\u{62D}\u{62C}"
+
+def kdec.n1884(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{645}\u{62D}\u{645}"
+    case False{}:
+      "\u{645}\u{62D}\u{64A}"
+
+def kdec.n1885(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1883(U32.is_lt(c, 64905), c)
+    case False{}:
+      kdec.n1884(U32.is_lt(c, 64907), c)
+
+def kdec.n1886(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{645}\u{62C}\u{62D}"
+    case False{}:
+      "\u{645}\u{62C}\u{645}"
+
+def kdec.n1887(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{645}\u{62E}\u{62C}"
+    case False{}:
+      "\u{645}\u{62E}\u{645}"
+
+def kdec.n1888(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1886(U32.is_lt(c, 64909), c)
+    case False{}:
+      kdec.n1887(U32.is_lt(c, 64911), c)
+
+def kdec.n1889(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1885(U32.is_lt(c, 64906), c)
+    case False{}:
+      kdec.n1888(U32.is_lt(c, 64910), c)
+
+def kdec.n1890(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1882(U32.is_lt(c, 64897), c)
+    case False{}:
+      kdec.n1889(U32.is_lt(c, 64908), c)
+
+def kdec.n1891(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{645}\u{62C}\u{62E}"
+    case False{}:
+      "\u{647}\u{645}\u{62C}"
+
+def kdec.n1892(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      kdec.n1891(U32.is_lt(c, 64915), c)
+
+def kdec.n1893(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{647}\u{645}\u{645}"
+    case False{}:
+      "\u{646}\u{62D}\u{645}"
+
+def kdec.n1894(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{646}\u{62D}\u{649}"
+    case False{}:
+      "\u{646}\u{62C}\u{645}"
+
+def kdec.n1895(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1893(U32.is_lt(c, 64917), c)
+    case False{}:
+      kdec.n1894(U32.is_lt(c, 64919), c)
+
+def kdec.n1896(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1892(U32.is_lt(c, 64914), c)
+    case False{}:
+      kdec.n1895(U32.is_lt(c, 64918), c)
+
+def kdec.n1897(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{646}\u{62C}\u{649}"
+    case False{}:
+      "\u{646}\u{645}\u{64A}"
+
+def kdec.n1898(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{646}\u{645}\u{649}"
+    case False{}:
+      "\u{64A}\u{645}\u{645}"
+
+def kdec.n1899(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1897(U32.is_lt(c, 64922), c)
+    case False{}:
+      kdec.n1898(U32.is_lt(c, 64924), c)
+
+def kdec.n1900(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{628}\u{62E}\u{64A}"
+    case False{}:
+      "\u{62A}\u{62C}\u{64A}"
+
+def kdec.n1901(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62A}\u{62C}\u{649}"
+    case False{}:
+      "\u{62A}\u{62E}\u{64A}"
+
+def kdec.n1902(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1900(U32.is_lt(c, 64927), c)
+    case False{}:
+      kdec.n1901(U32.is_lt(c, 64929), c)
+
+def kdec.n1903(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1899(U32.is_lt(c, 64923), c)
+    case False{}:
+      kdec.n1902(U32.is_lt(c, 64928), c)
+
+def kdec.n1904(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1896(U32.is_lt(c, 64916), c)
+    case False{}:
+      kdec.n1903(U32.is_lt(c, 64926), c)
+
+def kdec.n1905(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1890(U32.is_lt(c, 64903), c)
+    case False{}:
+      kdec.n1904(U32.is_lt(c, 64921), c)
+
+def kdec.n1906(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1876(U32.is_lt(c, 64873), c)
+    case False{}:
+      kdec.n1905(U32.is_lt(c, 64912), c)
+
+def kdec.n1907(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1847(U32.is_lt(c, 64804), c)
+    case False{}:
+      kdec.n1906(U32.is_lt(c, 64894), c)
+
+def kdec.n1908(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1788(U32.is_lt(c, 64714), c)
+    case False{}:
+      kdec.n1907(U32.is_lt(c, 64853), c)
+
+def kdec.n1909(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1669(U32.is_lt(c, 64534), c)
+    case False{}:
+      kdec.n1908(U32.is_lt(c, 64774), c)
+
+def kdec.n1910(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1431(U32.is_lt(c, 13072), c)
+    case False{}:
+      kdec.n1909(U32.is_lt(c, 64654), c)
+
+def kdec.n1911(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n954(U32.is_lt(c, 9355), c)
+    case False{}:
+      kdec.n1910(U32.is_lt(c, 13311), c)
+
+def kdec.n1912(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62A}\u{645}\u{64A}"
+    case False{}:
+      "\u{62A}\u{645}\u{649}"
+
+def kdec.n1913(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62A}\u{62E}\u{649}"
+    case False{}:
+      kdec.n1912(U32.is_lt(c, 64932), c)
+
+def kdec.n1914(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62C}\u{645}\u{64A}"
+    case False{}:
+      "\u{62C}\u{62D}\u{649}"
+
+def kdec.n1915(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62C}\u{645}\u{649}"
+    case False{}:
+      "\u{633}\u{62E}\u{649}"
+
+def kdec.n1916(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1914(U32.is_lt(c, 64934), c)
+    case False{}:
+      kdec.n1915(U32.is_lt(c, 64936), c)
+
+def kdec.n1917(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1913(U32.is_lt(c, 64931), c)
+    case False{}:
+      kdec.n1916(U32.is_lt(c, 64935), c)
+
+def kdec.n1918(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{634}\u{62D}\u{64A}"
+    case False{}:
+      "\u{636}\u{62D}\u{64A}"
+
+def kdec.n1919(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{635}\u{62D}\u{64A}"
+    case False{}:
+      kdec.n1918(U32.is_lt(c, 64939), c)
+
+def kdec.n1920(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{644}\u{62C}\u{64A}"
+    case False{}:
+      "\u{644}\u{645}\u{64A}"
+
+def kdec.n1921(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64A}\u{62D}\u{64A}"
+    case False{}:
+      "\u{64A}\u{62C}\u{64A}"
+
+def kdec.n1922(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1920(U32.is_lt(c, 64941), c)
+    case False{}:
+      kdec.n1921(U32.is_lt(c, 64943), c)
+
+def kdec.n1923(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1919(U32.is_lt(c, 64938), c)
+    case False{}:
+      kdec.n1922(U32.is_lt(c, 64942), c)
+
+def kdec.n1924(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1917(U32.is_lt(c, 64933), c)
+    case False{}:
+      kdec.n1923(U32.is_lt(c, 64940), c)
+
+def kdec.n1925(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{645}\u{645}\u{64A}"
+    case False{}:
+      "\u{642}\u{645}\u{64A}"
+
+def kdec.n1926(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64A}\u{645}\u{64A}"
+    case False{}:
+      kdec.n1925(U32.is_lt(c, 64946), c)
+
+def kdec.n1927(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{646}\u{62D}\u{64A}"
+    case False{}:
+      "\u{642}\u{645}\u{62D}"
+
+def kdec.n1928(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{644}\u{62D}\u{645}"
+    case False{}:
+      "\u{639}\u{645}\u{64A}"
+
+def kdec.n1929(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1927(U32.is_lt(c, 64948), c)
+    case False{}:
+      kdec.n1928(U32.is_lt(c, 64950), c)
+
+def kdec.n1930(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1926(U32.is_lt(c, 64945), c)
+    case False{}:
+      kdec.n1929(U32.is_lt(c, 64949), c)
+
+def kdec.n1931(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{643}\u{645}\u{64A}"
+    case False{}:
+      "\u{646}\u{62C}\u{62D}"
+
+def kdec.n1932(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{645}\u{62E}\u{64A}"
+    case False{}:
+      "\u{644}\u{62C}\u{645}"
+
+def kdec.n1933(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1931(U32.is_lt(c, 64952), c)
+    case False{}:
+      kdec.n1932(U32.is_lt(c, 64954), c)
+
+def kdec.n1934(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{643}\u{645}\u{645}"
+    case False{}:
+      "\u{644}\u{62C}\u{645}"
+
+def kdec.n1935(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{646}\u{62C}\u{62D}"
+    case False{}:
+      "\u{62C}\u{62D}\u{64A}"
+
+def kdec.n1936(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1934(U32.is_lt(c, 64956), c)
+    case False{}:
+      kdec.n1935(U32.is_lt(c, 64958), c)
+
+def kdec.n1937(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1933(U32.is_lt(c, 64953), c)
+    case False{}:
+      kdec.n1936(U32.is_lt(c, 64957), c)
+
+def kdec.n1938(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1930(U32.is_lt(c, 64947), c)
+    case False{}:
+      kdec.n1937(U32.is_lt(c, 64955), c)
+
+def kdec.n1939(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1924(U32.is_lt(c, 64937), c)
+    case False{}:
+      kdec.n1938(U32.is_lt(c, 64951), c)
+
+def kdec.n1940(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{645}\u{62C}\u{64A}"
+    case False{}:
+      "\u{641}\u{645}\u{64A}"
+
+def kdec.n1941(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62D}\u{62C}\u{64A}"
+    case False{}:
+      kdec.n1940(U32.is_lt(c, 64961), c)
+
+def kdec.n1942(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{628}\u{62D}\u{64A}"
+    case False{}:
+      "\u{643}\u{645}\u{645}"
+
+def kdec.n1943(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{639}\u{62C}\u{645}"
+    case False{}:
+      "\u{635}\u{645}\u{645}"
+
+def kdec.n1944(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1942(U32.is_lt(c, 64963), c)
+    case False{}:
+      kdec.n1943(U32.is_lt(c, 64965), c)
+
+def kdec.n1945(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1941(U32.is_lt(c, 64960), c)
+    case False{}:
+      kdec.n1944(U32.is_lt(c, 64964), c)
+
+def kdec.n1946(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{633}\u{62E}\u{64A}"
+    case False{}:
+      "\u{646}\u{62C}\u{64A}"
+
+def kdec.n1947(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{635}\u{644}\u{6D2}"
+
+def kdec.n1948(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1946(U32.is_lt(c, 64967), c)
+    case False{}:
+      kdec.n1947(U32.is_lt(c, 65008), c)
+
+def kdec.n1949(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{642}\u{644}\u{6D2}"
+    case False{}:
+      "\u{627}\u{644}\u{644}\u{647}"
+
+def kdec.n1950(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{627}\u{643}\u{628}\u{631}"
+    case False{}:
+      "\u{645}\u{62D}\u{645}\u{62F}"
+
+def kdec.n1951(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1949(U32.is_lt(c, 65010), c)
+    case False{}:
+      kdec.n1950(U32.is_lt(c, 65012), c)
+
+def kdec.n1952(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1948(U32.is_lt(c, 64968), c)
+    case False{}:
+      kdec.n1951(U32.is_lt(c, 65011), c)
+
+def kdec.n1953(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1945(U32.is_lt(c, 64962), c)
+    case False{}:
+      kdec.n1952(U32.is_lt(c, 65009), c)
+
+def kdec.n1954(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{631}\u{633}\u{648}\u{644}"
+    case False{}:
+      "\u{639}\u{644}\u{64A}\u{647}"
+
+def kdec.n1955(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{635}\u{644}\u{639}\u{645}"
+    case False{}:
+      kdec.n1954(U32.is_lt(c, 65015), c)
+
+def kdec.n1956(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{648}\u{633}\u{644}\u{645}"
+    case False{}:
+      "\u{635}\u{644}\u{649}"
+
+def kdec.n1957(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{635}\u{644}\u{649}\u{20}\u{627}\u{644}\u{644}\u{647}\u{20}\u{639}\u{644}\u{64A}\u{647}\u{20}\u{648}\u{633}\u{644}\u{645}"
+    case False{}:
+      "\u{62C}\u{644}\u{20}\u{62C}\u{644}\u{627}\u{644}\u{647}"
+
+def kdec.n1958(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1956(U32.is_lt(c, 65017), c)
+    case False{}:
+      kdec.n1957(U32.is_lt(c, 65019), c)
+
+def kdec.n1959(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1955(U32.is_lt(c, 65014), c)
+    case False{}:
+      kdec.n1958(U32.is_lt(c, 65018), c)
+
+def kdec.n1960(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{631}\u{6CC}\u{627}\u{644}"
+    case False{}:
+      dec(c)
+
+def kdec.n1961(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2C}"
+    case False{}:
+      "\u{3001}"
+
+def kdec.n1962(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1960(U32.is_lt(c, 65021), c)
+    case False{}:
+      kdec.n1961(U32.is_lt(c, 65041), c)
+
+def kdec.n1963(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3002}"
+    case False{}:
+      "\u{3A}"
+
+def kdec.n1964(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B}"
+    case False{}:
+      "\u{21}"
+
+def kdec.n1965(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1963(U32.is_lt(c, 65043), c)
+    case False{}:
+      kdec.n1964(U32.is_lt(c, 65045), c)
+
+def kdec.n1966(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1962(U32.is_lt(c, 65040), c)
+    case False{}:
+      kdec.n1965(U32.is_lt(c, 65044), c)
+
+def kdec.n1967(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1959(U32.is_lt(c, 65016), c)
+    case False{}:
+      kdec.n1966(U32.is_lt(c, 65042), c)
+
+def kdec.n1968(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1953(U32.is_lt(c, 64966), c)
+    case False{}:
+      kdec.n1967(U32.is_lt(c, 65020), c)
+
+def kdec.n1969(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1939(U32.is_lt(c, 64944), c)
+    case False{}:
+      kdec.n1968(U32.is_lt(c, 65013), c)
+
+def kdec.n1970(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3016}"
+    case False{}:
+      "\u{3017}"
+
+def kdec.n1971(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3F}"
+    case False{}:
+      kdec.n1970(U32.is_lt(c, 65048), c)
+
+def kdec.n1972(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2E}\u{2E}\u{2E}"
+    case False{}:
+      dec(c)
+
+def kdec.n1973(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2E}\u{2E}"
+    case False{}:
+      "\u{2014}"
+
+def kdec.n1974(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1972(U32.is_lt(c, 65050), c)
+    case False{}:
+      kdec.n1973(U32.is_lt(c, 65073), c)
+
+def kdec.n1975(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1971(U32.is_lt(c, 65047), c)
+    case False{}:
+      kdec.n1974(U32.is_lt(c, 65072), c)
+
+def kdec.n1976(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2013}"
+    case False{}:
+      "\u{5F}"
+
+def kdec.n1977(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}"
+    case False{}:
+      "\u{29}"
+
+def kdec.n1978(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1976(U32.is_lt(c, 65075), c)
+    case False{}:
+      kdec.n1977(U32.is_lt(c, 65078), c)
+
+def kdec.n1979(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{7B}"
+    case False{}:
+      "\u{7D}"
+
+def kdec.n1980(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3014}"
+    case False{}:
+      "\u{3015}"
+
+def kdec.n1981(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1979(U32.is_lt(c, 65080), c)
+    case False{}:
+      kdec.n1980(U32.is_lt(c, 65082), c)
+
+def kdec.n1982(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1978(U32.is_lt(c, 65077), c)
+    case False{}:
+      kdec.n1981(U32.is_lt(c, 65081), c)
+
+def kdec.n1983(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1975(U32.is_lt(c, 65049), c)
+    case False{}:
+      kdec.n1982(U32.is_lt(c, 65079), c)
+
+def kdec.n1984(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3011}"
+    case False{}:
+      "\u{300A}"
+
+def kdec.n1985(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3010}"
+    case False{}:
+      kdec.n1984(U32.is_lt(c, 65085), c)
+
+def kdec.n1986(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{300B}"
+    case False{}:
+      "\u{3008}"
+
+def kdec.n1987(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3009}"
+    case False{}:
+      "\u{300C}"
+
+def kdec.n1988(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1986(U32.is_lt(c, 65087), c)
+    case False{}:
+      kdec.n1987(U32.is_lt(c, 65089), c)
+
+def kdec.n1989(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1985(U32.is_lt(c, 65084), c)
+    case False{}:
+      kdec.n1988(U32.is_lt(c, 65088), c)
+
+def kdec.n1990(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{300D}"
+    case False{}:
+      "\u{300E}"
+
+def kdec.n1991(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{300F}"
+    case False{}:
+      dec(c)
+
+def kdec.n1992(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1990(U32.is_lt(c, 65091), c)
+    case False{}:
+      kdec.n1991(U32.is_lt(c, 65093), c)
+
+def kdec.n1993(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5B}"
+    case False{}:
+      "\u{5D}"
+
+def kdec.n1994(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{20}\u{305}"
+    case False{}:
+      "\u{5F}"
+
+def kdec.n1995(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1993(U32.is_lt(c, 65096), c)
+    case False{}:
+      kdec.n1994(U32.is_lt(c, 65101), c)
+
+def kdec.n1996(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1992(U32.is_lt(c, 65092), c)
+    case False{}:
+      kdec.n1995(U32.is_lt(c, 65097), c)
+
+def kdec.n1997(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1989(U32.is_lt(c, 65086), c)
+    case False{}:
+      kdec.n1996(U32.is_lt(c, 65095), c)
+
+def kdec.n1998(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1983(U32.is_lt(c, 65074), c)
+    case False{}:
+      kdec.n1997(U32.is_lt(c, 65090), c)
+
+def kdec.n1999(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3001}"
+    case False{}:
+      "\u{2E}"
+
+def kdec.n2000(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2C}"
+    case False{}:
+      kdec.n1999(U32.is_lt(c, 65106), c)
+
+def kdec.n2001(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{3B}"
+
+def kdec.n2002(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3A}"
+    case False{}:
+      "\u{3F}"
+
+def kdec.n2003(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2001(U32.is_lt(c, 65108), c)
+    case False{}:
+      kdec.n2002(U32.is_lt(c, 65110), c)
+
+def kdec.n2004(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2000(U32.is_lt(c, 65105), c)
+    case False{}:
+      kdec.n2003(U32.is_lt(c, 65109), c)
+
+def kdec.n2005(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{21}"
+    case False{}:
+      "\u{2014}"
+
+def kdec.n2006(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}"
+    case False{}:
+      "\u{29}"
+
+def kdec.n2007(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2005(U32.is_lt(c, 65112), c)
+    case False{}:
+      kdec.n2006(U32.is_lt(c, 65114), c)
+
+def kdec.n2008(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{7B}"
+    case False{}:
+      "\u{7D}"
+
+def kdec.n2009(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3014}"
+    case False{}:
+      "\u{3015}"
+
+def kdec.n2010(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2008(U32.is_lt(c, 65116), c)
+    case False{}:
+      kdec.n2009(U32.is_lt(c, 65118), c)
+
+def kdec.n2011(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2007(U32.is_lt(c, 65113), c)
+    case False{}:
+      kdec.n2010(U32.is_lt(c, 65117), c)
+
+def kdec.n2012(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2004(U32.is_lt(c, 65107), c)
+    case False{}:
+      kdec.n2011(U32.is_lt(c, 65115), c)
+
+def kdec.n2013(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{26}"
+    case False{}:
+      "\u{2A}"
+
+def kdec.n2014(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{23}"
+    case False{}:
+      kdec.n2013(U32.is_lt(c, 65121), c)
+
+def kdec.n2015(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2B}"
+    case False{}:
+      "\u{2D}"
+
+def kdec.n2016(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C}"
+    case False{}:
+      "\u{3E}"
+
+def kdec.n2017(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2015(U32.is_lt(c, 65123), c)
+    case False{}:
+      kdec.n2016(U32.is_lt(c, 65125), c)
+
+def kdec.n2018(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2014(U32.is_lt(c, 65120), c)
+    case False{}:
+      kdec.n2017(U32.is_lt(c, 65124), c)
+
+def kdec.n2019(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3D}"
+    case False{}:
+      dec(c)
+
+def kdec.n2020(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5C}"
+    case False{}:
+      "\u{24}"
+
+def kdec.n2021(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2019(U32.is_lt(c, 65127), c)
+    case False{}:
+      kdec.n2020(U32.is_lt(c, 65129), c)
+
+def kdec.n2022(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{25}"
+    case False{}:
+      "\u{40}"
+
+def kdec.n2023(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{20}\u{64B}"
+
+def kdec.n2024(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2022(U32.is_lt(c, 65131), c)
+    case False{}:
+      kdec.n2023(U32.is_lt(c, 65136), c)
+
+def kdec.n2025(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2021(U32.is_lt(c, 65128), c)
+    case False{}:
+      kdec.n2024(U32.is_lt(c, 65132), c)
+
+def kdec.n2026(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2018(U32.is_lt(c, 65122), c)
+    case False{}:
+      kdec.n2025(U32.is_lt(c, 65130), c)
+
+def kdec.n2027(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2012(U32.is_lt(c, 65111), c)
+    case False{}:
+      kdec.n2026(U32.is_lt(c, 65126), c)
+
+def kdec.n2028(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1998(U32.is_lt(c, 65083), c)
+    case False{}:
+      kdec.n2027(U32.is_lt(c, 65119), c)
+
+def kdec.n2029(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1969(U32.is_lt(c, 64959), c)
+    case False{}:
+      kdec.n2028(U32.is_lt(c, 65104), c)
+
+def kdec.n2030(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{20}\u{64C}"
+    case False{}:
+      dec(c)
+
+def kdec.n2031(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{640}\u{64B}"
+    case False{}:
+      kdec.n2030(U32.is_lt(c, 65139), c)
+
+def kdec.n2032(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{20}\u{64D}"
+    case False{}:
+      dec(c)
+
+def kdec.n2033(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{20}\u{64E}"
+    case False{}:
+      "\u{640}\u{64E}"
+
+def kdec.n2034(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2032(U32.is_lt(c, 65141), c)
+    case False{}:
+      kdec.n2033(U32.is_lt(c, 65143), c)
+
+def kdec.n2035(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2031(U32.is_lt(c, 65138), c)
+    case False{}:
+      kdec.n2034(U32.is_lt(c, 65142), c)
+
+def kdec.n2036(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{20}\u{64F}"
+    case False{}:
+      "\u{640}\u{64F}"
+
+def kdec.n2037(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{20}\u{650}"
+    case False{}:
+      "\u{640}\u{650}"
+
+def kdec.n2038(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2036(U32.is_lt(c, 65145), c)
+    case False{}:
+      kdec.n2037(U32.is_lt(c, 65147), c)
+
+def kdec.n2039(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{20}\u{651}"
+    case False{}:
+      "\u{640}\u{651}"
+
+def kdec.n2040(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{20}\u{652}"
+    case False{}:
+      "\u{640}\u{652}"
+
+def kdec.n2041(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2039(U32.is_lt(c, 65149), c)
+    case False{}:
+      kdec.n2040(U32.is_lt(c, 65151), c)
+
+def kdec.n2042(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2038(U32.is_lt(c, 65146), c)
+    case False{}:
+      kdec.n2041(U32.is_lt(c, 65150), c)
+
+def kdec.n2043(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2035(U32.is_lt(c, 65140), c)
+    case False{}:
+      kdec.n2042(U32.is_lt(c, 65148), c)
+
+def kdec.n2044(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{627}\u{653}"
+    case False{}:
+      "\u{627}\u{654}"
+
+def kdec.n2045(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{621}"
+    case False{}:
+      kdec.n2044(U32.is_lt(c, 65155), c)
+
+def kdec.n2046(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{648}\u{654}"
+    case False{}:
+      "\u{627}\u{655}"
+
+def kdec.n2047(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64A}\u{654}"
+    case False{}:
+      "\u{627}"
+
+def kdec.n2048(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2046(U32.is_lt(c, 65159), c)
+    case False{}:
+      kdec.n2047(U32.is_lt(c, 65165), c)
+
+def kdec.n2049(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2045(U32.is_lt(c, 65153), c)
+    case False{}:
+      kdec.n2048(U32.is_lt(c, 65161), c)
+
+def kdec.n2050(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{628}"
+    case False{}:
+      "\u{629}"
+
+def kdec.n2051(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62A}"
+    case False{}:
+      "\u{62B}"
+
+def kdec.n2052(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2050(U32.is_lt(c, 65171), c)
+    case False{}:
+      kdec.n2051(U32.is_lt(c, 65177), c)
+
+def kdec.n2053(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62C}"
+    case False{}:
+      "\u{62D}"
+
+def kdec.n2054(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62E}"
+    case False{}:
+      "\u{62F}"
+
+def kdec.n2055(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2053(U32.is_lt(c, 65185), c)
+    case False{}:
+      kdec.n2054(U32.is_lt(c, 65193), c)
+
+def kdec.n2056(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2052(U32.is_lt(c, 65173), c)
+    case False{}:
+      kdec.n2055(U32.is_lt(c, 65189), c)
+
+def kdec.n2057(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2049(U32.is_lt(c, 65157), c)
+    case False{}:
+      kdec.n2056(U32.is_lt(c, 65181), c)
+
+def kdec.n2058(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2043(U32.is_lt(c, 65144), c)
+    case False{}:
+      kdec.n2057(U32.is_lt(c, 65167), c)
+
+def kdec.n2059(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{631}"
+    case False{}:
+      "\u{632}"
+
+def kdec.n2060(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{630}"
+    case False{}:
+      kdec.n2059(U32.is_lt(c, 65199), c)
+
+def kdec.n2061(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{633}"
+    case False{}:
+      "\u{634}"
+
+def kdec.n2062(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{635}"
+    case False{}:
+      "\u{636}"
+
+def kdec.n2063(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2061(U32.is_lt(c, 65205), c)
+    case False{}:
+      kdec.n2062(U32.is_lt(c, 65213), c)
+
+def kdec.n2064(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2060(U32.is_lt(c, 65197), c)
+    case False{}:
+      kdec.n2063(U32.is_lt(c, 65209), c)
+
+def kdec.n2065(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{637}"
+    case False{}:
+      "\u{638}"
+
+def kdec.n2066(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{639}"
+    case False{}:
+      "\u{63A}"
+
+def kdec.n2067(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2065(U32.is_lt(c, 65221), c)
+    case False{}:
+      kdec.n2066(U32.is_lt(c, 65229), c)
+
+def kdec.n2068(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{641}"
+    case False{}:
+      "\u{642}"
+
+def kdec.n2069(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{643}"
+    case False{}:
+      "\u{644}"
+
+def kdec.n2070(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2068(U32.is_lt(c, 65237), c)
+    case False{}:
+      kdec.n2069(U32.is_lt(c, 65245), c)
+
+def kdec.n2071(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2067(U32.is_lt(c, 65225), c)
+    case False{}:
+      kdec.n2070(U32.is_lt(c, 65241), c)
+
+def kdec.n2072(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2064(U32.is_lt(c, 65201), c)
+    case False{}:
+      kdec.n2071(U32.is_lt(c, 65233), c)
+
+def kdec.n2073(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{646}"
+    case False{}:
+      "\u{647}"
+
+def kdec.n2074(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{645}"
+    case False{}:
+      kdec.n2073(U32.is_lt(c, 65257), c)
+
+def kdec.n2075(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{648}"
+    case False{}:
+      "\u{649}"
+
+def kdec.n2076(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64A}"
+    case False{}:
+      "\u{644}\u{627}\u{653}"
+
+def kdec.n2077(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2075(U32.is_lt(c, 65263), c)
+    case False{}:
+      kdec.n2076(U32.is_lt(c, 65269), c)
+
+def kdec.n2078(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2074(U32.is_lt(c, 65253), c)
+    case False{}:
+      kdec.n2077(U32.is_lt(c, 65265), c)
+
+def kdec.n2079(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{644}\u{627}\u{654}"
+    case False{}:
+      "\u{644}\u{627}\u{655}"
+
+def kdec.n2080(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{644}\u{627}"
+    case False{}:
+      dec(c)
+
+def kdec.n2081(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2079(U32.is_lt(c, 65273), c)
+    case False{}:
+      kdec.n2080(U32.is_lt(c, 65277), c)
+
+def kdec.n2082(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{21}"
+    case False{}:
+      "\u{22}"
+
+def kdec.n2083(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{23}"
+    case False{}:
+      "\u{24}"
+
+def kdec.n2084(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2082(U32.is_lt(c, 65282), c)
+    case False{}:
+      kdec.n2083(U32.is_lt(c, 65284), c)
+
+def kdec.n2085(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2081(U32.is_lt(c, 65275), c)
+    case False{}:
+      kdec.n2084(U32.is_lt(c, 65283), c)
+
+def kdec.n2086(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2078(U32.is_lt(c, 65261), c)
+    case False{}:
+      kdec.n2085(U32.is_lt(c, 65281), c)
+
+def kdec.n2087(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2072(U32.is_lt(c, 65217), c)
+    case False{}:
+      kdec.n2086(U32.is_lt(c, 65271), c)
+
+def kdec.n2088(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2058(U32.is_lt(c, 65152), c)
+    case False{}:
+      kdec.n2087(U32.is_lt(c, 65249), c)
+
+def kdec.n2089(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{26}"
+    case False{}:
+      "\u{27}"
+
+def kdec.n2090(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{25}"
+    case False{}:
+      kdec.n2089(U32.is_lt(c, 65287), c)
+
+def kdec.n2091(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}"
+    case False{}:
+      "\u{29}"
+
+def kdec.n2092(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2A}"
+    case False{}:
+      "\u{2B}"
+
+def kdec.n2093(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2091(U32.is_lt(c, 65289), c)
+    case False{}:
+      kdec.n2092(U32.is_lt(c, 65291), c)
+
+def kdec.n2094(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2090(U32.is_lt(c, 65286), c)
+    case False{}:
+      kdec.n2093(U32.is_lt(c, 65290), c)
+
+def kdec.n2095(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2C}"
+    case False{}:
+      "\u{2D}"
+
+def kdec.n2096(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2E}"
+    case False{}:
+      "\u{2F}"
+
+def kdec.n2097(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2095(U32.is_lt(c, 65293), c)
+    case False{}:
+      kdec.n2096(U32.is_lt(c, 65295), c)
+
+def kdec.n2098(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30}"
+    case False{}:
+      "\u{31}"
+
+def kdec.n2099(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{32}"
+    case False{}:
+      "\u{33}"
+
+def kdec.n2100(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2098(U32.is_lt(c, 65297), c)
+    case False{}:
+      kdec.n2099(U32.is_lt(c, 65299), c)
+
+def kdec.n2101(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2097(U32.is_lt(c, 65294), c)
+    case False{}:
+      kdec.n2100(U32.is_lt(c, 65298), c)
+
+def kdec.n2102(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2094(U32.is_lt(c, 65288), c)
+    case False{}:
+      kdec.n2101(U32.is_lt(c, 65296), c)
+
+def kdec.n2103(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{35}"
+    case False{}:
+      "\u{36}"
+
+def kdec.n2104(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{34}"
+    case False{}:
+      kdec.n2103(U32.is_lt(c, 65302), c)
+
+def kdec.n2105(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{37}"
+    case False{}:
+      "\u{38}"
+
+def kdec.n2106(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{39}"
+    case False{}:
+      "\u{3A}"
+
+def kdec.n2107(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2105(U32.is_lt(c, 65304), c)
+    case False{}:
+      kdec.n2106(U32.is_lt(c, 65306), c)
+
+def kdec.n2108(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2104(U32.is_lt(c, 65301), c)
+    case False{}:
+      kdec.n2107(U32.is_lt(c, 65305), c)
+
+def kdec.n2109(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B}"
+    case False{}:
+      "\u{3C}"
+
+def kdec.n2110(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3D}"
+    case False{}:
+      "\u{3E}"
+
+def kdec.n2111(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2109(U32.is_lt(c, 65308), c)
+    case False{}:
+      kdec.n2110(U32.is_lt(c, 65310), c)
+
+def kdec.n2112(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3F}"
+    case False{}:
+      "\u{40}"
+
+def kdec.n2113(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{41}"
+    case False{}:
+      "\u{42}"
+
+def kdec.n2114(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2112(U32.is_lt(c, 65312), c)
+    case False{}:
+      kdec.n2113(U32.is_lt(c, 65314), c)
+
+def kdec.n2115(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2111(U32.is_lt(c, 65309), c)
+    case False{}:
+      kdec.n2114(U32.is_lt(c, 65313), c)
+
+def kdec.n2116(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2108(U32.is_lt(c, 65303), c)
+    case False{}:
+      kdec.n2115(U32.is_lt(c, 65311), c)
+
+def kdec.n2117(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2102(U32.is_lt(c, 65292), c)
+    case False{}:
+      kdec.n2116(U32.is_lt(c, 65307), c)
+
+def kdec.n2118(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{44}"
+    case False{}:
+      "\u{45}"
+
+def kdec.n2119(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{43}"
+    case False{}:
+      kdec.n2118(U32.is_lt(c, 65317), c)
+
+def kdec.n2120(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{46}"
+    case False{}:
+      "\u{47}"
+
+def kdec.n2121(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{48}"
+    case False{}:
+      "\u{49}"
+
+def kdec.n2122(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2120(U32.is_lt(c, 65319), c)
+    case False{}:
+      kdec.n2121(U32.is_lt(c, 65321), c)
+
+def kdec.n2123(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2119(U32.is_lt(c, 65316), c)
+    case False{}:
+      kdec.n2122(U32.is_lt(c, 65320), c)
+
+def kdec.n2124(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4A}"
+    case False{}:
+      "\u{4B}"
+
+def kdec.n2125(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4C}"
+    case False{}:
+      "\u{4D}"
+
+def kdec.n2126(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2124(U32.is_lt(c, 65323), c)
+    case False{}:
+      kdec.n2125(U32.is_lt(c, 65325), c)
+
+def kdec.n2127(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4E}"
+    case False{}:
+      "\u{4F}"
+
+def kdec.n2128(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{50}"
+    case False{}:
+      "\u{51}"
+
+def kdec.n2129(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2127(U32.is_lt(c, 65327), c)
+    case False{}:
+      kdec.n2128(U32.is_lt(c, 65329), c)
+
+def kdec.n2130(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2126(U32.is_lt(c, 65324), c)
+    case False{}:
+      kdec.n2129(U32.is_lt(c, 65328), c)
+
+def kdec.n2131(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2123(U32.is_lt(c, 65318), c)
+    case False{}:
+      kdec.n2130(U32.is_lt(c, 65326), c)
+
+def kdec.n2132(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{53}"
+    case False{}:
+      "\u{54}"
+
+def kdec.n2133(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{52}"
+    case False{}:
+      kdec.n2132(U32.is_lt(c, 65332), c)
+
+def kdec.n2134(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{55}"
+    case False{}:
+      "\u{56}"
+
+def kdec.n2135(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{57}"
+    case False{}:
+      "\u{58}"
+
+def kdec.n2136(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2134(U32.is_lt(c, 65334), c)
+    case False{}:
+      kdec.n2135(U32.is_lt(c, 65336), c)
+
+def kdec.n2137(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2133(U32.is_lt(c, 65331), c)
+    case False{}:
+      kdec.n2136(U32.is_lt(c, 65335), c)
+
+def kdec.n2138(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{59}"
+    case False{}:
+      "\u{5A}"
+
+def kdec.n2139(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5B}"
+    case False{}:
+      "\u{5C}"
+
+def kdec.n2140(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2138(U32.is_lt(c, 65338), c)
+    case False{}:
+      kdec.n2139(U32.is_lt(c, 65340), c)
+
+def kdec.n2141(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5D}"
+    case False{}:
+      "\u{5E}"
+
+def kdec.n2142(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5F}"
+    case False{}:
+      "\u{60}"
+
+def kdec.n2143(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2141(U32.is_lt(c, 65342), c)
+    case False{}:
+      kdec.n2142(U32.is_lt(c, 65344), c)
+
+def kdec.n2144(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2140(U32.is_lt(c, 65339), c)
+    case False{}:
+      kdec.n2143(U32.is_lt(c, 65343), c)
+
+def kdec.n2145(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2137(U32.is_lt(c, 65333), c)
+    case False{}:
+      kdec.n2144(U32.is_lt(c, 65341), c)
+
+def kdec.n2146(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2131(U32.is_lt(c, 65322), c)
+    case False{}:
+      kdec.n2145(U32.is_lt(c, 65337), c)
+
+def kdec.n2147(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2117(U32.is_lt(c, 65300), c)
+    case False{}:
+      kdec.n2146(U32.is_lt(c, 65330), c)
+
+def kdec.n2148(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2088(U32.is_lt(c, 65195), c)
+    case False{}:
+      kdec.n2147(U32.is_lt(c, 65315), c)
+
+def kdec.n2149(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2029(U32.is_lt(c, 65046), c)
+    case False{}:
+      kdec.n2148(U32.is_lt(c, 65285), c)
+
+def kdec.n2150(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62}"
+    case False{}:
+      "\u{63}"
+
+def kdec.n2151(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{61}"
+    case False{}:
+      kdec.n2150(U32.is_lt(c, 65347), c)
+
+def kdec.n2152(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64}"
+    case False{}:
+      "\u{65}"
+
+def kdec.n2153(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{66}"
+    case False{}:
+      "\u{67}"
+
+def kdec.n2154(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2152(U32.is_lt(c, 65349), c)
+    case False{}:
+      kdec.n2153(U32.is_lt(c, 65351), c)
+
+def kdec.n2155(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2151(U32.is_lt(c, 65346), c)
+    case False{}:
+      kdec.n2154(U32.is_lt(c, 65350), c)
+
+def kdec.n2156(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{69}"
+    case False{}:
+      "\u{6A}"
+
+def kdec.n2157(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{68}"
+    case False{}:
+      kdec.n2156(U32.is_lt(c, 65354), c)
+
+def kdec.n2158(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6B}"
+    case False{}:
+      "\u{6C}"
+
+def kdec.n2159(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6D}"
+    case False{}:
+      "\u{6E}"
+
+def kdec.n2160(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2158(U32.is_lt(c, 65356), c)
+    case False{}:
+      kdec.n2159(U32.is_lt(c, 65358), c)
+
+def kdec.n2161(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2157(U32.is_lt(c, 65353), c)
+    case False{}:
+      kdec.n2160(U32.is_lt(c, 65357), c)
+
+def kdec.n2162(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2155(U32.is_lt(c, 65348), c)
+    case False{}:
+      kdec.n2161(U32.is_lt(c, 65355), c)
+
+def kdec.n2163(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{70}"
+    case False{}:
+      "\u{71}"
+
+def kdec.n2164(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6F}"
+    case False{}:
+      kdec.n2163(U32.is_lt(c, 65361), c)
+
+def kdec.n2165(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{72}"
+    case False{}:
+      "\u{73}"
+
+def kdec.n2166(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{74}"
+    case False{}:
+      "\u{75}"
+
+def kdec.n2167(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2165(U32.is_lt(c, 65363), c)
+    case False{}:
+      kdec.n2166(U32.is_lt(c, 65365), c)
+
+def kdec.n2168(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2164(U32.is_lt(c, 65360), c)
+    case False{}:
+      kdec.n2167(U32.is_lt(c, 65364), c)
+
+def kdec.n2169(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{76}"
+    case False{}:
+      "\u{77}"
+
+def kdec.n2170(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{78}"
+    case False{}:
+      "\u{79}"
+
+def kdec.n2171(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2169(U32.is_lt(c, 65367), c)
+    case False{}:
+      kdec.n2170(U32.is_lt(c, 65369), c)
+
+def kdec.n2172(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{7A}"
+    case False{}:
+      "\u{7B}"
+
+def kdec.n2173(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{7C}"
+    case False{}:
+      "\u{7D}"
+
+def kdec.n2174(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2172(U32.is_lt(c, 65371), c)
+    case False{}:
+      kdec.n2173(U32.is_lt(c, 65373), c)
+
+def kdec.n2175(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2171(U32.is_lt(c, 65368), c)
+    case False{}:
+      kdec.n2174(U32.is_lt(c, 65372), c)
+
+def kdec.n2176(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2168(U32.is_lt(c, 65362), c)
+    case False{}:
+      kdec.n2175(U32.is_lt(c, 65370), c)
+
+def kdec.n2177(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2162(U32.is_lt(c, 65352), c)
+    case False{}:
+      kdec.n2176(U32.is_lt(c, 65366), c)
+
+def kdec.n2178(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2985}"
+    case False{}:
+      "\u{2986}"
+
+def kdec.n2179(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{7E}"
+    case False{}:
+      kdec.n2178(U32.is_lt(c, 65376), c)
+
+def kdec.n2180(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3002}"
+    case False{}:
+      "\u{300C}"
+
+def kdec.n2181(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{300D}"
+    case False{}:
+      "\u{3001}"
+
+def kdec.n2182(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2180(U32.is_lt(c, 65378), c)
+    case False{}:
+      kdec.n2181(U32.is_lt(c, 65380), c)
+
+def kdec.n2183(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2179(U32.is_lt(c, 65375), c)
+    case False{}:
+      kdec.n2182(U32.is_lt(c, 65379), c)
+
+def kdec.n2184(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30FB}"
+    case False{}:
+      "\u{30F2}"
+
+def kdec.n2185(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30A1}"
+    case False{}:
+      "\u{30A3}"
+
+def kdec.n2186(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2184(U32.is_lt(c, 65382), c)
+    case False{}:
+      kdec.n2185(U32.is_lt(c, 65384), c)
+
+def kdec.n2187(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30A5}"
+    case False{}:
+      "\u{30A7}"
+
+def kdec.n2188(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30A9}"
+    case False{}:
+      "\u{30E3}"
+
+def kdec.n2189(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2187(U32.is_lt(c, 65386), c)
+    case False{}:
+      kdec.n2188(U32.is_lt(c, 65388), c)
+
+def kdec.n2190(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2186(U32.is_lt(c, 65383), c)
+    case False{}:
+      kdec.n2189(U32.is_lt(c, 65387), c)
+
+def kdec.n2191(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2183(U32.is_lt(c, 65377), c)
+    case False{}:
+      kdec.n2190(U32.is_lt(c, 65385), c)
+
+def kdec.n2192(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30E7}"
+    case False{}:
+      "\u{30C3}"
+
+def kdec.n2193(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30E5}"
+    case False{}:
+      kdec.n2192(U32.is_lt(c, 65391), c)
+
+def kdec.n2194(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30FC}"
+    case False{}:
+      "\u{30A2}"
+
+def kdec.n2195(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30A4}"
+    case False{}:
+      "\u{30A6}"
+
+def kdec.n2196(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2194(U32.is_lt(c, 65393), c)
+    case False{}:
+      kdec.n2195(U32.is_lt(c, 65395), c)
+
+def kdec.n2197(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2193(U32.is_lt(c, 65390), c)
+    case False{}:
+      kdec.n2196(U32.is_lt(c, 65394), c)
+
+def kdec.n2198(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30A8}"
+    case False{}:
+      "\u{30AA}"
+
+def kdec.n2199(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30AB}"
+    case False{}:
+      "\u{30AD}"
+
+def kdec.n2200(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2198(U32.is_lt(c, 65397), c)
+    case False{}:
+      kdec.n2199(U32.is_lt(c, 65399), c)
+
+def kdec.n2201(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30AF}"
+    case False{}:
+      "\u{30B1}"
+
+def kdec.n2202(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30B3}"
+    case False{}:
+      "\u{30B5}"
+
+def kdec.n2203(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2201(U32.is_lt(c, 65401), c)
+    case False{}:
+      kdec.n2202(U32.is_lt(c, 65403), c)
+
+def kdec.n2204(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2200(U32.is_lt(c, 65398), c)
+    case False{}:
+      kdec.n2203(U32.is_lt(c, 65402), c)
+
+def kdec.n2205(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2197(U32.is_lt(c, 65392), c)
+    case False{}:
+      kdec.n2204(U32.is_lt(c, 65400), c)
+
+def kdec.n2206(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2191(U32.is_lt(c, 65381), c)
+    case False{}:
+      kdec.n2205(U32.is_lt(c, 65396), c)
+
+def kdec.n2207(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2177(U32.is_lt(c, 65359), c)
+    case False{}:
+      kdec.n2206(U32.is_lt(c, 65389), c)
+
+def kdec.n2208(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30B9}"
+    case False{}:
+      "\u{30BB}"
+
+def kdec.n2209(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30B7}"
+    case False{}:
+      kdec.n2208(U32.is_lt(c, 65406), c)
+
+def kdec.n2210(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30BD}"
+    case False{}:
+      "\u{30BF}"
+
+def kdec.n2211(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30C1}"
+    case False{}:
+      "\u{30C4}"
+
+def kdec.n2212(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2210(U32.is_lt(c, 65408), c)
+    case False{}:
+      kdec.n2211(U32.is_lt(c, 65410), c)
+
+def kdec.n2213(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2209(U32.is_lt(c, 65405), c)
+    case False{}:
+      kdec.n2212(U32.is_lt(c, 65409), c)
+
+def kdec.n2214(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30C6}"
+    case False{}:
+      "\u{30C8}"
+
+def kdec.n2215(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30CA}"
+    case False{}:
+      "\u{30CB}"
+
+def kdec.n2216(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2214(U32.is_lt(c, 65412), c)
+    case False{}:
+      kdec.n2215(U32.is_lt(c, 65414), c)
+
+def kdec.n2217(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30CC}"
+    case False{}:
+      "\u{30CD}"
+
+def kdec.n2218(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30CE}"
+    case False{}:
+      "\u{30CF}"
+
+def kdec.n2219(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2217(U32.is_lt(c, 65416), c)
+    case False{}:
+      kdec.n2218(U32.is_lt(c, 65418), c)
+
+def kdec.n2220(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2216(U32.is_lt(c, 65413), c)
+    case False{}:
+      kdec.n2219(U32.is_lt(c, 65417), c)
+
+def kdec.n2221(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2213(U32.is_lt(c, 65407), c)
+    case False{}:
+      kdec.n2220(U32.is_lt(c, 65415), c)
+
+def kdec.n2222(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30D5}"
+    case False{}:
+      "\u{30D8}"
+
+def kdec.n2223(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30D2}"
+    case False{}:
+      kdec.n2222(U32.is_lt(c, 65421), c)
+
+def kdec.n2224(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30DB}"
+    case False{}:
+      "\u{30DE}"
+
+def kdec.n2225(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30DF}"
+    case False{}:
+      "\u{30E0}"
+
+def kdec.n2226(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2224(U32.is_lt(c, 65423), c)
+    case False{}:
+      kdec.n2225(U32.is_lt(c, 65425), c)
+
+def kdec.n2227(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2223(U32.is_lt(c, 65420), c)
+    case False{}:
+      kdec.n2226(U32.is_lt(c, 65424), c)
+
+def kdec.n2228(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30E1}"
+    case False{}:
+      "\u{30E2}"
+
+def kdec.n2229(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30E4}"
+    case False{}:
+      "\u{30E6}"
+
+def kdec.n2230(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2228(U32.is_lt(c, 65427), c)
+    case False{}:
+      kdec.n2229(U32.is_lt(c, 65429), c)
+
+def kdec.n2231(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30E8}"
+    case False{}:
+      "\u{30E9}"
+
+def kdec.n2232(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30EA}"
+    case False{}:
+      "\u{30EB}"
+
+def kdec.n2233(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2231(U32.is_lt(c, 65431), c)
+    case False{}:
+      kdec.n2232(U32.is_lt(c, 65433), c)
+
+def kdec.n2234(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2230(U32.is_lt(c, 65428), c)
+    case False{}:
+      kdec.n2233(U32.is_lt(c, 65432), c)
+
+def kdec.n2235(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2227(U32.is_lt(c, 65422), c)
+    case False{}:
+      kdec.n2234(U32.is_lt(c, 65430), c)
+
+def kdec.n2236(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2221(U32.is_lt(c, 65411), c)
+    case False{}:
+      kdec.n2235(U32.is_lt(c, 65426), c)
+
+def kdec.n2237(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30ED}"
+    case False{}:
+      "\u{30EF}"
+
+def kdec.n2238(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30EC}"
+    case False{}:
+      kdec.n2237(U32.is_lt(c, 65436), c)
+
+def kdec.n2239(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30F3}"
+    case False{}:
+      "\u{3099}"
+
+def kdec.n2240(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{309A}"
+    case False{}:
+      "\u{1160}"
+
+def kdec.n2241(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2239(U32.is_lt(c, 65438), c)
+    case False{}:
+      kdec.n2240(U32.is_lt(c, 65440), c)
+
+def kdec.n2242(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2238(U32.is_lt(c, 65435), c)
+    case False{}:
+      kdec.n2241(U32.is_lt(c, 65439), c)
+
+def kdec.n2243(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1100}"
+    case False{}:
+      "\u{1101}"
+
+def kdec.n2244(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{11AA}"
+    case False{}:
+      "\u{1102}"
+
+def kdec.n2245(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2243(U32.is_lt(c, 65442), c)
+    case False{}:
+      kdec.n2244(U32.is_lt(c, 65444), c)
+
+def kdec.n2246(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{11AC}"
+    case False{}:
+      "\u{11AD}"
+
+def kdec.n2247(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1103}"
+    case False{}:
+      "\u{1104}"
+
+def kdec.n2248(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2246(U32.is_lt(c, 65446), c)
+    case False{}:
+      kdec.n2247(U32.is_lt(c, 65448), c)
+
+def kdec.n2249(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2245(U32.is_lt(c, 65443), c)
+    case False{}:
+      kdec.n2248(U32.is_lt(c, 65447), c)
+
+def kdec.n2250(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2242(U32.is_lt(c, 65437), c)
+    case False{}:
+      kdec.n2249(U32.is_lt(c, 65445), c)
+
+def kdec.n2251(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{11B0}"
+    case False{}:
+      "\u{11B1}"
+
+def kdec.n2252(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1105}"
+    case False{}:
+      kdec.n2251(U32.is_lt(c, 65451), c)
+
+def kdec.n2253(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{11B2}"
+    case False{}:
+      "\u{11B3}"
+
+def kdec.n2254(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{11B4}"
+    case False{}:
+      "\u{11B5}"
+
+def kdec.n2255(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2253(U32.is_lt(c, 65453), c)
+    case False{}:
+      kdec.n2254(U32.is_lt(c, 65455), c)
+
+def kdec.n2256(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2252(U32.is_lt(c, 65450), c)
+    case False{}:
+      kdec.n2255(U32.is_lt(c, 65454), c)
+
+def kdec.n2257(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{111A}"
+    case False{}:
+      "\u{1106}"
+
+def kdec.n2258(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1107}"
+    case False{}:
+      "\u{1108}"
+
+def kdec.n2259(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2257(U32.is_lt(c, 65457), c)
+    case False{}:
+      kdec.n2258(U32.is_lt(c, 65459), c)
+
+def kdec.n2260(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1121}"
+    case False{}:
+      "\u{1109}"
+
+def kdec.n2261(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{110A}"
+    case False{}:
+      "\u{110B}"
+
+def kdec.n2262(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2260(U32.is_lt(c, 65461), c)
+    case False{}:
+      kdec.n2261(U32.is_lt(c, 65463), c)
+
+def kdec.n2263(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2259(U32.is_lt(c, 65458), c)
+    case False{}:
+      kdec.n2262(U32.is_lt(c, 65462), c)
+
+def kdec.n2264(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2256(U32.is_lt(c, 65452), c)
+    case False{}:
+      kdec.n2263(U32.is_lt(c, 65460), c)
+
+def kdec.n2265(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2250(U32.is_lt(c, 65441), c)
+    case False{}:
+      kdec.n2264(U32.is_lt(c, 65456), c)
+
+def kdec.n2266(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2236(U32.is_lt(c, 65419), c)
+    case False{}:
+      kdec.n2265(U32.is_lt(c, 65449), c)
+
+def kdec.n2267(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2207(U32.is_lt(c, 65374), c)
+    case False{}:
+      kdec.n2266(U32.is_lt(c, 65434), c)
+
+def kdec.n2268(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{110D}"
+    case False{}:
+      "\u{110E}"
+
+def kdec.n2269(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{110C}"
+    case False{}:
+      kdec.n2268(U32.is_lt(c, 65466), c)
+
+def kdec.n2270(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{110F}"
+    case False{}:
+      "\u{1110}"
+
+def kdec.n2271(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1111}"
+    case False{}:
+      "\u{1112}"
+
+def kdec.n2272(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2270(U32.is_lt(c, 65468), c)
+    case False{}:
+      kdec.n2271(U32.is_lt(c, 65470), c)
+
+def kdec.n2273(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2269(U32.is_lt(c, 65465), c)
+    case False{}:
+      kdec.n2272(U32.is_lt(c, 65469), c)
+
+def kdec.n2274(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{1161}"
+
+def kdec.n2275(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1162}"
+    case False{}:
+      "\u{1163}"
+
+def kdec.n2276(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2274(U32.is_lt(c, 65474), c)
+    case False{}:
+      kdec.n2275(U32.is_lt(c, 65476), c)
+
+def kdec.n2277(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1164}"
+    case False{}:
+      "\u{1165}"
+
+def kdec.n2278(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1166}"
+    case False{}:
+      dec(c)
+
+def kdec.n2279(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2277(U32.is_lt(c, 65478), c)
+    case False{}:
+      kdec.n2278(U32.is_lt(c, 65480), c)
+
+def kdec.n2280(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2276(U32.is_lt(c, 65475), c)
+    case False{}:
+      kdec.n2279(U32.is_lt(c, 65479), c)
+
+def kdec.n2281(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2273(U32.is_lt(c, 65467), c)
+    case False{}:
+      kdec.n2280(U32.is_lt(c, 65477), c)
+
+def kdec.n2282(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1168}"
+    case False{}:
+      "\u{1169}"
+
+def kdec.n2283(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1167}"
+    case False{}:
+      kdec.n2282(U32.is_lt(c, 65484), c)
+
+def kdec.n2284(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{116A}"
+    case False{}:
+      "\u{116B}"
+
+def kdec.n2285(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{116C}"
+    case False{}:
+      dec(c)
+
+def kdec.n2286(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2284(U32.is_lt(c, 65486), c)
+    case False{}:
+      kdec.n2285(U32.is_lt(c, 65488), c)
+
+def kdec.n2287(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2283(U32.is_lt(c, 65483), c)
+    case False{}:
+      kdec.n2286(U32.is_lt(c, 65487), c)
+
+def kdec.n2288(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{116D}"
+    case False{}:
+      "\u{116E}"
+
+def kdec.n2289(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{116F}"
+    case False{}:
+      "\u{1170}"
+
+def kdec.n2290(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2288(U32.is_lt(c, 65491), c)
+    case False{}:
+      kdec.n2289(U32.is_lt(c, 65493), c)
+
+def kdec.n2291(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1171}"
+    case False{}:
+      "\u{1172}"
+
+def kdec.n2292(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{1173}"
+
+def kdec.n2293(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2291(U32.is_lt(c, 65495), c)
+    case False{}:
+      kdec.n2292(U32.is_lt(c, 65498), c)
+
+def kdec.n2294(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2290(U32.is_lt(c, 65492), c)
+    case False{}:
+      kdec.n2293(U32.is_lt(c, 65496), c)
+
+def kdec.n2295(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2287(U32.is_lt(c, 65485), c)
+    case False{}:
+      kdec.n2294(U32.is_lt(c, 65494), c)
+
+def kdec.n2296(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2281(U32.is_lt(c, 65471), c)
+    case False{}:
+      kdec.n2295(U32.is_lt(c, 65490), c)
+
+def kdec.n2297(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1175}"
+    case False{}:
+      dec(c)
+
+def kdec.n2298(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1174}"
+    case False{}:
+      kdec.n2297(U32.is_lt(c, 65501), c)
+
+def kdec.n2299(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{A2}"
+    case False{}:
+      "\u{A3}"
+
+def kdec.n2300(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{AC}"
+    case False{}:
+      "\u{20}\u{304}"
+
+def kdec.n2301(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2299(U32.is_lt(c, 65505), c)
+    case False{}:
+      kdec.n2300(U32.is_lt(c, 65507), c)
+
+def kdec.n2302(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2298(U32.is_lt(c, 65500), c)
+    case False{}:
+      kdec.n2301(U32.is_lt(c, 65506), c)
+
+def kdec.n2303(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{A6}"
+    case False{}:
+      "\u{A5}"
+
+def kdec.n2304(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{20A9}"
+    case False{}:
+      dec(c)
+
+def kdec.n2305(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2303(U32.is_lt(c, 65509), c)
+    case False{}:
+      kdec.n2304(U32.is_lt(c, 65511), c)
+
+def kdec.n2306(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2502}"
+    case False{}:
+      "\u{2190}"
+
+def kdec.n2307(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2191}"
+    case False{}:
+      "\u{2192}"
+
+def kdec.n2308(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2306(U32.is_lt(c, 65513), c)
+    case False{}:
+      kdec.n2307(U32.is_lt(c, 65515), c)
+
+def kdec.n2309(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2305(U32.is_lt(c, 65510), c)
+    case False{}:
+      kdec.n2308(U32.is_lt(c, 65514), c)
+
+def kdec.n2310(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2302(U32.is_lt(c, 65504), c)
+    case False{}:
+      kdec.n2309(U32.is_lt(c, 65512), c)
+
+def kdec.n2311(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{25A0}"
+    case False{}:
+      "\u{25CB}"
+
+def kdec.n2312(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2193}"
+    case False{}:
+      kdec.n2311(U32.is_lt(c, 65518), c)
+
+def kdec.n2313(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{2D0}"
+
+def kdec.n2314(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2D1}"
+    case False{}:
+      "\u{E6}"
+
+def kdec.n2315(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2313(U32.is_lt(c, 67457), c)
+    case False{}:
+      kdec.n2314(U32.is_lt(c, 67459), c)
+
+def kdec.n2316(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2312(U32.is_lt(c, 65517), c)
+    case False{}:
+      kdec.n2315(U32.is_lt(c, 67458), c)
+
+def kdec.n2317(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{299}"
+    case False{}:
+      "\u{253}"
+
+def kdec.n2318(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{2A3}"
+
+def kdec.n2319(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2317(U32.is_lt(c, 67461), c)
+    case False{}:
+      kdec.n2318(U32.is_lt(c, 67463), c)
+
+def kdec.n2320(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{AB66}"
+    case False{}:
+      "\u{2A5}"
+
+def kdec.n2321(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2A4}"
+    case False{}:
+      "\u{256}"
+
+def kdec.n2322(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2320(U32.is_lt(c, 67465), c)
+    case False{}:
+      kdec.n2321(U32.is_lt(c, 67467), c)
+
+def kdec.n2323(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2319(U32.is_lt(c, 67462), c)
+    case False{}:
+      kdec.n2322(U32.is_lt(c, 67466), c)
+
+def kdec.n2324(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2316(U32.is_lt(c, 65519), c)
+    case False{}:
+      kdec.n2323(U32.is_lt(c, 67464), c)
+
+def kdec.n2325(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2310(U32.is_lt(c, 65508), c)
+    case False{}:
+      kdec.n2324(U32.is_lt(c, 67460), c)
+
+def kdec.n2326(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2296(U32.is_lt(c, 65482), c)
+    case False{}:
+      kdec.n2325(U32.is_lt(c, 65516), c)
+
+def kdec.n2327(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1D91}"
+    case False{}:
+      "\u{258}"
+
+def kdec.n2328(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{257}"
+    case False{}:
+      kdec.n2327(U32.is_lt(c, 67470), c)
+
+def kdec.n2329(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{25E}"
+    case False{}:
+      "\u{2A9}"
+
+def kdec.n2330(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{264}"
+    case False{}:
+      "\u{262}"
+
+def kdec.n2331(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2329(U32.is_lt(c, 67472), c)
+    case False{}:
+      kdec.n2330(U32.is_lt(c, 67474), c)
+
+def kdec.n2332(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2328(U32.is_lt(c, 67469), c)
+    case False{}:
+      kdec.n2331(U32.is_lt(c, 67473), c)
+
+def kdec.n2333(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{260}"
+    case False{}:
+      "\u{29B}"
+
+def kdec.n2334(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{127}"
+    case False{}:
+      "\u{29C}"
+
+def kdec.n2335(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2333(U32.is_lt(c, 67476), c)
+    case False{}:
+      kdec.n2334(U32.is_lt(c, 67478), c)
+
+def kdec.n2336(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{267}"
+    case False{}:
+      "\u{284}"
+
+def kdec.n2337(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2AA}"
+    case False{}:
+      "\u{2AB}"
+
+def kdec.n2338(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2336(U32.is_lt(c, 67480), c)
+    case False{}:
+      kdec.n2337(U32.is_lt(c, 67482), c)
+
+def kdec.n2339(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2335(U32.is_lt(c, 67477), c)
+    case False{}:
+      kdec.n2338(U32.is_lt(c, 67481), c)
+
+def kdec.n2340(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2332(U32.is_lt(c, 67471), c)
+    case False{}:
+      kdec.n2339(U32.is_lt(c, 67479), c)
+
+def kdec.n2341(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1DF04}"
+    case False{}:
+      "\u{A78E}"
+
+def kdec.n2342(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{26C}"
+    case False{}:
+      kdec.n2341(U32.is_lt(c, 67485), c)
+
+def kdec.n2343(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{26E}"
+    case False{}:
+      "\u{1DF05}"
+
+def kdec.n2344(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28E}"
+    case False{}:
+      "\u{1DF06}"
+
+def kdec.n2345(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2343(U32.is_lt(c, 67487), c)
+    case False{}:
+      kdec.n2344(U32.is_lt(c, 67489), c)
+
+def kdec.n2346(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2342(U32.is_lt(c, 67484), c)
+    case False{}:
+      kdec.n2345(U32.is_lt(c, 67488), c)
+
+def kdec.n2347(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{F8}"
+    case False{}:
+      "\u{276}"
+
+def kdec.n2348(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{277}"
+    case False{}:
+      "\u{71}"
+
+def kdec.n2349(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2347(U32.is_lt(c, 67491), c)
+    case False{}:
+      kdec.n2348(U32.is_lt(c, 67493), c)
+
+def kdec.n2350(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{27A}"
+    case False{}:
+      "\u{1DF08}"
+
+def kdec.n2351(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{27D}"
+    case False{}:
+      "\u{27E}"
+
+def kdec.n2352(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2350(U32.is_lt(c, 67495), c)
+    case False{}:
+      kdec.n2351(U32.is_lt(c, 67497), c)
+
+def kdec.n2353(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2349(U32.is_lt(c, 67492), c)
+    case False{}:
+      kdec.n2352(U32.is_lt(c, 67496), c)
+
+def kdec.n2354(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2346(U32.is_lt(c, 67486), c)
+    case False{}:
+      kdec.n2353(U32.is_lt(c, 67494), c)
+
+def kdec.n2355(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2340(U32.is_lt(c, 67475), c)
+    case False{}:
+      kdec.n2354(U32.is_lt(c, 67490), c)
+
+def kdec.n2356(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2A8}"
+    case False{}:
+      "\u{2A6}"
+
+def kdec.n2357(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{280}"
+    case False{}:
+      kdec.n2356(U32.is_lt(c, 67500), c)
+
+def kdec.n2358(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{AB67}"
+    case False{}:
+      "\u{2A7}"
+
+def kdec.n2359(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{288}"
+    case False{}:
+      "\u{2C71}"
+
+def kdec.n2360(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2358(U32.is_lt(c, 67502), c)
+    case False{}:
+      kdec.n2359(U32.is_lt(c, 67504), c)
+
+def kdec.n2361(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2357(U32.is_lt(c, 67499), c)
+    case False{}:
+      kdec.n2360(U32.is_lt(c, 67503), c)
+
+def kdec.n2362(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{28F}"
+
+def kdec.n2363(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2A1}"
+    case False{}:
+      "\u{2A2}"
+
+def kdec.n2364(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2362(U32.is_lt(c, 67506), c)
+    case False{}:
+      kdec.n2363(U32.is_lt(c, 67508), c)
+
+def kdec.n2365(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{298}"
+    case False{}:
+      "\u{1C0}"
+
+def kdec.n2366(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1C1}"
+    case False{}:
+      "\u{1C2}"
+
+def kdec.n2367(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2365(U32.is_lt(c, 67510), c)
+    case False{}:
+      kdec.n2366(U32.is_lt(c, 67512), c)
+
+def kdec.n2368(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2364(U32.is_lt(c, 67507), c)
+    case False{}:
+      kdec.n2367(U32.is_lt(c, 67511), c)
+
+def kdec.n2369(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2361(U32.is_lt(c, 67501), c)
+    case False{}:
+      kdec.n2368(U32.is_lt(c, 67509), c)
+
+def kdec.n2370(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1DF1E}"
+    case False{}:
+      dec(c)
+
+def kdec.n2371(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{1DF0A}"
+    case False{}:
+      kdec.n2370(U32.is_lt(c, 67515), c)
+
+def kdec.n2372(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{41}"
+    case False{}:
+      "\u{42}"
+
+def kdec.n2373(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{43}"
+    case False{}:
+      "\u{44}"
+
+def kdec.n2374(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2372(U32.is_lt(c, 117975), c)
+    case False{}:
+      kdec.n2373(U32.is_lt(c, 117977), c)
+
+def kdec.n2375(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2371(U32.is_lt(c, 67514), c)
+    case False{}:
+      kdec.n2374(U32.is_lt(c, 117976), c)
+
+def kdec.n2376(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{45}"
+    case False{}:
+      "\u{46}"
+
+def kdec.n2377(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{47}"
+    case False{}:
+      "\u{48}"
+
+def kdec.n2378(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2376(U32.is_lt(c, 117979), c)
+    case False{}:
+      kdec.n2377(U32.is_lt(c, 117981), c)
+
+def kdec.n2379(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{49}"
+    case False{}:
+      "\u{4A}"
+
+def kdec.n2380(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4B}"
+    case False{}:
+      "\u{4C}"
+
+def kdec.n2381(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2379(U32.is_lt(c, 117983), c)
+    case False{}:
+      kdec.n2380(U32.is_lt(c, 117985), c)
+
+def kdec.n2382(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2378(U32.is_lt(c, 117980), c)
+    case False{}:
+      kdec.n2381(U32.is_lt(c, 117984), c)
+
+def kdec.n2383(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2375(U32.is_lt(c, 117974), c)
+    case False{}:
+      kdec.n2382(U32.is_lt(c, 117982), c)
+
+def kdec.n2384(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2369(U32.is_lt(c, 67505), c)
+    case False{}:
+      kdec.n2383(U32.is_lt(c, 117978), c)
+
+def kdec.n2385(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2355(U32.is_lt(c, 67483), c)
+    case False{}:
+      kdec.n2384(U32.is_lt(c, 67513), c)
+
+def kdec.n2386(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2326(U32.is_lt(c, 65499), c)
+    case False{}:
+      kdec.n2385(U32.is_lt(c, 67498), c)
+
+def kdec.n2387(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2267(U32.is_lt(c, 65404), c)
+    case False{}:
+      kdec.n2386(U32.is_lt(c, 67468), c)
+
+def kdec.n2388(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2149(U32.is_lt(c, 65137), c)
+    case False{}:
+      kdec.n2387(U32.is_lt(c, 65464), c)
+
+def kdec.n2389(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4E}"
+    case False{}:
+      "\u{4F}"
+
+def kdec.n2390(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4D}"
+    case False{}:
+      kdec.n2389(U32.is_lt(c, 117988), c)
+
+def kdec.n2391(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{50}"
+    case False{}:
+      "\u{51}"
+
+def kdec.n2392(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{52}"
+    case False{}:
+      "\u{53}"
+
+def kdec.n2393(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2391(U32.is_lt(c, 117990), c)
+    case False{}:
+      kdec.n2392(U32.is_lt(c, 117992), c)
+
+def kdec.n2394(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2390(U32.is_lt(c, 117987), c)
+    case False{}:
+      kdec.n2393(U32.is_lt(c, 117991), c)
+
+def kdec.n2395(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{55}"
+    case False{}:
+      "\u{56}"
+
+def kdec.n2396(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{54}"
+    case False{}:
+      kdec.n2395(U32.is_lt(c, 117995), c)
+
+def kdec.n2397(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{57}"
+    case False{}:
+      "\u{58}"
+
+def kdec.n2398(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{59}"
+    case False{}:
+      "\u{5A}"
+
+def kdec.n2399(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2397(U32.is_lt(c, 117997), c)
+    case False{}:
+      kdec.n2398(U32.is_lt(c, 117999), c)
+
+def kdec.n2400(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2396(U32.is_lt(c, 117994), c)
+    case False{}:
+      kdec.n2399(U32.is_lt(c, 117998), c)
+
+def kdec.n2401(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2394(U32.is_lt(c, 117989), c)
+    case False{}:
+      kdec.n2400(U32.is_lt(c, 117996), c)
+
+def kdec.n2402(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}"
+    case False{}:
+      "\u{32}"
+
+def kdec.n2403(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30}"
+    case False{}:
+      kdec.n2402(U32.is_lt(c, 118002), c)
+
+def kdec.n2404(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{33}"
+    case False{}:
+      "\u{34}"
+
+def kdec.n2405(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{35}"
+    case False{}:
+      "\u{36}"
+
+def kdec.n2406(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2404(U32.is_lt(c, 118004), c)
+    case False{}:
+      kdec.n2405(U32.is_lt(c, 118006), c)
+
+def kdec.n2407(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2403(U32.is_lt(c, 118001), c)
+    case False{}:
+      kdec.n2406(U32.is_lt(c, 118005), c)
+
+def kdec.n2408(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{37}"
+    case False{}:
+      "\u{38}"
+
+def kdec.n2409(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{39}"
+    case False{}:
+      dec(c)
+
+def kdec.n2410(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2408(U32.is_lt(c, 118008), c)
+    case False{}:
+      kdec.n2409(U32.is_lt(c, 118010), c)
+
+def kdec.n2411(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{41}"
+    case False{}:
+      "\u{42}"
+
+def kdec.n2412(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{43}"
+    case False{}:
+      "\u{44}"
+
+def kdec.n2413(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2411(U32.is_lt(c, 119809), c)
+    case False{}:
+      kdec.n2412(U32.is_lt(c, 119811), c)
+
+def kdec.n2414(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2410(U32.is_lt(c, 118009), c)
+    case False{}:
+      kdec.n2413(U32.is_lt(c, 119810), c)
+
+def kdec.n2415(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2407(U32.is_lt(c, 118003), c)
+    case False{}:
+      kdec.n2414(U32.is_lt(c, 119808), c)
+
+def kdec.n2416(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2401(U32.is_lt(c, 117993), c)
+    case False{}:
+      kdec.n2415(U32.is_lt(c, 118007), c)
+
+def kdec.n2417(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{46}"
+    case False{}:
+      "\u{47}"
+
+def kdec.n2418(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{45}"
+    case False{}:
+      kdec.n2417(U32.is_lt(c, 119814), c)
+
+def kdec.n2419(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{48}"
+    case False{}:
+      "\u{49}"
+
+def kdec.n2420(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4A}"
+    case False{}:
+      "\u{4B}"
+
+def kdec.n2421(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2419(U32.is_lt(c, 119816), c)
+    case False{}:
+      kdec.n2420(U32.is_lt(c, 119818), c)
+
+def kdec.n2422(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2418(U32.is_lt(c, 119813), c)
+    case False{}:
+      kdec.n2421(U32.is_lt(c, 119817), c)
+
+def kdec.n2423(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4C}"
+    case False{}:
+      "\u{4D}"
+
+def kdec.n2424(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4E}"
+    case False{}:
+      "\u{4F}"
+
+def kdec.n2425(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2423(U32.is_lt(c, 119820), c)
+    case False{}:
+      kdec.n2424(U32.is_lt(c, 119822), c)
+
+def kdec.n2426(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{50}"
+    case False{}:
+      "\u{51}"
+
+def kdec.n2427(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{52}"
+    case False{}:
+      "\u{53}"
+
+def kdec.n2428(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2426(U32.is_lt(c, 119824), c)
+    case False{}:
+      kdec.n2427(U32.is_lt(c, 119826), c)
+
+def kdec.n2429(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2425(U32.is_lt(c, 119821), c)
+    case False{}:
+      kdec.n2428(U32.is_lt(c, 119825), c)
+
+def kdec.n2430(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2422(U32.is_lt(c, 119815), c)
+    case False{}:
+      kdec.n2429(U32.is_lt(c, 119823), c)
+
+def kdec.n2431(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{55}"
+    case False{}:
+      "\u{56}"
+
+def kdec.n2432(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{54}"
+    case False{}:
+      kdec.n2431(U32.is_lt(c, 119829), c)
+
+def kdec.n2433(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{57}"
+    case False{}:
+      "\u{58}"
+
+def kdec.n2434(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{59}"
+    case False{}:
+      "\u{5A}"
+
+def kdec.n2435(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2433(U32.is_lt(c, 119831), c)
+    case False{}:
+      kdec.n2434(U32.is_lt(c, 119833), c)
+
+def kdec.n2436(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2432(U32.is_lt(c, 119828), c)
+    case False{}:
+      kdec.n2435(U32.is_lt(c, 119832), c)
+
+def kdec.n2437(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{61}"
+    case False{}:
+      "\u{62}"
+
+def kdec.n2438(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{63}"
+    case False{}:
+      "\u{64}"
+
+def kdec.n2439(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2437(U32.is_lt(c, 119835), c)
+    case False{}:
+      kdec.n2438(U32.is_lt(c, 119837), c)
+
+def kdec.n2440(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{65}"
+    case False{}:
+      "\u{66}"
+
+def kdec.n2441(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{67}"
+    case False{}:
+      "\u{68}"
+
+def kdec.n2442(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2440(U32.is_lt(c, 119839), c)
+    case False{}:
+      kdec.n2441(U32.is_lt(c, 119841), c)
+
+def kdec.n2443(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2439(U32.is_lt(c, 119836), c)
+    case False{}:
+      kdec.n2442(U32.is_lt(c, 119840), c)
+
+def kdec.n2444(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2436(U32.is_lt(c, 119830), c)
+    case False{}:
+      kdec.n2443(U32.is_lt(c, 119838), c)
+
+def kdec.n2445(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2430(U32.is_lt(c, 119819), c)
+    case False{}:
+      kdec.n2444(U32.is_lt(c, 119834), c)
+
+def kdec.n2446(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2416(U32.is_lt(c, 118000), c)
+    case False{}:
+      kdec.n2445(U32.is_lt(c, 119827), c)
+
+def kdec.n2447(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6A}"
+    case False{}:
+      "\u{6B}"
+
+def kdec.n2448(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{69}"
+    case False{}:
+      kdec.n2447(U32.is_lt(c, 119844), c)
+
+def kdec.n2449(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6C}"
+    case False{}:
+      "\u{6D}"
+
+def kdec.n2450(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6E}"
+    case False{}:
+      "\u{6F}"
+
+def kdec.n2451(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2449(U32.is_lt(c, 119846), c)
+    case False{}:
+      kdec.n2450(U32.is_lt(c, 119848), c)
+
+def kdec.n2452(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2448(U32.is_lt(c, 119843), c)
+    case False{}:
+      kdec.n2451(U32.is_lt(c, 119847), c)
+
+def kdec.n2453(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{70}"
+    case False{}:
+      "\u{71}"
+
+def kdec.n2454(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{72}"
+    case False{}:
+      "\u{73}"
+
+def kdec.n2455(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2453(U32.is_lt(c, 119850), c)
+    case False{}:
+      kdec.n2454(U32.is_lt(c, 119852), c)
+
+def kdec.n2456(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{74}"
+    case False{}:
+      "\u{75}"
+
+def kdec.n2457(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{76}"
+    case False{}:
+      "\u{77}"
+
+def kdec.n2458(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2456(U32.is_lt(c, 119854), c)
+    case False{}:
+      kdec.n2457(U32.is_lt(c, 119856), c)
+
+def kdec.n2459(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2455(U32.is_lt(c, 119851), c)
+    case False{}:
+      kdec.n2458(U32.is_lt(c, 119855), c)
+
+def kdec.n2460(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2452(U32.is_lt(c, 119845), c)
+    case False{}:
+      kdec.n2459(U32.is_lt(c, 119853), c)
+
+def kdec.n2461(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{79}"
+    case False{}:
+      "\u{7A}"
+
+def kdec.n2462(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{78}"
+    case False{}:
+      kdec.n2461(U32.is_lt(c, 119859), c)
+
+def kdec.n2463(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{41}"
+    case False{}:
+      "\u{42}"
+
+def kdec.n2464(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{43}"
+    case False{}:
+      "\u{44}"
+
+def kdec.n2465(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2463(U32.is_lt(c, 119861), c)
+    case False{}:
+      kdec.n2464(U32.is_lt(c, 119863), c)
+
+def kdec.n2466(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2462(U32.is_lt(c, 119858), c)
+    case False{}:
+      kdec.n2465(U32.is_lt(c, 119862), c)
+
+def kdec.n2467(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{45}"
+    case False{}:
+      "\u{46}"
+
+def kdec.n2468(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{47}"
+    case False{}:
+      "\u{48}"
+
+def kdec.n2469(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2467(U32.is_lt(c, 119865), c)
+    case False{}:
+      kdec.n2468(U32.is_lt(c, 119867), c)
+
+def kdec.n2470(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{49}"
+    case False{}:
+      "\u{4A}"
+
+def kdec.n2471(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4B}"
+    case False{}:
+      "\u{4C}"
+
+def kdec.n2472(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2470(U32.is_lt(c, 119869), c)
+    case False{}:
+      kdec.n2471(U32.is_lt(c, 119871), c)
+
+def kdec.n2473(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2469(U32.is_lt(c, 119866), c)
+    case False{}:
+      kdec.n2472(U32.is_lt(c, 119870), c)
+
+def kdec.n2474(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2466(U32.is_lt(c, 119860), c)
+    case False{}:
+      kdec.n2473(U32.is_lt(c, 119868), c)
+
+def kdec.n2475(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2460(U32.is_lt(c, 119849), c)
+    case False{}:
+      kdec.n2474(U32.is_lt(c, 119864), c)
+
+def kdec.n2476(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4E}"
+    case False{}:
+      "\u{4F}"
+
+def kdec.n2477(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4D}"
+    case False{}:
+      kdec.n2476(U32.is_lt(c, 119874), c)
+
+def kdec.n2478(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{50}"
+    case False{}:
+      "\u{51}"
+
+def kdec.n2479(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{52}"
+    case False{}:
+      "\u{53}"
+
+def kdec.n2480(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2478(U32.is_lt(c, 119876), c)
+    case False{}:
+      kdec.n2479(U32.is_lt(c, 119878), c)
+
+def kdec.n2481(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2477(U32.is_lt(c, 119873), c)
+    case False{}:
+      kdec.n2480(U32.is_lt(c, 119877), c)
+
+def kdec.n2482(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{54}"
+    case False{}:
+      "\u{55}"
+
+def kdec.n2483(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{56}"
+    case False{}:
+      "\u{57}"
+
+def kdec.n2484(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2482(U32.is_lt(c, 119880), c)
+    case False{}:
+      kdec.n2483(U32.is_lt(c, 119882), c)
+
+def kdec.n2485(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{58}"
+    case False{}:
+      "\u{59}"
+
+def kdec.n2486(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5A}"
+    case False{}:
+      "\u{61}"
+
+def kdec.n2487(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2485(U32.is_lt(c, 119884), c)
+    case False{}:
+      kdec.n2486(U32.is_lt(c, 119886), c)
+
+def kdec.n2488(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2484(U32.is_lt(c, 119881), c)
+    case False{}:
+      kdec.n2487(U32.is_lt(c, 119885), c)
+
+def kdec.n2489(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2481(U32.is_lt(c, 119875), c)
+    case False{}:
+      kdec.n2488(U32.is_lt(c, 119883), c)
+
+def kdec.n2490(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{63}"
+    case False{}:
+      "\u{64}"
+
+def kdec.n2491(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62}"
+    case False{}:
+      kdec.n2490(U32.is_lt(c, 119889), c)
+
+def kdec.n2492(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{65}"
+    case False{}:
+      "\u{66}"
+
+def kdec.n2493(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{67}"
+    case False{}:
+      dec(c)
+
+def kdec.n2494(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2492(U32.is_lt(c, 119891), c)
+    case False{}:
+      kdec.n2493(U32.is_lt(c, 119893), c)
+
+def kdec.n2495(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2491(U32.is_lt(c, 119888), c)
+    case False{}:
+      kdec.n2494(U32.is_lt(c, 119892), c)
+
+def kdec.n2496(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{69}"
+    case False{}:
+      "\u{6A}"
+
+def kdec.n2497(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6B}"
+    case False{}:
+      "\u{6C}"
+
+def kdec.n2498(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2496(U32.is_lt(c, 119895), c)
+    case False{}:
+      kdec.n2497(U32.is_lt(c, 119897), c)
+
+def kdec.n2499(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6D}"
+    case False{}:
+      "\u{6E}"
+
+def kdec.n2500(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6F}"
+    case False{}:
+      "\u{70}"
+
+def kdec.n2501(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2499(U32.is_lt(c, 119899), c)
+    case False{}:
+      kdec.n2500(U32.is_lt(c, 119901), c)
+
+def kdec.n2502(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2498(U32.is_lt(c, 119896), c)
+    case False{}:
+      kdec.n2501(U32.is_lt(c, 119900), c)
+
+def kdec.n2503(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2495(U32.is_lt(c, 119890), c)
+    case False{}:
+      kdec.n2502(U32.is_lt(c, 119898), c)
+
+def kdec.n2504(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2489(U32.is_lt(c, 119879), c)
+    case False{}:
+      kdec.n2503(U32.is_lt(c, 119894), c)
+
+def kdec.n2505(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2475(U32.is_lt(c, 119857), c)
+    case False{}:
+      kdec.n2504(U32.is_lt(c, 119887), c)
+
+def kdec.n2506(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2446(U32.is_lt(c, 119812), c)
+    case False{}:
+      kdec.n2505(U32.is_lt(c, 119872), c)
+
+def kdec.n2507(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{72}"
+    case False{}:
+      "\u{73}"
+
+def kdec.n2508(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{71}"
+    case False{}:
+      kdec.n2507(U32.is_lt(c, 119904), c)
+
+def kdec.n2509(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{74}"
+    case False{}:
+      "\u{75}"
+
+def kdec.n2510(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{76}"
+    case False{}:
+      "\u{77}"
+
+def kdec.n2511(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2509(U32.is_lt(c, 119906), c)
+    case False{}:
+      kdec.n2510(U32.is_lt(c, 119908), c)
+
+def kdec.n2512(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2508(U32.is_lt(c, 119903), c)
+    case False{}:
+      kdec.n2511(U32.is_lt(c, 119907), c)
+
+def kdec.n2513(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{78}"
+    case False{}:
+      "\u{79}"
+
+def kdec.n2514(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{7A}"
+    case False{}:
+      "\u{41}"
+
+def kdec.n2515(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2513(U32.is_lt(c, 119910), c)
+    case False{}:
+      kdec.n2514(U32.is_lt(c, 119912), c)
+
+def kdec.n2516(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{42}"
+    case False{}:
+      "\u{43}"
+
+def kdec.n2517(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{44}"
+    case False{}:
+      "\u{45}"
+
+def kdec.n2518(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2516(U32.is_lt(c, 119914), c)
+    case False{}:
+      kdec.n2517(U32.is_lt(c, 119916), c)
+
+def kdec.n2519(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2515(U32.is_lt(c, 119911), c)
+    case False{}:
+      kdec.n2518(U32.is_lt(c, 119915), c)
+
+def kdec.n2520(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2512(U32.is_lt(c, 119905), c)
+    case False{}:
+      kdec.n2519(U32.is_lt(c, 119913), c)
+
+def kdec.n2521(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{47}"
+    case False{}:
+      "\u{48}"
+
+def kdec.n2522(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{46}"
+    case False{}:
+      kdec.n2521(U32.is_lt(c, 119919), c)
+
+def kdec.n2523(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{49}"
+    case False{}:
+      "\u{4A}"
+
+def kdec.n2524(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4B}"
+    case False{}:
+      "\u{4C}"
+
+def kdec.n2525(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2523(U32.is_lt(c, 119921), c)
+    case False{}:
+      kdec.n2524(U32.is_lt(c, 119923), c)
+
+def kdec.n2526(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2522(U32.is_lt(c, 119918), c)
+    case False{}:
+      kdec.n2525(U32.is_lt(c, 119922), c)
+
+def kdec.n2527(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4D}"
+    case False{}:
+      "\u{4E}"
+
+def kdec.n2528(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4F}"
+    case False{}:
+      "\u{50}"
+
+def kdec.n2529(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2527(U32.is_lt(c, 119925), c)
+    case False{}:
+      kdec.n2528(U32.is_lt(c, 119927), c)
+
+def kdec.n2530(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{51}"
+    case False{}:
+      "\u{52}"
+
+def kdec.n2531(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{53}"
+    case False{}:
+      "\u{54}"
+
+def kdec.n2532(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2530(U32.is_lt(c, 119929), c)
+    case False{}:
+      kdec.n2531(U32.is_lt(c, 119931), c)
+
+def kdec.n2533(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2529(U32.is_lt(c, 119926), c)
+    case False{}:
+      kdec.n2532(U32.is_lt(c, 119930), c)
+
+def kdec.n2534(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2526(U32.is_lt(c, 119920), c)
+    case False{}:
+      kdec.n2533(U32.is_lt(c, 119928), c)
+
+def kdec.n2535(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2520(U32.is_lt(c, 119909), c)
+    case False{}:
+      kdec.n2534(U32.is_lt(c, 119924), c)
+
+def kdec.n2536(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{56}"
+    case False{}:
+      "\u{57}"
+
+def kdec.n2537(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{55}"
+    case False{}:
+      kdec.n2536(U32.is_lt(c, 119934), c)
+
+def kdec.n2538(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{58}"
+    case False{}:
+      "\u{59}"
+
+def kdec.n2539(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5A}"
+    case False{}:
+      "\u{61}"
+
+def kdec.n2540(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2538(U32.is_lt(c, 119936), c)
+    case False{}:
+      kdec.n2539(U32.is_lt(c, 119938), c)
+
+def kdec.n2541(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2537(U32.is_lt(c, 119933), c)
+    case False{}:
+      kdec.n2540(U32.is_lt(c, 119937), c)
+
+def kdec.n2542(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62}"
+    case False{}:
+      "\u{63}"
+
+def kdec.n2543(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64}"
+    case False{}:
+      "\u{65}"
+
+def kdec.n2544(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2542(U32.is_lt(c, 119940), c)
+    case False{}:
+      kdec.n2543(U32.is_lt(c, 119942), c)
+
+def kdec.n2545(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{66}"
+    case False{}:
+      "\u{67}"
+
+def kdec.n2546(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{68}"
+    case False{}:
+      "\u{69}"
+
+def kdec.n2547(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2545(U32.is_lt(c, 119944), c)
+    case False{}:
+      kdec.n2546(U32.is_lt(c, 119946), c)
+
+def kdec.n2548(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2544(U32.is_lt(c, 119941), c)
+    case False{}:
+      kdec.n2547(U32.is_lt(c, 119945), c)
+
+def kdec.n2549(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2541(U32.is_lt(c, 119935), c)
+    case False{}:
+      kdec.n2548(U32.is_lt(c, 119943), c)
+
+def kdec.n2550(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6B}"
+    case False{}:
+      "\u{6C}"
+
+def kdec.n2551(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6A}"
+    case False{}:
+      kdec.n2550(U32.is_lt(c, 119949), c)
+
+def kdec.n2552(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6D}"
+    case False{}:
+      "\u{6E}"
+
+def kdec.n2553(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6F}"
+    case False{}:
+      "\u{70}"
+
+def kdec.n2554(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2552(U32.is_lt(c, 119951), c)
+    case False{}:
+      kdec.n2553(U32.is_lt(c, 119953), c)
+
+def kdec.n2555(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2551(U32.is_lt(c, 119948), c)
+    case False{}:
+      kdec.n2554(U32.is_lt(c, 119952), c)
+
+def kdec.n2556(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{71}"
+    case False{}:
+      "\u{72}"
+
+def kdec.n2557(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{73}"
+    case False{}:
+      "\u{74}"
+
+def kdec.n2558(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2556(U32.is_lt(c, 119955), c)
+    case False{}:
+      kdec.n2557(U32.is_lt(c, 119957), c)
+
+def kdec.n2559(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{75}"
+    case False{}:
+      "\u{76}"
+
+def kdec.n2560(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{77}"
+    case False{}:
+      "\u{78}"
+
+def kdec.n2561(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2559(U32.is_lt(c, 119959), c)
+    case False{}:
+      kdec.n2560(U32.is_lt(c, 119961), c)
+
+def kdec.n2562(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2558(U32.is_lt(c, 119956), c)
+    case False{}:
+      kdec.n2561(U32.is_lt(c, 119960), c)
+
+def kdec.n2563(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2555(U32.is_lt(c, 119950), c)
+    case False{}:
+      kdec.n2562(U32.is_lt(c, 119958), c)
+
+def kdec.n2564(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2549(U32.is_lt(c, 119939), c)
+    case False{}:
+      kdec.n2563(U32.is_lt(c, 119954), c)
+
+def kdec.n2565(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2535(U32.is_lt(c, 119917), c)
+    case False{}:
+      kdec.n2564(U32.is_lt(c, 119947), c)
+
+def kdec.n2566(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{7A}"
+    case False{}:
+      "\u{41}"
+
+def kdec.n2567(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{79}"
+    case False{}:
+      kdec.n2566(U32.is_lt(c, 119964), c)
+
+def kdec.n2568(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{43}"
+
+def kdec.n2569(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{44}"
+    case False{}:
+      dec(c)
+
+def kdec.n2570(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2568(U32.is_lt(c, 119966), c)
+    case False{}:
+      kdec.n2569(U32.is_lt(c, 119968), c)
+
+def kdec.n2571(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2567(U32.is_lt(c, 119963), c)
+    case False{}:
+      kdec.n2570(U32.is_lt(c, 119967), c)
+
+def kdec.n2572(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{47}"
+    case False{}:
+      dec(c)
+
+def kdec.n2573(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4A}"
+    case False{}:
+      "\u{4B}"
+
+def kdec.n2574(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2572(U32.is_lt(c, 119971), c)
+    case False{}:
+      kdec.n2573(U32.is_lt(c, 119974), c)
+
+def kdec.n2575(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{4E}"
+
+def kdec.n2576(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4F}"
+    case False{}:
+      "\u{50}"
+
+def kdec.n2577(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2575(U32.is_lt(c, 119977), c)
+    case False{}:
+      kdec.n2576(U32.is_lt(c, 119979), c)
+
+def kdec.n2578(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2574(U32.is_lt(c, 119973), c)
+    case False{}:
+      kdec.n2577(U32.is_lt(c, 119978), c)
+
+def kdec.n2579(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2571(U32.is_lt(c, 119965), c)
+    case False{}:
+      kdec.n2578(U32.is_lt(c, 119975), c)
+
+def kdec.n2580(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{53}"
+
+def kdec.n2581(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{51}"
+    case False{}:
+      kdec.n2580(U32.is_lt(c, 119982), c)
+
+def kdec.n2582(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{54}"
+    case False{}:
+      "\u{55}"
+
+def kdec.n2583(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{56}"
+    case False{}:
+      "\u{57}"
+
+def kdec.n2584(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2582(U32.is_lt(c, 119984), c)
+    case False{}:
+      kdec.n2583(U32.is_lt(c, 119986), c)
+
+def kdec.n2585(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2581(U32.is_lt(c, 119981), c)
+    case False{}:
+      kdec.n2584(U32.is_lt(c, 119985), c)
+
+def kdec.n2586(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{58}"
+    case False{}:
+      "\u{59}"
+
+def kdec.n2587(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5A}"
+    case False{}:
+      "\u{61}"
+
+def kdec.n2588(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2586(U32.is_lt(c, 119988), c)
+    case False{}:
+      kdec.n2587(U32.is_lt(c, 119990), c)
+
+def kdec.n2589(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62}"
+    case False{}:
+      "\u{63}"
+
+def kdec.n2590(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64}"
+    case False{}:
+      dec(c)
+
+def kdec.n2591(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2589(U32.is_lt(c, 119992), c)
+    case False{}:
+      kdec.n2590(U32.is_lt(c, 119994), c)
+
+def kdec.n2592(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2588(U32.is_lt(c, 119989), c)
+    case False{}:
+      kdec.n2591(U32.is_lt(c, 119993), c)
+
+def kdec.n2593(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2585(U32.is_lt(c, 119983), c)
+    case False{}:
+      kdec.n2592(U32.is_lt(c, 119991), c)
+
+def kdec.n2594(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2579(U32.is_lt(c, 119970), c)
+    case False{}:
+      kdec.n2593(U32.is_lt(c, 119987), c)
+
+def kdec.n2595(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{68}"
+
+def kdec.n2596(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{66}"
+    case False{}:
+      kdec.n2595(U32.is_lt(c, 119997), c)
+
+def kdec.n2597(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{69}"
+    case False{}:
+      "\u{6A}"
+
+def kdec.n2598(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6B}"
+    case False{}:
+      "\u{6C}"
+
+def kdec.n2599(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2597(U32.is_lt(c, 119999), c)
+    case False{}:
+      kdec.n2598(U32.is_lt(c, 120001), c)
+
+def kdec.n2600(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2596(U32.is_lt(c, 119996), c)
+    case False{}:
+      kdec.n2599(U32.is_lt(c, 120000), c)
+
+def kdec.n2601(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6D}"
+    case False{}:
+      "\u{6E}"
+
+def kdec.n2602(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{70}"
+
+def kdec.n2603(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2601(U32.is_lt(c, 120003), c)
+    case False{}:
+      kdec.n2602(U32.is_lt(c, 120005), c)
+
+def kdec.n2604(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{71}"
+    case False{}:
+      "\u{72}"
+
+def kdec.n2605(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{73}"
+    case False{}:
+      "\u{74}"
+
+def kdec.n2606(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2604(U32.is_lt(c, 120007), c)
+    case False{}:
+      kdec.n2605(U32.is_lt(c, 120009), c)
+
+def kdec.n2607(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2603(U32.is_lt(c, 120004), c)
+    case False{}:
+      kdec.n2606(U32.is_lt(c, 120008), c)
+
+def kdec.n2608(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2600(U32.is_lt(c, 119998), c)
+    case False{}:
+      kdec.n2607(U32.is_lt(c, 120006), c)
+
+def kdec.n2609(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{76}"
+    case False{}:
+      "\u{77}"
+
+def kdec.n2610(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{75}"
+    case False{}:
+      kdec.n2609(U32.is_lt(c, 120012), c)
+
+def kdec.n2611(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{78}"
+    case False{}:
+      "\u{79}"
+
+def kdec.n2612(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{7A}"
+    case False{}:
+      "\u{41}"
+
+def kdec.n2613(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2611(U32.is_lt(c, 120014), c)
+    case False{}:
+      kdec.n2612(U32.is_lt(c, 120016), c)
+
+def kdec.n2614(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2610(U32.is_lt(c, 120011), c)
+    case False{}:
+      kdec.n2613(U32.is_lt(c, 120015), c)
+
+def kdec.n2615(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{42}"
+    case False{}:
+      "\u{43}"
+
+def kdec.n2616(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{44}"
+    case False{}:
+      "\u{45}"
+
+def kdec.n2617(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2615(U32.is_lt(c, 120018), c)
+    case False{}:
+      kdec.n2616(U32.is_lt(c, 120020), c)
+
+def kdec.n2618(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{46}"
+    case False{}:
+      "\u{47}"
+
+def kdec.n2619(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{48}"
+    case False{}:
+      "\u{49}"
+
+def kdec.n2620(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2618(U32.is_lt(c, 120022), c)
+    case False{}:
+      kdec.n2619(U32.is_lt(c, 120024), c)
+
+def kdec.n2621(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2617(U32.is_lt(c, 120019), c)
+    case False{}:
+      kdec.n2620(U32.is_lt(c, 120023), c)
+
+def kdec.n2622(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2614(U32.is_lt(c, 120013), c)
+    case False{}:
+      kdec.n2621(U32.is_lt(c, 120021), c)
+
+def kdec.n2623(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2608(U32.is_lt(c, 120002), c)
+    case False{}:
+      kdec.n2622(U32.is_lt(c, 120017), c)
+
+def kdec.n2624(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2594(U32.is_lt(c, 119980), c)
+    case False{}:
+      kdec.n2623(U32.is_lt(c, 120010), c)
+
+def kdec.n2625(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2565(U32.is_lt(c, 119932), c)
+    case False{}:
+      kdec.n2624(U32.is_lt(c, 119995), c)
+
+def kdec.n2626(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2506(U32.is_lt(c, 119842), c)
+    case False{}:
+      kdec.n2625(U32.is_lt(c, 119962), c)
+
+def kdec.n2627(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4B}"
+    case False{}:
+      "\u{4C}"
+
+def kdec.n2628(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4A}"
+    case False{}:
+      kdec.n2627(U32.is_lt(c, 120027), c)
+
+def kdec.n2629(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4D}"
+    case False{}:
+      "\u{4E}"
+
+def kdec.n2630(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4F}"
+    case False{}:
+      "\u{50}"
+
+def kdec.n2631(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2629(U32.is_lt(c, 120029), c)
+    case False{}:
+      kdec.n2630(U32.is_lt(c, 120031), c)
+
+def kdec.n2632(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2628(U32.is_lt(c, 120026), c)
+    case False{}:
+      kdec.n2631(U32.is_lt(c, 120030), c)
+
+def kdec.n2633(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{52}"
+    case False{}:
+      "\u{53}"
+
+def kdec.n2634(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{51}"
+    case False{}:
+      kdec.n2633(U32.is_lt(c, 120034), c)
+
+def kdec.n2635(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{54}"
+    case False{}:
+      "\u{55}"
+
+def kdec.n2636(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{56}"
+    case False{}:
+      "\u{57}"
+
+def kdec.n2637(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2635(U32.is_lt(c, 120036), c)
+    case False{}:
+      kdec.n2636(U32.is_lt(c, 120038), c)
+
+def kdec.n2638(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2634(U32.is_lt(c, 120033), c)
+    case False{}:
+      kdec.n2637(U32.is_lt(c, 120037), c)
+
+def kdec.n2639(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2632(U32.is_lt(c, 120028), c)
+    case False{}:
+      kdec.n2638(U32.is_lt(c, 120035), c)
+
+def kdec.n2640(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{59}"
+    case False{}:
+      "\u{5A}"
+
+def kdec.n2641(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{58}"
+    case False{}:
+      kdec.n2640(U32.is_lt(c, 120041), c)
+
+def kdec.n2642(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{61}"
+    case False{}:
+      "\u{62}"
+
+def kdec.n2643(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{63}"
+    case False{}:
+      "\u{64}"
+
+def kdec.n2644(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2642(U32.is_lt(c, 120043), c)
+    case False{}:
+      kdec.n2643(U32.is_lt(c, 120045), c)
+
+def kdec.n2645(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2641(U32.is_lt(c, 120040), c)
+    case False{}:
+      kdec.n2644(U32.is_lt(c, 120044), c)
+
+def kdec.n2646(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{65}"
+    case False{}:
+      "\u{66}"
+
+def kdec.n2647(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{67}"
+    case False{}:
+      "\u{68}"
+
+def kdec.n2648(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2646(U32.is_lt(c, 120047), c)
+    case False{}:
+      kdec.n2647(U32.is_lt(c, 120049), c)
+
+def kdec.n2649(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{69}"
+    case False{}:
+      "\u{6A}"
+
+def kdec.n2650(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6B}"
+    case False{}:
+      "\u{6C}"
+
+def kdec.n2651(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2649(U32.is_lt(c, 120051), c)
+    case False{}:
+      kdec.n2650(U32.is_lt(c, 120053), c)
+
+def kdec.n2652(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2648(U32.is_lt(c, 120048), c)
+    case False{}:
+      kdec.n2651(U32.is_lt(c, 120052), c)
+
+def kdec.n2653(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2645(U32.is_lt(c, 120042), c)
+    case False{}:
+      kdec.n2652(U32.is_lt(c, 120050), c)
+
+def kdec.n2654(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2639(U32.is_lt(c, 120032), c)
+    case False{}:
+      kdec.n2653(U32.is_lt(c, 120046), c)
+
+def kdec.n2655(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6E}"
+    case False{}:
+      "\u{6F}"
+
+def kdec.n2656(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6D}"
+    case False{}:
+      kdec.n2655(U32.is_lt(c, 120056), c)
+
+def kdec.n2657(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{70}"
+    case False{}:
+      "\u{71}"
+
+def kdec.n2658(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{72}"
+    case False{}:
+      "\u{73}"
+
+def kdec.n2659(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2657(U32.is_lt(c, 120058), c)
+    case False{}:
+      kdec.n2658(U32.is_lt(c, 120060), c)
+
+def kdec.n2660(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2656(U32.is_lt(c, 120055), c)
+    case False{}:
+      kdec.n2659(U32.is_lt(c, 120059), c)
+
+def kdec.n2661(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{74}"
+    case False{}:
+      "\u{75}"
+
+def kdec.n2662(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{76}"
+    case False{}:
+      "\u{77}"
+
+def kdec.n2663(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2661(U32.is_lt(c, 120062), c)
+    case False{}:
+      kdec.n2662(U32.is_lt(c, 120064), c)
+
+def kdec.n2664(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{78}"
+    case False{}:
+      "\u{79}"
+
+def kdec.n2665(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{7A}"
+    case False{}:
+      "\u{41}"
+
+def kdec.n2666(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2664(U32.is_lt(c, 120066), c)
+    case False{}:
+      kdec.n2665(U32.is_lt(c, 120068), c)
+
+def kdec.n2667(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2663(U32.is_lt(c, 120063), c)
+    case False{}:
+      kdec.n2666(U32.is_lt(c, 120067), c)
+
+def kdec.n2668(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2660(U32.is_lt(c, 120057), c)
+    case False{}:
+      kdec.n2667(U32.is_lt(c, 120065), c)
+
+def kdec.n2669(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{44}"
+
+def kdec.n2670(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{42}"
+    case False{}:
+      kdec.n2669(U32.is_lt(c, 120071), c)
+
+def kdec.n2671(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{45}"
+    case False{}:
+      "\u{46}"
+
+def kdec.n2672(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{47}"
+    case False{}:
+      dec(c)
+
+def kdec.n2673(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2671(U32.is_lt(c, 120073), c)
+    case False{}:
+      kdec.n2672(U32.is_lt(c, 120075), c)
+
+def kdec.n2674(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2670(U32.is_lt(c, 120070), c)
+    case False{}:
+      kdec.n2673(U32.is_lt(c, 120074), c)
+
+def kdec.n2675(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4A}"
+    case False{}:
+      "\u{4B}"
+
+def kdec.n2676(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4C}"
+    case False{}:
+      "\u{4D}"
+
+def kdec.n2677(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2675(U32.is_lt(c, 120078), c)
+    case False{}:
+      kdec.n2676(U32.is_lt(c, 120080), c)
+
+def kdec.n2678(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4E}"
+    case False{}:
+      "\u{4F}"
+
+def kdec.n2679(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{50}"
+    case False{}:
+      "\u{51}"
+
+def kdec.n2680(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2678(U32.is_lt(c, 120082), c)
+    case False{}:
+      kdec.n2679(U32.is_lt(c, 120084), c)
+
+def kdec.n2681(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2677(U32.is_lt(c, 120079), c)
+    case False{}:
+      kdec.n2680(U32.is_lt(c, 120083), c)
+
+def kdec.n2682(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2674(U32.is_lt(c, 120072), c)
+    case False{}:
+      kdec.n2681(U32.is_lt(c, 120081), c)
+
+def kdec.n2683(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2668(U32.is_lt(c, 120061), c)
+    case False{}:
+      kdec.n2682(U32.is_lt(c, 120077), c)
+
+def kdec.n2684(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2654(U32.is_lt(c, 120039), c)
+    case False{}:
+      kdec.n2683(U32.is_lt(c, 120069), c)
+
+def kdec.n2685(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{53}"
+    case False{}:
+      "\u{54}"
+
+def kdec.n2686(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      kdec.n2685(U32.is_lt(c, 120087), c)
+
+def kdec.n2687(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{55}"
+    case False{}:
+      "\u{56}"
+
+def kdec.n2688(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{57}"
+    case False{}:
+      "\u{58}"
+
+def kdec.n2689(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2687(U32.is_lt(c, 120089), c)
+    case False{}:
+      kdec.n2688(U32.is_lt(c, 120091), c)
+
+def kdec.n2690(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2686(U32.is_lt(c, 120086), c)
+    case False{}:
+      kdec.n2689(U32.is_lt(c, 120090), c)
+
+def kdec.n2691(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{59}"
+    case False{}:
+      dec(c)
+
+def kdec.n2692(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{61}"
+    case False{}:
+      "\u{62}"
+
+def kdec.n2693(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2691(U32.is_lt(c, 120093), c)
+    case False{}:
+      kdec.n2692(U32.is_lt(c, 120095), c)
+
+def kdec.n2694(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{63}"
+    case False{}:
+      "\u{64}"
+
+def kdec.n2695(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{65}"
+    case False{}:
+      "\u{66}"
+
+def kdec.n2696(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2694(U32.is_lt(c, 120097), c)
+    case False{}:
+      kdec.n2695(U32.is_lt(c, 120099), c)
+
+def kdec.n2697(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2693(U32.is_lt(c, 120094), c)
+    case False{}:
+      kdec.n2696(U32.is_lt(c, 120098), c)
+
+def kdec.n2698(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2690(U32.is_lt(c, 120088), c)
+    case False{}:
+      kdec.n2697(U32.is_lt(c, 120096), c)
+
+def kdec.n2699(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{68}"
+    case False{}:
+      "\u{69}"
+
+def kdec.n2700(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{67}"
+    case False{}:
+      kdec.n2699(U32.is_lt(c, 120102), c)
+
+def kdec.n2701(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6A}"
+    case False{}:
+      "\u{6B}"
+
+def kdec.n2702(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6C}"
+    case False{}:
+      "\u{6D}"
+
+def kdec.n2703(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2701(U32.is_lt(c, 120104), c)
+    case False{}:
+      kdec.n2702(U32.is_lt(c, 120106), c)
+
+def kdec.n2704(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2700(U32.is_lt(c, 120101), c)
+    case False{}:
+      kdec.n2703(U32.is_lt(c, 120105), c)
+
+def kdec.n2705(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6E}"
+    case False{}:
+      "\u{6F}"
+
+def kdec.n2706(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{70}"
+    case False{}:
+      "\u{71}"
+
+def kdec.n2707(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2705(U32.is_lt(c, 120108), c)
+    case False{}:
+      kdec.n2706(U32.is_lt(c, 120110), c)
+
+def kdec.n2708(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{72}"
+    case False{}:
+      "\u{73}"
+
+def kdec.n2709(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{74}"
+    case False{}:
+      "\u{75}"
+
+def kdec.n2710(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2708(U32.is_lt(c, 120112), c)
+    case False{}:
+      kdec.n2709(U32.is_lt(c, 120114), c)
+
+def kdec.n2711(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2707(U32.is_lt(c, 120109), c)
+    case False{}:
+      kdec.n2710(U32.is_lt(c, 120113), c)
+
+def kdec.n2712(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2704(U32.is_lt(c, 120103), c)
+    case False{}:
+      kdec.n2711(U32.is_lt(c, 120111), c)
+
+def kdec.n2713(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2698(U32.is_lt(c, 120092), c)
+    case False{}:
+      kdec.n2712(U32.is_lt(c, 120107), c)
+
+def kdec.n2714(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{77}"
+    case False{}:
+      "\u{78}"
+
+def kdec.n2715(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{76}"
+    case False{}:
+      kdec.n2714(U32.is_lt(c, 120117), c)
+
+def kdec.n2716(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{79}"
+    case False{}:
+      "\u{7A}"
+
+def kdec.n2717(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{41}"
+    case False{}:
+      "\u{42}"
+
+def kdec.n2718(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2716(U32.is_lt(c, 120119), c)
+    case False{}:
+      kdec.n2717(U32.is_lt(c, 120121), c)
+
+def kdec.n2719(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2715(U32.is_lt(c, 120116), c)
+    case False{}:
+      kdec.n2718(U32.is_lt(c, 120120), c)
+
+def kdec.n2720(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{44}"
+
+def kdec.n2721(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{45}"
+    case False{}:
+      "\u{46}"
+
+def kdec.n2722(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2720(U32.is_lt(c, 120123), c)
+    case False{}:
+      kdec.n2721(U32.is_lt(c, 120125), c)
+
+def kdec.n2723(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{47}"
+    case False{}:
+      dec(c)
+
+def kdec.n2724(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{49}"
+    case False{}:
+      "\u{4A}"
+
+def kdec.n2725(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2723(U32.is_lt(c, 120127), c)
+    case False{}:
+      kdec.n2724(U32.is_lt(c, 120129), c)
+
+def kdec.n2726(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2722(U32.is_lt(c, 120124), c)
+    case False{}:
+      kdec.n2725(U32.is_lt(c, 120128), c)
+
+def kdec.n2727(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2719(U32.is_lt(c, 120118), c)
+    case False{}:
+      kdec.n2726(U32.is_lt(c, 120126), c)
+
+def kdec.n2728(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4C}"
+    case False{}:
+      "\u{4D}"
+
+def kdec.n2729(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4B}"
+    case False{}:
+      kdec.n2728(U32.is_lt(c, 120132), c)
+
+def kdec.n2730(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{4F}"
+
+def kdec.n2731(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{53}"
+
+def kdec.n2732(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2730(U32.is_lt(c, 120134), c)
+    case False{}:
+      kdec.n2731(U32.is_lt(c, 120138), c)
+
+def kdec.n2733(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2729(U32.is_lt(c, 120131), c)
+    case False{}:
+      kdec.n2732(U32.is_lt(c, 120135), c)
+
+def kdec.n2734(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{54}"
+    case False{}:
+      "\u{55}"
+
+def kdec.n2735(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{56}"
+    case False{}:
+      "\u{57}"
+
+def kdec.n2736(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2734(U32.is_lt(c, 120140), c)
+    case False{}:
+      kdec.n2735(U32.is_lt(c, 120142), c)
+
+def kdec.n2737(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{58}"
+    case False{}:
+      "\u{59}"
+
+def kdec.n2738(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{61}"
+
+def kdec.n2739(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2737(U32.is_lt(c, 120144), c)
+    case False{}:
+      kdec.n2738(U32.is_lt(c, 120146), c)
+
+def kdec.n2740(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2736(U32.is_lt(c, 120141), c)
+    case False{}:
+      kdec.n2739(U32.is_lt(c, 120145), c)
+
+def kdec.n2741(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2733(U32.is_lt(c, 120133), c)
+    case False{}:
+      kdec.n2740(U32.is_lt(c, 120143), c)
+
+def kdec.n2742(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2727(U32.is_lt(c, 120122), c)
+    case False{}:
+      kdec.n2741(U32.is_lt(c, 120139), c)
+
+def kdec.n2743(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2713(U32.is_lt(c, 120100), c)
+    case False{}:
+      kdec.n2742(U32.is_lt(c, 120130), c)
+
+def kdec.n2744(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2684(U32.is_lt(c, 120054), c)
+    case False{}:
+      kdec.n2743(U32.is_lt(c, 120115), c)
+
+def kdec.n2745(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{63}"
+    case False{}:
+      "\u{64}"
+
+def kdec.n2746(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62}"
+    case False{}:
+      kdec.n2745(U32.is_lt(c, 120149), c)
+
+def kdec.n2747(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{65}"
+    case False{}:
+      "\u{66}"
+
+def kdec.n2748(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{67}"
+    case False{}:
+      "\u{68}"
+
+def kdec.n2749(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2747(U32.is_lt(c, 120151), c)
+    case False{}:
+      kdec.n2748(U32.is_lt(c, 120153), c)
+
+def kdec.n2750(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2746(U32.is_lt(c, 120148), c)
+    case False{}:
+      kdec.n2749(U32.is_lt(c, 120152), c)
+
+def kdec.n2751(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{69}"
+    case False{}:
+      "\u{6A}"
+
+def kdec.n2752(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6B}"
+    case False{}:
+      "\u{6C}"
+
+def kdec.n2753(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2751(U32.is_lt(c, 120155), c)
+    case False{}:
+      kdec.n2752(U32.is_lt(c, 120157), c)
+
+def kdec.n2754(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6D}"
+    case False{}:
+      "\u{6E}"
+
+def kdec.n2755(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6F}"
+    case False{}:
+      "\u{70}"
+
+def kdec.n2756(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2754(U32.is_lt(c, 120159), c)
+    case False{}:
+      kdec.n2755(U32.is_lt(c, 120161), c)
+
+def kdec.n2757(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2753(U32.is_lt(c, 120156), c)
+    case False{}:
+      kdec.n2756(U32.is_lt(c, 120160), c)
+
+def kdec.n2758(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2750(U32.is_lt(c, 120150), c)
+    case False{}:
+      kdec.n2757(U32.is_lt(c, 120158), c)
+
+def kdec.n2759(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{72}"
+    case False{}:
+      "\u{73}"
+
+def kdec.n2760(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{71}"
+    case False{}:
+      kdec.n2759(U32.is_lt(c, 120164), c)
+
+def kdec.n2761(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{74}"
+    case False{}:
+      "\u{75}"
+
+def kdec.n2762(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{76}"
+    case False{}:
+      "\u{77}"
+
+def kdec.n2763(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2761(U32.is_lt(c, 120166), c)
+    case False{}:
+      kdec.n2762(U32.is_lt(c, 120168), c)
+
+def kdec.n2764(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2760(U32.is_lt(c, 120163), c)
+    case False{}:
+      kdec.n2763(U32.is_lt(c, 120167), c)
+
+def kdec.n2765(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{78}"
+    case False{}:
+      "\u{79}"
+
+def kdec.n2766(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{7A}"
+    case False{}:
+      "\u{41}"
+
+def kdec.n2767(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2765(U32.is_lt(c, 120170), c)
+    case False{}:
+      kdec.n2766(U32.is_lt(c, 120172), c)
+
+def kdec.n2768(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{42}"
+    case False{}:
+      "\u{43}"
+
+def kdec.n2769(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{44}"
+    case False{}:
+      "\u{45}"
+
+def kdec.n2770(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2768(U32.is_lt(c, 120174), c)
+    case False{}:
+      kdec.n2769(U32.is_lt(c, 120176), c)
+
+def kdec.n2771(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2767(U32.is_lt(c, 120171), c)
+    case False{}:
+      kdec.n2770(U32.is_lt(c, 120175), c)
+
+def kdec.n2772(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2764(U32.is_lt(c, 120165), c)
+    case False{}:
+      kdec.n2771(U32.is_lt(c, 120173), c)
+
+def kdec.n2773(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2758(U32.is_lt(c, 120154), c)
+    case False{}:
+      kdec.n2772(U32.is_lt(c, 120169), c)
+
+def kdec.n2774(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{47}"
+    case False{}:
+      "\u{48}"
+
+def kdec.n2775(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{46}"
+    case False{}:
+      kdec.n2774(U32.is_lt(c, 120179), c)
+
+def kdec.n2776(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{49}"
+    case False{}:
+      "\u{4A}"
+
+def kdec.n2777(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4B}"
+    case False{}:
+      "\u{4C}"
+
+def kdec.n2778(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2776(U32.is_lt(c, 120181), c)
+    case False{}:
+      kdec.n2777(U32.is_lt(c, 120183), c)
+
+def kdec.n2779(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2775(U32.is_lt(c, 120178), c)
+    case False{}:
+      kdec.n2778(U32.is_lt(c, 120182), c)
+
+def kdec.n2780(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4D}"
+    case False{}:
+      "\u{4E}"
+
+def kdec.n2781(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4F}"
+    case False{}:
+      "\u{50}"
+
+def kdec.n2782(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2780(U32.is_lt(c, 120185), c)
+    case False{}:
+      kdec.n2781(U32.is_lt(c, 120187), c)
+
+def kdec.n2783(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{51}"
+    case False{}:
+      "\u{52}"
+
+def kdec.n2784(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{53}"
+    case False{}:
+      "\u{54}"
+
+def kdec.n2785(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2783(U32.is_lt(c, 120189), c)
+    case False{}:
+      kdec.n2784(U32.is_lt(c, 120191), c)
+
+def kdec.n2786(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2782(U32.is_lt(c, 120186), c)
+    case False{}:
+      kdec.n2785(U32.is_lt(c, 120190), c)
+
+def kdec.n2787(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2779(U32.is_lt(c, 120180), c)
+    case False{}:
+      kdec.n2786(U32.is_lt(c, 120188), c)
+
+def kdec.n2788(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{56}"
+    case False{}:
+      "\u{57}"
+
+def kdec.n2789(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{55}"
+    case False{}:
+      kdec.n2788(U32.is_lt(c, 120194), c)
+
+def kdec.n2790(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{58}"
+    case False{}:
+      "\u{59}"
+
+def kdec.n2791(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5A}"
+    case False{}:
+      "\u{61}"
+
+def kdec.n2792(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2790(U32.is_lt(c, 120196), c)
+    case False{}:
+      kdec.n2791(U32.is_lt(c, 120198), c)
+
+def kdec.n2793(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2789(U32.is_lt(c, 120193), c)
+    case False{}:
+      kdec.n2792(U32.is_lt(c, 120197), c)
+
+def kdec.n2794(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62}"
+    case False{}:
+      "\u{63}"
+
+def kdec.n2795(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64}"
+    case False{}:
+      "\u{65}"
+
+def kdec.n2796(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2794(U32.is_lt(c, 120200), c)
+    case False{}:
+      kdec.n2795(U32.is_lt(c, 120202), c)
+
+def kdec.n2797(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{66}"
+    case False{}:
+      "\u{67}"
+
+def kdec.n2798(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{68}"
+    case False{}:
+      "\u{69}"
+
+def kdec.n2799(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2797(U32.is_lt(c, 120204), c)
+    case False{}:
+      kdec.n2798(U32.is_lt(c, 120206), c)
+
+def kdec.n2800(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2796(U32.is_lt(c, 120201), c)
+    case False{}:
+      kdec.n2799(U32.is_lt(c, 120205), c)
+
+def kdec.n2801(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2793(U32.is_lt(c, 120195), c)
+    case False{}:
+      kdec.n2800(U32.is_lt(c, 120203), c)
+
+def kdec.n2802(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2787(U32.is_lt(c, 120184), c)
+    case False{}:
+      kdec.n2801(U32.is_lt(c, 120199), c)
+
+def kdec.n2803(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2773(U32.is_lt(c, 120162), c)
+    case False{}:
+      kdec.n2802(U32.is_lt(c, 120192), c)
+
+def kdec.n2804(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6B}"
+    case False{}:
+      "\u{6C}"
+
+def kdec.n2805(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6A}"
+    case False{}:
+      kdec.n2804(U32.is_lt(c, 120209), c)
+
+def kdec.n2806(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6D}"
+    case False{}:
+      "\u{6E}"
+
+def kdec.n2807(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6F}"
+    case False{}:
+      "\u{70}"
+
+def kdec.n2808(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2806(U32.is_lt(c, 120211), c)
+    case False{}:
+      kdec.n2807(U32.is_lt(c, 120213), c)
+
+def kdec.n2809(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2805(U32.is_lt(c, 120208), c)
+    case False{}:
+      kdec.n2808(U32.is_lt(c, 120212), c)
+
+def kdec.n2810(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{71}"
+    case False{}:
+      "\u{72}"
+
+def kdec.n2811(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{73}"
+    case False{}:
+      "\u{74}"
+
+def kdec.n2812(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2810(U32.is_lt(c, 120215), c)
+    case False{}:
+      kdec.n2811(U32.is_lt(c, 120217), c)
+
+def kdec.n2813(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{75}"
+    case False{}:
+      "\u{76}"
+
+def kdec.n2814(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{77}"
+    case False{}:
+      "\u{78}"
+
+def kdec.n2815(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2813(U32.is_lt(c, 120219), c)
+    case False{}:
+      kdec.n2814(U32.is_lt(c, 120221), c)
+
+def kdec.n2816(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2812(U32.is_lt(c, 120216), c)
+    case False{}:
+      kdec.n2815(U32.is_lt(c, 120220), c)
+
+def kdec.n2817(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2809(U32.is_lt(c, 120210), c)
+    case False{}:
+      kdec.n2816(U32.is_lt(c, 120218), c)
+
+def kdec.n2818(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{7A}"
+    case False{}:
+      "\u{41}"
+
+def kdec.n2819(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{79}"
+    case False{}:
+      kdec.n2818(U32.is_lt(c, 120224), c)
+
+def kdec.n2820(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{42}"
+    case False{}:
+      "\u{43}"
+
+def kdec.n2821(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{44}"
+    case False{}:
+      "\u{45}"
+
+def kdec.n2822(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2820(U32.is_lt(c, 120226), c)
+    case False{}:
+      kdec.n2821(U32.is_lt(c, 120228), c)
+
+def kdec.n2823(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2819(U32.is_lt(c, 120223), c)
+    case False{}:
+      kdec.n2822(U32.is_lt(c, 120227), c)
+
+def kdec.n2824(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{46}"
+    case False{}:
+      "\u{47}"
+
+def kdec.n2825(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{48}"
+    case False{}:
+      "\u{49}"
+
+def kdec.n2826(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2824(U32.is_lt(c, 120230), c)
+    case False{}:
+      kdec.n2825(U32.is_lt(c, 120232), c)
+
+def kdec.n2827(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4A}"
+    case False{}:
+      "\u{4B}"
+
+def kdec.n2828(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4C}"
+    case False{}:
+      "\u{4D}"
+
+def kdec.n2829(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2827(U32.is_lt(c, 120234), c)
+    case False{}:
+      kdec.n2828(U32.is_lt(c, 120236), c)
+
+def kdec.n2830(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2826(U32.is_lt(c, 120231), c)
+    case False{}:
+      kdec.n2829(U32.is_lt(c, 120235), c)
+
+def kdec.n2831(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2823(U32.is_lt(c, 120225), c)
+    case False{}:
+      kdec.n2830(U32.is_lt(c, 120233), c)
+
+def kdec.n2832(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2817(U32.is_lt(c, 120214), c)
+    case False{}:
+      kdec.n2831(U32.is_lt(c, 120229), c)
+
+def kdec.n2833(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4F}"
+    case False{}:
+      "\u{50}"
+
+def kdec.n2834(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4E}"
+    case False{}:
+      kdec.n2833(U32.is_lt(c, 120239), c)
+
+def kdec.n2835(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{51}"
+    case False{}:
+      "\u{52}"
+
+def kdec.n2836(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{53}"
+    case False{}:
+      "\u{54}"
+
+def kdec.n2837(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2835(U32.is_lt(c, 120241), c)
+    case False{}:
+      kdec.n2836(U32.is_lt(c, 120243), c)
+
+def kdec.n2838(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2834(U32.is_lt(c, 120238), c)
+    case False{}:
+      kdec.n2837(U32.is_lt(c, 120242), c)
+
+def kdec.n2839(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{55}"
+    case False{}:
+      "\u{56}"
+
+def kdec.n2840(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{57}"
+    case False{}:
+      "\u{58}"
+
+def kdec.n2841(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2839(U32.is_lt(c, 120245), c)
+    case False{}:
+      kdec.n2840(U32.is_lt(c, 120247), c)
+
+def kdec.n2842(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{59}"
+    case False{}:
+      "\u{5A}"
+
+def kdec.n2843(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{61}"
+    case False{}:
+      "\u{62}"
+
+def kdec.n2844(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2842(U32.is_lt(c, 120249), c)
+    case False{}:
+      kdec.n2843(U32.is_lt(c, 120251), c)
+
+def kdec.n2845(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2841(U32.is_lt(c, 120246), c)
+    case False{}:
+      kdec.n2844(U32.is_lt(c, 120250), c)
+
+def kdec.n2846(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2838(U32.is_lt(c, 120240), c)
+    case False{}:
+      kdec.n2845(U32.is_lt(c, 120248), c)
+
+def kdec.n2847(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64}"
+    case False{}:
+      "\u{65}"
+
+def kdec.n2848(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{63}"
+    case False{}:
+      kdec.n2847(U32.is_lt(c, 120254), c)
+
+def kdec.n2849(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{66}"
+    case False{}:
+      "\u{67}"
+
+def kdec.n2850(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{68}"
+    case False{}:
+      "\u{69}"
+
+def kdec.n2851(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2849(U32.is_lt(c, 120256), c)
+    case False{}:
+      kdec.n2850(U32.is_lt(c, 120258), c)
+
+def kdec.n2852(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2848(U32.is_lt(c, 120253), c)
+    case False{}:
+      kdec.n2851(U32.is_lt(c, 120257), c)
+
+def kdec.n2853(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6A}"
+    case False{}:
+      "\u{6B}"
+
+def kdec.n2854(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6C}"
+    case False{}:
+      "\u{6D}"
+
+def kdec.n2855(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2853(U32.is_lt(c, 120260), c)
+    case False{}:
+      kdec.n2854(U32.is_lt(c, 120262), c)
+
+def kdec.n2856(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6E}"
+    case False{}:
+      "\u{6F}"
+
+def kdec.n2857(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{70}"
+    case False{}:
+      "\u{71}"
+
+def kdec.n2858(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2856(U32.is_lt(c, 120264), c)
+    case False{}:
+      kdec.n2857(U32.is_lt(c, 120266), c)
+
+def kdec.n2859(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2855(U32.is_lt(c, 120261), c)
+    case False{}:
+      kdec.n2858(U32.is_lt(c, 120265), c)
+
+def kdec.n2860(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2852(U32.is_lt(c, 120255), c)
+    case False{}:
+      kdec.n2859(U32.is_lt(c, 120263), c)
+
+def kdec.n2861(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2846(U32.is_lt(c, 120244), c)
+    case False{}:
+      kdec.n2860(U32.is_lt(c, 120259), c)
+
+def kdec.n2862(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2832(U32.is_lt(c, 120222), c)
+    case False{}:
+      kdec.n2861(U32.is_lt(c, 120252), c)
+
+def kdec.n2863(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2803(U32.is_lt(c, 120177), c)
+    case False{}:
+      kdec.n2862(U32.is_lt(c, 120237), c)
+
+def kdec.n2864(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2744(U32.is_lt(c, 120085), c)
+    case False{}:
+      kdec.n2863(U32.is_lt(c, 120207), c)
+
+def kdec.n2865(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2626(U32.is_lt(c, 119902), c)
+    case False{}:
+      kdec.n2864(U32.is_lt(c, 120147), c)
+
+def kdec.n2866(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2388(U32.is_lt(c, 65345), c)
+    case False{}:
+      kdec.n2865(U32.is_lt(c, 120025), c)
+
+def kdec.n2867(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{73}"
+    case False{}:
+      "\u{74}"
+
+def kdec.n2868(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{72}"
+    case False{}:
+      kdec.n2867(U32.is_lt(c, 120269), c)
+
+def kdec.n2869(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{75}"
+    case False{}:
+      "\u{76}"
+
+def kdec.n2870(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{77}"
+    case False{}:
+      "\u{78}"
+
+def kdec.n2871(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2869(U32.is_lt(c, 120271), c)
+    case False{}:
+      kdec.n2870(U32.is_lt(c, 120273), c)
+
+def kdec.n2872(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2868(U32.is_lt(c, 120268), c)
+    case False{}:
+      kdec.n2871(U32.is_lt(c, 120272), c)
+
+def kdec.n2873(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{7A}"
+    case False{}:
+      "\u{41}"
+
+def kdec.n2874(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{79}"
+    case False{}:
+      kdec.n2873(U32.is_lt(c, 120276), c)
+
+def kdec.n2875(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{42}"
+    case False{}:
+      "\u{43}"
+
+def kdec.n2876(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{44}"
+    case False{}:
+      "\u{45}"
+
+def kdec.n2877(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2875(U32.is_lt(c, 120278), c)
+    case False{}:
+      kdec.n2876(U32.is_lt(c, 120280), c)
+
+def kdec.n2878(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2874(U32.is_lt(c, 120275), c)
+    case False{}:
+      kdec.n2877(U32.is_lt(c, 120279), c)
+
+def kdec.n2879(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2872(U32.is_lt(c, 120270), c)
+    case False{}:
+      kdec.n2878(U32.is_lt(c, 120277), c)
+
+def kdec.n2880(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{47}"
+    case False{}:
+      "\u{48}"
+
+def kdec.n2881(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{46}"
+    case False{}:
+      kdec.n2880(U32.is_lt(c, 120283), c)
+
+def kdec.n2882(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{49}"
+    case False{}:
+      "\u{4A}"
+
+def kdec.n2883(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4B}"
+    case False{}:
+      "\u{4C}"
+
+def kdec.n2884(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2882(U32.is_lt(c, 120285), c)
+    case False{}:
+      kdec.n2883(U32.is_lt(c, 120287), c)
+
+def kdec.n2885(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2881(U32.is_lt(c, 120282), c)
+    case False{}:
+      kdec.n2884(U32.is_lt(c, 120286), c)
+
+def kdec.n2886(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4D}"
+    case False{}:
+      "\u{4E}"
+
+def kdec.n2887(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4F}"
+    case False{}:
+      "\u{50}"
+
+def kdec.n2888(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2886(U32.is_lt(c, 120289), c)
+    case False{}:
+      kdec.n2887(U32.is_lt(c, 120291), c)
+
+def kdec.n2889(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{51}"
+    case False{}:
+      "\u{52}"
+
+def kdec.n2890(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{53}"
+    case False{}:
+      "\u{54}"
+
+def kdec.n2891(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2889(U32.is_lt(c, 120293), c)
+    case False{}:
+      kdec.n2890(U32.is_lt(c, 120295), c)
+
+def kdec.n2892(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2888(U32.is_lt(c, 120290), c)
+    case False{}:
+      kdec.n2891(U32.is_lt(c, 120294), c)
+
+def kdec.n2893(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2885(U32.is_lt(c, 120284), c)
+    case False{}:
+      kdec.n2892(U32.is_lt(c, 120292), c)
+
+def kdec.n2894(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2879(U32.is_lt(c, 120274), c)
+    case False{}:
+      kdec.n2893(U32.is_lt(c, 120288), c)
+
+def kdec.n2895(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{56}"
+    case False{}:
+      "\u{57}"
+
+def kdec.n2896(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{55}"
+    case False{}:
+      kdec.n2895(U32.is_lt(c, 120298), c)
+
+def kdec.n2897(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{58}"
+    case False{}:
+      "\u{59}"
+
+def kdec.n2898(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5A}"
+    case False{}:
+      "\u{61}"
+
+def kdec.n2899(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2897(U32.is_lt(c, 120300), c)
+    case False{}:
+      kdec.n2898(U32.is_lt(c, 120302), c)
+
+def kdec.n2900(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2896(U32.is_lt(c, 120297), c)
+    case False{}:
+      kdec.n2899(U32.is_lt(c, 120301), c)
+
+def kdec.n2901(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62}"
+    case False{}:
+      "\u{63}"
+
+def kdec.n2902(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64}"
+    case False{}:
+      "\u{65}"
+
+def kdec.n2903(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2901(U32.is_lt(c, 120304), c)
+    case False{}:
+      kdec.n2902(U32.is_lt(c, 120306), c)
+
+def kdec.n2904(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{66}"
+    case False{}:
+      "\u{67}"
+
+def kdec.n2905(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{68}"
+    case False{}:
+      "\u{69}"
+
+def kdec.n2906(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2904(U32.is_lt(c, 120308), c)
+    case False{}:
+      kdec.n2905(U32.is_lt(c, 120310), c)
+
+def kdec.n2907(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2903(U32.is_lt(c, 120305), c)
+    case False{}:
+      kdec.n2906(U32.is_lt(c, 120309), c)
+
+def kdec.n2908(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2900(U32.is_lt(c, 120299), c)
+    case False{}:
+      kdec.n2907(U32.is_lt(c, 120307), c)
+
+def kdec.n2909(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6B}"
+    case False{}:
+      "\u{6C}"
+
+def kdec.n2910(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6A}"
+    case False{}:
+      kdec.n2909(U32.is_lt(c, 120313), c)
+
+def kdec.n2911(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6D}"
+    case False{}:
+      "\u{6E}"
+
+def kdec.n2912(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6F}"
+    case False{}:
+      "\u{70}"
+
+def kdec.n2913(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2911(U32.is_lt(c, 120315), c)
+    case False{}:
+      kdec.n2912(U32.is_lt(c, 120317), c)
+
+def kdec.n2914(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2910(U32.is_lt(c, 120312), c)
+    case False{}:
+      kdec.n2913(U32.is_lt(c, 120316), c)
+
+def kdec.n2915(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{71}"
+    case False{}:
+      "\u{72}"
+
+def kdec.n2916(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{73}"
+    case False{}:
+      "\u{74}"
+
+def kdec.n2917(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2915(U32.is_lt(c, 120319), c)
+    case False{}:
+      kdec.n2916(U32.is_lt(c, 120321), c)
+
+def kdec.n2918(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{75}"
+    case False{}:
+      "\u{76}"
+
+def kdec.n2919(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{77}"
+    case False{}:
+      "\u{78}"
+
+def kdec.n2920(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2918(U32.is_lt(c, 120323), c)
+    case False{}:
+      kdec.n2919(U32.is_lt(c, 120325), c)
+
+def kdec.n2921(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2917(U32.is_lt(c, 120320), c)
+    case False{}:
+      kdec.n2920(U32.is_lt(c, 120324), c)
+
+def kdec.n2922(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2914(U32.is_lt(c, 120314), c)
+    case False{}:
+      kdec.n2921(U32.is_lt(c, 120322), c)
+
+def kdec.n2923(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2908(U32.is_lt(c, 120303), c)
+    case False{}:
+      kdec.n2922(U32.is_lt(c, 120318), c)
+
+def kdec.n2924(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2894(U32.is_lt(c, 120281), c)
+    case False{}:
+      kdec.n2923(U32.is_lt(c, 120311), c)
+
+def kdec.n2925(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{7A}"
+    case False{}:
+      "\u{41}"
+
+def kdec.n2926(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{79}"
+    case False{}:
+      kdec.n2925(U32.is_lt(c, 120328), c)
+
+def kdec.n2927(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{42}"
+    case False{}:
+      "\u{43}"
+
+def kdec.n2928(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{44}"
+    case False{}:
+      "\u{45}"
+
+def kdec.n2929(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2927(U32.is_lt(c, 120330), c)
+    case False{}:
+      kdec.n2928(U32.is_lt(c, 120332), c)
+
+def kdec.n2930(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2926(U32.is_lt(c, 120327), c)
+    case False{}:
+      kdec.n2929(U32.is_lt(c, 120331), c)
+
+def kdec.n2931(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{46}"
+    case False{}:
+      "\u{47}"
+
+def kdec.n2932(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{48}"
+    case False{}:
+      "\u{49}"
+
+def kdec.n2933(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2931(U32.is_lt(c, 120334), c)
+    case False{}:
+      kdec.n2932(U32.is_lt(c, 120336), c)
+
+def kdec.n2934(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4A}"
+    case False{}:
+      "\u{4B}"
+
+def kdec.n2935(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4C}"
+    case False{}:
+      "\u{4D}"
+
+def kdec.n2936(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2934(U32.is_lt(c, 120338), c)
+    case False{}:
+      kdec.n2935(U32.is_lt(c, 120340), c)
+
+def kdec.n2937(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2933(U32.is_lt(c, 120335), c)
+    case False{}:
+      kdec.n2936(U32.is_lt(c, 120339), c)
+
+def kdec.n2938(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2930(U32.is_lt(c, 120329), c)
+    case False{}:
+      kdec.n2937(U32.is_lt(c, 120337), c)
+
+def kdec.n2939(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4F}"
+    case False{}:
+      "\u{50}"
+
+def kdec.n2940(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4E}"
+    case False{}:
+      kdec.n2939(U32.is_lt(c, 120343), c)
+
+def kdec.n2941(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{51}"
+    case False{}:
+      "\u{52}"
+
+def kdec.n2942(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{53}"
+    case False{}:
+      "\u{54}"
+
+def kdec.n2943(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2941(U32.is_lt(c, 120345), c)
+    case False{}:
+      kdec.n2942(U32.is_lt(c, 120347), c)
+
+def kdec.n2944(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2940(U32.is_lt(c, 120342), c)
+    case False{}:
+      kdec.n2943(U32.is_lt(c, 120346), c)
+
+def kdec.n2945(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{55}"
+    case False{}:
+      "\u{56}"
+
+def kdec.n2946(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{57}"
+    case False{}:
+      "\u{58}"
+
+def kdec.n2947(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2945(U32.is_lt(c, 120349), c)
+    case False{}:
+      kdec.n2946(U32.is_lt(c, 120351), c)
+
+def kdec.n2948(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{59}"
+    case False{}:
+      "\u{5A}"
+
+def kdec.n2949(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{61}"
+    case False{}:
+      "\u{62}"
+
+def kdec.n2950(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2948(U32.is_lt(c, 120353), c)
+    case False{}:
+      kdec.n2949(U32.is_lt(c, 120355), c)
+
+def kdec.n2951(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2947(U32.is_lt(c, 120350), c)
+    case False{}:
+      kdec.n2950(U32.is_lt(c, 120354), c)
+
+def kdec.n2952(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2944(U32.is_lt(c, 120344), c)
+    case False{}:
+      kdec.n2951(U32.is_lt(c, 120352), c)
+
+def kdec.n2953(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2938(U32.is_lt(c, 120333), c)
+    case False{}:
+      kdec.n2952(U32.is_lt(c, 120348), c)
+
+def kdec.n2954(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64}"
+    case False{}:
+      "\u{65}"
+
+def kdec.n2955(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{63}"
+    case False{}:
+      kdec.n2954(U32.is_lt(c, 120358), c)
+
+def kdec.n2956(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{66}"
+    case False{}:
+      "\u{67}"
+
+def kdec.n2957(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{68}"
+    case False{}:
+      "\u{69}"
+
+def kdec.n2958(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2956(U32.is_lt(c, 120360), c)
+    case False{}:
+      kdec.n2957(U32.is_lt(c, 120362), c)
+
+def kdec.n2959(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2955(U32.is_lt(c, 120357), c)
+    case False{}:
+      kdec.n2958(U32.is_lt(c, 120361), c)
+
+def kdec.n2960(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6A}"
+    case False{}:
+      "\u{6B}"
+
+def kdec.n2961(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6C}"
+    case False{}:
+      "\u{6D}"
+
+def kdec.n2962(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2960(U32.is_lt(c, 120364), c)
+    case False{}:
+      kdec.n2961(U32.is_lt(c, 120366), c)
+
+def kdec.n2963(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6E}"
+    case False{}:
+      "\u{6F}"
+
+def kdec.n2964(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{70}"
+    case False{}:
+      "\u{71}"
+
+def kdec.n2965(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2963(U32.is_lt(c, 120368), c)
+    case False{}:
+      kdec.n2964(U32.is_lt(c, 120370), c)
+
+def kdec.n2966(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2962(U32.is_lt(c, 120365), c)
+    case False{}:
+      kdec.n2965(U32.is_lt(c, 120369), c)
+
+def kdec.n2967(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2959(U32.is_lt(c, 120359), c)
+    case False{}:
+      kdec.n2966(U32.is_lt(c, 120367), c)
+
+def kdec.n2968(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{73}"
+    case False{}:
+      "\u{74}"
+
+def kdec.n2969(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{72}"
+    case False{}:
+      kdec.n2968(U32.is_lt(c, 120373), c)
+
+def kdec.n2970(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{75}"
+    case False{}:
+      "\u{76}"
+
+def kdec.n2971(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{77}"
+    case False{}:
+      "\u{78}"
+
+def kdec.n2972(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2970(U32.is_lt(c, 120375), c)
+    case False{}:
+      kdec.n2971(U32.is_lt(c, 120377), c)
+
+def kdec.n2973(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2969(U32.is_lt(c, 120372), c)
+    case False{}:
+      kdec.n2972(U32.is_lt(c, 120376), c)
+
+def kdec.n2974(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{79}"
+    case False{}:
+      "\u{7A}"
+
+def kdec.n2975(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{41}"
+    case False{}:
+      "\u{42}"
+
+def kdec.n2976(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2974(U32.is_lt(c, 120379), c)
+    case False{}:
+      kdec.n2975(U32.is_lt(c, 120381), c)
+
+def kdec.n2977(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{43}"
+    case False{}:
+      "\u{44}"
+
+def kdec.n2978(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{45}"
+    case False{}:
+      "\u{46}"
+
+def kdec.n2979(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2977(U32.is_lt(c, 120383), c)
+    case False{}:
+      kdec.n2978(U32.is_lt(c, 120385), c)
+
+def kdec.n2980(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2976(U32.is_lt(c, 120380), c)
+    case False{}:
+      kdec.n2979(U32.is_lt(c, 120384), c)
+
+def kdec.n2981(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2973(U32.is_lt(c, 120374), c)
+    case False{}:
+      kdec.n2980(U32.is_lt(c, 120382), c)
+
+def kdec.n2982(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2967(U32.is_lt(c, 120363), c)
+    case False{}:
+      kdec.n2981(U32.is_lt(c, 120378), c)
+
+def kdec.n2983(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2953(U32.is_lt(c, 120341), c)
+    case False{}:
+      kdec.n2982(U32.is_lt(c, 120371), c)
+
+def kdec.n2984(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2924(U32.is_lt(c, 120296), c)
+    case False{}:
+      kdec.n2983(U32.is_lt(c, 120356), c)
+
+def kdec.n2985(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{48}"
+    case False{}:
+      "\u{49}"
+
+def kdec.n2986(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{47}"
+    case False{}:
+      kdec.n2985(U32.is_lt(c, 120388), c)
+
+def kdec.n2987(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4A}"
+    case False{}:
+      "\u{4B}"
+
+def kdec.n2988(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4C}"
+    case False{}:
+      "\u{4D}"
+
+def kdec.n2989(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2987(U32.is_lt(c, 120390), c)
+    case False{}:
+      kdec.n2988(U32.is_lt(c, 120392), c)
+
+def kdec.n2990(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2986(U32.is_lt(c, 120387), c)
+    case False{}:
+      kdec.n2989(U32.is_lt(c, 120391), c)
+
+def kdec.n2991(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4E}"
+    case False{}:
+      "\u{4F}"
+
+def kdec.n2992(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{50}"
+    case False{}:
+      "\u{51}"
+
+def kdec.n2993(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2991(U32.is_lt(c, 120394), c)
+    case False{}:
+      kdec.n2992(U32.is_lt(c, 120396), c)
+
+def kdec.n2994(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{52}"
+    case False{}:
+      "\u{53}"
+
+def kdec.n2995(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{54}"
+    case False{}:
+      "\u{55}"
+
+def kdec.n2996(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2994(U32.is_lt(c, 120398), c)
+    case False{}:
+      kdec.n2995(U32.is_lt(c, 120400), c)
+
+def kdec.n2997(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2993(U32.is_lt(c, 120395), c)
+    case False{}:
+      kdec.n2996(U32.is_lt(c, 120399), c)
+
+def kdec.n2998(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2990(U32.is_lt(c, 120389), c)
+    case False{}:
+      kdec.n2997(U32.is_lt(c, 120397), c)
+
+def kdec.n2999(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{57}"
+    case False{}:
+      "\u{58}"
+
+def kdec.n3000(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{56}"
+    case False{}:
+      kdec.n2999(U32.is_lt(c, 120403), c)
+
+def kdec.n3001(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{59}"
+    case False{}:
+      "\u{5A}"
+
+def kdec.n3002(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{61}"
+    case False{}:
+      "\u{62}"
+
+def kdec.n3003(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3001(U32.is_lt(c, 120405), c)
+    case False{}:
+      kdec.n3002(U32.is_lt(c, 120407), c)
+
+def kdec.n3004(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3000(U32.is_lt(c, 120402), c)
+    case False{}:
+      kdec.n3003(U32.is_lt(c, 120406), c)
+
+def kdec.n3005(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{63}"
+    case False{}:
+      "\u{64}"
+
+def kdec.n3006(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{65}"
+    case False{}:
+      "\u{66}"
+
+def kdec.n3007(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3005(U32.is_lt(c, 120409), c)
+    case False{}:
+      kdec.n3006(U32.is_lt(c, 120411), c)
+
+def kdec.n3008(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{67}"
+    case False{}:
+      "\u{68}"
+
+def kdec.n3009(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{69}"
+    case False{}:
+      "\u{6A}"
+
+def kdec.n3010(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3008(U32.is_lt(c, 120413), c)
+    case False{}:
+      kdec.n3009(U32.is_lt(c, 120415), c)
+
+def kdec.n3011(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3007(U32.is_lt(c, 120410), c)
+    case False{}:
+      kdec.n3010(U32.is_lt(c, 120414), c)
+
+def kdec.n3012(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3004(U32.is_lt(c, 120404), c)
+    case False{}:
+      kdec.n3011(U32.is_lt(c, 120412), c)
+
+def kdec.n3013(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2998(U32.is_lt(c, 120393), c)
+    case False{}:
+      kdec.n3012(U32.is_lt(c, 120408), c)
+
+def kdec.n3014(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6C}"
+    case False{}:
+      "\u{6D}"
+
+def kdec.n3015(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6B}"
+    case False{}:
+      kdec.n3014(U32.is_lt(c, 120418), c)
+
+def kdec.n3016(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6E}"
+    case False{}:
+      "\u{6F}"
+
+def kdec.n3017(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{70}"
+    case False{}:
+      "\u{71}"
+
+def kdec.n3018(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3016(U32.is_lt(c, 120420), c)
+    case False{}:
+      kdec.n3017(U32.is_lt(c, 120422), c)
+
+def kdec.n3019(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3015(U32.is_lt(c, 120417), c)
+    case False{}:
+      kdec.n3018(U32.is_lt(c, 120421), c)
+
+def kdec.n3020(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{72}"
+    case False{}:
+      "\u{73}"
+
+def kdec.n3021(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{74}"
+    case False{}:
+      "\u{75}"
+
+def kdec.n3022(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3020(U32.is_lt(c, 120424), c)
+    case False{}:
+      kdec.n3021(U32.is_lt(c, 120426), c)
+
+def kdec.n3023(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{76}"
+    case False{}:
+      "\u{77}"
+
+def kdec.n3024(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{78}"
+    case False{}:
+      "\u{79}"
+
+def kdec.n3025(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3023(U32.is_lt(c, 120428), c)
+    case False{}:
+      kdec.n3024(U32.is_lt(c, 120430), c)
+
+def kdec.n3026(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3022(U32.is_lt(c, 120425), c)
+    case False{}:
+      kdec.n3025(U32.is_lt(c, 120429), c)
+
+def kdec.n3027(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3019(U32.is_lt(c, 120419), c)
+    case False{}:
+      kdec.n3026(U32.is_lt(c, 120427), c)
+
+def kdec.n3028(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{41}"
+    case False{}:
+      "\u{42}"
+
+def kdec.n3029(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{7A}"
+    case False{}:
+      kdec.n3028(U32.is_lt(c, 120433), c)
+
+def kdec.n3030(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{43}"
+    case False{}:
+      "\u{44}"
+
+def kdec.n3031(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{45}"
+    case False{}:
+      "\u{46}"
+
+def kdec.n3032(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3030(U32.is_lt(c, 120435), c)
+    case False{}:
+      kdec.n3031(U32.is_lt(c, 120437), c)
+
+def kdec.n3033(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3029(U32.is_lt(c, 120432), c)
+    case False{}:
+      kdec.n3032(U32.is_lt(c, 120436), c)
+
+def kdec.n3034(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{47}"
+    case False{}:
+      "\u{48}"
+
+def kdec.n3035(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{49}"
+    case False{}:
+      "\u{4A}"
+
+def kdec.n3036(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3034(U32.is_lt(c, 120439), c)
+    case False{}:
+      kdec.n3035(U32.is_lt(c, 120441), c)
+
+def kdec.n3037(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4B}"
+    case False{}:
+      "\u{4C}"
+
+def kdec.n3038(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4D}"
+    case False{}:
+      "\u{4E}"
+
+def kdec.n3039(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3037(U32.is_lt(c, 120443), c)
+    case False{}:
+      kdec.n3038(U32.is_lt(c, 120445), c)
+
+def kdec.n3040(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3036(U32.is_lt(c, 120440), c)
+    case False{}:
+      kdec.n3039(U32.is_lt(c, 120444), c)
+
+def kdec.n3041(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3033(U32.is_lt(c, 120434), c)
+    case False{}:
+      kdec.n3040(U32.is_lt(c, 120442), c)
+
+def kdec.n3042(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3027(U32.is_lt(c, 120423), c)
+    case False{}:
+      kdec.n3041(U32.is_lt(c, 120438), c)
+
+def kdec.n3043(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3013(U32.is_lt(c, 120401), c)
+    case False{}:
+      kdec.n3042(U32.is_lt(c, 120431), c)
+
+def kdec.n3044(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{50}"
+    case False{}:
+      "\u{51}"
+
+def kdec.n3045(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4F}"
+    case False{}:
+      kdec.n3044(U32.is_lt(c, 120448), c)
+
+def kdec.n3046(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{52}"
+    case False{}:
+      "\u{53}"
+
+def kdec.n3047(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{54}"
+    case False{}:
+      "\u{55}"
+
+def kdec.n3048(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3046(U32.is_lt(c, 120450), c)
+    case False{}:
+      kdec.n3047(U32.is_lt(c, 120452), c)
+
+def kdec.n3049(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3045(U32.is_lt(c, 120447), c)
+    case False{}:
+      kdec.n3048(U32.is_lt(c, 120451), c)
+
+def kdec.n3050(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{56}"
+    case False{}:
+      "\u{57}"
+
+def kdec.n3051(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{58}"
+    case False{}:
+      "\u{59}"
+
+def kdec.n3052(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3050(U32.is_lt(c, 120454), c)
+    case False{}:
+      kdec.n3051(U32.is_lt(c, 120456), c)
+
+def kdec.n3053(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5A}"
+    case False{}:
+      "\u{61}"
+
+def kdec.n3054(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62}"
+    case False{}:
+      "\u{63}"
+
+def kdec.n3055(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3053(U32.is_lt(c, 120458), c)
+    case False{}:
+      kdec.n3054(U32.is_lt(c, 120460), c)
+
+def kdec.n3056(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3052(U32.is_lt(c, 120455), c)
+    case False{}:
+      kdec.n3055(U32.is_lt(c, 120459), c)
+
+def kdec.n3057(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3049(U32.is_lt(c, 120449), c)
+    case False{}:
+      kdec.n3056(U32.is_lt(c, 120457), c)
+
+def kdec.n3058(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{65}"
+    case False{}:
+      "\u{66}"
+
+def kdec.n3059(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64}"
+    case False{}:
+      kdec.n3058(U32.is_lt(c, 120463), c)
+
+def kdec.n3060(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{67}"
+    case False{}:
+      "\u{68}"
+
+def kdec.n3061(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{69}"
+    case False{}:
+      "\u{6A}"
+
+def kdec.n3062(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3060(U32.is_lt(c, 120465), c)
+    case False{}:
+      kdec.n3061(U32.is_lt(c, 120467), c)
+
+def kdec.n3063(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3059(U32.is_lt(c, 120462), c)
+    case False{}:
+      kdec.n3062(U32.is_lt(c, 120466), c)
+
+def kdec.n3064(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6B}"
+    case False{}:
+      "\u{6C}"
+
+def kdec.n3065(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6D}"
+    case False{}:
+      "\u{6E}"
+
+def kdec.n3066(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3064(U32.is_lt(c, 120469), c)
+    case False{}:
+      kdec.n3065(U32.is_lt(c, 120471), c)
+
+def kdec.n3067(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6F}"
+    case False{}:
+      "\u{70}"
+
+def kdec.n3068(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{71}"
+    case False{}:
+      "\u{72}"
+
+def kdec.n3069(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3067(U32.is_lt(c, 120473), c)
+    case False{}:
+      kdec.n3068(U32.is_lt(c, 120475), c)
+
+def kdec.n3070(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3066(U32.is_lt(c, 120470), c)
+    case False{}:
+      kdec.n3069(U32.is_lt(c, 120474), c)
+
+def kdec.n3071(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3063(U32.is_lt(c, 120464), c)
+    case False{}:
+      kdec.n3070(U32.is_lt(c, 120472), c)
+
+def kdec.n3072(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3057(U32.is_lt(c, 120453), c)
+    case False{}:
+      kdec.n3071(U32.is_lt(c, 120468), c)
+
+def kdec.n3073(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{74}"
+    case False{}:
+      "\u{75}"
+
+def kdec.n3074(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{73}"
+    case False{}:
+      kdec.n3073(U32.is_lt(c, 120478), c)
+
+def kdec.n3075(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{76}"
+    case False{}:
+      "\u{77}"
+
+def kdec.n3076(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{78}"
+    case False{}:
+      "\u{79}"
+
+def kdec.n3077(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3075(U32.is_lt(c, 120480), c)
+    case False{}:
+      kdec.n3076(U32.is_lt(c, 120482), c)
+
+def kdec.n3078(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3074(U32.is_lt(c, 120477), c)
+    case False{}:
+      kdec.n3077(U32.is_lt(c, 120481), c)
+
+def kdec.n3079(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{7A}"
+    case False{}:
+      "\u{131}"
+
+def kdec.n3080(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{237}"
+    case False{}:
+      dec(c)
+
+def kdec.n3081(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3079(U32.is_lt(c, 120484), c)
+    case False{}:
+      kdec.n3080(U32.is_lt(c, 120486), c)
+
+def kdec.n3082(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{391}"
+    case False{}:
+      "\u{392}"
+
+def kdec.n3083(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{393}"
+    case False{}:
+      "\u{394}"
+
+def kdec.n3084(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3082(U32.is_lt(c, 120489), c)
+    case False{}:
+      kdec.n3083(U32.is_lt(c, 120491), c)
+
+def kdec.n3085(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3081(U32.is_lt(c, 120485), c)
+    case False{}:
+      kdec.n3084(U32.is_lt(c, 120490), c)
+
+def kdec.n3086(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3078(U32.is_lt(c, 120479), c)
+    case False{}:
+      kdec.n3085(U32.is_lt(c, 120488), c)
+
+def kdec.n3087(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{396}"
+    case False{}:
+      "\u{397}"
+
+def kdec.n3088(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{395}"
+    case False{}:
+      kdec.n3087(U32.is_lt(c, 120494), c)
+
+def kdec.n3089(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{398}"
+    case False{}:
+      "\u{399}"
+
+def kdec.n3090(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{39A}"
+    case False{}:
+      "\u{39B}"
+
+def kdec.n3091(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3089(U32.is_lt(c, 120496), c)
+    case False{}:
+      kdec.n3090(U32.is_lt(c, 120498), c)
+
+def kdec.n3092(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3088(U32.is_lt(c, 120493), c)
+    case False{}:
+      kdec.n3091(U32.is_lt(c, 120497), c)
+
+def kdec.n3093(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{39C}"
+    case False{}:
+      "\u{39D}"
+
+def kdec.n3094(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{39E}"
+    case False{}:
+      "\u{39F}"
+
+def kdec.n3095(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3093(U32.is_lt(c, 120500), c)
+    case False{}:
+      kdec.n3094(U32.is_lt(c, 120502), c)
+
+def kdec.n3096(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3A0}"
+    case False{}:
+      "\u{3A1}"
+
+def kdec.n3097(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{398}"
+    case False{}:
+      "\u{3A3}"
+
+def kdec.n3098(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3096(U32.is_lt(c, 120504), c)
+    case False{}:
+      kdec.n3097(U32.is_lt(c, 120506), c)
+
+def kdec.n3099(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3095(U32.is_lt(c, 120501), c)
+    case False{}:
+      kdec.n3098(U32.is_lt(c, 120505), c)
+
+def kdec.n3100(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3092(U32.is_lt(c, 120495), c)
+    case False{}:
+      kdec.n3099(U32.is_lt(c, 120503), c)
+
+def kdec.n3101(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3086(U32.is_lt(c, 120483), c)
+    case False{}:
+      kdec.n3100(U32.is_lt(c, 120499), c)
+
+def kdec.n3102(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3072(U32.is_lt(c, 120461), c)
+    case False{}:
+      kdec.n3101(U32.is_lt(c, 120492), c)
+
+def kdec.n3103(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3043(U32.is_lt(c, 120416), c)
+    case False{}:
+      kdec.n3102(U32.is_lt(c, 120476), c)
+
+def kdec.n3104(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2984(U32.is_lt(c, 120326), c)
+    case False{}:
+      kdec.n3103(U32.is_lt(c, 120446), c)
+
+def kdec.n3105(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3A5}"
+    case False{}:
+      "\u{3A6}"
+
+def kdec.n3106(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3A4}"
+    case False{}:
+      kdec.n3105(U32.is_lt(c, 120509), c)
+
+def kdec.n3107(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3A7}"
+    case False{}:
+      "\u{3A8}"
+
+def kdec.n3108(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3A9}"
+    case False{}:
+      "\u{2207}"
+
+def kdec.n3109(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3107(U32.is_lt(c, 120511), c)
+    case False{}:
+      kdec.n3108(U32.is_lt(c, 120513), c)
+
+def kdec.n3110(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3106(U32.is_lt(c, 120508), c)
+    case False{}:
+      kdec.n3109(U32.is_lt(c, 120512), c)
+
+def kdec.n3111(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B2}"
+    case False{}:
+      "\u{3B3}"
+
+def kdec.n3112(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B1}"
+    case False{}:
+      kdec.n3111(U32.is_lt(c, 120516), c)
+
+def kdec.n3113(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B4}"
+    case False{}:
+      "\u{3B5}"
+
+def kdec.n3114(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B6}"
+    case False{}:
+      "\u{3B7}"
+
+def kdec.n3115(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3113(U32.is_lt(c, 120518), c)
+    case False{}:
+      kdec.n3114(U32.is_lt(c, 120520), c)
+
+def kdec.n3116(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3112(U32.is_lt(c, 120515), c)
+    case False{}:
+      kdec.n3115(U32.is_lt(c, 120519), c)
+
+def kdec.n3117(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3110(U32.is_lt(c, 120510), c)
+    case False{}:
+      kdec.n3116(U32.is_lt(c, 120517), c)
+
+def kdec.n3118(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B9}"
+    case False{}:
+      "\u{3BA}"
+
+def kdec.n3119(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B8}"
+    case False{}:
+      kdec.n3118(U32.is_lt(c, 120523), c)
+
+def kdec.n3120(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3BB}"
+    case False{}:
+      "\u{3BC}"
+
+def kdec.n3121(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3BD}"
+    case False{}:
+      "\u{3BE}"
+
+def kdec.n3122(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3120(U32.is_lt(c, 120525), c)
+    case False{}:
+      kdec.n3121(U32.is_lt(c, 120527), c)
+
+def kdec.n3123(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3119(U32.is_lt(c, 120522), c)
+    case False{}:
+      kdec.n3122(U32.is_lt(c, 120526), c)
+
+def kdec.n3124(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3BF}"
+    case False{}:
+      "\u{3C0}"
+
+def kdec.n3125(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C1}"
+    case False{}:
+      "\u{3C2}"
+
+def kdec.n3126(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3124(U32.is_lt(c, 120529), c)
+    case False{}:
+      kdec.n3125(U32.is_lt(c, 120531), c)
+
+def kdec.n3127(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C3}"
+    case False{}:
+      "\u{3C4}"
+
+def kdec.n3128(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C5}"
+    case False{}:
+      "\u{3C6}"
+
+def kdec.n3129(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3127(U32.is_lt(c, 120533), c)
+    case False{}:
+      kdec.n3128(U32.is_lt(c, 120535), c)
+
+def kdec.n3130(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3126(U32.is_lt(c, 120530), c)
+    case False{}:
+      kdec.n3129(U32.is_lt(c, 120534), c)
+
+def kdec.n3131(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3123(U32.is_lt(c, 120524), c)
+    case False{}:
+      kdec.n3130(U32.is_lt(c, 120532), c)
+
+def kdec.n3132(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3117(U32.is_lt(c, 120514), c)
+    case False{}:
+      kdec.n3131(U32.is_lt(c, 120528), c)
+
+def kdec.n3133(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C8}"
+    case False{}:
+      "\u{3C9}"
+
+def kdec.n3134(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C7}"
+    case False{}:
+      kdec.n3133(U32.is_lt(c, 120538), c)
+
+def kdec.n3135(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2202}"
+    case False{}:
+      "\u{3B5}"
+
+def kdec.n3136(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B8}"
+    case False{}:
+      "\u{3BA}"
+
+def kdec.n3137(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3135(U32.is_lt(c, 120540), c)
+    case False{}:
+      kdec.n3136(U32.is_lt(c, 120542), c)
+
+def kdec.n3138(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3134(U32.is_lt(c, 120537), c)
+    case False{}:
+      kdec.n3137(U32.is_lt(c, 120541), c)
+
+def kdec.n3139(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C6}"
+    case False{}:
+      "\u{3C1}"
+
+def kdec.n3140(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C0}"
+    case False{}:
+      "\u{391}"
+
+def kdec.n3141(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3139(U32.is_lt(c, 120544), c)
+    case False{}:
+      kdec.n3140(U32.is_lt(c, 120546), c)
+
+def kdec.n3142(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{392}"
+    case False{}:
+      "\u{393}"
+
+def kdec.n3143(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{394}"
+    case False{}:
+      "\u{395}"
+
+def kdec.n3144(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3142(U32.is_lt(c, 120548), c)
+    case False{}:
+      kdec.n3143(U32.is_lt(c, 120550), c)
+
+def kdec.n3145(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3141(U32.is_lt(c, 120545), c)
+    case False{}:
+      kdec.n3144(U32.is_lt(c, 120549), c)
+
+def kdec.n3146(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3138(U32.is_lt(c, 120539), c)
+    case False{}:
+      kdec.n3145(U32.is_lt(c, 120547), c)
+
+def kdec.n3147(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{397}"
+    case False{}:
+      "\u{398}"
+
+def kdec.n3148(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{396}"
+    case False{}:
+      kdec.n3147(U32.is_lt(c, 120553), c)
+
+def kdec.n3149(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{399}"
+    case False{}:
+      "\u{39A}"
+
+def kdec.n3150(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{39B}"
+    case False{}:
+      "\u{39C}"
+
+def kdec.n3151(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3149(U32.is_lt(c, 120555), c)
+    case False{}:
+      kdec.n3150(U32.is_lt(c, 120557), c)
+
+def kdec.n3152(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3148(U32.is_lt(c, 120552), c)
+    case False{}:
+      kdec.n3151(U32.is_lt(c, 120556), c)
+
+def kdec.n3153(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{39D}"
+    case False{}:
+      "\u{39E}"
+
+def kdec.n3154(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{39F}"
+    case False{}:
+      "\u{3A0}"
+
+def kdec.n3155(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3153(U32.is_lt(c, 120559), c)
+    case False{}:
+      kdec.n3154(U32.is_lt(c, 120561), c)
+
+def kdec.n3156(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3A1}"
+    case False{}:
+      "\u{398}"
+
+def kdec.n3157(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3A3}"
+    case False{}:
+      "\u{3A4}"
+
+def kdec.n3158(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3156(U32.is_lt(c, 120563), c)
+    case False{}:
+      kdec.n3157(U32.is_lt(c, 120565), c)
+
+def kdec.n3159(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3155(U32.is_lt(c, 120560), c)
+    case False{}:
+      kdec.n3158(U32.is_lt(c, 120564), c)
+
+def kdec.n3160(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3152(U32.is_lt(c, 120554), c)
+    case False{}:
+      kdec.n3159(U32.is_lt(c, 120562), c)
+
+def kdec.n3161(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3146(U32.is_lt(c, 120543), c)
+    case False{}:
+      kdec.n3160(U32.is_lt(c, 120558), c)
+
+def kdec.n3162(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3132(U32.is_lt(c, 120521), c)
+    case False{}:
+      kdec.n3161(U32.is_lt(c, 120551), c)
+
+def kdec.n3163(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3A6}"
+    case False{}:
+      "\u{3A7}"
+
+def kdec.n3164(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3A5}"
+    case False{}:
+      kdec.n3163(U32.is_lt(c, 120568), c)
+
+def kdec.n3165(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3A8}"
+    case False{}:
+      "\u{3A9}"
+
+def kdec.n3166(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2207}"
+    case False{}:
+      "\u{3B1}"
+
+def kdec.n3167(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3165(U32.is_lt(c, 120570), c)
+    case False{}:
+      kdec.n3166(U32.is_lt(c, 120572), c)
+
+def kdec.n3168(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3164(U32.is_lt(c, 120567), c)
+    case False{}:
+      kdec.n3167(U32.is_lt(c, 120571), c)
+
+def kdec.n3169(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B2}"
+    case False{}:
+      "\u{3B3}"
+
+def kdec.n3170(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B4}"
+    case False{}:
+      "\u{3B5}"
+
+def kdec.n3171(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3169(U32.is_lt(c, 120574), c)
+    case False{}:
+      kdec.n3170(U32.is_lt(c, 120576), c)
+
+def kdec.n3172(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B6}"
+    case False{}:
+      "\u{3B7}"
+
+def kdec.n3173(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B8}"
+    case False{}:
+      "\u{3B9}"
+
+def kdec.n3174(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3172(U32.is_lt(c, 120578), c)
+    case False{}:
+      kdec.n3173(U32.is_lt(c, 120580), c)
+
+def kdec.n3175(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3171(U32.is_lt(c, 120575), c)
+    case False{}:
+      kdec.n3174(U32.is_lt(c, 120579), c)
+
+def kdec.n3176(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3168(U32.is_lt(c, 120569), c)
+    case False{}:
+      kdec.n3175(U32.is_lt(c, 120577), c)
+
+def kdec.n3177(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3BB}"
+    case False{}:
+      "\u{3BC}"
+
+def kdec.n3178(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3BA}"
+    case False{}:
+      kdec.n3177(U32.is_lt(c, 120583), c)
+
+def kdec.n3179(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3BD}"
+    case False{}:
+      "\u{3BE}"
+
+def kdec.n3180(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3BF}"
+    case False{}:
+      "\u{3C0}"
+
+def kdec.n3181(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3179(U32.is_lt(c, 120585), c)
+    case False{}:
+      kdec.n3180(U32.is_lt(c, 120587), c)
+
+def kdec.n3182(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3178(U32.is_lt(c, 120582), c)
+    case False{}:
+      kdec.n3181(U32.is_lt(c, 120586), c)
+
+def kdec.n3183(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C1}"
+    case False{}:
+      "\u{3C2}"
+
+def kdec.n3184(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C3}"
+    case False{}:
+      "\u{3C4}"
+
+def kdec.n3185(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3183(U32.is_lt(c, 120589), c)
+    case False{}:
+      kdec.n3184(U32.is_lt(c, 120591), c)
+
+def kdec.n3186(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C5}"
+    case False{}:
+      "\u{3C6}"
+
+def kdec.n3187(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C7}"
+    case False{}:
+      "\u{3C8}"
+
+def kdec.n3188(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3186(U32.is_lt(c, 120593), c)
+    case False{}:
+      kdec.n3187(U32.is_lt(c, 120595), c)
+
+def kdec.n3189(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3185(U32.is_lt(c, 120590), c)
+    case False{}:
+      kdec.n3188(U32.is_lt(c, 120594), c)
+
+def kdec.n3190(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3182(U32.is_lt(c, 120584), c)
+    case False{}:
+      kdec.n3189(U32.is_lt(c, 120592), c)
+
+def kdec.n3191(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3176(U32.is_lt(c, 120573), c)
+    case False{}:
+      kdec.n3190(U32.is_lt(c, 120588), c)
+
+def kdec.n3192(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2202}"
+    case False{}:
+      "\u{3B5}"
+
+def kdec.n3193(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C9}"
+    case False{}:
+      kdec.n3192(U32.is_lt(c, 120598), c)
+
+def kdec.n3194(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B8}"
+    case False{}:
+      "\u{3BA}"
+
+def kdec.n3195(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C6}"
+    case False{}:
+      "\u{3C1}"
+
+def kdec.n3196(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3194(U32.is_lt(c, 120600), c)
+    case False{}:
+      kdec.n3195(U32.is_lt(c, 120602), c)
+
+def kdec.n3197(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3193(U32.is_lt(c, 120597), c)
+    case False{}:
+      kdec.n3196(U32.is_lt(c, 120601), c)
+
+def kdec.n3198(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C0}"
+    case False{}:
+      "\u{391}"
+
+def kdec.n3199(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{392}"
+    case False{}:
+      "\u{393}"
+
+def kdec.n3200(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3198(U32.is_lt(c, 120604), c)
+    case False{}:
+      kdec.n3199(U32.is_lt(c, 120606), c)
+
+def kdec.n3201(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{394}"
+    case False{}:
+      "\u{395}"
+
+def kdec.n3202(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{396}"
+    case False{}:
+      "\u{397}"
+
+def kdec.n3203(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3201(U32.is_lt(c, 120608), c)
+    case False{}:
+      kdec.n3202(U32.is_lt(c, 120610), c)
+
+def kdec.n3204(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3200(U32.is_lt(c, 120605), c)
+    case False{}:
+      kdec.n3203(U32.is_lt(c, 120609), c)
+
+def kdec.n3205(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3197(U32.is_lt(c, 120599), c)
+    case False{}:
+      kdec.n3204(U32.is_lt(c, 120607), c)
+
+def kdec.n3206(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{399}"
+    case False{}:
+      "\u{39A}"
+
+def kdec.n3207(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{398}"
+    case False{}:
+      kdec.n3206(U32.is_lt(c, 120613), c)
+
+def kdec.n3208(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{39B}"
+    case False{}:
+      "\u{39C}"
+
+def kdec.n3209(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{39D}"
+    case False{}:
+      "\u{39E}"
+
+def kdec.n3210(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3208(U32.is_lt(c, 120615), c)
+    case False{}:
+      kdec.n3209(U32.is_lt(c, 120617), c)
+
+def kdec.n3211(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3207(U32.is_lt(c, 120612), c)
+    case False{}:
+      kdec.n3210(U32.is_lt(c, 120616), c)
+
+def kdec.n3212(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{39F}"
+    case False{}:
+      "\u{3A0}"
+
+def kdec.n3213(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3A1}"
+    case False{}:
+      "\u{398}"
+
+def kdec.n3214(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3212(U32.is_lt(c, 120619), c)
+    case False{}:
+      kdec.n3213(U32.is_lt(c, 120621), c)
+
+def kdec.n3215(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3A3}"
+    case False{}:
+      "\u{3A4}"
+
+def kdec.n3216(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3A5}"
+    case False{}:
+      "\u{3A6}"
+
+def kdec.n3217(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3215(U32.is_lt(c, 120623), c)
+    case False{}:
+      kdec.n3216(U32.is_lt(c, 120625), c)
+
+def kdec.n3218(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3214(U32.is_lt(c, 120620), c)
+    case False{}:
+      kdec.n3217(U32.is_lt(c, 120624), c)
+
+def kdec.n3219(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3211(U32.is_lt(c, 120614), c)
+    case False{}:
+      kdec.n3218(U32.is_lt(c, 120622), c)
+
+def kdec.n3220(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3205(U32.is_lt(c, 120603), c)
+    case False{}:
+      kdec.n3219(U32.is_lt(c, 120618), c)
+
+def kdec.n3221(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3191(U32.is_lt(c, 120581), c)
+    case False{}:
+      kdec.n3220(U32.is_lt(c, 120611), c)
+
+def kdec.n3222(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3162(U32.is_lt(c, 120536), c)
+    case False{}:
+      kdec.n3221(U32.is_lt(c, 120596), c)
+
+def kdec.n3223(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3A8}"
+    case False{}:
+      "\u{3A9}"
+
+def kdec.n3224(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3A7}"
+    case False{}:
+      kdec.n3223(U32.is_lt(c, 120628), c)
+
+def kdec.n3225(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2207}"
+    case False{}:
+      "\u{3B1}"
+
+def kdec.n3226(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B2}"
+    case False{}:
+      "\u{3B3}"
+
+def kdec.n3227(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3225(U32.is_lt(c, 120630), c)
+    case False{}:
+      kdec.n3226(U32.is_lt(c, 120632), c)
+
+def kdec.n3228(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3224(U32.is_lt(c, 120627), c)
+    case False{}:
+      kdec.n3227(U32.is_lt(c, 120631), c)
+
+def kdec.n3229(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B4}"
+    case False{}:
+      "\u{3B5}"
+
+def kdec.n3230(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B6}"
+    case False{}:
+      "\u{3B7}"
+
+def kdec.n3231(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3229(U32.is_lt(c, 120634), c)
+    case False{}:
+      kdec.n3230(U32.is_lt(c, 120636), c)
+
+def kdec.n3232(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B8}"
+    case False{}:
+      "\u{3B9}"
+
+def kdec.n3233(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3BA}"
+    case False{}:
+      "\u{3BB}"
+
+def kdec.n3234(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3232(U32.is_lt(c, 120638), c)
+    case False{}:
+      kdec.n3233(U32.is_lt(c, 120640), c)
+
+def kdec.n3235(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3231(U32.is_lt(c, 120635), c)
+    case False{}:
+      kdec.n3234(U32.is_lt(c, 120639), c)
+
+def kdec.n3236(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3228(U32.is_lt(c, 120629), c)
+    case False{}:
+      kdec.n3235(U32.is_lt(c, 120637), c)
+
+def kdec.n3237(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3BD}"
+    case False{}:
+      "\u{3BE}"
+
+def kdec.n3238(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3BC}"
+    case False{}:
+      kdec.n3237(U32.is_lt(c, 120643), c)
+
+def kdec.n3239(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3BF}"
+    case False{}:
+      "\u{3C0}"
+
+def kdec.n3240(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C1}"
+    case False{}:
+      "\u{3C2}"
+
+def kdec.n3241(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3239(U32.is_lt(c, 120645), c)
+    case False{}:
+      kdec.n3240(U32.is_lt(c, 120647), c)
+
+def kdec.n3242(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3238(U32.is_lt(c, 120642), c)
+    case False{}:
+      kdec.n3241(U32.is_lt(c, 120646), c)
+
+def kdec.n3243(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C3}"
+    case False{}:
+      "\u{3C4}"
+
+def kdec.n3244(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C5}"
+    case False{}:
+      "\u{3C6}"
+
+def kdec.n3245(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3243(U32.is_lt(c, 120649), c)
+    case False{}:
+      kdec.n3244(U32.is_lt(c, 120651), c)
+
+def kdec.n3246(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C7}"
+    case False{}:
+      "\u{3C8}"
+
+def kdec.n3247(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C9}"
+    case False{}:
+      "\u{2202}"
+
+def kdec.n3248(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3246(U32.is_lt(c, 120653), c)
+    case False{}:
+      kdec.n3247(U32.is_lt(c, 120655), c)
+
+def kdec.n3249(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3245(U32.is_lt(c, 120650), c)
+    case False{}:
+      kdec.n3248(U32.is_lt(c, 120654), c)
+
+def kdec.n3250(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3242(U32.is_lt(c, 120644), c)
+    case False{}:
+      kdec.n3249(U32.is_lt(c, 120652), c)
+
+def kdec.n3251(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3236(U32.is_lt(c, 120633), c)
+    case False{}:
+      kdec.n3250(U32.is_lt(c, 120648), c)
+
+def kdec.n3252(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B8}"
+    case False{}:
+      "\u{3BA}"
+
+def kdec.n3253(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B5}"
+    case False{}:
+      kdec.n3252(U32.is_lt(c, 120658), c)
+
+def kdec.n3254(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C6}"
+    case False{}:
+      "\u{3C1}"
+
+def kdec.n3255(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C0}"
+    case False{}:
+      "\u{391}"
+
+def kdec.n3256(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3254(U32.is_lt(c, 120660), c)
+    case False{}:
+      kdec.n3255(U32.is_lt(c, 120662), c)
+
+def kdec.n3257(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3253(U32.is_lt(c, 120657), c)
+    case False{}:
+      kdec.n3256(U32.is_lt(c, 120661), c)
+
+def kdec.n3258(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{392}"
+    case False{}:
+      "\u{393}"
+
+def kdec.n3259(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{394}"
+    case False{}:
+      "\u{395}"
+
+def kdec.n3260(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3258(U32.is_lt(c, 120664), c)
+    case False{}:
+      kdec.n3259(U32.is_lt(c, 120666), c)
+
+def kdec.n3261(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{396}"
+    case False{}:
+      "\u{397}"
+
+def kdec.n3262(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{398}"
+    case False{}:
+      "\u{399}"
+
+def kdec.n3263(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3261(U32.is_lt(c, 120668), c)
+    case False{}:
+      kdec.n3262(U32.is_lt(c, 120670), c)
+
+def kdec.n3264(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3260(U32.is_lt(c, 120665), c)
+    case False{}:
+      kdec.n3263(U32.is_lt(c, 120669), c)
+
+def kdec.n3265(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3257(U32.is_lt(c, 120659), c)
+    case False{}:
+      kdec.n3264(U32.is_lt(c, 120667), c)
+
+def kdec.n3266(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{39B}"
+    case False{}:
+      "\u{39C}"
+
+def kdec.n3267(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{39A}"
+    case False{}:
+      kdec.n3266(U32.is_lt(c, 120673), c)
+
+def kdec.n3268(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{39D}"
+    case False{}:
+      "\u{39E}"
+
+def kdec.n3269(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{39F}"
+    case False{}:
+      "\u{3A0}"
+
+def kdec.n3270(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3268(U32.is_lt(c, 120675), c)
+    case False{}:
+      kdec.n3269(U32.is_lt(c, 120677), c)
+
+def kdec.n3271(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3267(U32.is_lt(c, 120672), c)
+    case False{}:
+      kdec.n3270(U32.is_lt(c, 120676), c)
+
+def kdec.n3272(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3A1}"
+    case False{}:
+      "\u{398}"
+
+def kdec.n3273(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3A3}"
+    case False{}:
+      "\u{3A4}"
+
+def kdec.n3274(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3272(U32.is_lt(c, 120679), c)
+    case False{}:
+      kdec.n3273(U32.is_lt(c, 120681), c)
+
+def kdec.n3275(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3A5}"
+    case False{}:
+      "\u{3A6}"
+
+def kdec.n3276(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3A7}"
+    case False{}:
+      "\u{3A8}"
+
+def kdec.n3277(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3275(U32.is_lt(c, 120683), c)
+    case False{}:
+      kdec.n3276(U32.is_lt(c, 120685), c)
+
+def kdec.n3278(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3274(U32.is_lt(c, 120680), c)
+    case False{}:
+      kdec.n3277(U32.is_lt(c, 120684), c)
+
+def kdec.n3279(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3271(U32.is_lt(c, 120674), c)
+    case False{}:
+      kdec.n3278(U32.is_lt(c, 120682), c)
+
+def kdec.n3280(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3265(U32.is_lt(c, 120663), c)
+    case False{}:
+      kdec.n3279(U32.is_lt(c, 120678), c)
+
+def kdec.n3281(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3251(U32.is_lt(c, 120641), c)
+    case False{}:
+      kdec.n3280(U32.is_lt(c, 120671), c)
+
+def kdec.n3282(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2207}"
+    case False{}:
+      "\u{3B1}"
+
+def kdec.n3283(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3A9}"
+    case False{}:
+      kdec.n3282(U32.is_lt(c, 120688), c)
+
+def kdec.n3284(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B2}"
+    case False{}:
+      "\u{3B3}"
+
+def kdec.n3285(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B4}"
+    case False{}:
+      "\u{3B5}"
+
+def kdec.n3286(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3284(U32.is_lt(c, 120690), c)
+    case False{}:
+      kdec.n3285(U32.is_lt(c, 120692), c)
+
+def kdec.n3287(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3283(U32.is_lt(c, 120687), c)
+    case False{}:
+      kdec.n3286(U32.is_lt(c, 120691), c)
+
+def kdec.n3288(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B6}"
+    case False{}:
+      "\u{3B7}"
+
+def kdec.n3289(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B8}"
+    case False{}:
+      "\u{3B9}"
+
+def kdec.n3290(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3288(U32.is_lt(c, 120694), c)
+    case False{}:
+      kdec.n3289(U32.is_lt(c, 120696), c)
+
+def kdec.n3291(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3BA}"
+    case False{}:
+      "\u{3BB}"
+
+def kdec.n3292(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3BC}"
+    case False{}:
+      "\u{3BD}"
+
+def kdec.n3293(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3291(U32.is_lt(c, 120698), c)
+    case False{}:
+      kdec.n3292(U32.is_lt(c, 120700), c)
+
+def kdec.n3294(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3290(U32.is_lt(c, 120695), c)
+    case False{}:
+      kdec.n3293(U32.is_lt(c, 120699), c)
+
+def kdec.n3295(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3287(U32.is_lt(c, 120689), c)
+    case False{}:
+      kdec.n3294(U32.is_lt(c, 120697), c)
+
+def kdec.n3296(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3BF}"
+    case False{}:
+      "\u{3C0}"
+
+def kdec.n3297(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3BE}"
+    case False{}:
+      kdec.n3296(U32.is_lt(c, 120703), c)
+
+def kdec.n3298(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C1}"
+    case False{}:
+      "\u{3C2}"
+
+def kdec.n3299(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C3}"
+    case False{}:
+      "\u{3C4}"
+
+def kdec.n3300(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3298(U32.is_lt(c, 120705), c)
+    case False{}:
+      kdec.n3299(U32.is_lt(c, 120707), c)
+
+def kdec.n3301(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3297(U32.is_lt(c, 120702), c)
+    case False{}:
+      kdec.n3300(U32.is_lt(c, 120706), c)
+
+def kdec.n3302(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C5}"
+    case False{}:
+      "\u{3C6}"
+
+def kdec.n3303(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C7}"
+    case False{}:
+      "\u{3C8}"
+
+def kdec.n3304(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3302(U32.is_lt(c, 120709), c)
+    case False{}:
+      kdec.n3303(U32.is_lt(c, 120711), c)
+
+def kdec.n3305(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C9}"
+    case False{}:
+      "\u{2202}"
+
+def kdec.n3306(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B5}"
+    case False{}:
+      "\u{3B8}"
+
+def kdec.n3307(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3305(U32.is_lt(c, 120713), c)
+    case False{}:
+      kdec.n3306(U32.is_lt(c, 120715), c)
+
+def kdec.n3308(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3304(U32.is_lt(c, 120710), c)
+    case False{}:
+      kdec.n3307(U32.is_lt(c, 120714), c)
+
+def kdec.n3309(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3301(U32.is_lt(c, 120704), c)
+    case False{}:
+      kdec.n3308(U32.is_lt(c, 120712), c)
+
+def kdec.n3310(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3295(U32.is_lt(c, 120693), c)
+    case False{}:
+      kdec.n3309(U32.is_lt(c, 120708), c)
+
+def kdec.n3311(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C6}"
+    case False{}:
+      "\u{3C1}"
+
+def kdec.n3312(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3BA}"
+    case False{}:
+      kdec.n3311(U32.is_lt(c, 120718), c)
+
+def kdec.n3313(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C0}"
+    case False{}:
+      "\u{391}"
+
+def kdec.n3314(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{392}"
+    case False{}:
+      "\u{393}"
+
+def kdec.n3315(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3313(U32.is_lt(c, 120720), c)
+    case False{}:
+      kdec.n3314(U32.is_lt(c, 120722), c)
+
+def kdec.n3316(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3312(U32.is_lt(c, 120717), c)
+    case False{}:
+      kdec.n3315(U32.is_lt(c, 120721), c)
+
+def kdec.n3317(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{394}"
+    case False{}:
+      "\u{395}"
+
+def kdec.n3318(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{396}"
+    case False{}:
+      "\u{397}"
+
+def kdec.n3319(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3317(U32.is_lt(c, 120724), c)
+    case False{}:
+      kdec.n3318(U32.is_lt(c, 120726), c)
+
+def kdec.n3320(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{398}"
+    case False{}:
+      "\u{399}"
+
+def kdec.n3321(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{39A}"
+    case False{}:
+      "\u{39B}"
+
+def kdec.n3322(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3320(U32.is_lt(c, 120728), c)
+    case False{}:
+      kdec.n3321(U32.is_lt(c, 120730), c)
+
+def kdec.n3323(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3319(U32.is_lt(c, 120725), c)
+    case False{}:
+      kdec.n3322(U32.is_lt(c, 120729), c)
+
+def kdec.n3324(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3316(U32.is_lt(c, 120719), c)
+    case False{}:
+      kdec.n3323(U32.is_lt(c, 120727), c)
+
+def kdec.n3325(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{39D}"
+    case False{}:
+      "\u{39E}"
+
+def kdec.n3326(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{39C}"
+    case False{}:
+      kdec.n3325(U32.is_lt(c, 120733), c)
+
+def kdec.n3327(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{39F}"
+    case False{}:
+      "\u{3A0}"
+
+def kdec.n3328(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3A1}"
+    case False{}:
+      "\u{398}"
+
+def kdec.n3329(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3327(U32.is_lt(c, 120735), c)
+    case False{}:
+      kdec.n3328(U32.is_lt(c, 120737), c)
+
+def kdec.n3330(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3326(U32.is_lt(c, 120732), c)
+    case False{}:
+      kdec.n3329(U32.is_lt(c, 120736), c)
+
+def kdec.n3331(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3A3}"
+    case False{}:
+      "\u{3A4}"
+
+def kdec.n3332(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3A5}"
+    case False{}:
+      "\u{3A6}"
+
+def kdec.n3333(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3331(U32.is_lt(c, 120739), c)
+    case False{}:
+      kdec.n3332(U32.is_lt(c, 120741), c)
+
+def kdec.n3334(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3A7}"
+    case False{}:
+      "\u{3A8}"
+
+def kdec.n3335(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3A9}"
+    case False{}:
+      "\u{2207}"
+
+def kdec.n3336(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3334(U32.is_lt(c, 120743), c)
+    case False{}:
+      kdec.n3335(U32.is_lt(c, 120745), c)
+
+def kdec.n3337(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3333(U32.is_lt(c, 120740), c)
+    case False{}:
+      kdec.n3336(U32.is_lt(c, 120744), c)
+
+def kdec.n3338(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3330(U32.is_lt(c, 120734), c)
+    case False{}:
+      kdec.n3337(U32.is_lt(c, 120742), c)
+
+def kdec.n3339(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3324(U32.is_lt(c, 120723), c)
+    case False{}:
+      kdec.n3338(U32.is_lt(c, 120738), c)
+
+def kdec.n3340(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3310(U32.is_lt(c, 120701), c)
+    case False{}:
+      kdec.n3339(U32.is_lt(c, 120731), c)
+
+def kdec.n3341(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3281(U32.is_lt(c, 120656), c)
+    case False{}:
+      kdec.n3340(U32.is_lt(c, 120716), c)
+
+def kdec.n3342(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3222(U32.is_lt(c, 120566), c)
+    case False{}:
+      kdec.n3341(U32.is_lt(c, 120686), c)
+
+def kdec.n3343(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3104(U32.is_lt(c, 120386), c)
+    case False{}:
+      kdec.n3342(U32.is_lt(c, 120626), c)
+
+def kdec.n3344(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B2}"
+    case False{}:
+      "\u{3B3}"
+
+def kdec.n3345(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B1}"
+    case False{}:
+      kdec.n3344(U32.is_lt(c, 120748), c)
+
+def kdec.n3346(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B4}"
+    case False{}:
+      "\u{3B5}"
+
+def kdec.n3347(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B6}"
+    case False{}:
+      "\u{3B7}"
+
+def kdec.n3348(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3346(U32.is_lt(c, 120750), c)
+    case False{}:
+      kdec.n3347(U32.is_lt(c, 120752), c)
+
+def kdec.n3349(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3345(U32.is_lt(c, 120747), c)
+    case False{}:
+      kdec.n3348(U32.is_lt(c, 120751), c)
+
+def kdec.n3350(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B9}"
+    case False{}:
+      "\u{3BA}"
+
+def kdec.n3351(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B8}"
+    case False{}:
+      kdec.n3350(U32.is_lt(c, 120755), c)
+
+def kdec.n3352(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3BB}"
+    case False{}:
+      "\u{3BC}"
+
+def kdec.n3353(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3BD}"
+    case False{}:
+      "\u{3BE}"
+
+def kdec.n3354(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3352(U32.is_lt(c, 120757), c)
+    case False{}:
+      kdec.n3353(U32.is_lt(c, 120759), c)
+
+def kdec.n3355(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3351(U32.is_lt(c, 120754), c)
+    case False{}:
+      kdec.n3354(U32.is_lt(c, 120758), c)
+
+def kdec.n3356(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3349(U32.is_lt(c, 120749), c)
+    case False{}:
+      kdec.n3355(U32.is_lt(c, 120756), c)
+
+def kdec.n3357(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C0}"
+    case False{}:
+      "\u{3C1}"
+
+def kdec.n3358(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3BF}"
+    case False{}:
+      kdec.n3357(U32.is_lt(c, 120762), c)
+
+def kdec.n3359(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C2}"
+    case False{}:
+      "\u{3C3}"
+
+def kdec.n3360(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C4}"
+    case False{}:
+      "\u{3C5}"
+
+def kdec.n3361(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3359(U32.is_lt(c, 120764), c)
+    case False{}:
+      kdec.n3360(U32.is_lt(c, 120766), c)
+
+def kdec.n3362(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3358(U32.is_lt(c, 120761), c)
+    case False{}:
+      kdec.n3361(U32.is_lt(c, 120765), c)
+
+def kdec.n3363(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C6}"
+    case False{}:
+      "\u{3C7}"
+
+def kdec.n3364(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C8}"
+    case False{}:
+      "\u{3C9}"
+
+def kdec.n3365(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3363(U32.is_lt(c, 120768), c)
+    case False{}:
+      kdec.n3364(U32.is_lt(c, 120770), c)
+
+def kdec.n3366(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{2202}"
+    case False{}:
+      "\u{3B5}"
+
+def kdec.n3367(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3B8}"
+    case False{}:
+      "\u{3BA}"
+
+def kdec.n3368(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3366(U32.is_lt(c, 120772), c)
+    case False{}:
+      kdec.n3367(U32.is_lt(c, 120774), c)
+
+def kdec.n3369(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3365(U32.is_lt(c, 120769), c)
+    case False{}:
+      kdec.n3368(U32.is_lt(c, 120773), c)
+
+def kdec.n3370(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3362(U32.is_lt(c, 120763), c)
+    case False{}:
+      kdec.n3369(U32.is_lt(c, 120771), c)
+
+def kdec.n3371(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3356(U32.is_lt(c, 120753), c)
+    case False{}:
+      kdec.n3370(U32.is_lt(c, 120767), c)
+
+def kdec.n3372(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C1}"
+    case False{}:
+      "\u{3C0}"
+
+def kdec.n3373(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3C6}"
+    case False{}:
+      kdec.n3372(U32.is_lt(c, 120777), c)
+
+def kdec.n3374(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3DC}"
+    case False{}:
+      "\u{3DD}"
+
+def kdec.n3375(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{30}"
+
+def kdec.n3376(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3374(U32.is_lt(c, 120779), c)
+    case False{}:
+      kdec.n3375(U32.is_lt(c, 120782), c)
+
+def kdec.n3377(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3373(U32.is_lt(c, 120776), c)
+    case False{}:
+      kdec.n3376(U32.is_lt(c, 120780), c)
+
+def kdec.n3378(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}"
+    case False{}:
+      "\u{32}"
+
+def kdec.n3379(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{33}"
+    case False{}:
+      "\u{34}"
+
+def kdec.n3380(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3378(U32.is_lt(c, 120784), c)
+    case False{}:
+      kdec.n3379(U32.is_lt(c, 120786), c)
+
+def kdec.n3381(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{35}"
+    case False{}:
+      "\u{36}"
+
+def kdec.n3382(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{37}"
+    case False{}:
+      "\u{38}"
+
+def kdec.n3383(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3381(U32.is_lt(c, 120788), c)
+    case False{}:
+      kdec.n3382(U32.is_lt(c, 120790), c)
+
+def kdec.n3384(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3380(U32.is_lt(c, 120785), c)
+    case False{}:
+      kdec.n3383(U32.is_lt(c, 120789), c)
+
+def kdec.n3385(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3377(U32.is_lt(c, 120778), c)
+    case False{}:
+      kdec.n3384(U32.is_lt(c, 120787), c)
+
+def kdec.n3386(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30}"
+    case False{}:
+      "\u{31}"
+
+def kdec.n3387(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{39}"
+    case False{}:
+      kdec.n3386(U32.is_lt(c, 120793), c)
+
+def kdec.n3388(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{32}"
+    case False{}:
+      "\u{33}"
+
+def kdec.n3389(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{34}"
+    case False{}:
+      "\u{35}"
+
+def kdec.n3390(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3388(U32.is_lt(c, 120795), c)
+    case False{}:
+      kdec.n3389(U32.is_lt(c, 120797), c)
+
+def kdec.n3391(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3387(U32.is_lt(c, 120792), c)
+    case False{}:
+      kdec.n3390(U32.is_lt(c, 120796), c)
+
+def kdec.n3392(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{36}"
+    case False{}:
+      "\u{37}"
+
+def kdec.n3393(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{38}"
+    case False{}:
+      "\u{39}"
+
+def kdec.n3394(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3392(U32.is_lt(c, 120799), c)
+    case False{}:
+      kdec.n3393(U32.is_lt(c, 120801), c)
+
+def kdec.n3395(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30}"
+    case False{}:
+      "\u{31}"
+
+def kdec.n3396(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{32}"
+    case False{}:
+      "\u{33}"
+
+def kdec.n3397(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3395(U32.is_lt(c, 120803), c)
+    case False{}:
+      kdec.n3396(U32.is_lt(c, 120805), c)
+
+def kdec.n3398(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3394(U32.is_lt(c, 120800), c)
+    case False{}:
+      kdec.n3397(U32.is_lt(c, 120804), c)
+
+def kdec.n3399(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3391(U32.is_lt(c, 120794), c)
+    case False{}:
+      kdec.n3398(U32.is_lt(c, 120802), c)
+
+def kdec.n3400(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3385(U32.is_lt(c, 120783), c)
+    case False{}:
+      kdec.n3399(U32.is_lt(c, 120798), c)
+
+def kdec.n3401(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3371(U32.is_lt(c, 120760), c)
+    case False{}:
+      kdec.n3400(U32.is_lt(c, 120791), c)
+
+def kdec.n3402(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{35}"
+    case False{}:
+      "\u{36}"
+
+def kdec.n3403(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{34}"
+    case False{}:
+      kdec.n3402(U32.is_lt(c, 120808), c)
+
+def kdec.n3404(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{37}"
+    case False{}:
+      "\u{38}"
+
+def kdec.n3405(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{39}"
+    case False{}:
+      "\u{30}"
+
+def kdec.n3406(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3404(U32.is_lt(c, 120810), c)
+    case False{}:
+      kdec.n3405(U32.is_lt(c, 120812), c)
+
+def kdec.n3407(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3403(U32.is_lt(c, 120807), c)
+    case False{}:
+      kdec.n3406(U32.is_lt(c, 120811), c)
+
+def kdec.n3408(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}"
+    case False{}:
+      "\u{32}"
+
+def kdec.n3409(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{33}"
+    case False{}:
+      "\u{34}"
+
+def kdec.n3410(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3408(U32.is_lt(c, 120814), c)
+    case False{}:
+      kdec.n3409(U32.is_lt(c, 120816), c)
+
+def kdec.n3411(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{35}"
+    case False{}:
+      "\u{36}"
+
+def kdec.n3412(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{37}"
+    case False{}:
+      "\u{38}"
+
+def kdec.n3413(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3411(U32.is_lt(c, 120818), c)
+    case False{}:
+      kdec.n3412(U32.is_lt(c, 120820), c)
+
+def kdec.n3414(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3410(U32.is_lt(c, 120815), c)
+    case False{}:
+      kdec.n3413(U32.is_lt(c, 120819), c)
+
+def kdec.n3415(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3407(U32.is_lt(c, 120809), c)
+    case False{}:
+      kdec.n3414(U32.is_lt(c, 120817), c)
+
+def kdec.n3416(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30}"
+    case False{}:
+      "\u{31}"
+
+def kdec.n3417(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{39}"
+    case False{}:
+      kdec.n3416(U32.is_lt(c, 120823), c)
+
+def kdec.n3418(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{32}"
+    case False{}:
+      "\u{33}"
+
+def kdec.n3419(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{34}"
+    case False{}:
+      "\u{35}"
+
+def kdec.n3420(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3418(U32.is_lt(c, 120825), c)
+    case False{}:
+      kdec.n3419(U32.is_lt(c, 120827), c)
+
+def kdec.n3421(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3417(U32.is_lt(c, 120822), c)
+    case False{}:
+      kdec.n3420(U32.is_lt(c, 120826), c)
+
+def kdec.n3422(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{36}"
+    case False{}:
+      "\u{37}"
+
+def kdec.n3423(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{38}"
+    case False{}:
+      "\u{39}"
+
+def kdec.n3424(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3422(U32.is_lt(c, 120829), c)
+    case False{}:
+      kdec.n3423(U32.is_lt(c, 120831), c)
+
+def kdec.n3425(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{430}"
+
+def kdec.n3426(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{431}"
+    case False{}:
+      "\u{432}"
+
+def kdec.n3427(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3425(U32.is_lt(c, 122928), c)
+    case False{}:
+      kdec.n3426(U32.is_lt(c, 122930), c)
+
+def kdec.n3428(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3424(U32.is_lt(c, 120830), c)
+    case False{}:
+      kdec.n3427(U32.is_lt(c, 122929), c)
+
+def kdec.n3429(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3421(U32.is_lt(c, 120824), c)
+    case False{}:
+      kdec.n3428(U32.is_lt(c, 120832), c)
+
+def kdec.n3430(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3415(U32.is_lt(c, 120813), c)
+    case False{}:
+      kdec.n3429(U32.is_lt(c, 120828), c)
+
+def kdec.n3431(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{434}"
+    case False{}:
+      "\u{435}"
+
+def kdec.n3432(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{433}"
+    case False{}:
+      kdec.n3431(U32.is_lt(c, 122933), c)
+
+def kdec.n3433(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{436}"
+    case False{}:
+      "\u{437}"
+
+def kdec.n3434(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{438}"
+    case False{}:
+      "\u{43A}"
+
+def kdec.n3435(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3433(U32.is_lt(c, 122935), c)
+    case False{}:
+      kdec.n3434(U32.is_lt(c, 122937), c)
+
+def kdec.n3436(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3432(U32.is_lt(c, 122932), c)
+    case False{}:
+      kdec.n3435(U32.is_lt(c, 122936), c)
+
+def kdec.n3437(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{43B}"
+    case False{}:
+      "\u{43C}"
+
+def kdec.n3438(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{43E}"
+    case False{}:
+      "\u{43F}"
+
+def kdec.n3439(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3437(U32.is_lt(c, 122939), c)
+    case False{}:
+      kdec.n3438(U32.is_lt(c, 122941), c)
+
+def kdec.n3440(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{440}"
+    case False{}:
+      "\u{441}"
+
+def kdec.n3441(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{442}"
+    case False{}:
+      "\u{443}"
+
+def kdec.n3442(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3440(U32.is_lt(c, 122943), c)
+    case False{}:
+      kdec.n3441(U32.is_lt(c, 122945), c)
+
+def kdec.n3443(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3439(U32.is_lt(c, 122940), c)
+    case False{}:
+      kdec.n3442(U32.is_lt(c, 122944), c)
+
+def kdec.n3444(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3436(U32.is_lt(c, 122934), c)
+    case False{}:
+      kdec.n3443(U32.is_lt(c, 122942), c)
+
+def kdec.n3445(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{445}"
+    case False{}:
+      "\u{446}"
+
+def kdec.n3446(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{444}"
+    case False{}:
+      kdec.n3445(U32.is_lt(c, 122948), c)
+
+def kdec.n3447(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{447}"
+    case False{}:
+      "\u{448}"
+
+def kdec.n3448(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{44B}"
+    case False{}:
+      "\u{44D}"
+
+def kdec.n3449(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3447(U32.is_lt(c, 122950), c)
+    case False{}:
+      kdec.n3448(U32.is_lt(c, 122952), c)
+
+def kdec.n3450(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3446(U32.is_lt(c, 122947), c)
+    case False{}:
+      kdec.n3449(U32.is_lt(c, 122951), c)
+
+def kdec.n3451(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{44E}"
+    case False{}:
+      "\u{A689}"
+
+def kdec.n3452(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4D9}"
+    case False{}:
+      "\u{456}"
+
+def kdec.n3453(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3451(U32.is_lt(c, 122954), c)
+    case False{}:
+      kdec.n3452(U32.is_lt(c, 122956), c)
+
+def kdec.n3454(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{458}"
+    case False{}:
+      "\u{4E9}"
+
+def kdec.n3455(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4AF}"
+    case False{}:
+      "\u{4CF}"
+
+def kdec.n3456(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3454(U32.is_lt(c, 122958), c)
+    case False{}:
+      kdec.n3455(U32.is_lt(c, 122960), c)
+
+def kdec.n3457(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3453(U32.is_lt(c, 122955), c)
+    case False{}:
+      kdec.n3456(U32.is_lt(c, 122959), c)
+
+def kdec.n3458(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3450(U32.is_lt(c, 122949), c)
+    case False{}:
+      kdec.n3457(U32.is_lt(c, 122957), c)
+
+def kdec.n3459(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3444(U32.is_lt(c, 122938), c)
+    case False{}:
+      kdec.n3458(U32.is_lt(c, 122953), c)
+
+def kdec.n3460(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3430(U32.is_lt(c, 120821), c)
+    case False{}:
+      kdec.n3459(U32.is_lt(c, 122946), c)
+
+def kdec.n3461(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3401(U32.is_lt(c, 120775), c)
+    case False{}:
+      kdec.n3460(U32.is_lt(c, 122931), c)
+
+def kdec.n3462(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{431}"
+    case False{}:
+      "\u{432}"
+
+def kdec.n3463(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{430}"
+    case False{}:
+      kdec.n3462(U32.is_lt(c, 122963), c)
+
+def kdec.n3464(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{433}"
+    case False{}:
+      "\u{434}"
+
+def kdec.n3465(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{435}"
+    case False{}:
+      "\u{436}"
+
+def kdec.n3466(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3464(U32.is_lt(c, 122965), c)
+    case False{}:
+      kdec.n3465(U32.is_lt(c, 122967), c)
+
+def kdec.n3467(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3463(U32.is_lt(c, 122962), c)
+    case False{}:
+      kdec.n3466(U32.is_lt(c, 122966), c)
+
+def kdec.n3468(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{437}"
+    case False{}:
+      "\u{438}"
+
+def kdec.n3469(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{43A}"
+    case False{}:
+      "\u{43B}"
+
+def kdec.n3470(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3468(U32.is_lt(c, 122969), c)
+    case False{}:
+      kdec.n3469(U32.is_lt(c, 122971), c)
+
+def kdec.n3471(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{43E}"
+    case False{}:
+      "\u{43F}"
+
+def kdec.n3472(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{441}"
+    case False{}:
+      "\u{443}"
+
+def kdec.n3473(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3471(U32.is_lt(c, 122973), c)
+    case False{}:
+      kdec.n3472(U32.is_lt(c, 122975), c)
+
+def kdec.n3474(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3470(U32.is_lt(c, 122970), c)
+    case False{}:
+      kdec.n3473(U32.is_lt(c, 122974), c)
+
+def kdec.n3475(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3467(U32.is_lt(c, 122964), c)
+    case False{}:
+      kdec.n3474(U32.is_lt(c, 122972), c)
+
+def kdec.n3476(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{445}"
+    case False{}:
+      "\u{446}"
+
+def kdec.n3477(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{444}"
+    case False{}:
+      kdec.n3476(U32.is_lt(c, 122978), c)
+
+def kdec.n3478(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{447}"
+    case False{}:
+      "\u{448}"
+
+def kdec.n3479(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{44A}"
+    case False{}:
+      "\u{44B}"
+
+def kdec.n3480(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3478(U32.is_lt(c, 122980), c)
+    case False{}:
+      kdec.n3479(U32.is_lt(c, 122982), c)
+
+def kdec.n3481(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3477(U32.is_lt(c, 122977), c)
+    case False{}:
+      kdec.n3480(U32.is_lt(c, 122981), c)
+
+def kdec.n3482(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{491}"
+    case False{}:
+      "\u{456}"
+
+def kdec.n3483(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{455}"
+    case False{}:
+      "\u{45F}"
+
+def kdec.n3484(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3482(U32.is_lt(c, 122984), c)
+    case False{}:
+      kdec.n3483(U32.is_lt(c, 122986), c)
+
+def kdec.n3485(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4AB}"
+    case False{}:
+      "\u{A651}"
+
+def kdec.n3486(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4B1}"
+    case False{}:
+      dec(c)
+
+def kdec.n3487(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3485(U32.is_lt(c, 122988), c)
+    case False{}:
+      kdec.n3486(U32.is_lt(c, 122990), c)
+
+def kdec.n3488(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3484(U32.is_lt(c, 122985), c)
+    case False{}:
+      kdec.n3487(U32.is_lt(c, 122989), c)
+
+def kdec.n3489(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3481(U32.is_lt(c, 122979), c)
+    case False{}:
+      kdec.n3488(U32.is_lt(c, 122987), c)
+
+def kdec.n3490(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3475(U32.is_lt(c, 122968), c)
+    case False{}:
+      kdec.n3489(U32.is_lt(c, 122983), c)
+
+def kdec.n3491(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{628}"
+    case False{}:
+      "\u{62C}"
+
+def kdec.n3492(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{627}"
+    case False{}:
+      kdec.n3491(U32.is_lt(c, 126466), c)
+
+def kdec.n3493(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62F}"
+    case False{}:
+      dec(c)
+
+def kdec.n3494(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{648}"
+    case False{}:
+      "\u{632}"
+
+def kdec.n3495(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3493(U32.is_lt(c, 126468), c)
+    case False{}:
+      kdec.n3494(U32.is_lt(c, 126470), c)
+
+def kdec.n3496(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3492(U32.is_lt(c, 126465), c)
+    case False{}:
+      kdec.n3495(U32.is_lt(c, 126469), c)
+
+def kdec.n3497(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62D}"
+    case False{}:
+      "\u{637}"
+
+def kdec.n3498(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{64A}"
+    case False{}:
+      "\u{643}"
+
+def kdec.n3499(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3497(U32.is_lt(c, 126472), c)
+    case False{}:
+      kdec.n3498(U32.is_lt(c, 126474), c)
+
+def kdec.n3500(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{644}"
+    case False{}:
+      "\u{645}"
+
+def kdec.n3501(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{646}"
+    case False{}:
+      "\u{633}"
+
+def kdec.n3502(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3500(U32.is_lt(c, 126476), c)
+    case False{}:
+      kdec.n3501(U32.is_lt(c, 126478), c)
+
+def kdec.n3503(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3499(U32.is_lt(c, 126473), c)
+    case False{}:
+      kdec.n3502(U32.is_lt(c, 126477), c)
+
+def kdec.n3504(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3496(U32.is_lt(c, 126467), c)
+    case False{}:
+      kdec.n3503(U32.is_lt(c, 126475), c)
+
+def kdec.n3505(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{641}"
+    case False{}:
+      "\u{635}"
+
+def kdec.n3506(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{639}"
+    case False{}:
+      kdec.n3505(U32.is_lt(c, 126481), c)
+
+def kdec.n3507(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{642}"
+    case False{}:
+      "\u{631}"
+
+def kdec.n3508(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{634}"
+    case False{}:
+      "\u{62A}"
+
+def kdec.n3509(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3507(U32.is_lt(c, 126483), c)
+    case False{}:
+      kdec.n3508(U32.is_lt(c, 126485), c)
+
+def kdec.n3510(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3506(U32.is_lt(c, 126480), c)
+    case False{}:
+      kdec.n3509(U32.is_lt(c, 126484), c)
+
+def kdec.n3511(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62B}"
+    case False{}:
+      "\u{62E}"
+
+def kdec.n3512(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{630}"
+    case False{}:
+      "\u{636}"
+
+def kdec.n3513(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3511(U32.is_lt(c, 126487), c)
+    case False{}:
+      kdec.n3512(U32.is_lt(c, 126489), c)
+
+def kdec.n3514(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{638}"
+    case False{}:
+      "\u{63A}"
+
+def kdec.n3515(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{66E}"
+    case False{}:
+      "\u{6BA}"
+
+def kdec.n3516(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3514(U32.is_lt(c, 126491), c)
+    case False{}:
+      kdec.n3515(U32.is_lt(c, 126493), c)
+
+def kdec.n3517(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3513(U32.is_lt(c, 126488), c)
+    case False{}:
+      kdec.n3516(U32.is_lt(c, 126492), c)
+
+def kdec.n3518(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3510(U32.is_lt(c, 126482), c)
+    case False{}:
+      kdec.n3517(U32.is_lt(c, 126490), c)
+
+def kdec.n3519(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3504(U32.is_lt(c, 126471), c)
+    case False{}:
+      kdec.n3518(U32.is_lt(c, 126486), c)
+
+def kdec.n3520(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3490(U32.is_lt(c, 122976), c)
+    case False{}:
+      kdec.n3519(U32.is_lt(c, 126479), c)
+
+def kdec.n3521(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{66F}"
+    case False{}:
+      dec(c)
+
+def kdec.n3522(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6A1}"
+    case False{}:
+      kdec.n3521(U32.is_lt(c, 126496), c)
+
+def kdec.n3523(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{628}"
+    case False{}:
+      "\u{62C}"
+
+def kdec.n3524(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{647}"
+
+def kdec.n3525(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3523(U32.is_lt(c, 126498), c)
+    case False{}:
+      kdec.n3524(U32.is_lt(c, 126500), c)
+
+def kdec.n3526(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3522(U32.is_lt(c, 126495), c)
+    case False{}:
+      kdec.n3525(U32.is_lt(c, 126499), c)
+
+def kdec.n3527(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{62D}"
+
+def kdec.n3528(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{64A}"
+
+def kdec.n3529(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3527(U32.is_lt(c, 126503), c)
+    case False{}:
+      kdec.n3528(U32.is_lt(c, 126505), c)
+
+def kdec.n3530(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{643}"
+    case False{}:
+      "\u{644}"
+
+def kdec.n3531(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{645}"
+    case False{}:
+      "\u{646}"
+
+def kdec.n3532(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3530(U32.is_lt(c, 126507), c)
+    case False{}:
+      kdec.n3531(U32.is_lt(c, 126509), c)
+
+def kdec.n3533(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3529(U32.is_lt(c, 126504), c)
+    case False{}:
+      kdec.n3532(U32.is_lt(c, 126508), c)
+
+def kdec.n3534(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3526(U32.is_lt(c, 126497), c)
+    case False{}:
+      kdec.n3533(U32.is_lt(c, 126506), c)
+
+def kdec.n3535(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{639}"
+    case False{}:
+      "\u{641}"
+
+def kdec.n3536(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{633}"
+    case False{}:
+      kdec.n3535(U32.is_lt(c, 126512), c)
+
+def kdec.n3537(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{635}"
+    case False{}:
+      "\u{642}"
+
+def kdec.n3538(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{634}"
+
+def kdec.n3539(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3537(U32.is_lt(c, 126514), c)
+    case False{}:
+      kdec.n3538(U32.is_lt(c, 126516), c)
+
+def kdec.n3540(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3536(U32.is_lt(c, 126511), c)
+    case False{}:
+      kdec.n3539(U32.is_lt(c, 126515), c)
+
+def kdec.n3541(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62A}"
+    case False{}:
+      "\u{62B}"
+
+def kdec.n3542(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62E}"
+    case False{}:
+      dec(c)
+
+def kdec.n3543(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3541(U32.is_lt(c, 126518), c)
+    case False{}:
+      kdec.n3542(U32.is_lt(c, 126520), c)
+
+def kdec.n3544(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{636}"
+    case False{}:
+      dec(c)
+
+def kdec.n3545(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{63A}"
+    case False{}:
+      dec(c)
+
+def kdec.n3546(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3544(U32.is_lt(c, 126522), c)
+    case False{}:
+      kdec.n3545(U32.is_lt(c, 126524), c)
+
+def kdec.n3547(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3543(U32.is_lt(c, 126519), c)
+    case False{}:
+      kdec.n3546(U32.is_lt(c, 126523), c)
+
+def kdec.n3548(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3540(U32.is_lt(c, 126513), c)
+    case False{}:
+      kdec.n3547(U32.is_lt(c, 126521), c)
+
+def kdec.n3549(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3534(U32.is_lt(c, 126501), c)
+    case False{}:
+      kdec.n3548(U32.is_lt(c, 126517), c)
+
+def kdec.n3550(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{62D}"
+
+def kdec.n3551(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62C}"
+    case False{}:
+      kdec.n3550(U32.is_lt(c, 126535), c)
+
+def kdec.n3552(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{64A}"
+
+def kdec.n3553(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{644}"
+
+def kdec.n3554(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3552(U32.is_lt(c, 126537), c)
+    case False{}:
+      kdec.n3553(U32.is_lt(c, 126539), c)
+
+def kdec.n3555(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3551(U32.is_lt(c, 126531), c)
+    case False{}:
+      kdec.n3554(U32.is_lt(c, 126538), c)
+
+def kdec.n3556(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{646}"
+
+def kdec.n3557(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{633}"
+    case False{}:
+      "\u{639}"
+
+def kdec.n3558(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3556(U32.is_lt(c, 126541), c)
+    case False{}:
+      kdec.n3557(U32.is_lt(c, 126543), c)
+
+def kdec.n3559(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{635}"
+
+def kdec.n3560(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{642}"
+    case False{}:
+      dec(c)
+
+def kdec.n3561(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3559(U32.is_lt(c, 126545), c)
+    case False{}:
+      kdec.n3560(U32.is_lt(c, 126547), c)
+
+def kdec.n3562(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3558(U32.is_lt(c, 126542), c)
+    case False{}:
+      kdec.n3561(U32.is_lt(c, 126546), c)
+
+def kdec.n3563(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3555(U32.is_lt(c, 126536), c)
+    case False{}:
+      kdec.n3562(U32.is_lt(c, 126544), c)
+
+def kdec.n3564(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{62E}"
+
+def kdec.n3565(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{634}"
+    case False{}:
+      kdec.n3564(U32.is_lt(c, 126551), c)
+
+def kdec.n3566(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{636}"
+
+def kdec.n3567(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{63A}"
+
+def kdec.n3568(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3566(U32.is_lt(c, 126553), c)
+    case False{}:
+      kdec.n3567(U32.is_lt(c, 126555), c)
+
+def kdec.n3569(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3565(U32.is_lt(c, 126549), c)
+    case False{}:
+      kdec.n3568(U32.is_lt(c, 126554), c)
+
+def kdec.n3570(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{6BA}"
+
+def kdec.n3571(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{66F}"
+
+def kdec.n3572(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3570(U32.is_lt(c, 126557), c)
+    case False{}:
+      kdec.n3571(U32.is_lt(c, 126559), c)
+
+def kdec.n3573(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{628}"
+
+def kdec.n3574(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62C}"
+    case False{}:
+      dec(c)
+
+def kdec.n3575(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3573(U32.is_lt(c, 126561), c)
+    case False{}:
+      kdec.n3574(U32.is_lt(c, 126563), c)
+
+def kdec.n3576(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3572(U32.is_lt(c, 126558), c)
+    case False{}:
+      kdec.n3575(U32.is_lt(c, 126562), c)
+
+def kdec.n3577(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3569(U32.is_lt(c, 126552), c)
+    case False{}:
+      kdec.n3576(U32.is_lt(c, 126560), c)
+
+def kdec.n3578(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3563(U32.is_lt(c, 126540), c)
+    case False{}:
+      kdec.n3577(U32.is_lt(c, 126556), c)
+
+def kdec.n3579(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3549(U32.is_lt(c, 126510), c)
+    case False{}:
+      kdec.n3578(U32.is_lt(c, 126548), c)
+
+def kdec.n3580(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3520(U32.is_lt(c, 126464), c)
+    case False{}:
+      kdec.n3579(U32.is_lt(c, 126530), c)
+
+def kdec.n3581(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3461(U32.is_lt(c, 120806), c)
+    case False{}:
+      kdec.n3580(U32.is_lt(c, 126494), c)
+
+def kdec.n3582(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{62D}"
+
+def kdec.n3583(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{647}"
+    case False{}:
+      kdec.n3582(U32.is_lt(c, 126567), c)
+
+def kdec.n3584(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{637}"
+    case False{}:
+      "\u{64A}"
+
+def kdec.n3585(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{643}"
+    case False{}:
+      dec(c)
+
+def kdec.n3586(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3584(U32.is_lt(c, 126569), c)
+    case False{}:
+      kdec.n3585(U32.is_lt(c, 126571), c)
+
+def kdec.n3587(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3583(U32.is_lt(c, 126565), c)
+    case False{}:
+      kdec.n3586(U32.is_lt(c, 126570), c)
+
+def kdec.n3588(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{645}"
+    case False{}:
+      "\u{646}"
+
+def kdec.n3589(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{633}"
+    case False{}:
+      "\u{639}"
+
+def kdec.n3590(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3588(U32.is_lt(c, 126573), c)
+    case False{}:
+      kdec.n3589(U32.is_lt(c, 126575), c)
+
+def kdec.n3591(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{641}"
+    case False{}:
+      "\u{635}"
+
+def kdec.n3592(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{642}"
+    case False{}:
+      dec(c)
+
+def kdec.n3593(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3591(U32.is_lt(c, 126577), c)
+    case False{}:
+      kdec.n3592(U32.is_lt(c, 126579), c)
+
+def kdec.n3594(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3590(U32.is_lt(c, 126574), c)
+    case False{}:
+      kdec.n3593(U32.is_lt(c, 126578), c)
+
+def kdec.n3595(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3587(U32.is_lt(c, 126568), c)
+    case False{}:
+      kdec.n3594(U32.is_lt(c, 126576), c)
+
+def kdec.n3596(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62A}"
+    case False{}:
+      "\u{62B}"
+
+def kdec.n3597(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{634}"
+    case False{}:
+      kdec.n3596(U32.is_lt(c, 126582), c)
+
+def kdec.n3598(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62E}"
+    case False{}:
+      dec(c)
+
+def kdec.n3599(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{636}"
+    case False{}:
+      "\u{638}"
+
+def kdec.n3600(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3598(U32.is_lt(c, 126584), c)
+    case False{}:
+      kdec.n3599(U32.is_lt(c, 126586), c)
+
+def kdec.n3601(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3597(U32.is_lt(c, 126581), c)
+    case False{}:
+      kdec.n3600(U32.is_lt(c, 126585), c)
+
+def kdec.n3602(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{63A}"
+    case False{}:
+      "\u{66E}"
+
+def kdec.n3603(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{6A1}"
+
+def kdec.n3604(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3602(U32.is_lt(c, 126588), c)
+    case False{}:
+      kdec.n3603(U32.is_lt(c, 126590), c)
+
+def kdec.n3605(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{627}"
+
+def kdec.n3606(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{628}"
+    case False{}:
+      "\u{62C}"
+
+def kdec.n3607(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3605(U32.is_lt(c, 126592), c)
+    case False{}:
+      kdec.n3606(U32.is_lt(c, 126594), c)
+
+def kdec.n3608(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3604(U32.is_lt(c, 126589), c)
+    case False{}:
+      kdec.n3607(U32.is_lt(c, 126593), c)
+
+def kdec.n3609(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3601(U32.is_lt(c, 126583), c)
+    case False{}:
+      kdec.n3608(U32.is_lt(c, 126591), c)
+
+def kdec.n3610(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3595(U32.is_lt(c, 126572), c)
+    case False{}:
+      kdec.n3609(U32.is_lt(c, 126587), c)
+
+def kdec.n3611(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{647}"
+    case False{}:
+      "\u{648}"
+
+def kdec.n3612(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62F}"
+    case False{}:
+      kdec.n3611(U32.is_lt(c, 126597), c)
+
+def kdec.n3613(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{632}"
+    case False{}:
+      "\u{62D}"
+
+def kdec.n3614(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{637}"
+    case False{}:
+      "\u{64A}"
+
+def kdec.n3615(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3613(U32.is_lt(c, 126599), c)
+    case False{}:
+      kdec.n3614(U32.is_lt(c, 126601), c)
+
+def kdec.n3616(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3612(U32.is_lt(c, 126596), c)
+    case False{}:
+      kdec.n3615(U32.is_lt(c, 126600), c)
+
+def kdec.n3617(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{644}"
+
+def kdec.n3618(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{645}"
+    case False{}:
+      "\u{646}"
+
+def kdec.n3619(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3617(U32.is_lt(c, 126603), c)
+    case False{}:
+      kdec.n3618(U32.is_lt(c, 126605), c)
+
+def kdec.n3620(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{633}"
+    case False{}:
+      "\u{639}"
+
+def kdec.n3621(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{641}"
+    case False{}:
+      "\u{635}"
+
+def kdec.n3622(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3620(U32.is_lt(c, 126607), c)
+    case False{}:
+      kdec.n3621(U32.is_lt(c, 126609), c)
+
+def kdec.n3623(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3619(U32.is_lt(c, 126604), c)
+    case False{}:
+      kdec.n3622(U32.is_lt(c, 126608), c)
+
+def kdec.n3624(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3616(U32.is_lt(c, 126598), c)
+    case False{}:
+      kdec.n3623(U32.is_lt(c, 126606), c)
+
+def kdec.n3625(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{631}"
+    case False{}:
+      "\u{634}"
+
+def kdec.n3626(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{642}"
+    case False{}:
+      kdec.n3625(U32.is_lt(c, 126612), c)
+
+def kdec.n3627(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62A}"
+    case False{}:
+      "\u{62B}"
+
+def kdec.n3628(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62E}"
+    case False{}:
+      "\u{630}"
+
+def kdec.n3629(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3627(U32.is_lt(c, 126614), c)
+    case False{}:
+      kdec.n3628(U32.is_lt(c, 126616), c)
+
+def kdec.n3630(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3626(U32.is_lt(c, 126611), c)
+    case False{}:
+      kdec.n3629(U32.is_lt(c, 126615), c)
+
+def kdec.n3631(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{636}"
+    case False{}:
+      "\u{638}"
+
+def kdec.n3632(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{63A}"
+    case False{}:
+      dec(c)
+
+def kdec.n3633(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3631(U32.is_lt(c, 126618), c)
+    case False{}:
+      kdec.n3632(U32.is_lt(c, 126620), c)
+
+def kdec.n3634(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{628}"
+    case False{}:
+      "\u{62C}"
+
+def kdec.n3635(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62F}"
+    case False{}:
+      dec(c)
+
+def kdec.n3636(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3634(U32.is_lt(c, 126626), c)
+    case False{}:
+      kdec.n3635(U32.is_lt(c, 126628), c)
+
+def kdec.n3637(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3633(U32.is_lt(c, 126619), c)
+    case False{}:
+      kdec.n3636(U32.is_lt(c, 126627), c)
+
+def kdec.n3638(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3630(U32.is_lt(c, 126613), c)
+    case False{}:
+      kdec.n3637(U32.is_lt(c, 126625), c)
+
+def kdec.n3639(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3624(U32.is_lt(c, 126602), c)
+    case False{}:
+      kdec.n3638(U32.is_lt(c, 126617), c)
+
+def kdec.n3640(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3610(U32.is_lt(c, 126580), c)
+    case False{}:
+      kdec.n3639(U32.is_lt(c, 126610), c)
+
+def kdec.n3641(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{632}"
+    case False{}:
+      "\u{62D}"
+
+def kdec.n3642(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{648}"
+    case False{}:
+      kdec.n3641(U32.is_lt(c, 126631), c)
+
+def kdec.n3643(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{637}"
+    case False{}:
+      "\u{64A}"
+
+def kdec.n3644(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{644}"
+
+def kdec.n3645(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3643(U32.is_lt(c, 126633), c)
+    case False{}:
+      kdec.n3644(U32.is_lt(c, 126635), c)
+
+def kdec.n3646(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3642(U32.is_lt(c, 126630), c)
+    case False{}:
+      kdec.n3645(U32.is_lt(c, 126634), c)
+
+def kdec.n3647(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{645}"
+    case False{}:
+      "\u{646}"
+
+def kdec.n3648(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{633}"
+    case False{}:
+      "\u{639}"
+
+def kdec.n3649(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3647(U32.is_lt(c, 126637), c)
+    case False{}:
+      kdec.n3648(U32.is_lt(c, 126639), c)
+
+def kdec.n3650(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{641}"
+    case False{}:
+      "\u{635}"
+
+def kdec.n3651(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{642}"
+    case False{}:
+      "\u{631}"
+
+def kdec.n3652(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3650(U32.is_lt(c, 126641), c)
+    case False{}:
+      kdec.n3651(U32.is_lt(c, 126643), c)
+
+def kdec.n3653(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3649(U32.is_lt(c, 126638), c)
+    case False{}:
+      kdec.n3652(U32.is_lt(c, 126642), c)
+
+def kdec.n3654(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3646(U32.is_lt(c, 126632), c)
+    case False{}:
+      kdec.n3653(U32.is_lt(c, 126640), c)
+
+def kdec.n3655(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62A}"
+    case False{}:
+      "\u{62B}"
+
+def kdec.n3656(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{634}"
+    case False{}:
+      kdec.n3655(U32.is_lt(c, 126646), c)
+
+def kdec.n3657(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{62E}"
+    case False{}:
+      "\u{630}"
+
+def kdec.n3658(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{636}"
+    case False{}:
+      "\u{638}"
+
+def kdec.n3659(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3657(U32.is_lt(c, 126648), c)
+    case False{}:
+      kdec.n3658(U32.is_lt(c, 126650), c)
+
+def kdec.n3660(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3656(U32.is_lt(c, 126645), c)
+    case False{}:
+      kdec.n3659(U32.is_lt(c, 126649), c)
+
+def kdec.n3661(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{63A}"
+    case False{}:
+      dec(c)
+
+def kdec.n3662(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30}\u{2E}"
+    case False{}:
+      "\u{30}\u{2C}"
+
+def kdec.n3663(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3661(U32.is_lt(c, 126652), c)
+    case False{}:
+      kdec.n3662(U32.is_lt(c, 127233), c)
+
+def kdec.n3664(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}\u{2C}"
+    case False{}:
+      "\u{32}\u{2C}"
+
+def kdec.n3665(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{33}\u{2C}"
+    case False{}:
+      "\u{34}\u{2C}"
+
+def kdec.n3666(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3664(U32.is_lt(c, 127235), c)
+    case False{}:
+      kdec.n3665(U32.is_lt(c, 127237), c)
+
+def kdec.n3667(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3663(U32.is_lt(c, 127232), c)
+    case False{}:
+      kdec.n3666(U32.is_lt(c, 127236), c)
+
+def kdec.n3668(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3660(U32.is_lt(c, 126647), c)
+    case False{}:
+      kdec.n3667(U32.is_lt(c, 127234), c)
+
+def kdec.n3669(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3654(U32.is_lt(c, 126636), c)
+    case False{}:
+      kdec.n3668(U32.is_lt(c, 126651), c)
+
+def kdec.n3670(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{36}\u{2C}"
+    case False{}:
+      "\u{37}\u{2C}"
+
+def kdec.n3671(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{35}\u{2C}"
+    case False{}:
+      kdec.n3670(U32.is_lt(c, 127240), c)
+
+def kdec.n3672(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{38}\u{2C}"
+    case False{}:
+      "\u{39}\u{2C}"
+
+def kdec.n3673(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{28}\u{41}\u{29}"
+
+def kdec.n3674(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3672(U32.is_lt(c, 127242), c)
+    case False{}:
+      kdec.n3673(U32.is_lt(c, 127248), c)
+
+def kdec.n3675(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3671(U32.is_lt(c, 127239), c)
+    case False{}:
+      kdec.n3674(U32.is_lt(c, 127243), c)
+
+def kdec.n3676(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{42}\u{29}"
+    case False{}:
+      "\u{28}\u{43}\u{29}"
+
+def kdec.n3677(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{44}\u{29}"
+    case False{}:
+      "\u{28}\u{45}\u{29}"
+
+def kdec.n3678(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3676(U32.is_lt(c, 127250), c)
+    case False{}:
+      kdec.n3677(U32.is_lt(c, 127252), c)
+
+def kdec.n3679(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{46}\u{29}"
+    case False{}:
+      "\u{28}\u{47}\u{29}"
+
+def kdec.n3680(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{48}\u{29}"
+    case False{}:
+      "\u{28}\u{49}\u{29}"
+
+def kdec.n3681(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3679(U32.is_lt(c, 127254), c)
+    case False{}:
+      kdec.n3680(U32.is_lt(c, 127256), c)
+
+def kdec.n3682(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3678(U32.is_lt(c, 127251), c)
+    case False{}:
+      kdec.n3681(U32.is_lt(c, 127255), c)
+
+def kdec.n3683(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3675(U32.is_lt(c, 127241), c)
+    case False{}:
+      kdec.n3682(U32.is_lt(c, 127253), c)
+
+def kdec.n3684(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{4B}\u{29}"
+    case False{}:
+      "\u{28}\u{4C}\u{29}"
+
+def kdec.n3685(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{4A}\u{29}"
+    case False{}:
+      kdec.n3684(U32.is_lt(c, 127259), c)
+
+def kdec.n3686(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{4D}\u{29}"
+    case False{}:
+      "\u{28}\u{4E}\u{29}"
+
+def kdec.n3687(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{4F}\u{29}"
+    case False{}:
+      "\u{28}\u{50}\u{29}"
+
+def kdec.n3688(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3686(U32.is_lt(c, 127261), c)
+    case False{}:
+      kdec.n3687(U32.is_lt(c, 127263), c)
+
+def kdec.n3689(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3685(U32.is_lt(c, 127258), c)
+    case False{}:
+      kdec.n3688(U32.is_lt(c, 127262), c)
+
+def kdec.n3690(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{51}\u{29}"
+    case False{}:
+      "\u{28}\u{52}\u{29}"
+
+def kdec.n3691(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{53}\u{29}"
+    case False{}:
+      "\u{28}\u{54}\u{29}"
+
+def kdec.n3692(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3690(U32.is_lt(c, 127265), c)
+    case False{}:
+      kdec.n3691(U32.is_lt(c, 127267), c)
+
+def kdec.n3693(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{55}\u{29}"
+    case False{}:
+      "\u{28}\u{56}\u{29}"
+
+def kdec.n3694(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{57}\u{29}"
+    case False{}:
+      "\u{28}\u{58}\u{29}"
+
+def kdec.n3695(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3693(U32.is_lt(c, 127269), c)
+    case False{}:
+      kdec.n3694(U32.is_lt(c, 127271), c)
+
+def kdec.n3696(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3692(U32.is_lt(c, 127266), c)
+    case False{}:
+      kdec.n3695(U32.is_lt(c, 127270), c)
+
+def kdec.n3697(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3689(U32.is_lt(c, 127260), c)
+    case False{}:
+      kdec.n3696(U32.is_lt(c, 127268), c)
+
+def kdec.n3698(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3683(U32.is_lt(c, 127249), c)
+    case False{}:
+      kdec.n3697(U32.is_lt(c, 127264), c)
+
+def kdec.n3699(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3669(U32.is_lt(c, 126644), c)
+    case False{}:
+      kdec.n3698(U32.is_lt(c, 127257), c)
+
+def kdec.n3700(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3640(U32.is_lt(c, 126595), c)
+    case False{}:
+      kdec.n3699(U32.is_lt(c, 127238), c)
+
+def kdec.n3701(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{5A}\u{29}"
+    case False{}:
+      "\u{3014}\u{53}\u{3015}"
+
+def kdec.n3702(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{28}\u{59}\u{29}"
+    case False{}:
+      kdec.n3701(U32.is_lt(c, 127274), c)
+
+def kdec.n3703(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{43}"
+    case False{}:
+      "\u{52}"
+
+def kdec.n3704(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{43}\u{44}"
+    case False{}:
+      "\u{57}\u{5A}"
+
+def kdec.n3705(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3703(U32.is_lt(c, 127276), c)
+    case False{}:
+      kdec.n3704(U32.is_lt(c, 127278), c)
+
+def kdec.n3706(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3702(U32.is_lt(c, 127273), c)
+    case False{}:
+      kdec.n3705(U32.is_lt(c, 127277), c)
+
+def kdec.n3707(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{41}"
+
+def kdec.n3708(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{42}"
+    case False{}:
+      "\u{43}"
+
+def kdec.n3709(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3707(U32.is_lt(c, 127280), c)
+    case False{}:
+      kdec.n3708(U32.is_lt(c, 127282), c)
+
+def kdec.n3710(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{44}"
+    case False{}:
+      "\u{45}"
+
+def kdec.n3711(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{46}"
+    case False{}:
+      "\u{47}"
+
+def kdec.n3712(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3710(U32.is_lt(c, 127284), c)
+    case False{}:
+      kdec.n3711(U32.is_lt(c, 127286), c)
+
+def kdec.n3713(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3709(U32.is_lt(c, 127281), c)
+    case False{}:
+      kdec.n3712(U32.is_lt(c, 127285), c)
+
+def kdec.n3714(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3706(U32.is_lt(c, 127275), c)
+    case False{}:
+      kdec.n3713(U32.is_lt(c, 127283), c)
+
+def kdec.n3715(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{49}"
+    case False{}:
+      "\u{4A}"
+
+def kdec.n3716(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{48}"
+    case False{}:
+      kdec.n3715(U32.is_lt(c, 127289), c)
+
+def kdec.n3717(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4B}"
+    case False{}:
+      "\u{4C}"
+
+def kdec.n3718(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4D}"
+    case False{}:
+      "\u{4E}"
+
+def kdec.n3719(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3717(U32.is_lt(c, 127291), c)
+    case False{}:
+      kdec.n3718(U32.is_lt(c, 127293), c)
+
+def kdec.n3720(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3716(U32.is_lt(c, 127288), c)
+    case False{}:
+      kdec.n3719(U32.is_lt(c, 127292), c)
+
+def kdec.n3721(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4F}"
+    case False{}:
+      "\u{50}"
+
+def kdec.n3722(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{51}"
+    case False{}:
+      "\u{52}"
+
+def kdec.n3723(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3721(U32.is_lt(c, 127295), c)
+    case False{}:
+      kdec.n3722(U32.is_lt(c, 127297), c)
+
+def kdec.n3724(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{53}"
+    case False{}:
+      "\u{54}"
+
+def kdec.n3725(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{55}"
+    case False{}:
+      "\u{56}"
+
+def kdec.n3726(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3724(U32.is_lt(c, 127299), c)
+    case False{}:
+      kdec.n3725(U32.is_lt(c, 127301), c)
+
+def kdec.n3727(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3723(U32.is_lt(c, 127296), c)
+    case False{}:
+      kdec.n3726(U32.is_lt(c, 127300), c)
+
+def kdec.n3728(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3720(U32.is_lt(c, 127290), c)
+    case False{}:
+      kdec.n3727(U32.is_lt(c, 127298), c)
+
+def kdec.n3729(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3714(U32.is_lt(c, 127279), c)
+    case False{}:
+      kdec.n3728(U32.is_lt(c, 127294), c)
+
+def kdec.n3730(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{58}"
+    case False{}:
+      "\u{59}"
+
+def kdec.n3731(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{57}"
+    case False{}:
+      kdec.n3730(U32.is_lt(c, 127304), c)
+
+def kdec.n3732(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5A}"
+    case False{}:
+      "\u{48}\u{56}"
+
+def kdec.n3733(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4D}\u{56}"
+    case False{}:
+      "\u{53}\u{44}"
+
+def kdec.n3734(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3732(U32.is_lt(c, 127306), c)
+    case False{}:
+      kdec.n3733(U32.is_lt(c, 127308), c)
+
+def kdec.n3735(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3731(U32.is_lt(c, 127303), c)
+    case False{}:
+      kdec.n3734(U32.is_lt(c, 127307), c)
+
+def kdec.n3736(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{53}\u{53}"
+    case False{}:
+      "\u{50}\u{50}\u{56}"
+
+def kdec.n3737(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{57}\u{43}"
+    case False{}:
+      dec(c)
+
+def kdec.n3738(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3736(U32.is_lt(c, 127310), c)
+    case False{}:
+      kdec.n3737(U32.is_lt(c, 127312), c)
+
+def kdec.n3739(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4D}\u{43}"
+    case False{}:
+      "\u{4D}\u{44}"
+
+def kdec.n3740(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4D}\u{52}"
+    case False{}:
+      dec(c)
+
+def kdec.n3741(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3739(U32.is_lt(c, 127339), c)
+    case False{}:
+      kdec.n3740(U32.is_lt(c, 127341), c)
+
+def kdec.n3742(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3738(U32.is_lt(c, 127311), c)
+    case False{}:
+      kdec.n3741(U32.is_lt(c, 127340), c)
+
+def kdec.n3743(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3735(U32.is_lt(c, 127305), c)
+    case False{}:
+      kdec.n3742(U32.is_lt(c, 127338), c)
+
+def kdec.n3744(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{307B}\u{304B}"
+
+def kdec.n3745(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{44}\u{4A}"
+    case False{}:
+      kdec.n3744(U32.is_lt(c, 127488), c)
+
+def kdec.n3746(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30B3}\u{30B3}"
+    case False{}:
+      "\u{30B5}"
+
+def kdec.n3747(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{624B}"
+
+def kdec.n3748(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3746(U32.is_lt(c, 127490), c)
+    case False{}:
+      kdec.n3747(U32.is_lt(c, 127504), c)
+
+def kdec.n3749(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3745(U32.is_lt(c, 127377), c)
+    case False{}:
+      kdec.n3748(U32.is_lt(c, 127491), c)
+
+def kdec.n3750(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5B57}"
+    case False{}:
+      "\u{53CC}"
+
+def kdec.n3751(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{30C6}\u{3099}"
+    case False{}:
+      "\u{4E8C}"
+
+def kdec.n3752(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3750(U32.is_lt(c, 127506), c)
+    case False{}:
+      kdec.n3751(U32.is_lt(c, 127508), c)
+
+def kdec.n3753(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{591A}"
+    case False{}:
+      "\u{89E3}"
+
+def kdec.n3754(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5929}"
+    case False{}:
+      "\u{4EA4}"
+
+def kdec.n3755(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3753(U32.is_lt(c, 127510), c)
+    case False{}:
+      kdec.n3754(U32.is_lt(c, 127512), c)
+
+def kdec.n3756(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3752(U32.is_lt(c, 127507), c)
+    case False{}:
+      kdec.n3755(U32.is_lt(c, 127511), c)
+
+def kdec.n3757(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3749(U32.is_lt(c, 127489), c)
+    case False{}:
+      kdec.n3756(U32.is_lt(c, 127509), c)
+
+def kdec.n3758(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3743(U32.is_lt(c, 127309), c)
+    case False{}:
+      kdec.n3757(U32.is_lt(c, 127505), c)
+
+def kdec.n3759(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3729(U32.is_lt(c, 127287), c)
+    case False{}:
+      kdec.n3758(U32.is_lt(c, 127376), c)
+
+def kdec.n3760(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{7121}"
+    case False{}:
+      "\u{6599}"
+
+def kdec.n3761(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6620}"
+    case False{}:
+      kdec.n3760(U32.is_lt(c, 127515), c)
+
+def kdec.n3762(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{524D}"
+    case False{}:
+      "\u{5F8C}"
+
+def kdec.n3763(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{518D}"
+    case False{}:
+      "\u{65B0}"
+
+def kdec.n3764(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3762(U32.is_lt(c, 127517), c)
+    case False{}:
+      kdec.n3763(U32.is_lt(c, 127519), c)
+
+def kdec.n3765(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3761(U32.is_lt(c, 127514), c)
+    case False{}:
+      kdec.n3764(U32.is_lt(c, 127518), c)
+
+def kdec.n3766(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{521D}"
+    case False{}:
+      "\u{7D42}"
+
+def kdec.n3767(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{751F}"
+    case False{}:
+      "\u{8CA9}"
+
+def kdec.n3768(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3766(U32.is_lt(c, 127521), c)
+    case False{}:
+      kdec.n3767(U32.is_lt(c, 127523), c)
+
+def kdec.n3769(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{58F0}"
+    case False{}:
+      "\u{5439}"
+
+def kdec.n3770(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6F14}"
+    case False{}:
+      "\u{6295}"
+
+def kdec.n3771(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3769(U32.is_lt(c, 127525), c)
+    case False{}:
+      kdec.n3770(U32.is_lt(c, 127527), c)
+
+def kdec.n3772(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3768(U32.is_lt(c, 127522), c)
+    case False{}:
+      kdec.n3771(U32.is_lt(c, 127526), c)
+
+def kdec.n3773(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3765(U32.is_lt(c, 127516), c)
+    case False{}:
+      kdec.n3772(U32.is_lt(c, 127524), c)
+
+def kdec.n3774(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4E00}"
+    case False{}:
+      "\u{4E09}"
+
+def kdec.n3775(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6355}"
+    case False{}:
+      kdec.n3774(U32.is_lt(c, 127530), c)
+
+def kdec.n3776(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{904A}"
+    case False{}:
+      "\u{5DE6}"
+
+def kdec.n3777(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{4E2D}"
+    case False{}:
+      "\u{53F3}"
+
+def kdec.n3778(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3776(U32.is_lt(c, 127532), c)
+    case False{}:
+      kdec.n3777(U32.is_lt(c, 127534), c)
+
+def kdec.n3779(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3775(U32.is_lt(c, 127529), c)
+    case False{}:
+      kdec.n3778(U32.is_lt(c, 127533), c)
+
+def kdec.n3780(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6307}"
+    case False{}:
+      "\u{8D70}"
+
+def kdec.n3781(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6253}"
+    case False{}:
+      "\u{7981}"
+
+def kdec.n3782(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3780(U32.is_lt(c, 127536), c)
+    case False{}:
+      kdec.n3781(U32.is_lt(c, 127538), c)
+
+def kdec.n3783(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{7A7A}"
+    case False{}:
+      "\u{5408}"
+
+def kdec.n3784(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6E80}"
+    case False{}:
+      "\u{6709}"
+
+def kdec.n3785(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3783(U32.is_lt(c, 127540), c)
+    case False{}:
+      kdec.n3784(U32.is_lt(c, 127542), c)
+
+def kdec.n3786(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3782(U32.is_lt(c, 127537), c)
+    case False{}:
+      kdec.n3785(U32.is_lt(c, 127541), c)
+
+def kdec.n3787(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3779(U32.is_lt(c, 127531), c)
+    case False{}:
+      kdec.n3786(U32.is_lt(c, 127539), c)
+
+def kdec.n3788(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3773(U32.is_lt(c, 127520), c)
+    case False{}:
+      kdec.n3787(U32.is_lt(c, 127535), c)
+
+def kdec.n3789(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{7533}"
+    case False{}:
+      "\u{5272}"
+
+def kdec.n3790(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{6708}"
+    case False{}:
+      kdec.n3789(U32.is_lt(c, 127545), c)
+
+def kdec.n3791(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{55B6}"
+    case False{}:
+      "\u{914D}"
+
+def kdec.n3792(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{3014}\u{672C}\u{3015}"
+
+def kdec.n3793(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3791(U32.is_lt(c, 127547), c)
+    case False{}:
+      kdec.n3792(U32.is_lt(c, 127552), c)
+
+def kdec.n3794(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3790(U32.is_lt(c, 127544), c)
+    case False{}:
+      kdec.n3793(U32.is_lt(c, 127548), c)
+
+def kdec.n3795(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3014}\u{4E09}\u{3015}"
+    case False{}:
+      "\u{3014}\u{4E8C}\u{3015}"
+
+def kdec.n3796(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3014}\u{5B89}\u{3015}"
+    case False{}:
+      "\u{3014}\u{70B9}\u{3015}"
+
+def kdec.n3797(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3795(U32.is_lt(c, 127554), c)
+    case False{}:
+      kdec.n3796(U32.is_lt(c, 127556), c)
+
+def kdec.n3798(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3014}\u{6253}\u{3015}"
+    case False{}:
+      "\u{3014}\u{76D7}\u{3015}"
+
+def kdec.n3799(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{3014}\u{52DD}\u{3015}"
+    case False{}:
+      "\u{3014}\u{6557}\u{3015}"
+
+def kdec.n3800(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3798(U32.is_lt(c, 127558), c)
+    case False{}:
+      kdec.n3799(U32.is_lt(c, 127560), c)
+
+def kdec.n3801(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3797(U32.is_lt(c, 127555), c)
+    case False{}:
+      kdec.n3800(U32.is_lt(c, 127559), c)
+
+def kdec.n3802(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3794(U32.is_lt(c, 127546), c)
+    case False{}:
+      kdec.n3801(U32.is_lt(c, 127557), c)
+
+def kdec.n3803(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{5F97}"
+    case False{}:
+      "\u{53EF}"
+
+def kdec.n3804(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      kdec.n3803(U32.is_lt(c, 127569), c)
+
+def kdec.n3805(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      dec(c)
+    case False{}:
+      "\u{30}"
+
+def kdec.n3806(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{31}"
+    case False{}:
+      "\u{32}"
+
+def kdec.n3807(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3805(U32.is_lt(c, 130032), c)
+    case False{}:
+      kdec.n3806(U32.is_lt(c, 130034), c)
+
+def kdec.n3808(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3804(U32.is_lt(c, 127568), c)
+    case False{}:
+      kdec.n3807(U32.is_lt(c, 130033), c)
+
+def kdec.n3809(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{33}"
+    case False{}:
+      "\u{34}"
+
+def kdec.n3810(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{35}"
+    case False{}:
+      "\u{36}"
+
+def kdec.n3811(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3809(U32.is_lt(c, 130036), c)
+    case False{}:
+      kdec.n3810(U32.is_lt(c, 130038), c)
+
+def kdec.n3812(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{37}"
+    case False{}:
+      "\u{38}"
+
+def kdec.n3813(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      "\u{39}"
+    case False{}:
+      dec(c)
+
+def kdec.n3814(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3812(U32.is_lt(c, 130040), c)
+    case False{}:
+      kdec.n3813(U32.is_lt(c, 130042), c)
+
+def kdec.n3815(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3811(U32.is_lt(c, 130037), c)
+    case False{}:
+      kdec.n3814(U32.is_lt(c, 130041), c)
+
+def kdec.n3816(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3808(U32.is_lt(c, 127570), c)
+    case False{}:
+      kdec.n3815(U32.is_lt(c, 130039), c)
+
+def kdec.n3817(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3802(U32.is_lt(c, 127553), c)
+    case False{}:
+      kdec.n3816(U32.is_lt(c, 130035), c)
+
+def kdec.n3818(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3788(U32.is_lt(c, 127528), c)
+    case False{}:
+      kdec.n3817(U32.is_lt(c, 127561), c)
+
+def kdec.n3819(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3759(U32.is_lt(c, 127302), c)
+    case False{}:
+      kdec.n3818(U32.is_lt(c, 127543), c)
+
+def kdec.n3820(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3700(U32.is_lt(c, 126629), c)
+    case False{}:
+      kdec.n3819(U32.is_lt(c, 127513), c)
+
+def kdec.n3821(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3581(U32.is_lt(c, 122961), c)
+    case False{}:
+      kdec.n3820(U32.is_lt(c, 127272), c)
+
+def kdec.n3822(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n3343(U32.is_lt(c, 120507), c)
+    case False{}:
+      kdec.n3821(U32.is_lt(c, 126564), c)
+
+def kdec.n3823(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n2866(U32.is_lt(c, 117986), c)
+    case False{}:
+      kdec.n3822(U32.is_lt(c, 120746), c)
+
+def kdec.n3824(lt: Bool, +c: U32) -> String:
+  match lt:
+    case True{}:
+      kdec.n1911(U32.is_lt(c, 12826), c)
+    case False{}:
+      kdec.n3823(U32.is_lt(c, 120267), c)
+
+def kdec(+c: U32) -> String:
+  kdec.n3824(U32.is_lt(c, 64930), c)
+
 def comp.b768.n0(lt: Bool, +a: U32) -> Maybe<&2, U32>:
   match lt:
     case True{}:

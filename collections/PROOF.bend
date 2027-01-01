@@ -1,4 +1,5 @@
 import Base
+import ./heap-inventory-proof.bend as HeapInv
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 import bend-mathlib@0.8.0.0/bool.bend as MBool
 import ./LAWS.bend as Laws
@@ -7,80 +8,20 @@ import ./hmap.bend as M
 import ./nat_order.bend as Ord
 import ./order.bend as Order
 import bend-mathlib@0.8.0.0/u32.bend as MU32
-
-def Laws.omap_keys_ascending_puts():
-  {==}
-
-def Laws.omap_size_del():
-  {==}
-
-def Laws.omap_get_after_rotations():
-  {==}
-
-def Laws.omap_keys_del_root():
-  {==}
-
-def Laws.omap_get_put():
-  {==}
-
-def Laws.omap_get_put_replace():
-  {==}
-
-def Laws.omap_get_put_other():
-  {==}
-
-def Laws.omap_get_missing():
-  {==}
-
-def Laws.omap_keys_sorted():
-  {==}
-
-def Laws.omap_size_replace():
-  {==}
-
-def Laws.omap_get_del():
-  {==}
-
-def Laws.omap_get_del_other():
-  {==}
-
-def Laws.omap_keys_del():
-  {==}
-
-def Laws.omap_string_keys():
-  {==}
+import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
+import ./omap-weight-words.bend as Words
+import ./omap-balance-bridge.bend as Bridge
+import ./deque-pop-proof.bend as DequePop
+import ./heap-sort-proof.bend as HeapSort
+import ./vec-refinement-proof.bend as VecProof
+import ./aheap-history.bend as History
+import ./aheap-trace-proof.bend as Trace
+import ./aheap-drain-proof.bend as Drain
 
 def Laws.oset_to_list():
   {==}
 
 def Laws.oset_has_del():
-  {==}
-
-def Laws.vec_from_list():
-  {==}
-
-def Laws.vec_get():
-  {==}
-
-def Laws.vec_get_past_len():
-  {==}
-
-def Laws.vec_set():
-  {==}
-
-def Laws.vec_pop():
-  {==}
-
-def Laws.vec_pop_empty():
-  {==}
-
-def Laws.vec_pop_to_list():
-  {==}
-
-def Laws.deque_ends():
-  {==}
-
-def Laws.heap_sort():
   {==}
 
 def c4.a(
@@ -126,9 +67,6 @@ def c3.c(+a: Bool, +b: Bool, +c: Bool, e: {Bool.and(Bool.and(a, b), c) == True{}
 def c3.i(+a: Bool, +b: Bool, +c: Bool, ea: {a == True{} : Bool}, eb: {b == True{} : Bool}, ec: {c == True{} : Bool})
   -> {Bool.and(Bool.and(a, b), c) == True{} : Bool}:
   MBool.and_eq_true(Bool.and(a, b), c, MBool.and_eq_true(a, b, ea, eb), ec)
-
-def Laws.omap_new_searchtree(K, V, cmp):
-  {==}
 
 def head(-K: Data, xs: List<&2, K>) -> Maybe<&2, K>:
   match xs:
@@ -498,14 +436,13 @@ def balance.bnd(
   balance.if.bnd(~K, ~V, ~cmp, ~trans, U32.is_gt(wh, (3 * wl : U32)),
     U32.is_gt(wl, (3 * wh : U32)), lb, ub, k, v, lo, hi, ea, eb, el, eh)
 
-# Proves a goal about O.Cmp.case by one case per comparison result.
-def cmp.split(
-  -A: Type, -B: Type, -F: A -> B, -G: B, c: Cmp, -f1: Unit -> A,
-  -f2: Unit -> A, -f3: Unit -> A,
-  hl: {c == LT{} : Cmp} -> {F(f1(Unit{})) == G : B},
-  he: {c == EQ{} : Cmp} -> {F(f2(Unit{})) == G : B},
-  hg: {c == GT{} : Cmp} -> {F(f3(Unit{})) == G : B}
-) -> {F(O.Cmp.case(A, c, f1, f2, f3)) == G : B}:
+# Split on the comparison passed to an update step.
+def update.split(
+  -A: Type, -B: Type, -F: A -> B, -G: B, c: Cmp, -step: Cmp -> A,
+  hl: {c == LT{} : Cmp} -> {F(step(LT{})) == G : B},
+  he: {c == EQ{} : Cmp} -> {F(step(EQ{})) == G : B},
+  hg: {c == GT{} : Cmp} -> {F(step(GT{})) == G : B}
+) -> {F(step(c)) == G : B}:
   match c:
     case LT{}:
       hl({==})
@@ -513,6 +450,16 @@ def cmp.split(
       he({==})
     case GT{}:
       hg({==})
+
+# Split on the reference model's case eliminator.
+def cmp.split(
+  -A: Type, -B: Type, -F: A -> B, -G: B, c: Cmp, -f1: Unit -> A,
+  -f2: Unit -> A, -f3: Unit -> A,
+  hl: {c == LT{} : Cmp} -> {F(f1(Unit{})) == G : B},
+  he: {c == EQ{} : Cmp} -> {F(f2(Unit{})) == G : B},
+  hg: {c == GT{} : Cmp} -> {F(f3(Unit{})) == G : B}
+) -> {F(O.Cmp.case(A, c, f1, f2, f3)) == G : B}:
+  update.split(A, B, F, G, c, d => O.Cmp.case(A, d, f1, f2, f3), hl, he, hg)
 
 def put.bnd(
   ~K: Data, ~V: Data, ~cmp: K -> K -> Cmp, ~flip: Flip(~K, ~cmp),
@@ -530,11 +477,9 @@ def put.bnd(
       +b_b = bn.b(~K, ~V, ~cmp, lb, ub, key, val, lo, hi, bt)
       +b_l = bn.l(~K, ~V, ~cmp, lb, ub, key, val, lo, hi, bt)
       +b_h = bn.h(~K, ~V, ~cmp, lb, ub, key, val, lo, hi, bt)
-      cmp.split(O.OMap<K, V>, Bool, x => Laws.bounded(~K, ~V, ~cmp, x, lb, ub), True{},
+      update.split(O.OMap<K, V>, Bool, x => Laws.bounded(~K, ~V, ~cmp, x, lb, ub), True{},
         cmp(k, key),
-        u => O.OMap.balance(K, V, key, val, O.OMap.put(~K, ~V, ~cmp, lo, k, v), hi),
-        u => O.OBin{s, key, v, lo, hi},
-        u => O.OMap.balance(K, V, key, val, lo, O.OMap.put(~K, ~V, ~cmp, hi, k, v)),
+        c => O.OMap.insert(~K, ~V, ~cmp, O.OBin{s, key, val, lo, hi}, c, k, v, True{}),
         e => balance.bnd(~K, ~V, ~cmp, ~trans, lb, ub, key, val,
           O.OMap.put(~K, ~V, ~cmp, lo, k, v), hi, b_a, b_b,
           put.bnd(~K, ~V, ~cmp, ~flip, ~trans, lo, lb, Some{key}, k, v, b_l, ea,
@@ -572,21 +517,42 @@ def gt_of_lt(
   Equal.trans(Cmp, cmp(y, x), Laws.flip(cmp(x, y)), GT{}, flip(x, y),
     Equal.cong(Cmp, Cmp, c => Laws.flip(c), cmp(x, y), LT{}, e))
 
+# In rotation proofs we need to rewrite a child lookup while the comparison
+# is still unknown. Expose the three results, then relate them to get.go.
+def g(~K: Data, ~V: Data, ~cmp: K -> K -> Cmp, t: O.OMap<K, V>, +x: K) -> Maybe<&2, V>:
+  match t:
+    case O.OTip{}:
+      None{}
+    case O.OBin{s, key, val, lo, hi}:
+      O.Cmp.case(Maybe<&2, V>, cmp(x, key),
+        u => g(~K, ~V, ~cmp, lo, x), u => Some{val}, u => g(~K, ~V, ~cmp, hi, x))
+
 # get on one node, with the comparison result as a parameter.
 def getc(
   ~K: Data, ~V: Data, ~cmp: K -> K -> Cmp, c: Cmp, +x: K, +val: V,
   lo: O.OMap<K, V>, hi: O.OMap<K, V>
 ) -> Maybe<&2, V>:
   O.Cmp.case(Maybe<&2, V>, c,
-    u => O.OMap.get(~K, ~V, ~cmp, lo, x),
+    u => g(~K, ~V, ~cmp, lo, x),
     u => Some{val},
-    u => O.OMap.get(~K, ~V, ~cmp, hi, x))
+    u => g(~K, ~V, ~cmp, hi, x))
+
+def get_matches(~K: Data, ~V: Data, ~cmp: K -> K -> Cmp, t: O.OMap<K, V>, +x: K) ->
+    {g(~K, ~V, ~cmp, t, x) == O.OMap.get(~K, ~V, ~cmp, t, x) : Maybe<&2, V>}:
+  match t:
+    case O.OTip{}:
+      {==}
+    case O.OBin{s, +key, val, +lo, +hi}:
+      split(c => {getc(~K, ~V, ~cmp, c, x, val, lo, hi)
+          == O.OMap.get.go(~K, ~V, ~cmp, O.OBin{s, key, val, lo, hi}, c, x) : Maybe<&2, V>}, cmp(x, key),
+        e => get_matches(~K, ~V, ~cmp, lo, x), e => {==},
+        e => get_matches(~K, ~V, ~cmp, hi, x))
 
 # get finds key k itself in a node keyed by k.
 def get.here(
   ~K: Data, ~V: Data, ~cmp: K -> K -> Cmp, ~refl: Refl(~K, ~cmp), +k: K, +v: V,
   +lo: O.OMap<K, V>, +hi: O.OMap<K, V>
-) -> {O.OMap.get(~K, ~V, ~cmp, O.OBin{0, k, v, lo, hi}, k) == Some{v} : Maybe<&2, V>}:
+) -> {g(~K, ~V, ~cmp, O.OBin{0, k, v, lo, hi}, k) == Some{v} : Maybe<&2, V>}:
   rw(Cmp, c => {getc(~K, ~V, ~cmp, c, k, v, lo, hi) == Some{v} : Maybe<&2, V>},
     cmp(k, k), EQ{}, refl(k), {==})
 
@@ -594,20 +560,20 @@ def get.here(
 def get.lt(
   ~K: Data, ~V: Data, ~cmp: K -> K -> Cmp, +x: K, +k: K, +v: V,
   +lo: O.OMap<K, V>, +hi: O.OMap<K, V>, e: {cmp(x, k) == LT{} : Cmp}
-) -> {O.OMap.get(~K, ~V, ~cmp, O.OBin{0, k, v, lo, hi}, x)
-      == O.OMap.get(~K, ~V, ~cmp, lo, x) : Maybe<&2, V>}:
+) -> {g(~K, ~V, ~cmp, O.OBin{0, k, v, lo, hi}, x)
+      == g(~K, ~V, ~cmp, lo, x) : Maybe<&2, V>}:
   rw(Cmp, c => {getc(~K, ~V, ~cmp, c, x, v, lo, hi)
-      == O.OMap.get(~K, ~V, ~cmp, lo, x) : Maybe<&2, V>},
+      == g(~K, ~V, ~cmp, lo, x) : Maybe<&2, V>},
     cmp(x, k), LT{}, e, {==})
 
 # get on a node goes to hi when the comparison is GT.
 def get.gt(
   ~K: Data, ~V: Data, ~cmp: K -> K -> Cmp, +x: K, +k: K, +v: V,
   +lo: O.OMap<K, V>, +hi: O.OMap<K, V>, e: {cmp(x, k) == GT{} : Cmp}
-) -> {O.OMap.get(~K, ~V, ~cmp, O.OBin{0, k, v, lo, hi}, x)
-      == O.OMap.get(~K, ~V, ~cmp, hi, x) : Maybe<&2, V>}:
+) -> {g(~K, ~V, ~cmp, O.OBin{0, k, v, lo, hi}, x)
+      == g(~K, ~V, ~cmp, hi, x) : Maybe<&2, V>}:
   rw(Cmp, c => {getc(~K, ~V, ~cmp, c, x, v, lo, hi)
-      == O.OMap.get(~K, ~V, ~cmp, hi, x) : Maybe<&2, V>},
+      == g(~K, ~V, ~cmp, hi, x) : Maybe<&2, V>},
     cmp(x, k), GT{}, e, {==})
 
 def rot_lo.single.get(
@@ -615,23 +581,23 @@ def rot_lo.single.get(
   ~flip: Flip(~K, ~cmp), ~trans: Trans(~K, ~cmp),
   +x: K, +k: K, +v: V, +lo: O.OMap<K, V>, +hk: K,
   +hv: V, +hl: O.OMap<K, V>, +hh: O.OMap<K, V>, +khk: {cmp(k, hk) == LT{} : Cmp}
-) -> {O.OMap.get(~K, ~V, ~cmp,
+) -> {g(~K, ~V, ~cmp,
        O.OMap.bin(K, V, hk, hv, O.OMap.bin(K, V, k, v, lo, hl), hh), x)
-      == O.OMap.get(~K, ~V, ~cmp, O.OBin{0, k, v, lo, O.OBin{0, hk, hv, hl, hh}}, x)
+      == g(~K, ~V, ~cmp, O.OBin{0, k, v, lo, O.OBin{0, hk, hv, hl, hh}}, x)
       : Maybe<&2, V>}:
   +inner = {O.OBin{0, k, v, lo, hl} : O.OMap<K, V>}
   +lhs = {O.OBin{0, hk, hv, inner, hh} : O.OMap<K, V>}
-  split(c => {O.OMap.get(~K, ~V, ~cmp, lhs, x)
+  split(c => {g(~K, ~V, ~cmp, lhs, x)
       == getc(~K, ~V, ~cmp, c, x, v, lo, O.OBin{0, hk, hv, hl, hh}) : Maybe<&2, V>},
     cmp(x, k),
-    +e => Equal.trans(Maybe<&2, V>, O.OMap.get(~K, ~V, ~cmp, lhs, x),
-      O.OMap.get(~K, ~V, ~cmp, inner, x), O.OMap.get(~K, ~V, ~cmp, lo, x),
+    +e => Equal.trans(Maybe<&2, V>, g(~K, ~V, ~cmp, lhs, x),
+      g(~K, ~V, ~cmp, inner, x), g(~K, ~V, ~cmp, lo, x),
       get.lt(~K, ~V, ~cmp, x, hk, hv, inner, hh, trans(x, k, hk, e, khk)),
       get.lt(~K, ~V, ~cmp, x, k, v, lo, hl, e)),
-    e => rw(K, y => {O.OMap.get(~K, ~V, ~cmp, lhs, y) == Some{v} : Maybe<&2, V>},
+    e => rw(K, y => {g(~K, ~V, ~cmp, lhs, y) == Some{v} : Maybe<&2, V>},
       x, k, eq(x, k, e),
-      Equal.trans(Maybe<&2, V>, O.OMap.get(~K, ~V, ~cmp, lhs, k),
-        O.OMap.get(~K, ~V, ~cmp, inner, k), Some{v},
+      Equal.trans(Maybe<&2, V>, g(~K, ~V, ~cmp, lhs, k),
+        g(~K, ~V, ~cmp, inner, k), Some{v},
         get.lt(~K, ~V, ~cmp, k, hk, hv, inner, hh, khk),
         get.here(~K, ~V, ~cmp, ~refl, k, v, lo, hl))),
     e => split(c => {getc(~K, ~V, ~cmp, c, x, hv, inner, hh)
@@ -640,9 +606,6 @@ def rot_lo.single.get(
       e2 => get.gt(~K, ~V, ~cmp, x, k, v, lo, hl, e),
       e2 => {==},
       e2 => {==}))
-
-def g(~K: Data, ~V: Data, ~cmp: K -> K -> Cmp, t: O.OMap<K, V>, +x: K) -> Maybe<&2, V>:
-  O.OMap.get(~K, ~V, ~cmp, t, x)
 
 def mtr(
   -V: Data, -a: Maybe<&2, V>, -b: Maybe<&2, V>, -c: Maybe<&2, V>,
@@ -913,11 +876,9 @@ def get_put_same(
       +b_h = bn.h(~K, ~V, ~cmp, lb, ub, key, val, lo, hi, bt)
       +plo = O.OMap.put(~K, ~V, ~cmp, lo, k, v)
       +phi = O.OMap.put(~K, ~V, ~cmp, hi, k, v)
-      cmp.split(O.OMap<K, V>, Maybe<&2, V>, y => g(~K, ~V, ~cmp, y, k), Some{v},
+      update.split(O.OMap<K, V>, Maybe<&2, V>, y => g(~K, ~V, ~cmp, y, k), Some{v},
         cmp(k, key),
-        u => O.OMap.balance(K, V, key, val, O.OMap.put(~K, ~V, ~cmp, lo, k, v), hi),
-        u => O.OBin{s, key, v, lo, hi},
-        u => O.OMap.balance(K, V, key, val, lo, O.OMap.put(~K, ~V, ~cmp, hi, k, v)),
+        c => O.OMap.insert(~K, ~V, ~cmp, O.OBin{s, key, val, lo, hi}, c, k, v, True{}),
         +e => mtr(V, g(~K, ~V, ~cmp, O.OMap.balance(K, V, key, val, plo, hi), k),
           g(~K, ~V, ~cmp, O.OBin{0, key, val, plo, hi}, k), Some{v},
           balance.get(~K, ~V, ~cmp, ~refl, ~eq, ~flip, ~trans, lb, ub, k, key, val, plo, hi,
@@ -944,6 +905,11 @@ def get_put_same(
               b_h, lt_true(cmp(key, k), gt_flip(~K, ~cmp, ~flip, k, key, e)), eb))))
 
 def Laws.omap_get_put_same(K, V, cmp, refl, eq, flip, trans, m, tree, k, v):
+  +v = v
+  +m = m
+  +k = k
+  +updated = O.OMap.put(~K, ~V, ~cmp, m, k, v)
+  %get_matches(~K, ~V, ~cmp, updated, k) : {_ == Some{v} : Maybe<&2, V>}
   get_put_same(~K, ~V, ~cmp, ~refl, ~eq, ~flip, ~trans, m, None{}, None{}, k, v, tree,
     {==}, {==})
 
@@ -995,11 +961,9 @@ def get_put_other(
       +plo = O.OMap.put(~K, ~V, ~cmp, lo, k2, v)
       +phi = O.OMap.put(~K, ~V, ~cmp, hi, k2, v)
       +old = {O.OBin{s, key, val, lo, hi} : O.OMap<K, V>}
-      cmp.split(O.OMap<K, V>, Maybe<&2, V>, y => g(~K, ~V, ~cmp, y, k),
+      update.split(O.OMap<K, V>, Maybe<&2, V>, y => g(~K, ~V, ~cmp, y, k),
         g(~K, ~V, ~cmp, old, k), cmp(k2, key),
-        u => O.OMap.balance(K, V, key, val, O.OMap.put(~K, ~V, ~cmp, lo, k2, v), hi),
-        u => O.OBin{s, key, v, lo, hi},
-        u => O.OMap.balance(K, V, key, val, lo, O.OMap.put(~K, ~V, ~cmp, hi, k2, v)),
+        c => O.OMap.insert(~K, ~V, ~cmp, O.OBin{s, key, val, lo, hi}, c, k2, v, True{}),
         +e => mtr(V, g(~K, ~V, ~cmp, O.OMap.balance(K, V, key, val, plo, hi), k),
           g(~K, ~V, ~cmp, O.OBin{0, key, val, plo, hi}, k), g(~K, ~V, ~cmp, old, k),
           balance.get(~K, ~V, ~cmp, ~refl, ~eq, ~flip, ~trans, lb, ub, k, key, val, plo, hi,
@@ -1037,6 +1001,13 @@ def get_put_other(
               eb, nef))))
 
 def Laws.omap_get_put_other_key(K, V, cmp, refl, eq, flip, trans, m, tree, k2, k, ne, v):
+  +k2 = k2
+  +v = v
+  +m = m
+  +k = k
+  +updated = O.OMap.put(~K, ~V, ~cmp, m, k2, v)
+  %get_matches(~K, ~V, ~cmp, updated, k) : {_ == O.OMap.get(~K, ~V, ~cmp, m, k) : Maybe<&2, V>}
+  %get_matches(~K, ~V, ~cmp, m, k) : {g(~K, ~V, ~cmp, updated, k) == _ : Maybe<&2, V>}
   get_put_other(~K, ~V, ~cmp, ~refl, ~eq, ~flip, ~trans, m, None{}, None{}, k2, k, v, tree,
     {==}, {==}, neq_false(cmp(k2, k), ne))
 
@@ -1175,11 +1146,9 @@ def del.bnd(
       +b_b = bn.b(~K, ~V, ~cmp, lb, ub, key, val, lo, hi, bt)
       +b_l = bn.l(~K, ~V, ~cmp, lb, ub, key, val, lo, hi, bt)
       +b_h = bn.h(~K, ~V, ~cmp, lb, ub, key, val, lo, hi, bt)
-      cmp.split(O.OMap<K, V>, Bool, y => Laws.bounded(~K, ~V, ~cmp, y, lb, ub), True{},
+      update.split(O.OMap<K, V>, Bool, y => Laws.bounded(~K, ~V, ~cmp, y, lb, ub), True{},
         cmp(k, key),
-        u => O.OMap.balance(K, V, key, val, O.OMap.del(~K, ~V, ~cmp, lo, k), hi),
-        u => O.OMap.glue(K, V, lo, hi),
-        u => O.OMap.balance(K, V, key, val, lo, O.OMap.del(~K, ~V, ~cmp, hi, k)),
+        c => O.OMap.del.go(~K, ~V, ~cmp, O.OBin{s, key, val, lo, hi}, c, k),
         e => balance.bnd(~K, ~V, ~cmp, ~trans, lb, ub, key, val,
           O.OMap.del(~K, ~V, ~cmp, lo, k), hi, b_a, b_b,
           del.bnd(~K, ~V, ~cmp, ~trans, lo, lb, Some{key}, k, b_l), b_h),
@@ -1379,10 +1348,8 @@ def get_del_same(
       +bh = bn.h(~K, ~V, ~cmp, lb, ub, key, val, lo, hi, bt)
       +dl = O.OMap.del(~K, ~V, ~cmp, lo, k)
       +dh = O.OMap.del(~K, ~V, ~cmp, hi, k)
-      cmp.split(O.OMap<K, V>, Maybe<&2, V>, y => g(~K, ~V, ~cmp, y, k), None{}, cmp(k, key),
-        u => O.OMap.balance(K, V, key, val, O.OMap.del(~K, ~V, ~cmp, lo, k), hi),
-        u => O.OMap.glue(K, V, lo, hi),
-        u => O.OMap.balance(K, V, key, val, lo, O.OMap.del(~K, ~V, ~cmp, hi, k)),
+      update.split(O.OMap<K, V>, Maybe<&2, V>, y => g(~K, ~V, ~cmp, y, k), None{}, cmp(k, key),
+        c => O.OMap.del.go(~K, ~V, ~cmp, O.OBin{s, key, val, lo, hi}, c, k),
         +e => mtr(V, g(~K, ~V, ~cmp, O.OMap.balance(K, V, key, val, dl, hi), k),
           g(~K, ~V, ~cmp, O.OBin{0, key, val, dl, hi}, k), None{},
           balance.get(~K, ~V, ~cmp, ~refl, ~eq, ~flip, ~trans, lb, ub, k, key, val, dl, hi,
@@ -1404,6 +1371,10 @@ def get_del_same(
             get_del_same(~K, ~V, ~cmp, ~refl, ~eq, ~flip, ~trans, hi, Some{key}, ub, k, bh))))
 
 def Laws.omap_get_del_same(K, V, cmp, refl, eq, flip, trans, m, tree, k):
+  +m = m
+  +k = k
+  +updated = O.OMap.del(~K, ~V, ~cmp, m, k)
+  %get_matches(~K, ~V, ~cmp, updated, k) : {_ == None{} : Maybe<&2, V>}
   get_del_same(~K, ~V, ~cmp, ~refl, ~eq, ~flip, ~trans, m, None{}, None{}, k, tree)
 
 def get_del_other(
@@ -1423,11 +1394,9 @@ def get_del_other(
       +dl = O.OMap.del(~K, ~V, ~cmp, lo, k2)
       +dh = O.OMap.del(~K, ~V, ~cmp, hi, k2)
       +old = {O.OBin{s, key, val, lo, hi} : O.OMap<K, V>}
-      cmp.split(O.OMap<K, V>, Maybe<&2, V>, y => g(~K, ~V, ~cmp, y, k),
+      update.split(O.OMap<K, V>, Maybe<&2, V>, y => g(~K, ~V, ~cmp, y, k),
         g(~K, ~V, ~cmp, old, k), cmp(k2, key),
-        u => O.OMap.balance(K, V, key, val, O.OMap.del(~K, ~V, ~cmp, lo, k2), hi),
-        u => O.OMap.glue(K, V, lo, hi),
-        u => O.OMap.balance(K, V, key, val, lo, O.OMap.del(~K, ~V, ~cmp, hi, k2)),
+        c => O.OMap.del.go(~K, ~V, ~cmp, O.OBin{s, key, val, lo, hi}, c, k2),
         e => mtr(V, g(~K, ~V, ~cmp, O.OMap.balance(K, V, key, val, dl, hi), k),
           g(~K, ~V, ~cmp, O.OBin{0, key, val, dl, hi}, k), g(~K, ~V, ~cmp, old, k),
           balance.get(~K, ~V, ~cmp, ~refl, ~eq, ~flip, ~trans, lb, ub, k, key, val, dl, hi,
@@ -1460,11 +1429,14 @@ def get_del_other(
               hi, Some{key}, ub, k2, k, bh, nef))))
 
 def Laws.omap_get_del_other_key(K, V, cmp, refl, eq, flip, trans, m, tree, k2, k, ne):
+  +k2 = k2
+  +m = m
+  +k = k
+  +updated = O.OMap.del(~K, ~V, ~cmp, m, k2)
+  %get_matches(~K, ~V, ~cmp, updated, k) : {_ == O.OMap.get(~K, ~V, ~cmp, m, k) : Maybe<&2, V>}
+  %get_matches(~K, ~V, ~cmp, m, k) : {g(~K, ~V, ~cmp, updated, k) == _ : Maybe<&2, V>}
   get_del_other(~K, ~V, ~cmp, ~refl, ~eq, ~flip, ~trans,
     m, None{}, None{}, k2, k, tree, neq_false(cmp(k2, k), ne))
-
-def Laws.omap_new_weight_balanced(K, V):
-  {==}
 
 # --- weight balance -------------------------------------------------------------
 
@@ -1877,9 +1849,6 @@ def put.wb(
         e => bal.hi(K, V, key, val, lo, hi, Laws.g_put(~K, ~V, ~cmp, hi, k, v), ok, wbl,
           put.wb(~K, ~V, ~cmp, hi, k, v, wbh)))
 
-def Laws.omap_put_weight_balanced(K, V, cmp, m, wb, k, v):
-  MBool.eq_true_of_and_left(WB(K, V, Laws.g_put(~K, ~V, ~cmp, m, k, v)), Ord.near(W(K, V, m), W(K, V, Laws.g_put(~K, ~V, ~cmp, m, k, v))), put.wb(~K, ~V, ~cmp, m, k, v, wb))
-
 def pm.fin.wb.go(
   -K: Data, -V: Data, +mk: K, +mv: V, +t: O.OMap<K, V>, +k: K, +v: V,
   +lo: O.OMap<K, V>, +hi: O.OMap<K, V>,
@@ -1970,14 +1939,353 @@ def del.wb(
         e => bal.hi(K, V, key, val, lo, hi, Laws.g_del(~K, ~V, ~cmp, hi, k), ok, wbl,
           del.wb(~K, ~V, ~cmp, hi, k, wbh)))
 
-def Laws.omap_del_weight_balanced(K, V, cmp, m, wb, k):
-  MBool.eq_true_of_and_left(WB(K, V, Laws.g_del(~K, ~V, ~cmp, m, k)), Ord.near(W(K, V, m), W(K, V, Laws.g_del(~K, ~V, ~cmp, m, k))), del.wb(~K, ~V, ~cmp, m, k, wb))
+def Update(-K: Data, -V: Data, +live: O.OMap<K, V>, +ghost: O.OMap<K, V>, expected: Nat) -> Data:
+  Laws.OCacheParts<{live == ghost : O.OMap<K, V>}, Laws.omap_cached(K, V, ghost), {W(K, V, ghost) == expected : Nat}>
 
-def Laws.omap_g_put_matches():
+def on_cmp(-P: Cmp -> Data, c: Cmp, l: P(LT{}), e: P(EQ{}), r: P(GT{})) -> P(c):
+  match c:
+    case LT{}:
+      l
+    case EQ{}:
+      e
+    case GT{}:
+      r
+
+def same_balance(-K: Data, -V: Data, +k: K, +v: V, +a: O.OMap<K, V>, +b: O.OMap<K, V>, +l: O.OMap<K, V>, +r: O.OMap<K, V>,
+    el: {a == l : O.OMap<K, V>}, er: {b == r : O.OMap<K, V>},
+    e: {O.OMap.balance(K, V, k, v, l, r) == Laws.g_balance(K, V, k, v, l, r) : O.OMap<K, V>}) ->
+    {O.OMap.balance(K, V, k, v, a, b) == Laws.g_balance(K, V, k, v, l, r) : O.OMap<K, V>}:
+  %Equal.sym(O.OMap<K, V>, a, l, el) :
+    {O.OMap.balance(K, V, k, v, _, b) == Laws.g_balance(K, V, k, v, l, r) : O.OMap<K, V>}
+  %Equal.sym(O.OMap<K, V>, b, r, er) :
+    {O.OMap.balance(K, V, k, v, l, _) == Laws.g_balance(K, V, k, v, l, r) : O.OMap<K, V>}
+  e
+
+def fit_weight(+a: Nat, +b: Nat, +limit: Nat, e: {a == b : Nat}, fit: Bridge.Fits(b, limit)) -> Bridge.Fits(a, limit):
+  %Equal.sym(Nat, a, b, e) : Bridge.Fits(_, limit)
+  fit
+
+def balance_update(-K: Data, -V: Data, +k: K, +v: V, +a: O.OMap<K, V>, +b: O.OMap<K, V>, +l: O.OMap<K, V>, +r: O.OMap<K, V>,
+    +limit: Nat, +width: {Lemmas.pow2(32n) == limit : Nat}, +want: Nat, +fit: Bridge.Fits(want, limit), +size: {Nat.add(W(K, V, l), W(K, V, r)) == want : Nat},
+    el: {a == l : O.OMap<K, V>}, er: {b == r : O.OMap<K, V>}, +lc: Laws.omap_cached(K, V, l), +rc: Laws.omap_cached(K, V, r)) ->
+    Update(K, V, O.OMap.balance(K, V, k, v, a, b), Laws.g_balance(K, V, k, v, l, r), want):
+  +before = Nat.add(W(K, V, l), W(K, V, r))
+  +after = W(K, V, Laws.g_balance(K, V, k, v, l, r))
+  +eq = Equal.trans(Nat, after, before, want, Equal.sym(Nat, before, after, bal.w(K, V, k, v, l, r)), size)
+  Laws.OCacheParts{
+    same_balance(K, V, k, v, a, b, l, r, el, er, Bridge.balance(K, V, k, v, l, r, limit, width, lc, rc,
+      fit_weight(before, want, limit, size, fit))),
+    Bridge.cached(K, V, k, v, l, r, limit, width, lc, rc, Bridge.fits_plain(after, limit, fit_weight(after, want, limit, eq, fit))),
+    eq}
+
+def growth_le(p: Bool, +n: Nat) -> MNat.le(Laws.omap_growth(p, n), 1n+n):
+  match p:
+    case True{}:
+      MNat.le_succ(n)
+    case False{}:
+      MNat.le_refl(1n+n)
+
+def growth_left(+p: Bool, +l: Nat, +r: Nat) ->
+    {Nat.add(Laws.omap_growth(p, l), r) == Laws.omap_growth(p, Nat.add(l, r)) : Nat}:
+  MNat.add_assoc(Bool.pick(Nat, p, 0n, 1n), l, r)
+
+def growth_right(+p: Bool, +l: Nat, +r: Nat) ->
+    {Nat.add(l, Laws.omap_growth(p, r)) == Laws.omap_growth(p, Nat.add(l, r)) : Nat}:
+  +d = Bool.pick(Nat, p, 0n, 1n)
+  %MNat.add_assoc(l, d, r) : {_ == Nat.add(d, Nat.add(l, r)) : Nat}
+  %Equal.sym(Nat, Nat.add(l, d), Nat.add(d, l), MNat.add_comm(l, d)) : {Nat.add(_, r) == Nat.add(d, Nat.add(l, r)) : Nat}
+  MNat.add_assoc(d, l, r)
+
+def put_bal_left(-K: Data, -V: Data, +k: K, +v: V, +old: Nat, +has: Bool, +a: O.OMap<K, V>, +l: O.OMap<K, V>, +r: O.OMap<K, V>,
+    +limit: Nat, width: {Lemmas.pow2(32n) == limit : Nat}, fit: Bridge.Fits(1n+Nat.add(old, W(K, V, r)), limit), rc: Laws.omap_cached(K, V, r),
+    out: Update(K, V, a, l, Laws.omap_growth(has, old))) ->
+    Update(K, V, O.OMap.balance(K, V, k, v, a, r), Laws.g_balance(K, V, k, v, l, r), Laws.omap_growth(has, Nat.add(old, W(K, V, r)))):
+  match out:
+    case Laws.OCacheParts{eq, cache, size}:
+      +b = W(K, V, r)
+      +target = Laws.omap_growth(has, Nat.add(old, b))
+      balance_update(K, V, k, v, a, r, l, r, limit, width, target,
+        Bridge.fit_below(target, 1n+Nat.add(old, b), limit, growth_le(has, Nat.add(old, b)), fit),
+        (%Equal.sym(Nat, W(K, V, l), Laws.omap_growth(has, old), size) : {Nat.add(_, b) == target : Nat}; growth_left(has, old, b)),
+        eq, {==}, cache, rc)
+
+def put_bal_right(-K: Data, -V: Data, +k: K, +v: V, +old: Nat, +has: Bool, +b: O.OMap<K, V>, +r: O.OMap<K, V>, +l: O.OMap<K, V>,
+    +limit: Nat, width: {Lemmas.pow2(32n) == limit : Nat}, fit: Bridge.Fits(1n+Nat.add(W(K, V, l), old), limit), lc: Laws.omap_cached(K, V, l),
+    out: Update(K, V, b, r, Laws.omap_growth(has, old))) ->
+    Update(K, V, O.OMap.balance(K, V, k, v, l, b), Laws.g_balance(K, V, k, v, l, r), Laws.omap_growth(has, Nat.add(W(K, V, l), old))):
+  match out:
+    case Laws.OCacheParts{eq, cache, size}:
+      +a = W(K, V, l)
+      +target = Laws.omap_growth(has, Nat.add(a, old))
+      balance_update(K, V, k, v, l, b, l, r, limit, width, target,
+        Bridge.fit_below(target, 1n+Nat.add(a, old), limit, growth_le(has, Nat.add(a, old)), fit),
+        (%Equal.sym(Nat, W(K, V, r), Laws.omap_growth(has, old), size) : {Nat.add(a, _) == target : Nat}; growth_right(has, a, old)),
+        {==}, eq, lc, cache)
+
+def put_cached(~K: Data, ~V: Data, ~cmp: K -> K -> Cmp, m: O.OMap<K, V>, +k: K, +v: V, +limit: Nat, +width: {Lemmas.pow2(32n) == limit : Nat},
+    cache: Laws.omap_cached(K, V, m), +fit: Bridge.Fits(1n+W(K, V, m), limit)) ->
+    Update(K, V, O.OMap.put(~K, ~V, ~cmp, m, k, v), Laws.g_put(~K, ~V, ~cmp, m, k, v), Laws.omap_growth(O.OMap.has(~K, ~V, ~cmp, m, k), W(K, V, m))):
+  match m:
+    case O.OTip{}:
+      Laws.OCacheParts{{==}, Laws.OCacheParts{{==}, Unit{}, Unit{}}, {==}}
+    case O.OBin{+s, +key, +val, +l, +r}:
+      Laws.OCacheParts{+root, +lc, +rc} = cache
+      +a = W(K, V, l)
+      +b = W(K, V, r)
+      +ul = O.OMap.put(~K, ~V, ~cmp, l, k, v)
+      +ur = O.OMap.put(~K, ~V, ~cmp, r, k, v)
+      +gl = Laws.g_put(~K, ~V, ~cmp, l, k, v)
+      +gr = Laws.g_put(~K, ~V, ~cmp, r, k, v)
+      +same: O.OMap<K, V> = O.OBin{s, key, v, l, r}
+      on_cmp(c => Update(K, V,
+        O.OMap.insert(~K, ~V, ~cmp, O.OBin{s, key, val, l, r}, c, k, v, True{}),
+        O.Cmp.case(O.OMap<K, V>, c, _ => Laws.g_balance(K, V, key, val, gl, r), _ => same, _ => Laws.g_balance(K, V, key, val, l, gr)),
+        Laws.omap_growth(Maybe.is_some(&2, V, O.OMap.get.go(~K, ~V, ~cmp, O.OBin{s, key, val, l, r}, c, k)), Nat.add(a, b))),
+        cmp(k, key),
+        put_bal_left(K, V, key, val, a, O.OMap.has(~K, ~V, ~cmp, l, k), ul, gl, r, limit, width, fit, rc,
+          put_cached(~K, ~V, ~cmp, l, k, v, limit, width, lc, Bridge.fit_below(1n+a, 1n+Nat.add(a, b), limit, MNat.le_add_right(a, b), fit))),
+        Laws.OCacheParts{{==}, Laws.OCacheParts{root, lc, rc}, {==}},
+        put_bal_right(K, V, key, val, b, O.OMap.has(~K, ~V, ~cmp, r, k), ur, gr, l, limit, width, fit, lc,
+          put_cached(~K, ~V, ~cmp, r, k, v, limit, width, rc, Bridge.fit_below(1n+b, 1n+Nat.add(a, b), limit, MNat.le_add_left(b, a), fit))))
+
+def update_eq(-K: Data, -V: Data, +a: O.OMap<K, V>, +b: O.OMap<K, V>, n: Nat, p: Update(K, V, a, b, n)) -> {a == b : O.OMap<K, V>}:
+  match p:
+    case Laws.OCacheParts{e, _, _}:
+      e
+
+def Laws.omap_g_put_matches(K, V, cmp, m, k, v, limit, width, cache, fit):
+  update_eq(K, V, O.OMap.put(~K, ~V, ~cmp, m, k, v), Laws.g_put(~K, ~V, ~cmp, m, k, v), Laws.omap_growth(O.OMap.has(~K, ~V, ~cmp, m, k), W(K, V, m)),
+    put_cached(~K, ~V, ~cmp, m, k, v, limit, width, cache, fit))
+
+def growth_succ(+p: Bool, +n: Nat) -> {Laws.omap_growth(p, 1n+n) == 1n+Laws.omap_growth(p, n) : Nat}:
+  MNat.add_succ(Bool.pick(Nat, p, 0n, 1n), n)
+
+def size_of_update(-K: Data, -V: Data, +m: O.OMap<K, V>, +live: O.OMap<K, V>, +ghost: O.OMap<K, V>, +present: Bool,
+    cache: Laws.omap_cached(K, V, m), info: Update(K, V, live, ghost, Laws.omap_growth(present, W(K, V, m)))) ->
+    {U32.to_nat(O.OMap.size(K, V, live)) == Laws.omap_growth(present, U32.to_nat(O.OMap.size(K, V, m))) : Nat}:
+  match info:
+    case Laws.OCacheParts{eq, gcache, size}:
+      %Equal.sym(O.OMap<K, V>, live, ghost, eq) :
+        {U32.to_nat(O.OMap.size(K, V, _)) == Laws.omap_growth(present, U32.to_nat(O.OMap.size(K, V, m))) : Nat}
+      +a = U32.to_nat(O.OMap.size(K, V, ghost))
+      +b = U32.to_nat(O.OMap.size(K, V, m))
+      MNat.succ_inj(a, Laws.omap_growth(present, b),
+        (%growth_succ(present, b) : {1n+a == _ : Nat}
+         %Equal.sym(Nat, 1n+b, W(K, V, m), Words.cache_root(K, V, m, cache)) : {1n+a == Laws.omap_growth(present, _) : Nat}
+         %Equal.sym(Nat, 1n+a, W(K, V, ghost), Words.cache_root(K, V, ghost, gcache)) : {_ == Laws.omap_growth(present, W(K, V, m)) : Nat}
+         size))
+
+def Laws.omap_put_size(K, V, cmp, m, k, v, limit, width, cache, fit):
+  size_of_update(K, V, m, O.OMap.put(~K, ~V, ~cmp, m, k, v), Laws.g_put(~K, ~V, ~cmp, m, k, v), O.OMap.has(~K, ~V, ~cmp, m, k),
+    cache, put_cached(~K, ~V, ~cmp, m, k, v, limit, width, cache, fit))
+
+def Loss(-K: Data, -V: Data, +live: O.OMap<K, V>, +ghost: O.OMap<K, V>, removed: Nat, before: Nat) -> Data:
+  Laws.OCacheParts<{live == ghost : O.OMap<K, V>}, Laws.omap_cached(K, V, ghost), {Nat.add(removed, W(K, V, ghost)) == before : Nat}>
+
+def loss_finish(-K: Data, -V: Data, +live: O.OMap<K, V>, +ghost: O.OMap<K, V>, +d: Nat, +n: Nat, +before: Nat,
+    proof: Update(K, V, live, ghost, n), shape: {Nat.add(d, n) == before : Nat}) -> Loss(K, V, live, ghost, d, before):
+  match proof:
+    case Laws.OCacheParts{eq, cache, ex}:
+      Laws.OCacheParts{eq, cache, (
+        %Equal.sym(Nat, W(K, V, ghost), n, ex) : {Nat.add(d, _) == before : Nat}
+        shape)}
+
+def shrank(+d: Nat, +n: Nat, +before: Nat, e: {Nat.add(d, n) == before : Nat}) -> MNat.le(n, before):
+  %e : MNat.le(n, _)
+  MNat.le_add_left(n, d)
+
+def balance_loss(-K: Data, -V: Data, +k: K, +v: V, +a: O.OMap<K, V>, +b: O.OMap<K, V>, +l: O.OMap<K, V>, +r: O.OMap<K, V>,
+    +limit: Nat, width: {Lemmas.pow2(32n) == limit : Nat}, +d: Nat, +before: Nat, fit: Bridge.Fits(before, limit),
+    +shape: {Nat.add(d, Nat.add(W(K, V, l), W(K, V, r))) == before : Nat},
+    el: {a == l : O.OMap<K, V>}, er: {b == r : O.OMap<K, V>}, lc: Laws.omap_cached(K, V, l), rc: Laws.omap_cached(K, V, r)) ->
+    Loss(K, V, O.OMap.balance(K, V, k, v, a, b), Laws.g_balance(K, V, k, v, l, r), d, before):
+  +n = Nat.add(W(K, V, l), W(K, V, r))
+  loss_finish(K, V, O.OMap.balance(K, V, k, v, a, b), Laws.g_balance(K, V, k, v, l, r), d, n, before,
+    balance_update(K, V, k, v, a, b, l, r, limit, width, n,
+      Bridge.fit_below(n, before, limit, shrank(d, n, before, shape), fit), {==}, el, er, lc, rc), shape)
+
+def loss_left(+d: Nat, +a: Nat, +b: Nat, +old: Nat, e: {Nat.add(d, a) == old : Nat}) ->
+    {Nat.add(d, Nat.add(a, b)) == Nat.add(old, b) : Nat}:
+  %MNat.add_assoc(d, a, b) : {_ == Nat.add(old, b) : Nat}
+  %e : {Nat.add(Nat.add(d, a), b) == Nat.add(_, b) : Nat}
   {==}
 
-def Laws.omap_g_del_matches():
+def loss_right(+d: Nat, +a: Nat, +b: Nat, +old: Nat, e: {Nat.add(d, b) == old : Nat}) ->
+    {Nat.add(d, Nat.add(a, b)) == Nat.add(a, old) : Nat}:
+  %MNat.add_assoc(d, a, b) : {_ == Nat.add(a, old) : Nat}
+  %Equal.sym(Nat, Nat.add(d, a), Nat.add(a, d), MNat.add_comm(d, a)) : {Nat.add(_, b) == Nat.add(a, old) : Nat}
+  %Equal.sym(Nat, Nat.add(Nat.add(a, d), b), Nat.add(a, Nat.add(d, b)), MNat.add_assoc(a, d, b)) : {_ == Nat.add(a, old) : Nat}
+  %e : {Nat.add(a, Nat.add(d, b)) == Nat.add(a, _) : Nat}
   {==}
+
+def del_bal_left(-K: Data, -V: Data, +k: K, +v: V, +old: Nat, +d: Nat, +a: O.OMap<K, V>, +l: O.OMap<K, V>, +r: O.OMap<K, V>,
+    +limit: Nat, width: {Lemmas.pow2(32n) == limit : Nat}, fit: Bridge.Fits(Nat.add(old, W(K, V, r)), limit), rc: Laws.omap_cached(K, V, r),
+    out: Loss(K, V, a, l, d, old)) ->
+    Loss(K, V, O.OMap.balance(K, V, k, v, a, r), Laws.g_balance(K, V, k, v, l, r), d, Nat.add(old, W(K, V, r))):
+  match out:
+    case Laws.OCacheParts{eq, cache, size}:
+      balance_loss(K, V, k, v, a, r, l, r, limit, width, d, Nat.add(old, W(K, V, r)), fit, loss_left(d, W(K, V, l), W(K, V, r), old, size),
+        eq, {==}, cache, rc)
+
+def del_bal_right(-K: Data, -V: Data, +k: K, +v: V, +old: Nat, +d: Nat, +b: O.OMap<K, V>, +r: O.OMap<K, V>, +l: O.OMap<K, V>,
+    +limit: Nat, width: {Lemmas.pow2(32n) == limit : Nat}, fit: Bridge.Fits(Nat.add(W(K, V, l), old), limit), lc: Laws.omap_cached(K, V, l),
+    out: Loss(K, V, b, r, d, old)) ->
+    Loss(K, V, O.OMap.balance(K, V, k, v, l, b), Laws.g_balance(K, V, k, v, l, r), d, Nat.add(W(K, V, l), old)):
+  match out:
+    case Laws.OCacheParts{eq, cache, size}:
+      balance_loss(K, V, k, v, l, b, l, r, limit, width, d, Nat.add(W(K, V, l), old), fit, loss_right(d, W(K, V, l), W(K, V, r), old, size),
+        {==}, eq, lc, cache)
+
+def pop_tail(-K: Data, -V: Data, t: K & V & O.OMap<K, V>) -> O.OMap<K, V>:
+  (k, v, m) = t
+  m
+
+def PopInfo(-K: Data, -V: Data, a: K & V & O.OMap<K, V>, b: K & V & O.OMap<K, V>, before: Nat) -> Data:
+  Laws.OCacheParts<{a == b : K & V & O.OMap<K, V>}, Laws.omap_cached(K, V, pop_tail(K, V, b)), {1n+W(K, V, pop_tail(K, V, b)) == before : Nat}>
+
+def pop_pack(-K: Data, -V: Data, +mk: K, +mv: V, +a: O.OMap<K, V>, +b: O.OMap<K, V>, before: Nat,
+    proof: Loss(K, V, a, b, 1n, before)) -> PopInfo(K, V, (mk, mv, a), (mk, mv, b), before):
+  match proof:
+    case Laws.OCacheParts{e, p, np}:
+      Laws.OCacheParts{Equal.cong(O.OMap<K, V>, K & V & O.OMap<K, V>, m => (mk, mv, m), a, b, e), p, np}
+
+def pop_rebuild_go(-K: Data, -V: Data, mk: K, mv: V, +t: O.OMap<K, V>, +r: O.OMap<K, V>, +k: K, +v: V, +n: Nat, +limit: Nat,
+    width: {Lemmas.pow2(32n) == limit : Nat}, fit: Bridge.Fits(Nat.add(n, W(K, V, r)), limit), rc: Laws.omap_cached(K, V, r),
+    gc: Laws.omap_cached(K, V, t), size: {1n+W(K, V, t) == n : Nat}) ->
+    PopInfo(K, V, (mk, mv, O.OMap.balance(K, V, k, v, t, r)), (mk, mv, Laws.g_balance(K, V, k, v, t, r)), Nat.add(n, W(K, V, r))):
+  pop_pack(K, V, mk, mv, O.OMap.balance(K, V, k, v, t, r), Laws.g_balance(K, V, k, v, t, r), Nat.add(n, W(K, V, r)),
+    del_bal_left(K, V, k, v, n, 1n, t, t, r, limit, width, fit, rc, Laws.OCacheParts{{==}, gc, size}))
+
+def pop_rebuild(-K: Data, -V: Data, g: K & V & O.OMap<K, V>, +r: O.OMap<K, V>, +k: K, +v: V, +n: Nat, +limit: Nat,
+    width: {Lemmas.pow2(32n) == limit : Nat}, fit: Bridge.Fits(Nat.add(n, W(K, V, r)), limit), rc: Laws.omap_cached(K, V, r),
+    gc: Laws.omap_cached(K, V, pop_tail(K, V, g)), size: {1n+W(K, V, pop_tail(K, V, g)) == n : Nat}) ->
+    PopInfo(K, V, O.OMap.pop_min.fin(K, V, k, v, r, g), Laws.g_pop_min.fin(K, V, k, v, r, g), Nat.add(n, W(K, V, r))):
+  (mk, rest) = g
+  (mv, t) = rest
+  pop_rebuild_go(K, V, mk, mv, t, r, k, v, n, limit, width, fit, rc, gc, size)
+
+def pop_feed(-K: Data, -V: Data, a: K & V & O.OMap<K, V>, g: K & V & O.OMap<K, V>, +r: O.OMap<K, V>, +k: K, +v: V, +n: Nat, +limit: Nat,
+    width: {Lemmas.pow2(32n) == limit : Nat}, fit: Bridge.Fits(Nat.add(n, W(K, V, r)), limit), rc: Laws.omap_cached(K, V, r),
+    cert: PopInfo(K, V, a, g, n)) ->
+    PopInfo(K, V, O.OMap.pop_min.fin(K, V, k, v, r, a), Laws.g_pop_min.fin(K, V, k, v, r, g), Nat.add(n, W(K, V, r))):
+  match cert:
+    case Laws.OCacheParts{eq, gc, size}:
+      %Equal.sym(K & V & O.OMap<K, V>, a, g, eq) :
+        PopInfo(K, V, O.OMap.pop_min.fin(K, V, k, v, r, _), Laws.g_pop_min.fin(K, V, k, v, r, g), Nat.add(n, W(K, V, r)))
+      pop_rebuild(K, V, g, r, k, v, n, limit, width, fit, rc, gc, size)
+
+def pop_cached(-K: Data, -V: Data, l: O.OMap<K, V>, +r: O.OMap<K, V>, +k: K, +v: V, +limit: Nat, +width: {Lemmas.pow2(32n) == limit : Nat},
+    lc: Laws.omap_cached(K, V, l), rc: Laws.omap_cached(K, V, r), +fit: Bridge.Fits(Nat.add(W(K, V, l), W(K, V, r)), limit)) ->
+    PopInfo(K, V, O.OMap.pop_min(K, V, l, k, v, r), Laws.g_pop_min(K, V, l, k, v, r), Nat.add(W(K, V, l), W(K, V, r))):
+  match l:
+    case O.OTip{}:
+      Laws.OCacheParts{{==}, rc, {==}}
+    case O.OBin{s, +lk, +lv, +ll, +lr}:
+      Laws.OCacheParts{root, ell, elr} = lc
+      +w = Nat.add(W(K, V, ll), W(K, V, lr))
+      pop_feed(K, V, O.OMap.pop_min(K, V, ll, lk, lv, lr), Laws.g_pop_min(K, V, ll, lk, lv, lr), r, k, v, w, limit, width, fit, rc,
+        pop_cached(K, V, ll, lr, lk, lv, limit, width, ell, elr, Bridge.fits_left(w, W(K, V, r), limit, fit)))
+
+def glue_rebuild_go(-K: Data, -V: Data, +t: O.OMap<K, V>, +l: O.OMap<K, V>, +k: K, +v: V, +n: Nat, +limit: Nat,
+    width: {Lemmas.pow2(32n) == limit : Nat}, lc: Laws.omap_cached(K, V, l), fit: Bridge.Fits(Nat.add(W(K, V, l), n), limit),
+    gc: Laws.omap_cached(K, V, t), size: {1n+W(K, V, t) == n : Nat}) ->
+    Loss(K, V, O.OMap.balance(K, V, k, v, l, t), Laws.g_balance(K, V, k, v, l, t), 1n, Nat.add(W(K, V, l), n)):
+  del_bal_right(K, V, k, v, n, 1n, t, t, l, limit, width, fit, lc, Laws.OCacheParts{{==}, gc, size})
+
+def glue_rebuild(-K: Data, -V: Data, g: K & V & O.OMap<K, V>, +l: O.OMap<K, V>, +n: Nat, +limit: Nat,
+    width: {Lemmas.pow2(32n) == limit : Nat}, lc: Laws.omap_cached(K, V, l), fit: Bridge.Fits(Nat.add(W(K, V, l), n), limit),
+    gc: Laws.omap_cached(K, V, pop_tail(K, V, g)), size: {1n+W(K, V, pop_tail(K, V, g)) == n : Nat}) ->
+    Loss(K, V, O.OMap.glue.fin(K, V, l, g), Laws.g_glue.fin(K, V, l, g), 1n, Nat.add(W(K, V, l), n)):
+  (k, rest) = g
+  (v, t) = rest
+  glue_rebuild_go(K, V, t, l, k, v, n, limit, width, lc, fit, gc, size)
+
+def glue_feed(-K: Data, -V: Data, a: K & V & O.OMap<K, V>, g: K & V & O.OMap<K, V>, +l: O.OMap<K, V>, +n: Nat, +limit: Nat,
+    width: {Lemmas.pow2(32n) == limit : Nat}, lc: Laws.omap_cached(K, V, l), fit: Bridge.Fits(Nat.add(W(K, V, l), n), limit), cert: PopInfo(K, V, a, g, n)) ->
+    Loss(K, V, O.OMap.glue.fin(K, V, l, a), Laws.g_glue.fin(K, V, l, g), 1n, Nat.add(W(K, V, l), n)):
+  match cert:
+    case Laws.OCacheParts{eq, gc, size}:
+      %Equal.sym(K & V & O.OMap<K, V>, a, g, eq) : Loss(K, V, O.OMap.glue.fin(K, V, l, _), Laws.g_glue.fin(K, V, l, g), 1n, Nat.add(W(K, V, l), n))
+      glue_rebuild(K, V, g, l, n, limit, width, lc, fit, gc, size)
+
+def glue_cached(-K: Data, -V: Data, r: O.OMap<K, V>, +l: O.OMap<K, V>, +limit: Nat, +width: {Lemmas.pow2(32n) == limit : Nat},
+    lc: Laws.omap_cached(K, V, l), rc: Laws.omap_cached(K, V, r), +fit: Bridge.Fits(Nat.add(W(K, V, l), W(K, V, r)), limit)) ->
+    Loss(K, V, O.OMap.glue(K, V, l, r), Laws.g_glue(K, V, l, r), 1n, Nat.add(W(K, V, l), W(K, V, r))):
+  match r:
+    case O.OTip{}:
+      Laws.OCacheParts{{==}, lc, MNat.add_comm(1n, W(K, V, l))}
+    case O.OBin{s, +k, +v, +rl, +rr}:
+      Laws.OCacheParts{root, erl, err} = rc
+      +w = Nat.add(W(K, V, rl), W(K, V, rr))
+      glue_feed(K, V, O.OMap.pop_min(K, V, rl, k, v, rr), Laws.g_pop_min(K, V, rl, k, v, rr), l, w, limit, width, lc, fit,
+        pop_cached(K, V, rl, rr, k, v, limit, width, erl, err, Bridge.fits_right(W(K, V, l), w, limit, fit)))
+
+def del_cached(~K: Data, ~V: Data, ~cmp: K -> K -> Cmp, m: O.OMap<K, V>, +k: K, +limit: Nat, +width: {Lemmas.pow2(32n) == limit : Nat},
+    cache: Laws.omap_cached(K, V, m), +fit: Bridge.Fits(W(K, V, m), limit)) ->
+    Loss(K, V, O.OMap.del(~K, ~V, ~cmp, m, k), Laws.g_del(~K, ~V, ~cmp, m, k), Laws.omap_loss(O.OMap.has(~K, ~V, ~cmp, m, k)), W(K, V, m)):
+  match m:
+    case O.OTip{}:
+      Laws.OCacheParts{{==}, Unit{}, {==}}
+    case O.OBin{s, +key, +val, +l, +r}:
+      Laws.OCacheParts{root, +lc, +rc} = cache
+      +a = W(K, V, l)
+      +b = W(K, V, r)
+      +ul = O.OMap.del(~K, ~V, ~cmp, l, k)
+      +ur = O.OMap.del(~K, ~V, ~cmp, r, k)
+      +gl = Laws.g_del(~K, ~V, ~cmp, l, k)
+      +gr = Laws.g_del(~K, ~V, ~cmp, r, k)
+      on_cmp(c => Loss(K, V,
+        O.OMap.del.go(~K, ~V, ~cmp, O.OBin{s, key, val, l, r}, c, k),
+        O.Cmp.case(O.OMap<K, V>, c, _ => Laws.g_balance(K, V, key, val, gl, r), _ => Laws.g_glue(K, V, l, r), _ => Laws.g_balance(K, V, key, val, l, gr)),
+        Laws.omap_loss(Maybe.is_some(&2, V, O.OMap.get.go(~K, ~V, ~cmp, O.OBin{s, key, val, l, r}, c, k))), Nat.add(a, b)),
+        cmp(k, key),
+        del_bal_left(K, V, key, val, a, Laws.omap_loss(O.OMap.has(~K, ~V, ~cmp, l, k)), ul, gl, r, limit, width, fit, rc,
+          del_cached(~K, ~V, ~cmp, l, k, limit, width, lc, Bridge.fits_left(a, b, limit, fit))),
+        glue_cached(K, V, r, l, limit, width, lc, rc, fit),
+        del_bal_right(K, V, key, val, b, Laws.omap_loss(O.OMap.has(~K, ~V, ~cmp, r, k)), ur, gr, l, limit, width, fit, lc,
+          del_cached(~K, ~V, ~cmp, r, k, limit, width, rc, Bridge.fits_right(a, b, limit, fit))))
+
+def loss_eq(-K: Data, -V: Data, +a: O.OMap<K, V>, +b: O.OMap<K, V>, d: Nat, n: Nat, p: Loss(K, V, a, b, d, n)) -> {a == b : O.OMap<K, V>}:
+  match p:
+    case Laws.OCacheParts{e, _, _}:
+      e
+
+def Laws.omap_g_del_matches(K, V, cmp, m, k, limit, width, cache, fit):
+  loss_eq(K, V, O.OMap.del(~K, ~V, ~cmp, m, k), Laws.g_del(~K, ~V, ~cmp, m, k), Laws.omap_loss(O.OMap.has(~K, ~V, ~cmp, m, k)), W(K, V, m),
+    del_cached(~K, ~V, ~cmp, m, k, limit, width, cache, fit))
+
+def del_size(-K: Data, -V: Data, +m: O.OMap<K, V>, +live: O.OMap<K, V>, +ghost: O.OMap<K, V>, +d: Nat,
+    cache: Laws.omap_cached(K, V, m), info: Loss(K, V, live, ghost, d, W(K, V, m))) ->
+    {Nat.add(d, U32.to_nat(O.OMap.size(K, V, live))) == U32.to_nat(O.OMap.size(K, V, m)) : Nat}:
+  match info:
+    case Laws.OCacheParts{eq, gcache, shape}:
+      %Equal.sym(O.OMap<K, V>, live, ghost, eq) :
+        {Nat.add(d, U32.to_nat(O.OMap.size(K, V, _))) == U32.to_nat(O.OMap.size(K, V, m)) : Nat}
+      +a = U32.to_nat(O.OMap.size(K, V, ghost))
+      +b = U32.to_nat(O.OMap.size(K, V, m))
+      MNat.succ_inj(Nat.add(d, a), b,
+        (%MNat.add_succ(d, a) : {_ == 1n+b : Nat}
+         %Equal.sym(Nat, 1n+a, W(K, V, ghost), Words.cache_root(K, V, ghost, gcache)) : {Nat.add(d, _) == 1n+b : Nat}
+         %Equal.sym(Nat, 1n+b, W(K, V, m), Words.cache_root(K, V, m, cache)) : {Nat.add(d, W(K, V, ghost)) == _ : Nat}
+         shape))
+
+def Laws.omap_del_size_exact(K, V, cmp, m, k, limit, width, cache, fit):
+  del_size(K, V, m, O.OMap.del(~K, ~V, ~cmp, m, k), Laws.g_del(~K, ~V, ~cmp, m, k), Laws.omap_loss(O.OMap.has(~K, ~V, ~cmp, m, k)), cache,
+    del_cached(~K, ~V, ~cmp, m, k, limit, width, cache, fit))
+
+def Laws.omap_put_weight_balanced(K, V, cmp, m, wb, k, v, limit, width, cache, fit):
+  +live = O.OMap.put(~K, ~V, ~cmp, m, k, v)
+  +ghost = Laws.g_put(~K, ~V, ~cmp, m, k, v)
+  %Equal.sym(O.OMap<K, V>, live, ghost, Laws.omap_g_put_matches(~K, ~V, ~cmp, m, k, v, limit, width, cache, fit)) :
+    {WB(K, V, _) == True{} : Bool}
+  MBool.eq_true_of_and_left(WB(K, V, ghost), Ord.near(W(K, V, m), W(K, V, ghost)), put.wb(~K, ~V, ~cmp, m, k, v, wb))
+
+def Laws.omap_del_weight_balanced(K, V, cmp, m, wb, k, limit, width, cache, fit):
+  +live = O.OMap.del(~K, ~V, ~cmp, m, k)
+  +ghost = Laws.g_del(~K, ~V, ~cmp, m, k)
+  %Equal.sym(O.OMap<K, V>, live, ghost, Laws.omap_g_del_matches(~K, ~V, ~cmp, m, k, limit, width, cache, fit)) :
+    {WB(K, V, _) == True{} : Bool}
+  MBool.eq_true_of_and_left(WB(K, V, ghost), Ord.near(W(K, V, m), W(K, V, ghost)), del.wb(~K, ~V, ~cmp, m, k, wb))
 
 def Laws.hmap_get_put():
   {==}
@@ -2297,32 +2605,28 @@ def h.onebit_shl(m: U32, e: {h.onebit(m) == True{} : Bool}) -> {h.onebit((m << 1
 # --- buckets ---------------------------------------------------------------------
 
 def h.egc(
-  ~K: Data, ~V: Data, ~eq: K -> K -> Bool, b: Bool, +val: V,
+  ~K: Data, ~V: Data, ~eq: K -> K -> Bool, b: Bool, key: K, val: V,
   rest: List<&2, M.Entry<K, V>>, +k: K
 ) -> Maybe<&2, V>:
-  M.HMap.bool(Maybe<&2, V>, b, u => Some{val}, u => M.HMap.entries.get(~K, ~V, ~eq, rest, k))
+  M.HMap.entries.get.go(~K, ~V, ~eq, M.Entry{key, val} <> rest, b, k)
 
 def h.epc(
   ~K: Data, ~V: Data, ~eq: K -> K -> Bool, b: Bool, +key: K, +val: V,
   +rest: List<&2, M.Entry<K, V>>, +k: K, +v: V
 ) -> List<&2, M.Entry<K, V>>:
-  M.HMap.bool(List<&2, M.Entry<K, V>>, b,
-    u => M.Entry{key, v} <> rest,
-    u => M.Entry{key, val} <> M.HMap.entries.put(~K, ~V, ~eq, rest, k, v))
+  M.HMap.entries.put.go(~K, ~V, ~eq, M.Entry{key, val} <> rest, b, k, v)
 
 def h.edc(
   ~K: Data, ~V: Data, ~eq: K -> K -> Bool, b: Bool, +key: K, +val: V,
   +rest: List<&2, M.Entry<K, V>>, +k: K
 ) -> List<&2, M.Entry<K, V>>:
-  M.HMap.bool(List<&2, M.Entry<K, V>>, b,
-    u => rest,
-    u => M.Entry{key, val} <> M.HMap.entries.del(~K, ~V, ~eq, rest, k))
+  M.HMap.entries.del.go(~K, ~V, ~eq, M.Entry{key, val} <> rest, b, k)
 
 def h.egc2(
-  ~K: Data, ~V: Data, ~eq: K -> K -> Bool, c: Bool, +val: V,
+  ~K: Data, ~V: Data, ~eq: K -> K -> Bool, c: Bool, +key: K, +val: V,
   +xs: List<&2, M.Entry<K, V>>, +ys: List<&2, M.Entry<K, V>>, +k: K,
   e: {M.HMap.entries.get(~K, ~V, ~eq, xs, k) == M.HMap.entries.get(~K, ~V, ~eq, ys, k) : Maybe<&2, V>}
-) -> {h.egc(~K, ~V, ~eq, c, val, xs, k) == h.egc(~K, ~V, ~eq, c, val, ys, k) : Maybe<&2, V>}:
+) -> {h.egc(~K, ~V, ~eq, c, key, val, xs, k) == h.egc(~K, ~V, ~eq, c, key, val, ys, k) : Maybe<&2, V>}:
   match c:
     case True{}:
       {==}
@@ -2363,10 +2667,10 @@ def h.eg_put_same.c(
 ) -> {M.HMap.entries.get(~K, ~V, ~eq, h.epc(~K, ~V, ~eq, b, key, val, rest, k, v), k) == Some{v} : Maybe<&2, V>}:
   match b:
     case True{}:
-      %eb : {h.egc(~K, ~V, ~eq, _, v, rest, k) == Some{v} : Maybe<&2, V>}
+      %eb : {h.egc(~K, ~V, ~eq, _, key, v, rest, k) == Some{v} : Maybe<&2, V>}
       {==}
     case False{}:
-      %eb : {h.egc(~K, ~V, ~eq, _, val, M.HMap.entries.put(~K, ~V, ~eq, rest, k, v), k) == Some{v} : Maybe<&2, V>}
+      %eb : {h.egc(~K, ~V, ~eq, _, key, val, M.HMap.entries.put(~K, ~V, ~eq, rest, k, v), k) == Some{v} : Maybe<&2, V>}
       ih
 
 def h.eg_put_same(
@@ -2375,7 +2679,7 @@ def h.eg_put_same(
 ) -> {M.HMap.entries.get(~K, ~V, ~eq, M.HMap.entries.put(~K, ~V, ~eq, xs, k, v), k) == Some{v} : Maybe<&2, V>}:
   match xs:
     case Nil{}:
-      %h.sb(eq(k, k), True{}, refl(k)) : {h.egc(~K, ~V, ~eq, _, v, Nil{}, k) == Some{v} : Maybe<&2, V>}
+      %h.sb(eq(k, k), True{}, refl(k)) : {h.egc(~K, ~V, ~eq, _, k, v, Nil{}, k) == Some{v} : Maybe<&2, V>}
       {==}
     case Con{M.Entry{+key, +val}, +rest}:
       h.eg_put_same.c(~K, ~V, ~eq, key, val, rest, k, v, eq(k, key), {==},
@@ -2389,17 +2693,17 @@ def h.eg_put_other.c(
   ih: {M.HMap.entries.get(~K, ~V, ~eq, M.HMap.entries.put(~K, ~V, ~eq, rest, k2, v), k)
        == M.HMap.entries.get(~K, ~V, ~eq, rest, k) : Maybe<&2, V>}
 ) -> {M.HMap.entries.get(~K, ~V, ~eq, h.epc(~K, ~V, ~eq, b, key, val, rest, k2, v), k)
-      == h.egc(~K, ~V, ~eq, eq(k, key), val, rest, k) : Maybe<&2, V>}:
+      == h.egc(~K, ~V, ~eq, eq(k, key), key, val, rest, k) : Maybe<&2, V>}:
   match b:
     case True{}:
       +nk = h.nk(~K, ~eq, ~sound, k2, key, k, h.sb(True{}, eq(k2, key), eb), ne)
       %h.sb(eq(k, key), False{}, nk)
-        : {h.egc(~K, ~V, ~eq, _, v, rest, k) == h.egc(~K, ~V, ~eq, eq(k, key), val, rest, k) : Maybe<&2, V>}
+        : {h.egc(~K, ~V, ~eq, _, key, v, rest, k) == h.egc(~K, ~V, ~eq, eq(k, key), key, val, rest, k) : Maybe<&2, V>}
       %h.sb(eq(k, key), False{}, nk)
-        : {M.HMap.entries.get(~K, ~V, ~eq, rest, k) == h.egc(~K, ~V, ~eq, _, val, rest, k) : Maybe<&2, V>}
+        : {M.HMap.entries.get(~K, ~V, ~eq, rest, k) == h.egc(~K, ~V, ~eq, _, key, val, rest, k) : Maybe<&2, V>}
       {==}
     case False{}:
-      h.egc2(~K, ~V, ~eq, eq(k, key), val, M.HMap.entries.put(~K, ~V, ~eq, rest, k2, v), rest, k, ih)
+      h.egc2(~K, ~V, ~eq, eq(k, key), key, val, M.HMap.entries.put(~K, ~V, ~eq, rest, k2, v), rest, k, ih)
 
 def h.eg_put_other(
   ~K: Data, ~V: Data, ~eq: K -> K -> Bool,
@@ -2409,7 +2713,7 @@ def h.eg_put_other(
       == M.HMap.entries.get(~K, ~V, ~eq, xs, k) : Maybe<&2, V>}:
   match xs:
     case Nil{}:
-      %h.sb(eq(k, k2), False{}, ne) : {h.egc(~K, ~V, ~eq, _, v, Nil{}, k) == None{} : Maybe<&2, V>}
+      %h.sb(eq(k, k2), False{}, ne) : {h.egc(~K, ~V, ~eq, _, k2, v, Nil{}, k) == None{} : Maybe<&2, V>}
       {==}
     case Con{M.Entry{+key, +val}, +rest}:
       h.eg_put_other.c(~K, ~V, ~eq, ~sound, key, val, rest, k2, k, v, ne, eq(k2, key), {==},
@@ -2423,10 +2727,10 @@ def h.eg_none_hashed.c(
   hk: {U32.is_eq(o, hash(k)) == False{} : Bool}, hh: {U32.is_eq(o, hash(key)) == True{} : Bool},
   b: Bool, eb: {b == eq(k, key) : Bool},
   ih: {M.HMap.entries.get(~K, ~V, ~eq, rest, k) == None{} : Maybe<&2, V>}
-) -> {h.egc(~K, ~V, ~eq, b, val, rest, k) == None{} : Maybe<&2, V>}:
+) -> {h.egc(~K, ~V, ~eq, b, key, val, rest, k) == None{} : Maybe<&2, V>}:
   match b:
     case True{}:
-      h.tf({h.egc(~K, ~V, ~eq, True{}, val, rest, k) == None{} : Maybe<&2, V>}, U32.is_eq(o, hash(k)),
+      h.tf({h.egc(~K, ~V, ~eq, True{}, key, val, rest, k) == None{} : Maybe<&2, V>}, U32.is_eq(o, hash(k)),
         rw(K, z => {U32.is_eq(o, hash(z)) == True{} : Bool}, k, key,
           sound(k, key, h.sb(True{}, eq(k, key), eb)), hh),
         hk)
@@ -2456,7 +2760,7 @@ def h.len(-K: Data, -V: Data, xs: List<&2, M.Entry<K, V>>) -> Nat:
 def h.elen_put_new.c(
   ~K: Data, ~V: Data, ~eq: K -> K -> Bool, +key: K, +val: V,
   +rest: List<&2, M.Entry<K, V>>, +k: K, +v: V, b: Bool,
-  miss: {h.egc(~K, ~V, ~eq, b, val, rest, k) == None{} : Maybe<&2, V>},
+  miss: {h.egc(~K, ~V, ~eq, b, key, val, rest, k) == None{} : Maybe<&2, V>},
   ih: {M.HMap.entries.get(~K, ~V, ~eq, rest, k) == None{} : Maybe<&2, V>}
     -> {h.len(K, V, M.HMap.entries.put(~K, ~V, ~eq, rest, k, v)) == 1n+h.len(K, V, rest) : Nat}
 ) -> {h.len(K, V, h.epc(~K, ~V, ~eq, b, key, val, rest, k, v)) == 1n+1n+h.len(K, V, rest) : Nat}:
@@ -2481,7 +2785,7 @@ def h.elen_put_new(
 def h.elen_put_hit.c(
   ~K: Data, ~V: Data, ~eq: K -> K -> Bool, +key: K, +val: V,
   +rest: List<&2, M.Entry<K, V>>, +k: K, +v: V, -w: V, b: Bool,
-  hit: {h.egc(~K, ~V, ~eq, b, val, rest, k) == Some{w} : Maybe<&2, V>},
+  hit: {h.egc(~K, ~V, ~eq, b, key, val, rest, k) == Some{w} : Maybe<&2, V>},
   ih: {M.HMap.entries.get(~K, ~V, ~eq, rest, k) == Some{w} : Maybe<&2, V>}
     -> {h.len(K, V, M.HMap.entries.put(~K, ~V, ~eq, rest, k, v)) == h.len(K, V, rest) : Nat}
 ) -> {h.len(K, V, h.epc(~K, ~V, ~eq, b, key, val, rest, k, v)) == 1n+h.len(K, V, rest) : Nat}:
@@ -2506,7 +2810,7 @@ def h.elen_put_hit(
 def h.elen_del_hit.c(
   ~K: Data, ~V: Data, ~eq: K -> K -> Bool, +key: K, +val: V,
   +rest: List<&2, M.Entry<K, V>>, +k: K, -w: V, b: Bool,
-  hit: {h.egc(~K, ~V, ~eq, b, val, rest, k) == Some{w} : Maybe<&2, V>},
+  hit: {h.egc(~K, ~V, ~eq, b, key, val, rest, k) == Some{w} : Maybe<&2, V>},
   ih: {M.HMap.entries.get(~K, ~V, ~eq, rest, k) == Some{w} : Maybe<&2, V>}
     -> {1n+h.len(K, V, M.HMap.entries.del(~K, ~V, ~eq, rest, k)) == h.len(K, V, rest) : Nat}
 ) -> {1n+h.len(K, V, h.edc(~K, ~V, ~eq, b, key, val, rest, k)) == 1n+h.len(K, V, rest) : Nat}:
@@ -2531,7 +2835,7 @@ def h.elen_del_hit(
 def h.edel_miss.c(
   ~K: Data, ~V: Data, ~eq: K -> K -> Bool, +key: K, +val: V,
   +rest: List<&2, M.Entry<K, V>>, +k: K, b: Bool,
-  miss: {h.egc(~K, ~V, ~eq, b, val, rest, k) == None{} : Maybe<&2, V>},
+  miss: {h.egc(~K, ~V, ~eq, b, key, val, rest, k) == None{} : Maybe<&2, V>},
   ih: {M.HMap.entries.get(~K, ~V, ~eq, rest, k) == None{} : Maybe<&2, V>}
     -> {M.HMap.entries.del(~K, ~V, ~eq, rest, k) == rest : List<&2, M.Entry<K, V>>}
 ) -> {h.edc(~K, ~V, ~eq, b, key, val, rest, k) == M.Entry{key, val} <> rest : List<&2, M.Entry<K, V>>}:
@@ -2564,7 +2868,7 @@ def h.absent_none(
       +ab = ab
       %h.sb(eq(k, key), False{},
         MBool.eq_false_of_not_eq_true(eq(k, key), MBool.eq_true_of_and_left(Bool.not(eq(k, key)), Laws.hmap_absent(~K, ~V, ~eq, rest, k), ab)))
-        : {h.egc(~K, ~V, ~eq, _, val, rest, k) == None{} : Maybe<&2, V>}
+        : {h.egc(~K, ~V, ~eq, _, key, val, rest, k) == None{} : Maybe<&2, V>}
       h.absent_none(~K, ~V, ~eq, rest, k,
         MBool.eq_true_of_and_right(Bool.not(eq(k, key)), Laws.hmap_absent(~K, ~V, ~eq, rest, k), ab))
 
@@ -2581,7 +2885,7 @@ def h.eg_del_same.c(
         rw(K, z => {Laws.hmap_absent(~K, ~V, ~eq, rest, z) == True{} : Bool}, k, key,
           sound(k, key, h.sb(True{}, eq(k, key), eb)), ab))
     case False{}:
-      %eb : {h.egc(~K, ~V, ~eq, _, val, M.HMap.entries.del(~K, ~V, ~eq, rest, k), k) == None{} : Maybe<&2, V>}
+      %eb : {h.egc(~K, ~V, ~eq, _, key, val, M.HMap.entries.del(~K, ~V, ~eq, rest, k), k) == None{} : Maybe<&2, V>}
       ih
 
 def h.eg_del_same(
@@ -2608,14 +2912,14 @@ def h.eg_del_other.c(
   ih: {M.HMap.entries.get(~K, ~V, ~eq, M.HMap.entries.del(~K, ~V, ~eq, rest, k2), k)
        == M.HMap.entries.get(~K, ~V, ~eq, rest, k) : Maybe<&2, V>}
 ) -> {M.HMap.entries.get(~K, ~V, ~eq, h.edc(~K, ~V, ~eq, b, key, val, rest, k2), k)
-      == h.egc(~K, ~V, ~eq, eq(k, key), val, rest, k) : Maybe<&2, V>}:
+      == h.egc(~K, ~V, ~eq, eq(k, key), key, val, rest, k) : Maybe<&2, V>}:
   match b:
     case True{}:
       %h.sb(eq(k, key), False{}, h.nk(~K, ~eq, ~sound, k2, key, k, h.sb(True{}, eq(k2, key), eb), ne))
-        : {M.HMap.entries.get(~K, ~V, ~eq, rest, k) == h.egc(~K, ~V, ~eq, _, val, rest, k) : Maybe<&2, V>}
+        : {M.HMap.entries.get(~K, ~V, ~eq, rest, k) == h.egc(~K, ~V, ~eq, _, key, val, rest, k) : Maybe<&2, V>}
       {==}
     case False{}:
-      h.egc2(~K, ~V, ~eq, eq(k, key), val, M.HMap.entries.del(~K, ~V, ~eq, rest, k2), rest, k, ih)
+      h.egc2(~K, ~V, ~eq, eq(k, key), key, val, M.HMap.entries.del(~K, ~V, ~eq, rest, k2), rest, k, ih)
 
 def h.eg_del_other(
   ~K: Data, ~V: Data, ~eq: K -> K -> Bool,
@@ -2818,8 +3122,52 @@ def h.hashed_del(
 
 # --- tries -----------------------------------------------------------------------
 
+# Expose both child lookups for rewriting under an unknown hash bit.
 def h.G(~K: Data, ~V: Data, ~eq: K -> K -> Bool, +n: Nat, +mask: U32, m: M.HMap<K, V>, +hk: U32, +k: K) -> Maybe<&2, V>:
-  M.HMap.get.go(~K, ~V, ~eq, n, mask, m, hk, k)
+  match n m:
+    case 0n M.HLeaf{o, es}:
+      M.HMap.entries.get(~K, ~V, ~eq, es, k)
+    case 0n _:
+      None{}
+    case 1n+p M.HNil{}:
+      None{}
+    case 1n+p M.HLeaf{o, es}:
+      M.HMap.bool(Maybe<&2, V>, U32.is_eq(o, hk),
+        u => M.HMap.entries.get(~K, ~V, ~eq, es, k), u => None{})
+    case 1n+p M.HBranch{lo, hi}:
+      M.HMap.bool(Maybe<&2, V>, M.HMap.low(hk, mask),
+        u => h.G(~K, ~V, ~eq, p, (mask << 1n : U32), lo, hk, k),
+        u => h.G(~K, ~V, ~eq, p, (mask << 1n : U32), hi, hk, k))
+
+def h.get_matches(
+  ~K: Data, ~V: Data, ~eq: K -> K -> Bool, n: Nat, +mask: U32, m: M.HMap<K, V>, +hk: U32, +k: K
+) -> {M.HMap.get.go(~K, ~V, ~eq, n, mask, m, hk, k) == h.G(~K, ~V, ~eq, n, mask, m, hk, k) : Maybe<&2, V>}:
+  match n m:
+    case 0n M.HNil{}:
+      {==}
+    case 0n M.HLeaf{o, es}:
+      {==}
+    case 0n M.HBranch{lo, hi}:
+      {==}
+    case 1n+p M.HNil{}:
+      {==}
+    case 1n+p M.HLeaf{o, +es}:
+      HeapInv.branch(U32.is_eq(o, hk), +b => {M.HMap.get.leaf(~K, ~V, ~eq, b, es, k)
+        == M.HMap.bool(Maybe<&2, V>, b, u => M.HMap.entries.get(~K, ~V, ~eq, es, k), u => None{}) : Maybe<&2, V>}, {==}, {==})
+    case 1n+ +p M.HBranch{+lo, +hi}:
+      +next = (mask << 1n : U32)
+      HeapInv.branch(M.HMap.low(hk, mask), +b => {M.HMap.get.step(~K, ~V, ~eq, 1n+p, mask, M.HBranch{lo, hi}, b, hk, k)
+        == M.HMap.bool(Maybe<&2, V>, b, u => h.G(~K, ~V, ~eq, p, next, lo, hk, k),
+          u => h.G(~K, ~V, ~eq, p, next, hi, hk, k)) : Maybe<&2, V>},
+        h.get_matches(~K, ~V, ~eq, p, next, lo, hk, k), h.get_matches(~K, ~V, ~eq, p, next, hi, hk, k))
+
+def h.model(~K: Data, ~V: Data, ~hash: K -> U32, ~eq: K -> K -> Bool, m: M.HMap<K, V>, +k: K) -> Maybe<&2, V>:
+  h.G(~K, ~V, ~eq, 32n, 1, m, hash(k), k)
+
+def h.model_eq(~K: Data, ~V: Data, ~hash: K -> U32, ~eq: K -> K -> Bool, +m: M.HMap<K, V>, +k: K) ->
+    {h.model(~K, ~V, ~hash, ~eq, m, k) == M.HMap.get(~K, ~V, ~hash, ~eq, m, k) : Maybe<&2, V>}:
+  Equal.sym(Maybe<&2, V>, M.HMap.get(~K, ~V, ~hash, ~eq, m, k), h.model(~K, ~V, ~hash, ~eq, m, k),
+    h.get_matches(~K, ~V, ~eq, 32n, 1, m, hash(k), k))
 
 def h.P(~K: Data, ~V: Data, ~eq: K -> K -> Bool, +n: Nat, +mask: U32, m: M.HMap<K, V>, +hk: U32, +k: K, +v: V) -> M.HMap<K, V>:
   M.HMap.put.go(~K, ~V, ~eq, n, mask, m, hk, k, v)
@@ -2847,42 +3195,30 @@ def h.pl(
   ~K: Data, ~V: Data, ~eq: K -> K -> Bool, b: Bool, +p: Nat, +mask: U32, +o: U32,
   +es: List<&2, M.Entry<K, V>>, +hk: U32, +k: K, +v: V
 ) -> M.HMap<K, V>:
-  M.HMap.bool(M.HMap<K, V>, b,
-    u => M.HLeaf{o, M.HMap.entries.put(~K, ~V, ~eq, es, k, v)},
-    u => M.HMap.split(~K, ~V, ~eq, 1n+p, mask, o, es, hk, k, v))
+  M.HMap.put.leaf(~K, ~V, ~eq, b, 1n+p, mask, o, es, hk, k, v)
 
 def h.pb(
   ~K: Data, ~V: Data, ~eq: K -> K -> Bool, b: Bool, +p: Nat, +mask: U32,
   +lo: M.HMap<K, V>, +hi: M.HMap<K, V>, +hk: U32, +k: K, +v: V
 ) -> M.HMap<K, V>:
-  M.HMap.bool(M.HMap<K, V>, b,
-    u => M.HBranch{M.HMap.put.go(~K, ~V, ~eq, p, (mask << 1n : U32), lo, hk, k, v), hi},
-    u => M.HBranch{lo, M.HMap.put.go(~K, ~V, ~eq, p, (mask << 1n : U32), hi, hk, k, v)})
+  M.HMap.put.step(~K, ~V, ~eq, 1n+p, mask, M.HBranch{lo, hi}, b, hk, k, v)
 
 def h.sp(
   ~K: Data, ~V: Data, ~eq: K -> K -> Bool, b1: Bool, +b2: Bool, +p: Nat, +mask: U32, +o: U32,
   +es: List<&2, M.Entry<K, V>>, +hk: U32, +k: K, +v: V
 ) -> M.HMap<K, V>:
-  M.HMap.bool(M.HMap<K, V>, b1,
-    u => M.HMap.bool(M.HMap<K, V>, b2,
-      x => M.HBranch{M.HMap.split(~K, ~V, ~eq, p, (mask << 1n : U32), o, es, hk, k, v), M.HNil{}},
-      x => M.HBranch{M.HNil{}, M.HMap.split(~K, ~V, ~eq, p, (mask << 1n : U32), o, es, hk, k, v)}),
-    u => M.HMap.split.side(K, V, b2, M.HLeaf{o, es}, M.HLeaf{hk, [M.Entry{k, v}]}))
+  M.HMap.split.step(~K, ~V, ~eq, 1n+p, b1, b2, mask, o, es, hk, k, v)
 
 def h.dl(
   ~K: Data, ~V: Data, ~eq: K -> K -> Bool, b: Bool, +o: U32, +es: List<&2, M.Entry<K, V>>, +k: K
 ) -> M.HMap<K, V>:
-  M.HMap.bool(M.HMap<K, V>, b,
-    u => M.HMap.leaf(K, V, o, M.HMap.entries.del(~K, ~V, ~eq, es, k)),
-    u => M.HLeaf{o, es})
+  M.HMap.del.leaf(~K, ~V, ~eq, b, o, es, k)
 
 def h.db(
   ~K: Data, ~V: Data, ~eq: K -> K -> Bool, b: Bool, +p: Nat, +mask: U32,
   +lo: M.HMap<K, V>, +hi: M.HMap<K, V>, +hk: U32, +k: K
 ) -> M.HMap<K, V>:
-  M.HMap.bool(M.HMap<K, V>, b,
-    u => M.HMap.join(K, V, M.HMap.del.go(~K, ~V, ~eq, p, (mask << 1n : U32), lo, hk, k), hi),
-    u => M.HMap.join(K, V, lo, M.HMap.del.go(~K, ~V, ~eq, p, (mask << 1n : U32), hi, hk, k)))
+  M.HMap.del.step(~K, ~V, ~eq, 1n+p, mask, M.HBranch{lo, hi}, b, hk, k)
 
 # get on a bucket, as get.go sees it above the last level.
 def h.R(
@@ -4151,9 +4487,6 @@ def h.wf_del(
 
 # --- hmap laws -------------------------------------------------------------------
 
-def Laws.hmap_new_wf(K, V, hash, eq):
-  {==}
-
 def Laws.hmap_put_wf(K, V, hash, eq, refl, sound, m, wf, k, v):
   h.wf_put(~K, ~V, ~hash, ~eq, ~refl, ~sound, 32n, 1, m, k, v, wf)
 
@@ -4161,39 +4494,76 @@ def Laws.hmap_del_wf(K, V, hash, eq, m, wf, k):
   h.wf_del(~K, ~V, ~hash, ~eq, 32n, 1, m, hash(k), k, wf)
 
 def Laws.hmap_get_put_same(K, V, hash, eq, refl, m, wf, k, v):
+  +m = m
+  +k = k
+  +v = v
+  +updated = M.HMap.put(~K, ~V, ~hash, ~eq, m, k, v)
+  %h.model_eq(~K, ~V, ~hash, ~eq, updated, k) : {_ == Some{v} : Maybe<&2, V>}
   h.gp_same(~K, ~V, ~hash, ~eq, ~refl, 32n, 1, m, hash(k), k, v, {==}, wf)
 
 def Laws.hmap_get_put_other_key(K, V, hash, eq, sound, m, wf, k2, k, ne, v):
+  +m = m
+  +k = k
+  +k2 = k2
+  +v = v
+  +updated = M.HMap.put(~K, ~V, ~hash, ~eq, m, k2, v)
+  %h.model_eq(~K, ~V, ~hash, ~eq, updated, k) : {_ == M.HMap.get(~K, ~V, ~hash, ~eq, m, k) : Maybe<&2, V>}
+  %h.model_eq(~K, ~V, ~hash, ~eq, m, k) : {h.model(~K, ~V, ~hash, ~eq, updated, k) == _ : Maybe<&2, V>}
   h.gp_other(~K, ~V, ~hash, ~eq, ~sound, 32n, 1, m, hash(k2), k2, k, v, wf,
     h.ne_f(~K, ~eq, ~sound, k2, k, ne))
 
 def Laws.hmap_get_del_same(K, V, hash, eq, sound, m, wf, k):
+  +m = m
+  +k = k
+  +updated = M.HMap.del(~K, ~V, ~hash, ~eq, m, k)
+  %h.model_eq(~K, ~V, ~hash, ~eq, updated, k) : {_ == None{} : Maybe<&2, V>}
   h.gd_same(~K, ~V, ~hash, ~eq, ~sound, 32n, 1, m, hash(k), k, wf)
 
 def Laws.hmap_get_del_other_key(K, V, hash, eq, sound, m, k2, k, ne):
+  +m = m
+  +k = k
+  +k2 = k2
+  +updated = M.HMap.del(~K, ~V, ~hash, ~eq, m, k2)
+  %h.model_eq(~K, ~V, ~hash, ~eq, updated, k) : {_ == M.HMap.get(~K, ~V, ~hash, ~eq, m, k) : Maybe<&2, V>}
+  %h.model_eq(~K, ~V, ~hash, ~eq, m, k) : {h.model(~K, ~V, ~hash, ~eq, updated, k) == _ : Maybe<&2, V>}
   h.gd_other(~K, ~V, ~eq, ~sound, 32n, 1, m, hash(k2), k2, hash(k), k, h.ne_f(~K, ~eq, ~sound, k2, k, ne))
 
 def Laws.hmap_size_put_new(K, V, hash, eq, sound, m, wf, k, v, miss):
-  h.sz_put_new(~K, ~V, ~hash, ~eq, ~sound, 32n, 1, m, k, v, wf, miss)
+  +m = m
+  +k = k
+  h.sz_put_new(~K, ~V, ~hash, ~eq, ~sound, 32n, 1, m, k, v, wf, 
+    mtr(V, h.model(~K, ~V, ~hash, ~eq, m, k), M.HMap.get(~K, ~V, ~hash, ~eq, m, k), None{},
+      h.model_eq(~K, ~V, ~hash, ~eq, m, k), miss))
 
 def Laws.hmap_size_put_replace(K, V, hash, eq, m, k, v, w, hit):
-  h.sz_put_hit(~K, ~V, ~eq, 32n, 1, m, hash(k), k, v, w, hit)
+  +m = m
+  +k = k
+  h.sz_put_hit(~K, ~V, ~eq, 32n, 1, m, hash(k), k, v, w, 
+    mtr(V, h.model(~K, ~V, ~hash, ~eq, m, k), M.HMap.get(~K, ~V, ~hash, ~eq, m, k), Some{w},
+      h.model_eq(~K, ~V, ~hash, ~eq, m, k), hit))
 
 def Laws.hmap_size_del(K, V, hash, eq, m, k, w, hit):
-  h.sz_del_hit(~K, ~V, ~eq, 32n, 1, m, hash(k), k, w, hit)
+  +m = m
+  +k = k
+  h.sz_del_hit(~K, ~V, ~eq, 32n, 1, m, hash(k), k, w, 
+    mtr(V, h.model(~K, ~V, ~hash, ~eq, m, k), M.HMap.get(~K, ~V, ~hash, ~eq, m, k), Some{w},
+      h.model_eq(~K, ~V, ~hash, ~eq, m, k), hit))
 
 def Laws.hmap_size_del_missing(K, V, hash, eq, m, k, miss):
-  h.sz_del_miss(~K, ~V, ~eq, 32n, 1, m, hash(k), k, miss)
+  +m = m
+  +k = k
+  h.sz_del_miss(~K, ~V, ~eq, 32n, 1, m, hash(k), k, 
+    mtr(V, h.model(~K, ~V, ~hash, ~eq, m, k), M.HMap.get(~K, ~V, ~hash, ~eq, m, k), None{},
+      h.model_eq(~K, ~V, ~hash, ~eq, m, k), miss))
 
 def Laws.hmap_collision_get(K, V, hash, eq, refl, sound, m, wf, k1, k2, ne, same, v1, v2):
   +m1 = M.HMap.put(~K, ~V, ~hash, ~eq, m, k1, v1)
   Equal.trans(Maybe<&2, V>,
     M.HMap.get(~K, ~V, ~hash, ~eq, M.HMap.put(~K, ~V, ~hash, ~eq, m1, k2, v2), k1),
     M.HMap.get(~K, ~V, ~hash, ~eq, m1, k1), Some{v1},
-    h.gp_other(~K, ~V, ~hash, ~eq, ~sound, 32n, 1, m1, hash(k2), k2, k1, v2,
-      h.wf_put(~K, ~V, ~hash, ~eq, ~refl, ~sound, 32n, 1, m, k1, v1, wf),
-      h.ne_f(~K, ~eq, ~sound, k2, k1, ne)),
-    h.gp_same(~K, ~V, ~hash, ~eq, ~refl, 32n, 1, m, hash(k1), k1, v1, {==}, wf))
+    Laws.hmap_get_put_other_key(~K, ~V, ~hash, ~eq, ~sound, m1,
+      Laws.hmap_put_wf(~K, ~V, ~hash, ~eq, ~refl, ~sound, m, wf, k1, v1), k2, k1, ne, v2),
+    Laws.hmap_get_put_same(~K, ~V, ~hash, ~eq, ~refl, m, wf, k1, v1))
 
 def Laws.hmap_collision_size(K, V, hash, eq, refl, sound, m, wf, k1, k2, ne, same, v1, v2, miss1, miss2):
   +m1 = M.HMap.put(~K, ~V, ~hash, ~eq, m, k1, v1)
@@ -4284,19 +4654,58 @@ def ucmp_trans(
   %ucmp_nat(x, z) : {_ == LT{} : Cmp}
   ncmp_trans(U32.to_nat(x), U32.to_nat(y), U32.to_nat(z), ucmp_lt(x, y, e1), ucmp_lt(y, z, e2))
 
-def Laws.order_string_refl(x):
+def sfin(c: Cmp, rest: Cmp) -> Cmp:
+  match c:
+    case LT{}:
+      LT{}
+    case EQ{}:
+      rest
+    case GT{}:
+      GT{}
+
+# The order as a fold over every character; the shipped order stops at the first difference.
+def sord(a: String, b: String) -> Cmp:
+  match a b:
+    case SNil{} SNil{}:
+      EQ{}
+    case SNil{} SCon{h, t}:
+      LT{}
+    case SCon{h, t} SNil{}:
+      GT{}
+    case SCon{Chr{+x}, s} SCon{Chr{+y}, t}:
+      sfin(U32.cmp(x, y), sord(s, t))
+
+def sord_go(a: String, b: String, c: Cmp) -> {Order.string.go(a, b, c) == sfin(c, sord(a, b)) : Cmp}:
+  match a b c:
+    case _ _ LT{}:
+      {==}
+    case _ _ GT{}:
+      {==}
+    case SNil{} SNil{} EQ{}:
+      {==}
+    case SNil{} SCon{h, t} EQ{}:
+      {==}
+    case SCon{h, t} SNil{} EQ{}:
+      {==}
+    case SCon{Chr{+x}, s} SCon{Chr{+y}, t} EQ{}:
+      sord_go(s, t, U32.cmp(x, y))
+
+def sord_same(a: String, b: String) -> {Order.string(a, b) == sord(a, b) : Cmp}:
+  sord_go(a, b, EQ{})
+
+def sord_refl(x: String) -> {sord(x, x) == EQ{} : Cmp}:
   match x:
     case SNil{}:
       {==}
     case SCon{Chr{+c}, t}:
-      %Equal.sym(Cmp, U32.cmp(c, c), EQ{}, ucmp_refl(c)) : {Order.string.fin(_, Order.string(t, t)) == EQ{} : Cmp}
-      Laws.order_string_refl(t)
+      %Equal.sym(Cmp, U32.cmp(c, c), EQ{}, ucmp_refl(c)) : {sfin(_, sord(t, t)) == EQ{} : Cmp}
+      sord_refl(t)
 
 # One step of eq on the heads a and b, with the tails' result as ih.
 def seq.step(
   +a: U32, +b: U32, +s: String, +t: String, c: Cmp, h: {U32.cmp(a, b) == c : Cmp},
-  e: {Order.string.fin(c, Order.string(s, t)) == EQ{} : Cmp},
-  ih: {Order.string(s, t) == EQ{} : Cmp} -> {s == t : String}
+  e: {sfin(c, sord(s, t)) == EQ{} : Cmp},
+  ih: {sord(s, t) == EQ{} : Cmp} -> {s == t : String}
 ) -> {SCon{Chr{a}, s} == SCon{Chr{b}, t} : String}:
   match c:
     case LT{}:
@@ -4310,7 +4719,7 @@ def seq.step(
     case GT{}:
       ne_absurd({SCon{Chr{a}, s} == SCon{Chr{b}, t} : String}, GT{}, {==}, e)
 
-def Laws.order_string_eq(x, y, e):
+def sord_eq(x: String, y: String, e: {sord(x, y) == EQ{} : Cmp}) -> {x == y : String}:
   match x y:
     case SNil{} SNil{}:
       {==}
@@ -4319,9 +4728,9 @@ def Laws.order_string_eq(x, y, e):
     case SCon{Chr{a}, s} SNil{}:
       ne_absurd({SCon{Chr{a}, s} == SNil{} : String}, GT{}, {==}, e)
     case SCon{Chr{+a}, +s} SCon{Chr{+b}, +t}:
-      seq.step(a, b, s, t, U32.cmp(a, b), {==}, e, p => Laws.order_string_eq(s, t, p))
+      seq.step(a, b, s, t, U32.cmp(a, b), {==}, e, p => sord_eq(s, t, p))
 
-def sfin_flip(c: Cmp, -r: Cmp) -> {Order.string.fin(Laws.flip(c), Laws.flip(r)) == Laws.flip(Order.string.fin(c, r)) : Cmp}:
+def sfin_flip(c: Cmp, -r: Cmp) -> {sfin(Laws.flip(c), Laws.flip(r)) == Laws.flip(sfin(c, r)) : Cmp}:
   match c:
     case LT{}:
       {==}
@@ -4330,7 +4739,7 @@ def sfin_flip(c: Cmp, -r: Cmp) -> {Order.string.fin(Laws.flip(c), Laws.flip(r)) 
     case GT{}:
       {==}
 
-def Laws.order_string_flip(x, y):
+def sord_flip(x: String, y: String) -> {sord(y, x) == Laws.flip(sord(x, y)) : Cmp}:
   match x y:
     case SNil{} SNil{}:
       {==}
@@ -4340,58 +4749,120 @@ def Laws.order_string_flip(x, y):
       {==}
     case SCon{Chr{+a}, +s} SCon{Chr{+b}, +t}:
       %Equal.sym(Cmp, U32.cmp(b, a), Laws.flip(U32.cmp(a, b)), ucmp_flip(a, b)) :
-        {Order.string.fin(_, Order.string(t, s)) == Laws.flip(Order.string.fin(U32.cmp(a, b), Order.string(s, t))) : Cmp}
-      %Equal.sym(Cmp, Order.string(t, s), Laws.flip(Order.string(s, t)), Laws.order_string_flip(s, t)) :
-        {Order.string.fin(Laws.flip(U32.cmp(a, b)), _) == Laws.flip(Order.string.fin(U32.cmp(a, b), Order.string(s, t))) : Cmp}
-      sfin_flip(U32.cmp(a, b), Order.string(s, t))
+        {sfin(_, sord(t, s)) == Laws.flip(sfin(U32.cmp(a, b), sord(s, t))) : Cmp}
+      %Equal.sym(Cmp, sord(t, s), Laws.flip(sord(s, t)), sord_flip(s, t)) :
+        {sfin(Laws.flip(U32.cmp(a, b)), _) == Laws.flip(sfin(U32.cmp(a, b), sord(s, t))) : Cmp}
+      sfin_flip(U32.cmp(a, b), sord(s, t))
 
 # One step of transitivity on the heads a < b < c, with the tails' result as ih.
 def strans.step(
   +a: U32, +b: U32, +c: U32, -s: String, -t: String, -u: String, c1: Cmp, c2: Cmp,
   h1: {U32.cmp(a, b) == c1 : Cmp}, h2: {U32.cmp(b, c) == c2 : Cmp},
-  e1: {Order.string.fin(c1, Order.string(s, t)) == LT{} : Cmp},
-  e2: {Order.string.fin(c2, Order.string(t, u)) == LT{} : Cmp},
-  ih: {Order.string(s, t) == LT{} : Cmp} -> {Order.string(t, u) == LT{} : Cmp} -> {Order.string(s, u) == LT{} : Cmp}
-) -> {Order.string.fin(U32.cmp(a, c), Order.string(s, u)) == LT{} : Cmp}:
+  e1: {sfin(c1, sord(s, t)) == LT{} : Cmp},
+  e2: {sfin(c2, sord(t, u)) == LT{} : Cmp},
+  ih: {sord(s, t) == LT{} : Cmp} -> {sord(t, u) == LT{} : Cmp} -> {sord(s, u) == LT{} : Cmp}
+) -> {sfin(U32.cmp(a, c), sord(s, u)) == LT{} : Cmp}:
   match c1 c2:
     case LT{} LT{}:
-      %Equal.sym(Cmp, U32.cmp(a, c), LT{}, ucmp_trans(a, b, c, h1, h2)) : {Order.string.fin(_, Order.string(s, u)) == LT{} : Cmp}
+      %Equal.sym(Cmp, U32.cmp(a, c), LT{}, ucmp_trans(a, b, c, h1, h2)) : {sfin(_, sord(s, u)) == LT{} : Cmp}
       {==}
     case LT{} EQ{}:
       +ebc = ucmp_eq(b, c, h2)
       +eac = rw(U32, w => {U32.cmp(a, w) == LT{} : Cmp}, c, b, Equal.sym(U32, b, c, ebc), h1)
-      %Equal.sym(Cmp, U32.cmp(a, c), LT{}, eac) : {Order.string.fin(_, Order.string(s, u)) == LT{} : Cmp}
+      %Equal.sym(Cmp, U32.cmp(a, c), LT{}, eac) : {sfin(_, sord(s, u)) == LT{} : Cmp}
       {==}
     case EQ{} LT{}:
       +eab = ucmp_eq(a, b, h1)
       +eac = rw(U32, w => {U32.cmp(w, c) == LT{} : Cmp}, a, b, eab, h2)
-      %Equal.sym(Cmp, U32.cmp(a, c), LT{}, eac) : {Order.string.fin(_, Order.string(s, u)) == LT{} : Cmp}
+      %Equal.sym(Cmp, U32.cmp(a, c), LT{}, eac) : {sfin(_, sord(s, u)) == LT{} : Cmp}
       {==}
     case EQ{} EQ{}:
       +eca = Equal.sym(U32, a, c, Equal.trans(U32, a, b, c, ucmp_eq(a, b, h1), ucmp_eq(b, c, h2)))
       +eac = rw(U32, w => {U32.cmp(a, w) == EQ{} : Cmp}, c, a, eca, ucmp_refl(a))
-      %Equal.sym(Cmp, U32.cmp(a, c), EQ{}, eac) : {Order.string.fin(_, Order.string(s, u)) == LT{} : Cmp}
+      %Equal.sym(Cmp, U32.cmp(a, c), EQ{}, eac) : {sfin(_, sord(s, u)) == LT{} : Cmp}
       ih(e1, e2)
     case GT{} _:
-      lt_absurd({Order.string.fin(U32.cmp(a, c), Order.string(s, u)) == LT{} : Cmp}, GT{}, {==}, e1)
+      lt_absurd({sfin(U32.cmp(a, c), sord(s, u)) == LT{} : Cmp}, GT{}, {==}, e1)
     case _ GT{}:
-      lt_absurd({Order.string.fin(U32.cmp(a, c), Order.string(s, u)) == LT{} : Cmp}, GT{}, {==}, e2)
+      lt_absurd({sfin(U32.cmp(a, c), sord(s, u)) == LT{} : Cmp}, GT{}, {==}, e2)
 
-def Laws.order_string_trans(x, y, z, e1, e2):
+def sord_trans(x: String, y: String, z: String, e1: {sord(x, y) == LT{} : Cmp}, e2: {sord(y, z) == LT{} : Cmp}) -> {sord(x, z) == LT{} : Cmp}:
   match x y z:
     case SNil{} SNil{} _:
-      lt_absurd({Order.string(SNil{}, z) == LT{} : Cmp}, EQ{}, {==}, e1)
+      lt_absurd({sord(SNil{}, z) == LT{} : Cmp}, EQ{}, {==}, e1)
     case SCon{Chr{a}, s} SNil{} _:
-      lt_absurd({Order.string(SCon{Chr{a}, s}, z) == LT{} : Cmp}, GT{}, {==}, e1)
+      lt_absurd({sord(SCon{Chr{a}, s}, z) == LT{} : Cmp}, GT{}, {==}, e1)
     case SNil{} SCon{Chr{b}, t} SNil{}:
-      lt_absurd({Order.string(SNil{}, SNil{}) == LT{} : Cmp}, GT{}, {==}, e2)
+      lt_absurd({sord(SNil{}, SNil{}) == LT{} : Cmp}, GT{}, {==}, e2)
     case SCon{Chr{a}, s} SCon{Chr{b}, t} SNil{}:
-      lt_absurd({Order.string(SCon{Chr{a}, s}, SNil{}) == LT{} : Cmp}, GT{}, {==}, e2)
+      lt_absurd({sord(SCon{Chr{a}, s}, SNil{}) == LT{} : Cmp}, GT{}, {==}, e2)
     case SNil{} SCon{Chr{b}, t} SCon{Chr{c}, u}:
       {==}
     case SCon{Chr{+a}, +s} SCon{Chr{+b}, +t} SCon{Chr{+c}, +u}:
       strans.step(a, b, c, s, t, u, U32.cmp(a, b), U32.cmp(b, c), {==}, {==}, e1, e2,
-        p => q => Laws.order_string_trans(s, t, u, p, q))
+        p => q => sord_trans(s, t, u, p, q))
+
+def Laws.order_string_refl(x):
+  +x = x
+  %Equal.sym(Cmp, Order.string(x, x), sord(x, x), sord_same(x, x)) : {_ == EQ{} : Cmp}
+  sord_refl(x)
+
+def Laws.order_string_eq(x, y, e):
+  +x = x
+  +y = y
+  sord_eq(x, y, (%sord_same(x, y) : {_ == EQ{} : Cmp} e))
+
+def Laws.order_string_flip(x, y):
+  +x = x
+  +y = y
+  %Equal.sym(Cmp, Order.string(y, x), sord(y, x), sord_same(y, x)) : {_ == Laws.flip(Order.string(x, y)) : Cmp}
+  %Equal.sym(Cmp, Order.string(x, y), sord(x, y), sord_same(x, y)) : {sord(y, x) == Laws.flip(_) : Cmp}
+  sord_flip(x, y)
+
+def Laws.order_string_trans(x, y, z, e1, e2):
+  +x = x
+  +y = y
+  +z = z
+  %Equal.sym(Cmp, Order.string(x, z), sord(x, z), sord_same(x, z)) : {_ == LT{} : Cmp}
+  sord_trans(x, y, z, (%sord_same(x, y) : {_ == LT{} : Cmp} e1), (%sord_same(y, z) : {_ == LT{} : Cmp} e2))
+
+# add on a key that is present is put with the value it holds, and is put otherwise.
+def omap_add_put.step(
+  ~K: Data, ~V: Data, ~cmp: K -> K -> Cmp, c: Cmp,
+  +s: U32, +key: K, +val: V, +lo: O.OMap<K, V>, +hi: O.OMap<K, V>, +k: K, +v: V,
+  il: {O.OMap.add(~K, ~V, ~cmp, lo, k, v) == O.OMap.put(~K, ~V, ~cmp, lo, k, Maybe.default(&2, V, O.OMap.get(~K, ~V, ~cmp, lo, k), v)) : O.OMap<K, V>},
+  ih: {O.OMap.add(~K, ~V, ~cmp, hi, k, v) == O.OMap.put(~K, ~V, ~cmp, hi, k, Maybe.default(&2, V, O.OMap.get(~K, ~V, ~cmp, hi, k), v)) : O.OMap<K, V>}
+) -> {
+  O.OMap.insert(~K, ~V, ~cmp, O.OBin{s, key, val, lo, hi}, c, k, v, False{})
+  == O.OMap.insert(~K, ~V, ~cmp, O.OBin{s, key, val, lo, hi}, c, k,
+    Maybe.default(&2, V, O.OMap.get.go(~K, ~V, ~cmp, O.OBin{s, key, val, lo, hi}, c, k), v), True{})
+  : O.OMap<K, V>}:
+  match c:
+    case LT{}:
+      Equal.cong(O.OMap<K, V>, O.OMap<K, V>, t => O.OMap.balance(K, V, key, val, t, hi), O.OMap.add(~K, ~V, ~cmp, lo, k, v),
+        O.OMap.put(~K, ~V, ~cmp, lo, k, Maybe.default(&2, V, O.OMap.get(~K, ~V, ~cmp, lo, k), v)), il)
+    case EQ{}:
+      {==}
+    case GT{}:
+      Equal.cong(O.OMap<K, V>, O.OMap<K, V>, t => O.OMap.balance(K, V, key, val, lo, t), O.OMap.add(~K, ~V, ~cmp, hi, k, v),
+        O.OMap.put(~K, ~V, ~cmp, hi, k, Maybe.default(&2, V, O.OMap.get(~K, ~V, ~cmp, hi, k), v)), ih)
+
+def omap_add_put(
+  ~K: Data, ~V: Data, ~cmp: K -> K -> Cmp, m: O.OMap<K, V>, +k: K, +v: V
+) -> {O.OMap.add(~K, ~V, ~cmp, m, k, v) == O.OMap.put(~K, ~V, ~cmp, m, k, Maybe.default(&2, V, O.OMap.get(~K, ~V, ~cmp, m, k), v)) : O.OMap<K, V>}:
+  match m:
+    case O.OTip{}:
+      {==}
+    case O.OBin{+s, +key, +val, +lo, +hi}:
+      omap_add_put.step(~K, ~V, ~cmp, cmp(k, key), s, key, val, lo, hi, k, v,
+        omap_add_put(~K, ~V, ~cmp, lo, k, v), omap_add_put(~K, ~V, ~cmp, hi, k, v))
 
 def Laws.order_string_fixtures():
   {==}
+
+def Laws.aheap_trace(T, le, trans, total, w, ops, fits):
+  Trace.trace(~T, ~le, ~trans, ~total, ~w, ops, fits)
+
+def Laws.aheap_drain(T, le, trans, total, w, ops, fits):
+  Drain.finish(~T, ~le, ~trans, ~total, ~w, History.run(~T, ~le, ~w, ops), History.count(T, ops),
+    History.pushed(~T, ~w, ops), Trace.trace(~T, ~le, ~trans, ~total, ~w, ops, fits))

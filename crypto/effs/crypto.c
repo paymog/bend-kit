@@ -26,12 +26,15 @@ static Term crypto_words(Env e, const unsigned char* p, u64 n) {
   }
   Term a = blk_new(e, false, d, 0, 1, &zero);
   u64  l = blk_loc(e.mem, a);
-  for (u64 k = 0; k < w; k += 1) {
+  for (u64 k = 0; k < n / 4; k += 1, p += 4) {
+    blk_write(e.mem, false, l, (u32)k, (u32)p[0] | (u32)p[1] << 8 | (u32)p[2] << 16 | (u32)p[3] << 24);
+  }
+  if (n % 4) {
     u32 x = 0;
-    for (u64 j = 0; j < 4 && 4 * k + j < n; j += 1) {
-      x |= (u32)p[4 * k + j] << (8 * j);
+    for (u64 j = 0; j < n % 4; j += 1) {
+      x |= (u32)p[j] << (8 * j);
     }
-    blk_write(e.mem, false, l, (u32)k, x);
+    blk_write(e.mem, false, l, (u32)(n / 4), x);
   }
   return io_tup(e, (Term)n, a);
 }
@@ -43,8 +46,17 @@ static unsigned char* crypto_words_octets(Env e, Term a, u64 n, u64* len, bool* 
   *len   = b ? 0 : n;
   unsigned char* buf = io_mem(malloc(*len + 1));
   u64            l   = b ? 0 : blk_loc(H, a);
-  for (u64 i = 0; i < *len; i += 1) {
-    buf[i] = (unsigned char)(blk_read(H, false, l, (u32)(i / 4)) >> (8 * (i % 4)));
+  unsigned char* p   = buf;
+  for (u64 i = 0; i < *len / 4; i += 1, p += 4) {
+    u32 x = (u32)blk_read(H, false, l, (u32)i);
+    p[0]  = (unsigned char)x;
+    p[1]  = (unsigned char)(x >> 8);
+    p[2]  = (unsigned char)(x >> 16);
+    p[3]  = (unsigned char)(x >> 24);
+  }
+  u32 last = *len % 4 ? (u32)blk_read(H, false, l, (u32)(*len / 4)) : 0;
+  for (u64 j = 0; j < *len % 4; j += 1) {
+    p[j] = (unsigned char)(last >> (8 * j));
   }
   term_drop(e, a);
   return buf;
@@ -583,6 +595,44 @@ static void* crypto_jwk(int kind, const unsigned char* a, u64 an, const unsigned
   return crypto_lib.d2i_pub(NULL, &p, (long)n);
 }
 
+// The last public key that parsed, with its input octets. OpenSSL takes longer to parse a key than to verify with it.
+// Only the loop thread uses it.
+static struct {
+  void*          key;
+  unsigned char* id;
+  u64            an;
+  u64            bn;
+  int            kind;
+  bool           jwk;
+} crypto_pub;
+
+// The key of a PEM, or of JWK parts a and b, if it is of this kind; else NULL. The cache owns it.
+static void* crypto_pub_key(int kind, bool jwk, const unsigned char* a, u64 an, const unsigned char* b, u64 bn) {
+  if (crypto_pub.key != NULL && crypto_pub.kind == kind && crypto_pub.jwk == jwk && crypto_pub.an == an && crypto_pub.bn == bn
+      && memcmp(crypto_pub.id, a, an) == 0 && (bn == 0 || memcmp(crypto_pub.id + an, b, bn) == 0)) {
+    return crypto_pub.key;
+  }
+  void* k = jwk ? crypto_jwk(kind, a, an, b, bn) : crypto_pem(a, an, false);
+  if (!crypto_pk_kind(k, kind)) {
+    crypto_lib.pkey_free(k);
+    return NULL;
+  }
+  unsigned char* id = io_mem(malloc(an + bn + 1));
+  memcpy(id, a, an);
+  if (bn > 0) {
+    memcpy(id + an, b, bn);
+  }
+  crypto_lib.pkey_free(crypto_pub.key);
+  free(crypto_pub.id);
+  crypto_pub.key  = k;
+  crypto_pub.id   = id;
+  crypto_pub.an   = an;
+  crypto_pub.bn   = bn;
+  crypto_pub.kind = kind;
+  crypto_pub.jwk  = jwk;
+  return k;
+}
+
 // PKCS#1 v1.5 for RSA; ECDSA gives DER, turned into raw r || s. *o is always malloc'd; the caller frees it.
 static bool crypto_sign(void* k, int kind, const char* alg, const unsigned char* d, u64 dn, unsigned char** o, size_t* on) {
   void*  ctx  = crypto_lib.md_ctx_new();
@@ -686,8 +736,8 @@ static Term crypto_verify_run(Env e, Term* f, int kind, bool jwk) {
   } else if (!crypto_load()) {
     t = io_fail(e, ENOENT, CRYPTO_MISSING);
   } else {
-    void* k = jwk ? crypto_jwk(kind, a, an, b, bn) : crypto_pem(a, an, false);
-    int   r = crypto_pk_kind(k, kind) ? crypto_verify(k, kind, alg, d, dn, s, sn) : -2;
+    void* k = crypto_pub_key(kind, jwk, a, an, b, bn);
+    int   r = k != NULL ? crypto_verify(k, kind, alg, d, dn, s, sn) : -2;
     if (r == -2) {
       t = io_fail(e, EINVAL, jwk ? (kind == CRYPTO_RSA ? "jwk must give an RSA n of at least 2048 bits and an odd e >= 3"
                                                        : "jwk must give 32-octet x and y of a P-256 point")
@@ -698,7 +748,6 @@ static Term crypto_verify_run(Env e, Term* f, int kind, bool jwk) {
     } else {
       t = io_done(e, term_pak(r ? CID(True) : CID(False), 0));
     }
-    crypto_lib.pkey_free(k);
     crypto_lib.err_clear();
   }
   free(alg);

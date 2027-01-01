@@ -1,13 +1,14 @@
 # unicode
 
-Unicode **17.0.0** in pure Bend: general category, canonical combining class, NFC and NFD (UAX #15), full case folding, and extended grapheme clusters (UAX #29).
+Unicode **17.0.0** in pure Bend: general category, canonical combining class, NFC, NFD, and NFKD (UAX #15), full case folding, and extended grapheme clusters (UAX #29).
 
 ```bend
-import bend-kit-unicode@0.1.0.0/unicode.bend as U
+import bend-kit-unicode@0.1.1.0/unicode.bend as U
 
 U.category('A')                # "Lu"
 U.nfc("e\u{301}")              # "é"
 U.nfd("é")                     # "e\u{301}"
+U.nfkd("ﬁ²")                   # "fi2"
 U.fold("Straße")               # "strasse"
 U.graphemes("e\u{301}x")       # ["e\u{301}", "x"]
 ```
@@ -29,4 +30,4 @@ python3 unicode/gen.py          # downloads the UCD to unicode/ucd/ and writes t
 python3 unicode/conformance.py  # the official tests, in a native build (about a minute)
 ```
 
-`conformance.py` runs every line of `NormalizationTest.txt` for NFC and NFD. It also checks code points not listed in Part 1: each must be its own NFC and NFD. It runs every line of `GraphemeBreakTest.txt`. On 17.0.0 all three report 0 failures. `LAWS.bend` holds a sample of those lines.
+`conformance.py` runs every line of `NormalizationTest.txt` for NFC, NFD, and NFKD. It also checks code points not listed in Part 1: each must be its own NFC, NFD, and NFKD. It runs every line of `GraphemeBreakTest.txt`. On 17.0.0 all three report 0 failures. `LAWS.bend` holds a sample of those lines.

@@ -3,10 +3,11 @@
 Dependency plans for builds and task graphs. `plan` gives the dependency closure of the requested targets in an order where every prerequisite comes first, or says which node is missing or which cycle blocks the plan. `invalidate` finds what an input change makes stale, and `exec` decides which nodes run, which are reused, and which are skipped. `build` runs real commands on top of them. `LAWS.bend` states these properties for every graph, and `PROOF.bend` proves them.
 
 ```bend
-import bend-kit-planner@0.5.1.3/planner.bend as P
+import bend-kit-planner@0.9.3.0/pure.bend as P
 ```
 
-It imports `bend-kit-bytes@0.3.3.3`, `bend-kit-hash@0.3.2.4`, `bend-kit-files@0.4.0.3`, `bend-kit-process@0.5.2.4`, and `bend-kit-collections@0.1.6.0`.
+`pure.bend` contains the planning and scheduling models. It imports `bend-kit-collections@0.4.2.0`.
+`planner.bend` contains the build runner. It imports `pure.bend`, `bend-kit-bytes@0.4.6.0`, `bend-kit-hash@0.4.6.0`, `bend-kit-files@0.6.5.0`, `bend-kit-process@0.8.5.0`, and `bend-kit-collections@0.4.2.0`.
 
 ## Example
 
@@ -14,7 +15,7 @@ Build `app` from `lib`. A second build reuses both; a change to `lib.c` rebuilds
 
 ```bend
 import Base
-import bend-kit-planner@0.5.1.3/planner.bend as P
+import bend-kit-planner@0.9.3.0/planner.bend as P
 
 def tasks() -> List<&2, P.Task>:
   [P.Task{"app", ["lib"], ["cc", "-o", "app", "main.c", "lib.o"], ["main.c"]},
@@ -59,12 +60,12 @@ The pure core is generic. A node id has any `Data` type `K` with an equality tes
 
 ## API
 
-Import `planner.bend` as `P`. The pure functions take `~K` and `~eq` as templates, as in `P.plan(~String, ~String.eq, g, ts)`.
+Import `pure.bend` as `P`. The pure functions take `~K` and `~eq` as templates, as in `P.plan(~String, ~String.eq, g, ts)`.
 
 | def | result |
 |---|---|
 | `plan(g, ts)` | `Done{p}`: the closure of `ts` in dependency order, each node once; or `Fail{e}` |
-| `plan.fast(~cmp, g, ts)` | the same answer as `plan`, with sets and the graph in ordered maps keyed by `cmp` |
+| `plan.fast(~cmp, g, ts)` | the same answer as `plan`, with an ordered map from keys to numbered nodes and arrays for the open and finished sets |
 | `invalidate(p, g, changed)` | the stale nodes of `p`, latest first |
 | `invalidate.fast(~cmp, p, g, changed)` | the same answer as `invalidate`, with indexed lookups |
 | `decide(g, stale, st, x)` | `Run{}`, `Mark{status}`, or `Pass{}` for node `x` in state `st` |
@@ -82,7 +83,7 @@ Import `planner.bend` as `P`. The pure functions take `~K` and `~eq` as template
 | `Cycle{path}` | each node of `path` requires the next, and the last is the first, as in `["a", "b", "a"]` |
 | `Refused{}` | the candidate failed the check; a planner bug |
 
-The build layer fixes `K` to `String`.
+Import `planner.bend` for the build runner. It fixes `K` to `String`. An `Outcome` uses the `Status` type from `pure.bend`.
 
 | def | result |
 |---|---|
@@ -133,11 +134,11 @@ The build layer fixes `K` to `String`.
 | `par_total` | with room for one command, a run that ends with nothing running gives every node of `p` a status |
 | `par_index` | for a total order `cmp` that agrees with `eq`, `par.fast` runs as `par` and its status index stays exact |
 
-Every law takes `eq` as sound: `eq(x, y)` gives `x == y`. The completeness and parallel laws also take it as reflexive: `eq(x, x)`. `String.eq` is both. The `exec_` and `par_` laws hold for any node list, not only a plan, and the `par_` laws hold for every order in which commands finish. The fixture laws check the same functions on a diamond, a cycle, and a missing node.
+Every law takes `eq` as sound: `eq(x, y)` gives `x == y`. The completeness and parallel laws also take it as reflexive: `eq(x, x)`. `String.eq` is both. The `exec_` and `par_` laws hold for any node list, not only a plan, and the `par_` laws hold for every order in which commands finish. The fixtures in `fixtures.bend` check the same functions on a diamond, a cycle, and a missing node.
 
 ## Trust boundary
 
-The proofs cover the pure core. They do not cover hashing, the disk, or the commands.
+The laws and proofs import `pure.bend`, not `planner.bend`. They do not cover hashing, the disk, or the commands.
 
 - **Declared dependencies.** Reuse is safe only when each task declares every task whose output it reads, and lists every source file it reads in `inputs`. A read that the declarations miss is not tracked.
 - **Inputs are sources.** `build` hashes all inputs before it runs a command. List only files that no task writes; an edge to the task that writes a file covers that file.
@@ -148,8 +149,8 @@ The proofs cover the pure core. They do not cover hashing, the disk, or the comm
 
 ## Limits
 
-- `plan.fast` and `invalidate.fast` take O(n log n) comparisons, and `build` uses them. A plan of 1,000 nodes takes about 7 ms. See [bench/README.md](bench/README.md).
-- `build` runs through `par.fast` and looks up tasks, stamps, and command output in ordered maps, so a build of n tasks takes O(n log n) comparisons outside the commands. The run model on 1,000 nodes takes about 10 ms.
+- `plan.fast` and `invalidate.fast` take O(n log n) comparisons. A plan of 1,000 nodes takes about 1.1 ms. See [bench/README.md](bench/README.md).
+- `build` shares one graph index across planning, invalidation and scheduling. It looks up tasks, stamps, and command output in ordered maps, so a build of n tasks takes O(n log n) comparisons outside the commands. Planning and running the parallel model on 1,000 nodes takes about 2.8 ms.
 - `plan`, `invalidate`, `exec`, and `par` are the list models that the laws speak about. They take O(n²) comparisons. `exec` has no indexed version, because `build` does not use it.
 - A task id is printable ASCII and not empty, because the stamps file holds one id per line.
 

@@ -1,8 +1,8 @@
 # Planner benchmark: the parallel run model on the planned graph, Bend only (see README.md).
 import Base
 import ../../time/time.bend as Time
-import ../planner.bend as P
-import bend-kit-collections@0.1.6.0/order.bend as Order
+import ../pure.bend as P
+import bend-kit-collections@0.4.2.0/order.bend as Order
 
 def id(+i: U32) -> String:
   "n" ++ U32.show(i)
@@ -51,10 +51,10 @@ def pool.sum(fp: P.FPool<String>) -> U32:
     case P.FPool{P.Pool{st, running, log}, si}:
       built(st, 0)
 
-def run.par(+g: List<&2, P.Node<String>>, r: Result<&2, &2, P.Error<String>, List<&2, String>>) -> U32:
+def run.par(gi: P.GraphIndex(String), r: Result<&2, &2, P.Error<String>, List<&2, String>>) -> U32:
   match r:
     case Done{+p}:
-      pool.sum(P.par.fast(~String, ~String.eq, ~Order.string, fins(p), p, P.gidx(~String, ~Order.string, g), P.idx(~String, ~Order.string, p), 4n, P.lift(~String, ~Order.string, P.Pool{Nil{}, Nil{}, Nil{}})))
+      pool.sum(P.par.fast(~String, ~String.eq, ~Order.string, fins(p), p, gi, P.idx(~String, ~Order.string, p), 4n, P.lift(~String, ~Order.string, P.Pool{Nil{}, Nil{}, Nil{}})))
     case Fail{e}:
       0
 
@@ -63,7 +63,9 @@ def rounds(k: Nat, +g: List<&2, P.Node<String>>, acc: U32) -> U32:
     case 0n:
       acc
     case 1n+m:
-      rounds(m, g, (acc + run.par(g, P.plan.fast(~String, ~String.eq, ~Order.string, g, ["n0"])) : U32))
+      +gi = P.gidx(~String, ~Order.string, g)
+      plan = P.plan.indexed(~String, ~String.eq, ~Order.string, List.length(&2, P.Node<String>, g), gi, ["n0"])
+      rounds(m, g, (acc + run.par(gi, plan) : U32))
 
 def arg(args: List<&1, String>) -> U32:
   match args:

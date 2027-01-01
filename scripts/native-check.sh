@@ -47,6 +47,8 @@ for d in "$@"; do
       awk '/^typedef struct \{ u32 id; void\* ptr; \} SqliteSlot;/{on=1} /^static Term sqlite_unit/{on=0} on' effs/sqlite.c > "$out/sqlite_reg.h"
       cc -Wall -Wextra -Werror -O2 -I"$out" registry_check.c -o "$out/registry_check"
       "$out/registry_check"
+      bend slow-check.bend -o "$out/slow-check"
+      "$out/slow-check"
     fi
   )
   rm -rf "$out"

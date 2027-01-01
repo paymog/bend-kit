@@ -1,7 +1,7 @@
 # Retry-safe commands: deduplicate by command id, replay recorded results, and commit keyed rows, record, and outbox in one SQLite transaction. Source: https://github.com/paymog/bend-kit/tree/main/commands
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-sqlite@0.1.0.1/sqlite.bend as Sqlite
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
+import bend-kit-sqlite@0.1.2.0/sqlite.bend as Sqlite
 import ./model.bend as M
 
 # ---- IO that can fail with a SQLite error
@@ -85,14 +85,6 @@ def column(+s: U32, i: U32) -> Run(Bytes.Bytes):
 def bind(+s: U32, i: U32, b: Bytes.Bytes) -> Run(Unit):
   Bytes.Bytes{n, w} = b
   Sqlite.stmt.bind.blob(s, i, n, w)
-
-def same.of(r: Bytes.Bytes & Bytes.Bytes & Bool) -> Bool:
-  (a, b, ok) = r
-  ok
-
-# The payload comparison that handle gives step: every byte, NUL included.
-def same(a: Bytes.Bytes, b: Bytes.Bytes) -> Bool:
-  same.of(Bytes.eq(a, b))
 
 # ---- the store
 
@@ -295,27 +287,19 @@ def rows.put(rs: List<Row>, +save: U32, +del: U32) -> Run(Unit):
         row.put(v, save, del, k)
         rows.put(rest, save, del)
 
+def persist.then(r: Run(Unit), next: Unit -> Run(M.Reply<Bytes.Bytes>)) -> Run(M.Reply<Bytes.Bytes>):
+  Run.bind(Unit, M.Reply<Bytes.Bytes>, r, next)
+
+def persist.done(reply: M.Reply<Bytes.Bytes>) -> Run(M.Reply<Bytes.Bytes>):
+  Run.pure(M.Reply<Bytes.Bytes>, reply)
+
 # Applies a step inside the open transaction, then commits it.
 def written(
   w: M.Step<List<Row>, Bytes.Bytes, Bytes.Bytes, Bytes.Bytes>, +commit: U32, +save: U32, +del: U32, +keep: U32, +emit: U32, +id: String
 ) -> Run(M.Reply<Bytes.Bytes>):
-  match w:
-    case M.Write{rs, rec, reply, es}:
-      do Run<M.Reply<Bytes.Bytes>>:
-        rows.put(rs, save, del)
-        seen.put(rec, keep, id)
-        outbox.put(es, emit, id)
-        exec(commit)
-        return reply
-    case M.Note{rec, reply}:
-      do Run<M.Reply<Bytes.Bytes>>:
-        seen.put(rec, keep, id)
-        exec(commit)
-        return reply
-    case M.Keep{reply}:
-      do Run<M.Reply<Bytes.Bytes>>:
-        exec(commit)
-        return reply
+  M.persist(~List<Row>, ~Bytes.Bytes, ~Bytes.Bytes, ~Bytes.Bytes, ~U32, ~(a => Run(a)),
+    ~persist.then, ~persist.done, ~(rs => s => d => rows.put(rs, s, d)), ~(rec => k => name => seen.put(rec, k, name)),
+    ~(es => e => name => outbox.put(es, e, name)), ~(c => exec(c)), w, commit, save, del, keep, emit, id)
 
 def handle.new(
   ~keys: Bytes.Bytes -> Read,
@@ -325,7 +309,7 @@ def handle.new(
   (p, p2) = pp
   do Run<M.Reply<Bytes.Bytes>>:
     rs : List<Row> <- rows.read(keys(p), range, read)
-    written(M.step(~List<Row>, ~Bytes.Bytes, ~Bytes.Bytes, ~Bytes.Bytes, ~same, ~Bytes.clone, ~Bytes.clone, ~decide, None{}, rs, p2, at), commit, save, del, keep, emit, id)
+    written(M.step(~List<Row>, ~Bytes.Bytes, ~Bytes.Bytes, ~Bytes.Bytes, ~M.same, ~Bytes.clone, ~Bytes.clone, ~decide, None{}, rs, p2, at), commit, save, del, keep, emit, id)
 
 # A duplicate reads no rows: step ignores them when found is Some.
 def handle.found(
@@ -338,7 +322,7 @@ def handle.found(
     case None{}:
       handle.new(~keys, ~decide, Bytes.clone(payload), range, read, at, commit, save, del, keep, emit, id)
     case Some{rec}:
-      written(M.step(~List<Row>, ~Bytes.Bytes, ~Bytes.Bytes, ~Bytes.Bytes, ~same, ~Bytes.clone, ~Bytes.clone, ~decide, Some{rec}, Nil{}, payload, at), commit, save, del, keep, emit, id)
+      written(M.step(~List<Row>, ~Bytes.Bytes, ~Bytes.Bytes, ~Bytes.Bytes, ~M.same, ~Bytes.clone, ~Bytes.clone, ~decide, Some{rec}, Nil{}, payload, at), commit, save, del, keep, emit, id)
 
 def handle.txn(
   ~keys: Bytes.Bytes -> Read,

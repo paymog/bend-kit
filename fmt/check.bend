@@ -1,5 +1,6 @@
 import Base
 import ./fmt.bend as Fmt
+import ./fixtures.bend as Fx
 
 def f32(x: U32) -> F32:
   match x:
@@ -32,3 +33,4 @@ def main() -> IO(Unit):
     IO.print(Fmt.Fmt.format("{} of {}", ["3", "7"]))
     IO.print(Fmt.F32.shortest(f32(2139095039)))
     IO.print("round-trip failures in 5000 words: " ++ U32.show(bad(5000n, 1, 0)))
+    Fx.run()

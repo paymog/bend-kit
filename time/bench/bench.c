@@ -15,23 +15,33 @@ static double now_ms(void) {
   return ts.tv_sec * 1e3 + ts.tv_nsec / 1e6;
 }
 
-int main(void) {
-  double   start = now_ms();
-  uint32_t chk   = 0;
-  long long t    = T0;
-  for (int i = 0; i < N; i++) {
-    time_t    tt = (time_t)t;
-    struct tm tm;
-    char      s[64];
-    gmtime_r(&tt, &tm);
-    size_t n = strftime(s, sizeof s, "%Y-%m-%dT%H:%M:%SZ", &tm);
-    struct tm back = {0};
-    strptime(s, "%Y-%m-%dT%H:%M:%SZ", &back);
-    uint32_t sum = 0;
-    for (size_t j = 0; j < n; j++) sum += (unsigned char)s[j];
-    chk += sum + (uint32_t)(int64_t)timegm(&back);
-    t += STEP;
+static size_t stamp(int i, char *s) {
+  time_t tt = T0 + i * STEP;
+  struct tm tm;
+  gmtime_r(&tt, &tm);
+  return strftime(s, 64, "%Y-%m-%dT%H:%M:%SZ", &tm);
+}
+
+int main(int argc, char **argv) {
+  double start;
+  uint32_t chk = 0;
+  if (argc == 2 && strcmp(argv[1], "parse") == 0) {
+    char inputs[N][64];
+    for (int i = 0; i < N; i++) stamp(i, inputs[i]);
+    start = now_ms();
+    for (int i = 0; i < N; i++) {
+      struct tm back = {0};
+      strptime(inputs[i], "%Y-%m-%dT%H:%M:%SZ", &back);
+      chk += (uint32_t)timegm(&back);
+    }
+  } else {
+    start = now_ms();
+    for (int i = 0; i < N; i++) {
+      char s[64];
+      size_t n = stamp(i, s);
+      for (size_t j = 0; j < n; j++) chk += (unsigned char)s[j];
+    }
   }
-  printf("trip\t%.3f\t%u\n", now_ms() - start, chk);
+  printf("%.3f\t%u\n", now_ms() - start, chk);
   return 0;
 }

@@ -8,7 +8,7 @@ This runs byte-buffer operations in two Bend layouts and five other languages.
 ## Run
 
 ```sh
-python3 run.py      # 3 runs per variant, median; Python and Bend String run once
+python3 run.py      # 3 runs per variant, best; Python and Bend String run once
 python3 run.py 5    # 5 runs
 python3 run.py 1 --small  # check every supported op with small inputs
 python3 run.py 3 --small --log2-size 8 --batch   # 256 B
@@ -17,23 +17,23 @@ python3 run.py 3 --small --log2-size 16 --batch  # 64 KiB
 python3 run.py 3 --small --log2-size 20 --batch  # 1 MiB
 ```
 
-You need `bend`, `clang`, `rustc`, `go`, `bun`, `node`, and `python3`. Binaries go to `out/`, which git ignores. The run takes about a minute. It exits non-zero if any build fails, or if the variants that run at 256 MiB disagree on a checksum.
+You need `bend`, `clang`, `rustc`, `go`, `bun`, `node`, and `python3`. Binaries go to `out/`, which git ignores. Each timed operation runs in a fresh process. It exits non-zero if any build fails, or if the variants that run at 256 MiB disagree on a checksum.
 
 `--small` uses a 64 KiB buffer in every language, 256 random reads, and build sizes of 256 and 1024 bytes. It does not scale the String times. It checks the String checksums against the other languages for all six operations that String supports. The default inputs and table format stay unchanged.
 
 The baseline programs and `packed.bend` accept `log2(N) reads build1 build2`. `string.bend` accepts only `log2(N)`. The runner passes these arguments before each operation starts its timer.
 
-`--log2-size` selects the same buffer size for every variant (8 through 28). It does not scale String times. Use `--small` with it to select 256 random reads and build sizes of 256 and 1024 bytes. Without `--small`, the default read count and build sizes stay unchanged. Selected-size tables show milliseconds with six decimal places and omit ratios because a timer can report zero. These commands check all supported operations, including the extra packed sums and SWAR search. The runner compares each checksum with the corresponding baseline checksum.
+`--log2-size` selects the same buffer size for every variant (8 through 28). It does not scale String times. Use `--small` with it to select 256 random reads and build sizes of 256 and 1024 bytes. Without `--small`, the default read count and build sizes stay unchanged. Selected-size tables show milliseconds with six decimal places and omit ratios because a timer can report zero. These commands check all supported operations, including the packed bytewise sum. The runner compares each checksum with the corresponding baseline checksum.
 
 `--batch` runs 32 warmup operations before each timed batch. It starts with 32 measured operations, then raises the count until every batch takes at least 5 ms. Calibration targets 10 ms and discards shorter batches. Each variant uses one count for all its operations. It repeats Python and Bend String as often as the other variants. The output records the count, median total batch time, median time per operation, and the minimum and maximum time per operation. This mode can take tens of minutes because the fastest operation sets the count for the whole variant.
 
 Each program prints `op batch_ms last_checksum count checksum_sum` as tab-separated fields after the timer stops. The checksum sum adds every measured result with u32 wraparound. The runner checks it against `last_checksum * count`, then compares checksums across runs and languages. C uses compiler barriers and Rust uses `black_box` to keep repeated work in the timed loop. There is no output inside a timed region. The equality copy is made before warmup and timing. Allocation operations create a fresh result each time. They do not retain a batch of buffers, so reclamation can occur inside the timed region. Read operations reuse the input buffer.
 
-The runner sets `BYTES_BENCH_COUNT` and `BYTES_BENCH_WARMUP` for each process. When these variables are absent, a program runs each operation once without warmup. The default buffer sizes, read count, and build sizes stay unchanged.
+The runner sets `BYTES_BENCH_OP`, `BYTES_BENCH_COUNT`, and `BYTES_BENCH_WARMUP` for each process. When these variables are absent, a program runs each operation once without warmup. The default buffer sizes, read count, and build sizes stay unchanged.
 
 ## The ops
 
-Every program times each op in-process and prints its checksum. Except for `build`, the buffer is N = 2^28 bytes (256 MiB). `bench.*` takes log2(N) as its first argument. The default is 2^28 in `packed.bend` and 2^26 in `string.bend`, since 256 MiB as a list takes more than 4 GiB. `run.py` multiplies the default `String` times by 4. All programs accept their buffer size at runtime. Checksum math is u32 and wraps.
+Each process times the selected operation and prints its checksum. Except for `build`, the buffer is N = 2^28 bytes (256 MiB). `bench.*` takes log2(N) as its first argument. The default is 2^28 in `packed.bend` and 2^26 in `string.bend`, since 256 MiB as a list takes more than 4 GiB. `run.py` multiplies the default `String` times by 4. All programs accept their buffer size at runtime. Checksum math is u32 and wraps.
 
 | op | work | checksum |
 |---|---|---|
@@ -46,44 +46,57 @@ Every program times each op in-process and prints its checksum. Except for `buil
 | `equal` | compare `b` with a copy of it (the copy is made before the timer starts) | 1 |
 | `build_1000000`, `build_4000000` | start empty; append bytes `i & 255` one at a time, without reserving capacity | size + last byte |
 
-The two `build` sizes use 1,000,000 and 4,000,000 bytes, not the 256 MiB used by the other ops. Bend Array calls `Bytes.append` with a one-byte buffer each time. Bend String has no build row: `string.bend` measures construction in `fill`, not incremental append.
+The two `build` sizes use 1,000,000 and 4,000,000 bytes, not the 256 MiB used by the other ops. Bend Array calls `Bytes.push` once per byte. Bend String has no build row: `string.bend` measures construction in `fill`, not incremental append.
 
 Each language uses its idiomatic stdlib calls: `memmem`/`memcmp` in C, `windows(4).position` in Rust, `bytes.Index`/`bytes.Equal` in Go, `Buffer.indexOf`/`Buffer.equals` in JS, and `bytes.find` in Python. There is no hand-written SIMD and no third-party code.
 
-The default table reports `sum_bytewise` from `packed.bend` as `sum`. It reads one byte at a time, as a `Bytes.get` caller would. Batch tables also show the word-at-a-time `sum`, its repeated `sum_again` row, and `find_swar`, which skips words that hold no `\r`.
+The packed benchmark calls `Bytes.find`, `Bytes.slice`, and `Bytes.concat` directly. It builds each constant chunk with `Array.new` and places the chunks in order before concatenation. The `sum` row adds four words at a time in two 16-bit lanes. The runner checks it against `sum_bytewise`, also shown in batch mode.
 
 ## Results
 
-M4 Pro, macOS, 2026-09-27, from `python3 run.py`. Median of three runs, except Python and Bend String (one run). Every variant that runs at 256 MiB printed the same checksums. Times are in ms; `Nx` is the multiple of the fastest variant for that op.
+Apple M4 Pro, macOS 27.2.1 arm64, 2026-12-31, `python3 run.py 3`. Best of three independent runs, except Python and Bend String (one run). The 256 MiB checksums agreed. `python3 run.py 1 --small` also checked String. Times are in ms; `Nx` is the multiple of the fastest variant for that op.
 
-Versions: Bend 2.0.31, Apple clang 17.0.0, rustc 1.91.0, Go 1.27.1, Bun 1.3.14, Node 24.0.1, Python 3.14.6.
+Versions: Bend 2.0.40, Apple clang 21.0.0, rustc 1.100.1, Go 1.27.4, Bun 1.4.4, Node 24.22.1, Python 3.15.2.
 
 | op | C | Rust | Go | Bun | Node | Python | Bend Array | Bend String |
 |---|---|---|---|---|---|---|---|---|
-| fill | 15.6 (1.1x) | 14.0 (1.0x) | 93.1 (6.6x) | 112.3 (8.0x) | 154.3 (11.0x) | 11,599.9 (827.1x) | 43.4 (3.1x) | 2,485.9 (177.3x) |
-| sum | 10.4 (1.4x) | 7.4 (1.0x) | 75.8 (10.3x) | 518.9 (70.4x) | 1,243.3 (168.7x) | 14,638.8 (1986.1x) | 34.8 (4.7x) | 1,124.1 (152.5x) |
-| find | 146.3 (15.6x) | 70.1 (7.5x) | 12.4 (1.3x) | 11.8 (1.3x) | 9.4 (1.0x) | 140.6 (15.0x) | 188.1 (20.0x) | 1,109.1 (118.1x) |
-| slice | 7.4 (1.0x) | 7.6 (1.0x) | 10.6 (1.4x) | 8.1 (1.1x) | 7.7 (1.0x) | 9.3 (1.3x) | 18.5 (2.5x) | 3,829.3 (517.1x) |
-| concat | 13.4 (1.0x) | 13.2 (1.0x) | 155.6 (11.8x) | 34.6 (2.6x) | 39.2 (3.0x) | 19.3 (1.5x) | 58.6 (4.4x) | 5,845.1 (441.5x) |
-| random | 57.5 (1.0x) | 57.3 (1.0x) | 71.5 (1.2x) | 999.0 (17.4x) | 103.7 (1.8x) | 5,295.1 (92.4x) | 58.5 (1.0x) | n/a |
-| equal | 5.1 (1.0x) | 9.8 (1.9x) | 9.4 (1.9x) | 9.8 (1.9x) | 10.1 (2.0x) | 5.0 (1.0x) | 23.5 (4.7x) | 6,082.3 (1211.5x) |
-| build_1000000 | 0.3 (1.0x) | 0.5 (1.6x) | 0.4 (1.5x) | 5.0 (17.9x) | 3.1 (11.2x) | 35.6 (127.5x) | 9.9 (35.5x) | n/a |
-| build_4000000 | 1.3 (1.0x) | 1.9 (1.5x) | 1.4 (1.1x) | 18.2 (14.2x) | 8.8 (6.9x) | 144.7 (113.0x) | 41.2 (32.2x) | n/a |
-| build (4M / 1M) | 4.6x | 4.2x | 3.5x | 3.6x | 2.8x | 4.1x | 4.2x | n/a |
-| geomean vs fastest | 1.4x | 1.5x | 2.6x | 6.4x | 4.9x | 34.0x | 6.4x | 309.8x |
+| fill | 16.8 (1.0x) | 16.2 (1.0x) | 98.7 (6.1x) | 107.1 (6.6x) | 155.9 (9.6x) | 12,307.3 (759.7x) | 33.4 (2.1x) | 1,924.4 (118.8x) |
+| sum | 8.6 (1.0x) | 9.2 (1.1x) | 81.5 (9.5x) | 1,222.6 (142.0x) | 1,223.4 (142.1x) | 7,376.1 (856.9x) | 18.3 (2.1x) | 1,806.1 (209.8x) |
+| find | 163.3 (17.2x) | 78.2 (8.2x) | 19.2 (2.0x) | 10.3 (1.1x) | 9.5 (1.0x) | 138.7 (14.6x) | 30.1 (3.2x) | 1,803.9 (190.2x) |
+| slice | 11.3 (1.4x) | 11.5 (1.4x) | 12.7 (1.6x) | 12.1 (1.5x) | 8.0 (1.0x) | 15.8 (2.0x) | 19.3 (2.4x) | 4,019.2 (501.1x) |
+| concat | 15.8 (1.0x) | 15.4 (1.0x) | 183.6 (12.0x) | 37.7 (2.5x) | 35.5 (2.3x) | 18.9 (1.2x) | 55.3 (3.6x) | 6,432.0 (418.9x) |
+| random | 63.5 (1.1x) | 62.7 (1.0x) | 72.5 (1.2x) | 72.2 (1.2x) | 95.9 (1.6x) | 3,939.0 (65.8x) | 59.9 (1.0x) | n/a |
+| equal | 12.0 (2.3x) | 11.5 (2.2x) | 11.2 (2.2x) | 5.2 (1.0x) | 5.2 (1.0x) | 6.8 (1.3x) | 27.4 (5.3x) | 1,876.7 (361.9x) |
+| build_1000000 | 0.4 (1.0x) | 0.4 (1.0x) | 0.8 (2.0x) | 2.1 (5.5x) | 2.5 (6.6x) | 19.0 (49.1x) | 2.1 (5.4x) | n/a |
+| build_4000000 | 1.6 (1.0x) | 1.7 (1.0x) | 2.7 (1.7x) | 4.2 (2.6x) | 6.7 (4.1x) | 73.4 (44.6x) | 8.0 (4.9x) | n/a |
+| build (4M / 1M) | 4.2x | 4.5x | 3.6x | 2.0x | 2.6x | 3.9x | 3.8x | n/a |
+| geomean vs fastest | 1.6x | 1.5x | 3.0x | 3.4x | 3.7x | 25.3x | 2.9x | 266.7x |
 
-`String` has no `random` row, because every read walks the list and is O(n). It has no `build` rows either (see above). Its geomean covers the other six ops.
+`String` has no random reads or incremental builds. Its geomean covers the other six operations.
 
-Four times as many one-byte appends took Bend Array 4.2 times as long. This is consistent with linear growth; the two sizes do not prove an asymptotic bound.
+## Hex and base64
+
+Bend 2.0.40 on Apple M4 Pro, 2026-12-30. Best of three fresh processes in ms, using the 6,553,600 UTF-8 bytes from the [encoding bench](../../encoding/bench/README.md). Decode takes their lowercase hex or padded base64 text. The input and output checksums are outside the timer.
+
+| op | before | after | output checksum |
+|---|---:|---:|---:|
+| hex encode | 37.0 | 37.3 | 4003201024 |
+| hex decode | 78.4 | 41.7 | 2586050560 |
+| base64 encode | 24.5 | 24.7 | 1058392095 |
+| base64 decode | 84.2 | 61.5 | 2586050560 |
+
+Hex decode takes two digits per step and grows the buffer as needed, avoiding a length pass over the input list. Base64 decode counts characters and trailing padding in one pass. Reading a whole word per step did not speed up hex encode: the result still needs eight list cells per word.
 
 ## Reading it
 
-- A packed `Array` is about 6 to 260 times faster than `String`, and it uses 1/16 of the memory.
-- Over the seven buffer ops, without the `build` rows, the geomean is 4.0x for Bend Array, 4.1x for Node, and 3.2x for Go. Random reads match C. The one-byte `build` appends are 32 to 36 times slower than C, which pulls the full geomean to 6.4x.
-- `find` is the weak spot. Go and JS hand it to SIMD `memchr`/`memmem`, and a Bend loop cannot call host code outside `IO`. Closing that gap probably needs native `Array` primitives in Bend itself. The C and Python columns are slow here for a different reason: macOS `memmem` and CPython's search do not use SIMD for this pattern.
-- `concat` keeps the chunks in a list and copies them once at the end. `Array.join` might make that O(1) per chunk; it has not been tried.
+- `push` took 2.1 and 8.0 ms. The old build loop allocated a one-byte buffer and checked the array depth on every append (8.3 and 34.6 ms). `push` grows at powers of two starting at four bytes.
+- `Bytes.find` took 152.6 ms scanning one position at a time and 30.1 ms testing four words per step. It checks candidate blocks in byte order. At 64 KiB the same change took the search from 36.8 to 7.8 µs.
+- The old bytewise sum took 66.4 ms and the old word loop took 68.5 ms. Adding four words before folding the lanes cuts the number of loop iterations by four. There is no public sum operation.
+- Slice and concat still initialize the output before copying into it. The generated C masks each array index and copies one word at a time. Allocation timings vary across runs.
 
-## Size curves
+## Historical size curves
+
+These tables predate process isolation and the switch to the package operations. The old runner also timed a repeated sum and an experimental SWAR search.
 
 Apple M4 Pro, macOS 26.7.2 arm64, 2026-11-26. Commands are the four `--batch` commands above. Every variant ran three times. All supported checksums and batch checksum sums matched at all four sizes. Bend builds and runs ran one at a time.
 
@@ -409,7 +422,7 @@ No parallel cutoff is selected. A cutoff needs direct sequential and parallel me
 
 ## Later: parallel ops
 
-For now we accept the gap: `find` is about 20x slower, and `concat` about 4x. Every Bend op here is one sequential loop.
+The measured Bend operations run sequentially.
 
 The idea to try later: other standard libraries close gaps like these with SIMD, and Bend can close them with fork-join instead. `Array` is a binary tree (`ALeaf{value}` / `ANode{xs, ys}`), so an op can match `ANode{xs, ys}` and run `a b = op(xs) op(ys)` on all cores. Compare against each language's standard library as it is. If Bend's parallelism beats their SIMD, that counts.
 
@@ -424,6 +437,16 @@ Keep in mind that parallelism borrows idle cores, while SIMD speeds up one core.
 ## Caveats
 
 - Bend times itself with `Time.mono`, a nanosecond clock.
-- Bend `concat` and `find_swar` vary up to 2x between runs. Rerun before you trust a small change.
-- The byte-at-a-time `sum` beats the word-at-a-time one, even on `--threads 1`. The likely cause is clang optimizing the C that Bend emits for the byte loop better. That is not confirmed.
 - These are micro-benchmarks on one machine. They measure primitives, not an HTTP parser.
+
+## Append to an unaligned target
+
+`append.bend [octets]` appends a buffer to a 3-octet buffer, so the target offset is not word-aligned. Each step also slices the piece from its source. Run `BYTES_BENCH_COUNT=300 ./append 1048576`. Times are ns per step, the best of five, on an Apple M4 Pro with Bend 2.0.40. Both versions print the same checksums.
+
+| octets | 0.4.1.0 | 0.4.2.0 | ratio |
+|---:|---:|---:|---:|
+| 4 | 15.2 | 13.3 | 1.1x |
+| 16 | 27.3 | 17.0 | 1.6x |
+| 64 | 120.5 | 20.8 | 5.8x |
+| 1,024 | 1,567 | 147 | 10.7x |
+| 1,048,576 | 1,594,654 | 133,423 | 12.0x |
