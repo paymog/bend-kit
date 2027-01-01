@@ -1,14 +1,14 @@
 import Base
 import ./oauth2.bend as O
-import bend-kit-hairpin@0.19.1.1/hairpin.bend as Hairpin
-import bend-kit-http@0.45.1.2/http.bend as Http
-import bend-kit-http@0.45.1.2/pure.bend as HttpPure
-import bend-kit-http@0.45.1.2/admission.bend as Admission
-import bend-kit-http@0.45.1.2/completion.bend as Completion
-import bend-kit-time@0.3.0.6/pure.bend as Time
-import bend-kit-url@0.4.1.0/url.bend as Url
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-wire@0.4.9.0/wire.bend as Wire
+import bend-kit-hairpin@0.23.4.0/hairpin.bend as Hairpin
+import bend-kit-http@0.50.7.0/http.bend as Http
+import bend-kit-http@0.50.7.0/pure.bend as HttpPure
+import bend-kit-http@0.50.7.0/admission.bend as Admission
+import bend-kit-http@0.50.7.0/completion.bend as Completion
+import bend-kit-time@0.6.4.0/pure.bend as Time
+import bend-kit-url@0.4.3.0/url.bend as Url
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
+import bend-kit-wire@0.4.10.0/wire.bend as Wire
 import ./fixtures.bend as Fx
 
 # A local authorization server on an OS-picked port, then every flow against it through Hairpin.
@@ -43,7 +43,7 @@ def REDIRECT(+port: U32) -> String:
 
 # ---- the server. Each reply closes its connection, so each request is one accept.
 
-def res(+status: U32, h: Map<&2, List<&2, String>>, body: String) -> IO(HttpPure.Res):
+def res(+status: U32, h: HttpPure.Headers, body: String) -> IO(HttpPure.Res):
   IO.pure(HttpPure.Res, HttpPure.Res{status, HttpPure.set(h, "connection", "close"), Bytes.from_string(body)})
 
 def json(+status: U32, body: String) -> IO(HttpPure.Res):
@@ -174,13 +174,17 @@ def expires(e: Maybe<&2, Time.Instant>) -> Bool:
     case Some{t}:
       True{}
 
-def want(+name: String, +access: String, +refresh: String, +scope: String, y: Hairpin.Client & O.Token) -> IO(Hairpin.Client & O.Token):
-  (c, +t) = y
-  O.Token{+a, k, +r, +s, e} = t
+def want.token(name: String, refresh: String, scope: String, c: Hairpin.Client, k: String, +r: String, +s: String,
+    +e: Maybe<&2, Time.Instant>, checked: Bytes.Bytes & Bytes.Bytes & Bool) -> IO(Hairpin.Client & O.Token):
+  (a, unused, same) = checked
   do IO<Hairpin.Client & O.Token>:
-    ok(Bool.and(Bool.and(String.eq(a, access), String.eq(r, refresh)), Bool.and(String.eq(s, scope), expires(e))),
-      name ++ " (" ++ a ++ " refresh " ++ r ++ " scope " ++ s ++ ")")
-    return (c, t)
+    ok(Bool.and(Bool.and(same, String.eq(r, refresh)), Bool.and(String.eq(s, scope), expires(e))), name)
+    return (c, O.Token{a, k, r, s, e})
+
+def want(name: String, access: String, refresh: String, scope: String, y: Hairpin.Client & O.Token) -> IO(Hairpin.Client & O.Token):
+  (c, t) = y
+  O.Token{buf, k, r, s, e} = t
+  want.token(name, refresh, scope, c, k, r, s, e, Bytes.eq(buf, Bytes.from_string(access)))
 
 def res.body(+name: String, +status: U32, +body: String, x: Hairpin.Client & Result<&1, &1, Hairpin.Err, HttpPure.Res>) -> IO(Hairpin.Client & String):
   (c, r) = x

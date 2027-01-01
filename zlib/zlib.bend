@@ -1,9 +1,9 @@
 # DEFLATE, gzip, and zlib encoding and decoding (RFC 1951, 1952, 1950) over Bytes. Source: https://github.com/paymog/bend-kit/tree/main/zlib
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-bits@0.4.0.2/bits.bend as Bits
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
+import bend-kit-bits@0.5.4.0/bits.bend as Bits
 import ./encode.bend as Encode
-import bend-kit-hash@0.3.2.4/hash.bend as Hash
+import bend-kit-hash@0.4.6.0/hash.bend as Hash
 
 def bits(+n: U32) -> Nat:
   U32.to_nat(n)
@@ -90,6 +90,20 @@ def dist.base() -> List<&2, U32>:
 
 def dist.extra() -> List<&2, U32>:
   [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13]
+
+# RFC 1951 §3.2.5 groups four lengths or two distances per extra-bit width.
+# The last length code stands alone: 258 takes no extra bits.
+def len.extra.at(+i: U32) -> U32:
+  Bool.pick(U32, Bool.and(U32.is_le(8, i), U32.is_lt(i, 28)), (U32.shrn(i, 2n) - 1 : U32), 0)
+
+def len.base.at(+i: U32) -> U32:
+  Bool.pick(U32, U32.is_eq(i, 28), 258, Bool.pick(U32, U32.is_lt(i, 8), (i + 3 : U32), (3 + U32.shln((4 + (i .&. 3) : U32), bits(len.extra.at(i))) : U32)))
+
+def dist.extra.at(+ds: U32) -> U32:
+  Bool.pick(U32, U32.is_lt(ds, 4), 0, (U32.shrn(ds, 1n) - 1 : U32))
+
+def dist.base.at(+ds: U32) -> U32:
+  Bool.pick(U32, U32.is_lt(ds, 4), (ds + 1 : U32), (1 + U32.shln((2 + (ds .&. 1) : U32), U32.to_nat(dist.extra.at(ds))) : U32))
 
 # RFC 1951 §3.2.6
 def fixed.lit() -> Maybe<&1, Bits.Huff>:
@@ -444,7 +458,7 @@ def inf.ds(ok: Bool, lit: Bits.Huff, dist: Bits.Huff, b: Br, +ds: U32, +len: U32
     case False{}:
       inf.bad(b, o)
     case True{}:
-      inf.dx(br.take(b, nth(dist.extra(), ds)), nth(dist.base(), ds), len, lit, dist, o, last)
+      inf.dx(br.take(b, dist.extra.at(ds)), dist.base.at(ds), len, lit, dist, o, last)
 
 # A + binder in a nested tuple does not check (bendlang/bend#1077), so a helper takes it.
 def inf.d.at(dist: Bits.Huff, b: Br, +ds: U32, +len: U32, lit: Bits.Huff, o: Out, +last: Bool) -> Is:
@@ -464,7 +478,7 @@ def inf.ls(ok: Bool, lit: Bits.Huff, dist: Bits.Huff, b: Br, +s: U32, o: Out, +l
       inf.bad(b, o)
     case True{}:
       +i = (s - 257 : U32)
-      inf.lx(br.take(b, nth(len.extra(), i)), nth(len.base(), i), lit, dist, o, last)
+      inf.lx(br.take(b, len.extra.at(i)), len.base.at(i), lit, dist, o, last)
 
 def inf.end(eob: Bool, lit: Bits.Huff, dist: Bits.Huff, b: Br, +s: U32, o: Out, +last: Bool) -> Is:
   match eob:
@@ -1015,6 +1029,16 @@ def ch.best(r: Lz & U32, +i: U32, +p: U32, +max: U32, +blen: U32, +bdist: U32) -
   +more = U32.is_lt(blen, len)
   ch.next(Array.get(U32, prev, U32.and(p, 32767)), src, head, i, max, Bool.pick(U32, more, len, blen), Bool.pick(U32, more, (i - p : U32), bdist))
 
+# Only a candidate matching the byte past the best prefix can improve it.
+# ch.ok guarantees blen < max, so both probes are in bounds.
+def ch.test(r: Lz & U32, +x: U32, +i: U32, +p: U32, +max: U32) -> Lz & U32:
+  (z, +y) = r
+  ml.go(Bool.pick(Nat, U32.is_eq(x, y), bits(max), 0n), Ml{z, i, p, 0, True{}})
+
+def ch.read(r: Lz & U32, +i: U32, +p: U32, +max: U32, +blen: U32) -> Lz & U32:
+  (z, +x) = r
+  ch.test(lz.at(z, (p + blen : U32)), x, i, p, max)
+
 def ch.go(fuel: Nat, st: Ch) -> Ch:
   match fuel:
     case 0n:
@@ -1024,7 +1048,7 @@ def ch.go(fuel: Nat, st: Ch) -> Ch:
       match go:
         case True{}:
           +p = (c - 1 : U32)
-          ch.go(f, ch.best(ml.go(bits(max), Ml{z, i, p, 0, True{}}), i, p, max, blen, bdist))
+          ch.go(f, ch.best(ch.read(lz.at(z, (i + blen : U32)), i, p, max, blen), i, p, max, blen, bdist))
         case False{}:
           Ch{z, i, c, max, blen, bdist, False{}}
 

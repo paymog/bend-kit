@@ -1,5 +1,6 @@
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import ./utf8-chunks-proof.bend as Chunks
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import ./encoding.bend as Enc
 import ./utf8-spec.bend as Spec
 import ./utf8-scalar-proof.bend as Scalar
@@ -7,10 +8,10 @@ import ./utf8-scalar-proof.bend as Scalar
 def state(s: Spec.Decoder) -> Enc.Utf8:
   match s:
     case Spec.State{need, lo, hi, cp, out}:
-      Enc.Utf8{need, lo, hi, cp, out}
+      Enc.Utf8{need, lo, hi, cp, Chunks.points(out)}
 
 def lead.high(bad: Bool, +b: U32, +out: String) ->
-    {Enc.utf8.lead.high(b, out, bad) == state(Spec.lead.non_ascii(bad, b, out)) : Enc.Utf8}:
+    {Enc.utf8.lead.high(b, Chunks.points(out), bad) == state(Spec.lead.non_ascii(bad, b, out)) : Enc.Utf8}:
   match bad:
     case True{}:
       {==}
@@ -18,7 +19,7 @@ def lead.high(bad: Bool, +b: U32, +out: String) ->
       {==}
 
 def lead(ascii: Bool, +b: U32, +out: String) ->
-    {Enc.utf8.lead(b, out, ascii) == state(Spec.lead(ascii, b, out)) : Enc.Utf8}:
+    {Enc.utf8.lead(b, Chunks.points(out), ascii) == state(Spec.lead(ascii, b, out)) : Enc.Utf8}:
   match ascii:
     case True{}:
       {==}
@@ -26,7 +27,7 @@ def lead(ascii: Bool, +b: U32, +out: String) ->
       lead.high(Bool.or(U32.is_lt(b, 194), U32.is_lt(244, b)), b, out)
 
 def advance(last: Bool, +n: U32, +cp: U32, +out: String) ->
-    {Enc.utf8.more((n - 1 : U32), cp, out, last) == state(Spec.advance(last, n, cp, out)) : Enc.Utf8}:
+    {Enc.utf8.more((n - 1 : U32), cp, Chunks.points(out), last) == state(Spec.advance(last, n, cp, out)) : Enc.Utf8}:
   match last:
     case True{}:
       {==}
@@ -34,15 +35,15 @@ def advance(last: Bool, +n: U32, +cp: U32, +out: String) ->
       {==}
 
 def continuation(ok: Bool, +b: U32, +n: U32, +cp: U32, +out: String) ->
-    {Enc.utf8.cont.in(n, cp, b, out, ok) == state(Spec.continuation(ok, b, n, cp, out)) : Enc.Utf8}:
+    {Enc.utf8.cont.in(n, cp, b, Chunks.points(out), ok) == state(Spec.continuation(ok, b, n, cp, out)) : Enc.Utf8}:
   match ok:
     case True{}:
       advance(U32.is_eq(n, 1), n, (cp * 64 + U32.and(b, 63) : U32), out)
     case False{}:
-      lead(U32.is_lt(b, 128), b, Enc.utf8.bad(out))
+      lead(U32.is_lt(b, 128), b, Spec.emit(65533, out))
 
 def handle(idle: Bool, +b: U32, +n: U32, +lo: U32, +hi: U32, +cp: U32, +out: String) ->
-    {Enc.utf8.step.if(n, lo, hi, cp, b, out, idle) == state(Spec.handle(idle, b, n, lo, hi, cp, out)) : Enc.Utf8}:
+    {Enc.utf8.step.if(n, lo, hi, cp, b, Chunks.points(out), idle) == state(Spec.handle(idle, b, n, lo, hi, cp, out)) : Enc.Utf8}:
   match idle:
     case True{}:
       lead(U32.is_lt(b, 128), b, out)
@@ -55,10 +56,18 @@ def step(+s: Spec.Decoder, +b: U32) ->
     case Spec.State{n, lo, hi, cp, out}:
       handle(U32.is_eq(n, 0), b, n, lo, hi, cp, out)
 
+def finish.if(idle: Bool, +out: String) ->
+    {Enc.utf8.finish.if(idle, Chunks.points(out)) == String.reverse(Bool.pick(String, idle, out, Spec.emit(65533, out))) : String}:
+  match idle:
+    case True{}:
+      Chunks.finish(out)
+    case False{}:
+      Chunks.finish(Spec.emit(65533, out))
+
 def finish(+s: Spec.Decoder) -> {Enc.utf8.finish(state(s)) == Spec.finish(s) : String}:
   match s:
     case Spec.State{n, lo, hi, cp, out}:
-      {==}
+      finish.if(U32.is_eq(n, 0), out)
 
 def Total(+actual: String, +expected: String) -> Type:
   {actual == expected : String} & Spec.scalars(actual)

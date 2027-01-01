@@ -1,6 +1,6 @@
 # Fixed inputs with reference outputs, run as compiled assertions by check.bend.
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import ./http2.bend as H
 import ./huffman.bend as Huff
 import ./hpack.bend as Hp
@@ -336,6 +336,9 @@ def run.part1() -> IO(Unit):
     fx("hpack_large_size_update", show.t12(hp.decode("3fe201", Hp.new(256))), show.t12(None{}))
     fx("hpack_missing_size_update", show.t12(hp.decode("82", Hp.set_limit(128, Hp.new(256)))), show.t12(None{}))
     fx("hpack_skipped_minimum_size", show.t12(hp.decode("3f61", Hp.set_limit(128, Hp.set_limit(64, Hp.new(256))))), show.t12(None{}))
+    # Three 34-byte entries, then one 36-byte entry. Only the newest two fit.
+    fx("hpack_evict_oldest", show.t8(hp.result(hp.after("bebf", hp.decode("40016101314001620132400163013340016403343434", Hp.new(102))))),
+      show.t8(Some{(70, [Hp.Field{"d", "444", 0}, Hp.Field{"c", "3", 0}])}))
     fx("hpack_oversize_evicts", show.t8(hp.result(hp.decode("400a637573746f6d2d6b65790d637573746f6d2d686561646572", Hp.new(0)))), show.t8(Some{(0, [Hp.Field{"custom-key", "custom-header", 0}])}))
     fx("hpack_invalid_octet", show.t7(hp.hex(Hp.encode([Hp.Field{"x", "€", 0}], False{}, Hp.new(4096)))), show.t7(None{}))
 

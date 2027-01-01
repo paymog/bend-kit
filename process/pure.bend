@@ -1,14 +1,21 @@
 # Pure result conversion and error classification for subprocesses.
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
-def run.result(r: Result<&1, &1, U32 & String, U32 & String & String>) ->
+def run.result(r: Result<&1, &1, U32 & String, U32 & (U32 & Array<U32>) & (U32 & Array<U32>)>) ->
   Result<&1, &1, U32 & String, U32 & Bytes.Bytes & Bytes.Bytes>:
   match r:
     case Fail{err}:
       Fail{err}
-    case Done{(code, out, err)}:
-      Done{(code, Bytes.from_string(out), Bytes.from_string(err))}
+    case Done{(code, (n, out), (m, err))}:
+      Done{(code, Bytes.Bytes{n, out}, Bytes.Bytes{m, err})}
+
+def stdin.result(r: Result<&1, &1, U32 & String, U32 & Array<U32>>) -> Result<&1, &1, U32 & String, Bytes.Bytes>:
+  match r:
+    case Fail{err}:
+      Fail{err}
+    case Done{(n, words)}:
+      Done{Bytes.Bytes{n, words}}
 
 # A deadline miss: code is the host's ETIMEDOUT, passed as timeout (from
 # etimedout()), since ETIMEDOUT differs between systems.

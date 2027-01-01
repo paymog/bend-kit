@@ -177,8 +177,17 @@ Term journal_append_words_run(Env e, Term* f, IoWork* w) {
   w->data = io_mem(malloc(w->size ? w->size : 1));
   if (!bad) {
     u64 loc = blk_loc(e.mem, a);
-    for (u64 i = 0; i < n; i++) {
-      w->data[i] = (char)(blk_read(e.mem, false, loc, (u32)(i / 4)) >> (8 * (i % 4)));
+    char* p = w->data;
+    for (u64 i = 0; i < n / 4; i++, p += 4) {
+      u32 x = (u32)blk_read(e.mem, false, loc, (u32)i);
+      p[0] = (char)x;
+      p[1] = (char)(x >> 8);
+      p[2] = (char)(x >> 16);
+      p[3] = (char)(x >> 24);
+    }
+    u32 last = n % 4 ? (u32)blk_read(e.mem, false, loc, (u32)(n / 4)) : 0;
+    for (u64 j = 0; j < n % 4; j++) {
+      p[j] = (char)(last >> (8 * j));
     }
   }
   term_drop(e, a);

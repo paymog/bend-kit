@@ -1,6 +1,6 @@
 import Base
-import bend-kit-unicode@0.1.0.0/unicode.bend as U
-import bend-kit-unicode@0.1.0.0/tables.bend as G
+import bend-kit-unicode@0.1.1.0/unicode.bend as U
+import bend-kit-unicode@0.1.1.0/tables.bend as G
 import ./text.bend as Text
 
 def Clusters() -> Data:

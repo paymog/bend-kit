@@ -1,6 +1,6 @@
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-wire@0.4.9.0/wire.bend as Wire
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
+import bend-kit-wire@0.4.10.0/wire.bend as Wire
 import ./websocket.bend as WS
 import ./fixtures.bend as Fx
 

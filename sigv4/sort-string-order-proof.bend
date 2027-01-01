@@ -3,41 +3,25 @@ import ../collections/order.bend as Order
 import ../collections/LAWS.bend as Col
 import ../collections/PROOF.bend as ColProof
 import ./ordered-merge-proof.bend as O
-import bend-kit-collections@0.1.6.0/order.bend as Hub
+import bend-kit-collections@0.4.2.0/order.bend as Hub
 
-def order_finish(a: String, b: String, c: Cmp) -> {String.order.go(a,b,c) == Order.string.fin(c,String.order(a,b)) : Cmp}:
+def go_eq(a: String, b: String, c: Cmp) -> {String.order.go(a,b,c) == Order.string.go(a,b,c) : Cmp}:
   match a b c:
-    case _ _ EQ{}:
+    case _ _ LT{}:
       {==}
-    case SNil{} SNil{} LT{}:
+    case _ _ GT{}:
       {==}
-    case SNil{} SCon{h,t} LT{}:
+    case SNil{} SNil{} EQ{}:
       {==}
-    case SCon{Chr{h},t} SNil{} LT{}:
+    case SNil{} SCon{h,t} EQ{}:
       {==}
-    case SCon{Chr{h},t} SCon{Chr{i},u} LT{}:
+    case SCon{Chr{h},t} SNil{} EQ{}:
       {==}
-    case SNil{} SNil{} GT{}:
-      {==}
-    case SNil{} SCon{h,t} GT{}:
-      {==}
-    case SCon{Chr{h},t} SNil{} GT{}:
-      {==}
-    case SCon{Chr{h},t} SCon{Chr{i},u} GT{}:
-      {==}
+    case SCon{Chr{+x},+u} SCon{Chr{+y},+v} EQ{}:
+      go_eq(u,v,U32.cmp(x,y))
 
 def base_eq(+a: String, +b: String) -> {String.order(a,b) == Order.string(a,b) : Cmp}:
-  match a b:
-    case SNil{} SNil{}:
-      {==}
-    case SNil{} SCon{h,t}:
-      {==}
-    case SCon{Chr{h},t} SNil{}:
-      {==}
-    case SCon{Chr{+x},+u} SCon{Chr{+y},+v}:
-      +c = U32.cmp(x,y)
-      Equal.trans(Cmp,String.order.go(u,v,c),Order.string.fin(c,String.order(u,v)),Order.string.fin(c,Order.string(u,v)),
-        order_finish(u,v,c),Equal.cong(Cmp,Cmp,tail => Order.string.fin(c,tail),String.order(u,v),Order.string(u,v),base_eq(u,v)))
+  go_eq(a,b,EQ{})
 
 def le_refl(+a: String) -> {String.is_le(a,a) == True{} : Bool}:
   %Equal.sym(Cmp,String.order(a,a),EQ{},Equal.trans(Cmp,String.order(a,a),Order.string(a,a),EQ{},base_eq(a,a),Col.order_string_refl(a))) :
@@ -109,24 +93,20 @@ def ord_both_eq(+a: String, +b: String, ab: {Cmp.is_le(Order.string(a,b)) == Tru
 def le_both_eq(+a: String, +b: String, ab: {String.is_le(a,b) == True{} : Bool}, ba: {String.is_le(b,a) == True{} : Bool}) -> {a == b : String}:
   ord_both_eq(a,b,(%base_eq(a,b) : {Cmp.is_le(_) == True{} : Bool}; ab),(%base_eq(b,a) : {Cmp.is_le(_) == True{} : Bool}; ba))
 
-def hub_finish(c: Cmp, +r: Cmp) -> {Hub.string.fin(c,r) == Order.string.fin(c,r) : Cmp}:
-  match c:
-    case LT{}:
+def hub_go_eq(a: String, b: String, c: Cmp) -> {Hub.string.go(a,b,c) == Order.string.go(a,b,c) : Cmp}:
+  match a b c:
+    case _ _ LT{}:
       {==}
-    case EQ{}:
+    case _ _ GT{}:
       {==}
-    case GT{}:
+    case SNil{} SNil{} EQ{}:
       {==}
+    case SNil{} SCon{h,t} EQ{}:
+      {==}
+    case SCon{Chr{h},t} SNil{} EQ{}:
+      {==}
+    case SCon{Chr{+x},+u} SCon{Chr{+y},+v} EQ{}:
+      hub_go_eq(u,v,U32.cmp(x,y))
 
 def hub_eq(+a: String, +b: String) -> {Hub.string(a,b) == Order.string(a,b) : Cmp}:
-  match a b:
-    case SNil{} SNil{}:
-      {==}
-    case SNil{} SCon{h,t}:
-      {==}
-    case SCon{h,t} SNil{}:
-      {==}
-    case SCon{Chr{+x},+u} SCon{Chr{+y},+v}:
-      +c = U32.cmp(x,y)
-      Equal.trans(Cmp,Hub.string.fin(c,Hub.string(u,v)),Order.string.fin(c,Hub.string(u,v)),Order.string.fin(c,Order.string(u,v)),
-        hub_finish(c,Hub.string(u,v)),Equal.cong(Cmp,Cmp,r => Order.string.fin(c,r),Hub.string(u,v),Order.string(u,v),hub_eq(u,v)))
+  hub_go_eq(a,b,EQ{})

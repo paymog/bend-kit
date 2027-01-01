@@ -1,11 +1,11 @@
 import Base
 import ./pure.bend as Hairpin
 import ./redirect-proof.bend as Redirect
-import bend-kit-url@0.4.1.0/url.bend as Url
+import bend-kit-url@0.4.3.0/url.bend as Url
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
-import bend-kit-http@0.45.1.6/pure.bend as Pure
-import bend-kit-time@0.3.0.6/pure.bend as Time
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-http@0.50.7.0/pure.bend as Pure
+import bend-kit-time@0.6.4.0/pure.bend as Time
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
 def transient(o: Retry.Outcome) -> Bool:
   match o:
@@ -69,5 +69,5 @@ law redirect_trace_does_not_forward_credentials:
   {Redirect.trace_safe(rest,mode,Pure.redirect.origin(from),
     Redirect.route_step(mode,left,method,from,headers,first,cert,ca)) == True{} : Bool}
 
-def res(+status: U32, h: Map<&2, List<&2, String>>) -> Result<&1, &1, Pure.Err, Pure.Res>:
+def res(+status: U32, h: Pure.Headers) -> Result<&1, &1, Pure.Err, Pure.Res>:
   Done{Pure.Res{status, h, Bytes.new(0)}}

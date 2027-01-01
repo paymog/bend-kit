@@ -14,7 +14,7 @@ import ../bytes/search-proof.bend as Search
 import ../bytes/search-hit-proof.bend as Hit
 import ../bytes/slice-proof.bend as Slice
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 
@@ -83,6 +83,28 @@ def head_same(+a: U32, +t: Tree.Tree<U32>, +n: U32, +v: Tree.Tree<U32>, +tail: S
   %Equal.sym(String, s, prefix ++ tail, text) : {Model.take_s(wn, _) == Model.take_s(wn, prefix) : String}
   take_prefix(prefix, tail, wn, fit)
 
+def slice_bound(+n: U32, +at: U32, +want: U32, +limit: Nat, size: Head.Bounded(n, limit)) ->
+    Head.Bounded(Slice.slice_count(at, want, n), limit):
+  +m = U32.to_nat(Slice.slice_count(at, want, n))
+  +nn = U32.to_nat(n)
+  +s = U32.min(at, n)
+  +rest = U32.sub(n, s)
+  +len : MNat.le(m, nn) = MNat.le_trans(m, U32.to_nat(rest), nn, Slice.min_le(want, rest),
+    (%Equal.sym(Nat, U32.to_nat(rest), Nat.sub(nn, U32.to_nat(s)), Lemmas.u32_sub_nat(n, s, Slice.min_le(at, n))) :
+      MNat.le(_, nn); MNat.sub_le(nn, U32.to_nat(s))))
+  MNat.lt_of_le_of_lt(Nat.add(m, 3n), Nat.add(nn, 3n), limit, MNat.add_le_add_right(m, nn, 3n, len), size)
+
+def head_read_same(+a: U32, +t: Tree.Tree<U32>, +n: U32, +v: Tree.Tree<U32>, +tail: String, +w: U32, +limit: Nat,
+    +ca: Head.Canon(a, t), +cn: Head.Canon(n, v), +s1: Head.Bounded(a, limit), +s2: Head.Bounded(n, limit), +fits: MNat.le(limit, Lemmas.pow2(32n)),
+    in_bounds: MNat.le(U32.to_nat(w), U32.to_nat(a)),
+    text: {Bytes.to_string(Head.Buf(n, v)) == Bytes.to_string(Head.Buf(a, t)) ++ tail : String}) ->
+    {Http.head.read(Bulk.slice(n, v, 0, w)) == Http.head.read(Bulk.slice(a, t, 0, w)) : Http.Head}:
+  Equal.cong(Bytes.Bytes, Http.Head, b => Http.head.read(b), Bulk.slice(n, v, 0, w), Bulk.slice(a, t, 0, w),
+    Input.canonical_equal(Slice.slice_count(0, w, n), Slice.slice_tree(0, w, n, v), Slice.slice_count(0, w, a), Slice.slice_tree(0, w, a, t), limit,
+      Slice.slice_canonical.tree(n, v, 0, w, cn, limit, s2, fits), Slice.slice_canonical.tree(a, t, 0, w, ca, limit, s1, fits),
+      slice_bound(n, 0, w, limit, s2), slice_bound(a, 0, w, limit, s1), fits,
+      head_same(a, t, n, v, tail, w, limit, ca, cn, s1, s2, fits, in_bounds, text)))
+
 def rest_append(+a: U32, +t: Tree.Tree<U32>, +n: U32, +v: Tree.Tree<U32>, +tail: String, +w: U32, +limit: Nat,
     +ca: Head.Canon(a, t), +cn: Head.Canon(n, v), +s1: Head.Bounded(a, limit), +s2: Head.Bounded(n, limit), +fits: MNat.le(limit, Lemmas.pow2(32n)),
     +in_bounds: MNat.le(U32.to_nat(w), U32.to_nat(a)), in_new: MNat.le(U32.to_nat(w), U32.to_nat(n)),
@@ -98,17 +120,6 @@ def rest_append(+a: U32, +t: Tree.Tree<U32>, +n: U32, +v: Tree.Tree<U32>, +tail:
     {Lane.drop_s(wn, s) == _ ++ tail : String}
   %Equal.sym(String, s, prefix ++ tail, text) : {Lane.drop_s(wn, _) == Lane.drop_s(wn, prefix) ++ tail : String}
   drop_prefix(prefix, tail, wn, fit)
-
-def slice_bound(+n: U32, +at: U32, +want: U32, +limit: Nat, size: Head.Bounded(n, limit)) ->
-    Head.Bounded(Slice.slice_count(at, want, n), limit):
-  +m = U32.to_nat(Slice.slice_count(at, want, n))
-  +nn = U32.to_nat(n)
-  +s = U32.min(at, n)
-  +rest = U32.sub(n, s)
-  +len : MNat.le(m, nn) = MNat.le_trans(m, U32.to_nat(rest), nn, Slice.min_le(want, rest),
-    (%Equal.sym(Nat, U32.to_nat(rest), Nat.sub(nn, U32.to_nat(s)), Lemmas.u32_sub_nat(n, s, Slice.min_le(at, n))) :
-      MNat.le(_, nn); MNat.sub_le(nn, U32.to_nat(s))))
-  MNat.lt_of_le_of_lt(Nat.add(m, 3n), Nat.add(nn, 3n), limit, MNat.add_le_add_right(m, nn, 3n, len), size)
 
 def tail_repack(+n: U32, +t: Tree.Tree<U32>, +w: U32, +limit: Nat,
     +canon: Head.Canon(n, t), +size: Head.Bounded(n, limit), +fits: MNat.le(limit, Lemmas.pow2(32n)),

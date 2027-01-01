@@ -1,6 +1,6 @@
 # RFC 9113 HTTP/2 client and frames, with RFC 7541 HPACK over packed Bytes.
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import ./hpack.bend as Hpack
 
 type Frame is Type:
@@ -273,12 +273,14 @@ def parse.result(c: Checked, b: Bytes.Bytes, +len: U32) -> Decode:
       Bad{e}
     case Valid{f}:
       Bytes.Bytes{+n, buf} = b
-      with_slice(Decode, Bytes.slice(Bytes.Bytes{n, buf}, (len + 9 : U32), (n - len - 9 : U32)),
-        unused => rest => Got{f, rest})
+      Got{f, Bytes.snd(Bytes.slice(Bytes.Bytes{n, buf}, (len + 9 : U32), (n - len - 9 : U32)))}
 
-def parse.payload(max: U32, +len: U32, +kind: U32, +flags: U32, +stream: U32, b: Bytes.Bytes) -> Decode:
-  with_slice(Decode, Bytes.slice(b, 9, len), b => payload =>
-    parse.result(inspect(max, kind, flags, stream, payload), b, len))
+def parse.sliced(max: U32, +len: U32, kind: U32, flags: U32, stream: U32, r: Bytes.Bytes & Bytes.Bytes) -> Decode:
+  (b, payload) = r
+  parse.result(inspect(max, kind, flags, stream, payload), b, len)
+
+def parse.payload(max: U32, +len: U32, kind: U32, flags: U32, stream: U32, b: Bytes.Bytes) -> Decode:
+  parse.sliced(max, len, kind, flags, stream, Bytes.slice(b, 9, len))
 
 def parse.full(enough: Bool, max: U32, +len: U32, +kind: U32, +flags: U32, +stream: U32, b: Bytes.Bytes) -> Decode:
   match enough:
@@ -295,12 +297,24 @@ def parse.size(oversized: Bool, max: U32, +len: U32, +kind: U32, +flags: U32, +s
       Bytes.Bytes{+n, buf} = b
       parse.full(U32.is_le(len, (n - 9 : U32)), max, len, kind, flags, stream, Bytes.Bytes{n, buf})
 
-def parse.header(+max: U32, b: Bytes.Bytes) -> Decode:
-  with_number(Decode, Bytes.uint(b, 0, 3, True{}), b => +len =>
-    with_number(Decode, Bytes.get(b, 3), b => kind =>
-      with_number(Decode, Bytes.get(b, 4), b => flags =>
-        with_number(Decode, Bytes.get.u32be(b, 5), b => stream =>
-          parse.size(U32.is_gt(len, max), max, len, kind, flags, (stream .&. 2147483647 : U32), b)))))
+def parse.stream(+max: U32, +len: U32, kind: U32, flags: U32, r: Bytes.Bytes & Maybe<&2, U32>) -> Decode:
+  (b, stream) = r
+  parse.size(U32.is_gt(len, max), max, len, kind, flags, (number(stream) .&. 2147483647 : U32), b)
+
+def parse.flags(max: U32, len: U32, kind: U32, r: Bytes.Bytes & Maybe<&2, U32>) -> Decode:
+  (b, flags) = r
+  parse.stream(max, len, kind, number(flags), Bytes.get.u32be(b, 5))
+
+def parse.kind(max: U32, len: U32, r: Bytes.Bytes & Maybe<&2, U32>) -> Decode:
+  (b, kind) = r
+  parse.flags(max, len, number(kind), Bytes.get(b, 4))
+
+def parse.length(max: U32, r: Bytes.Bytes & Maybe<&2, U32>) -> Decode:
+  (b, len) = r
+  parse.kind(max, number(len), Bytes.get(b, 3))
+
+def parse.header(max: U32, b: Bytes.Bytes) -> Decode:
+  parse.length(max, Bytes.uint(b, 0, 3, True{}))
 
 def parse.start(short: Bool, max: U32, b: Bytes.Bytes) -> Decode:
   match short:
@@ -361,36 +375,49 @@ def client.frame(r: Result<&1, &1, Error, Bytes.Bytes>) -> Maybe<&1, Bytes.Bytes
     case Done{bytes}:
       Some{bytes}
 
-def client.headers.empty(first: Bool, end_stream: Bool, id: U32, max: U32, rev: List<&1, Bytes.Bytes>) -> Maybe<&1, List<&1, Bytes.Bytes>>:
-  match first:
-    case False{}:
-      Some{List.reverse(&1, Bytes.Bytes, rev)}
-    case True{}:
-      Maybe.map(&1, Bytes.Bytes, List<&1, Bytes.Bytes>,
-        b => List.reverse(&1, Bytes.Bytes, Con{b, rev}),
-        client.frame(encode(max, Frame{1, (4 + Bool.pick(U32, end_stream, 1, 0) : U32), id, Bytes.new(0)})))
+def client.headers.last(packet: Result<&1, &1, Error, Bytes.Bytes>, rev: List<&1, Bytes.Bytes>) -> Maybe<&1, List<&1, Bytes.Bytes>>:
+  match packet:
+    case Fail{error}: None{}
+    case Done{bytes}: Some{List.reverse.go(&1, Bytes.Bytes, rev, [bytes])}
 
-def client.headers.go(n: Nat, +first: Bool, +end_stream: Bool, +id: U32, +max: U32, block: Bytes.Bytes, rev: List<&1, Bytes.Bytes>) -> Maybe<&1, List<&1, Bytes.Bytes>>:
+# Keep the block and advance the offset. Copying the unframed suffix on
+# every CONTINUATION makes the total work quadratic in the header size.
+def client.headers.part(r: Bytes.Bytes & Bytes.Bytes, +max: U32, kind: U32, flags: U32, id: U32) -> Bytes.Bytes & Result<&1, &1, Error, Bytes.Bytes>:
+  (whole, part) = r
+  (whole, encode(max, Frame{kind, flags, id, part}))
+
+def client.headers.go(n: Nat, r: Bytes.Bytes & Result<&1, &1, Error, Bytes.Bytes>,
+    +at: U32, +id: U32, +max: U32, rev: List<&1, Bytes.Bytes>) -> Maybe<&1, List<&1, Bytes.Bytes>>:
   match n:
     case 0n:
       None{}
-    case 1n+p:
-      match block:
-        case Bytes.Bytes{0, buf}:
-          client.headers.empty(first, end_stream, id, max, rev)
-        case Bytes.Bytes{+len, buf}:
-          +take = Bool.pick(U32, U32.is_le(len, max), len, max)
-          +last = U32.is_le(len, max)
-          with_slice(Maybe<&1, List<&1, Bytes.Bytes>>, Bytes.slice(Bytes.Bytes{len, buf}, 0, take), whole => part =>
-            with_slice(Maybe<&1, List<&1, Bytes.Bytes>>, Bytes.slice(whole, take, (len - take : U32)), unused => rest =>
-              Maybe.bind(&1, Bytes.Bytes, List<&1, Bytes.Bytes>,
-                client.frame(encode(max, Frame{Bool.pick(U32, first, 1, 9),
-                  (Bool.pick(U32, last, 4, 0) + Bool.pick(U32, Bool.and(first, end_stream), 1, 0) : U32), id, part})),
-                packet => client.headers.go(p, False{}, end_stream, id, max, rest, Con{packet, rev}))))
+    case 1n+0n:
+      match r:
+        case (whole, Fail{error}): None{}
+        case (Bytes.Bytes{+len, buf}, Done{packet}):
+          +size = (len - at : U32)
+          client.headers.last(encode(max, Frame{9, 4, id, Bytes.snd(Bytes.slice(Bytes.Bytes{len, buf}, at, size))}), Con{packet, rev})
+    case 1n+1n+q:
+      match r:
+        case (whole, Fail{error}): None{}
+        case (whole, Done{packet}):
+          client.headers.go(1n+q, client.headers.part(Bytes.slice(whole, at, max), max, 9, 0, id),
+            (at + max : U32), id, max, Con{packet, rev})
 
-def client.headers(end_stream: Bool, +id: U32, +max: U32, block: Bytes.Bytes) -> Maybe<&1, List<&1, Bytes.Bytes>>:
+def client.headers.start(single: Bool, flags: U32, +id: U32, +max: U32, +len: U32, block: Bytes.Bytes) -> Maybe<&1, List<&1, Bytes.Bytes>>:
+  match single:
+    case True{}:
+      client.headers.last(encode(max, Frame{1, (flags + 4 : U32), id, block}), Nil{})
+    case False{}:
+      match max:
+        case 0: None{}
+        case +size:
+          client.headers.go(U32.to_nat(U32.div((len - 1 : U32), size)),
+            client.headers.part(Bytes.slice(block, 0, size), size, 1, flags, id), size, id, size, Nil{})
+
+def client.headers(end_stream: Bool, id: U32, +max: U32, block: Bytes.Bytes) -> Maybe<&1, List<&1, Bytes.Bytes>>:
   Bytes.Bytes{+len, buf} = block
-  client.headers.go(1n+U32.to_nat(len), True{}, end_stream, id, max, Bytes.Bytes{len, buf}, Nil{})
+  client.headers.start(U32.is_le(len, max), Bool.pick(U32, end_stream, 1, 0), id, max, len, Bytes.Bytes{len, buf})
 
 type BodySent is Type:
   BodySent{remaining: Bytes.Bytes, ended: Bool, stream_window: U32,
@@ -483,13 +510,9 @@ def client.id(c: Control) -> U32:
   Control{next, active, frame_max, initial, max_streams, send_window, recv_window, first, ack, continuation, goaway} = c
   next
 
-def client.frame_max(c: Control) -> U32:
-  Control{next, active, frame_max, initial, max_streams, send_window, recv_window, first, ack, continuation, goaway} = c
-  frame_max
-
-def client.request.done(sent: BodySent, headers: List<&1, Bytes.Bytes>, encoder: Hpack.State, c: Client) -> Reply:
+def client.request.done(sent: BodySent, headers: List<&1, Bytes.Bytes>, c: Client) -> Reply:
   BodySent{remaining, ended, stream_window, connection_window, data} = sent
-  Client{input, streams, old, decoder,
+  Client{input, streams, encoder, decoder,
     Control{+next, +active, frame_max, initial, max_streams, previous, recv_window, first, ack, continuation, goaway}} = c
   Advanced{Client{input,
     Con{Stream{next, stream_window, 65535, ended, False{}, False{}, Bytes.new(0), remaining}, streams},
@@ -498,45 +521,43 @@ def client.request.done(sent: BodySent, headers: List<&1, Bytes.Bytes>, encoder:
       connection_window, recv_window, first, ack, continuation, goaway}},
     List.append(&1, Bytes.Bytes, headers, data), Nil{}}
 
-def client.request.data(m: Maybe<&1, BodySent>, headers: List<&1, Bytes.Bytes>, encoder: Hpack.State, c: Client) -> Reply:
+def client.request.data(m: Maybe<&1, BodySent>, headers: List<&1, Bytes.Bytes>, c: Client) -> Reply:
   match m:
     case None{}:
       Failed{Error{1, True{}, 0}}
     case Some{sent}:
-      client.request.done(sent, headers, encoder, c)
+      client.request.done(sent, headers, c)
 
-def client.request.frames(m: Maybe<&1, List<&1, Bytes.Bytes>>, body: Bytes.Bytes, encoder: Hpack.State, c: Client) -> Reply:
+def client.request.frames(m: Maybe<&1, List<&1, Bytes.Bytes>>, body: Bytes.Bytes, c: Client) -> Reply:
   match m:
     case None{}:
       Failed{Error{6, True{}, 0}}
     case Some{headers}:
-      Client{input, streams, old, decoder,
-        +control} = c
-      Control{+next, active, +frame_max, initial, max_streams, +connection, recv_window, first, ack, continuation, goaway} = control
-      client.request.data(client.data(next, frame_max, connection, initial, body),
-        headers, encoder, Client{input, streams, old, decoder, control})
+      Client{input, streams, encoder, decoder,
+        Control{+next, active, +frame_max, +initial, max_streams, +connection, recv_window, first, ack, continuation, goaway}} = c
+      client.request.data(client.data(next, frame_max, connection, initial, body), headers,
+        Client{input, streams, encoder, decoder,
+          Control{next, active, frame_max, initial, max_streams, connection, recv_window, first, ack, continuation, goaway}})
 
-def client.request.body(r: Bytes.Bytes & U32, encoder: Hpack.State, block: Bytes.Bytes, c: Client) -> Reply:
-  (body, +len) = r
-  Client{input, streams, old, decoder, +control} = c
-  client.request.frames(client.headers(U32.is_eq(len, 0), client.id(control), client.frame_max(control), block),
-    body, encoder, Client{input, streams, old, decoder, control})
-
-def client.request.encoded(m: Maybe<&1, Hpack.State & Bytes.Bytes>, c: Client, body: Bytes.Bytes) -> Reply:
+def client.request.encoded(m: Maybe<&1, Hpack.State & Bytes.Bytes>, input: Input, streams: List<&1, Stream>,
+    decoder: Hpack.State, control: Control, body: Bytes.Bytes) -> Reply:
   match m:
     case None{}:
       Failed{Error{1, True{}, 0}}
     case Some{(encoder, block)}:
-      client.request.body(Bytes.length(body), encoder, block, c)
+      Control{+next, active, +frame_max, initial, max_streams, connection, recv_window, first, ack, continuation, goaway} = control
+      Bytes.Bytes{+len, buf} = body
+      client.request.frames(client.headers(U32.is_eq(len, 0), next, frame_max, block), Bytes.Bytes{len, buf},
+        Client{input, streams, encoder, decoder,
+          Control{next, active, frame_max, initial, max_streams, connection, recv_window, first, ack, continuation, goaway}})
 
 def client.request.ready(valid: Bool, c: Client, fields: List<&2, Hpack.Field>, body: Bytes.Bytes) -> Reply:
   match valid:
     case False{}:
       Failed{Error{7, True{}, 0}}
     case True{}:
-      Client{input, streams, +encoder, decoder, control} = c
-      client.request.encoded(Hpack.encode(fields, False{}, encoder),
-        Client{input, streams, encoder, decoder, control}, body)
+      Client{input, streams, encoder, decoder, control} = c
+      client.request.encoded(Hpack.encode(fields, False{}, encoder), input, streams, decoder, control, body)
 
 def client.request(c: Client, fields: List<&2, Hpack.Field>, body: Bytes.Bytes) -> Reply:
   Client{input, streams, encoder, decoder, +control} = c
@@ -837,36 +858,36 @@ def client.window.stream.handle(+value: U32, s: Stream, tail: List<&1, Stream>,
     Stream{id, send_window, recv_window, local_end, remote_end, head, partial, outgoing},
     tail, input, encoder, decoder, control)
 
+# The HTTP reader checks outstanding credit without consuming it.
 def client.credit.get(xs: List<&2, ReceiveCredit>, +target: U32) -> U32:
   match xs:
-    case Nil{}:
-      0
-    case Con{ReceiveCredit{+id, count}, rest}:
-      (Bool.pick(U32, U32.is_eq(id, target), count, 0) +
-        client.credit.get(rest, target) : U32)
-
-def client.credit.set.keep(keep: Bool, id: U32, count: U32,
-    rest: List<&2, ReceiveCredit>) -> List<&2, ReceiveCredit>:
-  match keep:
-    case True{}:
-      Con{ReceiveCredit{id, count}, rest}
-    case False{}:
-      rest
-
-def client.credit.set(xs: List<&2, ReceiveCredit>, +target: U32, +amount: U32) -> List<&2, ReceiveCredit>:
-  match xs:
-    case Nil{}:
-      client.credit.set.keep(U32.is_ne(amount, 0), target, amount, Nil{})
-    case Con{ReceiveCredit{+id, count}, rest}:
-      client.credit.set.keep(U32.is_ne(id, target), id, count,
-        client.credit.set(rest, target, amount))
-
-def client.credit.total(xs: List<&2, ReceiveCredit>) -> U32:
-  match xs:
-    case Nil{}:
-      0
+    case Nil{}: 0
     case Con{ReceiveCredit{id, count}, rest}:
-      (count + client.credit.total(rest) : U32)
+      (Bool.pick(U32, U32.is_eq(id, target), count, 0) + client.credit.get(rest, target) : U32)
+
+# Pull one stream's credit out while totaling the connection's outstanding DATA.
+type Credits is Type:
+  Credits{rest: List<&2, ReceiveCredit>, stream: U32, total: U32}
+
+def client.credit.collect(hit: Bool, id: U32, +count: U32, credits: Credits) -> Credits:
+  match hit:
+    case True{}:
+      Credits{rest, stream, total} = credits
+      Credits{rest, (stream + count : U32), (total + count : U32)}
+    case False{}:
+      Credits{rest, stream, total} = credits
+      Credits{Con{ReceiveCredit{id, count}, rest}, stream, (total + count : U32)}
+
+def client.credit.take(xs: List<&2, ReceiveCredit>, +target: U32) -> Credits:
+  match xs:
+    case Nil{}: Credits{Nil{}, 0, 0}
+    case Con{ReceiveCredit{+id, count}, rest}:
+      client.credit.collect(U32.is_eq(id, target), id, count, client.credit.take(rest, target))
+
+def client.credit.put(count: U32, id: U32, rest: List<&2, ReceiveCredit>) -> List<&2, ReceiveCredit>:
+  match count:
+    case 0: rest
+    case +n: Con{ReceiveCredit{id, n}, rest}
 
 def client.credit.packet(+id: U32, count: U32, c: Client) -> Reply:
   client.write(client.frame(encode(16384,
@@ -892,35 +913,52 @@ def client.credit.release(count: U32, +id: U32, c: Client) -> Reply:
       client.streams.go(streams, False{}, None{}, id, m => tail =>
         client.credit.found(m, tail, id, amount, input, encoder, decoder, control))
 
-def client.credit.release_all(c: Client, +id: U32) -> Reply:
-  Client{Input{frames, discard, +pending}, streams, encoder, decoder, control} = c
-  client.credit.release(client.credit.get(pending, id), id,
-    Client{Input{frames, discard, client.credit.set(pending, id, 0)},
-      streams, encoder, decoder, control})
+def client.credit.connection(count: U32, c: Client) -> Reply:
+  match count:
+    case 0: client.ok(c)
+    case +n: client.credit.packet(0, n, c)
 
-def client.credit.checked(valid: Bool, c: Client, +id: U32, +amount: U32) -> Reply:
+def client.credit.return(removed: Bool, id: U32, count: U32, c: Client) -> Reply:
+  match removed:
+    case True{}: client.credit.connection(count, c)
+    case False{}: client.credit.release(count, id, c)
+
+def client.credit.taken(credits: Credits, removed: Bool, id: U32, frames: Bytes.Bytes, discard: Bytes.Bytes,
+    streams: List<&1, Stream>, encoder: Hpack.State, decoder: Hpack.State, control: Control) -> Reply:
+  Credits{rest, count, total} = credits
+  client.credit.return(removed, id, count, Client{Input{frames, discard, rest}, streams, encoder, decoder, control})
+
+# Reset, cancel and GOAWAY already removed the stream. Skip a second lookup.
+def client.credit.clear(c: Client, +id: U32, removed: Bool) -> Reply:
+  Client{Input{frames, discard, pending}, streams, encoder, decoder, control} = c
+  client.credit.taken(client.credit.take(pending, id), removed, id, frames, discard, streams, encoder, decoder, control)
+
+def client.credit.release_all(c: Client, id: U32) -> Reply:
+  client.credit.clear(c, id, False{})
+
+def client.credit.checked(valid: Bool, c: Client, id: U32, amount: U32) -> Reply:
   match valid:
-    case False{}:
-      client.fail(1, False{}, id)
-    case True{}:
-      Client{Input{frames, discard, +pending}, streams, encoder, decoder, control} = c
-      client.credit.release(amount, id,
-        Client{Input{frames, discard, client.credit.set(pending, id,
-          (client.credit.get(pending, id) - amount : U32))}, streams, encoder, decoder, control})
+    case False{}: client.fail(1, False{}, id)
+    case True{}: client.credit.release(amount, id, c)
 
-def client.release_capacity(c: Client, +id: U32, +amount: U32) -> Reply:
-  Client{Input{frames, discard, +pending}, streams, encoder, decoder, control} = c
-  client.credit.checked(U32.is_le(amount, client.credit.get(pending, id)),
-    Client{Input{frames, discard, pending}, streams, encoder, decoder, control}, id, amount)
+def client.credit.release_some(credits: Credits, +id: U32, +amount: U32, frames: Bytes.Bytes, discard: Bytes.Bytes,
+    streams: List<&1, Stream>, encoder: Hpack.State, decoder: Hpack.State, control: Control) -> Reply:
+  Credits{rest, +count, total} = credits
+  client.credit.checked(U32.is_le(amount, count),
+    Client{Input{frames, discard, client.credit.put((count - amount : U32), id, rest)}, streams, encoder, decoder, control}, id, amount)
+
+def client.release_capacity(c: Client, +id: U32, amount: U32) -> Reply:
+  Client{Input{frames, discard, pending}, streams, encoder, decoder, control} = c
+  client.credit.release_some(client.credit.take(pending, id), id, amount, frames, discard, streams, encoder, decoder, control)
 
 def client.rst.stream(s: Stream, tail: List<&1, Stream>, +code: U32, input: Input,
     encoder: Hpack.State, decoder: Hpack.State, control: Control) -> Reply:
   Stream{+id, send_window, recv_window, local_end, remote_end, head, partial, outgoing} = s
   Control{next, +active, frame_max, initial, max_streams, connection, recv,
     first, ack, continuation, goaway} = control
-  client.after(client.credit.release_all(Client{input, tail, encoder, decoder,
-    Control{next, (active - 1 : U32), frame_max, initial, max_streams,
-      connection, recv, first, ack, continuation, goaway}}, id),
+  client.after(client.credit.clear(Client{input, tail, encoder, decoder,
+    Control{next, (active - 1 : U32), frame_max, initial, max_streams, connection, recv,
+      first, ack, continuation, goaway}}, id, True{}),
     next => writes => events => Advanced{next, writes, [Reset{id, code}]})
 
 def client.cancel.partial.select(selected: Bool, partial: Bytes.Bytes, discard: Bytes.Bytes) -> Bytes.Bytes:
@@ -950,7 +988,7 @@ def client.cancel.stream(s: Stream, tail: List<&1, Stream>, input: Input,
       tail, encoder, decoder,
       Control{next, (active - 1 : U32), frame_max, initial, max_streams, connection, recv,
         first, ack, continuation, goaway}}), next => writes => events =>
-          client.after(client.credit.release_all(next, id), done => extra => more =>
+          client.after(client.credit.clear(next, id, True{}), done => extra => more =>
             Advanced{done, List.append(&1, Bytes.Bytes, writes, extra), Nil{}}))
 
 def client.cancel(c: Client, id: U32) -> Reply:
@@ -992,7 +1030,7 @@ def client.goaway.credits(xs: List<&1, ClientEvent>, c: Client) -> Reply:
     case Nil{}:
       client.ok(c)
     case Con{Reset{+id, code}, rest}:
-      client.after(client.credit.release_all(c, id), next => writes => events =>
+      client.after(client.credit.clear(c, id, True{}), next => writes => events =>
         client.after(client.goaway.credits(rest, next), done => extra => more =>
           Advanced{done, List.append(&1, Bytes.Bytes, writes, extra), Con{Reset{id, code}, more}}))
     case Con{event, rest}:
@@ -1061,18 +1099,17 @@ def client.complete(s: Stream, tail: List<&1, Stream>, input: Input,
         Frame{3, 0, id, Bytes.set.u32be(Bytes.new(4), 0, 8)})),
         id, tail, input, encoder, decoder, control)
 
-def client.fragment.slice(b: Bytes.Bytes, +offset: U32, +pad: U32) -> Bytes.Bytes:
+def client.fragment.slice(b: Bytes.Bytes, +offset: U32, pad: U32) -> Bytes.Bytes:
   Bytes.Bytes{+len, buf} = b
-  with_slice(Bytes.Bytes, Bytes.slice(Bytes.Bytes{len, buf}, offset, (len - offset - pad : U32)),
-    whole => part => part)
+  Bytes.snd(Bytes.slice(Bytes.Bytes{len, buf}, offset, (len - offset - pad : U32)))
 
-def client.fragment.padded(padded: Bool, +fixed: U32, b: Bytes.Bytes) -> Bytes.Bytes:
-  match padded:
-    case False{}:
-      client.fragment.slice(b, fixed, 0)
-    case True{}:
+def client.fragment.padded(padded: Bool, fixed: U32, b: Bytes.Bytes) -> Bytes.Bytes:
+  match padded fixed:
+    case False{} 0: b
+    case False{} +n: client.fragment.slice(b, n, 0)
+    case True{} +n:
       with_number(Bytes.Bytes, Bytes.get(b, 0), rest => pad =>
-        client.fragment.slice(rest, (fixed + 1 : U32), pad))
+        client.fragment.slice(rest, (n + 1 : U32), pad))
 
 def client.fragment(+kind: U32, +flags: U32, b: Bytes.Bytes) -> Bytes.Bytes:
   client.fragment.padded(has(flags, 8),
@@ -1247,22 +1284,19 @@ def client.data.stream.state(open: Bool, available: Bool, +id: U32, +len: U32,
         case False{}:
           client.fail(3, False{}, id)
         case True{}:
-          Input{frames, discard, +pending} = input
-          client.data.content(end_stream, content, len, s, tail,
-            Input{frames, discard, client.credit.set(pending, id,
-              (client.credit.get(pending, id) + len : U32))}, encoder, decoder, control)
+          client.data.content(end_stream, content, len, s, tail, input, encoder, decoder, control)
 
-def client.data.stream(+len: U32, end_stream: Bool, content: Bytes.Bytes,
+def client.data.stream(+count: U32, +len: U32, end_stream: Bool, content: Bytes.Bytes,
     s: Stream, tail: List<&1, Stream>, input: Input,
     encoder: Hpack.State, decoder: Hpack.State, control: Control) -> Reply:
   Stream{+id, send_window, +recv_window, local_end, +remote_end, +head,
     partial, outgoing} = s
-  Input{frames, discard, +pending} = input
+  Input{frames, discard, pending} = input
   client.data.stream.state(Bool.and(head, Bool.not(remote_end)),
-    U32.is_le(len, (recv_window - client.credit.get(pending, id) : U32)),
+    U32.is_le(len, (recv_window - count : U32)),
     id, len, end_stream, content,
     Stream{id, send_window, recv_window, local_end, remote_end, head,
-      partial, outgoing}, tail, Input{frames, discard, pending}, encoder, decoder, control)
+      partial, outgoing}, tail, Input{frames, discard, client.credit.put((count + len : U32), id, pending)}, encoder, decoder, control)
 
 def client.continuation.expected(m: Maybe<&2, U32>, +kind: U32, id: U32) -> Bool:
   match m:
@@ -1271,9 +1305,7 @@ def client.continuation.expected(m: Maybe<&2, U32>, +kind: U32, id: U32) -> Bool
     case Some{expected}:
       Bool.and(U32.is_eq(kind, 9), U32.is_eq(expected, id))
 
-def client.apply.allowed(c: Control, +kind: U32, flags: U32, id: U32) -> Bool:
-  Control{next, active, frame_max, initial, max_streams, connection, recv,
-    first, ack, continuation, goaway} = c
+def client.apply.allowed(first: Bool, continuation: Maybe<&2, U32>, +kind: U32, flags: U32, id: U32) -> Bool:
   Bool.and(Bool.or(Bool.not(first), Bool.and(U32.is_eq(kind, 4), U32.is_eq(flags, 0))),
     client.continuation.expected(continuation, kind, id))
 
@@ -1307,7 +1339,7 @@ def client.closed.frame(kind: U32, +flags: U32, +id: U32, payload: Bytes.Bytes, 
   match kind:
     case 0:
       Bytes.Bytes{len, buf} = payload
-      client.credit.release(len, 0, c)
+      client.credit.connection(len, c)
     case 1:
       client.closed.headers(has(flags, 4), id, client.fragment(1, flags, payload), c)
     case 9:
@@ -1323,13 +1355,13 @@ def client.closed.valid(valid: Bool, kind: U32, flags: U32, id: U32,
     case True{}:
       client.closed.frame(kind, flags, id, payload, c)
 
-def client.route.open(kind: U32, +flags: U32, +id: U32, payload: Bytes.Bytes,
+def client.route.open(kind: U32, +flags: U32, count: U32, payload: Bytes.Bytes,
     s: Stream, tail: List<&1, Stream>, input: Input,
     encoder: Hpack.State, decoder: Hpack.State, control: Control) -> Reply:
   match kind:
     case 0:
       Bytes.Bytes{+len, buf} = payload
-      client.data.stream(len, has(flags, 1), client.fragment(0, flags, Bytes.Bytes{len, buf}),
+      client.data.stream(count, len, has(flags, 1), client.fragment(0, flags, Bytes.Bytes{len, buf}),
         s, tail, input, encoder, decoder, control)
     case 1:
       client.headers.open(has(flags, 4), has(flags, 1), client.fragment(1, flags, payload),
@@ -1346,18 +1378,19 @@ def client.route.open(kind: U32, +flags: U32, +id: U32, payload: Bytes.Bytes,
     case _:
       client.fail(1, True{}, 0)
 
-def client.route.found(m: Maybe<&1, Stream>, kind: U32, flags: U32, +id: U32,
+def client.route.found(m: Maybe<&1, Stream>, count: U32, kind: U32, flags: U32, +id: U32,
     payload: Bytes.Bytes, tail: List<&1, Stream>, input: Input,
     encoder: Hpack.State, decoder: Hpack.State, +control: Control) -> Reply:
   match m:
     case Some{s}:
-      client.route.open(kind, flags, id, payload, s, tail, input, encoder, decoder, control)
+      client.route.open(kind, flags, count, payload, s, tail, input, encoder, decoder, control)
     case None{}:
+      Input{frames, discard, pending} = input
       client.closed.valid(Bool.and(U32.is_lt(id, client.id(control)),
         U32.is_eq((id .&. 1 : U32), 1)), kind, flags, id, payload,
-        Client{input, tail, encoder, decoder, control})
+        Client{Input{frames, discard, client.credit.put(count, id, pending)}, tail, encoder, decoder, control})
 
-def client.route.valid(valid: Bool, kind: U32, flags: U32, +id: U32,
+def client.route.valid(valid: Bool, count: U32, kind: U32, flags: U32, +id: U32,
     payload: Bytes.Bytes, c: Client) -> Reply:
   match valid:
     case False{}:
@@ -1365,18 +1398,25 @@ def client.route.valid(valid: Bool, kind: U32, flags: U32, +id: U32,
     case True{}:
       Client{input, streams, encoder, decoder, control} = c
       client.streams.go(streams, False{}, None{}, id, m => tail =>
-        client.route.found(m, kind, flags, id, payload, tail, input, encoder, decoder, control))
+        client.route.found(m, count, kind, flags, id, payload, tail, input, encoder, decoder, control))
 
-def client.route(+kind: U32, flags: U32, id: U32, payload: Bytes.Bytes, c: Client) -> Reply:
+def client.route.data(credits: Credits, flags: U32, id: U32, payload: Bytes.Bytes,
+    frames: Bytes.Bytes, discard: Bytes.Bytes, streams: List<&1, Stream>, encoder: Hpack.State, decoder: Hpack.State, control: Control) -> Reply:
+  Credits{rest, count, total} = credits
   Bytes.Bytes{+len, buf} = payload
-  Client{input, streams, encoder, decoder, +control} = c
-  Input{frames, discard, +pending} = input
   Control{next, active, frame_max, initial, max_streams, connection, +recv,
     first, ack, continuation, goaway} = control
-  client.route.valid(Bool.or(U32.is_ne(kind, 0),
-    U32.is_le(len, (recv - client.credit.total(pending) : U32))),
-    kind, flags, id, Bytes.Bytes{len, buf},
-    Client{Input{frames, discard, pending}, streams, encoder, decoder, control})
+  client.route.valid(U32.is_le(len, (recv - total : U32)), count, 0, flags, id, Bytes.Bytes{len, buf},
+    Client{Input{frames, discard, rest}, streams, encoder, decoder,
+      Control{next, active, frame_max, initial, max_streams, connection, recv, first, ack, continuation, goaway}})
+
+def client.route(kind: U32, flags: U32, +id: U32, payload: Bytes.Bytes, c: Client) -> Reply:
+  match kind:
+    case 0:
+      Client{Input{frames, discard, pending}, streams, encoder, decoder, control} = c
+      client.route.data(client.credit.take(pending, id), flags, id, payload, frames, discard, streams, encoder, decoder, control)
+    case +other:
+      client.route.valid(True{}, 0, other, flags, id, payload, c)
 
 def client.route.window(id: U32, flags: U32, payload: Bytes.Bytes, c: Client) -> Reply:
   match id:
@@ -1421,43 +1461,47 @@ def client.apply.checked(valid: Bool, kind: U32, flags: U32, id: U32,
 
 def client.apply(f: Frame, c: Client) -> Reply:
   Frame{+kind, +flags, +id, payload} = f
-  Client{input, streams, encoder, decoder, +control} = c
-  client.apply.checked(client.apply.allowed(control, kind, flags, id), kind, flags, id,
-    payload, Client{input, streams, encoder, decoder, control})
+  Client{input, streams, encoder, decoder,
+    Control{next, active, frame_max, initial, max_streams, connection, recv,
+      +first, ack, +continuation, goaway}} = c
+  client.apply.checked(client.apply.allowed(first, continuation, kind, flags, id), kind, flags, id,
+    payload, Client{input, streams, encoder, decoder,
+      Control{next, active, frame_max, initial, max_streams, connection, recv,
+        first, ack, continuation, goaway}})
 
-def client.receive.advance(c: Client,
-    k: Decode -> Bytes.Bytes -> List<&2, ReceiveCredit> -> List<&1, Stream> -> Hpack.State -> Hpack.State -> Control -> Reply) -> Reply:
-  Client{input, streams, encoder, decoder, control} = c
-  Input{frames, discard, pending} = input
-  k(parse(16384, frames), discard, pending, streams, encoder, decoder, control)
+# Only parse again if the remainder could contain a complete header.
+def client.receive.step(d: Decode, discard: Bytes.Bytes, pending: List<&2, ReceiveCredit>, streams: List<&1, Stream>,
+    encoder: Hpack.State, decoder: Hpack.State, control: Control) -> Bool & Reply:
+  match d:
+    case Bad{error}:
+      (False{}, Failed{error})
+    case Need{bytes}:
+      (False{}, client.ok(Client{Input{bytes, discard, pending}, streams, encoder, decoder, control}))
+    case Got{frame, Bytes.Bytes{+len, buf}}:
+      (U32.is_ge(len, 9), client.apply(frame, Client{Input{Bytes.Bytes{len, buf}, discard, pending},
+        streams, encoder, decoder, control}))
 
-def client.receive.go(n: Nat, d: Decode, discard: Bytes.Bytes, pending: List<&2, ReceiveCredit>, streams: List<&1, Stream>,
-    encoder: Hpack.State, decoder: Hpack.State, control: Control,
+def client.receive.go(n: Nat, step: Bool & Reply,
     rev_writes: List<&1, Bytes.Bytes>, rev_events: List<&1, ClientEvent>) -> Reply:
   match n:
     case 0n:
       client.fail(1, True{}, 0)
     case 1n+p:
-      match d:
-        case Need{input}:
-          Advanced{Client{Input{input, discard, pending}, streams, encoder, decoder, control},
-            List.reverse(&1, Bytes.Bytes, rev_writes), List.reverse(&1, ClientEvent, rev_events)}
-        case Bad{error}:
+      match step:
+        case (_, Failed{error}):
           Failed{error}
-        case Got{frame, rest}:
-          client.after(client.apply(frame, Client{Input{rest, discard, pending}, streams, encoder, decoder, control}),
-            next => writes => events =>
-              client.receive.advance(next, more => discarded => pending2 => streams2 => enc => dec => ctl =>
-                client.receive.go(p, more, discarded, pending2, streams2, enc, dec, ctl,
-                  List.append(&1, Bytes.Bytes, List.reverse(&1, Bytes.Bytes, writes), rev_writes),
-                  List.append(&1, ClientEvent, List.reverse(&1, ClientEvent, events), rev_events))))
+        case (False{}, Advanced{c, writes, events}):
+          Advanced{c, List.reverse.go(&1, Bytes.Bytes, rev_writes, writes), List.reverse.go(&1, ClientEvent, rev_events, events)}
+        case (True{}, Advanced{Client{Input{frames, discard, pending}, streams, encoder, decoder, control}, writes, events}):
+          client.receive.go(p, client.receive.step(parse(16384, frames), discard, pending, streams, encoder, decoder, control),
+            List.reverse.go(&1, Bytes.Bytes, writes, rev_writes), List.reverse.go(&1, ClientEvent, events, rev_events))
 
 def client.receive.buffer(b: Bytes.Bytes, discard: Bytes.Bytes, pending: List<&2, ReceiveCredit>, streams: List<&1, Stream>,
     encoder: Hpack.State, decoder: Hpack.State, control: Control) -> Reply:
   Bytes.Bytes{+len, buf} = b
-  client.receive.go(1n+U32.to_nat(len), parse(16384, Bytes.Bytes{len, buf}), discard, pending,
-    streams, encoder, decoder, control, Nil{}, Nil{})
+  client.receive.go(1n+U32.to_nat(U32.div(len, 9)),
+    client.receive.step(parse(16384, Bytes.Bytes{len, buf}), discard, pending, streams, encoder, decoder, control), Nil{}, Nil{})
 
 def client.receive(c: Client, chunk: Bytes.Bytes) -> Reply:
   Client{Input{input, discard, pending}, streams, encoder, decoder, control} = c
-  client.receive.buffer(Bytes.append(input, chunk), discard, pending, streams, encoder, decoder, control)
+  client.receive.buffer(client.fragments.join(input, chunk), discard, pending, streams, encoder, decoder, control)

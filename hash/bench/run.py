@@ -14,6 +14,15 @@ CALLS = 100000
 ENV = {**os.environ, "BEND_NO_TELEMETRY": "1", "PYTHONHASHSEED": "0"}
 SODIUM = shlex.split(subprocess.check_output(["pkg-config", "--cflags", "--libs", "libsodium"], text=True))
 
+CASES = {
+    "C": ["crc32", "crc32_short", "adler32", "siphash24"],
+    "Rust": ["siphash13"],
+    "Bun": ["crc32", "crc32_short", "adler32", "xxh32", "xxh64"],
+    "Node": ["crc32", "crc32_short"],
+    "Python": ["crc32", "crc32_short", "adler32", "siphash13", "matrix"],
+    "Bend": OPS + ["matrix"],
+}
+
 # name -> (build argv or None, run argv). Every program prints `op<TAB>ms<TAB>checksum` per op.
 VARIANTS = {
     "C": (["clang", "-O2", "-o", OUT / "c", "bench.c", "-lz", *SODIUM], [OUT / "c"]),
@@ -39,20 +48,20 @@ def main():
             sys.exit(f"build failed: {name}")
         runs = []
         for _ in range(RUNS):
-            r = subprocess.run(run, cwd=HERE, env=ENV, capture_output=True, text=True)
-            if r.returncode != 0:
-                sys.exit(f"{name} failed:\n{r.stderr}")
-            runs.append({op: (float(ms), c) for op, ms, c in (l.split("\t") for l in r.stdout.splitlines())})
-            result = runs[-1]
-            required = MATRIX if name in ("Bend", "Python") else []
-            if any(op not in result for op in required):
-                sys.exit(f"{name}: missing CRC-32 matrix rows")
-            missing = [op for op in runs[0] if op not in result or any(value is None for value in result[op])]
-            if not result or missing:
-                sys.exit(f"{name} repetition {len(runs)}: missing timing or checksum for {missing or 'all operations'}: {result}")
+            result = {}
+            for i, case in enumerate(CASES[name]):
+                arg = str(i) if name == "Bend" else case
+                r = subprocess.run([*run, arg], cwd=HERE, env=ENV, capture_output=True, text=True)
+                if r.returncode != 0:
+                    sys.exit(f"{name} {case} failed:\n{r.stderr}")
+                rows = [line.split("\t") for line in r.stdout.splitlines()]
+                if [row[0] for row in rows] != (MATRIX if case == "matrix" else [case]):
+                    sys.exit(f"{name} {case}: unexpected output: {r.stdout}")
+                result.update((op, (float(ms), c)) for op, ms, c in rows)
+            runs.append(result)
             if {op: value[1:] for op, value in result.items()} != {op: value[1:] for op, value in runs[0].items()}:
                 sys.exit(f"{name} repetition {len(runs)}: checksum mismatch: {result} != {runs[0]}")
-        table[name] = {op: statistics.median(x[op][0] for x in runs) for op in runs[0]}
+        table[name] = {op: (statistics.median if op in MATRIX else min)(x[op][0] for x in runs) for op in runs[0]}
         checks[name] = {op: c for op, (_, c) in runs[0].items()}
         print(f"ran {name}", file=sys.stderr)
 
@@ -67,7 +76,7 @@ def main():
     print("|---|" + "---:|" * len(names))
     for op in OPS:
         best = min(t[op] for t in table.values() if op in t)
-        cells = [f"{table[n][op]:,.1f} ({table[n][op] / best:.1f}x)" if op in table[n] else "n/a" for n in names]
+        cells = [f"{table[n][op]:,.3f} ({table[n][op] / best:.1f}x)" if op in table[n] else "n/a" for n in names]
         print(f"| {op} | " + " | ".join(cells) + " |")
 
     print(f"\nCRC-32 short matrix: {CALLS:,} calls per sample; median of {RUNS} runs.")

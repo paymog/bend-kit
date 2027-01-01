@@ -5,7 +5,7 @@ import ./timestamp-word-value-proof.bend as V
 import ./timestamp-word-division-proof.bend as D
 import ./timestamp-clock-pack-proof.bend as P
 import ./civil-capacity-proof.bend as C
-import bend-kit-int@0.2.0.0/int.bend as I
+import ../int/word-model.bend as M
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
@@ -22,20 +22,20 @@ def widened_cap(+n: Nat,+h: Nat,e: {h == L.pow2(n) : Nat}) -> {Nat.double(h) == 
 def below_cap(+x: Nat,+h: Nat,+fit: N.lt(x,h)) -> N.lt(x,Nat.double(h)):
   N.lt_trans(x,h,Nat.double(h),fit,C.twice.more(h,N.lt_of_le_of_lt(0n,x,h,N.zero_le(x),fit)))
 
-def pos_abs(+n: Nat,+w: Word(n),e: {I.Int.msb(n,w) == False{} : Bool}) -> {I.Int.abs(n,w) == w : Word(n)}:
-  %Equal.sym(Bool,I.Int.msb(n,w),False{},e) : {I.Int.neg_if(n,_,w) == w : Word(n)}
+def pos_abs(+n: Nat,+w: Word(n),e: {M.Int.msb(n,w) == False{} : Bool}) -> {M.Int.abs(n,w) == w : Word(n)}:
+  %Equal.sym(Bool,M.Int.msb(n,w),False{},e) : {M.Int.neg_if(n,_,w) == w : Word(n)}
   {==}
 
-def neg_abs(+n: Nat,+w: Word(n),e: {I.Int.msb(n,R.neg(n,w)) == True{} : Bool}) ->
-  {I.Int.abs(n,R.neg(n,w)) == w : Word(n)}:
-  %Equal.sym(Bool,I.Int.msb(n,R.neg(n,w)),True{},e) : {I.Int.neg_if(n,_,R.neg(n,w)) == w : Word(n)}
+def neg_abs(+n: Nat,+w: Word(n),e: {M.Int.msb(n,R.neg(n,w)) == True{} : Bool}) ->
+  {M.Int.abs(n,R.neg(n,w)) == w : Word(n)}:
+  %Equal.sym(Bool,M.Int.msb(n,R.neg(n,w)),True{},e) : {M.Int.neg_if(n,_,R.neg(n,w)) == w : Word(n)}
   R.neg_twice(n,w)
 
 def positive(+n: Nat,+q: Word(1n+n),+b: Word(1n+n),+r: Word(1n+n),+a: Nat,+p: Nat,+c: Nat,+h: Nat,+ec: {h == L.pow2(n) : Nat},
   +eq: {Word.to_nat(1n+n,q) == a : Nat},+eb: {Word.to_nat(1n+n,b) == p : Nat},+er: {Word.to_nat(1n+n,r) == c : Nat},
   hp: N.lt(0n,p),hr: N.lt(c,p),+fit: N.lt(P.natural(a,c,p),h),
-  z: {I.Int.is_zero(1n+n,b) == False{} : Bool},bp: {I.Int.msb(1n+n,b) == False{} : Bool}) ->
-  {I.Int.divmod(1n+n,True{},F.packed(1n+n,q,b,r),b) == (q,r) : Word(1n+n) & Word(1n+n)}:
+  z: {M.Int.is_zero(1n+n,b) == False{} : Bool},bp: {M.Int.msb(1n+n,b) == False{} : Bool}) ->
+  {M.Int.divmod(1n+n,True{},F.packed(1n+n,q,b,r),b) == (q,r) : Word(1n+n) & Word(1n+n)}:
   +m : Nat = 1n+n
   +w = F.packed(m,q,b,r)
   +x = P.natural(a,c,p)
@@ -46,8 +46,8 @@ def positive(+n: Nat,+q: Word(1n+n),+b: Word(1n+n),+r: Word(1n+n),+a: Nat,+p: Na
 def negative(+n: Nat,+q: Word(1n+n),+b: Word(1n+n),+r: Word(1n+n),+a: Nat,+p: Nat,+c: Nat,+h: Nat,+ec: {h == L.pow2(n) : Nat},
   +eq: {Word.to_nat(1n+n,q) == a : Nat},+eb: {Word.to_nat(1n+n,b) == p : Nat},+er: {Word.to_nat(1n+n,r) == c : Nat},
   hp: N.lt(0n,p),hr: N.lt(c,p),+fit: N.lt(P.natural(a,c,p),h),pos: N.lt(0n,P.natural(a,c,p)),
-  z: {I.Int.is_zero(1n+n,b) == False{} : Bool},bp: {I.Int.msb(1n+n,b) == False{} : Bool}) ->
-  {I.Int.divmod(1n+n,True{},R.neg(1n+n,F.packed(1n+n,q,b,r)),b) == (R.neg(1n+n,q),R.neg(1n+n,r)) : Word(1n+n) & Word(1n+n)}:
+  z: {M.Int.is_zero(1n+n,b) == False{} : Bool},bp: {M.Int.msb(1n+n,b) == False{} : Bool}) ->
+  {M.Int.divmod(1n+n,True{},R.neg(1n+n,F.packed(1n+n,q,b,r)),b) == (R.neg(1n+n,q),R.neg(1n+n,r)) : Word(1n+n) & Word(1n+n)}:
   +m : Nat = 1n+n
   +w = F.packed(m,q,b,r)
   +x = P.natural(a,c,p)

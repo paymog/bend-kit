@@ -1,6 +1,6 @@
 # Fixed inputs with reference outputs, run as compiled assertions by check.bend.
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import ./hash.bend as Hash
 
 def fx.if(same: Bool, name: String, got: String, want: String) -> IO(Unit):
@@ -106,9 +106,14 @@ def run.part0() -> IO(Unit):
     fx("adler32_hello", U32.show(v32(Hash.adler32(b("hello")))), U32.show(103547413))
     fx("adler32_fox", U32.show(v32(Hash.adler32(b("The quick brown fox jumps over the lazy dog")))), U32.show(1541148634))
     fx("adler32_ff512", U32.show(v32(Hash.adler32(ones(512n)))), U32.show(519175696))
+    # Python zlib.adler32: two maximal blocks and a three-byte tail.
+    fx("adler32_ff11107", U32.show(v32(Hash.adler32(ones(11107n)))), U32.show(2867477027))
+    fx("crc32_ff127", U32.show(v32(Hash.crc32(ones(127n)))), U32.show(2464676481))
+    fx("crc32_ff128", U32.show(v32(Hash.crc32(ones(128n)))), U32.show(1697469516))
+    fx("crc32_ff149", U32.show(v32(Hash.crc32(ones(149n)))), U32.show(2129308468))
     fx("crc32_ff512", U32.show(v32(Hash.crc32(ones(512n)))), U32.show(3179004831))
 
 def run() -> IO(Unit):
   do IO<Unit>:
     run.part0()
-    IO.print("PASS 40 fixtures")
+    IO.print("PASS 44 fixtures")

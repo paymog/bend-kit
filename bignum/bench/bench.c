@@ -1,7 +1,8 @@
-// BigInt benchmark: the C side, with OpenSSL BIGNUM (see README.md).
 #include <openssl/bn.h>
 #include <openssl/crypto.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include <time.h>
 
 static double now_ms(void) {
@@ -10,28 +11,40 @@ static double now_ms(void) {
   return t.tv_sec * 1e3 + t.tv_nsec / 1e6;
 }
 
-int main(void) {
-  const char *M = "170141183460469231731687303715884105727";
-  const char *X = "123456789012345678901234567890123456789";
-  const char *A = "98765432109876543210987654321098765432";
-  const int n = 64;
+int main(int argc, char **argv) {
+  if (argc != 5) return 1;
+  const char *op = argv[1];
+  int n = atoi(argv[2]);
   BN_CTX *ctx = BN_CTX_new();
-  BIGNUM *m = NULL, *x = NULL, *a = NULL, *acc = BN_new(), *y = BN_new(), *q = BN_new();
-
+  BIGNUM *x = NULL, *y = NULL, *q = BN_new(), *r = BN_new();
+  if (!BN_dec2bn(&x, argv[3]) || !BN_dec2bn(&y, argv[4])) return 1;
+  unsigned chk = 0;
   double t0 = now_ms();
-  if (!BN_dec2bn(&m, M) || !BN_dec2bn(&x, X) || !BN_dec2bn(&a, A)) return 1;
-  if (!BN_copy(acc, x)) return 1;
-  for (int i = 0; i < n; i++) {
-    BN_mul(y, x, x, ctx);
-    BN_add(y, y, a);
-    BN_div(q, x, y, m, ctx);
-    BN_add(acc, acc, x);
+  if (!strcmp(op, "mul")) {
+    for (int i = 0; i < n; i++) {
+      if (!BN_mul(q, x, y, ctx)) return 1;
+      chk += BN_mod_word(q, 10000);
+    }
+  } else if (!strcmp(op, "div")) {
+    for (int i = 0; i < n; i++) {
+      if (!BN_div(q, r, x, y, ctx)) return 1;
+      chk += BN_mod_word(q, 10000) + BN_mod_word(r, 10000);
+    }
+  } else if (!strcmp(op, "read")) {
+    for (int i = 0; i < n; i++) {
+      if (!BN_dec2bn(&q, argv[3])) return 1;
+      chk += BN_mod_word(q, 10000);
+    }
+  } else {
+    for (int i = 0; i < n; i++) {
+      char *text = BN_bn2dec(x);
+      if (!text) return 1;
+      chk += text[0];
+      OPENSSL_free(text);
+    }
   }
-  char *chk = BN_bn2dec(acc);
-  printf("modsq\t%.3f\t%s\n", now_ms() - t0, chk);
-
-  OPENSSL_free(chk);
-  BN_free(m), BN_free(x), BN_free(a), BN_free(acc), BN_free(y), BN_free(q);
+  printf("%s\t%.3f\t%u\n", op, now_ms() - t0, chk);
+  BN_free(x), BN_free(y), BN_free(q), BN_free(r);
   BN_CTX_free(ctx);
   return 0;
 }

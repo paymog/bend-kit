@@ -5,8 +5,9 @@ import ./name-read-proof.bend as Name
 import ../bytes/append-proof.bend as Packed
 import ../bytes/decimal-proof.bend as D
 import ../bytes/hub-proof.bend as Hub
+import ../bytes/find-proof.bend as Block
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
@@ -71,7 +72,7 @@ def find_miss(+len: U32, +t: Tree.Tree<U32>, +inside: N.le(1n, U32.to_nat(len)),
   +raw = Hub.find_from_tree(len, t, "\u{0}", 0)
   eq : {raw == None{} : Maybe<&2, U32>} =
     missing_second(len, t, raw, Equal.trans(Bytes.Bytes & Maybe<&2, U32>, (Bytes.Bytes{len, Tree.reify(U32, t)}, raw), Bytes.find(Bytes.Bytes{len, Tree.reify(U32, t)}, "\u{0}"), (Bytes.Bytes{len, Tree.reify(U32, t)}, None{}),
-      Equal.sym(Bytes.Bytes & Maybe<&2, U32>, Bytes.find(Bytes.Bytes{len, Tree.reify(U32, t)}, "\u{0}"), (Bytes.Bytes{len, Tree.reify(U32, t)}, raw), Hub.find_from_bridge(len, t, "\u{0}", 0)), no))
+      Equal.sym(Bytes.Bytes & Maybe<&2, U32>, Bytes.find(Bytes.Bytes{len, Tree.reify(U32, t)}, "\u{0}"), (Bytes.Bytes{len, Tree.reify(U32, t)}, raw), Block.find_bridge(len, t, "\u{0}")), no))
   %L.u32_sub_prefix(len, 1, n, inside, {==}) : Nonzero(_, t, 0)
   no_hits(f, Hub.find_match("\u{0}", t, 0), t, 0, {==}, unclipped(len, t, inside, eq))
 

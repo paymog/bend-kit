@@ -1,6 +1,6 @@
 # Pure bounded owner accounting; host lifecycle effects are outside these laws.
 import Base
-import bend-kit-resources@0.1.0.0/resources.bend as Res
+import bend-kit-resources@0.1.0.1/resources.bend as Res
 
 type Counts is Data:
   Counts{capacity: Nat, in_use: Nat, completed: Nat, rejected: Nat}

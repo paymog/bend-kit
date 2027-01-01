@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build and run the router benchmark; print a markdown table. See README.md."""
-import statistics, subprocess, sys
+import subprocess, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -35,7 +35,7 @@ def main():
             if chk != "3019866368":
                 sys.exit(f"{name} checksum mismatch: {chk}")
             runs.append(float(ms))
-        times[name] = statistics.median(runs)
+        times[name] = min(runs)
         print(f"ran {name}", file=sys.stderr)
 
     print("checksum 3019866368", file=sys.stderr)

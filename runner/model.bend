@@ -1,16 +1,16 @@
 # Pure runner state transitions, retry decisions, and journal codecs.
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-encoding@0.5.0.3/encoding.bend as Encoding
-import bend-kit-scheduler@0.4.4.0/queue.bend as Q
-import bend-kit-resources@0.1.0.0/resources.bend as Res
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
+import bend-kit-encoding@0.6.5.0/encoding.bend as Encoding
+import bend-kit-scheduler@0.8.2.0/queue.bend as Q
+import bend-kit-resources@0.1.0.1/resources.bend as Res
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
-import bend-kit-collections@0.1.6.0/heap.bend as H
-import bend-kit-collections@0.1.6.0/omap.bend as O
-import bend-kit-collections@0.1.6.0/hmap.bend as M
-import bend-kit-collections@0.1.6.0/LAWS.bend as CL
-import bend-kit-collections@0.1.6.0/PROOF.bend as CP
-import bend-kit-collections@0.1.6.0/order.bend as Order
+import bend-kit-collections@0.4.2.0/heap.bend as H
+import bend-kit-collections@0.4.2.0/omap.bend as O
+import bend-kit-collections@0.4.2.0/hmap.bend as M
+import bend-kit-collections@0.4.2.0/LAWS.bend as CL
+import bend-kit-collections@0.4.2.0/PROOF.bend as CP
+import bend-kit-collections@0.4.2.0/order.bend as Order
 
 # Why retry gave up on a ticket: its budget was spent, its deadline passed, its failure must not repeat,
 # or another try would repeat its failure.
@@ -156,15 +156,31 @@ def tries.drop(ts: Tries(), +i: Nat) -> Tries():
 def tries.get(ts: Tries(), +i: Nat) -> Maybe<&2, Try>:
   O.OMap.get(~Nat, ~Try, ~Nat.cmp, ts, i)
 
-def tries.bump.got(m: Maybe<&2, Try>, ts: Tries(), +i: Nat) -> Tries():
-  match m:
-    case None{}:
-      ts
-    case Some{Try{f, st}}:
-      O.OMap.put(~Nat, ~Try, ~Nat.cmp, ts, i, Try{1n+f, st})
+# Only the value changes. Keep the shape and cached sizes, and visit the search path once.
+def tries.compare(ts: Tries(), i: Nat) -> Cmp:
+  match ts:
+    case O.OTip{}:
+      EQ{}
+    case O.OBin{n, k, v, l, r}:
+      Nat.cmp(i, k)
+
+def tries.increment(v: Try) -> Try:
+  Try{f, st} = v
+  Try{1n+f, st}
+
+def tries.bump.at(ts: Tries(), cmp: Cmp, +i: Nat) -> Tries():
+  match ts cmp:
+    case O.OTip{} _:
+      O.OTip{}
+    case O.OBin{n, k, v, +l, r} LT{}:
+      O.OBin{n, k, v, tries.bump.at(l, tries.compare(l, i), i), r}
+    case O.OBin{n, k, v, l, r} EQ{}:
+      O.OBin{n, k, tries.increment(v), l, r}
+    case O.OBin{n, k, v, l, +r} GT{}:
+      O.OBin{n, k, v, l, tries.bump.at(r, tries.compare(r, i), i)}
 
 def tries.bump(+ts: Tries(), +i: Nat) -> Tries():
-  tries.bump.got(tries.get(ts, i), ts, i)
+  tries.bump.at(ts, tries.compare(ts, i), i)
 
 # ---- breakers
 
@@ -812,8 +828,14 @@ def rd.cut.at(+n: U32, r: Rd) -> Maybe<&1, Rd & Bytes.Bytes>:
 def rd.cut(+n: U32) -> Dec(Bytes.Bytes):
   r => rd.cut.at(n, r)
 
-def rd.flag.of(+m: U32) -> Dec(Bool):
-  Bool.pick(Dec(Bool), U32.is_eq(m, 0), Dec.pure(Bool, False{}), Bool.pick(Dec(Bool), U32.is_eq(m, 1), Dec.pure(Bool, True{}), Dec.fail(Bool)))
+def rd.flag.of(m: U32) -> Dec(Bool):
+  match m:
+    case 0:
+      Dec.pure(Bool, False{})
+    case 1:
+      Dec.pure(Bool, True{})
+    case _:
+      Dec.fail(Bool)
 
 # A u32 flag: 1 is True, 0 is False, and any other value fails.
 def rd.flag() -> Dec(Bool):
@@ -882,11 +904,18 @@ def rd.tries(+fuel: Nat, node: Bool) -> Dec(O.OMap<Nat, Try>):
         hi : O.OMap<Nat, Try> <- rd.tries(f, hf)
         return O.OBin{n, k, Try{fails, st}, lo, hi}
 
-def rd.why(+c: U32) -> Dec(Why):
-  Bool.pick(Dec(Why), U32.is_eq(c, 0), Dec.pure(Why, WhySpent{}),
-  Bool.pick(Dec(Why), U32.is_eq(c, 1), Dec.pure(Why, WhyLate{}),
-  Bool.pick(Dec(Why), U32.is_eq(c, 2), Dec.pure(Why, WhyUnsafe{}),
-  Bool.pick(Dec(Why), U32.is_eq(c, 3), Dec.pure(Why, WhyFailed{}), Dec.fail(Why)))))
+def rd.why(c: U32) -> Dec(Why):
+  match c:
+    case 0:
+      Dec.pure(Why, WhySpent{})
+    case 1:
+      Dec.pure(Why, WhyLate{})
+    case 2:
+      Dec.pure(Why, WhyUnsafe{})
+    case 3:
+      Dec.pure(Why, WhyFailed{})
+    case _:
+      Dec.fail(Why)
 
 def rd.entries(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, +fuel: Nat, more: Bool) -> Dec(List<&2, M.Entry<Nat, Dead<A>>>):
   match fuel more:
@@ -1004,10 +1033,16 @@ def rd.closed(+fuel: Nat) -> Dec(Retry.State):
     fs : List<&2, Nat> <- rd.nats(fuel, U32.is_eq(n, 0), n)
     return Retry.CircuitClosed{fs}
 
-def rd.brk.of(+fuel: Nat, +kind: U32) -> Dec(Retry.State):
-  Bool.pick(Dec(Retry.State), U32.is_eq(kind, 0), rd.closed(fuel),
-  Bool.pick(Dec(Retry.State), U32.is_eq(kind, 1), Dec.bind(Nat, Retry.State, rd.u64(), u => Dec.pure(Retry.State, Retry.CircuitOpen{u})),
-  Bool.pick(Dec(Retry.State), U32.is_eq(kind, 2), Dec.bind(Nat, Retry.State, rd.u64(), k => Dec.pure(Retry.State, Retry.CircuitHalf{k})), Dec.fail(Retry.State))))
+def rd.brk.of(fuel: Nat, kind: U32) -> Dec(Retry.State):
+  match kind:
+    case 0:
+      rd.closed(fuel)
+    case 1:
+      Dec.bind(Nat, Retry.State, rd.u64(), u => Dec.pure(Retry.State, Retry.CircuitOpen{u}))
+    case 2:
+      Dec.bind(Nat, Retry.State, rd.u64(), k => Dec.pure(Retry.State, Retry.CircuitHalf{k}))
+    case _:
+      Dec.fail(Retry.State)
 
 def rd.brk(+fuel: Nat) -> Dec(Retry.State):
   Dec.bind(U32, Retry.State, rd.u32(), k => rd.brk.of(fuel, k))
@@ -1056,25 +1091,41 @@ def rd.done(-T: Data, +len: U32, m: Maybe<&1, Rd & T>) -> Maybe<&2, T>:
       Bool.pick(Maybe<&2, T>, U32.is_eq(at, len), Some{x}, None{})
 
 # The Abandon of ticket a at e whose why.code is c, or None for any other code.
-def decode.abandon(-A: Data, +a: Nat, +c: Nat, +e: Nat) -> Maybe<&2, Op<A>>:
-  Bool.pick(Maybe<&2, Op<A>>, Nat.is_eq(c, 0n), Some{Abandon{a, WhySpent{}, e}},
-  Bool.pick(Maybe<&2, Op<A>>, Nat.is_eq(c, 1n), Some{Abandon{a, WhyLate{}, e}},
-  Bool.pick(Maybe<&2, Op<A>>, Nat.is_eq(c, 2n), Some{Abandon{a, WhyUnsafe{}, e}},
-  Bool.pick(Maybe<&2, Op<A>>, Nat.is_eq(c, 3n), Some{Abandon{a, WhyFailed{}, e}}, None{}))))
-
-def decode.small(-A: Data, ok: Bool, +tag: U32, +a: Nat, +c: Nat) -> Maybe<&2, Op<A>>:
-  match ok:
-    case False{}:
+def decode.abandon(-A: Data, a: Nat, c: Nat, e: Nat) -> Maybe<&2, Op<A>>:
+  match c:
+    case 0n:
+      Some{Abandon{a, WhySpent{}, e}}
+    case 1n:
+      Some{Abandon{a, WhyLate{}, e}}
+    case 2n:
+      Some{Abandon{a, WhyUnsafe{}, e}}
+    case 3n:
+      Some{Abandon{a, WhyFailed{}, e}}
+    case _:
       None{}
-    case True{}:
-      Bool.pick(Maybe<&2, Op<A>>, U32.is_eq(tag, 2), Some{Select{a}},
-      Bool.pick(Maybe<&2, Op<A>>, U32.is_eq(tag, 3), Some{Complete{a}},
-      Bool.pick(Maybe<&2, Op<A>>, U32.is_eq(tag, 4), Some{Cancel{a}},
-      Bool.pick(Maybe<&2, Op<A>>, U32.is_eq(tag, 5), Some{Requeue{a, c}},
-      Bool.pick(Maybe<&2, Op<A>>, U32.is_eq(tag, 6), Some{Defer{a, c}},
-      Bool.pick(Maybe<&2, Op<A>>, U32.is_eq(tag, 9), Some{Revive{a, c}},
-      Bool.pick(Maybe<&2, Op<A>>, U32.is_eq(tag, 11), Some{Purge{a}},
-      Bool.pick(Maybe<&2, Op<A>>, U32.is_eq(tag, 12), Some{PurgeAll{}}, None{}))))))))
+
+def decode.small(-A: Data, ok: Bool, tag: U32, a: Nat, c: Nat) -> Maybe<&2, Op<A>>:
+  match ok tag:
+    case False{} _:
+      None{}
+    case True{} 2:
+      Some{Select{a}}
+    case True{} 3:
+      Some{Complete{a}}
+    case True{} 4:
+      Some{Cancel{a}}
+    case True{} 5:
+      Some{Requeue{a, c}}
+    case True{} 6:
+      Some{Defer{a, c}}
+    case True{} 9:
+      Some{Revive{a, c}}
+    case True{} 11:
+      Some{Purge{a}}
+    case True{} 12:
+      Some{PurgeAll{}}
+    case True{} _:
+      None{}
 
 def decode.long(-A: Data, ok: Bool, +a: Nat, +c: Nat, r: Bytes.Bytes & Nat) -> Maybe<&2, Op<A>>:
   match ok:
@@ -1137,6 +1188,7 @@ def decode(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, b: Bytes.Bytes) -> Mayb
   Bytes.Bytes{+len, buf} = b
   decode.len(~A, ~pdec, U32.is_ge(len, 12), len, Bytes.Bytes{len, buf})
 
+# Pairwise specification for the snapshot proofs. The decoder builds Seen once.
 def queue.absent.heap(-A: Data, h: H.Heap<Q.Ticket<A>>, +i: Nat) -> Bool:
   match h:
     case H.HLeaf{}:
@@ -1181,10 +1233,51 @@ def queue.apart(-A: Data, xs: List<&2, Q.Ticket<A>>, +h: H.Heap<Q.Ticket<A>>) ->
     case Con{t, rest}:
       queue.absent.heap(A, h, Q.id(A, t)) && queue.apart(A, rest, h)
 
-# ponytail: pairwise id checks cost O(n²); use a proved sorted-id check if recovery size requires it.
+# Keep indexing after a duplicate: membership remains exact even for invalid queues.
+type Seen is Data:
+  Seen{ids: O.OMap<Nat, Unit>, unique: Bool}
+
+def seen.unique(s: Seen) -> Bool:
+  Seen{ids, ok} = s
+  ok
+
+def seen.ids(s: Seen) -> O.OMap<Nat, Unit>:
+  Seen{ids, ok} = s
+  ids
+
+def seen.missing(m: Maybe<&2, Unit>) -> Bool:
+  match m:
+    case None{}:
+      True{}
+    case Some{x}:
+      False{}
+
+def seen.absent(s: Seen, i: Nat) -> Bool:
+  seen.missing(O.OMap.get(~Nat, ~Unit, ~Nat.cmp, seen.ids(s), i))
+
+def seen.add(+s: Seen, +i: Nat) -> Seen:
+  Seen{O.OMap.put(~Nat, ~Unit, ~Nat.cmp, seen.ids(s), i, Unit{}), seen.absent(s, i) && seen.unique(s)}
+
+def seen.heap(-A: Data, h: H.Heap<Q.Ticket<A>>, s: Seen) -> Seen:
+  match h:
+    case H.HLeaf{}:
+      s
+    case H.HNode{n, t, l, r}:
+      seen.add(seen.heap(A, l, seen.heap(A, r, s)), Q.id(A, t))
+
+def seen.list(-A: Data, xs: List<&2, Q.Ticket<A>>, s: Seen) -> Seen:
+  match xs:
+    case Nil{}:
+      s
+    case Con{t, rest}:
+      seen.add(seen.list(A, rest, s), Q.id(A, t))
+
+def queue.seen(-A: Data, s: State<A>) -> Seen:
+  State{Q.State{n, h, run}, ts, ds, bs} = s
+  seen.list(A, run, seen.heap(A, h, Seen{O.OTip{}, True{}}))
+
 def queue.unique(-A: Data, s: State<A>) -> Bool:
-  State{Q.State{n, +h, +run}, ts, ds, bs} = s
-  queue.unique.list(A, run) && (queue.unique.heap(A, h) && queue.apart(A, run, h))
+  seen.unique(queue.seen(A, s))
 
 def fresh.heap(-A: Data, h: H.Heap<Q.Ticket<A>>, +n: Nat) -> Bool:
   match h:
@@ -1237,9 +1330,25 @@ def registry.graves(-A: Data, ds: Graves(A), +h: H.Heap<Q.Ticket<A>>, +run: List
     case M.HBranch{lo, hi}:
       registry.graves(A, lo, h, run) && registry.graves(A, hi, h, run)
 
-def registry.valid(-A: Data, s: State<A>) -> Bool:
-  State{Q.State{n, h, run}, ts, ds, bs} = s
-  registry.graves(A, ds, h, run)
+def seen.entries(-A: Data, es: List<&2, M.Entry<Nat, Dead<A>>>, +ids: Seen) -> Bool:
+  match es:
+    case Nil{}:
+      True{}
+    case Con{M.Entry{+k, Dead{t, w, at}}, rest}:
+      Nat.is_eq(k, Q.id(A, t)) && (seen.absent(ids, k) && seen.entries(A, rest, ids))
+
+# The decoder already checks dead keys for duplicates within each hash bucket.
+def seen.graves(-A: Data, ds: Graves(A), +ids: Seen) -> Bool:
+  match ds:
+    case M.HNil{}:
+      True{}
+    case M.HLeaf{hash, es}:
+      seen.entries(A, es, ids)
+    case M.HBranch{lo, hi}:
+      seen.graves(A, lo, ids) && seen.graves(A, hi, ids)
+
+def registry.valid(-A: Data, +s: State<A>) -> Bool:
+  seen.graves(A, dead(A, s), queue.seen(A, s))
 
 def heap.root.le(-A: Data, +t: Q.Ticket<A>, h: H.Heap<Q.Ticket<A>>) -> Bool:
   match h:
@@ -1291,21 +1400,32 @@ def tries.list(-A: Data, run: List<&2, Q.Ticket<A>>, +ts: Tries()) -> Bool:
     case Con{t, rest}:
       tries.present(tries.get(ts, Q.id(A, t))) && tries.list(A, rest, ts)
 
-def tries.live(-A: Data, ts: Tries(), +h: H.Heap<Q.Ticket<A>>, +run: List<&2, Q.Ticket<A>>) -> Bool:
+# Pairwise specification of reverse coverage.
+def tries.live(-A: Data, ts: Tries(), +h: H.Heap<Q.Ticket<A>>, +xs: List<&2, Q.Ticket<A>>) -> Bool:
   match ts:
     case O.OTip{}:
       True{}
     case O.OBin{n, +k, t, lo, hi}:
-      Bool.not(queue.absent.heap(A, h, k) && queue.absent.list(A, run, k)) &&
-        (tries.live(A, lo, h, run) && tries.live(A, hi, h, run))
+      Bool.not(queue.absent.heap(A, h, k) && queue.absent.list(A, xs, k)) &&
+        (tries.live(A, lo, h, xs) && tries.live(A, hi, h, xs))
+def seen.live(ts: Tries(), +ids: Seen) -> Bool:
+  match ts:
+    case O.OTip{}:
+      True{}
+    case O.OBin{n, k, t, lo, hi}:
+      Bool.not(seen.absent(ids, k)) && (seen.live(lo, ids) && seen.live(hi, ids))
 
-def tries.valid(-A: Data, s: State<A>) -> Bool:
-  State{Q.State{n, +h, +run}, +ts, ds, bs} = s
+def seen.tries(-A: Data, s: State<A>, ids: Seen) -> Bool:
+  State{Q.State{n, h, run}, +ts, ds, bs} = s
   CL.searchtree(~Nat, ~Try, ~Nat.cmp, ts) && (tries.sized(ts) &&
-    (tries.heap(A, h, ts) && (tries.list(A, run, ts) && tries.live(A, ts, h, run))))
+    (tries.heap(A, h, ts) && (tries.list(A, run, ts) && seen.live(ts, ids))))
+
+def tries.valid(-A: Data, +s: State<A>) -> Bool:
+  seen.tries(A, s, queue.seen(A, s))
 
 def queue.valid(-A: Data, +s: State<A>) -> Bool:
-  (queue.unique(A, s) && (fresh(A, s) && (registry.valid(A, s) && queue.heap.valid(A, s)))) && tries.valid(A, s)
+  +ids = queue.seen(A, s)
+  (seen.unique(ids) && (fresh(A, s) && (seen.graves(A, dead(A, s), ids) && queue.heap.valid(A, s)))) && seen.tries(A, s, ids)
 
 def rd.queue.keep(-A: Data, ok: Bool, s: State<A>) -> Maybe<&2, State<A>>:
   match ok:

@@ -1,5 +1,6 @@
 import Base
 import ./pure.bend as Http
+import ./head-model.bend as Rules
 import ./driver-cut-proof.bend as Cut
 import ./packed-input-proof.bend as Input
 import ./serve-body-driver-proof.bend as Body
@@ -8,14 +9,14 @@ import ./close-driver-proof.bend as Close
 import ../bytes/append-proof.bend as Packed
 import ../bytes/bytes.bend as Local
 import ../bytes/canonical-model.bend as Model
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 
 def Tail(+s: String, +i: U32) -> String:
   Cut.tail_text(Local.count(s, 0), Packed.from_string(s), U32.add(i, 4))
 
-def Text(+s: String, +i: U32) -> String:
+def Text(+s: String, +i: U32) -> Http.Head:
   Cut.head_text(Local.count(s, 0), Packed.from_string(s), U32.add(i, 4))
 
 def Hit(+s: String, +i: U32) -> Data:
@@ -85,11 +86,11 @@ def request_result(+xs: Serve.Pieces(), +max: Nat, +cap: U32, -a: Http.Turn, -b:
 def request_append_result(+max: Nat, +cap: U32, +v11: Bool, -g: Http.Got, -src: Bytes.Bytes, -app: Bytes.Bytes,
     -orig: Bytes.Bytes, -rest: Bytes.Bytes,
     a: {app == src : Bytes.Bytes},
-    cut: {Http.sv.head.at(max, cap, 0, app) == Http.sv.parsed(max, v11, orig, g) : Http.Turn},
+    cut: {Http.sv.head.at(max, cap, 0, app) == Rules.parsed(max, v11, orig, g) : Http.Turn},
     b: {orig == rest : Bytes.Bytes}) ->
-    {Http.sv.head.at(max, cap, 0, src) == Http.sv.parsed(max, v11, rest, g) : Http.Turn}:
-  %a : {Http.sv.head.at(max, cap, 0, _) == Http.sv.parsed(max, v11, rest, g) : Http.Turn}
-  %b : {Http.sv.head.at(max, cap, 0, app) == Http.sv.parsed(max, v11, _, g) : Http.Turn}
+    {Http.sv.head.at(max, cap, 0, src) == Rules.parsed(max, v11, rest, g) : Http.Turn}:
+  %a : {Http.sv.head.at(max, cap, 0, _) == Rules.parsed(max, v11, rest, g) : Http.Turn}
+  %b : {Http.sv.head.at(max, cap, 0, app) == Rules.parsed(max, v11, _, g) : Http.Turn}
   cut
 
 
@@ -112,12 +113,12 @@ def request_hit(+s: String, +xs: Serve.Pieces(), +i: U32, +max: Nat, +cap: U32, 
   +suffix = Tail(s, i)
   +budget = tail_bound(s, tail, i, limit, size, fits)
   +v11 = Http.req.v11(txt)
-  -got = Http.parse.got(txt)
+  -got = Http.parse.whole(txt)
   -app = Bytes.append(Input.pack(s), Input.pack(tail))
   -first = Http.sv.head.at(max, cap, 0, Input.pack(s))
-  -parsed = Http.sv.parsed(max, v11, Bytes.from_string(suffix), got)
+  -parsed = Rules.parsed(max, v11, Bytes.from_string(suffix), got)
   -full = Http.sv.head.at(max, cap, 0, Input.pack(Body.Join(s, xs)))
-  -final = Http.sv.parsed(max, v11, Bytes.from_string(suffix ++ tail), got)
+  -final = Rules.parsed(max, v11, Bytes.from_string(suffix ++ tail), got)
   request_result(xs, max, cap, first, parsed, full, final,
     Cut.request_hit(a, x, i, max, cap, limit, ca, Input.from_bounded(s, limit, sa, fits), fits, room, small, hit),
     request_append_result(max, cap, v11, got, Input.pack(Body.Join(s, xs)), app,
@@ -125,4 +126,4 @@ def request_hit(+s: String, +xs: Serve.Pieces(), +i: U32, +max: Nat, +cap: U32, 
       append_pack(s, tail, limit, size, fits),
       Cut.request_append(a, x, b, y, i, max, cap, limit, ca, cb, Input.sum_words(s, tail, limit, size, fits), fits, room, small, hit),
       visible_suffix(suffix, tail, limit, budget, fits)),
-    Body.parsed(Http.parse.got(txt), suffix, xs, max, cap, v11, limit, fits, budget))
+    Body.parsed(Http.parse.whole(txt), suffix, xs, max, cap, v11, limit, fits, budget))

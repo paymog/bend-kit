@@ -3,8 +3,8 @@ import ../encoding/encoding.bend as E
 import ../encoding/utf8-roundtrip-proof.bend as Round
 import ../encoding/utf8-encode-proof.bend as Encode
 import ../encoding/utf8-spec.bend as Spec
-import bend-kit-encoding@0.5.0.3/encoding.bend as H
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-encoding@0.6.5.0/encoding.bend as H
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
@@ -64,75 +64,131 @@ def encode.same(+s: String) -> {E.utf8.encode(s) == H.utf8.encode(s) : Bytes.Byt
     {E.utf8.encode(s) == H.done(_) : Bytes.Bytes}
   done.same(E.utf8.encode.go(s, E.Out{Bytes.alloc(E.utf8.size(s, 0)), 0, 0}))
 
-def state(s: E.Utf8) -> H.Utf8:
-  E.Utf8{n, lo, hi, cp, text} = s
-  H.Utf8{n, lo, hi, cp, text}
+def points(p: E.Points) -> H.Points:
+  E.Points{a, n, chunks} = p
+  H.Points{a, n, chunks}
 
-def lead.high(bad: Bool, +b: U32, +text: String) ->
-    {state(E.utf8.lead.high(b, text, bad)) == H.utf8.lead.high(b, text, bad) : H.Utf8}:
+def add.if(full: Bool, -a: Array<U32>, +n: Nat, -chunks: List<&1, Array<U32>>, +c: U32) ->
+    {points(E.add.if(full, a, n, chunks, c)) == H.add.if(full, a, n, chunks, c) : H.Points}:
+  match full:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def last.same(n: Nat) -> {E.last_index(n) == H.last_index(n) : U32}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+p:
+      {==}
+
+def gather.same(n: Nat, r: Array<U32> & U32, -acc: String) -> {E.gather(n, r, acc) == H.gather(n, r, acc) : String}:
+  match n r:
+    case 0n Tuple{a, c}:
+      {==}
+    case 1n+ +p Tuple{a, c}:
+      %last.same(p) : {E.gather(1n+p, (a, c), acc) == H.gather(p, Array.get(U32, a, _), SCon{Chr{c}, acc}) : String}
+      gather.same(p, Array.get(U32, a, E.last_index(p)), SCon{Chr{c}, acc})
+
+def drain.same(chunks: List<&1, Array<U32>>, -acc: String) -> {E.finish.go(chunks, acc) == H.finish.go(chunks, acc) : String}:
+  match chunks:
+    case Nil{}:
+      {==}
+    case Con{a, rest}:
+      %gather.same(256n, Array.get(U32, a, 255), acc) : {E.finish.go(Con{a, rest}, acc) == H.finish.go(rest, _) : String}
+      drain.same(rest, E.gather(256n, Array.get(U32, a, 255), acc))
+
+def text.same(p: E.Points) -> {E.finish(p) == H.finish(points(p)) : String}:
+  match p:
+    case E.Points{a, +n, chunks}:
+      %last.same(n) : {E.finish(E.Points{a, n, chunks}) == H.finish.go(chunks, H.gather(n, Array.get(U32, a, _), SNil{})) : String}
+      %gather.same(n, Array.get(U32, a, E.last_index(n)), SNil{}) : {E.finish(E.Points{a, n, chunks}) == H.finish.go(chunks, _) : String}
+      drain.same(chunks, E.gather(n, Array.get(U32, a, E.last_index(n)), SNil{}))
+
+def state(s: E.Utf8) -> H.Utf8:
+  E.Utf8{n, lo, hi, cp, p} = s
+  H.Utf8{n, lo, hi, cp, points(p)}
+
+def lead.high(bad: Bool, +b: U32, -a: Array<U32>, +m: Nat, -ks: List<&1, Array<U32>>) ->
+    {state(E.utf8.lead.high(b, E.Points{a, m, ks}, bad)) == H.utf8.lead.high(b, H.Points{a, m, ks}, bad) : H.Utf8}:
   match bad:
     case True{}:
+      %add.if(Nat.is_eq(m, 256n), a, m, ks, 65533) : {state(E.utf8.lead.high(b, E.Points{a, m, ks}, True{})) == H.Utf8{0, 128, 191, 0, _} : H.Utf8}
       {==}
     case False{}:
       {==}
 
-def lead(ascii: Bool, +b: U32, +text: String) ->
-    {state(E.utf8.lead(b, text, ascii)) == H.utf8.lead(b, text, ascii) : H.Utf8}:
+def lead(ascii: Bool, +b: U32, -a: Array<U32>, +m: Nat, -ks: List<&1, Array<U32>>) ->
+    {state(E.utf8.lead(b, E.Points{a, m, ks}, ascii)) == H.utf8.lead(b, H.Points{a, m, ks}, ascii) : H.Utf8}:
   match ascii:
     case True{}:
+      %add.if(Nat.is_eq(m, 256n), a, m, ks, b) : {state(E.utf8.lead(b, E.Points{a, m, ks}, True{})) == H.Utf8{0, 128, 191, 0, _} : H.Utf8}
       {==}
     case False{}:
-      lead.high(Bool.or(U32.is_lt(b, 194), U32.is_lt(244, b)), b, text)
+      lead.high(Bool.or(U32.is_lt(b, 194), U32.is_lt(244, b)), b, a, m, ks)
 
-def more(last: Bool, +n: U32, +cp: U32, +text: String) ->
-    {state(E.utf8.more(n, cp, text, last)) == H.utf8.more(n, cp, text, last) : H.Utf8}:
+def more(last: Bool, +n: U32, +cp: U32, -a: Array<U32>, +m: Nat, -ks: List<&1, Array<U32>>) ->
+    {state(E.utf8.more(n, cp, E.Points{a, m, ks}, last)) == H.utf8.more(n, cp, H.Points{a, m, ks}, last) : H.Utf8}:
   match last:
     case True{}:
+      %add.if(Nat.is_eq(m, 256n), a, m, ks, cp) : {state(E.utf8.more(n, cp, E.Points{a, m, ks}, True{})) == H.Utf8{0, 128, 191, 0, _} : H.Utf8}
       {==}
     case False{}:
       {==}
 
-def cont(ok: Bool, +n: U32, +cp: U32, +b: U32, +text: String) ->
-    {state(E.utf8.cont.in(n, cp, b, text, ok)) == H.utf8.cont.in(n, cp, b, text, ok) : H.Utf8}:
+def relead(full: Bool, +b: U32, -a: Array<U32>, +m: Nat, -ks: List<&1, Array<U32>>) ->
+    {state(E.utf8.lead(b, E.add.if(full, a, m, ks, 65533), U32.is_lt(b, 128))) == H.utf8.lead(b, H.add.if(full, a, m, ks, 65533), U32.is_lt(b, 128)) : H.Utf8}:
+  match full:
+    case True{}:
+      lead(U32.is_lt(b, 128), b, Array.set(U32, Array.new(U32, 8n, 0), 0, 65533), 1n, Con{a, ks})
+    case False{}:
+      lead(U32.is_lt(b, 128), b, Array.set(U32, a, U32.from_nat(m), 65533), 1n+m, ks)
+
+def cont(ok: Bool, +n: U32, +cp: U32, +b: U32, -a: Array<U32>, +m: Nat, -ks: List<&1, Array<U32>>) ->
+    {state(E.utf8.cont.in(n, cp, b, E.Points{a, m, ks}, ok)) == H.utf8.cont.in(n, cp, b, H.Points{a, m, ks}, ok) : H.Utf8}:
   match ok:
     case True{}:
-      more(U32.is_eq(n, 1), U32.sub(n, 1), (cp * 64 + U32.and(b, 63) : U32), text)
+      more(U32.is_eq(n, 1), U32.sub(n, 1), (cp * 64 + U32.and(b, 63) : U32), a, m, ks)
     case False{}:
-      lead(U32.is_lt(b, 128), b, E.utf8.bad(text))
+      relead(Nat.is_eq(m, 256n), b, a, m, ks)
 
-def step(idle: Bool, +n: U32, +lo: U32, +hi: U32, +cp: U32, +b: U32, +text: String) ->
-    {state(E.utf8.step.if(n, lo, hi, cp, b, text, idle)) == H.utf8.step.if(n, lo, hi, cp, b, text, idle) : H.Utf8}:
+def step(idle: Bool, +n: U32, +lo: U32, +hi: U32, +cp: U32, +b: U32, -a: Array<U32>, +m: Nat, -ks: List<&1, Array<U32>>) ->
+    {state(E.utf8.step.if(n, lo, hi, cp, b, E.Points{a, m, ks}, idle)) == H.utf8.step.if(n, lo, hi, cp, b, H.Points{a, m, ks}, idle) : H.Utf8}:
   match idle:
     case True{}:
-      lead(U32.is_lt(b, 128), b, text)
+      lead(U32.is_lt(b, 128), b, a, m, ks)
     case False{}:
-      cont(Bool.and(U32.is_le(lo, b), U32.is_le(b, hi)), n, cp, b, text)
+      cont(Bool.and(U32.is_le(lo, b), U32.is_le(b, hi)), n, cp, b, a, m, ks)
 
-def step.same(+s: E.Utf8, +b: U32) -> {state(E.utf8.step.st(s, b)) == H.utf8.step.st(state(s), b) : H.Utf8}:
+def finish.if(idle: Bool, p: E.Points) ->
+    {E.utf8.finish.if(idle, p) == H.utf8.finish.if(idle, points(p)) : String}:
+  match idle p:
+    case True{} E.Points{a, m, ks}:
+      text.same(E.Points{a, m, ks})
+    case False{} E.Points{a, +m, ks}:
+      %add.if(Nat.is_eq(m, 256n), a, m, ks, 65533) : {E.utf8.finish.if(False{}, E.Points{a, m, ks}) == H.finish(_) : String}
+      text.same(E.utf8.bad(E.Points{a, m, ks}))
+
+def finish.same(s: E.Utf8) -> {E.utf8.finish(s) == H.utf8.finish(state(s)) : String}:
   match s:
-    case E.Utf8{+n, lo, hi, cp, text}:
-      step(U32.is_eq(n, 0), n, lo, hi, cp, b, text)
+    case E.Utf8{+n, lo, hi, cp, p}:
+      finish.if(U32.is_eq(n, 0), p)
 
-def finish.same(+s: E.Utf8) -> {E.utf8.finish(s) == H.utf8.finish(state(s)) : String}:
-  match s:
-    case E.Utf8{n, lo, hi, cp, text}:
-      {==}
-
-def decode.go(k: Nat, r: Array<U32> & U32, +i: U32, +s: E.Utf8) ->
+def decode.go(k: Nat, r: Array<U32> & U32, +i: U32, s: E.Utf8) ->
     {E.utf8.decode.go(k, r, i, s) == H.utf8.decode.go(k, r, i, state(s)) : String}:
-  match k r:
-    case 0n Tuple{a, b}:
-      finish.same(s)
-    case 1n+t Tuple{a, +b}:
+  match k r s:
+    case 0n Tuple{a, b} E.Utf8{n, lo, hi, cp, p}:
+      finish.same(E.Utf8{n, lo, hi, cp, p})
+    case 1n+t Tuple{buf, +b} E.Utf8{+n, +lo, +hi, +cp, E.Points{a, +m, ks}}:
       +j = U32.add(i, 1)
-      next = Bytes.peek(a, j)
-      %step.same(s, b) : {E.utf8.decode.go(t, next, j, E.utf8.step.st(s, b)) == H.utf8.decode.go(t, next, j, _) : String}
-      decode.go(t, next, j, E.utf8.step.st(s, b))
+      %step(U32.is_eq(n, 0), n, lo, hi, cp, b, a, m, ks) : {E.utf8.decode.go(1n+t, (buf, b), i, E.Utf8{n, lo, hi, cp, E.Points{a, m, ks}}) == H.utf8.decode.go(t, Bytes.peek(buf, j), j, _) : String}
+      decode.go(t, Bytes.peek(buf, j), j, E.utf8.step.st(E.Utf8{n, lo, hi, cp, E.Points{a, m, ks}}, b))
 
 def decode.same(b: Bytes.Bytes) -> {E.utf8.decode(b) == H.utf8.decode(b) : String}:
   match b:
-    case Bytes.Bytes{n, a}:
-      decode.go(U32.to_nat(n), Bytes.peek(a, 0), 0, E.Utf8{0, 128, 191, 0, SNil{}})
+    case Bytes.Bytes{+n, a}:
+      decode.go(U32.to_nat(n), Bytes.peek(a, 0), 0, E.Utf8{0, 128, 191, 0, E.Points{Array.new(U32, 8n, 0), 0n, Nil{}}})
 
 def round(+s: String, +limit: Nat, fit: N.le(limit, L.pow2(32n)),
     bound: N.lt(Nat.add(String.length(Spec.encode(s)), 3n), limit), valid: Spec.scalars(s)) ->

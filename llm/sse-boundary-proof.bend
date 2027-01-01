@@ -6,10 +6,11 @@ import ./sse-scan-proof.bend as Scan
 import ./sse-feed-proof.bend as Feed
 import ./sse-offset-proof.bend as Offset
 import ../bytes/append-proof.bend as Packed
+import ../bytes/append-reads-proof.bend as AppendReads
 import ../bytes/bytes.bend as Local
 import ../lemmas/array.bend as Tree
 import ../bits/array-proof.bend as Bound
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 
@@ -135,7 +136,7 @@ def joined_observed(+prefix: String, +tail: String, +a: String, +b: String, +len
     single_observed(prefix, tail, a ++ b, len, src, pos, seen, cr, st, (la + lb : U32), Packed.append(la, left, lb, right), limit,
       Reader.feed_valid(prefix, tail, a ++ b, len, src, pos, seen, cr, st, (la + lb : U32), Packed.append(la, left, lb, right), limit, hu,
         Feed.sum_length(a, b, la, lb, Reader.sum_nat(la, lb, limit, hab, hu), ea, eb), hc,
-        Packed.append.reads(a, b, la, lb, left, right, limit, shape,
+        AppendReads.append.reads(a, b, la, lb, left, right, limit, shape,
           Packed.allocation_depth(la, Packed.alloc_capacity(la, limit, Feed.left_bound(la, lb, limit, hab), hu)), ea, eb, hab, hu, ra, rb), valid)))
 
 def compose_finish(+prefix: String, +tail: String, +a: String, +b: String, +len: U32, +src: Tree.Tree<U32>,

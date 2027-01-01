@@ -8,6 +8,226 @@ When you change `<pkg>.bend` or `effs/`, raise `VERSION` and add a line here for
 
 ## Unreleased
 
+- `commands` 0.8.5.0: import `sqlite` 0.1.2.0.
+- `gateway` 0.7.2.0: import `bytes` 0.4.6.0, `cache` 0.5.2.0, `camber` 0.24.1.0, `collections` 0.4.2.0, `hairpin` 0.23.4.0, `http` 0.50.7.0 and `time` 0.6.4.0.
+- `migrate` 0.6.4.0: import `bytes` 0.4.6.0, `encoding` 0.6.5.0 and `json` 0.9.5.0.
+- `runner` 0.26.2.0: import `bytes` 0.4.6.0, `collections` 0.4.2.0, `encoding` 0.6.5.0, `files` 0.6.5.0, `hairpin` 0.23.4.0, `http` 0.50.7.0, `journal` 0.5.4.0, `scheduler` 0.8.2.0, `time` 0.6.4.0 and `webhooks` 0.21.4.0.
+- `jwt` 0.23.4.0: import `bytes` 0.4.6.0, `hairpin` 0.23.4.0, `http` 0.50.7.0 and `json` 0.9.5.0.
+- `llm` 0.23.4.0: import `bytes` 0.4.6.0, `encoding` 0.6.5.0, `hairpin` 0.23.4.0, `http` 0.50.7.0 and `json` 0.9.5.0.
+- `oauth2` 0.23.1.0: import `bytes` 0.4.6.0, `encoding` 0.6.5.0, `hairpin` 0.23.4.0, `http` 0.50.7.0, `int` 0.3.3.0, `json` 0.9.5.0 and `time` 0.6.4.0.
+- `sigv4` 0.22.2.0: import `bytes` 0.4.6.0, `collections` 0.4.2.0, `encoding` 0.6.5.0, `hairpin` 0.23.4.0, `http` 0.50.7.0 and `time` 0.6.4.0.
+- `webhooks` 0.21.4.0: import `bytes` 0.4.6.0, `encoding` 0.6.5.0, `hairpin` 0.23.4.0, `http` 0.50.7.0, `int` 0.3.3.0 and `time` 0.6.4.0.
+- `camber` 0.24.1.0: import `bytes` 0.4.6.0, `encoding` 0.6.5.0, `files` 0.6.5.0, `http` 0.50.7.0, `int` 0.3.3.0, `json` 0.9.5.0, `notch` 0.8.4.0, `router` 0.3.2.0 and `time` 0.6.4.0.
+- `hairpin` 0.23.4.0: import `bytes` 0.4.6.0, `http` 0.50.7.0, `int` 0.3.3.0, `json` 0.9.5.0 and `time` 0.6.4.0.
+- `storage` 0.19.3.0: import `bytes` 0.4.6.0, `collections` 0.4.2.0, `files` 0.6.5.0, `http` 0.50.7.0 and `time` 0.6.4.0.
+- `sqlite` 0.1.2.0: add `stmt.step.off`, which steps a statement on a helper thread on native targets, so the program's other IO goes on during a slow query. `stmt.step` is unchanged.
+- `archive` 0.9.4.0: import `bytes` 0.4.6.0, `hash` 0.4.6.0 and `zlib` 0.8.5.0.
+- `http` 0.50.7.0: import `bytes` 0.4.6.0, `dns` 0.9.4.0, `encoding` 0.6.5.0, `http2` 0.7.4.0, `int` 0.3.3.0, `json` 0.9.5.0, `time` 0.6.4.0 and `zlib` 0.8.5.0.
+- `postgres` 0.5.5.0: import `bytes` 0.4.6.0 and `dns` 0.9.4.0.
+- `redis` 0.6.4.0: import `bytes` 0.4.6.0 and `dns` 0.9.4.0.
+- `stream` 0.6.4.0: import `bytes` 0.4.6.0, `files` 0.6.5.0 and `hash` 0.4.6.0.
+- `websocket` 0.6.5.0: import `bytes` 0.4.6.0 and `time` 0.6.4.0.
+- `cache` 0.5.2.0: import `collections` 0.4.2.0 and `time` 0.6.4.0.
+- `commands` 0.8.4.0: import `bytes` 0.4.6.0, `json` 0.9.5.0 and `sqlite` 0.1.1.1.
+- `crdt` 0.3.4.0: import `bytes` 0.4.6.0 and `cbor` 0.5.4.0.
+- `f32array` 0.3.4.0: import `bytes` 0.4.6.0 and `files` 0.6.5.0.
+- `journal` 0.5.4.0: import `bytes` 0.4.6.0, `files` 0.6.5.0 and `hash` 0.4.6.0.
+- `markdown` 0.3.15.0: import `bytes` 0.4.6.0.
+- `notch` 0.8.4.0: import `bytes` 0.4.6.0 and `time` 0.6.4.0.
+- `planner` 0.9.3.0: import `bytes` 0.4.6.0, `collections` 0.4.2.0, `files` 0.6.5.0, `hash` 0.4.6.0 and `process` 0.8.5.0.
+- `protobuf` 0.5.4.0: import `bytes` 0.4.6.0, `encoding` 0.6.5.0, `f64` 0.1.6.0 and `time` 0.6.4.0.
+- `regex` 0.12.5.0: import `bytes` 0.4.6.0.
+- `scheduler` 0.8.2.0: import `collections` 0.4.2.0 and `time` 0.6.4.0.
+- `template` 0.5.4.0: import `bytes` 0.4.6.0 and `encoding` 0.6.5.0.
+- `text` 0.3.4.0: import `bytes` 0.4.6.0.
+- `zlib` 0.8.5.0: import `bits` 0.5.4.0, `bytes` 0.4.6.0 and `hash` 0.4.6.0.
+- `tar` 0.4.4.0 and `multipart` 0.5.6.0: import `bytes` 0.4.6.0.
+- `base58` 0.3.4.0: import `bytes` 0.4.6.0.
+- `bits` 0.5.4.0: import `bytes` 0.4.6.0.
+- `cbor` 0.5.4.0: import `bytes` 0.4.6.0.
+- `csv` 0.4.4.0: import `bytes` 0.4.6.0.
+- `dns` 0.9.4.0: import `bytes` 0.4.6.0.
+- `encoding` 0.6.5.0: import `bytes` 0.4.6.0.
+- `files` 0.6.5.0: import `bytes` 0.4.6.0.
+- `hash` 0.4.6.0: import `bytes` 0.4.6.0.
+- `http2` 0.7.4.0: import `bytes` 0.4.6.0.
+- `json` 0.9.5.0: import `bytes` 0.4.6.0 and `f64` 0.1.6.0.
+- `process` 0.8.5.0: import `bytes` 0.4.6.0.
+- `property` 0.5.4.0: import `bytes` 0.4.6.0.
+- `time` 0.6.4.0: import `bytes` 0.4.6.0 and `int` 0.3.3.0.
+- `sqlite` 0.1.1.1: database and statement ids no longer run out. After 2^32 - 1 the count starts over and skips the ids in use, so a closed id can be given out again. Before, every later `db.open` or `stmt.prepare` failed with `out of handles`.
+- `bytes` 0.4.6.0: import `int` 0.3.3.0.
+- `stats` 0.1.10.0: mean is 1.8 times faster and variance 1.15 times: sums stay unpacked between additions. Import `f64` 0.1.6.0.
+- `planner` 0.9.2.0: `plan.fast` numbers nodes once and tracks open and finished nodes in arrays.
+
+- `oauth2` 0.23.0.0: parse token replies about four times faster. `Token` now owns its access token as UTF-8 bytes and is no longer copyable.
+- `http` 0.50.6.0: read a request head 1.8 times faster: one pass finds every field that the framing rules use.
+- `http` 0.50.5.0: scan four header bytes at a time when they cannot change the field boundaries.
+- `parse` 0.2.1.0: avoid trying escape parsers on ordinary JSON text and closing quotes.
+- `hash` 0.4.5.0: process alternating 16-byte blocks in two chains for CRC-32 on inputs of 128 bytes or more.
+- `int` 0.3.3.0: speed up 64-bit remainders by keeping pending division bits in one word.
+- `collections` 0.4.2.0: add `AHeap`, an array heap with a single owner. It drains in order and preserves every occurrence.
+- `bytes` 0.4.5.0: `find` skips 16 bytes at a time when none can start a match.
+- `netip` 0.1.2.0: parse IPv4, IPv6, and CIDR text in one pass.
+- `markdown` 0.3.14.0: render HTML faster by scanning runs of text and writing escaped output directly into packed words.
+- `f64` 0.1.6.0: divide and read decimal text faster. Use `Parts.add` for running sums that round after each addition.
+- `regex` 0.12.4.0: speed up capture searches over runs of the same ASCII character.
+
+- `bignum` 0.1.2.0: speed up integer multiplication, division and decimal parsing.
+
+- `router` 0.3.2.0: index wide groups of literal routes by segment hash and reuse the last segment of plain paths.
+- `runner` 0.26.1.0: restore a compacted snapshot in linear time, replay a journal 1.2 times faster, and import the current packages.
+- `gateway` 0.7.1.0: answer a guarded HTTP hit 1.5 times faster, and import `cache` 0.5.1.0, `camber` 0.24.0.0, and the other current packages.
+- `oauth2` 0.22.3.0: make a PKCE challenge 1.3 times faster, and import `hairpin` 0.23.3.0 and `http` 0.50.4.0.
+- `jwt` 0.23.3.0, `llm` 0.23.3.0, `sigv4` 0.22.1.0, `webhooks` 0.21.3.0: import `hairpin` 0.23.3.0, `http` 0.50.4.0, and the other current packages.
+- `camber` 0.24.0.0: import `router` 0.3.1.0, which finds a route 2.5 times faster, and the current `http`, `bytes`, and `json`.
+- `hairpin` 0.23.3.0, `storage` 0.19.2.0: import `http` 0.50.4.0, `bytes` 0.4.4.0, and the other current packages.
+- `migrate` 0.6.3.0: import `bytes` 0.4.4.0, `json` 0.9.4.0, and `encoding` 0.6.4.0.
+- `http` 0.50.4.0: encode heads 4 to 5 times faster, parse whole messages 2 to 3 times faster, send a large body without a second copy, and import the current `bytes`, `http2`, `json`, and `url`.
+- `archive` 0.9.3.0, `postgres` 0.5.4.0, `redis` 0.6.3.0, `stream` 0.6.3.0, `websocket` 0.6.4.0: import `bytes` 0.4.4.0 and the other current packages.
+- `template` 0.5.3.0: escape into packed output faster, and import `bytes` 0.4.4.0 and `encoding` 0.6.4.0.
+- `zlib` 0.8.4.0: inflate 5 times faster and deflate 1.5 times faster in pure Bend, and import `bytes` 0.4.4.0, `bits` 0.5.3.0, and `hash` 0.4.4.0.
+- `planner` 0.9.1.0: skip repeated map lookups and share the graph index, and import `collections` 0.4.1.0.
+- `cache` 0.5.1.0: start and complete a fetch with one tree search each, and import `collections` 0.4.1.0.
+- `commands` 0.8.3.0, `crdt` 0.3.3.0, `f32array` 0.3.3.0, `journal` 0.5.3.0, `notch` 0.8.3.0, `protobuf` 0.5.3.0, `regex` 0.12.3.0, `scheduler` 0.8.1.0, `text` 0.3.3.0: import `bytes` 0.4.4.0, `collections` 0.4.1.0, and the other current packages.
+- `encoding` 0.6.4.0: decode UTF-8 faster, and import `bytes` 0.4.4.0.
+- `csv` 0.4.3.0, `multipart` 0.5.5.0: encode faster, and import `bytes` 0.4.4.0.
+- `time` 0.6.3.0: format and parse RFC 3339 timestamps faster, and import `bytes` 0.4.4.0 and `int` 0.3.2.0.
+- `stats` 0.1.9.0: fuse the mean and variance folds, select a median without a full sort, and import `f64` 0.1.5.0.
+- `http2` 0.7.3.0: split headers and process client frames faster, and import `bytes` 0.4.4.0.
+- `base58` 0.3.3.0, `bits` 0.5.3.0, `cbor` 0.5.3.0, `dns` 0.9.3.0, `files` 0.6.4.0, `hash` 0.4.4.0, `json` 0.9.4.0, `process` 0.8.4.0, `property` 0.5.3.0, `tar` 0.4.3.0: import `bytes` 0.4.4.0.
+- `bytes` 0.4.4.0: decode hex and base64 faster, and import `int` 0.3.2.0.
+- `router` 0.3.1.0: import `url` 0.4.3.0.
+- `f64` 0.1.5.0: speed up decimal reading, shortest decimal printing, and square root.
+- `int` 0.3.2.0: speed up `U64` and `I64` division, remainder, and radix formatting.
+- `bytes` 0.4.3.0: add `push` for single octets and skip the rest of a search window when its first byte differs.
+- `bignum` 0.1.1.0: speed up integer multiplication and division by combining limb passes.
+- `markdown` 0.3.13.0: render CommonMark and GitHub Flavored Markdown faster by skipping unrelated block and link scans.
+- `fmt` 0.1.1.0: print shortest `F32` text faster with fixed-width arithmetic.
+- `collections` 0.4.1.0: speed up map lookups and updates and heap pushes and pops.
+- `hash` 0.4.3.0: speed up Adler-32 and 64-bit FNV-1a.
+- `url` 0.4.3.0: parse origin-form URLs in one pass and encode queries without copying each prefix.
+- `router` 0.3.0.0: resolve plain paths faster and skip unmatched prefixes. Breaking: `Table` now takes a segment index. Use `prepare` to build it.
+- `netip` 0.1.1.0: parse IP addresses and CIDR prefixes faster by reading octets and hextets without a separate length scan.
+- `gateway` 0.7.0.0, `migrate` 0.6.2.0, `runner` 0.26.0.0: import `bytes` 0.4.2.0 and its new siblings (#2032).
+- `jwt` 0.23.2.0, `llm` 0.23.2.0, `oauth2` 0.22.2.0, `sigv4` 0.22.0.0, `webhooks` 0.21.2.0: import `bytes` 0.4.2.0 and its new siblings (#2032).
+- `camber` 0.23.2.0, `hairpin` 0.23.2.0, `storage` 0.19.1.0: import `bytes` 0.4.2.0 and its new siblings (#2032).
+- `archive` 0.9.2.0, `http` 0.50.3.0, `postgres` 0.5.3.0, `redis` 0.6.2.0, `stream` 0.6.2.0, `websocket` 0.6.3.0: import `bytes` 0.4.2.0 and its new siblings (#2032).
+- `cache` 0.5.0.0, `commands` 0.8.2.0, `crdt` 0.3.2.0, `f32array` 0.3.2.0, `notch` 0.8.2.0, `planner` 0.9.0.0, `protobuf` 0.5.2.0, `regex` 0.12.2.0, `scheduler` 0.8.0.0, `template` 0.5.2.0, `text` 0.3.2.0, `zlib` 0.8.3.0: import `bytes` 0.4.2.0 and its new siblings (#2032).
+- `storage` 0.19.0.0: `Index.put` walks the index once for each object. Building the index of 1,313 objects takes 1.70 ms, down from 2.29 ms. Breaking: `Index.put.if` is gone.
+- `base58` 0.3.2.0, `bits` 0.5.2.0, `cbor` 0.5.2.0, `csv` 0.4.2.0, `dns` 0.9.2.0, `encoding` 0.6.3.0, `files` 0.6.3.0, `hash` 0.4.2.0, `http2` 0.7.2.0, `json` 0.9.3.0, `multipart` 0.5.4.0, `process` 0.8.3.0, `property` 0.5.2.0, `tar` 0.4.2.0, `time` 0.6.2.0: import `bytes` 0.4.2.0 and its new siblings (#2032).
+- `bytes` 0.4.2.0: an append to a buffer whose length is not a multiple of four fills the last word and then copies whole words. Appending 1 MiB takes 0.13 ms, down from 1.60 ms, and 64 octets take 21 ns, down from 121 ns.
+- `crypto` 0.2.5.0, `files` 0.6.2.0, `journal` 0.5.2.0, `process` 0.8.2.0, `secp256k1` 0.1.1.0, `sqlite` 0.1.1.0, `wire` 0.4.10.0, `zlib` 0.8.2.0: the C effects copy packed octets a word at a time. SHA-256 of 16 MiB takes 8.8 ms, from 11.1 ms, and a 4 MiB libz inflate takes 3.0 ms, from 3.8 ms (#2020).
+- `collections` 0.4.0.0: `Order.string` stops at the first character that differs, so a map with 65,536 short `String` keys takes about 24% less time to fill and to read (#2019). New: `OMap.add` puts a key only when it is absent. Breaking: `Order.string.fin` is gone.
+- `gateway` 0.6.0.3, `migrate` 0.6.1.0, `runner` 0.25.1.0: import `bytes` 0.4.1.0 and its new siblings (#1987).
+- `jwt` 0.23.1.0, `llm` 0.23.1.0, `oauth2` 0.22.1.0, `sigv4` 0.21.1.0, `webhooks` 0.21.1.0: import `bytes` 0.4.1.0 and its new siblings (#1987).
+- `camber` 0.23.1.0, `hairpin` 0.23.1.0, `storage` 0.18.1.0: import `bytes` 0.4.1.0 and its new siblings (#1987).
+- `archive` 0.9.1.0, `http` 0.50.2.0, `postgres` 0.5.2.0, `redis` 0.6.1.0, `stream` 0.6.1.0, `websocket` 0.6.2.0: import `bytes` 0.4.1.0 and its new siblings (#1987).
+- `cache` 0.4.0.2, `commands` 0.8.1.0, `crdt` 0.3.1.0, `f32array` 0.3.1.0, `journal` 0.5.1.0, `notch` 0.8.1.0, `planner` 0.8.1.0, `protobuf` 0.5.1.0, `regex` 0.12.1.0, `scheduler` 0.7.0.2, `template` 0.5.1.0, `text` 0.3.1.0, `zlib` 0.8.1.0: import `bytes` 0.4.1.0 and its new siblings (#1987).
+- `base58` 0.3.1.0, `bits` 0.5.1.0, `cbor` 0.5.1.0, `csv` 0.4.1.0, `dns` 0.9.1.0, `encoding` 0.6.2.0, `files` 0.6.1.0, `hash` 0.4.1.0, `http2` 0.7.1.0, `json` 0.9.2.0, `multipart` 0.5.3.0, `process` 0.8.1.0, `property` 0.5.1.0, `tar` 0.4.1.0, `time` 0.6.1.0: import `bytes` 0.4.1.0 (#1987).
+- `bytes` 0.4.1.0: imports `int` 0.3.1.0 (#1987).
+- `int` 0.3.1.0: unsigned 64-bit multiply checks overflow from the high halves, not with a division. `I64.read` and `U64.read` take about 35x fewer CPU cycles, and `U64.checked_mul` and `U64.saturating_mul` about 10x (#2007).
+- `http` 0.50.1.0: header lookups read each field once. The server parses a request head in 1.17x and the client parses a response head in 1.19x fewer CPU cycles (#2005).
+- `storage` 0.18.0.0: preparing, committing, and loading 1,024 files takes 11.2 ms, from 16.0 ms, and committing a directory of 16,000 entries takes 19 ms, from 1,127 ms. Breaking: `Words` holds 15 words per node, in `WsMany` (#1982).
+- `jwt` 0.23.0.0: an HS256 verify takes 6.7 µs, from 12.5 µs, and RS256 takes 20.9 µs, from 34.3 µs. Breaking: `Jwt.parse.split` is gone; use `Jwt.parse` (#1981).
+- `multipart` 0.5.2.0: a form of short fields decodes in half the time, 57.8 to 28.0 ms for 1,000 forms of eight fields (#1998).
+- `protobuf` 0.5.0.0: generated codecs decode packed fields in 3.8x and encode them in 2.4x fewer CPU cycles on the benchmark message. Breaking: `unpack_varint`, `unpack_fixed32`, `unpack_fixed64`, and `pack` replace `packed_decode` and `packed_encode`. Generate your codecs again (#1975).
+- `base58` 0.3.0.0: decode takes 8.9x and encode 3.6x fewer CPU cycles. Breaking: the internal digit-list helpers are gone (#1709).
+- `bech32` 0.2.0.0: decode takes 17x and encode 22x fewer CPU cycles. Breaking: the internal defs `charset`, `at`, `index`, `gen`, and `state` are gone, and `cut` returns `Tail` (#1709).
+- `json` 0.9.1.0: `f64` reads up to 19 significant digits and an exponent from the bytes. Long decimals take 6 to 9 times fewer cycles.
+- `encoding` 0.6.1.0: `utf8.decode` takes 1.6x to 1.8x fewer CPU cycles, because the decoded text has one owner (#1997).
+- `runner` 0.25.0.0: breaking: headers are `Pure.Headers` from `bend-kit-http` 0.50.0.0. Re-pin `bend-kit-hairpin` to 0.23.0.0, `bend-kit-webhooks` to 0.21.0.0, `bend-kit-scheduler` to 0.7.0.1, `bend-kit-time` to 0.6.0.0 (#1988).
+- `gateway` 0.6.0.2: re-pin `bend-kit-http` to 0.50.0.0, `bend-kit-camber` and `bend-kit-hairpin` to 0.23.0.0, `bend-kit-cache` to 0.4.0.1, `bend-kit-time` to 0.6.0.0 (#1988).
+- `webhooks` 0.21.0.0: breaking: headers are `Pure.Headers` from `bend-kit-http` 0.50.0.0, not a header map. The helpers `put` and `field.of` are gone (#1988).
+- `llm` 0.23.0.0: an OpenAI stream event decodes from its bytes in 1.6x fewer CPU cycles. Breaking: `ev.openai` takes `Bytes`, and headers are `Pure.Headers` (#1988).
+- `oauth2` 0.22.0.0, `jwt` 0.22.0.0, `sigv4` 0.21.0.0: breaking: headers are `Pure.Headers` from `bend-kit-http` 0.50.0.0. Re-pin `bend-kit-hairpin` to 0.23.0.0 (#1988).
+- `storage` 0.17.0.0: a directory entry decodes from packed words in 5x fewer CPU cycles. Breaking: re-pin `bend-kit-http` to 0.50.0.0, so `http.bend` takes `Pure.Headers`; the text helpers `hex.ok`, `digest.ok`, `unhex`, and `pack` are gone (#1988).
+- `camber` 0.23.0.0: breaking: requests and responses hold `Pure.Headers` from `bend-kit-http` 0.50.0.0, not a header map. `number.u32` reads a JSON number from its bytes. Re-pin `bend-kit-json` to 0.9.0.0, `bend-kit-notch` to 0.8.0.0, `bend-kit-time` to 0.6.0.0 (#1988).
+- `hairpin` 0.23.0.0: breaking: client and request headers are `Pure.Headers` from `bend-kit-http` 0.50.0.0, not a header map. Re-pin `bend-kit-json` to 0.9.0.0, `bend-kit-time` to 0.6.0.0 (#1988).
+- `planner` 0.8.0.0: re-pin `bend-kit-process` to 0.8.0.0 (#1991).
+- `http` 0.50.0.0: re-pin `bend-kit-json` to 0.9.0.0, `bend-kit-time` to 0.6.0.0 (#1988).
+- `migrate` 0.6.0.0: re-pin `bend-kit-json` to 0.9.0.0 (#1988).
+- `notch` 0.8.0.0: re-pin `bend-kit-time` to 0.6.0.0 (#1988).
+- `cache` 0.4.0.1, `scheduler` 0.7.0.1: re-pin `bend-kit-time` to 0.6.0.0 (#1988).
+- `protobuf` 0.4.0.0: `from_string` takes 3.7x fewer CPU cycles and `to_string` takes 2.7x fewer on 256 ASCII characters. Breaking: the UTF-8 encoder helpers `utf8.encode`, `utf8.push`, and `utf8.width` are gone. Use `bend-kit-encoding`.
+- `time` 0.6.0.0: `tzif.parse` reads the packed octets and takes 6x fewer CPU cycles. A false count in a TZif header now gives `None`; before, it could crash the program. Breaking: the `String` helpers `be`, `be32`, `u8`, and `tzif.*` other than `tzif.parse` are gone.
+- `http` 0.49.0.0: a parsed head keeps its fields as slices of packed bytes, and no header map is built. The server parser takes 2.9x fewer CPU cycles, the client parser 2.5x, and the two encoders 2.6x and 2.2x. Breaking: headers are `Pure.Headers`, not `Map<String, List<String>>`. Read them with `header`, `fields`, `has_header`, and `list`, and build them with `empty`, `set`, `add`, and `del`. Encoders write `host` and `connection` first and then the caller's order, not sorted order. The parser entry points `Pure.req.v11`, `Pure.parse.whole`, and `Pure.parse.res.whole` take a `Head`.
+- `json` 0.9.0.0: `u32`, `f32`, and `f64` read a number from its bytes and build no `String`. A whole number of at most nine digits reads as an `F64` in 16x fewer CPU cycles, as an `F32` in 3.3x fewer, and as a `U32` in 1.9x fewer. A decimal of at most nine digits reads as an `F64` in 2x fewer. Breaking: `u32.num` takes `Bytes`, and its helpers `u32.dig`, `u32.over`, and `u32.zero` are gone.
+- `process` 0.8.0.0: stdin and both outputs cross the effect as packed words, not as a `String`. Twenty 1 MiB round trips through `cat` take 4.2x fewer CPU cycles and a third of the memory. Breaking: `run.raw` and `run.bounded.raw` take a length and `Array<U32>` for stdin and return each output the same way, `read_stdin` returns `U32 & Array<U32>`, and `stdin.read` returns `Bytes`. `run` and `run.bounded` keep their types.
+- `gateway` 0.6.0.1: re-pin `bend-kit-camber` to 0.22.0.0, `bend-kit-hairpin` to 0.22.0.0, `bend-kit-http` to 0.48.0.0 (#1977).
+- `runner` 0.24.0.1: re-pin `bend-kit-hairpin` to 0.22.0.0, `bend-kit-http` to 0.48.0.0, `bend-kit-webhooks` to 0.20.0.0 (#1977).
+- `jwt` 0.21.0.0: re-pin `bend-kit-crypto` to 0.2.4.0, `bend-kit-hairpin` to 0.22.0.0, `bend-kit-http` to 0.48.0.0 (#1977).
+- `llm` 0.22.0.0: re-pin `bend-kit-hairpin` to 0.22.0.0, `bend-kit-http` to 0.48.0.0 (#1977).
+- `oauth2` 0.21.0.0: re-pin `bend-kit-crypto` to 0.2.4.0, `bend-kit-hairpin` to 0.22.0.0, `bend-kit-http` to 0.48.0.0 (#1977).
+- `sigv4` 0.20.0.0: re-pin `bend-kit-crypto` to 0.2.4.0, `bend-kit-hairpin` to 0.22.0.0, `bend-kit-http` to 0.48.0.0 (#1977).
+- `webhooks` 0.20.0.0: re-pin `bend-kit-crypto` to 0.2.4.0, `bend-kit-hairpin` to 0.22.0.0, `bend-kit-http` to 0.48.0.0 (#1977).
+- `camber` 0.22.0.0: re-pin `bend-kit-http` to 0.48.0.0 (#1977).
+- `hairpin` 0.22.0.0: re-pin `bend-kit-http` to 0.48.0.0 (#1977).
+- `multipart` 0.5.1.0: re-pin `bend-kit-crypto` to 0.2.4.0 (#1977).
+- `postgres` 0.5.1.0: re-pin `bend-kit-crypto` to 0.2.4.0 (#1977).
+- `storage` 0.16.0.0: re-pin `bend-kit-crypto` to 0.2.4.0, `bend-kit-http` to 0.48.0.0 (#1977).
+- `websocket` 0.6.1.0: re-pin `bend-kit-crypto` to 0.2.4.0 (#1977).
+- `http` 0.48.0.0: the server and client stream parsers scan each head once, not twice, and copy fewer header strings. The `serve_req` bench falls from 862 ms to 416 ms. Breaking: `Pure.req.v11` takes the head text and reads only its first line, `Pure.req.v11.lines`, `.pick`, and `.of` are gone, and `Pure.fields_put.dup`, `.tracked`, and `.key` take different arguments.
+- `crypto` 0.2.4.0: RSA and ECDSA verification keeps the last parsed public key, so repeated checks with one key do not parse it again.
+- `jwt` 0.20.1.0: the canonical base64url check compares in place and does not build a second string. HS256 verification takes 12.3 µs, down from 14.1 µs.
+- `storage` 0.15.0.0: a Blob holds eight words per list node. Commit and load of a 4 MiB tree takes 17.2 ms, down from 28.5 ms. Breaking: `Blob.words` is a `Words`, not a `List<&2, U32>`.
+- `gateway` 0.6.0.0, `migrate` 0.5.0.0, and `runner` 0.24.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, and every sibling to its current release.
+- `jwt` 0.20.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-hairpin` to 0.21.0.0, `bend-kit-http` to 0.47.0.0, `bend-kit-json` to 0.8.0.0.
+- `llm` 0.21.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-encoding` to 0.6.0.0, `bend-kit-hairpin` to 0.21.0.0, `bend-kit-http` to 0.47.0.0, `bend-kit-json` to 0.8.0.0.
+- `oauth2` 0.20.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-encoding` to 0.6.0.0, `bend-kit-hairpin` to 0.21.0.0, `bend-kit-http` to 0.47.0.0, `bend-kit-json` to 0.8.0.0, `bend-kit-time` to 0.5.0.0, `bend-kit-url` to 0.4.2.0.
+- `sigv4` 0.19.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-collections` to 0.3.0.0, `bend-kit-encoding` to 0.6.0.0, `bend-kit-hairpin` to 0.21.0.0, `bend-kit-http` to 0.47.0.0, `bend-kit-time` to 0.5.0.0, `bend-kit-url` to 0.4.2.0.
+- `webhooks` 0.19.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-encoding` to 0.6.0.0, `bend-kit-hairpin` to 0.21.0.0, `bend-kit-http` to 0.47.0.0, `bend-kit-time` to 0.5.0.0.
+- `camber` 0.21.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-encoding` to 0.6.0.0, `bend-kit-files` to 0.6.0.0, `bend-kit-http` to 0.47.0.0, `bend-kit-json` to 0.8.0.0, `bend-kit-notch` to 0.7.0.0, `bend-kit-resources` to 0.1.0.1, `bend-kit-router` to 0.2.1.0, `bend-kit-time` to 0.5.0.0, `bend-kit-url` to 0.4.2.0.
+- `hairpin` 0.21.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-http` to 0.47.0.0, `bend-kit-json` to 0.8.0.0, `bend-kit-time` to 0.5.0.0, `bend-kit-url` to 0.4.2.0.
+- `storage` 0.14.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-collections` to 0.3.0.0, `bend-kit-files` to 0.6.0.0, `bend-kit-http` to 0.47.0.0, `bend-kit-time` to 0.5.0.0.
+- `archive` 0.9.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-hash` to 0.4.0.0, `bend-kit-zlib` to 0.8.0.0.
+- `http` 0.47.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-dns` to 0.9.0.0, `bend-kit-encoding` to 0.6.0.0, `bend-kit-http2` to 0.7.0.0, `bend-kit-json` to 0.8.0.0, `bend-kit-resources` to 0.1.0.1, `bend-kit-time` to 0.5.0.0, `bend-kit-url` to 0.4.2.0, `bend-kit-zlib` to 0.8.0.0.
+- `postgres` 0.5.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-dns` to 0.9.0.0.
+- `redis` 0.6.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-dns` to 0.9.0.0.
+- `stream` 0.6.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-files` to 0.6.0.0, `bend-kit-hash` to 0.4.0.0.
+- `text` 0.3.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-tty` to 0.2.1.0, `bend-kit-unicode` to 0.1.1.0.
+- `websocket` 0.6.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-time` to 0.5.0.0.
+- `cache` 0.4.0.0: re-pin `bend-kit-collections` to 0.3.0.0, `bend-kit-time` to 0.5.0.0.
+- `commands` 0.8.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-json` to 0.8.0.0, `bend-kit-sqlite` to 0.1.0.2.
+- `crdt` 0.3.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-cbor` to 0.5.0.0.
+- `f32array` 0.3.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-files` to 0.6.0.0.
+- `journal` 0.5.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-files` to 0.6.0.0, `bend-kit-hash` to 0.4.0.0.
+- `markdown` 0.3.12.0: re-pin `bend-kit-unicode` to 0.1.1.0.
+- `notch` 0.7.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-time` to 0.5.0.0.
+- `planner` 0.7.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-collections` to 0.3.0.0, `bend-kit-files` to 0.6.0.0, `bend-kit-hash` to 0.4.0.0, `bend-kit-process` to 0.7.0.0.
+- `protobuf` 0.3.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-f64` to 0.1.4.3, `bend-kit-time` to 0.5.0.0.
+- `regex` 0.12.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-unicode` to 0.1.1.0.
+- `scheduler` 0.7.0.0: re-pin `bend-kit-collections` to 0.3.0.0, `bend-kit-time` to 0.5.0.0.
+- `template` 0.5.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-encoding` to 0.6.0.0.
+- `tty` 0.2.1.0: re-pin `bend-kit-unicode` to 0.1.1.0.
+- `zlib` 0.8.0.0: re-pin `bend-kit-bits` to 0.5.0.0, `bend-kit-bytes` to 0.4.0.0, `bend-kit-hash` to 0.4.0.0.
+- `base58` 0.2.0.0: re-pin `bend-kit-bytes` to 0.4.0.0.
+- `bits` 0.5.0.0: re-pin `bend-kit-bytes` to 0.4.0.0.
+- `cbor` 0.5.0.0: re-pin `bend-kit-bytes` to 0.4.0.0.
+- `csv` 0.4.0.0: re-pin `bend-kit-bytes` to 0.4.0.0.
+- `dns` 0.9.0.0: re-pin `bend-kit-bytes` to 0.4.0.0.
+- `encoding` 0.6.0.0: re-pin `bend-kit-bytes` to 0.4.0.0.
+- `files` 0.6.0.0: re-pin `bend-kit-bytes` to 0.4.0.0.
+- `hash` 0.4.0.0: re-pin `bend-kit-bytes` to 0.4.0.0.
+- `http2` 0.7.0.0: re-pin `bend-kit-bytes` to 0.4.0.0.
+- `json` 0.8.0.0: re-pin `bend-kit-bytes` to 0.4.0.0, `bend-kit-f64` to 0.1.4.3.
+- `multipart` 0.5.0.0: re-pin `bend-kit-bytes` to 0.4.0.0.
+- `process` 0.7.0.0: re-pin `bend-kit-bytes` to 0.4.0.0.
+- `property` 0.5.0.0: re-pin `bend-kit-bytes` to 0.4.0.0.
+- `tar` 0.4.0.0: re-pin `bend-kit-bytes` to 0.4.0.0.
+- `time` 0.5.0.0: re-pin `bend-kit-bytes` to 0.4.0.0.
+- `bytes` 0.4.0.0: re-pin `bend-kit-int` to 0.3.0.0 and build `U64` values from their two `U32` halves. A 64-bit read and write took about 29 µs and now takes less than 0.01 µs. `get.u64be`, `get.u64le`, `set.u64be`, `set.u64le`, and the `Cursor` forms use the new `U64` type.
+- `router` 0.2.1.0: re-pin `bend-kit-url` to 0.4.2.0.
+- `stats` 0.1.8.3: re-pin `bend-kit-f64` to 0.1.4.3.
+- `authz`, `camber`, and `gateway` checks and examples: adopt Camber 0.20.0.0 with matching HTTP, Hairpin, and Time types (#1955).
+- `camber` 0.20.0.0, `storage` 0.13.0.0, `jwt` 0.19.0.0, and `llm` 0.20.0.0: re-pin `bend-kit-http` to 0.46.0.0. `jwt` and `llm` also move to `bend-kit-hairpin` 0.20.0.0, and `camber` moves to `bend-kit-time` 0.4.0.0, `bend-kit-int` 0.3.0.0, and `bend-kit-notch` 0.6.0.0. A caller must import those versions (#1955).
+- `notch` 0.6.0.0, `scheduler` 0.6.0.0, and `runner` 0.23.0.0: re-pin `bend-kit-time` to 0.4.0.0, whose 64-bit seconds are two `U32` halves, so the timestamp on each log line costs far less (#1955).
+- `oauth2` 0.19.0.0 and `sigv4` 0.18.0.0: re-pin `bend-kit-time` to 0.4.0.0, `bend-kit-http` to 0.46.0.0, and `bend-kit-hairpin` to 0.20.0.0. A caller must import those versions (#1955).
+- `webhooks` 0.18.0.0: re-pin `bend-kit-http` to 0.46.0.0, `bend-kit-hairpin` to 0.20.0.0, and `bend-kit-time` to 0.4.0.0, whose 64-bit seconds are two `U32` halves. A verify takes about 8.4 µs instead of 1,565 µs. The timestamp window law now covers every time and tolerance. A caller must import those versions (#1954).
+- `hairpin` 0.20.0.0: re-pin `bend-kit-http` to 0.46.0.0 and `bend-kit-time` to 0.4.0.0, whose 64-bit seconds are two `U32` halves (#1954).
+- `http` 0.46.0.0: re-pin `bend-kit-time` to 0.4.0.0 and `bend-kit-int` to 0.3.0.0, whose 64-bit values are two `U32` halves. `Http.clock.now` and `Http.clock.mono` return the new `Time` types (#1954).
+- `time` 0.4.0.0: `Instant` and `Duration` use the two-half `I64` of `int` 0.3.0.0. An RFC 3339 format and parse takes about 1 µs instead of 255 µs. Every law still holds. A caller must import `int` 0.3.0.0 to build or read the seconds (#1953).
+- `int` 0.3.0.0: `U64` and `I64` hold two `U32` halves, `W64{hi, lo}`, instead of a list of 64 bits. A multiply and add takes at most 6 ns instead of 64 µs, and a remainder about 0.2 µs instead of 59 µs. Every law still holds. Code that built or matched `Int.U64{Word(64n)}` or called the `Int.Int.*` helpers must change. `I64.from_i32` is new (#1952).
 - `markdown` 0.3.11.1, `planner` 0.6.0.1, `redis` 0.5.1.3, `storage` 0.12.2.1, and `template` 0.4.0.3: the README names `fixtures.bend`. In 41 packages the fixed cases that `LAWS.bend` held now live in `fixtures.bend`, and `check.bend` runs them as compiled assertions. `process` has no laws left, so its `LAWS.bend` and `PROOF.bend` are gone.
 - `regex` 0.11.0.2 and `stats` 0.1.8.2: the README names `fixtures.bend`, which now holds the fixed cases that `LAWS.bend` held. `check.bend` runs them as compiled assertions. `fmt`, `jwt`, and `llm` move their fixtures the same way with no version change.
 - `bech32` 0.1.0.2: prove that XOR cancels over the bits instead of a table of 1024 pairs. `bend PROOF.bend --verdict` takes 2 seconds instead of 141 (#1928).

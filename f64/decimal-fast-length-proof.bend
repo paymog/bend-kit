@@ -23,17 +23,18 @@ def select(nz: Bool,+fuel: Nat,+budget: Nat,+cap: Nat,+q: F.W2,+d: U32,+ds: List
     flag: {F.W2.nz(q) == nz : Bool},pos: N.lt(0n,cap),fit: N.lt(W.rank(cap,q),Nat.pow(10n,budget)),
     rec: N.lt(0n,W.rank(cap,q)) -> N.lt(W.rank(cap,q),Nat.pow(10n,budget)) ->
       N.le(Count.len(F.Fast.digits(fuel,F.Fast.div10(q),d <> ds)),Nat.add(budget,Count.len(d <> ds)))) ->
-    N.le(Count.len(F.Txt.if(List<&2,U32>,nz,u => F.Fast.digits(fuel,F.Fast.div10(q),d <> ds),u => d <> ds)),Nat.add(budget,Count.len(d <> ds))):
-  match nz:
-    case False{}: N.le_add_left(Count.len(d <> ds),budget)
-    case True{}: rec(positive(cap,q,pos,flag),fit)
+    N.le(Count.len(F.Fast.digits.go(fuel,nz,F.Fast.div10(q),d <> ds)),Nat.add(budget,Count.len(d <> ds))):
+  match nz fuel:
+    case False{} 0n: N.le_add_left(Count.len(d <> ds),budget)
+    case False{} 1n+n: N.le_add_left(Count.len(d <> ds),budget)
+    case True{} n: rec(positive(cap,q,pos,flag),fit)
 
 def emit(nz: Bool,+fuel: Nat,+budget: Nat,+cap: Nat,+q: F.W2,+d: U32,+ds: List<&2,U32>,
     flag: {F.W2.nz(q) == nz : Bool},pos: N.lt(0n,cap),fit: N.lt(W.rank(cap,q),Nat.pow(10n,budget)),
     rec: N.lt(0n,W.rank(cap,q)) -> N.lt(W.rank(cap,q),Nat.pow(10n,budget)) ->
       N.le(Count.len(F.Fast.digits(fuel,F.Fast.div10(q),d <> ds)),Nat.add(budget,Count.len(d <> ds)))) ->
-    N.le(Count.len(F.Txt.if(List<&2,U32>,nz,u => F.Fast.digits(fuel,F.Fast.div10(q),d <> ds),u => d <> ds)),Nat.add(1n+budget,Count.len(ds))):
-  %Count.bound_step(budget,d,ds) : N.le(Count.len(F.Txt.if(List<&2,U32>,nz,u => F.Fast.digits(fuel,F.Fast.div10(q),d <> ds),u => d <> ds)),_)
+    N.le(Count.len(F.Fast.digits.go(fuel,nz,F.Fast.div10(q),d <> ds)),Nat.add(1n+budget,Count.len(ds))):
+  %Count.bound_step(budget,d,ds) : N.le(Count.len(F.Fast.digits.go(fuel,nz,F.Fast.div10(q),d <> ds)),_)
   select(nz,fuel,budget,cap,q,d,ds,flag,pos,fit,rec)
 
 def step(+fuel: Nat,+budget: Nat,+cap: Nat,+w: F.W2,+ds: List<&2,U32>,pair: F.W2 & U32,

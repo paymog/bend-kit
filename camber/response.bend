@@ -1,5 +1,6 @@
 # Final application response safety; transport alone owns framing and suppression.
 import Base
+import bend-kit-http@0.50.7.0/pure.bend as Pure
 
 def token.extra(c: U32) -> Bool:
   match c:
@@ -45,21 +46,7 @@ def value(s: String) -> Bool:
     case SCon{Chr{+c}, rest}:
       (U32.is_eq(c, 9) || (U32.is_ge(c, 32) && U32.is_le(c, 255) && U32.is_ne(c, 127))) && value(rest)
 
-def values(xs: List<&2, String>) -> Bool:
-  match xs:
-    case Nil{}:
-      True{}
-    case item <> rest:
-      value(item) && values(rest)
-
-def connection(xs: List<&2, String>) -> Bool:
-  match xs:
-    case Nil{}:
-      True{}
-    case item <> rest:
-      String.eq(item, "close") && connection(rest)
-
-def kind(key: String, items: List<&2, String>) -> Bool:
+def kind(key: String, value: String) -> Bool:
   match key:
     case "content-length": False{}
     case "transfer-encoding": False{}
@@ -68,17 +55,20 @@ def kind(key: String, items: List<&2, String>) -> Bool:
     case "te": False{}
     case "trailer": False{}
     case "proxy-connection": False{}
-    case "connection": connection(items)
+    case "connection": String.eq(value, "close")
     case _: True{}
 
-def headers(h: Map<&2, List<&2, String>>) -> Bool:
-  match h:
-    case MTip{}:
-      True{}
-    case MLeaf{+key, +items}:
-      name(key) && kind(key, items) && values(items)
-    case MNode{position, lo, hi}:
-      headers(lo) && headers(hi)
+def field(+key: String, +text: String) -> Bool:
+  name(key) && kind(key, text) && value(text)
 
-def valid(+status: U32, h: Map<&2, List<&2, String>>) -> Bool:
+def headers(h: Pure.Headers) -> Bool:
+  match h:
+    case Pure.HEnd{}:
+      True{}
+    case Pure.HOwn{tag, key, text, t}:
+      field(key, text) && headers(t)
+    case Pure.HRaw{tag, +src, at, klen, val, vlen, t}:
+      field(Pure.block.text(src, at, klen), Pure.block.text(src, val, vlen)) && headers(t)
+
+def valid(+status: U32, h: Pure.Headers) -> Bool:
   U32.is_ge(status, 200) && U32.is_le(status, 599) && headers(h)

@@ -2,6 +2,7 @@ import Base
 import ./bigint.bend as B
 import ./magnitude-proof.bend as M
 import ./text-magnitude-proof.bend as Text
+import ./text-scan-proof.bend as Scan
 import ./text-top-proof.bend as Top
 import ./order-proof.bend as O
 import ./text-ascii-proof.bend as Ascii
@@ -31,42 +32,28 @@ def norm.keep(+xs: M.Limbs,+h: M.top.ok(xs)) -> {B.Mag.norm(xs) == xs : M.Limbs}
       Equal.trans(M.Limbs,B.Mag.norm(x <> t),B.Mag.cons(x,t),x <> t,
         Equal.cong(M.Limbs,M.Limbs,v => B.Mag.cons(x,v),B.Mag.norm(t),t,norm.keep(t,O.top.tail(x,t,h))),cons.keep(x,t,h))
 
-def grouped(neg: Bool,qr: Bool & M.Limbs) -> Maybe<&2,B.BigInt>:
-  (ok,ds) = qr
-  match ok ds:
-    case True{} Nil{}: None{}
-    case True{} h <> t: Some{B.BigInt.mk(neg,B.Mag.norm(h <> t))}
-    case False{} s: None{}
-
-def finish(+neg: Bool,qr: Bool & M.Limbs) -> {B.BigInt.read.fin(neg,qr) == grouped(neg,Text.decoded(qr)) : Maybe<&2,B.BigInt>}:
-  (ok,ds) = qr
-  match ok ds:
-    case False{} v: {==}
-    case True{} Nil{}: {==}
-    case True{} x <> Nil{}: {==}
-    case True{} x <> y <> Nil{}: {==}
-    case True{} x <> y <> z <> Nil{}: {==}
-    case True{} x <> y <> z <> w <> t: {==}
+def raw(+neg: Bool,+s: String) -> {B.BigInt.read.raw(neg,s) == B.BigInt.read.limbs(neg,Text.chars(s,Nil{})) : Maybe<&2,B.BigInt>}:
+  Equal.cong(Bool & M.Limbs,Maybe<&2,B.BigInt>,r => B.BigInt.read.limbs(neg,r),B.Mag.scan(s,True{},B.End{}),Text.chars(s,Nil{}),Scan.scan(s,True{},B.End{}))
 
 def finish.same(+neg: Bool,+s: String,+h: U32,+t: M.Limbs,e: {Text.chars(s,Nil{}) == (True{},h <> t) : Bool & M.Limbs},
-  top: M.top.ok(h <> t)) -> {B.BigInt.read.fin(neg,B.Mag.digits(s,True{},Nil{})) == Some{B.BigInt{neg,h <> t}} : Maybe<&2,B.BigInt>}:
+  top: M.top.ok(h <> t)) -> {B.BigInt.read.raw(neg,s) == Some{B.BigInt{neg,h <> t}} : Maybe<&2,B.BigInt>}:
   +xs : M.Limbs = h <> t
-  a = grouped(neg,Text.chars(s,Nil{}))
-  b = grouped(neg,(True{},xs))
+  a = B.BigInt.read.limbs(neg,Text.chars(s,Nil{}))
+  b = B.BigInt.read.limbs(neg,(True{},xs))
   +out : Maybe<&2,B.BigInt> = Some{B.BigInt{neg,xs}}
-  Equal.trans(Maybe<&2,B.BigInt>,B.BigInt.read.fin(neg,B.Mag.digits(s,True{},Nil{})),a,out,finish(neg,B.Mag.digits(s,True{},Nil{})),
-    Equal.trans(Maybe<&2,B.BigInt>,a,b,out,Equal.cong(Bool & M.Limbs,Maybe<&2,B.BigInt>,w => grouped(neg,w),Text.chars(s,Nil{}),(True{},xs),e),
+  Equal.trans(Maybe<&2,B.BigInt>,B.BigInt.read.raw(neg,s),a,out,raw(neg,s),
+    Equal.trans(Maybe<&2,B.BigInt>,a,b,out,Equal.cong(Bool & M.Limbs,Maybe<&2,B.BigInt>,w => B.BigInt.read.limbs(neg,w),Text.chars(s,Nil{}),(True{},xs),e),
       Equal.cong(M.Limbs,Maybe<&2,B.BigInt>,w => Some{B.BigInt.mk(neg,w)},B.Mag.norm(xs),xs,norm.keep(xs,top))))
 def read.head(+c: U32,+t: String,d: Ascii.Digit<c>) ->
-  {B.BigInt.read(SCon{Chr{c},t}) == B.BigInt.read.fin(False{},B.Mag.digits(SCon{Chr{c},t},True{},Nil{})) : Maybe<&2,B.BigInt>}:
+  {B.BigInt.read(SCon{Chr{c},t}) == B.BigInt.read.raw(False{},SCon{Chr{c},t}) : Maybe<&2,B.BigInt>}:
   Ascii.Digit{+w,hd,e} = d
   %Equal.sym(U32,c,U32.add(48,w),e) :
-    {B.BigInt.read(SCon{Chr{_},t}) == B.BigInt.read.fin(False{},B.Mag.digits(SCon{Chr{_},t},True{},Nil{})) : Maybe<&2,B.BigInt>}
-  Ascii.digit.elim(v => {B.BigInt.read(SCon{B.Mag.dig(v),t}) == B.BigInt.read.fin(False{},B.Mag.digits(SCon{B.Mag.dig(v),t},True{},Nil{})) : Maybe<&2,B.BigInt>},
+    {B.BigInt.read(SCon{Chr{_},t}) == B.BigInt.read.raw(False{},SCon{Chr{_},t}) : Maybe<&2,B.BigInt>}
+  Ascii.digit.elim(v => {B.BigInt.read(SCon{B.Mag.dig(v),t}) == B.BigInt.read.raw(False{},SCon{B.Mag.dig(v),t}) : Maybe<&2,B.BigInt>},
     w,hd,{==},{==},{==},{==},{==},{==},{==},{==},{==},{==})
 
 def unsigned.read(+s: String,h: Ascii.All(s)) ->
-  {B.BigInt.read(s) == B.BigInt.read.fin(False{},B.Mag.digits(s,True{},Nil{})) : Maybe<&2,B.BigInt>}:
+  {B.BigInt.read(s) == B.BigInt.read.raw(False{},s) : Maybe<&2,B.BigInt>}:
   match s:
     case SNil{}: {==}
     case SCon{Chr{c},t}:
@@ -79,7 +66,7 @@ def read.sign(neg: Bool,+h: U32,+t: M.Limbs,+e: {Text.chars(B.Mag.show(h <> t,""
     case False{}:
       +m : M.Limbs = h <> t
       +s = B.Mag.show(m,"")
-      Equal.trans(Maybe<&2,B.BigInt>,B.BigInt.read(s),B.BigInt.read.fin(False{},B.Mag.digits(s,True{},Nil{})),Some{B.BigInt{False{},m}},
+      Equal.trans(Maybe<&2,B.BigInt>,B.BigInt.read(s),B.BigInt.read.raw(False{},s),Some{B.BigInt{False{},m}},
         unsigned.read(s,ascii),finish.same(False{},s,h,t,e,top))
     case True{}: finish.same(True{},B.Mag.show(h <> t,""),h,t,e,top)
 

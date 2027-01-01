@@ -4,7 +4,7 @@ import ../bytes/append-proof.bend as Packed
 import ../bytes/hub-proof.bend as Hub
 import ../bytes/b64rt-proof.bend as PackedRead
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 
@@ -57,17 +57,15 @@ def header_reads(+max: U32, +n: U32, +t: Tree.Tree<U32>, +h: MNat.le(9n, U32.to_
   -out = header_dispatch(max, len, kind, flags, stream, b)
   %Equal.sym(Bytes.Bytes & Maybe<&2, U32>, Bytes.uint(b, 0, 3, True{}), (b, Some{len}),
     uint(n, t, 0, 3, fits(n, 0, 3, MNat.le_trans(3n, 9n, U32.to_nat(n), {==}, h)))) :
-    {H.with_number(H.Decode, _, b => +l => H.with_number(H.Decode, Bytes.get(b, 3), b => k => H.with_number(H.Decode, Bytes.get(b, 4), b => f =>
-      H.with_number(H.Decode, Bytes.get.u32be(b, 5), b => s => header_dispatch(max, l, k, f, s, b))))) == out : H.Decode}
+    {H.parse.length(max, _) == out : H.Decode}
   %Equal.sym(Bytes.Bytes & Maybe<&2, U32>, Bytes.get(b, 3), (b, Some{kind}),
     get(n, t, 3, byte_fits(n, 3, MNat.lt_of_lt_of_le(3n, 9n, U32.to_nat(n), {==}, h)))) :
-    {H.with_number(H.Decode, _, b => k => H.with_number(H.Decode, Bytes.get(b, 4), b => f =>
-      H.with_number(H.Decode, Bytes.get.u32be(b, 5), b => s => header_dispatch(max, len, k, f, s, b)))) == out : H.Decode}
+    {H.parse.kind(max, len, _) == out : H.Decode}
   %Equal.sym(Bytes.Bytes & Maybe<&2, U32>, Bytes.get(b, 4), (b, Some{flags}),
     get(n, t, 4, byte_fits(n, 4, MNat.lt_of_lt_of_le(4n, 9n, U32.to_nat(n), {==}, h)))) :
-    {H.with_number(H.Decode, _, b => f => H.with_number(H.Decode, Bytes.get.u32be(b, 5), b => s => header_dispatch(max, len, kind, f, s, b))) == out : H.Decode}
+    {H.parse.flags(max, len, kind, _) == out : H.Decode}
   %Equal.sym(Bytes.Bytes & Maybe<&2, U32>, Bytes.get.u32be(b, 5), (b, Some{stream}), uint(n, t, 5, 4, fits(n, 5, 4, h))) :
-    {H.with_number(H.Decode, _, b => s => header_dispatch(max, len, kind, flags, s, b)) == out : H.Decode}
+    {H.parse.stream(max, len, kind, flags, _) == out : H.Decode}
   {==}
 
 def short(+max: U32, +n: U32, -a: Array<U32>, h: MNat.lt(U32.to_nat(n), 9n)) ->

@@ -1,14 +1,14 @@
 # LLM client for Anthropic, OpenAI, and DeepSeek, with SSE streaming. Source: https://github.com/paymog/bend-kit/tree/main/llm
 import Base
 import ./sse.bend as Sse
-import bend-kit-hairpin@0.19.1.1/hairpin.bend as Hairpin
-import bend-kit-hairpin@0.19.1.1/pure.bend as HairpinPure
+import bend-kit-hairpin@0.23.4.0/hairpin.bend as Hairpin
+import bend-kit-hairpin@0.23.4.0/pure.bend as HairpinPure
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
-import bend-kit-http@0.45.1.2/http.bend as Http
-import bend-kit-http@0.45.1.2/pure.bend as HttpPure
-import bend-kit-json@0.7.3.2/json.bend as Json
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-encoding@0.5.0.3/encoding.bend as Enc
+import bend-kit-http@0.50.7.0/http.bend as Http
+import bend-kit-http@0.50.7.0/pure.bend as HttpPure
+import bend-kit-json@0.9.5.0/json.bend as Json
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
+import bend-kit-encoding@0.6.5.0/encoding.bend as Enc
 import ./pure.bend as Pure
 
 # Anthropic: POST {base}/v1/messages. OpenAI: POST {base}/chat/completions, which many other providers serve too.
@@ -41,7 +41,7 @@ type Err is Data:
 
 # headers go on every request. ms: the step timeout. retries: extra tries after a retryable failure.
 type Client is Type:
-  Client{api: Api, base: String, headers: Map<&2, List<&2, String>>, ms: U32, retries: U32, http: Hairpin.Client}
+  Client{api: Api, base: String, headers: HttpPure.Headers, ms: U32, retries: U32, http: Hairpin.Client}
 
 def api.to.pure(v: Api) -> Pure.Api:
   match v:
@@ -239,8 +239,8 @@ def ev.doc(m: Maybe<&2, List<&2, Leaf>>) -> List<&2, Leaf>:
 def ev.anthropic(+name: String, data: Bytes.Bytes) -> Ev:
   ev.from.pure(Pure.ev.anthropic(name, data))
 
-def ev.openai(+s: String) -> Ev:
-  ev.from.pure(Pure.ev.openai(s))
+def ev.openai(data: Bytes.Bytes) -> Ev:
+  ev.from.pure(Pure.ev.openai(data))
 
 # What one SSE event of api means.
 def ev(api: Api, e: Sse.Message) -> Ev:
@@ -265,7 +265,7 @@ def again.err(+e: HttpPure.Err) -> Maybe<&2, String>:
     case other:
       None{}
 
-def again.of(+status: U32, +h: Map<&2, List<&2, String>>) -> Maybe<&2, String>:
+def again.of(+status: U32, +h: HttpPure.Headers) -> Maybe<&2, String>:
   Bool.pick(Maybe<&2, String>, again.status(status), Some{HttpPure.header(h, "retry-after")}, None{})
 
 # Again when another try may help; otherwise settled, as HairpinPure.judge would settle it.
@@ -312,10 +312,10 @@ def url(api: Api, +base: String) -> String:
 
 # ---- the client
 
-def new(+api: Api, base: String, headers: Map<&2, List<&2, String>>) -> Client:
+def new(+api: Api, base: String, headers: HttpPure.Headers) -> Client:
   Client{api, base, headers, 600000, 2, Hairpin.timeout(Hairpin.new(), 600000)}
 
-def json(h: Map<&2, List<&2, String>>) -> Map<&2, List<&2, String>>:
+def json(h: HttpPure.Headers) -> HttpPure.Headers:
   HttpPure.set(h, "content-type", "application/json")
 
 # base https://api.anthropic.com, 10 min steps, 2 retries.
@@ -352,12 +352,12 @@ def close(c: Client) -> IO(Unit):
   Client{api, b, h, ms, n, http} = c
   Hairpin.close(http)
 
-def call.done(+api: Api, base: String, headers: Map<&2, List<&2, String>>, +ms: U32, +n: U32,
+def call.done(+api: Api, base: String, headers: HttpPure.Headers, +ms: U32, +n: U32,
     x: Hairpin.Client & Retry.Budget & Result<&1, &1, Hairpin.Err, HttpPure.Res>) -> Client & Result<&1, &1, Err, Bytes.Bytes>:
   (h, b, r) = x
   (Client{api, base, headers, ms, n, h}, body.of(r))
 
-def call.budget(+api: Api, +base: String, +headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, y: Hairpin.Client & Retry.Budget) ->
+def call.budget(+api: Api, +base: String, +headers: HttpPure.Headers, body: Bytes.Bytes, y: Hairpin.Client & Retry.Budget) ->
     IO(Hairpin.Client & Retry.Budget & Result<&1, &1, Hairpin.Err, HttpPure.Res>):
   (h, b) = y
   do IO<Hairpin.Client & Retry.Budget & Result<&1, &1, Hairpin.Err, HttpPure.Res>>:
@@ -499,19 +499,19 @@ def stream.of(r: Result<&1, &1, Err, Http.Stream>, +api: Api) -> Result<&1, &1, 
     case Done{h}:
       Done{Stream{api, h, Sse.reader()}}
 
-def stream.result(+api: Api, base: String, headers: Map<&2, List<&2, String>>, +ms: U32, +n: U32,
+def stream.result(+api: Api, base: String, headers: HttpPure.Headers, +ms: U32, +n: U32,
     x: Hairpin.Client & Result<&1, &1, Err, Http.Stream>) -> Client & Result<&1, &1, Err, Stream>:
   (h, s) = x
   (Client{api, base, headers, ms, n, h}, stream.of(s, api))
 
-def stream.done(+api: Api, base: String, headers: Map<&2, List<&2, String>>, +ms: U32, +n: U32,
+def stream.done(+api: Api, base: String, headers: HttpPure.Headers, +ms: U32, +n: U32,
     x: Hairpin.Client & Retry.Budget & Result<&1, &1, Hairpin.Err, Http.Stream>) -> IO(Client & Result<&1, &1, Err, Stream>):
   (h, b, r) = x
   do IO<Client & Result<&1, &1, Err, Stream>>:
     y : Hairpin.Client & Result<&1, &1, Err, Http.Stream> <- start(h, r)
     return stream.result(api, base, headers, ms, n, y)
 
-def open.budget(+api: Api, +base: String, +headers: Map<&2, List<&2, String>>, body: Bytes.Bytes, y: Hairpin.Client & Retry.Budget) ->
+def open.budget(+api: Api, +base: String, +headers: HttpPure.Headers, body: Bytes.Bytes, y: Hairpin.Client & Retry.Budget) ->
     IO(Hairpin.Client & Retry.Budget & Result<&1, &1, Hairpin.Err, Http.Stream>):
   (h, b) = y
   do IO<Hairpin.Client & Retry.Budget & Result<&1, &1, Hairpin.Err, Http.Stream>>:

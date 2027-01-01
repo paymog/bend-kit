@@ -11,13 +11,15 @@ function chk(b: Buffer): number {
   return h;
 }
 
-let t0 = performance.now();
-const out = gunzipSync(gz);
-let ms = performance.now() - t0;
-console.log(`inflate\t${ms.toFixed(3)}\t${chk(out)}`);
-
-t0 = performance.now();
-const packed = gzipSync(plain, { level: 6 });
-ms = performance.now() - t0;
-console.log(`deflate\t${ms.toFixed(3)}\t${chk(gunzipSync(packed))}`);
-console.log(`size\t0\t${packed.length}`);
+if (process.argv[2] === "inflate") {
+  let t0 = performance.now();
+  const out = gunzipSync(gz);
+  let ms = performance.now() - t0;
+  console.log(`inflate\t${ms.toFixed(3)}\t${chk(out)}`);
+} else {
+  const t0 = performance.now();
+  const packed = gzipSync(plain, { level: 6 });
+  const ms = performance.now() - t0;
+  console.log(`deflate\t${ms.toFixed(3)}\t${chk(gunzipSync(packed))}`);
+  console.log(`size\t0\t${packed.length}`);
+}

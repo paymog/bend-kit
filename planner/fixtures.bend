@@ -1,5 +1,6 @@
 # Fixed inputs with reference outputs, run as compiled assertions by check.bend.
 import Base
+import bend-kit-collections@0.4.2.0/order.bend as Order
 import ./pure.bend as P
 
 def fx.if(same: Bool, name: String, got: String, want: String) -> IO(Unit):
@@ -103,8 +104,12 @@ def run.part0() -> IO(Unit):
     fx("fixture_plan", show.t6(P.plan(~String, ~String.eq, diamond(), ["app"])), show.t6(Done{order()}))
     # A target that another target requires comes once.
     fx("fixture_plan_shared", show.t6(P.plan(~String, ~String.eq, diamond(), ["lib", "app", "base"])), show.t6(Done{order()}))
+    fx("indexed_plan_shared", show.t6(P.plan.fast(~String, ~String.eq, ~Order.string, diamond(), ["lib", "app", "base"])), show.t6(Done{order()}))
+    fx("first_definition", show.t6(P.plan.fast(~String, ~String.eq, ~Order.string, [P.Node{"a", ["b"]}, P.Node{"b", []}, P.Node{"a", ["a"]}], ["a", "b"])), show.t6(Done{["b", "a"]}))
     fx("fixture_cycle", show.t6(P.plan(~String, ~String.eq, diamond(), ["app", "b"])), show.t6(Fail{P.Cycle{["b", "c", "a", "b"]}}))
+    fx("indexed_cycle", show.t6(P.plan.fast(~String, ~String.eq, ~Order.string, diamond(), ["app", "b"])), show.t6(Fail{P.Cycle{["b", "c", "a", "b"]}}))
     fx("fixture_missing", show.t6(P.plan(~String, ~String.eq, diamond(), ["bad"])), show.t6(Fail{P.Missing{"nope", ["bad"]}}))
+    fx("indexed_missing", show.t6(P.plan.fast(~String, ~String.eq, ~Order.string, diamond(), ["bad"])), show.t6(Fail{P.Missing{"nope", ["bad"]}}))
     # A change to gen makes gen and app stale, not lib or base.
     fx("fixture_stale", show.t5(P.invalidate(~String, ~String.eq, order(), diamond(), ["gen"])), show.t5(["app", "gen"]))
     fx("fixture_reuse", show.t2(exec(~String, ~String.eq, order(), diamond(), ["app", "gen"], [True{}, True{}])), show.t2([P.Entry{"app", P.Built{}}, P.Entry{"gen", P.Built{}}, P.Entry{"lib", P.Fresh{}}, P.Entry{"base", P.Fresh{}}]))
@@ -114,4 +119,4 @@ def run.part0() -> IO(Unit):
 def run() -> IO(Unit):
   do IO<Unit>:
     run.part0()
-    IO.print("PASS 8 fixtures")
+    IO.print("PASS 12 fixtures")

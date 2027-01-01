@@ -1,7 +1,7 @@
 # Multipart benchmark: encode and decode one fixed form (see README.md).
 import Base
 import ../../time/time.bend as Time
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import ../multipart.bend as Mp
 
 def B() -> String:
@@ -94,6 +94,36 @@ def stop.dec(+name: String, t0: Time.Duration, r: Result<&1, &1, String, List<&1
     t1 : Time.Duration <- Time.mono()
     IO.print(name ++ "\t" ++ Time.Duration.show_ms(Time.Duration.sub(t1, t0)) ++ "\t" ++ U32.show(dec.sum(r)))
 
+def small.go(n: Nat, +i: U32) -> List<&1, Mp.Part>:
+  match n:
+    case 0n:
+      Nil{}
+    case 1n+p:
+      Con{Mp.Part{"field" ++ U32.show(i), None{}, None{}, Bytes.from_string("value " ++ U32.show(i))}, small.go(p, (i + 1 : U32))}
+
+# Bytes is used once, so each round decodes a copy.
+def small.loop(n: Nat, +len: U32, r: Bytes.Bytes & Bytes.Bytes, acc: U32) -> U32:
+  match n:
+    case 0n:
+      acc
+    case 1n+p:
+      (b, one) = r
+      small.loop(p, len, Bytes.slice(b, 0, len), (dec.sum(Mp.decode(B(), one)) + acc : U32))
+
+def small.of(r: Bytes.Bytes & U32) -> U32:
+  (b, +n) = r
+  small.loop(1000n, n, Bytes.slice(b, 0, n), 0)
+
+def stop.small(t0: Time.Duration, +h: U32) -> IO(Unit):
+  do IO<Unit>:
+    t1 : Time.Duration <- Time.mono()
+    IO.print("small\t" ++ Time.Duration.show_ms(Time.Duration.sub(t1, t0)) ++ "\t" ++ U32.show(h))
+
+def op.small(r: Bytes.Bytes & U32) -> IO(Unit):
+  do IO<Unit>:
+    t0 : Time.Duration <- Time.mono()
+    stop.small(t0, small.of(r))
+
 def op.decode(b: Bytes.Bytes) -> IO(Unit):
   do IO<Unit>:
     t0 : Time.Duration <- Time.mono()
@@ -103,7 +133,33 @@ def op.encode(parts: List<&1, Mp.Part>) -> IO(Unit):
   do IO<Unit>:
     t0 : Time.Duration <- Time.mono()
     stop.enc("encode", t0, Mp.encode(B(), parts))
-    op.decode(body(Mp.encode(B(), form())))
+
+def chunks(n: Nat, +i: U32, r: Bytes.Bytes & Bytes.Bytes) -> List<&1, Bytes.Bytes>:
+  match n:
+    case 0n:
+      (b, chunk) = r
+      [chunk]
+    case 1n+p:
+      (b, chunk) = r
+      Con{chunk, chunks(p, (i + 16384 : U32), Bytes.slice(b, i, 16384))}
+
+def op.stream(cs: List<&1, Bytes.Bytes>) -> IO(Unit):
+  do IO<Unit>:
+    t0 : Time.Duration <- Time.mono()
+    stop.dec("stream", t0, Mp.decode.chunks(B(), cs))
+
+def run(args: List<&1, String>) -> IO(Unit):
+  match args:
+    case Con{_, Con{"encode", _}}:
+      op.encode(form())
+    case Con{_, Con{"decode", _}}:
+      op.decode(body(Mp.encode(B(), form())))
+    case Con{_, Con{"stream", _}}:
+      op.stream(chunks(64n, 16384, Bytes.slice(body(Mp.encode(B(), form())), 0, 16384)))
+    case _:
+      op.small(Bytes.length(body(Mp.encode(B(), small.go(8n, 0)))))
 
 def main() -> IO(Unit):
-  op.encode(form())
+  do IO<Unit>:
+    args : List<&1, String> <- IO.args()
+    run(args)

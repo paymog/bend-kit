@@ -4,6 +4,13 @@ import ../bytes/decimal-proof.bend as D
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
+def dec.go(s: String, acc: Maybe<&2, U32>) -> Maybe<&2, U32>:
+  match s:
+    case SNil{}:
+      acc
+    case SCon{Chr{c}, t}:
+      dec.go(t, Netip.dec.step((c - 48 : U32), acc))
+
 def char.code(+d: U32) -> U32:
   U32.add(48, d)
 
@@ -60,74 +67,57 @@ def zero.le(+n: U32, h: {U32.is_zero(n) == True{} : Bool}) -> N.le(U32.to_nat(n)
 def zero.eq(+n: U32, h: {U32.is_zero(n) == True{} : Bool}) -> {n == 0 : U32}:
   L.u32_to_nat_inj(n, 0, N.le_zero_eq(U32.to_nat(n), zero.le(n, h)))
 
-def read.step(+n: U32, +tail: String) -> {U32.read.go(text.cons(n, tail), U32.div(n, 10)) == U32.read.go(tail, n) : Maybe<&2, U32>}:
-  +d = U32.mod(n, 10)
-  +q = U32.div(n, 10)
-  %Equal.sym(U32, U32.sub(char.code(d), 48), d, char.sub(d, digit.lt(n))) :
-    {U32.read.if(tail, U32.add(U32.mul(q, 10), _), U32.is_eq(U32.div(U32.add(U32.mul(q, 10), _), 10), q)) == U32.read.go(tail, n) : Maybe<&2, U32>}
-  %Equal.sym(U32, U32.add(U32.mul(q, 10), d), n, L.u32_div_mul_add_mod(n, 10, {==})) :
-    {U32.read.if(tail, _, U32.is_eq(U32.div(_, 10), q)) == U32.read.go(tail, n) : Maybe<&2, U32>}
-  %Equal.sym(Bool, U32.is_eq(q, q), True{}, D.eq_refl(q)) : {U32.read.if(tail, n, _) == U32.read.go(tail, n) : Maybe<&2, U32>}
-  {==}
+
 
 def octet.step(+n: U32, +tail: String) ->
-  {Netip.dec.go(text.cons(n, tail), Some{U32.div(n, 10)}) == Netip.dec.go(tail, Some{n}) : Maybe<&2, U32>}:
+  {dec.go(text.cons(n, tail), Some{U32.div(n, 10)}) == dec.go(tail, Some{n}) : Maybe<&2, U32>}:
   +d = U32.mod(n, 10)
   +q = U32.div(n, 10)
   +hd = Equal.trans(Bool, U32.is_lt(d, 10), Nat.is_lt(U32.to_nat(d), 10n), True{}, L.u32_is_lt_nat(d, 10), digit.lt(n))
   %Equal.sym(U32, U32.sub(char.code(d), 48), d, char.sub(d, digit.lt(n))) :
-    {Netip.dec.go(tail, Netip.dec.step(_, Some{q})) == Netip.dec.go(tail, Some{n}) : Maybe<&2, U32>}
+    {dec.go(tail, Netip.dec.step(_, Some{q})) == dec.go(tail, Some{n}) : Maybe<&2, U32>}
   %Equal.sym(Bool, U32.is_lt(d, 10), True{}, hd) :
-    {Netip.dec.go(tail, Bool.pick(Maybe<&2, U32>, _, Some{U32.add(U32.mul(q, 10), d)}, None{})) == Netip.dec.go(tail, Some{n}) : Maybe<&2, U32>}
-  Equal.cong(U32, Maybe<&2, U32>, x => Netip.dec.go(tail, Some{x}), U32.add(U32.mul(q, 10), d), n, L.u32_div_mul_add_mod(n, 10, {==}))
-
-def base.read(s: String, n: U32) -> Maybe<&2, U32>:
-  U32.read.go(s, n)
+    {dec.go(tail, Bool.pick(Maybe<&2, U32>, _, Some{U32.add(U32.mul(q, 10), d)}, None{})) == dec.go(tail, Some{n}) : Maybe<&2, U32>}
+  Equal.cong(U32, Maybe<&2, U32>, x => dec.go(tail, Some{x}), U32.add(U32.mul(q, 10), d), n, L.u32_div_mul_add_mod(n, 10, {==}))
 
 def octet.read(text: String, acc: U32) -> Maybe<&2, U32>:
-  Netip.dec.go(text, Some{acc})
+  dec.go(text, Some{acc})
 
-def Prints(~reader: String -> U32 -> Maybe<&2, U32>, +n: U32, +s: String) -> Type:
-  {reader(s, 0) == Some{n} : Maybe<&2, U32>}
+def Prints(+n: U32, +s: String) -> Type:
+  {octet.read(s, 0) == Some{n} : Maybe<&2, U32>}
 
-def Advance(~reader: String -> U32 -> Maybe<&2, U32>) -> Type:
-  @+n:U32 -> @+tail:String -> {reader(text.cons(n, tail), U32.div(n, 10)) == reader(tail, n) : Maybe<&2, U32>}
+def read.zero(+n: U32, +tail: String, h: {n == 0 : U32}) ->
+  {octet.read(tail, 0) == octet.read(tail, n) : Maybe<&2, U32>}:
+  Equal.cong(U32, Maybe<&2, U32>, k => octet.read(tail, k), 0, n, Equal.sym(U32, n, 0, h))
 
-def read.zero(~reader: String -> U32 -> Maybe<&2, U32>, +n: U32, +tail: String, h: {n == 0 : U32}) ->
-  {reader(tail, 0) == reader(tail, n) : Maybe<&2, U32>}:
-  Equal.cong(U32, Maybe<&2, U32>, k => reader(tail, k), 0, n, Equal.sym(U32, n, 0, h))
-
-def round.fin(~reader: String -> U32 -> Maybe<&2, U32>, ~advance: Advance(~reader), +p: Nat, +n: U32, +tail: String, z: Bool, e: {z == U32.is_zero(n) : Bool},
-  rest: {reader(U32.show.go(p, U32.div(n, 10), text.cons(n, tail)), 0) == reader(text.cons(n, tail), U32.div(n, 10)) : Maybe<&2, U32>}) ->
-  {reader(U32.show.fin(p, tail, n, z), 0) == reader(tail, n) : Maybe<&2, U32>}:
+def round.fin(+p: Nat, +n: U32, +tail: String, z: Bool, e: {z == U32.is_zero(n) : Bool},
+  rest: {octet.read(U32.show.go(p, U32.div(n, 10), text.cons(n, tail)), 0) == octet.read(text.cons(n, tail), U32.div(n, 10)) : Maybe<&2, U32>}) ->
+  {octet.read(U32.show.fin(p, tail, n, z), 0) == octet.read(tail, n) : Maybe<&2, U32>}:
   match z:
     case True{}:
-      read.zero(~reader, n, tail, zero.eq(n, Equal.sym(Bool, True{}, U32.is_zero(n), e)))
+      read.zero(n, tail, zero.eq(n, Equal.sym(Bool, True{}, U32.is_zero(n), e)))
     case False{}:
-      Equal.trans(Maybe<&2, U32>, reader(U32.show.go(p, U32.div(n, 10), text.cons(n, tail)), 0), reader(text.cons(n, tail), U32.div(n, 10)), reader(tail, n), rest, advance(n, tail))
+      Equal.trans(Maybe<&2, U32>, octet.read(U32.show.go(p, U32.div(n, 10), text.cons(n, tail)), 0), octet.read(text.cons(n, tail), U32.div(n, 10)), octet.read(tail, n), rest, octet.step(n, tail))
 
-def round.go(~reader: String -> U32 -> Maybe<&2, U32>, ~advance: Advance(~reader), +f: Nat, +n: U32, +tail: String, h: {D.divide(f, n) == 0 : U32}) ->
-  {reader(U32.show.go(f, n, tail), 0) == reader(tail, n) : Maybe<&2, U32>}:
+def round.go(+f: Nat, +n: U32, +tail: String, h: {D.divide(f, n) == 0 : U32}) ->
+  {octet.read(U32.show.go(f, n, tail), 0) == octet.read(tail, n) : Maybe<&2, U32>}:
   match f:
     case 0n:
-      read.zero(~reader, n, tail, h)
+      read.zero(n, tail, h)
     case 1n+ +p:
-      round.fin(~reader, ~advance, p, n, tail, U32.is_zero(n), {==}, round.go(~reader, ~advance, p, U32.div(n, 10), text.cons(n, tail), h))
+      round.fin(p, n, tail, U32.is_zero(n), {==}, round.go(p, U32.div(n, 10), text.cons(n, tail), h))
 
-def round.show(~reader: String -> U32 -> Maybe<&2, U32>, ~advance: Advance(~reader), +n: U32, z: Bool, e: {z == U32.is_zero(n) : Bool},
-  tail: @v:U32 -> {reader(SNil{}, v) == Some{v} : Maybe<&2, U32>}) -> Prints(~reader, n, U32.show.if(n, z)):
+def round.show(+n: U32, z: Bool, e: {z == U32.is_zero(n) : Bool},
+  tail: @v:U32 -> {octet.read(SNil{}, v) == Some{v} : Maybe<&2, U32>}) -> Prints(n, U32.show.if(n, z)):
   match z:
     case True{}:
       +h = zero.eq(n, Equal.sym(Bool, True{}, U32.is_zero(n), e))
-      Equal.trans(Maybe<&2, U32>, reader(text.cons(0, SNil{}), U32.div(0, 10)), reader(SNil{}, 0), Some{n}, advance(0, SNil{}),
-        Equal.trans(Maybe<&2, U32>, reader(SNil{}, 0), Some{0}, Some{n}, tail(0),
+      Equal.trans(Maybe<&2, U32>, octet.read(text.cons(0, SNil{}), U32.div(0, 10)), octet.read(SNil{}, 0), Some{n}, octet.step(0, SNil{}),
+        Equal.trans(Maybe<&2, U32>, octet.read(SNil{}, 0), Some{0}, Some{n}, tail(0),
           Equal.cong(U32, Maybe<&2, U32>, v => Some{v}, 0, n, Equal.sym(U32, n, 0, h))))
     case False{}:
-      Equal.trans(Maybe<&2, U32>, reader(U32.show.go(10n, n, SNil{}), 0), reader(SNil{}, n), Some{n},
-        round.go(~reader, ~advance, 10n, n, SNil{}, D.zero_of_le(D.divide(10n, n), D.divide_zero(n))), tail(n))
+      Equal.trans(Maybe<&2, U32>, octet.read(U32.show.go(10n, n, SNil{}), 0), octet.read(SNil{}, n), Some{n},
+        round.go(10n, n, SNil{}, D.zero_of_le(D.divide(10n, n), D.divide_zero(n))), tail(n))
 
-def base(+n: U32) -> Prints(~base.read, n, U32.show(n)):
-  round.show(~base.read, ~read.step, n, U32.is_zero(n), {==}, v => {==})
-
-def octet(+n: U32) -> Prints(~octet.read, n, U32.show(n)):
-  round.show(~octet.read, ~octet.step, n, U32.is_zero(n), {==}, v => {==})
+def octet(+n: U32) -> Prints(n, U32.show(n)):
+  round.show(n, U32.is_zero(n), {==}, v => {==})

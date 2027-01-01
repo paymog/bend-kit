@@ -59,10 +59,10 @@ def all_of(xs: List<&2, Bool>, +e: {andl(xs) == True{} : Bool}) -> AllT(xs):
 # ---- distances 1 to 32768
 
 def te(+ds: U32) -> U32:
-  Bool.pick(U32, U32.is_lt(ds, 4), 0, (U32.shrn(ds, 1n) - 1 : U32))
+  Z.dist.extra.at(ds)
 
 def tb(+ds: U32) -> U32:
-  Bool.pick(U32, U32.is_lt(ds, 4), (ds + 1 : U32), (1 + U32.shln((2 + (ds .&. 1) : U32), U32.to_nat(te(ds))) : U32))
+  Z.dist.base.at(ds)
 
 def checks(+ds: U32, +db: U32, +de: U32, field: Bool, sum: Bool) -> List<&2, Bool>:
   [U32.is_lt(ds, 30), Nat.is_lt(U32.to_nat(ds), 30n), U32.is_eq(db, tb(ds)), U32.is_eq(de, te(ds)), Nat.is_le(U32.to_nat(de), 32n), field, sum]

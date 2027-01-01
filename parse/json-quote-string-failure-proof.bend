@@ -57,23 +57,16 @@ def syntax_u(+c: P.Cur,+none: Failure<U32,J.esc.u(c)>) -> Failure<U32,J.uchar(c)
     ~(d => P.alt(~U32,~(e => P.map(~U32,~U32,~(v => 65533),~J.u.hi,e)),
       ~(e => P.alt(~U32,~(f => P.map(~U32,~U32,~(v => 65533),~J.u.lo,f)),~J.esc.u,e)),d)),c,no_pair,no_outer)
 
-def char_fail(+c: P.Cur,plain: Failure<U32,P.satisfy(~J.is_plain,"char",c)>,unicode: Failure<U32,J.uchar(c)>,short: Failure<U32,J.esc.one(c)>) ->
-    Failure<U32,J.str.char(c)>:
-  alt(~U32,~(d => P.satisfy(~J.is_plain,"char",d)),~(d => P.alt(~U32,~J.uchar,~J.esc.one,d)),c,plain,
+def char_fail(+t: String,+o: U32,+n: Nat,unicode: Failure<U32,J.uchar(P.Cur{SCon{Chr{92},t},o,n})>,
+    short: Failure<U32,J.esc.one(P.Cur{SCon{Chr{92},t},o,n})>) ->
+    Failure<U32,J.str.char(P.Cur{SCon{Chr{92},t},o,n})>:
+  +c : P.Cur = P.Cur{SCon{Chr{92},t},o,n}
+  alt(~U32,~(d => P.satisfy(~J.is_plain,"char",d)),~(d => P.alt(~U32,~J.uchar,~J.esc.one,d)),c,Failed{o,"char",{==}},
     alt(~U32,~J.uchar,~J.esc.one,c,unicode,short))
 
 def prefix_miss(+s: String,+o: U32,+n: Nat,no: {String.starts_with(s,"\\u") == False{} : Bool}) -> Failure<U32,J.esc.u(P.Cur{s,o,n})>:
   %Equal.sym(Bool,String.starts_with(s,"\\u"),False{},no) : Failure<U32,P.skip.a(~String,~U32,~J.hex4,P.lit.if(_,"\\u",s,o,n))>
   Failed{o,P.quote("\\u"),{==}}
-
-def no_slash(+c: U32,+tail: String,q: {U32.is_eq(c,92) == False{} : Bool}) -> {String.starts_with(SCon{Chr{c},tail},"\\u") == False{} : Bool}:
-  %Equal.sym(Bool,U32.is_eq(c,92),False{},q) : {String.starts_with.go.if("u",tail,_) == False{} : Bool}
-  {==}
-
-def raw_plain(+c: U32,+tail: String,+o: U32,+n: Nat,h: {J.is_plain(c) == False{} : Bool}) ->
-    Failure<U32,P.satisfy(~J.is_plain,"char",P.Cur{SCon{Chr{c},tail},o,n})>:
-  %Equal.sym(Bool,J.is_plain(c),False{},h) : Failure<U32,P.satisfy.if(_,c,tail,o,n,"char")>
-  Failed{o,"char",{==}}
 
 def no_char(+c: U32,+tail: String,+o: U32,+n: Nat,+w: U32,h: {U32.is_eq(c,w) == False{} : Bool}) ->
     Failure<U32,P.char(w,P.Cur{SCon{Chr{c},tail},o,n})>:
@@ -83,12 +76,9 @@ def no_char(+c: U32,+tail: String,+o: U32,+n: Nat,+w: U32,h: {U32.is_eq(c,w) == 
 
 def raw(+c: U32,+tail: String,+o: U32,+n: Nat,+slash: {U32.is_eq(c,92) == False{} : Bool},plain: {J.is_plain(c) == False{} : Bool}) ->
     Failure<U32,J.str.char(P.Cur{SCon{Chr{c},tail},o,n})>:
-  +s : String = SCon{Chr{c},tail}
-  +cursor : P.Cur = P.Cur{s,o,n}
-  +short = skip_start(~U32,~U32,~(d => P.map(~U32,~U32,~(x => J.esc.simple(x)),~(e => P.satisfy(~J.is_simple,"escape",e)),d)),
-    P.char(92,cursor),no_char(c,tail,o,n,92,slash))
-  char_fail(cursor,raw_plain(c,tail,o,n,plain),syntax_u(cursor,prefix_miss(s,o,n,no_slash(c,tail,slash))),short)
+  %Equal.sym(Bool,J.is_plain(c),False{},plain) : Failure<U32,J.str.read(_,U32.is_eq(c,92),c,tail,o,n)>
+  %Equal.sym(Bool,U32.is_eq(c,92),False{},slash) : Failure<U32,J.str.read(False{},_,c,tail,o,n)>
+  Failed{o,J.str.expected(),{==}}
 
 def ended(+o: U32,+n: Nat) -> Failure<U32,J.str.char(P.Cur{SNil{},o,n})>:
-  +c : P.Cur = P.Cur{SNil{},o,n}
-  char_fail(c,Failed{o,"char",{==}},syntax_u(c,prefix_miss(SNil{},o,n,{==})),Failed{o,P.quote("\\"),{==}})
+  Failed{o,J.str.expected(),{==}}

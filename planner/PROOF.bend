@@ -1,9 +1,11 @@
 import Base
+import ../lemmas/array.bend as A
+import ./slots-proof.bend as S
 import ./pure.bend as P
 import ./LAWS.bend as Laws
-import bend-kit-collections@0.1.6.0/omap.bend as OMap
-import bend-kit-collections@0.1.6.0/LAWS.bend as Col
-import bend-kit-collections@0.1.6.0/PROOF.bend as ColProof
+import bend-kit-collections@0.4.2.0/omap.bend as OMap
+import bend-kit-collections@0.4.2.0/LAWS.bend as Col
+import bend-kit-collections@0.4.2.0/PROOF.bend as ColProof
 
 # Bool
 # ----
@@ -4336,20 +4338,20 @@ def idx_tree(~K: Data, ~cmp: K -> K -> Cmp, ~crefl: CRefl(~K, ~cmp), ~ceq: CEq(~
 ) -> {ST(~K, ~Unit, ~cmp, P.idx(~K, ~cmp, xs)) == True{} : Bool}:
   match xs:
     case Nil{}:
-      Col.omap_new_searchtree(~K, ~Unit, ~cmp)
+      {==}
     case Con{+x, +t}:
       Col.omap_put_searchtree(~K, ~Unit, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, P.idx(~K, ~cmp, t),
         idx_tree(~K, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, t), x, Unit{})
 
 def gidx_tree(~K: Data, ~cmp: K -> K -> Cmp, ~crefl: CRefl(~K, ~cmp), ~ceq: CEq(~K, ~cmp), ~cflip: CFlip(~K, ~cmp), ~ctrans: CTrans(~K, ~cmp),
-  g: List<&2, P.Node<K>>
-) -> {ST(~K, ~List<&2, K>, ~cmp, P.gidx(~K, ~cmp, g)) == True{} : Bool}:
+  g: List<&2, P.Node<K>>, +i: U32
+) -> {ST(~K, ~P.Ranked<K>, ~cmp, P.number(~K, ~cmp, g, i)) == True{} : Bool}:
   match g:
     case Nil{}:
-      Col.omap_new_searchtree(~K, ~List<&2, K>, ~cmp)
+      {==}
     case Con{P.Node{+id, +ds}, +t}:
-      Col.omap_put_searchtree(~K, ~List<&2, K>, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, P.gidx(~K, ~cmp, t),
-        gidx_tree(~K, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, t), id, ds)
+      Col.omap_put_searchtree(~K, ~P.Ranked<K>, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, P.number(~K, ~cmp, t, (i + 1 : U32)),
+        gidx_tree(~K, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, t, (i + 1 : U32)), id, P.Ranked{i, ds})
 
 def IHas(~K: Data, ~cmp: K -> K -> Cmp, +s: OMap.OSet(K), +k: K) -> Bool:
   OMap.OSet.has(~K, ~cmp, s, k)
@@ -4389,100 +4391,209 @@ def ihas(
       ihas.if(~K, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, eq(k, x), x, t, k, {==},
         ihas(~K, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, t, k))
 
-def GGet(~K: Data, ~cmp: K -> K -> Cmp, +gi: OMap.OMap<K, List<&2, K>>, +k: K) -> Maybe<&2, List<&2, K>>:
-  OMap.OMap.get(~K, ~List<&2, K>, ~cmp, gi, k)
+def GGet(~K: Data, ~cmp: K -> K -> Cmp, +gi: P.GraphIndex(K), +k: K) -> Maybe<&2, List<&2, K>>:
+  P.links(K, P.lookup(~K, ~cmp, gi, k))
 
 def gget.if(
   ~K: Data, ~cmp: K -> K -> Cmp, ~eq: K -> K -> Bool, ~crefl: CRefl(~K, ~cmp), ~ceq: CEq(~K, ~cmp), ~cflip: CFlip(~K, ~cmp), ~ctrans: CTrans(~K, ~cmp),
-  ~agree: Agree(~K, ~cmp, ~eq), c: Bool, +id: K, +ds: List<&2, K>, +t: List<&2, P.Node<K>>, +k: K,
-  +hc: {eq(k, id) == c : Bool}, ih: {GGet(~K, ~cmp, P.gidx(~K, ~cmp, t), k) == P.deps(~K, ~eq, t, k) : Maybe<&2, List<&2, K>>}
-) -> {GGet(~K, ~cmp, P.gidx(~K, ~cmp, P.Node{id, ds} <> t), k) == P.deps(~K, ~eq, P.Node{id, ds} <> t, k) : Maybe<&2, List<&2, K>>}:
+  ~agree: Agree(~K, ~cmp, ~eq), +i: U32, c: Bool, +id: K, +ds: List<&2, K>, +t: List<&2, P.Node<K>>, +k: K,
+  +hc: {eq(k, id) == c : Bool}, ih: {GGet(~K, ~cmp, P.number(~K, ~cmp, t, (i + 1 : U32)), k) == P.deps(~K, ~eq, t, k) : Maybe<&2, List<&2, K>>}
+) -> {GGet(~K, ~cmp, P.number(~K, ~cmp, P.Node{id, ds} <> t, i), k) == P.deps(~K, ~eq, P.Node{id, ds} <> t, k) : Maybe<&2, List<&2, K>>}:
   match c:
     case True{}:
-      +m = P.gidx(~K, ~cmp, t)
-      +tree = gidx_tree(~K, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, t)
+      +m = P.number(~K, ~cmp, t, (i + 1 : U32))
+      +tree = gidx_tree(~K, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, t, (i + 1 : U32))
       %Equal.sym(Maybe<&2, List<&2, K>>, P.deps(~K, ~eq, P.Node{id, ds} <> t, k), Some{ds}, deps_hit(~K, ~eq, id, ds, t, k, hc)) :
-        {GGet(~K, ~cmp, P.gidx(~K, ~cmp, P.Node{id, ds} <> t), k) == _ : Maybe<&2, List<&2, K>>}
-      %Equal.sym(K, k, id, sound_of(~K, ~cmp, ~eq, ~ceq, ~agree, k, id, hc)) : {GGet(~K, ~cmp, P.gidx(~K, ~cmp, P.Node{id, ds} <> t), _) == Some{ds} : Maybe<&2, List<&2, K>>}
-      Col.omap_get_put_same(~K, ~List<&2, K>, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, m, tree, id, ds)
+        {GGet(~K, ~cmp, P.number(~K, ~cmp, P.Node{id, ds} <> t, i), k) == _ : Maybe<&2, List<&2, K>>}
+      %Equal.sym(K, k, id, sound_of(~K, ~cmp, ~eq, ~ceq, ~agree, k, id, hc)) : {GGet(~K, ~cmp, P.number(~K, ~cmp, P.Node{id, ds} <> t, i), _) == Some{ds} : Maybe<&2, List<&2, K>>}
+      Equal.cong(Maybe<&2, P.Ranked<K>>, Maybe<&2, List<&2, K>>, r => P.links(K, r),
+        P.lookup(~K, ~cmp, OMap.OMap.put(~K, ~P.Ranked<K>, ~cmp, m, id, P.Ranked{i, ds}), id), Some{P.Ranked{i, ds}},
+        Col.omap_get_put_same(~K, ~P.Ranked<K>, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, m, tree, id, P.Ranked{i, ds}))
     case False{}:
-      +m = P.gidx(~K, ~cmp, t)
-      +tree = gidx_tree(~K, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, t)
+      +m = P.number(~K, ~cmp, t, (i + 1 : U32))
+      +tree = gidx_tree(~K, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, t, (i + 1 : U32))
       %Equal.sym(Maybe<&2, List<&2, K>>, P.deps(~K, ~eq, P.Node{id, ds} <> t, k), P.deps(~K, ~eq, t, k), deps_miss(~K, ~eq, id, ds, t, k, hc)) :
-        {GGet(~K, ~cmp, P.gidx(~K, ~cmp, P.Node{id, ds} <> t), k) == _ : Maybe<&2, List<&2, K>>}
-      %Equal.sym(Maybe<&2, List<&2, K>>, GGet(~K, ~cmp, OMap.OMap.put(~K, ~List<&2, K>, ~cmp, m, id, ds), k), GGet(~K, ~cmp, m, k),
-        Col.omap_get_put_other_key(~K, ~List<&2, K>, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, m, tree, id, k,
-          ne_of_false(~K, ~cmp, ~eq, ~crefl, ~ceq, ~agree, k, id, hc), ds)) : {_ == P.deps(~K, ~eq, t, k) : Maybe<&2, List<&2, K>>}
+        {GGet(~K, ~cmp, P.number(~K, ~cmp, P.Node{id, ds} <> t, i), k) == _ : Maybe<&2, List<&2, K>>}
+      %Equal.sym(Maybe<&2, P.Ranked<K>>, P.lookup(~K, ~cmp, OMap.OMap.put(~K, ~P.Ranked<K>, ~cmp, m, id, P.Ranked{i, ds}), k), P.lookup(~K, ~cmp, m, k),
+        Col.omap_get_put_other_key(~K, ~P.Ranked<K>, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, m, tree, id, k,
+          ne_of_false(~K, ~cmp, ~eq, ~crefl, ~ceq, ~agree, k, id, hc), P.Ranked{i, ds})) : {P.links(K, _) == P.deps(~K, ~eq, t, k) : Maybe<&2, List<&2, K>>}
       ih
 
 # The graph index finds the prerequisites that deps finds.
 def gget(
   ~K: Data, ~cmp: K -> K -> Cmp, ~eq: K -> K -> Bool, ~crefl: CRefl(~K, ~cmp), ~ceq: CEq(~K, ~cmp), ~cflip: CFlip(~K, ~cmp), ~ctrans: CTrans(~K, ~cmp),
-  ~agree: Agree(~K, ~cmp, ~eq), g: List<&2, P.Node<K>>, +k: K
-) -> {GGet(~K, ~cmp, P.gidx(~K, ~cmp, g), k) == P.deps(~K, ~eq, g, k) : Maybe<&2, List<&2, K>>}:
+  ~agree: Agree(~K, ~cmp, ~eq), g: List<&2, P.Node<K>>, +k: K, +i: U32
+) -> {GGet(~K, ~cmp, P.number(~K, ~cmp, g, i), k) == P.deps(~K, ~eq, g, k) : Maybe<&2, List<&2, K>>}:
   match g:
     case Nil{}:
       {==}
     case Con{P.Node{+id, +ds}, +t}:
-      gget.if(~K, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, eq(k, id), id, ds, t, k, {==},
-        gget(~K, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, t, k))
+      gget.if(~K, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, i, eq(k, id), id, ds, t, k, {==},
+        gget(~K, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, t, k, (i + 1 : U32)))
 
 # Indexes: the walk
 # -----------------
 
-def RW(-K: Data) -> Type:
-  Result<&2, &2, P.Error<K>, P.Walk<K>>
+# Both mark arrays represent sets, even if two keys share a bucket.
+def address(~K: Data, ~cmp: K -> K -> Cmp, gi: P.GraphIndex(K), d: K) -> U32:
+  P.slot(K, P.lookup(~K, ~cmp, gi, d))
 
-def walked(~K: Data, ~cmp: K -> K -> Cmp, r: Result<&2, &2, P.Error<K>, List<&2, K>>) -> Result<&2, &2, P.Error<K>, P.Walk<K>>:
+def bucket(-K: Data, t: A.Tree<List<&2, K>>, i: U32) -> List<&2, K>:
+  A.read(List<&2, K>, t, i)
+
+def mark(-K: Data, +t: A.Tree<List<&2, K>>, +i: U32, d: K) -> A.Tree<List<&2, K>>:
+  S.put(List<&2, K>, t, i, d <> bucket(K, t, i))
+
+def marks(~K: Data, ~cmp: K -> K -> Cmp, +gi: P.GraphIndex(K), h: Nat, xs: List<&2, K>) -> A.Tree<List<&2, K>>:
+  match xs:
+    case Nil{}:
+      S.blank(List<&2, K>, h, Nil{})
+    case Con{+x, rest}:
+      mark(K, marks(~K, ~cmp, gi, h, rest), address(~K, ~cmp, gi, x), x)
+
+def marked.if(~K: Data, ~cmp: K -> K -> Cmp, ~eq: K -> K -> Bool, ~sound: Sound(~K, ~eq), same: Bool,
+  +gi: P.GraphIndex(K), +t: A.Tree<List<&2, K>>, +x: K, +rest: List<&2, K>, +k: K, +hc: {eq(k, x) == same : Bool},
+  ih: {P.member(~K, ~eq, bucket(K, t, address(~K, ~cmp, gi, k)), k) == P.member(~K, ~eq, rest, k) : Bool}) ->
+  {P.member(~K, ~eq, bucket(K, mark(K, t, address(~K, ~cmp, gi, x), x), address(~K, ~cmp, gi, k)), k) == P.member(~K, ~eq, x <> rest, k) : Bool}:
+  match same:
+    case True{}:
+      +i = address(~K, ~cmp, gi, x)
+      %Equal.sym(Bool, P.member(~K, ~eq, x <> rest, k), True{}, mem_hit(~K, ~eq, x, rest, k, hc)) : {P.member(~K, ~eq, bucket(K, mark(K, t, i, x), address(~K, ~cmp, gi, k)), k) == _ : Bool}
+      %Equal.sym(K, k, x, sound(k, x, hc)) : {P.member(~K, ~eq, bucket(K, mark(K, t, i, x), address(~K, ~cmp, gi, _)), k) == True{} : Bool}
+      %S.same(List<&2, K>, t, i, x <> bucket(K, t, i)) : {P.member(~K, ~eq, _, k) == True{} : Bool}
+      mem_hit(~K, ~eq, x, bucket(K, t, i), k, hc)
+    case False{}:
+      +i = address(~K, ~cmp, gi, x)
+      +j = address(~K, ~cmp, gi, k)
+      %Equal.sym(Bool, P.member(~K, ~eq, x <> rest, k), P.member(~K, ~eq, rest, k), mem_miss(~K, ~eq, x, rest, k, hc)) : {P.member(~K, ~eq, bucket(K, mark(K, t, i, x), j), k) == _ : Bool}
+      %ih : {P.member(~K, ~eq, bucket(K, mark(K, t, i, x), j), k) == _ : Bool}
+      S.keep(~List<&2, K>, ~K, ~(xs => d => P.member(~K, ~eq, xs, d)), t, i, j, x <> bucket(K, t, i), k, mem_miss(~K, ~eq, x, bucket(K, t, i), k, hc))
+
+def marked(~K: Data, ~cmp: K -> K -> Cmp, ~eq: K -> K -> Bool, ~sound: Sound(~K, ~eq), +gi: P.GraphIndex(K), +h: Nat, xs: List<&2, K>, +k: K) ->
+  {P.member(~K, ~eq, bucket(K, marks(~K, ~cmp, gi, h, xs), address(~K, ~cmp, gi, k)), k) == P.member(~K, ~eq, xs, k) : Bool}:
+  match xs:
+    case Nil{}:
+      %S.empty(List<&2, K>, h, Nil{}, address(~K, ~cmp, gi, k)) : {P.member(~K, ~eq, _, k) == False{} : Bool}
+      {==}
+    case Con{+x, +rest}:
+      marked.if(~K, ~cmp, ~eq, ~sound, eq(k, x), gi, marks(~K, ~cmp, gi, h, rest), x, rest, k, {==}, marked(~K, ~cmp, ~eq, ~sound, gi, h, rest, k))
+
+def RW(-K: Data) -> Type:
+  Result<&2, &1, P.Error<K>, P.Walk<K>>
+
+def arr(-K: Data, t: A.Tree<List<&2, K>>) -> Array<List<&2, K>>:
+  A.reify(List<&2, K>, t)
+
+def state(~K: Data, ~cmp: K -> K -> Cmp, +gi: P.GraphIndex(K), +h: Nat, path: List<&2, K>, +done: List<&2, K>) -> P.Walk<K>:
+  P.Walk{done, arr(K, marks(~K, ~cmp, gi, h, done)), arr(K, marks(~K, ~cmp, gi, h, path))}
+
+def walked(~K: Data, ~cmp: K -> K -> Cmp, gi: P.GraphIndex(K), h: Nat, path: List<&2, K>, r: Result<&2, &2, P.Error<K>, List<&2, K>>) -> RW(K):
   match r:
     case Fail{e}:
       Fail{e}
-    case Done{+x}:
-      Done{P.Walk{x, P.idx(~K, ~cmp, x)}}
+    case Done{x}:
+      Done{state(~K, ~cmp, gi, h, path, x)}
+
+def save(~K: Data, ~cmp: K -> K -> Cmp, +gi: P.GraphIndex(K), h: Nat, path: List<&2, K>, d: K) -> List<&2, K>:
+  bucket(K, marks(~K, ~cmp, gi, h, path), address(~K, ~cmp, gi, d))
+
+def enter(~K: Data, ~cmp: K -> K -> Cmp, +gi: P.GraphIndex(K), +h: Nat, +path: List<&2, K>, done: List<&2, K>, +d: K, dd: List<&2, K>) -> P.Visit<K>:
+  P.Descend{dd, address(~K, ~cmp, gi, d), save(~K, ~cmp, gi, h, path, d), state(~K, ~cmp, gi, h, d <> path, done)}
+
+def open_eq(
+  ~K: Data, ~eq: K -> K -> Bool, ~cmp: K -> K -> Cmp, b2: Bool, m: Maybe<&2, List<&2, K>>,
+  +gi: P.GraphIndex(K), +h: Nat, +path: List<&2, K>, +done: List<&2, K>, +d: K,
+  run: P.Visit<K> -> RW(K), child: List<&2, K> -> Result<&2, &2, P.Error<K>, List<&2, K>>,
+  stop: @e: P.Error<K> -> {run(P.Stop{Fail{e}}) == Fail{e} : RW(K)},
+  ec: @dd: List<&2, K> -> {run(enter(~K, ~cmp, gi, h, path, done, d, dd)) == walked(~K, ~cmp, gi, h, path, child(dd)) : RW(K)}
+) -> {run(P.fast.open(~K, ~eq, b2, m, path, d, address(~K, ~cmp, gi, d), save(~K, ~cmp, gi, h, path, d), state(~K, ~cmp, gi, h, path, done)))
+      == walked(~K, ~cmp, gi, h, path, P.go.open(K, Result<&2, &2, P.Error<K>, List<&2, K>>, b2, u => m, u => Fail{P.cycle(~K, ~eq, path, d)}, u => Fail{P.Missing{d, P.rev(K, path, Nil{})}}, child)) : RW(K)}:
+  match b2:
+    case True{}:
+      stop(P.cycle(~K, ~eq, path, d))
+    case False{}:
+      match m:
+        case None{}:
+          stop(P.Missing{d, P.rev(K, path, Nil{})})
+        case Some{+dd}:
+          +pi = marks(~K, ~cmp, gi, h, path)
+          +di = marks(~K, ~cmp, gi, h, done)
+          +i = address(~K, ~cmp, gi, d)
+          +xs = bucket(K, pi, i)
+          %S.set(List<&2, K>, pi, i, d <> xs) : {run(P.Descend{dd, i, xs, P.Walk{done, arr(K, di), _}}) == walked(~K, ~cmp, gi, h, path, child(dd)) : RW(K)}
+          ec(dd)
 
 def at_eq(
-  ~K: Data, ~cmp: K -> K -> Cmp, b1: Bool, b2: Bool, m: Maybe<&2, List<&2, K>>,
-  skipL: Unit -> Result<&2, &2, P.Error<K>, P.Walk<K>>, skipR: Unit -> Result<&2, &2, P.Error<K>, List<&2, K>>,
-  loopL: Unit -> Result<&2, &2, P.Error<K>, P.Walk<K>>, loopR: Unit -> Result<&2, &2, P.Error<K>, List<&2, K>>,
-  missL: Unit -> Result<&2, &2, P.Error<K>, P.Walk<K>>, missR: Unit -> Result<&2, &2, P.Error<K>, List<&2, K>>,
-  childL: List<&2, K> -> Result<&2, &2, P.Error<K>, P.Walk<K>>, childR: List<&2, K> -> Result<&2, &2, P.Error<K>, List<&2, K>>,
-  es: {skipL(Unit{}) == walked(~K, ~cmp, skipR(Unit{})) : Result<&2, &2, P.Error<K>, P.Walk<K>>},
-  el: {loopL(Unit{}) == walked(~K, ~cmp, loopR(Unit{})) : Result<&2, &2, P.Error<K>, P.Walk<K>>},
-  em: {missL(Unit{}) == walked(~K, ~cmp, missR(Unit{})) : Result<&2, &2, P.Error<K>, P.Walk<K>>},
-  ec: @dd: List<&2, K> -> {childL(dd) == walked(~K, ~cmp, childR(dd)) : Result<&2, &2, P.Error<K>, P.Walk<K>>}
-) -> {P.fast.at(K, Result<&2, &2, P.Error<K>, P.Walk<K>>, b1, b2, m, skipL, loopL, missL, childL)
-      == walked(~K, ~cmp, P.go.at(K, Result<&2, &2, P.Error<K>, List<&2, K>>, b1, u => b2, u => m, skipR, loopR, missR, childR))
-      : Result<&2, &2, P.Error<K>, P.Walk<K>>}:
+  ~K: Data, ~eq: K -> K -> Bool, ~cmp: K -> K -> Cmp, b1: Bool, b2: Bool, m: Maybe<&2, List<&2, K>>,
+  +gi: P.GraphIndex(K), +h: Nat, +path: List<&2, K>, +done: List<&2, K>, +d: K,
+  h1: {P.member(~K, ~eq, save(~K, ~cmp, gi, h, path, d), d) == b2 : Bool},
+  run: P.Visit<K> -> RW(K), skip: Unit -> Result<&2, &2, P.Error<K>, List<&2, K>>,
+  child: List<&2, K> -> Result<&2, &2, P.Error<K>, List<&2, K>>,
+  es: {run(P.Skip{state(~K, ~cmp, gi, h, path, done)}) == walked(~K, ~cmp, gi, h, path, skip(Unit{})) : RW(K)},
+  stop: @e: P.Error<K> -> {run(P.Stop{Fail{e}}) == Fail{e} : RW(K)},
+  ec: @dd: List<&2, K> -> {run(enter(~K, ~cmp, gi, h, path, done, d, dd)) == walked(~K, ~cmp, gi, h, path, child(dd)) : RW(K)}
+) -> {run(P.fast.seen(~K, ~eq, b1, m, path, d, address(~K, ~cmp, gi, d), state(~K, ~cmp, gi, h, path, done)))
+      == walked(~K, ~cmp, gi, h, path, P.go.at(K, Result<&2, &2, P.Error<K>, List<&2, K>>, b1, u => b2, u => m, skip,
+        u => Fail{P.cycle(~K, ~eq, path, d)}, u => Fail{P.Missing{d, P.rev(K, path, Nil{})}}, child)) : RW(K)}:
   match b1:
     case True{}:
       es
     case False{}:
-      match b2:
-        case True{}:
-          el
-        case False{}:
-          match m:
-            case None{}:
-              em
-            case Some{dd}:
-              ec(dd)
+      +pi = marks(~K, ~cmp, gi, h, path)
+      +di = marks(~K, ~cmp, gi, h, done)
+      +i = address(~K, ~cmp, gi, d)
+      +xs = bucket(K, pi, i)
+      %A.tree_get(List<&2, K>, pi, i) :
+        {run(P.fast.path(~K, ~eq, _, m, path, d, i, done, arr(K, di))) == walked(~K, ~cmp, gi, h, path, P.go.open(K, Result<&2, &2, P.Error<K>, List<&2, K>>, b2, u => m, u => Fail{P.cycle(~K, ~eq, path, d)}, u => Fail{P.Missing{d, P.rev(K, path, Nil{})}}, child)) : RW(K)}
+      %Equal.sym(Bool, P.member(~K, ~eq, xs, d), b2, h1) :
+        {run(P.fast.open(~K, ~eq, _, m, path, d, i, xs, state(~K, ~cmp, gi, h, path, done))) == walked(~K, ~cmp, gi, h, path, P.go.open(K, Result<&2, &2, P.Error<K>, List<&2, K>>, b2, u => m, u => Fail{P.cycle(~K, ~eq, path, d)}, u => Fail{P.Missing{d, P.rev(K, path, Nil{})}}, child)) : RW(K)}
+      open_eq(~K, ~eq, ~cmp, b2, m, gi, h, path, done, d, run, child, stop, ec)
+
+def unmark(-K: Data, +pi: A.Tree<List<&2, K>>, +i: U32, +d: K) ->
+  {arr(K, pi) == Array.set(List<&2, K>, arr(K, mark(K, pi, i, d)), i, bucket(K, pi, i)) : Array<List<&2, K>>}:
+  +xs = bucket(K, pi, i)
+  %S.set(List<&2, K>, mark(K, pi, i, d), i, xs) : {arr(K, pi) == _ : Array<List<&2, K>>}
+  %S.restore(List<&2, K>, pi, i, d <> xs) : {arr(K, pi) == arr(K, _) : Array<List<&2, K>>}
+  {==}
+
+def push_eq(~K: Data, ~cmp: K -> K -> Cmp, +gi: P.GraphIndex(K), +h: Nat, +path: List<&2, K>, +d: K, +x: List<&2, K>) ->
+  {Done{state(~K, ~cmp, gi, h, path, d <> x)} == P.fast.push(~K, Done{state(~K, ~cmp, gi, h, d <> path, x)}, d, address(~K, ~cmp, gi, d), save(~K, ~cmp, gi, h, path, d)) : RW(K)}:
+  +pi = marks(~K, ~cmp, gi, h, path)
+  +di = marks(~K, ~cmp, gi, h, x)
+  +i = address(~K, ~cmp, gi, d)
+  %unmark(K, pi, i, d) : {Done{state(~K, ~cmp, gi, h, path, d <> x)} == P.fast.mark(~K, Array.get(List<&2, K>, arr(K, di), i), i, d, x, _) : RW(K)}
+  %A.tree_get(List<&2, K>, di, i) : {Done{state(~K, ~cmp, gi, h, path, d <> x)} == P.fast.mark(~K, _, i, d, x, arr(K, pi)) : RW(K)}
+  %S.set(List<&2, K>, di, i, d <> bucket(K, di, i)) : {Done{state(~K, ~cmp, gi, h, path, d <> x)} == Done{P.Walk{d <> x, _, arr(K, pi)}} : RW(K)}
+  {==}
+
+def resume(~K: Data, ~eq: K -> K -> Bool, ~cmp: K -> K -> Cmp, +f: Nat, +rest: List<&2, K>, +gi: P.GraphIndex(K),
+  +path: List<&2, K>, h: Nat, +d: K, r: RW(K)) -> RW(K):
+  pushed = P.fast.push(~K, r, d, address(~K, ~cmp, gi, d), save(~K, ~cmp, gi, h, path, d))
+  P.fast.loop(~K, ~eq, ~cmp, 1n+f, rest, P.fast.next(~K, ~eq, ~cmp, pushed, 1n+f, rest, gi, path), gi, path)
 
 def then_eq(
-  ~K: Data, ~cmp: K -> K -> Cmp, r: Result<&2, &2, P.Error<K>, List<&2, K>>,
-  kL: List<&2, K> -> OMap.OSet(K) -> Result<&2, &2, P.Error<K>, P.Walk<K>>, kR: List<&2, K> -> Result<&2, &2, P.Error<K>, List<&2, K>>,
-  hk: @x: List<&2, K> -> {kL(x)(P.idx(~K, ~cmp, x)) == walked(~K, ~cmp, kR(x)) : Result<&2, &2, P.Error<K>, P.Walk<K>>}
-) -> {P.fast.then(K, walked(~K, ~cmp, r), kL) == walked(~K, ~cmp, P.go.then(K, r, kR)) : Result<&2, &2, P.Error<K>, P.Walk<K>>}:
+  ~K: Data, ~eq: K -> K -> Bool, ~cmp: K -> K -> Cmp, r: Result<&2, &2, P.Error<K>, List<&2, K>>,
+  +f: Nat, +rest: List<&2, K>, +gi: P.GraphIndex(K), +path: List<&2, K>, +h: Nat, +d: K,
+  k: List<&2, K> -> Result<&2, &2, P.Error<K>, List<&2, K>>,
+  hk: @x: List<&2, K> -> {P.go.fast(~K, ~eq, ~cmp, 1n+f, rest, gi, path, state(~K, ~cmp, gi, h, path, d <> x)) == walked(~K, ~cmp, gi, h, path, k(x)) : RW(K)}
+) -> {resume(~K, ~eq, ~cmp, f, rest, gi, path, h, d, walked(~K, ~cmp, gi, h, d <> path, r)) == walked(~K, ~cmp, gi, h, path, P.go.then(K, r, k)) : RW(K)}:
   match r:
     case Fail{e}:
-      {==}
-    case Done{x}:
+      match rest:
+        case Nil{}:
+          {==}
+        case Con{x, t}:
+          {==}
+    case Done{+x}:
+      %push_eq(~K, ~cmp, gi, h, path, d, x) :
+        {P.fast.loop(~K, ~eq, ~cmp, 1n+f, rest, P.fast.next(~K, ~eq, ~cmp, _, 1n+f, rest, gi, path), gi, path) == walked(~K, ~cmp, gi, h, path, k(x)) : RW(K)}
       hk(x)
 
-def FGO(~K: Data, ~eq: K -> K -> Bool, ~cmp: K -> K -> Cmp, fuel: Nat, ds: List<&2, K>, +g: List<&2, P.Node<K>>, +path: List<&2, K>, +done: List<&2, K>) -> Result<&2, &2, P.Error<K>, P.Walk<K>>:
-  P.go.fast(~K, ~eq, ~cmp, fuel, ds, P.gidx(~K, ~cmp, g), path, P.idx(~K, ~cmp, path), done, P.idx(~K, ~cmp, done))
+def FGO(~K: Data, ~eq: K -> K -> Bool, ~cmp: K -> K -> Cmp, fuel: Nat, ds: List<&2, K>, +g: List<&2, P.Node<K>>, +path: List<&2, K>, +done: List<&2, K>) -> RW(K):
+  P.go.fast(~K, ~eq, ~cmp, fuel, ds, P.gidx(~K, ~cmp, g), path, state(~K, ~cmp, P.gidx(~K, ~cmp, g), P.depth(Len(K, g)), path, done))
 
-def out_eq(~K: Data, ~cmp: K -> K -> Cmp, ds: List<&2, K>, +done: List<&2, K>) ->
-  {P.fast.out(K, ds, done, P.idx(~K, ~cmp, done)) == walked(~K, ~cmp, P.go.out(K, ds, done)) : Result<&2, &2, P.Error<K>, P.Walk<K>>}:
+def out_eq(~K: Data, ~eq: K -> K -> Bool, ~cmp: K -> K -> Cmp, +gi: P.GraphIndex(K), +path: List<&2, K>, +h: Nat, ds: List<&2, K>, +done: List<&2, K>) ->
+  {P.go.fast(~K, ~eq, ~cmp, 0n, ds, gi, path, state(~K, ~cmp, gi, h, path, done)) == walked(~K, ~cmp, gi, h, path, P.go.out(K, ds, done)) : RW(K)}:
   match ds:
     case Nil{}:
       {==}
@@ -4493,66 +4604,48 @@ def out_eq(~K: Data, ~cmp: K -> K -> Cmp, ds: List<&2, K>, +done: List<&2, K>) -
 def go_fast_eq(
   ~K: Data, ~eq: K -> K -> Bool, ~cmp: K -> K -> Cmp, ~crefl: CRefl(~K, ~cmp), ~ceq: CEq(~K, ~cmp), ~cflip: CFlip(~K, ~cmp), ~ctrans: CTrans(~K, ~cmp),
   ~agree: Agree(~K, ~cmp, ~eq), fuel: Nat, ds: List<&2, K>, +g: List<&2, P.Node<K>>, +path: List<&2, K>, +done: List<&2, K>
-) -> {FGO(~K, ~eq, ~cmp, fuel, ds, g, path, done) == walked(~K, ~cmp, P.go(~K, ~eq, fuel, ds, g, path, done)) : Result<&2, &2, P.Error<K>, P.Walk<K>>}:
+) -> {FGO(~K, ~eq, ~cmp, fuel, ds, g, path, done) == walked(~K, ~cmp, P.gidx(~K, ~cmp, g), P.depth(Len(K, g)), path, P.go(~K, ~eq, fuel, ds, g, path, done)) : RW(K)}:
   match fuel:
     case 0n:
-      out_eq(~K, ~cmp, ds, done)
+      out_eq(~K, ~eq, ~cmp, P.gidx(~K, ~cmp, g), path, P.depth(Len(K, g)), ds, done)
     case 1n+(+f):
       match ds:
         case Nil{}:
           {==}
         case Con{+d, +rest}:
           +gi = P.gidx(~K, ~cmp, g)
-          +pi = P.idx(~K, ~cmp, path)
-          +di = P.idx(~K, ~cmp, done)
-          %Equal.sym(Bool, IHas(~K, ~cmp, P.idx(~K, ~cmp, done), d), P.member(~K, ~eq, done, d), ihas(~K, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, done, d)) :
-            {P.fast.at(K, RW(K), _, IHas(~K, ~cmp, pi, d), GGet(~K, ~cmp, gi, d),
-               u => P.go.fast(~K, ~eq, ~cmp, 1n+f, rest, gi, path, pi, done, di),
-               u => Fail{P.cycle(~K, ~eq, path, d)},
-               u => Fail{P.Missing{d, P.rev(K, path, Nil{})}},
-               dd => P.fast.then(K, P.go.fast(~K, ~eq, ~cmp, f, dd, gi, d <> path, OMap.OSet.add(~K, ~cmp, pi, d), done, di),
-                 x => xi => P.go.fast(~K, ~eq, ~cmp, 1n+f, rest, gi, path, pi, d <> x, OMap.OSet.add(~K, ~cmp, xi, d))))
-             == walked(~K, ~cmp, P.go(~K, ~eq, 1n+f, d <> rest, g, path, done)) : RW(K)}
-          %Equal.sym(Bool, IHas(~K, ~cmp, P.idx(~K, ~cmp, path), d), P.member(~K, ~eq, path, d), ihas(~K, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, path, d)) :
-            {P.fast.at(K, RW(K), P.member(~K, ~eq, done, d), _, GGet(~K, ~cmp, gi, d),
-               u => P.go.fast(~K, ~eq, ~cmp, 1n+f, rest, gi, path, pi, done, di),
-               u => Fail{P.cycle(~K, ~eq, path, d)},
-               u => Fail{P.Missing{d, P.rev(K, path, Nil{})}},
-               dd => P.fast.then(K, P.go.fast(~K, ~eq, ~cmp, f, dd, gi, d <> path, OMap.OSet.add(~K, ~cmp, pi, d), done, di),
-                 x => xi => P.go.fast(~K, ~eq, ~cmp, 1n+f, rest, gi, path, pi, d <> x, OMap.OSet.add(~K, ~cmp, xi, d))))
-             == walked(~K, ~cmp, P.go(~K, ~eq, 1n+f, d <> rest, g, path, done)) : RW(K)}
-          %Equal.sym(Maybe<&2, List<&2, K>>, GGet(~K, ~cmp, P.gidx(~K, ~cmp, g), d), P.deps(~K, ~eq, g, d), gget(~K, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, g, d)) :
-            {P.fast.at(K, RW(K), P.member(~K, ~eq, done, d), P.member(~K, ~eq, path, d), _,
-               u => P.go.fast(~K, ~eq, ~cmp, 1n+f, rest, gi, path, pi, done, di),
-               u => Fail{P.cycle(~K, ~eq, path, d)},
-               u => Fail{P.Missing{d, P.rev(K, path, Nil{})}},
-               dd => P.fast.then(K, P.go.fast(~K, ~eq, ~cmp, f, dd, gi, d <> path, OMap.OSet.add(~K, ~cmp, pi, d), done, di),
-                 x => xi => P.go.fast(~K, ~eq, ~cmp, 1n+f, rest, gi, path, pi, d <> x, OMap.OSet.add(~K, ~cmp, xi, d))))
-             == walked(~K, ~cmp, P.go(~K, ~eq, 1n+f, d <> rest, g, path, done)) : RW(K)}
-          at_eq(~K, ~cmp, P.member(~K, ~eq, done, d), P.member(~K, ~eq, path, d), P.deps(~K, ~eq, g, d),
-            u => P.go.fast(~K, ~eq, ~cmp, 1n+f, rest, gi, path, pi, done, di),
+          +h = P.depth(Len(K, g))
+          +pi = marks(~K, ~cmp, gi, h, path)
+          +di = marks(~K, ~cmp, gi, h, done)
+          +i = address(~K, ~cmp, gi, d)
+          %A.tree_get(List<&2, K>, di, i) :
+            {P.fast.loop(~K, ~eq, ~cmp, 1n+f, d <> rest, P.fast.done(~K, ~eq, _, GGet(~K, ~cmp, gi, d), path, d, i, done, arr(K, pi)), gi, path)
+             == walked(~K, ~cmp, gi, h, path, P.go(~K, ~eq, 1n+f, d <> rest, g, path, done)) : RW(K)}
+          %Equal.sym(Bool, P.member(~K, ~eq, bucket(K, di, i), d), P.member(~K, ~eq, done, d),
+            marked(~K, ~cmp, ~eq, ~(x => y => e => sound_of(~K, ~cmp, ~eq, ~ceq, ~agree, x, y, e)), gi, h, done, d)) :
+            {P.fast.loop(~K, ~eq, ~cmp, 1n+f, d <> rest, P.fast.seen(~K, ~eq, _, GGet(~K, ~cmp, gi, d), path, d, i, state(~K, ~cmp, gi, h, path, done)), gi, path)
+             == walked(~K, ~cmp, gi, h, path, P.go(~K, ~eq, 1n+f, d <> rest, g, path, done)) : RW(K)}
+          %Equal.sym(Maybe<&2, List<&2, K>>, GGet(~K, ~cmp, gi, d), P.deps(~K, ~eq, g, d), gget(~K, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, g, d, 0)) :
+            {P.fast.loop(~K, ~eq, ~cmp, 1n+f, d <> rest, P.fast.seen(~K, ~eq, P.member(~K, ~eq, done, d), _, path, d, i, state(~K, ~cmp, gi, h, path, done)), gi, path)
+             == walked(~K, ~cmp, gi, h, path, P.go(~K, ~eq, 1n+f, d <> rest, g, path, done)) : RW(K)}
+          at_eq(~K, ~eq, ~cmp, P.member(~K, ~eq, done, d), P.member(~K, ~eq, path, d), P.deps(~K, ~eq, g, d), gi, h, path, done, d,
+            marked(~K, ~cmp, ~eq, ~(x => y => e => sound_of(~K, ~cmp, ~eq, ~ceq, ~agree, x, y, e)), gi, h, path, d),
+            a => P.fast.loop(~K, ~eq, ~cmp, 1n+f, d <> rest, a, gi, path),
             u => P.go(~K, ~eq, 1n+f, rest, g, path, done),
-            u => Fail{P.cycle(~K, ~eq, path, d)},
-            u => Fail{P.cycle(~K, ~eq, path, d)},
-            u => Fail{P.Missing{d, P.rev(K, path, Nil{})}},
-            u => Fail{P.Missing{d, P.rev(K, path, Nil{})}},
-            dd => P.fast.then(K, P.go.fast(~K, ~eq, ~cmp, f, dd, gi, d <> path, OMap.OSet.add(~K, ~cmp, pi, d), done, di),
-              x => xi => P.go.fast(~K, ~eq, ~cmp, 1n+f, rest, gi, path, pi, d <> x, OMap.OSet.add(~K, ~cmp, xi, d))),
             dd => P.go.then(K, P.go(~K, ~eq, f, dd, g, d <> path, done), r => P.go(~K, ~eq, 1n+f, rest, g, path, d <> r)),
             go_fast_eq(~K, ~eq, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, 1n+f, rest, g, path, done),
-            {==}, {==},
-            +dd => (%Equal.sym(RW(K), FGO(~K, ~eq, ~cmp, f, dd, g, d <> path, done), walked(~K, ~cmp, P.go(~K, ~eq, f, dd, g, d <> path, done)), go_fast_eq(~K, ~eq, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, f, dd, g, d <> path, done)) :
-                {P.fast.then(K, _, x => xi => P.go.fast(~K, ~eq, ~cmp, 1n+f, rest, gi, path, pi, d <> x, OMap.OSet.add(~K, ~cmp, xi, d)))
-                 == walked(~K, ~cmp, P.go.then(K, P.go(~K, ~eq, f, dd, g, d <> path, done), r => P.go(~K, ~eq, 1n+f, rest, g, path, d <> r))) : RW(K)}
-              then_eq(~K, ~cmp, P.go(~K, ~eq, f, dd, g, d <> path, done),
-                x => xi => P.go.fast(~K, ~eq, ~cmp, 1n+f, rest, gi, path, pi, d <> x, OMap.OSet.add(~K, ~cmp, xi, d)),
+            e => {==},
+            +dd => (%Equal.sym(RW(K), FGO(~K, ~eq, ~cmp, f, dd, g, d <> path, done), walked(~K, ~cmp, gi, h, d <> path, P.go(~K, ~eq, f, dd, g, d <> path, done)), go_fast_eq(~K, ~eq, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, f, dd, g, d <> path, done)) :
+                {resume(~K, ~eq, ~cmp, f, rest, gi, path, h, d, _)
+                 == walked(~K, ~cmp, gi, h, path, P.go.then(K, P.go(~K, ~eq, f, dd, g, d <> path, done), r => P.go(~K, ~eq, 1n+f, rest, g, path, d <> r))) : RW(K)}
+              then_eq(~K, ~eq, ~cmp, P.go(~K, ~eq, f, dd, g, d <> path, done), f, rest, gi, path, h, d,
                 r => P.go(~K, ~eq, 1n+f, rest, g, path, d <> r),
                 x => go_fast_eq(~K, ~eq, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, 1n+f, rest, g, path, d <> x))))
 
 def fin_eq(
   ~K: Data, ~eq: K -> K -> Bool, ~cmp: K -> K -> Cmp, ~sound: Sound(~K, ~eq), ~refl: Refl(~K, ~eq), r: Result<&2, &2, P.Error<K>, List<&2, K>>,
   +g: List<&2, P.Node<K>>, +ts: List<&2, K>, hg: Good(~K, ~eq, g, ts, ts, Nil{}, Nil{}, r)
-) -> {P.plan.fast.fin(K, walked(~K, ~cmp, r)) == P.plan.check(~K, ~eq, g, ts, r) : Result<&2, &2, P.Error<K>, List<&2, K>>}:
+) -> {P.plan.fast.fin(K, walked(~K, ~cmp, P.gidx(~K, ~cmp, g), P.depth(Len(K, g)), Nil{}, r)) == P.plan.check(~K, ~eq, g, ts, r) : Result<&2, &2, P.Error<K>, List<&2, K>>}:
   match r:
     case Fail{e}:
       {==}
@@ -4565,7 +4658,10 @@ def Laws.plan_index(K, eq, cmp, crefl, ceq, cflip, ctrans, agree, g, ts):
   +g = g
   +ts = ts
   +r = P.go(~K, ~eq, 1n+Len(K, g), ts, g, Nil{}, Nil{})
-  %Equal.sym(RW(K), FGO(~K, ~eq, ~cmp, 1n+Len(K, g), ts, g, Nil{}, Nil{}), walked(~K, ~cmp, r), go_fast_eq(~K, ~eq, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, 1n+Len(K, g), ts, g, Nil{}, Nil{})) :
+  +h = P.depth(Len(K, g))
+  %S.fresh(List<&2, K>, h, Nil{}) :
+    {P.plan.fast.fin(K, P.go.fast(~K, ~eq, ~cmp, 1n+Len(K, g), ts, P.gidx(~K, ~cmp, g), Nil{}, P.Walk{Nil{}, _, _})) == P.plan(~K, ~eq, g, ts) : Result<&2, &2, P.Error<K>, List<&2, K>>}
+  %Equal.sym(RW(K), FGO(~K, ~eq, ~cmp, 1n+Len(K, g), ts, g, Nil{}, Nil{}), walked(~K, ~cmp, P.gidx(~K, ~cmp, g), P.depth(Len(K, g)), Nil{}, r), go_fast_eq(~K, ~eq, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, 1n+Len(K, g), ts, g, Nil{}, Nil{})) :
     {P.plan.fast.fin(K, _) == P.plan(~K, ~eq, g, ts) : Result<&2, &2, P.Error<K>, List<&2, K>>}
   fin_eq(~K, ~eq, ~cmp, ~(x => y => h => sound_of(~K, ~cmp, ~eq, ~ceq, ~agree, x, y, h)), ~(x => refl_of(~K, ~cmp, ~eq, ~crefl, ~agree, x)), r, g, ts,
     plan_good(~K, ~eq, ~(x => y => h => sound_of(~K, ~cmp, ~eq, ~ceq, ~agree, x, y, h)), ~(x => refl_of(~K, ~cmp, ~eq, ~crefl, ~agree, x)), g, ts))
@@ -4609,7 +4705,7 @@ def inv_fast_eq(
       +dn = P.deps.or_nil(~K, ~eq, g, x)
       +hit = Bool.or(P.member(~K, ~eq, changed, x), P.any_in(~K, ~eq, dn, acc))
       +hdeps = Equal.cong(Maybe<&2, List<&2, K>>, List<&2, K>, m => Maybe.default(&2, List<&2, K>, m, Nil{}),
-        GGet(~K, ~cmp, gi, x), P.deps(~K, ~eq, g, x), gget(~K, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, g, x))
+        GGet(~K, ~cmp, gi, x), P.deps(~K, ~eq, g, x), gget(~K, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, g, x, 0))
       %Equal.sym(Bool, IHas(~K, ~cmp, P.idx(~K, ~cmp, changed), x), P.member(~K, ~eq, changed, x), ihas(~K, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, changed, x)) :
         {P.invalidate.fast.go(~K, ~cmp, t, gi, ci,
            P.invalidate.if(K, Bool.or(_, P.any_in.fast(~K, ~cmp, P.deps.fast(~K, ~cmp, gi, x), P.idx(~K, ~cmp, acc))), x, acc),
@@ -4640,7 +4736,7 @@ def sidx_tree(~K: Data, ~cmp: K -> K -> Cmp, ~crefl: CRefl(~K, ~cmp), ~ceq: CEq(
 ) -> {ST(~K, ~P.Status, ~cmp, P.sidx(~K, ~cmp, st)) == True{} : Bool}:
   match st:
     case Nil{}:
-      Col.omap_new_searchtree(~K, ~P.Status, ~cmp)
+      {==}
     case Con{P.Entry{+x, +s}, +t}:
       Col.omap_put_searchtree(~K, ~P.Status, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, P.sidx(~K, ~cmp, t),
         sidx_tree(~K, ~cmp, ~crefl, ~ceq, ~cflip, ~ctrans, t), x, s)
@@ -4693,16 +4789,28 @@ def ready_fast(~K: Data, ~cmp: K -> K -> Cmp, ~eq: K -> K -> Bool, ~crefl: CRefl
         {Bool.and(P.ok.at(St(~K, ~eq, st, d)), _) == Bool.and(P.ok.at(St(~K, ~eq, st, d)), P.ready(~K, ~eq, t, st)) : Bool}
       {==}
 
+def pbusy_eq(~K: Data, ~cmp: K -> K -> Cmp, ~eq: K -> K -> Bool, ~crefl: CRefl(~K, ~cmp), ~ceq: CEq(~K, ~cmp), ~cflip: CFlip(~K, ~cmp), ~ctrans: CTrans(~K, ~cmp),
+  ~agree: Agree(~K, ~cmp, ~eq), busy: Bool, +ds: List<&2, K>, +st: List<&2, P.Entry<K>>, +stale: List<&2, K>, +x: K, +room: Bool) ->
+  {P.decide.par.busy.fast(~K, ~cmp, busy, ds, P.sidx(~K, ~cmp, st), P.idx(~K, ~cmp, stale), x, room)
+    == P.decide.par.wait(busy, P.ready(~K, ~eq, ds, st), P.member(~K, ~eq, stale, x), room) : P.Step}:
+  match busy:
+    case True{}:
+      {==}
+    case False{}:
+      %Equal.sym(Bool, P.ready.fast(~K, ~cmp, ds, P.sidx(~K, ~cmp, st)), P.ready(~K, ~eq, ds, st), ready_fast(~K, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, ds, st)) :
+        {P.decide.par.go(_, IHas(~K, ~cmp, P.idx(~K, ~cmp, stale), x), room) == P.decide.par.go(P.ready(~K, ~eq, ds, st), P.member(~K, ~eq, stale, x), room) : P.Step}
+      %Equal.sym(Bool, IHas(~K, ~cmp, P.idx(~K, ~cmp, stale), x), P.member(~K, ~eq, stale, x), ihas(~K, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, stale, x)) :
+        {P.decide.par.go(P.ready(~K, ~eq, ds, st), _, room) == P.decide.par.go(P.ready(~K, ~eq, ds, st), P.member(~K, ~eq, stale, x), room) : P.Step}
+      {==}
+
 def pnode_eq(~K: Data, ~cmp: K -> K -> Cmp, ~eq: K -> K -> Bool, ~crefl: CRefl(~K, ~cmp), ~ceq: CEq(~K, ~cmp), ~cflip: CFlip(~K, ~cmp), ~ctrans: CTrans(~K, ~cmp),
-  ~agree: Agree(~K, ~cmp, ~eq), m: Maybe<&2, List<&2, K>>, +st: List<&2, P.Entry<K>>, +running: List<&2, K>, b: Bool, room: Bool) ->
-  {P.decide.par.node.fast(~K, ~eq, ~cmp, m, P.sidx(~K, ~cmp, st), running, b, room) == P.decide.par.node(~K, ~eq, m, st, running, b, room) : P.Step}:
+  ~agree: Agree(~K, ~cmp, ~eq), m: Maybe<&2, List<&2, K>>, +st: List<&2, P.Entry<K>>, +running: List<&2, K>, +stale: List<&2, K>, +x: K, room: Bool) ->
+  {P.decide.par.node.fast(~K, ~eq, ~cmp, m, P.sidx(~K, ~cmp, st), running, P.idx(~K, ~cmp, stale), x, room) == P.decide.par.node(~K, ~eq, m, st, running, P.member(~K, ~eq, stale, x), room) : P.Step}:
   match m:
     case None{}:
       {==}
     case Some{+ds}:
-      %Equal.sym(Bool, P.ready.fast(~K, ~cmp, ds, P.sidx(~K, ~cmp, st)), P.ready(~K, ~eq, ds, st), ready_fast(~K, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, ds, st)) :
-        {P.decide.par.wait(P.any_in(~K, ~eq, ds, running), _, b, room) == P.decide.par.wait(P.any_in(~K, ~eq, ds, running), P.ready(~K, ~eq, ds, st), b, room) : P.Step}
-      {==}
+      pbusy_eq(~K, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, P.any_in(~K, ~eq, ds, running), ds, st, stale, x, room)
 
 def pseen_eq(~K: Data, ~cmp: K -> K -> Cmp, ~eq: K -> K -> Bool, ~crefl: CRefl(~K, ~cmp), ~ceq: CEq(~K, ~cmp), ~cflip: CFlip(~K, ~cmp), ~ctrans: CTrans(~K, ~cmp),
   ~agree: Agree(~K, ~cmp, ~eq), c: Bool, +g: List<&2, P.Node<K>>, +stale: List<&2, K>, +limit: Nat, +st: List<&2, P.Entry<K>>, +running: List<&2, K>, +x: K) ->
@@ -4713,13 +4821,10 @@ def pseen_eq(~K: Data, ~cmp: K -> K -> Cmp, ~eq: K -> K -> Bool, ~crefl: CRefl(~
       {==}
     case False{}:
       +room = P.le(1n+List.length(&2, K, running), limit)
-      %Equal.sym(Maybe<&2, List<&2, K>>, GGet(~K, ~cmp, P.gidx(~K, ~cmp, g), x), P.deps(~K, ~eq, g, x), gget(~K, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, g, x)) :
-        {P.decide.par.node.fast(~K, ~eq, ~cmp, _, P.sidx(~K, ~cmp, st), running, OMap.OSet.has(~K, ~cmp, P.idx(~K, ~cmp, stale), x), room)
+      %Equal.sym(Maybe<&2, List<&2, K>>, GGet(~K, ~cmp, P.gidx(~K, ~cmp, g), x), P.deps(~K, ~eq, g, x), gget(~K, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, g, x, 0)) :
+        {P.decide.par.node.fast(~K, ~eq, ~cmp, _, P.sidx(~K, ~cmp, st), running, P.idx(~K, ~cmp, stale), x, room)
           == P.decide.par.node(~K, ~eq, P.deps(~K, ~eq, g, x), st, running, P.member(~K, ~eq, stale, x), room) : P.Step}
-      %Equal.sym(Bool, IHas(~K, ~cmp, P.idx(~K, ~cmp, stale), x), P.member(~K, ~eq, stale, x), ihas(~K, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, stale, x)) :
-        {P.decide.par.node.fast(~K, ~eq, ~cmp, P.deps(~K, ~eq, g, x), P.sidx(~K, ~cmp, st), running, _, room)
-          == P.decide.par.node(~K, ~eq, P.deps(~K, ~eq, g, x), st, running, P.member(~K, ~eq, stale, x), room) : P.Step}
-      pnode_eq(~K, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, P.deps(~K, ~eq, g, x), st, running, P.member(~K, ~eq, stale, x), room)
+      pnode_eq(~K, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, P.deps(~K, ~eq, g, x), st, running, stale, x, room)
 
 def pdecide_eq(~K: Data, ~cmp: K -> K -> Cmp, ~eq: K -> K -> Bool, ~crefl: CRefl(~K, ~cmp), ~ceq: CEq(~K, ~cmp), ~cflip: CFlip(~K, ~cmp), ~ctrans: CTrans(~K, ~cmp),
   ~agree: Agree(~K, ~cmp, ~eq), +g: List<&2, P.Node<K>>, +stale: List<&2, K>, +limit: Nat, pool: P.Pool<K>, +x: K) ->
@@ -4760,19 +4865,36 @@ def pfinish_eq(~K: Data, ~eq: K -> K -> Bool, ~cmp: K -> K -> Cmp, pool: P.Pool<
     case P.Pool{+st, +running, +log} P.Fin{+y, +ok}:
       pfin_if(~K, ~cmp, P.member(~K, ~eq, running, y), y, ok, st, running, P.drop(~K, ~eq, running, y), log)
 
-def pat_eq(~K: Data, ~cmp: K -> K -> Cmp, a: P.Step,
-  wL: Unit -> P.FPool<K>, wR: Unit -> P.Pool<K>, gL: Unit -> P.FPool<K>, gR: Unit -> P.Pool<K>,
-  ew: {wL(Unit{}) == P.lift(~K, ~cmp, wR(Unit{})) : P.FPool<K>}, eg: {gL(Unit{}) == P.lift(~K, ~cmp, gR(Unit{})) : P.FPool<K>}
-) -> {P.par.at(P.FPool<K>, a, wL, gL) == P.lift(~K, ~cmp, P.par.at(P.Pool<K>, a, wR, gR)) : P.FPool<K>}:
-  match a:
-    case P.PSkip{}:
-      eg
-    case P.PMark{s}:
-      eg
-    case P.PStart{}:
-      eg
-    case P.PWait{}:
+def wait_fast(~K: Data, ~eq: K -> K -> Bool, ~cmp: K -> K -> Cmp, es: List<&2, P.Fin<K>>, p: List<&2, K>, gi: P.GraphIndex(K), si: OMap.OSet(K), limit: Nat, fp: P.FPool<K>) -> P.FPool<K>:
+  match es:
+    case Nil{}:
+      fp
+    case Con{e, r}:
+      P.par.fast(~K, ~eq, ~cmp, r, p, gi, si, limit, P.finish.fast(~K, ~eq, ~cmp, fp, e))
+
+def pat_eq(~K: Data, ~eq: K -> K -> Bool, ~cmp: K -> K -> Cmp, es: List<&2, P.Fin<K>>, a: P.Step, +x: K, +t: List<&2, K>,
+  +gi: P.GraphIndex(K), +si: OMap.OSet(K), +limit: Nat, +fp: P.FPool<K>,
+  wR: Unit -> P.Pool<K>, gR: Unit -> P.Pool<K>,
+  ew: {wait_fast(~K, ~eq, ~cmp, es, x <> t, gi, si, limit, fp) == P.lift(~K, ~cmp, wR(Unit{})) : P.FPool<K>},
+  eg: {P.par.fast(~K, ~eq, ~cmp, es, t, gi, si, limit, P.apply.fast(~K, ~cmp, a, fp, x)) == P.lift(~K, ~cmp, gR(Unit{})) : P.FPool<K>}
+) -> {P.par.loop(~K, ~eq, ~cmp, es, x <> t, a, gi, si, limit, fp) == P.lift(~K, ~cmp, P.par.at(P.Pool<K>, a, wR, gR)) : P.FPool<K>}:
+  match es a:
+    case Nil{} P.PWait{}:
       ew
+    case Nil{} P.PSkip{}:
+      eg
+    case Nil{} P.PMark{s}:
+      eg
+    case Nil{} P.PStart{}:
+      eg
+    case Con{e, r} P.PWait{}:
+      ew
+    case Con{e, r} P.PSkip{}:
+      eg
+    case Con{e, r} P.PMark{s}:
+      eg
+    case Con{e, r} P.PStart{}:
+      eg
 
 # The indexed parallel run answers as the list run, with an exact status index.
 def par_fast_eq(~K: Data, ~cmp: K -> K -> Cmp, ~eq: K -> K -> Bool, ~crefl: CRefl(~K, ~cmp), ~ceq: CEq(~K, ~cmp), ~cflip: CFlip(~K, ~cmp), ~ctrans: CTrans(~K, ~cmp),
@@ -4789,11 +4911,10 @@ def par_fast_eq(~K: Data, ~cmp: K -> K -> Cmp, ~eq: K -> K -> Bool, ~crefl: CRef
           +si = P.idx(~K, ~cmp, stale)
           +a = P.decide.par(~K, ~eq, g, stale, limit, pool, x)
           %Equal.sym(P.Step, P.decide.par.fast(~K, ~eq, ~cmp, gi, si, limit, P.lift(~K, ~cmp, pool), x), a, pdecide_eq(~K, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, g, stale, limit, pool, x)) :
-            {P.par.at(P.FPool<K>, _, u => P.lift(~K, ~cmp, pool), u => P.par.fast(~K, ~eq, ~cmp, Nil{}, t, gi, si, limit, P.apply.fast(~K, ~cmp, _, P.lift(~K, ~cmp, pool), x)))
+            {P.par.loop(~K, ~eq, ~cmp, Nil{}, x <> t, _, gi, si, limit, P.lift(~K, ~cmp, pool))
               == P.lift(~K, ~cmp, P.par.at(P.Pool<K>, a, u => pool, u => P.par(~K, ~eq, Nil{}, t, g, stale, limit, P.apply(K, a, pool, x)))) : P.FPool<K>}
-          pat_eq(~K, ~cmp, a,
-            u => P.lift(~K, ~cmp, pool), u => pool,
-            u => P.par.fast(~K, ~eq, ~cmp, Nil{}, t, gi, si, limit, P.apply.fast(~K, ~cmp, a, P.lift(~K, ~cmp, pool), x)),
+          pat_eq(~K, ~eq, ~cmp, Nil{}, a, x, t, gi, si, limit, P.lift(~K, ~cmp, pool),
+            u => pool,
             u => P.par(~K, ~eq, Nil{}, t, g, stale, limit, P.apply(K, a, pool, x)),
             {==},
             (%Equal.sym(P.FPool<K>, P.apply.fast(~K, ~cmp, a, P.lift(~K, ~cmp, pool), x), P.lift(~K, ~cmp, P.apply(K, a, pool, x)), papply_eq(~K, ~cmp, a, pool, x)) :
@@ -4812,16 +4933,12 @@ def par_fast_eq(~K: Data, ~cmp: K -> K -> Cmp, ~eq: K -> K -> Bool, ~crefl: CRef
           +si = P.idx(~K, ~cmp, stale)
           +a = P.decide.par(~K, ~eq, g, stale, limit, pool, x)
           %Equal.sym(P.Step, P.decide.par.fast(~K, ~eq, ~cmp, gi, si, limit, P.lift(~K, ~cmp, pool), x), a, pdecide_eq(~K, ~cmp, ~eq, ~crefl, ~ceq, ~cflip, ~ctrans, ~agree, g, stale, limit, pool, x)) :
-            {P.par.at(P.FPool<K>, _,
-                u => P.par.fast(~K, ~eq, ~cmp, r, x <> t, gi, si, limit, P.finish.fast(~K, ~eq, ~cmp, P.lift(~K, ~cmp, pool), e)),
-                u => P.par.fast(~K, ~eq, ~cmp, e <> r, t, gi, si, limit, P.apply.fast(~K, ~cmp, _, P.lift(~K, ~cmp, pool), x)))
+            {P.par.loop(~K, ~eq, ~cmp, e <> r, x <> t, _, gi, si, limit, P.lift(~K, ~cmp, pool))
               == P.lift(~K, ~cmp, P.par.at(P.Pool<K>, a,
                 u => P.par(~K, ~eq, r, x <> t, g, stale, limit, P.finish(~K, ~eq, pool, e)),
                 u => P.par(~K, ~eq, e <> r, t, g, stale, limit, P.apply(K, a, pool, x)))) : P.FPool<K>}
-          pat_eq(~K, ~cmp, a,
-            u => P.par.fast(~K, ~eq, ~cmp, r, x <> t, gi, si, limit, P.finish.fast(~K, ~eq, ~cmp, P.lift(~K, ~cmp, pool), e)),
+          pat_eq(~K, ~eq, ~cmp, e <> r, a, x, t, gi, si, limit, P.lift(~K, ~cmp, pool),
             u => P.par(~K, ~eq, r, x <> t, g, stale, limit, P.finish(~K, ~eq, pool, e)),
-            u => P.par.fast(~K, ~eq, ~cmp, e <> r, t, gi, si, limit, P.apply.fast(~K, ~cmp, a, P.lift(~K, ~cmp, pool), x)),
             u => P.par(~K, ~eq, e <> r, t, g, stale, limit, P.apply(K, a, pool, x)),
             (%Equal.sym(P.FPool<K>, P.finish.fast(~K, ~eq, ~cmp, P.lift(~K, ~cmp, pool), e), P.lift(~K, ~cmp, P.finish(~K, ~eq, pool, e)), pfinish_eq(~K, ~eq, ~cmp, pool, e)) :
               {P.par.fast(~K, ~eq, ~cmp, r, x <> t, gi, si, limit, _) == P.lift(~K, ~cmp, P.par(~K, ~eq, r, x <> t, g, stale, limit, P.finish(~K, ~eq, pool, e))) : P.FPool<K>}

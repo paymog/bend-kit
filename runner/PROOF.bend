@@ -1,22 +1,23 @@
 import Base
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 import bend-mathlib@0.8.0.0/bool.bend as MBool
-import bend-kit-collections@0.1.6.0/hmap.bend as M
-import bend-kit-scheduler@0.4.4.0/queue.bend as Q
-import bend-kit-scheduler@0.4.4.0/queue_laws.bend as QL
-import bend-kit-scheduler@0.4.4.0/queue_proof.bend as QP
-import bend-kit-collections@0.1.6.0/heap.bend as H
-import bend-kit-collections@0.1.6.0/LAWS.bend as CL
-import bend-kit-collections@0.1.6.0/PROOF.bend as CP
-import bend-kit-resources@0.1.0.0/resources.bend as Res
+import bend-kit-collections@0.4.2.0/hmap.bend as M
+import bend-kit-scheduler@0.8.2.0/queue.bend as Q
+import bend-kit-scheduler@0.8.2.0/queue_laws.bend as QL
+import bend-kit-scheduler@0.8.2.0/queue_proof.bend as QP
+import bend-kit-scheduler@0.8.2.0/queue-inventory-proof.bend as QueueInventory
+import bend-kit-collections@0.4.2.0/heap.bend as H
+import bend-kit-collections@0.4.2.0/LAWS.bend as CL
+import bend-kit-collections@0.4.2.0/PROOF.bend as CP
+import bend-kit-resources@0.1.0.1/resources.bend as Res
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
 import ./model.bend as R
 import ./LAWS.bend as Laws
 import ./codec-proof.bend as Codec
 import ./payload-proof.bend as Payload
-import bend-kit-collections@0.1.6.0/order.bend as Order
-import bend-kit-collections@0.1.6.0/omap.bend as O
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-collections@0.4.2.0/order.bend as Order
+import bend-kit-collections@0.4.2.0/omap.bend as O
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import ./enqueue-proof.bend as Enqueue
 import ./break-round-proof.bend as Break
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
@@ -26,7 +27,7 @@ import ../journal/pure.bend as J
 import ../journal/LAWS.bend as JL
 import ../journal/PROOF.bend as JP
 import ../journal/hub-proof.bend as JHub
-import bend-kit-journal@0.4.0.3/pure.bend as Journal
+import bend-kit-journal@0.5.4.0/pure.bend as Journal
 import ../journal/wire-prefix-model.bend as Prefix
 import ../journal/wire-prefix-replay-proof.bend as PrefixReplay
 import ../journal/wire-replay-proof.bend as Obs
@@ -742,6 +743,20 @@ def abandon_inv(~A: Data, +i: Nat, -P: R.Graves(A) -> Data, tk: Q.Taken<A>, +n: 
     case Q.Taken{rest, found}:
       QL.Both{lt, QL.Both{eh, QL.Both{erem, ed}}}
 
+def heap.push.all(~A: Data, -P: Q.Ticket<A> -> Data, +t: Q.Ticket<A>, +h: H.Heap<Q.Ticket<A>>,
+    +et: P(t), +eh: QL.all.heap(A, P, h)) -> QL.all.heap(A, P, H.Heap.push(~Q.Ticket<A>, ~(a => b => Q.le(A, a, b)), t, h)):
+  match h:
+    case H.HLeaf{}:
+      QL.Both{et, QL.Both{Unit{}, Unit{}}}
+    case H.HNode{+n, +y, +l, +r}:
+      QL.Both{+ey, QL.Both{+el, +er}} = eh
+      split(c => QL.all.heap(A, P, H.Heap.push.node(~Q.Ticket<A>, ~(a => b => Q.le(A, a, b)), n,
+        Bool.pick(Q.Ticket<A>, c, t, y), Bool.pick(Q.Ticket<A>, c, y, t), l, r)), Q.le(A, t, y),
+        e => QL.Both{et, QL.Both{QP.merge_all(~A, P, n, r, H.HNode{1n, y, H.HLeaf{}, H.HLeaf{}}, er,
+          QL.Both{ey, QL.Both{Unit{}, Unit{}}}), el}},
+        e => QL.Both{ey, QL.Both{QP.merge_all(~A, P, n, r, H.HNode{1n, t, H.HLeaf{}, H.HLeaf{}}, er,
+          QL.Both{et, QL.Both{Unit{}, Unit{}}}), el}})
+
 def requeue_inv(~A: Data, +i: Nat, -P: R.Graves(A) -> Data, tk: Q.Taken<A>, +n: Nat, +h: H.Heap<Q.Ticket<A>>, +d: Nat, ts: R.Tries(), ds: R.Graves(A), bs: R.Breakers(),
     lt: MNat.lt(i, n), eh: QL.absent.heap(A, h, i), etk: taken.ok(A, tk, i), ed: P(ds)) ->
     inv(A, i, P, R.step.requeued(A, Q.requeue.completed(~A, Q.complete.taken(A, tk, n, h), d), ts, ds, bs)):
@@ -751,7 +766,7 @@ def requeue_inv(~A: Data, +i: Nat, -P: R.Graves(A) -> Data, tk: Q.Taken<A>, +n: 
       QL.Both{lt, QL.Both{eh, QL.Both{erest, ed}}}
     case Q.Taken{rest, Some{Q.Ticket{j, old, x}}}:
       QL.Both{erest, ej} = etk
-      QL.Both{lt, QL.Both{QP.merge_all.full(~A, QL.absent.ticket(A, i), H.HNode{1n, Q.Ticket{j, d, x}, H.HLeaf{}, H.HLeaf{}}, h, QL.Both{ej, QL.Both{Unit{}, Unit{}}}, eh), QL.Both{erest, ed}}}
+      QL.Both{lt, QL.Both{heap.push.all(~A, QL.absent.ticket(A, i), Q.Ticket{j, d, x}, h, ej, eh), QL.Both{erest, ed}}}
 
 def select_inv(~A: Data, +i: Nat, -P: R.Graves(A) -> Data, +now: Nat, +n: Nat, h: H.Heap<Q.Ticket<A>>, r: List<&2, Q.Ticket<A>>, ts: R.Tries(), ds: R.Graves(A), bs: R.Breakers(),
     +lt: MNat.lt(i, n), +eh: QL.absent.heap(A, h, i), +er: QL.absent.list(A, r, i), +ed: P(ds)) ->
@@ -780,7 +795,7 @@ def revive_inv(~A: Data, +i: Nat, -P: R.Graves(A) -> Data, m: Maybe<&2, R.Dead<A
     case None{}:
       QL.Both{lt, QL.Both{eh, QL.Both{er, ed}}}
     case Some{R.Dead{Q.Ticket{k, old, x}, w, at}}:
-      QL.Both{lt, QL.Both{QP.merge_all.full(~A, QL.absent.ticket(A, i), H.HNode{1n, Q.Ticket{j, d, x}, H.HLeaf{}, H.HLeaf{}}, h, QL.Both{em, QL.Both{Unit{}, Unit{}}}, eh), QL.Both{er, dropped}}}
+      QL.Both{lt, QL.Both{heap.push.all(~A, QL.absent.ticket(A, i), Q.Ticket{j, d, x}, h, em, eh), QL.Both{er, dropped}}}
 
 # ---- dead tickets
 
@@ -871,7 +886,7 @@ def step_gone(~A: Data, +i: Nat, s: R.State<A>, op: R.Op<A>, g: gone(~A, i, s)) 
   match s op:
     case R.State{Q.State{+n, h, r}, ts, ds, bs} R.Enqueue{d, x}:
       QL.Both{+lt, QL.Both{eh, QL.Both{er, ed}}} = g
-      QL.Both{MNat.lt_trans(i, n, 1n+n, lt, MNat.lt_succ_self(n)), QL.Both{QP.merge_all.full(~A, QL.absent.ticket(A, i), H.HNode{1n, Q.Ticket{n, d, x}, H.HLeaf{}, H.HLeaf{}}, h, QL.Both{lt_ne(i, n, lt), QL.Both{Unit{}, Unit{}}}, eh), QL.Both{er, ed}}}
+      QL.Both{MNat.lt_trans(i, n, 1n+n, lt, MNat.lt_succ_self(n)), QL.Both{heap.push.all(~A, QL.absent.ticket(A, i), Q.Ticket{n, d, x}, h, lt_ne(i, n, lt), eh), QL.Both{er, ed}}}
     case R.State{Q.State{n, h, r}, ts, ds, bs} R.Select{now}:
       QL.Both{lt, QL.Both{eh, QL.Both{er, ed}}} = g
       select_inv(~A, i, P.gone(~A, i), now, n, h, r, ts, ds, bs, lt, eh, er, ed)
@@ -918,7 +933,7 @@ def step_buried(~A: Data, +i: Nat, s: R.State<A>, op: R.Op<A>, g: inv(A, i, anyt
   match s op:
     case R.State{Q.State{+n, h, r}, ts, ds, bs} R.Enqueue{d, x}:
       QL.Both{+lt, QL.Both{eh, QL.Both{er, ed}}} = g
-      QL.Both{MNat.lt_trans(i, n, 1n+n, lt, MNat.lt_succ_self(n)), QL.Both{QP.merge_all.full(~A, QL.absent.ticket(A, i), H.HNode{1n, Q.Ticket{n, d, x}, H.HLeaf{}, H.HLeaf{}}, h, QL.Both{lt_ne(i, n, lt), QL.Both{Unit{}, Unit{}}}, eh), QL.Both{er, Unit{}}}}
+      QL.Both{MNat.lt_trans(i, n, 1n+n, lt, MNat.lt_succ_self(n)), QL.Both{heap.push.all(~A, QL.absent.ticket(A, i), Q.Ticket{n, d, x}, h, lt_ne(i, n, lt), eh), QL.Both{er, Unit{}}}}
     case R.State{Q.State{n, h, r}, ts, ds, bs} R.Select{now}:
       QL.Both{lt, QL.Both{eh, QL.Both{er, ed}}} = g
       select_inv(~A, i, anything(A), now, n, h, r, ts, ds, bs, lt, eh, er, Unit{})
@@ -2440,10 +2455,8 @@ def heap.merge.unique(~A: Data, +fuel: Nat, +a: H.Heap<Q.Ticket<A>>, +b: H.Heap<
           QL.Both{+ya, QL.Both{+bla, +bra}} = ba
           +aa = {H.HNode{na, x, al, ar} : H.Heap<Q.Ticket<A>>}
           +bb = {H.HNode{nb, y, bl, br} : H.Heap<Q.Ticket<A>>}
-          split(c => heap.unique(A, H.HNode{Nat.add(na, nb), Bool.pick(Q.Ticket<A>, c, x, y),
-            H.Heap.merge.go(~Q.Ticket<A>, ~(p => q => Q.le(A, p, q)), f,
-              Bool.pick(H.Heap<Q.Ticket<A>>, c, ar, br), Bool.pick(H.Heap<Q.Ticket<A>>, c, bb, aa)),
-            Bool.pick(H.Heap<Q.Ticket<A>>, c, al, bl)}), Q.le(A, x, y),
+          split(c => heap.unique(A, H.Heap.merge.step(~Q.Ticket<A>, ~(p => q => Q.le(A, p, q)), 1n+f,
+            H.Heap.order.roots(Q.Ticket<A>, c, na, x, al, ar, nb, y, bl, br))), Q.le(A, x, y),
             e => QL.Both{QP.merge_all(~A, QL.absent.ticket(A, Q.id(A, x)), f, ar, bb, xar, xb),
               QL.Both{xal, QL.Both{heap.merge.unique(~A, f, ar, bb, uar, ub, arb, heap.cross.sym(A, ar, bb, arb)),
                 QL.Both{ual, QP.merge_all(~A, t => QL.absent.heap(A, al, Q.id(A, t)), f, ar, bb,
@@ -2487,12 +2500,35 @@ def heap.remove.unique(~A: Data, +h: H.Heap<Q.Ticket<A>>, +i: Nat, u: heap.uniqu
           QL.Both{QP.remove_all(~A, QL.absent.ticket(A, Q.id(A, t)), r, i, er),
             QL.Both{ul2, QL.Both{ur2, lr2}}}})
 
+def heap.push.node.unique(~A: Data, +n: Nat, +x: Q.Ticket<A>, +y: Q.Ticket<A>,
+    +l: H.Heap<Q.Ticket<A>>, +r: H.Heap<Q.Ticket<A>>, xy: QL.absent.ticket(A, Q.id(A, x), y),
+    xl: QL.absent.heap(A, l, Q.id(A, x)), xr: QL.absent.heap(A, r, Q.id(A, x)),
+    yl: QL.absent.heap(A, l, Q.id(A, y)), yr: QL.absent.heap(A, r, Q.id(A, y)),
+    ul: heap.unique(A, l), ur: heap.unique(A, r), lr: heap.cross(A, l, r)) ->
+    heap.unique(A, H.Heap.push.node(~Q.Ticket<A>, ~(a => b => Q.le(A, a, b)), n, x, y, l, r)):
+  +one = {H.HNode{1n, y, H.HLeaf{}, H.HLeaf{}} : H.Heap<Q.Ticket<A>>}
+  +apart = {QL.Both{yr, QL.Both{Unit{}, Unit{}}} : heap.cross(A, one, r)}
+  QL.Both{QP.merge_all(~A, QL.absent.ticket(A, Q.id(A, x)), n, r, one, xr, QL.Both{xy, QL.Both{Unit{}, Unit{}}}),
+    QL.Both{xl, QL.Both{heap.merge.unique(~A, n, r, one, ur,
+      QL.Both{Unit{}, QL.Both{Unit{}, QL.Both{Unit{}, QL.Both{Unit{}, Unit{}}}}}, heap.cross.sym(A, one, r, apart), apart),
+      QL.Both{ul, QP.merge_all(~A, t => QL.absent.heap(A, l, Q.id(A, t)), n, r, one,
+        heap.cross.sym(A, l, r, lr), QL.Both{yl, QL.Both{Unit{}, Unit{}}})}}}}
+
 def heap.push.unique(~A: Data, +t: Q.Ticket<A>, +h: H.Heap<Q.Ticket<A>>,
     u: heap.unique(A, h), absent: QL.absent.heap(A, h, Q.id(A, t))) ->
     heap.unique(A, H.Heap.push(~Q.Ticket<A>, ~(x => y => Q.le(A, x, y)), t, h)):
-  heap.merge.unique.full(~A, H.HNode{1n, t, H.HLeaf{}, H.HLeaf{}}, h,
-    QL.Both{Unit{}, QL.Both{Unit{}, QL.Both{Unit{}, QL.Both{Unit{}, Unit{}}}}}, u,
-    QL.Both{absent, QL.Both{Unit{}, Unit{}}})
+  match h:
+    case H.HLeaf{}:
+      QL.Both{Unit{}, QL.Both{Unit{}, QL.Both{Unit{}, QL.Both{Unit{}, Unit{}}}}}
+    case H.HNode{+n, +y, +l, +r}:
+      QL.Both{+yl, QL.Both{+yr, QL.Both{+ul, QL.Both{+ur, +lr}}}} = u
+      QL.Both{+ty, QL.Both{+tl, +tr}} = absent
+      split(c => heap.unique(A, H.Heap.push.node(~Q.Ticket<A>, ~(a => b => Q.le(A, a, b)), n,
+        Bool.pick(Q.Ticket<A>, c, t, y), Bool.pick(Q.Ticket<A>, c, y, t), l, r)), Q.le(A, t, y),
+        e => heap.push.node.unique(~A, n, t, y, l, r, ty, tl, tr, yl, yr, ul, ur, lr),
+        e => heap.push.node.unique(~A, n, y, t, l, r,
+          Equal.trans(Bool, Nat.is_eq(Q.id(A, t), Q.id(A, y)), Nat.is_eq(Q.id(A, y), Q.id(A, t)), False{},
+            MNat.is_eq_comm(Q.id(A, t), Q.id(A, y)), ty), yl, yr, tl, tr, ul, ur, lr))
 
 def flights.apart(-A: Data, fs: List<&2, Q.Ticket<A>>, +h: H.Heap<Q.Ticket<A>>) -> Data:
   match fs:
@@ -2608,10 +2644,8 @@ def flights.apart.push(~A: Data, fs: List<&2, Q.Ticket<A>>, +h: H.Heap<Q.Ticket<
     case Con{+t, rest}:
       QL.Both{root, tail} = e
       QL.Both{ne, more} = absent
-      QL.Both{QP.merge_all.full(~A, QL.absent.ticket(A, Q.id(A, t)),
-        H.HNode{1n, Q.Ticket{i, d, x}, H.HLeaf{}, H.HLeaf{}}, h,
-        QL.Both{Equal.trans(Bool, Nat.is_eq(i, Q.id(A, t)), Nat.is_eq(Q.id(A, t), i), False{}, MNat.is_eq_comm(i, Q.id(A, t)), ne),
-          QL.Both{Unit{}, Unit{}}}, root),
+      QL.Both{heap.push.all(~A, QL.absent.ticket(A, Q.id(A, t)), Q.Ticket{i, d, x}, h,
+        Equal.trans(Bool, Nat.is_eq(i, Q.id(A, t)), Nat.is_eq(Q.id(A, t), i), False{}, MNat.is_eq_comm(i, Q.id(A, t)), ne), root),
         flights.apart.push(~A, rest, h, i, d, x, tail, more)}
 
 def loop.ids(-A: Data, +s: R.Loop<A>) -> Data:
@@ -2800,6 +2834,364 @@ def queue.not.false(+b: Bool, e: {Bool.not(b) == True{} : Bool}) -> {b == False{
     Equal.sym(Bool, Bool.not(Bool.not(b)), b, MBool.not_not(b)),
     Equal.cong(Bool, Bool, Bool.not, Bool.not(b), True{}, e))
 
+# Snapshot ID index. Its membership agrees with scanning every ticket, even
+# after an insertion has detected a duplicate.
+def seen.tree(+s: R.Seen) -> Data:
+  {CL.searchtree(~Nat, ~Unit, ~Nat.cmp, R.seen.ids(s)) == True{} : Bool}
+
+def seen.put(+s: R.Seen, +k: Nat, tree: seen.tree(s)) -> seen.tree(R.seen.add(s, k)):
+  CL.omap_put_searchtree(~Nat, ~Unit, ~Nat.cmp, ~CP.ncmp_refl, ~CP.ncmp_eq, ~CP.ncmp_flip, ~CP.ncmp_trans,
+    R.seen.ids(s), tree, k, Unit{})
+
+def seen.heap.tree(-A: Data, +h: H.Heap<Q.Ticket<A>>, +s: R.Seen, tree: seen.tree(s)) -> seen.tree(R.seen.heap(A, h, s)):
+  match h:
+    case H.HLeaf{}:
+      tree
+    case H.HNode{n, t, +l, +r}:
+      seen.put(R.seen.heap(A, l, R.seen.heap(A, r, s)), Q.id(A, t),
+        seen.heap.tree(A, l, R.seen.heap(A, r, s), seen.heap.tree(A, r, s, tree)))
+
+def seen.list.tree(-A: Data, +xs: List<&2, Q.Ticket<A>>, +s: R.Seen, tree: seen.tree(s)) -> seen.tree(R.seen.list(A, xs, s)):
+  match xs:
+    case Nil{}:
+      tree
+    case Con{t, +rest}:
+      seen.put(R.seen.list(A, rest, s), Q.id(A, t), seen.list.tree(A, rest, s, tree))
+
+def seen.add(+s: R.Seen, +k: Nat, +i: Nat, +tree: seen.tree(s)) ->
+    {R.seen.absent(R.seen.add(s, k), i) == Bool.not(Nat.is_eq(k, i)) && R.seen.absent(s, i) : Bool}:
+  split(b => {R.seen.absent(R.seen.add(s, k), i) == Bool.not(b) && R.seen.absent(s, i) : Bool}, Nat.is_eq(k, i),
+    e => Equal.trans(Bool, R.seen.absent(R.seen.add(s, k), i), R.seen.absent(R.seen.add(s, k), k), False{},
+      Equal.cong(Nat, Bool, j => R.seen.absent(R.seen.add(s, k), j), i, k, Equal.sym(Nat, k, i, MNat.eq_of_is_eq(k, i, e))),
+      Equal.cong(Maybe<&2, Unit>, Bool, R.seen.missing,
+        O.OMap.get(~Nat, ~Unit, ~Nat.cmp, R.seen.ids(R.seen.add(s, k)), k), Some{Unit{}},
+        CL.omap_get_put_same(~Nat, ~Unit, ~Nat.cmp, ~CP.ncmp_refl, ~CP.ncmp_eq, ~CP.ncmp_flip, ~CP.ncmp_trans,
+          R.seen.ids(s), tree, k, Unit{}))),
+    e => Equal.cong(Maybe<&2, Unit>, Bool, R.seen.missing,
+      O.OMap.get(~Nat, ~Unit, ~Nat.cmp, R.seen.ids(R.seen.add(s, k)), i), O.OMap.get(~Nat, ~Unit, ~Nat.cmp, R.seen.ids(s), i),
+      CL.omap_get_put_other_key(~Nat, ~Unit, ~Nat.cmp, ~CP.ncmp_refl, ~CP.ncmp_eq, ~CP.ncmp_flip, ~CP.ncmp_trans,
+        R.seen.ids(s), tree, k, i, eq => ne_of(k, i, e)(CP.ncmp_eq(k, i, eq)), Unit{})))
+
+def seen.node(+a: Bool, +b: Bool, +c: Bool, +d: Bool, +e: Bool, +f: Bool, +g: Bool, +h: Bool, +i: Bool) ->
+    {((a && (b && c)) && (d && ((e && f) && (g && (h && i))))) == ((a && (b && (d && (g && e)))) && ((c && (f && h)) && i)) : Bool}:
+  match a b c d e f g h i:
+    case False{} _ _ _ _ _ _ _ _:
+      {==}
+    case True{} False{} _ _ _ _ _ _ _:
+      {==}
+    case True{} True{} False{} False{} _ _ _ _ _:
+      {==}
+    case True{} True{} False{} True{} False{} False{} False{} _ _:
+      {==}
+    case True{} True{} False{} True{} False{} False{} True{} _ _:
+      {==}
+    case True{} True{} False{} True{} False{} True{} False{} _ _:
+      {==}
+    case True{} True{} False{} True{} False{} True{} True{} _ _:
+      {==}
+    case True{} True{} False{} True{} True{} False{} False{} _ _:
+      {==}
+    case True{} True{} False{} True{} True{} False{} True{} _ _:
+      {==}
+    case True{} True{} False{} True{} True{} True{} False{} _ _:
+      {==}
+    case True{} True{} False{} True{} True{} True{} True{} _ _:
+      {==}
+    case True{} True{} True{} False{} _ _ _ _ _:
+      {==}
+    case True{} True{} True{} True{} False{} False{} False{} _ _:
+      {==}
+    case True{} True{} True{} True{} False{} False{} True{} _ _:
+      {==}
+    case True{} True{} True{} True{} False{} True{} False{} _ _:
+      {==}
+    case True{} True{} True{} True{} False{} True{} True{} _ _:
+      {==}
+    case True{} True{} True{} True{} True{} False{} False{} _ _:
+      {==}
+    case True{} True{} True{} True{} True{} False{} True{} _ _:
+      {==}
+    case True{} True{} True{} True{} True{} True{} False{} _ _:
+      {==}
+    case True{} True{} True{} True{} True{} True{} True{} _ _:
+      {==}
+
+def seen.cross(+a: Bool, +b: Bool, +c: Bool, +d: Bool, +e: Bool, +f: Bool) ->
+    {((a && b) && ((c && d) && (e && f))) == ((a && (c && e)) && (b && (d && f))) : Bool}:
+  match a b c d e f:
+    case False{} _ _ _ _ _:
+      {==}
+    case True{} False{} False{} _ _ _:
+      {==}
+    case True{} False{} True{} False{} False{} _:
+      {==}
+    case True{} False{} True{} False{} True{} _:
+      {==}
+    case True{} False{} True{} True{} False{} _:
+      {==}
+    case True{} False{} True{} True{} True{} _:
+      {==}
+    case True{} True{} False{} _ _ _:
+      {==}
+    case True{} True{} True{} False{} False{} _:
+      {==}
+    case True{} True{} True{} False{} True{} _:
+      {==}
+    case True{} True{} True{} True{} _ _:
+      {==}
+
+def seen.cons(+a: Bool, +b: Bool, +c: Bool, +d: Bool, +e: Bool) ->
+    {((a && b) && (c && (d && e))) == ((a && c) && ((b && d) && e)) : Bool}:
+  match a b c d e:
+    case False{} _ _ _ _:
+      {==}
+    case True{} False{} False{} _ _:
+      {==}
+    case True{} False{} True{} _ _:
+      {==}
+    case True{} True{} _ _ _:
+      {==}
+
+def seen.assoc(+a: Bool, +b: Bool, +c: Bool) ->
+    {(a && (b && c)) == ((a && b) && c) : Bool}:
+  match a b c:
+    case False{} _ _:
+      {==}
+    case True{} _ _:
+      {==}
+
+def seen.finish(+a: Bool, +b: Bool, +c: Bool) ->
+    {(a && (b && c)) == (a && (c && b)) : Bool}:
+  match a b c:
+    case False{} _ _:
+      {==}
+    case True{} False{} False{}:
+      {==}
+    case True{} False{} True{}:
+      {==}
+    case True{} True{} False{}:
+      {==}
+    case True{} True{} True{}:
+      {==}
+
+def seen.heap.absent(-A: Data, +h: H.Heap<Q.Ticket<A>>, +s: R.Seen, +i: Nat, +tree: seen.tree(s)) ->
+    {R.seen.absent(R.seen.heap(A, h, s), i) == R.queue.absent.heap(A, h, i) && R.seen.absent(s, i) : Bool}:
+  match h:
+    case H.HLeaf{}:
+      {==}
+    case H.HNode{n, +t, +l, +r}:
+      +rs = R.seen.heap(A, r, s)
+      +ls = R.seen.heap(A, l, rs)
+      +rt = seen.heap.tree(A, r, s, tree)
+      +x = Bool.not(Nat.is_eq(Q.id(A, t), i))
+      +a = R.queue.absent.heap(A, l, i)
+      +b = R.queue.absent.heap(A, r, i)
+      +c = R.seen.absent(s, i)
+      %seen.assoc(x, a && b, c) : {R.seen.absent(R.seen.add(ls, Q.id(A, t)), i) == _ : Bool}
+      %seen.assoc(a, b, c) : {R.seen.absent(R.seen.add(ls, Q.id(A, t)), i) == x && _ : Bool}
+      %seen.heap.absent(A, r, s, i, tree) : {R.seen.absent(R.seen.add(ls, Q.id(A, t)), i) == x && (a && _) : Bool}
+      %seen.heap.absent(A, l, rs, i, rt) : {R.seen.absent(R.seen.add(ls, Q.id(A, t)), i) == x && _ : Bool}
+      seen.add(ls, Q.id(A, t), i, seen.heap.tree(A, l, rs, rt))
+
+def seen.list.absent(-A: Data, +xs: List<&2, Q.Ticket<A>>, +s: R.Seen, +i: Nat, +tree: seen.tree(s)) ->
+    {R.seen.absent(R.seen.list(A, xs, s), i) == R.queue.absent.list(A, xs, i) && R.seen.absent(s, i) : Bool}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+t, +rest}:
+      +rs = R.seen.list(A, rest, s)
+      +x = Bool.not(Nat.is_eq(Q.id(A, t), i))
+      %seen.assoc(x, R.queue.absent.list(A, rest, i), R.seen.absent(s, i)) : {R.seen.absent(R.seen.add(rs, Q.id(A, t)), i) == _ : Bool}
+      %seen.list.absent(A, rest, s, i, tree) : {R.seen.absent(R.seen.add(rs, Q.id(A, t)), i) == x && _ : Bool}
+      seen.add(rs, Q.id(A, t), i, seen.list.tree(A, rest, s, tree))
+
+def seen.apart(-A: Data, h: H.Heap<Q.Ticket<A>>, +s: R.Seen) -> Bool:
+  match h:
+    case H.HLeaf{}:
+      True{}
+    case H.HNode{n, t, l, r}:
+      R.seen.absent(s, Q.id(A, t)) && (seen.apart(A, l, s) && seen.apart(A, r, s))
+
+def seen.disjoint(-A: Data, +h: H.Heap<Q.Ticket<A>>, +b: H.Heap<Q.Ticket<A>>, +s: R.Seen, +tree: seen.tree(s)) ->
+    {seen.apart(A, h, R.seen.heap(A, b, s)) == R.queue.cross(A, h, b) && seen.apart(A, h, s) : Bool}:
+  match h:
+    case H.HLeaf{}:
+      {==}
+    case H.HNode{n, +t, +l, +r}:
+      +i = Q.id(A, t)
+      +ids = R.seen.heap(A, b, s)
+      +p = R.seen.absent(ids, i) && (seen.apart(A, l, ids) && seen.apart(A, r, ids))
+      +x = R.queue.absent.heap(A, b, i) && R.seen.absent(s, i)
+      +y = R.queue.cross(A, l, b) && seen.apart(A, l, s)
+      %seen.cross(R.queue.absent.heap(A, b, i), R.seen.absent(s, i), R.queue.cross(A, l, b),
+        seen.apart(A, l, s), R.queue.cross(A, r, b), seen.apart(A, r, s)) : {p == _ : Bool}
+      %seen.disjoint(A, r, b, s, tree) : {p == x && (y && _) : Bool}
+      %seen.disjoint(A, l, b, s, tree) : {p == x && (_ && seen.apart(A, r, ids)) : Bool}
+      %seen.heap.absent(A, b, s, i, tree) : {p == _ && (seen.apart(A, l, ids) && seen.apart(A, r, ids)) : Bool}
+      {==}
+
+# A subtree contributes no duplicates iff its own IDs are unique and
+# disjoint from the input set. Insert right, left, then root.
+def seen.heap.unique(-A: Data, +h: H.Heap<Q.Ticket<A>>, +s: R.Seen, +tree: seen.tree(s)) ->
+    {R.seen.unique(R.seen.heap(A, h, s)) == R.queue.unique.heap(A, h) && (seen.apart(A, h, s) && R.seen.unique(s)) : Bool}:
+  match h:
+    case H.HLeaf{}:
+      {==}
+    case H.HNode{n, +t, +l, +r}:
+      +i = Q.id(A, t)
+      +rs = R.seen.heap(A, r, s)
+      +ls = R.seen.heap(A, l, rs)
+      +rt = seen.heap.tree(A, r, s, tree)
+      +p = R.seen.absent(ls, i) && R.seen.unique(ls)
+      +a = R.queue.absent.heap(A, l, i)
+      +b = R.queue.absent.heap(A, r, i)
+      +c = R.seen.absent(s, i)
+      +x = a && (b && c)
+      +u = R.queue.unique.heap(A, l)
+      +v = R.queue.unique.heap(A, r)
+      %seen.node(a, b, c, u, R.queue.cross(A, l, r), seen.apart(A, l, s), v, seen.apart(A, r, s), R.seen.unique(s)) : {p == _ : Bool}
+      %seen.heap.unique(A, r, s, tree) : {p == x && (u && ((R.queue.cross(A, l, r) && seen.apart(A, l, s)) && _)) : Bool}
+      %seen.disjoint(A, l, r, s, tree) : {p == x && (u && (_ && R.seen.unique(rs))) : Bool}
+      %seen.heap.unique(A, l, rs, rt) : {p == x && _ : Bool}
+      %seen.heap.absent(A, r, s, i, tree) : {p == (a && _) && R.seen.unique(ls) : Bool}
+      %seen.heap.absent(A, l, rs, i, rt) : {p == _ && R.seen.unique(ls) : Bool}
+      {==}
+
+def seen.empty() -> R.Seen:
+  R.Seen{O.OTip{}, True{}}
+
+def seen.empty.apart(-A: Data, +h: H.Heap<Q.Ticket<A>>) -> {True{} == seen.apart(A, h, seen.empty()) : Bool}:
+  match h:
+    case H.HLeaf{}:
+      {==}
+    case H.HNode{n, t, +l, +r}:
+      %seen.empty.apart(A, l) : {True{} == _ && seen.apart(A, r, seen.empty()) : Bool}
+      seen.empty.apart(A, r)
+
+def seen.right(+a: Bool) -> {a && True{} == a : Bool}:
+  match a:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def seen.pending.finish(+u: Bool, +a: Bool, e: {True{} == a : Bool}) -> {u && (a && True{}) == u : Bool}:
+  %e : {u && (_ && True{}) == u : Bool}
+  seen.right(u)
+
+def seen.pending(-A: Data, +h: H.Heap<Q.Ticket<A>>) ->
+    {R.seen.unique(R.seen.heap(A, h, seen.empty())) == R.queue.unique.heap(A, h) : Bool}:
+  +u = R.queue.unique.heap(A, h)
+  +ok = R.seen.unique(R.seen.heap(A, h, seen.empty()))
+  Equal.trans(Bool, ok, u && (seen.apart(A, h, seen.empty()) && True{}), u,
+    seen.heap.unique(A, h, seen.empty(), {==}), seen.pending.finish(u, seen.apart(A, h, seen.empty()), seen.empty.apart(A, h)))
+
+def seen.all(-A: Data, h: H.Heap<Q.Ticket<A>>, xs: List<&2, Q.Ticket<A>>) -> R.Seen:
+  R.seen.list(A, xs, R.seen.heap(A, h, seen.empty()))
+
+def seen.absent(-A: Data, +h: H.Heap<Q.Ticket<A>>, +xs: List<&2, Q.Ticket<A>>, +i: Nat) ->
+    {R.seen.absent(seen.all(A, h, xs), i) == R.queue.absent.list(A, xs, i) && R.queue.absent.heap(A, h, i) : Bool}:
+  +p = R.seen.absent(seen.all(A, h, xs), i)
+  +a = R.queue.absent.list(A, xs, i)
+  %seen.right(R.queue.absent.heap(A, h, i)) : {p == a && _ : Bool}
+  %seen.heap.absent(A, h, seen.empty(), i, {==}) : {p == a && _ : Bool}
+  seen.list.absent(A, xs, R.seen.heap(A, h, seen.empty()), i, seen.heap.tree(A, h, seen.empty(), {==}))
+
+def seen.running(-A: Data, +xs: List<&2, Q.Ticket<A>>, +h: H.Heap<Q.Ticket<A>>) ->
+    {R.seen.unique(seen.all(A, h, xs)) == R.queue.unique.list(A, xs) && (R.queue.apart(A, xs, h) && R.queue.unique.heap(A, h)) : Bool}:
+  match xs:
+    case Nil{}:
+      seen.pending(A, h)
+    case Con{+t, +rest}:
+      +i = Q.id(A, t)
+      +rs = seen.all(A, h, rest)
+      +p = R.seen.absent(rs, i) && R.seen.unique(rs)
+      +a = R.queue.absent.list(A, rest, i)
+      +b = R.queue.absent.heap(A, h, i)
+      %seen.cons(a, b, R.queue.unique.list(A, rest), R.queue.apart(A, rest, h), R.queue.unique.heap(A, h)) : {p == _ : Bool}
+      %seen.running(A, rest, h) : {p == (a && b) && _ : Bool}
+      %seen.absent(A, h, rest, i) : {p == _ && R.seen.unique(rs) : Bool}
+      {==}
+
+def seen.unique(-A: Data, +h: H.Heap<Q.Ticket<A>>, +xs: List<&2, Q.Ticket<A>>) ->
+    {R.seen.unique(seen.all(A, h, xs)) == R.queue.unique.list(A, xs) && (R.queue.unique.heap(A, h) && R.queue.apart(A, xs, h)) : Bool}:
+  %seen.finish(R.queue.unique.list(A, xs), R.queue.apart(A, xs, h), R.queue.unique.heap(A, h)) :
+    {R.seen.unique(seen.all(A, h, xs)) == _ : Bool}
+  seen.running(A, xs, h)
+
+def seen.swap(+a: Bool, +b: Bool) ->
+    {(a && b) == (b && a) : Bool}:
+  match a b:
+    case False{} False{}:
+      {==}
+    case False{} True{}:
+      {==}
+    case True{} False{}:
+      {==}
+    case True{} True{}:
+      {==}
+
+def seen.missing(-A: Data, +h: H.Heap<Q.Ticket<A>>, +xs: List<&2, Q.Ticket<A>>, +i: Nat) ->
+    {R.seen.absent(seen.all(A, h, xs), i) == R.queue.absent.heap(A, h, i) && R.queue.absent.list(A, xs, i) : Bool}:
+  %seen.swap(R.queue.absent.list(A, xs, i), R.queue.absent.heap(A, h, i)) :
+    {R.seen.absent(seen.all(A, h, xs), i) == _ : Bool}
+  seen.absent(A, h, xs, i)
+
+def seen.entries(-A: Data, +es: List<&2, M.Entry<Nat, R.Dead<A>>>, +h: H.Heap<Q.Ticket<A>>, +xs: List<&2, Q.Ticket<A>>) ->
+    {R.seen.entries(A, es, seen.all(A, h, xs)) == R.registry.entries(A, es, h, xs) : Bool}:
+  match es:
+    case Nil{}:
+      {==}
+    case Con{M.Entry{+k, R.Dead{+t, w, at}}, +rest}:
+      +ids = seen.all(A, h, xs)
+      +a = Nat.is_eq(k, Q.id(A, t))
+      +b = R.queue.absent.heap(A, h, k)
+      +c = R.queue.absent.list(A, xs, k)
+      +d = R.seen.entries(A, rest, ids)
+      +p = a && (R.seen.absent(ids, k) && d)
+      %seen.entries(A, rest, h, xs) : {p == a && (b && (c && _)) : Bool}
+      %Equal.sym(Bool, b && (c && d), (b && c) && d, seen.assoc(b, c, d)) : {p == a && _ : Bool}
+      %seen.missing(A, h, xs, k) : {p == a && (_ && d) : Bool}
+      {==}
+
+def seen.graves(-A: Data, +ds: R.Graves(A), +h: H.Heap<Q.Ticket<A>>, +xs: List<&2, Q.Ticket<A>>) ->
+    {R.seen.graves(A, ds, seen.all(A, h, xs)) == R.registry.graves(A, ds, h, xs) : Bool}:
+  match ds:
+    case M.HNil{}:
+      {==}
+    case M.HLeaf{hash, es}:
+      seen.entries(A, es, h, xs)
+    case M.HBranch{+lo, +hi}:
+      +a = R.seen.graves(A, lo, seen.all(A, h, xs))
+      +b = R.seen.graves(A, hi, seen.all(A, h, xs))
+      %seen.graves(A, lo, h, xs) : {a && b == _ && R.registry.graves(A, hi, h, xs) : Bool}
+      %seen.graves(A, hi, h, xs) : {a && b == a && _ : Bool}
+      {==}
+
+# Reference reverse coverage check: no retry key is orphaned.
+def seen.live(-A: Data, +ts: R.Tries(), +h: H.Heap<Q.Ticket<A>>, +xs: List<&2, Q.Ticket<A>>) ->
+    {R.seen.live(ts, seen.all(A, h, xs)) == R.tries.live(A, ts, h, xs) : Bool}:
+  match ts:
+    case O.OTip{}:
+      {==}
+    case O.OBin{n, +k, t, +lo, +hi}:
+      +ids = seen.all(A, h, xs)
+      +a = Bool.not(R.seen.absent(ids, k))
+      +b = R.seen.live(lo, ids)
+      +p = a && (b && R.seen.live(hi, ids))
+      %seen.missing(A, h, xs, k) : {p == Bool.not(_) && (R.tries.live(A, lo, h, xs) && R.tries.live(A, hi, h, xs)) : Bool}
+      %seen.live(A, lo, h, xs) : {p == a && (_ && R.tries.live(A, hi, h, xs)) : Bool}
+      %seen.live(A, hi, h, xs) : {p == a && (b && _) : Bool}
+      {==}
+
+def seen.coverage(-A: Data, +h: H.Heap<Q.Ticket<A>>, +run: List<&2, Q.Ticket<A>>, +ts: R.Tries(),
+    e: {CL.searchtree(~Nat, ~R.Try, ~Nat.cmp, ts) && (R.tries.sized(ts) && (R.tries.heap(A, h, ts) &&
+      (R.tries.list(A, run, ts) && R.seen.live(ts, seen.all(A, h, run))))) == True{} : Bool}) ->
+    {CL.searchtree(~Nat, ~R.Try, ~Nat.cmp, ts) && (R.tries.sized(ts) && (R.tries.heap(A, h, ts) &&
+      (R.tries.list(A, run, ts) && R.tries.live(A, ts, h, run)))) == True{} : Bool}:
+  %seen.live(A, ts, h, run) : {CL.searchtree(~Nat, ~R.Try, ~Nat.cmp, ts) && (R.tries.sized(ts) &&
+    (R.tries.heap(A, h, ts) && (R.tries.list(A, run, ts) && _))) == True{} : Bool}
+  e
 def queue.absent.heap(-A: Data, +h: H.Heap<Q.Ticket<A>>, +i: Nat,
     +e: {R.queue.absent.heap(A, h, i) == True{} : Bool}) -> QL.absent.heap(A, h, i):
   match h:
@@ -2885,6 +3277,9 @@ def queue.ids(-A: Data, +s: R.State<A>) -> Data:
 def queue.unique.ids(-A: Data, +s: R.State<A>, +e: {R.queue.unique(A, s) == True{} : Bool}) -> queue.ids(A, s):
   match s:
     case R.State{Q.State{n, +h, +run}, ts, ds, bs}:
+      +e = Equal.trans(Bool, R.queue.unique.list(A, run) && (R.queue.unique.heap(A, h) && R.queue.apart(A, run, h)),
+        R.seen.unique(seen.all(A, h, run)), True{}, Equal.sym(Bool, R.seen.unique(seen.all(A, h, run)),
+          R.queue.unique.list(A, run) && (R.queue.unique.heap(A, h) && R.queue.apart(A, run, h)), seen.unique(A, h, run)), e)
       +tail = MBool.eq_true_of_and_right(R.queue.unique.list(A, run), R.queue.unique.heap(A, h) && R.queue.apart(A, run, h), e)
       QL.Both{queue.unique.list(A, run, MBool.eq_true_of_and_left(R.queue.unique.list(A, run), R.queue.unique.heap(A, h) && R.queue.apart(A, run, h), e)),
         QL.Both{queue.unique.heap(A, h, MBool.eq_true_of_and_left(R.queue.unique.heap(A, h), R.queue.apart(A, run, h), tail)),
@@ -3159,8 +3554,7 @@ def fresh.push(~A: Data, +h: H.Heap<Q.Ticket<A>>, +n: Nat, +t: Q.Ticket<A>,
     head: fresh.ticket(A, n, t), tail: {R.fresh.heap(A, h, n) == True{} : Bool}) ->
     {R.fresh.heap(A, H.Heap.push(~Q.Ticket<A>, ~(a => b => Q.le(A, a, b)), t, h), n) == True{} : Bool}:
   fresh.heap.bool(A, H.Heap.push(~Q.Ticket<A>, ~(a => b => Q.le(A, a, b)), t, h), n,
-    QP.merge_all.full(~A, fresh.ticket(A, n), H.HNode{1n, t, H.HLeaf{}, H.HLeaf{}}, h,
-      QL.Both{head, QL.Both{Unit{}, Unit{}}}, fresh.heap(A, h, n, tail)))
+    heap.push.all(~A, fresh.ticket(A, n), t, h, head, fresh.heap(A, h, n, tail)))
 
 def recovery.fresh(~A: Data, +run: List<&2, Q.Ticket<A>>, +now: Nat, +n: Nat,
     +h: H.Heap<Q.Ticket<A>>, +ts: R.Tries(), +ds: R.Graves(A), +bs: R.Breakers(),
@@ -3204,15 +3598,19 @@ def snapshot.recovery.fresh(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, b: Byt
     {R.fresh(A, Laws.live(~A, recovery.ops(A, Q.running(A, R.queue(A, s)), now), R.calm(A, s))) == True{} : Bool}:
   recovery.checked(~A, s, now, snapshot.checked(~A, ~pdec, b, s, e))
 
+def enqueue.assigned(-A: Data, r: Q.State<A> & Nat) -> Nat:
+  (s, i) = r
+  i
+
 def enqueue.next(~A: Data, +s: R.State<A>, d: Nat, x: A) ->
-    {QL.assigned(A, Q.enqueue(~A, d, x, R.queue(A, s))) == Q.next_id(A, R.queue(A, s)) : Nat}:
+    {enqueue.assigned(A, Q.enqueue(~A, d, x, R.queue(A, s))) == Q.next_id(A, R.queue(A, s)) : Nat}:
   match s:
     case R.State{Q.State{n, h, run}, ts, ds, bs}:
       {==}
 
 def snapshot.enqueue.fresh(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, b: Bytes.Bytes, +s: R.State<A>, d: Nat, x: A,
     e: {R.decode.rec(~A, ~pdec, b) == Some{R.Snap{s}} : Maybe<&2, R.Rec<A>>}) ->
-    QL.Both<{QL.assigned(A, Q.enqueue(~A, d, x, R.queue(A, s))) == Q.next_id(A, R.queue(A, s)) : Nat},
+    QL.Both<{enqueue.assigned(A, Q.enqueue(~A, d, x, R.queue(A, s))) == Q.next_id(A, R.queue(A, s)) : Nat},
       {R.fresh(A, s) == True{} : Bool}>:
   QL.Both{enqueue.next(~A, s, d, x), snapshot.fresh(~A, ~pdec, b, s, e)}
 
@@ -3251,8 +3649,8 @@ def registry.entries(~A: Data, +es: List<&2, M.Entry<Nat, R.Dead<A>>>, +h: H.Hea
         R.queue.absent.heap(A, h, k) && (R.queue.absent.list(A, run, k) && R.registry.entries(A, rest, h, run)), e)
       +more = MBool.eq_true_of_and_right(R.queue.absent.heap(A, h, k),
         R.queue.absent.list(A, run, k) && R.registry.entries(A, rest, h, run), tail)
-      split(b => registry.hit(A, h, run, i, M.HMap.bool(Maybe<&2, R.Dead<A>>, b,
-        u => Some{R.Dead{t, w, at}}, u => M.HMap.entries.get(~Nat, ~R.Dead<A>, ~Nat.is_eq, rest, i))),
+      split(b => registry.hit(A, h, run, i, M.HMap.entries.get.go(~Nat, ~R.Dead<A>, ~Nat.is_eq,
+        M.Entry{k, R.Dead{t, w, at}} <> rest, b, i)),
         Nat.is_eq(i, k),
         same => registry.head(A, h, run, i, k, t, w, at, same,
           MBool.eq_true_of_and_left(Nat.is_eq(k, Q.id(A, t)), R.queue.absent.heap(A, h, k) &&
@@ -3279,13 +3677,11 @@ def registry.get(~A: Data, +n: Nat, +mask: U32, +ds: R.Graves(A), +hash: U32, +h
         case M.HNil{}:
           Unit{}
         case M.HLeaf{+oldhash, +es}:
-          split(b => registry.hit(A, h, run, i, M.HMap.bool(Maybe<&2, R.Dead<A>>, b,
-            u => M.HMap.entries.get(~Nat, ~R.Dead<A>, ~Nat.is_eq, es, i), u => None{})),
+          split(b => registry.hit(A, h, run, i, M.HMap.get.leaf(~Nat, ~R.Dead<A>, ~Nat.is_eq, b, es, i)),
             U32.is_eq(oldhash, hash), same => registry.entries(~A, es, h, run, i, e), different => Unit{})
         case M.HBranch{+lo, +hi}:
-          split(b => registry.hit(A, h, run, i, M.HMap.bool(Maybe<&2, R.Dead<A>>, b,
-            u => M.HMap.get.go(~Nat, ~R.Dead<A>, ~Nat.is_eq, p, (mask << 1n : U32), lo, hash, i),
-            u => M.HMap.get.go(~Nat, ~R.Dead<A>, ~Nat.is_eq, p, (mask << 1n : U32), hi, hash, i))),
+          split(b => registry.hit(A, h, run, i, M.HMap.get.step(~Nat, ~R.Dead<A>, ~Nat.is_eq,
+            1n+p, mask, M.HBranch{lo, hi}, b, hash, i)),
             U32.is_eq((hash .&. mask : U32), 0),
             left => registry.get(~A, p, (mask << 1n : U32), lo, hash, h, run, i,
               MBool.eq_true_of_and_left(R.registry.graves(A, lo, h, run), R.registry.graves(A, hi, h, run), e)),
@@ -3296,7 +3692,9 @@ def registry.lookup(~A: Data, +s: R.State<A>, +i: Nat, e: {R.registry.valid(A, s
     registry.hit(A, Q.pending(A, R.queue(A, s)), Q.running(A, R.queue(A, s)), i, R.dead.get(~A, R.dead(A, s), i)):
   match s:
     case R.State{Q.State{n, +h, +run}, ts, +ds, bs}:
-      registry.get(~A, 32n, 1, ds, R.dead.hash(i), h, run, i, e)
+      registry.get(~A, 32n, 1, ds, R.dead.hash(i), h, run, i,
+        Equal.trans(Bool, R.registry.graves(A, ds, h, run), R.seen.graves(A, ds, seen.all(A, h, run)), True{},
+          Equal.sym(Bool, R.seen.graves(A, ds, seen.all(A, h, run)), R.registry.graves(A, ds, h, run), seen.graves(A, ds, h, run)), e))
 
 def snapshot.revive.assumptions(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, b: Bytes.Bytes, +s: R.State<A>, +i: Nat,
     e: {R.decode.rec(~A, ~pdec, b) == Some{R.Snap{s}} : Maybe<&2, R.Rec<A>>}) ->
@@ -3427,6 +3825,7 @@ def tries.searchtree(-A: Data, +s: R.State<A>, e: {R.tries.valid(A, s) == True{}
     {CL.searchtree(~Nat, ~R.Try, ~Nat.cmp, R.tries(A, s)) == True{} : Bool}:
   match s:
     case R.State{Q.State{n, +h, +run}, +ts, ds, bs}:
+      +e = seen.coverage(A, h, run, ts, e)
       MBool.eq_true_of_and_left(CL.searchtree(~Nat, ~R.Try, ~Nat.cmp, ts),
         R.tries.sized(ts) && (R.tries.heap(A, h, ts) && (R.tries.list(A, run, ts) && R.tries.live(A, ts, h, run))), e)
 
@@ -3435,21 +3834,46 @@ def snapshot.tries.lookup(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, b: Bytes
     {CL.searchtree(~Nat, ~R.Try, ~Nat.cmp, R.tries(A, s)) == True{} : Bool}:
   tries.searchtree(A, s, snapshot.tries(~A, ~pdec, b, s, e))
 
+def tries.get.node(n: U32, k: Nat, +v: R.Try, +l: R.Tries(), +r: R.Tries(), +i: Nat, c: Cmp) -> Maybe<&2, R.Try>:
+  O.OMap.get.go(~Nat, ~R.Try, ~Nat.cmp, O.OBin{n, k, v, l, r}, c, i)
+
+def tries.bumped(v: Maybe<&2, R.Try>) -> Maybe<&2, R.Try>:
+  match v:
+    case None{}:
+      None{}
+    case Some{x}:
+      Some{R.tries.increment(x)}
+
+def tries.bump.path(+ts: R.Tries(), +c: Cmp, +i: Nat, e: {R.tries.compare(ts, i) == c : Cmp}) ->
+    {R.tries.get(R.tries.bump.at(ts, c, i), i) == tries.bumped(R.tries.get(ts, i)) : Maybe<&2, R.Try>}:
+  match ts c:
+    case O.OTip{} _:
+      {==}
+    case O.OBin{+n, +k, +v, +l, +r} LT{}:
+      %Equal.sym(Cmp, Nat.cmp(i, k), LT{}, e) :
+        {tries.get.node(n, k, v, R.tries.bump(l, i), r, i, _) == tries.bumped(tries.get.node(n, k, v, l, r, i, _)) : Maybe<&2, R.Try>}
+      tries.bump.path(l, R.tries.compare(l, i), i, {==})
+    case O.OBin{+n, +k, +v, +l, +r} EQ{}:
+      %Equal.sym(Cmp, Nat.cmp(i, k), EQ{}, e) :
+        {tries.get.node(n, k, R.tries.increment(v), l, r, i, _) == tries.bumped(tries.get.node(n, k, v, l, r, i, _)) : Maybe<&2, R.Try>}
+      {==}
+    case O.OBin{+n, +k, +v, +l, +r} GT{}:
+      %Equal.sym(Cmp, Nat.cmp(i, k), GT{}, e) :
+        {tries.get.node(n, k, v, l, R.tries.bump(r, i), i, _) == tries.bumped(tries.get.node(n, k, v, l, r, i, _)) : Maybe<&2, R.Try>}
+      tries.bump.path(r, R.tries.compare(r, i), i, {==})
+
 def tries.bump.lookup(+ts: R.Tries(), +i: Nat, +f: Nat, +st: Nat,
-    tree: {CL.searchtree(~Nat, ~R.Try, ~Nat.cmp, ts) == True{} : Bool},
     found: {R.tries.get(ts, i) == Some{R.Try{f, st}} : Maybe<&2, R.Try>}) ->
     {R.tries.get(R.tries.bump(ts, i), i) == Some{R.Try{1n+f, st}} : Maybe<&2, R.Try>}:
-  %Equal.sym(Maybe<&2, R.Try>, R.tries.get(ts, i), Some{R.Try{f, st}}, found) :
-    {R.tries.get(R.tries.bump.got(_, ts, i), i) == Some{R.Try{1n+f, st}} : Maybe<&2, R.Try>}
-  CL.omap_get_put_same(~Nat, ~R.Try, ~Nat.cmp, ~CP.ncmp_refl, ~CP.ncmp_eq, ~CP.ncmp_flip, ~CP.ncmp_trans,
-    ts, tree, i, R.Try{1n+f, st})
+  %found : {R.tries.get(R.tries.bump(ts, i), i) == tries.bumped(_) : Maybe<&2, R.Try>}
+  tries.bump.path(ts, R.tries.compare(ts, i), i, {==})
 
 def snapshot.tries.bump(~A: Data, ~pdec: Bytes.Bytes -> Maybe<&2, A>, b: Bytes.Bytes, +s: R.State<A>,
     +i: Nat, +f: Nat, +st: Nat,
     accepted: {R.decode.rec(~A, ~pdec, b) == Some{R.Snap{s}} : Maybe<&2, R.Rec<A>>},
     found: {R.tries.get(R.tries(A, s), i) == Some{R.Try{f, st}} : Maybe<&2, R.Try>}) ->
     {R.tries.get(R.tries.bump(R.tries(A, s), i), i) == Some{R.Try{1n+f, st}} : Maybe<&2, R.Try>}:
-  tries.bump.lookup(R.tries(A, s), i, f, st, snapshot.tries.lookup(~A, ~pdec, b, s, accepted), found)
+  tries.bump.lookup(R.tries(A, s), i, f, st, found)
 
 def tries.budget(+attempts: Nat, +f: Nat, +st: Nat, +ms: Nat) ->
     {R.budget.of(attempts, Some{R.Try{f, st}}, Some{ms}) ==
@@ -3505,6 +3929,7 @@ def tries.covered(-A: Data, +s: R.State<A>, +e: {R.tries.valid(A, s) == True{} :
       tries.all.list(A, t => tries.hit(R.tries.get(R.tries(A, s), Q.id(A, t))), Q.running(A, R.queue(A, s)))>:
   match s:
     case R.State{Q.State{n, +h, +run}, +ts, ds, bs}:
+      +e = seen.coverage(A, h, run, ts, e)
       +tail = MBool.eq_true_of_and_right(CL.searchtree(~Nat, ~R.Try, ~Nat.cmp, ts),
         R.tries.sized(ts) && (R.tries.heap(A, h, ts) && (R.tries.list(A, run, ts) && R.tries.live(A, ts, h, run))), e)
       +covered = MBool.eq_true_of_and_right(R.tries.sized(ts),

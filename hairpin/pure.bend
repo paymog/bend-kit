@@ -1,7 +1,7 @@
 import Base
-import bend-kit-http@0.45.1.6/pure.bend as Pure
-import bend-kit-time@0.3.0.6/pure.bend as Time
-import bend-kit-url@0.4.1.0/url.bend as Url
+import bend-kit-http@0.50.7.0/pure.bend as Pure
+import bend-kit-time@0.6.4.0/pure.bend as Time
+import bend-kit-url@0.4.3.0/url.bend as Url
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
 
 def target.pick(none: Bool, b: String, ref: String) -> Maybe<&2, String>:
@@ -24,8 +24,8 @@ def target.abs(m: Maybe<&2, String>) -> Maybe<&2, Url.Abs>:
 
 # The defaults under the request headers, names lowercased; a request header replaces a default of its name.
 # Host, Connection, Content-Length, and Transfer-Encoding are the client's own, so both sides drop them.
-def merge(defaults: Map<&2, List<&2, String>>, headers: Map<&2, List<&2, String>>) -> Map<&2, List<&2, String>>:
-  Pure.req.put(Map.to_list(&2, List<&2, String>, headers), Pure.req.put(Map.to_list(&2, List<&2, String>, defaults), Pure.empty()))
+def merge(defaults: Pure.Headers, headers: Pure.Headers) -> Pure.Headers:
+  Pure.req.put(headers, Pure.req.put(defaults, Pure.empty()))
 
 def hint.ms(m: Maybe<&2, U32>) -> Maybe<&2, Nat>:
   match m:

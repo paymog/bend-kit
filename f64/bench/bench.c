@@ -5,6 +5,12 @@
 #include <string.h>
 #include <time.h>
 
+#ifdef CLOCK_MONOTONIC_RAW
+#define BENCH_CLOCK CLOCK_MONOTONIC_RAW
+#else
+#define BENCH_CLOCK CLOCK_MONOTONIC
+#endif
+
 #define N 1000
 
 static const uint32_t HI[] = {1072693248u, 1073217536u, 1074266112u, 1017118720u, 0u, 3220176896u};
@@ -40,43 +46,52 @@ static double ms(struct timespec a, struct timespec b) {
   return (b.tv_sec - a.tv_sec) * 1e3 + (b.tv_nsec - a.tv_nsec) / 1e6;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+  if (argc != 2) return 1;
+  const char *op = argv[1];
   double v[6], nums[N];
   static char text[N][32];
   struct timespec t0, t1;
   uint32_t h = 0, x = 611;
   int i, j, n = 0;
-  for (i = 0; i < 6; i++) v[i] = make(HI[i], LO[i]);
-  clock_gettime(CLOCK_MONOTONIC, &t0);
-  for (i = 0; i < 6; i++) {
-    for (j = 0; j < 6; j++) {
-      h ^= hi(v[i] + v[j]) ^ hi(v[i] * v[j]) ^ hi(v[i] / v[j]);
+  if (!strcmp(op, "fold")) {
+    for (i = 0; i < 6; i++) v[i] = make(HI[i], LO[i]);
+    clock_gettime(BENCH_CLOCK, &t0);
+    for (i = 0; i < 6; i++) {
+      for (j = 0; j < 6; j++) {
+        h ^= hi(v[i] + v[j]) ^ hi(v[i] * v[j]) ^ hi(v[i] / v[j]);
+      }
     }
+    clock_gettime(BENCH_CLOCK, &t1);
+    printf("fold\t%.6f\t%u\n", ms(t0, t1), h);
+    return 0;
   }
-  clock_gettime(CLOCK_MONOTONIC, &t1);
-  printf("fold\t%.3f\t%u\n", ms(t0, t1), h);
 
   for (i = 0; i < N; i++) {
     uint32_t a = xs(x), b = xs(a);
     x = b;
     if (((a >> 20) & 2047) != 2047) nums[n++] = make(a, b);
   }
-  clock_gettime(CLOCK_MONOTONIC, &t0);
-  for (i = 0; i < n; i++) snprintf(text[i], sizeof text[i], "%.17g", nums[i]);
-  clock_gettime(CLOCK_MONOTONIC, &t1);
-  h = 0;
-  for (i = 0; i < n; i++) h ^= mix(strtod(text[i], NULL));
-  printf("show\t%.3f\t%u\n", ms(t0, t1), h);
-
-  clock_gettime(CLOCK_MONOTONIC, &t0);
-  h = 0;
-  for (i = 0; i < n; i++) h ^= mix(strtod(text[i], NULL));
-  clock_gettime(CLOCK_MONOTONIC, &t1);
-  printf("read\t%.3f\t%u\n", ms(t0, t1), h);
-  clock_gettime(CLOCK_MONOTONIC, &t0);
-  h = 0;
-  for (i = 0; i < n; i++) h ^= mix(sqrt(fabs(nums[i])));
-  clock_gettime(CLOCK_MONOTONIC, &t1);
-  printf("sqrt\t%.3f\t%u\n", ms(t0, t1), h);
+  if (!strcmp(op, "show") || !strcmp(op, "read")) {
+    clock_gettime(BENCH_CLOCK, &t0);
+    for (i = 0; i < n; i++) snprintf(text[i], sizeof text[i], "%.17g", nums[i]);
+    clock_gettime(BENCH_CLOCK, &t1);
+    if (!strcmp(op, "read")) clock_gettime(BENCH_CLOCK, &t0);
+    for (i = 0; i < n; i++) h ^= mix(strtod(text[i], NULL));
+    if (!strcmp(op, "read")) clock_gettime(BENCH_CLOCK, &t1);
+  } else {
+    clock_gettime(BENCH_CLOCK, &t0);
+    if (!strcmp(op, "sqrt")) {
+      for (i = 0; i < n; i++) h ^= mix(sqrt(fabs(nums[i])));
+    } else if (!strcmp(op, "add")) {
+      for (i = 1; i < n; i += 2) h ^= mix(nums[i-1] + nums[i]);
+    } else if (!strcmp(op, "mul")) {
+      for (i = 1; i < n; i += 2) h ^= mix(nums[i-1] * nums[i]);
+    } else if (!strcmp(op, "div")) {
+      for (i = 1; i < n; i += 2) h ^= mix(nums[i-1] / nums[i]);
+    } else return 1;
+    clock_gettime(BENCH_CLOCK, &t1);
+  }
+  printf("%s\t%.6f\t%u\n", op, ms(t0, t1), h);
   return 0;
 }

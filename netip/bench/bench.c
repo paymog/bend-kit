@@ -181,12 +181,10 @@ static uint32_t cidr_rounds(void) {
   return h;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+  if (argc != 2) return 1;
   double t0 = now_ms();
-  uint32_t h = addr_rounds();
-  printf("addr\t%.3f\t%u\n", now_ms() - t0, h);
-  t0 = now_ms();
-  h = cidr_rounds();
-  printf("cidr\t%.3f\t%u\n", now_ms() - t0, h);
+  uint32_t h = strcmp(argv[1], "addr") == 0 ? addr_rounds() : cidr_rounds();
+  printf("%s\t%.3f\t%u\n", argv[1], now_ms() - t0, h);
   return 0;
 }

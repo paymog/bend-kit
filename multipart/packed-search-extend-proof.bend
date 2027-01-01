@@ -1,5 +1,5 @@
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-bytes@0.4.6.0/bytes.bend as B
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 import ../lemmas/array.bend as Tree
@@ -8,6 +8,7 @@ import ../bytes/canonical-model.bend as Model
 import ../bytes/append-proof.bend as Packed
 import ../bytes/hub-proof.bend as Hub
 import ../bytes/search-proof.bend as Search
+import ../bytes/find-proof.bend as Block
 import ./packed-append-proof.bend as Bytes
 import ./packed-find-proof.bend as Find
 import ./search-extend-proof.bend as Extend
@@ -24,6 +25,7 @@ def seek(v: Bytes.View, +needle: String, +bound: Nat, valid: Bytes.Canonical(v),
   Bytes.View{+n, +t} = v
   %Equal.sym(String, Bytes.observe(Bytes.View{n, t}), B.to_string(Bytes.wire(Bytes.View{n, t})), Equal.sym(String, B.to_string(Bytes.wire(Bytes.View{n, t})), Bytes.observe(Bytes.View{n, t}), Hub.to_string.same(n, t))) :
     {Search.result(B.find(Bytes.wire(Bytes.View{n, t}), needle)) == Search.seek(_, needle, 0n) : Maybe<&2, Nat>}
+  %Block.from_zero(n, t, needle) : {Search.result(_) == Search.seek(B.to_string(Bytes.wire(Bytes.View{n, t})), needle, 0n) : Maybe<&2, Nat>}
   Search.seek_linked_tree(n, t, needle, 0, shape(n, t, valid), bound, room, wide, nf)
 
 def seek_hit(+v: Bytes.View, +needle: String, +i: U32,

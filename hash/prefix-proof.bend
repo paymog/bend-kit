@@ -8,7 +8,7 @@ import ./prefix-xx64-proof.bend as X64
 import ./prefix-sip-proof.bend as Sip
 import ./prefix-crc-proof.bend as CRC
 import ../lemmas/array.bend as A
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
@@ -22,6 +22,13 @@ def v64(a: Bytes.Bytes & H.W64, b: Bytes.Bytes & H.W64, e: {Pair.snd(Bytes.Bytes
   match a b:
     case Tuple{x, h} Tuple{y, k}: e
 
+def adler(a: Bytes.Bytes & H.Adler, b: Bytes.Bytes & H.Adler,
+    e: {Pair.snd(Bytes.Bytes, H.Adler, a) == Pair.snd(Bytes.Bytes, H.Adler, b) : H.Adler}) ->
+    {H.v32(H.adler.fin(a)) == H.v32(H.adler.fin(b)) : U32}:
+  match a b:
+    case Tuple{x, h} Tuple{y, k}:
+      Equal.cong(H.Adler, U32, H.adler.pack, h, k, e)
+
 def tree(+t: A.Tree<U32>, +n: U32, +s32: U32, +s64: H.W64, +k0: H.W64, +k1: H.W64, +lim: Nat,
     +hu: N.le(lim, L.pow2(32n)), +fit: N.lt(Nat.add(U32.to_nat(n), 3n), lim)) ->
     Laws.same_digests(B.bytes(n, t), B.bytes(n, S.copy(n, t)), s32, s64, k0, k1):
@@ -32,8 +39,10 @@ def tree(+t: A.Tree<U32>, +n: U32, +s32: U32, +s64: H.W64, +k0: H.W64, +k1: H.W6
      B.hash(~H.W64, ~H.fnv64.byte, ~H.fnv64.word, n, t, H.W64{3421674724, 2216829733}, lim, hu, fit)),
     X32.hash(t, n, s32, lim, hu, fit), X64.hash(t, n, s64, lim, hu, fit),
     Sip.hash(~1n, ~3n, t, n, k0, k1, lim, hu, fit), Sip.hash(~2n, ~4n, t, n, k0, k1, lim, hu, fit),
-   CRC.hash(t, n, lim, hu, fit), v32(H.adler32(B.bytes(n, t)), H.adler32(B.bytes(n, u)),
-     B.hash(~U32, ~H.adler.byte, ~H.adler.word, n, t, 1, lim, hu, fit)))
+   CRC.hash(t, n, lim, hu, fit),
+   adler(H.bytewise(~H.Adler, ~H.adler.step, ~H.adler.add, B.bytes(n, t), H.Adler{1, 0, 1388}),
+     H.bytewise(~H.Adler, ~H.adler.step, ~H.adler.add, B.bytes(n, u), H.Adler{1, 0, 1388}),
+     B.hash(~H.Adler, ~H.adler.step, ~H.adler.add, n, t, H.Adler{1, 0, 1388}, lim, hu, fit)))
 
 def tree_slice(+len: U32, +n: U32, +t: A.Tree<U32>, +s32: U32, +s64: H.W64, +k0: H.W64, +k1: H.W64, +lim: Nat,
     le: N.le(U32.to_nat(n), U32.to_nat(len)), hu: N.le(lim, L.pow2(32n)), fit: N.lt(Nat.add(U32.to_nat(n), 3n), lim)) ->

@@ -1,6 +1,6 @@
 import Base
 import bend-mathlib@0.8.0.0/nat.bend as MNat
-import bend-kit-resources@0.1.0.0/resources.bend as Res
+import bend-kit-resources@0.1.0.1/resources.bend as Res
 import ./ledger.bend as Ledger
 
 def state(capacity: Nat, +held: Nat, completed: Nat, rejected: Nat) -> Ledger.Ledger:

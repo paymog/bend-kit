@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Write the input, build and run the CSV benchmark; print a markdown table. See README.md."""
-import csv, io, os, statistics, subprocess, sys
+import csv, io, os, subprocess, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -30,26 +30,23 @@ def main():
     csv.writer(buf, lineterminator="\r\n").writerows(row(i) for i in range(ROWS))
     doc = buf.getvalue().encode()
     (OUT / "doc.csv").write_bytes(doc)
+    (OUT / "rows").write_bytes("\x1e".join("\x1f".join(row(i)) for i in range(ROWS)).encode())
     print(f"input {len(doc):,} bytes, {ROWS} rows", file=sys.stderr)
 
     table, checks = {}, {}
     for name, (build, run) in VARIANTS.items():
-        if build and subprocess.run(build, cwd=HERE, env=ENV, capture_output=True).returncode != 0:
-            sys.exit(f"build failed: {name}")
-        runs = []
-        for _ in range(RUNS):
-            r = subprocess.run(run, cwd=HERE, env=ENV, capture_output=True, text=True)
-            if r.returncode != 0:
-                sys.exit(f"{name} failed:\n{r.stderr}")
-            runs.append({op: (float(ms), c) for op, ms, c in (l.split("\t") for l in r.stdout.splitlines())})
-            result = runs[-1]
-            missing = [op for op in OPS if op not in result or any(value is None for value in result[op])]
-            if not result or missing:
-                sys.exit(f"{name} repetition {len(runs)}: missing timing or checksum for {missing or 'all operations'}: {result}")
-            if {op: value[1:] for op, value in result.items()} != {op: value[1:] for op, value in runs[0].items()}:
-                sys.exit(f"{name} repetition {len(runs)}: checksum mismatch: {result} != {runs[0]}")
-        table[name] = {op: statistics.median(x[op][0] for x in runs) for op in runs[0]}
-        checks[name] = {op: c for op, (_, c) in runs[0].items()}
+        if build:
+            subprocess.run(build, cwd=HERE, env=ENV, check=True)
+        table[name], checks[name] = {}, {}
+        for op in OPS:
+            times = []
+            for _ in range(RUNS):
+                r = subprocess.run([*run, op], cwd=HERE, env=ENV, capture_output=True, text=True, check=True)
+                label, ms, checksum = r.stdout.strip().split("\t")
+                if label != op or not checksum.isdecimal() or checksum != checks[name].setdefault(op, checksum):
+                    sys.exit(f"{name} {op}: invalid result or checksum mismatch: {r.stdout}")
+                times.append(float(ms))
+            table[name][op] = min(times)
         print(f"ran {name}", file=sys.stderr)
 
     for op in OPS:
@@ -62,8 +59,9 @@ def main():
     print("| op | " + " | ".join(names) + " |")
     print("|---|" + "---:|" * len(names))
     for op in OPS:
-        best = max(min(t[op] for t in table.values()), 1e-9)
-        cells = [f"{table[n][op]:,.1f} ({table[n][op] / best:.1f}x)" for n in names]
+        best = min(t[op] for t in table.values())
+        digits = 3 if best < 1 else 1
+        cells = [f"{t[op]:,.{digits}f} ({t[op] / best:.1f}x)" if best else f"{t[op]:,.3f}" for t in table.values()]
         print(f"| {op} | " + " | ".join(cells) + " |")
 
 

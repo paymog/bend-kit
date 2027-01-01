@@ -1,14 +1,16 @@
 import Base
 import ./int.bend as Int
+import ./word-model.bend as M
+import ./word-laws.bend as WL
 import ./LAWS.bend as Laws
 import ../lemmas/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 import ./div-core-proof.bend as Core
 
-def Laws.u64_divmod_nat(a, b):
+def WL.u64_divmod_nat(a, b):
   match a b:
-    case Int.U64{+x} Int.U64{+y}:
-      Core.word_divmod_case(Int.Int.is_zero(64n, y), 64n, x, y, Core.word_zero_test(64n, y))
+    case M.U64{+x} M.U64{+y}:
+      Core.word_divmod_case(M.Int.is_zero(64n, y), 64n, x, y, Core.word_zero_test(64n, y))
 
 def u32_div_zero(+a: U32) ->
   {U32.to_nat(U32.div(a, 0)) == Nat.div(U32.to_nat(a), U32.to_nat(0)) : Nat} &
@@ -43,24 +45,24 @@ def Laws.u16_divmod_nat(a, b):
       u32_divmod_case(U32.is_zero(y), x, y, L.u32_is_eq_nat(y, 0))
 
 def u64_option(z: Bool, w: Word(64n)) ->
-  {Int.U64.some(Int.Int.checked(64n, (Bool.or(z, False{}), w))) ==
-    Laws.checked_value(Int.U64, z, Int.U64{w}) : Maybe<&2, Int.U64>}:
+  {M.U64.some(M.Int.checked(64n, (Bool.or(z, False{}), w))) ==
+    Laws.checked_value(M.U64, z, M.U64{w}) : Maybe<&2, M.U64>}:
   match z:
     case True{}:
       {==}
     case False{}:
       {==}
 
-def Laws.u64_checked_divmod_nat(a, b):
+def WL.u64_checked_divmod_nat(a, b):
   match a b:
-    case Int.U64{+x} Int.U64{+y}:
-      +a = {Int.U64{x} : Int.U64}
-      +b = {Int.U64{y} : Int.U64}
+    case M.U64{+x} M.U64{+y}:
+      +a = {M.U64{x} : M.U64}
+      +b = {M.U64{y} : M.U64}
       %Core.word_zero_test(64n, y) :
-        {Int.U64.checked_div(a, b) == Laws.checked_value(Int.U64, _, Int.U64.div(a, b)) : Maybe<&2, Int.U64>} &
-        {Int.U64.checked_mod(a, b) == Laws.checked_value(Int.U64, _, Int.U64.mod(a, b)) : Maybe<&2, Int.U64>}
-      (u64_option(Int.Int.is_zero(64n, y), Int.Int.div(64n, False{}, x, y)),
-        u64_option(Int.Int.is_zero(64n, y), Int.Int.mod(64n, False{}, x, y)))
+        {M.U64.checked_div(a, b) == Laws.checked_value(M.U64, _, M.U64.div(a, b)) : Maybe<&2, M.U64>} &
+        {M.U64.checked_mod(a, b) == Laws.checked_value(M.U64, _, M.U64.mod(a, b)) : Maybe<&2, M.U64>}
+      (u64_option(M.Int.is_zero(64n, y), M.Int.div(64n, False{}, x, y)),
+        u64_option(M.Int.is_zero(64n, y), M.Int.mod(64n, False{}, x, y)))
 
 def u8_option(z: Bool, w: U32) ->
   {Int.U8.some(Int.Nar.opt(z, w)) == Laws.checked_value(Int.U8, z, Int.U8{w}) : Maybe<&2, Int.U8>}:

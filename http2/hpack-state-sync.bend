@@ -62,14 +62,14 @@ def ready.trim(r: List<&2, Hp.Field> & U32, +n: U32, +lim: U32, +p: Maybe<&2, U3
 
 def ready.room(room: Bool, +f: Hp.Field, +xs: List<&2, Hp.Field>, +used: U32, +cap: U32, +lim: U32,
     +p: Maybe<&2, U32>, +m: Maybe<&2, U32>) ->
-    {Hp.decode.ready(Hp.table.add(room, f, xs, used, cap, lim, p, m)) == Maybe.is_none(&2, U32, p) : Bool}:
+    {Hp.decode.ready(Hp.table.add(room, f, Hp.field.size(f), xs, used, cap, lim, p, m)) == Maybe.is_none(&2, U32, p) : Bool}:
   match room:
     case True{}: {==}
-    case False{}: ready.trim(Hp.table.trim(Con{f, xs}, cap), cap, lim, p, m)
+    case False{}: ready.trim(Hp.table.prepend(f, Hp.field.size(f), Hp.table.evict(xs, used, U32.sub(cap, Hp.field.size(f)))), cap, lim, p, m)
 
 def ready.big(big: Bool, +f: Hp.Field, +xs: List<&2, Hp.Field>, +used: U32, +cap: U32, +lim: U32,
     +p: Maybe<&2, U32>, +m: Maybe<&2, U32>) ->
-    {Hp.decode.ready(Hp.table.oversize(big, f, xs, used, cap, lim, p, m)) == Maybe.is_none(&2, U32, p) : Bool}:
+    {Hp.decode.ready(Hp.table.oversize(big, f, Hp.field.size(f), xs, used, cap, lim, p, m)) == Maybe.is_none(&2, U32, p) : Bool}:
   match big:
     case True{}: {==}
     case False{}: ready.room(U32.is_le(used, U32.sub(cap, Hp.field.size(f))), f, xs, used, cap, lim, p, m)

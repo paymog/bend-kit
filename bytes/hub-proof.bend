@@ -1,5 +1,4 @@
-# Siblings pin the hub import bend-kit-bytes@0.3.3.3. The checkout proves base64 against its own module, and
-# the hub runs the same code, so these bridges replay each loop against the hub import.
+# Replay local proofs against the published bytes module that siblings import.
 import Base
 import ./bytes.bend as L
 import ./append-proof.bend as Packed
@@ -8,9 +7,10 @@ import ./b64-proof.bend as B64p
 import ./put-proof.bend as Put
 import ./slice-proof.bend as Slice
 import ./reverse-proof.bend as Reverse
+import ./buffer-proof.bend as Buffer
 import ../lemmas/array.bend as Tree
 import ../bits/field-proof.bend as Field
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 import bend-mathlib@0.8.0.0/bool.bend as MBool
@@ -111,13 +111,6 @@ def count(s: String, +n: U32) -> {L.count(s, n) == Bytes.count(s, n) : U32}:
     case SCon{c, t}:
       count(t, (n + 1 : U32))
 
-def pads(s: String, +run: U32) -> {L.b64.pads(s, run) == Bytes.b64.pads(s, run) : U32}:
-  match s:
-    case SNil{}:
-      {==}
-    case SCon{Chr{+c}, t}:
-      pads(t, Bool.pick(U32, U32.is_eq(c, 61), (run + 1 : U32), 0))
-
 def poke(+t: Tree.Tree<U32>, +i: U32, +v: U32) -> {Tree.reify(U32, Packed.poke(t, i, v)) == Bytes.poke(Tree.reify(U32, t), i, v) : Array<U32>}:
   %Tree.tree_get(U32, t, U32.shrn(i, 2n)) : {Tree.reify(U32, Packed.poke(t, i, v)) == Bytes.poke.of(i, v, _) : Array<U32>}
   Packed.set_bridge(t, U32.shrn(i, 2n), U32.or(U32.and(Tree.read(U32, t, U32.shrn(i, 2n)), U32.xor(U32.shln(255, Bytes.shift(i)), 4294967295)), U32.shln(Bytes.b8(v), Bytes.shift(i))))
@@ -190,9 +183,16 @@ def unb64if(ok: Bool, +s: String, +n: U32, +pads: U32) -> {hub(L.unb64.if(ok, s,
       %B64p.unb64_bridge(s, t0, 0, 0, True{}, len, body) : {hub(L.decoded(len, L.unb64.go(s, Tree.reify(U32, t0), 0, 0, True{}, len, body))) == Bytes.decoded(len, _) : Maybe<&1, Bytes.Bytes>}
       decoded(len, L.unb64.go(s, Tree.reify(U32, t0), 0, 0, True{}, len, body))
 
+def b64size(s: String, +n: U32, +run: U32) -> {L.b64.size(s, n, run) == Bytes.b64.size(s, n, run) : U32 & U32}:
+  match s:
+    case SNil{}:
+      {==}
+    case SCon{Chr{+c}, rest}:
+      b64size(rest, (n + 1 : U32), Bool.pick(U32, U32.is_eq(c, 61), (run + 1 : U32), 0))
+
 def from_base64(+s: String) -> {hub(L.from_base64(s)) == Bytes.from_base64(s) : Maybe<&1, Bytes.Bytes>}:
-  %count(s, 0) : {hub(L.from_base64(s)) == Bytes.unb64.if(Bool.and(U32.is_eq((_ .&. 3 : U32), 0), U32.is_le(Bytes.b64.pads(s, 0), 2)), s, _, Bytes.b64.pads(s, 0)) : Maybe<&1, Bytes.Bytes>}
-  %pads(s, 0) : {hub(L.from_base64(s)) == Bytes.unb64.if(Bool.and(U32.is_eq((L.count(s, 0) .&. 3 : U32), 0), U32.is_le(_, 2)), s, L.count(s, 0), _) : Maybe<&1, Bytes.Bytes>}
+  %b64size(s, 0, 0) : {hub(L.from_base64(s)) == Bytes.b64.sized(s, _) : Maybe<&1, Bytes.Bytes>}
+  %Equal.sym(U32 & U32, L.b64.size(s, 0, 0), (L.count(s, 0), L.b64.pads(s, 0)), B64p.size(s, 0, 0)) : {hub(L.b64.sized(s, _)) == Bytes.b64.sized(s, _) : Maybe<&1, Bytes.Bytes>}
   unb64if(Bool.and(U32.is_eq((L.count(s, 0) .&. 3 : U32), 0), U32.is_le(L.b64.pads(s, 0), 2)), s, L.count(s, 0), L.b64.pads(s, 0))
 
 # from_base64(to_base64(b)) == Some{b} on the hub import, from the checkout's proof.
@@ -315,10 +315,19 @@ def copy.pick_bridge(aligned: Bool, +m: U32, +src: Tree.Tree<U32>, +dst: Tree.Tr
       %Equal.sym(Array<U32> & Array<U32>, Bytes.copy.shift.at(w, lo, U32.shrn(s, 2n), U32.shrn(d, 2n), Array.get(U32, Tree.reify(U32, src), U32.shrn(s, 2n)), Tree.reify(U32, dst)), (Tree.reify(U32, src), Tree.reify(U32, Packed.copy.shift.at(w, lo, U32.shrn(s, 2n), U32.shrn(d, 2n), src, dst))), copy.shift.at_bridge(w, lo, U32.shrn(s, 2n), U32.shrn(d, 2n), src, dst)) : {Bytes.copy.tail(U32.sub(m, k), U32.add(s, k), U32.add(d, k), _) == (Tree.reify(U32, src), Tree.reify(U32, Packed.copy.pick(False{}, m, src, dst, s, d))) : Array<U32> & Array<U32>}
       copy.bytes_bridge(U32.sub(m, k), src, Packed.copy.shift.at(w, lo, U32.shrn(s, 2n), U32.shrn(d, 2n), src, dst), U32.add(s, k), U32.add(d, k))
 
+def copy.lead_bridge(short: Bool, +m: U32, +src: Tree.Tree<U32>, +dst: Tree.Tree<U32>, +s: U32, +d: U32) -> {Bytes.copy.lead(short, m, Tree.reify(U32, src), Tree.reify(U32, dst), s, d) == (Tree.reify(U32, src), Tree.reify(U32, Packed.copy.lead(short, m, src, dst, s, d))) : Array<U32> & Array<U32>}:
+  match short:
+    case True{}:
+      copy.bytes_bridge(m, src, dst, s, d)
+    case False{}:
+      +h = U32.sub(4, U32.and(d, 3))
+      %Equal.sym(Array<U32> & Array<U32>, Bytes.copy.bytes(h, Tree.reify(U32, src), Tree.reify(U32, dst), s, d), (Tree.reify(U32, src), Tree.reify(U32, Packed.copy.bytes(h, src, dst, s, d))), copy.bytes_bridge(h, src, dst, s, d)) : {Bytes.copy.rest(h, m, s, d, _) == (Tree.reify(U32, src), Tree.reify(U32, Packed.copy.lead(False{}, m, src, dst, s, d))) : Array<U32> & Array<U32>}
+      copy.pick_bridge(U32.is_eq(U32.and(U32.add(s, h), 3), 0), U32.sub(m, h), src, Packed.copy.bytes(h, src, dst, s, d), U32.add(s, h), U32.add(d, h))
+
 def copy.dst_bridge(aligned: Bool, +m: U32, +src: Tree.Tree<U32>, +dst: Tree.Tree<U32>, +s: U32, +d: U32) -> {Bytes.copy.dst(aligned, m, Tree.reify(U32, src), Tree.reify(U32, dst), s, d) == (Tree.reify(U32, src), Tree.reify(U32, Packed.copy.dst(aligned, m, src, dst, s, d))) : Array<U32> & Array<U32>}:
   match aligned:
     case False{}:
-      copy.bytes_bridge(m, src, dst, s, d)
+      copy.lead_bridge(U32.is_lt(m, 8), m, src, dst, s, d)
     case True{}:
       copy.pick_bridge(U32.is_eq(U32.and(s, 3), 0), m, src, dst, s, d)
 
@@ -420,7 +429,37 @@ def append.string(+a: String, +b: String, +limit: Nat,
     {Bytes.to_string(Bytes.append(Bytes.from_string(a), Bytes.from_string(b))) == Packed.mask(a) ++ Packed.mask(b) : String}:
   Equal.trans(String, Bytes.to_string(Bytes.append(Bytes.from_string(a), Bytes.from_string(b))),
     L.to_string(L.append(L.from_string(a), L.from_string(b))), Packed.mask(a) ++ Packed.mask(b),
-    append.string_bridge(a, b), Packed.canonical_append(a, b, limit, hn, hu))
+    append.string_bridge(a, b), Buffer.canonical_append(a, b, limit, hn, hu))
+
+# Search rejects a bad first byte without reading the next one.
+# On a miss the old lookahead returns the same array, regardless of the tail.
+def find_tail_eq(same: Bool, +tail: String, +t: Tree.Tree<U32>, +j: U32) ->
+    {Bytes.find.tail(same, Tree.reify(U32, t), tail, j) ==
+      Bytes.at.go(tail, same, Bytes.peek(Tree.reify(U32, t), j), j) : Array<U32> & Bool}:
+  match same tail:
+    case True{} _:
+      {==}
+    case False{} SNil{}:
+      %Equal.sym(Array<U32> & U32, Bytes.peek(Tree.reify(U32, t), j), (Tree.reify(U32, t), Packed.peek(t, j)), peek(t, j)) :
+        {(Tree.reify(U32, t), False{}) == Bytes.at.go("", False{}, _, j) : Array<U32> & Bool}
+      {==}
+    case False{} SCon{Chr{c}, rest}:
+      %Equal.sym(Array<U32> & U32, Bytes.peek(Tree.reify(U32, t), j), (Tree.reify(U32, t), Packed.peek(t, j)), peek(t, j)) :
+        {(Tree.reify(U32, t), False{}) == Bytes.at.go(SCon{Chr{c}, rest}, False{}, _, j) : Array<U32> & Bool}
+      {==}
+
+def find_check_eq(+needle: String, +t: Tree.Tree<U32>, +i: U32) ->
+    {Bytes.find.check(Tree.reify(U32, t), needle, i) == Bytes.at(Tree.reify(U32, t), needle, i) : Array<U32> & Bool}:
+  match needle:
+    case SNil{}:
+      %Equal.sym(Array<U32> & U32, Bytes.peek(Tree.reify(U32, t), i), (Tree.reify(U32, t), Packed.peek(t, i)), peek(t, i)) :
+        {(Tree.reify(U32, t), True{}) == Bytes.at.go("", True{}, _, i) : Array<U32> & Bool}
+      {==}
+    case SCon{Chr{c}, tail}:
+      +j = U32.add(i, 1)
+      %Equal.sym(Array<U32> & U32, Bytes.peek(Tree.reify(U32, t), i), (Tree.reify(U32, t), Packed.peek(t, i)), peek(t, i)) :
+        {Bytes.find.head(_, c, tail, j) == Bytes.at.go(SCon{Chr{c}, tail}, True{}, _, i) : Array<U32> & Bool}
+      find_tail_eq(U32.is_eq(Packed.peek(t, i), c), tail, t, j)
 
 def find_match(+needle: String, +t: Tree.Tree<U32>, +i: U32) -> Bool:
   match needle:
@@ -474,6 +513,10 @@ def find_index_go(f: Nat, hit: Bool, +t: Tree.Tree<U32>, +needle: String, +i: U3
       {==}
     case 1n+p False{}:
       +next = Bytes.step(up, i)
+      %Equal.sym(Array<U32> & Bool, Bytes.find.check(Tree.reify(U32, t), needle, next),
+          Bytes.at(Tree.reify(U32, t), needle, next), find_check_eq(needle, t, next)) :
+        {Bytes.find.go(p, _, needle, next, up) ==
+          (Tree.reify(U32, t), find_index(p, find_match(needle, t, next), t, needle, next, up)) : Array<U32> & Maybe<&2, U32>}
       %Equal.sym(Array<U32> & Bool, Bytes.at(Tree.reify(U32, t), needle, next),
           (Tree.reify(U32, t), find_match(needle, t, next)), find_match_bridge(needle, t, next)) :
         {Bytes.find.go(p, _, needle, next, up) ==

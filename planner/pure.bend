@@ -1,7 +1,7 @@
 # Pure dependency planning, invalidation, and scheduling.
 import Base
-import bend-kit-collections@0.1.6.0/omap.bend as OMap
-import bend-kit-collections@0.1.6.0/order.bend as Order
+import bend-kit-collections@0.4.2.0/omap.bend as OMap
+import bend-kit-collections@0.4.2.0/order.bend as Order
 
 # A node and the nodes it requires. Its prerequisites must succeed before it runs.
 type Node<-K: Data> is Data:
@@ -228,7 +228,7 @@ def plan(~K: Data, ~eq: K -> K -> Bool, +g: List<&2, Node<K>>, +ts: List<&2, K>)
 
 # Indexed planning
 # ----------------
-# The same plan in O(n log n) comparisons: sets and the graph live in ordered maps under cmp.
+# The same plan in O(n log n) comparisons: one ordered map resolves keys to array slots.
 
 def idx(~K: Data, ~cmp: K -> K -> Cmp, xs: List<&2, K>) -> OMap.OSet(K):
   match xs:
@@ -237,67 +237,140 @@ def idx(~K: Data, ~cmp: K -> K -> Cmp, xs: List<&2, K>) -> OMap.OSet(K):
     case Con{+x, t}:
       OMap.OSet.add(~K, ~cmp, idx(~K, ~cmp, t), x)
 
-# The prerequisites of each node; the first node with an id wins, as deps does.
-def gidx(~K: Data, ~cmp: K -> K -> Cmp, g: List<&2, Node<K>>) -> OMap.OMap<K, List<&2, K>>:
+type Ranked<-K: Data> is Data:
+  Ranked{slot: U32, deps: List<&2, K>}
+
+def GraphIndex(-K: Data) -> Data:
+  OMap.OMap<K, Ranked<K>>
+
+# Number nodes in input order. Insert the first definition last so it wins.
+def number(~K: Data, ~cmp: K -> K -> Cmp, g: List<&2, Node<K>>, +i: U32) -> GraphIndex(K):
   match g:
     case Nil{}:
-      OMap.OMap.new(K, List<&2, K>)
-    case Con{Node{+id, +ds}, t}:
-      OMap.OMap.put(~K, ~List<&2, K>, ~cmp, gidx(~K, ~cmp, t), id, ds)
+      OMap.OMap.new(K, Ranked<K>)
+    case Con{Node{id, ds}, t}:
+      OMap.OMap.put(~K, ~Ranked<K>, ~cmp, number(~K, ~cmp, t, (i + 1 : U32)), id, Ranked{i, ds})
 
-# A walk's finished nodes and their index.
-type Walk<-K: Data> is Data:
-  Walk{done: List<&2, K>, idx: OMap.OSet(K)}
+def gidx(~K: Data, ~cmp: K -> K -> Cmp, g: List<&2, Node<K>>) -> GraphIndex(K):
+  number(~K, ~cmp, g, 0)
 
-def fast.at(-K: Data, -R: Type, seen: Bool, open: Bool, m: Maybe<&2, List<&2, K>>, skip: Unit -> R, loop: Unit -> R, missing: Unit -> R, child: List<&2, K> -> R) -> R:
+def lookup(~K: Data, ~cmp: K -> K -> Cmp, gi: GraphIndex(K), d: K) -> Maybe<&2, Ranked<K>>:
+  OMap.OMap.get(~K, ~Ranked<K>, ~cmp, gi, d)
+
+def links(-K: Data, m: Maybe<&2, Ranked<K>>) -> Maybe<&2, List<&2, K>>:
+  match m:
+    case None{}:
+      None{}
+    case Some{Ranked{i, ds}}:
+      Some{ds}
+
+def slot(-K: Data, m: Maybe<&2, Ranked<K>>) -> U32:
+  match m:
+    case None{}:
+      0
+    case Some{Ranked{i, ds}}:
+      i
+
+# A bucket retains its keys so even wrapped node numbers cannot alias.
+type Walk<-K: Data> is Type:
+  Walk{done: List<&2, K>, di: Array<List<&2, K>>, pi: Array<List<&2, K>>}
+
+type Visit<-K: Data> is Type:
+  Stop{result: Result<&2, &1, Error<K>, Walk<K>>}
+  Skip{walk: Walk<K>}
+  Descend{deps: List<&2, K>, slot: U32, saved: List<&2, K>, walk: Walk<K>}
+
+def fast.open(~K: Data, ~eq: K -> K -> Bool, open: Bool, m: Maybe<&2, List<&2, K>>, path: List<&2, K>, +d: K, +i: U32, +saved: List<&2, K>, w: Walk<K>) -> Visit<K>:
+  match open:
+    case True{}:
+      Stop{Fail{cycle(~K, ~eq, path, d)}}
+    case False{}:
+      match m:
+        case None{}:
+          Stop{Fail{Missing{d, rev(K, path, Nil{})}}}
+        case Some{dd}:
+          match w:
+            case Walk{done, di, pi}:
+              Descend{dd, i, saved, Walk{done, di, Array.set(List<&2, K>, pi, i, d <> saved)}}
+
+def fast.path(~K: Data, ~eq: K -> K -> Bool, r: Array<List<&2, K>> & List<&2, K>, m: Maybe<&2, List<&2, K>>, path: List<&2, K>, +d: K, i: U32, done: List<&2, K>, di: Array<List<&2, K>>) -> Visit<K>:
+  (pi, +saved) = r
+  fast.open(~K, ~eq, member(~K, ~eq, saved, d), m, path, d, i, saved, Walk{done, di, pi})
+
+def fast.seen(~K: Data, ~eq: K -> K -> Bool, seen: Bool, m: Maybe<&2, List<&2, K>>, path: List<&2, K>, d: K, +i: U32, w: Walk<K>) -> Visit<K>:
   match seen:
     case True{}:
-      skip(Unit{})
+      Skip{w}
     case False{}:
-      match open:
-        case True{}:
-          loop(Unit{})
-        case False{}:
-          match m:
-            case None{}:
-              missing(Unit{})
-            case Some{dd}:
-              child(dd)
+      match w:
+        case Walk{done, di, pi}:
+          fast.path(~K, ~eq, Array.get(List<&2, K>, pi, i), m, path, d, i, done, di)
 
-def fast.then(-K: Data, r: Result<&2, &2, Error<K>, Walk<K>>, k: List<&2, K> -> OMap.OSet(K) -> Result<&2, &2, Error<K>, Walk<K>>) -> Result<&2, &2, Error<K>, Walk<K>>:
+def fast.done(~K: Data, ~eq: K -> K -> Bool, r: Array<List<&2, K>> & List<&2, K>, m: Maybe<&2, List<&2, K>>, path: List<&2, K>, +d: K, i: U32, done: List<&2, K>, pi: Array<List<&2, K>>) -> Visit<K>:
+  (di, bucket) = r
+  fast.seen(~K, ~eq, member(~K, ~eq, bucket, d), m, path, d, i, Walk{done, di, pi})
+
+def fast.node(~K: Data, ~eq: K -> K -> Bool, +m: Maybe<&2, Ranked<K>>, path: List<&2, K>, d: K, w: Walk<K>) -> Visit<K>:
+  match w:
+    case Walk{done, di, pi}:
+      +i = slot(K, m)
+      fast.done(~K, ~eq, Array.get(List<&2, K>, di, i), links(K, m), path, d, i, done, pi)
+
+def fast.next(~K: Data, ~eq: K -> K -> Bool, ~cmp: K -> K -> Cmp, r: Result<&2, &1, Error<K>, Walk<K>>, fuel: Nat, ds: List<&2, K>, gi: GraphIndex(K), path: List<&2, K>) -> Visit<K>:
+  match r:
+    case Fail{e}:
+      Stop{Fail{e}}
+    case Done{w}:
+      match fuel ds:
+        case _, Nil{}:
+          Stop{Done{w}}
+        case 0n, Con{d, t}:
+          Stop{Fail{Refused{}}}
+        case 1n+f, Con{+d, t}:
+          fast.node(~K, ~eq, lookup(~K, ~cmp, gi, d), path, d, w)
+
+def fast.mark(~K: Data, r: Array<List<&2, K>> & List<&2, K>, i: U32, +d: K, done: List<&2, K>, pi: Array<List<&2, K>>) -> Result<&2, &1, Error<K>, Walk<K>>:
+  (di, xs) = r
+  Done{Walk{d <> done, Array.set(List<&2, K>, di, i, d <> xs), pi}}
+
+def fast.push(~K: Data, r: Result<&2, &1, Error<K>, Walk<K>>, d: K, +i: U32, saved: List<&2, K>) -> Result<&2, &1, Error<K>, Walk<K>>:
   match r:
     case Fail{e}:
       Fail{e}
-    case Done{Walk{x, xi}}:
-      k(x)(xi)
+    case Done{Walk{done, di, pi}}:
+      fast.mark(~K, Array.get(List<&2, K>, di, i), i, d, done, Array.set(List<&2, K>, pi, i, saved))
 
-def fast.out(-K: Data, ds: List<&2, K>, done: List<&2, K>, di: OMap.OSet(K)) -> Result<&2, &2, Error<K>, Walk<K>>:
-  match ds:
-    case Nil{}:
-      Done{Walk{done, di}}
-    case Con{d, t}:
+def fast.out(-K: Data, a: Visit<K>) -> Result<&2, &1, Error<K>, Walk<K>>:
+  match a:
+    case Stop{r}:
+      r
+    case _:
       Fail{Refused{}}
 
-# go, with path, done, and the graph also held in ordered maps.
-def go.fast(
-  ~K: Data, ~eq: K -> K -> Bool, ~cmp: K -> K -> Cmp, fuel: Nat, ds: List<&2, K>, +gi: OMap.OMap<K, List<&2, K>>,
-  +path: List<&2, K>, +pi: OMap.OSet(K), +done: List<&2, K>, +di: OMap.OSet(K)
-) -> Result<&2, &2, Error<K>, Walk<K>>:
+def fast.loop(
+  ~K: Data, ~eq: K -> K -> Bool, ~cmp: K -> K -> Cmp, fuel: Nat, ds: List<&2, K>, a: Visit<K>,
+  +gi: GraphIndex(K), +path: List<&2, K>
+) -> Result<&2, &1, Error<K>, Walk<K>>:
   match fuel:
     case 0n:
-      fast.out(K, ds, done, di)
+      fast.out(K, a)
     case 1n+(+f):
       match ds:
         case Nil{}:
-          Done{Walk{done, di}}
+          fast.out(K, a)
         case Con{+d, +rest}:
-          fast.at(K, Result<&2, &2, Error<K>, Walk<K>>,
-            OMap.OSet.has(~K, ~cmp, di, d), OMap.OSet.has(~K, ~cmp, pi, d), OMap.OMap.get(~K, ~List<&2, K>, ~cmp, gi, d),
-            u => go.fast(~K, ~eq, ~cmp, 1n+f, rest, gi, path, pi, done, di),
-            u => Fail{cycle(~K, ~eq, path, d)},
-            u => Fail{Missing{d, rev(K, path, Nil{})}},
-            dd => fast.then(K, go.fast(~K, ~eq, ~cmp, f, dd, gi, d <> path, OMap.OSet.add(~K, ~cmp, pi, d), done, di),
-              x => xi => go.fast(~K, ~eq, ~cmp, 1n+f, rest, gi, path, pi, d <> x, OMap.OSet.add(~K, ~cmp, xi, d))))
+          match a:
+            case Stop{r}:
+              r
+            case Skip{w}:
+              fast.loop(~K, ~eq, ~cmp, 1n+f, rest, fast.next(~K, ~eq, ~cmp, Done{w}, 1n+f, rest, gi, path), gi, path)
+            case Descend{+dd, i, saved, w}:
+              +child : List<&2, K> = d <> path
+              r = fast.loop(~K, ~eq, ~cmp, f, dd, fast.next(~K, ~eq, ~cmp, Done{w}, f, dd, gi, child), gi, child)
+              fast.loop(~K, ~eq, ~cmp, 1n+f, rest, fast.next(~K, ~eq, ~cmp, fast.push(~K, r, d, i, saved), 1n+f, rest, gi, path), gi, path)
+
+def go.fast(~K: Data, ~eq: K -> K -> Bool, ~cmp: K -> K -> Cmp, +fuel: Nat, +ds: List<&2, K>, +gi: GraphIndex(K), +path: List<&2, K>, w: Walk<K>) -> Result<&2, &1, Error<K>, Walk<K>>:
+  fast.loop(~K, ~eq, ~cmp, fuel, ds, fast.next(~K, ~eq, ~cmp, Done{w}, fuel, ds, gi, path), gi, path)
 
 def any_in.fast(~K: Data, ~cmp: K -> K -> Cmp, xs: List<&2, K>, +s: OMap.OSet(K)) -> Bool:
   match xs:
@@ -306,20 +379,39 @@ def any_in.fast(~K: Data, ~cmp: K -> K -> Cmp, xs: List<&2, K>, +s: OMap.OSet(K)
     case Con{+x, t}:
       Bool.or(OMap.OSet.has(~K, ~cmp, s, x), any_in.fast(~K, ~cmp, t, s))
 
-def deps.fast(~K: Data, ~cmp: K -> K -> Cmp, +gi: OMap.OMap<K, List<&2, K>>, +x: K) -> List<&2, K>:
-  Maybe.default(&2, List<&2, K>, OMap.OMap.get(~K, ~List<&2, K>, ~cmp, gi, x), Nil{})
+def deps.fast(~K: Data, ~cmp: K -> K -> Cmp, +gi: GraphIndex(K), +x: K) -> List<&2, K>:
+  Maybe.default(&2, List<&2, K>, links(K, lookup(~K, ~cmp, gi, x)), Nil{})
 
-def plan.fast.fin(-K: Data, r: Result<&2, &2, Error<K>, Walk<K>>) -> Result<&2, &2, Error<K>, List<&2, K>>:
+def plan.fast.fin(-K: Data, r: Result<&2, &1, Error<K>, Walk<K>>) -> Result<&2, &2, Error<K>, List<&2, K>>:
   match r:
     case Fail{e}:
       Fail{e}
-    case Done{Walk{out, oi}}:
+    case Done{Walk{out, di, pi}}:
       Done{rev(K, out, Nil{})}
+
+def depth.go(fuel: Nat, n: U32) -> Nat:
+  match fuel:
+    case 0n:
+      0n
+    case 1n+f:
+      match n:
+        case 0:
+          0n
+        case _:
+          1n+depth.go(f, U32.shr(n))
+
+def depth(+n: Nat) -> Nat:
+  depth.go(31n, U32.from_nat(Nat.sub(n, 1n)))
+
+# Pass the node count and index of the same graph, so a build can reuse the index.
+def plan.indexed(~K: Data, ~eq: K -> K -> Bool, ~cmp: K -> K -> Cmp, +n: Nat, gi: GraphIndex(K), ts: List<&2, K>) -> Result<&2, &2, Error<K>, List<&2, K>>:
+  +h = depth(n)
+  plan.fast.fin(K, go.fast(~K, ~eq, ~cmp, 1n+n, ts, gi, Nil{}, Walk{Nil{}, Array.new(List<&2, K>, h, Nil{}), Array.new(List<&2, K>, h, Nil{})}))
 
 # plan, in O(n log n) comparisons when cmp is a total order whose EQ agrees with eq.
 # The walk is proved valid, so the check that plan runs is left out.
 def plan.fast(~K: Data, ~eq: K -> K -> Bool, ~cmp: K -> K -> Cmp, +g: List<&2, Node<K>>, +ts: List<&2, K>) -> Result<&2, &2, Error<K>, List<&2, K>>:
-  plan.fast.fin(K, go.fast(~K, ~eq, ~cmp, 1n+List.length(&2, Node<K>, g), ts, gidx(~K, ~cmp, g), Nil{}, OMap.OSet.new(K), Nil{}, OMap.OSet.new(K)))
+  plan.indexed(~K, ~eq, ~cmp, List.length(&2, Node<K>, g), gidx(~K, ~cmp, g), ts)
 
 # Invalidation
 # ------------
@@ -351,7 +443,7 @@ def idx.if(~K: Data, ~cmp: K -> K -> Cmp, hit: Bool, +x: K, s: OMap.OSet(K)) -> 
       s
 
 def invalidate.fast.go(
-  ~K: Data, ~cmp: K -> K -> Cmp, p: List<&2, K>, +gi: OMap.OMap<K, List<&2, K>>, +ci: OMap.OSet(K), +acc: List<&2, K>, +ai: OMap.OSet(K)
+  ~K: Data, ~cmp: K -> K -> Cmp, p: List<&2, K>, +gi: GraphIndex(K), +ci: OMap.OSet(K), +acc: List<&2, K>, +ai: OMap.OSet(K)
 ) -> List<&2, K>:
   match p:
     case Nil{}:
@@ -360,9 +452,12 @@ def invalidate.fast.go(
       +hit = Bool.or(OMap.OSet.has(~K, ~cmp, ci, x), any_in.fast(~K, ~cmp, deps.fast(~K, ~cmp, gi, x), ai))
       invalidate.fast.go(~K, ~cmp, t, gi, ci, invalidate.if(K, hit, x, acc), idx.if(~K, ~cmp, hit, x, ai))
 
+def invalidate.indexed(~K: Data, ~cmp: K -> K -> Cmp, p: List<&2, K>, gi: GraphIndex(K), changed: List<&2, K>) -> List<&2, K>:
+  invalidate.fast.go(~K, ~cmp, p, gi, idx(~K, ~cmp, changed), Nil{}, OMap.OSet.new(K))
+
 # invalidate, in O(n log n) comparisons when cmp is a total order whose EQ agrees with eq.
 def invalidate.fast(~K: Data, ~cmp: K -> K -> Cmp, p: List<&2, K>, +g: List<&2, Node<K>>, +changed: List<&2, K>) -> List<&2, K>:
-  invalidate.fast.go(~K, ~cmp, p, gidx(~K, ~cmp, g), idx(~K, ~cmp, changed), Nil{}, OMap.OSet.new(K))
+  invalidate.indexed(~K, ~cmp, p, gidx(~K, ~cmp, g), changed)
 
 # Execution
 # ---------
@@ -677,25 +772,33 @@ def ready.fast(~K: Data, ~cmp: K -> K -> Cmp, ds: List<&2, K>, +si: OMap.OMap<K,
     case Con{+d, t}:
       Bool.and(ok.at(status.fast(~K, ~cmp, si, d)), ready.fast(~K, ~cmp, t, si))
 
-def decide.par.node.fast(~K: Data, ~eq: K -> K -> Bool, ~cmp: K -> K -> Cmp, m: Maybe<&2, List<&2, K>>, +si: OMap.OMap<K, Status>, +running: List<&2, K>, stale: Bool, room: Bool) -> Step:
+# Don't probe the status and stale indexes for a node that must wait.
+def decide.par.busy.fast(~K: Data, ~cmp: K -> K -> Cmp, busy: Bool, ds: List<&2, K>, si: OMap.OMap<K, Status>, stalei: OMap.OSet(K), x: K, room: Bool) -> Step:
+  match busy:
+    case True{}:
+      PWait{}
+    case False{}:
+      decide.par.go(ready.fast(~K, ~cmp, ds, si), OMap.OSet.has(~K, ~cmp, stalei, x), room)
+
+def decide.par.node.fast(~K: Data, ~eq: K -> K -> Bool, ~cmp: K -> K -> Cmp, m: Maybe<&2, List<&2, K>>, si: OMap.OMap<K, Status>, running: List<&2, K>, stalei: OMap.OSet(K), x: K, room: Bool) -> Step:
   match m:
     case None{}:
       PMark{Skipped{}}
     case Some{+ds}:
-      decide.par.wait(any_in(~K, ~eq, ds, running), ready.fast(~K, ~cmp, ds, si), stale, room)
+      decide.par.busy.fast(~K, ~cmp, any_in(~K, ~eq, ds, running), ds, si, stalei, x, room)
 
 def decide.par.seen.fast(
-  ~K: Data, ~eq: K -> K -> Bool, ~cmp: K -> K -> Cmp, seen: Bool, +gi: OMap.OMap<K, List<&2, K>>, +stalei: OMap.OSet(K), +limit: Nat,
+  ~K: Data, ~eq: K -> K -> Bool, ~cmp: K -> K -> Cmp, seen: Bool, +gi: GraphIndex(K), +stalei: OMap.OSet(K), +limit: Nat,
   +si: OMap.OMap<K, Status>, +running: List<&2, K>, +x: K
 ) -> Step:
   match seen:
     case True{}:
       PSkip{}
     case False{}:
-      decide.par.node.fast(~K, ~eq, ~cmp, OMap.OMap.get(~K, ~List<&2, K>, ~cmp, gi, x), si, running, OMap.OSet.has(~K, ~cmp, stalei, x),
+      decide.par.node.fast(~K, ~eq, ~cmp, links(K, lookup(~K, ~cmp, gi, x)), si, running, stalei, x,
         le(1n+List.length(&2, K, running), limit))
 
-def decide.par.fast(~K: Data, ~eq: K -> K -> Bool, ~cmp: K -> K -> Cmp, +gi: OMap.OMap<K, List<&2, K>>, +stalei: OMap.OSet(K), +limit: Nat, fp: FPool<K>, +x: K) -> Step:
+def decide.par.fast(~K: Data, ~eq: K -> K -> Bool, ~cmp: K -> K -> Cmp, +gi: GraphIndex(K), +stalei: OMap.OSet(K), +limit: Nat, fp: FPool<K>, +x: K) -> Step:
   match fp:
     case FPool{Pool{st, +running, log}, +si}:
       decide.par.seen.fast(~K, ~eq, ~cmp, Bool.or(Maybe.is_some(&2, Status, status.fast(~K, ~cmp, si, x)), member(~K, ~eq, running, x)), gi, stalei, limit, si, running, x)
@@ -725,25 +828,45 @@ def finish.fast(~K: Data, ~eq: K -> K -> Bool, ~cmp: K -> K -> Cmp, fp: FPool<K>
       +run = member(~K, ~eq, running, y)
       FPool{finish.if(K, run, y, ok, st, running, drop(~K, ~eq, running, y), log), finish.si(~K, ~cmp, run, si, y, ok)}
 
-# par, in O(n log n) comparisons when cmp is a total order whose EQ agrees with eq.
-def par.fast(
-  ~K: Data, ~eq: K -> K -> Bool, ~cmp: K -> K -> Cmp, es: List<&2, Fin<K>>, p: List<&2, K>, +gi: OMap.OMap<K, List<&2, K>>,
-  +stalei: OMap.OSet(K), +limit: Nat, +fp: FPool<K>
+def par.next(~K: Data, ~eq: K -> K -> Bool, ~cmp: K -> K -> Cmp, p: List<&2, K>, gi: GraphIndex(K), stalei: OMap.OSet(K), limit: Nat, fp: FPool<K>) -> Step:
+  match p:
+    case Nil{}:
+      PWait{}
+    case Con{x, t}:
+      decide.par.fast(~K, ~eq, ~cmp, gi, stalei, limit, fp, x)
+
+def par.loop(
+  ~K: Data, ~eq: K -> K -> Bool, ~cmp: K -> K -> Cmp, es: List<&2, Fin<K>>, p: List<&2, K>, a: Step,
+  +gi: GraphIndex(K), +stalei: OMap.OSet(K), +limit: Nat, fp: FPool<K>
 ) -> FPool<K>:
   match es:
     case Nil{}:
       match p:
         case Nil{}:
           fp
-        case Con{+x, +t}:
-          +a = decide.par.fast(~K, ~eq, ~cmp, gi, stalei, limit, fp, x)
-          par.at(FPool<K>, a, u => fp, u => par.fast(~K, ~eq, ~cmp, Nil{}, t, gi, stalei, limit, apply.fast(~K, ~cmp, a, fp, x)))
-    case Con{+e, +r}:
+        case Con{x, +t}:
+          match a:
+            case PWait{}:
+              fp
+            case _:
+              +pool = apply.fast(~K, ~cmp, a, fp, x)
+              par.loop(~K, ~eq, ~cmp, Nil{}, t, par.next(~K, ~eq, ~cmp, t, gi, stalei, limit, pool), gi, stalei, limit, pool)
+    case Con{e, r}:
       match p:
         case Nil{}:
-          par.fast(~K, ~eq, ~cmp, r, Nil{}, gi, stalei, limit, finish.fast(~K, ~eq, ~cmp, fp, e))
+          par.loop(~K, ~eq, ~cmp, r, Nil{}, PWait{}, gi, stalei, limit, finish.fast(~K, ~eq, ~cmp, fp, e))
         case Con{+x, +t}:
-          +a = decide.par.fast(~K, ~eq, ~cmp, gi, stalei, limit, fp, x)
-          par.at(FPool<K>, a,
-            u => par.fast(~K, ~eq, ~cmp, r, x <> t, gi, stalei, limit, finish.fast(~K, ~eq, ~cmp, fp, e)),
-            u => par.fast(~K, ~eq, ~cmp, e <> r, t, gi, stalei, limit, apply.fast(~K, ~cmp, a, fp, x)))
+          match a:
+            case PWait{}:
+              +pool = finish.fast(~K, ~eq, ~cmp, fp, e)
+              par.loop(~K, ~eq, ~cmp, r, x <> t, decide.par.fast(~K, ~eq, ~cmp, gi, stalei, limit, pool, x), gi, stalei, limit, pool)
+            case _:
+              +pool = apply.fast(~K, ~cmp, a, fp, x)
+              par.loop(~K, ~eq, ~cmp, e <> r, t, par.next(~K, ~eq, ~cmp, t, gi, stalei, limit, pool), gi, stalei, limit, pool)
+
+# par, in O(n log n) comparisons when cmp is a total order whose EQ agrees with eq.
+def par.fast(
+  ~K: Data, ~eq: K -> K -> Bool, ~cmp: K -> K -> Cmp, es: List<&2, Fin<K>>, +p: List<&2, K>, +gi: GraphIndex(K),
+  +stalei: OMap.OSet(K), +limit: Nat, +fp: FPool<K>
+) -> FPool<K>:
+  par.loop(~K, ~eq, ~cmp, es, p, par.next(~K, ~eq, ~cmp, p, gi, stalei, limit, fp), gi, stalei, limit, fp)

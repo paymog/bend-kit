@@ -6,14 +6,11 @@ import ../int.bend as Int
 def num(s: String) -> Int.U64:
   Maybe.default(&2, Int.U64, Int.U64.read(s), Int.U64.MIN())
 
-def lap.s(+name: String, t0: Time.Duration, +v: String) -> IO(Unit):
+def lap(~T: Type, ~show: T -> String, +name: String, t0: Time.Duration, v: T) -> IO(Unit):
   do IO<Unit>:
     t1 : Time.Duration <- Time.mono()
-    IO.print("chk\t" ++ name ++ "\t" ++ v)
+    IO.print("chk\t" ++ name ++ "\t" ++ show(v))
     IO.print("ms\t" ++ name ++ "\t" ++ Time.Duration.show_ms(Time.Duration.sub(t1, t0)))
-
-def lap(+name: String, t0: Time.Duration, +v: Int.U64) -> IO(Unit):
-  lap.s(name, t0, Int.U64.show(v))
 
 # x = x*1664525 + 1013904223 and acc = acc + x / 1000, in wrapping I32.
 def i32(n: Nat, x: Int.I32, acc: Int.I32) -> Int.I32:
@@ -56,16 +53,15 @@ def lcg32(+s: U32) -> U32:
 def join(hi: U32, lo: U32) -> Int.U64:
   Int.U64.or(Int.U64.shl(Int.U64.from_u32(hi), 32n), Int.U64.from_u32(lo))
 
-# The dividends come from a U32 LCG: a U64 loop that copies four U64 values
-# overflows the C backend's 247 live words (bendlang/bend#1069).
-def gen(n: Nat, +s: U32, l: List<Int.U64>) -> List<Int.U64>:
+# The dividends come from a U32 LCG.
+def gen(n: Nat, +small: Bool, +s: U32, l: List<Int.U64>) -> List<Int.U64>:
   match n:
     case 0n:
       l
     case 1n+p:
       +hi = lcg32(s)
       +lo = lcg32(hi)
-      gen(p, lo, join(hi, lo) <> l)
+      gen(p, small, lo, join(Bool.pick(U32, small, 0, hi), lo) <> l)
 
 # Sum of x mod m over the list, wrapping.
 def rem(l: List<Int.U64>, +m: Int.U64, acc: Int.U64) -> Int.U64:
@@ -82,52 +78,54 @@ def one(t: Time.Duration) -> U32:
       (n / 1000000000 + 1 : U32)
 
 def op.i32(n: Nat, +t: Time.Duration) -> IO(Unit):
-  lap.s("i32", t, Int.I32.show(i32(n, Int.I32.from_u32(one(t)), Int.I32.from_u32(0))))
+  lap(~Int.I32, ~Int.I32.show, "i32", t, i32(n, Int.I32.from_u32(one(t)), Int.I32.from_u32(0)))
 
 def op.u16(n: Nat, +t: Time.Duration) -> IO(Unit):
-  lap.s("u16", t, Int.U16.show(u16(n, Int.U16.from_u32(one(t)))))
+  lap(~Int.U16, ~Int.U16.show, "u16", t, u16(n, Int.U16.from_u32(one(t))))
 
 def op.u8(n: Nat, +t: Time.Duration) -> IO(Unit):
-  lap.s("u8", t, Int.U8.show(u8(n, Int.U8.from_u32(one(t)))))
+  lap(~Int.U8, ~Int.U8.show, "u8", t, u8(n, Int.U8.from_u32(one(t))))
 
-def op.small(+n: Nat) -> IO(Unit):
+def op.rem(name: String, m: Int.U64, l: List<Int.U64>) -> IO(Unit):
   do IO<Unit>:
     t0 : Time.Duration <- Time.mono()
-    op.i32(n, t0)
-    t1 : Time.Duration <- Time.mono()
-    op.u16(n, t1)
-    t2 : Time.Duration <- Time.mono()
-    op.u8(n, t2)
+    lap(~Int.U64, ~Int.U64.show, name, t0, rem(l, m, Int.U64.MIN()))
 
-def op.rem(n2: Nat, l: List<Int.U64>) -> IO(Unit):
+def run.lcg(n: Nat, a: Int.U64, c: Int.U64) -> IO(Unit):
   do IO<Unit>:
     t0 : Time.Duration <- Time.mono()
-    lap("rem", t0, rem(l, Int.U64.from_u32(1000003), Int.U64.MIN()))
-    op.small(n2)
+    lap(~Int.U64, ~Int.U64.show, "lcg", t0, lcg(n, a, c, Int.U64.from_u32(1)))
 
-def run.lcg(n: Nat, n2: Nat, f: Unit -> Int.U64) -> IO(Unit):
-  do IO<Unit>:
-    t0 : Time.Duration <- Time.mono()
-    lap("lcg", t0, f(Unit{}))
-    op.rem(n2, gen(n, 1, []))
-
-# A closure holds a and c, so the clock's I64 does not push the C backend past 247 live words (bendlang/bend#1069).
-def run(+n: Nat, n2: Nat, +a: Int.U64, +c: Int.U64) -> IO(Unit):
-  run.lcg(n, n2, u => lcg(n, a, c, Int.U64.from_u32(1)))
-
-def counts(args: List<&1, String>) -> Nat & Nat:
-  match args:
-    case program <> n <> n2 <> Nil{}:
-      (U32.to_nat(Maybe.default(&2, U32, U32.read(n), 16384)),
-       U32.to_nat(Maybe.default(&2, U32, U32.read(n2), 10000000)))
+def run(op: String, n: Nat, n2: Nat) -> IO(Unit):
+  match op:
+    case "lcg":
+      run.lcg(n, num("6364136223846793005"), num("1442695040888963407"))
+    case "rem":
+      op.rem("rem", num("1000003"), gen(n, False{}, 1, []))
+    case "rem32":
+      op.rem("rem32", num("1000003"), gen(n, True{}, 1, []))
+    case "i32":
+      do IO<Unit>:
+        t : Time.Duration <- Time.mono()
+        op.i32(n2, t)
+    case "u16":
+      do IO<Unit>:
+        t : Time.Duration <- Time.mono()
+        op.u16(n2, t)
     case _:
-      (16384n, 10000000n)
+      do IO<Unit>:
+        t : Time.Duration <- Time.mono()
+        op.u8(n2, t)
 
-def start(ns: Nat & Nat) -> IO(Unit):
-  (n, n2) = ns
-  run(n, n2, num("6364136223846793005"), num("1442695040888963407"))
+def start(args: List<&1, String>) -> IO(Unit):
+  match args:
+    case program <> n <> n2 <> op <> Nil{}:
+      run(op, U32.to_nat(Maybe.default(&2, U32, U32.read(n), 16384)),
+        U32.to_nat(Maybe.default(&2, U32, U32.read(n2), 10000000)))
+    case _:
+      IO.print("usage: bench N N2 op")
 
 def main() -> IO(Unit):
   do IO<Unit>:
     args : List<&1, String> <- IO.args()
-    start(counts(args))
+    start(args)

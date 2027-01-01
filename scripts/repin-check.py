@@ -70,6 +70,8 @@ with TemporaryDirectory() as tmp:
     }
     for file, text in templates.items():
         (root / file).write_text(text)
+    readme = root / "protobuf/README.md"
+    readme.write_text("Uses `bytes@0.1.0.0` and `bend-kit-bytes@0.1.0.0`.\n")
     evidence = root / "protobuf/evidence/old.bend"
     evidence.write_text(f"import {old}\n")
     unrelated = root / "protobuf/history.py"
@@ -88,6 +90,7 @@ with TemporaryDirectory() as tmp:
     for file in templates:
         assert old not in (root / file).read_text(), file
         assert "bend-kit-bytes@0.2.0.0/" in (root / file).read_text(), file
+    assert readme.read_text() == "Uses `bytes@0.2.0.0` and `bend-kit-bytes@0.2.0.0`.\n"
     assert evidence.read_text() == f"import {old}\n"
     assert unrelated.read_text() == f'"{old}"\n'
     assert old.split("/")[0] not in exceptions.read_text()

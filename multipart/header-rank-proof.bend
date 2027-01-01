@@ -1,8 +1,9 @@
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-bytes@0.4.6.0/bytes.bend as B
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 import ../bytes/hub-proof.bend as Hub
+import ../bytes/find-proof.bend as Block
 import ./multipart.bend as Mp
 import ./packed-append-proof.bend as Bytes
 import ./packed-slice-proof.bend as Slice
@@ -65,4 +66,4 @@ def progress(v: Bytes.View, +d: String, +dlen: U32, out: List<&1, Mp.Item>, +bou
     Rank.Outcome<Mp.step(Mp.Heads{}, d, dlen, Bytes.wire(v), out), Rank.rank(Mp.Heads{}, v), bound>:
   Bytes.View{+n, +t} = v
   +k : String = "\r\n\r\n"
-  hit(Hub.find_from_tree(n, t, k, 0), Bytes.View{n, t}, d, dlen, out, bound, valid, room, wide, nf, Hub.find_from_bridge(n, t, k, 0))
+  hit(Hub.find_from_tree(n, t, k, 0), Bytes.View{n, t}, d, dlen, out, bound, valid, room, wide, nf, Block.find_bridge(n, t, k))

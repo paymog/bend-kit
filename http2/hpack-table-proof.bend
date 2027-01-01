@@ -19,16 +19,16 @@ def resize(+xs: List<&2, Hp.Field>, +used: U32, +capacity: U32, +n: U32, +allowe
 
 def add(room: Bool, +f: Hp.Field, +xs: List<&2, Hp.Field>, +used: U32, +capacity: U32, +allowed: U32, +pending: Maybe<&2, U32>, +minimum: Maybe<&2, U32>,
     +peer: U32, +waiting: Maybe<&2, U32>, +floor: Maybe<&2, U32>) ->
-    {table(Hp.table.add(room, f, xs, used, capacity, allowed, pending, minimum)) ==
-      table(Hp.table.add(room, f, xs, used, capacity, peer, waiting, floor)) : List<&2, Hp.Field> & (U32 & U32)}:
+    {table(Hp.table.add(room, f, Hp.field.size(f), xs, used, capacity, allowed, pending, minimum)) ==
+      table(Hp.table.add(room, f, Hp.field.size(f), xs, used, capacity, peer, waiting, floor)) : List<&2, Hp.Field> & (U32 & U32)}:
   match room:
     case True{}: {==}
-    case False{}: trimmed(Hp.table.trim(Con{f, xs}, capacity), capacity, allowed, pending, minimum, peer, waiting, floor)
+    case False{}: trimmed(Hp.table.prepend(f, Hp.field.size(f), Hp.table.evict(xs, used, U32.sub(capacity, Hp.field.size(f)))), capacity, allowed, pending, minimum, peer, waiting, floor)
 
 def oversize(oversize: Bool, +f: Hp.Field, +xs: List<&2, Hp.Field>, +used: U32, +capacity: U32, +allowed: U32, +pending: Maybe<&2, U32>, +minimum: Maybe<&2, U32>,
     +peer: U32, +waiting: Maybe<&2, U32>, +floor: Maybe<&2, U32>) ->
-    {table(Hp.table.oversize(oversize, f, xs, used, capacity, allowed, pending, minimum)) ==
-      table(Hp.table.oversize(oversize, f, xs, used, capacity, peer, waiting, floor)) : List<&2, Hp.Field> & (U32 & U32)}:
+    {table(Hp.table.oversize(oversize, f, Hp.field.size(f), xs, used, capacity, allowed, pending, minimum)) ==
+      table(Hp.table.oversize(oversize, f, Hp.field.size(f), xs, used, capacity, peer, waiting, floor)) : List<&2, Hp.Field> & (U32 & U32)}:
   match oversize:
     case True{}: {==}
     case False{}: add(U32.is_le(used, U32.sub(capacity, Hp.field.size(f))), f, xs, used, capacity, allowed, pending, minimum, peer, waiting, floor)

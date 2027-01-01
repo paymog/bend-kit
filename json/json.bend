@@ -1,7 +1,7 @@
 # JSON values, parsed and encoded as RFC 8259. Source: https://github.com/paymog/bend-kit/tree/main/json
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-f64@0.1.4.0/f64.bend as F64
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
+import bend-kit-f64@0.1.6.0/f64.bend as F64
 
 # JSON (RFC 8259) as UTF-8 in Bytes. Strings, numbers and object keys are
 # UTF-8 Bytes too. The shared parser keeps its own stack. parse.bytes preserves
@@ -918,46 +918,157 @@ def at(v: Val, n: Nat) -> Maybe<&1, Val>:
     case Obj{kvs}:
       None{}
 
-def u32.over(+acc: U32, +c: U32) -> Bool:
-  Bool.or(U32.is_lt(429496729, acc), Bool.and(U32.is_eq(acc, 429496729), U32.is_lt(53, c)))
-
-def u32.dig(s: String, +acc: U32, bad: Bool) -> Maybe<&2, U32>:
-  match s:
-    case SNil{}:
-      match bad:
-        case True{}:
-          None{}
-        case False{}:
-          Some{acc}
-    case SCon{Chr{+c}, t}:
-      u32.dig(t, (acc * 10 + (c - 48 : U32) : U32), Bool.or(bad, Bool.or(Bool.not(digit(c)), u32.over(acc, c))))
-
-def u32.zero(t: String) -> Maybe<&2, U32>:
-  match t:
-    case SNil{}:
-      Some{0}
-    case SCon{d, u}:
-      None{}
-
-def u32.lead(+c: U32, t: String, zero: Bool) -> Maybe<&2, U32>:
+def u32.lead(zero: Bool, b: Bytes.Bytes) -> Maybe<&2, U32>:
   match zero:
     case True{}:
-      u32.zero(t)
-    case False{}:
-      u32.dig(t, (c - 48 : U32), Bool.or(Bool.not(digit(c)), u32.over(0, c)))
-
-def u32.num(s: String) -> Maybe<&2, U32>:
-  match s:
-    case SNil{}:
       None{}
-    case SCon{Chr{+c}, t}:
-      u32.lead(c, t, U32.is_eq(c, 48))
+    case False{}:
+      Bytes.u32.read(b)
+
+def u32.first(+len: U32, r: Array<U32> & U32) -> Maybe<&2, U32>:
+  (a, c) = r
+  u32.lead(Bool.and(U32.is_lt(1, len), U32.is_eq(c, 48)), Bytes.Bytes{len, a})
+
+def u32.num(b: Bytes.Bytes) -> Maybe<&2, U32>:
+  Bytes.Bytes{+len, a} = b
+  u32.first(len, Bytes.peek(a, 0))
+
+# At most nine digits with a sign, which fit a U32.
+type Short is Type:
+  Short{neg: Bool, n: U32}
+  Long{text: Bytes.Bytes}
+
+def short.go(n: Nat, ok: Bool, r: Array<U32> & U32, neg: Bool, +len: U32, +i: U32, +acc: U32) -> Short:
+  match n ok:
+    case _ False{}:
+      (a, c) = r
+      Long{Bytes.Bytes{len, a}}
+    case 0n True{}:
+      (a, c) = r
+      Short{neg, acc}
+    case 1n+p True{}:
+      (a, +c) = r
+      short.go(p, digit(c), Bytes.peek(a, (i + 1 : U32)), neg, len, (i + 1 : U32), (acc * 10 + (c - 48 : U32) : U32))
+
+def short.at(neg: Bool, +len: U32, a: Array<U32>, +i: U32) -> Short:
+  +n = (len - i : U32)
+  short.go(U32.to_nat(n), Bool.and(U32.is_lt(0, n), U32.is_le(n, 9)), Bytes.peek(a, i), neg, len, i, 0)
+
+def short.first(+len: U32, r: Array<U32> & U32) -> Short:
+  (a, c) = r
+  +neg = Bool.and(U32.is_eq(c, 45), U32.is_lt(0, len))
+  short.at(neg, len, a, Bool.pick(U32, neg, 1, 0))
+
+def short(b: Bytes.Bytes) -> Short:
+  Bytes.Bytes{+len, a} = b
+  short.first(len, Bytes.peek(a, 0))
+
+def f32.of(w: Short) -> Maybe<&2, F32>:
+  match w:
+    case Short{True{}, n}:
+      Some{F32.neg(U32.to_f32(n))}
+    case Short{False{}, n}:
+      Some{U32.to_f32(n)}
+    case Long{b}:
+      F32.read(Bytes.to_string(b))
+
+# hi * 2^32 + lo is the digits as one integer, nd counts them from the first nonzero one,
+# seen counts all of them, and k counts those after the point.
+type Digits is Data:
+  Digits{hi: U32, lo: U32, nd: U32, seen: U32, k: U32}
+
+def digits.push(m: Digits, +v: U32, +point: U32) -> Digits:
+  Digits{hi, +lo, +nd, seen, k} = m
+  +t = (U32.and(lo, 65535) * 10 + v : U32)
+  +u = (U32.shrn(lo, 16n) * 10 + U32.shrn(t, 16n) : U32)
+  Digits{(hi * 10 + U32.shrn(u, 16n) : U32), U32.or(U32.shln(u, 16n), U32.and(t, 65535)),
+    Bool.pick(U32, Bool.and(U32.is_eq(nd, 0), U32.is_eq(v, 0)), 0, (nd + 1 : U32)), (seen + 1 : U32), (k + point : U32)}
+
+def digits.if(ok: Bool, m: Digits, c: U32, point: U32) -> Digits:
+  match ok:
+    case True{}:
+      digits.push(m, (c - 48 : U32), point)
+    case False{}:
+      m
+
+def f64.sign(neg: Bool, x: F64.F64) -> F64.F64:
+  match neg:
+    case True{}:
+      F64.F64.neg(x)
+    case False{}:
+      x
+
+def f64.scale(whole: Bool, +hi: U32, +lo: U32, nd: U32, eb: U32) -> F64.F64:
+  match whole:
+    case True{}:
+      F64.F64.from_u32(lo)
+    case False{}:
+      F64.Rd.value(0, F64.Big.norm([U32.and(lo, 65535), U32.shrn(lo, 16n), U32.and(hi, 65535), U32.shrn(hi, 16n)]), nd, eb)
+
+# Nineteen digits fit 64 bits. F64.read takes longer text, and refuses text that is not a number.
+def f64.fits(ok: Bool, neg: Bool, b: Bytes.Bytes, +hi: U32, lo: U32, nd: U32, +eb: U32) -> Maybe<&2, F64.F64>:
+  match ok:
+    case True{}:
+      Some{f64.sign(neg, f64.scale(Bool.and(U32.is_eq(hi, 0), U32.is_eq(eb, 1073741824)), hi, lo, nd, eb))}
+    case False{}:
+      F64.F64.read(Bytes.to_string(b))
+
+# F64.Rd.value takes the decimal exponent plus 2^30.
+def f64.done(ok: Bool, neg: Bool, b: Bytes.Bytes, m: Digits, down: Bool, e: U32) -> Maybe<&2, F64.F64>:
+  Digits{hi, lo, +nd, seen, k} = m
+  f64.fits(Bool.and(ok, Bool.and(U32.is_lt(0, seen), U32.is_le(nd, 19))), neg, b, hi, lo, nd, F64.Rd.done.eb(down, e, k))
+
+def f64.exp.go(n: Nat, ok: Bool, r: Array<U32> & U32, neg: Bool, +len: U32, +i: U32, m: Digits, down: Bool, +e: U32) -> Maybe<&2, F64.F64>:
+  match n ok:
+    case _ False{}:
+      (a, c) = r
+      f64.done(False{}, neg, Bytes.Bytes{len, a}, m, down, e)
+    case 0n True{}:
+      (a, c) = r
+      f64.done(True{}, neg, Bytes.Bytes{len, a}, m, down, e)
+    case 1n+p True{}:
+      (a, +c) = r
+      f64.exp.go(p, digit(c), Bytes.peek(a, (i + 1 : U32)), neg, len, (i + 1 : U32), m, down, U32.min((e * 10 + (c - 48 : U32) : U32), 999999))
+
+def f64.exp.at(+len: U32, a: Array<U32>, +i: U32, e: Bool, neg: Bool, m: Digits, down: Bool) -> Maybe<&2, F64.F64>:
+  f64.exp.go(U32.to_nat((len - i : U32)), Bool.and(e, U32.is_lt(i, len)), Bytes.peek(a, i), neg, len, i, m, down, 0)
+
+# c is the octet at i, after the letter e.
+def f64.exp(+len: U32, r: Array<U32> & U32, +i: U32, e: Bool, neg: Bool, m: Digits) -> Maybe<&2, F64.F64>:
+  (a, +c) = r
+  +down = U32.is_eq(c, 45)
+  f64.exp.at(len, a, Bool.pick(U32, Bool.or(down, U32.is_eq(c, 43)), (i + 1 : U32), i), e, neg, m, down)
+
+# last is the octet before i. point is 1 after the point.
+def f64.go(n: Nat, ok: Bool, r: Array<U32> & U32, neg: Bool, +len: U32, +i: U32, last: U32, m: Digits, +point: U32) -> Maybe<&2, F64.F64>:
+  match n ok:
+    case _ False{}:
+      f64.exp(len, r, i, U32.is_eq(U32.or(last, 32), 101), neg, m)
+    case 0n True{}:
+      (a, c) = r
+      f64.done(True{}, neg, Bytes.Bytes{len, a}, m, False{}, 0)
+    case 1n+p True{}:
+      (a, +c) = r
+      +dot = Bool.and(U32.is_eq(c, 46), U32.is_eq(point, 0))
+      f64.go(p, Bool.or(dot, digit(c)), Bytes.peek(a, (i + 1 : U32)), neg, len, (i + 1 : U32), c, digits.if(digit(c), m, c, point), Bool.pick(U32, dot, 1, point))
+
+def f64.at(neg: Bool, +len: U32, a: Array<U32>, +i: U32) -> Maybe<&2, F64.F64>:
+  f64.go(U32.to_nat((len - i : U32)), True{}, Bytes.peek(a, i), neg, len, i, 0, Digits{0, 0, 0, 0, 0}, 0)
+
+def f64.first(+len: U32, r: Array<U32> & U32) -> Maybe<&2, F64.F64>:
+  (a, c) = r
+  +neg = Bool.and(U32.is_eq(c, 45), U32.is_lt(0, len))
+  f64.at(neg, len, a, Bool.pick(U32, neg, 1, 0))
+
+def f64.num(b: Bytes.Bytes) -> Maybe<&2, F64.F64>:
+  Bytes.Bytes{+len, a} = b
+  f64.first(len, Bytes.peek(a, 0))
 
 # A number that is a whole U32, with no sign, fraction or exponent.
 def u32(v: Val) -> Maybe<&2, U32>:
   match v:
     case Num{s}:
-      u32.num(Bytes.to_string(s))
+      u32.num(s)
     case Null{}:
       None{}
     case Flag{on}:
@@ -973,7 +1084,7 @@ def u32(v: Val) -> Maybe<&2, U32>:
 def f32(v: Val) -> Maybe<&2, F32>:
   match v:
     case Num{s}:
-      F32.read(Bytes.to_string(s))
+      f32.of(short(s))
     case Null{}:
       None{}
     case Flag{on}:
@@ -985,11 +1096,11 @@ def f32(v: Val) -> Maybe<&2, F32>:
     case Obj{kvs}:
       None{}
 
-# The nearest F64 to a number, with F64.read from bend-kit-f64.
+# The nearest F64 to a number, as F64.read from bend-kit-f64 gives.
 def f64(v: Val) -> Maybe<&2, F64.F64>:
   match v:
     case Num{s}:
-      F64.F64.read(Bytes.to_string(s))
+      f64.num(s)
     case Null{}:
       None{}
     case Flag{on}:

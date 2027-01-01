@@ -1,12 +1,12 @@
 import Base
 import ../lemmas/word-arithmetic-proof.bend as Ring
-import ./timestamp-products-proof.bend as M
-import bend-kit-int@0.2.0.0/int.bend as I
+import ./timestamp-products-proof.bend as P
+import ../int/word-model.bend as M
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def neg(+n: Nat,w: Word(n)) -> Word(n):
-  I.Int.neg(n,w)
+  M.Int.neg(n,w)
 
 def add_neg(+n: Nat,+w: Word(n)) -> {Word.add(n,neg(n,w),w) == Word.zero(n) : Word(n)}:
   Ring.restore.plus(n,Word.zero(n),w,True{})
@@ -55,6 +55,6 @@ def mul_left_zero(+n: Nat,+a: Word(n)) -> {Word.mul(n,Word.zero(n),a) == Word.ze
 def neg_mul(+n: Nat,+a: Word(n),+b: Word(n)) -> {Word.mul(n,neg(n,a),b) == neg(n,Word.mul(n,a,b)) : Word(n)}:
   +d = neg(n,a)
   unique_neg(n,Word.mul(n,d,b),Word.mul(n,a,b),
-    (%M.distrib(n,d,a,b) : {_ == Word.zero(n) : Word(n)};
+    (%P.distrib(n,d,a,b) : {_ == Word.zero(n) : Word(n)};
      %Equal.sym(Word(n),Word.add(n,d,a),Word.zero(n),add_neg(n,a)) : {Word.mul(n,_,b) == Word.zero(n) : Word(n)};
      mul_left_zero(n,b)))

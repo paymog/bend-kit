@@ -1,7 +1,7 @@
 import Base
 import ./pure.bend as Http
-import bend-kit-url@0.4.1.0/url.bend as Url
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-url@0.4.3.0/url.bend as Url
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import ./request-proof.bend as Request
 import ./head-proof.bend as Head
 import ./chunk-proof.bend as Chunk
@@ -58,31 +58,30 @@ law chunk_roundtrip:
   {Http.chunk.decode(Http.chunk.encode(body)) == Some{body} : Maybe<&2, String>}
 
 # Header names are case-insensitive, including names in a directly constructed Hop.
-def credential_free(h: Map<&2, List<&2, String>>) -> Bool:
-  match h:
-    case MTip{}:
+def credential_free(xs: List<&2, Http.Field>) -> Bool:
+  match xs:
+    case Nil{}:
       True{}
-    case MLeaf{k, vs}:
-      +lower = String.to_lower(k)
-      Bool.not(Bool.or(String.eq(lower, "authorization"), Bool.or(String.eq(lower, "cookie"), String.eq(lower, "proxy-authorization"))))
-    case MNode{pos, lo, hi}:
-      Bool.and(credential_free(lo), credential_free(hi))
+    case Con{Http.Field{name, value}, t}:
+      +lower = String.to_lower(name)
+      Bool.and(Bool.not(Bool.or(String.eq(lower, "authorization"), Bool.or(String.eq(lower, "cookie"), String.eq(lower, "proxy-authorization")))),
+        credential_free(t))
 
 def redirect_safe(+from: Url.Abs, next: Maybe<&1, Http.Hop>) -> Bool:
   match next:
     case None{}:
       True{}
     case Some{Http.Hop{method, to, headers, body}}:
-      Bool.or(String.eq(Http.redirect.origin(from), Http.redirect.origin(to)), credential_free(headers))
+      Bool.or(String.eq(Http.redirect.origin(from), Http.redirect.origin(to)), credential_free(Http.list(headers)))
 
 # A followed redirect can carry existing credentials only within its own origin.
 # Destination-specific cookie-jar selection is separate from forwarded headers.
 law redirect_cross_origin_drops_creds:
   for +status: U32
-  for +response: Map<&2, List<&2, String>>
+  for +response: Http.Headers
   for method: String
   for +from: Url.Abs
-  for headers: Map<&2, List<&2, String>>
+  for headers: Http.Headers
   for body: Bytes.Bytes
   {redirect_safe(from, Http.redirect(status, response, Http.Hop{method, from, headers, body})) == True{} : Bool}
 

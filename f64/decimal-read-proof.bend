@@ -81,13 +81,22 @@ def link_push(+base: Nat,+frac: Bool,+v: U32,+acc: F.Dec,+d: List<&2,U32>,
     ({Big.value(base,_) == Nat.add(Nat.mul(Big.value(base,d),10n),U32.to_nat(v)) : Nat} & Big.limbs(_,base))
   computation
 
+def append(ds: List<&2,U32>,v: U32) -> {F.Dec.append(ds,v) == F.Big.mul1(ds,10,v) : List<&2,U32>}:
+  match ds:
+    case Nil{}: {==}
+    case a <> Nil{}: {==}
+    case a <> b <> Nil{}: {==}
+    case a <> b <> c <> Nil{}: {==}
+    case a <> b <> c <> d <> Nil{}: {==}
+    case a <> b <> c <> d <> e <> rest: {==}
+
 def push_at(+base: Nat,+frac: Bool,+v: U32,acc: F.Dec,radix: {L.pow2(16n) == base : Nat},
     square: {L.pow2(32n) == Nat.mul(base,base) : Nat},room: N.lt(10n,base),
     valid: Big.limbs(coefficient(acc),base),small: N.lt(U32.to_nat(v),10n)) ->
     {Big.value(base,coefficient(F.Dec.push(frac,v,acc))) == Nat.add(Nat.mul(Big.value(base,coefficient(acc)),10n),U32.to_nat(v)) : Nat} &
       Big.limbs(coefficient(F.Dec.push(frac,v,acc)),base):
   F.Dec{+d,+nd,+fs,+seen} = acc
-  link_push(base,frac,v,F.Dec{d,nd,fs,seen},d,{==},{==},push_case(base,d,v,10n,{==},radix,square,valid,small,room))
+  link_push(base,frac,v,F.Dec{d,nd,fs,seen},d,{==},append(d,v),push_case(base,d,v,10n,{==},radix,square,valid,small,room))
 
 type Radix<-base: Nat> is Data:
   Radix{width: {L.pow2(16n) == base : Nat}, square: {L.pow2(32n) == Nat.mul(base,base) : Nat}, room: N.lt(10n,base)}
@@ -116,20 +125,30 @@ def fence(s: String) -> Type:
     case SNil{}: Unit
     case SCon{Chr{c},t}: {F.Rd.is_digit(c) == False{} : Bool}
 
+def delimiter(+t: String,+c: U32,+frac: Bool,+acc: F.Dec) ->
+    {F.Rd.digits.go(t,False{},c,frac,acc) == (SCon{Chr{c},t},acc) : String & F.Dec}:
+  match t:
+    case SNil{}: {==}
+    case SCon{Chr{h},rest}: {==}
+
 def stop(s: String,+frac: Bool,+acc: F.Dec,end: fence(s)) -> {F.Rd.digits(s,frac,acc) == (s,acc) : String & F.Dec}:
   match s:
     case SNil{}: {==}
     case SCon{Chr{+c},+t}:
-      %Equal.sym(Bool,F.Rd.is_digit(c),False{},end) : {F.Txt.if(String & F.Dec,_,
-        u => F.Rd.digits(t,frac,F.Dec.push(frac,U32.sub(c,48),acc)),u => (SCon{Chr{c},t},acc)) == (SCon{Chr{c},t},acc) : String & F.Dec}
-      {==}
+      %Equal.sym(Bool,F.Rd.is_digit(c),False{},end) : {F.Rd.digits.go(t,_,c,frac,acc) == (SCon{Chr{c},t},acc) : String & F.Dec}
+      delimiter(t,c,frac,acc)
+
+def consume(+c: U32,+s: String,+frac: Bool,+acc: F.Dec) ->
+    {F.Rd.digits.go(s,True{},c,frac,acc) == F.Rd.digits(s,frac,F.Dec.push(frac,U32.sub(c,48),acc)) : String & F.Dec}:
+  match s:
+    case SNil{}: {==}
+    case SCon{Chr{d},tail}: {==}
 
 def step(+c: U32,+s: String,+frac: Bool,+acc: F.Dec,ok: {F.Rd.is_digit(c) == True{} : Bool}) ->
     {F.Rd.digits(SCon{Chr{c},s},frac,acc) == F.Rd.digits(s,frac,F.Dec.push(frac,U32.sub(c,48),acc)) : String & F.Dec}:
-  %Equal.sym(Bool,F.Rd.is_digit(c),True{},ok) : {F.Txt.if(String & F.Dec,_,
-    u => F.Rd.digits(s,frac,F.Dec.push(frac,U32.sub(c,48),acc)),u => (SCon{Chr{c},s},acc)) ==
+  %Equal.sym(Bool,F.Rd.is_digit(c),True{},ok) : {F.Rd.digits.go(s,_,c,frac,acc) ==
       F.Rd.digits(s,frac,F.Dec.push(frac,U32.sub(c,48),acc)) : String & F.Dec}
-  {==}
+  consume(c,s,frac,acc)
 
 def magnitude_out(+base: Nat,p: String & F.Dec) -> Nat:
   (s,acc) = p

@@ -17,12 +17,7 @@ def Ready(gs: List<&2, U32>) -> Data:
     case Con{+h, t}:
       +Sigma<H.Text(h, Netip.hex.group(h)), _ => Ready(t)>
 
-def fields(gs: List<&2, U32>) -> List<&2, String>:
-  match gs:
-    case Nil{}:
-      Nil{}
-    case Con{h, t}:
-      Netip.hex.group(h) <> fields(t)
+
 
 def dot() -> Char:
   Chr{46}
@@ -70,14 +65,7 @@ def clean.slash(+gs: List<&2, U32>, h: Ready(gs)) -> Kids(slash(), gs):
       (rd, dot, slash, colon) = tx
       (slash, clean.slash(t, rest))
 
-def clean.colon(+gs: List<&2, U32>, h: Ready(gs)) -> Kids(colon(), gs):
-  match gs:
-    case Nil{}:
-      Unit{}
-    case Con{+x, +t}:
-      (tx, rest) = h
-      (rd, dot, slash, colon) = tx
-      (colon, clean.colon(t, rest))
+
 
 def clean.rest(+gs: List<&2, U32>, h: Kids(slash(), gs)) -> S.Clean(slash(), rest(gs)):
   match gs:
@@ -110,66 +98,3 @@ def clean.gap(+pre: List<&2, U32>, +post: List<&2, U32>, h: Ready(pre), p: Ready
     case Con{+x, +t}:
       clean.before(x <> t, SCon{colon(), plain(post)}, clean.slash(x <> t, h), ({==}, clean.plain(post, clean.slash(post, p))))
 
-def split.plain.go(+tail: List<&2, U32>, +h: U32, c: S.Clean(colon(), Netip.hex.group(h)), r: Kids(colon(), tail)) ->
-  {String.split(plain(h <> tail), colon()) == fields(h <> tail) : List<&2, String>}:
-  match tail:
-    case Nil{}:
-      +x = Netip.hex.group(h)
-      %Equal.sym(String, x ++ SNil{}, x, S.append.nil(x)) : {String.split(_, colon()) == [x] : List<&2, String>}
-      S.split.one(colon(), x, c)
-    case Con{+x, +t}:
-      (head, other) = r
-      S.split.field(colon(), Netip.hex.group(h), plain(x <> t), fields(x <> t), c, {==}, split.plain.go(t, x, head, other))
-
-def parts(gs: List<&2, U32>) -> List<&2, String>:
-  match gs:
-    case Nil{}:
-      [SNil{}]
-    case Con{h, t}:
-      fields(h <> t)
-
-def split.plain(+gs: List<&2, U32>, c: Kids(colon(), gs)) ->
-  {String.split(plain(gs), colon()) == parts(gs) : List<&2, String>}:
-  match gs:
-    case Nil{}:
-      {==}
-    case Con{+x, +t}:
-      (head, other) = c
-      split.plain.go(t, x, head, other)
-
-def split.before(+gs: List<&2, U32>, +s: String, +xs: List<&2, String>, h: Kids(colon(), gs), e: {String.split(s, colon()) == xs : List<&2, String>}) ->
-  {String.split(before(gs, s), colon()) == List.append(&2, String, fields(gs), xs) : List<&2, String>}:
-  match gs:
-    case Nil{}:
-      e
-    case Con{+x, +t}:
-      (head, tail) = h
-      S.split.field(colon(), Netip.hex.group(x), before(t, s), List.append(&2, String, fields(t), xs), head, {==}, split.before(t, s, xs, tail, e))
-
-def gap.parts(pre: List<&2, U32>, +post: List<&2, U32>) -> List<&2, String>:
-  match pre:
-    case Nil{}:
-      SNil{} <> SNil{} <> parts(post)
-    case Con{h, t}:
-      List.append(&2, String, fields(h <> t), SNil{} <> parts(post))
-
-def split.gap(+pre: List<&2, U32>, +post: List<&2, U32>, h: Kids(colon(), pre), p: Kids(colon(), post)) ->
-  {String.split(gap(pre, post), colon()) == gap.parts(pre, post) : List<&2, String>}:
-  match pre:
-    case Nil{}:
-      Equal.cong(List<&2, String>, List<&2, String>, t => SNil{} <> SNil{} <> t, String.split(plain(post), colon()), parts(post), split.plain(post, p))
-    case Con{+x, +t}:
-      +end = Equal.cong(List<&2, String>, List<&2, String>, t => SNil{} <> t, String.split(plain(post), colon()), parts(post), split.plain(post, p))
-      split.before(x <> t, SCon{colon(), plain(post)}, SNil{} <> parts(post), h, end)
-
-def colon.gap(+pre: List<&2, U32>, +post: List<&2, U32>, h: Kids(colon(), pre)) -> {String.contains(gap(pre, post), ":") == True{} : Bool}:
-  match pre:
-    case Nil{}:
-      {==}
-    case Con{+x, +t}:
-      (head, tail) = h
-      S.contains.delimited(colon(), Netip.hex.group(x), before(t, SCon{colon(), plain(post)}), head, {==})
-
-def colon.plain(+x: U32, +y: U32, +t: List<&2, U32>, h: S.Clean(colon(), Netip.hex.group(x))) ->
-  {String.contains(plain(x <> y <> t), ":") == True{} : Bool}:
-  S.contains.delimited(colon(), Netip.hex.group(x), plain(y <> t), h, {==})

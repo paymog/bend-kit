@@ -1,10 +1,14 @@
 import Base
 import ../http2.bend as H
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
-def payload.sum(b: Bytes.Bytes) -> U32:
-  H.with_number(U32, Bytes.get.u32be(b, 0), b => a =>
-    H.with_number(U32, Bytes.get.u32be(b, 4), b => z => (a + z : U32)))
+def payload.low(high: U32, r: Bytes.Bytes & Maybe<&2, U32>) -> U32:
+  (b, low) = r
+  (high + H.number(low) : U32)
+
+def payload.sum(r: Bytes.Bytes & Maybe<&2, U32>) -> U32:
+  (b, high) = r
+  payload.low(H.number(high), Bytes.get.u32be(b, 4))
 
 def one(d: H.Decode) -> U32:
   match d:
@@ -13,7 +17,7 @@ def one(d: H.Decode) -> U32:
     case H.Bad{e}:
       0
     case H.Got{H.Frame{kind, flags, stream, payload}, rest}:
-      payload.sum(payload)
+      payload.sum(Bytes.get.u32be(payload, 0))
 
 def run(n: Nat, +sum: U32) -> U32:
   match n:

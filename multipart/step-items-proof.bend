@@ -1,5 +1,5 @@
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-bytes@0.4.6.0/bytes.bend as B
 import ./multipart.bend as Mp
 
 def append(step: Mp.Step, out: List<&1, Mp.Item>) -> Mp.Step:
@@ -135,8 +135,8 @@ def header_hit(r: B.Bytes & Maybe<&2, U32>, -out: List<&1, Mp.Item>) ->
 def step(st: Mp.Stage, +d: String, +w: U32, buf: B.Bytes, -out: List<&1, Mp.Item>) ->
     {Mp.step(st, d, w, buf, out) == append(Mp.step(st, d, w, buf, Nil{}), out) : Mp.Step}:
   match st:
-    case Mp.Pre{}: pre_hit(B.find(buf, d), w, out)
-    case Mp.Content{}: text_hit(B.find(buf, d), w, out)
+    case Mp.Pre{}: pre_hit(Mp.search(d, buf), w, out)
+    case Mp.Content{}: text_hit(Mp.search(d, buf), w, out)
     case Mp.Heads{}: header_hit(B.find(buf, "\r\n\r\n"), out)
     case Mp.After{}: after_dash(B.starts_with(buf, "--"), out)
     case Mp.End{}: {==}

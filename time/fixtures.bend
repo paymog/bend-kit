@@ -1,7 +1,7 @@
 # Fixed inputs with reference outputs, run as compiled assertions by check.bend.
 import Base
-import bend-kit-int@0.2.0.0/int.bend as Int
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-int@0.3.3.0/int.bend as Int
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import ./pure.bend as Time
 
 def fx.if(same: Bool, name: String, got: String, want: String) -> IO(Unit):
@@ -38,6 +38,10 @@ def ny.of(m: Maybe<&1, Bytes.Bytes>) -> Maybe<&2, Time.Zone>:
 
 def ny() -> Maybe<&2, Time.Zone>:
   ny.of(Bytes.from_hex("545a696632000000000000000000000000000000000000000000000000000000000000000000000100000004ffffb9b0000045535400545a6966320000000000000000000000000000000000000000000000000000000000000300000002000000080000000065472f600000000065ed5a700000000067271160000100ffffb9b00000ffffc7c0010445535400454454000a455354354544542c4d332e322e302c4d31312e312e300a"))
+
+# The New York fixture with a transition count of 2147483647 in its first header.
+def false_count() -> Bool:
+  Maybe.is_none(&2, Time.Zone, ny.of(Bytes.from_hex("545a6966320000000000000000000000000000000000000000000000000000007fffffff0000000100000004ffffb9b0000045535400545a6966320000000000000000000000000000000000000000000000000000000000000300000002000000080000000065472f600000000065ed5a700000000067271160000100ffffb9b00000ffffc7c0010445535400454454000a455354354544542c4d332e322e302c4d31312e312e300a")))
 
 # A slim TZif file with its last explicit transition in November 2007.
 def slim() -> Maybe<&2, Time.Zone>:
@@ -157,6 +161,7 @@ def run.part0() -> IO(Unit):
     # Before the first transition, type 0 holds.
     fx("before_first_transition", show.t6(ny.type(ny(), u(0))), show.t6(Some{Time.Ttype{neg(18000), False{}, "EST"}}))
     fx("slim_2030_winter", show.t6(ny.type(slim(), u(1893456000))), show.t6(Some{Time.Ttype{neg(18000), False{}, "EST"}}))
+    fx("tzif_false_count", Bool.show(false_count()), "True")
     fx("slim_2030_summer", show.t6(ny.type(slim(), u(1909094400))), show.t6(Some{Time.Ttype{neg(14400), True{}, "EDT"}}))
     fx("quoted_julian_leap", show.t6(rule.type("<+03>-3<+04>-4,J60/0,J300/0", u(1961625600))), show.t6(Some{Time.Ttype{u(10800), False{}, "+03"}}))
     fx("quoted_julian_summer", show.t6(rule.type("<+03>-3<+04>-4,J60/0,J300/0", u(1961712000))), show.t6(Some{Time.Ttype{u(14400), True{}, "+04"}}))
@@ -168,4 +173,4 @@ def run.part0() -> IO(Unit):
 def run() -> IO(Unit):
   do IO<Unit>:
     run.part0()
-    IO.print("PASS 34 fixtures")
+    IO.print("PASS 35 fixtures")

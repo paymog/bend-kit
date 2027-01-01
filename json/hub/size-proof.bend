@@ -4,8 +4,8 @@ import bend-mathlib@0.8.0.0/nat.bend as MNat
 import ../value-model.bend as Model
 import ./string-proof.bend as Text
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
-import bend-kit-json@0.7.3.3/json.bend as Json
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-json@0.9.5.0/json.bend as Json
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import ../string-scan-proof.bend as StrScan
 import ./string-scan-proof.bend as StrScan2
 import ../structure-proof.bend as Tr

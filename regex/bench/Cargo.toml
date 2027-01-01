@@ -1,0 +1,12 @@
+[package]
+name = "bend-kit-regex-bench"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+regex = "1"
+
+[[bin]]
+name = "bench"
+path = "bench.rs"

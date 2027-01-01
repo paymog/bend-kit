@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build and run the gateway benchmark; print a markdown table. See README.md."""
-import os, statistics, subprocess, sys
+import os, subprocess, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -54,7 +54,7 @@ def main():
                 sys.exit(f"{name} repetition {len(runs)}: missing timing or checksum: {result}")
             if result[1:] != runs[0][1:]:
                 sys.exit(f"{name} repetition {len(runs)}: checksum mismatch: {result[1:]} != {runs[0][1:]}")
-        times[name] = statistics.median(ms for ms, _ in runs)
+        times[name] = min(ms for ms, _ in runs)
         checks[name] = runs[0][1]
         print(f"ran {name}", file=sys.stderr)
 

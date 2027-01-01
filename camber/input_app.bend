@@ -2,10 +2,10 @@
 import Base
 import ./camber.bend as C
 import ./input.bend as Input
-import bend-kit-http@0.45.1.2/pure.bend as Pure
-import bend-kit-router@0.2.0.0/target.bend as Target
-import bend-kit-json@0.7.3.2/json.bend as J
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-http@0.50.7.0/pure.bend as Pure
+import bend-kit-router@0.3.2.0/target.bend as Target
+import bend-kit-json@0.9.5.0/json.bend as J
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
 type Config is Data:
   Config{journal: String, depth: U32}
@@ -87,7 +87,7 @@ def decode.lookup(params: Map<&2, String>, +query: List<&2, Target.Query>) -> Re
     empty_keys : List<&2, String> <- C.input(~List<&2, String>, ~Unit, Input.query.list(~String, ~(x => Some{x}), query, ""))
     return Lookup{id, limit, tags, empty_keys}
 
-def decode.route(pattern: String, params: Map<&2, String>, query: List<&2, Target.Query>, depth: U32, headers: Map<&2, List<&2, String>>, body: Pure.Body) -> Result<&2, &1, C.Error<Unit>, Domain>:
+def decode.route(pattern: String, params: Map<&2, String>, query: List<&2, Target.Query>, depth: U32, headers: Pure.Headers, body: Pure.Body) -> Result<&2, &1, C.Error<Unit>, Domain>:
   match pattern:
     case "/users/:id": decode.lookup(params, query)
     case "/raw":

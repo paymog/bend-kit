@@ -1,5 +1,6 @@
 import Base
 import ./pure.bend as Http
+import ./head-model.bend as Rules
 import ./driver-cut-proof.bend as Cut
 import ./head-read-proof.bend as Read
 import ./packed-input-proof.bend as Input
@@ -7,7 +8,7 @@ import ./head-driver-proof.bend as Driver
 import ../bytes/search-proof.bend as Search
 import ../bytes/bytes.bend as Local
 import ../bytes/append-proof.bend as Packed
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import ../bits/field-proof.bend as Field
 import bend-mathlib@0.8.0.0/bool.bend as MBool
@@ -17,10 +18,10 @@ def fresh(+head: Bool, +k: U32, +s: String) -> Http.Hs:
   Http.HsSeek{Input.pack(s), 0, k}
 
 def parse(+s: String, +i: U32) -> Http.Frame:
-  Http.parse.res.of(Http.split_at_blank(Read.Text(s, i)), False{}, True{})
+  Rules.res.whole(Read.Text(s, i))
 
 def accepted(+head: Bool, +k: U32, +tail: String, frame: Http.Frame) -> Http.Hs:
-  Http.hs.parsed(head, k, Bytes.from_string(tail), frame)
+  Rules.res.parsed(head, k, Bytes.from_string(tail), frame)
 
 def miss(+head: Bool, +k: U32, +s: String,
     e: {Bytes.find.from(Input.pack(s), Http.head.blank(), 0) == (Input.pack(s), None{}) : Bytes.Bytes & Maybe<&2, U32>}) ->
@@ -49,9 +50,9 @@ def cut(+s: String, +t: String, +i: U32, +head: Bool, +k: U32, +limit: Nat,
   -app = Bytes.append(Input.pack(s), Input.pack(t))
   (Cut.response_hit(a, x, i, head, k, limit, ca, Input.from_bounded(s, limit, sa, fits), fits, room, hit),
    (%Read.append_pack(s, t, limit, size, fits) :
-      {Http.hs.step(head, Http.HsSeek{_, 0, k}) == Http.hs.parsed(head, k, new, parsed) : Http.Hs}
+      {Http.hs.step(head, Http.HsSeek{_, 0, k}) == Rules.res.parsed(head, k, new, parsed) : Http.Hs}
     %Read.visible_suffix(rest, t, limit, budget, fits) :
-      {Http.hs.step(head, Http.HsSeek{app, 0, k}) == Http.hs.parsed(head, k, _, parsed) : Http.Hs}
+      {Http.hs.step(head, Http.HsSeek{app, 0, k}) == Rules.res.parsed(head, k, _, parsed) : Http.Hs}
     Cut.response_append(a, x, b, y, i, head, k, limit, ca, cb, Input.sum_words(s, t, limit, size, fits), fits, room, hit)))
 
 def pending(+f: Nat, +head: Bool, -buf: Bytes.Bytes, +k: U32) ->

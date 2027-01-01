@@ -33,6 +33,34 @@ Before strings, numbers, and keys were `Bytes` (json 0.4.0.0, same machine and B
 
 Versions: Bend 2.0.32, Apple clang 17.0.0, cJSON 1.7.19, rustc 1.91.0, serde_json 1.0.151, Bun 1.3.14, Node 24.0.1, Python 3.14.6.
 
+## Number reads (2026-12-27)
+
+M4 Pro, macOS arm64, Bend 2.0.40. CPU cycles for one call from `/usr/bin/time -l`, best of five runs, with a loop that also makes the number with `Bytes.from_string` (16 cycles). The machine was under load, so cycles are steadier than time.
+
+| call | number | json 0.8.0.0 | json 0.9.0.0 | gain |
+|---|---|---:|---:|---:|
+| `u32` | `1234567` | 79 | 42 | 1.9x |
+| `f32` | `1234567` | 238 | 73 | 3.3x |
+| `f64` | `1234567` | 1766 | 111 | 15.9x |
+| `f64` | `1234.5678` | 2198 | 1114 | 2.0x |
+
+Before 0.9.0.0, each call copied the number into a `String`. Now `u32` reads the bytes, and `f32` converts a sign and at most nine digits directly. `f64` also takes one decimal point: the digits and the power of ten are exact doubles, so one division rounds correctly. In that version, a longer number, or one with an exponent, still went through `F64.read`. The two versions gave the same result for 160,000 generated numbers and 41 edge cases.
+
+### Long decimals (2026-12-27)
+
+The same machine and method. The loop also makes the number with `Bytes.from_string` (75 to 270 cycles).
+
+| `f64` of | json 0.9.0.0 | json 0.9.1.0 | gain |
+|---|---:|---:|---:|
+| `1234.5678` | 1196 | 424 | 2.8x |
+| `40.7127760000` | 3308 | 493 | 6.7x |
+| `1614265330.123456` | 4392 | 595 | 7.4x |
+| `-73.98765432109876` | 4136 | 646 | 6.4x |
+| `6.02214076e23` | 3223 | 364 | 8.9x |
+| `1234567890123456789` | 4759 | 627 | 7.6x |
+
+`F64.read` spent about 220 cycles on the rounding and the rest on its text scan, which makes a new list of digits for each character. `f64` now reads up to 19 significant digits, the point, and the exponent from the bytes into two `U32` words, then calls the same rounding (`F64.Rd.value`). Longer text still goes through `F64.read`. The result was equal to `F64.read` for 136,573 inputs, and to Python `float` for the 123,105 of them that are numbers. The inputs include random decimals, exponents, exact halfway points, and text that is not a number.
+
 ## Packed-word read experiment (2026-09-29)
 
 The parser was not changed. A fresh run on the 1,361,421-byte document measured `parse.bytes` at 5.0 ms before and 5.0 ms after the decision (the same implementation; median of five runs). A native Bend probe summed every input byte with `Bytes.peek`, then summed the same bytes while retaining a word and loading only at four-byte boundaries. Both sums were 72,604,734. Over five warmed runs, the medians were 0.249 ms for `Bytes.peek` and 0.565 ms for the cached-word loop. The entire direct scan cost about 0.25 ms, versus 5.0 ms for parsing; caching added a branch per byte and was slower in isolation. We kept the simpler parser.

@@ -1,7 +1,7 @@
 # Linear-time regular expressions: RE2 syntax, Pike VM, capture groups. Source: https://github.com/paymog/bend-kit/tree/main/regex
 import Base
-import bend-kit-unicode@0.1.0.0/unicode.bend as U
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-unicode@0.1.1.0/unicode.bend as U
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import ./fold.bend as F
 
 # Positions count code points of the String, not octets.
@@ -3596,6 +3596,68 @@ def qa.end.status(st: Qst, a: Array<U32>, +prog: Trie<Inst>, +any: Bool) -> Arra
     case QPlain{st}:
       qa.end.vm(st, a, prog, any)
 
+# All outputs read the first thread and preserve it for the next step.
+def burst.sources(xs: List<&2, Op>) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{Op{src, pc, saves}, rest}:
+      U32.is_eq(src, 0) && burst.sources(rest)
+
+def burst.ok(tr: Tr, +row: U32) -> Bool:
+  match tr:
+    case Tr{next, hit, Con{Op{src, pc, Nil{}}, rest}, False{}}:
+      U32.is_eq(next, row) && U32.is_eq(hit, 0) && U32.is_eq(src, 0) && burst.sources(rest)
+    case _:
+      False{}
+
+def burst.scan(fuel: Nat, keep: Bool, r: Array<U32> & Dc, +prev: U32, +j: U32, +len: U32, +c: U32) -> Array<U32> & U32:
+  match fuel keep:
+    case 1n+f True{}:
+      (a, dc) = r
+      match dc:
+        case DEnd{}:
+          (a, prev)
+        case Dc{d, +w}:
+          +k = (j + w : U32)
+          burst.scan(f, U32.is_eq(d, c), dec(a, len, k), j, k, len, c)
+    case _ _:
+      (a, dc) = r
+      (a, prev)
+
+type Shift is Type:
+  Shift{tab: Array<Tr>, a: Array<U32>, j: U32}
+
+def burst.end(r: Array<U32> & U32, tab: Array<Tr>) -> Shift:
+  (a, j) = r
+  Shift{tab, a, j}
+
+def burst.run(ok: Bool, a: Array<U32>, +j: U32, +len: U32, +c: U32, +d: Dc, +fuel: Nat) -> Array<U32> & U32:
+  match ok:
+    case False{}:
+      (a, j)
+    case True{}:
+      burst.scan(1n+fuel, True{}, (a, d), j, j, len, c)
+
+def burst.read(r: Array<Tr> & Tr, a: Array<U32>, +row: U32, +j: U32, +len: U32, +c: U32, +d: Dc, +fuel: Nat) -> Shift:
+  (tab, tr) = r
+  burst.end(burst.run(burst.ok(tr, row), a, j, len, c, d, fuel), tab)
+
+def burst.if(yes: Bool, tab: Array<Tr>, a: Array<U32>, +row: U32, +j: U32, +len: U32, +c: U32, +d: Dc, +fuel: Nat) -> Shift:
+  match yes:
+    case False{}:
+      Shift{tab, a, j}
+    case True{}:
+      burst.read(Array.get(Tr, tab, ((row * 128) + c : U32)), a, row, j, len, c, d, fuel)
+
+def burst(r: Array<U32> & Dc, tab: Array<Tr>, +row: U32, +j: U32, +len: U32, +c: U32, +cap: U32, +fuel: Nat) -> Shift:
+  (a, +d) = r
+  burst.if(U32.is_lt(c, 128) && U32.is_lt(row, cap) && Maybe.is_some(&2, Char, Dc.char(d)), tab, a, row, j, len, c, d, fuel)
+
+def burst.step(r: Shift, +len: U32, +keys: Trie<List<&2, Ix>>, +n: U32, +id: U32, ar: Ar, +c: U32, +prog: Trie<Inst>, +cfuel: Nat, +init: List<&2, Maybe<&2, U32>>, +start: Maybe<&2, List<&2, Inst>>, +any: Bool, +slots: Nat, +cap: U32) -> Qa:
+  Shift{tab, a, +j} = r
+  qa.step(dec(a, len, j), j, tab, keys, n, id, ar, c, prog, cfuel, init, start, any, slots, cap)
+
 # Each step consumes a byte; after the cache fills, continue in the plain Pike VM.
 def runqa(+fuel: Nat, r: Qa, +len: U32, +prog: Trie<Inst>, +cfuel: Nat, +init: List<&2, Maybe<&2, U32>>, +start: Maybe<&2, List<&2, Inst>>, +asc: Maybe<&2, Asc>, +any: Bool, +slots: Nat, +cap: U32) -> Array<U32> & Maybe<&2, List<&2, Maybe<&2, U32>>>:
   match fuel:
@@ -3614,8 +3676,9 @@ def runqa(+fuel: Nat, r: Qa, +len: U32, +prog: Trie<Inst>, +cfuel: Nat, +init: L
             case QIdle{ar}:
               runqa(f, qa.from(rq.of(rb.idle(asc, a, len, (i + w : U32), c, prog, cfuel, init, start, any), tab, keys, n, cap), ar, init, cap), len, prog, cfuel, init, start, asc, any, slots, cap)
             case QLive{ar}:
-              +j = (i + w : U32)
-              runqa(f, qa.spin(qa.step(dec(a, len, j), j, tab, keys, n, id, ar, c, prog, cfuel, init, start, any, slots, cap), f, len, cap), len, prog, cfuel, init, start, asc, any, slots, cap)
+              +end = (i + w : U32)
+              r = burst(dec(a, len, end), tab, id, end, len, c, cap, f)
+              runqa(f, qa.spin(burst.step(r, len, keys, n, id, ar, c, prog, cfuel, init, start, any, slots, cap), f, len, cap), len, prog, cfuel, init, start, asc, any, slots, cap)
             case QPlain{st}:
               runb(Nat.add(f, 1n), Rb{a, i, Dc{c, w}, st}, len, prog, cfuel, init, start, asc, any)
 

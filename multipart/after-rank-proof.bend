@@ -1,8 +1,9 @@
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-bytes@0.4.6.0/bytes.bend as B
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 import ../bytes/hub-proof.bend as Hub
+import ../bytes/find-proof.bend as Block
 import ../lemmas/array.bend as Tree
 import ./multipart.bend as Mp
 import ./packed-append-proof.bend as Bytes
@@ -55,7 +56,7 @@ def after(has_dash: Bool, +v: Bytes.View, +d: String, +dlen: U32, out: List<&1, 
       +k : String = "\r\n"
       %Equal.sym(B.Bytes & Bool, B.starts_with(Bytes.wire(p), "--"), (Bytes.wire(p), False{}), source) :
         Rank.Outcome<Mp.after.dash(_, out), Rank.rank(Mp.After{}, p), bound>
-      line(Hub.find_from_tree(n, t, k, 0), p, out, bound, valid, room, wide, Hub.find_from_bridge(n, t, k, 0))
+      line(Hub.find_from_tree(n, t, k, 0), p, out, bound, valid, room, wide, Block.find_bridge(n, t, k))
     case True{}:
       %Equal.sym(Mp.Step, Mp.step(Mp.After{}, d, dlen, Bytes.wire(v), out), Mp.More{Mp.End{}, B.new(0), out}, Frame.after_close(v, d, dlen, out, source)) :
         Rank.Outcome<_, Rank.rank(Mp.After{}, v), bound>

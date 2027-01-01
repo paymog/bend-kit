@@ -2,14 +2,14 @@
 import Base
 import ./gateway.bend as G
 import bend-kit-authz@0.1.0.0/authz.bend as Az
-import bend-kit-resources@0.1.0.0/resources.bend as Res
-import bend-kit-cache@0.3.2.0/cache.bend as Cache
-import bend-kit-camber@0.19.2.3/camber.bend as C
-import bend-kit-http@0.45.1.2/pure.bend as H
-import bend-kit-hairpin@0.19.1.1/hairpin.bend as Hairpin
+import bend-kit-resources@0.1.0.1/resources.bend as Res
+import bend-kit-cache@0.5.2.0/cache.bend as Cache
+import bend-kit-camber@0.24.1.0/camber.bend as C
+import bend-kit-http@0.50.7.0/pure.bend as H
+import bend-kit-hairpin@0.23.4.0/hairpin.bend as Hairpin
 import bend-kit-retry@0.3.0.0/retry.bend as Retry
-import bend-kit-time@0.3.0.6/time.bend as Time
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-time@0.6.4.0/time.bend as Time
+import bend-kit-bytes@0.4.6.0/bytes.bend as B
 
 # One operation on the shared gate. OpPeek reports the units lent.
 type Op is Data:
@@ -126,24 +126,27 @@ def present(value: String) -> Maybe<&2, String>:
     case other:
       Some{other}
 
-def split(s: String, cur: String) -> List<&2, String>:
+def has_comma(s: String) -> Bool:
   match s:
-    case SNil{}:
-      [cur]
-    case SCon{Chr{44}, rest}:
-      cur <> split(rest, "")
-    case SCon{c, rest}:
-      split(rest, cur ++ SCon{c, SNil{}})
+    case SNil{}: False{}
+    case SCon{Chr{44}, rest}: True{}
+    case SCon{h, rest}: has_comma(rest)
+
+# Keep a single role intact. Multiple roles split on every comma, including empty fields.
+def role_list(many: Bool, value: String) -> List<&2, String>:
+  match many:
+    case False{}: [value]
+    case True{}: String.split(value, ',')
 
 def roles(value: String) -> Maybe<&2, List<&2, String>>:
   match value:
     case "":
       None{}
-    case other:
-      Some{split(other, "")}
+    case +other:
+      Some{role_list(has_comma(other), other)}
 
 # x-subject and x-roles stand for a verified identity; verify it first (for example with jwt).
-def request(method: String, target: String, +headers: Map<&2, List<&2, String>>) -> Az.Request:
+def request(method: String, target: String, +headers: H.Headers) -> Az.Request:
   Az.Request{present(H.header(headers, "x-subject")), roles(H.header(headers, "x-roles")), None{}, method, target}
 
 # Readers may read. A suspended role always denies.
@@ -153,8 +156,8 @@ def readers() -> Az.Policy:
 # Response
 # --------
 
-def plain(+status: U32, +cache: String, body: String) -> H.Res:
-  H.Res{status, H.set(H.empty(), "x-cache", cache), H.from_string(body)}
+def plain(status: U32, cache: String, body: String) -> H.Res:
+  H.Res{status, H.own("x-cache", cache, H.empty()), H.from_string(body)}
 
 def entry.res(e: Cache.Entry<String>) -> H.Res:
   match e:
@@ -247,7 +250,7 @@ def began(out: C.Outcome<String, Reply>, client: Hairpin.Client, +store: C.Conte
 # One clock reading per request, in monotonic ms, for both the cache and the retry budget.
 def run(action: Action, client: Hairpin.Client, config: Config, selected: C.Match<C.Policy<String>>, req: H.Req) -> IO(Hairpin.Client & Result<&2, &1, C.Error<String>, H.Res>):
   Config{+store, policy, attempts, deadline} = config
-  H.Req{method, +target, +headers, body} = req
+  H.Req{method, +target, headers, body} = req
   do IO<Hairpin.Client & Result<&2, &1, C.Error<String>, H.Res>>:
     +now : Nat <- Time.mono.ms()
     out : C.Outcome<String, Reply> <- call(store, OpBegin{policy, request(method, target, headers), target, now})

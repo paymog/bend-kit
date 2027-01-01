@@ -64,7 +64,7 @@ def mul.top(+r: Nat,+cap: Nat,+env: K.Settings<r,cap>,+xs: M.Limbs,+m: U32,+c: U
         lt.right(0n,n,M.value(r,out),Equal.sym(Nat,M.value(r,out),n,eq),nonzero))
 
 def scale.out(z: Bool,+xs: M.Limbs,+m: U32) -> M.Limbs:
-  B.Mag.if(M.Limbs,z,u => Nil{},u => B.Mag.mul1(xs,m,0))
+  B.Mag.scale.go(z,xs,m)
 
 def top.case(z: Bool,+r: Nat,+cap: Nat,env: K.Settings<r,cap>,+xs: M.Limbs,+m: U32,
   e: {U32.is_zero(m) == z : Bool},+h: N.lt(0n,r),hm: N.lt(U32.to_nat(m),r),dx: M.digits(10000,xs),tx: M.top.ok(xs)) -> M.top.ok(scale.out(z,xs,m)):

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"mime/multipart"
+	"os"
 	"time"
 )
 
@@ -35,7 +36,34 @@ func must(err error) {
 	}
 }
 
+func decode(raw []byte) (names, bodies [][]byte) {
+	r := multipart.NewReader(bytes.NewReader(raw), B)
+	for {
+		p, err := r.NextPart()
+		if err == io.EOF {
+			return
+		}
+		must(err)
+		b, err := io.ReadAll(p)
+		must(err)
+		names, bodies = append(names, []byte(p.FormName())), append(bodies, b)
+	}
+}
+
+func sum(names, bodies [][]byte) uint32 {
+	h, n := uint32(0), 0
+	for i := range names {
+		h = chk(chk(h, names[i]), bodies[i])
+		n += len(names[i]) + len(bodies[i])
+	}
+	return h + uint32(n)
+}
+
 func main() {
+	if os.Args[1] == "small" {
+		smallForm()
+		return
+	}
 	data := blob()
 
 	t0 := time.Now()
@@ -54,26 +82,29 @@ func main() {
 	must(w.Close())
 	t := ms(t0)
 	out := buf.Bytes()
-	fmt.Printf("encode\t%.3f\t%d\n", t, chk(0, out)+uint32(len(out)))
+	if os.Args[1] == "encode" {
+		fmt.Printf("encode\t%.3f\t%d\n", t, chk(0, out)+uint32(len(out)))
+		return
+	}
 
 	t0 = time.Now()
-	r := multipart.NewReader(bytes.NewReader(out), B)
-	var names, bodies [][]byte
-	for {
-		p, err := r.NextPart()
-		if err == io.EOF {
-			break
-		}
-		must(err)
-		b, err := io.ReadAll(p)
-		must(err)
-		names, bodies = append(names, []byte(p.FormName())), append(bodies, b)
-	}
+	names, bodies := decode(out)
 	t = ms(t0)
-	h, n := uint32(0), 0
-	for i := range names {
-		h = chk(chk(h, names[i]), bodies[i])
-		n += len(names[i]) + len(bodies[i])
+	fmt.Printf("decode\t%.3f\t%d\n", t, sum(names, bodies))
+}
+
+func smallForm() {
+	var small bytes.Buffer
+	w := multipart.NewWriter(&small)
+	must(w.SetBoundary(B))
+	for i := range 8 {
+		must(w.WriteField(fmt.Sprintf("field%d", i), fmt.Sprintf("value %d", i)))
 	}
-	fmt.Printf("decode\t%.3f\t%d\n", t, h+uint32(n))
+	must(w.Close())
+	t0 := time.Now()
+	acc := uint32(0)
+	for range 1000 {
+		acc += sum(decode(small.Bytes()))
+	}
+	fmt.Printf("small\t%.3f\t%d\n", ms(t0), acc)
 }

@@ -52,7 +52,8 @@ def merge_all(~A: Data, ~le: A -> A -> Bool, -P: A -> Data, +fuel: Nat, +a: H.He
         case H.HNode{na, x, al, ar} H.HNode{nb, y, bl, br}:
           I.Both{ex, I.Both{eal, ear}} = ea
           I.Both{ey, I.Both{ebl, ebr}} = eb
-          split(c => all_heap(A, P, H.HNode{Nat.add(na, nb), Bool.pick(A, c, x, y), H.Heap.merge.go(~A, ~le, f, Bool.pick(H.Heap<A>, c, ar, br), Bool.pick(H.Heap<A>, c, H.HNode{nb, y, bl, br}, H.HNode{na, x, al, ar})), Bool.pick(H.Heap<A>, c, al, bl)}), le(x, y),
+          split(c => all_heap(A, P, H.Heap.merge.step(~A, ~le, 1n+f,
+            H.Heap.order.roots(A, c, na, x, al, ar, nb, y, bl, br))), le(x, y),
             e => I.Both{ex, I.Both{merge_all(~A, ~le, P, f, ar, H.HNode{nb, y, bl, br}, ear, I.Both{ey, I.Both{ebl, ebr}}), eal}},
             e => I.Both{ey, I.Both{merge_all(~A, ~le, P, f, br, H.HNode{na, x, al, ar}, ebr, I.Both{ex, I.Both{eal, ear}}), ebl}})
 
@@ -83,7 +84,8 @@ def merge_ordered(~A: Data, ~le: A -> A -> Bool, ~trans: Trans(~A, ~le), ~total:
         case H.HNode{na, x, al, ar} H.HNode{nb, y, bl, br}:
           I.Both{I.Both{xal, xar}, I.Both{oal, oar}} = ea
           I.Both{I.Both{ybl, ybr}, I.Both{obl, obr}} = eb
-          split(c => ordered(~A, ~le, H.HNode{Nat.add(na, nb), Bool.pick(A, c, x, y), H.Heap.merge.go(~A, ~le, f, Bool.pick(H.Heap<A>, c, ar, br), Bool.pick(H.Heap<A>, c, H.HNode{nb, y, bl, br}, H.HNode{na, x, al, ar})), Bool.pick(H.Heap<A>, c, al, bl)}), le(x, y),
+          split(c => ordered(~A, ~le, H.Heap.merge.step(~A, ~le, 1n+f,
+            H.Heap.order.roots(A, c, na, x, al, ar, nb, y, bl, br))), le(x, y),
             +e => I.Both{I.Both{merge_all(~A, ~le, bound(~A, ~le, x), f, ar, H.HNode{nb, y, bl, br}, xar, I.Both{e, I.Both{below_trans(~A, ~le, ~trans, bl, x, y, e, ybl), below_trans(~A, ~le, ~trans, br, x, y, e, ybr)}}), xal}, I.Both{merge_ordered(~A, ~le, ~trans, ~total, f, ar, H.HNode{nb, y, bl, br}, oar, I.Both{I.Both{ybl, ybr}, I.Both{obl, obr}}), oal}},
             e => (
               +e = total( x, y, e)

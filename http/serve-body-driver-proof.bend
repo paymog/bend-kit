@@ -1,5 +1,6 @@
 import Base
 import ./pure.bend as Http
+import ./head-model.bend as Rules
 import ./chunk-proof.bend as Chunk
 import ./chunk-server-next-proof.bend as Wire
 import ./chunk-server-proof.bend as Server
@@ -14,7 +15,7 @@ import ./serve-proof.bend as Serve
 import ../bytes/append-proof.bend as Packed
 import ../bytes/canonical-model.bend as Model
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 
@@ -49,7 +50,7 @@ def tree_view(a: Array<U32>) -> TreeView<a>:
       node_view(l, r, tree_view(l), tree_view(r))
 
 def Fields() -> Data:
-  Map<&2, List<&2, String>>
+  Http.Headers
 
 def req(+method: String, +path: String, +headers: Fields(), +n: U32, +t: Tree.Tree<U32>) -> Http.Req:
   Http.Req{method, path, headers, Head.Buf(n, t)}
@@ -114,8 +115,8 @@ def content_length(length: Maybe<&2, U32>, +s: String, +xs: Serve.Pieces(), +max
 
 def framed(+te: Bool, +s: String, +xs: Serve.Pieces(), +max: Nat, +cap: U32, +v11: Bool, +method: String, +path: String, +h: Fields(),
     +n: U32, +t: Tree.Tree<U32>, +limit: Nat, fits: MNat.le(limit, Lemmas.pow2(32n)), bound: Input.TextBound(Join(s, xs), limit)) ->
-    {Http.sv.frame.go(xs, max, cap, Http.sv.frame(max, req(method, path, h, n, t), v11, Bytes.from_string(s), te)) ==
-      Http.sv.frame.go(Nil{}, max, cap, Http.sv.frame(max, req(method, path, h, n, t), v11, Bytes.from_string(Join(s, xs)), te)) : Serve.Answer()}:
+    {Http.sv.frame.go(xs, max, cap, Rules.frame(max, req(method, path, h, n, t), v11, Bytes.from_string(s), te)) ==
+      Http.sv.frame.go(Nil{}, max, cap, Rules.frame(max, req(method, path, h, n, t), v11, Bytes.from_string(Join(s, xs)), te)) : Serve.Answer()}:
   match te:
     case True{}:
       chunked(s, xs, max, cap, v11, method, path, h, n, t, limit, fits, bound)
@@ -123,22 +124,22 @@ def framed(+te: Bool, +s: String, +xs: Serve.Pieces(), +max: Nat, +cap: U32, +v1
       content_length(Http.parse_u32(Http.header(h, "content-length")), s, xs, max, cap, v11, method, path, h, n, t, limit, fits, bound)
 
 def Parsed(+s: String, +xs: Serve.Pieces(), +max: Nat, +cap: U32, +v11: Bool, -g: Http.Got) -> Type:
-  {Http.sv.frame.go(xs, max, cap, Http.sv.parsed(max, v11, Bytes.from_string(s), g)) ==
-    Http.sv.frame.go(Nil{}, max, cap, Http.sv.parsed(max, v11, Bytes.from_string(Join(s, xs)), g)) : Serve.Answer()}
+  {Http.sv.frame.go(xs, max, cap, Rules.parsed(max, v11, Bytes.from_string(s), g)) ==
+    Http.sv.frame.go(Nil{}, max, cap, Rules.parsed(max, v11, Bytes.from_string(Join(s, xs)), g)) : Serve.Answer()}
 
 def head(+s: String, +xs: Serve.Pieces(), +max: Nat, +cap: U32, +v11: Bool, +method: String, +path: String, +h: Fields(),
     +n: U32, +t: Tree.Tree<U32>, +limit: Nat, fits: MNat.le(limit, Lemmas.pow2(32n)), bound: Input.TextBound(Join(s, xs), limit)) ->
     Parsed(s, xs, max, cap, v11, Http.GotHead{req(method, path, h, n, t)}):
-  +expect = Http.sv.expects(v11, h)
+  +expect = Rules.expects(v11, h)
   +te = Http.has_header(h, "transfer-encoding")
   -r = req(method, path, h, n, t)
-  -l = Http.sv.frame(max, r, v11, Bytes.from_string(s), te)
-  -r0 = Http.sv.frame(max, r, v11, Bytes.from_string(Join(s, xs)), te)
+  -l = Rules.frame(max, r, v11, Bytes.from_string(s), te)
+  -r0 = Rules.frame(max, r, v11, Bytes.from_string(Join(s, xs)), te)
   %Equal.sym(Serve.Answer(), Http.sv.frame.go(xs, max, cap, Http.sv.cont(expect, l)), Http.sv.frame.go(xs, max, cap, l),
-      Serve.cont(xs, max, cap, expect, Http.sv.frame(max, req(method, path, h, n, t), v11, Bytes.from_string(s), te))) :
+      Serve.cont(xs, max, cap, expect, Rules.frame(max, req(method, path, h, n, t), v11, Bytes.from_string(s), te))) :
     {_ == Http.sv.frame.go(Nil{}, max, cap, Http.sv.cont(expect, r0)) : Serve.Answer()}
   %Equal.sym(Serve.Answer(), Http.sv.frame.go(Nil{}, max, cap, Http.sv.cont(expect, r0)), Http.sv.frame.go(Nil{}, max, cap, r0),
-      Serve.cont(Nil{}, max, cap, expect, Http.sv.frame(max, req(method, path, h, n, t), v11, Bytes.from_string(Join(s, xs)), te))) :
+      Serve.cont(Nil{}, max, cap, expect, Rules.frame(max, req(method, path, h, n, t), v11, Bytes.from_string(Join(s, xs)), te))) :
     {Http.sv.frame.go(xs, max, cap, l) == _ : Serve.Answer()}
   framed(te, s, xs, max, cap, v11, method, path, h, n, t, limit, fits, bound)
 

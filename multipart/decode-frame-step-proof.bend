@@ -1,8 +1,9 @@
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-bytes@0.4.6.0/bytes.bend as B
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 import ./multipart.bend as Mp
+import ./scan-proof.bend as Scan
 import ./packed-append-proof.bend as Bytes
 import ./packed-slice-proof.bend as Slice
 import ./parser-step-proof.bend as Step
@@ -13,7 +14,8 @@ def pre_open(+v: Bytes.View, +delim: String, +dlen: U32, +i: U32, -out: List<&1,
     {Mp.step(Mp.Pre{}, delim, dlen, Bytes.wire(v), out) ==
       Mp.More{Mp.After{}, Bytes.wire(Slice.slice(v, U32.add(i, dlen), 4294967295)), out} : Mp.Step}:
   +j = U32.add(i, dlen)
-  %Equal.sym(B.Bytes & Maybe<&2, U32>, B.find(Bytes.wire(v), delim), (Bytes.wire(v), Some{i}), found) :
+  %Equal.sym(B.Bytes & Maybe<&2, U32>, Mp.search(delim, Bytes.wire(v)), (Bytes.wire(v), Some{i}),
+      Equal.trans(B.Bytes & Maybe<&2, U32>, Mp.search(delim, Bytes.wire(v)), B.find(Bytes.wire(v), delim), (Bytes.wire(v), Some{i}), Scan.find(delim, Bytes.wire(v)), found)) :
     {Mp.pre.hit(dlen, _, out) == Mp.More{Mp.After{}, Bytes.wire(Slice.slice(v, j, 4294967295)), out} : Mp.Step}
   %Equal.sym(B.Bytes & U32, Mp.suffix.at(Bytes.wire(v), i, dlen), (Bytes.wire(v), 0), ok) :
     {Mp.pre.kind(_, i, dlen, out) == Mp.More{Mp.After{}, Bytes.wire(Slice.slice(v, j, 4294967295)), out} : Mp.Step}
@@ -66,7 +68,8 @@ def body(+v: Bytes.View, +delim: String, +dlen: U32, +i: U32, -out: List<&1, Mp.
         Con{Mp.Tail{}, Mp.emit(U32.is_eq(i, 0), Bytes.wire(Slice.slice(v, 0, i)), out)}} : Mp.Step}:
   +j = U32.add(i, dlen)
   -next : List<&1, Mp.Item> = Con{Mp.Tail{}, Mp.emit(U32.is_eq(i, 0), Bytes.wire(Slice.slice(v, 0, i)), out)}
-  %Equal.sym(B.Bytes & Maybe<&2, U32>, B.find(Bytes.wire(v), delim), (Bytes.wire(v), Some{i}), found) :
+  %Equal.sym(B.Bytes & Maybe<&2, U32>, Mp.search(delim, Bytes.wire(v)), (Bytes.wire(v), Some{i}),
+      Equal.trans(B.Bytes & Maybe<&2, U32>, Mp.search(delim, Bytes.wire(v)), B.find(Bytes.wire(v), delim), (Bytes.wire(v), Some{i}), Scan.find(delim, Bytes.wire(v)), found)) :
     {Mp.text.hit(dlen, _, out) == Mp.More{Mp.After{}, Bytes.wire(Slice.slice(v, j, 4294967295)), next} : Mp.Step}
   %Equal.sym(B.Bytes & U32, Mp.suffix.at(Bytes.wire(v), i, dlen), (Bytes.wire(v), 0), ok) :
     {Mp.text.kind(_, i, dlen, out) == Mp.More{Mp.After{}, Bytes.wire(Slice.slice(v, j, 4294967295)), next} : Mp.Step}

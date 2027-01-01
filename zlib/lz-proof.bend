@@ -5,7 +5,7 @@ import ./encode.bend as Encode
 import ./out-proof.bend as O
 import ../lemmas/array.bend as Tree
 import ../bytes/append-proof.bend as Packed
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 
@@ -110,6 +110,19 @@ def mbest(+x: Hp, +i: U32, +q: U32, +max: U32, +blen: U32, +bdist: U32, +len: U3
       +c2 = Tree.read(U32, p, U32.and(q, 32767))
       ChM{Hp{h, p}, i, c2, max, bl, Bool.pick(U32, more, (i - q : U32), bdist), Z.ch.ok(i, c2, max, bl)}
 
+def probe(+s: Tree.Tree<U32>, +i: U32, +q: U32, +max: U32, +blen: U32) -> Nat:
+  Bool.pick(Nat, U32.is_eq(pk(s, (i + blen : U32)), pk(s, (q + blen : U32))), Z.bits(max), 0n)
+
+def probe_eq(+s: Tree.Tree<U32>, +h: Tree.Tree<U32>, +p: Tree.Tree<U32>, +i: U32, +q: U32, +max: U32, +blen: U32) -> {Z.ch.read(Z.lz.at(lzr(s, h, p), (i + blen : U32)), i, q, max, blen) == (lzr(s, h, p), mml(probe(s, i, q, max, blen), s, i, q, 0, True{})) : Z.Lz & U32}:
+  -L : Z.Lz = lzr(s, h, p)
+  +a = (i + blen : U32)
+  +b = (q + blen : U32)
+  +k = probe(s, i, q, max, blen)
+  -R : Z.Lz & U32 = (L, mml(k, s, i, q, 0, True{}))
+  %Equal.sym(Z.Lz & U32, Z.lz.at(L, a), (L, pk(s, a)), at_eq(s, h, p, a)) : {Z.ch.read(_, i, q, max, blen) == R : Z.Lz & U32}
+  %Equal.sym(Z.Lz & U32, Z.lz.at(L, b), (L, pk(s, b)), at_eq(s, h, p, b)) : {Z.ch.test(_, pk(s, a), i, q, max) == R : Z.Lz & U32}
+  ml_eq(k, s, h, p, i, q, 0, True{})
+
 def mch(fuel: Nat, +s: Tree.Tree<U32>, st: ChM) -> ChM:
   match fuel:
     case 0n:
@@ -120,7 +133,7 @@ def mch(fuel: Nat, +s: Tree.Tree<U32>, st: ChM) -> ChM:
           match go:
             case True{}:
               +q = (c - 1 : U32)
-              mch(f, s, mbest(x, i, q, max, blen, bdist, mml(Z.bits(max), s, i, q, 0, True{})))
+              mch(f, s, mbest(x, i, q, max, blen, bdist, mml(probe(s, i, q, max, blen), s, i, q, 0, True{})))
             case False{}:
               ChM{x, i, c, max, blen, bdist, False{}}
 
@@ -136,12 +149,12 @@ def ch_eq(fuel: Nat, +s: Tree.Tree<U32>, st: ChM) -> {Z.ch.go(fuel, chr(s, st)) 
               match go:
                 case True{}:
                   +q = (c - 1 : U32)
-                  +len = mml(Z.bits(max), s, i, q, 0, True{})
+                  +len = mml(probe(s, i, q, max, blen), s, i, q, 0, True{})
                   +more = U32.is_lt(blen, len)
                   +bl = Bool.pick(U32, more, len, blen)
                   +bd = Bool.pick(U32, more, (i - q : U32), bdist)
                   -RHS : Z.Ch = chr(s, mch(f, s, mbest(Hp{h, p}, i, q, max, blen, bdist, len)))
-                  %Equal.sym(Z.Lz & U32, Z.ml.go(Z.bits(max), Z.Ml{lzr(s, h, p), i, q, 0, True{}}), (lzr(s, h, p), len), ml_eq(Z.bits(max), s, h, p, i, q, 0, True{})) : {Z.ch.go(f, Z.ch.best(_, i, q, max, blen, bdist)) == RHS : Z.Ch}
+                  %Equal.sym(Z.Lz & U32, Z.ch.read(Z.lz.at(lzr(s, h, p), (i + blen : U32)), i, q, max, blen), (lzr(s, h, p), len), probe_eq(s, h, p, i, q, max, blen)) : {Z.ch.go(f, Z.ch.best(_, i, q, max, blen, bdist)) == RHS : Z.Ch}
                   %Tree.tree_get(U32, p, U32.and(q, 32767)) : {Z.ch.go(f, Z.ch.next(_, Tree.reify(U32, s), Tree.reify(U32, h), i, max, bl, bd)) == RHS : Z.Ch}
                   ch_eq(f, s, mbest(Hp{h, p}, i, q, max, blen, bdist, len))
                 case False{}:

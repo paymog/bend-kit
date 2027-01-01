@@ -1,10 +1,10 @@
 # JSON Web Tokens: HS256/384/512, RS256, and ES256 compact JWS sign and verify, claim checks, and JWKS keys over Hairpin. Source: https://github.com/paymog/bend-kit/tree/main/jwt
 import Base
-import bend-kit-crypto@0.2.3.0/crypto.bend as Crypto
-import bend-kit-hairpin@0.19.1.1/hairpin.bend as Hairpin
-import bend-kit-http@0.45.1.2/pure.bend as HttpPure
-import bend-kit-json@0.7.3.2/json.bend as Json
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-crypto@0.2.5.0/crypto.bend as Crypto
+import bend-kit-hairpin@0.23.4.0/hairpin.bend as Hairpin
+import bend-kit-http@0.50.7.0/pure.bend as HttpPure
+import bend-kit-json@0.9.5.0/json.bend as Json
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import ./pure.bend as Pure
 
 # RFC 7519 JWTs as RFC 7515 compact JWS. A token is ASCII text; header and claims are JSON objects.
@@ -374,9 +374,6 @@ def parse.claims(hb: Bytes.Bytes, r: Bytes.Bytes & Bytes.Bytes, input: Bytes.Byt
 
 def parse.segs(h: Maybe<&1, Bytes.Bytes>, c: Maybe<&1, Bytes.Bytes>, s: Maybe<&1, Bytes.Bytes>, input: Bytes.Bytes) -> Result<&1, &1, Err, Parts>:
   result.err.parts.from.pure(Pure.parse.segs(h, c, s, input))
-
-def parse.split(xs: List<&2, String>) -> Result<&1, &1, Err, Parts>:
-  result.err.parts.from.pure(Pure.parse.split(xs))
 
 # Three strict base64url segments, the first two JSON objects with no repeated names.
 def parse(token: String) -> Result<&1, &1, Err, Parts>:

@@ -85,18 +85,6 @@ def W2.nz(w: W2) -> Bool:
     case W2{hi, lo}:
       Bool.not(Bool.and(U32.is_zero(hi), U32.is_zero(lo)))
 
-def W2.bit.at(low: Bool, n: U32, hi: U32, lo: U32) -> U32:
-  match low:
-    case True{}:
-      ((lo >> U32.to_nat(n)) .&. 1 : U32)
-    case False{}:
-      ((hi >> U32.to_nat((n - 32 : U32))) .&. 1 : U32)
-
-def W2.bit(w: W2, +n: U32) -> U32:
-  match w:
-    case W2{hi, lo}:
-      W2.bit.at(U32.is_lt(n, 32), n, hi, lo)
-
 def W2.ge.eq(eq: Bool, al: U32, bl: U32) -> Bool:
   match eq:
     case False{}:
@@ -447,46 +435,49 @@ def mul.acc(p00: W2, p01: W2, p10: W2, p11: W2) -> W4:
 def mul.wide(+xh: U32, +xl: U32, +yh: U32, +yl: U32) -> W4:
   mul.acc(mul32(xl, yl), mul32(xl, yh), mul32(xh, yl), mul32(xh, yh))
 
-def div.bit.small(small: Bool, idx: U32, ma: W2) -> U32:
-  match small:
-    case True{}:
-      0
-    case False{}:
-      W2.bit(ma, (idx - 116 : U32))
+def div.product(hi: U32, low: W2) -> W2:
+  match low:
+    case W2{carry, l}: W2{(hi + carry : U32), l}
 
-def div.bit(+p: Nat, ma: W2) -> U32:
-  div.bit.small(U32.is_lt(U32.from_nat(p), 116), U32.from_nat(p), ma)
+def div.times(+digit: U32, d: W2) -> W2:
+  match d:
+    case W2{h, l}: div.product((digit * h : U32), mul32(digit, l))
 
-def div.ge(ge: Bool, rem: W2, q: W4, mb: W2) -> Step:
+def div.correct(ge: Bool, r: W2, d: W2, q: W4, digit: U32) -> Step:
   match ge:
-    case True{}:
-      Step{W2.sub(rem, mb), W4.set0(q)}
-    case False{}:
-      Step{rem, q}
+    case False{}: Step{r, W4.add(q, W4{0, 0, 0, digit})}
+    case True{}: Step{W2.sub(r, d), W4.add(q, W4{0, 0, 0, (digit + 1 : U32)})}
 
-def div.rem(+rem: W2, q: W4, +mb: W2) -> Step:
-  div.ge(W2.ge(rem, mb), rem, q, mb)
+def div.trial(+r: W2, +d: W2, q: W4, digit: U32) -> Step:
+  div.correct(W2.ge(r, d), r, d, q, digit)
 
-def div.advance(p: Nat, st: Step, mb: W2, ma: W2) -> Step:
+def div.digit(x: W2, +d: W2, q: W4, +digit: U32) -> Step:
+  div.trial(W2.sub(x, div.times(digit, d)), d, q, digit)
+
+# Rounding the denominator up to the next word makes the estimate at most one short.
+def div.estimate(x: W2, d: W2) -> U32:
+  match x d:
+    case W2{h, _} W2{v, _}: (h / (v + 1) : U32)
+
+def div.take(+x: W2, +d: W2, q: W4) -> Step:
+  div.digit(x, d, q, div.estimate(x, d))
+
+def div.advance(st: Step, d: W2, +k: U32) -> Step:
   match st:
-    case Step{rem, q}:
-      div.rem(W2.shl1(rem, div.bit(p, ma)), W4.shl1(q), mb)
+    case Step{r, q}: div.take(W2.shl(r, k), d, W4.shl(q, k))
 
 def div.finish(st: Step) -> W4 & Bool:
   match st:
     case Step{rem, q}:
       (q, W2.nz(rem))
 
-def div.go(k: Nat, st: Step, +mb: W2, +ma: W2) -> W4 & Bool:
+def div.go(k: Nat, st: Step, +mb: W2) -> W4 & Bool:
   match k:
-    case 0n:
-      div.finish(st)
-    case 1n+p:
-      +q = p
-      div.go(q, div.advance(q, st, mb, ma), mb, ma)
+    case 0n: div.finish(st)
+    case 1n+p: div.go(p, div.advance(st, mb, 11), mb)
 
-def div.q(ma: W2, mb: W2) -> W4 & Bool:
-  div.go(169n, Step{W2{0, 0}, W4{0, 0, 0, 0}}, mb, ma)
+def div.q(ma: W2, +mb: W2) -> W4 & Bool:
+  div.go(10n, div.advance(Step{ma, W4{0, 0, 0, 0}}, mb, 6), mb)
 
 def round.sub(sub: Bool, sign: U32, exp: U32, sh: U32, sl: U32) -> F64:
   match sub:
@@ -785,6 +776,56 @@ def F64.add(a: F64, b: F64) -> F64:
     case F64{+ah, +al} F64{+bh, +bl}:
       add.both(F64{ah, al}, F64{bh, bl}, unpack(ah, al), unpack(bh, bl))
 
+def F64.parts(x: F64) -> Parts:
+  match x:
+    case F64{h, l}: unpack(h, l)
+
+def Parts.finish(acc: Parts) -> F64:
+  match acc:
+    case Parts{Nan{}, _, _, _}: F64.nan()
+    case Parts{Inf{}, s, _, _}: F64.inf.sign(s)
+    case Parts{Fin{}, s, e, W2{h, l}}: round.pack(s, e, h, l)
+
+def Parts.round(exact: Bool, s: U32, e: U32, h: U32, l: U32, tail: U32) -> Parts:
+  match exact:
+    case True{}: Parts{Fin{}, s, e, W2{h, l}}
+    case False{}: F64.parts(norm.go(Norm{s, e, W4{h, l, tail, 0}, False{}}))
+
+def Parts.high(s: U32, e: U32, +h: U32, l: U32, +tail: U32) -> Parts:
+  Parts.round(Bool.and(U32.is_lt(h, 2097152), U32.is_zero(tail)), s, e, h, l, tail)
+
+def Parts.aligned(s: U32, e: U32, ah: U32, +al: U32, bh: U32, bl: U32, tail: U32) -> Parts:
+  +l = (al + bl : U32)
+  Parts.high(s, e, (ah + bh + u01(U32.is_lt(l, al)) : U32), l, tail)
+
+# An exponent gap below 32 puts every discarded bit in a single guard word.
+def Parts.near(zero: Bool, s: U32, e: U32, a: W2, b: W2, +gap: U32) -> Parts:
+  match zero a b:
+    case True{} W2{ah, al} W2{bh, bl}: Parts.aligned(s, e, ah, al, bh, bl, 0)
+    case False{} W2{ah, al} W2{+bh, +bl}:
+      +k = U32.to_nat(gap)
+      +j = U32.to_nat((32 - gap : U32))
+      Parts.aligned(s, e, ah, al, (bh >> k : U32), ((bh << j) .|. (bl >> k) : U32), (bl << j : U32))
+
+# At gap 55 even subtraction at a power of two changes less than half an ulp.
+def Parts.finite(far: Bool, near: Bool, s: U32, e: U32, a: W2, t: U32, f: U32, b: W2, +gap: U32) -> Parts:
+  match far near:
+    case True{} _: Parts{Fin{}, s, e, a}
+    case False{} True{}: Parts.near(U32.is_zero(gap), s, e, a, b, gap)
+    case False{} False{}: F64.parts(add.fin(s, e, a, t, f, b))
+
+def Parts.both(acc: Parts, x: Parts) -> Parts:
+  match acc x:
+    case Parts{Fin{}, +s, +e, a} Parts{Fin{}, +t, +f, b}:
+      +gap = (e - f : U32)
+      Parts.finite(U32.is_ge(e, (f + 55 : U32)), Bool.and(U32.is_eq(s, t), U32.is_lt(gap, 32)), s, e, a, t, f, b, gap)
+    case Parts{Inf{}, s, _, _} Parts{kb, t, _, _}: F64.parts(add.inf.a(kb, s, t))
+    case Parts{Fin{}, _, _, _} Parts{Inf{}, t, _, _}: Parts{Inf{}, t, 0, W2{0, 0}}
+    case _ _: Parts{Nan{}, 0, 0, W2{0, 0}}
+
+def Parts.add(acc: Parts, x: F64) -> Parts:
+  Parts.both(acc, F64.parts(x))
+
 def F64.neg(a: F64) -> F64:
   match a:
     case F64{hi, lo}:
@@ -944,12 +985,14 @@ type SqrtStep is Data:
   SqrtStep{rem: W2, root: W2}
 
 # Restoring square root consumes 54 bit pairs: 53 significand bits and one guard bit.
-def sqrt.step(ge: Bool, rem: W2, root: W2, trial: W2) -> SqrtStep:
+# Pass both candidates as words so native code can select without branching on each bit.
+def sqrt.choose(ge: Bool, rem: W2, root: W2, diff: W2, inc: W2) -> SqrtStep:
   match ge:
-    case True{}:
-      SqrtStep{W2.sub(rem, trial), W2.inc(root)}
-    case False{}:
-      SqrtStep{rem, root}
+    case True{}: SqrtStep{diff, inc}
+    case False{}: SqrtStep{rem, root}
+
+def sqrt.step(ge: Bool, +rem: W2, +root: W2, trial: W2) -> SqrtStep:
+  sqrt.choose(ge, rem, root, W2.sub(rem, trial), W2.inc(root))
 
 def sqrt.trial(+rem: W2, +root: W2, +trial: W2) -> SqrtStep:
   sqrt.step(W2.ge(rem, trial), rem, root, trial)
@@ -1445,19 +1488,55 @@ type Ex is Data:
 def Rd.is_digit(+c: U32) -> Bool:
   Bool.and(U32.is_ge(c, 48), U32.is_le(c, 57))
 
+# Keep the four limbs of a 64-bit decimal coefficient in one frame.
+def Dec.append(ds: List<&2, U32>, +v: U32) -> List<&2, U32>:
+  match ds:
+    case Nil{}:
+      Big.lone(U32.is_zero(v), v)
+    case a <> Nil{}:
+      +x = (a * 10 + v : U32)
+      +c = (x >> 16n : U32)
+      (x .&. 65535 : U32) <> Big.lone(U32.is_zero(c), c)
+    case a <> b <> Nil{}:
+      +x = (a * 10 + v : U32)
+      +y = (b * 10 + (x >> 16n) : U32)
+      +c = (y >> 16n : U32)
+      (x .&. 65535 : U32) <> (y .&. 65535 : U32) <> Big.lone(U32.is_zero(c), c)
+    case a <> b <> c <> Nil{}:
+      +x = (a * 10 + v : U32)
+      +y = (b * 10 + (x >> 16n) : U32)
+      +z = (c * 10 + (y >> 16n) : U32)
+      +carry = (z >> 16n : U32)
+      (x .&. 65535 : U32) <> (y .&. 65535 : U32) <> (z .&. 65535 : U32) <> Big.lone(U32.is_zero(carry), carry)
+    case a <> b <> c <> d <> Nil{}:
+      +x = (a * 10 + v : U32)
+      +y = (b * 10 + (x >> 16n) : U32)
+      +z = (c * 10 + (y >> 16n) : U32)
+      +w = (d * 10 + (z >> 16n) : U32)
+      +carry = (w >> 16n : U32)
+      (x .&. 65535 : U32) <> (y .&. 65535 : U32) <> (z .&. 65535 : U32) <> (w .&. 65535 : U32) <> Big.lone(U32.is_zero(carry), carry)
+    case a <> b <> c <> d <> e <> rest:
+      Big.mul1(a <> b <> c <> d <> e <> rest, 10, v)
+
 def Dec.push(infrac: Bool, +v: U32, acc: Dec) -> Dec:
   match acc:
     case Dec{d, +nd, frac, seen}:
-      Dec{Big.mul1(d, 10, v), (nd + u01(Bool.not(Bool.and(U32.is_zero(nd), U32.is_zero(v)))) : U32), (frac + u01(infrac) : U32), (seen + 1 : U32)}
+      Dec{Dec.append(d, v), (nd + u01(Bool.not(Bool.and(U32.is_zero(nd), U32.is_zero(v)))) : U32), (frac + u01(infrac) : U32), (seen + 1 : U32)}
 
-def Rd.digits(s: String, +infrac: Bool, +acc: Dec) -> String & Dec:
+# Carry the decision for c into the loop. Only a delimiter needs its cell back.
+def Rd.digits.go(s: String, digit: Bool, c: U32, +infrac: Bool, acc: Dec) -> String & Dec:
+  match s digit:
+    case rest False{}:
+      (SCon{Chr{c}, rest}, acc)
+    case SNil{} True{}:
+      (SNil{}, Dec.push(infrac, (c - 48 : U32), acc))
+    case SCon{Chr{+next}, t} True{}:
+      Rd.digits.go(t, Rd.is_digit(next), next, infrac, Dec.push(infrac, (c - 48 : U32), acc))
+
+def Rd.digits(s: String, infrac: Bool, acc: Dec) -> String & Dec:
   match s:
-    case SNil{}:
-      (SNil{}, acc)
-    case SCon{Chr{+c}, +t}:
-      Txt.if(String & Dec, Rd.is_digit(c),
-        u => Rd.digits(t, infrac, Dec.push(infrac, (c - 48 : U32), acc)),
-        u => (SCon{Chr{c}, t}, acc))
+    case SNil{}: (SNil{}, acc)
+    case SCon{Chr{+c}, t}: Rd.digits.go(t, Rd.is_digit(c), c, infrac, acc)
 
 # The exponent saturates at 999999, far past any finite double.
 def Rd.expo(s: String, +n: U32, +any: Bool) -> Ex:
@@ -1635,14 +1714,18 @@ def Rd.eend(sign: U32, a: Dec, neg: Bool, ex: Ex) -> Maybe<&2, F64>:
     case Ex{rest, n, any}:
       Txt.if(Maybe<&2, F64>, Bool.and(any, Rd.empty(rest)), u => Rd.done(sign, a, neg, n), u => None{})
 
-def Rd.esign(+sign: U32, +a: Dec, s: String) -> Maybe<&2, F64>:
+def Rd.esign.rest(signed: Bool, c: U32, t: String) -> String:
+  match signed:
+    case True{}: t
+    case False{}: SCon{Chr{c}, t}
+
+def Rd.esign(sign: U32, a: Dec, s: String) -> Maybe<&2, F64>:
   match s:
-    case SNil{}:
-      None{}
-    case SCon{Chr{+c}, +t}:
-      Txt.if(Maybe<&2, F64>, U32.is_eq(c, 45), u => Rd.eend(sign, a, True{}, Rd.expo(t, 0, False{})),
-        u => Txt.if(Maybe<&2, F64>, U32.is_eq(c, 43), u => Rd.eend(sign, a, False{}, Rd.expo(t, 0, False{})),
-          u => Rd.eend(sign, a, False{}, Rd.expo(SCon{Chr{c}, t}, 0, False{}))))
+    case SNil{}: None{}
+    case SCon{Chr{+c}, t}:
+      +neg = U32.is_eq(c, 45)
+      rest = Rd.esign.rest(Bool.or(neg, U32.is_eq(c, 43)), c, t)
+      Rd.eend(sign, a, neg, Rd.expo(rest, 0, False{}))
 
 def Rd.exp(sign: U32, r: String, a: Dec) -> Maybe<&2, F64>:
   match r:
@@ -1664,11 +1747,25 @@ def Rd.dot(+sign: U32, p: String & Dec) -> Maybe<&2, F64>:
       Txt.if(Maybe<&2, F64>, U32.is_eq(c, 46), u => Rd.frac(sign, Rd.digits(t, True{}, a)),
         u => Rd.exp(sign, SCon{Chr{c}, t}, a))
 
-def Rd.body(+sign: U32, +s: String) -> Maybe<&2, F64>:
-  +w = Rd.lower(s)
-  Txt.if(Maybe<&2, F64>, Bool.or(String.eq(w, "inf"), String.eq(w, "infinity")), u => Some{F64.inf.sign(sign)},
-    u => Txt.if(Maybe<&2, F64>, String.eq(w, "nan"), u => Some{F64.nan()},
-      u => Rd.dot(sign, Rd.digits(s, False{}, Dec{Nil{}, 0, 0, 0}))))
+# Only words starting with i or n need case folding.
+def Rd.special(s: String) -> Bool:
+  match s:
+    case SNil{}: False{}
+    case SCon{Chr{c}, t}:
+      +first = (c .|. 32 : U32)
+      Bool.or(U32.is_eq(first, 105), U32.is_eq(first, 110))
+
+def Rd.body.if(special: Bool, +sign: U32, +s: String) -> Maybe<&2, F64>:
+  match special:
+    case False{}: Rd.dot(sign, Rd.digits(s, False{}, Dec{Nil{}, 0, 0, 0}))
+    case True{}:
+      +w = Rd.lower(s)
+      Txt.if(Maybe<&2, F64>, Bool.or(String.eq(w, "inf"), String.eq(w, "infinity")), u => Some{F64.inf.sign(sign)},
+        u => Txt.if(Maybe<&2, F64>, String.eq(w, "nan"), u => Some{F64.nan()},
+          u => Rd.dot(sign, Rd.digits(s, False{}, Dec{Nil{}, 0, 0, 0}))))
+
+def Rd.body(sign: U32, +s: String) -> Maybe<&2, F64>:
+  Rd.body.if(Rd.special(s), sign, s)
 
 # Decimal text to the nearest double, ties to even: [+-]digits[.digits][(e|E)[+-]digits],
 # with digits on at least one side of the point, or inf, infinity, or nan in any case.
@@ -1918,15 +2015,16 @@ def Fast.odd(w: W2) -> Bool:
     case W2{hi, lo}:
       Bool.not(U32.is_zero((lo .&. 1 : U32)))
 
-def Fast.digits(fuel: Nat, qr: W2 & U32, +ds: List<&2, U32>) -> List<&2, U32>:
-  match fuel:
-    case 0n:
-      ds
-    case 1n+g:
-      (q, +d) = qr
-      +qq = {q : W2}
-      Txt.if(List<&2, U32>, W2.nz(qq), u => Fast.digits(g, Fast.div10(qq), Con{d, ds}), u => Con{d, ds})
+def Fast.digits.go(fuel: Nat, more: Bool, qr: W2 & U32, ds: List<&2, U32>) -> List<&2, U32>:
+  match fuel more:
+    case n False{}: ds
+    case 0n True{}: ds
+    case 1n+g True{}:
+      (+q, d) = qr
+      Fast.digits.go(g, W2.nz(q), Fast.div10(q), Con{d, ds})
 
+def Fast.digits(fuel: Nat, qr: W2 & U32, ds: List<&2, U32>) -> List<&2, U32>:
+  Fast.digits.go(fuel, True{}, qr, ds)
 def Fast.format(w: W2, index: U32) -> String:
   +ds = Fast.digits(20n, Fast.div10(w), Nil{})
   +k = (U32.from_nat(List.length(&2, U32, ds)) + 750 - index : U32)

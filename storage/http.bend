@@ -1,11 +1,11 @@
 import Base
 import ./storage.bend as S
 import ./pure.bend as P
-import bend-kit-http@0.45.1.2/http.bend as Http
-import bend-kit-http@0.45.1.2/pure.bend as Pure
-import bend-kit-http@0.45.1.2/completion.bend as Completion
-import bend-kit-files@0.4.0.4/files.bend as Files
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-http@0.50.7.0/http.bend as Http
+import bend-kit-http@0.50.7.0/pure.bend as Pure
+import bend-kit-http@0.50.7.0/completion.bend as Completion
+import bend-kit-files@0.6.5.0/files.bend as Files
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
 type Source is Type:
   Object{file: File, size: U32}

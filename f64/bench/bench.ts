@@ -33,14 +33,18 @@ const v = [
   f(3220176896, 0),
 ];
 
-let t0 = performance.now();
-let h = 0;
-for (const a of v) {
-  for (const b of v) {
-    h = (h ^ hi(a + b) ^ hi(a * b) ^ hi(a / b)) >>> 0;
+const op = process.argv[2];
+if (op === "fold") {
+  let t0 = performance.now();
+  let h = 0;
+  for (const a of v) {
+    for (const b of v) {
+      h = (h ^ hi(a + b) ^ hi(a * b) ^ hi(a / b)) >>> 0;
+    }
   }
+  console.log(`fold\t${(performance.now() - t0).toFixed(3)}\t${h}`);
+  process.exit(0);
 }
-console.log(`fold\t${(performance.now() - t0).toFixed(3)}\t${h}`);
 
 const nums = [];
 let x = 611;
@@ -57,15 +61,20 @@ function checksum(text) {
   return h;
 }
 
-t0 = performance.now();
-const text = nums.map((x) => String(x));
-console.log(`show\t${(performance.now() - t0).toFixed(3)}\t${checksum(text)}`);
-
-t0 = performance.now();
-h = checksum(text);
-console.log(`read\t${(performance.now() - t0).toFixed(3)}\t${h}`);
-
-t0 = performance.now();
-h = 0;
-for (const x of nums) h = (h ^ mix(Math.sqrt(Math.abs(x)))) >>> 0;
-console.log(`sqrt\t${(performance.now() - t0).toFixed(3)}\t${h}`);
+let t0 = performance.now();
+let h = 0;
+if (op === "show" || op === "read") {
+  const text = nums.map((x) => String(x));
+  if (op === "show") {
+    console.log(`show\t${(performance.now() - t0).toFixed(3)}\t${checksum(text)}`);
+    process.exit(0);
+  }
+  t0 = performance.now();
+  h = checksum(text);
+} else if (op === "sqrt") {
+  for (const x of nums) h = (h ^ mix(Math.sqrt(Math.abs(x)))) >>> 0;
+} else {
+  const fn = {add: (a,b) => a+b, mul: (a,b) => a*b, div: (a,b) => a/b}[op];
+  for (let i = 1; i < nums.length; i += 2) h = (h ^ mix(fn(nums[i-1], nums[i]))) >>> 0;
+}
+console.log(`${op}\t${(performance.now() - t0).toFixed(3)}\t${h}`);

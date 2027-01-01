@@ -72,21 +72,78 @@ with tempfile.TemporaryDirectory() as tmp:
             assert (f"{package}-native-executed" in result.stdout) == (compile_status == 0), result
 assert "scripts/check.sh ${{ matrix.package }}" in workflow
 assert "matrix.package == 'runner'" in workflow
-for name in ("check", "native-macos"):
-    job = workflow.split(f"\n  {name}:\n", 1)[1].split("\n\n", 1)[0]
-    assert "scripts/native-check.sh ${{ matrix.package }}" in job
+job = workflow.split("\n  check:\n", 1)[1].split("\n\n", 1)[0]
+assert "scripts/native-check.sh ${{ matrix.package }}" in job
 print("PASS Runner and WebSocket: native compile and execution, failure propagation, and retained Bun gate")
 
-for name in ("check", "native-macos"):
-    job = workflow.split(f"\n  {name}:\n", 1)[1].split("\n\n", 1)[0]
-    for required in (
-        "matrix.package == 'websocket'",
-        "python3 -B websocket/occupied-run.py scripts/native-check.sh websocket",
-        'bend websocket/check.bend -o "$RUNNER_TEMP/websocket-check.js"',
-        'python3 -B websocket/occupied-run.py bun "$RUNNER_TEMP/websocket-check.js"',
-    ):
-        assert required in job, (name, required)
-print("PASS WebSocket occupied-port acceptance: Linux and macOS, native and JS")
+for required in (
+    "matrix.package == 'websocket'",
+    "python3 -B websocket/occupied-run.py scripts/native-check.sh websocket",
+    'bend websocket/check.bend -o "$RUNNER_TEMP/websocket-check.js"',
+    'python3 -B websocket/occupied-run.py bun "$RUNNER_TEMP/websocket-check.js"',
+):
+    assert required in job, required
+print("PASS WebSocket occupied-port acceptance: Linux, native and JS")
+
+macos = workflow.split("\n  native-macos:\n", 1)[1].split("\n\n", 1)[0]
+for required in [
+    "if: needs.changes.outputs.native != '[]'",
+    "runs-on: macos-15",
+    """test "$(uname -sm)" = 'Darwin arm64'""",
+    'test "$actual" = "$EXPECTED_HEAD_SHA"',
+    "bun-version: ${{ env.BUN_VERSION }}",
+    "scripts/install-bend.sh",
+    "PACKAGES: ${{ needs.changes.outputs.native }}",
+    """run: jq -r '.[]' <<<"$PACKAGES" | xargs scripts/native-macos.sh""",
+]:
+    assert required in macos, required
+assert "matrix" not in macos and "continue-on-error" not in macos
+
+# Stub every tool, so this tests the order of the commands and what a failure does.
+native = [
+    "native websocket", "bend websocket/check.bend", "bun websocket-check.js",
+    "native dns", "bend dns/check.bend", "bun dns-check.js",
+    "native process", "bend process/check.bend", "bun process-check.js", "ownership",
+    "brew install secp256k1", "native secp256k1",
+    "native time",
+]
+selected = ["websocket", "dns", "process", "secp256k1", "time"]
+with tempfile.TemporaryDirectory() as tmp:
+    top = Path(tmp)
+    stub = '#!/bin/bash\nline="{}"\necho "$line" >> "$LOG"\n[ "$line" != "$FAIL" ]\n'
+    for path, line in {
+        "bin/bend": "bend $1", "bin/bun": "bun ${1##*/}", "bin/brew": "brew $*",
+        "scripts/native-check.sh": "native $1", "process/ownership-check.sh": "ownership",
+    }.items():
+        (top / path).parent.mkdir(exist_ok=True)
+        (top / path).write_text(stub.format(line))
+        (top / path).chmod(0o755)
+    (top / "websocket").mkdir()
+    (top / "websocket/occupied-run.py").write_text("import subprocess, sys\nsys.exit(subprocess.call(sys.argv[1:]))\n")
+    script = top / "scripts/native-macos.sh"
+    script.write_text((root / "scripts/native-macos.sh").read_text())
+    script.chmod(0o755)
+
+    def lane(fail):
+        log = top / "log"
+        log.write_text("")
+        result = subprocess.run(
+            ["bash", str(script), *selected], capture_output=True, text=True,
+            env=dict(os.environ, PATH=f"{top / 'bin'}{os.pathsep}{os.environ['PATH']}",
+                     RUNNER_TEMP=tmp, LOG=str(log), FAIL=fail),
+        )
+        return result, log.read_text().splitlines()
+
+    result, ran = lane("")
+    assert result.returncode == 0 and ran == native, (result, ran)
+    owner = {"ownership": "process"}
+    for line in native:
+        result, ran = lane(line)
+        package = owner.get(line) or next(p for p in selected if p in line)
+        assert result.returncode == 1, (line, result)
+        assert result.stderr.splitlines()[-1] == f"failed: {package}", (line, result)
+        assert "native time" in ran, (line, ran)
+print(f"PASS macOS native lane: one runner, all commands in order, {len(native)} failures reported without stopping later packages")
 
 hairpin = next(line.strip() for line in workflow.splitlines() if 'echo "hairpin=' in line)
 with tempfile.TemporaryDirectory() as tmp:
@@ -224,20 +281,18 @@ for result, expected in [("success", 0), ("skipped", 0), ("failure", 1), ("cance
     assert status.returncode == expected, (result, status.returncode)
 print("PASS macOS Wire TLS: selection, runner/head, pinned tools, four lanes, and required gate")
 
-for name in ["check", "native-macos"]:
-    job = workflow.split(f"\n  {name}:\n", 1)[1].split("\n\n", 1)[0]
-    bun = next(step for step in job.split("      - ") if "uses: oven-sh/setup-bun@v2" in step)
-    assert "matrix.package == 'dns'" in bun
-    if name == "check":
-        assert "matrix.package == 'runner'" in bun
-    assert "bun-version: ${{ env.BUN_VERSION }}" in job
-    dns = job.split("      - name: Check DNS JavaScript backend\n", 1)[1].split("      - ", 1)[0]
-    assert "if: matrix.package == 'dns'" in dns
-    assert 'bend dns/check.bend -o "$RUNNER_TEMP/dns-check.js"' in dns
-    assert 'bun "$RUNNER_TEMP/dns-check.js"' in dns
-    assert "continue-on-error" not in dns
-    assert "||" not in dns
-print("PASS DNS JavaScript: both package matrices, pinned Bun, compile and run without failure allowance")
+job = workflow.split("\n  check:\n", 1)[1].split("\n\n", 1)[0]
+bun = next(step for step in job.split("      - ") if "uses: oven-sh/setup-bun@v2" in step)
+assert "matrix.package == 'dns'" in bun
+assert "matrix.package == 'runner'" in bun
+assert "bun-version: ${{ env.BUN_VERSION }}" in job
+dns = job.split("      - name: Check DNS JavaScript backend\n", 1)[1].split("      - ", 1)[0]
+assert "if: matrix.package == 'dns'" in dns
+assert 'bend dns/check.bend -o "$RUNNER_TEMP/dns-check.js"' in dns
+assert 'bun "$RUNNER_TEMP/dns-check.js"' in dns
+assert "continue-on-error" not in dns
+assert "||" not in dns
+print("PASS DNS JavaScript: Linux package matrix, pinned Bun, compile and run without failure allowance")
 
 stream = next(line.strip() for line in workflow.splitlines() if 'echo "stream=' in line)
 with tempfile.TemporaryDirectory() as tmp:

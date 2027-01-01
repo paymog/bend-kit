@@ -7,10 +7,11 @@ import ./sse-feed-proof.bend as Feed
 import ./sse-capacity-proof.bend as Capacity
 import ./sse-offset-proof.bend as Offset
 import ../bytes/append-proof.bend as Packed
+import ../bytes/append-reads-proof.bend as AppendReads
 import ../bytes/bytes.bend as Local
 import ../bits/array-proof.bend as Bound
 import ../lemmas/array.bend as Tree
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/u32.bend as MU32
@@ -71,7 +72,7 @@ def zero_snapshot(+text: String, +chunk: String, +len: U32, +src: Tree.Tree<U32>
       Bytes.append(Bytes.Bytes{len, Tree.reify(U32, src)}, Bytes.Bytes{lb, Tree.reify(U32, right)}),
       Bytes.Bytes{(len + lb : U32), Tree.reify(U32, Packed.append(len, src, lb, right))}, P.append_bridge(len, src, lb, right)),
     (appended_shape(len, lb, src, right, limit, ha, hn, hu),
-      Packed.append.reads(text, chunk, len, lb, src, right, limit, hb,
+      AppendReads.append.reads(text, chunk, len, lb, src, right, limit, hb,
         Packed.allocation_depth(len, Packed.alloc_capacity(len, limit, hl, hu)), ea, eb, hn, hu, ra, rb))))
 
 def feed_snapshot(+zero: Bool, +text: String, +chunk: String, +len: U32, +src: Tree.Tree<U32>,
@@ -93,7 +94,7 @@ def feed_snapshot(+zero: Bool, +text: String, +chunk: String, +len: U32, +src: T
       (Packed.append(m, left, lb, right),
         (P.feed_compact_bridge(len, src, pos, seen, cr, st, lb, right),
         (appended_shape(m, lb, left, right, limit, Feed.compact_shape(len, src, pos), hn, hu),
-          Packed.append.reads(text, chunk, m, lb, left, right, limit, Feed.compact_shape(len, src, pos),
+          AppendReads.append.reads(text, chunk, m, lb, left, right, limit, Feed.compact_shape(len, src, pos),
             Packed.allocation_depth(m, Packed.alloc_capacity(m, limit, Feed.left_bound(m, lb, limit, hn), hu)), ea, eb, hn, hu,
             Feed.compact_reads(text, len, src, pos, limit, hl, hu, ea, ra), rb))))
 

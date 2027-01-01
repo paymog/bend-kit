@@ -2,7 +2,7 @@
 import Base
 import ../number-scan-proof.bend as NumScan
 import ../../lemmas/array.bend as AT
-import bend-kit-json@0.7.3.3/json.bend as Json
+import bend-kit-json@0.9.5.0/json.bend as Json
 import ../scan-proof.bend as Scan
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 import ../value-scan-proof.bend as V
@@ -10,7 +10,7 @@ import ./number-scan-proof.bend as NumScan2
 import ./value-lead-proof.bend as Step
 import ../value-step-proof.bend as Seg
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import ../structure-proof.bend as Tr
 import ./list-proof.bend as Wire
 import ./value-scan-proof.bend as V2

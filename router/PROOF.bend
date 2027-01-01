@@ -2,6 +2,7 @@ import Base
 import ./LAWS.bend as Laws
 import ./route-proof.bend as Route
 import ./pattern-proof.bend as Pattern
+import ./index-proof.bend as Index
 
 def Laws.route_matches(want,method,p,path):
   Route.admits(want,method,p,path)

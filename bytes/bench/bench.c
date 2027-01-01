@@ -107,6 +107,8 @@ static uint32_t build1(void) { return build(b1); }
 static uint32_t build2(void) { return build(b2); }
 
 static void measure(const char *name, uint32_t (*operation)(void)) {
+    const char *op = getenv("BYTES_BENCH_OP");
+    if (op && strcmp(op, name)) return;
     const char *raw = getenv("BYTES_BENCH_COUNT"), *warm = getenv("BYTES_BENCH_WARMUP");
     uint32_t count = raw ? strtoul(raw, NULL, 10) : 1;
     uint32_t warmup = warm ? strtoul(warm, NULL, 10) : 0;

@@ -1,6 +1,6 @@
 # Regex benchmark
 
-Times `Regex.is_match` and `Regex.find` on fixed inputs against POSIX `regex.h`, Python `re`, and JavaScript `RegExp`.
+Times `Regex.is_match` and `Regex.find` on fixed inputs against POSIX `regex.h`, Rust `regex`, Python `re`, and JavaScript `RegExp`.
 
 ## Run
 
@@ -9,7 +9,7 @@ python3 run.py      # 3 runs per case, median; Bend smoke (4096 code points) fir
 python3 run.py 5    # 5 runs
 ```
 
-You need `bend`, `clang`, `python3`, `bun`, and `node`. Binaries go to `out/`, which git ignores. `run.py` exits non-zero if a build fails or the checksums disagree. The `redos` case uses a 10 s per-run timeout; backtracking engines that hang are recorded as `timeout`.
+You need `bend`, `clang`, `cargo`, `python3`, `bun`, and `node`. Binaries go to `out/`, which git ignores. `run.py` exits non-zero if a build fails or the checksums disagree. The `redos` case uses a 10 s per-run timeout; backtracking engines that hang are recorded as `timeout`.
 
 ## Input
 
@@ -25,7 +25,7 @@ The `sparse_hit` input is **N − 9** `x` followed by `@host.org`, with a match 
 
 ## Cases
 
-| case | Bend / Python / JS pattern | POSIX ERE (C) | work | checksum |
+| case | Bend / Rust / Python / JS pattern | POSIX ERE (C) | work | checksum |
 |---|---|---|---|---|
 | `is_match` | `hello\w+` | `hello[[:alnum:]_]+` | is there a match (late in the text) | 1 if a match, else 0 |
 | `is_match_early` | `x` | `x` | is there a match (at position 0) | 1 if a match, else 0 |
@@ -37,31 +37,37 @@ The `sparse_hit` input is **N − 9** `x` followed by `@host.org`, with a match 
 | `redos` | `(a*)*b` | `(a*)*b` | no match on 100k `a` | 0 |
 | `large` | `(?:x?){1000}y` | `((x?){250}){4}y` | about 2000 instructions; each char walks a closure over most of them | u32 hash of group-0 span |
 
-Hash: for each group, if missing then `h = h * 31`; else `h = h * 31 + start` then `h = h * 31 + end` (u32 wrap). Positions are byte offsets in every language; the input is ASCII. Bend times `Regex.find.bytes` and `Regex.is_match.bytes` on a `Bytes` buffer built before the clock starts. The `is_match` cases use `Regex.is_match.bytes` in Bend, `REG_NOSUB` in C, `search(...) is not None` in Python, and `RegExp.test` in JavaScript.
+Hash: for each group, if missing then `h = h * 31`; else `h = h * 31 + start` then `h = h * 31 + end` (u32 wrap). Positions are byte offsets in every language; the input is ASCII. Bend times `Regex.find.bytes` and `Regex.is_match.bytes` on a `Bytes` buffer built before the clock starts. The `is_match` cases use `Regex.is_match.bytes` in Bend, `REG_NOSUB` in C, `Regex::is_match` in Rust, `search(...) is not None` in Python, and `RegExp.test` in JavaScript.
 
 Compile the pattern **outside** the timed region. Bend uses a native build (`bend bench.bend -o out/bend`); the checker runner is not used for the 1 MiB input.
 
 ## Rust
 
-Rust's standard library has no regular expression engine, so Rust is left out.
+The `regex` crate supplies a linear-time reference for a fixed pattern. The Rust standard library has no regex engine. The benchmark uses `Regex::captures` for the search rows and hashes byte spans like Bend.
 
 ## Results
 
-Apple M3 Max, macOS, 2026-11-18, regex 0.9.0.0. Median of five runs (`python3 run.py 5`). Times are ms for one match on the 1 MiB text (or 100k `a` for `redos`, 1001 chars for `large`).
+Apple M4 Pro, macOS, 2026-12-31, regex 0.12.4.0. Median of three runs (`python3 run.py 3`), one run for `redos`. Times are ms per search. Each case runs in its own process.
 
-Versions: Bend 2.0.38 (the CI pin), Apple clang 21.0.0, Python 3.15.2, Bun 1.4.4, Node v24.22.2.
+Versions: Bend 2.0.40, Apple clang 21.0.0, rustc 1.100.1 with `regex` 1.13.2, Python 3.15.2, Bun 1.4.4, Node v24.22.1.
 
-| op | C | Python | Bun | Node | Bend |
-|---|---:|---:|---:|---:|---:|
-| is_match | 0.0 | 0.3 | 0.1 | 0.2 | 2.0 |
-| is_match_early | 0.0 | 0.0 | 0.1 | 0.1 | 0.1 |
-| is_match_live | 9.9 | 1.4 | 0.1 | 8.2 | 2.0 |
-| find_captures | 17.8 | 5.7 | 0.9 | 0.8 | 169.8 |
-| find_early | 0.0 | 0.0 | 0.2 | 0.2 | 0.5 |
-| sparse | 12.5 | 1.4 | 0.2 | 0.2 | 2.0 |
-| sparse_hit | 76.8 | 10.1 | 6.0 | 12.7 | 2.4 |
-| redos | 3.9 | timeout | 524.2 | timeout | 0.3 |
-| large | 2,640.9 | 0.0 | 0.1 | 0.1 | 1,197.0 |
+| op | C | Rust | Python | Bun | Node | Bend |
+|---|---:|---:|---:|---:|---:|---:|
+| is_match | 0.0 | 0.0 | 0.4 | 0.2 | 0.2 | 0.2 |
+| is_match_early | 0.0 | 0.0 | 0.0 | 0.1 | 0.2 | 0.0 |
+| is_match_live | 8.2 | 0.1 | 1.2 | 0.1 | 7.9 | 0.2 |
+| find_captures | 16.0 | 2.1 | 3.0 | 0.8 | 1.7 | 8.7 |
+| find_early | 0.0 | 0.0 | 0.0 | 0.2 | 0.2 | 0.4 |
+| sparse | 11.0 | 0.0 | 1.1 | 0.2 | 0.2 | 0.2 |
+| sparse_hit | 67.3 | 0.3 | 9.5 | 5.8 | 11.5 | 0.6 |
+| redos | 3.5 | 0.0 | timeout | 569.1 | timeout | 0.0 |
+| large | 2,383.2 | 14.3 | 0.0 | 0.1 | 0.1 | 1,329.3 |
+
+### Capture replay
+
+On `find_captures`, the first word starts at byte 0. Each `x` used to read thread zero twice, write two threads and save one capture end. Now the engine scans a run of the same ASCII character and replays the transition once, at the last interior position. This only applies when the row is unchanged, no match is recorded, and all outputs read the first thread, whose captures stay unchanged. The last character still takes the ordinary step.
+
+Best isolated times before and after: 155.01 to 9.06 ms on 1 MiB, and 0.329 to 0.205 ms on 1 KiB. A diagnostic build stopping after the capture-free DFA took 5.36 ms on 1 MiB. That pass finds a candidate, not necessarily the end of the winning match: an earlier or greedier branch can still win.
 
 ### Bend versions
 

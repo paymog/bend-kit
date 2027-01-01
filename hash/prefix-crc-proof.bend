@@ -1,5 +1,6 @@
 import Base
 import ./hash.bend as H
+import ./crc-braid-proof.bend as Braid
 import ./fold-proof.bend as W
 import ./slice-prefix-proof.bend as S
 import ./prefix-fold-proof.bend as P
@@ -7,7 +8,7 @@ import ./prefix-layout-proof.bend as X
 import ./prefix-crc-block-proof.bend as C
 import ./prefix-bytewise-proof.bend as B
 import ../lemmas/array.bend as A
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 
@@ -103,6 +104,8 @@ def short(+t: A.Tree<U32>, +n: U32, +lim: Nat, hu: N.le(lim, L.pow2(32n)), fit: 
 def long(+t: A.Tree<U32>, +n: U32, +lim: Nat, +hu: N.le(lim, L.pow2(32n)), +fit: N.lt(Nat.add(U32.to_nat(n), 3n), lim)) ->
     {H.v32(H.crc.choose(False{}, n, W.arr(t))) == H.v32(H.crc.choose(False{}, n, W.arr(S.copy(n, t)))) : U32}:
   +u = S.copy(n, t)
+  %Braid.long(n, t) : {H.v32(_) == H.v32(H.crc.choose(False{}, n, W.arr(u))) : U32}
+  %Braid.long(n, u) : {H.v32(H.crc.fin(H.crc.rest16(n, H.crc.fold16(blocks(n), (W.arr(t), 4294967295), 0)))) == H.v32(_) : U32}
   -a = H.crc.rest16(n, H.crc.fold16(blocks(n), (W.arr(t), 4294967295), 0))
   -b = H.crc.rest16(n, H.crc.fold16(blocks(n), (W.arr(u), 4294967295), 0))
   %Equal.sym(Bytes.Bytes & U32, a, (B.bytes(n, t), state(t, n)), native4(t, n)) : {result(_) == result(b) : U32}

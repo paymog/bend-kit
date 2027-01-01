@@ -1,9 +1,10 @@
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-bytes@0.4.6.0/bytes.bend as B
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 import ../bytes/search-proof.bend as Search
 import ./multipart.bend as Mp
+import ./scan-proof.bend as Scan
 import ./packed-append-proof.bend as Bytes
 import ./packed-slice-proof.bend as Slice
 import ./packed-concat-proof.bend as Cat
@@ -61,6 +62,8 @@ def push(+n: String, +f: Maybe<&2, String>, +c: Maybe<&2, String>, +body: Bytes.
   +h = Mp.enc.head(b, n, f, c)
   -t = Cat.wires(acc)
   -xs = Cat.wires(Con{Slice.packed("\r\n"), Con{body, Con{Slice.packed(h), acc}}})
+  %Equal.sym(B.Bytes & Maybe<&2, U32>, Mp.search(delim, Bytes.wire(body)), B.find(Bytes.wire(body), delim), Scan.find(delim, Bytes.wire(body))) :
+    {Mp.enc.body(Mp.enc.ctype.ok(c), _, h, t) == Done{xs} : Result<&1, &1, String, List<&1, B.Bytes>>}
   %Equal.sym(Bool, Mp.enc.ctype.ok(c), True{}, allowed) :
     {Mp.enc.body(_, B.find(Bytes.wire(body), delim), h, t) == Done{xs} : Result<&1, &1, String, List<&1, B.Bytes>>}
   %Equal.sym(B.Bytes & Maybe<&2, U32>, B.find(Bytes.wire(body), delim), (Bytes.wire(body), None{}), miss) :

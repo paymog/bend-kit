@@ -3,13 +3,13 @@
 An immutable content-addressed object store for artifact trees, such as a build output directory. Each object is named by the SHA-256 of its canonical encoding. Two stores exchange only the objects one of them lacks, every object is checked against its digest when it enters a store, and collection keeps every object that a retained root reaches. `LAWS.bend` states these properties for every store, and `PROOF.bend` proves them.
 
 ```bend
-import bend-kit-storage@0.12.2.1/storage.bend as S
-import bend-kit-storage@0.12.2.1/pure.bend as P
+import bend-kit-storage@0.19.3.0/storage.bend as S
+import bend-kit-storage@0.19.3.0/pure.bend as P
 ```
 
 `pure.bend` owns the model, digest types and ordering, and encoding and decoding helpers. It imports no foreign effects. `LAWS.bend` and `PROOF.bend` import only this module. `storage.bend` owns hashing and disk IO. Import both modules for disk operations; pure types and constructors use `P`, and effects use `S`.
 
-It imports `bend-kit-bytes@0.3.3.3`, `bend-kit-files@0.4.0.4`, `bend-kit-crypto@0.2.3.0`, and `bend-kit-collections@0.1.6.0`. SHA-256 comes from OpenSSL 3 through `crypto`; set `BEND_LIBCRYPTO` when `libcrypto.3` is not on the default path.
+It imports `bend-kit-bytes@0.4.6.0`, `bend-kit-files@0.6.5.0`, `bend-kit-crypto@0.2.5.0`, and `bend-kit-collections@0.4.2.0`. SHA-256 comes from OpenSSL 3 through `crypto`; set `BEND_LIBCRYPTO` when `libcrypto.3` is not on the default path.
 
 ## Example
 
@@ -17,8 +17,8 @@ Snapshot a build directory into store `a`, send it to store `b`, and restore it 
 
 ```bend
 import Base
-import bend-kit-storage@0.12.2.1/storage.bend as S
-import bend-kit-storage@0.12.2.1/pure.bend as P
+import bend-kit-storage@0.19.3.0/storage.bend as S
+import bend-kit-storage@0.19.3.0/pure.bend as P
 
 def ship(+root: P.Digest) -> S.Run(Unit):
   do S.Run<Unit>:
@@ -58,7 +58,7 @@ A store is valid when every key equals the hash of its object. `put` adds an obj
 
 The disk layer fixes `D` to `Digest`, `B` to `Blob`, the octets of a file packed four to a `U32`, and `cmp` to `Digest.cmp`. A `Digest` holds the 32 octets of a SHA-256 packed into eight `U32`s. Files and roots on disk name a digest by its 64 lowercase hex characters: `Digest.hex(d)` writes them and `Digest.read(s)` reads them back.
 
-`Blob.of(bytes)` and `Blob.string(text)` return `Run(Blob)`. They hash the packed bytes before building the reusable word list. A Blob carries the SHA-256 of its canonical file encoding. `commit` reuses this digest without encoding the file or walking its word list. `Tree` and `Obj` stay `Data`. Construct Blobs through these functions, `snapshot`, or `decode`; a manually forged Blob can carry a digest that does not match its contents.
+`Blob.of(bytes)` and `Blob.string(text)` return `Run(Blob)`. They hash the packed bytes before building the reusable word list, which holds 15 words per node. A Blob carries the SHA-256 of its canonical file encoding. `commit` reuses this digest without encoding the file or walking its word list. `Tree` and `Obj` stay `Data`. Construct Blobs through these functions, `snapshot`, or `decode`; a manually forged Blob can carry a digest that does not match its contents.
 
 ## Encoding
 
@@ -126,16 +126,16 @@ Use `Disk.collect_named` to retain the current named roots. Separate `Disk.roots
 
 ## HTTP synchronization
 
-Import `bend-kit-storage@0.12.2.1/http.bend` as `Transport`. This module adds `bend-kit-http@0.45.1.2`; the pure storage core does not import HTTP.
+Import `bend-kit-storage@0.19.3.0/http.bend` as `Transport`. This module adds `bend-kit-http@0.50.7.0`; the pure storage core does not import HTTP.
 
 Import HTTP models and state functions from `pure.bend` as `Pure`, and client/server handles and effects from `http.bend` as `Http`:
 
 ```bend
-import bend-kit-http@0.45.1.2/pure.bend as Pure
-import bend-kit-http@0.45.1.2/http.bend as Http
+import bend-kit-http@0.50.7.0/pure.bend as Pure
+import bend-kit-http@0.50.7.0/http.bend as Http
 ```
 
-Handlers take `Pure.Req`; server configuration uses `Pure.server.config(host, port)`. Startup errors and server exits are `Pure.StartupError` and `Pure.ServerExit`. Model deadlines use `bend-kit-time@0.3.0.6/pure.bend` values returned by `Http.clock.now()` and `Http.clock.mono()`.
+Handlers take `Pure.Req`; server configuration uses `Pure.server.config(host, port)`. Startup errors and server exits are `Pure.StartupError` and `Pure.ServerExit`. Model deadlines use `bend-kit-time@0.6.4.0/pure.bend` values returned by `Http.clock.now()` and `Http.clock.mono()`.
 
 `Transport.handle(dir, request)` returns `Http.WriteHead<Transport.Source>`. It serves `GET /objects/<digest>` as `application/octet-stream`. Invalid paths and missing objects return 404; other disk failures return 500. Mount it with `Http.server.start(~String, ~Unit, dir, Unit{}, config)` and `Transport.server.run(~observe, server)`. The observer has type `String -> U32 -> Completion.Outcome -> IO(Unit)` and may call `Completion.ignore(status, outcome)`. Custom write servers can use `Http.server.write.run` with `Transport.write`, `Transport.dispose`, and their own context and start handler. HTTP owns admission, connection reuse, write deadlines, completion receipts, and graceful shutdown. The caller owns the listener, bind address, limits, authentication, and TLS termination.
 
@@ -143,9 +143,9 @@ The client is:
 
 ```bend
 import Base
-import bend-kit-storage@0.12.2.1/storage.bend as S
-import bend-kit-storage@0.12.2.1/pure.bend as P
-import bend-kit-storage@0.12.2.1/http.bend as Transport
+import bend-kit-storage@0.19.3.0/storage.bend as S
+import bend-kit-storage@0.19.3.0/pure.bend as P
+import bend-kit-storage@0.19.3.0/http.bend as Transport
 
 def pull(+root: P.Digest) -> S.Run(U32):
   Transport.sync("https://artifacts.example", "b", root)

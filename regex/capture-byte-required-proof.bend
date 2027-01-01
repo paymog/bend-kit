@@ -7,8 +7,9 @@ import ./byte-reverse-witness-proof.bend as Reverse
 import ./byte-reverse-origin-proof.bend as Origin
 import ./byte-reverse-trail-proof.bend as Trail
 import ../bytes/hub-proof.bend as Hub
+import ../bytes/find-proof.bend as Block
 import ../lemmas/array.bend as T
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import bend-mathlib@0.8.0.0/nat.bend as N
 
 def Answer() -> Type:
@@ -54,7 +55,10 @@ def direct(re: R.Regex, +t: T.Tree<U32>, +len: U32, +c: U32, +w: U32,
   R.Regex{+prog, +fuel, +slots, +start, +lead, _, +asc, +plain, _, _, _, _, _} = re
   Find.Found{+i, eq, _, _} = found
   -b : Bytes.Bytes = Bytes.Bytes{len, T.reify(U32, t)}
-  %Equal.sym(Bytes.Bytes & Maybe<&2, U32>, Bytes.find(b, Find.needle(c)), (b, Some{i}), eq) :
+  %Block.from_zero(len, t, Find.needle(c)) :
+    {R.exec.bytes.candidate(_, plain, prog, fuel, init(slots), start, asc, lead, False{}, slots) ==
+      R.exec.bytes.run(b, plain, prog, fuel, init(slots), start, asc, lead, False{}, slots) : Answer()}
+  %Equal.sym(Bytes.Bytes & Maybe<&2, U32>, Bytes.find.from(b, Find.needle(c), 0), (b, Some{i}), eq) :
     {R.exec.bytes.candidate(_, plain, prog, fuel, init(slots), start, asc, lead, False{}, slots) ==
       R.exec.bytes.run(b, plain, prog, fuel, init(slots), start, asc, lead, False{}, slots) : Answer()}
   {==}
@@ -92,6 +96,11 @@ def confirmed(re: R.Regex, +t: T.Tree<U32>, +len: U32, hit: Maybe<&2, U32>, safe
     case R.Regex{_, _, _, _, _, _, _, _, _, _, _, _, _} Some{+i} True{}:
       At{i, early, origin.inside(t, len, i, origin), Origin.boundary(t, len, i, origin), {==}}
 
+def origin.start(+t: T.Tree<U32>, +len: U32, +c: U32, +bits: R.Bits) ->
+    Origin.observed(R.rev.candidates(16n, R.rev.seek(Bytes.find(Bytes.Bytes{len, T.reify(U32, t)}, Find.needle(c)), None{}), Find.needle(c), bits), t, len):
+  %Block.from_zero(len, t, Find.needle(c)) : Origin.observed(R.rev.candidates(16n, R.rev.seek(_, None{}), Find.needle(c), bits), t, len)
+  Origin.packed(16n, t, len, c, 0, bits)
+
 def selected(+re: R.Regex, +t: T.Tree<U32>, +len: U32, +c: U32, +bits: R.Bits, +bound: U32,
     got: Reverse.Packed<R.rev.candidates(16n, R.rev.seek(Bytes.find(Bytes.Bytes{len, T.reify(U32, t)}, Find.needle(c)), None{}), Find.needle(c), bits),
       t, len, bound>) ->
@@ -99,7 +108,7 @@ def selected(+re: R.Regex, +t: T.Tree<U32>, +len: U32, +c: U32, +bits: R.Bits, +
   Reverse.Packed{+hit, +safe, +eq, early} = got
   -b : Bytes.Bytes = Bytes.Bytes{len, T.reify(U32, t)}
   -out = R.rev.candidates(16n, R.rev.seek(Bytes.find(b, Find.needle(c)), None{}), Find.needle(c), bits)
-  local : Origin.Origin(hit, t, len) = (%eq : Origin.observed(_, t, len); Origin.packed(16n, t, len, c, 0, bits))
+  local : Origin.Origin(hit, t, len) = (%eq : Origin.observed(_, t, len); origin.start(t, len, c, bits))
   %Equal.sym(Answer(), must(re, b, Some{bits}, c), confirm(re, out), pick(re, Bytes.Bytes{len, T.reify(U32, t)}, c, bits)) :
     Checked<re, b, _, bound>
   %Equal.sym(R.RevFound, out, R.RevFound{b, hit, safe}, eq) :
@@ -122,7 +131,9 @@ def route(reverse: Maybe<&2, R.Bits>, +re: R.Regex, +t: T.Tree<U32>, +len: U32, 
       +hit = Find.from.model(t, len, c, 0, w, N.zero_le(U32.to_nat(w)), inside, seen)
       Whole{direct(re, t, len, c, w, Find.found(t, len, c, 0, w, hit))}
     case Some{+bits}:
-      selected(re, t, len, c, bits, bound, Reverse.packed(16n, t, len, c, 0, w, bits, bound, inside, seen, N.zero_le(U32.to_nat(w)), proof))
+      selected(re, t, len, c, bits, bound,
+        (%Block.from_zero(len, t, Find.needle(c)) : Reverse.Packed<R.rev.candidates(16n, R.rev.seek(_, None{}), Find.needle(c), bits), t, len, bound>;
+          Reverse.packed(16n, t, len, c, 0, w, bits, bound, inside, seen, N.zero_le(U32.to_nat(w)), proof)))
 
 def reversed(+re: R.Regex, +t: T.Tree<U32>, +len: U32, +c: U32, +w: U32, +bits: R.Bits, +bound: U32,
     inside: N.lt(U32.to_nat(w), U32.to_nat(len)), seen: {Hub.find_match(Find.needle(c), t, w) == True{} : Bool},
@@ -158,12 +169,13 @@ def observe.reverse(+re: R.Regex, +t: T.Tree<U32>, +len: U32, +c: U32, +bits: R.
   +s = Find.needle(c)
   -raw = R.rev.candidates(16n, R.rev.seek(Bytes.find(b, s), None{}), s, bits)
   rs = Frame.candidates(16n, t, len, Frame.Seek{Hub.find_from_tree(len, t, s, 0), None{}}, s, bits)
-  +same = Reverse.exact(16n, t, len, c, 0, bits)
+  +same : {R.rev.candidates(16n, R.rev.seek(Bytes.find(Bytes.Bytes{len, T.reify(U32, t)}, s), None{}), s, bits) == Frame.found(t, len, rs) : R.RevFound} =
+    (%Block.from_zero(len, t, s) : {R.rev.candidates(16n, R.rev.seek(_, None{}), s, bits) == Frame.found(t, len, rs) : R.RevFound}; Reverse.exact(16n, t, len, c, 0, bits))
   %Equal.sym(Answer(), must(re, b, Some{bits}, c), confirm(re, raw), pick(re, b, c, bits)) :
     Observed<re, b, _>
   %Equal.sym(R.RevFound, raw, Frame.found(t, len, rs), same) : Observed<re, b, confirm(re, _)>
   reverse.result(re, t, len, rs,
-    (%same : Origin.observed(_, t, len); Origin.packed(16n, t, len, c, 0, bits)))
+    (%same : Origin.observed(_, t, len); origin.start(t, len, c, bits)))
 
 def candidate(re: R.Regex, r: Bytes.Bytes & Maybe<&2, U32>) -> Answer():
   R.Regex{prog, fuel, +slots, start, lead, _, asc, plain, _, _, _, _, _} = re
@@ -187,7 +199,7 @@ def observe.direct(+re: R.Regex, +t: T.Tree<U32>, +len: U32, +c: U32) ->
   +s = Find.needle(c)
   +hit = Hub.find_from_tree(len, t, s, 0)
   %Equal.sym(Answer(), must(re, b, None{}, c), candidate(re, Bytes.find(b, s)), candidate.must(re, b, c)) : Observed<re, b, _>
-  %Equal.sym(Bytes.Bytes & Maybe<&2, U32>, Bytes.find(b, s), (b, hit), Hub.find_from_bridge(len, t, s, 0)) :
+  %Equal.sym(Bytes.Bytes & Maybe<&2, U32>, Bytes.find(b, s), (b, hit), Block.find_bridge(len, t, s)) :
     Observed<re, b, candidate(re, _)>
   candidate.result(re, hit, b)
 

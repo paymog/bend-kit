@@ -1,12 +1,12 @@
 # Published direct acceptance consumer: one reusable application/state and one actual Store Owner.
 import Base
 import ./users.bend as U
-import bend-kit-camber@0.19.2.3/camber.bend as C
-import bend-kit-camber@0.19.2.3/notices.bend as N
-import bend-kit-http@0.45.1.2/pure.bend as Pure
-import bend-kit-json@0.7.3.2/json.bend as J
-import bend-kit-router@0.2.0.0/router.bend as R
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-camber@0.24.1.0/camber.bend as C
+import bend-kit-camber@0.24.1.0/notices.bend as N
+import bend-kit-http@0.50.7.0/pure.bend as Pure
+import bend-kit-json@0.9.5.0/json.bend as J
+import bend-kit-router@0.3.2.0/router.bend as R
+import bend-kit-bytes@0.4.6.0/bytes.bend as B
 
 def digit(c: U32) -> U32:
   match c:
@@ -69,7 +69,7 @@ def requests(values: List<&1, String>, +app: C.Application<U.Action, U.Config, C
     case +label <> method <> target <> token <> media <> encoding <> fault <> hex <> rest:
       do IO<Unit>:
         IO.print("CASE " ++ label)
-        headers : Map<&2, List<&2, String>> = Pure.set(Pure.set(Pure.set(Pure.set(Pure.set(Pure.set(Pure.empty(), "x-case", label), "authorization", token), "content-type", media), "content-encoding", encoding), "x-invalid", fault), "host", "wrong.test")
+        headers : Pure.Headers = Pure.set(Pure.set(Pure.set(Pure.set(Pure.set(Pure.set(Pure.empty(), "x-case", label), "authorization", token), "content-type", media), "content-encoding", encoding), "x-invalid", fault), "host", "wrong.test")
         returned : U.State <- dispatch(app, state, Pure.Req{method, target, headers, Pure.from_string(unhex(hex))})
         requests(rest, app, returned)
     case _: IO.die(Unit, 1, "incomplete batch request")

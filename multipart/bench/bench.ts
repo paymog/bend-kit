@@ -34,18 +34,39 @@ function chk(h: number, b: Uint8Array): number {
   return h;
 }
 
-const input = body();
+async function decode(input: Uint8Array): Promise<[Uint8Array, Uint8Array][]> {
+  const form = await new Response(input, { headers: { "content-type": `multipart/form-data; boundary=${B}` } }).formData();
+  const parts: [Uint8Array, Uint8Array][] = [];
+  for (const [name, v] of form) {
+    const b = typeof v === "string" ? enc.encode(v) : new Uint8Array(await v.arrayBuffer());
+    parts.push([enc.encode(name), b]);
+  }
+  return parts;
+}
+
+function sum(parts: [Uint8Array, Uint8Array][]): number {
+  let h = 0, n = 0;
+  for (const [name, b] of parts) {
+    h = chk(chk(h, name), b);
+    n += name.length + b.length;
+  }
+  return (h + n) >>> 0;
+}
+
+if (process.argv[2] === "decode") {
+  const input = body();
+  const t0 = performance.now();
+  const parts = await decode(input);
+  const ms = performance.now() - t0;
+  console.log(`decode\t${ms.toFixed(3)}\t${sum(parts)}`);
+  process.exit(0);
+}
+
+let text = "";
+for (let i = 0; i < 8; i++) text += `--${B}\r\nContent-Disposition: form-data; name="field${i}"\r\n\r\nvalue ${i}\r\n`;
+const small = enc.encode(`${text}--${B}--\r\n`);
+let acc = 0;
 const t0 = performance.now();
-const form = await new Response(input, { headers: { "content-type": `multipart/form-data; boundary=${B}` } }).formData();
-const parts: [Uint8Array, Uint8Array][] = [];
-for (const [name, v] of form) {
-  const b = typeof v === "string" ? enc.encode(v) : new Uint8Array(await v.arrayBuffer());
-  parts.push([enc.encode(name), b]);
-}
+for (let i = 0; i < 1000; i++) acc = (acc + sum(await decode(small))) >>> 0;
 const ms = performance.now() - t0;
-let h = 0, n = 0;
-for (const [name, b] of parts) {
-  h = chk(chk(h, name), b);
-  n += name.length + b.length;
-}
-console.log(`decode\t${ms.toFixed(3)}\t${(h + n) >>> 0}`);
+console.log(`small\t${ms.toFixed(3)}\t${acc}`);

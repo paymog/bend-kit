@@ -1,11 +1,12 @@
 # Dependency plans with proved order and closure, incremental invalidation, and a build runner.
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-hash@0.3.2.4/hash.bend as Hash
-import bend-kit-files@0.4.0.3/files.bend as Files
-import bend-kit-process@0.5.2.4/process.bend as Proc
-import bend-kit-collections@0.1.6.0/omap.bend as OMap
-import bend-kit-collections@0.1.6.0/order.bend as Order
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
+import bend-kit-hash@0.4.6.0/hash.bend as Hash
+import bend-kit-files@0.6.5.0/files.bend as Files
+import bend-kit-files@0.6.5.0/pure.bend as Path
+import bend-kit-process@0.8.5.0/process.bend as Proc
+import bend-kit-collections@0.4.2.0/omap.bend as OMap
+import bend-kit-collections@0.4.2.0/order.bend as Order
 import ./pure.bend as Pure
 
 # Builds
@@ -178,7 +179,7 @@ def inputs.stamp(xs: List<&2, String>, +dir: String, acc: String) -> IO(String):
     case Nil{}:
       IO.pure(String, acc)
     case Con{+x, t}:
-      IO.bind(String, String, file.stamp(Files.path.join(dir, x)), s => inputs.stamp(t, dir, acc ++ text(x) ++ ":" ++ s ++ ";"))
+      IO.bind(String, String, file.stamp(Path.path.join(dir, x)), s => inputs.stamp(t, dir, acc ++ text(x) ++ ":" ++ s ++ ";"))
 
 # The hash of the command, the prerequisites, and every input file.
 def Task.stamp(t: Task, +dir: String) -> IO(String):
@@ -429,7 +430,7 @@ def par.case(-R: Type, a: Pure.Step, wait: Unit -> R, start: Unit -> R, other: U
 
 # par, with each finish from a running job. Each wait finishes a node started earlier, so n = 1 + |p| is enough.
 def run.par(
-  n: Nat, p: List<&2, String>, +ti: OMap.OMap<String, Task>, +gi: OMap.OMap<String, List<&2, String>>, +stale: OMap.OSet(String), +limit: Nat,
+  n: Nat, p: List<&2, String>, +ti: OMap.OMap<String, Task>, +gi: Pure.GraphIndex(String), +stale: OMap.OSet(String), +limit: Nat,
   +pool: Pure.FPool<String>, +logs: List<&2, Log>, +dir: String, +chan: Chan(Msg)
 ) -> IO(Ledger):
   match n:
@@ -499,12 +500,13 @@ def build(+tasks: List<&2, Task>, +targets: List<&2, String>, +dir: String, +pat
   +limit = U32.to_nat(U32.max(jobs, 1))
   do Run<List<&2, Outcome>>:
     build.ids(ids.bad(tasks))
-    +p : List<&2, String> <- build.plan(Pure.plan.fast(~String, ~String.same, ~Order.string, g, targets))
+    +gi : Pure.GraphIndex(String) = Pure.gidx(~String, ~Order.string, g)
+    +p : List<&2, String> <- build.plan(Pure.plan.indexed(~String, ~String.same, ~Order.string, List.length(&2, Pure.Node<String>, g), gi, targets))
     +old : List<&2, Stamp> <- Run.lift(List<&2, Stamp>, stamps.read(path))
     now : List<&2, Stamp> <- Run.lift(List<&2, Stamp>, stamps.now(p, ti, dir, Nil{}))
     +ni : OMap.OMap<String, String> = stamps.idx(now)
-    +stale : List<&2, String> = Pure.invalidate.fast(~String, ~Order.string, p, g, changed(p, stamps.idx(old), ni))
+    +stale : List<&2, String> = Pure.invalidate.indexed(~String, ~Order.string, p, gi, changed(p, stamps.idx(old), ni))
     +chan : Chan(Msg) <- Run.lift(Chan(Msg), Chan.new(Msg, U32.max(jobs, 1)))
-    l : Ledger <- Run.lift(Ledger, run.par(1n+List.length(&2, String, p), p, ti, Pure.gidx(~String, ~Order.string, g), Pure.idx(~String, ~Order.string, stale), limit,
+    l : Ledger <- Run.lift(Ledger, run.par(1n+List.length(&2, String, p), p, ti, gi, Pure.idx(~String, ~Order.string, stale), limit,
       Pure.FPool{Pure.Pool{Nil{}, Nil{}, Nil{}}, OMap.OMap.new(String, Pure.Status)}, Nil{}, dir, chan))
     build.done(path, p, ni, old, l)

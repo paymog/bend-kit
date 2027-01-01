@@ -1,9 +1,9 @@
 # Fixed inputs with reference outputs, run as compiled assertions by check.bend.
 import Base
 import ./pure.bend as O
-import bend-kit-time@0.3.0.6/pure.bend as Time
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-int@0.2.0.0/int.bend as T9
+import bend-kit-time@0.6.4.0/pure.bend as Time
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
+import bend-kit-int@0.3.3.0/int.bend as T9
 
 def fx.if(same: Bool, name: String, got: String, want: String) -> IO(Unit):
   match same:
@@ -66,7 +66,7 @@ def show.t5(m: Maybe<&2, Time.Instant>) -> String:
 def show.t4(v: O.Token) -> String:
   match v:
     case O.Token{x0, x1, x2, x3, x4}:
-      "Token{" ++ show.str(x0) ++ ", " ++ show.str(x1) ++ ", " ++ show.str(x2) ++ ", " ++ show.str(x3) ++ ", " ++ show.t5(x4) ++ "}"
+      "Token{" ++ show.str(Bytes.to_string(x0)) ++ ", " ++ show.str(x1) ++ ", " ++ show.str(x2) ++ ", " ++ show.str(x3) ++ ", " ++ show.t5(x4) ++ "}"
 
 def show.t3(r: Result<&1, &1, O.Err, O.Token>) -> String:
   match r:
@@ -85,12 +85,14 @@ def run.part0() -> IO(Unit):
     fx("basic_rfc6749", O.basic("s6BhdRkqt3", "gX1fBat3bV"), "Basic czZCaGRSa3F0MzpnWDFmQmF0M2JW")
     fx("callback_error", show.t1(O.callback("https://app.example/cb?error=access_denied&error_description=no&state=xyz", "xyz")), show.t1(Fail{O.ErrOAuth{0, "access_denied", "no"}}))
     # RFC 6749 §5.1.
-    fx("parse_token", show.t3(O.parse(200, "", at(0), Bytes.from_string("{\"access_token\":\"2YotnFZFEjr1zCsicMWpAA\",\"token_type\":\"Bearer\",\"refresh_token\":\"tGzv3JOkF0XG5Qx2TlKWIA\",\"scope\":\"read\"}"))), show.t3(Done{O.Token{"2YotnFZFEjr1zCsicMWpAA", "Bearer", "tGzv3JOkF0XG5Qx2TlKWIA", "read", None{}}}))
+    fx("parse_token", show.t3(O.parse(200, "", at(0), Bytes.from_string("{\"access_token\":\"2YotnFZFEjr1zCsicMWpAA\",\"token_type\":\"Bearer\",\"refresh_token\":\"tGzv3JOkF0XG5Qx2TlKWIA\",\"scope\":\"read\"}"))), show.t3(Done{O.Token{Bytes.from_string("2YotnFZFEjr1zCsicMWpAA"), "Bearer", "tGzv3JOkF0XG5Qx2TlKWIA", "read", None{}}}))
     # §6: a refresh reply without refresh_token keeps the old one.
-    fx("parse_keeps_refresh", show.t3(O.parse(200, "old", at(0), Bytes.from_string("{\"access_token\":\"new\",\"token_type\":\"bearer\"}"))), show.t3(Done{O.Token{"new", "bearer", "old", "", None{}}}))
+    fx("parse_keeps_refresh", show.t3(O.parse(200, "old", at(0), Bytes.from_string("{\"access_token\":\"new\",\"token_type\":\"bearer\"}"))), show.t3(Done{O.Token{Bytes.from_string("new"), "bearer", "old", "", None{}}}))
     # expires_in counts from when the request was made; a string number counts too.
-    fx("parse_expires", show.t3(O.parse(200, "", at(1000), Bytes.from_string("{\"access_token\":\"a\",\"token_type\":\"Bearer\",\"expires_in\":3600}"))), show.t3(Done{O.Token{"a", "Bearer", "", "", Some{at(4600)}}}))
-    fx("parse_expires_string", show.t3(O.parse(200, "", at(0), Bytes.from_string("{\"access_token\":\"a\",\"token_type\":\"BEARER\",\"expires_in\":\"60\"}"))), show.t3(Done{O.Token{"a", "BEARER", "", "", Some{at(60)}}}))
+    fx("parse_expires", show.t3(O.parse(200, "", at(1000), Bytes.from_string("{\"access_token\":\"a\",\"token_type\":\"Bearer\",\"expires_in\":3600}"))), show.t3(Done{O.Token{Bytes.from_string("a"), "Bearer", "", "", Some{at(4600)}}}))
+    fx("parse_expires_string", show.t3(O.parse(200, "", at(0), Bytes.from_string("{\"access_token\":\"a\",\"token_type\":\"BEARER\",\"expires_in\":\"60\"}"))), show.t3(Done{O.Token{Bytes.from_string("a"), "BEARER", "", "", Some{at(60)}}}))
+    fx("parse_last_access", show.t3(O.parse(200, "", at(0), Bytes.from_string("{\"access_token\":\"old\",\"token_type\":\"Bearer\",\"access_token\":\"n\\u00e9w\"}"))), show.t3(Done{O.Token{of([110, 195, 169, 119]), "Bearer", "", "", None{}}}))
+    fx("parse_empty_last_access", show.t3(O.parse(200, "", at(0), Bytes.from_string("{\"access_token\":\"a\",\"token_type\":\"Bearer\",\"access_token\":\"\"}"))), show.t3(Fail{O.ErrReply{200, "{\"access_token\":\"a\",\"token_type\":\"Bearer\",\"access_token\":\"\"}"}}))
     # §5.2.
     fx("parse_error", show.t3(O.parse(400, "", at(0), Bytes.from_string("{\"error\":\"invalid_grant\",\"error_description\":\"bad code\"}"))), show.t3(Fail{O.ErrOAuth{400, "invalid_grant", "bad code"}}))
     fx("parse_not_json", show.t3(O.parse(502, "", at(0), Bytes.from_string("<html>"))), show.t3(Fail{O.ErrReply{502, "<html>"}}))
@@ -98,4 +100,4 @@ def run.part0() -> IO(Unit):
 def run() -> IO(Unit):
   do IO<Unit>:
     run.part0()
-    IO.print("PASS 10 fixtures")
+    IO.print("PASS 12 fixtures")

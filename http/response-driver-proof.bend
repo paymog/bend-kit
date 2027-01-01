@@ -1,5 +1,6 @@
 import Base
 import ./pure.bend as Http
+import ./head-model.bend as Rules
 import ./close-driver-proof.bend as Reads
 import ./chunk-proof.bend as Text
 import ./head-read-proof.bend as Cut
@@ -13,7 +14,7 @@ import ./packed-input-proof.bend as Input
 import ../bytes/append-proof.bend as Packed
 import ../bytes/search-proof.bend as Model
 import ../bits/field-proof.bend as Field
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 
@@ -112,12 +113,12 @@ def picked(interim: Bool, +f: Nat, +g: Nat, +xs: List<&2, String>, +closed: Bool
     +status: U32, +fields: Body.Fields(), +s: String, +limit: Nat, +fits: MNat.le(limit, Lemmas.pow2(32n)),
     size: Input.TextBound(s ++ Reads.flatten(xs), limit), ef: Scan.Room(1n+f, k), eg: Scan.Room(1n+g, k),
     cap: Head.Bounded(Http.fetch.max.bytes(), limit), again: Again(f, g, xs, closed, head, limit), wait: Wait(xs, closed, head, limit)) ->
-    ScanPair(f, g, xs, closed, head, Http.hs.pick(interim, head, k, status, fields, Bytes.from_string(s)),
-      Http.hs.pick(interim, head, k, status, fields, Bytes.from_string(s ++ Reads.flatten(xs)))):
+    ScanPair(f, g, xs, closed, head, Rules.res.pick(interim, head, k, status, fields, Bytes.from_string(s)),
+      Rules.res.pick(interim, head, k, status, fields, Bytes.from_string(s ++ Reads.flatten(xs)))):
   match interim:
     case False{}:
       +nobody = Http.frame.nobody(status, head)
-      finish(Http.rb.of(fields, nobody), f, g, xs, closed, head, status, fields, s, limit, fits, size, Body.from_head(nobody, fields), cap)
+      finish(Rules.rb.of(fields, nobody), f, g, xs, closed, head, status, fields, s, limit, fits, size, Body.from_head(nobody, fields), cap)
     case True{}:
       continue(U32.is_lt(k, 8), f, g, xs, closed, head, k, s, limit, size, ef, eg, {==}, again, wait)
 

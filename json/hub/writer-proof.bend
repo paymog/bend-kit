@@ -1,9 +1,9 @@
 # Generated from json/writer-proof.bend by python3 scripts/gen-hub-proof.py.
 import Base
-import bend-kit-json@0.7.3.3/json.bend as Json
+import bend-kit-json@0.9.5.0/json.bend as Json
 import ../../lemmas/array.bend as ArrayModel
 import ../../bytes/append-proof.bend as Packed
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import ../writer-proof.bend as Shared
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas

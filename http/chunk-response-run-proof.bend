@@ -14,7 +14,7 @@ import ./packed-input-proof.bend as Input
 import ./response-proof.bend as Response
 import ../bytes/append-proof.bend as Packed
 import ../bytes/canonical-model.bend as Model
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 import bend-mathlib@0.8.0.0/bool.bend as MBool
@@ -153,7 +153,7 @@ def from_head(+reads: List<&2, String>, +prefix: String, +closed: Bool, +head: B
     (%Equal.sym(Nat, Nat.add(String.length(prefix ++ Close.flatten(reads)), 0n), String.length(prefix ++ Close.flatten(reads)),
        MNat.add_zero(String.length(prefix ++ Close.flatten(reads)))) : MNat.lt(Nat.add(_, 3n), limit); bound))
 
-def collapse(+reads: List<&2, String>, +prefix: String, +closed: Bool, +head: Bool, +status: U32, +headers: Map<&2, List<&2, String>>,
+def collapse(+reads: List<&2, String>, +prefix: String, +closed: Bool, +head: Bool, +status: U32, +headers: Http.Headers,
     +limit: Nat, +fits: MNat.le(limit, Lemmas.pow2(32n)), +bound: Input.TextBound(prefix ++ Close.flatten(reads), limit)) ->
     {Http.rt.frame(Http.rv.go(reads, closed, head, Http.rv.body(None{}, Http.Res{status, headers, Bytes.new(0)}, Http.RbChunk{Http.dc.start()}, Bytes.from_string(prefix)))) ==
       Http.rt.frame(Http.rv.end(closed, head, Http.rv.body(None{}, Http.Res{status, headers, Bytes.new(0)}, Http.RbChunk{Http.dc.start()}, Bytes.from_string(prefix ++ Close.flatten(reads))))) : Http.Frame}:

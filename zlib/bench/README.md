@@ -5,7 +5,7 @@ This times `gunzip` on one fixed gzip member and `gzip` on its plain text, in Be
 ## Run
 
 ```sh
-python3 run.py      # 3 runs per variant, median, 4 MiB plain
+python3 run.py      # 3 runs per operation, best, 4 MiB plain
 python3 run.py 5    # 5 runs
 python3 run.py 1 65536   # 1 run on 64 KiB plain; check RSS and checksum first after a change
 ```
@@ -22,7 +22,7 @@ C and Rust are omitted: neither standard library ships gzip or DEFLATE.
 - Seed **0xC0FFEE01** walks the plain text: append a sentence (space-separated), a newline, or a raw byte from the LCG (~3% random bytes, ~1.5% newlines).
 - Gzip level **6**, **mtime=0**. Wire size **1,050,286** bytes; compression ratio **3.99×** (plain ÷ gzip).
 
-Each program reads its inputs before any timer starts. The timed ops:
+Each operation runs in a fresh process so it does not inherit the previous operation’s allocation history. Each program reads its inputs before the timer starts. The timed ops:
 
 - **`inflate`**: one `gunzip` / `gzip.decompress` / `gunzipSync` call on `out/payload.gz`.
 - **`deflate`**: one `gzip` / `gzip.compress` / `gzipSync` / `libz.gzip` call on `out/plain.bin`, level 6 where the library has levels. The pure Bend `gzip` has no levels; `libz.gzip` uses level 6.
@@ -35,15 +35,19 @@ Bend reads the files with `File.read_bytes` so the bytes are not UTF-8 decoded. 
 
 ## Results
 
-M4 Pro, macOS arm64, 2026-12-08. Median of seven runs on Bend 2.0.40.
+M4 Pro, macOS arm64, 2026-12-30. Best of three runs on Bend 2.0.40.
 
 | variant | inflate ms | inflate MB/s | deflate ms | deflate MB/s | gzip bytes | ratio |
 |---:|---:|---:|---:|---:|---:|---:|
-| Bun | 6.9 | 607 | 39.6 | 106 | 1,063,003 | 3.95x |
-| Node | 5.8 | 721 | 74.9 | 56 | 1,045,511 | 4.01x |
-| Python | 2.8 | 1,510 | 115.5 | 36 | 1,050,286 | 3.99x |
-| Bend | 106.1 | 40 | 258.2 | 16 | 1,083,353 | 3.87x |
-| Bend (libz) | 3.8 | 1,093 | 116.5 | 36 | 1,050,286 | 3.99x |
+| Bun | 6.7 | 627 | 40.2 | 104 | 1,063,003 | 3.95x |
+| Node | 5.6 | 749 | 75.0 | 56 | 1,045,511 | 4.01x |
+| Python | 2.7 | 1,529 | 113.8 | 37 | 1,050,286 | 3.99x |
+| Bend | 18.8 | 223 | 166.4 | 25 | 1,083,353 | 3.87x |
+| Bend (libz) | 3.0 | 1,422 | 115.2 | 36 | 1,050,286 | 3.99x |
+
+On the same input and harness, pure inflate fell from **102.5 ms to 18.8 ms**. Each match used to walk four complete lists for the length and distance bases and extra-bit counts. It now computes them from the RFC 1951 code groups. Pure deflate fell from **245.8 ms to 166.4 ms** by checking the byte just past the best match before comparing a candidate from the start. `cmp` found identical gzip output.
+
+Since 0.8.2.0 the libz effects copy a word at a time. On 2026-12-28, median of five, `Bend (libz)` inflate took **3.0 ms**, from **3.8 ms** with 0.8.1.0. Its deflate did not change (**119 ms**).
 
 ### Dynamic table check
 
@@ -99,11 +103,11 @@ The replacement uses the power-of-two groups in RFC 1951, with direct cases for 
 
 ```sh
 bend symbols.bend -o out/symbols
-for i in 1 2 3 4 5; do out/symbols; done
+for op in mapped construct legacy; do out/symbols "$op"; done
 ```
 
 On the fixed 4 MiB corpus, `python3 run.py 5` measured **458.2 ms before** (commit `36cfda9`) and **251.2 ms after**, both with Bend 2.0.40: **45.2% less encoder time**. `cmp out/before.gz out/bend.gz` passes. Output remains **1,083,353 bytes**, and system `gzip -d` restores the input. Both full-run checksums are **2339964736**. The 64 KiB smoke run passes at **3.9 ms** with **19,032 output bytes**.
 
 `check.bend` compares every legal length (3–258) and distance (1–32768), including both sides of every symbol boundary, against the previous table scan. Match selection and Huffman planning are unchanged.
 
-Versions: Bend 2.0.40, Bun 1.4.4, Node 24.0.1, Python 3.14.6. Python `gzip.compress(..., compresslevel=6)` and Bend's native wrapper both use libz level 6.
+Versions: Bend 2.0.40, Bun 1.4.4, Node 24.22.1, Python 3.15.2. Python `gzip.compress(..., compresslevel=6)` and Bend's native wrapper both use libz level 6.

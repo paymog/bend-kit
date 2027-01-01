@@ -3,25 +3,25 @@
 An HTTP/1.1 and HTTP/2 client, and an HTTP/1.1 server. Bodies are packed `Bytes`.
 
 ```bend
-import bend-kit-http@0.45.1.6/http.bend as Http
-import bend-kit-http@0.45.1.6/pure.bend as Pure
-import bend-kit-http@0.45.1.6/completion.bend as Completion
+import bend-kit-http@0.50.7.0/http.bend as Http
+import bend-kit-http@0.50.7.0/pure.bend as Pure
+import bend-kit-http@0.50.7.0/completion.bend as Completion
 ```
 
-`Pure.Body` uses `bend-kit-bytes@0.3.3.3`. JSON values for `post.json` use `bend-kit-json@0.7.3.2`. DNS lookup uses `bend-kit-dns@0.8.1.0`. TLS uses `bend-kit-wire@0.4.9.0`.
+`Pure.Body` uses `bend-kit-bytes@0.4.6.0`. JSON values for `post.json` use `bend-kit-json@0.9.5.0`. DNS lookup uses `bend-kit-dns@0.9.4.0`. TLS uses `bend-kit-wire@0.4.10.0`.
 
-Compression uses `bend-kit-zlib@0.7.0.5`: `zlib.bend` for pure decoding and `native.bend` for runtime decoding.
+Compression uses `bend-kit-zlib@0.8.5.0`: `zlib.bend` for pure decoding and `native.bend` for runtime decoding.
 
 HTTPS needs OpenSSL 3. On macOS, `brew install openssl@3`. Set `BEND_LIBSSL` if `libssl` is not on the default path. A body over about 30 KB overflows `bend file.bend`. Build with `bend file.bend -o app`.
 
-`pure.bend` owns the request and response types, codecs, framing, redirect policy, retries, and cookies. `http.bend` owns client and server IO. Import both for runtime use. Pure clock arguments use `bend-kit-time@0.3.0.6/pure.bend`. `Http.clock.now` and `Http.clock.mono` return those clock types.
+`pure.bend` owns the request and response types, codecs, framing, redirect policy, retries, and cookies. `http.bend` owns client and server IO. Import both for runtime use. Pure clock arguments use `bend-kit-time@0.6.4.0/pure.bend`. `Http.clock.now` and `Http.clock.mono` return those clock types.
 
 ## Fetch
 
 ```bend
 import Base
-import bend-kit-http@0.45.1.6/http.bend as Http
-import bend-kit-http@0.45.1.6/pure.bend as Pure
+import bend-kit-http@0.50.7.0/http.bend as Http
+import bend-kit-http@0.50.7.0/pure.bend as Pure
 
 def show(got: Result<&1, &1, Pure.Err, Pure.Res>) -> IO(Unit):
   match got:
@@ -57,7 +57,7 @@ def main() -> IO(Unit):
 
 `Http.get(url)` is `fetch("GET", url, Pure.empty(), Pure.from_string(""))`. `Http.fetch(method, url, headers, body)` is the full call. `fetch.with` adds a per-step timeout in milliseconds. The default is 30 seconds. A redirect chain stops after 20 hops (`ErrRedirect`). `fetch.how` takes `ModeFollow`, `ModeManual`, or `ModeError`. `ETIMEDOUT` is 60 on macOS and 110 on Linux. Both become `ErrTimeout`.
 
-HTTPS fetches and response streams offer `h2,http/1.1` through ALPN. An HTTP/2 response uses the same `Res` type. Upload streams negotiate HTTP/1.1 only. HTTP/2 uses `bend-kit-http2@0.6.0.2`. For several addresses, the client tries them in DNS order until TCP connects, within the step timeout. Attempts are sequential.
+HTTPS fetches and response streams offer `h2,http/1.1` through ALPN. An HTTP/2 response uses the same `Res` type. Upload streams negotiate HTTP/1.1 only. HTTP/2 uses `bend-kit-http2@0.7.4.0`. For several addresses, the client tries them in DNS order until TCP connects, within the step timeout. Attempts are sequential.
 
 `fetch`, `pool.fetch`, `open`, `open.how`, `upload`, and `upload.how` read `http_proxy`, `https_proxy`, and `no_proxy`, or the uppercase names when the lowercase ones are absent. An HTTP proxy gets an absolute-form target. An HTTPS proxy gets `CONNECT` before TLS to the origin. Certificate and host checks still apply.
 
@@ -65,7 +65,7 @@ HTTPS fetches and response streams offer `h2,http/1.1` through ALPN. An HTTP/2 r
 
 ## Headers and bodies
 
-A header map is `Map<String, List<String>>`. Names are lowercase after parse. `empty` is an empty map. `set` replaces one name. `add` appends. `header` is the first value, or `""`. `fields` is the list. Repeated `Set-Cookie` lines stay separate. A second `Host` or `Content-Length` is rejected.
+`Pure.Headers` holds the fields in arrival order. A parsed message keeps its head as packed bytes, and each field is a slice of it, so a value becomes a `String` only when you read it. Names compare without case. `empty` has no fields. `set` replaces one name. `add` appends. `del` removes one name. `header` is the first value, or `""`. `fields` is every value of one name. `has_header` tests for a name. `list` is every field as `Field{name, value}`, with lowercase names. Build headers with `set` and `add`, not with the constructors. Repeated `Set-Cookie` lines stay separate. A second `Host` or `Content-Length` is rejected.
 
 `from_string` and `to_string` convert a byte string, one `Char` per octet. `length` returns the body and its length. `text` decodes UTF-8 and replaces a bad byte with U+FFFD. `json` parses the body in place. `Url.form` builds an `application/x-www-form-urlencoded` body.
 
@@ -95,9 +95,9 @@ A convenience handler returns `IO(Reply)`. `Reply` is the `Res` plus a completio
 
 ```bend
 import Base
-import bend-kit-http@0.45.1.6/http.bend as Http
-import bend-kit-http@0.45.1.6/pure.bend as Pure
-import bend-kit-http@0.45.1.6/completion.bend as Completion
+import bend-kit-http@0.50.7.0/http.bend as Http
+import bend-kit-http@0.50.7.0/pure.bend as Pure
+import bend-kit-http@0.50.7.0/completion.bend as Completion
 
 def hello(req: Pure.Req) -> IO(Http.Reply):
   Pure.Req{method, path, headers, body} = req
@@ -121,7 +121,7 @@ def main() -> IO(Unit):
 
 Use port `0` to let the OS select a free port. `(server, port) = Http.server.port(~Context, server)` returns the actual port beside the same server. The listener stays open from startup through serving. Both native and JS startup use `Wire.listen`.
 
-`0.31.0.0` adds `fetch.ca` and `pool.fetch.ca`. `Hops` and `Route` gain a `ca` field. A caller that builds those records must pass `""` when it wants the default trust store. `http` imports `bend-kit-wire@0.4.9.0`.
+`0.31.0.0` adds `fetch.ca` and `pool.fetch.ca`. `Hops` and `Route` gain a `ca` field. A caller that builds those records must pass `""` when it wants the default trust store. `http` imports `bend-kit-wire@0.4.10.0`.
 
 `server.run` consumes the server and returns `ServerExit` after the listener is closed and the accepted work has returned. `server.close` does that close and returns the counts. It waits until handlers and cleanup callbacks return. It can wait forever. `server.stop` refuses new admission and returns `True` the first time. Stop is not drain. You still run or close the server. A callback that does not return is not cancelled. An external supervisor has to enforce a process deadline.
 

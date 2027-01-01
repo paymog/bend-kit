@@ -13,15 +13,47 @@ def combine_build(~A: Data, ~le: A -> A -> Bool, ~w: A -> Nat, +h: H.Heap<A>, n:
     case I.Both{es, I.Both{actual, em}}:
       I.Both{es, I.Both{eo, em}}
 
+# The smaller key stays at the root; the other key joins the right subtree.
+def push_node(~A: Data, ~le: A -> A -> Bool, ~trans: O.Trans(~A, ~le), ~total: O.Total(~A, ~le), ~w: A -> Nat,
+    +n: Nat, +root: A, +other: A, +l: H.Heap<A>, +r: H.Heap<A>, e: {le(root, other) == True{} : Bool},
+    sizes: I.sized(A, H.HNode{n, root, l, r}), lo: O.below(~A, ~le, l, root), hi: O.below(~A, ~le, r, root),
+    ol: O.ordered(~A, ~le, l), oright: O.ordered(~A, ~le, r)) ->
+    Build(~A, ~le, ~w, H.Heap.push.node(~A, ~le, n, root, other, l, r), Nat.add(w(other), I.mass(~A, ~w, H.HNode{n, root, l, r}))):
+  I.Both{+size, I.Both{sl, sr}} = sizes
+  +single: H.Heap<A> = H.HNode{1n, other, H.HLeaf{}, H.HLeaf{}}
+  +base = I.mass(~A, ~w, H.HNode{n, root, l, r})
+  +out = H.Heap.push.node(~A, ~le, n, root, other, l, r)
+  %N.add_zero(w(other)) : Build(~A, ~le, ~w, out, Nat.add(_, base))
+  %N.add_comm(base, Nat.add(w(other), 0n)) : Build(~A, ~le, ~w, out, _)
+  combine_build(~A, ~le, ~w, out, Nat.add(n, 1n), Nat.add(base, Nat.add(w(other), 0n)),
+    I.Both{I.Both{O.merge_all(~A, ~le, O.bound(~A, ~le, root), n, r, single, hi, I.Both{e, I.Both{Unit{}, Unit{}}}), lo},
+      I.Both{O.merge_ordered(~A, ~le, ~trans, ~total, n, r, single, oright, I.Both{I.Both{Unit{}, Unit{}}, I.Both{Unit{}, Unit{}}}), ol}},
+    I.winner(~A, ~w, n, 1n+n, root, l, r, single, H.Heap.merge.go(~A, ~le, n, r, single), size, N.add_comm(1n, n), sl,
+      I.merge_go(~A, ~le, ~w, n, r, single, sr, I.Both{{==}, I.Both{Unit{}, Unit{}}},
+        I.child_right(H.Heap.size(A, l), H.Heap.size(A, r), 1n, n, n, size, N.le_refl(1n+n)))))
+
+def swap_weights(+x: Nat, +y: Nat, +z: Nat) -> {Nat.add(y, Nat.add(x, z)) == Nat.add(x, Nat.add(y, z)) : Nat}:
+  %N.add_assoc(y, x, z) : {_ == Nat.add(x, Nat.add(y, z)) : Nat}
+  %N.add_comm(x, y) : {Nat.add(_, z) == Nat.add(x, Nat.add(y, z)) : Nat}
+  N.add_assoc(x, y, z)
+
 def push(~A: Data, ~le: A -> A -> Bool, ~trans: O.Trans(~A, ~le), ~total: O.Total(~A, ~le), ~w: A -> Nat, +x: A, +h: H.Heap<A>, +m: Nat, p: Build(~A, ~le, ~w, h, m)) ->
     Build(~A, ~le, ~w, H.Heap.push(~A, ~le, x, h), Nat.add(w(x), m)):
-  match p:
-    case I.Both{es, I.Both{eo, em}}:
-      %em : Build(~A, ~le, ~w, H.Heap.push(~A, ~le, x, h), Nat.add(w(x), _))
-      %N.add_zero(w(x)) : Build(~A, ~le, ~w, H.Heap.push(~A, ~le, x, h), Nat.add(_, I.mass(~A, ~w, h)))
-      combine_build(~A, ~le, ~w, H.Heap.push(~A, ~le, x, h), 1n+H.Heap.size(A, h), Nat.add(Nat.add(w(x), 0n), I.mass(~A, ~w, h)),
-        O.merge_ordered.full(~A, ~le, ~trans, ~total, H.HNode{1n, x, H.HLeaf{}, H.HLeaf{}}, h, I.Both{I.Both{Unit{}, Unit{}}, I.Both{Unit{}, Unit{}}}, eo),
-        I.merge(~A, ~le, ~w, H.HNode{1n, x, H.HLeaf{}, H.HLeaf{}}, h, I.Both{{==}, I.Both{Unit{}, Unit{}}}, es))
+  match h:
+    case H.HLeaf{}:
+      I.Both{es, I.Both{eo, em}} = p
+      %em : Build(~A, ~le, ~w, H.HNode{1n, x, H.HLeaf{}, H.HLeaf{}}, Nat.add(w(x), _))
+      I.Both{I.Both{{==}, I.Both{Unit{}, Unit{}}}, I.Both{I.Both{I.Both{Unit{}, Unit{}}, I.Both{Unit{}, Unit{}}}, {==}}}
+    case H.HNode{+n, +y, +l, +r}:
+      I.Both{+es, I.Both{I.Both{I.Both{+lo, +hi}, I.Both{+ol, +oright}}, em}} = p
+      +children = Nat.add(I.mass(~A, ~w, l), I.mass(~A, ~w, r))
+      %em : Build(~A, ~le, ~w, H.Heap.push(~A, ~le, x, H.HNode{n, y, l, r}), Nat.add(w(x), _))
+      O.split(+c => Build(~A, ~le, ~w, H.Heap.push.node(~A, ~le, n, Bool.pick(A, c, x, y), Bool.pick(A, c, y, x), l, r),
+        Nat.add(w(x), Nat.add(w(y), children))), le(x, y),
+        +e => (%swap_weights(w(x), w(y), children) : Build(~A, ~le, ~w, H.Heap.push.node(~A, ~le, n, x, y, l, r), _)
+          push_node(~A, ~le, ~trans, ~total, ~w, n, x, y, l, r, e, es,
+            O.below_trans(~A, ~le, ~trans, l, x, y, e, lo), O.below_trans(~A, ~le, ~trans, r, x, y, e, hi), ol, oright)),
+        e => push_node(~A, ~le, ~trans, ~total, ~w, n, y, x, l, r, total(x, y, e), es, lo, hi, ol, oright))
 
 def build(~A: Data, ~le: A -> A -> Bool, ~trans: O.Trans(~A, ~le), ~total: O.Total(~A, ~le), ~w: A -> Nat, xs: List<&2, A>) ->
     Build(~A, ~le, ~w, H.Heap.from_list(~A, ~le, xs), L.list_mass(~A, ~w, xs)):

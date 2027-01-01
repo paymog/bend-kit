@@ -18,6 +18,7 @@ import ./b64-proof.bend as B64
 import ./b64rt-proof.bend as B64rt
 import ./search-proof.bend as Search
 import ./search-prefix-proof.bend as SearchPrefix
+import ./find-proof.bend as Find
 
 def Laws.string_roundtrip_reverse(len, buf, valid, limit, bound, fits):
   Reverse.reverse(len, buf, valid, limit, bound, fits)
@@ -106,7 +107,7 @@ def Laws.string_roundtrip(s, octets, limit, bound, fits):
 
 def Laws.canonical_append(a, b, oa, ob, limit, hn, hu):
   Equal.trans(String, Bytes.to_string(Bytes.append(Bytes.from_string(a), Bytes.from_string(b))), AppendProof.mask(a) ++ AppendProof.mask(b), a ++ b,
-    AppendProof.canonical_append(a, b, limit, hn, hu),
+    Buffer.canonical_append(a, b, limit, hn, hu),
     Equal.trans(String, AppendProof.mask(a) ++ AppendProof.mask(b), a ++ AppendProof.mask(b), a ++ b,
       Equal.cong(String, String, x => x ++ AppendProof.mask(b), AppendProof.mask(a), a, octets_mask(a, oa)),
       Equal.cong(String, String, x => a ++ x, AppendProof.mask(b), b, octets_mask(b, ob))))

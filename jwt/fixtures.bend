@@ -1,7 +1,7 @@
 # Fixed inputs with reference outputs, run as compiled assertions by check.bend.
 import Base
 import ./pure.bend as Jwt
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
 def fx.if(same: Bool, name: String, got: String, want: String) -> IO(Unit):
   match same:
@@ -155,6 +155,9 @@ def run.part0() -> IO(Unit):
     # Claims that are [1], not an object.
     fx("claims_not_object", show.res(Jwt.inspect(hs(), "eyJhbGciOiJIUzI1NiJ9.WzFd.c2ln", 0)), show.res(Fail{Jwt.Malformed{}}))
     fx("two_segments", show.res(Jwt.inspect(hs(), "eyJhbGciOiJIUzI1NiJ9.e30", 0)), show.res(Fail{Jwt.Malformed{}}))
+    # U+0165 is 'e' in its low octet.
+    fx("every_url_char", show.res(Jwt.inspect(hs(), "eyJhbGciOiJIUzI1NiJ9.e30.ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_", 0)), show.res(Done{Unit{}}))
+    fx("wide_char", show.res(Jwt.inspect(hs(), "eyJhbGciOiJIUzI1NiJ9.\u{165}30.c2ln", 0)), show.res(Fail{Jwt.Malformed{}}))
     fx("padded_segment", show.res(Jwt.inspect(hs(), "eyJhbGciOiJIUzI1NiJ9.e30=.c2ln", 0)), show.res(Fail{Jwt.Malformed{}}))
     # JWKS: an enc key and a P-384 key under the same kids are skipped; oct keys are never used.
     fx("jwks_rsa_sig_key", show.jwk(Jwt.jwk.pick(keyset(), "k1", Jwt.RS256{})), show.jwk(Some{Jwt.Jwk{"k1", True{}, "RS256", "nn", "AQAB"}}))
@@ -170,4 +173,4 @@ def run() -> IO(Unit):
   do IO<Unit>:
     run.part0()
     run.part1()
-    IO.print("PASS 41 fixtures")
+    IO.print("PASS 43 fixtures")

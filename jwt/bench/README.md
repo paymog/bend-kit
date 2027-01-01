@@ -22,7 +22,7 @@ Both tokens carry the same claims, `{"sub":"bend-kit","name":"Bench User","admin
 
 | variant | call | key setup before the timer |
 |---|---|---|
-| Bend | `Jwt.verify(Jwt.policy(alg), key, token, 1700000000)` | none: `Key` is not copyable, so each call builds `Jwt.Hmac` or `Jwt.Pem` from the fixed text, and the RS256 path parses the PEM in OpenSSL each call |
+| Bend | `Jwt.verify(Jwt.policy(alg), key, token, 1700000000)` | none: `Key` is not copyable, so each call builds `Jwt.Hmac` or `Jwt.Pem` from the fixed text, and `crypto` reuses the OpenSSL key it parsed when the PEM text is the same |
 | C | libjwt `jwt_checker_verify`, `iat` read with `jwt_claim_get` | `jwks_create_fromkey` (PEM, or raw HMAC octets), `jwt_checker_setkey` |
 | Rust | `jsonwebtoken::decode::<Claims>` with `Validation::new(alg)` | `DecodingKey::from_secret`, `DecodingKey::from_rsa_pem` |
 | Bun, Node | jose `jwtVerify(token, key, { algorithms: [alg] })` | `importSPKI` |
@@ -32,21 +32,34 @@ Each program prints, per op, the u32 sum of the verified `iat` claims. A failed 
 
 ## Results
 
-Apple arm64, three runs per variant (median), 10,000 verifies per algorithm; checksum **519442432** for each.
+Apple M4 Pro, macOS arm64, 2026-12-27, five runs per variant (median), 10,000 verifies per algorithm; checksum **519442432** for each. Bend is jwt 0.23.0.0 with crypto 0.2.4.0. On the same day, jwt 0.22.0.0 took 12.48 µs for hs256 and 34.29 µs for rs256. Before crypto 0.2.4.0 kept the parsed public key, a Bend rs256 verify took 49.09 µs.
 
 | variant | hs256 ms | µs/verify | vs fastest | rs256 ms | µs/verify | vs fastest |
 |---:|---:|---:|---:|---:|---:|---:|
-| C | 29.2 | 2.92 | 1.9x | 119.9 | 11.99 | 1.0x |
-| Rust | 15.7 | 1.57 | 1.0x | 888.4 | 88.84 | 7.4x |
-| Bun | 151.0 | 15.10 | 9.6x | 201.5 | 20.15 | 1.7x |
-| Node | 206.2 | 20.62 | 13.1x | 273.7 | 27.37 | 2.3x |
-| Python | 185.6 | 18.56 | 11.8x | 445.0 | 44.50 | 3.7x |
-| Bend | 241.0 | 24.10 | 15.3x | 777.8 | 77.78 | 6.5x |
+| C | 27.2 | 2.72 | 1.8x | 117.3 | 11.73 | 1.0x |
+| Rust | 15.2 | 1.52 | 1.0x | 890.3 | 89.03 | 7.6x |
+| Bun | 115.4 | 11.54 | 7.6x | 178.4 | 17.84 | 1.5x |
+| Node | 161.4 | 16.14 | 10.6x | 253.6 | 25.36 | 2.2x |
+| Python | 165.4 | 16.55 | 10.9x | 298.7 | 29.87 | 2.5x |
+| Bend | 67.0 | 6.70 | 4.4x | 209.4 | 20.94 | 1.8x |
+
+### Stages of `parse`
+
+CPU cycles for the hs256 token (195 chars), from `/usr/bin/time -l`, best of five runs. A stage that starts from text includes the cost of making its input.
+
+| stage | 0.22.0.0 | 0.23.0.0 |
+|---|---:|---:|
+| `parse`, whole | 35,418 | 11,628 |
+| split at the dots | 6,215 | in `parse` |
+| base64url decode and canonical check, claims segment (114 chars) | 8,758 | 2,084 |
+| of which: claims text to `Bytes` | none | 1,227 |
+
+`parse` packs the token into `Bytes` once and decodes each segment in place. It then encodes the octets again, one group at a time, and compares them with the segment. Most of the rest is the token to `Bytes` step (2,295 cycles) and the JSON of the header and the claims.
 
 ## Caveats
 
 - Rust uses `jsonwebtoken`'s `rust_crypto` backend: RSA from the pure-Rust `rsa` crate, HMAC from `hmac`/`sha2`. C (libjwt), Bun, Node, Python (`cryptography`), and Bend all verify through OpenSSL or BoringSSL-class native code, so Rust's rs256 is slower for that reason, not because of its JWT layer.
-- Bend rebuilds and re-parses its key every call; the others parse the key once.
+- Bend builds its key value from the fixed text on every call, and `crypto` compares the PEM with the one it parsed last; the others parse the key once, before the timer.
 - jose is async; each verify is awaited in turn.
 
-Versions: libjwt 3.6.1 (jansson 2.15.1, OpenSSL 4.0.2), Apple clang 17.0.0, Rust 1.91.0 (`jsonwebtoken` 10.4.0, `rsa` 0.9.10), jose 6.2.12 on Bun 1.3.14 and Node 24.0.1, Python 3.14.6 (PyJWT 2.15.1, `cryptography` 50.0.1), Bend 2.0.32.
+Versions: libjwt 3.6.1 (jansson 2.15.1, OpenSSL 4.0.2), Apple clang 17.0.0, Rust 1.91.0 (`jsonwebtoken` 10.4.0, `rsa` 0.9.10), jose 6.2.12 on Bun 1.4.4 and Node 24.22.1, Python 3.15.2 (PyJWT 2.15.1, `cryptography` 50.0.1), Bend 2.0.40.

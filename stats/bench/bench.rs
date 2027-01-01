@@ -65,7 +65,7 @@ fn lcm(a: u32, b: u32) -> u32 {
     (a / gcd(a, b)).checked_mul(b).unwrap_or(0x9E3779B9)
 }
 
-fn integers() {
+fn integers(want: &str) {
     let mut pairs = vec![(0, 0), (0, u32::MAX), (u32::MAX, 0),
         (u32::MAX, u32::MAX), (u32::MAX, 1), (65535, 65536),
         (65536, 65537), (12, 18)];
@@ -83,6 +83,7 @@ fn integers() {
     }
     for (op, f) in [("gcd", gcd as fn(u32, u32) -> u32),
                     ("lcm", lcm), ("isqrt", |a: u32, _| a.isqrt())] {
+        if op != want { continue; }
         let t0 = Instant::now();
         let mut checksum = 0u32;
         for &(a, b) in &pairs {
@@ -90,18 +91,22 @@ fn integers() {
         }
         println!("{op}\t{:.3}\t{checksum}", t0.elapsed().as_secs_f64() * 1e3);
     }
+    if !want.starts_with("packed_") { return; }
     let mut packed = Vec::with_capacity(pairs.len() * 2);
     for &(a, b) in &pairs {
         packed.extend_from_slice(&[a, b]);
     }
-    let t0 = Instant::now();
-    let mut checksum = 0u32;
-    for pair in packed.chunks_exact(2) {
-        checksum = checksum.wrapping_add(pair[0]);
+    if want == "packed_identity" {
+        let t0 = Instant::now();
+        let mut checksum = 0u32;
+        for pair in packed.chunks_exact(2) {
+            checksum = checksum.wrapping_add(pair[0]);
+        }
+        println!("packed_identity\t{:.3}\t{checksum}", t0.elapsed().as_secs_f64() * 1e3);
     }
-    println!("packed_identity\t{:.3}\t{checksum}", t0.elapsed().as_secs_f64() * 1e3);
     for (op, f) in [("packed_gcd", gcd as fn(u32, u32) -> u32),
                     ("packed_lcm", lcm), ("packed_isqrt", |a: u32, _| a.isqrt())] {
+        if op != want { continue; }
         let t0 = Instant::now();
         let mut checksum = 0u32;
         for pair in packed.chunks_exact(2) {
@@ -120,9 +125,11 @@ fn main() {
             (x >> 12) as f64
         })
         .collect();
-    time("mean", || mean(&v));
-    time("variance", || variance(&v));
-    time("median", || median(&v));
-    time("histogram", || histogram(&v));
-    integers();
+    match std::env::args().nth(2).unwrap().as_str() {
+        "mean" => time("mean", || mean(&v)),
+        "variance" => time("variance", || variance(&v)),
+        "median" => time("median", || median(&v)),
+        "histogram" => time("histogram", || histogram(&v)),
+        op => integers(op),
+    }
 }

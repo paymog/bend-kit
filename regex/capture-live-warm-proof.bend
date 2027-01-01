@@ -112,23 +112,20 @@ def LiveAnswer() -> Data:
   Maybe<&2, List<&2, Maybe<&2, U32>>>
 
 def step(+f: Nat, +fix: Loop.Fixed, +rows: T.Tree<R.Sk>, +tab: T.Tree<R.Tr>, +ix: R.Trie<List<&2, R.Ix>>, +n: U32,
-    +row: U32, +c: U32, +i: U32, +w: U32, +dc: R.Dc, +p: U32, +s: String, +st: R.Vm, +ref: R.Vm, +room: Nat, -ar: R.Ar, +flag: Bool,
+    +row: U32, +c: U32, +i: U32, +w: U32, +dc: R.Dc, +p: U32, +s: String, +st: R.Vm, +ref: R.Vm, +room: Nat, -ar: R.Ar,
     scalar: {Pike.ref(SCon{Chr{c}, s}, Loop.runner(fix), p, ref) == Pike.ref(s, Loop.runner(fix), (p + 1 : U32), st) : LiveAnswer()},
     facts: Outcome(rows, n, Live.Engine(fix), row, c, Live.advance(fix, tab, ix, n, row, (i + w : U32), ar, c),
       T.reify(U32, Packed.tree(Loop.whole(fix))), T.reify(R.Tr, tab), ix, (i + w : U32), dc, Cap.vm.state(Cap.Utf8Offsets{Loop.whole(fix)}, st), room),
     below: Below(f, fix, rows, tab, ix, n, row, c, (i + w : U32), dc, (p + 1 : U32), s, st, room)) ->
-    {Loop.iterate(1n+f, fix, Live.live(fix, tab, ix, n, row, i, R.Dc{c, w}, ar, flag)) == Loop.model(fix, SCon{Chr{c}, s}, p, ref) : Input.Answer()}:
+    {Live.once(f, fix, tab, ix, n, row, (i + w : U32), c, ar) == Loop.model(fix, SCon{Chr{c}, s}, p, ref) : Input.Answer()}:
   +j = (i + w : U32)
   +q = (p + 1 : U32)
   +r = Loop.runner(fix)
-  -call = Loop.iterate(1n+f, fix, Live.live(fix, tab, ix, n, row, i, R.Dc{c, w}, ar, flag))
   -next = Live.advance(fix, tab, ix, n, row, j, ar, c)
   -mid = Live.spin(f, fix, next)
-  -want = Loop.model(fix, SCon{Chr{c}, s}, p, ref)
-  Equal.trans(Input.Answer(), call, mid, want, Live.drive(f, fix, tab, ix, n, row, i, c, w, ar, flag),
-    (%Equal.sym(LiveAnswer(), Pike.ref(SCon{Chr{c}, s}, r, p, ref), Pike.ref(s, r, q, st), scalar) :
-      {mid == Input.output(Loop.whole(fix), _) : Input.Answer()};
-      continue(f, fix, rows, tab, ix, n, row, c, j, dc, q, s, st, room, next, facts, below)))
+  (%Equal.sym(LiveAnswer(), Pike.ref(SCon{Chr{c}, s}, r, p, ref), Pike.ref(s, r, q, st), scalar) :
+    {mid == Input.output(Loop.whole(fix), _) : Input.Answer()};
+    continue(f, fix, rows, tab, ix, n, row, c, j, dc, q, s, st, room, next, facts, below))
 
 def moved(+rows: T.Tree<R.Sk>, +n: U32, +env: Cache.Machine, +row: U32, +c: U32, -got: R.Qa, -want: R.Qa, -a: Array<U32>, -t: Array<R.Tr>,
     +ix: R.Trie<List<&2, R.Ix>>, +j: U32, +dc: R.Dc, +mapped: R.Vm, +room: Nat, eq: {got == want : R.Qa},
@@ -202,7 +199,7 @@ def scalar(fix: Loop.Fixed, +tail: String, +c: U32, +d: U32, +w: U32, +p: U32, +
 # the chosen row with the scalar captures mapped at the next byte offset.
 def round(+f: Nat, fix: Loop.Fixed, +rows: T.Tree<R.Sk>, +tab: T.Tree<R.Tr>, +ix: R.Trie<List<&2, R.Ix>>, +n: U32, +row: U32, +c: U32,
     +actual: U32, +hit: U32, +ops: List<&2, R.Op>, +fresh: Bool, +i: U32, +w: U32, +d: U32, +dw: U32, +p: U32, +tail: String,
-    +xs: List<&2, R.Th>, +best: Maybe<&2, List<&2, Maybe<&2, U32>>>, +ref: R.Vm, +flag: Bool,
+    +xs: List<&2, R.Th>, +best: Maybe<&2, List<&2, Maybe<&2, U32>>>, +ref: R.Vm,
     +base: T.Tree<R.Th>, +spare: T.Tree<R.Th>, +count: U32, +depth: Nat,
     size: {U32.to_nat(count) == Same.count(Cap.threads(Cap.Utf8Offsets{Loop.whole(fix)}, xs)) : Nat}, hd: N.lt(depth, 32n),
     os: A.Shape(R.Th, depth, base), ss: A.Shape(R.Th, depth, spare), room: N.le(Same.count(Cap.threads(Cap.Utf8Offsets{Loop.whole(fix)}, xs)), L.pow2(depth)),
@@ -217,7 +214,7 @@ def round(+f: Nat, fix: Loop.Fixed, +rows: T.Tree<R.Sk>, +tab: T.Tree<R.Tr>, +ix
     known: Cache.Entry(R.Tr{actual, hit, ops, fresh}, rows, n, Live.Engine(fix), row, c), reserve: Capacity.Fits(R.Tr{actual, hit, ops, fresh}, L.pow2(depth)),
     below: Below(f, fix, rows, tab, ix, n, row, c, (i + w : U32), R.Dc{d, dw}, (p + 1 : U32), SCon{Chr{d}, tail},
       next(Live.Engine(fix), R.Vm{xs, best}, c, (p + 1 : U32), Live.Init(fix), start(fix), R.Dc{d, dw}), L.pow2(depth))) ->
-    {Loop.iterate(1n+f, fix, Live.live(fix, tab, ix, n, row, i, R.Dc{c, w}, existing(fix, base, spare, count, depth, R.Vm{xs, best}), flag)) ==
+    {Live.once(f, fix, tab, ix, n, row, (i + w : U32), c, existing(fix, base, spare, count, depth, R.Vm{xs, best})) ==
       Loop.model(fix, SCon{Chr{c}, SCon{Chr{d}, tail}}, p, ref) : Input.Answer()}:
   Loop.Fixed{+src, Cache.Machine{+prog, +fuel, +slots, +any}, +init, +initial, +lead, +asc, +cap, +cd} = fix
   +env = {Cache.Machine{prog, fuel, slots, any} : Cache.Machine}
@@ -225,7 +222,7 @@ def round(+f: Nat, fix: Loop.Fixed, +rows: T.Tree<R.Sk>, +tab: T.Tree<R.Tr>, +ix
   +st = {R.Vm{xs, best} : R.Vm}
   +dc = {R.Dc{d, dw} : R.Dc}
   +out = next(env, st, c, (p + 1 : U32), init, initial, dc)
-  step(f, k, rows, tab, ix, n, row, c, i, w, dc, p, SCon{Chr{d}, tail}, out, ref, L.pow2(depth), existing(k, base, spare, count, depth, st), flag,
+  step(f, k, rows, tab, ix, n, row, c, i, w, dc, p, SCon{Chr{d}, tail}, out, ref, L.pow2(depth), existing(k, base, spare, count, depth, st),
     scalar(k, tail, c, d, dw, p, xs, best, ref, last, lastEq, fit, code, tags, cover, seed, scan),
     physical(k, rows, tab, ix, n, row, c, actual, hit, ops, fresh, (i + w : U32), dc, (p + 1 : U32), st, base, spare, count, depth,
       size, hd, os, ss, room, code, named, pos, dec, on, rd, known, reserve), below)

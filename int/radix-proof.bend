@@ -1,5 +1,6 @@
 import Base
 import ./int.bend as Int
+import ./word-model.bend as M
 import ../lemmas/lemmas.bend as Lemmas
 import bend-mathlib@0.8.0.0/nat.bend as MNat
 import ./LAWS.bend as Laws
@@ -371,12 +372,12 @@ def high_bit_order(upper: Cmp, low: Bool, h: {Cmp.is_le(upper) == True{} : Bool}
       h
 
 def word_fits_max(+n: Nat, x: Word(n)) ->
-  {Cmp.is_le(Word.cmp(n, x, Int.Int.ones(n))) == True{} : Bool}:
+  {Cmp.is_le(Word.cmp(n, x, M.Int.ones(n))) == True{} : Bool}:
   match n x:
     case 0n WNil{}:
       {==}
     case 1n+ +p WCon{low, +t}:
-      high_bit_order(Word.cmp(p, t, Int.Int.ones(p)), low, word_fits_max(p, t))
+      high_bit_order(Word.cmp(p, t, M.Int.ones(p)), low, word_fits_max(p, t))
 
 def u32_fits_max(x: U32) -> {U32.is_le(x, 4294967295) == True{} : Bool}:
   match x:

@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Build and run the BigInt benchmark; print a markdown table. See README.md."""
-import os, statistics, subprocess, sys
+import os, subprocess, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "out"
 RUNS = int(sys.argv[1]) if len(sys.argv) > 1 else 3
-OP = "modsq"
+OPS = {"mul": 20000, "div": 5000, "read": 60000, "show": 120000}
+X = "12345678901234567890123456789012345678901234567890123456789012345678901234567"
+Y = "170141183460469231731687303715884105727"
 ENV = {**os.environ, "BEND_NO_TELEMETRY": "1", "NODE_NO_WARNINGS": "1"}
 SSL = os.environ.get("OPENSSL_PREFIX", "/opt/homebrew/opt/openssl@3")
 
@@ -22,54 +24,26 @@ VARIANTS = {
 }
 
 
-def parse(text):
-    """-> (ms, checksum). Baselines print `op ms chk`; Bend prints `chk op v`, then `ms op v`."""
-    ms = chk = None
-    for line in text.splitlines():
-        p = line.split("\t")
-        if len(p) != 3:
-            continue
-        if p[0] == "chk" and p[1] == OP:
-            chk = p[2]
-        elif p[0] == "ms" and p[1] == OP:
-            ms = float(p[2])
-        elif p[0] == OP:
-            ms, chk = float(p[1]), p[2]
-    if ms is None or chk is None:
-        sys.exit(f"no {OP} result in:\n{text}")
-    return ms, chk
-
-
 def main():
     OUT.mkdir(exist_ok=True)
-    times, checks = {}, {}
+    checks = {}
+    print("| variant | " + " | ".join(f"{op} ms" for op in OPS) + " |")
+    print("|---|" + "---:|" * len(OPS))
     for name, (build, run) in VARIANTS.items():
         if build:
-            b = subprocess.run(build, cwd=HERE, env=ENV, capture_output=True, text=True)
-            if b.returncode != 0:
-                sys.exit(f"build failed: {name}\n{b.stderr or b.stdout}")
-        runs = []
-        for _ in range(RUNS):
-            r = subprocess.run(run, cwd=HERE, env=ENV, capture_output=True, text=True)
-            if r.returncode != 0:
-                sys.exit(f"{name} failed:\n{r.stderr or r.stdout}")
-            runs.append(parse(r.stdout))
-        if len({c for _, c in runs}) != 1:
-            sys.exit(f"{name} checksum changed between runs: {runs}")
-        times[name] = statistics.median(t for t, _ in runs)
-        checks[name] = runs[0][1]
-        print(f"ran {name}", file=sys.stderr)
-
-    if len(set(checks.values())) != 1:
-        sys.exit(f"checksum mismatch: {checks}")
-
-    best = min(times.values()) or 0.001
-    print(f"| variant | {OP} ms | vs fastest |")
-    print("|---|---:|---:|")
-    for name, t in times.items():
-        print(f"| {name} | {t:,.3f} | {t / best:,.1f}x |")
-    print()
-    print(f"checksum: {next(iter(checks.values()))}")
+            subprocess.run(build, cwd=HERE, env=ENV, check=True)
+        times = []
+        for op, count in OPS.items():
+            runs = []
+            for _ in range(RUNS):
+                result = subprocess.check_output([*run, op, str(count), X, Y], cwd=HERE, env=ENV, text=True)
+                label, ms, chk = result.strip().split("\t")
+                if label != op or checks.setdefault(op, chk) != chk:
+                    sys.exit(f"{name}: expected {op} checksum {checks.get(op)}, got {result}")
+                runs.append(float(ms))
+            times.append(f"{min(runs):.3f}")
+        print(f"| {name} | " + " | ".join(times) + " |", flush=True)
+    print("Checksums:", checks)
 
 
 main()

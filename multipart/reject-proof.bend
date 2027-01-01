@@ -1,6 +1,8 @@
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-bytes@0.4.6.0/bytes.bend as B
 import ./multipart.bend as Mp
+import ./scan-proof.bend as Scan
+import ../lemmas/array.bend as Tree
 
 type Hazard is Data:
   HeaderLine{}
@@ -44,6 +46,16 @@ def body(ok: Bool, r: B.Bytes & Maybe<&2, U32>, +head: String, -chunks: List<&1,
     case False{}: ("multipart: Content-Type has CR or LF", {==})
     case True{}: found(r, head, chunks, h)
 
+def delimiter(ok: Bool, +len: U32, -a: Array<U32>, +delim: String, +head: String, -chunks: List<&1, B.Bytes>,
+    snap: Tree.Snapshot(U32, a), h: match_found(B.find(B.Bytes{len, a}, delim))) ->
+    refused(~List<&1, B.Bytes>, Mp.enc.body(ok, Mp.search(delim, B.Bytes{len, a}), head, chunks)):
+  (+t, +eq, u) = snap
+  %eq : refused(~List<&1, B.Bytes>, Mp.enc.body(ok, Mp.search(delim, B.Bytes{len, _}), head, chunks))
+  %Equal.sym(B.Bytes & Maybe<&2, U32>, Mp.search(delim, B.Bytes{len, Tree.reify(U32, t)}), B.find(B.Bytes{len, Tree.reify(U32, t)}, delim),
+      Scan.find(delim, B.Bytes{len, Tree.reify(U32, t)})) : refused(~List<&1, B.Bytes>, Mp.enc.body(ok, _, head, chunks))
+  body(ok, B.find(B.Bytes{len, Tree.reify(U32, t)}, delim), head, chunks,
+    (%Equal.sym(Array<U32>, Tree.reify(U32, t), a, eq) : match_found(B.find(B.Bytes{len, _}, delim)); h))
+
 def part(kind: Hazard, p: Mp.Part, +boundary: String, +delim: String, acc: Result<&1, &1, String, List<&1, B.Bytes>>, h: hazard(kind, delim, p)) ->
     refused(~List<&1, B.Bytes>, Mp.enc.part(acc, p, boundary, delim)):
   match kind p acc:
@@ -51,10 +63,10 @@ def part(kind: Hazard, p: Mp.Part, +boundary: String, +delim: String, acc: Resul
       (msg, {==})
     case HeaderLine{} Mp.Part{n, f, +ct, b} Done{chunks}:
       %Equal.sym(Bool, Mp.enc.ctype.ok(ct), False{}, h) :
-        refused(~List<&1, B.Bytes>, Mp.enc.body(_, B.find(b, delim), Mp.enc.head(boundary, n, f, ct), chunks))
+        refused(~List<&1, B.Bytes>, Mp.enc.body(_, Mp.search(delim, b), Mp.enc.head(boundary, n, f, ct), chunks))
       ("multipart: Content-Type has CR or LF", {==})
-    case BodyDelimiter{} Mp.Part{n, f, +ct, b} Done{chunks}:
-      body(Mp.enc.ctype.ok(ct), B.find(b, delim), Mp.enc.head(boundary, n, f, ct), chunks, h)
+    case BodyDelimiter{} Mp.Part{n, f, +ct, B.Bytes{+len, a}} Done{chunks}:
+      delimiter(Mp.enc.ctype.ok(ct), len, a, delim, Mp.enc.head(boundary, n, f, ct), chunks, Tree.snapshot(U32, a), h)
 
 def failed_tail(ps: List<&1, Mp.Part>, +boundary: String, +delim: String, +msg: String) ->
     {Mp.enc.go(ps, boundary, delim, Fail{msg}) == Fail{msg} : Result<&1, &1, String, B.Bytes>}:

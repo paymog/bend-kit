@@ -3,6 +3,7 @@ import ./bigint.bend as B
 import ./magnitude-proof.bend as M
 import ./sub-word-proof.bend as R
 import ./text-digits-proof.bend as D
+import ./text-top-proof.bend as Top
 import ./text-d4-proof.bend as D4
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
@@ -81,7 +82,9 @@ def u32.all(+x: U32) -> All(U32.show(x)):
 def mag(+xs: M.Limbs,+s: String,d: M.digits(10000,xs),rest: All(s)) -> All(B.Mag.show(xs,s)):
   match xs:
     case Nil{}: rest
-    case +x <> Nil{}: append(U32.show(x),s,u32.all(x),rest)
+    case +x <> Nil{}:
+      %Top.render(U32.is_zero(x),x,s) : All(_)
+      append(U32.show(x),s,u32.all(x),rest)
     case +x <> +y <> +t:
       (h,tail) = d
       mag(y <> t,B.Mag.d4(x,s),tail,render(D4.unpack(x),s,D4.valid(x,h),rest))
@@ -115,7 +118,9 @@ def u32.nonempty(+x: U32) -> Nonempty(U32.show(x)):
 
 def mag.nonempty(+tail: M.Limbs,+x: U32,+s: String) -> Nonempty(B.Mag.show(x <> tail,s)):
   match tail:
-    case Nil{}: after.nonempty(U32.show(x),s,u32.nonempty(x))
+    case Nil{}:
+      %Top.render(U32.is_zero(x),x,s) : Nonempty(_)
+      after.nonempty(U32.show(x),s,u32.nonempty(x))
     case +y <> +t: mag.nonempty(t,y,B.Mag.d4(x,s))
 
 def unsigned(+xs: M.Limbs,d: M.digits(10000,xs)) -> All(B.BigInt.show(B.BigInt{False{},xs})):

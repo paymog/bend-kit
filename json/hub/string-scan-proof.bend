@@ -1,7 +1,7 @@
 # Generated from json/string-scan-proof.bend by python3 scripts/gen-hub-proof.py.
 import Base
 import bend-mathlib@0.8.0.0/nat.bend as MNat
-import bend-kit-json@0.7.3.3/json.bend as Json
+import bend-kit-json@0.9.5.0/json.bend as Json
 import ../string-scan-proof.bend as Shared
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as Lemmas
 import ../../bytes/append-proof.bend as Packed
@@ -12,7 +12,7 @@ import ../number-scan-proof.bend as NumScan
 import ../scan-proof.bend as Scan
 import ./writer-proof.bend as Writer
 import ./scan-proof.bend as Scan2
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import ./string-proof.bend as Text
 import ./number-scan-proof.bend as NumScan2
 import bend-mathlib@0.8.0.0/list.bend as MList

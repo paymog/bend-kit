@@ -10,7 +10,7 @@ Run an executable with literal arguments and a child working directory. Stdin, s
 
 ## Bounded runs
 
-`run.bounded(cmd, args, env, cwd, stdin, ms, max_out)` is `run` for a child you do not trust to finish or to stay small. `run.bounded.raw` takes the same arguments with octet-string stdin.
+`run.bounded(cmd, args, env, cwd, stdin, ms, max_out)` is `run` for a child you do not trust to finish or to stay small. `run.bounded.raw` takes stdin as a length and packed words, and returns each output the same way.
 
 - `ms` is a deadline for the whole call, in milliseconds; `0` means none. A miss fails with the host's `ETIMEDOUT`. The deadline covers reading the output to its end and waiting for the child to exit. A background process that keeps stdout or stderr open holds the call until the deadline, as it holds `run` forever.
 - `max_out` caps stdout and stderr, each, in bytes; `0` means no cap. Output of exactly `max_out` bytes is returned. One byte more fails with `EFBIG`, and the child is killed at once.
@@ -25,27 +25,29 @@ The group kill is not containment. A descendant that leaves the group with `sets
 The JS target needs `bun:ffi`, `posix_spawn_file_actions_addchdir_np`, and child FD isolation (`posix_spawn_file_actions_addclosefrom_np` from glibc 2.34 or later on Linux, or `POSIX_SPAWN_CLOEXEC_DEFAULT` on macOS 10.15 or later). On macOS and Linux (glibc 2.34 or later), children inherit only stdin, stdout, and stderr; parent file descriptors `>= 3` are closed before exec on both targets (older or non-glibc native Linux builds fall back to closing only the six pipe FDs). It was tested with Bun 1.4.2 (in CI) and with Bun 1.4.4.
 
 ```bend
-import bend-kit-process@0.6.0.0/process.bend as Proc
-import bend-kit-process@0.6.0.0/pure.bend as Pure
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-process@0.8.5.0/process.bend as Proc
+import bend-kit-process@0.8.5.0/pure.bend as Pure
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 ```
 
-Use `process.bend` for OS operations. Use `pure.bend` for `run.result`, `timed_out`, and `too_big`. The laws import only `pure.bend` from this package.
+Use `process.bend` for OS operations. Use `pure.bend` for `run.result`, `stdin.result`, `timed_out`, and `too_big`. The laws import only `pure.bend` from this package.
 
-Both modules import `bend-kit-bytes@0.3.3.3`. Use this bytes version for `run` input and output.
+Both modules import `bend-kit-bytes@0.4.6.0`. Use this bytes version for `run` input and output.
 
 `run(cmd, args, env, cwd, stdin)` takes the executable name or path, arguments, `KEY=VALUE` environment overrides, the child's working directory, and stdin as `Bytes`. It returns an `IO` result with the exit status, stdout, and stderr, or an error. It does not pass the command to a shell. Thus, `";"` in an argument is data.
 
 `cwd` applies to the child before the executable starts. A relative directory is resolved from the parent's working directory; `"."` uses that directory. The parent's directory stays unchanged. Paths containing spaces are passed as one directory value. A directory that cannot be opened produces a spawn error.
 
-When migrating from `0.3.0.0`, pass `"."` after `env` to keep using the parent's directory. `run.raw` takes the same directory argument before its octet-string stdin.
+When migrating from `0.3.0.0`, pass `"."` after `env` to keep using the parent's directory. `run.raw` takes the same directory argument before its stdin length and words.
 
 `spawn(cmd, args, env, cwd)` returns an `IO` result with the child PID and its stdin, stdout, and stderr as `File` handles. Close stdin to send EOF. Drain both output pipes before you call `wait`. Waiting before you drain them can deadlock on a full pipe.
 
 The exit status is 0 to 255, or 128 plus the signal number. `env` entries override the inherited environment. They do not replace it.
 
-`read_stdin`, `cwd`, `chdir`, `pid`, `exit`, and `signal.poll` are process-level effects. On the JS target, `run` and `run.bounded` yield cooperatively to other Bend fibers while the child runs. JS signal polling uses Bun's FFI C compiler to install a signal-safe handler.
+`stdin.read(max)` reads up to `max` bytes of this program's standard input as `Bytes`; it is empty at EOF.
 
-The effects require macOS or Linux. Proofs do not cover `effs/process.c` or `effs/process.js`. There is no pure hot path to benchmark. See [bench/README.md](bench/README.md) for the scope.
+`stdin.read`, `cwd`, `chdir`, `pid`, `exit`, and `signal.poll` are process-level effects. On the JS target, `run` and `run.bounded` yield cooperatively to other Bend fibers while the child runs. JS signal polling uses Bun's FFI C compiler to install a signal-safe handler.
+
+The effects require macOS or Linux. Proofs do not cover `effs/process.c` or `effs/process.js`. See [bench/README.md](bench/README.md) for the cost of pipe data.
 
 CI runs `check.bend` through the native and Bun backends. Its directory case starts two children that wait for stdin, reads a different directory-local file from each child, and checks the parent's directory. It also checks captured output and a missing child directory.

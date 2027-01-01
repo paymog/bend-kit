@@ -1,6 +1,6 @@
 import Base
 import ./process.bend as Proc
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import ./pure.bend as Pure
 import ./fixtures.bend as Fx
 
@@ -277,10 +277,11 @@ def expect.bounded.times(n: Nat) -> IO(Unit):
         expect.bounded.times(k)
 
 # Open file descriptors of this process (Linux /proc; elsewhere 0, so only the
-# zombie count is compared there) and zombie children it has not reaped.
+# zombie count is compared there) and zombie children it has not reaped. End of
+# input means this process has closed its spare ends of the census pipes.
 def expect.census(own: U32) -> IO(Result<&1, &1, U32 & String, U32 & Bytes.Bytes & Bytes.Bytes>):
   Proc.run("/bin/sh", ["-c",
-    "f=$(ls /proc/$1/fd 2>/dev/null | wc -l); z=$(ps -A -o ppid= -o stat= | awk -v p=$1 '$1==p && $2 ~ /^Z/' | wc -l); echo $f $z",
+    "cat >/dev/null; f=$(ls /proc/$1/fd 2>/dev/null | wc -l); z=$(ps -A -o ppid= -o stat= | awk -v p=$1 '$1==p && $2 ~ /^Z/' | wc -l); echo $f $z",
     "process-census", U32.show(own)], [], ".", Bytes.from_string(""))
 
 def expect.census.same(message: String, before: U32 & Bytes.Bytes & Bytes.Bytes,

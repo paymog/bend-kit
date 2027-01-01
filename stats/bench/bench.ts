@@ -48,7 +48,8 @@ function histogram(v: Float64Array): number {
   return counts.reduce((sum, n, i) => sum + (i + 1) * n, 0);
 }
 
-const control = process.argv[3];
+const want = process.argv[3];
+const control = process.argv[4];
 const v = new Float64Array(10000);
 let x = 44;
 for (let i = 0; i < v.length; i++) {
@@ -57,9 +58,11 @@ for (let i = 0; i < v.length; i++) {
 }
 
 if (!control) for (const [op, f] of [["mean", mean], ["variance", variance], ["median", median], ["histogram", histogram]] as const) {
+  if (op !== want) continue;
   const t0 = performance.now();
   const r = f(v);
   console.log(`${op}\t${(performance.now() - t0).toFixed(3)}\t${mix(r)}`);
+  process.exit(0);
 }
 
 function gcd(a: number, b: number): number {
@@ -100,12 +103,14 @@ for (let i = 0; i < n; i++) {
   pairs.push([a, x]);
 }
 if (!control) for (const [op, f] of [["gcd", gcd], ["lcm", lcm], ["isqrt", isqrt]] as const) {
+  if (op !== want) continue;
   const t0 = performance.now();
   let checksum = 0;
   for (const [a, b] of pairs) checksum = (checksum + f(a, b)) >>> 0;
   console.log(`${op}\t${(performance.now() - t0).toFixed(3)}\t${checksum}`);
 }
 
+if (!control && !want.includes("packed_")) process.exit(0);
 const packed = new Uint32Array(pairs.length * 2);
 for (let i = 0; i < pairs.length; i++) {
   packed[2 * i] = pairs[i][0];
@@ -117,6 +122,7 @@ if (!control) for (const [op, f] of [
   ["packed_lcm", lcm],
   ["packed_isqrt", isqrt],
 ] as const) {
+  if (op !== want) continue;
   const t0 = performance.now();
   let checksum = 0;
   for (let i = 0; i < packed.length; i += 2) {
@@ -171,6 +177,7 @@ if (control) {
   const passes = control.endsWith("_warm") ? 3 : 0;
   for (let pass = 0; pass <= passes; pass++) {
     for (const [op, f, direct] of operations) {
+      if (op !== want) continue;
       const t0 = performance.now();
       const checksum = control.startsWith("shared_") ? packedSum(f) : direct();
       const elapsed = performance.now() - t0;
@@ -192,12 +199,14 @@ const warmupPasses = 3;
 const warmChecks = new Map<string, number>();
 for (let pass = 0; pass < warmupPasses; pass++) {
   for (const [op, f] of warmed) {
+    if (op !== want) continue;
     const checksum = packedSum(f);
     if (pass > 0 && checksum !== warmChecks.get(op)) throw new Error(`unstable warm-up: ${op}`);
     warmChecks.set(op, checksum);
   }
 }
 for (const [op, f] of warmed) {
+  if (op !== want) continue;
   const t0 = performance.now();
   const checksum = packedSum(f);
   const elapsed = performance.now() - t0;

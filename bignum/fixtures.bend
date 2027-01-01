@@ -98,7 +98,20 @@ def run.part0() -> IO(Unit):
     fx("rational_order", show.cmp(Rat.Rational.cmp(Rat.Rational{Big.BigInt.one(), Big.BigInt.from_u32(3)}, Rat.Rational{Big.BigInt.one(), Big.BigInt.from_u32(2)})), show.cmp(LT{}))
     fx("rational_exact_decimal", show.t3(Rat.Rational.to_decimal(Rat.Rational{Big.BigInt.one(), Big.BigInt.from_u32(8)})), show.t3(Some{Dec.Decimal{Big.BigInt.from_u32(125), 3n}}))
 
+def accepted(+a: List<&2,U32>, +b: List<&2,U32>, pair: List<&2,U32> & List<&2,U32>) -> String:
+  (q,r) = pair
+  Bool.show(Big.Mag.accept(a,b,q,Big.Mag.norm(r)))
+
+def trial(+a: List<&2,U32>, +b: List<&2,U32>) -> String:
+  accepted(a,b,Big.Mag.candidate(a,b,Big.Mag.len(b),Big.Mag.top(b)))
+
 def run() -> IO(Unit):
   do IO<Unit>:
     run.part0()
-    IO.print("PASS 25 fixtures")
+    fx("trial_add_back", trial([1234,0,0,0,5000],[9999,5000]), Bool.show(True{}))
+    fx("trial_max_digit", trial([9999,9999,9999,9999,9999],[0,9999]), Bool.show(True{}))
+    fx("trial_equal_tops", trial([17,4,3,2,8000],[2,8000]), Bool.show(True{}))
+    fx("trial_one_limb", trial([1,2,3,4,5],[6001]), Bool.show(True{}))
+    fx("trial_smaller", trial([1,2,3,4,5000],[2,2,3,4,5000]), Bool.show(True{}))
+    fx("trial_zero_rejected", Bool.show(Big.Mag.fits(5n,0n)), Bool.show(False{}))
+    IO.print("PASS 31 fixtures")

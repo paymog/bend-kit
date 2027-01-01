@@ -1,8 +1,9 @@
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-bytes@0.4.6.0/bytes.bend as B
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 import ../bytes/hub-proof.bend as Hub
+import ../bytes/find-proof.bend as Block
 import ../bytes/search-proof.bend as Search
 import ./multipart.bend as Mp
 import ../lemmas/array.bend as Tree
@@ -211,4 +212,4 @@ def progress(+cfg: Sim.Config, caps: Head.Caps, +f: Nat, +g: Nat, v: Bytes.View,
     rec: Active.Recur(cfg, f, g, x)) -> Sim.Goal(cfg, 1n+f, 1n+g, Mp.Heads{}, v, x, ps):
   Bytes.View{+n, +t} = v
   +key : String = "\r\n\r\n"
-  split(Hub.find_from_tree(n, t, key, 0), cfg, caps, f, g, Bytes.View{n, t}, x, ps, cv, cx, room, fuel, fit, wide, four, fl, gl, Hub.find_from_bridge(n, t, key, 0), rec)
+  split(Hub.find_from_tree(n, t, key, 0), cfg, caps, f, g, Bytes.View{n, t}, x, ps, cv, cx, room, fuel, fit, wide, four, fl, gl, Block.find_bridge(n, t, key), rec)

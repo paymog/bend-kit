@@ -66,6 +66,7 @@ def parse(+xs: M.Limbs,+s: String,+lo: M.Limbs,+cap: Nat,+ec: {cap == L.pow2(32n
     case Nil{}: rest(Nil{})
     case +x <> Nil{}:
       (+h,_) = dx
+      %Top.render(U32.is_zero(x),x,s) : {chars(_,Nil{}) == (True{},List.append(&2,U32,lo,x <> Nil{})) : Bool & M.Limbs}
       show.top(s,lo,x,cap,ec,lim,h,N.lt_of_lt_of_le(U32.to_nat(x),10000n,cap,h,size),tx,rest)
     case +x <> +y <> +t:
       (+h,ds) = dx

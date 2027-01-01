@@ -1,23 +1,32 @@
 # Descriptive statistics over F64 lists, and U32 gcd, lcm, and integer square root. Source: https://github.com/paymog/bend-kit/tree/main/stats
 import Base
-import bend-kit-f64@0.1.4.0/f64.bend as F
+import bend-kit-f64@0.1.6.0/f64.bend as F
 
-def Stats.count(xs: List<&2, F.F64>) -> F.F64:
-  F.F64.from_u32(U32.from_nat(List.length(&2, F.F64, xs)))
-
-def Stats.sum.go(xs: List<&2, F.F64>, acc: F.F64) -> F.F64:
+def Stats.length(xs: List<&2, F.F64>, n: U32) -> U32:
   match xs:
     case Nil{}:
-      acc
-    case Con{x, t}:
-      Stats.sum.go(t, F.F64.add(acc, x))
+      n
+    case Con{x, rest}:
+      Stats.length(rest, (n + 1 : U32))
 
-# Left to right, with no compensation.
+# Specialize the fold so mean can release each cell as it goes, while
+# variance borrows the list for its second pass.
+def Stats.sum.go(~T: Type, ~finish: F.F64 -> U32 -> T, xs: List<&2, F.F64>, acc: F.Parts, n: U32) -> T:
+  match xs:
+    case Nil{}:
+      finish(F.Parts.finish(acc), n)
+    case Con{x, rest}:
+      Stats.sum.go(~T, ~finish, rest, F.Parts.add(acc, x), (n + 1 : U32))
+
+# Left to right, with no compensation. Parts rounds after each addition, as F64.add does.
 def Stats.sum(xs: List<&2, F.F64>) -> F.F64:
-  Stats.sum.go(xs, F.F64.zero())
+  Stats.sum.go(~F.F64, ~(s => n => s), xs, F.F64.parts(F.F64.zero()), 0)
 
-def Stats.avg(+xs: List<&2, F.F64>) -> F.F64:
-  F.F64.div(Stats.sum(xs), Stats.count(xs))
+def Stats.avg.of(s: F.F64, n: U32) -> F.F64:
+  F.F64.div(s, F.F64.from_u32(n))
+
+def Stats.avg(xs: List<&2, F.F64>) -> F.F64:
+  Stats.sum.go(~F.F64, ~Stats.avg.of, xs, F.F64.parts(F.F64.zero()), 0)
 
 def Stats.mean(xs: List<&2, F.F64>) -> Maybe<&2, F.F64>:
   match xs:
@@ -27,23 +36,28 @@ def Stats.mean(xs: List<&2, F.F64>) -> Maybe<&2, F.F64>:
       Some{Stats.avg(Con{h, t})}
 
 # The sum of (x - m)^2.
-def Stats.ss.go(xs: List<&2, F.F64>, +m: F.F64, acc: F.F64) -> F.F64:
+def Stats.ss.go(xs: List<&2, F.F64>, +m: F.F64, acc: F.Parts) -> F.F64:
   match xs:
     case Nil{}:
-      acc
+      F.Parts.finish(acc)
     case Con{x, t}:
       +d = F.F64.sub(x, m)
-      Stats.ss.go(t, m, F.F64.add(acc, F.F64.mul(d, d)))
+      Stats.ss.go(t, m, F.Parts.add(acc, F.F64.mul(d, d)))
 
-def Stats.ss(+xs: List<&2, F.F64>) -> F.F64:
-  Stats.ss.go(xs, Stats.avg(xs), F.F64.zero())
+def Stats.variance.finish(xs: List<&2, F.F64>, correction: U32, r: F.F64 & U32) -> F.F64:
+  (s, +n) = r
+  m = Stats.avg.of(s, n)
+  F.F64.div(Stats.ss.go(xs, m, F.F64.parts(F.F64.zero())), F.F64.from_u32((n - correction : U32)))
+
+def Stats.variance.of(+xs: List<&2, F.F64>, correction: U32) -> F.F64:
+  Stats.variance.finish(xs, correction, Stats.sum.go(~(F.F64 & U32), ~(s => n => (s, n)), xs, F.F64.parts(F.F64.zero()), 0))
 
 def Stats.pvariance(xs: List<&2, F.F64>) -> Maybe<&2, F.F64>:
   match xs:
     case Nil{}:
       None{}
-    case Con{+h, +t}:
-      Some{F.F64.div(Stats.ss(Con{h, t}), Stats.count(Con{h, t}))}
+    case Con{h, t}:
+      Some{Stats.variance.of(Con{h, t}, 0)}
 
 def Stats.variance(xs: List<&2, F.F64>) -> Maybe<&2, F.F64>:
   match xs:
@@ -51,8 +65,8 @@ def Stats.variance(xs: List<&2, F.F64>) -> Maybe<&2, F.F64>:
       None{}
     case Con{h, Nil{}}:
       None{}
-    case Con{+h, Con{+h2, +t}}:
-      Some{F.F64.div(Stats.ss(Con{h, Con{h2, t}}), Stats.count(Con{h2, t}))}
+    case Con{h, Con{h2, t}}:
+      Some{Stats.variance.of(Con{h, Con{h2, t}}, 1)}
 
 def Stats.pstdev(xs: List<&2, F.F64>) -> Maybe<&2, F.F64>:
   do Maybe<&2, F.F64>:
@@ -149,6 +163,79 @@ def Stats.select.go(fuel: Nat, st: Selection) -> F.F64 & F.F64:
 def Stats.select(xs: List<&2, F.F64>, +n: U32, rank: U32) -> F.F64 & F.F64:
   Stats.select.go((2n * U32.log2(n) + 1n : Nat), Selection{xs, rank, n, False{}, None{}})
 
+# Order by sign, exponent and the top three fraction bits. Reverse negative
+# keys and keep both zeros in the same bin so ties stay in input order.
+def Stats.prefix(x: F.F64) -> U32:
+  match x:
+    case F.F64{+h, l}:
+      +key = (h >> 17n : U32)
+      neg = Bool.and(U32.is_ge(h, 2147483648), Bool.not(U32.is_zero(((h .&. 2147483647) .|. l : U32))))
+      Bool.pick(U32, neg, (32767 - key : U32), (key .|. 16384 : U32))
+
+def Stats.bump(i: U32, r: Array<U32> & U32) -> Array<U32>:
+  (counts, n) = r
+  Array.set(U32, counts, i, (n + 1 : U32))
+
+def Stats.bins(xs: List<&2, F.F64>, counts: Array<U32>) -> Array<U32>:
+  match xs:
+    case Nil{}:
+      counts
+    case Con{x, rest}:
+      +i = Stats.prefix(x)
+      Stats.bins(rest, Stats.bump(i, Array.get(U32, counts, i)))
+
+def Stats.keep(ok: Bool, x: F.F64, acc: List<&2, F.F64>) -> List<&2, F.F64>:
+  match ok:
+    case True{}:
+      Con{x, acc}
+    case False{}:
+      acc
+
+def Stats.filter(xs: List<&2, F.F64>, +key: U32, acc: List<&2, F.F64>) -> List<&2, F.F64>:
+  match xs:
+    case Nil{}:
+      List.reverse(&2, F.F64, acc)
+    case Con{+x, rest}:
+      Stats.filter(rest, key, Stats.keep(U32.is_eq(Stats.prefix(x), key), x, acc))
+
+# Narrow only when both interpolation ranks lie in the same bin.
+def Stats.narrow(ok: Bool, key: U32, size: U32, offset: U32, xs: List<&2, F.F64>, n: U32, rank: U32) -> F.F64 & F.F64:
+  match ok:
+    case True{}:
+      Stats.select(Stats.filter(xs, key, Nil{}), size, offset)
+    case False{}:
+      Stats.select(xs, n, rank)
+
+type Bin is Data:
+  Bin{key: U32, size: U32, offset: U32}
+
+def Stats.locate(fuel: Nat, found: Bool, +i: U32, +rank: U32, size: U32, r: Array<U32> & U32) -> Bin:
+  match fuel found:
+    case 0n _:
+      Bin{(i - 1 : U32), size, rank}
+    case 1n+p True{}:
+      Bin{(i - 1 : U32), size, rank}
+    case 1n+p False{}:
+      (counts, +n) = r
+      +next = (i + 1 : U32)
+      +offset = (rank - size : U32)
+      Stats.locate(p, U32.is_lt(offset, n), next, offset, n, Array.get(U32, counts, (next .&. 32767 : U32)))
+
+def Stats.restrict(b: Bin, xs: List<&2, F.F64>, +n: U32, rank: U32) -> F.F64 & F.F64:
+  match b:
+    case Bin{key, +size, +offset}:
+      use = Bool.and(U32.is_lt((offset + 1 : U32), size), U32.is_lt(size, n))
+      Stats.narrow(use, key, size, offset, xs, n, rank)
+
+def Stats.by_size(large: Bool, +xs: List<&2, F.F64>, n: U32, +rank: U32) -> F.F64 & F.F64:
+  match large:
+    case False{}:
+      Stats.select(xs, n, rank)
+    case True{}:
+      bins = Stats.bins(xs, Array.new(U32, 15n, 0))
+      b = Stats.locate(32768n, False{}, 0, rank, 0, Array.get(U32, bins, 0))
+      Stats.restrict(b, xs, n, rank)
+
 def Stats.quantile.result(exact: Bool, t: F.F64, r: F.F64 & F.F64) -> F.F64:
   match exact:
     case True{}:
@@ -163,7 +250,7 @@ def Stats.quantile.at(xs: List<&2, F.F64>, +n1: U32, +k: U32, +q: U32) -> F.F64:
   +c = ((n1 % q) * k : U32)
   +r = (c % q : U32)
   Stats.quantile.result(U32.is_zero(r), F.F64.div(F.F64.from_u32(r), F.F64.from_u32(q)),
-    Stats.select(xs, (n1 + 1 : U32), ((n1 / q) * k + c / q : U32)))
+    Stats.by_size(U32.is_ge(n1, 4096), xs, (n1 + 1 : U32), ((n1 / q) * k + c / q : U32)))
 
 def Stats.quantile.if(ok: Bool, xs: List<&2, F.F64>, n1: U32, k: U32, q: U32) -> Maybe<&2, F.F64>:
   match ok:
@@ -178,7 +265,7 @@ def Stats.quantile.n(+n: U32, xs: List<&2, F.F64>, +k: U32, +q: U32) -> Maybe<&2
 
 # The k/q quantile, linear between closest ranks (R type 7, NumPy's default).
 def Stats.quantile(+xs: List<&2, F.F64>, k: U32, q: U32) -> Maybe<&2, F.F64>:
-  Stats.quantile.n(U32.from_nat(List.length(&2, F.F64, xs)), xs, k, q)
+  Stats.quantile.n(Stats.length(xs, 0), xs, k, q)
 
 def Stats.median(xs: List<&2, F.F64>) -> Maybe<&2, F.F64>:
   Stats.quantile(xs, 1, 2)
@@ -282,14 +369,14 @@ def Stats.histogram(+edges: List<&2, F.F64>, xs: List<&2, F.F64>) -> List<&2, U3
 type Fit is Data:
   Fit{slope: F.F64, intercept: F.F64}
 
-def Stats.sxy.go(xs: List<&2, F.F64>, ys: List<&2, F.F64>, +mx: F.F64, +my: F.F64, acc: F.F64) -> F.F64:
+def Stats.sxy.go(xs: List<&2, F.F64>, ys: List<&2, F.F64>, +mx: F.F64, +my: F.F64, acc: F.Parts) -> F.F64:
   match xs ys:
     case Con{x, xt} Con{y, yt}:
-      Stats.sxy.go(xt, yt, mx, my, F.F64.add(acc, F.F64.mul(F.F64.sub(x, mx), F.F64.sub(y, my))))
+      Stats.sxy.go(xt, yt, mx, my, F.Parts.add(acc, F.F64.mul(F.F64.sub(x, mx), F.F64.sub(y, my))))
     case Con{x, xt} Nil{}:
-      acc
+      F.Parts.finish(acc)
     case Nil{} _:
-      acc
+      F.Parts.finish(acc)
 
 def Stats.fit(flat: Bool, +sxx: F.F64, sxy: F.F64, +mx: F.F64, +my: F.F64) -> Maybe<&2, Fit>:
   match flat:
@@ -300,8 +387,8 @@ def Stats.fit(flat: Bool, +sxx: F.F64, sxy: F.F64, +mx: F.F64, +my: F.F64) -> Ma
       Some{Fit{slope, F.F64.sub(my, F.F64.mul(slope, mx))}}
 
 def Stats.fit.of(+xs: List<&2, F.F64>, ys: List<&2, F.F64>, +mx: F.F64, +my: F.F64) -> Maybe<&2, Fit>:
-  +sxx = Stats.ss.go(xs, mx, F.F64.zero())
-  Stats.fit(F.F64.is_zero(sxx), sxx, Stats.sxy.go(xs, ys, mx, my, F.F64.zero()), mx, my)
+  +sxx = Stats.ss.go(xs, mx, F.F64.parts(F.F64.zero()))
+  Stats.fit(F.F64.is_zero(sxx), sxx, Stats.sxy.go(xs, ys, mx, my, F.F64.parts(F.F64.zero())), mx, my)
 
 def Stats.regress.if(ok: Bool, +xs: List<&2, F.F64>, +ys: List<&2, F.F64>) -> Maybe<&2, Fit>:
   match ok:

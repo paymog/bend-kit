@@ -1,5 +1,5 @@
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import bend-kit-lemmas@0.1.5.1/lemmas.bend as L
 import bend-mathlib@0.8.0.0/nat.bend as N
 import ../bytes/append-proof.bend as P
@@ -20,8 +20,8 @@ def copy_at(+n: U32, +t: A.Tree<U32>, +lim: Nat, +bound: N.le(lim, L.pow2(32n)),
   +d = Local.depth(Local.words(n))
   +small = N.lt_of_le_of_lt(m, Nat.add(m, 3n), lim, N.le_add_right(m, 3n), hn)
   +end : N.lt(Nat.add(m, 0n), 1n+m) = (%Equal.sym(Nat, Nat.add(m, 0n), m, N.add_zero(m)) : N.lt(_, 1n+m); N.lt_succ_self(m))
-  +e = P.copy.at(d, n, t, P.fresh(d), 0, i, 1n+m, P.fresh_shape(d), N.lt_of_le_of_lt(d, 30n, 32n, dep, {==}),
-    N.succ_le_succ(m, Nat.mul(L.pow2(d), 4n), cap), N.succ_le_of_lt(m, L.pow2(32n), N.lt_of_lt_of_le(m, lim, L.pow2(32n), small, bound)), hi, end)
+  +e = P.copy.aligned_at(d, n, t, P.fresh(d), 0, i, 1n+m, P.fresh_shape(d), N.lt_of_le_of_lt(d, 30n, 32n, dep, {==}),
+    N.succ_le_succ(m, Nat.mul(L.pow2(d), 4n), cap), N.succ_le_of_lt(m, L.pow2(32n), N.lt_of_lt_of_le(m, lim, L.pow2(32n), small, bound)), {==}, hi, end)
   +j = U32.add(0, i)
   +p = copy(n, t)
   +ej = P.zero_add(i, lim, N.lt_of_lt_of_le(U32.to_nat(i), m, lim, hi, N.le_of_lt(m, lim, small)), bound)

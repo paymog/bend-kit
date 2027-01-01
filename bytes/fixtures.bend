@@ -1,7 +1,7 @@
 # Fixed inputs with reference outputs, run as compiled assertions by check.bend.
 import Base
 import ./bytes.bend as Bytes
-import bend-kit-int@0.2.0.0/int.bend as Int
+import bend-kit-int@0.3.3.0/int.bend as Int
 
 def fx.if(same: Bool, name: String, got: String, want: String) -> IO(Unit):
   match same:
@@ -149,6 +149,9 @@ def run.part0() -> IO(Unit):
     fx("eq_empty", Bool.show(same(Bytes.eq(of(""), of("")))), Bool.show(True{}))
     # A buffer that was written to equals a fresh one with the same bytes.
     fx("eq_after_set", Bool.show(same(Bytes.eq(Bytes.set(of("abc"), 1, 98), of("abc")))), Bool.show(True{}))
+    fx("push_grow_and_mask", Bytes.to_string(Bytes.push(Bytes.push(of("abc"), 100), 357)), "abcde")
+    fx("push_empty", Bytes.to_string(Bytes.push(Bytes.new(0), 97)), "a")
+    fx("push_next_growth", Bytes.to_string(Bytes.push(of("abcdefgh"), 105)), "abcdefghi")
     fx("eq_after_append", Bool.show(same(Bytes.eq(Bytes.append(of("ab"), of("cde")), of("abcde")))), Bool.show(True{}))
     # Word copies leave the bytes past len at 0, so eq still compares whole words.
     fx("eq_after_slice", Bool.show(same(Bytes.eq(rightb(Bytes.slice(of("xhello, world"), 1, 12)), of("hello, world")))), Bool.show(True{}))
@@ -265,9 +268,36 @@ def run.part2() -> IO(Unit):
     fx("u32_show_ten", str(Bytes.u32.show(10)), "10")
     fx("u32_show_max", str(Bytes.u32.show(4294967295)), "4294967295")
 
+def search.case(+s: String, +needle: String) -> IO(Unit):
+  fx("find " ++ needle ++ " in " ++ s, show.t1(val(Bytes.find(of(s), needle))), show.t1(val(Bytes.find.from(of(s), needle, 0))))
+
+def search.lengths(n: Nat, +prefix: String, +needle: String) -> IO(Unit):
+  match n:
+    case 0n:
+      IO.pure(Unit, Unit{})
+    case 1n+p:
+      do IO<Unit>:
+        search.case(prefix ++ needle, needle)
+        search.case(prefix ++ needle ++ "aaaaaaaaaaaaaaaa", needle)
+        search.case(prefix, needle)
+        search.lengths(p, prefix, SCon{'b', needle})
+
+def search.offsets(n: Nat, +prefix: String) -> IO(Unit):
+  match n:
+    case 0n:
+      IO.pure(Unit, Unit{})
+    case 1n+p:
+      do IO<Unit>:
+        search.lengths(10n, prefix, "")
+        search.offsets(p, SCon{'a', prefix})
+
 def run() -> IO(Unit):
   do IO<Unit>:
     run.part0()
     run.part1()
     run.part2()
-    IO.print("PASS 119 fixtures")
+    search.offsets(32n, "")
+    search.case("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaa", "aab")
+    search.case("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "aaab")
+    search.case("aaaaaaaaaaaaaaaaxaaaaaaaaaaaaaaaa", bytes([376]))
+    IO.print("PASS 1082 fixtures")

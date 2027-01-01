@@ -4,9 +4,9 @@ import ./raw_http.bend as Raw
 import ../http/http.bend as Http
 import ../http/pure.bend as Pure
 import ../http/completion.bend as Completion
-import bend-kit-time@0.3.0.6/time.bend as Time
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-int@0.2.0.0/int.bend as Int
+import bend-kit-time@0.6.4.0/time.bend as Time
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
+import bend-kit-int@0.3.3.0/int.bend as Int
 
 type Payload is Data:
   Empty{}
@@ -82,7 +82,7 @@ def size(input: Payload) -> U32:
     case Binary{length}:
       length
 
-def headers(+input: Payload) -> Map<&2, List<&2, String>>:
+def headers(+input: Payload) -> Pure.Headers:
   Pure.set(Pure.set(Pure.set(Pure.set(Pure.set(Pure.empty(), "host", "localhost"), "connection", "keep-alive"), "authorization", "Bearer alice"), "content-type", media(input)), "content-length", U32.show(size(input)))
 
 def basic(req: Pure.Req) -> IO(Pure.Res):
@@ -114,7 +114,7 @@ def response(result: Pure.Res) -> U32:
 
 def loops(
   ~r10: U32 -> Bool, ~r100: U32 -> Bool, ~r1000: U32 -> Bool,
-  n: Nat, +work: Job, +fields: Map<&2, List<&2, String>>, total: U32
+  n: Nat, +work: Job, +fields: Pure.Headers, total: U32
 ) -> IO(U32):
   match n:
     case 0n:
@@ -131,7 +131,7 @@ def report(label: String, elapsed: Time.Duration, total: U32) -> IO(Unit):
 
 def timed(
   ~r10: U32 -> Bool, ~r100: U32 -> Bool, ~r1000: U32 -> Bool,
-  +label: String, n: Nat, +work: Job, +fields: Map<&2, List<&2, String>>
+  +label: String, n: Nat, +work: Job, +fields: Pure.Headers
 ) -> IO(Unit):
   do IO<Unit>:
     warm : U32 <- loops(~r10, ~r100, ~r1000, 10n, work, fields, 0)

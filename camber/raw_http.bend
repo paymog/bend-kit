@@ -2,10 +2,10 @@
 import Base
 import ../http/http.bend as Http
 import ../http/pure.bend as Pure
-import bend-kit-json@0.7.3.2/json.bend as Json
+import bend-kit-json@0.9.5.0/json.bend as Json
 import ../router/router.bend as Router
 import ./ownership.bend as Inputs
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 
 def text(status: U32, body: String) -> Pure.Res:
   Pure.Res{status, Pure.set(Pure.empty(), "content-type", "text/plain; charset=utf-8"), Pure.from_string(body)}
@@ -65,7 +65,7 @@ def decode.media(valid: Bool, body: Pure.Body) -> Pure.Res:
     case True{}:
       decoded(Inputs.name(body))
 
-def decode.verb(valid: Bool, headers: Map<&2, List<&2, String>>, body: Pure.Body) -> Pure.Res:
+def decode.verb(valid: Bool, headers: Pure.Headers, body: Pure.Body) -> Pure.Res:
   match valid:
     case False{}:
       Pure.Res{405, Pure.set(Pure.empty(), "allow", "POST"), Pure.from_string("")}
@@ -79,10 +79,10 @@ def hook.accept(valid: Bool, total: U32) -> Maybe<&2, U32>:
     case False{}:
       None{}
 
-def hook(headers: Map<&2, List<&2, String>>, total: U32) -> IO(Maybe<&2, U32>):
+def hook(headers: Pure.Headers, total: U32) -> IO(Maybe<&2, U32>):
   IO.pure(Maybe<&2, U32>, hook.accept(String.eq(Pure.header(headers, "authorization"), "Bearer alice"), total))
 
-def hooks(n: Nat, +headers: Map<&2, List<&2, String>>, result: Maybe<&2, U32>) -> IO(Pure.Res):
+def hooks(n: Nat, +headers: Pure.Headers, result: Maybe<&2, U32>) -> IO(Pure.Res):
   match n:
     case 0n:
       match result:
@@ -99,7 +99,7 @@ def hooks(n: Nat, +headers: Map<&2, List<&2, String>>, result: Maybe<&2, U32>) -
             next : Maybe<&2, U32> <- hook(headers, total)
             hooks(p, headers, next)
 
-def hooks.verb(valid: Bool, count: Nat, headers: Map<&2, List<&2, String>>) -> IO(Pure.Res):
+def hooks.verb(valid: Bool, count: Nat, headers: Pure.Headers) -> IO(Pure.Res):
   match valid:
     case False{}:
       IO.pure(Pure.Res, Pure.Res{405, Pure.set(Pure.empty(), "allow", "GET, HEAD"), Pure.from_string("")})

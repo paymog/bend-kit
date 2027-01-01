@@ -1,6 +1,6 @@
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
-import bend-kit-files@0.4.0.4/files.bend as Files
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
+import bend-kit-files@0.6.5.0/files.bend as Files
 import ./storage.bend as S
 import ./pure.bend as P
 import ./http_check.bend as HttpCheck
@@ -15,15 +15,18 @@ def ok(good: Bool, +name: String) -> IO(Unit):
     case False{}:
       IO.die(Unit, 1, "bad " ++ name)
 
-def words.eq(a: List<&2, U32>, b: List<&2, U32>) -> Bool:
+def words.eq(a: P.Words, b: P.Words) -> Bool:
   match a b:
-    case Nil{} Nil{}:
+    case P.WsNil{} P.WsNil{}:
       True{}
-    case Con{x, xs} Con{y, ys}:
+    case P.WsOne{x, xs} P.WsOne{y, ys}:
       Bool.and(U32.is_eq(x, y), words.eq(xs, ys))
-    case Nil{} Con{y, ys}:
-      False{}
-    case Con{x, xs} Nil{}:
+    case P.WsMany{a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, xs} P.WsMany{b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, ys}:
+      Bool.and(U32.is_eq(a0, b0), Bool.and(U32.is_eq(a1, b1), Bool.and(U32.is_eq(a2, b2), Bool.and(U32.is_eq(a3, b3),
+        Bool.and(U32.is_eq(a4, b4), Bool.and(U32.is_eq(a5, b5), Bool.and(U32.is_eq(a6, b6), Bool.and(U32.is_eq(a7, b7),
+        Bool.and(U32.is_eq(a8, b8), Bool.and(U32.is_eq(a9, b9), Bool.and(U32.is_eq(a10, b10), Bool.and(U32.is_eq(a11, b11),
+        Bool.and(U32.is_eq(a12, b12), Bool.and(U32.is_eq(a13, b13), Bool.and(U32.is_eq(a14, b14), words.eq(xs, ys))))))))))))))))
+    case _ _:
       False{}
 
 def blob.eq(a: P.Blob, b: P.Blob) -> Bool:
@@ -136,7 +139,7 @@ def pure() -> IO(Unit):
   do IO<Unit>:
     short : Bool <- roundtrips(["", "x", "four", "five!", "a\nb\u{0}c"])
     ok(short, "file objects decode and cached digests equal SHA-256 of encode")
-    headers : Bool <- roundtrips([octets(10n, 0), octets(100n, 0), octets(1000n, 0), octets(4097n, 0)])
+    headers : Bool <- roundtrips([octets(10n, 0), octets(60n, 0), octets(61n, 0), octets(100n, 0), octets(1000n, 0), octets(4097n, 0)])
     ok(headers, "file hashes and decoding agree for every header length modulo 4")
     good : Bool <- decoded.all([P.encode(P.OEnd{}), item.bytes("a b")], True{})
     ok(good, "end and item objects decode")

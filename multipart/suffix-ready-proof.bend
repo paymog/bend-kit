@@ -1,5 +1,5 @@
 import Base
-import bend-kit-bytes@0.3.3.3/bytes.bend as B
+import bend-kit-bytes@0.4.6.0/bytes.bend as B
 import bend-mathlib@0.8.0.0/bool.bend as Q
 import ../bytes/append-proof.bend as Word
 import ../bytes/canonical-model.bend as Model
@@ -24,14 +24,14 @@ def second(flag: Bool, +c: U32, +want: U32, e: {U32.is_eq(c, want) == flag : Boo
     case True{}: Word.u32_eq_true(c, want, e)
     case False{}: impossible({c == want : U32}, 1, {==}, h)
 
-def opening(s: String, +first: Bool, h: {Mp.suffix.lf(s) == 0 : U32}) -> Ready<SCon{Chr{13}, s}, first>:
+def opening(s: String, +first: Bool, h: {Mp.suffix.go(s, Mp.SLf{}) == 0 : U32}) -> Ready<SCon{Chr{13}, s}, first>:
   match s:
     case SNil{}: impossible(Ready<"\r", first>, 2, {==}, h)
     case SCon{Chr{+c}, +t}:
       Opening{"", t, Equal.cong(U32, String, j => SCon{Chr{13}, SCon{Chr{j}, t}}, c, 10,
         second(U32.is_eq(c, 10), c, 10, {==}, h)), Unit{}, Unit{}}
 
-def closing(s: String, +first: Bool, yes: {first == True{} : Bool}, h: {Mp.suffix.dash(s) == 0 : U32}) -> Ready<SCon{Chr{45}, s}, first>:
+def closing(s: String, +first: Bool, yes: {first == True{} : Bool}, h: {Mp.suffix.go(s, Mp.SDash{}) == 0 : U32}) -> Ready<SCon{Chr{45}, s}, first>:
   match s:
     case SNil{}: impossible(Ready<"-", first>, 2, {==}, h)
     case SCon{Chr{+c}, +t}:
@@ -71,7 +71,7 @@ def pad_char(space: Bool, +c: U32, +want: U32, space_test: {U32.is_eq(c, 32) == 
 def choose(dash: Bool, pad: Bool, cr: Bool, +c: U32, +t: String, +first: Bool,
     +d: {Bool.and(first, U32.is_eq(c, 45)) == dash : Bool},
     +w: {Bool.or(U32.is_eq(c, 32), U32.is_eq(c, 9)) == pad : Bool}, r: {U32.is_eq(c, 13) == cr : Bool},
-    h: {Suffix.choose(dash, pad, cr, t) == 0 : U32},
+    h: {Mp.suffix.go(t, Suffix.stage(dash, pad, cr)) == 0 : U32},
     rec: {Mp.suffix(t, False{}) == 0 : U32} -> Ready<t, False{}>) -> Ready<SCon{Chr{c}, t}, first>:
   match dash pad cr:
     case True{} _ _:
@@ -83,13 +83,17 @@ def choose(dash: Bool, pad: Bool, cr: Bool, +c: U32, +t: String, +first: Bool,
     case False{} False{} True{}:
       %Equal.sym(U32, c, 13, Word.u32_eq_true(c, 13, r)) : Ready<SCon{Chr{_}, t}, first>
       opening(t, first, h)
-    case False{} False{} False{}: impossible(Ready<SCon{Chr{c}, t}, first>, 1, {==}, h)
+    case False{} False{} False{}: impossible(Ready<SCon{Chr{c}, t}, first>, 1, {==}, Equal.trans(U32, 1, Mp.suffix.go(t, Mp.SData{}), 0, Equal.sym(U32, Mp.suffix.go(t, Mp.SData{}), 1, Suffix.at_data(t)), h))
 
 def raw(s: String, +first: Bool, h: {Mp.suffix(s, first) == 0 : U32}) -> Ready<s, first>:
-  match s:
-    case SNil{}: impossible(Ready<"", first>, 2, {==}, h)
-    case SCon{Chr{+c}, +t}:
-      choose(Bool.and(first, U32.is_eq(c, 45)), Bool.or(U32.is_eq(c, 32), U32.is_eq(c, 9)), U32.is_eq(c, 13), c, t, first,
+  match s first:
+    case SNil{} True{}: impossible(Ready<"", True{}>, 2, {==}, h)
+    case SNil{} False{}: impossible(Ready<"", False{}>, 2, {==}, h)
+    case SCon{Chr{+c}, +t} True{}:
+      choose(U32.is_eq(c, 45), Bool.or(U32.is_eq(c, 32), U32.is_eq(c, 9)), U32.is_eq(c, 13), c, t, True{},
+        {==}, {==}, {==}, h, e => raw(t, False{}, e))
+    case SCon{Chr{+c}, +t} False{}:
+      choose(False{}, Bool.or(U32.is_eq(c, 32), U32.is_eq(c, 9)), U32.is_eq(c, 13), c, t, False{},
         {==}, {==}, {==}, h, e => raw(t, False{}, e))
 
 def window_flag(clipped: Bool, +s: String, h: {Bool.pick(U32, clipped, 1, Mp.suffix(s, True{})) == 0 : U32}) -> Ready<s, True{}>:
@@ -97,8 +101,13 @@ def window_flag(clipped: Bool, +s: String, h: {Bool.pick(U32, clipped, 1, Mp.suf
     case True{}: impossible(Ready<s, True{}>, 1, {==}, h)
     case False{}: raw(s, True{}, h)
 
+def window_full(short: Bool, +s: String, h: {Mp.suffix.full(short, Mp.suffix(s, True{}), s) == 0 : U32}) -> Ready<s, True{}>:
+  match short:
+    case False{}: raw(s, True{}, h)
+    case True{}: window_flag(U32.is_eq(B.count(s, 0), 64), s, h)
+
 def window(+s: String, h: {Mp.suffix.win(s) == 0 : U32}) -> Ready<s, True{}>:
-  window_flag(Bool.and(U32.is_eq(Mp.suffix(s, True{}), 2), U32.is_eq(B.count(s, 0), 64)), s, h)
+  window_full(U32.is_eq(Mp.suffix(s, True{}), 2), s, h)
 
 def append(+s: String, +first: Bool, +more: String, h: Ready<s, first>) -> Ready<s ++ more, first>:
   match h:
@@ -128,29 +137,33 @@ def pair_kind(yes: Bool) -> SuffixKind<Bool.pick(U32, yes, 0, 1)>:
     case True{}: DelimiterKind{{==}}
     case False{}: DataKind{{==}}
 
-def dash_kind(s: String) -> SuffixKind<Mp.suffix.dash(s)>:
+def dash_kind(s: String) -> SuffixKind<Mp.suffix.go(s, Mp.SDash{})>:
   match s:
     case SNil{}: PendingKind{{==}}
     case SCon{Chr{+c}, t}: pair_kind(U32.is_eq(c, 45))
 
-def lf_kind(s: String) -> SuffixKind<Mp.suffix.lf(s)>:
+def lf_kind(s: String) -> SuffixKind<Mp.suffix.go(s, Mp.SLf{})>:
   match s:
     case SNil{}: PendingKind{{==}}
     case SCon{Chr{+c}, t}: pair_kind(U32.is_eq(c, 10))
 
 def choose_kind(dash: Bool, pad: Bool, cr: Bool, +s: String, tail: Unit -> SuffixKind<Mp.suffix(s, False{})>) ->
-    SuffixKind<Suffix.choose(dash, pad, cr, s)>:
+    SuffixKind<Mp.suffix.go(s, Suffix.stage(dash, pad, cr))>:
   match dash pad cr:
     case True{} _ _: dash_kind(s)
     case False{} True{} _: tail(Unit{})
     case False{} False{} True{}: lf_kind(s)
-    case False{} False{} False{}: DataKind{{==}}
+    case False{} False{} False{}: DataKind{Suffix.at_data(s)}
 
 def kind(s: String, +first: Bool) -> SuffixKind<Mp.suffix(s, first)>:
-  match s:
-    case SNil{}: PendingKind{{==}}
-    case SCon{Chr{+c}, +t}:
-      choose_kind(Bool.and(first, U32.is_eq(c, 45)), Bool.or(U32.is_eq(c, 32), U32.is_eq(c, 9)), U32.is_eq(c, 13), t,
+  match s first:
+    case SNil{} True{}: PendingKind{{==}}
+    case SNil{} False{}: PendingKind{{==}}
+    case SCon{Chr{+c}, +t} True{}:
+      choose_kind(U32.is_eq(c, 45), Bool.or(U32.is_eq(c, 32), U32.is_eq(c, 9)), U32.is_eq(c, 13), t,
+        u => kind(t, False{}))
+    case SCon{Chr{+c}, +t} False{}:
+      choose_kind(False{}, Bool.or(U32.is_eq(c, 32), U32.is_eq(c, 9)), U32.is_eq(c, 13), t,
         u => kind(t, False{}))
 
 def clipped_kind(clipped: Bool, +k: U32, h: SuffixKind<k>) -> SuffixKind<Bool.pick(U32, clipped, 1, k)>:
@@ -158,6 +171,11 @@ def clipped_kind(clipped: Bool, +k: U32, h: SuffixKind<k>) -> SuffixKind<Bool.pi
     case True{}: DataKind{{==}}
     case False{}: h
 
+def full_kind(short: Bool, +k: U32, +s: String, h: SuffixKind<k>) -> SuffixKind<Mp.suffix.full(short, k, s)>:
+  match short:
+    case False{}: h
+    case True{}: clipped_kind(U32.is_eq(B.count(s, 0), 64), k, h)
+
 def window_kind(+s: String) -> SuffixKind<Mp.suffix.win(s)>:
   +k = Mp.suffix(s, True{})
-  clipped_kind(Bool.and(U32.is_eq(k, 2), U32.is_eq(B.count(s, 0), 64)), k, kind(s, True{}))
+  full_kind(U32.is_eq(k, 2), k, s, kind(s, True{}))

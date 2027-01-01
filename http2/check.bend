@@ -1,6 +1,6 @@
 import Base
 import ./http2.bend as H
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import ./hpack.bend as Hp
 import ./live.bend as Live
 import ./events.bend as Events
@@ -81,11 +81,20 @@ def client.fixture.frame(r: Result<&1, &1, H.Error, Bytes.Bytes>) -> IO(Unit):
     case Done{packet}:
       client.fixture.start(H.client.start(), Bytes.append(Bytes.set(Bytes.new(9), 3, 4), packet))
 
+def header.fragments(m: Maybe<&1, List<&1, Bytes.Bytes>>) -> Bool:
+  match m:
+    case None{}: False{}
+    case Some{frames}:
+      String.eq(Bytes.to_hex(Bytes.concat(frames)),
+        "0000020101000000016162" ++ "0000020900000000016364" ++ "0000020904000000016566")
+
 def main() -> IO(Unit):
   do IO<Unit>:
     frame: Unit <- encoded(H.encode(16384, H.Frame{0, 1, 1, Bytes.new(16384)}))
     pack: Unit <- hpack.encoded(Hp.encode([Hp.Field{":authority", "www.example.com", 0}], True{}, Hp.new(4096)))
     fixture: Unit <- client.fixture.frame(H.encode(16384, H.Frame{1, 5, 1, Bytes.set(Bytes.new(1), 0, 136)}))
+    split: Unit <- ensure(header.fragments(H.client.headers(True{}, 1, 2, Bytes.from_string("abcdef"))),
+      "header fragments preserve order, END_STREAM and END_HEADERS at an exact boundary")
     incremental: Unit <- ensure(Events.incremental(), "incremental interleaved headers, DATA, and trailers")
     canceled: Unit <- ensure(Events.cancellation(), "cancellation preserves HPACK, credit, and another stream")
     capacity: Unit <- ensure(Events.capacity(), "consumption-driven padded credit, completion, reset, and cancellation")

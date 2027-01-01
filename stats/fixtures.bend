@@ -1,6 +1,6 @@
 # Fixed inputs with reference outputs, run as compiled assertions by check.bend.
 import Base
-import bend-kit-f64@0.1.4.0/f64.bend as F
+import bend-kit-f64@0.1.6.0/f64.bend as F
 import ./stats.bend as S
 
 def fx.if(same: Bool, name: String, got: String, want: String) -> IO(Unit):
@@ -60,10 +60,20 @@ def data() -> List<&2, F.F64>:
 def ten() -> List<&2, F.F64>:
   [n(1), n(2), n(3), n(4), n(5), n(6), n(7), n(8), n(9), n(10)]
 
+# Put the middle ranks on either side of a prefix boundary, or among ties.
+def pad(k: Nat, middle: List<&2, F.F64>) -> List<&2, F.F64>:
+  match k:
+    case 0n:
+      middle
+    case 1n+p:
+      F.F64.neg(n(1)) <> n(3) <> pad(p, middle)
+
 def run.part0() -> IO(Unit):
   do IO<Unit>:
     fx("sum", show.f(S.Stats.sum(data())), show.f(n(40)))
     fx("mean", show.mf(S.Stats.mean(data())), show.mf(Some{n(5)}))
+    # At 2^53, adding one rounds back down before cancellation.
+    fx("mean_round_order", show.mf(S.Stats.mean([bits(1128267776, 0), n(1), bits(3275751424, 0)])), show.mf(Some{n(0)}))
     fx("pvariance", show.mf(S.Stats.pvariance(data())), show.mf(Some{n(4)}))
     # 32 / 7, rounded: 4.571428571428571.
     fx("variance", show.mf(S.Stats.variance(data())), show.mf(Some{bits(1074940196, 2454267026)}))
@@ -71,6 +81,8 @@ def run.part0() -> IO(Unit):
     fx("stdev", show.mf(S.Stats.stdev(data())), show.mf(Some{bits(1073814222, 3848283178)}))
     fx("median_even", show.mf(S.Stats.median(data())), show.mf(Some{bits(1074921472, 0)}))
     fx("median_odd", show.mf(S.Stats.median([n(3), n(1), n(2)])), show.mf(Some{n(2)}))
+    fx("median_prefix_boundary", show.mf(S.Stats.median(pad(2049n, []))), show.mf(Some{n(1)}))
+    fx("median_signed_zero", show.mf(S.Stats.median(pad(2048n, [n(0), bits(2147483648, 0), n(0)]))), show.mf(Some{bits(2147483648, 0)}))
     fx("quartile_low", show.mf(S.Stats.quantile(data(), 1, 4)), show.mf(Some{n(4)}))
     # Rank 5.25: 5 + 0.25 * (7 - 5).
     fx("quartile_high", show.mf(S.Stats.quantile(data(), 3, 4)), show.mf(Some{bits(1075183616, 0)}))
@@ -102,4 +114,4 @@ def run.part0() -> IO(Unit):
 def run() -> IO(Unit):
   do IO<Unit>:
     run.part0()
-    IO.print("PASS 30 fixtures")
+    IO.print("PASS 33 fixtures")

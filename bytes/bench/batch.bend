@@ -39,9 +39,33 @@ def state(~S: Type, r: S & (U32 & U32)) -> S:
   (next, checks) = r
   next
 
-def run(~S: Type, ~step: S -> S & U32, name: String, initial: S) -> IO(S):
+def measure(~S: Type, ~step: S -> S & U32, name: String, initial: S) -> IO(S):
   do IO<S>:
     raw : Result<&1, &1, U32 & String, String> <- IO.get_env("BYTES_BENCH_COUNT")
     warm : Result<&1, &1, U32 & String, String> <- IO.get_env("BYTES_BENCH_WARMUP")
     ready : S = state(~S, loop(~S, ~step, U32.to_nat(count(warm, 0)), (initial, (0, 0))))
     timed(~S, ~step, name, U32.max(count(raw, 1), 1), ready)
+
+def selected(op: Result<&1, &1, U32 & String, String>, name: String) -> Bool:
+  match op:
+    case Done{text}:
+      String.eq(text, name)
+    case Fail{err}:
+      True{}
+
+def run.if(~S: Type, ~step: S -> S & U32, active: Bool, fill: Bool, name: String, initial: S) -> IO(S):
+  match active fill:
+    case False{} True{}:
+      # The other operations need a filled input, outside the timer.
+      do IO<S>:
+        return state(~S, add(~S, step(initial), 0))
+    case False{} False{}:
+      do IO<S>:
+        return initial
+    case True{} _:
+      measure(~S, ~step, name, initial)
+
+def run(~S: Type, ~step: S -> S & U32, +name: String, initial: S) -> IO(S):
+  do IO<S>:
+    op : Result<&1, &1, U32 & String, String> <- IO.get_env("BYTES_BENCH_OP")
+    run.if(~S, ~step, selected(op, name), String.eq(name, "fill"), name, initial)

@@ -70,6 +70,23 @@ def append_model.snapshot(+la: U32, -xa: Array<U32>, +lb: U32, -xb: Array<U32>, 
 def append_model(+la: U32, xa: Array<U32>, +lb: U32, xb: Array<U32>, +ha: {Bytes.canonical(Bytes.Bytes{la, xa}) == True{} : Bool}, +hb: {Bytes.canonical(Bytes.Bytes{lb, xb}) == True{} : Bool}, +limit: Nat, +hn: MNat.lt(Nat.add(Nat.add(U32.to_nat(la), U32.to_nat(lb)), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {Bytes.to_string(Bytes.append(Bytes.Bytes{la, xa}, Bytes.Bytes{lb, xb})) == Bytes.to_string(Bytes.Bytes{la, xa}) ++ Bytes.to_string(Bytes.Bytes{lb, xb}) : String}:
   append_model.snapshot(la, xa, lb, xb, ha, hb, limit, hn, hu, Tree.snapshot(U32, xa), Tree.snapshot(U32, xb))
 
+# append on two from_string buffers is ++ on their octets.
+def canonical_append(+a: String, +b: String, +limit: Nat, +hn: MNat.lt(Nat.add(Nat.add(String.length(a), String.length(b)), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n))) -> {Bytes.to_string(Bytes.append(Bytes.from_string(a), Bytes.from_string(b))) == Packed.mask(a) ++ Packed.mask(b) : String}:
+  +la = Bytes.count(a, 0)
+  +lb = Bytes.count(b, 0)
+  +sum = Nat.add(String.length(a), String.length(b))
+  +ha = MNat.lt_of_le_of_lt(Nat.add(String.length(a), 3n), Nat.add(sum, 3n), limit, MNat.add_le_add_right(String.length(a), sum, 3n, MNat.le_add_right(String.length(a), String.length(b))), hn)
+  +hb = MNat.lt_of_le_of_lt(Nat.add(String.length(b), 3n), Nat.add(sum, 3n), limit, MNat.add_le_add_right(String.length(b), sum, 3n, MNat.le_add_left(String.length(b), String.length(a))), hn)
+  +hc : MNat.lt(Nat.add(Nat.add(U32.to_nat(la), U32.to_nat(lb)), 3n), limit) = (
+    %Equal.sym(Nat, U32.to_nat(la), String.length(a), Packed.canonical_length(a, limit, ha, hu)) : MNat.lt(Nat.add(Nat.add(_, U32.to_nat(lb)), 3n), limit)
+    %Equal.sym(Nat, U32.to_nat(lb), String.length(b), Packed.canonical_length(b, limit, hb, hu)) : MNat.lt(Nat.add(Nat.add(String.length(a), _), 3n), limit)
+    hn)
+  Equal.trans(String, Bytes.to_string(Bytes.append(Bytes.from_string(a), Bytes.from_string(b))), Bytes.to_string(Bytes.from_string(a)) ++ Bytes.to_string(Bytes.from_string(b)), Packed.mask(a) ++ Packed.mask(b),
+    append_model(la, Bytes.from.go(a, Bytes.alloc(la), 0, 0), lb, Bytes.from.go(b, Bytes.alloc(lb), 0, 0), Reverse.canonical_from_string(a, limit, ha, hu), Reverse.canonical_from_string(b, limit, hb, hu), limit, hc, hu),
+    (%Equal.sym(String, Bytes.to_string(Bytes.from_string(a)), Packed.mask(a), Packed.canonical_roundtrip(a, limit, ha, hu)) : {_ ++ Bytes.to_string(Bytes.from_string(b)) == Packed.mask(a) ++ Packed.mask(b) : String}
+     %Equal.sym(String, Bytes.to_string(Bytes.from_string(b)), Packed.mask(b), Packed.canonical_roundtrip(b, limit, hb, hu)) : {Packed.mask(a) ++ _ == Packed.mask(a) ++ Packed.mask(b) : String}
+     {==}))
+
 def append_canonical.snapshot(+la: U32, -xa: Array<U32>, +lb: U32, -xb: Array<U32>, +ha: {Bytes.canonical(Bytes.Bytes{la, xa}) == True{} : Bool}, +hb: {Bytes.canonical(Bytes.Bytes{lb, xb}) == True{} : Bool}, +limit: Nat, +hn: MNat.lt(Nat.add(Nat.add(U32.to_nat(la), U32.to_nat(lb)), 3n), limit), +hu: MNat.le(limit, Lemmas.pow2(32n)), sa: Tree.Snapshot(U32, xa), sb: Tree.Snapshot(U32, xb)) -> {Bytes.canonical(Bytes.append(Bytes.Bytes{la, xa}, Bytes.Bytes{lb, xb})) == True{} : Bool}:
   match sa sb:
     case Tuple{+ta, Tuple{+ea, ua}} Tuple{+tb, Tuple{+eb, ub}}:

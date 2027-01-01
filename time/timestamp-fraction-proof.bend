@@ -107,7 +107,7 @@ def dotted(+s: String,+vs: List<&2,U32>) -> {T.secfrac(T.P{vs,SCon{'.',s}}) == r
     case SCon{_,_}: {==}
 
 def replay(z: Bool,+x: U32,+vs: List<&2,U32>,h: {U32.is_eq(x,0) == z : Bool},hf: P.fits(9n,x)) ->
-  {T.secfrac(T.P{vs,P.cat(Bool.pick(String,z,"",SCon{'.',T.frac.go(8n,U32.is_eq(U32.mod(x,10),0),x,9n)}),"Z")}) == Some{T.P{Con{x,vs},"Z"}} : Maybe<&2,T.P>}:
+  {T.secfrac(T.P{vs,P.cat(T.frac.if(z,x),"Z")}) == Some{T.P{Con{x,vs},"Z"}} : Maybe<&2,T.P>}:
   match z:
     case True{}:
       Equal.cong(U32,Maybe<&2,T.P>,v => Some{T.P{Con{v,vs},"Z"}},0,x,Equal.sym(U32,x,0,P.zero(x,h)))

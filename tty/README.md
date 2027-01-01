@@ -1,12 +1,12 @@
 # Terminal text
 
 ```bend
-import bend-kit-tty@0.2.0.0/tty.bend as Tty
-import bend-kit-tty@0.2.0.0/os.bend as TtyOs
-import bend-kit-tty@0.2.0.0/text.bend as Text
+import bend-kit-tty@0.2.1.0/tty.bend as Tty
+import bend-kit-tty@0.2.1.0/os.bend as TtyOs
+import bend-kit-tty@0.2.1.0/text.bend as Text
 ```
 
-`tty.bend` provides pure style, width, and padding functions. `text.bend` implements these functions and imports `bend-kit-unicode@0.1.0.0/unicode.bend` by name. The proofs import `tty.bend` and do not import `os.bend`.
+`tty.bend` provides pure style, width, and padding functions. `text.bend` implements these functions and imports `bend-kit-unicode@0.1.1.0/unicode.bend` by name. The proofs import `tty.bend` and do not import `os.bend`.
 
 `os.bend` contains the terminal effects. Use this import for `TtyOs.stdout_tty()`, `TtyOs.size()`, `TtyOs.color_enabled()`, and `TtyOs.auto_style()`.
 

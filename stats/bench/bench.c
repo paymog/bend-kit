@@ -96,7 +96,7 @@ static uint32_t isqrt(uint32_t a, uint32_t b) {
   return lo;
 }
 
-static void integers(size_t n) {
+static void integers(size_t n, const char *want) {
   uint32_t (*pairs)[2] = malloc((n + 55) * sizeof *pairs);
   if (!pairs) exit(1);
   const uint32_t edges[8][2] = {
@@ -122,6 +122,7 @@ static void integers(size_t n) {
   const char *ops[] = {"gcd", "lcm", "isqrt"};
   uint32_t (*funcs[])(uint32_t, uint32_t) = {gcd, lcm, isqrt};
   for (int op = 0; op < 3; op++) {
+    if (strcmp(want, ops[op])) continue;
     struct timespec t0, t1;
     uint32_t checksum = 0;
     clock_gettime(CLOCK_MONOTONIC, &t0);
@@ -130,6 +131,11 @@ static void integers(size_t n) {
     clock_gettime(CLOCK_MONOTONIC, &t1);
     printf("%s\t%.3f\t%u\n", ops[op], ms(t0, t1), checksum);
   }
+  if (strncmp(want, "packed_", 7)) {
+    free(pairs);
+    return;
+  }
+  want += 7;
   uint32_t *packed = malloc((n + 55) * 2 * sizeof *packed);
   if (!packed) exit(1);
   for (size_t i = 0; i < n + 55; i++) {
@@ -138,13 +144,15 @@ static void integers(size_t n) {
   }
   struct timespec t0, t1;
   uint32_t checksum = 0;
-  clock_gettime(CLOCK_MONOTONIC, &t0);
-  for (size_t i = 0; i < (n + 55) * 2; i += 2)
-    checksum += packed[i];
-  clock_gettime(CLOCK_MONOTONIC, &t1);
-  printf("packed_identity\t%.3f\t%u\n", ms(t0, t1), checksum);
+  if (!strcmp(want, "identity")) {
+    clock_gettime(CLOCK_MONOTONIC, &t0);
+    for (size_t i = 0; i < (n + 55) * 2; i += 2)
+      checksum += packed[i];
+    clock_gettime(CLOCK_MONOTONIC, &t1);
+    printf("packed_identity\t%.3f\t%u\n", ms(t0, t1), checksum);
+  }
   for (int op = 0; op < 3; op++) {
-    checksum = 0;
+    if (strcmp(want, ops[op])) continue;
     clock_gettime(CLOCK_MONOTONIC, &t0);
     for (size_t i = 0; i < (n + 55) * 2; i += 2)
       checksum += funcs[op](packed[i], packed[i + 1]);
@@ -159,27 +167,21 @@ int main(int argc, char **argv) {
   static double v[N];
   struct timespec t0, t1;
   uint32_t x = 44;
-  double r;
+  if (argc != 3) return 1;
+  const char *ops[] = {"mean", "variance", "median", "histogram"};
+  double (*funcs[])(const double *, int) = {mean, variance, median, histogram};
   for (int i = 0; i < N; i++) {
     x = xs(x);
     v[i] = x >> 12;
   }
-  clock_gettime(CLOCK_MONOTONIC, &t0);
-  r = mean(v, N);
-  clock_gettime(CLOCK_MONOTONIC, &t1);
-  printf("mean\t%.3f\t%u\n", ms(t0, t1), mix(r));
-  clock_gettime(CLOCK_MONOTONIC, &t0);
-  r = variance(v, N);
-  clock_gettime(CLOCK_MONOTONIC, &t1);
-  printf("variance\t%.3f\t%u\n", ms(t0, t1), mix(r));
-  clock_gettime(CLOCK_MONOTONIC, &t0);
-  r = median(v, N);
-  clock_gettime(CLOCK_MONOTONIC, &t1);
-  printf("median\t%.3f\t%u\n", ms(t0, t1), mix(r));
-  clock_gettime(CLOCK_MONOTONIC, &t0);
-  r = histogram(v, N);
-  clock_gettime(CLOCK_MONOTONIC, &t1);
-  printf("histogram\t%.3f\t%u\n", ms(t0, t1), mix(r));
-  integers(argc > 1 ? strtoul(argv[1], NULL, 10) : 2097152);
+  for (int op = 0; op < 4; op++) {
+    if (strcmp(argv[2], ops[op])) continue;
+    clock_gettime(CLOCK_MONOTONIC, &t0);
+    double r = funcs[op](v, N);
+    clock_gettime(CLOCK_MONOTONIC, &t1);
+    printf("%s\t%.3f\t%u\n", ops[op], ms(t0, t1), mix(r));
+    return 0;
+  }
+  integers(strtoul(argv[1], NULL, 10), argv[2]);
   return 0;
 }

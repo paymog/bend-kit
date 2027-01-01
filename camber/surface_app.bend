@@ -2,8 +2,8 @@
 import Base
 import ../http/http.bend as Http
 import ../http/pure.bend as Pure
-import bend-kit-json@0.7.3.2/json.bend as Json
-import bend-kit-bytes@0.3.3.3/bytes.bend as Bytes
+import bend-kit-json@0.9.5.0/json.bend as Json
+import bend-kit-bytes@0.4.6.0/bytes.bend as Bytes
 import ./ownership.bend as Users
 import ./interface_check.bend as Registry
 import ./surface.bend as Surface
@@ -136,9 +136,18 @@ def validate.checked(valid: Bool, response: Pure.Res) -> Result<&2, &1, Err, Pur
     case False{}:
       Fail{InvalidResponse{}}
 
+def valid.headers(h: Pure.Headers) -> Bool:
+  match h:
+    case Pure.HEnd{}:
+      True{}
+    case Pure.HOwn{tag, key, text, t}:
+      Response.field(key, text) && valid.headers(t)
+    case Pure.HRaw{tag, +src, at, klen, val, vlen, t}:
+      Response.field(Pure.block.text(src, at, klen), Pure.block.text(src, val, vlen)) && valid.headers(t)
+
 def validate(response: Pure.Res) -> Result<&2, &1, Err, Pure.Res>:
   Pure.Res{+status, +headers, body} = response
-  validate.checked(Response.valid(status, headers), Pure.Res{status, headers, body})
+  validate.checked(U32.is_ge(status, 200) && U32.is_le(status, 599) && valid.headers(headers), Pure.Res{status, headers, body})
 
 def hook.name(hook: Hook) -> String:
   match hook:
