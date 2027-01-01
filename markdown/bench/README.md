@@ -22,16 +22,16 @@ Each program prints FNV-1a over one output and the summed length. The checksum i
 | Bend | `M.to_html` |
 | C | cmark 0.31.2: `cmark_markdown_to_html` with `CMARK_OPT_UNSAFE`, so raw HTML passes through as in the others |
 | Rust | pulldown-cmark 0.13.6: `html::push_html` over `Parser::new_ext` with no extensions |
-| JavaScript | markdown-it 14.1.0 with the `commonmark` preset |
+| JavaScript | markdown-it 14.3.4 with the `commonmark` preset |
 | Python | markdown-it-py 4.0.0 with the `commonmark` preset |
 
 ## Results
 
-M4 Pro, macOS 27.2.1, 2026-12-31. Bend 2.0.40, Apple clang 21.0.0, rustc 1.100.1, Bun 1.4.4, Node 24.22.1, Python 3.15.2. Median of three runs. Times are in ms for 10 renders; `Nx` is the multiple of the fastest variant.
+M4 Pro, macOS 27.2.1, 2027-01-01. Bend 2.0.40, Apple clang 21.0.0, rustc 1.100.1, Bun 1.4.4, Node 24.22.1, Python 3.15.2. Median of three runs. Times are in ms for 10 renders; `Nx` is the multiple of the fastest variant.
 
 | op | C | Rust | Bun | Node | Python | Bend |
 |---|---:|---:|---:|---:|---:|---:|
-| render | 5.5 (2.4x) | 2.3 (1.0x) | 23.1 (10.0x) | 25.0 (10.8x) | 211.1 (91.6x) | 54.7 (23.7x) |
+| render | 5.9 (2.4x) | 2.5 (1.0x) | 21.8 (8.7x) | 23.5 (9.4x) | 209.7 (83.8x) | 56.6 (22.6x) |
 
 In five alternating runs, the best time fell from 68.4 ms in 0.3.13.0 to 56.1 ms in 0.3.14.0. On one section instead of 100, ten renders fell from 0.572 to 0.469 ms. The parser reads source pages by word offset and scans ordinary text in runs. The writer packs four byte-sized characters per word and stores wider characters separately. It builds the result `String` once.
 

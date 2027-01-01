@@ -32,16 +32,18 @@ Each program prints, per op, the u32 sum of the verified `iat` claims. A failed 
 
 ## Results
 
-Apple M4 Pro, macOS arm64, 2026-12-27, five runs per variant (median), 10,000 verifies per algorithm; checksum **519442432** for each. Bend is jwt 0.23.0.0 with crypto 0.2.4.0. On the same day, jwt 0.22.0.0 took 12.48 µs for hs256 and 34.29 µs for rs256. Before crypto 0.2.4.0 kept the parsed public key, a Bend rs256 verify took 49.09 µs.
+Apple M4 Pro, macOS 27.2.1 arm64, 2027-01-01, five runs per variant (median), 10,000 verifies per algorithm; checksum **519442432** for each. Bend is jwt 0.23.4.0 with crypto 0.2.5.0. Other programs were running (load average about 15), and the Bun and Node rows varied by up to two times between runs. On 2026-12-27, jwt 0.22.0.0 took 12.48 µs for hs256 and 34.29 µs for rs256. Before crypto 0.2.4.0 kept the parsed public key, a Bend rs256 verify took 49.09 µs.
 
 | variant | hs256 ms | µs/verify | vs fastest | rs256 ms | µs/verify | vs fastest |
 |---:|---:|---:|---:|---:|---:|---:|
-| C | 27.2 | 2.72 | 1.8x | 117.3 | 11.73 | 1.0x |
-| Rust | 15.2 | 1.52 | 1.0x | 890.3 | 89.03 | 7.6x |
-| Bun | 115.4 | 11.54 | 7.6x | 178.4 | 17.84 | 1.5x |
-| Node | 161.4 | 16.14 | 10.6x | 253.6 | 25.36 | 2.2x |
-| Python | 165.4 | 16.55 | 10.9x | 298.7 | 29.87 | 2.5x |
-| Bend | 67.0 | 6.70 | 4.4x | 209.4 | 20.94 | 1.8x |
+| C | 27.7 | 2.77 | 3.6x | 120.8 | 12.08 | 1.0x |
+| Rust | 7.7 | 0.77 | 1.0x | 411.7 | 41.17 | 3.4x |
+| Bun | 132.3 | 13.23 | 17.2x | 196.0 | 19.60 | 1.6x |
+| Node | 187.3 | 18.73 | 24.3x | 277.3 | 27.73 | 2.3x |
+| Python | 173.5 | 17.35 | 22.5x | 310.3 | 31.03 | 2.6x |
+| Bend | 67.9 | 6.79 | 8.8x | 212.4 | 21.24 | 1.8x |
+
+Rust is about twice as fast as with `jsonwebtoken` 10.4.0 and `rsa` 0.9.10. In five alternating runs with the same compiler, those versions took about 15.5 ms for hs256 and 924 ms for rs256.
 
 ### Stages of `parse`
 
@@ -62,4 +64,4 @@ CPU cycles for the hs256 token (195 chars), from `/usr/bin/time -l`, best of fiv
 - Bend builds its key value from the fixed text on every call, and `crypto` compares the PEM with the one it parsed last; the others parse the key once, before the timer.
 - jose is async; each verify is awaited in turn.
 
-Versions: libjwt 3.6.1 (jansson 2.15.1, OpenSSL 4.0.2), Apple clang 17.0.0, Rust 1.91.0 (`jsonwebtoken` 10.4.0, `rsa` 0.9.10), jose 6.2.12 on Bun 1.4.4 and Node 24.22.1, Python 3.15.2 (PyJWT 2.15.1, `cryptography` 50.0.1), Bend 2.0.40.
+Versions: libjwt 3.6.1 (jansson 2.15.1, OpenSSL 4.1.1), Apple clang 21.0.0, Rust 1.100.1 (`jsonwebtoken` 12.0.0, `rsa` 0.10.0), jose 6.2.12 on Bun 1.4.4 and Node 24.22.1, Python 3.15.2 (PyJWT 2.15.1, `cryptography` 51.0.1), Bend 2.0.40.

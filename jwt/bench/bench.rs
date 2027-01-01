@@ -34,6 +34,6 @@ fn run(op: &str, token: &str, key: &DecodingKey, alg: Algorithm) {
 }
 
 fn main() {
-    run("hs256", HS256, &DecodingKey::from_secret(SECRET), Algorithm::HS256);
+    run("hs256", HS256, &DecodingKey::from_secret(SECRET).expect("secret"), Algorithm::HS256);
     run("rs256", RS256, &DecodingKey::from_rsa_pem(PEM).expect("pem"), Algorithm::RS256);
 }
