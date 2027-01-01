@@ -282,7 +282,7 @@ for result, expected in [("success", 0), ("skipped", 0), ("failure", 1), ("cance
 print("PASS macOS Wire TLS: selection, runner/head, pinned tools, four lanes, and required gate")
 
 job = workflow.split("\n  check:\n", 1)[1].split("\n\n", 1)[0]
-bun = next(step for step in job.split("      - ") if "uses: oven-sh/setup-bun@v2" in step)
+bun = next(step for step in job.split("      - ") if "uses: oven-sh/setup-bun@" in step)
 assert "matrix.package == 'dns'" in bun
 assert "matrix.package == 'runner'" in bun
 assert "bun-version: ${{ env.BUN_VERSION }}" in job
@@ -340,7 +340,7 @@ for name, platform in (("check", "linux"), ("http-macos", "macos")):
     assert "bun-version: ${{ env.BUN_VERSION }}" in job
     upload = job.split("      - name: Upload HTTP response outcomes\n", 1)[1].split("      - name:", 1)[0]
     assert "if: always()" in upload
-    assert "actions/upload-artifact@v4" in upload
+    assert "actions/upload-artifact@" in upload
     assert f"name: http-outcomes-{platform}-" in upload
     assert "path: http/outcome_results.json" in upload
     assert "if-no-files-found: error" in upload

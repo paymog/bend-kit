@@ -74,7 +74,7 @@ jobs:
         run: |
           docker build --platform linux/amd64 -f site/Dockerfile -t bend-kit-site:ci .
           docker save bend-kit-site:ci | gzip > bend-kit-site.tar.gz
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: bend-kit-site-image
           path: bend-kit-site.tar.gz
