@@ -51,7 +51,7 @@ The runner needs Bend, Cargo, Node, Bun (dependency installation only), and uv. 
 | js-http / js-fastify | Node HTTP versus registered Fastify routes, shared JavaScript business work |
 | python-asgi / python-fastapi | Plain ASGI versus registered FastAPI routes, both on Uvicorn/uvloop/httptools, shared Python business work |
 
-Versions are locked: axum 0.8.9, Hyper 1.11.1, Tokio 1.53.1, serde_json 1.0.151, Fastify 5.12.5, FastAPI 0.142.2, Starlette 1.7.0, Uvicorn 0.54.0, uvloop 0.23.0, and httptools 0.8.0. Runtime, compiler, generator, platform, and measurement settings are recorded in the result JSON. Dependencies are benchmark-only; no published package acquires them.
+Versions are locked: axum 0.8.9, Hyper 1.11.1, Tokio 1.53.1, serde_json 1.0.151, Fastify 5.12.10, FastAPI 0.142.2, Starlette 1.7.0, Uvicorn 0.54.0, uvloop 0.23.0, and httptools 0.8.0. Runtime, compiler, generator, platform, and measurement settings are recorded in the result JSON. Dependencies are benchmark-only; no published package acquires them. The js-fastify results below used Fastify 5.12.5. On 2027-01-01, 5.12.10 passed the same exact checks, and five alternating runs of `text` and `echo-4m` showed no difference beyond noise.
 
 C is not included in this selected framework comparison. Its standard library has no HTTP server, and the approved comparison targets are Rust, JavaScript, and Python frameworks. The existing HTTP codec benchmark separately compares C, Rust, JavaScript, Python, and Bend.
 
